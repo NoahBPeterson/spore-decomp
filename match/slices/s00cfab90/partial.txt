@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00cfb0b0  138  show-all pass over the same vector: stub only; 1 vs 138 B - the fixed-capacity eastl vector<bool> insert (FUN_005151b0 / memcpy branch), the 0x1c-entry vtbl +0x60 fill loop and FindLocal re-enable not reconstructed byte-exactly
-00cfb140  374  schedule: 2026-12-20: 12 differing bytes left in the normalise: retail computes x as f*x last. Earlier: city-model placement probe: stub only; 1 vs 374 B - GetGameDataVector walk, PlanetModel / x87 normalize and virtual +0x?? probe not reconstructed

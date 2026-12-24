@@ -6,6 +6,7 @@ extern "C" char g_14f6584[];
 
 #include "game/types.h"
 #include <new>
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
 
 typedef unsigned short wchar_t_;
 
@@ -13,12 +14,14 @@ typedef unsigned short wchar_t_;
 // out-of-slice helpers (real addresses)
 // ---------------------------------------------------------------------------
 struct AsyncOp_s011e8640;
-struct Device;
+struct StreamSync;
 struct Handle;
+struct StreamFile { void queueRequest(void* node); void cancelRequest(void* node, unsigned int reason); };   // 0x011e6340, 0x011e6450
+void* StreamImpl_new(unsigned int size);                 // 0x011e6d20
 
 struct FsManager {                                   // 07 style manager (retail +0x10)
     char pad[0x10];
-    Device* mpDefaultDevice;                         // 0x10
+    StreamSync* mpDefaultDevice;                         // 0x10
     char pad2[0x14];
     int mMaxReadSize;                                // 0x24
 };
@@ -43,7 +46,6 @@ public:
 extern void* g_rwFsAllocator;                        // 0x016f4b10 ?g_rwFsAllocator@@3PAXA
 
 void* __cdecl StreamImplOperatorNew(unsigned int size);                 // 0x011e6d20
-void* __cdecl MemoryCopy(void* dst, const void* src, unsigned int n);   // 0x011ea910
 void  __cdecl f_011ecf40(Handle* h);                                    // 0x011ecf40 (Handle close)
 int   __cdecl ieee_ftol2(void);                                         // 0x011e0846 ftol2
 
@@ -72,13 +74,13 @@ struct IoStream {
     struct Ctx {
         char pad[8];
         void* mDriverKey;                            // +0x08
-        Device* mpDevice;                            // +0x0c
+        StreamSync* mpDevice;                            // +0x0c
         char pad2[0x10];
         unsigned __int64 mLeadPos;                   // +0x20
     };
     Ctx* mpContext;                                  // +0x04
     void* mDriverKey;                                // +0x08
-    Device* mpDevice;                                // +0x0c
+    StreamSync* mpDevice;                                // +0x0c
     StreamIo* mpIo;                                  // +0x10
     char pad14[4];
     unsigned __int64 mWritePos;                      // +0x18
@@ -94,25 +96,23 @@ struct Handle {
     unsigned __int64 mu64Size;                       // +0x18
     unsigned int pad20;                              // +0x20
     unsigned int pad24;                              // +0x24
-    Handle(const char* path, unsigned int posHi, Device* device) throw();   // 0x011ecdf0
+    Handle(const char* path, unsigned int posHi, StreamSync* device) throw();   // 0x011ecdf0
     void Close();                                    // 0x011ecf40
-    void* operator new(unsigned int size);           // 0x011e6d20
+    void* operator new(unsigned int size) { return StreamImpl_new(size); }   // 0x011e6d20
 };
 
-struct Device {
+struct StreamSync : StreamFile {
     char pad0[4];
     char mRunning;                                   // +0x04
     char mTerminate;                                 // +0x05
     char mIsVirtual;                                 // +0x06
     char pad7[0x119];
     void* mDriver;                                   // +0x120
-    int InsertOp(AsyncOp_s011e8640* op);                       // 0x011e6340
-    void Wait(const AsyncOp_s011e8640* op, const unsigned int* timeout);     // 0x011e5da0
-    int ChangeOpPriority(AsyncOp_s011e8640* op, int prio);                   // 0x011e6450
+    void WaitForOp(void* slot, unsigned int* deadline);   // 0x011e5da0
     void* Open(const char* name, unsigned int flags, Handle** out); // 0x011e5b80
 };
 
-Device* __cdecl DeviceGetInstance(const char* name, int shared);   // 0x011e5ff0
+StreamSync* __cdecl DeviceGetInstance(const char* name, int shared);   // 0x011e5ff0
 
 struct ListNodeS_s011e8640 { ListNodeS_s011e8640* next; };
 
@@ -128,7 +128,7 @@ struct AsyncOp_s011e8640 : ListNodeS_s011e8640 {                         // size
     unsigned __int64 mAmount;                        // 0x028
     void* mData;                                     // 0x030
     unsigned __int64 mTotalBytes;                    // 0x038
-    Device* mDevice;                                 // 0x040
+    StreamSync* mDevice;                                 // 0x040
     DoIoCallback mExecFunc;                          // 0x044
 
     AsyncOp_s011e8640();                                       // 0x011e84f0
@@ -214,7 +214,7 @@ int __cdecl AsyncOpDoRead(AsyncOp_s011e8640* op)
     op->mData = (char*)op->mData + got;
     if (op->mAmount > 0 && got == size)
     {
-        op->mDevice->InsertOp(op);
+        op->mDevice->queueRequest(op);
         return 0;
     }
     return 1;
@@ -244,10 +244,10 @@ void AsyncOp_s011e8640::SetPriority(int prio)
 {
     if (mPriority != prio)
     {
-        Device* dev = mDevice;
+        StreamSync* dev = mDevice;
         if (dev->mIsVirtual)
             dev = GetFsManager()->mpDefaultDevice;
-        dev->ChangeOpPriority(this, prio);
+        dev->cancelRequest(this, prio);
     }
 }
 
@@ -256,10 +256,10 @@ int AsyncOp_s011e8640::GetStatus(const unsigned int& wait)
 {
     if (wait != 0)
     {
-        Device* dev = mDevice;
+        StreamSync* dev = mDevice;
         if (dev->mIsVirtual)
             dev = GetFsManager()->mpDefaultDevice;
-        dev->Wait(this, &wait);
+        dev->WaitForOp(this, (unsigned int*)&wait);
     }
     return mStatus;
 }
@@ -267,20 +267,20 @@ int AsyncOp_s011e8640::GetStatus(const unsigned int& wait)
 // @ 0x011e8770
 void* AsyncOp_s011e8640::GetResultHandle()
 {
-    Device* dev = mDevice;
+    StreamSync* dev = mDevice;
     if (dev->mIsVirtual)
         dev = GetFsManager()->mpDefaultDevice;
-    dev->Wait(this, (const unsigned int*)g_14f6584);
+    dev->WaitForOp(this, (unsigned int*)g_14f6584);
     return mFileHandle;
 }
 
 // @ 0x011e87a0
 unsigned __int64 AsyncOp_s011e8640::GetResultSize()
 {
-    Device* dev = mDevice;
+    StreamSync* dev = mDevice;
     if (dev->mIsVirtual)
         dev = GetFsManager()->mpDefaultDevice;
-    dev->Wait(this, (const unsigned int*)g_14f6584);
+    dev->WaitForOp(this, (unsigned int*)g_14f6584);
     return mTotalBytes;
 }
 
@@ -323,7 +323,7 @@ void AsyncOp_s011e8640::Read(IoStream* stream, void* data, unsigned __int64 pos,
         fn = NoOpCallback;
     mCallbackFunc = fn;
     mExecFunc = AsyncOpDoRead;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 // @ 0x011e88a0
@@ -346,7 +346,7 @@ void AsyncOp_s011e8640::Write(IoStream* stream, void* data, unsigned __int64 pos
         fn = NoOpCallback;
     mCallbackFunc = fn;
     mExecFunc = AsyncOpDoWrite;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 struct FreeRecord_s011e8920 {
@@ -405,7 +405,7 @@ void AsyncOp_s011e8640::Close(IoStream* stream, CompletionCallback cb, void* con
     mTotalBytes = 0;
     mDevice = stream->mpDevice;
     mExecFunc = AsyncOpDoClose;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 // What the filesystem allocator is asked for: four pairs of size and alignment, of which the first is used here.
@@ -439,14 +439,14 @@ void AsyncOp_s011e8640::Open(const char* name, unsigned int flags, CompletionCal
     AllocMem mem;
     ((Allocator*)g_rwFsAllocator)->Alloc(&mem, (const AllocReq*)&req, 0);
     mData = mem.mpNode;
-    MemoryCopy(mData, name, len);
+    RwMemcpy(mData, name, len);
     if (cb == 0)
         cb = NoOpCallback;
     mCallbackFunc = cb;
     mExecFunc = AsyncOpDoOpen;
     if (mDevice->mIsVirtual)
-        GetFsManager()->mpDefaultDevice->InsertOp(this);
+        GetFsManager()->mpDefaultDevice->queueRequest(this);
     else
-        mDevice->InsertOp(this);
+        mDevice->queueRequest(this);
 }
 

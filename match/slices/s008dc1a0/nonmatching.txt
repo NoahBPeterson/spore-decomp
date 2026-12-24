@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
 008dc3f0  249  PFRecordRead::ReadSpan buffer-copy/ReadFileSpan codegen differs (equiv PASS) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 eax]
-008dc510  183  PFRecordRead::EnsureLoaded decompress path; codegen differs (equiv WEAK)
 008dc600  279  PFRecordWrite::OpenTempFile; filename format + CreateTempFile/FileStream codegen differs (equiv UNSUPPORTED: import _time64)
-008dc890  350  PFRecordWrite::WriteRecordToParent chunked write loop; codegen differs (equiv UNSUPPORTED: unresolved stub MemoryStream::GetData)
 008dcc80  146  PFRecordRead ctor (copy); InitReadStream inlining + Attach path codegen differs (equiv PASS)

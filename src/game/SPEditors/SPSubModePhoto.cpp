@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1524c18[];
-extern "C" char g_1524c60[];
 
 // message ids the photo mode registers its handler for (retail .rdata table)
 extern const unsigned int kPhotoModeMessageIds[13] = {
@@ -47,6 +46,12 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cJob.h"
 #include "SP/cTextureInstance.h"
 #include "rw/graphics/Raster.h"
+namespace SP { void* ThumbnailManager(); }
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+extern const wchar_t kEmptyString16[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern wchar_t gEmptyString16[];
+bool CreateDirectoryPath(wchar_t const *);
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -79,6 +84,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
     bool ResetPhotoMap();  // 0x00632e40
     void Deactivate();  // 0x00632fe0
     void Shutdown();  // 0x00632f30
+ public: bool SaveThumbnail(void* pKey);
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
@@ -95,6 +101,15 @@ extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) t
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8*, char const*, ...);  // 0x00472fe0 (SPGonzago/InteractionAgent.cpp)
+namespace eastl {
+template <typename T> struct allocator_s0063_73e0;
+template <typename T, typename A> class basic_string_s0063_73e0;
+}
+struct cSPPlayModeUI_s0063_73e0 {  // defined in SPEditors/SPPlayModeUI.cpp
+    void GetEditorText(unsigned int, eastl::basic_string_s0063_73e0<char, eastl::allocator_s0063_73e0<char> >*);  // 0x006377d0
+};
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
@@ -149,8 +164,7 @@ struct cSPPlayModeSubModePhoto {
 // ---- items of slice s0063e880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 extern "C" unsigned __int64 __rdtsc();
-extern char gMsgA[];   // 0x01524C60
-extern char gDialogText[];   // 0x013EC468
+extern char g_CalloutConfig[];   // 0x01524C60
 extern char gMsgB[], gMsgC[], gMsgD[];   // 0x01524C24, 0x01524C30, 0x01524C3C
 static uint32_t gPhotoGlobal;          // 0x01524A10
 extern "C" const wchar_t g_13f5c04[];          // 0x013F5C04
@@ -163,7 +177,6 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void operator delete(void* p);                                                  // 0x00F47380
 inline void* operator new(size_t, void* p) { return p; }
 namespace eastl {
-extern wchar_t gEmptyString16[2];   // 0x01667BAC
 }
 namespace eastl {
 template <typename T> struct EmptyStr;
@@ -298,7 +311,7 @@ struct Stopwatch {
     int mnUnits;
     float mfCoeff;
     Stopwatch(int units, bool start);                 // 0x0093A560 (out of line)
-    uint64_t GetElapsedTime() const;                  // 0x0093A3A0
+    uint64_t GetElapsedTime() const { return ((const EA::Stopwatch*)this)->GetElapsedTimeCycles(); }   // 0x0093A3A0
     float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfCoeff; }
     void Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
     void Start()
@@ -350,14 +363,16 @@ struct cAutoHandler_s0063_e880 {
         }
     }
 };
-struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1(); uint32_t pad[4];
+struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1() = 0; uint32_t pad[4];
 };
-struct IHandler { virtual ~IHandler() {} virtual int h1(); };
+struct IHandler { virtual ~IHandler() {} virtual int h1() = 0; };
+struct cPlayModePhoto;
 struct cSPPlayModePhotoBrowser {   // 0xEC0 bytes
     uint32_t pad[0xec0 / 4];
     cSPPlayModePhotoBrowser();            // 0x00630A50
     ~cSPPlayModePhotoBrowser();           // 0x00630930
-    void UpdatePhotoCountText();          // 0x00630D10
+    void UpdatePhotoCountText() { ((SP::cSPPlayModePhotoBrowser*)this)->UpdatePhotoCountText(); }   // 0x00630D10
+    struct ::cPlayModePhoto* GetPhotoAt(unsigned int index, bool relative);   // 0x00630060
     void UpdatePageButtons(int);          // 0x00630580
     bool AnyWriteJobActive();                  // 0x006304E0
     void ReleaseAsyncHandle();                  // 0x006303A0
@@ -365,7 +380,6 @@ struct cSPPlayModePhotoBrowser {   // 0xEC0 bytes
 };
 struct cPhotoMsg;
 struct cPhotoAssetManager;
-void* GetPhotoAssets();   // 0x0067DD60
 struct cSPPlayModeSubModePhoto_s0063_e880 : cSPPlayModeSubModeBase, IHandler {
     uint32_t mPoseAnimIDs[6];                 // +0x18
     uint32_t mCurrPoseNum;                    // +0x30
@@ -395,15 +409,15 @@ struct cSPPlayModeSubModePhoto_s0063_e880 : cSPPlayModeSubModeBase, IHandler {
     cSPPlayModeSubModePhoto_s0063_e880();
     virtual ~cSPPlayModeSubModePhoto_s0063_e880();
     void FUN_0063f060();  // 0x0063f060 (cSPPlayModeSubModePhoto::FUN_0063f060)
-    void SavePhoto(uint16_t a);  // 0x0063f420 (cSPPlayModeSubModePhoto::SavePhoto)
+    void SavePhoto(unsigned short a);  // 0x0063f420 (cSPPlayModeSubModePhoto::SavePhoto)
     void SavePhotoSimple();
     void Update(uint32_t dt);  // 0x0063e880 (cSPPlayModeSubModePhoto::Update)
     void ShowErrorDialog(uint32_t id, int unused);  // 0x0063eb30 (cSPPlayModeSubModePhoto::ShowErrorDialog)
     bool IsPhotosWriting(bool arg);  // 0x0063eb90 (cSPPlayModeSubModePhoto::IsPhotosWriting)
     void CloseSendPhotoWindow();  // 0x0063ec10 (cSPPlayModeSubModePhoto::CloseSendPhotoWindow)
     bool IsFlashAIdle();
-    static void DefaultPathA();
-    static void DefaultPathB();
+    bool DefaultPathA();   // 0x0063ed00
+    bool DefaultPathB();   // 0x0063ed50
     void Init(void* arg);  // 0x0063ee30 (cSPPlayModeSubModePhoto::Init)
     void Shutdown();  // 0x0063eef0 (cSPPlayModeSubModePhoto::Shutdown)
     bool HandleKey(uint32_t id, int unused);  // 0x0063ef30 (cSPPlayModeSubModePhoto::HandleKey)
@@ -435,7 +449,6 @@ virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
 extern "C" IAudioSystemAT* GetSystemAT() throw(...);   // 0x00A206F0
-void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
 void replace(ForwardIterator first, ForwardIterator last, const T& old_value, const T& new_value)
@@ -493,7 +506,6 @@ virtual void s7();
 virtual void s8();
     virtual void Dispatch(uint32_t a, uint32_t b, uint32_t c, cPhotoMsg* msg);   // +0x24
 };
-cMsgDispatcher* GetMsgDispatcher();   // 0x0067DDB0
 void MakeFileNameValid(const wchar_t* src, wchar_t* dst, int flags);   // 0x00931250 (cdecl)
 struct cPhotoOwner { char pad[0x8c]; uint32_t f8c; char pad2[0x360 - 0x90]; struct { char pad[0x38]; uint32_t f38; }* p360; };
 struct cPhotoCheck { };   // 0x00628940
@@ -540,12 +552,6 @@ virtual void s25();
 // ---- items of slice s0063e880 end
 
 // ---- items of slice s0063f740 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gAppProperties2;                                // 0x015FD918
-struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
-    char pad[0x14];
-    cString_s0063_f740();
-    ~cString_s0063_f740();
-};
 struct CAchievementController { };   // 0x00676E90
 extern "C" CAchievementController* GetController_00675250() throw(...);                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
@@ -558,7 +564,6 @@ struct cSPPlayModeSubModePhoto_s0063_f740 {
 // ---- items of slice s0063f740 end
 
 // ---- items of slice s006404f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_PhotoPropList;                                             // 0x015FD918
 extern char g_CalloutConfig[];      // 0x01524C60
 extern char g_CalloutTakeFull[];    // 0x01524BD0
 extern char g_CalloutLogin[];       // 0x01524C54
@@ -603,14 +608,6 @@ struct cXX : cVBase {
     void FUN_006411b0();
 };
 namespace SP {
-class cString_s0064_04f0 {
-public:
-    cString_s0064_04f0();     // 0x006B5060
-    ~cString_s0064_04f0();    // 0x006B5240
-    uint32_t mData[5];
-};
-}
-namespace SP {
 struct cSPPlayMode_s0064_04f0 {
     void WakeupCreature();      // 0x0062A760
 };
@@ -622,11 +619,19 @@ struct cSPPlayModeAnimation_s0064_04f0 {
 };
 }
 namespace SP {
+class cAppModeEditorBase_s0057_3520 {  // defined in SPEditors/SPAppModeEditorBase.cpp
+public:
+    void EmitEmotion(unsigned int id, int a, float b, float c);   // 0x00574110
+};
+}
+namespace SP {
 struct cAppModeEditorBasePhoto {
     char pad0[0x364];
     void* mShadowViewer;                                        // +0x364
     void FUN_00b267f0(int a, int pose);                         // 0x00B267F0
-    void FUN_00574110(uint32_t id, int a, float b, float c);    // 0x00574110
+    __forceinline void EmitEmotion(uint32_t id, int a, float b, float c) {
+        ((SP::cAppModeEditorBase_s0057_3520*)this)->EmitEmotion(id, a, b, c);
+    }
 };
 }
 namespace SP {
@@ -636,7 +641,7 @@ struct cSPPlayModeUIPhoto {
 };
 }
 namespace SP {
-struct cSPPlayModePhotoBrowser_s0064_04f0 {
+struct cSPPlayModePhotoBrowser_s0063_3430 {
     bool FUN_00633430();                // 0x00633430
     void ClearPhotoList();              // 0x00634030
     void SendPhoto(int index);          // 0x00634380
@@ -645,7 +650,7 @@ struct cSPPlayModePhotoBrowser_s0064_04f0 {
 }
 namespace SP {
 namespace Pollen {
-struct cAuthManager_s0064_04f0 {
+class IAuthManager { public:
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08();
     virtual bool IsRegistrationNeeded();    // +0x24
@@ -660,7 +665,7 @@ struct cAuthManager_s0064_04f0 {
 }
 namespace SP {
 namespace Pollen {
-cAuthManager_s0064_04f0* AuthManager();                // 0x00607A60
+IAuthManager* AuthManager();                // 0x00607A60
 }
 }
 namespace SP {
@@ -682,16 +687,13 @@ public:
     uint32_t mCurrPoseNum;                      // +0x30
     uint32_t mBabyEventIDs[6];                  // +0x34
     cSPPlayModeUIPhoto* mUI;                    // +0x4C
-    cSPPlayModePhotoBrowser_s0064_04f0 mPhotoBrowser;      // +0x50
+    cSPPlayModePhotoBrowser_s0063_3430 mPhotoBrowser;      // +0x50
     char padBrowser[0xF30 - 0x51];
     bool mbF30;                                 // +0xF30
     char padF31[0xF98 - 0xF31];
     int mDialogInProgress;                      // +0xF98
 
     bool HandleButton(int id);  // 0x006404f0 (SP::cSPPlayModeSubModePhoto::HandleButton)
-    bool FUN_0063ed00();                        // 0x0063ED00
-    bool FUN_0063ed50();                        // 0x0063ED50
-    void SavePhoto(uint32_t a);                 // 0x0063F420
     void SendPhoto();                           // 0x0063FD20
 };
 }
@@ -827,12 +829,12 @@ void SP::cSPPlayModeSubModePhoto::ShowErrorDialog(unsigned int id, wchar_t const
     switch (id) {
     case 0x4585f1f:
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0(gMsgA, gMsgB);
+        FUN_00809db0(g_CalloutConfig, gMsgB);
         mDialogInProgress = (SP::cSPPlayModeSubModePhoto::ePhotoDialogType)(8);
         break;
     case 0x4585f49:
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0(gMsgA, gMsgC);
+        FUN_00809db0(g_CalloutConfig, gMsgC);
         mDialogInProgress = (SP::cSPPlayModeSubModePhoto::ePhotoDialogType)(8);
         break;
     }
@@ -844,7 +846,7 @@ bool cSPPlayModeSubModePhoto_s0063_e880::IsPhotosWriting(bool arg)
     cString s;
     if (mPhotoBrowser.AnyWriteJobActive()) {
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0(gMsgA, gMsgD);
+        FUN_00809db0(g_CalloutConfig, gMsgD);
         mDialogInProgress = (arg == false) + 4;
         return true;
     }
@@ -878,23 +880,23 @@ bool cSPPlayModeSubModePhoto_s0063_e880::IsFlashAIdle()
 { return !mbFlashA; }
 
 // @ 0x0063ed00
-void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathA()
+bool cSPPlayModeSubModePhoto_s0063_e880::DefaultPathA()
 {
-    const wchar_t* path = (const wchar_t*)gDialogText;
+    const wchar_t* path = (const wchar_t*)kEmptyString16;
     ISaveArea* sa = (ISaveArea*)SP_GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
-    EA::IO::Directory::Exists(path);
+    return EA::IO::Directory::Exists(path);
 }
 
 // @ 0x0063ed50
-void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathB()
+bool cSPPlayModeSubModePhoto_s0063_e880::DefaultPathB()
 {
-    const wchar_t* path = (const wchar_t*)gDialogText;
+    const wchar_t* path = (const wchar_t*)kEmptyString16;
     ISaveArea* sa = (ISaveArea*)SP_GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
-    FUN_00932960(path);
+    return CreateDirectoryPath(path);
 }
 
 // @ 0x0063ee30
@@ -1029,7 +1031,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     else
         IDGenerator_0067de60()->Generate(key, 0x65ea4ec, 1, 0, 0, 0);
     mCurrentPhotoID = key[0];
-    cMsgDispatcher* disp = GetMsgDispatcher();
+    cMsgDispatcher* disp = ((cMsgDispatcher *)SP::ThumbnailManager());
     cPhotoMsg* msg = new ("Editor", 0, 0, 0, 0) cPhotoMsg();
     if (msg)
         msg->AddRef();
@@ -1057,9 +1059,9 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
 {
     wchar_t name[0x100];
     cSimpleMsg* msg = new ("Editor", 0, 0, 0, 0) cSimpleMsg();
-    cRefCountedAsset* asset = ((cPhotoAssetManager*)GetPhotoAssets())->Lookup(mCurrentPhotoID, gPhotoGlobal, 0);
+    cRefCountedAsset* asset = ((cPhotoAssetManager*)SP::TextureManager())->Lookup(mCurrentPhotoID, gPhotoGlobal, 0);
     _InterlockedIncrement(&asset->mRefCount);
-    ((cPhotoAssetManager*)GetPhotoAssets())->Register(asset);
+    ((cPhotoAssetManager*)SP::TextureManager())->Register(asset);
     msg->mPhotoID = mCurrentPhotoID;
     msg->mGlobal = gPhotoGlobal;
     msg->mb39 = true;
@@ -1112,19 +1114,19 @@ struct Info {  // 0x2a70 bytes
     float dpi, fps;
     int reserved[3];
 };
-class Writer {
+}} using namespace ::EA::Gimex; class Stream {
 public:
-    Writer();                                                      // 0x0087cf40
-    virtual ~Writer();                                             // 0x0087d260
-    bool SetOutput(EA::IO::IStream* pStream);                      // 0x0087cf60
-    bool BeginWrite(unsigned int nFormat, int nFrames);            // 0x0087d2a0
+    Stream();                                                      // 0x0087cf40
+    virtual ~Stream();                                             // 0x0087d260
+    char AttachB(void *pStream);                      // 0x0087cf60
+    char OpenByIdB(int nFormat, int nFrames);            // 0x0087d2a0
     bool WriteFrame(Info* pInfo, void* pPixels, int nStride);      // 0x0087d030
-    bool EndWrite();                                               // 0x0087cff0
+    bool CloseB();                                               // 0x0087cff0
     EA::IO::IStream* mpOutputStream;
     void* mpExporter;
     void* mpGInstance;
     bool mbWriteActive;
-};
+}; namespace EA { namespace Gimex { using ::Stream;
 } }
 extern "C" int Sprintf16(short* pBuffer, const wchar_t* pFormat, ...) throw(...);  // 0x009399c0
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDest, const wchar_t* pSrc, int nSrc); } }  // 0x0093cf10
@@ -1153,7 +1155,7 @@ void SP::cSPPlayModeSubModePhoto::WritePhotoWithComment(cWriteJobInfo* jobInfo, 
             char buf[260];
             Sprintf16(buf16, g_13f5c04, photo->mName.mpBegin);
             EA::Text::StrncpyUTF8ToUTF16(buf, sizeof(buf), (const wchar_t*)buf16, -1);
-            ((String8&)comment).sprintf("0x%08x:0x%08x:%s", photo->photo_guid, photoType, buf);
+            StrSprintf((BasicString8*)&comment, "0x%08x:0x%08x:%s", photo->photo_guid, photoType, buf);
 
             EA::Gimex::Info info;
             memset(&info, 0, sizeof(info));
@@ -1163,11 +1165,11 @@ void SP::cSPPlayModeSubModePhoto::WritePhotoWithComment(cWriteJobInfo* jobInfo, 
             if (jobInfo->mAlpha) info.alphabits = 8;
             sprintf(info.comment, comment.c_str());
 
-            EA::Gimex::Writer writer;
-            writer.SetOutput(pStream);
-            if (writer.BeginWrite(nFormat, 1)) {
+            EA::Gimex::Stream writer;
+            writer.AttachB(pStream);
+            if (writer.OpenByIdB(nFormat, 1)) {
                 writer.WriteFrame(&info, jobInfo->mPixelBuf, info.width * info.bpp / 8);
-                writer.EndWrite();
+                writer.CloseB();
                 pStream->Close();
             }
         }
@@ -1179,7 +1181,6 @@ int FUN_006b8f00(const char* pUTF8, int* pUTF16);                       // 0x006
 extern "C" char FindParentDir2(eastl::string sAddress) throw(...);      // 0x006375e0 IsValidEmailAddressFormat
 extern "C" ILocaleManager* SP_LocaleManager();                          // 0x0067de40
 namespace EA { eastl::string ConvertToString8(const wchar_t* p, int n); }  // 0x0093c440
-struct cSPPlayModePhotoBrowser_s0063_2d60 { bool SaveThumbnail(void* pKey); };  // 0x00632d60 GetCurrentPhotoKey
 
 // @ 0x0063fa40
 bool SP::cSPPlayModeSubModePhoto::SendEmailInfoToServer()
@@ -1187,40 +1188,40 @@ bool SP::cSPPlayModeSubModePhoto::SendEmailInfoToServer()
     bool bIsError = false;
     cFourStrings snapshotMessage;
     eastl::string buffer;
-    typedef eastl::basic_string<char, eastl::allocator> EditorText;
+    typedef eastl::basic_string_s0063_73e0<char, eastl::allocator_s0063_73e0<char> > EditorBuffer;
 
     // start from the address of the account
-    Pollen::cAuthManager_s0064_04f0* const pAuthManager = Pollen::AuthManager();
+    Pollen::IAuthManager* const pAuthManager = Pollen::AuthManager();
     eastl::string16_s0063_e880 name16;
     FUN_006b8f00(pAuthManager->GetScreenName().c_str(), (int*)&name16);
-    mUI->FindEditorUIWindow(0x4581d50)->SetText(name16.c_str());
+    ((IWindow*)((::cSPPlayModeUI_s0063_4490*)mUI)->FindEditorUIWindow(0x4581d50))->SetText(name16.c_str());
 
-    mUI->GetEditorText(0x4581d50, (EditorText&)buffer);
+    ((::cSPPlayModeUI_s0063_73e0*)mUI)->GetEditorText(0x4581d50, (EditorBuffer*)&buffer);
     if (buffer.length() == 0 || !FindParentDir2(buffer)) {
-        mUI->SetSendEmailDialogVisibility(false);
+        ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0(gMsgA, gMsgB);
+        FUN_00809db0(g_CalloutConfig, gMsgB);
         mDialogInProgress = kDialogConfirmation;
         bIsError = true;
     }
-    ((EditorText&)snapshotMessage.mMyEmail).sprintf("%s", buffer.c_str());
+    StrSprintf((BasicString8*)&snapshotMessage.mMyEmail, "%s", buffer.c_str());
 
-    mUI->GetEditorText(0x4581d78, (EditorText&)buffer);
+    ((::cSPPlayModeUI_s0063_73e0*)mUI)->GetEditorText(0x4581d78, (EditorBuffer*)&buffer);
     if (!bIsError && (buffer.length() == 0 || !FindParentDir2(buffer))) {
-        mUI->SetSendEmailDialogVisibility(false);
+        ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0(gMsgA, gMsgC);
+        FUN_00809db0(g_CalloutConfig, gMsgC);
         mDialogInProgress = kDialogConfirmation;
         bIsError = true;
     }
-    ((EditorText&)snapshotMessage.mDestEmail).sprintf("%s", buffer.c_str());
+    StrSprintf((BasicString8*)&snapshotMessage.mDestEmail, "%s", buffer.c_str());
 
-    mUI->GetEditorText(0x4581d90, (EditorText&)buffer);
-    ((EditorText&)snapshotMessage.mMessageText).sprintf("%s", buffer.c_str());
+    ((::cSPPlayModeUI_s0063_73e0*)mUI)->GetEditorText(0x4581d90, (EditorBuffer*)&buffer);
+    StrSprintf((BasicString8*)&snapshotMessage.mMessageText, "%s", buffer.c_str());
 
-    if (!bIsError && !((cSPPlayModePhotoBrowser_s0063_2d60*)&mPhotoBrowser)->SaveThumbnail(&snapshotMessage.mImageKey))
+    if (!bIsError && !((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->SaveThumbnail(&snapshotMessage.mImageKey))
         bIsError = true;
-    ((EditorText&)snapshotMessage.mLocale).sprintf("%s", EA::ConvertToString8(SP_LocaleManager()->GetLocale().c_str(), -1));
+    StrSprintf((BasicString8*)&snapshotMessage.mLocale, "%s", EA::ConvertToString8(SP_LocaleManager()->GetLocale().c_str(), -1));
 
     if (!bIsError) MessageServer()->MessageSend(0x457076f, &snapshotMessage, 0);
     return bIsError;
@@ -1229,13 +1230,13 @@ bool SP::cSPPlayModeSubModePhoto::SendEmailInfoToServer()
 // @ 0x0063fd20
 void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
 {
-    cString_s0063_f740 s;
+    SP::cString s;
     if (!((SP::cSPPlayModeSubModePhoto*)this)->SendEmailInfoToServer()) {
         ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         UIHints()->SetEnabled(0, 1);
-        FUN_00809db0((void*)g_1524c60, (void*)g_1524c18);
+        FUN_00809db0((void*)g_CalloutConfig, (void*)g_1524c18);
         mDialogInProgress = 8;
-        if (*(int*)(*(int*)((char*)gAppProperties2 + 0x3c) + 0x118) == 0)
+        if (*(int*)(*(int*)((char*)SP::sAppProperties + 0x3c) + 0x118) == 0)
             ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb4c2a66b, 1);
     }
 }
@@ -1248,7 +1249,7 @@ void cSPPlayModeSubModePhoto_s0063_f740::FUN_0063fda0()
 namespace SP {
 bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
 {
-    cString_s0064_04f0 unused;
+    SP::cString unused;
     if (mPlayMode) {
         mPlayMode->WakeupCreature();
         ((SP::cSPPlayMode*)mPlayMode)->ClearMomStates();
@@ -1258,7 +1259,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     case 0x3a8ede4:     // BtnTakePicture
         if (mbF30)
             break;
-        if (!FUN_0063ed00() && !FUN_0063ed50())
+        if (!((cSPPlayModeSubModePhoto_s0063_e880*)this)->DefaultPathA() && !((cSPPlayModeSubModePhoto_s0063_e880*)this)->DefaultPathB())
             break;
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap())
             mPhotoBrowser.ClearPhotoList();
@@ -1271,8 +1272,8 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             }
             ((cSPPlayModeSubModePhoto_s0063_e880*)this)->FUN_0063f060();
             uint32_t value;
-            TryGetUIntProperty((IPropertyMap*)g_PhotoPropList, 0x473b871, &value);
-            SavePhoto(value);
+            TryGetUIntProperty((IPropertyMap*)SP::sAppProperties, 0x473b871, &value);
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->SavePhoto((unsigned short)value);
             ((SP::cSPPlayModeUI*)mUI)->SetHighlight(0x445ea50, true);
             SP::MessageServer()->MessageSend(0x52f180, (void*)0x1e, 0);
             return true;
@@ -1330,7 +1331,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             return true;
         }
         {
-            Pollen::cAuthManager_s0064_04f0* auth = Pollen::AuthManager();
+            Pollen::IAuthManager* auth = Pollen::AuthManager();
             if (!auth->IsLoggedIn()) {
                 mDialogInProgress = 7;
                 FUN_00809db0(g_CalloutConfig, g_CalloutLogin);
@@ -1352,7 +1353,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             volatile float pose = mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[0], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 0);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
     default:
@@ -1364,7 +1365,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[1], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 1);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
     case 0x3fc4344:
@@ -1374,7 +1375,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[2], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 2);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
     case 0x3fc4350:
@@ -1384,7 +1385,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[3], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 3);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
     case 0x3fc4358:
@@ -1394,7 +1395,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[4], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 4);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
     case 0x3fc435c:
@@ -1404,7 +1405,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[5], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 5);
             if (babyEvent != 0xffffffff)
-                mEditorBaseMode->FUN_00574110(babyEvent, -1, 1.0f, 0.0f);
+                mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
         break;
 
@@ -1499,13 +1500,13 @@ void SP::cSPPlayModeSubModePhoto::WriteImageAsync()
 {
     EA::AutoRefCount<cWriteJobInfo> pInfo(new ("Editor", 0, 0, 0, 0) cWriteJobInfo);
     const int nPhotos = ((S_00cee370*)&mPhotoBrowser)->Count();
-    cPlayModePhoto* const photo = mPhotoBrowser.GetPhoto(nPhotos - 1, false);
-    cRefCountedAsset* const pAsset = ((cPhotoAssetManager*)GetPhotoAssets())->Lookup(
+    SP::cPlayModePhoto* const photo = (SP::cPlayModePhoto*)((::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->GetPhotoAt(nPhotos - 1, false);
+    cRefCountedAsset* const pAsset = ((cPhotoAssetManager*)SP::TextureManager())->Lookup(
         photo->fullScreenThumbnail.mRasterInstance, photo->fullScreenThumbnail.mRasterGroup, 0);
-    ((cPhotoAssetManager*)GetPhotoAssets())->Register(pAsset);
+    ((cPhotoAssetManager*)SP::TextureManager())->Register(pAsset);
     cTextureInstance* const pTexture = (cTextureInstance*)pAsset;
     if (!(pTexture->mFlags & cTextureInstance::kFlagLoaded))
-        ((cPhotoAssetManager*)GetPhotoAssets())->StallUntilLoaded(pAsset);
+        ((cPhotoAssetManager*)SP::TextureManager())->StallUntilLoaded(pAsset);
     rw::graphics::Raster* const pRaster = pTexture->mRaster;
     const unsigned int imageWidth = pRaster->GetWidth();
     const unsigned int imageHeight = pRaster->GetHeight();

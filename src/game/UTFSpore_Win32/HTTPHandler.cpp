@@ -8,7 +8,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl strlen(const char* s);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern char gEmptyStr[2];                  // 0x01667bac
 static const char kUserAgent[] = "EA UTF XHTML browser with HTTP";   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 extern "C" int __cdecl strcmp(const char*, const char*);
@@ -16,6 +15,9 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
     void SetStream(RefObj*);  // 0x00836480
@@ -32,15 +34,23 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
 struct IStream;
+namespace EA { namespace IO { struct IStreamV; } }
 struct ParticleSelectEntry;
 struct ResourceRequest;
 struct RetailHTTPRequest;
 namespace EA { namespace Internet {
+struct INetFileCache_s0094_7d50 {  // defined in UTFSpore_Win32/INetFileCache.cpp
+    bool CreateNewCachedDataStream(EA::IO::IStreamV**);  // 0x009484e0
+    bool IsEntryValid(char const*);  // 0x00948860
+};
 struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
     bool RemoveCachedData(char const*);  // 0x00949530
     bool CommitNewCachedDataStream(IStream*, char const*, unsigned int, bool, char const*, unsigned int);  // 0x00949620
     bool GetCachedDataStream(char const*, IStream**, char const**);  // 0x009498c0
 }; } }
+namespace EA { namespace Internet {
+struct HTTPClientEx { void Destroy(); };  // 0x00944570, UTFSpore_Win32/HTTPClient.cpp
+} }
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
     void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
     void* FindRequest(unsigned int);  // 0x008ff320
@@ -52,12 +62,12 @@ struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
@@ -105,9 +115,9 @@ struct HTTPy {
     EStr mEnc;          // +0x17c
     void SetAcceptEncoding(const char* s);
 };
-struct BaseA2 { virtual void a(); ~BaseA2() {} };
+struct BaseA2 { virtual void a() = 0; ~BaseA2() {} };
 struct BaseB2 {
-    virtual void b();
+    virtual void b() = 0;
     int m4;
     BaseB2() { m4 = 0; }
     ~BaseB2() {}
@@ -142,31 +152,23 @@ struct HTTPz {
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
-struct MsgServer {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-    virtual void Post(unsigned id, MsgObj* o, int a, int b);        // +0x18
-    virtual void s7(); virtual void s8();
-    virtual void Register(void* h, unsigned id);                    // +0x24
-    virtual void s10();
-    virtual void Unregister(void* h, unsigned id, int pri);         // +0x2c
-};
-MsgServer* __cdecl GetServer();
-extern char gEmptyStr[2];                  // 0x01667bac
-struct EStr16 {
+extern wchar_t gEmptyString16[];            // 0x01667bac, the shared empty string
+static __forceinline char* EmptyStr8() { return (char*)gEmptyString16; }
+struct cString8 {
     char* b; char* e; char* c; int al;
-    void RangeInit(unsigned n);                                     // 0x00475ab0 eastl RangeInitialize (thiscall)
-    EStr16()
+    void RangeInitialize(int n);                                    // 0x00475ab0
+    cString8()
     {
-        b = gEmptyStr;
-        e = gEmptyStr;
-        c = gEmptyStr + 1;
+        b = EmptyStr8();
+        e = EmptyStr8();
+        c = EmptyStr8() + 1;
     }
-    EStr16(const char* p, unsigned n)
+    cString8(const char* p, unsigned n)
     {
         b = 0;
         e = 0;
         c = 0;
-        RangeInit(n + 1);
+        RangeInitialize(n + 1);
         char* d = b;
         memcpy(d, p, n);
         e = d + n;
@@ -182,7 +184,6 @@ struct HClient {
     HClientV* v() { return (HClientV*)this; }
     HClient();      // 0x00943f60
 };
-void __fastcall HClientDtor(HClient*);
 struct HMsg {
     int pad0; int f4; char pad1[0x14]; RCObj* f1c; char pad2[4]; RCObj* f24; MsgObj* f28;
 };
@@ -191,21 +192,21 @@ struct IProtocolHandler {
     int prov;           // +8
     IProtocolHandler() : rc(0), prov(0) {}
     virtual ~IProtocolHandler() {}
-    virtual void ph1();
+    virtual void ph1() = 0;
 };
 struct IMsgHandler {
     IMsgHandler() {}
     virtual ~IMsgHandler() {}
-    virtual void mh1();
+    virtual void mh1() = 0;
 };
 struct HttpHandler : IProtocolHandler, IMsgHandler {
     HClient client;     // +0x10
     bool inited;        // +0x178
-    EStr16 ua;          // +0x17c
-    EStr16 accept;      // +0x18c
-    EStr16 charset;     // +0x19c
-    EStr16 enc;         // +0x1ac
-    EStr16 lang;        // +0x1bc
+    cString8 ua;          // +0x17c
+    cString8 accept;      // +0x18c
+    cString8 charset;     // +0x19c
+    cString8 enc;         // +0x1ac
+    cString8 lang;        // +0x1bc
     int m1cc;           // +0x1cc
     uint8_t mb1d0;      // +0x1d0
     float mf1d4;        // +0x1d4
@@ -227,7 +228,7 @@ inline void RelNA(RCObj* p)
         }
     }
 }
-inline void StrFree(EStr16& s)
+inline void StrFree(cString8& s)
 {
     if (s.c - s.b > 1 && s.b)
         operator delete[](s.b);
@@ -239,7 +240,6 @@ extern const float kDefLMRatio;     // 0x013ec480
 extern "C" __declspec(dllimport) char* __cdecl strstr(const char* s, const char* sub);
 extern "C" __declspec(dllimport) char* __cdecl strpbrk(const char*, const char*);
 extern "C" __declspec(dllimport) long __cdecl strtol(const char*, char**, int);
-extern wchar_t gEmptyWStr[2];  // 0x1667bac (same empty-string object as gEmptyStr)
 #pragma intrinsic(strlen)
 struct HTTPlang {
     char pad0[0x1bc];
@@ -279,6 +279,8 @@ struct UnkRef {                     // intrusive_ptr-style holder
 struct HeaderSet {
     void SetHeader(int field, const void* str);                            // 0x944d50
 };
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* s, char const* fmt, ...);   // 0x00472fe0
 struct NStrBase { char* b; char* e; char* c; int al; };
 struct NStrI : NStrBase {                       // fully inline
     __forceinline NStrI(const char* pBegin)
@@ -295,8 +297,8 @@ struct NStrI : NStrBase {                       // fully inline
                 (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
-            d = gEmptyStr;
-            c = gEmptyStr + 1;
+            d = EmptyStr8();
+            c = EmptyStr8() + 1;
         }
         b = d;
         e = d;
@@ -325,8 +327,8 @@ struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
                 (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
-            d = gEmptyStr;
-            c = gEmptyStr + 1;
+            d = EmptyStr8();
+            c = EmptyStr8() + 1;
         }
         b = d;
         e = d;
@@ -353,11 +355,10 @@ struct NStrS : NStrBase {                       // sprintf constructed
 struct NStrE : NStrBase {                       // default constructed + member sprintf
     NStrE()
     {
-        b = gEmptyStr;
-        e = gEmptyStr;
-        c = gEmptyStr + 1;
+        b = EmptyStr8();
+        e = EmptyStr8();
+        c = EmptyStr8() + 1;
     }
-    void sprintf(const char* fmt, ...);         // 0x472fe0
     ~NStrE()
     {
         if (c - b > 1 && b)
@@ -368,16 +369,16 @@ struct WStrE {
     wchar_t* b; wchar_t* e; wchar_t* c; int al;
     WStrE()
     {
-        b = gEmptyWStr;
-        e = gEmptyWStr;
-        c = gEmptyWStr + 2;
+        b = gEmptyString16;
+        e = gEmptyString16;
+        c = gEmptyString16 + 2;
     }
     void sprintf(const wchar_t* fmt, ...);      // 0x41e050
     ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct FileCache {
-    bool Exists(const char* name);                                          // 0x948860
-    bool CreateNewCachedDataStream(IUnk** out);                             // 0x9484e0
+    __forceinline bool Exists(const char* name) { return ((EA::Internet::INetFileCache_s0094_7d50*)this)->IsEntryValid(name); }
+    __forceinline bool CreateNewCachedDataStream(IUnk** out) { return ((EA::Internet::INetFileCache_s0094_7d50*)this)->CreateNewCachedDataStream((EA::IO::IStreamV**)out); }
 };
 struct JobPair { unsigned first; unsigned second; };
 JobPair* __cdecl LowerBoundJob(JobPair* first, JobPair* last, const unsigned* key, bool flag);   // 0x5701b0
@@ -388,6 +389,11 @@ __forceinline JobPair* CopyJobs(JobPair* first, JobPair* last, JobPair* result)
     }
     return result;
 }
+struct JobRange {
+    JobPair* first;
+    JobPair* second;
+    JobRange(JobPair* a, JobPair* b) : first(a), second(b) {}
+};
 struct JobMap {
     JobPair* mpBegin;
     JobPair* mpEnd;
@@ -396,6 +402,7 @@ struct JobMap {
     bool mbFlag;                // +0x14
     char pad2[3];
     unsigned erase(const unsigned& key);            // 0x8fdca0
+    void clear() { ((ScriptQueueVec*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     JobPair* find(const unsigned& key)
     {
         JobPair* e = mpEnd;
@@ -405,6 +412,27 @@ struct JobMap {
             return (it != it2) ? it : e;
         }
         return e;
+    }
+    JobPair* LowerBound(JobPair* end, unsigned key) { return LowerBoundJob(mpBegin, end, &key, mbFlag); }
+    JobRange EqualRange(JobPair* end, unsigned key)
+    {
+        JobPair* it = LowerBound(end, key);
+        if (it != end && !(key < it->first))
+            return JobRange(it, it + 1);
+        return JobRange(it, it);
+    }
+    JobPair* Find(unsigned key)
+    {
+        JobPair* end = mpEnd;
+        const JobRange range = EqualRange(end, key);
+        return (range.first != range.second) ? range.first : end;
+    }
+    JobPair* Erase(JobPair* position)
+    {
+        if (position + 1 < mpEnd)
+            CopyJobs(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
     }
     unsigned& operator[](const unsigned& key);      // 0x564a10
 };
@@ -456,17 +484,12 @@ struct AutoRefAtomic {
     RCAtomic* mp;
     ~AutoRefAtomic();                               // 0x60d210
 };
-struct MsgServer2 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
-    virtual void Register(void* h, unsigned id);                    // +0x24
-};
-MsgServer2* __cdecl GetServer2();                                    // 0x883860
-void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
+struct HMsg;
+void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m);
 void __cdecl HandlerMsgCb(void*, EA::Internet::HTTPClient*, unsigned id, EA::Internet::HTTPClient::Job* job, EA::Internet::HTTPClient::JobUpdate*)
 {
-    void (__cdecl * orig)(unsigned, unsigned, int, void*) = HandlerMsgCb;
-    orig(0, 0, id, job);
+    void (__cdecl * orig)(unsigned, unsigned, int, HMsg*) = HandlerMsgCb;
+    orig(0, 0, id, (HMsg*)job);
 }
 struct ReqProvider {
 };
@@ -651,7 +674,7 @@ void DestroyD2e0(D2e0* p)
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m)
 {
     if (id == 0x700af301) {
-        MsgServer* srv = GetServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         MsgObj* o = m->f28;
         if (o)
             o->v1();
@@ -659,7 +682,7 @@ void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m)
         ((int*)o)[4] = m->f4;
         ((AutoRef*)((char*)o + 0x14))->operator=(m->f1c);
         ((AutoRef*)((char*)o + 0x18))->operator=(m->f24);
-        srv->Post(0x338cd0e, o, 0, 0);
+        srv->MessagePost(0x338cd0e, (EA::Messaging::IMessageRC *)o, 0, 0);
         o->v2();
     }
 }
@@ -669,9 +692,9 @@ HttpHandler::~HttpHandler()
 {
     if (inited) {
         client.v()->c5();
-        MsgServer* srv = GetServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
-            srv->Unregister((IMsgHandler*)this, 0x338cd0e, -9999);
+            srv->RemoveHandler((EA::Messaging::IHandler *)((IMsgHandler*)this), 0x338cd0e, -9999);
             inited = true;
         }
     }
@@ -685,7 +708,7 @@ HttpHandler::~HttpHandler()
     StrFree(charset);
     StrFree(accept);
     StrFree(ua);
-    HClientDtor(&client);
+    reinterpret_cast<EA::Internet::HTTPClientEx*>(&client)->Destroy();
 }
 
 // @ 0x008fd540
@@ -816,17 +839,20 @@ bool HttpHandler2::NotificationTargetTest(const char* name)
     return false;
 }
 
+struct HandlerFirst_008fdb70 { char pad[0xc]; };
+struct IHandlerBase_008fdb70 { int x; };
+struct HandlerDerived_008fdb70 : HandlerFirst_008fdb70, IHandlerBase_008fdb70 {};
 // @ 0x008fdb70
 bool HttpHandler2::CheckInit()
 {
     if (!inited) {
-        ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
+        jobs.clear();
         client.v()->c4();
         client.hc()->SetNotificationTarget(HandlerMsgCb, 0);
         client.hc()->SetUserAgent(ua.b);
-        MsgServer2* srv = GetServer2();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
-            srv->Register(&vt1, 0x338cd0e);
+            srv->AddHandler((EA::Messaging::IHandler *)(static_cast<IHandlerBase_008fdb70*>((HandlerDerived_008fdb70*)this)), 0x338cd0e);
             inited = true;
         } else
             client.v()->c5();
@@ -837,27 +863,14 @@ bool HttpHandler2::CheckInit()
 // @ 0x008fdc00
 bool HttpHandler2::RemoveJobFor(ResourceRequest* r)
 {
-    JobPair* e = jobs.mpEnd;
+    bool cancelled = false;
     unsigned key = r->mKey;
-    JobPair* it = LowerBoundJob(jobs.mpBegin, e, &key, jobs.mbFlag);
-    if (it != e && !(key < it->first) && it != it + 1)
-        e = it;
-    if (e == jobs.mpEnd)
-        return false;
-    bool ok = ((HTTPClientImpl*)client.v())->CancelJob(e->second);
-    JobPair* last = jobs.mpEnd;
-    if (e + 1 < last) {
-        JobPair* src = e + 1;
-        JobPair* dst = e;
-        do {
-            dst->first = src->first;
-            dst->second = src->second;
-            ++src;
-            ++dst;
-        } while (src != last);
+    JobPair* it = jobs.Find(key);
+    if (it != jobs.mpEnd) {
+        cancelled = ((HTTPClientImpl*)client.v())->CancelJob(it->second);
+        jobs.Erase(it);
     }
-    jobs.mpEnd = jobs.mpEnd - 1;
-    return ok;
+    return cancelled;
 }
 
 // @ 0x008fdca0
@@ -892,14 +905,14 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
     if (CheckInit()) {
     UnkRef stream;      // released after url is freed, on every return path
     NStrE url;
-    url.sprintf("%ls", req->mUrl);
+    StrSprintf((BasicString8*)&url, "%ls", req->mUrl);
     if (cache == 0) {
         MemStream* ms = new("XHTML/Resource/HTTPHandler/MemoryStream", 0, 0, 0, 0)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
         if (ms)
             ms->AddRef();
-        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
-        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, 2.0f);
+        ((EA::IO::MemoryStreamOps*)ms)->SetResize(1, 1.0f);
+        ((EA::IO::MemoryStreamOps*)ms)->SetResize(2, 2.0f);
         ms->Open(0, 0);
         if ((IUnk*)ms != stream.p) {
             IUnk* old = stream.p;

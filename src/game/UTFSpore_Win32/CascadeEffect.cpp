@@ -1,7 +1,7 @@
 // src/game/UTFSpore_Win32/CascadeEffect.cpp
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 
 #include "game/types.h"
 
@@ -17,7 +17,6 @@ extern float g_1488874;   // 0.1f
 #define FF(o, off) (*(float*)((uint8_t*)(o) + (off)))
 
 #include "EA/Stopwatch.h"
-struct S_93a3a0 { long long __thiscall m(); };   // 0x93a3a0
 struct S_571e80 { };   // 0x571e80
 struct S_93a2e0 { };   // 0x93a2e0
 
@@ -36,7 +35,7 @@ struct S_967320 { void     __thiscall m(float); };
 struct S_9675c0 { void*    __thiscall m(); };
 struct S_9673b0 { uint32_t __thiscall m(void*, uint8_t*); };
 
-void MultiHeapDelete(void* p);   // 0x00951330
+#include "EA/UTFWin/MultiHeapObject.h"
 
 namespace EA {
 namespace UTFWinControls {
@@ -82,7 +81,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
     if (msg == 0xc) {
         if (F(this_, 0x30) == 0)
             return 0;
-        long long lo = ((S_93a3a0*)((uint8_t*)this_ + 0x18))->m();
+        long long lo = ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->GetElapsedTimeCycles();
         float f = ((float)lo * FF(this_, 0x2c)) * gk_13f9428;
         if (FB(this_, 0x38) == 0) {
             if (f < FF(this_, 0x14))
@@ -211,12 +210,12 @@ void* S_9675c0::m()
 namespace EA { namespace UTFWinControls {
 CascadeEffect* CascadeEffect::Destroy(uint8_t flags)
 {
-    static const uint32_t kVtable = (int)g_13eb938;   // Destroy/Release vtable (address from retail)
+    static const uint32_t kVtable = (int)vtbl_cEditorResource;   // Destroy/Release vtable (address from retail)
     m0c = (void*)kVtable;
     m04 = (void*)kVtable;
     m00 = (void*)kVtable;
     if (flags & 1)
-        MultiHeapDelete(this);
+        EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 }}  // namespace EA::UTFWinControls

@@ -6,6 +6,8 @@
 #include "SP/cViewer.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/cShaderBase.h"
+#include "rw/graphics/Shader.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char  g_15342b0;   // 0x15342b0
@@ -20,8 +22,6 @@ extern char  g_1619530;   // 0x1619530
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_011f4200();                                         // 0x011f4200 Shader::Release
-extern "C" int   FUN_00777760();                                         // 0x00777760 cShaderBase::Write
 struct FragRec {
   uint8_t  pad0;
   uint8_t  m1;    // +1
@@ -63,7 +63,7 @@ struct cFragmentShader {
 // @ 0x006fcf90
 bool cFragmentShader::Write(EA::IO::IStream* io)
 {
-  if (!((bool(__thiscall*)(void*, void*))FUN_00777760)(this, io))
+  if (!((SP::cShaderBase*)this)->Write(io))
     return false;
 
   for (int i = 0; i < 0x10; ++i) {
@@ -113,7 +113,7 @@ cFragmentShader::cFragmentShader()
 int cFragmentShader::Release()
 {
   int ref = (int)mRefCount - 1;
-  ((void(__thiscall*)(void*))FUN_011f4200)(this);
+  ((rw::graphics::Shader*)this)->Release();
   if (ref == 0) {
     this->~cFragmentShader();
     operator delete[](this);

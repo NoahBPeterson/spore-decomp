@@ -4,6 +4,7 @@
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?GetMaxInput@ResponseCurve@@QAE_NPAM@Z  00a1a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?GetMinInput@ResponseCurve@@QAE_NPAM@Z  00a1a1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?pushBack@FloatVec@@QAEXABM@Z  00a1a4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioResponseCurve.cpp  ?InitFromConfiguration@ResponseCurve_s00a1_a590@@QAE_NPAXI@Z  00a1a9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioResponseCurve.cpp  ?InitFromConfiguration@ResponseCurve@Audio@EA@@QAE_NPAVIConfiguration@23@I@Z  00a1a9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?resize@RcdVec@@QAEXI@Z  00a1a500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?GetOutputValue@ResponseCurve@Audio@EA@@QBEMM@Z  00a1a110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioResponseCurve.cpp  ?SetResponseCurveData@ResponseCurve@Audio@EA@@QAE_NPBDD@Z  00a1aad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

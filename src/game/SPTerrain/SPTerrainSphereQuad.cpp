@@ -51,15 +51,28 @@ extern "C" void  __cdecl FUN_013c9d50(void);                                    
 extern "C" int   __cdecl FUN_00762c60(void* pool, unsigned a, unsigned b, int c, int d, int e); // 0x00762c60
 unsigned        sScratchIndicesGuard;       // function-local static guard bit for sScratchIndices
 char            DAT_015d07b0;               // 0x015d07b0  index-buffer pool
+struct cVecU16 {  // defined in SPEngine/SPGraphicsFilterChain.cpp
+    void Insert(unsigned short* pos, const unsigned short& val);       // 0x006f5bc0
+};
+struct IBuf {  // defined in RenderWare
+    unsigned int Lock(unsigned int level, void* locked);               // 0x011f4f20
+    void* Unlock(void** locked);                                       // 0x011f4fd0
+};
 struct UShortVec {
     unsigned short* begin;
     unsigned short* end;
     unsigned short* cap;
-    void grow(unsigned short* pos, const unsigned short* value);       // 0x006f5bc0
+    void grow(unsigned short* pos, const unsigned short* value)
+    {
+        reinterpret_cast<cVecU16*>(this)->Insert(pos, *value);
+    }
 };
 struct IndexBuffer {
-    void* Lock(unsigned int level, void* locked);                      // 0x011f4f20
-    void  Unlock(void* locked);                                        // 0x011f4fd0
+    void* Lock(unsigned int level, void* locked)
+    {
+        return reinterpret_cast<void*>(reinterpret_cast<IBuf*>(this)->Lock(level, locked));
+    }
+    void Unlock(void* locked) { reinterpret_cast<IBuf*>(this)->Unlock(reinterpret_cast<void**>(locked)); }
 };
 UShortVec sScratchIndices;  // scratch index list rebuilt for every quad
 namespace SP {

@@ -15,8 +15,8 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?SphereRangeQuery@cHierGrid@SP@@QAEHMABUcSPVector3@@HQAPAX@Z  00702760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridAssignFill@@YAXPAUcGrid@SP@@0PBU12@@Z  00703c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?FrustumQuery@cHierGrid@SP@@QAEHAAVcFrustumCull@2@HQAPAX@Z  007026d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridDestroyCount@@YGXPAUcGrid@SP@@0@Z  007035a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?ListInsertRange@@YGXPAU?$ListNode@PAX@eastl@@UListIterator@?A0x54aa1fed@@1H@Z  007010b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Destroy@GridVector@?A0x54aa1fed@@QAEXPAUcGrid@SP@@0@Z  007035a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?DoInsert@ObjList@?A0x54aa1fed@@QAEXPAUListNodeBase@eastl@@Uconst_iterator@12@1UFalseType@2@@Z  007010b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?LineQuery@cHierGrid@SP@@QAEHABUcSPVector3@@0MHQAPAX@Z  00702860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?CullCellList@cHierGrid@SP@@QAE_NAAVcFrustumCull@2@IIH@Z  007011d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridDestroyRange@@YAPAUcGrid@SP@@PAU12@00@Z  007032e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -27,7 +27,9 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridAssignBackward@@YAPAUcGrid@SP@@PAU12@00@Z  00703690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Resize@GridVector@?A0x54aa1fed@@QAEXI@Z  00704140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0CellTable_00702a10@@QAE@ABU0@@Z  00702a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?HashTableClearBuckets@@YGXPAPAU?$hash_node@U?$pair@$$CBIUcCellInfo@SP@@@eastl@@@eastl@@I@Z  00702660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?ClearBuckets@CellMap@?A0x54aa1fed@@QAEXPAPAU?$hash_node@U?$pair@$$CBIUcCellInfo@SP@@@eastl@@@eastl@@I@Z  00702660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridCopyConstructRange@@YAPAUcGrid@SP@@PAU12@00@Z  00703210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  @FUN_00702da0@12  00702da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?SegmentIntersectsSphere@@YA_NABUcSPVector3@@00MPAM@Z  00700c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0cHierGrid@SP@@QAE@XZ  00703ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Init@cHierGrid@SP@@QAE_NABUcSPVector3@@MHH@Z  00704260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

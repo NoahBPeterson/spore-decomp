@@ -1,5 +1,17 @@
 // src/game/UTFSpore_Win32/FTPClient.cpp -- EA::Internet::FTPClient retail implementation
 #include "game/types.h"
+#include "EA/IO/FileUtil.h"
+#include "eastl/string.h"
+#include "SP/EditorBaseHelpers.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
+    void AllocateSelf(unsigned int n);                                                 // 0x00429760
+};
+void operator delete[](void*);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" char g_13f09b4[];
+void * SP_GetSaveArea(unsigned int);
+bool EnsureDirectoryExists(wchar_t const *);
 
 // ---------------------------------------------------------------------------
 // @ 0x00688f00: wide-string concatenation operator+ (retail 0x00688f00).
@@ -10,7 +22,7 @@ namespace port_00688f00 {
 struct Allocator { Allocator() {} };
 struct CtorDoNotInitialize {};
 // eastl::basic_string
-struct WString {
+} using namespace ::port_00688f00; struct WString {
     wchar_t*  mpBegin;
     wchar_t*  mpEnd;
     wchar_t*  mpCapacity;
@@ -25,7 +37,7 @@ struct WString {
     ~WString();                                                     // 0x00423720
     void AllocateSelf(unsigned n);                                  // 0x00429760
     WString& append(const wchar_t* pBegin, const wchar_t* pEnd);    // 0x00429580
-};
+}; namespace port_00688f00 { using ::WString;
 
 // @ 0x00688f00
 WString __cdecl operator+(const WString& a, const WString& b)
@@ -42,8 +54,6 @@ WString __cdecl operator+(const WString& a, const WString& b)
 // eastl::basic_string<wchar_t,eastl::allocator> library instantiations whose
 // addresses are retail relocations (see comments on each declaration).
 // ---------------------------------------------------------------------------
-extern "C" void FreeHeap(void* p);                                  // 0x00f47380 cdecl
-extern "C" void* HeapCopy(void* dst, const void* src, unsigned n);  // 0x011e0744 memcpy
 
 // stand-in for eastl::basic_string<wchar_t,eastl::allocator> (file-local)
 struct WStr_s00688fa0 {
@@ -58,12 +68,15 @@ struct WStr_s00688fa0 {
     ~WStr_s00688fa0()
     {
         if (mpEnd - mpBegin > 1 && mpBegin)
-            FreeHeap(mpBegin);
+            operator delete[](mpBegin);
     }
-    void AllocateSelf(unsigned n);                       // 0x00429760
-    void Append(const wchar_t* b, const wchar_t* e);     // 0x00429580
-    void AssignCStr(const wchar_t* s);                   // 0x00579a90
-    void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
+    void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
+    void Append(const wchar_t* b, const wchar_t* e)
+    {
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)b, (const unsigned short*)e);
+    }
+    void AssignCStr(const wchar_t* s) { ((cWString*)this)->RangeInitialize(s); }
+    void Assign(const wchar_t* b, const wchar_t* e) { ((eastl::basic_string<wchar_t>*)this)->assign(b, e); }
 };
 
 WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, const WStr_s00688fa0* b)
@@ -82,14 +95,8 @@ WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, 
 
 // Localized save-area text provider returned by SP::GetSaveArea (0x006b1f90).
 struct TextSource_s00688fa0 { void* vtbl; };
-extern "C" TextSource_s00688fa0* GetTextSource(unsigned int id);  // 0x006b1f90
-extern "C" int IsValidPtr(const void* p);                         // 0x00931fd0 (EA::IO::File::Remove)
-extern "C" int TagWideString(const void* p);                      // 0x00932ae0
-extern "C" int IsValidPathPtr(const void* p);                     // 0x00931fa0 (EA::IO::File::Exists)
-extern "C" void TransferPath(void* dst, const void* src, int f);  // 0x00931ff0 (EA::IO::File::Move)
 
 // Allocation-site tag ("EASTL") and the constant path suffix.
-extern "C" const char gAllocTag013f09b4[];   // 0x013f09b4
 extern "C" const wchar_t kPathSuffix[];      // 0x01403204
 
 void* operator new(unsigned size, const char* area, int a, int b, int c, int d);  // 0x00f473a0
@@ -112,16 +119,16 @@ void* CommitJob(const wchar_t* path)
     WStr_s00688fa0 s1;
     s1.AssignCStr(path);
     WStr_s00688fa0 s2;
-    TextSource_s00688fa0* ts = GetTextSource(0x4729a47);
+    TextSource_s00688fa0* ts = (TextSource_s00688fa0 *)(SP_GetSaveArea(0x4729a47));
     s2.AssignCStr(((const wchar_t*(__thiscall*)(void*))(*(void***)ts)[0x28 / 4])(ts));
 
     WStr_s00688fa0 s3;
     unsigned n = (unsigned)(s2.mpEnd - s2.mpBegin);
     s3.AllocateSelf(n + 1);
-    HeapCopy(s3.mpBegin, s2.mpBegin, n * 2);
+    memcpy(s3.mpBegin, s2.mpBegin, n * 2);
     s3.mpEnd = s3.mpBegin + n;
     *s3.mpEnd = 0;
-    (void)TagWideString(s3.mpBegin);
+    (void)EnsureDirectoryExists(s3.mpBegin);
 
     {
         WStr_s00688fa0 tmp;
@@ -129,12 +136,12 @@ void* CommitJob(const wchar_t* path)
         if (r != &s3)
             s3.Assign(r->mpBegin, r->mpEnd);
     }
-    (void)IsValidPtr(s3.mpBegin);
+    (void)EA::IO::File::Remove(s3.mpBegin);
 
-    DbFile_s00688fa0* file = new(gAllocTag013f09b4, 0, 0, 0, 0) DbFile_s00688fa0(0, 0);
+    DbFile_s00688fa0* file = new(((const char*)g_13f09b4), 0, 0, 0, 0) DbFile_s00688fa0(0, 0);
     if (file != 0)
         ((void(__thiscall*)(void*))(*(void***)((char*)file + 4))[0])((char*)file + 4);
-    DbObj_s00688fa0* db = new(gAllocTag013f09b4, 0, 0, 0, 0) DbObj_s00688fa0(file);
+    DbObj_s00688fa0* db = new(((const char*)g_13f09b4), 0, 0, 0, 0) DbObj_s00688fa0(file);
     ((void(__thiscall*)(void*))(*(void***)((char*)db + 4))[1])((char*)db + 4);
     ((void(__thiscall*)(void*, const wchar_t*))(*(void***)((char*)db + 4))[0x2c / 4])
         ((char*)db + 4, s3.mpBegin);
@@ -149,16 +156,16 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
 {
     (void)a;
     WStr_s00688fa0 locale;
-    TextSource_s00688fa0* ts = GetTextSource(0x4729a47);
+    TextSource_s00688fa0* ts = (TextSource_s00688fa0 *)(SP_GetSaveArea(0x4729a47));
     locale.AssignCStr(((const wchar_t*(__thiscall*)(void*))(*(void***)ts)[0x28 / 4])(ts));
 
     WStr_s00688fa0 cache;
     unsigned n = (unsigned)(locale.mpEnd - locale.mpBegin);
     cache.AllocateSelf(n + 1);
-    HeapCopy(cache.mpBegin, locale.mpBegin, n * 2);
+    memcpy(cache.mpBegin, locale.mpBegin, n * 2);
     cache.mpEnd = cache.mpBegin + n;
     *cache.mpEnd = 0;
-    (void)TagWideString(cache.mpBegin);
+    (void)EnsureDirectoryExists(cache.mpBegin);
 
     WStr_s00688fa0 ext;
     ext.AssignCStr(b);
@@ -175,11 +182,11 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
         suffix.AssignCStr(kPathSuffix);
         WStr_s00688fa0 name;
         ConcatW_s00688f00(&name, &ext, &suffix);
-        if (IsValidPathPtr(ext.mpBegin))
-            TransferPath(ext.mpBegin, name.mpBegin, 1);
-        TransferPath(out.mpBegin, ext.mpBegin, 1);
-        if (IsValidPathPtr(name.mpBegin))
-            (void)IsValidPtr(name.mpBegin);
+        if (EA::IO::File::Exists(ext.mpBegin))
+            EA::IO::File::Move(ext.mpBegin, name.mpBegin, 1);
+        EA::IO::File::Move(out.mpBegin, ext.mpBegin, 1);
+        if (EA::IO::File::Exists(name.mpBegin))
+            (void)EA::IO::File::Remove(name.mpBegin);
     }
 }
 

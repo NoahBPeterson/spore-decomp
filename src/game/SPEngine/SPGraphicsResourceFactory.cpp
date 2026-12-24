@@ -122,6 +122,91 @@ using rw::core::arena::ArenaIterator;
 using rw::graphics::EmbeddedState;
 using rw::graphics::Raster;
 
+// The d3d9 COM methods used here, at their d3d9.h vtable slots. <d3d9.h> itself is not included: its
+// windows.h IStream collides with EA::IO::IStream in this file.
+struct D3DSURFACE_DESC {
+    uint32_t Format, Type, Usage, Pool, MultiSampleType, MultiSampleQuality, Width, Height;
+};
+struct D3DLOCKED_RECT { int Pitch; void* pBits; };
+struct IDirect3DSurface9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual uint32_t __stdcall Release();                                   // 0x08
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual long __stdcall GetDesc(D3DSURFACE_DESC* desc);                  // 0x30
+    virtual long __stdcall LockRect(D3DLOCKED_RECT* locked, const void* rect, uint32_t flags);  // 0x34
+    virtual long __stdcall UnlockRect();                                    // 0x38
+};
+struct IDirect3DCubeTexture9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual void __stdcall slot2();
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual void __stdcall slot12();
+    virtual void __stdcall slot13();
+    virtual void __stdcall slot14();
+    virtual void __stdcall slot15();
+    virtual void __stdcall slot16();
+    virtual void __stdcall slot17();
+    virtual long __stdcall GetCubeMapSurface(int face, uint32_t level, IDirect3DSurface9** surface);  // 0x48
+};
+struct IDirect3DDevice9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual void __stdcall slot2();
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual void __stdcall slot12();
+    virtual void __stdcall slot13();
+    virtual void __stdcall slot14();
+    virtual void __stdcall slot15();
+    virtual void __stdcall slot16();
+    virtual void __stdcall slot17();
+    virtual void __stdcall slot18();
+    virtual void __stdcall slot19();
+    virtual void __stdcall slot20();
+    virtual void __stdcall slot21();
+    virtual void __stdcall slot22();
+    virtual void __stdcall slot23();
+    virtual void __stdcall slot24();
+    virtual void __stdcall slot25();
+    virtual void __stdcall slot26();
+    virtual void __stdcall slot27();
+    virtual void __stdcall slot28();
+    virtual void __stdcall slot29();
+    virtual void __stdcall slot30();
+    virtual void __stdcall slot31();
+    virtual long __stdcall GetRenderTargetData(IDirect3DSurface9* src, IDirect3DSurface9* dst);  // 0x80
+    virtual void __stdcall slot33();
+    virtual void __stdcall slot34();
+    virtual void __stdcall slot35();
+    virtual long __stdcall CreateOffscreenPlainSurface(uint32_t width, uint32_t height, uint32_t format,
+        int pool, IDirect3DSurface9** surface, void* sharedHandle);         // 0x90
+};
+
 // ============================================================================
 // External retail globals & functions
 // ============================================================================
@@ -133,11 +218,11 @@ static const float g_14853e0 = 4.0f;
 static const float g_one_01485720 = 1.0f;                // 0x01485720
 unsigned char g_flags1630180 = 0;        // 0x01630180
 extern void* g_sAppProperties;              // 0x015fd918
-void* g_arena16303f0 = 0;                // 0x016303f0
-void* g_arena16303f4 = 0;                // 0x016303f4
+EA::IO::IStream* g_arena16303f0 = 0;      // 0x016303f0
+uint32_t* g_arena16303f4 = 0;             // 0x016303f4
 int g_word160077c = 0;                   // 0x0160077c
 extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
-extern void* g_dev16f89d0;                  // 0x016f89d0
+extern IDirect3DDevice9* g_dev16f89d0;      // 0x016f89d0
 void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
 uint32_t g_texStageCreate[3];        // 0x016304d4
@@ -158,14 +243,6 @@ void __cdecl RemoveRegistrationCallback(int id, void* cb);                      
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-extern "C" void __cdecl Stream_CtorA(void* stream) throw(...);
-bool __cdecl F_87ce00(void* stream, const char* name);
-bool __cdecl F_87d0b0(void* stream, void* a, void* b);
-void* __cdecl F_87ced0(void* stream, int flags);
-bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec) throw(...);
-void __cdecl F_87ce90(void* stream);
-void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
 bool __cdecl F_11e3350(void* stream, void* out, int flags);
 bool __cdecl F_11e34d0(void* scope);
@@ -348,7 +425,6 @@ struct EhItem { void* p; int x; ~EhItem(); };
 struct EhArr4 { EhItem v[4]; };
 struct EhHolder { uint8_t mHead[0x44]; EhArr4 a; EhArr4 b; ~EhHolder(); };
 struct GimexRecord { uint8_t mHead[0x10]; int mWidth; int mHeight; int mBpp; };
-struct StreamObj { uint8_t mStorage[0x20]; };
 struct OutRaster { uint8_t mHead[0x18]; void* mData; };
 
 struct RasterFactory {
@@ -371,7 +447,6 @@ struct ArenaExportRec { uint32_t type; void* obj; };
 struct ArenaView {
     int GetNumExportedObjects();                                                // 0x011e23a0
     void GetExportedObjectByIndex(uint32_t i, ArenaExportRec* out);             // 0x011e28e0
-    unsigned char WriteToStream(const void* addr, unsigned n);
 };
 
 struct EmbeddedStateView {
@@ -694,7 +769,13 @@ struct RcRef {
 };
 struct SlotEnt { uint32_t a; RcObj* ref; uint32_t c, d; };
 struct MeshChunk { uint8_t mHead[4]; uint16_t w4; uint16_t w6; void* p8; uint32_t cnt; SlotEnt ents[1]; };
-struct MeshVec { uint8_t mHead[8]; MeshChunk** begin; MeshChunk** end; };
+struct MeshChunkVector {              // eastl::vector<MeshChunk*>
+    MeshChunk** mpBegin;
+    MeshChunk** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    MeshChunk*& operator[](uint32_t index) { return *(mpBegin + index); }
+};
+struct MeshVec { uint8_t mHead[8]; MeshChunkVector mChunks; };;
 struct KeyOut { uint32_t instance, type, group; };
 struct KeyMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -716,6 +797,7 @@ struct JobRef {
     JobRef() : p(0) {}
     ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
     void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
+    JobView* Detach() { JobView* t = p; p = 0; return t; }
     JobView** Out() { if (p) { JobView* o = p; p = 0; ((SP::cJob*)o)->Release(); } return &p; }
 };
 struct JobMgrView {
@@ -899,12 +981,6 @@ RasterResourceImpl::~RasterResourceImpl() {
     }
 }
 
-struct VBig {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCap;
-    void _insert(char* position, uint32_t n, char* value);
-};
 struct PngInner {
     uint8_t mHead[0x1c];
     int c1c;
@@ -1724,29 +1800,26 @@ void Owner763470::Release()
 }
 
 // @ 0x00763490
-unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
+int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
 {
-    unsigned char ok = 1;
-    if (g_arena16303f0 == 0)
-        return 0;
-    if (g_arena16303f4 != 0)
-        *(int*)g_arena16303f4 += n + total;
-    if (total != 0) {
-        while (total != 0) {
-            unsigned chunk = total;
-            if (total > 0x20)
-                chunk = 0x20;
-            ok = ((ArenaView*)g_arena16303f0)->WriteToStream(kZeroPadding, chunk);
-            total -= chunk;
-            if (!ok)
-                return 0;
+    bool ok = true;
+    if (g_arena16303f0 != 0) {
+        if (g_arena16303f4 != 0)
+            *g_arena16303f4 += n + total;
+        if (total != 0) {
+            while (ok && total > 0) {
+                uint32_t chunk = total;
+                if (total > 0x20)
+                    chunk = 0x20;
+                ok = g_arena16303f0->Write(kZeroPadding, chunk);
+                total -= chunk;
+            }
         }
-        if (!ok)
-            return 0;
+        if (ok && n > 0)
+            ok = g_arena16303f0->Write(buf, n);
+        return ok;
     }
-    if (n != 0)
-        ok = ((ArenaView*)g_arena16303f0)->WriteToStream(buf, n);
-    return ok;
+    return false;
 }
 
 // @ 0x00763520
@@ -1784,36 +1857,44 @@ bool __stdcall IsRegType(unsigned a, int b)
 EhHolder::~EhHolder()
 {}
 
+// A Gimex image file: opened from a stream, then its images are read one by one.
+struct GimexFile {
+    unsigned char mStorage[0x14];
+    GimexFile();                                                   // 0x0087cde0
+    ~GimexFile();                                                  // 0x0087d070
+    bool Open(EA::IO::IStream* stream);                            // 0x0087ce00
+    bool FindImage(unsigned int format, int* found);               // 0x0087d0b0
+    GimexRecord* ReadHeader(int flags);                            // 0x0087ced0
+    bool ReadPixels(GimexRecord* header, void* pixels, int pitch); // 0x0087cf00
+    void FreeHeader(GimexRecord* header);                          // 0x0087cef0
+    void Close();                                                  // 0x0087ce90
+};
+
+// The first half of reading a Gimex raster (PDB: ReadResourceRasterGimex_1): decodes the image to memory.
 // @ 0x00763620
-bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* s, const char* name, void* unused)
+bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* state, EA::IO::IStream* stream, void* resource)
 {
-    StreamObj stream;
-    Stream_CtorA(&stream);
-    if (!F_87ce00(&stream, name)) {
-        F_87d070(&stream);
+    GimexFile file;
+    if (!file.Open(stream))
         return false;
+    int found;
+    if (file.FindImage(state->mFormat, &found)) {
+        bool loaded = false;
+        GimexRecord* const header = file.ReadHeader(0);
+        if (header && header->mBpp == 32) {
+            state->mPitch = header->mWidth * 32 / 8;
+            state->mWidth = header->mWidth;
+            state->mHeight = header->mHeight;
+            state->mSize = state->mPitch * state->mHeight;
+            state->mBpp = header->mBpp;
+            state->mData = (unsigned char*)operator new[](state->mSize, "Graphics/RasterLoad", 0, 0, 0, 0);
+            loaded = file.ReadPixels(header, state->mData, state->mPitch);
+            file.FreeHeader(header);
+        }
+        file.Close();
+        return loaded;
     }
-    char inner[4];
-    if (!F_87d0b0(&stream, (void*)name, inner)) {
-        F_87d070(&stream);
-        return false;
-    }
-    GimexRecord* rec = (GimexRecord*)F_87ced0(&stream, 0);
-    bool ok = false;
-    if (rec != 0 && rec->mBpp == 0x20) {
-        s->mWidth = rec->mWidth;
-        s->mHeight = rec->mHeight;
-        s->mBpp = 0x20;
-        s->mPitch = rec->mWidth * 4;
-        s->mSize = s->mPitch * s->mHeight;
-        s->mData = (unsigned char*)operator new[](s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
-        ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        FUN_0087cef0(&stream, rec);
-    }
-    F_87ce90(&stream);
-    F_87d070(&stream);
-    (void)unused;
-    return ok;
+    return false;
 }
 
 struct RasterMipView : Raster { void SetMipLevelData(unsigned char*, int); };
@@ -1929,7 +2010,7 @@ bool __stdcall WriteResourceArena(int* res, int flags)
         return false;
     }
     while (F_11e34d0(scope)) {}
-    g_arena16303f0 = arena;
+    g_arena16303f0 = (EA::IO::IStream*)arena;
     if (!F_11e3c50(scope, (void*)0x763490)) {
         F_11e2690(scope);
         return false;
@@ -1944,25 +2025,23 @@ bool __stdcall WriteResourceArena(int* res, int flags)
 // @ 0x00763b80
 bool __cdecl DrawRaster(void* a, int b, int c, unsigned char d)
 {
+    IDirect3DSurface9* surface = 0;
     Raster* r = (Raster*)a;
-    void* tex = r->m_d3dTexture;
-    int v0 = 0;
-    ((void(__thiscall*)(void*, int, int, int))((*(void***)tex)[0x48 / 4]))(
-        tex, r->m_face, (int)d, (int)&v0);
-    void* obj = (void*)v0;
-    int width = r->m_width;
-    int height = r->m_height;
-    char local[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    ((void(__thiscall*)(void*, void*))((*(void***)obj)[0x30 / 4]))(obj, local);
-    void* dev = *(void**)g_dev16f89d0;
-    ((void(__thiscall*)(void*, int, int, int, int, int))((*(void***)dev)[0x90 / 4]))(
-        dev, width, height, *(int*)local, 2, (int)local);
-    ((void(__thiscall*)(void*, int))((*(void***)dev)[0x80 / 4]))(dev, v0);
-    ((void(__thiscall*)(void*, void*, int, int))((*(void***)obj)[0x34 / 4]))(obj, local, 0, 0x10);
-    F_11e0744((void*)b, (void*)*(int*)(local + 4), *(int*)local * height);
-    ((void(__thiscall*)(void*))((*(void***)obj)[0x38 / 4]))(obj);
-    ((void(__thiscall*)(void*))((*(void***)obj)[8 / 4]))((void*)v0);
-    ((void(__thiscall*)(void*))((*(void***)tex)[8 / 4]))(tex);
+    IDirect3DCubeTexture9* tex = (IDirect3DCubeTexture9*)r->m_d3dTexture;
+    tex->GetCubeMapSurface(r->m_face, d, &surface);
+    unsigned short width = r->m_width;
+    uint32_t height = r->m_height;
+    D3DSURFACE_DESC desc;
+    surface->GetDesc(&desc);
+    IDirect3DSurface9* copy;
+    g_dev16f89d0->CreateOffscreenPlainSurface(width, height, desc.Format, 2 /* D3DPOOL_SYSTEMMEM */, &copy, 0);
+    g_dev16f89d0->GetRenderTargetData(surface, copy);
+    D3DLOCKED_RECT locked;
+    copy->LockRect(&locked, 0, 0x10 /* D3DLOCK_READONLY */);
+    memcpy((void*)b, locked.pBits, locked.Pitch * height);
+    copy->UnlockRect();
+    copy->Release();
+    surface->Release();
     (void)c;
     return true;
 }
@@ -2657,16 +2736,16 @@ bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 // @ 0x007656c0
 bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
 {
-    uint32_t count = (uint32_t)(o->end - o->begin);
+    MeshChunkVector& chunks = o->mChunks;
+    uint32_t count = chunks.size();
     s->Write(&count, 4);
     for (uint32_t i = 0; i < count; i++) {
-        uint32_t t = (*(o->begin + i))->w4;
+        uint32_t t = chunks[i]->w4;
         s->Write(&t, 4);
         if (t != 0x20d) {
-            MeshChunk** pp = o->begin + i;
-            s->Write((*pp)->p8, tableLookup(t));
+            s->Write(chunks[i]->p8, tableLookup(t));
         } else {
-            MeshChunk* m = o->begin[i];
+            MeshChunk* m = chunks[i];
             uint32_t n = m->cnt;
             s->Write(&n, 4);
             for (uint32_t j = 0; j < n; j++) {
@@ -2937,42 +3016,94 @@ ResE_s00766250::~ResE_s00766250()
     }
 }
 
-// @ 0x007662d0
-void VBig::_insert(char* position, uint32_t n, char* value)
+// eastl's helpers for the vector of 0xa0-byte, 16-byte aligned elements (ObjState_s00763e50).
+void* __cdecl operator new[](unsigned int size, unsigned int alignment, unsigned int offset, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473d0
+struct CopyTag_007662d0 { CopyTag_007662d0() {} };
+struct ObjStateIterator {
+    ObjState_s00763e50* mpCurrent;
+    ObjStateIterator(const ObjStateIterator& x) : mpCurrent(x.mpCurrent) {}
+};
+ObjStateIterator FUN_00764720(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest, CopyTag_007662d0 tag);  // 0x00764720 uninitialized copy
+ObjState_s00763e50* FUN_00763f90(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd);              // 0x00763f90 copy backward
+void FUN_007651d0(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value);                         // 0x007651d0 fill
+void FUN_00765200(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value);                                      // 0x00765200 uninitialized fill
+ObjState_s00763e50* FUN_00763f10(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest);                 // 0x00763f10 uninitialized copy
+
+static __forceinline ObjState_s00763e50* UninitializedCopy(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
 {
-    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 0xa0);
-    if (size < n) {
-        uint32_t cap = size * 2;
-        if (size == 0)
-            cap = 1;
-        uint32_t need = size + n;
-        if (need < cap)
-            need = cap;
-        char* nb = need ? (char*)EA_Alloc8(need * 0xa0, 0x10, 0, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xe5) : 0;
-        char* p = BigMove(nb, mpBegin, position);
-        BigUninitFill(p, n, value);
-        char* ne = BigMove(position, mpEnd, p + n * 0xa0);
-        if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
-            operator delete[](mpBegin);
-        mpBegin = nb;
-        mpEnd = ne;
-        mpCap = nb + need * 0xa0;
-    } else if (n) {
-        char* end = mpEnd;
-        uint32_t right = (uint32_t)((end - position) / 0xa0);
-        if (n < right) {
-            char* edge = end - n * 0xa0;
-            BigMoveBack(edge, end, position, end);
-            mpEnd = end + n * 0xa0;
-            BigMoveBack(position + n * 0xa0, edge, end, position);
-            BigUninitFill(position, n, value);
-        } else {
-            BigUninitFill(end, n - right, value);
-            mpEnd = end + (n - right) * 0xa0;
-            BigMove(position, end, mpEnd);
-            mpEnd += right * 0xa0;
-            BigUninitFill(position, right, value);
+    CopyTag_007662d0 tag;
+    const ObjStateIterator result(FUN_00764720(first, last, dest, tag));
+    return result.mpCurrent;
+}
+static __forceinline ObjState_s00763e50* CopyBackward(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd)
+{
+    return FUN_00763f90(first, last, destEnd);
+}
+static __forceinline void Fill(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value)
+{
+    FUN_007651d0(first, last, value);
+}
+static __forceinline void UninitializedFill(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value)
+{
+    FUN_00765200(first, n, value);
+}
+static __forceinline ObjState_s00763e50* UninitializedMove(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
+{
+    return FUN_00763f10(first, last, dest);
+}
+
+struct ObjStateVector {
+    ObjState_s00763e50* mpBegin;                      // +0x00
+    ObjState_s00763e50* mpEnd;                        // +0x04
+    ObjState_s00763e50* mpCapacity;                   // +0x08
+    int mAllocatorFlags;                              // +0x0c
+    ObjState_s00763e50* mpPoolBegin;                  // +0x10  storage inside the fixed vector, never freed
+    ObjState_s00763e50* DoAllocate(uint32_t n)
+    {
+        return n ? (ObjState_s00763e50*)operator new[](n * sizeof(ObjState_s00763e50), 0x10, 0, "Graphics", 0, 0, g_allocFile, 0xe5) : 0;
+    }
+    void DoFree(ObjState_s00763e50* p)
+    {
+        if (p && p != mpPoolBegin)
+            operator delete[](p);
+    }
+    void DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value);
+};
+
+// @ 0x007662d0
+void ObjStateVector::DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            ObjState_s00763e50 temp;
+            temp.Assign(value);
+            const uint32_t tail = (uint32_t)(mpEnd - position);
+            ObjState_s00763e50* const oldEnd = mpEnd;
+            if (n < tail) {
+                UninitializedCopy(oldEnd - n, oldEnd, oldEnd);
+                mpEnd += n;
+                CopyBackward(position, oldEnd - n, oldEnd);
+                Fill(position, position + n, temp);
+            } else {
+                UninitializedFill(oldEnd, n - tail, temp);
+                mpEnd += n - tail;
+                UninitializedCopy(position, oldEnd, mpEnd);
+                mpEnd += tail;
+                Fill(position, oldEnd, temp);
+            }
         }
+    } else {
+        const uint32_t oldSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t grown = (oldSize > 0) ? (2 * oldSize) : 1;
+        const uint32_t newCapacity = (grown > oldSize + n) ? grown : (oldSize + n);
+        ObjState_s00763e50* const newData = DoAllocate(newCapacity);
+        ObjState_s00763e50* newEnd = UninitializedMove(mpBegin, position, newData);
+        UninitializedFill(newEnd, n, value);
+        newEnd = UninitializedMove(position, mpEnd, newEnd + n);
+        DoFree(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCapacity;
     }
 }
 
@@ -4020,9 +4151,21 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     return r;
 }
 
+struct AsyncConvertRequest {
+    uint8_t   mReserved00[0x10];
+    IConvCtx* p10;
+    uint8_t   mReserved14[4];
+    uint32_t  type18;
+    bool TryLockChain(JobRef* out);           // 0x0076a4d0
+    bool SetupJobChain(JobRef* out);          // 0x00769f20
+    bool CreateRequestJob(JobRef* out);       // 0x0076a400
+    bool CanConvert(JobRef* out);             // 0x0076a720
+};
+
 // @ 0x00769f20
-bool __fastcall SetupJobChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::SetupJobChain(JobRef* out)
 {
+    void* self = this;
     AsyncReqStateView* s = (AsyncReqStateView*)self;
     s->stateFC = 3;
     JobMgrView* jm = GetJobManager();
@@ -4071,7 +4214,7 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
     ((SP::cJob*)l2.p)->Resume();
 
-    *out = j4.p;
+    out->p = j4.p;
     j4.p = 0;
 
     l2.Reset(); l1.Reset();
@@ -4133,8 +4276,9 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 }
 
 // @ 0x0076a400
-bool __fastcall CreateRequestJob(void* self, int, void* out)
+__declspec(noinline) bool AsyncConvertRequest::CreateRequestJob(JobRef* out)
 {
+    void* self = this;
     JobRef job;
     JobMgrView* mgr = GetJobManager();
     if (!mgr->CreateJob((JobRef*)job.Out()))
@@ -4150,8 +4294,9 @@ bool __fastcall CreateRequestJob(void* self, int, void* out)
 }
 
 // @ 0x0076a4d0
-bool __fastcall TryLockChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::TryLockChain(JobRef* out)
 {
+    void* self = this;
     JobMgrView* jm = GetJobManager();
     jm->Lock();
 
@@ -4184,7 +4329,7 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)b.p)->Resume();
 
-    *out = j2.p;
+    out->p = j2.p;
     j2.p = 0;
 
     b.Reset(); a.Reset();
@@ -4193,72 +4338,57 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     return true;
 }
 
+extern "C" void FUN_00765180();                                  // 0x00765180
 // @ 0x0076a720
-bool __fastcall CreateAsyncJobs(void* self, int, void** out)
+bool AsyncConvertRequest::CanConvert(JobRef* out)
 {
-    AsyncReqStateView* s = (AsyncReqStateView*)self;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef job;
-    uint32_t type = s->type18;
-    char ok;
-    if (type <= 0x2f4e681b) {
-        if (type == 0x2f4e681b)
-            ok = StartReqB(self, 0, (void**)&job.p);
-        else if (type == 0xe6bce5)
-            ok = SetupJobChain(self, 0, (void**)&job.p);
-        else if (type == 0x1c135da)
-            ok = TryLockChain(self, 0, (void**)&job.p);
-        else
-            ok = CreateRequestJob(self, 0, &job.p);
-    } else if (type == 0x2f4e681c) {
-        RecInfo* info = s->p10->Info();
-        uint32_t sub = info->f4;
-        if (sub <= 0x2f7d0004) {
-            if (sub == 0x2f7d0004)
-                ok = StartReqA(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681b)
-                ok = StartReqC(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681c)
-                ok = ArmDecodeB(self, 0, (int)(size_t)&job.p);
-            else {
-                jm->Unlock();
-                return false;
-            }
-        } else if (sub == 0x2f7d0007) {
-            ok = StartReqA(self, 0, (void**)&job.p);
-        } else {
-            jm->Unlock();
-            return false;
+    bool ok;
+    switch (type18) {
+    case 0x2f4e681b:
+        ok = ((AsyncReqArena*)this)->Start(&job);
+        break;
+    case 0xe6bce5:
+        ok = SetupJobChain(&job);
+        break;
+    case 0x1c135da:
+        ok = TryLockChain(&job);
+        break;
+    case 0x2f4e681c:
+        switch (p10->Info()->f4) {
+        case 0x2f4e681c:
+            ok = ((AsyncReqRasterChain*)this)->Start(&job);
+            break;
+        case 0x2f4e681b:
+            ok = ((AsyncReqRasterArena*)this)->Start(&job);
+            break;
+        case 0x2f7d0004:
+        case 0x2f7d0007:
+            ok = ((AsyncReqRaster*)this)->Start(&job);
+            break;
+        default:
+            ok = false;
+            break;
         }
-    } else {
-        ok = CreateRequestJob(self, 0, &job.p);
+        break;
+    default:
+        ok = CreateRequestJob(&job);
+        break;
     }
-
-    if (!ok) {
-        job.Reset();
-        jm->Unlock();
+    if (!ok)
         return false;
-    }
-
     JobRef j2;
-    if (!CreateJobInto(GetJobManager(), j2)) {
+    {
+        JobMgrView* m = GetJobManager();
         j2.Reset();
-        job.Reset();
-        jm->Unlock();
-        return false;
+        if (!m->CreateJob(&j2))
+            return false;
     }
-
-    j2.p->SetCallback((void*)0x765180, self);
-    j2.p->SetOwner(self);
+    j2.p->SetCallback((void*)FUN_00765180, this);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddWeakDependency((SP::cJob*)job.p);
-
-    *out = j2.p;
-    j2.p = 0;
-
-    job.Reset();
-    jm->Unlock();
+    out->p = j2.Detach();
     return true;
 }
 
@@ -4288,7 +4418,7 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
     jm->Lock();
 
     JobRef job;
-    if (!CreateAsyncJobs(conv, 0, (void**)&job.p)) {
+    if (!((AsyncConvertRequest*)conv)->CanConvert(&job)) {
         c->End();
         job.Reset();
         jm->Unlock();

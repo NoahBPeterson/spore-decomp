@@ -1,7 +1,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    int FUN_00b8dec0(int);  // 0x00b8dec0
+    int getItems(int);  // 0x00b8dec0
 };
 // Functions near 0x00c71040 whose own source file is not known yet.
 struct C_00b8dec0 { };
@@ -32,7 +32,7 @@ extern "C" int __fastcall FUN_00c71040(char* self, int edx_unused, int a4)
     if (t1010 > (int)0) {
         do {
             t1012 = (int)(*(int*)((char*)(t1003) + 316));
-            t1013 = ((::cPlanetModel_s00b8_d190*)(int)((C_00b8dec0*)(t1012)))->FUN_00b8dec0((unsigned int)(t1011));
+            t1013 = ((::cPlanetModel_s00b8_d190*)(int)((C_00b8dec0*)(t1012)))->getItems((unsigned int)(t1011));
             t1016 = (int)(t1013);
             t1017 = (int)(t1016);
             t1018 = (int)((EA::ResourceMan::DatabasePackedFile*)(t1017))->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();

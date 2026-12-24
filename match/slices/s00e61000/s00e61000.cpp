@@ -1,7 +1,11 @@
 // Slice s00e61000 -- SP::cCellMode / cell-stage helpers (cell game update + transforms).
-// Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+// Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 #include "types.h"
 #include <intrin.h>
+#include "EA/Hash/HashString.h"
+#include "SP/cCellPowersData.h"
+#include "SP/cCellUI.h"
+#include "SP/cObjectPool.h"
 
 // ---------------------------------------------------------------- external data (addresses are masked relocations)
 extern float  g_16b3dd0;
@@ -34,13 +38,13 @@ int   __cdecl FNVHash(const char*, unsigned, int);                        // 0x0
 int   __cdecl CreateEffectSafe(int, int, int, int);                       // 0x00628450
 void  __cdecl Matrix3FromFacingAndUp(void*, const float*, const void*);   // 0x0069b440
 void  __cdecl Vector3_Normalize(float*, const float*);                    // 0x00436ce0
-void  __cdecl sCellSetPosition(void*, const float*);                      // 0x00e5e590
-float __cdecl rand01(float, float);                                       // 0x00572a10
+namespace SP { void __cdecl sCellSetPosition(void*, void*); }             // 0x00e5e590
+float __cdecl RandomRange(float, float);                                  // 0x00572a10
 int   __cdecl f5c9d0(void);                                               // 0x00e5c9d0
 void  __cdecl f83910(void*, int, int, int);                               // 0x00e83910
 void  __cdecl f828c0(void);                                               // 0x00e828c0
 void  __cdecl f82be0(unsigned, int);                                      // 0x00e82be0
-int*  __cdecl f4ce60(void*);                                              // 0x00e4ce60
+void* __cdecl FUN_00e4ce60(void*);                     // 0x00e4ce60
 int*  __cdecl f4ce40(void*);                                              // 0x00e4ce40
 int*  __cdecl f823a0(void*, void*);                                       // 0x00e823a0
 int   __cdecl f82970(void);                                               // 0x00e82970
@@ -58,6 +62,10 @@ void  __fastcall f6b5240(void*);                                          // 0x0
 void  __fastcall fC2e4e0(void*);                                          // 0x00c2e4e0
 void  __fastcall f743b50(void*);                                          // 0x00743b50
 void  __fastcall f82130(void*);                                           // 0x00e82130
+void  __fastcall FUN_00743b50(void*);
+void  __fastcall FUN_00e82130(void*);
+void  __cdecl FUN_00e82be0(unsigned, int);
+namespace SP { struct cResourceHandle; }
 void* __cdecl EA_Free2(void*);                                            // (unused)
 
 // ---------------------------------------------------------------- class stubs
@@ -216,7 +224,9 @@ struct CellObj5190 {
 };
 
 struct cCellGame {
-    char            pad0[0x40fc];
+    char            pad0[0x1c];
+    cObjectPool     mCells;          // +0x001c
+    char            pad38[0x40fc - 0x38];
     unsigned int    midPlayerCell;   // +0x40fc
     char            pad4100[0x1c];
     int             field_411c;      // +0x411c
@@ -237,11 +247,10 @@ struct cCellGfx {
 };
 
 struct Vec3 { float x, y, z; };
-struct WorldObj { char pad[0x48]; Vec3 a; Vec3 b; Vec3 c; };
 
 extern cCellGame*   gspCellGame;     // 0x016b3c04
 extern cCellGfx*    gspCellGfx;      // 0x016b3c08
-extern WorldObj*    g_16b3c0c;       // 0x016b3c0c
+extern SP::cCellUI* g_16b3c0c;       // 0x016b3c0c
 extern char         g_016b3c00;      // 0x016b3c00
 
 void FUN_00e611b0(void);
@@ -391,40 +400,37 @@ void FUN_00e61050(int p1, IEffect** p2, int p3, int p4, int p5, char flag)
 }
 
 // ================================================================ 0x00e611b0
-struct Pool { void* Find(int); };
-
 // @ 0x00e611b0
 void FUN_00e611b0(void)
 {
-    char h[8];
-    f743b50(h);
-    int* pi = f4ce60(h);
-    if (gspCellGame->field_5190->field_e4 < *pi) {
+    SP::cResourceHandle* retainedHandle;
+    FUN_00743b50(&retainedHandle);
+    const SP::cCellPowersData* powers = static_cast<const SP::cCellPowersData*>(FUN_00e4ce60(&retainedHandle));
+    if (gspCellGame->field_5190->field_e4 < powers->teleportCost) {
         if (!(g_16b4430 & 1)) {
             g_16b4430 |= 1;
-            g_16b442c = FNVHash("clg-notenoughnanites", 0x811c9dc5, 1);
+            g_16b442c = EA::Hash::FNV1_String8("clg-notenoughnanites", 0x811c9dc5, 1);
         }
-        f82be0(g_16b442c, 1);
-        f82130(h + 4);
+        FUN_00e82be0(g_16b442c, 1);
+        FUN_00e82130(&retainedHandle);
         return;
     }
-    char* e = (char*)((Pool*)((char*)gspCellGame + 0x1c))->Find(gspCellGame->field_411c);
-    if (e != 0) {
-        float lc = *(float*)(e + 0x4c);
-        float l8 = *(float*)(e + 0x50);
-        float l4 = *(float*)(e + 0x54);
-        float l0 = (float)pi[1];
-        lc = rand01(-1.0f, 1.0f) * l0 + lc;
-        l8 = rand01(-1.0f, 1.0f) * l0 + l8;
-        float v[3];
-        v[0] = lc; v[1] = l8; v[2] = l4;
-        sCellSetPosition(e, v);
-        g_16b3c0c->a.x = lc; g_16b3c0c->a.y = l8; g_16b3c0c->a.z = l4;
-        g_16b3c0c->b.x = lc; g_16b3c0c->b.y = l8; g_16b3c0c->b.z = l4;
-        g_16b3c0c->c.x = lc; g_16b3c0c->c.y = l8; g_16b3c0c->c.z = l4;
-        gspCellGame->field_5190->field_e4 = gspCellGame->field_5190->field_e4 - *pi;
+    char* player = static_cast<char*>(gspCellGame->mCells.Get(gspCellGame->field_411c));
+    if (player != 0) {
+        cSPVector3 position(*(float*)(player + 0x4c),
+                            *(float*)(player + 0x50),
+                            *(float*)(player + 0x54));
+        float range = powers->teleportRange;
+        position.x = RandomRange(-1.0f, 1.0f) * range + position.x;
+        position.y = RandomRange(-1.0f, 1.0f) * range + position.y;
+        SP::sCellSetPosition(player, &position);
+        const cSPVector3 cameraPosition(position);
+        g_16b3c0c->mCameraLookatPosition = cameraPosition;
+        g_16b3c0c->posFollow1 = cameraPosition;
+        g_16b3c0c->posFollow2 = cameraPosition;
+        gspCellGame->field_5190->field_e4 = gspCellGame->field_5190->field_e4 - powers->teleportCost;
     }
-    f82130(h + 4);
+    FUN_00e82130(&retainedHandle);
 }
 
 // ================================================================ 0x00e61370

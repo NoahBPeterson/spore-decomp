@@ -2,3 +2,4 @@
 016dac54 gCachedMissionSlotValues
 016dac64 gMissionManagerInstance
 016dacb8 sHttpRequest
+014948cc kMinusOne

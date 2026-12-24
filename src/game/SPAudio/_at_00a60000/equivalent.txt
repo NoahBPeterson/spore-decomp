@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPAudio/_at_00a60000.cpp  ?table_free@Eapd@@YAXPAUTX@1@@Z  00a61e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??0BigRec@@QAE@ABU0@@Z  00a6b290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

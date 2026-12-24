@@ -2,7 +2,7 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?TimeObjValue@@YAMPAVcTimeObj@@@Z  005cd910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IncRef@cRefCounted@@QAEXH@Z  005cdbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?DecRef@cRefCounted@@QAEXH@Z  005cdbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?AddVertebraBody@cSPEditorSpine_s005c_dd00@SP@@QAEPAHPAHMPAUhkTransform_s005c_dd00@@@Z  005ce060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?AddVertebraBody@s005b_df70_Spine@SP@@QAEPAHPAHMPAUhkTransform_s005c_dd00@@@Z  005ce060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateAxialConstraintData@@YAPAVhkGenericConstraintData@@H@Z  005ce0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?SetEnabled@cSpineHelper@SP@@QAEXH@Z  005ce210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?ReleaseE8@cSpineHelper@SP@@QAEXXZ  005ce250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -31,7 +31,7 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d3010@Spine@@QAE_NIHHHHHH@Z  005d3010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  _CircleLineIntersection  005d5630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IntersectWith@cPathShape@@QAEXPAV1@@Z  005d5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?CalcVertebraPhysicsBoundingBox@cSPEditorSpine_s005c_dd00@SP@@QAEXMPAEPAM@Z  005ce680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?CalcVertebraPhysicsBoundingBox@s005b_df70_Spine@SP@@QAEXMPAEPAM@Z  005ce680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ??4E20Vector@SP@@QAEAAU01@ABU01@@Z  005d12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1e70@cSpine76@SP@@QAEXXZ  005d1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1ba0@cSpine76@SP@@QAEXXZ  005d1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -50,9 +50,10 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateWallBoxAndAddToWorld@cSPEditorSpine@SP@@QAEXABVhkVector4@@0PAVhkWorld@@@Z  005cdbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateVertebraShape@cSPEditorSpine@SP@@QAEPAVhkConvexShape@@M@Z  005cd9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?UpdateBlockCoordinates@cSpine76@SP@@QAE_NXZ  005d1640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?FindBestPoint@SP@@YA_NAAV?$sp_vector_s005d_53e0@VcPathShape@@@eastl@@ABUVector2@@ABVcPathShape@@_NAAU4@AAH@Z  005ce7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FindBestPoint@SP@@YA_NAAV?$sp_vector@VcPathShape@@@eastl@@ABUVector2@@ABVcPathShape@@_NAAU4@AAH@Z  005ce7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateVertebraBody@cSPEditorSpine@SP@@QAEPAVhkRigidBody@@MABVhkTransform@@@Z  005cdd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?LoadDynamicTuning@cSPEditorSpine@SP@@QAEXXZ  005ce300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?LoadStaticTuning@cSPEditorSpine@SP@@QAEXXZ  005cf830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?UpdateSpineBlocksFromPhysics@cSPEditorSpine@SP@@QAEXXZ  005d02d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Update@cSPEditorSpine@SP@@QAEXIPAVcSPEditorModel@2@@Z  005d07f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?Construct@cSpine76@SP@@QAEPAV12@XZ  005d0ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

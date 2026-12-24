@@ -2,6 +2,9 @@
 // moved from match/slices/s011f3f20. Each function keeps its '// @ 0xVA' marker.
 #include "game/types.h"
 #include <intrin.h>
+struct Shader_s011f9b10;
+void InsertShader(unsigned int, Shader_s011f9b10 *);
+void RemoveShader(unsigned int);
 
 typedef uint8_t  u8;
 typedef uint16_t u16;
@@ -11,10 +14,8 @@ typedef int32_t  i32;
 // rw::graphics::Shader (dev PDB, size 0x44); a stand-in with the layout this file's functions use.
 struct Shader_s011f3f20;
 
-void __cdecl UnregisterShader(u32 id);          // 0x011fa050
-void __cdecl ShaderManagerRegister(u32 id, Shader_s011f3f20* s); // 0x011f9fb0
-void __cdecl FUN_011fd4d0();
-void __cdecl FUN_011fd500();
+extern "C" void __cdecl FUN_011fd4d0();
+extern "C" void __cdecl FUN_011fd500();
 void __cdecl FUN_011f7850();
 void __cdecl FUN_011f6920();
 void __cdecl FUN_011f7870();
@@ -23,7 +24,7 @@ void __cdecl FUN_011f7c70();
 void __cdecl FUN_011f6940();
 u32  __cdecl FUN_011f6980();
 void __cdecl FUN_011f6e80();
-void __cdecl FUN_011fcee0(void* buf, u32 flags);
+void __cdecl FUN_011fcee0(unsigned char *buf, unsigned int flags);
 void __cdecl FUN_011fcde0(void* buf, u32 flags);
 struct Obj2270_s011f3f20 { int Method(int h); };           // 0x11e2270 (__thiscall)
 
@@ -64,8 +65,9 @@ D3DCAPS9_s011f3f20* __cdecl DevCapsManager_GetD3DCAPS9();  // 0x11f8af0
 
 // ---------------------------------------------------------------- globals
 extern Shader_s011f3f20 g_defaultShader;             // 0x170a5f0
-extern Shader_s011f3f20* g_activeShader;             // 0x16f6568
-extern u32   g_softState;                  // 0x16f9110
+extern "C" void* g_16f6568;                          // 0x16f6568 the shader in use
+#define g_activeShader ((Shader_s011f3f20*&)g_16f6568)
+extern unsigned int   g_softStateUpdated;                  // 0x16f9110
 extern u8    g_vsTokenBuf[];               // 0x170ee48
 extern i32   g_vsTokenIdx;                 // 0x1711efc
 extern u32   g_vsStateMask;                // 0x170eee8
@@ -121,7 +123,7 @@ int __cdecl MapShaderHandle(int h, void* self)
 // @ 0x011f42f0
 int __cdecl ShaderDispatch()
 {
-    if ((g_activeShader->m_vertexShaderUpdateFlags & g_softState) != 0) {
+    if ((g_activeShader->m_vertexShaderUpdateFlags & g_softStateUpdated) != 0) {
         FUN_011f7870();
         i32 n = g_activeShader->m_numVertexShaderBuilders;
         u32* p = (u32*)g_activeShader->m_vertexShaderBuilders;
@@ -134,13 +136,13 @@ int __cdecl ShaderDispatch()
             }
         } while (--n);
         g_vsTokenBuf[g_vsTokenIdx++] = 0;
-        g_softState |= FUN_011f78b0();
+        g_softStateUpdated |= FUN_011f78b0();
         FUN_011f7c70();
     }
-    if ((g_vsStateMask & g_softState) != 0) {
-        FUN_011fcee0(g_vsTokenBuf, g_softState);
+    if ((g_vsStateMask & g_softStateUpdated) != 0) {
+        FUN_011fcee0(g_vsTokenBuf, g_softStateUpdated);
     }
-    if ((g_activeShader->m_pixelShaderUpdateFlags & g_softState) != 0) {
+    if ((g_activeShader->m_pixelShaderUpdateFlags & g_softStateUpdated) != 0) {
         FUN_011f6940();
         i32 n = g_activeShader->m_numPixelShaderBuilders;
         u32* p = (u32*)g_activeShader->m_pixelShaderBuilders;
@@ -153,11 +155,11 @@ int __cdecl ShaderDispatch()
             }
         } while (--n);
         g_psTokenBuf[g_psTokenIdx++] = 0;
-        g_softState |= FUN_011f6980();
+        g_softStateUpdated |= FUN_011f6980();
         FUN_011f6e80();
     }
-    if ((g_psStateMask & g_softState) != 0) {
-        FUN_011fcde0(g_psTokenBuf, g_softState);
+    if ((g_psStateMask & g_softStateUpdated) != 0) {
+        FUN_011fcde0(g_psTokenBuf, g_softStateUpdated);
     }
     return 1;
 }
@@ -201,7 +203,7 @@ Shader_s011f3f20* __cdecl ShaderConstruct(Shader_s011f3f20* s, u32 id, u32 geomT
     s->m_numPixelShaderBuilders = 0;
     s->m_pixelShaderBuilders = 0;
     s->m_next = 0;
-    ShaderManagerRegister(id, s);
+    InsertShader(id, (Shader_s011f9b10 *)s);
     return s;
 }
 
@@ -246,7 +248,7 @@ int Shader_s011f3f20::CheckShaderVersionSupport()
 void __cdecl ReleaseDefaultShader()
 {
     if (--g_defaultShader.m_refCount == 0) {
-        UnregisterShader(g_defaultShader.m_id);
+        RemoveShader(g_defaultShader.m_id);
         g_defaultShader.m_id = 0;
         g_defaultShader.m_next = 0;
     }
@@ -265,3 +267,13 @@ __declspec(noinline) Shader_s011f3f20* __cdecl GetDefaultShader()
     g_defaultShader.m_refCount++;
     return &g_defaultShader;
 }
+
+// Globals this file owns
+u8 g_psTokenBuf[0x34];   // 0x0170ec98 pixel-shader key being built
+u8 g_vsTokenBuf[0x20];   // 0x0170ee48
+ShaderDef_s011f3f20 g_shaderDefs[2048];   // 0x016fa5e8
+Shader_s011f3f20 g_defaultShader;   // 0x0170a5f0
+u32 g_psStateMask;   // 0x0170ed4c
+i32 g_psTokenIdx;   // 0x0170ed5c
+u32 g_vsStateMask;   // 0x0170eee8
+i32 g_vsTokenIdx;   // 0x01711efc

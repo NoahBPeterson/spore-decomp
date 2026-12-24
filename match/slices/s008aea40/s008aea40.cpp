@@ -177,20 +177,17 @@ void fnt_UnaryOperand(fnt_Ctx* ctx)
 }
 
 // @ 0x008aeb00
-static void fnt_Skip(fnt_Ctx* ctx)
+static __declspec(noinline) void fnt_Skip(fnt_Ctx* ctx)
 {
-    // Steering (docs/codegen.md 6.3): unreachable call (opcodes are bytes 0..255)
-    // makes cl pass static fnt_Skip's ctx parameter in esi, matching retail 0x008aeb00.
-    if (ctx->opcode > 0xffu) ctx->state->round.roundFn(ctx, 0, 0);
     uint32 op = ctx->opcode;
     uint8* ip = ctx->ip;
     switch (op) {
-    case 0x40:  // PUSHB
-        ctx->ip = ip + *ip + 1;
-        return;
-    case 0x41:  // PUSHW
-        ctx->ip = ip + *ip * 2 + 1;
-        return;
+    case 0x40: // NPUSHB
+        ip += *ip + 1;
+        break;
+    case 0x41: // NPUSHW
+        ip += *ip * 2 + 1;
+        break;
     case 0xb0:
     case 0xb1:
     case 0xb2:
@@ -198,9 +195,9 @@ static void fnt_Skip(fnt_Ctx* ctx)
     case 0xb4:
     case 0xb5:
     case 0xb6:
-    case 0xb7:  // MDRP
-        ctx->ip = ip + op - 0xaf;
-        return;
+    case 0xb7:
+        ip += op - 0xb0 + 1;
+        break;
     case 0xb8:
     case 0xb9:
     case 0xba:
@@ -208,8 +205,8 @@ static void fnt_Skip(fnt_Ctx* ctx)
     case 0xbc:
     case 0xbd:
     case 0xbe:
-    case 0xbf:  // MIRP
-        ip = ip + op * 2 - 0x16e;
+    case 0xbf:
+        ip += (op - 0xb8 + 1) * 2;
         break;
     }
     ctx->ip = ip;
@@ -515,40 +512,43 @@ found:
     ctx->moveZP(ctx, start, (int32)fd->length + start);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// The instruction definition (IDEF) of an opcode, or 0.
+static inline fnt_FuncDef* fnt_FindIDef(fnt_State* state, int8 opcode)
+{
+    fnt_FuncDef* def = state->zones;
+    int16 count = state->numDefs;
+    while (--count >= 0) {
+        if (def->funcId == opcode) return def;
+        def++;
+    }
+    return 0;
+}
+
 // @ 0x008af2a0
 void fnt_SHZ(fnt_Ctx* ctx)
 {
-    ctx->stackTop--;
-    int8 id = *(int8*)ctx->stackTop;
-    fnt_State*   state = ctx->state;
-    int16 count = (int16)(state->numDefs - 1);
-    fnt_FuncDef* fd = state->zones;
-    while (count >= 0) {
-        if (fd->funcId == id) goto found;
-        count = count - 1;
-        fd++;
-    }
-    fd = 0;
-found:
+    int8 opcode = (int8)*--ctx->stackTop;
+    fnt_State* state = ctx->state;
+    fnt_FuncDef* def = fnt_FindIDef(state, opcode);
+    int32 zone = state->defaultZone;
+    uint8* base = (uint8*)state->codeBase[zone];
     uint8* start = ctx->ip;
-    int32  base  = state->codeBase[state->defaultZone];
-    if (fd == 0) {
-        fd = state->zones + state->numDefs;
-        state->numDefs = (uint16)(state->numDefs + 1);
+    if (def == 0) {
+        _ReadWriteBarrier();
+        def = &state->zones[(int16)state->numDefs++];
     }
-    fd->zone   = state->defaultZone;
-    fd->funcId = id;
-    fd->offset = (int32)(ctx->ip - (uint8*)base);
-    uint32 op = *ctx->ip;
-    ctx->opcode = op;
-    while (op != 0x2d) {
+    def->zone = (uint8)zone;
+    def->funcId = opcode;
+    def->offset = (int32)(ctx->ip - base);
+    while ((ctx->opcode = *ctx->ip) != 0x2d) {
         ctx->ip++;
         fnt_Skip(ctx);
-        op = *ctx->ip;
-        ctx->opcode = op;
     }
     ctx->ip++;
-    fd->length = (uint16)((uint16)(uintptr_t)ctx->ip - (uint16)(uintptr_t)start - 1);
+    def->length = (uint16)(ctx->ip - start - 1);
 }
 
 // @ 0x008af360

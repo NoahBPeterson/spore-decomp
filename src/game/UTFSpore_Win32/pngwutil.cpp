@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <stdio.h>
+#include <string.h>
 
 // ---- items of slice s008752b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  png_byte;
@@ -55,13 +56,15 @@ struct PngStruct {
     png_size_t     unk_size;             // +0x278
 };
 #define PNG_HAVE_PNG_SIGNATURE      0x1000
-void  png_error(PngStruct* png_ptr, const char* msg);
-void  png_warning(PngStruct* png_ptr, const char* msg);
+struct png_struct_def;
+extern "C" void png_error(png_struct_def* png_ptr, const char* msg);
+inline void png_error(PngStruct* png_ptr, const char* msg) { png_error((png_struct_def*)png_ptr, msg); }
+extern "C" void png_warning(png_struct_def* png_ptr, const char* msg);
+inline void png_warning(PngStruct* png_ptr, const char* msg) { png_warning((png_struct_def*)png_ptr, msg); }
 void* png_malloc(PngStruct* png_ptr, png_size_t size);
 void  png_free(PngStruct* png_ptr, void* ptr);
 void  png_write_data(PngStruct* png_ptr, png_byte* data, png_size_t length);
 int   deflate(void* strm, int flush);
-void  mem_copy(void* dst, const void* src, png_size_t size);
 // ---- items of slice s008752b0 end
 
 extern "C" void __cdecl FUN_0086aa50(...);
@@ -149,13 +152,13 @@ __declspec(noinline) int png_write_compressed(int type, PngStruct* png_ptr, unsi
                 {
                     void* nw = png_malloc(png_ptr, ncap * 4);
                     vec[4] = (int)nw;
-                    mem_copy(nw, old, cap * 4);
+                    memcpy(nw, old, cap * 4);
                     png_free(png_ptr, old);
                 }
             }
             png_byte* p = (png_byte*)png_malloc(png_ptr, png_ptr->zbuf_size);
             *(png_byte**)(vec[4] + vec[2] * 4) = p;
-            mem_copy(p, png_ptr->zbuf, png_ptr->zbuf_size);
+            memcpy(p, png_ptr->zbuf, png_ptr->zbuf_size);
             vec[2] = vec[2] + 1;
             png_ptr->z_avail_out = png_ptr->zbuf_size;
             png_ptr->znext_out = png_ptr->zbuf;
@@ -190,13 +193,13 @@ __declspec(noinline) int png_write_compressed(int type, PngStruct* png_ptr, unsi
                 {
                     void* nw = png_malloc(png_ptr, ncap * 4);
                     vec[4] = (int)nw;
-                    mem_copy(nw, old, cap * 4);
+                    memcpy(nw, old, cap * 4);
                     png_free(png_ptr, old);
                 }
             }
             png_byte* p = (png_byte*)png_malloc(png_ptr, png_ptr->zbuf_size);
             *(png_byte**)(vec[4] + vec[2] * 4) = p;
-            mem_copy(p, png_ptr->zbuf, png_ptr->zbuf_size);
+            memcpy(p, png_ptr->zbuf, png_ptr->zbuf_size);
             vec[2] = vec[2] + 1;
             png_ptr->z_avail_out = png_ptr->zbuf_size;
             png_ptr->znext_out = png_ptr->zbuf;

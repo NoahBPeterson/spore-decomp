@@ -7,16 +7,7 @@
 #include <math.h>
 
 // ---- items of slice s0115de20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace rw {
-namespace audio {
-namespace core {
-class System_s0115_de20 {
- public:
-};
-}
-}  // namespace rw::audio::core
-}
-extern rw::audio::core::System_s0115_de20* gAudioSystem;  // 0x016e61a8
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 struct FftTable {
     int   log2n;          // +0x00  log2 of the real FFT size, minus one
     int   half;           // +0x04  cos/sin table length (size/2 + 1)
@@ -32,7 +23,6 @@ struct FftPair {
 // ---- items of slice s0115de20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern rw::audio::core::System_s0115_de20* gAudioSystem;  // 0x016e61a8
 
 // @ 0x0115e330
 int FFT_Alloc(int n, char flag, FftPair* out)
@@ -42,7 +32,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
     unsigned size = 1u << n;
     int half = (int)(size / 2) + 1;
     unsigned bytes = (size + 2u * half + 8u) * 4u;
-    FftTable* table = (FftTable*)((rw::audio::core::System*)gAudioSystem)->Alloc(bytes, "FFT instance", 0x80, 0);
+    FftTable* table = (FftTable*)rw::audio::core::gSystem->Alloc(bytes, "FFT instance", 0x80, 0);
     if (!table) {
         out->table = 0;
         out->size = 0;
@@ -63,7 +53,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
 // @ 0x0115e3c0
 extern "C" int FFT_Free(FftPair* out) throw(...)
 {
-    ((rw::audio::core::System*)gAudioSystem)->Free(out->table, 0);
+    rw::audio::core::gSystem->Free(out->table, 0);
     out->table = 0;
     out->size = 0;
     return 0;

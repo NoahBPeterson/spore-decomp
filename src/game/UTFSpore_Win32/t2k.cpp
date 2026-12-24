@@ -4,6 +4,21 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+namespace s008cef90 { struct Metrics; }
+namespace s008cef90 { struct sfntClass; }
+namespace s008cef90 { void GetFontWideOutlineMetrics(s008cef90::sfntClass *, s008cef90::Metrics *, s008cef90::Metrics *); }
+namespace s008ce020 { struct TTFont; }
+namespace s008ce020 { void GetTTNameProperty(s008ce020::TTFont *, short, short, char **, char **); }
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { unsigned short GetUPEM(s008cfd50::sfntClass *); }
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { int IsFigure(s008cfd50::sfntClass *, unsigned short); }
+namespace s008cc770 { void setT2KScaleFactors(int, int, unsigned char *); }
+void tsi_FreeFastMemBlocks(int);
+namespace s008cef90 { struct sfntClass; }
+namespace s008cef90 { int GetNumGlyphs_sfntClass(s008cef90::sfntClass *); }
+struct T2K;
+void T2K_RenderGlyphInternal(T2K *, int, unsigned int, char, char, unsigned char, unsigned int);
 struct tsiScanConv;
 void tsi_DeleteScanConv(tsiScanConv*);  // 0x008c9a70
 struct T2KTTClass;
@@ -292,27 +307,41 @@ extern "C" void tsi_Error(tsiMemObject* mem, int code);                         
 extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                                                      // 0x008d1210
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int size);                                                    // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);                                                    // 0x008d1440
-extern "C" unsigned short GetUPEM(SfntFont* sfnt);                                                             // 0x008ceb70
-int GetNumGlyphs_sfntClass(sfntClass* sfnt);                                                                    // 0x008cef90
-extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0
-void GetFontWideOutlineMetrics(sfntClass* sfnt, Metrics* hor, Metrics* ver);                                   // 0x008cf460
 void GridOutline_T2KTTClass(T2KTTClass* tt, GlyphClass* glyph);                                                 // 0x008cceb0
 extern "C" void T2K_TransformXFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfdb0
 extern "C" void T2K_TransformYFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfe10
 void Delete_GlyphClass(GlyphClass* glyph);                                                                     // 0x008b0280
-extern "C" unsigned short GetSfntClassGlyphIndex(SfntFont* sfnt, int ch);                                      // 0x008d0b00
-extern "C" GlyphData* GetGlyphByIndex(SfntFont* sfnt, int idx, unsigned flag, unsigned short* advX, unsigned short* advY); // 0x008cefe0
-extern "C" int IsFigure(SfntFont* sfnt, int ch);                                                               // 0x008d0b60
+namespace s008cfd50 { unsigned short GetSfntClassGlyphIndex(sfntClass* t, int code); }  // 0x008d0b00
+inline unsigned short GetSfntClassGlyphIndex(SfntFont* sfnt, int ch)
+{ return s008cfd50::GetSfntClassGlyphIndex((s008cfd50::sfntClass*)sfnt, ch); }
+namespace s008cef90 { struct GlyphClass; GlyphClass* GetGlyphByIndex(sfntClass* t, int glyph, unsigned int flag, unsigned short* outAW, unsigned short* outVAW); }  // 0x008cefe0
+inline GlyphData* GetGlyphByIndex(SfntFont* sfnt, int idx, unsigned flag, unsigned short* advX, unsigned short* advY)
+{ return (GlyphData*)s008cef90::GetGlyphByIndex((s008cef90::sfntClass*)sfnt, idx, flag, advX, advY); }
 extern "C" void SetupGlobalHints(void* hint, int blueScale, int blueShift, int stdHW, int blueFuzz,
                                  int* blueValues, int langGroup, int forceBold, int* stemSnapV,
                                  int* stemSnapH, int numStemSnapV, int numStemSnapH);                          // 0x008abc50
 void ApplyHints_FFT1HintClass(FFT1HintClass* hint, short n, short four, GlyphClass* glyph);                    // 0x008a8880
-extern "C" ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
-                                     int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
-                                     int doDropX, int doDropY, int doDropCtrl, int hintFallback,
-                                     int oneHalfFUnit, int scanMode);                                          // 0x008c8c30
-extern "C" void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, int filterA,
-                         int lcdMode, int lcdFilter, int subpixelMode);                                        // 0x008c9000
+tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short contourCount, short* sp, short* ep, long* x, long* y, char* onCurve,
+                             char greyScaleLevel, char xDropOut, char yDropOut, char includeStubs, int parm12,
+                             char parm13, int parm14, int parm15);                                             // 0x008c8c30
+inline ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
+                                 int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
+                                 int doDropX, int doDropY, int doDropCtrl, int hintFallback,
+                                 int oneHalfFUnit, int scanMode)
+{
+    return (ScanConv*)tsi_NewScanConv(mem, (short)numContours, (short*)sp, ep, (long*)xs, (long*)ys, (char*)onCurve,
+                                      (char)greyScaleLevel, curveType, (char)doDropX, (char)doDropY, doDropCtrl,
+                                      (char)hintFallback, oneHalfFUnit, scanMode);
+}
+typedef unsigned char* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
+void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMemoryPtr funcptr, void* theCache,
+              int bitRange255, unsigned char* remapBits, int emboldenDir);                                    // 0x008c9000
+inline void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, int filterA,
+                     int lcdMode, int lcdFilter, int subpixelMode)
+{
+    MakeBits((tsiScanConv*)bmp, (char)doGridFit, (char)doFlip, (FF_GetCacheMemoryPtr)filterB, (void*)filterA,
+             lcdMode, (unsigned char*)lcdFilter, subpixelMode);
+}
 
 // Raw-offset accessors used by the T2K top-level API (addresses below are the slice's).
 #define I32(p, o) (*(int*)((char*)(p) + (o)))
@@ -325,22 +354,18 @@ extern "C" void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, 
 
 // Callees of the T2K top-level API (retail VA in comments).
 extern "C" int _setjmp(int* env);                                                              // intrinsic -> _setjmp3
-extern "C" void tsi_FreeFastMemBlocks(void* mem);                                              // 0x008d1530
 extern "C" void* GetT1NameProperty(void* t1, void* a, void* b);                                // 0x008b87e0
 extern "C" void* GetT2NameProperty(void* t2, void* a, void* b);                                // 0x008baee0
 extern "C" void* GetPFRNameProperty(void* pfr, void* a, void* b);                              // 0x008b1980
-extern "C" void GetTTNameProperty(void* tt, void* a, void* b, void** out1, void** out2);       // 0x008cec20
 extern "C" int FUN_008c5320(void* g, unsigned a, unsigned b, unsigned idx, unsigned s28,
                             unsigned s2c, void* pts);                                          // 0x008c5320
 extern "C" void FUN_008c6990(void* g, unsigned a, void* pts, unsigned b, unsigned c, int d,
                              int e, unsigned mask, unsigned flags);                            // 0x008c6990
 extern "C" void FUN_008bfc10();                                                                // 0x008bfc10
-extern "C" int FUN_008b3440(char* p, int a2, unsigned a5, unsigned u3);                        // 0x008b3440
-extern "C" void FUN_008c39a0(char* p, unsigned v);                                             // 0x008c39a0
+extern "C" int PFR_GetSbits(char* ctx, int key, unsigned int noLoad, unsigned int flags);   // 0x008b3440
+void FUN_008c39a0(int self, unsigned short mode);                                             // 0x008c39a0
 extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
-extern "C" void FUN_008c3570(char* p);                                                         // 0x008c3570
-extern "C" void T2K_RenderGlyphInternal_008c0760(char* p, int ch, unsigned depth, int xOffset,
-                                                 int yOffset, unsigned grey, unsigned flags);  // 0x008c0760
+void FUN_008c3570(int self);                                                                   // 0x008c3570
 
 static __declspec(noinline) void scalePoints(const short* src, int* dst, const T2KScaleFactor* scale, int count)
 {
@@ -693,7 +718,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
         m[2] = matrixIn[2];
         m[3] = matrixIn[3];
         ConcatFontMatrix(m, t->font);
-        unsigned short upem16 = GetUPEM(t->font);
+        unsigned short upem16 = s008cfd50::GetUPEM((s008cfd50::sfntClass *)t->font);
         t->upem = upem16;
         if (m[2] != 0 && m[1] != 0) {
             sx = util_EuclidianDistance(m[0], m[2]);
@@ -732,10 +757,10 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             t->font->yppem = yppem;
         }
         T2K_NewTransformationInternal(t, m, doGridSetup, xppem, yppem);
-        setT2KScaleFactors(xppem, upem, &t->xScale);
-        setT2KScaleFactors(yppem, upem, &t->yScale);
+        s008cc770::setT2KScaleFactors(xppem, upem, (unsigned char *)&t->xScale);
+        s008cc770::setT2KScaleFactors(yppem, upem, (unsigned char *)&t->yScale);
         if (t->dropout == 0) {
-            int n = GetNumGlyphs_sfntClass((sfntClass*)t->font);
+            int n = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass *)((sfntClass*)t->font));
             t->dropout = New_dropoutAdaptationClass(n, t->mem);
         }
         DropoutAdaptation* cache = t->dropout;
@@ -770,7 +795,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             t->verticalFontMetricsAreValid = ver.valid;
         }
         if (t->horizontalFontMetricsAreValid == 0 && t->verticalFontMetricsAreValid == 0) {
-            GetFontWideOutlineMetrics((sfntClass*)t->font, (Metrics*)&hor, (Metrics*)&ver);
+            s008cef90::GetFontWideOutlineMetrics((s008cef90::sfntClass *)((sfntClass*)t->font), (s008cef90::Metrics *)((Metrics*)&hor), (s008cef90::Metrics *)((Metrics*)&ver));
             computed = 1;
         }
         if (hor.valid != 0) {
@@ -840,14 +865,13 @@ static void T2K_PurgeMemoryInternal(T2K* t, int level)
     if (level > 0) {
         void* p = t->baseAddr;
         if (p != 0 && t->ownsBaseAddr != 0) {
-            tsiMemObject* mem = t->mem;
-            if (p == mem->fast_base[5])
-                mem->fast_free[5] = 1;
+            if (p == t->mem->fast_base[5])
+                t->mem->fast_free[5] = 1;
             else
-                tsi_DeAllocMem(mem, p);
+                tsi_DeAllocMem(t->mem, p);
             t->baseAddr = 0;
-            if (level > 99 && mem->fast_size[5] > 0x100) {
-                tsi_DeAllocMem(mem, mem->fast_base[5]);
+            if (level > 99 && t->mem->fast_size[5] > 0x100) {
+                tsi_DeAllocMem(t->mem, t->mem->fast_base[5]);
                 t->mem->fast_base[5] = 0;
                 t->mem->fast_size[5] = 0;
                 t->mem->fast_free[5] = 1;
@@ -951,7 +975,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         }
     } else {
         g = GetGlyphByIndex(t->font, ch, useGridFit, &advX, advY);
-        IsFigure(t->font, ch);
+        s008cfd50::IsFigure((s008cfd50::sfntClass *)t->font, ch);
         if (depth == 0) {
             t->glyphIndex = static_cast<unsigned short>(ch);
             if (greyScaleLevel == 0) {
@@ -1499,7 +1523,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
         I32(p, 0x2c) = (int)(~(uVar3 >> 8) & 1);
         do {
             if (I32(PTR(p, 0x184), 0x28) != 0 && I32(p, 0x17c) != 0 && (uVar3 & 2) != 0) {
-                if (FUN_008b3440(p, a2, a5, uVar3) != 0) {
+                if (PFR_GetSbits(p, a2, a5, uVar3) != 0) {
                     I32(p, 0x120) = 1;
                     break;
                 }
@@ -1512,7 +1536,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
             }
             I32(p, 0x120) = 0;
             FUN_008bfc10();
-            T2K_RenderGlyphInternal_008c0760(p, a2, 0, a3, a4, a5, uVar3);
+            T2K_RenderGlyphInternal((T2K *)p, a2, 0, a3, a4, a5, uVar3);
             I32(p, 0xcc) = 1;
             I32(p, 0xe8) = 0;
         } while (0);
@@ -1522,9 +1546,9 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
         if (uVar4 == 0x1000 || (uVar3 & 0x2000) != 0)
             FUN_008c3580(p, uVar3);
         else if ((uVar3 & 0xc000) != 0)
-            FUN_008c39a0(p, uVar3);
+            FUN_008c39a0((int)p, uVar3);
         if (uVar4 != 0x1000 && (uVar3 & 0xe000) == 0 && (uVar3 & 0x100) != 0)
-            FUN_008c3570(p);
+            FUN_008c3570((int)p);
         return;
     }
     tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
@@ -1553,7 +1577,7 @@ extern "C" void T2K_SetNameString(char* p, void* a2, void* a3, int* out)
             PTR(p, 0x50) = (char*)GetPFRNameProperty(PTR(sfnt, 0x28), a2, a3);
             return;
         }
-        GetTTNameProperty(sfnt, a2, a3, (void**)(p + 0x50), (void**)(p + 0x54));
+        s008ce020::GetTTNameProperty((s008ce020::TTFont *)sfnt, (short)a2, (short)a3, (char **)((void**)(p + 0x50)), (char **)((void**)(p + 0x54)));
         return;
     }
     tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
@@ -1591,7 +1615,7 @@ extern "C" void DeleteT2K(char* p, int* out)
             tsi_DeAllocMem((tsiMemObject*)PTR(blk, 0), PTR(blk, 0x10));
             tsi_DeAllocMem((tsiMemObject*)PTR(blk, 0), blk);
         }
-        tsi_FreeFastMemBlocks(PTR(p, 4));
+        tsi_FreeFastMemBlocks((int)(PTR(p, 4)));
         tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), p);
         return;
     }
@@ -1604,7 +1628,7 @@ extern "C" unsigned short T2K_GetGlyphIndex(char* p, int ch, int* out)
     int r = _setjmp((int*)(PTR(p, 4) + 0x10));
     *out = r;
     if (r == 0)
-        return GetSfntClassGlyphIndex((SfntFont*)I32(p, 0x184), ch);
+        return s008cfd50::GetSfntClassGlyphIndex((s008cfd50::sfntClass*)I32(p, 0x184), ch);
     tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
     return 0;
 }
@@ -1624,7 +1648,7 @@ extern "C" int FF_GlyphExists(char* p, int ch, unsigned flags, int* out)
         int r = _setjmp((int*)(PTR(p, 4) + 0x10));
         *out = r;
         if (r == 0) {
-            s = (short)(unsigned short)GetSfntClassGlyphIndex((SfntFont*)I32(p, 0x184), ch);
+            s = (short)(unsigned short)s008cfd50::GetSfntClassGlyphIndex((s008cfd50::sfntClass*)I32(p, 0x184), ch);
             if (s != 0) {
                 I16(p, 0x108) = s;
                 return 1;

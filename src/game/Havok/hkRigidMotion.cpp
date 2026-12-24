@@ -69,8 +69,8 @@ class __declspec(align(16)) hkMotionState { public:
     char m_data[0xb0];
     hkMotionState& operator=(const hkMotionState& other);   // 0x010888C0
 };
-class hkMotion_s0108_8960 : public hkReferencedObject_s0108_8960 { public: int m_solverData; };
-class hkRigidMotion : public hkMotion_s0108_8960 { public:
+class hkMotion_s0109_60e0 : public hkReferencedObject_s0108_8960 { public: int m_solverData; };
+class hkRigidMotion : public hkMotion_s0109_60e0 { public:
     hkMotionState m_motionState;          // +0x10
     float m_massInv;                      // +0xc0
     float m_particleMinInertiaDiagInv;    // +0xc4
@@ -78,7 +78,7 @@ class hkRigidMotion : public hkMotion_s0108_8960 { public:
     float m_angularDamping;               // +0xcc
     uint32_t m_linearVelocity[4];         // +0xd0 (copied as raw bits)
     uint32_t m_angularVelocity[4];        // +0xe0
-    virtual void getMotionStateAndVelocities(hkMotion_s0108_8960* motionOut);
+    virtual void getMotionStateAndVelocities(hkMotion_s0109_60e0* motionOut);
 };
 struct hkShape_s0108_8960;
 class hkMultiThreadLock_s0108_8960 { public: uint32_t m_threadId; int m_lockCount; };
@@ -223,7 +223,7 @@ static const int s_mod3[5] = { 0, 1, 2, 0, 1 };                       // 0x015b9
 // ---- items of slice s01088960 end
 
 // @ 0x01088960
-void hkRigidMotion::getMotionStateAndVelocities(hkMotion_s0108_8960* motionOut)
+void hkRigidMotion::getMotionStateAndVelocities(hkMotion_s0109_60e0* motionOut)
 {
     hkRigidMotion* out = static_cast<hkRigidMotion*>(motionOut);
     out->m_motionState = m_motionState;

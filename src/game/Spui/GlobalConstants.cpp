@@ -16,3 +16,8 @@ extern "C" unsigned int sActionBaseSerTypeInfo[3] = { 0x13u, 0x24f9febu, 0x3cu }
 extern "C" unsigned int sWinProcSerTypeInfo[5] = { 0x13u, 0x24b9fa0u, 0x18u, 0, 0 };  // 0x014157a0
 extern "C" unsigned int sValueInterpSerTypeInfo[5] = { 0x13u, 0x2521e27u, 0xcu, 0, 0 };  // 0x014156f4
 extern "C" unsigned int kIdentityQuat_1544384[5] = { 0, 0, 0x3f800000u, 0, 0 };  // 0x01544384
+
+extern const float g_c10 = 10.0f;       // 0x01473c70
+extern const float g_c200 = 200.0f;     // 0x01477fbc
+extern const float g_c1000 = 1000.0f;   // 0x013ec5b4
+extern const float gPropertyRowAdvance = 210.0f;  // 0x01419dd4

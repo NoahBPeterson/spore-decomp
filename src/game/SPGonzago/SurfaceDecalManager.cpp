@@ -8,6 +8,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
 
+#include <new>
 #include "sse_helpers.h"
 #include "game/types.h"
 
@@ -48,6 +49,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct cDecalDistanceLess;
+void Sort_afee20(int *, int *, cDecalDistanceLess);
 struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp
     int erase(unsigned int const&);  // 0x00afb130
 };
@@ -62,6 +65,7 @@ struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
 };
 struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
     tSlot* EraseRange(tSlot*, tSlot*);  // 0x00afc0d0
+    void InsertOne(tSlot*, tSlot*);     // 0x00afc150
 };
 void FUN_00afa510(float*, float const*, float);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
@@ -82,7 +86,7 @@ class Formation { public: void AddEntity(cLocomotive_s00dc_f2e0* p); };         
 // ---- items of slice s00afdfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
+extern float const g_13ec4b8;         // 0x013ec4b8  1e-08f guard added to the normal-length sum
 float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064 = 0.5f;      // 0.5f
 extern const float g_01470f1c;      // emitter 3 spacing scale  // 0x01470f1c
@@ -93,11 +97,11 @@ extern "C" void FUN_00afc500() throw(...);   // 0x00afc500  quicksort pass setup
 extern "C" void FUN_00afc4b0(void* self, void* key) throw(...);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
 struct RandomLCG { };                  // 0x00a68fb0
-extern RandomLCG g_sMathRandom;                                                       // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }             // 0x01601760
 struct ArrayVT
 {
 	void  __thiscall reserve(int n);                   // 0x00afbe80
-	void  __thiscall constructAt(void* zero);          // 0x00afc150
+	__forceinline void constructAt(void* pos, void* value) { ((cSlotVec*)this)->InsertOne((tSlot*)pos, (tSlot*)value); }  // 0x00afc150
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
 	void* __thiscall find(void* out, const void* key); // 0x00afb0d0
 	void  __thiscall assignMatrix(const void* src);    // 0x0041cb40
@@ -118,7 +122,7 @@ static void decalAppend(char* self, float x, float y, float z)
 		*(DecalRec**)(self + 0x54) = end + 1;
 		if (end) *end = tmp;
 	} else {
-		vec->constructAt(&tmp);
+		vec->constructAt(end, &tmp);
 		if (tmp.m_ptr) {
 			void** vt = *(void***)tmp.m_ptr;
 			((void(__thiscall*)(void*))vt[1])(tmp.m_ptr);
@@ -139,6 +143,9 @@ public:
     cVector3() {}
     cVector3(float fValue) : x(fValue), y(fValue), z(fValue) {}
 };
+struct cHexPointGenerator_s00af_c640 {  // defined in SPGonzago/_at_00af0000.cpp
+    void Generate(float);
+};
 class cSurfaceDecal {
 public:
     uint8_t mbUsed;                     // +0x00
@@ -147,7 +154,7 @@ public:
     float mSize;                        // +0x10
     uint8_t mnPad14[0x04];              // +0x14
     void Emit(uint32_t nKind, float nSize);                    // 0x00afef10
-    void Generate(float nRadius);                              // 0x00afc640
+    __forceinline void Generate(float nRadius) { ((cHexPointGenerator_s00af_c640*)this)->Generate(nRadius); }  // 0x00afc640
     void EmitRing(float nSize);                                // 0x00afdfe0
     void EmitSweep(float nSize);                               // 0x00afe3a0
     void EmitGrid(float nSize);                                // 0x00afe670
@@ -175,7 +182,6 @@ struct cDecalDistanceLess {
     cDecalDistanceLess(const cDecalPoint& position, cSurfaceDecalManager* pManager)
         : mPosition(position), mpManager(pManager) {}
 };
-void SortDecalOrder(int32_t* pBegin, int32_t* pEnd, cDecalDistanceLess compare);   // 0x00afee20
 extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
@@ -213,7 +219,7 @@ void cSurfaceDecal::EmitRing(float root)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -256,7 +262,7 @@ void cSurfaceDecal::EmitRing(float root)
 	rng.m_i = 0;
 	rng.m_j = 0;
 
-	u32 seed = ((EA::Random::RandomLinearCongruential*)&g_sMathRandom)->RandomUint32Uniform(0x2ee0);
+	u32 seed = SP::sMathRandom.RandomUint32Uniform(0x2ee0);
 	(void)seed;
 
 	float start0 = ox - a0 * d0;
@@ -302,7 +308,7 @@ void cSurfaceDecal::EmitRing(float root)
 			*(void**)(self + 0x54) = (char*)end + 0x18;
 			if (end) *(DecalRec*)end = rec;
 		} else {
-			decals->constructAt(&rec);
+			decals->constructAt(end, &rec);
 			if (rec.m_ptr) {
 				void** vt = *(void***)rec.m_ptr;
 				((void(__thiscall*)(void*))vt[1])(rec.m_ptr);
@@ -337,7 +343,7 @@ void cSurfaceDecal::EmitSweep(float spacing)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -377,7 +383,7 @@ void cSurfaceDecal::EmitSweep(float spacing)
 				*(void**)(self + 0x54) = (char*)end + 0x18;
 				if (end) *(DecalRec*)end = rec;
 			} else {
-				decals->constructAt(&rec);
+				decals->constructAt(end, &rec);
 				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
 			}
 		} else {
@@ -391,7 +397,7 @@ void cSurfaceDecal::EmitSweep(float spacing)
 				*(void**)(self + 0x54) = (char*)end + 0x18;
 				if (end) *(DecalRec*)end = rec;
 			} else {
-				decals->constructAt(&rec);
+				decals->constructAt(end, &rec);
 				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
 			}
 		}
@@ -417,7 +423,7 @@ void cSurfaceDecal::EmitGrid(float spacing)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -658,11 +664,10 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
     pOrder->Resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         pOrder->mpBegin[i] = i;
-    SortDecalOrder(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
+    Sort_afee20(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
 
 }
 
-extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete[]
 struct cDecalOrder : public eastl::fixed_vector<int32_t, 64, true> {
     cDecalOrder() {
         int32_t* pBuffer = mBuffer;
@@ -670,7 +675,7 @@ struct cDecalOrder : public eastl::fixed_vector<int32_t, 64, true> {
     }
     ~cDecalOrder() {
         if (mpBegin != 0 && mpBegin != (int32_t*)mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            ::operator delete[](mpBegin);
     }
     void resize(uint32_t n);                                                       // 0x00454b80
 };
@@ -684,7 +689,7 @@ cSurfaceDecal* cSurfaceDecalManager::FindFreeDecal()
     order.resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         order.mpBegin[i] = i;
-    ShuffleSlots(order.mpBegin, order.mpEnd, &g_sMathRandom);
+    ShuffleSlots(order.mpBegin, order.mpEnd, (RandomLCG*)&SP::sMathRandom);
     for (int32_t i = 0; i < nCount; ++i) {
         cSurfaceDecal* pDecal = &mpDecalBegin[order.mpBegin[i]];
         if (!pDecal->mbUsed)

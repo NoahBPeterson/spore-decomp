@@ -91,7 +91,7 @@ struct Ref {
     bool Release();
 };
 struct DerV : Ref {
-    virtual void bv0();
+    virtual void bv0() = 0;
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
@@ -344,6 +344,7 @@ public:
     }
 };
 }
+struct MoveDistance { float x, y; MoveDistance(float ax, float ay) : x(ax), y(ay) {} };
 namespace EA {
 template <typename T>
 class RectT_s008e_a290 {
@@ -756,7 +757,7 @@ public:
     PickingContext(const PickingContext& src);  // 0x008ee2f0
     ~PickingContext();                          // 0x008e8620
     bool Flush(PickEntry* pEntry);              // 0x008ee010
-    bool FlushAll(PickEntry* pEntry);           // 0x008ee4a0
+    char FlushAll(void* pEntry);                // 0x008ee4a0
     void PlaceFloat(Item* pItem);               // 0x008edf60
     void SetContextRect(const float* rect);     // 0x008ede40
     void SetContextRect(Item* pItem, const RectT_s008e_a290<float>* rect);  // 0x008edd30
@@ -912,6 +913,7 @@ public:
     void DrawContent(RenderingContext& ctx);                          // 0x008e6a20
     void PlaceContent(RenderingContext& ctx, Style::StyleState& style);  // 0x008e95c0
     void GetPickBox(PickBox* pBox);                                   // 0x008e7da0
+    void MoveBy(const MoveDistance& distance);
     void MoveTo(float x, float y);                                    // 0x008e7e00
 
     Style::Rule** mStyleRules;          // +0x24
@@ -1572,7 +1574,6 @@ class Typesetter_s008e_8080 { public:
     uint32_t mData[0x530 / 4];
 };
 class RenderingContext_s008e_8080 { public:
-    void EndContent();                       // 0x008f0010
     void* mpContextRoot;                     // +0x000
     Typesetter_s008e_8080 mTypesetter;       // +0x004
     RectT_s008e_a290<float> mContextRect;    // +0x534
@@ -1583,7 +1584,6 @@ class RenderingContext_s008e_8080 { public:
 };
 class PickingContext_s008e_8080 : public Typesetter_s008e_8080 { public:
     ~PickingContext_s008e_8080();            // 0x008e8620
-    bool FlushAll(PickEntry_s008e_8080* pEntry);   // 0x008ee4a0
     float mX530;                             // +0x530
     float mY534;                             // +0x534
     float mX538;                             // +0x538
@@ -1733,7 +1733,7 @@ struct il2c_vc0 {
     virtual void s1();
     virtual void s2(int);
 };
-struct C_00429580 { void FUN_00429580(unsigned int, unsigned int); };
+struct WStr_s0042_92a0 { WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last); };
 struct C_00fc7e50 { int FUN_00fc7e50(); };
 
 // @ 0x008e49e0
@@ -1784,7 +1784,7 @@ extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
                 t10 = (int)(t1023 << (int)1);
                 t1024 = (int)(t1022 + t10);
                 t1025 = (int)(t1007);
-                ((C_00429580*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
+                ((WStr_s0042_92a0*)(t1025))->Append((const unsigned short*)(t1022), (const unsigned short*)(t1024));
             }
         }
         t1029 = (int)(*(int*)((char*)(t1006) + 4));
@@ -1884,35 +1884,27 @@ void Q18::Fn8e6180(void* arg)
     ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
 }
 
+static __forceinline void Offset(EA::RectT_s008e_a290<float>& rect, MoveDistance distance)
+{
+    rect.mLeft += distance.x;
+    rect.mTop += distance.y;
+    rect.mRight += distance.x;
+    rect.mBottom += distance.y;
+}
+
+__forceinline void EA::XHTML::Layout::Block::MoveBy(const MoveDistance& distance)
+{
+    Offset(mOuterRect, distance);
+    Offset(mBorderRect, distance);
+    Offset(mPaddingRect, distance);
+    Offset(mContentRect, distance);
+    Offset(mPickRect, distance);
+}
+
 // @ 0x008e7e00
 void EA::XHTML::Layout::Block::MoveTo(float x, float y)
 {
-    float dx = x - mOuterRect.mLeft;
-    mOuterRect.mLeft += dx;
-    float dy = y - mOuterRect.mTop;
-    mOuterRect.mTop += dy;
-    mOuterRect.mRight += dx;
-    mOuterRect.mBottom += dy;
-
-    mBorderRect.mLeft += dx;
-    mBorderRect.mTop += dy;
-    mBorderRect.mRight += dx;
-    mBorderRect.mBottom += dy;
-
-    mPaddingRect.mLeft += dx;
-    mPaddingRect.mTop += dy;
-    mPaddingRect.mRight += dx;
-    mPaddingRect.mBottom += dy;
-
-    mContentRect.mLeft += dx;
-    mContentRect.mTop += dy;
-    mContentRect.mRight += dx;
-    mContentRect.mBottom += dy;
-
-    mPickRect.mLeft += dx;
-    mPickRect.mTop += dy;
-    mPickRect.mRight += dx;
-    mPickRect.mBottom += dy;
+    MoveBy(MoveDistance(x - mOuterRect.mLeft, y - mOuterRect.mTop));
 }
 
 // @ 0x008e84b0
@@ -1923,7 +1915,7 @@ void EA::XHTML::Layout::AnonymousBox_s008e_8080::Render(RenderingContext_s008e_8
     for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
         it.mpNode->Render(ctx);
 
-    ctx.EndContent();
+    ((RenderingContext*)&ctx)->Reset();
     ctx.mYPos = -10.0f;
 }
 
@@ -1939,7 +1931,7 @@ bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080&
             if (it.mpNode->Pick(ctx, pEntry))
                 return true;
         }
-        if (ctx.FlushAll(pEntry))
+        if (((PickingContext*)&ctx)->FlushAll(pEntry))
             return true;
     }
     return false;

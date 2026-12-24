@@ -44,6 +44,8 @@ struct CM {  // defined in UTFSpore_Win32/_at_00950000.cpp
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void RemoveAllProcs();  // 0x00961ae0
+    bool AllAncestorsFocusable(char param);          // 0x0095fbb0
+    WindowLayout* GetFocusableAncestor(bool param);  // 0x0095fc00
 };
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
 struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
@@ -143,10 +145,12 @@ public:
 };
 
 // Retail ISerializable base at Window + 0x000.
+struct IWin;
+struct RenderCtx { void __thiscall End2D(); };                 // 0x0095bb20
 class ISerializableIface {
 public:
-    virtual int AddRef();                                      // slot 0 (+0x00)
-    virtual int Release();                                     // slot 1 (+0x04)
+    virtual int AddRef() = 0;                                      // slot 0 (+0x00)
+    virtual int Release() = 0;                                     // slot 1 (+0x04)
     virtual ~ISerializableIface();                             // slot 2 (+0x08)
     virtual void* AsInterface(uint32_t iid);                   // slot 3 (+0x0c)
     virtual void GetSerializationInfo(void* info);             // slot 4 (+0x10)
@@ -284,8 +288,6 @@ public:
     RendererIface* mpRenderer;                      // +0x1e8
     uint32_t mUserData[8];                          // +0x1ec
 
-    char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
-    RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -328,12 +330,27 @@ struct MsgIter_95a870 {   // eastl::ListIterator<WindowMsg>: user ctors, so buil
     MsgIter_95a870& operator++() { mpNode = mpNode->mpNext; return *this; }
     MsgIter_95a870 operator++(int) { MsgIter_95a870 t(*this); mpNode = mpNode->mpNext; return t; }
 };
+struct MsgAllocator_95afd0 {
+    EA::Allocator::ICoreAllocator* p;
+    uint32_t f;
+};
 struct MsgList {
     ListNode mAnchor;                               // +0x00
-    EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
-    uint32_t mAllocFlags;                           // +0x0c
+    union {
+        MsgAllocator_95afd0 mAllocator;             // +0x08 (EASTL list allocator, copied whole)
+        struct {
+            EA::Allocator::ICoreAllocator* mAlloc;  // +0x08
+            uint32_t mAllocFlags;                   // +0x0c
+        };
+    };
 
     MsgList() {}
+    MsgList(const MsgList& x) : mAnchor() {
+        mAllocator = x.mAllocator;
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
+        InsertRange(&mAnchor, MakeIter(x.mAnchor.mpNext), MakeIter((ListNode*)&x.mAnchor), FalseTag_95a870());
+    }
     MsgList(const AllocWrapper& a)
         : mAlloc(a.p), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
@@ -349,7 +366,6 @@ struct MsgList {
     }
 
     ListIter __thiscall EraseRange(ListIter first, ListIter last);                              // 0x00958ca0
-    void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, int tag);       // 0x009595e0
     MsgIter_95a870 __thiscall EraseRange(MsgIter_95a870 first, MsgIter_95a870 last);           // 0x00958ca0 (eastl iterators)
     void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, FalseTag_95a870 tag); // 0x009595e0 (eastl false_type tag)
     MsgList* __thiscall AssignFrom(MsgList* src);                                               // 0x0095a870
@@ -509,42 +525,42 @@ static inline void ClearLinks(ListNode* a)
 // Virtual interface base for RetailWindowMgr (4-byte aligned, matching EA::UTFWin::IWindowMgr at +0x000).
 class IWindowMgrBase {
 public:
-    virtual void ShutdownSlot();                                                // slot 0  (0x00)
-    virtual IWindowIface* GetMainWindowSlot();                                  // slot 1  (0x04)
-    virtual bool SetMainWindowSlot(IWindowIface* w, int release);               // slot 2  (0x08)
-    virtual void SetViewportSizeSlot(float vw, float vh);                       // slot 3  (0x0c)
+    virtual void ShutdownSlot() = 0;                                                // slot 0  (0x00)
+    virtual IWindowIface* GetMainWindowSlot() = 0;                                  // slot 1  (0x04)
+    virtual bool SetMainWindowSlot(IWindowIface* w, int release) = 0;               // slot 2  (0x08)
+    virtual void SetViewportSizeSlot(float vw, float vh) = 0;                       // slot 3  (0x0c)
     virtual bool SendMsgSlot(IWindowIface* src, IWindowIface* dst,
-                             const WindowMsg* msg, bool flag);                  // slot 4  (0x10)
+                             const WindowMsg* msg, bool flag) = 0;                  // slot 4  (0x10)
     virtual bool SendModifiedMsgSlot(IWindowIface* src, IWindowIface* dst,
-                                     WindowMsg* msg);                           // slot 5  (0x14)
+                                     WindowMsg* msg) = 0;                           // slot 5  (0x14)
     virtual void PostMsgSlot(IWindowIface* src, IWindowIface* dst,
-                             const WindowMsg* msg);                             // slot 6  (0x18)
-    virtual void PostAPCSlot(int cb, EA::COM::IRefCount* arg);                  // slot 7  (0x1c)
-    virtual void SetMsgDebugHookSlot(MsgDebugHookIface* hook);                  // slot 8  (0x20)
-    virtual void ProcessMessagesSlot();                                         // slot 9  (0x24)
-    virtual void UpdateVisualsSlot();                                           // slot 10 (0x28)
-    virtual void PlotSlot(const EA::RectT<float>& clip);                        // slot 11 (0x2c)
-    virtual void PlotBarrierSlot();                                             // slot 12 (0x30)
-    virtual void ProcessInputMessageSlot(const WindowMsg* msg);                 // slot 13 (0x34)
-    virtual void SetCanvasCallbackSlot(CanvasCallbackIface* cb);                // slot 14 (0x38)
-    virtual void GetCursorLocationSlot();                                       // slot 15 (0x3c)
-    virtual void SetCursorLocationSlot(const float* pt);                        // slot 16 (0x40)
-    virtual IWindowIface* GetWindowFromPointSlot(const Point2F* pt);            // slot 17 (0x44)
-    virtual IWindowIface* GetFocusSlot(int idx);                                // slot 18 (0x48)
-    virtual bool SetFocusSlot(int idx, IWindowIface* w);                        // slot 19 (0x4c)
-    virtual uint32_t GetFocusFlagsSlot(IWindowIface* w);                        // slot 20 (0x50)
-    virtual IWindowIface* GetCaptureTargetSlot(int idx);                        // slot 21 (0x54)
-    virtual void SetCaptureTargetSlot(int idx, IWindowIface* w);                // slot 22 (0x58)
-    virtual void ReleaseCaptureSlot(int idx, IWindowIface* w);                  // slot 23 (0x5c)
-    virtual void SetDebugFlagSlot(uint32_t mask, char set);                     // slot 24 (0x60)
-    virtual bool GetDebugFlagSlot(uint32_t mask);                               // slot 25 (0x64)
-    virtual void DebugDumpAllWindowsSlot();                                     // slot 26 (0x68)
-    virtual void DebugDumpDisplayListSlot();                                    // slot 27 (0x6c)
-    virtual void DebugForceDisplayListRebuildSlot();                            // slot 28 (0x70)
-    virtual bool BeginModalSlot(IWindowIface* w, ModalCallbackIface* cb);       // slot 29 (0x74)
-    virtual bool EndModalSlot(IWindowIface* w, IWindowIface* arg);              // slot 30 (0x78)
-    virtual char DoModalSlot(IWindowIface* w, ModalCallbackIface* cb);          // slot 31 (0x7c)
-    virtual bool IsModalSlot(IWindowIface* w);                                  // slot 32 (0x80)
+                             const WindowMsg* msg) = 0;                             // slot 6  (0x18)
+    virtual void PostAPCSlot(int cb, EA::COM::IRefCount* arg) = 0;                  // slot 7  (0x1c)
+    virtual void SetMsgDebugHookSlot(MsgDebugHookIface* hook) = 0;                  // slot 8  (0x20)
+    virtual void ProcessMessagesSlot() = 0;                                         // slot 9  (0x24)
+    virtual void UpdateVisualsSlot() = 0;                                           // slot 10 (0x28)
+    virtual void PlotSlot(const EA::RectT<float>& clip) = 0;                        // slot 11 (0x2c)
+    virtual void PlotBarrierSlot() = 0;                                             // slot 12 (0x30)
+    virtual void ProcessInputMessageSlot(const WindowMsg* msg) = 0;                 // slot 13 (0x34)
+    virtual void SetCanvasCallbackSlot(CanvasCallbackIface* cb) = 0;                // slot 14 (0x38)
+    virtual void GetCursorLocationSlot() = 0;                                       // slot 15 (0x3c)
+    virtual void SetCursorLocationSlot(const float* pt) = 0;                        // slot 16 (0x40)
+    virtual IWindowIface* GetWindowFromPointSlot(const Point2F* pt) = 0;            // slot 17 (0x44)
+    virtual IWindowIface* GetFocusSlot(int idx) = 0;                                // slot 18 (0x48)
+    virtual bool SetFocusSlot(int idx, IWindowIface* w) = 0;                        // slot 19 (0x4c)
+    virtual uint32_t GetFocusFlagsSlot(IWindowIface* w) = 0;                        // slot 20 (0x50)
+    virtual IWindowIface* GetCaptureTargetSlot(int idx) = 0;                        // slot 21 (0x54)
+    virtual void SetCaptureTargetSlot(int idx, IWindowIface* w) = 0;                // slot 22 (0x58)
+    virtual void ReleaseCaptureSlot(int idx, IWindowIface* w) = 0;                  // slot 23 (0x5c)
+    virtual void SetDebugFlagSlot(uint32_t mask, char set) = 0;                     // slot 24 (0x60)
+    virtual bool GetDebugFlagSlot(uint32_t mask) = 0;                               // slot 25 (0x64)
+    virtual void DebugDumpAllWindowsSlot() = 0;                                     // slot 26 (0x68)
+    virtual void DebugDumpDisplayListSlot() = 0;                                    // slot 27 (0x6c)
+    virtual void DebugForceDisplayListRebuildSlot() = 0;                            // slot 28 (0x70)
+    virtual bool BeginModalSlot(IWindowIface* w, ModalCallbackIface* cb) = 0;       // slot 29 (0x74)
+    virtual bool EndModalSlot(IWindowIface* w, IWindowIface* arg) = 0;              // slot 30 (0x78)
+    virtual char DoModalSlot(IWindowIface* w, ModalCallbackIface* cb) = 0;          // slot 31 (0x7c)
+    virtual bool IsModalSlot(IWindowIface* w) = 0;                                  // slot 32 (0x80)
 };
 
 // Retail EA::UTFWin::WindowMgr layout (0x838 bytes; differs from dev PDB EA/UTFWin/WindowMgr.h at 0x828
@@ -612,7 +628,7 @@ public:
     void __thiscall InvalidateWindowVisual(RetailWindow* win);                  // 0x00958820
     void __thiscall InvalidateWindowCachedShade(RetailWindow* win);             // 0x00958860
     void __thiscall InvalidateWindowCachedTransforms(RetailWindow* win);        // 0x009588c0
-    void __thiscall DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound); // 0x009589f0
+    char __thiscall DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound); // 0x009589f0
     RetailWindow* __thiscall HitTest(RetailWindow* w, Point2F* pt,
                                      const Point2F& origin, Point2F* outLocal); // 0x00958a70
     void __thiscall MarkTree(RetailWindow* w);                                  // 0x00958b60
@@ -645,10 +661,9 @@ public:
     void __thiscall Shutdown();                                                 // 0x0095b860
 
     // External methods on WindowMgr (outside this file).
-    IWindowIface* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
+    IWin* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
     bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
                                 WindowMsg* m, bool a4, bool a5);                // 0x00959640
-    bool __thiscall DispatchMsgToWindowExt(RetailWindow* w, WindowMsg* m, int f); // 0x009589f0
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
                                           SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
     __declspec(noinline) void __thiscall RemoveTickableWindowExt(RetailWindow* w); // 0x009587d0
@@ -1216,43 +1231,31 @@ void RetailWindowMgr::InvalidateWindowCachedTransforms(RetailWindow* win)
 char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, SendEventNode* event,
                                             char outbound, uint32_t mask)
 {
+    ListNode* end = &win->mWinProcListHead;
     char handled = 0;
-    win->ISerializableIface::AddRef();
+    win->AddRef();
     win->mInvalidationSpinCount++;
-    ListNode* it = event->mNextProc;
-    for (;;) {
-        if (it == &win->mWinProcListHead) {
-            win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
-            if (outbound == 0 && handled == 0) {
-                handled = win->DoMessage(msg);
-            }
-            win->ISerializableIface::Release();
-            return handled;
-        }
-        WinProcNode* procNode = static_cast<WinProcNode*>(it);
-        WinProcIface* proc = procNode->mpProc;
-        if (proc) proc->AddRef();
+    for (ListNode* it = event->mNextProc; it != end; it = event->mNextProc) {
+        EA::AutoRefCount<WinProcIface> proc(static_cast<WinProcNode*>(it)->mpProc);
         uint32_t procMask = static_cast<WinProcNode*>(event->mNextProc)->mMask;
-        event->mNextProc = event->mNextProc->mpNext;
-        if (((mask & procMask) != 0) && (proc->HandleMessage(win, msg) != 0)) {
+        // Retail re-reads the cursor here instead of reusing the pointer the mask came from.
+        event->mNextProc = (*const_cast<ListNode* volatile*>(&event->mNextProc))->mpNext;
+        if ((mask & procMask) != 0 && proc->HandleMessage(win, msg) != 0) {
             handled = 1;
-            if (proc) proc->Release();
-            win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
-            if (outbound == 0 && handled == 0) {
-                handled = win->DoMessage(msg);
-            }
-            win->ISerializableIface::Release();
-            return handled;
+            break;
         }
-        if (proc) proc->Release();
-        it = event->mNextProc;
     }
+    win->mInvalidationSpinCount--;
+    if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
+    if (outbound == 0 && handled == 0) {
+        handled = win->DoMessage(msg);
+    }
+    win->Release();
+    return handled;
 }
 
 // @ 0x009589f0
-void RetailWindowMgr::DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound)
+char RetailWindowMgr::DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound)
 {
     uint32_t mask = GetMessageMask(msg->mType);
     SendEventNode local;
@@ -1264,8 +1267,9 @@ void RetailWindowMgr::DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int
         local.mNextProc = local.mpNext->mNextProc;
     }
     mpSendChain = &local;
-    CallTargetWithMessage(win, msg, &local, local.mbOutbound, mask);
+    char handled = CallTargetWithMessage(win, msg, &local, local.mbOutbound, mask);
     mpSendChain = local.mpNext;
+    return handled;
 }
 
 // @ 0x00958a70
@@ -1396,7 +1400,7 @@ bool RetailWindowMgr::SendModifiedMsg(IWindowIface* src, IWindowIface* w, Window
     if (self->mpMessageHook)
         self->mpMessageHook->Notify(2, 0, &msg);
     bool r = false;
-    if (self->DispatchMsgToWindowExt(t, &msg, 0))
+    if (self->DispatchMsgToWindow(t, &msg, 0))
         r = true;
     if (self->mpMessageHook)
         self->mpMessageHook->Notify(r ? 4 : 5, 0, &msg);
@@ -1443,7 +1447,7 @@ bool RetailWindowMgr::DispatchTree(WindowMsg* m, bool flag)
 {
     if (flag) {
         RetailWindow* t = static_cast<RetailWindow*>(m->mSrc);
-        if (DispatchMsgToWindowExt(t, m, 1)) {
+        if (DispatchMsgToWindow(t, m, 1)) {
             MsgDebugHookIface* h = mpMessageHook;
             if (h) {
                 RetailWindow* t2 = static_cast<RetailWindow*>(m->mSrc);
@@ -1455,7 +1459,7 @@ bool RetailWindowMgr::DispatchTree(WindowMsg* m, bool flag)
     }
     RetailWindow* t = static_cast<RetailWindow*>(m->mDst);
     for (; t; t = t->mpWinParent) {
-        if (DispatchMsgToWindowExt(t, m, 0)) {
+        if (DispatchMsgToWindow(t, m, 0)) {
             MsgDebugHookIface* h = mpMessageHook;
             if (h) {
                 IWindowIface* a = t;
@@ -1478,7 +1482,7 @@ bool RetailWindowMgr::DispatchUp(RetailWindow* w, WindowMsg* m, bool flag)
     RetailWindow* p = w->mpWinParent;
     if (p && DispatchUp(p, m, flag))
         return true;
-    if (DispatchMsgToWindowExt(w, m, 0)) {
+    if (DispatchMsgToWindow(w, m, 0)) {
         MsgDebugHookIface* h = mpMessageHook;
         if (h)
             h->Notify(4, w, m);
@@ -1486,7 +1490,7 @@ bool RetailWindowMgr::DispatchUp(RetailWindow* w, WindowMsg* m, bool flag)
     }
     if (flag) {
         RetailWindow* t = static_cast<RetailWindow*>(m->mSrc);
-        if (DispatchMsgToWindowExt(t, m, 1)) {
+        if (DispatchMsgToWindow(t, m, 1)) {
             MsgDebugHookIface* h = mpMessageHook;
             if (h) {
                 RetailWindow* t2 = static_cast<RetailWindow*>(m->mSrc);
@@ -1556,7 +1560,7 @@ bool RetailWindowMgr::PopFocus(IWindowIface* w, IWindowIface* arg)
 }
 
 // @ 0x009595e0
-void MsgList::InsertRange(ListNode* where, ListIter first, ListIter last, int tag)
+void MsgList::InsertRange(ListNode* where, ListIter first, ListIter last, FalseTag_95a870 tag)
 {
     if (first.n == last.n)
         return;
@@ -1612,7 +1616,7 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
             mLastCursorX = cursor.x;
             mLastCursorY = cursor.y;
             Point2F localPos(-1000.0f, -1000.0f);
-            IWindowIface* target = UpdateCursorWindow(&localPos, ev->mType == 6);
+            IWindowIface* target = reinterpret_cast<IWindowIface*>(UpdateCursorWindow(&localPos, ev->mType == 6));
             if (target != 0) {
                 bool send = true;
                 if (allowCoalesce != 0) {
@@ -1708,7 +1712,7 @@ bool RetailWindowMgr::SetFocus(int idx, IWindowIface* winIface)
             return false;
         if ((flags & 2) == 0 && idx != 1)
             return false;
-        if (win->AllAncestorsFocusable(idx == 1) == 0)
+        if (reinterpret_cast<WindowLayout*>(win)->AllAncestorsFocusable(idx == 1) == 0)
             return false;
     }
     if (ctx->mpCaptureTarget != 0) {
@@ -1804,7 +1808,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
         }
         if (mContexts[i].mpHiddenFocus == win) {
             if (!SetFocusSlot(i, win->mpWinParent)) {
-                RetailWindow* focusable = win->mpWinParent->GetFocusableAncestor(0);
+                RetailWindow* focusable = reinterpret_cast<RetailWindow*>(reinterpret_cast<WindowLayout*>(win->mpWinParent)->GetFocusableAncestor(false));
                 SetFocusSlot(i, focusable);
             }
         }
@@ -2027,7 +2031,7 @@ void RetailWindowMgr::RenderWindow(RetailWindow* win, EA::UTFWin::RenderContextI
     ev.mType = EA::UTFWin::Message::kTypeRebuild;
     ev.mArgs[3].p = ctx;
     SendMsgFull(0, &iw, &ev, false, false);
-    ctx->End2D();
+    reinterpret_cast<RenderCtx*>(ctx)->End2D();
 }
 
 struct LocalRenderCtxGuard {
@@ -2257,7 +2261,7 @@ void RetailWindowMgr::ProcessMessages()
             if (msg->mDst == 0) {
                 ok = ProcessSystemMsg(msg, 1);
             } else {
-                ok = DispatchMsgToWindowExt(static_cast<RetailWindow*>(msg->mDst), msg, 0);
+                ok = DispatchMsgToWindow(static_cast<RetailWindow*>(msg->mDst), msg, 0);
             }
             if (mpMessageHook)
                 mpMessageHook->Notify(ok ? 4 : 5, 0, msg);
@@ -2396,20 +2400,9 @@ void MsgList::Swap(MsgList& other)
         ListUnlink((int*)this, (int*)&other);
         return;
     }
-    RawMsgList tmp;
-    tmp.mAnchor.mpNext = &tmp.mAnchor;
-    tmp.mAnchor.mpPrev = &tmp.mAnchor;
-    tmp.mAlloc = mAlloc;
-    tmp.mAllocFlags = mAllocFlags;
-    ((MsgList*)&tmp)->InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
+    MsgList tmp(*this);
     AssignFrom(&other);
-    other.AssignFrom(reinterpret_cast<MsgList*>(&tmp));
-    ListNode* p = tmp.mAnchor.mpNext;
-    while (p != &tmp.mAnchor) {
-        ListNode* n = p;
-        p = p->mpNext;
-        tmp.mAlloc->Free(n, sizeof(MsgListNode));
-    }
+    other.AssignFrom(&tmp);
 }
 
 // @ 0x0095b080

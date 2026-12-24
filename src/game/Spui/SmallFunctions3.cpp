@@ -2,7 +2,6 @@
 #include <new>
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 // @ 0x007f5fa0
 struct T_007f5fa0 { virtual ~T_007f5fa0(); char pad[136]; };
@@ -27,7 +26,7 @@ struct node_0080a4f0 { unsigned int pad[12]; node_0080a4f0* mpNext; };
 void __stdcall FUN_0080a4f0(node_0080a4f0** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_0080a4f0* pNode = p[i];
-        while (pNode) { node_0080a4f0* pCur = pNode; pNode = pNode->mpNext; EASTL_allocator_deallocate(pCur); }
+        while (pNode) { node_0080a4f0* pCur = pNode; pNode = pNode->mpNext; operator delete[](pCur); }
         p[i] = 0;
     }
 }
@@ -47,14 +46,17 @@ extern "C" T_0080aee0* FUN_0080aee0(T_0080aee0* first, T_0080aee0* last, T_0080a
 }
 
 // @ 0x0080cab0
-struct S_0080cab0 { char d[0x42c]; S_0080cab0& operator=(const S_0080cab0&); };
+struct cSPUIInfoLine {  // defined in Spui/_at_00800000.cpp
+    cSPUIInfoLine* assign(const cSPUIInfoLine* o);  // 0x0080c9f0
+};
+struct S_0080cab0 { char d[0x42c]; S_0080cab0& operator=(const S_0080cab0& o) { ((cSPUIInfoLine*)this)->assign((const cSPUIInfoLine*)&o); return *this; } };
 extern "C" S_0080cab0* FUN_0080cab0(S_0080cab0* first, S_0080cab0* last, S_0080cab0* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x0080caf0
-struct S_0080caf0 { char d[0x42c]; S_0080caf0& operator=(const S_0080caf0&); };
+struct S_0080caf0 { char d[0x42c]; S_0080caf0& operator=(const S_0080caf0& o) { ((cSPUIInfoLine*)this)->assign((const cSPUIInfoLine*)&o); return *this; } };
 extern "C" S_0080caf0* FUN_0080caf0(S_0080caf0* first, S_0080caf0* last, S_0080caf0* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;

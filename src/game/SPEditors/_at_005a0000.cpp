@@ -8,14 +8,14 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl fabs(double);
-extern float kOne_1485720;
+
 static const float kHalf_1471064 = 0.5f;
 static const float k0_1_1488874 = 0.1f;
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;
 extern char vtbl_5a2300_a;
-extern char vtbl_5a2300_b;
+extern "C" char vtbl_cEditorResource;
 #include <math.h>
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cPropertyList.h"
@@ -43,6 +43,9 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPEditorBlockSpine.h"
+extern float const kOne;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
@@ -51,6 +54,9 @@ struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
 };
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
+class cSPEditorHandle { public: void Shutdown(); };  // 0x0047e2c0
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int a, unsigned char b);  // 0x004a7f30
 extern float kMul_13f6a24;
 #pragma intrinsic(fabs)
 
@@ -91,12 +97,11 @@ struct Cam {
     void ClearVtables();                                             // 0x005a2300
     bool OnMouseWheel(int a, float b, float x, int y);               // 0x005a2580
 };
-extern float kOne_1485720;
+
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;
 extern char vtbl_5a2300_a;
-extern char vtbl_5a2300_b;
 // ---- items of slice s005a1920 end
 
 // ---- items of slice s005a5ec0 begin
@@ -105,14 +110,14 @@ extern char vtbl_5a2300_b;
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0(); };
+class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0() = 0; };
 }
 namespace SP {
 class cBadnessBase2 {
 public:
     cBadnessBase2() : m80(0) {}
     virtual ~cBadnessBase2() {}
-    virtual int v0();
+    virtual int v0() = 0;
     int m80;
 };
 }
@@ -248,7 +253,7 @@ class cSPEditorHandle_s005a_7d00 : public EA::COM::IUnknown32_s005a_7d00, public
 public:
     cSPEditorHandle_s005a_7d00();
     virtual ~cSPEditorHandle_s005a_7d00();
-    void Shutdown();  // 0x0047e2c0
+    __forceinline void Shutdown() { ((::cSPEditorHandle*)this)->Shutdown(); }
     void Init(void* p, int a, int b, int c);  // 0x0047db30
     char pad[0x10 - 0xc];
     cSPEditorBlock_s005a_7d00* mBlock;     // +0x10
@@ -694,14 +699,14 @@ void Cam::UpdatePitch()
 void Cam::ClearVtables()
 {
     *(void**)((char*)this + 4) = &vtbl_5a2300_a;
-    *(void**)this = &vtbl_5a2300_b;
+    *(void**)this = &vtbl_cEditorResource;
 }
 
 // @ 0x005a2580
 bool Cam::OnMouseWheel(int a, float b, float x, int y)
 {
     mInput.OnMouseWheel(a, b, x, y);
-    float f = (((float)a * m14) * kMul_13f6a24 + kOne_1485720) * m38;
+    float f = (((float)a * m14) * kMul_13f6a24 + kOne) * m38;
     float t = m5c;
     m38 = f;
     if (f > t)
@@ -875,11 +880,18 @@ public:
 };
 struct cEditorModelBase_s005a9bc0;
 typedef eastl::vector_s005a_8d20<EA::AutoRefCount_s005a_8d20<cEditorBlock_s005a9bc0> > BlockList_s005a9bc0;
-void GetBlockPile(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int flags);    // 0x0048C790
+extern "C" void FUN_0048c790(int, int, int) throw(...);
+__forceinline void GetBlockPile(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int flags)
+{
+    FUN_0048c790((int)model, (int)blocks, flags);
+}
 void SelectBlocks(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks);                // 0x004961D0
 void SnapBlocks(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks);                 // 0x004A8860
 namespace SP { namespace EditorUtils {
-void SetSymmetricBlocksUIState(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int state);  // 0x004A7F30
+__forceinline void SetSymmetricBlocksUIState(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int state)
+{
+    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)model, (unsigned int)blocks, (unsigned char)state);
+}
 }}
 struct cEditorModelBase_s005a9bc0 { char pad_0[0x28]; cEditorBlock_s005a9bc0* mpActiveBlock; };
 class cEditorSelectionHandler_s005a9bc0 {
@@ -1307,31 +1319,48 @@ bool __cdecl F4902c0(Block* b, Handle* h);  // 0x004902c0
 }  // namespace mig5ac950
 
 // ---- support for the functions moved from slice s005ae870 ----
+namespace m00435d40 { class Entity { public: bool HasAnyBlockFlag(); }; }
+namespace mig_0044f240 { class D_0044f240; }
+namespace SP {
+class cSPEditorBlock_s0048_8600;
+class cSPEditorBlock_s0048_a4e0;
+class cSPEditorLimbJoint_s0048_a4e0;
+class cSPEditorLimbStructure_s0048_8600 { public: void BuildLimb(cSPEditorBlock_s0048_8600* block, bool isBase, bool b); };
+class cSPEditorLimbStructure_s0048_9530 { public: void Rebuild(mig_0044f240::D_0044f240* block); };
+class cSPEditorLimbStructure_s0048_a4e0 { public: cSPEditorLimbJoint_s0048_a4e0* FindJoint(cSPEditorBlock_s0048_a4e0* block); };
+}
 namespace mig5ae870 {
 
-void* operator_new(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
 struct cSPEditorHandle_s005ae870 {
     void* GetEditorBlock();   // 0x0047e6c0
 };
 struct cSPEditorLimbStructure_s005ae870 {
     cSPEditorLimbStructure_s005ae870* Ctor();   // 0x00488850
-    void* BuildLimb(void* block, bool isEmpty, void* joint);  // 0x004891a0
-    void* Joints(void* block);   // 0x0048b2c0
-    void* Rebuild(void* block);  // 0x004898a0
+    __forceinline void BuildLimb(void* block, bool isEmpty, void* joint)
+    {
+        ((SP::cSPEditorLimbStructure_s0048_8600*)this)->BuildLimb((SP::cSPEditorBlock_s0048_8600*)block, isEmpty, joint != 0);
+    }
+    __forceinline void* Joints(void* block)
+    {
+        return ((SP::cSPEditorLimbStructure_s0048_a4e0*)this)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)block);
+    }
+    __forceinline void Rebuild(void* block)
+    {
+        ((SP::cSPEditorLimbStructure_s0048_9530*)this)->Rebuild((mig_0044f240::D_0044f240*)block);
+    }
 };
 struct cSPEditorBlock_s005ae870 {
     char pad0[0x33c];
     cSPEditorBlock_s005ae870* mParentBlock;   // +0x33c
     char pad340[0xa0];
     cSPEditorLimbStructure_s005ae870* mSkinRegion;  // +0x3e0
-    bool HasAnyBlockFlag();   // 0x00435d40
+    __forceinline bool HasAnyBlockFlag() { return ((m00435d40::Entity*)this)->HasAnyBlockFlag(); }
 };
 struct ManipImplA { void* Ctor(); };  // 0x005a8580
 struct ManipImplB { void* Ctor(); };  // 0x005a8e30
 struct ManipImplC { void* Ctor(); };  // 0x005a7890
 struct ViewerObj { void ScreenFit(float x, float y, float* out1, float* out2); };  // 0x007c4730
-void* GetLimbRoot(void* block);   // 0x004a5e10
 struct FloatVec { void AssignFrom(void* src); };  // 0x0050d4e0
 
 struct SPVectorU32 {
@@ -1389,7 +1418,7 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
     if (handle != 0) {
         self->mBlock = ((cSPEditorHandle_s005ae870*)handle)->GetEditorBlock();
     } else if ((mode & 8) != 0 && (mode & 2) == 0) {
-        void* root = GetLimbRoot(block);
+        void* root = SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970 *)block);
         self->mBlock = root;
         px = (*(float*)((char*)root + 0x48) - *(float*)((char*)block + 0x48)) + px;
         py = py + (*(float*)((char*)root + 0x4c) - *(float*)((char*)block + 0x4c));
@@ -1398,7 +1427,7 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         self->mBlock = block;
     }
 
-    void* mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+    void* mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
     self->mManipImpl = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
     bool isEmpty = (handle == 0);
     cSPEditorBlock_s005ae870* blk = (cSPEditorBlock_s005ae870*)self->mBlock;
@@ -1410,14 +1439,14 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         if (handle != 0) {
             cSPEditorBlock_s005ae870* parent = blk->mParentBlock;
             if (parent != 0 && *(int*)((char*)parent + 0x3e0) != 0) {
-                mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+                mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
                 self->mSecondaryLimb = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
                 ((cSPEditorLimbStructure_s005ae870*)self->mSecondaryLimb)->BuildLimb(
                     *(void**)((char*)parent + 0x3e0), false, 0);
             }
         }
     } else {
-        mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+        mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
         self->mPrimaryLimb = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
         ((cSPEditorLimbStructure_s005ae870*)self->mPrimaryLimb)->BuildLimb(
             *(void**)((char*)blk + 0x3e0), isEmpty, 0);
@@ -1474,18 +1503,18 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         case 0: self->mF8 = 0; break;
         case 1:
             self->mF8 = 1;
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplA*)m)->Ctor(); }
             doSwap = true;
             break;
         case 2:
             self->mF8 = 2;
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplB*)m)->Ctor(); }
             doSwap = true;
             break;
         case 3:
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplC*)m)->Ctor(); }
             doSwap = true;
             self->mF8 = 3;
@@ -1525,3 +1554,10 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
 namespace SP { float gAxisZero = 0.0f; }  // 0x01485378
 float kDiv_150f2c4 = 1.5707964f;  // 0x0150f2c4
 float k0_1_150f2c8 = 3.1415927f;  // 0x0150f2c8
+
+// Globals this file owns
+float kMul_13f6a24 = -0.00033333333f;   // 0x013f6a24
+namespace mig5a9d40 {
+Vec3 g_zero;   // 0x015e8814
+Mat3 g_identity;   // 0x015e8950
+}

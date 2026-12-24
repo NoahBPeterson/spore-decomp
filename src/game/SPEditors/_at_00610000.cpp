@@ -24,6 +24,15 @@
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Manager.h"
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }  // 0x0068f4d0
+extern "C" char vtbl_cEditorResource[];
+extern wchar_t gEmptyString16[];
+struct EntryFindData;
+EntryFindData * EntryFindFirst(wchar_t const *, wchar_t const *, EntryFindData *, bool);
+struct EntryFindData;
+EntryFindData * EntryFindNext(EntryFindData *, bool);
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
     bool CheckA();  // 0x00a9adf0
 };
@@ -82,13 +91,13 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void*);
 extern "C" __declspec(dllimport) void* __cdecl memcpy(void*, const void*, unsigned int);
-extern "C" char V_13ef094[];
+extern "C" char kRefCountBaseVtbl[];
 extern "C" char V_13fcab8[];
 extern "C" char V_13fcabc[];
 extern "C" char V_13fcac4[];
-extern "C" char V_13eb394[];
-extern "C" char V_13eb938[];
-extern wchar_t gEmptyStringW[];  // 0x01667bac
+extern "C" void* g_13eb394[];
+
+
 extern "C" void F_93c440(void* dst, const wchar_t* first, int last);  // cdecl, 3 args
 #pragma intrinsic(strlen, wcslen, wcscmp)
 #define PV(n) virtual void pv##n();
@@ -128,7 +137,8 @@ struct String8 {
   char* mpEnd;
   char* mpCapacity;
   void* mAllocator;
-  String8* TrimLeft();
+  unsigned int find_first_not_of(const char* p, unsigned int position = 0) const;
+  void TrimLeft();
   void TrimRight();
   void erase_0061ec30(unsigned int position, unsigned int n = 0xffffffffu);
   unsigned int find_last_not_of(const char* p, unsigned int position, unsigned int n) const;
@@ -151,16 +161,16 @@ const char* FindLastNotOf(const char* last1, const char* first1, const char* fir
 namespace SP {
 namespace Pollen {
 struct BaseA {
-  virtual void a0();
-  virtual void a1();
+  virtual void a0() = 0;
+  virtual void a1() = 0;
 };
 }
 }
 namespace SP {
 namespace Pollen {
 struct BaseB {
-  virtual void b0();
-  virtual void b1();
+  virtual void b0() = 0;
+  virtual void b1() = 0;
 };
 }
 }
@@ -186,7 +196,7 @@ struct D20 {
   char pad0[0x10];
   unsigned short mType;
   unsigned short mType2;
-  void SetValue(const void* src);
+  void SetValue(const void* src) { *reinterpret_cast<EA::Variant*>(this) = *static_cast<const EA::Variant*>(src); }
   D20(const void* b) : mType(0), mType2(0) { SetValue(b); }
 };
 }
@@ -202,7 +212,7 @@ struct O96 : BaseA, BaseB, RCInit {
   O96(void* a, const void* b);
   O96(void* a, int b, int c, const void* d);
   O96* DeletingDtor(unsigned int flags);
-  virtual void a0();
+  virtual void a0() = 0;
 };
 }
 }
@@ -216,8 +226,6 @@ struct String8Tmp {
 };
 }
 }
-extern "C" bool __cdecl CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
-                                        const wchar_t* suffix);  // 0x00932580
 namespace SP {
 namespace Pollen {
 extern "C" wchar_t* PTR_DAT_01520730;                            // temp-file prefix
@@ -407,8 +415,7 @@ struct HeaderHandler_s0061_e250 {
 // ---- items of slice s0061ecf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
-extern void* kVtbl13f1ab0[];   // 0x013f1ab0
-extern void* kVtbl13ef094[];   // 0x013ef094
+extern "C" char vtbl_cILayer[];   // 0x013f1ab0
 extern void* kVtbl13fca84[];   // 0x013fca84
 extern void* kVtbl14188c0[];   // 0x014188c0
 extern const char* g_pEventFmt;       // 0x1520704
@@ -434,7 +441,6 @@ struct FileStreamCtor {
 struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
-void* __cdecl JobManager();                                                         // 0x68f4d0
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                                         // 0x67cb30
 struct PollinatorRequest {
   void*    mpVtbl0;     // +0x00
@@ -550,7 +556,9 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   void Init();                              // 0061faf0
   virtual bool HandleMessage(uint32_t, void*);  // 0061fb50
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
-  void HeaderHandler();                     // 0x61e5b0
+  void HeaderHandler() {                    // 0x61e5b0
+    reinterpret_cast<SP::Pollen::HeaderHandler_s0061_e250*>(this)->Invoke();
+  }
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -650,7 +658,9 @@ struct IWorkScheduler {
 }
 namespace SP {
 namespace Pollen {
-IWorkScheduler* GetWorkScheduler();  // 0x0068f4d0
+inline IWorkScheduler* GetWorkScheduler() {   // 0x0068f4d0
+  return (IWorkScheduler*)::SP::GetJobManager();
+}
 }
 }
 namespace SP {
@@ -735,20 +745,14 @@ void PollerCallback();  // 0x0061fbc0
 }
 namespace SP {
 namespace Pollen {
-struct PollEvent {
-  uint32_t pad[4];
-  uint8_t mFlags;  // +0x10 (bit 0x20: handled)
-  uint8_t pad11;
-  uint16_t mType;  // +0x12
-};
 }
 }
 namespace SP {
 namespace Pollen {
 struct RequestObj {  // 0x38 bytes
   uint32_t pad[(0x38 - 4) / 4];
-  RequestObj(void* a1, PollEvent* ev);                            // 0x0061e250
-  RequestObj(void* a1, void* a2, void* a3, PollEvent* ev);        // 0x0061e2c0
+  RequestObj(void* a1, EA::Variant* ev);                            // 0x0061e250
+  RequestObj(void* a1, void* a2, void* a3, EA::Variant* ev);        // 0x0061e2c0
   virtual int AddRef();
   virtual int Release();
 };
@@ -763,8 +767,8 @@ namespace SP {
 namespace Pollen {
 class cPollinatorJobHost {
  public:
-  bool QueueEvent(void* a1, PollEvent* ev);                                // 0x0061fdb0
-  bool QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev);           // 0x0061fee0
+  bool QueueEvent(void* a1, EA::Variant* ev);                                // 0x0061fdb0
+  bool QueueEvent4(void* a1, void* a2, void* a3, EA::Variant* ev);           // 0x0061fee0
 };
 }
 }
@@ -1210,7 +1214,6 @@ struct cManager {
     virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
     virtual void Apply(IRefObj* pObj, int flag);           // +0x6c
 };
-cManager* GetManager();  // 0x0067dcd0
 struct IRefObj3 { virtual void v0(); virtual int AddRef(); virtual int Release(); };
 extern IRefObj3* g_pDefaultObject;  // 0x015f4ccc
 
@@ -1298,37 +1301,6 @@ template <typename T> struct RefPtr {
 
 struct IKeyFilter;
 template <typename T> struct KeyVec { T* mpBegin; T* mpEnd; T* mpCapacity; };
-struct IResourceManager {
-    virtual ~IResourceManager();
-    virtual bool Initialize();
-    virtual bool Dispose();
-    virtual bool GetResource(const ResourceKey* key, RefPtr<IRefCounted>* dst, void* a, void* b, void* c, void* d);  // 0x0c
-    virtual bool GetResourceAsync();
-    virtual bool GetLoadedResource(const ResourceKey* key, RefPtr<IRefCounted>* dst);                                 // 0x14
-    virtual bool ReloadResource();
-    virtual bool GetPrivateResource();
-    virtual bool WriteResource(IRefCounted* res, void* data, void* db, void* factory, void* name);                    // 0x20
-    virtual void SetTypeMapping();
-    virtual int GetRecordTypesFromResourceType();
-    virtual int GetTypeMapping();
-    virtual int FindRecord();
-    virtual int GetResourceKeyList();
-    virtual int GetRecordKeyList(KeyVec<ResourceKey>* dst, IKeyFilter* filter, void* dbs);                            // 0x38
-    virtual int GetRecordKeyList2();
-    virtual bool RegisterChangeNotification();
-    virtual bool RegisterFactory(bool add, struct IFactory_s0061_4050* factory, int arg);                            // 0x44
-    virtual int FindFactory();
-    virtual int GetFactoryList();
-    virtual bool RegisterDatabase();
-    virtual bool IsDatabaseRegistered();
-    virtual int FindDatabase();
-    virtual int GetDatabaseList();
-    virtual void DoDatabaseChanged();
-    virtual bool RegisterCache();
-    virtual int FindCache();
-    virtual bool CacheResource(IRefCounted* res, bool flag);                                                          // 0x6c
-};
-IResourceManager* GetManager();   // 0x0067dcd0 (EA::ResourceMan::GetManager)
 
 struct IKeyFilter { virtual bool Accept(const ResourceKey*); };
 extern void* kFilterBaseVtbl[];   // 0x013eb394
@@ -1346,8 +1318,11 @@ struct cAssetDirectory_s0061_4050 {
 struct cPollinator_s0061_4050 {
     char pad[0x58];
     cAssetDirectory_s0061_4050* mpAssetDirectory;
+    cAssetDirectory_s0061_4050* GetAssetDirectory() { return mpAssetDirectory; }
 };
-cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
+inline cPollinator_s0061_4050* GetPollinator() {   // 0x0067cb30
+    return (cPollinator_s0061_4050*)::Pollinator_0067cb30();
+}
 
 struct cPollenAssetData {
     char mData[0x130 - 0x20];
@@ -1405,7 +1380,6 @@ struct IMessageServer {
     virtual int slot18(); virtual int slot1c(); virtual int slot20();
     virtual bool AddListener(void* listener, uint32_t id);          // 0x24
 };
-IMessageServer* GetMessageServer();   // SP::MessageServer 0x0067dcc0
 
 struct IMsgObj {
     virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
@@ -1426,7 +1400,9 @@ struct cAssetCache {
     void LoadAll();                                      // 0x00614050
     bool RemoveAsset(u64 id);                            // 0x006144c0
     bool Fn613c60(cPollenAsset* a);                      // 0x00613c60
-    void Fn613ab0(uint32_t a);                           // 0x00613ab0
+    void Fn613ab0(uint32_t a) {                          // 0x00613ab0
+        reinterpret_cast<mig_00613240::cListenerSet*>(this)->insertKey(a);
+    }
     void Init(cPollinator_s0061_4050* pollinator);       // 0x006145d0
     bool HandleMessage(uint32_t id, void* msg);          // 0x006146c0
 };
@@ -1437,14 +1413,14 @@ struct IRecord {
     virtual int slot14();
     virtual uint32_t GetSize();             // 0x18
 };
-struct IFactory_s0061_4050 { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
+struct IFactory_s0061_4050 { virtual void slot0() = 0; virtual int AddRef() = 0; virtual int Release() = 0; };
 extern RefPtr<IFactory_s0061_4050> gPFRecordReadFactory;   // 0x015f4ccc
 struct RecordReadBase : IFactory_s0061_4050 {
     volatile long mnRef;
     RecordReadBase() { _InterlockedExchange(&mnRef, 0); }
-    virtual void slot0();
-    virtual int AddRef();
-    virtual int Release();
+    virtual void slot0() = 0;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
 };
 struct PFRecordRead_s0061_4050 : RecordReadBase {
     PFRecordRead_s0061_4050() {}
@@ -1458,13 +1434,13 @@ extern uint32_t kPollenMessages;   // 0x013fc0bc (2 entries)
 void cAssetCache::Init(cPollinator_s0061_4050* pollinator)
 {
     mpPollinator = pollinator;
-    IResourceManager* mgr = GetManager();
+    EA::ResourceMan::Manager* mgr = SP::ResourceManager();
     if (mgr) {
         PFRecordRead_s0061_4050* f = new ("Pollinator", 0, 0, 0, 0) PFRecordRead_s0061_4050();
         gPFRecordReadFactory = f;
-        mgr->RegisterFactory(true, gPFRecordReadFactory.p, 0);
+        mgr->RegisterFactory(true, (EA::ResourceMan::Factory *)gPFRecordReadFactory.p, 0);
     }
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (mig_00614050::IMessageServer *)SP::MessageServer();
     mpServer = ms;
     mpSelf = this;
     mpMessages = &kPollenMessages;
@@ -1489,12 +1465,12 @@ struct sListObj {
     char pad2[0xe8 - 0x20]; bool ready;
 };
 struct sListOwner { char pad[8]; struct Holder { char pad[0x60]; } holder; };
-struct sAssetRecord { char pad[0x10]; uint32_t lo; uint32_t hi; };
+struct sAssetRecord { char pad[0x10]; u64 mId; };
 struct sAssetList {
     int Count();   // 0x00612a50
     sAssetRecord* mpFirst;
 };
-struct sReply { bool ok; uint32_t pad; uint32_t lo, hi; };
+struct sReply { bool mbKnown; u64 mId; };
 
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 
@@ -1504,30 +1480,31 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
     switch (id) {
     case 0x1dd7bda9: {
         sListMsg* m = (sListMsg*)msg;
-        bool b = m->kind == 1;
+        const bool b = m->kind == 1;
         IMsgObj* mo = m->obj;
         if (mo && mo->GetTypeID() == 0x86080586) {
             sListObj* o = (sListObj*)m->obj;
             if (o->count == 3 && o->ready) {
-                u64 v;
-                if (sscanf(o->idText, "%I64u", &v)) {
-                    uint32_t lo = (uint32_t)v;
-                    sReply r;
+                const char* const pText = o->idText;
+                u64 parsed;
+                if (sscanf(pText, "%I64u", &parsed)) {
+                    sReply reply;
+                    u64 assetId;
                     if (b) {
-                        uint32_t hi = (uint32_t)(v >> 32);
+                        assetId = parsed;
                         sAssetList* l = (sAssetList*)(*(char**)((char*)o + 8) + 0x60);
-                        if (l->Count() == 1 && l->mpFirst->lo == lo && l->mpFirst->hi == hi) {
-                            r.ok = true;
-                            r.lo = lo;
-                            r.hi = hi;
-                            GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                        if (l->Count() == 1 && l->mpFirst->mId == assetId) {
+                            reply.mbKnown = true;
+                            reply.mId = assetId;
+                            SP::MessageServer()->MessageSend(0x9818ab6c, &reply, 0);
                             return false;
                         }
+                    } else {
+                        assetId = parsed;
                     }
-                    r.ok = false;
-                    r.lo = lo;
-                    r.hi = (uint32_t)(v >> 32);
-                    GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                    reply.mbKnown = false;
+                    reply.mId = assetId;
+                    SP::MessageServer()->MessageSend(0x9818ab6c, &reply, 0);
                 }
             }
         }
@@ -1535,9 +1512,12 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
     }
     case 0x4249453: {
         sAssetIdMsg* m = (sAssetIdMsg*)msg;
-        ResourceKey key = { m->c, m->a, m->b };
+        ResourceKey key;
+        key.typeID = m->a;
+        key.groupID = m->b;
+        key.instanceID = m->c;
         u64 sid = (u64)-1;
-        if (GetPollinator()->mpAssetDirectory->GetServerId(&key, &sid, true))
+        if (GetPollinator()->GetAssetDirectory()->GetServerId(&key, &sid, true))
             RemoveAsset(sid);
         break;
     }
@@ -1550,37 +1530,6 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
 namespace mig_00614f20 {
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 
-struct IResourceManager {
-    virtual ~IResourceManager();
-    virtual bool Initialize();
-    virtual bool Dispose();
-    virtual bool GetResource();
-    virtual bool GetResourceAsync();
-    virtual bool GetLoadedResource();
-    virtual bool ReloadResource();
-    virtual bool GetPrivateResource();
-    virtual bool WriteResource(void* res, void* data, void* db, void* factory, void* name);   // 0x20
-    virtual void SetTypeMapping();
-    virtual int GetRecordTypesFromResourceType();
-    virtual int GetTypeMapping();
-    virtual int FindRecord();
-    virtual int GetResourceKeyList();
-    virtual int GetRecordKeyList();
-    virtual int GetRecordKeyList2();
-    virtual bool RegisterChangeNotification();
-    virtual bool RegisterFactory();
-    virtual int FindFactory();
-    virtual int GetFactoryList();
-    virtual bool RegisterDatabase();
-    virtual bool IsDatabaseRegistered();
-    virtual void* FindDatabase(const ResourceKey* name);                  // 0x58
-    virtual int GetDatabaseList();
-    virtual void DoDatabaseChanged();
-    virtual bool RegisterCache();
-    virtual int FindCache();
-    virtual bool CacheResource(void* res, bool flag);                     // 0x6c
-};
-IResourceManager* GetManager();    // 0x0067dcd0 (EA::ResourceMan::GetManager)
 
 struct cSaveListener { void Notify(int a); };   // 0x0068f9b0
 struct cResourceSaveRequest {
@@ -1594,7 +1543,7 @@ struct cResourceSaveRequest {
 // @ 0x00615870
 bool cResourceSaveRequest::Save(cSaveListener* l)
 {
-    bool r = GetManager()->WriteResource(mpResource, 0, mpDatabase, 0, &mKey);
+    bool r = SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)mpResource, 0, (EA::ResourceMan::Database *)mpDatabase, 0, (const EA::ResourceMan::Key *)&mKey);
     l->Notify(0);
     return r;
 }
@@ -1663,8 +1612,6 @@ struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 byte
 };
 extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
-int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
-int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
 extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);                          // 0x009399c0
 
 bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
@@ -1674,7 +1621,7 @@ bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
   int64_t best = 0;
   memset(&iter, 0, sizeof(iter));
   pOut[0] = 0;
-  if (PollenFindFirst(m70a, g_1520738, &iter, 0)) {
+  if (EntryFindFirst(m70a, g_1520738, (EntryFindData *)&iter, 0)) {
     do {
       if (!iter.mIsDirectory) {
         Sprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
@@ -1688,7 +1635,7 @@ bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
           }
         }
       }
-    } while (PollenFindNext(&iter, 0));
+    } while (EntryFindNext((EntryFindData *)&iter, 0));
     EntryFindFinish((EntryFindData*)&iter);
   }
   return wcslen(pOut) != 0;
@@ -1751,8 +1698,8 @@ O96* O96::DeletingDtor(unsigned int flags)
 {
   D20& v20 = m20;
   if (v20.mType & 4) ((EA::Variant*)&v20)->Destruct(0);
-  *(void**)((char*)this + 4) = V_13ef094;
-  *(void**)this = V_13eb938;
+  *(void**)((char*)this + 4) = kRefCountBaseVtbl;
+  *(void**)this = vtbl_cEditorResource;
   if (flags & 1) operator delete[](this);
   return this;
 }
@@ -1833,7 +1780,7 @@ struct WStrWrap_0061e4a0 {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   void* mAllocator;
-  WStrWrap_0061e4a0() : mpBegin(gEmptyStringW), mpEnd(gEmptyStringW), mpCapacity(gEmptyStringW + 1) {}
+  WStrWrap_0061e4a0() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 };
 struct PaintSystemImpl_0061e4a0
     : MemberCallback_0061e4a0<PaintSystemImpl_0061e4a0>, HandlerBase_0061e4a0 {
@@ -1879,7 +1826,7 @@ void PaintSystem::Dtor()
   DeleteCriticalSection(&mCS);
   if (m40) m40->Release();
   if (m3c) m3c->Release();
-  vt[0x0e] = V_13eb394;
+  vt[0x0e] = g_13eb394;
   ((PBase0*)this)->~PBase0();
 }
 }}  // namespace SP::Pollen
@@ -2026,25 +1973,22 @@ bool PaintSystem::ProcessFile(FileArg* arg)
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+inline unsigned int String8::find_first_not_of(const char* p, unsigned int position) const
+{
+  const char* const pResult = FindFirstNotOf(mpBegin + position, mpEnd, p, p + strlen(p));
+  if (pResult != mpEnd)
+    return (unsigned int)(pResult - mpBegin);
+  return 0xffffffffu;
+}
+}}  // namespace SP::Pollen
+
 // @ 0x0061eba0
 namespace SP { namespace Pollen {
-String8* String8::TrimLeft()
+void String8::TrimLeft()
 {
-  char ws[3];
-  ws[0] = ' ';
-  ws[1] = '\t';
-  ws[2] = 0;
-  const char* wsEnd = ws;
-  while (*wsEnd) ++wsEnd;
-  const char* const p = FindFirstNotOf(mpBegin, mpEnd, ws, wsEnd);
-  const unsigned int n = (p == mpEnd) ? 0xffffffffu : (unsigned int)(p - mpBegin);
-  char* pDst = mpBegin;
-  char* pSrc = pDst + n;
-  if (pDst != pSrc) {
-    memmove(pDst, pSrc, (mpEnd - pSrc) + 1);
-    mpEnd = (char*)mpEnd + (pDst - pSrc);
-  }
-  return this;
+  const char ws[] = {' ', '\t', 0};
+  erase_0061ec30(0, find_first_not_of(ws));
 }
 }}  // namespace SP::Pollen
 
@@ -2183,8 +2127,8 @@ void cFeedManager::OnPoll(void* pFeed)
     // The inlined base and derived constructors install their vftables and
     // zero the refcount; a null allocation gives a null request.
     void* req = reqObj != 0
-        ? (reqObj->mpVtbl0 = kVtbl13f1ab0,
-           reqObj->mpVtbl1 = kVtbl13ef094,
+        ? (reqObj->mpVtbl0 = vtbl_cILayer,
+           reqObj->mpVtbl1 = kRefCountBaseVtbl,
            _InterlockedExchange((long volatile*)&reqObj->mRefCount, 0),
            *(void* volatile*)&reqObj->mpVtbl0 = kVtbl13fca84,
            *(void* volatile*)&reqObj->mpVtbl1 = kVtbl14188c0,
@@ -2193,7 +2137,7 @@ void cFeedManager::OnPoll(void* pFeed)
     if (req != 0) {
       ((void(__thiscall*)(void*))(*(void** volatile*)req)[0])(req);
       Job* job = 0;
-      void* mgr = JobManager();
+      void* mgr = SP::GetJobManager();
       if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
       struct IJobMgr {
         virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
@@ -2407,7 +2351,7 @@ bool cFeedManager::StartJob()
   void* poll = Pollinator_0067cb30();
   if (poll != 0 && *(uint8_t*)((char*)poll + 0xf1) != 0) {
     Job* job = 0;
-    void* mgr = JobManager();
+    void* mgr = SP::GetJobManager();
     if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
     bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
     if (ok) {
@@ -2513,10 +2457,10 @@ bool cPollinatorPoller::Init()
 
 namespace SP { namespace Pollen {
 // @ 0x0061fdb0
-bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
+bool cPollinatorJobHost::QueueEvent(void* a1, EA::Variant* ev)
 {
   if (!(ev->mFlags & 0x20)) {
-    switch (ev->mType) {
+    switch (ev->mTypeId) {
       case 0: case 2: case 3: case 4: case 0xf: case 0x10: case 0x11: case 0x14:
         break;
       default: {
@@ -2541,10 +2485,10 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
 
 namespace SP { namespace Pollen {
 // @ 0x0061fee0
-bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev)
+bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, EA::Variant* ev)
 {
   if (!(ev->mFlags & 0x20)) {
-    switch (ev->mType) {
+    switch (ev->mTypeId) {
       case 0: case 2: case 3: case 4: case 0xf: case 0x10: case 0x11: case 0x14:
         break;
       default: {
@@ -2566,3 +2510,9 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
   return false;
 }
 }}  // namespace SP::Pollen
+
+// Globals this file owns
+namespace mig_00614050 {
+uint32_t kPollenMessages = 0x4249453u;   // 0x013fc0bc
+RefPtr<IFactory_s0061_4050> gPFRecordReadFactory;   // 0x015f4ccc
+}

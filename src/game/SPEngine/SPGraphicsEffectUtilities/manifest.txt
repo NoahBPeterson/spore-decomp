@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsEffectUtilities.cpp  ??1cModelInstanceSet@@QAE@XZ  006f3d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectUtilities.cpp  ??0cModelInstanceSet@@QAE@XZ  006f3d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectUtilities.cpp  ?AddToRenderer@cModelInstanceSet@@QAEXPAX@Z  006f3df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

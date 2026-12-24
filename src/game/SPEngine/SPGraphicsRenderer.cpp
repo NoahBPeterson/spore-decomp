@@ -8,6 +8,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+#include <math.h>
+#include "sse_helpers.h"
 #include <new>
 #include <stddef.h>
 
@@ -721,19 +723,44 @@ void SP::cRenderer::slot_35()
         ReleaseDevice();
 }
 
+struct cGammaRamp_0075dc20 {
+    unsigned short red[256];
+    unsigned short green[256];
+    unsigned short blue[256];
+};
+struct cD3DDevice_0075dc20 {
+    virtual void __stdcall v00();
+    virtual void __stdcall v04();
+    virtual void __stdcall v08();
+    virtual void __stdcall v0c();
+    virtual void __stdcall v10();
+    virtual void __stdcall v14();
+    virtual void __stdcall v18();
+    virtual void __stdcall v1c();
+    virtual void __stdcall v20();
+    virtual void __stdcall v24();
+    virtual void __stdcall v28();
+    virtual void __stdcall v2c();
+    virtual void __stdcall v30();
+    virtual void __stdcall v34();
+    virtual void __stdcall v38();
+    virtual void __stdcall v3c();
+    virtual void __stdcall v40();
+    virtual void __stdcall v44();
+    virtual void __stdcall v48();
+    virtual void __stdcall v4c();
+    virtual void __stdcall v50();
+    virtual void __stdcall SetGammaRamp(unsigned int swapChain, unsigned int flags, const cGammaRamp_0075dc20* ramp);  // +0x54
+};
 // @ 0x0075dc20
-void BuildPaletteTable(float gamma)
+void __stdcall BuildPaletteTable(float gamma)
 {
-    unsigned short table[3 * 256];
-    for (int i = 0; i < 0x100; i++) {
-        float v = CIpow_stub((float)i, gamma) * 65535.0f;
-        unsigned short u = (unsigned short)(int)v;
-        table[i] = u;
-        table[256 + i] = u;
-        table[512 + i] = u;
+    cGammaRamp_0075dc20 ramp;
+    for (int i = 0; i < 256; i++) {
+        unsigned short v = (unsigned short)SseRoundToInt((float)pow((float)i * (1.0f / 255.0f), gamma) * 65535.0f);
+        ramp.green[i] = ramp.blue[i] = ramp.red[i] = v;
     }
-    void* vt = *(void**)g_D3D9DeviceC;
-    ((void(__thiscall*)(void*, int, int, void*))((void**)vt)[0x54 / 4])(vt, 0, 0, table);
+    ((cD3DDevice_0075dc20*)g_D3D9DeviceC)->SetGammaRamp(0, 0, &ramp);
 }
 
 struct AppProps_75dca0 {

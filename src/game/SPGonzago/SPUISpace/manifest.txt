@@ -127,3 +127,15 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?CargoSlotsUpdate@@YGXPAHPAX@Z  00bbc540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077bf0@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077e20@cSPUISpaceTrading@SP@@QAEXXZ  01077e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?convertStarMapButtonToFilter@@YAII@Z  010659c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?OnState1@CmdDeleteCargo@@QAE_NXZ  01066480  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Update@FadeController@@QAEXM@Z  00433b30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Start@Effect@m004341c0@@QAEXHM@Z  004342f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateToolChargeBar@cSPUISpace_s0106_78e0@@QAEXM@Z  01067aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106b860@@YAHPAX@Z  0106b860  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Stop@Effect@m004341c0@@QAEXXZ  004341c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateGlobal@SPUISpace@@QAEXXZ  01065fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateCaptureBarsVisibility@cSPUISpace_s0106_6a40@SP@@QAEIH@Z  010673f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateCaptureBarsVisibility@cSPUISpace_s0106_6a40@SP@@QAEHPAUCGameNounManager@@@Z  01067510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010677b0@cSPUISpace_s0106_6a40@SP@@QAEXPAUCGameNounManager@@USPUIPos2@@D@Z  010677b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ab20@cSPUISpace_s0106_a0a0@@QAEXH@Z  0106ab20  /O2 /MD /Gy /TP /Isrc/game/include

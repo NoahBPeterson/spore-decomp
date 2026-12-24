@@ -30,12 +30,14 @@ using EA::Messaging::AutoHandler;
 using EA::Messaging::Server;
 using EA::ResourceMan::Key;
 
+namespace EA { namespace Audio { class FactoryConfiguration { public: FactoryConfiguration(); }; } }
+
 void operator delete[](void* pBlock);
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 namespace SP {
 extern char g_vtblBackgroundLoading[]; // 0x013effb8 (Anim::BackgroundLoading vtable)
-extern void* gEmptyBucketArray[]; // 0x0154df28
 
 struct StrategyHashMap {
     uint32_t mHashCode;
@@ -53,7 +55,7 @@ struct StrategyHashMap {
         mnBucketCount = 1;
         mnElementCount = 0;
         mnResizeCount = 0;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
     }
     ~StrategyHashMap() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -78,7 +80,7 @@ struct KeyCountHashMap {
         mfMaxLoadFactor = 1.0f;
         mfGrowthFactor = 2.0f;
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mnResizeCount = 0;
     }
@@ -93,14 +95,14 @@ struct KeyCountHashMap {
 
 class PaintSystemBase { // vtable 0x013eb394
 public:
-    virtual void Paint();
+    virtual void Paint() = 0;
     virtual ~PaintSystemBase() {}
 };
 
 class cValidationSummarizer { // vtable 0x013ec458
 public:
     cValidationSummarizer() : mpObject(0) {}
-    virtual void Summarize();
+    virtual void Summarize() = 0;
     virtual ~cValidationSummarizer() {}
     void* mpObject;
 };
@@ -170,7 +172,6 @@ struct cGameState {
 KeyModeMap sMessageModes1;        // 0x016c7144
 KeyModeMap sMessageModes2;        // 0x016c715c
 KeyModeMap sMessageModes3;        // 0x016c7174
-extern cGameState* gGameState;           // 0x016c7aa4
 extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
 } // namespace Audio
@@ -204,6 +205,9 @@ struct ModeIterator {
     ModeIterator(ModeNode* node, ModeNode** bucket) : mpNode(node), mpBucket(bucket) {}
     ModeIterator(ModeNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
     ModeIterator(const ModeIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    ModeIterator& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    bool operator!=(const ModeIterator& o) const { return mpNode != o.mpNode; }
     ModeNode* operator->() const { return mpNode; }
 };
 
@@ -219,6 +223,9 @@ struct ModeMap {
     uint8_t    mAllocator[0x10];
 
     ModeIterator find(const uint32_t& key) const; // 0x00645ed0
+    ModeIterator begin() { ModeIterator i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    ModeIterator end() { return ModeIterator(mpBucketArray + mnBucketCount); }
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     ModeIterator findInline(const uint32_t& key) const {
         uint32_t n = mnBucketCount;
         ModeNode** bucket = mpBucketArray + key % n;
@@ -247,7 +254,30 @@ struct SoundIterator {
     SoundNode** mpBucket;
     SoundIterator() {}
     SoundIterator(SoundNode* n, SoundNode** b) : mpNode(n), mpBucket(b) {}
+    SoundIterator(SoundNode** b) : mpNode(*b), mpBucket(b) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    SoundIterator& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    bool operator!=(const SoundIterator& o) const { return mpNode != o.mpNode; }
     SoundNode* operator->() const { return mpNode; }
+};
+
+struct SoundData {
+    uint32_t instanceId;
+    uint32_t refCount;
+    float fSecsSinceStop;
+};
+
+struct SoundPair {
+    uint32_t first;
+    SoundData second;
+    SoundPair(const uint32_t& k, const SoundData& d) : first(k), second(d) {}
+};
+
+struct FalseTag {};                             // eastl false_type
+
+struct SoundInsertResult {
+    SoundIterator first;
+    bool second;
 };
 
 struct SoundMap {
@@ -257,9 +287,12 @@ struct SoundMap {
     uint32_t    mnElementCount;
     uint8_t     mAllocator[0x10];
 
-    SoundIterator find(const uint32_t& key) const;  // 0x00db4780
+    __declspec(noalias) SoundIterator find(const uint32_t& key) const;  // 0x00db4780
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
-    void insert(SoundIterator* sret, const void* value, uint32_t flag);  // 0x00ad9370
+    SoundIterator begin() { SoundIterator i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    SoundIterator end() { return SoundIterator(mpBucketArray + mnBucketCount); }
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    SoundInsertResult insert(const SoundPair& value, FalseTag);  // 0x00ad9370
     void DoFreeNodes(SoundNode** bucketArray, uint32_t bucketCount); // 0x007611f0
 };
 
@@ -291,7 +324,6 @@ struct MixModeFilterRaw {
 };
 struct FactoryConfigurationRaw {
     void* mpVtbl;
-    void Construct();           // 0x00a19d60 (FactoryConfiguration constructor)
 };
 struct cFactoryBase : EA::Allocator::ZoneObject {
     cFactoryBase();
@@ -356,11 +388,10 @@ public:
 
 // Declared external helpers for cMixMode and ZoneObject::operator delete
 struct cMixModeDispatch {
-    bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
 };
 inline bool MixMode_Start(cMixMode* mode) {
-    return ((cMixModeDispatch*)mode)->Start();
+    return mode->Start();
 }
 inline bool MixMode_Stop(cMixMode* mode, bool flag) {
     return ((cMixModeDispatch*)mode)->Stop(flag);
@@ -416,29 +447,36 @@ extern "C" bool __cdecl PauseSound(uint32_t id, int flag) throw(...);  // 0x00a3
 void RecordEvent2(uint32_t a, uint32_t b);                             // 0x00435ed0
 typedef uint32_t (__thiscall *Fnu0)(void*);
 
+namespace SP { namespace Audio {
+struct SoundSystem {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual uint32_t NewSound();                // +0x24
+};
+
+static __forceinline uint32_t NewSound()
+{
+    void* const sys = GetSystemAT();
+    return sys ? ((SoundSystem*)sys)->NewSound() : 0;
+}
+} }
+
 // @ 0x00ea9b00
 namespace SP { namespace Audio {
 void cMixModeManagerImpl::RegisterSound(uint32_t id)
 {
     SoundIterator it = mSounds.find(id);
-    if (it.mpNode != mSounds.end_node()) {
-        if (++it.mpNode->refCount == 1)
-            PauseSound(it.mpNode->instanceId, 0);
+    SoundNode* const node = it.mpNode;
+    if (mSounds.end_node() != node) {
+        if (++node->refCount == 1)
+            PauseSound(node->instanceId, 0);
         return;
     }
-
-    void* sys = GetSystemAT();
-    uint32_t handle = 0;
-    if (sys != 0)
-        handle = ((Fnu0) VTableSlot(sys, 0x24))(sys);
-    RecordEvent2(id, handle);
-
-    SoundNode value;
-    value.key = id;
-    value.instanceId = handle;
-    value.refCount = 1;
-    SoundIterator out;
-    mSounds.insert(&out, &value, id & 0xffffff00u);
+    SoundData data;
+    data.refCount = 1;
+    data.instanceId = NewSound();
+    RecordEvent2(id, data.instanceId);
+    mSounds.insert(SoundPair(id, data), FalseTag());
 }
 }} // namespace SP::Audio
 
@@ -472,60 +510,57 @@ void* cFactoryMixModeImpl::scalar_deleting_destructor(unsigned char flags)
 }
 }} // namespace SP::Audio
 
+namespace SP { namespace Audio {
+typedef void (__thiscall *SysFn0)(void*);
+typedef void (__thiscall *SysFn1)(void*, uint32_t);
+typedef void (__thiscall *SysFn2)(void*, uint32_t, uint32_t);
+
+static __forceinline void KillEffects(uint32_t id)
+{
+    void* const sys = GetSystemAT();
+    if (sys) {
+        ((SysFn1)VTableSlot(sys, 0x38))(sys, 0x347536bu);
+        ((SysFn2)VTableSlot(sys, 0x40))(sys, 0x3475385u, id);
+        ((SysFn2)VTableSlot(sys, 0x40))(sys, 0x34753a0u, 0);
+        ((SysFn0)VTableSlot(sys, 0x58))(sys);
+    }
+}
+
+// Gives a sound handle back to the audio system
+static __forceinline void ReleaseSound(uint32_t id)
+{
+    void* const sys = GetSystemAT();
+    if (sys)
+        ((SysFn1)VTableSlot(sys, 0x2c))(sys, id);
+}
+
+static __forceinline void RemoveAutoHandler(AutoHandler& h)
+{
+    EA::Messaging::Server* const server = h.mpServer;
+    if (server) {
+        h.mpServer = 0;
+        EA::Messaging::RemoveHandler(server, h.mpHandler, h.mpIdArray, h.mnIdArrayCount, h.mnPriority);
+    }
+}
+} }
+
 // @ 0x00ea9c70
 namespace SP { namespace Audio {
 void cMixModeManagerImpl::Shutdown()
 {
-    ModeNode** bucket = mModes.mpBucketArray;
-    ModeNode* node = *bucket;
-    while (node == 0)
-        node = *++bucket;
-    ModeNode* last = mModes.mpBucketArray[mModes.mnBucketCount];
-    while (node != last) {
-        MixMode_Stop(node->second.mpObject, false);
-        node = node->mpNext;
-        while (node == 0)
-            node = *++bucket;
+    for (ModeIterator it = mModes.begin(), itEnd = mModes.end(); it != itEnd; ++it) {
+        MixMode_Stop(it->second.mpObject, false);
     }
-    mModes.DoFreeNodes(mModes.mpBucketArray, mModes.mnBucketCount);
-    mModes.mnElementCount = 0;
-
-    SoundNode** sbucket = mSounds.mpBucketArray;
-    SoundNode* snode = *sbucket;
-    while (snode == 0)
-        snode = *++sbucket;
-    SoundNode* slast = mSounds.mpBucketArray[mSounds.mnBucketCount];
-    while (snode != slast) {
-        void* sys = GetSystemAT();
-        if (sys != 0) {
-            typedef void (__thiscall *Fn0)(void*);
-            typedef void (__thiscall *Fn1u)(void*, uint32_t);
-            typedef void (__thiscall *Fn2u)(void*, uint32_t, uint32_t);
-            ((Fn1u)VTableSlot(sys, 0x38))(sys, 0x347536bu);
-            ((Fn2u)VTableSlot(sys, 0x40))(sys, 0x3475385u, snode->instanceId);
-            ((Fn2u)VTableSlot(sys, 0x40))(sys, 0x34753a0u, 0);
-            ((Fn0) VTableSlot(sys, 0x58))(sys);
-            sys = GetSystemAT();
-            if (sys != 0)
-                ((Fn1u)VTableSlot(sys, 0x2c))(sys, snode->instanceId);
-        }
-        snode = snode->mpNext;
-        while (snode == 0)
-            snode = *++sbucket;
+    mModes.clear();
+    for (SoundIterator it = mSounds.begin(), itEnd = mSounds.end(); it != itEnd; ++it) {
+        KillEffects(it->instanceId);
+        ReleaseSound(it->instanceId);
     }
-    mSounds.DoFreeNodes(mSounds.mpBucketArray, mSounds.mnBucketCount);
-    mSounds.mnElementCount = 0;
-
-    if (mAutoHandler.mpServer != 0) {
-        EA::Messaging::Server* server = mAutoHandler.mpServer;
-        mAutoHandler.mpServer = 0;
-        EA::Messaging::RemoveHandler(server, mAutoHandler.mpHandler,
-                                     mAutoHandler.mpIdArray,
-                                     mAutoHandler.mnIdArrayCount,
-                                     mAutoHandler.mnPriority);
-    }
+    mSounds.clear();
+    RemoveAutoHandler(mAutoHandler);
 }
 }} // namespace SP::Audio
+extern "C" void* gpGlobalUI;
 
 // @ 0x00ea9dd0
 namespace SP { namespace Audio {
@@ -546,9 +581,9 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
         if (mbFlag68 || key != 0x2ccd1d2 || mode != 0xf9fe9926)
             StartMode(mode);
         if (mode == 0xa7cf8068) {
-            if (!gGameState)
+            if (!(*(cGameState**)&gpGlobalUI))
                 return true;
-            if (gGameState->mValueD0 == 0) {
+            if ((*(cGameState**)&gpGlobalUI)->mValueD0 == 0) {
                 if (IsModeActive(0x2d329d5f))
                     StopMode(0x2d329d5f, false);
                 StartMode(0x1a27f146);
@@ -918,7 +953,7 @@ bool cMixModeManagerImpl::Init()
     FactoryConfigurationRaw* factory =
         (FactoryConfigurationRaw*)EA::Allocator::ZoneObject::operator new(0x70, "Audio", 0, 0, (const char*)0, 0);
     if (factory) {
-        factory->Construct();
+        new (factory) EA::Audio::FactoryConfiguration;   // 0x00a19d60
         factory->mpVtbl = (void*)g_014880b0;
     }
     ((IResourceManager*)SP::ResourceManager())->RegisterFactory(true, factory, 0);

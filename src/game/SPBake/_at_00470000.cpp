@@ -300,3 +300,7 @@ Vec3* cSPEditorHandle::GetTuningVec90(Vec3* out)
     *out = *(Vec3*)(tuning + 0x90);
     return out;
 }
+
+// Globals this file owns
+extern "C" unsigned char g_015d457c[4] = {0};   // 0x015d457c
+extern "C" unsigned char g_015d4580[4] = {0};   // 0x015d4580

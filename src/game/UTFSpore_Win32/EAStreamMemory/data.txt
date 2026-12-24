@@ -1,0 +1,2 @@
+013effb8 SP::g_vtblBackgroundLoading
+013effb8 g_vtblBackgroundLoading

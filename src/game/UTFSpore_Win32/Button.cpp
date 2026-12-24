@@ -22,11 +22,12 @@
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWinControls/IButtonDrawable.h"
 #include "EA/UTFWinControls/IWinButton.h"
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* kWinProcBaseVtbl[];
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // Retail vtables relocated here (kept as named externs where explicit vtable stores are needed).
-extern "C" char vtbl_IUnknown32[];                   // 0x013eb938
 extern "C" char vtbl_IWinButton[];                    // 0x01440fe8
 extern "C" char vtbl_ButtonDrawable_IButtonDrawable[]; // 0x01441058
 extern "C" char vtbl_ButtonDrawable_ISerializable[]; // 0x01441070
@@ -36,7 +37,6 @@ extern "C" char vtbl_WinButton_IWindow[];            // 0x01441120
 extern "C" char vtbl_WinButton_ISerializable[];      // 0x01441240
 
 // Retail float constants used for button sprite-sheet UVs.
-extern "C" char g_13fa72c[];                         // 0x013fa72c vtbl_Resource::Async
 extern "C" char g_141788c[];                         // 0x0141788c ButtonDrawableStandard IDrawable vtable
 extern "C" char g_14178b0[];                         // 0x014178b0 ButtonDrawableRadio IDrawable vtable
 extern "C" char g_1417874[];                         // 0x01417874 ButtonDrawable ISerializable vtable
@@ -244,25 +244,25 @@ struct DrawParams {
 
 // Base subobjects matching ButtonDrawable's retail multiple-inheritance layout (+0x00, +0x04, +0x0c).
 struct ButtonDrawablePrimaryBase {
-  virtual void v00();
-  virtual void v04();
-  virtual void v08();
-  virtual void v0c();
-  virtual void v10();
-  virtual void v14();
-  virtual void v18();
-  virtual void v1c();
-  virtual bool GetSourceRect(uint32_t flags, float* out);  // +0x20
+  virtual void v00() = 0;
+  virtual void v04() = 0;
+  virtual void v08() = 0;
+  virtual void v0c() = 0;
+  virtual void v10() = 0;
+  virtual void v14() = 0;
+  virtual void v18() = 0;
+  virtual void v1c() = 0;
+  virtual bool GetSourceRect(uint32_t flags, float* out) = 0;  // +0x20
 };
 
 struct ButtonDrawableSerializableBase {
-  virtual void v00();
+  virtual void v00() = 0;
   int mRefCount;
   ButtonDrawableSerializableBase() : mRefCount(0) {}
 };
 
 struct ButtonDrawableIfaceBase {
-  virtual void v00();
+  virtual void v00() = 0;
 };
 
 struct ButtonDrawableMembers {
@@ -318,7 +318,7 @@ struct BasicFactory_ButtonDrawableRadio {
 class WinButton : public UTFWin::WindowBase, public IWinButton {
  public:
   WinButton* Construct();                                                   // 0x00966f90
-  void Destroy();                                                           // 0x00966e40
+  void Destruct();                                                           // 0x00966e40
   void* ScalarDeletingDestructor(uint8_t flags);                            // 0x00967120
   static IWinButton* __cdecl CreateDefault(uint32_t buttonType,
                                            uint32_t buttonFlags,
@@ -404,9 +404,9 @@ static __forceinline void SetButtonDrawableVtables(ButtonDrawable* self) {
 
 static __forceinline void ResetButtonDrawableVtables(ButtonDrawable* self) {
   void** slots = reinterpret_cast<void**>(self);
-  slots[3] = vtbl_IUnknown32;
-  slots[1] = vtbl_IUnknown32;
-  slots[0] = vtbl_IUnknown32;
+  slots[3] = vtbl_cEditorResource;
+  slots[1] = vtbl_cEditorResource;
+  slots[0] = vtbl_cEditorResource;
 }
 
 static __forceinline void SetWinButtonVtables(WinButton* self) {
@@ -418,7 +418,7 @@ static __forceinline void SetWinButtonVtables(WinButton* self) {
 
 static __forceinline void ResetIWinButtonVtable(WinButton* self) {
   void** slots = reinterpret_cast<void**>(self);
-  slots[0x20c / 4] = vtbl_IUnknown32;
+  slots[0x20c / 4] = vtbl_cEditorResource;
 }
 
 }  // namespace
@@ -950,7 +950,7 @@ void* ButtonDrawable::ScalarDeletingDestructor(uint8_t flags)
 }
 
 // @ 0x00966e40
-void WinButton::Destroy()
+void WinButton::Destruct()
 {
     __assume(this != 0);
     LineLayout* ll = &mLineLayout;
@@ -962,11 +962,11 @@ void WinButton::Destroy()
 }
 
 struct Drawable_00966ed0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Object_00966ed0 {
     Object_00966ed0() {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Serializable_00966ed0 : Object_00966ed0 {
     int mnRefCount;   // +0x08
@@ -1011,6 +1011,32 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, vo
     return p;
 }
 
+static inline void SetRect(RectT<float>& rect, float left, float top, float right, float bottom)
+{
+    rect.mLeft = left;
+    rect.mTop = top;
+    rect.mRight = right;
+    rect.mBottom = bottom;
+}
+static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
+{
+    shadow.mSize = 0;
+    shadow.mStrength = 2;
+    shadow.mQuality = 3;
+    shadow.mSizeX = 0.0f;
+    shadow.mSizeY = 0.0f;
+    shadow.mOffsetX = 0.0f;
+    shadow.mOffsetY = 0.0f;
+    shadow.mColor = 0;
+    shadow.SetStrength(2);
+}
+static inline void SetBorder(float* border, float value)
+{
+    border[0] = value;
+    border[1] = value;
+    border[2] = value;
+    border[3] = value;
+}
 // @ 0x00966f90
 WinButton* WinButton::Construct()
 {
@@ -1025,36 +1051,14 @@ WinButton* WinButton::Construct()
     mButtonFlags = kBtnFlagDefault;
     mGroupId = 0;
     mCurrentCaptionColor = 0;
-    mDrawableRect.mLeft = 0.0f;
-    mDrawableRect.mTop = 0.0f;
-    mDrawableRect.mRight = 1.0f;
-    mDrawableRect.mBottom = 1.0f;
-    mCaptionRect.mLeft = 0.0f;
-    mCaptionRect.mTop = 0.0f;
-    mCaptionRect.mRight = 1.0f;
-    mCaptionRect.mBottom = 1.0f;
-    mCaptionBorder[0] = 1.0f;
-    mCaptionBorder[1] = 1.0f;
-    mCaptionBorder[2] = 1.0f;
-    mCaptionBorder[3] = 1.0f;
+    SetRect(mDrawableRect, 0.0f, 0.0f, 1.0f, 1.0f);
+    SetRect(mCaptionRect, 0.0f, 0.0f, 1.0f, 1.0f);
+    SetBorder(mCaptionBorder, 1.0f);
     mCaptionOffset[0] = 1.0f;
     mCaptionOffset[1] = 1.0f;
-    Typesetter* ts = &mTypesetter;
-    __assume(ts != 0);
-    new (ts) Typesetter(0);
-    LineLayout* ll = &mLineLayout;
-    __assume(ll != 0);
-    new (ll) LineLayout(0);
-    EA::UTFWin::cDropShadowDescriptor* ds = &mDropShadow;
-    ds->mSize = 0;
-    ds->mStrength = 2;
-    ds->mQuality = 3;
-    ds->mSizeX = 0.0f;
-    ds->mSizeY = 0.0f;
-    ds->mOffsetX = 0.0f;
-    ds->mOffsetY = 0.0f;
-    ds->mColor = 0;
-    ds->SetStrength(2);
+    mTypesetter.Typesetter::Typesetter(0);
+    mLineLayout.LineLayout::LineLayout(0);
+    InitDropShadow(mDropShadow);
     for (unsigned int i = 0; i < kBtnCaptionColorCount; ++i)
         mCaptionColors[i] = 0;
     mState |= (mFlags >> 1) & 1;
@@ -1102,9 +1106,9 @@ IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t butto
         IButtonDrawable* drawableIface = 0;
         if (drawable != 0) {
             drawableIface = reinterpret_cast<IButtonDrawable*>(&drawable->mButtonDrawableVtbl);
-            *(volatile uint32_t*)&drawable->mSerializableVtbl = (uint32_t)g_13fa72c;
+            *(volatile uint32_t*)&drawable->mSerializableVtbl = (uint32_t)((char*)kWinProcBaseVtbl);
             drawable->mRefCount = 0;
-            *(volatile uint32_t*)&drawable->mButtonDrawableVtbl = (uint32_t)g_13fa72c;
+            *(volatile uint32_t*)&drawable->mButtonDrawableVtbl = (uint32_t)((char*)kWinProcBaseVtbl);
             drawable->mpImage = 0;
             drawable->mbTileable = 0;
             drawable->mDrawableVtbl = (uint32_t)g_141788c;

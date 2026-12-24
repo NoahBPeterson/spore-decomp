@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPLinkMissingB.cpp  _g_00b1e500  00b1e500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b1e500  00b1e500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetItemID@cNounManager@@QAEPAXXZ  00b1f9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b25ca0  00b25ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b26930  00b26930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

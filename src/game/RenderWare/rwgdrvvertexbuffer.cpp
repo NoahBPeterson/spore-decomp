@@ -7,13 +7,14 @@
 #include "game/types.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/core/arena/Arena.h"
+extern "C" unsigned char* g_16f9138;
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 
 // ---------------------------------------------------------------- callees
 int  FUN_011f5330(u32, u32, u32, int, u32*, u32*);   // 0x011f5330
-void FUN_011f5500(u32, u32, int, int, int);          // 0x011f5500
+void FUN_011f5500(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);          // 0x011f5500
 int  FUN_011f56b0(u32, void**, u32);                 // 0x011f56b0
 void FUN_011f5770(int);                              // 0x011f5770
 
@@ -30,11 +31,10 @@ using rw::graphics::VertexBuffer;
 using rw::core::arena::Arena;
 
 // ---------------------------------------------------------------- globals
-extern void* g_16f89d0;     // 0x016f89d0  ActiveState::m_d3d9Device
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 struct StreamSource_s011f3130 { void* vb; u32 offset; u32 stride; };
-extern StreamSource_s011f3130 g_16f9138[4];   // 0x016f9138  ActiveState::m_stream
 
-struct VBi { u32 FUN_011f3620(u32, u32, u32); };
+struct VertexBufferRaw { u32 FUN_011f3620(u32, u32, u32); };
 
 // ===================================================================================
 //  FUN_011f3540 @ 0x011f3540 -- (EAX = creation flags) can we use a D3D vertex buffer?
@@ -74,12 +74,12 @@ void __fastcall FUN_011f3580(int par)
   }
 
   for (u32 i = 4; i--; ) {
-    if (g_16f9138[i].vb == *(void**)(p + 4)) {
-      g_16f9138[i].vb = 0;
-      g_16f9138[i].offset = 0;
-      g_16f9138[i].stride = 0;
-      (*(void(__stdcall**)(void*, u32, u32, u32, u32))(*(u32*)g_16f89d0 + 400))
-          (g_16f89d0, (u32)i, 0, 0, 0);   // SetStreamSource
+    if (((StreamSource_s011f3130*)&g_16f9138)[i].vb == *(void**)(p + 4)) {
+      ((StreamSource_s011f3130*)&g_16f9138)[i].vb = 0;
+      ((StreamSource_s011f3130*)&g_16f9138)[i].offset = 0;
+      ((StreamSource_s011f3130*)&g_16f9138)[i].stride = 0;
+      (*(void(__stdcall**)(void*, u32, u32, u32, u32))(*(u32*)(*(void**)&g_d3dDevice) + 400))
+          ((*(void**)&g_d3dDevice), (u32)i, 0, 0, 0);   // SetStreamSource
     }
   }
 
@@ -111,7 +111,7 @@ struct VertexBufferData
 //  FUN_011f3620 @ 0x011f3620 -- rw::graphics::VertexBuffer::Lock (ECX = vb)
 // @ 0x011f3620
 // ===================================================================================
-u32 VBi::FUN_011f3620(u32 lockFlags, u32 offset, u32 size)
+u32 VertexBufferRaw::FUN_011f3620(u32 lockFlags, u32 offset, u32 size)
 {
   VertexBufferData* const p = (VertexBufferData*)this;
   u32 flags = 0;

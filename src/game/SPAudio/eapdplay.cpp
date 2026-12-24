@@ -2,15 +2,18 @@
 // Object file: SPAudio/eapdplay.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "game/types.h"
+#include <new>
 #include <math.h>
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "types.h"
 #include <string.h>
 #include <stdio.h>
 #include <intrin.h>
-struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
+struct EapdSystemImpl { static float GetVoiceStartTime(float t); };  // SPAudio/eapdsystem.cpp
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_class; bool class_addanything(t_class* c, void* fn) throw(...); } } }  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
     void* Handle();  // 0x00a649a0
 };
@@ -24,7 +27,7 @@ namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; struct t_object; struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 extern "C" void* GetVoiceManager() throw(...);  // 0x00a67d00
 namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
@@ -339,7 +342,8 @@ namespace Eapd {
 struct PgVoiceList {
     PgListLink  mNode;               // +0x00 sentinel
     PgFixedPool mPool;               // +0x08
-    void Init(const char* name);     // 0x00a53c90
+    PgVoiceList(const char* name);   // 0x00a53c90
+    ~PgVoiceList();                  // 0x00a53790
 };
 }
 }
@@ -420,7 +424,7 @@ struct PgParamTable {
     PgFixedPool   mAllocator;     // +0x1c
     uint32_t      mnBucketCount2; // +0x4c
     void*         mpBucketBuffer; // +0x50
-    void Init(const char* name);  // 0x00a66260
+    PgParamTable(const char* name);  // 0x00a66260
 };
 }
 }
@@ -446,8 +450,8 @@ class Play_s00a5_3f90 { public:                // size 0xb8
 
     enum { STEP_RANDOM = 0, STEP_INORDER = 1, STEP_NOREPEAT = 2 };
 
-    Play_s00a5_3f90* Ctor(void* voiceManager, void* instance, uint32_t nameHash, const char* name,
-               int steal, int updatePlaying, int stepRule, void* object);
+    Play_s00a5_3f90(void* voiceManager, void* instance, PgSymbol name, int steal, int updatePlaying, int stepRule,
+                    void* object);  // 0x00a54020
     void  Start(float time);  // 0x00a540f0 (EA::Audio::Eapd::Play::Start)
     void  StartSelect(unsigned group, float time);  // 0x00a54200 (EA::Audio::Eapd::Play::StartSelect)
     void  Dolist(uint32_t selHash, const char* selName, void* at);   // 0xa53e60
@@ -555,7 +559,6 @@ extern PgSymbol gEmptySymbol;     // 0x167589c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gBangSymbol;      // 0x16758b4
 }
 }
 }
@@ -596,7 +599,7 @@ struct t_play;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, PgAtomArg* argv); // 0xa54290
+t_play* play_new(PgSymbol s, int argc, PgAtomArg* argv);      // 0xa54290
 }
 }
 }
@@ -652,7 +655,7 @@ void  play_update(void* x);                                  // 0xa539d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, PgSymbol s);                   // 0xa49d30
+t_outlet* outlet_new(t_object* owner, t_symbol s);           // 0xa49d30
 }
 }
 }
@@ -696,7 +699,7 @@ extern "C" void* FUN_00a67cb0() throw(...);                                 // 0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned eapd_rand(unsigned n);                              // 0xa5ec90
+unsigned random_uniform(unsigned n);                         // 0xa5ec90
 }
 }
 }
@@ -727,7 +730,7 @@ void Play::StartVoice(void* a1, void* a2, float time)
     if (!mbSteal && mnBusyVoices >= mnMaxVoices)
         return;
 
-    double start = GetVoiceStartTime(time);
+    double start = EapdSystemImpl::GetVoiceStartTime(time);
     ParamIter it(&mParameters);
     unsigned* pVoiceId = (unsigned*)&time;
     struct { void* a; void* b; } pr;
@@ -758,26 +761,22 @@ void Play::StartVoice(void* a1, void* a2, float time)
 
 // @ 0x00a54020
 namespace EA { namespace Audio { namespace Eapd {
-void EapdVoiceList_Init(char* dst, const char* name);    // 0x00a53c90
-void EapdParamTable_Init(char* dst, const char* name);   // 0x00a66260
-Play_s00a5_3f90* Play_s00a5_3f90::Ctor(void* voiceManager, void* instance, uint32_t nameHash, const char* name, int steal, int updatePlaying, int stepRule, void* object)
+Play_s00a5_3f90::Play_s00a5_3f90(void* voiceManager, void* instance, PgSymbol name, int steal, int updatePlaying,
+                                 int stepRule, void* object)
+    : mVoices("EAPd/VoiceList"), mParameters("EAPd/ParameterMap"),
+    mnBusyVoices(0),
+    mnMaxVoices(0),
+    mnMaxParameters(0),
+    mVoiceManager(voiceManager),
+    mInstance(instance),
+    mName(name),
+    mbSteal(steal == 1),
+    mbUpdatePlaying(updatePlaying == 0),
+    mbPaused(false),
+    mnStepRule(stepRule),
+    mnLastGroupID(0xffffffff),
+    mpObject(object)
 {
-    EapdVoiceList_Init((char*)this, "EAPd/VoiceList");
-    EapdParamTable_Init((char*)this + 0x38, "EAPd/ParameterMap");
-    mVoiceManager = voiceManager;
-    mInstance = instance;
-    mName.mHash = nameHash;
-    mName.mpName = name;
-    mbSteal = (steal == 1);
-    mnStepRule = stepRule;
-    mnBusyVoices = 0;
-    mnMaxVoices = 0;
-    mnMaxParameters = 0;
-    mbPaused = false;
-    mpObject = object;
-    mbUpdatePlaying = (updatePlaying == 0);
-    mnLastGroupID = 0xffffffff;
-    return this;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -799,11 +798,11 @@ void Play_s00a5_3f90::Start(float time)
         unsigned idx = 0;
         if (n > 1) {
             if (mnStepRule == STEP_RANDOM) {
-                idx = eapd_rand(n);
+                idx = random_uniform(n);
             } else if (mnStepRule == STEP_INORDER) {
                 idx = (mnLastGroupID + 1) % n;
             } else if (mnStepRule == STEP_NOREPEAT) {
-                idx = eapd_rand(n - 1);
+                idx = random_uniform(n - 1);
                 if (idx == mnLastGroupID)
                     idx = n - 1;
             }
@@ -841,81 +840,67 @@ void Play_s00a5_3f90::StartSelect(unsigned group, float time)
 
 // @ 0x00a54290
 namespace EA { namespace Audio { namespace Eapd {
-t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, PgAtomArg* argv)
+t_play* play_new(PgSymbol s, int argc, PgAtomArg* argv)
 {
-    bool bDynamic = (nameHash != gPlaySymbol.mHash);
-    PgSymbol firstSym = gEmptySymbol;
-    int stepRule = 0;
-    int updatePlaying = 0;
-    int steal = 1;
-    bool bHaveFirst = false;
-    unsigned floatArg = 1;
-    bool haveFloat = false;
-    bool bStealSet = false;
-    bool bSetSet = false;
-
+    // optional arguments: the sound (first), a number of voices, steal/block, setplaying/setnext, the step rule
+    unsigned nVoices = 1;
+    int steal = 1, updatePlaying = 0, stepRule = 0;
+    const bool bDynamic = (gPlaySymbol.mHash != s.mHash);
+    PgSymbol first = gEmptySymbol;
+    int bVoices = 0, bSteal = 0, bSet = 0, bFirst = 0;
     for (int i = 0; i < argc; ++i) {
-        PgAtomArg* a = &argv[i];
-        if (haveFloat) {
-            if (bStealSet && bSetSet)
-                break;
-        } else {
-            if (a->a_type == 1) {
-                floatArg = (unsigned)(int)(__int64)a->a_w.a_float;
-                haveFloat = true;
-                continue;
-            }
-        }
-        if (a->a_type == 2) {
-            uint32_t sel = a->a_w.a_symbol.mHash;
-            if (sel == gStealSymbol.mHash) {
-                bStealSet = true;
+        if (bVoices && bSteal && bSet)
+            break;
+        if (!bVoices && argv[i].a_type == 1) {
+            nVoices = (unsigned)argv[i].a_w.a_float;
+            bVoices = 1;
+        } else if (argv[i].a_type == 2) {
+            const PgSymbol sym = argv[i].a_w.a_symbol;
+            if (gStealSymbol.mHash == sym.mHash) {
                 steal = 1;
-            } else if (sel == gBlockSymbol.mHash) {
+                bSteal = 1;
+            } else if (gBlockSymbol.mHash == sym.mHash) {
                 steal = 0;
-                bStealSet = true;
-            } else if (sel == gSetplayingSymbol.mHash) {
+                bSteal = 1;
+            } else if (gSetplayingSymbol.mHash == sym.mHash) {
                 updatePlaying = 0;
-                bSetSet = true;
-            } else if (sel == gSetnextSymbol.mHash) {
-                bSetSet = true;
+                bSet = 1;
+            } else if (gSetnextSymbol.mHash == sym.mHash) {
                 updatePlaying = 1;
-            } else if (sel == gInorderSymbol.mHash) {
+                bSet = 1;
+            } else if (gInorderSymbol.mHash == sym.mHash)
                 stepRule = 1;
-            } else if (sel == gRandomSymbol.mHash) {
+            else if (gRandomSymbol.mHash == sym.mHash)
                 stepRule = 0;
-            } else if (sel == gNorepeatSymbol.mHash) {
+            else if (gNorepeatSymbol.mHash == sym.mHash)
                 stepRule = 2;
-            } else if (i == 0) {
-                bHaveFirst = true;
-                firstSym = a->a_w.a_symbol;
+            else if (i == 0) {
+                first = sym;
+                bFirst = 1;
             }
         }
     }
-
-    if (!bHaveFirst && !bDynamic)
+    // "play" itself needs a sound; the "dplay" alias picks it later
+    if (!bFirst && !bDynamic)
         return 0;
-
-    void* allocator = FUN_00a67cb0();
-    void* voiceMgr = GetVoiceManager();
-    void* instance = EA::Audio::Eapd::canvas_getcurrentinstance();
+    void* pAllocator = FUN_00a67cb0();
+    void* pVoiceManager = GetVoiceManager();
+    void* pInstance = EA::Audio::Eapd::canvas_getcurrentinstance();
     t_play* x = (t_play*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpPlayClass);
-    if (x) {
-        x->play.Ctor(voiceMgr, instance, firstSym.mHash, firstSym.mpName,
-                     steal, updatePlaying, stepRule, x);
-    }
-    if (!x->play.Init(allocator, floatArg, gUpdateTicks)) {
+    new (&x->play) Play_s00a5_3f90(pVoiceManager, pInstance, first, steal, updatePlaying, stepRule, x);
+    if (!x->play.Init(pAllocator, nVoices, gUpdateTicks)) {
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;
     }
-    x->pDoneOutlet = outlet_new(x, gBangSymbol);
+    x->pDoneOutlet = outlet_new(reinterpret_cast<t_object*>(x), ::EA::Audio::Eapd::gBangSymbol);
     if (!x->pDoneOutlet) {
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;
     }
-    x->bIsDynamic = bDynamic;
     x->pUpdateCallback = 0;
-    return x;}
+    x->bIsDynamic = bDynamic;
+    return x;
+}
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a54520
@@ -969,7 +954,7 @@ bool a_play_setup()
     ok &= class_addmethod(gpPlayClass, (void*)play_stop, *EA::Audio::Eapd::gensym(&s, "stop"), 0);
     ok &= class_addmethod(gpPlayClass, (void*)play_pause, *EA::Audio::Eapd::gensym(&s, "pause"), 1, 0);
     ok &= class_addmethod(gpPlayClass, (void*)artists_play_setname, *EA::Audio::Eapd::gensym(&s, "use"), 2, 0);
-    ok &= FUN_00a47f90((S_00a47f90*)gpPlayClass, (void*)play_anything);
+    ok &= class_addanything((EA::Audio::Eapd::t_class*)gpPlayClass, (void*)play_anything);
     return ok;
 }
 }
@@ -1001,6 +986,8 @@ struct Sink {
 };
 }
 
+namespace EA { namespace Audio { namespace Eapd { Symbol Play::sPlayLocation; } } }  // 0x01675554
+
 namespace port_00a53e60 {
 struct Owner {
     int mnData00[2];
@@ -1018,9 +1005,11 @@ struct ValueMap {
 };
 }
 
-namespace port_00a53e60 {
-void __cdecl FormatValue(const Value& value, char* pText, unsigned nSize);
-}
+namespace EA { namespace Audio { namespace Eapd {
+struct t_atom;
+void atom_string(const t_atom* a, char* buf, int bufsize);                      // 0x00a469b0
+void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize);   // 0x00a46bc0
+} } }
 
 namespace port_00a53e60 {
 struct ValueSet {
@@ -1041,31 +1030,11 @@ struct ValueSet {
 }
 
 namespace port_00a53f90 {
-struct t_play_a53f90 {              // size 0xec
-    char  pad28[0x28];
-    char  play[0xb8];               // +0x28
-    void* pUpdateCallback;          // +0xe0
-};
-}
-
-namespace port_00a53f90 {
 struct PlayUpdateManager { void RemoveCallback(void* fn); };
 }
 
 namespace port_00a53f90 {
-struct PlayDtorStub { void Destroy(); };
-}
-
-namespace port_00a53f90 {
-struct Play_a53f90 { void Dolist(unsigned selHash, const char* selName, void* argv); };
-}
-
-namespace port_00a53f90 {
 void* Play_GetUpdateManager();
-}
-
-namespace port_00a53f90 {
-void  AtomsToString(int argc, void* argv, char* buf, unsigned n);
 }
 
 namespace port_00a53e60 {
@@ -1090,7 +1059,7 @@ void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
         }
         else {
             char text[1000];
-            FormatValue(value, text, sizeof(text));
+            EA::Audio::Eapd::atom_string(reinterpret_cast<const EA::Audio::Eapd::t_atom*>(&value), text, sizeof(text));
         }
     }
     else
@@ -1098,25 +1067,27 @@ void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
 }
 }
 
-namespace port_00a53f90 {
+namespace EA { namespace Audio { namespace Eapd {
 // @ 0x00a53f90
-void play_free(t_play_a53f90* x)
+void play_free(t_play* x)
 {
+    using port_00a53f90::PlayUpdateManager;
+    using port_00a53f90::Play_GetUpdateManager;
     PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
     if (x->pUpdateCallback)
         mgr->RemoveCallback(x->pUpdateCallback);
-    ((PlayDtorStub*)&x->play)->Destroy();
+    reinterpret_cast<Play*>(&x->play)->~Play();
 }
-}
+} } }
 
-namespace port_00a53f90 {
+namespace EA { namespace Audio { namespace Eapd {
 // @ 0x00a53fc0
-void play_anything(t_play_a53f90* x, uint32_t selHash, const char* selName, int argc, void* argv)
+void play_anything(t_play* x, uint32_t selHash, const char* selName, int argc, PgAtomArg* argv)
 {
     char buf[1000];
     if (argc == 1)
-        ((Play_a53f90*)((char*)x + 0x28))->Dolist(selHash, selName, argv);
+        ((port_00a53e60::ValueSet*)&x->play)->SetValue(selHash, (int)selName, *(const port_00a53e60::Value*)argv);
     else
-        AtomsToString(argc, argv, buf, 1000);
+        binbuf_vectortext(argc, reinterpret_cast<const t_atom*>(argv), buf, 1000);
 }
-}
+} } }

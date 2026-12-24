@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00755da0 376 CS755da0::dtor755da0: complete; derived dtor teardown (RefVecs/ref arrays/single refs); scheduling differs; equiv: FAIL (5/5 mismatched, fake-arity: no call site before cccccccc) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
-00756860 335 SP::BuildRegionToInfoMap; complete, not byte-exact (EH frame; virtual m42/vfunc dispatch)  [equiv: WEAK 339 valid, 52.3% cov, 0 mismatches] flags: /O2 /MD /Gy /EHsc /TP /GS-
 007571a0  331  regalloc: EnsureFront: both factory paths (inline 0x58 init and FUN_0040d160 ctor), empty-vector insert, RefPtr assign, release and front hooks complete; SEH frame layout (ebp vs edi for self, two coalesced AutoRef slots) and the RefPtr assign/release register schedule differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; equivalence WEAK (400 inputs, 175 valid, 51.5% coverage, no mismatched inputs)
 00756fc0  417  FUN_00756fc0 ref-vector merge (resize + per-element ref swap); complete, not byte-exact (EH frame + register allocation)  [equiv: WEAK 186 valid, 22.3% cov, 0 mismatches]; flags: /O2 /MD /Gy /EHsc /TP

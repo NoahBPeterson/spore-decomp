@@ -1,0 +1,17 @@
+016c7aa4 gpGlobalUI
+013f6b3c kAllocNameUI
+0140f334 k64
+013f1f04 g_rollWidth
+01471064 gHalf_1471064
+01485720 gOne_1485720
+015abdf4 gNegFive_15abdf4
+016c75b0 gDragX0_16c75b0
+016c75b4 gDragY0_16c75b4
+016c75b8 gDragSteps_16c75b8
+016c75bc gDragStartX_16c75bc
+016c75c0 gDragStartY_16c75c0
+016c75c4 gDragEndX_16c75c4
+016c75c8 gDragEndY_16c75c8
+016c75cc gDragHomeX_16c75cc
+016c75d0 gDragHomeY_16c75d0
+016c75d4 gDragInitFlags_16c75d4

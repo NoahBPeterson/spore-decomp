@@ -31,16 +31,19 @@ using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/COM/IUnknown32.h"
+namespace EA { namespace UTFWin { class RenderContext; }}
+class IProv;
+class cRender2D;
+class cWrap;
+cRender2D * BeginRender(EA::UTFWin::RenderContext *, IProv *, cWrap **);
 using EA::COM::IUnknown32;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
 extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bb0
 class IProv;
-class RenderContext;
 class cRender2D;
 class cWrap;
-cRender2D* BeginRender(RenderContext*, IProv*, cWrap**);  // 0x00828e30
 struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
@@ -128,7 +131,7 @@ struct Vec2f {
     float x;
     float y;
 };
-class cSPUIAnimator_s00e3_3270 {
+class cSPUIAnimator_s007f8c20 {
  public:
     void ClearAll();                                             // 0x007f8f00
 
@@ -304,12 +307,8 @@ typedef double f64;
 #define VT(p) (*(void***)(p))
 struct cSPUISocialRainbow_s00e3_2580;
 struct COps {
-    // cSPUILayout
-    void  FUN_00810000();                            // 0x00810000 ctor
     // cSPUIAnimator
-    void  FUN_007f83e0();                            // 0x007f83e0 ctor
     void  FUN_007f8c20();                            // 0x007f8c20 dtor
-    u8    FUN_007f6210(void* win, s32 id);           // 0x007f6210 RemoveAnimation
 };
 #define MOPS(p) ((COps*)(p))
 struct cSPUIAnimator_s00e3_2580 {
@@ -380,10 +379,10 @@ struct cB20Arg {
     s32 m1c;    // +0x1c
     s32 m20;    // +0x20
 };
-extern f32 g13f0e84;
+extern const float kFourHundred;   // 0x013f0e84
 extern f32 g15a5794;
-extern f32 g1477fc0;
-extern f32 g13ec4d0;
+extern const float kf1477fc0;      // 0x01477fc0
+extern const float g_13ec4d0;      // 0x013ec4d0
 extern f32 g15a5790;
 extern f32 g13eb1bc;
 // ---- items of slice s00e32580 end
@@ -521,7 +520,7 @@ void cSPUISocialRainbow::Mode(int p)
     }
 }
 
-extern "C" unsigned char g_015d1168[];  // 0x015d1168: default float value for non-float variants
+extern "C" float kDefaultFloatValue;
 
 // Draws a strip of tiled image along the arc from angle0 to angle1, one quad for each step of dangle.
 // @ 0x00e31d60
@@ -629,7 +628,7 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
     do {
         if ((unsigned short)(t1006) != (unsigned short)13) {
             if ((unsigned short)(t1006) != (unsigned short)16) {
-                t1007 = (int)((int)g_015d1168);
+                t1007 = (int)((int)(unsigned char*)&kDefaultFloatValue);
                 break;
             }
         }
@@ -647,7 +646,7 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
     do {
         if ((unsigned short)(t1013) != (unsigned short)13) {
             if ((unsigned short)(t1013) != (unsigned short)16) {
-                t1014 = (int)((int)g_015d1168);
+                t1014 = (int)((int)(unsigned char*)&kDefaultFloatValue);
                 break;
             }
         }
@@ -943,7 +942,7 @@ void __cdecl FUN_00e32b20(void* a1, f32 a2, f32 a3, f32 a4, u32 a5, u32 a6, f32 
 
 extern void* g_vtbl_014819b0[];
 extern void* g_vtbl_01481994[];
-extern void* g_vtbl_013eb938[];
+extern "C" void* vtbl_cEditorResource[];
 struct cSideDtor_00e32c80 {
     cSide m;
     __forceinline ~cSideDtor_00e32c80() {
@@ -984,8 +983,8 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
 
     MOPS(&mAnimator)->FUN_007f8c20();
     static_cast<LayoutHelper*>(&mLayout)->DestroyLayout();
-    mVtbl2 = g_vtbl_013eb938;
-    mVtbl = g_vtbl_013eb938;
+    mVtbl2 = vtbl_cEditorResource;
+    mVtbl = vtbl_cEditorResource;
 }
 
 // @ 0x00e32de0
@@ -1056,7 +1055,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
             ((void (__thiscall*)(void*, s32, s32))VT(win)[0x7c / 4])(win, 1, 0);
     }
 
-    MOPS(&mAnimator)->FUN_007f6210(mLayout.FindWindowByID(0x562c170, 1), -1);
+    ((cSPUIAnimator*)&mAnimator)->RemoveAnimation((EA::COM::IRefCount*)mLayout.FindWindowByID(0x562c170, 1), -1);
 
     void* arr[2];
     arr[0] = mLayout.FindWindowByID(0x562c1b8, 1);
@@ -1064,7 +1063,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     for (u32 k = 0; k < 2; k++) {
         IWindow* w = (IWindow*)arr[k];
         if (w) {
-            MOPS(&mAnimator)->FUN_007f6210(w, -1);
+            ((cSPUIAnimator*)&mAnimator)->RemoveAnimation((EA::COM::IRefCount*)w, -1);
             w->SetShadeColor((w->GetShadeColor() & 0xffffff) - 0x1000000);
         }
     }
@@ -1090,21 +1089,21 @@ cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
     m08 = 0;
     *(volatile void**)&mVtbl = (void*)0x14819b0;
     *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    MOPS(&mLayout)->FUN_00810000();
+    ((cSPUILayout*)&mLayout)->cSPUILayout::cSPUILayout();
 
     m24 = 1;
     m25 = 0;
     m26 = 0;
-    m28 = g13f0e84;
-    m2c = g1477fc0;
+    m28 = kFourHundred;
+    m2c = kf1477fc0;
     *(volatile f32*)&m30 = *(volatile f32*)&m28;
-    m34 = g1477fc0 + m38;
-    m38 = g13ec4d0;
+    m34 = kf1477fc0 + m38;
+    m38 = g_13ec4d0;
     m3c = g15a5790;
     m40 = g15a5794 + g15a5790;
     m44 = 0;
 
-    MOPS(&mAnimator)->FUN_007f83e0();
+    ((cSPUIAnimator*)&mAnimator)->cSPUIAnimator::cSPUIAnimator();
 
     m6c = 0;
     m70 = 0;
@@ -1194,7 +1193,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         RenderCtx* pCtx = pMessage->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
+            mpArcRenderable = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
             sBltTileCircular(*(EA::UTFWin::Draw2D*)mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                          mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
             EndRender(pCtx, mpArcRenderable);
@@ -1204,7 +1203,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         if (mbFull) {
             if (!mpFullBarRenderable) {
                 IRenderable* pBatch =
-                    (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
+                    (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
                 sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                              mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
                 sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
@@ -1238,7 +1237,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                     }
                     void* pBatch;
                     if (bArcChanged) {
-                        pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
+                        pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
                     } else {
                         pBatch = pCtx->Begin2D(0);
                     }
@@ -1260,7 +1259,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                 mpSegmentsRenderable = 0;
                 pOld->Release();
             }
-            void* pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
+            void* pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
 
             float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
             float fCount = (float)(mSegmentCount * 2);
@@ -1451,7 +1450,7 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
 // @ 0x00e33ce0
 void cSPUISocialRainbow_s00e3_3270::Reset()
 {
-    ((cSPUIAnimator_s00e3_3270*)&mAnimator)->ClearAll();
+    ((cSPUIAnimator_s007f8c20*)&mAnimator)->ClearAll();
     mbInitialized = false;
     mbRebuild = true;
     mbFull = false;

@@ -4,6 +4,8 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
 #include "SP/cBuilding.h"
 #include "SP/cCombatant.h"
 #include "SP/cGameData.h"
@@ -13,9 +15,10 @@
 #include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void* vtStarMain[];       // 0x01473990
-extern void* vtStarAux[];        // 0x0147397c
+extern "C" char g_1473990[];     // Simulator::cStar vftable
+extern "C" char g_147397c[];     // Simulator::cStar second vftable
 #include <string.h>
+#include <new>
 #include <math.h>
 #include "EA/Text/Font.h"
 #include "SP/cVarListSerializer.h"
@@ -26,6 +29,8 @@ extern void* vtStarAux[];        // 0x0147397c
 #include "EA/Variant.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/cSPEditorVerbIcon.h"
+namespace migrated_bae6f0 { struct Civilization_baf590; }
+namespace migrated_ba8830 { struct EventSource_s00ba92e0; }
 using SP::cGameData;
 struct V3_;
 struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -58,65 +63,51 @@ struct ItemObj_s00ff_03c0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cSPNameGenerator_s005e_cf80 {  // defined in SPEditors/SPNameGenerator.cpp
     void* GetName(void*, unsigned int);  // 0x005ecf80
 };
-bool FUN_01006600(void*, void**);  // 0x01006600
 void NoOp();  // 0x00c2e4e0
-namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
-void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
-void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
-namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace eastl { class allocator; }
-void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
-namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cStar_s00c8_5a30;
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
-struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
+struct cStar_s0100_77e0 {  // defined in SPGonzago/SPSolarSystem.cpp
     void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
 };
 void operator delete[](void*);  // 0x00f47380
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void FUN_00b8de60();  // 0x00b8de60
+    void UpdateTerrain();  // 0x00b8de60
     void FUN_00b8df20();  // 0x00b8df20
     cKey3* FUN_00b8e090();  // 0x00b8e090
-    int FUN_00b8dec0(int);  // 0x00b8dec0
+    int getItems(int);  // 0x00b8dec0
 };
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-}; } }
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    cGameData_s00b1_81d0();  // 0x00b18660
     void DtorBody();  // 0x00b184c0
 }; }
 struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-struct ListArg {          // stand-in for the simulator noun list passed to c8b5e0
+struct ListArg {          // stand-in for the simulator noun list passed to FUN_00c8b5e0_c7
     int* sub_bba790();    // 0x00bba790
-    void sub_bb9ad0(int); // 0x00bb9ad0
 };
-struct ElemObj {          // stand-in for the elements of that list
-    int sub_b8dab0();     // 0x00b8dab0
-};
+struct ElemObj {};        // stand-in for the elements of that list
 
 // ---- items of slice s00c8bb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
-extern void* vtStarMain[];       // 0x01473990
-extern void* vtStarAux[];        // 0x0147397c
+extern "C" char g_1473990[];     // Simulator::cStar vftable
+extern "C" char g_147397c[];     // Simulator::cStar second vftable
 struct MapNodeF {
   MapNodeF* mpRight_00;          // 0x00
   MapNodeF* mpLeft_04;           // 0x04
@@ -154,12 +145,14 @@ struct StarPart {
   void Release() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_04)(this); }
   void Destroy() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_08)(this); }
 };
+namespace migrated_ba8830 {
 struct StarMgrPart {             // argument-less star manager entry point
-  void FUN_00ba92e0(u32 id);
+  void RemoveEvent(EventSource_s00ba92e0 *id);  // 0x00ba92e0
 };
+}
+using migrated_ba8830::StarMgrPart;
 inline StarMgrPart* StarManager() { return (StarMgrPart*)SP::StarManager(); }  // 0x00b3d2a0
 struct cBuilding {
-  double GetValue();             // 0x00b7e0a0
 };
 struct cDistrict {
   u8         mPad_00[0x3c];
@@ -206,12 +199,9 @@ struct cSim {
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 extern "C" void __cdecl FUN_00b96f40(cNoun* noun, s32 level) throw(...);        // 0x00b96f40
-struct GameTimeMgr {
-};
 struct RandomLCG {
   u32    NextUint32(u32 range);                  // 0x00a68fb0
 };
-extern RandomLCG gMathRandom;                    // 0x01601760
 struct PropValue {
   u8  mPad_00[0x12];
   u16 mType_12;                  // 0x12  type tag (0xd = float)
@@ -250,15 +240,12 @@ struct cString {                 // SP::cString (retail size 0x14; stand-in has 
   u32  mPad_10;
   void ctor(u32 table, u32 text, const wchar_t* def);  // 0x006b5770
   const wchar_t* GetText();                            // 0x006b55c0
-  void sub_6b5240();                                   // 0x006b5240  (retail ~cString)
 };
 struct cTextRef {                // SP::cTextRef (localized text reference); retail size 0x10
   u16* mpBegin_00;
   u16* mField_04;
   u16* mpEnd_08;
   u16* mField_0c;
-};
-struct cNameGenerator {
 };
 struct cStar {
   void**     mpVtbl_00;          // 0x00
@@ -298,17 +285,18 @@ inline float* FloatMap::Insert(const u32& key)
 // ---- items of slice s00c8bb00 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern RandomLCG gMathRandom;                    // 0x01601760
 
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int __cdecl FUN_00801920(void* a, void* b);
 static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
+struct cStarRecord_s00bb_9af0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool TestFlag(unsigned int);  // 0x00bb9af0
+};
+struct cSim_s00bb_9ad0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00bb9ad0(int);  // 0x00bb9ad0
+};
 struct Sub48 {
     uint32_t mReserved00[0x70 / 4];
     int mField70;
-    void sub_bb9af0(int v);   // 0x00bb9af0
-    void sub_bb9b90(int v);   // 0x00bb9b90
-    void sub_bb9ad0(int v);   // 0x00bb9ad0
     void sub_a16a90(void* p); // 0x00a16a90
 };
 struct Obj48_s00c8_aa60 {
@@ -347,8 +335,7 @@ struct Obj48 {
     bool CanHavePlanets() const;               // 0x00c8b800
     void sub_b6d0(void* param);    // 0x00c8b6d0
 };
-struct cGameDataStub { void ctor(); };
-struct cStar_s00c8_aa60 {
+struct cStar_s00ba_c7d0 {
     void** vftable;              // +0x00
     void** vftable2;             // +0x04
     char pad_08[0x34 - 0x08];
@@ -361,12 +348,17 @@ struct cStar_s00c8_aa60 {
     char pad_45[3];
     void* mpStarRecord;          // +0x48
     int  mKey;                   // +0x4c
-    cStar_s00c8_aa60();
+    cStar_s00ba_c7d0();
     bool Read(int param);        // 0x00c8b3e0
 };
+namespace Simulator {
+class cSolarSystem {
+public:
+    cSolarSystem() throw();  // 0x00c84b50
+};
+}
 struct cSolarSystem {
     char pad[0x54];
-    cSolarSystem* ctor();            // thiscall, returns this in eax
 };
 struct Owner40 {
     char pad_00[0x40];
@@ -400,7 +392,6 @@ struct Node2 {
     Obj2**  pObjsEnd;         // +0x160
     u8      pad_164[0x30];
     int     mType;            // +0x194
-    char    IsFlagged();      // 0x00b8d970
 };
 struct View2 {
     Vec2* GetList();          // 0x00bba790
@@ -408,26 +399,9 @@ struct View2 {
 // ---- items of slice s00c8aa60 end
 
 // ---- items of slice s01353d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void DefaultOffset();            // 0x00692ca0  Simulator::Attribute::DefaultOffset
-extern void Read4Int();                 // 0x00572810  Simulator::Read4<int>
-extern void Write4();                   // 0x00572840  Simulator::Write4
-extern void ParseLong();                // 0x00692ff0
-extern void WriteTextLong();            // 0x00694ee0
-extern void AlwaysValid();              // 0x00b1fbf0
-extern void ToXmlInt();                 // 0x0057cde0
-extern void ReadULong();                // 0x00ac8750
-extern void WriteULong();               // 0x00ac8780
-extern void ParseULong();               // 0x00693090
-extern void WriteTextULong();           // 0x00694fa0
-extern void ToXmlULong();               // 0x0057ce00
-extern void WriteTextKey();             // 0x00694f00
-extern void ToXmlKey();                 // 0x00675ca0
-extern "C" void FUN_00c8bfa0();          // 0x00c8bfa0 ReadSolarSystem
-extern "C" void FUN_00c2e4e0();          // 0x00c2e4e0 parse no-op
-extern void WriteSolarSystem();         // 0x01006600
-extern void WriteTextSolarSystem();     // 0x00692fb0
-extern void ValidSolarSystem();         // 0x00fd9e80
-extern void ToXmlSolarSystem();         // 0x00ac8050
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);      // 0x00692ff0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x00693090
+bool FUN_01006600(void*, void**);                                         // 0x01006600
 typedef void (*AttrFn)();
 struct cAttributeDesc {
     const char* mpName;                 // +0x00
@@ -438,7 +412,7 @@ struct cAttributeDesc {
     int mUnk14;                         // +0x14
     int mUnk18;                         // +0x18
     int mUnk1c;                         // +0x1c
-    AttrFn mpDefaultOffset;             // +0x20  Simulator::Attribute::DefaultOffset
+    AttrFn mpDefaultOffset;             // +0x20  Simulator::Attribute::Info_AddOffset
     AttrFn mpRead;                      // +0x24
     AttrFn mpWrite;                     // +0x28
     AttrFn mpParse;                     // +0x2c
@@ -455,7 +429,6 @@ typedef bool (*UnkFn)();
 typedef bool (*Unk2Fn)(void*, const char*, int);
 struct Attribute;
 typedef void* (*OffsetFn)(Attribute*);
-void* DefaultOffset(Attribute*);                       // 0x692ca0
 struct Attribute {
   const char* name;
   uint32_t id;
@@ -478,7 +451,7 @@ struct Attribute {
     id = i;
     pCurrentObject = 0;
     field_1C = 0;
-    offsetFunction = DefaultOffset;
+    offsetFunction = (OffsetFn)Info_AddOffset;
     readFunction = r;
     writeFunction = w;
     readTextFunction = rt;
@@ -494,25 +467,28 @@ struct Attribute {
 // Local stand-ins for the serializer and the star manager (the retail callees have no header declaration here).
 struct VarListSerializer_s00c8_3e0 {
     u8 pad_a14[0xa14];
-    void Init(void* obj, const char* name, u32 flags);   // 0x00692f90
     bool Read(int param);                               // 0x00693e10
 };
-struct StarMgr_s00c8_3e0 {
-    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
-    void FUN_00baf590(u32 id, void* o); // 0x00baf590
+namespace migrated_bae6f0 {
+struct CivTool_s00baf590 {
+    void Insert(Civilization_baf590 *id, unsigned int o);  // 0x00baf590
 };
-extern "C" char g_157a828[];            // 0x0157a828 (Simulator attribute table)
+}
+struct CivTool_s00baf590 {
+    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
+};
 
 // @ 0x00c8b3e0
-bool cStar_s00c8_aa60::Read(int param)
+bool cStar_s00ba_c7d0::Read(int param)
 {
     VarListSerializer_s00c8_3e0 ser;
-    ser.Init(this, (const char*)g_157a828, 0x1a80d26);
+    ((SP::cVarListSerializer*)&ser)->SP::cVarListSerializer::cVarListSerializer(
+        this, (SP::cDataSerializerGeneric*)gAttributeTable, 0x1a80d26);
     bool ok = ser.Read(param);
 
-    int v = ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
+    int v = ((CivTool_s00baf590*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
     mpStarRecord = (void*)v;
-    ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00baf590((u32)mKey, this);
+    ((migrated_bae6f0::CivTool_s00baf590*)SP::StarManager())->Insert((migrated_bae6f0::Civilization_baf590 *)((u32)mKey), (unsigned int)this);
     return ok;
 }
 
@@ -522,7 +498,7 @@ extern "C" bool __cdecl FUN_00c8b450(int a4)
     int t1000;
     bool t1001;
     bool t1002;
-    t1000 = (int)((int)(a4));
+    t1000 = a4;
     if (t1000 != (int)0) {
         if (t1000 > (int)6) {
             if (t1000 <= (int)12) {
@@ -557,40 +533,38 @@ bool __cdecl c8b520(int k)
 }
 
 // @ 0x00c8b560
-void Obj48::sub_b560() { mp48->sub_bb9af0(2); }
+void Obj48::sub_b560() { ((cStarRecord_s00bb_9af0*)mp48)->TestFlag(2); }
 
 // @ 0x00c8b570
-void Obj48::sub_b570(int param) { mp48->sub_bb9b90(param + 0x504); }
+void Obj48::sub_b570(int param) { ((MC_s00bb_9b90*)mp48)->f_00bb9b90(*(V3_ const*)(param + 0x504)); }
 
 // @ 0x00c8b5c0
 void Obj48::sub_b5c0(void* p)
 {
-    mp48->sub_bb9ad0(5);
+    ((cSim_s00bb_9ad0*)mp48)->FUN_00bb9ad0(5);
     mp48->sub_a16a90(p);
 }
 
 // @ 0x00c8b5e0
-void __cdecl c8b5e0(ListArg* arg)
+void __cdecl FUN_00c8b5e0_c7(ListArg* arg)
 {
     int* p = arg->sub_bba790();
     int n = (p[1] - p[0]) >> 2;
     int best = 0;
     for (int i = 0; i < n; ++i) {
         ElemObj* e = (ElemObj*)((int*)p[0])[i];
-        if (e->sub_b8dab0() > best) best = e->sub_b8dab0();
+        if (((SimCivObject_c7_s00b8_dab0*)e)->GetRecordType() > best) best = ((SimCivObject_c7_s00b8_dab0*)e)->GetRecordType();
     }
-    arg->sub_bb9ad0(best);
+    ((cSim_s00bb_9ad0*)arg)->FUN_00bb9ad0(best);
 }
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" char g_1473990[];   // Simulator::cStar vftable
-extern "C" char g_147397c[];   // Simulator::cStar second vftable
 
 // @ 0x00c8b640
-cStar_s00c8_aa60::cStar_s00c8_aa60()
+cStar_s00ba_c7d0::cStar_s00ba_c7d0()
 {
-    ((cGameDataStub*)this)->ctor();
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
     mField34 = 0;
     mField38 = 0;
     mFlag3c = 0;
@@ -617,14 +591,14 @@ void Owner40::sub_b700()
 {
     if (mpSolar) return;
     void* p = operator new[](0x54, "Simulator/cSolarSystem", 0, 0, 0, 0);
-    cSolarSystem* n = p ? ((cSolarSystem*)p)->ctor() : 0;
+    cSolarSystem* n = (cSolarSystem*)new (p) Simulator::cSolarSystem;
     cSolarSystem* old = mpSolar;
     if (n != old) {
         if (n) ((void(__thiscall*)(void*))(*(void***)n)[4 / 4])(n);
         mpSolar = n;
         if (old) ((void(__thiscall*)(void*))(*(void***)old)[8 / 4])(old);
     }
-    ((cSolarSystem_s00c8_5a30*)mpSolar)->InitStar((cStar_s00c8_5a30*)this);
+    ((cStar_s0100_77e0*)mpSolar)->InitStar((cStar_s00c8_5a30*)this);
 }
 
 // @ 0x00c8b790
@@ -684,11 +658,11 @@ extern "C" void __cdecl c8b820(void* view, int id) throw(...)
         Node2* node = (Node2*)list->pBegin[i];
         int kind = node->mKind;
         if (kind == 1 || kind == 0) continue;
-        if (node->IsFlagged()) continue;
+        if (((cNoun_s00b8_d970*)node)->FUN_00b8d970()) continue;
         int j = 0;
         int n2 = (int)(node->pObjsEnd - node->pObjs);
         for (; j < n2; ++j) {
-            Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
+            Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
@@ -707,11 +681,11 @@ extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
     Node2* node = (Node2*)view;
     if (((SimCivObject_c7_s00b8_dab0*)node)->GetRecordType() == 5) {
         int kind = node->mKind;
-        if (kind != 1 && kind != 0 && !node->IsFlagged()) {
+        if (kind != 1 && kind != 0 && !((cNoun_s00b8_d970*)node)->FUN_00b8d970()) {
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
+                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -731,12 +705,12 @@ bool __cdecl c8ba00(void* view)
     Node2* node = (Node2*)view;
     if (((SimCivObject_c7_s00b8_dab0*)node)->GetRecordType() == 5) {
         int kind = node->mKind;
-        if (kind != 1 && kind != 0 && !node->IsFlagged()) {
+        if (kind != 1 && kind != 0 && !((cNoun_s00b8_d970*)node)->FUN_00b8d970()) {
             int first = -1;
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
+                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -764,18 +738,20 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
       continue;
     for (s32 d = 0, districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
          d < districtCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->FUN_00b8dec0(d));
+      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
         if (((SP::cCityData*)building)->GetSize() == SP::GetPlayerEmpireID()
-            && building->GetValue() > 0.0)
+            && ((cBuilding_s00b7_e0a0*)building)->GetValue() > 0.0)
           return true;
       }
     }
   }
   return false;
 }
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00c8bc10
 extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
@@ -829,8 +805,8 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
     }
   }
 
-  if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
-    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8de60();
+  if (SP::sMathRandom.RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
+    ((cPlanetModel_s00b8_d190*)noun)->UpdateTerrain();
     ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8df20();
     switch (noun->GetMode()) {
     case 1:
@@ -844,7 +820,7 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
       FUN_00b96f40(noun, 2);
       break;
     case 2:
-      if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() <= 0.5) {
+      if (SP::sMathRandom.RandomDoubleUniform() <= 0.5) {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
       } else {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
@@ -869,9 +845,9 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 void cStar::Destroy()
 {
   u32 starId = mField_48;
-  mpVtbl_00 = vtStarMain;
-  mpVtbl2_04 = vtStarAux;
-  StarManager()->FUN_00ba92e0(starId);
+  mpVtbl_00 = (void**)g_1473990;
+  mpVtbl2_04 = (void**)g_147397c;
+  StarManager()->RemoveEvent((migrated_ba8830::EventSource_s00ba92e0 *)starId);
   if (mpPart_40) {
     mpPart_40->FUN_00c86e50();
     StarPart* part = mpPart_40;
@@ -954,7 +930,7 @@ void SP_GenerateNewStarName(cStar* star)
   case 1: {
     text.ctor(0x2db6dad3, 0x591bd91, 0);
     star->mName_60.append(text.GetText());
-    text.sub_6b5240();
+    ((SP::cString*)&text)->~cString();
     return;
   }
   }
@@ -963,40 +939,22 @@ void SP_GenerateNewStarName(cStar* star)
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00572810();
-void Row0_00572840();
-void Row0_00692ff0();
-void Row0_00694ee0();
-void Row0_00b1fbf0();
-void Row0_0057cde0();
 void Row1_00572810();
 void Row1_00572840();
-void Row1_00692ff0();
-void Row1_00694ee0();
 void Row1_00b1fbf0();
 void Row1_0057cde0();
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
-void Row2_00693090();
-void Row2_00694fa0();
 void Row2_00b1fbf0();
-void Row2_0057ce00();
 void Row3_00572810();
 void Row3_00572840();
 void Row3_00693090();
-void Row3_00694f00();
 void Row3_00b1fbf0();
-void Row3_00675ca0();
 void Row4_00c8bfa0();
-void Row4_01006600();
-void Row4_00c2e4e0();
-void Row4_00692fb0();
 extern "C" void f9e80() throw(...);
-void Row4_00ac8050();
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 void Row5_00693090();
-void Row5_00694fa0();
 void Row5_00b1fbf0();
 void Row5_0057ce00();
 
@@ -1009,13 +967,13 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x041f80ad;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Row0_00572810;
-        d.mpWrite = &Row0_00572840;
-        d.mpParse = &Row0_00692ff0;
-        d.mpTextWrite = &Row0_00694ee0;
-        d.mpValid = &Row0_00b1fbf0;
-        d.mpToXml = &Row0_0057cde0;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
+        d.mpRead = (AttrFn)Simulator::ReadInt32;
+        d.mpWrite = (AttrFn)WriteUint32Value;
+        d.mpParse = (AttrFn)&ParseLong;
+        d.mpTextWrite = (AttrFn)FormatUInt32;
+        d.mpValid = (AttrFn)SP::AlwaysTrue;
+        d.mpToXml = (AttrFn)Simulator::ToXmlInt32;
         d.mOffset = 0x34;
         gAttributeTable[0] = d;
     }
@@ -1026,11 +984,11 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x041f80b0;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
         d.mpRead = &Row1_00572810;
         d.mpWrite = &Row1_00572840;
-        d.mpParse = &Row1_00692ff0;
-        d.mpTextWrite = &Row1_00694ee0;
+        d.mpParse = (AttrFn)&ParseLong;
+        d.mpTextWrite = (AttrFn)&FormatUInt32;
         d.mpValid = &Row1_00b1fbf0;
         d.mpToXml = &Row1_0057cde0;
         d.mOffset = 0x38;
@@ -1043,13 +1001,13 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x03755020;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
         d.mpRead = &FUN_00ac8750;
         d.mpWrite = &FUN_00ac8780;
-        d.mpParse = &Row2_00693090;
-        d.mpTextWrite = &Row2_00694fa0;
+        d.mpParse = (AttrFn)&ParseULong;
+        d.mpTextWrite = (AttrFn)FormatBool8;
         d.mpValid = &Row2_00b1fbf0;
-        d.mpToXml = &Row2_0057ce00;
+        d.mpToXml = (AttrFn)Simulator::ToXmlBool;
         d.mOffset = 0x3c;
         gAttributeTable[2] = d;
     }
@@ -1060,13 +1018,13 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x0355fa98;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
         d.mpRead = &Row3_00572810;
         d.mpWrite = &Row3_00572840;
         d.mpParse = &Row3_00693090;
-        d.mpTextWrite = &Row3_00694f00;
+        d.mpTextWrite = (AttrFn)FormatInt32;
         d.mpValid = &Row3_00b1fbf0;
-        d.mpToXml = &Row3_00675ca0;
+        d.mpToXml = (AttrFn)Simulator::ToXmlUint32;
         d.mOffset = 0x4c;
         gAttributeTable[3] = d;
     }
@@ -1077,13 +1035,13 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x039d4a3f;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
         d.mpRead = &Row4_00c8bfa0;
-        d.mpWrite = &Row4_01006600;
-        d.mpParse = &Row4_00c2e4e0;
-        d.mpTextWrite = &Row4_00692fb0;
+        d.mpWrite = (AttrFn)FUN_01006600;
+        d.mpParse = (AttrFn)NoOp;
+        d.mpTextWrite = (AttrFn)ClearBuffer;
         d.mpValid = &f9e80;
-        d.mpToXml = &Row4_00ac8050;
+        d.mpToXml = (AttrFn)Simulator::ToXmlObjectPtr;
         d.mOffset = 0x40;
         gAttributeTable[4] = d;
     }
@@ -1094,11 +1052,11 @@ void InitAttributeTable()
         d.mpKey = (const char*)0x056cfe97;
         d.mUnk18 = 0;
         d.mUnk1c = 0;
-        d.mpDefaultOffset = &DefaultOffset;
+        d.mpDefaultOffset = (AttrFn)Info_AddOffset;
         d.mpRead = &FUN_00ac8750;
         d.mpWrite = &FUN_00ac8780;
         d.mpParse = &Row5_00693090;
-        d.mpTextWrite = &Row5_00694fa0;
+        d.mpTextWrite = (AttrFn)&FormatBool8;
         d.mpValid = &Row5_00b1fbf0;
         d.mpToXml = &Row5_0057ce00;
         d.mOffset = 0x44;

@@ -13,14 +13,9 @@
 #include <stdio.h>
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cViewer.h"
 namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetNearClip(float);  // 0x007c4ba0
-    void SetFarClip(float);  // 0x007c4bc0
-}; }
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
+ }
 using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -48,7 +43,7 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
-struct Vec3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
 struct cMouseCameraController {           // size 0x124
@@ -99,24 +94,34 @@ struct cMouseCameraController {           // size 0x124
     bool Begin(int unused, float anchorX, float anchorY, int unused2); // 0x007d9bd0
     cMouseCameraController(cPropertyList* config);          // 0x007d9fb0
 };
-static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
-    if (cfg == 0)
-        return false;
-    if (!((bool(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x1c / 4])(cfg, id))
-        return false;
-    unsigned* rec = (unsigned*)((unsigned(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x28 / 4])(cfg, id);
-    unsigned short t = *(unsigned short*)((char*)rec + 0x12);
-    float* p;
-    if (t == 0xd || t == 0x10) {
-        if ((*(unsigned char*)((char*)rec + 0x10) & 0x30) == 0)
-            p = (float*)(-(unsigned)(t != 0) & (unsigned)(size_t)rec);
-        else
-            p = (float*)(size_t)(*rec);
-    } else {
-        p = (float*)0x015d1168;
-    }
-    *out = *p;
-    return true;
+extern "C" const float kDefaultFloatValue;   // 0x015d1168: the value of a property that holds no float
+static const float kDegToRad = 0.017453292f;
+
+// Where the variant keeps its value: behind a pointer for arrays and raw pointers, else in place (null when undefined).
+static inline const void* VariantStorage(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mpData;
+    return value.mTypeId ? &value : 0;
+}
+static inline const float& VariantAsFloat(const EA::Variant& value)
+{
+    if (value.mTypeId == EA::Variant::kTypeFloat || value.mTypeId == EA::Variant::kTypeVoid)
+        return *(const float*)VariantStorage(value);
+    return kDefaultFloatValue;
+}
+// Store the property in `out` when the list has it with the right type.
+static inline void ReadFloat(const cPropertyList* config, unsigned int id, float& out)
+{
+    const EA::Variant* value;
+    if (config && config->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat)
+        out = *value->GetFloat();
+}
+static inline void ReadBool(const cPropertyList* config, unsigned int id, bool& out)
+{
+    const EA::Variant* value;
+    if (config && config->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeBool)
+        out = *value->GetBool();
 }
 // ---- items of slice s007d9460 end
 
@@ -227,21 +232,14 @@ public:
     void Update(int a, void* ed);                      // 0x007da9f0
 };  // namespace SP
 }
-struct cViewerArg {
-    void SetNearFarClipPlane(float);          // 0x007c5350
-};
 static const float kPi      = 3.1415927410125732f;
 static const float kNegFour = -4.0f;
 static const float k0025    = 0.0024999999441206455f;
 static const float k01      = 0.10000000149011612f;
 static const float kRadToDeg = 57.295780181884766f;
-extern const cSPMatrix3_s007d_a2d0 g_identity3;      // 0x01637eb8
+extern "C" const unsigned int g_identity3_1637eb8[];  // 0x01637eb8
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct ControllerCtor {
-    char mStorage[0x124];
-    ControllerCtor(void* arg);   // 0x007d9fb0
-};
 // ---- items of slice s007da2d0 end
 
 // @ 0x007d9350
@@ -276,65 +274,44 @@ MouseCamBaseView::~MouseCamBaseView()
 // @ 0x007d9460
 void cMouseCameraController::ConfigUpdated()
 {
-    float f;
-    if (ConfigGetFloat(mConfig, 0xc7c4f8, &f)) mZoomScale = f;
-    if (ConfigGetFloat(mConfig, 0x15e688f, &f)) mWheelZoomScale = f;
-    else mWheelZoomScale = mZoomScale;
-    if (ConfigGetFloat(mConfig, 0xc7c4fa, &f)) mTranslateScale = f;
-    if (ConfigGetFloat(mConfig, 0xc7c4f9, &f)) mRotateScale = f;
-    if (ConfigGetFloat(mConfig, 0xc7c4fb, &f)) {
-        mCamOffset.mCurrent.z = f;
-        mCamOffset.mTarget.z = f;
-    }
-    if (ConfigGetFloat(mConfig, 0xc7c4fc, &f)) {
-        mCameraPhi.mCurrent = f * 0.017453292f;
-        mCameraPhi.mTarget = f * 0.017453292f;
-    }
-    if (ConfigGetFloat(mConfig, 0xc7c4fd, &f)) {
-        mCameraTheta.mCurrent = f * 0.017453292f;
-        mCameraTheta.mTarget = f * 0.017453292f;
-    }
-    if (ConfigGetFloat(mConfig, 0x6fda2e1c, &f)) {
-        mCamOffset.mCurrent.x = f;
-        mCamOffset.mTarget.x = f;
-    }
-    if (ConfigGetFloat(mConfig, 0x8fda2e23, &f)) {
-        mCamOffset.mCurrent.y = f;
+    if (mConfig->HasProperty(0xc7c4f8))
+        mZoomScale = VariantAsFloat(mConfig->GetProperty(0xc7c4f8));
+    if (mConfig->HasProperty(0x15e688f))
+        mWheelZoomScale = VariantAsFloat(mConfig->GetProperty(0x15e688f));
+    else
+        mWheelZoomScale = mZoomScale;
+    if (mConfig->HasProperty(0xc7c4fa))
+        mTranslateScale = VariantAsFloat(mConfig->GetProperty(0xc7c4fa));
+    if (mConfig->HasProperty(0xc7c4f9))
+        mRotateScale = VariantAsFloat(mConfig->GetProperty(0xc7c4f9));
+    if (mConfig->HasProperty(0xc7c4fb))
+        mCamOffset.mTarget.z = mCamOffset.mCurrent.z = VariantAsFloat(mConfig->GetProperty(0xc7c4fb));
+    if (mConfig->HasProperty(0xc7c4fc))
+        mCameraPhi.mTarget = mCameraPhi.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fc)) * kDegToRad;
+    if (mConfig->HasProperty(0xc7c4fd))
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fd)) * kDegToRad;
+    if (mConfig->HasProperty(0x6fda2e1c))
+        mCamOffset.mTarget.x = mCamOffset.mCurrent.x = VariantAsFloat(mConfig->GetProperty(0x6fda2e1c));
+    if (mConfig->HasProperty(0x8fda2e23)) {
+        mCamOffset.mCurrent.y = VariantAsFloat(mConfig->GetProperty(0x8fda2e23));
         mCamOffset.mTarget.y = mCamOffset.mCurrent.x;
     }
-    if (ConfigGetFloat(mConfig, 0xfe243b, &f)) mCameraMinPitch = f * 0.017453292f;
-    if (ConfigGetFloat(mConfig, 0xfe243f, &f)) mCameraMaxPitch = f * 0.017453292f;
+    if (mConfig->HasProperty(0xfe243b))
+        mCameraMinPitch = VariantAsFloat(mConfig->GetProperty(0xfe243b)) * kDegToRad;
+    if (mConfig->HasProperty(0xfe243f))
+        mCameraMaxPitch = VariantAsFloat(mConfig->GetProperty(0xfe243f)) * kDegToRad;
 
-    // Property-list query form (vtable[0x24] returns a record).
-    if (mConfig != 0) {
-        void* rec = 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mNearClip = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mFarClip = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe23b2, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMinZoomDistance = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe2437, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMaxZoomDistance = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e0f54, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mExponential = *((const EA::Variant*)rec)->GetBool() != 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e6baa, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mExponentialPanScale = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e84cd, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mPanSubjectPos = *((const EA::Variant*)rec)->GetBool() != 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xdfb41e3f, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mIsMayaStyle = *((const EA::Variant*)rec)->GetBool() != 0;
-    }
-    if (ConfigGetFloat(mConfig, 0x44c6220, &f))
-        mFieldOfView.mCurrent = f;
+    ReadFloat(mConfig, 0x1102b20, mNearClip);
+    ReadFloat(mConfig, 0x1102b2f, mFarClip);
+    ReadFloat(mConfig, 0xfe23b2, mCameraMinZoomDistance);
+    ReadFloat(mConfig, 0xfe2437, mCameraMaxZoomDistance);
+    ReadBool(mConfig, 0x15e0f54, mExponential);
+    ReadFloat(mConfig, 0x15e6baa, mExponentialPanScale);
+    ReadBool(mConfig, 0x15e84cd, mPanSubjectPos);
+    ReadBool(mConfig, 0xdfb41e3f, mIsMayaStyle);
+
+    if (mConfig->HasProperty(0x44c6220))
+        mFieldOfView.mCurrent = VariantAsFloat(mConfig->GetProperty(0x44c6220));
 }
 
 // @ 0x007d9a50
@@ -366,13 +343,13 @@ void* QuatToMatrix(void* out, const float* q)
 // @ 0x007d9bd0
 bool cMouseCameraController::Begin(int, float anchorX, float anchorY, int)
 {
-    mStartCameraTheta = mCameraTheta.mCurrent;
     mAnchorX = anchorX;
-    mStartCameraPhi = mCameraPhi.mCurrent;
     mAnchorY = anchorY;
-    mStartCameraOffsetX = mCamOffset.mCurrent.x;
-    mStartCameraOffsetY = mCamOffset.mCurrent.y;
-    mStartCameraDistance = mCamOffset.mCurrent.z;
+    mStartCameraTheta = mCameraTheta.mCurrent;
+    mStartCameraPhi = mCameraPhi.mCurrent;
+    mStartCameraOffsetX = mCamOffset.mCurrent[0];
+    mStartCameraOffsetY = mCamOffset.mCurrent[1];
+    mStartCameraDistance = mCamOffset.mCurrent[2];
     mStartSubjectPosition = mSubjectPosition.mCurrent;
     return true;
 }
@@ -462,6 +439,7 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 }
 
 // @ 0x007d9fb0
+__declspec(noinline)
 cMouseCameraController::cMouseCameraController(cPropertyList* config)
 {
     mHandlerVtbl = (void**)0x013eb384;
@@ -485,7 +463,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
     mAnchorX = 0.0f;
     mAnchorY = 0.0f;
     mZUp = true;
-    mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identity3);
+    mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8);
     mCameraMinZoomDistance = 1.0f;
     mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;
@@ -537,9 +515,9 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 }
 
 // @ 0x007da790
-extern "C" void* SP_CreateMouseCameraController(void* arg) throw(...)
+extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
 {
-    return new ("App", 0, 0, 0, 0) ControllerCtor(arg);
+    return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
 }
 
 // @ 0x007da910
@@ -547,21 +525,18 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
 {
     mStartCameraTheta    = mCameraTheta.mCurrent;
     mStartCameraPhi      = mCameraPhi.mCurrent;
-    mStartCameraOffsetX  = mCamOffset.mCurrent.x;
-    mStartCameraOffsetY  = mCamOffset.mCurrent.y;
-    mStartCameraDistance = mCamOffset.mCurrent.z;
-    mStartSubjectPosition.x = mSubjectPosition.mCurrent.x;
-    mStartSubjectPosition.y = mSubjectPosition.mCurrent.y;
-    mStartSubjectPosition.z = mSubjectPosition.mCurrent.z;
+    mStartCameraOffsetX  = mCamOffset.mCurrent[0];
+    mStartCameraOffsetY  = mCamOffset.mCurrent[1];
+    mStartCameraDistance = mCamOffset.mCurrent[2];
+    mStartSubjectPosition = mSubjectPosition.mCurrent;
 
-    float v = ((float)a * mWheelZoomScale) * k0025 * kNegFour;
-    if (mExponential) {
-        mFieldOfView.mCurrent = expf(v) * mStartCameraDistance;
-        mFieldOfView.mTarget  = mFieldOfView.mCurrent;
-    } else {
-        mFieldOfView.mCurrent = mStartCameraDistance + v;
-        mFieldOfView.mTarget  = mFieldOfView.mCurrent;
-    }
+    float v = a * mWheelZoomScale * 0.0025f;
+    v *= -4.0f;
+    if (mExponential)
+        mCamOffset.mCurrent[2] = expf(v) * mStartCameraDistance;
+    else
+        mCamOffset.mCurrent[2] = mStartCameraDistance + v;
+    mCamOffset.mTarget[2] = mCamOffset.mCurrent[2];
     return false;
 }
 
@@ -569,7 +544,7 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
 void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
 {
     if (mFieldOfView.mCurrent > 0.0f)
-        ((cViewerArg*)ed)->SetNearFarClipPlane(mFieldOfView.mCurrent * kRadToDeg);
+        ((SP::cViewer*)ed)->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
     if (mNearClip > 0.0f)
         ((SP::cViewer*)ed)->SetNearClip(mNearClip);
     if (mFarClip > 0.0f)
@@ -582,10 +557,10 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_identity3)));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8));
 
     BuildTransform(&t);
-    ((cViewerOps*)ed)->SetBasisPtr(&t);
+    ((SP::cViewer*)ed)->SetBasisPtr(&t);
 
     float lo = -kPi;
     float range = kPi - lo;

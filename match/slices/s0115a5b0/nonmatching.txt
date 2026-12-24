@@ -1,4 +1,3 @@
 # <va>  <diff-bytes>  <reason>
 0115a710 1913 DecodeHuffman: type-pun zero store (*(int*)&out[idx]=0) eliminates xmm3 clobber; WEAK at default inputs (118/400 valid, 82.2% coverage, 0 mismatches); original regalloc differs (n and idx kept in registers vs original stack slots), no ebp frame
 0115a5b0  552  UnpackTableSet: complete; difftest WEAK (301/400 valid, 59.6% coverage, 0 mismatches; just below the 60% gate). Size 506 vs 341 because MSVC unrolls the mixed-block 9-iteration band-offset loop while the original keeps it rolled (mov edx,9 / sub edx,1 / jne), and the first eight byte copies schedule/interleave differently.
-0115aeb0   74  ProcessHeader: complete and equivalent (difftest PASS, 400/400 valid, 100.0% coverage) but not byte-exact; size 157 vs 164. The original keeps mLSF in a [esp+0x10] spill, emits the mLSF/mMPEG25 compares as sete/sete with an 8-bit imul dl for mSampFreqIdx, and orders the +0x38/+0x32/+0x2e stores differently.

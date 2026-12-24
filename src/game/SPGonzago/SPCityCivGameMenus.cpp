@@ -11,6 +11,8 @@
 #include "SP/ButtonVec.h"
 #include "SP/cTerrainEditor.h"
 #include "eastl/string.h"
+namespace ba5650 { struct TelemetrySource; }
+unsigned int ColorRGBToU32(float const *);
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
@@ -27,33 +29,40 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
 extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...);             // 0x00b30d70
-s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
-void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
-u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
-void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
-float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
-float __fastcall FUN_00bef6d0(void* self, void* edx);              // 0x00bef6d0 SP::cCivilization::GetMoney
+void __fastcall FUN_00b7d390(int* self);                             // 0x00b7d390
+// Classes as the files that define these methods spell them.
+struct cCity_s00bd_9bf0 { void* GetCivilization(); };                 // 0x00bd9bf0
+struct cCity_s00bd_a190 {
+    bool HasTradePartnerCiv(int id);                                  // 0x00bdb200
+    cCity_s00bd_a190* FindTradePartnerCity(int id);                   // 0x00bdb280
+};
+namespace SP { struct cCivilization_s00be_eb70 { float GetMoney(); }; }  // 0x00bef6d0
+struct VehicleFields;
+struct CStub {
+    int FUN_00bf01f0(int a, unsigned char b);                         // 0x00bf01f0 count_specialty_cities
+    float FUN_00bf06d0(int a);                                        // 0x00bf06d0 city_music_index
+    unsigned char CanTargetCity(VehicleFields* target);               // 0x00c9fe40
+};
+struct PlanetCls {
+    char IsSpeciesScanned(void* key);                                 // 0x00c73f10
+    char FUN_00c74550(unsigned int* id);                              // 0x00c74550
+};
+struct cCity_s00ca_75e0;
+namespace Simulator { struct cVehicle_s00ca_75e0 { bool FUN_00ca8340(cCity_s00ca_75e0* city); }; }  // 0x00ca8340
+struct cCity_s00fa_0e00 { int* GetLocation(); };                      // 0x00fa0e00
+struct ObjVec_s00ad_92d0 { void Destroy(); };                         // 0x00ad92d0
+struct C_00b5c980 { bool Get(); };                                    // 0x00b5c980
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };         // 0x00ce6950
+void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);       // 0x00ba4e60
+void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);       // 0x00ba4520
+struct WStr_s0042_92a0 { WStr_s0042_92a0* Append(const unsigned short* begin, const unsigned short* end); };  // 0x00429580
 u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
-u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
-s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
-extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx) throw(...);              // 0x00bd7e20
-s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
-u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
-void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
-u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
-u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
-u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
-void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
-void* __fastcall FUN_00ce6950(void* self, void* edx);              // 0x00ce6950 cStarRecordRef::GetCommContext
+extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self) throw(...);              // 0x00bd7e20
+namespace SP { void* GetActivePlanet(); }                        // 0x01021260 GetActivePlanet
 void* __fastcall FUN_00e30d20(void* self, void* edx, void* a);              // 0x00e30d20
-void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
-void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
-void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
-void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
+namespace ba5650 { void* SetBeingPlaced(TelemetrySource* veh, int a); }  // 0x00ba57a0
 extern "C" void* __cdecl GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
-void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
-void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -72,7 +81,7 @@ struct WStr {
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
 };
-extern short gEmptyString16[];                                  // 0x01667bac
+extern wchar_t gEmptyString16[];
 struct WStrVec {
     WStr* mpBegin;
     WStr* mpEnd;
@@ -131,26 +140,26 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   char* veh = (char*)id;
   SP::cGameNounManager* nm2 = SP::NounManager();
   SP::cCivilization* civ = nm2->GetPlayerCivilization();
-  void* cityCiv = FUN_00bd9bf0(veh, 0);
+  void* cityCiv = ((cCity_s00bd_9bf0*)veh)->GetCivilization();
   u8 b = FUN_00bf19c0(civ, 0, cityCiv);
   if (b != 0) {
     FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s4.c_str(), 0x51b4174, 0);
   }
 
-  u8 c1 = FUN_00bdb200(veh, 0, empire);
+  u8 c1 = ((cCity_s00bd_a190*)veh)->HasTradePartnerCiv(empire);
   bool tryGive = true;
   bool setColor = true;
   if (c1 == 0 || *(s32*)(veh + 0x75c) != empire) {
     u8 c2 = ((SP::cCity*)veh)->ReadyToBuy(empire);
     if (c2 == 0) {
       tryGive = false;
-      u8 c3 = FUN_00bdb200(veh, 0, empire);
+      u8 c3 = ((cCity_s00bd_a190*)veh)->HasTradePartnerCiv(empire);
       if (c3 != 0) {
         setColor = false;
       } else {
         SP::cGameNounManager* nm3 = SP::NounManager();
         SP::cCivilization* civ2 = nm3->GetPlayerCivilization();
-        s32 n = FUN_00bf01f0(civ2, 0, 2, 0);
+        s32 n = ((CStub*)civ2)->FUN_00bf01f0(2, 0);
         if (n < 1) {
           setColor = false;
         } else {
@@ -173,7 +182,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     rgb[0] = *(u32*)0x01485720;
     rgb[1] = 0;
     rgb[2] = 0;
-    u32 col = (u32)FUN_00458a40(rgb);
+    u32 col = (u32)ColorRGBToU32((const float *)rgb);
     buttons->SetItemTextColor(0x37e95bb, col);
   }
           }
@@ -192,7 +201,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
   char* beg = (char*)vec[0];
   char* end = (char*)vec[1];
   if (beg == end) {
-    FUN_00ad92d0(vec, 0);
+    ((ObjVec_s00ad_92d0*)vec)->Destroy();
     return 0;
   }
   s32 counts[10];
@@ -215,13 +224,13 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     counts[idx]++;
     char* v = *(char**)(p + 0x10c);
     s32 pid = ((s32(__thiscall*)(void*))(*(void***)v)[0x84 / 4])(v);
-    u8 ok = FUN_00ca8340(noun, 0, (void*)pid);
+    u8 ok = ((Simulator::cVehicle_s00ca_75e0*)noun)->FUN_00ca8340((cCity_s00ca_75e0*)pid);
     if (ok != 0) {
       bool counted = true;
       if (*(s32*)(noun + 0xb1c) == 1) {
         char* v2 = *(char**)(p + 0x10c);
         s32 cid = ((s32(__thiscall*)(void*))(*(void***)v2)[0x84 / 4])(v2);
-        float* pos = (float*)FUN_00fa0e00((void*)cid, 0);
+        float* pos = (float*)((cCity_s00fa_0e00*)cid)->GetLocation();
         if (pos[0] == *(float*)0x0169b490 &&
             pos[1] == *(float*)0x0169b494 &&
             pos[2] == *(float*)0x0169b498) {
@@ -247,7 +256,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce33, (const wchar_t*)0x01477d90);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95b9, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95b9, ColorRGBToU32((const float *)rgb));
     } else {
       SP::cString cs(0xbeb528cb, 0x4d18ff4, (const wchar_t*)0x01477d70);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
@@ -259,9 +268,9 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce86, (const wchar_t*)0x01477d30);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95ba, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95ba, ColorRGBToU32((const float *)rgb));
     } else {
-      u8 c = FUN_00bd7f30_00bd7e20(city, 0);
+      u8 c = FUN_00bd7f30_00bd7e20(city);
       if (c == 0) {
         SP::cString cs(0xbeb528cb, 0x6776ca9, (const wchar_t*)0x01477c90);
         FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
@@ -277,9 +286,9 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563cec2, (const wchar_t*)0x01477c40);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95bc, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95bc, ColorRGBToU32((const float *)rgb));
     } else {
-      s32 r = FUN_00bdb280(city, 0, best);
+      cCity_s00bd_a190* r = ((cCity_s00bd_a190*)city)->FindTradePartnerCity(best);
       if (r == 0) {
         SP::cString cs(0xbeb528cb, 0x4d1912c, (const wchar_t*)0x01477c0c);
         FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
@@ -297,7 +306,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       ((void(__thiscall*)(void*))(*(void***)sp)[0xc0 / 4])(sp);
     }
   }
-  FUN_00ad92d0(vec, 0);
+  ((ObjVec_s00ad_92d0*)vec)->Destroy();
   return (u8)(anySet ? 0 : 1);
 }
 
@@ -307,7 +316,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
   char* p = (char*)self;
   char* param2 = (char*)arg;
   ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x68);
-  FUN_00b7d390(*(void**)(p + 0x68), 0);
+  FUN_00b7d390(*(int**)(p + 0x68));
 
   u32 vec[3];
   vec[0] = 0; vec[1] = 0; vec[2] = 0;
@@ -316,7 +325,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
   char* beg = (char*)vec[0];
   char* end = (char*)vec[1];
   if (beg == end) {
-    FUN_00ad92d0(vec, 0);
+    ((ObjVec_s00ad_92d0*)vec)->Destroy();
     return 0;
   }
   p[0x11c] = (char)param2;
@@ -329,7 +338,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     if (sp != 0) {
       noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
     }
-    u8 c = CanTargetCity(noun, 0, *(void**)(p + 0x11c));
+    u8 c = ((CStub*)noun)->CanTargetCity(*(VehicleFields**)(p + 0x11c));
     if (c != 0) {
       counts[*(s32*)(noun + 0xb20)]++;
     }
@@ -346,12 +355,12 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       strbuf[0] = 0x01667bac;
       strbuf[1] = 0x01667bac;
       strbuf[2] = 0x01667bae;
-      float price = (float)FUN_00bf06d0(city, 0, param2);
+      float price = (float)((CStub*)city)->FUN_00bf06d0((int)param2);
       SP::cString cs(0xbeb528cb, 0x6a56b8f, (const wchar_t*)0x01477de0);
       const wchar_t* txt = cs.c_str();
       const wchar_t* txtEnd = txt;
       while (*txtEnd) txtEnd++;
-      WStrAppend(strbuf, 0, txt, txtEnd);
+      ((WStr_s0042_92a0*)strbuf)->Append((const unsigned short*)txt, (const unsigned short*)txtEnd);
       wchar_t out[0x40];
       out[0] = 0;
       u32 fmtArg = 0;
@@ -363,15 +372,15 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       eastl::basic_string<wchar_t, eastl::allocator>* fmtdStr =
           (eastl::basic_string<wchar_t, eastl::allocator>*)fmtd;
       fmtdStr->sprintf((const wchar_t*)0x01477dd0, out);
-      WStrAppend(strbuf, 0, (const void*)fmtd[0], (const void*)fmtd[1]);
+      ((WStr_s0042_92a0*)strbuf)->Append((const unsigned short*)fmtd[0], (const unsigned short*)fmtd[1]);
 
       FUN_00b7d2e0(*(void**)(p + 0x68), 0, (short*)strbuf[0], 0x51b40a4, 0);
       SP::cGameNounManager* nm2 = SP::NounManager();
       SP::cCivilization* civ = nm2->GetPlayerCivilization();
-      float money = (float)FUN_00bef6d0(civ, 0);
+      float money = (float)((SP::cCivilization_s00be_eb70*)civ)->GetMoney();
       if (money < price) {
         u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-        buttons->SetItemTextColor(0x51b40a4, FUN_00458a40(rgb));
+        buttons->SetItemTextColor(0x51b40a4, ColorRGBToU32((const float *)rgb));
       }
       anySet = 0;
     }
@@ -383,7 +392,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       ((void(__thiscall*)(void*))(*(void***)sp)[0xc0 / 4])(sp);
     }
   }
-  FUN_00ad92d0(vec, 0);
+  ((ObjVec_s00ad_92d0*)vec)->Destroy();
   return (u8)(anySet ? 0 : 1);
 }
 
@@ -404,30 +413,30 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     if (param2 != 0) {
       veh = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x1007ae63);
     }
-    void* planet = FUN_01021260();
+    void* planet = SP::GetActivePlanet();
     if (veh != 0) {
       void* v = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-      u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
+      u8 scanned = ((PlanetCls*)planet)->IsSpeciesScanned(v);
       if (scanned == 0) {
-        void* ctx = ((void*(__cdecl*)(void* self))FUN_00ce6950)((char*)planet + 0x13c);
+        void* ctx = ((cStarRecordRef_s00ce_6950*)((char*)planet + 0x13c))->GetCommContext();
         SP::cTerrainEditor* nm = (SP::cTerrainEditor*)SP::NounManager();
         SP::cTerrainSphere* ts = nm->GetCurrentTerrainSphere();
         void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
         u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
         *slot = 1;
-        void* x = FUN_00ba57a0(veh, 1);
+        void* x = ba5650::SetBeingPlaced((ba5650::TelemetrySource *)veh, 1);
         ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))SP::VignetteManager)(x));
       }
       s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
-      void* planet2 = FUN_01021260();
-      ((u8(__cdecl*)(void* self,void* a))FUN_00c74550)(planet2, &id);
+      void* planet2 = SP::GetActivePlanet();
+      ((PlanetCls*)planet2)->FUN_00c74550((unsigned int*)&id);
     }
     u32 vec[3];
     vec[0] = 0; vec[1] = 0; vec[2] = 0;
     char* tc = (char*)SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*))(*(void***)tc)[0x5c / 4])(tc, vec);
-    ((void(__thiscall*)(void*))FUN_00b7d390)(*(void**)(p + 0x5c));
+    FUN_00b7d390(*(int**)(p + 0x5c));
     p[0x110] = (char)veh;
     p[0x10c] = (char)veh;
     if (vec[0] != vec[1]) {
@@ -435,17 +444,16 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     }
     FUN_00ce8160(p, 0);
     void* gui = SP::GonzagoSystem();
-    u8 c = ((u8(__cdecl*)(void* self))FUN_00b5c980)(gui);
+    u8 c = ((C_00b5c980*)gui)->Get();
     if (c != 0) {
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          vec, 0, 0, 0);
+      ((SP::cString*)vec)->SP::cString::cString(0u, 0u, (const wchar_t*)0);
       ((void(__cdecl*)(void* self,void* str))FUN_00b7d2e0)(*(void**)(p + 0x5c), (void*)0x01477ad0);
     }
     void* veh2 = *(void**)(p + 0x10c);
     s32 r2 = veh2 ? ((s32(__thiscall*)(void*))(*(void***)veh2)[0x84 / 4])(veh2) : 0;
     if (r2 != 0) r2 += 0x120;
     ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x5c), (void*)r2, 1);
-    ((void(__cdecl*)(void* self))FUN_00ad92d0)(vec);
+    ((ObjVec_s00ad_92d0*)vec)->Destroy();
   } else if (b == 0xb) {
     if (param2 != 0) {
       char* obj = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x403df5f);

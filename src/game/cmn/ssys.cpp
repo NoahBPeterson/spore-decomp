@@ -4,14 +4,14 @@
 
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 struct VoiceList {  // defined in cmn/system.cpp
-    void* getOrCreate();  // 0x0112ce00
+    void* GetVoiceList();  // 0x0112ce00
 };
 int F_0113ee40(unsigned int*);  // 0x0113ee40
 int F_0113eda0(unsigned int*);  // 0x0113eda0
 
 // unnamed retail callees and globals (address in the comment)
-extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
@@ -19,7 +19,6 @@ extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
@@ -31,11 +30,12 @@ class NodeList
 public:
 	Node* insert(Node*);             // 0x0112cd60
 };
+namespace s0112be40 { struct System { void Lock(); void Unlock(); }; }
 class SndSysObj
 {
 public:
-	void Lock(void);                 // 0x0112c600
-	void Unlock(void);               // 0x0112c620
+	void Lock(void) { ((s0112be40::System*)this)->Lock(); }
+	void Unlock(void) { ((s0112be40::System*)this)->Unlock(); }
 	bool FUN_0112c640(int);          // 0x0112c640
 	void FUN_0112ccc0(int, void*);   // 0x0112ccc0  __thiscall, ret 8
 };
@@ -59,7 +59,7 @@ int __cdecl Voice_CreateInstance(int code);  // 0x01133050 (stays in the slice: 
 // @ 0x01133120
 int __cdecl Snd9_System_Init(int param_1)
 {
-	SndSysObj* sys = (SndSysObj*)g_sysObj;
+	SndSysObj* sys = (SndSysObj*)((void*)rw::audio::core::gSystem);
 	if (g_16e7c1c != 1)
 	{
 	sys->Lock();
@@ -85,7 +85,7 @@ int __cdecl Snd9_System_Init(int param_1)
 	F_0113ee40((unsigned int*)dev);
 	SNDSYSI_init();
 	sys->Lock();
-	NodeList* list = ((NodeList*)((VoiceList*)sys)->getOrCreate());
+	NodeList* list = ((NodeList*)((VoiceList*)sys)->GetVoiceList());
 	int u2 = (int)list->insert((Node*)FUN_011390a0());
 	int u4 = (int)list->insert((Node*)FUN_01138cf0());
 
@@ -102,7 +102,7 @@ int __cdecl Snd9_System_Init(int param_1)
 	d[1].f04 = u2;
 	d[1].f08 = 6;
 
-	Voice* voice = (Voice*)FUN_0112e720(0, 2, d, &out, g_sysObj);
+	Voice* voice = (Voice*)FUN_0112e720(0, 2, d, &out, ((void*)rw::audio::core::gSystem));
 	g_voice = voice;
 	*(const char**)((char*)voice + 0x14) = "Snd9 Service";
 

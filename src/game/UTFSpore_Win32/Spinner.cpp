@@ -10,6 +10,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include <math.h>
+extern "C" char vtbl_cEditorResource[];
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -80,17 +81,16 @@ class SpinnerDrawable { public:
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
-namespace EA { namespace UTFWin { class MultiHeapObject_s0095_0bb0 { public: static void operator_delete(void*); }; } }  // 0x951330 operator delete
+#include "EA/UTFWin/MultiHeapObject.h"
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
 #pragma intrinsic(sqrt)
-struct WinBase { void ctor962a10(); void dtor962740(); };
-struct Sw {                                     // EA::Stopwatch
-    void ctor(unsigned a, unsigned b);          // 0x0093a560
-};
-struct IWinSub {
-    void SetFlag(unsigned flag, unsigned char on);  // 0x00961760 EA::UTFWin::Window::SetFlag
+struct WinBase { void ctor962a10(); };
+class WindowLayout {                            // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
+public:
+    virtual ~WindowLayout();                               // 0x00962740
+    virtual void SetFlag(unsigned int flag, bool on);      // 0x00961760
 };
 struct WinSpinner {
     char   pad_00[0x20c];
@@ -123,9 +123,9 @@ class Stopwatch_s0098_5ad0 { public:
     uint64_t mnTotalElapsedTime;            // +0x08
     int      mnUnits;                       // +0x10
     float    mfCyclesToUnitsCoefficient;    // +0x14
-    int64_t GetElapsedTime();               // 0093A5E0 0x0093a5e0
-    void    Restart();                      // 00571E80 0x00571e80
-    void    SetBoolProperty();              // 0093A2E0
+    int64_t GetElapsedTime() { return (int64_t)((EA::Stopwatch*)this)->GetElapsedTime(); }
+    void    Restart() { ((EA::Stopwatch*)this)->Restart(); }
+    void    Stop() { ((EA::Stopwatch*)this)->Stop(); }
 };
 #pragma pack(pop)
 }
@@ -484,7 +484,7 @@ bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnMouseDown(float x, float y, in
 {
     (void)a3;
     if (button == 8) {
-        timer.SetBoolProperty();
+        timer.Stop();
         uint8_t c = (uint8_t)PickComponent(x, y);
         selComp = c;
         if (c != 0xff) {
@@ -519,7 +519,7 @@ bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnMouseUp(float x, float y, int 
         }
         selComp = 0xff;
         hlComp = (uint8_t)this->PickComponent(x, y);
-        timer.SetBoolProperty();
+        timer.Stop();
         ((SpinnerIWin*)((char*)this + 4))->Invalidate();
         return true;
     }
@@ -767,8 +767,8 @@ void* WinSpinner::Ctor()
     *(void**)((char*)self + 0x20c) = g_1444e90;
     _ReadWriteBarrier();
     unsigned char ff = 0xff;
-    Sw*     sw  = (Sw*)((char*)self + 0x230);
-    IWinSub* sub = (IWinSub*)((char*)self + 4);
+    EA::Stopwatch* sw = (EA::Stopwatch*)((char*)self + 0x230);
+    WindowLayout* sub = (WindowLayout*)((char*)self + 4);
     *(void**)((char*)self) = g_1445060;
     *(void**)((char*)self + 4) = g_1444f40;
     *(void**)((char*)self + 0x20c) = g_1444ee8;
@@ -781,15 +781,14 @@ void* WinSpinner::Ctor()
     *((unsigned char*)self + 0x225) = ff;
     *(void**)((char*)self + 0x228) = (void*)2;
     *((unsigned char*)self + 0x22c) = 1;
-    sw->ctor(0, 0);
+    sw->EA::Stopwatch::Stopwatch(0, false);
     *(void**)((char*)self + 0x248) = 0;
     FUN_011e073e((char*)self + 0x24c, 0, 0x30);
-    ((EA::Stopwatch*)sw)->SetUnits(4);
-    sub->SetFlag(8, 1);
+    sw->SetUnits(4);
+    sub->WindowLayout::SetFlag(8, true);
     return self;
 }
 
-extern "C" char g_13eb938[];
 
 // @ 0x00987470
 void* WinSpinner::ScalarDtor(unsigned flags)
@@ -802,10 +801,10 @@ void* WinSpinner::ScalarDtor(unsigned flags)
     void* p = self->mText;
     if (p)
         (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-    *(void**)((char*)self + 0x20c) = g_13eb938;
-    ((WinBase*)self)->dtor962740();
+    *(void**)((char*)self + 0x20c) = vtbl_cEditorResource;
+    ((WindowLayout*)self)->WindowLayout::~WindowLayout();
     if (flags & 1)
-        EA::UTFWin::MultiHeapObject_s0095_0bb0::operator_delete(self);
+        EA::UTFWin::MultiHeapObject::operator delete(self);
     return self;
 }
 

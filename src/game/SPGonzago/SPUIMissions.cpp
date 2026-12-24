@@ -166,7 +166,7 @@ struct IWindow {
     virtual int GetObjectId();                                     // 0x1c
     virtual void v20();                                            // 0x20
     virtual void v24();                                            // 0x24
-    virtual void v28();                                            // 0x28
+    virtual void v28(uint32_t color);                              // 0x28
     virtual void v2c();                                            // 0x2c
     virtual void v30();                                            // 0x30
     virtual void* GetExtent();                                     // 0x34
@@ -345,7 +345,7 @@ public:
     float mCardStartY;                          // 0x60
     uint8_t mPad64[0x90];                       // 0x64
     UI::TextZoomName* mpTextZoom;               // 0xf4
-    cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
+    void Load(uint32_t mode);                                          // 0x00e15a10
     ~cUIMissionCardPanel();
 };
 }  // namespace SP
@@ -4170,30 +4170,26 @@ void SP::cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
 // @ 0x00e15620
 void SP::cUIMissionCardPanel::UpdateScenarioWindows()
 {
-    IWindow* pMain = mpMainWin.mpObject;
-    pMain->FindWindowByID(0x7a15028, 1)->Show(1, 0);
-    pMain->FindWindowByID(0x7a15027, 1)->Show(1, 0);
-    pMain->FindWindowByID(0x7a15028, 1)->Show(1, 1);
+    mpMainWin.mpObject->FindWindowByID(0x7a15028, 1)->Show(1, 0);
+    mpMainWin.mpObject->FindWindowByID(0x7a15027, 1)->Show(1, 0);
+    mpMainWin.mpObject->FindWindowByID(0x7a15028, 1)->Show(1, 1);
 
-    ::cGameData* pGameData = (::cGameData*)FindGameData();
-    bool bShowAll = (pGameData->mModeState == 0);
+    ::cGameData* pGameData = *(::cGameData**)g_16c7aa4;
+    bool bShowAll = pGameData->mModeState == 0;
     cScenarioProgressBar* pProgress = pGameData->mpProgressBar;
-    int count = pProgress->GetCount();
-
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = pProgress->GetCount(); i < count; ++i) {
         if (pProgress->GetByte(i) == 0 && !bShowAll)
             continue;
         if (pProgress->GetKind(i) != 0)
             continue;
-        pMain->FindWindowByID(0x792dd06 + i, 1)->Show(1, 0);
-        pMain->FindWindowByID(0x7a286d0 + i, 1)->Show(1, 1);
+        mpMainWin.mpObject->FindWindowByID(0x792dd06 + i, 1)->Show(1, 0);
+        mpMainWin.mpObject->FindWindowByID(0x7a286d0 + i, 1)->Show(1, 1);
     }
 
     if (((UI::cScenarioPlayProgressBar_s00f1_8eb0*)pProgress)->GetProgressF() <= 0.0f) {
-        IWindow* pBar = pMain->FindWindowByID(0x754f66e, 1);
-        if (pBar != nullptr)
-            pBar = pBar->FindChild(0xf15f4bd);
-        pBar->v28();
+        IWindow* pBar = mpMainWin.mpObject->FindWindowByID(0x754f66e, 1);
+        IWindow* pText = pBar ? pBar->FindChild(0xf15f4bd) : 0;
+        pText->v28(0xffff0000);
     }
 }
 
@@ -4328,8 +4324,30 @@ cUIMissionCardPanel_s00e1_5910::~cUIMissionCardPanel_s00e1_5910()
 {
 }
 
+struct PropertyRef_00e15a10 {
+    Property* mp;
+    PropertyRef_00e15a10() : mp(0) {}
+    ~PropertyRef_00e15a10() { if (mp) mp->Release(); }
+    Property** AsOutParam()
+    {
+        if (mp) {
+            Property* const old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
+};
+static inline void ReadFloat_00e15a10(Property* list, uint32_t id, float& value)
+{
+    if (list) {
+        Property* p;
+        if (list->GetPropertyFrom(id, &p) && p->mType == 0xd)
+            value = *p->GetFloat();
+    }
+}
 // @ 0x00e15a10
-SP::cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee*/) throw()
+void SP::cUIMissionCardPanel::Load(uint32_t /*mode*/)
 {
     // the message-listener subobject lives at +0x24
     void* pListener = (this != nullptr) ? (void*)&mpMainWin : nullptr;
@@ -4344,19 +4362,12 @@ SP::cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the ca
             pServer->AddListener(pListener, g_147fdd0[i]);
     }
 
-    IPropertyContainer* pProperties = (IPropertyContainer*)SP::PropertyManager();
-    Property* pRoot = nullptr;
-    if (pProperties->GetProperty(0x5c770db7, &pRoot) && pRoot != nullptr) {
-        Property* pValue = nullptr;
-        if (pRoot->GetPropertyFrom(0xedf3b85e, &pValue) && pValue->mType == 0xd)
-            mCardSpacing = *pValue->GetFloat();
-        if (pRoot->GetPropertyFrom(0x59d87305, &pValue) && pValue->mType == 0xd)
-            mCardStartY = *pValue->GetFloat();
-        if (pRoot->GetPropertyFrom(0x296a0412, &pValue) && pValue->mType == 0xd)
-            mCardStride = *pValue->GetFloat();
+    PropertyRef_00e15a10 list;
+    if (((IPropertyContainer*)SP::PropertyManager())->GetProperty(0x5c770db7, list.AsOutParam())) {
+        ReadFloat_00e15a10(list.mp, 0xedf3b85e, mCardSpacing);
+        ReadFloat_00e15a10(list.mp, 0x59d87305, mCardStartY);
+        ReadFloat_00e15a10(list.mp, 0x296a0412, mCardStride);
     }
-    if (pRoot != nullptr)
-        pRoot->Release();
 }
 
 // @ 0x00e15b70
@@ -7486,25 +7497,27 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
     PlaceStripEdge(*pfX, *pfY, fOffset, pEdge, pfX, pfY, pFlag);
 }
 
+struct tVec_00e2eab0 {
+    float x, y, z;
+    tVec_00e2eab0() {}
+    tVec_00e2eab0(float a, float b, float c) : x(a), y(b), z(c) {}
+    tVec_00e2eab0(const tVec_00e2eab0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+inline tVec_00e2eab0 operator*(const tVec_00e2eab0& v, float s) { return tVec_00e2eab0(v.x * s, v.y * s, v.z * s); }
+inline tVec_00e2eab0 operator+(const tVec_00e2eab0& a, const tVec_00e2eab0& b) { return tVec_00e2eab0(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x00e2eab0
 void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_t nC, uint32_t nD, float fOffset)
 {
-    tArea vCamera;
-    tArea vDir;
-    ((SP::cViewer*)((tApp2*)SP::App())->v58())->GetCameraLocationInfo(0, 0, (cSPVector3*)&vCamera, (cSPVector3*)&vDir);
+    tVec_00e2eab0 vUnusedAxis;
+    tVec_00e2eab0 vDir;
+    ((SP::cViewer*)((tApp2*)SP::App())->v58())->GetCameraLocationInfo(0, 0, (cSPVector3*)&vDir, (cSPVector3*)&vUnusedAxis);
 
-    float fDistance = pWindow->v70();
-    fDistance *= g_kTenPercent;
-    if (fDistance <= gK_13eecd8)
+    float fDistance = pWindow->v70() * g_kTenPercent;
+    if (!(fDistance > gK_13eecd8))
         fDistance = gK_13eecd8;
 
-    tArea* pPos = (tArea*)pWindow->v2c();
-    tArea vOffset;
-    vOffset.x = vDir.x * fDistance + pPos->x;
-    vOffset.y = vDir.y * fDistance + pPos->y;
-    vOffset.z = vDir.z * fDistance + pPos->z;
-
-    FUN_00e2e990(&vOffset, fOffset, (tRectEdge*)nA, (float*)nB, (float*)nC, (uint32_t*)nD);
+    tVec_00e2eab0 p = *(tVec_00e2eab0*)pWindow->v2c();
+    FUN_00e2e990((tArea*)&(tVec_00e2eab0&)(p + vDir * fDistance), fOffset, (tRectEdge*)nA, (float*)nB, (float*)nC, (uint32_t*)nD);
 }
 
 // @ 0x00e2eba0

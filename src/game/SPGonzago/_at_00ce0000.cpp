@@ -5,6 +5,15 @@
 #include "SP/cGameData.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "sse_helpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/GonzagoAccessor.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
+extern float const kOne;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+void ScaleColorForKind(int, float, float, float, float *, float *, float *);
+void __stdcall drainNouns_7a40_s6b90(void *);
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 using SP::cGameData;
@@ -22,7 +31,6 @@ struct cTribeTokenTranslator {
     double GetValue188(int index);
     double GetValue19c(int index);
     double ComputeMass(struct cMassArg* arg);   // 0x00ce6a40
-    double ComputeDensity(struct cMassArg* arg);   // 0x00ce6960, thiscall ret 4
 };
 
 struct cTokenTranslatorFields {
@@ -49,7 +57,7 @@ extern "C" float gMassThreshold;                             // 0x015d9930
 extern "C" char g_1477a60[];
 
 // The retail ctor is defined in MoreSmallFunctions.cpp as ??0C_00b32470@@QAE@XZ.
-struct C_00b32470 { C_00b32470(); };
+struct CommSingletonBase { CommSingletonBase(); };
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -127,29 +135,26 @@ struct Obj {
 // ---- items moved from slice s00ce6960
 extern "C" float g_1471064;   // 0x01471064  (0.5)
 extern "C" float g_1477aac;   // 0x01477aac  speed threshold
-extern "C" float g_1485720;   // 0x01485720  default scale
+
 
 struct Mover_s00ce6960 {
     char  pad[0x554];
     float vx, vy, vz;         // +0x554
 };
 
-struct SpeedLimits_s00ce6960 {
+struct cScaleContext {
     float mLow;               // +0
     float mHigh;              // +4
     float mHorizontalMax;     // +8
-    float ComputeScale(const Mover_s00ce6960* m);
+    float GetCreatorScaleModifier(const Mover_s00ce6960* m);
 };
 
 // ---- items moved from slice s00cedff0
 extern "C" void  FUN_00ac7ab0();
-extern "C" void *FUN_00b3d2b0();
-extern "C" void  FUN_0093aa70();
-extern "C" void  FUN_00ac7a40();
-extern "C" char  g_sMathRandom;             // 0x01601760
-extern "C" char  g_dat015816b8;             // 0x015816b8
+
+
+extern "C" void* g_p15816b8;                // 0x015816b8
 extern "C" char  g_1478220[];               // 0x01478220
-extern "C" double FUN_009360d0();
 extern "C" double pow(double, double);
 extern "C" double sin(double);
 extern "C" float g_169cc10;  extern "C" float g_169cc14;  extern "C" float g_169cc18;
@@ -157,10 +162,7 @@ extern "C" float g_169cc1c;  extern "C" float g_169cc24;  extern "C" float g_169
 extern "C" float g_169cc2c;  extern "C" float g_169cc30;  extern "C" float g_169cc34;
 extern "C" float g_169cc38;  extern "C" float g_169cc3c;  extern "C" float g_1488874;
 extern "C" float g_13eb960;
-extern "C" void *FUN_00b3d2c0();
-extern "C" void *FUN_00b3d300();
 extern "C" void *FUN_00b25ca0();
-extern "C" void  FUN_004e7460();
 extern "C" char  FUN_007f2240();
 extern "C" float g_169cc0c;  extern "C" float g_169cc58;
 
@@ -199,7 +201,6 @@ struct VecObj_s00cee340 {
     void **mpBegin;   // +0x04
     void **mpEnd;     // +0x08
 };
-struct RngT_s00cee340 { u32 FUN_00a68fb0(u32 n); };
 
 struct Obj290_s00cee290 {
     u8  m_pad00[0x1c];
@@ -228,7 +229,7 @@ struct BundleList_s00cee380 {
     const_iterator begin() const { return mpBegin; }
     const_iterator end() const { return mpEnd; }
 };
-struct cGameBundleContainer_s00cee380 {
+struct EngSub34 {
     void** m_vtbl00;
     BundleList_s00cee380 mBundleList;
     float GetTotalAmount() const;
@@ -307,22 +308,13 @@ struct BundleList_s00cee650 {
         mpEnd->~AutoRefCount_s00cee650();
     }
 };
-struct cGameBundleContainer_s00cee650 {
+struct Cee650_s6b90 {
     void** m_vtbl00;
     BundleList_s00cee650 mBundleList;
     void RemoveItem(cGameBundle_s00cee650* bundle);
 };
 }
 
-struct SerT_s00cee3d0 {
-    void FUN_00692f90(void* self, void* list, u32 sig);
-    char FUN_00692900(void* stream);
-};
-struct cVarListSerializer_s00cee3d0 { u8 m_data[0xa14]; };
-struct Frame3d0_s00cee3d0 {
-    u32 m_signature;
-    cVarListSerializer_s00cee3d0 m_ser;
-};
 
 struct Vec3_s00cee630 {
     void **mpBegin;   // +0x04
@@ -385,21 +377,20 @@ struct VecObj18_s00cee7e0 {
 
 struct RefT_s00cee820 { void FUN_00c36230(void* o); };
 
-struct ObjT_s00cee920 { double FUN_00bd7d00(); };
-struct ObjT_s00ceed50 { double FUN_00bd7d00(); };
+struct City_s00bd_7d00 { float FUN_00bd7d00(); };
 
-struct RelMgrT_s00ceee30 {
-    int FUN_00d00a70(u32 a, u32 b, u32 c);
-    double FUN_00d00a10(u32 a, u32 b, u32 c);
+struct RelBook {
+    int GetRelLevel(unsigned int a, unsigned int b, int c);
+    double GetRel(u32 a, u32 b, u32 c);
 };
-struct CityT_s00ceee30 { void* FUN_00bd9bf0(); };
-struct CivT_s00ceee30 { char FUN_00bef8a0(); };
+struct cCity_s00bd_9bf0 { void* GetCivilization(); };
+struct cCivilization_s00be_eb70 { bool IsTimer108Elapsed(); };
 
 // @ 0x00ce6610
 extern "C" void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self) throw(...)
 {
     __assume(self != 0);
-    new (self) C_00b32470();
+    new (self) CommSingletonBase();
     self->mValue0c = 0;
     self->mValue10 = 0;
     self->mValue14 = 0;
@@ -421,9 +412,9 @@ double SP::cTribeTokenTranslator::GetValue19c(int index)
 }
 
 // @ 0x00ce6960
-float SpeedLimits_s00ce6960::ComputeScale(const Mover_s00ce6960* m)
+__declspec(noinline) float cScaleContext::GetCreatorScaleModifier(const Mover_s00ce6960* m)
 {
-    float scale = g_1485720;
+    float scale = kOne;
     float x = m->vx;
     float y = m->vy;
     float z = m->vz;
@@ -450,7 +441,7 @@ float SpeedLimits_s00ce6960::ComputeScale(const Mover_s00ce6960* m)
 // byte-exact here; the logic below is the original's.
 double SP::cTribeTokenTranslator::ComputeMass(SP::cMassArg* arg)
 {
-    double density = ComputeDensity(arg);
+    double density = ((cScaleContext*)this)->GetCreatorScaleModifier((const Mover_s00ce6960*)arg);
     const float* pValue = &mValue0c;
     if (SP::gMassThreshold > mValue0c)
         pValue = &SP::gMassThreshold;
@@ -531,7 +522,7 @@ void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a
     o->m_field20 = b;
     o->m_field1c = a;
     if (c > 0.0f) {
-        ((void(__thiscall *)(void *, float, BundleObj_s00cee2c0 *, u32))FUN_00ac7ab0)(FUN_00b3d2b0(), c, o, d);
+        ((void(__thiscall *)(void *, float, BundleObj_s00cee2c0 *, u32))FUN_00ac7ab0)(SP::BundleManager(), c, o, d);
     }
 }
 
@@ -550,14 +541,14 @@ void *__fastcall FUN_00cee340(VecObj_s00cee340 *v, void *edx)
     (void)edx;
 
     if (v->mpBegin != v->mpEnd) {
-        i = ((RngT_s00cee340*)(&g_sMathRandom))->FUN_00a68fb0((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
+        i = ((EA::Random::RandomLinearCongruential*)(&SP::sMathRandom))->RandomUint32Uniform((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
         return v->mpBegin[i];
     }
     return 0;
 }
 
 // @ 0x00cee380
-float SP::cGameBundleContainer_s00cee380::GetTotalAmount() const
+float SP::EngSub34::GetTotalAmount() const
 {
     float total = 0.0f;
     if (!mBundleList.empty()) {
@@ -572,15 +563,15 @@ void __fastcall FUN_00cee3d0(void *self, void *edx, void *stream)
 {
     void *a;
     void *b;
-    Frame3d0_s00cee3d0 frame;
+    u32 signature;
     (void)edx;
 
     a = ((void *(__thiscall *)(void *))(*(void ***)stream)[0x20 / 4])(stream);
-    frame.m_signature = 0x135b1e8;
+    signature = 0x135b1e8;
     b = ((void *(__thiscall *)(void *))(*(void ***)a)[0x18 / 4])(a);
-    ((char(__cdecl *)(void *, u32 *, u32, u32))FUN_0093aa70)(b, &frame.m_signature, 1, 0);
-    ((SerT_s00cee3d0*)(&frame.m_ser))->FUN_00692f90(self, &g_dat015816b8, 0x1a80d26);
-    ((SerT_s00cee3d0*)(&frame.m_ser))->FUN_00692900(stream);
+    ((char(__cdecl *)(void *, u32 *, u32, u32))EA::IO::WriteUint32)(b, &signature, 1, 0);
+    SP::cVarListSerializer ser(self, (SP::cDataSerializerGeneric*)&g_p15816b8, 0x1a80d26);
+    ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00cee4a0
@@ -651,7 +642,7 @@ void *__fastcall FUN_00cee630(VecObj18_s00cee630 *o, void *edx)
 }
 
 // @ 0x00cee650
-void SP::cGameBundleContainer_s00cee650::RemoveItem(cGameBundle_s00cee650* bundle)
+void SP::Cee650_s6b90::RemoveItem(cGameBundle_s00cee650* bundle)
 {
     if (mBundleList.empty())
         return;
@@ -683,8 +674,8 @@ void __fastcall FUN_00cee7e0(VecObj18_s00cee7e0 *o, void *edx)
     void *r;
     (void)edx;
 
-    r = FUN_00b3d2b0();
-    ((void(__thiscall *)(void *, void *))FUN_00ac7a40)(r, o);
+    r = SP::BundleManager();
+    ((void(__thiscall *)(void *, void *))drainNouns_7a40_s6b90)(r, o);
     if (o->m_owner18) {
         void *p = o->m_owner18;
         o->m_owner18 = 0;
@@ -735,7 +726,7 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
     (void)arg2;
     (void)arg4;
 
-    f = (float)(((ObjT_s00cee920*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
+    f = (float)(((City_s00bd_7d00*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
     v = (c - f * 0.5f) - g_169cc1c;
     *out = v;
     v = *out * g_169cc1c;
@@ -833,7 +824,7 @@ float __stdcall FUN_00ceeb80(float a, float b, float c)
 // @ 0x00ceec10
 void __stdcall FUN_00ceec10(u32 a1, float a2, float a3, float a4, u32 a5, u32 a6, u32 a7)
 {
-    ((void(__cdecl *)(u32, float, float, float, u32, u32, u32))FUN_004e7460)
+    ((void(__cdecl *)(u32, float, float, float, u32, u32, u32))ScaleColorForKind)
             (a1, a2, a3, a4, a5, a6, a7);
 }
 
@@ -847,8 +838,8 @@ int __stdcall FUN_00ceec50(void *unused)
 // @ 0x00ceed50
 void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
 {
-    float x = (float)((ObjT_s00ceed50*)a)->FUN_00bd7d00() * 0.01f;
-    float r = ((float(__thiscall *)(void *))FUN_009360d0)(&g_sMathRandom);
+    float x = (float)((City_s00bd_7d00*)a)->FUN_00bd7d00() * 0.01f;
+    float r = (float)SP::sMathRandom.RandomDoubleUniform();
     if (r < pow((double)x, 3.0) + 0.2)
         *out = 1;
     else
@@ -867,7 +858,7 @@ void __stdcall FUN_00ceedb0(float a, int *out)
 
     if (v > 0.0f) {
         v = (float)(g_1488874 + (double)v);
-        double r = ((double(__thiscall *)(void *))FUN_009360d0)(&g_sMathRandom);
+        double r = SP::sMathRandom.RandomDoubleUniform();
         if (r < (double)v) {
             *out = 1;
             return;
@@ -882,8 +873,8 @@ double __stdcall FUN_00ceee30(void *city, void *b)
     if (*(u8 *)((u8 *)b + 0x89) == 0) {
         u32 u4 = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
         u32 u5 = ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b);
-        void *rm = FUN_00b3d2c0();
-        int r = ((RelMgrT_s00ceee30*)rm)->FUN_00d00a70(u5, u4, 1);
+        void *rm = SP::RelationshipManager();
+        int r = ((RelBook*)rm)->GetRelLevel(u5, u4, 1);
         if (r <= 1)
             return 0.0;
     }
@@ -892,29 +883,29 @@ double __stdcall FUN_00ceee30(void *city, void *b)
         u8 *sub = (u8 *)city + 0x120;
         char c = ((char(__thiscall *)(void *))(*(void ***)sub)[0x58 / 4])(sub);
         if (c != 0) {
-            if (!((CivT_s00ceee30*)b)->FUN_00bef8a0())
+            if (!((cCivilization_s00be_eb70*)b)->IsTimer108Elapsed())
                 return 0.0;
             return 1.0;
         }
     }
 
     {
-        int r = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a70(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+        int r = ((RelBook*)(SP::RelationshipManager()))->GetRelLevel(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
         if (r >= 3)
             return 1.0;
         if (*(u8 *)((u8 *)b + 0x89) == 0 || r != 2)
             return 0.0;
 
         {
-            void *civ = ((CityT_s00ceee30*)city)->FUN_00bd9bf0();
+            void *civ = ((cCity_s00bd_9bf0*)city)->GetCivilization();
             if (*(u8 *)((u8 *)civ + 0x8a) != 0)
                 return 0.0;
         }
 
         {
-            float f = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+            float f = ((RelBook*)(SP::RelationshipManager()))->GetRel(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
 
-            void *nm = FUN_00b3d300();
+            void *nm = SP::NounManager();
             void **list = (void **)((void *(__thiscall *)(void *))FUN_00b25ca0)(nm);
             void **begin = (void **)list[0];
             void **end = (void **)list[1];
@@ -926,7 +917,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
                 u32 a = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
                 u32 bb = ((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi);
                 if (bb != a && pi != b && *(u8 *)((u8 *)pi + 0x8a) == 0) {
-                    double f2 = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+                    double f2 = ((RelBook*)(SP::RelationshipManager()))->GetRel(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
                     if ((double)f < f2)
                         return 0.0;
                 }
@@ -958,3 +949,19 @@ void __stdcall FUN_00ceefd0(float a, float *p2, float *p3)
     if (w < 0.0f)
         *p2 = 0.0f;
 }
+
+// Globals this file owns
+extern "C" float g_1477aac = 1.5258789e-05f;   // 0x01477aac
+extern "C" float g_169cc0c = 0;   // 0x0169cc0c
+extern "C" float g_169cc10 = 0;   // 0x0169cc10
+extern "C" float g_169cc14 = 0;   // 0x0169cc14
+extern "C" float g_169cc18 = 0;   // 0x0169cc18
+extern "C" float g_169cc1c = 0;   // 0x0169cc1c
+extern "C" float g_169cc24 = 0;   // 0x0169cc24
+extern "C" float g_169cc28 = 0;   // 0x0169cc28
+extern "C" float g_169cc2c = 0;   // 0x0169cc2c
+extern "C" float g_169cc30 = 0;   // 0x0169cc30
+extern "C" float g_169cc34 = 0;   // 0x0169cc34
+extern "C" float g_169cc38 = 0;   // 0x0169cc38
+extern "C" float g_169cc3c = 0;   // 0x0169cc3c
+extern "C" float g_169cc58 = 0;   // 0x0169cc58

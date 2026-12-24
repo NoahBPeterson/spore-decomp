@@ -82,20 +82,6 @@ struct CameraOps : public Camera {
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
 };
 
-// SP::cViewer methods with no dev-build name at these addresses (or a name another address claims) stay here
-struct cViewerOps : public cViewer {
-    float GetFovH();             // 0x007c4050
-    void BuildProjectionMatrix(cSPMatrix4& projection) const; // 0x007c42a0
-    void SetViewOffsetArgs(float a, float b); // 0x007c4ad0
-    void SetViewWindowArgs(float a, float b); // 0x007c4b00
-    void SetBasisPtr(void* basis); // 0x007c4d00
-    void SetCameraToWorldFromBasis(float* p); // 0x007c4d20
-    void CopyFromViewer(cViewerOps* src); // 0x007c5240
-    void SetViewAngle(float a);          // 0x007c5350
-    void SetViewAngleY(float a);         // 0x007c53d0
-    void SetViewWindowY(float x, float y); // 0x007c5440
-};
-
 struct VBi {
     void ReleaseSlot(int a, uint32_t b); // 0x011f38f0
 };
@@ -731,7 +717,7 @@ EA::RectT<int> SP::cViewer::GetViewport() const
 }
 
 // @ 0x007c4050
-float cViewerOps::GetFovH()
+float SP::cViewer::GetFovH()
 {
     float a = mCamera->m_viewWindow.y;
     if (mCamera->m_viewWindow.x != a)
@@ -797,7 +783,7 @@ static __forceinline void StoreNegativeProjectionDepth(float& output, float dept
 }
 
 // @ 0x007c42a0
-void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
+void SP::cViewer::BuildProjectionMatrix(cSPMatrix4& projection) const
 {
     const Camera* camera = mCamera;
     Memset32(reinterpret_cast<unsigned int*>(&projection), 0, sizeof(projection) / sizeof(unsigned int));
@@ -969,7 +955,7 @@ void SP::cViewer::SetViewport(EA::RectT<int> const & r)
 }
 
 // @ 0x007c4ad0
-void cViewerOps::SetViewOffsetArgs(float a, float b)
+void SP::cViewer::SetViewOffset(float a, float b)
 {
     Camera* c = mCamera;
     c->m_viewOffset.x = a;
@@ -978,7 +964,7 @@ void cViewerOps::SetViewOffsetArgs(float a, float b)
 }
 
 // @ 0x007c4b00
-void cViewerOps::SetViewWindowArgs(float a, float b)
+void SP::cViewer::SetViewWindow(float a, float b)
 {
     Camera* c = mCamera;
     c->m_viewWindow.x = a;
@@ -1039,20 +1025,33 @@ __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform
 }
 
 // @ 0x007c4d00
-__declspec(noinline) void cViewerOps::SetBasisPtr(void* basis)
+__declspec(noinline) void SP::cViewer::SetBasisPtr(void* basis)
 {
     ((BasisM*)basis)->Build((float*)this);
     SetTransform(mCameraToWorldTransform);
 }
 
-// @ 0x007c4d20
-__declspec(noinline) void cViewerOps::SetCameraToWorldFromBasis(float* p)
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3_007c4d20;
+static __forceinline cSPVector3 Negated(const Vec3_007c4d20& v)
 {
+    return cSPVector3(-v.x, -v.y, -v.z);
+}
+// @ 0x007c4d20
+__declspec(noinline) void SP::cViewer::SetCameraToWorldFromBasis(float* p)
+{
+    const cSPMatrix4& basis = *reinterpret_cast<const cSPMatrix4*>(p);
     cSPMatrix4 m;
-    m.xAxis.x = -p[0]; m.xAxis.y = -p[1]; m.xAxis.z = -p[2]; m.xAxis.w = 0.0f;
-    m.yAxis.x =  p[8]; m.yAxis.y =  p[9]; m.yAxis.z =  p[10]; m.yAxis.w = 0.0f;
-    m.zAxis.x =  p[4]; m.zAxis.y =  p[5]; m.zAxis.z =  p[6]; m.zAxis.w = 0.0f;
-    m.wAxis.x = p[12]; m.wAxis.y = p[13]; m.wAxis.z = p[14]; m.wAxis.w = 1.0f;
+    const cSPVector3 n = Negated((const Vec3_007c4d20&)basis.xAxis);
+    m.xAxis.x = n.x;
+    m.xAxis.y = n.y;
+    m.xAxis.z = n.z;
+    m.xAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.yAxis = (const Vec3_007c4d20&)basis.zAxis;
+    m.yAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.zAxis = (const Vec3_007c4d20&)basis.yAxis;
+    m.zAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.wAxis = (const Vec3_007c4d20&)basis.wAxis;
+    m.wAxis.w = 1.0f;
     SetTransform(m);
 }
 
@@ -1186,7 +1185,7 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
 }
 
 // @ 0x007c5240
-__declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
+__declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 {
     if (this == src) return;
     mTileRender = src->mTileRender;
@@ -1300,7 +1299,7 @@ __declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned sh
 }
 
 // @ 0x007c5350
-__declspec(noinline) void cViewerOps::SetViewAngle(float a)
+__declspec(noinline) void SP::cViewer::SetViewAngle(float a)
 {
     double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
     float one = g_one;
@@ -1318,7 +1317,7 @@ __declspec(noinline) void cViewerOps::SetViewAngle(float a)
 }
 
 // @ 0x007c53d0
-__declspec(noinline) void cViewerOps::SetViewAngleY(float a)
+__declspec(noinline) void SP::cViewer::SetViewAngleY(float a)
 {
     double arg = (double)g_tanScaleB * (double)g_tanScaleA * (double)a;
     mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
@@ -1334,7 +1333,7 @@ __declspec(noinline) void cViewerOps::SetViewAngleY(float a)
 }
 
 // @ 0x007c5440
-__declspec(noinline) void cViewerOps::SetViewWindowY(float x, float y)
+__declspec(noinline) void SP::cViewer::SetOrthoView(float x, float y)
 {
     mCamera->m_projectionType = Camera::PROJECTION_PARALLEL;
     Camera* cam = mCamera;

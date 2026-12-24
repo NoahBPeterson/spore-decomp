@@ -1,3 +1,6 @@
 0150ca00 kEditorModelTypes
 015da7d4 sInvalidNameChars
 015daa00 gEditorConfigGroup
+015da960 SP::EditorValidity::sLegalParts
+015da884 SP::EditorValidity::sLegalPaints
+015da7c4 SP::Editor::kDefaultValidationLevel

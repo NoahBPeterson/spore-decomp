@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7d00@@YAHPAH@Z  011f7d00  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7d00@@YAHPAH@Z  011f7d00  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

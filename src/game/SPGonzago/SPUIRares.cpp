@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIRares.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
@@ -12,6 +13,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/cString.h"
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void ShutdownCard();  // 0x00e18810
@@ -29,8 +32,9 @@ struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00663350(int);  // 0x00663350
     void ReloadCallback(void*, int, int, void*);  // 0x00663860
+    void* Ctor();  // 0x00663040
 };
-struct cGrid {  // defined in SPGonzago/_at_00e00000.cpp
+struct GridSub {  // defined in SPGonzago/_at_00e00000.cpp
     void* Init();  // 0x00e0a390
     void Destroy();  // 0x00e0a400
 };
@@ -41,7 +45,7 @@ namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
 // ---- items of slice s01064990 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint16_t gEmptyString16[];      // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
+extern wchar_t gEmptyString16[];       // 0x01667bac
 extern void* gVtbl0_0149c0e8[];
 extern void* gVtbl1_0149c0cc[];
 extern void* gVtbl2_0149c0c4[];
@@ -53,7 +57,6 @@ typedef int   (__thiscall *TcRi)(void*);
 typedef void* (__thiscall *TcRp)(void*);
 typedef void* (__thiscall *TcRpi)(void*, int);
 #define VTS(o, off) (*(void**)((char*)*(void**)(o) + (off)))
-void memcpy_11e0744(void*, const void*, unsigned int);
 class RefObj
 {
 public:
@@ -62,8 +65,7 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
-void*  PropertyManager_67de30();
-void   KillSetiEffects_435ed0(void* a, int id);
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 extern "C" void*  GetSystemAT() throw(...);
 class cString12;
 extern "C" bool   GetPropertyAsText(void* prop, int id, cString12* out) throw(...);
@@ -96,7 +98,6 @@ public:
 class CFeedList
 {
 public:
-    CFeedList* Construct();            // 0x00663040 (cSPUIFeedList::Ctor)
     void* FUN_00662a20(int a);
     void  FUN_00662c10(void* item);
     unsigned FUN_00664600();
@@ -117,7 +118,6 @@ public:
     void  Assign2_010652d0(const void* begin, const void* end);
     void  Reserve_01065270(uint32_t n);
     void  Init_6b5770(uint32_t a, int b, int c);
-    const wchar_t* GetText_6b55c0();
 };
 class cEmpire;
 struct Sub48
@@ -218,10 +218,6 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
   ((cUIMissionCardPanel*)p)->ShutdownA();
 }
 
-void* __cdecl FUN_008105b0();                 // 0x008105b0 cSPUILayout::FindWindowByID
-u8    __cdecl FUN_0082a140();                 // 0x0082a140 SFV::Create
-float __cdecl FUN_0082a4e0(void* self);       // 0x0082a4e0 SFV::GetScrollOffset
-void  __cdecl FUN_00663860();                 // 0x00663860 cSPUIFeedList::FUN_00663860
 
 // @ 0x01064760
 void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
@@ -236,8 +232,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   u32 local_8 = 0;
   (void)local_c; (void)local_8;
 
-  void* w = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x5f00928, 1, &local_10);
+  void* w = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00928, true);
   ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)((cPaletteGrid*)(p + 0x48), w);
 
   char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
@@ -249,9 +244,8 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     if (oldS != 0) (*(void(__thiscall**)(char*))(*(void***)oldS + 1))(oldS);
   }
 
-  ((u8 (__thiscall*)(void*, u32, int, int))FUN_0082a140)(*(void**)(p + 0xb8), 0xaef7d6ba, 1, 0);
-  void* win = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x51a37b9, 1, &local_10);
+  ((SFV*)*(void**)(p + 0xb8))->Create(0xaef7d6ba, true, 0);
+  void* win = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
   char* wc = (char*)win;
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 0))(wc);
@@ -264,7 +258,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     local_10 = *(u32*)&r[0];
     local_c = r[2];
     local_8 = *(u32*)&r[3];
-    float off = FUN_0082a4e0(*(void**)(p + 0xb8));
+    float off = ((SFV*)*(void**)(p + 0xb8))->GetScrollOffset();
     local_c += off;
     (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, &local_10);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xdc / 4))(sub, wc);
@@ -274,7 +268,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   }
 
   char* fl = (char*)operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
-  fl = fl ? (char*)((CFeedList*)fl)->Construct() : 0;
+  fl = fl ? (char*)((cSPUIFeedList*)fl)->Ctor() : 0;
   char* oldF = *(char**)(p + 0xd0);
   if (fl != oldF) {
     if (fl != 0) (*(void(__thiscall**)(char*))(*(void***)fl + 0))(fl);
@@ -283,10 +277,8 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   }
 
   char* fl2 = *(char**)(p + 0xd0);
-  void* ww = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x5f00660, 1, &local_10);
-  ((void(__thiscall*)(void*, u32, int, int))FUN_00663860)(fl2, 0xee896903, 1, 0);
-  (void)ww;
+  void* ww = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00660, true);
+  ((cSPUIFeedList*)fl2)->ReloadCallback(ww, 0xee896903, 1, 0);
   ((cSPUIFeedList*)fl2)->FUN_00663350(0);
   ((FeedList*)fl2)->FUN_00662920(0);
   if (wc != 0) {
@@ -340,7 +332,7 @@ cEmpire::cEmpire()
     mpVtbl2 = gVtbl2_0149c0c4;
     mb40 = 0;
     m44 = 0;
-    ((cGrid*)&m48)->Init();
+    ((GridSub*)&m48)->Init();
     mpSFV = 0;
     mpMsgServer = 0;
     mpIdentity = 0;
@@ -374,7 +366,7 @@ cEmpire::~cEmpire()
     }
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();
-    ((cGrid*)&m48)->Destroy();
+    ((GridSub*)&m48)->Destroy();
     ((cUIMissionCardPanel*)this)->DestroyMembers();
 }
 
@@ -386,7 +378,7 @@ void cEmpire::PopulateLeft_01064b60()
     if (m44 != 0)
     {
         SP::SpaceTrading();
-        void* pm = PropertyManager_67de30();
+        void* pm = SP::PropertyManager();
         if (res != 0)
         {
             void* old = res;
@@ -400,7 +392,7 @@ void cEmpire::PopulateLeft_01064b60()
     cString12 s1;
     bool ok1 = GetPropertyAsText(res, 0x3068d95d, &s1);
     if (ok1)
-        ((Tc1p)VTS(w1, 0x80))(w1, (void*)s1.GetText_6b55c0());
+        ((Tc1p)VTS(w1, 0x80))(w1, (void*)((SP::cString*)&s1)->c_str());
     ((Tc2ii)VTS(w1, 0x7c))(w1, 1, ok1 ? 1 : 0);
 
     void* w2 = mpLayout->FindWindowByID(0x51a37b9, 1);
@@ -409,7 +401,7 @@ void cEmpire::PopulateLeft_01064b60()
     if (ok2)
     {
         ((Tc2ii)VTS(w2, 0x7c))(w2, 1, 1);
-        ((Tc1p)VTS(w2, 0x80))(w2, (void*)s2.GetText_6b55c0());
+        ((Tc1p)VTS(w2, 0x80))(w2, (void*)((SP::cString*)&s2)->c_str());
         void* x = ((TcRpi)VTS(w2, 0x0c))(w2, 0xf15f4bd);
         ((Tc1i)VTS(x, 0x14))(x, 1);
     }
@@ -439,7 +431,7 @@ void cString12::Assign_01064d80(const void* begin, const void* end)
         mpCap   = gEmptyString16 + 1;
     }
     void* dst = mpBegin;
-    memcpy_11e0744(dst, begin, (unsigned int)(n * 2));
+    memcpy(dst, begin, (unsigned int)(n * 2));
     uint16_t* p = (uint16_t*)((char*)dst + n * 2);
     mpEnd = p;
     *p = 0;
@@ -462,8 +454,8 @@ cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
             unsigned newCap = (capLeft < 9) ? 8u : capLeft * 2;
             unsigned finalCap = (newCap < need) ? need : newCap;
             char* tail = (char*)(((int)mpEnd - (int)src) >> 1);
-            memcpy_11e0744(0, src, (unsigned)(int)tail);
-            memcpy_11e0744(tail, b, (unsigned)(added * 2));
+            memcpy(0, src, (unsigned)(int)tail);
+            memcpy(tail, b, (unsigned)(added * 2));
             char* endPos = tail + added * 2;
             *(uint16_t*)endPos = 0;
             mpBegin = 0;
@@ -472,7 +464,7 @@ cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
             return this;
         }
 
-        memcpy_11e0744((char*)mpEnd + 2, b + 2,
+        memcpy((char*)mpEnd + 2, b + 2,
                        (unsigned)(((int)e - ((int)b + 2)) >> 1) * 2);
         *(uint16_t*)((char*)mpEnd + added * 2) = 0;
         *(uint16_t*)mpEnd = *(uint16_t*)b;
@@ -495,7 +487,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
             void* sys = GetSystemAT();
             if (sys != 0)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
-            KillSetiEffects_435ed0(sys, 0x8821b509);
+            RecordEvent2((uint32_t)sys, 0x8821b509);
             return false;
         }
     }
@@ -510,7 +502,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
             void* sys = GetSystemAT();
             if (sys != 0)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
-            KillSetiEffects_435ed0(sys, 0x806318da);
+            RecordEvent2((uint32_t)sys, 0x806318da);
             empireFromB(this)->PopulateLeft_01064b60();
             void* sim = SP::MissionUI();
             ((VecHolder*)((SimSlot*)sim)->mpE30)->remove_head(v);

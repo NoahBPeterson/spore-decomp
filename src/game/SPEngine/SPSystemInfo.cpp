@@ -17,6 +17,8 @@ uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
 #include <intrin.h>
+struct EStr;
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 
 // ---- items of slice s006b8680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int DWORD;
@@ -34,33 +36,44 @@ extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" bool __cdecl FUN_006b82a0(char, uint32_t*);
-struct CBig;
-void __cdecl GetSystemInfo(CBig*);
+struct SystemInfoData;
+void __cdecl GetSystemInfo(SystemInfoData*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
+extern wchar_t gEmptyString16[];
+struct BasicString { BasicString* assign(const char* first, const char* last); };
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct EStr {
     const char* mpBegin;
     const char* mpEnd;
     const char* mpCapacity;
     void*       mpAllocator;
-    EStr();
-    EStr& assign(const char*, const char*);           // 0x454cb0
+    EStr() : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1) {}
+    EStr *assign(char const *b, char const *e) { return (EStr*)((BasicString*)this)->assign(b, e); }   // 0x454cb0
     EStr& assign(const char*);                        // 0x6a4380
     EStr& append(const char*, const char*);           // 0x455d60
-    EStr& sprintf(const char*, ...);                  // 0x472fe0 (cdecl, this pushed)
     EStr& append_sprintf(const char*, ...);           // 0x5f9450 (cdecl, this pushed)
     EStr& operator=(const EStr& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
 };
-struct CBig {
-    EStr    mStrings[9];
+struct SystemInfoData {
+    EStr    mComputerName;            // +0x00
+    EStr    mUserName;                // +0x10
+    EStr    mPlatform;                // +0x20
+    EStr    mOSName;                  // +0x30
+    EStr    mOSVersion;               // +0x40
+    EStr    mArchitecture;            // +0x50
+    EStr    mCPUVendor;               // +0x60
+    EStr    mFileVersion;             // +0x70
+    EStr    mModulePath;              // +0x80
     float   m90;
     int32_t m94;
     uint8_t m98, m99, m9a, m9b, m9c;
     uint8_t mPad[3];
     float   m0a0, m0a4, m0a8, m0ac;
-    CBig();
-    ~CBig();
-    CBig& operator=(const CBig&);
+    SystemInfoData();
+    ~SystemInfoData();
+    SystemInfoData& operator=(const SystemInfoData&);
 };
 struct OSVI {
     DWORD dwOSVersionInfoSize, dwMajorVersion, dwMinorVersion, dwBuildNumber, dwPlatformId;
@@ -82,15 +95,15 @@ struct MEMSTATEX {
 extern "C" __declspec(dllimport) DWORD __stdcall GetModuleFileNameA(HMODULE, char*, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalAlloc(DWORD, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
-DWORD __stdcall FUN_GetFileVersionInfoSizeA(const char*, DWORD*);                 // 0x11e170e
-int   __stdcall FUN_GetFileVersionInfoA(const char*, DWORD, DWORD, void*);        // 0x11e1708
-int   __stdcall FUN_VerQueryValueA(const void*, const char*, void**, DWORD*);     // 0x11e1702
+extern "C" DWORD __stdcall GetFileVersionInfoSizeA(const char*, DWORD*);                 // 0x11e170e
+extern "C" int __stdcall GetFileVersionInfoA(const char*, DWORD, DWORD, void*);        // 0x11e1708
+extern "C" int __stdcall VerQueryValueA(const void*, const char*, void**, DWORD*);     // 0x11e1702
 uint8_t* __cdecl StrIStr(uint8_t* hay, uint8_t* needle);                         // 0x92cc00
 float __cdecl GetWindowsCPUSpeed(void);                                           // 0x6b7b90
 bool  __cdecl FUN_006b80e0(void);
 bool  __cdecl FUN_006b8080(void);
 bool  __cdecl FUN_006b8180(void);
-extern CBig g_SystemInfoCache;   // 0x1605c98
+extern SystemInfoData g_SystemInfoCache;   // 0x1605c98
 template<int N> inline void SetLit(EStr& s, const char (&lit)[N]) { s.assign(lit, lit + (N - 1)); }
 inline void SetStr(EStr& s, const char* b) { s.assign(b, b + strlen(b)); }
 // ---- items of slice s006b8680 end
@@ -101,10 +114,10 @@ extern "C" __declspec(dllimport) int __stdcall GetUserNameW(wchar_t*, DWORD*);
 extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char*);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, const char*);
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE);
-void __cdecl GetSystemInfo(CBig*);
+void __cdecl GetSystemInfo(SystemInfoData*);
 extern "C" __declspec(dllimport) DWORD __stdcall GetModuleFileNameA(HMODULE, char*, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalAlloc(DWORD, DWORD);
-extern CBig g_SystemInfoCache;   // 0x1605c98
+extern SystemInfoData g_SystemInfoCache;   // 0x1605c98
 
 // ---- declarations for the system-detection helpers below ----
 typedef unsigned short WORD;
@@ -134,7 +147,6 @@ extern "C" void __cpuidex(int regs[4], int functionId, int subId);
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x922510
-void  __cdecl ApplyThreadAffinity(uint32_t* mask);                    // 0x921df0
 int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
 
 // ---- declarations for the functions moved from slice s006b7880 ----
@@ -235,7 +247,7 @@ int __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigne
     for (unsigned int i = 0, bit = 1; bit <= sysMask && bit != 0; i++, bit <<= 1) {
         if (SetThreadAffinityMask(GetCurrentThread(), bit) == 0)
             continue;
-        ApplyThreadAffinity(&apicTmp);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&apicTmp);
         __cpuid(regs, 1);
         uint8_t apic = (uint8_t)((uint32_t)regs[1] >> 24);
         coreId[i] = (uint8_t)(apic & (uint8_t)((0xffu << BitsFor(cores & 0xff)) ^ 0xffu));
@@ -247,7 +259,7 @@ int __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigne
     SetThreadAffinityMask(GetCurrentThread(), procMask);
     {
         uint32_t tmp = 0;
-        ApplyThreadAffinity(&tmp);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&tmp);
     }
 
     uint32_t seen[256];                // bitmask of the processors per signature
@@ -368,7 +380,7 @@ void SysInfo::Init(void)
 }
 
 // @ 0x006b8250
-uint32_t __cdecl FUN_006b8250(void)
+uint32_t __cdecl IsConfigFlagDisabled(void)
 {
     g_sysInfo.Init();
     DAT_01605ab0 = 1;
@@ -437,7 +449,7 @@ bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
 static inline const uint32_t& MaxR(const uint32_t& a, const uint32_t& b) { return a < b ? b : a; }
 
 // @ 0x006b8410
-uint32_t __cdecl FUN_006b8410(void)
+uint32_t __cdecl GetConfigSystemMetric(void)
 {
     g_sysInfo.Init();
     DAT_01605ab0 = 1;
@@ -449,24 +461,24 @@ uint32_t __cdecl FUN_006b8410(void)
 }
 
 // @ 0x006b8460
-CBig::CBig(void) : m90(1000.0f), m94(1),
+SystemInfoData::SystemInfoData(void) : m90(1000.0f), m94(1),
                    m98(0), m99(0), m9a(0), m9b(0), m9c(0),
                    m0a0(1000.0f), m0a4(1000.0f), m0a8(1000.0f), m0ac(1000.0f)
 {
 }
 
 // @ 0x006b8520
-CBig& CBig::operator=(const CBig& x)
+SystemInfoData& SystemInfoData::operator=(const SystemInfoData& x)
 {
-    mStrings[0] = x.mStrings[0];
-    mStrings[1] = x.mStrings[1];
-    mStrings[2] = x.mStrings[2];
-    mStrings[3] = x.mStrings[3];
-    mStrings[4] = x.mStrings[4];
-    mStrings[5] = x.mStrings[5];
-    mStrings[6] = x.mStrings[6];
-    mStrings[7] = x.mStrings[7];
-    mStrings[8] = x.mStrings[8];
+    mComputerName = x.mComputerName;
+    mUserName = x.mUserName;
+    mPlatform = x.mPlatform;
+    mOSName = x.mOSName;
+    mOSVersion = x.mOSVersion;
+    mArchitecture = x.mArchitecture;
+    mCPUVendor = x.mCPUVendor;
+    mFileVersion = x.mFileVersion;
+    mModulePath = x.mModulePath;
     m90 = x.m90;
     m94 = x.m94;
     m98 = x.m98;
@@ -482,7 +494,7 @@ CBig& CBig::operator=(const CBig& x)
 }
 
 // @ 0x006b8680
-void __cdecl GetSystemInfo(CBig* out)
+void __cdecl GetSystemInfo(SystemInfoData* out)
 {
     if (gSystemInfoCached) {
         *out = g_SystemInfoCache;
@@ -494,11 +506,11 @@ void __cdecl GetSystemInfo(CBig* out)
     wchar_t user[256];
     DWORD len = 0x100;
     if (GetComputerNameExA(3, host, &len) > 0)
-        SetStr(out->mStrings[0], host);
+        SetStr(out->mComputerName, host);
     len = 0x100;
     if (GetUserNameW(user, &len) > 0)
-        out->mStrings[1].sprintf("%ls", user);
-    SetLit(out->mStrings[2], "Windows on X86");
+        StrSprintf((BasicString8*)&out->mUserName, "%ls", user);
+    SetLit(out->mPlatform, "Windows on X86");
 
     OSVI osvi;
     memset(&osvi, 0, sizeof(osvi));
@@ -510,7 +522,7 @@ void __cdecl GetSystemInfo(CBig* out)
         FreeLibrary(hk);
     }
     if (GetVersionExA(&osvi)) {
-        EStr& os = out->mStrings[3];
+        EStr& os = out->mOSName;
         if (osvi.dwMajorVersion >= 6 || hasProductInfo) SetLit(os, "Windows Vista");
         else if (osvi.dwMajorVersion < 5) os.assign("Windows 98 or earlier");
         else if (osvi.dwMinorVersion == 0) os.assign("Windows 2000");
@@ -519,7 +531,7 @@ void __cdecl GetSystemInfo(CBig* out)
         os.append(", ", ", " + 2);
         os.append(osvi.szCSDVersion, osvi.szCSDVersion + strlen(osvi.szCSDVersion));
         sprintf(host, "%u.%u.%u", osvi.dwMajorVersion, osvi.dwMinorVersion, osvi.dwBuildNumber);
-        SetStr(out->mStrings[4], host);
+        SetStr(out->mOSVersion, host);
     }
 
     // CPUID leaf 0: the 12 vendor bytes come back in EBX, EDX, ECX (in that order).
@@ -534,11 +546,11 @@ void __cdecl GetSystemInfo(CBig* out)
     bool isIntel;
     if (!isAmd) isIntel = StrIStr((uint8_t*)vendor, (uint8_t*)"INTEL") != 0;
     else isIntel = false;
-    SetStr(out->mStrings[6], vendor);
+    SetStr(out->mCPUVendor, vendor);
 
     SYSINFO si;
     GetSystemInfo(&si);
-    EStr& arch = out->mStrings[5];
+    EStr& arch = out->mArchitecture;
     if (si.wProcessorArchitecture == 0) SetLit(arch, "arch=x86");
     else if (si.wProcessorArchitecture == 9) SetLit(arch, "arch=x86-64");
     else if (si.wProcessorArchitecture == 10) arch.assign("arch=x86 on x86-64");
@@ -567,18 +579,18 @@ void __cdecl GetSystemInfo(CBig* out)
     char path[260];
     DWORD n = GetModuleFileNameA(0, path, 0x104);
     if (n != 0 && n < 0x104)
-        SetStr(out->mStrings[8], path);
+        SetStr(out->mModulePath, path);
 
     DWORD dummy;
-    DWORD vsz = FUN_GetFileVersionInfoSizeA(path, &dummy);
+    DWORD vsz = GetFileVersionInfoSizeA(path, &dummy);
     if (vsz > 0) {
         void* data = LocalAlloc(0x40, vsz);
         if (data) {
             void* fixed;
             DWORD flen;
-            if (FUN_GetFileVersionInfoA(path, 0, vsz, data) && FUN_VerQueryValueA(data, "\\", &fixed, &flen)) {
+            if (GetFileVersionInfoA(path, 0, vsz, data) && VerQueryValueA(data, "\\", &fixed, &flen)) {
                 uint16_t* v = (uint16_t*)fixed;
-                out->mStrings[7].sprintf("%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
+                StrSprintf((BasicString8*)&out->mFileVersion, "%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
             }
             LocalFree(data);
         }
@@ -591,7 +603,7 @@ void __cdecl GetSystemInfo(CBig* out)
 uint32_t __cdecl FUN_006b8ca0(uint32_t drive)
 {
     if (gSystemInfoCached == 0) {
-        CBig temp;
+        SystemInfoData temp;
         GetSystemInfo(&temp);
     }
     if (DAT_01605d34 != 0) return 0x64e4c607;
@@ -601,3 +613,10 @@ uint32_t __cdecl FUN_006b8ca0(uint32_t drive)
 
 // globals this file uses, with the values the game starts with
 uint8_t DAT_01605d34 = 0;  // 0x01605d34
+
+// Globals this file owns
+SysInfo g_sysInfo;   // 0x01530ff4
+uint32_t DAT_01530ff8 = 1u;   // 0x01530ff8
+uint32_t DAT_01605aa8;   // 0x01605aa8
+uint8_t DAT_01605ab0;   // 0x01605ab0
+SystemInfoData g_SystemInfoCache;   // 0x01605c98

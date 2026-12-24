@@ -7,7 +7,7 @@
 ../src/game/cmn/system.cpp  ?execute@RtCommandHandler@@SAIPAUCompiledCmd@@@Z  0112ccd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?IsCommandComplete@AudioObject@@QAEXIM@Z  0112ccf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?freeSelf@AllocNode@@QAEXXZ  0112cdf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/system.cpp  ?getOrCreate@VoiceList@@QAEPAXXZ  0112ce00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/system.cpp  ?GetVoiceList@VoiceList@@QAEPAXXZ  0112ce00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?audio_allocNode@@YAPAIPAUSystem@@@Z  0112cdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?updateVoices@System@@QAEXXZ  0112c690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?find@NodeList@@QAEPAUNode@@I@Z  0112cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

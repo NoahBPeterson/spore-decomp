@@ -29,11 +29,8 @@
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern float const g_13ec4b8;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    float GetFovH();  // 0x007c4050
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -43,7 +40,6 @@ namespace EA { namespace IO { class IStream; } }
 extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
-extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
 bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
@@ -55,7 +51,9 @@ static const float kDegToRad = 0.017453292f;
 struct Matrix3 {
     float m[9];
 };
-Quaternion* __cdecl FUN_00472b80(Quaternion* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
+namespace rw { namespace math { namespace fpu {
+template <class T, int N> QuaternionTemplate<T, N>* QuaternionFromMatrix33(QuaternionTemplate<T, N>* out, const Matrix33Template<T, N>* m, float epsilon);   // 0x00472b80
+} } }
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
 extern "C" Quaternion g_kQuatIdent;               // 0x016389f8
 Matrix3 g_kMatrix3Identity;      // 0x01638b1c
@@ -132,10 +130,13 @@ struct FloatVec {
     FloatVec& operator=(const FloatVec& other);                   // out of line in retail (eastl::vector::operator=)
     float& operator[](size_type i) { return mpBegin[i]; }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    float& front() const { return *mpBegin; }
+    float& back() const { return *(mpEnd - 1); }
     void DoInsertValue(float* pos, const float& v);              // 0x00455660 (push_back slow path)
     void push_back(const float& v)
     {
-        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) float(v);
+        if (mpEnd < mpCapacity) ::new(mpEnd++) float(v);
         else DoInsertValue(mpEnd, v);
     }
     void erase_all()
@@ -171,7 +172,7 @@ struct AutoRefCountPL {
 
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);                         // 0x0059c190 (cdecl)
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
 extern "C" Quaternion* Slerp_005b2500(Quaternion* out, const Quaternion* a, const Quaternion* b, float t) throw(...);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
@@ -199,7 +200,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    void SetViewAngle(float degrees);           // 0x007c5350
 };
 
 // ---- the bases (retail: SP::cICameraController = EA::COM::IUnknown32 + EA::Messaging::IHandlerRC, then
@@ -470,27 +470,23 @@ void cSmoothCameraController::SetCurrentZoomLevel(int level)
     } else if (level >= (int)mZoomLevels.size()) {
         mCurrentZoomLevel = (int)mZoomLevels.size() - 1;
     }
-    float t = mZoomLevels.mpBegin[mCurrentZoomLevel];
-    float r = ConstrainDistanceAlongCurve(t);
-    mBufferedDistanceAlongCurve.mTarget = r;
-    unsigned int idx, idx2;
-    float& frac = *(float*)&level;   // codegen lever: the fraction lives in the argument slot
-    ZoomInterpolationParamsFromDistanceAlongCurve(&idx, &idx2, &frac, r);
-    float nearc = 1.0f;
-    float farc = 100.0f;
-    if ((int)mNearClipPlanes.size() == (int)mZoomLevels.size() && (int)mZoomLevels.size() == (int)mFarClipPlanes.size()) {
-        float n0 = mNearClipPlanes.mpBegin[idx];
-        float f0 = mFarClipPlanes.mpBegin[idx];
-        nearc = (mNearClipPlanes.mpBegin[idx + 1] - n0) * frac + n0;
-        farc = (mFarClipPlanes.mpBegin[idx + 1] - f0) * frac + f0;
+    float zoom = mZoomLevels.mpBegin[mCurrentZoomLevel];
+    float distance = ConstrainDistanceAlongCurve(zoom);
+    mBufferedDistanceAlongCurve.mTarget = distance;
+    unsigned int lower, upper;
+    float& fraction = *(float*)&level;   // codegen lever: the fraction lives in the argument slot
+    ZoomInterpolationParamsFromDistanceAlongCurve(&lower, &upper, &fraction, distance);
+    float nearClip = 1.0f;
+    float farClip = 100.0f;
+    if (mZoomLevels.size() == mNearClipPlanes.size() && mZoomLevels.size() == mFarClipPlanes.size()) {
+        nearClip = (mNearClipPlanes[lower + 1] - mNearClipPlanes[lower]) * fraction + mNearClipPlanes[lower];
+        farClip = (mFarClipPlanes[lower + 1] - mFarClipPlanes[lower]) * fraction + mFarClipPlanes[lower];
     }
-    mBufferedNearClip.mTarget = nearc;
-    mBufferedFarClip.mTarget = farc;
+    mBufferedNearClip.mTarget = nearClip;
+    mBufferedFarClip.mTarget = farClip;
     float fov = 1.0471976f;
-    if ((int)mZoomLevels.size() == (int)mFOVLevels.size()) {
-        float o0 = mFOVLevels.mpBegin[idx];
-        fov = (mFOVLevels.mpBegin[idx + 1] - o0) * frac + o0;
-    }
+    if (mFOVLevels.size() == mZoomLevels.size())
+        fov = (mFOVLevels[lower + 1] - mFOVLevels[lower]) * fraction + mFOVLevels[lower];
     mBufferedFOV.mTarget = fov;
 }
 
@@ -521,18 +517,18 @@ void cSmoothCameraController::SetCurrentDiscreteOrientation(int orientation)
 // @ 0x007dc1b0
 float cSmoothCameraController::Zoom() const
 {
-    if (mZoomLevels.mpBegin == mZoomLevels.mpEnd)
+    if (mZoomLevels.empty())
         return 1.0f;
-    float range = fabsf(mZoomLevels.mpBegin[0] - mZoomLevels.mpEnd[-1]);
+    float range = fabsf(mZoomLevels.front() - mZoomLevels.back());
     if (range == 0.0f)
         return 1.0f;
-    float t = mBufferedDistanceAlongCurve.mCurrent;
-    if (mZoomLevels.mpBegin[0] <= t && t != mZoomLevels.mpBegin[0])
+    float distance = mBufferedDistanceAlongCurve.mCurrent;
+    if (distance > mZoomLevels.front())
         return 0.0f;
-    float c = mZoomLevels.mpEnd[-1];
-    if (c <= t)
-        return 1.0f - (t - c) / range;
-    return 1.0f;
+    float farthest = mZoomLevels.back();
+    if (distance < farthest)
+        return 1.0f;
+    return 1.0f - (distance - farthest) / range;
 }
 
 // @ 0x007dc230
@@ -547,19 +543,29 @@ bool cSmoothCameraController::ZoomRange(float& lo, float& hi) const
     return true;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> SubjectVector;
+inline float SubjectSpeed(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline SubjectVector operator*(const SubjectVector& v, float s)
+{
+  SubjectVector r;
+  r.x = v.x * s;
+  r.y = v.y * s;
+  r.z = v.z * s;
+  return r;
+}
+inline SubjectVector operator+(const SubjectVector& a, const SubjectVector& b)
+{
+  SubjectVector r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
 // @ 0x007dc260
 void cSmoothCameraController::UpdateSubjectMotion(unsigned int)
 {
-    float z = mDraggedVelocity.z;
-    float y = mDraggedVelocity.y;
-    float x = mDraggedVelocity.x;
-    if (sqrtf(x * x + y * y + z * z) > 0.001f) {
-        float s = (float)mPositionInterpolationSteps;
-        cSPVector3 v;
-        v.x = mBufferedSubjectPosition.mCurrent.x + x * s;
-        v.y = mBufferedSubjectPosition.mCurrent.y + y * s;
-        v.z = mBufferedSubjectPosition.mCurrent.z + z * s;
-        SetBoundedCOIPosition(v);
+    if (SubjectSpeed(mDraggedVelocity) > 0.001f) {
+        SetBoundedCOIPosition(mBufferedSubjectPosition.mCurrent + mDraggedVelocity * (float)mPositionInterpolationSteps);
     } else {
         SetBoundedCOIPosition(mBufferedSubjectPosition.mTarget);
     }
@@ -668,7 +674,7 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
     axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
 
     Quaternion tmp;
-    Quaternion* q = FUN_00472b80(&tmp, (const Matrix3*)axes, 0.0f);
+    Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)axes, 0.0f);
     *orientation = *q;
 }
 
@@ -676,22 +682,16 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
 void cSmoothCameraController::OnUpdateTargetSet()
 {
     if (!mReadFromStream) {
-        float x = g_kVec3Zero3.x;
-        float y = g_kVec3Zero3.y;
-        float z = g_kVec3Zero3.z;
-        mBufferedSubjectPosition.mCurrent.x = x;
-        mBufferedSubjectPosition.mTarget.x = x;
-        mBufferedSubjectPosition.mCurrent.y = y;
-        mBufferedSubjectPosition.mTarget.y = y;
-        mBufferedSubjectPosition.mCurrent.z = z;
-        mBufferedSubjectPosition.mTarget.z = z;
+        cSPVector3 origin = g_kVec3Zero3;
+        mBufferedSubjectPosition.mCurrent = origin;
+        mBufferedSubjectPosition.mTarget = origin;
+        if (!mZoomLevels.empty()) {
+            mBufferedDistanceAlongCurve.mCurrent = mZoomLevels.front();
+            SetCurrentZoomLevel(mZoomLevels.size() / 2);
+        }
     }
-    if (mZoomLevels.mpBegin != mZoomLevels.mpEnd) {
-        mBufferedDistanceAlongCurve.mCurrent = *mZoomLevels.mpBegin;
-        SetCurrentZoomLevel((int)(((unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin)) >> 1));
-    }
-    mBufferedHeading.mCurrent = mOrientations.mpBegin[mCurrentOrientation];
-    mBufferedHeading.mTarget = mOrientations.mpBegin[mCurrentOrientation];
+    mBufferedHeading.mCurrent = mOrientations[mCurrentOrientation];
+    mBufferedHeading.mTarget = mOrientations[mCurrentOrientation];
     SetCurrentZoomLevel(mCurrentZoomLevel);
 }
 
@@ -752,7 +752,7 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
     m.m[8] = fy * rx - ry * fx;
 
     Quaternion tmp;
-    const Quaternion* q = FUN_00472b80(&tmp, &m, 0.0f);
+    const Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
     const Quaternion& r = mRelativeOrientation.mCurrent;
     Quaternion out;
     out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
@@ -978,13 +978,13 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         if (viewer->GetFarPlane() != farPlane)
             ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
-        if (((cViewerOps*)viewer)->GetFovH() != angle)
-            viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
+        if (((SP::cViewer*)viewer)->GetFovH() != angle)
+            ((SP::cViewer*)viewer)->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
 
         t.SetOffset(pos);
         Matrix3 rotMatrix;
-        t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        ((::cViewerOps*)viewer)->SetBasisPtr((void*)&(t));
+        t.SetRotation(*(Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotMatrix, rot));
+        ((SP::cViewer*)viewer)->SetBasisPtr(&(t));
     }
 }
 
@@ -1206,6 +1206,7 @@ void cSmoothCameraController::Reset()
     StopMotion();
 }
 
+static __forceinline void PushDeg(FloatVec& v, float deg) { float r = deg * kDegToRad; v.push_back(r); }
 // @ 0x007df230
 void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const FloatVec& maxDeg)
 {
@@ -1213,8 +1214,8 @@ void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const Float
     mMaxPitches.erase_all();
     int n = (int)minDeg.size();
     for (int i = 0; i < n; ++i) {
-        mMinPitches.push_back(minDeg.mpBegin[i] * kDegToRad);
-        mMaxPitches.push_back(maxDeg.mpBegin[i] * kDegToRad);
+        PushDeg(mMinPitches, minDeg.mpBegin[i]);
+        PushDeg(mMaxPitches, maxDeg.mpBegin[i]);
     }
 }
 

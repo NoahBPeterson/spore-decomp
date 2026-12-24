@@ -1,5 +1,5 @@
 // Functions near 0x00596fc0 whose own source file is not known yet.
-struct C_004786e0 { void FUN_004786e0(unsigned int, unsigned int); };
+namespace mig_0066f9f0 { namespace port_006707a0 { struct Id; }} struct IdVector { void DoInsertValue(mig_0066f9f0::port_006707a0::Id* position, const mig_0066f9f0::port_006707a0::Id& value); };
 
 extern "C" void __fastcall FUN_00596fc0(char* self, int edx_unused, int a4, int a8)
 {
@@ -52,7 +52,7 @@ extern "C" void __fastcall FUN_00596fc0(char* self, int edx_unused, int a4, int 
                 } else {
                     t1017 = (int)((int)&v_l16);
                     t1018 = (int)((int)(a4));
-                    ((C_004786e0*)(t1018))->FUN_004786e0((unsigned int)(t1015), (unsigned int)(t1017));
+                    ((IdVector*)(t1018))->DoInsertValue((mig_0066f9f0::port_006707a0::Id*)(t1015), *(const mig_0066f9f0::port_006707a0::Id*)(t1017));
                 }
             }
             t1003 = (int)(*(int*)((char*)(t1003) + 40));

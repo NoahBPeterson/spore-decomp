@@ -19,7 +19,7 @@
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?Update@VerbIcon_s005e3280@@QAE_NI@Z  005e3280  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?FUN_005e3d40@cSPEditorVerbIcon_s005e_2470@SP@@QAEXXZ  005e3d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?HandleMessage@cSPEditorVerbIcon_s005e_4190@SP@@UAE_NPAVIWindow_s005e_4190@UTFWin@EA@@PAX@Z  005e49c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorVerbIcon.cpp  ?LayoutLine@AbilityLayoutData@SP@@QAEMPAVIWindow@2@PBUKey@2@MI1PAVcString_s005d_fbb0@2@M@Z  005e04d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIcon.cpp  ?LayoutLine@AbilityLayoutData@SP@@QAEMPAVIWindow@2@PBUKey@2@MI1PAVcString@2@M@Z  005e04d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?UpdateLevelDisplay@cSPEditorVerbIcon_s005e_4190@SP@@UAEXM@Z  005e4c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ??0VerbTray@@QAE@XZ  005e0cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ??1VehicleTray@@QAE@XZ  005e0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,3 +28,4 @@
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?SetList@VehicleTray@@UAEXPAX@Z  005e1020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?LayoutAbilities@AbilityLayoutData@@QAEXPAVIEditorWidget@@_N@Z  005e0930  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?SetIcon@cSPEditorVerbIcon_s005e_16c0@SP@@QAEXPAVIWindow_s005e_16c0@UTFWin@EA@@UKey_s005e_16c0@ResourceMan@5@HH@Z  005e1b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIcon.cpp  ?SetArea@cSPEditorVerbIcon_s005e_2470@SP@@QAEXURectangle@Math@@@Z  005e2960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

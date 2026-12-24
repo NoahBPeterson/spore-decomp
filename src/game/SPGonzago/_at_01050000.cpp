@@ -33,8 +33,8 @@ typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
 using SP::cStarManager;
 using SP::cEmpire;
-struct cStarManager_s0105bfb0 {  // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
-    cEmpire* FUN_00ba9370(uint32_t empireID);
+struct cStarManager_s00ba_8830 {  // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+    int GetEmpireByID(unsigned int empireID);
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -397,7 +397,7 @@ namespace SP {
 cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
 }
 namespace SP {
-struct cStar_s0105_d790 { int GetType(); };                                               // 0x00c8b550
+struct cStar_s00c8_5a30 { int GetType(); };                                               // 0x00c8b550
 }
 namespace SP {
 class cSubsystem {
@@ -673,7 +673,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!ListContains(vehicles, empireID))
             continue;
         ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = ((cStarManager_s0105bfb0*)SP::StarManager())->FUN_00ba9370(ship->GetPoliticalID());
+        cEmpire* empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ship->GetPoliticalID());
         if (!empire)
             continue;
         uint32_t soundID = 0;
@@ -771,7 +771,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
                   (kUnit.z * t - up.z) * c1 + up.z);
     p->SetUp(&newUp);
 
-    float sign = (((cStar_s0105_d790*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
+    float sign = (((cStar_s00c8_5a30*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
     float angle = (((1.0f - c2) * (kSpinMin * kSpinMax - kSpinMax) + kSpinMax) * mag * sign) * kHalf;
 
     float s = sinf(angle);

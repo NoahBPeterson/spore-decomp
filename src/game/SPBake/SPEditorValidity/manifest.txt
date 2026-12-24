@@ -5,13 +5,13 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea720@@YA?AUFlagWord@@HH@Z  004ea720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea920@@YAXHHH@Z  004ea920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004eb930  004eb930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004eb980@@YAXXZ  004eb980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?DumpPalettes@@YAXXZ  004eb980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?ExpandValidity@@YAXPAI@Z  004eba00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?InitializeValidityData@EditorValidity@SP@@YAXXZ  004ebe20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  _FUN_004edeb0  004edeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestMissingPacks@@YA_NHPAUFlags128@@@Z  004edeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004edf40  004edf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  _FUN_004ee3b0  004ee3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ee930@@YAHIH@Z  004ee930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestUnloadableBlocks@@YA_NPADPAUFlags128@@@Z  004ee3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ee930@@YAPAVcPropertyList_s00dd_85c0@@IPAUModel@@@Z  004ee930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _CheckRequiredParts  004efb20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestComplexity@@YA_NPAUcEditorModel_s004f_1350@@PAUValidityBits_s004f_1350@@@Z  004f1350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f3c40  004f3c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -29,17 +29,19 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestSize@@YA_NPAUcEditorModel_s004f_01f0@@PAUValidityBits_s004f_01f0@@@Z  004f01f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea780@@YAXHHPAUVSet@@H@Z  004ea780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004eda30@@YA_NPADHPAUFlags128@@@Z  004eda30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f2d40@@YAXPAUEntryG4f@@PAUIRef@@PAUBBoxG4f@@0@Z  004f2d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f2d40@@YAXPAUEntryG4f@@PAVcPropertyList_s00dd_85c0@@PAUBBoxG4f@@0@Z  004f2d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004e9ca0@@YAXPAUVec@@@Z  004e9ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ed320@@YA_NHPAUFlags128@@@Z  004ed320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestParents@@YA_NHPAUFlags128@@@Z  004ed320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f5720  004f5720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?GetListOfUnknownPartsAndPaints@@YA_NPBUKey@@PAUKeyVec@@1@Z  004f5c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?Attach@RWXform@@QAEDPAURenderObj@@HD@Z  004e9500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  _FUN_004ee560  004ee560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f2610  004f2610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?Call@RWXform@@QAEDPAUModelData@@HD@Z  004e9500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestScales@@YA_NPADPAUFlags128@@@Z  004ee560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestVehicleStatsInRange@@YA_NHPAUFlags128@@@Z  004f2610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f3c50@@YA_NHUBits128@@@Z  004f3c50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004e9fc0@@YAXHPAUVec@@H@Z  004e9fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?AddPaletteItems@@YAXPBVKey@ResourceMan@EA@@PAUVSet@@H@Z  004e9fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?init_15dacc8@@YAXXZ  01250330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?init_15dabcc@@YAXXZ  012503b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f3b40  004f3b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f2210  004f2210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestBudget@@YA_NHPAUFlags128@@@Z  004f2210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?Build@RWXform@@QAEXPAUModelData@@PAUAnchor@@ULimbVector@mig5ac950@@PAU45@PAULimbMatrix@@@Z  004e9050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?GetPlacement@RWXform@@QAEXAAULimbVector@mig5ac950@@AAULimbMatrix@@@Z  004e95e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -8,6 +8,10 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <string.h>
 #include <math.h>
+#include <new>
+extern wchar_t gEmptyString16[];
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -22,9 +26,7 @@ void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 using EA::Allocator::FixedAllocatorBase;
 
 // External runtime and engine helpers used by SPAudioAmbienceLayer.
-void  __cdecl EastlFree(void* ptr) throw();                                          // 0x00f47380
 void  __cdecl Memset32(void* dst, int value, int count);
-void* __cdecl MemCopyBytes(void* dst, const void* src, int bytes);                   // 0x011e0744
 extern "C" void  __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t handle,
                                  float x, float y, float z) throw(...);                         // 0x00571f80
 extern "C" void* __cdecl FUN_006abeb0(int size) throw(...);                                      // 0x006abeb0
@@ -44,7 +46,6 @@ void  __fastcall SetResponsePrimitiveSource(void* prim, uint32_t dummy, void* sr
 
 // Retail string literals & globals.
 extern char kSuffixUnderscoreXBegin[];   // 0x014530c8
-extern char kSuffixUnderscoreXEnd[];     // 0x014530ca
 char kSuffixDensityBegin[] = "_density";       // 0x014530bc "_density"
 extern char kSuffixDensityEnd[];         // 0x014530c4
 extern char kAxisYStr[];                 // 0x014335e8
@@ -57,10 +58,10 @@ static const float kZeroZ = 0.0f;        // 0x0166e118
 
 // Retail EA::Audio::IPrimitive vtable omits dev-only Name() at slot 7, shifting Value..Register
 // down by one slot and placing GetOwner() at +0x30 (see EA/Audio/IPrimitive.h).
-struct IAmbiencePrimitive {
+struct IRetailAudioPrimitive {
     virtual int AddRef();                                  // +0x00
     virtual int Release();                                 // +0x04
-    virtual ~IAmbiencePrimitive();                         // +0x08
+    virtual ~IRetailAudioPrimitive();                         // +0x08
     virtual void* AsInterface(uint32_t iid);               // +0x0c
     virtual bool Init();                                   // +0x10
     virtual bool Shutdown();                               // +0x14
@@ -78,16 +79,20 @@ struct IAmbienceAggregate {
     virtual int Release();                                 // +0x04
     virtual ~IAmbienceAggregate();                         // +0x08
     virtual void* AsInterface(uint32_t iid);               // +0x0c
-    virtual void AddPrimitive(IAmbiencePrimitive* prim);   // +0x10
+    virtual void AddPrimitive(IRetailAudioPrimitive* prim);   // +0x10
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);
-struct PrimitiveAggregateObj : IAmbiencePrimitive, IAmbienceAggregate {
+namespace EA { namespace Allocator {   // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+struct CoreBlock_s0092_6410;
+class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410*, unsigned int); };  // 0x00926650
+}}
+struct PrimitiveAggregateObj : IRetailAudioPrimitive, IAmbienceAggregate {
     uint8_t mPadding[0x64];
     int AddRef();
     int Release();
     static void* operator new(unsigned int size) { return AllocPrimitiveAggregate(size); }
-    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    static void  operator delete(void* ptr) { operator delete[]((void*)ptr); }
     PrimitiveAggregateObj(void* owner);
     void SetId(uint32_t key);
 };
@@ -128,7 +133,7 @@ struct IAudioSystemAT {
     virtual void Slot0A();                                 // +0x28
     virtual void DestroySoundHandle(uint32_t handle);      // +0x2c
     virtual void Slot0C();                                 // +0x30
-    virtual bool GetPrimitive(uint32_t key, IAmbiencePrimitive** outPrim); // +0x34
+    virtual bool GetPrimitive(uint32_t key, IRetailAudioPrimitive** outPrim); // +0x34
 };
 
 struct IMessageServer {
@@ -172,7 +177,6 @@ struct ISPAudioSystem {
 
 extern "C" IAudioSystemAT* __cdecl GetSystemAT() throw(...);                // 0x00a206f0 EA::Audio::GetSystemAT
 ISPApp*         __cdecl GetSPApp();                        // SP::App
-IMessageServer* __cdecl GetMessageServer();                // 0x00883860 EA::Messaging::GetServer
 
 struct AmbienceString {
     char* mpBegin;
@@ -211,6 +215,15 @@ struct AmbienceTagVector {
     AmbienceTag** mpCapacity;
 
     void DoInsertValue(AmbienceTag** pos, AmbienceTag** value); // 0x00a35610
+    void push_back(AmbienceTag* const& value)
+    {
+        if (mpEnd < mpCapacity) {
+            AmbienceTag** p = mpEnd++;
+            if (p != 0)
+                *p = value;
+        } else
+            DoInsertValue(mpEnd, (AmbienceTag**)&value);
+    }
 };
 
 struct AmbVec3 {
@@ -237,10 +250,10 @@ struct LerpVector3 {
 
 struct AmbRefPair {
     uint32_t first;
-    IAmbiencePrimitive* second;
+    IRetailAudioPrimitive* second;
 
     AmbRefPair() : first(0), second(0) {}
-    AmbRefPair(uint32_t k, IAmbiencePrimitive* p) : first(k), second(p)
+    AmbRefPair(uint32_t k, IRetailAudioPrimitive* p) : first(k), second(p)
     {
         if (second)
             second->AddRef();
@@ -252,17 +265,17 @@ struct AmbRefPair {
     }
     ~AmbRefPair()
     {
-        IAmbiencePrimitive* ref = *(IAmbiencePrimitive* volatile*)&second;
+        IRetailAudioPrimitive* ref = *(IRetailAudioPrimitive* volatile*)&second;
         if (ref)
             ref->Release();
     }
 };
 
 struct AmbAutoRef {
-    IAmbiencePrimitive* mpObject;
-    AmbAutoRef& operator=(IAmbiencePrimitive* ptr)
+    IRetailAudioPrimitive* mpObject;
+    AmbAutoRef& operator=(IRetailAudioPrimitive* ptr)
     {
-        IAmbiencePrimitive* old = mpObject;
+        IRetailAudioPrimitive* old = mpObject;
         if (ptr != old) {
             if (ptr)
                 ptr->AddRef();
@@ -290,7 +303,7 @@ struct AmbRefPairStorage {
     ~AmbRefPairStorage()
     {
         if (mpBegin)
-            EastlFree(mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 
@@ -306,7 +319,7 @@ struct PropertyMapNode {
     PropertyMapNode* mpNext;
 };
 
-struct AmbiencePropertyMap {
+struct HashBase {
     uint32_t mHeader;                                      // +0x00 (layer +0x8c)
     PropertyMapNode** mpBuckets;                           // +0x04 (layer +0x90)
     uint32_t mnBucketCount;                                // +0x08 (layer +0x94)
@@ -356,7 +369,7 @@ class cAmbienceLayer {
     uint32_t mPrimitivesReserved;                          // +0x84
     uint8_t mbEnabled;                                     // +0x88
     uint8_t mbMuted;                                       // +0x89
-    AmbiencePropertyMap mProperties;                       // +0x8c
+    HashBase mProperties;                       // +0x8c
     AmbienceString mLayerKey;                              // +0x26c
     bool mbInitialized;                                    // +0x27c
     uint32_t mPropIdX;                                     // +0x280
@@ -378,7 +391,7 @@ class cAmbienceLayer {
     void ProcessTags(AmbienceTagList* tagList, float dt);  // 0x00a35c40
     void EndUpdate();                                      // 0x00a35d20
     bool Shutdown();                                       // 0x00a35f70
-    void ConnectPrimitive(uint32_t key, IAmbiencePrimitive* primitive); // 0x00a36070
+    void ConnectPrimitive(uint32_t key, IRetailAudioPrimitive* primitive); // 0x00a36070
     bool ConfigurePrimitives();                            // 0x00a36250
     bool ReadTuningValues();                               // 0x00a36490
     bool Init();                                           // 0x00a36570
@@ -395,7 +408,7 @@ void cAmbienceLayer::UpdatePrimitives(float dt, int flags)
     int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
     for (int i = 0; i < count; ++i) {
         AmbRefPair* entry = &mPrimitives.mpBegin[i];
-        IAmbiencePrimitive* prim = entry->second;
+        IRetailAudioPrimitive* prim = entry->second;
         uint32_t key = entry->first;
         prim->Update(dt, flags);
         float value = prim->Value();
@@ -643,14 +656,14 @@ void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
             0xd1);
     } while (0);
     int headBytes = (int)pos - (int)mpBegin;
-    AmbienceTag** headCopy = (AmbienceTag**)MemCopyBytes(dst, mpBegin, headBytes);
+    AmbienceTag** headCopy = (AmbienceTag**)memcpy(dst, mpBegin, (unsigned int)headBytes);
     AmbienceTag** insertSlot = headCopy + (headBytes >> 2);
     if (insertSlot != 0)
         *insertSlot = *value;
     AmbienceTag** oldEnd = mpEnd;
-    AmbienceTag** tailCopy = (AmbienceTag**)MemCopyBytes(insertSlot + 1, pos, (int)oldEnd - (int)pos);
+    AmbienceTag** tailCopy = (AmbienceTag**)memcpy(insertSlot + 1, pos, (unsigned int)((int)oldEnd - (int)pos));
     if (mpBegin != 0)
-        EastlFree(mpBegin);
+        operator delete[]((void*)mpBegin);
     mpBegin = dst;
     mpEnd = tailCopy + (((int)oldEnd - (int)pos) >> 2);
     mpCapacity = dst + count;
@@ -662,14 +675,14 @@ void cAmbienceLayer::Destroy()
     mHandlerVptr = 0x014530ac;
     mRefCountVptr = 0x014530a8;
     if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
-        EastlFree(mLayerKey.mpBegin);
+        operator delete[]((void*)mLayerKey.mpBegin);
 
     mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
     void* buckets = mProperties.mpBuckets;
     mProperties.mnElementCount = 0;
     if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {
         if (buckets < mProperties.mpPoolBegin || mProperties.mpPoolEnd <= buckets) {
-            EastlFree(buckets);
+            operator delete[]((void*)buckets);
         } else {
             *(void**)buckets = mProperties.mpFreeList;
             mProperties.mpFreeList = buckets;
@@ -677,9 +690,9 @@ void cAmbienceLayer::Destroy()
     }
     mPrimitives.~AmbRefPairVec();
     if (mTags.mpBegin != 0)
-        EastlFree(mTags.mpBegin);
+        operator delete[]((void*)mTags.mpBegin);
     if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin != 0)
-        EastlFree(mName.mpBegin);
+        operator delete[]((void*)mName.mpBegin);
     if (mpConfig != 0)
         mpConfig->Release();
     mHandlerVptr = 0x013eb394;
@@ -720,8 +733,8 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
         new (mpEnd) AmbRefPair(*(mpEnd - 1));
         UninitCopyBackward(pos, mpEnd - 1, mpEnd);
         pos->first = pValue->first;
-        IAmbiencePrimitive* srcRef = pValue->second;
-        IAmbiencePrimitive* curRef = pos->second;
+        IRetailAudioPrimitive* srcRef = pValue->second;
+        IRetailAudioPrimitive* curRef = pos->second;
         if (srcRef != curRef) {
             if (srcRef != 0)
                 srcRef->AddRef();
@@ -751,14 +764,13 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
         AmbRefPair* newEnd = UninitCopyAmbRefPairs(pos, oldEnd, insertPos + 1);
         FUN_00621d10(pos, oldEnd, insertPos + 1);
         if (mpBegin != 0)
-            EastlFree(mpBegin);
+            operator delete[]((void*)mpBegin);
         mpBegin = dst;
         mpEnd = newEnd;
         mpCapacity = dst + newCap;
     }
 }
 
-extern char gEmptyString_00a35aa0[];      // 0x01667bac
 struct Vector3_00a35aa0 {
     float x, y, z;
     Vector3_00a35aa0(const Vector3_00a35aa0& other) : x(other.x), y(other.y), z(other.z) {}
@@ -800,7 +812,7 @@ struct String_00a35aa0 {
     char* mpEnd;
     char* mpCapacity;
     unsigned int mAllocator;
-    String_00a35aa0() : mpBegin(gEmptyString_00a35aa0), mpEnd(gEmptyString_00a35aa0), mpCapacity(gEmptyString_00a35aa0 + 1) {}
+    String_00a35aa0() : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1) {}
     ~String_00a35aa0();
 };
 struct Vector_00a35aa0 {
@@ -858,7 +870,7 @@ void cAmbienceLayer::BeginUpdate()
 {
     AmbienceTag** src = mTags.mpEnd;
     AmbienceTag** dst = mTags.mpBegin;
-    MemCopyBytes(dst, src, (int)mTags.mpEnd - (int)src);
+    memcpy(dst, src, (unsigned int)((int)mTags.mpEnd - (int)src));
     mTags.mpEnd = mTags.mpEnd - (src - dst);
     mTotalTagWeight = 0.0f;
     mDensity = 0.0f;
@@ -874,27 +886,20 @@ void cAmbienceLayer::ProcessTags(AmbienceTagList* tagList, float dt)
     audioSys.mpReal = SP::AudioSystem();
     ISPAudioListener* listener = audioSys.mpAudio->GetListener();
     float* listenerPos = listener->GetPosition();
-    AmbienceTag** tagEnd = tagList->mpEnd;
     AmbienceTag** tagIt = tagList->mpBegin;
+    AmbienceTag** tagEnd = tagList->mpEnd;
     for (; tagIt != tagEnd; ++tagIt) {
         AmbienceTag* tag = *tagIt;
         if (tag->mActive == 0)
             break;
+        const uint32_t id = tag->mTagId;
         float dx = tag->mX - listenerPos[0];
         float dy = tag->mY - listenerPos[1];
         float dz = tag->mZ - listenerPos[2];
         if (sqrt(dx * dx + (dy * dy + dz * dz)) < mRadius) {
             mTotalTagWeight += 1.0f;
-            if (tag->mTagId == mTagId) {
-                AmbienceTag** cur = mTags.mpEnd;
-                if (cur < mTags.mpCapacity) {
-                    mTags.mpEnd = cur + 1;
-                    if (cur != 0)
-                        *cur = tag;
-                } else {
-                    mTags.DoInsertValue(cur, &tag);
-                }
-            }
+            if (id == mTagId)
+                mTags.push_back(tag);
         }
     }
     mPositionLerp.Update(dt);
@@ -967,7 +972,7 @@ void AmbRefPairVec::PushBack(AmbRefPair* value)
 // @ 0x00a35f70
 bool cAmbienceLayer::Shutdown()
 {
-    IMessageServer* server = GetMessageServer();
+    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
     if (server)
         server->RemoveHandler(this, 0x3a127dc, -9999);
     mbInitialized = false;
@@ -981,7 +986,7 @@ bool cAmbienceLayer::Shutdown()
     }
     int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
     for (int i = 0; i < count; ++i) {
-        IAmbiencePrimitive* prim = mPrimitives.mpBegin[i].second;
+        IRetailAudioPrimitive* prim = mPrimitives.mpBegin[i].second;
         if (prim->GetOwner() == this)
             prim->Shutdown();
     }
@@ -1020,14 +1025,14 @@ struct AmbScopedRef {
 };
 
 // @ 0x00a36070
-void cAmbienceLayer::ConnectPrimitive(uint32_t key, IAmbiencePrimitive* primitive)
+void cAmbienceLayer::ConnectPrimitive(uint32_t key, IRetailAudioPrimitive* primitive)
 {
     int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
     AmbRefPairVec* vec = &mPrimitives;
     for (int i = 0; i < count; ++i) {
         AmbRefPair* entry = &vec->mpBegin[i];
         if (entry->first == key) {
-            IAmbiencePrimitive* existing = entry->second;
+            IRetailAudioPrimitive* existing = entry->second;
             if (existing) {
                 IAmbienceAggregate* agg = (IAmbienceAggregate*)existing->AsInterface(0x4e73a43a);
                 if (agg && existing->GetOwner() == this) {
@@ -1043,8 +1048,8 @@ void cAmbienceLayer::ConnectPrimitive(uint32_t key, IAmbiencePrimitive* primitiv
             IAmbienceAggregate* aggIface = aggPrim;
             aggIface->AddPrimitive(existing);
             aggIface->AddPrimitive(primitive);
-            IAmbiencePrimitive* newPrim = (IAmbiencePrimitive*)aggPrim;
-            IAmbiencePrimitive* old = entry->second;
+            IRetailAudioPrimitive* newPrim = (IRetailAudioPrimitive*)aggPrim;
+            IRetailAudioPrimitive* old = entry->second;
             if (newPrim != old) {
                 if (newPrim)
                     newPrim->AddRef();
@@ -1056,20 +1061,20 @@ void cAmbienceLayer::ConnectPrimitive(uint32_t key, IAmbiencePrimitive* primitiv
         }
     }
 
-    AmbScopedRef<IAmbiencePrimitive> primRef(primitive);
+    AmbScopedRef<IRetailAudioPrimitive> primRef(primitive);
     AmbRefPair pair(key, primRef);
     vec->PushBack(&pair);
 }
 
-struct ResponsePrimitive : IAmbiencePrimitive {
+struct RetailResponsePrimitive : IRetailAudioPrimitive {
     uint8_t mStorage[0x38c - 4];
 
     static void* operator new(size_t size) { return AllocResponsePrimitive(static_cast<int>(size)); }
     static void  operator delete(void* ptr, size_t size);   // 0x00a36f40
 
-    ResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
-    void SetCurve(void* data, int count);                  // 0x00a171c0
-    void SetSource(IAmbiencePrimitive* src);               // 0x00a37080
+    RetailResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
+    bool SetCurveData(float const* data, int count);           // 0x00a171c0
+    void SetPrimitive(IRetailAudioPrimitive* src);               // 0x00a37080
 };
 
 template <class T>
@@ -1132,22 +1137,22 @@ bool cAmbienceLayer::ConfigurePrimitives()
             }
         }
 
-        AmbienceAutoRef<ResponsePrimitive> responsePrim;
+        AmbienceAutoRef<RetailResponsePrimitive> responsePrim;
         if (curveKey != 0) {
             int curveCount;
             void* curveData;
             if (mpConfig->GetData(curveKey, &curveCount, &curveData)) {
-                responsePrim = new ResponsePrimitive(this);
-                responsePrim->SetCurve(curveData, curveCount >> 1);
+                responsePrim = new RetailResponsePrimitive(this);
+                responsePrim->SetCurveData((float const*)curveData, curveCount >> 1);
             }
         }
 
-        AmbienceAutoRef<IAmbiencePrimitive> sourcePrim;
+        AmbienceAutoRef<IRetailAudioPrimitive> sourcePrim;
         if (GetSystemAT()->GetPrimitive(sourceKey, sourcePrim.OutPtr())) {
             if (responsePrim) {
-                responsePrim->SetSource(sourcePrim);
+                responsePrim->SetPrimitive(sourcePrim);
                 responsePrim->Init();
-                sourcePrim = static_cast<IAmbiencePrimitive*>(responsePrim);
+                sourcePrim = static_cast<IRetailAudioPrimitive*>(responsePrim);
             }
             ConnectPrimitive(targetKey, sourcePrim);
         }
@@ -1187,7 +1192,7 @@ bool cAmbienceLayer::Init()
         return false;
     AmbienceString propName;
     propName.copyCtor(&mName);
-    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXEnd);
+    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXBegin + 2);
     mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
     mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
@@ -1197,11 +1202,11 @@ bool cAmbienceLayer::Init()
         ((BasicString*)&mName)->assign(propName.mpBegin, propName.mpEnd);
     propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
     mPropIdDensity = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    IMessageServer* server = GetMessageServer();
+    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
     if (server)
         server->AddHandler(this, 0x3a127dc);
     if ((propName.mpEnd - propName.mpBegin) > 1 && propName.mpBegin)
-        EastlFree(propName.mpBegin);
+        operator delete[]((void*)propName.mpBegin);
     return true;
 }
 
@@ -1216,7 +1221,7 @@ void* __cdecl AllocPrimitiveAggregate(int size)
                 gPrimitiveAggregateAllocator.mpHeadChunk = chunk->mpNext;
                 return chunk;
             }
-            added = gPrimitiveAggregateAllocator.AddCore(0, 0);
+            added = ((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gPrimitiveAggregateAllocator)->AddCore(0, 0);
         } while (added);
         return 0;
     }
@@ -1228,6 +1233,7 @@ char kAxisZStr[4] = { 122, 0, 0, 0 };  // 0x014335e4
 char kAxisYStr[44] = { 121, 0, 0, 0, 120, 0, 0, 0, 118, 0, 0, 0, 117, 0, 0, 0, 116, 0, 0, 0, 115, 0, 0, 0, 113, 0, 0, 0, 112, 0, 0, 0, 111, 0, 0, 0, 110, 0, 0, 0, 109, 0, 0, 0 };  // 0x014335e8
 char kSuffixDensityEnd[4];  // 0x014530c4
 char kSuffixUnderscoreXBegin[2] = { 95, 120 };  // 0x014530c8
+const Vector3_00a35aa0 gZeroVector_00a35aa0;   // 0x0166e110
 
 // @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a36250)

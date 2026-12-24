@@ -78,7 +78,6 @@ struct cHerdVector {
 class cEventLog {
 public:
     void SetStoryFlag(int nA, int nB);
-    void RemoveEvent();
 
     uint8_t mPad000[0x1b8];                     // 0x000
     uint8_t mnCount;                            // 0x1b8
@@ -145,7 +144,6 @@ public:
 };
 void* GetTargetPlanet(void* pMission);
 void SetStoryFlag(int nA, int nB);
-void* __stdcall GetObjectFromKey(void* pKey, int nMode);
 // ---- items of slice s00c54f90 end
 
 // ---- items of slice s00c562b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -183,9 +181,7 @@ struct cCity_s00c5_62b0;
 namespace SP {
 struct cSPSimulatorSpaceGame;
 }
-namespace SP {
-extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
-}
+extern wchar_t gEmptyString16[];                       // 0x01667bac
 namespace SP {
 }
 namespace SP {
@@ -227,15 +223,12 @@ struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
     virtual cProperty* GetPropertyRef(uint32_t key);                    // 0x28
 };
 }
-struct cSPUIEventLog {
-    bool EventDoNotAddToHistory(uint32_t id, uint32_t unused);   // 0x00dd67d0
-};
 namespace SP {
 ::SP::cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
 namespace {
-inline ::cSPUIEventLog* EventLogGlobal()
+inline SP::cSPUIEventLog* EventLogGlobal()
 {
-    return (::cSPUIEventLog*)SP::EventLog();
+    return (SP::cSPUIEventLog*)SP::EventLog();
 }
 }
 }
@@ -342,15 +335,15 @@ public:
     void* GetShipList();                               // 0x0108db30
 };
 }
+namespace SP { void* GetActivePlanet(); }
 namespace SP {
-cPlanet_s00c5_62b0* __cdecl FUN_01021260();                       // 0x01021260 active planet
+void *__cdecl SP::GetActivePlanet();                       // 0x01021260 active planet
 }
 struct cSPPlayerInventory {
     uint8_t pad000[0x74c];
     bool    mbInSpace;                                 // +0x74c
 };
 namespace SP {
-cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();      // 0x00ffbe50
 }
 namespace SP {
 class cScaleSource {
@@ -413,7 +406,7 @@ public:
     uint8_t      pad1e8[0x08];
 
     void   ConstructBase();                            // 0x00c48e90
-    bool   Init();                                     // 0x00c4ad50
+    bool Init();                                        // 0x00c4ad50
     void   OnAccept();                                 // 0x00c47a10
     bool   Validate();                                 // 0x00c484e0
     int32_t Update(uint32_t delta);                    // 0x00c478b0
@@ -446,7 +439,7 @@ void cSPMissionFlight101::OnAbort()
         --((cEventLog*)mpEventLog)->mnCount;
     }
     if (mSubMissions.mpEnd != nullptr)
-        ((cEventLog*)GetObjectFromKey(mSubMissions.mpEnd, 1))->RemoveEvent();
+        SP::EventLog()->RemoveEvent((uint32_t)mSubMissions.mpEnd, 1);
     ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
@@ -493,6 +486,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     return ok;
 }
 }  // namespace SP
+namespace SP { void* GetUFOSimulator(); }
 
 // @ 0x00c56490
 namespace SP {
@@ -530,7 +524,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     }
 
     cPlanet_s00c5_62b0* pPlanet = mpActivePlanet;
-    if (pPlanet == FUN_01021260() && GetUFOSimulator()->GetPlayerInventory()->mbInSpace)
+    if (pPlanet == SP::GetActivePlanet() && ((cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory()->mbInSpace)
         return 5;
     return 3;
 }

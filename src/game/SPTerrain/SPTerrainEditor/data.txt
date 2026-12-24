@@ -1,1 +1,3 @@
 015b0e48 gQuadNodeList
+01471064 g_fHalf
+013ef094 kRefCountBaseVtbl

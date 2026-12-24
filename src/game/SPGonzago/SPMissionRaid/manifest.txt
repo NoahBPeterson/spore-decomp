@@ -7,7 +7,7 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?BackgroundUpdate@cSPRaidPlunderEvent@@QAEXH@Z  00c5b550  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5bbc0@@YAPAUMissionElem@@PAU1@00@Z  00c5bbc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5bea0@@YIPAXPAUcRaidEvent@@PAXI@Z  00c5bea0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c240@@YIXPAUElemVec@@PAX@Z  00c5c240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?PushDefault@ElemVec@@QAEXXZ  00c5c240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c310@@YAXPAUElemVec@@PAH11HH@Z  00c5c310  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c410@@YIEPAUcRaidEvent@@PAXI1@Z  00c5c410  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?HandleMessage_F50@RaidHandler@SP@@QAE_NIPAX@Z  00c5df50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  @FUN_00c5b210@12  00c5b210  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?InitRaidPlunderAttributes@Simulator@@YAXXZ  01347830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Read_00c5cff0@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00c5cff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c0f0@@YAXPAUElemVec@@PAUcPlanet@@PAHIPAMH@Z  00c5c0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

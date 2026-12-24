@@ -9,7 +9,7 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?AssignChecked@AreaRec@@QAEPAU1@PBIPBX@Z  006603d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedDestroyRange  00660510  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedUninitCopy  00660b30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  @FUN_00660b90@8  00660b90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00660b90@FeedList@@QAEHXZ  00660b90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Index@TexTable@@QAEPAUTexNode@@PBVKey@ResourceMan@EA@@@Z  00660c10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedRangeAssign  00660d70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?CopyBackward34@@YAPAUE34@@PAU1@00@Z  00660dd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

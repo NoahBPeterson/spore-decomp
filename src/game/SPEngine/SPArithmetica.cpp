@@ -75,14 +75,14 @@ struct Vec4 {
   void resize(unsigned n);
   void sub_50d4e0(const Vec4& other);                   // assign (0x0050d4e0)
 };
-struct VecU {
+struct SpUIntVector {
   uint32_t* b;  // +0
   uint32_t* e;  // +4
   uint32_t* c;  // +8
-  VecU() : b(0), e(0), c(0) {}
+  SpUIntVector() : b(0), e(0), c(0) {}
   void SlowPush(uint32_t* end, const uint32_t* v);
   void push_back(const uint32_t& v);   // 0x007f2a40
-  void sub_50d4e0(const VecU& other);                   // assign (0x0050d4e0)
+  void sub_50d4e0(const SpUIntVector& other);                   // assign (0x0050d4e0)
 };
 struct ArithCode {
   uint32_t op;   // +0x0
@@ -127,10 +127,10 @@ struct PairVec {
 struct VMContext {
   Vec4 fs;         // +0x00  float operand stack
   char pad0c[8];   // +0x0c .. +0x14
-  VecU us;         // +0x14  integer / return-address stack
+  SpUIntVector us;         // +0x14  integer / return-address stack
   uint32_t Execute(const ArithCodeVec* code, float* mem, int start, int end);
 };
-struct VarMap {
+struct VarMap_s00b2f870 {
   char pad0[0x18];      // +0x00 .. +0x18
   ENameVec mNames;      // +0x18  token-name strings (0x10-byte elements)
   char pad24[8];        // +0x24 .. +0x2c
@@ -418,21 +418,63 @@ ENameVec& ENameVec::assign(const ENameVec& other)
     return *this;
 }
 
+// The two operand stacks as eastl vectors: LookupRun empties them by assigning a new, empty pair. The assignment has its
+// body here because retail's compiler saw that it does not change the empty pair, and left out their buffers' release.
+template <class T> struct StackVector {
+  T* mpBegin; T* mpEnd; T* mpCapacity;
+  int mAllocator[2];
+  StackVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~StackVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  static T* Copy(const T* first, const T* last, T* dest) { return (T*)memmove(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first); }
+  static T* DoAllocate(unsigned n) { return n ? (T*)operator new[](n * sizeof(T), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0; }
+  __declspec(noinline) StackVector& operator=(const StackVector& x)              // 0x0050d4e0
+  {
+    if (&x != this) {
+      const unsigned n = x.size();
+      if (n > (unsigned)(mpCapacity - mpBegin)) {
+        T* const data = DoAllocate(n);
+        Copy(x.mpBegin, x.mpEnd, data);
+        if (mpBegin && ((int*)mpBegin)[-1])
+          operator delete[](mpBegin);
+        mpBegin = data;
+        mpCapacity = mpBegin + n;
+      } else if (n > size()) {
+        Copy(x.mpBegin, x.mpBegin + size(), mpBegin);
+        Copy(x.mpBegin + size(), x.mpEnd, mpEnd);
+      } else {
+        Copy(x.mpBegin, x.mpEnd, mpBegin);
+      }
+      mpEnd = mpBegin + n;
+    }
+    return *this;
+  }
+};
+struct OperandStacks {
+  StackVector<float>    mFloats;                        // +0x00
+  StackVector<uint32_t> mInts;                          // +0x14
+};
+
 // @ 0x007f20d0
 void cArithmeticaProgram::LookupRun(void* key)
 {
   struct Label { uint32_t token, start; };
-  Label* labels = (Label*)mLabels.b;
-  for (unsigned i = 0; i < (unsigned)((Label*)mLabels.e - labels); ++i) {
-    if (!sub_555020(&mTokens.b[labels[i].token], (const char*)key))
-      continue;
-    Vec4 emptyF;
-    VecU emptyU;
-    VMContext* vm = &mVM;
-    vm->fs.sub_50d4e0(emptyF);
-    vm->us.sub_50d4e0(emptyU);
-    vm->Execute(&mInstructions, mVariables.b, (int)((Label*)mLabels.b)[i].start, -1);
-    return;
+  struct LabelVector {
+    Label* mpBegin; Label* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Label& operator[](unsigned i) { return mpBegin[i]; }
+  };
+  LabelVector& labels = *(LabelVector*)&mLabels;
+  unsigned i = 0;                                       // retail tests the count before it reads the first label
+  if (i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b)) {
+    const Label* label = labels.mpBegin;
+    for (; i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b); ++i, ++label) {
+      if (sub_555020(&mTokens.b[label->token], (const char*)key)) {
+        *(OperandStacks*)&mVM = OperandStacks();
+        mVM.Execute(&mInstructions, mVariables.b, (int)labels[i].start, -1);
+        return;
+      }
+    }
   }
 }
 
@@ -450,49 +492,164 @@ extern "C" bool LoadArithmeticaFile_007f2240(void* arg1, void* arg2) throw(...)
   return false;
 }
 
-// @ 0x007f2340
-unsigned VarMap::GetTokenIndex(const char* name)
-{
-  unsigned count = (unsigned)(((char*)mNames.e - (char*)mNames.b) >> 4);
-  for (unsigned i = 0; i < count; i++) {
-    const char* s = mNames.b[i].begin;
-    if (s && strcmp(s, name) == 0)
-      return i;
-  }
-  unsigned len = (unsigned)strlen(name);
-  char* buf;
-  if (len + 1 > 1)
-    buf = (char*)operator new[]((int)(len + 1), (const char*)0x13ebc58, 0, 0, (const char*)0x13ebb38, 0xd1);
-  else
-    buf = (char*)0x1667bac;                        // eastl::gEmptyString16
-  memcpy(buf, name, len);                          // the original copies even a zero-length name
-  buf[len] = 0;
-  EString tmp;
-  tmp.begin = buf;
-  tmp.end   = buf + len;
-  tmp.cap   = buf + len + 1;
-  tmp.alloc = 0;
-  mNames.sub_553cc0(tmp);
-  if ((unsigned)(tmp.cap - tmp.begin) > 1 && tmp.begin)
-    operator delete[](tmp.begin);
+extern char gEmptyString_007f2340[];   // 0x01667bac (eastl::gEmptyString16)
+// eastl::string8, with the constructor from a character array inline.
+struct TokenName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static void* operator new(size_t, void* place) { return place; }
+    static void operator delete(void*, void*) {}
+    __forceinline TokenName(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + strlen(text)); }
+    TokenName(const TokenName& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    TokenName& operator=(const TokenName& other)
+    {
+        if (&other != this) {
+            TokenName copy(other);
+            char* const begin = mpBegin;
+            char* const end = mpEnd;
+            char* const capacity = mpCapacity;
+            mpBegin = copy.mpBegin;
+            mpEnd = copy.mpEnd;
+            mpCapacity = copy.mpCapacity;
+            copy.mpBegin = begin;
+            copy.mpEnd = end;
+            copy.mpCapacity = capacity;
+        }
+        return *this;
+    }
+    __forceinline ~TokenName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned count)
+    {
+        if (count > 1) {
+            mpBegin = (char*)EastlAlloc(count);
+            mpCapacity = mpBegin + count;
+        } else {
+            mpBegin = gEmptyString_007f2340;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static __forceinline char* CopyText(const char* first, const char* last, char* result)
+    {
+        memcpy(result, first, (unsigned)(last - first));
+        return result + (last - first);
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned length = (unsigned)(last - first);
+        AllocateSelf(length + 1);
+        mpEnd = CopyText(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+};
+inline bool operator==(const TokenName& a, const char* b) { return strcmp(a.mpBegin, b) == 0; }
+struct TokenNames {
+    TokenName* mpBegin;
+    TokenName* mpEnd;
+    TokenName* mpCapacity;
+    int mAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    TokenName& operator[](unsigned i) { return mpBegin[i]; }
+    // The bodies of these two are here so that the compiler knows they do not keep the address of `value`.
+    __declspec(noinline) void DoInsertValue(TokenName* position, const TokenName& value)
+    {
+        if (mpEnd != mpCapacity) {
+            const TokenName* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            new (mpEnd) TokenName(*(mpEnd - 1));
+            for (TokenName* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *source;
+            ++mpEnd;
+        } else {
+            const unsigned count = size();
+            const unsigned capacity = count ? count * 2 : 1;
+            TokenName* const data = (TokenName*)EastlAlloc(capacity * sizeof(TokenName));
+            TokenName* end = data;
+            for (TokenName* p = mpBegin; p != position; ++p, ++end)
+                new (end) TokenName(*p);
+            new (end) TokenName(value);
+            ++end;
+            for (TokenName* p = position; p != mpEnd; ++p, ++end)
+                new (end) TokenName(*p);
+            for (TokenName* p = mpBegin; p != mpEnd; ++p)
+                p->~TokenName();
+            EastlFree(mpBegin);
+            mpBegin = data;
+            mpEnd = end;
+            mpCapacity = data + capacity;
+        }
+    }
+    __declspec(noinline) void push_back(const TokenName& value)   // 0x00553cc0
+    {
+        if (mpEnd < mpCapacity) {
+            new (mpEnd) TokenName(value);
+            ++mpEnd;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <typename T> struct TokenValues {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(T* position, unsigned count, const T& value);   // 0x004b0a10
+    static T* Copy(const T* first, const T* last, T* result)
+    {
+        return (T*)memcpy(result, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    static void Destroy(T* first, T* last)
+    {
+        for (; first < last; ++first)
+            first->~T();
+    }
+    T* erase(T* first, T* last)
+    {
+        Copy(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void resize(unsigned count)
+    {
+        if (count > size())
+            DoInsertValues(mpEnd, count - size(), T());
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+};
+struct TokenTable {
+    int mData[6];
+    TokenNames mNames;               // +0x18
+    TokenValues<float> mVariables;   // +0x2c
+};
 
-  unsigned nc = (unsigned)(((char*)mNames.e - (char*)mNames.b) >> 4);
-  unsigned vn = (unsigned)(mVariables.e - mVariables.b);
-  if (nc > vn) {
-    float zero = 0.0f;
-    ((FloatVector*)&mVariables)->DoInsertValues(mVariables.e, (int)(nc - vn), &zero);
-  } else {
-    mVariables.e = mVariables.b + nc;
-  }
-  return nc - 1;
+// @ 0x007f2340
+unsigned VarMap_s00b2f870::GetTokenIndex(const char* name)
+{
+    TokenTable& self = *(TokenTable*)this;
+    for (unsigned i = 0; i < self.mNames.size(); ++i) {
+        if (self.mNames[i] == name)
+            return i;
+    }
+    self.mNames.push_back(TokenName(name));
+    self.mVariables.resize(self.mNames.size());
+    return self.mNames.size() - 1;
 }
 
 // @ 0x007f2500
-extern "C" void __fastcall ArithReset(VarMap* self) throw(...)
+extern "C" void __fastcall ArithReset(VarMap_s00b2f870* self) throw(...)
 {
   Vec4 emptyF;
   emptyF.b = emptyF.e = emptyF.c = 0;
-  VecU emptyU;
+  SpUIntVector emptyU;
   emptyU.b = emptyU.e = emptyU.c = 0;
   self->mVM.fs.sub_50d4e0(emptyF);
   self->mVM.us.sub_50d4e0(emptyU);
@@ -500,7 +657,7 @@ extern "C" void __fastcall ArithReset(VarMap* self) throw(...)
 }
 
 // @ 0x007f2590
-float VarMap::GetVar(const char* name)
+float VarMap_s00b2f870::GetVar(const char* name)
 {
   unsigned i = GetTokenIndex(name);
   if (i <= (unsigned)(mVariables.e - mVariables.b))
@@ -509,7 +666,7 @@ float VarMap::GetVar(const char* name)
 }
 
 // @ 0x007f25c0
-void VarMap::SetVar(const char* name, float v)
+void VarMap_s00b2f870::SetVar(const char* name, float v)
 {
   unsigned i = GetTokenIndex(name);
   Vec4* mv = &mVariables;
@@ -519,7 +676,7 @@ void VarMap::SetVar(const char* name, float v)
 }
 
 // @ 0x007f2600
-bool VarMap::LoadProgram(const uint32_t* const* program)
+bool VarMap_s00b2f870::LoadProgram(const uint32_t* const* program)
 {
   const uint32_t* p = *program;
   if (p[0] != 0x41525448 || p[1] != 1)
@@ -617,7 +774,7 @@ bool __cdecl ArithReadThing(void* self, void* reader)
   EA::IO::ReadInt32((EA::IO::IStream*)reader, &count, 1, 0);
   uint32_t* buf = (uint32_t*)operator new[](count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
-  ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
+  ((VarMap_s00b2f870*)self)->LoadProgram((const uint32_t* const*)&buf);
   operator delete[](buf);
   return true;
 }
@@ -642,7 +799,7 @@ void Vec4::push_back(const float& v) {
 }
 
 // @ 0x007f2a40
-void VecU::push_back(const uint32_t& v) {
+void SpUIntVector::push_back(const uint32_t& v) {
   uint32_t* p = e;
   if (p < c) {
     e = p + 1;

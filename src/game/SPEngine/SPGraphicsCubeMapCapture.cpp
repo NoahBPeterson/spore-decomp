@@ -10,11 +10,9 @@
 #include <intrin.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetViewWindowArgs(float, float);  // 0x007c4b00
-    void SetCameraToWorldFromBasis(float*);  // 0x007c4d20
-};
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // ---- items of slice s006e1db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -139,9 +137,6 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
 };
 extern "C" IGfxService* Renderer_0067dd50() throw(...);                                            // 0x0067dd50
 extern "C" IGfxDevice*  GraphicsSystem_0067dda0() throw(...);                                             // 0x0067dda0
-struct cFaceCamera {                                                      // a capture view (thiscall members)
-    void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
-};
 static inline bool SkipAttrType(uint32_t t)
 {
     return t == 0x11 || t == 0x22 || t == 0x1a || t == 0x1f || t == 0x23 || t == 0x1d || t == 0x1e ||
@@ -198,17 +193,18 @@ struct CaptureMsgB : MsgBase {                        // 0x30 bytes
     unsigned pad_2c;
     CaptureMsgB() { mZero = 0; }
 };
-struct EffectsCollection {                            // 0x20 bytes (ctor 0x00760c00)
-    EffectsCollection();                              // 0x00760c00
+struct RefCountedAt8_s760ea0;
+struct BObjFns {                            // 0x20 bytes (ctor 0x00760c00)
+    BObjFns();                              // 0x00760c00
     virtual int AddRef();                             // +0
     virtual int Release();                            // +4
-    void AddEffect(unsigned a, unsigned kind, unsigned c);   // 0x00760fd0
+    void SetLayer(RefCountedAt8_s760ea0* a, unsigned kind, unsigned c);   // 0x00760fd0
 };
 struct CaptureCommand {                               // ctor 0x0076b660 (D660)
     CaptureCommand();                                 // 0x0076b660
     virtual int AddRef();                             // +0
     virtual int Release();                            // +4
-    void Init(unsigned face, unsigned target, TargetHandle* handle, EffectsCollection* fx,
+    void Init(unsigned face, unsigned target, TargetHandle* handle, BObjFns* fx,
               int arg8);                              // 0x0076b720 (Ctor76b720)
 };
 struct QueueItem {                                    // command record (0x2c bytes)
@@ -230,21 +226,12 @@ struct IRenderQueue {                                 // FUN_0067dd50
     virtual void s29();
     virtual void Submit(CaptureCommand* cmd, int zero, QueueItem* item);   // +0x78 (slot 30)
 };
-struct IEffectsManager {                              // SP::EffectsManager()
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void SetTime(float a, float b);           // +0x40 (slot 16)
-};
-struct IRenderTarget {                                // pOut[i]
-    void SetViewMatrix(const float* m);               // 0x007c4d20
-    void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
-    void Clear(const float* rgba);                    // 0x007c3c20
-};
 struct cViewer_s006e_4210 {                                      // stack object; only the transform is used
     float m[16];
-    float* UpdateTransforms(const float* p);          // 0x006e3000 (returns this)
+    __forceinline float* UpdateTransforms(const float* p)  // 0x006e3000 (returns this)
+    { return (float*)((cViewer*)this)->UpdateTransforms((float*)p); }
 };
 __declspec(noinline) float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
-IEffectsManager* EffectsManager();                    // 0x0067ddd0 (SP::EffectsManager)
 template <class T> struct Ref_s006e_4210 {                       // intrusive smart pointer (AddRef on construct)
     T* p;
     explicit Ref_s006e_4210(T* q) : p(q) { if (p) p->AddRef(); }
@@ -265,23 +252,28 @@ extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl fclose(void*);
 extern int   __cdecl FUN_00688cf0(int a);
-extern char g_sentinel;   // 0x1667bac (shared empty-string sentinel)
+extern wchar_t gEmptyString16[];
 #pragma function(memcpy)
 void __cdecl operator delete[](void*);   // 0xf47380
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
+namespace rw { namespace graphics {
+class RasterReceiver {
+public:
+    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned int level);   // 0x011f0440
+};
+} }
 struct CubeFace {
     char pad[0x12];
     unsigned char face;
-    void __thiscall FillSpriteTexture(void* pixels, unsigned int bytes, int zero);   // 0x11f0440
+    __forceinline void FillSpriteTexture(void* pixels, unsigned int bytes, int zero)   // 0x11f0440
+    { ((rw::graphics::RasterReceiver*)this)->FillSpriteTexture(pixels, bytes, zero); }
 };
-extern void __cdecl PrefilterCube(Vec4* coeffs, int size, int face, void* pixels, float x, float y, float z, int extra);   // 0x6e2b50
 struct VObj { void** vtbl; };
-extern VObj* __cdecl GetModelManager();   // 0x67dd80
 struct EStr {
     char *b, *e, *c;
-    EStr() { b = &g_sentinel; e = &g_sentinel; c = &g_sentinel + 1; }
+    EStr() { b = &(*(char*)&gEmptyString16); e = &(*(char*)&gEmptyString16); c = &(*(char*)&gEmptyString16) + 1; }
     ~EStr()
     {
         if (c - b > 1 && b) {
@@ -290,7 +282,8 @@ struct EStr {
     }
 };
 extern EStr __cdecl ConvertToString8(int v);                               // 0x93c440
-extern int __cdecl StrSprintf(EStr* self, const char* fmt, ...);           // 0x472fe0
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x472fe0
 // ---- items of slice s006e51b0 end
 
 // @ 0x006e2ae0
@@ -385,7 +378,7 @@ void PrefilterCube(rw::math::vpu::Vector4 * dst, int size, int face, unsigned ch
 // Retail fills a stack temporary with the 12 axis components and then copies the whole 4x4 into
 // the viewer, so the w lanes of the viewer get whatever the temporary's w lanes hold -- they are
 // never written (the copy at 0x006e3040 loads the untouched stack slot). EAX holds `this`.
-cViewer* cViewer::UpdateTransforms(float* p)
+__declspec(noinline) cViewer* cViewer::UpdateTransforms(float* p)
 {
     mCameraToWorldTransform.xAxis = AxisVec(p[0], p[1], p[2]);
     mCameraToWorldTransform.yAxis = AxisVec(p[3], p[4], p[5]);
@@ -395,7 +388,7 @@ cViewer* cViewer::UpdateTransforms(float* p)
 }
 
 // @ 0x006e3100
-void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, float py, float pz, uint16_t size, char flip, int p9, int p10, int p11)
+void CaptureSceneViews(int self, SP::cViewer** cameras, float radius, float px, float py, float pz, uint16_t size, char flip, int p9, int p10, int p11)
 {
     IGfxService* service = Renderer_0067dd50();
     IGfxDevice* device = GraphicsSystem_0067dda0();
@@ -411,7 +404,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
     float half = radius * 0.5f;
 
     for (int face = 0; face < 6; face++) {
-        cFaceCamera* cam = cameras[face];
+        SP::cViewer* cam = cameras[face];
         ((SP::cViewer*)cam)->SetFarClip(farClip);
 
         Vector3 d;
@@ -459,10 +452,10 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         xf.m[3][1] = py + d.y * farClip;
         xf.m[3][2] = pz + d.z * farClip;
 
-        ((cViewerOps*)cam)->SetCameraToWorldFromBasis((float*)&xf);
+        ((SP::cViewer*)cam)->SetCameraToWorldFromBasis((float*)&xf);
         ((SP::cViewer*)cam)->SetDepthRaster((rw::graphics::Raster*)raster);
-        cam->SetViewportRect(0, 0, surface->w, surface->h);
-        ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
+        cam->SetViewport(0, 0, surface->w, surface->h);
+        ((SP::cViewer*)cam)->SetViewWindow(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         ((SP::cViewer*)cam)->SetClearColor((*(cSPColorRGBA const*)(clear)));
         ((SP::cViewer*)cam)->SetRenderType(p10, 0);
@@ -663,11 +656,11 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         float* pM = Matrix44Multiply(R, M, pX);
         memcpy(M, pM, 64);
 
-        IRenderTarget* pTarget = (IRenderTarget*)pOut[face];
-        pTarget->SetViewMatrix(M);
-        pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
+        SP::cViewer* pTarget = (SP::cViewer*)pOut[face];   // pOut[i]
+        pTarget->SetCameraToWorldFromBasis(M);
+        pTarget->SetViewport(0, 0, (unsigned short)pInfo->width, (unsigned short)pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        pTarget->Clear(clear);
+        pTarget->SetClearColor(*(const cSPColorRGBA*)clear);
 
         Ref_s006e_4210<CaptureMsgA> msgA(new("Graphics", 0, 0, 0, 0) CaptureMsgA);
         msgA->mTarget = (unsigned)pOut[face];
@@ -677,8 +670,8 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         msgB->mHandleB = hB;
         msgB->mHandleA = hA;
 
-        Ref_s006e_4210<EffectsCollection> fx(new("Graphics", 0, 0, 0, 0) EffectsCollection);
-        EffectsManager()->SetTime(0.0f, 0.0f);
+        Ref_s006e_4210<BObjFns> fx(new("Graphics", 0, 0, 0, 0) BObjFns);
+        SP::EffectsManager()->DoUpdate(0.0f, 0.0f);
 
         int n = pQueue->GetEntryCount();
         for (int k = 0; k < n; k++) {
@@ -686,7 +679,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
             unsigned kind = e->kind;
             if (kind != 0x11 && kind != 0x22 && kind != 0x1a &&
                 kind != 0x1f && kind != 0x23 && kind != 0x1e) {
-                fx.p->AddEffect(e->a, kind, e->c);
+                fx.p->SetLayer((RefCountedAt8_s760ea0*)e->a, kind, e->c);
             }
         }
 
@@ -730,7 +723,7 @@ extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char*
             void* pix = operator new(bytes, "Graphics", 0, 0, 0, 0);
             tex->face = (unsigned char)faceMap[f];
             tex->FillSpriteTexture(pix, bytes, 0);
-            PrefilterCube(coeffs, size, f, pix, x, y, z, extra);
+            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix, x, y, z, extra != 0);  // 0x6e2b50
             if (pix) {
                 operator delete[](pix);
             }
@@ -739,14 +732,14 @@ extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char*
 
     VObj* rr = (VObj*)Renderer_0067dd50();
     ((void(__fastcall*)(VObj*, int, int))rr->vtbl[0x58 / 4])(rr, 0, 0xd);
-    VObj* mm = GetModelManager();
+    VObj* mm = (VObj *)SP::ModelManager();
     VObj* sub = ((VObj*(__fastcall*)(VObj*, int))mm->vtbl[0x20 / 4])(mm, 0);
     ((void(__fastcall*)(VObj*, int, int))sub->vtbl[0x144 / 4])(sub, 0, 0);
 
     if (dump) {
         EStr dir = ConvertToString8(FUN_00688cf0(-1));
         EStr path;
-        StrSprintf(&path, "%s%s.txt", dir.b, name);
+        StrSprintf((BasicString8*)&path, "%s%s.txt", dir.b, name);
         void* f = fopen(path.b, "w");
         if (f) {
             fprintf(f, "\n         Lighting Coefficients\n\n");

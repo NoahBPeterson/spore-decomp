@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/DWARF2File.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
@@ -44,10 +45,10 @@ virtual void s6();
 struct MemStream : IStream {
     MemStream(void* data, unsigned int size, const char* name);   // 0x0093c270
     virtual ~MemStream();                                         // 0x0093bde0
-    bool ReadVarU64(uint64_t* out);                               // 0x00918200
-    bool ReadVarS64(int64_t* out);                                // 0x00918260
+    __declspec(noinline) bool ReadVarU64(uint64_t* out);                               // 0x00918200
+    __declspec(noinline) bool ReadVarS64(int64_t* out);                                // 0x00918260
     bool ReadFixed(void* a, void* b, void* buf);                  // 0x009186a0
-    void* ScanExtra(const void* holder, void* out);               // 0x00918350
+    __declspec(noinline) bool ScanExtra(const void* holder, void* out);               // 0x00918350
     char pad[0x24 - 4];
 };
 struct DWARF2File;
@@ -57,11 +58,11 @@ struct MemStreamBase30 : MemStream {
     unsigned int mSize;    // 0x2c
     MemStreamBase30() : MemStream(0, 0, "UTF/MemoryStream") { mDoc = 0; mBuf = 0; mSize = 0; }
     bool InitA(DWARF2File* doc);                  // 0x009182d0
-    bool InitB(void* holder);                     // 0x00918620
+    __declspec(noinline) bool InitB(void* holder);                     // 0x00918620
 };
 struct DbgSection {
     DbgSection();                                 // 0x00b90720
-    bool Load(IStream* st);                       // 0x0091bd40
+    unsigned char Open(void *st);                       // 0x0091bd40
     bool Get(const char* name, void* out);        // 0x0091bdd0
     char pad[0x50];
 };
@@ -76,7 +77,7 @@ struct Info {
     unsigned int f20, f24;   // +0x20
     unsigned int f28, f2c;   // +0x28
     unsigned int f30, f34;   // +0x30
-    bool HasFlag(unsigned int a1);                // 0x00918c50
+    __declspec(noinline) bool HasFlag(unsigned int a1);                // 0x00918c50
 };
 struct Seg {                 // 32 bytes: mSeg at +0x48, mCur at +0x68
     uint64_t a;
@@ -108,12 +109,12 @@ struct Parser : MemStreamBase30 {
     bool ReadTypedAdd(uint64_t id, int64_t* out);                 // 0x00918830
     bool ReadSpecial(uint64_t id, int64_t* out);                  // 0x00918990
     bool Skip(uint64_t id);                                       // 0x00918a40
-    bool LoadFrom(DWARF2File* holder, Parser* stream);            // 0x00918c70
-    bool Scan(uint64_t id, Info* info);                           // 0x00918cf0
-    bool LoadSection(DWARF2File* holder, Info* info);             // 0x00918ff0
+    __declspec(noinline) bool LoadFrom(DWARF2File* holder, Parser* stream);            // 0x00918c70
+    __declspec(noinline) bool Scan(uint64_t id, Info* info);                           // 0x00918cf0
+    __declspec(noinline) bool LoadSection(DWARF2File* holder, Info* info);             // 0x00918ff0
     void F919090(void* a1);                                       // 0x00919090
     bool SetField(void* a1, unsigned char tag);                   // 0x009192c0
-    bool HandleRecord(void* a1, unsigned char tag, uint64_t value);  // 0x009193d0
+    __declspec(noinline) bool HandleRecord(void* a1, unsigned char tag, uint64_t value);  // 0x009193d0
 };
 struct DocData {
     unsigned int f2d8;
@@ -144,7 +145,6 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s009186e0 end
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned n);        // 0x011e0744
 struct StrAlloc885fa0 { void Allocate(unsigned int n); };                              // 0x00885fa0 (basic_string: allocate; sets begin, end, capacity)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
@@ -159,7 +159,7 @@ struct StrBase {
         mpCapacity = 0;
         mpPoolBegin = o.mpPoolBegin;
         ((StrAlloc885fa0*)this)->Allocate((unsigned)(o.mpEnd - o.mpBegin) + 1);
-        memcpy_thunk(mpBegin, o.mpBegin, (unsigned)(o.mpEnd - o.mpBegin));
+        memcpy(mpBegin, o.mpBegin, (size_t)((unsigned)(o.mpEnd - o.mpBegin)));
         mpEnd = mpBegin + (o.mpEnd - o.mpBegin);
         *mpEnd = 0;
     }
@@ -173,10 +173,10 @@ struct StrBase {
     {
         const unsigned n = last - first;
         if (n <= (unsigned)(mpEnd - mpBegin)) {
-            memcpy_thunk(mpBegin, first, n);
+            memcpy(mpBegin, first, (size_t)n);
             erase(mpBegin + n, mpEnd);
         } else {
-            memcpy_thunk(mpBegin, first, mpEnd - mpBegin);
+            memcpy(mpBegin, first, (size_t)(mpEnd - mpBegin));
             append(first + (mpEnd - mpBegin), last);
         }
         return *this;
@@ -189,14 +189,14 @@ struct StrBase {
     void reserve(unsigned n);                          // 0x00886560
     StrBase& operator=(const StrBase& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
-struct FixedString : StrBase {
+struct FixedString2048 : StrBase {
     char mBuf[0x100];
-    FixedString();                                   // 0x00919a60
-    void swap(FixedString& o);                       // 0x00919a80
+    FixedString2048();                                   // 0x00919a60
+    void swap(FixedString2048& o);                       // 0x00919a80
 };
 struct StrPair {
-    FixedString a;     // +0
-    FixedString b;     // +0x114
+    FixedString2048 a;     // +0
+    FixedString2048 b;     // +0x114
     StrPair();         // 0x00919b20
     ~StrPair();        // 0x00919b70
 };
@@ -204,21 +204,6 @@ struct Ctx : StrPair {
     uint64_t f228;
     uint64_t f230;
     uint64_t f238;
-};
-struct IStream_s0091_9620 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-    virtual int  GetSize();                       // 0x1c
-    virtual int  s8();                            // 0x20
-    virtual int  GetPosition(int mode);           // 0x24
-    virtual bool SetPosition(int pos, int mode);  // 0x28
-    virtual int  s11();                           // 0x2c
-    virtual int  Read(void* buf, int n);          // 0x30
 };
 struct Seg_s0091_9620 {
     uint64_t a;      // +0
@@ -234,25 +219,29 @@ struct Info_s0091_9620 {        // 0x38 bytes
     uint32_t fc, f10, f14, f18, f1c;
     uint64_t size;   // +0x20
     uint32_t f28, f2c, f30, f34;
-    bool F918c50(void* a1);                       // 0x00918c50
+    bool HasFlag(void* a1) { return ((Info*)this)->HasFlag((unsigned int)a1); }  // 0x00918c50
 };
-struct MemStream_s0091_9620 : IStream_s0091_9620 {
+struct MemStream_s0091_9620 : IStream {
     MemStream_s0091_9620(int a, int b, const char* name);    // 0x0093c270
     ~MemStream_s0091_9620();                                 // 0x0093bde0
     int  Pos(int mode);                           // 0x0093b920
     int  Size();                                  // 0x00fc7e50
-    bool F918620(void* holder);                   // 0x00918620
-    bool F918c70(void* holder, MemStream_s0091_9620* other); // 0x00918c70
-    bool F918200(uint64_t* out);                  // 0x00918200
-    bool F918cf0(uint32_t lo, uint32_t hi, void* arg);  // 0x00918cf0
-    bool F918260(uint64_t* out);                  // 0x00918260
+    MemStreamBase30& Base() { return *(MemStreamBase30*)this; }
+    Parser& Real() { return *(Parser*)this; }
+    __forceinline bool InitB(void* holder) { return Base().InitB(holder); }         // 0x00918620
+    __forceinline bool LoadFrom(void* holder, MemStream_s0091_9620* other) {        // 0x00918c70
+        return Real().LoadFrom((DWARF2File*)holder, &other->Real());
+    }
+    __forceinline bool ReadVarU64(uint64_t* out) { return Real().ReadVarU64(out); }  // 0x00918200
+    __forceinline bool Scan(uint64_t id, void* info) { return Real().Scan(id, (Info*)info); }  // 0x00918cf0
+    __forceinline bool ReadVarS64(uint64_t* out) { return Real().ReadVarS64((int64_t*)out); }  // 0x00918260
     virtual void vslot();
     char pad[0x20];
 };
 struct MemStreamBase30_s0091_9620 : MemStream_s0091_9620 {
     uint32_t m24, m28, m2c;
     MemStreamBase30_s0091_9620() : MemStream_s0091_9620(0, 0, "UTF/MemoryStream") { m24 = 0; m28 = 0; m2c = 0; }
-    virtual void vslot();
+    virtual void vslot() = 0;
 };
 struct MemStream2 : MemStreamBase30_s0091_9620 {
     MemStream2() {}
@@ -281,22 +270,28 @@ struct Parser_s0091_9620 : MemStream2 {
     Parser_s0091_9620();                                    // 0x00919270
     bool F919750(void* a1, Seg_s0091_9620* out);
     bool F919ca0(void* a1, Ctx* ctx);
-    bool F919090(void* a1);                      // 0x00919090
-    bool F9193d0(void* a1, uint32_t b, uint32_t lo, uint32_t hi);  // 0x009193d0
-    bool F918ff0(void* holder, Info_s0091_9620* info);      // 0x00918ff0
+    void F919090(void* a1);                                       // 0x00919090 (out of line: retail calls it here)
+    __forceinline bool HandleRecord(void* a1, unsigned char tag, uint64_t value) {  // 0x009193d0
+        return Real().HandleRecord(a1, tag, value);
+    }
+    __forceinline bool LoadSection(void* holder, Info_s0091_9620* info) {     // 0x00918ff0
+        return Real().LoadSection((DWARF2File*)holder, (Info*)info);
+    }
 };
 struct Holder {
     int vptr0;
-    IStream_s0091_9620 sub4;                                // stream at +4 (vtable only used)
+    IStream sub4;                                // stream at +4 (vtable only used)
     char pad[0x280 - 8];
     uint8_t f280;
     char pad281[0x2a8 - 0x281];
-    struct Sub { bool F918350(void* a1, void* out); } f2a8;   // 0x00918350
+    struct Sub {                                             // 0x00918350
+        __forceinline bool ScanExtra(void* a1, void* out) { return ((MemStream*)this)->ScanExtra(a1, out); }
+    } f2a8;
     char pad2a9[0x2d8 - 0x2a8 - 1];
     char f2d8[0x10];
     bool F919620(void* a1, Info_s0091_9620* info);          // 0x00919620
-    bool F919bc0(StrPair* p, FixedString* out);  // 0x00919bc0
-    bool F919c30(Info_s0091_9620* p, FixedString* out);     // 0x00919c30
+    bool F919bc0(StrPair* p, FixedString2048* out);  // 0x00919bc0
+    bool F919c30(Info_s0091_9620* p, FixedString2048* out);     // 0x00919c30
     uint32_t F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4);
     bool F919c10dummy();
 };
@@ -378,21 +373,21 @@ struct ScanHolder_s00918350 {
 };
 
 // @ 0x00918350
-void* MemStream::ScanExtra(const void* holder, void* out)
+bool MemStream::ScanExtra(const void* holder, void* out)
 {
     bool found = false;
     unsigned dataSize;
     unsigned version;
 
     if (!SetPosition(0, 0))
-        return 0;
+        return false;
 
     for (;;) {
         int pos = GetPosition(0);
         int size = GetSize();
         if (pos >= size) {
             if (!found)
-                return 0;
+                return false;
             break;
         }
 
@@ -400,22 +395,22 @@ void* MemStream::ScanExtra(const void* holder, void* out)
         unsigned char fmt;
         unsigned char sub;
         if (Read(&dataSize, 4) != 4)
-            return 0;
+            return false;
         if (Read(&magic, 2) != 2)
-            return 0;
+            return false;
         if (magic != 2)
-            return 0;
+            return false;
         if (Read(&version, 4) != 4)
-            return 0;
+            return false;
         if (Read(&fmt, 1) != 1)
-            return 0;
+            return false;
         if (Read(&sub, 1) != 1)
-            return 0;
+            return false;
 
         unsigned stride = (unsigned)fmt * 2;
         stride -= 0xc % stride;
         if (!SetPosition((int)stride, 1))
-            return 0;
+            return false;
 
         unsigned offset = stride + 0xc;
         while (offset < dataSize + 4) {
@@ -423,20 +418,20 @@ void* MemStream::ScanExtra(const void* holder, void* out)
             unsigned hi;
             if (fmt == 4) {
                 if (Read(&lo, 4) != 4)
-                    return 0;
+                    return false;
                 if (Read(&hi, 4) != 4)
-                    return 0;
+                    return false;
             } else if (fmt == 8) {
                 unsigned long long a;
                 unsigned long long b;
                 if (Read(&a, 8) != 8)
-                    return 0;
+                    return false;
                 if (Read(&b, 8) != 8)
-                    return 0;
+                    return false;
                 lo = (unsigned)a;
                 hi = (unsigned)b;
             } else {
-                return 0;
+                return false;
             }
 
             if (lo <= (unsigned)holder &&
@@ -448,7 +443,7 @@ void* MemStream::ScanExtra(const void* holder, void* out)
         }
 
         if (!SetPosition((int)(dataSize + 4 - offset), 1))
-            return 0;
+            return false;
         if (!found)
             continue;
         break;
@@ -458,22 +453,22 @@ void* MemStream::ScanExtra(const void* holder, void* out)
     IStream* hs = (IStream*)((char*)((MemStreamBase30*)this)->mDoc + 4);
     int base = (int)mh->base28c + (int)version;
     if (!hs->SetPosition(base, 0))
-        return 0;
+        return false;
     if (hs->Read(out, 4) != 4)
-        return 0;
+        return false;
     if (hs->Read((char*)out + 4, 2) != 2)
-        return 0;
+        return false;
     if (*(unsigned short*)((char*)out + 4) != 2)
-        return 0;
+        return false;
     unsigned x;
     if (hs->Read(&x, 4) != 4)
-        return 0;
+        return false;
     if (hs->Read((char*)out + 6, 1) != 1)
-        return 0;
+        return false;
 
     *(int*)((char*)out + 8) = (int)mh->base28c + (int)version;
     *(int*)((char*)out + 0xc) = (int)mh->base290 + (int)x;
-    return (void*)1;
+    return true;
 }
 
 // @ 0x00918620
@@ -710,7 +705,7 @@ bool Parser::LoadFrom(DWARF2File* holder, Parser* stream)
     unsigned int off  = holder->mData.f2e4;
     unsigned int size = holder->mAbbrevEnd - off;
     mSize = size;
-    mBuf  = (unsigned char*)FUN_006abeb0(size);
+    mBuf  = FUN_006abeb0(size);
     IStream* st = (IStream*)((char*)holder + 4);
     if (st->SetPosition(off, 0)) {
         if (st->Read(mBuf, mSize) == (int)mSize) {
@@ -827,7 +822,7 @@ bool Parser::LoadSection(DWARF2File* holder, Info* info)
         return false;
     unsigned int size = mSectionSize;
     mSize = size;
-    mBuf  = (unsigned char*)FUN_006abeb0(size);
+    mBuf  = FUN_006abeb0(size);
     if (st->Read(mBuf, mSize) == (int)mSize) {
         ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
         return true;
@@ -865,7 +860,7 @@ unsigned char DWARF2File::Init(void* a1, void* a2)
         ::IStream* st = (::IStream*)((char*)this + 4);
         st->v3c(a1);
         if (st->v4c(1, 6, 1, 0)
-            && mDbg.Load(st)
+            && mDbg.Open(st)
             && mDbg.Get(".debug_aranges", &aranges)
             && mDbg.Get(".debug_info", &info)
             && mDbg.Get(".debug_abbrev", &abbrev)
@@ -991,27 +986,27 @@ struct UnitStream_00919620 : MemStream3 {
 };
 static __forceinline bool ReadOffset_00919620(MemStream2& stream, uint64_t& offset)
 {
-    return stream.Pos(0) < stream.Size() && stream.F918200(&offset);
+    return stream.Pos(0) < stream.Size() && stream.ReadVarU64(&offset);
 }
 // @ 0x00919620
 bool Holder::F919620(void* a1, Info_s0091_9620* info)
 {
-    if (!f2a8.F918350(a1, f2d8))
+    if (!f2a8.ScanExtra(a1, f2d8))
         return false;
     MemStream2 s1;
-    if (!s1.F918620(this))
+    if (!s1.InitB(this))
         return false;
     UnitStream_00919620 s2;
-    if (!s2.F918c70(this, &s1))
+    if (!s2.LoadFrom(this, &s1))
         return false;
     bool found = false;
     uint64_t offset;
     while (ReadOffset_00919620(s1, offset)) {
         if (offset == 0)
             continue;
-        if (!s2.F918cf0((uint32_t)offset, (uint32_t)(offset >> 32), info))
+        if (!s2.Scan(offset, info))
             break;
-        if (info->F918c50(a1)) {
+        if (info->HasFlag(a1)) {
             found = true;
             break;
         }
@@ -1041,9 +1036,9 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
         bool good = true;
         switch ((uint8_t)tag) {
         case 0: {
-            if (!F918200(&t)) return false;
+            if (!ReadVarU64(&t)) return false;
             if (Read(&tag, 1) != 1) return false;
-            good = F9193d0(a1, tag, (uint32_t)t, (uint32_t)(t >> 32));
+            good = HandleRecord(a1, (unsigned char)tag, t);
             if (!good) return false;
             break;
         }
@@ -1051,23 +1046,23 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             F919090(a1);
             break;
         case 2: {
-            if (!F918200(&t)) return false;
+            if (!ReadVarU64(&t)) return false;
             f68 += (int64_t)f3c * (int64_t)t;
             break;
         }
         case 3: {
             uint64_t t2;
-            if (!F918260(&t2)) return false;
+            if (!ReadVarS64(&t2)) return false;
             f78 += t2;
             break;
         }
         case 4: {
-            if (!F918200(&t)) return false;
+            if (!ReadVarU64(&t)) return false;
             f70 = t;
             break;
         }
         case 5: {
-            if (!F918200(&t)) return false;
+            if (!ReadVarU64(&t)) return false;
             break;
         }
         case 6:
@@ -1083,7 +1078,7 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             break;
         }
         default:
-            if (!((Parser*)this)->SetField(a1, tag)) return false;
+            if (!Real().SetField(a1, tag)) return false;
             break;
         }
         if (f88 != 0) {
@@ -1095,7 +1090,7 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
 }
 
 // @ 0x00919a60
-FixedString::FixedString()
+FixedString2048::FixedString2048()
 {
     char* p = mBuf;
     mpPoolBegin = p;
@@ -1107,7 +1102,7 @@ FixedString::FixedString()
 }
 
 // @ 0x00919a80
-void FixedString::swap(FixedString& o)
+void FixedString2048::swap(FixedString2048& o)
 {
     struct SwapHelper {
         static inline void swap_ptr(char*& a, char*& b) {
@@ -1189,9 +1184,9 @@ bool Parser_s0091_9620::F919ca0(void* a1, Ctx* ctx)
             if ((uint8_t)ch == 0) break;
             ctx->a.AppendRet(ch);
         } while ((uint8_t)ch != 0);
-        if (!F918200(&tmp)) return false;
-        if (!F918200(&ctx->f228)) return false;
-        if (!F918200(&ctx->f230)) return false;
+        if (!ReadVarU64(&tmp)) return false;
+        if (!ReadVarU64(&ctx->f228)) return false;
+        if (!ReadVarU64(&ctx->f230)) return false;
         t = tmp;
     }
     if (!SetPosition(f40 + 10, 0)) return false;
@@ -1219,7 +1214,7 @@ uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4)
     uint32_t r;
     if (flags & 1) {
         Parser_s0091_9620 p;
-        if (!p.F918ff0(this, &info))
+        if (!p.LoadSection(this, &info))
             return 0;
         Ctx c;
         if (!p.F919ca0(a2, &c)) {

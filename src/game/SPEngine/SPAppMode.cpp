@@ -7,12 +7,18 @@ extern "C" char g_AppModeCheatVtbl[]; // 0x014124e8 (cAppModeCheat vtable)
 extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
 extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 
+#include "EA/ArgScript/cCommandBase.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
+#include "EA/Messaging/Server.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -55,20 +61,6 @@ struct IAppViewer {
     virtual void SetMainViewer(void*);  // 0x18
 };
 
-struct IMessageServer {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void PostMessage(int id, void* msg, int flags); // 0x14
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void AddHandler(void* handler, int id);         // 0x20
-    virtual void Slot24();
-    virtual void Slot28();
-    virtual void RemoveHandler(void* handler, int id, int prio); // 0x2c
-};
 
 struct ICheatManager {
     virtual void Slot00();
@@ -114,7 +106,8 @@ struct ModeChangeMsg {
 struct CmdBase {
     void* mpVtbl;
     int mReserved[3];
-    CmdBase();                          // 0x0083c800 cCommandBase ctor
+    CmdBase()                           // 0x0083c800 cCommandBase ctor
+    { ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase(); }
 };
 
 struct CheatCmd : CmdBase {
@@ -126,11 +119,12 @@ struct CheatCmd : CmdBase {
     }
 };
 
-IMessageServer* GetModeMessageServer(); // 0x00883860
 IAppViewer* CreateCameraManager();      // 0x007c7700
 void ErrorNoSuchMode(const char* fmt);
-void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
-void* __cdecl StaticMemmove(void* dst, const void* src, unsigned n);     // 0x011e0744
+struct cAppModeInfoC;
+namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
+static __forceinline void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest) // 0x007d8890
+{ return eastl::uninitialized_copy_ptr<cAppModeInfoC>((cAppModeInfoC*)first, (cAppModeInfoC*)last, (cAppModeInfoC*)dest); }
 
 struct Str16 {
     char* mpBegin;                      // +0x00
@@ -160,16 +154,15 @@ struct AppModeVec {
     void InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInfo& value); // @ 0x007d8e40 (vector::DoInsertValue)
 };
 
-extern char gEmptyString[];             // 0x1667bac
 
 struct InfoE {                          // size 0x18
     IAppMode* mpMode;                   // +0x00
     unsigned  mID;                      // +0x04
     Str16     mName;                    // +0x08
     InfoE() : mpMode(0) {
-        mName.mpBegin = gEmptyString;
-        mName.mpEnd = gEmptyString;
-        mName.mpCapacity = gEmptyString + 1;
+        mName.mpBegin = ((char*)gEmptyString16);
+        mName.mpEnd = ((char*)gEmptyString16);
+        mName.mpCapacity = ((char*)gEmptyString16) + 1;
     }
     __forceinline ~InfoE() {
         if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) operator delete[](mName.mpBegin);
@@ -193,22 +186,41 @@ inline void ModeInfoDestroy(SP::cAppModeInfo* e) {
 struct RefInit {
     IAppMode* p;
     RefInit(IAppMode* q) : p(q) { if (p) p->AddRef(); }
+    RefInit(const RefInit& r) : p(r.p) { if (p) p->AddRef(); }
+    ~RefInit() { if (p) p->Release(); }
 };
 
-struct StrD {
+static __forceinline char* CopyText(const char* first, const char* last, char* destination)
+{
+    memcpy(destination, first, last - first);
+    return destination + (last - first);
+}
+
+struct cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     int   mAlloc;
-    StrD() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
-    void RangeInitialize(unsigned n);   // @ 0x00475ab0 (thiscall)
+    cString8() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    cString8(const cString8& s) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(s.mpBegin, s.mpEnd);
+    }
+    void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned n = (unsigned)(last - first);
+        RangeInitialize(n + 1);
+        mpEnd = CopyText(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    ~cString8() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
+    void RangeInitialize(int n);   // @ 0x00475ab0 (thiscall)
 };
 
 struct cAppModeInfoC {
     RefInit  mpMode;
     unsigned mID;
-    StrD     mName;
+    cString8     mName;
     cAppModeInfoC(const cAppModeInfoC& src); // @ 0x007d8740
 };
 
@@ -285,11 +297,11 @@ bool SP::cApp::Init()
             new (ALLOC_NAME, 0, 0, 0, 0) CheatCmd(this);
         }
         IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-        IMessageServer* server = (IMessageServer*)SP::MessageServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xd3c602);
-        server = (IMessageServer*)SP::MessageServer();
+        server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xe11332);
-        server = (IMessageServer*)SP::MessageServer();
+        server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xe11333);
         return true;
     }
@@ -468,13 +480,13 @@ struct BasicMessage_007d8470 : MessageValues_007d8470 {
     BasicMessage_007d8470() { mnId = 0; }
 };
 struct MessageInterface_007d8470 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void Slot1();
 };
 struct CountedMessage_007d8470 : MessageInterface_007d8470 {
     volatile long mnRefCount;   // +0x04
     CountedMessage_007d8470() { _InterlockedExchange(&mnRefCount, 0); }
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Message_007d8470 : BasicMessage_007d8470, CountedMessage_007d8470 {
     unsigned int mnFlags;   // +0x38
@@ -499,13 +511,13 @@ bool SP::cApp::SwitchMode()
         return false;
     IAppMode* const mode = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[index].mpMode;
     mode->OnExit();
-    IMessageServer* const server = GetModeMessageServer();
+    EA::Messaging::Server* const server = EA::Messaging::GetServer();
     if (server) {
         Message_007d8470 message;
         message.mData[0].mUint32 = 0;
         message.mData[1].mUint32 = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[mModeIndex].mID;
-        server->PostMessage(0x212d3e7, &message, 0);
-        server->PostMessage(0x22d1adc, &message, 0);
+        server->MessageSend(0x212d3e7, &message, 0);
+        server->MessageSend(0x22d1adc, &message, 0);
     }
     mModeIndex = -1;
     return true;
@@ -546,35 +558,27 @@ void SP::cApp::ApplyAppMode(int index)
             previous = Modes_007d85b0(this)[mModeIndex].mID;
         }
         mModeIndex = index;
-        IMessageServer* const server = GetModeMessageServer();
+        EA::Messaging::Server* const server = EA::Messaging::GetServer();
         if (server) {
             ModeMessage_007d85b0 message;
             message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
             message.mMessage.mData[1].mUint32 = previous;
-            server->PostMessage(0x212d3e7, &message.mMessage, 0);
+            server->MessageSend(0x212d3e7, &message.mMessage, 0);
         }
         Modes_007d85b0(this)[mModeIndex].mpMode->OnEnter();
         if (server) {
             ModeMessage_007d85b0 message;
             message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
             message.mMessage.mData[1].mUint32 = previous;
-            server->PostMessage(0x22d1adc, &message.mMessage, 0);
+            server->MessageSend(0x22d1adc, &message.mMessage, 0);
         }
     }
 }
 
 // @ 0x007d8740
 cAppModeInfoC::cAppModeInfoC(const cAppModeInfoC& src)
-: mpMode(src.mpMode.p), mID(src.mID) {
-    StrD* t = &mName;
-    const char* sb = src.mName.mpBegin;
-    const char* se = src.mName.mpEnd;
-    unsigned n = se - sb;
-    t->RangeInitialize(n + 1);
-    char* d = t->mpBegin;
-    StaticMemmove(d, sb, n);
-    t->mpEnd = d + (se - sb);
-    *t->mpEnd = 0;
+: mpMode(src.mpMode), mID(src.mID), mName(src.mName)
+{
 }
 
 // @ 0x007d87e0
@@ -832,11 +836,11 @@ bool SP::cApp::Shutdown()
         return false;
     mInitialized = false;
     IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-    IMessageServer* server = (IMessageServer*)SP::MessageServer();
+    EA::Messaging::Server* server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xd3c602, 0xffffd8f1);
-    server = (IMessageServer*)SP::MessageServer();
+    server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11332, 0xffffd8f1);
-    server = (IMessageServer*)SP::MessageServer();
+    server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11333, 0xffffd8f1);
     if (mModeIndex >= 0)
         reinterpret_cast<void(__thiscall*)(void*)>(mIAppVtbl[0x1c / 4])(this);

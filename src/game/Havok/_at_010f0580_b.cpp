@@ -53,7 +53,7 @@ public:
 	char* m_stackEnd;       // +0x2c
 };
 
-struct hkArrayUtil
+struct hkArrayUtil_s0107
 {
 	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
 	static void _reserveMore(void* arrayBase, int elemSize);                   // 0x0107f530
@@ -77,14 +77,14 @@ public:
 	__forceinline void pushBack(const T& t)
 	{
 		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
-			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		m_data[m_size] = t;
 		m_size++;
 	}
 	__forceinline T& expandOne()
 	{
 		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
-			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		return m_data[m_size++];
 	}
 };
@@ -164,10 +164,20 @@ __declspec(align(16)) struct hkAgentNnMachine_ProcessAgentContext
 	int m_3040;                 // +0x3040
 };
 
+class hkRotation_s010a6b50;
+class hkVector4_s00b6_5b10
+{
+public:
+	void setRotatedDir(const hkRotation_s010a6b50& rot, const hkVector4_s00b6_5b10& dir);   // 0x10814a0
+};
+
 class hkVector4Stub
 {
 public:
-	void setRotatedDir(const void* rot, const void* dir);   // 0x10814a0
+	__forceinline void setRotatedDir(const void* rot, const void* dir)   // 0x10814a0
+	{
+		((hkVector4_s00b6_5b10*)this)->setRotatedDir(*(const hkRotation_s010a6b50*)rot, *(const hkVector4_s00b6_5b10*)dir);
+	}
 };
 
 __declspec(align(16)) struct hkContinuousSimulation_ToiEntry

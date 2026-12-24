@@ -21,6 +21,7 @@ int32_t gkPlanetEffects[16];              // 0x016c6380
 #include "EA/ResourceMan/Key.h"
 #include "EA/Variant.h"
 #include "SP/cEmpire.h"
+#include "SP/cSPLivingUniverse.h"
 #include "SP/cModelManager.h"
 #include "SP/cModelWorld.h"
 #include "SP/cPropertyList.h"
@@ -39,6 +40,12 @@ using SP::cSPMission;
 #include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/MathUtilities.h"
+#include "SP/cTerraformingManager.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cCombatant.h"
+int GetUniverseContext();                           // 0x01021080
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanetModel;
@@ -69,7 +76,7 @@ namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 struct cSpatialObjectView_s00e8_7cf0 {  // defined in SPGonzago/SPCityViews.cpp
     void SetIsVisible(bool);  // 0x00e889f0
@@ -93,6 +100,7 @@ namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::mat
 struct Vector3_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct cSPVector3;
+struct D_s004b5690 { void push_back_fixed(const cSPVector3& value); };   // 0x004739d0
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPUFOGfx;
 struct cTrailSample;
@@ -102,8 +110,6 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cPropertyList; }
 namespace eastl { class allocator; }
 namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
-struct Ufo;
-extern "C" void __fastcall FUN_00c37230(Ufo*, void*, unsigned int*, unsigned char*) throw(...);  // 0x00c37230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo TemplateAssetInfo;
@@ -189,6 +195,7 @@ virtual void M0f4();
     bool IsActive();                             // 0x00c44c80
     void* GetTargetPlanet();                     // 0x00970b30
 };
+struct cSPMissionFetch_s00c5_4f90 { char VerifyTargetPlanet(void* pA, void* pB); };   // 0x00c54f90
 class cSPMissionFetch {
 public:
     bool CheckTargetPlanet(void* pA, void* pB);  // 0x00c5eb50
@@ -198,9 +205,6 @@ class cMissionList {
 public:
     cMission** m_pBegin;                         // +0x00
     cMission** m_pEnd;                           // +0x04
-};
-class cSPMissionManager_s00e9_8bd0 {
-public:
 };
 class cSpatialObject {
 public:
@@ -312,59 +316,6 @@ virtual void V24();
 virtual void V28();
     virtual void CreateV2c(uint32_t nId, int32_t nMode, cIVisualEffect** ppOut);  // +0x2c
 };
-class cGonzagoWorld {
-public:
-virtual void V00();
-virtual void V04();
-virtual void V08();
-virtual void V0c();
-virtual void V10();
-virtual void V14();
-virtual void V18();
-virtual void V1c();
-virtual void V20();
-virtual void V24();
-virtual void V28();
-virtual void V2c();
-virtual void V30();
-virtual void V34();
-virtual void V38();
-virtual void V3c();
-virtual void V40();
-virtual void V44();
-virtual void V48();
-virtual void V4c();
-virtual void V50();
-virtual void V54();
-virtual void V58();
-virtual void V5c();
-virtual void V60();
-virtual void V64();
-virtual void V68();
-virtual void V6c();
-virtual void V70();
-virtual void V74();
-virtual void V78();
-virtual void V7c();
-virtual void V80();
-virtual void V84();
-virtual void V88();
-virtual void V8c();
-virtual void V90();
-virtual void V94();
-virtual void V98();
-virtual void V9c();
-virtual void Va0();
-virtual void Va4();
-virtual void Va8();
-virtual void Vac();
-virtual void Vb0();
-virtual void Vb4();
-virtual void Vb8();
-virtual void Vbc();
-    virtual void Vc0();
-    virtual void SetRenderVc4(void* pRender, bool bFlag, bool bOther, int32_t nMode);  // +0xc4
-};
 class cLocomotiveObject {
 public:
 virtual void V00();
@@ -466,13 +417,8 @@ public:
 class cNearNoun {
 public:
 };
-class cTerraformingInfo {
-public:
-    Key* FUN_00bbc510();                         // 0x00bbc510
-    Key* FUN_00bbc510(Key* pOut);                // 0x00bbc510
-};
-struct W3 { int x, y, z; };
-struct TerraformMgr_s00bb_c510 { W3 GetKeyB(); };  // defined in SPGonzago/SmallFunctions.cpp
+struct Key_s0107_1a00 { int x, y, z; };
+struct TerraformMgr { Key_s0107_1a00 GetKeyB(); };  // defined in SPGonzago/SmallFunctions.cpp
 class cPropertyObject {
 public:
     uint8_t m_pad000[0x64c];                     // +0x000
@@ -534,13 +480,11 @@ struct cTrailSample {
     float m_aMatrix[9];                          // +0x14
 };
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
-cPlanet* __cdecl SP_GetActivePlanet();           // 0x01021260
-cTerraformingInfo* __stdcall SP_TerraformingManager(Key* pOut);  // 0x00b3d430
-cTerraformingInfo* __cdecl SP_TerraformingManager();             // 0x00b3d430
-int32_t __cdecl SP_GetUniverseContext();         // 0x01021080
-cGonzagoWorld* __cdecl SP_GonzagoModelWorld();   // 0x00b3d520
+namespace SP { void* GetActivePlanet(); }         // 0x01021260
+__forceinline cPlanet* SP_GetActivePlanet() { return (cPlanet*)SP::GetActivePlanet(); }
 extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);    // 0x00a206f0
-void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
+class cPropertyList;
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
@@ -553,10 +497,6 @@ struct C_00c37510 { char pad[0x100]; float field; float __thiscall Get(); };  //
 struct C_00c37520 { char pad[0x104]; float field; float __thiscall Get(); };  // 0x00c37520
 struct C_00c37530 { char pad[0x108]; float field; float __thiscall Get(); };  // 0x00c37530
 struct CamObj_s00c3_7540 { char pad[0x10c]; float field; float __thiscall f_c37540(); };  // 0x00c37540
-void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
-void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
-void __cdecl cSpatialObjectView_Construct();     // 0x00e92af0
-void __cdecl cGonzagoTimer_Construct();          // 0x00b63890
 // ---- items of slice s00e98bd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -648,7 +588,6 @@ virtual void t58();
 struct cContactState {               // embedded collision state, at target+0x508
     u8 opaque[0x20c];
     u8 IsLatched();                  // @0xbfc480
-    u8 IsConnected();                // @0xbfc600
 };
 struct cSpatialObj {                 // creature / flying-saucer spatial object
     u8            pad00[0x34];       // +0x000
@@ -668,21 +607,23 @@ struct cSpatialObj {                 // creature / flying-saucer spatial object
 extern Vector3 g_camDefault;         // @0x16c6350
 extern Vector3 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
-extern Vector3 g_upAxis;             // @0x15a8b08
-int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
-void*   SP_PlanetModel(void* in);                                  // @0xb3d350
-void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
+extern "C" const float kUFOUpAxis[];     // @0x15a8afc: (0, 1, 0) then (0, 0, 1) (GlobalConstants.cpp)
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
-char    SP_FUN_b7e3e0(void* in);                                   // @0xb7e3e0
-Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up); // @0x69b440
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };   // @0xb7e3e0 (cPlanetModel::IsUnderWater)
+__forceinline Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up)
+{
+    Matrix3 r;
+    SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const rw::math::fpu::Vector3Template<float, 0>*)facing, *(const rw::math::fpu::Vector3Template<float, 0>*)up);
+    return r;
+}
 Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
-void*   SP_GetUFOSimulator();                                      // @0xffbe50
+namespace SP { void* GetUFOSimulator(); }
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 Vector3* SP_GetCities(void* self);                                 // @0x5c65e0
-int     SP_FUN_1046fc0(int id);                                    // @0x1046fc0
-char    SP_FUN_10449e0(int value);                                 // @0x10449e0
+namespace SP { struct cStarMap_s0104_4360 { bool IsSlotSet(int slot); }; }   // @0x10449e0
+SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // @0x1046fc0 (cStarMap::Instance)
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
     void*   m_pObj0c;                    // +0x00c render subject
@@ -724,12 +665,9 @@ struct cSPUFOGfx_s00e9_98d0 {
 // ---- items of slice s00e998d0 end
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetActivePlanet();                       // 0x01021260
 static const float gDetailRatioHalf = 0.5f;                    // 0x01471064 (0.5f)
 static const float gDetailRatioThird = 0.33f;                   // 0x013ef568 (0.33f)
 static const float gDetailRatioFifth = 0.2f;                   // 0x013ec480 (0.2f)
-extern "C" void* __cdecl GetMissionMgr();             // 0x00feb9f0
-extern "C" uint32_t __cdecl FUN_00c4cb90(void* a, void* b);   // 0x00c4cb90
 struct SimPlanetOrbitView;
 struct IOrbitRadius
 {
@@ -887,7 +825,10 @@ struct Variant {
     __forceinline ~Variant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
     void Destruct(int arg);                                             // 0x0093db80 (ret 4)
-    Variant* SetU32(unsigned int const*);                                  // 0x00422eb0 (ret 4)
+    __forceinline void SetU32(unsigned int const* value)                   // 0x00422eb0 (ret 4)
+    {
+        ((EA::Variant*)this)->operator=<int>(*(const int*)value);
+    }
 };
 class cPropertyList {
 public:
@@ -898,7 +839,6 @@ virtual void v08();
 virtual void v0c();
 virtual void v10();
     virtual void SetProperty(uint32_t id, const Variant* value);         // 0x14 (ret 8)
-    void SetParent(cPropertyList* parent);                               // 0x006a1710 (ret 4)
     uint32_t mData[(0x38 - 4) / 4];
 };
 class cPropertyManager_s00e9_a7c0 {
@@ -918,13 +858,13 @@ virtual void v28();
     virtual void v30();
     virtual void AddPropertyList(cPropertyList* list, uint32_t instance, uint32_t group);      // 0x34
 };
+extern wchar_t gEmptyString16[];                                         // 0x01667bac
 struct WStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    static wchar_t kEmpty[];                                             // 0x01667bac
-    __forceinline WStr() : mpBegin(kEmpty), mpEnd(kEmpty), mpCapacity(kEmpty + 1) {}
+    __forceinline WStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     __forceinline WStr(int, int) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~WStr()
     {
@@ -932,13 +872,13 @@ struct WStr {
             operator delete[](mpBegin);
     }
 };
-struct IWinText : IRefObject {
+struct IWinTextObj : IRefObject {
     const wchar_t* GetText();                                            // 0x00414e10
 };
-struct AutoRefText {                                                      // EA::AutoRefCount<IWinText>
-    IWinText* mpObject;
+struct AutoRefText {                                                      // EA::AutoRefCount<IWinTextObj>
+    IWinTextObj* mpObject;
     __forceinline AutoRefText() : mpObject(0) {}
-    AutoRefText& operator=(IWinText* p);                                 // 0x00b5f950 (ret 4)
+    AutoRefText& operator=(IWinTextObj* p);                                 // 0x00b5f950 (ret 4)
 };
 struct IResource {
     virtual void AddRef();
@@ -1181,10 +1121,24 @@ virtual void v20();
 virtual void v24();
     virtual uint32_t GetBitIndex(uint32_t hash, int arg);                // 0x28
 };
-class cEmpire { public: void GetColor(Vector3* out); };                  // 0x00c32cd0
-class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
+struct cSPColorRGB_s00c3_2980 { float r, g, b; };
+namespace SP { struct cEmpire_s00c3_2980 { cSPColorRGB_s00c3_2980 GetColor(); }; }
+class cEmpire {
+public:
+    __forceinline void GetColor(Vector3* out)                            // 0x00c32cd0
+    {
+        *(cSPColorRGB_s00c3_2980*)out = ((SP::cEmpire_s00c3_2980*)this)->GetColor();
+    }
+};
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };
+class cStarManager {
+public:
+    __forceinline cEmpire* GetEmpireByID(int id)                         // 0x00ba9370 (ret 4)
+    {
+        return (cEmpire*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id);
+    }
+};
 namespace SP { cStarManager* StarManager(); }                            // 0x00b3d2a0
-int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
 public:
 virtual void v00();
@@ -1243,7 +1197,6 @@ virtual void vb4();
     uint32_t mFlags;                                                     // +0x50
 };
 struct Matrix33T { float m[9]; };
-Matrix33T& Matrix3FromQuaternion(Matrix33T& out, const Quaternion& q);   // 0x0059c190
 struct XformMsg_s00e9_a7c0 {
     uint16_t mFlags;                                                     // +0x00 bit 1 = matrix valid
     uint16_t mVersion;                                                   // +0x02
@@ -1298,6 +1251,7 @@ virtual void v48();
     int mMode;                                                           // +0x714
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
+    void GetModelKey(ResourceKey& key, bool& announce);                  // 0x00c37230
 };
 class IGameObject {
 public:
@@ -1446,8 +1400,10 @@ struct Matrix3_s00e9_b2b0 {
 };
 extern const Vector3_s00e9_b2b0 kZeroVec;                  // 0x016c6934
 extern const Matrix3_s00e9_b2b0 kIdentityMat;              // 0x016c6910
-extern const Vector3_s00e9_b2b0 kUpAxis;                   // 0x015a8afc
-const Matrix3_s00e9_b2b0* Matrix3FromQuaternion(Matrix3_s00e9_b2b0* out, const Quaternion* q);                          // 0x0059c190 (cdecl)
+__forceinline const Matrix3_s00e9_b2b0* Matrix3FromQuaternion(Matrix3_s00e9_b2b0* out, const Quaternion* q)
+{
+    return (const Matrix3_s00e9_b2b0*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
+}
 extern "C" Quaternion* QuaternionFromFacingAndUp_0069b600(Quaternion* out, const void* facing, const void* up); // 0x0069b600
 struct Transform {
     int16_t mnFlags;
@@ -1612,7 +1568,7 @@ public:
     cIVisualEffect_s00e9_b2b0* mEffectBc;                  // +0xbc
     VecUFO mEffects;                            // +0xc0
 
-    void SetVisible(bool visible);              // 0x00E98DB0
+    __forceinline void SetVisible(bool visible) { ((cSPUFOGfx*)this)->SetVisible(visible); }   // 0x00E98DB0
     void erase(UFOCollisionEffectInfo* position)
     {
         if (position + 1 < mEffects.mpEnd)
@@ -1664,7 +1620,6 @@ struct Matrix3_s00e9_bb40 {
     }
     static const Matrix3_s00e9_bb40 IDENTITY; // 0x016c6910
 };
-extern "C" const Vector3_s00e9_bb40 kUFOUpAxis;   // 0x015a8afc  (0, 1, 0)
 inline Vector3_s00e9_bb40 RotateByQuaternion(const Quaternion& q, const Vector3_s00e9_bb40& v)
 {
     float xx = q.x * q.x;
@@ -1687,10 +1642,21 @@ inline Vector3_s00e9_bb40 MulMatrix(const Matrix3_s00e9_bb40& r, const Vector3_s
                    r.m[5] * v.z + r.m[4] * v.y + r.m[3] * v.x,
                    r.m[8] * v.z + r.m[7] * v.y + r.m[6] * v.x);
 }
-const Matrix3_s00e9_bb40* Matrix3FromQuaternion(Matrix3_s00e9_bb40* out, const Quaternion* q);                    // 0x0059c190
-const Matrix3_s00e9_bb40* Matrix3FromFacingAndUp(Matrix3_s00e9_bb40* out, const Vector3_s00e9_bb40* facing, const Vector3_s00e9_bb40* up); // 0x0069b440
+__forceinline const Matrix3_s00e9_bb40* Matrix3FromQuaternion(Matrix3_s00e9_bb40* out, const Quaternion* q)
+{
+    return (const Matrix3_s00e9_bb40*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
+}
+__forceinline const Matrix3_s00e9_bb40* Matrix3FromFacingAndUp(Matrix3_s00e9_bb40* out, const Vector3_s00e9_bb40* facing, const Vector3_s00e9_bb40* up)
+{
+    return (const Matrix3_s00e9_bb40*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::Vector3Template<float, 0>*)facing, *(const rw::math::fpu::Vector3Template<float, 0>*)up);
+}
 
-Vector3_s00e9_bb40 OrthogonalVector(const Vector3_s00e9_bb40& v);                                                  // 0x006985b0
+__forceinline Vector3_s00e9_bb40 OrthogonalVector(const Vector3_s00e9_bb40& v)
+{
+    Vector3_s00e9_bb40 r;
+    SP::FindOrthoVector((rw::math::fpu::Vector3Template<float, 0>*)&r, *(const rw::math::fpu::Vector3Template<float, 0>*)&v);
+    return r;
+}                                                  // 0x006985b0
 struct Transform_s00e9_bb40 {
     int16_t mnFlags;
     int16_t mnTransformCount;
@@ -1940,7 +1906,7 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
     while (ufo->HasCollisions()) {
         Vector3_s00e9_bb40 hitPos;
         int type = ufo->GetNextCollision(&hitPos);
-        Vector3_s00e9_bb40 up = RotateByQuaternion(*ufo->mLoco.GetOrientation(), kUFOUpAxis);
+        Vector3_s00e9_bb40 up = RotateByQuaternion(*ufo->mLoco.GetOrientation(), *(const Vector3_s00e9_bb40*)kUFOUpAxis);
 
         EffectID hullEffects[11] = {
             { 0, 0 }, { 0x3d6f33c, 0 }, { 0x5131c8c, 0 }, { 0x5131c8f, 0 },
@@ -1997,13 +1963,10 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
 }
 }
 namespace SP {
-void EastlDeallocate(void* pBlock);                      // 0x00f47380
-}
-namespace SP {
 inline void FreeVectorStorage(void* pBlock)
 {
     if (pBlock && static_cast<uint32_t*>(pBlock)[-1] != 0)
-        EastlDeallocate(pBlock);
+        ::operator delete[](pBlock);
 }
 }
 namespace SP {
@@ -2037,7 +2000,10 @@ struct Vector3List {
     Vector3_s00e9_bb40* mpCapacity;
     Vector3List() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Vector3List() { FreeVectorStorage(mpBegin); }
-    void push_back(const Vector3_s00e9_bb40& value);                // 0x004739d0
+    __forceinline void push_back(const Vector3_s00e9_bb40& value)          // 0x004739d0
+    {
+        ((::D_s004b5690*)this)->push_back_fixed(*(const cSPVector3*)&value);
+    }
 };
 }
 namespace SP {
@@ -2146,21 +2112,12 @@ virtual void* v61();
 };
 }
 namespace SP {
-class cSPMissionManager_s00e9_bb40 {
-public:
-};
-}
-namespace SP {
-}
-namespace SP {
 typedef bool (*NounFilterFn)(cPropertyObject_s00e9_bb40*);
 }
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector(void);
 namespace SP {
 extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject) throw(...);
-}
-namespace SP {
 }
 namespace SP {
 extern "C" bool FUN_00b1e500(cPropertyObject_s00e9_bb40* pObject) throw(...);
@@ -2178,11 +2135,8 @@ namespace SP {
 cGameNounManager* NounManager();                         // 0x00b3d300
 }
 namespace SP {
-void* GetUniverseContext_s00e9_bb40();                              // 0x01021080
 }
-namespace SP {
-void* GetActivePlanetRecord();                           // 0x010212a0
-}
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
 namespace SP {
 struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
 Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p);  // 0x00c4bdc0
@@ -2298,21 +2252,24 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
 
     bool bResult = false;
     if (pFound != nullptr)
-        bResult = pFound->VerifyTargetPlanet(pArg1, pArg2);
+        {
+        char verified = ((cSPMissionFetch_s00c5_4f90*)pFound)->VerifyTargetPlanet(pArg1, pArg2);
+        bResult = *(bool*)&verified;
+    }
     return bResult;
 }
 
 // @ 0x00e98d30
 bool FUN_00e98d30(cNounHolder* pNoun)
-{    // TerraformMgr_s00bb_c510::GetKeyB (0x00bbc510) returns its 12-byte key through a
+{    // TerraformMgr::GetKeyB (0x00bbc510) returns its 12-byte key through a
     // hidden sret pointer and returns that pointer in eax - the same ABI as the old
     // cTerraformingInfo::FUN_00bbc510(Key*) spelling.  Call it through that signature
     // so this function's bytes stay identical.
-    typedef Key* (__thiscall *GetKeyB_fn)(TerraformMgr_s00bb_c510*, Key*);
-    union { W3 (__thiscall TerraformMgr_s00bb_c510::*m)(); GetKeyB_fn f; } u;
-    u.m = &TerraformMgr_s00bb_c510::GetKeyB;
+    typedef Key* (__thiscall *GetKeyB_fn)(TerraformMgr*, Key*);
+    union { Key_s0107_1a00 (__thiscall TerraformMgr::*m)(); GetKeyB_fn f; } u;
+    u.m = &TerraformMgr::GetKeyB;
     Key info;
-    Key* pKey = u.f((TerraformMgr_s00bb_c510*)SP_TerraformingManager(), &info);
+    Key* pKey = u.f((TerraformMgr*)SP::TerraformingManager(), &info);
     const Key& key = pNoun->m_pUFOKeys->m_key;
     if (key.m_nGroup == pKey->m_nGroup && key.m_nType == pKey->m_nType
         && key.m_nInstance == pKey->m_nInstance) {
@@ -2327,6 +2284,7 @@ bool FUN_00e98d30(cNounHolder* pNoun)
     return false;}
 
 // @ 0x00e98db0
+__declspec(noinline)
 void cSPUFOGfx::SetVisible(bool bVisible)
 {
     void* pModel;
@@ -2344,7 +2302,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     else
         pRender->m_nFlags &= ~1u;
 
-    SP_GonzagoModelWorld()->SetRenderVc4(pRender, bVisible, bVisible, 0);
+    SP::GonzagoModelWorld()->SetEffectsRunning((SP::cMWModel *)pRender, bVisible, bVisible, 0);
 
     if (!bVisible) {
         if (m_pRingEffect != nullptr) {
@@ -2363,7 +2321,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     cSpatialObject* pObj = (cSpatialObject*)pModel;
     int32_t nKind = pObj->m_nKind714;
     if (nKind != 0 && m_pRingEffect == nullptr
-        && (SP_GetUniverseContext() == 0 || nKind != 3)) {
+        && (GetUniverseContext() == 0 || nKind != 3)) {
         Vector3* pPos = ((cLocomotiveObject*)((uint8_t*)pObj + 0x34))
                             ->GetPositionV2c();
         cAudioSystem* pAudio = GetSystemAT();
@@ -2380,14 +2338,14 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     if (pObj->m_nKind714 == 0 && m_pFilterRangeEffect != nullptr)
         m_pFilterRangeEffect->V08(false);
 
-    if (SP_GetUniverseContext() == 0) {
+    if (GetUniverseContext() == 0) {
         if (m_pSelectionEffect != nullptr)
             m_pSelectionEffect->V08(false);
     } else if (m_pSelectionEffect != nullptr) {
         m_pSelectionEffect->V0c(true);
     }
 
-    if (SP_GetUniverseContext() == 2) {
+    if (GetUniverseContext() == 2) {
         if (m_pRolloverEffect != nullptr)
             m_pRolloverEffect->V08(false);
         return;
@@ -2494,21 +2452,18 @@ bool FUN_00e991b0(cPropertyObject* pObject)
         pValue = nullptr;
         old->Release();
     }
-    Key property;
-    property.m_nGroup = object->m_nProp64c;
-    *(volatile uint32_t*)&property.m_nType = object->m_nProp650;
-    *(volatile uint32_t*)&property.m_nInstance = object->m_nProp654;
+    const Key property = *(const Key*)&object->m_nProp64c;
     pManager->GetV2c(property.m_nGroup, 0x34d97fa, &pValue);
-    SP_GetPropertyAsKey(pValue, 0x34f1a4f, &key);
+    GetPropertyAsKey_006a1250((cPropertyList const*)pValue, 0x34f1a4f, (EA::ResourceMan::Key*)&key);
 
-    if (key.m_nGroup != 0x7ecbe6f5) {
+    if (key.m_nGroup == 0x7ecbe6f5) {
         if (pValue != nullptr)
             pValue->Release();
-        return false;
+        return true;
     }
     if (pValue != nullptr)
         pValue->Release();
-    return true;
+    return false;
 }
 
 // @ 0x00e99280
@@ -2539,11 +2494,10 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
     pSample->m_fZ = offset.z;
 
     uint8_t quat[16];
-    SP_PlanetModel(quat, &offset);
-    ((cPlanetModel_s00b7_ea80*)quat)->BuildSurfaceOrientation((Quat*)quat, (Vec3 const*)&offset);
+    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)quat, (Vec3 const*)&offset);
 
     float matrix[9];
-    SP_Matrix3FromQuaternion(matrix, quat);
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)matrix, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)quat);
     pSample->m_nFlags |= 2;
     pSample->m_nCount++;
     for (int32_t i = 0; i < 9; i++)
@@ -2617,9 +2571,9 @@ struct cSPUFOGfx_00e993c0 : public Base0_00e993c0, public Base1_00e993c0, public
     Vec_00e993c0 m_vec;            // +0xc0..+0xd3
     int32_t  m_trailId;            // +0xd4
 
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
+    virtual void v0() = 0;
+    virtual void v1() = 0;
+    virtual void v2() = 0;
     cSPUFOGfx_00e993c0();
 };
 
@@ -2666,7 +2620,7 @@ void cSPUFOGfx::UpdateTrail()
     cSpatialObject* pObj = (cSpatialObject*)pModel;
     bool bInSpace = pObj->m_nKind714 != 0;
     SP::LivingUniverse();
-    int32_t nContext = SP_GetUniverseContext();
+    int32_t nContext = GetUniverseContext();
     int32_t nEffectId = 0;
 
     if (!bInSpace || nContext == 2)
@@ -2792,7 +2746,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     if (m_pObj0c != 0)
         uni = (cSpatialObj*)(*(void* (__thiscall**)(void*, i32))(*(void***)m_pObj0c)[0xb8 / 4])(m_pObj0c, (i32)0xb033b403);
 
-    if (SP_GetUniverseContext_s00e9_98d0() != 0) {
+    if (GetUniverseContext() != 0) {
         if (m_84.mpObject) m_84.mpObject->Stop(1);
         return;
     }
@@ -2815,12 +2769,10 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     }
 
     Vector3 surface;
-    SP_PlanetModel(&surface, p0);
-    SP_FUN_b81630(&surface, &surface, p0);
+    SP_FUN_b81630(SP::PlanetModel(), &surface, p0);
 
-    if (SP_GetUniverseContext_s00e9_98d0() == 0) {
-        SP_PlanetModel(p0);
-        if (SP_FUN_b7e3e0(p0) != 0) {
+    if (GetUniverseContext() == 0) {
+        if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)p0)) {
             float dist = VectorLength((Vector3_s0040_a9c0 const*)p0) -
                          (float)sqrt(surface.x * surface.x + surface.y * surface.y +
                                      surface.z * surface.z);
@@ -2835,8 +2787,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
                 Vector3_Normalize((cSPVector3*)&dir, (cSPVector3 const*)p1);
 
                 Vector3 normal;
-                SP_PlanetModel(&normal, &dir);
-                SP_FUN_b81630(&normal, &normal, &dir);
+                SP_FUN_b81630(SP::PlanetModel(), &normal, &dir);
 
                 Vector3 tangent, up;
                 tangent.x = edge.y * dir.z - edge.z * dir.y;
@@ -2871,13 +2822,13 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
     if (m_pObj0c != 0)
         uni = (cSpatialObj*)(*(void* (__thiscall**)(void*, i32))(*(void***)m_pObj0c)[0xb8 / 4])(m_pObj0c, (i32)0xb033b403);
 
-    if (uni->m_state714 == 0 && SP_GetUniverseContext_s00e9_98d0() == 2) {
-        bool entering = SP_FUN_10449e0(SP_FUN_1046fc0(5));
-        if (!entering) entering = SP_FUN_10449e0(SP_FUN_1046fc0(0));
-        if (!entering) entering = SP_FUN_10449e0(SP_FUN_1046fc0(1));
-        if (!entering) entering = SP_FUN_10449e0(SP_FUN_1046fc0(4));
-        if (!entering) entering = SP_FUN_10449e0(SP_FUN_1046fc0(2));
-        if (!entering) entering = SP_FUN_10449e0(SP_FUN_1046fc0(3));
+    if (uni->m_state714 == 0 && GetUniverseContext() == 2) {
+        bool entering = SP_FUN_1046fc0()->IsSlotSet(5);
+        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(0);
+        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(1);
+        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(4);
+        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(2);
+        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(3);
         if (entering) {
             if (!m_88.mpObject->IsActive() && m_flag78 != 0)
                 m_88.mpObject->Start(0);
@@ -2898,27 +2849,28 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
             msg.flags |= 4; msg.count += 1;
 
             Vector3 fwd;
-            float proj = (-uni->m_v71c) * g_upAxis.y +
-                         (-uni->m_v720) * g_upAxis.z +
-                         (-uni->m_v718) * g_upAxis.x;
-            fwd.z = -uni->m_v720 - proj * g_upAxis.z;
-            fwd.y = -uni->m_v71c - proj * g_upAxis.y;
-            fwd.x = -uni->m_v718 - proj * g_upAxis.x;
+            const Vector3& zAxis = ((const Vector3*)kUFOUpAxis)[1];
+            float proj = (-uni->m_v71c) * zAxis.y +
+                         (-uni->m_v720) * zAxis.z +
+                         (-uni->m_v718) * zAxis.x;
+            fwd.z = -uni->m_v720 - proj * zAxis.z;
+            fwd.y = -uni->m_v71c - proj * zAxis.y;
+            fwd.x = -uni->m_v718 - proj * zAxis.x;
             float inv = 1.0f / (float)sqrt(fwd.x * fwd.x + fwd.y * fwd.y +
                                            fwd.z * fwd.z + g_normEpsilon);
             fwd.x *= inv; fwd.y *= inv; fwd.z *= inv;
-            Matrix3 basis = SP_Matrix3FromFacingAndUp(&fwd, &g_upAxis);
+            Matrix3 basis = SP_Matrix3FromFacingAndUp(&fwd, &zAxis);
             msg.mat = basis;
             msg.flags |= 2; msg.count += 1;
 
-            void* sim = SP_GetUFOSimulator();
+            void* sim = SP::GetUFOSimulator();
             msg.f10 = (u32)(float)SP_GetMaxTravelDistance(sim);
             msg.count += 1;
             m_88.mpObject->SetTransform(&msg);
 
             if (!m_8c.mpObject->IsActive() && m_flag78 != 0)
                 m_8c.mpObject->Start(0);
-            void* sim2 = SP_GetUFOSimulator();
+            void* sim2 = SP::GetUFOSimulator();
             msg.f10 = (u32)(float)SP_GetMaxZ(sim2);
             msg.count += 1;
             m_8c.mpObject->SetTransform(&msg);
@@ -3071,7 +3023,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A470(cSpatialObj* obj)
     if (obj == 0)
         return;
 
-    if (obj->m_contact.IsConnected()) {
+    if (((unsigned char)((SP::cCombatant*)(&obj->m_contact))->IsStunned())) {
         if (m_bc.mpObject == 0) {
             EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
             DROP_EFFECT(m_bc);
@@ -3195,7 +3147,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
     XformMsg_s00e9_a7c0 msg;
     msg.SetTarget(ufo->mTransform.GetPosition());
     Matrix33T matrix;
-    Matrix3FromQuaternion(matrix, *ufo->mTransform.GetOrientation());
+    SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
     msg.mScale = ufo->mTransform.GetScale();
     msg.mVersion++;
     msg.mMatrix = matrix;
@@ -3234,7 +3186,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             list->AddRef();
         AutoRef<cPropertyList> parent;
         if (((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->GetPropertyList(key->instanceID, key->groupID, parent.AsPointer()))
-            list->SetParent(parent.mpObject);
+            ((SP::cPropertyList*)list)->SetParent((SP::cPropertyList*)parent.mpObject);
         {
             Variant value;
             float colour[4];
@@ -3322,7 +3274,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             textKey.groupID = origKey.groupID;
             IResourceManager* manager = (IResourceManager*)SP::ResourceManager();
             if (manager->GetResource(&textKey, (IResource**)resource.AsPointer(), 0, 0, 0, 0)) {
-                text = resource.mpObject ? (IWinText*)resource.mpObject->Cast(0x30bdee3) : 0;
+                text = resource.mpObject ? (IWinTextObj*)resource.mpObject->Cast(0x30bdee3) : 0;
             }
             if (text.mpObject) {
                 WStr name(0, 0);
@@ -3387,17 +3339,14 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     key.typeID = 0;
     key.groupID = 0;
 
-    cSPGameDataUFO* ufo = 0;
-    if (object != 0) {
-        ufo = (cSPGameDataUFO*)((IGameObject*)object)->Cast(0xb033b403);
-        if (ufo != 0) {
-            FUN_00c37230((Ufo*)ufo, 0, (unsigned int*)&key, (unsigned char*)&announce);
-            if (key.instanceID == 0 && key.typeID == 0 && key.groupID == 0) {
-                key.typeID = 0x476a98c7;
-                key.groupID = kUfoDefaultKeyGroup;
-                key.instanceID = 0x9d5db21a;
-                announce = true;
-            }
+    cSPGameDataUFO* ufo = object != 0 ? (cSPGameDataUFO*)((IGameObject*)object)->Cast(0xb033b403) : 0;
+    if (ufo != 0) {
+        ufo->GetModelKey(key, announce);
+        if (key.instanceID == 0 && key.typeID == 0 && key.groupID == 0) {
+            key.typeID = 0x476a98c7;
+            key.groupID = kUfoDefaultKeyGroup;
+            key.instanceID = 0x9d5db21a;
+            announce = true;
         }
     }
 
@@ -3412,12 +3361,9 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     mServerBinding.mpHandlers = kRadarTimerHandlers;
     mServerBinding.mRefCount = 2;
     mServerBinding.mState = 0;
-    if (cookie != 0 && server != 0) {
-        int* p = (int*)kRadarTimerHandlers;
-        for (unsigned i = 0; i < 2; ++i) {
-            server->AddListener(cookie, p[i]);
-            p += 1;
-        }
+    if (server != 0 && cookie != 0) {
+        for (unsigned i = 0; i < 2; ++i)
+            server->AddListener(cookie, kRadarTimerHandlers[i]);
     }
 }
 
@@ -3440,7 +3386,7 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
             Vector3_s00e9_b2b0 pos(ufoPos->x + rotated.x, ufoPos->y + rotated.y, ufoPos->z + rotated.z);
             t.SetOffset(pos);
 
-            Vector3_s00e9_b2b0 up = Rotate(q, kUpAxis);
+            Vector3_s00e9_b2b0 up = Rotate(q, *(const Vector3_s00e9_b2b0*)kUFOUpAxis);
             Vector3_s00e9_b2b0 facing(pos.x - ufoPos->x, pos.y - ufoPos->y, pos.z - ufoPos->z);
             Quaternion orient;
             QuaternionFromFacingAndUp_0069b600(&orient, &facing, &up);
@@ -3549,9 +3495,9 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
         return false;
     if (context->v61())
         return false;
-    if (GetUniverseContext_s00e9_bb40())
+    if (GetUniverseContext())
         return false;
-    void* planetRecord = GetActivePlanetRecord();
+    void* planetRecord = SP::GetActivePlanetRecord();
     if (planetRecord != (void*)(size_t)((Mission*)context)->FUN_00c5f3d0()
         || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
         if (planetRecord != (void*)(size_t)((cSPMission_s00c5_f3b0*)context)->FUN_00c5f3b0()
@@ -3573,4 +3519,9 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 }
 }
 
+extern "C" SP::cSPLivingUniverse* DAT_016dda8c;   // 0x016dda8c
 
+// @ 0x01021080
+__declspec(noinline) int GetUniverseContext() {
+    return DAT_016dda8c->mUniverseContext;
+}

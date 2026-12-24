@@ -7,12 +7,20 @@
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 #include "EA/Stopwatch.h"
+#include "EA/Thread/Thread.h"
 #include <stddef.h>
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
-struct FPWatcherObj_s0092_f5d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void SetOwner(int, int);  // 0x0092f5d0
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+struct VectorSpecName;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+int * CopyBackwardSpecsRev(int *, int *, int *);
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+struct cResManager {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetCallback(int, int);  // 0x0092f5d0
 };
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
@@ -20,8 +28,8 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned);
 extern "C" unsigned __int64 __rdtsc(void);
-extern char gEmptyString[]; // 0x01667bac
-extern "C" void* __cdecl Messaging_GetServer();
+extern wchar_t gEmptyString16[]; // 0x01667bac, the shared empty string
+static __forceinline char* EmptyString8() { return (char*)gEmptyString16; }
 void __cdecl operator delete[](void*) throw();
 
 typedef unsigned int   uint32;
@@ -35,7 +43,7 @@ void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x
 void* __cdecl MakeFileNotifyNode(int* key);                                // 0x0083fb40
 void  __cdecl HashDoRehash(void* bucketArray, int n);                      // 0x0083f9b0
 void  __cdecl HashFindFileNotify(void* self, void* out, void* key);        // 0x007e2ea0
-extern "C" int*  __cdecl FUN_009fc390(int* first, int* last) throw(...);                    // 0x009fc390
+extern "C" int*  __cdecl FUN_009fc390(int* first, int* last, int* dest) throw(...);         // 0x009fc390
 void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80
 void** __fastcall InputFileSpecCopy(void** self, int, void** src);         // 0x0083fae0
 void  __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s);      // 0x00840cc0
@@ -59,7 +67,7 @@ struct ParseFilesMessage {
 
 // Win32 / FileWatcher declarations
 extern "C" unsigned FUN_00922930() throw(...);               // 0x00922930
-extern void* g_pfnTable;             // 0x01668f20
+void* g_pfnTable = 0;                // 0x01668f20, ReadDirectoryChangesW
 extern void* g_pfnReadDirectory;     // 0x00fcc210
 extern char  g_vtbl_143e540;         // primary vtable
 extern char  g_vtbl_13fc474;         // base vtable
@@ -81,6 +89,7 @@ struct OVERLAPPED_ {
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, const char*);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateFileW(const unsigned short*, DWORD, DWORD, void*, DWORD, DWORD, HANDLE);
 extern "C" __declspec(dllimport) BOOL   __stdcall CloseHandle(HANDLE);
+extern "C" __declspec(dllimport) BOOL   __stdcall SetEvent(HANDLE);
 extern "C" __declspec(dllimport) BOOL   __stdcall CancelIo(HANDLE);
 extern "C" __declspec(dllimport) DWORD  __stdcall WaitForMultipleObjectsEx(DWORD, const HANDLE*, BOOL, DWORD, BOOL);
 extern "C" __declspec(dllimport) DWORD  __stdcall WaitForMultipleObjects(DWORD, const HANDLE*, BOOL, DWORD);
@@ -90,13 +99,30 @@ extern "C" __declspec(dllimport) BOOL   __stdcall FindCloseChangeNotification(HA
 extern "C" __declspec(dllimport) DWORD  __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
 extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 
+struct ThreadParameters_s00922500;
+struct RetailThread {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    Status WaitForEnd(const unsigned int& timeout, int* status);                          // 0x00922940
+    void* Start2(void*, void*, const ThreadParameters_s00922500*, void*);                 // 0x009231a0
+};
+void __fastcall FUN_00922e10(void** thread);                                              // 0x00922e10
+
 struct ThreadRef {
     void* mpData;                                  // +0x00
     void  Init();                                  // 0x00743B50
-    int   WaitStatus(void* out);                   // 0x00922A10
-    void  Release();                               // 0x00922E10
-    void  Notify(const void* n, int);              // 0x00922940
-    void* StartThread(void*, void*, void*, void*); // 0x009231A0
+    int   WaitStatus(void* out)                    // 0x00922A10
+    {
+        return ((const EA::Thread::Thread*)this)->GetStatus((int*)out);
+    }
+    void  Release() { FUN_00922e10(&mpData); }     // 0x00922E10
+    void  Notify(const void* n, int status)        // 0x00922940
+    {
+        ((RetailThread*)this)->WaitForEnd(*(const unsigned int*)n, (int*)status);
+    }
+    void* StartThread(void* a, void* b, void* c, void* d)  // 0x009231A0
+    {
+        return ((RetailThread*)this)->Start2(a, b, (const ThreadParameters_s00922500*)c, d);
+    }
 };
 
 struct ThreadParams {
@@ -119,7 +145,7 @@ struct FileWatcher {
     ThreadRef      m_thread;       // +0x220
     HANDLE         m_hFile;        // +0x224
     OVERLAPPED_    m_ov;           // +0x228
-    bool           m_bRunning;     // +0x23c
+    volatile bool  m_bRunning;     // +0x23c
 
     FileWatcher* Construct();                                    // 0x0092f960
     bool         SetFlags(uint32_t f);                           // 0x0092fa90
@@ -196,7 +222,7 @@ struct FileNotifyHashNode {
     __declspec(noinline) ~FileNotifyHashNode();
 };
 
-extern void* gEmptyWatcherBuckets[]; // 0x0154df28
+
 
 struct FPRefMember {
     EA::ArgScript::cIParser* mp;
@@ -239,11 +265,11 @@ struct FPWatcherMap {
         mfMaxLoadFactor = 1.0f;
         mfGrowthFactor = 2.0f;
         mnBuckets = 1;
-        mpBuckets = gEmptyWatcherBuckets;
+        mpBuckets = eastl::gpEmptyBucketArray;
         mnElements = 0;
         mnNextResize = 0;
     }
-    void FreeNodes(void** buckets, unsigned count);
+    __declspec(noinline) void FreeNodes(void** buckets, unsigned count);  // 0x0083fee0
     ~FPWatcherMap()
     {
         FreeNodes(mpBuckets, mnBuckets);
@@ -272,18 +298,18 @@ struct FileParserHandlerRCView : FileParserHandlerView {
 // The canonical cIFileParser header still has unnamed, void-typed slots. This
 // view records the native twelve-slot contract without changing its consumers.
 struct FileParserInterfaceView {
-    virtual int  AddRef();
+    virtual int  AddRef() = 0;
     virtual int  Release();
-    virtual bool Init();
-    virtual bool Shutdown();
-    virtual void SetParser(EA::ArgScript::cIParser* parser);
-    virtual EA::ArgScript::cIParser* Parser();
-    virtual void ClearFilePaths();
-    virtual void AddFilePath(const char* path, unsigned flags);
-    virtual bool ParseFiles();
-    virtual void SetFilesModified();
-    virtual bool FilesModified() const;
-    virtual void SetAutoParseEnabled(bool enabled);
+    virtual bool Init() = 0;
+    virtual bool Shutdown() = 0;
+    virtual void SetParser(EA::ArgScript::cIParser* parser) = 0;
+    virtual EA::ArgScript::cIParser* Parser() = 0;
+    virtual void ClearFilePaths() = 0;
+    virtual void AddFilePath(const char* path, unsigned flags) = 0;
+    virtual bool ParseFiles() = 0;
+    virtual void SetFilesModified() = 0;
+    virtual bool FilesModified() const = 0;
+    virtual void SetAutoParseEnabled(bool enabled) = 0;
 };
 
 struct cFileParser : FileParserInterfaceView, FileParserHandlerRCView {
@@ -298,19 +324,19 @@ struct cFileParser : FileParserInterfaceView, FileParserHandlerRCView {
     EA::Stopwatch mTimer;             // +0x50
 
     __declspec(noinline) cFileParser();
-    virtual int  AddRef();
+    virtual int  AddRef() = 0;
     virtual int  Release();
-    virtual bool Init();
+    virtual bool Init() = 0;
     virtual bool Shutdown();
-    virtual void SetParser(EA::ArgScript::cIParser* parser);
-    virtual EA::ArgScript::cIParser* Parser();
-    virtual void ClearFilePaths();
-    virtual void AddFilePath(const char* path, unsigned flags);
-    virtual bool ParseFiles();
-    virtual void SetFilesModified();
-    virtual bool FilesModified() const;
-    virtual void SetAutoParseEnabled(bool enabled);
-    virtual bool HandleMessage(unsigned message, void* data);
+    virtual void SetParser(EA::ArgScript::cIParser* parser) = 0;
+    virtual EA::ArgScript::cIParser* Parser() = 0;
+    virtual void ClearFilePaths() = 0;
+    virtual void AddFilePath(const char* path, unsigned flags) = 0;
+    virtual bool ParseFiles() = 0;
+    virtual void SetFilesModified() = 0;
+    virtual bool FilesModified() const = 0;
+    virtual void SetAutoParseEnabled(bool enabled) = 0;
+    virtual bool HandleMessage(unsigned message, void* data) = 0;
     __declspec(noinline) virtual ~cFileParser();
 };
 
@@ -328,7 +354,7 @@ typedef char FPAutoParseOffset[(offsetof(cFileParser, mAutoParseEnabled) == 0x29
 typedef char FPWatchersOffset[(offsetof(cFileParser, mWatchers) == 0x2c) ? 1 : -1];
 typedef char FPTimerOffset[(offsetof(cFileParser, mTimer) == 0x50) ? 1 : -1];
 
-extern "C" EA::ArgScript::cIParser* __cdecl CreateParser();
+
 
 // @ 0x0083f5e0
 int __fastcall FileParser_Release(int* self)
@@ -359,7 +385,7 @@ bool FileParserRegistration::Init()
 {
     if (!initialized) {
         initialized = true;
-        FileParserMessageServer* server = (FileParserMessageServer*)Messaging_GetServer();
+        FileParserMessageServer* server = (FileParserMessageServer*)EA::Messaging::GetServer();
         if (server)
             server->RegisterHandler(this, 0x6f41f272);
         return true;
@@ -405,11 +431,10 @@ namespace EA { namespace Messaging { class Server; Server* GetServer(); } }
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 
-struct C_00883860 { int FUN_00883860(); };
-
 // @ 0x0083f680
-extern "C" bool __fastcall FUN_0083f680(char* self, int edx_unused)
+bool cFileParser::Shutdown()
 {
+    char* self = (char*)this;
     int t1002;
     int t1003;
     int t1007;
@@ -422,7 +447,7 @@ extern "C" bool __fastcall FUN_0083f680(char* self, int edx_unused)
     t1002 = (int)((int)(self));
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 12) != (unsigned char)0) {
         *(unsigned char*)((char*)(t1002) + 12) = (unsigned char)((int)0);
-        t1003 = (int)((C_00883860*)((int)(self)))->FUN_00883860();
+        t1003 = (int)EA::Messaging::GetServer();
         if (t1003 != (int)0) {
             t1007 = (int)(t1002 + (int)4);
             t1008 = (int)(t1003);
@@ -469,7 +494,7 @@ void __fastcall FileParser_SetParser(int* self, int, EA::ArgScript::cIParser* p)
 EA::ArgScript::cIParser* __fastcall FileParser_Parser(int* self)
 {
     if (self[4] == 0) {
-        EA::ArgScript::cIParser* p = CreateParser();
+        EA::ArgScript::cIParser* p = ((EA::ArgScript::cIParser*)EA::ArgScript::CreateParser());
         EA::ArgScript::cIParser* old = (EA::ArgScript::cIParser*)self[4];
         if (p != old) {
             if (p)
@@ -512,7 +537,7 @@ bool __fastcall FileParser_ParseFiles(cFileParser* self)
             t->mnStartTime = 0;
             t->mnTotalElapsedTime = 0;
         }
-        EA::Messaging::Server* server = (EA::Messaging::Server*)Messaging_GetServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)EA::Messaging::GetServer();
         if (server) {
             ParseFilesMessage msg;
             msg.mpParser = self->mParser.mp;
@@ -550,7 +575,7 @@ int** __fastcall RefAssign(int** self, int, int** other)
 }
 
 // cInputFileSpec: an eastl::string (begin, end, capacity, allocator) and a 16-bit tag at +0x10
-struct SpecString {
+struct cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -563,9 +588,9 @@ struct SpecString {
             mpEnd = p;
             mpCapacity = p + n;
         } else {
-            mpBegin = gEmptyString;
-            mpEnd = gEmptyString;
-            mpCapacity = gEmptyString + 1;
+            mpBegin = EmptyString8();
+            mpEnd = EmptyString8();
+            mpCapacity = EmptyString8() + 1;
         }
     }
     static char* UninitCopy(const char* pSource, const char* pSourceEnd, char* pDest)
@@ -580,30 +605,30 @@ struct SpecString {
         mpEnd = UninitCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
-    void RangeInitialize(unsigned n); // 0x00475ab0
-    SpecString& assign(const char* pBegin, const char* pEnd); // 0x00454cb0
-    __forceinline SpecString(const SpecString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    void RangeInitialize(int n); // 0x00475ab0
+    cString8& assign(const char* pBegin, const char* pEnd); // 0x00454cb0
+    __forceinline cString8(const cString8& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(x.mpBegin, x.mpEnd);
     }
-    SpecString& operator=(const SpecString& x)
+    cString8& operator=(const cString8& x)
     {
         if (&x != this)
             assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    ~SpecString();
+    ~cString8();
 };
 
 // @ 0x0083f990
 void** __fastcall PairCtorRef(void** self, int, void** src)
 {
     self[0] = 0; self[1] = 0; self[2] = 0;
-    SpecString* d = (SpecString*)self;
-    const SpecString* s = (const SpecString*)src;
+    cString8* d = (cString8*)self;
+    const cString8* s = (const cString8*)src;
     const char* last = s->mpEnd;
     const char* first = s->mpBegin;
-    d->RangeInitialize((unsigned)(last - first) + 1);
+    d->RangeInitialize((int)(last - first) + 1);
     char* dst = d->mpBegin;
     memcpy(dst, first, (unsigned)(last - first));
     d->mpEnd = dst + (last - first);
@@ -621,7 +646,7 @@ FileNotifyHashNode::~FileNotifyHashNode()
 }
 
 struct InputSpec {
-    SpecString mName;   // +0x00
+    cString8 mName;   // +0x00
     uint16 mTag;               // +0x10
     __forceinline InputSpec(const InputSpec& x) : mName(x.mName), mTag(x.mTag) {}
     ~InputSpec();
@@ -633,11 +658,11 @@ inline void operator delete(void*, InputSpec*) {}
 void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val)
 {
     self[0] = 0; self[1] = 0; self[2] = 0;
-    SpecString* d = (SpecString*)self;
-    SpecString* s = (SpecString*)src;
+    cString8* d = (cString8*)self;
+    cString8* s = (cString8*)src;
     const char* last = s->mpEnd;
     const char* first = s->mpBegin;
-    d->RangeInitialize((unsigned)(last - first) + 1);
+    d->RangeInitialize((int)(last - first) + 1);
     char* dst = d->mpBegin;
     memcpy(dst, first, (unsigned)(last - first));
     d->mpEnd = dst + (last - first);
@@ -652,12 +677,12 @@ void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val)
 // @ 0x0083fae0
 void** __fastcall InputFileSpecCopy(void** self, int, void** src)
 {
-    SpecString* d = (SpecString*)self;
-    const SpecString* s = (const SpecString*)src;
+    cString8* d = (cString8*)self;
+    const cString8* s = (const cString8*)src;
     self[0] = 0; self[1] = 0; self[2] = 0;
     const char* last = s->mpEnd;
     const char* first = s->mpBegin;
-    d->RangeInitialize((unsigned)(last - first) + 1);
+    d->RangeInitialize((int)(last - first) + 1);
     char* dst = d->mpBegin;
     memcpy(dst, first, (unsigned)(last - first));
     d->mpEnd = dst + (last - first);
@@ -718,10 +743,18 @@ struct FileNotifyMapInsertResult {
     FileNotifyMapInsertResult(FileNotifyMapNode* n, FileNotifyMapNode** b, bool r) { mpNode = n; mpBucket = b; mbInserted = r; }
 };
 struct FileNotifyMapRehashRequest { bool first; unsigned second; };
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    __declspec(noalias) void GetRehashRequired(unsigned char* out, int buckets, int elems, int add);  // 0x00921440
+};
 struct FileNotifyMapRehashPolicy {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
-    FileNotifyMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+    FileNotifyMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd)
+    {
+        FileNotifyMapRehashRequest result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
 };
 struct FileNotifyMapTable {
     unsigned mFunctors;  // +0x00
@@ -774,7 +807,7 @@ FileNotifyMapInsertResult FileNotifyMapTable::insert(const FileNotifyMapKey& val
 }
 
 // @ 0x0083fee0
-void __stdcall DoFreeNodesFileNotify(char** bucketArray, unsigned bucketCount)
+void FPWatcherMap::FreeNodes(void** bucketArray, unsigned bucketCount)
 {
     for (unsigned i = 0; i < bucketCount; ++i) {
         char* node = *(char**)((char*)bucketArray + i * 4);
@@ -788,29 +821,23 @@ void __stdcall DoFreeNodesFileNotify(char** bucketArray, unsigned bucketCount)
     }
 }
 
-struct FileNotifyIter_83ff30 {
-    int node;
-    int bucket;
-    FileNotifyIter_83ff30() {}
-    FileNotifyIter_83ff30(int n, int b) : node(n), bucket(b) {}
-};
-struct FileNotifyPair_83ff30 {
-    FileNotifyIter_83ff30 first;
-    bool second;
-};
-struct HashTag_83ff30 {};
-struct HashmapFileNotifyThis_83ff30 {
+struct HT_007e2ea0 {
+    struct iterator {
+        int node;
+        int bucket;
+        iterator() {}
+        iterator(int n, int b) : node(n), bucket(b) {}
+    };
     int  mPad0;       // +0x00
     int* mpBuckets;   // +0x04
     int  mnBuckets;   // +0x08
-    FileNotifyIter_83ff30 FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
-    __declspec(noalias) FileNotifyPair_83ff30 FUN_0083fde0(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083fde0 thiscall, ret 0xc
-    FileNotifyIter_83ff30 end() {
+    iterator find(char const *const &key);                                   // 0x007e2ea0 thiscall, ret 8
+    iterator end() {
         int* b = mpBuckets + mnBuckets;
-        return FileNotifyIter_83ff30(*b, (int)b);
+        return iterator(*b, (int)b);
     }
-    FileNotifyPair_83ff30 insert(const FileNotifyHashNode& value) {
-        return FUN_0083fde0(value, HashTag_83ff30());
+    FileNotifyMapInsertResult insert(const FileNotifyHashNode& value) {      // 0x0083fde0
+        return ((FileNotifyMapTable*)this)->insert(reinterpret_cast<const FileNotifyMapKey&>(value), FileNotifyMapTag());
     }
 };
 
@@ -818,26 +845,32 @@ struct HashmapFileNotifyThis_83ff30 {
 int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
 {
     struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
-    HashmapFileNotifyThis_83ff30* m = (HashmapFileNotifyThis_83ff30*)self;
+    HT_007e2ea0* m = (HT_007e2ea0*)self;
     {
-        FileNotifyIter_83ff30 it = m->FUN_007e2ea0((const void*)key);
+        HT_007e2ea0::iterator it = m->find(*(const char *const*)((const void*)key));
         if (it.node != m->end().node)
             return it.node + 0x10;
     }
     ZeroRef zero;
-    return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
+    return (int)m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).mpNode + 0x10;
 }
 
 // The insertion element mirrors the slice's `Element`: a name string and a 16-bit tag,
 // with an out-of-line copy constructor and destructor.  That makes each placement-new
 // site a potentially-throwing construction whose cleanup the compiler must unwind, so
 // it emits the same C++ EH scope (scopetable and funclets) the retail compiler emitted.
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);
+};
 struct VectorSpecName {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     int   mAllocator;
-    VectorSpecName& assign(const char* pBegin, const char* pEnd); // 0x00454cb0
+    VectorSpecName *assign(char const *pBegin, char const *pEnd)  // 0x00454cb0
+    {
+        return (VectorSpecName*)((BasicString*)this)->assign(pBegin, pEnd);
+    }
     VectorSpecName& operator=(const VectorSpecName& x)
     {
         if (&x != this)
@@ -851,11 +884,14 @@ struct VectorSpecElem {
     VectorSpecElem(const VectorSpecElem& x);
     ~VectorSpecElem();
 };
-void* __cdecl VectorAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
-void __cdecl VectorDeallocate(void* p);                        // 0x00f47380
-VectorSpecElem* VectorMoveStart(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest);   // 0x0083fbc0
-VectorSpecElem* VectorMoveCommit(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest);  // 0x009fc390
-VectorSpecElem* VectorCopyBackward(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* resultEnd); // 0x0083fd20
+static __forceinline VectorSpecElem* VectorMoveStart(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest)  // 0x0083fbc0
+{
+    return (VectorSpecElem*)UninitCopySpecs((int*)first, (int*)last, (int*)dest);
+}
+static __forceinline VectorSpecElem* VectorMoveCommit(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest)
+{
+    return (VectorSpecElem*)FUN_009fc390((int*)first, (int*)last, (int*)dest);
+}
 static __forceinline VectorSpecElem* VectorMove(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest)
 {
     VectorSpecElem* const result = VectorMoveStart(first, last, dest);
@@ -882,7 +918,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
         if (pValue >= position && pValue < v->mpEnd)
             ++pValue;
         ::new ((void*)v->mpEnd) VectorSpecElem(*(v->mpEnd - 1));
-        VectorCopyBackward(position, v->mpEnd - 1, v->mpEnd);
+        CopyBackwardSpecsRev((int *)position, (int *)(v->mpEnd - 1), (int *)v->mpEnd);
         *position = *pValue;
         ++v->mpEnd;
     } else {
@@ -891,7 +927,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
         VectorSpecElem* pNewData;
         if (nNewSize) {
             const unsigned nBytes = nNewSize * sizeof(VectorSpecElem);
-            pNewData = (VectorSpecElem*)VectorAllocate(nBytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+            pNewData = (VectorSpecElem*)operator new[](nBytes, g_allocName, 0, 0, g_allocFile, 0xd1);
         } else {
             pNewData = 0;
         }
@@ -899,7 +935,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
         ::new ((void*)pNewEnd) VectorSpecElem(value);
         pNewEnd = VectorMove(position, v->mpEnd, pNewEnd + 1);
         if (v->mpBegin && ((int*)v->mpBegin)[-1])
-            VectorDeallocate(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
@@ -945,7 +981,10 @@ struct FileWatcherMap_840340 {
     unsigned  mnBuckets;   // +0x08
     int       mnSize;      // +0x0c
     char* end() { return mpBuckets[mnBuckets]; }
-    void FreeNodes(char** buckets, unsigned count);  // 0x0083fee0 thiscall, ret 8
+    void FreeNodes(char** buckets, unsigned count)   // 0x0083fee0 thiscall, ret 8
+    {
+        ((FPWatcherMap*)this)->FreeNodes((void**)buckets, count);
+    }
 };
 
 // An input file spec (0x14 bytes): a path string (begin, end, capacity, allocator) and a flags word.
@@ -1004,7 +1043,7 @@ void __fastcall FileParser_ClearFilePaths(int* self)
 extern "C" unsigned __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 struct FPStr8 : eastl::string8 {
-    FPStr8() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
+    FPStr8() { mpBegin = EmptyString8(); mpEnd = EmptyString8(); mpCapacity = EmptyString8() + 1; }
     __forceinline FPStr8(const char* p)
     {
         mpBegin = 0;
@@ -1022,9 +1061,9 @@ struct FPStr8 : eastl::string8 {
             mpBegin = b;
             mpEnd = b;
         } else {
-            b = gEmptyString;
-            mpCapacity = gEmptyString + 1;
-            b2 = gEmptyString;
+            b = EmptyString8();
+            mpCapacity = EmptyString8() + 1;
+            b2 = EmptyString8();
             mpBegin = b;
             mpEnd = b;
         }
@@ -1042,7 +1081,7 @@ struct FPStr8 : eastl::string8 {
         if (n > 1)
             b = (char*)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
         else
-            b = gEmptyString;
+            b = EmptyString8();
         mpBegin = b;
         mpEnd = b;
         mpCapacity = b + n;
@@ -1080,8 +1119,7 @@ struct FPWatcherObj {
     void*        mpVtbl;       // +0x00
     char         mData[0x23c];
     int          mRefCount;    // +0x240
-    void Construct();                      // 0x0092f960
-    FPWatcherObj() { Construct(); mpVtbl = &g_vtbl_141b838; mRefCount = 0; }
+    FPWatcherObj() { ((FileWatcher*)this)->Construct(); mpVtbl = &g_vtbl_141b838; mRefCount = 0; }
     static void* operator new(unsigned n, const char* name, int a, int b, const char* file, int line)
     {
         return operator new[](n, name, a, b, file, line);
@@ -1091,9 +1129,6 @@ struct FPWatcherObj {
         operator delete[](p);
     }
     void Setup();                          // 0x008de220
-    bool SetPath(const unsigned short* p); // 0x0092fa50
-    bool SetFlags(unsigned f);             // 0x0092fa90
-    bool SetShareMode(unsigned f);         // 0x0092fac0
 };
 
 struct FPWatcherPtr {
@@ -1127,8 +1162,8 @@ struct FPWatcherPtr {
     }
 };
 
-struct FPWatcherMapOps : HashmapFileNotifyThis_83ff30 {
-    __declspec(noinline) FileNotifyIter_83ff30 FindNoalias(const void* key) // 0x007e2ea0
+struct FPWatcherMapOps : HT_007e2ea0 {
+    __declspec(noinline) iterator FindNoalias(const void* key) // 0x007e2ea0
     {
         const FPStr8* k = (const FPStr8*)key;
         unsigned h = 0x811c9dc5u;
@@ -1142,15 +1177,17 @@ struct FPWatcherMapOps : HashmapFileNotifyThis_83ff30 {
                 unsigned i = 0;
                 while (i < len && nk->mpBegin[i] == k->mpBegin[i]) ++i;
                 if (i == len)
-                    return FileNotifyIter_83ff30((int)n, (int)slot);
+                    return iterator((int)n, (int)slot);
             }
         }
         return end();
     }
     struct RehashRes_840420 { unsigned char need; unsigned char pad[3]; unsigned newCount; };
-    struct RehashPol_840420 { __declspec(noalias) void GetRehashRequired(RehashRes_840420* out, unsigned buckets, unsigned elems, unsigned add); }; // 0x00921440
-    __declspec(restrict) __declspec(noalias) static void* __cdecl SlotAlloc(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-    __declspec(noalias) static void __cdecl SlotFree(void* p); // 0x00f47380
+    static __forceinline void* SlotAlloc(unsigned n, const char* name, int a, int b, const char* file, int line)  // 0x00f473a0
+    {
+        return operator new[](n, name, a, b, file, line);
+    }
+    static __forceinline void SlotFree(void* p) { operator delete[](p); }  // 0x00f47380
     __declspec(noinline) static unsigned KeyLen_840420(const void* key)
     {
         const FPStr8* k = (const FPStr8*)key;
@@ -1170,11 +1207,11 @@ struct FPWatcherMapOps : HashmapFileNotifyThis_83ff30 {
     }
     __declspec(noalias) __declspec(noinline) FPWatcherPtr* Slot(const void* key) // 0x0083ff30
     {
-        FileNotifyIter_83ff30 it = FindNoalias(key);
+        iterator it = FindNoalias(key);
         if (it.node != end().node)
             return (FPWatcherPtr*)(it.node + 0x10);
         unsigned len = KeyLen_840420(key);
-        char* b = len ? (char*)SlotAlloc(len + 1, g_allocName, 0, 0, g_allocFile, 0xd1) : gEmptyString;
+        char* b = len ? (char*)SlotAlloc(len + 1, g_allocName, 0, 0, g_allocFile, 0xd1) : EmptyString8();
         unsigned h = KeyHash_840420(key, len);
         if (len) {
             for (unsigned i = 0; i < len; ++i) b[i] = KeyChar_840420(key, i);
@@ -1182,7 +1219,7 @@ struct FPWatcherMapOps : HashmapFileNotifyThis_83ff30 {
         }
         RehashRes_840420 rr;
         unsigned* mapU = (unsigned*)this;
-        ((RehashPol_840420*)((char*)this + 0x10))->GetRehashRequired(&rr, (unsigned)mnBuckets, mapU[3], 1);
+        ((PoolRehashPolicy*)((char*)this + 0x10))->GetRehashRequired((unsigned char *)&rr, (unsigned)mnBuckets, mapU[3], 1);
         int* node = (int*)SlotAlloc(0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
         node[0] = (int)b;
         node[1] = (int)(b + len);
@@ -1226,7 +1263,8 @@ struct FPSpecVecOps : FPSpecVec {
     void PushBack(const FPSpecStr* spec);    // 0x008401a0
 };
 
-extern "C" __declspec(noalias) void __cdecl GetDirectoryName8(const char* fullPath, FPStr8* out); // 0x008428b0
+namespace eastl { struct cString8; }
+__declspec(noalias) void FindParentDir(const char* fullPath, eastl::cString8* out) throw();  // 0x008428b0, in Parser.cpp
 
 // @ 0x00840420
 void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
@@ -1239,18 +1277,18 @@ void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
     flags &= 0xfffb;
     if ((flags & 6) != 0) {
         FPStr8 dir;
-        GetDirectoryName8(spec.mPath.mpBegin, &dir);
+        FindParentDir(spec.mPath.mpBegin, (eastl::cString8*)&dir);
         FPWatcherMapOps* m = (FPWatcherMapOps*)&fp->mWatchers;
         const char* dn = dir.mpBegin;
         if (m->FindNoalias(&dir).node == m->end().node) {
             const FPWatcherPtr w(new (g_allocName, 0, 0, 0, 0) FPWatcherObj);
             if (w.p) {
                 w.p->Setup();
-                ((::FPWatcherObj_s0092_f5d0*)w.p)->SetOwner((int)((void*)&FileMessageCallback), (int)(fp));
+                ((::cResManager*)w.p)->SetCallback((int)((void*)&FileMessageCallback), (int)(fp));
                 FPStr8 tmp(dn);
-                w.p->SetPath(FP_ConvertToString16(&tmp).mpBegin);
-                w.p->SetFlags(8);
-                w.p->SetShareMode(5);
+                ((FileWatcher*)w.p)->SetPath(FP_ConvertToString16(&tmp).mpBegin);
+                ((FileWatcher*)w.p)->SetFlags(8);
+                ((FileWatcher*)w.p)->SetShareMode(5);
                 ((FileWatcher*)w.p)->Start();
                 m->Slot(&dir)->Assign(w);
             }
@@ -1268,40 +1306,28 @@ cFileParser::cFileParser()
 
 namespace mig_0092f220 {
 
-extern "C" __declspec(dllimport) int __stdcall SetEvent_s0092f220(void*);
-extern "C" __declspec(dllimport) int __stdcall CloseHandle_s0092f220(void*);
 extern "C" char g_threadName_s0092f220[];
 
-struct ThreadRef_s0092f220 {
-    int  WaitStatus(int);
-    void Notify(char*, int);
-};
-struct FileWatcher_s0092f220 {
-    char mPad0[0x21c];
-    void* m_hEvent;
-    ThreadRef_s0092f220 m_thread;
-    char mPad1[0x23c - 0x221];
-    bool  m_bRunning;
-    bool Stop();
+struct ISearchObject {
     short* Reset0();
 };
 
+} // namespace mig_0092f220
+
 // @ 0x0092f5f0
-bool FileWatcher_s0092f220::Stop()
+bool FileWatcher::Stop()
 {
     bool result = false;
     if (m_thread.WaitStatus(0) == 1) {
         m_bRunning = false;
-        SetEvent_s0092f220(m_hEvent);
-        m_thread.Notify(g_threadName_s0092f220, 0);
-        CloseHandle_s0092f220(m_hEvent);
+        SetEvent(m_hEvent);
+        m_thread.Notify(mig_0092f220::g_threadName_s0092f220, 0);
+        CloseHandle(m_hEvent);
         m_hEvent = 0;
         result = true;
     }
     return result;
 }
-
-} // namespace mig_0092f220
 
 // @ 0x0092f650
 void FileWatcher::Worker(uint32_t bWatchSubtree)
@@ -1359,17 +1385,18 @@ void FileWatcher::Worker(uint32_t bWatchSubtree)
 void FileWatcher::Watch(uint32_t mode, const unsigned short* path)
 {
     uint32_t share = m_shareMode;
+    bool once = (share >> 1) & 1;
     m_hChange = FindFirstChangeNotificationW(path, share & 1, mode);
     if (m_hChange == (HANDLE)-1) return;
-    uint32_t recurse = (share >> 1) & 1;
-    while (m_bRunning && WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff) == 0) {
+    while (m_bRunning) {
+        DWORD r = WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff);
+        if (!m_bRunning || r != 0) break;
         if (m_callback) {
             ((void(__cdecl*)(FileWatcher*, const unsigned short*, int, uint32_t, void*))m_callback)
                 (this, m_path, 0, m_flags, m_callbackData);
         }
-        if (recurse != 0) break;
+        if (once) break;
         if (!FindNextChangeNotification(m_hChange)) break;
-        if (!m_bRunning) break;
     }
     FindCloseChangeNotification(m_hChange);
 }

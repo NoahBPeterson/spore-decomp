@@ -3,13 +3,14 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_1457fd8[];
 extern "C" char g_1457d58[];                 // 0x01457d58 vtbl_Swarm::SurfaceDecals
 
 // the slices' own placement new/delete win over <new>'s (a slice includes <new>; C2084 otherwise)
 #define __PLACEMENT_NEW_INLINE
 
+#include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cVisualEffect.h"
@@ -19,7 +20,7 @@ extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];
-extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
+float* cConfigManagerUnnamedBE0(float* out, void* box);   // 0x007cdbe0
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/Swarm/cEffectParams.h"
@@ -30,6 +31,9 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+extern "C" char vtbl_GmeIComponent[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern float const kMinusOne;
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
 };
@@ -81,7 +85,7 @@ struct ExtCallees {
     void* __thiscall assign(const void* src);          // 0x00537dc0  (ret 4)
     void* __thiscall insert(void* pos, void** val);    // 0x00a80dd0  (ret 8)
 };
-extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
+float* cConfigManagerUnnamedBE0(float* out, void* box);   // 0x007cdbe0
 struct RandomLCG { };   // 0x009360d0
 extern RandomLCG g_sRandom;                                      // 0x016778dc
 namespace EA {
@@ -101,7 +105,9 @@ extern RandomLCG g_sRandom;                                      // 0x016778dc
 
 // ---- items of slice s00a83c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IOStream;
-bool WriteUint32(IOStream* s, const void* p, uint32_t n, int endian);     // 0x0093aa70
+__forceinline bool WriteUint32(IOStream* s, const void* p, uint32_t n, int endian) {   // 0x0093aa70
+    return EA::IO::WriteUint32(reinterpret_cast<EA::IO::IStream*>(s), static_cast<const unsigned int*>(p), n, endian);
+}
 inline bool WriteV32(IOStream* s, uint32_t v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteV32(IOStream* s, int v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteF32(IOStream* s, float v) { return WriteUint32(s, &v, 1, 0); }
@@ -117,6 +123,7 @@ struct Rec84 {                                                          // 0x84-
     Rec84(const Rec84& o);                                              // 0x00a6a2f0
     ~Rec84() { if (mpArray && mpArray[-1] != 0) operator delete(mpArray); }
 };
+namespace eastl { template <class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
 struct DescRecVec {                                                     // EASTL vector of Rec84
     char*   mpBegin;
     char*   mpEnd;
@@ -126,7 +133,6 @@ struct DescRecVec {                                                     // EASTL
 extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 extern "C" void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d) throw(...);
 extern "C" void  FUN_00a6eab0(void* a, void* b, void* c) throw(...);
-void* FUN_00a6e9a0(void* a, void* b, void* c);
 extern "C" void  FUN_00a6e460(void* a, void* b, void* c) throw(...);
 void  FUN_00a847f0(void* dst, u32 n, const void* src);
 extern "C" void  FUN_00a84820(void* a, void* b, void* c) throw(...);
@@ -164,8 +170,6 @@ static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { };                  // 0x0041cb40
 struct Xf    { void __thiscall PreRotateX(float);
  };                           // 0x7d1ac0/0x5a2d90/0x6b9050
-struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
-struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
 struct Cfg
 {
     void*    vt;         // 0x00
@@ -433,11 +437,10 @@ extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, Swarm
 // ---- items of slice s00a86b30 end
 
 // ---- items of slice s00a85c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern "C" const float g_eps_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
+extern const float g_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
 extern const float DAT_01564f38;
 extern "C" void ReadVec3Vec(void* s, void* dst) throw(...);                          // embed-reader
 extern const float DAT_01486110;
@@ -553,7 +556,8 @@ struct cSimulatorWorld {
 struct RandomLCG_s00a8_5c00 { };
 extern RandomLCG_s00a8_5c00 sRandom_Swarm;           // 0x016778dc
 extern "C" void FUN_00a85b00_s00a8_5c00(void* s, void* dst);                          // float-curve reader 2
-extern "C" void FUN_00a6c7a0(int owner, int index, int* outCount, uint32** outPtr, int** outCount2);
+struct IdRange; struct IdEntry;
+void EmitRanges(const IdRange* ranges, bool flag, int* outCount, IdEntry** outEntries, int* outLimit);   // 0x00a6c7a0
 struct cDistributeDescInit {
     volatile uint32 mVtbl00;              // +0x000
     volatile uint32 mVtbl04;              // +0x004
@@ -710,7 +714,7 @@ extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
     float iz = ez <= 0.0f ? 0.0f : 1.0f / ez;
     float dx, dy, dz;
     do {
-        FUN_007cdbe0(p, box);
+        cConfigManagerUnnamedBE0(p, box);
         dx = p[0] - cx;
         dy = p[1] - cy;
         dz = p[2] - cz;
@@ -751,90 +755,71 @@ extern "C" void FUN_00a817c0(float* out, float* box, float radius) throw(...)
 
 // real caller (SPTerrain/_at_00f70000.cpp) spells this BuildBasisMode3(const cSPVector3*, Matrix3*)
 struct cSPVector3;  // 0x0c direction vector (already defined by cSPTransform.h)
+// Vector helpers of the BuildBasisMode functions; a basis is three cSPVector3 rows.
+inline float BasisLength(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3& operator/=(cSPVector3& v, const float& s) { float inv = 1.0f / s; v.x *= inv; v.y *= inv; v.z *= inv; return v; }
+inline cSPVector3 operator-(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 BasisCross(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 // @ 0x00a818f0
 void BuildBasisMode3(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[3] = in[0]; out[4] = in[1]; out[5] = in[2];
-    float y  = in[1];
-    float nx = -in[0];
-    float len = sqrtf(nx * nx + y * y);
-    float c0, c1, c2;
-    if (len <= 0.0f) {
-        out[0] = 0.0f; out[1] = 1.0f; out[2] = 0.0f;
-        c0 = 1.0f; c1 = 0.0f; c2 = 0.0f;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[1] = in;
+    const float x = in.y;
+    const float y = -in.x;
+    cSPVector3 side(x, y, 0.0f);
+    const float len = BasisLength(side);
+    if (len > 0.0f) {
+        side /= len;
+        rows[0] = side;
+        rows[2] = BasisCross(side, in);
     } else {
-        float inv = 1.0f / len;
-        float a = y * inv;
-        float b = inv * nx;
-        float c = inv * 0.0f;
-        out[0] = a; out[1] = b; out[2] = c;
-        c0 = in[2] * b - in[1] * c;
-        c1 = in[0] * c - in[2] * a;
-        c2 = in[1] * a - in[0] * b;
+        rows[0] = cSPVector3(0.0f, 1.0f, 0.0f);
+        rows[2] = cSPVector3(1.0f, 0.0f, 0.0f);
     }
-    out[6] = c0; out[7] = c1; out[8] = c2;
 }
+
 
 // @ 0x00a81a20
 void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[0] = in[0]; out[1] = in[1]; out[2] = in[2];
-    float a = in[0];
-    float b = -in[1];
-    float len = sqrtf(a * a + b * b);
-    float c0, c1, c2;
-    if (len <= 0.0f) {
-        out[3] = 1.0f; out[4] = 0.0f; out[5] = 0.0f;
-        c0 = 0.0f; c1 = 1.0f; c2 = 0.0f;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[0] = in;
+    cSPVector3 side = -cSPVector3(in.y, -in.x, 0.0f);
+    const float len = BasisLength(side);
+    if (len > 0.0f) {
+        side /= len;
+        rows[1] = side;
+        rows[2] = BasisCross(in, side);
     } else {
-        float inv = 1.0f / len;
-        float u = inv * b;
-        float v = a * inv;
-        float w = inv * -0.0f;
-        out[3] = u; out[4] = v; out[5] = w;
-        c0 = in[1] * w - in[2] * v;
-        c2 = in[0] * v - in[1] * u;
-        c1 = in[2] * u - in[0] * w;
+        rows[1] = cSPVector3(1.0f, 0.0f, 0.0f);
+        rows[2] = cSPVector3(0.0f, 1.0f, 0.0f);
     }
-    out[6] = c0; out[7] = c1; out[8] = c2;
 }
 
+
+inline void BasisNormalize(cSPVector3& v) { v /= BasisLength(v); }
 // @ 0x00a81b80
 void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[6] = in[0]; out[7] = in[1]; out[8] = in[2];
-    float ax = in[0], ay = in[1], az = in[2];
-    if (fabsf(ay) < fabsf(ax)) {
-        float nx = -ax;
-        float nz = -az;
-        float inv = 1.0f / sqrtf(nz * nz + nx * nx);
-        float u = nx * inv;
-        float v = inv * nz;
-        float w = inv * -0.0f;
-        out[3] = ay * u - az * w;
-        out[4] = az * v - ax * u;
-        out[0] = v;
-        out[5] = ax * w - ay * v;
-        out[1] = w;
-        out[2] = u;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[2] = in;
+    if (fabsf(in.x) > fabsf(in.y)) {
+        cSPVector3 side = -cSPVector3(-in.z, 0.0f, in.x);
+        BasisNormalize(side);
+        rows[1] = BasisCross(in, side);
+        rows[0] = side;
     } else {
-        float ny = -ay;
-        float inv = 1.0f / sqrtf(az * az + ny * ny);
-        float u = az * inv;
-        float v = ny * inv;
-        float w = inv * 0.0f;
-        out[0] = az * u - ay * v;
-        out[1] = ax * v - az * w;
-        out[3] = w;
-        out[2] = ay * w - ax * u;
-        out[4] = u;
-        out[5] = v;
+        cSPVector3 side(0.0f, in.z, -in.y);
+        BasisNormalize(side);
+        rows[0] = BasisCross(side, in);
+        rows[1] = side;
     }
 }
 
@@ -862,8 +847,8 @@ void cComponentBaseSub::Destruct()
     char* begin = *(char**)vec;
     if (begin && ((int*)begin)[-1] != 0)
         operator delete(begin);
-    *(void**)(p + 0x04) = g_13f21d4;
-    *(void**)(p + 0x08) = g_13ef094;
+    *(void**)(p + 0x04) = vtbl_GmeIComponent;
+    *(void**)(p + 0x08) = ((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a84460
@@ -1005,11 +990,11 @@ void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
         const u32 nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const u32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
         Rec84* pNewData = nNewSize ? (Rec84*)operator new[](nNewSize * sizeof(Rec84), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        Rec84* pNewEnd = (Rec84*)FUN_00a6e9a0((Rec84*)mpBegin, position, pNewData);
+        Rec84* pNewEnd = eastl::uninitialized_copy_ptr<Rec84>((Rec84*)mpBegin, position, pNewData);
         FUN_00a6e460((Rec84*)mpBegin, position, pNewData);
         FUN_00a847f0(pNewEnd, n, value);
         Rec84* const pMidDest = pNewEnd + n;
-        pNewEnd = (Rec84*)FUN_00a6e9a0(position, (Rec84*)mpEnd, pMidDest);
+        pNewEnd = eastl::uninitialized_copy_ptr<Rec84>(position, (Rec84*)mpEnd, pMidDest);
         FUN_00a6e460(position, (Rec84*)mpEnd, pMidDest);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = (char*)pNewData;
@@ -1067,7 +1052,7 @@ void __fastcall Cfg::Release()
         operator delete[](this->arr28);
     if (this->arr14 != 0 && *(int32_t*)((char*)this->arr14 - 4) != 0)
         operator delete[](this->arr14);
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a84f00
@@ -1208,7 +1193,7 @@ void __fastcall Sim::Sample()
 }
 
 struct Object_00a853b0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a853b0 {
     int mnRefCount;   // +0x08
@@ -1235,7 +1220,6 @@ struct Transform_00a853b0 {
     Rotation_00a853b0 mRotation;
     Transform_00a853b0() : mFlags(0), mModCount(0), mOffset(kOrigin_00a853b0), mScale(1.0f), mRotation(kIdentity_00a853b0) {}
 };
-extern const float kMaxTime_00a853b0;   // 0x013eb1bc
 struct Limits_00a853b0 {
     float x, y, z;
     Limits_00a853b0(float value) : x(value), y(value), z(value) {}
@@ -1261,7 +1245,7 @@ Sim_00a853b0::Sim_00a853b0(void* cfg)
       mVelocityX(0.0f),
       mVelocityY(0.0f),
       mVelocityZ(0.0f),
-      mLimits(kMaxTime_00a853b0),
+      mLimits(kMinusOne),
       m68(-1)
 {
 }
@@ -1350,8 +1334,8 @@ void __thiscall Sim::Apply(void* src, void* x)
     buf.h.fC  = hx->fC;
     buf.h.f10 = hx->f10;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&buf.m00)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)x + 0x14)));
-    ((Trn*)&buf)->PreTransformBy(src);
-    ((SpTr*)((char*)this + 0x24))->Assign(&buf);
+    reinterpret_cast<EA::Swarm::cTransform*>(&buf)->PreTransformBy(*reinterpret_cast<const EA::Swarm::cTransform*>(src));
+    *reinterpret_cast<cSPTransform*>((char*)this + 0x24) = *reinterpret_cast<const cSPTransform*>(&buf);
 }
 
 #include "sse_helpers.h"
@@ -1431,7 +1415,7 @@ void __fastcall Heap5::Release()
         operator delete[](this->p48);
     if (this->p34 != 0 && *(int32_t*)((char*)this->p34 - 4) != 0)
         operator delete[](this->p34);
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a85c00
@@ -1542,7 +1526,7 @@ bool cDistributeSimulator::OnMessage(int msg, int* pValue, int a3)
 // @ 0x00a85f30
 int EnumGroupOverrides(void* unused, char* obj, uint32* out, int limit)
 {    int count = 0;
-    FUN_00a6c7a0((int)(obj + 0x10), 0, &count, (uint32**)&out, (int**)&limit);
+    EmitRanges((const IdRange*)(obj + 0x10), false, &count, (IdEntry**)&out, (int*)&limit);
     uint64_t k = *(uint64_t*)(obj + 0xb0);
     if (k != 0xffffffffffffffffULL) {
         ++count;
@@ -1630,7 +1614,7 @@ void cDistributeSimulator::SetEmitterFlags(bool on)
 // @ 0x00a86120
 cDistributeSimulator::cDistributeSimulator(uint32 desc)
 {
-    mVtbl04 = (int)g_13ef094;
+    mVtbl04 = (int)((char*)kRefCountBaseVtbl);
     pad08 = 0;
     mVtbl00 = (int)g_1458130;
     mVtbl04 = (int)g_145812c;
@@ -1675,8 +1659,8 @@ void* cDistributeSimulator::Destroy(uint32 flags)
     }
     if (mpRef88 != 0)
         (*(void(__thiscall**)(cIRefObj*))(*(uint32*)mpRef88 + 4))(mpRef88);
-    mVtbl00 = (int)g_13f21d4;
-    mVtbl04 = (int)g_13ef094;
+    mVtbl00 = (int)vtbl_GmeIComponent;
+    mVtbl04 = (int)((char*)kRefCountBaseVtbl);
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -1686,9 +1670,9 @@ void* cDistributeSimulator::Destroy(uint32 flags)
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
     cDistributeDescInit* d = mDesc;
-    float minSize = g_eps_13ebca0;
+    float minSize = g_13ebca0;
     const float* src = &d->mParam30;
-    if (!(d->mParam30 > g_eps_13ebca0))
+    if (!(d->mParam30 > g_13ebca0))
         src = &minSize;
     mParam84 = DAT_01485720 / *src;
 
@@ -1785,3 +1769,6 @@ char g_default_matrix[40];  // 0x01678188
 
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
+
+// Globals this file owns
+RandomLCG g_sRandom;   // 0x016778dc

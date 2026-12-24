@@ -116,13 +116,13 @@ class IWindowMethods : public EA::COM::IUnknown32 {
 };
 
 // Concrete time function helpers inheriting cISPUIBehaviorTimeFunction (headers omit subclasses).
-class RampTimeFunction : public cISPUIBehaviorTimeFunction {
+class cSPUIBehaviorTimeFunctionRamp : public cISPUIBehaviorTimeFunction {
  public:
-  RampTimeFunction* Construct();                            // 0x007fd460
+  cSPUIBehaviorTimeFunctionRamp* Construct();                            // 0x007fd460
   void SetParams(float duration, float preDelay, float postDelay); // 0x007fd4a0
 };
 
-class SmoothRampTimeFunction : public RampTimeFunction {
+class SmoothRampTimeFunction : public cSPUIBehaviorTimeFunctionRamp {
  public:
   SmoothRampTimeFunction* Construct(float easeIn, float easeOut); // 0x007fd570
 };
@@ -136,8 +136,8 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
-extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x007fd140
-extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x007fcff0
+extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x008052f0
+extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x00805300
 extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
@@ -356,7 +356,7 @@ class SPUIAnimatorImpl {
 void SPUIAnimatorImpl::ReleaseVtableSlot() {}
 
 // Retail cSPUIAnimationSequence layout mirror using AnimInfoVector.
-struct SPUIAnimationSequenceImpl {
+struct AnimationSequence {
     void* vptr;
     SPUIAnimatorImpl* mpAnimator;
     AnimInfoVector mAnimInfos;
@@ -459,7 +459,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     out->mpTimeFunction = 0;
     void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "SPUICreateAnimationTimerRamp", (EA::Allocator::ICoreAllocator*)alloc);
-    RampTimeFunction* obj = mem ? static_cast<RampTimeFunction*>(mem)->Construct() : 0;
+    cSPUIBehaviorTimeFunctionRamp* obj = mem ? static_cast<cSPUIBehaviorTimeFunctionRamp*>(mem)->Construct() : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
         if (obj)
@@ -487,7 +487,7 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
 
 // Stand-ins for the out-of-line DampedPeriodic time-function calls at 0x007fd610 / 0x007fd650.
 struct DampedCtor_s007f6170 { int FUN_007fd610(unsigned int); };
-struct DampedParams_s007f6170 { void FUN_007fd650(float, float, float, float, float, unsigned int); };
+struct cSPUIBehaviorTimeFunctionDampedPeriodic { void SetParams(float, float, float, float, float, int); };
 extern "C" unsigned char g_01415404[];  // 0x01415404 (allocation debug name)
 
 // @ 0x007f6170
@@ -518,7 +518,7 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
         if (t1017 != 0)
             ((EA::COM::IRefCount*)t1017)->Release();
     }
-    ((DampedParams_s007f6170*)t1016)->FUN_007fd650(duration, preDelay, postDelay, freq, amp, (unsigned int)phase);
+    ((cSPUIBehaviorTimeFunctionDampedPeriodic*)t1016)->SetParams(duration, preDelay, postDelay, freq, amp, (unsigned int)phase);
     return out;
 }
 
@@ -526,11 +526,10 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
 void cSPUIAnimator::RemoveAnimation(EA::COM::IRefCount* obj, unsigned int type)
 {
     if (obj != 0) {
-        for (uint32_t i = 0; i < static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin); ++i) {
-            cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
+        for (uint32_t i = 0; i < mAnimationInfos.size(); ++i) {
+            cAnimationInfo* entry = &mAnimationInfos[i];
             if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu)) {
-                AnimationActionFn fn = reinterpret_cast<AnimationActionFn>(entry->mAnimation.mActionFunc);
-                fn(reinterpret_cast<AnimationStorage*>(&entry->mAnimation), 0.0f, 0.0f, cAnimation::kShutdown, 0);
+                entry->mAnimation.mActionFunc(&entry->mAnimation, 0.0f, 0.0f, cAnimation::kShutdown, 0);
                 EA::COM::IRefCount* old = entry->mpObject.mpObject;
                 if (old) {
                     entry->mpObject.mpObject = 0;
@@ -718,6 +717,21 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
     return anim->mData.mpWin != 0;
 }
 
+struct WindowSize {
+    float mWidth, mHeight;
+    WindowSize(float width, float height) : mWidth(width), mHeight(height) {}
+};
+struct WindowArea {
+    float mLeft, mTop, mRight, mBottom;
+    WindowArea(const EA::RectT<float>& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+    WindowSize GetSize() const { return WindowSize(mRight - mLeft, mBottom - mTop); }
+};
+static inline void SetVector(Vector2f& v, const WindowSize& size)
+{
+    v.x = size.mWidth;
+    v.y = size.mHeight;
+}
+
 // @ 0x007f67f0
 bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
                             float elapsedTime, float deltaTime, int action)
@@ -727,14 +741,8 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
         FUN_008052f0(win);
-        const EA::RectT<float>& rect = anim->mData.mpWin->GetPhysicalArea();
-        float left = rect.mLeft;
-        float top = rect.mTop;
-        float right = rect.mRight;
-        float bottom = rect.mBottom;
-        _ReadWriteBarrier();
-        anim->mData.mFromPos.x = right - left;
-        anim->mData.mFromPos.y = bottom - top;
+        const WindowArea area(anim->mData.mpWin->GetPhysicalArea());
+        SetVector(anim->mData.mFromPos, area.GetSize());
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
@@ -2144,7 +2152,6 @@ struct Vec88_s007f8c20 {
 };
 extern "C" AInfo88_s007f8c20* __cdecl copy_animinfo88_s007f8c20(
     AInfo88_s007f8c20* first, AInfo88_s007f8c20* last, AInfo88_s007f8c20* dst);  // 0x007f7b30
-extern "C" void __cdecl eastl_free_s007f8c20(void* p);
 
 class cSPUIAnimator_s007f8c20 {
   public:
@@ -2255,7 +2262,7 @@ cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()
     AInfo88_s007f8c20* e2 = v->mpEnd;
     v->DoDestroy(v->mpBegin, e2);
     if (v->mpBegin != 0 && ((int*)v->mpBegin)[-1] != 0)
-        eastl_free_s007f8c20(v->mpBegin);
+        operator delete[](v->mpBegin);
 }
 
 // @ 0x007f8d10
@@ -2326,7 +2333,7 @@ void cSPUIAnimator_s007f8c20::ClearAll()
 }
 
 // @ 0x007f8fd0
-void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type)
+void AnimationSequence::AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type)
 {
     AnimInfoStorage tmp;
     tmp.InitDefault();

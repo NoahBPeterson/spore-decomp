@@ -48,6 +48,7 @@ using SP::cSPMission;
 #include "SP/DirtyState.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SlotMessage.h"
+#include "SP/cSPUIEventLog.h"
 class cSpatialObject;
 struct DirtyStateKey;
 struct Quat;
@@ -145,11 +146,6 @@ struct cSPSimPlanetHighLOD_s00ff_8460 {  // defined in SPGonzago/SPSimulatorPlan
 };
 struct SlotMessage;
 namespace eastl { struct rbtree_node_base; }
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
-    bool RestartTimer(unsigned int);  // 0x00dd6a70
-    bool RegisterCloseCallback(unsigned int, int);  // 0x00dd6b70
-};
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
@@ -250,9 +246,6 @@ class cFeedbackEvent;
 class cSPUIEventLog {
 public:
     void RemoveAllEventsOfSameType(int type);
-    int PostFeedbackEvent(int type, uint32_t feedbackId, int a, int b, int c, int d);
-    cFeedbackEvent* GetEventInstanceID(uint32_t typeID, uint32_t data3);  // 0x00dd5d80
-    bool ModifyData(unsigned int, unsigned int);
 };
 namespace SP { class cSPUIEventLog; cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
 void KillSetiEffects();
@@ -2796,8 +2789,7 @@ int cSPToolStrategy::SetErrorEvent(int nEventType, bool bPost)
         mEventType = nEventType;
         cSPUIEventLog* pLog = (cSPUIEventLog*)SP::EventLog();
         pLog->RemoveAllEventsOfSameType(nEventType);
-        pLog = (cSPUIEventLog*)SP::EventLog();
-        nResult = pLog->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
+        nResult = ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
         PlayUiSound("Ui_spg_target_error");
         KillSetiEffects();
     }
@@ -3082,17 +3074,17 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
     if (pData == 0)
         return;
 
-    int nEventId = (int)((cSPUIEventLog*)SP::EventLog())->GetEventInstanceID(0x6e000a7a, pData);
+    int nEventId = (int)((SP::cSPUIEventLog*)SP::EventLog())->GetEventInstanceID(0x6e000a7a, pData);
     if (nEventId != 0) {
-        ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RestartTimer(nEventId);
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RestartTimer(nEventId);
         return;
     }
 
-    nEventId = ((cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
-    ((cSPUIEventLog*)SP::EventLog())->ModifyData(nEventId, *(volatile int*)&pData);
+    nEventId = ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
+    ((SP::cSPUIEventLog*)SP::EventLog())->ModifyData(nEventId, *(volatile int*)&pData);
     if (pCallback != 0)
-        ((::cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
 }
 
 // @ 0x01053240

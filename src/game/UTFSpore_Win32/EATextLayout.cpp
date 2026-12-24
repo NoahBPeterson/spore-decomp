@@ -36,8 +36,8 @@ typedef EA::Text::Typesetter::RunInfo RunInfo;
 
 const int kScriptDefault = 0x1e;
 
-__declspec(dllimport) void __stdcall EnterCriticalSection(void*);
-__declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
@@ -260,20 +260,20 @@ class Layout {
 public:
     LayoutSettings mLayoutSettings; // +0x000
 
-    static void GetLayoutMetrics(const GlyphAttributes* pGlyphAttributes, uint32_t nGlyphCount,
+    __declspec(noinline) static void GetLayoutMetrics(const GlyphAttributes* pGlyphAttributes, uint32_t nGlyphCount,
                                  LayoutMetrics* pLayoutMetrics); // 0x0088f4e0
     uint32_t GetGlyphs(const Char* pText, uint32_t nTextLen, float penX, float penY,
                        Font* pFont, GlyphAttributes* pGlyphAttributes); // 0x0088f860
-    uint32_t ShapeGlyphs(uint32_t* pGlyphCountOut, uint32_t nTextRunCount,
+    __declspec(noinline) uint32_t ShapeGlyphs(uint32_t* pGlyphCountOut, uint32_t nTextRunCount,
                          uint32_t* pGlyphIndexArray, const TextRun* pTextRunArray,
                          uint32_t nGlyphCapacity, GlyphAttributes* pGlyphAttributes,
                          uint32_t nGlyphCount, uint32_t* pGlyphIndexArray2); // 0x0088f9b0
-    void DistributeWhitespace(const TextRun* pTextRunArray, uint32_t nTextRunCount,
+    __declspec(noinline) void DistributeWhitespace(const TextRun* pTextRunArray, uint32_t nTextRunCount,
                               uint32_t nCharBegin, uint32_t nCharCount,
                               const uint32_t* pGlyphIndexArray, GlyphAttributes* pGlyphAttributes,
                               uint32_t nUnused1, uint32_t nUnused2, float fSpace,
                               bool bAdjustLastLine); // 0x0088fbc0
-    void UpdateFontSelection(const TextStyle* pTextStyle, Layout* pLayout,
+    void SetLayoutFonts(const TextStyle* pTextStyle, Layout* pLayout,
                              FontServer* pFontServer); // 0x0088ffa0
     unsigned int LayoutText(const TextRun* pRuns, int nRuns, unsigned int nStart,
                             unsigned int nEnd, const int32_t* pGlyphIndex,
@@ -296,19 +296,10 @@ public:
 };
 
 int MeasureNextSegment(TextRunIterator* pIterator, Char* pLastChar); // 0x0088f570
-unsigned int ShapeGlyphs(Layout* pLayout, const TextAnalysisInfo* pInfo, int nInfo,
-                         const int32_t* pGlyphIndex, RunInfo* pRuns, unsigned int nRuns,
-                         GlyphAttributes* pGlyphs, unsigned int nMaxGlyphs,
-                         int32_t* pGlyphClusters); // 0x0088f9b0
-unsigned int PlaceGlyphs(RunInfo* pRuns, unsigned int nRuns,
-                         const int32_t* pGlyphIndex, GlyphAttributes* pGlyphs,
-                         unsigned int nMaxGlyphs, float fPenX, float fPenY,
-                         int nGlyphBase); // 0x0088f6a0
-void ComputeGlyphMetrics(GlyphAttributes* pGlyphs, unsigned int nGlyphCount, void* pOut); // 0x0088f4e0
-void JustifyGlyphs(const TextAnalysisInfo* pInfo, int nInfo, int a3, int a4,
-                   const int32_t* pGlyphIndex, GlyphAttributes* pGlyphs,
-                   unsigned int nMaxGlyphs, int32_t* pGlyphClusters, float fAmount,
-                   int a10); // 0x0088fbc0
+uint32_t __stdcall PlaceGlyphs(const GlyphRunInfo* pGlyphRuns, uint32_t nGlyphRunCount,
+                               const uint32_t* pGlyphIndexArray, const GlyphAttributes* pGlyphAttributes,
+                               uint32_t, float penX, float penY,
+                               GlyphAttributes* pGlyphAttributesOut); // 0x0088f6a0
 
 static __forceinline FontSelection& GetFontSelection(LayoutSettings& settings)
 {
@@ -544,7 +535,7 @@ int MeasureNextSegment(TextRunIterator* pIterator, Char* pLastChar)
 }
 
 // @ 0x0088f6a0
-uint32_t __stdcall PlaceGlyphs_s0088f6a0(const GlyphRunInfo* pGlyphRuns, uint32_t nGlyphRunCount,
+uint32_t __stdcall PlaceGlyphs(const GlyphRunInfo* pGlyphRuns, uint32_t nGlyphRunCount,
                                        const uint32_t* pGlyphIndexArray, const GlyphAttributes* pGlyphAttributes,
                                        uint32_t, float penX, float penY,
                                        GlyphAttributes* pGlyphAttributesOut)
@@ -846,9 +837,8 @@ struct InsertIter16 { RunInfo* mpCurrent; InsertIter16() : mpCurrent(0) {} };
 struct InsertTag16 {};
 
 extern "C" {
-InsertIter16 InsertUninitCopy(const RunInfo* first, const RunInfo* last, RunInfo* dest, InsertTag16);  // 0x007f1890
+InsertIter16 UninitCopy16(const RunInfo* first, const RunInfo* last, RunInfo* dest, InsertTag16);  // 0x007f1890
 void InsertUninitFillN(RunInfo* dest, unsigned n, const RunInfo* value, InsertTag16);                 // 0x0088f820
-void FreeRawBlock(void*);                                                                              // 0x00f47380
 RunInfo* CopyRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                                 // 0x00c7ea30
 void FillRunInfo(RunInfo* first, RunInfo* last, const RunInfo* pValue);                               // 0x00898580
 void CopyBackwardRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                             // 0x00edba80
@@ -858,7 +848,7 @@ char g_13ebb38[];                                                               
 static __forceinline RunInfo* UninitCopyTail(RunInfo* first, RunInfo* last, RunInfo* dest)
 {
     InsertTag16 tag;
-    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    const InsertIter16 i(UninitCopy16(first, last, dest, tag));
     return i.mpCurrent;
 }
 static __forceinline RunInfo* CopyTail(RunInfo* first, RunInfo* last, RunInfo* dest) { return (RunInfo*)CopyRunInfo(first, last, dest); }
@@ -898,7 +888,7 @@ void RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo&
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((const int*)mpBegin)[-1] != 0)
-            FreeRawBlock(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -906,7 +896,7 @@ void RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo&
 }
 
 // @ 0x0088ffa0
-void Layout::UpdateFontSelection(const TextStyle* pTextStyle, Layout* pLayout, FontServer* pFontServer)
+void Layout::SetLayoutFonts(const TextStyle* pTextStyle, Layout* pLayout, FontServer* pFontServer)
 {
     if (!pLayout)
         pLayout = this;
@@ -1128,22 +1118,22 @@ int Layout::LayoutTextLine(int a1, int a2, float fX, float fY, const TextStyle* 
         if (nMaxGlyphs > 0x400)
             nMaxGlyphs = 0x400;
 
-        unsigned int nShaped = EA::Text::ShapeGlyphs(this, &info, 1, &g_glyphIndex[1],
-                                           reinterpret_cast<RunInfo*>(&g_runInfoPara),
+        unsigned int nShaped = this->ShapeGlyphs(reinterpret_cast<uint32_t*>(&info), 1, reinterpret_cast<uint32_t*>(&g_glyphIndex[1]),
+                                           reinterpret_cast<const TextRun*>(&g_runInfoPara),
                                            reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->size(),
-                                           &g_glyphAttributes[0], nMaxGlyphs, g_glyphClusters);
+                                           &g_glyphAttributes[0], nMaxGlyphs, reinterpret_cast<uint32_t*>(g_glyphClusters));
         GlyphAttributes aMetrics[4];
-        ComputeGlyphMetrics(&g_glyphAttributes[0], nShaped, aMetrics);
+        Layout::GetLayoutMetrics(&g_glyphAttributes[0], nShaped, reinterpret_cast<LayoutMetrics*>(aMetrics));
 
         if (nShaped <= nMaxGlyphs)
         {
             if (mLayoutSettings.mbCellTopPosition)
                 fY = mLayoutSettings.mfYScale * fSpace + fY;
 
-            nGlyphCount = PlaceGlyphs(reinterpret_cast<RunInfo*>(&g_runInfoPara),
+            nGlyphCount = PlaceGlyphs(reinterpret_cast<GlyphRunInfo*>(&g_runInfoPara),
                                       reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->size(),
-                                      &g_glyphIndex[1], &g_glyphAttributes[0],
-                                      0x400, fX, fY, reinterpret_cast<uint32_t>(pGlyphs));
+                                      reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), &g_glyphAttributes[0],
+                                      0x400, fX, fY, pGlyphs);
         }
     }
 
@@ -1209,11 +1199,11 @@ int Layout::LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2,
         if (nMaxGlyphs > 0x400)
             nMaxGlyphs = 0x400;
 
-        unsigned int nShaped = EA::Text::ShapeGlyphs(this, &info, 1, &g_glyphIndex[1],
-                                           reinterpret_cast<RunInfo*>(&g_runInfoPara),
+        unsigned int nShaped = this->ShapeGlyphs(reinterpret_cast<uint32_t*>(&info), 1, reinterpret_cast<uint32_t*>(&g_glyphIndex[1]),
+                                           reinterpret_cast<const TextRun*>(&g_runInfoPara),
                                            reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->size(),
-                                           g_glyphAttributes, nMaxGlyphs, g_glyphClusters);
-        ComputeGlyphMetrics(g_glyphAttributes, nShaped, aGlyphDummy);
+                                           g_glyphAttributes, nMaxGlyphs, reinterpret_cast<uint32_t*>(g_glyphClusters));
+        Layout::GetLayoutMetrics(g_glyphAttributes, nShaped, reinterpret_cast<LayoutMetrics*>(aGlyphDummy));
 
         if (nShaped <= nMaxGlyphs)
         {
@@ -1267,17 +1257,17 @@ int Layout::LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2,
                     {
                         int nRunBegin = reinterpret_cast<RunInfo*>(&g_runInfoPara)[nRun].mnCharBegin;
                         RunInfo* pRunLast = reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRunEnd;
-                        JustifyGlyphs(&info, 1, nRunBegin,
+                        DistributeWhitespace(reinterpret_cast<const TextRun*>(&info), 1, nRunBegin,
                                       (pRunLast[-1].mnCharBegin + pRunLast[-1].mnCharEnd) - nRunBegin,
-                                      &g_glyphIndex[1], g_glyphAttributes, nMaxGlyphs,
-                                      g_glyphClusters, fPenY - aLineWidths[nShaped], 0);
+                                      reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), g_glyphAttributes, nMaxGlyphs,
+                                      reinterpret_cast<uint32_t>(g_glyphClusters), fPenY - aLineWidths[nShaped], false);
                         fPenY = fLineAdvance;
                         fPenX = fX1;
                     }
 
-                    int nPlaced = PlaceGlyphs(reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRun, nRunEnd - nRun,
-                                              &g_glyphIndex[1], &g_glyphAttributes[0],
-                                              nMaxGlyphs, fLineX, fY1, a9);
+                    int nPlaced = PlaceGlyphs(reinterpret_cast<GlyphRunInfo*>(reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRun), nRunEnd - nRun,
+                                              reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), &g_glyphAttributes[0],
+                                              nMaxGlyphs, fLineX, fY1, reinterpret_cast<GlyphAttributes*>(a9));
                     nTotal += nPlaced;
                     fY1 += fScaled;
                     ++nShaped;
@@ -1381,3 +1371,9 @@ namespace EA { namespace Text { int32_t g_glyphIndex[1024]; } }  // 0x016519cc
 namespace EA { namespace Text { int32_t g_glyphClusters[1021]; } }  // 0x016529d0
 namespace EA { namespace Text { uint8_t g_csText[52]; } }  // 0x016679d0
 namespace EA { namespace Text { ClusterArray g_runInfoPara; } }  // 0x01667a04
+
+// Globals this file owns
+namespace EA {
+namespace Text {
+TextStyle g_textStyleScratch;   // 0x0165d9d0
+}}

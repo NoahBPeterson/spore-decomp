@@ -1,5 +1,4 @@
-// Hand-written (not generated): SP::cObstacleManager as retail lays it out (still in the global namespace, see the TODO
-// below) with the container types it embeds.  Source of the definitions: SPGonzago/_at_00b70000.cpp.
+// Hand-written (not generated): SP::cObstacleManager as retail lays it out with with the container types it embeds.  Source of the definitions: SPGonzago/_at_00b70000.cpp.
 #ifndef GAME_SP_COBSTACLEMANAGER_H
 #define GAME_SP_COBSTACLEMANAGER_H
 #include "game/types.h"
@@ -139,11 +138,10 @@ struct ObstacleAlphaObject {
     char  mbPreciseOcclusion;
     int   mField14;                                    // +0x14 retail pads the record to 0x18; the dev PDB name is not recorded here, and nothing reads it
 };
-// TODO: this is SP::cObstacleManager in retail but is declared in the global namespace here; move it into namespace SP
-// once the namespace matches. Do not call it SP::cObstacleManager until then.
 // TODO: the Query/Count/QueryNear casts to Grid_s00b7_94e0 stand in for SP::cHierGrid::QuerySphereResult (0x702760);
 // replace them with a member of SP::cHierGrid in the next pass.
 // (retail size 0x56e0).  Layout from the byte-exact/lifted users in this file and the dev PDB.
+namespace SP {
 class cObstacleManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
 public:
     unsigned                    mFlags;                     // +0x20 eastl::bitset<5>
@@ -179,5 +177,7 @@ public:
     void  QueryNear(ObstaclePoint* dir, float radius, unsigned mask,
                     PointerVec* out);                  // 0xb7a1d0
 };
+}  // namespace SP
+using SP::cObstacleManager;
 
 #endif

@@ -3,6 +3,8 @@
 #include "sse_helpers.h"
 #include <math.h>
 
+namespace n00bb9950 { class cStarRecord { public: void* GetPlanetRecord(int index); }; }  // 0xbbaa60
+
 struct GameObj {
   int  AddRef();                    // 0x801920
   int  Kind();                      // 0xbb9ae0
@@ -12,7 +14,6 @@ struct GameObj {
   void* GetCities();                // 0x5c65e0 (lea eax, [ecx + 0x3c])
   void OnBan();                     // 0xbba2a0
   int  Pop(int a, int b);           // 0xbb9b00
-  int  Kind2(int a);                // 0xbbaa60
   int  Match(void* arg);            // 0xbbaa80
 };
 
@@ -44,7 +45,7 @@ int BannerList::FUN_00ba6dc0(unsigned id) {
   void** inner = (void**)mC8;
   void* row = inner[(lo >> 0xc) * 5];
   GameObj* cell = (GameObj*)(*(int*)((char*)row + (lo & 0xfff) * 4));
-  return cell->Kind2((int)(id >> 0x18));
+  return (int)((n00bb9950::cStarRecord*)cell)->GetPlanetRecord((int)(id >> 0x18));
 }
 
 int FUN_00ba6e00(BannerList* self, void* arg);
@@ -76,11 +77,11 @@ void* BannerRoot::GetSort() {
 
 namespace SP {
 class cPlanetRecord_s0102_5840;
-class cStarManager_s0102_5840 {
+class HashOwner {
  public:
   cPlanetRecord_s0102_5840* GetPlanetRecord(unsigned int id);  // 0x00BA6DC0
 };
-cPlanetRecord_s0102_5840* cStarManager_s0102_5840::GetPlanetRecord(unsigned int id) {
+cPlanetRecord_s0102_5840* HashOwner::GetPlanetRecord(unsigned int id) {
   return (cPlanetRecord_s0102_5840*)((BannerList*)this)->FUN_00ba6dc0((unsigned)id);
 }
 }

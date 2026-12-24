@@ -8,7 +8,6 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 #include <intrin.h>
 #include <string.h>
 #include <new>
@@ -23,22 +22,22 @@ void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)
-extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef unsigned int uint;
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 namespace EA { namespace Allocator {
-class StackAllocator_s0092_8b00 {
+struct Block_s0092_8b00;
+typedef void* (*CoreAllocFn)(unsigned int size, unsigned int* pActualSize, void* ctx);
+typedef void (*CoreFreeFn)(void* p, void* ctx);
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
 public:
+  LinearAllocator(void* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928cd0
+  void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928b00
   bool __thiscall AllocateNewBlock(unsigned int) throw();
-};
-}}
-
-struct StackAllocator {
-  uint   mnDefaultBlockSize;         // +0x00
+  unsigned int mnDefaultBlockSize;   // +0x00
   void*  mpCurrentBlock;             // +0x04
   char*  mpCurrentBlockEnd;          // +0x08
   char*  mpCurrentObjectBegin;       // +0x0c
@@ -47,11 +46,20 @@ struct StackAllocator {
   void*  mpCoreFreeFunction;         // +0x18
   void*  mpCoreFunctionContext;      // +0x1c
   void*  mpTopBookmark;              // +0x20
-  StackAllocator(int, int, int, int, int) throw();   // 0x00928cd0
+};
+void __fastcall Reset(LinearAllocator* pAllocator) throw();  // 0x00928dc0
+}}
+
+struct StackAllocator : EA::Allocator::LinearAllocator {
+  StackAllocator(int pBlock, int blockSize, int alloc, int free, int ctx) throw()
+      : LinearAllocator((void*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc, (EA::Allocator::CoreFreeFn)free, (void*)ctx) {}
   ~StackAllocator() { Reset(); }
-  void __thiscall Reset() throw();                 // 0x928dc0
-  void   Init(int, int, int, int, int) throw();   // 0x00928b00
-  bool   AllocateNewBlock(uint) throw();   // 0x0082b0d0
+  void Reset() throw() { EA::Allocator::Reset(this); }
+  void Init(int pBlock, int blockSize, int alloc, int free, int ctx) throw() {
+    LinearAllocator::Init((EA::Allocator::Block_s0092_8b00*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc,
+                          (EA::Allocator::CoreFreeFn)free, (void*)ctx);
+  }
+  bool AllocateNewBlock(uint) throw();   // 0x0082b0d0
   void* AllocInline(uint size) {
     if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
       if (!AllocateNewBlock(size)) return 0;
@@ -116,7 +124,7 @@ struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   }
   void clear_all() {
     void** last = e; void** first = b;
-    FUN_011e0744(first, last, (uint)((char*)e - (char*)last));
+    ((void* (*)(void* dst, const void* src, unsigned n))&memcpy)(first, last, (uint)((char*)e - (char*)last));
     e = e - (last - first);
   }
 };
@@ -166,7 +174,7 @@ wchar_t* StringTableXml::StrDup(const wchar_t* src)
   StackAllocator* a = &mAllocator;
   wchar_t* d;
   if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)bytes < 0
-      && !((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(bytes)) {
+      && !a->LinearAllocator::AllocateNewBlock(bytes)) {
     d = 0;
   } else {
     d = (wchar_t*)a->mpCurrentObjectBegin;
@@ -236,7 +244,7 @@ bool FactoryStringTableXml2::CreateResource(void* src, void** out, const wchar_t
 
 namespace insert_n_00999dd0 {
 static __forceinline void** CopyWords(void** first, void** last, void** dest) {
-  return (void**)FUN_011e0744(dest, first, (uint)((char*)last - (char*)first)) + (last - first);
+  return (void**)((void* (*)(void* dst, const void* src, unsigned n))&memcpy)(dest, first, (uint)((char*)last - (char*)first)) + (last - first);
 }
 static __forceinline void** UninitCopyWords(void** first, void** last, void** dest) {
   void** const result = CopyWords(first, last, dest);
@@ -282,7 +290,7 @@ void SpVec::insert_n(void** position, uint n, void** value)
     const uint nPrevSize = (uint)(e - b);
     const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
     const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-    void** const pNewData = nNewSize ? (void**)operator new[](nNewSize * sizeof(void*), "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+    void** const pNewData = nNewSize ? (void**)operator new[](nNewSize * sizeof(void*), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
     void** pNewEnd = insert_n_00999dd0::UninitCopyWords(b, position, pNewData);
     insert_n_00999dd0::FillWordsN(pNewEnd, n, val);
     pNewEnd += n;

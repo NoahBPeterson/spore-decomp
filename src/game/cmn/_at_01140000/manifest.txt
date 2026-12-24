@@ -38,7 +38,7 @@
 ../src/game/cmn/_at_01140000.cpp  _FUN_0114a470  0114a470  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?ResetSlot@EALayer3Core_s01149f70@@QAEXH@Z  0114a4a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?AppendSamples@EALayer3Core_s01149f70@@QAEXHHHHH@Z  0114a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/_at_01140000.cpp  ?F9D0@cLightFilter_s0114f870@@QAEXHMMPAX0@Z  0114f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?F9D0@cLightFilter@@QAEXHMMPAX0@Z  0114f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?RechannelProcess_s0114e990@@YAHPAURechannel_s0114e990@@PAUAudioProcessContext_s0114e990@@@Z  0114ec60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?RawPuller2Process_s0114e990@@YAHPAURawPuller2_s0114e990@@PAUAudioProcessContext_s0114e990@@@Z  0114ed70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?PausePreProcess_s0114e990@@YAHPAUPause_s0114e990@@HDI@Z  0114f510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -59,3 +59,7 @@
 ../src/game/cmn/_at_01140000.cpp  ??0DelayLine@core@audio@rw@@QAE@XZ  0114d730  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Release@DelayLine@core@audio@rw@@QAEXXZ  0114d770  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140110@@YAPADPADIH@Z  01140110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?F_01140190@@YANPAE@Z  01140190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141270  01141270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?F900@cLightFilter@@QAEXPAXM@Z  0114ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?FFD0@cLightFilter@@QAEXPAMMM@Z  0114ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

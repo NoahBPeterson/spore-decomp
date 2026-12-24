@@ -16,6 +16,7 @@
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -25,7 +26,6 @@ extern "C" unsigned FUN_0094d340() throw(...);              // 0x0094d340 (jmp G
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(unsigned* pMilliseconds);
 }
 }
 namespace EA {
@@ -103,7 +103,7 @@ public:
     EASemaphoreData mSemaphoreData;                     // +0x00, size 0x10
     Semaphore_s0092_15c0(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
     bool Init(const SemaphoreParameters* p);            // 0x00922620
-    int  Wait(unsigned const& timeout);                 // 0x00922690
+    int  Wait(unsigned const& timeout) { return ((EA::Thread::Semaphore*)this)->Wait(timeout); }  // 0x00922690
     int  Post(int n);                                   // 0x00922740
 };
 }
@@ -116,7 +116,7 @@ public:
     __declspec(noinline) Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true) throw();   // 0x009222a0
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
-    int  Lock(unsigned const& timeout);                         // 0x009221b0
+    int  Lock(unsigned const& timeout) { return ((EA::Thread::Mutex*)this)->Lock(timeout); }  // 0x009221b0
     int  Unlock() { return ((EA::Thread::Mutex*)this)->Unlock(); }  // 0x00922270
 };
 }
@@ -140,11 +140,11 @@ struct EAConditionData {
 }
 namespace EA {
 namespace Thread {
-class Condition_s0092_15c0 {
+class Condition_s009215c0 {
 public:
     EAConditionData mConditionData;                      // +0x00, size 0x60
-    Condition_s0092_15c0(const ConditionParameters* p = 0, bool bInit = true) throw();  // 0x00921f00
-    __declspec(noinline) ~Condition_s0092_15c0();                    // 0x00921e40
+    Condition_s009215c0(const ConditionParameters* p = 0, bool bInit = true) throw();  // 0x00921f00
+    __declspec(noinline) ~Condition_s009215c0() throw();            // 0x00921e40
     bool Init(const ConditionParameters* pParameters);   // 0x00921e60
     int  Wait(Mutex_s0092_15c0* pMutex, unsigned const& timeout)   // 0x00921f80
     {
@@ -172,8 +172,8 @@ struct EARWMutexData {
     int       mnReaders;        // +0x08
     void*     mThreadIdWriter;  // +0x0c
     Mutex_s0092_15c0     mMutex;           // +0x10
-    Condition_s0092_15c0 mReadCondition;   // +0x40
-    Condition_s0092_15c0 mWriteCondition;  // +0xa0
+    Condition_s009215c0 mReadCondition;   // +0x40
+    Condition_s009215c0 mWriteCondition;  // +0xa0
     __forceinline EARWMutexData() : mnReadWaiters(0), mnWriteWaiters(0), mnReaders(0), mThreadIdWriter(0) {}
 };
 }
@@ -199,17 +199,13 @@ __declspec(noinline) EASemaphoreData::~EASemaphoreData() { if (mhSemaphore) Clos
 }
 namespace EA {
 namespace Thread {
-// The slice defines these two stub destructors in its own TU (0x00922130 / 0x00921e40, other objects' functions).
+// The slice defines a stub destructor in its own TU (0x00922130); ~Condition (0x00921e40) is declared throw().
 // Without them the implicit EARWMutexData::~EARWMutexData is compiled with an EH frame (the calls may throw) and
 // RWMutex::~RWMutex (0x00922310) tail-calls it; with them it inlines the three member destructor calls, as retail does.
 Mutex_s0092_15c0::~Mutex_s0092_15c0()
 {
     if (mMutexData.mbIntraProcess) { DeleteCriticalSection((CRITICAL_SECTION*)this); return; }
     CloseHandle(*(HANDLE*)mMutexData.mData);
-}
-Condition_s0092_15c0::~Condition_s0092_15c0()
-{
-    // member destructors run automatically after this (empty) body
 }
 }
 }
@@ -220,7 +216,7 @@ namespace EA { namespace Thread { HANDLE GetThreadId(); }}  // 0x00921cc0 (stays
 
 // @ 0x00922050
 namespace EA { namespace Thread {
-bool Condition_s0092_15c0::Signal(bool bBroadcast)
+bool Condition_s009215c0::Signal(bool bBroadcast)
 {
     if (mConditionData.mUnblockLock.Lock(g_mutexTimeout) < 0) return false;
     int n;
@@ -305,7 +301,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
                 unsigned now = FUN_0094d340();
                 if (now >= timeout) return -2;
                 unsigned one = 1;
-                ThreadSleep(&one);
+                EA::Thread::ThreadSleep(*(const unsigned int*)&one);
                 if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
             }
         }
@@ -361,7 +357,7 @@ RWMutex::~RWMutex()
 
 // @ 0x00922330
 namespace EA { namespace Thread {
-struct ThreadName_s00922330 {
+struct ThreadName {
     unsigned char mFlag;   // +0x00
     char          mName[0x10];  // +0x01
     char* Set(unsigned char flag, const char* pName);  // 0x00921e00
@@ -369,10 +365,10 @@ struct ThreadName_s00922330 {
 bool RWMutex::Init(const RWMutexParameters* pParameters)
 {
     if (pParameters) {
-        ThreadName_s00922330 tn;
+        ThreadName tn;
         tn.Set(pParameters->mbIntraProcess, 0);
         mRWMutexData.mMutex.Init((const MutexParameters*)&tn);
-        ThreadName_s00922330 tn2;
+        ThreadName tn2;
         tn2.Set(pParameters->mbIntraProcess, 0);
         mRWMutexData.mReadCondition.Init((const ConditionParameters*)&tn2);
         mRWMutexData.mWriteCondition.Init((const ConditionParameters*)&tn2);

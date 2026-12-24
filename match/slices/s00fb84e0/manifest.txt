@@ -11,3 +11,4 @@ slices/s00fb84e0/s00fb84e0.cpp  ?SetStop2@PlanetColor@@QAEXMMM@Z  00fb9240  /O2 
 slices/s00fb84e0/s00fb84e0.cpp  ?GetRampFraction@PlanetColor@@QAEMXZ  00fb88d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fb84e0/s00fb84e0.cpp  ?ScaleHSL@@YA?AUColorRGB@@U1@MM@Z  00fb8fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fb84e0/s00fb84e0.cpp  ?ScaleHSLDiv@@YA?AUColorRGB@@U1@MM_N@Z  00fb90b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fb84e0/s00fb84e0.cpp  ?SampleRampScaled@PlanetColor@@QAEMMM@Z  00fb8830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

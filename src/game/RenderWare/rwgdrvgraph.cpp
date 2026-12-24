@@ -3,6 +3,13 @@
 
 #include <xmmintrin.h>
 #include <string.h>
+#include "rw/graphics/GlobalState.h"
+int GlobalState_D3D9Start();
+void ReleaseDefaultShader();
+void InitShaderTable();
+unsigned int f011f94a0(unsigned int);
+void ResetShaderRegistry();
+void ReleaseShaderRegistry();
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -14,13 +21,14 @@ extern "C" __declspec(dllimport) int   __stdcall D3DXCheckVersion(u32 d3dVersion
 // ---- interfaces / globals (addresses from the card) ------------------------
 extern void* g_d3d9;            // 0x016f89c8 IDirect3D9*
 extern void* g_d3d9dev;         // 0x016f89d0 IDirect3DDevice9*
-extern void* g_shader0;         // 0x016f9118
-extern void* g_shader1;         // 0x016f911c
 extern void* g_shaders[3];      // 0x016f9114
-extern int   g_n16f8cf8;        // 0x016f8cf8
+#define g_shader0 g_shaders[1]  // 0x016f9118
+#define g_shader1 g_shaders[2]  // 0x016f911c
+extern unsigned int g_16f8cf8;  // 0x016f8cf8
 extern void* g_window;          // 0x016f658c
 extern void* g_rasterA;         // 0x015d0838
-extern void* g_rasterB;         // 0x015d083c
+namespace rw { namespace graphics { class Raster; } }
+extern rw::graphics::Raster* g_defaultZBufferRaster;   // 0x015d083c
 extern int   g_adapterCount;    // 0x01712438
 extern int   g_state;           // 0x0171243c
 extern int   g_params[15];      // 0x01712444
@@ -34,8 +42,7 @@ extern int   g_171241c, g_1712420, g_1712424, g_1712428;
 extern void* g_1712430;         // 0x01712430 optional device-reset callback
 extern void* g_1712434;         // 0x01712434 optional device-post-reset callback
 extern void* g_171242c;         // 0x0171242c optional pre-reset callback
-extern int   g_presentFlags;    // 0x016f8bc4 D3DPRESENT_PARAMETERS::Flags
-extern void* g_16f9128;         // 0x016f9128 LARGE_INTEGER performance counter
+extern long long g_timeSinceStart;   // 0x016f9128 performance-counter baseline
 extern int   g_present[15];     // 0x016f8b9c D3DPRESENT_PARAMETERS
 extern char  DAT_01711fd0;      // adapter identifier buffer
 extern char  DAT_017121d0;
@@ -48,46 +55,46 @@ void __cdecl rwg_D3D9ResetAndRestoreDevice();
 void __cdecl FUN_011fb220();
 void __cdecl FUN_011f60c0();
 void __cdecl FUN_011f5950();
-void __cdecl FUN_011f45a0();
-void __cdecl FUN_011f5630();
+extern "C" void __cdecl FUN_011f5630();
 void __cdecl FUN_011f5ee0();
 void __cdecl FUN_011f5270();
 void __cdecl FUN_011f5b10();
-void __cdecl FUN_011fa0b0();
 void __cdecl FUN_011f3900();
 void __cdecl FUN_011f3990();
-void __cdecl FUN_011f0840();     // 0x011f0840 device-init prologue
-void __cdecl FUN_011efa70();     // 0x011efa70 teardown helper
+namespace rw { namespace graphics {
+class ActiveState_s011f0840 { public: static int Initialize(); };   // 0x011f0840 device-init prologue
+}}
+struct Raster_s011e_ec00 { static void D3D9ReleaseResources(); };   // 0x011efa70 teardown helper
 void __cdecl FUN_011f5980();     // 0x011f5980 teardown helper
 void __cdecl FUN_011f6110();     // 0x011f6110 teardown helper
 void __cdecl FUN_011f77d0();     // 0x011f77d0 teardown helper
 void __cdecl FUN_011f68c0();     // 0x011f68c0 teardown helper
-void __cdecl FUN_011f1d70();     // 0x011f1d70 GlobalState::D3D9Reset
-void __cdecl FUN_011f00a0();     // 0x011f00a0 restore helper
 void __cdecl FUN_011f59c0();     // 0x011f59c0 restore helper
 void __cdecl FUN_011f6270();     // 0x011f6270 restore helper
-void __cdecl FUN_011f7800();     // 0x011f7800 restore helper
-void __cdecl FUN_011f68f0();     // 0x011f68f0 restore helper
-void __cdecl FUN_011f2bb0();     // 0x011f2bb0 start helper
-void __cdecl FUN_011f9f90();     // 0x011f9f90 start helper
-int  __cdecl FUN_011f5ac0();     // 0x011f5ac0 start helper
-int  __cdecl FUN_011f5220();     // 0x011f5220 start helper
+extern "C" int __cdecl FUN_011f7800();     // 0x011f7800 restore helper
+extern "C" int __cdecl FUN_011f68f0();     // 0x011f68f0 restore helper
+unsigned int __cdecl FUN_011f5ac0();     // 0x011f5ac0 start helper
+unsigned int __cdecl FUN_011f5220();     // 0x011f5220 start helper
 int  __cdecl FUN_011f6180();     // 0x011f6180 start helper
-int  __cdecl FUN_011f5a40();     // 0x011f5a40 start helper
-void __cdecl FUN_011f4630();     // 0x011f4630 start helper
-int  __cdecl FUN_011f94a0(int which); // 0x011f94a0 select present parameters
+unsigned int __cdecl FUN_011f5a40();     // 0x011f5a40 start helper
 
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(void* counter);
+// D3D9ReleaseResources is a thiscall with no stack arguments (plain `ret`); VC7.1 cannot spell __thiscall
+// in a pointer cast, so it is declared as a member of a receiver stub class.
+namespace rw { namespace graphics {
 // Raster::Initialize writes `raster` into the first field of its output record.
-struct RasterInit {
+struct MemoryResource {
     void* raster;
     u32   pad04[5];
 };
-int __cdecl FUN_011efeb0(RasterInit* init, u16 width, u16 height, int a, int b, int c);
-
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(void* counter);
-// FUN_011eff60 is a thiscall with no stack arguments (plain `ret`); VC7.1 cannot spell __thiscall
-// in a pointer cast, so it is declared as a member of a receiver stub class.
-struct RasterReceiver { void FUN_011eff60(); };
+class RasterReceiver {
+public:
+    void D3D9ReleaseResources();
+    static void D3D9RestoreResources();   // 0x011f00a0
+    static RasterReceiver* Initialize(const MemoryResource& resource, u16 width, u16 height,
+                                      unsigned char numMipLevels, int type, unsigned int format);   // 0x011efeb0
+};
+}} using ::rw::graphics::RasterReceiver; using ::rw::graphics::MemoryResource;
 int  __cdecl FUN_011f7d00(int* p);
 int  __cdecl FUN_011f7b20(void* s);
 
@@ -130,13 +137,13 @@ int __cdecl FUN_011f7d00(int* p)
     return hr;
 }
 
-// @ 0x011f7de0  (rwg_D3D9ResetAndRestoreDevice)
+// @ 0x011f7de0
 // ---------------------------------------------------------------------------
 // D3D9 device reset/restore.  First drains TestCooperativeLevel until the device
 // is no longer in the "device lost" state, then (once) tears down all the cached
 // shaders/rasters, resets the device, restores global D3D state and rebuilds the
 // two default rasters from the fresh render-target/state blocks.
-void __cdecl FUN_011f7de0(void)
+void __cdecl rwg_D3D9ResetAndRestoreDevice()
 {
     int first = 1;
     if (g_171242c != 0)
@@ -163,7 +170,7 @@ void __cdecl FUN_011f7de0(void)
                 g_shader1 = 0;
             }
             FUN_011f3900();
-            FUN_011efa70();
+            Raster_s011e_ec00::D3D9ReleaseResources();
             FUN_011f5980();
             FUN_011f6110();
             FUN_011f77d0();
@@ -174,7 +181,7 @@ void __cdecl FUN_011f7de0(void)
                 ((void(__stdcall*)(void*))VTD(o)[2])(o);
             }
             {
-                void* r = g_rasterB;
+                void* r = g_defaultZBufferRaster;
                 void* o = *(void**)((char*)r + 8);
                 ((void(__stdcall*)(void*))VTD(o)[2])(o);
             }
@@ -189,7 +196,7 @@ void __cdecl FUN_011f7de0(void)
         }
     }
 
-    FUN_011f1d70();
+    rw::graphics::GlobalState::D3D9Reset();
     if (g_1712434 != 0)
         ((void(__cdecl*)())g_1712434)();
 
@@ -203,11 +210,11 @@ void __cdecl FUN_011f7de0(void)
         void* d = g_d3d9dev;
         void* stateBlock;
         ((int(__stdcall*)(void*, void**))VTD(d)[0xa0 / 4])(d, &stateBlock);
-        *(void**)((char*)g_rasterB + 8) = stateBlock;
+        *(void**)((char*)g_defaultZBufferRaster + 8) = stateBlock;
     }
 
     FUN_011f3990();
-    FUN_011f00a0();
+    RasterReceiver::D3D9RestoreResources();
     FUN_011f59c0();
     FUN_011f6270();
     FUN_011f7800();
@@ -218,12 +225,12 @@ void __cdecl FUN_011f7de0(void)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_011f7f10(void)
 {
-    FUN_011f45a0();
+    ReleaseDefaultShader();
     FUN_011f5630();
     FUN_011f5ee0();
     FUN_011f5270();
     FUN_011f5b10();
-    FUN_011fa0b0();
+    ReleaseShaderRegistry();
     if (g_shader0 != 0) {
         void* s = g_shader0;
         ((void(__stdcall*)(void*))VTD(s)[2])(s);
@@ -235,8 +242,8 @@ void __cdecl FUN_011f7f10(void)
         g_shader1 = 0;
     }
     FUN_011f3900();
-    ((RasterReceiver*)g_rasterA)->FUN_011eff60();
-    ((RasterReceiver*)g_rasterB)->FUN_011eff60();
+    ((RasterReceiver*)g_rasterA)->D3D9ReleaseResources();
+    ((RasterReceiver*)g_defaultZBufferRaster)->D3D9ReleaseResources();
     void* d = g_d3d9dev;
     ((void(__stdcall*)(void*))VTD(d)[2])(d);
     g_d3d9dev = 0;
@@ -274,7 +281,7 @@ int Device::Reset(int* p)
     rwg_D3D9ResetAndRestoreDevice();
     if (changed) {
         SetRasterSize_11f7fd0(g_rasterA, (u16)p[2], (u16)p[3]);
-        SetRasterSize_11f7fd0(g_rasterB, (u16)p[2], (u16)p[3]);
+        SetRasterSize_11f7fd0(g_defaultZBufferRaster, (u16)p[2], (u16)p[3]);
     }
     return 1;
 }
@@ -303,7 +310,7 @@ void __cdecl FUN_011f8070(void* hwnd, u16 w, u16 h)
         void* a = g_rasterA;
         *(u16*)((char*)a + 0xc) = ww;
         *(u16*)((char*)a + 0xe) = hh;
-        void* b = g_rasterB;
+        void* b = g_defaultZBufferRaster;
         *(u16*)((char*)b + 0xc) = ww;
         *(u16*)((char*)b + 0xe) = hh;
     }
@@ -311,7 +318,7 @@ void __cdecl FUN_011f8070(void* hwnd, u16 w, u16 h)
 
 // @ 0x011f8120
 // ---------------------------------------------------------------------------
-void __cdecl FUN_011f8120(int param_1)
+void __cdecl ShowRaster(int param_1)
 {
     int* p = *(int**)(param_1 + 0x18);
     int r;
@@ -330,7 +337,7 @@ void __cdecl FUN_011f8120(int param_1)
 
 // @ 0x011f8160
 // ---------------------------------------------------------------------------
-int __cdecl FUN_011f8160(void)
+int __cdecl ResetVertexShader(void)
 {
     u32 u = (u32)g_171247c;
     if (u <= 2 && g_shaders[u] != 0) {
@@ -365,21 +372,21 @@ extern "C" void __cdecl FUN_011f81d0(void)
         if (r >= 0) {
             void* s = g_shader0;
             ((void(__stdcall*)(void*, int))VTD(s)[6])(s, 1);
-            g_n16f8cf8++;
+            g_16f8cf8++;
             return;
         }
     } else {
         g_shader0 = 0;
     }
-    g_n16f8cf8++;
+    g_16f8cf8++;
 }
 
 // @ 0x011f8270
 // ---------------------------------------------------------------------------
-struct DisplayMode_s011f8270 { int a, b, c, d; };
-DisplayMode_s011f8270 __cdecl FUN_011f8270()
+struct DispMode { int a, b, c, d; };
+DispMode __cdecl D3D9GetDesktopDisplayMode()
 {
-    return *(DisplayMode_s011f8270*)&g_171241c;
+    return *(DispMode*)&g_171241c;
 }
 
 // @ 0x011f82a0  (lifted from retail's machine code, byte-exact)
@@ -419,7 +426,6 @@ u32 __cdecl FUN_011f8310(int param_1)
 
 // @ 0x011f8340  (lifted from retail's machine code, byte-exact)
 #include <string.h>
-extern "C" unsigned char g_01712444[];
 
 extern "C" void __fastcall FUN_011f8340(char* self, int edx_unused, int a4)
 {
@@ -428,7 +434,7 @@ extern "C" void __fastcall FUN_011f8340(char* self, int edx_unused, int a4)
     int t1007;
     int t1011;
     t1003 = (int)((int)(self));
-    t1006 = (int)((int)g_01712444);
+    t1006 = (int)((int)g_params);
     t1007 = (int)(t1003);
     memcpy((void*)(t1007), (const void*)(t1006), (unsigned int)((int)60));
     t1011 = (int)((int)0);
@@ -475,7 +481,7 @@ extern "C" void __fastcall FUN_011f8340(char* self, int edx_unused, int a4)
 extern "C" unsigned char g_014f7c98[];
 extern "C" unsigned char g_014f7ce8[];
 extern "C" int __cdecl FUN_011f8af0(...);
-extern "C" void __cdecl FUN_0120bb70(...);
+void __cdecl f_0120bb70(unsigned int* message, unsigned int, unsigned int, ...);
 
 extern "C" int __cdecl FUN_011f8400(int a4)
 {
@@ -506,7 +512,7 @@ extern "C" int __cdecl FUN_011f8400(int a4)
         t1005 = (int)FUN_011f8af0();
         t1008 = (int)(*(int*)((char*)(t1005) + 148));
         t1009 = (int)((int)&v_l8);
-        FUN_0120bb70((unsigned int)(t1009), (unsigned int)((int)0), (unsigned int)((int)g_014f7c98), (unsigned int)((int)(a4)), (unsigned int)(t1008));
+        f_0120bb70((unsigned int*)(t1009), (unsigned int)((int)0), (unsigned int)((int)g_014f7c98), (unsigned int)((int)(a4)), (unsigned int)(t1008));
     }
     t1013 = (int)FUN_011f8af0();
     t1016 = (int)(*(int*)((char*)(t1013) + 148));
@@ -523,7 +529,7 @@ extern "C" int __cdecl FUN_011f8400(int a4)
 // flush-to-zero bit and selects the final present parameters.
 int __cdecl FUN_011f84b0(void)
 {
-    FUN_011f0840();
+    rw::graphics::ActiveState_s011f0840::Initialize();
 
     void* d3d = ((void*(__stdcall*)(u32))Direct3DCreate9)(0x20);
     g_d3d9 = d3d;
@@ -614,7 +620,7 @@ int __cdecl FUN_011f84b0(void)
     g_params[13] = 0;
     g_params[14] = 2;
     g_state = 1;
-    FUN_011f94a0(0);
+    f011f94a0(0);
     return 1;
 }
 
@@ -627,7 +633,7 @@ int __cdecl FUN_011f84b0(void)
 int __cdecl FUN_011f8680(int* p)
 {
     g_rasterA = (void*)0x1712480;
-    g_rasterB = (void*)0x17124a0;
+    g_defaultZBufferRaster = (rw::graphics::Raster*)0x17124a0;
 
     FUN_011f7d00(p);
 
@@ -667,13 +673,13 @@ int __cdecl FUN_011f8680(int* p)
         ((int(__stdcall*)(void*, int))VTD(d)[0x134 / 4])(d, 1);
     }
 
-    FUN_011f94a0(0);
+    f011f94a0(0);
 
-    RasterInit cameraInit;
+    MemoryResource cameraInit;
     cameraInit.raster = g_rasterA;
     for (int i = 1; i < 6; ++i)
         cameraInit.pad04[i - 1] = 0;
-    if (FUN_011efeb0(&cameraInit, (u16)p[2], (u16)p[3], 0, 1, p[6]) == 0)
+    if (RasterReceiver::Initialize(cameraInit, (u16)p[2], (u16)p[3], 0, 1, p[6]) == 0)
         return 0;
 
     {
@@ -684,11 +690,11 @@ int __cdecl FUN_011f8680(int* p)
         *(void**)((char*)g_rasterA + 8) = renderTarget;
     }
 
-    RasterInit zbufferInit;
-    zbufferInit.raster = g_rasterB;
+    MemoryResource zbufferInit;
+    zbufferInit.raster = g_defaultZBufferRaster;
     for (int i = 1; i < 6; ++i)
         zbufferInit.pad04[i - 1] = 0;
-    if (FUN_011efeb0(&zbufferInit, (u16)p[2], (u16)p[3], 0, 2, g_presentFlags) == 0)
+    if (RasterReceiver::Initialize(zbufferInit, (u16)p[2], (u16)p[3], 0, 2, g_present[10]) == 0)
         return 0;
 
     {
@@ -696,12 +702,12 @@ int __cdecl FUN_011f8680(int* p)
         void* stateBlock;
         if (((int(__stdcall*)(void*, void**))VTD(d)[0xa0 / 4])(d, &stateBlock) < 0)
             return 0;
-        *(void**)((char*)g_rasterB + 8) = stateBlock;
+        *(void**)((char*)g_defaultZBufferRaster + 8) = stateBlock;
     }
 
     FUN_011f3990();
-    FUN_011f2bb0();
-    FUN_011f9f90();
+    GlobalState_D3D9Start();
+    ResetShaderRegistry();
     if (FUN_011f5ac0() == 0)
         return 0;
     if (FUN_011f5220() == 0)
@@ -710,10 +716,32 @@ int __cdecl FUN_011f8680(int* p)
         return 0;
     if (FUN_011f5a40() == 0)
         return 0;
-    FUN_011f4630();
+    InitShaderTable();
 
-    QueryPerformanceCounter(&g_16f9128);
+    QueryPerformanceCounter(&g_timeSinceStart);
     g_state = 2;
     return 1;
 }
 
+// Globals this file owns
+char DAT_01711fd0;   // 0x01711fd0
+char DAT_017121d0;   // 0x017121d0
+void* g_171242c;   // 0x0171242c
+void* g_1712430;   // 0x01712430
+void* g_1712434;   // 0x01712434
+int g_adapterCount;   // 0x01712438
+int g_state;   // 0x0171243c
+void* g_window;   // 0x016f658c
+void* g_shaders[3];   // 0x016f9114
+int g_present[15];   // 0x016f8b9c
+int g_params[15];   // 0x01712444
+int g_1712470;   // 0x01712470
+int g_1712474;   // 0x01712474
+int g_1712478;   // 0x01712478
+int g_171247c;   // 0x0171247c
+
+// Globals this file owns
+int g_171241c;   // 0x0171241c
+int g_1712420;   // 0x01712420
+int g_1712424;   // 0x01712424
+int g_1712428;   // 0x01712428

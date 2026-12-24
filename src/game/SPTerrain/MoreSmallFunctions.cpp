@@ -1,17 +1,20 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+namespace EA { namespace IO { class IStream; }}
+struct cTerrainBrushDescription;
+void WriteTerrainBrushDesc(EA::IO::IStream *, cTerrainBrushDescription *);
+namespace SP { struct cTerrainDistributeDescription; }
+void SP_WriteDescription(void *, SP::cTerrainDistributeDescription const *);
 typedef unsigned int size_t;
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 
-struct W3 { float x, y, z; };
+namespace s00fe0f40 { struct Vector3_s00fe0f40 { float x, y, z; }; } using ::s00fe0f40::Vector3_s00fe0f40;
 
 // @ 0x00f49020
-void ext_00f49020(int, int);
-extern "C" void FUN_00f49020(int a, int b) throw(...) { ext_00f49020(b, a); }
+extern "C" void FUN_00f49020(int a, int b) throw(...) { WriteTerrainBrushDesc((EA::IO::IStream *)b, (cTerrainBrushDescription *)a); }
 
 // @ 0x00f63170
-void ext_00f63170(int, int);
-extern "C" void FUN_00f63170(int a, int b) throw(...) { ext_00f63170(b, a); }
+extern "C" void FUN_00f63170(int a, int b) throw(...) { SP_WriteDescription((void *)b, (const SP::cTerrainDistributeDescription *)a); }
 
 // @ 0x00f92500
 #pragma pack(push, 1)
@@ -33,9 +36,9 @@ extern "C" void* FUN_00fa23a0() throw(...) { return new("T_00fa23a0", 0, 0u, (co
 
 // @ 0x00fb8db0
 #pragma pack(push, 1)
-struct C_00fb8db0 { char pad[0x34]; float x, y, z; W3 Get(); };
+struct cPlanetCenter_s00fe0f40 { char pad[0x34]; float x, y, z; Vector3_s00fe0f40 GetPosition(); };
 #pragma pack(pop)
-W3 C_00fb8db0::Get() { W3 r = {x, y, z}; return r; }
+Vector3_s00fe0f40 cPlanetCenter_s00fe0f40::GetPosition() { Vector3_s00fe0f40 r = {x, y, z}; return r; }
 
 // @ 0x00fc1e10
 struct T_00fc1e10 { T_00fc1e10(); char d[40]; };

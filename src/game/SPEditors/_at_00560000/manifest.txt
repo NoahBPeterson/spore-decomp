@@ -33,18 +33,18 @@
 ../src/game/SPEditors/_at_00560000.cpp  ??0Wrapper_00567680@@QAE@H@Z  00567680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?insert@?$deque2@UPod8@m69@@@eastl@m69@@QAE?AU?$DequeIterator2@UPod8@m69@@@23@U423@ABUPod8@3@@Z  005676a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?DoPopBack@?$deque2@UPod8@m69@@@eastl@m69@@QAEXXZ  00567740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ??0DequePairIterator@@QAE@ABU0@H@Z  005677a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??0?$DequeIterator2@UPod8@m69@@@eastl@m69@@QAE@ABU012@UDecrement@012@@Z  005677a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??E?$DequeIterator2@UPod8@m69@@@eastl@m69@@QAEAAU012@XZ  005677f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?upper_bound@?$deque_multiset@UPod8@m69@@U?$less@UPod8@m69@@@eastl@2@@eastl@m69@@QAE?AU?$DequeIterator2@UPod8@m69@@@23@ABUPod8@3@@Z  00567860  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??0Record50@m69@@QAE@ABU01@@Z  005678b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??4Record50@m69@@QAEAAU01@ABU01@@Z  00567970  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??4Elem28@m69@@QAEAAU01@ABU01@@Z  00567a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?DoInsertValue@Vec12Stub@@QAEXPAXH0@Z  00567a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?InsertOne@Vec8Stub@@QAEXPAX0@Z  00567e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FUN_005680a0@@YAPAURangeRecord80@@PAU1@00@Z  005680a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ??0RBTreeIntStub@@QAE@ABU0@@Z  00568110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ??0RBTreeFloatStub@@QAE@ABU0@@Z  00568320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FUN_00568680@@YAPAURangeRecord40@@PAU1@00@Z  00568680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ?InsertOne@IdMap@@QAEXPAX0@Z  00567e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??$uninitialized_copy_finish@URecord50@m57@@@eastl@m57@@YAPAURecord50@1@PAU21@00@Z  005680a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??0X568110Base@m69@@QAE@ABU01@@Z  00568110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??0X568320Base@m69@@QAE@ABU01@@Z  00568320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??$uninitialized_copy_ptr3@UElem28@m69@@@m69@@YAPAUElem28@0@PAU10@00@Z  00568680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?FUN_00568840@@YAPAUElem10_568840@@PAU1@0PB_J@Z  00568840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?AddFirst@ConstraintList@FunctionalMatch@SP@m46@@QAEXIPBUConstraint_s005646b0@234@I@Z  00565500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?AddFirst@ConstraintList@FunctionalMatch@SP@m46@@QAEXIUConstraintCursor@234@I@Z  00565560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

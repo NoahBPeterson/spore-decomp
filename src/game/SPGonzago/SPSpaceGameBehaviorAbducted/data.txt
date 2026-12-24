@@ -1,0 +1,2 @@
+013eecd8 g_kTwenty
+013eb1bc kMinusOne

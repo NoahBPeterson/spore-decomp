@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+
 extern "C" char g_14188c0[];
 extern "C" char g_14582ec[];
 
@@ -16,9 +16,12 @@ extern "C" char g_14582ec[];
 #include "eastl/vector.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <string.h>
+extern "C" void* const kRefCountBaseVtbl[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -187,7 +190,7 @@ struct PathCommandObj {
     void* mField40;         // +0x40
 };
 struct AppPropsFields {
-    void ctor();            // 0x83cdd0
+    AppPropsFields();       // 0x83cdd0
 };
 struct PathObj {
     void*    mVtbl;         // +0x00
@@ -239,64 +242,16 @@ inline Vector3 operator+(const Vector3& a, const Vector3& b) {
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);                                                 // 0x00f47380
-void* operator_new_array(void*, int, unsigned int);                            // 0x011e073e
+
 namespace EA {
 namespace ArgScript {
-class cArguments_s00a7_a580;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIParser_s00a7_a580;
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cState_s00a7_a580;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cICommand_s00a7_a580;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIBlockCommand_s00a7_a580;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cICommand_s00a7_a580 {
+class cBlockCommandBase : public cCommandBase {
  public:
-    virtual void Execute(cArguments_s00a7_a580*);
-    virtual const char* Description(int) const;
-    virtual void OnRegister(cIParser_s00a7_a580*, cState_s00a7_a580*);
-    virtual int AddRef();
-    virtual int Release();
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cCommandBase_s00a7_a580 : public cICommand_s00a7_a580 {
- public:
-    cCommandBase_s00a7_a580();                              // 0x0083c800
-    virtual ~cCommandBase_s00a7_a580();
-    cIParser_s00a7_a580* mParser;                           // +0x04
-    int mRefCount;                               // +0x08
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cBlockCommandBase : public cCommandBase_s00a7_a580 {
- public:
-    cState_s00a7_a580* mChildState;                         // +0x0c
+    cState* mChildState;                         // +0x0c
     char mMap[0x20];                             // +0x10
-    virtual void OnRegister(cIParser_s00a7_a580*, cState_s00a7_a580*); // 0x0083c780
-    void SetChildState(cState_s00a7_a580*);                 // 0x00fd9450
-    virtual void AddCommand(const char*, cICommand_s00a7_a580*);  // +0x18
+    virtual void OnRegister(cIParser*, cState*); // 0x0083c780
+    void SetChildState(cState*);                 // 0x00fd9450
+    virtual void AddCommand(const char*, cICommand*);  // +0x18
     virtual void vAfter();                       // +0x1c
 };
 }
@@ -309,63 +264,6 @@ struct cCommandStateT_s00a7_a580 : Base {
 };
 }
 }
-namespace EA {
-namespace ArgScript {
-class cArguments_s00a7_a580 {
- public:
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIParser_s00a7_a580 {
- public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-    virtual void StartBlock(class cIBlockCommand_s00a7_a580*);              // slot 35 = +0x8c
-virtual void v36();
-virtual void v37();
-    virtual float ParseFloat(const char*) const;                 // slot 38 = +0x98
-virtual void v39();
-virtual void v40();
-virtual void v41();
-    virtual Vector3 ParseVector3(const char*) const;             // slot 42 = +0xa8
-};
-}
-}
 namespace {
 
 template <typename T>
@@ -373,8 +271,10 @@ struct Vec {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAlloc[2];
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    T& back() { return *(mpEnd - 1); }
     void erase(T* first, T* last);                   // out of line
-    void DoInsertValue(T* position, const T& value); // out of line
+    __declspec(noalias) void DoInsertValue(T* position, const T& value); // out of line
     void push_back(const T& value) {
         T* e = mpEnd;
         if (e < mpCapacity) {
@@ -390,12 +290,14 @@ struct VecF {
     float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAlloc[2];
     float* begin() { return mpBegin; }
     float* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    float& back() { return *(mpEnd - 1); }
     float* erase(float* first, float* last) {
         memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
         mpEnd -= last - first;
         return first;
     }
-    void DoInsertValue(float* position, const float& value);   // out of line 0x00455660
+    __declspec(noalias) void DoInsertValue(float* position, const float& value);   // out of line 0x00455660
     void push_back(const float& value) {
         float* e = mpEnd;
         if (e < mpCapacity) {
@@ -422,48 +324,48 @@ struct cPathState {
 };
 }
 namespace SwarmImpl {
-struct cPathPointCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathPointCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
-struct cPathDeltaPointCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathDeltaPointCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
-struct cPathVelocityCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathVelocityCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
-struct cPathSpeedCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathSpeedCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
-struct cPathTimeCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathTimeCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
-struct cPathDeltaTimeCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase_s00a7_a580> {
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
+struct cPathDeltaTimeCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(EA::ArgScript::cArguments*);
 };
 }
 namespace SwarmImpl {
 struct cPathCommand : EA::ArgScript::cCommandStateT_s00a7_a580<cPathState, EA::ArgScript::cBlockCommandBase> {
     cPathCommand(int a, bool* b, int c);
-    virtual void Execute(EA::ArgScript::cArguments_s00a7_a580*);
-    virtual void OnRegister(EA::ArgScript::cIParser_s00a7_a580*, EA::ArgScript::cState_s00a7_a580*);
+    virtual void Execute(EA::ArgScript::cArguments*);
+    virtual void OnRegister(EA::ArgScript::cIParser*, EA::ArgScript::cState*);
     cPathState mChildState;       // +0x34
 };
 }
-using EA::ArgScript::cArguments_s00a7_a580;
-using EA::ArgScript::cIParser_s00a7_a580;
-using EA::ArgScript::cState_s00a7_a580;
-using EA::ArgScript::cICommand_s00a7_a580;
-using EA::ArgScript::cIBlockCommand_s00a7_a580;
+using EA::ArgScript::cArguments;
+using EA::ArgScript::cIParser;
+using EA::ArgScript::cState;
+using EA::ArgScript::cICommand;
+using EA::ArgScript::cIBlockCommand;
 using EA::ArgScript::cBlockCommandBase;
 using SwarmImpl::cPathState;
 using SwarmImpl::cPathCommand;
@@ -483,6 +385,11 @@ namespace Swarm {
 void* cResourceOverridesParam_Create(int n);                                 // 0x00a7a960
 }
 }
+struct Rec7;
+Rec7* CopyRec7(Rec7*, Rec7*, Rec7*);
+extern "C" const float g_one;          // 0x01485720
+extern const float g_13f11c8;          // 0x013f11c8
+
 namespace {
 
 struct cPathSample { Vector3 pos; Vector3 dir; float dist; };   // 0x1c
@@ -504,7 +411,10 @@ struct SampleVec {
     }
 };
 
-cPathSample* vec_copy(const cPathSample*, const cPathSample*, cPathSample*);   // 0x00a78e30
+inline cPathSample* vec_copy(const cPathSample* first, const cPathSample* last, cPathSample* dst)   // 0x00a78e30
+{
+    return reinterpret_cast<cPathSample*>(CopyRec7((Rec7*)first, (Rec7*)last, (Rec7*)dst));
+}
 
 struct cPathOpts {
     uint16_t mFlags;              // +0x00
@@ -516,11 +426,6 @@ struct cPathOpts {
     Vector3 mRow2;                // +0x2c
 };
 
-extern const float kOne_01485720;     // 1.0f
-extern const float kEps_013f11c8;
-extern const float gDirDef_016770dc;
-extern const float gDirDef_016770e0;
-extern const float gDirDef_016770e4;
 
 }  // namespace
 // ---- items of slice s00a7a580 end
@@ -681,7 +586,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
 }
 
 // @ 0x00a7a3b0
-void FUN_00a7a3b0(void* stream, PathCmdStream* obj)
+void WriteSubF(void* stream, PathCmdStream* obj)
 {
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, obj, 8);
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, &obj->mField08, 8);
@@ -697,7 +602,7 @@ void FUN_00a7a3b0(void* stream, PathCmdStream* obj)
 }
 
 // @ 0x00a7a450
-void FUN_00a7a450(void* stream, PathCmdTail* obj)
+void WriteSubG(void* stream, PathCmdTail* obj)
 {
     Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)obj);
     float v = obj->mField14;
@@ -726,7 +631,7 @@ SwarmImpl::cPathState::~cPathState()
 // @ 0x00a7a500
 PathObj* __fastcall FUN_00a7a500(PathObj* self, void* dummy, volatile unsigned a, volatile unsigned b, volatile unsigned c)
 {
-    ((AppPropsFields*)self)->ctor();
+    ((AppPropsFields*)self)->AppPropsFields::AppPropsFields();
     unsigned bv = b, cv = c;
     _ReadWriteBarrier();
     *(volatile void**)&self->mVtbl = (void*)vtbl_ArgScript_Path;
@@ -751,11 +656,11 @@ PathObj* __fastcall FUN_00a7a500(PathObj* self, void* dummy, volatile unsigned a
 }
 
 // @ 0x00a7a580
-void SwarmImpl::cPathCommand::OnRegister(cIParser_s00a7_a580* parser, cState_s00a7_a580* state)
+void SwarmImpl::cPathCommand::OnRegister(cIParser* parser, cState* state)
 {
     mState = (cPathState*)state;
     cBlockCommandBase::OnRegister(parser, state);
-    SetChildState((cState_s00a7_a580*)&mChildState);
+    SetChildState((cState*)&mChildState);
     AddCommand(kPath_01554af8, new ("ArgScript/PathPoint", 0, 0, 0, 0) cPathPointCommand());
     AddCommand(kPath_01554b00, new ("ArgScript/PathDeltaPoint", 0, 0, 0, 0) cPathDeltaPointCommand());
     AddCommand(kPath_01554b08, new ("ArgScript/PathVelocity", 0, 0, 0, 0) cPathVelocityCommand());
@@ -789,7 +694,7 @@ void* EA::Swarm::cResourceOverridesParam_Create(int n)
     uint32_t* p = (uint32_t*)operator new(size + 0x10, "Swarm/ResourceOverrides", 0, 0, 0, 0);
     uint32_t* q;
     if (p) {
-        ((volatile uint32_t*)p)[1] = (int)g_13ef094;
+        ((volatile uint32_t*)p)[1] = (int)kRefCountBaseVtbl;
         ((volatile uint32_t*)p)[2] = 0;
         ((volatile uint32_t*)p)[0] = (int)g_14582ec;
         ((volatile uint32_t*)p)[1] = (int)g_14188c0;
@@ -798,7 +703,7 @@ void* EA::Swarm::cResourceOverridesParam_Create(int n)
         q = 0;
     }
     q[3] = (uint32_t)n;
-    operator_new_array(q + 4, 0, (uint32_t)size);
+    memset(q + 4, 0, (uint32_t)size);
     return q;
 }
 
@@ -861,8 +766,8 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
         d.y = pts[idxB].y - pts[idxA].y;
         d.z = pts[idxB].z - pts[idxA].z;
         float sc = opts->mScale;
-        if (sc != kOne_01485720) {
-            float inv = kOne_01485720 / sc;
+        if (sc != g_one) {
+            float inv = g_one / sc;
             d.x *= inv; d.y *= inv; d.z *= inv;
         }
         if (opts->mFlags & 2) {
@@ -877,8 +782,8 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
         delta.y = pts[i - 1].y - opts->mOffset.y;
         delta.z = pts[i - 1].z - opts->mOffset.z;
         float len = (float)sqrt(d.y * d.y + d.z * d.z + d.x * d.x);
-        if (sc != kOne_01485720) {
-            float inv = kOne_01485720 / sc;
+        if (sc != g_one) {
+            float inv = g_one / sc;
             delta.x *= inv; delta.y *= inv; delta.z *= inv;
         }
         if (opts->mFlags & 2) {
@@ -889,10 +794,10 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
             delta = t;
         }
         Vector3 dir;
-        dir.x = gDirDef_016770dc;
-        dir.y = gDirDef_016770e0;
-        dir.z = gDirDef_016770e4;
-        if (len > kEps_013f11c8) {
+        dir.x = kDefaultDir_16770dc.x;
+        dir.y = kDefaultDir_16770dc.y;
+        dir.z = kDefaultDir_16770dc.z;
+        if (len > g_13f11c8) {
             float s = spdScale / len;
             dir.x = d.x * s;
             dir.y = d.y * s;
@@ -915,83 +820,81 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
 
 // @ 0x00a7af50
 namespace SwarmImpl {
-void cPathPointCommand::Execute(cArguments_s00a7_a580* args)
+void cPathPointCommand::Execute(cArguments* args)
 {
-    mState->mPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
+    mState->mPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7afc0
 namespace SwarmImpl {
-void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
+void cPathDeltaPointCommand::Execute(cArguments* args)
 {
     Vector3 v = mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
-    Vec<Vector3>& pos = mState->mPositions;
-    if (pos.begin() == pos.end()) {
-        pos.push_back(v);
+    if (mState->mPositions.empty()) {
+        mState->mPositions.push_back(v);
     } else {
-        const Vector3& last = pos.end()[-1];
+        const Vector3& last = mState->mPositions.back();
         Vector3 t;
         t.x = last.x + v.x;
         t.y = last.y + v.y;
         t.z = last.z + v.z;
-        pos.push_back(t);
+        mState->mPositions.push_back(t);
     }
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7b0d0
 namespace SwarmImpl {
-void cPathVelocityCommand::Execute(cArguments_s00a7_a580* args)
+void cPathVelocityCommand::Execute(cArguments* args)
 {
-    mState->mDeltaPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
+    mState->mDeltaPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7b140
 namespace SwarmImpl {
-void cPathSpeedCommand::Execute(cArguments_s00a7_a580* args)
+void cPathSpeedCommand::Execute(cArguments* args)
 {
-    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
     mState->mSpeeds.push_back(v);
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7b1a0
 namespace SwarmImpl {
-void cPathTimeCommand::Execute(cArguments_s00a7_a580* args)
+void cPathTimeCommand::Execute(cArguments* args)
 {
-    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
     mState->mTimes.push_back(v);
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7b200
 namespace SwarmImpl {
-void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
+void cPathDeltaTimeCommand::Execute(cArguments* args)
 {
     float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
-    VecF& times = mState->mTimes;
-    if (times.begin() == times.end()) {
-        times.push_back(0.0f);
-        times.push_back(v);
+    if (mState->mTimes.empty()) {
+        mState->mTimes.push_back(0.0f);
+        mState->mTimes.push_back(v);
     } else {
-        float t = times.end()[-1] + v;
-        times.push_back(t);
+        float t = mState->mTimes.back() + v;
+        mState->mTimes.push_back(t);
     }
 }
 }  // namespace SwarmImpl
 
 // @ 0x00a7b2d0
-void SwarmImpl::cPathCommand::Execute(cArguments_s00a7_a580* args)
+void SwarmImpl::cPathCommand::Execute(cArguments* args)
 {
-    ((EA::ArgScript::cArguments*)args)->MainArguments(0);
-    *mChildState.mTractor = ((EA::ArgScript::cArguments*)args)->HasFlag("tractor");
+    args->MainArguments(0);
+    *mChildState.mTractor = args->HasFlag("tractor");
     mChildState.mPositions.erase(mChildState.mPositions.begin(), mChildState.mPositions.end());
     mChildState.mDeltaPositions.erase(mChildState.mDeltaPositions.begin(), mChildState.mDeltaPositions.end());
     mChildState.mSpeeds.erase(mChildState.mSpeeds.begin(), mChildState.mSpeeds.end());
     mChildState.mTimes.erase(mChildState.mTimes.begin(), mChildState.mTimes.end());
-    mParser->StartBlock((cIBlockCommand_s00a7_a580*)this);
+    mParser->StartBlock((cIBlockCommand*)this);
 }
 
 // @ 0x00a7b370

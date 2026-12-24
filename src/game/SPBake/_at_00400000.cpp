@@ -1,3 +1,4 @@
+#include "rw/math/fpu/VectorTemplates.h"
 // Functions near 0x00400000 whose own source file is not known yet.
 // Moved here from their match/slices files.
 
@@ -313,7 +314,6 @@ void Modifier::AccumulateScaled(const Modifier& o)
 }
 
 // Lifted from retail's machine code by vs2005-cpp lift2il, /Od mode.
-struct C_0041cb40 { void FUN_0041cb40(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_0040ce80 {
     int v_l60;
@@ -323,10 +323,10 @@ struct Fr0_0040ce80 {
 };
 #pragma pack(pop)
 
-struct D_0040ce80 { int FUN_0040ce80(int a4); };
+struct cSPTransform_s00e7_2430 { int copyFrom(int a4); };
 
 // @ 0x0040ce80
-int D_0040ce80::FUN_0040ce80(int a4)
+int cSPTransform_s00e7_2430::copyFrom(int a4)
 {
     Fr0_0040ce80 fb;
     *(unsigned short*)(char*)(int)this = (unsigned short)(unsigned short)*(unsigned short*)(char*)a4;
@@ -338,6 +338,6 @@ int D_0040ce80::FUN_0040ce80(int a4)
     *(float*)((char*)fb.v_l8 + 8) = *(float*)((char*)fb.v_l12 + 8);
     *(float*)((char*)(int)this + 16) = *(float*)((char*)a4 + 16);
     fb.v_l60 = (int)this + 20;
-    ((C_0041cb40*)fb.v_l60)->FUN_0041cb40((unsigned int)(a4 + 20));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)fb.v_l60)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(a4 + 20));
     return (int)this;
 }

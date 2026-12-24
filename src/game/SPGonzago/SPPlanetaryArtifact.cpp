@@ -61,7 +61,7 @@ extern "C" void __cdecl FUN_013c4150();
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
-void* FUN_01021260();                                                      // 0x01021260
+namespace SP { void* GetActivePlanet() throw(); }                                                      // 0x01021260
 extern "C" void  RemoveArtifact_00c71160(void* a, void* b, void* c) throw(...);                           // 0x00c71160
 extern "C" void* GetSpaceCombatTuning() throw(...);                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
@@ -99,7 +99,7 @@ struct T_00b1ed80 {
     void* FUN_00c749e0(unsigned char flag);  // deleting dtor
     void  FUN_00c74a30(void* v);
 };
-struct T_00b1ed50 {
+struct cPlanetaryArtifact {
     void* mVtbl0;                  // +0x000
     void* mVtbl4;                  // +0x004
     char  mPad08[0x34 - 0x08];     // +0x008
@@ -132,7 +132,7 @@ struct T_00b1ed50 {
     char  mPad65f[1];              // +0x65f
     float m660;                    // +0x660
 
-    T_00b1ed50();                  // ctor (retail 0x00c74a50)
+    cPlanetaryArtifact();                  // ctor (retail 0x00c74a50)
     void  FUN_00c74ba0();
     void  FUN_00c74bd0();
     void  FUN_00c74c20(float dmg, int a, int b, int c, int d);
@@ -303,7 +303,7 @@ void T_00b1ed80::FUN_00c74a30(void* v)
 }
 
 // @ 0x00c74a50
-T_00b1ed50::T_00b1ed50()
+cPlanetaryArtifact::cPlanetaryArtifact()
 {
     ((MovableOrn*)this)->cMovOrnCtor();
     float f = g_13eb1bc;
@@ -330,7 +330,7 @@ T_00b1ed50::T_00b1ed50()
 }
 
 // @ 0x00c74ba0
-void T_00b1ed50::FUN_00c74ba0()
+void cPlanetaryArtifact::FUN_00c74ba0()
 {
     if (m63c != 0) {
         void* p = m63c;
@@ -341,7 +341,7 @@ void T_00b1ed50::FUN_00c74ba0()
 }
 
 // @ 0x00c74bd0
-void T_00b1ed50::FUN_00c74bd0()
+void cPlanetaryArtifact::FUN_00c74bd0()
 {
     mVtbl0 = (void*)0x1472bf0;
     mVtbl4 = (void*)0x1472bdc;
@@ -355,13 +355,13 @@ void T_00b1ed50::FUN_00c74bd0()
 }
 
 // @ 0x00c74c20
-void T_00b1ed50::FUN_00c74c20(float dmg, int a, int b, int c, int d)
+void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
 {
     ((cCombatant*)this)->TakeHit(dmg, a, b, c, d);
     if (i34 == 2) {
         i34 = 0;
         if (m150 == 4) {
-            void* p = FUN_01021260();
+            void* p = SP::GetActivePlanet();
             if (p != 0)
                 RemoveArtifact_00c71160(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
             ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((char*)this - 0x508));
@@ -370,7 +370,7 @@ void T_00b1ed50::FUN_00c74c20(float dmg, int a, int b, int c, int d)
 }
 
 // @ 0x00c74ca0
-bool T_00b1ed50::FUN_00c74ca0()
+bool cPlanetaryArtifact::FUN_00c74ca0()
 {
     unsigned local[3];
     local[0] = 0;

@@ -386,33 +386,63 @@ struct CTexRun {
 };
 
 // ===========================================================================
-// @ 0x00c686d0  Build a run-info vector from a point/angle stream.
-// ===========================================================================
-void CTexRun::Build(unsigned count, float* pts, float* angles)
+struct Vec3_s00c6_86d0 {
+    float x, y, z;
+    Vec3_s00c6_86d0() {}
+    Vec3_s00c6_86d0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00c6_86d0 Normalize_s00c6_86d0(const Vec3_s00c6_86d0& v)
 {
-    Elem16* last = mVec.mpEnd;
-    Elem16* first = mVec.mpBegin;
-    FUN_00705250(last, last, first);
-    mVec.mpEnd = (Elem16*)((char*)last + (int)(last - first) * -16);
-    mVec.Resize(count);
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    return Vec3_s00c6_86d0(scaled[0], scaled[1], scaled[2]);
+}
+struct Run_s00c6_86d0 {
+    Vec3_s00c6_86d0 mDirection;
+    float mCosine;                                                      // +0x0c
+    Run_s00c6_86d0() {}
+};
+struct Runs_s00c6_86d0 {
+    Run_s00c6_86d0* mpBegin;
+    Run_s00c6_86d0* mpEnd;
+    Run_s00c6_86d0* mpCapacity;
+    void reserve(unsigned count);                                       // 0x00c00e90
+    void DoInsertValue(Run_s00c6_86d0* position, const Run_s00c6_86d0& value);          // 0x00c67440
+    Run_s00c6_86d0* erase(Run_s00c6_86d0* first, Run_s00c6_86d0* last)
+    {
+        FUN_00705250(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ++mpEnd;
+        else
+            DoInsertValue(mpEnd, Run_s00c6_86d0());
+    }
+    Run_s00c6_86d0& back() { return *(mpEnd - 1); }
+};
+struct TexRun_s00c6_86d0 {
+    char pad00[0x30];
+    Runs_s00c6_86d0 mRuns;                                                      // +0x30
+    void Build(unsigned count, const Vec3_s00c6_86d0* points, const float* angles);
+};
+// @ 0x00c686d0
+void TexRun_s00c6_86d0::Build(unsigned count, const Vec3_s00c6_86d0* points, const float* angles)
+{
+    mRuns.clear();
+    mRuns.reserve(count);
     for (unsigned i = 0; i < count; ++i) {
-        Elem16* e = mVec.mpEnd;
-        if (e < mVec.mpCapacity) {
-            mVec.mpEnd = e + 1;
-        } else {
-            Elem16 tmp;
-            mVec.Grow(e, &tmp);
-        }
-        Elem16* w = mVec.mpEnd;
-        float* pf = pts + i * 3;
-        float a = pf[0];
-        float b = pf[1];
-        float c = pf[2];
-        float inv = 1.0f / sqrtf(((a * a + b * b) + c * c) + 1e-8f);
-        w[-1].x = a * inv;
-        w[-1].y = inv * b;
-        w[-1].z = c * inv;
-        w[-1].w = (float)cos((double)angles[i] * 0.017453292);
+        mRuns.push_back();
+        const Vec3_s00c6_86d0 direction = Normalize_s00c6_86d0(points[i]);
+        Run_s00c6_86d0& run = mRuns.back();
+        run.mDirection = direction;
+        run.mCosine = (float)cos(angles[i] * 0.017453292f);
     }
 }
 

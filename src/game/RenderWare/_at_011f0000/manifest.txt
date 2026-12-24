@@ -9,7 +9,7 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?ReleaseShaderC@@YAXPAVShader@graphics@rw@@@Z  011f4220  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f4240@@YAHXZ  011f4240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f4e90@@YIXPAI@Z  011f4e90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f4f20@IBufA@@QAEIIPAX@Z  011f4f20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Lock@IBuf@@QAEIIPAX@Z  011f4f20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f6080@@YAXPAX@Z  011f6080  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f6110@@YAXXZ  011f6110  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f6180@@YAHXZ  011f6180  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -18,7 +18,7 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?SetVertexBuffer@Mesh@graphics@rw@@QAEIIPAUVertexBuffer_s011f8bc0@23@@Z  011f9670  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?SetIndexBuffer@Mesh@graphics@rw@@QAEXPAUIndexBuffer_s011f8bc0@23@@Z  011f96e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?f011f9a90@@YAPAHPAIH@Z  011f9a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/RenderWare/_at_011f0000.cpp  ?f9ae0@SASDesc@@QAEXPAHH@Z  011f9ae0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?GetElementStream@VertexBufferLock@@QAEXPAHH@Z  011f9ae0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?D3D9HasVertexDescriptor@BuildState_s011f9b10@@QBEIXZ  011f9c40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?ResetShaderRegistry@@YAXXZ  011f9f90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?ReleaseShaderRegistry@@YAXXZ  011fa0b0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -94,3 +94,4 @@
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd6f0@8  011fd6f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd730@8  011fd730  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?RemoveShader@@YAXI@Z  011fa050  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f6270@@YAXXZ  011f6270  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

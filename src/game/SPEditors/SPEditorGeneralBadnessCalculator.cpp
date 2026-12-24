@@ -20,9 +20,9 @@
 #include <math.h>
 #include "SP/Accessor.h"
 namespace SP {
-class cSPEditorLimbJoint_s0048_4e40 {  // defined in SPBake/_at_00480000.cpp
+class EditorLimbJoint {  // defined in SPBake/_at_00480000.cpp
 public:
-    SP::cSPEditorLimbJoint_s0048_4e40* GetUpperUpperJoint();  // 0x00485900
+    SP::EditorLimbJoint* GetUpperUpperJoint();  // 0x00485900
 }; }
 namespace SP {
 struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
@@ -31,14 +31,14 @@ struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0(); };
+class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0() = 0; };
 }
 namespace SP {
 class cBadnessBase2 {
 public:
     cBadnessBase2() : m80(0) {}
     virtual ~cBadnessBase2() {}
-    virtual int v0();
+    virtual int v0() = 0;
     int m80;
 };
 }
@@ -73,14 +73,15 @@ struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, 
 namespace SP {
 class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; };  // 0x0043a500 / 0x0043a460
 }
+struct D_004878e0 { int FUN_004878e0(int a4, int a8); };  // 0x004878e0
 namespace SP {
-class cSPEditorLimbJoint_s005a_7d00 {
+class D_004878e0 {
 public:
     cSPEditorBlock2* mJointBlock;  // +0
     char pad[0x34 - 4];
     cSPVector3 mOriginalPosition;  // +0x34
     void GetUpperDirection(cSPVector3* out, int n);  // 0x00487e90
-    void GetLowerDirection(cSPVector3* out, int n);  // 0x004878e0
+    int GetLowerDirection(int out, int n) { return ((::D_004878e0*)this)->FUN_004878e0(out, n); }  // 0x004878e0
 };
 }
 namespace SP {
@@ -92,9 +93,9 @@ public:
     PV(0) PV(1) PV(2) PV(3) PV(4)
     virtual unsigned GetMode() = 0;  // +0x14
     virtual void pv6() = 0;
-    virtual void CalculateValues(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c) = 0;  // +0x1c
+    virtual void CalculateValues(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c) = 0;  // +0x1c
     virtual void SetMode(unsigned m) = 0;  // +0x20
-    virtual float CalculateBadness(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c) = 0;  // +0x24
+    virtual float CalculateBadness(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c) = 0;  // +0x24
 };
 }
 namespace SP {
@@ -128,8 +129,8 @@ public:
     float mCameraAngle;  // +0x70
     float mArmAngleChange;  // +0x74
     void LoadTuning(uint32_t propListInstanceID);  // 0x005a7930
-    virtual void CalculateValues(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a7d00
-    virtual float CalculateBadness(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a83d0
+    virtual void CalculateValues(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a7d00
+    virtual float CalculateBadness(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a83d0
 };
 }
 // ---- items of slice s005a7d00 end
@@ -189,13 +190,13 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propL
 }
 
 // @ 0x005a7d00
-void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c)
+void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c)
 {
     if (!j) return;
     SetMode(GetMode());
     cSPVector3 U, L;
     j->GetUpperDirection(&U, 3);
-    j->GetLowerDirection(&L, 3);
+    j->GetLowerDirection((int)&L, 3);
     mUpperLimbLength = sqrtf((a.x - U.x) * (a.x - U.x) + (a.y - U.y) * (a.y - U.y) + (a.z - U.z) * (a.z - U.z));
     mLowerLimbLength = sqrtf((a.x - L.x) * (a.x - L.x) + (a.y - L.y) * (a.y - L.y) + (a.z - L.z) * (a.z - L.z));
     cSPVector3 d1(j->mOriginalPosition.x - U.x, j->mOriginalPosition.y - U.y, j->mOriginalPosition.z - U.z);
@@ -212,7 +213,7 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     if (maxLen < up || maxLen < lo || up < minLen || lo < minLen)
         mInvalidLength = fabsf(lo * 10.0f + up);
     cSPVector3 P(j->mOriginalPosition.x, j->mOriginalPosition.y, j->mOriginalPosition.z);
-    cSPEditorLimbJoint_s005a_7d00* j2 = ((cSPEditorLimbJoint_s005a_7d00*)((SP::cSPEditorLimbJoint_s0048_4e40*)j)->GetUpperUpperJoint());
+    D_004878e0* j2 = ((D_004878e0*)((SP::EditorLimbJoint*)j)->GetUpperUpperJoint());
     float nx = -c.x, ny = -c.y, nz = -c.z;
     float d = -((U.y * ny + nx * U.x) + nz * U.z);
     float cp = ((nx * a.x + nz * a.z) + ny * a.y) + d;

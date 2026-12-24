@@ -7,3 +7,4 @@
 ../src/game/Spui/SPUIDebugConsole.cpp  ?IsEnabled@Dbg_s0080_2a30@@QAE_NXZ  00802b20  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIDebugConsole.cpp  ?SetTextProperty@DebugConsole_s008320d0@@QAE_NPAUPropOut_s00832010@@HPBUStrVal_s00832010@@@Z  00832010  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIDebugConsole.cpp  ?Dtor@DebugConsole_s008320d0@@QAEXXZ  00832160  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIDebugConsole.cpp  ?f@C_802b80@@QAEXXZ  00802b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

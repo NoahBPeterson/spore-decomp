@@ -14,14 +14,14 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPTransform.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Swarm/cTransform.h"
+extern "C" void* const kRefCountBaseVtbl[];
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-}; } }
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -47,8 +47,7 @@ extern "C" const double g_neg_one;        // 0x1454410
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_one;                                                              // 0x01485720 1.0f
 extern float g_identityMatrix[9];                                                // 0x01679250
-extern char g_vtbl_GmeIComponent[];                                               // 0x013f21d4
-extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
+extern "C" char vtbl_GmeIComponent[];                                               // 0x013f21d4
 extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
 extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
 Vector3 g_defaultTranslation;                                             // 0x016791a4
@@ -143,8 +142,12 @@ struct cTransform {
     Vector3 mTranslation;              // 0x04
     float mScale;                      // 0x10
     Matrix3 mRotation;                 // 0x14
-    void PreTransformBy(const cTransform& src);                    // 0x00537f40
-    void* Assign(const void* src);                                 // 0x00537dc0
+    void PreTransformBy(const cTransform& o) {                             // 0x00537f40
+        reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(reinterpret_cast<const EA::Swarm::cTransform&>(o));
+    }
+    void* Assign(const void* src) {                                // 0x00537dc0
+        return &(*reinterpret_cast<cSPTransform*>(this) = *static_cast<const cSPTransform*>(src));
+    }
 };
 struct cSPTransform_s00aa_1f40 : cTransform {
     cSPTransform_s00aa_1f40(const cTransform& src);                           // 0x00538000
@@ -166,13 +169,13 @@ virtual void v12();
 virtual void v13();
 virtual void v14();
 virtual void v15();
-    virtual bool BindModel(uint32_t lo, uint32_t hi, int* outID, float size);  // 0x40 (slot 16)
+    virtual bool BindModel(unsigned long long resourceID, int* outID, float size);  // 0x40 (slot 16)
     virtual void ReleaseModel(int id);                                         // 0x44 (slot 17)
     virtual void SetVisible(int id, char visible);                             // 0x48 (slot 18)
     virtual void SetTransform(int id, const cTransform* xform);                // 0x4c (slot 19)
     virtual void SetColor(int id, const Vector3* colour, float alpha);         // 0x50 (slot 20)
     virtual void SetAnimParam(int id, int channel, float value);               // 0x54 (slot 21)
-    virtual void SetOverride(int id, uint32_t lo, uint32_t hi);                // 0x58 (slot 22)
+    virtual void SetOverride(int id, unsigned long long materialID);              // 0x58 (slot 22)
 virtual void v23();
 virtual void v24();
 virtual void v25();
@@ -181,8 +184,7 @@ virtual void v27();
 virtual void v28();
     virtual bool OverrideX(int a, int id, int b, int c, float* args);          // 0x74 (slot 29)
 };
-struct CRandom { };                              // 0x009360d0
-extern CRandom g_sRandom_Swarm;                                                // 0x016778dc
+extern EA::Random::RandomLinearCongruential sRandom;             // 0x016778dc
 struct cEffectsWorld {
 virtual void w0();
 virtual void w1();
@@ -261,14 +263,13 @@ void cModelEffect::Init(cEffectsWorld* world, int unused2, int unused3)
         if (old != 0)
             old->Release();
     }
-    cModelDescription* d = mDesc;
-    mModelColor = d->mColour;
-    mModelAlpha = d->mAlpha;
+    mModelColor = mDesc->mColour;
+    mModelAlpha = mDesc->mAlpha;
     if (mRenderer != 0) {
-        if (mRenderer->BindModel(d->mResourceIDLo, d->mResourceIDHi, &mModelID, d->mSize)) {
+        if (mRenderer->BindModel(mDesc->mResourceID, &mModelID, mDesc->mSize)) {
             mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
-            if (d->mMaterialID != 0xffffffffffffffffull)
-                mRenderer->SetOverride(mModelID, d->mMaterialIDLo, d->mMaterialIDHi);
+            if (mDesc->mMaterialID != 0xffffffffffffffffull)
+                mRenderer->SetOverride(mModelID, mDesc->mMaterialID);
         } else {
             cIRenderer* old = mRenderer;
             if (old != 0) {
@@ -317,13 +318,13 @@ bool cModelEffect::SetIntParams(int flag, int* args, int nargs)
         if (mRenderer != 0) {
             if (mModelID >= 0)
                 mRenderer->ReleaseModel(mModelID);
-            if (mRenderer->BindModel(mModelOverrideLo, mModelOverrideHi, &mModelID, mDesc->mSize)) {
+            if (mRenderer->BindModel(mModelOverride, &mModelID, mDesc->mSize)) {
                 mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
                 mRenderer->SetVisible(mModelID, mIsVisible);
                 mRenderer->SetTransform(mModelID, &mComponentXform);
                 unsigned long long matID = mDesc->mMaterialID;
                 if (matID != 0xffffffffffffffffull)
-                    mRenderer->SetOverride(mModelID, (uint32_t)matID, (uint32_t)(matID >> 32));
+                    mRenderer->SetOverride(mModelID, matID);
             } else {
                 mModelID = -1;
             }
@@ -353,13 +354,13 @@ bool cModelEffect::SetFloatParams(int param, float* args, int unused)
         if (mRenderer != 0) {
             if (mModelID >= 0)
                 mRenderer->ReleaseModel(mModelID);
-            if (mRenderer->BindModel(mDesc->mResourceIDLo, mDesc->mResourceIDHi, &mModelID, mDesc->mSize * args[0])) {
+            if (mRenderer->BindModel(mDesc->mResourceID, &mModelID, mDesc->mSize * args[0])) {
                 mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
                 mRenderer->SetVisible(mModelID, mIsVisible);
                 mRenderer->SetTransform(mModelID, &mComponentXform);
                 unsigned long long matID = mDesc->mMaterialID;
                 if (matID != 0xffffffffffffffffull)
-                    mRenderer->SetOverride(mModelID, (uint32_t)matID, (uint32_t)(matID >> 32));
+                    mRenderer->SetOverride(mModelID, matID);
             } else {
                 mModelID = -1;
                 return false;
@@ -467,7 +468,7 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
 cModelEffect::cModelEffect(cModelDescription* desc)
 {
     float one = g_one;
-    *(char* volatile*)&mpRefCountVtbl = g_vtbl_GmeRefCount;
+    *(char* volatile*)&mpRefCountVtbl = ((char*)kRefCountBaseVtbl);
     *(volatile int*)&mRefCount = 0;
     mpVtbl = g_vtbl_cModelEffect;
     mpRefCountVtbl = g_vtbl_cModelEffectRefCount;
@@ -512,8 +513,8 @@ void* cModelEffect::Destroy(uint32_t flags)
     if (mRenderer != 0)
         mRenderer->Release();
     _ReadWriteBarrier();
-    mpVtbl = g_vtbl_GmeIComponent;
-    mpRefCountVtbl = g_vtbl_GmeRefCount;
+    mpVtbl = vtbl_GmeIComponent;
+    mpRefCountVtbl = ((char*)kRefCountBaseVtbl);
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -544,7 +545,7 @@ static __forceinline uint32_t CurveCountSwarm(const cAnimationCurveVector* v)
 
 static __forceinline float RandomRangeClampedSwarm(double lo, double hi)
 {
-    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&g_sRandom_Swarm)->RandomDoubleUniform();
+    double d = lo + (hi - lo) * sRandom.RandomDoubleUniform();
     return (float)(d >= hi ? hi : (d < lo ? lo : d));
 }
 

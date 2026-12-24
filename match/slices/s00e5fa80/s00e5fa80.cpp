@@ -2,6 +2,7 @@
 // the "lookat target position" resolver, and a couple of small update helpers.
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
 #include "types.h"
+#include <float.h>
 
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
@@ -22,85 +23,58 @@ extern char* gspCellGame;              // 0x016b3c04
 struct RandomLCG {                     // EA::Random::RandomLinearCongruential
     uint32 RandomUint32Uniform(uint32 range);   // 0x00a68fb0
     double RandomDoubleUniform();               // 0x009360d0
+    // a value in [0, limit]
+    double RandomDoubleUniform(double limit)
+    {
+        double result = RandomDoubleUniform() * limit;
+        if (result >= limit)
+            result = limit;
+        else if (result < 0.0)
+            result = 0.0;
+        return result;
+    }
 };
 extern RandomLCG gRandomLCG;           // 0x01601760
 
-extern float gFMax;                    // 0x014851e8  ( 3.4028235e38)
-extern float gFMin;                    // 0x013f51ac  (-3.4028235e38)
 extern float gDirA[3];                 // 0x015a7c40
 extern float gRotDir[3];               // 0x015a7c28
 
 // ---------------------------------------------------------------- helpers
-// 0x00e5fa00 SP::sBlockExtentFill: retail takes `a` in ecx and `b` in eax (compiler-chosen registers; the level is
-// a + b), then pushes `flags` and `out` (ret 8).
-int   FUN_00e5fa00(int a, int b, int flags, void* out);
 float* FUN_00e5eb20(void* out, int cell);              // 0x00e5eb20
 void  FUN_00e5aab0(float* out, int id);                // 0x00e5aab0
 char  FUN_00e5aae0(float* out);                        // 0x00e5aae0 (out in ESI)
-int   FUN_00e573e0(void* a, void* b);                  // 0x00e573e0
-char  FUN_00e5cd00(void* cell);                        // 0x00e5cd00 (arg in EAX)
-float FUN_00e50060();                                  // 0x00e50060
-void  FUN_00e53460();                                  // 0x00e53460
 
-// @ 0x00e5fa80  counts/sums the per-type cell limits into a 5-float stride array
-// (the destination base arrives in EDI, a custom register ABI)
-int FUN_00e5fa80(void* self, float* out)
-{
-    int n = 0;
-    int a = FUN_00e5fa00((int)self, 2, 0, out + n * 5);
-    n += a;
-    int b = FUN_00e5fa00((int)self, 1, 0, out + n * 5);
-    n += b;
-    int c = FUN_00e5fa00((int)self, 0, 0, out + n * 5);
-    n += c;
-    int d = FUN_00e5fa00((int)self, -1, 0, out + n * 5);
-    n += d;
-    int e1 = FUN_00e5fa00((int)self, 4, 1, out + n * 5);
-    n += e1;
-    int e2 = FUN_00e5fa00((int)self, 3, 1, out + n * 5);
-    n += e2;
-    int e3 = FUN_00e5fa00((int)self, 2, 1, out + n * 5);
-    n += e3;
-    int e4 = FUN_00e5fa00((int)self, 1, 1, out + n * 5);
-    n += e4;
-    int e5 = FUN_00e5fa00((int)self, 0, 1, out + n * 5);
-    return n + e5;
-}
+struct cExtentPoint {
+    float x, y, z;
+    cExtentPoint() {}
+    cExtentPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+
+struct cExtents {                      // axis-aligned box, empty by default
+    cExtentPoint mMin;                 // +0x00
+    cExtentPoint mMax;                 // +0x0c
+    void Clear()
+    {
+        mMin = cExtentPoint(FLT_MAX, FLT_MAX, FLT_MAX);
+        mMax = cExtentPoint(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    }
+};
 
 // @ 0x00e5fb50  SP::sRandomExtents
-float* sRandomExtents(float* out, float* in, float t)
+cExtents sRandomExtents(const cExtents& bounds, float size)
 {
-    out[0] = gFMax;
-    out[1] = gFMax;
-    out[2] = gFMax;
-    out[3] = gFMin;
-    out[4] = gFMin;
-    out[5] = gFMin;
-
-    double lim = 1.0 - (double)t;
-
-    double r1 = gRandomLCG.RandomDoubleUniform();
-    double d1 = r1 * lim;
-    if (d1 >= lim)
-        d1 = lim;
-    else if (d1 < 0.0)
-        d1 = 0.0;
-    float v1 = (float)d1;
-
-    double r2 = gRandomLCG.RandomDoubleUniform();
-    double d2 = r2 * lim;
-    if (d2 >= lim)
-        d2 = lim;
-    else if (d2 < 0.0)
-        d2 = 0.0;
-
-    out[0] = (in[3] - in[0]) * v1 + in[0];
-    out[1] = (in[4] - in[1]) * d2 + in[0];
-    out[2] = 0.0f;
-    out[3] = (in[3] - in[0]) * t + out[0];
-    out[4] = (in[4] - in[1]) * t + out[1];
-    out[5] = 0.0f;
-    return out;
+    cExtents result;
+    result.Clear();
+    float room = 1.0f - size;
+    float u = gRandomLCG.RandomDoubleUniform(room);
+    double v = gRandomLCG.RandomDoubleUniform(room);
+    result.mMin.x = (bounds.mMax.x - bounds.mMin.x) * u + bounds.mMin.x;
+    result.mMin.y = (bounds.mMax.y - bounds.mMin.y) * v + bounds.mMin.x;
+    result.mMin.z = 0.0f;
+    result.mMax.x = (bounds.mMax.x - bounds.mMin.x) * size + result.mMin.x;
+    result.mMax.y = (bounds.mMax.y - bounds.mMin.y) * size + result.mMin.y;
+    result.mMax.z = 0.0f;
+    return result;
 }
 
 // @ 0x00e5fc90  resolve a cell's lookat/target position from a mode selector
@@ -196,47 +170,3 @@ store:
     return out;
 }
 
-// @ 0x00e5ff70  per-frame "approach player" timer update
-void FUN_00e5ff70(float dt)
-{
-    int state = I(gspCellGame, 0x51b4);
-    if (state == -1)
-        return;
-
-    void* other = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x51b0));
-    void* avatar = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c));
-
-    if (other == 0 || B(other, 0x112) == 1 || avatar == 0 ||
-        FUN_00e573e0(avatar, other) != 3) {
-        state = I(gspCellGame, 0x51b4);
-        if (state == 3)
-            goto doState3;
-        if (state == -1)
-            goto clear;
-    } else {
-        if (FUN_00e5cd00(other) == 0) {
-            float v = FUN_00e50060();
-            float local = v;
-            float* p = &local;
-            if (!(F(gspCellGame, 0x51b8) < v))
-                p = (float*)(gspCellGame + 0x51b8);
-            F(gspCellGame, 0x51b8) = *p;
-            return;
-        }
-        float left = F(gspCellGame, 0x51b8) - dt;
-        F(gspCellGame, 0x51b8) = left;
-        if (!(left <= 0.0f))
-            return;
-        state = I(gspCellGame, 0x51b4);
-        if (state == 3) {
-        doState3:
-            FUN_00e53460();
-            goto clear;
-        }
-    }
-
-    *(int*)(I(gspCellGame, 0x5190) + (state + 8) * 0x10) = 3;
-clear:
-    I(gspCellGame, 0x51b4) = -1;
-    I(gspCellGame, 0x51b0) = 0;
-}

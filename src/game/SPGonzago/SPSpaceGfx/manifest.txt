@@ -17,3 +17,5 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?AllianceGraphCreate@cSPSpaceGfx@@QAEXXZ  01037700  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _AllianceGraphUpdate  01037760  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  @FUN_010377f0@12  010377f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?SolarContextFinishActivate@cSPSimulatorSpaceGame@@QAEXMD@Z  01036c20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_01036af0@@YAXXZ  01036af0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

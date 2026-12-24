@@ -8,6 +8,7 @@
 #include "EA/Dasm/DisassemblerX86.h"
 #include <stdarg.h>
 #include <intrin.h>
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -66,11 +67,14 @@ struct ReportWriter {
     virtual int  r14();                        // +0x38
 
     // out-of-line members
-    void WriteStackMemoryView(DWORD esp, unsigned n);          // 0x91fe60
+    void WriteStackMemoryView(DWORD esp, unsigned n)           // 0x91fe60
+    {
+        ((EA::Debug::ReportWriter*)this)->WriteStackMemoryView((const unsigned char*)esp, n);
+    }
     bool WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
-    void WriteSystemInfo();                                    // 0x91ef30
-    void WriteApplicationInfo();                               // 0x91f300
-    void WriteModuleList();                                    // 0x91f7c0
+    void WriteSystemInfo() { ((EA::Debug::ReportWriter*)this)->WriteSystemInfo(); }                                    // 0x91ef30
+    void WriteApplicationInfo() { ((EA::Debug::ReportWriter*)this)->WriteApplicationInfo(); }                               // 0x91f300
+    void WriteModuleList() { ((EA::Debug::ReportWriter*)this)->WriteModuleList(); }                                    // 0x91f7c0
     void Construct();        // 0x91e970
     void Destroy();          // 0x91fe40
 
@@ -151,26 +155,25 @@ extern "C" __declspec(dllimport) void* __cdecl memset(void*, int, size_t);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) BOOL __stdcall TerminateProcess(HANDLE, UINT);
-void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744
 struct CString {
     char* mpBegin; char* mpEnd; char* mpCapacity;
 };
 struct ReportWriter_s0091_e650 {
-    virtual void r00();
-    virtual void r01(void*, int);
-    virtual bool r02(const char*);
-    virtual void r03();
-    virtual void r04(const char*);
-    virtual void r05();
-    virtual void r06(const char*);
-    virtual void r07(const char*);
-    virtual bool r08(const char* s, int v);           // +0x20
-    virtual bool r09(const char* fmt, ...);           // +0x24  (variadic)
-    virtual bool r10(const char* name, const char* value); // +0x28
-    virtual bool r11(const char* name, const char* fmt, ...); // +0x2c (variadic)
-    virtual bool r12();                               // +0x30
-    virtual bool r13(const void* data, int n);        // +0x34
-    virtual int  r14();                               // +0x38
+    virtual void r00() = 0;
+    virtual void r01(void*, int) = 0;
+    virtual bool r02(const char*) = 0;
+    virtual void r03() = 0;
+    virtual void r04(const char*) = 0;
+    virtual void r05() = 0;
+    virtual void r06(const char*) = 0;
+    virtual void r07(const char*) = 0;
+    virtual bool r08(const char* s, int v) = 0;           // +0x20
+    virtual bool r09(const char* fmt, ...) = 0;           // +0x24  (variadic)
+    virtual bool r10(const char* name, const char* value) = 0; // +0x28
+    virtual bool r11(const char* name, const char* fmt, ...) = 0; // +0x2c (variadic)
+    virtual bool r12() = 0;                               // +0x30
+    virtual bool r13(const void* data, int n) = 0;        // +0x34
+    virtual int  r14() = 0;                               // +0x38
 
     ReportWriter_s0091_e650();                                   // e970 0x0091e970
     void GetFileNameExtension(char* dst, unsigned n);// e990 0x0091e990
@@ -545,7 +548,7 @@ ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
     _ReadWriteBarrier();
     ReportWriter_s0091_e650** src = mpEnd;
     ReportWriter_s0091_e650** dst = mpBegin;
-    DoInsertValue(dst, src, (unsigned)(src - src));
+    memcpy(dst, src, (unsigned int)((unsigned)(src - src)));
     mpEnd -= (src - dst);
     if (mpPlatformHandler == 0) {
         void* mem = operator new[](0x88, "ExceptionHandlerWin32", 0, 0, 0, 0);

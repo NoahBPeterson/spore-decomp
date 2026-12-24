@@ -6,6 +6,11 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+namespace ns0089d3b0 {
+struct Typesetter_lift {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    Typesetter_lift(void* allocator);  // 0x0089d820
+};
+}
 namespace SP {
 struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
@@ -30,7 +35,7 @@ struct Vec2 {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct RectF {                      // a 16-byte float rect passed by value
+struct FloatRectArg {                      // a 16-byte float rect passed by value
     float x0, y0, x1, y1;
 };
 }
@@ -87,9 +92,6 @@ namespace Layout {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct StyleOps {
-    void __thiscall AddTextRun(const wchar_t* s, unsigned n);   // 0x0089b1e0
-};
 }
 }
 }
@@ -132,7 +134,12 @@ void  __fastcall Scroll_End(void* self, int, int);               // 0x0089cdf0
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct ScrollBaseInit { void Construct(int a); };               // 0x0089d820
+struct ScrollBaseInit {
+    void Construct(int a)
+    {
+        ((ns0089d3b0::Typesetter_lift*)this)->ns0089d3b0::Typesetter_lift::Typesetter_lift((void*)a);
+    }
+};
 }
 }
 }
@@ -205,7 +212,7 @@ class PickingContext { public:                     // 0xb84
     PickingContext(const PickingContext& src);
     void RefreshMargins();
     void SetContextRect(const float* rect);
-    void SetContextRectRelative(RectF r);
+    void SetContextRectRelative(FloatRectArg r);
     void PlaceFloat(FloatEntry* entry);
     static TranslationEntry* lower_bound(TranslationEntry* first, TranslationEntry* last,
                                          const int* value);
@@ -250,7 +257,7 @@ void EA::XHTML::Layout::PickingContext::SetContextRect(const float* rect)
 }
 
 // @ 0x008edeb0
-void EA::XHTML::Layout::PickingContext::SetContextRectRelative(EA::XHTML::Layout::RectF r)
+void EA::XHTML::Layout::PickingContext::SetContextRectRelative(EA::XHTML::Layout::FloatRectArg r)
 {
     float dx = mX544;
     float dy = mY548;
@@ -312,19 +319,44 @@ struct TVecView { EA::XHTML::Layout::TranslationEntry* mpBegin; EA::XHTML::Layou
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
 inline void* NodeOf(EA::XHTML::Layout::TranslationEntry* p) { return (void*)p->mValue; }
 struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} };
-struct PickResultView8e69b0 { void Set(void* node, unsigned a2, unsigned a3, Pt2* pos); };  // 0x008e69b0
-__declspec(dllimport) double __cdecl ceil(double);
-double __cdecl floor(double);
+namespace EA {
+template <typename T> class Point2DT;
+namespace XHTML {
+namespace DOM { class Element; }
+namespace Layout {
+struct PickResult {  // defined in UTFSpore_Win32/Table.cpp
+    void Set(DOM::Element* node, unsigned int a2, void* a3, EA::Point2DT<float>* pos);  // 0x008e69b0
+};
+}
+}
+}
+struct PickResultView8e69b0 : EA::XHTML::Layout::PickResult {
+    void Set(void* node, unsigned a2, unsigned a3, Pt2* pos)
+    {
+        PickResult::Set((EA::XHTML::DOM::Element*)node, a2, (void*)a3, (EA::Point2DT<float>*)pos);
+    }
+};
+struct Typesetter_0089c5d0 { void BeginLine(bool bAdvance); };  // 0x0089c5d0, EATextTypesetter.cpp
+struct Typesetter_s0089cf10 { int ProcessLine(); };             // 0x0089cf10, EATextTypesetter.cpp
+static __forceinline void NextLine(EA::Text::Typesetter* ts, bool bAdvance)
+{
+    ((Typesetter_0089c5d0*)ts)->BeginLine(bAdvance);
+}
+static __forceinline int ProcessLine(EA::Text::Typesetter* ts)
+{
+    return ((Typesetter_s0089cf10*)ts)->ProcessLine();
+}
+extern "C" __declspec(dllimport) double __cdecl ceil(double);
 // @ 0x008ee010
 char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 {
     EA::Text::Typesetter* ts = (EA::Text::Typesetter*)this;
     char* ll = (char*)&ts->GetLineLayout();
     ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
-    while (ts->ProcessLine() == 1) {
+    while (ProcessLine(ts) == 1) {
         ts->FinalizeLine();
         float a = (float)ceil(*(float*)(ll + 0xa0));
-        float y = mExtra55c + (a - (float)floor(*(float*)(ll + 0xa4)));
+        float y = mExtra55c + (a - (float)iat_floor(*(float*)(ll + 0xa4)));
         mExtra55c = y;
         if (mY53c >= 0.0f && y > mY53c) {
             EA::Text::GlyphSide side;
@@ -358,7 +390,7 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
         if (changed)
             RefreshMargins();
         ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
-        ts->NextLine(false);
+        NextLine(ts, false);
     }
     return 0;
 }
@@ -439,7 +471,7 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
     EA::XHTML::Layout::TranslationEntry* e = mVecEnd568 - 1;
     e->mExtra = ((SP::cSPEditorBlock*)this)->GetBlockComplexity();
     ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)a);
-    ((EA::XHTML::Layout::StyleOps*)this)->AddTextRun(
+    ((EA::Text::Typesetter*)this)->AddTextRun(
         (const wchar_t*)*(int*)((char*)pItem + 0x18),
         *(unsigned int*)((char*)pItem + 0x1c));
 }
@@ -448,55 +480,51 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
 char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
 {
     EA::Text::Typesetter* ts = (EA::Text::Typesetter*)this;
-    char* bytes = (char*)arg;
-    ts->GetLineLayout();
-    EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-    if (ts->GetLineState() != 2) {
-        for (;;) {
-            ts->FinalizeLine();
-            float a = EA::XHTML::Layout::DblToFlt(*(double*)(bytes + 0xa0));
-            float b = iat_floor(*(double*)(bytes + 0xa4));
-            float newExtra = mExtra55c + (a - b);
-            if (mY53c < 0.0f || newExtra > mY53c) {
-                mExtra55c = newExtra;
-                mCount560 += (*(int*)(bytes + 8) - *(int*)(bytes + 4)) >> 1;
-                EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
-                char changed = 0;
-                while (*head) {
-                    EA::XHTML::Layout::FloatEntry* e = *head;
-                    if (mY548 + mExtra55c >= e->mMaxY) {
-                        *head = e->mpNext;
-                        changed = 1;
-                    } else {
-                        head = &e->mpNext;
-                    }
-                }
-                if (changed)
-                    RefreshMargins();
-                EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-                EA::XHTML::Layout::Scroll_Stop(this, 0, 0);
-                if (ts->GetLineState() != 2)
-                    continue;
+    char* ll = (char*)&ts->GetLineLayout();
+    ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
+    while (ts->GetLineState() != 2) {
+        ts->FinalizeLine();
+        float top = mExtra55c;
+        float a = (float)ceil(*(float*)(ll + 0xa0));
+        float y = mExtra55c + (a - (float)iat_floor(*(float*)(ll + 0xa4)));
+        mExtra55c = y;
+        if (mY53c >= top && y > mY53c) {
+            EA::Text::GlyphSide side;
+            unsigned pos = ((EA::Text::LineLayout*)ll)->GetTextPositionFromDisplayPosition(
+                mX530, mY53c, true, (EA::Text::PickType)0, side, (EA::Text::Direction)0);
+            if (pos >= *(unsigned*)(ll + 0x90))
                 break;
-            }
-            float local = mExtra55c;
-            int r = *(int*)EA::XHTML::Layout::Page_Rect(arg, 0, mX530, mY53c, 0, 1, 0, 0, &local);
-            if ((unsigned)r >= *(unsigned*)(bytes + 0x90))
+            TVecView* v = (TVecView*)&mVecBegin564;
+            if (v->size() == 0)
                 break;
-            int n = (mVecEnd568 - mVecBegin564) / 3;
-            if (n == 0)
-                break;
-            int key = mCount560 + r + 1;
-            EA::XHTML::Layout::TranslationEntry* it = lower_bound(mVecBegin564, mVecEnd568, &key);
-            if (it == mVecBegin564)
-                break;
+            _ReadWriteBarrier();
             int base = mCount560;
-            int v = it[-1].mIndex - it[-1].mExtra;
-            EA::XHTML::Layout::RectHitTest(*(void**)bytes, 0, (float)(base + v + r), 0.0f, 0, 0, 0);
+            int key = base + pos + 1;
+            EA::XHTML::Layout::TranslationEntry* first = v->begin();
+            EA::XHTML::Layout::TranslationEntry* it = lower_bound(first, v->end(), &key);
+            if (it == first)
+                break;
+            ((PickResultView8e69b0*)arg)->Set(NodeOf(--it), 0, it->mIndex - it->mExtra + base + pos, &Pt2(0.0f, 0.0f));
             return 1;
         }
+        mCount560 += (*(int*)(ll + 8) - *(int*)(ll + 4)) >> 1;
+        EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
+        char changed = 0;
+        while (*head) {
+            EA::XHTML::Layout::FloatEntry* e = *head;
+            if (mY548 + mExtra55c >= e->mMaxY) {
+                *head = e->mpNext;
+                changed = 1;
+            } else {
+                head = &e->mpNext;
+            }
+        }
+        if (changed)
+            RefreshMargins();
+        ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
+        NextLine(ts, false);
     }
-    EA::XHTML::Layout::Scroll_End(this, 0, 1);
+    ts->Reset(true);
     reinterpret_cast<EA::XHTML::Layout::TranslationVector*>(&mVecBegin564)->erase(mVecBegin564, mVecEnd568);
     mCount560 = 0;
     return 0;

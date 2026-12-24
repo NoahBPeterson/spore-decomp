@@ -15,7 +15,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ??0Quat4@SP@@QAE@MMMM@Z  00628970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?EnsurePreload@cPreloadOwner@SP@@QAEXXZ  006289a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetHeightOffset@cSPPlayMode_s0062_7d50@SP@@QAEMXZ  00628a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?HandleButton@cSPPlayMode@@QAE_NH@Z  00628d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?HandleButton@cSPPlayMode@SP@@UAE_NH@Z  00628d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetLatestBabyID@cSPPlayMode@@QAEIXZ  00629110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetLatestBabyIndex@cSPPlayMode@@QAEHXZ  00629150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetAnimatedBabyIndex@cSPPlayMode@@QAEII@Z  00629180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -31,7 +31,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ??1cSPPlayModeAnimation@@QAE@XZ  0062b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bec0@PM@@QAEXXZ  0062bec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?BlockOthers@PlayModeCreature@@QAEXXZ  0062ca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062cb20@@YGPAUPathT@@PBUVec3@@MDM@Z  0062cb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?CreatePathNode@cSPPlayMode_Creature@SP@@QAEPAVcPlayModePath@2@AAUcSPVector3@@MIM@Z  0062cb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayModeAnimation_s0062_e7e0@@QAEXPAXPAUcSPPlayModeUI_s0062_e7e0@@@Z  0062f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062f2f0@cSPPlayModeBGMgr@@QAEXXZ  0062f2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetAllBabyRotateSpeeds@cSPPlayMode@@QAEXM@Z  00629b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -41,12 +41,12 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?BabiesReachedTargetAngle@cSPPlayMode@@QAE_NXZ  00629a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?UpdateBabyButtonEventState@cSPPlayMode@@QAEXH@Z  00629960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062ace0@@YGMPAXD@Z  0062ace0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseDown@cSPPlayMode_s0062_9c50@@QAE_NIMMI@Z  0062a7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseDown@cSPPlayMode@SP@@UAE_NIMMI@Z  0062a7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyCelebrationAnim@cSPPlayMode@@QAEMXZ  006294e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629c50@cSPPlayMode@@QAEXXZ  00629c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062b000@@YIXPAX@Z  0062b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SendButtonEventToBabies@cAppModeEditorBaseT@SP@@QAEXH@Z  00628ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bdb0@PM@@QAEXXZ  0062bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?AddCollisionCreatureUpdate@cSPPlayMode@SP@@QAEXXZ  0062bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c7e0@16  0062c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c910@8  0062c910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayMode_s0062_9c50@@QAEXPAXE@Z  0062a3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

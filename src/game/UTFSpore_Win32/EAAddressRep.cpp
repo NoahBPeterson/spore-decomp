@@ -7,6 +7,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -27,7 +28,9 @@ namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } 
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl Vsnprintf8(char* buf, unsigned cap, const char* fmt, void* args);
+int Vsnprintf8(char* buf, unsigned cap, const char* fmt, char* args);   // EASprintf.cpp
+static __forceinline int Vsnprintf8(char* buf, unsigned cap, const char* fmt, void* args)
+{ return Vsnprintf8(buf, cap, fmt, (char*)args); }
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
 struct VString {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -41,7 +44,6 @@ template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ?
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
-extern const wchar_t gEmptyString16[];      // 0x01667bac
 extern const void* gWideTokenTable = 0;         // 0x01667b34
 extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
 extern "C" void FUN_0057cb10();                                    // 0x0057cb10 string copy ctor
@@ -132,6 +134,7 @@ struct cAddressRepCache {
     cAddressRepCache();                                                 // 0x0091b2f0
     ~cAddressRepCache();                                                // 0x0091b090
     cAddressRepEntry* operator[](const void* const& pKey);              // 0x0091af40
+    void FUN_00ce0bf0(void** ppIter, const void* const& pKey) const;    // 0x00ce0bf0
     void DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount);     // 0x0091aeb0
     void DoInsert(void** ppIter, const cHashNode* pSource, uint32_t bFlag); // 0x0091ad30
     void DoRehash(uint32_t nBucketCount);                               // 0x0091a380
@@ -146,14 +149,13 @@ struct cStrStub {
 extern "C" void* FUN_006abeb0(int nSize) throw(...);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
 extern "C" void* __fastcall MapCtorBig(void* pMem) throw(...);                            // 0x0091c210
-void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
-void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
+struct SymbolEngine { char mData[0x10]; SymbolEngine(); };            // _at_00910000.cpp
+struct DWARF2File { char mData[0x2e8]; DWARF2File(); };               // DWARF2File.cpp
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
-void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
+extern "C" void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
-void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
-void  __stdcall FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
+void  __stdcall vector_ctor_iterator_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
                              void* pCtor);                            // 0x00401930
 void  __fastcall FUN_00919a60(cAddressRepEntry* pEntry);              // 0x00919a60 (element constructor)
 // ---- items of slice s0091a680 end
@@ -255,13 +257,13 @@ bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void
         case 2:
         case 3: {
             void* pMem = FUN_006abeb0(0x10);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)new (pMem) SymbolEngine : 0;
             p0 = pTmp;
             break;
         }
         case 4: {
             void* pMem = FUN_006abeb0(0x2e8);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)new (pMem) DWARF2File : 0;
             p0 = pTmp;
             break;
         }
@@ -467,25 +469,32 @@ cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
 {
     void* aIter[3];
     FUN_00ce0bf0(aIter, pKey);
-    if (aIter[0] != (void*)mpBucketArray[mnBucketCount]) {
-        cAddressRepEntry value;
-        for (int i = 0; i < 4; i++) {
-            value.mBlocks[i].mpBegin = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpCapacityEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpSSOBuffer = (uint16_t*)((const char*)gEmptyString16 + 1);
-        }
-        value.mFlags.mKind = 0;
-        value.mFlags.mInfo = 0;
-        value.mFlags.mExtra = 0;
+    if (aIter[0] != (void*)mpBucketArray[mnBucketCount])
+        return &((cHashNode*)aIter[0])->mValue;
 
-        cHashNode node(pKey, value);
-        *((uint8_t*)aIter + 8) = 0;
-        DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
-        FUN_0091a4f0(&node.mValue);
-        FUN_0091a4f0(&value);
-    }
-    return (cAddressRepEntry*)((uint8_t*)aIter[0] + 4);
+    cAddressRepEntry value;
+    uint16_t* pEmpty = (uint16_t*)gEmptyString16;
+    uint16_t* pEmptyEnd = (uint16_t*)((const char*)gEmptyString16 + 1);
+    value.mBlocks[0].mpBegin = pEmpty;
+    value.mBlocks[0].mpCapacityEnd = pEmpty;
+    value.mBlocks[1].mpBegin = pEmpty;
+    value.mBlocks[1].mpCapacityEnd = pEmpty;
+    value.mBlocks[2].mpBegin = pEmpty;
+    value.mBlocks[2].mpCapacityEnd = pEmpty;
+    value.mBlocks[3].mpBegin = pEmpty;
+    value.mBlocks[3].mpCapacityEnd = pEmpty;
+    value.mBlocks[0].mpEnd = pEmptyEnd;
+    value.mBlocks[1].mpEnd = pEmptyEnd;
+    value.mBlocks[2].mpEnd = pEmptyEnd;
+    value.mBlocks[3].mpEnd = pEmptyEnd;
+    *(uint32_t*)&value.mFlags = 0;
+
+    cHashNode node(pKey, value);
+    *((uint8_t*)aIter + 8) = 0;
+    DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
+    FUN_0091a4f0(&node.mValue);
+    FUN_0091a4f0(&value);
+    return &((cHashNode*)aIter[0])->mValue;
 }
 
 // @ 0x0091b000
@@ -530,7 +539,7 @@ uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* const& pKey
     cAddressRepEntry* pEntry = (*this)[pKey];
     if (bBuild && ((pEntry->mFlags.mKind & nMask) != nMask)) {
         cAddressRepEntry aTemp[4];
-        FUN_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
+        vector_ctor_iterator_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
         mLookupSet.GetAddressRep(nMask, pKey, aTemp, pLine);
         for (uint32_t nIndex = 0, nBit = 1; nIndex < 4; nIndex++, nBit <<= 1) {
             if (nMask & nBit) {

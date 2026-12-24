@@ -26,6 +26,13 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "eastl/map.h"
+#include "eastl/string.h"
+bool HasEntry(int, int, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 // ---- items of slice s005e9440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // EASTL's deallocator is retail's global operator delete[] (0x00f47380)
@@ -118,7 +125,11 @@ typedef basic_string_s005e_9440<wchar_t> wstring;
 namespace eastl {
 template <typename T, typename A>
 inline bool operator<(const basic_string_s005e_9440<T, A>& a, const basic_string_s005e_9440<T, A>& b) {
-  return basic_string_s005e_9440<T, A>::compare(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+  const T* pEnd2 = b.mpEnd;
+  const T* pBegin2 = b.mpBegin;
+  const T* pEnd1 = a.mpEnd;
+  const T* pBegin1 = a.mpBegin;
+  return basic_string_s005e_9440<T, A>::compare(pBegin1, pEnd1, pBegin2, pEnd2) < 0;
 }
 }
 namespace eastl {
@@ -236,7 +247,7 @@ vector_s005e_9440<T, A>::vector_s005e_9440(size_type n, const A& a) : mAllocator
 }
 namespace eastl {
 template <typename T, typename A>
-void vector_s005e_9440<T, A>::DoInsertValue(iterator position, const T& value) {
+__declspec(noinline) void vector_s005e_9440<T, A>::DoInsertValue(iterator position, const T& value) {
   if (mpEnd != mpCapacity) {
     const T* pValue = &value;
     if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
@@ -261,7 +272,7 @@ void vector_s005e_9440<T, A>::DoInsertValue(iterator position, const T& value) {
 }
 namespace eastl {
 template <typename T, typename A>
-void vector_s005e_9440<T, A>::DoInsertFromIterator(iterator position, const T* first, const T* last, iterator_tag) {
+__declspec(noinline) void vector_s005e_9440<T, A>::DoInsertFromIterator(iterator position, const T* first, const T* last, iterator_tag) {
   if (first != last) {
     const size_type n = (size_type)(last - first);
     if (n <= size_type(mpCapacity - mpEnd)) {
@@ -297,21 +308,13 @@ void vector_s005e_9440<T, A>::DoInsertFromIterator(iterator position, const T* f
 }
 }
 namespace eastl {
-struct rbtree_node_base_s005e_9440 {
-  rbtree_node_base_s005e_9440* mpNodeRight;
-  rbtree_node_base_s005e_9440* mpNodeLeft;
-  rbtree_node_base_s005e_9440* mpNodeParent;
-  char mColor;
-};
 }
 namespace eastl {
 enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 }
-eastl::rbtree_node_base_s005e_9440* RBTreeIncrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x00921580
-eastl::rbtree_node_base_s005e_9440* RBTreeDecrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x009215c0
 extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);  // 0x009216a0
 namespace eastl {
-template <typename V> struct rbtree_node_s005e_9440 : public rbtree_node_base_s005e_9440 { V mValue; };
+template <typename V> struct rbtree_node_s005e_9440 : public eastl::rbtree_node_base { V mValue; };
 }
 namespace eastl {
 template <typename V> struct rbtree_iterator_s005e_9440 {
@@ -320,7 +323,7 @@ template <typename V> struct rbtree_iterator_s005e_9440 {
   explicit rbtree_iterator_s005e_9440(const rbtree_node_s005e_9440<V>* p) : mpNode((rbtree_node_s005e_9440<V>*)p) {}
   rbtree_iterator_s005e_9440(const rbtree_iterator_s005e_9440& x) : mpNode(x.mpNode) {}
   rbtree_iterator_s005e_9440& operator++() {
-    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement(mpNode);
+    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement((RBNode *)mpNode);
     return *this;
   }
 };
@@ -335,7 +338,7 @@ class rbtree_s005e_9440 {
   typedef K key_type;
   typedef E extract_key;
   C mCompare;
-  rbtree_node_base_s005e_9440 mAnchor;
+  eastl::rbtree_node_base mAnchor;
   size_t mnSize;
   allocator_s005e_9440 mAllocator;
 
@@ -369,7 +372,7 @@ class rbtree_s005e_9440 {
   iterator DoInsertValue(iterator position, const value_type& value, true_type);
   pair_s005e_9440<iterator, bool> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
   iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
-  void insert(const value_type* first, const value_type* last) {
+  __declspec(noinline) void insert(const value_type* first, const value_type* last) {
     for (; first != last; ++first) DoInsertValue(*first, true_type());
   }
 };
@@ -390,7 +393,7 @@ template <typename K, typename V, typename C, typename E>
 typename rbtree_s005e_9440<K, V, C, E>::iterator rbtree_s005e_9440<K, V, C, E>::lower_bound(const key_type& key) {
   extract_key extractKey;
   node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-  rbtree_node_base_s005e_9440* pRangeEnd = &mAnchor;
+  eastl::rbtree_node_base* pRangeEnd = &mAnchor;
   while (pCurrent) {
     if (!mCompare(extractKey(pCurrent->mValue), key)) {
       pRangeEnd = pCurrent;
@@ -437,7 +440,7 @@ rbtree_s005e_9440<K, V, C, E>::DoInsertValue(const value_type& value, true_type)
   pParent = pLowerBound;
   if (bValueLessThanNode) {
     if (pLowerBound != (node_type*)mAnchor.mpNodeLeft)
-      pLowerBound = (node_type*)RBTreeDecrement(pLowerBound);
+      pLowerBound = (node_type*)eastl::RBTreeDecrement(pLowerBound);
     else {
       const iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
       return pair_s005e_9440<iterator, bool>(itResult, true);
@@ -482,7 +485,7 @@ class map_s005e_9440 : public rbtree_s005e_9440<K, pair_s005e_9440<const K, T>, 
   typedef rbtree_s005e_9440<K, pair_s005e_9440<const K, T>, C, use_first_s005e_9440<pair_s005e_9440<const K, T> > > base_type;
   typedef typename base_type::iterator iterator;
   typedef pair_s005e_9440<const K, T> value_type;
-  T& operator[](const K& key) {
+  __declspec(noinline) T& operator[](const K& key) {
     iterator itLower(this->lower_bound(key));
     if ((itLower == this->end()) || this->mCompare(key, (*itLower.mpNode).mValue.first))
       itLower = base_type::insert(itLower, value_type(key, T()));
@@ -526,19 +529,19 @@ template WStringTree::iterator WStringTree::find(const eastl::wstring&);
 
 // ---- items of slice s005eb160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl tolower(int);
-extern wchar_t gEmptyW[];               // 0x1667bac: shared empty-string buffer (wchar_t[2] / char[2] overlay)
 typedef unsigned int uint;
 typedef unsigned short ushort;
 #define VSLOT(obj, idx) ((*(void***)(obj))[idx])
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete[](void*);   // 0x00f47380
+extern wchar_t gEmptyString16[];
 struct WStr {
     union {
         struct { wchar_t* b; wchar_t* e; wchar_t* c; int alloc; };
         ::cWString cw;   // same 0x10 layout; gives the real RangeInitialize
     };
-    WStr() { b = e = gEmptyW; c = gEmptyW + 1; }
+    WStr() { b = e = gEmptyString16; c = gEmptyString16 + 1; }
     ~WStr() { if (((((int)c - (int)b) & ~1) > 2) && b) operator delete[](b); }
     bool empty() const { return b == e; }
     // range initialisation: allocate (len + 1) chars unless the string is empty
@@ -551,8 +554,8 @@ struct WStr {
             e = b;
             c = b + n;
         } else {
-            b = e = gEmptyW;
-            c = gEmptyW + 1;
+            b = e = gEmptyString16;
+            c = gEmptyString16 + 1;
         }
         wchar_t* d = b;
         uint bytes = (uint)(se - sb) * 2;
@@ -572,7 +575,7 @@ struct WStr {
 void Fixup(WStr* s);                                            // 005e9320
 struct NStr {                                                   // eastl::string (char)
     char* b; char* e; char* c; int alloc;
-    NStr() { b = e = (char*)gEmptyW; c = (char*)gEmptyW + 1; }
+    NStr() { b = e = (char*)gEmptyString16; c = (char*)gEmptyString16 + 1; }
     ~NStr() { if (((int)c - (int)b) > 1 && b) operator delete[](b); }
 };
 const wchar_t* FindFirstNotOf(const wchar_t* b, const wchar_t* e, const wchar_t* sb, const wchar_t* se);   // 005497e0
@@ -611,15 +614,10 @@ struct WStrVec {
     }
 };
 struct NameList { WStrVec v; int pad[2]; };                     // stride 0x14
-void  WStr_Format(WStr*, const wchar_t*, ...);                  // 0041e050
+typedef eastl::basic_string<wchar_t, eastl::allocator> RetailWString;
 void  WStr_Format2(WStr*, const wchar_t*, ...);                 // 004e0850
 const wchar_t* eastl_search(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);   // 005e8ff0
 void  ConvertToString16(WStr* dst, NStr* src);                  // 0093c6d0
-struct RandomLCG {
-    uint Uniform(uint n);   // 0x00a68fb0
-};
-extern RandomLCG gMathRandom;                                   // 01601760
-extern WStr gDefaultName;                                       // 015f0a1c (begin) / 015f0a20 (end)
 struct ResKey { uint instance, type, group; };
 int  OpenRecordAsStream(const ResKey* key, void** stream);      // 00686490
 void CloseRecord(int h);                                        // 006861d0
@@ -650,7 +648,6 @@ struct cSPNameGenerator {
     void  LoadPropertyKey(void* props, uint id, WStrVec* out);
 };
 struct NameFlagsObj { char pad[0x24]; uint flags; };
-bool CheckFlag(void* a1, uint id, int a6);                      // 005e8e20
 void ReserveLists(void* a1, int a2, int* count, void** data);   // 006a0ae0 (cdecl)
 struct U16Pair { ushort first, second; };
 struct MapVal { char data[0x28]; MapVal(const MapVal&); };       // 005ea8f0
@@ -663,8 +660,6 @@ struct MapIter { MapNode* node; MapIter() {} MapIter(MapNode* n) : node(n) {} };
 struct InsertResult { MapNode* node; bool inserted; };
 struct UniqueKeysTag {};   // eastl::true_type (has_unique_keys)
 // RBTreeInsert (0x009216a0) is declared above as RBTreeInsert_009216a0 (C linkage).
-MapNode* RBTreeDecrement(MapNode*);                                            // 009215c0
-MapNode* RBTreeIncrement(MapNode*);                                            // 00921580
 static inline bool KeyLess(const U16Pair& a, const U16Pair& b)
 {
     return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
@@ -687,20 +682,19 @@ struct U16Map {
 // ---- items of slice s005eb160 end
 
 // ---- items of slice s005ec030 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t g_EmptyWStr[2];                                                   // @ 0x01667bac
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);               // @ 0x00f473a0
-__declspec(noalias) void* memcpy_thunk(void* d, const void* s, unsigned n);                          // @ 0x011e0744
 static inline void SpFree(void* p) {
   if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
-struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity, allocator (0x10 bytes)
+struct WStr_s0042_92a0 {  // eastl::basic_string<wchar_t>: begin, end, capacity, allocator (0x10 bytes)
   wchar_t* b;
   wchar_t* e;
   wchar_t* c;
   uint32_t alloc;
-  void Init(const WStr_s005e_c030& s);             // @ 0x0056e2d0 (copy constructor)
+  void Init(const WStr_s0042_92a0& s);             // @ 0x0056e2d0 (copy constructor)
   __declspec(noalias) void AllocateSelf(unsigned n);        // @ 0x00429760
   void push_back(wchar_t ch);           // @ 0x004f6510
+  WStr_s0042_92a0* Append(const unsigned short* b, const unsigned short* e);  // @ 0x00429580
   void make_lower();                    // @ 0x005e8e80
   void assign(const wchar_t*, const wchar_t*);  // @ 0x00423650
   void append(const wchar_t*, const wchar_t*);  // @ 0x00429580
@@ -708,38 +702,35 @@ struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity,
     if ((((int)c - (int)b) & ~1) > 2 && b) operator delete[](b);
   }
 };
-extern WStr_s005e_c030 g_EmptyWStrObj;  // @ 0x015f0a1c (shared empty string object)
-void sprintfW(WStr_s005e_c030* dst, const wchar_t* fmt, ...);  // @ 0x004e0850
+WStr_s0042_92a0 g_EmptyWStrObj;  // @ 0x015f0a1c (shared empty string object, constructed at startup)
+void sprintfW(WStr_s0042_92a0* dst, const wchar_t* fmt, ...);  // @ 0x004e0850
 const wchar_t* Search(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);  // @ 0x005e8ff0
-void Normalize(WStr_s005e_c030* s);  // @ 0x005e9320
-struct WStr_s005e_c030;
-WStr_s005e_c030* CopyWStrRange(WStr_s005e_c030* first, WStr_s005e_c030* last, WStr_s005e_c030* dest);  // @ 0x0084ab40 (eastl::copy_impl::do_copy, cdecl)
+void Normalize(WStr_s0042_92a0* s);  // @ 0x005e9320
+struct WStr_s0042_92a0;
+WStr_s0042_92a0* CopyWStrRange(WStr_s0042_92a0* first, WStr_s0042_92a0* last, WStr_s0042_92a0* dest);  // @ 0x0084ab40 (eastl::copy_impl::do_copy, cdecl)
 struct StrVec {  // eastl::vector<wstring, sp_vector_allocator>
-  WStr_s005e_c030* b;
-  WStr_s005e_c030* e;
-  WStr_s005e_c030* c;
-  void DoDestroyValues(WStr_s005e_c030* first, WStr_s005e_c030* last);   // @ 0x0084aad0
+  WStr_s0042_92a0* b;
+  WStr_s0042_92a0* e;
+  WStr_s0042_92a0* c;
+  void DoDestroyValues(WStr_s0042_92a0* first, WStr_s0042_92a0* last);   // @ 0x0084aad0
   // erase(first, last), inlined: move the tail down, destroy the leftovers, shrink
-  void erase(WStr_s005e_c030* first, WStr_s005e_c030* last) {
-    WStr_s005e_c030* p = CopyWStrRange(last, e, first);
+  void erase(WStr_s0042_92a0* first, WStr_s0042_92a0* last) {
+    WStr_s0042_92a0* p = CopyWStrRange(last, e, first);
     DoDestroyValues(p, e);
     e -= (last - first);
   }
-  void Insert(WStr_s005e_c030* pos, WStr_s005e_c030* first, WStr_s005e_c030* last, int tag);  // @ 0x005ea200
+  void Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last, int tag);  // @ 0x005ea200
 };
 struct StrSet {  // eastl::set<wstring>, anchor at +4, size at +0x14
   uint32_t cmp;
   uint32_t anchor[4];
   uint32_t size;
-  void insert(WStr_s005e_c030* first, WStr_s005e_c030* last);  // @ 0x005e9f10
+  void insert(WStr_s0042_92a0* first, WStr_s0042_92a0* last);  // @ 0x005e9f10
 };
-struct Random { uint32_t pad; };
-extern Random g_MathRandom;  // @ 0x01601760
-uint32_t RandomWeightedChoice(Random* r, uint32_t n, const float* w);  // @ 0x005e8ec0 (cdecl)
-struct RandomLCG_s005e_c030 { uint32_t Uniform(uint32_t n); };                      // @ 0x00a68fb0
-extern RandomLCG_s005e_c030 g_MathRandomLCG;                                       // @ 0x01601760
+namespace EA { namespace Random {
+template <class R> uint32_t RandomUint32WeightedChoice(R& r, uint32_t nLimit, float weights[]);  // @ 0x005e8ec0
+} }
 struct NodeBase : eastl::rbtree_node_base {};
-void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
   void DoInsertValue(wchar_t* pos, const wchar_t& v);  // @ 0x005e9a00
@@ -806,6 +797,7 @@ struct NameGenData {  // 0x28 bytes
   int minLen;
   int maxLen;
   ChainMap chains;  // +8
+  uint32_t mReserved;  // +0x24
 };
 struct PropList {
   virtual void v0();
@@ -814,8 +806,8 @@ struct PropList {
   virtual void v7(); virtual void v8();
   virtual bool GetProperty(uint32_t id, EA::Variant const** out);  // +0x24
 };
-namespace SP { extern "C" bool GetPropertyAsString16(PropList* l, uint32_t id, WStr_s005e_c030* out) throw(...); }  // @ 0x006a1400 (cdecl)
-bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s005e_c030** arr);       // @ 0x006a0bc0 (cdecl)
+namespace SP { extern "C" bool GetPropertyAsString16(PropList* l, uint32_t id, WStr_s0042_92a0* out) throw(...); }  // @ 0x006a1400 (cdecl)
+bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s0042_92a0** arr);       // @ 0x006a0bc0 (cdecl)
 struct TreeIter { RetailRBNodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
 struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
 struct U16Set_s005e_c030 : WorldMapStorage {
@@ -825,21 +817,32 @@ struct U16Set_s005e_c030 : WorldMapStorage {
 };
 struct WStrSetT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
-  TreeIter find(const WStr_s005e_c030& k);              // @ 0x005e96f0
+  TreeIter find(const WStr_s0042_92a0& k);              // @ 0x005e96f0
 };
-struct NameNode : NodeBase { WStr_s005e_c030 key; int count; };  // count at +0x20
+struct NameNode : NodeBase { WStr_s0042_92a0 key; int count; };  // count at +0x20
 struct WStrMapT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
-  TreeIter find(const WStr_s005e_c030& k);              // @ 0x005e96f0
-  int* subscript(const WStr_s005e_c030& k);             // @ 0x005eae50
+  TreeIter find(const WStr_s0042_92a0& k);              // @ 0x005e96f0
+  __declspec(noinline) int* subscript(const WStr_s0042_92a0& k);             // @ 0x005eae50
 };
 #define FLD(T, off) (*(T*)((char*)this + (off)))
 struct cSPNameGenerator_s005e_c030 {
   // LoadProperty/LoadPropertyKey/LoadAll (0x005ebe90/0x005eba70/0x005eb440) are members of cSPNameGenerator.
   void FUN_005ec130(StrVec* names, NameGenData* data);
-  WStr_s005e_c030* FUN_005ec370(WStr_s005e_c030* out, NameGenData* data, StrSet* excluded, StrVec* subs, StrVec* fallback,
+  WStr_s0042_92a0* FUN_005ec370(WStr_s0042_92a0* out, NameGenData* data, StrSet* excluded, StrVec* subs, StrVec* fallback,
                      bool allowDup);
   void Init();  // @ 0x005ec7c0
+  NameList mLists[8];               // +0x000
+  NameList mParts[7][3];            // +0x0a0
+  uint8_t mEnabled;                 // +0x244
+  NameGenData mChains[8];           // +0x248
+  StrSet mExcluded;                 // +0x388
+  uint32_t pad3a0;
+  NameList mSuffixes;               // +0x3a4
+  bool mHasList[8];                 // +0x3b8
+  uint32_t mUsedNames[7];           // +0x3c0
+  U16Set_s005e_c030 mExactlyOneOf;  // +0x3dc
+  StrVec mDuplicateSuffixes;        // +0x3f8
 };
 static inline void AutoRefAssignNull(PropList*& l) {
   PropList* old = l;
@@ -917,7 +920,6 @@ struct rbtree_node_base_s005e_8470 {
 };
 }
 namespace eastl {
-extern uint32_t gEmptyString[1];
 }
 namespace eastl {
 template <typename T, typename A = allocator_s005e_8470>
@@ -1017,7 +1019,7 @@ class basic_string_s005e_8470 {
   }
   const T* c_str() const { return mpBegin; }
   void AllocateSelf() {
-    mpBegin = (T*)&gEmptyString[0];
+    mpBegin = (T*)&gEmptyString16[0];
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -1057,7 +1059,6 @@ inline bool operator<(const Key2_s005e_8470& x, const Key2_s005e_8470& y) { retu
 // ---- items of slice s005e8470 end
 
 // ---- items of slice s005ecf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gDefaultWStr;   // 0x015f0a1c
 namespace eastl {
 template <typename T>
 struct basic_string_s005e_cf80 : public ::cWString {
@@ -1114,6 +1115,67 @@ class cSPNameGenerator_s005e_cf80 {
 };
 // ---- items of slice s005ecf80 end
 
+// stand-in members that are one retail function under another name
+struct wstring { void push_back(wchar_t c); };  // defined in SPBake/SPEditorValidity.cpp
+struct WString_s00849f70;
+class WStringVector {  // defined in SPGonzago/SPCinematicManager.cpp
+ public:
+  void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);  // 0x0084aad0
+};
+RetailWString* CopyWStrings(const RetailWString* first, const RetailWString* last, RetailWString* dst);  // 0x0084ab40
+// every 16-byte wide-string stand-in in this file is the retail eastl::wstring
+inline RetailWString* Real(const void* s) { return (RetailWString*)s; }
+inline WStringVector* Retail(void* v) { return (WStringVector*)v; }
+inline WString_s00849f70* RetailElem(void* s) { return (WString_s00849f70*)s; }
+inline const unsigned short* Units(const wchar_t* p) { return (const unsigned short*)p; }
+namespace eastl {
+template <typename T> struct basic_string_s005e_8e80 { void make_lower(); };  // defined in SPEditors/_at_005e0000.cpp
+template <> inline basic_string_s005e_9440<wchar_t>& basic_string_s005e_9440<wchar_t>::assign(const wchar_t* pBegin, const wchar_t* pEnd) {
+  Real(this)->assign(pBegin, pEnd);
+  return *this;
+}
+typedef basic_string_s005e_9440<wchar_t> NameString;
+template <> inline NameString* copy(NameString* first, NameString* last, NameString* result) {
+  return reinterpret_cast<NameString*>(CopyWStrings(Real(first), Real(last), Real(result)));
+}
+}
+inline eastl::basic_string_s005e_8e80<wchar_t>* Lowerer(void* s) { return (eastl::basic_string_s005e_8e80<wchar_t>*)s; }
+inline void WStr::assign(const wchar_t* sb, const wchar_t* se) { Real(this)->assign(sb, se); }
+inline void WStr::Append(const wchar_t* sb, const wchar_t* se) { reinterpret_cast<WStr_s0042_92a0*>(this)->Append(Units(sb), Units(se)); }
+inline void WStr::make_lower() { Lowerer(this)->make_lower(); }
+inline void WStr_s0042_92a0::assign(const wchar_t* sb, const wchar_t* se) { Real(this)->assign(sb, se); }
+inline void WStr_s0042_92a0::append(const wchar_t* sb, const wchar_t* se) { Append(Units(sb), Units(se)); }
+inline void WStr_s0042_92a0::make_lower() { Lowerer(this)->make_lower(); }
+inline void WStr_s0042_92a0::push_back(wchar_t ch) { reinterpret_cast<wstring*>(this)->push_back(ch); }
+inline WStr* WStrCopy(WStr* first, WStr* last, WStr* dest) { return reinterpret_cast<WStr*>(CopyWStrings(Real(first), Real(last), Real(dest))); }
+inline WStr_s0042_92a0* CopyWStrRange(WStr_s0042_92a0* first, WStr_s0042_92a0* last, WStr_s0042_92a0* dest) {
+  return reinterpret_cast<WStr_s0042_92a0*>(CopyWStrings(Real(first), Real(last), Real(dest)));
+}
+inline void WStrVec::DoDestroyValues(WStr* first, WStr* last) { Retail(this)->DestroyValues(RetailElem(first), RetailElem(last)); }
+inline void StrVec::DoDestroyValues(WStr_s0042_92a0* first, WStr_s0042_92a0* last) { Retail(this)->DestroyValues(RetailElem(first), RetailElem(last)); }
+void RandomizeDigits(eastl::wstring_s005e_8470& s);  // 0x005e9320
+inline void Fixup(WStr* s) { RandomizeDigits(reinterpret_cast<eastl::wstring_s005e_8470&>(*s)); }
+inline void Normalize(WStr_s0042_92a0* s) { RandomizeDigits(reinterpret_cast<eastl::wstring_s005e_8470&>(*s)); }
+inline void SpVecW::DoInsertValue(wchar_t* pos, const wchar_t& v) { reinterpret_cast<eastl::vector_s005e_9440<wchar_t>*>(this)->DoInsertValue(pos, v); }
+inline void StrVec::Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last, int) {
+  reinterpret_cast<eastl::vector_s005e_9440<eastl::wstring>*>(this)->DoInsertFromIterator(
+      reinterpret_cast<eastl::wstring*>(pos), reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last), eastl::iterator_tag());
+}
+inline void StrSet::insert(WStr_s0042_92a0* first, WStr_s0042_92a0* last) {
+  reinterpret_cast<WStringTree*>(this)->insert(reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last));
+}
+inline int* CountMap::subscript(const Key3_s005e_c030* k) {
+  return reinterpret_cast<int*>(&(*reinterpret_cast<eastl::map_s005e_9440<Key3, unsigned int>*>(this))[reinterpret_cast<const Key3&>(*k)]);
+}
+inline int* StrTree::operator_index(const WStr& key) { return reinterpret_cast<WStrMapT*>(this)->subscript(reinterpret_cast<const WStr_s0042_92a0&>(key)); }
+inline void* cSPNameGenerator_s005e_cf80::CreateRandomName(void* out, void* vec, bool flag) {
+  return reinterpret_cast<cSPNameGenerator*>(this)->CreateRandomName(static_cast<WStr*>(out), static_cast<WStrVec*>(vec), flag);
+}
+inline void* cSPNameGenerator_s005e_cf80::CreateRandomCompoundName(void* out, void* a, void* b, void* c, void* d, void* e, bool flag) {
+  return reinterpret_cast<cSPNameGenerator*>(this)->CreateRandomCompoundName(static_cast<WStr*>(out), a, static_cast<NameList*>(b),
+      static_cast<StrTree*>(c), static_cast<WStrVec*>(d), (int)e, flag);
+}
+
 // @ 0x005e8ff0
 namespace eastl {
 inline wchar_t CharToLower(wchar_t c)
@@ -1154,12 +1216,13 @@ template int eastl::wstring_s005e_8470::compare(const wchar_t*, const wchar_t*, 
 // @ 0x005e92c0
 template eastl::VectorBase_s005e_8470<uint16_t>::VectorBase_s005e_8470(size_t, const eastl::allocator_s005e_8470&)
 ;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x005e9320
 void RandomizeDigits(eastl::wstring_s005e_8470& s) {
   bool bFirst = true;
   for (int pos = s.find_s005e_8470(L'#'); pos != -1; pos = s.find_s005e_8470(L'#')) {
-    s[pos] = (wchar_t)(L'0' + (bFirst ? (bFirst = false, gMathRandom.Uniform(9) + 1) : gMathRandom.Uniform(10)));
+    s[pos] = (wchar_t)(L'0' + (bFirst ? (bFirst = false, SP::sMathRandom.RandomUint32Uniform(9) + 1) : SP::sMathRandom.RandomUint32Uniform(10)));
   }
 }
 
@@ -1197,7 +1260,7 @@ template <typename K, typename V, typename C, typename E> typename rbtree_s005e_
 {
   extract_key extractKey;
   node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-  rbtree_node_base_s005e_9440* pRangeEnd = &mAnchor;
+  eastl::rbtree_node_base* pRangeEnd = &mAnchor;
   while (pCurrent) {
     if (!mCompare(extractKey(pCurrent->mValue), key)) {
       pRangeEnd = pCurrent;
@@ -1317,11 +1380,14 @@ void FUN_005ea970()
 {}
 
 // @ 0x005eae50
-__declspec(noinline) int* WStrMapT::subscript(const WStr_s005e_c030& k)
+int* WStrMapT::subscript(const WStr_s0042_92a0& k)
 {
-  (void)k;
-  _ReadWriteBarrier();
-  return 0;
+  WStringIntMap& map = *(WStringIntMap*)this;
+  const eastl::wstring& key = *(const eastl::wstring*)&k;
+  WStringIntMap::iterator it(map.lower_bound(key));
+  if (it == map.end() || map.mCompare(key, it.mpNode->mValue.first))
+    it = map.insert(it, WStringIntMap::value_type(key, 0));
+  return &it.mpNode->mValue.second;
 }
 
 // @ 0x005eaef0
@@ -1407,9 +1473,9 @@ void cSPNameGenerator::LoadAll(void* obj, void* a1, int a2, int a3, int a4, void
     ReserveLists(a1, a2, &counts[0], &data[0]);
     ReserveLists(a1, a3, &counts[1], &data[1]);
     ReserveLists(a1, a4, &counts[2], &data[2]);
-    if (CheckFlag(a1, 0x6664a3f, a6))
+    if (HasEntry((int)a1, 0x6664a3f, a6))
         ((NameFlagsObj*)obj)->flags |= 1;
-    if (CheckFlag(a1, 0x6664a52, a6))
+    if (HasEntry((int)a1, 0x6664a52, a6))
         ((NameFlagsObj*)obj)->flags |= 2;
     char* dst = (char*)a5;
     for (int k = 0; k < 3; k++) {
@@ -1437,11 +1503,11 @@ WStr* cSPNameGenerator::CreateRandomCompoundName(WStr* ret, void* data, NameList
                 if (L->v.b == L->v.e) {
                     if (i < 2) {
                         ret->b = ret->e = ret->c = 0;
-                        ret->Init(gDefaultName.b, gDefaultName.e);
+                        ret->Init(g_EmptyWStrObj.b, g_EmptyWStrObj.e);
                         return ret;
                     }
                 } else {
-                    uint idx = gMathRandom.Uniform((uint)(L->v.e - L->v.b));
+                    uint idx = SP::sMathRandom.RandomUint32Uniform((uint)(L->v.e - L->v.b));
                     WStr* s = &L->v.b[idx];
                     if (s != &parts[i])
                         parts[i].assign(s->b, s->e);
@@ -1451,7 +1517,7 @@ WStr* cSPNameGenerator::CreateRandomCompoundName(WStr* ret, void* data, NameList
             const wchar_t* fmt;
             if (fl & 1) fmt = (fl & 2) ? L"%s %s %s" : L"%s %s%s";
             else        fmt = (fl & 2) ? L"%s%s %s"  : L"%s%s%s";
-            WStr_Format(&name, fmt, parts[0].b, parts[1].b, parts[2].b);
+            ((RetailWString*)&name)->sprintf(fmt, parts[0].b, parts[1].b, parts[2].b);
 
             WStr lowerName;
             lowerName.Init(name.b, name.e);
@@ -1530,7 +1596,7 @@ WStr* cSPNameGenerator::CreateRandomName(WStr* ret, WStrVec* names, bool allowDu
 {
     WStr* b = names->b;
     if (b == names->e) {
-        const wchar_t* def = gDefaultName.b;
+        const wchar_t* def = g_EmptyWStrObj.b;
         ret->b = 0;
         ret->e = 0;
         ret->c = 0;
@@ -1550,9 +1616,9 @@ WStr* cSPNameGenerator::CreateRandomName(WStr* ret, WStrVec* names, bool allowDu
     do {
         uint cnt = (uint)(names->e - b);
         uint idx;
-        if ((uintptr_t)b == 0x101) idx = gMathRandom.Uniform(cnt);
-        else if ((uintptr_t)b == 0x203) idx = gMathRandom.Uniform(cnt);
-        else idx = gMathRandom.Uniform(cnt);
+        if ((uintptr_t)b == 0x101) idx = SP::sMathRandom.RandomUint32Uniform(cnt);
+        else if ((uintptr_t)b == 0x203) idx = SP::sMathRandom.RandomUint32Uniform(cnt);
+        else idx = SP::sMathRandom.RandomUint32Uniform(cnt);
         b = names->b;
         elem = &b[idx];
         StrIter it;
@@ -1638,7 +1704,7 @@ InsertResult* U16Map::DoInsertValue(InsertResult* ret, const MapValueType* v, Un
     MapNode* pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != anchorLeft)
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (MapNode *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         else {
             MapNode* n;
             DoInsertValueImpl(&n, pLowerBound, v, false);
@@ -1717,7 +1783,7 @@ MapNode** U16Map::insert(MapNode** ret, MapIter position, const MapValueType* v,
 {
     if (position.node != anchorRight && position.node != anchor()) {
         MapIter itNext(position);
-        itNext.node = RBTreeIncrement(itNext.node);
+        itNext.node = (MapNode *)(RBTreeIncrement((RBNode *)itNext.node));
         const bool bPositionLessThanValue = KeyLess(position.node->value.key, v->key);
         if (bPositionLessThanValue) {
             const bool bValueLessThanNext = KeyLessOOL(v->key, itNext.node->value.key);
@@ -1797,7 +1863,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
   data->maxLen = 0;
   LocalCountMap lcounts;
   CountMap& counts = *(CountMap*)&lcounts;
-  for (WStr_s005e_c030* s = names->b; s != names->e; s++) {
+  for (WStr_s0042_92a0* s = names->b; s != names->e; s++) {
     int len = s->e - s->b;
     if (len <= 0) continue;
     if (len < data->minLen) data->minLen = len;
@@ -1836,7 +1902,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
       p1 = ch;
     }
   }
-  for (eastl::rbtree_node_base* n = counts.anchor.mpNodeLeft; n != &counts.anchor; n = (eastl::rbtree_node_base*)RBTreeIncrement(n)) {
+  for (eastl::rbtree_node_base* n = counts.anchor.mpNodeLeft; n != &counts.anchor; n = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode *)n)) {
     CountNode18* cn = (CountNode18*)n;
     Key2 k2 = cn->key.k2;
     int cnt = cn->count;
@@ -1852,12 +1918,12 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
     ((LocalVecF*)&row->weights)->push_back((float)cnt, cnt, n);
   }}
 
-extern "C" const char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x005ec370
 void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void* c, void* d, bool flag)
 {
-  WStr_s005e_c030* const out = (WStr_s005e_c030*)outRaw;
+  WStr_s0042_92a0* const out = (WStr_s0042_92a0*)outRaw;
   NameGenData* const data = (NameGenData*)a;
   StrSet* const excluded = (StrSet*)b;
   StrVec* const subs = (StrVec*)c;
@@ -1867,7 +1933,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
     out->Init(g_EmptyWStrObj);
     return out;
   }
-  WStr_s005e_c030 str;
+  WStr_s0042_92a0 str;
   str.b = 0; str.e = 0; str.c = 0;
   str.AllocateSelf(data->maxLen + 2);
   *str.e = 0;
@@ -1890,7 +1956,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
       k.b = b;
       ChainRow* row = data->chains.FUN_005ec030(&k);
       uint32_t wcnt = row->weights.e - row->weights.b;
-      uint32_t idx = RandomWeightedChoice(&g_MathRandom, wcnt, row->weights.b);
+      uint32_t idx = EA::Random::RandomUint32WeightedChoice(SP::sMathRandom, wcnt, row->weights.b);
       uint32_t c = row->chars.b[idx];
       uint32_t c32 = c;
       if ((wchar_t)c == '$') break;
@@ -1919,19 +1985,19 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
           rejected = (void*)((WStringTree*)((char*)this + 0x3c0))->find(*(const eastl::wstring*)&str).mpNode != (void*)&((WStringTree*)((char*)this + 0x3c0))->mAnchor;
         }
         if (!rejected) {
-          WStr_s005e_c030 lower;
+          WStr_s0042_92a0 lower;
           for (int _z = 0; _z < 3; _z++) ((void**)&lower)[_z] = 0;
           const wchar_t* sb0 = str.b;
           const wchar_t* se0 = str.e;
           lower.AllocateSelf(slen + 1);
           unsigned ncopy = (unsigned)(se0 - sb0);
-          memcpy_thunk(lower.b, sb0, ncopy * 2);
+          memcpy(lower.b, sb0, ncopy * 2);
           lower.e = lower.b + ncopy;
           *lower.e = 0;
           ((eastl::wstring_s005e_8470*)&lower)->make_lower();
           WStringTree* exs = (WStringTree*)excluded;
           if ((void*)exs->find(*(const eastl::wstring*)&lower).mpNode == (void*)&exs->mAnchor) {
-            for (WStr_s005e_c030* sb = subs->b; sb != subs->e; ++sb) {
+            for (WStr_s0042_92a0* sb = subs->b; sb != subs->e; ++sb) {
               if (((eastl::wstring_s005e_8470*)&lower)->find_s005e_8470(sb->b, 0, sb->e - sb->b) != (size_t)-1) {
                 rejected = true;
                 break;
@@ -1948,8 +2014,8 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
   } while (!accepted);
   if (!accepted) {
     uint32_t fcnt = fallback->e - fallback->b;
-    uint32_t idx = g_MathRandomLCG.Uniform(fcnt);
-    WStr_s005e_c030* f = &fallback->b[idx];
+    uint32_t idx = SP::sMathRandom.RandomUint32Uniform(fcnt);
+    WStr_s0042_92a0* f = &fallback->b[idx];
     if (f != &str) str.assign(f->b, f->e);
   }
   Normalize(&str);
@@ -1964,10 +2030,10 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
   } else if (allowDup) {
     NameNode* nn = (NameNode*)resNode;
     int cnt = nn->count;
-    if (cnt - 1 < (*(WStr_s005e_c030**)((char*)this + 0x3fc) - *(WStr_s005e_c030**)((char*)this + 0x3f8))) {
+    if (cnt - 1 < (*(WStr_s0042_92a0**)((char*)this + 0x3fc) - *(WStr_s0042_92a0**)((char*)this + 0x3f8))) {
       int sufIdx = nn->count - 1;
       nn->count = cnt + 1;
-      WStr_s005e_c030* suf = &(*(WStr_s005e_c030**)((char*)this + 0x3f8))[(unsigned int)sufIdx];
+      WStr_s0042_92a0* suf = &(*(WStr_s0042_92a0**)((char*)this + 0x3f8))[(unsigned int)sufIdx];
       str.append(suf->b, suf->e);
     } else {
       int ncnt = cnt + 1;
@@ -1981,14 +2047,14 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
   while (*sp) sp++;
   const wchar_t* se = sb + (sp - sb);
   struct LocalWStrInit {
-    static __forceinline void Init(WStr_s005e_c030* dst, const wchar_t* b, const wchar_t* e) {
+    static __forceinline void Init(WStr_s0042_92a0* dst, const wchar_t* b, const wchar_t* e) {
       unsigned n = (unsigned)(e - b);
       unsigned cap = n + 1;
       if (cap > 1) {
-        wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0, g_13ebb38, 0xd1);
+        wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0, kEastlAllocFile, 0xd1);
         dst->b = p; dst->e = p; dst->c = p + cap;
       } else {
-        dst->b = g_EmptyWStr; dst->e = g_EmptyWStr; dst->c = g_EmptyWStr + 1;
+        dst->b = gEmptyString16; dst->e = gEmptyString16; dst->c = gEmptyString16 + 1;
       }
       dst->e = eastl::wstring::CharStringUninitializedCopy(b, e, dst->b);
       *dst->e = 0;
@@ -2001,34 +2067,36 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
 // @ 0x005ec7c0
 void cSPNameGenerator_s005e_c030::Init()
 {
+  // the loaders belong to cSPNameGenerator, whose stand-in layout starts at another offset
+  cSPNameGenerator* const base = (cSPNameGenerator*)this;
   PropList* list = 0;
   SP::cIPropertyManager* pm = SP::PropertyManager();
   AutoRefAssignNull(list);
   pm->GetPropertyList(0x0fd9c1e3, 0x0461227d, (SP::cPropertyList**)&list);
   if (!list) return;
-  FLD(bool, 0x3b8) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x026efc90, (WStrVec*)((char*)this + 0x00), false);
-  FLD(bool, 0x3b9) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x026efc89, (WStrVec*)((char*)this + 0x14), false);
-  FLD(bool, 0x3ba) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x026efc92, (WStrVec*)((char*)this + 0x28), false);
-  FLD(bool, 0x3bb) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x1204a915, (WStrVec*)((char*)this + 0x3c), false);
-  FLD(bool, 0x3bc) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x042c9060, (WStrVec*)((char*)this + 0x50), false);
-  FLD(bool, 0x3bd) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x042c9065, (WStrVec*)((char*)this + 0x64), false);
-  FLD(bool, 0x3be) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x05527d05, (WStrVec*)((char*)this + 0x78), false);
-  FLD(bool, 0x3bf) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x05527d06, (WStrVec*)((char*)this + 0x8c), false);
+  mHasList[0] = base->LoadProperty(list, 0x026efc90, &mLists[0].v, false);
+  mHasList[1] = base->LoadProperty(list, 0x026efc89, &mLists[1].v, false);
+  mHasList[2] = base->LoadProperty(list, 0x026efc92, &mLists[2].v, false);
+  mHasList[3] = base->LoadProperty(list, 0x1204a915, &mLists[3].v, false);
+  mHasList[4] = base->LoadProperty(list, 0x042c9060, &mLists[4].v, false);
+  mHasList[5] = base->LoadProperty(list, 0x042c9065, &mLists[5].v, false);
+  mHasList[6] = base->LoadProperty(list, 0x05527d05, &mLists[6].v, false);
+  mHasList[7] = base->LoadProperty(list, 0x05527d06, &mLists[7].v, false);
   int lo = 0;
   EA::Variant const* prop;
   if (list && list->GetProperty(0x0553c23a, &prop) && prop->mTypeId == 9) lo = *prop->GetInt();
   int hi = 100;
   if (list && list->GetProperty(0x0553c24b, &prop) && prop->mTypeId == 9) hi = *prop->GetInt();
   // mExactlyOneOf set: clear, then refill from the property string
-  U16Set_s005e_c030* exact = (U16Set_s005e_c030*)((char*)this + 0x3dc);
-  exact->DoNukeSubtree((eastl::rbtree_node_base*)FLD(uint32_t, 0x3e8));
+  U16Set_s005e_c030* exact = &mExactlyOneOf;
+  exact->DoNukeSubtree((eastl::rbtree_node_base*)exact->mAnchor.mpNodeParent);
   exact->mAnchor.mpNodeRight = &exact->mAnchor;
   exact->mAnchor.mpNodeLeft = &exact->mAnchor;
   exact->mAnchor.mpNodeParent = 0;
   exact->mAnchor.mColor = 0;
   exact->mnSize = 0;
-  WStr_s005e_c030 exStr;
-  exStr.b = g_EmptyWStr; exStr.e = g_EmptyWStr; exStr.c = g_EmptyWStr + 1;
+  WStr_s0042_92a0 exStr;
+  exStr.b = gEmptyString16; exStr.e = gEmptyString16; exStr.c = gEmptyString16 + 1;
   if (SP::GetPropertyAsString16(list, 0x059346d9, &exStr)) {
     int n = exStr.e - exStr.b;
     for (int i = 0; i < n; i++) {
@@ -2037,54 +2105,54 @@ void cSPNameGenerator_s005e_c030::Init()
     }
   }
   // mDuplicateSuffixes: clear, then refill from the property array
-  StrVec* dup = (StrVec*)((char*)this + 0x3f8);
+  StrVec* dup = &mDuplicateSuffixes;
   dup->erase(dup->b, dup->e);
   int cnt = 0;
-  WStr_s005e_c030* arr = 0;
+  WStr_s0042_92a0* arr = 0;
   if (GetPropertyAsString16Array(list, 0x05944e2e, &cnt, &arr)) {
     int tag;
     dup->Insert(dup->b, arr, arr + cnt, tag);
   }
-  FLD(uint8_t, 0x244) = 1;
-  FLD(uint8_t, 0x244) = PropBool(list, 0x0302842a, 1);
-  if (FLD(bool, 0x244)) {
-#define NG_CLAMP_VEC(flag, vec, data)                                      \
-    if (FLD(bool, flag)) {                                                  \
-      NameGenData* d = (NameGenData*)((char*)this + data);                  \
-      FUN_005ec130((StrVec*)((char*)this + vec), d);                        \
+  mEnabled = 1;
+  mEnabled = PropBool(list, 0x0302842a, 1);
+  if (mEnabled) {
+#define NG_CLAMP_VEC(list, chain)                                           \
+    if (mHasList[list]) {                                                   \
+      NameGenData* d = &mChains[chain];                                     \
+      FUN_005ec130((StrVec*)&mLists[list], d);                              \
       d->minLen = (lo < d->minLen) ? d->minLen : lo;                        \
       d->maxLen = (d->maxLen < hi) ? d->maxLen : hi;                        \
     }
-    NG_CLAMP_VEC(0x3b8, 0x00, 0x270)
-    NG_CLAMP_VEC(0x3b9, 0x14, 0x248)
-    NG_CLAMP_VEC(0x3ba, 0x28, 0x298)
-    NG_CLAMP_VEC(0x3bb, 0x3c, 0x2c0)
-    NG_CLAMP_VEC(0x3bc, 0x50, 0x2e8)
-    NG_CLAMP_VEC(0x3bd, 0x64, 0x310)
-    NG_CLAMP_VEC(0x3be, 0x78, 0x338)
-    NG_CLAMP_VEC(0x3bf, 0x8c, 0x360)
+    NG_CLAMP_VEC(0, 1)
+    NG_CLAMP_VEC(1, 0)
+    NG_CLAMP_VEC(2, 2)
+    NG_CLAMP_VEC(3, 3)
+    NG_CLAMP_VEC(4, 4)
+    NG_CLAMP_VEC(5, 5)
+    NG_CLAMP_VEC(6, 6)
+    NG_CLAMP_VEC(7, 7)
 #undef NG_CLAMP_VEC
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x046a3e66, (WStrVec*)((char*)this + 0x00));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x046a3e56, (WStrVec*)((char*)this + 0x14));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x046a4abf, (WStrVec*)((char*)this + 0x3c));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x046a3e75, (WStrVec*)((char*)this + 0x50));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x046a3e84, (WStrVec*)((char*)this + 0x64));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x05529c6a, (WStrVec*)((char*)this + 0x78));
-    ((cSPNameGenerator*)this)->LoadPropertyKey(list, 0x05529c6b, (WStrVec*)((char*)this + 0x8c));
+    base->LoadPropertyKey(list, 0x046a3e66, &mLists[0].v);
+    base->LoadPropertyKey(list, 0x046a3e56, &mLists[1].v);
+    base->LoadPropertyKey(list, 0x046a4abf, &mLists[3].v);
+    base->LoadPropertyKey(list, 0x046a3e75, &mLists[4].v);
+    base->LoadPropertyKey(list, 0x046a3e84, &mLists[5].v);
+    base->LoadPropertyKey(list, 0x05529c6a, &mLists[6].v);
+    base->LoadPropertyKey(list, 0x05529c6b, &mLists[7].v);
     StrVec ex;
     ex.b = 0; ex.e = 0; ex.c = 0;
-    ((cSPNameGenerator*)this)->LoadProperty(list, 0x03028839, (WStrVec*)&ex, true);
-    WStr_s005e_c030* eb = ex.b;
-    WStr_s005e_c030* ee = ex.e;
-    ((StrSet*)((char*)this + 0x388))->insert(eb, ee);
-    ((cSPNameGenerator*)this)->LoadProperty(list, 0x03028846, (WStrVec*)((char*)this + 0x3a4), true);
-    if (!FLD(bool, 0x3b8)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x270), list, 0x046a3e6a, 0x046a3e6d, 0x046a3e71, (char*)this + 0xa0, 0x5f848353);
-    if (!FLD(bool, 0x3b9)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x248), list, 0x04691528, 0x0469152e, 0x04691532, (char*)this + 0xdc, 0x21055651);
-    if (!FLD(bool, 0x3bc)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x2e8), list, 0x046a3e78, 0x046a3e7d, 0x046a3e80, (char*)this + 0x118, 0xe44aea33);
-    if (!FLD(bool, 0x3bd)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x310), list, 0x046a3e86, 0x046a3e8b, 0x046a3e8e, (char*)this + 0x154, 0xe7ca2d90);
-    if (!FLD(bool, 0x3bb)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x2c0), list, 0x046a4ab3, 0x046a4ab7, 0x046a4abb, (char*)this + 0x190, 0x9ea3031a);
-    if (!FLD(bool, 0x3be)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x338), list, 0x05529f2c, 0x05529f2d, 0x05529f2e, (char*)this + 0x1cc, 0x78bddf27);
-    if (!FLD(bool, 0x3bf)) ((cSPNameGenerator*)this)->LoadAll((void*)((char*)this + 0x360), list, 0x05529f3c, 0x05529f3d, 0x05529f3e, (char*)this + 0x208, 0xc710b6e9);
+    base->LoadProperty(list, 0x03028839, (WStrVec*)&ex, true);
+    WStr_s0042_92a0* eb = ex.b;
+    WStr_s0042_92a0* ee = ex.e;
+    mExcluded.insert(eb, ee);
+    base->LoadProperty(list, 0x03028846, &mSuffixes.v, true);
+    if (!mHasList[0]) base->LoadAll(&mChains[1], list, 0x046a3e6a, 0x046a3e6d, 0x046a3e71, mParts[0], 0x5f848353);
+    if (!mHasList[1]) base->LoadAll(&mChains[0], list, 0x04691528, 0x0469152e, 0x04691532, mParts[1], 0x21055651);
+    if (!mHasList[4]) base->LoadAll(&mChains[4], list, 0x046a3e78, 0x046a3e7d, 0x046a3e80, mParts[2], 0xe44aea33);
+    if (!mHasList[5]) base->LoadAll(&mChains[5], list, 0x046a3e86, 0x046a3e8b, 0x046a3e8e, mParts[3], 0xe7ca2d90);
+    if (!mHasList[3]) base->LoadAll(&mChains[3], list, 0x046a4ab3, 0x046a4ab7, 0x046a4abb, mParts[4], 0x9ea3031a);
+    if (!mHasList[6]) base->LoadAll(&mChains[6], list, 0x05529f2c, 0x05529f2d, 0x05529f2e, mParts[5], 0x78bddf27);
+    if (!mHasList[7]) base->LoadAll(&mChains[7], list, 0x05529f3c, 0x05529f3d, 0x05529f3e, mParts[6], 0xc710b6e9);
     ex.DoDestroyValues(eb, ee);
     SpFree(eb);
   }
@@ -2174,7 +2242,7 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
       }
       return out;
     default: {
-      const wchar_t* def = (const wchar_t*)gDefaultWStr;
+      const wchar_t* def = g_EmptyWStrObj.b;
       eastl::basic_string_s005e_cf80<wchar_t>* s = (eastl::basic_string_s005e_cf80<wchar_t>*)o;
       s->mpBegin = 0;
       s->mpEnd = 0;
@@ -2184,3 +2252,5 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
     }
   }
 }
+
+namespace SP { EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760

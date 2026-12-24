@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/RefCountTemplate.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Accessor.h"
 #include "sse_helpers.h"
@@ -22,7 +23,7 @@ static const float kOne = 1.0f;                                  // 0x01485720
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
-struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
+struct cSPUITooltipWinProc_s0063_4490_b {  // defined in Spui/SPUITooltip.cpp
     void SetText(wchar_t const*, void*, char);  // 0x00835ed0
 };
 struct UIWindowInterface;
@@ -140,7 +141,7 @@ struct EconomyPtr {                        // AddRef inline, Release out of line
 struct WinList {
     void Add(ARCv<IWinX>* p);   // 0x004b54b0 (thiscall, ret 4)
 };
-struct SimpleVectorU {
+struct UIntVecOut {
     void push_back(const unsigned int& v);   // 0x00454860 (thiscall, ret 4)
 };
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                              // 0x009512c0
@@ -158,7 +159,7 @@ struct cSPEditorBudget {
     ARCv<cSPUITooltipWinProc_s0045_75d0> mTooltip;     // +0x40
     WinList mDisplayWindows;                // +0x44
     char pad48[0x58 - 0x45];
-    SimpleVectorU mWealthHistory;           // +0x58
+    UIntVecOut mWealthHistory;           // +0x58
 
     void* AsInterface(unsigned int id);   // 0x00457950
     void  Shutdown();                     // 0x004581d0
@@ -188,18 +189,14 @@ virtual void v10();
 unsigned int ColorRGBAToU32(const float* c);  // 0x004580c0 (stays in the slice: not this object's)
 
 // ---- items of slice s00457840 begin (byte-exact, lifted machine shape) ----
-extern "C" unsigned char g_013eb394[];                 // 0x013eb394
-extern "C" unsigned char g_013eb938[];                 // 0x013eb938
-extern "C" unsigned char g_013ec458[];                 // 0x013ec458
 extern "C" unsigned char g_013ec564[];                 // 0x013ec564
 extern "C" unsigned char g_013ec574[];                 // 0x013ec574
 extern "C" unsigned char g_013ec584[];                 // 0x013ec584
 struct il2c_vc0 { virtual void s0(); virtual void s1(); };
 struct il2c_vc1 { virtual void s0(); virtual void s1(); };
 struct il2c_vc2 { virtual void s0(); virtual void s1(); virtual void s2(); };
-struct C_00425990 { void FUN_00425990(); };
-struct C_00453540 { void FUN_00453540(); };
-struct C_004b5440 { void FUN_004b5440(); };
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }  // 0x00425990, SPGonzago/_at_00420000.cpp
+struct RefVecObj { void FUN_004b5440(); };
 #pragma pack(push, 1)
 struct Fr0_00457840 {
     int v_l60;
@@ -214,6 +211,9 @@ struct Fr0_00457840 {
 };
 #pragma pack(pop)
 struct D_00457840 { void FUN_00457840(); };
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
 // ---- items of slice s00457840 end
 
 // @ 0x00457840
@@ -227,8 +227,8 @@ void D_00457840::FUN_00457840()
     fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
     }
-    ((C_00425990*)fb.v_l24)->FUN_00425990();
-    ((C_004b5440*)((int)this + 68))->FUN_004b5440();
+    ((mig_s00425240::ObjectVector*)fb.v_l24)->Free();
+    ((RefVecObj*)((int)this + 68))->FUN_004b5440();
     fb.v_l36 = (int)this + 64;
     if ((int)*(int*)(char*)fb.v_l36 != 0) {
         ((il2c_vc0*)(int)*(int*)(char*)fb.v_l36)->s1();
@@ -239,15 +239,15 @@ void D_00457840::FUN_00457840()
     }
     fb.v_l56 = (int)this + 56;
     if ((int)*(int*)(char*)fb.v_l56 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l56)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l56)->Release();
     }
     fb.v_l60 = (int)this + 52;
     if ((int)*(int*)(char*)fb.v_l60 != 0) {
         ((il2c_vc2*)(int)(int)*(int*)(char*)fb.v_l60)->s2();
     }
-    *(int*)((char*)(int)this + 8) = (int)g_013ec458;
-    *(int*)((char*)(int)this + 4) = (int)g_013eb938;
-    *(int*)(char*)(int)this = (int)g_013eb394;
+    *(int*)((char*)(int)this + 8) = (int)g_13ec458;
+    *(int*)((char*)(int)this + 4) = (int)vtbl_cEditorResource;
+    *(int*)(char*)(int)this = (int)g_13eb394;
     return;
 }
 
@@ -386,7 +386,7 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
         IWinX* tw = (IWinX*)mLayout.get()->FindWindowByID(0x6526734, true);
         if (tw) {
             mTooltip = H::RawTip().Make();
-            ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText(tooltipText, (void*)-1, 1);
+            ((cSPUITooltipWinProc_s0063_4490_b*)mTooltip.get())->SetText(tooltipText, (void*)-1, 1);
             tw->AddWinProc(mTooltip.get());
         }
     }
@@ -410,7 +410,8 @@ unsigned int ColorRGBToU32(const float* c);   // 0x00458a40 (defined below)
 struct V3_s004582b0 { float x, y, z; V3_s004582b0() {} V3_s004582b0(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
 V3_s004582b0 operator-(const V3_s004582b0& a, const V3_s004582b0& b);   // 0x0041db10
 V3_s004582b0 operator*(const V3_s004582b0& a, const float& s);          // 0x0041dca0
-V3_s004582b0& Vector3_Add(V3_s004582b0& a, const V3_s004582b0& b);      // 0x0041ddb0
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);  // 0x0041ddb0
 
 struct IWin_s004582b0 {
     virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
@@ -480,7 +481,7 @@ void Budget_s004582b0::Update(unsigned int dt) {
         mTargetColor.z = kBudgetColor[2];
     }
     float blend = SseSaturate((float)dt * 0.0015f, 1.0f);
-    Vector3_Add(mActualColor, (mTargetColor - mActualColor) * blend);
+    Vector3_Add((Vector3_s0041ddb0*)&mActualColor, (const Vector3_s0041ddb0*)&((mTargetColor - mActualColor) * blend));
     mWindows[0]->SetFillColor(ColorRGBToU32(&mActualColor.x));
     for (int j = 0; j < 5; ++j) {
         if (mWindows[j]) {
@@ -534,6 +535,9 @@ unsigned int ColorRGBToU32(const float* c)
 void cSPEditorBudget::SetTooltip(void* text)
 {
     if (text != 0) {
-        ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText((const wchar_t*)text, (void*)-1, 1);
+        ((cSPUITooltipWinProc_s0063_4490_b*)mTooltip.get())->SetText((const wchar_t*)text, (void*)-1, 1);
     }
 }
+
+// Globals this file owns
+extern "C" int g_0150c498 = 1000;   // 0x0150c498

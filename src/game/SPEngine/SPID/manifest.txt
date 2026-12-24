@@ -11,7 +11,7 @@
 ../src/game/SPEngine/SPID.cpp  ??0?$pair_s005f_7da0@V?$basic_string_s005f_7da0@_W@eastl@@VKey_s005f_7da0@ResourceMan@EA@@@eastl@@QAE@ABV?$basic_string_s005f_7da0@_W@1@ABVKey_s005f_7da0@ResourceMan@EA@@@Z  005f8690  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ??0?$pair_s005f_7da0@VKey_s005f_7da0@ResourceMan@EA@@V?$basic_string_s005f_7da0@_W@eastl@@@eastl@@QAE@ABVKey_s005f_7da0@ResourceMan@EA@@ABV?$basic_string_s005f_7da0@_W@1@@Z  005f8700  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?DoInit@?$DequeBase_s005f_7da0@UDequeEntry48@eastl@@Ucore_allocator_adapter@2@$03@eastl@@QAEXI@Z  005f8840  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPID.cpp  ??1cStringBlock9@@QAE@XZ  005f8910  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPID.cpp  ??1SystemInfoData@@QAE@XZ  005f8910  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?GetRemappedKey@cKeyMappingTable@@QAE_NABVKey_s005f_7da0@ResourceMan@EA@@PAV234@@Z  005f8a10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?GetMappedKey@cKeyMappingTable@@QAE_NABVKey_s005f_7da0@ResourceMan@EA@@PAV234@@Z  005f8a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?InvalidEditorModelKey@@YAPAUResKey@@PAU1@I@Z  0068c700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -22,7 +22,8 @@
 ../src/game/SPEngine/SPID.cpp  ?SPNameFromKeyA@@YAXPBUResKey@@PAXPBD@Z  0068d290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?SPNameFromKeyW@@YAXPBUResKey@@PAXPB_W@Z  0068d0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?GetExplicitIdStartA@@YAPADPAD0EE@Z  0068c820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPID.cpp  ?reserve@PackText_0068d480@@QAEXI@Z  0068d480  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPID.cpp  ?grow@PackText_0068d480@@QAEXI@Z  0068d480  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?SetKeyKind@@YAXPAUResKey@@EE@Z  0068c6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?swap@PackText_0068d480@@QAEXAAU1@@Z  0068d1c0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?SPKeyFromNameW@@YA_NPAVKey@ResourceMan@EA@@PB_WII@Z  0068d840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPID.cpp  ?SPKeyFromName@@YA_NPAUResKey@@PBDII@Z  0068d5a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

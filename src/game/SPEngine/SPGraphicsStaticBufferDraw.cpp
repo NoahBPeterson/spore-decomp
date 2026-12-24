@@ -19,6 +19,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cStaticBufferDraw.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/VertexBuffer.h"
 using rw::graphics::CompiledState;
 #include <math.h>
 #include <stdlib.h>
@@ -37,7 +38,7 @@ struct cStaticBufferDraw;
 extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 struct SingletonBaseStub {
     SingletonBaseStub(cStaticBufferDraw* p) { gStaticBufferDraw = p; }
-    ~SingletonBaseStub();
+    ~SingletonBaseStub() { gStaticBufferDraw = 0; }
 };
 struct cStaticBufferDraw : SingletonBaseStub {
     int mStaticBuffer;       // +0x00
@@ -57,10 +58,11 @@ struct cStaticBufferDraw : SingletonBaseStub {
     char _pad34[12];
     char mField40;
     char _pad41[3];
-    int mVertexDesc;         // +0x44
 
-    cStaticBufferDraw();
-    void SetVertexFormat(int fmt);
+    __declspec(noinline) cStaticBufferDraw();
+    static void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line)
+    { return ::operator new[](size, pName, flags, debugFlags, pFile, line); }
+    static void operator delete(void* p, const char*, int, unsigned, const char*, int) { ::operator delete[](p); }
     static void sInstanceReset();
 };
 cStaticBufferDraw* gStaticBufferDraw;
@@ -81,7 +83,6 @@ extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 
 struct VertexBufferRaw {
-    void Unlock();   // 0x011f36a0 (thiscall)
     void* Lock(unsigned flags, unsigned offset, unsigned size);   // 0x011f3620 (thiscall, ret 12)
 };
 struct IndexBufferRaw {
@@ -102,44 +103,54 @@ struct MeshVector {
   MeshElement* mpEnd;       // +0x04
   MeshElement* mpCapacity;  // +0x08
 
+  u32          mAllocator[2];
+
   MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~MeshVector() { if (mpBegin) operator delete[](mpBegin); }
+  ~MeshVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
   void grow(MeshElement* at, MeshElement* src);  // 0x007a44b0
   void push_back(MeshElement* src);              // 0x007a4600
   bool empty() const { return mpBegin == mpEnd; }
   MeshElement& back() { return *(mpEnd - 1); }
 };
 struct cStaticBufferRefCount {
-  virtual void sb00();  // +0x00
-  virtual void sb01();  // +0x04
+  virtual void Slot0() = 0;  // +0x00
+  virtual void AddRef() = 0;  // +0x04
   u32         mUnk04;             // +0x04
   cStaticBufferRefCount() : mUnk04(0) {}
   ~cStaticBufferRefCount() {}
 };
-struct cStaticBufferVectorA {
-  u32         mUnk08;             // +0x08  element count of vector A
-  u32         mUnk0c;             // +0x0c  vector A data pointer
-  u32         mUnk10;             // +0x10  pending cursor
-  u32         mUnk14;             // +0x14
-  u32         mUnk18;             // +0x18
-  cStaticBufferVectorA() : mUnk08(0), mUnk0c(0), mUnk10(0) {}
-  ~cStaticBufferVectorA() { if (mUnk0c) operator delete[]((void*)mUnk0c); }
+// A list of vertex or index buffers (eastl::vector; 0x006ec4a0 is its DoInsertValue).
+struct BufferPointerList {
+  u32* mpBegin;
+  u32* mpEnd;
+  u32* mpCapacity;
+  u32  mAllocator[2];
+  BufferPointerList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~BufferPointerList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  u32& operator[](int i) { return mpBegin[i]; }
+  void push_back(const u32& value)
+  {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) u32(value);
+    else
+      ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
+  }
 };
 struct cStaticBuffer : cStaticBufferRefCount {
-  virtual void sb00();  // +0x00
-  virtual void sb01();  // +0x04  scalar deleting destructor
+  virtual void Slot0();   // +0x00
+  virtual void AddRef();  // +0x04
 
-  cStaticBufferVectorA mVecA;     // +0x08 .. +0x18
-  MeshVector  mVertexBuffers;     // +0x1c .. +0x24
-  u32         mUnk28;             // +0x28
-  u32         mUnk2c;             // +0x2c  vector B data pointer
-  MeshVector  mDrawVector;        // +0x30 .. +0x38
-  u32         mUnk3c;             // +0x3c
-  u32         mUnk40;             // +0x40  pending-cursor flag byte
+  BufferPointerList mVertexBuffers;  // +0x08
+  BufferPointerList mIndexBuffers;   // +0x1c
+  MeshVector  mDrawCalls;            // +0x30
   u32         mUnk44;             // +0x44
   u32         mUnk48;             // +0x48
 
-  cStaticBuffer(u32 param_1, u32 param_2);         // 0x007a4380
+  __declspec(noinline) cStaticBuffer(u32 param_1, u32 param_2);  // 0x007a4380
+  void SetVertexFormat(int fmt);                   // 0x007a3ce0
+  static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+  static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
   u32  GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride);  // 0x007a47c0
@@ -150,11 +161,10 @@ struct cStaticBufferDraw_s007a_41c0 {
 
   void Ctor(u32 param_1, u32 param_2, u32 param_3, u32 count);  // 0x007a4420
 };
-extern cStaticBufferDraw_s007a_41c0* g_pStaticBufferDraw;  // 0x15ddc84
 // ---- items of slice s007a41c0 end
 
 // @ 0x007a3ce0
-void cStaticBufferDraw::SetVertexFormat(int fmt)
+void cStaticBuffer::SetVertexFormat(int fmt)
 {
     if (gVertexFormatsDirty) {
         gVertexFormatsDirty = 0;
@@ -171,24 +181,26 @@ void cStaticBufferDraw::SetVertexFormat(int fmt)
         gVertexFormats[10] = FUN_007c3af0("V3FC4BT2FT2FT2F");
         gVertexFormats[11] = FUN_007c3af0("V4FN4FC4BC4BT4B");
     }
-    mVertexDesc = gVertexFormats[fmt];
+    mUnk44 = gVertexFormats[fmt];
 }
 
 // ---- items of slice s007a3260 begin (moved with 0x007a3de0 / 0x007a3df0 / 0x007a3e60)
-extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
-extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
-extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
-extern int gCurVertexDesc;          // 0x016f65a0
-extern unsigned gDirtyFlags;        // 0x016f9110
+void GlobalState_D3D9Sync(void);                              // 0x011f21a0
+struct VertexDescriptor_s011f21a0 {
+    static int AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);  // 0x011f2e70
+};
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);  // 0x011f2bc0
 extern int gCurIndexBuffer;         // 0x016f8afc
 extern int gRendererArg;            // 0x016079a0
 struct ShaderData;
-extern "C" void __cdecl SetShaderData(ShaderData* sd);        // 0x00777b50
-struct D3DDevice { void** vt; };
-typedef long (__stdcall* DrawPrimFn)(D3DDevice*, int type, int start, int count);
-typedef long (__stdcall* DrawIdxFn)(D3DDevice*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
-typedef long (__stdcall* SetStreamFn)(D3DDevice*, int stream, int vb, int offset, int stride);
-typedef long (__stdcall* SetIndicesFn)(D3DDevice*, int ib);
+namespace rw { namespace graphics { class EmbeddedState; } }
+namespace SP { void SetShaderData(rw::graphics::EmbeddedState* state); }  // 0x00777b50
+struct IDirect3DDevice9 { void** vt; };
+typedef long (__stdcall* DrawPrimFn)(IDirect3DDevice9*, int type, int start, int count);
+typedef long (__stdcall* DrawIdxFn)(IDirect3DDevice9*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
+typedef long (__stdcall* SetStreamFn)(IDirect3DDevice9*, int stream, int vb, int offset, int stride);
+typedef long (__stdcall* SetIndicesFn)(IDirect3DDevice9*, int ib);
 struct Stream { int vb; int offset; int stride; };
 struct DrawStats { char _pad[0x20]; int mVerts; int mTris; int mBatches; };
 struct RendererFns { char _pad[0x14]; int (__cdecl* IsReady)(int); };
@@ -218,7 +230,7 @@ extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
 extern "C" RendererFns* gRendererFns;   // 0x016f6568
 extern IndexInfo* gDefaultIndexSet; // 0x016079a4
-extern D3DDevice* gDevice;          // 0x016f89d0
+extern IDirect3DDevice9* g_d3dDevice;      // 0x016f89d0
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void __fastcall FUN_006de2a0(void* self);          // base-class setup (SingletonBaseStub)
@@ -247,27 +259,29 @@ cStaticBufferDraw::cStaticBufferDraw()
     mField40 = 0;
     FUN_006de2a0(this);
 }
+extern unsigned int g_softStateUpdated;
+extern "C" void* g_vertexDescriptor;
 
 // @ 0x007a3e60
 void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
 {
     if (sd) {
         pushShaderDataNull();
-        SetShaderData(sd);
+        SP::SetShaderData((rw::graphics::EmbeddedState*)sd);
         ((CompiledState*)sd)->Dispatch();
-        D3D9Sync();
+        GlobalState_D3D9Sync();
     }
     int desc = *(int*)((char*)this + 0x44);
-    if (!gCurVertexDesc || !VertexDescriptorAreEqual(gCurVertexDesc, desc))
-        gDirtyFlags |= 0x100000;
-    gCurVertexDesc = desc;
-    FUN_011f2bc0(desc);
+    if (!(*(int*)&g_vertexDescriptor) || !VertexDescriptor_s011f21a0::AreEqual(*(const VertexDescriptor_s011f21a0*)g_vertexDescriptor, *(const VertexDescriptor_s011f21a0*)desc))
+        g_softStateUpdated |= 0x100000;
+    (*(int*)&g_vertexDescriptor) = desc;
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)desc);
     int (__cdecl* isReady)(int) = gRendererFns->IsReady;
     if (!isReady(gRendererArg))
         return;
 
-    D3DDevice* dev = gDevice;
-    gDirtyFlags = 0;
+    IDirect3DDevice9* dev = g_d3dDevice;
+    g_softStateUpdated = 0;
     for (int stream = 1; stream < 4; ++stream) {
         Stream* s = &gStreams[stream - 1];
         if (s->vb) {
@@ -352,52 +366,34 @@ void __fastcall FreeArrayBlock(void** pp)
         operator delete[](p);
 }
 
-// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0); the placement
-// delete gives the expression its unwind state.
-struct cStaticBufferDrawNew_7a41c0 {
-  char mData[0x44];
-  cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
-  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
-};
-
+// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0).
 // @ 0x007a41c0
 void __cdecl FUN_007a41c0(void* param_1)
 {
   (void)param_1;
-  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDrawNew_7a41c0();
+  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDraw();
 }
 
 // @ 0x007a4220
 cStaticBuffer::~cStaticBuffer()
 {
-  int nVertex = (int)(mVertexBuffers.mpEnd - mVertexBuffers.mpBegin);
-  for (int i = 0; i < nVertex; ++i) {
-    if (mVertexBuffers.mpBegin[i].v0 != 0) {
-      DestroyVertexBufferEntry((void*)mVertexBuffers.mpBegin[i].v0);
-    }
-    mVertexBuffers.mpBegin[i].v0 = 0;
+  mUnk44 = 0;
+  for (int i = 0, count = mVertexBuffers.size(); i < count; ++i) {
+    if (mVertexBuffers[i])
+      DestroyVertexBufferEntry((void*)mVertexBuffers[i]);
+    mVertexBuffers[i] = 0;
   }
-  int nIndex = (int)(mDrawVector.mpBegin - mVertexBuffers.mpBegin);
-  for (int i = 0; i < nIndex; ++i) {
-    if (mDrawVector.mpBegin[i].v0 != 0) {
-      DestroyIndexBufferEntry((void*)mDrawVector.mpBegin[i].v0);
-    }
-    mDrawVector.mpBegin[i].v0 = 0;
-  }
-  if (mDrawVector.mpCapacity != 0) {
-    operator delete[](mDrawVector.mpCapacity);
-  }
-  if (mVertexBuffers.mpBegin != 0) {
-    operator delete[](mVertexBuffers.mpBegin);
+  for (int i = 0, count = mIndexBuffers.size(); i < count; ++i) {
+    if (mIndexBuffers[i])
+      DestroyIndexBufferEntry((void*)mIndexBuffers[i]);
+    mIndexBuffers[i] = 0;
   }
 }
 
 void FUN_006de350(void);
 struct cStaticBufferDrawHolder;
-extern cStaticBufferDrawHolder* g_pStaticBufferDrawHolder;  // 0x15ddc84
 struct cStaticBufferDrawSlot {
-  ~cStaticBufferDrawSlot() { g_pStaticBufferDrawHolder = 0; }
+  ~cStaticBufferDrawSlot() { gStaticBufferDraw = 0; }
 };
 struct cStaticBufferDrawHolder {
   cStaticBufferDrawSlot mSlot;
@@ -408,7 +404,7 @@ struct cStaticBufferDrawHolder {
 // @ 0x007a4320
 void __cdecl FUN_007a4320()
 {
-  delete g_pStaticBufferDrawHolder;
+  delete (cStaticBufferDrawHolder*)gStaticBufferDraw;
 }
 
 // @ 0x007a4380
@@ -416,19 +412,11 @@ cStaticBuffer::cStaticBuffer(u32 param_1, u32 param_2)
 {
   mUnk44 = 0;
   mUnk48 = param_1;
-  ((cStaticBufferDraw*)this)->SetVertexFormat((int)param_2);
+  SetVertexFormat((int)param_2);
 }
 
-struct StaticBuffer_007a4420 {
-    int mData[0x12];   // +0x04
-    StaticBuffer_007a4420(u32 format, u32 size);   // 0x007a4380
-    virtual void Slot0();
-    virtual void AddRef();   // +0x04
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
-};
 struct StaticBufferDraw_007a4420 {
-    StaticBuffer_007a4420* mpBuffer;   // +0x00
+    cStaticBuffer* mpBuffer;   // +0x00
     u32 mnCount;   // +0x04
 };
 // @ 0x007a4420
@@ -436,7 +424,7 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
 {
     StaticBufferDraw_007a4420* const self = (StaticBufferDraw_007a4420*)this;
     self->mnCount = (int)count > 0 ? count : 0;
-    self->mpBuffer = new ("Graphics/StaticBufferDraw") StaticBuffer_007a4420(param_2, param_3);
+    self->mpBuffer = new ("Graphics/StaticBufferDraw") cStaticBuffer(param_2, param_3);
     self->mpBuffer->AddRef();
 }
 
@@ -521,7 +509,7 @@ void cStaticBuffer::SnapshotPending()
 {
   cStaticBufferDraw* const draw = gStaticBufferDraw;
   MeshElement range;
-  const u32 vbIndex = (u32)((int)(mVecA.mUnk0c - mVecA.mUnk08) >> 2);
+  const u32 vbIndex = (u32)mVertexBuffers.size();
   const int vertexStart = draw->mField14;
   const int vertexCount = draw->mField10 - vertexStart;
   range.v0 = vbIndex;
@@ -530,7 +518,7 @@ void cStaticBuffer::SnapshotPending()
   int ibIndex;
   int indexCount;
   if (draw->mField40) {
-    ibIndex = (int)((u32)mVertexBuffers.mpEnd - (u32)mVertexBuffers.mpBegin) >> 2;
+    ibIndex = mIndexBuffers.size();
     range.v4 = draw->mField30;
     indexCount = draw->mField2c - draw->mField30;
   } else {
@@ -547,30 +535,17 @@ void cStaticBuffer::SnapshotPending()
 
   if (vertexCount != 0 && (ibIndex < 0 || indexCount != 0)) {
     // Extend the previous run when it is in the same vertex buffer and neither uses an index buffer.
-    if (!mDrawVector.empty() && ibIndex == -1) {
-      MeshElement& back = mDrawVector.back();
+    if (!mDrawCalls.empty() && ibIndex == -1) {
+      MeshElement& back = mDrawCalls.back();
       if (back.v0 == vbIndex && back.v3 == (u32)ibIndex) {
         back.v2 += vertexCount;
         return;
       }
     }
-    mDrawVector.push_back(&range);
+    mDrawCalls.push_back(&range);
   }
 }
 
-// eastl::vector<buffer*>::push_back as the two retention vectors use it (DoInsertValue is 0x006ec4a0).
-struct BufferPtrVector_7a4710 {
-  u32* mpBegin;
-  u32* mpEnd;
-  u32* mpCapacity;
-  void push_back(const u32& value)
-  {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) u32(value);
-    else
-      ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
-  }
-};
 // @ 0x007a4710
 void cStaticBuffer::Flush()
 {
@@ -578,8 +553,8 @@ void cStaticBuffer::Flush()
   if (draw->mField20 || draw->mField40)
     SnapshotPending();
   if (draw->mField0c != 0) {
-    ((VertexBufferRaw*)draw->mField0c)->Unlock();
-    ((BufferPtrVector_7a4710*)&mVecA)->push_back((u32&)draw->mField0c);
+    ((rw::graphics::VertexBuffer*)draw->mField0c)->Unlock();
+    mVertexBuffers.push_back((u32&)draw->mField0c);
     draw->mField0c = 0;
     draw->mField14 = 0;
     draw->mField10 = 0;
@@ -587,7 +562,7 @@ void cStaticBuffer::Flush()
   }
   if (draw->mField28 != 0) {
     ((IndexBufferRaw*)draw->mField28)->Unlock(draw->_pad34);
-    ((BufferPtrVector_7a4710*)&mVertexBuffers)->push_back((u32&)draw->mField28);
+    mIndexBuffers.push_back((u32&)draw->mField28);
     draw->mField28 = 0;
     draw->mField30 = 0;
     draw->mField2c = 0;
@@ -595,32 +570,46 @@ void cStaticBuffer::Flush()
   }
 }
 
+// The shared draw object's fields that GetVertexBuffer works on.
+struct StaticBufferDrawState {
+  u32 mUnk00;
+  u32 mUnk04;
+  u32 mUnk08;   // vertex count of the pending buffer
+  u32 mUnk0c;   // pending vertex buffer
+  u32 mUnk10;   // pending cursor
+  u32 mUnk14;
+  u32 mUnk18;   // vertex stride
+  u32 mUnk1c[3];
+  u32 mUnk28;   // locked vertices
+  u32 mUnk2c[5];
+  u32 mUnk40;   // pending-cursor flag byte
+};
 // @ 0x007a47c0
 u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride)
 {
-  cStaticBuffer* const s = &g_pStaticBufferDraw->buffer;
+  StaticBufferDrawState* const s = (StaticBufferDrawState*)gStaticBufferDraw;
   u32 have = s->mUnk04;   // currently reserved capacity
   u32 want = numVertices;
-  if ((int)s->mVecA.mUnk08 < (int)(s->mVecA.mUnk10 + numVertices)) {
+  if ((int)s->mUnk08 < (int)(s->mUnk10 + numVertices)) {
     if ((int)have >= 1) {
-      u32 room = s->mVecA.mUnk08 - s->mVecA.mUnk10;
+      u32 room = s->mUnk08 - s->mUnk10;
       if ((int)room < 0x31) {
         Flush();
         want = numVertices;
       }
     }
   }
-  if (s->mVecA.mUnk0c == 0) {
+  if (s->mUnk0c == 0) {
     if ((mUnk04 == 3) && (0x1ff8 < (int)want)) {
       want = 0x1ff8;
     }
     if ((int)have <= (int)want) {
       have = want;
     }
-    s->mVecA.mUnk08 = have;
+    s->mUnk08 = have;
     u32* const vb = (u32*)FUN_00762b70(mUnk44, have, 0, 0);
-    s->mVecA.mUnk0c = (u32)vb;
-    u32 stride = s->mVecA.mUnk08;
+    s->mUnk0c = (u32)vb;
+    u32 stride = s->mUnk08;
     if (stride == 0) {
       stride = vb[3];
     }
@@ -629,9 +618,9 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
     if (u == 0) {
       want = 0;
     } else {
-      s->mVecA.mUnk10 = 0;
-      s->mVecA.mUnk14 = 0;
-      s->mVecA.mUnk18 = (u32)*(u8*)(*(u32*)s->mVecA.mUnk0c + 0xf);
+      s->mUnk10 = 0;
+      s->mUnk14 = 0;
+      s->mUnk18 = (u32)*(u8*)(*(u32*)s->mUnk0c + 0xf);
       s->mUnk28 = (u32)u;
     }
   }
@@ -649,9 +638,9 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
     default:
       break;
   }
-  *outStride = s->mVecA.mUnk18;
-  *outCount = s->mVecA.mUnk10 * s->mVecA.mUnk18 + s->mUnk28;
-  s->mVecA.mUnk10 += want;
+  *outStride = s->mUnk18;
+  *outCount = s->mUnk10 * s->mUnk18 + s->mUnk28;
+  s->mUnk10 += want;
   s->mUnk40 = 1;
   return want;
 }

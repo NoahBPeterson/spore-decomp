@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+extern wchar_t gEmptyString16[];
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -31,7 +32,7 @@ namespace eastl {
 extern char gEmptyString8[2];
 }
 namespace eastl {
-extern wchar_t gEmptyString16[2];
+
 }
 namespace eastl {
 inline const char* GetEmptyString(char) { return gEmptyString8; }

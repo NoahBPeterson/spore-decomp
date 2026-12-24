@@ -16,6 +16,7 @@ using SP::cStar;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPSimulatorSpaceGame;
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
@@ -129,7 +130,7 @@ char BigCatQuery(void* pA, void* pB);
 // ---- items of slice s0102be20 end
 
 // ---- items of slice s0102f0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_0;        // 0x01485378
+extern const float g_zero;        // 0x01485378
 int g_ProtoKeys[7] = { -1712771323, 1312782199, 1203833171, 1925484929, 546349339, -1139785242, -1051290150 };                         // 0x015b7600
 typedef unsigned int uint;
 struct GetsProperty {
@@ -146,13 +147,13 @@ virtual void q7();
 };
 struct cEmpire;
 template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }   // eastl::min
-struct EmpireMoney { int FUN_00c30cb0(); };  // 0x00c30cb0, the empire's money (+0xd0)
+struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };  // 0x00c30cb0, the empire's money (+0xd0)
 struct InvMeter {
     char  pad[0x7f4];
     float mfCurrent;                        // +0x7f4
     float mfMax;                            // +0x7f8
 };
-void*     GetUFOSimulator();                // 0x00ffbe50
+namespace SP { void* GetUFOSimulator(); }
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
 };
@@ -166,7 +167,7 @@ struct cEmpire {
 extern "C" void* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...);                    // 0x00c31730
 extern "C" bool  __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...);    // 0x00c31bc0
 __declspec(noinline) bool cEmpire::CanContact(cEmpire* other) { return FUN_00c31bc0(this, 0, other); }  // 0x00c31bc0
-int  GetActivePlanetRecord();               // 0x010212a0
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }   // 0x010212a0
 struct Triple { uint a, b, c; };                        // 12-byte value, the cached "layout"
 struct VtableProto {
 virtual void p00();
@@ -266,10 +267,7 @@ struct KeyMap {
     Triple* Get(uint key);                   // 0x00bf9700  find-or-insert, returns &value
     void    Set(uint key, const Triple& v);  // 0x00bf4a60
 };
-void*          ConfigManager();                        // 0x00401010
-struct cAppPropertyList {
-};
-extern cAppPropertyList* gAppProperties;               // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct Vec3_s00bf_4170 { float mX, mY, mZ; };                                  // from _at_00bf0000.cpp
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);  // 0x00bf4a60
 struct cSPSpaceEconomyTuning {
@@ -408,7 +406,7 @@ public:
 // @ 0x0102f340
 void cSlotPool_s0102_f0d0::f0102f340()
 {
-    bool desc = ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x60476f2);
+    bool desc = SP::sAppProperties->BoolProp(0x60476f2);
     KeyMap set;
     uint want = ((uint)mSlotMask + 1) & ~(uint)mSlotMask & 7;
     if (want != 0) {
@@ -421,14 +419,14 @@ void cSlotPool_s0102_f0d0::f0102f340()
         for (int i = 0; i < 0x1c; i += 4) {
             Triple* t = set.Get(g_ProtoKeys[i / 4]);
             e->a = t->a; e->b = t->b; e->c = t->c;
-            if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+            if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
                 mTaken5[idx] |= (int)bit;
-                if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+                if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                     struct { uint id; unsigned short a, b; } tag;
                     tag.id = 0x12375893;
                     tag.a = 0;
                     tag.b = 7;
-                    ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                    ((VtableCfg*)GetSetting1())->c4c(e, &tag);
                 }
             }
             ++e;
@@ -448,7 +446,7 @@ void cSlotPool_s0102_f0d0::f0102f340()
 // @ 0x0102f4a0
 void cSlotPool_s0102_f0d0::f0102f4a0()
 {
-    bool desc = ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x60476f2);
+    bool desc = SP::sAppProperties->BoolProp(0x60476f2);
     KeyMap set;
     uint want = ((uint)mCacheMask + 1) & ~(uint)mCacheMask & 7;
     if (want != 0) {
@@ -458,14 +456,14 @@ void cSlotPool_s0102_f0d0::f0102f4a0()
         Triple* e = &mSlots[idx];
         mTaken[idx] = 0;
         ApplyFilterConstraints(e, 0);
-        if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+        if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
             mTaken[idx] = 1;
-            if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+            if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                 struct { uint id; unsigned short a, b; } tag;
                 tag.id = 0x12375893;
                 tag.a = 0;
                 tag.b = 6;
-                ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                ((VtableCfg*)GetSetting1())->c4c(e, &tag);
             }
         }
         mCacheMask |= (int)want;
@@ -478,8 +476,8 @@ extern "C" int f0102f820(cEmpire* e) throw(...)
 {
     cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     if (e == player) {
-        int home = (int)cEmpireGetHomePlanet(player);
-        return GetActivePlanetRecord() != home ? 1 : 0;
+        SP::cPlanetRecord* home = (SP::cPlanetRecord*)cEmpireGetHomePlanet(player);
+        return SP::GetActivePlanetRecord() != home ? 1 : 0;
     }
     if (e->CanContact(player))
         return 2;
@@ -512,11 +510,11 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
     SP::GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
     if (count > 0)
         price = data[Min(count - 1, f0102f820(e))];
-    InvMeter* inv = (InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    InvMeter* inv = (InvMeter*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
     float amount = inv->mfMax - inv->mfCurrent;
     int   cost = SseCeilToInt(amount * price);
-    if (price > g_0) {
-        amount = Min(amount, (float)Min(cost, ((EmpireMoney*)SP::GetPlayerEmpire())->FUN_00c30cb0()) / price);
+    if (price > g_zero) {
+        amount = Min(amount, (float)Min(cost, ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0()) / price);
         cost = SseCeilToInt(amount * price);
     }
     if (out)

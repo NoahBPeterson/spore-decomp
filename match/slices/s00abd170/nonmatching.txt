@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00abd1f0  41  effect option flags: original writes the a/c params in reverse order, uses movzx (not mov+shl) and returns the last shift result in eax; equiv FAIL (eax differs on 5/7 inputs)
-00abd300  104  list walk + vcall(0x2c): original spills the list/count into separate stack slots, ours keeps them in registers; equiv WEAK (365 valid, 32.8% coverage)
 00abd6f0  393  effect update: overall control flow matches but the entry test emits jmp+comiss ordering differences; equiv FAIL (xmm1 clobber on 5/6 inputs)
 00abdbb0  943  effect sample/emit: curve sampling, floor, table lerp and attenuation scheduling all differ; equiv FAIL (5/5 mismatch, first call arg)

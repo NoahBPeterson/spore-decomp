@@ -540,7 +540,23 @@ struct HTIterator {
     HTNode* mpNode;
     HTNode** mpBucket;
     HTIterator() {}
+    explicit HTIterator(HTNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
     HTIterator(const HTIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    HTIterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    bool operator!=(const HTIterator& o) const { return mpNode != o.mpNode; }
 };   // 8-byte hashtable iterator
 struct HT {                     // the hashtable object (embedded at PFIndexModifiable+0x28)
     char       d00[4];
@@ -552,6 +568,15 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     unsigned   mnNextResize;    // +0x18
     void*      mpCoreAllocator; // +0x1c
     unsigned   mnFlags;         // +0x20
+
+    HTIterator begin()
+    {
+        HTIterator it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    HTIterator end() { return HTIterator(mpBucketArray + mnBucketCount); }
 
     void find(void* out, const void* key);                    // 0x8db3d0
     void* InsertUnique(void* out, const void* val, unsigned flags); // 0x8db450
@@ -656,6 +681,8 @@ virtual void v15();
 virtual void v16();
 virtual void v17();
     virtual IAllocator* GetAllocator();         // +0x48
+    char mPad04[0xc];
+    IAllocator* mpAllocator;                    // +0x10
     bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
     bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
     bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
@@ -690,10 +717,10 @@ virtual void f03();
     virtual bool Close();                       // +0x18 0x00931a70
     virtual void f07();                         // +0x1c
     virtual bool f08(int n);                    // +0x20
-    virtual int  f09();                         // +0x24
+    virtual int  f09(int n);                    // +0x24
     virtual void f10(int a, int b);             // +0x28
     virtual void f11();                         // +0x2c
-    virtual int  f12();                         // +0x30
+    virtual int  f12(void* buf, int n);         // +0x30
     virtual void f13();                         // +0x34
     virtual bool f14();                         // +0x38
     virtual void f15();                         // +0x3c
@@ -707,10 +734,20 @@ struct PFRecordRead {
     union {
         char raw[0x70];
         struct {
-            uint32_t mPadding00[12];
+            uint32_t mPadding00[6];
+            DatabasePackedFile_s008d_c1a0* mpParent;    // +0x18
+            uint32_t mPadding1c[4];
+            uint32_t mStream2c;                         // +0x2c  an EA::IO::MemoryStream
             void* mpBuffer30;
-            uint32_t mPadding34[13];
-            unsigned char mState68;
+            uint32_t mPadding34[7];
+            uint32_t mLocation;                         // +0x50
+            uint32_t mCompressedSize;                   // +0x54
+            uint32_t mUncompressedSize;                 // +0x58
+            uint16_t mCompression;                      // +0x5c
+            uint16_t mFlags5e;                          // +0x5e
+            uint32_t mPadding60;
+            uint32_t mDataSize;                         // +0x64
+            volatile unsigned char mState68;
             unsigned char mTail69[7];
         };
     };
@@ -929,10 +966,7 @@ void EA::ResourceMan::DatabasePackedFile::DestroyIndex(EA::ResourceMan::PFIndex 
 void EA::ResourceMan::DatabasePackedFile::MakeIndexModifiable()
 {
     mMutex.Lock(EA::Thread::kTimeoutNone);
-    if (mpIndex && mpIndex->IsModifiable()) {
-        mMutex.Unlock();
-        return;
-    }
+    if (!(mpIndex && mpIndex->IsModifiable()))
     {
         PFIndex* newIdx = CreateIndex(3);
         if (mpIndex) {
@@ -1340,20 +1374,23 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
 // @ 0x008d8e20
 bool EA::ResourceMan::DatabasePackedFile::WriteEmptyHeaderRecord()
 {
-    for (int i = 0; i < 10; ++i)
-        ((uint32_t *)&mHeader)[i] = 0;
+    memset(&mHeader, 0, sizeof(mHeader));
     mHeader.mnUserVersionMajor = mnUserVersionMajor;
     mHeader.mnUserVersionMinor = mnUserVersionMinor;
-    for (int i = 2; i < 10; ++i)
-        ((uint32_t *)&mHeader)[i] = 0;
+    mHeader.mnCreationTime = 0;
+    mHeader.mnUpdatedTime = 0;
+    mHeader.mnIndexRecordType = 0;
+    mHeader.mnIndexRecordEntryCount = 0;
+    mHeader.mnIndexRecordPosition = 0;
+    mHeader.mnIndexRecordSize = 0;
     mbHeaderHasChanged = true;
-    uint32_t r = (uint32_t)WriteHeaderRecord();
-    if ((char)r != 0) {
+    bool bResult = WriteHeaderRecord();
+    if (bResult) {
         if (mpMemoryLocation)
-            return r & 0xffffff00u;
-        r = (uint32_t)mpStream.mpObject->SetSize(0x60);
+            return false;
+        bResult = mpStream->SetSize(0x60);
     }
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8ee0
@@ -1438,10 +1475,10 @@ bool EA::ResourceMan::DatabasePackedFile::WriteFileSpan(void const * dst, long p
     bool r;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2)) {
         if (InternalSetPosition(mnFileStartingOffset + pos)) {
-            if (mpMemoryLocation == 0)
-                r = mpStream.mpObject->Write(dst, size);
-            else
+            if (mpMemoryLocation != 0)
                 r = false;
+            else
+                r = mpStream.mpObject->Write(dst, size);
             mFileMutex.Unlock();
             return r;
         }
@@ -1469,19 +1506,20 @@ bool EA::ResourceMan::DatabasePackedFile::ReadRecordRaw(EA::ResourceMan::Key con
 // @ 0x008d91e0
 bool EA::ResourceMan::DatabasePackedFile::CompressData(void const * src, unsigned int size, void *& ppOut, unsigned int & pOutSize, unsigned short & pFlags)
 {
-    bool bAlloc = (ppOut == 0);
-    if (size - 1 <= 0x26259fe) {
+    bool result = false;
+    const bool bAlloc = (ppOut == 0);
+    if (size > 0 && size <= 39999999) {
         EA::CompressionRefpack rp;
         pFlags = 0xffff;
-        unsigned n = rp.CompressData(src, size, 0, 0, 1);
-        if (bAlloc && n) {
+        const unsigned n = rp.CompressData(src, size, 0, 0, 1);
+        if (bAlloc && n != 0) {
             pOutSize = n;
             ppOut = mpAllocator->Alloc(n, kStrPackedRecord, 0);
         }
         if (ppOut) {
-            n = rp.CompressData(src, size, ppOut, pOutSize, (size > 250000) + 1);
-            pOutSize = n;
-            if (n != 0xffffffff)
+            const unsigned nCompressed = rp.CompressData(src, size, ppOut, pOutSize, (size > 250000) + 1);
+            pOutSize = nCompressed;
+            if (nCompressed != 0xffffffff)
                 return true;
             pOutSize = 0;
             if (bAlloc && ppOut) {
@@ -1496,15 +1534,15 @@ bool EA::ResourceMan::DatabasePackedFile::CompressData(void const * src, unsigne
         void* p = mpAllocator->Alloc(size, kStrPackedRecord, 0);
         ppOut = p;
         memcpy(p, src, size);
-        return true;
-    }
-    if (size <= pOutSize) {
+        result = true;
+    } else if (pOutSize >= size) {
         pOutSize = size;
         memcpy(ppOut, src, size);
-        return true;
+        result = true;
+    } else {
+        pOutSize = 0;
     }
-    pOutSize = 0;
-    return false;
+    return result;
 }
 
 // @ 0x008d9320
@@ -1598,58 +1636,54 @@ int DatabasePackedFile::GetOpenCount(const Key* key)
 // @ 0x008d95f0
 bool DatabasePackedFile::WriteIndexRecord()
 {
-    bool ok = true;
+    bool result = true;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2) && mbIndexHasChanged) {
-        int size = mpIndex->GetSize();
+        const int size = mpIndex->GetSize();
         void* buf = 0;
         int len = 0;
-        if (!mpIndex->Serialize(&buf, &len, size, 1))
-            return false;
-        int oldSize = (int)mHeaderBlock.f[9];
-        mbFlag330 = true;
-        if (len == 0) {
-            ok = ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), oldSize, 0);
-            mHeaderBlock.f[9] = 0;
-            IdxPos() = 0;
-            mHeaderBlock.f[8] = 0;
-        } else {
-            mHeaderBlock.f[8] = size;
-            mHeaderBlock.f[9] = len;
-            bool relocated = true;
-            if (len != oldSize || (mActive.mExtent & 0x10)) {
-                ok = ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), oldSize, 0);
-                if (!ok) {
-                    relocated = false;
-                } else {
-                    long pos = 0;
-                    IdxPos() = 0;
-                    ok = ((EA::ResourceMan::DatabasePackedFile*)this)->AllocateSpace(pos, mHeaderBlock.f[9]);
-                    IdxPos() = pos;
-                    if (!ok) {
-                        mHeaderBlock.f[8] = 0;
+        result = mpIndex->Serialize(&buf, &len, size, 1);
+        if (result) {
+            const int oldSize = (int)mHeaderBlock.f[9];
+            mbFlag330 = true;
+            if (len == 0) {
+                result = ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), oldSize, 0);
+                mHeaderBlock.f[8] = 0;
+                IdxPos() = 0;
+                mHeaderBlock.f[9] = 0;
+            } else {
+                mHeaderBlock.f[8] = size;
+                mHeaderBlock.f[9] = len;
+                if (len != oldSize || (mActive.mExtent & 0x10)) {
+                    result = ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), oldSize, 0);
+                    if (result) {
                         IdxPos() = 0;
-                        mHeaderBlock.f[9] = 0;
-                        relocated = false;
+                        long pos = 0;
+                        result = ((EA::ResourceMan::DatabasePackedFile*)this)->AllocateSpace(pos, mHeaderBlock.f[9]);
+                        IdxPos() = pos;
+                        if (!result) {
+                            mHeaderBlock.f[8] = 0;
+                            IdxPos() = 0;
+                            mHeaderBlock.f[9] = 0;
+                        }
                     }
                 }
-            }
-            if (relocated) {
-                ok = ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(buf, IdxPos(), len);
-                if (!ok) {
-                    if (IdxPos() != 0) {
+                if (result) {
+                    const bool written = ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(buf, IdxPos(), len);
+                    result = written;
+                    if (!written && IdxPos() != 0) {
                         ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(IdxPos(), mHeaderBlock.f[9], 0);
-                        mHeaderBlock.f[9] = 0;
-                        IdxPos() = 0;
                         mHeaderBlock.f[8] = 0;
+                        IdxPos() = 0;
+                        mHeaderBlock.f[9] = 0;
                     }
                 }
             }
+            if (result)
+                mbIndexHasChanged = false;
+            mpAllocator->Free(buf, 0);
         }
-        if (ok)
-            mbIndexHasChanged = false;
-        mpAllocator->Free(buf, 0);
     }
-    return ok;
+    return result;
 }
 
 // @ 0x008d9770
@@ -2448,24 +2482,14 @@ void PFIndexModifiable_s008d_aff0::SetIsSaved()
 // @ 0x008db280
 bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
 {
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0)
-            ++pb;
-        p = *pb;
-    }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    while (p != end) {
-        if (p->mnSize != 0) {
-            if ((unsigned)(p->mnOffset - a) >= (unsigned)(b - a))
+    for (HTIterator it = mItemsMap.begin(), itEnd = mItemsMap.end(); it != itEnd; ++it) {
+        const HTNode* file = it.mpNode;
+        if (file->mnSize != 0) {
+            if (file->mnOffset - a >= b - a)
                 return false;
-            if (p->mnSize > (unsigned)(b - p->mnOffset))
+            if (file->mnSize > b - file->mnOffset)
                 return false;
         }
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
     }
     return true;
 }
@@ -2473,23 +2497,12 @@ bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
 // @ 0x008db310
 bool PFIndexModifiable_s008d_aff0::CheckFilesInSizeRange(unsigned a, unsigned b)
 {
-    if (b == 0)
-        return true;
-    unsigned nEnd = a + b;
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0)
-            ++pb;
-        p = *pb;
-    }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    while (p != end) {
-        if (p->mnSize != 0 && p->mnOffset < nEnd && a < p->mnOffset + p->mnSize)
-            return false;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
+    if (b != 0) {
+        const unsigned nEnd = a + b;
+        for (HTIterator it = mItemsMap.begin(), itEnd = mItemsMap.end(); it != itEnd; ++it) {
+            if (it.mpNode->mnSize != 0 && it.mpNode->mnOffset < nEnd && a < it.mpNode->mnOffset + it.mpNode->mnSize)
+                return false;
+        }
     }
     return true;
 }
@@ -3237,32 +3250,28 @@ char PFRecordRead::ReadSpan(void* dst, unsigned pos, unsigned len)
 // @ 0x008dc510
 void PFRecordRead::EnsureLoaded()
 {
-    unsigned char flags = *(unsigned char*)(raw + 0x68);
-    if (flags == 0 || flags == 3)
+    if (mState68 == 0)
         return;
-    DatabasePackedFile_s008d_c1a0* parent = (DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18);
-    IAllocator* alloc = parent->GetAllocator();
-    if (*(uint16*)(raw + 0x5c) != 0) {
-        void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
-        if (p != 0) {
-            if (!((EA::ResourceMan::DatabasePackedFile*)parent)->DecompressRecord(*(uint16*)(raw + 0x5c), *(unsigned*)(raw + 0x50),
-                                          *(unsigned*)(raw + 0x54), *(unsigned*)(raw + 0x58), (unsigned char*)p)) {
-                alloc->Free(p, 0);
-            } else {
-                ((EA::IO::MemoryStream_s0093_b9e0*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
-            }
+    if (mState68 == 3)
+        return;
+    if (mCompression != 0) {
+        void* data = mpParent->mpAllocator->Alloc(mDataSize, "Resource/RecordData", 0);
+        if (data != 0) {
+            if (mpParent->DecompressRecord(mCompression, mLocation, mCompressedSize, mUncompressedSize, (unsigned char*)data))
+                ((EA::IO::MemoryStream_s0093_b9e0*)&mStream2c)->SetData(data, mDataSize, 1, 1, mpParent->mpAllocator);
+            else
+                mpParent->mpAllocator->Free(data, 0);
         }
     } else {
-        void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
-        if (p != 0) {
-            if (!((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(p, *(unsigned*)(raw + 0x50), *(int*)(raw + 0x64))) {
-                *(unsigned char*)(raw + 0x68) = 0;
-                return;
-            }
-            ((EA::IO::MemoryStream_s0093_b9e0*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
+        void* data = mpParent->mpAllocator->Alloc(mDataSize, "Resource/RecordData", 0);
+        if (data == 0 || !mpParent->ReadFileSpan(data, mLocation, mDataSize)) {
+            mState68 = 0;
+            return;
         }
+        ((EA::IO::MemoryStream_s0093_b9e0*)&mStream2c)->SetData(data, mDataSize, 1, 1, mpParent->mpAllocator);
     }
-    *(unsigned char*)(raw + 0x68) |= 2;
+    _ReadWriteBarrier();
+    mState68 |= 2;
 }
 
 // @ 0x008dc5e0
@@ -3349,40 +3358,43 @@ void PFRecordWriteIstream::Flush()
 // @ 0x008dc890
 char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
 {
-    char ok = 0;
-    if (*(int*)(raw + 0x1c) == 0)
-        return 0;
-    FileStream_s008d_c1a0* fs = (FileStream_s008d_c1a0*)(raw + 0x48);
-    if (!fs->IsOpen()) {
-        // Memory-stream path: clamp to the buffered size and copy straight through.
-        MemStreamW* ms = (MemStreamW*)(raw + 0x24);
-        int have = ms->GetSize();
-        unsigned n = (unsigned)have < size ? (unsigned)have : size;
-        ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), (unsigned)data, (int)n);
-        return ok;
-    }
-    IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();
-    void* buf = alloc->Alloc(0x4000, "Resource/RecordData", 0);
-    if (buf == 0)
-        return ok;
-    unsigned done = 0;
-    unsigned todo = (unsigned)fs->f09();
-    ok = 1;
-    fs->f10(0, 0);
-    while (done < size && ok) {
-        unsigned chunk = size - done;
-        if (chunk > 0x4000)
-            chunk = 0x4000;
-        int got = fs->f12();
-        ok = 0;
-        if ((unsigned)got == chunk) {
-            ok = ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(
-                     buf, *(unsigned*)(raw + 0x50) + done, (int)chunk) ? 1 : 0;
-            done += chunk;
+    bool ok = false;
+    if (*(int*)(raw + 0x1c) != 0) {
+        FileStream_s008d_c1a0* fs = (FileStream_s008d_c1a0*)(raw + 0x48);
+        if (fs->IsOpen()) {
+            IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();
+            void* buf = alloc->Alloc(0x4000, "Resource/RecordData", 0);
+            if (buf != 0) {
+                const unsigned savedPosition = fs->f09(0);
+                unsigned done = 0;
+                unsigned position = (unsigned)data;
+                ok = true;
+                fs->f10(0, 0);
+                while (done < size && ok) {
+                    unsigned chunk;
+                    if (done + 0x4000 <= size)
+                        chunk = 0x4000;
+                    else
+                        chunk = size - done;
+                    ok = (unsigned)fs->f12(buf, chunk) == chunk;
+                    if (ok) {
+                        ok = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->WriteFileSpan(buf, position, chunk);
+                        done += chunk;
+                        position += chunk;
+                    }
+                }
+                alloc->Free(buf, 0);
+                fs->f10(savedPosition, 0);
+            }
+        } else {
+            // Memory-stream path: clamp to the buffered size and copy straight through.
+            MemStreamW* ms = (MemStreamW*)(raw + 0x24);
+            const unsigned available = ms->GetSize();
+            unsigned n = size;
+            if (n > available)
+                n = available;
+            ok = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->WriteFileSpan((void*)((::MemoryStream_s0093_ba70*)ms)->GetData(), (unsigned)data, (int)n);
         }
-        (void)todo;
     }
-    alloc->Free(buf, 0);
-    fs->f10(0, 0);
     return ok;
 }

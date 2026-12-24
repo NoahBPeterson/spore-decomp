@@ -14,7 +14,7 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?Add@ChannelAccum@nSPCreatureAnim@@QAE_NIIMMM@Z  0099c540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_0099c0b0@@YAPAMPAMPBM1@Z  0099c0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099c9f0  0099c9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/animation.cpp  ?ReadAnimationStaticDataFromStreamWrapper@@YAPAXPAUstream_wrapper@@PBDI@Z  0099ed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?ReadAnimationStaticDataFromStreamWrapper@@YAPAXPAUsaStreamWrapper@@PBDI@Z  0099ed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a4430@nSPCreatureAnim@@YAHPADH0@Z  009a4430  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S9a3220@@QAE_NPAX0H@Z  009a3220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a3c80@AnimTree_s009a3c80@nSPCreatureAnim@@QAEXPAX@Z  009a3c80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -46,3 +46,6 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?Unitize@nSPCreatureAnim@@YIXPAUgoal_pos_rot@1@@Z  0099ce40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?QuatRotateInverse@nSPCreatureAnim@@YA?AUcSPVector3@@ABUcSPQuaternion@@ABU2@@Z  0099c310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?QuatRotate@nSPCreatureAnim@@YA?AUcSPVector3@@ABUcSPQuaternion@@ABU2@@Z  0099c1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?DisableUnusedDeforms@nSPCreatureAnim@@YAXPAUanimation_static_data@latest_version@1@@Z  0099d2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?f@S9a34a0@@QAEPAU1@XZ  009a34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a1670@@YAXPAUAnimInstance_s009a1670@@MDD_K1@Z  009a1670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

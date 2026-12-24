@@ -7,10 +7,11 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/Thread/Thread.h"
 #include <new>
-#include <intrin.h>
 #include <string.h>
-#include <emmintrin.h>
+// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's third argument in ebx.
 #include <math.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
+void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
@@ -38,10 +39,11 @@ struct ChunkTracker {
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void sub_00fd2970(void*);   // 0xfd2970
-extern "C" void sub_00fd5fa0(void);    // 0xfd5fa0
-extern "C" void sub_00fd69c0(void*, int, int); // 0xfd69c0
+void FUN_00fd5fa0(void);                // 0xfd5fa0
+struct Vp6Ctx_s00fd6220;
+extern "C" int vp6_ctx_create(Vp6Ctx_s00fd6220**, int, int); // 0xfd69c0
 struct Vp6DecoderHandle;
-extern "C" int sub_00fd6c10(Vp6DecoderHandle*); // 0x00fd6c10
+extern "C" int vp6_ctx_destroy(Vp6Ctx_s00fd6220**); // 0x00fd6c10
 typedef unsigned char  u8;
 extern "C" char g_1491fd8[];
 struct Vp6Ext {
@@ -130,7 +132,7 @@ struct DcNeighbour {
     unsigned short mType;    // +0x08
     short          mDc;      // +0x0a
 };
-extern "C" byte FUN_00fd36c0(int p, short* dst, int flag,
+byte FUN_00fd36c0(int p, short* dst, int flag,
                              byte* a4, byte* a5);            // 0xfd36c0  plain PCM
 // Quantizer table index (luma 0, chroma 1) of each of a macroblock's six blocks.
 extern const byte kPlaneForBlock[6] = { 0, 0, 0, 0, 1, 1 };
@@ -206,6 +208,19 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out);
 // ---- items of slice s00fcfe60 end
 
 // ---- items of slice s00fc9310 begin (local stand-ins for the movie decoder's classes)
+// The queue operations defined in videorenderablemanager.cpp.
+struct VideoRenderableManager {
+    void AddToRendererList(void* renderable);
+    unsigned int GetRendererListSize();
+    void AddToDecoderList(void* renderable);
+    unsigned int GetDecoderListSize();
+    unsigned int PopFromEmptyList();
+    unsigned int PeekFilledList();
+    unsigned int PopFromFilledList();
+    unsigned int PopFromRendererList();
+    unsigned int GetFromDecoderList(unsigned int i);
+    unsigned int RemoveFromDecoderList(unsigned int i);
+};
 namespace rw { namespace movie {
 struct ICoreAllocator_s00fc94f0 {
     virtual void  v0();
@@ -257,32 +272,19 @@ struct VideoRenderable_s00fc94f0 {
     void Release();
     void Reset();
 };
-struct VideoRenderableManager_s00fc94f0 {
-    void* mAllocator;
-    void* mEmptyList;
-    void* mFilledList;
-    void* mSentToDecoderList;
-    void* mSentToRendererList;
-    unsigned int mPad14;
-    unsigned char mListMutex[0x30];
-    void* mComparator;
-
+struct VideoRenderableManager : ::VideoRenderableManager {
     void ShutdownAll();
     void AddToEmptyList(void* renderable);
     unsigned int GetEmptyListSize();
     void AddToFilledList(void* renderable);
     VideoRenderable_s00fc94f0* PeekFilledListIndex(unsigned int i);
     unsigned int GetFilledListSize();
-    void AddToRendererList(void* renderable);
-    unsigned int GetRendererListSize();
-    void AddToDecoderList(void* renderable);
-    unsigned int GetDecoderListSize();
-    VideoRenderable_s00fc94f0* PopFromEmptyList();
-    VideoRenderable_s00fc94f0* PeekFilledList();
-    VideoRenderable_s00fc94f0* PopFromFilledList();
-    VideoRenderable_s00fc94f0* PopFromRendererList();
-    VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i);
-    VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i);
+    VideoRenderable_s00fc94f0* PopFromEmptyList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromEmptyList(); }
+    VideoRenderable_s00fc94f0* PeekFilledList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PeekFilledList(); }
+    VideoRenderable_s00fc94f0* PopFromFilledList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromFilledList(); }
+    VideoRenderable_s00fc94f0* PopFromRendererList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromRendererList(); }
+    VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::GetFromDecoderList(i); }
+    VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::RemoveFromDecoderList(i); }
 };
 struct Semaphore_s00fc94f0 { int Post(int count); };
 struct Thread_s00fc94f0 : EA::Thread::Thread {};
@@ -300,7 +302,7 @@ struct MovieDecoder_s00fc94f0 {
     void* mVideoThreadData;                        // +0x28
     Semaphore_s00fc94f0* mEmptyVideoRenderablesSemaphore;     // +0x2c
     void* mField30;                                // +0x30
-    VideoRenderableManager_s00fc94f0* mRenderableQueue;      // +0x34
+    VideoRenderableManager* mRenderableQueue;      // +0x34
     unsigned int mNumVideoRenderables;                 // +0x38
     unsigned int mPad3c;                               // +0x3c
     unsigned int mTotalFrames;                         // +0x40
@@ -313,9 +315,8 @@ struct MovieDecoder_s00fc94f0 {
 };
 void DecodeVideoFrame(VideoRenderable_s00fc94f0* r, MovieDecoder_s00fc94f0* dec);
 }}  // namespace rw::movie
-void ThreadRelease(rw::movie::Thread_s00fc94f0* t);
-void DestructSemaphore(rw::movie::Semaphore_s00fc94f0* s);
-void ThreadSleep(const int* pTime);
+void ThreadRelease(void** t);
+void DestructSemaphore(void **s);
 // ---- items of slice s00fc9310 end
 
 // ---- items of slice s00fc4eb0 begin (lifted helper shapes)
@@ -605,13 +606,10 @@ public:
 // ---- items of slice s00fc6640 end
 
 // ---- items of slice s00fc7430 begin (local stand-ins for the audio streams)
+#include "AVIUtils.h"
 extern "C" char g_14916c0[];   // 0x014916c0
 extern "C" char g_1491730[];   // 0x01491730
 extern "C" char g_14917c0[];   // 0x014917c0
-extern "C" char g_15b179c[];   // 0x015b179c
-extern "C" char g_15b17dc[];   // 0x015b17dc
-extern "C" char g_15b17e0[];   // 0x015b17e0
-extern "C" char g_15b17e8[];   // 0x015b17e8
 
 struct Vtbl { void* p[64]; };
 
@@ -682,22 +680,21 @@ struct StreamFrame {
 
 void AudioLock();                                   // 0x01133450
 void AudioUnlock();                                 // 0x01133460
-void FUN_011335a0(int stream, void* out);           // 0x011335a0
-void FUN_01133470(int value, void* out);            // 0x01133470
-void FUN_011336b0(void* stream, int flag, float v); // 0x011336b0
-void FUN_011339d0(void* stream, int flags);         // 0x011339d0
-void FUN_01133a20(int handle, int flags);           // 0x01133a20
+int FUN_011335a0(int stream, int *out);           // 0x011335a0
+int FUN_01133470(unsigned int value, int *out);            // 0x01133470
+int FUN_011336b0(int stream, int flag, float v); // 0x011336b0
+int FUN_011339d0(int stream, int flags);         // 0x011339d0
+int FUN_01133a20(int handle, short flags);           // 0x01133a20
 bool FUN_00fc8300(unsigned* p);                     // 0x00fc8300
 uint8_t FUN_00fc8330(uint32_t* p);                  // 0x00fc8330
 // ---- items of slice s00fc7430 end
 
 // ---- items of slice s00fc1660 begin (lifted byte-exact form)
-extern "C" int __cdecl FUN_006f43e0(...); // 0x006f43e0
-struct C_0070f520_s00fc1660 { int FUN_0070f520(unsigned int, unsigned int); }; // 0x0070f520
+struct VecBase { void DestroyRange(void**, void**); }; // 0x0070f520
 // ---- items of slice s00fc1660 end
 
 // ---- items of slice s00fcb210 begin (local stand-ins for the movie timer)
-struct Stopwatch_s00fcb210 { float FUN_011e8440(); };  // 0x011e8440
+struct Stopwatch_s011e8440 { float GetElapsedTime(); };  // 0x011e8440
 struct IMovieTimerCallback_s00fcb210 {
     virtual void  v0();
     virtual void  v1();
@@ -707,7 +704,7 @@ struct IMovieTimerCallback_s00fcb210 {
 class MovieTimer_s00fcb210 {
 public:
     void*                        mAllocator;  // +0x00
-    Stopwatch_s00fcb210*         mStopwatch;  // +0x04
+    Stopwatch_s011e8440*         mStopwatch;  // +0x04
     IMovieTimerCallback_s00fcb210* mCallback; // +0x08
     float Elapsed();                          // 0x00fcc190
 };
@@ -742,10 +739,10 @@ extern "C" void __fastcall FUN_00fc1660(char* self, int edx_unused)
     *(int*)((char*)((int)(self)) + 20) = (int)(t1004);
     t1008 = (int)(*(int*)((char*)(t1007)));
     t1009 = (int)(*(int*)((char*)(t1007) + 4));
-    t1010 = (int)FUN_006f43e0((unsigned int)(t1009), (unsigned int)(t1009), (unsigned int)(t1008));
+    t1010 = (int)CopyRefPtrRange((void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1008)));
     t1013 = (int)(*(int*)((char*)(t1007) + 4));
     t1014 = (int)(t1007);
-    ((C_0070f520_s00fc1660*)(t1014))->FUN_0070f520((unsigned int)(t1010), (unsigned int)(t1013));
+    ((VecBase*)(t1014))->DestroyRange((void **)(t1010), (void **)(t1013));
     t1018 = (int)(t1009 - t1008);
     t1019 = (int)(t1018 >> (int)2);
     t1020 = (int)(-t1019);
@@ -773,7 +770,7 @@ float StreamB::FUN_00fc7f90()
   StreamFrame frame;
 
   AudioLock();
-  FUN_011335a0(mField08, &frame);
+  FUN_011335a0(mField08, (int *)&frame);
   FUN_01133470(frame.mField4, &frame.mFieldC);
   AudioUnlock();
   if (frame.mFieldC == 2)
@@ -786,7 +783,7 @@ void StreamB::SetGain(float gain)
 {
   mGain20 = gain;
   AudioLock();
-  FUN_011336b0((void*)mField08, -1, mGain20);
+  FUN_011336b0((int)((void*)mField08), -1, mGain20);
   AudioUnlock();
 }
 
@@ -794,7 +791,7 @@ void StreamB::SetGain(float gain)
 void StreamB::FUN_00fc8040()
 {
   AudioLock();
-  FUN_011339d0((void*)mField08, 0);
+  FUN_011339d0(mField08, 0);
   AudioUnlock();
 }
 
@@ -802,7 +799,7 @@ void StreamB::FUN_00fc8040()
 void StreamB::FUN_00fc8060()
 {
   AudioLock();
-  FUN_011339d0((void*)mField08, 0x1000);
+  FUN_011339d0(mField08, 0x1000);
   AudioUnlock();
 }
 
@@ -838,15 +835,15 @@ bool FUN_00fc8300(unsigned* p)
 {
   unsigned t = *p;
   unsigned short hi = (unsigned short)(t >> 16);
-  return t == *(unsigned*)g_15b179c || hi == *(unsigned short*)g_15b17dc ||
-         hi == *(unsigned short*)g_15b17e0;
+  return t == rw::movie::AVIUtils::FCC_RIFF || hi == rw::movie::AVIUtils::TCC_chunkTypeDIBbits ||
+         hi == rw::movie::AVIUtils::TCC_chunkTypeDIBcompressed;
 }
 
 // @ 0x00fc8330
 uint8_t FUN_00fc8330(uint32_t* p)
 {
   uint16_t hi = (uint16_t)(*(volatile uint32_t*)p >> 16);
-  return (hi == *(uint16_t*)g_15b17e8) ? 1 : 0;
+  return (hi == rw::movie::AVIUtils::TCC_chunkTypeWaveBytes) ? 1 : 0;
 }
 
 // @ 0x00fc8370
@@ -1011,7 +1008,7 @@ void MovieDecoder_s00fc94f0::Teardown()
             }
         }
         int pause = 0;
-        ThreadSleep(&pause);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&pause);
         status = mVideoDecodeThread->GetStatus(0);
     }
 
@@ -1028,9 +1025,9 @@ void MovieDecoder_s00fc94f0::Teardown()
 namespace rw { namespace movie {
 void MovieDecoder_s00fc94f0::Release()
 {
-    ThreadRelease(mVideoDecodeThread);
+    ThreadRelease((void**)mVideoDecodeThread);
     mAllocator->Free(mVideoThreadData, 0);
-    DestructSemaphore(mEmptyVideoRenderablesSemaphore);
+    DestructSemaphore((void **)mEmptyVideoRenderablesSemaphore);
     mAllocator->Free(mField30, 0);
 
     while (mRenderableQueue->GetEmptyListSize() > 0) {
@@ -1074,7 +1071,7 @@ float MovieTimer_s00fcb210::Elapsed()
         if (!(f < 0.0f))
             return f;
     }
-    return mStopwatch->FUN_011e8440();
+    return mStopwatch->GetElapsedTime();
 }
 
 // @ 0x00fcd3c0
@@ -1098,14 +1095,14 @@ void Vp6Ext::Ctor3E0(int p2, int p3, int p4)
     *(int*)(self + 0x14) = p4;
     *(int*)(self + 0x0c) = 0;
     sub_00fd2970((void*)p2);
-    sub_00fd5fa0();
-    sub_00fd69c0((void*)(self + 0x18), *(int*)(self + 0x10), *(int*)(self + 0x14));
+    FUN_00fd5fa0();
+    vp6_ctx_create((Vp6Ctx_s00fd6220**)(self + 0x18), *(int*)(self + 0x10), *(int*)(self + 0x14));
 }
 
 // @ 0x00fcd430
 void Vp6Stream43::Method430()
 {
-    sub_00fd6c10(&mDecoder);
+    vp6_ctx_destroy((Vp6Ctx_s00fd6220**)&mDecoder);
     NoOp();
 }
 
@@ -1155,40 +1152,42 @@ extern "C" void FUN_00fcd9e0(int self)
         ((void (*)(int, int, int))p[5])(p[7], n, p[6]);
 }
 
+// VP6-style bool decode of one equiprobable bit.
+static __forceinline u32 DecodeHalfBit(BitState* s)
+{
+    u32 range = s->range;
+    u32 value = s->value;
+    int bits = s->bits;
+    u32 split = (range + 1) >> 1;
+    u32 bigSplit = split << 24;
+    u32 bit;
+    if (value >= bigSplit) {
+        range = (range - split) << 1;
+        value = (value - bigSplit) << 1;
+        bit = 1;
+    } else {
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
+    }
+    if (--bits == 0) {
+        bits = 8;
+        value |= s->buf[s->pos];
+        s->pos++;
+    }
+    s->bits = bits;
+    s->value = value;
+    s->range = range;
+    return bit;
+}
+
 // @ 0x00fcefe0
 u32 ReadBits(BitState* s, int count)
 {
-    count--;
     u32 out = 0;
-    if (count < 0)
-        return 0;
-    do {
-        u32 range = s->range;
-        u32 value = s->value;
-        int bits = s->bits;
-        u32 half = (range + 1) >> 1;
-        u32 bit;
-        if (value >= (half << 24)) {
-            range -= half;
-            value -= half << 24;
-            bit = 1;
-        } else {
-            range = half;
-            bit = 0;
-        }
-        range += range;
-        value += value;
-        if (--bits == 0) {
-            value |= s->buf[s->pos];
-            s->pos++;
-            bits = 8;
-        }
-        s->bits = bits;
-        out |= bit << count;
-        s->range = range;
-        s->value = value;
-        count--;
-    } while (count >= 0);
+    int i = count - 1;
+    for (; i >= 0; i--)
+        out |= DecodeHalfBit(s) << i;
     return out;
 }
 
@@ -1226,30 +1225,30 @@ int DecodeBit(BitState* s, int prob)
 // @ 0x00fcef80
 extern "C" int DecodeBitProb(BitState* s) throw(...)
 {
-    u32 range = s->range;
     u32 value = s->value;
-    int bits = s->bits;
-    u32 half = (range + 1) >> 1;
-    int high;
-    if (value >= (half << 24)) {
-        value -= half << 24;
-        range -= half;
-        high = 1;
+    int count = s->bits;
+    u32 range = s->range;
+    u32 split = (range + 1) >> 1;
+    u32 bigsplit = split << 24;
+    int bit;
+    if (value >= bigsplit) {
+        range = (range - split) << 1;
+        value = (value - bigsplit) << 1;
+        bit = 1;
     } else {
-        range = half;
-        high = 0;
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
     }
-    range += range;
-    value += value;
-    if (--bits == 0) {
+    if (--count == 0) {
+        count = 8;
         value |= s->buf[s->pos];
         s->pos++;
-        bits = 8;
     }
     s->range = range;
-    s->bits = bits;
+    s->bits = count;
     s->value = value;
-    return high;
+    return bit;
 }
 
 // @ 0x00fcf080
@@ -1344,52 +1343,72 @@ void FUN_00fcf1b0(DcBlock* blk, int band, short* lastDc, DcNeighbour* above, DcN
     lastDc[type] = blk->mCoeffs[band * 0x40];
 }
 
-// @ 0x00fcf230
-int FUN_00fcf230(int table, BitCache* r, int groups)
+// One entry of the direct lookup table: either a decoded token or the node the code continues at.
+struct HuffEntry {
+    unsigned short isLeaf : 1;
+    unsigned short value  : 5;
+    unsigned short        : 6;
+    unsigned short length : 4;
+};
+struct HuffNode {
+    unsigned int isLeaf : 1;
+    unsigned int value  : 7;
+};
+struct HuffBranch {
+    HuffNode child[2];
+    int      pad;
+};
+
+// Refills the bit cache with the next four bytes, most significant first.
+static __forceinline void LoadCacheWord(BitCache* r)
 {
-    int      bits = r->count;
-    unsigned idx  = ((1u << (bits & 0x1f)) - 1) & r->cache;
+    r->cache = (((((r->p[0] << 8) + r->p[1]) << 8) + r->p[2]) << 8) + r->p[3];
+    r->p += 4;
+}
 
-    if (bits < 6)
-        idx = ((unsigned)r->p[0] | (idx << 8)) >> ((bits + 2) & 0x1f);
+// @ 0x00fcf230
+// Decodes one Huffman symbol: a 6-bit table lookup, then bit by bit down the branch table.
+// static, so cl passes the arguments in registers as retail does.
+static int FUN_00fcf230(int table, BitCache* r, int groups)
+{
+    const HuffEntry* entries = (const HuffEntry*)table;
+    const HuffBranch* branches = (const HuffBranch*)groups;
+    unsigned bits = r->count;
+    unsigned peek = ((1u << bits) - 1) & r->cache;
+    unsigned idx;
+    if (bits >= 6)
+        idx = peek >> (bits - 6);
     else
-        idx = idx >> ((bits - 6) & 0x1f);
+        idx = (r->p[0] | (peek << 8)) >> (bits + 2);
 
-    r->count -= (int)(*(unsigned short*)(table + idx * 2) >> 0xc);
+    r->count -= entries[idx].length;
     if (r->count < 0) {
-        const byte* q = r->p;
-        r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                  ((unsigned)q[2] << 8) | (unsigned)q[3];
-        r->p = q + 4;
+        LoadCacheWord(r);
         r->count += 0x20;
     }
 
-    unsigned code = *(unsigned short*)(table + idx * 2);
-    if (code & 1)
-        return (int)((code >> 1) & 0x1f);
+    if (entries[idx].isLeaf)
+        return entries[idx].value;
 
-    unsigned sel = code & 0x3e;
-    unsigned bit;
-    for (;;) {
-        if (r->count == 0) {
-            const byte* q = r->p;
-            r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                      ((unsigned)q[2] << 8) | (unsigned)q[3];
-            r->p = q + 4;
-            r->count = 0x1f;
-            bit = (unsigned)(q[0] >> 7);
+    HuffNode node;
+    node.value = entries[idx].value;
+    do {
+        unsigned bit;
+        if (r->count != 0) {
+            r->count--;
+            bit = (r->cache >> r->count) & 1;
         }
         else {
-            int nb = r->count - 1;
-            r->count = nb;
-            bit = (r->cache >> nb) & 1;
+            LoadCacheWord(r);
+            r->count = 0x1f;
+            bit = r->cache >> 0x1f;
         }
-        sel = (sel >> 1) & 0x7f;
-        sel = *(unsigned*)(groups + (bit != 0 ? 4 : 0) + sel * 0xc);
-        if (sel & 1)
-            break;
-    }
-    return (int)((sel >> 1) & 0x7f);
+        if (bit)
+            node = branches[node.value].child[1];
+        else
+            node = branches[node.value].child[0];
+    } while (!node.isLeaf);
+    return node.value;
 }
 
 // @ 0x00fcf330
@@ -1672,51 +1691,61 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
     }
 }
 
+struct MotionVector {
+    short x;
+    short y;
+};
+struct PredictionContext {
+    char         pad00[0x14];
+    int          mMode;            // +0x14
+    char         pad18[0x18];
+    MotionVector mVectors[6];      // +0x30
+    char         pad48[0x20];
+    int          mPlaneOffset;     // +0x68
+    char         pad6c[8];
+    int          mShift;           // +0x74
+    unsigned int mMask;            // +0x78
+    int          mStride;          // +0x7c
+    char         pad80[0x140];
+    int          mpGoldenFrame;    // +0x1c0
+    int          mpPreviousFrame;  // +0x1c4
+};
+
 // @ 0x00fcfab0
+// Builds the motion-compensated prediction for block `ch`: a plain copy for a whole-pixel vector,
+// otherwise the two-tap filter between the two nearest reference positions.
 void FUN_00fcfab0(int p, int dst, int ch)
 {
-    unsigned mask  = (unsigned)*(int*)(p + 0x78);
-    int      shift = *(int*)(p + 0x74);
-    int      step  = *(int*)(p + 0x7c);
-    int      base;
+    PredictionContext* c = (PredictionContext*)p;
+    int mask = c->mMask;
+    int base = c->mpPreviousFrame;
+    if (kRefFrameForMode[c->mMode] == 2)
+        base = c->mpGoldenFrame;
 
-    base = *(int*)(p + 0x1c4);
-    if (kRefFrameForMode[*(int*)(p + 0x14)] == 2)
-        base = *(int*)(p + 0x1c0);
-
-    int x = *(short*)(p + 0x30 + ch * 4);
-    int y = *(short*)(p + 0x32 + ch * 4);
-    unsigned xm = (unsigned)x & mask;
-    unsigned ym = (unsigned)y & mask;
-
-    base += ((((y >> 31) & (int)mask) + y) >> shift) * step;
-    base += (((x >> 31) & (int)mask) + x) >> shift;
-    base += *(int*)(p + 0x68);
+    int x = c->mVectors[ch].x;
+    int y = c->mVectors[ch].y;
+    int step = c->mStride;
+    int xm = x & mask;
+    int ym = y & mask;
+    int src = (((y >> 31) & mask) + y >> c->mShift) * step +
+              (((x >> 31) & mask) + x >> c->mShift) + c->mPlaneOffset + base;
 
     int diff = 0;
-    if (xm != 0) {
-        if (*(short*)(p + 0x30 + ch * 4) > 0)
-            diff = 1;
-        else
-            diff = -1;
-    }
-    if (ym != 0) {
-        if (*(short*)(p + 0x32 + ch * 4) > 0)
-            diff += step;
-        else
-            diff -= step;
-    }
+    if (xm)
+        diff = (c->mVectors[ch].x > 0) * 2 - 1;
+    if (ym)
+        diff += ((c->mVectors[ch].y > 0) * 2 - 1) * step;
 
-    if (diff == 0) {
-        (*gCopyPredictionBlock)(base, dst, step);
-        return;
+    if (diff != 0) {
+        if (ch < 4) {
+            xm <<= 1;
+            ym <<= 1;
+        }
+        (*DAT_016d9580)(src, src + diff, dst, step, xm, ym, 0);
     }
-
-    if (ch < 4) {
-        xm = xm * 2;
-        ym = ym * 2;
+    else {
+        (*gCopyPredictionBlock)(src, dst, step);
     }
-    (*DAT_016d9580)(base, diff + base, dst, step, (int)xm, (int)ym, 0);
 }
 
 // @ 0x00fcfbb0

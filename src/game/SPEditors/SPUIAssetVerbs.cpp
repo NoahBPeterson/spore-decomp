@@ -15,20 +15,23 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/EditorAccessors.h"
 #include <intrin.h>
+#include <new>
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
-extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0: EASTL array allocation
-extern "C" char g_013fa29c[];  // 0x013fa29c: "Sporepedia", the layout allocation tag
+extern "C" const char g_szSporepediaName[];  // 0x013fa29c: "Sporepedia", the layout allocation tag
 extern "C" unsigned char g_015261e4[];  // 0x015261e4: resource group id used by the layout key
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
-extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH, gVtI;
+extern int gVtC;
+extern int gVtD;
+extern int gVtE;
+extern int gVtI;
 
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
 inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
@@ -83,7 +86,7 @@ struct cSPUIAssetVerbs {
 };
 
 // ---- items of slice s00656c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_ControlIDs[6];
+extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656510, 00656770 and 00656c70
 struct ResKey { int a; uint32_t typeID; };
 struct IItem {
 virtual void v00();
@@ -127,14 +130,13 @@ struct ItemVec { IItem** mpBegin; IItem** mpEnd; IItem** mpCap; int mAllocator[2
 };
 struct Params { uint32_t id; bool f0, f1, f2; int index; bool f3;
   Params() : id(0), f0(false), f1(false), f2(false), index(1), f3(false) {} };
-struct WindowMgr { IWindow* FindWindowByID(uint32_t id, bool recursive); };
 struct Game { int Get645d90(); int Get6447b0(); bool Is6448e0(); };
-Game* GetGame();
+__forceinline Game* GetGame() { return (Game*)SP::AssetBrowser(); }
 struct Panel {
   char pad0[0x10];
   bool m10;
   char pad11[3];
-  WindowMgr* m14;
+  cSPUILayout* m14;
   char pad18[4];
   IWindow* m1c;
   char pad20[4];
@@ -160,6 +162,9 @@ struct Panel {
   void Update(bool show, const Params* p, ItemVec* items);
   void Update(bool show, const Params* p, IItem* item);
 };
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
 // ---- items of slice s00656c70 end
 
 // @ 0x00656410
@@ -183,12 +188,10 @@ void __fastcall cSPUIAssetVerbs_dtor(cSPUIAssetVerbs* self)
     if (self->mWinRoot) vc0(self->mWinRoot, 4);
     if (self->mWinParent) vc0(self->mWinParent, 4);
     if (self->mLayout) vc0(self->mLayout, 8);
-    self->vf2 = &gVtF;
-    self->vf1 = &gVtG;
-    self->vf0 = &gVtH;
+    self->vf2 = &g_13ec458;
+    self->vf1 = &g_13eb394;
+    self->vf0 = &vtbl_cEditorResource;
 }
-
-extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656510 and 00656770
 
 // @ 0x00656510
 void cSPUIAssetVerbs::UpdatePos(void* p)
@@ -413,12 +416,13 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
     }
     if (self->mWin7) SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWin7);
 }
+extern "C" char vtbl_IHandlerRC[];
 
 // @ 0x00656b00
 cSPUIAssetVerbs* __fastcall cSPUIAssetVerbs_ctor(cSPUIAssetVerbs* self)
 {
-    *(void* volatile*)&self->vf1 = &gVtA;
-    *(void* volatile*)&self->vf2 = &gVtB;
+    *(void* volatile*)&self->vf1 = &vtbl_IHandlerRC;
+    *(void* volatile*)&self->vf2 = &g_13ec458;
     _ReadWriteBarrier();
     self->mf0c = 0;
     self->vf0 = &gVtC;
@@ -446,10 +450,9 @@ cSPUIAssetVerbs* __fastcall cSPUIAssetVerbs_ctor(cSPUIAssetVerbs* self)
 void cSPUIAssetVerbs::Init(void* parent)
 {
     AssignWin(&mWinParent, parent);
-    void* p = (void*)FUN_00f473a0(0x18, (unsigned int)g_013fa29c, 0, 0, 0, 0);
+    void* p = operator new[](0x18, g_szSporepediaName, 0, 0, 0, 0);
     void* layout;
-    if (p) layout = cSPUILayout_Ctor(p);
-    else layout = 0;
+    layout = new (p) cSPUILayout;
     AssignLayout(&mLayout, layout);
     EA::ResourceMan::Key key;
     key.mInstance = 0xba5ee251;
@@ -483,7 +486,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     int idx = 6;
     if (id) {
       for (int i = 0; i < 6; i++) {
-        if (g_ControlIDs[i] == id) {
+        if (((const uint32_t*)g_13ffc00)[i] == id) {
           idx = i;
           ((cSPUIAssetVerbs*)this)->SetVerbButtonEnabled(i);
         }
@@ -529,8 +532,8 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     if (g) ShowPair(0x54acb9f2, 0x7a43648);
     if (s.index >= 0 && items->size() > (uint32_t)s.index && idx != 6)
     {
-      WindowMgr* m = m14;
-      m->FindWindowByID(g_ControlIDs[idx], true)->SetFlag(1, false);
+      cSPUILayout* m = m14;
+      m->FindWindowByID(((const uint32_t*)g_13ffc00)[idx], true)->SetFlag(1, false);
     }
   }
 }

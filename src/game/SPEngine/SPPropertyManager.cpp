@@ -10,6 +10,7 @@
 #include "SP/cHashFunction.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ArgScript/cArguments.h"
@@ -49,6 +50,10 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <float.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/ArgScript/cExpression.h"
+
+// The same object seen as the class that defines one of its methods (or a void* result as its real type).
+template <class T> __forceinline T* As(void* p) { return static_cast<T*>(p); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct HashStrNode;
@@ -56,6 +61,9 @@ namespace eastl { struct cString8; }
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
     void push_back(char);  // 0x005306c0
 };
+namespace EA { namespace Text { bool WildcardMatch(char const*, char const*, bool); } }   // 0x0093d5d0
+namespace EA { namespace IO { class IStream; unsigned int ReadLine(IStream*, char*, unsigned int); } }  // 0x0093a8b0
+struct SpUIntVector { void DoInsertValue(unsigned int*, unsigned int const&); };  // 0x004558a0
 struct HTable {  // defined in SPEngine/SPAppStateManager.cpp
     void DoFreeNodes(HashStrNode**, unsigned int);  // 0x006a85b0
 };
@@ -94,7 +102,7 @@ using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); // 0x00932e80
-extern void* g_sAppProperties;      // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
 extern "C" void Fill16b(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
@@ -105,7 +113,6 @@ extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
-extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
 
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -125,16 +132,29 @@ extern "C" const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
 static const float g_one = 1.0f;               // 0x01485720 (1.0f)
 extern const float g_zeroMatrix3[9] = { 0 };    // 0x01602b10 (zero matrix)
 
-extern char gEmptyStr[];                       // 0x01667bac
-extern const char* gCmdName_Property;          // 0x0152ee54
-extern const char* gCmdName_PropertyGroup;     // 0x0152ef9c
-extern const char* gCmdName_PropertyList;      // 0x0152ef98
-extern const char* gCmdName_AppProps;          // 0x0152efa0
+extern wchar_t gEmptyString16[];
+const char* gCmdName_Property = "property";             // 0x0152ee54
+const char* gCmdName_PropertyGroup = "propertyGroup";   // 0x0152ef9c
+const char* gCmdName_PropertyList = "propertyList";     // 0x0152ef98
+const char* gCmdName_AppProps = "appProperties";        // 0x0152efa0
 extern void* g_fb_default;                     // 0x016029b0
 struct FbInitFlag { unsigned inited : 1; unsigned unused : 31; };
 extern FbInitFlag g_fbInit;                    // 0x016029c4
 extern "C" char g_wsDelim_01401864[];              // 0x01401864
-extern int g_propTypeEnumTable[];              // 0x0152ee58
+struct PropTypeName { const char* mpName; unsigned int mType; };
+PropTypeName g_propTypeEnumTable[] = {       // 0x0152ee58
+    { "bool", 0x1 }, { "int", 0x9 }, { "int32", 0x9 }, { "uint", 0xa },
+    { "uint32", 0xa }, { "float", 0xd }, { "string", 0x13 }, { "string8", 0x12 },
+    { "string16", 0x13 }, { "key", 0x20 }, { "flags", 0x21 }, { "text", 0x22 },
+    { "vector2", 0x30 }, { "vector3", 0x31 }, { "vector4", 0x33 }, { "color", 0x32 },
+    { "colorRGB", 0x32 }, { "colorRGBA", 0x34 }, { "transform", 0x38 }, { "bbox", 0x39 },
+    { "bools", 0x80000001 }, { "ints", 0x80000009 }, { "int32s", 0x80000009 }, { "uints", 0x8000000a },
+    { "uint32s", 0x8000000a }, { "floats", 0x8000000d }, { "strings", 0x80000013 }, { "string8s", 0x80000012 },
+    { "string16s", 0x80000013 }, { "keys", 0x80000020 }, { "texts", 0x80000022 }, { "vector2s", 0x80000030 },
+    { "vector3s", 0x80000031 }, { "vector4s", 0x80000033 }, { "colors", 0x80000032 }, { "colorRGBs", 0x80000032 },
+    { "colorRGBAs", 0x80000034 }, { "transforms", 0x80000038 }, { "bboxes", 0x80000039 },
+    { 0, 0 }
+};
 extern "C" extern char g_TI_cError[];    // 0x014f9174
 
 template <class T>
@@ -191,7 +211,6 @@ public:
     void* mParser;      // +4
     int   mRefCount;    // +8
     int   mState;       // +0xc
-    void OnRegister(void* parser, int b);   // 0x0083c7f0
 };
 extern "C" void MakeCaseInsensitiveChars(const char* src, void* dst) throw(...);   // 0x00840cc0
 extern "C" void SprintfAppend(eastl::string8* out, const char* fmt, ...) throw(...);  // 0x00840c70
@@ -279,7 +298,7 @@ struct VecU32 {
     VecU32* Init(unsigned n, const void* alloc);
     void Alloc(unsigned n, const void* alloc);   // 0x004aa350
     void Resize(uint32_t n);                     // 0x004cd3c0
-    void DoInsertValue(uint32_t* pos, const uint32_t* value);  // 0x004558a0
+    void DoInsertValue(uint32_t* pos, const uint32_t* value) { As<SpUIntVector>(this)->DoInsertValue(pos, *value); }
 };
 
 struct Flags96 {
@@ -557,15 +576,6 @@ public:
 IResourceManager* GetResourceManager();   // 0x0067dcd0
 bool GetKeyDisplayName(const Key& key, String16Local* name, int flags);  // 0x00b1e4d0
 
-namespace SP {
-class cLocalizedStringView {   // 0x14 bytes
-public:
-    uint32_t mData[5];
-    cLocalizedStringView();                    // 0x006b5060
-    ~cLocalizedStringView();                   // 0x006b5240
-    const wchar_t* GetText();                  // 0x006b55c0
-};
-}
 
 class Property {
 public:
@@ -577,18 +587,18 @@ public:
     uint16_t mnType;       // +12
 
     bool* GetValueBool();                 // 0x004e42a0
-    char* GetValueChar();                 // 0x006a36e0
-    wchar_t* GetValueWChar();             // 0x006a3710
-    int8_t* GetValueInt8();               // 0x006a3740
-    uint8_t* GetValueUInt8();             // 0x006a3770
-    int16_t* GetValueInt16();             // 0x006a37a0
-    uint16_t* GetValueUInt16();           // 0x006a37d0
+    void* GetValueChar();                 // 0x006a36e0
+    void* GetValueWChar();             // 0x006a3710
+    void* GetValueInt8();               // 0x006a3740
+    void* GetValueUInt8();             // 0x006a3770
+    void* GetValueInt16();             // 0x006a37a0
+    void* GetValueUInt16();           // 0x006a37d0
     int32_t* GetValueInt32();             // 0x0041e990
     uint32_t* GetValueUInt32();           // 0x0041ea00
     int64_t* GetValueInt64();             // 0x006a3800
     uint64_t* GetValueUInt64();           // 0x006a3830
     float* GetValueFloat();               // 0x0041ea70
-    double* GetValueDouble();             // 0x006a3860
+    void* GetValueDouble();             // 0x006a3860
     String8Local* GetValueString8();      // 0x0060ebf0
     String16Local* GetValueString16();    // 0x0068a4f0
     Key* GetValueKey();                   // 0x006a1030
@@ -636,7 +646,6 @@ template <class T> struct AutoRef {
 };
 
 extern "C" void __cdecl Output_00841000(void* out, const char* fmt, ...) throw(...);                         // 0x00841000
-bool __cdecl WildcardMatch(const char* str, const char* pattern, int flags);  // 0x0093d5d0
 void __cdecl GetVariantTypeDescription(const VariantLocal& v, String8Local& out); // 0x006a5690
 void __cdecl GetVariantValueDescription(Property* p, String8Local* out);      // 0x006a8610
 bool __cdecl ParseVariantValue(uint32_t type, cFormatParser* parser, int argc, const char* const* argv, VariantLocal* v); // 0x006a6340
@@ -654,7 +663,8 @@ struct PropList : IRefObj {
     virtual bool Write(void* stream);                                   // slot 16
     virtual void GetPropertyIDs(VecU32* out);                           // slot 17
 };
-extern PropList* sAppProperties;   // 0x015fd918
+extern PropList* sAppProperties;   // 0x015fd918, as cPropertyManager::Init reads it
+__forceinline PropList* AppProperties() { return As<PropList>(SP::sAppProperties); }
 
 struct IdNameNode { unsigned key; char* name; };
 struct IdNameIter { IdNameNode* node; IdNameNode** bucket; };
@@ -680,7 +690,7 @@ IPropertyManager* __cdecl PropertyManager();                        // 0x0067de3
 
 struct MsgData { unsigned v, t; };
 struct MsgBase {
-    virtual void m0();
+    virtual void m0() = 0;
     long mRefCount;
     MsgData d[5];
     MsgBase() { _InterlockedExchange(&mRefCount, 0); }
@@ -696,8 +706,8 @@ struct IMessageServer {
     virtual void s6(); virtual void s7();
     virtual void AddHandler(void* handler, unsigned id);            // slot 8
 };
-IMessageServer* __cdecl MessageServer();                            // 0x0067dcc0
 
+IMessageServer* __cdecl MessageServer();                            // 0x0067dcc0
 struct cCommandBase16 : cCommandBase {
     uint32_t mPad;
 };
@@ -758,7 +768,7 @@ struct ICheatMgr {
 };
 IResMgr* __cdecl GetResourceManager_Res();               // 0x0067dcd0
 ICheatMgr* __cdecl CheatManager();                       // 0x0067de20
-IParser* __cdecl CreateParser();                         // 0x008408d0
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
 IFileParser* __cdecl CreateFileParser();                 // 0x00840940
 
 struct HashHolder {
@@ -812,15 +822,28 @@ struct IResEntry {
 struct cPropertyFactory {                                             // the Factory subobject (this = manager + 4)
     bool WriteResource(PropList* list, IResEntry* entry, int a3, int a4);   // @ 0x006aa130
 };
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+static inline int* CopyRange(int* first, int* last, int* out)
+{
+    return (int*)memmove(out, first, (size_t)((size_t)last - (size_t)first)) + (last - first);
+}
 struct BoolVec {
-    void* mpBegin;   // +0
-    void* mpEnd;     // +4
+    int* mpBegin;   // +0
+    int* mpEnd;     // +4
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    int* erase(int* first, int* last)
+    {
+        CopyRange(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
 };
 struct BoolVecOwner {
     void* vtbl;      // +0
     bool Append(int arg1, BoolVec* v);
 };
-void BoolVec_DoInsertValue(void* dst, void* src, int count);
 
 struct RehashResult {
     bool first;
@@ -952,10 +975,9 @@ struct StreamBuffer {
     void Dtor();                                        // 0x093b5a0 (thiscall)
 };
 
-extern "C" int  ParseEnum(const char* s, int* table) throw(...);                                             // 0x0840bb0
+extern "C" int  ParseEnum(const char* s, PropTypeName* table) throw(...);                                             // 0x0840bb0
 bool Fun_006a3f00(int* p);                                                             // 0x006a3f00
 int  Fun_006a32c0(const char* s);                                                      // 0x006a32c0
-uint32_t ReadLine(void* stream, char* buf, size_t n);                                  // 0x093a8b0
 bool StrEq(const void* s, const char* lit);                                            // 0x0555020
 
 struct cPropertyCommand {
@@ -966,6 +988,7 @@ struct cPropertyCommand {
     cPropertyList* mList;               // +0x10
     bool Parse(const char** param_2);
 };
+
 struct cPropertyCommandExec {
     void* vftable;                  // +0x00
     void* mIface;                   // +0x04
@@ -1028,16 +1051,19 @@ extern const float g_13f9428;   // 0.001f
 // @ 0x006a3430
 extern "C" float* EulerFromMatrix(float* out, const float* m) throw(...)
 {
-    double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
+    const float m1 = m[1];
+    const float m0 = m[0];
+    const float len = (float)sqrt((double)(m0 * m0 + m1 * m1));
     if (len > g_13f9428) {
         out[0] = (float)atan2((double)m[5], (double)m[8]);
-        out[1] = (float)atan2((double)-m[2], len);
-        out[2] = (float)atan2((double)m[1], (double)m[0]);
+        out[1] = (float)atan2((double)-m[2], (double)len);
+        out[2] = (float)atan2((double)m[1], (double)m0);
         return out;
     }
+    const float y = -m[7];
     out[2] = 0.0f;
-    out[0] = (float)atan2((double)-m[7], (double)m[4]);
-    out[1] = (float)atan2((double)-m[2], len);
+    out[0] = (float)atan2((double)y, (double)m[4]);
+    out[1] = (float)atan2((double)-m[2], (double)len);
     return out;
 }
 #pragma float_control(pop)
@@ -1109,7 +1135,8 @@ VariantLocal& VariantLocal::SetVec32(const void* p)
 void cCommandStateA::OnRegister(void* parser, int b)
 {
     mCmd = b ? b - 0x10 : 0;
-    ((EA::ArgScript::cIMetaCommand*)this)->OnRegister(parser, b);
+    As<EA::ArgScript::cCommandBase>(this)->EA::ArgScript::cCommandBase::OnRegister(
+        As<EA::ArgScript::cIParser>(parser), As<EA::ArgScript::cState>((void*)b));
 }
 
 // @ 0x006a38f0
@@ -1172,6 +1199,9 @@ struct cPropertyManagerOps : public cPropertyManager {
     void FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsigned b);
 };
 
+
+
+EA::ResourceMan::Manager* __cdecl GetManager();       // 0x0067dcd0
 // The array-name string the property parser keeps at cPropertyManager+0x1d8 (the generated header lays it out at 0x1d9).
 struct ParserStringView {
     char* mpBegin;
@@ -1182,8 +1212,6 @@ struct cPropertyManagerParseView {
     char mPad[0x1d8];
     ParserStringView mArrayName;
 };
-
-EA::ResourceMan::Manager* __cdecl GetManager();       // 0x0067dcd0
 
 // "propertyList <name>" ... "endList" in a property file
 struct cPropertyListCommand {
@@ -1239,7 +1267,7 @@ void cAppPropsCommand::OnEndParse(int b)
 {
     (void)b;
     *(uint8_t*)(*(int*)((char*)this + 0x30) + 0x1e8) = 0;
-    ++*(uint32_t*)((char*)g_sAppProperties + 0x34);
+    ++*(uint32_t*)((char*)SP::sAppProperties + 0x34);
 }
 
 // @ 0x006a3d50
@@ -1309,12 +1337,15 @@ Vec38* Vec38::Init(int n, const void* alloc)
 
 struct EmptyStr16 {
     char* mpBegin; char* mpEnd; char* mpCapacity; void* mAlloc;
-    EmptyStr16() { char* const p = gEmptyStr; mpBegin = p; mpEnd = p; mpCapacity = gEmptyStr + 1; }
+    EmptyStr16() { char* const p = ((char*)gEmptyString16); mpBegin = p; mpEnd = p; mpCapacity = ((char*)gEmptyString16) + 1; }
     ~EmptyStr16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ArgParserView {
     void Tag(void* a, int tag);              // 0x0083d240
-    void EvalString(void* a, void* out);     // 0x0083dc00
+    void EvalString(void* a, void* out)
+    {
+        As<EA::ArgScript::cExpression>(this)->EvalString(*As<const char*>(a), As<eastl::basic_string<char, eastl::allocator> >(out));
+    }
 };
 // @ 0x006a4190
 unsigned int __stdcall FUN_006a4190(void* a, ArgParserView* p)
@@ -1900,8 +1931,8 @@ bool cPropertyManager::GetGroupIDFromName(const char* name, unsigned int* out)
     char* p;
     unsigned cap;
     if (n < 2) {
-        p = gEmptyStr;
-        cap = (unsigned)(size_t)(gEmptyStr + 1);
+        p = ((char*)gEmptyString16);
+        cap = (unsigned)(size_t)(((char*)gEmptyString16) + 1);
     } else {
         p = (char*)operator new[](n, "App", 0, 0, kAllocPath, 0xd1);
         cap = (unsigned)(size_t)(p + n);
@@ -2529,18 +2560,18 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         if (*prop->GetValueBool()) out->assign("true");
         else out->assign("false");
         return;
-    case 0x02: out->sprintf("%c", (int)*prop->GetValueChar()); return;
-    case 0x03: out->sprintf("%lc", (unsigned int)(uint16_t)*prop->GetValueWChar()); return;
-    case 0x05: out->sprintf("%d", (int)*prop->GetValueInt8()); return;
-    case 0x06: out->sprintf("%d", (unsigned int)*prop->GetValueUInt8()); return;
-    case 0x07: out->sprintf("%d", (int)*prop->GetValueInt16()); return;
-    case 0x08: out->sprintf("%d", (unsigned int)*prop->GetValueUInt16()); return;
+    case 0x02: out->sprintf("%c", (int)*As<char>(prop->GetValueChar())); return;
+    case 0x03: out->sprintf("%lc", (unsigned int)(uint16_t)*As<wchar_t>(prop->GetValueWChar())); return;
+    case 0x05: out->sprintf("%d", (int)*As<int8_t>(prop->GetValueInt8())); return;
+    case 0x06: out->sprintf("%d", (unsigned int)*As<uint8_t>(prop->GetValueUInt8())); return;
+    case 0x07: out->sprintf("%d", (int)*As<int16_t>(prop->GetValueInt16())); return;
+    case 0x08: out->sprintf("%d", (unsigned int)*As<uint16_t>(prop->GetValueUInt16())); return;
     case 0x09: out->sprintf("%d", *prop->GetValueInt32()); return;
     case 0x0a: out->sprintf("%d", *prop->GetValueUInt32()); return;
     case 0x0b: out->sprintf("%d", *prop->GetValueInt64()); return;
     case 0x0c: out->sprintf("%d", *prop->GetValueUInt64()); return;
     case 0x0d: out->sprintf("%f", (double)*prop->GetValueFloat()); return;
-    case 0x0e: out->sprintf("%f", *prop->GetValueDouble()); return;
+    case 0x0e: out->sprintf("%f", *As<double>(prop->GetValueDouble())); return;
     case 0x0f:
     case 0x10:
     case 0x11: out->assign("void"); return;
@@ -2563,9 +2594,9 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         return;
     }
     case 0x22: {
-        SP::cLocalizedStringView text;
+        SP::cString text;
         SP::LoadFromTextProperty((SP::ResourceKey*)(prop->GetValueText()), (SP::cString*)&text);
-        out->sprintf("%ls", text.GetText());
+        out->sprintf("%ls", ((SP::cString*)&text)->c_str());
         return;
     }
     case 0x30: {
@@ -2668,10 +2699,10 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     case kArray | 0x22: {
         int count = prop->GetItemCount();
         LocalizedStringKey* texts = (LocalizedStringKey*)prop->GetValue();
-        SP::cLocalizedStringView text;
+        SP::cString text;
         for (int i = 0; i < count; i++) {
             SP::LoadFromTextProperty((SP::ResourceKey*)(((Property*)&texts[i])->GetValueText()), (SP::cString*)&text);
-            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", text.GetText());
+            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", ((SP::cString*)&text)->c_str());
         }
         out->append("\nend");
         return;
@@ -2778,7 +2809,7 @@ struct String8D {
 // @ 0x006a9470
 void cListPropsCheat::Execute(cArguments* args)
 {
-    AutoRef<PropList> list(sAppProperties);
+    AutoRef<PropList> list(AppProperties());
 
     const char* const* opt = args->OptionArguments("list", 1);
     if (opt) {
@@ -2854,7 +2885,7 @@ void cListPropsCheat::Execute(cArguments* args)
                 }
             }
 
-            if (name && (!wild || WildcardMatch(name, wild, 0))) {
+            if (name && (!wild || EA::Text::WildcardMatch(name, wild, false))) {
                 if (!ids)
                     Output_00841000(mParser, "%s = %s (%s) %s\n", name, valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
                 else
@@ -2871,7 +2902,7 @@ void cListPropsCheat::Execute(cArguments* args)
 // @ 0x006a9790
 void cPropCheat::Execute(cArguments* args)
 {
-    AutoRef<PropList> list(sAppProperties);
+    AutoRef<PropList> list(AppProperties());
 
     int argc = 0;
     const char* const* argv = args->MainArguments(&argc, 1, 0x7fffffff);
@@ -2948,7 +2979,7 @@ bool cPropertyManager::Init()
     resMgr = GetResourceManager_Res();
     resMgr->RegisterFactory(1, (EA::ResourceMan::Factory*)this, 0);
 
-    Key* appKey = (Key*)((char*)sAppProperties + 8);
+    Key* appKey = (Key*)((char*)::sAppProperties + 8);
     *appKey = Key(0, 0xb1b104, 0);
 
     Key key;
@@ -2960,12 +2991,12 @@ bool cPropertyManager::Init()
         AutoRef<IResource> res;
         if (resMgr->GetResource(&key, &res, 0, 0, 0, 0)) {
             ((PropList*)&mBasePropertyList)->LoadFrom(res.p);
-            sAppProperties->LoadFrom(res.p);
+            ::sAppProperties->LoadFrom(res.p);
         }
     }
 
     IParser*& parser = *(IParser**)&mParser;
-    ((AutoRef<IParser>*)&mParser)->operator=(CreateParser());
+    ((AutoRef<IParser>*)&mParser)->operator=(((IParser* (__cdecl *)())&EA::ArgScript::CreateParser)());
     if (mbUseFileParser) {
         IFileParser*& fp = *(IFileParser**)&mFileParser;
         ((AutoRef<IFileParser>*)&mFileParser)->operator=(CreateFileParser());
@@ -3030,12 +3061,10 @@ bool BoolVecOwner::Append(int arg1, BoolVec* v)
     typedef void (__thiscall* Fn48)(void*, int, BoolVec*);
     ((Fn48)((void**)vtbl)[0x48 / 4])(this, arg1, v);
 
-    SortDefault((int*)v->mpBegin, (int*)v->mpEnd);
-    void* dst = Unique((int*)v->mpBegin, (int*)v->mpEnd);
-    void* src = v->mpEnd;
-    BoolVec_DoInsertValue(dst, src, 0);
-    v->mpEnd = (char*)v->mpEnd - (((char*)src - (char*)dst) >> 2) * 4;
-    return v->mpBegin != v->mpEnd;
+    SortDefault(v->mpBegin, v->mpEnd);
+    int* last = Unique(v->begin(), v->end());
+    v->erase(last, v->end());
+    return !v->empty();
 }
 
 // @ 0x006aa130
@@ -3232,7 +3261,7 @@ void cPropertyCommandExec::Execute(void* args)
 
     ((cPropertyManagerRetail*)mManager)->InsertPropertyEntry(id, &v);
     if (mManager->mInAppProperties) {
-        ((PropList*)g_sAppProperties)->SetProperty(id, &v);
+        AppProperties()->SetProperty(id, &v);
     }
 }
 
@@ -3305,51 +3334,52 @@ bool cPropertyManager::Shutdown()
         VecU32* ids = (VecU32*)&mPropertyGroupIDs;
         uint32_t* first = ids->mpBegin;
         uint32_t* last = ids->mpEnd;
-        MemcpyThunk_011e0744(first, last, (unsigned)((char*)ids->mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)ids->mpEnd - (char*)last));
         ids->mpEnd -= (last - first);
     }
     return true;
 }
 
-extern "C" char g_13f662c[];
-extern "C" char g_13eb394[];
+extern "C" void* g_13eb394[];
+
+// The stack filter GetPropertyListIDs hands to the resource manager: every property list in one group.
+struct PropListGroupFilter : public EA::ResourceMan::KeyFilter {
+    uint32_t mType;
+    uint32_t mGroup;
+    PropListGroupFilter(uint32_t type, uint32_t group) : mType(type), mGroup(group) {}
+    virtual bool IsKeyIncluded(EA::ResourceMan::Key const& key);
+};
+
+// A local vector<Key, sp_vector_allocator> (the shared header declares its destructor out of line).
+struct KeyVecLocal {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
+    KeyVecLocal() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVecLocal() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
 
 // @ 0x006aa910
 bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<unsigned int, eastl::sp_vector_allocator>* out)
 {
-    VecU32* v = (VecU32*)out;
-    MemcpyThunk_011e0744(v->mpBegin, v->mpEnd, 0);
-    {
-        uint32_t ep = (uint32_t)(size_t)v->mpEnd;
-        uint32_t bp = (uint32_t)(size_t)v->mpBegin;
-        int32_t  dropped = (int32_t)(ep - bp) >> 2;
-        v->mpEnd = (uint32_t*)(size_t)(ep - (uint32_t)dropped * 4u);
-    }
+    uint32_t* first = out->mpBegin;
+    uint32_t* last = out->mpEnd;
+    memcpy(first, last, (unsigned)((char*)out->mpEnd - (char*)last));
+    out->mpEnd -= (last - first);
 
-    struct FillRequest {
-        void*    vtbl;
-        uint32_t type;
-        uint32_t group;
-    };
-    FillRequest req = { (void*)g_13f662c, 0xb1b104, groupID };
+    KeyVecLocal keys;
+    PropListGroupFilter filter(0xb1b104, groupID);
+    int count = mResourceManager->slot_14(
+        (eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, &filter, 0);
 
-    VecU32 local = { 0, 0, 0 };
-    uint32_t count = ((uint32_t(__thiscall*)(void*, void*, void*, uint32_t))VFN(mResourceManager, 0x38))(
-        mResourceManager, &local, &req, 0);
+    ((VecU32*)out)->Resize(count);
+    for (int i = 0; i < count; i++)
+        (*out)[i] = keys.mpBegin[i].mInstance;
 
-    v->Resize(count);
-    for (uint32_t i = 0; i < count; i++)
-        v->mpBegin[i] = *(uint32_t*)((char*)local.mpBegin + i * 0xc);
-
-    req.vtbl = (void*)g_13eb394;
-
-    if (local.mpBegin != 0 && ((uint32_t*)local.mpBegin)[-1] != 0)
-        operator delete[](local.mpBegin);
-
-    return v->mpBegin != v->mpEnd;
+    return !out->empty();
 }
 
-extern "C" __declspec(noreturn) void ParseThrow_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
 
 struct ParseTmpAlloc {
     void deallocate(void* p, size_t) { operator delete[](p); }
@@ -3367,6 +3397,8 @@ struct ParseTmpStr {
             mAllocator.deallocate(p, n);
     }
 };
+
+extern "C" __declspec(noreturn) void ParseThrow_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
 
 // @ 0x006aaa10
 void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIParser* parser, cPropertyList* out)
@@ -3478,8 +3510,7 @@ bool cPropertyCommand::Parse(const char** param_2)
 extern "C" extern char g_vtbl_14091e8[];   // 0x014091e8
 extern "C" extern char g_vtbl_14091b0[];   // 0x014091b0
 extern "C" extern char g_vtbl_14091a0[];   // 0x014091a0
-extern "C" extern char g_vtbl_13eb394[];   // 0x013eb394
-extern "C" extern char g_vtbl_13effb8[];   // 0x013effb8
+extern "C" void* const g_vtblBackgroundLoading[];
 struct DestroyDtStr {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
     ~DestroyDtStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
@@ -3517,8 +3548,8 @@ struct DestroyDtTree : VMap {
     ~DestroyDtTree() { DoNukeSubtree(aParent); }
 };
 struct DestroyDtBaseA { void* vt; };
-struct DestroyDtBaseB { void* vt; uint32_t rc; ~DestroyDtBaseB() { vt = (void*)g_vtbl_13effb8; } };
-struct DestroyDtH { void* volatile vt; ~DestroyDtH() { vt = (void*)g_vtbl_13eb394; } };
+struct DestroyDtBaseB { void* vt; uint32_t rc; ~DestroyDtBaseB() { vt = (void*)g_vtblBackgroundLoading; } };
+struct DestroyDtH { void* volatile vt; ~DestroyDtH() { vt = (void*)g_13eb394; } };
 
 struct DestroyDtMgr : DestroyDtBaseA, DestroyDtBaseB {
     DestroyDtH mH;
@@ -3631,7 +3662,7 @@ bool cPropertyManager::ReadResource(EA::ResourceMan::Record* obj, EA::ResourceMa
             int lineNo = 1;
             StreamBufferInl sb(0x2000, 0, file);
             char buf[0x2000];
-            while (ReadLine(&sb, buf, 0x2000) < 0xfffffffe) {
+            while (EA::IO::ReadLine(As<EA::IO::IStream>(&sb), buf, 0x2000) < 0xfffffffe) {
                 try {
                     ParseAndAddProperty(buf, parser, propList);
                 } catch (...) {

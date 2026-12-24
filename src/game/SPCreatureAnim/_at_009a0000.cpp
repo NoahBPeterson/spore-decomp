@@ -1,6 +1,7 @@
 // Functions near 0x009a0000 whose own source file is not known yet.
 // Moved verbatim from match/slices/s009a0d60, s009a2c90, s009a9600 and s009a9680.
 #include "types.h"
+struct RBNode;
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -9,56 +10,81 @@ extern "C" void _ReadWriteBarrier(void);
 typedef unsigned int uint;
 
 extern const float g_one;     // 0x01485720  1.0f
-extern "C" void operator_delete(void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 
-void FUN_f47380(void*);                         // operator delete(void*)
-void FUN_009a80e0(void*);
-int  FUN_921580(int);                           // RBTreeIncrement
+void  __cdecl operator delete[](void* p);       // 0x00F47380
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags,
+                             const char* file, int line);   // 0x00F473A0
+RBNode* RBTreeIncrement(RBNode*);               // 0x00921580
+namespace eastl {
+struct rbtree_node_base;
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base*);      // 0x009215C0
+void RBTreeErase(rbtree_node_base*, rbtree_node_base*);          // 0x00921880
+}
+void NoOp(void);
+extern "C" void __fastcall Fd018d0(void*, int, void*, void*);    // 0x00D018D0
+extern unsigned int* gAnimObjectFreeList;       // 0x0166c064
+struct cSPVector3;
+struct cSPQuaternion;
+namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
+namespace port_0099cba0 { struct Quaternion; Quaternion __cdecl QuatAccumulate(const Quaternion&, const Quaternion&); }
+namespace e110 {
+struct CreatureInstance;
+struct AnimSet;
+void AccumulateAnimationMotion(float, CreatureInstance*, AnimSet*, bool, bool, bool);
+}
+struct CreatureInstance;
+struct AnimSet;
+namespace nSPCreatureAnim {
+struct goal_pos_rot;
+struct Mgr_s009b1d80;
+struct Elem_s009b1d80;
+struct Msg_s009b1d80;
+struct creature_instance_data;
+struct creature_instance_data_s009b_c580;
+struct creature_instance_data_s009b_fc20 { void UpdateGoalGrounds(); };
+struct creature_static_data_s009c_1f60 { int Release(); };
+cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x0099C1A0
+cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310
+void __fastcall Unitize(goal_pos_rot*);                                  // 0x0099CE40
+void EvaluateAnimationBodyState(float, ::CreatureInstance*, ::AnimSet*, float);
+void FUN_009b1d80(int*, unsigned int*, Mgr_s009b1d80*, Elem_s009b1d80*, Msg_s009b1d80*);
+void FUN_009b3bc0(int);
+void FUN_009bc580(creature_instance_data_s009b_c580*, float);
+void ResetBodies(creature_instance_data*);
+void BlendBodyPoses(float, float, creature_instance_data*, bool);
+}
+struct DeformWalk_s0099d1f0 { void Walk(unsigned int index); };
+float* FUN_0099c0b0(float*, const float*, const float*);
+float* NormalizeVec3(float*, const float*, float*);
+void PerpPair(float*, float*, float*);
+unsigned int FUN_0099c670(int, int, unsigned int);
 float FUN_009a1d90(int, float, int, int);
-int  FUN_009a1c20(int, int, int);
 int  FUN_0067cb20();
 int* g_166c058;
 int* g_166c05c;
 extern int g_15504e0;   // defined in animation.cpp
 int  g_166b260;
-void* __cdecl operator_new(int, const char*, int, int, const char*, int);
-void __cdecl FUN_9216a0(void*, void*, void*, int);
-struct S9b3450 { void f(); };
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);
+struct S_009b3450 { int f(); };
 struct S9c980 { void f(); };
-struct S9c26a0 { void f(); };
 struct S99c980 { void f(); };
-struct S99c970 { void f(); };
-struct S99c660 { void f(); };
-struct S99f0b0 { void f(); };
-struct S9c4cc0 { void f(); };
-struct S99d060 { void f(); };
+struct S_0099c970 { int f(); };
 
 // ---------------------------------------------------------------------------
 // shared small types (s009a0d60)
 // ---------------------------------------------------------------------------
-struct U64Pair { uint a; uint b; };                 // 8-byte record
+struct Pair8 { uint a; uint b; };                 // 8-byte record
 struct Rec16 { uint w0; uint w1; uint w2; uint w3; }; // 16-byte bind record
 
-struct IntVec {                                      // eastl::vector<int>-like (begin,end,cap)
-  int* mpBegin;
-  int* mpEnd;
-  int* mpCap;
-  void clear() {
-    int* last = mpEnd;
-    int* first = mpBegin;
-    memcpy(first, last, (char*)mpEnd - (char*)last);
-    mpEnd = mpEnd - (last - first);
-  }
-};
 
 struct Vec8 {
-  U64Pair* mpBegin;    // +0
-  U64Pair* mpEnd;      // +4
-  U64Pair* mpCap;      // +8
-  void push_back(const U64Pair* v);
-  void GrowAppend(U64Pair* pos, const U64Pair* v);   // 0x009a0c50
+  Pair8* mpBegin;    // +0
+  Pair8* mpEnd;      // +4
+  Pair8* mpCap;      // +8
+  void push_back(const Pair8* v);
+  void GrowAppend(Pair8* pos, const Pair8* v);   // 0x009a0c50
 };
 
 struct Vec16 {
@@ -140,7 +166,6 @@ struct BindObj {
   uint8_t   mHasName;      // +0xd18
   void AddBindRecord(uint x, int index, uint8_t kind, int typeKey, uint lo, uint hi, uint c);
 };
-extern "C" uint FUN_0099c670(void* rec, void* ctxEntry, uint c);
 
 struct VecHolder { Rec16* mpBegin; };
 struct Gen {
@@ -159,10 +184,8 @@ struct Gen {
   void GenerateVariantsRecurse(uint index, void* p3);   // 0x009a1470
   void Prepare(int flag);                               // 0x0099d1f0
 };
-extern void FUN_009b1d80(void* buf, uint* outCount, void* ctx, void* ctxEntry, void* rec);
-extern void FUN_0099c7b0(BindObj* b, int index, void* p3);   // InitChannel
+extern void InitChannel99(BindObj *b, int index, void *p3);   // InitChannel
 
-struct SlotBase { void Init(); };                    // 0x0099ece0
 struct SlotBlock { uint w[0x6e]; };                  // +0x004 .. +0x1bc
 struct ListAlloc { uint a; uint b; };
 struct FVec {                                        // eastl vector with fixed allocator
@@ -171,7 +194,6 @@ struct FVec {                                        // eastl vector with fixed 
   int*      mpCap;
   ListAlloc mAlloc;
   void Allocate(uint n, const ListAlloc* src);       // 0x00a69430
-  void Assign(const FVec* o);                        // 0x0050d4e0
 };
 struct SlotObj {
   uint      mState;      // +0x000
@@ -179,31 +201,22 @@ struct SlotObj {
   int       mCursor;     // +0x1bc
   float     mV0, mV1, mV2, mV3, mV4, mV5, mV6;   // +0x1c0..+0x1d8
   FVec      mList;       // +0x1dc
-  SlotObj* Construct();                              // 0x009a1530
-  void Reset();                                      // 0x009a0df0
   SlotObj* CopyConstruct(const SlotObj* o);          // 0x009a17d0
-  SlotObj* CopyAssign(const SlotObj* o);             // 0x009a18a0
 };
-struct TagIdx { uint16_t tag; uint16_t pad; int index; };
 struct PadVal { uint16_t a; uint16_t pad; int b; PadVal(uint16_t x, int y) { a = x; b = y; } };
 
-struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
-  U64Pair* mpBegin;    // +0
-  U64Pair* mpEnd;      // +4
-  U64Pair* mpCap;      // +8
+struct VecP8 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
+  Pair8* mpBegin;    // +0
+  Pair8* mpEnd;      // +4
+  Pair8* mpCap;      // +8
   uint size() const { return (uint)(mpEnd - mpBegin); }
   void resize(uint n);
-  void insert(U64Pair* pos, uint count, const void* val);   // 0x00abb660
-  void erase(U64Pair* first, U64Pair* last);                // 0x00d018d0
+  void InsertN_A(Pair8 *pos, unsigned int count, Pair8 const &val);   // 0x00abb660
 };
 
-struct SlotTail {
-  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;
-  FVec  mList;
-};
 struct IntVecI {
   int* mpBegin; int* mpEnd; int* mpCap;
-  void insert(int* pos, uint n, const int* v);       // 0x00999dd0
+  void InsertN_A(int* pos, uint n, const int* v);       // 0x00999dd0
   void erase(int* first, int* last) {
     memcpy(first, last, (char*)mpEnd - (char*)last);
     mpEnd = mpEnd - (last - first);
@@ -214,26 +227,11 @@ extern "C" uint FUN_009b2340(void* buf, int mask, void* ctx, void* rec, void* p,
 // ---------------------------------------------------------------------------
 // shared small types (s009a2c90)
 // ---------------------------------------------------------------------------
-struct S9a1b00 { int f(int, int); };                               // 0x9a1b00
-struct S9a2f80 { int f(int, int); };                               // 0x9a2f80
 struct S9a3760 { int* f(int*, unsigned*); };
 struct S9a3820 { int* f(int*, unsigned*); };
 struct Rbtree99 { int find(int*, int*); };
-struct S9a1770 { void f(int); };
-struct S9a3080Call { void f(int); };
-struct S9a2d50 { void f(int, int, int); };                       // 0x9a2d50
-struct S9a0df0 { void f(); };                                   // 0x9a0df0
 struct SAnimElem;
-struct S9a1530 { SAnimElem* f(); };                             // 0x9a1530
-struct S9a2fd0 { void f(unsigned); };                            // 0x9a2fd0
-struct S9a35b0 { void f(); };                                   // defined in animation.cpp
-struct S9a3630 { int f(); };
-struct S9a3890 { void* f(int*); };                               // 0x9a3890
-struct S9a3980 { int* f(int*, char*, unsigned*, char); };
 struct S9a3a10 { void f(int*, int, unsigned*, char); };
-struct S9a34a0 { S9a34a0* f(); };
-struct S9a3b10 { int* f(int*, unsigned*, int); };
-struct S9a3220 { bool f(void*, void*, int); };
 
 struct RbNode9a2c90 {
   RbNode9a2c90*  left;    // +0x00
@@ -246,26 +244,6 @@ struct RbNode9a2c90 {
 struct RbTree9a2c90 {
   int      field0;  // +0x00
   RbNode9a2c90 anchor;  // +0x04
-};
-struct S9a2c90Obj {
-  unsigned char unknown[0xb0];
-  double        fieldB0;  // +0xb0
-};
-struct S9a2cc0Obj {
-  void*    field00;      // +0x00  (pointer checked for null)
-  int      pad04[2];     // +0x04
-  int      field0c;      // +0x0c
-  int      field10;      // +0x10
-  int      field14;      // +0x14
-  int      pad18[0x25];  // +0x18
-  unsigned char fieldAc; // +0xac
-  unsigned char fieldAd; // +0xad
-  unsigned char padAe[2];// +0xae
-  double   fieldB0;      // +0xb0
-  double   fieldB8;      // +0xb8
-  int      fieldC0;      // +0xc0
-  int      fieldC4;      // +0xc4
-  S9a1770  fieldC8;      // +0xc8
 };
 struct SAnimElem {
   unsigned char pad00[0x1dc];
@@ -294,7 +272,7 @@ static __forceinline RbNode9a2c90* LowerBound9a3820(RbTree9a2c90* t, const KeyPa
 struct InsertBuffer {                        // the element's last member: an eastl vector of trivial elements
     int *mpBegin, *mpEnd, *mpCapacity;
     int m0c, m10;
-    __forceinline ~InsertBuffer() { if (mpBegin && mpBegin[-1] != 0) FUN_f47380(mpBegin); }
+    __forceinline ~InsertBuffer() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
 };
 struct InsertAnim {
     char m[0x1dc];
@@ -352,12 +330,12 @@ static __forceinline void InsertAnims(InsertAnimVec* v, InsertAnim* position, un
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator_new((int)(nNewSize * sizeof(InsertAnim)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator new[](nNewSize * sizeof(InsertAnim), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         InsertAnim* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
         if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
-            FUN_f47380(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
@@ -373,8 +351,6 @@ static __forceinline bool KeyLess(const AnimKey& a, const AnimKey& b)
 struct AnimNodeBase { AnimNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; int mColor; };
 struct AnimNode : AnimNodeBase { AnimKey mKey; };
 struct AnimUnique {};
-AnimNodeBase* __cdecl AnimDecrement(const AnimNodeBase* pNode);   // 0x009215c0
-void __cdecl AnimRebalance(AnimNodeBase* pNode, AnimNodeBase* pParent, AnimNodeBase* pAnchor, int side);   // 0x009216a0
 struct AnimTree {
     struct InsertResult {
         AnimNode* mpNode;
@@ -389,7 +365,7 @@ struct AnimTree {
     {
         const int side = (pParent == &mAnchor || KeyLess(value, pParent->mKey)) ? 0 : 1;
         AnimNode* const pNodeNew = DoCreateNode(value);
-        AnimRebalance(pNodeNew, pParent, &mAnchor, side);
+        RBTreeInsert_009216a0(pNodeNew, pParent, &mAnchor, side);
         ++mnSize;
         return pNodeNew;
     }
@@ -400,20 +376,16 @@ struct AnimTree {
 // ---------------------------------------------------------------------------
 // shared small types (s009a9600)
 // ---------------------------------------------------------------------------
-extern void* __cdecl FUN_f473a0(unsigned size, const char* name, int flags, unsigned debugFlags,
-                                 const char* file, int line);
 inline void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags,
                           const char* file, int line) {
-  return FUN_f473a0(size, pName, flags, debugFlags, file, line);
+  return ::operator new[](size, pName, flags, debugFlags, file, line);
 }
-extern void __cdecl FUN_9cabb0(void* p);
 extern bool __cdecl FUN_9feb30();
-struct S9a3630b { int f(); };
-struct S9ac2a0 { void f(); };
-struct S9ae1c0 { void f(); };
+struct S9a3630 { int f(); };
+struct S_009ac2a0 { int f(); };
+int __fastcall FUN_009ae1c0(int* p);
 struct S9ab430 { void* f(); };
-struct Sc2e4e0 { void f(); };
-struct S9a9640 { void f(); };
+struct S9a9640 { void f();};
 struct S9a9b90 { S9a9b90* f(int); };
 extern "C" __declspec(dllimport) unsigned long __stdcall
 GetFullPathNameA(const char*, unsigned long, char*, char**);
@@ -458,7 +430,7 @@ struct AnimString {
   char*    mpCapacity;                  // +0x08
   unsigned mAllocator[2];               // +0x0c
 };
-struct cSPUILayoutManager_s009a9920 {   // stand-in: do not copy the header-defined cSPUILayoutManager
+struct SomeObj {   // stand-in: do not copy the header-defined cSPUILayoutManager
   RbTree<int>*         mpTree0;         // +0x00
   RbTree<int>*         mpTree1;         // +0x04
   int                  mn08;            // +0x08
@@ -472,34 +444,20 @@ struct cSPUILayoutManager_s009a9920 {   // stand-in: do not copy the header-defi
   RbTree<int>*         mpTree5;         // +0x28
   void*                mpMgr;           // +0x2c
   bool                 mbInitialized;   // +0x30
-  bool Init();
-  void Shutdown();
+  bool Prep();
 };
 
 // types for the byte-exact lifted Shutdown (s009a9680)
 struct C_005d9320 { void FUN_005d9320(unsigned int); };
-extern "C" int __cdecl FUN_00921580(...);
-struct C_009a3c40 { void FUN_009a3c40(unsigned int); };
-struct C_009a3c80 { void FUN_009a3c80(unsigned int); };
+namespace nSPCreatureAnim { struct AnimTree_s009a3c80 { void FUN_009a3c80(unsigned int); }; } using ::nSPCreatureAnim::AnimTree_s009a3c80;
 struct C_009a9600 { void FUN_009a9600(unsigned int); };
-struct C_009a9640 { void FUN_009a9640(); };
 struct C_009ab880 { int FUN_009ab880(); };
 struct C_009abce0 { void FUN_009abce0(); };
-extern "C" void __cdecl FUN_009cabb0(...);
-struct C_009e1710 { void FUN_009e1710(); };
-extern "C" int __cdecl FUN_00f47380(...);
 
 // ===========================================================================
 // functions in address order
 // ===========================================================================
 
-struct SlotReset {
-  uint mState;         // +0x000
-  char pad0[0x1bc];
-  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;   // +0x1c0..+0x1d8
-  IntVec mList;        // +0x1dc
-  void Reset();
-};
 
 // @ 0x009a0eb0  append a bind record and bump counters
 static void AddRecordCountedS(BindObj* b, BindRec* r) {
@@ -528,7 +486,7 @@ void BindObj::AddBindRecord(uint x, int index, uint8_t kind, int typeKey,
                             uint lo, uint hi, uint c) {
   BindObj* self = this;
   AnimRec2* cur = self->mpCur;
-  int iVar7 = (int)FUN_0099c670(cur, (char*)self->mpCtx->mpEntries + index * 0x468, c);
+  int iVar7 = (int)FUN_0099c670((int)cur, (int)((char*)self->mpCtx->mpEntries + index * 0x468), c);
   uint hiKey = (uint)typeKey << 24;
   BindRec rec;
   rec.w0 = lo;
@@ -660,9 +618,10 @@ static void __stdcall EmitVariantS(Gen* g, void* p3) {
               uint buf[0x100];
               buf[0] = chosen;
               memset(&buf[1], 0, 0x3f8);
-              FUN_009b1d80(buf, &outCount, g->mpCtx,
-                           (char*)g->mpCtx->mpEntries + chosen * 0x468, (char*)rec + 0x8c);
-              FUN_0099c7b0(g->mpBind, (int)r, p3);
+              ((void(__cdecl*)(void*, uint*, void*, void*, void*))&nSPCreatureAnim::FUN_009b1d80)(
+                  buf, &outCount, g->mpCtx,
+                  (char*)g->mpCtx->mpEntries + chosen * 0x468, (char*)rec + 0x8c);
+              InitChannel99(g->mpBind, (int)r, p3);
               uint k = 0;
               if (outCount != 0) {
                 do {
@@ -733,13 +692,13 @@ void Gen::GenerateVariantsRecurse(uint index, void* p3) {
 
 // @ 0x009a1770  Vec8b::resize(n): pad with {0xffff, -1} or erase the tail
 #pragma inline_depth(8)
-void Vec8b_s009a1770::resize(uint n) {
+void VecP8::resize(uint n) {
   if (n > size()) {
     PadVal v(0xffff, -1);
-    insert(mpEnd, n - size(), &v);
+    InsertN_A(mpEnd, n - size(), *(const Pair8*)&v);
     return;
   }
-  erase(mpBegin + n, mpEnd);
+  ((void(__thiscall*)(void*, Pair8*, Pair8*))&Fd018d0)(this, mpBegin + n, mpEnd);
 }
 #pragma inline_depth(0)
 
@@ -765,7 +724,7 @@ namespace {
 static int __stdcall GenerateVariantsS(Gen* g, void* p) {
   Gen* const self = g;
   if (self->mNumEntries != 0) {
-    self->Prepare(0);
+    ((DeformWalk_s0099d1f0*)self)->Walk(0);
     uint n = self->mNumEntries;
     uint i = 0;
     if (0 < n) {
@@ -801,7 +760,7 @@ bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
       uint cur = (uint)(v->mpEnd - v->mpBegin);
       if (n > cur) {
         int z = 0;
-        v->insert(v->mpEnd, n - cur, &z);
+        v->InsertN_A(v->mpEnd, n - cur, &z);
       } else {
         int* first = v->mpBegin + n;
         int* last = v->mpEnd;
@@ -885,7 +844,7 @@ __declspec(noinline) int FUN_009a37e0(int key) {
   int* tree = g_166c05c;
   char* node = *(char**)((char*)tree + 8);
   char* end = (char*)tree + 4;
-  for (; node != end; node = (char*)(size_t)FUN_921580((int)(size_t)node))
+  for (; node != end; node = (char*)(size_t)RBTreeIncrement((RBNode *)((int)(size_t)node)))
     if (*(int*)(node + 0x10) == key) count++;
   return count;
 }
@@ -904,8 +863,9 @@ __declspec(noinline) int* S9a3820::f(int* out, unsigned* key) {
 }
 
 // @ 0x009a3890
-__declspec(noinline) void* S9a3890::f(int* param_1) {
-  char* n = (char*)operator_new(
+__declspec(noinline) AnimNode* AnimTree::DoCreateNode(const AnimKey& value_) {
+  const int* param_1 = (const int*)&value_;
+  char* n = (char*)operator new[](
       0x1c, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
@@ -913,24 +873,24 @@ __declspec(noinline) void* S9a3890::f(int* param_1) {
   if (value) {
     int v = *param_1;
     value[0] = v;
-    if (v) ((S9b3450*)(size_t)v)->f();
+    if (v) ((S_009b3450*)(size_t)v)->f();
     value[1] = param_1[1];
     int w = param_1[2];
     value[2] = w;
     if (w) ((S9c980*)(size_t)w)->f();
   }
-  return n;
+  return (AnimNode*)n;
 }
 
 // @ 0x009a38f0
 extern "C" __declspec(noinline) bool __cdecl FUN_009a38f0(int a, int b, int* out) {
   int key[2];
   key[0] = a;
-  if (a) ((S9b3450*)(size_t)a)->f();
+  if (a) ((S_009b3450*)(size_t)a)->f();
   key[1] = b;
   int found;
   ((S9a3820*)g_166c05c)->f(&found, (unsigned*)key);
-  if (a) ((S9c26a0*)(size_t)a)->f();
+  if (a) ((nSPCreatureAnim::creature_static_data_s009c_1f60*)(size_t)a)->Release();
   if ((char*)found != (char*)g_166c05c + 4) {
     if (out) {
       if (int p = *(int*)(found + 0x18)) ((S99c980*)p)->f();
@@ -948,8 +908,8 @@ __declspec(noinline) void S9a3a10::f(int* out, int node, unsigned* key, char par
   if (param5 == 0 && node != (int)((char*)this + 4) && *key >= *(unsigned*)(node + 0x10) &&
       (*(unsigned*)(node + 0x10) < *key || key[1] >= *(unsigned*)(node + 0x14))) b = 1;
   else b = 0;
-  int n = (int)(size_t)((S9a3890*)this)->f((int*)key);
-  FUN_9216a0((void*)(size_t)n, (void*)(size_t)node, (char*)this + 4, b);
+  int n = (int)(size_t)((AnimTree*)this)->DoCreateNode(*(const AnimKey*)key);
+  RBTreeInsert_009216a0((void*)(size_t)n, (void*)(size_t)node, (char*)this + 4, b);
   int* o = *(int* volatile*)&out;
   *(int*)((char*)this + 0x14) += 1;
   *o = n;
@@ -972,7 +932,7 @@ AnimTree::InsertResult AnimTree::DoInsertValue(const AnimKey& value, AnimUnique)
     AnimNode* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mAnchor.mpNodeLeft)
-            pLowerBound = (AnimNode*)AnimDecrement(pLowerBound);
+            pLowerBound = (AnimNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)pLowerBound);
         else
             return InsertResult(DoInsertValueImpl(pLowerBound, value), true);
     }
@@ -987,11 +947,18 @@ void S9a9640::f() {
   char* self = (char*)this;
   int* end = *(int**)(self + 4);
   for (int* p = *(int**)self; p < end; p++) {
-    if (*p) ((S9a3630b*)(size_t)*p)->f();
+    if (*p) ((S9a3630*)(size_t)*p)->f();
   }
   int v = *(int*)self;
-  if (v && *(int*)(v - 4)) FUN_f47380((void*)v);
+  if (v && *(int*)(v - 4)) operator delete[]((void*)v);
 }
+
+// cdecl calls of the real callees with the loose argument types the lifted body below was matched with
+struct C_009a3c40 { void FUN_009a3c40(unsigned int); };
+extern "C" int __cdecl FUN_00921580(...);
+extern "C" void __cdecl FUN_009cabb0(...);
+struct C_009e1710 { void FUN_009e1710(); };
+extern "C" int __cdecl FUN_00f47380(...);
 
 // @ 0x009a9680  byte-exact lifted cSPUILayoutManager::Shutdown
 extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
@@ -1073,14 +1040,14 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
         if (t1016 != t1007) {
             t1017 = (int)(*(int*)((char*)(t1016) + 12));
             t1018 = (int)(t1016);
-            ((C_009a3c80*)(t1018))->FUN_009a3c80((unsigned int)(t1017));
+            ((AnimTree_s009a3c80*)(t1018))->FUN_009a3c80((unsigned int)(t1017));
             FUN_00f47380((unsigned int)(t1016));
         }
         t1025 = (int)(*(int*)((char*)(t1002) + 12));
         *(int*)((char*)(t1002) + 4) = (int)(t1007);
         if (t1025 != t1007) {
             t1026 = (int)(t1025);
-            ((C_009a9640*)(t1026))->FUN_009a9640();
+            ((S9a9640*)(t1026))->f();
             FUN_00f47380((unsigned int)(t1025));
         }
         t1033 = (int)(*(int*)((char*)(t1002) + 16));
@@ -1251,9 +1218,9 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
     return;
 }
 
-// @ 0x009a9920  cSPUILayoutManager::Init
+// @ 0x009a9920  cSPUILayoutManager::Prep
 #pragma inline_depth(8)
-bool cSPUILayoutManager_s009a9920::Init() {
+bool SomeObj::Prep() {
   if (mbInitialized) return true;
   mpTree0 = new ("Anim/globals", 0, 0, 0, 0) RbTree<int>();
   mn08 = 0;
@@ -1266,12 +1233,12 @@ bool cSPUILayoutManager_s009a9920::Init() {
   mpTree4 = new ("Anim/globals", 0, 0, 0, 0) RbTree<PayloadVec>();
   mpVec3 = new ("Anim/globals", 0, 0, 0, 0) SpVector<int>();
   mpTree5 = new ("Anim/globals", 0, 0, 0, 0) RbTree<int>();
-  S9ab430* mgr = (S9ab430*)FUN_f473a0(0x4c, "Anim/globals", 0, 0, 0, 0);
+  S9ab430* mgr = (S9ab430*)operator new[](0x4c, "Anim/globals", 0, 0, 0, 0);
   mpMgr = mgr ? mgr->f() : 0;
-  ((Sc2e4e0*)mpMgr)->f();
+  ((void(__fastcall*)(void*))&NoOp)(mpMgr);
   mbInitialized = true;
   if (!FUN_9feb30()) {
-    Shutdown();
+    ((void(__fastcall*)(SomeObj*))&FUN_009a9680)(this);
     return false;
   }
   return true;
@@ -1287,9 +1254,9 @@ unsigned long __cdecl FUN_009a9b70(const char* a, unsigned long b, char* c, char
 S9a9b90* S9a9b90::f(int p2) {
   int old = *(int*)this;
   if (p2 != old) {
-    if (p2) ((S9ac2a0*)(size_t)p2)->f();
+    if (p2) ((S_009ac2a0*)(size_t)p2)->f();
     *(int*)this = p2;
-    if (old) ((S9ae1c0*)(size_t)old)->f();
+    if (old) FUN_009ae1c0((int*)(size_t)old);
   }
   return this;
 }
@@ -1314,7 +1281,6 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-void  operator delete[](void* p);  // 0x00F47380
 inline void* operator new(size_t, void* p) { return p; }
 
 #define EASTL_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -1350,12 +1316,6 @@ struct Node { Node* right; Node* left; Node* parent; int color; };
 struct NodeP : Node { Pair v; };                    // 0x2c
 struct NodeQ : Node { RefB* k; RefE* v; };          // 0x18
 
-namespace eastl {
-Node* __cdecl RBTreeIncrement(const Node*);
-Node* __cdecl RBTreeDecrement(const Node*);
-void  __cdecl RBTreeErase(Node* n, Node* anchor);
-void  __cdecl RBTreeInsert(Node* n, Node* parent, Node* anchor, int side);
-}
 
 struct TagT {};
 struct Cmp;
@@ -1410,7 +1370,6 @@ struct TreeP {
     IterBool InsertUnique(const Pair* v, TagT t);
     Iter Erase(Iter n);
     void DoNuke(Node* n);
-    Iter InsertHint(Iter pos, const Pair* v, TagT t);
 };
 
 // @ 0x009AA590
@@ -1526,7 +1485,7 @@ S3Ref& S3Ref::operator=(const S3Ref& o)
 }
 
 // ---- vectors ----
-struct VecP { RefC** b; RefC** e; RefC** cap; void DoInsertValue(RefC** pos, RefC* const* v); void push_back(RefC* const* v); };
+struct GoalPool { RefC** b; RefC** e; RefC** cap; void DoInsertValue(RefC** pos, RefC* const* v); void push_back(RefC* const* v); };
 struct VecR { void** b; void** e; void** cap; void Reserve(uint32_t n); void DoInsertValue(void** pos, void* const* v); };
 
 // @ 0x009AAB80
@@ -1581,7 +1540,7 @@ void VecR::DoInsertValue(void** position, void* const* value)
 }
 
 // @ 0x009AB170
-void VecP::DoInsertValue(RefC** position, RefC* const* value)
+void GoalPool::DoInsertValue(RefC** position, RefC* const* value)
 {
     if (e != cap) {
         RefC* const* pValue = value;
@@ -1619,7 +1578,7 @@ void VecP::DoInsertValue(RefC** position, RefC* const* value)
 }
 
 // @ 0x009AB3F0
-void VecP::push_back(RefC* const* v)
+void GoalPool::push_back(RefC* const* v)
 {
     RefC** p = e;
     if (p < cap) {
@@ -1655,7 +1614,7 @@ Iter TreeP::InsertNode(Node* pos, const Pair* v, bool bForceToLeft)
         side = 1;
     NodeP* n = (NodeP*)EANEW(0x2c);
     if (&n->v) new (&n->v) Pair(*v);
-    eastl::RBTreeInsert(n, pos, &anchor_, side);
+    RBTreeInsert_009216a0(n, pos, &anchor_, side);
     ++size;
     Iter r; r.n = n;
     return r;
@@ -1688,7 +1647,7 @@ IterBool TreeP::InsertUnique(const Pair* v, TagT)
     pParent = pLowerBound;
     if (bLess) {
         if (pLowerBound != anchor_.left)
-            pLowerBound = eastl::RBTreeDecrement(pLowerBound);
+            pLowerBound = (Node*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)pLowerBound);
         else {const Iter itResult(InsertNode(pLowerBound, v, false)); return IterBool(itResult, true);}
     }
     if (KeyAfter(v->first, ((NodeP*)pLowerBound)->v.first)) {const Iter itResult(InsertNode(pParent, v, false)); return IterBool(itResult, true);}
@@ -1702,8 +1661,8 @@ Iter TreeP::Erase(Iter position)
 {
     Node* n = position.n;
     --size;
-    position.n = eastl::RBTreeIncrement(n);
-    eastl::RBTreeErase(n, &anchor_);
+    position.n = (Node*)RBTreeIncrement((RBNode*)n);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)n, (eastl::rbtree_node_base*)&anchor_);
     NodeP* np = (NodeP*)n;
     if (np->v.second.q) np->v.second.q->Release();
     if (np->v.second.p) np->v.second.p->Release();
@@ -1741,8 +1700,8 @@ Iter TreeQ::Erase(Iter position)
 {
     Node* n = position.n;
     --size;
-    position.n = eastl::RBTreeIncrement(n);
-    eastl::RBTreeErase(n, &anchor_);
+    position.n = (Node*)RBTreeIncrement((RBNode*)n);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)n, (eastl::rbtree_node_base*)&anchor_);
     NodeQ* nq = (NodeQ*)n;
     if (nq->v) nq->v->Release();
     if (nq->k) nq->k->Release();
@@ -1773,7 +1732,7 @@ void TreeQ::DoNuke(Node* n)
 // ---- Obj / frame builder ----
 struct Elem { char pad[700]; };
 struct Obj { char pad[0x2e4]; Elem* begin; Elem* end; };
-bool __cdecl F9aa440(Obj* o, Elem* e);
+bool FUN_009aa440(int o, int* e);
 
 // @ 0x009AA950
 void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
@@ -1785,7 +1744,7 @@ void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
     if (n > 0) {
         int off = 0;
         do {
-            if (F9aa440(o, (Elem*)((char*)o->begin + off))) {
+            if (FUN_009aa440((int)o, (int*)((char*)o->begin + off))) {
                 if (i < 0xff)
                     bits[i >> 5] |= 1u << (i & 0x1f);
                 ++*outCount;
@@ -1796,30 +1755,75 @@ void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
     }
 }
 
+struct BoneFrameTransform {
+    float mPosition[3];
+    float mRest[15];
+    __forceinline void Set(const BoneFrameTransform& o) {
+        mPosition[0]=o.mPosition[0]; mPosition[1]=o.mPosition[1]; mPosition[2]=o.mPosition[2];
+        mRest[0]=o.mRest[0]; mRest[1]=o.mRest[1]; mRest[2]=o.mRest[2]; mRest[3]=o.mRest[3]; mRest[4]=o.mRest[4];
+        mRest[5]=o.mRest[5]; mRest[6]=o.mRest[6]; mRest[7]=o.mRest[7]; mRest[8]=o.mRest[8]; mRest[9]=o.mRest[9];
+        mRest[10]=o.mRest[10]; mRest[11]=o.mRest[11]; mRest[12]=o.mRest[12]; mRest[13]=o.mRest[13]; mRest[14]=o.mRest[14];
+    }
+};
+struct BoneFrame {
+    uint32_t mFlags; float mWeight; float mTime;
+    BoneFrameTransform mTransform;
+    float mBones[2];
+};
+struct BoneFrameHeader { int pad00[3]; int mBoneCount; char pad10[0x28]; };
+struct BoneFrameCache { BoneFrameHeader* mpHeader; int mFrameCount; int mStamp; };
+struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; };
+struct BoneSource { char pad00[0x2c]; BoneFrameTransform mTransform; };
+struct BoneFrameCacheOps : BoneFrameCache {
+    void PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked);  // 0x009ae240
+    void __thiscall StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source);
+};
+
+namespace nSPCreatureAnim {
+struct baked_animation_data_s009ac530 {
+    char     pad_00[0xc];
+    uint32_t mChannels;   // +0x0c
+    uint32_t mFrames;     // +0x10
+    float    mScale;      // +0x14
+    char     pad_18[0x20];
+};
+struct baked_animation_s009ac530 {
+    baked_animation_data_s009ac530* mpData;   // +0x00
+    uint32_t field_04;              // +0x04
+    uint32_t mID;                   // +0x08
+    char     mName[0x104];          // +0x0c
+    int      field_110;             // +0x110
+    void Alloc(uint32_t numFrames, uint32_t numChannels);
+    void Create(uint32_t numFrames, uint32_t numChannels,
+                const uint32_t* src, float scale);
+    void GetFrameRange(float t, int* outStart, int* outEnd);
+};
+}  // namespace nSPCreatureAnim
+namespace nSPCreatureAnim { struct baked_animation_s009aa3a0; }
 struct BakedData { char pad[0x10]; uint32_t count; };
 struct Baked {
     BakedData* d;
-    void Create(uint32_t n, uint32_t count, const uint32_t* bits, float rate);  // 0x009ACA60 (ret 16)
-    void F9ae350(int a, float b, Obj* o, void* p2);    // 0x009AE350
 };
-void __cdecl F9a9c00(Obj* o, void* p2, float f);  // 0x009A9C00
-void __cdecl F9aa3a0(Obj* o, void* p2, Baked* b, uint32_t n);  // 0x009AA3A0
+struct CreatureAnim;
+struct AnimState;
+void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t);  // 0x009A9C00
+void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n);  // 0x009AA3A0
 
 // @ 0x009AAAB0
 void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
 {
     int n = SseTruncToInt(t * rate + 1.5f);
-    F9a9c00(o, p2, 0.0f);
+    FUN_009a9c00((CreatureAnim*)o, (AnimState*)p2, 0.0f);
     int count;
     uint32_t bits[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     CollectBits(o, &count, bits);
-    b->Create(n, count, bits, rate);
-    b->F9ae350(0, 0.0f, o, p2);
+    ((nSPCreatureAnim::baked_animation_s009ac530*)b)->Create(n, count, bits, rate);
+    ((BoneFrameCacheOps*)b)->StoreFrame(0, 0.0f, (BonePose*)o, (const BoneSource*)p2);
     if (b->d && b->d->count > 1)
-        F9aa3a0(o, p2, b, b->d->count - 1);
+        F9aa3a0(o, p2, (nSPCreatureAnim::baked_animation_s009aa3a0*)b, b->d->count - 1);
 }
 
-// ---- Mgr ----
+// ---- XC ----
 struct TreeU {
     uint8_t pad0; Node anchor_;
     int size;
@@ -1827,25 +1831,24 @@ struct TreeU {
     Iter Find(const uint32_t* k);
 };
 struct ObjX { char pad[0x110]; int f110; };
-extern uint32_t g_counter;      // 0x0166C0C8
-extern VecP* g_vecP;            // 0x0166C064
+extern uint32_t g_bakedAnimIdCounter;      // 0x0166C0C8
 
-struct Mgr {
+struct XC {
     int total;
     TreeP t1;
     int pad1c;
     TreeU t2;
     int pad38;
     S4Ref s4;
-    Mgr();
+    XC();
     int CountRefs(RefB* p);
-    RefD* Add(RefB* k, ObjX* o, int v);
+    RefD* FUN_009aa8a0(RefB* k, ObjX* o, int v);
     void RemoveEntry(Iter* pit);
     int RemoveAll(int key, int max);
 };
 
 // @ 0x009AA820
-int Mgr::CountRefs(RefB* p)
+int XC::CountRefs(RefB* p)
 {
     int n = 0;
     uint32_t key = (uint32_t)p;
@@ -1854,13 +1857,13 @@ int Mgr::CountRefs(RefB* p)
     if (p) p->Release();
     if (found) n = 2;
     if (s4.p == p) ++n;
-    for (Node* x = t1.anchor_.left; x != &t1.anchor_; x = eastl::RBTreeIncrement(x))
+    for (Node* x = t1.anchor_.left; x != &t1.anchor_; x = (Node*)RBTreeIncrement((RBNode*)x))
         if (((NodeP*)x)->v.first.p == p) ++n;
     return n;
 }
 
 // @ 0x009AA8A0
-RefD* Mgr::Add(RefB* k, ObjX* o, int v)
+RefD* XC::FUN_009aa8a0(RefB* k, ObjX* o, int v)
 {
     S4 key;
     key.p = 0;
@@ -1874,8 +1877,8 @@ RefD* Mgr::Add(RefB* k, ObjX* o, int v)
         NodeP* n = (NodeP*)it.n;
         _ReadWriteBarrier();
         RefD* const& qq = n->v.second.q;
-        qq->stamp = g_counter;
-        ++g_counter;
+        qq->stamp = g_bakedAnimIdCounter;
+        ++g_bakedAnimIdCounter;
         RefD* r = qq;
         if (held) held->Release();
         return r;
@@ -1885,7 +1888,7 @@ RefD* Mgr::Add(RefB* k, ObjX* o, int v)
 }
 
 // @ 0x009AB430
-Mgr::Mgr()
+XC::XC()
 {
     s4.p = 0; s4.a = 0; s4.b = 0; s4.c = 0;
     S4Ref tmp; tmp.p = 0; tmp.a = 0; tmp.b = 0; tmp.c = 0;
@@ -1894,7 +1897,7 @@ Mgr::Mgr()
 }
 
 // @ 0x009AB4A0
-void Mgr::RemoveEntry(Iter* pit)
+void XC::RemoveEntry(Iter* pit)
 {    struct Local {
         static inline void ClearC(RefC*& rp) {
             RefC* old = rp;
@@ -1913,7 +1916,7 @@ void Mgr::RemoveEntry(Iter* pit)
     };
     if (((NodeP*)pit->n)->v.second.p) {
         ((NodeP*)pit->n)->v.second.p->Fn(0);
-        if (g_vecP) g_vecP->push_back(&((NodeP*)pit->n)->v.second.p);
+        if (gAnimObjectFreeList) ((GoalPool*)gAnimObjectFreeList)->push_back(&((NodeP*)pit->n)->v.second.p);
         Local::ClearC(((NodeP*)pit->n)->v.second.p);
     }
     RefD* q = ((NodeP*)pit->n)->v.second.q;
@@ -1935,7 +1938,6 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
 struct MapKey {
     unsigned mnData0;
     unsigned mnData4;
@@ -1965,7 +1967,7 @@ struct Iterator {
     Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Iterator& operator++()
     {
-        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        mpNode = (ValueNode*)::RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
 };
@@ -2031,9 +2033,6 @@ struct Data {
     DataInfo* mpInfo;
     void Release();                                                 // 0x009ae1c0
 };
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
-void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
-void __cdecl operator delete(void* p);                              // 0x00f47380
 template <typename T>
 struct Ref {
     T* mpObject;
@@ -2067,7 +2066,6 @@ struct TrackPool {
             DoInsertValue(mpEnd, value);
     }
 };
-extern TrackPool* gpTrackPool;                                      // 0x0166c064
 struct Key {
     Ref<Object> mObject;
     int         mnId;               // +0x04
@@ -2089,7 +2087,7 @@ struct Iterator {
     Value* operator->() const { return &mpNode->mValue; }
     Iterator& operator++()
     {
-        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        mpNode = (Node*)::RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
     bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
@@ -2111,14 +2109,14 @@ struct EntryMap {
             pNode->mValue.mTrack.mpObject->Release();
         if (pNode->mValue.first.mObject.mpObject)
             pNode->mValue.first.mObject.mpObject->Release();
-        operator delete(pNode);
+        ::operator delete[](pNode);
     }
     Iterator erase(Iterator position)
     {
         const Iterator itErase(position);
         --mnSize;
         ++position;
-        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)itErase.mpNode, (eastl::rbtree_node_base*)&mpRight);
         DoFreeNode(itErase.mpNode);
         return position;
     }
@@ -2133,7 +2131,7 @@ struct Current {
     }
     void Set(const Current& x);                                     // 0x009aa770
 };
-struct BakedManager {
+struct BakedAnimManager {
     int      mnTotal;
     EntryMap mEntries;              // +0x04
     int      mnData1c[8];
@@ -2143,8 +2141,8 @@ struct BakedManager {
     {
         if (it->mTrack.mpObject) {
             it->mTrack.mpObject->Stop(0);
-            if (gpTrackPool)
-                gpTrackPool->push_back(it->mTrack);
+            if (gAnimObjectFreeList)
+                ((TrackPool*)gAnimObjectFreeList)->push_back(it->mTrack);
             it->mTrack.Clear();
         }
         if (it->mData.mpObject) {
@@ -2157,7 +2155,7 @@ struct BakedManager {
 };
 
 // @ 0x009AB540
-unsigned BakedManager::RemoveAll(int nId, unsigned nLimit)
+unsigned BakedAnimManager::RemoveAll(int nId, unsigned nLimit)
 {
     unsigned nRemoved = 0;
     if (nLimit == 0)
@@ -2196,7 +2194,6 @@ struct AnimInfo { uint32_t pad[4]; uint32_t flags; };   // *(anim+8): flags at +
 struct AnimBlock {                      // 9 floats; normalized by FUN_0099ce40
   float pos[4];                         // +0x00
   float rot[5];                         // +0x10 (quaternion) .. +0x20
-  void Normalize();                     // 0x0099ce40, thiscall
 };
 struct AnimState {
   AnimDesc* desc;                       // 0x00
@@ -2233,18 +2230,11 @@ struct CreatureAnim {
   uint32_t pad2ec[(0x168c - 0x2ec) / 4];
   uint8_t flag168c;
   void RefreshDirty(float);             // 0x009b8f40 thiscall
-  void FUN_009c0680();                  // thiscall
 };
-extern int g_015509f0, g_015509dc;
+extern int g_15509f0, g_015509dc;
 extern void __cdecl FUN_009be260(CreatureAnim*);
-extern void __cdecl FUN_009bd340(CreatureAnim*);
-extern void __cdecl FUN_009b3bc0(CreatureAnim*);
-extern void __cdecl FUN_0099e110(float, CreatureAnim*, AnimState*, int, int, int);
 extern float* __cdecl QuaternionVectorTransform(float* out, const float* q, const float* v);
-extern void __cdecl FUN_009bc580(CreatureAnim*, float);
-extern void __cdecl FUN_0099d460(float, CreatureAnim*, AnimState*, float);
-extern void __cdecl FUN_009f9b40(CreatureAnim*);
-extern void __cdecl FUN_009bd550(float, float, CreatureAnim*, int);
+extern "C" void __cdecl FUN_009f9b40(CreatureAnim*);
 
 static inline void ClearBlock(AnimBlock* b) {
   b->pos[0] = 0.0f; b->pos[1] = 0.0f; b->pos[2] = 0.0f; b->pos[3] = 0.0f;
@@ -2267,13 +2257,13 @@ void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
   float speed = a->desc->tint.y;
   FUN_009a1d90((int)a, t, 1, 0);
   if ((a->info->flags & 1) && (a->info->flags & 2)) FUN_009be260(c);
-  FUN_009bd340(c);
-  FUN_009b3bc0(c);
+  nSPCreatureAnim::ResetBodies((nSPCreatureAnim::creature_instance_data*)c);
+  nSPCreatureAnim::FUN_009b3bc0((int)c);
   ClearBlock(&a->blockA);
   ClearBlock(&a->blockB);
-  FUN_0099e110(1.0f, c, a, 0, 1, 1);
-  a->blockA.Normalize();
-  a->blockB.Normalize();
+  e110::AccumulateAnimationMotion(1.0f, (e110::CreatureInstance*)c, (e110::AnimSet*)a, false, true, true);
+  nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockA);
+  nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockB);
   float tmp[3];
   const float* r = QuaternionVectorTransform(tmp, a->blockB.rot, a->blockA.pos);
   c->outPos[0] = r[0] + a->blockB.pos[0];
@@ -2283,14 +2273,14 @@ void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
   c->outRot[1] = ((a->blockB.rot[2] * a->blockA.rot[0] + a->blockA.rot[1] * a->blockB.rot[3]) + a->blockB.rot[1] * a->blockA.rot[3]) - a->blockA.rot[2] * a->blockB.rot[0];
   c->outRot[2] = ((a->blockB.rot[2] * a->blockA.rot[3] - a->blockB.rot[1] * a->blockA.rot[0]) + a->blockA.rot[2] * a->blockB.rot[3]) + a->blockA.rot[1] * a->blockB.rot[0];
   c->outRot[3] = ((a->blockB.rot[3] * a->blockA.rot[3] - a->blockA.rot[0] * a->blockB.rot[0]) - a->blockB.rot[1] * a->blockA.rot[1]) - a->blockA.rot[2] * a->blockB.rot[2];
-  FUN_009bc580(c, speed);
-  FUN_0099d460(1.0f, c, a, 1.0f);
+  nSPCreatureAnim::FUN_009bc580((nSPCreatureAnim::creature_instance_data_s009b_c580*)c, speed);
+  nSPCreatureAnim::EvaluateAnimationBodyState(1.0f, (CreatureInstance*)c, (AnimSet*)a, 1.0f);
   int n = (int)(c->slotsEnd - c->slotsBegin);
   for (int i = 0; i < n; i++) InitSlot(c, &c->slotsBegin[i]);
-  if (g_015509f0 && !c->desc->flag3f5 && c->flag168c) c->FUN_009c0680();
+  if (g_15509f0 && !c->desc->flag3f5 && c->flag168c) ((nSPCreatureAnim::creature_instance_data_s009b_fc20*)c)->UpdateGoalGrounds();
   if (!c->desc->flag3f5) c->RefreshDirty(1.0f);
   if (g_015509dc) FUN_009f9b40(c);
-  FUN_009bd550(speed, 0.0f, c, 0);
+  nSPCreatureAnim::BlendBodyPoses(speed, 0.0f, (nSPCreatureAnim::creature_instance_data*)c, false);
 }
 
 // @ 0x009aa3a0  seek a baked animation to frame `n` (normalized time)
@@ -2312,16 +2302,15 @@ struct baked_animation_s009aa3a0 {
 };
 }  // namespace nSPCreatureAnim
 
-struct S9ae350 { void f(int n, float t, void* o, void* p2); };   // 0x009AE350
 
-void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n) {
+__declspec(noinline) void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n) {
   unsigned count = b->mpData ? b->mpData->mFrameCount : 0;
   float scale = b->GetScale();
   float frac;
   if (count <= 1) frac = 0.0f;
   else frac = (float)n * scale / (float)(count - 1);
   FUN_009a9c00((CreatureAnim*)o, (AnimState*)p2, frac);
-  ((S9ae350*)b)->f((int)n, frac, o, p2);
+  ((BoneFrameCacheOps*)b)->StoreFrame((int)n, frac, (BonePose*)o, (const BoneSource*)p2);
 }
 
 // @ 0x009aa440
@@ -2344,9 +2333,9 @@ S9aa4c0* S9aa4c0::f(int* p) {
   int n = *p;
   int old = *(int*)this;
   if (n != old) {
-    if (n) ((S99c970*)(size_t)n)->f();
+    if (n) ((S_0099c970*)(size_t)n)->f();
     *(int*)this = n;
-    if (old) ((S9a3630b*)(size_t)old)->f();
+    if (old) ((S9a3630*)(size_t)old)->f();
   }
   return this;
 }
@@ -2393,35 +2382,11 @@ CacheIter3 CacheTree3::find(const CacheKey3& key)
 // ===========================================================================
 #pragma inline_depth(8)
 #include <math.h>
-extern const float gAnimZero, gAnimOne, gAnimHalf, gAnim254;
-extern uint32_t g_bakedAnimIdCounter;
+
 struct V3 { float x, y, z; };
 extern "C" void __cdecl PackColor(const float*, uint32_t*);
-extern "C" void __cdecl operator_delete__(void*);
-extern "C" void* FUN_0099cae0(void* out, const void* q, int mode);
-extern "C" int  FUN_009a49d0(const float* q, const V3* a, int z, float* out, void* tmp);
-extern "C" void FUN_009a4a70(int p);
+#define FUN_0099cae0 ((void*(__cdecl*)(void*, const void*, int))&checkerlib::Normalize)
 
-namespace nSPCreatureAnim {
-struct baked_animation_data_s009ac530 {
-    char     pad_00[0xc];
-    uint32_t mChannels;   // +0x0c
-    uint32_t mFrames;     // +0x10
-    float    mScale;      // +0x14
-    char     pad_18[0x20];
-};
-struct baked_animation_s009ac530 {
-    baked_animation_data_s009ac530* mpData;   // +0x00
-    uint32_t field_04;              // +0x04
-    uint32_t mID;                   // +0x08
-    char     mName[0x104];          // +0x0c
-    int      field_110;             // +0x110
-    void Alloc(uint32_t numFrames, uint32_t numChannels);
-    void Create(uint32_t numFrames, uint32_t numChannels,
-                const uint32_t* src, float scale);
-    void GetFrameRange(float t, int* outStart, int* outEnd);
-};
-}  // namespace nSPCreatureAnim
 using namespace nSPCreatureAnim;
 
 __forceinline uint8_t PackByte(float f) { return (uint8_t)SseTruncToInt(f); }
@@ -2449,7 +2414,7 @@ struct FrameSource {
 };
 
 // @ 0x009AC640
-void __stdcall PackBoneFrame(const FrameSource* src, uint8_t* dst) {
+__declspec(noinline) void __stdcall PackBoneFrame(const FrameSource* src, uint8_t* dst) {
     dst[7] = 0;
     uint8_t b54 = (src->mFlag54 != 0);
     dst[7] = b54;
@@ -2461,7 +2426,7 @@ void __stdcall PackBoneFrame(const FrameSource* src, uint8_t* dst) {
 // @ 0x009AC9E0
 void baked_animation_s009ac530::Alloc(uint32_t numFrames, uint32_t numChannels) {
     int size = (int)((numChannels * 8 + 0x54) * numFrames + 0x38);
-    mpData = (baked_animation_data_s009ac530*)operator_new(size, "Anim/BakedAnim", 0, 0, 0, 0);
+    mpData = (baked_animation_data_s009ac530*)operator new[](size, "Anim/BakedAnim", 0, 0, 0, 0);
     *(uint32_t*)mpData = 0x494e4142;
     *(uint32_t*)((char*)mpData + 4) = size;
     *(uint32_t*)((char*)mpData + 8) = 7;
@@ -2474,9 +2439,9 @@ void baked_animation_s009ac530::Alloc(uint32_t numFrames, uint32_t numChannels) 
 }
 
 // @ 0x009ACA60
-void baked_animation_s009ac530::Create(uint32_t numFrames, uint32_t numChannels,
+__declspec(noinline) void baked_animation_s009ac530::Create(uint32_t numFrames, uint32_t numChannels,
                              const uint32_t* src, float scale) {
-    operator_delete__(mpData);
+    operator delete[](mpData);
     mpData = 0;
     field_04 = 0;
     mID = g_bakedAnimIdCounter;
@@ -2489,13 +2454,13 @@ void baked_animation_s009ac530::Create(uint32_t numFrames, uint32_t numChannels,
 }
 
 // @ 0x009AC690
-void baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
+__declspec(noinline) void baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
     float t = time / mpData->mScale;
-    if (t > gAnimZero) {
-        if (t > gAnimOne)
-            t = gAnimOne;
+    if (t > 0.0f) {
+        if (t > g_one)
+            t = g_one;
     } else {
-        t = gAnimZero;
+        t = 0.0f;
     }
     int last = (int)mpData->mFrames - 1;
     float f = (float)(uint32_t)last * t;
@@ -2538,7 +2503,7 @@ void baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* ou
 }
 
 // @ 0x009AC7A0
-void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
+__declspec(noinline) void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
     float qx = b->z * a->y - b->y * a->z;
     float qy = b->x * a->z - a->x * b->z;
     float qz = a->x * b->y - b->x * a->y;
@@ -2565,8 +2530,8 @@ void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
         }
         float tmp[3] = { 0.0f, 0.0f, 0.0f };
         float scratch[3];
-        int r = FUN_009a49d0(q, a, 0, tmp, scratch);
-        FUN_009a4a70(r);
+        int r = ((int(__cdecl*)(const float*, const V3*, int, float*, void*))&NormalizeVec3)(q, a, 0, tmp, scratch);
+        ((void(__cdecl*)(int))&PerpPair)(r);
         out->x = tmp[0];
         out->y = tmp[1];
         out->z = tmp[2];
@@ -2576,7 +2541,7 @@ void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
     out->x = 0.0f;
     out->y = 0.0f;
     out->z = 0.0f;
-    ((float*)out)[3] = gAnimOne;
+    ((float*)out)[3] = 1.0f;
 }
 
 // ===========================================================================
@@ -2586,8 +2551,7 @@ void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
 namespace mig_009acac0 {
 struct Quat { float x, y, z, w; };
 struct Vec3 { float x, y, z; };
-Quat QuatAccumulate(const Quat& a, const Quat& b);   // 0x0099cba0
-Vec3 QuatRotate(const Quat& q, const Vec3& v);       // 0x0099c310
+#define QuatAccumulate ((Quat(__cdecl*)(const Quat&, const Quat&))&port_0099cba0::QuatAccumulate)
 
 inline void AccumQuat(Quat& out, const Quat& a, const Quat& b) {
   if (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0.0f) {
@@ -2608,7 +2572,6 @@ inline void MulConj(Quat& out, const Quat& a, const Quat& b) {
 }
 struct BlendTransform {
   float pos[4]; Quat rot; float weight;
-  void Normalize();   // 0x0099ce40
   void Set(const BlendTransform& o) {
     pos[0]=o.pos[0]; pos[1]=o.pos[1]; pos[2]=o.pos[2]; pos[3]=o.pos[3];
     rot.x=o.rot.x; rot.y=o.rot.y; rot.z=o.rot.z; rot.w=o.rot.w; weight=o.weight;
@@ -2645,7 +2608,6 @@ struct anim_prev_state {
 struct baked_animation_s009acac0 {
   baked_animation_data* data; uint32_t CurrentNumFrames, LRUSequence;
   char Filename[260]; int RefCount;
-  void GetFrameRange(float t, uint32_t* outStart, uint32_t* outEnd);  // 0x009ac690
   void Evaluate(float time, anim_pose_accum* pose, anim_prev_state* prev, float w,
                 bool accumulateDeltas, bool accumulateRaw, bool skipDeltas);
 };
@@ -2660,7 +2622,7 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
   float t = time > 0.0f ? time : 0.0f;
   time = t > duration ? duration : t;
   uint32_t start, end;
-  GetFrameRange(time, &start, &end);
+  ((nSPCreatureAnim::baked_animation_s009ac530*)this)->GetFrameRange(time, (int*)&start, (int*)&end);
   baked_animation_data* d = data;
   uint32_t stride = d->NumBodies * 8 + 0x54;
   baked_animation_frame* fa = (baked_animation_frame*)((char*)d + stride * start + 0x38);
@@ -2697,7 +2659,7 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
   pose->weightSum += w;
   if (accumulateRaw) { prev->root.Accumulate(root, w); prev->second.Accumulate(second, w); }
   if (!accumulateDeltas) return;
-  root.Normalize(); second.Normalize();
+  nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&root); nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&second);
   pose->rootPos[0]+=root.pos[0]*w; pose->rootPos[1]+=root.pos[1]*w;
   pose->rootPos[2]+=root.pos[2]*w; pose->rootPos[3]+=root.pos[3]*w;
   if (!skipDeltas) {
@@ -2711,7 +2673,7 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
     d.x=(second.pos[0]-prev->prevSecondPos[0])*w;
     d.y=(second.pos[1]-prev->prevSecondPos[1])*w;
     d.z=(second.pos[2]-prev->prevSecondPos[2])*w;
-    Vec3 r = QuatRotate(prev->prevSecondRot, d);
+    Vec3 r = ((Vec3(__cdecl*)(const Quat&, const Vec3&))&nSPCreatureAnim::QuatRotateInverse)(prev->prevSecondRot, d);
     pose->walkDeltaPos[0]+=r.x; pose->walkDeltaPos[1]+=r.y; pose->walkDeltaPos[2]+=r.z;
     pose->walkDeltaPosW += w;
     if (!overrideGait) {
@@ -2739,6 +2701,7 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
   }
   prev->prevRootRot = root.rot; prev->prevSecondRot = second.rot;
 }
+#undef QuatAccumulate
 }  // namespace mig_009acac0
 
 // ===========================================================================
@@ -2747,10 +2710,8 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
 #pragma inline_depth(8)
 extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
 extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
-extern "C" void* FUN_0099c1a0(void* a, void* b, void* c);     // 0x0099c1a0
-extern "C" void __stdcall FUN_009ac640(void* a, void* b);    // 0x009ac640 (ret 8)
-extern "C" void  operator_delete__(void* p);        // 0x00f47380
-extern int DAT_0166c0c8;                            // 0x0166c0c8
+#define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
+#define FUN_009ac640 ((void(__stdcall*)(void*, void*))&PackBoneFrame)
 
 static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2);
 void FUN_009adfd0(float* a, int b, float* q, int st);
@@ -3002,41 +2963,17 @@ int __fastcall FUN_009ae1c0(int* p)
     if (iVar2 <= 0) {
         p[0x44] = 1;
         _ReadWriteBarrier();
-        operator_delete__((void*)*p);
+        operator delete[]((void*)*p);
         *p = 0;
         p[1] = 0;
-        p[2] = DAT_0166c0c8;
-        DAT_0166c0c8 = DAT_0166c0c8 + 1;
+        p[2] = g_bakedAnimIdCounter;
+        g_bakedAnimIdCounter = g_bakedAnimIdCounter + 1;
         *(uint8_t*)(p + 3) = 0;
-        operator_delete__(p);
+        operator delete[](p);
         iVar2 = 0;
     }
     return iVar2;
 }
-
-struct BoneFrameTransform {
-    float mPosition[3];
-    float mRest[15];
-    __forceinline void Set(const BoneFrameTransform& o) {
-        mPosition[0]=o.mPosition[0]; mPosition[1]=o.mPosition[1]; mPosition[2]=o.mPosition[2];
-        mRest[0]=o.mRest[0]; mRest[1]=o.mRest[1]; mRest[2]=o.mRest[2]; mRest[3]=o.mRest[3]; mRest[4]=o.mRest[4];
-        mRest[5]=o.mRest[5]; mRest[6]=o.mRest[6]; mRest[7]=o.mRest[7]; mRest[8]=o.mRest[8]; mRest[9]=o.mRest[9];
-        mRest[10]=o.mRest[10]; mRest[11]=o.mRest[11]; mRest[12]=o.mRest[12]; mRest[13]=o.mRest[13]; mRest[14]=o.mRest[14];
-    }
-};
-struct BoneFrame {
-    uint32_t mFlags; float mWeight; float mTime;
-    BoneFrameTransform mTransform;
-    float mBones[2];
-};
-struct BoneFrameHeader { int pad00[3]; int mBoneCount; char pad10[0x28]; };
-struct BoneFrameCache { BoneFrameHeader* mpHeader; int mFrameCount; int mStamp; };
-struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; };
-struct BoneSource { char pad00[0x2c]; BoneFrameTransform mTransform; };
-struct BoneFrameCacheOps : BoneFrameCache {
-    void PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked);  // 0x009ae240
-    void __thiscall StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source);
-};
 
 // @ 0x009ae240
 void __fastcall FUN_009ae240(int* param_1, int edx_dummy, int param_2, int param_3, uint32_t param_4, uint32_t* param_5)
@@ -3077,7 +3014,7 @@ void __fastcall FUN_009ae240(int* param_1, int edx_dummy, int param_2, int param
 }
 
 // @ 0x009ae350
-void BoneFrameCacheOps::StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source)
+__declspec(noinline) void BoneFrameCacheOps::StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source)
 {
     BoneFrame* frame = (BoneFrame*)((char*)(mpHeader + 1) + index * (mpHeader->mBoneCount * 8 + 0x54));
     if (!(frame->mFlags & 1))
@@ -3089,9 +3026,9 @@ void BoneFrameCacheOps::StoreFrame(int index, float weight, BonePose* pose, cons
     frame->mFlags |= pose->mFlagB ? 4 : 0;
     frame->mTransform.Set(source->mTransform);
     uint32_t packed = 0;
-    PackBones(frame, pose, 0, &packed);
-    mStamp = DAT_0166c0c8;
-    ++DAT_0166c0c8;
+    ((void(__thiscall*)(void*, BoneFrame*, BonePose*, uint32_t, uint32_t*))&FUN_009ae240)(this, frame, pose, 0, &packed);
+    mStamp = g_bakedAnimIdCounter;
+    ++g_bakedAnimIdCounter;
 }
 
 struct BoneMask_009ae450 {
@@ -3228,25 +3165,19 @@ extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
 // ===========================================================================
 #pragma inline_depth(8)
 namespace mig_009ae7e0 {
-extern int DAT_015509f0, DAT_01550aa4;
+extern int DAT_01550aa4;
 extern "C" void   FUN_009ae450_e7e0(float*, float*);
-extern "C" float* FUN_0099c1a0_e7e0(void*, const void*, void*);
-extern "C" float* FUN_009ac7a0_e7e0(void*, ...);
-extern "C" float* FUN_009a49d0_e7e0(void*, const void*, int);
-extern "C" float* FUN_0099c0b0_e7e0(const void*, void*);
-extern "C" float* FUN_0099c310_e7e0(void*, const void*, const void*);
-extern "C" void   FUN_009adfd0_e7e0(void*);
-extern "C" void   FUN_009ae590_e7e0(unsigned, int, const void*, const void*);
 struct CreatureThis { float FUN_009b6220(float*, int); };   // 0x009b6220 (ret 8)
 
+#undef FUN_0099c1a0
 #define FUN_009ae450 FUN_009ae450_e7e0
-#define FUN_0099c1a0 FUN_0099c1a0_e7e0
-#define FUN_009ac7a0 FUN_009ac7a0_e7e0
-#define FUN_009a49d0 FUN_009a49d0_e7e0
-#define FUN_0099c0b0 FUN_0099c0b0_e7e0
-#define FUN_0099c310 FUN_0099c310_e7e0
-#define FUN_009adfd0 FUN_009adfd0_e7e0
-#define FUN_009ae590 FUN_009ae590_e7e0
+#define FUN_0099c1a0 ((float*(__cdecl*)(void*, const void*, void*))&nSPCreatureAnim::QuatRotate)
+#define FUN_009ac7a0 ((float*(__cdecl*)(void*, ...))&QuatFromVectors)
+#define FUN_009a49d0 ((float*(__cdecl*)(void*, const void*, int))&NormalizeVec3)
+#define FUN_0099c0b0 ((float*(__cdecl*)(const void*, void*))&::FUN_0099c0b0)
+#define FUN_0099c310 ((float*(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
+#define FUN_009adfd0 ((void(__cdecl*)(void*))&::FUN_009adfd0)
+#define FUN_009ae590 ((void(__cdecl*)(unsigned, int, const void*, const void*))&::FUN_009ae590)
 
 // @ 0x009ae7e0
 void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3)
@@ -3301,7 +3232,7 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
         }
     } else {
         FUN_009ae450(&local_9c, &local_5c);
-        if (DAT_015509f0 != 0) {
+        if (g_15509f0 != 0) {
             iVar2 = *ectx;
             pfVar4 = FUN_0099c1a0(local_28, (void*)(iVar2 + 0x3c), &local_9c);
             local_d0 = *(float*)(iVar2 + 0x18) + pfVar4[0];
@@ -3636,21 +3567,16 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
 #pragma inline_depth(8)
 namespace mig_009afda0 {
 extern int DAT_01550aa0;
-extern "C" void FUN_009ae7e0_fda0(void*, unsigned, unsigned);
-extern "C" char FUN_009ae450_fda0(unsigned char*, unsigned char*, void*);
-extern "C" void FUN_009add80_fda0(void*, unsigned);
-extern "C" void FUN_009adfd0_fda0(void*);
 extern "C" void FUN_009adb30_fda0(void*, void*);
-extern "C" void FUN_0099c310_fda0(void*, const void*, const void*);
+extern "C" char FUN_009ae450_fda0(unsigned char*, unsigned char*, void*);
 struct CreatureThis { void* FUN_009b62c0(void* out, const void* in); };   // 0x009b62c0 (ret 8)
-struct BakedThis { void FUN_009ac690(float t, int* frame, int* nextFrame); };   // ret 12
 
-#define FUN_009ae7e0 FUN_009ae7e0_fda0
+#define FUN_009ae7e0 ((void(__cdecl*)(void*, unsigned, unsigned))&mig_009ae7e0::FUN_009ae7e0)
 #define FUN_009ae450 FUN_009ae450_fda0
-#define FUN_009add80 FUN_009add80_fda0
-#define FUN_009adfd0 FUN_009adfd0_fda0
+#define FUN_009add80 ((void(__cdecl*)(void*, unsigned))&::FUN_009add80)
+#define FUN_009adfd0 ((void(__cdecl*)(void*))&::FUN_009adfd0)
 #define FUN_009adb30 FUN_009adb30_fda0
-#define FUN_0099c310 FUN_0099c310_fda0
+#define FUN_0099c310 ((void(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
 
 // @ 0x009AFDA0  context-target evaluation entry point (thiscall, 3 stack args)
 void __fastcall FUN_009afda0(void* selfPtr, int, unsigned p2, void* p3, void* p4)
@@ -3722,7 +3648,7 @@ void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
     int frameIndex;
     int nextFrame;
 
-    self[2] = DAT_0166c0c8++;
+    self[2] = g_bakedAnimIdCounter++;
     int iVar2 = (((pose_root*)animRoot)->nodesEnd - ((pose_root*)animRoot)->nodesBegin) / 700;
 
     if (*self == 0)
@@ -3738,7 +3664,7 @@ void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
     FUN_0099c310(pos, (char*)animRoot + 0x3c, qsrc);
 
     unsigned flags = *(unsigned*)((char*)animRoot + 0x10c);
-    ((BakedThis*)self)->FUN_009ac690(p2, &frameIndex, &nextFrame);
+    ((nSPCreatureAnim::baked_animation_s009ac530*)self)->GetFrameRange(p2, &frameIndex, &nextFrame);
 
     int* owner = (int*)*self;
     int stride = owner[3] * 8 + 0x54;
@@ -3785,3 +3711,15 @@ void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
 #undef FUN_0099c310
 }  // namespace mig_009afda0
 #pragma inline_depth(0)
+
+// Globals this file owns
+uint32_t g_bakedAnimIdCounter;   // 0x0166c0c8
+namespace mig_009afda0 {
+int DAT_01550aa0 = 1;   // 0x01550aa0
+}
+
+// Globals this file owns
+int g_015509dc = 1;   // 0x015509dc
+namespace mig_009ae7e0 {
+int DAT_01550aa4 = 1;   // 0x01550aa4
+}

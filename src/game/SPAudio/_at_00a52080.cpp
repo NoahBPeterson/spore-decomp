@@ -37,7 +37,7 @@ struct VoiceManager {
 
 extern int   gOutletCount;          // 0x167545c
 
-struct CM_Hash { char pad[0x18]; int v18; int v1c; void* __thiscall GetPair(void* __restrict out); };
+struct CM_Hash { char pad[0x18]; int v18; int v1c; void* __thiscall Location(void* __restrict out); };
 struct ChainObj { void* vtbl; void* p4; int p8;
   int  __thiscall Call6(int a, int b);
   void __thiscall Call4(int a);
@@ -88,7 +88,7 @@ extern "C" void __cdecl FUN_00a528b0(char* obj, t_symbol s, int argc, int* argv)
 unsigned char __cdecl a_control_setup();
 
 // @ 0x00a529c0
-void* __thiscall CM_Hash::GetPair(void* __restrict out)
+void* __thiscall CM_Hash::Location(void* __restrict out)
 {
   int a = v18;
   *(int*)out = a;

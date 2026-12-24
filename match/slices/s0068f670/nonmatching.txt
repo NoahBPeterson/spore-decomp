@@ -1,5 +1,3 @@
-0068f670  124  complete, not byte-exact: ready-list bit-scan register/scheduling near-miss (renders "WEAK": 44.8% original coverage, no mismatch)
-0068f700  134  complete, not byte-exact: GetFreeWaitNode list pop + alloc near-miss
 0068fda0  205  complete, not byte-exact: GetFreeJob(cJob** ppOut) locked pop-front of mJobs[0] (or EAAllocate + placement cJobData), AddRef inlined, full field reset, append to mJobs[1], *ppOut assignment before the setne result and Unlock. Differs in EH frame layout (0xc vs 8 bytes) and the pop-front null-guard idiom (cmov-style vs branch).
 006903c0  316  complete, not byte-exact: Shutdown drains mJobs[0..8] (extra release, dependency list clears, deallocate), then mFreeLinks, then mFreeWaitNodes with the Semaphore dtor; differs only in loop/register shapes.
 00690630  344  complete, not byte-exact: FailJobDependents walks the dependent chain and splits into strong (FailJob) / weak-free (mFreeLinks + conditional ScheduleJob) / weak-kept, then moves kept nodes back and clears the local list; differs in register allocation and the possibly-null link idiom.

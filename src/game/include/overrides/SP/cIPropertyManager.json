@@ -33,6 +33,16 @@
         "decl": "virtual void slot_4()",
         "replace": "virtual void PreloadPropertyLists()",
         "evidence": "retail vtable 0x014091e8 slot 4 = 0x006a7e40 (symbols/pdb_names.json: SP::cPropertyManager::PreloadPropertyLists)"
+      },
+      {
+        "decl": "virtual void slot_15()",
+        "replace": "virtual void slot_15(int, EA::ResourceMan::Key const *)",
+        "evidence": "0x006a5b80 (ret 8) walks `count` 12-byte keys: looks each up through the resource manager and erases it from mPropertyLists (SPPropertyManager.cpp); SPResourceCache calls +0x3c with (1, key)"
+      },
+      {
+        "decl": "virtual void slot_17()",
+        "replace": "virtual bool slot_17(int, EA::ResourceMan::Key const *)",
+        "evidence": "0x006a42d0 is AnyPropertyListInUse(int count, const Key* keys) (SPPropertyManager.cpp)"
       }
     ],
     "evidence": "vtable only: matches retail SP::cPropertyManager primary vtable 0x014091e8 (23 slots, 0..22)"

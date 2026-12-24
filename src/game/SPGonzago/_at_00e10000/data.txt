@@ -1,0 +1,2 @@
+013f6b3c kAllocNameUI
+013eb938 vtbl_cEditorResource

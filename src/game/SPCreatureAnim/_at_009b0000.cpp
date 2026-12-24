@@ -6,6 +6,8 @@
 #include "types.h"
 #include <math.h>
 #include <intrin.h>
+float * NormalizeVec3(float *, float const *, float *);
+void PerpPair(float *, float *, float *);
 
 // --- out-of-line helpers used by the migrated functions (masked relocations) ---
 extern const float DAT_01550bec;  // 0x01550bec  (0.7f)
@@ -15,11 +17,11 @@ extern const float DAT_013ec4b8;  // 0x013ec4b8  (1e-8f: length bias)
 extern const float DAT_01485720;  // 0x01485720  (1.0f: vertical weight)
 extern int DAT_01550a6c;          // 0x01550a6c
 
-extern "C" void FUN_009cd580(int obj, float* out, int a, int flags);
-extern "C" void FUN_0099c310(void* out, void* rot, void* delta);
-extern "C" float* FUN_009a49d0(float* out, const float* v, void* unk);
-extern "C" void FUN_009a4a70(float* a, float* b, float* c);
-extern "C" float* FUN_0099c1a0(float* out, void* q, float* v);
+void FUN_009cd580(char* self, float* outPos, void* outRect, int useRot);
+extern "C" float* fn_0099c310(float* out, const float* quat, const float* vec) throw(...);  // QuatRotateInverse
+extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec);             // QuatRotate
+float* FUN_0099c0b0(float* out, float const* a, float const* b);
+extern "C" float* checkerlib_matrix_to_quaternion(float* out, const float* m);
 extern "C" void FUN_009b0320(int* arr, uint32_t* count, int value);
 extern int g_adjustFrameEnabled;                 // 0x01550A70
 
@@ -73,6 +75,7 @@ struct creature_bone_node_s009b05b0 {
   float x350;                                // +0x350
   float y354;                                // +0x354
   float z358;                                // +0x358
+  char pad_35c[0x468 - 0x35c];
 };
 
 struct animation_frame_40_s009b0720 {
@@ -142,15 +145,25 @@ extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
 
 // --- out-of-line helpers for slice s009b0e90 ---
 struct V3_s009b0e90 { float x, y, z; };
-float* __cdecl QuatRotate(float* out, const float* q, const float* v);   // 0x0099C1A0
-float* __cdecl QuatMul(float* out, const float* a, const float* b);      // 0x0099C0B0
-void   __cdecl SimpleTargetOffset(uint32_t a, uint32_t b, char* c, char** d, float* e); // 0x009B0D80
+void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io); // 0x009B0D80
 float* __cdecl AdjustFrame(float* out, char* inst, int boneAux, float* in, int zero);   // 0x009B77A0
-float* __cdecl Normalize3(float* out, float* v, float* outLen);          // 0x009A49D0
-float* __cdecl MatToQuat(float* out, float* m);                          // 0x009A4F10
-void   __cdecl BuildFrame(float* out, char* inst, uint32_t* state, int p2); // 0x009B0720
-void   __cdecl SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up); // 0x009B0340
-void   __cdecl SolveFrame(char* inst, float* q, float* q2, float* frame, float* pos, float* m); // 0x009B07D0
+int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
+                         unsigned p6, float p7, float p8, float p9);
+void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src);
+void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
+                          float* dirA, float* dirB, void* out);
+inline float* QuatRotate(float* out, const float* q, const float* v) { return fn_0099c1a0(out, q, v); }
+inline float* QuatMul(float* out, const float* a, const float* b) { return FUN_0099c0b0(out, a, b); }
+inline float* MatToQuat(float* out, float* m) { return checkerlib_matrix_to_quaternion(out, m); }
+inline void BuildFrame(float* out, char* inst, uint32_t* state, int p2) {
+  FUN_009b0720(out, (int)inst, (context_target_s009afda0*)state, (void*)p2);
+}
+inline void SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up) {
+  FUN_009b0340((int)outM, pos, target, (unsigned*)outLen, a, b, up.x, up.y, up.z);
+}
+inline void SolveFrame(char* inst, float* q, float* q2, float* frame, float* pos, float* m) {
+  FUN_009b07d0(inst, q, q2, frame, pos, m);
+}
 
 // ---------------------------------------------------------------------------
 // @ 0x009B00C0
@@ -166,17 +179,47 @@ bool __cdecl FUN_009b00c0(creature_instance_data_s009afda0* c, uint32_t mask) {
   return false;
 }
 
+struct Axis_s009b0120 {
+    float v[3];
+    Axis_s009b0120() {}
+    Axis_s009b0120(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+};
+struct Rotation_s009b0120 { float x, y, z, w; };
+struct Body_s009b0120 {
+    char mReserved0[0x118];
+    Rotation_s009b0120 mRotation;  // +0x118
+};
+// The y axis of the frame that the rotation describes.
+static inline Axis_s009b0120 YAxis(const Rotation_s009b0120& q)
+{
+    const float x = q.x, w = q.w, y = q.y, z = q.z;
+    const float yz = y * z;
+    const float xx = x * x;
+    return Axis_s009b0120((x * y - z * w) * 2.0f, 1.0f - (xx + z * z) * 2.0f, (yz + x * w) * 2.0f);
+}
+static inline Axis_s009b0120 operator-(const Axis_s009b0120& a)
+{
+    Axis_s009b0120 r;
+    r.v[0] = -a.v[0];
+    r.v[1] = -a.v[1];
+    r.v[2] = -a.v[2];
+    return r;
+}
+static inline float Dot(const Axis_s009b0120& a, const Axis_s009b0120& b)
+{
+    return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2];
+}
 // @ 0x009B0120
 bool __cdecl FUN_009b0120(creature_instance_data_s009afda0* c) {
-  float* q = (float*)((char*)c->bodies_begin + 0x118);  // a,b,c,d
-  float a = q[0], b = q[1], c2 = q[2], d = q[3];
-  float folded = (0.0f - (1.0f - (a * a + c2 * c2) * 2.0f)) - (b * a - c2 * d) * 2.0f;
-  float r = folded * DAT_01485378 + (0.0f - (c2 * b + d * a) * 2.0f);
-  return r > DAT_01550bec;
+  const Rotation_s009b0120& q = static_cast<Body_s009b0120*>(c->bodies_begin)->mRotation;
+  const Axis_s009b0120 axis = -YAxis(q);
+  if (Dot(axis, Axis_s009b0120(0.0f, 0.0f, 1.0f)) > DAT_01550bec)
+    return true;
+  return false;
 }
 
 // @ 0x009B01E0  cubic smoothstep / blend
-float __cdecl FUN_009b01e0(float a, float b, float t) {
+float __cdecl SmoothBlend(float a, float b, float t) {
   float d = b - a;
   if ((float)fabs(d) < 1.1754944e-38f) {
     if (a >= t)
@@ -194,7 +237,7 @@ float __cdecl FUN_009b01e0(float a, float b, float t) {
 }
 
 // @ 0x009B0340  build one basis row + the two remaining rows of a 3x3 matrix.
-int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
+__declspec(noinline) int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
                          unsigned p6, float p7, float p8, float p9)
 {
     float local_c[3];
@@ -207,7 +250,7 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
     local_1c = p3[2] - p2[2];
     local_18 = local_14 = local_10 = 0.0f;
 
-    float* pfVar1 = FUN_009a49d0(local_c, &local_24, &p3);
+    float* pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
     local_30 = pfVar1[0];
     local_2c = pfVar1[1];
     local_28 = pfVar1[2];
@@ -228,12 +271,12 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
         local_24 = p8 * local_28 - p9 * local_2c;
         local_20 = p9 * local_30 - local_28 * p7;
         local_1c = local_2c * p7 - p8 * local_30;
-        pfVar1 = FUN_009a49d0(local_c, &local_24, &p3);
+        pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
         local_24 = pfVar1[0];
         local_20 = pfVar1[1];
         local_1c = pfVar1[2];
         if (pfVar1[0] * pfVar1[0] + pfVar1[1] * pfVar1[1] + pfVar1[2] * pfVar1[2] <= 1e-6f) {
-            FUN_009a4a70(&local_30, &local_24, &local_18);
+            PerpPair(&local_30, &local_24, &local_18);
         } else {
             local_18 = local_2c * local_1c - local_20 * local_28;
             local_14 = local_28 * local_24 - local_1c * local_30;
@@ -260,66 +303,75 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
     return out;
 }
 
+struct Vec3_s009b05b0 {
+  float x, y, z;
+  Vec3_s009b05b0() {}
+  Vec3_s009b05b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline float Length_s009b05b0(const Vec3_s009b05b0& v) {
+  return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static inline Vec3_s009b05b0 Normalize_s009b05b0(const Vec3_s009b05b0& v) {
+  float t = 1.0f / (Length_s009b05b0(v) + 1e-8f);
+  return Vec3_s009b05b0(v.x * t, v.y * t, v.z * t);
+}
+static inline float Dot_s009b05b0(Vec3_s009b05b0 a, Vec3_s009b05b0 b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline creature_bone_node_s009b05b0* BestOr_s009b05b0(creature_bone_node_s009b05b0* best,
+                                                             creature_bone_node_s009b05b0* node) {
+  if (best)
+    return best;
+  return node;
+}
+
 // @ 0x009B05B0  collect the ids of the flagged nodes below `node` into an id set.
 void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count) {
   bool any = false;
-  volatile uint32_t remaining = node->child_count;
-  if (remaining != 0) {
+  uint32_t n = node->child_count;
+  if (n != 0) {
     creature_bone_node_s009b05b0* child = node->children;
-    for (; remaining != 0; remaining--) {
+    for (uint32_t i = 0; i < n; i++, child++) {
       if ((child->flags & 0xa) != 0) {
         any = true;
         FUN_009b05b0(child, out, count);
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
     if (any)
       return;
   }
-  uint32_t id;
   if ((node->flags & 0xa) != 0) {
     creature_bone_node_s009b05b0* best = 0;
-    float bestScore = DAT_013eb1bc;
+    uint32_t nChildren = node->child_count;
     creature_bone_node_s009b05b0* child = node->children;
-    for (uint32_t n = node->child_count; n != 0; n--) {
-      double len2 = (double)child->x350 * child->x350;
-      len2 += (double)child->y354 * child->y354;
-      len2 += (double)child->z358 * child->z358;
-      float t = (float)(1.0 / (sqrt(len2) + DAT_013ec4b8));
-      float x = child->x350, y = child->y354, z = child->z358;
-      float sum = (float)((double)(z * t) + (double)(x * t));
-      float score = sum * DAT_01485378 - y * t * DAT_01485720;
+    float bestScore = -1.0f;
+    for (uint32_t i = 0; i < nChildren; i++, child++) {
+      Vec3_s009b05b0 dir = Normalize_s009b05b0(*(const Vec3_s009b05b0*)&child->x350);
+      float score = Dot_s009b05b0(dir, Vec3_s009b05b0(0.0f, -1.0f, 0.0f));
       if (score > bestScore) {
         bestScore = score;
         best = child;
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
-    id = (best != 0 ? best->id1f8 : node->id1f8);
+    AddUnique((int*)out, count, BestOr_s009b05b0(best, node)->id1f8);
   } else {
-    id = node->id1f8;
+    AddUnique((int*)out, count, node->id1f8);
   }
-  uint32_t n = *count;
-  for (uint32_t i = 0; i < n; i++) {
-    if (out[i] == id)
-      return;
-  }
-  out[n] = id;
-  *count = n + 1;
 }
 
 // @ 0x009B0720
-void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src) {
+__declspec(noinline) void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src) {
   if ((ctx->ctx14 & 0x100003) == 2) {
     animation_frame_40_s009b0720* f = (animation_frame_40_s009b0720*)obj;
     float v[3];
     v[0] = v[1] = v[2] = 0.0f;
-    FUN_009cd580(obj, v, 0, ctx->mFlags & 0x20);
+    FUN_009cd580((char*)obj, v, 0, ctx->mFlags & 0x20);
     float d[3];
     d[0] = v[0] - f->pos[0];
     d[1] = v[1] - f->pos[1];
     d[2] = v[2] - f->pos[2];
-    FUN_0099c310(out, (char*)obj + 0x3c, d);
+    fn_0099c310((float*)out, (const float*)((char*)obj + 0x3c), d);
     return out;
   }
   float* s = (float*)src;
@@ -331,7 +383,7 @@ void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, vo
 }
 
 // @ 0x009B07D0  build the orientation basis used by the context/IK update.
-void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
+__declspec(noinline) void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
                           float* dirA, float* dirB, void* out)
 {
     (void)unused;
@@ -347,7 +399,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
     qv[0] = -((quat[1] * qx - qz * quat[3]) * 2.0f);
     qv[1] = -(1.0f - (qz * qz + qx * qx) * 2.0f);
     qv[2] = -((qz * quat[1] + quat[3] * qx) * 2.0f);
-    FUN_0099c1a0(rot, transform, qv);
+    fn_0099c1a0(rot, (const float*)transform, qv);
 
     float dx = dirA[0] - dirB[0];
     float dy = dirA[1] - dirB[1];
@@ -367,23 +419,23 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
     if (dot < 0.7f) {
         if (dot < -0.3f) {
             if (dot < -0.5f) {
-                float t = FUN_009b01e0(-1.0f, -0.5f, dot);
+                float t = SmoothBlend(-1.0f, -0.5f, dot);
                 t = (1.0f - t * 0.8f) - dot;
                 tmp[0] = rot[0] * t + dir[0];
                 tmp[1] = rot[1] * t + dir[1];
                 tmp[2] = rot[2] * t + dir[2];
-                float* r = FUN_009a49d0(rot, tmp, 0);
+                float* r = NormalizeVec3(rot, tmp, 0);
                 dir[0] = r[0]; dir[1] = r[1]; dir[2] = r[2];
             } else {
                 float k = 0.2f - dot;
                 tmp[0] = rot[0] * k + dir[0];
                 tmp[1] = rot[1] * k + dir[1];
                 tmp[2] = rot[2] * k + dir[2];
-                float* r = FUN_009a49d0(tmp, tmp, 0);
+                float* r = NormalizeVec3(tmp, tmp, 0);
                 dir[0] = r[0]; dir[1] = r[1]; dir[2] = r[2];
             }
         } else {
-            float t = FUN_009b01e0(-0.3f, 0.7f, dot);
+            float t = SmoothBlend(-0.3f, 0.7f, dot);
             float k = (t * 0.5f + 0.2f) - dot;
             tmp[0] = rot[0] * k + dir[0];
             tmp[1] = rot[1] * k + dir[1];
@@ -413,7 +465,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
         basis[0] = (qx * qz + qy * quat[3]) * 2.0f;
         basis[1] = (qz * qy - qx * quat[3]) * 2.0f;
         basis[2] = 1.0f - (qx * qx + qy * qy) * 2.0f;
-        pf = FUN_0099c1a0(qv, transform, basis);
+        pf = fn_0099c1a0(qv, (const float*)transform, basis);
     }
 
     float* m = (float*)FUN_009b0340((int)matrix, rot2, dirB, 0, 1, 2, pf[0], pf[1], pf[2]);
@@ -448,7 +500,7 @@ float __cdecl ChannelWeight(float* v, uint32_t ctxFlags, uint32_t animFlags, Ani
 }
 
 // @ 0x009B0D80
-void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io)
+__declspec(noinline) void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io)
 {
     switch (ctxFlags & 0xc0) {
     case 0x40: {
@@ -568,7 +620,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
             uint32_t ctx = *p3;
             float io[3];
             io[0] = cx; io[1] = cy; io[2] = cz;
-            SimpleTargetOffset(*p3, *p1, p7, p8, io);
+            SimpleTargetOffset(*p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8, io);
             cx = io[0]; cy = io[1]; cz = io[2];
             if (p13 != 0)
                 cx = -cx;
@@ -643,7 +695,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
                 float local_5c = f24[2];
                 v6c[0] = fVar10; v6c[1] = fVar9; v6c[2] = fVar8;
                 if ((*p1 & 8) != 0) {
-                    float* r = Normalize3(tmp, v6c, &len14);
+                    float* r = NormalizeVec3(tmp, v6c, &len14);
                     fVar10 = r[0]; fVar9 = r[1]; fVar8 = r[2];
                     v6c[0] = fVar10; v6c[1] = fVar9; v6c[2] = fVar8;
                     wt = ChannelWeight(v6c, *p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8);
@@ -653,7 +705,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
                 v78[1] = fVar10 * -1.0f - fVar8 * 0.0f;
                 v78[2] = fVar9 * 0.0f - fVar10 * 0.0f;
                 float v88[3];
-                Normalize3(v88, v78, 0);
+                NormalizeVec3(v88, v78, 0);
                 float w2 = ChannelWeight(v88, *p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8);
                 float e0 = v88[0], e1 = v88[1], e2 = v88[2];
                 if (p13 != 0) { e0 = -v88[0]; e1 = -v88[1]; e2 = -v88[2]; }
@@ -761,3 +813,8 @@ static __inline void push_unique(int* arr, uint32_t* count, int value)
 }
 
 }  // namespace nSPCreatureAnim
+
+// Globals this file owns
+int DAT_01550a6c = 1;   // 0x01550a6c
+int g_adjustFrameEnabled = 1;   // 0x01550a70
+const float DAT_01550bec = 0.7f;   // 0x01550bec

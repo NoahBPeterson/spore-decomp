@@ -136,8 +136,8 @@ void  UpdateLogFilters();
 void FUN_00922da0(void* p);      // 0x00922da0
 
 // @ 0x00922c20
-struct C22c20 { void* p; C22c20* Copy(void** src); };
-C22c20* C22c20::Copy(void** src)
+struct RetailThread { void* p; RetailThread* CopyFrom(void** src); };
+RetailThread* RetailThread::CopyFrom(void** src)
 {
     void* q = *src;
     p = q;

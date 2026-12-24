@@ -13,6 +13,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+extern wchar_t gEmptyString16[];
 struct RefObject;
 struct RefVec {  // defined in Swarm/_at_00a691c0.cpp
     void DestroyRange(RefObject**, RefObject**);  // 0x00a693f0
@@ -33,9 +34,8 @@ typedef unsigned short wchar16;
 extern "C" void* gResourceProvider = 0;  // 0x01667b24
 extern "C" const uint16_t gSep1[];       // 0x01430254
 extern "C" const uint16_t gSep2[];       // 0x01430258
-extern uint16_t gEmptyStr[2];        // 0x01667bac
 extern "C" const uint16_t gDefaultMsg[]; // 0x01439fe4
-extern void* gEmptyBuckets[1];       // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 
 struct IHTableWIter {
@@ -256,9 +256,16 @@ struct IHTableCache {
         memset(this, 0, 0x100);
         memset(&mBucketArray[64], 0xff, sizeof(mBucketArray[64]));
     }
-    ResourceCacheEntry* DoFindNode(ResourceCacheEntry* head, const uint16_t* const* key); // 0x008fe430
+    ResourceCacheEntry* DoFindNode(ResourceCacheEntry* head, const uint16_t* const* key)  // 0x008fe430
+    {
+        return reinterpret_cast<ResourceCacheEntry*>(((IHTableW&)*this).DoFindNode(
+            reinterpret_cast<int*>(head), reinterpret_cast<const wchar16**>(const_cast<const uint16_t**>(key))));
+    }
     IterR* DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT);                     // 0x008fe610
-    void erase(const uint16_t* const* key);                                               // 0x008fe510
+    void erase(const uint16_t* const* key)                                                 // 0x008fe510
+    {
+        ((IHTable&)*this).erase((const wchar_t* const&)*key);
+    }
     void find(IterC* out, const uint16_t* const* key);                                    // 0x008fe490
     void insert(IterR* out, ResourceCacheEntry* e);                                       // 0x008fe970
 };
@@ -327,31 +334,43 @@ struct RehashR {
     unsigned newCount;
 };
 
-struct RehashPolicy {
+struct PoolRehashPolicy {
     float maxLoad;
     float growth;
     unsigned nextResize;
+    __forceinline PoolRehashPolicy() : maxLoad(1.0f), growth(2.0f), nextResize(0) {}
     void GetRehashRequired(RehashR* r, unsigned buckets, unsigned elems, unsigned add); // 0x00921440
 };
 
-struct PMap {
+namespace Style {
+struct CounterMap {                              // the same hashtable instantiation, defined in Form.cpp
+    void DoRehash(unsigned int n);               // 0x008fbac0
+};
+}
+
+struct CounterMap {
     int mReserved0;        // +0
     HNode** mBuckets;      // +4
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
-    RehashPolicy mPolicy;  // +0x10
-    PMap()
+    PoolRehashPolicy mPolicy;  // +0x10
+    CounterMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<HNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<HNode**>(static_cast<void*>(gEmptyBuckets));
-        mBucketCount = 1;
     }
     HNode* DoFindNode(HNode* head, SrcNode* key, uint32_t hash); // 0x005d6a90
     HNode* AllocNode(SrcNode* s);                                // 0x008fea30
-    void DoRehash(unsigned n);                                   // 0x008fbac0
+    void DoRehash(unsigned n)                                    // 0x008fbac0
+    {
+        ((Style::CounterMap&)*this).DoRehash(n);
+    }
     void find(HIter* out, const uint16_t* const* key);           // 0x008fbbf0
     PIter* DoInsertValue(PIter* out, SrcNode* key, TagT);
     unsigned erase(const uint16_t* const* key);
@@ -460,6 +479,20 @@ typedef eastl::pair<unsigned, ResourceRequest*> UPair;
 struct UPairVector : eastl::VectorBase<UPair> {
     UPair* begin() { return mpBegin; }
     UPair* end() { return mpEnd; }
+    // eastl::vector::erase(iterator): the elements after it move down one place.
+    __forceinline UPair* erase(UPair* position)
+    {
+        if (position + 1 < mpEnd) {
+            UPair* const last = mpEnd;
+            UPair* from = position + 1;
+            UPair* to = position;
+            do
+                *to++ = *from++;
+            while (from != last);
+        }
+        --mpEnd;
+        return position;
+    }
 };
 struct UMap : eastl::vector_map<unsigned, ResourceRequest*, eastl::less<unsigned>, eastl::allocator, UPairVector> {
     void* Find(unsigned key);
@@ -468,7 +501,8 @@ struct UMap : eastl::vector_map<unsigned, ResourceRequest*, eastl::less<unsigned
     UPair* insert(UPair* pos, UPair* val);        // 0x009970e0
 };
 
-void __cdecl MoveBackward(RCObjN** first, RCObjN** last, RCObjN** dstEnd); // 0x00a690d0
+class RefObj;
+RefObj** AssignPtrsRev(RefObj** first, RefObj** last, RefObj** dst); // 0x00a690d0
 
 struct RCVec {
     RCObjN** mpBegin; // +0
@@ -566,7 +600,7 @@ struct WIter {
     WNode* node;
     WNode** slot;
     WIter() {}
-    WIter(const WIter& o) { WNode* n = o.node; WNode** s = o.slot; node = n; slot = s; }
+    WIter(const WIter& o) { WNode* n = o.node; WNode** s = o.slot; slot = s; node = n; }
 };
 
 struct WIns {
@@ -585,17 +619,23 @@ struct WMap {
     WNode** mBuckets;      // +4
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
-    RehashPolicy mPolicy;  // +0x10
-    WMap()
+    PoolRehashPolicy mPolicy;  // +0x10
+    WMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<WNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<WNode**>(static_cast<void*>(gEmptyBuckets));
-        mBucketCount = 1;
     }
-    WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
+    WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash)   // 0x008fe7e0
+    {
+        return reinterpret_cast<WNode*>(
+            ((SMap&)*this).DoFindNode(reinterpret_cast<SNode*>(head), key, hash));
+    }
     void DoRehash(unsigned n);                                                 // 0x008fe710
     WIter* erase(WIter* out, WIter it);                                        // 0x008ff3c0
     WIns* DoInsertValue(WIns* out, WKV* kv, TagT);
@@ -645,7 +685,6 @@ struct VOut {
     CbVec val;
 };
 
-VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, VecVal v); // 0x008ff450
 
 struct IResourceProvider {
     IResourceProvider() : mRefCount(0) {}
@@ -660,7 +699,7 @@ struct ResourceProvider : IResourceProvider {
     RCObjN* mFactoriesBuffer[64];               // +0x24
     UMap mRequests;                             // +0x124
     ResourceCache mCache;                       // +0x13c
-    PMap mProtocolTable;                        // +0x264
+    CounterMap mProtocolTable;                        // +0x264
     int mProtocolReserved;                      // +0x280
     unsigned mCurrentId;                        // +0x284
     WMap mWaiting;                              // +0x288
@@ -674,6 +713,18 @@ struct ResourceProvider : IResourceProvider {
     bool CancelAll();
     void* FindRequest(unsigned key);
     void SetFactory(RCObjN* f, bool add);
+    __forceinline void AddProtocolHandler(const uint16_t* k, IHandlerList* h)
+    {
+        SrcNode kv;
+        kv.key = k;
+        kv.val = (RCObjN*)h;
+        h->AddRef();
+        PIter r;
+        mProtocolTable.DoInsertValue(&r, &kv, TagT());
+        if (kv.val)
+            kv.val->ReleaseVirt();
+    }
+    __forceinline void RemoveProtocolHandler(const uint16_t* k) { mProtocolTable.erase(&k); }
     void RegisterHandlers(IHandlerList* l, bool add);
     void FinishRequest(ResourceRequest* r, int stage);
     bool Request(unsigned* outId, const uint16_t* url, ReqCb cb, void* ctx, ILogListener* el, bool noCache);
@@ -723,7 +774,7 @@ IHTableWIter IHTableW::find(const wchar16** key)
 }
 
 // @ 0x008fe510
-unsigned IHTable::erase(const wchar_t* const& k)
+__declspec(noinline) unsigned IHTable::erase(const wchar_t* const& k)
 {
     const wchar_t* s = k;
     unsigned h = 0x811c9dc5;
@@ -821,7 +872,7 @@ void __stdcall Splice(LIter pos, void* x, LIter node)
 }
 
 // @ 0x008fe7e0
-SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
+__declspec(noinline) SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
 {
     (void)hash;
     while (node) {
@@ -842,10 +893,12 @@ SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
 ResourceCache::ResourceCache(EA::Allocator::ICoreAllocator* a, unsigned maxSize, uint16_t frac)
     : mpAllocator(a), mSize(0), mMaxSize(maxSize), mMaxEntryFraction(frac)
 {
-    if (mMaxEntryFraction == 0)
-        mMaxEntrySize = 0;
+    unsigned maxEntrySize;
+    if (0 == mMaxEntryFraction)
+        maxEntrySize = 0;
     else
-        mMaxEntrySize = mMaxSize / mMaxEntryFraction;
+        maxEntrySize = mMaxSize / mMaxEntryFraction;
+    mMaxEntrySize = maxEntrySize;
 }
 
 // @ 0x008fe8b0
@@ -1032,7 +1085,7 @@ bool ResourceCache::Insert(const uint16_t* key, IUnk* data, unsigned size)
 }
 
 // @ 0x008fedb0
-PIter* PMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
+PIter* CounterMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
 {
     uint32_t h = HashStr(kv->key);
     unsigned n = mBucketCount;
@@ -1075,7 +1128,7 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
         HIter it;
         WStr2 str(s, p, tk.t);
         uint16_t* b = str.b;
-        PMap& m = mProtocolTable;
+        CounterMap& m = mProtocolTable;
         tk.key = b;
         m.find(&it, &tk.key);
         if (it.node == m.mBuckets[m.mBucketCount]) {
@@ -1092,7 +1145,7 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
 }
 
 // @ 0x008fefb0
-unsigned PMap::erase(const uint16_t* const* key)
+unsigned CounterMap::erase(const uint16_t* const* key)
 {
     uint32_t h = HashStr(*key);
     unsigned idx = h % mBucketCount;
@@ -1160,9 +1213,9 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
             WS ws;
             eastl::basic_string<wchar_t> str;
         } s;
-        s.ws.b = gEmptyStr;
-        s.ws.e = gEmptyStr;
-        s.ws.c = gEmptyStr + 1;
+        s.ws.b = ((uint16_t*)gEmptyString16);
+        s.ws.e = ((uint16_t*)gEmptyString16);
+        s.ws.c = ((uint16_t*)gEmptyString16) + 1;
         if (mime != c->mimeEnd) {
             s.str.sprintf(L"MIME Type: %hs\n", mime);
         } else {
@@ -1187,18 +1240,10 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
         unsigned n = l->GetCount();
         for (unsigned i = 0; i < n; i++) {
             const uint16_t* k = l->GetAt(i);
-            if (add) {
-                SrcNode kv;
-                kv.key = k;
-                kv.val = (RCObjN*)l;
-                ((IHandlerList*)kv.val)->AddRef();
-                PIter r;
-                mProtocolTable.DoInsertValue(&r, &kv, TagT());
-                if (kv.val)
-                    kv.val->ReleaseVirt();
-            } else {
-                mProtocolTable.erase(&k);
-            }
+            if (add)
+                AddProtocolHandler(k, l);
+            else
+                RemoveProtocolHandler(k);
         }
         l->Done(this);
     }
@@ -1323,7 +1368,8 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
             if (t)
                 t->mRef += 1;
         }
-        MoveBackward(pos, mpEnd - 1, mpEnd);
+        AssignPtrsRev(reinterpret_cast<RefObj**>(pos), reinterpret_cast<RefObj**>(mpEnd - 1),
+                      reinterpret_cast<RefObj**>(mpEnd));
         RCObjN* nv = *v;
         RCObjN* old = *pos;
         if (nv != old) {
@@ -1377,17 +1423,22 @@ static __forceinline UPair* CopyPairs(UPair* first, UPair* last, UPair* result)
 
 extern "C" void* __cdecl LowerBoundId(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
 
+template <typename T> static inline void ReleaseObject_008ff7f0(T* const* object)
+{
+    if (*object)
+        (*object)->Release();
+}
+
 // @ 0x008ff610
 bool ResourceProvider::CancelRequest(unsigned id)
 {
-    UPair* it = (UPair*)LowerBoundId(mRequests.begin(), mRequests.end(), &id, *(uint8_t*)&mRequests.mCompare);
-    if (it == mRequests.end() || id < it->first)
-        it = mRequests.end();
+    const UMap::iterator it = mRequests.find(id);
     if (it != mRequests.end()) {
-        ResourceRequest* r = it->second;
-        IProtocolHandler* h = GetProtocolHandler(r->mpURL);
-        if (h)
-            h->Cancel(r);
+        ResourceRequest* const r = it->second;
+        const uint16_t* const url = r->mpURL;
+        IProtocolHandler* const handler = GetProtocolHandler(url);
+        if (handler)
+            handler->Cancel(r);
         Evt evt;
         evt.obj = 0;
         evt.id = r->mRequestId;
@@ -1399,17 +1450,14 @@ bool ResourceProvider::CancelRequest(unsigned id)
         if (r->mpURL)
             mpAllocator->Free((void*)r->mpURL, 0);
         r->mpURL = 0;
-        EA::Allocator::ICoreAllocator* a = mpAllocator;
-        if (r->mpStream)
-            r->mpStream->Release();
+        EA::Allocator::ICoreAllocator* const a = mpAllocator;
+        ReleaseObject_008ff7f0(&r->mpStream);
         if (r->mpResource)
             r->mpResource->Release();
         if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
             operator delete[](r->mTypeBegin);
         a->Free(r, 0);
-        if (it + 1 < mRequests.mpEnd)
-            CopyPairs(it + 1, mRequests.mpEnd, it);
-        mRequests.mpEnd -= 1;
+        mRequests.UPairVector::erase(it);
         if (evt.obj)
             evt.obj->Release();
         return true;
@@ -1547,11 +1595,6 @@ static inline void FreeText_008ff7f0(EA::Allocator::ICoreAllocator* allocator, c
     if (text)
         allocator->Free((void*)text, 0);
     text = 0;
-}
-template <typename T> static inline void ReleaseObject_008ff7f0(T* const* object)
-{
-    if (*object)
-        (*object)->Release();
 }
 static inline void SetUrl_008ff7f0(EA::Allocator::ICoreAllocator* allocator, ResourceRequest* r, const uint16_t* url)
 {
@@ -1831,7 +1874,8 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     *outId = r->mRequestId;
     *mRequests.GetOrInsert(outId) = r;
     VOut bv;
-    BuildVec(&bv, r->mpURL, VecVal());
+    // MakePair_8ff450 (0x008ff450), seen here as filling a VOut from a VecVal.
+    reinterpret_cast<VOut*(__cdecl*)(VOut*, const uint16_t*, VecVal)>(&MakePair_8ff450)(&bv, r->mpURL, VecVal());
     WKV kv;
     kv.key = bv.key;
     ((VObj*)&kv.val)->CopyCtor((VObj*)&bv.val);

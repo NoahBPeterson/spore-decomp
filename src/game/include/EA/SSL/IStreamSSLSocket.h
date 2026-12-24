@@ -17,19 +17,19 @@ namespace SSL {
 class IStreamSSLSocket {
  public:
   // vtable retail address unknown ((retail vtable not located)): 13 retail slots, 13 dev slots
-  virtual EA::Sockets::ISocket * AsISocket();                            // slot 0, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual EA::Sockets::IStreamSocket * AsIStreamSocket();                // slot 1, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 2, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual int AddRef();                                                  // slot 3, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual int Release();                                                 // slot 4, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual bool GetSSLEnabled() const;                                    // slot 5, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual void SetSSLEnabled(bool);                                      // slot 6, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual void * GetContext() const;                                     // slot 7, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual bool SetContext(void *);                                       // slot 8, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual char const * GetPeerDNSName() const;                           // slot 9, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual void SetPeerDNSName(char const *);                             // slot 10, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual EA::SSL::SSLManager * GetSSLManager() const;                   // slot 11, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
-  virtual bool SetSSLManager(EA::SSL::SSLManager *);                     // slot 12, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual EA::Sockets::ISocket * AsISocket() = 0;                        // slot 0, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual EA::Sockets::IStreamSocket * AsIStreamSocket() = 0;            // slot 1, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                  // slot 2, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual int AddRef() = 0;                                              // slot 3, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual int Release() = 0;                                             // slot 4, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual bool GetSSLEnabled() const = 0;                                // slot 5, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual void SetSSLEnabled(bool) = 0;                                  // slot 6, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual void * GetContext() const = 0;                                 // slot 7, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual bool SetContext(void *) = 0;                                   // slot 8, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual char const * GetPeerDNSName() const = 0;                       // slot 9, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual void SetPeerDNSName(char const *) = 0;                         // slot 10, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual EA::SSL::SSLManager * GetSSLManager() const = 0;               // slot 11, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
+  virtual bool SetSSLManager(EA::SSL::SSLManager *) = 0;                 // slot 12, (no retail slot), pure (name from EA::SSL::StreamSSLSocket)
 
   IStreamSSLSocket();                                                    // dev only
 

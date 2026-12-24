@@ -16,6 +16,8 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
@@ -28,7 +30,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* cs);
-extern char gEmptyString[];  // 0x01667bac
 #pragma intrinsic(strlen)
 #pragma intrinsic(_InterlockedExchange)
 
@@ -38,8 +39,6 @@ extern "C" __declspec(dllimport) char* __cdecl strchr(const char*, int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);  // 0x00f47380
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #pragma intrinsic(memcpy)
 // @ 0x00609d90
@@ -74,20 +73,58 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
-class allocator_s0060_a720 { public:
-  allocator_s0060_a720() {}
-};
-}
-namespace eastl {
 int CompareI(const char* p1, const char* p2, unsigned int n);  // 0x005f7870
 }
 namespace eastl {
 template <typename T>
 inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 }
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+  BasicString* assign(const char* first, const char* last);  // 0x00454cb0
+};
+struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
+  String8Local& assign(const char* p);  // 0x006a4380
+};
 namespace eastl {
-template <typename T, typename A = allocator_s0060_a720>
-struct basic_string_s0060_a720 {
+struct allocator_s0060_9790 {
+  allocator_s0060_9790() {}
+};
+}
+namespace eastl {
+int Compare(const char* p1, const char* p2, unsigned int n);   // 0x00606ea0
+}
+namespace eastl {
+template <typename I1, typename I2>
+I1 search(I1 first1, I1 last1, I2 first2, I2 last2) {
+  if (first2 != last2) {
+    I2 temp2(first2);
+    ++temp2;
+    if (temp2 == last2) return eastl::find(first1, last1, *first2);
+    I1 cur1(first1);
+    I2 p2;
+    while (first1 != last1) {
+      while ((first1 != last1) && !(*first1 == *first2)) ++first1;
+      if (first1 != last1) {
+        p2 = temp2;
+        cur1 = first1;
+        if (++cur1 != last1) {
+          while (*cur1 == *p2) {
+            if (++p2 == last2) return first1;
+            if (++cur1 == last1) return last1;
+          }
+          ++first1;
+          continue;
+        }
+      }
+      return last1;
+    }
+  }
+  return first1;
+}
+}
+namespace eastl {
+template <typename T, typename A = allocator_s0060_9790>
+struct basic_string_s0060_9790 {
   typedef unsigned int size_type;
   enum { npos = -1 };
   T* mpBegin;
@@ -95,28 +132,42 @@ struct basic_string_s0060_a720 {
   T* mpCapacity;
   A mAllocator;
 
-  basic_string_s0060_a720() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+  basic_string_s0060_9790() : mpBegin(0), mpEnd(0), mpCapacity(0) {
+    mpBegin = (T*)gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
-  basic_string_s0060_a720(const basic_string_s0060_a720& x);  // 0x0057cb10
-  __forceinline ~basic_string_s0060_a720() { DeallocateSelf(); }
+  basic_string_s0060_9790(const basic_string_s0060_9790& x);  // 0x0057cb10
+  __forceinline ~basic_string_s0060_9790() { DeallocateSelf(); }
   __forceinline void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
     if (p) operator delete[](p);
   }
-  basic_string_s0060_a720& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0
-  basic_string_s0060_a720& assign(const T* p);  // 0x006a4380
-  basic_string_s0060_a720& operator=(const T* p);  // 0x006a4380
-  __forceinline basic_string_s0060_a720& operator=(const basic_string_s0060_a720& x) {
+  size_type length() const { return (size_type)(mpEnd - mpBegin); }
+  const T* c_str() const { return mpBegin; }
+  basic_string_s0060_9790& assign(const T* pBegin, const T* pEnd) {  // 0x00454cb0 (char)
+    ((BasicString*)this)->assign(pBegin, pEnd);
+    return *this;
+  }
+  __forceinline basic_string_s0060_9790& assign(const T* p) { return assign(p, p + strlen(p)); }
+  basic_string_s0060_9790& operator=(const T* p) {  // 0x006a4380 (char)
+    ((String8Local*)this)->assign(p);
+    return *this;
+  }
+  __forceinline basic_string_s0060_9790& operator=(const basic_string_s0060_9790& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
   }
-  int compare(const basic_string_s0060_a720& x) const;                          // 0x00609fe0
-  int comparei(const basic_string_s0060_a720& x) const;                         // 0x00609ee0
+
+  static int compare(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = min_alt(n1, n2);
+    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+  }
   static int comparei(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
@@ -124,13 +175,25 @@ struct basic_string_s0060_a720 {
     const int cmp = CompareI(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
-  size_type rfind(T c, size_type position) const;                    // 0x00609f40
-  size_type find(const basic_string_s0060_a720& x, size_type position) const;   // 0x00609f90
-  size_type find(T c, size_type position) const;                     // 0x00607580
-  basic_string_s0060_a720 substr(size_type position, size_type n) const;        // 0x006082a0
+  int compare(const basic_string_s0060_9790& x) const;
+  int comparei(const basic_string_s0060_9790& x) const;
+  size_type rfind(T c, size_type position) const;
+  size_type find(const basic_string_s0060_9790& x, size_type position) const;
+  size_type find(T c, size_type position) const;                      // 0x00607580
+  basic_string_s0060_9790 substr(size_type position, size_type n) const;  // 0x006082a0
+  size_type find(const T* p, size_type position, size_type n) const {
+    T* const pBegin = mpBegin;
+    T* const pEnd = mpEnd;
+    if ((position + n) <= (size_type)(pEnd - pBegin)) {
+      const T* const pResult = search(pBegin + position, pEnd, p, p + n);
+      if ((pResult != pEnd) || (n == 0)) return (size_type)(pResult - pBegin);
+    }
+    return (size_type)npos;
+  }
 };
 }
-typedef eastl::basic_string_s0060_a720<char> string8;
+typedef eastl::basic_string_s0060_9790<char> string8_s0060_9790;
+typedef eastl::basic_string_s0060_9790<char> string8;
 namespace EA {
 namespace Thread {
 template <typename T>
@@ -198,12 +261,15 @@ class cCookie_s0060_a720 : public EA::COM::RefCountTemplate_s0060_a720<int> {
 };
 }
 }
+struct URL {  // defined in UTFSpore_Win32/URL.cpp
+  BasicString* GetPart(int i);  // 0x0094baf0
+};
 namespace SP {
 namespace Pollen {
 struct cURLParts {
   cURLParts(const char* pURL);  // 0x0094a560
   ~cURLParts();                 // 0x0060a100
-  string8& GetPart(int i);      // 0x0094baf0
+  string8& GetPart(int i) { return *(string8*)((URL*)this)->GetPart(i); }  // 0x0094baf0
   uint32_t pad[4];
   string8 mFull;                // +0x10
   string8 mParts[9];            // +0x20
@@ -225,9 +291,9 @@ class AutoFutex_s0060_a720 { public:
 }
 namespace EA {
 namespace Internet {
-class HTTPHeaders_s0060_a720 { public:
-  void RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
-  bool SetHeaderEntry(int fieldID, const char* pValue);                  // 0x00944db0
+class HeaderMap { public:
+  bool RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
+  bool AddHeaderEntryFieldV(int fieldID, const char* pValue);                  // 0x00944db0
 };  // namespace Internet
 }
 }
@@ -239,7 +305,7 @@ struct FixedString512 {
   void* mpPoolBegin;
   char mBuffer[512];
   typedef unsigned int size_type;
-  char* DoAllocate(size_type n) { return (char*)EASTL_allocator_allocate(n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
+  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
   void DoFree(char* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
   static size_type GetNewCapacity(size_type c) { return (c > 8) ? (2 * c) : 8; }
@@ -268,7 +334,7 @@ struct FixedCookieVector {
   void* mpPoolBegin;
   uint32_t pad;
   T mBuffer[32];
-  T* DoAllocate(size_type n) { return n ? (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
+  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
   void DoFree(T* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   static size_type GetNewCapacity(size_type c) { return (c > 0) ? (2 * c) : 1; }
   __declspec(noinline) void DoInsertValue(T* position, T const& value);  // 0x0060a600
@@ -319,7 +385,7 @@ struct HTTPRequest {
   uint32_t pad0[12];
   cURLParts mURL;                        // +0x30
   char pad1[0x2f4 - 0x30 - sizeof(cURLParts)];
-  EA::Internet::HTTPHeaders_s0060_a720 mHeaders;    // +0x2f4
+  EA::Internet::HeaderMap mHeaders;    // +0x2f4
 };
 }
 }
@@ -329,7 +395,7 @@ struct HTTPResponse {
   uint32_t pad0[2];
   const char* mpURL;                     // +0x8
   char pad1[0x4a4 - 0xc];
-  EA::Internet::HTTPHeaders_s0060_a720 mHeaders;    // +0x4a4
+  EA::Internet::HeaderMap mHeaders;    // +0x4a4
 };
 }
 }
@@ -390,101 +456,6 @@ extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" char* __cdecl strcpy(char*, const char*);
 #pragma intrinsic(memset)
 #pragma intrinsic(strlen, strcpy)
-namespace eastl {
-struct allocator_s0060_9790 {
-  allocator_s0060_9790() {}
-};
-}
-namespace eastl {
-int Compare(const char* p1, const char* p2, unsigned int n);   // 0x00606ea0
-}
-namespace eastl {
-template <typename I1, typename I2>
-I1 search(I1 first1, I1 last1, I2 first2, I2 last2) {
-  if (first2 != last2) {
-    I2 temp2(first2);
-    ++temp2;
-    if (temp2 == last2) return eastl::find(first1, last1, *first2);
-    I1 cur1(first1);
-    I2 p2;
-    while (first1 != last1) {
-      while ((first1 != last1) && !(*first1 == *first2)) ++first1;
-      if (first1 != last1) {
-        p2 = temp2;
-        cur1 = first1;
-        if (++cur1 != last1) {
-          while (*cur1 == *p2) {
-            if (++p2 == last2) return first1;
-            if (++cur1 == last1) return last1;
-          }
-          ++first1;
-          continue;
-        }
-      }
-      return last1;
-    }
-  }
-  return first1;
-}
-}
-namespace eastl {
-template <typename T, typename A = allocator_s0060_9790>
-struct basic_string_s0060_9790 {
-  typedef unsigned int size_type;
-  enum { npos = -1 };
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  A mAllocator;
-
-  basic_string_s0060_9790() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + 1;
-  }
-  ~basic_string_s0060_9790() { DeallocateSelf(); }
-  void DeallocateSelf() {
-    if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
-  }
-  void DoFree(T* p, size_type) {
-    if (p) operator delete[](p);
-  }
-  size_type length() const { return (size_type)(mpEnd - mpBegin); }
-  const T* c_str() const { return mpBegin; }
-  basic_string_s0060_9790& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char)
-  basic_string_s0060_9790& assign(const T* p) { return assign(p, p + strlen(p)); }
-  basic_string_s0060_9790& operator=(const T* p);  // 0x006a4380 (char)
-
-  static int compare(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
-    const int n1 = (int)(pEnd1 - pBegin1);
-    const int n2 = (int)(pEnd2 - pBegin2);
-    const int nMin = min_alt(n1, n2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
-    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
-  }
-  static int comparei(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
-    const int n1 = (int)(pEnd1 - pBegin1);
-    const int n2 = (int)(pEnd2 - pBegin2);
-    const int nMin = min_alt(n1, n2);
-    const int cmp = CompareI(pBegin1, pBegin2, (size_type)nMin);
-    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
-  }
-  int compare(const basic_string_s0060_9790& x) const;
-  int comparei(const basic_string_s0060_9790& x) const;
-  size_type rfind(T c, size_type position) const;
-  size_type find(const basic_string_s0060_9790& x, size_type position) const;
-  size_type find(const T* p, size_type position, size_type n) const {
-    T* const pBegin = mpBegin;
-    T* const pEnd = mpEnd;
-    if ((position + n) <= (size_type)(pEnd - pBegin)) {
-      const T* const pResult = search(pBegin + position, pEnd, p, p + n);
-      if ((pResult != pEnd) || (n == 0)) return (size_type)(pResult - pBegin);
-    }
-    return (size_type)npos;
-  }
-};
-}
-typedef eastl::basic_string_s0060_9790<char> string8_s0060_9790;
 namespace SP {
 namespace Pollen {
 class cCookie_s0060_9790;  // namespace SP
@@ -528,9 +499,6 @@ class cCookie_s0060_9790 : public EA::COM::RefCountTemplate_s0060_9790<int> {
 }
 }
 // ---- items of slice s00609790 end
-
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace SP { namespace Pollen { __declspec(noinline) bool DomainMatches(const string8& domain, const string8& host); }}  // 0x0060a100 (stays in the slice: not this object's)
 
 // @ 0x0060a040
 namespace SP { namespace Pollen {
@@ -633,7 +601,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
           }
         }
       }
-      pRequest->mHeaders.SetHeaderEntry(0x36, header.mpBegin);
+      pRequest->mHeaders.AddHeaderEntryFieldV(0x36, header.mpBegin);
       if ((header.mpCapacity - header.mpBegin) > 1 && header.mpBegin && header.mpBegin != header.mpPoolBegin)
         operator delete[](header.mpBegin);
     }
@@ -708,11 +676,11 @@ bool CookieHandler_s0060_a720::Filter(HTTPResponse* pResponse)
 // ---- migrated cookie functions (from slices s00609790 and s0060a720) ----
 
 namespace SP { namespace Pollen {
-extern const char* kCookieDomain;   // 0x0151eb8c ("domain")
-extern const char* kCookieMaxAge;   // 0x0151eb90 ("max-age")
-extern const char* kCookiePath;     // 0x0151eb94 ("path")
-extern const char* kCookieVersion;  // 0x0151eb98 ("version")
-char* Strtok(char* str, const char* delims, char** context);  // 0x0092cd20
+const char* kCookieDomain = "domain";    // 0x0151eb8c
+const char* kCookieMaxAge = "max-age";   // 0x0151eb90
+const char* kCookiePath = "path";        // 0x0151eb94
+const char* kCookieVersion = "version";  // 0x0151eb98
+}} char* Strtok(char* str, const char* delims, char** context); namespace SP { namespace Pollen { using ::Strtok;  // 0x0092cd20
 }}
 
 // @ 0x00609cc0
@@ -732,6 +700,16 @@ static char* TrimWhitespace(char* s) {
   return *s ? s : 0;
 }
 }}  // namespace SP::Pollen
+
+// @ 0x00609d50
+char* find_first_of_chars(char* first1, char* last1, const char* first2, const char* last2) {
+  for (; first1 != last1; ++first1) {
+    for (const char* p = first2; p != last2; ++p) {
+      if (*first1 == *p) return first1;
+    }
+  }
+  return last1;
+}
 
 // @ 0x00609e40
 namespace EA {
@@ -880,18 +858,7 @@ static inline void SplitNameValue(char*& pName, char*& pValue) {
   pName = TrimWhitespace(pName);
 }
 
-namespace CookieHandler9790Detail {
-struct AtomicInt { volatile int mValue; };
-class RefCountTemplateA { public: virtual ~RefCountTemplateA() {} AtomicInt mRefCount; };
-}
-class CookieHandler_s0060_9790 : public CookieHandler9790Detail::RefCountTemplateA {
- public:
-  SP::Pollen::cCookie_s0060_9790* ParseCookieHeader(const char* pHeader);
-  char* mCookieParseBuffer;
-  unsigned int mBufferSize;
-  unsigned short mMaxCookies;
-};
-SP::Pollen::cCookie_s0060_9790* CookieHandler_s0060_9790::ParseCookieHeader(const char* pHeader) {
+cCookie_s0060_a720* CookieHandler_s0060_a720::ParseCookieHeader(const char* pHeader) {
   if (strlen(pHeader) >= mBufferSize) return 0;
   strcpy(mCookieParseBuffer, pHeader);
   char* pContext;
@@ -926,7 +893,7 @@ SP::Pollen::cCookie_s0060_9790* CookieHandler_s0060_9790::ParseCookieHeader(cons
       }
     }
   }
-  return pCookie;
+  return (cCookie_s0060_a720*)pCookie;
 }
 }}  // namespace SP::Pollen
 
@@ -992,7 +959,8 @@ bool CookieHandler_s0060_a720::ApplyURLDefaults(cCookie_s0060_a720* pCookie, con
     const unsigned int nLength = (unsigned int)(domain.mpEnd - domain.mpBegin);
     unsigned int nDot;
     if (nLength > 1 && (nDot = domain.find('.', 1)) != (unsigned int)-1 && nDot < nLength - 1) {
-      if (!DomainMatches(domain, host)) return false;
+      const HostRef_00609e50 hostRef = { &host };
+      if (!DomainMatches(domain, hostRef)) return false;
     } else {
       if (domain.compare(host) != 0) return false;
     }

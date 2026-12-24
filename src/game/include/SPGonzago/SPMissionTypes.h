@@ -481,7 +481,7 @@ namespace SP {
 }
 MessageServer* GetMessageServer();                      // 0x0067dcc0
 void  SortPlanetsByRadius(void* range);                 // 0x01022530
-void* FUN_01021260();                                   // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                   // 0x01021260
 void* FUN_01021300_s00c4_7a10();                                   // 0x01021300
 void* FUN_00aed4d0();                                   // 0x00aed4d0
 struct MissionWideString {                                        // eastl::wstring (0x10 bytes)
@@ -1011,7 +1011,7 @@ void  __cdecl SimpleVectorPushBack(void* self, const u32* v);           // 0x004
 void* __cdecl GetMissionManager(void* m);                               // 0x00feb9f0
 u32   __cdecl FUN_00febf80(void* mgr);                                  // 0x00febf80
 void  __cdecl FUN_00febf20(void* mgr, void* m);                         // 0x00febf20
-void* __cdecl GetUniverseContext();                                     // 0x01021080
+int __cdecl GetUniverseContext();                                      // 0x01021080
 void* __cdecl FUN_00bddd00(void* mgr);                                  // 0x00bddd00
 void* __cdecl SP_PropertyManager();                                     // 0x0067de30
 u32   __cdecl GetPropertyAsText(void* p, u32 key, void* out);           // 0x006a1360

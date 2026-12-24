@@ -2564,6 +2564,28 @@ int D_004cd0c0::FUN_004cd0c0(int a4)
     return (int)this;
 }
 
+// Declarations 0x004cd1b0 uses (from _at_004c0000.cpp).
+namespace eastl {
+template <int N> inline void ScratchSlots_s004c_d1b0() { uint32_t s[N]; }
+class fixed_hash_map : public hash_map_s004c_d1b0 {
+public:
+    fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate);
+    void* mBucketBuffer[18];                         // 0x34
+    char mNodeBuffer[0x100];                         // 0x7C
+};
+}
+
+// @ 0x004cd1b0
+namespace eastl {
+fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate)
+: hash_map_s004c_d1b0(prime_rehash_policy_s004c_d1b0::GetPrevBucketCountOnly(17), hashFunction, predicate,
+               fixed_hashtable_allocator_s004c_d1b0(mNodeBuffer, mBucketBuffer))
+{
+    ScratchSlots_s004c_d1b0<6>();
+    set_max_load_factor(10000.f);
+}
+}  // namespace eastl
+
 // @ 0x004cd240
 namespace eastl {
 MappedPair& hash_map_s004c_d1b0::operator[](const uint32_t& key)
@@ -7126,6 +7148,9 @@ int GetEditorPropertyList(const EA::ResourceMan::Key& key, App::PropertyList_s00
   return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x005bf120
 bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::PropertyList_s005b_eaf0* list, int flags, EA::ResourceMan::IDatabase* db)
 {
@@ -7137,11 +7162,13 @@ bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::Pro
   if (!theDb || !(theDb->GetAccessFlags() & 2))
     theDb = SP::GetSaveArea(0x11ac19c);
   if (theDb && list) {
-    struct PropListHdr {
-      uint32_t mInstance; uint32_t mType; uint32_t mGroup;
-      PropListHdr(uint32_t i, uint32_t t, uint32_t g) : mInstance(i), mType(t), mGroup(g) {}
+    struct PropTypeGroup {
+      uint32_t mType; uint32_t mGroup;
+      PropTypeGroup(uint32_t t, uint32_t g) : mType(t), mGroup(g) {}
     };
-    *(PropListHdr*)((uint32_t*)list + 2) = PropListHdr(instance, 0xb1b104, group);
+    ((uint32_t*)list)[2] = instance;
+    _ReadWriteBarrier();
+    *(PropTypeGroup*)((uint32_t*)list + 3) = PropTypeGroup(0xb1b104, group);
     bool ok = SP::SaveResource(list, theDb, flags);
     if (ok) {
       SP::ObjectTemplateDB_s005b_eaf0()->InvalidateTemplate(AsResKey(key), 0);

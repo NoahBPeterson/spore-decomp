@@ -11,6 +11,15 @@
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <wchar.h>
+namespace s008cef90 { struct sfntClass; }
+namespace s008cef90 { void FF_Delete_sfntClass(s008cef90::sfntClass *, int *); }
+void tsi_DeleteMemhandler(int);
+struct T2K;
+void T2K_PurgeMemory(T2K *, int, int *);
+namespace EA { namespace Text { struct IFontCompareTarget; }}
+int CompareFontCallback(EA::Text::IFontCompareTarget *, int, int, int);
+namespace s008d0c10 { void * FF_New_sfntClass(int, short, int, int, int, int, int *); }
+short * StrIStrW(short *, short *);
 
 // ---- items of slice s00890010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -107,9 +116,7 @@ extern CsFn g_EnterCS_013cc2d8;   // 0x013cc2d8, ret 4
 extern CsFn g_LeaveCS_013cc2dc;   // 0x013cc2dc, ret 4
 
 void release_008c1f20(void* p, void* q);    // 0x008c1f20
-void release_008cf8d0(void* p, void* q);    // 0x008cf8d0
 void release_008cc5d0(void* p, void* q);    // 0x008cc5d0
-void release_008d1570(void* p);             // 0x008d1570
 
 struct S891220 {
     char  pad_00[0x10];
@@ -132,9 +139,9 @@ bool S891220::shutdown()
 {
     g_EnterCS_013cc2d8(cs28);
     if (m15C) { release_008c1f20(m15C, &m160); m15C = 0; }
-    if (m158) { release_008cf8d0(m158, &m160); m158 = 0; }
+    if (m158) { s008cef90::FF_Delete_sfntClass((s008cef90::sfntClass *)m158, (int *)&m160); m158 = 0; }
     if (m154) { release_008cc5d0(m154, &m160); m154 = 0; }
-    if (m150) { release_008d1570(m150); m150 = 0; }
+    if (m150) { tsi_DeleteMemhandler((int)m150); m150 = 0; }
     if (m10) {
         (*(void (__thiscall**)(void*))((char*)(*(void***)m10) + 8))(m10);
         m10 = 0;
@@ -316,7 +323,7 @@ struct Font_008914c0 {
 };
 
 struct KernVec2_s008914c0 { float x, y; };
-int SfntKernPair_008cd810(void* sfnt, uint16_t keyA, uint16_t keyB, int16_t* outX, int16_t* outY);   // 0x008cd810
+int GetSfntClassKernValue(void* sfnt, uint16_t keyA, uint16_t keyB, int16_t* outX, int16_t* outY);   // 0x008cd810
 extern "C" void __cdecl T2K_TransformXFunits_008bfdb0s(void* t, int16_t units, int* outX, int* outY);   // 0x008bfdb0
 struct FontKern_008914c0 : Font_008914c0 { bool GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* out, int flags, int unused); };
 // @ 0x008914c0
@@ -327,7 +334,7 @@ bool FontKern_008914c0::GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* o
     if (*(int*)((char*)mpGlyph->mpSfnt + 0x74) != 0 && mbMissingGlyph != 1) {
         int16_t kernX, kernY;
         if (flags % 2) { uint16_t t = a; a = b; b = t; } const uint16_t first = a, second = b;
-        SfntKernPair_008cd810(mpGlyph->mpSfnt, first, second, &kernX, &kernY);
+        GetSfntClassKernValue(mpGlyph->mpSfnt, first, second, &kernX, &kernY);
         if (kernX != 0) {
             int x, y;
             T2K_TransformXFunits_008bfdb0s(mpGlyph, kernX, &x, &y);
@@ -432,7 +439,6 @@ void Font_00891870::SetRenderer(int a, float x, float y, int b, int c, int d)
 }
 
 // ---- items of slice s008918f0 ----
-extern "C" void __cdecl T2K_PurgeMemory(char* data, int mode, int* out);   // 0x008c0710
 
 namespace EA { namespace Text {
 
@@ -461,7 +467,7 @@ void EA::Text::OutlineFont_s008918f0::RefreshGlyphCache(int)
 {
     EnterCriticalSection(mMutex);
     if (mpT2KState != 0) {
-        T2K_PurgeMemory((char*)mpT2KState, 1, &mT2KStateFlag);
+        T2K_PurgeMemory((T2K *)((char*)mpT2KState), 1, &mT2KStateFlag);
         mpT2KState->field118 = 0;
         mpT2KState->field11c = 0;
     }
@@ -530,7 +536,7 @@ struct C_0089f2c0 { void FUN_0089f2c0(unsigned int); };  // OTF::OTF
 struct C_0089ed60 { void FUN_0089ed60(unsigned int); };  // OTF::SetAllocator
 
 extern "C" unsigned char g_0142ea60[];
-extern "C" unsigned char g_0154df28[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 struct il2c_m1_008919c0 {
     __forceinline void f(int t1004, int t1012) {
@@ -594,7 +600,7 @@ extern "C" int __fastcall FUN_008919c0(char* self, int edx_unused, int a4)
     *(int*)((char*)(t1004) + 284) = (int)(t1015);
     *(int*)((char*)(t1004) + 288) = (int)(t1012);
     *(int*)(il2c_mp2 + 4) = (int)((int)1);
-    *(int*)(il2c_mp2) = (int)((int)g_0154df28);
+    *(int*)(il2c_mp2) = (int)((int)eastl::gpEmptyBucketArray);
     *(int*)(il2c_mp2 + 8) = (int)(t1012);
     char* op1 = (char*)(t1004) + 280;
     *(int*)(op1) = (int)(t1012);
@@ -606,11 +612,9 @@ extern "C" int __fastcall FUN_008919c0(char* self, int edx_unused, int a4)
 
 // ---- items of slice s00891b10 ----
 extern "C" short __cdecl FUN_008b6870(int band, char* key);                              // 0x008b6870
-extern "C" int  __cdecl FUN_008d0c10(int res, unsigned short idx, int size, int band, void* a, void* b, char* key); // 0x008d0c10
 extern "C" int  __cdecl FUN_008bfac0(int res, int face, char* key);                               // 0x008bfac0
 extern "C" void __cdecl FUN_008c1e20(int obj, int a, int b, char* key);                           // 0x008c1e20
-extern "C" void __cdecl FUN_0093c950(int src, int a, int b, wchar_t* dst, int* len, int c);       // 0x0093c950
-extern "C" int  __cdecl FUN_0092cc90(wchar_t* a, wchar_t* b);                                     // 0x0092cc90
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 extern "C" unsigned short __cdecl FUN_008c2070_s00891b10(int obj, int a, char* key);               // 0x008c2070
 extern "C" void* __fastcall FUN_00885d30(void* self, int edx_unused, void* a);                    // 0x00885d30
 extern "C" void __fastcall FUN_00886a10(void* self, int edx_unused, void* a, void* b);            // 0x00886a10
@@ -621,8 +625,8 @@ extern "C" wchar_t g_142eae4[];
 extern "C" wchar_t g_142eacc[];
 extern "C" char    g_142ea54[];
 extern "C" float   g_142eae0;
-extern "C" float   g_13f0e84;
-extern "C" float   g_1485720;
+extern float g_f400;                          // 0x013f0e84  400.0
+extern float const kOne;
 
 struct FontInfo_s00891b10 {
     char pad00[0x48];
@@ -672,7 +676,7 @@ bool Panel_s00891b10::OpenInternal(int size)
 {
     short idx = FUN_008b6870(mBand154, mName160);
     if (idx != -1) {
-    mFace158 = (FaceInfo_s00891b10*)FUN_008d0c10(mRes150, idx, size, mBand154, 0, 0, mName160);
+    mFace158 = (FaceInfo_s00891b10*)s008d0c10::FF_New_sfntClass(mRes150, idx, size, mBand154, 0, 0, (int *)mName160);
     if (!mFace158 || size >= mFace158->mCount) return false;
 
     mFont15c = (FontInfo_s00891b10*)FUN_008bfac0(mRes150, (int)mFace158, mName160);
@@ -688,7 +692,7 @@ bool Panel_s00891b10::OpenInternal(int size)
     if (mFont15c->mStr54)
         wcsncpy(buf, mFont15c->mStr54, 0xff);
     else if (mFont15c->mStr50)
-        FUN_0093c950(mFont15c->mStr50, -1, 4, buf, &len, 0x10);
+        EA::Text::ConvertEncoding((const void*)(mFont15c->mStr50), (unsigned int)(-1), 4, (void*)buf, (int*)&len, 0x10);
     buf[len] = 0;
 
     FUN_008c1e20((int)mFont15c, 0x409, 1, mName160);
@@ -697,22 +701,22 @@ bool Panel_s00891b10::OpenInternal(int size)
         wchar_t* src = mFont15c->mStr54 ? mFont15c->mStr54 : buf;
         wcsncpy(mName48, src, 0x1f);
     } else {
-        FUN_0093c950(mFont15c->mStr50, -1, 4, mName48, &len, 0x10);
+        EA::Text::ConvertEncoding((const void*)(mFont15c->mStr50), (unsigned int)(-1), 4, (void*)mName48, (int*)&len, 0x10);
     }
     mName48[len] = 0;
 
     mF88 = 0.0f;
-    if (FUN_0092cc90(buf, g_142eb00))
+    if (StrIStrW((short *)buf, (short *)g_142eb00))
         mType8c = 2;
     else
-        mType8c = FUN_0092cc90(buf, g_142eaf0) != 0;
-    if (FUN_0092cc90(buf, g_142eae4))
+        mType8c = StrIStrW((short *)buf, (short *)g_142eaf0) != 0;
+    if (StrIStrW((short *)buf, (short *)g_142eae4))
         mF90 = g_142eae0;
     else
-        mF90 = g_13f0e84;
-    mF94 = g_1485720;
+        mF90 = g_f400;
+    mF94 = kOne;
     mFlag98 = mFont15c->mFlag5c != 0;
-    mFlag9c = FUN_0092cc90(buf, g_142eacc) != 0;
+    mFlag9c = StrIStrW((short *)buf, (short *)g_142eacc) != 0;
     mFlagA0 = 0;
     mFont15c->mFlag48 = (mFlagA4 == 0);
     FUN_0088b640(this);
@@ -729,7 +733,6 @@ bool Panel_s00891b10::OpenInternal(int size)
 // ---- items of slice s00892030 ----
 extern "C" int   __cdecl FUN_008d11f0_panel(char* name);                              // 0x008d11f0
 extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, void* cb, void* nameRes, void* name); // 0x008cc4b0
-extern "C" void  FUN_00890f60();                                                // 0x00890f60 CompareFontCallback
 
 struct Doc_s00892030 {
     virtual void* f0();       // +0x00
@@ -774,7 +777,7 @@ bool Panel_s00892030::Attach(Doc_s00892030* src, int mode)
     if (mDoc == 0 && src != 0 && src->f10() != 0) {
         mRes150 = FUN_008d11f0_panel(mName160);
         if (mRes150 != 0) {
-            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)FUN_00890f60, src->f1c(), mName160);
+            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)CompareFontCallback, src->f1c(), mName160);
             if (mBand154 != 0 && OpenInternal(mode)) {
                 mDoc = src;
                 src->f4();
@@ -841,3 +844,9 @@ bool Obj_00892120::Load(void* a, void* b, void* c)
     g_LeaveCS_013cc2dc(cs28);
     return ok;
 }
+
+// Globals this file owns
+float g_142ea58 = 1.5258789e-05f;   // 0x0142ea58
+extern "C" wchar_t g_142eacc[] = L"smallcaps";   // 0x0142eacc
+extern "C" wchar_t g_142eae4[] = L"bold";   // 0x0142eae4
+extern "C" wchar_t g_142eaf0[] = L"oblique";   // 0x0142eaf0

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cStringTokenTranslator.h"
+#include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x00f47380
@@ -26,9 +27,9 @@ class string16_s005d_53e0 {
       EASTL_allocator_deallocate(mpBegin);
   }
   void RangeInitialize(const wchar_t* p);         // 0x00579a90
-  string16_s005d_53e0& operator=(const string16_s005d_53e0& x);         // 0x0057cb60
+  __forceinline string16_s005d_53e0& operator=(const string16_s005d_53e0& x) { return *(string16_s005d_53e0*)&((basic_string<wchar_t, allocator>*)this)->assign(*(const basic_string<wchar_t, allocator>*)&x); }
   string16_s005d_53e0& operator=(const wchar_t* p);          // 0x005c3d90
-  string16_s005d_53e0& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+  __forceinline string16_s005d_53e0& assign(const wchar_t* first, const wchar_t* last) { return *(string16_s005d_53e0*)&((basic_string<wchar_t, allocator>*)this)->assign(first, last); }
   string16_s005d_53e0& assign(const wchar_t* p) {
     const wchar_t* end = p;
     while (*end)
@@ -51,8 +52,8 @@ class cStringTokenTranslator_s005d_53e0 {
  public:
   cStringTokenTranslator_s005d_53e0();           // 0x006b5870
   virtual ~cStringTokenTranslator_s005d_53e0();  // 0x005725a0
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   virtual bool TranslateToken(const wchar_t* token, eastl::string16_s005d_53e0& result);
   int mRefCount;
 };

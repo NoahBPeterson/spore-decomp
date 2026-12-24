@@ -31,7 +31,7 @@ struct SListObj_s0098_5db0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
 };
 struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void Dtor();  // 0x007fb320
-    void* Ctor();  // 0x007fbbc0
+    void* Base2Init();  // 0x007fbbc0
     bool Activate(unsigned char);  // 0x007fb3b0
     bool SetEvent(void*);  // 0x007f9ae0
 };
@@ -85,7 +85,7 @@ struct BehaviorActionBase {
 };
 
 struct EvBase {
-    void Ctor();                              // 0x7fc200
+    void Base2Init();                              // 0x7fc200
 };
 
 struct AutoRefSlot {
@@ -93,7 +93,7 @@ struct AutoRefSlot {
     void Assign(void* p);                     // 0x00b5f950
 };
 
-void MultiHeapObject_operator_delete(void* p); // 0x00951330
+#include "EA/UTFWin/MultiHeapObject.h"
 void SList_SetAllocator(void* p, void* a);
 extern "C" void* __cdecl FUN_005ca960(void* o) throw(...);           // 0x005ca960 interface_cast
 
@@ -414,7 +414,7 @@ bool State::InitWith(int v)
 // @ 0x007fe070
 State::State()
 {
-    ((ActionBaseObj*)this)->Ctor();
+    ((ActionBaseObj*)this)->Base2Init();
     mpSlot = 0;
     mVtbl0 = (void*)0x1415fe8;
     mVtbl4 = (void*)0x1415fd4;
@@ -507,7 +507,7 @@ void* Interp::DeletingDtor(unsigned char flags)
         mpValueInterp = 0;
     }
     ((ActionBaseObj*)this)->Dtor();
-    if (flags & 1) MultiHeapObject_operator_delete(this);
+    if (flags & 1) EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 
@@ -528,7 +528,7 @@ void* State::DeletingDtor(unsigned char flags)
         p->Release();
     }
     ((ActionBaseObj*)this)->Dtor();
-    if (flags & 1) MultiHeapObject_operator_delete(this);
+    if (flags & 1) EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 
@@ -631,3 +631,4 @@ extern "C" { char g_serObjWinAction8[4]; }  // 0x01542c4c
 extern "C" { char g_serObjWinActionC[4]; }  // 0x01542c50
 extern "C" { char g_serObjWinAction10[4]; }  // 0x01542c54
 extern "C" { char g_serObjWinAction14[4]; }  // 0x01542c58
+extern "C" { char g_serObjWinAction18[4]; }  // 0x01542c5c

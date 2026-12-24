@@ -14,6 +14,9 @@
 #include "eastl/memory.h"
 #include "types.h"
 #include <stdio.h>
+#include "EA/Audio/Eapd/t_symbol.h"
+namespace EA { namespace Audio { namespace Eapd { void random_seed(unsigned int); }}}
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
     void* GetCaptured();  // 0x006c10e0
 };
@@ -22,6 +25,7 @@ namespace Audio {
 namespace Eapd {
 struct EapdMapBase {  // defined in SPAudio/_at_00a60000.cpp
     bool HasKeyField(unsigned int, int);  // 0x00a636b0
+    bool EraseEvent(unsigned int, struct PgSymbol*);  // 0x00a63860
 }; } } }
 struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetActiveCount();  // 0x005aacf0
@@ -42,13 +46,13 @@ struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
 namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
+    bool Load(const char*, unsigned int, struct PgSymbol*);  // 0x00a63dd0
 }; } } }
 extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
-struct cIntPair;
-cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
-int FUN_00921340(unsigned int);  // 0x00921340
+struct InsBE;
+InsBE* InsBCopyBackward(InsBE*, InsBE*, InsBE*);  // 0x0073fe50
 namespace EA { namespace Audio { namespace Eapd { bool conf_init(); } } }  // 0x00a495e0
 namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltimeafter(float); } } }  // 0x00a49240
 namespace EA { namespace Audio { namespace Eapd { bool g_editor_free(); } } }  // 0x00a4d070
@@ -64,14 +68,12 @@ namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x
 extern "C" extern float g_13f0620;                  // 0x013f0620
 extern "C" extern float DAT_01470f1c;                    // 0x01470f1c
 extern "C" extern float g_0p05;                   // 0x01455768
-extern "C" extern char  g_vtbl_1403934[];         // 0x01403934  IInternalAllocator vftable
 extern "C" extern char  g_vtbl_1454fac[];         // 0x01454fac  EapdAllocator vftable
 extern "C" extern char  g_vtbl_14557f8[];         // 0x014557f8  TaskList allocator name
 extern "C" extern char  g_vtbl_1455808[];         // 0x01455808  overflow allocator name
 extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator name
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
-extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
 extern "C" uint32_t EapdHashString(const char* s) throw(...);         // 0x00a66970
 extern "C" void     FUN_00a646e0(int p) throw(...);           // 0x00a646e0
 extern "C" void     FUN_00a53300(int p) throw(...);              // 0x00a53300
@@ -104,9 +106,42 @@ struct PairVec {
 struct CopyTag {};
 struct PairIter { Pair8* p; PairIter() {} };
 extern "C" PairIter __cdecl   copy8(Pair8*, Pair8*, Pair8*, CopyTag) throw(...);          // 0x0076ffd0
-void   __cdecl   uninitialized_fill_n8(Pair8*, unsigned, const Pair8*);  // 0x006ac440
-extern "C" void   __stdcall Fd018d0(Pair8*, Pair8*) throw(...);                      // 0x00d018d0
+extern "C" void* __cdecl FUN_006ac440(Pair8*, unsigned, const Pair8*);   // 0x006ac440
+static __forceinline void uninitialized_fill_n8(Pair8* first, unsigned n, const Pair8* value)
+{
+    FUN_006ac440(first, n, value);
+}
+extern "C" int*   __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...); // 0x00d018d0
 extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value) throw(...); // 0x00a52da0
+
+namespace eastl { class StoredList_00a66170 { public: ~StoredList_00a66170() throw(); }; }  // intrusive_list_base
+
+// ---- Core allocator family ----
+
+class IInternalAllocator {
+public:
+    virtual ~IInternalAllocator() throw() {}                         // vtable 0x01403934, slot 0
+    virtual void* AllocateNamed(unsigned bytes, const char* name) = 0; // slot 1
+    virtual void* Allocate(unsigned bytes) = 0;                        // slot 2
+    virtual void  Free(void* memory) = 0;                              // slot 3
+};
+
+class EapdAllocator : public IInternalAllocator { // 0x0c bytes
+public:
+    void*       mpCoreAllocator;                  // +0x04
+    const char* mpName;                           // +0x08
+    virtual void* AllocateNamed(unsigned bytes, const char* name); // 0x00a52b40
+    virtual void* Allocate(unsigned bytes);                        // 0x00a52b70
+    virtual void  Free(void* memory);                              // 0x00a52b90
+};
+
+// Classes other files define; the views below forward to them.
+namespace port_00a52ff0 {
+struct ParamNode;
+struct VoiceList { void Clear(); };                                  // 0x00a53450
+struct ParamTable { void FreeBuckets(ParamNode** buckets, unsigned n); }; // 0x00a53490
+struct Play { void UpdatePlaying(); };                               // 0x00a537e0
+}
 
 // ---- EA::Audio::Eapd core pool / play / group types ----
 
@@ -114,12 +149,8 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 
-struct Symbol {                                   // 0x08 bytes
-    uint32_t    mHash;                            // +0x00
-    const char* mpName;                           // +0x04
-};
 
-inline bool operator==(const Symbol& a, const Symbol& b) { return a.mHash == b.mHash; }
+
 
 struct InitAllocator {                            // 0x0c bytes
     void* vftable;                                // +0x00
@@ -127,20 +158,10 @@ struct InitAllocator {                            // 0x0c bytes
     void* name;                                   // +0x08
 };
 
-class Allocator {                                 // 0x0c bytes
-public:
-    virtual ~Allocator() {}                       // slot 0 (+0x00)
-    virtual void  v04();                          // slot 1 (+0x04)
-    virtual void* Alloc(uint32_t n);              // slot 2 (+0x08)
-    virtual void  Free(void* p);                  // slot 3 (+0x0c)
-    void* mpCoreAllocator;                        // +0x04
-    void* mpNamePtr;                              // +0x08
-};
-
 class FixedPool {                                 // 0x30 bytes
 public:
-    Allocator mInitAllocator;                     // +0x00
-    Allocator mOverflowAllocator;                 // +0x0c
+    ::EapdAllocator mInitAllocator;                     // +0x00
+    ::EapdAllocator mOverflowAllocator;                 // +0x0c
     uint32_t  mnNodeSize;                         // +0x18
     void*     mpPoolBegin;                        // +0x1c
     void*     mpPoolEnd;                          // +0x20
@@ -153,12 +174,12 @@ public:
     NOINLINE void* Alloc();                       // 0x00a532b0
 };
 
-class FixedHashtableAllocator : public FixedPool { // 0x38 bytes
+class CollTableAllocator : public FixedPool { // 0x38 bytes
 public:
     uint32_t mnBucketCount;                       // +0x30
     void*    mpBucketBuffer;                      // +0x34
 
-    NOINLINE ~FixedHashtableAllocator();          // 0x00a67d30
+    NOINLINE ~CollTableAllocator();          // 0x00a67d30
     NOINLINE bool InitBuckets(unsigned count, InitAllocator* a1, InitAllocator* a2); // 0x00a53360
     NOINLINE bool Initialize(unsigned n, int a2, int a3);                            // 0x00a67d90
     bool InitTables(uint32_t a, uint32_t b, uint32_t c);                             // 0x00a669d0
@@ -169,27 +190,25 @@ struct ListLink {                                 // 0x08 bytes
     ListLink* mpPrev;                             // +0x04
 };
 
-struct VoiceList {                                // 0x38 bytes
+struct VoiceList : port_00a52ff0::VoiceList {     // 0x38 bytes; Clear 0x00a53450
     ListLink  mNode;                              // +0x00 sentinel
     FixedPool mPool;                              // +0x08
 
     NOINLINE ~VoiceList();                        // 0x00a53790
-    void Clear();                                 // 0x00a53450
     void PopFront();
     void PushBack(ListLink* anchor, const unsigned* value2);
 };
 
 // Same layout as VoiceList with inline Clear() for Play::~Play() (0x00a53b20).
-struct PlayVoiceList {                            // 0x38 bytes
+struct PlayVoiceList : port_00a52ff0::VoiceList { // 0x38 bytes
     ListLink  mNode;                              // +0x00 sentinel
     FixedPool mPool;                              // +0x08
 
-    void Clear();                                 // 0x00a53450
     ~PlayVoiceList() { Clear(); }
 };
 
 struct ParamPair {                                // 0x14 bytes (pair<Symbol const, _atom>)
-    Symbol   first;                               // +0x00
+    EA::Audio::Eapd::t_symbol   first;                               // +0x00
     unsigned a_type;                              // +0x08
     union {
         float       a_float;                      // +0x0c
@@ -198,12 +217,12 @@ struct ParamPair {                                // 0x14 bytes (pair<Symbol con
     const char* a_sym2;                           // +0x10
 };
 
-struct ParamNode {                                // 0x18 bytes
+}}} namespace port_00a52ff0 { using namespace ::EA::Audio::Eapd; struct ParamNode {                                // 0x18 bytes
     ParamPair  mValue;                            // +0x00
     ParamNode* mpNext;                            // +0x14
-};
+}; } namespace EA { namespace Audio { namespace Eapd { using ::port_00a52ff0::ParamNode;
 
-struct ParamTable {                               // 0x54 bytes
+struct ParamTable : port_00a52ff0::ParamTable {   // 0x54 bytes; FreeBuckets 0x00a53490
     void*                   mpVftable;            // +0x00
     ParamNode**             mpBucketArray;        // +0x04
     unsigned                mnBucketCount;        // +0x08
@@ -211,17 +230,16 @@ struct ParamTable {                               // 0x54 bytes
     float                   mfMaxLoadFactor;      // +0x10
     uint32_t                mnGrowthFactor;       // +0x14
     uint32_t                mnNextResize;         // +0x18
-    FixedHashtableAllocator mAllocator;           // +0x1c
+    CollTableAllocator mAllocator;           // +0x1c
 
     NOINLINE ~ParamTable();                       // 0x00a538e0
-    void       FreeBuckets(ParamNode** buckets, unsigned n);
     ParamNode* AllocNode(const ParamPair* v);
-    void       Bucket(void** out, const Symbol* key, void* a3, void* a4);
-    unsigned   Find(Symbol* key, ParamPair* out);
-    ParamPair* LocateOrInsert(const Symbol* key);
+    void       Bucket(void** out, const EA::Audio::Eapd::t_symbol* key, void* a3, void* a4);
+    unsigned   FindInstance(EA::Audio::Eapd::t_symbol* key, ParamPair* out);
+    ParamPair* LocateOrInsert(const EA::Audio::Eapd::t_symbol* key);
 };
 
-class Play {                                      // 0xb8 bytes
+class Play : public port_00a52ff0::Play {         // 0xb8 bytes; UpdatePlaying 0x00a537e0
 public:
     PlayVoiceList mVoices;                        // +0x00
     ParamTable    mParameters;                    // +0x38
@@ -230,7 +248,7 @@ public:
     unsigned      mnMaxParameters;                // +0x94
     void*         mVoiceManager;                  // +0x98
     void*         mInstance;                      // +0x9c
-    Symbol        mName;                          // +0xa0
+    EA::Audio::Eapd::t_symbol        mName;                          // +0xa0
     bool          mbSteal;                        // +0xa8
     bool          mbUpdatePlaying;                // +0xa9
     bool          mbPaused;                       // +0xaa
@@ -240,12 +258,11 @@ public:
 
     NOINLINE ~Play();                             // 0x00a53b20
     bool     Init(unsigned maxVoices, unsigned maxParams, void* a3, void* a4);
-    void     UpdatePlaying();                     // 0x00a537e0
     void     SetPlaying();
     void     SetPaused(bool b);
     void     StartVoice(void* a1, void* a2, float t);
-    void     ParamEvent(Symbol key, ParamPair* atom);
-    unsigned GetParam(void* outAtom, Symbol key);
+    void     ParamEvent(EA::Audio::Eapd::t_symbol key, ParamPair* atom);
+    unsigned GetParam(void* outAtom, EA::Audio::Eapd::t_symbol key);
 };
 
 struct t_play {                                   // 0xec bytes
@@ -257,8 +274,8 @@ struct t_play {                                   // 0xec bytes
 };
 
 struct VectorOfSymbol {                           // 0x18 bytes
-    Symbol* mpBegin;                              // +0x00
-    Symbol* mpEnd;                                // +0x04
+    EA::Audio::Eapd::t_symbol* mpBegin;                              // +0x00
+    EA::Audio::Eapd::t_symbol* mpEnd;                                // +0x04
     void*   mpAlloc;                              // +0x08
     uint32_t mReserved[3];                        // +0x0c
 
@@ -267,7 +284,7 @@ struct VectorOfSymbol {                           // 0x18 bytes
 class Group {                                     // 0x20 bytes
 public:
     VectorOfSymbol mSamples;                      // +0x00
-    Symbol         mLocation;                     // +0x18
+    EA::Audio::Eapd::t_symbol         mLocation;                     // +0x18
 
     NOINLINE bool Init(void* assetId, void* assetContext, int nAtoms, void* argv); // 0x00a52ff0
 };
@@ -277,12 +294,12 @@ public:
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual bool Load(Symbol* location, void* a, void* b, void* c, int* outCount, void* e);
+    virtual bool Load(EA::Audio::Eapd::t_symbol* location, void* a, void* b, void* c, int* outCount, void* e);
     virtual void Destroy(void* a);
 };
 
-Symbol*      atom_gensym(Symbol* out, void* atom);
-Symbol*      gensym(Symbol* out, const char* s);
+EA::Audio::Eapd::t_symbol*      atom_gensym(EA::Audio::Eapd::t_symbol* out, void* atom);
+EA::Audio::Eapd::t_symbol*      gensym(EA::Audio::Eapd::t_symbol* out, const char* s);
 extern "C" AssetLoader* FUN_00a67d20() throw(...);                                    // 0x00a67d20
 extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...); // 0x00a53310
 
@@ -308,34 +325,18 @@ public:
     ~AllocRef() {}
 };
 
-class IInternalAllocator {
-public:
-    virtual ~IInternalAllocator() throw() {}                         // vtable 0x01403934, slot 0
-    virtual void* AllocateNamed(unsigned bytes, const char* name) = 0; // slot 1
-    virtual void* Allocate(unsigned bytes) = 0;                        // slot 2
-    virtual void  Free(void* memory) = 0;                              // slot 3
-};
-
-class EapdAllocator : public IInternalAllocator { // 0x0c bytes
-public:
-    void*       mpCoreAllocator;                  // +0x04
-    const char* mpName;                           // +0x08
-    virtual void* AllocateNamed(unsigned bytes, const char* name); // 0x00a52b40
-    virtual void* Allocate(unsigned bytes);                        // 0x00a52b70
-    virtual void  Free(void* memory);                              // 0x00a52b90
-};
-
 class FixedAllocator : public EA::Audio::Eapd::FixedPool, public IInternalAllocator { // 0x34 bytes
 public:
     virtual void* AllocateNamed(unsigned bytes, const char* name); // 0x00a657f0
     virtual void* Allocate(unsigned bytes);                        // 0x00a64400
     virtual void  Free(void* memory);                              // 0x00a65800
 };
+extern "C" void* g_1403934[];
 
 class AllocA {                                    // 0x0c bytes (init allocator view)
 public:
     AllocA(int d) : mpVtbl(g_vtbl_1454fac), mData(d), mpName(g_vtbl_145581c) {}
-    ~AllocA() { mpVtbl = g_vtbl_1403934; }
+    ~AllocA() { mpVtbl = g_1403934; }
     void*       mpVtbl;                           // +0x00
     int         mData;                            // +0x04
     const char* mpName;                           // +0x08
@@ -344,7 +345,7 @@ public:
 class AllocB {                                    // 0x0c bytes (overflow allocator view)
 public:
     AllocB() : mpVtbl(g_vtbl_1454fac), mData(0), mpName(g_vtbl_1455808) {}
-    ~AllocB() { mpVtbl = g_vtbl_1403934; }
+    ~AllocB() { mpVtbl = g_1403934; }
     void*       mpVtbl;                           // +0x00
     int         mData;                            // +0x04
     const char* mpName;                           // +0x08
@@ -378,8 +379,8 @@ public:
 
 // ---- Intrusive list & CallbackManager ----
 
-class IntrusiveListBase  { public: void* mpNext; void* mpPrev; ~IntrusiveListBase() throw(); };  // 0x00620230
-class IntrusiveListBase2 { public: void* mpNext; void* mpPrev; ~IntrusiveListBase2() throw(); }; // 0x00620230
+class IntrusiveListBase  : public eastl::StoredList_00a66170 { public: void* mpNext; void* mpPrev; };  // dtor 0x00620230
+class IntrusiveListBase2 : public eastl::StoredList_00a66170 { public: void* mpNext; void* mpPrev; };
 
 class CallbackManager {                           // 0x54 bytes
 public:
@@ -392,7 +393,7 @@ public:
     CallbackManager();                            // 0x00a64470
     NOINLINE ~CallbackManager();                  // 0x00a683b0
     bool Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a64390
-    bool Shutdown();                              // 0x00a64560
+    bool FlushAll();                              // 0x00a64560
     void Update();                                // 0x00a645c0
 };
 
@@ -404,11 +405,24 @@ typedef char CallbackNextListOffset[(offsetof(CallbackManager, mNextCallbacks) =
 
 // ---- Hashtables (0x54 bytes each) ----
 
-struct GroupEntry {                               // 0x08 bytes
+namespace EA { namespace Audio { namespace Eapd {
+struct InputChannel { void ResetAndClear(); };    // 0x00a64710
+struct CursorValue { uint32_t mKey; uint32_t mValue; };
+struct PgSymbol { uint32_t mHash; const char* mpName; };
+class InstanceManager {                           // defined in SPAudio/eapdinstance.cpp and _at_00a60000.cpp
+public:
+    void* FindInstance(uint32_t key);                       // 0x00a65d60
+    bool  CanvasOrId(PgSymbol name, uint32_t* out);         // 0x00a657a0
+    void  RemoveAllFor(CursorValue key);                    // 0x00a663e0
+    void  RemoveCurrentClass(CursorValue value);            // 0x00a66410
+};
+}}}
+
+struct GroupEntry : EA::Audio::Eapd::InputChannel { // 0x08 bytes
     uint32_t mKey;                                // +0x00
     void*    mpHead;                              // +0x04
 
-    ~GroupEntry();                                // 0x00a64710
+    ~GroupEntry() { ResetAndClear(); }
 };
 
 struct InputNode {                                // 0x10 bytes
@@ -432,12 +446,12 @@ struct HashNode {
     HashNode* mpNext;     // +0x0c
 };
 
-struct RehashPolicy {                             // 0x0c bytes
+struct PoolRehashPolicy {                             // 0x0c bytes
     float    mfMaxLoadFactor;                     // +0x00
     float    mfGrowthFactor;                      // +0x04
     uint32_t mnNextResize;                        // +0x08
 
-    uint32_t GetBucketCount(uint32_t n);          // 0x009213c0
+    int GetBucketCount(int n);          // 0x009213c0
 };
 
 class SymbolHashtable {                           // 0x54 bytes
@@ -446,8 +460,8 @@ public:
     HashNode**                                mpBucketArray;   // +0x04
     uint32_t                                  mnBucketCount;   // +0x08
     uint32_t                                  mnElementCount;  // +0x0c
-    RehashPolicy                              mRehashPolicy;   // +0x10
-    EA::Audio::Eapd::FixedHashtableAllocator  mAlloc;          // +0x1c
+    PoolRehashPolicy                              mRehashPolicy;   // +0x10
+    EA::Audio::Eapd::CollTableAllocator  mAlloc;          // +0x1c
 
     SymbolHashtable(const char* name);            // 0x00a67770
     ~SymbolHashtable();                           // 0x00a672e0
@@ -461,8 +475,8 @@ public:
     InputNode**                               mpBucketArray;   // +0x04
     uint32_t                                  mnBucketCount;   // +0x08
     uint32_t                                  mnElementCount;  // +0x0c
-    RehashPolicy                              mRehashPolicy;   // +0x10
-    EA::Audio::Eapd::FixedHashtableAllocator  mAllocator;      // +0x1c
+    PoolRehashPolicy                              mRehashPolicy;   // +0x10
+    EA::Audio::Eapd::CollTableAllocator  mAllocator;      // +0x1c
 
     InputHashtable(const char* name);             // 0x00a68b50
     NOINLINE ~InputHashtable();                   // 0x00a687f0
@@ -475,7 +489,7 @@ public:
 typedef char SymbolHashtableSize[(sizeof(SymbolHashtable) == 0x54) ? 1 : -1];
 typedef char InputHashtableSize[(sizeof(InputHashtable) == 0x54) ? 1 : -1];
 
-// ---- SymbolManager, AssetManager, InstanceManager, InputManager, TaskList ----
+// ---- SymbolManager, EamView_a63d20, InstanceManager, InputManager, TaskList ----
 
 class SymbolBuffer {                              // 0x10 bytes
 public:
@@ -505,23 +519,31 @@ public:
 
     SymbolManager();                              // 0x00a67810
     bool Init(int a, int b, int c, AllocA& alloc, AllocB& overflow, int d); // 0x00a67670
-    bool FindSym(uint32_t a, EA::Audio::Eapd::Symbol* out);                 // 0x00a66de0
+    bool FindSym(uint32_t a, EA::Audio::Eapd::t_symbol* out);                 // 0x00a66de0
     bool ClearClasses();                                                    // 0x00a66d60
-    void FillActiveCounts(int* a, int* b, int* c);                          // 0x00a66c60
-    void FillPeakCounts(int* a, int* b, int* c);                            // 0x00a66c90
+    void GetCurrentUsage(uint32_t* a, uint32_t* b, uint32_t* c);           // 0x00a66c60
+    void GetPeakUsage(uint32_t* a, uint32_t* b, uint32_t* c);              // 0x00a66c90
 };
 
 typedef char SymbolManagerSize[(sizeof(SymbolManager) == 0xd8) ? 1 : -1];
 
-class AssetManager {                              // 0x60 bytes
+class EamView_a63d20 {                              // 0x60 bytes
 public:
-    AssetManager(AllocA&);                        // 0x00a63c90
-    ~AssetManager();                              // 0x00a63d20
+    EamView_a63d20(AllocA&);                        // 0x00a63c90
+    ~EamView_a63d20();                              // 0x00a63d20
     virtual void v0();                            // slot 0 (+0x00)
     virtual bool OnX(unsigned char v);            // slot 1 (+0x04)
-    virtual bool Shutdown();                      // slot 2 (+0x08)
-    bool FindA(uint32_t a, uint32_t* out);        // 0x00a63860
-    bool FindB(uint32_t a, uint32_t b, uint32_t* out); // 0x00a63dd0
+    virtual bool FlushAll();                      // slot 2 (+0x08)
+    __forceinline bool FindA(uint32_t a, uint32_t* out)         // 0x00a63860
+    {
+        return reinterpret_cast<EA::Audio::Eapd::EapdMapBase*>(this)->EraseEvent(
+            a, reinterpret_cast<EA::Audio::Eapd::PgSymbol*>(out));
+    }
+    __forceinline bool FindB(uint32_t a, uint32_t b, uint32_t* out) // 0x00a63dd0
+    {
+        return reinterpret_cast<EA::Audio::Eapd::EapdAssetManager_s00a6_3dd0*>(this)->Load(
+            reinterpret_cast<const char*>(a), b, reinterpret_cast<EA::Audio::Eapd::PgSymbol*>(out));
+    }
 
     NamedAllocator mAllocator;                    // +0x04
     void*          mpCallback;                    // +0x10
@@ -530,7 +552,7 @@ public:
     void*          mResourceMeta[3];              // +0x54
 };
 
-typedef char AssetManagerSize[(sizeof(AssetManager) == 0x60) ? 1 : -1];
+typedef char AssetManagerSize[(sizeof(EamView_a63d20) == 0x60) ? 1 : -1];
 
 class InstanceInputTarget {
 public:
@@ -542,26 +564,18 @@ public:
     virtual bool Vfn14(uint32_t a);               // +0x14
 };
 
-class InstanceObj {
+class InstanceManager : public EA::Audio::Eapd::InstanceManager { // 0xec bytes
 public:
-};
-
-class InstanceManager {                           // 0xec bytes
-public:
-    InstanceManager(AllocA&, AssetManager&);      // 0x00a66780
+    InstanceManager(AllocA&, EamView_a63d20&);      // 0x00a66780
     ~InstanceManager();                           // 0x00a66670
     bool         Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a65f90
-    InstanceObj* Find(uint32_t key);              // 0x00a65d60
-    bool         Shutdown();                      // 0x00a65fe0
-    bool         Op(uint32_t a, const char* b, uint32_t c); // 0x00a657a0
-    bool         Op2(uint32_t a, uint32_t b);     // 0x00a663e0
-    bool         Op3(uint32_t a, uint32_t b);     // 0x00a66410
+    bool         FlushAll();                      // 0x00a65fe0
     int          GetPeakCount();                  // 0x008e7f80
 
     void*                      mpOwner;           // +0x00
     void*                      mpVtbl;            // +0x04
     EA::Audio::Eapd::FixedPool mPool;             // +0x08
-    AssetManager*              mpAssetManager;    // +0x38
+    EamView_a63d20*              mpAssetManager;    // +0x38
     SymbolHashtable            mPatchMap;         // +0x3c
     SymbolHashtable            mInstanceMap;      // +0x90
     uint32_t                   mnCurId;           // +0xe4
@@ -609,7 +623,7 @@ struct TaskListAllocator {                        // 0x0c bytes
     const char* mpName;                           // +0x08
     TaskListAllocator(int arg)
         : mpVtbl(g_vtbl_1454fac), mA(arg), mpName(g_vtbl_14557f8) {}
-    ~TaskListAllocator() { mpVtbl = g_vtbl_1403934; }
+    ~TaskListAllocator() { mpVtbl = g_1403934; }
     void* Alloc(unsigned size) { return reinterpret_cast<IAlloc*>(this)->Alloc(size); }
     void  Free(void* p)        { reinterpret_cast<IAlloc*>(this)->Free(p); }
 };
@@ -673,11 +687,13 @@ public:
 class __declspec(novtable) EapdSystemImpl : public ISystemBase { // 0x330 bytes
 public:
     EapdSystemImpl(AllocA& alloc, VoiceManager* voiceMgr); // 0x00a68cb0
+    static __forceinline void* operator new(size_t size, IInternalAllocator& allocator) { return allocator.Allocate(size); }
+    static __forceinline void operator delete(void* memory, IInternalAllocator& allocator) { allocator.Free(memory); }
     NOINLINE bool Init(EapdInitArgs* a);          // 0x00a68890
 
     AllocA            mAllocator;                 // +0x004
     AllocB            mOverflowAllocator;         // +0x010
-    AssetManager      mAssetManager;              // +0x01c
+    EamView_a63d20      mAssetManager;              // +0x01c
     SymbolManager     mSymbolManager;             // +0x07c
     InstanceManager   mInstanceManager;           // +0x154
     CallbackManager   mCallbackManager;           // +0x240
@@ -690,7 +706,7 @@ public:
     float             mfMaximumDrift;             // +0x318
     TaskList          mTasks;                     // +0x31c
 
-    NOINLINE bool Shutdown();                                     // 0x00a678d0
+    NOINLINE bool FlushAll();                                     // 0x00a678d0
     void  SetMaximumDrift(float f);                               // 0x00a67960
     bool  FindInstanceSym(uint32_t a, uint32_t b);                // 0x00a67990
     bool  GetInstanceFlag(uint32_t a);                            // 0x00a679f0
@@ -705,8 +721,8 @@ public:
     static float GetVoiceStartTime(float t);                      // 0x00a67c70
     void  Update(double t);                                       // 0x00a68010
     void  UpdateNoTime();                                         // 0x00a680c0
-    void  GetInfoA(int* out);                                     // 0x00a68140
-    void  GetInfoB(int* out);                                     // 0x00a68190
+    void  GetInfoA(uint32_t* out);                                     // 0x00a68140
+    void  GetInfoB(uint32_t* out);                                     // 0x00a68190
     void  RemoveEntry(UpdateTask* p);                             // 0x00a68410
     void  PushTask(UpdateTask* t);                                // 0x00a685a0
 };
@@ -725,7 +741,7 @@ class __declspec(novtable) EapdSystemFull : public ISystemS { // 0x330 bytes
 public:
     EapdAllocator     mAllocator;                 // +0x004
     EapdAllocator     mOverflowAllocator;         // +0x010
-    AssetManager      mAssetManager;              // +0x01c
+    EamView_a63d20      mAssetManager;              // +0x01c
     SymbolManager     mSymbolManager;             // +0x07c
     InstanceManager   mInstanceManager;           // +0x154
     CallbackManager   mCallbackManager;           // +0x240
@@ -774,7 +790,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
                 CopyTag t;
                 copy8(end - n, end, end, t);
                 cur += n;
-                copy_backward8((cIntPair*)pos, (cIntPair*)(end - n), (cIntPair*)end);
+                InsBCopyBackward((InsBE*)pos, (InsBE*)(end - n), (InsBE*)end);
                 fill_pair8(pos, pos + n, &tmp);
             } else {
                 uninitialized_fill_n8(end, n - after, &tmp);
@@ -817,10 +833,6 @@ struct GroupHelp { int v0, v1, v2, dummy, v10, v14;
 };
 
 // ---- tail-call thunks ----
-extern void RW_0xa531b0();
-
-void FUN_00a538e0();
-
 // @ 0x00a52f70
 void* __thiscall GroupHelp::Init(int b)
 {
@@ -843,7 +855,8 @@ void __thiscall PairVec::Resize(unsigned n)
         Insert(cur, n - (unsigned)(cur - begin), &tmp);
         return;
     }
-    Fd018d0(begin + n, cur);
+    typedef void (__thiscall *EraseFn)(PairVec*, Pair8*, Pair8*);
+    reinterpret_cast<EraseFn>(&Fd018d0)(this, begin + n, cur);
 }
 
 // @ 0x00a52ff0
@@ -851,7 +864,7 @@ namespace EA { namespace Audio { namespace Eapd {
 NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* argv)
 {
     if (nAtoms > 0) {
-        Symbol loc;
+        EA::Audio::Eapd::t_symbol loc;
         EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
         mLocation = loc;
         ((PairVec*)&mSamples)->Resize(nAtoms);
@@ -863,9 +876,9 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     }
 
     int count;
-    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)((Symbol*)&count));
+    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)((EA::Audio::Eapd::t_symbol*)&count));
     AssetLoader* sys = FUN_00a67d20();
-    if (!sys->Load((Symbol*)&count, assetContext, assetId, assetContext, &count, 0))
+    if (!sys->Load((EA::Audio::Eapd::t_symbol*)&count, assetContext, assetId, assetContext, &count, 0))
         return false;
 
     if (count <= 4) {
@@ -873,7 +886,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
         return false;
     }
 
-    Symbol loc;
+    EA::Audio::Eapd::t_symbol loc;
     EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
     mLocation = loc;
     unsigned n = *(unsigned*)argv;
@@ -919,7 +932,7 @@ NOINLINE bool FixedPool::Init(uint32_t nodeSize, int count, InitAllocator* a1, I
         uint32_t total = nodeSize * (unsigned)count;
         mInitAllocator.mpCoreAllocator = a1->field4;
         void** core = (void**)&mOverflowAllocator.mpCoreAllocator; *core = (void*)a2->field4;
-        char* begin = (char*)mInitAllocator.Alloc(total);
+        char* begin = (char*)mInitAllocator.Allocate(total);
         char* end = begin + total;
         mpPoolBegin = begin;
         mpPoolEnd = end;
@@ -948,7 +961,7 @@ NOINLINE void* FixedPool::Alloc()
     if (p != 0) {
         mpHead = *(void**)p;
     } else {
-        p = mOverflowAllocator.Alloc(mnNodeSize);
+        p = mOverflowAllocator.Allocate(mnNodeSize);
     }
     if (p != 0) {
         ++mnCurrentSize;
@@ -974,7 +987,7 @@ extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const ch
 
 // @ 0x00a53360
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE bool FixedHashtableAllocator::InitBuckets(unsigned count, InitAllocator* p1, InitAllocator* p2)
+NOINLINE bool CollTableAllocator::InitBuckets(unsigned count, InitAllocator* p1, InitAllocator* p2)
 {
     bool ok = false;
     if (mpBucketBuffer) {
@@ -986,11 +999,11 @@ NOINLINE bool FixedHashtableAllocator::InitBuckets(unsigned count, InitAllocator
     if (nb < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(nb) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(nb) + 1;
     if (mnBucketCount * 4 == 0x18)
         ok = Init(0x18, count + 1, p1, p2);
     else if (Init(0x18, count, p1, p2)) {
-        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        void* buf = mInitAllocator.Allocate(mnBucketCount * 4);
         mpBucketBuffer = buf;
         ok = (buf != 0);
     }
@@ -1035,10 +1048,10 @@ NOINLINE Play::~Play()
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a53350
-void FUN_00a53350() { RW_0xa531b0(); }
+void __fastcall FUN_00a53350(EA::Audio::Eapd::FixedPool* pool) { pool->~FixedPool(); }
 
 // @ 0x00a53b10
-void FUN_00a53b10() { FUN_00a538e0(); }
+void __fastcall FUN_00a53b10(EA::Audio::Eapd::ParamTable* table) { table->~ParamTable(); }
 
 // @ 0x00a67810
 SymbolManager::SymbolManager()
@@ -1052,11 +1065,11 @@ SymbolManager::SymbolManager()
 }
 
 // @ 0x00a678d0
-NOINLINE bool EapdSystemImpl::Shutdown()
+NOINLINE bool EapdSystemImpl::FlushAll()
 {
-    bool b = mInstanceManager.Shutdown() & 1;
-    b &= mAssetManager.Shutdown();
-    b &= mCallbackManager.Shutdown();
+    bool b = mInstanceManager.FlushAll() & 1;
+    b &= mAssetManager.FlushAll();
+    b &= mCallbackManager.FlushAll();
     b &= EA::Audio::Eapd::g_editor_free();
     b &= EA::Audio::Eapd::sys_close();
     b &= EA::Audio::Eapd::clearallclasses();
@@ -1074,9 +1087,9 @@ void EapdSystemImpl::SetMaximumDrift(float f)
 bool EapdSystemImpl::FindInstanceSym(uint32_t a, uint32_t b)
 {
     bool r = false;
-    EA::Audio::Eapd::Symbol sym;
+    EA::Audio::Eapd::t_symbol sym;
     if (mSymbolManager.FindSym(a, &sym))
-        r = mInstanceManager.Op(sym.mHash, sym.mpName, b);
+        r = mInstanceManager.CanvasOrId(*reinterpret_cast<EA::Audio::Eapd::PgSymbol*>(&sym), reinterpret_cast<uint32_t*>(b));
     return r;
 }
 
@@ -1084,7 +1097,7 @@ bool EapdSystemImpl::FindInstanceSym(uint32_t a, uint32_t b)
 bool EapdSystemImpl::GetInstanceFlag(uint32_t a)
 {
     bool r = false;
-    InstanceObj* o = mInstanceManager.Find(a);
+    void* o = mInstanceManager.FindInstance(a);
     if (o)
         r = ((InstanceObj_s00a6_4a00*)o)->GetFlag();
     return r;
@@ -1094,7 +1107,7 @@ bool EapdSystemImpl::GetInstanceFlag(uint32_t a)
 bool EapdSystemImpl::SetInstanceX(uint32_t a, uint32_t b)
 {
     bool r = false;
-    InstanceObj* o = mInstanceManager.Find(a);
+    void* o = mInstanceManager.FindInstance(a);
     if (o) {
         ((EA::Audio::Eapd::EapdAssetManager_s00a6_3dd0*)o)->MakeFloatHandler2(b);
         r = true;
@@ -1106,7 +1119,7 @@ bool EapdSystemImpl::SetInstanceX(uint32_t a, uint32_t b)
 bool EapdSystemImpl::InstanceVfn10(uint32_t a, uint32_t b, float c)
 {
     bool r = false;
-    InstanceObj* o = mInstanceManager.Find(a);
+    void* o = mInstanceManager.FindInstance(a);
     if (o)
         r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn10(b, c);
     return r;
@@ -1116,7 +1129,7 @@ bool EapdSystemImpl::InstanceVfn10(uint32_t a, uint32_t b, float c)
 bool EapdSystemImpl::InstanceVfnC(uint32_t a, uint32_t b, uint32_t c)
 {
     bool r = false;
-    InstanceObj* o = mInstanceManager.Find(a);
+    void* o = mInstanceManager.FindInstance(a);
     if (o)
         r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->VfnC(b, c);
     return r;
@@ -1126,7 +1139,7 @@ bool EapdSystemImpl::InstanceVfnC(uint32_t a, uint32_t b, uint32_t c)
 bool EapdSystemImpl::InstanceVfn14(uint32_t a, uint32_t b)
 {
     bool r = false;
-    InstanceObj* o = mInstanceManager.Find(a);
+    void* o = mInstanceManager.FindInstance(a);
     if (o)
         r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn14(b);
     return r;
@@ -1141,11 +1154,11 @@ void EapdSystemImpl::InputVfn10(uint32_t a, float f)
 // @ 0x00a67b60
 bool EapdSystemImpl::AssetInstanceOpA(uint32_t a, uint32_t b, uint32_t* out)
 {
-    uint32_t pair[2];
-    bool ok = mAssetManager.FindB(a, b, pair);
+    EA::Audio::Eapd::CursorValue pair;
+    bool ok = mAssetManager.FindB(a, b, &pair.mKey);
     if (ok) {
-        mInstanceManager.Op3(pair[0], pair[1]);
-        *out = pair[0];
+        mInstanceManager.RemoveCurrentClass(pair);
+        *out = pair.mKey;
     }
     return ok;
 }
@@ -1153,10 +1166,10 @@ bool EapdSystemImpl::AssetInstanceOpA(uint32_t a, uint32_t b, uint32_t* out)
 // @ 0x00a67bb0
 bool EapdSystemImpl::AssetInstanceOpB(uint32_t a)
 {
-    uint32_t pair[2];
-    bool ok = mAssetManager.FindA(a, pair);
+    EA::Audio::Eapd::CursorValue pair;
+    bool ok = mAssetManager.FindA(a, &pair.mKey);
     if (ok)
-        mInstanceManager.Op2(pair[0], pair[1]);
+        mInstanceManager.RemoveAllFor(pair);
     return ok;
 }
 
@@ -1164,7 +1177,7 @@ bool EapdSystemImpl::AssetInstanceOpB(uint32_t a)
 bool EapdSystemImpl::AssetOpC(uint32_t a)
 {
     bool r = false;
-    EA::Audio::Eapd::Symbol sym;
+    EA::Audio::Eapd::t_symbol sym;
     if (mSymbolManager.FindSym(a, &sym))
         r = ((EA::Audio::Eapd::EapdMapBase*)&mAssetManager)->HasKeyField(sym.mHash, (int)(sym.mpName));
     return r;
@@ -1173,7 +1186,7 @@ bool EapdSystemImpl::AssetOpC(uint32_t a)
 // @ 0x00a67c50
 void __stdcall SysGfxStubFree(void* p)
 {
-    EapdStubCall(p);
+    EA::Audio::Eapd::random_seed((unsigned int)p);
 }
 
 // @ 0x00a67c70
@@ -1197,7 +1210,7 @@ extern "C" void* GetVoiceManager() throw(...)
 
 // @ 0x00a67d30
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE FixedHashtableAllocator::~FixedHashtableAllocator()
+NOINLINE CollTableAllocator::~CollTableAllocator()
 {
     if (mpBucketBuffer) {
         mInitAllocator.Free(mpBucketBuffer);
@@ -1207,7 +1220,7 @@ NOINLINE FixedHashtableAllocator::~FixedHashtableAllocator()
 
 // @ 0x00a67d90
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
+NOINLINE bool CollTableAllocator::Initialize(unsigned n, int a2, int a3)
 {
     bool ok = false;
     if (mpBucketBuffer) {
@@ -1219,11 +1232,11 @@ NOINLINE bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
     if (buckets < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(buckets) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(buckets) + 1;
     if (mnBucketCount * 4 == 0x10)
         ok = Init(0x10, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
     else if (Init(0x10, n, (InitAllocator*)a2, (InitAllocator*)a3)) {
-        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        void* buf = mInitAllocator.Allocate(mnBucketCount * 4);
         mpBucketBuffer = buf;
         ok = (buf != 0);
     }
@@ -1299,35 +1312,45 @@ void EapdSystemImpl::UpdateNoTime()
 }
 
 // @ 0x00a68140
-void EapdSystemImpl::GetInfoA(int* out)
+void EapdSystemImpl::GetInfoA(uint32_t* out)
 {
     out[0] = ((InstanceManager_s005a_acf0*)&mInstanceManager)->GetActiveCount();
     out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
-    mSymbolManager.FillActiveCounts(&out[3], &out[4], &out[5]);
+    mSymbolManager.GetCurrentUsage(&out[3], &out[4], &out[5]);
 }
 
 // @ 0x00a68190
-void EapdSystemImpl::GetInfoB(int* out)
+void EapdSystemImpl::GetInfoB(uint32_t* out)
 {
     out[0] = mInstanceManager.GetPeakCount();
     out[1] = ((int)((::cInputManager_s006c_10e0*)&mCallbackManager)->GetCaptured());
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnPeakSize;
-    mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
+    mSymbolManager.GetPeakUsage(&out[3], &out[4], &out[5]);
+}
+
+struct Allocator_00a68e90 : EapdAllocator {
+    ~Allocator_00a68e90() {}
+    Allocator_00a68e90(void* parent, const char* name) { mpCoreAllocator = parent; mpName = name; }
+};
+static inline bool Failed_00a68e90(bool ok) { return !ok; }
+static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, IInternalAllocator* allocator)
+{
+    system->Dtor(0);
+    allocator->Free(system);
 }
 
 // @ 0x00a681e0
-bool DestroyEapdSystem() // @ 0xa681e0
+bool DestroyEapdSystem()
 {
     if (spEapdSystem) {
-        AllocRef a(spEapdSystem->mAllocator.mData, spEapdSystem->mAllocator.mpName);
-        bool r = spEapdSystem->Shutdown() & 1;
-        EapdSystemImpl* s = spEapdSystem;
-        s->Dtor(0);
-        IAlloc& al = a;
-        al.Free(s);
+        void* const parent = (void*)spEapdSystem->mAllocator.mData;
+        const char* const name = spEapdSystem->mAllocator.mpName;
+        Allocator_00a68e90 allocator(parent, name);
+        bool ok = spEapdSystem->FlushAll() & 1;
+        DestroySystem_00a68e90(spEapdSystem, &allocator);
         spEapdSystem = 0;
-        return r;
+        return ok;
     }
     return false;
 }
@@ -1355,7 +1378,7 @@ void* InputHashtable::Allocate(const int* src)
     if (p)
         mAllocator.mpHead = *(void**)p;
     else
-        p = (int*)mAllocator.mOverflowAllocator.Alloc(mAllocator.mnNodeSize);
+        p = (int*)mAllocator.mOverflowAllocator.Allocate(mAllocator.mnNodeSize);
     if (p) {
         ++mAllocator.mnCurrentSize;
         if (mAllocator.mnCurrentSize > mAllocator.mnPeakSize)
@@ -1451,11 +1474,11 @@ void EapdSystemImpl::PushTask(UpdateTask* t)
 // @ 0x00a685e0
 NOINLINE bool InputHashtable::Init(int a, int b, int c)
 {
-    EA::Audio::Eapd::FixedHashtableAllocator* am = &mAllocator;
+    EA::Audio::Eapd::CollTableAllocator* am = &mAllocator;
     bool r = am->Initialize(a, b, c);
     if (r) {
         ((SymbolHashtable*)this)->RehashTo(am->mnBucketCount - 1);
-        RehashPolicy v;
+        PoolRehashPolicy v;
         v.mfMaxLoadFactor = g_13f0620;
         v.mfGrowthFactor = DAT_01470f1c;
         v.mnNextResize = 0;
@@ -1487,10 +1510,8 @@ NOINLINE InputHashtable::~InputHashtable()
 
 // Declarations the functions below use (from _at_00a60000.cpp).
 // ---- slice s00a68880 ----------------------------------------------------
-extern void RW_a687f0();
-
 // @ 0x00a68880
-void FUN_00a68880() { RW_a687f0(); }
+void __fastcall FUN_00a68880(InputHashtable* table) { table->~InputHashtable(); }
 
 // @ 0x00a68890
 NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
@@ -1559,32 +1580,6 @@ void* EapdSystemFull::ScalarDtor(int flag)
     return this;
 }
 
-struct AllocatorBase_00a68e90 {
-    virtual void Slot0();
-    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
-    virtual void* Allocate(unsigned int size);   // +0x08
-    virtual void Free(void* memory);   // +0x0c
-};
-struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
-    void* mpParent;   // +0x04
-    const char* mpName;   // +0x08
-    ~Allocator_00a68e90() {}
-    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
-    virtual void* AllocateNamed(unsigned int size, const char* name);
-    virtual void* Allocate(unsigned int size);
-    virtual void Free(void* memory);
-};
-struct System_00a68e90 : EapdSystemImpl {
-    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
-    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
-    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
-};
-static inline bool Failed_00a68e90(bool ok) { return !ok; }
-static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
-{
-    system->Dtor(0);
-    allocator->Free(system);
-}
 // @ 0x00a68e90
 extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(...)
 {
@@ -1595,13 +1590,13 @@ extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(..
         Allocator_00a68e90 local(pRaw, "EAPd/CreateSingleton");
         const bool& missing = args.m28 == 0;
         if (!missing) {
-            spEapdSystem = new (local) System_00a68e90(local, args.m28);
+            spEapdSystem = new (local) EapdSystemImpl(reinterpret_cast<AllocA&>(local), args.m28);
             if (spEapdSystem && spEapdSystem->Init(&args))
                 ok = true;
             const bool& failed = !ok;
             if (failed) {
                 if (spEapdSystem) {
-                    spEapdSystem->Shutdown();
+                    spEapdSystem->FlushAll();
                     DestroySystem_00a68e90(spEapdSystem, &local);
                     spEapdSystem = 0;
                 }
@@ -1613,3 +1608,6 @@ extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(..
 
 // @ 0x0121a180 __unwindfunclet$??1Play@Eapd@Audio@EA@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a53b20)
+
+// Globals this file owns
+extern "C" float g_0p05 = 0.05f;   // 0x01455768

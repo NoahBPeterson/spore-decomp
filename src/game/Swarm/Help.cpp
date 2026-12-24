@@ -19,6 +19,10 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
+namespace EA { namespace ArgScript { class cIParser; void Output(cIParser*, char const*, ...); } }
+extern "C" char const kEastlTag[];
+extern "C" char const kEastlAllocFile[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace SP {
 namespace Pollen {
 struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
@@ -31,7 +35,7 @@ typedef EA::Swarm::cIEffectsManager::cEffectInfo cEffectInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // E8 call (0x011e0744)
-extern char gEmptyString[];                     // 0x01667bac
+extern wchar_t gEmptyString16[];
 
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
@@ -41,7 +45,7 @@ struct string {
     char* mpEnd;
     char* mpCapacity;
     unsigned int mAlloc;
-    string() { mpBegin = &gEmptyString[0]; mpEnd = &gEmptyString[0]; mpCapacity = &gEmptyString[1]; }
+    string() { mpBegin = &((char*)gEmptyString16)[0]; mpEnd = &((char*)gEmptyString16)[0]; mpCapacity = &((char*)gEmptyString16)[1]; }
     string(const string& x);                                   // 0x0057cb10
     ~string()
     {
@@ -247,15 +251,25 @@ virtual void vb0();
 virtual void vb4();
     virtual bool GetEffectFileInfo(EffectFileInfo* info, const char* name);   // +0xb8
 };
+namespace EA { namespace Swarm {
+struct cEffectsManagerView {                                 // defined in Swarm/EffectsManager.cpp
+    void ClearAllEffects();                                  // 0x00a6d480
+    unsigned int FindWorld(char const* name);                // 0x00a6d840
+};
+bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0
+bool __cdecl OpenEffectsFile(const char* path);                        // 0x00a72f70
+}}
 struct cEffectsManager : cEffectsManagerVT {
     unsigned int pad04[(0x48 - 4) / 4];
     cIEffectResources* mpResources;                            // +0x48
-    cIEffectWorld* GetWorld(const char* name);                 // 0x00a6d840
+    __forceinline cIEffectWorld* GetWorld(const char* name)    // 0x00a6d840
+    {
+        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->FindWorld(name));
+    }
 };
-bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0 EA::Swarm::OpenEffectsFile
 struct RandomLinearCongruential_s00a7_3110 {
 };
-extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                       // 0x016778dc
+extern EA::Random::RandomLinearCongruential sRandom;
 typedef EA::ArgScript::cIParser cFormatParser;
 extern "C" void __cdecl Output_00841000(cFormatParser* p, const char* fmt, ...) throw(...);   // 0x00841000 EA::ArgScript::Output_00841000
 typedef EA::ArgScript::cArguments cArguments_s00a7_3110;
@@ -325,9 +339,9 @@ class cCommandBase_s00a7_3110 {
  public:
     cCommandBase_s00a7_3110();                                            // 0x0083c800
     virtual void Execute(cArguments_s00a7_3110*);
-    virtual const char* Description(int) const;
-    virtual void OnRegister(void*, void*);
-    virtual int AddRef();
+    virtual const char* Description(int) const = 0;
+    virtual void OnRegister(void*, void*) = 0;
+    virtual int AddRef() = 0;
     virtual int Release() { return ((EA::ArgScript::cCommandBase*)this)->cCommandBase::Release(); }  // 0x0083c760
     virtual ~cCommandBase_s00a7_3110();
     void* mParser;                                             // +0x04
@@ -346,7 +360,7 @@ class cEffectsManagerCheat_s00a7_3110 : public EA::ArgScript::cCommandBase_s00a7
  public:
     cEffectsManagerCheat_s00a7_3110(cEffectsManager* manager);            // 0x00a73c70
     virtual void Execute(EA::ArgScript::cArguments_s00a7_3110*);  // 0x00a74260 (EA::Swarm::cEffectsManagerCheat::Execute)
-    virtual const char* Description();
+    virtual const char* Description() = 0;
 
     unsigned int mPad0c;                                       // +0x0c
     cEffectsManager* mManager;                                 // +0x10
@@ -404,7 +418,6 @@ struct Line;
 }
 namespace EA {
 namespace ArgScript {
-void __cdecl Output_s00a7_4260(ArgParser* parser, const char* fmt, ...);                     // 0x00841000
 }
 }
 using EA::ArgScript::ArgParser;
@@ -413,7 +426,7 @@ struct EAString {
     char* mpEnd;
     char* mpCapacity;
     uint32_t mAllocator;
-    EAString() { mpBegin = mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
+    EAString() { mpBegin = mpEnd = ((char*)gEmptyString16); mpCapacity = ((char*)gEmptyString16) + 1; }
     ~EAString() { DeallocateSelf(); }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -431,7 +444,6 @@ extern "C" void __cdecl Sprintf(EAString* out, const char* fmt, ...) throw(...);
 struct EnumName { const char* mpName; int mValue; };
 extern "C" const char* __cdecl LookupInt8(int value, const EnumName* table) throw(...);               // 0x00840810
 extern const EnumName kWorldStateNames[];                                         // 0x01554938 (active, paused, ...)
-bool __cdecl OpenEffectFile(const char* path);                                    // 0x00a72f70
 struct cEffectStats {                       // 0x4c bytes, filled by IEffectStats::GetStats
     int m00;
     int mNumEffects;                        // +0x04
@@ -583,7 +595,7 @@ struct cResourceCache {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual IRefCounted* GetResource(ResourceKey key);                            // +0x10
 };
-struct cEffectsManager_s00a7_4260 {
+struct cEffectsManagerView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual cResourceCache* GetResourceCache();                                   // +0x14
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
@@ -617,8 +629,8 @@ struct cEffectsManager_s00a7_4260 {
     WorldTable mWorlds;                                                           // +0x224
     char pad230[0x244 - 0x230];
     cEffectsWorld* mpDefaultWorld;                                                // +0x244
-    void StopAllEffects();                                                        // 0x00a6d480
-    cEffectsWorld* FindWorld(const char* name);                                   // 0x00a6d840
+    void ClearAllEffects();                                                        // 0x00a6d480
+    unsigned int GetWorldByName(char const *name);                                   // 0x00a6d840
 };
 namespace EA {
 namespace ArgScript {
@@ -636,7 +648,7 @@ public:
 
     ArgParser* mpParser;                    // +0x04
     char pad8[0x10 - 8];
-    cEffectsManager_s00a7_4260* mpManager;             // +0x10
+    ::cEffectsManagerView* mpManager;           // +0x10
     EA::ArgScript::cArgumentSpec_s00a7_4260 mArgSpec;  // +0x14
     char pad15[0x84 - 0x15];
     uint32_t mOptionBits;                   // +0x84
@@ -665,7 +677,7 @@ struct string8_s0084_0250 {
     allocator_s0084_0250 mAllocator;
     string8_s0084_0250()
     {
-        mpBegin = gEmptyString;
+        mpBegin = ((char*)gEmptyString16);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -676,7 +688,6 @@ struct string8_s0084_0250 {
     }
 };
 }
-void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...);   // 0x00840c20
 namespace EA { namespace Process {
 bool __cdecl SearchEnvironmentPath(const char* pName, char* pPath, const char* pExt);   // 0x00935e30
 int  __cdecl Spawn(const char* pExe, const char* const* pArgv, bool bWait);             // 0x00935db0
@@ -687,7 +698,7 @@ bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a7
 }}
 
 // @ 0x00a72cd0
-bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
+__declspec(noinline) bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
 {
     char path[260];
     bool found = EA::Process::SearchEnvironmentPath("SciTE.exe", path, 0);
@@ -695,7 +706,7 @@ bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
         found = EA::Process::SearchEnvironmentPath("Sc1.exe", path, 0);
     if (found) {
         eastl::string8_s0084_0250 gotoArg;
-        Sprintf(&gotoArg, "-go" "to:%s", subName);
+        EA::ArgScript::Sprintf(reinterpret_cast<EAString*>(&gotoArg), "-go" "to:%s", subName);
         const char* argv[5];
         argv[0] = path;
         argv[1] = file;
@@ -722,8 +733,6 @@ CountedIter __cdecl CountedUninitCopy(const CountedRef_s00a72db0* first, const C
 void __cdecl CountedCopyBackward(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, CountedRef_s00a72db0* destEnd);   // 0x00ac97a0
 void __cdecl CountedFill(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, const CountedRef_s00a72db0* value);   // 0x00ea0350
 void __cdecl CountedFillN(CountedRef_s00a72db0* dest, unsigned n, const CountedRef_s00a72db0* value, CountedTag);   // 0x00b2ac90
-void* __cdecl CountedAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
-void __cdecl CountedDeallocate(void* p);   // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
 static __forceinline CountedRef_s00a72db0* CountedCopyTail(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, CountedRef_s00a72db0* dest)
 {
@@ -744,9 +753,9 @@ struct CountedVector {
     CountedRef_s00a72db0 *mpBegin, *mpEnd, *mpCapacity;
     static CountedRef_s00a72db0* DoAllocate(unsigned n)
     {
-        return n ? (CountedRef_s00a72db0*)CountedAllocate(n * sizeof(CountedRef_s00a72db0), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        return n ? (CountedRef_s00a72db0*)operator new[](n * sizeof(CountedRef_s00a72db0), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
-    static void DoFree(CountedRef_s00a72db0* p) { if (p && ((int*)p)[-1] != 0) CountedDeallocate(p); }
+    static void DoFree(CountedRef_s00a72db0* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
     __forceinline void Insert(CountedRef_s00a72db0* position, unsigned n, const CountedRef_s00a72db0& value)
     {
         if (n <= (unsigned)(mpCapacity - mpEnd)) {
@@ -795,16 +804,11 @@ void CountedPointerVector::InsertValues(CountedRef_s00a72db0* position, unsigned
 
 // ---- 0x00a72f70: OpenEffects (verbatim slice port of the string-based spec splitter)
 namespace port_00a72f70 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" void* __cdecl memmove(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
@@ -818,7 +822,7 @@ struct String {
     __forceinline String() { AllocateSelf(); }
     __forceinline void AllocateSelf()
     {
-        mpBegin = gEmptyString;
+        mpBegin = ((char*)gEmptyString16);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -829,7 +833,7 @@ struct String {
     __forceinline ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
     __forceinline String& operator=(const String& x)
@@ -849,10 +853,10 @@ struct String {
     __forceinline void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpBegin = (char*)operator new[](n, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
             mpCapacity = mpBegin + n;
         } else {
-            mpBegin = gEmptyString;
+            mpBegin = ((char*)gEmptyString16);
             mpCapacity = mpBegin + 1;
         }
     }
@@ -901,12 +905,12 @@ __declspec(noinline) String& String::append(const char* pBegin, const char* pEnd
         if (nNewSize > nCapacity) {
             const unsigned nDoubled = nCapacity > 8 ? 2 * nCapacity : 8;
             const unsigned nLength = (nDoubled > nNewSize ? nDoubled : nNewSize) + 1;
-            char* const pNewBegin = (char*)Allocate(nLength, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            char* const pNewBegin = (char*)operator new[](nLength, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
             char* pNewEnd = CharStringUninitializedCopy(mpBegin, mpEnd, pNewBegin);
             pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, pNewEnd);
             *pNewEnd = 0;
             if (mpCapacity - mpBegin > 1 && mpBegin)
-                Deallocate(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewBegin;
             mpEnd = pNewEnd;
             mpCapacity = pNewBegin + nLength;
@@ -931,11 +935,13 @@ __declspec(noinline) String& String::assign(const char* pBegin, const char* pEnd
     }
     return *this;
 }
-bool __cdecl OpenEffectsFile(const char* pFileName, const char* pEffectName);      // 0x00a72cd0
+
+}  // namespace port_00a72f70
 
 // @ 0x00a72f70
-bool __cdecl OpenEffects(const char* pName)
+__declspec(noinline) bool __cdecl EA::Swarm::OpenEffectsFile(const char* pName)
 {
+    using port_00a72f70::String;
     String fileName(pName);
     String effectName;
     const unsigned nPosition = fileName.rfind(':', 0xffffffff);
@@ -943,9 +949,8 @@ bool __cdecl OpenEffects(const char* pName)
         effectName = fileName.substr(nPosition + 1, 0xffffffff);
         fileName.erase(nPosition, 0xffffffff);
     }
-    return OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
+    return EA::Swarm::OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
 }
-}  // namespace port_00a72f70
 
 extern void __stdcall DestroyIntRange(int* first, int* last);   // 0x00533500
 
@@ -1051,7 +1056,7 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
                 subName = fileName.substr(pos + 1, (unsigned int)-1);
                 ((SP::Pollen::String8*)&fileName)->erase(pos, (unsigned int)-1);
             }
-            if (!OpenEffectsFile(fileName.c_str(), subName.c_str()))
+            if (!EA::Swarm::OpenEffectsFile(fileName.c_str(), subName.c_str()))
                 Output_00841000(mpFormatParser, "Couldn't open '%s'\n", fileName.c_str(), subName.c_str());
         }
     }
@@ -1136,7 +1141,7 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
 
     if (mEffectName || Flag(kStart)) {
         if (Flag(kSetSeed))
-            ((EA::Random::RandomLinearCongruential*)&sRandom_s00a7_3110)->SetSeed(mSeed);
+            ((EA::Random::RandomLinearCongruential*)&sRandom)->SetSeed(mSeed);
         if (Flag(kHard))
             mTestEffects[mID]->Start(1);
         else if (Flag(kSoft))
@@ -1381,7 +1386,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&(line), (EA::ArgScript::cIParser*)(mpParser));
 
     if (IsSet(0))
-        Output_s00a7_4260(mpParser, "%s\n", mpManager->GetStatusString());
+        ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "%s\n", mpManager->GetStatusString());
 
     if (IsSet(3) || IsSet(4)) {
         EffectList effects;
@@ -1399,10 +1404,10 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             effects.clear();
             world->GetEffects(&effects, mpWorldName, mode);
             if (effects.mpBegin != effects.mpEnd || IsSet(4)) {
-                Output_s00a7_4260(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
                        LookupInt8(world->mState, kWorldStateNames),
                        world != mpManager->mpDefaultWorld ? "" : " [default]");
-                Output_s00a7_4260(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
             }
             for (uint32_t i = 0; i < effects.size(); i++) {
@@ -1427,7 +1432,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
                     kind = "[Internal]";
                 else if (effect->HasFlag(5))
                     kind = "[Child]";
-                Output_s00a7_4260(mpParser, "  %-60.60s %1.3f %5d %5d %5d %5d %5d %5d %5d %s%s%s%s%s\n",
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "  %-60.60s %1.3f %5d %5d %5d %5d %5d %5d %5d %s%s%s%s%s\n",
                        effects.mpBegin[i].mName.c_str(), 0.0, stats.mNumEffects, stats.mNumComponents,
                        stats.mNumMeta, stats.mNumQuads, stats.mNumModels, stats.mNumDecals, stats.mNumRibbons,
                        paused, hidden, stopping, orphan, kind);
@@ -1440,24 +1445,24 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         EffectList effects;
         mpManager->GetEffectNames(&effects, mpWorldName);
         for (uint32_t i = 0; i < effects.size(); i++) {
-            Output_s00a7_4260(mpParser, " %s\n", effects.mpBegin[i].mName.c_str());
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %s\n", effects.mpBegin[i].mName.c_str());
             if (verbose && !effects.mpBegin[i].mLocation.empty())
-                Output_s00a7_4260(mpParser, "    %s\n", effects.mpBegin[i].mLocation.c_str());
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "    %s\n", effects.mpBegin[i].mLocation.c_str());
         }
         if (effects.size() > 1)
-            Output_s00a7_4260(mpParser, "%d total effects\n", effects.size());
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "%d total effects\n", effects.size());
     }
 
     if (IsSet(9)) {
         cEffectFileInfo info;
         if (mpManager->GetEffectFile(&info, mpWorldName) && !info.mPath.empty() &&
-            !OpenEffectFile(info.mPath.c_str()))
-            Output_s00a7_4260(mpParser, "Couldn't open '%s'\n", info.mPath.c_str());
+            !EA::Swarm::OpenEffectsFile(info.mPath.c_str()))
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't open '%s'\n", info.mPath.c_str());
     }
 
     if (IsSet(1)) {
         if (mpWorldName == 0)
-            mpManager->StopAllEffects();
+            mpManager->ClearAllEffects();
         else {
             EffectList effects;
             mpManager->GetEffects(&effects, mpWorldName, true);
@@ -1468,7 +1473,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(2)) {
         if (mpWorldName == 0)
-            mpManager->StopAllEffects();
+            mpManager->ClearAllEffects();
         else {
             EffectList all;
             EffectList inWorld;
@@ -1506,14 +1511,14 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         WorldIterator itEnd = mpManager->mWorlds.end();
         for (; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
-            Output_s00a7_4260(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
                    LookupInt8(world->mState, kWorldStateNames),
                    world != mpManager->mpDefaultWorld ? "" : "[default]");
         }
     }
 
     if (IsSet(11)) {
-        cEffectsWorld* world = mpManager->FindWorld(mpSource);
+        cEffectsWorld* world = (cEffectsWorld *)(mpManager->GetWorldByName(mpSource));
         if (world)
             world->SetTarget(mTarget);
     }
@@ -1536,9 +1541,9 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
                         count = 0;
                     if (count > 0) {
                         if ((uint32_t)type < 15)
-                            Output_s00a7_4260(mpParser, "%-20.20s descriptions = %4d\n", kComponentTypeNames[type], count);
+                            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "%-20.20s descriptions = %4d\n", kComponentTypeNames[type], count);
                         else
-                            Output_s00a7_4260(mpParser, "cmpt%02d               descriptions = %4d\n", type, count);
+                            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "cmpt%02d               descriptions = %4d\n", type, count);
                     }
                 }
             }
@@ -1548,14 +1553,14 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     if (IsSet(19)) {
         EAString s;
         EA::ArgScript::Sprintf(&s, "Manager version: %d,  Script version: %d", 1, 1);
-        Output_s00a7_4260(mpParser, "%s\n", s.c_str());
+        ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "%s\n", s.c_str());
     }
 
     if (IsSet(20)) {
         int n = mpManager->mCollections.size();
         for (int i = 0; i < n; i++) {
             if (mpManager->mCollections[i] && mpManager->mCollections[i]->IsCompiled())
-                Output_s00a7_4260(mpParser, "compiled 0x%08x\n", mpManager->mCollections[i]);
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "compiled 0x%08x\n", mpManager->mCollections[i]);
         }
     }
 
@@ -1568,9 +1573,9 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
                 mpManager->LoadCollection(collection);
                 collection->Release();
             } else
-                Output_s00a7_4260(mpParser, "Couldn't load effect collection: %s\n", mpCollectionName);
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't load effect collection: %s\n", mpCollectionName);
         } else
-            Output_s00a7_4260(mpParser, "No such collection: %s\n", mpCollectionName);
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "No such collection: %s\n", mpCollectionName);
     }
 
     if (IsSet(22)) {
@@ -1580,19 +1585,19 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             if (collection) {
                 collection->AddRef();
                 if (!mpManager->UnloadCollection(collection))
-                    Output_s00a7_4260(mpParser, "Collection not loaded: %s\n", mpCollectionName);
+                    ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Collection not loaded: %s\n", mpCollectionName);
                 collection->Release();
             } else
-                Output_s00a7_4260(mpParser, "Couldn't unload collection: %s\n", mpCollectionName);
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't unload collection: %s\n", mpCollectionName);
         } else
-            Output_s00a7_4260(mpParser, "No such collection: %s\n", mpCollectionName);
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "No such collection: %s\n", mpCollectionName);
     }
 
     if (IsSet(23)) {
         int n = mpManager->mCollections.size();
         for (int i = 0; i < n; i++) {
             if (mpManager->mCollections[i])
-                Output_s00a7_4260(mpParser, "collection 0x%08x\n", mpManager->mCollections[i]);
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "collection 0x%08x\n", mpManager->mCollections[i]);
         }
     }
 }

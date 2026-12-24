@@ -8,10 +8,10 @@
 extern "C" int  g_sQuality[];                  // 0x154f514
 extern "C" void* g_vec1c0[];                   // 0x166b1c0 (eastl vector<bool>)
 extern "C" void* g_vec1d4[];                   // 0x166b1d4 (eastl vector<GlyphLayoutInfo>)
-extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>::DoInsertValue
 #include <math.h>
 #include "sse_helpers.h"
 #include "EA/Text/GlyphLayoutInfo.h"
+#include <string.h>
 struct vbvec {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void resize(unsigned int);  // 0x006eea80
 };
@@ -23,7 +23,6 @@ double __cdecl iat_floor(double x);   // 0x011e0906 (jumps to the CRT floor)
 extern "C" int  g_sQuality[];                  // 0x154f514
 extern "C" void* g_vec1c0[];                   // 0x166b1c0 (eastl vector<bool>)
 extern "C" void* g_vec1d4[];                   // 0x166b1d4 (eastl vector<GlyphLayoutInfo>)
-extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>::DoInsertValue
 struct ShadowDesc {
     unsigned f00;   // +0x00 mode/quality
     unsigned f04;   // +0x04 detail level
@@ -42,7 +41,7 @@ struct BoolVec {
 };
 struct GlyphVec {
     unsigned v[3];
-    void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540
+    void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540, BigVec::Insert below
     void resize(unsigned n);                                                // 0x96e6d0
     void* FUN_00899420(void* first, void* last);                            // 0x899420 vector::erase (thiscall)
     unsigned size() const { return (unsigned)(((int)v[1] - (int)v[0]) >> 5); }
@@ -163,8 +162,13 @@ extern void  operator_delete(void* p);
 namespace port_0096e540 {
 // 0x0096e540  vector<Big>::insert(position, count, value)
 struct BigVec : evec<Big> {
-    void Insert(Big* position, uint32_t count, const Big* value);  // 0x0096e540
+    __declspec(noinline) void Insert(Big* position, uint32_t count, const Big* value);  // 0x0096e540
 };
+}
+
+inline void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
+{
+    ((port_0096e540::BigVec*)this)->Insert((port_0096e540::Big*)pos, n, (const port_0096e540::Big*)val);
 }
 
 namespace port_0096e540 {
@@ -273,7 +277,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
 {
     ((vbvec*)g_vec1c0)->resize(count);
     ((GlyphVec*)g_vec1d4)->resize(count);
-    FUN_011e0744(g_vec1c0[0], a, count * 2);
+    memcpy(g_vec1c0[0], a, count * 2);
     {
         struct G32 { unsigned d[8]; };
         G32* dst = (G32*)g_vec1d4[0];

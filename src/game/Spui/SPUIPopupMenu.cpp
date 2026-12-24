@@ -16,6 +16,8 @@
 #include "Spui/SPUIHelpers.h"
 #include "cSPUILayout.h"
 #include "sse_helpers.h"
+#include "EA/Hash/HashString.h"
+extern const wchar_t kEmptyString16[];
 float CeilToFloat(float);  // 0x0083ce70
 
 struct Rect4 {
@@ -23,9 +25,13 @@ struct Rect4 {
   Rect4() {}
   Rect4(float a, float b_, float c, float d) : l(a), t(b_), r(c), b(d) {}
 };
-Rect4* GetWinRect(Rect4* out, void* win);  // 0x00805fe0
-Rect4* GetMainWindowArea(Rect4* out);      // 0x00805ea0
-void BeginModal(void*, int, int);          // 0x008099a0
+struct UIWindowInterface;
+static __forceinline Rect4* GetWinRect(Rect4* out, void* win) {
+  return reinterpret_cast<Rect4*>(ComputeWindowScreenRect(reinterpret_cast<WindowAreaVec4*>(out), static_cast<UIWindowInterface*>(win)));
+}
+static __forceinline Rect4* GetMainWindowArea(Rect4* out) {
+  return reinterpret_cast<Rect4*>(SPUIHelpers_GetMainWindowArea(reinterpret_cast<WindowAreaVec4*>(out)));
+}
 extern float g_164dd7c;                    // 0x0164dd7c
 
 using EA::LimitStopwatch;
@@ -35,20 +41,6 @@ using EA::Text::Typesetter;
 
 extern "C" {
 char kPropInfoVtbl[];
-char kPropGroupHeader[];
-char kPropGroupCount[];
-char kPropInfo0Vtbl[];
-char kPropInfo0Id[];
-char kPropInfo0Type[];
-char kPropInfo0Offset[];
-char kPropInfo0Flags[];
-char kPropInfo0Reserved[];
-char kPropInfo1Vtbl[];
-char kPropInfo1Id[];
-char kPropInfo1Type[];
-char kPropInfo1Offset[];
-char kPropInfo1Flags[];
-
 char kPopupMenuVtbl_Window[];       // 0x014196a8
 char kPopupMenuVtbl_IWindow[];      // 0x01419588
 char kPopupMenuVtbl_IWinButton[];   // 0x01419518
@@ -60,11 +52,25 @@ __declspec(dllimport) double ceil(double);
 __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
 }
 
+struct PropTableEntry {
+  void* mpVtbl;
+  int mId;
+  short mType;
+  int mOffset;
+  int mFlags;
+  int mReserved;
+};
+struct PropTable {
+  int mHeader;
+  int mCount;
+  PropTableEntry mEntries[2];
+};
+static PropTable sPopupMenuPropTable;  // 0x01546064
+
 int kWinChildPoolBase = -4;       // 0x01440aec
 int kDefaultScrollTimeLimit = 0; // 0x0164dd8c
 extern unsigned int kDefaultKeyVal; // 0x0164dc58
 unsigned int kScrollWheelCount = 0; // 0x0164dd9c
-extern int kEmptyWString;           // 0x013ec468
 extern void Mark1();
 extern void Mark2();
 extern void Mark3();
@@ -299,10 +305,10 @@ struct IWindowBase {
   virtual void Slot18();
 };
 
-struct PopupButtonBase {
-  void Construct(); // 0x00966f90
+namespace EA { namespace UTFWinControls { class WinButton { public:
+  EA::UTFWinControls::WinButton *Construct(); // 0x00966f90
   void Destruct();  // 0x00966e40
-};
+}; }} using ::EA::UTFWinControls::WinButton;
 
 struct ChildListNode {
   ChildListNode* next;
@@ -326,10 +332,11 @@ struct MenuSizeMeasurer {
   virtual void Measure(float* out, int, int); // +0x18
 };
 
-struct CopyHelper {
-  void DoCopy(void*);
-};
-extern CopyHelper kPopupMenuCopyHelper; // 0x01546030
+namespace SP { class cPropertyList; namespace Pollen { struct PropChangeNotifier {
+  int mpFirst;
+  bool Notify(SP::cPropertyList*);  // 0x006237d0
+}; }} using ::SP::Pollen::PropChangeNotifier;
+PropChangeNotifier kPopupMenuCopyHelper; // 0x01546030
 
 struct MenuMouseUpMessage {
   int d00;
@@ -376,14 +383,6 @@ class cSPUIPopupMenuItemWin {
   char WinButtonOnMouseUp(float, float, int, int);
 };
 
-struct ScrollTimer {
-  unsigned long long data[4];
-  void Construct(int, int);
-  void SetTimeLimit(int, int);
-  long long EndTime() const { return static_cast<long long>(data[3]); }
-};
-typedef char check_scroll_timer_size[(sizeof(ScrollTimer) == sizeof(LimitStopwatch)) ? 1 : -1];
-
 class cSPUIPopupMenuScrollButton {
  public:
   void* vtblWindow;
@@ -391,11 +390,11 @@ class cSPUIPopupMenuScrollButton {
   char pad08[0x204];
   IButtonDrawableHolder drawableHolder; // +0x20c
   char pad210[0x678];
-  ScrollTimer mTimer;            // +0x888
+  LimitStopwatch mTimer;          // +0x888
   bool mbUpDirection;            // +0x8a8
   bool mbAutoScrolling;          // +0x8a9
 
-  cSPUIPopupMenuScrollButton* Ctor(); // 0x0081ae90
+  __declspec(noinline) cSPUIPopupMenuScrollButton* Ctor(); // 0x0081ae90
   void OnFocusLost(int a, int b);     // 0x0081aa80
   void OnFocusLostBase(int a, int b);
   void OnFocusAcquired(int a, int b); // 0x0081afb0
@@ -428,6 +427,20 @@ class cSPUIPopupMenuWin {
   union {
     int mStateWords[12];         // +0x888..+0x8b7
     struct {
+      int mItemId;                   // +0x888
+      void* mUpDrawable;             // +0x88c
+      void* mDownDrawable;           // +0x890
+      void* mBgWin;                  // +0x894
+      void* mUpBtn;                  // +0x898
+      void* mDownBtn;                // +0x89c
+      void* mWinProc;                // +0x8a0
+      char pad8a4[4];                // +0x8a4
+      int mCount;                    // +0x8a8
+      int mSelected;                 // +0x8ac
+      int mScroll;                   // +0x8b0
+      int mSubSel;                   // +0x8b4
+    };
+    struct {
       IRefCounted* mpRefs[4];        // +0x888..+0x894
       cSPUIPopupMenuScrollButton* mpUpButton;   // +0x898
       cSPUIPopupMenuScrollButton* mpDownButton; // +0x89c
@@ -452,8 +465,8 @@ class cSPUIPopupMenuWin {
 
   cSPUIPopupMenuWin* Ctor();     // 0x0081b000
   ~cSPUIPopupMenuWin();          // 0x0081b100
-  void Reset();                  // 0x0081aad0
-  void UpdateLayout();           // 0x0081c030
+  __declspec(noinline) void Reset();  // 0x0081aad0
+  __declspec(noinline) void UpdateLayout();  // 0x0081c030
   void ResetMenu();              // 0x0081cce0
   void OnAttach();               // 0x0081c9c0
   void OnDetach();               // 0x0081b510
@@ -469,9 +482,8 @@ class cSPUIPopupMenuWin {
   void AddMenuItem2(cSPUIPopupMenuItemWin* item, bool attach); // 0x0081b650
   void* AddMenuItem3(const EA::ResourceMan::Key& key, int styleId, int parent, bool attach); // 0x0081b6a0
   void OnMenuItemSelected(cSPUIPopupMenuWin* sub, cSPUIPopupMenuItemWin* item); // 0x0081bef0
-  void OnMenuItemSelected2(int, void*);
-  void SelectItem(int);          // 0x0081c370
-  int GetItemIndexFromChar(unsigned); // 0x0081bbe0
+  __declspec(noinline) void DisplayMenuItems(bool recurse);  // 0x0081c370
+  int GetItemIndexFromChar(wchar_t ch); // 0x0081bbe0
   bool OnKeyDown(int, int, int);      // 0x0081be20
   bool BaseOnKeyDown(int, int, int);  // 0x009642d0
   void BaseOnMouseUp(float, float, int, int);   // 0x00964450
@@ -604,13 +616,13 @@ void cSPUIPopupMenuItemWin::SomeFunc() {
 
 // @ 0x0081ae90
 cSPUIPopupMenuScrollButton* cSPUIPopupMenuScrollButton::Ctor() {
-  reinterpret_cast<PopupButtonBase*>(this)->Construct();
+  reinterpret_cast<WinButton*>(this)->Construct();
   vtblWindow = kScrollBtnVtbl_Window;
   iWindow = reinterpret_cast<IWindowOps*>(kScrollBtnVtbl_IWindow);
   *reinterpret_cast<void**>(&drawableHolder) = kScrollBtnVtbl_IWinButton;
   int limit = kDefaultScrollTimeLimit;
-  mTimer.Construct(4, 0);
-  mTimer.SetTimeLimit(limit, 0);
+  static_cast<EA::Stopwatch&>(mTimer).EA::Stopwatch::Stopwatch(4, false);
+  mTimer.SetTimeLimit(limit, false);
   mbUpDirection = false;
   mbAutoScrolling = false;
   return this;
@@ -634,7 +646,7 @@ void cSPUIPopupMenuScrollButton::OnMouseWheel(float a1, float a2, int a3, int a4
 void cSPUIPopupMenuScrollButton::OnFocusAcquired(int a, int b) {
   if (a == 1) {
     mbAutoScrolling = true;
-    mTimer.SetTimeLimit(kDefaultScrollTimeLimit, a);
+    mTimer.SetTimeLimit(kDefaultScrollTimeLimit, true);
   }
   OnFocusAcquiredBase(a, b);
 }
@@ -645,7 +657,7 @@ struct PopupWinCtor : cSPUIPopupMenuWin {
 
 // @ 0x0081b000
 PopupWinCtor* PopupWinCtor::Ctor() {
-  reinterpret_cast<PopupButtonBase*>(this)->Construct();
+  reinterpret_cast<WinButton*>(this)->Construct();
   float zero = 0.0f;
   vtblWindow = reinterpret_cast<void*>(&Mark1);
   iWindow = reinterpret_cast<IWindowOps*>(&Mark2);
@@ -689,7 +701,7 @@ cSPUIPopupMenuWin::~cSPUIPopupMenuWin() {
   if (mpRefs[2]) mpRefs[2]->Release();
   if (mpRefs[1]) mpRefs[1]->Release();
   if (mpRefs[0]) mpRefs[0]->Release();
-  reinterpret_cast<PopupButtonBase*>(this)->Destruct();
+  reinterpret_cast<WinButton*>(this)->Destruct();
 }
 
 // @ 0x0081b240
@@ -942,40 +954,6 @@ void cSPUIPopupMenuWin::HideMenuItems(bool a, bool b) {
 struct PMBase0_s81c030 { virtual void pmb0(); };
 struct PMWin_s81c030 { virtual void pmw0(); uint32_t winPad[0x880 / 4]; };
 
-struct PopupMenu_s81b990 : PMBase0_s81c030, PMWin_s81c030 {
-  int mItemId;                  // +0x888
-  void* mUpDrawable;            // +0x88c
-  void* mDownDrawable;          // +0x890
-  void* mBgWin;                 // +0x894
-  void* mUpBtn;                 // +0x898
-  void* mDownBtn;               // +0x89c
-  void* mWinProc;               // +0x8a0
-  char pad8a4[4];
-  int mCount;                   // +0x8a8
-  int mSelected;                // +0x8ac
-  int mScroll;                  // +0x8b0
-  int mSubSel;                  // +0x8b4
-  float mItemH;                 // +0x8b8
-  float mWidth;                 // +0x8bc
-  bool mUpForce;                // +0x8c0
-  bool mDownForce;              // +0x8c1
-  bool mUpUnneeded;             // +0x8c2
-  bool mDownUnneeded;           // +0x8c3
-  bool mFlag8c4;                // +0x8c4
-  bool mFlag8c5;                // +0x8c5
-  char pad8c6[2];
-  int mCentered;                // +0x8c8
-  int GetVisibleIndex(bool up);
-  int GetItemIndexFromChar(wchar_t ch);  // 0x0081bbe0
-  bool OnKeyDown(int a, int b, int c);   // 0x0081be20
-  void Reset();                 // 0x0081aad0
-  static void __stdcall HideMenuItems(bool, bool); // 0x0081b8b0
-  bool BaseOnKeyDown(int, int, int);     // 0x009642d0
-  void CreateChildren();        // 0x0081c030
-  void DisplayMenuItems(bool);  // 0x0081c370
-};
-extern void EndModal(void*, int, int);   // 0x00809c50
-
 static inline void AssignRef(void*& slot, void* np) {
   IRefCounted* old = (IRefCounted*)slot;
   if ((IRefCounted*)np != old) {
@@ -984,16 +962,20 @@ static inline void AssignRef(void*& slot, void* np) {
     if (old) old->Release();
   }
 }
-void* GetUIAllocator();                                                   // 0x009512c0
-void* AllocAligned(unsigned size, unsigned align, const char* name, void* a);  // 0x009512d0
-struct NewWindow_s81c030 : PMBase0_s81c030, PMWin_s81c030 { NewWindow_s81c030* Ctor(); }; // 0x00962a10
-struct ScrollBtnNew_s81c030 { ScrollBtnNew_s81c030* Ctor(); char pad[0x8a8]; bool mIsUp; }; // 0x0081ae90
-struct KeysWP0_s81c030 { virtual void kw0(); };
-struct KeysRC_s81c030 { virtual void kr0(); int ref; KeysRC_s81c030() : ref(0) {} };
+extern "C" void* GetDefaultAllocator_009512c0() throw();  // 0x009512c0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace EA { namespace UTFWin { __forceinline void* GetDefaultAllocator() { return GetDefaultAllocator_009512c0(); } } }
+void* AllocAligned(unsigned int size, unsigned int align, const char* name, EA::Allocator::ICoreAllocator* a);  // 0x009512d0
+static __forceinline EA::Allocator::ICoreAllocator* GetUIAllocator() {
+  return static_cast<EA::Allocator::ICoreAllocator*>(EA::UTFWin::GetDefaultAllocator());
+}
+struct WindowLayout : PMBase0_s81c030, PMWin_s81c030 { WindowLayout() throw(); }; // 0x00962a10
+struct KeysWP0_s81c030 { virtual void kw0() = 0; };
+struct KeysRC_s81c030 { virtual void kr0() = 0; int ref; KeysRC_s81c030() : ref(0) {} };
 struct KeysWinProc_s81c030 : KeysWP0_s81c030, KeysRC_s81c030 {
   void* owner;
   KeysWinProc_s81c030(void* o) : owner(o) { ((void (__thiscall*)(void*))VTSLOT81(o, 0))(o); }
-  static void* operator new(size_t sz, unsigned al, const char* nm, void* a) { return AllocAligned(sz, al, nm, a); }
+  static void* operator new(size_t sz, unsigned al, const char* nm, EA::Allocator::ICoreAllocator* a) { return AllocAligned(sz, al, nm, a); }
   virtual void kw0();
   virtual void kr0();
 };
@@ -1032,71 +1014,17 @@ static __forceinline bool IsPopupMenuWin(void* p) {
 struct ShowMsg_s81c370 { uint32_t w0, w1; int id; int val; uint32_t w4, w5, w6; };
 
 // @ 0x0081b990
-int PopupMenu_s81b990::GetVisibleIndex(bool up) {
+int cSPUIPopupMenuWin::GetVisibleIndex(bool up) {
   int idx = up ? 0 : mCount - 1;
   void* self = this ? (char*)this + 4 : 0;
   Rect4 win;
   Rect4 area;
   GetWinRect(&win, self);
   GetMainWindowArea(&area);
-  if (mCentered != 0) {
+  if (mExtraField != 0) {
     void* c = ((void* (__thiscall*)(void*))VTSLOT81((char*)this + 4, 0x10))((char*)this + 4);
     for (; c != 0; c = ((void* (__thiscall*)(void*))VTSLOT81(c, 0x10))(c)) {
       int id = ((int (__thiscall*)(void*))VTSLOT81(c, 0x1c))(c);
-      if (id == mCentered) {
-        Rect4 tmp;
-        Rect4* rp = GetWinRect(&tmp, c);
-        area.l = rp->l;
-        area.t = rp->t;
-        area.r = rp->r;
-        area.b = rp->b;
-        break;
-      }
-    }
-  }
-  if (up) {
-    if (area.t > win.t - (float)mScroll * mItemH) {
-      void* b = *(void**)((char*)this + 0x898);
-      Rect4* r = ((Rect4* (__thiscall*)(void*))VTSLOT81((char*)b + 4, 0x38))((char*)b + 4);
-      float v = ((win.t - area.t) - (r->b - r->t)) / mItemH;
-      int iv = SseFloorToInt(v);
-      idx = mScroll - iv;
-    }
-    if (mUpForce && !mUpUnneeded && !idx) {
-      idx = 1;
-      mUpUnneeded = true;
-    }
-  } else {
-    float top = mItemH + win.b;
-    float yb = area.b;
-    if (yb < (float)(mCount - mScroll - 1) * mItemH + top) {
-      void* b = *(void**)((char*)this + 0x89c);
-      Rect4* r = ((Rect4* (__thiscall*)(void*))VTSLOT81((char*)b + 4, 0x38))((char*)b + 4);
-      float v = ((yb - top) - (r->b - r->t)) / mItemH;
-      int iv = SseFloorToInt(v);
-      idx = mScroll + iv;
-    }
-    if (mDownForce && !mDownUnneeded && idx == mCount - 1) {
-      mDownUnneeded = true;
-      idx = idx - 1;
-    }
-  }
-  return idx;
-}
-
-// Real-class view of GetVisibleIndex (the byte-exact spelling lives on PopupMenu_s81b990 above).
-int cSPUIPopupMenuWin::GetVisibleIndex(bool up) {
-  int idx = up ? 0 : mNumItemChildren - 1;
-  IWindowOps* self = AsIWindow();
-  Rect4 win;
-  Rect4 area;
-  GetWinRect(&win, self);
-  GetMainWindowArea(&area);
-  if (mExtraField != 0) {
-    IWindowOps* c = self->GetParent();
-    while (c != 0) {
-      void** vt = *reinterpret_cast<void***>(c);
-      int id = reinterpret_cast<int (__thiscall*)(void*)>(vt[0x1c / 4])(c);
       if (id == mExtraField) {
         Rect4 tmp;
         Rect4* rp = GetWinRect(&tmp, c);
@@ -1106,32 +1034,31 @@ int cSPUIPopupMenuWin::GetVisibleIndex(bool up) {
         area.b = rp->b;
         break;
       }
-      c = c->GetParent();
     }
   }
   if (up) {
-    if (area.t > win.t - static_cast<float>(mCenteredItemIndex) * mMaxItemHeight) {
-      IWindowOps* b = reinterpret_cast<IWindowOps*>(mpUpButton);
-      Rect4* r = reinterpret_cast<Rect4*>(b->GetPhysicalArea());
+    if (area.t > win.t - (float)mScroll * mMaxItemHeight) {
+      void* b = *(void**)((char*)this + 0x898);
+      Rect4* r = ((Rect4* (__thiscall*)(void*))VTSLOT81((char*)b + 4, 0x38))((char*)b + 4);
       float v = ((win.t - area.t) - (r->b - r->t)) / mMaxItemHeight;
       int iv = SseFloorToInt(v);
-      idx = mCenteredItemIndex - iv;
+      idx = mScroll - iv;
     }
     if (mbF0 && !mbF2 && !idx) {
+      idx = 1;
       mbF2 = true;
-      return 1;
     }
   } else {
     float top = mMaxItemHeight + win.b;
     float yb = area.b;
-    if (yb < static_cast<float>(mNumItemChildren - mCenteredItemIndex - 1) * mMaxItemHeight + top) {
-      IWindowOps* b = reinterpret_cast<IWindowOps*>(mpDownButton);
-      Rect4* r = reinterpret_cast<Rect4*>(b->GetPhysicalArea());
+    if (yb < (float)(mCount - mScroll - 1) * mMaxItemHeight + top) {
+      void* b = *(void**)((char*)this + 0x89c);
+      Rect4* r = ((Rect4* (__thiscall*)(void*))VTSLOT81((char*)b + 4, 0x38))((char*)b + 4);
       float v = ((yb - top) - (r->b - r->t)) / mMaxItemHeight;
       int iv = SseFloorToInt(v);
-      idx = mCenteredItemIndex + iv;
+      idx = mScroll + iv;
     }
-    if (mbF1 && !mbF3 && idx == mNumItemChildren - 1) {
+    if (mbF1 && !mbF3 && idx == mCount - 1) {
       mbF3 = true;
       idx = idx - 1;
     }
@@ -1140,7 +1067,7 @@ int cSPUIPopupMenuWin::GetVisibleIndex(bool up) {
 }
 
 // @ 0x0081bbe0
-int PopupMenu_s81b990::GetItemIndexFromChar(wchar_t ch) {
+int cSPUIPopupMenuWin::GetItemIndexFromChar(wchar_t ch) {
   void* self = (char*)this + 4;
   int last = -1;
   int best = last;
@@ -1151,11 +1078,11 @@ int PopupMenu_s81b990::GetItemIndexFromChar(wchar_t ch) {
   while (it != end) {
     void* obj = (void*)(kWinChildPoolBase + (int)it);
     if (obj != 0) {
-      PopupMenu_s81b990* q = ((PopupMenu_s81b990* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058cf);
+      cSPUIPopupMenuItemWin* q = ((cSPUIPopupMenuItemWin* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058cf);
       if (q != 0) {
         wchar_t* s = ((wchar_t* (__thiscall*)(void*))VTSLOT81((char*)q + 4, 0x3c))((char*)q + 4);
         if (s != 0 && towlower(*s) == ch) {
-          last = q->mItemId;
+          last = q->mChildIndex;
           if (best == -1) best = last;
           if (last > mScroll) break;
         }
@@ -1169,7 +1096,7 @@ int PopupMenu_s81b990::GetItemIndexFromChar(wchar_t ch) {
 }
 
 // @ 0x0081be20
-bool PopupMenu_s81b990::OnKeyDown(int a, int b, int c) {
+bool cSPUIPopupMenuWin::OnKeyDown(int a, int b, int c) {
   if (a == 0 && b == 0x1b && c == 0) {
     void* w = this ? (char*)this + 4 : 0;
     void* self = (char*)this + 4;
@@ -1177,7 +1104,7 @@ bool PopupMenu_s81b990::OnKeyDown(int a, int b, int c) {
     if (((bool (__thiscall*)(void*, void*))VTSLOT81(mgr, 0x80))(mgr, w)) {
       Reset();
       HideMenuItems(false, true);
-      EndModal(self, 0, 0);
+      SPUIHelpers::EndModal((EA::UTFWin::IWindow *)self, 0, 0);
       void* p = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
       if (p != 0) {
         void* q = ((void* (__thiscall*)(void*, int))VTSLOT81(p, 0xc))(p, 0x4c058d5);
@@ -1189,34 +1116,6 @@ bool PopupMenu_s81b990::OnKeyDown(int a, int b, int c) {
     }
   }
   return BaseOnKeyDown(a, b, c);
-}
-
-int cSPUIPopupMenuWin::GetItemIndexFromChar(unsigned ch) {
-  IWindowOps* self = AsIWindow();
-  int last = -1;
-  int best = last;
-  void* it;
-  void* end;
-  self->ChildBegin(&it);
-  self->ChildEnd(&end);
-  while (it != end) {
-    IWindowOps* obj = static_cast<IWindowOps*>(ChildIterToWindow(it));
-    if (obj != 0) {
-      cSPUIPopupMenuItemWin* q = static_cast<cSPUIPopupMenuItemWin*>(obj->AsInterface(0x4c058cf));
-      if (q != 0) {
-        const wchar_t* s = reinterpret_cast<IWindowOps*>(&q->iWindow)->GetText();
-        if (s != 0 && towlower(*s) == ch) {
-          last = q->mChildIndex;
-          if (best == -1) best = last;
-          if (last > mCenteredItemIndex) break;
-        }
-      }
-    }
-    it = *static_cast<void**>(it);
-  }
-  int res = last;
-  if (last == mCenteredItemIndex || (best != -1 && mCenteredItemIndex > last)) res = best;
-  return res;
 }
 
 // @ 0x0081bce0
@@ -1304,11 +1203,11 @@ void cAutoPropertyBaseLink::Update(void* except) {
 }
 
 // @ 0x0081c030
-void PopupMenu_s81b990::CreateChildren() {
+void cSPUIPopupMenuWin::UpdateLayout() {
   void* mem = AllocAligned(0x20c, 4, "UI/Window", GetUIAllocator());
   PMWin_s81c030* win;
   if (mem) {
-    NewWindow_s81c030* r = ((NewWindow_s81c030*)mem)->Ctor();
+    WindowLayout* r = new (mem) WindowLayout;
     win = r ? (PMWin_s81c030*)r : 0;
   } else {
     win = 0;
@@ -1320,9 +1219,9 @@ void PopupMenu_s81b990::CreateChildren() {
   ((void (__thiscall*)(void*, void*))VTSLOT81((char*)this + 4, 0xd8))((char*)this + 4, mBgWin);
 
   mem = AllocAligned(0x8b0, 8, "UI/cSPUIPopupMenuScrollButton", GetUIAllocator());
-  ScrollBtnNew_s81c030* sb = mem ? ((ScrollBtnNew_s81c030*)mem)->Ctor() : 0;
+  cSPUIPopupMenuScrollButton* sb = mem ? static_cast<cSPUIPopupMenuScrollButton*>(mem)->Ctor() : 0;
   AssignRef(mUpBtn, sb);
-  ((ScrollBtnNew_s81c030*)mUpBtn)->mIsUp = true;
+  mpUpButton->mbUpDirection = true;
   if (mUpDrawable) {
     ((void (__thiscall*)(void*, void*))VTSLOT81((char*)mUpBtn + 4, 0xb0))((char*)mUpBtn + 4, mUpDrawable);
     ScrollPt pt;
@@ -1336,9 +1235,9 @@ void PopupMenu_s81b990::CreateChildren() {
   ((void (__thiscall*)(void*, void*))VTSLOT81((char*)this + 4, 0xd8))((char*)this + 4, p);
 
   mem = AllocAligned(0x8b0, 8, "UI/cSPUIPopupMenuScrollButton", GetUIAllocator());
-  sb = mem ? ((ScrollBtnNew_s81c030*)mem)->Ctor() : 0;
+  sb = mem ? static_cast<cSPUIPopupMenuScrollButton*>(mem)->Ctor() : 0;
   AssignRef(mDownBtn, sb);
-  ((ScrollBtnNew_s81c030*)mDownBtn)->mIsUp = false;
+  mpDownButton->mbUpDirection = false;
   if (mDownDrawable) {
     ((void (__thiscall*)(void*, void*))VTSLOT81((char*)mDownBtn + 4, 0xb0))((char*)mDownBtn + 4, mDownDrawable);
     ScrollPt pt;
@@ -1359,7 +1258,7 @@ void PopupMenu_s81b990::CreateChildren() {
 }
 
 // @ 0x0081c370
-void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
+void cSPUIPopupMenuWin::DisplayMenuItems(bool recurse) {
   void* self = (char*)this + 4;
   float h;
   void* par = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
@@ -1370,15 +1269,15 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
   } else {
     h = 0.0f;
   }
-  if (!mFlag8c5 && !mFlag8c4) {
+  if (!mbAutoSizeWidth && !mbWidthDirty) {
     Rect4* wr = ((Rect4* (__thiscall*)(void*))VTSLOT81(self, 0x38))(self);
-    mWidth = wr->r - wr->l;
+    mMaxItemWidth = wr->r - wr->l;
   }
   float left = ((WinSlots_s81c370*)self)->s48(Point2_s81c370(0.0f, 0.0f)).x;
   Rect4 rB;
   Rect4* area = GetMainWindowArea(&rB);
   float aw = area->r - area->l;
-  if (left + mWidth > aw) h -= (left + mWidth) - aw;
+  if (left + mMaxItemWidth > aw) h -= (left + mMaxItemWidth) - aw;
 
   int lo = GetVisibleIndex(true);
   int hi = GetVisibleIndex(false);
@@ -1390,7 +1289,7 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
     void* obj = (void*)(kWinChildPoolBase + (int)it);
     ((void (__thiscall*)(void*, int, int))VTSLOT81(obj, 0x7c))(obj, 1, 1);
     ItemWin_s81c370* a = ((ItemWin_s81c370* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058cf);
-    PopupMenu_s81b990* b = ((PopupMenu_s81b990* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058d5);
+    cSPUIPopupMenuWin* b = ((cSPUIPopupMenuWin* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058d5);
     if (a != 0 || b != 0) {
       ((void* (__thiscall*)(void*))VTSLOT81(obj, 0x38))(obj);
       int idx;
@@ -1399,11 +1298,11 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
       else
         idx = b->mSubSel;
       if (idx >= lo && idx <= hi) {
-        float ih = mItemH;
+        float ih = mMaxItemHeight;
         float top = (float)(idx - mScroll) * ih;
         rB.l = h;
         rB.t = top;
-        rB.r = h + mWidth;
+        rB.r = h + mMaxItemWidth;
         rB.b = ih + top;
         ((void (__thiscall*)(void*, Rect4*))VTSLOT81(obj, 0x6c))(obj, &rB);
       } else {
@@ -1411,10 +1310,10 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
       }
       if (b != 0 && recurse && idx == mSelected) {
         int sel = b->mSelected;
-        b->mUpForce = false;
-        b->mDownForce = false;
-        b->mUpUnneeded = false;
-        b->mDownUnneeded = false;
+        b->mbF0 = false;
+        b->mbF1 = false;
+        b->mbF2 = false;
+        b->mbF3 = false;
         b->mScroll = sel;
         b->DisplayMenuItems(true);
       }
@@ -1424,38 +1323,38 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
 
   if (mUpBtn != 0) {
     void* p = ((void* (__thiscall*)(void*))VTSLOT81((char*)mUpBtn + 0x20c, 0x10))((char*)mUpBtn + 0x20c);
-    if (!mUpForce && lo == 0) {
+    if (!mbF0 && lo == 0) {
       ((void (__thiscall*)(void*, int, int))VTSLOT81(p, 0x7c))(p, 1, 0);
     } else {
-      float t = (float)(mScroll - lo + 1) * mItemH * -1.0f;
+      float t = (float)(mScroll - lo + 1) * mMaxItemHeight * -1.0f;
       Rect4* pr = ((Rect4* (__thiscall*)(void*))VTSLOT81(p, 0x38))(p);
       float w2 = pr->r - pr->l;
-      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mWidth - w2) * 0.5f + h, t);
-      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mUpUnneeded && lo == 0));
+      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mMaxItemWidth - w2) * 0.5f + h, t);
+      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mbF2 && lo == 0));
     }
   }
   if (mDownBtn != 0) {
     void* p = ((void* (__thiscall*)(void*))VTSLOT81((char*)mDownBtn + 0x20c, 0x10))((char*)mDownBtn + 0x20c);
-    if (!mDownForce && hi == mCount - 1) {
+    if (!mbF1 && hi == mCount - 1) {
       ((void (__thiscall*)(void*, int, int))VTSLOT81(p, 0x7c))(p, 1, 0);
     } else {
       Rect4* pr = ((Rect4* (__thiscall*)(void*))VTSLOT81(p, 0x38))(p);
       float w2 = pr->r - pr->l;
-      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mWidth - w2) * 0.5f + h, (float)(hi - mScroll + 1) * mItemH);
-      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mDownUnneeded && hi == mCount - 1));
+      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mMaxItemWidth - w2) * 0.5f + h, (float)(hi - mScroll + 1) * mMaxItemHeight);
+      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mbF3 && hi == mCount - 1));
     }
   }
   if (mBgWin != 0) {
-    float y1 = (float)(lo - mScroll) * mItemH - g_164dd7c;
-    float y2 = (float)(hi - lo + 1) * mItemH + g_164dd7c * 2.0f;
+    float y1 = (float)(lo - mScroll) * mMaxItemHeight - g_164dd7c;
+    float y2 = (float)(hi - lo + 1) * mMaxItemHeight + g_164dd7c * 2.0f;
     if (((unsigned char (__thiscall*)(void*))VTSLOT81((char*)mUpBtn + 4, 0x28))((char*)mUpBtn + 4) & 1) {
-      y1 = y1 - mItemH;
-      y2 = mItemH + y2;
+      y1 = y1 - mMaxItemHeight;
+      y2 = mMaxItemHeight + y2;
     }
     if (((unsigned char (__thiscall*)(void*))VTSLOT81((char*)mDownBtn + 4, 0x28))((char*)mDownBtn + 4) & 1) {
-      y2 = mItemH + y2;
+      y2 = mMaxItemHeight + y2;
     }
-    ((void (__thiscall*)(void*, float, float))VTSLOT81(mBgWin, 0x68))(mBgWin, mWidth, y2);
+    ((void (__thiscall*)(void*, float, float))VTSLOT81(mBgWin, 0x68))(mBgWin, mMaxItemWidth, y2);
     ((void (__thiscall*)(void*, float, float))VTSLOT81(mBgWin, 0x64))(mBgWin, h, y1);
     ((void (__thiscall*)(void*, void*))VTSLOT81(self, 0xec))(self, mBgWin);
   }
@@ -1463,7 +1362,7 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
   if (!((bool (__thiscall*)(void*, void*))VTSLOT81(mgr, 0x80))(mgr, self)) {
     void* q = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
     if (!IsPopupMenuWin(q))
-      BeginModal(self, 0, 0);
+      SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)self, 0, 0);
   }
   ShowMsg_s81c370 msg;
   msg.id = 0x685a2b9;
@@ -1483,7 +1382,7 @@ char cSPUIPopupMenuItemWin::OnMouseUp(float a1, float a2, int a3, int a4) {
   IWindowOps* self = reinterpret_cast<IWindowOps*>(&iWindow);
   if (IWindowOps* parent = self->GetParent()) {
     if (cSPUIPopupMenuWin* menu = static_cast<cSPUIPopupMenuWin*>(parent->AsInterface(0x4c058d5))) {
-      menu->OnMenuItemSelected2(0, this);
+      menu->OnMenuItemSelected(0, this);
     }
   }
   char r = WinButtonOnMouseUp(a1, a2, a3, a4);
@@ -1511,7 +1410,7 @@ void cSPUIPopupMenuWin::OnAttach() {
     old->Release();
   }
   if (pm->GetProperty(0x5c770db7, &mpPropList)) {
-    kPopupMenuCopyHelper.DoCopy(mpPropList);
+    kPopupMenuCopyHelper.Notify(asRealPtr<SP::cPropertyList*>(mpPropList));
   }
 }
 
@@ -1532,7 +1431,7 @@ void cSPUIPopupMenuWin::OnMouseUp(float x, float y, int c, int d) {
       cSPUIPopupMenuBase* menu = static_cast<cSPUIPopupMenuBase*>(parent->AsInterface(0x4c058d5));
       if (inside) {
         if (menu != 0) reinterpret_cast<cAutoPropertyBaseLink*>(menu)->Update(this);
-        SelectItem(1);
+        DisplayMenuItems(true);
       } else {
         HideMenuItems(0, 1);
         SPUIHelpers::EndModal(asRealPtr<EA::UTFWin::IWindow*>(self), 0, false);
@@ -1574,7 +1473,7 @@ void cSPUIPopupMenuWin::OnChar(int a, unsigned b) {
     mbF0 = false;
     mbF1 = false;
     mCenteredItemIndex = idx;
-    SelectItem(0);
+    DisplayMenuItems(false);
   }
   BaseOnChar(a, b);
 }
@@ -1591,12 +1490,12 @@ void cSPUIPopupMenuWin::OnScrollButtonClicked(char down, bool p3) {
       mCenteredItemIndex--;
       _ReadWriteBarrier();
       mbF3 = false;
-      SelectItem(0);
+      DisplayMenuItems(false);
       return;
     }
     mCenteredItemIndex++;
     mbF2 = false;
-    SelectItem(0);
+    DisplayMenuItems(false);
   }
 }
 
@@ -1610,7 +1509,7 @@ void cSPUIPopupMenuWin::ResetMenu() {
       AsIWindow()->ChildRemove(c ? c->AsIWindowPtr() : 0);
     } while (h->prev != h);
   }
-  AsIWindow()->SetText(&kEmptyWString);
+  AsIWindow()->SetText(((int*)kEmptyString16));
   UpdateLayout();
   mNumItemChildren = 0;
   mSelectedItemIndex = 0;
@@ -1626,7 +1525,7 @@ void cSPUIPopupMenuScrollButton::ScrollButtonSelected(bool arg) {
   cSPUIPopupMenuWin* menu = static_cast<cSPUIPopupMenuWin*>(parent->AsInterface(0x4c058d5));
   if (menu == 0) return;
   menu->OnScrollButtonClicked(mbUpDirection, arg);
-  mTimer.SetTimeLimit(kDefaultScrollTimeLimit, 1);
+  mTimer.SetTimeLimit(kDefaultScrollTimeLimit, true);
 }
 
 // @ 0x0081cdb0
@@ -1663,7 +1562,7 @@ unsigned char cSPUIPopupMenuScrollButton::OnTick() {
   if (mbAutoScrolling) {
     long long now;
     QueryPerformanceCounter(&now);
-    if (mTimer.EndTime() - now < 0) {
+    if (static_cast<long long>(mTimer.mnEndTime) - now < 0) {
       ScrollButtonSelected(false);
     }
   }
@@ -1673,69 +1572,74 @@ unsigned char cSPUIPopupMenuScrollButton::OnTick() {
   return r;
 }
 
-extern "C" unsigned char g_013c07b0[];
+extern "C" void __cdecl g_013c07b0();
 extern "C" unsigned char g_014194ac[];
 extern "C" unsigned char g_01419848[];
-extern "C" unsigned char g_01546030[];
 extern "C" unsigned char g_0164dd80[];
 extern "C" unsigned char g_0164dd84[];
 extern "C" unsigned char g_0164dd88[];
-extern "C" unsigned char g_0164dd8c[];
-extern "C" int __cdecl FUN_00932e80(...);
-extern "C" int __cdecl FUN_011e07ef(...);
+#include <stdlib.h>
 
 // @ 0x012fc210
 extern "C" void __cdecl FUN_012fc210(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01419848), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01419848)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_0164dd84 = (int)(t1003);
-    t1004 = (int)((int)(*(int*)g_01546030));
+    t1004 = (int)((int)(kPopupMenuCopyHelper.mpFirst));
     *(int*)g_0164dd88 = (int)(t1004);
-    *(int*)g_01546030 = (int)((int)g_0164dd80);
+    kPopupMenuCopyHelper.mpFirst = (int)((int)g_0164dd80);
     *(int*)g_0164dd80 = (int)((int)g_014194ac);
-    *(int*)g_0164dd8c = (int)((int)250);
-    FUN_011e07ef((unsigned int)((int)g_013c07b0));
+    kDefaultScrollTimeLimit = 250;
+    atexit(g_013c07b0);
     return;
 }
 
-extern "C" unsigned char g_013c07c0[];
+extern "C" void __cdecl g_013c07c0();
 extern "C" unsigned char g_01419868[];
 extern "C" unsigned char g_0164dd90[];
 extern "C" unsigned char g_0164dd94[];
 extern "C" unsigned char g_0164dd98[];
-extern "C" unsigned char g_0164dd9c[];
 
 // @ 0x012fc260
 extern "C" void __cdecl FUN_012fc260(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01419868), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01419868)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_0164dd94 = (int)(t1003);
-    t1004 = (int)((int)(*(int*)g_01546030));
+    t1004 = (int)((int)(kPopupMenuCopyHelper.mpFirst));
     *(int*)g_0164dd98 = (int)(t1004);
-    *(int*)g_01546030 = (int)((int)g_0164dd90);
+    kPopupMenuCopyHelper.mpFirst = (int)((int)g_0164dd90);
     *(int*)g_0164dd90 = (int)((int)g_014194ac);
-    *(int*)g_0164dd9c = (int)((int)5);
-    FUN_011e07ef((unsigned int)((int)g_013c07c0));
+    kScrollWheelCount = 5;
+    atexit(g_013c07c0);
     return;
 }
 
 // @ 0x012fc2b0
 void init_1546064() {
-  *reinterpret_cast<int*>(kPropGroupHeader) = 1;
-  *reinterpret_cast<int*>(kPropGroupCount) = 0;
-  *reinterpret_cast<void**>(kPropInfo0Vtbl) = static_cast<void*>(kPropInfoVtbl);
-  *reinterpret_cast<int*>(kPropInfo0Id) = 0x4c9a86d;
-  *reinterpret_cast<short*>(kPropInfo0Type) = 0x13;
-  *reinterpret_cast<int*>(kPropInfo0Offset) = 0x88c;
-  *reinterpret_cast<int*>(kPropInfo0Flags) = 1;
-  *reinterpret_cast<int*>(kPropInfo0Reserved) = 0;
-  *reinterpret_cast<void**>(kPropInfo1Vtbl) = static_cast<void*>(kPropInfoVtbl);
-  *reinterpret_cast<int*>(kPropInfo1Id) = 0x4c9a86e;
-  *reinterpret_cast<short*>(kPropInfo1Type) = 0x13;
-  *reinterpret_cast<int*>(kPropInfo1Offset) = 0x890;
-  *reinterpret_cast<int*>(kPropInfo1Flags) = 1;
+  sPopupMenuPropTable.mHeader = 1;
+  sPopupMenuPropTable.mCount = 0;
+  sPopupMenuPropTable.mEntries[0].mpVtbl = static_cast<void*>(kPropInfoVtbl);
+  sPopupMenuPropTable.mEntries[0].mId = 0x4c9a86d;
+  sPopupMenuPropTable.mEntries[0].mType = 0x13;
+  sPopupMenuPropTable.mEntries[0].mOffset = 0x88c;
+  sPopupMenuPropTable.mEntries[0].mFlags = 1;
+  sPopupMenuPropTable.mEntries[0].mReserved = 0;
+  sPopupMenuPropTable.mEntries[1].mpVtbl = static_cast<void*>(kPropInfoVtbl);
+  sPopupMenuPropTable.mEntries[1].mId = 0x4c9a86e;
+  sPopupMenuPropTable.mEntries[1].mType = 0x13;
+  sPopupMenuPropTable.mEntries[1].mOffset = 0x890;
+  sPopupMenuPropTable.mEntries[1].mFlags = 1;
 }
+
+// Globals this file owns
+float g_164dd7c;   // 0x0164dd7c
+extern "C" unsigned char g_0164dd80[4] = {0};   // 0x0164dd80
+extern "C" unsigned char g_0164dd84[4] = {0};   // 0x0164dd84
+extern "C" unsigned char g_0164dd88[4] = {0};   // 0x0164dd88
+extern "C" unsigned char g_0164dd90[4] = {0};   // 0x0164dd90
+extern "C" unsigned char g_0164dd94[4] = {0};   // 0x0164dd94
+extern "C" unsigned char g_0164dd98[4] = {0};   // 0x0164dd98

@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/Parser.cpp -- EA::ArgScript::cParser and built-in commands/functions.
 // Object file: UTFSpore_Win32/Parser.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
@@ -19,6 +20,15 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+extern wchar_t gEmptyString16[];
+void operator delete[](void*);
+extern "C" char const kEastlAllocFile[];
+struct BasicString { BasicString* assign(const char* first, const char* last); };      // 0x00454cb0
+struct Str8 { void resize(unsigned int n); };                                          // 0x00478930
+struct PackStr { void Insert(char* pos, const char* first, const char* last); };        // 0x0068c9e0
+struct SpUIntVector { void DoInsertValue(unsigned int* pos, const unsigned int& v); }; // 0x004558a0
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace eastl { int Compare(char const *, char const *, unsigned int); }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
 
@@ -34,16 +44,13 @@ __declspec(dllimport) char* __cdecl fgets(char* buf, int n, void* f);
 __declspec(dllimport) int   __cdecl fclose(void* f);
 struct FileStatus { int mData[12]; };
 __declspec(dllimport) int   __cdecl _stat64i32(const char*, FileStatus*);
-void*    __cdecl memcpy(void*, const void*, unsigned);
 unsigned __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 int      __cdecl strcmp(const char*, const char*);
 #pragma intrinsic(strcmp)
 
-void* __cdecl ByteCopy(void* dst, const void* src, unsigned n);                      // 0x011e0744
 char* __cdecl SearchBytes(const char* first, const char* last,
                           const char* pfirst, const char* plast);                    // 0x00609d90
-int   __cdecl CompareBytes(const char* a, const char* b, unsigned n);                // 0x005f7870
 extern char gTrueLiteral[];                                                          // 0x013fc77c ("true")
 extern char gFalseLiteral[];                                                         // 0x013fc778 ("false")
 }
@@ -57,9 +64,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) throw() {}
 
 extern "C" char g_141b18c[];              // 0x0141b18c ("ArgScript")
-extern const char kEastlAllocatorFile[];  // 0x013ebb38 (kEastlAllocatorFile)
 
-extern char gEmptyStr[2];           // 0x01667bac: eastl::gEmptyString16 / shared empty string
 extern char gEmptyStrAlt[1];        // 0x01667bad
 extern char gCurrentDirBegin[1];    // 0x0141b840 ("./")
 extern char gCurrentDirEnd[1];      // 0x0141b842
@@ -67,20 +72,19 @@ extern char gNewline[1];            // 0x01401b70 ("\n")
 extern "C" char g_TI_cError;  // 0x014f9174
 extern void* gEmptyBucketArray[1];  // 0x0154df28
 
+__forceinline char* EmptyString() { return (char*)gEmptyString16; }
+
 static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 bool     __cdecl String8Equals(const void* a, const void* b);                        // 0x00554fb0
-void     __cdecl Sprintf(void* out, const char* fmt, ...);                           // 0x00840c20
+extern "C" void __cdecl Sprintf(void* out, const char* fmt, ...) throw(...);          // 0x00840c20
 void     __cdecl Output(void* pOut, const char* fmt, ...);                           // 0x00841000
-bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
-void     __cdecl ConstructError(void* pBuf, const char* fmt, ...);                   // 0x0052df30
+namespace EA { namespace Text { bool __cdecl WildcardMatch(const char* pStr, const char* pPattern, bool bCase); } } // 0x0093d5d0
+extern "C" int* __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...) throw(...); // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
-void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
-                            const char* pFile, int line);                            // 0x00f473a0
-void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
 void*    __cdecl LogAppend(void* pDst, const char* pSrc);                            // 0x0061dea0
-bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
+extern "C" bool __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth) throw(...); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
 
 inline unsigned CharStrlen(const char* p)
@@ -108,9 +112,9 @@ namespace eastl {
 struct cString8 : public basic_string<char, allocator> {
     cString8()
     {
-        mpBegin = gEmptyStr;
-        mpEnd = gEmptyStr;
-        mpCapacity = gEmptyStr + 1;
+        mpBegin = EmptyString();
+        mpEnd = EmptyString();
+        mpCapacity = EmptyString() + 1;
     }
 
     __forceinline cString8(const char* b, const char* e)
@@ -123,8 +127,8 @@ struct cString8 : public basic_string<char, allocator> {
             d = static_cast<char*>(operator new(cap, "ArgScript", 0, 0, kAllocFile, 0xd1));
             c = d + cap;
         } else {
-            d = gEmptyStr;
-            c = gEmptyStr + 1;
+            d = EmptyString();
+            c = EmptyString() + 1;
         }
         mpBegin = d;
         mpCapacity = c;
@@ -150,12 +154,12 @@ struct cString8 : public basic_string<char, allocator> {
             n = static_cast<unsigned>(e - b);
         }
         if (n + 1 > 1) {
-            p = static_cast<char*>(EAAllocate(n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            p = static_cast<char*>(operator new[](n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = p + n + 1;
             mpBegin = p;
         } else {
-            p = gEmptyStr;
-            mpCapacity = gEmptyStr + 1;
+            p = EmptyString();
+            mpCapacity = EmptyString() + 1;
             mpBegin = p;
         }
         char* d = p;
@@ -177,7 +181,7 @@ struct cString8 : public basic_string<char, allocator> {
     {
         unsigned n = CharStrlenBase(p);
         AllocateSelf(n + 1);
-        ByteCopy(mpBegin, p, n);
+        memcpy(mpBegin, p, n);
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
@@ -186,18 +190,18 @@ struct cString8 : public basic_string<char, allocator> {
                                                                  const char* pSourceEnd,
                                                                  char* pDestination)
     {
-        ByteCopy(pDestination, pSource, static_cast<unsigned>(pSourceEnd - pSource));
+        memcpy(pDestination, pSource, static_cast<unsigned>(pSourceEnd - pSource));
         return pDestination + (pSourceEnd - pSource);
     }
 
     __forceinline void AllocateSelfInline(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
-            mpBegin = gEmptyStr;
-            mpCapacity = gEmptyStr + 1;
+            mpBegin = EmptyString();
+            mpCapacity = EmptyString() + 1;
         }
     }
 
@@ -264,11 +268,11 @@ struct cString8 : public basic_string<char, allocator> {
     void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
-            mpBegin = gEmptyStr;
-            mpCapacity = gEmptyStr + 1;
+            mpBegin = EmptyString();
+            mpCapacity = EmptyString() + 1;
         }
     }
 
@@ -283,18 +287,21 @@ struct cString8 : public basic_string<char, allocator> {
         const int n1 = static_cast<int>(pEnd1 - pBegin1);
         const int n2 = static_cast<int>(pEnd2 - pBegin2);
         const int nMin = eastl_min(n1, n2);
-        const int nResult = CompareBytes(pBegin1, pBegin2, static_cast<unsigned>(nMin));
+        const int nResult = eastl::Compare(pBegin1, pBegin2, static_cast<unsigned>(nMin));
         return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
     }
-    int  compare(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
-    int  compare(const char* s) const;                               // 0x005f79e0
+    int  comparei(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
+    int  comparei(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
     unsigned find(char c, unsigned pos) const;                       // 0x00607580
     int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
-    void resize(unsigned n);                                         // 0x00478930
-    void InsertRange(char* pDst, const char* first, const char* last);
+    __forceinline void resize(unsigned n) { reinterpret_cast<Str8*>(this)->resize(n); }  // 0x00478930
+    __forceinline void InsertRange(char* pDst, const char* first, const char* last)      // 0x0068c9e0
+    {
+        reinterpret_cast<PackStr*>(this)->Insert(pDst, first, last);
+    }
     cString8& insert(unsigned pos, const cString8& s);               // 0x00842760
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
 
@@ -314,7 +321,10 @@ struct cString8 : public basic_string<char, allocator> {
 struct cCopyString8 : public basic_string<char, allocator> {
     cCopyString8(const cString8& x);                                 // 0x0057cb10
     cCopyString8& append(const char* first, const char* last);       // 0x00455d60
-    cCopyString8& assign(const char* first, const char* last);       // 0x00454cb0
+    __forceinline BasicString *assign(char const *first, char const *last)          // 0x00454cb0
+    {
+        return reinterpret_cast<BasicString*>(this)->assign(first, last);
+    }
     ~cCopyString8()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -329,7 +339,7 @@ inline void MakeRangeString(cString8* pOut, const char* first, const char* last)
 {
     unsigned n = static_cast<unsigned>(last - first);
     pOut->AllocateSelf(n + 1);
-    ByteCopy(pOut->mpBegin, first, n);
+    memcpy(pOut->mpBegin, first, n);
     pOut->mpEnd = pOut->mpBegin + n;
     pOut->mpBegin[n] = 0;
 }
@@ -347,6 +357,13 @@ struct cVector : public VectorBase<T, allocator> {
             DoInsertValue(this->mpEnd, v);
     }
 };
+
+template <>
+__forceinline void cVector<int>::DoInsertValue(int* pos, const int& v)                   // 0x004558a0
+{
+    reinterpret_cast<SpUIntVector*>(this)->DoInsertValue(reinterpret_cast<unsigned int*>(pos),
+                                                         reinterpret_cast<const unsigned int&>(v));
+}
 
 template <typename T>
 struct cOwningVector : public VectorBase<T, allocator> {
@@ -394,7 +411,9 @@ struct cFixedBoolVector {
 
     void DoInsertValue(bool* pPosition, const bool* pValue);         // 0x00843bc0
 
-    void push_back(bool v)
+    bool empty() const { return mpBegin == mpEnd; }
+    bool& back() { return mpEnd[-1]; }
+    void push_back(const bool& v)
     {
         bool* p = mpEnd;
         if (p < mpCapacity) {
@@ -524,7 +543,7 @@ struct cHashtableBase {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1)
-            PoolFree(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 
     void DoFreeNodes(void** pBucketArray, unsigned nBucketCount);
@@ -552,7 +571,8 @@ struct cParserExpression : public cExpression {
     void EvalExpectCharPtr(const char** p, char c);                  // 0x0083d240
 };
 
-void MakeCaseInsensitive(const char* s, cString8* out);              // 0x00840cc0
+extern "C" void __cdecl MakeCaseInsensitiveChars(const char* pText, void* pOut) throw(...); // 0x00840cc0
+__forceinline void MakeCaseInsensitive(const char* s, cString8* out) { MakeCaseInsensitiveChars(s, out); }
 
 struct cMacroLine { int offset; int line; };
 
@@ -606,63 +626,63 @@ struct cMacroRefPtr {
 // Retail cIParser interface (vtable 0x0141c930): ParseFileNoThrow 0x00841220 is slot 18 (+0x48) and
 // ParseStreamNoThrow 0x00841290 is slot 19 (+0x4c), as in EA/ArgScript/cIParser.h.
 struct cRetailIParser {
-    virtual int AddRef();                                                            // +0x00
-    virtual int Release();                                                           // +0x04
-    virtual bool Init();                                                             // +0x08
-    virtual bool Shutdown();                                                         // +0x0c
-    virtual void SetState(cState* pState);                                           // +0x10
-    virtual void RegisterCommand(const char* pName, cICommand* pCommand);            // +0x14
-    virtual bool UnregisterCommand(cICommand* pCommand);                             // +0x18
-    virtual bool UnregisterCommand(const char* pName);                               // +0x1c
-    virtual cICommand* Command(const char* pName) const;                             // +0x20
-    virtual void SetFlag(cIParser::tFlag flag, bool value);                          // +0x24
-    virtual void SetMinMaxVersion(int nMin, int nMax);                               // +0x28
-    virtual int Version() const;                                                     // +0x2c
-    virtual void ParseBegin();                                                       // +0x30
-    virtual int ParseEnd(bool bUnwind);                                              // +0x34
-    virtual void ParseFile(const char* pPath);                                       // +0x38
-    virtual void ParseStream(EA::IO::IStream* pStream);                              // +0x3c
-    virtual void ParseCommand(const char* pCommand);                                 // +0x40
-    virtual void InstantiateMacro(const char* pName, cArguments* pArgs);             // +0x44
-    virtual bool ParseFileNoThrow(const char* pPath);                                // +0x48
-    virtual bool ParseStreamNoThrow(EA::IO::IStream* pStream);                       // +0x4c
-    virtual bool ParseCommandNoThrow(const char* pCommand);                          // +0x50
-    virtual bool InstantiateMacroNoThrow(const char* pName, cArguments* pArgs);      // +0x54
-    virtual const char* LastErrorString() const;                                     // +0x58
-    virtual const char* LineLocationInfo();                                          // +0x5c
-    virtual void GetLineLocationInfo(cString8* pInfo, int* pLine) const;             // +0x60
-    virtual bool CommandExists(const char* pName) const;                             // +0x64
-    virtual bool DefinitionExists(const char* pName) const;                          // +0x68
-    virtual void SetVariable(const char* pName, const char* pValue);                 // +0x6c
-    virtual const char* Variable(const char* pName) const;                           // +0x70
-    virtual void SetGlobalVariable(const char* pName, const char* pValue);           // +0x74
-    virtual void SetGlobalVariableSet(cIGlobalVariableSet* pSet);                    // +0x78
-    virtual void PushNamespace(const char* pName);                                   // +0x7c
-    virtual void PopNamespace();                                                     // +0x80
-    virtual void PurgeNamespace(const char* pName);                                  // +0x84
-    virtual const char* CurrentScope() const;                                        // +0x88
-    virtual void StartBlock(cIBlockCommand* pCommand);                               // +0x8c
-    virtual void StartMetaBlock(cIMetaCommand* pCommand, const char* pEndName);      // +0x90
-    virtual bool ParseBool(const char* pText) const;                                 // +0x94
-    virtual double ParseFloat(const char* pText) const;                              // +0x98
-    virtual int ParseInt(const char* pText) const;                                   // +0x9c
-    virtual unsigned ParseUint(const char* pText) const;                             // +0xa0
-    virtual float* ParseVector2(float* pOut, const char* pText);                     // +0xa4
-    virtual float* ParseVector3(float* pOut, const char* pText);                     // +0xa8
-    virtual float* ParseVector4(float* pOut, const char* pText);                     // +0xac
-    virtual float* ParseRGB(float* pOut, const char* pText);                         // +0xb0
-    virtual float* ParseRGBA(float* pOut, const char* pText);                        // +0xb4
-    virtual cExpression& Expression();                                               // +0xb8
-    virtual void SetOutStream(EA::IO::IStream* pStream);                             // +0xbc
-    virtual void SetTraceStream(EA::IO::IStream* pStream);                           // +0xc0
-    virtual EA::IO::IStream* OutStream() const;                                      // +0xc4
-    virtual EA::IO::IStream* TraceStream() const;                                    // +0xc8
+    virtual int AddRef() = 0;                                                            // +0x00
+    virtual int Release() = 0;                                                           // +0x04
+    virtual bool Init() = 0;                                                             // +0x08
+    virtual bool Shutdown() = 0;                                                         // +0x0c
+    virtual void SetState(cState* pState) = 0;                                           // +0x10
+    virtual void RegisterCommand(const char* pName, cICommand* pCommand) = 0;            // +0x14
+    virtual bool UnregisterCommand(cICommand* pCommand) = 0;                             // +0x18
+    virtual bool UnregisterCommand(const char* pName) = 0;                               // +0x1c
+    virtual cICommand* Command(const char* pName) const = 0;                             // +0x20
+    virtual void SetFlag(cIParser::tFlag flag, bool value) = 0;                          // +0x24
+    virtual void SetMinMaxVersion(int nMin, int nMax) = 0;                               // +0x28
+    virtual int Version() const = 0;                                                     // +0x2c
+    virtual void ParseBegin() = 0;                                                       // +0x30
+    virtual int ParseEnd(bool bUnwind) = 0;                                              // +0x34
+    virtual void ParseFile(const char* pPath) = 0;                                       // +0x38
+    virtual void ParseStream(EA::IO::IStream* pStream) = 0;                              // +0x3c
+    virtual void ParseCommand(const char* pCommand) = 0;                                 // +0x40
+    virtual void InstantiateMacro(const char* pName, cArguments* pArgs) = 0;             // +0x44
+    virtual bool ParseFileNoThrow(const char* pPath) = 0;                                // +0x48
+    virtual bool ParseStreamNoThrow(EA::IO::IStream* pStream) = 0;                       // +0x4c
+    virtual bool ParseCommandNoThrow(const char* pCommand) = 0;                          // +0x50
+    virtual bool InstantiateMacroNoThrow(const char* pName, cArguments* pArgs) = 0;      // +0x54
+    virtual const char* LastErrorString() const = 0;                                     // +0x58
+    virtual const char* LineLocationInfo() = 0;                                          // +0x5c
+    virtual void GetLineLocationInfo(cString8* pInfo, int* pLine) const = 0;             // +0x60
+    virtual bool CommandExists(const char* pName) const = 0;                             // +0x64
+    virtual bool DefinitionExists(const char* pName) const = 0;                          // +0x68
+    virtual void SetVariable(const char* pName, const char* pValue) = 0;                 // +0x6c
+    virtual const char* Variable(const char* pName) const = 0;                           // +0x70
+    virtual void SetGlobalVariable(const char* pName, const char* pValue) = 0;           // +0x74
+    virtual void SetGlobalVariableSet(cIGlobalVariableSet* pSet) = 0;                    // +0x78
+    virtual void PushNamespace(const char* pName) = 0;                                   // +0x7c
+    virtual void PopNamespace() = 0;                                                     // +0x80
+    virtual void PurgeNamespace(const char* pName) = 0;                                  // +0x84
+    virtual const char* CurrentScope() const = 0;                                        // +0x88
+    virtual void StartBlock(cIBlockCommand* pCommand) = 0;                               // +0x8c
+    virtual void StartMetaBlock(cIMetaCommand* pCommand, const char* pEndName) = 0;      // +0x90
+    virtual bool ParseBool(const char* pText) const = 0;                                 // +0x94
+    virtual double ParseFloat(const char* pText) const = 0;                              // +0x98
+    virtual int ParseInt(const char* pText) const = 0;                                   // +0x9c
+    virtual unsigned ParseUint(const char* pText) const = 0;                             // +0xa0
+    virtual float* ParseVector2(float* pOut, const char* pText) = 0;                     // +0xa4
+    virtual float* ParseVector3(float* pOut, const char* pText) = 0;                     // +0xa8
+    virtual float* ParseVector4(float* pOut, const char* pText) = 0;                     // +0xac
+    virtual float* ParseRGB(float* pOut, const char* pText) = 0;                         // +0xb0
+    virtual float* ParseRGBA(float* pOut, const char* pText) = 0;                        // +0xb4
+    virtual cExpression& Expression() = 0;                                               // +0xb8
+    virtual void SetOutStream(EA::IO::IStream* pStream) = 0;                             // +0xbc
+    virtual void SetTraceStream(EA::IO::IStream* pStream) = 0;                           // +0xc0
+    virtual EA::IO::IStream* OutStream() const = 0;                                      // +0xc4
+    virtual EA::IO::IStream* TraceStream() const = 0;                                    // +0xc8
 };
 
 struct cIMetaCommand : public cICommand {
-    virtual bool Parse(const cString8& line);                                        // +0x14
-    virtual void EndMeta(bool bUnwind);                                              // +0x18
-    virtual bool MatchName(const char* pName);                                       // +0x1c
+    virtual bool Parse(const cString8& line) = 0;                                        // +0x14
+    virtual void EndMeta(bool bUnwind) = 0;                                              // +0x18
+    virtual bool MatchName(const char* pName) = 0;                                       // +0x1c
 };
 
 struct cMetaCommandBase : public cIMetaCommand {
@@ -671,7 +691,7 @@ struct cMetaCommandBase : public cIMetaCommand {
 
     cMetaCommandBase();                                                              // 0x0083c840
     virtual ~cMetaCommandBase();                                                     // 0x0083c7c0
-    virtual void OnRegister(cIParser* pParser, cState* pState);                      // 0x0083c7f0
+    virtual void OnRegister(cIParser* pParser, cState* pState) = 0;                      // 0x0083c7f0
 };
 
 struct cRetailCommandBase : public cICommand {
@@ -689,13 +709,16 @@ struct cBlockCommandBase : public cIBlockCommand {
 // c2force-locked string8 type for 0x008454e0 (equivalent/008454e0.c2force hardcodes its mangled name).
 struct string8_s0084_5370 : public eastl::basic_string<char, eastl::allocator> {};
 
-struct PairB {
-    cString8 mKey;                // +0x00
-    cICommand* mpObject;          // +0x10
-    ~PairB();                     // 0x0067e830
+}}  // namespace EA::ArgScript
+struct PairBObj {
+    eastl::cString8 mKey;                // +0x00
+    EA::ArgScript::cICommand* mpObject;          // +0x10
+    ~PairBObj();                     // 0x0067e830
 };
 
-struct CommandNode : public PairB {
+namespace EA { namespace ArgScript {
+
+struct CommandNode : public PairBObj {
     CommandNode* mpNext;          // +0x14
 };
 
@@ -706,9 +729,13 @@ struct cFlatString8 {
     char* mpCapacity;
     eastl::allocator mAllocator;
 
-    cFlatString8() { mpBegin = gEmptyStr; mpEnd = gEmptyStr; mpCapacity = gEmptyStr + 1; }
+    cFlatString8() { mpBegin = EmptyString(); mpEnd = EmptyString(); mpCapacity = EmptyString() + 1; }
     ~cFlatString8() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
-    cFlatString8& assign(const char* first, const char* last);                       // 0x00454cb0
+    __forceinline cFlatString8& assign(const char* first, const char* last)          // 0x00454cb0
+    {
+        reinterpret_cast<BasicString*>(this)->assign(first, last);
+        return *this;
+    }
 };
 
 struct PairSS {
@@ -740,7 +767,7 @@ struct CmdIter {
     }
 };
 
-struct CommandMap {
+struct CmdHashTable {
     uint32_t mFunctors;           // +0x00
     CommandNode** mpBucketArray;  // +0x04
     uint32_t mnBucketCount;       // +0x08
@@ -748,7 +775,7 @@ struct CommandMap {
     eastl::prime_rehash_policy mRehashPolicy; // +0x10
     eastl::allocator mAllocator;  // +0x1c
 
-    CommandMap()
+    CmdHashTable()
     {
         mRehashPolicy.mfMaxLoadFactor = 1.0f;
         float* const growth = &mRehashPolicy.mfGrowthFactor;
@@ -759,7 +786,7 @@ struct CommandMap {
         mRehashPolicy.mnNextResize = 0;
     }
 
-    ~CommandMap()
+    ~CmdHashTable()
     {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         uint32_t n = mnBucketCount;
@@ -773,7 +800,7 @@ struct CommandMap {
     cICommand*& operator[](const cString8& key);                                     // 0x0083cb70
     CmdIter find(const cString8& key) const;                                         // 0x007e2ea0
     CmdIter erase(CmdIter pos);                                                      // 0x00845460
-    void DoFreeNodes(CommandNode** pBucketArray, unsigned nBucketCount);             // 0x0083cad0
+    void DoFreeNodes(void *pBucketArray, int nBucketCount);             // 0x0083cad0
     void clear()
     {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -799,13 +826,13 @@ struct CommandMap {
     }
 };
 
-struct StrIter {
+}} namespace StringMap { using namespace ::EA::ArgScript; struct StrIter {
     StringNode* mpNode;
     StringNode** mpBucketPtr;
     StrIter() {}
     StrIter(const StrIter& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
     bool operator!=(const StrIter& o) const { return mpNode != o.mpNode; }
-};
+}; } namespace EA { namespace ArgScript { using ::StringMap::StrIter;
 
 struct StrIterPod {
     StringNode* mpNode;
@@ -837,7 +864,7 @@ struct StringMap {
 
     cFlatString8& operator[](const cString8& key);                                   // 0x00845370
     StrIter find(const cString8& key) const;                                         // 0x007e2ea0
-    __declspec(noalias) StrIter findStr(const cString8& key) const;                  // 0x00842790
+    __declspec(noalias) StringMap::StrIter findStr(char const *const &key);                  // 0x00842790
     StrIterPod findStrPod(const cString8& key) const;                                // 0x00842790
     __declspec(noalias) StrIterPod findStrPodNoalias(const eastl::basic_string<char, eastl::allocator>& key) const throw(); // 0x00842790
     __declspec(noalias) __declspec(noinline) StrIterPod findStrPodReadOnly(const eastl::basic_string<char, eastl::allocator>& __restrict key) const throw() // 0x00842790
@@ -968,7 +995,7 @@ struct MacroHashtable {
         MacroHashNode** b = mpBucketArray + (h % mnBucketCount);
         for (MacroHashNode* n = *b; n; n = n->mpNext) {
             unsigned len = static_cast<unsigned>(key.mpEnd - key.mpBegin);
-            if (n->mValue.first.size() == len && CompareBytes(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
+            if (n->mValue.first.size() == len && eastl::Compare(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
                 return MacroHashIterator(n, b);
         }
         return end();
@@ -1002,7 +1029,7 @@ class cParser : public cRetailIParser, public cState {
     int mMaxVersion;                                            // +0x020
     int mScriptVersion;                                         // +0x024
     cState* mState;                                             // +0x028
-    CommandMap mCommands;                                       // +0x02c
+    CmdHashTable mCommands;                                       // +0x02c
     cParserExpression mExpression;                              // +0x04c
     MacroHashtable mMacroDefinitions;                           // +0x06c
     StringMap mVariables;                                       // +0x08c
@@ -1124,17 +1151,6 @@ struct cEndCommand : public cCommandStateT<cParser, cMetaCommandBase> {
     void Execute(cArguments* pArgs);                            // 0x00842910
 };
 
-struct cStrInsertResult {
-    eastl::cStrHashNode* mpNode;
-    eastl::cStrHashNode** mppBucket;
-    bool mbInserted;
-    cStrInsertResult() {}
-    cStrInsertResult(const cStrInsertResult& r)
-        : mpNode(r.mpNode), mppBucket(r.mppBucket), mbInserted(r.mbInserted) {}
-};
-
-struct cStrTrueType {};
-
 struct cStrHashtable {
     unsigned mFunctors;           // +0x00
     eastl::cStrHashNode** mpBucketArray; // +0x04
@@ -1143,7 +1159,6 @@ struct cStrHashtable {
     eastl::allocator mAllocator;  // +0x10
 
     __declspec(noalias) eastl::cStrFindResult find(const cString8* pKey) const;     // 0x007e2ea0
-    __declspec(noalias) cStrInsertResult insert(const MacroPair& value, cStrTrueType tag); // 0x00846530
     void DoRehash(unsigned nNewBucketCount);                    // 0x00847120
 };
 
@@ -1311,7 +1326,7 @@ struct cIfCommand : public cCommandStateT<cParser, cMetaCommandBase> {
     cArguments mArgs;                    // +0x60
 
     cIfCommand();                                               // 0x00842ac0
-    virtual void Execute(cArguments* pArgs);
+    virtual void Execute(cArguments* pArgs) = 0;
     virtual bool Parse(const cString8& line);                   // 0x00843ff0
     virtual void EndMeta(bool bEnd);                            // 0x00842b50
     void ExecuteRef(cArguments& args);                          // 0x00844780
@@ -1512,7 +1527,7 @@ float* cParser::ParseRGB(float* pOut, const char* pText)
 
 // @ 0x008417c0
 namespace eastl {
-int cString8::compare(unsigned pos, unsigned n, const char* p) const
+int cString8::comparei(unsigned pos, unsigned n, const char* p) const
 {
     return CompareRange(mpBegin + pos,
                         mpBegin + pos + eastl_min(n, static_cast<unsigned>(mpEnd - mpBegin) - pos),
@@ -1633,7 +1648,7 @@ void cHelpCommand::Execute(cArguments* pArgs)
     }
     if (pNode != mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]) {
         do {
-            if (Text_WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) ++numMatches;
+            if (EA::Text::WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) ++numMatches;
             pNode = pNode->mpNext;
             if (!pNode) {
                 do {
@@ -1658,7 +1673,7 @@ void cHelpCommand::Execute(cArguments* pArgs)
             }
             if (pNode == mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]) return;
             do {
-                if (Text_WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) {
+                if (EA::Text::WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) {
                     const char* pDescription = pNode->mpObject->Description(helpType);
                     if (!pDescription) pDescription = "no description";
                     Output(mParser, "%-20s: %s\n", pNode->mKey.mpBegin, pDescription);
@@ -1742,7 +1757,7 @@ int cMatchFunction::EvalInt(const char** p, cParserExpression* pExpr)
     pExpr->EvalExpectChar(*p, ',');
     pExpr->EvalString(*p, &b);
     pExpr->EvalExpectChar(*p, ')');
-    bool bMatch = Text_WildcardMatch(a.mpBegin, b.mpBegin, false);
+    bool bMatch = EA::Text::WildcardMatch(a.mpBegin, b.mpBegin, false);
     return bMatch != false;
 }
 
@@ -1776,7 +1791,7 @@ void EA::ArgScript::cEndCommand::Execute(cArguments* pArgs)
     eastl::cVector<cIBlockCommand*>& stack = mState->mBlockCommandStack;
     if (stack.mpBegin == stack.mpEnd) {
         char buf[16];
-        ConstructError(buf, "Not inside a block");
+        ErrorStringCtor(buf, "Not inside a block");
         ThrowException(buf, &g_TI_cError);
     }
     _ReadWriteBarrier();
@@ -1797,7 +1812,7 @@ void cPurgeCommand::Execute(cArguments* pArgs)
         mParser->PurgeNamespace(pName);
     } else {
         char buf[16];
-        ConstructError(buf, "Bad scope '%s' specified", pName);
+        ErrorStringCtor(buf, "Bad scope '%s' specified", pName);
         ThrowException(buf, &g_TI_cError);
     }
 }
@@ -1810,14 +1825,14 @@ void cVersionCommand::Execute(cArguments* pArgs)
     mState->mScriptVersion = version;
     if (version < mState->mMinVersion) {
         char buf[16];
-        ConstructError(buf,
+        ErrorStringCtor(buf,
                        "Script version no longer supported: have %d, need at least %d",
                        version, mState->mMinVersion);
         ThrowException(buf, &g_TI_cError);
     }
     if (version > mState->mMaxVersion) {
         char buf[16];
-        ConstructError(buf,
+        ErrorStringCtor(buf,
                        "Script version more recent than code: have %d, can only handle up to %d",
                        version, mState->mMaxVersion);
         ThrowException(buf, &g_TI_cError);
@@ -1828,7 +1843,7 @@ void cVersionCommand::Execute(cArguments* pArgs)
 void cMatchFunction::EvalReal()
 {
     char buf[16];
-    ConstructError(buf, "boolean function");
+    ErrorStringCtor(buf, "boolean function");
     ThrowException(buf, &g_TI_cError);
 }
 
@@ -1851,14 +1866,13 @@ void cIfCommand::EndMeta(bool bEnd)
 cICommand* cParser::Command(const char* pName) const
 {
     MakeCaseInsensitive(pName, const_cast<cString8*>(&mLCName));
-    const CommandMap& cmds = mCommands;
+    const CmdHashTable& cmds = mCommands;
     CmdIter r = cmds.find(mLCName);
     if (r.mpNode != cmds.mpBucketArray[cmds.mnBucketCount])
         return r.mpNode->mpObject;
     return 0;
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeText_00842c60(void* memory);   // 0x00f47380
 struct SavedText_00842c60 {
     char* mpBegin;
     char* mpEnd;
@@ -1868,7 +1882,7 @@ struct SavedText_00842c60 {
     __forceinline ~SavedText_00842c60()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            FreeText_00842c60(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 static __forceinline void AssignText_00842c60(eastl::cString8& target, const eastl::cString8& text)
@@ -1933,7 +1947,6 @@ void cParser::ParseFile(const char* pPath)
     AssignText_00842c60(mIncludeBaseDir, (const eastl::cString8&)savedBaseDir);
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeText_00842f50(void* memory);   // 0x00f47380
 struct Text_00842f50 {
     char* mpBegin;
     char* mpEnd;
@@ -1943,7 +1956,7 @@ struct Text_00842f50 {
     __forceinline ~Text_00842f50()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            FreeText_00842f50(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline void AllocateSelf(unsigned int size)
     {
@@ -1952,7 +1965,7 @@ struct Text_00842f50 {
             mpEnd = mpBegin;
             mpCapacity = mpBegin + size;
         } else {
-            mpBegin = gEmptyStr;
+            mpBegin = EmptyString();
             mpEnd = mpBegin;
             mpCapacity = mpBegin + 1;
         }
@@ -2040,7 +2053,7 @@ void cParser::GetLineLocationInfo(cString8* pInfo, int* pLine) const
 bool cParser::CommandExists(const char* pName) const
 {
     MakeCaseInsensitive(pName, const_cast<cString8*>(&mLCName));
-    const CommandMap& t = mCommands;
+    const CmdHashTable& t = mCommands;
     CommandNode* pEnd = t.mpBucketArray[t.mnBucketCount];
     return t.find(mLCName).mpNode != pEnd;
 }
@@ -2128,12 +2141,12 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
 
     if (total > 0x7ff) {
         char errBuf[16];
-        ConstructError(errBuf, "buffer overflow");
+        ErrorStringCtor(errBuf, "buffer overflow");
         ThrowException(errBuf, &g_TI_cError);
     }
 
     char buf[2048];
-    ByteCopy(buf, pText, total + 1);
+    memcpy(buf, pText, total + 1);
     pLine->resize(0);
 
     unsigned idx = 0;
@@ -2149,7 +2162,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             ++start;
         if (start >= total) {
             char errBuf[16];
-            ConstructError(errBuf, "missing variable name");
+            ErrorStringCtor(errBuf, "missing variable name");
             ThrowException(errBuf, &g_TI_cError);
         }
         unsigned char ch = static_cast<unsigned char>(buf[start]);
@@ -2164,7 +2177,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             }
             if (bBrace && (k >= total || buf[k] != '}')) {
                 char errBuf[16];
-                ConstructError(errBuf, "missing '}'");
+                ErrorStringCtor(errBuf, "missing '}'");
                 ThrowException(errBuf, &g_TI_cError);
             }
 
@@ -2195,12 +2208,12 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
                 idx = k;
             } else {
                 char errBuf[16];
-                ConstructError(errBuf, "Unknown variable: '%s'", buf + start);
+                ErrorStringCtor(errBuf, "Unknown variable: '%s'", buf + start);
                 ThrowException(errBuf, &g_TI_cError);
             }
         } else {
             char errBuf[16];
-            ConstructError(errBuf, "bad variable name");
+            ErrorStringCtor(errBuf, "bad variable name");
             ThrowException(errBuf, &g_TI_cError);
         }
     }
@@ -2218,7 +2231,7 @@ cIMetaCommand* cParser::CommandLookup(const char* pName)
         if (pCmd)
             return static_cast<cIMetaCommand*>(pCmd);
     }
-    const CommandMap& cmds = mCommands;
+    const CmdHashTable& cmds = mCommands;
     CmdIter r = cmds.find(mLCName);
     if (r.mpNode != cmds.mpBucketArray[cmds.mnBucketCount])
         return static_cast<cIMetaCommand*>(r.mpNode->mpObject);
@@ -2293,7 +2306,7 @@ void eastl::cPtrVector::DoInsertValue(void** pos, void* const& value)
     unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
     unsigned nNew = nPrev > 0 ? nPrev * 2 : 1;
     void** pNew = nNew != 0
-        ? static_cast<void**>(EAAllocate(nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<void**>(operator new[](nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     void** pNewEnd = eastl::uninitialized_copy_trivial(mpBegin, pos, pNew);
     ::new (static_cast<void*>(pNewEnd)) (void*)(value);
@@ -2325,15 +2338,15 @@ void eastl::cFixedBoolVector::DoInsertValue(bool* pPosition, const bool* pValue)
     unsigned nPrev = static_cast<unsigned>(pEnd - mpBegin);
     unsigned nNew = nPrev != 0 ? nPrev * 2 : 1;
     bool* pNew = nNew != 0
-        ? static_cast<bool*>(EAAllocate(nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<bool*>(operator new[](nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     unsigned nHead = static_cast<unsigned>(pPosition - mpBegin);
-    bool* pMid = static_cast<bool*>(ByteCopy(pNew, mpBegin, nHead));
+    bool* pMid = static_cast<bool*>(memcpy(pNew, mpBegin, nHead));
     pMid += nHead;
     if (pMid != 0)
         *pMid = *pValue;
     unsigned nTail = static_cast<unsigned>(mpEnd - pPosition);
-    bool* pNewEnd = static_cast<bool*>(ByteCopy(pMid + 1, pPosition, nTail));
+    bool* pNewEnd = static_cast<bool*>(memcpy(pMid + 1, pPosition, nTail));
     pNewEnd += nTail;
     if (mpBegin != 0 && mpBegin != mpBuffer)
         ::operator delete(mpBegin);
@@ -2385,7 +2398,7 @@ void EA::ArgScript::cIncludeIfExistsCommand::ExecuteBody(cArguments* pArgs)
 // @ 0x00843ff0
 bool cIfCommand::Parse(const cString8& line)
 {
-    if (line.compare(0, 2, "if") == 0)
+    if (line.comparei(0, 2, "if") == 0)
         return false;
 
     if (eastl::operator==(line, "else")) {
@@ -2398,7 +2411,7 @@ bool cIfCommand::Parse(const cString8& line)
         return true;
     }
 
-    if (line.compare(0, 6, "elseif") == 0) {
+    if (line.comparei(0, 6, "elseif") == 0) {
         if (mTaken.mpEnd[-1] == 0) {
             mState->SubstituteVariables(const_cast<cString8*>(&line), 1);
             mArgs.SplitIntoArguments(line.mpBegin);
@@ -2427,7 +2440,7 @@ void cParser::ParseCommand(const char* pText)
             if (mMetaCommandStack.mpBegin != mMetaCommandStack.mpEnd) {
                 _ReadWriteBarrier();
                 EA::ArgScript::cMetaEntry* pEnd = mMetaCommandStack.mpEnd;
-                if (line.compare(pEnd[-1].mpEndToken) == 0) {
+                if (line.comparei(pEnd[-1].mpEndToken) == 0) {
                     pEnd[-1].mCommand->EndMeta(false);
                     mMetaCommandStack.mpEnd -= 1;
                     bShouldParse = false;
@@ -2492,7 +2505,7 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
         if (params->NumArguments() > 0) {
             unsigned nameLen = start - amp;
             do {
-                if (text->compare(amp, nameLen, (*params)[i]) == 0) {
+                if (text->comparei(amp, nameLen, (*params)[i]) == 0) {
                     if (!brace) result.push_back('(');
                     const char* v = (*values)[i];
                     const char* e = v + CharStrlen(v);
@@ -2593,8 +2606,9 @@ inline EA::ArgScript::StringMap::~StringMap()
 void cIfCommand::ExecuteRef(cArguments& args)
 {
     mParser->StartMetaBlock(this, "endif");
-    bool value = mParser->ParseBool(*args.MainArguments(1));
-    bool parentActive = mConditions.mpBegin == mConditions.mpEnd || mConditions.mpEnd[-1] != 0;
+    const char* const* a = args.MainArguments(1);
+    bool value = mParser->ParseBool(*a);
+    bool parentActive = mConditions.empty() || mConditions.mpEnd[-1] != 0;
     mConditions.push_back(value && parentActive);
     mTaken.push_back(value || !parentActive);
 }
@@ -2653,7 +2667,7 @@ void string_insert::insert(char* p, const char* first, const char* last, const f
         const unsigned nOldSize = static_cast<unsigned>(mpEnd - mpBegin);
         unsigned nNewSize = nOldSize ? 2 * nOldSize : 1;
         if (nNewSize < nOldSize + n) nNewSize = nOldSize + n;
-        char* const pNewData = nNewSize ? static_cast<char*>(operator new[](nNewSize, g_141b18c, 0, 0, kEastlAllocatorFile, 0xd1)) : 0;
+        char* const pNewData = nNewSize ? static_cast<char*>(operator new[](nNewSize, g_141b18c, 0, 0, kEastlAllocFile, 0xd1)) : 0;
         char* pNewEnd = static_cast<char*>(memcpy(pNewData, mpBegin, static_cast<unsigned>(p - mpBegin))) + (p - mpBegin);
         pNewEnd = static_cast<char*>(memcpy(pNewEnd, first, n)) + n;
         pNewEnd = static_cast<char*>(memcpy(pNewEnd, p, static_cast<unsigned>(mpEnd - p))) + (mpEnd - p);
@@ -2809,7 +2823,7 @@ cFlatString8& StringMap::operator[](const cString8& key)
         }
     };
     {
-        StrIter it = findStr(key);
+        StrIter it = findStr((const char *const &)key);
         if (it != end())
             return it.mpNode->mValue;
     }
@@ -2820,7 +2834,7 @@ cFlatString8& StringMap::operator[](const cString8& key)
 
 // @ 0x00845460
 namespace EA { namespace ArgScript {
-CmdIter CommandMap::erase(CmdIter pos)
+CmdIter CmdHashTable::erase(CmdIter pos)
 {
     CmdIter next(pos);
     next.mpNode = next.mpNode->mpNext;
@@ -2841,7 +2855,7 @@ CmdIter CommandMap::erase(CmdIter pos)
         }
         p->mpNext = pNext->mpNext;
     }
-    static_cast<PairB*>(pNode)->~PairB();
+    static_cast<PairBObj*>(pNode)->~PairBObj();
     ::operator delete(pNode);
     --mnElementCount;
     return next;
@@ -3079,19 +3093,11 @@ bool cParser_s008456e0::Init()
 void cParser::RegisterCommand(const char* name, cICommand* cmd)
 {
     MakeCaseInsensitive(name, &mLCName);
-    cICommand*& slot = mCommands[mLCName];
-    cICommand* old = slot;
-    if (cmd != old) {
-        if (cmd)
-            cmd->AddRef();
-        slot = cmd;
-        if (old)
-            old->Release();
-    }
-    cState* st = mState;
-    if (!st)
-        st = this;
-    cmd->OnRegister(reinterpret_cast<cIParser*>(this), st);
+    reinterpret_cast<EA::AutoRefCount<cICommand>&>(mCommands[mLCName]) = cmd;
+    if (mState)
+        cmd->OnRegister(reinterpret_cast<cIParser*>(this), mState);
+    else
+        cmd->OnRegister(reinterpret_cast<cIParser*>(this), this);
 }
 
 // @ 0x00846070
@@ -3108,35 +3114,30 @@ bool cParser::UnregisterCommand(cICommand* cmd)
     return false;
 }
 
-struct CmdIter_008460f0 {
-    CommandNode* mpNode;
-    CommandNode** mpBucketPtr;
-    CmdIter_008460f0() {}
-    CmdIter_008460f0(CommandNode** pBucket) : mpNode(*pBucket), mpBucketPtr(pBucket) {}
-    bool operator!=(const CmdIter_008460f0& o) const { return mpNode != o.mpNode; }
-};
-struct CmdConstIter_008460f0 {
-    CommandNode* mpNode;
-    CommandNode** mpBucketPtr;
-    CmdConstIter_008460f0(const CmdIter_008460f0& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
-};
-struct CommandMap_008460f0 {
+struct HT_007e2ea0 {
+    struct iterator {
+        CommandNode* mpNode;
+        CommandNode** mpBucketPtr;
+        iterator() {}
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
+        iterator(CommandNode** b) : mpNode(*b), mpBucketPtr(b) {}
+        bool operator!=(const iterator& o) const { return mpNode != o.mpNode; }
+    };
     uint32_t mFunctors;
     CommandNode** mpBucketArray;
     uint32_t mnBucketCount;
-    __declspec(noalias) CmdIter_008460f0 find(const cString8& key) const;       // 0x007e2ea0
-    __declspec(noalias) CmdIter_008460f0 erase(CmdConstIter_008460f0 pos);       // 0x00845460
-    CmdIter_008460f0 end() { return CmdIter_008460f0(mpBucketArray + mnBucketCount); }
+    __declspec(noalias) HT_007e2ea0::iterator find(char const *const &key);       // 0x007e2ea0
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
 };
 
 // @ 0x008460f0 ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPBD@Z
 bool cParser::UnregisterCommand(const char* name)
 {
     MakeCaseInsensitive(name, &mLCName);
-    CommandMap_008460f0* cmds = reinterpret_cast<CommandMap_008460f0*>(&mCommands);
-    CmdIter_008460f0 it = cmds->find(mLCName);
+    HT_007e2ea0* cmds = reinterpret_cast<HT_007e2ea0*>(&mCommands);
+    HT_007e2ea0::iterator it = cmds->find((const char *const &)mLCName);
     if (it != cmds->end()) {
-        cmds->erase(it);
+        mCommands.erase(*reinterpret_cast<EA::ArgScript::CmdIter*>(&it));
         return true;
     }
     return false;
@@ -3225,7 +3226,7 @@ void MacroHashtable::DoFreeNodes(MacroHashNode** pBucketArray, unsigned nBucketC
             MacroHashNode* pTemp = pNode;
             pNode = pNode->mpNext;
             pTemp->mValue.~MacroPair();
-            PoolFree(pTemp);
+            operator delete[](pTemp);
         }
         pBucketArray[i] = 0;
     }
@@ -3253,7 +3254,7 @@ void EA::ArgScript::cSetECommandBody::ExecuteBody(cArguments* pArgs)
     }
     if (i == nCount) {
         char buf[16];
-        ConstructError(buf, "Unknown enum");
+        ErrorStringCtor(buf, "Unknown enum");
         ThrowException(buf, &g_TI_cError);
     }
     mFullParser->SetVariableNoSubstitution(pArg[0], pArg[1]);
@@ -3379,7 +3380,11 @@ struct String {
         if (mpCapacity - mpBegin > 1 && mpBegin)
             Deallocate(mpBegin);
     }
-    String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
+    __forceinline String& assign(const char* pBegin, const char* pEnd)          // 0x00454cb0
+    {
+        reinterpret_cast<BasicString*>(this)->assign(pBegin, pEnd);
+        return *this;
+    }
     __forceinline String& operator=(const char* p) { return assign(p, p + strlen(p)); }
     __forceinline void AllocateSelf(unsigned n)
     {
@@ -3440,10 +3445,9 @@ struct CharVector {
     char* mpCapacity;
     int   mnAllocator[2];
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void DoInsert(char* position, const char* pFirst, const char* pLast, Tag tag);                          // 0x00844ac0
     void insert(char* position, const char* pFirst, const char* pLast)
     {
-        DoInsert(position, pFirst, pLast, Tag());
+        reinterpret_cast<eastl::string_insert*>(this)->insert(position, pFirst, pLast, eastl::false_type_());
     }
 };
 }
@@ -3518,7 +3522,7 @@ MacroHashIterator MacroHashtable::erase(MacroHashIterator i)
         pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
     pNode->mValue.~MacroPair();
-    PoolFree(pNode);
+    operator delete[](pNode);
     --mnElementCount;
     return iNext;
 }
@@ -3530,7 +3534,7 @@ void EA::ArgScript::cUndefineCommand::ExecuteBody(cArguments* pArgs)
     MacroHashIterator r = mFullParser->mMacroDefinitions.findReadOnly(cString8(pArg[0], 0));
     if (r.mpNode == mFullParser->mMacroDefinitions.end().mpNode) {
         char err[16];
-        ConstructError(err, "Unknown definition %s", pArg[0]);
+        ErrorStringCtor(err, "Unknown definition %s", pArg[0]);
         ThrowException(err, &g_TI_cError);
     }
     mFullParser->mMacroDefinitions.erase(r);
@@ -3658,8 +3662,9 @@ void* EA::ArgScript::cStrHashMap::operator[](const cString8* pKey)
     struct Helper {
         static __forceinline void* DoInsert(cStrHashtable& t, const MacroPair& v)
         {
-            cStrInsertResult res = t.insert(v, cStrTrueType());
-            return &res.mpNode->mpPayload;
+            EA::ArgScript::MacroInsertResult res =
+                reinterpret_cast<EA::ArgScript::MacroHashtable&>(t).insert(v, EA::ArgScript::MacroInsertTag());
+            return &res.mpNode->mValue.second;
         }
     };
     {
@@ -3688,7 +3693,6 @@ void EA::ArgScript::cStrHashtable::DoRehash(unsigned nNewBucketCount)
     }
 }
 
-void EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 struct Obj71a0 {
     void* f0;
     void* f4;
@@ -3705,7 +3709,7 @@ void __thiscall Obj71a0::FUN_008471a0()
     self->FUN_0083dd00((int)self->f4, self->f8);
     self->f12 = 0;
     if ((unsigned)self->f8 > 1u)
-        EASTL_allocator_deallocate(self->f4);
+        operator delete[](self->f4);
 }
 
 // @ 0x00847200
@@ -3753,7 +3757,7 @@ struct FixedBuf_s00842b70 {
     ~FixedBuf_s00842b70()
     {
         if (mpBegin && mpBegin != mpInline)
-            PoolFree(mpBegin);                                  // 0x00f47380
+            operator delete[](mpBegin);                                  // 0x00f47380
     }
 };
 

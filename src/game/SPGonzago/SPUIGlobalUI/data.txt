@@ -1,1 +1,4 @@
 015a487c sWinProcInstance
+016a1890 gGlobalOptionsPaused
+016c7aa4 gpGlobalUI
+015ee298 g_pTranslator

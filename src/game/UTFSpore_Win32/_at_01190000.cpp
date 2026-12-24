@@ -13,11 +13,11 @@ typedef unsigned int uint;
 typedef unsigned int u32;
 
 // ------------------------------------------------------------------ masked externs
-extern "C" int __cdecl FUN_0117df20(...);
+extern "C" void* sk_new_null(void);                                            // 0x117df20
 uint* __cdecl FUN_01191b20(int param_1);
 
 void* __cdecl CRYPTO_malloc(int num, const char* file, int line);                    // 0x1183410
-void  __cdecl ERR_put_error(int lib, int func, int reason, const char* file, int line); // 0x1180d50
+extern "C" void  __cdecl ERR_put_error(int lib, int func, int reason, const char* file, int line); // 0x1180d50
 void  __cdecl memset_ext(void* p, int val, size_t n);                                // 0x11e073e
 void  __cdecl load_builtin_compressions();                                           // 0x1192f50
 int   DAT_016f2124;                                                                  // 0x16f2124
@@ -79,7 +79,7 @@ int __cdecl FUN_011984b0(int* param_1, u32* param_2)
         return 1;
     }
     if ((flags & 6) != 0) {
-        int i = FUN_0117df20();
+        int i = (int)sk_new_null();
         if (i == 0) {
             ERR_put_error(0xd, 0x85, 0x41, 0, 0);
             return 0;

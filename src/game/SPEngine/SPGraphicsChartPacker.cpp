@@ -2,6 +2,9 @@
 // Object file: SPEngine/SPGraphicsChartPacker.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
+#include "SP/MeshDataFunctions.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cRectAllocator.h"
@@ -33,9 +36,18 @@ extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
-struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
-extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
-extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
+// eastl::vector<unsigned int>::resize, 0x004746c0 (this = the vector in ecx)
+template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
+typedef void (__cdecl* EraseMoveFn)(void* dest, void* src, int size);
+// eastl::vector::clear as retail inlines it
+template <typename T> __forceinline void ClearSpans(T*& begin, T*& end)
+{
+    T* first = begin;
+    T* last = end;
+    memmove(first, last, (char*)end - (char*)last);
+    end -= last - first;
+}
+extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);                           // memcpy (0x011e0744)
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
 extern "C" __declspec(noalias) void  ThreadSleep(void* p);
 
@@ -84,6 +96,22 @@ const T& Median3(const T& a, const T& b, const T& c, const Compare& compare) {
     }
 }
 
+template <typename T, typename Compare>
+const T& MedianOf(const T& a, const T& b, const T& c, const Compare& compare) {
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        if (compare(a, c))
+            return c;
+        return a;
+    }
+    if (compare(a, c))
+        return a;
+    if (compare(b, c))
+        return c;
+    return b;
+}
+
 struct SortKeyObj { uint mPad; uint mKey; };
 struct SortKeyGreater {
     bool operator()(const SortKeyObj* a, const SortKeyObj* b) const { return a->mKey > b->mKey; }
@@ -114,7 +142,7 @@ struct IntrusiveRef {
     }
 };
 
-struct Elem16 {
+struct cEltArrayRef_s0047c400 {
     uint32_t f0;      // +0x0
     uint32_t f4;      // +0x4
     uint16_t f8;      // +0x8
@@ -150,29 +178,26 @@ struct RefPtr {
     }
 };
 
-extern "C" void  AdjustHeapCR(SP::cClusterRect_s006d_eee0* first, int top, int size, int pos, SP::cClusterRect_s006d_eee0 value, const cRectAreaSort* cmp);  // 0x6dea60
+typedef void (__cdecl* AdjustHeapCRFn)(SP::cClusterRect_s006d_eee0* first, int top, int size, int pos, SP::cClusterRect_s006d_eee0 value, const cRectAreaSort* cmp);
 extern "C" void  SortHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort* cmp);                                 // 0x6df220
-extern "C" void  InsertionSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort* cmp);                            // 0x6dede0
-extern "C" void  AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyGreater* cmp);       // 0x6de980
-extern "C" void  AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyLess* cmp);          // 0x6de9f0
 extern "C" void  MakeHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df050
 extern "C" void  MakeHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df0e0
 extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df120
-extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
-extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
+extern "C" void  Elem16Fill(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, const cEltArrayRef_s0047c400* value);                                                        // 0x6de8f0
+extern "C" void  Elem16MoveBack(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, void* dest, void* destEnd, cEltArrayRef_s0047c400* p);                                   // 0x6de850
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);                                              // 0x6dfd00
 struct KeyCompare { char pad; };
 extern "C" void  QuickSortKeyGT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa00
 extern "C" void  QuickSortKeyLT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa80
 
 struct Elem16Vector {
-    Elem16* mpBegin;    // +0x00
-    Elem16* mpEnd;      // +0x04
-    Elem16* mpCapacity; // +0x08
+    cEltArrayRef_s0047c400* mpBegin;    // +0x00
+    cEltArrayRef_s0047c400* mpEnd;      // +0x04
+    cEltArrayRef_s0047c400* mpCapacity; // +0x08
     void*   mpPad;      // +0x0c
     void*   mpInline;   // +0x10
     int  Elem16VecEraseRange(int dest, int from);
-    void Elem16VecInsert(int position, uint n, Elem16* value);
+    void Elem16VecInsert(int position, uint n, cEltArrayRef_s0047c400* value);
 };
 
 struct Elem58 {
@@ -189,12 +214,15 @@ struct ClusterMapAdder {
 };
 
 // The meshes the chart set was filled from (an eastl::vector of mesh pointers, 0x14 bytes).
+struct RefVector { RefVector& operator=(const RefVector& other); };
+
 struct MeshPtrVector {
     int*     mpBegin;       // +0x00
     int*     mpEnd;         // +0x04
     int*     mpCapacity;    // +0x08
     char     mAlloc[0x8];   // +0x0c
-    void Assign(const int* src);   // 0x0041ebe0 (the vector's operator=; src is the source vector)
+    // the vector's operator= (0x0041ebe0); src is the source vector
+    __forceinline void Assign(const int* src) { *(RefVector*)this = *(const RefVector*)src; }
 };
 
 struct ClusterMap {
@@ -224,8 +252,8 @@ struct ClusterMap {
 // callees this slice defines outside this object
 void InsertionSortSimpleCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort& compare);  // 0x006deee0
 void MakeHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort& compare);             // 0x006df170
-Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest);                                            // 0x006df2d0
-Elem16* CopyBackwardElem16(Elem16* first, Elem16* last, Elem16* destEnd);                                 // 0x006df340
+cEltArrayRef_s0047c400* CopyElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest);                                            // 0x006df2d0
+cEltArrayRef_s0047c400* CopyBackwardElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* destEnd);                                 // 0x006df340
 
 struct VertexStreamDesc {
     uint32_t m00;          // +0x00
@@ -276,6 +304,13 @@ static inline float BakeSqrtSS(float x)
 {
     return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x)));
 }
+
+struct SpanVector {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    int& operator[](int n) { return mpBegin[n]; }
+};
 
 struct ImagePacker
 {
@@ -409,46 +444,45 @@ bool ImagePacker::BestFit(Cluster* cluster)
 {
     int bestY = -1;
     int bestX = -1;
-    int spanCount = (int)(cluster->mMinSpansEnd - cluster->mMinSpansBegin);
+    int spanCount = ((SpanVector&)cluster->mMinSpansBegin).size();
     int bestWaste = gGridResolution * spanCount;
     bool found = false;
-
     for (int x = 0; x <= gGridResolution - spanCount; ++x)
     {
-        int maxY = 0;
         int sumY = 0;
+        int maxY = 0;
         bool fits = true;
         for (int k = 0; k < spanCount; ++k)
         {
-            int y = mOffsets[x + k] - cluster->mMinSpansBegin[k];
-            if (gGridResolution <= cluster->mMaxSpanHeight + y)
+            int y = mOffsets[x + k] - ((SpanVector&)cluster->mMinSpansBegin)[k];
+            if (cluster->mMaxSpanHeight + y >= gGridResolution)
             {
                 fits = false;
                 break;
             }
             sumY += y;
-            if (maxY < y)
+            if (y > maxY)
                 maxY = y;
         }
         if (fits)
         {
             int waste = maxY * spanCount - sumY;
-            if (waste < bestWaste)
+            if (bestWaste > waste)
             {
-                found = true;
-                bestY = maxY;
                 bestWaste = waste;
+                bestY = maxY;
                 bestX = x;
+                found = true;
             }
         }
     }
 
     if (found)
     {
-        cluster->mOffsetY = bestY;
         cluster->mOffsetX = bestX;
+        cluster->mOffsetY = bestY;
         for (int k = 0; k < spanCount; ++k)
-            mOffsets[bestX + k] = cluster->mMaxSpansBegin[k] + bestY;
+            mOffsets[bestX + k] = ((SpanVector&)cluster->mMaxSpansBegin)[k] + bestY;
     }
     return found;
 }
@@ -456,17 +490,16 @@ bool ImagePacker::BestFit(Cluster* cluster)
 // @ 0x006de710
 bool ImagePacker::BestFit2(Cluster* cluster)
 {
-    int spanCount = (int)(cluster->mMinSpansEnd - cluster->mMinSpansBegin);
+    int spanCount = ((SpanVector&)cluster->mMinSpansBegin).size();
     int bestY = gGridResolution;
     int bestX = 0;
-
     for (int x = 0; x <= gGridResolution - spanCount; ++x)
     {
         int maxY = 0;
         for (int k = 0; k < spanCount; ++k)
         {
-            int y = mOffsets[x + k] - cluster->mMinSpansBegin[k];
-            if (maxY < y)
+            int y = mOffsets[x + k] - ((SpanVector&)cluster->mMinSpansBegin)[k];
+            if (y > maxY)
                 maxY = y;
         }
         if (maxY < bestY)
@@ -478,14 +511,14 @@ bool ImagePacker::BestFit2(Cluster* cluster)
 
     cluster->mOffsetX = bestX;
     cluster->mOffsetY = bestY;
-    bool allFit = true;
-    for (int k = 0; k < spanCount; ++k)
+    bool fits = true;
+    for (int k = 0; fits && k < spanCount; ++k)
     {
-        mOffsets[bestX + k] = cluster->mMaxSpansBegin[k] + bestY;
-        if (gGridResolution <= mOffsets[bestX + k])
-            allFit = false;
+        mOffsets[bestX + k] = ((SpanVector&)cluster->mMaxSpansBegin)[k] + bestY;
+        if (mOffsets[bestX + k] >= gGridResolution)
+            fits = false;
     }
-    return allFit;
+    return fits;
 }
 
 struct Rec13
@@ -555,8 +588,9 @@ extern "C" void ChartFillN(ChartIt first, unsigned n, const ChartElem& value) th
 }
 
 // @ 0x006de980
-extern "C" void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int value, int) throw(...)
+__declspec(noinline) void AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyGreater) throw(...)
 {
+    int arr = (int)first;
     int child;
     while (true)
     {
@@ -575,12 +609,13 @@ extern "C" void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int v
         *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
         hole = child - 1;
     }
-    FUN_006de4e0(arr, top, hole, value);
+    FUN_006de4e0(arr, top, hole, (int)value);
 }
 
 // @ 0x006de9f0
-extern "C" void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int value, int) throw(...)
+__declspec(noinline) void AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyLess) throw(...)
 {
+    int arr = (int)first;
     int child;
     while (true)
     {
@@ -599,7 +634,7 @@ extern "C" void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int v
         *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
         hole = child - 1;
     }
-    FUN_006de530(arr, top, hole, value);
+    FUN_006de530(arr, top, hole, (int)value);
 }
 
 // @ 0x006dea60
@@ -622,7 +657,7 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
 }
 
 // The make-heap push of a 0x34-byte record calls the heap adjuster at 0x006dea60 with its raw five-argument shape.
-extern "C" void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 record) throw(...);  // 0x006dea60
+typedef void (__cdecl* AdjustHeapRecordFn)(int first, int top, int size, int pos, Rec13 record);              // 0x006dea60
 
 // @ 0x006deb70
 void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006deb70
@@ -637,7 +672,7 @@ void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006de
     uint32_t* pu16 = old;
     for (int i = 0xd; i != 0; --i)
         *pu16++ = *pu15++;
-    FUN_006dea60((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
+    ((AdjustHeapRecordFn)AdjustHeapCR_Body)((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
     (void)param_3;
 }
 
@@ -689,7 +724,7 @@ extern "C" void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cCl
 }
 
 // @ 0x006deee0
-void InsertionSortSimpleCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort& compare)
+__declspec(noinline) void InsertionSortSimpleCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort& compare)
 {
     for (SP::cClusterRect_s006d_eee0* current = first; current != last; ++current) {
         SP::cClusterRect_s006d_eee0* end = current;
@@ -702,7 +737,7 @@ void InsertionSortSimpleCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_
 }
 
 // @ 0x006defe0
-void FillElem16(Elem16* first, Elem16* last, const Elem16* value)
+void FillElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, const cEltArrayRef_s0047c400* value)
 {
     for (; first != last; ++first)
         *first = *value;
@@ -716,7 +751,7 @@ void MakeHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0*
         int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
             --parentPosition;
-            AdjustHeapCR(first, parentPosition, heapSize, parentPosition,
+            ((AdjustHeapCRFn)AdjustHeapCR_Body)(first, parentPosition, heapSize, parentPosition,
                          *(first + parentPosition), &compare);
         } while (parentPosition != 0);
     }
@@ -729,7 +764,7 @@ RefPtr& RefPtr::AssignRefPtr(const RefPtr* x)
 }
 
 // @ 0x006df2d0
-Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
+cEltArrayRef_s0047c400* CopyElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
 {
     if (first != last) {
         do {
@@ -744,12 +779,12 @@ Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
 // Destruction view of Elem16Vector (0x006df3b0, Elem16Vector::Destroy): the storage base frees the block unless it
 // is the inline buffer; the derived destructor releases each element's ref.
 struct Elem16VecStorage_6df3b0 {
-    Elem16* mpBegin;    // +0x00
-    Elem16* mpEnd;      // +0x04
-    Elem16* mpCapacity; // +0x08
+    cEltArrayRef_s0047c400* mpBegin;    // +0x00
+    cEltArrayRef_s0047c400* mpEnd;      // +0x04
+    cEltArrayRef_s0047c400* mpCapacity; // +0x08
     void*   mpPad;      // +0x0c
     void*   mpInline;   // +0x10
-    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (Elem16*)mpInline) operator delete[](mpBegin); }
+    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (cEltArrayRef_s0047c400*)mpInline) operator delete[](mpBegin); }
 };
 struct RefCountObjRelease_6df3b0 { virtual void v0(); virtual void Release(); };
 struct Elem16VecView_6df3b0 : Elem16VecStorage_6df3b0 {
@@ -759,8 +794,8 @@ struct Elem16VecView_6df3b0 : Elem16VecStorage_6df3b0 {
 // @ 0x006df3b0
 Elem16VecView_6df3b0::~Elem16VecView_6df3b0()
 {
-    Elem16* end = mpEnd;
-    for (Elem16* p = mpBegin; p < end; ++p) {
+    cEltArrayRef_s0047c400* end = mpEnd;
+    for (cEltArrayRef_s0047c400* p = mpBegin; p < end; ++p) {
         RefCountObjRelease_6df3b0* o = (RefCountObjRelease_6df3b0*)p->ref.mpObject;
         if (o)
             o->Release();
@@ -768,7 +803,7 @@ Elem16VecView_6df3b0::~Elem16VecView_6df3b0()
 }
 
 // @ 0x006df340
-Elem16* CopyBackwardElem16(Elem16* first, Elem16* last, Elem16* destEnd)
+cEltArrayRef_s0047c400* CopyBackwardElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* destEnd)
 {
     if (last != first) {
         do {
@@ -832,9 +867,9 @@ SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
 }
 
 void MakeHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df0e0
-void AdjustHeapKeyLT_006df530(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
+void AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
 extern "C" void FUN_006df120(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp) throw(...);                                        // 0x6df120
-void PartialSortKeyLT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
+typedef void (__cdecl* PartialSortKeyLTFn)(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
 
 // @ 0x006df530
 void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, SortKeyLess compare)
@@ -844,7 +879,7 @@ void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyO
         if (compare(*i, *first)) {
             SortKeyObj* temp = *i;
             *i = *first;
-            AdjustHeapKeyLT_006df530(first, 0, (int)(middle - first), 0, temp, compare);
+            AdjustHeapKeyLT(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
     FUN_006df120(first, middle, compare);
@@ -858,7 +893,7 @@ void PartialSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_ee
         if (compare(*i, *first)) {
             const SP::cClusterRect_s006d_eee0 temp(*i);
             *i = *first;
-            AdjustHeapCR(first, 0, (int)(middle - first), 0, temp, &compare);
+            ((AdjustHeapCRFn)AdjustHeapCR_Body)(first, 0, (int)(middle - first), 0, temp, &compare);
         }
     }
     SortHeapCR(first, middle, &compare);
@@ -904,7 +939,7 @@ void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCou
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortKeyLT(first, last, last, compare);
+        ((PartialSortKeyLTFn)PartialSortKeyLT_006df530)(first, last, last, compare);
 }
 
 // @ 0x006df8f0
@@ -989,19 +1024,27 @@ extern "C" __declspec(noinline) void QuickSortKeyLT(void* first, void* last, Key
     }
 }
 
+// The sort hands its empty comparator on by value.
+SP::cClusterRect_s006d_eee0* GetPartitionByArea(SP::cClusterRect_s006d_eee0* first,
+                                                SP::cClusterRect_s006d_eee0* last,
+                                                SP::cClusterRect_s006d_eee0 pivotValue,
+                                                cRectAreaSort compare); // 0x006df8f0
+void PartialSortByArea(SP::cClusterRect_s006d_eee0* first,
+                       SP::cClusterRect_s006d_eee0* middle,
+                       SP::cClusterRect_s006d_eee0* last,
+                       cRectAreaSort compare); // 0x006df5a0
+
 // @ 0x006dfb00
-void QuickSortImplCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, const cRectAreaSort& compare)
+void QuickSortImplByArea(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, cRectAreaSort compare)
 {
     while (((last - first) > 28) && (kRecursionCount > 0)) {
         SP::cClusterRect_s006d_eee0* mid = first + (last - first) / 2;
-        SP::cClusterRect_s006d_eee0* lastm1 = last - 1;
-        const SP::cClusterRect_s006d_eee0& pivot = Median3(*first, *mid, *lastm1, compare);
-        SP::cClusterRect_s006d_eee0* position = GetPartitionCR(first, last, pivot, compare);
-        QuickSortImplCR(position, last, --kRecursionCount, compare);
+        SP::cClusterRect_s006d_eee0* position = GetPartitionByArea(first, last, MedianOf(*first, *mid, *(last - 1), compare), compare);
+        QuickSortImplByArea(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortCR(first, last, last, compare);
+        PartialSortByArea(first, last, last, compare);
 }
 
 // @ 0x006dfc30
@@ -1028,27 +1071,20 @@ void ClusterMapAdder::AddCluster(int* rect)
 // @ 0x006dfca0
 int Elem16Vector::Elem16VecEraseRange(int dest, int from)
 {
-    Elem16* first = (Elem16*)dest;
-    Elem16* last = (Elem16*)from;
-    Elem16* end = mpEnd;
-    Elem16* newEnd = CopyElem16(last, end, first);
-    Elem16* oldEnd = mpEnd;
-    for (Elem16* p = newEnd; p < oldEnd; ++p)
+    cEltArrayRef_s0047c400* first = (cEltArrayRef_s0047c400*)dest;
+    cEltArrayRef_s0047c400* last = (cEltArrayRef_s0047c400*)from;
+    cEltArrayRef_s0047c400* end = mpEnd;
+    cEltArrayRef_s0047c400* newEnd = CopyElem16(last, end, first);
+    cEltArrayRef_s0047c400* oldEnd = mpEnd;
+    for (cEltArrayRef_s0047c400* p = newEnd; p < oldEnd; ++p)
         p->ref.Drop();
     mpEnd -= last - first;
     return dest;
 }
 
 // The retail sort overload forwards its empty comparator by value.
-void QuickSortImplByArea(SP::cClusterRect_s006d_eee0* first,
-                         SP::cClusterRect_s006d_eee0* last,
-                         int depth, cRectAreaSort compare); // 0x006dfb00
-void InsertionSortByArea(SP::cClusterRect_s006d_eee0* first,
-                         SP::cClusterRect_s006d_eee0* last,
-                         cRectAreaSort compare); // 0x006dede0
-void InsertionSortSimpleByArea(SP::cClusterRect_s006d_eee0* first,
-                               SP::cClusterRect_s006d_eee0* last,
-                               cRectAreaSort compare); // 0x006deee0
+typedef void (__cdecl* QuickSortImplFn)(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int depth, cRectAreaSort compare);
+typedef void (__cdecl* InsertionSortFn)(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);
 
 template <typename Size>
 inline Size ChartSortLog2(Size n)
@@ -1063,23 +1099,26 @@ inline Size ChartSortLog2(Size n)
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare)
 {
     if (first != last) {
-        QuickSortImplByArea(first, last, 2 * ChartSortLog2(last - first), compare);
+        ((QuickSortImplFn)QuickSortImplByArea)(first, last, 2 * ChartSortLog2(last - first), compare);
         if ((last - first) > 28) {
-            InsertionSortByArea(first, first + 28, compare);
-            InsertionSortSimpleByArea(first + 28, last, compare);
+            ((InsertionSortFn)InsertionSortCR_Body)(first, first + 28, compare);
+            ((InsertionSortFn)InsertionSortSimpleCR)(first + 28, last, compare);
         } else {
-            InsertionSortByArea(first, last, compare);
+            ((InsertionSortFn)InsertionSortCR_Body)(first, last, compare);
         }
     }
 }
 
 // Declarations the functions below use (from s006deee0.cpp).
 namespace port_006dfd90 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+__forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{
+    return ::operator new[](size, name, flags, debugFlags, file, line);
+}
 }
 
 namespace port_006dfd90 {
-void __cdecl Deallocate(void* p);
+__forceinline void Deallocate(void* p) { ::operator delete[](p); }
 }
 
 namespace port_006dfd90 {
@@ -1128,7 +1167,13 @@ struct NotTrivial {};
 }
 
 namespace port_006dfd90 {
-__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+__forceinline ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial)
+{
+    const ChartIt end = ChartUninitCopy((ChartElem*)first, (ChartElem*)last, (ChartElem*)dest);
+    ElementIterator result;
+    result.mpCurrent = (Element*)end.p;
+    return result;
+}
 }
 
 namespace port_006dfd90 {
@@ -1140,15 +1185,25 @@ void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
 }
 
 namespace port_006dfd90 {
-void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+__forceinline void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial)
+{
+    ChartFillN((ChartElem*)dest, n, *(const ChartElem*)value);
+}
 }
 
 namespace port_006dfd90 {
-Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+__forceinline Element* CopyBackward(Element* first, Element* last, Element* destEnd)
+{
+    return (Element*)CopyBackwardElem16((cEltArrayRef_s0047c400*)first, (cEltArrayRef_s0047c400*)last,
+                                        (cEltArrayRef_s0047c400*)destEnd);
+}
 }
 
 namespace port_006dfd90 {
-void Fill(Element* first, Element* last, const Element* value);
+__forceinline void Fill(Element* first, Element* last, const Element* value)
+{
+    FillElem16((cEltArrayRef_s0047c400*)first, (cEltArrayRef_s0047c400*)last, (const cEltArrayRef_s0047c400*)value);
+}
 }
 
 namespace port_006dfd90 {
@@ -1270,15 +1325,13 @@ bool ChartSet::BuildSpans(Cluster* cluster)
     if (scaledWidth < (float)maxCol)
         maxCol -= 1;
 
-    VecBoolDoInsertValue(cluster->mMinSpansBegin, cluster->mMinSpansEnd, 0);
-    cluster->mMinSpansEnd = cluster->mMinSpansBegin;
-    VecBoolDoInsertValue(cluster->mMaxSpansBegin, cluster->mMaxSpansEnd, 0);
-    cluster->mMaxSpansEnd = cluster->mMaxSpansBegin;
+    ClearSpans(cluster->mMinSpansBegin, cluster->mMinSpansEnd);
+    ClearSpans(cluster->mMaxSpansBegin, cluster->mMaxSpansEnd);
 
     int spanCount = maxCol + 1;
-    ((SpanIntVec*)&cluster->mMinSpansBegin)->FUN_004746c0(spanCount, gGridResolution);
+    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMinSpansBegin)->resize(spanCount, (const unsigned int&)gGridResolution);
     int zero = 0;
-    ((SpanIntVec*)&cluster->mMaxSpansBegin)->FUN_004746c0(spanCount, zero);
+    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMaxSpansBegin)->resize(spanCount, (const unsigned int&)zero);
 
     cluster->mMaxSpanHeight = 0;
     int count = (int)(cluster->mVertEnd - cluster->mVertBegin);
@@ -1544,7 +1597,7 @@ bool ChartSet::RectPackCharts(int flag)
                 su = inv / cl->mWidth;
             if (cl->mHeight < inv)
                 sv = inv / cl->mHeight;
-            Elem16& elem = ((Elem16*)mpVecBegin)[cl->mMeshIndex];
+            cEltArrayRef_s0047c400& elem = ((cEltArrayRef_s0047c400*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
                 float* p = (float*)(elem.f4 + (uint)elem.fa * v);
@@ -1575,7 +1628,7 @@ bool ChartSet::RectPackCharts(int flag)
         }
         else
         {
-            Elem16& elem = ((Elem16*)mpVecBegin)[cl->mMeshIndex];
+            cEltArrayRef_s0047c400& elem = ((cEltArrayRef_s0047c400*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
                 ((float*)(elem.f4 + (uint)elem.fa * v))[1] = 0.0f;
@@ -1587,9 +1640,9 @@ bool ChartSet::RectPackCharts(int flag)
 }
 #pragma warning(pop)
 
-// 0x7b00d0 is the constructor and 0x7b0fa0 (C20::AddNode) / 0x7b1e70 are methods of the C20 node pool the original
+// 0x7b00d0 is the constructor and 0x7b0fa0 (C20Obj::AddNode) / 0x7b1e70 are methods of the C20 node pool the original
 // keeps on the stack; the pool is the cRectAllocator at the same frame slot (its two vectors at +0 and +0x14).
-struct C20Pool_006e09d0 {
+struct C20Obj {
     void* mBegin;                    // +0x00
     void* mEnd;                      // +0x04
     void* mCapacity;                 // +0x08
@@ -1599,7 +1652,7 @@ struct C20Pool_006e09d0 {
     void* mEnd2;                     // +0x18
     void* mCapacity2;                // +0x1c
     void FUN_007b00d0();             // 0x007b00d0 (ctor)
-    void FUN_007b0fa0(int a, int b); // 0x007b0fa0 (C20::AddNode)
+    void AddNode(int a, int b);      // 0x007b0fa0
     int  FUN_007b1e70(int a, int b); // 0x007b1e70
 };
 
@@ -1611,10 +1664,10 @@ void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, flo
     float param_3 = totalArea;
     int param_4 = texSize;
     uint local_74 = 0;
-    C20Pool_006e09d0 pool;
+    C20Obj pool;
     pool.FUN_007b00d0();
     float fVar17 = (float)param_4;
-    pool.FUN_007b0fa0(param_4, param_4);
+    pool.AddNode(param_4, param_4);
 
     int first = *param_2;
     param_3 = 1.0f / param_3;
@@ -1716,7 +1769,8 @@ void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, flo
             int* pi = (int*)(pu[0xb] * 0x20 + (int)pool.mBegin);
             int i12 = *pi;
             int i11 = pi[1];
-            int i9 = FindVertexElement(*(int*)(*param_1 + pu[3] * 4), 8, 1, 2, 0xe);
+            int i9 = SP::FindEltArrayIndex((const SP::cMeshData*)*(int*)(*param_1 + pu[3] * 4),
+                (SP::tMDSemantic)8, 1, (SP::tMDDataType)2, (SP::tMDElementClass)0xe);
             int i7 = *(int*)(*(int*)(*param_1 + pu[3] * 4) + 8);
             i9 = i9 * 0x20;
             int* pi8 = *(int**)(i7 + 0x1c + i9);
@@ -1763,14 +1817,19 @@ struct Elem16_006e0e00 {
 };
 
 struct Elem16Vector_006e0e00 {
-    Elem16* mpBegin;    // +0x00
-    Elem16* mpEnd;      // +0x04
-    Elem16* mpCapacity; // +0x08
+    cEltArrayRef_s0047c400* mpBegin;    // +0x00
+    cEltArrayRef_s0047c400* mpEnd;      // +0x04
+    cEltArrayRef_s0047c400* mpCapacity; // +0x08
     void*   mpPad;      // +0x0c
     void*   mpInline;   // +0x10
-    int  Erase(Elem16* first, Elem16* last);                            // 0x006dfca0
-    void Insert(Elem16* position, uint n, const Elem16_006e0e00& value); // 0x006dfd90
-    __forceinline void InsertWrap(Elem16* position, uint n, const Elem16_006e0e00& value) {
+    __forceinline int Erase(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last)                 // 0x006dfca0
+    { return ((Elem16Vector*)this)->Elem16VecEraseRange((int)first, (int)last); }
+    __forceinline void Insert(cEltArrayRef_s0047c400* position, uint n, const Elem16_006e0e00& value)    // 0x006dfd90
+    {
+        ((port_006dfd90::ElementVector*)this)->InsertValues((port_006dfd90::Element*)position, n,
+                                                            *(const port_006dfd90::Element*)&value);
+    }
+    __forceinline void InsertWrap(cEltArrayRef_s0047c400* position, uint n, const Elem16_006e0e00& value) {
         Insert(position, n, value);
     }
     void Resize(uint n);
@@ -1799,11 +1858,12 @@ void ChartSet::FillVertices(int* list)
     int n = (list[1] - *list) >> 2;
     for (int i = 0; i < n; ++i)
     {
-        int elemIdx = FindVertexElement(*(int*)(*list + i * 4), 8, 1, 2, 0xe);
+        int elemIdx = SP::FindEltArrayIndex((const SP::cMeshData*)*(int*)(*list + i * 4),
+                (SP::tMDSemantic)8, 1, (SP::tMDDataType)2, (SP::tMDElementClass)0xe);
         if (elemIdx >= 0)
         {
             int meshData = *(int*)(*(int*)(*list + i * 4) + 8);
-            Elem16& dst = ((Elem16*)mpVecBegin)[i];
+            cEltArrayRef_s0047c400& dst = ((cEltArrayRef_s0047c400*)mpVecBegin)[i];
             int src = meshData + 0x10 + elemIdx * 0x20;
             dst.f0 = *(uint32_t*)src;
             dst.f4 = *(uint32_t*)(src + 4);

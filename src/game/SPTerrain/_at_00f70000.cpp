@@ -27,6 +27,7 @@ using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -34,12 +35,6 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -51,6 +46,7 @@ struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllo
 }; } }
 struct PoolNode;
 PoolNode* AllocPoolNode();  // 0x00f75fc0
+extern EA::Random::RandomLinearCongruential sRandom;
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Swarm::cBoundingBox;
@@ -197,16 +193,15 @@ float kFXRandThreshold = 0.2f;          // 0x015B0EE8 (0.5 random split)
 float kFXHeightCutoff = 0.5f;           // 0x01471064 (height test for the emit map)
 float kFXSampleEpsilon = 30.0f;          // 0x015B0EEC (radius epsilon of the sample jitter)
 extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
-extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
 }
 }
-extern EA::Random::RandomLinearCongruential_s00f7_4fe0 sRandom_Swarm;                  // 0x016778dc
+
 static __forceinline double RandRange(double lo, double hi)
 {
-    double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v >= hi) return hi;
     if (v < lo) return lo;
@@ -233,8 +228,12 @@ struct cTransform {                     // 0x38 bytes (== cSPTransform)
 
     // out of line in the original
     void Assign(const void* pSrc);      // 0x00537DC0 (cSPTransformOps::Assign)
-    void Transform(Vector3& v) const;   // 0x007CDEE0
-    void InverseTransformPoint(Vector3& v) const;   // 0x007CDA70
+    __forceinline void Transform(Vector3& v) const {               // 0x007CDEE0
+        ((GroundCoverTransform*)this)->TransformVectorByMatrix((float*)&v);
+    }
+    __forceinline void InverseTransformPoint(Vector3& v) const {   // 0x007CDA70
+        ((const EA::Swarm::cTransform*)this)->BackTransformPoint((rw::math::fpu::Vector3Template<float, 0>&)v);
+    }
 
     // row 0 is written as two statements so /fp:fast keeps the original ((r10*y + r20*z) + x*r00)
     // summation order (the binary does); rows 1 and 2 are plain left-to-right sums.
@@ -354,7 +353,7 @@ extern "C" Vector3 FUN_007cdbe0(const cBoundingBox& box);                  // ra
 extern "C" Vector3 FUN_00a816d0(const cBoundingBox& box);                  // random point in an ellipsoid
 extern "C" Vector3 FUN_00a817c0(const cBoundingBox& box, float width);     // random point on a torus
 extern "C" double  FUN_007cdb90(const Vector2& range);                     // random float of a pair
-extern "C" void    FUN_00705290(Vector3* dst, const Vector4* src);         // component-wise colour mul
+void MulVec3(rw::math::fpu::Vector3Template<float, 0>* dst, const rw::math::fpu::Vector3Template<float, 0>* src);   // 0x00705290: component-wise colour mul
 class cDistributeEffectOld {
 public:
     uint32_t      mPad00[32];           // +0x00
@@ -636,7 +635,7 @@ struct SinCosEntry { float s, c; };
 }
 namespace EA {
 namespace Swarm {
-extern "C" SinCosEntry gSinCosTable[16];          // 0x01677840
+extern "C" SinCosEntry gSinCosTable[16] = {0};          // 0x01677840
 }
 }
 namespace EA {
@@ -2778,6 +2777,7 @@ static __forceinline void InitCurveLimits(const EA::Swarm::cParticlesDescription
 
 // ---- items of slice s00f765a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "sse_helpers.h"
+#include "EA/Swarm/SerializeHelpers.h"
 
 struct il2c_gm0_s00f765a0
 {
@@ -2818,10 +2818,10 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
     float dotSq = dot * dot;
 
     if (dotSq < limit) {
-        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform() >= kFXRandThreshold) {
+        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform() >= kFXRandThreshold) {
             // pull the particle towards the emission axis by a random fraction
             float s = dot / distSqEmit;
-            double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform();
             float t = (s / (float)sqrt((double)(distSqPos - s * dot))) * eps;
             float f = (float)(2.0 * (r + (1.0 - r) * (double)t));
             particle->mBase.mPosition = Vector3((emit.x * s - pos.x) * f + pos.x,
@@ -2862,9 +2862,9 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
             }
         }
 
-        particle->mColor.x = (float)FUN_007d45d0(1.0f, desc->mColorVary[0]);
-        particle->mColor.y = (float)FUN_007d45d0(1.0f, desc->mColorVary[1]);
-        particle->mColor.z = (float)FUN_007d45d0(1.0f, desc->mColorVary[2]);
+        particle->mColor.x = (float)RandomRange(1.0f, desc->mColorVary[0]);
+        particle->mColor.y = (float)RandomRange(1.0f, desc->mColorVary[1]);
+        particle->mColor.z = (float)RandomRange(1.0f, desc->mColorVary[2]);
 
         if (effect->mEmitColorMap != 0) {
             Vector3 p = particle->mBase.mPosition;
@@ -2876,7 +2876,7 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
                 Vector4 color;
                 effect->mEmitColorMap->ColorAlpha(&color, p);
                 particle->mAlpha *= color.w;
-                FUN_00705290(&particle->mColor, &color);
+                MulVec3((rw::math::fpu::Vector3Template<float, 0>*)&particle->mColor, (const rw::math::fpu::Vector3Template<float, 0>*)&color);
             }
         }
 

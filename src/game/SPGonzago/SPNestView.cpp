@@ -444,7 +444,7 @@ struct cSpatialObjectView_s00e8_e0d0 : cGameDataView {
 
     cSpatialObjectView_s00e8_e0d0();
     virtual ~cSpatialObjectView_s00e8_e0d0();
-    virtual void HandleSimulationUpdate(void* a, void* b);   // 0xe92ca0
+    virtual void HandleSimulationUpdate(void* a, void* b) = 0;   // 0xe92ca0
     void StartEffect(float scale, int a);                    // 0xc88f?? 0x00c88980
 };
 struct cEggView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
@@ -476,39 +476,38 @@ float g_16c5370[3];               // 0x016c5370 default position
 extern "C" const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 // ---- items of slice s00e8e0d0 end
 
+struct NestModelKey : ModelKey {
+    NestModelKey(uint32_t type, uint32_t instance, uint32_t group) { mType = type; mInstance = instance; mGroup = group; }
+};
+
 // @ 0x00e8df50
 void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
 {
-    ModelKey key;
-    key.mType = 0xe960a03f;
-    key.mInstance = 0;
-    key.mGroup = 0;
-
+    ModelKey key = { 0xe960a03f, 0, 0 };
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-        if (((void*)((::cSimulatorObject_s00c6_aa30*)pNest)->GetSpeciesProfile()) == pAvatarProfile) {
+        if ((void*)((::cSimulatorObject_s00c6_aa30*)pNest)->GetSpeciesProfile() == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
-            int nState = 0;
-            if (pHerd != nullptr && pHerd->mbFlag84)
-                nState = ((SP::cSPEditorPaintTheme*)DramaManagerInstance())->GetPropThemeID();
+            int nState = (pHerd != nullptr && pHerd->mbFlag84)
+                ? ((SP::cSPEditorPaintTheme*)DramaManagerInstance())->GetPropThemeID() : 0;
             switch (nState) {
             case 0:
-                key.mType = 0x87b2acc2;
+                key = NestModelKey(0x87b2acc2, 0, 0);
                 break;
             case 1:
-                key.mType = 0x87b2acc3;
+                key = NestModelKey(0x87b2acc3, 0, 0);
+                break;
+            case 2:
+                key = NestModelKey(0x87b2acc0, 0, 0);
                 break;
             default:
-                key.mType = 0x87b2acc0;
+                key = NestModelKey(0x87b2acc0, 0, 0);
                 break;
             }
-        } else {
-            key.mType = 0xfe29a98e;
-            if (!pNest->mpHerd->mbEnabled)
-                key.mType = 0x2d12268b;
-        }
-        key.mInstance = 0;
-        key.mGroup = 0;
+        } else if (pNest->mpHerd->mbEnabled)
+            key = NestModelKey(0xfe29a98e, 0, 0);
+        else
+            key = NestModelKey(0x2d12268b, 0, 0);
     }
 
     typedef const ModelKey* (__thiscall* GetModelKeyFn)(cGonzagoModel*);

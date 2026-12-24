@@ -12,9 +12,10 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
-class hkRotation_s0108_2350;
-struct hkQuaternion_s0108_2350 {  // defined in Havok/hkRotation.cpp
-    unsigned int set(hkRotation_s0108_2350 const&);  // 0x01082490
+class hkRotation_s01209f50;
+class hkQuaternionOps { public:  // defined in Havok/hkRotation.cpp
+    void set(hkRotation_s01209f50 const &);  // 0x01082490
+    void setMul(const hkQuaternionOps &a, const hkQuaternionOps &b);  // 0x01082210
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -40,7 +41,8 @@ public:
 };
 struct hkQuaternion_s0109_1a60 {
     float x, y, z, w;
-    void setMul(const hkQuaternion_s0109_1a60 &a, const hkQuaternion_s0109_1a60 &b); // FUN_01082210
+    __forceinline void setMul(const hkQuaternion_s0109_1a60 &a, const hkQuaternion_s0109_1a60 &b)
+    { ((hkQuaternionOps*)this)->setMul(*(const hkQuaternionOps*)&a, *(const hkQuaternionOps*)&b); }
 };
 extern const float hk_identityBasis[12];                       // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
@@ -57,8 +59,8 @@ void hkRelativeOrientationConstraintData::buildJacobian( const hkConstraintQuery
     hkBeginConstraints(in, out, *(const int *)((const char *)&in + 0x44), 8);
 
     hkQuaternion_s0109_1a60 qA, qB, qC;
-    ((::hkQuaternion_s0108_2350*)&qA)->set((*(hkRotation_s0108_2350 const*)(*(const void **)((const char *)&in + 0x30))));
-    ((::hkQuaternion_s0108_2350*)&qB)->set((*(hkRotation_s0108_2350 const*)(*(const void **)((const char *)&in + 0x34))));
+    ((::hkQuaternionOps*)&qA)->set((*(hkRotation_s01209f50 const*)(*(const void **)((const char *)&in + 0x30))));
+    ((::hkQuaternionOps*)&qB)->set((*(hkRotation_s01209f50 const*)(*(const void **)((const char *)&in + 0x34))));
     qC.setMul(qA, *(const hkQuaternion_s0109_1a60 *)(self + 0x10));
 
     const float cx = qC.x, cy = qC.y, cz = qC.z, cw = qC.w;

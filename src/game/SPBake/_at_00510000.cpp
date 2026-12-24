@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "sse_helpers.h"
+int GetSetting8();
+float Fract(float, float *);
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -15,7 +17,7 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_vtblSimCreatureAbility;   // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
 extern void* g_vtblBcb8;                 // 0x013ebcb8
@@ -23,7 +25,6 @@ extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0051d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_vtblSimCreatureAbility;   // 0x013ef094
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
 extern void* g_vtblBcb8;                 // 0x013ebcb8
@@ -83,19 +84,17 @@ struct SrcA {
 struct Sampler;
 struct Tbl { char p[0x58]; int* ids; };
 struct Singleton { char p[0x10]; Tbl* tbl; float Func5169d0(); };   // 0x005169d0
-Singleton* GetSingleton();                                           // 0x00401080
 struct Filler { void Fill(S6* out, float t, int a, int b, int id); };// 0x00515710
 struct ItemVec {
     RC** mBegin; RC** mEnd;
 };
-float Frac(float v, float* whole);                                    // 0x004fa520 (cdecl)
 extern "C" Vec3f HSVtoRGB(Vec3f hsv) throw(...);                                            // 0x0052a030 (cdecl)
 extern "C" S6 g_default6;                                                 // 0x013f1c20
 extern "C" Vec3f g_palette[];                                             // 0x015df204
 static inline float WrapHue(float h)
 {
     float d;
-    return Frac(h / 360.0f, &d) * 360.0f;
+    return Fract(h / 360.0f, &d) * 360.0f;
 }
 static inline float Clamp01(float v)
 {
@@ -117,7 +116,7 @@ struct Sampler {
     void Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7);   // 0x0051d720
 };
 struct RootA {                                                           // vtbl 0x013eb394
-    virtual void ra();                                                   // 0x00404430
+    virtual void ra() = 0;                                                   // 0x00404430
     virtual bool r1(unsigned int, void*) = 0;  // retail slot at 0x005219d0: cPaintSystem::HandleMessage
     RootA() {}
 };
@@ -127,7 +126,7 @@ struct Base0 : RootA {                                                   // vtbl
     Base0() {}
 };
 struct SimBase {                                                         // vtbl 0x013ef094
-    virtual void sb();                                                   // 0x0041d780
+    virtual void sb() = 0;                                                   // 0x0041d780
     int f4;
     SimBase() : f4(0) {}
 };
@@ -135,8 +134,8 @@ struct PtrZ { void* p; PtrZ() : p(0) {} };
 struct Elem12 { int a, b, c; Elem12() {} };
 struct Vec3z { int a, b, c; Vec3z() { a = 0; b = 0; c = 0; } };
 extern Vec3z g_default12;                                                // 0x015de460
-struct ThreadedResObj : SimBase {                                        // final vtbl 0x013f1c6c
-    virtual void sb();                                                   // 0x0051e0d0
+struct SkinObj : SimBase {                                        // final vtbl 0x013f1c6c
+    virtual void sb() = 0;                                                   // 0x0051e0d0
     PtrZ f8;                // +8
     Vec3z fc;               // +0xc
     int f18[4];             // +0x18
@@ -148,7 +147,7 @@ struct ThreadedResObj : SimBase {                                        // fina
     char p6d[0x0f];
     PtrZ f7c;               // +0x7c
     PtrZ f80;               // +0x80
-    ThreadedResObj();       // 0x0051df40
+    SkinObj();       // 0x0051df40
 };
 template <int N> inline void ScratchSlots() { unsigned s[N]; }
 struct BBox {
@@ -176,11 +175,11 @@ struct Sub94 {
     Sub94();                                              // 0x0041cfe0
 };
 struct __declspec(novtable) SimBaseP : SimBase {
-    virtual void sb();                                                   // 0x005288e0
+    virtual void sb() = 0;                                                   // 0x005288e0
     SimBaseP() {}
 };
 struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1c74 / 0x013f1c70
-    virtual void ra();                                    // 0x0051e3a0
+    virtual void ra() = 0;                                    // 0x0051e3a0
     virtual bool r1(unsigned int, void*);                  // 0x005219d0: cPaintSystem::HandleMessage
     virtual void r2();                                    // 0x0051e340
     virtual void r3();                                    // 0x0051e380
@@ -198,14 +197,14 @@ struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1
 };
 template <class T> struct IPtr51 {
     T* mpObject;
-    void Reset() { if (mpObject) mpObject->Release(); }
+    void Reset() { if (mpObject) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)mpObject)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
 };
 struct ThreadedResBase51 {
     void* vtbl;
     int f4;
     IPtr51<ThreadedObject> m8;
     // pad: three dead /Od slots (ebp-0x14..-0xc) the original frame also has, likely from other inlined member dtors.
-    void Teardown() { int pad[3]; m8.Reset(); *(void**)this = &g_vtblSimCreatureAbility; }
+    void Teardown() { int pad[3]; m8.Reset(); *(void**)this = &(*(void**)&kRefCountBaseVtbl); }
 };
 // ---- items of slice s0051d300 end
 
@@ -224,12 +223,11 @@ extern "C" double __cdecl sqrt(double);
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int alignment, unsigned int offset); // 0x0042dee0
-void FreeRawBlock(void* p);                                                              // 0x00f47380
 extern const float kPI;                                                                  // 0x015dd4bc
 extern const float kHalfPI;                                                              // 0x015dd6e0
 
 // ---- s00513930: math, mesh topology, eastl vector/deque<Elem48>
-inline float Sqrt_s513930(float x) { volatile float r = (float)sqrt(x); return r; }
+inline float Sqrt_s513930(float x) { volatile float r = sqrt(x); return r; }
 struct Vector2_s513930 {
     float x, y;
     Vector2_s513930(float x_, float y_) : x(x_), y(y_) {}
@@ -254,12 +252,12 @@ struct MeshData_s513930 {
 };
 static const signed char kNextInTri_s513930[3] = { 1, 1, -2 };
 static const signed char kPrevInTri_s513930[3] = { 2, -1, -1 };
-struct EdgeQuery_s513930 {
+struct HalfEdge {
     uint32_t edge;
     bool isSeamless;
-    EdgeQuery_s513930(uint32_t e, bool b) : edge(e), isSeamless(b) {}
+    HalfEdge(uint32_t e, bool b) : edge(e), isSeamless(b) {}
 };
-struct MeshView_s513930 {
+struct MeshAccessor {
     float* mpPositions;
     float* mpNormals;
     float* mpUVs;
@@ -267,12 +265,29 @@ struct MeshView_s513930 {
     int* mpNormalIndices;
     int* mpUVIndices;
     uint32_t* mpOpposite;
-    MeshView_s513930(const MeshData_s513930& m);
-    EdgeQuery_s513930 GetOppositePrev(uint32_t e);
+    MeshAccessor(const MeshData_s513930& m);
+    HalfEdge GetOppositePrev(uint32_t e);
 };
 
+// retail callees defined elsewhere
 namespace eastl {
+template <typename T> class vector_s00513930 { public: T* erase(T* first, T* last); };   // SPStarManager.cpp
+}
+struct cCursorByteVec { void Insert(unsigned char* position, unsigned int n, const unsigned char& value); };   // SPSkinnerPaintRender.cpp
+namespace s69_ {
+struct Pod8;
+namespace e { template <class T> struct DequeBase_s00569690 { T** DoAllocatePtrArray(unsigned int n); }; }   // SPObjectTemplateDB.cpp
+}
+namespace Resource_s0040_4660 {
+class ThreadedObject_s0040_4660 {   // SPEditorBaker.cpp
+public:
+    virtual ~ThreadedObject_s0040_4660();
+    virtual int AddRef();
+    virtual int Release();
+};
+}
 
+namespace eastl {
 struct allocator_s513930 { allocator_s513930() {} };
 
 template <bool b> struct CopyChooser_s513930;
@@ -280,7 +295,7 @@ template <> struct CopyChooser_s513930<true> {
     template <typename T>
     static T* do_copy(const T* first, const T* last, T* result)
     {
-        return (T*)memcpy(result, first, (unsigned int)((uint32_t)last - (uint32_t)first)) + (last - first);
+        return (T*)memcpy(result, first, ((uint32_t)last - (uint32_t)first)) + (last - first);
     }
 };
 template <typename I, typename O>
@@ -309,7 +324,7 @@ template <> struct CopyBwdChooser_s513930<true> {
     template <typename T>
     static T* do_copy(const T* first, const T* last, T* resultEnd)
     {
-        return (T*)memmove(resultEnd - (last - first), first, (unsigned int)((uint32_t)last - (uint32_t)first));
+        return (T*)memmove(resultEnd - (last - first), first, ((uint32_t)last - (uint32_t)first));
     }
 };
 template <typename I, typename O>
@@ -349,7 +364,7 @@ public:
     void resize(unsigned int n, const T& value);
     void DoInsertValue(T* position, const T& value);
     void DoInsertValues(T* position, unsigned int n, const T& value);
-    void insert(T* position, unsigned int n, const T& value) { DoInsertValues(position, n, value); }
+    void insert(T* position, unsigned int n, const T& value) { ((cCursorByteVec*)this)->Insert(position, n, value); }
     unsigned int GetNewCapacity(unsigned int c) { return (c > 0) ? (2 * c) : 1; }
     T* DoAllocate(unsigned int n) { return n ? (T*)EASTL_Allocate(mAllocator, n * sizeof(T), 4, 0) : 0; }
     void Free(void* p) { void* q = p; operator delete[](q); }
@@ -529,7 +544,7 @@ inline void CopyBackward(Elem28_s514910* first, Elem28_s514910* last, Elem28_s51
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = true;
-    memmove(dest - (last - first), first, (uint32_t)((char*)last - (char*)first));
+    memmove(dest - (last - first), first, ((char*)last - (char*)first));
 }
 inline void fill(Elem28_s514910* first, Elem28_s514910* last, const Elem28_s514910& value)
 {
@@ -538,7 +553,7 @@ inline void fill(Elem28_s514910* first, Elem28_s514910* last, const Elem28_s5149
 }
 inline Elem28_s514910* UninitCopyImpl(const Elem28_s514910* first, const Elem28_s514910* last, Elem28_s514910* dest)
 {
-    return (Elem28_s514910*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+    return (Elem28_s514910*)memcpy(dest, first, ((char*)last - (char*)first)) + (last - first);
 }
 inline Elem28_s514910* UninitCopyTrivial(Elem28_s514910* first, Elem28_s514910* last, Elem28_s514910* dest)
 {
@@ -552,7 +567,7 @@ inline Elem28_s514910* UninitCopyTrivial(Elem28_s514910* first, Elem28_s514910* 
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    FreeRawBlock(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(Elem28_s514910* p, uint32_t n)
 {
@@ -571,20 +586,17 @@ struct DequeIt_s514e40 {
     void** mpCurrentArrayPtr;
     void SetSubarray(void** pCurrentArrayPtr);      // 0x00515170
 };
-struct DequeBase_s514e40 {
+struct Alloc2 {
     void** mpPtrArray;          // +0x00
     unsigned int mnPtrArraySize;// +0x04
     DequeIt_s514e40 mItBegin;           // +0x08
     DequeIt_s514e40 mItEnd;             // +0x18
     void** DoAllocatePtrArray(unsigned int n);              // 0x0056a240
-    void DoFreePtrArray(void** p, unsigned int n);          // 0x00502eb0
+    void deallocate(void *p, int n);          // 0x00502eb0
     void DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide);
 };
 
 // ---- s00515000: byte-exact lifted Construct
-struct C_00514e10_s515000 { int FUN_00514e10(); };
-struct C_00515170_s515000 { void FUN_00515170(unsigned int); };
-struct C_0056a240_s515000 { int FUN_0056a240(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_00515000 {
     int v_l32;
@@ -624,7 +636,7 @@ float FastAcos(float x)
 }
 
 // @ 0x005139F0
-MeshView_s513930::MeshView_s513930(const MeshData_s513930& m)
+MeshAccessor::MeshAccessor(const MeshData_s513930& m)
 {
     mpPositions = m.mPositions.data();
     mpNormals = m.mNormals.data();
@@ -636,7 +648,7 @@ MeshView_s513930::MeshView_s513930(const MeshData_s513930& m)
 }
 
 // @ 0x00513A90
-EdgeQuery_s513930 MeshView_s513930::GetOppositePrev(uint32_t e)
+HalfEdge MeshAccessor::GetOppositePrev(uint32_t e)
 {
     int* x = mpUVIndices;
     int* first = mpNormalIndices;
@@ -647,11 +659,11 @@ EdgeQuery_s513930 MeshView_s513930::GetOppositePrev(uint32_t e)
     uint32_t ptr = kNextInTri_s513930[e - (e / 3) * 3] + e;
     bool w = x[ptr] == x[from] && x[v34] == x[e] &&
              first[v34] == first[e] && first[ptr] == first[from];
-    return EdgeQuery_s513930(t23, w);
+    return HalfEdge(t23, w);
 }
 
 // @ 0x00513BA0  edge test with a top-left style bias
-bool EdgeTest(const Vector2_s513930& a, const Vector2_s513930& b)
+bool IsEdgeInside(const Vector2_s513930& a, const Vector2_s513930& b)
 {
     Vector2_s513930 t19(b[1] - a[1], a[0] - b[0]);
     float num = a.Dot(t19);
@@ -736,7 +748,7 @@ void eastl::deque_s513930<T>::clear()
 template <typename T>
 void eastl::vector_s513930<T>::resize(unsigned int n, const T& value)
 {
-    if (n > (unsigned int)(mpEnd - mpBegin))
+    if (n > (mpEnd - mpBegin))
         insert(mpEnd, n - (mpEnd - mpBegin), value);
     else
         erase(mpBegin + n, mpEnd);
@@ -757,13 +769,13 @@ void eastl::vector_s513930<T>::DoInsertValue(T* position, const T& value)
         *position = *pValue;
         ++mpEnd;
     } else {
-        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nPrevSize = (mpEnd - mpBegin);
         const unsigned int nNewSize = GetNewCapacity(nPrevSize);
         T* const pNewData = DoAllocate(nNewSize);
         T* pNewEnd = eastl::UninitCopy_s513930(mpBegin, position, pNewData);
         ::new (pNewEnd) T(value);
         pNewEnd = eastl::UninitCopy_s513930(position, mpEnd, ++pNewEnd);
-        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        DoFree(mpBegin, (mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -778,10 +790,10 @@ void eastl::deque_s513930<T>::DoPushBack(const T& value)
     ScratchSlots<15>();
     T valueSaved(value);
     if (((this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1) >= this->mnPtrArraySize)
-        this->DoReallocPtrArray(1, 1);
-    this->mItEnd.mpCurrentArrayPtr[1] = this->DoAllocateSubarray();
+        ((Alloc2*)this)->DoReallocPtrArray(1, 1);
+    this->mItEnd.mpCurrentArrayPtr[1] = (T*)((DequeBase_s514910<Elem48_s514910>*)this)->DoAllocateSubarray();
     ::new (this->mItEnd.mpCurrent) T(valueSaved);
-    this->mItEnd.SetSubarray(this->mItEnd.mpCurrentArrayPtr + 1);
+    ((DequeIter_s514910<Elem48_s514910>*)&this->mItEnd)->SetSubarray((Elem48_s514910**)(this->mItEnd.mpCurrentArrayPtr + 1));
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin;
 }
 
@@ -810,11 +822,11 @@ template class eastl::deque_s513930<eastl::Elem48_s513930>;
 // @ 0x00514910
 void Vec28_s514910::DoInsertValues(Elem28_s514910* position, uint32_t n, const Elem28_s514910& value)
 {
-    if (n <= (uint32_t)(mpCap - mpEnd)) {
+    if (n <= (mpCap - mpEnd)) {
         if (n > 0) {
             Elem28_s514910 temp;
             memcpy(&temp, &value, sizeof(temp));
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            const uint32_t nExtra = (mpEnd - position);
             Elem28_s514910* const pEnd = mpEnd;
             if (n < nExtra) {
                 v28_514910::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
@@ -830,14 +842,14 @@ void Vec28_s514910::DoInsertValues(Elem28_s514910* position, uint32_t n, const E
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nPrevSize = (mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
         Elem28_s514910* const pNewData = nNewSize ? (Elem28_s514910*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem28_s514910), 4, 0) : 0;
         Elem28_s514910* pNewEnd = v28_514910::UninitCopyTrivial(mpBegin, position, pNewData);
         v28_514910::uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = v28_514910::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
-        v28_514910::DoFree(mpBegin, (uint32_t)(mpCap - mpBegin));
+        v28_514910::DoFree(mpBegin, (mpCap - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
@@ -854,19 +866,19 @@ T* DequeBase_s514910<T>::DoAllocateSubarray()
 template Elem48_s514910* DequeBase_s514910<Elem48_s514910>::DoAllocateSubarray();
 
 // @ 0x00514E40
-void DequeBase_s514e40::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
+void Alloc2::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
 {
-    const unsigned int nSubarrays = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int nSubarrays = (mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
     const unsigned int nRequiredCapacity = nSubarrays + nAdditionalCapacity;
     void** pPtrArrayBegin;
 
     if (mnPtrArraySize <= nRequiredCapacity * 2) {
         const unsigned int nNewPtrArraySize = mnPtrArraySize + MaxOf_s514e40(mnPtrArraySize, nAdditionalCapacity) + 2;
-        void** const pNewPtrArray = DoAllocatePtrArray(nNewPtrArraySize);
+        void** const pNewPtrArray = (void**)((s69_::e::DequeBase_s00569690<s69_::Pod8>*)this)->DoAllocatePtrArray(nNewPtrArraySize);
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide ? 0 : nAdditionalCapacity);
         if (mpPtrArray)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
-        DoFreePtrArray(mpPtrArray, mnPtrArraySize);
+        deallocate(mpPtrArray, mnPtrArraySize);
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
@@ -877,8 +889,8 @@ void DequeBase_s514e40::DoReallocPtrArray(unsigned int nAdditionalCapacity, int 
             memmove(pPtrArrayBegin + nSubarrays - (mItEnd.mpCurrentArrayPtr + 1 - mItBegin.mpCurrentArrayPtr),
                     mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
     }
-    mItBegin.SetSubarray(pPtrArrayBegin);
-    mItEnd.SetSubarray(pPtrArrayBegin + nSubarrays - 1);
+    ((DequeIter_s514910<Elem48_s514910>*)&mItBegin)->SetSubarray((Elem48_s514910**)pPtrArrayBegin);
+    ((DequeIter_s514910<Elem48_s514910>*)&mItEnd)->SetSubarray((Elem48_s514910**)pPtrArrayBegin + nSubarrays - 1);
 }
 
 // @ 0x00515000
@@ -886,23 +898,23 @@ void DequeBase_s514e40::DoReallocPtrArray(unsigned int nAdditionalCapacity, int 
 void D_00515000::FUN_00515000(int a4)
 {
     Fr0_00515000 fb;
-    fb.v_l24 = (int)(int)((int)((unsigned int)a4 >> 2) + 1);
+    fb.v_l24 = (((unsigned int)a4 >> 2) + 1);
     fb.v_l8 = 8;
     fb.v_l28 = fb.v_l24 + 2;
-    fb.v_l32 = (int)(int)((unsigned int)fb.v_l8 < (unsigned int)fb.v_l28 ? (int)&fb.v_l28 : (int)&fb.v_l8);
-    *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)fb.v_l32;
-    *(int*)(char*)(int)this = (int)((C_0056a240_s515000*)(int)this)->FUN_0056a240((unsigned int)(int)*(int*)((char*)(int)this + 4));
-    fb.v_l16 = (int)(int)((int)*(int*)(char*)(int)this + (int)((int)((unsigned int)(int)((int)*(int*)((char*)(int)this + 4) - fb.v_l24) >> 1) << 2));
+    fb.v_l32 = ((unsigned int)fb.v_l8 < (unsigned int)fb.v_l28 ? (int)&fb.v_l28 : (int)&fb.v_l8);
+    *(int*)((char*)this + 4) = *(int*)fb.v_l32;
+    *(int*)this = (int)((s69_::e::DequeBase_s00569690<s69_::Pod8>*)this)->DoAllocatePtrArray(*(int*)((char*)this + 4));
+    fb.v_l16 = (*(int*)this + (((unsigned int)(*(int*)((char*)this + 4) - fb.v_l24) >> 1) << 2));
     fb.v_l20 = fb.v_l16 + (fb.v_l24 << 2);
     fb.v_l12 = fb.v_l16;
     while ((unsigned int)fb.v_l12 < (unsigned int)fb.v_l20) {
-        *(int*)(char*)fb.v_l12 = ((C_00514e10_s515000*)(int)this)->FUN_00514e10();
+        *(int*)fb.v_l12 = (int)((DequeBase_s514910<Elem48_s514910>*)this)->DoAllocateSubarray();
         fb.v_l12 = fb.v_l12 + 4;
     }
-    ((C_00515170_s515000*)((int)this + 8))->FUN_00515170((unsigned int)fb.v_l16);
-    *(int*)((char*)(int)this + 8) = (int)(int)*(int*)((char*)(int)this + 12);
-    ((C_00515170_s515000*)((int)this + 24))->FUN_00515170((unsigned int)(fb.v_l20 - 4));
-    *(int*)((char*)(int)this + 24) = (int)(int)((int)((int)(unsigned int)((unsigned int)a4 % (unsigned int)4) * 72) + (int)*(int*)((char*)(int)this + 28));
+    ((DequeIter_s514910<Elem48_s514910>*)((int)this + 8))->SetSubarray((Elem48_s514910**)fb.v_l16);
+    *(int*)((char*)this + 8) = *(int*)((char*)this + 12);
+    ((DequeIter_s514910<Elem48_s514910>*)((int)this + 24))->SetSubarray((Elem48_s514910**)(fb.v_l20 - 4));
+    *(int*)((char*)this + 24) = ((((unsigned int)a4 % 4u) * 72) + *(int*)((char*)this + 28));
     return;
 }
 
@@ -951,7 +963,7 @@ Elem28_s514910** Fill7_s514910(Elem28_s514910** out, Elem28_s514910* dst, unsign
 float RandomOwner::RandomFloat()
 {
     uint64_t next = (uint64_t)mSeed * 0x41c64e6d + 0x3039;
-    mSeed = (uint32_t)next;
+    mSeed = next;
     return (float)(int)(next >> 16) * 2.3283064e-10f + 0.5f;
 }
 
@@ -1084,7 +1096,7 @@ Bitmap::Bitmap(int w, int h, int fill)
 {
     *(void**)this = &g_vtblBca4;
     *(void**)((char*)this + 0x18) = &g_vtblBcb8;
-    void* buf = operator new[]((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
+    void* buf = operator new[](w * h * 4, "Graphics", 0, 0, 0, 0);
     *(void**)((char*)this + 0x28) = buf;
     *(int*)((char*)this + 0x24) = 2;
     Memset32((unsigned int*)(*(void**)((char*)this + 0x28)), fill, w * h);
@@ -1096,11 +1108,11 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 {
     struct H {
         struct IV : ItemVec {
-            __forceinline unsigned sz() const { return (unsigned)(mEnd - mBegin); }
+            __forceinline unsigned sz() const { return mEnd - mBegin; }
         };
         static __forceinline unsigned Id(unsigned x) { return x; }
         static __forceinline RC** Begin(Sampler* s) { return s->mItems.mBegin; }
-        static __forceinline float GetT(Singleton* s) { return s->Func5169d0(); }
+        static __forceinline float GetT(RandomOwner* s) { return s->RandomFloat(); }
         static __forceinline Tbl* GetTbl(Singleton* s) { return s->tbl; }
         static __forceinline float* GetValues(SrcA* a) { return a->values; }
         static __forceinline SrcInner* GetInner(SrcA* a) { return a->inner; }
@@ -1108,7 +1120,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
         static __forceinline float WrapH(float h, float* pWhole = 0) {
             float p;
             unsigned z[8];
-            return Frac(h / 360.0f, pWhole ? pWhole : &p) * 360.0f;
+            return Fract(h / 360.0f, pWhole ? pWhole : &p) * 360.0f;
         }
     };
     unsigned u = a->flags;
@@ -1130,7 +1142,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
         }
     }
     if (mFlags & 4)
-        t = H::GetT(GetSingleton());
+        t = H::GetT((RandomOwner *)GetSetting8());
     H::Pad2();
     if (fa8) p7->f9c = fa8;
     if (fa9) p7->fa0 = fa9;
@@ -1150,7 +1162,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
             if (rmin2 & 1)
                 p6->f[q] = verts[q];
     }
-    mFiller.Fill(p6, t, p4, p5, H::GetTbl(GetSingleton())->ids[a->idx * 3]);
+    mFiller.Fill(p6, t, p4, p5, H::GetTbl((Singleton *)GetSetting8())->ids[a->idx * 3]);
     if (p6->f[4] > 0.0f)
         return;
     v[0] = H::WrapH(p6->f[7]);
@@ -1185,7 +1197,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 }
 
 // @ 0x0051df40
-ThreadedResObj::ThreadedResObj()
+SkinObj::SkinObj()
 {
     for (int i = 0; i < 3; ++i)
         *(Vec3z*)&e38[i] = g_default12;
@@ -1229,3 +1241,6 @@ int RefHolder::AddRef()
 
 // globals this file uses, with the values the game starts with
 Vec3z g_default12;  // 0x015de460
+
+// Globals this file owns
+const float kHalfPI = 0.0f;   // 0x015dd6e0

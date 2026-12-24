@@ -18,19 +18,32 @@ extern "C" int   __cdecl SSL_accept(void* ssl);                            // 0x
 extern "C" int   __cdecl SSL_connect(void* ssl);                           // 0x0117CE30
 extern "C" void  __cdecl SSL_free(void* ssl);                              // 0x0117C790
 extern "C" int   __cdecl SSL_set_bio(void* ssl, void* rbio, void* wbio);   // 0x0117B350
-extern "C" void* __cdecl Fn0117c440(void* ctx);                            // 0x0117C440
+int __cdecl SSL_clear_s0117c440(int* ssl);                                 // 0x0117C440
 extern "C" int   __cdecl Fn0117b410(void* ssl, void* buf, int n);          // 0x0117B410
 extern "C" int   __cdecl Fn0117b4a0(void* ssl, void* buf, int n);          // 0x0117B4A0
-extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x0117CCD0
+struct ssl_st_s0117ccd0;
+int __cdecl SSL_get_error_s0117ccd0(ssl_st_s0117ccd0* ssl, int ret);        // 0x0117CCD0
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
+    bool Create();   // 0x0094d3c0
+    bool CloseRaw(); // 0x0094d4b0
     bool ShutdownRaw(int);  // 0x0094d470
     void* AsInterfaceStream(unsigned int);  // 0x0094e340
 };
+struct SocketAddressPOD;
 struct SocketSecondaryView {  // defined in UTFSpore_Win32/Socket_imp.cpp
+    bool Connect(bool* ok, void* stream);  // 0x0094e4b0
+    bool Accept(unsigned int* sockId, SocketAddressPOD* addr, bool* ok);  // 0x0094e650
     int StreamWrite(void const*, int, int);  // 0x0094e3f0
     int StreamRead(void*, int, int);  // 0x0094e3a0
+};
+struct SocketDtorView {  // defined in UTFSpore_Win32/Socket_imp.cpp
+    void Destroy();  // 0x0094e770
+};
+struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
+    void Resize(unsigned int n);  // 0x00837310
 };
 void operator delete[](void*);  // 0x00f47380
 struct ssl_ctx_st;
@@ -58,9 +71,6 @@ struct Ext_s0094_fb80 {
     int   Lock(const void* nm);             // 0x009221B0 Mutex::Lock
     void  fixedvec_resize(unsigned n);      // 0x0089CB60 fixed_vector::resize
     void* faf0(void* out, void* value, void* b);   // 0x0094FAF0 map::insert(pair<iterator,bool>* out, const value_type* v, bool)
-    int*  resize(unsigned n);               // 0x00837310 RawFixed::Resize
-    int   e650(int a, int b, int c);        // 0x0094E650
-    int   e4b0(int a, int b);               // 0x0094E4B0
     void  nuke(void* node);                 // 0x00D3B370 DoNukeSubtree
 };
 struct Ext {
@@ -76,13 +86,10 @@ struct Ext {
     void* e340(unsigned iface);             // 0x0094E340 StreamSocket::AsInterface
     void  nuke(void* node);                 // 0x00D3B370 DoNukeSubtree
 };
-char  __fastcall Fn0094d3c0(void* self);                // 0x0094D3C0
-int   __fastcall Fn0094d4b0(void* self);                // 0x0094D4B0
-void  __fastcall Fn0094e770(void* self);                // 0x0094E770
 void* __fastcall Fn0094e9a0(void* self);                // 0x0094E9A0
 int   __cdecl NetSSLVerifyConnection(void* ssl, const char* name); // 0x0094EC00
 int   __fastcall RefCount_Release_M8(int* p);                  // 0x0094EA90
-int   __cdecl Vsnprintf8(char* buf, unsigned size, const char* fmt, void* ap); // 0x00938400
+int   __cdecl Vsnprintf8(char* buf, unsigned size, const char* fmt, char* ap); // 0x00938400
 extern "C" int   __cdecl FUN_00950850(char* dst, const char* fmt, const char* a, unsigned b) throw(...); // 0x00950850
 struct ISub {
 virtual void a00();
@@ -111,7 +118,7 @@ virtual void b28();
 virtual void b2c();
     virtual void b30(int a);
 };
-struct FixedStr {
+struct VecD {
     char* begin;   // +0
     char* end;     // +4
     char* cap;     // +8
@@ -124,7 +131,7 @@ struct Sock {
     char Accept(int a, int b, int c);                     // 0x009503C0
     int Read(int buf, int len, unsigned char flag);           // 0x00950450
     int Write(int buf, int len, unsigned char flag);          // 0x009504D0
-    int* Sprintf(const char* fmt, void* ap);                  // 0x00950650
+    int* AppendVSprintf(const char* fmt, void* ap);                  // 0x00950650
     char GetSessionName(void* out);                           // 0x00950920
     void SetStr(char* str);                                   // 0x00950AD0
     char DoPostConnectionCheck(char* out, int a);             // 0x00950B10
@@ -206,7 +213,7 @@ void* Sock::QueryInterface(unsigned iface)
 char __fastcall Fn00950280(void* self)
 {
     char ok = 0;
-    if (Fn0094d3c0(self) != 0) {
+    if (((SocketISocketView*)self)->Create()) {
         I32(self, 0x90) = 0;
         I32(self, 0xcc) = -1;
         if (I8(self, 0x84) != 0) {
@@ -264,7 +271,7 @@ void __fastcall Fn00950350(void* self)
     if (I32(self, 0x90) == 2)
         SSL_accept(PTR(self, 0x88));
     else
-        Fn0117c440(PTR(self, 0x88));
+        SSL_clear_s0117c440((int*)PTR(self, 0x88));
     if (I32(self, 0x8c) != 0)
         I32(self, 0x8c) = 0;
     if (PTR(self, 0x88) != 0) {
@@ -272,7 +279,7 @@ void __fastcall Fn00950350(void* self)
         PTR(self, 0x88) = 0;
     }
     I32(self, 0x7c) = 0;
-    Fn0094d4b0(self);
+    ((SocketISocketView*)self)->CloseRaw();
 }
 
 // @ 0x009503c0
@@ -280,7 +287,7 @@ char Sock::Accept(int a, int b, int c)
 {
     void* self = this;
     char ok = 0;
-    if ((char)((Ext_s0094_fb80*)self)->e650(a, b, c)) {
+    if (((SocketSecondaryView*)self)->Accept((unsigned int*)a, (SocketAddressPOD*)b, (bool*)c)) {
         int acc = SSL_accept(PTR(self, 0x10));
         if (acc > 0) {
             ISub* s = (ISub*)(B(self) + 8);
@@ -295,7 +302,7 @@ char Sock::Accept(int a, int b, int c)
         I32(b2, 0x7c) = 4;
         ((SocketISocketView*)b2)->ShutdownRaw(2);
         I32(b2, 0x7c) = 0;
-        Fn0094d4b0(b2);
+        ((SocketISocketView*)b2)->CloseRaw();
         }
     }
     return ok;
@@ -312,7 +319,7 @@ int Sock::Read(int buf, int len, unsigned char flag)
         if (len > 0) {
             r = Fn0117b410(PTR(self, 0x10), (void*)buf, len);
             if (r <= 0) {
-                Fn0117ccd0(PTR(self, 0x10), r);
+                SSL_get_error_s0117ccd0((ssl_st_s0117ccd0*)PTR(self, 0x10), r);
                 unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
                 I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
@@ -331,7 +338,7 @@ int Sock::Write(int buf, int len, unsigned char flag)
         if (len > 0) {
             r = Fn0117b4a0(PTR(self, 0x10), (void*)buf, len);
             if (r <= 0) {
-                Fn0117ccd0(PTR(self, 0x10), len);
+                SSL_get_error_s0117ccd0((ssl_st_s0117ccd0*)PTR(self, 0x10), len);
                 unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
                 I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
@@ -390,25 +397,25 @@ int __fastcall Fn00950610(int* p)
     return 0;
 }
 
-extern "C" char gEmptyString8[];   // 0x01667bac
 struct StrView { char* mpBegin; char* mpEnd; char* mpCapacity; };
 template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ? a : b; }
 // @ 0x00950650
-int* Sock::Sprintf(const char* fmt, void* ap)
+int* Sock::AppendVSprintf(const char* fmt, void* ap)
 {
     StrView* self = (StrView*)this;
     int len = self->mpEnd - self->mpBegin;
     int n;
-    if (self->mpBegin == gEmptyString8) {
-        n = Vsnprintf8(self->mpEnd, 0, fmt, ap);
+    char* args = (char*)ap;
+    if (self->mpBegin == ((char*)gEmptyString16)) {
+        n = Vsnprintf8(self->mpEnd, 0, fmt, args);
     } else {
         unsigned cap = self->mpCapacity - self->mpEnd;
-        n = Vsnprintf8(self->mpEnd, cap, fmt, ap);
+        n = Vsnprintf8(self->mpEnd, cap, fmt, args);
     }
     if (n >= (self->mpCapacity - self->mpEnd)) {
-        ((Ext_s0094_fb80*)this)->resize(n + len);
+        ((RawFixed*)this)->Resize(n + len);
         char* dst = self->mpBegin + len;
-        n = Vsnprintf8(dst, n + 1, fmt, ap);
+        n = Vsnprintf8(dst, n + 1, fmt, args);
     } else if (n < 0) {
         unsigned seven = 7;
         unsigned cur = (self->mpEnd - self->mpBegin) * 2;
@@ -416,9 +423,9 @@ int* Sock::Sprintf(const char* fmt, void* ap)
         do {
             if (cap >= 1000000)
                 break;
-            ((Ext_s0094_fb80*)this)->resize(cap);
+            ((RawFixed*)this)->Resize(cap);
             char* dst = self->mpBegin + len;
-            n = Vsnprintf8(dst, (cap - len) + 1, fmt, ap);
+            n = Vsnprintf8(dst, (cap - len) + 1, fmt, args);
             cap *= 2;
         } while (n < 0);
     }
@@ -439,32 +446,63 @@ void __fastcall Fn00950740(void* self)
     if ((int)(B(PTR(self, 0xa8)) - v) > 1 && v != 0 && v != (char*)PTR(self, 0xb0))
         operator delete[](v);
     PTR(self, 0x80) = (void*)0x013EB938;
-    Fn0094e770(self);
+    ((SocketDtorView*)self)->Destroy();
 }
 
+#include "EA/Sockets/StreamSocket.h"
+#include "EA/SSL/IStreamSSLSocket.h"
+inline EA::SSL::IStreamSSLSocket::IStreamSSLSocket() {}
+struct PeerNameAlloc_950870 {
+  PeerNameAlloc_950870(void* p) : mpPoolBegin(p) {}
+  char mOverflow;
+  void* mpPoolBegin;
+};
+struct PeerName_950870 {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  PeerNameAlloc_950870 mAllocator;
+  char mBuffer[0x20];
+  PeerName_950870() : mAllocator(mBuffer) {
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 0x20;
+    *mpBegin = 0;
+  }
+};
+
+namespace EA { namespace SSL {
+class StreamSSLSocket : public EA::Sockets::StreamSocket, public IStreamSSLSocket {
+public:
+  virtual EA::Sockets::ISocket* AsISocket() = 0;
+  virtual EA::Sockets::IStreamSocket* AsIStreamSocket() = 0;
+  virtual void* AsInterface(EA::COM::InterfaceId) = 0;
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual bool GetSSLEnabled() const = 0;
+  virtual void SetSSLEnabled(bool) = 0;
+  virtual void* GetContext() const = 0;
+  virtual bool SetContext(void*) = 0;
+  virtual char const* GetPeerDNSName() const = 0;
+  virtual void SetPeerDNSName(char const*) = 0;
+  virtual SSLManager* GetSSLManager() const = 0;
+  virtual bool SetSSLManager(SSLManager*) = 0;
+  bool mbSSLEnabled;
+  bool mbConnected;
+  int mpSSL;
+  int mpContext;
+  int mpSession;
+  int mpSSLManager;
+  PeerName_950870 mPeerName;
+  int mnLastError;
+  StreamSSLSocket();
+};
+} }
+
 // @ 0x00950870
-void* __fastcall StreamSSLSocket_ctor(void* self)
+EA::SSL::StreamSSLSocket::StreamSSLSocket()
+    : mbSSLEnabled(true), mbConnected(false), mpSSL(0), mpContext(0), mpSession(0), mpSSLManager(0),
+      mnLastError(-1)
 {
-    Fn0094e9a0(self);
-    PTR(self, 0x88) = (void*)0x0143FF5C;
-    char* buf = B(self) + 0xb4;
-    PTR(self, 0) = (void*)0x014400F0;
-    PTR(self, 8) = (void*)0x01440018;
-    PTR(self, 0x80) = (void*)0x0143FFC8;
-    PTR(self, 0x88) = (void*)0x0143FF90;
-    I8(self, 0x8c) = 1;
-    I8(self, 0x8d) = 0;
-    I32(self, 0x90) = 0;
-    I32(self, 0x94) = 0;
-    I32(self, 0x98) = 0;
-    I32(self, 0x9c) = 0;
-    PTR(self, 0xb0) = buf;
-    PTR(self, 0xa4) = buf;
-    PTR(self, 0xa0) = buf;
-    PTR(self, 0xa8) = buf + 0x20;
-    *buf = 0;
-    I32(self, 0xd4) = -1;
-    return self;
 }
 
 // @ 0x00950920
@@ -529,7 +567,7 @@ char __fastcall StreamSSLSocket_SaveClientSession(void* self)
 // @ 0x00950ad0
 void Sock::SetStr(char* str)
 {
-    FixedStr* fs = (FixedStr*)(B(this) + 0x18);
+    VecD* fs = (VecD*)(B(this) + 0x18);
     char* begin = fs->begin;
     if (begin != str) {
         if (begin != fs->end) {
@@ -546,7 +584,7 @@ char Sock::DoPostConnectionCheck(char* out, int a)
 {
     void* self = this;
     char ok = 0;
-    if ((char)((Ext_s0094_fb80*)self)->e4b0((int)out, a)) {
+    if (((SocketSecondaryView*)self)->Connect((bool*)out, (void*)a)) {
         char* base = B(self) - 0x80;
         StreamSSLSocket_SaveClientSession(base);
         if (SSL_connect(PTR(self, 0x10)) > 0) {
@@ -563,7 +601,7 @@ char Sock::DoPostConnectionCheck(char* out, int a)
             I32(b2, 0x7c) = 4;
             ((SocketISocketView*)b2)->ShutdownRaw(2);
             I32(b2, 0x7c) = 0;
-            Fn0094d4b0(b2);
+            ((SocketISocketView*)b2)->CloseRaw();
             *out = 0;
         }
     }

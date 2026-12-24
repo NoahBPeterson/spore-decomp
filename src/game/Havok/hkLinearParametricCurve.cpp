@@ -13,6 +13,7 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+extern unsigned long g_hkThreadMemoryTlsIndex;
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -40,7 +41,6 @@ extern const float hk_zero;                                    // 0x01485378
 
 // ---- items of slice s01092e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
-extern unsigned long g_threadMemoryTls;   // 0x016e4174: hkThreadMemory TLS slot
 class __declspec(align(16)) hkQuaternion_s0109_2e10
 {
 public:
@@ -64,7 +64,7 @@ public:
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
 		{
-			hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+			hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
 			mem->deallocateChunk(m_data, getCapacity() * sizeof(T), 0x14);
 		}
 	}
@@ -91,7 +91,7 @@ extern const float DAT_0147bc20;                   // comparison constant
 float DAT_015b9b30 = 0.0f;                          // binormal basis x
 float DAT_015b9b34 = 1.0f;                          // binormal basis y
 float DAT_015b9b38 = 0.0f;                          // binormal basis z
-int   hkFloatToInt(float f);                       // 0x0120ad30 ?hkFloatToInt@hkMath@@YAHM@Z
+class hkMath { public: static int hkFloatToInt(float f); };  // 0x0120ad30
 // 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation): a base constructor, so it takes `this` in ecx,
 // takes the two references on the stack and pops them itself (ret 8).  The same member also names the two fields the
 // keyframed-motion constructor clears by hand afterwards.
@@ -148,7 +148,7 @@ __forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, c
 void hkLinearParametricCurve::getTangent(float t, hkVector4& out)
 {
     const float scale = m08;
-    int idx = hkFloatToInt(t);
+    int idx = hkMath::hkFloatToInt(t);
     const int n = mPointCount;
     int hi = idx + 1;
     if (hi < n) {
@@ -256,10 +256,10 @@ void hkLinearParametricCurve::getPointsToDraw(void* outp)
     hkArray<hkVector4>& out = *(hkArray<hkVector4>*)outp;
     if (out.getCapacity() < mPointCount) {
         if ((out.m_capacityAndFlags & hkArray<hkVector4>::DONT_DEALLOCATE_FLAG) == 0) {
-            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
             memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(hkVector4), 0x14);
         }
-        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
         out.m_data = (hkVector4*)memory->allocateChunk(mPointCount * (int)sizeof(hkVector4), 0x14);
         out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | mPointCount;
     }

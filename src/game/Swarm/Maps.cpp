@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+extern "C" void* const kRefCountBaseVtbl[];
 // shared blank 2x2 pixel block a failed map load points at (one object; the second user starts one pixel in)
 extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include <math.h>
@@ -51,48 +52,34 @@ struct MapInfoMid : IRefObj, B4 {    // 0x40 bytes
     bool     mB3c;
     MapInfoMid() { mB1c = false; mI20 = 0; mI24 = 0; mF28 = 1.0f; mF2c = 1.0f; mI30 = 0;
                    mOwnsItem = false; mpItem = 0; mB3c = false; }
-    virtual void Apply();
+    virtual void Apply() = 0;
     // @ 0x00a77f50  (deleting dtor of MapInfoMid)
     virtual ~MapInfoMid() { if (mpItem && mOwnsItem) mpItem->v7(mI30); }
 };
 struct MapInfoD2 : MapInfoMid {  // 0x44 bytes
     uint32_t x[1];
     MapInfoD2();                                         // 0x00a77fa0
-    void Init76070(void*, int, int, bool, void*, bool);  // 0x00a76070
     virtual void Apply(); };
 struct MapInfoD3 : MapInfoMid {  // 0x48 bytes
     uint32_t x[2];
     MapInfoD3();                                         // 0x00a78000
-    void Init76420(void*, int, int, bool, void*, bool);  // 0x00a76420
     virtual void Apply(); };
 struct MapInfoD4 : MapInfoMid {  // 0x48 bytes
     uint32_t x[2];
     MapInfoD4();                                         // 0x00a78050
-    void Init769b0(void*, int, int, bool, void*);        // 0x00a769b0
     virtual void Apply(); };
 struct MapInfoD5 : MapInfoMid {  // 0x50 bytes
     uint32_t x[4];
     MapInfoD5();                                         // 0x00a780a0
-    void Init76b80(void*, int, int, bool, void*);        // 0x00a76b80
     virtual void Apply(); };
 struct MapInfoMid2 : MapInfoMid { uint32_t x40; MapInfoMid2() { x40 = 0; } };
 struct MapInfoD6 : MapInfoMid2 {  // 0x48 bytes
     uint32_t x44;
     MapInfoD6();                                         // 0x00a781a0
-    void Init76070(void*, int, int, bool, void*, bool);  // 0x00a76070
     virtual void Apply(); };
 struct MapInfoD0 : MapInfoMid {  // 0x50 bytes; used for kinds 2/3
     uint32_t x[4];
     MapInfoD0();                                         // 0x00a77ef0
-    void Init75810(void*, int, int, bool, void*, bool);  // 0x00a75810
-    void Init758b0(void*, int, int, bool, void*, int, bool);   // 0x00a758b0
-    virtual void Apply(); };
-struct MapInfoD7 : MapInfoMid {  // 0x80 bytes
-    uint32_t x[0x10];
-    MapInfoD7();                                         // 0x00a76cf0 (other slice)
-    void Init77b70(int, void*, void*);                   // 0x00a77b70
-    void Init75340(int, uint32_t, uint32_t);             // 0x00a75340
-    void Init752d0(int, void*);                          // 0x00a752d0
     virtual void Apply(); };
 struct MapDescription {
     virtual void d0();
@@ -206,16 +193,14 @@ struct cMapInfo {
     uint32_t    m6c;         // +0x6c
 
     float  Get1c();                                          // 0x00a75010
-    void   MapToCell(float rx, float ry, int* px, int* py,
+    __declspec(noalias) void MapToCell(float rx, float ry, int* px, int* py,
                      float* fx, float* fy);                  // 0x00a75020
     void   Normalize();                                      // 0x00a75120
     void   NormalizeNoWrap();                                // 0x00a751a0
     void   NormalizeFloor();                                 // 0x00a75200
     void   NormalizeRound();                                 // 0x00a75270
-    void   SetColor(int idx, const Vec4* c);                 // 0x00a752d0
-    void   SetPoint(int idx, uint32_t a, uint32_t b);        // 0x00a75340
 
-    void   UnpackColor(float* out, int packed, uint32_t a);  // 0x00a754f0
+    Vec4   UnpackColor(int packed, uint32_t a);              // 0x00a754f0
     int    ClassifyOrientation(const float* n, int* out);    // 0x00a75560
 
     void   SetVec3(float* out, uint32_t a);                  // 0x00a756a0 (stdcall)
@@ -271,10 +256,6 @@ struct cMapInfo_s00a7_5dd0 {
     int32_t     m44;         // +0x44
     int32_t     m48;         // +0x48
     int32_t     m4c;         // +0x4c
-
-    // shared with slice s00a75000
-    void  MapToCell(float rx, float ry, int* px, int* py, float* fx, float* fy); // 0x00a75020
-    void  UnpackColor(float* out, int packed, uint32_t a);                       // 0x00a754f0
 
     void   SampleColorClamp(float* out, const float* p);        // 0x00a75dd0
     void   Init11(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6); // 0x00a76070
@@ -367,16 +348,17 @@ struct MapInfo : SwarmRef {
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
     void Set(int kind, float* rect, IPxSource* src);                  // 0x00a77b70
+    void SetColor(int idx, const EA::Swarm::Vec4* c);                 // 0x00a752d0
+    void SetPoint(int idx, uint32_t a, uint32_t b);                   // 0x00a75340
 };
 // ---- items of slice s00a76cf0 end
 
 // @ 0x00a752d0
-namespace EA { namespace Swarm {
-void cMapInfo::SetColor(int idx, const Vec4* c)
+__declspec(noinline) void MapInfo::SetColor(int idx, const EA::Swarm::Vec4* c)
 {
     uint32_t* dst;
     if (idx == 0) {
-        dst = (uint32_t*)((char*)this + 0x40);
+        dst = (uint32_t*)&m40;
         dst[0] = *(const uint32_t*)((const char*)c + 0);
         dst[1] = *(const uint32_t*)((const char*)c + 4);
         dst[2] = *(const uint32_t*)((const char*)c + 8);
@@ -384,7 +366,7 @@ void cMapInfo::SetColor(int idx, const Vec4* c)
         return;
     }
     if (idx == 1) {
-        dst = (uint32_t*)((char*)this + 0x50);
+        dst = (uint32_t*)&m50;
         dst[0] = *(const uint32_t*)((const char*)c + 0);
         dst[1] = *(const uint32_t*)((const char*)c + 4);
         dst[2] = *(const uint32_t*)((const char*)c + 8);
@@ -392,35 +374,32 @@ void cMapInfo::SetColor(int idx, const Vec4* c)
         return;
     }
     if (idx == 2) {
-        dst = (uint32_t*)((char*)this + 0x60);
+        dst = (uint32_t*)&m60;
         dst[0] = *(const uint32_t*)((const char*)c + 0);
         dst[1] = *(const uint32_t*)((const char*)c + 4);
         dst[2] = *(const uint32_t*)((const char*)c + 8);
         dst[3] = *(const uint32_t*)((const char*)c + 0xc);
     }
 }
-}}  // namespace EA::Swarm
 
 // @ 0x00a75340
-namespace EA { namespace Swarm {
-void cMapInfo::SetPoint(int idx, uint32_t a, uint32_t b)
+__declspec(noinline) void MapInfo::SetPoint(int idx, uint32_t a, uint32_t b)
 {
     if (idx == 0) {
-        *(uint32_t*)((char*)this + 0x28) = a;
-        *(uint32_t*)((char*)this + 0x2c) = b;
+        m28 = a;
+        m2c = b;
         return;
     }
     if (idx == 1) {
-        *(uint32_t*)((char*)this + 0x30) = a;
-        *(uint32_t*)((char*)this + 0x34) = b;
+        m30 = a;
+        m34 = b;
         return;
     }
     if (idx == 2) {
-        *(uint32_t*)((char*)this + 0x38) = a;
-        *(uint32_t*)((char*)this + 0x3c) = b;
+        m38 = a;
+        m3c = b;
     }
 }
-}}  // namespace EA::Swarm
 
 namespace EA {
 namespace Swarm {
@@ -584,7 +563,7 @@ bool cMapInfo::Contains(const float* p)
 
 // @ 0x00a75810
 namespace EA { namespace Swarm {
-void cMapInfo::InitA(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, uint8_t d)
+__declspec(noinline) void cMapInfo::InitA(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, uint8_t d)
 {
     mbWrap3c = d;
     mMinX = rect[0];
@@ -606,7 +585,7 @@ void cMapInfo::InitA(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, u
 
 // @ 0x00a758b0
 namespace EA { namespace Swarm {
-void cMapInfo::InitB(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, int e, uint8_t d)
+__declspec(noinline) void cMapInfo::InitB(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, int e, uint8_t d)
 {
     mbWrap3c = d;
     mMinX = rect[0];
@@ -640,6 +619,7 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+static inline float Lerp_a75960(float a, float b, float t) { return a + (b - a) * t; }
 // @ 0x00a75960
 float cMapInfo::SampleBilinear(const float* p)
 {
@@ -649,16 +629,10 @@ float cMapInfo::SampleBilinear(const float* p)
 
     int stride = m44;
     int sh = m48;
-    uint8_t* px = (uint8_t*)mpPixels40;
-
-    float v00 = (float)px[stride * cy + (cx << sh)];
-    float v10 = (float)px[stride * (cy + 1) + (cx << sh)];
-    float top = v00 + (v10 - v00) * fx;
-    int c1 = cx + 1;
-    float v01 = (float)px[stride * cy + (c1 << sh)];
-    float v11 = (float)px[stride * (cy + 1) + (c1 << sh)];
-    float bot = v01 + (v11 - v01) * fx;
-    return (top + (bot - top) * fy) * (1.0f / 255.0f);
+    const uint8_t* px = (const uint8_t*)mpPixels40;
+    float top = Lerp_a75960(((const uint8_t*)mpPixels40)[m44 * cy + (cx << m48)], ((const uint8_t*)mpPixels40)[m44 * (cy + 1) + (cx << m48)], fx);
+    float bot = Lerp_a75960(((const uint8_t*)mpPixels40)[m44 * cy + ((cx + 1) << m48)], ((const uint8_t*)mpPixels40)[m44 * (cy + 1) + ((cx + 1) << m48)], fx);
+    return Lerp_a75960(top, bot, fy) * (1.0f / 255.0f);
 }
 }}
 
@@ -758,16 +732,20 @@ void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
 {
     int cx, cy;
     float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+    ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    float a[4], b[4], c[4], d[4];
-    UnpackColor(a, cx, cy);
-    UnpackColor(b, cx, cy + 1);
+    cMapInfo* map = (cMapInfo*)this;
+    Vec4 va = map->UnpackColor(cx, cy);
+    Vec4 vb = map->UnpackColor(cx, cy + 1);
+    float* a = &va.x;
+    float* b = &vb.x;
     for (int i = 0; i < 4; ++i)
         b[i] = (b[i] - a[i]) * fx + a[i];
 
-    UnpackColor(c, cx + 1, cy);
-    UnpackColor(d, cx + 1, cy + 1);
+    Vec4 vc = map->UnpackColor(cx + 1, cy);
+    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
+    float* c = &vc.x;
+    float* d = &vd.x;
     for (int i = 0; i < 4; ++i)
         out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 254.0f);
 
@@ -778,7 +756,7 @@ void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
 
 // @ 0x00a76070
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::Init11(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6)
+__declspec(noinline) void cMapInfo_s00a7_5dd0::Init11(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6)
 {
     mbWrap3c = a6;
     mMinX = rect[0];
@@ -815,7 +793,7 @@ float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
 {
     int cx, cy;
     float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+    ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     int stride = (int)m20;
     const uint8_t* q = (const uint8_t*)mpPixels40;
@@ -871,16 +849,20 @@ void cMapInfo_s00a7_5dd0::SampleColor(float* out, const float* p)
 {
     int cx, cy;
     float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+    ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    float a[4], b[4], c[4], d[4];
-    UnpackColor(a, cx, cy);
-    UnpackColor(b, cx, cy + 1);
+    cMapInfo* map = (cMapInfo*)this;
+    Vec4 va = map->UnpackColor(cx, cy);
+    Vec4 vb = map->UnpackColor(cx, cy + 1);
+    float* a = &va.x;
+    float* b = &vb.x;
     for (int i = 0; i < 4; ++i)
         b[i] = (b[i] - a[i]) * fx + a[i];
 
-    UnpackColor(c, cx + 1, cy);
-    UnpackColor(d, cx + 1, cy + 1);
+    Vec4 vc = map->UnpackColor(cx + 1, cy);
+    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
+    float* c = &vc.x;
+    float* d = &vd.x;
     for (int i = 0; i < 4; ++i)
         out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 255.0f);
 }
@@ -888,7 +870,7 @@ void cMapInfo_s00a7_5dd0::SampleColor(float* out, const float* p)
 
 // @ 0x00a76420
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6)
+__declspec(noinline) void cMapInfo_s00a7_5dd0::Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6)
 {
     mbWrap3c = a6;
     mMinX = rect[0];
@@ -925,7 +907,7 @@ float cMapInfo_s00a7_5dd0::SampleBit(const float* p)
 {
     int cx, cy;
     float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+    ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int stride = m44;
@@ -960,7 +942,7 @@ void cMapInfo_s00a7_5dd0::SampleNormal(float* out, const float* p)
 {
     int cx, cy;
     float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+    ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int stride = m44;
@@ -1045,7 +1027,7 @@ void cMapInfo_s00a7_5dd0::SampleScalar4(float* out, uint32_t a)
 
 // @ 0x00a769b0
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner)
+__declspec(noinline) void cMapInfo_s00a7_5dd0::Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner)
 {
     float* dst = &mMinX;
     for (int i = 0; i < 4; ++i)
@@ -1094,7 +1076,7 @@ float cMapInfo_s00a7_5dd0::SampleBitOriented(const float* p)
 
 // @ 0x00a76b80
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::Init13(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner)
+__declspec(noinline) void cMapInfo_s00a7_5dd0::Init13(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner)
 {
     float* dst = &mMinX;
     for (int i = 0; i < 4; ++i)
@@ -1124,7 +1106,6 @@ float* cMapInfo_s00a7_5dd0::SampleVec3(float* out, uint32_t a)
 }}
 
 // @ 0x00a76cf0
-extern "C" char g_13ef094[];    // 0x013ef094 GmeRefCount vtable
 extern "C" char g_1457620[];    // 0x01457620 Swarm::MapInfo vtable
 extern "C" char g_145761c[];    // 0x0145761c Swarm::MapInfo second vtable pointer
 
@@ -1156,9 +1137,9 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
 }
 }}
 
-MapInfo::MapInfo()
+__declspec(noinline) MapInfo::MapInfo()
 {
-    *(void* volatile*)((char*)this + 4) = g_13ef094;   // GmeRefCount base subobject
+    *(void* volatile*)((char*)this + 4) = ((char*)kRefCountBaseVtbl);   // GmeRefCount base subobject
     m08 = 0;
     *(void* volatile*)this = g_1457620;
     *(void* volatile*)((char*)this + 4) = g_145761c;
@@ -1622,7 +1603,7 @@ float* MapInfo::EvalVec4b(float* out, int id)
 }
 
 // @ 0x00a77b70
-void MapInfo::Set(int kind, float* rect, IPxSource* src)
+__declspec(noinline) void MapInfo::Set(int kind, float* rect, IPxSource* src)
 {
     m14 = kind;
     m18 = rect[0];
@@ -1755,12 +1736,12 @@ void Add(MapDescription* d, IContext* ctx)
         if (d->mType30 != 4) {
             MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
             uint32_t f = d->mFlags;
-            o->Init758b0(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), sink, d->mType30, BitAt(f, 1));
+            ((EA::Swarm::cMapInfo*)o)->InitB(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, d->mType30, BitAt(f, 1));
             result = o;
         } else {
             MapInfoD2* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD2();
             uint32_t f = d->mFlags;
-            o->Init76070(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), sink, BitAt(f, 1));
+            ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
             result = o;
         }
         break;
@@ -1768,30 +1749,30 @@ void Add(MapDescription* d, IContext* ctx)
     case 5: {
         MapInfoD6* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD6();
         uint32_t f = d->mFlags;
-        o->Init76070(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), sink, BitAt(f, 1));
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 2: {
         MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
         uint32_t f = d->mFlags;
-        o->Init75810(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), sink, BitAt(f, 1));
+        ((EA::Swarm::cMapInfo*)o)->InitA(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 1: {
         MapInfoD3* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD3();
         uint32_t f = d->mFlags;
-        o->Init76420(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), sink, BitAt(f, 1));
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init9(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 6: {
-        MapInfoD7* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD7();
-        o->Init77b70(d->mFlag31, d->mV20, sink);
+        MapInfo* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfo();
+        o->Set(d->mFlag31, d->mV20, (IPxSource*)sink);
         for (int i = 0; i < 4; ++i) {
             uint32_t m = 1u << i;
             if ((unsigned)(i + 2) < 10 && (d->mFlags & _rotl(m, 2)) != 0)
-                o->Init75340(i, d->mPairs[i * 2], d->mPairs[i * 2 + 1]);
+                o->SetPoint(i, d->mPairs[i * 2], d->mPairs[i * 2 + 1]);
             else if ((unsigned)(i + 6) < 10 && (d->mFlags & _rotl(m, 6)) != 0)
-                o->Init752d0(i, &d->mVecs[i * 4]);
+                o->SetColor(i, (const EA::Swarm::Vec4*)&d->mVecs[i * 4]);
         }
         if (!o) return;
         o->AddRef();
@@ -1799,12 +1780,12 @@ void Add(MapDescription* d, IContext* ctx)
         break; }
     case 7: {
         MapInfoD4* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD4();
-        o->Init769b0(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init12(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
     case 8: {
         MapInfoD5* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD5();
-        o->Init76b80(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init13(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
 
@@ -1816,3 +1797,12 @@ void Add(MapDescription* d, IContext* ctx)
     }
     if (result.p) ctx->AddEntry(d->mA8, d->mAC, result.p);
 }
+
+// Globals this file owns
+extern "C" float g_1676d7c = 0;   // 0x01676d7c
+extern "C" float g_1676d80 = 0;   // 0x01676d80
+extern "C" float g_1676d84 = 0;   // 0x01676d84
+extern "C" float g_1676da0 = 0;   // 0x01676da0
+extern "C" float g_1676da4 = 0;   // 0x01676da4
+extern "C" float g_1676da8 = 0;   // 0x01676da8
+extern "C" float g_1676dac = 0;   // 0x01676dac

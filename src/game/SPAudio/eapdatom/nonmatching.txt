@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00a469b0 264 regalloc: atom_string: complete; the A_SYMBOL case dispatch order (3,4,1,2,7,8) and the `$`-scan / quote handling are replicated, but MSVC's switch lowering (jump table vs compare chains) and register allocation of bufp/sourceptr differ, leaving 264 differing bytes (524 vs 528 B). difftest verdict WEAK (387/400 valid inputs, 39.3% coverage, no mismatch; 13 inputs discarded on import:sprintf). flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 mig41 (batch mig41): landed VERBATIM in ../src/game/SPAudio/eapdatom.cpp (the converted body was rejected: C2027, EA::Audio::Eapd::_atom is undefined, there is no generated header, so the slice's t_atom stub stays). equiv: slice WEAK -> module TU WEAK (unchanged).

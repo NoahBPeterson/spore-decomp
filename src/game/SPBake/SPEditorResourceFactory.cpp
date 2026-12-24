@@ -34,6 +34,7 @@ typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+#include "SP/EditorUtils/ExportContainers.h"
 struct IObj;
 void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -57,18 +58,16 @@ using SP::cMeshData;
 
 // unnamed retail callees and globals (address in the comment)
 struct StreamObject;
-extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
-namespace SP { void SetLRUCacheSize(int, int); }                                        // 0x6adc60
+struct Elem18;
+struct Compare18 { char unused; };
+extern void FUN_004c07e0(Elem18* begin, Elem18* end, Compare18 compare);   // 0x4c07e0
+namespace SP {} void SetLRUCacheSize(int, int); namespace SP { using ::SetLRUCacheSize; }                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool Write(int a, int b, bool c);                    // 0x4bdc60
-extern bool FUN_004be5d0();                                        // 0x4be5d0
 extern "C" int FUN_004b0010(int data) throw(...);                       // 0x4b0010
-extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
-extern char g_vtbl_Anim_BackgroundLoading[];
-extern char g_vtbl_Resource_PFRecordRead[];
 extern char g_vtbl_scalar_deleting_dtor[];
 extern "C" long _InterlockedExchange(volatile long* Target, long Value);
 #pragma intrinsic(_InterlockedExchange)
@@ -89,7 +88,6 @@ virtual void v28();
 virtual void v2C();
     virtual int v30(int* buf, int n);                    // +0x30
 };
-extern bool WriteResourceToStream(int* data, int stream, int typeHash); // 0x4bcc50
 struct StreamObject_s004b_bfb0;
 struct cSPEditorResourceFactory {
     virtual void v0();
@@ -152,26 +150,13 @@ virtual void v28();
 virtual void v2C();
     virtual int v30(int* buf, int n);                    // +0x30
 };
-struct WriteTarget {
-virtual void w0();
-virtual void w4();
-virtual void w8();
-virtual void wC();
-virtual void w10();
-virtual void w14();
-    virtual int v18(int a, ...);                         // +0x18
-};
-struct EditorCreature : RefCounted_s004b_bfb0 {
-    uint32_t pad4;
-    uint32_t f8, fC, f10;
-};
 static inline void ReleaseRef(RefCounted_s004b_bfb0* p) {
     if (p)
         p->Release();
 }
 namespace EA {
 namespace Allocator {
-class FixedBufferAllocator_s004b_bfb0 { public:
+class cStreamBuffer { public:
     struct buffer_info {
         int32_t mSignature;   // +0x0
         int32_t mSize;        // +0x4
@@ -181,7 +166,7 @@ class FixedBufferAllocator_s004b_bfb0 { public:
 
     buffer_info* mpBufferInfo;   // +0x0
 
-    FixedBufferAllocator_s004b_bfb0* Create(void* pBuffer, uint32_t size, uint8_t bShared);  // 004bc8a0
+    cStreamBuffer* Create(void* pBuffer, uint32_t size, uint8_t bShared);  // 004bc8a0
     bool IsValid();                                                           // 004bc990 0x004bc990
     void destroy_shared();                                                    // 004bca10 0x004bca10
     void Free(void* p);                                                       // 004bcab0 0x004bcab0
@@ -189,8 +174,8 @@ class FixedBufferAllocator_s004b_bfb0 { public:
     bool IsValidPtr_4bcab0(void* p) const {
         return (char*)p >= (char*)mpBufferInfo + 0x10 && (char*)p < (char*)mpBufferInfo + 0x10 + mpBufferInfo->mSize;
     }
-    static FixedBufferAllocator_s004b_bfb0* Owner_4bcab0(int* h) {
-        return (*h & 0x40000000) ? *(FixedBufferAllocator_s004b_bfb0**)((char*)h + (*h & 0x3fffffff) - 4) : 0;
+    static cStreamBuffer* Owner_4bcab0(int* h) {
+        return (*h & 0x40000000) ? *(cStreamBuffer**)((char*)h + (*h & 0x3fffffff) - 4) : 0;
     }
 };
 }
@@ -207,7 +192,7 @@ namespace Allocator {
 extern GlobalAllocator* g_pGlobalAllocator;  // 0x016c8b44
 }
 }
-struct cEditorModelParser_s004b_bfb0 : EA::Allocator::FixedBufferAllocator_s004b_bfb0 {
+struct cEditorModelParser_s004b_bfb0 : EA::Allocator::cStreamBuffer {
     char mBuffer[0x3a98];       // +0x04 .. +0x3a9b
     void* mpXMLParser;          // +0x3a9c
     int m3aa0;                  // +0x3aa0
@@ -218,7 +203,6 @@ struct cEditorModelParser_s004b_bfb0 : EA::Allocator::FixedBufferAllocator_s004b
     int mLength;                // +0x42b0
     int mCursor;                // +0x42b4
 
-    bool Write(int* buf, int n, int done); // 0x4bdc60
 };
 struct FactoryObject {
     void* vptr;          // +0x0
@@ -228,7 +212,6 @@ struct FactoryObject {
     FactoryObject* Destroy(uint32_t p);    // 004bc030
 };
 extern TypeEntry g_typeTable[];                                            // 0x150c518
-extern TypeEntry g_typeTableEnd[];                                         // 0x150c878
 // ---- items of slice s004bbfb0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -236,17 +219,17 @@ extern TypeEntry g_typeTableEnd[];                                         // 0x
 // ---- items of slice s004bcc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 4)
 #pragma pack(pop)
-struct Vector3
+struct Vec3_s00cb2770
 {
     float x, y, z;
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Matrix3
 {
-    Vector3 m[3];
-    Vector3& operator[](int i) { return m[i]; }
+    Vec3_s00cb2770 m[3];
+    Vec3_s00cb2770& operator[](int i) { return m[i]; }
 };
-bool operator!=(const Matrix3& a, const Matrix3& b);   // 0x0041dd90 (operator!=<>)
+extern "C" bool NotEqual(const void* a, const void* b) throw(...);   // 0x0041dd90 (operator!=<>)
 Matrix3 g_UserOrientationIdentity;   // 0x015d88c0
 struct ModelProperties
 {
@@ -254,9 +237,9 @@ struct ModelProperties
     int      mZCorpScore;         // +0x04
     uint32_t mSkinEffect[3];      // +0x08 (0xcdcdcdcd = unset)
     int      mSkinEffectSeed[3];  // +0x14
-    Vector3  mSkinColor1;         // +0x20
-    Vector3  mSkinColor2;         // +0x2c
-    Vector3  mSkinColor3;         // +0x38
+    Vec3_s00cb2770  mSkinColor1;         // +0x20
+    Vec3_s00cb2770  mSkinColor2;         // +0x2c
+    Vec3_s00cb2770  mSkinColor3;         // +0x38
 };
 struct EditorBlock   // 0x1d8 bytes
 {
@@ -264,9 +247,9 @@ struct EditorBlock   // 0x1d8 bytes
     uint32_t mParent;             // +0x008
     uint32_t mSymmetric;          // +0x00c
     float    mScale;              // +0x010
-    Vector3  mPosition;           // +0x014
-    Vector3  mTriangleDirection;  // +0x020
-    Vector3  mTrianglePickOrigin; // +0x02c
+    Vec3_s00cb2770  mPosition;           // +0x014
+    Vec3_s00cb2770  mTriangleDirection;  // +0x020
+    Vec3_s00cb2770  mTrianglePickOrigin; // +0x02c
     Matrix3  mOrientation;        // +0x038
     Matrix3  mUserOrientation;    // +0x05c
     uint8_t  mbSnapped;           // +0x080
@@ -281,8 +264,8 @@ struct EditorBlock   // 0x1d8 bytes
     uint32_t mPaintCount;         // +0x0d4
     uint32_t mPaintRegions[8];    // +0x0d8
     uint32_t mPaintIDs[8];        // +0x0f8
-    Vector3  mPaintColor1[8];     // +0x118
-    Vector3  mPaintColor2[8];     // +0x178
+    Vec3_s00cb2770  mPaintColor1[8];     // +0x118
+    Vec3_s00cb2770  mPaintColor2[8];     // +0x178
     EditorBlock* Init8();         // 0x004b0040, default construction of the paint colors
 };
 struct BlockVector
@@ -340,19 +323,22 @@ struct IntFixedVector : IntVectorBase
     int& operator[](int i) { return mBegin[i]; }
 };
 EditorModelData* WriteBinaryEditorModel_s004b_cc50(int model);                                 // 0x004b0010
-bool FUN_004bfb20(IStream* stream, int model);                                      // 0x004bfb20
-bool XmlWriteElement(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, const wchar_t* text);   // 0x004bede0
-bool XmlWriteBool(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, bool value);               // 0x004bee50
-bool XmlWriteUInt(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);           // 0x004bee90
-bool XmlWriteHex(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);            // 0x004beec0
-bool XmlWriteFloat(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, float value);             // 0x004bef40
-bool XmlWriteVector3(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, const float* v);        // 0x004bef80
+struct StreamWriter;
+__declspec(noinline) bool FUN_004bfb20(StreamWriter* w, int data);                                      // 0x004bfb20
+class IXmlWriter;
+struct Vector3_s004b_e5d0;
+__declspec(noinline) bool XmlWriteElement(IXmlWriter* writer, const wchar_t* name, const wchar_t* text);
+__declspec(noinline) bool XmlWriteBool(IXmlWriter* writer, const wchar_t* name, bool value);
+__declspec(noinline) bool XmlWriteUInt(IXmlWriter* writer, const wchar_t* name, unsigned long value);
+__declspec(noinline) bool XmlWriteHex(IXmlWriter* writer, const wchar_t* name, uint32_t value);
+__declspec(noinline) bool XmlWriteFloat(IXmlWriter* writer, const wchar_t* name, float value);
+__declspec(noinline) bool XmlWriteVector3(IXmlWriter* writer, const wchar_t* name, const Vector3_s004b_e5d0& v);
 wchar_t* FormatFloat(wchar_t* buf, float value);                                    // 0x004beca0
 namespace SP {
 class cSPEditorResourceFactory_s004b_cc50
 {
 public:
-    static bool WriteResourceToStream(IStream* stream, int model, int modelTypeHash);  // 0x004bcc50 (SP::cSPEditorResourceFactory::WriteResourceToStream)
+    static __declspec(noinline) bool WriteResourceToStream(IStream* stream, int model, int modelTypeHash);  // 0x004bcc50 (SP::cSPEditorResourceFactory::WriteResourceToStream)
 };  // namespace SP
 }
 // ---- items of slice s004bcc50 end
@@ -440,6 +426,19 @@ public:
     virtual int Read(void* dst, uint32_t size);
     virtual void Unk13();
     virtual bool Write(const void* src, uint32_t size);
+ public:
+virtual void Unk00();
+virtual void Unk04();
+virtual void Unk08();
+virtual void Unk0C();
+virtual void Unk14();
+virtual void Unk18();
+virtual void Unk1C();
+virtual void Unk20();
+virtual void Unk24();
+virtual void Unk28();
+virtual void Unk2C();              // +0x30
+    virtual void Unk34();
 };
 // ---- items of slice s004be5d0 end
 
@@ -453,30 +452,9 @@ struct SPVector {
     int mAllocator;
     uint size() const { return (uint)(mpEnd - mpBegin); }
     T& operator[](uint i) { return mpBegin[i]; }
-    bool empty() const;                                  // 0x00526430 (out of line)
 };
-struct rwVector3 { float v[3]; rwVector3() {} };
-struct rwMatrix33 { float m[9]; rwMatrix33() {} };
-struct cSPVector3_s0050_02d0 {
-    float v[3];
-    cSPVector3_s0050_02d0() { v[0] = 0.0f; v[1] = 0.0f; v[2] = 0.0f; }
-    cSPVector3_s0050_02d0(const rwVector3& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
-    cSPVector3_s0050_02d0(const cSPVector3_s0050_02d0& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
-    const float& operator[](int i) const { return v[i]; }
-};
-struct cMeshVertexRef { uint vertex; uint pad; uint uv; };            // 12 bytes
-struct cSubMesh {
-    char pad[0x6c];
-    SPVector<uint> indices;                              // +0x6c
-    char pad2[0x80 - 0x7c];
-    SPVector<cMeshVertexRef> verts;                      // +0x80
-};
-struct cSkinWeights { unsigned char bone[4]; float weight[4]; uint pad; };   // 0x14 bytes per vertex
 class cExportHelper {
 public:
-    void ExportSkeleton();                               // 0x005002d0
-    void ExportMeshBegin(uint numSubmeshes, bool ascii); // 0x00500880
-    void ExportSubmesh(cMeshData* mesh, cSkinWeights* weights);   // 0x00500920
     void ExportMeshAdd(int nidx, int bidx, float* pos, float* normals, float* uvs, uint* indices,
                        uint numVerts, uint numFaces, int posStride, int normStride, int uvStride);   // 0x00500ef0
     void ExportMeshEnd();                                // 0x00501200
@@ -503,20 +481,18 @@ public:
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
 extern "C" void XML_SetUserData(void* parser, void* thiz) throw(...);              // 0x9032e0
+extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts) throw(...);
+extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...);
+extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...);
 extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x903300
 extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb) throw(...);                // 0x903320
-extern char PTR_FUN_0150c50c[];
-extern void StartElementCb();   // 0x4bdcd0
-extern void EndElementCb();     // 0x4be100
-extern void CharDataCb();       // 0x4be070
+extern void* gXmlMemorySuite[3];                  // 0x0150c50c  malloc, realloc, free
 extern void FUN_009055d0(void* parser);   // XML_ParserFree, 0x9055d0
-extern "C" void* __cdecl memset_impl(void* dst, int value, uint32_t n);   // 0x11e073e
 static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
-extern float FUN_0092ddc0(const wchar_t*, wchar_t**);   // 0x92ddc0
+namespace mig_0092d3e0 { long double FUN_0092ddc0_s0092d3e0(const wchar_t*, const wchar_t**); }   // 0x92ddc0
 extern "C" int FUN_00903b40(void* parser) throw(...);   // 0x903b40
-extern "C" void* __cdecl memcpy_impl(void* dst, const void* src, uint32_t n);  // 0x11e0744
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
 __declspec(thread) cEditorModelParser* g_pCurrentParser;
@@ -535,7 +511,7 @@ struct cEditorModelParser {
     void FUN_004bdae0();                            // 004bdae0
     void FUN_004bd9f0(int param);                   // 004bd9f0
     int FUN_004bdc00(int param);                    // 004bdc00
-    bool Write(int a, int b, uint8_t c);     // 004bdc60
+    __declspec(noinline) bool Write(int a, int b, uint8_t c);     // 004bdc60
     bool ReadULong(unsigned long* out);   // 004be380
     bool ReadFloat(float* out);           // 004be2e0
 };
@@ -555,7 +531,7 @@ struct ParserBlockOps {
     void AddBlock(int index);                      // 0x004be420 (thiscall, ret 4)
 };
 struct ParserModelBlocks {
-    void Reserve(uint32_t count);                  // 0x004c0250 (thiscall, ret 4)
+    void Reserve(int count);                  // 0x004c0250 (thiscall, ret 4)
 };
 struct EditorModelElem {
     uint32_t        mHash;      // +0x00  FNV1 hash of the element name
@@ -568,44 +544,31 @@ struct EditorModelElem {
 extern EditorModelElem g_editorModelElems[];    // 0x150c518, 36 entries
 extern "C" EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
                                      const uint32_t* value, uint8_t ordered) throw(...);  // 0x4c0600
-struct ModelBlock {                  // 0x1d8 bytes
-    int   mField00;                  // +0x00
-    int   mField04;                  // +0x04
-    int   mField08;                  // +0x08
-    int   mField0C;                  // +0x0c
-    uint8_t mPad10[0x5c - 0x10];
-    float mMatrix[3][3];             // +0x5c  (diagonal set to 1.0f)
-    uint8_t mPad80[0x84 - 0x80];
-    int   mField84;                  // +0x84
-    uint8_t mPad88[0x1d8 - 0x88];
-};
 struct ModelBlockVec {
     int mpBegin;                     // +0x00  (first block address)
     int mpEnd;                       // +0x04
     int mpCapacity;                  // +0x08
     uint8_t mPad0C[0x14 - 0x0c];
-    void Reserve(uint32_t count);    // 0x004afd00 (thiscall, ret 4)
 };
 // ---- items of slice s004bd850 end
 
 // ---- items of slice s004bf430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedExchangeAdd(volatile long* Addend, long Value);
-extern void operator_new__(void* p, int a, int n);               // in-place new
-extern void* ZoneObject_operator_new(uint32_t size, const char* name, int, int, int, int);  // 0x926020
+#include "EA/Allocator/ZoneObject.h"
 #pragma intrinsic(_InterlockedExchangeAdd)
-struct SPMemPoolStub {
-    void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);                      // 0x009289f0 (ret 0x18)
-    void* LockedAligned(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);  // 0x00928a30 (ret 0x20)
-    void* LockedRealloc(void* p, uint32_t size, int zero);                                         // 0x00928a80 (ret 0xc)
-};
-extern SPMemPoolStub* g_pSPMemPool;     // 0x016c8b44
+class cSPMemPool { public: void* LockedAlloc(unsigned int, int, int, int, int, int); };          // 0x009289f0
+namespace mig_00927be0 { struct cSPMemPool_s00927be0 {
+    void* LockedAligned(int, int, int, int, int, int, int, int);   // 0x00928a30
+    void* Realloc(int, int, int);                                  // 0x00928a80
+}; }
+extern cSPMemPool* g_pSPMemPool;     // 0x016c8b44
 struct FixedBufferAllocatorStub {
     struct buffer_info { int32_t mSignature, mSize, mSizeFree; void* mpFirstFree; };
     struct block_header { uint32_t mSize; block_header* mpPrev; };
     buffer_info* mpBufferInfo;
     bool IsInitialized() const { return mpBufferInfo != 0; }
-    void* Malloc(uint32_t nSize, uint32_t nAlignment);   // 0x4bfc40
-    void Free(void* p);                 // 0x4bcab0 (defined as EA::Allocator::FixedBufferAllocator_s004b_bfb0::Free)
+    __declspec(noinline) void* Malloc(uint32_t nSize, uint32_t nAlignment);   // 0x4bfc40
+    void Free(void* p);                 // 0x4bcab0 (defined as EA::Allocator::cStreamBuffer::Free)
 };
 __declspec(thread) void* g_tls_current;
 struct ResourceObject {
@@ -616,23 +579,6 @@ struct ResourceObject {
 #define FBA_MASK 0x3fffffff
 #define FBA_INUSE 0x80000000
 #define FBA_TRAILER 0x40000000
-struct IStream_s004b_f430 {
-virtual void Unk00();
-virtual void Unk04();
-virtual void Unk08();
-virtual void Unk0C();
-virtual void Unk10();
-virtual void Unk14();
-virtual void Unk18();
-virtual void Unk1C();
-virtual void Unk20();
-virtual void Unk24();
-virtual void Unk28();
-virtual void Unk2C();
-    virtual int  Read(void* dst, uint32_t size);              // +0x30
-    virtual void Unk34();
-    virtual bool Write(const void* src, uint32_t size);       // +0x38
-};
 struct ChunkHeader {              // 8-byte block header
     uint32_t mMagic;              // 0xabb455b7
     uint32_t mVersion;            // 9 or 10
@@ -675,8 +621,8 @@ struct CreatureData {
     uint32_t mFlags;                     // 0x110
     SpVector<Bone38>    mBones;          // 0x114
 };
-extern bool ReadRLE(IStream_s004b_f430* stream, uint8_t* data, uint32_t size);        // 0x4bf2a0
-extern bool WriteRLE(IStream_s004b_f430* stream, const uint8_t* data, uint32_t size); // 0x4bf0a0
+extern bool ReadRLE(IStream_s004b_e5d0* stream, uint8_t* data, uint32_t size);        // 0x4bf2a0
+extern bool WriteRLE(IStream_s004b_e5d0* stream, const uint8_t* data, uint32_t size); // 0x4bf0a0
 struct StreamWriter {
 virtual void v0();
 virtual void v4();
@@ -709,7 +655,6 @@ virtual void v28();
 virtual void v2C();
     virtual int v30(void* buf, int n);   // +0x30
 };
-extern bool FUN_004bf2a0(StreamReader* r, int addr, int n);      // 0x4bf2a0
 struct FactoryObject_s004b_f430 {
     void* vptr;
     int32_t mnRefCount;
@@ -734,7 +679,6 @@ struct XmlTextWriter {
     int pad0c;          // +0xc
     int pad10;          // +0x10
     void FUN_00422c80(void* out);   // 0x422c80
-    int* Init();
 };
 void XmlTextWriter::FUN_00422c80(void* out) {
     (void)out;
@@ -749,21 +693,10 @@ struct VecBase {
     char* mpCapacity;   // +0x8
     char* mpAllocName;  // +0xc (eastl allocator name passed to EASTL_Allocate)
 
-    void Resize4(unsigned int n);     // 0x4afbf0
-    void Resize4F(unsigned int n);    // 0x4afc80
-    void Resize24(unsigned int n);    // 0x4aff80
-    void Resize1d8(unsigned int n);   // 0x4afd00
-    void Reserve194(unsigned int n);  // 0x4afdd0
+    __declspec(noinline) void Resize1d8(unsigned int n);   // 0x4afd00
     Block194* Erase194(Block194* dst, Block194* end);  // 0x4b0340
 
     // out-of-line vector primitives: thiscall, ecx is the vector base, the callee pops the stack args
-    void FUN_00454280(char* first, char* last);            // 0x454280
-    void FUN_004b0590(char* end, int n, void** out);       // 0x4b0590
-    void FUN_004b0a10(char* end, int n, void** out);       // 0x4b0a10
-    void FUN_004b1800(char* end, int n, void* elem);       // 0x4b1800
-    void FUN_004b11f0(char* end, int n, void* elem);       // 0x4b11f0
-    void FUN_004b0490(char* first, char* last);            // 0x4b0490
-    char* FUN_004769b0(char* first, char* last);           // 0x4769b0
     void FUN_004b0180(void* local);                        // 0x4b0180
 };
 // ---- items of slice s004af210 end
@@ -777,12 +710,9 @@ namespace eastl {
 struct EASTLAllocator { const char* mpName; EASTLAllocator() {} };
 }
 namespace eastl {
-struct random_access_iterator_tag { random_access_iterator_tag() {} };
-}
-namespace eastl {
-struct Big {                                   // 0x1d8-byte element, out-of-line copy ctor (0x004721E0)
+struct cSerializedBlockPOD {                                   // 0x1d8-byte element, out-of-line copy ctor (0x004721E0)
     uint32_t d[0x76];
-    Big(const Big& o);
+    cSerializedBlockPOD(const cSerializedBlockPOD& o);
 };
 }
 namespace eastl {
@@ -874,20 +804,19 @@ class vector_s004b_11f0 { public:
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
-    void DoInsertValues(T* position, uint32_t n, const T& value);
-    T* DoRealloc(uint32_t n, const T* first, const T* last);                      // 0x0050E750 (S24)
-    void DoAssignFromIterator(const T* first, const T* last, random_access_iterator_tag);
-    void DoAssignValues(uint32_t n, const T& value);
+    __declspec(noinline) void DoInsertValues(T* position, uint32_t n, const T& value);
+    __declspec(noinline) void DoAssignValues(uint32_t n, const T& value);
     vector_s004b_11f0() {}
     vector_s004b_11f0(uint32_t n, const EASTLAllocator& a);                                  // 0x004AA350
     ~vector_s004b_11f0();                                                                    // 0x004E1BF0
-    void swap(vector_s004b_11f0& o);                                                         // 0x0052C730
-    void erase_ool(T* first, T* last);                                            // 0x004769B0
 };
 }
 // ---- items of slice s004b11f0 end
 
 // ---- items of slice s01244f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+bool ParseSlotUInt(XmlParseContext* ctx, char* out, int stride);
+bool ParseSlotVector3(XmlParseContext* ctx, char* out, int stride);
+bool EndSlot(XmlParseContext* ctx);
 bool ParseVector3Attr(XmlParseContext* ctx, void* out, int size);  // 0x4be950
 bool ParseValue(XmlParseContext* ctx);  // 0x4bead0
 bool ParseSlotUInt(XmlParseContext* ctx, char* out, int stride);  // 0x4beb70
@@ -917,6 +846,10 @@ struct Fr0_004afd00 {
     int dead1[4];
     int v_l476[118];
 };
+namespace eastl { struct S24;
+template <> void vector_s004b_11f0<cSerializedBlockPOD>::DoInsertValues(cSerializedBlockPOD* position, uint32_t n, const cSerializedBlockPOD& value);
+template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t n, const S24& value);
+template <> void vector_s004b_11f0<uint32_t>::DoAssignValues(uint32_t n, const uint32_t& value); }
 struct Fr1_004afd00 {
     int dead0[1];
 };
@@ -931,7 +864,7 @@ void VecBase::Resize1d8(unsigned int n)
         fb.v_l504 = (int)((EditorBlock*)(int)&fb.v_l476)->Init8();
         fb.v_l500 = (int)((int)n - (int)(((int)mpEnd - (int)mpBegin) / 472));
         fb.v_l496 = (int)mpEnd;
-        FUN_004b11f0((char*)fb.v_l496, (int)fb.v_l500, (void*)fb.v_l504);
+        ((eastl::vector_s004b_11f0<eastl::cSerializedBlockPOD>*)this)->DoInsertValues((eastl::cSerializedBlockPOD*)fb.v_l496, (int)fb.v_l500, *(eastl::cSerializedBlockPOD*)fb.v_l504);
     }
     else {
         Erase194((Block194*)((int)n * 472 + (int)mpBegin), (Block194*)mpEnd);
@@ -941,9 +874,6 @@ void VecBase::Resize1d8(unsigned int n)
 
 // Declarations the functions below use (from _at_004a0000.cpp).
 // ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
-extern "C" int __cdecl FUN_0042dee0(...);
-
-struct C_004afd00 { void FUN_004afd00(unsigned int); };
 
 struct C_004b00a0 { void FUN_004b00a0(unsigned int); };
 
@@ -953,7 +883,6 @@ struct C_004b0180 { void FUN_004b0180(unsigned int); };
 
 extern "C" void __cdecl FUN_004b03f0(...);
 
-extern "C" void __cdecl FUN_00f47380(...);
 
 struct Fr0_004afdd0 {
     int v_l652;
@@ -970,11 +899,19 @@ struct D_004afdd0 { void FUN_004afdd0(int a4); };
 // ---- items of slice s004afdd0 end
 
 // ---- items of slice s004aff80 begin (lifted, byte-exact) ----
-struct C_00409c00 { void FUN_00409c00(); };
+struct BoundingBox { void Reset(); };   // 0x00409c00
 
-struct C_004b0490 { int FUN_004b0490(unsigned int, unsigned int); };
+struct B24;
+struct Vec24 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
 
-struct C_004b1800 { int FUN_004b1800(unsigned int, unsigned int, unsigned int); };
+    void Wrapper(void* a, void* b);       // 0x4b0560
+    B24* Erase24(B24* first, B24* last);  // 0x4b0490
+};
+
+
 
 struct Fr0_004aff80 {
     int dead0[6];
@@ -992,20 +929,20 @@ void D_004afdd0::FUN_004afdd0(int a4)
     Fr0_004afdd0 fb;
     if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
         if ((unsigned int)a4 < (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
-            ((C_004afd00*)(int)this)->FUN_004afd00((unsigned int)a4);
+            ((VecBase*)(int)this)->Resize1d8((unsigned int)a4);
         }
         ((C_004b00a0*)(int)&fb.v_l24)->FUN_004b00a0((unsigned int)(int)this);
         ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
         ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
     } else {
-        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
         FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
         fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
         fb.v_l648 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l648 != 0) {
             if ((int)*(int*)((char*)fb.v_l648 - 4) != 0) {
                 fb.v_l644 = fb.v_l648;
-                FUN_00f47380((unsigned int)fb.v_l644);
+                ::operator delete[]((void*)((unsigned int)fb.v_l644));
             }
         }
         fb.v_l28 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472);
@@ -1021,12 +958,12 @@ void D_004aff80::FUN_004aff80(int a4)
 {
     Fr0_004aff80 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24)) {
-        ((C_00409c00*)(int)&fb.v_l28)->FUN_00409c00();
+        ((BoundingBox*)(int)&fb.v_l28)->Reset();
         fb.v_l84 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24));
         fb.v_l80 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004b1800*)(int)this)->FUN_004b1800((unsigned int)fb.v_l80, (unsigned int)fb.v_l84, (unsigned int)(int)&fb.v_l28);
+        ((eastl::vector_s004b_11f0<eastl::S24>*)(int)this)->DoInsertValues((eastl::S24*)fb.v_l80, (unsigned int)fb.v_l84, *(eastl::S24*)(int)&fb.v_l28);
     } else {
-        ((C_004b0490*)(int)this)->FUN_004b0490((unsigned int)(int)(a4 * 24 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((Vec24*)(int)this)->Erase24((B24*)(a4 * 24 + (int)*(int*)(char*)(int)this), (B24*)*(int*)((char*)(int)this + 4));
     }
     return;
 }
@@ -1035,12 +972,12 @@ void D_004aff80::FUN_004aff80(int a4)
 EditorBlock* EditorBlock::Init8()
 {
     int countFirst = 8;
-    Vector3* first = mPaintColor1;
+    Vec3_s00cb2770* first = mPaintColor1;
     while (--countFirst >= 0) {
         ++first;
     }
     int countSecond = 8;
-    Vector3* second = mPaintColor2;
+    Vec3_s00cb2770* second = mPaintColor2;
     while (--countSecond >= 0) {
         ++second;
     }
@@ -1101,22 +1038,12 @@ Block194* VecBase::Erase194(Block194* dst, Block194* end)
 
 // Declarations the functions below use (from _at_004b0000.cpp).
 // ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct B24 { Vector3 a; Vector3 b; };
 
-struct Vec24 {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-
-    void Wrapper(void* a, void* b);       // 0x4b0560
-    B24* Erase24(B24* dst, B24* end);     // 0x4b0490
-    void Other(void* a, void** b);        // 0x4b2030
-};
 
 namespace eastl {
-struct Vector3 {
+struct Vec3_s00cb2770 {
     uint32_t x, y, z;                          // copied as integers
-    Vector3(const Vector3& v);                 // 0x004098A0 (out of line)
+    Vec3_s00cb2770(const Vec3_s00cb2770& v);                 // 0x004098A0 (out of line)
 };
 }
 
@@ -1125,13 +1052,13 @@ void Vec24::Wrapper(void* a, void* b)
 {
     void* local[2];
     local[0] = b;
-    Other(a, local);
+    ((eastl::vector_s004b_11f0<unsigned int>*)this)->DoAssignValues((unsigned int)a, *(unsigned int*)local);
 }
 
 // Declarations the functions below use (from _at_004b0000.cpp).
 using eastl::sp_vector_allocator;
 
-void UninitializedFillFloat(float** result, float* dst, unsigned n, const float* value);
+namespace mig_s0042e860 { float** UninitializedFillFloat(float**, float*, unsigned int, float*); }
 
 void UninitializedCopyFloat(float** result, const float* first, const float* last, float* dst);
 
@@ -1223,7 +1150,7 @@ void FloatVector::DoInsertValues(float* position, unsigned n, const float* value
         }
         static __forceinline void FillNOol(GenIter first, unsigned int n, const float& value) {
             GenIter i;
-            ((GenIter*(__cdecl*)(GenIter*, GenIter, unsigned int, const float*))(void*)UninitializedFillFloat)(
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, unsigned int, const float*))(void*)mig_s0042e860::UninitializedFillFloat)(
                 &i, first, n, &value);
         }
         static __forceinline void UninitFillNImpl(GenIter first, unsigned int n, const float& value, const TrueType&) {
@@ -1380,14 +1307,14 @@ Record1d8Vector& Record1d8Vector::Assign(const Record1d8Vector& other)
 
 // @ 0x004b11f0
 namespace eastl {
-template <> void vector_s004b_11f0<Big>::DoInsertValues(Big* position, uint32_t n, const Big& value)
+template <> void vector_s004b_11f0<cSerializedBlockPOD>::DoInsertValues(cSerializedBlockPOD* position, uint32_t n, const cSerializedBlockPOD& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const Big temp(value);
+            const cSerializedBlockPOD temp(value);
             ScratchSlots_s004b_11f0<1>();
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            Big* const pEnd = mpEnd;
+            cSerializedBlockPOD* const pEnd = mpEnd;
             if (n < nExtra) {
                 uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
@@ -1405,8 +1332,8 @@ template <> void vector_s004b_11f0<Big>::DoInsertValues(Big* position, uint32_t 
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        Big* const pNewData = DoAllocate(nNewSize);
-        Big* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        cSerializedBlockPOD* const pNewData = DoAllocate(nNewSize);
+        cSerializedBlockPOD* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
         ScratchSlots_s004b_11f0<8>();
         uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = uninitialized_move(position, mpEnd, pNewEnd + n);
@@ -1436,9 +1363,11 @@ struct Fr0_004b2220 {
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
 // Declarations the functions below use (from _at_004b0000.cpp).
+struct Elem24;
+Elem24* UninitCopy24(Elem24* first, Elem24* last, Elem24* dest);   // 0x00424340
 namespace eastl {
-struct S24Half { Vector3 v; };         // copied through its own inlined constructor
-struct S24 {                                   // two Vector3, assigned second-half first
+struct S24Half { Vec3_s00cb2770 v; };         // copied through its own inlined constructor
+struct S24 {                                   // two Vec3_s00cb2770, assigned second-half first
     S24Half a;
     S24Half b;
     S24& operator=(const S24& o) { b = o.b; a = o.a; return *this; }
@@ -1564,7 +1493,7 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
         const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         S24* const pNewData = DoAllocate(nNewSize);
-        S24* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        S24* pNewEnd = (S24*)::UninitCopy24((Elem24*)mpBegin, (Elem24*)position, (Elem24*)pNewData);
         ScratchSlots<8>();
         uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = uninitialized_move_tail(position, mpEnd, pNewEnd + n);
@@ -1580,17 +1509,17 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
 // Byte-exact body lifted from the retail machine code; see match/slices/s004b2030/s004b2030.cpp.
 // The scratch vector object lives at a raw stack slot, so the lifecycle helpers are called through
 // address-named stand-ins instead of the canonical vector methods (which cannot be invoked on a cast).
-struct C_004aa350_s004b2030 { void FUN_004aa350(unsigned int, unsigned int); };
+namespace SP { struct cSPEditorPart; template <typename T> struct evector { evector(unsigned int, const unsigned int&); }; }
 
-struct C_004e1bf0_s004b2030 { void FUN_004e1bf0(); };
+struct C_004e1bf0 { void FUN_004e1bf0(); };
 
 struct C_0052c730_s004b2030 { void FUN_0052c730(unsigned int); };
 
-struct C_004769b0_s004b2030 { void FUN_004769b0(unsigned int, unsigned int); };
+struct UIntVecOut { unsigned int *erase(unsigned int *, unsigned int *); };
 
-extern "C" void __cdecl FUN_0042e240(...);
+namespace mig_s0042dee0 { unsigned int* FillN32(unsigned int*, unsigned int, unsigned int const*); }  // 0x0042e240
 
-extern "C" void __cdecl FUN_004ab450(...);
+extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* dst, uint32_t n, uint32_t* value) throw(...);  // 0x004ab450
 
 namespace eastl {
 // @ 0x004b2030
@@ -1618,14 +1547,14 @@ template <> void vector_s004b_11f0<uint32_t>::DoAssignValues(uint32_t n, const u
     int v_l160_c;
     int v_l156;
     if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-        ((C_004aa350_s004b2030*)(int)&v_l24)->FUN_004aa350((unsigned int)n, (unsigned int)((int)this + 12));
+        ((SP::evector<SP::cSPEditorPart*>*)(int)&v_l24)->evector<SP::cSPEditorPart*>::evector((unsigned int)n, *(const unsigned int*)((int)this + 12));
         v_l44 = v_l24;
         v_l32_p = v_l44;
         v_l40_w = v_l32_p;
-        FUN_004ab450((unsigned int)(int)&v_l36, (unsigned int)v_l40_w, (unsigned int)n, (unsigned int)(int)&value);
+        FillU32((uint32_t**)&v_l36, (uint32_t*)v_l40_w, (uint32_t)n, (uint32_t*)&value);
         v_l20_q = v_l24 + ((int)n << 2);
         ((C_0052c730_s004b2030*)(int)this)->FUN_0052c730((unsigned int)(int)&v_l24);
-        ((C_004e1bf0_s004b2030*)(int)&v_l24)->FUN_004e1bf0();
+        ((C_004e1bf0*)(int)&v_l24)->FUN_004e1bf0();
     } else {
         if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
             v_l144_12 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -1639,11 +1568,11 @@ template <> void vector_s004b_11f0<uint32_t>::DoAssignValues(uint32_t n, const u
             v_l164_60 = (int)(int)*(int*)((char*)(int)this + 4);
             v_l152_23 = v_l164_60;
             v_l160_c = v_l152_23;
-            FUN_004ab450((unsigned int)(int)&v_l156, (unsigned int)v_l160_c, (unsigned int)v_l168_20, (unsigned int)(int)&value);
+            FillU32((uint32_t**)&v_l156, (uint32_t*)v_l160_c, (uint32_t)v_l168_20, (uint32_t*)&value);
             *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(n - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
         } else {
-            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)n, (unsigned int)(int)&value);
-            ((C_004769b0_s004b2030*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + ((int)n << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+            mig_s0042dee0::FillN32((unsigned int*)*(int*)(char*)(int)this, (unsigned int)n, (unsigned int const*)&value);
+            ((UIntVecOut*)(int)this)->erase((unsigned int *)((unsigned int)(int)((int)*(int*)(char*)(int)this + ((int)n << 2))), (unsigned int *)((unsigned int)(int)*(int*)((char*)(int)this + 4)));
         }
     }
     return;
@@ -1676,7 +1605,6 @@ extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
 // Declarations the functions below use (from _at_004b0000.cpp).
 struct AutoRef_s004b_11f0 {
     void* mpObject;   // +0x0
-    AutoRef_s004b_11f0* Set(void* v);  // 0x004b09b0 (AutoRef::Set)
 };
 
 // @ 0x004b22b0
@@ -1697,13 +1625,15 @@ void FillAutoRef(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** val
         }
     }
 }
+extern "C" char vtbl_Resource_PFRecordRead[];
+extern "C" void* const g_vtblBackgroundLoading[];
 
 // @ 0x004bc030
 FactoryObject* FactoryObject::Destroy(uint32_t param_2)
 {
     vptr = g_vtbl_scalar_deleting_dtor;
-    vptr = g_vtbl_Resource_PFRecordRead;
-    vptr = g_vtbl_Anim_BackgroundLoading;
+    vptr = vtbl_Resource_PFRecordRead;
+    vptr = ((char*)g_vtblBackgroundLoading);
     if (param_2 & 1)
         EA::Trace::ZoneObject_delete(this);
     return this;
@@ -1715,7 +1645,7 @@ bool SP::cSPEditorResourceFactory::Init()
     struct OrderTag { unsigned char f; };
     struct SortHelper {
         static __forceinline void Run(TypeEntry* a, TypeEntry* b, OrderTag tag) {
-            FUN_004c07e0(a, b, tag.f);
+            FUN_004c07e0((Elem18*)a, (Elem18*)b, *(Compare18*)&tag.f);
         }
     };
     if (!g_typeTableInit) {
@@ -1882,7 +1812,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
         return handle != 0 && FUN_004bf770((int*)((StreamRecord*)param_1)->v18(), handle);
     }
     if (IsBakeableType((uint32_t)typeHash, 0) || typeHash == 0x1a99b06b)
-        return WriteResourceToStream((int*)((StreamRecord*)param_1)->v18(), (int)stream, typeHash);
+        return SP::cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream((IStream*)((StreamRecord*)param_1)->v18(), (int)stream, typeHash);
     return false;
 }
 
@@ -1907,7 +1837,7 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
         } else {
             int got = stream->v30((int*)n, 0x200);
             done = got != 0x200;
-            if (got == -1 || !parser.Write((int*)n, got, done))
+            if (got == -1 || !((cEditorModelParser*)&parser)->Write((int)n, got, done))
                 ok = false;
         }
     }
@@ -1922,7 +1852,7 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
 
 // @ 0x004bc8a0
 namespace EA { namespace Allocator {
-FixedBufferAllocator_s004b_bfb0* FixedBufferAllocator_s004b_bfb0::Create(void* pBuffer, uint32_t size, uint8_t bShared)
+cStreamBuffer* cStreamBuffer::Create(void* pBuffer, uint32_t size, uint8_t bShared)
 {
     mpBufferInfo = (buffer_info*)pBuffer;
     if (mpBufferInfo != 0 && size >= 0x24) {
@@ -1950,7 +1880,7 @@ FixedBufferAllocator_s004b_bfb0* FixedBufferAllocator_s004b_bfb0::Create(void* p
 
 // @ 0x004bc990
 namespace EA { namespace Allocator {
-bool FixedBufferAllocator_s004b_bfb0::IsValid()
+bool cStreamBuffer::IsValid()
 {
     if (mpBufferInfo->mSignature == 0x86421357 &&
         mpBufferInfo->mSizeFree < mpBufferInfo->mSize &&
@@ -1965,14 +1895,14 @@ bool FixedBufferAllocator_s004b_bfb0::IsValid()
 
 // @ 0x004bca10
 namespace EA { namespace Allocator {
-void FixedBufferAllocator_s004b_bfb0::destroy_shared()
+void cStreamBuffer::destroy_shared()
 {
     uint32_t* pCur = (uint32_t*)((char*)&mpBufferInfo[1] + (mpBufferInfo[1].mSignature & 0x3fffffff));
     uint32_t* const pEnd = (uint32_t*)((char*)&mpBufferInfo[1] + mpBufferInfo->mSize);
     uint32_t pad[3];
     while (pCur < pEnd) {
         if ((int)*pCur < 0) {
-            if ((((*pCur & 0x40000000) != 0) ? *(FixedBufferAllocator_s004b_bfb0**)((char*)pCur + (*pCur & 0x3fffffff) - 4) : 0) == this)
+            if ((((*pCur & 0x40000000) != 0) ? *(cStreamBuffer**)((char*)pCur + (*pCur & 0x3fffffff) - 4) : 0) == this)
                 Free(pCur + 2);
         }
         pCur = (uint32_t*)((*pCur & 0x3fffffff) + (char*)pCur);
@@ -1982,7 +1912,7 @@ void FixedBufferAllocator_s004b_bfb0::destroy_shared()
 
 // @ 0x004bcab0
 namespace EA { namespace Allocator {
-void FixedBufferAllocator_s004b_bfb0::Free(void* p)
+void cStreamBuffer::Free(void* p)
 {
     if (IsInitialized_4bcab0() && IsValidPtr_4bcab0(p)) {
         int* h = (int*)((char*)p - 8);
@@ -2021,7 +1951,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
 
     bool ok = true;
     if (modelTypeHash == 0x1a99b06b) {
-        ok = FUN_004bfb20(stream, model);
+        ok = FUN_004bfb20((StreamWriter*)stream, model);
     } else {
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
@@ -2029,25 +1959,25 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         xml.SetOutputStream((EA::IO::IStream*)stream, true);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
-        XmlWriteUInt(&xml, L"formatversion", 0x12);
+        XmlWriteUInt((IXmlWriter*)&xml, L"formatversion", 0x12);
 
         xml.BeginElement(L"properties");
         ModelProperties* props = &data->mProperties;
-        XmlWriteHex(&xml, L"modeltype", props->mModelType);
+        XmlWriteHex((IXmlWriter*)&xml, L"modeltype", props->mModelType);
         if (props->mSkinEffect[0] != 0xcdcdcdcd &&
             (props->mSkinEffect[0] != 0 || props->mSkinEffect[1] != 0 || props->mSkinEffect[2] != 0))
         {
-            XmlWriteHex(&xml, L"skineffect1", props->mSkinEffect[0]);
-            XmlWriteHex(&xml, L"skineffect2", props->mSkinEffect[1]);
-            XmlWriteHex(&xml, L"skineffect3", props->mSkinEffect[2]);
-            XmlWriteUInt(&xml, L"skineffectseed1", props->mSkinEffectSeed[0]);
-            XmlWriteUInt(&xml, L"skineffectseed2", props->mSkinEffectSeed[1]);
-            XmlWriteUInt(&xml, L"skineffectseed3", props->mSkinEffectSeed[2]);
-            XmlWriteVector3(&xml, L"skincolor1", &props->mSkinColor1[0]);
-            XmlWriteVector3(&xml, L"skincolor2", &props->mSkinColor2[0]);
-            XmlWriteVector3(&xml, L"skincolor3", &props->mSkinColor3[0]);
+            XmlWriteHex((IXmlWriter*)&xml, L"skineffect1", props->mSkinEffect[0]);
+            XmlWriteHex((IXmlWriter*)&xml, L"skineffect2", props->mSkinEffect[1]);
+            XmlWriteHex((IXmlWriter*)&xml, L"skineffect3", props->mSkinEffect[2]);
+            XmlWriteUInt((IXmlWriter*)&xml, L"skineffectseed1", props->mSkinEffectSeed[0]);
+            XmlWriteUInt((IXmlWriter*)&xml, L"skineffectseed2", props->mSkinEffectSeed[1]);
+            XmlWriteUInt((IXmlWriter*)&xml, L"skineffectseed3", props->mSkinEffectSeed[2]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"skincolor1", *(const Vector3_s004b_e5d0*)&props->mSkinColor1[0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"skincolor2", *(const Vector3_s004b_e5d0*)&props->mSkinColor2[0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"skincolor3", *(const Vector3_s004b_e5d0*)&props->mSkinColor3[0]);
         }
-        XmlWriteUInt(&xml, L"zcorpscore", props->mZCorpScore);
+        XmlWriteUInt((IXmlWriter*)&xml, L"zcorpscore", props->mZCorpScore);
         xml.EndElement(L"properties");
 
         int count = data->mBlocks.size();
@@ -2071,43 +2001,43 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
             EditorBlock* pBlock = &data->mBlocks[blockIndex];
             xml.BeginElement(L"blockref");
             blockId.sprintf(L"0x%08x, 0x%08x", pBlock->mBlockID[0], pBlock->mBlockID[1]);
-            XmlWriteElement(&xml, L"blockid", blockId.c_str());
+            XmlWriteElement((IXmlWriter*)&xml, L"blockid", blockId.c_str());
 
             xml.BeginElement(L"transform");
             if (pBlock->mLimbType != 3) {
-                XmlWriteUInt(&xml, L"limbtype", pBlock->mLimbType);
-                XmlWriteFloat(&xml, L"musclescale", pBlock->mMuscleScale);
+                XmlWriteUInt((IXmlWriter*)&xml, L"limbtype", pBlock->mLimbType);
+                XmlWriteFloat((IXmlWriter*)&xml, L"musclescale", pBlock->mMuscleScale);
             }
             if (pBlock->mBaseMuscleScale != 0.0f)
-                XmlWriteFloat(&xml, L"basemusclescale", pBlock->mBaseMuscleScale);
-            XmlWriteFloat(&xml, L"scale", pBlock->mScale);
-            XmlWriteVector3(&xml, L"position", &pBlock->mPosition[0]);
-            XmlWriteVector3(&xml, L"triangledirection", &pBlock->mTriangleDirection[0]);
-            XmlWriteVector3(&xml, L"trianglepickorigin", &pBlock->mTrianglePickOrigin[0]);
+                XmlWriteFloat((IXmlWriter*)&xml, L"basemusclescale", pBlock->mBaseMuscleScale);
+            XmlWriteFloat((IXmlWriter*)&xml, L"scale", pBlock->mScale);
+            XmlWriteVector3((IXmlWriter*)&xml, L"position", *(const Vector3_s004b_e5d0*)&pBlock->mPosition[0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"triangledirection", *(const Vector3_s004b_e5d0*)&pBlock->mTriangleDirection[0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"trianglepickorigin", *(const Vector3_s004b_e5d0*)&pBlock->mTrianglePickOrigin[0]);
             xml.BeginElement(L"orientation");
-            XmlWriteVector3(&xml, L"row0", &pBlock->mOrientation[0][0]);
-            XmlWriteVector3(&xml, L"row1", &pBlock->mOrientation[1][0]);
-            XmlWriteVector3(&xml, L"row2", &pBlock->mOrientation[2][0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"row0", *(const Vector3_s004b_e5d0*)&pBlock->mOrientation[0][0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"row1", *(const Vector3_s004b_e5d0*)&pBlock->mOrientation[1][0]);
+            XmlWriteVector3((IXmlWriter*)&xml, L"row2", *(const Vector3_s004b_e5d0*)&pBlock->mOrientation[2][0]);
             xml.EndElement(L"orientation");
-            if (pBlock->mUserOrientation != g_UserOrientationIdentity) {
+            if (NotEqual(&pBlock->mUserOrientation, &g_UserOrientationIdentity)) {
                 xml.BeginElement(L"userorientation");
-                XmlWriteVector3(&xml, L"userorientation_row0", &pBlock->mUserOrientation[0][0]);
-                XmlWriteVector3(&xml, L"userorientation_row1", &pBlock->mUserOrientation[1][0]);
-                XmlWriteVector3(&xml, L"userorientation_row2", &pBlock->mUserOrientation[2][0]);
+                XmlWriteVector3((IXmlWriter*)&xml, L"userorientation_row0", *(const Vector3_s004b_e5d0*)&pBlock->mUserOrientation[0][0]);
+                XmlWriteVector3((IXmlWriter*)&xml, L"userorientation_row1", *(const Vector3_s004b_e5d0*)&pBlock->mUserOrientation[1][0]);
+                XmlWriteVector3((IXmlWriter*)&xml, L"userorientation_row2", *(const Vector3_s004b_e5d0*)&pBlock->mUserOrientation[2][0]);
                 xml.EndElement(L"userorientation");
             }
             xml.EndElement(L"transform");
-            XmlWriteBool(&xml, L"snapped", pBlock->mbSnapped != 0);
+            XmlWriteBool((IXmlWriter*)&xml, L"snapped", pBlock->mbSnapped != 0);
 
             if (pBlock->mPaintCount > 0) {
                 xml.BeginElement(L"paintlist");
                 xml.AppendAttributeF(L"count", L"%d", pBlock->mPaintCount);
                 for (int pi = 0, nPaint = pBlock->mPaintCount; pi < nPaint; pi++) {
                     xml.BeginElement(L"paint");
-                    XmlWriteHex(&xml, L"paintregion", pBlock->mPaintRegions[pi]);
-                    XmlWriteHex(&xml, L"paintid", pBlock->mPaintIDs[pi]);
-                    XmlWriteVector3(&xml, L"color1", &pBlock->mPaintColor1[pi][0]);
-                    XmlWriteVector3(&xml, L"color2", &pBlock->mPaintColor2[pi][0]);
+                    XmlWriteHex((IXmlWriter*)&xml, L"paintregion", pBlock->mPaintRegions[pi]);
+                    XmlWriteHex((IXmlWriter*)&xml, L"paintid", pBlock->mPaintIDs[pi]);
+                    XmlWriteVector3((IXmlWriter*)&xml, L"color1", *(const Vector3_s004b_e5d0*)&pBlock->mPaintColor1[pi][0]);
+                    XmlWriteVector3((IXmlWriter*)&xml, L"color2", *(const Vector3_s004b_e5d0*)&pBlock->mPaintColor2[pi][0]);
                     xml.EndElement(L"paint");
                 }
                 xml.EndElement(L"paintlist");
@@ -2120,13 +2050,13 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
                 xml.BeginElement(L"childlist");
                 xml.AppendAttributeF(L"count", L"%d", nChildren);
                 for (int c = first[blockIndex]; c != -1; c = next[c])
-                    XmlWriteUInt(&xml, L"childid", c);
+                    XmlWriteUInt((IXmlWriter*)&xml, L"childid", c);
                 xml.EndElement(L"childlist");
             }
 
             uint32_t nSym = pBlock->mSymmetric;
             if (nSym < (uint32_t)count && nSym != (uint32_t)blockIndex)
-                XmlWriteUInt(&xml, L"symmetric", nSym);
+                XmlWriteUInt((IXmlWriter*)&xml, L"symmetric", nSym);
 
             if (pBlock->mHandleCount > 0) {
                 xml.BeginElement(L"handles");
@@ -2144,7 +2074,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
                 xml.EndElement(L"handles");
             }
 
-            XmlWriteBool(&xml, L"isasymmetric", pBlock->mbIsAsymmetric != 0);
+            XmlWriteBool((IXmlWriter*)&xml, L"isasymmetric", pBlock->mbIsAsymmetric != 0);
             xml.EndElement(L"blockref");
         }
 
@@ -2169,10 +2099,10 @@ int FUN_004bd9c0(int param)
 void cEditorModelParser::FUN_004bd9f0(int param)
 {
     g_pCurrentParser = this;
-    mpXMLParser = FUN_0090aed0(0, PTR_FUN_0150c50c, 0);
+    mpXMLParser = FUN_0090aed0(0, gXmlMemorySuite, 0);
     XML_SetUserData(mpXMLParser, this);
-    XML_SetElementHandler(mpXMLParser, (void*)StartElementCb, (void*)EndElementCb);
-    XML_SetCharacterDataHandler(mpXMLParser, (void*)CharDataCb);
+    XML_SetElementHandler(mpXMLParser, (void*)cEditorModelParser_StartElement, (void*)FUN_004be100);
+    XML_SetCharacterDataHandler(mpXMLParser, (void*)FUN_004be070);
     g_pCurrentParser = 0;
     m3aa0 = param;
     m3aa4 = -1;
@@ -2282,7 +2212,7 @@ extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...)
     if ((uint32_t)(*(int*)((char*)p + 0x42b0) + n) > 0x3ff)
         n = 0x3ff - *(int*)((char*)p + 0x42b0);
     void* dst = (char*)p + *(int*)((char*)p + 0x42b0) * 2 + 0x3ab0;
-    memcpy_impl(dst, src, n * 2);
+    memcpy(dst, src, n * 2);
     *(int*)((char*)p + 0x42b0) = *(int*)((char*)p + 0x42b0) + n;
     *(uint16_t*)((char*)p + *(int*)((char*)p + 0x42b0) * 2 + 0x3ab0) = 0;
 }
@@ -2329,7 +2259,7 @@ extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
 bool cEditorModelParser::ReadFloat(float* out)
 {
     wchar_t* local_4 = (wchar_t*)((char*)mBuffer + mCursor * 2);
-    *out = FUN_0092ddc0((wchar_t*)((char*)mBuffer + mCursor * 2), &local_4);
+    *out = (float)mig_0092d3e0::FUN_0092ddc0_s0092d3e0((wchar_t*)((char*)mBuffer + mCursor * 2), (const wchar_t**)&local_4);
     if (local_4 == (wchar_t*)((char*)mBuffer + mCursor * 2))
         return false;
     if (*local_4 == L',')
@@ -2390,9 +2320,9 @@ void ParserBlockOps::AddBlock(int index)
     int count = ((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Size();
     if (index >= count) {
         int newCount = index + 1;
-        ((ModelBlockVec*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Reserve(newCount);
+        ((VecBase*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Resize1d8(newCount);
         H::Pad();
-        memset_impl((char*)((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Begin() + count * 0x1d8, 0, (newCount - count) * 0x1d8);
+        memset((char*)((VecView*)(((cEditorModelParser*)this)->m3aa0 + 0x98))->Begin() + count * 0x1d8, 0, (newCount - count) * 0x1d8);
         for (int i = count; i < newCount; ++i) {
             BlockView* e = (BlockView*)(*(int*)(((cEditorModelParser*)this)->m3aa0 + 0x98) + i * 0x1d8);
             e->mField00 = -1;
@@ -2694,14 +2624,14 @@ bool FUN_004bf430(int* stream, int data)
     uint32_t nPayload;
     ChunkCounts counts;
 
-    if (((IStream_s004b_f430*)stream)->Read(&header, 8) != 8
+    if (((IStream_s004b_e5d0*)stream)->Read(&header, 8) != 8
         || header.mMagic != 0xabb455b7 || header.mVersion < 9 || header.mVersion > 10)
         return false;
     if (header.mVersion >= 10) {
-        if (((IStream_s004b_f430*)stream)->Read(&counts, 0x10) != 0x10)
+        if (((IStream_s004b_e5d0*)stream)->Read(&counts, 0x10) != 0x10)
             return false;
     } else {
-        if (((IStream_s004b_f430*)stream)->Read(&counts, 0xc) != 0xc)
+        if (((IStream_s004b_e5d0*)stream)->Read(&counts, 0xc) != 0xc)
             return false;
         counts.mNumBones = 0;
     }
@@ -2725,30 +2655,30 @@ bool FUN_004bf430(int* stream, int data)
     nPayload = 0x80;
     if (header.mVersion < 8)
         nPayload -= 0x3c;
-    if (!ReadRLE((IStream_s004b_f430*)stream, ((CreatureData*)data)->mPayload, nPayload))
+    if (!ReadRLE((IStream_s004b_e5d0*)stream, ((CreatureData*)data)->mPayload, nPayload))
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mElements.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mElements.begin(),
                                  counts.mNumElements * 0x8c) != counts.mNumElements * 0x8c)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mValues.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mValues.begin(),
                                  counts.mNumValues * 4) != counts.mNumValues * 4)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mValueBytes.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mValueBytes.begin(),
                                  counts.mNumValues) != counts.mNumValues)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mScalars.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mScalars.begin(),
                                  counts.mNumFloats * 4) != counts.mNumFloats * 4)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mFloats0.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mFloats0.begin(),
                                  counts.mNumFloats * 4) != counts.mNumFloats * 4)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mFloats1.begin(),
+    if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mFloats1.begin(),
                                  counts.mNumFloats * 4) != counts.mNumFloats * 4)
         return false;
-    if (((IStream_s004b_f430*)stream)->Read(&((CreatureData*)data)->mFlags, 4) != 4)
+    if (((IStream_s004b_e5d0*)stream)->Read(&((CreatureData*)data)->mFlags, 4) != 4)
         return false;
     if (header.mVersion >= 10) {
-        if (((IStream_s004b_f430*)stream)->Read(((CreatureData*)data)->mBones.begin(),
+        if (((IStream_s004b_e5d0*)stream)->Read(((CreatureData*)data)->mBones.begin(),
                                      counts.mNumBones * 0x38) != counts.mNumBones * 0x38)
             return false;
     }
@@ -2767,32 +2697,32 @@ bool FUN_004bf770(int* stream, int data)
     counts.mNumValues = ((CreatureData*)data)->mValues.size();
     counts.mNumFloats = ((CreatureData*)data)->mFloats0.size();
     counts.mNumBones = ((CreatureData*)data)->mBones.size();
-    if (!((IStream_s004b_f430*)stream)->Write(&header, 8)
-        || !((IStream_s004b_f430*)stream)->Write(&counts, 0x10))
+    if (!((IStream_s004b_e5d0*)stream)->Write(&header, 8)
+        || !((IStream_s004b_e5d0*)stream)->Write(&counts, 0x10))
         return false;
-    if (!WriteRLE((IStream_s004b_f430*)stream, ((CreatureData*)data)->mPayload, 0x80))
+    if (!WriteRLE((IStream_s004b_e5d0*)stream, ((CreatureData*)data)->mPayload, 0x80))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mElements.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mElements.begin(),
                                    counts.mNumElements * 0x8c))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mValues.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mValues.begin(),
                                    counts.mNumValues * 4))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mValueBytes.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mValueBytes.begin(),
                                    counts.mNumValues))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mScalars.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mScalars.begin(),
                                    counts.mNumFloats * 4))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mFloats0.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mFloats0.begin(),
                                    counts.mNumFloats * 4))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mFloats1.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mFloats1.begin(),
                                    counts.mNumFloats * 4))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(&((CreatureData*)data)->mFlags, 4))
+    if (!((IStream_s004b_e5d0*)stream)->Write(&((CreatureData*)data)->mFlags, 4))
         return false;
-    if (!((IStream_s004b_f430*)stream)->Write(((CreatureData*)data)->mBones.begin(),
+    if (!((IStream_s004b_e5d0*)stream)->Write(((CreatureData*)data)->mBones.begin(),
                                    counts.mNumBones * 0x38))
         return false;
     return true;
@@ -2826,15 +2756,15 @@ bool FUN_004bf9f0(StreamReader* r, int data)
     Counts counts;
     if (r->v30(&counts, 8) != 8 || counts.mCount > 0x400 || counts.mUnk > 0x80)
         return false;
-    ((ModelBlockVec*)(buf + 0x98))->Reserve(counts.mCount);
+    ((VecBase*)(buf + 0x98))->Resize1d8(counts.mCount);
     Pad::Slots();
-    operator_new__((void*)(buf + 0x18), 0, 0x80);
+    memset((void*)(buf + 0x18), 0, 0x80);
     uint32_t numBytes = 0x80;
     if (header.mVersion < 5)
         numBytes -= 0x3c;
-    if (!FUN_004bf2a0(r, buf + 0x18, numBytes))
+    if (!ReadRLE((IStream_s004b_e5d0*)r, (uint8_t*)(buf + 0x18), numBytes))
         return false;
-    if (!FUN_004bf2a0(r, ((VecView*)(buf + 0x98))->begin(), counts.mCount * 0x1d8))
+    if (!ReadRLE((IStream_s004b_e5d0*)r, (uint8_t*)(((VecView*)(buf + 0x98))->begin()), counts.mCount * 0x1d8))
         return false;
     return true;
 }
@@ -2866,14 +2796,13 @@ bool FUN_004bfb20(StreamWriter* w, int data)
 }
 
 extern __declspec(thread) int tls_4;
-struct C_s004bfc10 { int FUN_004bfc40(unsigned int, unsigned int); };
 // @ 0x004bfc10
 extern "C" void __cdecl FUN_004bfc10(int a4)
 {
     int v_l8;
     int dead_0[12];
     v_l8 = *(int*)&tls_4;
-    ((C_s004bfc10*)v_l8)->FUN_004bfc40((unsigned int)a4, (unsigned int)4);
+    ((FixedBufferAllocatorStub*)v_l8)->Malloc((unsigned int)a4, (unsigned int)4);
     return;
 }
 
@@ -2955,7 +2884,7 @@ void* FixedBufferAllocatorStub::Malloc(uint32_t nSize, uint32_t nAlignment)
     }
     if (nAlignment < 8)
         return g_pSPMemPool->LockedAlloc(n40, 0, 0, 0, 0, 0);
-    return g_pSPMemPool->LockedAligned(n40, nAlignment, 0, 0, 0, 0, 0, 0);
+    return ((mig_00927be0::cSPMemPool_s00927be0*)g_pSPMemPool)->LockedAligned(n40, nAlignment, 0, 0, 0, 0, 0, 0);
 }
 
 // @ 0x004c0020
@@ -2971,7 +2900,7 @@ void* FUN_004c0020(void* p, uint32_t size)
         }
         static __forceinline void* CallLockedRealloc(void* p, const uint32_t& n) {
             uint32_t sz = n;
-            return g_pSPMemPool->LockedRealloc(p, sz, 0);
+            return ((mig_00927be0::cSPMemPool_s00927be0*)g_pSPMemPool)->Realloc((int)p, sz, 0);
         }
         static __forceinline void* GlobalRealloc(void* p, const uint32_t& n) {
             struct Tag { unsigned char v; } t = {};
@@ -2987,15 +2916,15 @@ void* FUN_004c0020(void* p, uint32_t size)
     H::Pad();
     void* dst = fba->Malloc(size, 4);
     uint32_t old = *(uint32_t*)((char*)p - 8) & 0x3fffffff;
-    memcpy_impl(dst, p, H::min(size, old));
+    memcpy(dst, p, H::min(size, old));
     fba->Free(p);
     return dst;
 }
 
 // @ 0x004c0130
-FactoryObject_s004b_f430* FUN_004c0130()
+FactoryObject_s004b_f430* CreateEditorResourceFactory()
 {
-    FactoryObject_s004b_f430* n40 = (FactoryObject_s004b_f430*)ZoneObject_operator_new(8, "Editor", 0, 0, 0, 0);
+    FactoryObject_s004b_f430* n40 = (FactoryObject_s004b_f430*)EA::Allocator::ZoneObject::operator new(8, "Editor", 0, 0, 0, 0);
     FactoryObject_s004b_f430* len;
     if (n40)
         len = ((FactoryCtor*)n40)->Init();
@@ -3013,19 +2942,18 @@ int ResourceObject::GetReferenceCount()
 }
 
 // @ 0x004c01b0
-int* XmlTextWriter::Init()
+FixedWString::FixedWString()
 {
-    int* v33 = (int*)this + 5;
+    wchar_t* v33 = mBuffer;
     int n40;
     int len;
-    FUN_00422c80(&n40);
-    mpBufferEnd = (int*)this + 5;
-    mpBuffer = mpBufferEnd;
-    mpCapacity = (int*)((char*)mpBuffer + 0x100);
-    *(uint16_t*)mpBuffer = 0;
+    ((XmlTextWriter*)this)->FUN_00422c80(&n40);
+    mpEnd = mBuffer;
+    mpBegin = mpEnd;
+    mpCapacity = mpBegin + 0x80;
+    *mpBegin = 0;
     (void)v33;
     (void)len;
-    return (int*)this;
 }
 
 // @ 0x00501200
@@ -3142,28 +3070,7 @@ void init_150c720()
     FLD(28, 4) = 1;
 }
 
-extern "C" unsigned char g_004be820[];
-extern "C" unsigned char g_004be8d0[];
-extern "C" unsigned char g_004be950[];
-extern "C" unsigned char g_004bead0[];
-extern "C" unsigned char g_004beb70[];
-extern "C" unsigned char g_004bebd0[];
-extern "C" unsigned char g_004bec30[];
 extern "C" unsigned char g_004bec80[];
-extern "C" unsigned char g_013effbc[];
-extern "C" unsigned char g_013efff8[];
-extern "C" unsigned char g_013f002c[];
-extern "C" unsigned char g_013f003c[];
-extern "C" unsigned char g_013f004c[];
-extern "C" unsigned char g_013f005c[];
-extern "C" unsigned char g_013f0074[];
-extern "C" unsigned char g_013f0094[];
-extern "C" unsigned char g_013f00c0[];
-extern "C" unsigned char g_013f00ec[];
-extern "C" unsigned char g_013f0138[];
-extern "C" unsigned char g_013f0144[];
-extern "C" unsigned char g_013f019c[];
-extern "C" unsigned char g_013f01d4[];
 extern "C" unsigned char g_0150c720[];
 extern "C" unsigned char g_0150c724[];
 extern "C" unsigned char g_0150c728[];
@@ -3258,88 +3165,180 @@ extern "C" void __cdecl FUN_01244f50(void)
     *(int*)g_0150c720 = il2c_k(0) * 12 + 56;
     *(int*)g_0150c724 = 12;
     *(int*)g_0150c728 = 0;
-    *(int*)g_0150c72c = (int)g_013f0144;
+    *(int*)g_0150c72c = (int)L"row1";
     *(int*)g_0150c730 = 1;
-    *(int*)g_0150c734 = (int)g_004be950;
+    *(int*)g_0150c734 = (int)ParseVector3Attr;
     *(int*)g_0150c738 = il2c_k(1) * 12 + 56;
     *(int*)g_0150c73c = 12;
     *(int*)g_0150c740 = 0;
-    *(int*)g_0150c744 = (int)g_013f0138;
+    *(int*)g_0150c744 = (int)L"row2";
     *(int*)g_0150c748 = 1;
-    *(int*)g_0150c74c = (int)g_004be950;
+    *(int*)g_0150c74c = (int)ParseVector3Attr;
     *(int*)g_0150c750 = il2c_k(2) * 12 + 56;
     *(int*)g_0150c754 = 12;
     *(int*)g_0150c758 = 0;
-    *(int*)g_0150c75c = (int)g_013f00ec;
+    *(int*)g_0150c75c = (int)L"userorientation_row0";
     *(int*)g_0150c760 = 1;
-    *(int*)g_0150c764 = (int)g_004be950;
+    *(int*)g_0150c764 = (int)ParseVector3Attr;
     *(int*)g_0150c768 = il2c_k(0) * 12 + 92;
     *(int*)g_0150c76c = 12;
     *(int*)g_0150c770 = 0;
-    *(int*)g_0150c774 = (int)g_013f00c0;
+    *(int*)g_0150c774 = (int)L"userorientation_row1";
     *(int*)g_0150c778 = 1;
-    *(int*)g_0150c77c = (int)g_004be950;
+    *(int*)g_0150c77c = (int)ParseVector3Attr;
     *(int*)g_0150c780 = il2c_k(1) * 12 + 92;
     *(int*)g_0150c784 = 12;
     *(int*)g_0150c788 = 0;
-    *(int*)g_0150c78c = (int)g_013f0094;
+    *(int*)g_0150c78c = (int)L"userorientation_row2";
     *(int*)g_0150c790 = 1;
-    *(int*)g_0150c794 = (int)g_004be950;
+    *(int*)g_0150c794 = (int)ParseVector3Attr;
     *(int*)g_0150c798 = il2c_k(2) * 12 + 92;
     *(int*)g_0150c79c = 12;
     *(int*)g_0150c7a0 = 0;
-    *(int*)g_0150c7a4 = (int)g_013efff8;
+    *(int*)g_0150c7a4 = (int)L"weight";
     *(int*)g_0150c7a8 = 1;
-    *(int*)g_0150c7ac = (int)g_004bead0;
+    *(int*)g_0150c7ac = (int)ParseValue;
     *(int*)g_0150c7b0 = 0;
     *(int*)g_0150c7b4 = 4;
     *(int*)g_0150c7b8 = 0;
-    *(int*)g_0150c7bc = (int)g_013f005c;
+    *(int*)g_0150c7bc = (int)L"paintregion";
     *(int*)g_0150c7c0 = 1;
-    *(int*)g_0150c7c4 = (int)g_004beb70;
+    *(int*)g_0150c7c4 = (int)ParseSlotUInt;
     *(int*)g_0150c7c8 = il2c_k(0) + 216;
     *(int*)g_0150c7cc = 4;
     *(int*)g_0150c7d0 = 0;
-    *(int*)g_0150c7d4 = (int)g_013f004c;
+    *(int*)g_0150c7d4 = (int)L"paintid";
     *(int*)g_0150c7d8 = 1;
-    *(int*)g_0150c7dc = (int)g_004beb70;
+    *(int*)g_0150c7dc = (int)ParseSlotUInt;
     *(int*)g_0150c7e0 = il2c_k(0) + 248;
     *(int*)g_0150c7e4 = 4;
     *(int*)g_0150c7e8 = 0;
-    *(int*)g_0150c7ec = (int)g_013f003c;
+    *(int*)g_0150c7ec = (int)L"color1";
     *(int*)g_0150c7f0 = 1;
-    *(int*)g_0150c7f4 = (int)g_004bebd0;
+    *(int*)g_0150c7f4 = (int)ParseSlotVector3;
     *(int*)g_0150c7f8 = il2c_k(0) + 280;
     *(int*)g_0150c7fc = 12;
     *(int*)g_0150c800 = 0;
-    *(int*)g_0150c804 = (int)g_013f002c;
+    *(int*)g_0150c804 = (int)L"color2";
     *(int*)g_0150c808 = 1;
-    *(int*)g_0150c80c = (int)g_004bebd0;
+    *(int*)g_0150c80c = (int)ParseSlotVector3;
     *(int*)g_0150c810 = il2c_k(0) + 376;
     *(int*)g_0150c814 = 12;
     *(int*)g_0150c818 = 0;
-    *(int*)g_0150c81c = (int)g_013f0074;
+    *(int*)g_0150c81c = (int)L"paint";
     *(int*)g_0150c820 = 1;
-    *(int*)g_0150c824 = (int)g_004bec30;
+    *(int*)g_0150c824 = (int)EndSlot;
     *(int*)g_0150c828 = 0;
     *(int*)g_0150c82c = 4;
     *(int*)g_0150c830 = 0;
-    *(int*)g_0150c834 = (int)g_013f019c;
+    *(int*)g_0150c834 = (int)L"blockref";
     *(int*)g_0150c838 = 1;
     *(int*)g_0150c83c = (int)g_004bec80;
     *(int*)g_0150c840 = 0;
     *(int*)g_0150c844 = 4;
     *(int*)g_0150c848 = 0;
-    *(int*)g_0150c84c = (int)g_013f01d4;
+    *(int*)g_0150c84c = (int)L"zcorpscore";
     *(int*)g_0150c850 = 0;
-    *(int*)g_0150c854 = (int)g_004be8d0;
+    *(int*)g_0150c854 = (int)ParseUIntAttr;
     *(int*)g_0150c858 = 4;
     *(int*)g_0150c85c = 4;
     *(int*)g_0150c860 = 0;
-    *(int*)g_0150c864 = (int)g_013effbc;
+    *(int*)g_0150c864 = (int)L"isasymmetric";
     *(int*)g_0150c868 = 1;
-    *(int*)g_0150c86c = (int)g_004be820;
+    *(int*)g_0150c86c = (int)ParseBoolAttr;
     *(int*)g_0150c870 = 129;
     *(int*)g_0150c874 = 1;
     return;
 }
+
+// Globals this file owns
+extern "C" unsigned char g_0150c720[4] = {0};   // 0x0150c720
+extern "C" unsigned char g_0150c724[4] = {0};   // 0x0150c724
+extern "C" unsigned char g_0150c728[4] = {0};   // 0x0150c728
+extern "C" unsigned char g_0150c72c[4] = {0};   // 0x0150c72c
+extern "C" unsigned char g_0150c730[4] = {0};   // 0x0150c730
+extern "C" unsigned char g_0150c734[4] = {0};   // 0x0150c734
+extern "C" unsigned char g_0150c738[4] = {0};   // 0x0150c738
+extern "C" unsigned char g_0150c73c[4] = {0};   // 0x0150c73c
+extern "C" unsigned char g_0150c740[4] = {0};   // 0x0150c740
+extern "C" unsigned char g_0150c744[4] = {0};   // 0x0150c744
+extern "C" unsigned char g_0150c748[4] = {0};   // 0x0150c748
+extern "C" unsigned char g_0150c74c[4] = {0};   // 0x0150c74c
+extern "C" unsigned char g_0150c750[4] = {0};   // 0x0150c750
+extern "C" unsigned char g_0150c754[4] = {0};   // 0x0150c754
+extern "C" unsigned char g_0150c758[4] = {0};   // 0x0150c758
+extern "C" unsigned char g_0150c75c[4] = {0};   // 0x0150c75c
+extern "C" unsigned char g_0150c760[4] = {0};   // 0x0150c760
+extern "C" unsigned char g_0150c764[4] = {0};   // 0x0150c764
+extern "C" unsigned char g_0150c768[4] = {0};   // 0x0150c768
+extern "C" unsigned char g_0150c76c[4] = {0};   // 0x0150c76c
+extern "C" unsigned char g_0150c770[4] = {0};   // 0x0150c770
+extern "C" unsigned char g_0150c774[4] = {0};   // 0x0150c774
+extern "C" unsigned char g_0150c778[4] = {0};   // 0x0150c778
+extern "C" unsigned char g_0150c77c[4] = {0};   // 0x0150c77c
+extern "C" unsigned char g_0150c780[4] = {0};   // 0x0150c780
+extern "C" unsigned char g_0150c784[4] = {0};   // 0x0150c784
+extern "C" unsigned char g_0150c788[4] = {0};   // 0x0150c788
+extern "C" unsigned char g_0150c78c[4] = {0};   // 0x0150c78c
+extern "C" unsigned char g_0150c790[4] = {0};   // 0x0150c790
+extern "C" unsigned char g_0150c794[4] = {0};   // 0x0150c794
+extern "C" unsigned char g_0150c798[4] = {0};   // 0x0150c798
+extern "C" unsigned char g_0150c79c[4] = {0};   // 0x0150c79c
+extern "C" unsigned char g_0150c7a0[4] = {0};   // 0x0150c7a0
+extern "C" unsigned char g_0150c7a4[4] = {0};   // 0x0150c7a4
+extern "C" unsigned char g_0150c7a8[4] = {0};   // 0x0150c7a8
+extern "C" unsigned char g_0150c7ac[4] = {0};   // 0x0150c7ac
+extern "C" unsigned char g_0150c7b0[4] = {0};   // 0x0150c7b0
+extern "C" unsigned char g_0150c7b4[4] = {0};   // 0x0150c7b4
+extern "C" unsigned char g_0150c7b8[4] = {0};   // 0x0150c7b8
+extern "C" unsigned char g_0150c7bc[4] = {0};   // 0x0150c7bc
+extern "C" unsigned char g_0150c7c0[4] = {0};   // 0x0150c7c0
+extern "C" unsigned char g_0150c7c4[4] = {0};   // 0x0150c7c4
+extern "C" unsigned char g_0150c7c8[4] = {0};   // 0x0150c7c8
+extern "C" unsigned char g_0150c7cc[4] = {0};   // 0x0150c7cc
+extern "C" unsigned char g_0150c7d0[4] = {0};   // 0x0150c7d0
+extern "C" unsigned char g_0150c7d4[4] = {0};   // 0x0150c7d4
+extern "C" unsigned char g_0150c7d8[4] = {0};   // 0x0150c7d8
+extern "C" unsigned char g_0150c7dc[4] = {0};   // 0x0150c7dc
+extern "C" unsigned char g_0150c7e0[4] = {0};   // 0x0150c7e0
+extern "C" unsigned char g_0150c7e4[4] = {0};   // 0x0150c7e4
+extern "C" unsigned char g_0150c7e8[4] = {0};   // 0x0150c7e8
+extern "C" unsigned char g_0150c7ec[4] = {0};   // 0x0150c7ec
+extern "C" unsigned char g_0150c7f0[4] = {0};   // 0x0150c7f0
+extern "C" unsigned char g_0150c7f4[4] = {0};   // 0x0150c7f4
+extern "C" unsigned char g_0150c7f8[4] = {0};   // 0x0150c7f8
+extern "C" unsigned char g_0150c7fc[4] = {0};   // 0x0150c7fc
+extern "C" unsigned char g_0150c800[4] = {0};   // 0x0150c800
+extern "C" unsigned char g_0150c804[4] = {0};   // 0x0150c804
+extern "C" unsigned char g_0150c808[4] = {0};   // 0x0150c808
+extern "C" unsigned char g_0150c80c[4] = {0};   // 0x0150c80c
+extern "C" unsigned char g_0150c810[4] = {0};   // 0x0150c810
+extern "C" unsigned char g_0150c814[4] = {0};   // 0x0150c814
+extern "C" unsigned char g_0150c818[4] = {0};   // 0x0150c818
+extern "C" unsigned char g_0150c81c[4] = {0};   // 0x0150c81c
+extern "C" unsigned char g_0150c820[4] = {0};   // 0x0150c820
+extern "C" unsigned char g_0150c824[4] = {0};   // 0x0150c824
+extern "C" unsigned char g_0150c828[4] = {0};   // 0x0150c828
+extern "C" unsigned char g_0150c82c[4] = {0};   // 0x0150c82c
+extern "C" unsigned char g_0150c830[4] = {0};   // 0x0150c830
+extern "C" unsigned char g_0150c834[4] = {0};   // 0x0150c834
+extern "C" unsigned char g_0150c838[4] = {0};   // 0x0150c838
+extern "C" unsigned char g_0150c83c[4] = {0};   // 0x0150c83c
+extern "C" unsigned char g_0150c840[4] = {0};   // 0x0150c840
+extern "C" unsigned char g_0150c844[4] = {0};   // 0x0150c844
+extern "C" unsigned char g_0150c848[4] = {0};   // 0x0150c848
+extern "C" unsigned char g_0150c84c[4] = {0};   // 0x0150c84c
+extern "C" unsigned char g_0150c850[4] = {0};   // 0x0150c850
+extern "C" unsigned char g_0150c854[4] = {0};   // 0x0150c854
+extern "C" unsigned char g_0150c858[4] = {0};   // 0x0150c858
+extern "C" unsigned char g_0150c85c[4] = {0};   // 0x0150c85c
+extern "C" unsigned char g_0150c860[4] = {0};   // 0x0150c860
+extern "C" unsigned char g_0150c864[4] = {0};   // 0x0150c864
+extern "C" unsigned char g_0150c868[4] = {0};   // 0x0150c868
+extern "C" unsigned char g_0150c86c[4] = {0};   // 0x0150c86c
+extern "C" unsigned char g_0150c870[4] = {0};   // 0x0150c870
+extern "C" unsigned char g_0150c874[4] = {0};   // 0x0150c874
+
+extern "C" void __cdecl FUN_004bfc10(int a4);
+void FreeThroughThreadAllocator(void* p);   // 0x004c0100
+void* gXmlMemorySuite[3] = { (void*)FUN_004bfc10, (void*)FUN_004c0020, (void*)FreeThroughThreadAllocator };   // 0x0150c50c

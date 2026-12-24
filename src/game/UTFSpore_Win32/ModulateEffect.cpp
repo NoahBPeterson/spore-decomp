@@ -13,7 +13,10 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 
 // unnamed retail callees (address in the comment)
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                     // 0x009512c0
-uint32_t WinColor_Lerp(uint32_t a, uint32_t b, float t);         // 0x007f5eb0
+namespace EA { namespace UTFWin { namespace Color {
+uint32_t Lerp(uint32_t a, uint32_t b, float t);                  // 0x007f5eb0
+}}}
+void* __fastcall FadeEffect_Ctor(void* self);                    // 0x00963db0
 
 namespace EA {
 namespace UTFWinControls {
@@ -54,7 +57,10 @@ struct ModulateEffect {
     void* volatile m60;            // +0x60
     volatile int m64;              // +0x64
     volatile int m68;              // +0x68
-    void Ctor();                   // 0x00963db0
+    void Ctor()                    // 0x00963db0
+    {
+        FadeEffect_Ctor(this);
+    }
     void Update(IColorTarget* target, float t);
 };
 
@@ -65,7 +71,7 @@ struct BasicFactory_ModulateEffect {
 // @ 0x00980120
 void ModulateEffect::Update(IColorTarget* target, float t)
 {
-    target->SetColor(WinColor_Lerp((uint32_t)m64, (uint32_t)m68, t));
+    target->SetColor(UTFWin::Color::Lerp((uint32_t)m64, (uint32_t)m68, t));
 }
 
 // @ 0x00980150

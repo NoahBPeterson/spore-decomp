@@ -13,7 +13,6 @@ float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 #include "SP/cSPCreatureCitizen.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include <math.h>
 #include "SP/cSPCreatureBase.h"
 #include "SP/cViewer.h"
@@ -22,6 +21,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "EA/Variant.h"
 #include "SP/cSolarSystem.h"
 #include "SP/cCivData.h"
+#include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
@@ -65,8 +65,6 @@ namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
 struct Sim { };             // 0x00a1ad60
-Sim*   GetUFOSimulator();                                    // 0x00ffbe50
-extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 template <class T> struct AutoRefCount {
     T* mpObject;                                            // +0x00
     T** AsPropertyParam()
@@ -165,9 +163,10 @@ inline int RoundUp(float value)
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
-void* FUN_01021260();                                                        // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                                        // 0x01021260
 void* GetUniverseContext();                                                  // 0x01021080
-float FUN_01043150(void* ptr, float value);                                  // 0x01043150
+struct Curve_s01042450;
+float FUN_01043150(const Curve_s01042450* curve, float value);                                  // 0x01043150
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
     PV(0)
     virtual void pv1();                         // +0x04  Release
@@ -268,29 +267,50 @@ struct IfaceBank {                              // interface bank used by FUN_01
     Iface*   mIface88;                          // +0x88
     Iface*   mIface8C;                          // +0x8c
     Iface*   mIface90;                          // +0x90
-    Iface*   mIface94;                          // +0x94
-    Iface*   mIface98;                          // +0x98
+    struct EffectsWorld* mTrailEffectsWorld;    // +0x94
+    struct EffectsWorld* mPtolemaicEffectsWorld; // +0x98
     uint8_t  mPad9C[0x110 - 0x9c];
     Vector3     mVec110;                           // +0x110
 };
-struct Gfx94 {                                  // object stored at behaviour+0x94
+struct EffectsUpdateView {                      // view argument of the effects worlds' slot 0x3c; retail leaves it unset
+    float m[19];                                // 0x4c bytes
+};
+struct EffectsWorld {                           // cSPSpaceGfx +0x94 (trail) and +0x98 (ptolemaic) effects worlds
     PV(0) PV(1) PV(2)
-    virtual void pv3(int value);                // +0x0c
+    virtual void SetState(int state);           // +0x0c
     PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-    virtual void pv15(float radius, float height, void* out);    // +0x3c
+    virtual void Update(float dt, float realDt, EffectsUpdateView* view);    // +0x3c
+};
+struct PlanetEffect {                           // element of the planet's vector at +0x170
+    PV(0) PV(1)
+    virtual void Start(int transition);         // +0x08
+    PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
+    virtual void SetParam(int param, int value, int count);    // +0x44
+    PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+    virtual uint64_t GetEffectId();             // +0x60
+};
+struct EffectPlanet {                           // SP::cPlanet (partial view)
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual int pv11();                         // +0x2c
+    uint8_t mPad04[0x170 - 0x04];
+    PlanetEffect** mEffectsBegin;               // +0x170
+    PlanetEffect** mEffectsEnd;                 // +0x174
 };
 struct cSolarSystem {                           // SP::cSolarSystem (partial view)
     uint8_t mPad00[0x10];
-    void**  mPlanetsBegin;                      // +0x10
-    void**  mPlanetsEnd;                        // +0x14
-
-    void FUN_c86390(float value);               // 0x00c86390
+    EffectPlanet** mPlanetsBegin;               // +0x10
+    EffectPlanet** mPlanetsEnd;                 // +0x14
 };
+struct cSolarSystem_s00c8_5a30 {                // defined in SPGonzago/SPSolarSystem.cpp
+    void UpdateBodies(float value);             // 0x00c86390
+};
+namespace SP { cGameNounManager* NounManager(); }                        // 0x00b3d300
+bool IsIdInRange(uint64_t v);                                            // 0x00e972b0
+extern float   g_15b7730;                       // 0x015b7730  preroll time step
+extern int32_t g_15b7734;                       // 0x015b7734  preroll step count
 struct Obj48 {                                  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;                // 0x00c8b800
 };
-#define G_PARTICLE_RADIUS ((*(float*)0x015b7730))
-#define G_PARTICLE_COUNT  ((*(int32_t*)0x015b7734))
 struct Behavior {                               // large behaviour/editor subject
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -345,7 +365,6 @@ public:
 class cTerrainEditor {
 public:
 };
-void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
 // ---- items of slice s010377f0 end
 
 // ---- items of slice s0103a0a0 begin
@@ -367,6 +386,9 @@ struct EntryVec_s0103a0a0 {
 // ---- items of slice s01034d40 begin (the render layer drawn at 0x01035000)
 // The approved SSE clamp (max(x,lo) then min(..,hi)) is the one the retail layer inlines.
 #include "sse_helpers.h"
+namespace SP { void* GetActivePlanet(); }
+namespace SP { void* GetUFOSimulator(); }
+extern const float g_zero;
 
 #define S01035000_VP1(n) virtual void n();
 #define S01035000_VP4(n) S01035000_VP1(n##a) S01035000_VP1(n##b) S01035000_VP1(n##c) S01035000_VP1(n##d)
@@ -501,7 +523,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
-    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
+    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
@@ -515,7 +537,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         }
     }
     int result = RoundUp(amount * factor);
-    if (factor > _HK_REAL_ZERO) {
+    if (factor > g_zero) {
         int empire = ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
@@ -540,7 +562,7 @@ float FUN_01034630(int index, float value, char reuse)
         recompute = (cached == g_1485378);
     }
     if (recompute)
-        return FUN_01043150(gSlotEvaluators + index * 0x14, value);
+        return FUN_01043150((const Curve_s01042450*)(gSlotEvaluators + index * 0x14), value);
     return cached;
 }
 
@@ -587,31 +609,53 @@ void Behavior::FUN_01034810()
 // @ 0x01034b90
 void Behavior::FUN_01034b90(void* star)
 {
-    IfaceBank* self = (IfaceBank*)this;
-    cSolarSystem* sys = ((cSolarSystem*)((::S_00c8b770*)star)->Get());
+    cSolarSystem* sys = (cSolarSystem*)((::S_00c8b770*)star)->Get();
     if (sys == 0) {
         return;
     }
-    if (sys->mPlanetsBegin != sys->mPlanetsEnd) {
-        // partial: planet-list present path (see note above).
+    IfaceBank* self = (IfaceBank*)this;
+    EffectsUpdateView view;
+    if (sys->mPlanetsBegin == sys->mPlanetsEnd) {
+        if (!((Obj48*)star)->CanHavePlanets()) {
+            ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
+            for (int i = 0; i < g_15b7734; i++) {
+                float dt = g_15b7730;
+                self->mTrailEffectsWorld->Update(dt, dt, &view);
+            }
+            self->mTrailEffectsWorld->SetState(0);
+        }
         return;
     }
-    if (((Obj48*)star)->CanHavePlanets()) {
-        return;
+    int planetCount = sys->mPlanetsEnd - sys->mPlanetsBegin;
+    SP::NounManager()->OnIdle();
+    for (int i = 0; i < 90; i++) {
+        ((cSolarSystem_s00c8_5a30*)sys)->UpdateBodies(-1.0f);
     }
-    ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
-    Vector3 buf;
-    for (int i = 0; i < G_PARTICLE_COUNT; i++) {
-        ((Gfx94*)self->mIface94)->pv15(G_PARTICLE_RADIUS, G_PARTICLE_RADIUS, &buf);
+    for (int i = 0; i < planetCount; i++) {
+        EffectPlanet* planet = sys->mPlanetsBegin[i];
+        for (PlanetEffect** it = planet->mEffectsBegin; it != planet->mEffectsEnd; ++it) {
+            PlanetEffect* effect = *it;
+            effect->Start(0);
+            if (IsIdInRange(effect->GetEffectId())) {
+                int value = planet->pv11();
+                effect->SetParam(0xd, value, 3);
+            }
+        }
     }
-    ((Gfx94*)self->mIface94)->pv3(0);
+    self->mPtolemaicEffectsWorld->SetState(4);
+    for (int i = 0; i < 90; i++) {
+        ((cSolarSystem_s00c8_5a30*)sys)->UpdateBodies(1.0f);
+        self->mPtolemaicEffectsWorld->Update(1.0f, 1.0f, &view);
+    }
+    self->mPtolemaicEffectsWorld->SetState(0);
+    self->mTrailEffectsWorld->SetState(0);
 }
 
 // @ 0x01037a20
 void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
-        pPlanet = cSPLivingUniverse_GetActivePlanet();
+        pPlanet = SP::GetActivePlanet();
     cTerrainSphere* pSphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere());
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
@@ -619,3 +663,6 @@ void SP_CaptureImposterModel(void* pPlanet)
     }
 }
 
+// Globals this file owns
+float g_15b7730 = 0.4f;   // 0x015b7730
+int32_t g_15b7734 = 25;   // 0x015b7734

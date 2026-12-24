@@ -2,12 +2,12 @@
 // Object file: SPEngine/SPGraphicsCRAPI.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
 void* __stdcall galloc(int size);   // 0x0087d4a0 ?galloc@@YGPAXH@Z (defined in EAGimexGlue.cpp)
 bool  __stdcall gfree(void* p);     // 0x0087d4c0 ?gfree@@YG_NPAX@Z (defined in EAGimexGlue.cpp)
-extern "C" void  zero_mem(void* dst, int val, unsigned n);   // 0x011e073e memset
 
 extern "C" int gColorCacheIndex[];      // 0x016100f0
 extern "C" unsigned int gColorCacheKey[]; // 0x016080f0
@@ -178,16 +178,15 @@ void MomentPass(int* wt, int* mr, int* mg, int* mb, float* weights)
 // @ 0x006e1480
 int BoxMoments(const WuBox* box, const int* array)
 {
-    int b1 = box->b1;
-    int b0 = box->b0;
-    int r1g1 = (box->g1 + box->r1 * 0x41) * 0x41;
-    int r1g0 = (box->r1 * 0x41 + box->g0) * 0x41;
-    int r0g1 = (box->r0 * 0x41 + box->g1) * 0x41;
-    int r0g0 = (box->r0 * 0x41 + box->g0) * 0x41;
-    return ((((*(int*)((int)array + (b0 + r0g1) * 4) - *(int*)((int)array + (r0g0 + b0) * 4))
-              - *(int*)((int)array + (r0g1 + b1) * 4)) - *(int*)((int)array + (r1g0 + b1) * 4))
-             - *(int*)((int)array + (b0 + r1g1) * 4)) + *(int*)((int)array + (r0g0 + b1) * 4)
-           + *(int*)((int)array + (r1g0 + b0) * 4) + *(int*)((int)array + (b1 + r1g1) * 4);
+    const int (*mmt)[65][65] = (const int (*)[65][65])array;
+    return mmt[box->r1][box->g1][box->b1]
+        - mmt[box->r1][box->g1][box->b0]
+        - mmt[box->r1][box->g0][box->b1]
+        + mmt[box->r1][box->g0][box->b0]
+        - mmt[box->r0][box->g1][box->b1]
+        + mmt[box->r0][box->g1][box->b0]
+        + mmt[box->r0][box->g0][box->b1]
+        - mmt[box->r0][box->g0][box->b0];
 }
 
 // @ 0x006e1520
@@ -361,19 +360,19 @@ void FillRegion(int* box, unsigned char value, int array)
     }
 }
 
+#include <string.h>
 // @ 0x006e1c50
 WuData* AllocWuData()
 {
     WuData* p = (WuData*)galloc(sizeof(WuData));
-    if (p != 0) {
-        p->weights = 0; p->wt = 0; p->mr = 0; p->mg = 0; p->mb = 0;
-        p->data = 0; p->width = 0; p->height = 0; p->stride = 0; p->big = 0;
+    if (p == 0) return 0;
+    {
+        memset(p, 0, sizeof(WuData));
         p->big = (int*)galloc(0x430c10);
         p->weights = (int*)galloc(0x10c304);
-        if (p->big != 0) {
-            if (p->weights != 0) {
-                zero_mem(p->big, 0, 0x430c10);
-                zero_mem(p->weights, 0, 0x10c304);
+        if (p->big != 0 && p->weights != 0) {
+                memset(p->big, 0, (size_t)0x430c10);
+                memset(p->weights, 0, (size_t)0x10c304);
                 unsigned char* base = (unsigned char*)p->big;
                 p->wt = (int*)base;
                 base += 0x10c304;
@@ -383,9 +382,9 @@ WuData* AllocWuData()
                 base += 0x10c304;
                 p->mb = (int*)base;
                 return p;
-            }
-            gfree(p->big);
         }
+        if (p->big != 0)
+            gfree(p->big);
         if (p->weights != 0)
             gfree(p->weights);
         gfree(p);
@@ -393,6 +392,9 @@ WuData* AllocWuData()
     return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct WuPayload { int count; WuData* data; };     // WuContext's last two members, stored as one
 // @ 0x006e1d10
 WuContext* WU_open()
 {
@@ -400,8 +402,9 @@ WuContext* WU_open()
     if (p != 0) {
         WuData* d = AllocWuData();
         if (d != 0) {
-            p->field8 = 0;
-            p->data = d;
+            WuPayload payload = { 0, d };
+            *(WuPayload*)&p->field8 = payload;
+            _ReadWriteBarrier();
             p->tag = 0x57554352;
             p->version = 4;
             return p;
@@ -509,9 +512,9 @@ extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outP
         pal->bits[3] = 6;
     }
     if (dst != 0) {
-        zero_mem(dst, 0, total);
+        memset(dst, 0, (size_t)total);
         if (outPal != 0 && *outPal != 0)
-            zero_mem((*outPal)->data, 0, 0x40000);
+            memset((*outPal)->data, 0, (size_t)0x40000);
         unsigned char* out = (unsigned char*)dst + 2;
         for (int idx = 0; idx < finalCount; ++idx) {
             WuBox* box = &boxes[idx];
@@ -642,8 +645,8 @@ unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pa
         pi = pi + 1;
         v = v + 1;
     } while (v + 0x100 < 0x200);
-    zero_mem(gColorCacheIndex, -1, 0x8000);
-    zero_mem(gColorCacheKey, -1, 0x8000);
+    memset(gColorCacheIndex, -1, (size_t)0x8000);
+    memset(gColorCacheKey, -1, (size_t)0x8000);
     unsigned int uVar5 = ((color >> 8 & 0xff) * 0x21 + (color >> 0x10 & 0xff)) * 0x21 +
                          (color & 0xff) * 0xc61 + 0xf85 + (color >> 0x18) & 0x1fff;
     if (*(unsigned int*)&gColorCacheKey[uVar5] != color || gColorCacheIndex[uVar5] < 0) {
@@ -735,7 +738,7 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
         } while (k != 0);
     }
     if ((int)invPal == 0)
-        zero_mem(gColorCacheIndex, -1, 0x8000);
+        memset(gColorCacheIndex, -1, (size_t)0x8000);
     if (diffuse < 0 || 3 < diffuse)
         diffuse = 1;
     unsigned int row = 0;

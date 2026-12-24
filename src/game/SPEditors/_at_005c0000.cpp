@@ -44,10 +44,12 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct VecAutoRef { void* erase(void* first, void* last); };
+struct C_005c9c30 { void Run(); };
 namespace SP {
-struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+struct PaletteHolder {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetVisibility(bool);  // 0x005c2960
-    void Update(int);  // 0x005c28b0
+    void Accept(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
 extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
@@ -105,7 +107,6 @@ class cSPPaletteCategory_s005c_0c00 { public:
 // ---- items of slice s005c0c00 end
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005c_1d70 {
@@ -162,7 +163,7 @@ class sp_vector {
   }
   T* insert(T* position, const T& value);
   T* erase(T* first, T* last) {  // trivially copyable T
-    EASTL_memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+    memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
     mpEnd -= (last - first);
     return first;
   }
@@ -409,8 +410,8 @@ class RefCountVTemplate_s005c_6340 {
  public:
   RefCountVTemplate_s005c_6340() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005c_6340() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -650,13 +651,17 @@ class RefPtr_s005c_6340 {
 }
 namespace SP {
 // palette-filter object (0x5c64e0 ctor / 0x5c6530 dtor) and its key checks
-struct FilterKey { uint32_t lo, hi; };
-FilterKey MakeFilterKey(void* a, void* b);  // 0x00593980 (__cdecl, 64-bit result)
-class cFilterTarget {
+unsigned __int64 MakeItemId(unsigned int group, unsigned int instance);  // 0x00593980
+class cCollectableItems {
  public:
-  bool Accepts(FilterKey key);   // 0x005950c0
-  bool Rejects(FilterKey key);   // 0x00595110
-  bool Matches(FilterKey key);   // 0x00595190
+  bool IsItemVisible(unsigned __int64 id);  // 0x005950c0
+  bool IsItemNew(unsigned __int64 id);      // 0x00595190
+};
+class SwatchInfo {
+ public:
+  __forceinline bool Accepts(unsigned __int64 id) { return ((cCollectableItems*)this)->IsItemVisible(id); }
+  bool Rejects(unsigned __int64 id);   // 0x00595110
+  __forceinline bool Matches(unsigned __int64 id) { return ((cCollectableItems*)this)->IsItemNew(id); }
 };
 
 class cPaletteFilterBase {
@@ -670,10 +675,10 @@ class cPaletteFilter : public cPaletteFilterBase {
  public:
   cPaletteFilter();
   ~cPaletteFilter();
-  bool CheckAccepts(cFilterTarget* target);
-  bool CheckMatches(cFilterTarget* target);
-  bool CheckRejected(cFilterTarget* target);
-  bool NotRejected(cFilterTarget* target);
+  bool CheckAccepts(SwatchInfo* target);
+  bool CheckMatches(SwatchInfo* target);
+  bool CheckRejected(SwatchInfo* target);
+  bool NotRejected(SwatchInfo* target);
 
   ::EA::RefPtr_s005c_6340<::EA::RefCounted_s005c_6340> mpOwner;                // +0x8
   ::EA::AutoRefCount<::EA::COM::IUnknown32_s005c_6340> mpA;                    // +0xc
@@ -692,16 +697,16 @@ class cPaletteFilter : public cPaletteFilterBase {
 // 0x5c66a0: constructor of a refcounted object with a second interface at +8
 class IPaletteListener_s005c_6340 : public ::EA::COM::IUnknown32_s005c_6340 {
  public:
-  virtual void OnEvent();
+  virtual void OnEvent() = 0;
 };
 
 class cPaletteObject66a0 : public ::EA::RefCountVTemplate_s005c_6340<int>, public IPaletteListener_s005c_6340 {
  public:
   cPaletteObject66a0();
-  virtual int AddRef();
-  virtual int Release();
-  virtual void* Cast(uint32_t typeID) const;
-  virtual void OnEvent();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual void* Cast(uint32_t typeID) const = 0;
+  virtual void OnEvent() = 0;
   int mField0c, mField10, mField14, mField18, mField1c, mField20;
   int mIndex;  // +0x24
   int mField28, mField2c, mField30, mField34, mField38, mField3c, mField40, mField44, mField48;
@@ -744,7 +749,7 @@ class sp_vector0 {
 }
 namespace SP {
 class cSPPalettePage_s005c_7500;
-class cSPPaletteCategory_s005c_7500 {
+class PaletteCtrl {
  public:
   PV(0)
   virtual int AddRef();
@@ -752,9 +757,9 @@ class cSPPaletteCategory_s005c_7500 {
   char pad04[8];                                                                  // +4
   eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPalettePage_s005c_7500> > mPages;    // +0xc
   eastl::sp_vector_s005c_7500<unsigned int> mPacks;                                    // +0x20
-  eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPaletteCategory_s005c_7500> > mSubCategories;  // +0x34
+  eastl::sp_vector_s005c_7500<EA::AutoRefCount<PaletteCtrl> > mSubCategories;  // +0x34
   cSPPalettePage_s005c_7500* GetPage(int index);                                  // 0x005c1ce0
-  cSPPaletteCategory_s005c_7500* GetSubCategory(int index);                       // 0x005cae30
+  int GetSubCategory(int index);                       // 0x005cae30
 };
 class cSPPalette_s005c_7500 {
  public:
@@ -762,8 +767,8 @@ class cSPPalette_s005c_7500 {
   virtual int AddRef();
   virtual int Release();
   char pad04[8];                                                                  // +4
-  eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPaletteCategory_s005c_7500> > mCategories; // +0xc
-  cSPPaletteCategory_s005c_7500* GetCategory(int index);                          // 0x005c5de0
+  eastl::sp_vector_s005c_7500<EA::AutoRefCount<PaletteCtrl> > mCategories; // +0xc
+  PaletteCtrl* GetCategory(int index);                          // 0x005c5de0
 };
 class cSPPaletteItem_s005c_7500 {
  public:
@@ -782,13 +787,13 @@ class cSPPalettePage_s005c_7500 {
   int GetItemIndex(int itemIndex);                                                // 0x005c7f00
 };
 // The palette cursor over cSPPalette -> category -> subcategory -> page -> item.
-class cSPPaletteCursor_s005c_7500 : public ::EA::RefCountVTemplate_s005c_6340<int>, public ::EA::COM::IUnknown32_s005c_6340 {
+class cSPPaletteCursor : public ::EA::RefCountVTemplate_s005c_6340<int>, public ::EA::COM::IUnknown32_s005c_6340 {
  public:
   void SetPalette(cSPPalette_s005c_7500* palette);
   bool Advance();
   int Current(void* out1, int* out2, int* out3, int* out4);
-  int Next(void* a, int* b, int* c, int* d);
-  int Reset(void* a, int* b, int* c, int* d);
+  int GetNext(void* a, int* b, int* c, int* d);
+  int GetFirst(void* a, int* b, int* c, int* d);
 
   ::EA::AutoRefCount<cSPPalette_s005c_7500> mPalette;  // +0xc
   int mCategoryIndex;                 // +0x10
@@ -892,7 +897,7 @@ class sp_vec {
   void clear() {
     T* last = mpEnd;
     T* first = mpBegin;
-    EASTL_memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+    memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
     mpEnd = mpEnd + (-(last - first));
   }
   T* erase(T* first, T* last);  // 0x00663430
@@ -931,10 +936,11 @@ class ARC {
 };
 }
 namespace SP {
+class cSPPaletteCategoryUI_s005c_4500 { public: void Shutdown(); };
 class cSPPaletteCategoryUI_s005c_a070 {
  public:
-  void Shutdown();
-  bool IsPaintByNumber();
+  __forceinline void Shutdown() { ((cSPPaletteCategoryUI_s005c_4500*)this)->Shutdown(); }
+  __forceinline bool IsPaintByNumber() { return ((SP::cSPPaletteCategoryUI*)this)->IsPaintByNumber(); }
 };
 class cSPPaletteSubCategoryUI_s005c_a070 : public EA::UTFWin::IWinProc_s005c_a070 {
  public:
@@ -961,6 +967,11 @@ class cSPPaletteUI_s005c_a070 {
 };
 }
 namespace eastl {
+template <>
+__forceinline ARC<SP::cSPPaletteCategoryUI_s005c_a070>* sp_vec<ARC<SP::cSPPaletteCategoryUI_s005c_a070> >::erase(
+    ARC<SP::cSPPaletteCategoryUI_s005c_a070>* first, ARC<SP::cSPPaletteCategoryUI_s005c_a070>* last) {
+  return (ARC<SP::cSPPaletteCategoryUI_s005c_a070>*)((::VecAutoRef*)this)->erase(first, last);
+}
 template <>
 inline void sp_vec<ARC<SP::cSPPaletteCategoryUI_s005c_a070> >::clear() {
   erase(mpBegin, mpEnd);
@@ -1022,7 +1033,7 @@ class sp_ref_vector_s005c_9230 {
   T* mpCapacity;
   int mAllocator[2];
   sp_ref_vector_s005c_9230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~sp_ref_vector_s005c_9230();
+  __forceinline ~sp_ref_vector_s005c_9230() { ((::C_005c9c30*)this)->Run(); }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T& operator[](unsigned int i) { return mpBegin[i]; }
 };
@@ -1086,9 +1097,9 @@ class cSPPaletteSubCategoryUI {
   eastl::sp_trivial_vector<void*> mVec6c;    // +0x6c
   eastl::sp_trivial_vector<float> mVec80;    // +0x80  fade weights
 
-  void Update(unsigned int deltaMs);
+  void Accept(unsigned int deltaMs);
 };
-struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
+struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Accept and SetVisibility are dev-only
 };
 // ---- items of slice s005c9230 end
 
@@ -1263,18 +1274,18 @@ cPaletteFilter::~cPaletteFilter() {}
 
 // @ 0x005c65f0
 namespace SP {
-bool cPaletteFilter::CheckAccepts(cFilterTarget* target) {
+bool cPaletteFilter::CheckAccepts(SwatchInfo* target) {
   if (target)
-    return target->Accepts(MakeFilterKey(mpB, mpA));
+    return target->Accepts(MakeItemId((unsigned int)(void*)mpB, (unsigned int)(void*)mpA));
   return true;
 }
 }  // namespace SP
 
 // @ 0x005c6670
 namespace SP {
-bool cPaletteFilter::CheckMatches(cFilterTarget* target) {
+bool cPaletteFilter::CheckMatches(SwatchInfo* target) {
   if (target)
-    return target->Matches(MakeFilterKey(mpB, mpA));
+    return target->Matches(MakeItemId((unsigned int)(void*)mpB, (unsigned int)(void*)mpA));
   return false;
 }
 }  // namespace SP
@@ -1311,7 +1322,7 @@ void cSPPaletteItemUISelectable_s005c_6340::SetIsSelected(bool selected)
 
 // @ 0x005c7bc0
 namespace SP {
-void cSPPaletteCursor_s005c_7500::SetPalette(cSPPalette_s005c_7500* palette) {
+void cSPPaletteCursor::SetPalette(cSPPalette_s005c_7500* palette) {
   mPalette = palette;
   mCategoryIndex = 0;
   mSubCategoryIndex = 0;
@@ -1322,11 +1333,11 @@ void cSPPaletteCursor_s005c_7500::SetPalette(cSPPalette_s005c_7500* palette) {
 
 // @ 0x005c7c10
 namespace SP {
-bool cSPPaletteCursor_s005c_7500::Advance() {
+bool cSPPaletteCursor::Advance() {
   while (mCategoryIndex < mPalette->mCategories.size()) {
-    cSPPaletteCategory_s005c_7500* category = mPalette->GetCategory(mCategoryIndex);
+    PaletteCtrl* category = mPalette->GetCategory(mCategoryIndex);
     while (mSubCategoryIndex < category->mSubCategories.size()) {
-      cSPPaletteCategory_s005c_7500* sub = category->GetSubCategory(mSubCategoryIndex);
+      PaletteCtrl* sub = (SP::PaletteCtrl *)(category->GetSubCategory(mSubCategoryIndex));
       while (mPageIndex < sub->mPages.size()) {
         if (mItemIndex < sub->GetPage(mPageIndex)->mItems.size())
           return true;
@@ -1352,11 +1363,11 @@ bool cSPPaletteCursor_s005c_7500::Advance() {
 
 // @ 0x005c7d30
 namespace SP {
-int cSPPaletteCursor_s005c_7500::Current(void* out1, int* out2, int* out3, int* out4) {
-  cSPPaletteCategory_s005c_7500* category = mPalette->GetCategory(mCategoryIndex);
+int cSPPaletteCursor::Current(void* out1, int* out2, int* out3, int* out4) {
+  PaletteCtrl* category = mPalette->GetCategory(mCategoryIndex);
   if (category) {
     if (0 < (int)(category->mSubCategories.mpEnd - category->mSubCategories.mpBegin))
-      category = category->GetSubCategory(mSubCategoryIndex);
+      category = (SP::PaletteCtrl *)(category->GetSubCategory(mSubCategoryIndex));
     if (out1)
       *(int*)out1 = *(int*)((char*)category + 0x74);
     cSPPalettePage_s005c_7500* page = category->GetPage(mPageIndex);
@@ -1377,7 +1388,7 @@ int cSPPaletteCursor_s005c_7500::Current(void* out1, int* out2, int* out3, int* 
 
 // @ 0x005c7e20
 namespace SP {
-int cSPPaletteCursor_s005c_7500::Next(void* a, int* b, int* c, int* d) {
+int cSPPaletteCursor::GetNext(void* a, int* b, int* c, int* d) {
   int result = 0;
   while (Advance()) {
     result = Current(a, b, c, d);
@@ -1391,12 +1402,12 @@ int cSPPaletteCursor_s005c_7500::Next(void* a, int* b, int* c, int* d) {
 
 // @ 0x005c7e80
 namespace SP {
-int cSPPaletteCursor_s005c_7500::Reset(void* a, int* b, int* c, int* d) {
+int cSPPaletteCursor::GetFirst(void* a, int* b, int* c, int* d) {
   mCategoryIndex = 0;
   mSubCategoryIndex = 0;
   mPageIndex = 0;
   mItemIndex = 0;
-  return Next(a, b, c, d);
+  return GetNext(a, b, c, d);
 }
 }  // namespace SP
 
@@ -1416,7 +1427,7 @@ cFeedCategory* cUIMissionCard::GetCurrent()
   return 0;
 }
 
-// The call site in Update passes a two-float UIPoint by value; keep that argument shape and
+// The call site in Accept passes a two-float UIPoint by value; keep that argument shape and
 // forward to the real two-float helper at 0x00806ca0.
 __declspec(noinline) void CenterWindowAtPoint(UIWindowInterface* w, UIPoint p)
 {
@@ -1424,11 +1435,11 @@ __declspec(noinline) void CenterWindowAtPoint(UIWindowInterface* w, UIPoint p)
 }
 
 // @ 0x005c98a0
-void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
+void cSPPaletteSubCategoryUI::Accept(unsigned int deltaMs)
 {
   typedef eastl::vector<EA::UTFWinControls::IWinButton*, eastl::sp_vector_allocator> BtnVec;
   typedef eastl::vector<UIWindowInterface*, eastl::sp_vector_allocator> WinVec;
-  typedef eastl::vector<SP::cSPPaletteCategoryUI_s005c_1d70*, eastl::sp_vector_allocator> CatVec;
+  typedef eastl::vector<SP::PaletteHolder*, eastl::sp_vector_allocator> CatVec;
   typedef eastl::vector<float, eastl::sp_vector_allocator> FloatVec;
 
   struct LocalHelpers {
@@ -1501,7 +1512,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
   // Refresh every category UI.
   const int ccount = (int)((CatVec*)&mVec6c)->size();
   for (int i = 0; i < ccount; ++i)
-    (*(CatVec*)&mVec6c)[i]->Update(deltaMs);
+    (*(CatVec*)&mVec6c)[i]->Accept(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)((BtnVec*)&mVec30)->size();

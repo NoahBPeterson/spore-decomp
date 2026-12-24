@@ -9,6 +9,11 @@
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+extern "C" struct Player_0113f780** gPlayers_0113f5c0;
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+int ReadBigEndian(unsigned char const *, int);
+struct Row;
+void NegateRows(Row *);
 using EA::Audio::System;
 namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
 namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
@@ -20,13 +25,11 @@ extern "C" char g_strUserFilter[];// 0x014ce834
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-extern "C" System* g_system;      // 0x016e61a8
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strUserFilter[];// 0x014ce834
 // ---- items of slice s01156960 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" System* g_system;      // 0x016e61a8
 
 // ---- items of slice s01159630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -50,7 +53,7 @@ struct MpegListNode {
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
     char* v = (char*)g_mixvoices + voice * 0x5c;
-    char* st = (char*)((rw::audio::core::System*)g_system)->Alloc(desc[1], g_strUserFilter, 0x10, 0);
+    char* st = (char*)((rw::audio::core::System*)rw::audio::core::gSystem)->Alloc(desc[1], g_strUserFilter, 0x10, 0);
     ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
     *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);
     *(u32*)st = desc[4];
@@ -60,14 +63,12 @@ extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-int   FUN_011684c0(const void* p, int n);
 
 // ---------------------------------------------------------------------------
 // ribbon emitter (0x011511f0 .. 0x01151e10)
 // ---------------------------------------------------------------------------
 typedef unsigned char  u8;
 
-u32  FUN_011684c0(void* p, int n);
 
 // ---------------------------------------------------------------------------
 // EALayer3 decoder (0x01156bb0 .. 0x01157370), from slice s01156960
@@ -86,26 +87,25 @@ extern "C" int FUN_01156bb0(int* s)
         u32 w = *(u8*)*s;
         s[4] = (int)w;
         if (w == 0xff) {
-            s[4] = FUN_011684c0((char*)*s + 1, 4);
+            s[4] = ReadBigEndian((const unsigned char *)((char*)*s + 1), 4);
             *s = *s + 4;
         }
         *s = *s + 1;
         s[3] = *s;
         if ((u32)s[4] <= 4)
-            s[2] = FUN_011684c0((void*)*s, s[4]);
+            s[2] = ReadBigEndian((const unsigned char *)((void*)*s), s[4]);
         *s = *s + s[4];
     }
     return 1;
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-void  SNDMEMI_alloc(void* p, int size);
+extern "C" void  SNDMEMI_alloc(void* p, int size);
 
-void  FUN_0113fca0(void* p);
+int   F_0113fca0(void* p);
 
 extern "C" signed short g_bandTable[];
 
-void SNDMEMI_alloc(void* p, int n);
 
 // @ 0x01156c40
 extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
@@ -114,7 +114,7 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
     SNDMEMI_alloc(b, 4);
     SNDMEMI_alloc(v, 100);
     SNDMEMI_alloc(d, 0x1c);
-    FUN_0113fca0(v);
+    F_0113fca0(v);
 
     int hdr[0x33];
     hdr[0] = a + 8;
@@ -160,7 +160,7 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-class Codec_s01156960 {
+class Codec {
 public:
     u8   m00[0x24];
     u8*  mRead;              // +0x24
@@ -196,7 +196,7 @@ public:
 int FUN_01163dc0();
 
 // @ 0x01156d70
-int Codec_s01156960::FUN_01156d70(int a, int b, int c)
+int Codec::FUN_01156d70(int a, int b, int c)
 {
     int f = *(int*)((char*)this + 0x1c4);
     if (f < 0) {
@@ -215,7 +215,7 @@ int Codec_s01156960::FUN_01156d70(int a, int b, int c)
 }
 
 // @ 0x01157370
-void Codec_s01156960::AlignBits()
+void Codec::AlignBits()
 {
     while (mCnt < 0x18) {
         u8 b = *mRead;
@@ -226,7 +226,7 @@ void Codec_s01156960::AlignBits()
 }
 
 // @ 0x011573b0
-u32 Codec_s01156960::ReadBits(int n)
+u32 Codec::ReadBits(int n)
 {
     while (mCnt < n) {
         u8 b = *mRead;
@@ -246,7 +246,7 @@ extern "C" char g_14ce868[];
 extern "C" void (*g_pFreeFn)(void*);
 
 // @ 0x01157430
-int Codec_s01156960::FUN_01157430()
+int Codec::FUN_01157430()
 {
     void* p = *(void**)((char*)this + 0x1b8);
     *(void**)this = (void*)g_14ce868;
@@ -266,7 +266,7 @@ struct BandEntry_s01156960 {
 };
 
 // @ 0x01157460
-bool Codec_s01156960::FUN_01157460(int x)
+bool Codec::FUN_01157460(int x)
 {
     char* base = (char*)this;
     if (mField3b == 0) {
@@ -443,7 +443,7 @@ public:
     uint8_t pad1b0[8];
     void* mp1b8;               // +0x1b8
 
-    uint32_t ReadBits(int n);  // 0x011573b0
+    __forceinline uint32_t ReadBits(int n) { return ((Codec*)this)->ReadBits(n); }  // 0x011573b0
     void ReadBlock(int block, int sub);   // 0x011577d0
 
     void FUN_01157de0(int block, int sub, uint8_t* out);
@@ -548,7 +548,7 @@ void BitDecoder_s011577d0::FUN_01157de0(int block, int sub, uint8_t* out)
 }
 
 // @ 0x01158000  BitDecoder::FUN_01158000 -- spread the 45 bytes over one 0x7c-byte coefficient block
-void BitDecoder_s011577d0::FUN_01158000(int block, int sub)
+__declspec(noinline) void BitDecoder_s011577d0::FUN_01158000(int block, int sub)
 {
     const BlockEntry_s011577d0* const entry = &mEntries[block * 2 + sub];
     uint16_t* const out = mBlocks[block].mCoef;
@@ -611,7 +611,7 @@ extern const uint8_t gCodebookSize[];
 extern const TailCodebook_s011577d0 gTailCb[];
 
 // @ 0x01158160  BitDecoder::FUN_01158160 -- Huffman band of 16-bit values into a float spectrum
-void BitDecoder_s011577d0::FUN_01158160(int block, int sub, float* out, int bits)
+__declspec(noinline) void BitDecoder_s011577d0::FUN_01158160(int block, int sub, float* out, int bits)
 {
     BlockEntry_s011577d0* e = &mEntries[sub + block * 2];
     int total = e->type0 + bits;
@@ -813,7 +813,8 @@ struct SampleSource_s011586f0 {
     int (__cdecl** vtbl)(SampleSource_s011586f0* self, int n, void* out, void* scratch, int flag);
 };
 
-class CSubbandDecoder_s011586f0 {
+struct HELPER_Imdct12X4Implementation { void Transform(unsigned int ch, unsigned int block, float* out); };   // 0x011673e0
+class cMixRamp {
 public:
     void*       vftable;       // +0x00
     u8          pad04[0x08 - 0x04];
@@ -849,51 +850,57 @@ public:
     int         mAllocSize;    // +0x182c
     int         mAllocCap;     // +0x1830
 
-    u32  ReadBits(int n);                                       // 0x011573b0
-    void FUN_01157460(int x);                                   // 0x01157460
-    void FUN_011577d0(int block, int sub);                      // 0x011577d0
-    void FUN_01158000(int block, int sub);                      // 0x01158000
-    void FUN_01158160(int block, int sub, void* buf, int len);  // 0x01158160
-    void FUN_01163f50(int block, int sub, void* buf);           // 0x01163f50
+    __forceinline u32 ReadBits(int n) { return ((Codec*)this)->ReadBits(n); }                  // 0x011573b0
+    __forceinline void FUN_01157460(int x) { ((Codec*)this)->FUN_01157460(x); }                // 0x01157460
+    __forceinline void FUN_011577d0(int block, int sub)                                        // 0x011577d0
+    { ((BitDecoder_s011577d0*)this)->ReadBlock(block, sub); }
+    __forceinline void FUN_01158000(int block, int sub)                                        // 0x01158000
+    { ((BitDecoder_s011577d0*)this)->FUN_01158000(block, sub); }
+    __forceinline void FUN_01158160(int block, int sub, void* buf, int len)                    // 0x01158160
+    { ((BitDecoder_s011577d0*)this)->FUN_01158160(block, sub, (float*)buf, len); }
+    void ApplyWeights(int block, int sub, float *buf);           // 0x01163f50
     void FUN_01165820(int block, int sub, void* a, void* b);    // 0x01165820
     void FUN_01165d00(int block, int sub, void* p);             // 0x01165d00
-    void FUN_011673e0(int block, int sub, void* p);             // 0x011673e0
-    void FUN_01163dc0();                                        // 0x01163dc0
+    __forceinline void FUN_011673e0(int block, int sub, void* p)                               // 0x011673e0
+    { ((HELPER_Imdct12X4Implementation*)this)->Transform(block, sub, (float*)p); }
+    ~cMixRamp();                                                // 0x01163dc0
+    void FUN_01164200(int sub, void* buf);                      // 0x01164200
 
     u32   FUN_011586f0(int dst);
     u32   FUN_01158880(int dst);
     void  FUN_01158a80();
     void* FUN_01158ad0(u8 flags);
-    static int __cdecl FUN_01159130(CSubbandDecoder_s011586f0* self, int n);                              // 0x01159130
-    static int __cdecl FUN_011592c0(CSubbandDecoder_s011586f0* self, int n, const void* a, void* b);      // 0x011592c0
-    static int __cdecl FUN_01159500(CSubbandDecoder_s011586f0* self, int n, void* a, void* b);            // 0x01159500
+    static int __cdecl FUN_01159130(cMixRamp* self, int n);                              // 0x01159130
+    static int __cdecl FUN_011592c0(cMixRamp* self, int n, const void* a, void* b);      // 0x011592c0
+    static int __cdecl FUN_01159500(cMixRamp* self, int n, void* a, void* b);            // 0x01159500
 
     int BitsUsed() const { return (int)((mpRead - mpStart) * 8 - mBitCount); }
 };
 
 // Helpers in other objects (conventions read off the call sites).
-void FUN_01165fa0(void* a, void* b);
+extern "C" void FUN_01165fa0(void* a, void* b);
 
-void NegateRows(float* p);
 
-void FUN_01167cf0(const void* a, const void* b);
+extern "C" void FUN_01167cf0(const void* a, const void* b);
 
 void FilterTransform(int band, void* dst, const void* src);
 
 void PolySynth(int band, void* dst, const void* src);
 
-void FUN_0116ff30(const void* src, void* dst);
+extern "C" void FUN_0116ff30(const void* src, void* dst);
 
-extern "C" int DAT_016f1734;
+extern "C" int g_compactBlocks;                  // 0x016f1734
+struct Reader { void FilterTransform(unsigned int ch, float* out, const float* in); };   // 0x0116b1c0
 
 struct SubbandTransform_s011586f0
 {
-    void FilterTransform(int channel, void* out, const float* in);   // 0x0116b1c0
+    __forceinline void FilterTransform(int channel, void* out, const float* in)   // 0x0116b1c0
+    { ((Reader*)this)->FilterTransform(channel, (float*)out, in); }
     void PolySynth(int channel, void* out, const float* in);         // 0x01169370
 };
 
 // @ 0x011586f0
-u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
+u32 cMixRamp::FUN_011586f0(int dst)
 {
     u8    alloc[12];
     int   bits;
@@ -915,7 +922,7 @@ u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
     else
         FUN_01158000(0, band);
     FUN_01158160(0, band, bufA, bits);
-    FUN_01163f50(0, band, bufA);
+    ApplyWeights(0, band, bufA);
     BlockEntry_s011586f0* e = &mEntries[band];
     if (e->split != 0 && e->kind == 2) {
         FUN_01165820(0, band, bufA, bufB);
@@ -925,8 +932,8 @@ u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
     FUN_01165d00(0, band, pu7);
     FUN_01165fa0(pu7, pu5);
     FUN_011673e0(0, band, pu5);
-    NegateRows(pu5);
-    if (DAT_016f1734 == 0) {
+    NegateRows((Row *)pu5);
+    if (g_compactBlocks == 0) {
         FUN_0116ff30(pu5, pu7);
         float* row = pu7;
         for (int i = 0; i < 0x12; i++)
@@ -954,95 +961,73 @@ u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
     return 0;
 }
 
-// Declarations the functions below use (from _at_01150000.cpp).
-void FUN_01164200(int band, void* buf);
-
 // @ 0x01158880
-u32 CSubbandDecoder_s011586f0::FUN_01158880(int dst)
+u32 cMixRamp::FUN_01158880(int dst)
 {
     u8     alloc[12];
-    float  buf0[0x240];
-    float  buf1[0x240];
-    float  buf2[0x240];
-    float* slots[4];
-    int    band;
-    int    n;
-    float* pc;
-
-    slots[0] = buf0;
-    mpFlags  = alloc;
-    slots[1] = buf1;
-    slots[2] = buf2;
-    band = (int)ReadBits(1);
+    float  buffers[3][0x240];
+    mpFlags = alloc;
+    float* slots[3] = { buffers[0], buffers[1], buffers[2] };
+    int band = (int)ReadBits(1);
     FUN_01157460(band);
-
     for (u32 b = 0; b < mBands; b++) {
         int bits = BitsUsed();
         if (mInterleave == 1)
             FUN_011577d0((int)b, band);
         else
             FUN_01158000((int)b, band);
-        pc = slots[b];
-        FUN_01158160((int)b, band, pc, bits);
-        FUN_01163f50((int)b, band, pc);
+        FUN_01158160((int)b, band, slots[b], bits);
+        ApplyWeights((int)b, band, slots[b]);
     }
-
-    FUN_01164200(band, buf0);
-
+    FUN_01164200(band, buffers[0]);
     for (u32 b = 0; b < mBands; b++) {
-        slots[3] = (float*)((char*)this + (band * 3 + 0xc) * 8);
-        u8* tile = (u8*)slots[3];
-        if (tile[-1] == 0 || tile[0] != 2) {
-            pc = slots[b];
-            slots[b] = slots[2];
-            slots[2] = pc;
-        } else {
+        const BlockEntry_s011586f0* entry = &mEntries[b * 2 + band];
+        if (entry->split != 0 && entry->kind == 2) {
             FUN_01165820((int)b, band, slots[b], slots[2]);
+        } else {
+            float* swapped = slots[b];
+            slots[b] = slots[2];
+            slots[2] = swapped;
         }
         FUN_01165d00((int)b, band, slots[2]);
-        pc = slots[b];
-        FUN_01165fa0(slots[2], pc);
-        FUN_011673e0((int)b, band, pc);
-        NegateRows(pc);
-
-        if (DAT_016f1734 == 0) {
-            FUN_01167cf0(pc, slots[2]);
-            n = 0x12;
-            pc = slots[2];
-            do {
-                FilterTransform((int)b, (void*)dst, pc);
+        FUN_01165fa0(slots[2], slots[b]);
+        FUN_011673e0((int)b, band, slots[b]);
+        NegateRows((Row *)slots[b]);
+        if (g_compactBlocks == 0) {
+            FUN_0116ff30(slots[b], slots[2]);
+            float* row = slots[2];
+            for (int i = 0; i < 0x12; i++) {
+                ((SubbandTransform_s011586f0*)this)->FilterTransform((int)b, (void*)dst, row);
                 dst += 0x80;
-                pc = (float*)((char*)pc + 0x80);
-            } while (--n);
+                row += 0x20;
+            }
         } else {
-            FUN_01167cf0(pc, slots[2]);
-            n = 0x12;
-            pc = slots[2];
-            do {
-                PolySynth((int)b, (void*)dst, pc);
+            FUN_01167cf0(slots[b], slots[2]);
+            float* row = slots[2];
+            for (int i = 0; i < 0x12; i++) {
+                ((SubbandTransform_s011586f0*)this)->PolySynth((int)b, (void*)dst, row);
                 dst += 0x80;
-                pc = (float*)((char*)pc + 0x40);
-            } while (--n);
+                row += 0x10;
+            }
+            _mm_empty();
         }
-        slots[3] = (float*)((char*)slots[3] + 0x30);
     }
-
     u32 rem = (u32)(-mBitCount) & 7;
     if (rem != 0)
         ReadBits(8 - (int)rem);
-    mPos = BitsUsed() >> 3;
+    mPos = (u32)BitsUsed() >> 3;
     return 0;
 }
 
 // @ 0x01158a80
-void CSubbandDecoder_s011586f0::FUN_01158a80()
+void cMixRamp::FUN_01158a80()
 {
     void* v = vftable;
     mpStart = mpRead;
     u32 x = ReadBits(8);
     #pragma warning(push)
     #pragma warning(disable: 4234)
-    ((void (__thiscall*)(CSubbandDecoder_s011586f0*, u32))((void**)v)[1])(this, x);
+    ((void (__thiscall*)(cMixRamp*, u32))((void**)v)[1])(this, x);
     #pragma warning(pop)
     if (mBands == 1)
         FUN_011586f0(*(int*)((char*)this + 0x1b8));
@@ -1051,13 +1036,13 @@ void CSubbandDecoder_s011586f0::FUN_01158a80()
 }
 
 // @ 0x01158ad0
-void* CSubbandDecoder_s011586f0::FUN_01158ad0(u8 flags)
+void* cMixRamp::FUN_01158ad0(u8 flags)
 {
     void* p = *(void**)((char*)this + 0x1b8);
     vftable = (void*)g_14ce868;
     if (p != 0)
         g_pFreeFn(p);
-    FUN_01163dc0();
+    this->~cMixRamp();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1066,13 +1051,7 @@ void* CSubbandDecoder_s011586f0::FUN_01158ad0(u8 flags)
 // Declarations the functions below use (from _at_01150000.cpp).
 // 0x0112c820 / 0x0112c850: the audio system allocator. Both are __thiscall with the
 // system singleton in ECX (loaded from 0x016e61a8 at every call site).
-class SystemAlloc {
-public:
-    void* Alloc(int size, int a, int b, int c);   // 0x0112c820, ret 0x10
-    void  Free(void* p, int flags);               // 0x0112c850, ret 8
-};
 
-extern SystemAlloc* g_pSystem;
 
 // @ 0x01158b10
 void GrowScratch(void** dst, int* count, int needed, int stride)
@@ -1088,20 +1067,19 @@ void GrowScratch(void** dst, int* count, int needed, int stride)
     }
     int bytes = *count * stride;
     void* src = *dst;
-    void* dstNew = g_pSystem->Alloc(bytes, 0, 0x10, 0);
+    void* dstNew = rw::audio::core::gSystem->Alloc(bytes, 0, 0x10, 0);
     if (src != 0) {
         memcpy(dstNew, src, (size_t)n * stride);
-        g_pSystem->Free(src, 0);
+        rw::audio::core::gSystem->Free(src, 0);
     }
     *dst = dstNew;
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-int  FUN_01141150(int h);
+extern "C" int  FUN_01141150(int h);
 
 extern "C" u8  DAT_016e7bfe;
 
-extern "C" void* DAT_016e7fcc[];
 
 // @ 0x01158b90
 int FindStream(int h)
@@ -1109,7 +1087,7 @@ int FindStream(int h)
     int i = 0;
     if (DAT_016e7bfe > 0) {
         do {
-            void* e = DAT_016e7fcc[i];
+            void* e = ((void**)&gPlayers_0113f5c0)[i];
             if (e != 0) {
                 if (FUN_01141150(*(int*)e) == h)
                     return i;
@@ -1225,7 +1203,7 @@ void Reconstruct(u32 a, int offset, const float* win, float* out, int n)
 }
 
 // @ 0x01159030
-void FlushScratch2(CSubbandDecoder_s011586f0* self, int count, int* out)
+void FlushScratch2(cMixRamp* self, int count, int* out)
 {
     void* pvVar2;
     void* _Src;
@@ -1270,7 +1248,7 @@ void FlushScratch2(CSubbandDecoder_s011586f0* self, int count, int* out)
 
 // Retail takes the decoder as its first stack argument (cdecl), not in ecx.
 // @ 0x01159130
-int __cdecl CSubbandDecoder_s011586f0::FUN_01159130(CSubbandDecoder_s011586f0* self, int param_2)
+int __cdecl cMixRamp::FUN_01159130(cMixRamp* self, int param_2)
 {
     if (self->mField38 < param_2) {
         int iVar6 = self->mBitsLeft;
@@ -1366,7 +1344,7 @@ int __cdecl CSubbandDecoder_s011586f0::FUN_01159130(CSubbandDecoder_s011586f0* s
 
 // Retail takes the decoder as its first stack argument (cdecl), not in ecx.
 // @ 0x011592c0
-int __cdecl CSubbandDecoder_s011586f0::FUN_011592c0(CSubbandDecoder_s011586f0* self, int param_2, const void* param_3, void* param_4)
+int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int param_2, const void* param_3, void* param_4)
 {
     int take = self->mField38;
     if (param_2 <= self->mField38)
@@ -1465,24 +1443,24 @@ int __cdecl CSubbandDecoder_s011586f0::FUN_011592c0(CSubbandDecoder_s011586f0* s
 extern "C" const float kInv4096;
 
 // @ 0x011594e0
-void FUN_011594e0(CSubbandDecoder_s011586f0* self, int n)
+void FUN_011594e0(cMixRamp* self, int n)
 {
     *(float*)((char*)self + 0x24) = (float)n * kInv4096;
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-int  FUN_0113f720(int mode);
+int  F_0113f720(int mode);
 
 // Retail takes the decoder as its first stack argument (cdecl) and calls slot 0 of the object at +8 with that
 // object as the first stack argument (cdecl), not as `this`.
 // @ 0x01159500
-int __cdecl CSubbandDecoder_s011586f0::FUN_01159500(CSubbandDecoder_s011586f0* self, int n, void* a, void* b)
+int __cdecl cMixRamp::FUN_01159500(cMixRamp* self, int n, void* a, void* b)
 {
     if (self->mBitsLeft == 0)
         return (*self->mpSource->vtbl[0])(self->mpSource, 0xc8, b, a, (int)self->mFlag1a);
     int u = FUN_01159130(self, n);
     if (self->mAllocMode >= 0) {
-        if (FUN_0113f720(self->mAllocMode) < u)
+        if (F_0113f720(self->mAllocMode) < u)
             return 0;
     }
     if (u > 0) {
@@ -1503,20 +1481,19 @@ int __cdecl CSubbandDecoder_s011586f0::FUN_01159500(CSubbandDecoder_s011586f0* s
 }
 
 // @ 0x011595f0
-void FUN_011595f0(CSubbandDecoder_s011586f0* self)
+void FUN_011595f0(cMixRamp* self)
 {
     void* p = self->mpAlloc;
     if (p != 0) {
-        g_pSystem->Free(p, 0);
+        rw::audio::core::gSystem->Free(p, 0);
         self->mpAlloc = 0;
         self->mAllocSize = 0;
     }
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-extern "C" char g_01159500[];
 
-extern "C" char g_011595f0[];
+void FUN_011595f0(cMixRamp* self);
 
 // Decoder-state view used by MpegBase_Init (stores reach +0x1830).
 struct MpegDecoderState_s01159630 {
@@ -1538,22 +1515,22 @@ struct MpegDecoderState_s01159630 {
     u32 mSyncWord;           // +0x1830
 };
 
-int  FUN_01140a00(int v);
+int  F_01140a00(int v);
 
 // @ 0x01159630
 void* MpegBase_Init(MpegDecoderState_s01159630* st, int srcData, int srcIdx)
 {
-    st->vftable    = (void**)&g_01159500;
-    st->vftableAlt = (void**)&g_011595f0;
+    st->vftable    = (void**)&cMixRamp::FUN_01159500;
+    st->vftableAlt = (void**)&FUN_011595f0;
     if (srcIdx >= 0)
-        st->mBufPtrNext = (u8*)FindStream(FUN_01140a00(srcIdx));
+        st->mBufPtrNext = (u8*)FindStream(F_01140a00(srcIdx));
     else
         st->mBufPtrNext = (u8*)-1;
     st->mBufPtrBase   = (u8*)(srcData + 6);
     st->mGain         = 1.0f;
     st->mZero28       = 0.0f;
     st->mBandOffset   = (u32)((u8)((u8*)srcData)[1] * 2);
-    u32 tag           = FUN_011684c0((void*)(srcData + 2), 4);
+    u32 tag           = ReadBigEndian((const unsigned char *)((void*)(srcData + 2)), 4);
     st->mReserved34   = 0;
     st->mReserved38   = 0;
     st->mReserved3c   = 0;
@@ -1588,3 +1565,6 @@ void MpegList_Insert(void** head, MpegListNode* node)
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_strUserFilter[] = "User Provided Filter State";  // 0x014ce834
+
+// Globals this file owns
+extern "C" const float kInv4096 = 0.00024414062f;   // 0x013f1ca8

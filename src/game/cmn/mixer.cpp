@@ -2,6 +2,7 @@
 // Object file: cmn/mixer.cpp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "rw/audio/core/PlugIn.h"
 #include "rw/audio/core/System.h"
@@ -60,8 +61,7 @@ struct Mixer {
     int  HandleBufferStatusUnavailable(Voice* voice, PlugIn* plugIn, s32 count); // 0x01154920
 };
 extern "C" void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* sys) throw(...);
-void  eastl_vector_insert(void* dst, void* src, u32 size);  // 0x011e0744 (CRT memmove thunk)
-void* operator_new_arr(void* dst, s32 fill, u32 size);      // 0x011e073e (CRT memset thunk)
+#include <string.h>   // memset: the CRT thunk at 0x011e073e
 // ---- items of slice s011549c0 end
 
 // @ 0x011549c0
@@ -131,10 +131,10 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
             } else {
                 SampleBuffer* pSrc = (SampleBuffer*)mpSampleBuffer[0];
                 for (u32 c = 0; c < chans; ++c)
-                    eastl_vector_insert(
+                    memcpy(
                         pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum,
                         pSrc->mpStorage + (u32)pSrc->mMaxSamples * c,
-                        (u32)samples * 4);
+                        (size_t)((u32)samples * 4));
             }
             savedRate = mSrcSampleRate;
             mCurrentMixTime = (f64)samples /
@@ -151,7 +151,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
     if (!filled && accum != 0) {
         SampleBuffer* pDst = (SampleBuffer*)mpSampleBuffer[2];
         for (u32 c = 0; c < savedChans; ++c)
-            operator_new_arr(pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum, 0,
+            memset(pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum, 0,
                              (0x100 - accum) * 4);
         mSrcNumChannels = (u8)savedChans;
         mSrcSampleRate = savedRate;
@@ -166,7 +166,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
     }
 }
 
-extern char gBufferNames_01154ca0[3][0x114];      // 0x016eb300
+char gBufferNames_01154ca0[3][0x114];             // 0x016eb300
 struct Stage_01154ca0 {
     void* mpPreProcess;
     int (__cdecl* mpProcess)(PlugIn* plugIn, Mixer* mixer, bool discontinuity);

@@ -9,20 +9,36 @@
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/Allocator/ZoneObject.h"
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
+struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+};
+namespace mig_00614f20 { struct cSubHolder { void ReleaseStream(); }; }  // 0x00615bb0, SPEditors/_at_00610000.cpp
+struct TemplateRef_af30_s007a_9610 { void Rel(); };  // 0x007a9610, SPEngine/SmallFunctions.cpp
+struct S_00a16a20 { void f(); };  // 0x00a16a20, SPAudio/SmallFunctions.cpp
+struct C_00768530 { int AddRef(); };  // 0x00768530, SPEngine/SmallFunctions.cpp
+struct C_006b4310 { void* Cast(unsigned int) const; };  // 0x006b4310, SPEngine/SmallFunctions.cpp
+extern "C" int __fastcall FUN_0067da30(char*, int);  // SPEngine/EACompressionStreamZLib.cpp
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
 struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetData();  // 0x0093ba70
 };
-struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
-    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
-};
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+public:
+    MemoryStreamOps(void*, void*, int);  // 0x0093c270
+    void SetResize(int, float);  // 0x0093bb40
     bool Attach(void*, unsigned int);  // 0x0093bf70
-}; } }
+};
+class MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+public:
+    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
+};
+} }
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps*);  // 0x0093bde0
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -37,13 +53,12 @@ struct SecBase6 {
   virtual uint32_t Call0c(uint32_t);
 };
 struct ObjSec6 { uint32_t pad0; SecBase6 sec; };
-struct Mutex6 { Mutex6(int, int); ~Mutex6(); };
 struct Job6 { };
 struct JobPtr6 { void* p; JobPtr6() : p(0) {} ~JobPtr6(); };
 struct JobHolder6 {
   JobPtr6 job;      // +0x00
   uint32_t pad;     // +0x04
-  Mutex6 mutex;     // +0x08
+  EA::Thread::Mutex mutex;     // +0x08
   JobHolder6();
   ~JobHolder6();
 };
@@ -58,7 +73,9 @@ struct SvcBase6 {
   virtual uint32_t Detach();   // 0x48
 };
 struct SvcA6 : SvcBase6 {
-  bool Check(void* key, uint32_t size);   // 0x008d8570
+  bool Check(void* key, uint32_t size) {   // 0x008d8570
+    return (unsigned char)(((EA::ResourceMan::DatabasePackedFile*)this)->ShouldRecordBeCompressed(*(EA::ResourceMan::Key*)key, size) != 0) != 0;
+  }
   bool Pack(void* data, uint32_t size, uint32_t* pOut, uint32_t* pLen, uint16_t* pFlag);   // 0x008d9850
   bool Unpack(void* key, uint32_t a, uint32_t b, uint32_t size, uint32_t flag);
 };
@@ -80,9 +97,11 @@ struct ProvPtr6 {
   ProvObj6* p;
   ~ProvPtr6() { if (p) p->sec.Release(); }
 };
-struct Stream6 {
-  ~Stream6();   // 0x0093bde0
-  void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c);   // 0x0093be30
+struct __declspec(novtable) Stream6 {
+  ~Stream6() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }
+  void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c) {
+    ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData((void*)p, n, a, b, (void*)c);   // 0x0093be30
+  }
 virtual void v0();
 virtual void v1();
 virtual void v2();
@@ -97,9 +116,9 @@ struct IRefPtr6 { IRefC* p; ~IRefPtr6() { if (p) p->Release(); } };
 struct JobCtx6 {
   void Done(int n);   // 0x0068f9b0
 };
-extern void* const vtbl_BG6[]; // 0x013effb8, Anim::BackgroundLoading destructor root
-extern void* const vtbl_ER6[]; // 0x013eb938, EA::COM::IRefCount destructor root
-struct __declspec(novtable) BG6 { virtual ~BG6() { *(const void* volatile*)this = vtbl_BG6; } };
+extern "C" void* const g_vtblBackgroundLoading[]; // 0x013effb8, Anim::BackgroundLoading destructor root
+extern "C" void* const vtbl_cEditorResource[]; // 0x013eb938, EA::COM::IRefCount destructor root
+struct __declspec(novtable) BG6 { virtual ~BG6() { *(const void* volatile*)this = g_vtblBackgroundLoading; } };
 struct BGInterface6 : BG6 {
   virtual int AddRef() = 0;
   virtual int Release() = 0;
@@ -114,16 +133,16 @@ struct BGInterface6 : BG6 {
 struct __declspec(novtable) ER6 {
   virtual int AddRef() = 0;
   virtual int Release() = 0;
-  virtual ~ER6() { *(const void* volatile*)this = vtbl_ER6; }
+  virtual ~ER6() { *(const void* volatile*)this = vtbl_cEditorResource; }
 };
 struct ERInterface6 : ER6 {
   virtual void* AsInterface(uint32_t) = 0;
 };
 struct Job6B : ERInterface6, BGInterface6 {
-  virtual int AddRef(); // 0x00768530
-  virtual int Release(); // 0x0067da30
-  virtual void* AsInterface(uint32_t); // 0x006b4310
-  static void operator delete(void*); // 0x00926060, cdecl
+  virtual int AddRef() { return ((C_00768530*)this)->AddRef(); } // 0x00768530
+  virtual int Release() { return FUN_0067da30((char*)this, 0); } // 0x0067da30
+  virtual void* AsInterface(uint32_t type) { return ((C_006b4310*)this)->Cast(type); } // 0x006b4310
+  static void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); } // 0x00926060, cdecl
 
   uint32_t pad8;
   IRefPtr6 m0c;
@@ -159,35 +178,18 @@ public:
 }
 }
 extern EA::Thread::Mutex_s006b_47a0 g_saveMutex;      // 0x01604b50
-struct cJob {
-    void*    mpCallback;        // +0x00
-    void*    mpCallbackData;    // +0x04
-    void*    mpExtraObject;     // +0x08
-    void*    mpDebugName;       // +0x0c
-    int      mPriority;         // +0x10
-    int      mStatus;           // +0x14
-    uint32_t mThreadAffinity;   // +0x18
-    int      mSlot;             // +0x1c
-    void*    mpReturnValue;     // +0x20
-    void*    mpCleanupValue;    // +0x24
-
-    void Wait();                            // 0x006926b0
-    int  GetStatus();                       // 0x006909b0
-    void SetResult(void* pValue);           // 0x0068f9b0
-};
-extern "C" cJob* g_saveJob;   // 0x01604b48
+extern "C" SP::cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(&g_lockTimeout))); }
     ~MutexScopedLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
-namespace SP { void* __cdecl GetJobManager(); }      // 0x0068f4d0 cJobManager getter
-void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
+namespace SP { class cIJobManager; cIJobManager* __cdecl GetJobManager(); }      // 0x0068f4d0 cJobManager getter
 extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
 unsigned int __cdecl FUN_006b4390(ObjSec6** p);  // 0x006b4390
-void  __cdecl FUN_006b4710();      // 0x006b4710
-void  __cdecl FUN_006b4720();      // 0x006b4720
-void  __cdecl FUN_006b4b50();      // 0x006b4b50
+bool  __cdecl FUN_006b4710(SP::cJob& job, void* pData);      // 0x006b4710
+bool  __cdecl FUN_006b4720(SP::cJob& job, void* pData);      // 0x006b4720
+bool  __cdecl FUN_006b4b50(SP::cJob& job, void* pData);      // 0x006b4b50
 struct IRefC_s006b_47a0 {                 // refcounted interface (slot 0 = AddRef, slot 1 = Release)
     virtual void v0();         // +0x00
     virtual void v1();         // +0x04
@@ -294,7 +296,7 @@ virtual void q8();
 virtual void q9();
     virtual bool Run(void* pA, void* pB, int c, uint32_t d);   // slot 0xa / +0x28
 };
-struct GfarStream {            // EA::IO::GraphicsFactoryAsyncRequest at +0x20 (size 0x24)
+struct __declspec(novtable) GfarStream {            // EA::IO::MemoryStreamOps at +0x20 (size 0x24)
 virtual void s0();
 virtual void s1();
 virtual void s2();
@@ -303,8 +305,10 @@ virtual void s4();
 virtual void s5();
     virtual void Flush();      // slot 6 / +0x18
     virtual int  Size();       // slot 7 / +0x1c
-    GfarStream(void* pData, void* pUnused, const char* pName);  // 0x0093c270
-    ~GfarStream();                                              // 0x0093bde0
+    GfarStream(void* pData, void* pUnused, const char* pName) {
+        ((EA::IO::MemoryStreamOps*)this)->MemoryStreamOps::MemoryStreamOps(pData, pUnused, (int)pName);  // 0x0093c270
+    }
+    ~GfarStream() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }
     char mData[0x20];
 };
 struct JobBaseA {              // primary base (cILayer)
@@ -315,7 +319,7 @@ virtual void a3();
 virtual void a4();
 virtual void a5();
     JobBaseA() {}
-    ~JobBaseA();               // 0x00a16a20
+    ~JobBaseA() { ((S_00a16a20*)this)->f(); }               // 0x00a16a20
 };
 struct AsyncSave;
 struct JobBaseB0 {             // refcounted secondary base at +4: vptr and the +8 count
@@ -328,23 +332,22 @@ virtual void b5();
 virtual void b6();
 virtual void b7();
 virtual void b8();
-    virtual bool Complete();       // slot 9 / +0x24; `this` is the +4 subobject
+    virtual bool Complete() = 0;   // slot 9 / +0x24; `this` is the +4 subobject
     uint32_t m8;                   // +0x08 (reset with an interlocked exchange)
     JobBaseB0() { volatile long* pCount = (volatile long*)&m8; _InterlockedExchange(pCount, 0); }
 };
 struct JobBaseB : JobBaseB0 {
-    virtual bool Complete();
     ~JobBaseB();               // 0x006abf10
 };
 struct RefHold6 {              // target held through slot 0 / slot 1 of the interface
     IRefC_s006b_47a0* p;
     RefHold6(IRefC_s006b_47a0* t) : p(t) { if (p) p->v0(); }
-    ~RefHold6();               // 0x007a9610
+    ~RefHold6() { ((TemplateRef_af30_s007a_9610*)this)->Rel(); }               // 0x007a9610
 };
 struct ProvHold6 {             // provider held through its secondary interface at +4
     IProv* p;
     ProvHold6(void* t) : p((IProv*)t) { if (p) ((IRefC_s006b_47a0*)((char*)p + 4))->v0(); }
-    ~ProvHold6();              // 0x00615bb0
+    ~ProvHold6() { ((mig_00614f20::cSubHolder*)this)->ReleaseStream(); }              // 0x00615bb0
 };
 struct GfarStream;
 struct AsyncSave : JobBaseA, JobBaseB {
@@ -358,11 +361,12 @@ struct AsyncSave : JobBaseA, JobBaseB {
     uint32_t   m50;        // +0x50
     uint16_t   m54;        // +0x54
     AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey);
-    bool     Finish(cJob* c);
+    bool     Finish(SP::cJob* c);
+    virtual bool Complete();   // 0x006b4ce0, overrides JobBaseB's slot 9
 };
 struct AutoRef {
-    cJob* mpObject;
-    AutoRef(cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
+    SP::cJob* mpObject;
+    AutoRef(SP::cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
     ~AutoRef() { if (mpObject) ((SP::cJob*)mpObject)->Release(); }
 };
 // ---- items of slice s006b47a0 end
@@ -424,7 +428,7 @@ bool Job6B::Prepare(JobCtx6* c)
     if (svc) {
       uint32_t d = svc->Detach();
       if (ok) {
-        ((EA::IO::GraphicsFactoryAsyncRequest*)&strm)->Attach(0, 0);
+        ((EA::IO::MemoryStreamOps*)&strm)->Attach(0, 0);
         strm.SetData(m48, m4c, 1, 1, d);
         c->Done(0);
         return true;
@@ -473,20 +477,20 @@ extern "C" void FUN_006b4730() throw(...)
 }
 
 // @ 0x006b4780
-void FUN_006b4780()
+void ShutdownAsyncStreams()
 {
   g_jobHolder6.~JobHolder6();
   gSaveJobReady = 0;
 }
 
 // @ 0x006b47a0
-extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
+extern "C" void __cdecl FUN_006b47a0(SP::cJob* p) throw(...)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
         ((SP::cJob*)p)->AddWeakDependency((SP::cJob*)g_saveJob);
         if (p != g_saveJob) {
-            cJob* old = g_saveJob;
+            SP::cJob* old = g_saveJob;
             if (p)
                 ((SP::cJob*)p)->AddRef();
             g_saveJob = p;
@@ -497,7 +501,7 @@ extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
 }
 
 // @ 0x006b4840
-void __cdecl FUN_006b4840()
+void __cdecl FUN_006b4840v()
 {
     if (gSaveJobReady == 1) {
         ((EA::Thread::Mutex*)&g_saveMutex)->Lock((*(unsigned int const*)(&g_lockTimeout)));
@@ -518,9 +522,9 @@ AsyncSave::AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey)
     m4c = 0;
     m50 = 0;
     mStrm.s1();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(1, 1.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(2, 2.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(3, 15000.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(2, 2.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(3, 15000.0f);
 }
 
 struct LocalHold {
@@ -530,7 +534,7 @@ struct LocalHold {
 };
 
 // @ 0x006b4a10
-bool AsyncSave::Finish(cJob* c)
+bool AsyncSave::Finish(SP::cJob* c)
 {
     void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
     int   size = mStrm.Size();
@@ -586,7 +590,7 @@ extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IRes
             if (pArg2 == 0)
                 return 0;
         }
-        AsyncSave* mem = (AsyncSave*)ZoneObject_new(0x58, "App/AsyncSave", 0, 0, 0, 0);
+        AsyncSave* mem = (AsyncSave*)EA::Allocator::ZoneObject::operator new(0x58, "App/AsyncSave", 0, 0, (const char*)0, 0);
         AsyncSave* job = 0;
         if (mem != 0)
             job = new (mem) AsyncSave((IRefC_s006b_47a0*)pArg0, pArg1, &key);
@@ -603,68 +607,64 @@ extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IRes
     return result;
 }
 
-// @ 0x006b4ce0
-bool JobBaseB::Complete()
+inline void SP::cJob::SetCallback(bool (__cdecl* pCallback)(SP::cJob&, void*), void* pData)
 {
-    AsyncSave* self = (AsyncSave*)((char*)this - 4);
-    if (self->m44 == 0)
+    mpCallback = (void (__cdecl*)())pCallback;
+    mpCallbackData = pData;
+}
+struct JobRef6 {               // counted reference to a job
+    SP::cJob* mpObject;
+    JobRef6() : mpObject(0) {}
+    ~JobRef6() { if (mpObject) mpObject->Release(); }
+    SP::cJob* operator->() const { return mpObject; }
+};
+struct JobManagerLock {
+    JobMgr* mpManager;
+    JobManagerLock(JobMgr* pManager) : mpManager(pManager) { mpManager->Lock(); }
+    ~JobManagerLock() { mpManager->Unlock(); }
+};
+
+// @ 0x006b4ce0
+bool AsyncSave::Complete()
+{
+    if (m44 == 0)
         return false;
-    if (--self->m44 != 0)
-        return true;
-    JobMgr* mgr = (JobMgr*)SP::GetJobManager();
-    mgr->Lock();
-    SP::cJob* job1 = 0;
-    if (!mgr->BeginJob(&job1)) {
-        if (job1)
-            job1->Release();
-        mgr->Unlock();
-        return false;
-    }
-    uint32_t kind = self->m1c.p->GetKind();
-    bool pair;
-    if (kind == 0x2a43bd44 || kind == 0x6492c68)
-        pair = true;
-    else if (kind == 0x498d9c1)
-        pair = (FUN_00695cf0(&self->m1c) != 0 || FUN_006b4390((ObjSec6**)&self->m1c) != 0);
-    else
-        pair = false;
-    if (pair) {
-        SP::cJob* job2 = 0;
-        if (!mgr->BeginJob(&job2)) {
-            if (job2)
-                job2->Release();
-            if (job1)
-                job1->Release();
-            mgr->Unlock();
+    if (--m44 == 0) {
+        JobMgr* mgr = (JobMgr*)SP::GetJobManager();
+        JobManagerLock lock(mgr);
+        JobRef6 finishJob;
+        if (!mgr->BeginJob(&finishJob.mpObject))
             return false;
+        uint32_t kind = m1c.p->GetKind();
+        bool needsPrepare = false;
+        if (kind == 0x2a43bd44 || kind == 0x6492c68)
+            needsPrepare = true;
+        else if (kind == 0x498d9c1)
+            needsPrepare = FUN_00695cf0(&m1c) != 0 || FUN_006b4390((ObjSec6**)&m1c) != 0;
+        if (needsPrepare) {
+            JobRef6 prepareJob;
+            if (!mgr->BeginJob(&prepareJob.mpObject))
+                return false;
+            prepareJob->mThreadAffinity = 0x80000000;
+            prepareJob->SetCallback(&FUN_006b4710, this);
+            ((SP::cJob*)prepareJob.mpObject)->SetResult(this);
+            finishJob->AddDependency(prepareJob.mpObject);
+            finishJob->mThreadAffinity = 4;
+            finishJob->SetCallback(&FUN_006b4720, this);
+            ((SP::cJob*)finishJob.mpObject)->SetResult(this);
+            prepareJob->Resume();
+        } else {
+            finishJob->mThreadAffinity = 4;
+            finishJob->SetCallback(&FUN_006b4b50, this);
+            ((SP::cJob*)finishJob.mpObject)->SetResult(this);
         }
-        job2->mThreadAffinity = 0x80000000;
-        job2->mpCallback = &FUN_006b4710;
-        job2->mpCallbackData = self;
-        ((cJob*)job2)->SetResult(self);
-        job1->AddDependency(job2);
-        job1->mThreadAffinity = 4;
-        job1->mpCallback = &FUN_006b4720;
-        job1->mpCallbackData = self;
-        ((cJob*)job1)->SetResult(self);
-        job2->Resume();
-        if (job2)
-            job2->Release();
-    } else {
-        job1->mThreadAffinity = 4;
-        job1->mpCallback = &FUN_006b4b50;
-        job1->mpCallbackData = self;
-        ((cJob*)job1)->SetResult(self);
+        FUN_006b47a0((SP::cJob*)finishJob.mpObject);
+        finishJob->Resume();
     }
-    FUN_006b47a0((cJob*)job1);
-    job1->Resume();
-    if (job1)
-        job1->Release();
-    mgr->Unlock();
     return true;
 }
 
 // globals this file uses, with the values the game starts with
 EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
-extern "C" cJob* g_saveJob = 0;  // 0x01604b48
+extern "C" SP::cJob* g_saveJob = 0;  // 0x01604b48
 extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8

@@ -143,21 +143,35 @@ float* Vector3_Normalize(float* out, const float* in);                  // 0x004
 float* QuaternionFromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b600
 
 // ---------------------------------------------------------------- 0x00e6f850
+struct cDirection {
+    float x, y, z;
+    cDirection() {}
+    cDirection(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline cDirection operator-(const cDirection& a, const cDirection& b) { return cDirection(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cDirection operator*(float s, const cDirection& v) { return cDirection(s * v.x, s * v.y, s * v.z); }
+static inline cDirection operator*(const cDirection& v, float s) { return cDirection(v.x * s, v.y * s, v.z * s); }
+static inline float LengthSquared(const cDirection& v)
+{
+    float sum = v.y * v.y;
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+
 // @ 0x00e6f850
 void FUN_00e6f850(cEntity* cell, const float* p, float f18, float f40, uint32 hash, int last,
                   float dt)
 {
-    float dy = p[1] - cell->mY;
-    float dx = p[0] - cell->mX;
-    float dz = p[2] - cell->mZ;
-    float inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + kEpsilon);
-    float tx = inv * dx;
-    float ty = inv * dy;
-    float tz = inv * dz;
-    float target[3];
-    target[0] = cell->mX - tx * kTen;
-    target[1] = cell->mY - ty * kTen;
-    target[2] = cell->mZ - tz * kTen;
+    const cDirection& from = *(const cDirection*)p;
+    const cDirection& position = *(const cDirection*)&cell->mX;
+    cDirection dir;
+    dir.y = from.y - cell->mY;
+    dir.x = from.x - cell->mX;
+    dir.z = from.z - cell->mZ;
+    float inv = 1.0f / sqrtf(LengthSquared(dir) + 1e-8f);
+    cDirection result = position - inv * dir * 10.0f;
+    float target[3] = { result.x, result.y, result.z };
     FUN_00e6f660(cell, target, dt, f18, f40, hash, 2, (unsigned char)last);
 }
 

@@ -15,7 +15,7 @@ extern "C" char g_14a1c08[];
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
-extern int vtbl_013ef094;
+extern "C" int kRefCountBaseVtbl;
 extern "C" double __cdecl fabs(double);
 extern const float hk_identityBasis[12];                       // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
@@ -30,7 +30,7 @@ struct hkRefCountedObject {
     ushort m_memSizeAndFlags;                  // +4
     ushort m_referenceCount;                   // +6
 };
-class hkMemory {
+class hkMemory { public: static hkMemory* s_instance; private:
 public:
     virtual void v0() = 0;
     virtual void v1() = 0;
@@ -39,9 +39,7 @@ public:
     virtual void v4() = 0;
     virtual void deallocate(void *p, uint size, int align) = 0;   // +0x14
 };
-extern hkMemory *g_hkMemory;                   // 0x016e4178
 extern int vtbl_014a1aa8;
-extern int vtbl_013ef094;
 struct hkConstraintAtomBase {
     void *scalarDeletingDtor(byte flags);
 };
@@ -61,9 +59,9 @@ void *hkConstraintAtomBase::scalarDeletingDtor(byte flags)
             p->__deleteThis(1);
         }
     }
-    *(int *)self = (int)&vtbl_013ef094;
+    *(int *)self = (int)&kRefCountBaseVtbl;
     if ((flags & 1) != 0) {
-        g_hkMemory->deallocate(self, *(const ushort *)(self + 4), 0x29);
+        hkMemory::s_instance->deallocate(self, *(const ushort *)(self + 4), 0x29);
     }
     return self;
 }

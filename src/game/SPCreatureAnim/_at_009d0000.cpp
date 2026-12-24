@@ -394,7 +394,7 @@ struct Vec3Arg { float x, y, z; Vec3Arg(const Vec3Arg& v) : x(v.x), y(v.y), z(v.
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline T Reload(const T& v) { return *(const volatile T*)&v; }
 struct WaypointInfo { uint32_t pad0; uint8_t mFlag; };      // +4 byte tested by FUN_009d29b0
-struct Bone { uint32_t pad[0x43]; float x, y, z; uint32_t pad2[(0x1f8 - 0x10c - 12) / 4]; int mChildCount; };  // x,y,z at +0x10c
+namespace nSPCreatureAnim { struct Bone { uint32_t pad[0x43]; float x, y, z; uint32_t pad2[(0x1f8 - 0x10c - 12) / 4]; int mChildCount; }; } using ::nSPCreatureAnim::Bone;  // x,y,z at +0x10c
 struct Waypoint {                  // 0x30 bytes
     WaypointInfo* info;            // +0x00
     Bone** bone;                   // +0x04
@@ -686,7 +686,6 @@ typedef unsigned int u32;
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define GAIT_NAME "Anim/gait/untagged"
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
-void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);      // 0x011e0744 (game memcpy)
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
     float f00, f04, f08;    // +0x00, +0x04, +0x08
@@ -767,7 +766,6 @@ extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g
 extern const float g_01550b60, g_01550b64, g_01550b68, DAT_01471064;  // 0x01471064
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
 extern const float g_01485720;   // 0x01485720 = 1.0f  (used by FUN_009d75b0)
-void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
 {
     if (p && ((int*)p)[-1])
@@ -1134,17 +1132,17 @@ struct PhaseVec {
     Elem* mpCap;
     void Grow(Elem* pos, const Elem* value);         // 0x009dada0
 };
-struct U32Vec {
+struct SpUIntVector {
     u32* mpBegin;
     u32* mpEnd;
     u32* mpCap;
     void DoInsertValue(u32* pos, const u32& value);  // 0x004558a0
 };
 struct Solver;
-struct Bone;
+namespace nSPCreatureAnim { struct Bone; } 
 struct Solver {
     bool Fn3430(Bone* a, Bone* b);   // 0x009b3430
-    bool Fn5700(Bone* a, Bone* b);   // 0x009b5700
+    bool IsDeeperRatio(Bone* a, Bone* b);   // 0x009b5700
     int  Fn57b0(Bone* a, Bone* b);   // 0x009b57b0
 };
 int  FUN_009da170(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da170
@@ -1200,8 +1198,8 @@ struct World {
     char pad[0x3e0];
     int f3e0;               // +0x3e0
 };
-float __cdecl sub_9DB0B0(void* begin, void* end, int flags);      // 0x009db0b0
-void __cdecl sub_9DB140(void* begin, void* end, int flags);       // 0x009db140
+extern "C" void __cdecl FUN_009db0b0(void* begin, void* end, int flags);  // 0x009db0b0
+extern "C" void __cdecl FUN_009db140(void* begin, void* end, int flags);  // 0x009db140
 extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t) throw(...);  // 0x0099cc70
 struct Layout_s009d_b6d0 {
     char pad0[0x10];
@@ -1474,7 +1472,7 @@ struct Compare_009da860 {
 int Anim_s009d_a640::A590(void* a, void* b, int c)
 {
     Elem* e = A330();
-    U32Vec* sv = (U32Vec*)((char*)e + 0xbc);
+    SpUIntVector* sv = (SpUIntVector*)((char*)e + 0xbc);
     u32* p = sv->mpEnd;
     int val = c++;
     const u32& r1 = (const u32&)val;
@@ -1509,7 +1507,7 @@ int Anim_s009d_a640::A630(Solver** ps, Bone** pa, Bone** pb, int c)
     Solver* s = *ps;
     Bone* a = *pa;
     Bone* b = *pb;
-    if (!s->Fn3430(a, b) || s->Fn5700(a, b)) {
+    if (!s->Fn3430(a, b) || s->IsDeeperRatio(a, b)) {
         int i = s->Fn57b0(a, b);
         pa = pb = (Bone**)(i * 0x30 + *(int*)((char*)this + 0x38));
     }
@@ -1546,7 +1544,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
         }
     }
 
-    sub_9DB0B0(parts_begin, parts_end, 0);
+    FUN_009db0b0(parts_begin, parts_end, 0);
 
     uint32 parts = (uint32)(parts_end - parts_begin);
     if (parts > 1) {
@@ -1577,7 +1575,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
         }
     }
 
-    sub_9DB140(parts_begin, parts_end, 0);
+    FUN_009db140(parts_begin, parts_end, 0);
 
     for (uint32 i = 0; i < parts; ++i) {
         Part* part = parts_begin + i;

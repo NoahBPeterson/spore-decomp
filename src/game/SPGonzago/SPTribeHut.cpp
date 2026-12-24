@@ -32,6 +32,7 @@ using rw::math::vpu::Vector3;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/SlotMessage.h"
 #include "Simulator/cSpatialObject.h"
+#include "EA/IO/StreamAdapter.h"
 using SP::cCommunity;
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -105,14 +106,14 @@ extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
-extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
-extern void E209_6_24();   // 0x00bd0cb0
+namespace Simulator { class ISerializerReadStream; bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*); }  // 0x00bd0cb0
 extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
-extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
+struct IRefLite;
+namespace Simulator { bool Valid_00b6f550(unsigned int, ::IRefLite**); }  // 0x00b6f550
 typedef unsigned int   u32;
 struct PropDesc {
     const char* mName;    // +0x00
@@ -144,44 +145,44 @@ PropDesc gHitSpherePropDesc;
 extern uint8_t g_TribeGameMode;                                  // 0x01654c02
 extern "C" void* g_01699998;                                         // 0x01699998
 extern "C" void* g_TribeCullExtents;                                 // 0x0157c3b4
-struct PlanetModelT {
+struct cPlanetModel_s00b7e3e0 {
     int     ClassifyPoint(const Vector3* dir);                               // 0x00b82fc0 (ret 4)
     Vector3 SurfacePoint(const Vector3& dir);                                // 0x00b81630 (ret 8, sret)
-    bool    IsWaterPoint(const Vector3* pos);                                // 0x00b7e3e0 (ret 4)
+    bool IsWaterPoint(float *pos);                                // 0x00b7e3e0 (ret 4)
     Quaternion BuildSurfaceOrientation(const Vector3& pos);                  // 0x00b7f190 (ret 4, sret)
 };
 struct RefCounted {
-    virtual int   AddRef();                 // +0x00
-    virtual void  Release();                // +0x04
-    virtual void  r08();                    // +0x08
-    virtual void  r0c();                    // +0x0c
-    virtual void  r10();                    // +0x10
-    virtual void  r14();                    // +0x14
-    virtual void  r18();                    // +0x18
-    virtual void  r1c();                    // +0x1c
-    virtual void  r20();                    // +0x20
-    virtual void  r24();                    // +0x24
-    virtual void  r28();                    // +0x28
-    virtual void* GetPosition();            // +0x2c
-    virtual void  r30();                    // +0x30
-    virtual void  r34();                    // +0x34
-    virtual void  r38();                    // +0x38
-    virtual void  r3c();                    // +0x3c
-    virtual void  r40();                    // +0x40
-    virtual void  r44();                    // +0x44
-    virtual void  r48();                    // +0x48
-    virtual void  r4c();                    // +0x4c
-    virtual void  r50();                    // +0x50
-    virtual void  r54();                    // +0x54
-    virtual void* v58();                    // +0x58
-    virtual void* v5c(void* out);           // +0x5c
-    virtual void  v60();                    // +0x60
+    virtual int   AddRef() = 0;                 // +0x00
+    virtual void  Release() = 0;                // +0x04
+    virtual void  r08() = 0;                    // +0x08
+    virtual void  r0c() = 0;                    // +0x0c
+    virtual void  r10() = 0;                    // +0x10
+    virtual void  r14() = 0;                    // +0x14
+    virtual void  r18() = 0;                    // +0x18
+    virtual void  r1c() = 0;                    // +0x1c
+    virtual void  r20() = 0;                    // +0x20
+    virtual void  r24() = 0;                    // +0x24
+    virtual void  r28() = 0;                    // +0x28
+    virtual void* GetPosition() = 0;            // +0x2c
+    virtual void  r30() = 0;                    // +0x30
+    virtual void  r34() = 0;                    // +0x34
+    virtual void  r38() = 0;                    // +0x38
+    virtual void  r3c() = 0;                    // +0x3c
+    virtual void  r40() = 0;                    // +0x40
+    virtual void  r44() = 0;                    // +0x44
+    virtual void  r48() = 0;                    // +0x48
+    virtual void  r4c() = 0;                    // +0x4c
+    virtual void  r50() = 0;                    // +0x50
+    virtual void  r54() = 0;                    // +0x54
+    virtual void* v58() = 0;                    // +0x58
+    virtual void* v5c(void* out) = 0;           // +0x5c
+    virtual void  v60() = 0;                    // +0x60
 };
 struct SimSerializable {
-    virtual void  w00();
-    virtual void  w04();
-    virtual void  w08();
-    virtual void  w0c();
+    virtual void  w00() = 0;
+    virtual void  w04() = 0;
+    virtual void  w08() = 0;
+    virtual void  w0c() = 0;
 };
 struct cGameData : RefCounted, SimSerializable {
     cGameData();                                        // 0x00b18660
@@ -210,7 +211,7 @@ struct CompactObj {
     char mTail[0x18];                       // total 0x1c
 };
 struct cSpatialObject {
-    virtual void s00();
+    virtual void s00() = 0;
     cSpatialObject();                                   // 0x00c89630
     ~cSpatialObject();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
@@ -233,7 +234,7 @@ struct cSpatialObject {
     CompactObj mSub;                                    // +0x0b8 (abs +0x0ec)
 };
 struct cCombatant {
-    virtual void c00();
+    virtual void c00() = 0;
     cCombatant();                                       // 0x00bfd4e0
     ~cCombatant();                                      // 0x00bfcd00
     void* Cast(int type);                               // 0x00bfc380
@@ -280,7 +281,7 @@ struct cTribeHut : cGameData, cSpatialObject, cInteractionTarget, cCombatant {
     char  mPad23c[4];
     cGonzagoTimer mTimer;                               // +0x240
 };
-struct EventMgr {
+namespace SP { class cGameViewManager { public:
 virtual void h00();
 virtual void h04();
 virtual void h08();
@@ -306,8 +307,8 @@ virtual void h54();
 virtual void h58();
 virtual void h5c();
     virtual void h60(int id, void* a, void* b);                   // +0x60
-};
-EventMgr* __cdecl FUN_00b3d240();                                // 0x00b3d240
+}; } using ::SP::cGameViewManager;
+namespace SP { cGameViewManager* __cdecl GameViewManager(); } using ::SP::GameViewManager;                                // 0x00b3d240
 int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
 // ---- items of slice s00c9afb0 end
 
@@ -319,12 +320,12 @@ extern const uint32_t kGameMode1654c02;              // 01654c02
 extern const uint32_t kGameMode1654c05;              // 01654c05
 namespace EA {
 namespace IO {
-    void WriteUint32(void* pStream, const void* pData, int count, int flags);  // 0093aa70
+    class IStream;
+    bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);  // 0093aa70
 }
 }
 namespace EA {
 namespace IO {
-    void ReadInt32(void* pStream, const void* pData, int count, int flags);    // 0093a780
 }
 }
 struct IRefCounted {
@@ -403,10 +404,6 @@ struct cSpatialObjectBase {
     bool Write(void* pStream);                       // 00c88a90
     bool Read(void* pStream);                        // 00c88b00
 };
-struct cCombatantBase {
-    bool Write(void* pStream);                       // 00bfc4a0
-    bool Read(void* pStream);                        // 00bfc540
-};
 struct ISpatialRef {
 virtual void s00();
 virtual void s01();
@@ -460,14 +457,12 @@ struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cComb
 struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
-struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
+namespace SP { class cTribe_s00c9_82a0 { public: void UpdateToolPosition(int toolType); }; }  // 00c987b0
 struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
-bool  FUN_0059ab70(const void* p);                   // 0059ab70
-void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
-void* PropertyManager();                             // 0067de30
+namespace sp7a0 { bool  IsValidDirection_s005ab7a0(const void* p); } using ::sp7a0::IsValidDirection_s005ab7a0;                   // 0059ab70
 class cTribeTool {
 public:
     // --- vtable (this+0x00)
@@ -843,9 +838,6 @@ struct HutXformMsg {
     uint8_t  mPad0c[0x10];
     HutMat33 mMatrix;                                // +0x1c
 };
-struct cRelationshipManager {
-    float RecordEvent(uint32_t nEvent, int nSource, uint32_t nTag, float fValue);  // 00d06240
-};
 static void* const kMsgVtable  = (void*)0x013eb844;
 static const void* const kCitizenKey = (const void*)0x018eb4b7;
 void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
@@ -853,22 +845,25 @@ void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pArg5);      // 00bfcdd0
 extern "C" void*       FUN_00b26930(void* pNoun) throw(...);                               // 00b26930
 struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
-void*       EffectsManager();                                        // 0067ddd0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }          // 0067ddd0
 extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey) throw(...);               // 00ac80d0
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
                                                 float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry
 struct S00bc97f0 { };  // Stimuli::Add
-struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
+struct Vector3Ops;
+class CreatureBase { public: bool IsWithinSight(const Vector3Ops& pos, float fRange, float fScale); };  // 00c11480
 struct S00c0d560 { };
-void*       GetActivePlanet();                                        // 01021260
+namespace SP { void* GetActivePlanet(); }
 struct S00c8ea40 { };                  // on the noun
-struct SPlanet00c7 {
-    void  __thiscall FUN_00c71370(void* pObj);                        // 00c71370
-    int   __thiscall FUN_00c70e00();                                  // 00c70e00 GetTechLevel
-    void* __thiscall FUN_00c71120();                                  // 00c71120
-    void  __thiscall FUN_00c70de0(int nMode);                         // 00c70de0
+class cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
+public:
+    void FUN_00c71370(int pObj);    // 00c71370
+    int  GetTechLevel();            // 00c70e00
+    int  FUN_00c71120();            // 00c71120
 };
+struct S_00c70de0 { void m(void* level); };  // 00c70de0, SmallFunctions.cpp
 HutMat33*   Matrix3FromQuaternion(HutMat33* pOut, const HutQuat* pQuat); // 0059c190
 struct S00434040 { void __thiscall FUN_00434040(); };                    // XformMsg constructor
 struct cTribeHut_s00c9_c1b0 {
@@ -903,7 +898,7 @@ void cGameData::TribalEvent(int arg)
 {
     IsDestroyed((void*)arg);
     char local[12];
-    FUN_00b3d240()->h60(0x498ef27,
+    GameViewManager()->h60(0x498ef27,
         ((RefCounted*)((char*)this - 0xec))->GetPosition(),
         ((RefCounted*)((char*)this - 0xec))->v5c(local));
 }
@@ -923,7 +918,7 @@ void cTribeHut::UpdateEmpireColor()
     cGameData::Func80();
     if (SP::GetCurrentGameMode() == SP::kTribeMode)
         return;
-    if (!((PlanetModelT*)SP::PlanetModel())->IsWaterPoint((const Vector3*)GetPosition()))
+    if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->IsWaterPoint((float *)((const Vector3*)GetPosition())))
         return;
     mSub.k18(mf04, GetPlayerEmpireID(0, &g_01699998, 0));
 }
@@ -936,7 +931,7 @@ cTribeHut::cTribeHut()
       mFlag218(false), mp218(0), mFlag220(false), mFlag221(false),
       mp228(0), mp22c(0), mRef238(0)
 {
-    ((cSpatialObject*)this)->func58h(&g_TribeCullExtents);
+    ((VecThing*)(cSpatialObject*)this)->Set4((float*)&g_TribeCullExtents);
 }
 
 // @ 0x00c9c120
@@ -1009,14 +1004,14 @@ bool cTribeTool::HasToolNoun()
 bool cTribeTool::Serialize_Write(SP::cIObjectDatabaseOStream* pStream)
 {    struct LocalIO {
         static __forceinline void WriteU32(void* pIO, uint32_t v) {
-            EA::IO::WriteUint32(pIO, &v, 1, 0);
+            EA::IO::WriteUint32((EA::IO::IStream*)pIO, &v, 1, 0);
         }
     };
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     LocalIO::WriteU32(pWriter->GetWriter(), 0xee02c7);
     bool ok = ((cGameDataBase*)this)->Write(pStream)
-           && ((cSpatialObjectBase*)mSpatial)->Write(pStream)
-           && ((cCombatantBase*)mCombatant)->Write(pStream);
+           && ((SP::cSpatialObject*)mSpatial)->SP::cSpatialObject::Write(*pStream)
+           && ((SP::cCombatant*)mCombatant)->SP::cCombatant::Write(*pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     if (ok) {
         if (vs.Serialize(*pStream))
@@ -1030,14 +1025,14 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     uint32_t version;
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     void* pIO = pWriter->GetWriter();
-    EA::IO::ReadInt32(pIO, &version, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)pIO, (int32_t *)&version, 1, 0);
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
-           && ((cCombatantBase*)mCombatant)->Read(pStream);
+           && ((SP::cCombatant*)mCombatant)->SP::cCombatant::Read(*pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
-        void* pm = PlanetModel_s00c9_c1b0();
+        void* pm = SP::PlanetModel();
         if (*(void**)((uint8_t*)pm + 0x24) != 0) {
             ISpatialRef* pSpatial = (ISpatialRef*)mSpatial;
             pSpatial->v38(pSpatial->v2c());
@@ -1063,7 +1058,7 @@ void cTribeTool::SetupTribeHut(int arg)
         ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
     }
     if (mDamageMdP2 != 0) {
-        ((S00c987b0*)mpNoun)->FUN_00c987b0(0);
+        ((SP::cTribe_s00c9_82a0*)mpNoun)->UpdateToolPosition(0);
     }
 }
 
@@ -1077,7 +1072,7 @@ uint32_t cTribeTool::GetToolPosition(void* pOut)
     float* p = (float*)FUN_0059aed0(&tmp[0], &gDefaultResourceKey, (void*)key);
     v[0] = p[0]; v[1] = p[1]; v[2] = p[2];
     float* dst = (float*)pOut;
-    if (FUN_0059ab70(&v[0])) {
+    if (IsValidDirection_s005ab7a0(&v[0])) {
         dst[0] = v[0]; dst[1] = v[1]; dst[2] = v[2];
     } else {
         dst[0] = ((const float*)&gDefaultResourceKey)[0];
@@ -1099,7 +1094,7 @@ void cTribeTool::RefreshModelProps()
     mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
 
     PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)PropertyManager();
+    IPropManager* pm = (IPropManager*)SP::PropertyManager();
     if (!pm->GetPropertyList(key0, key2, &pList))
         goto done;
 
@@ -1148,8 +1143,8 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             {
                 FUN_00c8e720(nSource);
                 const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
-                ((cRelationshipManager*)SP::RelationshipManager())
-                    ->RecordEvent(nEvent, nSource, 0x530cf04u, 1.0f);
+                SP::RelationshipManager()
+                    ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf04u, 1.0f);
             }
 
             if (pInteract != 0)
@@ -1202,7 +1197,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
                             if (fDist < 0.0f)
                                 fDist = 0.0f;
 
-                            bStimulate = ((S00c11480*)pCitizen)->FUN_00c11480((void*)pOther,
+                            bStimulate = ((CreatureBase*)pCitizen)->IsWithinSight(*(const Vector3Ops*)pOther,
                                                                                 fDist, 1.0f);
                         }
                         else
@@ -1231,8 +1226,8 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         if (nSource != -1)
         {
             const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf05u, 1.0f);
-            ((cRelationshipManager*)SP::RelationshipManager())
-                ->RecordEvent(nEvent, nSource, 0x530cf05u, 1.0f);
+            SP::RelationshipManager()
+                ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf05u, 1.0f);
         }
 
         void* const pAttacker = (pInteract != 0) ? pInteract->GetOwnerRef() : 0;
@@ -1269,7 +1264,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     }
 
     IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)EffectsManager();
+    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
     if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
     {
         // Spawn the destruction effect at the hut's world transform.
@@ -1294,15 +1289,15 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
-        void* const pPlanet = GetActivePlanet();
+        void* const pPlanet = SP::GetActivePlanet();
         if (pPlanet != 0)
         {
             void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();
             if (pObj != 0)
             {
-                ((SPlanet00c7*)pPlanet)->FUN_00c71370(pObj);
-                if (((SPlanet00c7*)pPlanet)->FUN_00c70e00() == 2 && ((SPlanet00c7*)pPlanet)->FUN_00c71120() == 0)
-                    ((SPlanet00c7*)pPlanet)->FUN_00c70de0(1);
+                ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71370((int)pObj);
+                if (((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() == 2 && ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71120() == 0)
+                    ((S_00c70de0*)pPlanet)->m((void*)1);
             }
         }
 
@@ -1335,7 +1330,7 @@ void FUN_01356230(void)
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f550;
+    d.mFn34 = (void*)&Simulator::Valid_00b6f550;
     d.mFn38 = (void*)&Simulator::ToXmlObjectPtr;
     d.mType = 0x230;
     gTribePropDesc = d;
@@ -1401,11 +1396,11 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)E209_6_24;
+    d.mFn24 = (void*)&Simulator::Read_00bd0cb0_s01357f40;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f550;
+    d.mFn34 = (void*)&Simulator::Valid_00b6f550;
     d.mFn38 = (void*)&Simulator::ToXmlObjectPtr;
     d.mType = 0x234;
     gHitSpherePropDesc = d;

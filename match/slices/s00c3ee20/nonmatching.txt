@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00c3fc80  409  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) interactable definition init; the key array, ornament list and scale property reads are unresolved so the branches collapse; equiv UNSUPPORTED (unresolved property helpers)
 00c3ff10  493  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament attach effect; the effect id switch and the effects-manager instance creation are unresolved so most of the body collapses; equiv UNSUPPORTED (unresolved effect helpers)
-00c40200  97  schedule: 2026-12-20: 2 differing lines left: ours stores the new point index before it reads SetTarget from the vtable, retail after; a c2force order sweep over regions 0-40 found no single swap that gives retail. Earlier: (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) next destructed state; the schedule table stride and callback load differ from retail; equiv FAIL (first mismatch eax)

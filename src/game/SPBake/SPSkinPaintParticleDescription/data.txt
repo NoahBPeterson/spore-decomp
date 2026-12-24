@@ -1,0 +1,9 @@
+013f1ffc g_vtbl_PaintCommandInit
+013f332c g_vtbl_PaintAddDescCommand
+013f2424 g_vtbl_PaintCompatCommand
+013f340c g_vtbl_PaintVariableCommand
+013f33e8 g_vtbl_PaintVarModifierCommand
+013f33d0 g_vtbl_CompareNormalCommand
+013f33b8 g_vtbl_ComparePositionCommand
+013f2ec8 kParticleKeyword
+013f2e78 kInheritNames

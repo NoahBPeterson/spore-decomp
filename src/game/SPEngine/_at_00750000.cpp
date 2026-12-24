@@ -13,6 +13,10 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+#include <string.h>
+extern "C" char vtbl_cILayer[];
+extern "C" char kRefCountBaseVtbl[];
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct JobRef;
 bool StartModelBakeTask(int, int, JobRef*);  // 0x007565a0
 namespace SP { struct cMeshData; }
@@ -115,8 +119,6 @@ struct CS755da0 {
 // ---- items of slice s00756280 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char CB24_vtbl;    // 0x0140d9b0
 extern const char CB24_vtbl2;   // 0x0140d9ac
-extern const char CB24Base_vtbl;    // 0x013f1ab0
-extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 // 6-arg EA operator new/delete. Declaring the matching placement operator delete is what makes
@@ -298,6 +300,7 @@ virtual void v8();
 virtual void v9();
   virtual void* m10(unsigned int id);   // +0x28
 };
+struct RegionInfo;
 struct IVtA8 {
 virtual void v00();
 virtual void v01();
@@ -341,11 +344,11 @@ virtual void v38();
 virtual void v39();
 virtual void v40();
 virtual void v41();
-  virtual void* m42(int a, unsigned int b);   // +0xa8
+  virtual RegionInfo* m42(int a, unsigned int b);   // +0xa8
 };
 CB24Base::CB24Base() {
-  mpVtbl = (void*)&CB24Base_vtbl;
-  mpVtbl2 = (void*)&CB24Base_vtbl2;
+  mpVtbl = (void*)&vtbl_cILayer;
+  mpVtbl2 = (void*)&kRefCountBaseVtbl;
   volatile long* rc = (volatile long*)&mRefCount;
   _InterlockedExchange(rc, 0);
 }
@@ -477,47 +480,6 @@ extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d) throw(...)
   return r;
 }
 
-// @ 0x00756860
-extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src) throw(...)
-{
-  int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
-  if (idx < 0) return false;
-  char* rec = (char*)(*(int*)((char*)src + 8)) + idx * 0x20;
-  int f14 = *(int*)(rec + 0x14);
-  uint16_t w1a = *(uint16_t*)(rec + 0x1a);
-  IObject* ref = *(IObject**)(rec + 0x1c);
-  if (ref) ref->AddRef();
-  int n = (*(int*)((char*)src + 0x34) - *(int*)((char*)src + 0x30)) / 0x14;
-  int off = 0;
-  while (n > 0) {
-    uint32_t id = *(uint32_t*)(*(int*)(*(int*)((char*)src + 0x30) + 0x10 + off) * (uint32_t)w1a + (int)f14);
-    IMaterialMgr* mgr = (IMaterialMgr*)SP::MaterialManager();
-    void* r = mgr->m10(id);
-    IObject* st = *(IObject**)((char*)r + 4);
-    if (st != 0 && (*(uint8_t*)((char*)st + 8) & 8) != 0) {
-      void* sd = ((Ext*)st)->FUN_011edcf0(0x20f);
-      if (sd != 0) {
-        void* x = pObj->m42(param_3, *(unsigned int*)sd);
-        void** slot = ((Ext*)map)->FUN_00742f60(sd);
-        void* old = *slot;
-        if (x != old) {
-          if (x) _InterlockedExchangeAdd((volatile long*)((char*)x + 4), 1);
-          *slot = x;
-          if (old) PartRelease((PartHolder*)old);
-        }
-      }
-    }
-    off += 0x14;
-    n--;
-  }
-  if (map->mBegin != map->mEnd) {
-    if (ref) ref->Release();
-    return true;
-  }
-  if (ref) ref->Release();
-  return false;
-}
-
 extern "C" long __cdecl _InterlockedIncrement(long volatile* value);
 extern "C" long __cdecl _InterlockedDecrement(long volatile* value);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
@@ -527,6 +489,72 @@ struct AtomicCount_00756b50 {
     long Decrement() { return _InterlockedDecrement(&mnValue); }
     void Set(long value) { _InterlockedExchange(&mnValue, value); }
 };
+// What a material region is drawn with: reference-counted.
+struct RegionInfo {
+    virtual ~RegionInfo();
+    AtomicCount_00756b50 mnRefCount;   // +0x04
+    __forceinline void AddRef() { mnRefCount.Increment(); }
+    __forceinline void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+};
+struct RegionInfoRef {
+    RegionInfo* mpObject;
+    __forceinline RegionInfoRef& operator=(RegionInfo* object)
+    {
+        RegionInfo* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& other)
+    : mNumElts(other.mNumElts), mData(other.mData), mEltSize(other.mEltSize), mEltStride(other.mEltStride), mDataRC(other.mDataRC)
+{
+}
+struct RegionInfoEntry { unsigned int mRegion; RegionInfoRef mInfo; };
+struct RegionToInfoMap {   // an eastl::vector_map
+    RegionInfoEntry* mpBegin;
+    RegionInfoEntry* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    RegionInfoRef& operator[](const unsigned int& region);   // 0x00742f60
+};
+
+// The materials used by a mesh, by region (PDB: SP::BuildRegionToInfoMap).
+// @ 0x00756860
+bool BuildRegionToInfoMap(RegionToInfoMap* map, IVtA8* info, int param_3, SP::cMeshData* mesh)
+{
+    const int index = SP::FindEltArrayIndex(mesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
+    if (index >= 0) {
+        const SP::cEltArrayRef materialIds(mesh->EltArrayElts(index));
+        const int count = mesh->mPrimitives.size();
+        for (int i = 0; i < count; ++i) {
+            const SP::cMDPrimitive& prim = mesh->mPrimitives[i];
+            const unsigned int id = *(const unsigned int*)materialIds[prim.mSubset];
+            IObject* const material = *(IObject**)((char*)((IMaterialMgr*)SP::MaterialManager())->m10(id) + 4);
+            if (material && (*(unsigned char*)((char*)material + 8) & 8)) {
+                const unsigned int* const region = (const unsigned int*)((Ext*)material)->FUN_011edcf0(0x20f);
+                if (region) {
+                    (*map)[*region] = info->m42(param_3, *region);
+                }
+            }
+        }
+        if (!map->empty())
+            return true;
+    }
+    return false;
+}
+
 struct Mesh_00756b50 {
     virtual ~Mesh_00756b50();
     AtomicCount_00756b50 mnRefCount;   // +0x04
@@ -633,8 +661,6 @@ struct RCObj {
     }
     volatile long refcount;                    // +0x04
 };
-extern int g_vtbl_13ef094[];
-extern int g_vtbl_13eb8d0[];
 // one refcounted vector slot (this == &slot[0])
 struct RCSlot {
     RCObj* p;
@@ -653,7 +679,7 @@ struct RCArray {
 struct C0755base0 { unsigned m00; };                     // +0x00
 struct C0755base4 {                                      // +0x04
     void* mpVtbl;
-    ~C0755base4() { mpVtbl = (void*)&g_vtbl_13eb8d0; }
+    ~C0755base4() { mpVtbl = (void*)&kRefCountBaseVtbl; }
 };
 struct C0755ref {                                        // +0x0c: object released through slot 1
     void* mpObject;
@@ -726,7 +752,6 @@ extern "C" void  __cdecl FUN_007391f0(void* vec, void* p);        // push into v
 extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hook A
 extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
 extern "C" void* __fastcall FUN_0040d160(void* p);                  // 0x58 factory ctor
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);  // operator new
 
 // @ 0x007581a0
 C0755::~C0755() {}
@@ -739,11 +764,11 @@ bool C0755::EnsureFront(void* arg) {
     bool empty = (v->mBegin == v->mEnd);
     unsigned count = (unsigned)(v->mEnd - v->mBegin);
     if (count > 1) {
-        C0058* p = (C0058*)FUN_00f473a0(0x58, "Graphics", 0, 0, 0, 0);
+        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
         if (p) {
-            p->vptr = g_vtbl_13ef094;
+            p->vptr = ((int*)kRefCountBaseVtbl);
             _InterlockedExchange(&p->refcount, 0);
-            p->vptr = g_vtbl_13eb8d0;
+            p->vptr = kRefCountBaseVtbl;
             p->p08 = 0;
             p->p0c = 0;
             p->p10 = 0;
@@ -762,7 +787,7 @@ bool C0755::EnsureFront(void* arg) {
         v->Resize(1);
         ((RCSlot*)v->mBegin)->Assign(&hold.p);
     } else if (empty) {
-        C0058* p = (C0058*)FUN_00f473a0(0x58, "Graphics", 0, 0, 0, 0);
+        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
         if (p) p = (C0058*)FUN_0040d160(p);
         AutoRefC hold(p);
         if (v->mEnd < v->mCap) {
@@ -895,9 +920,7 @@ void cMultiBlender::F690(float arg) {
 // ---- items of slice s0075cf20 (PNG exporters + manager driver) ----
 extern char g_140dc54[];   // 0x0140dc54 "Graphics/PNGUtils"
 extern char g_140dc40[];   // 0x0140dc40 "Graphics/PNGTemp"
-extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-extern "C" void  __cdecl FUN_00f47380(void* p);                                                       // 0x00f47380 operator delete
-extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned int n);                              // 0x011e073e memset
+void operator delete[](void*);  // 0x00f47380
 
 // Game's FileStream with virtual Open (0x4c) / Close (0x18); standalone stand-in so
 // the canonical EA::IO::FileStream header class is not redefined here.
@@ -925,8 +948,8 @@ public:
     virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
     unsigned int raw[(0x22c - 4) / 4];
     FileStream_s75d4b0(const char* path);   // 0x00931da0
-    static void* operator new(unsigned int size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* p, const char*) { FUN_00f47380(p); }
+    static void* operator new(unsigned int size, const char* name) { return operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* p, const char*) { operator delete[](p); }
 };
 
 // Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
@@ -976,7 +999,7 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 
         Stream st;
         PngInfo info;
-        FUN_011e073e(&info, 0, sizeof(info));
+        memset(&info, 0, sizeof(info));
         info.width = sprite->GetColumns(); info.height = sprite->GetRows(); info.bpp = sprite->GetDepth();
         if (paletted) { if (sprite->format == 0x15) info.colorType = 8; } else info.colorType = 0;
 
@@ -985,11 +1008,11 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
         bool ok = true;
         if (st.OpenByIdB(4, 1)) {
             int size = (int)(info.bpp * info.height * info.width) / 8;
-            unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
-            FUN_011e073e(buf, 0, size);
+            unsigned char* buf = (unsigned char*)operator new[](size, g_140dc40, 0, 0, 0, 0);
+            memset(buf, 0, size);
             sprite->FillTexture(buf, size, 0);
             bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
-            FUN_00f47380(buf);
+            operator delete[](buf);
             st.CloseB(); fs->Close();
             return ok;
         }
@@ -1006,7 +1029,7 @@ bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int hei
 
         Stream st;
         PngInfo info;
-        FUN_011e073e(&info, 0, sizeof(info));
+        memset(&info, 0, sizeof(info));
         info.width = width;
         info.height = height;
         info.bpp = sprite->GetDepth();
@@ -1058,3 +1081,5 @@ struct RenderJobList {
     void* erase_thunk(void* pos);    // 0x0075f7d0
 };
 
+// Globals this file owns
+char g_140dc40[] = "Graphics/PNGTemp";   // 0x0140dc40

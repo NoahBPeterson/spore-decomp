@@ -10,16 +10,18 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include <wchar.h>
+#include "rw/core/filesys/DeviceDriver.h"
+int GetTempDirectoryPath(wchar_t *);
 extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
 // Helpers the bodies below call, declared the way the rest of this translation unit declares them.
-int Snprintf16(short* out, unsigned int count, const wchar_t* fmt, ...);   // 0x00939a30
+extern "C" int Snprintf16(short* out, unsigned int count, const wchar_t* fmt, ...);   // 0x00939a30
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);         // CRT
-int __cdecl FUN_00932190(wchar_t* out);                                    // 0x00932190
-bool __cdecl FUN_009322e0(const wchar_t* path);                            // 0x009322e0
+namespace EA { namespace IO {
 void __cdecl FUN_00930dd0(const wchar_t* path, const wchar_t** outDir,
                           const wchar_t** outName, const wchar_t** outExt); // 0x00930dd0
-uint32_t __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
+}}
+bool __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
 
 bool CreateDirectoryPath(const wchar_t* path);  // 0x00932960
 
@@ -58,6 +60,20 @@ struct DequeIter_s00932b20 {
     bool operator!=(const DequeIter_s00932b20& other) const { return mpCurrent != other.mpCurrent; }
     Entry_s00932b20& operator*() const { return *mpCurrent; }
 };
+struct Deque;
+namespace EA {
+namespace IO {
+class DirectoryIterator { public:
+    uint32_t mnListSize;            // +0x00
+    int      mnRecursionIndex;      // +0x04
+    wchar_t* mpBaseDirectory;       // +0x08
+    uint32_t mBaseDirectoryLength;  // +0x0c
+
+    unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern,   // 0x0092ef40
+                  unsigned flags, unsigned maxCount, bool wantTimes);
+};
+}
+}
 struct Deque_s00932b20 {
     Entry_s00932b20** mpPtrArray;
     unsigned int      mnPtrArraySize;
@@ -69,26 +85,14 @@ struct Deque_s00932b20 {
     void InitAlloc(ICoreAllocator* a);  // 0x005f9680
     void Destroy();                     // 0x005f96c0
 };
-struct DirectoryIterator_s00932b20 {
-    uint32_t mnListSize;
-    int      mnRecursionIndex;
-    wchar_t* mpBaseDirectory;
-    uint32_t mBaseDirectoryLength;
-
-    unsigned Read(const wchar_t* dir, Deque_s00932b20* list, const wchar_t* pattern,
-                  unsigned flags, unsigned maxCount, bool wantTimes);  // 0x0092ef40
-};
 extern "C" ICoreAllocator* __cdecl GetDefaultAllocatorX();                       // 0x00925cb0
-wchar_t* __cdecl FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep);    // 0x00930a30
-int __cdecl ConcatenatePathComponents(wchar_t* dst, const wchar_t* c1, const wchar_t* c2);  // 0x0092fe60
+namespace EA { namespace IO { wchar_t* __cdecl FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep); }}  // 0x00930a30
+extern "C" int __cdecl ConcatenatePathComponents(wchar_t* dst, const wchar_t* c1, const wchar_t* c2);  // 0x0092fe60
 
 // Stand-in for the EA::IO::FileStream buffer used by CreateTempFileW. The header class has virtuals,
 // whose construction emits a vtable store the retail function does not have; these direct calls compile
 // to the same out-of-line ctor / Open / Close / dtor the original issues.
 struct FileStream_s00932580 {
-    void Construct(const wchar_t* path);   // 0x00931e10
-    void Destroy();                        // 0x00931e70
-    bool Open(int a, int b, int c, int d); // 0x009318f0
     EA::IO::FileStream mStream;            // real class, so Close resolves to EA::IO::FileStream::Close (0x00931a70)
 };
 
@@ -125,16 +129,11 @@ extern "C" __declspec(dllimport) unsigned int __stdcall GetWindowsDirectoryW(wch
 extern "C" __declspec(dllimport) int __stdcall SHGetFolderPathW(void*, int, void*, unsigned int, wchar_t*);
 extern "C" uint32_t g_143e6d8[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
-extern "C" __declspec(dllimport) unsigned int __stdcall GetFileAttributesW_s0093_23c0(const wchar_t*);
 namespace EA {
 namespace IO {
 bool IsFilePathSeparator(wchar_t c);
 }
 }
-extern "C" __declspec(dllimport) unsigned int __stdcall GetTempPathW_s0093_23c0(unsigned int, wchar_t*);
-extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA_s0093_23c0(const char*);
-extern "C" __declspec(dllimport) unsigned int __stdcall GetModuleFileNameW_s0093_23c0(void*, wchar_t*, unsigned int);
-extern "C" __declspec(dllimport) unsigned int __stdcall GetFullPathNameW_s0093_23c0(const wchar_t*, unsigned int, wchar_t*, wchar_t**);
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len);
 struct WString_s0093_23c0 {
     wchar_t* mpBegin;      // +0x00
@@ -166,7 +165,7 @@ struct DequeIter {
     bool operator!=(const DequeIter& other) const { return mpCurrent != other.mpCurrent; }
     Entry& operator*() const { return *mpCurrent; }
 };
-struct Deque {
+namespace mig_42ab80 { struct Deque_ab80 {
     Entry**         mpPtrArray;      // +0x00
     unsigned        mnPtrArraySize;  // +0x04
     DequeIter       mItBegin;        // +0x08
@@ -177,16 +176,7 @@ struct Deque {
     void DoInit(unsigned n);            // 0x005f8840
     void InitAlloc(ICoreAllocator* a);  // 0x005f9680
     void Destroy();                     // 0x005f96c0
-};
-struct DirectoryIterator {
-    uint32_t mnListSize;            // +0x00
-    int      mnRecursionIndex;      // +0x04
-    wchar_t* mpBaseDirectory;       // +0x08
-    uint32_t mBaseDirectoryLength;  // +0x0c
-
-    unsigned Read(const wchar_t* dir, Deque* list, const wchar_t* pattern,   // 0x0092ef40
-                  unsigned flags, unsigned maxCount, bool wantTimes);
-};
+}; } using ::mig_42ab80::Deque_ab80;
 
 // @ 0x00931fa0
 namespace EA {
@@ -367,11 +357,14 @@ bool Exists(const wchar_t* path)
 // @ 0x009322e0
 bool DirectoryCreate(const wchar_t* path)
 {
-    wchar_t tmp[260];
     if (*path != 0) {
-        unsigned last = path[wcslen(path) - 1];
+        const size_t len = wcslen(path);
+        const int last = path[len - 1];
         if (last == '\\' || last == '/' || last == ':') {
-            tmp[wcslen(path)] = 0;
+            // Makes a copy without the trailing separator, then passes the original path anyway.
+            wchar_t trimmed[260];
+            wcscpy(trimmed, path);
+            trimmed[len - 1] = 0;
             return CreateDirectoryW(path, 0) != 0;
         }
         return CreateDirectoryW(path, 0) != 0;
@@ -383,7 +376,7 @@ bool DirectoryCreate(const wchar_t* path)
 extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
 {
     if (type == 1) {
-        bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;
+        bool ok = GetTempPathW(0x104, buf) != 0;
         if (!ok)
             return -1;
     } else if (type == 2) {
@@ -392,11 +385,11 @@ extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...
             return -1;
     } else if (type == 5) {
         wchar_t modbuf[260];
-        void* h = GetModuleHandleA_s0093_23c0(0);
-        if (GetModuleFileNameW_s0093_23c0(h, modbuf, 0x104) == 0)
+        HMODULE h = GetModuleHandleA(0);
+        if (GetModuleFileNameW(h, modbuf, 0x104) == 0)
             return -1;
         wchar_t* tail;
-        if (GetFullPathNameW_s0093_23c0(modbuf, 0x104, buf, &tail) == 0)
+        if (GetFullPathNameW(modbuf, 0x104, buf, &tail) == 0)
             return -1;
         *tail = 0;
     } else {
@@ -423,7 +416,7 @@ extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...
     if (checkExists) {
         if (buf == 0 || buf[0] == 0)
             return -1;
-        unsigned int a = GetFileAttributesW_s0093_23c0(buf);
+        unsigned int a = GetFileAttributesW(buf);
         if (a == 0xffffffff || (a & 0x10) == 0)
             return -1;
     }
@@ -443,7 +436,7 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
         suffix = L".tmp";
     if (dir == 0) {
         wchar_t tmp[260];
-        if (FUN_00932190(tmp) == 0)
+        if (GetTempDirectoryPath(tmp) == 0)
             return false;
         dir = tmp;
     }
@@ -453,13 +446,13 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
         if (n >= 0x104)
             return false;
         FileStream_s00932580* fs = (FileStream_s00932580*)fsbuf;
-        fs->Construct(path);
-        if (fs->Open(3, 1, 1, 0)) {
+        fs->mStream.EA::IO::FileStream::FileStream(path);
+        if (fs->mStream.EA::IO::FileStream::Open(3, 1, 1, 0)) {
             fs->mStream.EA::IO::FileStream::Close();
-            fs->Destroy();
+            fs->mStream.EA::IO::FileStream::~FileStream();
             return true;
         }
-        fs->Destroy();
+        fs->mStream.EA::IO::FileStream::~FileStream();
     }
     return false;
 }
@@ -467,9 +460,9 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
 // @ 0x009326b0
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 {
-    DirectoryIterator it = {};
+    EA::IO::DirectoryIterator it = {};
     ICoreAllocator* alloc = GetDefaultAllocatorX();
-    Deque list;
+    Deque_ab80 list;
     list.mpPtrArray = 0;
     list.mnPtrArraySize = 0;
     list.mItBegin = DequeIter();
@@ -479,7 +472,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
     list.DoInit(0);
 
     bool ok = true;
-    if (it.Read(path, &list, 0, 3, 0x100000, 0)) {
+    if (it.Read(path, (Deque*)&list, 0, 3, 0x100000, 0)) {
         if (len != 0 && !IsPathSeparator(path[len - 1]) && len < 0x103) {
             path[len] = L'\\';
             len++;
@@ -510,7 +503,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 }
 
 // @ 0x00932890
-uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
+bool RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
 {
     wchar_t buf[260];
     if (recursive != 0) {
@@ -518,24 +511,17 @@ uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...
         wchar_t* d = buf;
         while ((*d++ = *s++) != 0)
             ;
-        const wchar_t* q = buf;
-        while (*q)
-            q++;
-        return DeleteDirectoryContents(buf, (int)(q - buf));
+        return DeleteDirectoryContents(buf, (uint32_t)wcslen(buf));
     }
-    const wchar_t* p = path;
-    while (*p)
-        p++;
-    wchar_t c = p[-1];
-    if (c != L'\\' && c != L'/' && c != L':') {
-        int r = RemoveDirectoryW(path);
-        return (uint32_t)(r != 0);
+    int last = path[wcslen(path) - 1];
+    if (last == L'\\' || last == L'/' || last == L':') {
+        // The original scans the string again here and does not use the result.
+        const wchar_t* q = path;
+        while (*q++)
+            ;
+        return RemoveDirectoryW(path) != 0;
     }
-    const wchar_t* q = path;
-    while (*q)
-        q++;
-    int r = RemoveDirectoryW(path);
-    return (uint32_t)(r != 0);
+    return RemoveDirectoryW(path) != 0;
 }
 
 // @ 0x00932960
@@ -550,7 +536,7 @@ bool CreateDirectoryPath(const wchar_t* path)
     const wchar_t* pDir;
     const wchar_t* pName;
     const wchar_t* pExt;
-    FUN_00930dd0(buf, &pDir, &pName, &pExt);
+    EA::IO::FUN_00930dd0(buf, &pDir, &pName, &pExt);
 
     wchar_t* pEnd = (wchar_t*)pDir;
     if (*pDir != 0) {
@@ -592,7 +578,7 @@ bool CreateDirectoryPath(const wchar_t* path)
 
     bool result = true;
     if (p == pDir && *p != 0) {
-        result = FUN_009322e0(buf);
+        result = DirectoryCreate(buf);
         if (!result)
             return result;
     }
@@ -604,7 +590,7 @@ bool CreateDirectoryPath(const wchar_t* path)
             *f = L'\\';
             if (f >= pEnd)
                 return result;
-            if (!FUN_009322e0(buf)) {
+            if (!DirectoryCreate(buf)) {
                 result = false;
                 for (; f > p; f--) {
                     if (*f == L'\\') {
@@ -636,8 +622,8 @@ bool CopyDirectoryTree(const wchar_t* src, const wchar_t* dst, char recursive, i
 {
     wchar_t sPath[260];
     wchar_t dPath[260];
-    FUN_00930a30(src, sPath, L'\\');
-    FUN_00930a30(dst, dPath, L'\\');
+    EA::IO::FUN_00930a30(src, sPath, L'\\');
+    EA::IO::FUN_00930a30(dst, dPath, L'\\');
     if (sPath[0] == 0)
         return false;
     uint32_t a = GetFileAttributesW(sPath);
@@ -651,12 +637,12 @@ bool CopyDirectoryTree(const wchar_t* src, const wchar_t* dst, char recursive, i
             return false;
     }
 
-    DirectoryIterator_s00932b20 it = {};
+    EA::IO::DirectoryIterator it = {};
     ICoreAllocator* alloc = GetDefaultAllocatorX();
     Deque_s00932b20 list;
     list.InitAlloc(alloc);
 
-    bool ok = it.Read(sPath, &list, 0, 2 + (recursive != 0), 0x100000, 0) != 0;
+    bool ok = it.Read(sPath, (Deque*)&list, 0, 2 + (recursive != 0), 0x100000, 0) != 0;
     if (ok) {
         for (DequeIter_s00932b20 i = list.mItBegin; i != list.mItEnd; ++i) {
             Entry_s00932b20& e = *i;

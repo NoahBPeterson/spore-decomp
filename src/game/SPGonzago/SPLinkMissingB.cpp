@@ -1,4 +1,11 @@
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" char const kEastlAllocFile[];
+extern "C" char g_13f09b4[];
+struct SimSingleton; extern SimSingleton* g_SimSingleton;
+SimSingleton* g_SimSingleton = 0;   // 0x0167a60c
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 struct Owner40 {  // defined in SPGonzago/SPStar.cpp
     void sub_b700();  // 0x00c8b700
@@ -27,7 +34,7 @@ struct VObj {
 };
 
 // @ 0x00b1e500
-extern "C" bool g_00b1e500(VObj* o, int id)
+extern "C" bool FUN_00b1e500(VObj* o, int id)
 {
     return o->v20() == id;
 }
@@ -38,35 +45,36 @@ extern "C" void Fn_00d3d420() throw(...);
 int __stdcall FUN_00b21340(void*, void*, void*, void*, void*);
 
 // @ 0x00b25ca0
-extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)g_00b1e500, (void*)0x018c816au) + 4; }
+extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
 
 // ---------------------------------------------------------------------------------------------------------
 // Lazily created singletons.
-void* EAL(size_t size, const char* name, int flags, unsigned dbg, const char* file, int line);
-inline void* operator new(size_t n, const char* s, int a, unsigned b, const char* c, int d) { return EAL(n, s, a, b, c, d); }
+inline void* operator new(size_t n, const char* s, int a, unsigned b, const char* c, int d) { return operator new[](n, s, a, b, c, d); }
 
-struct T_00b26930 { T_00b26930(); char pad[200]; };
-extern T_00b26930* g_0167a60c; extern const char s_0145f924[];
+namespace Ns00ae4fd0 {
+struct SimSingleton_s00ae4fd0 { SimSingleton_s00ae4fd0(); char pad[200]; };  // ctor in SPGonzago/_at_00ae0000.cpp
+}
+typedef Ns00ae4fd0::SimSingleton_s00ae4fd0 T_00b26930;
+ extern const char s_0145f924[];
 // @ 0x00b26930
 extern "C" void FUN_00b26930() {
-  T_00b26930* p = g_0167a60c; if (!p) { T_00b26930* t = new (s_0145f924, (int)p, (unsigned)p, (const char*)p, (int)p) T_00b26930; g_0167a60c = t; }
+  T_00b26930* p = reinterpret_cast<T_00b26930*&>(g_SimSingleton); if (!p) { T_00b26930* t = new (s_0145f924, (int)p, (unsigned)p, (const char*)p, (int)p) T_00b26930; reinterpret_cast<T_00b26930*&>(g_SimSingleton) = t; }
 }
 
 struct T_00bc30b0 { T_00bc30b0(); char pad[40]; };
-extern T_00bc30b0* g_0168aa6c; extern const char s_013f09b4[];
+extern void* g_editorSim;   // 0x0168aa6c (SPGonzago/_at_00bc0000.cpp)
 // @ 0x00bc30b0
 extern "C" void Instance() {
-  T_00bc30b0* p = g_0168aa6c; if (!p) { T_00bc30b0* t = new (s_013f09b4, (int)p, (unsigned)p, (const char*)p, (int)p) T_00bc30b0; g_0168aa6c = t; }
+  T_00bc30b0* p = reinterpret_cast<T_00bc30b0*&>(g_editorSim); if (!p) { T_00bc30b0* t = new (((const char*)g_13f09b4), (int)p, (unsigned)p, (const char*)p, (int)p) T_00bc30b0; reinterpret_cast<T_00bc30b0*&>(g_editorSim) = t; }
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // Vector helpers.
-extern const char s_013ebb38[];
 struct V_00b93c60 { char* b; char* e; char* c;
   V_00b93c60* init(size_t n, int a);
 };
 // @ 0x00b93c60
-V_00b93c60* V_00b93c60::init(size_t n, int a) { b = n ? (char*)EAL(n * 4, s_013f09b4, 0, 0, s_013ebb38, 209) : 0; e = b; c = b + n * 4; return this; }
+V_00b93c60* V_00b93c60::init(size_t n, int a) { b = n ? (char*)operator new[](n * 4, ((const char*)g_13f09b4), 0, 0, ((const char*)kEastlAllocFile), 209) : 0; e = b; c = b + n * 4; return this; }
 
 // ---------------------------------------------------------------------------------------------------------
 // One-field readers and writers. Names are the ones the callers use.
@@ -276,15 +284,12 @@ void* MinimapHost::GetPanel() { return (void*)field; }
 // Tree and vector helpers that release their elements.
 void* __cdecl operator new[](unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void __cdecl operator delete[](void* p);
-void* memcpy(void*, const void*, size_t);
-extern const char s_file[];
-extern const char n_00d01790[];
 
 struct V_00d01790 { unsigned *b, *e, *c; void f(unsigned n); };
 // @ 0x00d01790
 void V_00d01790::f(unsigned n) {
     if (n > (unsigned)(c - b)) {
-        unsigned* p = n ? (unsigned*)operator new[](n * 4, n_00d01790, 0, 0, s_file, 0xd1) : 0;
+        unsigned* p = n ? (unsigned*)operator new[](n * 4, ((const char*)g_13f09b4), 0, 0, ((const char*)kEastlAllocFile), 0xd1) : 0;
         memcpy(p, b, (char*)e - (char*)b);
         if (b && ((int*)b)[-1]) operator delete[](b);
         unsigned* ne = p + (e - b);
@@ -341,8 +346,9 @@ void W00e1c7f0::FUN_00e1c7f0(const P& v) { if (b < e) { new (b++) P(v); } else I
 struct Obj2 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual EA::IO::IStream* v6(); };
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2* v8(); };
 
-extern const char g_0157a1f8;
-struct R_00c88b00 { R_00c88b00(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned int pad[645]; };
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 struct C_00c88b00 { void Read(Strm* x); };
 // @ 0x00c88b00
-void C_00c88b00::Read(Strm* x) { int32_t l; EA::IO::IStream* o = x->v8()->v6(); EA::IO::ReadInt32(o, &l, 1, 0); R_00c88b00 r(this, &g_0157a1f8, ((const wchar_t*)0x01a80d26)); r.Read(x); }
+void C_00c88b00::Read(Strm* x) { int32_t l; EA::IO::IStream* o = x->v8()->v6(); EA::IO::ReadInt32(o, &l, 1, 0); SP::cVarListSerializer r(this, gInteractableSpatialSerializerList, 0x1a80d26); r.Serialize(*(SP::cIObjectDatabaseIStream*)x); }
+
+extern "C" char g_13f09b4[] = "Simulator";   // 0x013f09b4

@@ -35,6 +35,9 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "eastl/map.h"
 #include "eastl/set.h"
 #include "eastl/vector.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char const kEastlAllocFile[];
+extern "C" const char kAllocNameUI[];
 using EA::UTFWinTools::SerCollection;
 // eastl::vector<unsigned short, sp_vector_allocator>: a buffer whose header word is zero is not owned.
 struct UShortVec {
@@ -69,8 +72,9 @@ struct IHitMask : EA::COM::IUnknown32 {
 };
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+    void Reset(void*);  // 0x00928c40
 }; } }
 struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
     void BuildAssign(int const*, UShortVec*);  // 0x009574c0
@@ -136,7 +140,6 @@ struct StackAlloc {
   char pad14[0xc];
   void* mpTop;       // +0x20
   bool Grow(uint32_t n);
-  void AllocateNewBlock(Bookmark* b);
 };
 // ---- items of slice s0082acb0 end
 
@@ -147,7 +150,6 @@ struct U16Vec {
   unsigned short* mpEndCap;   // +0x08
   __declspec(noinline) U16Vec* Setup(unsigned n, const void* alloc);
   U16Vec* Init(unsigned n, const void* alloc);
-  void AddZero();
   __declspec(noalias) void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
 };
 struct RBTree {
@@ -155,7 +157,6 @@ struct RBTree {
   int mCount;   // +0x14
   void Insert(void* node, void* parent, void* where, int flag);
 };
-extern "C" char DATA_13ef094[];  // 0x013ef094
 extern "C" char DATA_141a380[];  // 0x0141a380
 extern "C" char DATA_141a134[];  // 0x0141a134
 extern "C" char DATA_141a37c[];  // 0x0141a37c
@@ -169,7 +170,8 @@ struct RLEHitMask {
   int m1c;            // +0x1c
   uint32_t pad20[2];  // +0x20, native allocation is 0x28 bytes
   RLEHitMask();
-  void FromVector(const EA::Point2DT<int>& size, const struct RLEVector& runs);   // 0x009574c0
+  void FromVector(const EA::Point2DT<int>& size, const struct RLEVector& runs)    // 0x009574c0
+  { ((HitMask*)this)->BuildAssign(&size.x, (UShortVec*)&runs); }
 };
 // ---- items of slice s0082b9c0 end
 
@@ -205,7 +207,7 @@ __forceinline void* EA::Allocator::StackAllocator::Malloc(unsigned int bytes, bo
 {
     const unsigned int aligned = (bytes + kMinAlignmentMask) & kMinAlignmentMaskInverse;
     if ((int)(mpCurrentBlockEnd - aligned - mpCurrentObjectBegin) < 0 &&
-        !((StackAllocator_s0092_8b00*)this)->AllocateNewBlock(aligned))
+        !((LinearAllocator*)this)->AllocateNewBlock(aligned))
         return 0;
     char* const block = mpCurrentObjectBegin;
     mpCurrentObjectBegin = block + aligned;
@@ -298,8 +300,8 @@ public:
     Prop* ParseProps(EA::XML::Token* tok);                                              // 0x0082d7b0
     Object* ParseObject(EA::XML::Token* tok);                                           // 0x0082d910
 };
-extern cSPUISerializeHelper::Prop g_CommentProp;      // @ 0x164E8A8 (returned for <prop propid="Comment">)
-extern cSPUISerializeHelper::Prop g_EmptyProps;       // @ 0x164E8B8 (returned for an empty <struct>)
+cSPUISerializeHelper::Prop g_CommentProp;             // @ 0x164E8A8 (returned for <prop propid="Comment">)
+cSPUISerializeHelper::Prop g_EmptyProps;              // @ 0x164E8B8 (returned for an empty <struct>)
 struct PropStackVector {
     cSPUISerializeHelper::Prop** mpBegin;
     cSPUISerializeHelper::Prop** mpEnd;
@@ -382,7 +384,7 @@ struct RLEVector {
     unsigned short* mpEnd;      // +0x04
     unsigned short* mpCapacity; // +0x08
     uint32_t mAllocator[2];     // +0x0c
-    RLEVector(uint32_t n, const void* allocator);    // 0x0082cc60
+    RLEVector(uint32_t n, const void* allocator) { ((U16Vec*)this)->Init(n, allocator); }
     ~RLEVector();                                              // 0x007a41a0
     unsigned short* data() { return mpBegin; }
 };
@@ -421,7 +423,7 @@ cAutoStackAllocatorBookmark::~cAutoStackAllocatorBookmark()
             alloc->mpCurrentObjectBegin = begin;
             alloc->mpCurrentObjectEnd = begin;
         } else {
-            alloc->FreeObjectsEx(begin);
+            ((EA::Allocator::LinearAllocator*)alloc)->Reset(begin);
         }
         alloc->mpCurrentObjectEnd = end;
     }
@@ -434,46 +436,6 @@ bool __cdecl AreTypesCompatible(int a, int b)
     if (a > b)
         return AreTypesCompatible(b, a);
     return a >= 3 && a <= 6 && b - a == 4;
-}
-
-// @ 0x0082ab40
-uint32_t __stdcall TableLookup(Table* t, const unsigned short* key)
-{
-  if (t->m4 != 1) return 0;
-  for (int i = 0; i < t->mCount; ++i) {
-    if (CmpStr16(t->mEntries[i].mpName, key) == 0) return t->mEntries[i].mValue;
-  }
-  return 0;
-}
-
-// @ 0x0082abd0
-uint32_t Alloc::AddBlock(Blk* b)
-{
-  if (!b->pNext || b->pNext->mTag != 4) return (uint32_t)b->mData;
-  // Access mAlloc through `this` (retail rebuilds &mAlloc after the loop and spills the
-  // incoming ecx to a home slot; cl keeps `this` in esi instead).
-  while (b) {
-    if (b->mTag != 4) break;
-    unsigned n = b->mCount * 2;
-    if (mAlloc.mCur + n <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(n)) {
-      memcpy((void*)mAlloc.mCur, b->mData, n);
-      mAlloc.mCur += n;
-    }
-    b = b->pNext;
-  }
-  if (mAlloc.mCur != mAlloc.mBase) {
-    uint32_t old = mAlloc.mBase;
-    if (mAlloc.mCur + 2 <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(2)) {
-      *(unsigned short*)mAlloc.mCur = g_abWord;
-      mAlloc.mCur += 2;
-    }
-    unsigned aligned = (mAlloc.mCur + 7) & ~7u;
-    mAlloc.mCur = aligned;
-    if (aligned > mAlloc.mCap) mAlloc.mCur = mAlloc.mCap;
-    mAlloc.mBase = mAlloc.mCur;
-    return old;
-  }
-  return 0;
 }
 
 // @ 0x0082acb0
@@ -581,24 +543,7 @@ cSPUISerializeHelper::Value* cSPUISerializeHelper::NewArrayValue(int count)
   return values;
 }
 
-__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
-
-// @ 0x0082b0d0
-void StackAlloc::AllocateNewBlock(Bookmark* b)
-{
-  uint32_t begin, end;
-  if (b) {
-    begin = end = (uint32_t)b;
-  } else {
-    begin = mCur;
-    end = mCur2;
-  }
-  void** const q = (void**)Malloc_b0d0(this, 0x10);
-  q[0] = mpTop;
-  q[1] = (void*)begin;
-  q[2] = (void*)end;
-  mpTop = q;
-}
+__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
 
 inline bool EA::UTFWin::SerPropertyInfo::IsVariableLength() const { return (type >> 15) & 1; }
 
@@ -952,15 +897,13 @@ bool cSPUISerializeHelper::WriteValue(Value& v, uint16_t type)
     return true;
 }
 
-extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
-extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 // @ 0x0082bfa0
 U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
   unsigned short* p;
   if (n != 0) {
-    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_allocName_13f6b3c, 0, 0, (int)kEastlAllocFile, 0xd1));
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), ((char*)kAllocNameUI), 0, 0, (int)((char*)kEastlAllocFile), 0xd1));
   } else {
     p = 0;
   }
@@ -980,7 +923,7 @@ void RBTree::Insert(void* node, void* parent, void* where, int flag)
 RLEHitMask::RLEHitMask()
 {
   // Preserve the secondary base vtable before installing the derived tables.
-  *(void* volatile*)&mpVtbl04 = DATA_13ef094;
+  *(void* volatile*)&mpVtbl04 = ((char*)kRefCountBaseVtbl);
   mRefCount08 = 0;
   mpVtbl00 = DATA_141a380;
   mpVtbl04 = DATA_141a37c;
@@ -1070,7 +1013,7 @@ cSPUISerializeHelper::cSPUISerializeHelper(EA::IO::IStream* pStream, EA::XML::To
 }
 
 // @ 0x0082cc60
-U16Vec* U16Vec::Init(unsigned n, const void* alloc)
+__declspec(noinline) U16Vec* U16Vec::Init(unsigned n, const void* alloc)
 {
   Setup(n, alloc);
   unsigned short* p = mpBegin;
@@ -1081,8 +1024,9 @@ U16Vec* U16Vec::Init(unsigned n, const void* alloc)
 }
 
 // @ 0x0082ccb0
-void U16Vec::AddZero()
+__declspec(noinline) void ObjectList::push_back()
 {
+  U16Vec* const self = (U16Vec*)this;
   struct RefObj {
     virtual int AddRef() = 0;
     virtual int Release() = 0;
@@ -1092,14 +1036,14 @@ void U16Vec::AddZero()
     RefPtr() : mp(0) {}
     ~RefPtr() { if (mp) mp->Release(); }
   };
-  unsigned short* e = mpEnd;
-  if (e < mpEndCap) {
-    mpEnd = (unsigned short*)((char*)e + 4);
+  unsigned short* e = self->mpEnd;
+  if (e < self->mpEndCap) {
+    self->mpEnd = (unsigned short*)((char*)e + 4);
     if (e != 0)
       *(unsigned int*)e = 0;
   } else {
     RefPtr v;
-    InsertAt(e, &v);
+    self->InsertAt(e, &v);
   }
 }
 
@@ -1361,3 +1305,67 @@ cSPUISerializeHelper::Object* cSPUISerializeHelper::ParseObject(EA::XML::Token* 
 
 // globals this file uses, with the values the game starts with
 extern "C" char DATA_141a134[32] = { 19, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 0x0141a134
+
+// @ 0x0082ab40
+__declspec(noinline) const wchar_t* cSPUISerializeHelper::FindAttr(EA::XML::Token* token, const wchar_t* attr)
+{
+  const Table* const t = (const Table*)token;
+  const unsigned short* const key = (const unsigned short*)attr;
+  if (t->m4 != 1) return 0;
+  for (int i = 0; i < t->mCount; ++i) {
+    if (CmpStr16(t->mEntries[i].mpName, key) == 0) return (const wchar_t*)t->mEntries[i].mValue;
+  }
+  return 0;
+}
+
+// @ 0x0082abd0
+__declspec(noinline) const wchar_t* cSPUISerializeHelper::GetTokenText(EA::XML::Token* token)
+{
+  Alloc* const self = (Alloc*)this;
+  const Blk* b = (const Blk*)token;
+  if (!b->pNext || b->pNext->mTag != 4) return (const wchar_t*)b->mData;
+  // Access mAlloc through `this` (retail rebuilds &mAlloc after the loop and spills the
+  // incoming ecx to a home slot; cl keeps `this` in esi instead).
+  while (b) {
+    if (b->mTag != 4) break;
+    unsigned n = b->mCount * 2;
+    if (self->mAlloc.mCur + n <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(n)) {
+      memcpy((void*)self->mAlloc.mCur, b->mData, n);
+      self->mAlloc.mCur += n;
+    }
+    b = b->pNext;
+  }
+  if (self->mAlloc.mCur != self->mAlloc.mBase) {
+    uint32_t old = self->mAlloc.mBase;
+    if (self->mAlloc.mCur + 2 <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(2)) {
+      *(unsigned short*)self->mAlloc.mCur = g_abWord;
+      self->mAlloc.mCur += 2;
+    }
+    unsigned aligned = (self->mAlloc.mCur + 7) & ~7u;
+    self->mAlloc.mCur = aligned;
+    if (aligned > self->mAlloc.mCap) self->mAlloc.mCur = self->mAlloc.mCap;
+    self->mAlloc.mBase = self->mAlloc.mCur;
+    return (const wchar_t*)old;
+  }
+  return 0;
+}
+
+
+// @ 0x0082b0d0
+__declspec(noinline) void EA::Allocator::StackAllocator::AllocateNewBlock(unsigned int bookmark)
+{
+  StackAlloc* const self = (StackAlloc*)this;
+  Bookmark* const b = (Bookmark*)bookmark;
+  uint32_t begin, end;
+  if (b) {
+    begin = end = (uint32_t)b;
+  } else {
+    begin = self->mCur;
+    end = self->mCur2;
+  }
+  void** const q = (void**)Malloc_b0d0(self, 0x10);
+  q[0] = self->mpTop;
+  q[1] = (void*)begin;
+  q[2] = (void*)end;
+  self->mpTop = q;
+}

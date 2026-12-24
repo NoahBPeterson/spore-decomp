@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/SPRotationRingView.cpp  ?GetFlagF@cViewA@@QAE_NXZ  00e91bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPRotationRingView.cpp  ??0cRotationRingView@@QAE@XZ  00e91c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPRotationRingView.cpp  ??1cRotationRingView@@QAE@XZ  00e91c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPRotationRingView.cpp  ?GetRingAnimationPercentage@cRotationRingView_s00e9_1ce0@@QAEMPAV1@@Z  00e91ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

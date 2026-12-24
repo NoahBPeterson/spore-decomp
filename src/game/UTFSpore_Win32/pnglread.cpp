@@ -10,6 +10,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void __cdecl abort(void);
 #include <setjmp.h>
+struct PngInfo;
+struct PngStruct;
+void png_handle_tIME(PngStruct *, PngInfo *, unsigned int);
 #ifndef NULL
 #endif
 
@@ -193,10 +196,15 @@ extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
 extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
 extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
 extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
-extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
+struct PngStruct;
+struct PngInfo;
+void __cdecl png_handle_unknown(PngStruct*, PngInfo*, png_uint_32);    // 0x00875640
+static __forceinline void png_handle_unknown(png_structp png_ptr, png_infop info_ptr, png_uint_32 length)
+{
+    png_handle_unknown(reinterpret_cast<PngStruct*>(png_ptr), reinterpret_cast<PngInfo*>(info_ptr), length);
+}
 png_voidp __cdecl png_create_struct_2(int, png_malloc_ptr, png_voidp);       // 0x0086d690
 extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp) throw(...);       // 0x0086d710
 extern "C" void __cdecl png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr,
@@ -213,7 +221,11 @@ extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);             
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90
 extern "C" void __cdecl png_read_start_row(png_structp);                                    // 0x00872f90
 extern "C" void __cdecl png_combine_row(png_structp, png_bytep, int);                       // 0x00872680
-extern "C" void __cdecl png_read_finish_row(png_structp);                                   // 0x008757c0
+void __cdecl png_read_finish_row(PngStruct*);                                // 0x008757c0
+static __forceinline void png_read_finish_row(png_structp png_ptr)
+{
+    png_read_finish_row(reinterpret_cast<PngStruct*>(png_ptr));
+}
 extern "C" void __cdecl png_read_filter_row(png_structp, png_row_info_struct*, png_bytep,
                                             png_bytep, int);                                // 0x00872dc0
 extern "C" void __cdecl png_memcpy_check(png_structp, png_voidp, png_voidp, png_uint_32);  // 0x0086d760
@@ -255,10 +267,8 @@ extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
 extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
 extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
 extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
-extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
 png_voidp __cdecl png_create_struct_2(int, png_malloc_ptr, png_voidp);       // 0x0086d690
 extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp) throw(...);       // 0x0086d710
 extern "C" void __cdecl png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr,
@@ -275,7 +285,6 @@ extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);             
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90
 extern "C" void __cdecl png_read_start_row(png_structp);                                    // 0x00872f90
 extern "C" void __cdecl png_combine_row(png_structp, png_bytep, int);                       // 0x00872680
-extern "C" void __cdecl png_read_finish_row(png_structp);                                   // 0x008757c0
 extern "C" void __cdecl png_read_filter_row(png_structp, png_row_info_struct*, png_bytep,
                                             png_bytep, int);                                // 0x00872dc0
 extern "C" void __cdecl png_memcpy_check(png_structp, png_voidp, png_voidp, png_uint_32);  // 0x0086d760
@@ -285,8 +294,8 @@ extern "C" void __cdecl png_do_read_interlace(png_structp);                     
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, png_size_t, const char*, ...);
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __cdecl png_error(png_structp png_ptr, png_const_charp error_message);  // 0x0086b250 (stays in the slice: not this object's)
-void __cdecl png_warning(png_structp png_ptr, png_const_charp warning_message);  // 0x0086b300 (stays in the slice: not this object's)
+extern "C" void __cdecl png_error(png_structp png_ptr, png_const_charp error_message);  // 0x0086b250
+extern "C" void __cdecl png_warning(png_structp png_ptr, png_const_charp warning_message);  // 0x0086b300
 
 // @ 0x0086b500
 png_structp __cdecl png_create_read_struct_2(const char* user_png_ver, png_voidp error_ptr, png_error_ptr error_fn, png_error_ptr warn_fn, png_voidp mem_ptr, png_malloc_ptr malloc_fn, png_free_ptr free_fn)
@@ -548,7 +557,7 @@ void __cdecl png_read_info(png_structp png_ptr, png_infop info_ptr)
         }
         else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tIME))
         {
-            png_handle_tIME(png_ptr, info_ptr, length);
+            png_handle_tIME((PngStruct *)png_ptr, (PngInfo *)info_ptr, length);
             continue;
         }
         else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tRNS))

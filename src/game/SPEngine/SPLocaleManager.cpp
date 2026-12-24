@@ -23,7 +23,13 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct Deque;
-unsigned int __stdcall DirectoryIteratorRead(wchar_t const*, Deque*, wchar_t const*, unsigned char, unsigned int, bool);  // 0x0092ef40
+namespace EA { namespace IO {
+class DirectoryIterator { public:  // defined in UTFSpore_Win32/EAFileDirectory.cpp
+    unsigned mnListSize; int mnRecursionIndex; wchar_t* mpBaseDirectory; unsigned mBaseDirectoryLength;
+    unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags,
+                  unsigned maxCount, bool wantTimes);  // 0x0092ef40
+};
+}}
 struct DPFile;
 struct ResKey;
 bool OpenPackageRecord(ResKey const*, void*, DPFile**, int, bool);  // 0x00686d90
@@ -92,6 +98,7 @@ struct FixedString16 : FixedStringBase {
 };
 
 struct WStr {
+    const wchar_t* c_str() const { return mpBegin; }
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
@@ -786,7 +793,8 @@ bool cLocaleManager::SetFromMatch(const eastl::WStr& id)
     int best = 0;
     int bestScore = 0;
     for (int i = 0; i < 24; ++i) {
-        int score = LocaleCommonPrefix(id.mpBegin, g_localeTable[i].mName);
+        const wchar_t* pName = g_localeTable[i].mName;
+        const int score = LocaleCommonPrefix(id.c_str(), g_localeTable[i].mName);
         if (score > bestScore) {
             best = i;
             bestScore = score;
@@ -897,7 +905,8 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
         dq.mpLastBlock = 0;
         dq.mpAlloc = static_cast<EA::Allocator::ICoreAllocator*>(alloc);
         dq.DoInit(0);
-        DirectoryIteratorRead(path.mBegin, (Deque*)&dq, L"*.package", 2, 0x100000, 0);
+        EA::IO::DirectoryIterator iterator = {};
+        iterator.Read(path.mBegin, (Deque*)&dq, L"*.package", 2, 0x100000, 0);
         wchar_t fullBuf[0x100];
         fullBuf[0] = 0;
         WStrBuf full = {fullBuf, fullBuf, fullBuf + 0x100, 0};

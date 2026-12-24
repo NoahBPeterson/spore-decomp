@@ -1,5 +1,6 @@
 // Functions near 0x00f401a0 whose own source file is not known yet.
-struct C_00f40090 { int FUN_00f40090(unsigned int); };
+namespace s00f3fd90 { struct Noun; }
+namespace ns_f3fd90 { struct C { char FUN_00f40090(s00f3fd90::Noun* noun); }; }
 
 extern "C" bool __fastcall FUN_00f401a0(char* self, int edx_unused)
 {
@@ -11,13 +12,13 @@ extern "C" bool __fastcall FUN_00f401a0(char* self, int edx_unused)
     int t1014;
     int t1015;
     int t1016;
-    int t1019;
+    char t1019;
     int t1022;
     t1005 = (int)((int)(self));
     t1006 = (int)(*(int*)((char*)(t1005) + 140));
     t1007 = true;
     if (t1006 != (int)0) {
-        t1007 = ((int)((unsigned char)(((int)((C_00f40090*)((int)(self)))->FUN_00f40090((unsigned int)(t1006))))) != (int)((int)0));
+        t1007 = ((int)((unsigned char)(((int)((ns_f3fd90::C*)((int)(self)))->FUN_00f40090((s00f3fd90::Noun*)(t1006))))) != (int)((int)0));
     }
     t1011 = (int)(*(int*)((char*)(t1005) + 16));
     t1012 = (int)(*(int*)((char*)(t1011) + 11300));
@@ -30,7 +31,7 @@ extern "C" bool __fastcall FUN_00f401a0(char* self, int edx_unused)
     t1016 = (int)(t1014);
     if (t1015 != t1014) {
         do {
-            t1019 = (int)((C_00f40090*)(((int)(t1005))))->FUN_00f40090((unsigned int)(((int)(t1016 + (int)4))));
+            t1019 = ((ns_f3fd90::C*)(((int)(t1005))))->FUN_00f40090((s00f3fd90::Noun*)(((int)(t1016 + (int)4))));
             do {
                 if (t1007 != (unsigned char)0) {
                     if ((unsigned char)(t1019) != (unsigned char)0) {

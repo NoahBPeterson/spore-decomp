@@ -22,6 +22,13 @@ struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
 using SP::cGameData;
+namespace s00c47e20 {  // SPGonzago/SPMission.cpp
+struct tGenerationPreferences;
+struct cPlanet;
+struct cSPMission { cPlanet* PickPlanet(tGenerationPreferences* prefs); };  // 0x00c47e20
+}
+struct HashTableCtl { HashTableCtl* Reset(); };  // 0x00ba7bd0, SPGonzago/_at_00ba0000.cpp
+struct TwoArrayOwner { void Free(); };           // 0x00ba8220, SPGonzago/_at_00ba0000.cpp
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -198,7 +205,10 @@ virtual void v180();
     void           PickGiveOnAcceptItems();                 // 0x00c4a980
     void           TriggerUIUpdate();                       // 0x00c47d80
     int32_t        Update(void* pArg);                      // 0x00c478b0
-    void*          PickPlanet(cPlanetSearch* pSearch);      // 0x00c47e20
+    __forceinline void* PickPlanet(cPlanetSearch* pSearch)   // 0x00c47e20
+    {
+        return ((s00c47e20::cSPMission*)this)->PickPlanet((s00c47e20::tGenerationPreferences*)pSearch);
+    }
 };
 struct cSPMissionMultiDelivery : cSPMission {
     void    ReturnForRewards();                             // 0x00c4b760
@@ -212,8 +222,8 @@ struct cPlanetSearch {                                      // pick request buil
     uint32_t mKind;                                         // +0x00 (0x20 / 0x38)
     char     mPad004[0x40];                                 // +0x004
 
-    cPlanetSearch();                                        // 0x00ba7bd0
-    ~cPlanetSearch();                                       // 0x00ba8220
+    __forceinline cPlanetSearch() { ((HashTableCtl*)this)->Reset(); }    // 0x00ba7bd0
+    __forceinline ~cPlanetSearch() { ((TwoArrayOwner*)this)->Free(); }  // 0x00ba8220
 };
 struct cMissionBalance : cSPMission {
     bool Init();                                            // 0x00c4b7f0

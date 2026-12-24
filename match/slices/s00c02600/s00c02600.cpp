@@ -174,6 +174,8 @@ struct CreatureBase {
     char pad_b50[0xb54 - 0xb50];
     void* mpFieldB54;             // +0xb54
     uint32_t mGeneralFlags;       // +0xb58
+    bool HasFlag8() const { return (mGeneralFlags >> 8) & 1; }
+    bool HasFlag9() const { return (mGeneralFlags >> 9) & 1; }
     char pad_b5c[0xb5e - 0xb5c];
     uint8_t mFieldB5E;            // +0xb5e
     char pad_b5f[0xb61 - 0xb5f];
@@ -304,31 +306,26 @@ int __cdecl FUN_00c02790(void* entry)
 CreatureBase* CreatureBase::Cast_00c027d0(int type)
 {
     switch (type) {
-    case 0x23a7919:
-        if (((unsigned char)(mGeneralFlags >> 9)) & 1) return 0;
-        if (((unsigned char)(mGeneralFlags >> 8)) & 1) return 0;
-        break;
     case (int)0xd0036e08:
         return this;
+    case 0x23a7919:
+        return (!HasFlag9() && !HasFlag8() && !mFieldB5E) ? this : 0;
     case 0x23a6cc8:
-        return ((mGeneralFlags >> 9) & 1) ? this : 0;
+        return (HasFlag9()) ? this : 0;
     case 0x23a6ccd: {
-        CreatureBase* r = 0;
-        CreatureBase* a = NounManager_00b3d300()->GetAvatar_00b1fdb0();
-        if (a != 0 && a->GetTargetAsCreature_00c0ee70() == this && mFieldB5E == 0) r = this;
-        return r;
+        CreatureBase* pResult = 0;
+        CreatureBase* pAvatar = NounManager_00b3d300()->GetAvatar_00b1fdb0();
+        if (pAvatar != 0 && pAvatar->GetTargetAsCreature_00c0ee70() == this && mFieldB5E == 0)
+            pResult = this;
+        return pResult;
     }
     case 0x23a79d8:
-        if (!(((unsigned char)(mGeneralFlags >> 8)) & 1)) return 0;
-        break;
+        return (HasFlag8() && !mFieldB5E) ? this : 0;
     case 0x2785dd8:
-        if (((unsigned char)(mGeneralFlags >> 9)) & 1) return 0;
-        if (mFieldB5E == 0) return 0;
-        return this;
+        return (!HasFlag9() && mFieldB5E) ? this : 0;
     default:
         return (CreatureBase*)f_00c0b670(type);
     }
-    if (mFieldB5E == 0) return this;
     return 0;
 }
 
@@ -418,12 +415,14 @@ extern float g_01582f2c;                 // 0x01582f2c
 extern Range_s00c0_2b10 g_01583330;      // 0x01583330
 void CreatureBase::FUN_00c02b10(float f)
 {
-    // Retail keeps the value on the x87 stack up to the call, which a double gives.
-    double v = f;
-    if (((unsigned char)(mGeneralFlags >> 9)) & 1) {
+    double v;
+    if (!(((unsigned char)(mGeneralFlags >> 9)) & 1)) {
+        v = f;
+    } else {
+        double x = g_01582f2c * (double)f;
         float lo = g_01583330.lo;
-        float hi = g_01583330.hi;
-        v = SseClamp((float)(g_01582f2c * v), lo, hi);
+        f = g_01583330.hi;
+        v = SseClamp((float)x, lo, f);
     }
     f_00c0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
 }

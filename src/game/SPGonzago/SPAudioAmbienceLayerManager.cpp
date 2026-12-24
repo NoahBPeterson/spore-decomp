@@ -22,6 +22,10 @@
 #include "SP/cObstacleManager.h"
 #include "SP/ScratchSlots.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/EAString.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cSPVector3;
 namespace SP {
@@ -42,6 +46,8 @@ struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
     void BeginUpdate();  // 0x00a35c00
     void ProcessTags(AmbienceTagList*, float);  // 0x00a35c40
     bool Init();  // 0x00a36570
+    void EndUpdate();  // 0x00a35d20
+    bool Shutdown();  // 0x00a35f70
 };
 struct cAmbienceLayerManager {  // defined below in this file
     bool SetupLayers();  // 0x00e9fca0
@@ -57,6 +63,7 @@ struct cAmbienceLayer_s00ed_4890 { char pad[0x20]; int field; void FUN_00ed4890(
 namespace EA {
 struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
+    void Stop();  // 0x0093a2e0
 }; }
 namespace EA { namespace Allocator {
 struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
@@ -66,9 +73,6 @@ namespace EA {
 struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
-struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
-    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
-};
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 namespace EA { namespace Messaging { class IHandler; } }
@@ -84,8 +88,6 @@ extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
 extern void* g_vtbl_01487150;
 extern void* g_vtbl_01487140;
 extern void* g_vtbl_0148713c;
-extern void* g_vtbl_013eb394;
-extern void* g_vtbl_013ef094;
 
 // ---- items of slice s00e9e290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -132,7 +134,6 @@ struct Config {
 };
 struct SubObj {
     void* a; void* b; void* c; void* d; void* e;
-    void dtor();                                     // 0x00e9ddc0
 };
 struct RespCurve {
     void*   mBegin;      // +0x00
@@ -147,7 +148,6 @@ struct FixedStr {
 };
 class cAmbLayer {
 public:
-    int       FUN_00e9db10(void* key);   // 0x00e9db10
     void*     mpVtbl;             // +0x00
     void*     mpVtbl4;            // +0x04
     void*     mpVtbl8;            // +0x08
@@ -194,8 +194,6 @@ public:
     uint32_t  mFlags;              // +0x7cc
 
     // methods of this class (declaration-only; call sites are masked relocs)
-    void FUN_00e9e220();                    // 0x00e9e220
-    void FUN_00e9dcc0(cAmbienceTag* t);     // 0x00e9dcc0
 
     // functions reconstructed in this slice
     bool Shutdown();
@@ -209,8 +207,6 @@ extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
 extern void* g_vtbl_01487150;
 extern void* g_vtbl_01487140;
 extern void* g_vtbl_0148713c;
-extern void* g_vtbl_013eb394;
-extern void* g_vtbl_013ef094;
 // ---- items of slice s00e9e290 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -290,9 +286,7 @@ struct cAmbienceLayerManager {
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
 extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
-void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
 struct Thiscall {
-    void  FUN_00e9e220();                        // 0x00e9e220
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
     void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
@@ -375,7 +369,7 @@ class AutoRefCount_s0054_3590 {
     operator T*() const { return mpObject; }
 };
 }
-struct Ctx40 {
+struct AtomParser_s00542980 {
     char mPad00[0x20];
     EA::AutoRefCount_s0054_3590<AtomDocument40> mpDocument;  // +0x20
     bool mbInDoc;                                 // +0x24
@@ -387,7 +381,7 @@ struct Ctx40 {
     void FUN_00543bd0(int* attrs);
     void FUN_00543bf0(int* attrs);
     void FUN_00543590(int* attrs);
-    void FUN_005439d0(int* attrs);
+    void StartCategory(int* attrs);
     void FUN_00543c10(int* attrs, int mode);
 };
 // ---- items of slice s00543590 end
@@ -450,7 +444,6 @@ struct cAmbienceTag_s00e9_ed80
     RwVector3  mPosition;                               // +0x08
     uint32_t    mInstanceId;                             // +0x14
 };
-extern cAmbienceTag_s00e9_ed80* g_freeTags;                         // [0x016c6a04]
 struct FixedAllocator
 {
 };
@@ -491,7 +484,6 @@ class cAmbienceLayer : public IHandler
 {
 public:
     float x, y, z;                                       // +0x04 sampled position
-    void Update();                                       // 0x00a35d20 (ret 0)
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
 class cAmbienceLayerManager_s00e9_ed80
@@ -535,17 +527,13 @@ public:
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
     bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
-    void  GenerateDynamicAmbienceTagsBegin();                                           // 0x00e9dd80
     void  RemoveDynamicTags();                                                          // 0x00e9ea40
-    bool  FUN_00e9dd20(uint32_t hash);                                                  // 0x00e9dd20
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
-    void  FUN_00e9e8f0(cAmbienceLayer** pos, cAmbienceLayer** pValue);                  // 0x00e9e8f0
 };
 struct IEff
 {
     virtual void* Get(uint32_t name, int zero);          // +0x8c (ret 8)
 };
-IEff* EffectsManagerPtr();                               // 0x0067ddd0
 struct IObject
 {
     virtual void Slot0();
@@ -615,17 +603,16 @@ struct SampleVec
 struct cObMgr_s00e9_f480 {
 };
 struct LARGE_INTEGER_T { __int64 QuadPart; };
-extern "C" int __stdcall QueryPerformanceCounter_(LARGE_INTEGER_T* p);   // kernel32
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER_T* p);   // kernel32
 struct EAStopwatch
 {
     uint8_t pad00[0x18];                                 // +0x00
     LARGE_INTEGER_T mDeadline;                           // +0x18 (QPC deadline)
     void ctor(int units, bool b);
-    void Destroy();                                      // 0x0093a2e0 (ret 0)
 };
 static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
 {
-    cAmbienceTag_s00e9_ed80* tag = g_freeTags;
+    cAmbienceTag_s00e9_ed80* tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
     while (tag == 0)
     {
         if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0))
@@ -633,11 +620,11 @@ static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
             tag = 0;
             break;
         }
-        tag = g_freeTags;
+        tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
     }
     if (tag != 0)
     {
-        g_freeTags = (cAmbienceTag_s00e9_ed80*)tag->mFlags;
+        gTagFreeListHead = (cAmbienceTag*)tag->mFlags;
         tag->mFlags = 0;
         tag->mType = 0;
         tag->mInstanceId = 0;
@@ -682,7 +669,6 @@ __forceinline Element12* DoAllocate(int n)
 // ---- items of slice s00e9e4f0 end
 
 // ---- items of slice s00e9e750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char eastl_gEmptyString16[];     // 0x01667bac
 static const float g_ambCurveConst = 10.0f;     // 0x01473c70
 float g_ambOriginX = 0.0f;              // 0x016c6964
 float g_ambOriginY = 0.0f;              // 0x016c6968
@@ -690,15 +676,15 @@ float g_ambOriginZ = 0.0f;              // 0x016c696c
 static const float g_ambFreqConst = 2.0f;            // 0x01470f1c
 typedef unsigned char u8;
 struct __declspec(novtable) AmbPrimaryBase {
-    virtual void p0();
-    virtual void p1();
+    virtual void p0() = 0;
+    virtual void p1() = 0;
 };
 struct AmbListenerBase {
-    virtual void l0();
-    virtual void l1();
+    virtual void l0() = 0;
+    virtual void l1() = 0;
 };
 struct AmbEventModifier {
-    virtual void e0();
+    virtual void e0() = 0;
     int  mZero;                         // +0x0c in the complete object
     AmbEventModifier() : mZero(0) {}
 };
@@ -736,15 +722,16 @@ inline void TagMap_s00e9_e750::reset() {
     mAnchor.mColor       = 0;           // kRBTreeColorRed
     mnSize               = 0;
 }
+extern wchar_t gEmptyString16[];
 struct FixedStr_s00e9_e750 {
     char* mBegin;                       // +0x00
     char* mEnd;                         // +0x04
     char* mCap;                         // +0x08
 
     FixedStr_s00e9_e750() {
-        mBegin = eastl_gEmptyString16;
-        mEnd = eastl_gEmptyString16;
-        mCap = eastl_gEmptyString16 + 1;
+        mBegin = ((char*)gEmptyString16);
+        mEnd = ((char*)gEmptyString16);
+        mCap = ((char*)gEmptyString16) + 1;
     }
 };
 struct AmbCurveParams {
@@ -836,7 +823,7 @@ struct cAmbienceLayer_s00e9_dd20                             // element of the +
     virtual void v05();
     int  GetGameMode();                           // 0x00a42730
     void Stop();                                  // 0x00a34eb0
-    bool Shutdown();                              // 0x00a35f70
+    bool Shutdown() { return ((SP::Audio::cAmbienceLayer*)this)->Shutdown(); }
 };
 struct cAmbienceObject_s00e9_dcc0                 // per-cube-face entry (direction at +0x08)
 {
@@ -893,8 +880,9 @@ struct cMessageServer_s00e9_da00 {
     virtual void v20();
     virtual void Subscribe(void* target, uint32_t id);   // +0x24 (ret 8)
 };
-cMessageServer_s00e9_da00* GetMessageServer_s00e9_df00();   // 0x00883860
-struct ResponseCurve_s00e9_da00 { float GetOutputValue(float in) const; };   // 0x00a1a110
+struct ResponseCurve_s00e9_da00 {                                          // EA::Audio::ResponseCurve
+    float GetOutputValue(float in) const { return ((const EA::Audio::ResponseCurve*)this)->GetOutputValue(in); }
+};
 class cAmbienceLayerManager_s00e9_da00 : public cMessageSource_s00e9_da00, public cAmbienceMessageHandler_s00e9_da00 {
 public:
     virtual void Enable(bool enabled);                    // +0x10 (0x00e9da00)
@@ -949,13 +937,14 @@ struct cAudioSystem_s00e9_de00 {
     virtual void v20();
     virtual cAmbienceLayerManager_s00e9_da00* GetAmbienceLayerManager();   // +0x24
 };
-cAudioSystem_s00e9_de00* AudioSystem_s00e9_de00();   // 0x0067cb00
-
 class cArguments_s00e9_de00 {
 public:
-    bool HasFlag(const char* name);                                    // 0x008380b0 (ret 4)
+    bool HasFlag(const char* name) { return ((EA::ArgScript::cArguments*)this)->HasFlag(name); }
     bool HasArgument(const char* name);                                // 0x00837ee0 (ret 4)
-    void** OptionArguments(const char* name, void* out, int a, int b);  // 0x00838130 (ret 0x10)
+    char const* const* OptionArguments(const char* name, int* count, int min, int max)
+    {
+        return ((EA::ArgScript::cArguments*)this)->OptionArguments(name, count, min, max);
+    }
 };
 class cCommandBase_s00e9_de00 {
 public:
@@ -989,8 +978,9 @@ struct cAutoRefSlot_s00e9_dfa0 {
     cPTypeParam_s00e9_dfa0* AsPPTypeParam(uint32_t typeId);  // 0x00a16f40 (ret 4)
 };
 struct cAudioParamPair_s00e9_dfa0 { void* mpFirst; void* mpSecond; void* mpThird; };
+struct PlanetModel_s00b7_ec40 { bool GetIsPlanetLoaded(); };  // defined in SPGonzago/SmallFunctions.cpp
 struct cPlanetModel_s00e9_dfa0 {
-    bool IsReady();                                                    // 0x00b7ec40
+    bool IsReady() { return ((PlanetModel_s00b7_ec40*)this)->GetIsPlanetLoaded(); }
     void DirectionToSurfacePosition(Vector3* out, const Vector3* dir);  // 0x00b815a0 (ret 8)
 };
 struct cAmbienceMessage_s00e9_dfa0 {                      // message payload
@@ -1011,7 +1001,6 @@ extern const uint32_t kAmbienceMsgIds[14];   // 0x01487100
 extern void* g_015a8b70;                     // audio parameter source handle
 extern void* g_015a8b6c;                     // audio parameter expected id
 extern void* g_015a8b74;                     // audio parameter source handle 2
-extern char sz_13ec47c[];                    // 0x013ec47c (shared empty string)
 // ---- items moved from slice s00e9d300 end (messaging)
 
 // ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
@@ -1042,7 +1031,6 @@ public:
 };
 typedef AutoRefCount_s00e9_e8f0<IUnknown32_s00e9_e8f0> value_type_s00e9_e8f0;
 extern "C" value_type_s00e9_e8f0* copy_backward_ref(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* destEnd);  // 0x00662870
-void __cdecl EAFree(void* p);                       // 0x00f47380
 inline value_type_s00e9_e8f0* MoveElements_s00e9_e8f0(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* dest)
 {
     return (value_type_s00e9_e8f0*)memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
@@ -1071,15 +1059,17 @@ struct TagString_s0054_39d0 {
     TagString_s0054_39d0(const wchar_t* p, const Alloc& a = Alloc());      // 0x0041df50
     ~TagString_s0054_39d0();                                               // 0x004237d0
 };
-struct TagListView_s0054_39d0 {
-    void push_back(const TagString_s0054_39d0& v);                         // 0x00546a60
-};
+// defined in SPBake/_at_00540000.cpp
+namespace s00547e90 { struct WStr_547e90; }
+namespace s00546160 {
+struct WStrVec_547e90 { void push_back(const s00547e90::WStr_547e90& value); };     // 0x00546a60
+}
 
 // @ 0x005439d0
 // Atom <category>: reads the term and scheme attributes, then files the term by the scheme's hash, as a tag
 // string or as a hexadecimal id. The local names give retail's stack slots: the unoptimized build orders
 // locals by a hash of their names.
-void Ctx40::FUN_005439d0(int* attrs)
+void AtomParser_s00542980::StartCategory(int* attrs)
 {
     if (mpCurEntry != 0) {
         const wchar_t** p = (const wchar_t**)attrs;
@@ -1099,7 +1089,7 @@ void Ctx40::FUN_005439d0(int* attrs)
         ScratchSlots<8>();
         switch (nScheme) {
         case 0x326cb657:
-            ((TagListView_s0054_39d0*)&mpCurEntry->mTags)->push_back(TagString_s0054_39d0(pszTerm));
+            ((s00546160::WStrVec_547e90*)&mpCurEntry->mTags)->push_back(*(const s00547e90::WStr_547e90*)&TagString_s0054_39d0(pszTerm));
             break;
         case 0x9a5acf10:
             mpCurEntry->mUintList.push_back(wcstoul(pszTerm, 0, 0x10));
@@ -1124,10 +1114,11 @@ float cAmbienceLayerManager_s00e9_da00::GetAmbientSphereRadius()
 {
     return mRadiusCurve.GetOutputValue(mfSampleRadius);
 }
+extern "C" char g_13ec47c[];
 
 // returns the shared empty string at 0x013ec47c (mov eax, imm32; ret 4)
 // @ 0x00e9da40
-const char* __stdcall FUN_00e9da40(int) { return sz_13ec47c; }
+const char* __stdcall FUN_00e9da40(int) { return g_13ec47c; }
 
 // @ 0x00e9da50
 void cAmbienceLayerManager_s00e9_da00::SetSamplePosition(const Vector3* p)
@@ -1187,7 +1178,7 @@ int cAmbienceLayerManager_s00e9_db10::GetCubeFace(const Vector3* dir)
 }
 
 // @ 0x00e9dcc0
-bool cAmbienceLayerManager_s00e9_db10::RemoveObject(cAmbienceObject_s00e9_dcc0* obj)
+__declspec(noinline) bool cAmbienceLayerManager_s00e9_db10::RemoveObject(cAmbienceObject_s00e9_dcc0* obj)
 {
     if (obj == 0)
         return false;
@@ -1206,7 +1197,7 @@ bool cAmbienceLayerManager_s00e9_db10::RemoveObject(cAmbienceObject_s00e9_dcc0* 
 }
 
 // @ 0x00e9dd20
-cAmbienceLayer_s00e9_dd20* cAmbienceLayerManager_s00e9_db10::FindLayerForMode(int mode)
+__declspec(noinline) cAmbienceLayer_s00e9_dd20* cAmbienceLayerManager_s00e9_db10::FindLayerForMode(int mode)
 {
     cAmbienceLayer_s00e9_dd20** end = mLayersEnd;
     for (cAmbienceLayer_s00e9_dd20** it = mLayersBegin; it != end; ++it)
@@ -1219,7 +1210,7 @@ cAmbienceLayer_s00e9_dd20* cAmbienceLayerManager_s00e9_db10::FindLayerForMode(in
 }
 
 // @ 0x00e9dd80
-void cAmbienceLayerManager_s00e9_db10::GenerateDynamicAmbienceTagsBegin()
+__declspec(noinline) void cAmbienceLayerManager_s00e9_db10::GenerateDynamicAmbienceTagsBegin()
 {
     cAmbienceTag_s00e9_dd80** it = mTagArrayBegin;
     cAmbienceTag_s00e9_dd80** end = mTagArrayEnd;
@@ -1234,7 +1225,7 @@ void cAmbienceLayerManager_s00e9_db10::GenerateDynamicAmbienceTagsBegin()
 }
 
 // @ 0x00e9ddc0
-void cLayerVector_s00e9_ddc0::ClearAndFree()
+__declspec(noinline) void cLayerVector_s00e9_ddc0::ClearAndFree()
 {
     cAmbienceLayer_s00e9_dd20** end = mpEnd;
     for (cAmbienceLayer_s00e9_dd20** it = mpBegin; it < end; ++it)
@@ -1255,25 +1246,25 @@ void cAmbienceCheat_s00e9_de00::Execute(cArguments_s00e9_de00* args)
 
     if (a->HasFlag("dbg"))
     {
-        cAmbienceLayerManager_s00e9_da00* mgr = AudioSystem_s00e9_de00()->GetAmbienceLayerManager();
+        cAmbienceLayerManager_s00e9_da00* mgr = ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager();
         mgr->mbDebugDraw = !mgr->mbDebugDraw;
         return;
     }
 
     if (a->HasArgument("dbglayer"))
     {
-        cArguments_s00e9_de00* out;
-        const char* text = *(const char**)a->OptionArguments("dbglayer", &out, 1, 0x7fffffff);
+        int count;
+        const char* text = *a->OptionArguments("dbglayer", &count, 1, 0x7fffffff);
         uint32_t key = EA::Hash::FNV1_String8(text, 0x811c9dc5, 1);
-        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->StopLayerForMode(key);
+        ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager()->StopLayerForMode(key);
         return;
     }
 
     if (a->HasArgument("enable"))
-        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->Enable(true);
+        ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager()->Enable(true);
 
     if (a->HasArgument("disable"))
-        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->Enable(false);
+        ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager()->Enable(false);
 }
 
 // @ 0x00e9df00
@@ -1282,7 +1273,7 @@ bool cAmbienceLayerManager_s00e9_da00::Startup()
     OnStartup();
 
     cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
-    cMessageServer_s00e9_da00* server = GetMessageServer_s00e9_df00();
+    cMessageServer_s00e9_da00* server = (cMessageServer_s00e9_da00 *)EA::Messaging::GetServer();
 
     mpMsgServer = server;
     mpMsgTarget = target;
@@ -1418,7 +1409,7 @@ bool cAmbienceMessageHandler_s00e9_da00::HandleMessage(uint32_t msgId, void* msg
 }
 
 // @ 0x00e9e220
-void cAmbienceLayerManager_s00e9_db10::DestroyLayers()
+__declspec(noinline) void cAmbienceLayerManager_s00e9_db10::DestroyLayers()
 {
     while (mLayersBegin != mLayersEnd)
     {
@@ -1448,7 +1439,7 @@ bool cAmbLayer::Shutdown()
         mpAutoMsgHandler = 0;
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mAutoMsg18, (unsigned int const*)mAutoMsg1c, mAutoMsg20, mAutoMsg24);
     }
-    FUN_00e9e220();
+    ((cAmbienceLayerManager_s00e9_db10*)this)->DestroyLayers();
     return false;
 }
 
@@ -1461,7 +1452,7 @@ bool cAmbLayer::RemoveTag(uint tag)
     if (t == 0) {
         return false;
     }
-    FUN_00e9dcc0(t);
+    ((cAmbienceLayerManager_s00e9_db10*)this)->RemoveObject((cAmbienceObject_s00e9_dcc0*)t);
     t->mpVtbl = gTagFreeListHead;
     gTagFreeListHead = t;
     return true;
@@ -1482,6 +1473,8 @@ void cAmbLayer::DestroyCubeMap()
         mMapBegin[i] = 0;
     }
 }
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* g_13eb394[];
 
 // @ 0x00e9e3a0
 void cAmbLayer::Destroy()
@@ -1498,7 +1491,7 @@ void cAmbLayer::Destroy()
         operator delete[](mCurveA.mBegin);
     if (mpC4 != 0)
         operator delete[](mpC4);
-    mSubB0.dtor();
+    ((cLayerVector_s00e9_ddc0*)&mSubB0)->ClearAndFree();
     mIdToTagMap.Destroy();
     if (mDynTagsBegin != 0)
         operator delete[](mDynTagsBegin);
@@ -1515,9 +1508,9 @@ void cAmbLayer::Destroy()
     }
     if (mpConfiguration != 0)
         mpConfiguration->Release();
-    mpVtbl4 = &g_vtbl_013eb394;
+    mpVtbl4 = &g_13eb394;
     _ReadWriteBarrier();
-    mpVtbl8 = &g_vtbl_013ef094;
+    mpVtbl8 = &(*(void**)&kRefCountBaseVtbl);
 }
 
 // @ 0x00e9e4f0
@@ -1657,7 +1650,7 @@ cAmbienceLayerManager_s00e9_e750::cAmbienceLayerManager_s00e9_e750()
       m7d0(0) {}
 
 // @ 0x00e9e8f0
-void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value)
+__declspec(noinline) void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value)
 {
     if (mpEnd != mpCapacity) {
         const value_type_s00e9_e8f0* pValue = &value;
@@ -1677,7 +1670,7 @@ void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const 
         ::new (pNewEnd) value_type_s00e9_e8f0(value);
         pNewEnd = MoveElements_s00e9_e8f0(position, mpEnd, ++pNewEnd);
         if (mpBegin)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1692,7 +1685,7 @@ bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
     if (pc == 0) {
         return false;
     }
-    int idx = FUN_00e9db10(&pc->mKey8);
+    int idx = ((cAmbienceLayerManager_s00e9_db10*)this)->GetCubeFace((const Vector3*)&pc->mKey8);
     InnerVec* v = mMapBegin[idx];
     void** it = v->mpBegin;
     int n = (int)(v->mpEnd - it);
@@ -1753,10 +1746,10 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         return;
     }
 
-    IObject* pObj = (IObject*)EffectsManagerPtr()->Get(0x2c9c762, 0);
+    IObject* pObj = (IObject*)((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0);
     if (pObj)
         pObj->Slot0();
-    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)EffectsManagerPtr()->Get(0x1c8a626, 0);
+    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0);
     if (pLayerProxy)
         pLayerProxy->v00();
 
@@ -1767,7 +1760,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
     {
         LARGE_INTEGER_T now;
-        QueryPerformanceCounter_(&now);
+        QueryPerformanceCounter(&now);
         __int64 remaining = stopwatch.mDeadline.QuadPart - now.QuadPart;
         if (remaining < 0)
             break;
@@ -1842,7 +1835,7 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
                     mfRingRadius = a;
                     mfRingStep = b;
                     SamplePointsRebuild();
-                    GenerateDynamicAmbienceTagsBegin();
+                    ((cAmbienceLayerManager_s00e9_db10*)this)->GenerateDynamicAmbienceTagsBegin();
                     mPhase = 1;
                 }
                 break;
@@ -1873,10 +1866,10 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
                     ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mAmbientViewTags), dt);
                 if (mDynamicViewTags.mpBegin != mDynamicViewTags.mpEnd)
                     ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mDynamicViewTags), dt);
-                pLayer->Update();
+                ((SP::Audio::cAmbienceLayer*)pLayer)->EndUpdate();
             }
         }
-        stopwatch.Destroy();
+        ((EA::Stopwatch*)&stopwatch)->Stop();
         mbDirty = 0;
     }
 }
@@ -1907,7 +1900,7 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
 bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 {
     uint32_t hash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    if (FUN_00e9dd20(hash))
+    if (((cAmbienceLayerManager_s00e9_db10*)this)->FindLayerForMode(hash))
         return false;
 
     cAmbienceLayer* pLayer = 0;
@@ -1937,7 +1930,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
     }
     else
     {
-        FUN_00e9e8f0(mLayers.mpEnd, &pLayer);
+        ((RefVector_s00e9_e8f0*)&mLayers)->DoInsertValue((value_type_s00e9_e8f0*)mLayers.mpEnd, *(value_type_s00e9_e8f0*)&pLayer);
     }
     float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer)->FUN_00a34ed0();
     if (mfMaxLayerDistance < distance)
@@ -1975,7 +1968,7 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
 bool SP::Audio::cAmbienceLayerManager::SetupLayers()
 {
     ::cAmbienceLayerManager* self = (::cAmbienceLayerManager*)this;
-    ((Thiscall*)self)->FUN_00e9e220();
+    ((cAmbienceLayerManager_s00e9_db10*)self)->DestroyLayers();
     AmbConfig c;
     self->mpConfiguration->Slot1c(0xc49b97a3, (void**)&c);
     bool dynamic = (c.mFlags & 0x30) != 0;
@@ -1989,7 +1982,7 @@ bool SP::Audio::cAmbienceLayerManager::SetupLayers()
     int count = dynamic ? (int)(uintptr_t)c.mpEnd : (c.mCount != 0 ? 1 : 0);
     for (int i = 0; i < count; ++i) {
         void* tmp = 0;
-        void* s = EA_ConvertToString8(&tmp, (const int*)iter);
+        void* s = EA::ConvertToString8((eastl::string8*)&tmp, *(const eastl::string16*)iter);
         ((cAmbienceLayerManager_s00e9_ed80*)self)->FUN_00e9faa0((char const*)(*(void**)s));
         if (tmp)
             operator delete[](tmp);
@@ -2014,8 +2007,8 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     self->mNumCells = 10;
     cfg->Slot28(gPropId015a8b78, &self->mNumCells);
     self->mpConfiguration->Slot30(0xf5a18499, (void**)&self->mItSamplePts);
-    ((ResponseCurve_s00a1_a590*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
-    ((ResponseCurve_s00a1_a590*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
+    ((EA::Audio::ResponseCurve*)(void*)self->mCurveA)->InitFromConfiguration((EA::Audio::IConfiguration*)self->mpConfiguration, 0xdc079eb6);
+    ((EA::Audio::ResponseCurve*)(void*)self->mCurveB)->InitFromConfiguration((EA::Audio::IConfiguration*)self->mpConfiguration, 0x2f826725);
     ((cAmbienceLayerManager_s00e9_ed80*)self)->ResetCubeMap();
     ((SP::Audio::cAmbienceLayerManager*)self)->SetupLayers();
     return 1;
@@ -2024,3 +2017,5 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
 // globals this file uses, with the values the game starts with
 uint32_t gAmbCheatArg = 0x626d61u;  // 0x01487138
 cAmbienceTag* gTagFreeListHead = 0;  // 0x016c6a04
+const wchar_t* gAttrTerm2 = L"term";     // 0x013f3978
+const wchar_t* gAttrScheme = L"scheme";  // 0x013f397c

@@ -3,6 +3,9 @@
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cCombatant.h"
+struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
+namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
+extern char g_cityNounTypeId[];
 struct H_01029b50 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x01029b50
 };
@@ -42,13 +45,14 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 // unnamed retail callees and globals (address in the comment)
 struct VObj;  // forward declaration (full stand-in below)
 struct cLogHolder;  // forward declaration for the noun-filter callback
-extern char g_18c43e8[];    // [0x018c43e8] game-data selection key
-extern char g_00cd7d10[];   // [0x00cd7d10] game-data selector
+
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
 extern "C" void Fn_00d3d420(cLogHolder*) throw(...);  // 0x00d3d420 noun-filter callback (C linkage)
-extern char g_00acdff0[];   // [0x00acdff0] game-data selector
-extern "C" bool FUN_00b1e500(VObj*, int);  // 0x00b1e500 noun-filter callback (C linkage)
+
+
 extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
-extern void* g_vtbl_cContentValidation;  // [0x013ec458]
+extern "C" char g_13ec458[];              // [0x013ec458] content validation base vtable
 
 // Local stand-in types for the retail classes this module pokes at.
 struct VObj { void** vt; };
@@ -68,11 +72,8 @@ struct CTribe {
     CNoun120** mAgents;                     // +0x354
     CNoun120** mAgentsEnd;                  // +0x358
 
-    int** __thiscall GetMembers();          // 0x00c8e810
 };
 struct cGonzagoTimer : SP::cSPTimer {  // real timer base; retail dtor at 0x00b638b0
-    void __thiscall ctor();                    // 0x00b63890
-    void __thiscall dtor();                    // 0x00b638b0
     char pad[0x20];                            // retail size 0x40
 };
 struct cColonySimulator {
@@ -96,17 +97,15 @@ struct CCityGrow {
     int    mCount354;                    // +0x354
     int    mCount358;                    // +0x358
 
-    int  __thiscall FUN_00bd8110();      // 0x00bd8110
     void __thiscall FUN_00be2070(int a, int b); // 0x00be2070
     void __thiscall FUN_00be5130(int v); // 0x00be5130
     void* __thiscall FUN_00bd7f30_00bd7e20(int v);  // 0x00bd7ef0 caller spelling
     bool __thiscall FUN_00bdb470(int v); // 0x00bdb470
 };
 extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int);  // 0x00bd7f30 real definer (_at_00bd70b0_b.cpp)
-void __cdecl FUN_00bd8110(void);  // 0x00bd8110 real definer (_at_00bd70b0_b.cpp), C++ linkage
+class Ext { public: int V_bd8110(); };  // 0x00bd8110, defined in _at_00bd70b0_b.cpp
 // Linker aliases: keep the thiscall call shapes and forward to the real C definer functions.
 void* __thiscall CCityGrow::FUN_00bd7f30_00bd7e20(int v) { ::FUN_00bd7f30_00bd7e20(v); return 0; }
-int __thiscall CCityGrow::FUN_00bd8110() { ::FUN_00bd8110(); return 0; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480 real definer (SPGonzagoAccessor.cpp)
 namespace SP { void* __stdcall CastingManager(void* city, int flag); }  // 0x00b3d480 caller spelling
 // Linker alias: the accessor defines SP::CastingManager() (0 args, cdecl); this module calls the
@@ -150,7 +149,7 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
 {
     m04 = 0;
     mpVtbl = &g_vtbl_cColonySimulator;
-    mTimer.ctor();
+    ((SP::cGonzagoTimer*)&mTimer)->SP::cGonzagoTimer::cGonzagoTimer();
     ((SP::cSPTimer*)&mTimer)->Start();
     return this;
 }
@@ -158,7 +157,7 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
 // @ 0x00ff5410
 void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6)
 {
-    int** members = (int**)param_1->GetMembers();
+    int** members = (int**)((City_s00c8_e810*)param_1)->GetMembers();
     int n = (int)(members[1] - members[0]);
     for (int i = 0; i < n; ++i) {
         CNoun120* m = (CNoun120*)((int*)members[0])[i];
@@ -194,7 +193,7 @@ int __cdecl SP_DetermineCityGrowth(CCityGrow* param_1, int* param_2)
     int growth = 0;
     if (param_1 != 0) {
         char isFull = ((FnVp0c)((VObj*)&param_1->mpCombatVtbl)->vt[0x58 / 4])(&param_1->mpCombatVtbl);
-        int level = param_1->FUN_00bd8110();
+        int level = ((Ext*)param_1)->V_bd8110();
 
         int homes = 0, entertainment = 0, factories = 0, turrets = 0, other = 0;
         FUN_00ff5410((CTribe*)param_1, &homes, &entertainment, &factories, &turrets, &other);
@@ -282,8 +281,8 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
 void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
 {
     mpVtbl = &g_vtbl_cColonySimulator;
-    mTimer.dtor();
-    mpVtbl = &g_vtbl_cContentValidation;
+    ((SP::cGonzagoTimer*)&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer();
+    mpVtbl = g_13ec458;
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -293,8 +292,8 @@ void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
 void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 {
     CNounManagerB* nm = (CNounManagerB*)SP::NounManager();
-    int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, (void*)Fn_00d3d420, g_00acdff0,
-                                               (void*)FUN_00b1e500, g_18c43e8);
+    int* vecBase = (int*)nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, FUN_00acdff0,
+                                               (void*)IsGameDataType, g_cityNounTypeId);
     int* vec = vecBase + 1;
 
     CCombatTuning* tuning = (CCombatTuning*)GetSpaceCombatTuning();

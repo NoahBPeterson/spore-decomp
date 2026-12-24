@@ -5,4 +5,4 @@
 ../src/game/UTFSpore_Win32/pngset.cpp  _png_set_oFFs  00876430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngset.cpp  _png_set_pHYs  00876640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngset.cpp  _FUN_00876730  00876730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/pngset.cpp  _FUN_00876b00  00876b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngset.cpp  _png_set_tIME  00876b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

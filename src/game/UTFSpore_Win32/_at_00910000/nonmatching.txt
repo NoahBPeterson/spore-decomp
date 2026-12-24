@@ -2,7 +2,6 @@
 00917600 308 LerpColor: complete + equivalent. The four per-byte lerps (b-a)*t+a are all there, each masked to 0xff and re-assembled with the shifts/ANDs of the original (and the alpha byte shifted in unmasked, as the original does). Residual is only that cl keeps the intermediates in registers where the original re-reads esp slots, so 314 bytes vs 182. difftest PASS (400 valid inputs, 100.0% coverage). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 009176c0 124 logic: LerpSpriteRect stored the integer LerpColor result through a float conversion; retail stores the raw dword (mov [esi+8],eax). Fixed to store the integer bits. Residual is register allocation and the SSE instruction order (retail is single-precision SSE). fix1: quick check DIFFERS (memory pool @40020004) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 0091d830 130 GetAddressInfo: SymGetLineFromAddr64/SymGetSymFromAddr64 local struct layout differs flags: /O2 /MD /Gy /EHsc /TP /GS-
-0091ffd0 127 filetime delta via allmul/aulldiv; 64-bit scheduling differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 009177b0 1122 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00917ac0 990 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00917d70 0 other: moved from match/slices/s009177b0/s009177b0.cpp

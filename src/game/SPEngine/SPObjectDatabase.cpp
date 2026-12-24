@@ -36,6 +36,7 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct Node00d0c930;
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
@@ -93,7 +94,7 @@ struct Holder {
     void* mReserved8;
     void* p0c;              // +0xc
     void* p10;              // +0x10
-    bool reset();
+    bool Reset();
     bool valid();
     void conditional(int, int);
 };
@@ -104,12 +105,12 @@ struct C830 {
     void* p0c;              // +0xc
     void f(int a, int b);
 };
-struct Holder8 {
+struct HeldBase {
     void* mVtbl;
     void* p4;               // +4
     void* p8;               // +8
     unsigned char flag;     // +0xc
-    bool reset();
+    bool Reset();
     bool valid();
 };
 struct C950 { void emit(void*); };
@@ -154,12 +155,12 @@ struct C_e040 {
     VP p0; VP p4; VP p8;
     unsigned char flag; char mAlign0[3];
     VP p10; VP p14; VP p18;
-    C_e040* ctor();
+    C_e040* Ctor();
 };
-struct C_e210 {
+struct ValidationHolder {
     VP p0; VP p4; VP p8; VP p0c; VP p10;
     unsigned char flag; char mAlign0[3];
-    C_e210* ctor();
+    ValidationHolder* Ctor();
 };
 struct Cdf20 {
     void* mVtbl;
@@ -170,10 +171,10 @@ struct Cdf20 {
     float f20;              // +0x20
     bool begin(char flag);
 };
-struct cObjectDatabaseBase0 { virtual void Slot0(); ~cObjectDatabaseBase0() {} };
-struct cObjectDatabaseBase1 { virtual void Slot0(); ~cObjectDatabaseBase1() {} };
-struct cObjectDatabaseBase2 { virtual void Slot0(); VP mReservedC; ~cObjectDatabaseBase2() {} };
-struct cObjectDatabaseBase3 { virtual void Slot0(); VP mReserved14; };
+struct cObjectDatabaseBase0 { virtual void Slot0() = 0; ~cObjectDatabaseBase0() {} };
+struct cObjectDatabaseBase1 { virtual void Slot0() = 0; ~cObjectDatabaseBase1() {} };
+struct cObjectDatabaseBase2 { virtual void Slot0() = 0; VP mReservedC; ~cObjectDatabaseBase2() {} };
+struct cObjectDatabaseBase3 { virtual void Slot0() = 0; VP mReserved14; };
 struct IObjectDatabaseRel { virtual void Slot0(); virtual void Release(); };
 struct cObjectDatabaseOwnerRef {
     char* mp;
@@ -333,7 +334,7 @@ struct Tree {
     unsigned int mnSize;    // +0x14
     int mAllocator;         // +0x18
     RBNode* AllocA(P550* src);
-    RBNode* CopyA(RBNode* pNode, RBNode* pParent);
+    RBNode* CloneTree(RBNode* pNode, RBNode* pParent);
     RBNode* AllocB(P_ecc0* src);
     RBNode* CopyB(RBNode* pNode, RBNode* pParent);
     void Nuke(RBNode* pNode);
@@ -360,10 +361,10 @@ struct CComSer {
     void* p54;              // +0x54
     void* p58;              // +0x58
     void* p5c;              // +0x5c
-    void reset();
+    void Reset();
 };
-struct CComSerBase0 { virtual void Slot0(); int mRefCount; ~CComSerBase0() {} };
-struct CComSerBase8 { virtual void Slot0(); unsigned char flag_c; char mAlign0[3]; ~CComSerBase8() {} };
+struct CComSerBase0 { virtual void Slot0() = 0; int mRefCount; ~CComSerBase0() {} };
+struct CComSerBase8 { virtual void Slot0() = 0; unsigned char flag_c; char mAlign0[3]; ~CComSerBase8() {} };
 struct CComSerTree {
     void* mCompare;         // +0
     RBNode* mpNodeLeft;     // +4
@@ -390,7 +391,7 @@ struct CComSerObj : CComSerBase0, CComSerBase8 {
 struct F940 { bool f(); };
 bool F940::f()
 {
-    reinterpret_cast<CComSer*>(reinterpret_cast<char*>(this) - 8)->reset();
+    reinterpret_cast<CComSer*>(reinterpret_cast<char*>(this) - 8)->Reset();
     return true;
 }
 struct F_e9e0 { int f(char* a, int b, int c); };
@@ -762,7 +763,7 @@ int EA::ResourceMan::Database::GetRefCount()
 }
 
 // @ 0x0069d480
-bool Holder::reset()
+bool Holder::Reset()
 {
     if (p10 && p0c)
         ((void(__thiscall*)(void*))(*(void***)p0c)[0x24 / 4])(p0c);
@@ -884,7 +885,7 @@ void C830::f(int a, int b)
 }
 
 // @ 0x0069d8e0
-bool Holder8::reset()
+bool HeldBase::Reset()
 {
     if (p8 && p4)
         ((void(__thiscall*)(void*))(*(void***)p4)[0x24 / 4])(p4);
@@ -902,7 +903,7 @@ bool Holder8::reset()
 }
 
 // @ 0x0069d930
-bool Holder8::valid()
+bool HeldBase::valid()
 {
     return p4 != 0 && p8 != 0;
 }
@@ -1100,7 +1101,7 @@ bool Cdfc0::bind(void* p, int)
 }
 
 // @ 0x0069e040
-C_e040* C_e040::ctor()
+C_e040* C_e040::Ctor()
 {
     p4 = 0;
     p8 = g_vtbl_1408550;
@@ -1152,7 +1153,7 @@ char S_e170::create(void* p, void** pp, int x)
 }
 
 // @ 0x0069e210
-C_e210* C_e210::ctor()
+ValidationHolder* ValidationHolder::Ctor()
 {
     p4 = 0;
     p8 = g_vtbl_14085f0;
@@ -1191,7 +1192,6 @@ bool S_e260::bind(Held* p, int a, char b)
 
 // ---- items moved from slice s0069e3a0: cObjDB stream/key members begin
 typedef void (__thiscall *VFn0)(void*);
-extern "C" void* operator_new6(unsigned size, const char* name, int, int, int, int);
 extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct ReleaseGuard {
     void* p;
@@ -1272,7 +1272,7 @@ struct cObjDB {
 bool cObjDB::OpenIStream(int a, void** out)
 {
     *out = 0;
-    IStreamObj_0069e3a0* p = new (operator_new6(0x1c, "App", 0, 0, 0, 0)) IStreamObj_0069e3a0;
+    IStreamObj_0069e3a0* p = new (operator new[](0x1c, "App", 0, 0, 0, 0)) IStreamObj_0069e3a0;
     ReleaseGuard g(p);
     IStreamSub_0069e3a0* sub = (IStreamSub_0069e3a0*)&p->vt8;
     if (sub->Open(this, a)) {
@@ -1286,7 +1286,7 @@ bool cObjDB::OpenIStream(int a, void** out)
 bool cObjDB::OpenOStream(int a, void** out, int b)
 {
     *out = 0;
-    OStreamObj_0069e470* p = new (operator_new6(0x18, "App", 0, 0, 0, 0)) OStreamObj_0069e470;
+    OStreamObj_0069e470* p = new (operator new[](0x18, "App", 0, 0, 0, 0)) OStreamObj_0069e470;
     ReleaseGuard g(p);
     OStreamSub_0069e470* sub = (OStreamSub_0069e470*)&p->vt8;
     if (sub->Open(this, a, b)) {
@@ -1326,7 +1326,7 @@ RBNode* Tree::AllocA(P550* src)
 }
 
 // @ 0x0069e6c0
-RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
+RBNode* Tree::CloneTree(RBNode* pNode, RBNode* pParent)
 {
     RBNode* pNew = AllocA((P550*)((char*)pNode + 0x10));
     pNew->mpNodeLeft = 0;
@@ -1334,7 +1334,7 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
     pNew->mpNodeParent = pParent;
     pNew->mColor = pNode->mColor;
     if (pNode->mpNodeLeft)
-        pNew->mpNodeLeft = CopyA(pNode->mpNodeLeft, pNew);
+        pNew->mpNodeLeft = CloneTree(pNode->mpNodeLeft, pNew);
     RBNode* pPrev = pNew;
     for (RBNode* p = pNode->mpNodeRight; p; p = p->mpNodeRight) {
         RBNode* pNodeNew = AllocA((P550*)((char*)p + 0x10));
@@ -1344,7 +1344,7 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
         pNodeNew->mColor = p->mColor;
         pPrev->mpNodeRight = pNodeNew;
         if (p->mpNodeLeft)
-            pNodeNew->mpNodeLeft = CopyA(p->mpNodeLeft, pNodeNew);
+            pNodeNew->mpNodeLeft = CloneTree(p->mpNodeLeft, pNodeNew);
         pPrev = pNodeNew;
     }
     return pNew;
@@ -1522,13 +1522,12 @@ template <class R, class A, class B> static inline R VCall2_0069f1d0(void* o, in
 #define VC1(R, A, o, s, a)       VCall1_0069f1d0<R, A>(o, s, a)
 #define VC2(R, A, B, o, s, a, b) VCall2_0069f1d0<R, A, B>(o, s, a, b)
 
-extern "C" void FUN_0093a780(void* io, void* p, int n, int f);
 
 struct SRef_0069f1d0 {   // intrusive ref: AddRef = vslot 0, Release = vslot 1
     void* p;
     SRef_0069f1d0() : p(0) {}
     ~SRef_0069f1d0() { if (p) VC0(void, p, 1); }
-    void reset() { if (p) { void* o = p; p = 0; VC0(void, o, 1); } }
+    void Reset() { if (p) { void* o = p; p = 0; VC0(void, o, 1); } }
 };
 struct Key3_0069f1d0 { unsigned a, b, c; };
 struct RBNode_0069f1d0 { RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3]; };
@@ -1568,7 +1567,7 @@ struct LoadSerializer_0069f1d0 {
 };
 static inline void ReadI32_0069f1d0(void* stream, void* dst)
 {
-    FUN_0093a780(VC0(void*, VC0(void*, stream, 8), 6), dst, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)(VC0(void*, VC0(void*, stream, 8), 6)), (int32_t *)dst, 1, 0);
 }
 
 // @ 0x0069f1d0
@@ -1616,7 +1615,7 @@ bool CS8_0069f1d0::LoadClassObjects(void* progress)
                         unsigned classID = *(unsigned*)((char*)it + 0x10);
                         k2.b = classID;
                         void* d = db;
-                        s2.reset();
+                        s2.Reset();
                         if (VC2(char, Key3_0069f1d0*, void**, d, 6, &k2, &s2.p)) {
                             VC1(void, void*, s2.p, 16, progress);
                             void* x2 = VC0(void*, s2.p, 8);
@@ -1685,7 +1684,7 @@ bool CS8_0069f1d0::LoadClassObjects(void* progress)
 // ---- items moved from slice s0069e3a0: LoadClassObjects end
 
 // @ 0x0069f160
-void CComSer::reset()
+void CComSer::Reset()
 {
     flag_c = 0;
     mTree1.Clear();
@@ -1740,7 +1739,7 @@ CComSerCtor_69f840::CComSerCtor_69f840(IUnk* param)
       mbClassObjectsLoaded(false),
       mbClassObjectsSaved(false)
 {
-    reinterpret_cast<CComSer*>(this)->reset();
+    reinterpret_cast<CComSer*>(this)->Reset();
     mpDatabase.Assign(param);
 }
 
@@ -1773,11 +1772,11 @@ ClassInfo& ClassMap::Subscript(const uint32_t& key)
 }
 
 struct DatabaseInterface_0069fa60 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~DatabaseInterface_0069fa60();
 };
 struct UnknownInterface_0069fa60 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RefCounted_0069fa60 {
     virtual void AddRef();   // +0x00
@@ -1791,13 +1790,13 @@ struct AtomicInt_0069fa60 {
 };
 struct AtomicRefCounted_0069fa60 : UnknownInterface_0069fa60, RefCounted_0069fa60 {
     AtomicInt_0069fa60 mnRefCount;   // +0x08
-    virtual void Slot0();
-    virtual void AddRef();
+    virtual void Slot0() = 0;
+    virtual void AddRef() = 0;
     AtomicRefCounted_0069fa60() : mnRefCount(0) {}
     ~AtomicRefCounted_0069fa60();
 };
 struct SimpleRefCounted_0069fa60 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     int mnRefCount;   // +0x04
     SimpleRefCounted_0069fa60() : mnRefCount(0) {}
     ~SimpleRefCounted_0069fa60();
@@ -1846,8 +1845,8 @@ struct ObjectDatabase_0069fa60 : DatabaseInterface_0069fa60, AtomicRefCounted_00
     Ref_0069fa60<SourceDatabase_0069fa60> mpDatabase;   // +0x18
     Ref_0069fa60<SerializerInterface_0069fa60> mpCOMSerializer;   // +0x1c
     float mfPercentageCompletion0To100;   // +0x20
-    virtual void Slot0();
-    virtual void AddRef();
+    virtual void Slot0() = 0;
+    virtual void AddRef() = 0;
     ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);
 };
 // @ 0x0069fa60

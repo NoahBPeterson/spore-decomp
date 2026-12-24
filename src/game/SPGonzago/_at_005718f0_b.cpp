@@ -23,7 +23,6 @@ using EA::UTFWin::ISerializer;
 
 
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x42dee0
-void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
 
 struct Key12 {
     uint32_t mA;
@@ -61,7 +60,7 @@ struct KeyVector {
     }
     inline void deallocate(void* p, uint32_t n) {
         void* q = p;
-        AllocatorDeallocate(q);
+        operator delete[](q);
     }
     inline void DoFree(Key12* p, uint32_t n) {
         if (p)
@@ -97,7 +96,7 @@ struct ArrayAllocator {
 
 void ArrayAllocator::deallocate(void* p, uint32_t n)
 {
-    AllocatorDeallocate(p);
+    operator delete[](p);
 }
 
 struct Block36 { uint32_t mData[9]; };

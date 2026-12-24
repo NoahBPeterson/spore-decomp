@@ -23,6 +23,8 @@
 #include "Spui/SPUIHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPUILayoutManager.h"
+unsigned int ColorRGBAToU32(float const *);
+unsigned int ColorRGBToU32(float const *);
 using SP::cPropertyList;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -248,7 +250,7 @@ public:
     void SetExpansionArea(int flag);           // 0x005a4990
     void AddTooltip(uint32_t id);              // 0x005a4680
     cSPColorRGB_s005a_5ec0 GetExpansionColor(cSPColorRGB_s005a_5ec0 base, int i, int j);   // 0x005a4250
-    void Update(int deltaTime, bool selected); // 0x005a63d0
+    void Accept(int deltaTime, bool selected); // 0x005a63d0
 };
 class cSPEditorColorPicker : public EA::RefCountVTemplate_s005a_5ec0<int>, public EA::COM::IUnknown32_s005a_5ec0 {
 public:
@@ -266,7 +268,7 @@ public:
 
     bool Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, int userData, const ColorVector* colors); // 0x005a5ec0
     void Clear();                      // 0x005a6390
-    void Update(int deltaTime);        // 0x005a6db0
+    void Accept(int deltaTime);        // 0x005a6db0
     EA::RectT_s005a_5ec0 GetSwatchArea(int index, int flag);   // 0x005a4750
 };
 static inline void PushSwatch(eastl::sp_vector<cSPColorSwatch*>& v, cSPColorSwatch* sw,
@@ -479,7 +481,6 @@ public:
     void GetExpansionColor(float* out, float a, float b, float c, int d, int e);  // 0x005a4250 (cSPColorSwatch::GetExpansionColor)
     void SubSelect(uint32_t param);                      // 0x005a5ae0
 };
-uint32_t ColorRGBToU32(const cSPColorRGB_s005a_4250* c);  // 0x00458a40
 class cSPEditorColorPicker_s005a_4250 : public EA::RefCountVTemplate_s005a_4250<int>, public EA::COM::IUnknown32_s005a_4250 {
 public:
     EA::AutoRefCount<cSPColorSwatch_s005a_4250> mSelectedSwatch;  // +0xc
@@ -506,7 +507,7 @@ public:
 extern "C" void* vtbl_UI_BehaviorMessage[];               // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];                   // 0x013eb844
 void  operator delete[](void* p);
-struct Property_s005a_51c0 {
+struct PropertyValue {
     char pad[0x12];
     unsigned short mType;        // +0x12
     int* GetInt();               // 0x0041e990
@@ -718,7 +719,7 @@ struct cPropertyList_s005a_51c0 {
     virtual int AddRef();
     virtual int Release();
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-    virtual bool GetProperty(uint32_t id, Property_s005a_51c0*& result);  // +0x24
+    virtual bool GetProperty(uint32_t id, PropertyValue*& result);  // +0x24
 };
 static inline const SP::cPropertyList* AsPropList(cPropertyList_s005a_51c0* p) { return (const SP::cPropertyList*)p; }
 namespace SP {
@@ -734,7 +735,6 @@ extern "C" cSPColorRGB_s005a_51c0 gDefaultPaintColor_s005a_51c0;  // 0x0150f470
 }
 using SP::cSPColorRGB_s005a_51c0;
 struct ColorPOD { float r, g, b; };
-uint32_t ColorRGBToU32(const cSPColorRGB_s005a_51c0* c);  // 0x00458a40
 class cSPColorSwatch_s005a_51c0 : public EA::UTFWin::IWinProc_s005a_51c0, public EA::RefCountVTemplate_s005a_51c0<int> {
 public:
     bool mRespondToInput;   // +0xc
@@ -971,7 +971,7 @@ void cSPColorSwatch_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& color)
     if (mCustomColor)
         mBaseColor = color;
     if (mWinColor)
-        mWinColor->pv23(ColorRGBToU32(&mDisplayColor));
+        mWinColor->pv23(ColorRGBToU32((const float *)&mDisplayColor));
 }
 
 // @ 0x005a4630
@@ -1220,7 +1220,7 @@ void cSPEditorColorPicker_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& col
         if (s->mCustomColor)
             s->mBaseColor = mSelectedColor;
         if (s->mWinColor)
-            s->mWinColor->pv23(ColorRGBToU32(&s->mDisplayColor));
+            s->mWinColor->pv23(ColorRGBToU32((const float *)&s->mDisplayColor));
     }
 }
 
@@ -1290,7 +1290,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         SP::GetPropertyAsKeyInstance(AsPropList(mColorPickerConfig), 0x5adcd6f, &key5);
     }
     {
-        Property_s005a_51c0* prop;
+        PropertyValue* prop;
         if (mColorPickerConfig && mColorPickerConfig->GetProperty(0x55aa173, prop) && prop->mType == 1)
             hasExpansion = *prop->GetBool();
     }
@@ -1323,7 +1323,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         Key3 k;
         mWinColor = CreateImageWindowSwatch(KHelper::BuildK(k, key5, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), mWinRoot);
         if (mWinColor) {
-            mWinColor->pv23(ColorRGBToU32((const cSPColorRGB_s005a_51c0*)&mBaseColor));
+            mWinColor->pv23(ColorRGBToU32((const float *)((const cSPColorRGB_s005a_51c0*)&mBaseColor)));
             IDrawableCast* d = mWinColor->GetDrawable()->Cast(0xef3c47cf);
             if (d) d->SetMode(2);
             mWinColor->SetFlag(2, false);
@@ -1413,7 +1413,7 @@ void cSPColorSwatch_s005a_51c0::MainColorSelected()
         return;
     msg->AddRef();
     msg->mId = 0x90e08f60;
-    msg->mData[0][0] = ColorRGBToU32((const cSPColorRGB_s005a_51c0*)&mDisplayColor);
+    msg->mData[0][0] = ColorRGBToU32((const float *)((const cSPColorRGB_s005a_51c0*)&mDisplayColor));
     _ReadWriteBarrier();
     msg->SetIRefCount(1, static_cast<SwatchRC*>((PickerMI*)picker));
     msg->mData[2][0] = picker->mField4c;
@@ -1587,7 +1587,6 @@ void cSPEditorColorPicker::Clear()
 
 // ---- items used by 0x005a63d0 (slice s005a5ec0 spelling)
 struct cSPColorRGBA_s005a_63d0 { float r, g, b, a; cSPColorRGBA_s005a_63d0() {} };
-uint32_t __cdecl ColorRGBAToU32(const cSPColorRGBA_s005a_63d0* c);   // 0x004580c0
 struct BoundingBoxLite_s005a_63d0 { void Renderer(IWindow_s005a_5ec0* win, int a, unsigned char b); }; // 0x0080d710
 BoundingBoxLite_s005a_63d0* __cdecl AddBoundingBox_s005a_63d0();     // 0x0067cad0
 
@@ -1604,7 +1603,7 @@ BoundingBoxLite_s005a_63d0* __cdecl AddBoundingBox_s005a_63d0();     // 0x0067ca
     }
 
 // @ 0x005a63d0
-void cSPColorSwatch::Update(int deltaTime, bool selected)
+void cSPColorSwatch::Accept(int deltaTime, bool selected)
 {
     float mouseDownTime = 0.25f;
     float rollOverTime = 0.25f;
@@ -1666,7 +1665,7 @@ void cSPColorSwatch::Update(int deltaTime, bool selected)
         c.g = gWhiteColor.g;
         c.b = gWhiteColor.b;
         c.a = 1.0f - mFadeTimer * 2.0f;
-        mWinRoot->SetFillColor(ColorRGBAToU32(&c));
+        mWinRoot->SetFillColor(ColorRGBAToU32((const float *)&c));
     }
 
     if (mWinFrameGlow) {
@@ -1678,7 +1677,7 @@ void cSPColorSwatch::Update(int deltaTime, bool selected)
             c.a = mSelectedTimer / selectedTime;
         else
             c.a = mMouseDownTimer / mouseDownTime;
-        mWinFrameGlow->SetFillColor(ColorRGBAToU32(&c));
+        mWinFrameGlow->SetFillColor(ColorRGBAToU32((const float *)&c));
     }
 
     bool doubleClick = false;
@@ -1754,7 +1753,7 @@ void cSPColorSwatch::Update(int deltaTime, bool selected)
 
     int count2 = (int)(mExpansionSwatches.mpEnd - mExpansionSwatches.mpBegin);
     for (int k = 0; k < count2; k++)
-        mExpansionSwatches.mpBegin[k]->Update(deltaTime, false);
+        mExpansionSwatches.mpBegin[k]->Accept(deltaTime, false);
 
     if (mBecomingOwner) {
         float t = dtMs * ownerFadeScale * 0.001f;
@@ -1792,11 +1791,11 @@ void cSPColorSwatch::Update(int deltaTime, bool selected)
 #undef SWATCH_PROP_FLOAT
 
 // @ 0x005a6db0
-void cSPEditorColorPicker::Update(int deltaTime)
+void cSPEditorColorPicker::Accept(int deltaTime)
 {
     int n = (int)(mSwatches.mpEnd - mSwatches.mpBegin);
     for (int i = 0; i < n; i++) {
         cSPColorSwatch* sw = mSwatches.mpBegin[i];
-        sw->Update(deltaTime, sw == mSelectedSwatch.mpObject);
+        sw->Accept(deltaTime, sw == mSelectedSwatch.mpObject);
     }
 }

@@ -36,7 +36,7 @@ extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
 extern "C" void* gCurrentRot_169dda4; // 0x0169dda4
 typedef unsigned int   uint;
 typedef unsigned char  u8;
-void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
+namespace SP { struct cGameData_s00b1_81d0 { void DtorBody(); }; }  // 0x00b184c0
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 #define VSLOT(o, off) (*(void**)((char*)(*(void**)(o)) + (off)))
@@ -125,7 +125,7 @@ void cRotationRing::FiniRing()
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
     FUN_00c8a420((Spatial*)sp);
-    cGameData_dtor(this);
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00d1de70

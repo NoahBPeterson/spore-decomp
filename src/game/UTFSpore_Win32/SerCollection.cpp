@@ -6,6 +6,10 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "eastl/string.h"
+#include <string.h>
+extern wchar_t gEmptyString16[];
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct PtrVec {  // defined in Spui/SPUILayout.cpp
     void swap(PtrVec&);  // 0x00811a20
 };
@@ -18,10 +22,10 @@ void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void FUN_011e0744_(void* a, void* b, int c);
 extern "C" char g_14613b8[];   // IListener vftable
 extern void* g_SerCollection_vftable[];       // 0x1446abc
-extern void* g_hashEmptyBucketArray[];        // 0x154df28 (eastl gpEmptyBucketArray)
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x154df28
+void __fastcall FreeArrayBlock(void** block);          // 0x007a41a0
 extern const wchar_t g_emptyWString[] = L"***";        // 0x13fe144
 
 struct WString16b {
@@ -43,7 +47,7 @@ struct SerHashtable {                         // eastl::hashtable<uint, AutoRefC
     SerHashtable() : mnBucketCount(0), mnElementCount(0) { reset_lose_memory(); }
     void reset_lose_memory() {
         mnBucketCount = 1;
-        mpBucketArray = g_hashEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -72,8 +76,6 @@ struct SerCollection {
     SerWString   mName;                       // +0x70
     SerCollection();
 };
-extern void* FUN_008de1a0();                                             // service-manager singleton accessor
-extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
@@ -127,12 +129,12 @@ struct SerScope {                 // eastl::hashtable member (alloc, buckets, co
   }
 };
 struct IListener {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void v08();
-  virtual void OnReload();
-  virtual void ClearObjects() throw();
-  virtual void v14();
+  virtual void AddRef() = 0;
+  virtual void Release() = 0;
+  virtual void v08() = 0;
+  virtual void OnReload() = 0;
+  virtual void ClearObjects() throw() = 0;
+  virtual void v14() = 0;
 };
 struct SpVecDtor {
   void __thiscall Destroy();   // 0x007a41a0
@@ -205,7 +207,7 @@ void __fastcall SerCollection_RemoveAll(char* self)
     }
     void** a = v->begin;
     void** b = v->end;
-    FUN_011e0744_(a, b, (char*)v->end - (char*)b);
+    memcpy(a, b, (unsigned int)((char*)v->end - (char*)b));
     v->end -= (b - a);
 }
 
@@ -265,7 +267,7 @@ bool SerCollection_s0099_9110::Reload()
     SpVec vec;
     vec.b = 0; vec.e = 0; vec.c = 0;
     ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
-    void* mgr = FUN_008de1a0();
+    void* mgr = EA::ResourceMan::GetManager();
     if (mgr == 0)
       mService->Callback(0x4fbd0001);
     void* src = VF(mgr, 0x58, void*(__thiscall*)(void*, Key*))(mgr, &mKey);
@@ -283,9 +285,9 @@ bool SerCollection_s0099_9110::Reload()
           VF(stream, 0x24, void(__thiscall*)(void*))(stream);
         } else {
           eastl::string16 str;
-          str.mpBegin = g_emptyWStr;
-          str.mpEnd = g_emptyWStr;
-          str.mpCapacity = g_emptyWStr + 1;
+          str.mpBegin = gEmptyString16;
+          str.mpEnd = gEmptyString16;
+          str.mpCapacity = gEmptyString16 + 1;
           VF(mgr, 0x7c, void(__thiscall*)(void*, Key*, eastl::string16*))(mgr, &mKey, &str);
           if (str.mpBegin != str.mpEnd)
             mName.assign(str);
@@ -304,7 +306,7 @@ bool SerCollection_s0099_9110::Reload()
             ((WideStr*)&str)->DeallocateSelf();
             if (stream != 0)
               VF(stream, 8, void(__thiscall*)(void*))(stream);
-            ((SpVecDtor*)&vec)->Destroy();
+            FreeArrayBlock((void**)&vec);
             return true;
           }
           ((WideStr*)&str)->DeallocateSelf();

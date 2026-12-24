@@ -8,44 +8,49 @@
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
 #include <float.h>
+#include <new>
 float gBoundsInitExtent = FLT_MAX;   // 0x153415c, FLT_MAX: initial box corner in cModelInstanceSet::Update
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
 extern float gBoundsInitExtent;
 struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);   // returns how many it granted
     virtual void Unlock();
+};
+struct ModelKey {
+    unsigned int mInstance;
+    unsigned int mGroup;
+    ModelKey() : mInstance(0), mGroup(0) {}
 };
 struct ModelSetVector {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     unsigned mAllocator[2];
-    ModelSetVector() {}
+    ModelSetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ModelSetVector() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[]((void*)mpBegin);
     }
+};
+struct ModelSetState {
+    int   m38, m3c;
+    unsigned char m40, m41, m42, m43;
+    unsigned short m44;
+    float m48;
+    int   m4c;
+    ModelSetState() { m38 = -1; m3c = -1; m40 = 0; m41 = 0; m42 = 0; m43 = 0; m44 = 0; m48 = 0.0f; }
 };
 class cModelInstanceSet {
 public:
     virtual void v0(IVertexSink* pSink);         // 0x6f3410
     virtual void v1();                           // 0x6f3dd0
 
-    unsigned int mModelInstance;                 // +0x4
-    unsigned int mModelGroup;                    // +0x8
+    ModelKey mModelKey;                          // +0x4
     ModelSetVector mTransforms;                 // +0x0c
     ModelSetVector mColors;                     // +0x20
     void* mRenderer;                             // +0x34
-    int   m38;                                   // +0x38
-    int   m3c;                                   // +0x3c
-    unsigned char m40;                           // +0x40
-    unsigned char m41, m42, m43;                 // +0x41..0x43
-    unsigned short m44;                          // +0x44
-    char  pad46[2];                              // +0x46
-    float m48;                                   // +0x48
-    char  pad4c[4];                              // +0x4c
+    ModelSetState mState;                        // +0x38
     int   m50;                                   // +0x50
     int   m54;                                   // +0x54
     int   mSetID;                                // +0x58
@@ -89,24 +94,9 @@ void cModelInstanceSet::Update()
 }
 
 // @ 0x006f3d00
-cModelInstanceSet::cModelInstanceSet() {
-    mModelInstance = 0;
-    mModelGroup = 0;
-    mTransforms.mpBegin = 0;
-    mTransforms.mpEnd = 0;
-    mTransforms.mpCapacity = 0;
-    mColors.mpBegin = 0;
-    mColors.mpEnd = 0;
-    mColors.mpCapacity = 0;
-    mRenderer = 0;
-    m38 = -1;
-    m3c = -1;
-    m40 = 0;
-    m41 = 0;
-    m42 = 0;
-    m43 = 0;
-    m44 = 0;
-    m48 = 0.0f;
+cModelInstanceSet::cModelInstanceSet()
+    : mRenderer(0)
+{
     m50 = -1;
     m54 = -1;
     mSetID = -1;
@@ -117,33 +107,57 @@ cModelInstanceSet::~cModelInstanceSet() {
     if (mRenderer) (*(void (__thiscall**)(void*))(Vt(mRenderer) + 1))(mRenderer);
 }
 
+struct IModelSetRenderer {
+    virtual int AddRef() = 0;                                      // 0x00
+    virtual int Release() = 0;                                     // 0x04
+    virtual void v2() = 0; virtual void v3() = 0;
+    virtual void SetParameter(int param, int* value) = 0;          // 0x10
+    virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0; virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
+    virtual bool Add(void* object, void* info, int* id) = 0;       // 0x2c
+    virtual void Remove(int id) = 0;                               // 0x30
+    virtual void v13() = 0;
+    virtual void SetVisible(int id, int visible) = 0;              // 0x38
+};
+struct ModelSetRendererPtr {
+    IModelSetRenderer* mp;
+    ModelSetRendererPtr& operator=(IModelSetRenderer* p) {
+        if (p != mp) {
+            IModelSetRenderer* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    void reset() {
+        if (mp) {
+            IModelSetRenderer* old = mp;
+            mp = 0;
+            old->Release();
+        }
+    }
+    IModelSetRenderer* operator->() const { return mp; }
+    operator IModelSetRenderer*() const { return mp; }
+};
 // @ 0x006f3df0
 void cModelInstanceSet::AddToRenderer(void* pRenderer)
 {
+    IModelSetRenderer* renderer = (IModelSetRenderer*)pRenderer;
+    ModelSetRendererPtr& current = *(ModelSetRendererPtr*)&mRenderer;
     if (mSetID >= 0) {
-        void* old = mRenderer;
-        if (old == pRenderer) return;
-        (*(void (__thiscall**)(void*, int))(Vt(old) + 12))(old, mSetID);
-        if (mRenderer) {
-            void* r = mRenderer;
-            mRenderer = 0;
-            (*(void (__thiscall**)(void*))(Vt(r) + 1))(r);
-        }
+        if (current == renderer) return;
+        current->Remove(mSetID);
+        current.reset();
         mSetID = -1;
     }
-    m38 = (int)mModelInstance;
-    m3c = (int)mModelGroup;
-    m40 = 9;
-    void* old = mRenderer;
-    if (old != pRenderer) {
-        if (pRenderer) (*(void (__thiscall**)(void*))(Vt(pRenderer) + 0))(pRenderer);
-        mRenderer = pRenderer;
-        if (old) (*(void (__thiscall**)(void*))(Vt(old) + 1))(old);
-    }
-    if (mRenderer) {
-        if ((*(char (__thiscall**)(void*, void*, int*, int*))(Vt(mRenderer) + 11))(mRenderer, this, &m38, &mSetID)) {
-            (*(void (__thiscall**)(void*, int, int*))(Vt(mRenderer) + 4))(mRenderer, 9, &m5c);
-            (*(void (__thiscall**)(void*, int, int))(Vt(mRenderer) + 14))(mRenderer, mSetID, 1);
+    ModelKey k = mModelKey;
+    *(unsigned __int64*)&mState.m38 = ((unsigned __int64)k.mGroup << 32) | k.mInstance;
+    mState.m40 = 9;
+    current = renderer;
+    if (current) {
+        if (current->Add(this, &mState.m38, &mSetID)) {
+            current->SetParameter(9, &m5c);
+            current->SetVisible(mSetID, 1);
             Update();
         }
     }

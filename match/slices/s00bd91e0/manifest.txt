@@ -21,3 +21,4 @@ slices/s00bd91e0/s00bd91e0.cpp  ?ClearCultureState@cCity@@QAEXXZ  00bda0a0  /O2 
 slices/s00bd91e0/s00bd91e0.cpp  ?SetTarget810@cCity@@QAEXPAUcGameData@@@Z  00bda120  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd91e0/s00bd91e0.cpp  ?HasLayoutFlag@cCity@@QAE_NH@Z  00bda000  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd91e0/s00bd91e0.cpp  ?FindFarthestFreeSlot@City@port_00bd98c0@@QAEPAUTurretSlot@2@XZ  00bd98c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bd91e0/s00bd91e0.cpp  ?UpdatePosition@City_s00bd_9710@@QAEXXZ  00bd9710  /O2 /MD /Gy /TP /arch:SSE /fp:fast

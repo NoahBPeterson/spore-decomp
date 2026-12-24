@@ -652,24 +652,26 @@ void* DatabasePackedFile::GetKeyList(uint32 a, uint32 b)
 // @ 0x006bc7a0
 bool DatabasePackedFile::ReadHeader()
 {
-    if (!mFile.SetPosition(0, 0, 0))
-        return false;
-    PFHeader hdr;
-    memset(&hdr, 0, sizeof(hdr));
-    if (mFile.Read(&hdr, sizeof(hdr)) == 0)
-        return false;
-    mHeaderInfo[0]  = hdr.minor;
-    mHeaderInfo[1]  = hdr.userMajor;
-    mHeaderInfo[2]  = hdr.flags;
-    mHeaderInfo[3]  = 0;
-    mHeaderInfo[4]  = hdr.created;
-    mHeaderInfo[5]  = 0;
-    mHeaderInfo[6]  = hdr.modified;
-    mHeaderInfo[8]  = hdr.holeOffset;
-    mHeaderInfo[9]  = hdr.holeSize;
-    mHeaderInfo[10] = hdr.indexCount;
-    mHeaderInfo[11] = hdr.indexMajor;
-    return ValidateHeaderV(&hdr);
+    bool result = false;
+    if (mFile.SetPosition(0, 0, 0)) {
+        PFHeader hdr;
+        memset(&hdr, 0, sizeof(hdr));
+        if (mFile.Read(&hdr, sizeof(hdr)) != 0) {
+            mHeaderInfo[0]  = hdr.userMajor;
+            mHeaderInfo[1]  = hdr.userMinor;
+            mHeaderInfo[2]  = hdr.created;
+            mHeaderInfo[3]  = 0;
+            mHeaderInfo[4]  = hdr.modified;
+            mHeaderInfo[5]  = 0;
+            mHeaderInfo[6]  = hdr.indexCount;
+            mHeaderInfo[8]  = hdr.holeSize;
+            mHeaderInfo[9]  = hdr.indexMinor;
+            mHeaderInfo[10] = hdr.indexMajor;
+            mHeaderInfo[11] = hdr.indexSize;
+            result = ValidateHeaderV(&hdr) != 0;
+        }
+    }
+    return result;
 }
 
 // @ 0x006bc870
@@ -714,16 +716,12 @@ bool DatabasePackedFile::WriteEmptyHeader()
 // @ 0x006bc970
 bool DatabasePackedFile::WriteHeader()
 {
-    if ((mnAccessFlags & 2) == 0)
-        return false;
-    if (((FileStreamV2_s0092_8f70*)&mFile)->GetLastError() == -2)
-        return false;
-    if (!mbHeaderDirty)
-        return true;
-    if (!mFile.SetPosition(0, 0, 0))
-        return false;
-    PFHeader h;
-    memset(&h, 0, sizeof(h));
+    bool result = false;
+    if ((mnAccessFlags & 2) != 0 && ((FileStreamV2_s0092_8f70*)&mFile)->GetLastError() != -2) {
+        if (mbHeaderDirty) {
+            if (mFile.SetPosition(0, 0, 0)) {
+                PFHeader h;
+                memset(&h, 0, sizeof(h));
     h.magic = 0x46424244;
     h.major = 2;
     h.minor = 0;
@@ -732,19 +730,21 @@ bool DatabasePackedFile::WriteHeader()
     h.flags = 0;
     h.created = 0;
     h.modified = 0;
-    // Retail's layout (the field names above are historical: ValidateHeader reads
-    // +0x24 as the entry count, +0x28 as the index size, +0x34 as the index version
-    // and +0x38 as the 64-bit index offset).
-    h.indexCount = mHeaderInfo[6];      // +0x20
-    h.indexMajor = mHeaderInfo[10];     // +0x24
-    h.indexSize = mHeaderInfo[11];      // +0x28
-    h.holeOffset = 3;                   // +0x34
-    h.holeSize = mHeaderInfo[8];        // +0x38
-    h.indexMinor = mHeaderInfo[9];      // +0x3c
-    if (!mFile.Write(&h, sizeof(h)))
-        return false;
-    mbHeaderDirty = false;
-    return true;
+    h.indexCount = mHeaderInfo[6];
+    h.indexMajor = mHeaderInfo[10];
+    h.holeSize = mHeaderInfo[8];
+    h.indexMinor = mHeaderInfo[9];
+    h.holeOffset = 3;
+    h.indexSize = mHeaderInfo[11];
+                if (mFile.Write(&h, sizeof(h))) {
+                    mbHeaderDirty = false;
+                    result = true;
+                }
+            }
+        } else
+            result = true;
+    }
+    return result;
 }
 
 // @ 0x006bca70

@@ -22,11 +22,13 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct UIMessage;
-struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    bool HandleMessage(UIMessage*);  // 0x00950bb0
+struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
@@ -42,7 +44,6 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 
 // External vtables, constants, and free functions (retail address in comment).
-extern "C" void* g_vtblIUnknown32[];         // 0x013eb938 (EA::COM::IUnknown32 / base interface vtable)
 extern "C" void* g_vtblWinTextIWinText[];    // 0x014453d0 (WinText for IWinText)
 extern "C" void* g_vtblWinTextIWindow[];     // 0x01445410 (WinText for IWindow)
 extern "C" void* g_vtblWinText[];            // 0x01445530 (WinText for ISerializable)
@@ -50,7 +51,6 @@ extern char g_vtblSubWin0;                   // 0x01414b10
 extern char g_vtblSubWin4;                   // 0x014431f8
 extern "C" char vtbl_UI_BehaviorMessage;                      // 0x013eb90c (UI::BehaviorMessage)
 extern "C" char vtbl_SlotMessage;                      // 0x013eb844
-extern "C" char g_allocName_13f6b3c;                      // 0x013f6b3c (EASTL allocator name)
 static const float g_calcSizeScale = 30.0f;          // 0x014853bc
 static const float g_calcSizeMaxBound = 100000.0f;       // 0x013f6d90
 static const float g_calcSizeMinExtent = 14.0f;      // 0x013f7674
@@ -70,62 +70,62 @@ class IWinTextBase;
 // Note: EA/UTFWin/IWindow.h declares no virtual methods; slots match EA/UTFWin/Window.h.
 class IWindowBase {
 public:
-    virtual int AddRef();                                              // slot 0  (0x00)
-    virtual int Release();                                             // slot 1  (0x04)
+    virtual int AddRef() = 0;                                              // slot 0  (0x00)
+    virtual int Release() = 0;                                             // slot 1  (0x04)
     virtual ~IWindowBase();                                            // slot 2  (0x08)
-    virtual void* AsInterface(uint32_t iid);                           // slot 3  (0x0c)
-    virtual IWindowBase* GetParent();                                  // slot 4  (0x10)
-    virtual EA::UTFWin::WindowMgr* GetManager();                       // slot 5  (0x14)
-    virtual uint32_t GetInstanceId();                                  // slot 6  (0x18)
-    virtual uint32_t GetId();                                          // slot 7  (0x1c)
-    virtual uint32_t GetCommandId();                                   // slot 8  (0x20)
-    virtual uint32_t GetCursor();                                      // slot 9  (0x24)
-    virtual uint32_t GetFlags();                                       // slot 10 (0x28)
-    virtual int GetState();                                            // slot 11 (0x2c)
-    virtual uint32_t GetShadeColor();                                  // slot 12 (0x30)
-    virtual const EA::RectT<float>& GetArea();                         // slot 13 (0x34)
-    virtual const EA::RectT<float>& GetPhysicalArea();                 // slot 14 (0x38)
-    virtual const wchar_t* GetText();                                  // slot 15 (0x3c)
-    virtual uint32_t GetTextStyle();                                   // slot 16 (0x40)
-    virtual const wchar_t* GetComment();                               // slot 17 (0x44)
-    virtual void* GetRenderer();                                       // slot 18 (0x48)
-    virtual void* GetShader();                                         // slot 19 (0x4c)
-    virtual void SetId(uint32_t id);                                   // slot 20 (0x50)
-    virtual void SetCommandId(uint32_t id);                            // slot 21 (0x54)
-    virtual void SetState(int state);                                  // slot 22 (0x58)
-    virtual void SetShadeColor(uint32_t color);                        // slot 23 (0x5c)
-    virtual void SetArea(const EA::RectT<float>& area);                // slot 24 (0x60)
-    virtual void SetPosition(float x, float y);                        // slot 25 (0x64)
-    virtual void SetSize(float w, float h);                            // slot 26 (0x68)
-    virtual void SetPhysicalArea(const EA::RectT<float>& area);        // slot 27 (0x6c)
-    virtual void SetPhysicalPosition(float x, float y);                // slot 28 (0x70)
-    virtual void SetPhysicalSize(float w, float h);                    // slot 29 (0x74)
-    virtual void SetCursor(uint32_t cursor);                           // slot 30 (0x78)
+    virtual void* AsInterface(uint32_t iid) = 0;                           // slot 3  (0x0c)
+    virtual IWindowBase* GetParent() = 0;                                  // slot 4  (0x10)
+    virtual EA::UTFWin::WindowMgr* GetManager() = 0;                       // slot 5  (0x14)
+    virtual uint32_t GetInstanceId() = 0;                                  // slot 6  (0x18)
+    virtual uint32_t GetId() = 0;                                          // slot 7  (0x1c)
+    virtual uint32_t GetCommandId() = 0;                                   // slot 8  (0x20)
+    virtual uint32_t GetCursor() = 0;                                      // slot 9  (0x24)
+    virtual uint32_t GetFlags() = 0;                                       // slot 10 (0x28)
+    virtual int GetState() = 0;                                            // slot 11 (0x2c)
+    virtual uint32_t GetShadeColor() = 0;                                  // slot 12 (0x30)
+    virtual const EA::RectT<float>& GetArea() = 0;                         // slot 13 (0x34)
+    virtual const EA::RectT<float>& GetPhysicalArea() = 0;                 // slot 14 (0x38)
+    virtual const wchar_t* GetText() = 0;                                  // slot 15 (0x3c)
+    virtual uint32_t GetTextStyle() = 0;                                   // slot 16 (0x40)
+    virtual const wchar_t* GetComment() = 0;                               // slot 17 (0x44)
+    virtual void* GetRenderer() = 0;                                       // slot 18 (0x48)
+    virtual void* GetShader() = 0;                                         // slot 19 (0x4c)
+    virtual void SetId(uint32_t id) = 0;                                   // slot 20 (0x50)
+    virtual void SetCommandId(uint32_t id) = 0;                            // slot 21 (0x54)
+    virtual void SetState(int state) = 0;                                  // slot 22 (0x58)
+    virtual void SetShadeColor(uint32_t color) = 0;                        // slot 23 (0x5c)
+    virtual void SetArea(const EA::RectT<float>& area) = 0;                // slot 24 (0x60)
+    virtual void SetPosition(float x, float y) = 0;                        // slot 25 (0x64)
+    virtual void SetSize(float w, float h) = 0;                            // slot 26 (0x68)
+    virtual void SetPhysicalArea(const EA::RectT<float>& area) = 0;        // slot 27 (0x6c)
+    virtual void SetPhysicalPosition(float x, float y) = 0;                // slot 28 (0x70)
+    virtual void SetPhysicalSize(float w, float h) = 0;                    // slot 29 (0x74)
+    virtual void SetCursor(uint32_t cursor) = 0;                           // slot 30 (0x78)
     virtual void SetFlag(uint32_t flag, uint8_t value);                // slot 31 (0x7c)
     virtual void SetText(const wchar_t* text);                         // slot 32 (0x80)
-    virtual void SetTextStyle(uint32_t styleId);                       // slot 33 (0x84)
-    virtual void SetRenderer(void* renderer);                          // slot 34 (0x88)
-    virtual void SetShader(void* shader);                              // slot 35 (0x8c)
-    virtual void Invalidate();                                         // slot 36 (0x90)
-    virtual void InvalidateLayout();                                   // slot 37 (0x94)
-    virtual void InvalidateTransform();                                // slot 38 (0x98)
-    virtual void BeginFading();                                        // slot 39 (0x9c)
-    virtual void EndFading();                                          // slot 40 (0xa0)
-    virtual uint32_t GetFillColor();                                   // slot 41 (0xa4)
-    virtual void* GetFill();                                           // slot 42 (0xa8)
-    virtual void SetFillColor(uint32_t color);                         // slot 43 (0xac)
-    virtual void SetFill(void* drawable);                              // slot 44 (0xb0)
-    virtual void* GetUserData(uint32_t key);                           // slot 45 (0xb4)
-    virtual void SetUserData(uint32_t key, void* value);               // slot 46 (0xb8)
-    virtual void IsPointInWindowSlot();                                // slot 47 (0xbc)
-    virtual void WindowToScreenSlot();                                 // slot 48 (0xc0)
-    virtual void ScreenToWindowSlot1();                                // slot 49 (0xc4)
-    virtual void ScreenToWindowSlot2();                                // slot 50 (0xc8)
-    virtual void ChildBeginSlot();                                     // slot 51 (0xcc)
-    virtual void ChildEndSlot();                                       // slot 52 (0xd0)
-    virtual void ChildLocateSlot();                                    // slot 53 (0xd4)
-    virtual bool ChildAdd(IWindowBase* child);                         // slot 54 (0xd8)
-    virtual void ChildRemove(IWindowBase* child);                      // slot 55 (0xdc)
+    virtual void SetTextStyle(uint32_t styleId) = 0;                       // slot 33 (0x84)
+    virtual void SetRenderer(void* renderer) = 0;                          // slot 34 (0x88)
+    virtual void SetShader(void* shader) = 0;                              // slot 35 (0x8c)
+    virtual void Invalidate() = 0;                                         // slot 36 (0x90)
+    virtual void InvalidateLayout() = 0;                                   // slot 37 (0x94)
+    virtual void InvalidateTransform() = 0;                                // slot 38 (0x98)
+    virtual void BeginFading() = 0;                                        // slot 39 (0x9c)
+    virtual void EndFading() = 0;                                          // slot 40 (0xa0)
+    virtual uint32_t GetFillColor() = 0;                                   // slot 41 (0xa4)
+    virtual void* GetFill() = 0;                                           // slot 42 (0xa8)
+    virtual void SetFillColor(uint32_t color) = 0;                         // slot 43 (0xac)
+    virtual void SetFill(void* drawable) = 0;                              // slot 44 (0xb0)
+    virtual void* GetUserData(uint32_t key) = 0;                           // slot 45 (0xb4)
+    virtual void SetUserData(uint32_t key, void* value) = 0;               // slot 46 (0xb8)
+    virtual void IsPointInWindowSlot() = 0;                                // slot 47 (0xbc)
+    virtual void WindowToScreenSlot() = 0;                                 // slot 48 (0xc0)
+    virtual void ScreenToWindowSlot1() = 0;                                // slot 49 (0xc4)
+    virtual void ScreenToWindowSlot2() = 0;                                // slot 50 (0xc8)
+    virtual void ChildBeginSlot() = 0;                                     // slot 51 (0xcc)
+    virtual void ChildEndSlot() = 0;                                       // slot 52 (0xd0)
+    virtual void ChildLocateSlot() = 0;                                    // slot 53 (0xd4)
+    virtual bool ChildAdd(IWindowBase* child) = 0;                         // slot 54 (0xd8)
+    virtual void ChildRemove(IWindowBase* child) = 0;                      // slot 55 (0xdc)
 
     void __thiscall BaseSetFlag(uint32_t flag, uint8_t value);         // 0x00961760 (Window::SetFlag)
     void __thiscall BaseSetText(const wchar_t* text);                  // 0x00961f20 (Window::SetText)
@@ -134,41 +134,41 @@ public:
 // Retail ISerializable / CustomWindow primary virtual interface (vtable at Window + 0x000).
 class ISerializableBase {
 public:
-    virtual int AddRef();                                              // slot 0  (0x00)
-    virtual int Release();                                             // slot 1  (0x04)
+    virtual int AddRef() = 0;                                              // slot 0  (0x00)
+    virtual int Release() = 0;                                             // slot 1  (0x04)
     virtual ~ISerializableBase();                                      // slot 2  (0x08)
-    virtual void* AsInterface(uint32_t iid);                           // slot 3  (0x0c)
-    virtual void GetSerializationInfo(void* info);                     // slot 4  (0x10)
-    virtual uint32_t GetClassId() const;                               // slot 5  (0x14)
-    virtual bool Init();                                               // slot 6  (0x18)
-    virtual bool Shutdown();                                           // slot 7  (0x1c)
+    virtual void* AsInterface(uint32_t iid) = 0;                           // slot 3  (0x0c)
+    virtual void GetSerializationInfo(void* info) = 0;                     // slot 4  (0x10)
+    virtual uint32_t GetClassId() const = 0;                               // slot 5  (0x14)
+    virtual bool Init() = 0;                                               // slot 6  (0x18)
+    virtual bool Shutdown() = 0;                                           // slot 7  (0x1c)
     virtual void DoMessage(const EA::UTFWin::Message* msg);            // slot 8  (0x20)
     virtual void OnRebuild(EA::UTFWin::RenderContext* ctx);            // slot 9  (0x24)
-    virtual void OnPreKeyDownSlot();                                   // slot 10 (0x28)
-    virtual void OnPreKeyUpSlot();                                     // slot 11 (0x2c)
-    virtual void OnKeyDownSlot();                                      // slot 12 (0x30)
-    virtual void OnKeyUpSlot();                                        // slot 13 (0x34)
-    virtual void OnCharSlot();                                         // slot 14 (0x38)
-    virtual void OnMouseDownSlot();                                    // slot 15 (0x3c)
-    virtual void OnMouseUpSlot();                                      // slot 16 (0x40)
-    virtual void OnMouseMoveSlot();                                    // slot 17 (0x44)
-    virtual void OnMouseWheelSlot();                                   // slot 18 (0x48)
-    virtual void OnFocusChangeSlot();                                  // slot 19 (0x4c)
+    virtual void OnPreKeyDownSlot() = 0;                                   // slot 10 (0x28)
+    virtual void OnPreKeyUpSlot() = 0;                                     // slot 11 (0x2c)
+    virtual void OnKeyDownSlot() = 0;                                      // slot 12 (0x30)
+    virtual void OnKeyUpSlot() = 0;                                        // slot 13 (0x34)
+    virtual void OnCharSlot() = 0;                                         // slot 14 (0x38)
+    virtual void OnMouseDownSlot() = 0;                                    // slot 15 (0x3c)
+    virtual void OnMouseUpSlot() = 0;                                      // slot 16 (0x40)
+    virtual void OnMouseMoveSlot() = 0;                                    // slot 17 (0x44)
+    virtual void OnMouseWheelSlot() = 0;                                   // slot 18 (0x48)
+    virtual void OnFocusChangeSlot() = 0;                                  // slot 19 (0x4c)
     virtual char OnAutoSize(uint32_t query, float* out);               // slot 20 (0x50)
-    virtual void OnCaptureChangeSlot();                                // slot 21 (0x54)
-    virtual void OnTickSlot();                                         // slot 22 (0x58)
-    virtual void OnAttachSlot();                                       // slot 23 (0x5c)
-    virtual void OnDetachSlot();                                       // slot 24 (0x60)
-    virtual void OnHitTestSlot();                                      // slot 25 (0x64)
-    virtual void OnAreaChangedSlot();                                  // slot 26 (0x68)
-    virtual void OnUpdateTransformSlot();                              // slot 27 (0x6c)
-    virtual void OnCtrlActivatedSlot();                                // slot 28 (0x70)
-    virtual void OnCtrlValueChangedSlot();                             // slot 29 (0x74)
-    virtual void OnTriggerDownSlot();                                  // slot 30 (0x78)
-    virtual void OnTriggerUpSlot();                                    // slot 31 (0x7c)
-    virtual void OnFocusAcquiredSlot();                                // slot 32 (0x80)
-    virtual void OnFocusLostSlot();                                    // slot 33 (0x84)
-    virtual void WinTextSlot34();                                      // slot 34 (0x88)
+    virtual void OnCaptureChangeSlot() = 0;                                // slot 21 (0x54)
+    virtual void OnTickSlot() = 0;                                         // slot 22 (0x58)
+    virtual void OnAttachSlot() = 0;                                       // slot 23 (0x5c)
+    virtual void OnDetachSlot() = 0;                                       // slot 24 (0x60)
+    virtual void OnHitTestSlot() = 0;                                      // slot 25 (0x64)
+    virtual void OnAreaChangedSlot() = 0;                                  // slot 26 (0x68)
+    virtual void OnUpdateTransformSlot() = 0;                              // slot 27 (0x6c)
+    virtual void OnCtrlActivatedSlot() = 0;                                // slot 28 (0x70)
+    virtual void OnCtrlValueChangedSlot() = 0;                             // slot 29 (0x74)
+    virtual void OnTriggerDownSlot() = 0;                                  // slot 30 (0x78)
+    virtual void OnTriggerUpSlot() = 0;                                    // slot 31 (0x7c)
+    virtual void OnFocusAcquiredSlot() = 0;                                // slot 32 (0x80)
+    virtual void OnFocusLostSlot() = 0;                                    // slot 33 (0x84)
+    virtual void WinTextSlot34() = 0;                                      // slot 34 (0x88)
     virtual uint8_t OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager* styleMgr); // slot 35 (0x8c)
 };
 
@@ -176,20 +176,20 @@ public:
 // Note: retail shifts slots 7..13 by +1 relative to dev EA/UTFWinControls/IWinText.h and adds a 3rd arg to GetCalcSize.
 class IWinTextBase {
 public:
-    virtual int AddRef();                                              // slot 0  (0x00)
-    virtual int Release();                                             // slot 1  (0x04)
+    virtual int AddRef() = 0;                                              // slot 0  (0x00)
+    virtual int Release() = 0;                                             // slot 1  (0x04)
     virtual ~IWinTextBase();                                           // slot 2  (0x08)
-    virtual void* AsInterface(uint32_t iid);                           // slot 3  (0x0c)
-    virtual IWindowBase* AsIWindow();                                  // slot 4  (0x10)
+    virtual void* AsInterface(uint32_t iid) = 0;                           // slot 3  (0x0c)
+    virtual IWindowBase* AsIWindow() = 0;                                  // slot 4  (0x10)
     virtual void AutoSize(uint32_t fitWidth);                          // slot 5  (0x14)
     virtual void EmbeddedCalcSize(uint32_t fitWidth);                  // slot 6  (0x18)
-    virtual void* CalcSizeInternal(uint32_t param);                    // slot 7  (0x1c)
+    virtual void* CalcSizeInternal(uint32_t param) = 0;                    // slot 7  (0x1c)
     virtual uint8_t GetCalcSize(EA::RectT<float>* out, uint8_t fitWidth, uint8_t rightAlign); // slot 8 (0x20)
-    virtual uint32_t GetTextColor() const;                             // slot 9  (0x24)
+    virtual uint32_t GetTextColor() const = 0;                             // slot 9  (0x24)
     virtual void SetTextColor(uint32_t color);                         // slot 10 (0x28)
-    virtual float GetTextSize() const;                                 // slot 11 (0x2c)
+    virtual float GetTextSize() const = 0;                                 // slot 11 (0x2c)
     virtual void SetTextSize(float size);                              // slot 12 (0x30)
-    virtual void GetTextBorder(float* left, float* top, float* right, float* bottom) const; // slot 13 (0x34)
+    virtual void GetTextBorder(float* left, float* top, float* right, float* bottom) const = 0; // slot 13 (0x34)
     virtual void SetTextBorder(float left, float top, float right, float bottom);           // slot 14 (0x38)
     virtual void UpdateTextStyleProp(uint32_t value);                  // slot 15 (0x3c)
 };
@@ -443,7 +443,6 @@ extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_007f83e0(void);          // animator ctor
 extern "C" void  FUN_008324d0(void);
 extern "C" void  FUN_008326c0(void);
-extern "C" void* FUN_00883860(void);
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 
@@ -632,7 +631,7 @@ struct SubSrv {
 };
 
 struct SubtitlesMsg {
-    bool HandleMessage(int msgId, void* msg);
+    bool CustomWindowDoMessage(int msgId, void* msg);
 };
 
 // @ 0x00832790
@@ -661,17 +660,17 @@ void Subtitles::Clear()
         mpWindow = 0;
         t->Release();
     }
-    ((SubSrv*)FUN_00883860())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
+    ((SubSrv*)EA::Messaging::GetServer())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
 }
 
 // @ 0x008328b0
-bool SubtitlesMsg::HandleMessage(int msgId, void* msg)
+bool SubtitlesMsg::CustomWindowDoMessage(int msgId, void* msg)
 {
     if (msgId == 0x61dd1b7) {
         if (*(void**)((char*)msg + 8) != (char*)this - 8)
             return false;
         ((VFv)FUN_008326c0)((char*)this - 8);
-        void* srv = FUN_00883860();
+        void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
     }
@@ -702,6 +701,7 @@ Subtitles::Subtitles()
     s90 = (uint32_t)((char*)this + 0x29c);
     *(uint16_t*)((char*)this + 0x9c) = 0;
 }
+extern "C" const char kAllocNameUI[];
 
 // @ 0x008329b0
 bool Subtitles::SetWindow(IWinTextBase* window)
@@ -765,7 +765,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
 
         EA::Messaging::IHandlerRC* handler = (EA::Messaging::IHandlerRC*)static_cast<SubtitlesListener*>(this);
         EA::Messaging::GetServer()->AddHandler(handler, 0x61dd1b7);
-        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocName_13f6b3c, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
+        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &(*(char*)&kAllocNameUI), 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;
         EA::Messaging::Server* srv = EA::Messaging::GetServer();
         srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
@@ -788,7 +788,7 @@ void WinText::DoMessage(const EA::UTFWin::Message* msg)
             Invalidate();
         }
     }
-    ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+    ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)msg);
 }
 
 // @ 0x00988710
@@ -897,6 +897,8 @@ uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager*
     return 1;
 }
 
+template <class T> static inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+static inline uint32_t TextLength(const RetailWString& text) { return text.mpEnd - text.mpBegin; }
 // @ 0x00988ad0
 uint8_t WinText::CalcSize(uint32_t query, float* out)
 {
@@ -907,26 +909,15 @@ uint8_t WinText::CalcSize(uint32_t query, float* out)
             if (style != 0) {
                 float maxWidth = style->mfSize * g_calcSizeScale;
                 mLineLayout.Clear(true);
-                mTypesetter.LayoutParagraph(
-                    mText.mpBegin, mText.mpEnd - mText.mpBegin,
-                    0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
-                float arr[2];
-                arr[0] = mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft;
-                arr[1] = g_calcSizeMinExtent;
-                float* chosen = arr[0] > arr[1] ? &arr[0] : &arr[1];
-                *out = *chosen;
-                float height = (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent)
-                               * static_cast<float>(mLineLayout.mLineCount)
-                               + mTextBorder.mBottom + mTextBorder.mTop;
-                arr[0] = g_calcSizeMinExtent;
-                arr[1] = height;
-                chosen = height > arr[0] ? &arr[1] : &arr[0];
-                out[1] = *chosen;
+                mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), 0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
+                out[0] = Max(14.0f, mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft);
+                out[1] = Max(14.0f, (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * mLineLayout.mLineCount
+                                 + mTextBorder.mBottom + mTextBorder.mTop);
                 return 1;
             }
         }
     }
-    *out = 0.0f;
+    out[0] = 0.0f;
     out[1] = 0.0f;
     return 0;
 }
@@ -1030,6 +1021,7 @@ char WinText::OnAutoSize(uint32_t query, float* out)
     }
     return 1;
 }
+extern "C" char vtbl_cEditorResource[];
 
 // @ 0x00988f90
 void WinText::Destroy()
@@ -1040,7 +1032,7 @@ void WinText::Destroy()
     slots[0x20c / 4] = g_vtblWinTextIWinText;
     mLineLayout.~LineLayout();
     mTypesetter.~Typesetter();
-    slots[0x20c / 4] = g_vtblIUnknown32;
+    slots[0x20c / 4] = vtbl_cEditorResource;
     DestroyWindow();
 }
 
@@ -1082,7 +1074,7 @@ WinText* WinText::ScalarDeletingDtor(uint8_t flags)
     slots[0x20c / 4] = g_vtblWinTextIWinText;
     mLineLayout.~LineLayout();
     mTypesetter.~Typesetter();
-    slots[0x20c / 4] = g_vtblIUnknown32;
+    slots[0x20c / 4] = vtbl_cEditorResource;
     DestroyWindow();
     if (flags & 1) {
         EA::UTFWin::MultiHeapObject::operator delete(this);

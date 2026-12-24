@@ -8,6 +8,20 @@
 #include <math.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "EA/IO/IStream.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "cSPUILayout.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
+struct node_005941f0;
+struct C_005941f0 { void FUN_005941f0(node_005941f0** p, unsigned int n); };  // hashtable node release, 0x005941f0
+struct FixedPool { void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+struct cSPEditorBlock_s0049_0a70;
+int CountPileWeight(cSPEditorBlock_s0049_0a70 *, int);
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00F473A0
@@ -16,19 +30,8 @@ void  operator delete[](void* p);                                               
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 namespace EA { namespace IO {
-class IStream_s0059_3840;
-bool ReadInt32(IStream_s0059_3840* s, int32_t* p, uint32_t n, int endian);           // 0x0093A780
-bool ReadUint64(IStream_s0059_3840* s, uint64_t* p, uint32_t n, int endian);         // 0x0093A800
-bool WriteUint32(IStream_s0059_3840* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
-bool WriteUint64(IStream_s0059_3840* s, const uint64_t* p, uint32_t n, int endian);  // 0x0093AB10
-bool WriteBool8(IStream_s0059_3840* s, const bool* p, uint32_t n);                   // 0x0093A9A0
-class IStream_s0059_5320;
-bool ReadInt32(IStream_s0059_5320* s, int32_t* p, uint32_t n, int endian);           // 0x0093A780
-bool ReadUint64(IStream_s0059_5320* s, uint64_t* p, uint32_t n, int endian);         // 0x0093A800
-bool ReadBool8(IStream_s0059_5320* s, bool* p, uint32_t n);                          // 0x0093A6C0
-bool WriteUint32(IStream_s0059_5320* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
-bool WriteUint64(IStream_s0059_5320* s, const uint64_t* p, uint32_t n, int endian);  // 0x0093AB10
-bool WriteBool8(IStream_s0059_5320* s, const bool* p, uint32_t n);                   // 0x0093A9A0
+bool WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
+bool WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
 }}
 
 struct ItemId {   // two 32-bit halves of an item id; compared field-wise
@@ -782,6 +785,18 @@ typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::f
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, uint64_t>, eastl::fixed_hashtable_allocator_s0059_5320> ItemRowMap_s0059_5320;
 typedef eastl::hashtable_s0059_5320<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator_s0059_5320> ItemFlagMap_s0059_5320;
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::allocator_s0059_5320> ItemCountMap;
+namespace eastl {
+template <>
+__forceinline void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
+{
+    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
+}
+template <>
+__forceinline void hashtable_s0059_5320<pair<uint64_t, bool>, fixed_hashtable_allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
+{
+    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
+}
+}
 
 // ---------------------------------------------------------------------------------------------
 namespace SP {
@@ -789,13 +804,13 @@ namespace SP {
 class ISerializerStream_s0059_3840 {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5();
-    virtual EA::IO::IStream_s0059_3840* GetStream();
+    virtual EA::IO::IStream* GetStream();
 };
 
 class ISerializerStream_s0059_5320 {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5();
-    virtual EA::IO::IStream_s0059_5320* GetStream();
+    virtual EA::IO::IStream* GetStream();
 };
 
 class ISerializer_s0059_3840 {
@@ -812,15 +827,8 @@ public:
     virtual ISerializerStream_s0059_5320* GetStreamHolder();  // slot 8
 };
 
-struct VarListEntry;
-extern VarListEntry gCollectableItemsVarList[];    // 0x0150D5E8
+extern SP::cDataSerializerGeneric gCollectableItemsVarList[];    // 0x0150D5E8
 
-class cVarListSerializer_s0059_3840 {
-public:
-    uint32_t mData[0xa14 / 4];
-    cVarListSerializer_s0059_3840(void* object, VarListEntry* list, uint32_t count);   // 0x00692F90
-    bool Serialize(ISerializer_s0059_3840* s);                              // 0x00692900
-};
 
 struct cItemStatus {
     uint64_t first;
@@ -843,7 +851,7 @@ struct cItemSetNode {      // rbtree node of map<ItemId, vector<ItemId>>
     uint64_t mKey;         // +0x10
     ItemVector mValue;     // +0x18
 };
-extern "C++" cItemSetNode* RBTreeIncrement(const cItemSetNode* pNode);   // 0x00921580
+__forceinline cItemSetNode* RBTreeIncrement(const cItemSetNode* pNode) { return (cItemSetNode*)::RBTreeIncrement((::RBNode*)pNode); }
 
 class cCollectableItems {
 public:
@@ -880,10 +888,10 @@ bool cCollectableItems::Write(ISerializer_s0059_3840* s)
 {
     ISerializerStream_s0059_3840* __restrict holder = s->GetStreamHolder();
     uint32_t version = 0x03A3AA3A;
-    EA::IO::IStream_s0059_3840* stream = holder->GetStream();
+    EA::IO::IStream* stream = holder->GetStream();
     EA::IO::WriteUint32(stream, &version, 1, 0);
-    cVarListSerializer_s0059_3840 serializer(this, gCollectableItemsVarList, 0x01A80D26);
-    return serializer.Serialize(s);
+    SP::cVarListSerializer serializer(this, gCollectableItemsVarList, 0x01A80D26);
+    return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x005939b0
@@ -905,8 +913,8 @@ template int eastl::distance<ItemSetRowMap::iterator>(ItemSetRowMap::iterator, I
 typedef eastl::hashtable_s0059_3840<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator> ItemFlagMap;
 
 // @ 0x00593a40
-static inline void WriteU32_593a40(EA::IO::IStream_s0059_3840* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
-static inline void WriteBool_593a40(EA::IO::IStream_s0059_3840* stream, bool v) { EA::IO::WriteBool8(stream, &v, 1); }
+static inline void WriteU32_593a40(EA::IO::IStream* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
+static inline void WriteBool_593a40(EA::IO::IStream* stream, bool v) { EA::IO::StreamWrite(stream, &v, 1); }
 void WriteItemFlagMap(ISerializer_s0059_3840* s, ItemFlagMap& map)
 {
     uint32_t count = map.mnElementCount;
@@ -915,7 +923,7 @@ void WriteItemFlagMap(ISerializer_s0059_3840* s, ItemFlagMap& map)
     for (ItemFlagMap::iterator it = map.begin(), itEnd = map.end(); it != itEnd; ++it) {
         holder = s->GetStreamHolder();
         uint64_t key = it->first;
-        EA::IO::IStream_s0059_3840* stream = holder->GetStream();
+        EA::IO::IStream* stream = holder->GetStream();
         EA::IO::WriteUint64(stream, &key, 1, 0);
         s->EndItem();
         holder = s->GetStreamHolder();
@@ -993,7 +1001,7 @@ void ReadItemList(ISerializer_s0059_3840* s, eastl::list_s0059_3840<ItemId>& ite
 {
     items.clear();
     int32_t count = 0;
-    EA::IO::IStream_s0059_3840* stream = s->GetStreamHolder()->GetStream();
+    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
     EA::IO::ReadInt32(stream, &count, 1, 0);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
         ItemId id;
@@ -1077,6 +1085,24 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
 
 // ---------------------------------------------------------------------------------------------
 #include "write_typed_value.h"
+#include "SP/cSPEditorEconomy.h"
+#include "SP/Accessor.h"
+
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>& dest, void* pData);  // 0x00694ec0
+void FormatUInt8(eastl::basic_string<char, eastl::allocator>& dest, void* pData);   // 0x00694f80
+namespace ContainerWriter {
+template <> __forceinline void ValueType<unsigned char>::ToString(String8* text, const unsigned char* value)
+{
+    FormatUInt8(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
+}
+template <> __forceinline void ValueType<unsigned __int64>::ToString(String8* text, const unsigned __int64* value)
+{
+    FormatUInt64(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
+}
+template <> bool ValueType<unsigned char>::sbWritesType = false;     // 0x015d8b4f
+template <> bool ValueType<unsigned __int64>::sbWritesType = false;  // 0x015d8b52
+}
 
 // @ 0x00595320 ??$WriteTypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBEPB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint8Type::Value*, const wchar_t*);
@@ -1090,7 +1116,7 @@ void ReadItemFlagMap(ISerializer_s0059_5320* s, ItemFlagMap_s0059_5320& map)
 {
     map.clear();
     int32_t count = 0;
-    EA::IO::IStream_s0059_5320* stream = s->GetStreamHolder()->GetStream();
+    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
     EA::IO::ReadInt32(stream, &count, 1, 0);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
         uint64_t key;
@@ -1099,7 +1125,7 @@ void ReadItemFlagMap(ISerializer_s0059_5320* s, ItemFlagMap_s0059_5320& map)
         s->EndItem();
         bool value;
         stream = s->GetStreamHolder()->GetStream();
-        EA::IO::ReadBool8(stream, &value, 1);
+        EA::IO::ReadBytes(stream, &value, 1);
         s->EndItem();
         eastl::pair<uint64_t, bool> entry;
         entry.first = key;
@@ -1116,7 +1142,7 @@ void WriteItemList(ISerializer_s0059_5320* s, eastl::list_s0059_5320<ItemId>& it
 {    uint32_t n = (uint32_t)items.size();
     ISerializerStream_s0059_5320* __restrict holder = s->GetStreamHolder();
     uint32_t count = n;
-    EA::IO::IStream_s0059_5320* stream = holder->GetStream();
+    EA::IO::IStream* stream = holder->GetStream();
     EA::IO::WriteUint32(stream, &count, 1, 0);
     for (eastl::ListNodeBase_s0059_5320* p = items.mNode.mpNext; p != &items.mNode; p = p->mpNext) {
         ISerializerStream_s0059_5320* __restrict h = s->GetStreamHolder();
@@ -1147,15 +1173,17 @@ struct fixed_pool_base {
     void* mpCapacity;      // +0x0c
     uint32_t mnNodeSize;   // +0x10
     void* mpBucketBuffer;  // +0x14
-    void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset);  // 0x00921260
+    __forceinline void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset)
+    {
+        ((::FixedPool*)this)->init((unsigned char*)pMemory, memorySize, nodeSize, alignment, alignmentOffset);
+    }
 };
-uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
-struct prime_rehash_policy_ex {
+} struct PoolRehashPolicy {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
     uint32_t mnNextResize;
-    uint32_t GetBucketCount(uint32_t nElementCount) const;   // 0x009213C0
-};
+    int GetBucketCount(int nElementCount);   // 0x009213C0
+}; namespace SP { using ::PoolRehashPolicy;
 
 template <int kNodeSize, int kNodeCount, int kBucketCount, int kPoolOffset>
 struct fixed_hash_map_storage {
@@ -1163,7 +1191,7 @@ struct fixed_hash_map_storage {
     void** mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
-    prime_rehash_policy_ex mRehashPolicy;
+    PoolRehashPolicy mRehashPolicy;
     struct alloc_t { void* mpHead; void* mpNext; void* mpPoolBegin; void* mpCapacity; uint32_t mnNodeSize; void* mpBucketBuffer; } mAllocator;
     void* mBucketBuffer[kBucketCount + 1];   // +0x34
 
@@ -1177,7 +1205,7 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
 {
     union PoolOrPolicy {
         fixed_pool_base pool;
-        prime_rehash_policy_ex policy;
+        PoolRehashPolicy policy;
     } temp;
     char* const poolBegin = (char*)this + kPoolOffset;
     const size_t alignment = (kNodeSize % 8 == 0) ? 8 : 4;
@@ -1187,7 +1215,7 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
     temp.pool.mpCapacity = poolBegin + kNodeSize * kNodeCount;
     temp.pool.mnNodeSize = kNodeSize;
     temp.pool.mpBucketBuffer = mBucketBuffer;
-    const uint32_t nPrevBuckets = GetPrevBucketCountOnly(kBucketCount);
+    const uint32_t nPrevBuckets = FixedHash::GetPrevBucketCount(kBucketCount);
     BaseConstruct(nPrevBuckets, hashFunction, predicate, (&hashFunction)[1], predicate, predicate, temp.pool);
 
     temp.policy.mfMaxLoadFactor = 10000.0f;
@@ -1238,7 +1266,6 @@ public:
     virtual void _v0(); virtual void _v1(); virtual void _v2();
     virtual bool GetResource(const ResourceKey& key, EA::AutoRefCount<cItemTable>* pResource, int, int, int, int);
 };
-cResourceManager* GetManager();   // 0x0067DCD0
 
 class cCollectableItems_s0059_5320 {
 public:
@@ -1257,7 +1284,7 @@ void cCollectableItems_s0059_5320::RebuildItemLevels(const ResourceKey& key)
     levels.mnElementCount = 0;
 
     EA::AutoRefCount<cItemTable> table;
-    if (GetManager()->GetResource(key, &table, 0, 0, 0, 0)) {
+    if (((SP::cResourceManager*)::SP::ResourceManager())->GetResource(key, &table, 0, 0, 0, 0)) {
         EA::AutoRefCount<cItemTable> rows(table);
         const uint32_t count = (uint32_t)(rows->mRowsEnd - rows->mRowsBegin);
         for (uint32_t i = 0; i < count; ++i) {
@@ -1285,6 +1312,9 @@ template void eastl::fixed_vector_base<uint64_t>::clear();
 
 // ---------------------------------------------------------------------------------------------
 // Migrated from match/slices/s0059e360/s0059e360.cpp -- SP::cSPEditorAppEconomy.
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
+extern "C" void FUN_0048c790(int, int, int) throw(...);
 namespace mig59e360 {
 
 struct ResourceKey59e360 { uint32_t instanceID, typeID, groupID; };
@@ -1319,7 +1349,7 @@ public:
     T& operator[](size_t n) { return mpBegin[n]; }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void resize(size_t n, const T& value);              // 0x004746C0 (int instance)
-    T* DoInsertValue(T* position, const T& value);      // 0x00454EE0 (AutoRefCount<cSPEditorBlock> instance)
+    __declspec(noalias) T* DoInsertValue(T* position, const T& value);      // 0x00454EE0 (AutoRefCount<cSPEditorBlock> instance)
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -1328,6 +1358,11 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
+template <>
+__forceinline void vector59e360<int>::resize(unsigned int n, const int& value)
+{
+    ((::vector_s0047_3e40<unsigned int, 4>*)this)->resize(n, (const unsigned int&)value);
+}
 
 class cSPEditorBlock59e360 {
 public:
@@ -1357,7 +1392,6 @@ public:
     virtual void AddBlockValue(cSPEditorBlock59e360*);
     virtual void DeductBlockValue(cSPEditorBlock59e360*);
     virtual void DeductBlockPileValue(cSPEditorBlock59e360*, int);
-    void SendChangedMessage();   // 0x005A7840
     bool CanAfford(const ResourceKey59e360&);
     vector59e360<int> mBalances;     // +0x8
     vector59e360<int> mBalanceCaps;  // +0x1c
@@ -1368,13 +1402,14 @@ inline int CeilToInt(float f) { return SseCeilToInt(f); }
 
 // Helpers the affordability functions call.  Named at their retail addresses where the
 // development build's spelling is not available here.
-int  GetBlockPileValue(cSPEditorBlock59e360* block, int mode);                   // 0x00491350
-void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags);  // 0x0048C790
 class cDirectPropertyList_s0059_e360 {
 public:
     bool GetBool(uint32_t propID);   // 0x006A25A0
 };
-extern "C" char g_015fd918[];   // SP::sAppProperties
+__forceinline void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags)
+{
+    FUN_0048c790((int)block, (int)blocks, flags);
+}
 
 // @ 0x0059e360
 bool cSPEditorAppEconomy59e360::CanAfford(const ResourceKey59e360& key)
@@ -1414,7 +1449,7 @@ void cSPEditorAppEconomy59e360::AdjustWealth(int type, int delta)
     if (delta) {
         mBalances[type] += delta;
         EnforceBalanceCap(type);
-        SendChangedMessage();
+        ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
     }
 }
 
@@ -1424,7 +1459,7 @@ void cSPEditorAppEconomy59e360::SetWealth(int type, int value)
     if (mBalances[type] != value) {
         mBalances[type] = value;
         EnforceBalanceCap(type);
-        SendChangedMessage();
+        ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
     }
 }
 
@@ -1467,7 +1502,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
 // @ 0x0059e8d0
 bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 {
-    if (!CanAfford(0, GetBlockPileValue(block, 2)))
+    if (!CanAfford(0, CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2)))
         return false;
 
     vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
@@ -1478,7 +1513,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
         blocks.push_back(block->mpSymmetricBlock);
     }
 
-    bool limited = !(*(cDirectPropertyList_s0059_e360**)g_015fd918)->GetBool(0x677d3ea);
+    bool limited = !((cDirectPropertyList_s0059_e360*)SP::sAppProperties)->GetBool(0x677d3ea);
     size_t numBlocks = blocks.size();
     int cost1 = 0;
     int cost2 = 0;
@@ -1505,7 +1540,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 void cSPEditorAppEconomy59e360::DeductBlockPileValue(cSPEditorBlock59e360* block, int mode)
 {
     if (mode == 2)
-        AdjustWealth(0, -GetBlockPileValue(block, mode));
+        AdjustWealth(0, -CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, mode));
     else if (mode == 0) {
         vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
         GetBlockPile(block, &blocks, 0);
@@ -1528,12 +1563,14 @@ void cSPEditorAppEconomy59e360::Init(int numTypes)
 
 // ---------------------------------------------------------------------------------------------
 // Migrated from match/slices/s0059acb0/s0059acb0.cpp.
+struct S_00a02c30 { int f(); };
+class cAnimatingCreature_s00a0_4d20 { public: int Release(); };
 namespace mig59acb0 {
 
 class cAnimatingCreature59acb0 {
 public:
-    void AddRef();   // 0x00a02c30
-    void Release();  // 0x00a05270
+    __forceinline void AddRef() { ((S_00a02c30*)this)->f(); }
+    __forceinline void Release() { ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
 };
 
 struct AnimatingCreatureRef59acb0 {
@@ -1556,7 +1593,7 @@ AnimatingCreatureRef59acb0& AnimatingCreatureRef59acb0::operator=(cAnimatingCrea
 }
 
 extern char gAnimVtblA59acb0[];   // 0x013f64b4
-extern char gAnimVtblB59acb0[];   // 0x013ef094
+extern "C" char kRefCountBaseVtbl[];   // 0x013ef094
 
 class cAnimatedData59acb0 {
 public:
@@ -1574,17 +1611,17 @@ void* cAnimatedData59acb0::FUN_0059b0b0(char flags)
     _ReadWriteBarrier();
     if (mpCreature)
         mpCreature->Release();
-    *(void**)this = (void*)gAnimVtblB59acb0;
+    *(void**)this = (void*)kRefCountBaseVtbl;
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 namespace port59aed0 {
-struct Vector3_s0059aed0 { float x, y, z; Vector3_s0059aed0() {} Vector3_s0059aed0(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quaternion_s0059aed0 { float x, y, z, w; };
+}} namespace SP {} using namespace ::SP; struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} }; namespace SP { using ::cVec3; } namespace mig59acb0 { namespace port59aed0 { using ::SP::cVec3;
+}} struct cQuat { float x, y, z, w; }; namespace mig59acb0 { namespace port59aed0 { using ::cQuat;
 // @ 0x0059aed0
-Vector3_s0059aed0 __cdecl Rotate(const Vector3_s0059aed0& v, const Quaternion_s0059aed0& q)
+cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q)
 {
     const float xx = q.x * q.x;
     const float yy = q.y * q.y;
@@ -1595,7 +1632,7 @@ Vector3_s0059aed0 __cdecl Rotate(const Vector3_s0059aed0& v, const Quaternion_s0
     const float wx = q.w * q.x;
     const float wy = q.w * q.y;
     const float wz = q.w * q.z;
-    return Vector3_s0059aed0(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+    return cVec3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
                    2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }
@@ -1626,26 +1663,32 @@ extern "C" char g_13f6374[];
 extern "C" char g_13f6364[];
 extern "C" char g_1488874[];
 
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
+struct CPL {
+    CPL();
+    void SetKey(const wchar_t* name, int group);
+    void SetFlag(bool value);
+    virtual bool func24h();
+};
+struct cSPUIPropertyLayout_s0082_8010 { void SetAutoUpdateInterval(float seconds); };
+
 namespace mig599040 {
 
 struct Rect599040 { float left, top, right, bottom; };
-
-class cSPUILayout599040 {
-public:
-    void* FindWindowByID(int id, int b);   // 0x008105b0
-};
 
 class cSPUILayoutManager599040 {
 public:
     void* GetWorldMainWindow(unsigned id);   // 0x00810620
 };
-cSPUILayoutManager599040* GetLayoutManager();   // 0x00805070
+
+
 
 class cSpaceInventory599040 {
 public:
     char pad0[0xc];
-    cSPUILayout599040 mLayout;   // +0xc
-    char pad10[0x78 - 0xc - sizeof(cSPUILayout599040)];
+    cSPUILayout mLayout;   // +0xc
+    char pad10[0x78 - 0xc - sizeof(cSPUILayout)];
     Rect599040 mArea;            // +0x78
     Rect599040 mTitleArea;       // +0x88
     Rect599040 mDescriptionArea; // +0x98
@@ -1654,8 +1697,6 @@ public:
     void FUN_00599460();         // 0x00599460
     bool FUN_005995d0();         // 0x005995d0
     bool FUN_00828250();         // 0x00828250
-    void FUN_00828be0();         // 0x00828be0
-    void FUN_00828020(int);      // 0x00828020
 };
 
 // @ 0x00599460
@@ -1669,7 +1710,7 @@ void cSpaceInventory599040::FUN_00599460()
             ((void(__thiscall*)(void*, void*))(*(void***)y)[0xdc / 4])(y, win);
         }
     }
-    FUN_00828be0();
+    ((CPL*)this)->CPL::func24h();
 }
 
 // @ 0x005995d0
@@ -1681,12 +1722,12 @@ bool cSpaceInventory599040::FUN_005995d0()
 
     void* root = mLayout.FindWindowByID(0, 1);
     if (root) {
-        FUN_00828020(0);
+        ((CPL*)this)->SetFlag(false);
         if (mpA8) {
             void** vt = *(void***)mpA8;
             ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(mpA8, 1, 0);
         }
-        cSPUILayoutManager599040* manager = GetLayoutManager();
+        cSPUILayoutManager599040* manager = (cSPUILayoutManager599040*)SPUIHelpers::GetLayoutManager();
         void* world = manager->GetWorldMainWindow(0x5b598f6);
         ((void(__thiscall*)(void*, void*))(*(void***)world)[0xd8 / 4])(world, root);
 
@@ -1721,10 +1762,10 @@ public:
     void* mpRefCountTable;  // +0x04
     unsigned mnRefCount;    // +0x08
     unsigned pad0C[(0x78 - 0x0c) / 4];
-    PropertyLayout599040();                             // 0x008286d0
-    void SetResourceKey(const wchar_t* name, int group);  // 0x00827fc0
+    __forceinline PropertyLayout599040() { ((CPL*)this)->CPL::CPL(); }
+    __forceinline void SetResourceKey(const wchar_t* name, int group) { ((CPL*)this)->SetKey(name, group); }
     void SetRootWindowId(unsigned id);                    // 0x00c87bc0
-    void SetAutoUpdateInterval(float seconds);            // 0x00828010
+    __forceinline void SetAutoUpdateInterval(float seconds) { ((cSPUIPropertyLayout_s0082_8010*)this)->SetAutoUpdateInterval(seconds); }
 };
 
 class TraitSuperPowerRollover599040 : public PropertyLayout599040 {
@@ -1799,8 +1840,11 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597e00
 
 namespace port_00597d00 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+__forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{
+    return ::operator new[](size, name, flags, debugFlags, file, line);
+}
+__forceinline void Deallocate(void* p) throw() { ::operator delete[](p); }
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct Hash {};
@@ -1829,7 +1873,10 @@ struct Value {
         mnElementCount = 0;
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
-    void DoFreeNodes(void** pBucketArray, unsigned nCount) throw();                 // 0x005941f0
+    __forceinline void DoFreeNodes(void** pBucketArray, unsigned nCount) throw()
+    {
+        ((C_005941f0*)this)->FUN_005941f0((node_005941f0**)pBucketArray, nCount);
+    }
     void DoFreeBuckets(void** pBucketArray, unsigned nCount)
     {
         if (nCount > 1 && pBucketArray != mpBucketBuffer) {

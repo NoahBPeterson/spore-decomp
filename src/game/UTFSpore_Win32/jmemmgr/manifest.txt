@@ -2,7 +2,7 @@
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _jpeg_mem_available  00862d80  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _jpeg_open_backing_store  00862e80  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  ?RequestVirtSarray@@YAPAUJpegVirtArray@@PAUJpegCommon@@HHHHH@Z  00863260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _FUN_00862d60  00862d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jmemmgr.cpp  _JpegFreeSmall  00862d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _JpegAllocSmall  00862ef0  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _alloc_sarray  00863100  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _alloc_barray  008631b0  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include

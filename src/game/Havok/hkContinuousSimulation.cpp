@@ -19,9 +19,6 @@ struct SimIsland;
 struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
     void collideIsland(SimIsland*, ProcessCollisionInput*);  // 0x010f1a90
 };
-struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
-    void executePendingOperations();  // 0x01082bf0
-};
 struct hkSolverInfo_s0108_2350 {  // defined in Havok/hkSolverInfo.cpp
     void setTauAndDamping(float, float);  // 0x01082890
 };
@@ -57,7 +54,7 @@ public:
 
 // ---- items of slice s010f1350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkMonitorStreamEndTls;   // 0x016e42a8
-extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
+extern unsigned long g_hkMonitorStreamCurrentTls;
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 struct hkMonitorStreamRecord
 {
@@ -66,8 +63,9 @@ struct hkMonitorStreamRecord
     uint32_t m_pad;       // +0x08
 };
 template <typename T> struct hkFixedArray { T* m_data; };
-struct hkMotionState
+class hkMotionState
 {
+public:
     char m_transform[0x40];       // +0x00 hkTransform
     char m_sweptTransform[0x50];  // +0x40 hkSweptTransform
 };
@@ -90,24 +88,24 @@ struct hkMonitorStreamListRecord { const char* m_name; uint32_t m_time; uint32_t
 static inline void hkMonitorStamp(const char* name)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
+    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
     if (cur < end) {
-        hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurTls);
+        hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = name;
         r->m_time = (uint32_t)__rdtsc();
-        TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
 static inline void hkMonitorStampList(const char* listName, const char* firstSplit)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
+    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
     if (cur < end) {
-        hkMonitorStreamListRecord* r = (hkMonitorStreamListRecord*)TlsGetValue(g_hkMonitorStreamCurTls);
+        hkMonitorStreamListRecord* r = (hkMonitorStreamListRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = listName;
         r->m_nameOfFirstSplit = firstSplit;
         r->m_time = (uint32_t)__rdtsc();
-        TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
 class hkMemory { public:
@@ -121,7 +119,7 @@ class hkMemory { public:
     int m_pageMemoryUsed;              // +0x28
 };
 extern hkMemory* g_hkMemoryInstance;           // 0x016e4178 (hkMemory::s_instance)
-extern unsigned long g_hkThreadMemoryTls_s010f_3460;      // 0x016e4174
+extern unsigned long g_hkThreadMemoryTlsIndex;
 struct hkThreadMemoryRaw {
     virtual void v00();
     virtual void v04();
@@ -134,7 +132,7 @@ struct hkThreadMemoryRaw {
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
 };
-static inline hkThreadMemoryRaw* hkThreadMemoryGet() { return (hkThreadMemoryRaw*)TlsGetValue(g_hkThreadMemoryTls_s010f_3460); }
+static inline hkThreadMemoryRaw* hkThreadMemoryGet() { return (hkThreadMemoryRaw*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 static inline char* hkAllocateStackChars(int n)
 {
     hkThreadMemoryRaw* tm = hkThreadMemoryGet();
@@ -158,15 +156,15 @@ static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemS
     if (capacityAndFlags >= 0)
         ((hkThreadMemory*)hkThreadMemoryGet())->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
 }
-void hkString_memSet(void* dst, int value, int n);                       // 0x0107F470 (cdecl)
+class hkString { public: static void memSet(void* dst, int value, int n); };   // 0x0107F470 (cdecl)
 __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
-class hkStepInfo_s010f_3460 { public:
+struct hkStepInfo_s010f43c0 { public:
     float m_startTime;      // +0x0
     float m_endTime;        // +0x4
     float m_deltaTime;      // +0x8
     float m_invDeltaTime;   // +0xc
-    hkStepInfo_s010f_3460() {}
-    hkStepInfo_s010f_3460(float startTime, float endTime);                          // 0x01099430 (out of line)
+    hkStepInfo_s010f43c0() {}
+    hkStepInfo_s010f43c0(float startTime, float endTime);                          // 0x01099430 (out of line)
 };
 struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     float m_one;                         // +0x00
@@ -188,7 +186,7 @@ struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     hkSolverInfo_s010f_3460& operator=(const hkSolverInfo_s010f_3460& other);                  // 0x010F0260 (out of line)
 };
 struct hkConstraintSolverResources_s010f_3460 { char m_data[0x30]; };               // layout owned by hkConstraintSolverSetup
-void hkConstraintSolverResources_destruct(hkConstraintSolverResources_s010f_3460*); // 0x00C2E4E0 (empty body, `ret`)
+void NoOp(void);
 class hkConstraintQueryIn { public:
     float m_substepDeltaTime;            // +0x00
     float m_substepInvDeltaTime;         // +0x04
@@ -206,7 +204,7 @@ class hkConstraintQueryIn { public:
     char pad40[0x48 - 0x40];
 };
 struct hkConstraintSolverSetup_s010f_3460 {
-    static void initializeSolverState(hkStepInfo_s010f_3460& stepInfo, hkSolverInfo_s010f_3460& solverInfo, hkConstraintQueryIn& queryIn,
+    static void initializeSolverState(hkStepInfo_s010f43c0& stepInfo, hkSolverInfo_s010f_3460& solverInfo, hkConstraintQueryIn& queryIn,
                                       char* buffer, int bufferSize, hkConstraintSolverResources_s010f_3460& resources);   // 0x010A48F0
 };
 class hkContactPoint_s010f_3460 { public: hkVector4 m_position; hkVector4 m_separatingNormal; };      // 0x20
@@ -235,14 +233,14 @@ struct hkProcessCollisionInput_s010f_3460 {
     void* m_filter;                                  // +0x04
     float m_tolerance;                               // +0x08
     bool m_createPredictiveAgents;                   // +0x0c
-    hkStepInfo_s010f_3460 m_stepInfo;                           // +0x10
+    hkStepInfo_s010f43c0 m_stepInfo;                           // +0x10
     void* m_config;                                  // +0x20
     void* m_dynamicsInfo;                            // +0x24
     hkCollisionQualityInfo_s010f_3460* m_collisionQualityInfo;  // +0x28
 };
-class hkEntity_s010f_3460;
-class hkSimulationIsland_s010f_3460;
-class hkWorld_s010f_3460;
+class hkRigidBody_s00ae_f610;
+class hkSimulationIsland_s0109_e8e0;
+class hkWorld_s00ae_f610;
 class hkContactMgr;
 class hkLinkedCollidable_s010f_3460;
 struct hkCollisionEntry { struct hkAgentNnEntry_s010f_3460* m_agentEntry; hkLinkedCollidable_s010f_3460* m_partner; };
@@ -251,7 +249,7 @@ class hkLinkedCollidable_s010f_3460 { public:                          // hkColl
     int m_ownerOffset;                               // +0x10
     char pad14[0x24 - 0x14];
     hkArray_s010f_3460<hkCollisionEntry> m_collisionEntries;    // +0x24
-    hkEntity_s010f_3460* getOwner() { return (hkEntity_s010f_3460*)((char*)this + m_ownerOffset); }
+    hkRigidBody_s00ae_f610* getOwner() { return (hkRigidBody_s00ae_f610*)((char*)this + m_ownerOffset); }
 };
 struct hkAgentNnEntry_s010f_3460 {
     uint8_t m_streamCommand, m_agentType, m_numContactPoints, m_size;   // +0x00
@@ -271,21 +269,21 @@ class hkContactMgr { public:
     virtual void processContact(hkLinkedCollidable_s010f_3460& a, hkLinkedCollidable_s010f_3460& b, hkProcessCollisionInput_s010f_3460& input,
                                 hkProcessCollisionOutput& output);     // +0x14
 };
-struct hkMotionState;
+class hkMotionState;
 class hkMotion_s010f_3460 { public:
     virtual void vslot0();
     virtual void vslot1();
     virtual void vslot2();
-    virtual void step(const hkStepInfo_s010f_3460& stepInfo);                      // +0x0c (hkRigidMotion::step, 0x01088570)
+    virtual void step(const hkStepInfo_s010f43c0& stepInfo);                      // +0x0c (hkRigidMotion::step, 0x01088570)
 };
-class hkEntity_s010f_3460 { public:
+class hkRigidBody_s00ae_f610 { public:
     char pad00[0x08];
-    hkWorld_s010f_3460* m_world;                                // +0x08
+    hkWorld_s00ae_f610* m_world;                                // +0x08
     char pad0c[0x1c - 0x0c];
     hkLinkedCollidable_s010f_3460 m_collidable;                 // +0x1c
     char pad4c[0x58 - 0x4c];
     hkMotion_s010f_3460* m_motion;                              // +0x58
-    hkSimulationIsland_s010f_3460* m_simulationIsland;          // +0x5c
+    hkSimulationIsland_s0109_e8e0* m_simulationIsland;          // +0x5c
     char pad60[0x94 - 0x60];
     uint16_t m_storageIndex;                         // +0x94
     char pad96[0x99 - 0x96];
@@ -293,21 +291,21 @@ class hkEntity_s010f_3460 { public:
     char pad9a[0x9c - 0x9a];
     hkArray_s010f_3460<void*> m_collisionListeners;             // +0x9c
 };
-class hkSimulationIsland_s010f_3460 { public:
+class hkSimulationIsland_s0109_e8e0 { public:
     char pad00[0x3c];
-    hkArray_s010f_3460<hkEntity_s010f_3460*> m_entities;                   // +0x3c (hkInplaceArray<hkEntity*,1>)
+    hkArray_s010f_3460<hkRigidBody_s00ae_f610*> m_entities;                   // +0x3c (hkInplaceArray<hkEntity*,1>)
 };
 struct hkContactPointRemovedEvent {                  // 0x18
     uint16_t m_contactPointId;                       // +0x00
     hkContactPointMaterial* m_contactPointMaterial;  // +0x04
-    hkEntity_s010f_3460* m_entityA;                             // +0x08
-    hkEntity_s010f_3460* m_entityB;                             // +0x0c
-    hkEntity_s010f_3460* m_callbackFiredFrom;                   // +0x10
+    hkRigidBody_s00ae_f610* m_entityA;                             // +0x08
+    hkRigidBody_s00ae_f610* m_entityB;                             // +0x0c
+    hkRigidBody_s00ae_f610* m_callbackFiredFrom;                   // +0x10
     hkContactMgr* m_internalContactMgr;              // +0x14
 };
 struct hkToiEvent_s010f_3460 {                                  // 0x40
     float m_time;                                    // +0x00
-    hkEntity_s010f_3460* m_entities[2];                         // +0x04
+    hkRigidBody_s00ae_f610* m_entities[2];                         // +0x04
     float m_seperatingVelocity;                      // +0x0c
     hkContactPointMaterial m_material;               // +0x10
     hkContactMgr* m_contactMgr;                      // +0x18
@@ -329,22 +327,22 @@ struct hkToiResourceMgr_s010f_3460 {
     virtual void vslot5();
     virtual void cleanupResources(hkToiEvent_s010f_3460& event, hkArray_s010f_3460<hkToiEvent_s010f_3460>& toiEvents, hkToiResources_s010f_3460& resources);           // +0x18
 };
-typedef hkArray_s010f_3460<hkEntity_s010f_3460*> hkEntityArray;
-struct hkWorldCallbackUtil_s010f_3460 {
-    static void firePostCollideCallback(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                                 // 0x0109F6C0
-    static void fireIslandPostCollideCallback(hkWorld_s010f_3460* world, hkSimulationIsland_s010f_3460* island, const hkStepInfo_s010f_3460& stepInfo); // 0x0109F7E0
-    static void fireContactPointRemoved(hkWorld_s010f_3460* world, hkContactPointRemovedEvent& event);                           // 0x0109F160
+typedef hkArray_s010f_3460<hkRigidBody_s00ae_f610*> hkEntityArray;
+struct hkWorldCallbackUtil {
+    static void firePostCollideCallback(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo);                                 // 0x0109F6C0
+    static void fireIslandPostCollideCallback(hkWorld_s00ae_f610* world, hkSimulationIsland_s0109_e8e0* island, const hkStepInfo_s010f43c0& stepInfo); // 0x0109F7E0
+    static void fireContactPointRemoved(hkWorld_s00ae_f610* world, hkContactPointRemovedEvent& event);                           // 0x0109F160
 };
-struct hkEntityCallbackUtil_s010f_3460 {
-    static void fireContactPointRemovedInternal(hkEntity_s010f_3460* entity, hkContactPointRemovedEvent& event);                 // 0x0109E8E0
+struct hkEntityCallbackUtil {
+    static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* entity, hkContactPointRemovedEvent& event);                 // 0x0109E8E0
 };
-class hkWorld_s010f_3460 { public:
+class hkWorld_s00ae_f610 { public:
     char pad0[0xc];
     float m_currentTime;                             // +0x0c
     char pad10[0x08];
     float m_timeOfNextPsi;                           // +0x18
     char pad1c[0x38 - 0x1c];
-    hkArray_s010f_3460<hkSimulationIsland_s010f_3460*> m_activeSimulationIslands;    // +0x38
+    hkArray_s010f_3460<hkSimulationIsland_s0109_e8e0*> m_activeSimulationIslands;    // +0x38
     char pad44[0x78 - 0x44];
     hkProcessCollisionInput_s010f_3460* m_collisionInput;       // +0x78
     char pad7c[0x88 - 0x7c];
@@ -357,7 +355,7 @@ class hkWorld_s010f_3460 { public:
     char pad144[0x150 - 0x144];
     hkArray_s010f_3460<void*> m_islandPostCollideListeners;     // +0x150
     char pad15c[0x170 - 0x15c];
-    hkStepInfo_s010f_3460 m_dynamicsStepInfoStepInfo;           // +0x170 (hkWorldDynamicsStepInfo::m_stepInfo)
+    hkStepInfo_s010f43c0 m_dynamicsStepInfoStepInfo;           // +0x170 (hkWorldDynamicsStepInfo::m_stepInfo)
     hkSolverInfo_s010f_3460 m_dynamicsStepInfoSolverInfo;       // +0x180
 
     void queueOperation(const void* op);             // 0x010829D0
@@ -365,22 +363,34 @@ class hkWorld_s010f_3460 { public:
     void unlockAndAttemptToExecutePendingOperations()
     {
         if (--m_lockCount == 0 && m_pendingOperationsCount != 0 && !m_blockExecutingPendingOperations)
-            ((hkWorld_s0108_2350*)this)->executePendingOperations();
+            ((hkWorld_s00ae_f610*)this)->executePendingOperations();
     }
+ public:  // defined in Havok/hkWorld.cpp
+    void executePendingOperations();
 };
 struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities
     uint8_t m_type;                                  // +0x00 (0x16)
-    hkEntity_s010f_3460** m_entities;                           // +0x04
+    hkRigidBody_s00ae_f610** m_entities;                           // +0x04
     int16_t m_numEntities;                           // +0x08
 };
-void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState& ms);   // 0x0120A260 (cdecl)
+class hkSweptTransformUtil { public: static void backStepMotionState(float time, hkMotionState& ms); };   // 0x0120A260 (cdecl)
 bool hkSolverCheckKeycode(int level);                                            // 0x010BFBE0 (cdecl)
 struct hkToiResourceMgr_s010f_3460;
 void hkLs_localizedSolveToi(const hkToiResources_s010f_3460& toiResources, hkConstraintSolverResources_s010f_3460& solverResources,
-                            hkToiEvent_s010f_3460& event, hkToiResourceMgr_s010f_3460& mgr, hkWorld_s010f_3460* world,
+                            hkToiEvent_s010f_3460& event, hkToiResourceMgr_s010f_3460& mgr, hkWorld_s00ae_f610* world,
                             hkEntityArray& entitiesOut, hkFixedArray<unsigned char>& flags);   // 0x010F25F0
 void hkAgentNnMachine_processAgent(hkAgentNnEntry_s010f_3460* entry, hkProcessCollisionInput_s010f_3460& input,
                                    hkProcessCollisionOutput& output);            // 0x010FC180 (cdecl)
+namespace mig_s010f1df0 {
+class hkEntity_s010f1df0;
+class hkWorld_s010f1df0;
+class CritSec;
+class hkContinuousSimulation {
+public:
+    void collideEntitiesBroadPhaseContinuous(hkEntity_s010f1df0** entities, int numEntities, hkWorld_s010f1df0* world,
+                                             CritSec* criticalSection);   // 0x010F1DF0
+};
+}
 class hkContinuousSimulation_s010f_3460 {
 public:
     virtual void vslot0();
@@ -395,19 +405,25 @@ public:
     virtual void vslot9();
     virtual void vslot10();
     virtual void vslot11();
-    virtual void resetCollisionInformationForEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world);   // +0x30 (0x010F1A60)
-    virtual void reintegrateAndRecollideEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world);       // 0x010F3460
+    virtual void resetCollisionInformationForEntities(hkRigidBody_s00ae_f610** entities, int numEntities, hkWorld_s00ae_f610* world);   // +0x30 (0x010F1A60)
+    virtual void reintegrateAndRecollideEntities(hkRigidBody_s00ae_f610** entities, int numEntities, hkWorld_s00ae_f610* world);       // 0x010F3460
 
     char pad04[0x18 - 0x04];
     hkArray_s010f_3460<hkToiEvent_s010f_3460> m_toiEvents;                 // +0x18 .. +0x23
     hkToiResourceMgr_s010f_3460* m_toiResourceMgr;              // +0x24
 
-    void collideEntitiesBroadPhaseContinuous(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world, int flag);   // 0x010F1DF0
-    void processAgentsOfEntities(hkEntity_s010f_3460** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
+    __forceinline void collideEntitiesBroadPhaseContinuous(hkRigidBody_s00ae_f610** entities, int numEntities,
+                                                           hkWorld_s00ae_f610* world, int flag)   // 0x010F1DF0
+    {
+        ((mig_s010f1df0::hkContinuousSimulation*)this)->collideEntitiesBroadPhaseContinuous(
+            (mig_s010f1df0::hkEntity_s010f1df0**)entities, numEntities,
+            (mig_s010f1df0::hkWorld_s010f1df0*)world, (mig_s010f1df0::CritSec*)flag);
+    }
+    void processAgentsOfEntities(hkRigidBody_s00ae_f610** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
                                  void (hkContinuousSimulation_s010f_3460::*cb)(hkAgentNnEntry_s010f_3460*, const hkProcessCollisionInput_s010f_3460&, hkProcessCollisionOutput&)); // 0x01099BE0
     void processAgentCollideContinuous(hkAgentNnEntry_s010f_3460* entry, const hkProcessCollisionInput_s010f_3460& input, hkProcessCollisionOutput& output); // 0x010F1CC0
-    void collide(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                      // 0x010F3600
-    void simulateToi(hkWorld_s010f_3460* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime);  // 0x010F3A40
+    void collide(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo);                      // 0x010F3600
+    void simulateToi(hkWorld_s00ae_f610* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime);  // 0x010F3A40
 };
 // ---- items of slice s010f3460 end
 
@@ -460,7 +476,7 @@ void hkContinuousSimulation::warpTime(hkWorld_s010e_f580* world, float deltaTime
 }
 
 // hkStepInfo(startTime, endTime) as this function has it inline
-struct hkStepInterval : hkStepInfo_s010f_3460
+struct hkStepInterval : hkStepInfo_s010f43c0
 {
     __forceinline hkStepInterval(float startTime, float endTime)
     {
@@ -472,7 +488,7 @@ struct hkStepInterval : hkStepInfo_s010f_3460
 };
 
 // @ 0x010f3460
-void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world)
+void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkRigidBody_s00ae_f610** entities, int numEntities, hkWorld_s00ae_f610* world)
 {
     if (world->m_lockCount != 0) {
         hkQueuedReintegrateOperation op;
@@ -484,14 +500,14 @@ void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkEntity
     }
     world->lockCriticalOperations();
 
-    hkStepInfo_s010f_3460& collisionStepInfo = world->m_collisionInput->m_stepInfo;
-    const hkStepInfo_s010f_3460 oldStepInfo = collisionStepInfo;
+    hkStepInfo_s010f43c0& collisionStepInfo = world->m_collisionInput->m_stepInfo;
+    const hkStepInfo_s010f43c0 oldStepInfo = collisionStepInfo;
     const hkStepInterval stepInfo(world->m_currentTime, world->m_timeOfNextPsi);
     collisionStepInfo = stepInfo;
 
     for (int i = 0; i < numEntities; ++i) {
-        hkEntity_s010f_3460* entity = entities[i];
-        hkSweptTransformUtil_backStepMotionState(world->m_currentTime, *(hkMotionState*)((char*)entity->m_motion + 0x10));
+        hkRigidBody_s00ae_f610* entity = entities[i];
+        hkSweptTransformUtil::backStepMotionState(world->m_currentTime, *(hkMotionState*)((char*)entity->m_motion + 0x10));
         entity->m_motion->step(stepInfo);
     }
 
@@ -504,7 +520,7 @@ void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkEntity
 }
 
 // @ 0x010f3600
-void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo)
+void hkContinuousSimulation_s010f_3460::collide(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo)
 {
     hkMonitorStamp("TtCollide");
 
@@ -517,7 +533,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
 
     // broad phase: refresh every active island's entities
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
-        hkSimulationIsland_s010f_3460* island = world->m_activeSimulationIslands.m_data[i];
+        hkSimulationIsland_s0109_e8e0* island = world->m_activeSimulationIslands.m_data[i];
         collideEntitiesBroadPhaseContinuous(island->m_entities.m_data, island->m_entities.m_size, world, 0);
         if (g_hkMemoryInstance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
@@ -530,7 +546,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
     // narrow phase
     world->lockCriticalOperations();
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
-        hkSimulationIsland_s010f_3460* island = world->m_activeSimulationIslands.m_data[i];
+        hkSimulationIsland_s0109_e8e0* island = world->m_activeSimulationIslands.m_data[i];
         ((::ContinuousSim*)this)->collideIsland((SimIsland*)(island), (ProcessCollisionInput*)&(*world->m_collisionInput));
         if (g_hkMemoryInstance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
@@ -539,7 +555,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
         }
         if (world->m_islandPostCollideListeners.m_size != 0) {
             hkMonitorStamp("TtIslandPostCollideCb");
-            hkWorldCallbackUtil_s010f_3460::fireIslandPostCollideCallback(world, island, stepInfo);
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(world, island, stepInfo);
             hkMonitorStamp("Et");
         }
     }
@@ -547,14 +563,14 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
 
     if (world->m_worldPostCollideListeners.m_size != 0) {
         hkMonitorStamp("TtPostCollideCB");
-        hkWorldCallbackUtil_s010f_3460::firePostCollideCallback(world, stepInfo);
+        hkWorldCallbackUtil::firePostCollideCallback(world, stepInfo);
         hkMonitorStamp("Et");
     }
     hkMonitorStamp("Et");
 }
 
 // @ 0x010f3a40
-void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime)
+void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s00ae_f610* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime)
 {
     if (!g_hkSolverKeycodeValid) {
         g_hkSolverKeycodeValid = hkSolverCheckKeycode(3);
@@ -572,7 +588,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     hkConstraintQueryIn queryIn;
     queryIn.m_resultsBegin = 0;
     queryIn.m_resultsSize = 0;
-    hkStepInfo_s010f_3460 stepInfo;
+    hkStepInfo_s010f43c0 stepInfo;
     stepInfo.m_startTime = event.m_time;
     stepInfo.m_endTime = world->m_timeOfNextPsi;
     stepInfo.m_deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
@@ -611,22 +627,22 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     hkMonitorStampList("LtTOI", "SolveToi");
 
     // the island of the (first) non-fixed entity of the event
-    hkSimulationIsland_s010f_3460* island = event.m_entities[0]->m_fixed ? event.m_entities[1]->m_simulationIsland
+    hkSimulationIsland_s0109_e8e0* island = event.m_entities[0]->m_fixed ? event.m_entities[1]->m_simulationIsland
                                                               : event.m_entities[0]->m_simulationIsland;
     const int numIslandEntities = island->m_entities.m_size;
     char* flags = hkAllocateStackChars(numIslandEntities);
-    hkString_memSet(flags, 0, numIslandEntities);
+    hkString::memSet(flags, 0, numIslandEntities);
 
     // solve; collects the entities moved to the TOI and flags (value 8) those of this island
     hkFixedArray<unsigned char> flagArray;
     flagArray.m_data = (unsigned char*)flags;
-    hkEntity_s010f_3460* inplaceStorage[64];
+    hkRigidBody_s00ae_f610* inplaceStorage[64];
     hkEntityArray involved;
     involved.m_data = inplaceStorage;
     involved.m_size = 0;
     involved.m_capacityAndFlags = 0x80000040;
     hkLs_localizedSolveToi(toiResources, solverResources, event, *m_toiResourceMgr, world, involved, flagArray);
-    hkConstraintSolverResources_destruct(&solverResources);
+    ((void (*)(hkConstraintSolverResources_s010f_3460*))&NoOp)(&solverResources);
 
     // drop the queued TOI events of the entities that were just solved
     hkMonitorStamp("StEvtCleanup");
@@ -640,11 +656,11 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
             removed.m_entityA = e.m_entities[0];
             removed.m_entityB = e.m_entities[1];
             removed.m_internalContactMgr = e.m_contactMgr;
-            hkWorldCallbackUtil_s010f_3460::fireContactPointRemoved(e.m_entities[0]->m_world, removed);
+            hkWorldCallbackUtil::fireContactPointRemoved(e.m_entities[0]->m_world, removed);
             if (e.m_entities[0]->m_collisionListeners.m_size != 0)
-                hkEntityCallbackUtil_s010f_3460::fireContactPointRemovedInternal(e.m_entities[0], removed);
+                hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[0], removed);
             if (e.m_entities[1]->m_collisionListeners.m_size != 0)
-                hkEntityCallbackUtil_s010f_3460::fireContactPointRemovedInternal(e.m_entities[1], removed);
+                hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[1], removed);
             // removeAt(i): move the last element into the hole
             --m_toiEvents.m_size;
             m_toiEvents.m_data[i] = m_toiEvents.m_data[m_toiEvents.m_size];
@@ -653,31 +669,31 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
 
     // recollide everything that moved
     hkMonitorStamp("StCollide");
-    const hkStepInfo_s010f_3460 collideStepInfo(event.m_time, world->m_timeOfNextPsi);
+    const hkStepInfo_s010f43c0 collideStepInfo(event.m_time, world->m_timeOfNextPsi);
     hkProcessCollisionInput_s010f_3460* input = world->m_collisionInput;
     input->m_stepInfo = collideStepInfo;
 
-    hkEntity_s010f_3460** const movedEntities = involved.m_data;
+    hkRigidBody_s00ae_f610** const movedEntities = involved.m_data;
     const int numMoved = involved.m_size;
     if (numMoved != 0) {
         collideEntitiesBroadPhaseContinuous(movedEntities, numMoved, world, 0);
         if (g_hkMemoryInstance->m_memoryState != 1) {
-            hkSimulationIsland_s010f_3460* const movedIsland = movedEntities[0]->m_simulationIsland;
+            hkSimulationIsland_s0109_e8e0* const movedIsland = movedEntities[0]->m_simulationIsland;
             const int numMovedIslandEntities = movedIsland->m_entities.m_size;
             char* touched = hkAllocateStackChars(numMovedIslandEntities);
             int touchedCapacityAndFlags = numMovedIslandEntities | 0x80000000;
-            hkString_memSet(touched, 0, numMovedIslandEntities);
+            hkString::memSet(touched, 0, numMovedIslandEntities);
 
             hkProcessCollisionOutput output;
             output.m_toi = HK_REAL_MAX;
 
             bool outOfMemory = false;
             for (int i = 0; i < numMoved && !outOfMemory; ++i) {
-                hkEntity_s010f_3460* entity = movedEntities[i];
+                hkRigidBody_s00ae_f610* entity = movedEntities[i];
                 touched[entity->m_storageIndex] = 1;
                 for (int j = 0; j < entity->m_collidable.m_collisionEntries.m_size; ++j) {
                     hkCollisionEntry& ce = entity->m_collidable.m_collisionEntries.m_data[j];
-                    hkEntity_s010f_3460* partner = ce.m_partner->getOwner();
+                    hkRigidBody_s00ae_f610* partner = ce.m_partner->getOwner();
                     if (partner->m_simulationIsland == movedIsland && touched[partner->m_storageIndex] != 0)
                         continue;
                     hkAgentNnEntry_s010f_3460* agent = ce.m_agentEntry;
@@ -713,7 +729,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
         }
     }
 
-    hkArrayDeallocate(involved.m_data, involved.m_capacityAndFlags, sizeof(hkEntity_s010f_3460*));
+    hkArrayDeallocate(involved.m_data, involved.m_capacityAndFlags, sizeof(hkRigidBody_s00ae_f610*));
     hkDeallocateStackChars(flags);
 
     m_toiResourceMgr->cleanupResources(event, m_toiEvents, toiResources);

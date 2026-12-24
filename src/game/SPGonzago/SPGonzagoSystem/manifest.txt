@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGonzagoSystem.cpp  ??$?4H@Variant@EA@@QAEAAU01@ABH@Z  00422eb0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPGonzagoSystem.cpp  ?SetFloat@Variant_s0042_7fd0@@QAEPAU1@PBM@Z  00428060  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoSystem.cpp  ?SetFloat@Variant_s00430e70@@QAEPAU1@PBM@Z  00428060  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoSystem.cpp  ?FUN_0131ea50@@YAXXZ  0131ea50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoSystem.cpp  ?FUN_0131ea70@@YAXXZ  0131ea70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoSystem.cpp  ?E649@@YAXXZ  0131ea90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

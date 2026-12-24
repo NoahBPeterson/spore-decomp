@@ -3,6 +3,12 @@
 
 #include "game/types.h"
 #include <intrin.h>
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { struct sfnt_DirectoryEntry; }
+namespace s008cfd50 { s008cfd50::sfnt_DirectoryEntry * GetTableDirEntry_sfntClass(s008cfd50::sfntClass *, int); }
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { unsigned short GetUPEM(s008cfd50::sfntClass *); }
+namespace s008cc770 { void setT2KScaleFactors(int, int, unsigned char *); }
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -206,8 +212,6 @@ extern "C" void  Seek_InputStream(InputStream* s, u32 off) throw(...);          
 extern "C" void  Delete_InputStream(InputStream* s, int flags) throw(...);                             // 0x8cc5d0
 extern "C" InputStream* New_InputStream2(void* mem, InputStream* file, u32 off, u32 size, int a, int b) throw(...); // 0x8cc330
 i32   util_FixMul(i32 a, i32 b);                                                 // 0x8d1590
-u16   GetUPEM(sfntClass* face);                                                  // 0x8ceb70
-sfnt_DirectoryEntry* GetTableDirEntry_sfntClass(sfntClass* face, u32 tag);       // 0x8cebe0
 void  fnt_Init(fnt_GlobalGraphicStateType* gs);                                  // 0x8af5e0
 // fnt.cpp defines fnt_Execute as a C++ function with these types (global-namespace structs).
 // Forward declarations here give the same decorated name as the definition.
@@ -216,10 +220,9 @@ struct TTGraphicsState;
 struct TTExecCtx;
 int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*)); // 0x8ac600
 extern "C" i32   fnt_RoundToGrid(void) throw(...);                                                     // 0x8ac040
-void  setT2KScaleFactors(i32 ppem, i32 upem, T2KScaleFactor* out);               // 0x8cd1b0
 
 // @ 0x008cc770
-T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
+extern "C" T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
 {
     T2KTTClass* t = (T2KTTClass*)tsi_AllocMem(mem, sizeof(T2KTTClass));
     maxpClass* maxp = face->maxp;
@@ -227,7 +230,7 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
 
     gs->maxp = maxp;
     t->mem = mem;
-    t->upem = GetUPEM(face);
+    t->upem = s008cfd50::GetUPEM((s008cfd50::sfntClass *)face);
     t->xPixelsPerEm = -1;
     t->yPixelsPerEm = 0x7fffa55a;
     fnt_Init(gs);
@@ -246,7 +249,7 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
     t->origCvt = 0;
     t->cvtCount = 0;
 
-    sfnt_DirectoryEntry* cvtEntry = GetTableDirEntry_sfntClass(face, 0x63767420); // 'cvt '
+    sfnt_DirectoryEntry* cvtEntry = (sfnt_DirectoryEntry *)(s008cfd50::GetTableDirEntry_sfntClass((s008cfd50::sfntClass *)face, 0x63767420)); // 'cvt '
     if (cvtEntry) {
         InputStream* s = New_InputStream2(t->mem, file, cvtEntry->offset, cvtEntry->length, 0, 0);
         i32 cnt = (i32)(cvtEntry->length >> 1);
@@ -268,7 +271,7 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
     for (i32 i = 0; i < 2; ++i) {
         gs->pgmList[i] = 0;
         u32 tag = (i != 0) ? 0x6670676du : 0x70726570u; // 'fpgm' : 'prep'
-        sfnt_DirectoryEntry* pgmEntry = GetTableDirEntry_sfntClass(face, tag);
+        sfnt_DirectoryEntry* pgmEntry = (sfnt_DirectoryEntry *)(s008cfd50::GetTableDirEntry_sfntClass((s008cfd50::sfntClass *)face, tag));
         if (pgmEntry) {
             if ((file->kind == 5) | (file->nonRamID != 0)) {
                 Seek_InputStream(file, pgmEntry->offset);
@@ -396,7 +399,7 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
     gs->engine3 = 0;
 
     T2KScaleFactor scale;
-    setT2KScaleFactors(ppem, t->upem, &scale);
+    s008cc770::setT2KScaleFactors(ppem, t->upem, (unsigned char *)&scale);
 
     i32 n = (i32)t->cvtCount;
     s16 mul = scale.nScale;
@@ -548,7 +551,7 @@ void GridOutline_T2KTTClass(T2KTTClass* t, GlyphClass* src)
 
 // @ 0x008cd0f0
 // Releases every allocation owned by a T2KTTClass object, then the object itself.
-void Delete_T2KTTClass(T2KTTClass* t)
+extern "C" void Delete_T2KTTClass(T2KTTClass* t)
 {
     if (t == 0) return;
     tsi_DeAllocMem(t->mem, t->globalGS.stackBase);

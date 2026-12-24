@@ -10,14 +10,15 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+int GetUniverseContext();                           // 0x01021080
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_f169f394;                      // 0x0169f394
+extern float g_f169f394;                            // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
 extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
-extern "C" float g_1485720;                         // 0x01485720 = 1.0f
+extern float g_1485720;                         // 0x01485720 = 1.0f
 #include <new>
 #include <math.h>
 #include "SP/cCombatant.h"
@@ -40,16 +41,22 @@ typedef unsigned int       u32;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
-void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
-Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
+struct cVec3; struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); } }  // 0x0059aed0
+struct IStream;
+struct cOwner { void RemoveFeedback(IStream*); };  // defined in SPGonzago/_at_00b70000.cpp
+struct C_s00c0_bd70 { void C0bf10(int, int, int, int, float, int, int, int, int, int, char); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct CCM { bool e0c0(int); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };  // defined in SPGonzago/SPCreatureBase.cpp
 extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
-extern const float g_f169f394;                      // 0x0169f394
+extern float g_f169f394;                            // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
@@ -272,9 +279,6 @@ struct AgentNode {
     char mPad1ac[0x224 - 0x1ac];
     void* mFn224;                                  // +0x224
     void* mFn228;                                  // +0x228
-};
-struct HelperB71 {
-    void Run(void* p);                             // 0x00b71af0 (thiscall, ret 4)
 };
 // ---- items of slice s00da5900 end
 
@@ -713,9 +717,6 @@ struct Creature {
     cTribe_s00da_7780* GetTribe();
     Creature* FUN_00bc9b10();
     u32   FUN_00c0ee60();
-    void  FUN_00c14750(bool a);
-    u8    FUN_00c0e0c0(u32 a);
-    u32   PlayAnimation(u32 a, i32 b, i32 c);
     u32   InterruptAnimation(u32 a, i32 b, i32 c);
     u8    WaitForAnimEventOrEnd(u32 a, u32* out, u32 b, void* c, u32 d);
     u8    AnimationFinished(u32 a);
@@ -730,7 +731,6 @@ struct Creature {
     void  d0c0(u32 a, i32 b);
     void  ForceOrdersUpdate();
     u8    FUN_00c04710();
-    void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
 extern f32 g_scale15;  // 0x014007f4
 extern f32 g_1473c70;
@@ -741,7 +741,7 @@ struct ObjR_s00da84f0 { u8 pad_00[0x08]; i32 mField08; };
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
-TriggerMgr* FUN_00b3d4d0();
+namespace SP { void* TribeRelationshipManager(); } using ::SP::TribeRelationshipManager;
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -756,7 +756,7 @@ struct Rng { double RandomDoubleUniform(); };         // 0x009360d0 (thiscall, e
 // @ 0x00da5c80
 bool __cdecl FUN_00da5c80(void* p)
 {
-    ((HelperB71*)FUN_00b3d510())->Run(p);
+    ((cOwner*)FUN_00b3d510())->RemoveFeedback((IStream*)p);
     return true;
 }
 
@@ -811,14 +811,14 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     q.w = cq;
 
     Vec3 v;
-    FUN_0059aed0(&v, pOut + 1, &q);
+    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&mig59acb0::port59aed0::Rotate)(&v, pOut + 1, &q);
     pOut[1] = v.x;
     pOut[2] = v.y;
     pOut[3] = v.z;
 
     Vec3  dir = *hres->GetDir();
     Vec3  r2;
-    FUN_0059aed0(&r2, pOut + 1, hres->GetDir());
+    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&mig59acb0::port59aed0::Rotate)(&r2, pOut + 1, hres->GetDir());
 
     Vec3  pos = *hres->GetPos();
     float px = r2.x + pos.x;
@@ -839,7 +839,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
 
     if ((float)sqrt(dx * dx + dy * dy + dz * dz) > 1.5258789e-05f) {
         if ((float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) > 1.5258789e-05f) {
-            if (FUN_01021080() == 0) {
+            if (GetUniverseContext() == 0) {
                 Vec3 f = *hres->GetPos();
                 float n = 1.0f / (float)sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
                 dir.x = f.x * n;
@@ -859,9 +859,9 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
+        if (((TriggerMgr*)TribeRelationshipManager())->FUN_00adb360(o) == 0) {
             o->V_ec();
-            p->FUN_00c14750(0);
+            ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
         }
     }
     return 1;
@@ -870,7 +870,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return FUN_00b3d4d0()->mField2c == 2;
+    return ((TriggerMgr*)TribeRelationshipManager())->mField2c == 2;
 }
 
 // @ 0x00da7b60
@@ -878,7 +878,7 @@ void FUN_00da7b60(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         p->mObjC0.V_ec();
-        p->FUN_00c14750(0);
+        ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
     }
 }
 
@@ -887,16 +887,16 @@ bool FUN_00da7b90(Creature* p)
 {
     u32 f = p->mFlags110;
     if ((f & 0x100) != 0) {
-        if (p->FUN_00c0e0c0(0x48601c0) == 0)
-            p->PlayAnimation(0x48601c0, 1, -1);
+        if (!((CCM*)p)->e0c0(0x48601c0))
+            ((CreatureBase*)p)->PlayAnimation(0x48601c0, true, -1);
         return 1;
     }
     if (p->mByte137 == 0 && (f & 0x1000) == 0) {
-        if (p->FUN_00c0e0c0(0x493840c) == 0)
-            p->PlayAnimation(0x493840c, 1, -1);
+        if (!((CCM*)p)->e0c0(0x493840c))
+            ((CreatureBase*)p)->PlayAnimation(0x493840c, true, -1);
         return 1;
     }
-    p->FUN_00c0bf10(0, 0x10000, 0, 0x10000, g_1486110, 0, 0, 0, 0, 0, 0);
+    ((C_s00c0_bd70*)p)->C0bf10(0, 0x10000, 0, 0x10000, g_1486110, 0, 0, 0, 0, 0, 0);
     return 0;
 }
 
@@ -904,8 +904,9 @@ bool FUN_00da7b90(Creature* p)
 void FUN_00da7c30(Creature* p)
 {
     if (p->mByte_b5e == 0)
-        p->FUN_00c14750(0);
+        ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
 }
 
 // globals this file uses, with the values the game starts with
 f32 g_14774d0 = 2500.0f;  // 0x014774d0
+float g_f169f394;  // 0x0169f394

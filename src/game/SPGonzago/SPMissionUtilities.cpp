@@ -51,8 +51,8 @@ struct cNearNoun {
 // ---- items of slice s00fef140 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern EA::Random::RandomLinearCongruential sMathRandom;            // 0x01601760
 static const float kTen = 10.0f;                                            // 0x01473c70
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00fefbb0
 void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4, u32 param5)
@@ -65,7 +65,7 @@ void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4,
         int n = count;
         do {
             cSPVector3 pos = planet->MakeRandomWorldPosition(*((const cSPVector3*)((SP::cNearNoun*)param2)->GetPosition()), 0.0f, kTen);
-            int r = (int)sMathRandom.RandomUint32Uniform(10);
+            int r = (int)SP::sMathRandom.RandomUint32Uniform(10);
             IVM02* o = (IVM02*)FUN_00c099e0(&pos, param1, r >= 2 ? 1 : 0, param2, 0, 1);
             if (o != 0) {
                 ((IVM02_s00c0_3170*)o)->FUN_00c03170(param4);

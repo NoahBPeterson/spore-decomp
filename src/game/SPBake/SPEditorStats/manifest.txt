@@ -5,7 +5,7 @@
 ../src/game/SPBake/SPEditorStats.cpp  _FillRefVec18  004e7990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _BuildAndDispatch3  004e87f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?Reset@TreeHead@@QAEXXZ  004e8850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorStats.cpp  ?LowerBound@RBTree@@QAEPAURBSink@@PAU2@PAH@Z  004e89c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?LowerBound@RBTree@@QAE?AUIt@foi_4e88a0@@PBH@Z  004e89c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?FreeNodes@FreeCtx@@QAEXPAX@Z  004e8a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _ConvertOwnerEntries  004e7da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _IsCreatureVerbEnabled  004e57f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

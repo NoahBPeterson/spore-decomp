@@ -70,10 +70,10 @@ public:
 class PaintSystem {
 public:
     virtual ~PaintSystem() {}
-    virtual void _v01();
+    virtual void _v01() = 0;
 };
 
-// Same object as SP::cSpaceRelationshipTuning_s0104_09b0, seen from its vtable slice.
+// Same object as SP::cSpaceRelationshipTuning_s00b60d80, seen from its vtable slice.
 class cSpaceRelationshipTuning : public PaintSystem {
 public:
     EA::Messaging::Server* mpServer;      // +0x04
@@ -88,13 +88,15 @@ public:
     virtual ~cSpaceRelationshipTuning();
 };
 
-extern uint32_t gSpaceRelationshipMessageIds[];   // 0x01499ca8
+extern uint32_t gSpaceRelationshipMessageIds[];   // 0x01499ca8, defined below
 
-// Property / message ids (names guessed from the call sites).
+// PropertyValue / message ids (names guessed from the call sites).
 static const uint32_t kPropListGroupInstance = 0x86017d53;  // relationship tuning group
 static const uint32_t kPropListGroupKind     = 0x02ae0c7e;
 static const uint32_t kUIPropListInstance    = 0x5c770db7;  // relationship UI tuning group
 static const uint32_t kTuningChangedMessage  = 0x00f62def;
+// Init registers one id with the message server.
+uint32_t gSpaceRelationshipMessageIds[1] = { kTuningChangedMessage };
 
 #define PV(n) virtual void _pv##n();
 
@@ -102,20 +104,19 @@ namespace App {
 enum PropertyType { kPropBool = 1, kPropInt32 = 9, kPropFloat = 13 };
 
 // A single value inside a PropertyList; only mnType and the Get* accessors are used.
-class Property {
+} class PropertyValue {
  public:
   char mPad00[0x10];  // size, payload pointer, item count, flags
   uint16_t mnFlags;   // +0x10
   uint16_t mnType;    // +0x12
-  bool* GetBool();    // 0x0041e920
-};
+}; namespace App { using ::PropertyValue;
 
 class PropertyList {
  public:
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-  virtual bool GetProperty(uint32_t id, Property** ppOut);   // +0x24
+  virtual bool GetProperty(uint32_t id, PropertyValue** ppOut);   // +0x24
 };
 
 // Owns a reference to a PropertyList, releasing it when Reset() or the owner dies.
@@ -154,7 +155,7 @@ namespace SP {
 // The space-relationship tuning object, seen from its message-handling slice:
 // mpVTable/mpServer/mpHandler/mpIdArray/mnIdCount/mnPriority then the property lists
 // and every tuning value it reads out of them.
-class cSpaceRelationshipTuning_s0104_09b0 {
+class cSpaceRelationshipTuning_s00b60d80 {
  public:
   void* mpVTable;                           // +0x00
   IMessageServer* mpServer;                 // +0x04
@@ -246,7 +247,9 @@ class cTuningEntryVector {
 // Base of every message handler: the server, the handler id and its priority.
 class CMessageHandlerBase {
  public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
+  virtual void _pv0() = 0; virtual void _pv1() = 0; virtual void _pv2() = 0;
+  virtual void _pv3() = 0; virtual void _pv4() = 0; virtual void _pv5() = 0;
+  virtual void _pv6() = 0; virtual void _pv7() = 0; virtual void _pv8() = 0;
   virtual ~CMessageHandlerBase() {}   // restores the base vtable
 
   IMessageServer* mpServer;   // +0x04
@@ -266,7 +269,7 @@ class cTuningEntrySet : public CMessageHandlerBase {
 
 static inline bool GetPropFloat(App::PropertyList* pList, uint32_t id, float& dst)
 {
-  App::Property* p;
+  App::PropertyValue* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropFloat) {
     dst = *((EA::Variant*)p)->GetFloat();
     return true;
@@ -276,7 +279,7 @@ static inline bool GetPropFloat(App::PropertyList* pList, uint32_t id, float& ds
 
 static inline bool GetPropInt(App::PropertyList* pList, uint32_t id, int& dst)
 {
-  App::Property* p;
+  App::PropertyValue* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropInt32) {
     dst = *((EA::Variant*)p)->GetInt();
     return true;
@@ -286,9 +289,9 @@ static inline bool GetPropInt(App::PropertyList* pList, uint32_t id, int& dst)
 
 static inline bool GetPropBool(App::PropertyList* pList, uint32_t id, bool& dst)
 {
-  App::Property* p;
+  App::PropertyValue* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropBool) {
-    dst = *p->GetBool();
+    dst = *((EA::Variant*)p)->GetBool();
     return true;
   }
   return false;
@@ -300,7 +303,7 @@ static inline bool GetPropBool(App::PropertyList* pList, uint32_t id, bool& dst)
 // Function bodies
 // ---------------------------------------------------------------------------
 
-// Property ids read from the star object (the names are guesses from the call site).
+// PropertyValue ids read from the star object (the names are guesses from the call site).
 static const int kStarPropTravelTimeLow  = 0x068d6965;
 static const int kStarPropTravelTimeHigh = 0x068d696b;
 // Travel time is scaled to hundredths before being returned.
@@ -417,7 +420,7 @@ cSpaceRelationshipTuning::~cSpaceRelationshipTuning()
 
 // @ 0x010409b0
 namespace SP {
-void cSpaceRelationshipTuning_s0104_09b0::ReloadTuning()
+void cSpaceRelationshipTuning_s00b60d80::ReloadTuning()
 {
   if (!mPropList.mpObject) {
     App::IPropManager* pm = (App::IPropManager*)SP::PropertyManager();
@@ -472,7 +475,7 @@ void cSpaceRelationshipTuning_s0104_09b0::ReloadTuning()
 }
 
 // @ 0x01041090
-void cSpaceRelationshipTuning_s0104_09b0::Init()
+void cSpaceRelationshipTuning_s00b60d80::Init()
 {  struct LocalAutoHandler {
     IMessageServer* mpServer;
     void* mpHandler;
@@ -493,7 +496,7 @@ void cSpaceRelationshipTuning_s0104_09b0::Init()
   ReloadTuning();}
 
 // @ 0x010410e0
-bool cSpaceRelationshipTuning_s0104_09b0::HandleMessage(int nMessageId, CMessage* pMessage)
+bool cSpaceRelationshipTuning_s00b60d80::HandleMessage(int nMessageId, CMessage* pMessage)
 {
   if (nMessageId == kTuningChangedMessage &&
       (pMessage->mnType == kPropListGroupInstance || pMessage->mnType == kUIPropListInstance))

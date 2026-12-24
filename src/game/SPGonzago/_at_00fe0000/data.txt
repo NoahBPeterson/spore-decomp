@@ -1,1 +1,2 @@
 015b4568 gBrushVarListTable
+016c7aa4 gpGlobalUI

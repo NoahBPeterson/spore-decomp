@@ -6,18 +6,20 @@
 #include "SP/NoOp.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 
-struct t_symbol;  // global tag: keeps FUN_00a527f0's retail mangled name
+struct ControlObject;
+struct t_symbol_s52080 { const char* s_name; int s_thing; };
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);               // 0xa47f90
 }
 }
 }
-void __cdecl FUN_00a52840(char* obj, int a, int b, int argc, int* argv);
+extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20);
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -25,8 +27,8 @@ EA::Audio::Eapd::t_class* spControlClass = 0;        // 0x1675518
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)
-void __cdecl FUN_00a527b0(char* obj, int sym, int a);  // 0x00a527b0 (stays in the slice: not this object's)
-void* __cdecl FUN_00a527f0(t_symbol symbol);  // 0x00a527f0 (stays in the slice: not this object's)
+void __cdecl FUN_00a527b0(ControlObject* control, t_symbol_s52080 symbol);  // 0x00a527b0 (stays in the slice: not this object's)
+void* __cdecl FUN_00a527f0(t_symbol_s52080 symbol);  // 0x00a527f0 (stays in the slice: not this object's)
 extern "C" void __cdecl FUN_00a528b0(char* obj, int a, int b, int argc, int* argv) throw(...);  // 0x00a528b0 (stays in the slice: not this object's)
 
 // @ 0x00a528e0
@@ -41,7 +43,7 @@ bool a_control_setup()
                                               (void*)&NoOp, 0x38, 0, 6, 0);
   bool r = true;
   r &= (spControlClass != 0);
-  r &= EA::Audio::Eapd::FUN_00a47f90(spControlClass, (void*)&FUN_00a52840);
+  r &= EA::Audio::Eapd::class_addanything(spControlClass, (void*)&FUN_00a52840);
   sp = EA::Audio::Eapd::gensym(&sym, "set");
   r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a528b0, *sp, 9, 0);
   sp = EA::Audio::Eapd::gensym(&sym, "use");

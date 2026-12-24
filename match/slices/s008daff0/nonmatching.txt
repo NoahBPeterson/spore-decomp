@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 008daff0 514 complete: PFIndexModifiable::Write (record/stream writer); header/record serialisation matches retail; difftest PASS (548 valid @1200 inputs, 99.0% cov)
-008db280 135 complete: PFIndexModifiable::CheckFilesInRange (bucket-array scan); range condition corrected (mnPosition-a vs b-a); difftest PASS (350 valid, 100.0% cov)
 008db9b0 336 complete: PFIndexModifiable::Read (index-record parser); header/record decode rewritten to retail shape; difftest WEAK (1149 valid @1200 inputs, 41.3% cov; count>0 loop never reached because generated hash maps fault, no mismatch)
 008dbb10 124 complete: HT::GetFileInfoRef; insert-on-miss record built from key + junk high byte like retail; difftest PASS (554 valid @1200 inputs, 100.0% cov)
 008dbcf0 164 complete: PFIndexModifiable::GetFiles (enumerate into vector); DoInsertValue is a __thiscall member of KeyVec; difftest PASS (721 valid @1200 inputs, 94.5% cov)

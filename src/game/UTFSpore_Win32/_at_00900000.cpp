@@ -6,7 +6,7 @@
 #include "EA/Allocator/ICoreAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern uint16_t gEmptyStrBuf[1];   // 0x01667bac
+
 extern unsigned gNextRequestId;    // 0x0154db08
 #include <string.h>
 #include <new>
@@ -18,6 +18,17 @@ extern unsigned gNextRequestId;    // 0x0154db08
 #include "prolog_state.h"
 #include "encoding.h"
 #include "EA/XML/XmlTextReader.h"
+extern wchar_t gEmptyString16[];
+struct encoding;
+struct prolog_state;
+int prolog0(prolog_state *, int, char const *, char const *, encoding const *);
+int prolog1(int *, int, char const *, char const *, int *);
+
+namespace EA { namespace IO {
+struct MemoryStream_s0093_b9e0 {   // the SetData view defined in EAStreamMemory.cpp
+    bool SetData(void* pData, unsigned int nSize, unsigned char copy, unsigned char freeData, void* alloc);  // 0x0093be30
+};
+}}
 
 // ---- local stand-ins for the canonical global XmlReader (forward-declared in its header) ----
 struct Token_s0090_0410 {
@@ -116,7 +127,6 @@ enum {
 
 // ---- expat xmlrole handlers referenced by the prolog state machine ----
 extern int __cdecl error(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);           // 0x00e31100
-extern int __cdecl prolog1(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090c700
 extern int __cdecl doctype0(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);       // 0x0090c6b0
 extern int __cdecl internalSubset(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090c240
 extern int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090b570
@@ -136,7 +146,6 @@ extern "C" unsigned char g_0090bfd0[];  // 0x0090bfd0
 extern "C" unsigned char g_0090c5b0[];  // 0x0090c5b0
 
 // ---- expat prolog / xmltok references (address in the comment) ----
-extern void __cdecl S_90c7d0();                 // 0x0090c7d0  prolog0
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 extern const unsigned char namePages[256];      // 0x0143b428
 extern const unsigned char nmstrtPages[256];    // 0x0143b328
@@ -155,25 +164,41 @@ struct IRC {  // refcounted interface (dtor, AddRef, Release)
 struct ResourceRequest;
 typedef void (__cdecl *ReqCb)(void* evt, void* ctx);
 struct ILogListener;
-extern uint16_t gEmptyStrBuf[1];   // 0x01667bac
+
 extern unsigned gNextRequestId;    // 0x0154db08
-struct ResourceRequest {
+struct RequestNode_s00900310 {      // eastl::intrusive_list_node
     ResourceRequest* mpNext;        // +0
     ResourceRequest* mpPrev;        // +4
+    RequestNode_s00900310() { mpNext = mpPrev = 0; }
+};
+struct String8_s00900310 {          // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    String8_s00900310() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+    void AllocateSelf() {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+template <class T> struct AutoRefCount_s00900310 {
+    T* mpObject;
+    AutoRefCount_s00900310() : mpObject(0) {}
+};
+struct ResourceRequest : RequestNode_s00900310 {
     ILogListener* mpErrorListener;  // +8
     const uint16_t* mpURL;          // +0xc
-    char* mTypeBegin;               // +0x10
-    char* mTypeEnd;                 // +0x14
-    char* mTypeCap;                 // +0x18
-    int mTypePad;                   // +0x1c
-    IUnk* mpResource;               // +0x20
+    String8_s00900310 mType;        // +0x10
+    AutoRefCount_s00900310<IUnk> mpResource;  // +0x20
     int mEncoding;                  // +0x24
     int mEncodingSource;            // +0x28
     bool mCacheable;                // +0x2c
     ReqCb mpCallback;               // +0x30
     void* mpContext;                // +0x34
     unsigned mRequestId;            // +0x38
-    IRC* mpStream;                  // +0x3c
+    AutoRefCount_s00900310<IRC> mpStream;     // +0x3c
 
     ResourceRequest(const uint16_t* url, ILogListener* el);
     bool SetEncoding(int enc, int src);
@@ -206,12 +231,10 @@ public:
     int           m7c;        // +0x7c
 
     bool FUN_009013e0();                       // 0x9013e0
-    void FUN_00901440(int a, int b);           // 0x901440
+    void SetSource(int a, int b);           // 0x901440
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
-    void FUN_00901220();                       // 0x901220 InitParser
-    char FUN_00900a30(int a, int b);           // 0x900a30
     char FUN_00900610(int a, int b, int c);    // 0x900610
 };
 }
@@ -249,29 +272,9 @@ void FUN_00903390(Obj_s0090_3390* p, int a, int b);
 
 // @ 0x00900310
 ResourceRequest::ResourceRequest(const uint16_t* url, ILogListener* el)
+    : mpErrorListener(el), mpURL(url), mEncoding(8), mEncodingSource(4), mCacheable(true), mpCallback(0),
+      mpContext(0), mRequestId(gNextRequestId++)
 {
-    mpErrorListener = el;
-    _ReadWriteBarrier();
-    mpURL = url;
-    _ReadWriteBarrier();
-    mpPrev = 0;
-    mpNext = 0;
-    _ReadWriteBarrier();
-    mTypeCap = (char*)gEmptyStrBuf + 1;
-    _ReadWriteBarrier();
-    mTypeBegin = (char*)gEmptyStrBuf;
-    mTypeEnd = (char*)gEmptyStrBuf;
-    mpResource = 0;
-    _ReadWriteBarrier();
-    mEncoding = 8;
-    mEncodingSource = 4;
-    mCacheable = true;
-    mpCallback = 0;
-    mpContext = 0;
-    _ReadWriteBarrier();
-    mRequestId = gNextRequestId;
-    gNextRequestId += 1;
-    mpStream = 0;
 }
 
 // @ 0x00900610
@@ -281,7 +284,7 @@ void XmlReader::FUN_00900610(void* a1, void* a2, void* a3)
     EA::IO::MemoryStream* ms = (EA::IO::MemoryStream*)((char*)t + 0x48);
     VFN0(ms, 0x04)(ms);
     VFN0(ms, 0x18)(ms);
-    ms->SetData(a1, (uint32_t)a2, true, false, 0);
+    ((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(a1, (uint32_t)a2, 1, 0, 0);
     VFN2(t, 0x08)(t, ms, a3);
 }
 
@@ -326,11 +329,11 @@ int XmlReader::GetEntryB(int idx)
 
 // @ 0x00901440
 namespace EA { namespace XML {
-void XmlTextReader::FUN_00901440(int a, int b)
+void XmlTextReader::SetSource(int a, int b)
 {
-    if (FUN_00900a30(a, b))
+    if (((::XmlReader*)this)->InitAllocator((EA::IO::IStream*)a, (const uint16_t*)b))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    FUN_00901220();
+    ((::XmlTextReader*)this)->InitParser();
 }
 }}
 
@@ -340,7 +343,7 @@ void XmlTextReader::FUN_00901480(int a, int b, int c)
 {
     if (FUN_00900610(a, b, c))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    FUN_00901220();
+    ((::XmlTextReader*)this)->InitParser();
 }
 }}
 
@@ -449,7 +452,7 @@ int __cdecl prolog0(prolog_state* state, int tok, const char* ptr, const char* e
 // @ 0x0090c8d0
 void __cdecl XmlPrologStateInit(prolog_state* state)
 {
-    state->handler = (void(*)())&S_90c7d0;
+    state->handler = (void(*)())&prolog0;
     state->documentEntity = 1;
     state->includeLevel = 0;
     state->inEntityValue = 0;

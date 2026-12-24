@@ -1,4 +1,5 @@
 // Functions near 0x009fca70 whose own source file is not known yet.
+#include <string.h>
 #include "types.h"
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -8,7 +9,6 @@ typedef unsigned int   uint32;
 
 extern void*  EAAllocate(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern void   ElemFree(void* p);                       // 0x00f47380  operator delete
-extern void*  DoInsertValue(void* dst, const void* src, uint32 n);   // 0x011e0744  memcpy-like
 extern void   ElemRangeInitialize(void* self, uint32 n);        // 0x00475ab0  thiscall
 
 extern char   g_1667bac[];   // 0x01667bac  eastl::gEmptyString16 sentinel (used by address)
@@ -41,7 +41,7 @@ __forceinline void ElemInitCopy(Elem14* d, const Elem14& s)
         d->c = g_1667bac + 1;
     }
     d->e = d->b;
-    DoInsertValue(d->b, s.b, n);
+    memcpy(d->b, s.b, n);
     d->e = (char*)d->b + n;
     *(char*)d->e = 0;
     d->val = s.val;
@@ -53,7 +53,6 @@ void swap_elem(Elem14* a, Elem14* b);
 
 struct AllocState_009fdab0 { uint32 mWords[4]; };
 
-extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 
 template <class T> inline T* CopyRange_009fdab0(const T* first, const T* last, T* destination)
 {

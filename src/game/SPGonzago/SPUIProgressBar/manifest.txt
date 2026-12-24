@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28920@@YAXMPAIPAH0PAM@Z  00e28920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?DtorBody@cPropertyDoc_s00e2_82d0@@QAEXXZ  00e28a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28b20@@YAXPAXPAUVariant_s00e2_82d0@@11M@Z  00e28b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28be0@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28c40@@YAXPAXPAUVariant_s00e2_82d0@@11M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28d60@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?GetLevelAndFrame@@YAXMPBIPAI1PAM@Z  00e28920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?Call@Svc28a80@@QAEXXZ  00e28a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_SetFloatParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@ABU34@2M@Z  00e28b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_GetFloatParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@1@Z  00e28be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_SetColorParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@ABU34@2M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_GetColorParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

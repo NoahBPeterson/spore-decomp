@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 extern "C" char g_13f662c[];  // 0x013f662c
-extern "C" char g_13eb394[];  // 0x013eb394
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -16,9 +15,14 @@ extern "C" char g_13eb394[];  // 0x013eb394
 #include <string.h>
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" void* g_13eb394[];
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+extern const unsigned int kDefaultUInt32Value;
 namespace SP { struct Vec3; }
 namespace SP {
-struct cSPEditorBlock_s0044_0110 {  // defined in SPBake/SPEditorBlock.cpp
+struct cBlockF40b90 {  // defined in SPBake/SPEditorBlock.cpp
     SP::Vec3* F_00440b90(SP::Vec3*);  // 0x00440b90
 }; }
 void operator delete[](void*);  // 0x00f47380
@@ -62,8 +66,8 @@ struct AnimContext;
 }
 namespace SP {
 struct IUnknown32S {
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     ~IUnknown32S() {}
 };
 }
@@ -87,7 +91,6 @@ public:
     AnimVecS mAnimations;                             // +0xc
 };
 }
-extern RandomLinearCongruential sMathRandom;   // 0x1601760
 namespace SP {
 }
 namespace SP {
@@ -107,7 +110,8 @@ namespace SP {
 struct Key { uint32_t instance, type, group; };       // ResourceKey, 12 bytes
 }
 namespace SP {
-bool __cdecl KeyMatches(const Key* a, const Key* b);   // 0x004a9a90 (0 in b = wildcard)
+struct ResourceKey_s004a_9920;
+bool KeyMatches(const ResourceKey_s004a_9920& a, const ResourceKey_s004a_9920& b);   // 0x004a9a90 (0 in b = wildcard)
 }
 namespace SP {
 bool GetPropertyAsKeyArray(cPropertyList_s0059_d300* list, uint32_t id, int* count, Key** keys);   // 0x006a0ae0
@@ -115,10 +119,8 @@ bool GetPropertyAsKeyArray(cPropertyList_s0059_d300* list, uint32_t id, int* cou
 namespace SP {
 }
 namespace SP {
-void __cdecl EASTL_allocator_deallocate(void* p);                                        // 0x00f47380
 }
 namespace SP {
-extern const uint32_t kDefaultUIntValue;   // 0x015d1164
 }
 namespace SP {
 extern "C" const bool kDefaultBoolValue;       // 0x015d115d
@@ -182,7 +184,7 @@ template <class T> struct SpVector {
     ~SpVector()
     {
         for (T* p = mpBegin; p < mpEnd; ++p) p->~T();
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
     void DoInsertValue(T* pos, const T& v);
     void push_back(const T& v)
@@ -196,7 +198,7 @@ namespace SP {
 template <> struct SpVector<float> {
     float* mpBegin; float* mpEnd; float* mpCapacity;
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void DoInsertValue(float* pos, const float& v);   // 0x00455660
     void push_back(const float& v)
     {
@@ -209,7 +211,7 @@ namespace SP {
 template <> struct SpVector<char> {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void DoInsertValue(char* pos, const char& v);   // 0x00426730
     void push_back(const char& v)
     {
@@ -261,7 +263,6 @@ namespace SP {
 struct AppProps { char pad[0x3c]; AppPropsInner* mpInner; };
 }
 namespace SP {
-extern AppProps* gAppProps;          // 0x015fd918
 }
 namespace SP {
 typedef SpVector<AutoRefCount<cPropertyList_s0059_d300> > AnimListVec;
@@ -275,12 +276,11 @@ static const uint32_t kForcedAnimID = 0x248dca26;
 // ---- items of slice s0059d300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern RandomLinearCongruential sMathRandom;   // 0x1601760
 
 // @ 0x0059da80
 double RandomRange(float range)
 {    double dRange = range;
-    double result = sMathRandom.RandomDoubleUniform() * dRange;
+    double result = reinterpret_cast<RandomLinearCongruential&>(::SP::sMathRandom).RandomDoubleUniform() * dRange;
     if (result >= dRange)
         return dRange;
     if (result < 0.0)
@@ -315,7 +315,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
     struct ResFilterBase {
         void* mpVtbl;
         ResFilterBase() : mpVtbl((void*)g_13f662c) {}
-        ~ResFilterBase() { mpVtbl = (void*)g_13eb394; }
+        ~ResFilterBase() { mpVtbl = (void*)((char*)g_13eb394); }
     };
     struct ResFilter : ResFilterBase {
         unsigned int m4;
@@ -377,7 +377,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
 {
     SP::AnimListVec& anims = ((SP::AnimMgrView*)this)->mAnimations;
 
-    if ((anims.mpBegin != anims.mpEnd || req->mAnimID == SP::kForcedAnimID) && SP::gAppProps->mpInner->mFlag != 0) {
+    if ((anims.mpBegin != anims.mpEnd || req->mAnimID == SP::kForcedAnimID) && reinterpret_cast<AppProps*&>(::SP::sAppProperties)->mpInner->mFlag != 0) {
         if (req->mAnimID == SP::kForcedAnimID) {
             if (req->mForcedAnim != 0) {
                 out->mID = req->mForcedAnim;
@@ -418,9 +418,9 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                             SP::Entity* blk = ((Entity*)((SP::cSPEditorModel*)model)->GetBlock(b));
                             if (blk->HasAnyBlockFlag()) {
                                 SP::Key bk;
-                                ((SP::cSPEditorBlock_s0044_0110*)blk)->F_00440b90((SP::Vec3*)&bk);
+                                ((SP::cBlockF40b90*)blk)->F_00440b90((SP::Vec3*)&bk);
                                 for (int j = 0; j < numReq; j++) {
-                                    if (SP::KeyMatches(&bk, &reqKeys[j])) found.mpBegin[j] = 1;
+                                    if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)&bk, *(const SP::ResourceKey_s004a_9920*)&reqKeys[j])) found.mpBegin[j] = 1;
                                 }
                             }
                         }
@@ -437,7 +437,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     bAnyAllowed = false;
                     for (int j = 0; j < numAllow; j++) {
                         SP::Key bk;
-                        if (SP::KeyMatches(((Key*)((SP::cSPEditorBlock_s0044_0110*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk)), &allowKeys[j])) { bAnyAllowed = true; break; }
+                        if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)((SP::cBlockF40b90*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk), *(const SP::ResourceKey_s004a_9920*)&allowKeys[j])) { bAnyAllowed = true; break; }
                     }
                 }
 
@@ -475,7 +475,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                 if (chosen->HasProperty(0x029eb123)) {
                     SP::Property* p = chosen->GetPropertyObject(0x029eb123);
                     uint16_t t = p->mnType;
-                    const uint32_t* idp = (t == 10 || t == 0x10) ? (const uint32_t*)p->GetValuePtr() : &SP::kDefaultUIntValue;
+                    const uint32_t* idp = (t == 10 || t == 0x10) ? (const uint32_t*)p->GetValuePtr() : &(*(const uint32_t*)&::kDefaultUInt32Value);
                     out->mID = *idp;
                     const char* name;
                     if (SP::GetPropertyAsChar8Ptr((SP::cPropertyList const*)chosen.mpObject, 0xf711981f, &name)) {

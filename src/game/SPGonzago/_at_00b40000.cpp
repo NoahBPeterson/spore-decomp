@@ -669,7 +669,7 @@ extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
-extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
+extern "C" int   FUN_00b3fe40(void*, float, void*, void*, bool, void*); // 0x00b3fe40 SphereVsBoxContact
 struct Iter { void* node; void* bucket; Iter() {} Iter(void** pBucket) : node(*pBucket), bucket(pBucket) {} };
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
 extern "C" void  FUN_00b72260(int);                                // 0x00b72260
@@ -1738,7 +1738,7 @@ template<class T, int N> struct FixedVector {
     int      mBufferHeader;
     T        mBuffer[N];
 
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer) { mBufferHeader = 0; mpCapacity = mBuffer + N; }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct Sim { char pad20[0x20]; int m_20; };
@@ -2657,8 +2657,10 @@ static __forceinline float ReadFloatProp(IVarHost* obj, unsigned id, float def)
     return def;
 }
 struct RC {
-    virtual void Release(int);   // +0x00
+    virtual ~RC();               // +0x00
     int   mRef;                  // +0x04
+    int   AddRef() { return ++mRef; }
+    int Release() { const int n = mRef - 1; mRef = mRef - 1; if (n == 0) { mRef = 1; delete this; return 0; } return n; }
 };
 struct IChildSrc {
 virtual void c0();
@@ -2675,21 +2677,6 @@ struct Grid : RC {
     int   pad0c;                // +0x0c
     int   mStride;              // +0x10
 };
-template <class T>
-static __forceinline void AssignRC(T** slot, T* np)
-{
-    T* old = *slot;
-    if (np != old) {
-        if (np) np->mRef++;
-        *slot = np;
-        if (old) {
-            if (--old->mRef == 0) {
-                old->mRef = 1;
-                old->Release(1);
-            }
-        }
-    }
-}
 struct ChildObj {
     virtual void v0();
     char  pad04[4];
@@ -2700,30 +2687,44 @@ struct ChildObj {
     float f34;                  // +0x34
     float f38;                  // +0x38
 };
-struct ObjFFB0 {
-    void*  mpVtbl;              // +0x00
-    short  pad04;               // +0x04
-    short  mInitFlag;           // +0x06
-    int    mField08;            // +0x08
-    char   pad0c[4];            // +0x0c
-    float  mMin[4];             // +0x10
-    float  mMaxX;               // +0x20
-    union {
-        RCNode* mpOwner;        // +0x24 (read once, then overwritten by the bounds)
-        float   mMaxY;
-    };
-    float  mMaxZ;               // +0x28
-    float  mMaxW;               // +0x2c
-    char   pad30[4];            // +0x30
-    RC*    mpParam;             // +0x34
-    Grid*  mpGridB;             // +0x38
-    Grid*  mpGridA;             // +0x3c
-    int    mStride;             // +0x40
-    int    mWidth;              // +0x44
-    int    mWidthSq;            // +0x48
-    float  mScaleA;             // +0x4c
-    float  mScaleB;             // +0x50
-    void* ctor(RC* param);      // 0x00b4ffb0
+struct GridRef {                        // counted pointer to a Grid
+    Grid* mpObject;
+    GridRef() : mpObject(0) {}
+    Grid* operator->() const { return mpObject; }
+    void operator=(Grid* grid) {
+        Grid* const old = mpObject;
+        if (grid != old) {
+            if (grid) grid->AddRef();
+            mpObject = grid;
+            if (old) old->Release();
+        }
+    }
+};
+struct HavokObject {                    // hkReferencedObject
+    HavokObject() : mRefCount(1) {}
+    virtual ~HavokObject();
+    unsigned short mMemSize;            // +0x04
+    unsigned short mRefCount;           // +0x06
+};
+struct HavokShape : HavokObject {       // hkShape
+    HavokShape() : mUserData(0) {}
+    int mUserData;                      // +0x08
+};
+struct TerrainShape : HavokShape {      // 0x60 bytes, vtable 0x01461390
+    char    pad0c[4];
+    hkVector4   mMin;                   // +0x10
+    hkVector4   mMax;                   // +0x20
+    float   mRadius;                    // +0x30
+    RCNode* mpTerrain;                  // +0x34
+    GridRef mGridB;                     // +0x38
+    GridRef mGridA;                     // +0x3c
+    int     mStride;                    // +0x40
+    int     mWidth;                     // +0x44
+    int     mWidthSq;                   // +0x48
+    float   mScaleA;                    // +0x4c
+    float   mScaleB;                    // +0x50
+    TerrainShape(RCNode* terrain);      // 0x00b4ffb0
+    virtual ~TerrainShape();
 };
 // ---- items of slice s00b4fd80 end
 
@@ -3816,21 +3817,14 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
     sph[5] = 1.0f;
 
     mtx.Assign(g_167ec08);
-    int flags = FUN_00b3f6c0(sph);
+    FUN_00b3f6c0(sph);
 
-    if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
-        flags = 1;
-    else
-        flags &= 0xffffff00;
-
-    FUN_00b3fe40(g68, f2, box, sph, flags, pContact);
+    FUN_00b3fe40(g68, f2, box, sph,
+                 *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
 
     if (*(int*)((char*)pContact + 0x180) == 0) {
-        if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
-            flags = 1;
-        else
-            flags &= 0xffffff00;
-        FUN_00b3fe40(g5c, f2, box, sph, flags, pContact);
+        FUN_00b3fe40(g5c, f2, box, sph,
+                     *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
     }
 }
 
@@ -5820,41 +5814,35 @@ void FUN_00b49730(void* pAgent)
   }
 }
 
+inline C* Cast_00b498d0(C* p) { return p ? p->GetComponent(0xce9f6639) : 0; }
+inline const float& MinRef_00b498d0(const float& a, const float& b) { return b < a ? b : a; }
 // @ 0x00b498d0
 void FUN_00b498d0(ActionCtx* param_1)
 {
-    C* c;
-    if (param_1->m_creature != 0) {
-        c = param_1->m_creature->GetComponent(0xce9f6639);
-        if (c != 0) {
-            if (c->m_f90 == 0) return;
-            if (c->FUN_00c0c2f0() < 2) return;
-        }
-    } else {
-        c = 0;
+    C* c = Cast_00b498d0(param_1->m_creature);
+    if (c) {
+        if (c->m_f90 == 0) return;
+        if (c->FUN_00c0c2f0() < 2) return;
     }
 
     if (GetSim_s00b4_98d0()->m_20 != 0
         || BitTest(&c->m_b58, 9)
         || c->Flag388()
-        || SP::GetCurrentGameMode() == SP::kSpaceMode)
+        || SP::GetCurrentGameMode() == (uint32_t)&g_Mode_1654c05)
     {
-        uint32_t slot;                                  // placeholder for the f temp slot
         float f = param_1->m_creature->GetRadius();
         float hi = f + 2.0f;
         float lo = f * 1.5f;
-        (void)slot;
-        float* p = &hi;
-        if (lo <= hi) p = &lo;
+        const float& r = MinRef_00b498d0(lo, hi);
 
-        FixedVector<Found*, 256> list;
         ObjectFinder* finder = GetObjectFinder();
-        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, *p, 0, 0);
+        FixedVector<Found*, 256> list;
+        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, r, 0, 0);
 
-        for (Found** it = list.mpBegin; it != list.mpEnd; ++it) {
+        for (Found **it = list.mpBegin, **itEnd = list.mpEnd; it != itEnd; ++it) {
             Found* o = *it;
             if (o->m_88 == 3 && (o->m_34 & 1)) continue;
-            FUN_00b48f20(param_1, hi, (char*)o + 0x38, o->m_44);
+            FUN_00b48f20(param_1, f, (char*)o + 0x38, o->m_44);
         }
     }
 }
@@ -6149,6 +6137,8 @@ int PairVec::remove(const int& key)
     return 0;
 }
 
+extern "C" B4B060 g_15696f0;   // 0x015696f0
+
 // @ 0x00b4b320
 void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
 {
@@ -6158,7 +6148,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     float radius = ((ContactObj*)a)->FUN_00b3d630();
 
     if (g_167ecc4 != 0) {
-        ((B4B060*)0x15696f0)->run(a, b, (float*)((char*)a + 0x1c),
+        g_15696f0.run(a, b, (float*)((char*)a + 0x1c),
                                    (float*)((char*)b + 0x1c), f, f, nrm);
         return;
     }
@@ -6175,13 +6165,9 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     L.sph.r = g_1485720;
     L.mtx.Assign(g_167ec08);
 
-    u32 flags = (u32)((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
-    if (*(char*)((char*)a + 0x34) == 0 || *(char*)((char*)b + 0x34) == 0)
-        flags = 1;
-    else
-        flags &= 0xffffff00u;
+    ((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
 
-    FUN_00b3fe40(L.local5c, radius, &L.box, &L.sph, (int)flags, nrm);
+    FUN_00b3fe40(L.local5c, radius, &L.box, &L.sph, *(char*)((char*)a + 0x34) == 0 || *(char*)((char*)b + 0x34) == 0, nrm);
 }
 
 struct PairKey {
@@ -7940,11 +7926,15 @@ __forceinline char* GetTarget(char* obj)
     return tg;
 }
 
+extern "C" char g_1654c10_b4ead0[];
+extern "C" char g_1186577_b4ead0[];
+struct V3_b4ead0 { float x, y, z; };
+inline float Dot_b4ead0(const V3_b4ead0& a, const V3_b4ead0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // @ 0x00b4ead0
 void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
 {
     if (a3 != 0) {
-        if (SP::GetCurrentGameMode() == 0x1654c10) {
+        if (SP::GetCurrentGameMode() == (u32)&g_1654c10_b4ead0) {
             cCollisionInfo info;
             FUN_00b4d470((char*)&info, (char*)a4);
             info.collisionType = 2;
@@ -7963,23 +7953,23 @@ void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
         if (SP::AudioSystem() != 0) {
             char* t1;
             if (a1 != 0) {
-                t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
+                t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, g_1186577_b4ead0);
             } else {
                 t1 = 0;
             }
             char* t2;
             if (a2 != 0) {
-                t2 = ((FnGetByName)(*(void**)(*(u32*)a2 + 0xc)))(a2, (char*)0x1186577);
+                t2 = ((FnGetByName)(*(void**)(*(u32*)a2 + 0xc)))(a2, g_1186577_b4ead0);
             } else {
                 t2 = 0;
             }
             char* ch1 = *(char**)(t1 + 0x58);
             char* tg1 = (ch1 != 0) ? ch1 : *(char**)(t1 + 0x54);
             FUN_00b4e620((u32)tg1,
-                         -((a4[9] * a4[1] + a4[10] * a4[2]) + a4[8] * a4[0]),
+                         -Dot_b4ead0(*(const V3_b4ead0*)(a4 + 8), *(const V3_b4ead0*)a4),
                          *(float*)(t1 + 0x8c) * a4[0x18],
                          (u32)GetTarget(t2),
-                         (a4[0xd] * a4[1] + a4[0xe] * a4[2]) + a4[0xc] * a4[0],
+                         Dot_b4ead0(*(const V3_b4ead0*)(a4 + 0xc), *(const V3_b4ead0*)a4),
                          *(float*)(t2 + 0x8c) * a4[0x19],
                          a4 + 4);
         }
@@ -8451,39 +8441,19 @@ void __cdecl FUN_00b4fd80(IVarHost* obj)
 }
 
 // @ 0x00b4ffb0
-void* __thiscall ObjFFB0::ctor(RC* param)
+TerrainShape::TerrainShape(RCNode* terrain)
+    : mRadius(0.0f), mpTerrain(terrain)
 {
-    mpParam = param;
-    mField08 = 0;
-    mpVtbl = &g_vtblFB0;
-    mInitFlag = 1;
-    mpGridB = 0;
-    mpGridA = 0;
-
-    ChildObj* child = (ChildObj*)mpOwner->m24->GetChild();
-
-    AssignRC(&mpGridB, child->m0c);
-    AssignRC(&mpGridA, child->m08);
-
-    Grid* grid = mpGridA;
-    mStride = grid->mStride;
-    int n = grid->mWidth;
-    mWidth = n;
-    mWidthSq = n * n;
-    mScaleA = child->f34;
+    ChildObj* child = (ChildObj*)mpTerrain->m24->GetChild();
+    mGridB = child->m0c;
+    mGridA = child->m08;
+    mStride = mGridA->mStride;
+    mWidth = mGridA->mWidth;
+    mWidthSq = mWidth * mWidth;
     mScaleB = child->f38;
-
-    float neg = kNeg200;
-    mMin[0] = neg;
-    mMin[1] = neg;
-    mMin[2] = neg;
-    mMin[3] = neg;
-    float pos = kPos200;
-    mMaxX = pos;
-    mMaxY = pos;
-    mMaxZ = pos;
-    mMaxW = pos;
-    return this;
+    mScaleA = child->f34;
+    mMin.set(-200.0f, -200.0f, -200.0f, -200.0f);
+    mMax.set(200.0f, 200.0f, 200.0f, 200.0f);
 }
 
 // retail constants and state of this file's functions

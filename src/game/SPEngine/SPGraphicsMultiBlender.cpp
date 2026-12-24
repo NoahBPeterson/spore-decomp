@@ -12,6 +12,8 @@
 #include "rw/oldanimation/ControllerFormat.h"
 #include "rw/oldanimation/Interpolator.h"
 #include "rw/oldanimation/KeyframeAnimation.h"
+namespace rw { namespace oldanimation { struct BlendCounts; }}
+namespace rw { namespace oldanimation { void BlendStream(float *, rw::oldanimation::BlendCounts, float const *, rw::oldanimation::BlendCounts, float const *, rw::oldanimation::BlendCounts, float, int const *); }}
 
 using rw::BaseResourceDescriptor;
 using rw::ResourceDescriptor;
@@ -27,8 +29,7 @@ extern "C" double __cdecl acos(double);
 
 extern "C" void __stdcall Controller_ValidateFormat(int formatWord); // 0x011fda40
 extern "C" void Interpolator_BlendDefault();                         // 0x011ff090
-extern "C" void Interpolator_Blend128();                             // 0x011fe730
-extern "C" void* __cdecl MemCopy(void* dst, const void* src, unsigned n); // 0x011e0744
+
 
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
 extern const float kSlerpAngle = 0.08726647f;                                      // 0x01538360 (5 degrees in radians)
@@ -81,13 +82,16 @@ typedef void (__thiscall* ControllerVoidFn)(void*);
 typedef int (__thiscall* ControllerIntVoidFn)(void*);
 typedef int (__thiscall* ControllerIntPtrFn)(void*, void*);
 typedef void (__thiscall* InterpResetFn)(Interpolator*);
-typedef int (__thiscall* InterpSetTimeFn)(Interpolator*, float);
 
 } // namespace
 
 // External RenderWare / engine helpers (addresses in comments)
-extern void __fastcall Controller_Alloc(Controller* self, int, unsigned size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames); // 0x011fda60
-extern void* __fastcall Interpolator_GetNode(Interpolator* self, int, int node); // 0x011fda50
+struct KeyShape { unsigned char m_quats; unsigned char m_floats; unsigned char m_extra; unsigned char m_pad; };
+struct cMultiBlender {
+    unsigned char* FrameAt(unsigned int index);                                                                    // 0x011fda50
+    int Alloc(unsigned int baseOff, unsigned int slots, unsigned int tracks, KeyShape desc, unsigned int hasData); // 0x011fda60
+};
+static __forceinline void* Interpolator_GetNode(Interpolator* self, int, int node) { return ((::cMultiBlender*)self)->FrameAt(node); }
 extern "C" void Interpolator_Reset();                                              // 0x011fb220
 static inline void CallInterpolatorReset(Interpolator* p) {
     ((InterpResetFn)Interpolator_Reset)(p);
@@ -102,10 +106,22 @@ static inline void CallInterpolatorSetKeyframeType(Interpolator* self, void* inf
 static inline int CallInterpolatorSetAnimation(Interpolator* self, KeyframeAnimation* anim) {
     return ((InterpSetAnimationFn)Interpolator_SetAnimation)(self, anim);
 }
-extern "C" void Interpolator_SetTime();                                            // 0x011fe600
+namespace rw { namespace oldanimation {
+class Interpolator_s011fe2c0 {
+public:
+    int Seek(float time);                                                          // 0x011fe600
+};
+} }
 extern void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011ff680
-extern void __cdecl BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011fed20
-extern void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
+namespace rw { namespace oldanimation {
+struct BlendCounts { unsigned char m_quats; unsigned char m_floats; unsigned char m_pad_lo; unsigned char m_pad; };
+void BlendSlerpLerp(float* out, const float* a, const float* b, BlendCounts counts, float t); // 0x011fed20
+} }
+static __forceinline void BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w)
+{
+    rw::oldanimation::BlendSlerpLerp((float*)dst, (const float*)src, (const float*)b, *(const rw::oldanimation::BlendCounts*)&fmt, w);
+}
+extern void* __cdecl ControllerCreateSimple(void** handle, unsigned size, unsigned desc, unsigned hasData); // 0x011fe0d0
 extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
 extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
 extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
@@ -356,7 +372,7 @@ void cMultiBlender::SetFormatCallback(ControllerFormat fmt) {
     if (fmt.m_numQuats == 1 && fmt.m_numReals == 3 && fmt.m_numInts == 0)
         m_BlendCallBack = (void*)Interpolator_BlendDefault;
     else
-        m_BlendCallBack = (void*)Interpolator_Blend128;
+        m_BlendCallBack = (void*)rw::oldanimation::BlendStream;
 }
 
 // @ 0x0075a900
@@ -561,10 +577,9 @@ ResourceDescriptor cMultiBlender::GetResourceDescriptor(int n, ControllerFormat 
     return ResourceDescriptor(size, alignment);
 }
 
-typedef void (__thiscall* ControllerAllocFn_0075b2c0)(Controller*, unsigned int size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames);
 static inline void AllocateController_0075b2c0(Controller* self, unsigned int size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames)
 {
-    ((ControllerAllocFn_0075b2c0)Controller_Alloc)(self, size, nAdd, numFrames, flags, hasFrames);
+    ((::cMultiBlender*)self)->Alloc(size, nAdd, numFrames, *(const KeyShape*)&flags, hasFrames);
 }
 static inline unsigned int GetNodeSize_0075b2c0(const ControllerFormat& format) { return (format.m_numInts + format.m_numQuats * 4 + format.m_numReals) * 4 + 4; }
 // @ 0x0075b2c0
@@ -678,7 +693,7 @@ void cMultiBlender::SetAnimTime(KeyframeAnimation* anim, float time) {
         do {
             if (*(KeyframeAnimation**)p == anim) {
                 if (idx >= 0) {
-                    ((InterpSetTimeFn)Interpolator_SetTime)(GetInterpolator(idx), time);
+                    ((rw::oldanimation::Interpolator_s011fe2c0*)GetInterpolator(idx))->Seek(time);
                     m_bufferValid = 0;
                 }
                 return;
@@ -863,7 +878,7 @@ void cMultiBlender::RebuildBlend(int poseData, int* ops) {
         ii.mUnused[0] = 0;
         ii.mUnused[1] = 0;
         ii.mUnused[2] = 0;
-        InitInterpolator(&ii, m_numNodes, fw.word, 0);
+        ControllerCreateSimple((void**)&ii, m_numNodes, fw.word, 0);
     }
     if (mPoseKeys == 0 || poseData == 0)
         return;
@@ -948,14 +963,14 @@ void cMultiBlender::UpdateBlend() {
 
     if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
         baseWeight = mWeights[firstBlend];
-        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
         firstBlend++;
     } else {
         if (firstBlend != mMaxAnims) {
             baseWeight = 1.0f - mTotalWeight;
         }
         if (mPoseKeys)
-            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
         else
             SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
     }
@@ -1008,14 +1023,14 @@ __declspec(noinline) void cMultiBlender::Rebuild() {
 
     if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
         baseWeight = mWeights[firstBlend];
-        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
         firstBlend++;
     } else {
         if (firstBlend != mMaxAnims) {
             baseWeight = 1.0f - mTotalWeight;
         }
         if (mPoseKeys)
-            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
         else
             SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
     }

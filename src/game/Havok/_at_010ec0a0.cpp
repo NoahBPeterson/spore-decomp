@@ -188,15 +188,20 @@ public:
     hkUint16 m_contactPointId;            // +0x2
 };
 
-class hkBoxBoxManifold
+namespace ns_010ec0a0 {
+class hkFeatureContactPoint_s010ec0a0;
+class hkBool_s010ec0a0 { public: __forceinline operator bool() const { return m_bool != 0; } private: char m_bool; public: hkBool_s010ec0a0() {} };
+class hkBoxBoxManifold_s010ec0a0 { public: hkBool_s010ec0a0 findInManifold(const hkFeatureContactPoint_s010ec0a0& cp); };   // 0x010ec4c0
+}
+
+class hkBoxBoxManifold_s010ec0a0
 {
 public:
     hkBool findInManifold(const hkFeatureContactPoint& cp);                     // 0x010ec4c0
-    hkBool findInManifoldExtern(const hkFeatureContactPoint& cp);               // same ABI, opaque to the optimizer
     int    addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                     hkFeatureContactPoint& fcp);                                // 0x010ec540
     void   removePoint(int index);                                              // 0x010ec4a0
-    hkBoxBoxManifold* init();                                                   // 0x010ec500
+    hkBoxBoxManifold_s010ec0a0* init();                                                   // 0x010ec500
 
     hkFeatureContactPoint m_contactPoints[8];   // +0x00 (8 * 4 bytes)
     hkUchar m_faceVertexFeatureCount;           // +0x20
@@ -206,7 +211,7 @@ public:
 };
 
 // @ 0x010ec500
-hkBoxBoxManifold* hkBoxBoxManifold::init()
+hkBoxBoxManifold_s010ec0a0* hkBoxBoxManifold_s010ec0a0::init()
 {
     // The fixed-size reset is unrolled, preserving each inline point initializer.
     hkFeatureContactPoint* point = m_contactPoints;
@@ -225,17 +230,18 @@ hkBoxBoxManifold* hkBoxBoxManifold::init()
 }
 
 // @ 0x010ec540
-int hkBoxBoxManifold::addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
+int hkBoxBoxManifold_s010ec0a0::addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                hkFeatureContactPoint& fcp)
 {
     (void)bodyA;
     (void)bodyB;
-    hkBoxBoxManifold* const self = this;
+    hkBoxBoxManifold_s010ec0a0* const self = this;
     hkFeatureContactPoint* const point = &fcp;
     const hkUchar count = self->m_numPoints;
     if (count > 8)
         return -1;
-    if (!self->findInManifoldExtern(*point))
+    if (!((ns_010ec0a0::hkBoxBoxManifold_s010ec0a0*)self)->findInManifold(
+            *(const ns_010ec0a0::hkFeatureContactPoint_s010ec0a0*)point))
     {
         const int index = count;
         if (index < 8)

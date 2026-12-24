@@ -56,7 +56,7 @@ extern "C" void FUN_00903370(char* p, int a, int b) throw(...)
 }
 
 // @ 0x00903390
-void FUN_00903390(Obj_s0090_3390* p, int a, int b)
+void S_903390(Obj_s0090_3390* p, int a, int b)
 {
     p->mField64 = a;
     p->mField68 = b;

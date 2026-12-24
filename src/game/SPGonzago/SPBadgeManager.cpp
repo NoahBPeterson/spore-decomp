@@ -16,6 +16,7 @@
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/Accessor.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cSPUIEventLog.h"
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -549,14 +550,11 @@ struct TerrainSphere {
 };
 struct TerrainEditor { };   // 0xf67d90
 struct MissionCardPanel { };   // 0xe15d30 ret 4
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
-};
 struct EventLogT {
     uint32 PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f);   // 0xdd8640 ret 0x18
 };
 static __forceinline EventLogT* BadgeEventLog() { return (EventLogT*)SP::EventLog(); }
-static __forceinline cSPUIEventLog_s00dd_6a70* BadgeEventLogText() { return (cSPUIEventLog_s00dd_6a70*)SP::EventLog(); }
+static __forceinline ::SP::cSPUIEventLog* BadgeEventLogText() { return (::SP::cSPUIEventLog*)SP::EventLog(); }
 struct GMgr {
 };
 struct GNamed { };   // 0xae0930 ret 0x18

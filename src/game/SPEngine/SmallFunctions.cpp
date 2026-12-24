@@ -9,7 +9,6 @@ template <class T> struct is_integral : public false_type {};
 
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 struct S {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -74,10 +73,10 @@ struct Al_004b62a0 { int nm; void* pool; Al_004b62a0(void* p) { pool = p; } Al_0
 struct VB_004b62a0 { int* b; int* e; int* c; Al_004b62a0 al; int pad; VB_004b62a0(const Al_004b62a0& a) : b(0), e(0), c(0), al(a) {}
   int* begin() const { return b; } int* end() const { return e; }
   void DoAssign(int* f, int* l, false_type);
-  void assign(int* f, int* l) { false_type unused; DoAssign(f, l, is_integral<int*>()); } };
-struct FV_004b62a0 : VB_004b62a0 { char buf[256]; FV_004b62a0(const FV_004b62a0& o); };
-FV_004b62a0::FV_004b62a0(const FV_004b62a0& o) : VB_004b62a0(Al_004b62a0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 256);
-  assign(o.begin(), o.end()); }
+  void Assign(int* f, int* l) { false_type unused; DoAssign(f, l, is_integral<int*>()); } };
+struct PaintFixedVector : VB_004b62a0 { char buf[256]; PaintFixedVector(const PaintFixedVector& o); };
+PaintFixedVector::PaintFixedVector(const PaintFixedVector& o) : VB_004b62a0(Al_004b62a0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 256);
+  Assign(o.begin(), o.end()); }
 
 // @ 0x0067cb90
 struct FactoryRegistry;
@@ -136,7 +135,7 @@ void EaTable::FreeProfBuckets(void* first, size_t n) {
             node_0068fb70* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_0068fb70*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else EASTL_allocator_deallocate(pCur);
+                else operator delete[](pCur);
             }
         }
         p[i] = 0;
@@ -150,9 +149,9 @@ int C3_s0069_2ea0::FUN_00692ea0() { V_00692ea0* q = p; if (q && q->v()) return 1
 
 // @ 0x00697b20
 #pragma pack(push, 1)
-struct CInputState_s0069_7b20 { char pad0[0x2c]; float fa; float fb; void OnMouseWheel(float a0, float a1, float a2); };
+struct LocalInputState { char pad0[0x2c]; float fa; float fb; void OnMouseWheel(float a0, float a1, float a2); };
 #pragma pack(pop)
-void CInputState_s0069_7b20::OnMouseWheel(float a0, float a1, float a2) { fa = a0; fb = a1; }
+void LocalInputState::OnMouseWheel(float a0, float a1, float a2) { fa = a0; fb = a1; }
 
 // @ 0x006a0760
 extern "C" bool FUN_006a0760(S* p, void* a, int* o1, S** o2) throw(...) {
@@ -259,9 +258,9 @@ float* cGameData_s006e_64f0::GetPos() { return (float*)&field; }
 
 // @ 0x006e7410
 #pragma pack(push, 1)
-struct Model98_s006e_7410 { char pad[0x6c]; RefObj* field; void LoadFrom(RefObj* q); };
+struct Model98 { char pad[0x6c]; RefObj* field; void LoadFrom(RefObj* q); };
 #pragma pack(pop)
-void Model98_s006e_7410::LoadFrom(RefObj* q) {
+void Model98::LoadFrom(RefObj* q) {
     RefObj* old = field;
     if (q != old) { if (q) q->v0(); field = q; if (old) old->v1(); }
 }
@@ -306,12 +305,11 @@ struct Rec18Dtor_s0074_55d0 { char pad[4]; V_007455d0* p; void FUN_007455d0(); }
 void Rec18Dtor_s0074_55d0::FUN_007455d0() { V_007455d0* q = p; if (q) q->FUN_007455d0(); }
 
 // @ 0x00758ee0
-struct V_00758ee0 { void fill(unsigned* pos, unsigned n, const unsigned& v); };
 namespace SP { struct ModelPtrVector { unsigned* b; unsigned* e; unsigned* c; void resize(int n); }; }
 void SP::ModelPtrVector::resize(int n) {
   unsigned un = (unsigned)n;
   unsigned sz = (unsigned)(e - b);
-  if (un > sz) { unsigned v = 0; ((V_00758ee0*)this)->fill(e, un - sz, v); }
+  if (un > sz) { unsigned v = 0; ((IntVec*)this)->Insert((int*)e, un - sz, (int*)&v); }
   else { unsigned* f = b + un; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 
@@ -324,7 +322,7 @@ void list_0075f3f0::clear_0075f3f0() {
     while ((void*)p != (void*)this) {
         node_0075f3f0* q = p; p = p->mpNext;
         obj_0075f3f0* o = q->mpObj; if (o) o->v1();
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -403,8 +401,8 @@ void InitCheatManager() { SP::CheatManager(); }
 
 // @ 0x007d4590
 struct O_007d4590 { void** vt; };
-struct P_007d4590 { O_007d4590* p; P_007d4590& assign(O_007d4590* q); };
-P_007d4590& P_007d4590::assign(O_007d4590* q) {
+struct FxPtr { O_007d4590* p; FxPtr& Assign(O_007d4590* q); };
+FxPtr& FxPtr::Assign(O_007d4590* q) {
   O_007d4590* old = p;
   if (q != old) {
     if (q) ((void(__thiscall*)(void*))q->vt[13])(q);
@@ -419,3 +417,14 @@ P_007d4590& P_007d4590::assign(O_007d4590* q) {
 struct cTelemetry_s007e_af20 { char pad[0x38]; bool field; void Configure(bool a0); };
 #pragma pack(pop)
 void cTelemetry_s007e_af20::Configure(bool a0) { field = a0; }
+
+// Globals this file owns
+unsigned int g_015fcc64;   // 0x015fcc64
+unsigned int g_015fcc68;   // 0x015fcc68
+unsigned int g_015fcc80;   // 0x015fcc80
+unsigned int g_015fd898;   // 0x015fd898
+unsigned int g_015fd8b0;   // 0x015fd8b0
+unsigned int g_015fd8b4;   // 0x015fd8b4
+unsigned int g_015fd8e0;   // 0x015fd8e0
+unsigned int g_015fd908;   // 0x015fd908
+char g_01606bd8;   // 0x01606bd8

@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPPropertyList.cpp  ??1Elem16VectorD@@QAE@XZ  00612d10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  ?LowerBound@@YAPBU?$pair@IUVariant@EA@@@eastl@@PBU12@0ABI@Z  00612db0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?LowerBound@@YAPBU?$pair@IUVariant@EA@@@eastl@@PBU12@0ABIUMapCompare@2@@Z  00612db0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?WriteResource@cPropertyListWriter@@QAE_NPAX0HI@Z  00612e50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PropVector@eastl@@QAEXI@Z  00613020  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?DestroyBody@cListenerSet@@QAEXXZ  006137e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -42,12 +42,12 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?SetFloatProperty@cDirectPropertyList@SP@@QAEXIM@Z  006a1910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a27d0@12  006a27d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?Copy@cPropertyList@SP@@UAEXPAV12@@Z  006a2a40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a2b20@8  006a2b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?ClearProperties@cDirectPropertyList@SP@@UAEXXZ  006a2b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?resize@pvector@eastl@@QAEXI@Z  006a2b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?insert@VariantMap_s006a2c50@@QAEPAUInsertResult_s006a2c50@@PAU2@ABUVariantPair_s006a2c50@@@Z  006a2c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a2f10@12  006a2f10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a30c0@16  006a30c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PVec_s006a84f0@@QAEXI@Z  006a84f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?SetProperty@cDirectPropertyList@SP@@UAEXIABUVariant@EA@@@Z  006a30c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PropVec@@QAEXI@Z  006a84f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??0cPropertyBag@mig_00612270@@QAE@II@Z  00612f00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?erase@Elem16Vector@mig_00612270@@QAEPAUElem16@2@PAU32@0@Z  006130e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?DoInsertValue@Elem16Vector@mig_00613240@@QAEXPAUElem16@2@ABU32@@Z  006133b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -55,7 +55,7 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?CreateResource@cPropertyListFactory@mig_00613240@@QAE_NPAUIStreamLike@2@PAPAUcPropertyBag@2@HI@Z  006136f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??0cListenerSet@mig_00613240@@QAE@XZ  00613790  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?LookupByKey@cPollinatorLookup@mig_00613240@@QAE_NPBUResourceKey@2@PAPAUIRefObj@2@_N@Z  006138b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  ?insert@PropVector@eastl@mig_00613240@@QAEPAU?$pair@IUVariant_s0061_3240@EA@mig_00613240@@@23@PAU423@ABU423@@Z  00613920  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?insert@PropVector@eastl@mig_00613240@@QAEPAU?$pair@IUVariant@EA@@@2@PAU42@ABU42@@Z  00613920  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?insert@Elem16Vector@mig_00613240@@QAEPAUElem16@2@PAU32@ABU32@@Z  006139a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?Shutdown@cListenerSet@mig_00613240@@QAEXXZ  00613a10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?insertKey@cListenerSet@mig_00613240@@QAEXI@Z  00613ab0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -65,3 +65,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?FindOrInsert@Elem16Vector@mig_00613240@@QAEPAPAUIRefObj@2@AB_K@Z  00613dd0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?Lookup@cPollinatorLookup@mig_00612270@@QAE_N_KPAPAUIRefObj@2@_N@Z  00612f50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??4pvector@eastl@@QAEAAV01@ABV01@@Z  006a1e80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ??AVariantMap@SP@@QAEAAUVariant@EA@@ABI@Z  006a2d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

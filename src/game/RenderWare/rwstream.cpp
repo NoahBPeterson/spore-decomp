@@ -13,6 +13,13 @@
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
 #include <string.h>
 #include "types.h"
+unsigned int StreamImpl_validateSize(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int *);
+void opencallback(void *);
+void openstream(void *);
+char * StringCopy(char *, char const *);
+int StringCompare(char const *, char const *);
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
+void restartstream(void *, unsigned int);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -34,52 +41,96 @@ struct RAllocator {
 extern u32   g_rwFsAllocator;           // 0x016f4b10  ?g_rwFsAllocator@@3PAXA
 extern u32   g_strmTag;                    // 0x015d0350  "STRM"
 
+// rw::core::thread::Mutex (rwmutex.cpp); the filesys request queue keeps one at +4.
+struct Mutex {
+    u8 m_data[0x2c];
+    Mutex(int parameters, char defaultParameters) { ctor0(parameters, defaultParameters); }
+    int   Lock(unsigned int* timeout);                       // 0x011ec170
+    int   Unlock();                                          // 0x011ec230
+    void  Destroy();                                         // 0x011ec0f0
+    Mutex* ctor0(int parameters, char defaultParameters);    // 0x011ec260
+};
+// The absolute-timeout word Mutex::Lock takes a pointer to: the filesys request queue uses 0x014f6558.
+extern unsigned int g_timeout_14f6558;                       // 0x014f6558
+
 // ---- callees (no recovered mangled names; named by address) ----------------
 u32*  getfreerequest(void* self);                 // 0x011e6660
 void  queuerequest(void* self, void* request);    // 0x011e66d0
-void* FUN_011e67a0(void);                                    // 0x011e67a0
-void* FUN_011e6840(void);                                    // 0x011e6840
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
-void  FUN_011e8b20(void* dst, const void* src);              // 0x011e8b20
-int   FUN_011e8b90(const void* a, const void* b);            // 0x011e8b90
-void  FUN_011e89e0(void* a, void* cb, void* b, void* c);     // 0x011e89e0
-void  FUN_011e8a40(void* a, void* b, void* cb, void* c, void* d); // 0x011e8a40
-u32   AsyncOp_GetResultSize(void* op);                       // 0x011e87a0
-void  AsyncOp_SetPriority(void* op);                         // 0x011e8710
-void  Mutex_Lock(void* m);                                   // 0x011ec170
-void  Mutex_Unlock(void* m);                                 // 0x011ec230
-void  Mutex_ctor0(void* m, int a, int b);                    // 0x011ec260
-void  AsyncOp_ctor(void* op);                                // 0x011e84f0
-void  AsyncOp_begin(void* op, void* a, void* cb, void* b, void* c,
-                    void* d, void* e, void* f, void* g);      // 0x011e8820
-void  FUN_011ea910(void* dst, void* src, void* n);            // 0x011ea910
-void  FUN_011e65e0(void);                                    // 0x011e65e0
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
 __declspec(noinline) u32   parsechunks(void* s);                                  // 0x011e6d70
 __declspec(noinline) void  readcallback(void* s);                                 // 0x011e6fc0
 extern "C" __declspec(noinline) void readcallback_impl(void* s);  // 0x011e6fc0 (not inlined into the thunk)
-void  FUN_011e70f0(void);                                    // 0x011e70f0
 void  restartstream(void* s, u32 arg);                       // 0x011e7100
 
-// The absolute-timeout word EA::Thread::Mutex::Lock takes a pointer to: the filesys request queue
-// (Mutex at +4) uses 0x014f6558.
-extern const int g_timeout_14f6558;                          // 0x014f6558
-struct EAMutex {
-    EAMutex(const void* parameters, bool defaultParameters);   // 0x011ec260
-    void Lock(const int* pTimeout);                          // 0x011ec170
-    void Unlock();                                           // 0x011ec230
+struct AsyncOp_s011e8640;
+struct Device {
+    char pad[0x120];
+    void* mDriver;                      // 0x120
+    int InsertOp(AsyncOp_s011e8640* op);          // 0x011e6340
 };
-struct AsyncOp_s011e6870 {
-    AsyncOp_s011e6870();                                               // 0x011e84f0
-    void SetPriority(u32 prio);                              // 0x011e8710
-    u32  GetResultSize();                                    // 0x011e87a0
-    void Begin(void* buf, u32 at, u32 offLo, u32 offHi, u32 lenLo, u32 lenHi,
-               void* cb, void* ctx, u32 arg);                // 0x011e8820
-    void Open(void* name, void* unused, void* cb, void* ctx, u32 arg);   // 0x011e8a40
-    void Reopen(void* op, void* cb, void* ctx, u32 arg);     // 0x011e89e0
+struct StreamIo {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual int  s14(void* key, void* buf, u32 want, void* drv, void* ctx);
+    virtual int  s18(void* key, void* buf, u32 count, void* drv, void* ctx);
+    virtual u64  s1c(void* key, u64 pos, u32 flags, void* drv, void* ctx);
+    virtual u64  s20(void* key);
+    virtual void s24();
+    virtual void s28();
+    virtual u32  s2c();
 };
+struct IoCtx {
+    char  pad0[8];
+    void* mDriverKey;                   // 0x08
+    Device* mpDevice;                   // 0x0c
+    char  pad2[0x10];
+    u64   mLeadPos;                     // 0x20
+};
+struct IoStream {
+    char      pad0[4];
+    IoCtx*    mpContext;                // 0x04
+    void*     mDriverKey;               // 0x08
+    Device*   mpDevice;                 // 0x0c
+    StreamIo* mpIo;                     // 0x10
+    char      pad14[4];
+    u64       mWritePos;                // 0x18
+};
+
+struct AsyncOp_s011e8640 {
+    void* next;                       // 0x00
+    int   mStatus;                    // 0x04
+    bool  mCancelled;                 // 0x08
+    bool  mIsRead;                    // 0x09
+    int   mPriority;                  // 0x0c
+    void* mFileHandle;                // 0x10
+    void* mContext;                   // 0x14
+    void (*mCallbackFunc)(AsyncOp_s011e8640*);  // 0x18
+    u64   mValue;                     // 0x20
+    u64   mAmount;                    // 0x28
+    void* mData;                      // 0x30
+    u64   mTotalBytes;                // 0x38
+    void* mDevice;                    // 0x40
+    void* mExecFunc;                  // 0x44
+
+    AsyncOp_s011e8640();
+    void Reset();
+    void SetPriority(int prio);                                        // 0x011e8710
+    int  GetStatus(const u32& wait);                                   // 0x011e8740
+    void* GetResultHandle();                                           // 0x011e8770
+    u64  GetResultSize();                                              // 0x011e87a0
+    void Read(IoStream* stream, void* data, u64 pos, u64 amount, void (*cb)(AsyncOp_s011e8640*), void* ctx, int prio);   // 0x011e8820
+    void Close(IoStream* stream, void (*cb)(AsyncOp_s011e8640*), void* ctx, int prio);       // 0x011e89e0
+    void Open(const char* name, unsigned int flags, void (*cb)(AsyncOp_s011e8640*), void* ctx, int prio);   // 0x011e8a40
+};
+
+typedef void (*CompletionCallback)(AsyncOp_s011e8640* op);
+
 struct IFsAllocator {
     virtual void v0();
     virtual void Alloc(void* out, const void* req, u32 flags);   // vtable +0x4
@@ -191,8 +242,7 @@ struct List
 struct StreamState
 {
     u32            m_tag;           // +0x000  "STRM"
-    EAMutex        m_mutex;         // +0x004
-    u8             m_pad5[0x2b];
+    Mutex          m_mutex;         // +0x004
     StreamRequest* m_requests;      // +0x030
     int            m_numRequests;   // +0x034
     List<ChunkType>    m_chunkTypes;    // +0x038
@@ -219,14 +269,13 @@ struct StreamState
     char           m_path[0x100];   // +0x0a4
     void*          m_file;          // +0x1a4
     u32            m_position[2];   // +0x1a8
-    AsyncOp_s011e6870        m_operation;     // +0x1b0
-    u8             m_pad1b1[0x47];
+    AsyncOp_s011e8640 m_operation;  // +0x1b0
     __int64        m_readSize;      // +0x1f8
     int            m_minimumRead;   // +0x200
     u32            m_pad204;
     u32            m_memory[2];     // +0x208
 
-    StreamState(int numRequests, char* buffer, int size, int minimumRead, void* sync, u32 syncParam);
+    __declspec(noinline) StreamState(int numRequests, char* buffer, int size, int minimumRead, void* sync, u32 syncParam);
 };
 #define STREAM_POSITION(stream) (*(__int64*)(stream)->m_position)
 #define REQUEST_OFFSET(request) (*(__int64*)(request)->m_offset)
@@ -273,19 +322,14 @@ inline void* AllocateMemory(u32 size, u32 alignment)
 
 // ---- from the filesys request queue (match/slices/s011e5a10) ----------------
 extern u32 g_requestIdCounter;            // 0x016f4b14  request id counter (incremented by 0x100)
-void* __fastcall FUN_011e8770(void* ctx);                    // 0x011e8770  (this in ecx)
 u64   AsyncOp_GetSize(void* op);                             // 0x011ea7c0
 struct AsyncOpTarget { void Open(void* a, void* cb, void* b, void* c, void* d); }; // 0x011e8a40
 
 // 0x011e6600: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s011e5a10/s011e5a10.cpp.
-extern "C" unsigned char g_014f6558[];
-struct C_011e8710 { void FUN_011e8710(unsigned int); };
-struct C_011ec170 { void FUN_011ec170(unsigned int); };
-struct C_011ec230 { void FUN_011ec230(); };
 
 // @ 0x011e6600
-static void FUN_011e6600(int t1003, int a4)
+static __declspec(noinline) void FUN_011e6600(int t1003, int a4)
 {
     int t1004;
     int t1005;
@@ -300,13 +344,13 @@ static void FUN_011e6600(int t1003, int a4)
     int t1021;
     t1004 = (int)(t1003 + (int)4);
     t1005 = (int)(t1004);
-    ((C_011ec170*)(t1005))->FUN_011ec170((unsigned int)((int)g_014f6558));
+    ((Mutex*)(t1005))->Lock(&g_timeout_14f6558);
     t1009 = (int)(*(int*)((char*)(t1003) + 124));
     t1011 = (int)(t1009);
     t1012 = (int)(t1011 - (int)(a4));
     t1013 = (int)(t1004);
     *(int*)((char*)(t1003) + 124) = (int)(t1012);
-    ((C_011ec230*)(t1013))->FUN_011ec230();
+    ((Mutex*)(t1013))->Unlock();
     t1017 = (int)(*(int*)((char*)(t1003) + 116));
     if (t1009 >= t1017) {
         if (t1012 < t1017) {
@@ -316,7 +360,7 @@ static void FUN_011e6600(int t1003, int a4)
             if (t1018 == t1019) {
                 t1020 = (int)(*(int*)((char*)(t1003) + 112));
                 t1021 = (int)(t1003 + (int)432);
-                ((C_011e8710*)(t1021))->FUN_011e8710((unsigned int)(t1020));
+                ((AsyncOp_s011e8640*)(t1021))->SetPriority(t1020);
             }
         }
     }
@@ -336,10 +380,10 @@ extern "C" void __cdecl il2c_caller_011e6600(int t1003, int a4)
 // @ 0x011e6660
 u32* __fastcall getfreerequest_s011e5a10(void* self)
 {
-    ((EAMutex*)((char*)self + 4))->Lock(&g_timeout_14f6558);
+    ((Mutex*)((char*)self + 4))->Lock(&g_timeout_14f6558);
     u32* r = (u32*)ld32(self, 0x98);
     if (r == 0) {
-        ((EAMutex*)((char*)self + 4))->Unlock();
+        ((Mutex*)((char*)self + 4))->Unlock();
         return 0;
     }
     st32(self, 0x98, ld32(r, 0xc));
@@ -347,7 +391,7 @@ u32* __fastcall getfreerequest_s011e5a10(void* self)
     if (g_requestIdCounter == 0)
         g_requestIdCounter = 0x100;
     *r = (*r & 0xff) | g_requestIdCounter;
-    ((EAMutex*)((char*)self + 4))->Unlock();
+    ((Mutex*)((char*)self + 4))->Unlock();
     return r;
 }
 // 0x011e66d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
@@ -368,7 +412,7 @@ static void FUN_011e66d0(int t1001, int t1004)
     t1003 = (int)(t1002);
     *(int*)((char*)(t1004) + 4) = (int)((int)1);
     *(int*)((char*)(t1004) + 12) = (int)((int)0);
-    ((C_011ec170*)(t1003))->FUN_011ec170((unsigned int)((int)g_014f6558));
+    ((Mutex*)(t1003))->Lock(&g_timeout_14f6558);
     t1008 = (int)(*(int*)((char*)(t1001) + 148));
     if (t1008 == (int)0) {
         *(int*)((char*)(t1004) + 8) = (int)(t1008);
@@ -376,7 +420,7 @@ static void FUN_011e66d0(int t1001, int t1004)
         *(int*)((char*)(t1001) + 140) = (int)(t1004);
         *(int*)((char*)(t1001) + 144) = (int)(t1004);
         *(int*)((char*)(t1001) + 148) = (int)(t1004);
-        ((C_011ec230*)(t1009))->FUN_011ec230();
+        ((Mutex*)(t1009))->Unlock();
         return;
     }
     *(int*)((char*)(t1004) + 8) = (int)(t1008);
@@ -385,7 +429,7 @@ static void FUN_011e66d0(int t1001, int t1004)
     *(int*)((char*)(t1011) + 12) = (int)(t1004);
     t1012 = (int)(t1002);
     *(int*)((char*)(t1001) + 148) = (int)(t1004);
-    ((C_011ec230*)(t1012))->FUN_011ec230();
+    ((Mutex*)(t1012))->Unlock();
     return;
 }
 
@@ -450,8 +494,8 @@ extern "C" void __cdecl il2c_caller_011e6730(int t1000, char* self)
 // the stream fields opencallback touches
 struct OpenCbImpl {
     char pad0[4];
-    EAMutex mutex;                          // +0x04
-    char pad8[0x68 - 0x04 - sizeof(EAMutex)];
+    Mutex mutex;                            // +0x04
+    char pad8[0x68 - 0x04 - sizeof(Mutex)];
     u32  state68;                           // +0x68
     u32  next6c;                            // +0x6c
     u32  cur70;                             // +0x70
@@ -471,7 +515,7 @@ struct OpenCbImpl {
 void opencallback(void* ctx)
 {
     OpenCbImpl* impl = (OpenCbImpl*)ld32((char*)ctx, 0x14);
-    u32 op = (u32)FUN_011e8770(ctx);
+    u32 op = (u32)((AsyncOp_s011e8640*)ctx)->GetResultHandle();
     impl->op1a4 = op;
     if (op == 0) {
         impl->mutex.Lock(&g_timeout_14f6558);
@@ -499,8 +543,8 @@ void opencallback(void* ctx)
 void openstream(void* ctx)
 {
     void* impl = (void*)ld32((char*)ctx, 0x14);
-    ((AsyncOpTarget*)((char*)impl + 0x1b0))->Open((char*)impl + 0xa4, 0, (void*)opencallback, impl,
-                 (void*)(size_t)ld32(impl, 0x70));
+    ((AsyncOp_s011e8640*)((char*)impl + 0x1b0))->Open((char*)impl + 0xa4, 0, (CompletionCallback)opencallback, impl,
+                 ld32(impl, 0x70));
 }
 // ===========================================================================
 // 0x011e6870 -- startnextrequest
@@ -541,12 +585,12 @@ void startnextrequest(void* s, u32 arg)
     } else {
         stream->m_position[0] = request->m_offset[0];
         stream->m_position[1] = request->m_offset[1];
-        if (FUN_011e8b90(request->m_path, stream->m_path) != 0) {
-            FUN_011e8b20(stream->m_path, request->m_path);
+        if (StringCompare(request->m_path, stream->m_path) != 0) {
+            StringCopy(stream->m_path, request->m_path);
             if (stream->m_file == 0)
-                stream->m_operation.Open(stream->m_path, 0, (void*)&FUN_011e67a0, stream, arg);
+                stream->m_operation.Open(stream->m_path, 0, (CompletionCallback)&opencallback, stream, arg);
             else
-                stream->m_operation.Reopen(stream->m_file, (void*)&FUN_011e6840, stream, arg);
+                stream->m_operation.Close((IoStream*)stream->m_file, (CompletionCallback)&openstream, stream, arg);
             return;
         }
     }
@@ -569,10 +613,10 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
 
-    ((EAMutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
+    ((Mutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    ((EAMutex*)((char*)impl + 4))->Unlock();
+    ((Mutex*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0) {
         if (ld8(impl, 0x78))
@@ -601,10 +645,10 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
 
-    ((EAMutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
+    ((Mutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    ((EAMutex*)((char*)impl + 4))->Unlock();
+    ((Mutex*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0)
         startnextrequest(impl, 0);
@@ -641,11 +685,11 @@ extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused)
     t1005 = (int)(*(int*)((char*)(t1004) + 4));
     t1006 = (int)(t1005 + (int)4);
     t1007 = (int)(t1006);
-    ((C_011ec170*)(t1007))->FUN_011ec170((unsigned int)((int)g_014f6558));
+    ((Mutex*)(t1007))->Lock(&g_timeout_14f6558);
     t1011 = (int)(*(int*)((char*)(t1004) + 12));
     if (t1011 == (int)0) {
         t1012 = (int)(t1006);
-        ((C_011ec230*)(t1012))->FUN_011ec230();
+        ((Mutex*)(t1012))->Unlock();
         t1018 = (int)((int)0);
         return (int)(t1018);
     }
@@ -669,13 +713,13 @@ extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused)
         }
         t1030 = (int)(t1006);
         *(int*)((char*)(t1004) + 16) = (int)(t1028);
-        ((C_011ec230*)(t1030))->FUN_011ec230();
+        ((Mutex*)(t1030))->Unlock();
         t1034 = (int)(t1021 + (int)4);
         return (int)(t1034);
     }
     t1039 = (int)(t1006);
     *(int*)((char*)(t1004) + 16) = (int)((int)0);
-    ((C_011ec230*)(t1039))->FUN_011ec230();
+    ((Mutex*)(t1039))->Unlock();
     t1043 = (int)(t1021 + (int)4);
     return (int)(t1043);
 }
@@ -688,9 +732,9 @@ extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused)
 void* __fastcall Stream_GetChunk(void* self, int)
 {
     void* impl = (void*)ld32(self, 4);
-    Mutex_Lock((char*)impl + 4);
+    ((Mutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     if (ld32(self, 0xc) == 0) {
-        Mutex_Unlock((char*)impl + 4);
+        ((Mutex*)((char*)impl + 4))->Unlock();
         return 0;
     }
     void* cur = (void*)ld32(self, 0x10);
@@ -703,14 +747,14 @@ void* __fastcall Stream_GetChunk(void* self, int)
 
     if (rem < 1) {
         st32(self, 0x10, 0);
-        Mutex_Unlock((char*)impl + 4);
+        ((Mutex*)((char*)impl + 4))->Unlock();
         return (char*)cur + 4;
     }
     void* p = *(void**)cur;
     while (ld32(p, 0x14) != ld32(self, 8))
         p = *(void**)p;
     st32(self, 0x10, (u32)(size_t)p);
-    Mutex_Unlock((char*)impl + 4);
+    ((Mutex*)((char*)impl + 4))->Unlock();
     return (char*)cur + 4;
 }
 
@@ -884,7 +928,7 @@ extern "C" void __fastcall FUN_011e6cd0(char* self, int edx_unused, int a4)
             }
             t6 = (int)(*(int*)((char*)(t1009) + 112));
             t1013 = (int)(t1009 + (int)432);
-            ((C_011e8710*)(t1013))->FUN_011e8710((unsigned int)(t6));
+            ((AsyncOp_s011e8640*)(t1013))->SetPriority(t6);
             return;
         }
         *(unsigned char*)((char*)(t1009) + 120) = (unsigned char)((int)0);
@@ -906,7 +950,7 @@ struct MemDescSet {
     MemDescSet(const u32& size, const u32& alignment) { base[0] = MemDesc(size, alignment); }
 };
 // @ 0x011e6d20
-void* FUN_011e6d20(u32 sz)
+__declspec(noinline) void* StreamImpl_new(u32 sz)
 {
     MemDescSet req(sz, 4);
     struct { u32 p, q, r, t; } out;
@@ -1050,7 +1094,7 @@ void restartstream(void* s, u32 arg)
         node = (char*)ld32(s, 0x50);
     }
 
-    ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
+    ((Mutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
     char* q = (char*)ld32(s, 0x8c);
     while (ld32(q, 0xc) != 0) {
         char* next = (char*)ld32(q, 0xc);
@@ -1088,7 +1132,7 @@ void restartstream(void* s, u32 arg)
         st32(s, 0x98, (u32)q);
         q = (char*)ld32(s, 0x8c);
     }
-    ((EAMutex*)((char*)s + 4))->Unlock();
+    ((Mutex*)((char*)s + 4))->Unlock();
 
     u32 avail = ld32(s, 0x80);
     u32 cur = ld32(s, 0x88);
@@ -1106,7 +1150,7 @@ void restartstream(void* s, u32 arg)
                     st32(s, 0x60, ld32(s, 0x5c) - (u32)rem + 0x10);
                 else
                     st32(s, 0x60, ld32(s, 0x5c));
-                FUN_011ea910((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (void*)(size_t)used);
+                RwMemcpy((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (unsigned int)((void*)(size_t)used));
                 u32 base = ld32(s, 0x60);
                 st32(s, 0x84, base);
                 st32(s, 0x88, base + used);
@@ -1131,15 +1175,15 @@ void restartstream(void* s, u32 arg)
             st32(s, 0x1f8, (u32)want);
             st32(s, 0x1fc, (u32)(want >> 31));
         }
-        FUN_011ea910((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (void*)(size_t)ld32(s, 0x1f8));
+        RwMemcpy((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (unsigned int)((void*)(size_t)ld32(s, 0x1f8)));
         st32(op, 0x114, ld32(op, 0x114) + ld32(s, 0x1f8));
         readcallback(s);
     } else {
         st32(s, 0x1f8, (u32)want);
         st32(s, 0x1fc, (u32)(want >> 31));
-        ((AsyncOp_s011e6870*)((char*)s + 0x1b0))->Begin((void*)(size_t)ld32(s, 0x1a4), ld32(s, 0x88),
-                      ld32(s, 0x1a8), ld32(s, 0x1ac), ld32(s, 0x1f8), ld32(s, 0x1fc),
-                      (void*)&FUN_011e70f0, s, arg);
+        ((AsyncOp_s011e8640*)((char*)s + 0x1b0))->Read((IoStream*)ld32(s, 0x1a4), (void*)(size_t)ld32(s, 0x88),
+                      *(u64*)((char*)s + 0x1a8), *(u64*)((char*)s + 0x1f8),
+                      (CompletionCallback)&fn_011e70f0, s, arg);
     }
 }
 
@@ -1167,7 +1211,7 @@ StreamState::StreamState(int numRequests, char* buffer, int size, int minimumRea
     m_current = 0;
     m_lastRequest = 0;
     m_freeRequests = m_requests;
-    m_sync = sync != 0 ? sync : (void*)&FUN_011e65e0;
+    m_sync = sync != 0 ? sync : (void*)&StreamImpl_validateSize;
     m_syncParam = syncParam;
     FUN_011ea8f0(m_path, sizeof(m_path));
     m_file = 0;
@@ -1190,20 +1234,14 @@ StreamState::StreamState(int numRequests, char* buffer, int size, int minimumRea
 }
 
 // ===========================================================================
-// rw::core::filesys -- Stream / StreamImpl / AsyncOp_s011e76b0
+// rw::core::filesys -- Stream / StreamImpl / AsyncOp_s011e8640
 // ===========================================================================
 // Same RenderWare 4 core range (/GL + /LTCG, symbols/renderware4_core.txt):
 // equivalence-only.  Every function below is a complete behavioural
 // reconstruction using the literal object offsets seen in the disassembly;
-// the two small leaf helpers (AsyncOp_s011e76b0 ctor / Reset) are byte-exact.
-struct Mutex {
-    void Lock(void* name);      // 0x011ec170
-    void Unlock();              // 0x011ec230
-    void Destroy();             // 0x011ec0f0
-};
+// the two small leaf helpers (AsyncOp_s011e8640 ctor / Reset) are byte-exact.
 
 
-extern char g_fsWaitName[];             // 0x014f6558
 extern char g_fsSleepName[];            // 0x014f6554
 
 struct FreeBlk { void* p; void* a; void* b; void* c; };
@@ -1218,9 +1256,7 @@ static void FreePtr(void* p)
 }
 
 // ---- out-of-slice filesys callees (real addresses) ------------------------
-void* StreamImpl_operator_new(u32 size);      // 0x011e6d20
 struct StreamImpl {
-    StreamImpl* Init(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6);   // 0x011e7410
     void FreeRequest(void* rec);                                        // 0x011e6730
 };
 struct Stream {
@@ -1228,82 +1264,21 @@ struct Stream {
     StreamImpl* mImpl;                  // 0x04
 
     void CancelRequest(u32 requestId);  // 0x011e7a40
-    void Kill();                        // 0x011e7b70
+    __declspec(noinline) void Kill();   // 0x011e7b70
 };
+struct StreamLists { void Clear(); };         // 0x011e76b0
 void  DecBufferUsage(void* impl, u32 n);                                              // 0x011e6600, impl in esi
-void  DecBufferUsage(u32 n);                                                          // 0x011e6600
-void  RestartStream(void* impl, u32 arg);                                             // 0x011e7100
 void* GetFsManager();                                                                 // 0x011e58f0
-void  ThreadSleep(void* name);                                                        // 0x011ec7e0
+void ThreadSleep(unsigned long *name);                                                        // 0x011ec7e0
 void  NoOpCallback(void* op);                                                         // 0x011fb220
-
-struct AsyncOp_s011e76b0;
-struct Device {
-    char pad[0x120];
-    void* mDriver;                      // 0x120
-    int InsertOp(AsyncOp_s011e76b0* op);          // 0x011e6340
-};
-struct StreamIo {
-    virtual void s00();
-    virtual void s04();
-    virtual void s08();
-    virtual void s0c();
-    virtual void s10();
-    virtual int  s14(void* key, void* buf, u32 want, void* drv, void* ctx);
-    virtual int  s18(void* key, void* buf, u32 count, void* drv, void* ctx);
-    virtual u64  s1c(void* key, u64 pos, u32 flags, void* drv, void* ctx);
-    virtual u64  s20(void* key);
-    virtual void s24();
-    virtual void s28();
-    virtual u32  s2c();
-};
-struct IoCtx {
-    char  pad0[8];
-    void* mDriverKey;                   // 0x08
-    Device* mpDevice;                   // 0x0c
-    char  pad2[0x10];
-    u64   mLeadPos;                     // 0x20
-};
-struct IoStream {
-    char      pad0[4];
-    IoCtx*    mpContext;                // 0x04
-    void*     mDriverKey;               // 0x08
-    Device*   mpDevice;                 // 0x0c
-    StreamIo* mpIo;                     // 0x10
-    char      pad14[4];
-    u64       mWritePos;                // 0x18
-};
-
-struct AsyncOp_s011e76b0 {
-    void* next;                       // 0x00
-    int   mStatus;                    // 0x04
-    bool  mCancelled;                 // 0x08
-    bool  mIsRead;                    // 0x09
-    int   mPriority;                  // 0x0c
-    void* mFileHandle;                // 0x10
-    void* mContext;                   // 0x14
-    void (*mCallbackFunc)(AsyncOp_s011e76b0*);  // 0x18
-    u64   mValue;                     // 0x20
-    u64   mAmount;                    // 0x28
-    void* mData;                      // 0x30
-    u64   mTotalBytes;                // 0x38
-    void* mDevice;                    // 0x40
-    void* mExecFunc;                  // 0x44
-
-    AsyncOp_s011e76b0();
-    void Reset();
-    void SetPriority(int prio);                                        // 0x011e8710
-    int  GetStatus(const u32& wait);                                   // 0x011e8740
-    void Close(IoStream* stream, void* cb, void* ctx, int prio);       // 0x011e89e0
-};
 
 // ---------------------------------------------------------------------------
 // StreamImpl list teardown
 // ---------------------------------------------------------------------------
 // @ 0x011e76b0
-void __fastcall StreamImpl_ClearLists(void* implPtr, int)
+void StreamLists::Clear()
 {
-    char* s = (char*)implPtr;
+    char* s = (char*)this;
     char* node;
 
     // --- list A: head 0x50 / tail 0x54 / count 0x58 ---
@@ -1387,7 +1362,7 @@ void __fastcall StreamImpl_ClearLists(void* implPtr, int)
     *(u32*)(s + 0x98) = 0;
     *(u32*)(s + 0xa0) = 0;
     *(u32*)(s + 0x1a4) = 0;
-    ((AsyncOp_s011e76b0*)(s + 0x1b0))->Reset();
+    ((AsyncOp_s011e8640*)(s + 0x1b0))->Reset();
 
     // --- null the residual chains (lists are empty by now; mirrors the retail epilogue) ---
     node = *(char**)(s + 0x50);
@@ -1414,9 +1389,9 @@ void __fastcall StreamImpl_ClearLists(void* implPtr, int)
 // @ 0x011e7910
 void* Stream_Create(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6)
 {
-    StreamImpl* mem = (StreamImpl*)StreamImpl_operator_new(0x210);
-    StreamImpl* impl = mem ? mem->Init(a1, a2, a3, a4, a5, a6) : 0;
-    return *(void**)((char*)impl + 0x44);
+    void* mem = StreamImpl_new(0x210);
+    StreamState* impl = mem ? new (mem) StreamState(a1, (char*)a2, a3, a4, (void*)a5, a6) : 0;
+    return impl->m_outputs.m_head;
 }
 
 // ---------------------------------------------------------------------------
@@ -1431,7 +1406,7 @@ struct StreamCallbackNode
     u32 c;                      // +0x0c
     StreamCallbackNode() {}
     StreamCallbackNode(u32 a_, u32 b_, u32 c_) : next(0), a(a_), b(b_), c(c_) {}
-    void* operator new(size_t n) throw() { return StreamImpl_operator_new(n); }
+    void* operator new(size_t n) throw() { return StreamImpl_new(n); }
     void operator delete(void*) {}
 };
 struct StreamCallbackList
@@ -1486,7 +1461,7 @@ void __fastcall Stream_ListPushBack(void* self, int, u32 a, u32 b, u32 c)
 void* __fastcall Stream_ListAppend(void* self, int)
 {
     char* impl = *(char**)((char*)self + 4);
-    char* node = (char*)StreamImpl_operator_new(0x14);
+    char* node = (char*)StreamImpl_new(0x14);
     if (node != 0)
     {
         u32 seq = *(u32*)(impl + 0x4c);
@@ -1515,7 +1490,7 @@ void Stream::CancelRequest(u32 requestId)
 {
     char* const impl = (char*)mImpl;
     Mutex* const mutex = (Mutex*)(impl + 4);
-    mutex->Lock(g_fsWaitName);
+    mutex->Lock(&g_timeout_14f6558);
     const int index = requestId & 0xff;
     if (index < *(int*)(impl + 0x34))
     {
@@ -1576,7 +1551,7 @@ void Stream::CancelRequest(u32 requestId)
 // ---------------------------------------------------------------------------
 static __forceinline void ReduceBufferUsage(char* impl, u32 amount)
 {
-    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
+    ((Mutex*)(impl + 4))->Lock(&g_timeout_14f6558);
     const int old = *(int*)(impl + 0x7c);
     const int now = old - amount;
     *(int*)(impl + 0x7c) = now;
@@ -1586,7 +1561,7 @@ static __forceinline void ReduceBufferUsage(char* impl, u32 amount)
     {
         *(u8*)(impl + 0x78) = 1;
         if (*(u32*)(impl + 0x68) == 1)
-            ((AsyncOp_s011e76b0*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
+            ((AsyncOp_s011e8640*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
     }
 }
 struct RequestNode;
@@ -1631,8 +1606,8 @@ void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk)
 {
     char* impl = *(char**)((char*)self + 4);
     *(u32*)(chunk + 0xc) = 2;
-    DecBufferUsage(*(u32*)(chunk + 4));
-    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
+    FUN_011e6600((int)impl, *(u32*)(chunk + 4));
+    ((Mutex*)(impl + 4))->Lock(&g_timeout_14f6558);
     u32 st = *(u32*)(impl + 0x68);
     if (st == 2)
         *(u32*)(impl + 0x68) = 1;
@@ -1640,17 +1615,15 @@ void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk)
     if (st == 2)
     {
         if (*(char*)(impl + 0x78))
-            RestartStream(impl, *(u32*)(impl + 0x70));
+            restartstream(impl, *(u32*)(impl + 0x70));
         else
-            RestartStream(impl, *(u32*)(impl + 0x6c));
+            restartstream(impl, *(u32*)(impl + 0x6c));
     }
 }
 
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream destructor
 // ---------------------------------------------------------------------------
-struct StreamKill { void Kill(); };          // 0x011e7b70
-struct StreamLists { void Clear(); };         // 0x011e76b0
 template <class A> static inline void FreeBlock(A* alloc, void* p)
 {
     FreeBlk blk;
@@ -1662,15 +1635,20 @@ template <class A> static inline void FreeBlock(A* alloc, void* p)
 void __fastcall Stream_Destroy(void* self, int)
 {
     char* impl = *(char**)((char*)self + 4);
-    ((StreamKill*)self)->Kill();
+    ((Stream*)self)->Kill();
     while (*(u32*)(impl + 0x68) == 1)
-        ThreadSleep(g_fsSleepName);
+        ThreadSleep((unsigned long *)g_fsSleepName);
     *(u32*)impl = 0;
     if (*(void**)(impl + 0x1a4) != 0)
     {
-        ((AsyncOp_s011e76b0*)(impl + 0x1b0))->Close(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
-        ((AsyncOp_s011e76b0*)(impl + 0x1b0))->GetStatus(*(const u32*)g_fsWaitName);
+        ((AsyncOp_s011e8640*)(impl + 0x1b0))->Close(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
+        ((AsyncOp_s011e8640*)(impl + 0x1b0))->GetStatus(g_timeout_14f6558);
     }
     ((StreamLists*)impl)->Clear();
     FreeBlock((RAllocator*)g_rwFsAllocator, impl);
 }
+
+// Globals this file owns
+char g_fsSleepName[4];   // 0x014f6554
+u32 g_strmTag = 0x4d525453;   // 0x015d0350  "STRM"
+unsigned int g_timeout_14f6558 = 0xffffffffu;   // 0x014f6558

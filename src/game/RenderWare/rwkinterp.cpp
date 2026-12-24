@@ -1,4 +1,4 @@
-// RenderWare 4 rwoldanimation interpolator controller (Ctl) and its helpers, plus the key-keyed object
+// RenderWare 4 rwoldanimation interpolator controller (cMultiBlender) and its helpers, plus the key-keyed object
 // registry lookup. Built with the 2003 compiler (/vc71).
 #include <string.h>
 #include <stddef.h>
@@ -9,6 +9,10 @@
 #include "rw/collision/Volume.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
+extern const float g_zero;
+extern float const kOne;
+namespace rw { namespace oldanimation { struct BlendCounts; }}
+namespace rw { namespace oldanimation { void BlendSlerpLerp(float *, float const *, float const *, rw::oldanimation::BlendCounts, float); }}
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -16,18 +20,20 @@ typedef unsigned char  u8;
 typedef signed   int   i32;
 
 // ---- image globals ---------------------------------------------------------
-extern "C" float g_1485720;           // 0x01485720 (1.0f)
+
 extern "C" char g_15d0968[];          // 0x015d0968 _sm_vTable_Interpolator
 extern "C" char g_15d093c[];          // 0x015d093c
 
 // ---- callees outside this file ---------------------------------------------
-void* FUN_011ffa40(void*);            // 0x011ffa40 resolve a frame-table handle
 void* FUN_01200800(void*);            // 0x01200800
+namespace rw { namespace core { namespace arena {
+struct rwArena { int ObjectToId(int id); };              // 0x011e3c30
+} } }
+void* FUN_011ffa40(void*);            // 0x011ffa40 resolve a frame-table handle
 // 0x011fda40 is really __thiscall(this, fmt) with fmt on the stack: model it as a member
 // of a stub class so the ABI matches (cl rejects __thiscall on free functions).
 struct CtlRaw { void SetDesc(u32 fmt); };
 void  FUN_011ff680(void);             // 0x011ff680 (stride handler)
-void  FUN_011fed20(void);             // 0x011fed20 (stride handler)
 
 
 
@@ -77,19 +83,13 @@ __forceinline u32 RemapBytes(u32 count, u32 hasData)
     return bytes;
 }
 
-// Ctl::Alloc, called from outside its own source file.
-struct CtlLayout
-{
-    u32 Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape desc, u32 hasData);  // 0x011fda60
-};
-
 // The loose __thiscall functions in this range all operate on the same controller layout; a stub
 // class gives them the right `this` ABI (cl rejects __thiscall on free functions).
-struct Ctl
+struct cMultiBlender
 {
-    int   BuildRemap(int slot, u32* table);
+    __declspec(noinline) int   BuildRemap(int slot, u32* table);
     u8*   FrameAt(u32 index);
-    int   Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape desc, u32 hasData);
+    __declspec(noinline) int   Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape desc, u32 hasData);
     void  SetFrame(u32 handle, float frame);
     void  Advance(float dt);
     void  SetFormat(u32 fmt);
@@ -98,13 +98,13 @@ struct Ctl
     int   Bind(void* handle);
     int   InitSimple(u32 size, KeyShape desc, u32 hasData);
     int   BuildKeys(u32 handle);
-    int   Advance2(float dt);
-    void* KeyOf(u32 index);
+    __declspec(noinline) int   Advance2(float dt);
+    __declspec(noinline) void* KeyOf(u32 index);
 };
 
 // 011fd860 -- Controller helper: key object for a track index (via the controller handle)
 // @ 0x011fd860
-void* Ctl::KeyOf(u32 index)
+void* cMultiBlender::KeyOf(u32 index)
 {
     u8* s = (u8*)this;
     return (u8*)(*(u32*)(s + 0x24) * index + *(u32*)(s + 0x2c));
@@ -165,7 +165,7 @@ int __cdecl ControllerRebind(void* self, void* table)
 
 // 011fd990 -- map every frame index of the source table to the target table's index (or -1)
 // @ 0x011fd990
-extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a8)
+int cMultiBlender::BuildRemap(int slot, u32* table)
 {
     int t1001;
     int t1002;
@@ -188,28 +188,28 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
     int t1023;
     int t1025;
     int il2c_f1;
-    t1001 = (int)(*(int*)((char*)((int)(self))));
+    t1001 = (int)(*(int*)((char*)((int)this)));
     t1002 = (int)(*(int*)((char*)(t1001) + 8));
-    t1004 = (int)((int)(a8));
+    t1004 = (int)((int)table);
     if (t1002 == (int)*(int*)((char*)(t1004) + 8)) {
-        *(int*)((char*)((int)(self)) + 4) = (int)((int)0);
+        *(int*)((char*)((int)this) + 4) = (int)((int)0);
         t1007 = (int)((int)1);
         return (int)(t1007);
     }
     t1009 = (int)((int)1);
-    *(int*)((char*)((int)(self)) + 4) = (int)(t1009);
+    *(int*)((char*)((int)this) + 4) = (int)(t1009);
     t1010 = (int)(*(int*)((char*)(t1001) + 4));
     t1011 = (int)((int)0);
     t1013 = (int)(*(int*)((char*)(t1004) + 4));
     v_l4 = (int)(t1010);
     v_l8 = (int)(t1009);
     if ((unsigned int)(t1010) > (unsigned int)0) {
-        t1015 = (int)((int)(a4));
+        t1015 = (int)(slot);
         for (;;) {
             t1016 = (int)((int)0);
             il2c_f1 = 0;
             if ((unsigned int)(t1013) > (unsigned int)0) {
-                t1017 = (int)(*(int*)((char*)((int)(self))));
+                t1017 = (int)(*(int*)((char*)((int)this)));
                 t1018 = (int)(*(int*)((char*)(t1017)));
                 t1019 = (int)(*(int*)((char*)(t1018) + (t1011)*4));
                 t1020 = (int)(*(int*)((char*)(t1004)));
@@ -226,12 +226,12 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
                     break;
                 }
                 if (il2c_f1 == 0) {
-                    t1021 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
+                    t1021 = (int)(*(int*)((char*)((int)this) + (t1015)*4 + 8));
                     *(int*)((char*)(t1021) + (t1011)*4) = (int)(t1016);
                 }
             }
             if (t1016 == t1013) {
-                t1022 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
+                t1022 = (int)(*(int*)((char*)((int)this) + (t1015)*4 + 8));
                 *(int*)((char*)(t1022) + (t1011)*4) = (int)((int)(-1));
                 v_l8 = (int)((int)0);
             }
@@ -240,7 +240,7 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
             if ((unsigned int)(t1011) >= (unsigned int)(t1023)) {
                 break;
             }
-            t1004 = (int)((int)(a8));
+            t1004 = (int)((int)table);
         }
     }
     t1025 = (int)(v_l8);
@@ -249,7 +249,7 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
 
 // 011fda50 -- Controller::FrameAt: key object address for a frame index
 // @ 0x011fda50
-u8* Ctl::FrameAt(u32 index)
+u8* cMultiBlender::FrameAt(u32 index)
 {
     u8* s = (u8*)this;
     return (u8*)(*(u32*)(s + 0x10) * index + *(u32*)(s + 8));
@@ -257,7 +257,7 @@ u8* Ctl::FrameAt(u32 index)
 
 // 011fda60 -- layout a track block: base offset, slot count, track count, format, data flag.
 // @ 0x011fda60
-int Ctl::Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape shape, u32 hasData)
+int cMultiBlender::Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape shape, u32 hasData)
 {
     const u32 desc = *(u32*)&shape;
     u8* s = (u8*)this;
@@ -333,7 +333,7 @@ __declspec(noinline) void __cdecl ControllerFixup(void* self, void* arena, u32 d
 
 // 011fdba0 -- store the frame value and (re)build the key chain
 // @ 0x011fdba0
-void Ctl::SetFrame(u32 handle, float frame)
+void cMultiBlender::SetFrame(u32 handle, float frame)
 {
     u8* s = (u8*)this;
     if (*(u32*)(s + 0x18) != 0)
@@ -343,12 +343,12 @@ void Ctl::SetFrame(u32 handle, float frame)
     }
     else
         *(float*)(s + 0x44) = -1.0f;
-    ((Ctl*)s)->BuildKeys(handle);
+    ((cMultiBlender*)s)->BuildKeys(handle);
 }
 
 // 011fdc00 -- clamp the loop length and advance
 // @ 0x011fdc00
-void Ctl::Advance(float dt)
+void cMultiBlender::Advance(float dt)
 {
     u8* s = (u8*)this;
     if (*(float*)(s + 0x44) > 0.0f)
@@ -357,29 +357,29 @@ void Ctl::Advance(float dt)
         if (t > *(float*)(s + 0x44))
             *(float*)(s + 0x44) = 0.0f;
     }
-    ((Ctl*)s)->Advance2(dt);
+    ((cMultiBlender*)s)->Advance2(dt);
 }
 
 // 011fdc30 -- choose the per-key stride handler from the format dword
 // @ 0x011fdc30
-void Ctl::SetFormat(u32 fmt)
+void cMultiBlender::SetFormat(u32 fmt)
 {
     u8* s = (u8*)this;
     ((CtlRaw*)s)->SetDesc(fmt);
     if ((u8)fmt == 1 && ((u8*)&fmt)[1] == 3 && ((u8*)&fmt)[2] == 0)
         *(void**)(s + 0x38) = (void*)FUN_011ff680;
     else
-        *(void**)(s + 0x38) = (void*)FUN_011fed20;
+        *(void**)(s + 0x38) = (void*)rw::oldanimation::BlendSlerpLerp;
 }
 
 // 011fdc70 -- construct the controller wrapper over `size` tracks
 // @ 0x011fdc70
-int Ctl::Init(u32 size, KeyShape desc, u32 hasData)
+int cMultiBlender::Init(u32 size, KeyShape desc, u32 hasData)
 {
     u8* s = (u8*)this;
     u32 align = desc.m_quats != 0 ? 0x10 : 4;
     const u32 stride = KeyStride(desc);
-    const u32 obj = ((CtlLayout*)this)->Alloc(0x48, 1, size, desc, hasData);
+    const u32 obj = Alloc(0x48, 1, size, desc, hasData);
     u32 keys = (size + 1) * stride;
     u32 table = obj + size * 8;
     if (align > 1)
@@ -390,7 +390,7 @@ int Ctl::Init(u32 size, KeyShape desc, u32 hasData)
     }
     u8* const first = s + (keys + table);
     *(float*)(s + 0x20) = 0.0f;
-    *(float*)(s + 0x24) = g_1485720;
+    *(float*)(s + 0x24) = kOne;
     *(u32*)(s + 0x1c) = 0;
     *(u32*)(s + 0x28) = obj + (u32)s;
     *(u8**)(s + 8) = first;
@@ -409,7 +409,7 @@ void* __cdecl ControllerCreate(void** handle, u32 size, u32 desc, u32 hasData)
 {
     void* h = *handle;
     if (h != NULL)
-        return (void*)((Ctl*)h)->Init(size, *(KeyShape*)&desc, hasData);
+        return (void*)((cMultiBlender*)h)->Init(size, *(KeyShape*)&desc, hasData);
     return NULL;
 }
 
@@ -442,7 +442,7 @@ void __fastcall ControllerEvaluate(void* self)
                 u32 tbl = *(u32*)s;
                 if (tbl != 0 && *(u32*)(tbl + 4) != 0)
                     key = *(u32*)(*(u32*)(tbl + 8) + i * 4);
-                void* k = ((Ctl*)ctrl)->KeyOf(key);
+                void* k = ((cMultiBlender*)ctrl)->KeyOf(key);
                 typedef void (__cdecl *Emit)(u32, void*, u32, float, u32, void*);
                 ((Emit)*(void**)(s + 0x2c))(*(u32*)(s + 0x40), (void*)(*(u32*)(s + 0x28) + key * 8),
                                             *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
@@ -465,7 +465,7 @@ void __fastcall ControllerEvaluate(void* self)
             u32 tbl = *(u32*)s;
             if (tbl != 0 && *(u32*)(tbl + 4) != 0)
                 key = *(u32*)(*(u32*)(tbl + 8) + i * 4);
-            void* k = ((Ctl*)ctrl)->KeyOf(key);
+            void* k = ((cMultiBlender*)ctrl)->KeyOf(key);
             typedef void (__cdecl *Emit)(u32, void*, u32, float, u32, void*);
             ((Emit)*(void**)(s + 0x2c))(out, (void*)(*(u32*)(s + 0x28) + key * 8),
                                         *(u32*)((u8*)k + 4) - flags, *(float*)(s + 0x20),
@@ -479,7 +479,7 @@ void __fastcall ControllerEvaluate(void* self)
 
 // 011fdf00 -- compute the byte size of a controller block of `size` tracks
 // @ 0x011fdf00
-MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShape desc, u32 hasData)
+__declspec(noinline) MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShape desc, u32 hasData)
 {
     const u32 align = desc.m_quats != 0 ? 0x10 : 4;
     const u32 stride = KeyStride(desc);
@@ -497,25 +497,22 @@ MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShape desc, u32 hasData)
     return MemoryDescriptor(total, align);
 }
 
-u32* __cdecl ControllerLayout_V(u32* o, u32 size, u32 desc, u32 hasData);  // 0x011fdf00
-
 // 011fdfc0 -- return the block size for this controller
 // @ 0x011fdfc0
 u32 __fastcall ControllerSize(void* self)
 {
     u32* s = (u32*)self;
-    u32 d[8];
     int has;
     if (*s != 0)
         has = 1;
     else
         has = 0;
-    return *ControllerLayout_V(d, s[5], s[3], has);
+    return ControllerLayout(s[5], *(KeyShape*)&s[3], has).slots[0].size;
 }
 
 // 011fdff0 -- attach a keyframe table handle to the controller
 // @ 0x011fdff0
-int Ctl::Bind(void* handle)
+int cMultiBlender::Bind(void* handle)
 {
     u8* s = (u8*)this;
     void* r = FUN_011ffa40(handle);
@@ -543,17 +540,17 @@ void* __fastcall ControllerGetTable(void* self)
 void __fastcall ControllerRebuild(void* self)
 {
     u8* s = (u8*)self;
-    Ctl* c = *(Ctl**)s;
+    cMultiBlender* c = *(cMultiBlender**)s;
     c->BuildRemap(0, (u32*)*(u32*)(s + 0x1c));
 }
 
 // 011fe050 -- construct a controller without a key table
 // @ 0x011fe050
-int Ctl::InitSimple(u32 size, KeyShape desc, u32 hasData)
+int cMultiBlender::InitSimple(u32 size, KeyShape desc, u32 hasData)
 {
     u8* s = (u8*)this;
     const u32 align = desc.m_quats != 0 ? 0x10 : 4;
-    const u32 obj = ((CtlLayout*)this)->Alloc(0x38, 1, size, desc, hasData);
+    const u32 obj = Alloc(0x38, 1, size, desc, hasData);
     u32 table = (u32)obj + size * 8;
     if (align > 1)
     {
@@ -562,7 +559,7 @@ int Ctl::InitSimple(u32 size, KeyShape desc, u32 hasData)
         table &= ~mask;
     }
     *(float*)(s + 0x20) = 0.0f;
-    *(float*)(s + 0x24) = g_1485720;
+    *(float*)(s + 0x24) = kOne;
     *(u32*)(s + 0x1c) = 0;
     *(u8**)(s + 0x28) = s + obj;
     *(u32*)(s + 4) = (u32)g_15d0968;
@@ -578,13 +575,13 @@ void* __cdecl ControllerCreateSimple(void** handle, u32 size, u32 desc, u32 hasD
 {
     void* h = *handle;
     if (h != NULL)
-        return (void*)((Ctl*)h)->InitSimple(size, *(KeyShape*)&desc, hasData);
+        return (void*)((cMultiBlender*)h)->InitSimple(size, *(KeyShape*)&desc, hasData);
     return NULL;
 }
 
 // 011fe100 -- evaluate the current frame into the key table
 // @ 0x011fe100
-int Ctl::BuildKeys(u32 handle)
+int cMultiBlender::BuildKeys(u32 handle)
 {
     u8* s = (u8*)this;
     *(u32*)(s + 0x1c) = handle;
@@ -602,7 +599,7 @@ int Ctl::BuildKeys(u32 handle)
     {
         do
         {
-            u32* k = (u32*)((Ctl*)handle)->KeyOf(i);
+            u32* k = (u32*)((cMultiBlender*)handle)->KeyOf(i);
             typedef int (__cdecl *Emit)(u32, u32, u32);
             int r = ((Emit)*(void**)(s + 0x30))(k[2], *(u32*)(handle + 0x1c), *(u32*)(handle + 0xc));
             u32 v = k[0];
@@ -634,7 +631,7 @@ struct TrackPlayer
 };
 
 // @ 0x011fe180
-int Ctl::Advance2(float dt)
+int cMultiBlender::Advance2(float dt)
 {
     TrackPlayer* const player = (TrackPlayer*)this;
     const float step = player->m_speed * dt;
@@ -728,7 +725,7 @@ public:
     u32   m_stride;     // +0x24 key stride (used by KeyOf)
     u32   m_pad28;      // +0x28
     void* m_base;       // +0x2c key block base (used by KeyOf)
-    void* KeyOf(u32 index);     // 0x011fd860 key object for one track
+    void* KeyOf(u32 index) { return ((cMultiBlender*)this)->KeyOf(index); }     // 0x011fd860 key object for one track
 };
 
 // The per-track remap table (NULL or empty when the tracks are emitted in order).
@@ -770,7 +767,7 @@ struct MemoryDescriptor
 class Interpolator_s011fe2c0
 {
 public:
-    static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
+    static __declspec(noinline) MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011fe2c0* self, FrameTable* table);                     // 0x011fe680
 
     int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
@@ -779,7 +776,7 @@ public:
     void  SetPlaybackRate(float rate);  // 0x011fe520
     int   Seek(float frame);            // 0x011fe600
     u32   GetResourceSize();            // 0x011fe650
-    int   Advance2(float dt);           // 0x011fe180 forward advance (slice s011fd3a0)
+    int   Advance2(float dt) { return ((cMultiBlender*)this)->Advance2(dt); }   // 0x011fe180
 
     KeyMap*     m_map;      // +0x00
     void*       m_vtable;   // +0x04
@@ -893,19 +890,16 @@ int Interpolator_s011fe2c0::Seek(float frame)
     return 1;
 }
 
-extern "C" u32* GetResourceDescriptor_V(u32* out, u32 size, u32 desc, int hasData); // 0x011fe550
-
 // 011fe650 -- the byte size this interpolator's keyframe block needs.
 // @ 0x011fe650
 u32 Interpolator_s011fe2c0::GetResourceSize()
 {
-    u32 d[8];
     int has;
     if (m_map != 0)
         has = 1;
     else
         has = 0;
-    return *GetResourceDescriptor_V(d, m_tracks, m_format, has);
+    return GetResourceDescriptor(m_tracks, *(BlendCounts*)&m_format, has).slots[0].size;
 }
 
 // 011fe680 -- relocate the interpolator after its frame table moved and rebind the emitters.
@@ -958,13 +952,13 @@ public:
     static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011f_e2c0* self, FrameTable* table);                     // 0x011fe680
 
-    int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
+    __declspec(noinline) int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
     void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
     float GetInvDuration();             // 0x011fe510 frames -> normalised time
     void  SetPlaybackRate(float rate);  // 0x011fe520
     int   Seek(float frame);            // 0x011fe600
     u32   GetResourceSize();            // 0x011fe650
-    int   Advance2(float dt);           // 0x011fe180 forward advance (slice s011fd3a0)
+    int   Advance2(float dt) { return ((cMultiBlender*)this)->Advance2(dt); }   // 0x011fe180
 
     KeyMap*     m_map;      // +0x00
     void*       m_vtable;   // +0x04
@@ -991,55 +985,57 @@ namespace oldanimation {
 // @ 0x011fe2c0
 int Interpolator_s011f_e2c0::AdvanceBack(float delta)
 {
-    float step = m_rate * delta;
+    TrackPlayer* const player = (TrackPlayer*)this;
+    const float step = player->m_speed * delta;
     if (step > 0.0f)
     {
-        float cur = m_cur;
-        Controller* c = m_ctrl;
-        float len = c->m_duration;
-        u32 n = m_tracks;
-        float f = cur - step;
-        m_done = 0;
-        if (f < 0.0f)
+        u32 tracks = player->m_tracks;
+        PlayedSet* const set = player->m_set;
+        const float length = set->m_length;
+        const float previous = player->m_time;
+        float time = previous - step;
+        player->m_18 = 0;
+        if (time < 0.0f)
         {
             do
-                f += len;
-            while (f < 0.0f);
-            float over = f - cur;
+                time += length;
+            while (time < 0.0f);
+            const float over = time - previous;
             if (over > 0.0f)
                 return Advance2(over);
         }
-        m_cur = f;
-        KeySlot* slot = (KeySlot*)m_keys;
-        if ((c->m_flags & 1) != 0)
+        player->m_time = time;
+        if (set->m_flags & 1)
         {
-            while (n != 0)
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 0xc);
-                while (m_cur < *(float*)e)
-                    e += *(u32*)(e + 8);
-                slot->m_pos = (u32)e - stride + 0xc;
-                slot->m_end = (u32)e + (*(u32*)(e + 4) - stride) + 0xc;
-                ++slot;
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                LinkedKey* key = (LinkedKey*)(cursor->m_before + size - 12);
+                while (player->m_time < key->m_time)
+                    key = (LinkedKey*)((u8*)key + key->m_toValue);
+                cursor->m_before = (u8*)key - size + 12;
+                cursor->m_after = (u8*)key + (key->m_toNext - size) + 12;
+                ++cursor;
             }
         }
-        else if (n != 0)
+        else
         {
-            do
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 4);
-                while (m_cur < *(float*)e)
-                    e -= stride;
-                slot->m_pos = (u32)e - stride + 4;
-                slot->m_end = slot->m_pos + stride;
-                ++slot;
-            } while (n != 0);
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                u8* key = cursor->m_before + size - 4;
+                while (player->m_time < *(const float*)key)
+                    key -= size;
+                cursor->m_before = key - size + 4;
+                cursor->m_after = cursor->m_before + size;
+                ++cursor;
+            }
         }
     }
     return 1;
@@ -1105,7 +1101,7 @@ int FixupCallback(int arg, Fixup4* rec);
 // Animation key-pair track sampler (0x01200010).
 
 // float constants the sampler reads (named by their retail address)
-extern "C" const float g_1485378;
+
 
 extern "C" const float g_1471064;
 
@@ -1168,7 +1164,7 @@ static __forceinline __m128 Normalize4_ts(__m128 v)
 	__m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
 	s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
 	s = _mm_shuffle_ps(s, s, 0x00);
-	const __m128 one = Splat_ts(g_1485720);
+	const __m128 one = Splat_ts(kOne);
 	const __m128 half = Splat_ts(g_1471064);
 	__m128 r = _mm_rsqrt_ps(s);
 	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
@@ -1179,7 +1175,7 @@ static __forceinline __m128 Normalize4_ts(__m128 v)
 static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
 {
 	__m128 dot = Dot4_ts(q0, q1);
-	if (g_1485378 > Lane0_ts(dot))
+	if (g_zero > Lane0_ts(dot))
 	{
 		q0 = _mm_mul_ps(q0, Splat_ts(g_13eb1bc));
 		dot = _mm_sub_ps(_mm_setzero_ps(), dot);
@@ -1188,7 +1184,7 @@ static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
 	if (Lane0_ts(dot) > cosLimit)
 	{
 		__m128 d;
-		if (Lane0_ts(Dot4_ts(q0, q1)) > g_1485378)
+		if (Lane0_ts(Dot4_ts(q0, q1)) > g_zero)
 			d = _mm_mul_ps(_mm_sub_ps(q1, q0), tv);
 		else
 			d = _mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), tv));
@@ -1196,7 +1192,7 @@ static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
 	}
 	const float angle = (float)acos((double)Lane0_ts(dot));
 	const __m128 av = Splat_ts(angle);
-	const __m128 w0 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(_mm_sub_ps(Splat_ts(g_1485720), tv), av)))),
+	const __m128 w0 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(_mm_sub_ps(Splat_ts(kOne), tv), av)))),
 	                             Splat_ts((float)sin((double)angle)));
 	const __m128 w1 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(tv, av)))),
 	                             Splat_ts((float)sin((double)angle)));
@@ -1227,7 +1223,7 @@ struct FixupHolder
 {
 	RelObj* mpObj;                                    // +0x00
 	void (__cdecl* mpFn)(int, FixupHolder*);          // +0x04
-	void Finish();
+	void Commit();
 };
 
 // Context carrying an arena-owning object at +0x1c; that object holds the arena at its +0x78.
@@ -1374,7 +1370,7 @@ int Rebase3FromBase(Rel3* p, ArenaCtx* ctx)
 }
 
 // @ 0x01200940
-void FixupHolder::Finish()
+void FixupHolder::Commit()
 {
 	RelObj* obj = mpObj;
 	int refs = obj->mRefs;
@@ -1391,23 +1387,23 @@ WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
 {
 	Arena* arena = ctx->mpHost->mpArena;
 	void* slot = rec->mpLink;
-	rec->mpLink = (void*)arena->ObjectToId(slot);
+	rec->mpLink = (void*)((rw::core::arena::rwArena*)arena)->ObjectToId((int)slot);
 
 	ArenaHost* host = ctx->mpHost;
 	slot = rec->mpData8;
 	arena = host->mpArena;
 	_ReadWriteBarrier();
-	rec->mpData8 = (void*)arena->ObjectToId(slot);
+	rec->mpData8 = (void*)((rw::core::arena::rwArena*)arena)->ObjectToId((int)slot);
 
 	host = ctx->mpHost;
 	slot = rec->mpDataC;
 	arena = host->mpArena;
 	_ReadWriteBarrier();
-	rec->mpDataC = (void*)arena->ObjectToId(slot);
+	rec->mpDataC = (void*)((rw::core::arena::rwArena*)arena)->ObjectToId((int)slot);
 
 	arena = ctx->mpHost->mpArena;
 	slot = rec->mpData10;
-	rec->mpData10 = (void*)arena->ObjectToId(slot);
+	rec->mpData10 = (void*)((rw::core::arena::rwArena*)arena)->ObjectToId((int)slot);
 	return ctx;
 }
 
@@ -1438,3 +1434,10 @@ int InitFixup4(Fixup4* rec, ArenaCtx* ctx)
 	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)data10Id);
 	return 1;
 }
+
+// Globals this file owns
+int g_regCount = 1;   // 0x015d09e0
+extern "C" const float g_171e318;   // 0x0171e318
+
+// Constants of this file, defined after their users: the original loads them from memory
+extern "C" const float g_171e318 = 0.0f;   // 0x0171e318

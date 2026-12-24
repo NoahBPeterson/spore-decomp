@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_atom.h"
 // src/game/SPAudio/eapdbinbuf.cpp -- migrated from slice(s) s00a478b0, s00a469b0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdbinbuf.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -21,30 +22,6 @@ namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;   // +0
-    const char* mpName;  // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {          // 12 bytes
-    int32_t a_type;
-    union {
-        float    w_float;
-        int32_t  w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct t_binbuf {
     int32_t b_n;      // +0 atoms used
     t_atom* b_vec;    // +4 atoms
@@ -56,6 +33,12 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 t_symbol* gensym(t_symbol* out, const char* name);            // 0x00a675f0
+// gensym returning its symbol by value (Pure Data returns a pointer; here the caller passes the result's address)
+struct t_symret : t_symbol {
+    t_symret() {}
+    t_symret(const t_symret& other) { mHash = other.mHash; mpName = other.mpName; }
+};
+t_symret gensym(const char* name);                            // 0x00a675f0
 }
 }
 }
@@ -63,12 +46,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern "C" void* getbytes(int n, const char* tag) throw(...);                       // 0x00a49610
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }
@@ -101,27 +78,6 @@ namespace EA { namespace Audio { namespace Eapd { void atom_string(const t_atom*
 namespace EA { namespace Audio { namespace Eapd { void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize); }}}  // 0x00a46bc0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom_s00a4_78b0 {           // 12 bytes
-    int a_type;
-    union {
-        float    w_float;
-        int      w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -175,8 +131,8 @@ struct t_class {
     void (*c_bangmethod)(t_pd* x);                              // +0x28
     void (*c_floatmethod)(t_pd* x, float f);                    // +0x2c
     void (*c_symbolmethod)(t_pd* x, t_symbol s);                // +0x30
-    void (*c_listmethod)(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);   // +0x34
-    void (*c_anymethod)(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);    // +0x38
+    void (*c_listmethod)(t_pd* x, t_symbol s, int argc, t_atom* argv);   // +0x34
+    void (*c_anymethod)(t_pd* x, t_symbol s, int argc, t_atom* argv);    // +0x38
     void*          c_propertiesfn;                              // +0x3c
     void*          c_savefn;                                    // +0x40
     void*          c_drawfunction;                              // +0x44
@@ -191,7 +147,7 @@ struct t_class {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_list;        // 0x16758ac
+extern t_symbol gListSymbol;        // 0x16758ac
 }
 }
 }
@@ -205,32 +161,7 @@ extern t_pd pd_objectmaker;    // 0x16753e8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_binbuf_s00a4_78b0 {
-    int32_t b_n;      // +0 atoms in use
-    t_atom_s00a4_78b0* b_vec;    // +4 atoms
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  binbuf_text(t_binbuf_s00a4_78b0* b, const char* text, int sz);                 // 0x00a46cb0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-int   binbuf_realizedollsym(t_symbol s, int ac, const t_atom_s00a4_78b0* av, int forobjectmaker,
-                            t_symbol* out);                               // 0x00a477a0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom_s00a4_78b0* a) throw(...);                       // 0x00a46790
+extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);                       // 0x00a46790
 }
 }
 }
@@ -244,24 +175,6 @@ extern "C" t_pd* EapdBindRemove(t_symbol s) throw(...);                         
 namespace EA {
 namespace Audio {
 namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void  pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...);                // 0x00a487f0
 }
 }
@@ -269,21 +182,21 @@ void  pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...);                // 0x0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_atom_s00a4_78b0*  gEvalBuf;      // 0x1554260  cursor into the shared binbuf_eval output buffer
+extern t_atom*  gEvalBuf;      // 0x1554260  cursor into the shared binbuf_eval output buffer
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_atom_s00a4_78b0*  gEvalBufEnd;   // 0x155425c  end of that buffer
+extern t_atom*  gEvalBufEnd;   // 0x155425c  end of that buffer
 }
 }
 }
 // ---- items of slice s00a478b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv); }}}  // 0x00a48100 (stays in the slice: not this object's)
+namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(t_pd* x, t_symbol s, int argc, t_atom* argv); }}}  // 0x00a48100 (stays in the slice: not this object's)
 
 // @ 0x00a46c20
 namespace EA { namespace Audio { namespace Eapd {
@@ -318,158 +231,118 @@ void binbuf_clear(t_binbuf* b)
 
 // @ 0x00a46cb0
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_text(t_binbuf* b, const char* text, int sz)
+// "$3" becomes a dollar atom, "$3-name" a dollar symbol
+static __forceinline void SetDollar(t_atom* ap, char* buf)
 {
-    const char* textp = text;
-    const char* textend = text + sz;
-    t_atom* ap;
-    int nalloc = 16;
-    int natom = 0;
-    char buf[1000];
-    char* bufp;
-    int quoted;
-    int slash;
-
-    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
-    ap = b->b_vec = (t_atom*)getbytes(nalloc * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
-    b->b_n = 0;
-    for (;;) {
-        while (textp != textend) {
-            char c = *textp;
-            if (c != ' ' && c != '\n' && c != '\r' && c != '\t')
-                break;
-            textp++;
+    for (char* bufp = buf + 2; *bufp; bufp++) {
+        if (*bufp < '0' || *bufp > '9') {
+            ap->a_type = 8;
+            ap->a_w.w_symbol = gensym(buf + 1);
+            return;
         }
-        if (textp == textend)
+    }
+    ap->a_type = 7;
+    ap->a_w.w_index = atoi(buf + 1);
+}
+
+void binbuf_text(t_binbuf* b, const char* text, int size)
+{
+    char buf[1000 + 1], *bufp, *ebuf = buf + 1000;
+    const char* textp = text;
+    const char* etext = text + size;
+    t_atom* ap;
+    int nalloc = 16, natom = 0;
+
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * sizeof(t_atom));
+    b->b_vec = (t_atom*)getbytes(nalloc * sizeof(t_atom), "EAPd/t_binbuf_atoms");
+    ap = b->b_vec;
+    b->b_n = 0;
+    while (1) {
+        while (textp != etext && (*textp == ' ' || *textp == '\n' || *textp == '\r' || *textp == '\t'))
+            textp++;
+        if (textp == etext)
             break;
         if (*textp == ';') {
             ap->a_type = 3;
             ap->a_w.w_index = 0;
             textp++;
-        }
-        else if (*textp == ',') {
+        } else if (*textp == ',') {
             ap->a_type = 4;
             ap->a_w.w_index = 0;
             textp++;
-        }
-        else {
-            int type = 0;
+        } else {
+            // an atom other than a comma or semicolon; floatstate tells whether it can still be a number
             char c;
-
+            int floatstate = 0, slash, firstslash = (*textp == '\\');
             bufp = buf;
-            quoted = (*textp == '\\');
             do {
-                c = *textp++;
-                *bufp = c;
+                c = *bufp = *textp++;
                 slash = (c == '\\');
-                if (type >= 0) {
-                    int digit = (c >= '0' && c <= '9');
-                    int dot = (c == '.');
-                    int sign = (c == '-' || c == '+');
-                    int expo = (c == 'e' || c == 'E');
-
-                    if (type == 0) {
-                        if (c == '-')
-                            type = 1;
-                        else if (digit)
-                            type = 2;
-                        else
-                            type = dot ? 3 : -1;
-                    }
-                    else if (type == 1) {
-                        if (digit)
-                            type = 2;
-                        else
-                            type = dot ? 3 : -1;
-                    }
-                    else if (type == 2) {
-                        if (dot)
-                            type = 4;
-                        else if (expo)
-                            type = 6;
-                        else if (!digit)
-                            type = -1;
-                    }
-                    else if (type == 3) {
-                        type = digit ? 5 : -1;
-                    }
-                    else if (type == 4) {
-                        if (digit)
-                            type = 5;
-                        else
-                            type = expo ? 6 : -1;
-                    }
-                    else if (type == 5) {
-                        if (expo)
-                            type = 6;
-                        else if (!digit)
-                            type = -1;
-                    }
-                    else if (type == 6) {
-                        if (sign)
-                            type = 7;
-                        else
-                            type = digit ? 8 : -1;
-                    }
-                    else if (type == 7) {
-                        type = digit ? 8 : -1;
-                    }
-                    else if (type == 8) {
-                        if (!digit)
-                            type = -1;
+                if (floatstate >= 0) {
+                    int digit = (c >= '0' && c <= '9'), dot = (c == '.'), minus = (c == '-'),
+                        plusminus = (minus || (c == '+')), expon = (c == 'e' || c == 'E');
+                    if (floatstate == 0) {                 // beginning
+                        if (minus) floatstate = 1;
+                        else if (digit) floatstate = 2;
+                        else if (dot) floatstate = 3;
+                        else floatstate = -1;
+                    } else if (floatstate == 1) {                 // got minus
+                        if (digit) floatstate = 2;
+                        else if (dot) floatstate = 3;
+                        else floatstate = -1;
+                    } else if (floatstate == 2) {                 // got digits
+                        if (dot) floatstate = 4;
+                        else if (expon) floatstate = 6;
+                        else if (!digit) floatstate = -1;
+                    } else if (floatstate == 3) {                 // got '.' without digits
+                        if (digit) floatstate = 5;
+                        else floatstate = -1;
+                    } else if (floatstate == 4) {                 // got '.' after digits
+                        if (digit) floatstate = 5;
+                        else if (expon) floatstate = 6;
+                        else floatstate = -1;
+                    } else if (floatstate == 5) {                 // got digits after '.'
+                        if (expon) floatstate = 6;
+                        else if (!digit) floatstate = -1;
+                    } else if (floatstate == 6) {                 // got 'e'
+                        if (plusminus) floatstate = 7;
+                        else if (digit) floatstate = 8;
+                        else floatstate = -1;
+                    } else if (floatstate == 7) {                 // got plus or minus
+                        if (digit) floatstate = 8;
+                        else floatstate = -1;
+                    } else if (floatstate == 8) {                 // got digits
+                        if (!digit) floatstate = -1;
                     }
                 }
                 if (!slash)
                     bufp++;
-            } while (textp != textend && bufp != buf + 1000 &&
-                     (slash || ((c = *textp) != ' ' && c != '\n' && c != '\r' &&
-                                c != '\t' && c != ',' && c != ';')));
+            } while (textp != etext && bufp != ebuf &&
+                     (slash || (*textp != ' ' && *textp != '\n' && *textp != '\r' && *textp != '\t' &&
+                                *textp != ',' && *textp != ';')));
             *bufp = 0;
-            if (buf[0] == '$' && buf[1] >= '0' && buf[1] <= '9' && !quoted) {
-                const char* p = buf + 2;
-                while (*p && *p >= '0' && *p <= '9')
-                    p++;
-                if (*p) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 8;
-                    sp = gensym(&tmp, buf + 1);
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-                else {
-                    ap->a_type = 7;
-                    ap->a_w.w_index = atoi(buf + 1);
-                }
-            }
-            else if (type == 2 || type == 4 || type == 5 || type == 8) {
+            if (*buf == '$' && buf[1] >= '0' && buf[1] <= '9' && !firstslash) {
+                SetDollar(ap, buf);
+            } else if (floatstate == 2 || floatstate == 4 || floatstate == 5 || floatstate == 8) {
                 ap->a_type = 1;
-                ap->a_w.w_float = (float)atof(buf);
-            }
-            else {
-                t_symbol tmp;
-                t_symbol* sp;
+                ap->a_w.w_float = atof(buf);
+            } else {
                 ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
+                ap->a_w.w_symbol = gensym(buf);
             }
         }
         ap++;
         natom++;
         if (natom == nalloc) {
-            t_atom* newvec = (t_atom*)resizebytes(b->b_vec, nalloc * (int)sizeof(t_atom),
-                                                  nalloc * 2 * (int)sizeof(t_atom),
-                                                  "EAPd/t_binbuf_atoms");
-            b->b_vec = newvec;
-            nalloc *= 2;
-            ap = (t_atom*)((char*)newvec + natom * (int)sizeof(t_atom));
+            b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * sizeof(t_atom), nalloc * (2 * sizeof(t_atom)), "EAPd/t_binbuf_atoms");
+            nalloc = nalloc * 2;
+            ap = b->b_vec + natom;
         }
-        if (textp == textend)
+        if (textp == etext)
             break;
     }
-    b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * (int)sizeof(t_atom),
-                                    natom * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
+    // give back what the atoms don't need
+    b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * sizeof(t_atom), natom * sizeof(t_atom), "EAPd/t_binbuf_atoms");
     b->b_n = natom;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -479,39 +352,37 @@ namespace EA { namespace Audio { namespace Eapd {
 void binbuf_gettext(t_binbuf* b, char** bufp, int* lengthp)
 {
     char* buf = (char*)getbytes(0, "EAPd/char");
-    const t_atom* ap = b->b_vec;
-    int n = b->b_n;
-    int len = 0;
-    char text[1000];
+    char* newbuf;
+    size_t length = 0;
+    char string[1000];
+    const t_atom* ap;
+    int indx;
 
-    if (n != 0) {
-        do {
-            int len2;
-            char* newbuf;
-            n--;
-            if ((ap->a_type == 3 || ap->a_type == 4) && len != 0 && buf[len - 1] == ' ')
-                len--;
-            atom_string(ap, text, 1000);
-            len2 = (int)strlen(text);
-            newbuf = (char*)resizebytes(buf, len, len + len2 + 1, "EAPd/char");
-            if (!newbuf)
-                break;
-            strcpy(newbuf + len, text);
-            newbuf[len + len2] = (ap->a_type == 3) ? ' ' : '\n';
+    for (ap = b->b_vec, indx = b->b_n; indx--; ap++) {
+        int newlength;
+        // no space in front of a semicolon or a comma
+        if ((ap->a_type == 3 || ap->a_type == 4) && length && buf[length - 1] == ' ')
+            length--;
+        atom_string(ap, string, 1000);
+        newlength = length + strlen(string) + 1;
+        if (!(newbuf = (char*)resizebytes(buf, length, newlength, "EAPd/char")))
+            break;
+        buf = newbuf;
+        strcpy(buf + length, string);
+        length = newlength;
+        if (ap->a_type == 3)
+            buf[length - 1] = '\n';
+        else
+            buf[length - 1] = ' ';
+    }
+    if (length && buf[length - 1] == ' ') {
+        if ((newbuf = (char*)resizebytes(buf, length, length - 1, "EAPd/char")) != 0) {
             buf = newbuf;
-            ap++;
-            len = len + len2 + 1;
-        } while (n != 0);
-        if (len != 0 && buf[len - 1] == ' ') {
-            char* newbuf = (char*)resizebytes(buf, len, len - 1, "EAPd/char");
-            if (newbuf) {
-                buf = newbuf;
-                len--;
-            }
+            length--;
         }
     }
     *bufp = buf;
-    *lengthp = len;
+    *lengthp = length;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -537,49 +408,50 @@ void binbuf_add(t_binbuf* b, int argc, const t_atom* argv)
 
 // @ 0x00a47220
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_addv(t_binbuf* b, const char* fmt, ...)
+// Reads the arguments the format names: i and f floats, s a symbol, ; and , separators. Any other character ends it.
+static __forceinline int ParseArguments(t_atom* arg, const char* fp, va_list ap)
 {
-    t_atom av[100];
-    int n = 0;
-    va_list ap;
-    int done = 0;
-
-    va_start(ap, fmt);
-    for (;;) {
-        char c;
-        if (n >= 100)
-            break;
-        c = *fmt++;
-        switch (c) {
-        case ',':
-            av[n].a_type = 4;
-            av[n].a_w.w_index = 0;
-            break;
-        case ';':
-            av[n].a_type = 3;
-            av[n].a_w.w_index = 0;
+    t_atom* at = arg;
+    int nargs = 0;
+    while (nargs < 100) {
+        switch (*fp++) {
+        case 'i':
+            at->a_type = 1;
+            at->a_w.w_float = (float)va_arg(ap, int);
             break;
         case 'f':
-            av[n].a_type = 1;
-            av[n].a_w.w_float = (float)va_arg(ap, double);
-            break;
-        case 'i':
-            av[n].a_type = 1;
-            av[n].a_w.w_float = (float)va_arg(ap, int);
+            at->a_type = 1;
+            at->a_w.w_float = (float)va_arg(ap, double);
             break;
         case 's':
-            av[n].a_type = 2;
-            av[n].a_w.w_symbol = va_arg(ap, t_symbol);
+            at->a_type = 2;
+            at->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
+        case ';':
+            at->a_type = 3;
+            at->a_w.w_index = 0;
+            break;
+        case ',':
+            at->a_type = 4;
+            at->a_w.w_index = 0;
             break;
         default:
-            done = 1;
-            break;
+            return nargs;
         }
-        if (done)
-            break;
-        n++;
+        at++;
+        nargs++;
     }
-    binbuf_add(b, n, av);
+    return nargs;
+}
+
+void binbuf_addv(t_binbuf* b, const char* fmt, ...)
+{
+    t_atom arg[100];
+    va_list ap;
+    va_start(ap, fmt);
+    const int nargs = ParseArguments(arg, fmt, ap);
+    va_end(ap);
+    binbuf_add(b, nargs, arg);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -587,81 +459,45 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
 namespace EA { namespace Audio { namespace Eapd {
 void binbuf_addbinbuf(t_binbuf* b, const t_binbuf* b2)
 {
-    t_binbuf* b3 = binbuf_new();
-    t_atom* ap;
-    char buf[1000];
+    t_binbuf* z = binbuf_new();
     int i;
+    t_atom* ap;
+    char tbuf[1000];
 
-    binbuf_add(b3, b2->b_n, b2->b_vec);
-    for (i = 0, ap = b3->b_vec; i < b3->b_n; i++, ap++) {
+    binbuf_add(z, b2->b_n, b2->b_vec);
+    for (i = 0, ap = z->b_vec; i < z->b_n; i++, ap++) {
         switch (ap->a_type) {
-        case 2:      // A_SYMBOL
-            {
-                const char* s = ap->a_w.w_symbol.mpName;
-                if (!strcmp(s, ";")) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 2;
-                    sp = gensym(&tmp, ";");
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-                else if (!strcmp(s, ",")) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 2;
-                    sp = gensym(&tmp, ",");
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-            }
-            break;
         case 3:      // A_SEMI
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                ap->a_type = 2;
-                sp = gensym(&tmp, ";");
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(";");
             break;
         case 4:      // A_COMMA
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                ap->a_type = 2;
-                sp = gensym(&tmp, ",");
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(",");
             break;
         case 7:      // A_DOLLAR
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                sprintf(buf, "$%d", ap->a_w.w_index);
-                ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            sprintf(tbuf, "$%d", ap->a_w.w_index);
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(tbuf);
             break;
         case 8:      // A_DOLLSYM
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                sprintf(buf, "$%s", ap->a_w.w_symbol.mpName);
+            sprintf(tbuf, "$%s", ap->a_w.w_symbol.mpName);
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(tbuf);
+            break;
+        case 2:      // A_SYMBOL
+            if (!strcmp(ap->a_w.w_symbol.mpName, ";")) {
                 ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
+                ap->a_w.w_symbol = gensym(";");
+            } else if (!strcmp(ap->a_w.w_symbol.mpName, ",")) {
+                ap->a_type = 2;
+                ap->a_w.w_symbol = gensym(",");
             }
             break;
         }
     }
-    binbuf_add(b, b3->b_n, b3->b_vec);
-    binbuf_free(b3);
+    binbuf_add(b, z->b_n, z->b_vec);
+    binbuf_free(z);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -679,63 +515,49 @@ void binbuf_addsemi(t_binbuf* b)
 
 // @ 0x00a47570
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_addtext(t_binbuf* b, int argc, const t_atom* av)
+// Pure Data's binbuf_restore: symbols that spell ";", "," or "$n" become those atoms again
+void binbuf_addtext(t_binbuf* b, int argc, const t_atom* argv)
 {
-    int n = b->b_n + argc;
-    t_atom* vec = (t_atom*)resizebytes(b->b_vec, b->b_n * (int)sizeof(t_atom),
-                                       n * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
-    if (vec) {
-        t_atom* ap = (t_atom*)((char*)vec + b->b_n * (int)sizeof(t_atom));
-        b->b_vec = vec;
-        while (argc != 0) {
-            argc--;
-            if (av->a_type == 2) {
-                const char* s = av->a_w.w_symbol.mpName;
-                if (!strcmp(s, ";")) {
-                    ap->a_type = 3;
-                    ap->a_w.w_index = 0;
+    int newsize = b->b_n + argc, i;
+    t_atom* ap;
+    if ((ap = (t_atom*)resizebytes(b->b_vec, b->b_n * sizeof(t_atom), newsize * sizeof(t_atom), "EAPd/t_binbuf_atoms")) != 0)
+        b->b_vec = ap;
+    else
+        return;
+
+    for (ap = b->b_vec + b->b_n, i = argc; i--; ap++) {
+        if (argv->a_type == 2) {
+            const char* str = argv->a_w.w_symbol.mpName;
+            const char* str2;
+            if (!strcmp(str, ";")) {
+                ap->a_type = 3;
+                ap->a_w.w_index = 0;
+            } else if (!strcmp(str, ",")) {
+                ap->a_type = 4;
+                ap->a_w.w_index = 0;
+            } else if (*str == '$' && str[1] >= '0' && str[1] <= '9') {
+                int dollsym = 0;
+                for (str2 = str + 2; *str2; str2++)
+                    if (*str2 < '0' || *str2 > '9')
+                        dollsym = 1;
+                if (dollsym) {
+                    ap->a_type = 8;
+                    ap->a_w.w_symbol = gensym(str + 1);
+                } else {
+                    int dollar = 0;
+                    sscanf(argv->a_w.w_symbol.mpName + 1, "%d", &dollar);
+                    ap->a_type = 7;
+                    ap->a_w.w_index = dollar;
                 }
-                else if (!strcmp(s, ",")) {
-                    ap->a_type = 4;
-                    ap->a_w.w_index = 0;
-                }
-                else if (s[0] == '$' && s[1] >= '0' && s[1] <= '9') {
-                    const char* p = s + 2;
-                    int nondigit = 0;
-                    char c = *p;
-                    if (c) {
-                        do {
-                            if (c < '0' || c > '9')
-                                nondigit = 1;
-                            c = p[1];
-                            p++;
-                        } while (c);
-                    }
-                    if (nondigit) {
-                        t_symbol tmp;
-                        t_symbol* sp;
-                        ap->a_type = 8;
-                        sp = gensym(&tmp, s + 1);
-                        ap->a_w.w_symbol.mHash = sp->mHash;
-                        ap->a_w.w_symbol.mpName = sp->mpName;
-                    }
-                    else {
-                        int idx = 0;
-                        sscanf(s + 1, "%d", &idx);
-                        ap->a_type = 7;
-                        ap->a_w.w_index = idx;
-                    }
-                }
-                else
-                    *ap = *av;
+            } else {
+                *ap = *argv;
             }
-            else
-                *ap = *av;
-            av++;
-            ap++;
+            argv++;
+        } else {
+            *ap = *(argv++);
         }
-        b->b_n = n;
     }
+    b->b_n = newsize;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -788,173 +610,145 @@ char binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symb
 
 // @ 0x00a478b0
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78b0* argv)
+// Pure Data's message stack: msp is the next free atom, ems the end.
+static t_atom mstack[2048];                                     // 0x0166f3e8
+static t_atom *msp = mstack, *ems = mstack + 2048;              // 0x01554260, 0x0155425c
+
+// The symbol a message is sent to; false if a dollar argument is missing or is no symbol.
+static __forceinline bool GetTarget(t_atom* at, int argc, const t_atom* argv, t_symbol& s)
 {
-    t_atom_s00a4_78b0* const savbuf = gEvalBuf;    /* start of the message being built */
-    t_atom_s00a4_78b0* ap = x->b_vec;
-    int n = x->b_n;
-    t_symbol s;                         /* selector symbol */
-    t_symbol ds;                        /* realized dollar symbol */
-    t_symbol tmp;                       /* atom_getsymbol scratch */
-    t_symbol gsemi;                     /* gensym scratch, ";" */
-    t_symbol gcomma;                    /* gensym scratch, "," */
-
-    for (;;)
-    {
-        if (target == 0)
-        {
-            /* between messages: skip the separators, then bind the selector */
-            if (!n)
-                break;
-            while (ap->a_type == A_SEMI || ap->a_type == A_COMMA)
-            {
-                n--;
-                ap++;
-                if (!n)
-                    return;
-            }
-            if (!n)
-                break;
-            bool skipMessage = false;
-            if (ap->a_type == A_DOLLAR)
-            {
-                int i = ap->a_w.w_index;
-                if (i <= 0 || i > argc || argv[i - 1].a_type != A_SYMBOL)
-                    skipMessage = true;
-                else
-                    s = argv[i - 1].a_w.w_symbol;
-            }
-            else if (ap->a_type == A_DOLLSYM)
-            {
-                if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv, 0, &s))
-                    skipMessage = true;
-            }
-            else
-            {
-                t_symbol* sp = atom_getsymbol(&tmp, ap);
-                s = *sp;
-            }
-            if (!skipMessage)
-                target = EapdBindRemove(s);
-            if (target == 0)
-            {
-                do {
-                    n--;
-                    ap++;
-                } while (n != 0 && ap->a_type != A_SEMI);
-            }
-            else
-            {
-                n--;
-                ap++;
-            }
-        }
-        if (target == 0)
-            continue;
-        if (!n)
-            break;
-
-        /* one message */
-        {
-            int nargs = 0;
-            t_pd* rcv = target;
-            t_atom_s00a4_78b0* out = gEvalBuf;
-            enum { kContinue, kDispatch, kAbort } state = kContinue;
-
-            while (state == kContinue)
-            {
-                if (out >= gEvalBufEnd)
-                {
-                    state = kAbort;
-                    break;
-                }
-                switch (ap->a_type)
-                {
-                case A_FLOAT:
-                case A_SYMBOL:
-                    *out = *ap;
-                    break;
-                case A_SEMI:
-                    if (target != &pd_objectmaker)
-                    {
-                        rcv = 0;
-                        state = kDispatch;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = *gensym(&gsemi, ";");
-                    break;
-                case A_COMMA:
-                    if (target != &pd_objectmaker)
-                    {
-                        state = kDispatch;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = *gensym(&gcomma, ",");
-                    break;
-                case A_DOLLAR:
-                    {
-                        int i = ap->a_w.w_index;
-                        if (i > 0 && i <= argc)
-                            *out = argv[i - 1];
-                        else
-                        {
-                            out->a_type = A_FLOAT;
-                            if (i == 0)
-                                out->a_w.w_float = (float)canvas_getdollarzero();
-                            else
-                                out->a_w.w_float = 0.0f;
-                        }
-                    }
-                    break;
-                case A_DOLLSYM:
-                    if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv,
-                                               target == &pd_objectmaker, &ds))
-                    {
-                        state = kAbort;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = ds;
-                    break;
-                default:
-                    state = kAbort;
-                    break;
-                }
-                if (state != kContinue)
-                    break;
-                out++;
-                gEvalBuf = out;
-                n--;
-                nargs++;
-                ap++;
-                if (!n)
-                    break;
-            }
-            if (state == kAbort)
-                break;
-            if (nargs != 0)
-            {
-                if (savbuf->a_type == A_FLOAT)
-                {
-                    if (nargs == 1)
-                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)target, savbuf->a_w.w_float);
-                    else
-                        EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, s_list, nargs, savbuf);
-                }
-                else if (savbuf->a_type == A_SYMBOL)
-                    pd_typedmess(target, savbuf->a_w.w_symbol, nargs - 1, savbuf + 1);
-            }
-            gEvalBuf = savbuf;
-            if (!n)
-                break;
-            target = rcv;
-            n--;
-            ap++;
-        }
+    if (at->a_type == A_DOLLAR) {
+        if (at->a_w.w_index <= 0 || at->a_w.w_index > argc)
+            return false;
+        else if (argv[at->a_w.w_index - 1].a_type != A_SYMBOL)
+            return false;
+        else
+            s = argv[at->a_w.w_index - 1].a_w.w_symbol;
+    } else if (at->a_type == A_DOLLSYM) {
+        if (!binbuf_realizedollsym(at->a_w.w_symbol, argc, (const t_atom*)argv, 0, &s))
+            return false;
+    } else {
+        t_symret r;
+        s = *atom_getsymbol(&r, at);
     }
-    gEvalBuf = savbuf;
+    return true;
+}
+
+enum tReadResult { kMessage, kBroken };
+
+// Copies one message to the stack, up to its semicolon or comma, with its dollar arguments filled in.
+// Messages to the object maker keep semicolons and commas as symbols ("expr" needs them).
+static __forceinline tReadResult ReadMessage(t_pd* target, int argc, const t_atom* argv,
+                                             t_atom*& at, int& ac, int& nargs, t_pd*& nexttarget)
+{
+    while (1) {
+        t_symbol s9;
+        if (!ac)
+            return kMessage;
+        if (msp >= ems)
+            return kBroken;
+        switch (at->a_type) {
+        case A_SEMI:
+            if (target == &pd_objectmaker) {
+                msp->a_type = A_SYMBOL;
+                msp->a_w.w_symbol = gensym(";");
+                break;
+            } else {
+                nexttarget = 0;
+                return kMessage;
+            }
+        case A_COMMA:
+            if (target == &pd_objectmaker) {
+                msp->a_type = A_SYMBOL;
+                msp->a_w.w_symbol = gensym(",");
+                break;
+            } else
+                return kMessage;
+        case A_FLOAT:
+        case A_SYMBOL:
+            *msp = *at;
+            break;
+        case A_DOLLAR:
+            if (at->a_w.w_index > 0 && at->a_w.w_index <= argc) {
+                *msp = argv[at->a_w.w_index - 1];
+            } else if (at->a_w.w_index == 0) {
+                msp->a_type = A_FLOAT;
+                msp->a_w.w_float = canvas_getdollarzero();
+            } else {
+                msp->a_type = A_FLOAT;
+                msp->a_w.w_float = 0;
+            }
+            break;
+        case A_DOLLSYM:
+            if (!binbuf_realizedollsym(at->a_w.w_symbol, argc, (const t_atom*)argv, target == &pd_objectmaker, &s9))
+                return kBroken;
+            msp->a_type = A_SYMBOL;
+            msp->a_w.w_symbol = s9;
+            break;
+        default:
+            return kBroken;
+        }
+        msp++;
+        ac--;
+        at++;
+        nargs++;
+    }
+}
+
+void binbuf_eval(t_binbuf* x, t_pd* target, int argc, t_atom* argv)
+{
+    t_atom* stackwas = msp;
+    t_atom* at = x->b_vec;
+    int ac = x->b_n;
+    int nargs;
+
+    while (1) {
+        t_pd* nexttarget;
+        // between messages: find out where the next one goes
+        while (!target) {
+            t_symbol s;
+            while (ac && (at->a_type == A_SEMI || at->a_type == A_COMMA))
+                ac--, at++;
+            if (!ac)
+                break;
+            if (!GetTarget(at, argc, argv, s) || !(target = EapdBindRemove(s))) {
+                do
+                    at++, ac--;
+                while (ac && at->a_type != A_SEMI);
+                continue;
+            } else {
+                at++, ac--;
+                break;
+            }
+        }
+        if (!ac)
+            break;
+        nargs = 0;
+        nexttarget = target;
+        if (ReadMessage(target, argc, argv, at, ac, nargs, nexttarget) == kBroken) {
+            msp = stackwas;
+            return;
+        }
+        if (nargs) {
+            switch (stackwas->a_type) {
+            case A_SYMBOL:
+                pd_typedmess(target, stackwas->a_w.w_symbol, nargs - 1, stackwas + 1);
+                break;
+            case A_FLOAT:
+                if (nargs == 1)
+                    outlet_float((EA::Audio::Eapd::_outlet*)target, stackwas->a_w.w_float);
+                else
+                    EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, gListSymbol, nargs, stackwas);
+                break;
+            }
+        }
+        msp = stackwas;
+        if (!ac)
+            break;
+        target = nexttarget;
+        at++;
+        ac--;
+    }
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -963,13 +757,13 @@ namespace EA { namespace Audio { namespace Eapd {
 void* glob_evaltext(const char* text, int len)
 {
     void* canvas = EA::Audio::Eapd::canvas_getcurrent();
-    t_binbuf_s00a4_78b0* b = (t_binbuf_s00a4_78b0*)getbytes(8, "EAPd/t_binbuf");
+    t_binbuf* b = (t_binbuf*)getbytes(8, "EAPd/t_binbuf");
 
     b->b_n = 0;
-    b->b_vec = (t_atom_s00a4_78b0*)getbytes(0, "EAPd/t_binbuf_atoms");
+    b->b_vec = (t_atom*)getbytes(0, "EAPd/t_binbuf_atoms");
     binbuf_text(b, text, len);
     binbuf_eval(b, 0, 0, 0);
-    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom_s00a4_78b0));
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
     EA::Audio::Eapd::freebytes(b, 8);
 
     void* newcanvas = EA::Audio::Eapd::canvas_getcurrent();

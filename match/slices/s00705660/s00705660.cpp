@@ -214,25 +214,34 @@ float W5970::f(int a2, float p3)
 // ==========================================================================
 struct V4 { float x, y, z, w; };
 struct V3 { float x, y, z; };
-struct W5a20 {
-    uint32_t pad[0x12];     // 0x00
-    V3    mSun;             // 0x48
-    int   nphases;          // 0x54
-    V4    phases[1];        // 0x58
-    void setAtm(float* v, int n, float* ph);
+struct Vec3_s0070_5a20 {
+    float x, y, z;
+    Vec3_s0070_5a20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
 };
-void W5a20::setAtm(float* v, int n, float* ph)
+static inline Vec3_s0070_5a20 Normalize_s0070_5a20(const Vec3_s0070_5a20& v)
 {
-    // the length+sqrt+reciprocal stay in x87 (double intermediates: with /arch:SSE
-    // doubles are x87), and `inv` reaches the products rounded to float first.
-    double len = (double)v[0] * v[0] + (double)v[1] * v[1] + (double)v[2] * v[2] + 1e-8f;
-    volatile float inv = (float)(1.0 / sqrt(len));
-    V3 sun = { v[0] * inv, inv * v[1], inv * v[2] };
-    mSun = sun;
-    nphases = n;
-    int cnt = std::min(n, 10);
-    for (int i = 0; i < cnt; i++)
-        phases[i] = ((const V4*)ph)[i];     // phases are 16-byte records, copied as words
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    return Vec3_s0070_5a20(scaled[0], scaled[1], scaled[2]);
+}
+struct LightingManager_s0070_5a20 {
+    char pad00[0x48];
+    Vec3_s0070_5a20 mSunDirection;                                           // +0x48
+    int mPhaseCount;                                            // +0x54
+    V4 mPhases[10];                                             // +0x58
+    void SetAtmosphereModel(const Vec3_s0070_5a20& sunDirection, int phaseCount, const V4* pPhases);
+};
+// @ 0x00705a20
+void LightingManager_s0070_5a20::SetAtmosphereModel(const Vec3_s0070_5a20& sunDirection, int phaseCount, const V4* pPhases)
+{
+    mSunDirection = Normalize_s0070_5a20(sunDirection);
+    mPhaseCount = phaseCount;
+    const int count = std::min(10, phaseCount);
+    for (int i = 0; i < count; ++i)
+        mPhases[i] = pPhases[i];
 }
 
 // ==========================================================================

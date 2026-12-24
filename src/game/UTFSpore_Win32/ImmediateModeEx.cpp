@@ -4,25 +4,36 @@
 
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
+struct BuildState_s011f9b10 {  // defined in RenderWare/_at_011f0000.cpp
+    void Release();                                                    // 0x011f9b10
+    void D3D9SetRenderState(unsigned int state, unsigned int value, int behaviour);  // 0x011f9ba0
+};
+struct ResourceMem;
+BuildState_s011f9b10 * BuildStateInitialize(ResourceMem *, unsigned int, unsigned int);
+int * f011f9a90(unsigned int *, int);
+struct State_s011eec00;
+unsigned int * CompiledState_D3D9GetResourceDescriptor(void *, State_s011eec00 const *, State_s011eec00 const *);
+void CompiledState_D3D9InitializePair(void *, void *);                   // 0x011ef6f0
+int __fastcall FUN_011f3220(int);                                         // 0x011f3220
+unsigned int * FUN_011f34a0(unsigned int *, int, int);                    // 0x011f34a0
+int * FUN_011f36d0(int *, int, int, unsigned int);                        // 0x011f36d0
+unsigned int * FUN_011f5010(unsigned int *, int *, unsigned int, int, unsigned int, unsigned int);  // 0x011f5010
+struct RwResourceDescriptor;
+RwResourceDescriptor FUN_011f51d0(void);                                  // 0x011f51d0
+struct ResourceDesc8;
+ResourceDesc8 BuildStateGetResourceDescriptor(unsigned int, unsigned int);  // 0x011f9e50
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_011f5010(int*, int, int, int, int, int);  // 0x11f5010
 void* g_pfnIndexBuffer = 0;                                         // 0x16f4ae4
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
-extern "C" void* __cdecl FUN_011f34a0(int* a, int b, int c);      // 0x011f34a0
 struct IBuf {
-    IBuf* Lock(unsigned mode, int* out);    // 0x011f4f20 (ret 8)
-    void  Unlock(int* out);                 // 0x011f4fd0 (ret 4)
+    unsigned int Lock(unsigned int mode, void *out);    // 0x011f4f20 (ret 8)
+    void* Unlock(void** out);               // 0x011f4fd0 (ret 4)
 };
-extern "C" void* __cdecl FUN_011f9a90(int* a, int b);              // 0x011f9a90
-extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
 void* g_pfnFree = 0;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
 extern char  g_166b1b6;              // 0x0166b1b6
-struct ResDesc { int a, b, c, d, e; };
-extern "C" void __cdecl  FUN_011f51d0_s0096_2ff0(ResDesc*, int, int, int, int);   // GetResourceDescriptor 0x11f51d0
 struct VertexElement { unsigned short stream, offset; unsigned char type, method, usage, usageIndex; int rwDecl; };   // 0xc bytes
 struct VertexDescription {
     void*    pNextParent;      // +0x00
@@ -34,7 +45,7 @@ struct VertexDescription {
     int      elementsUsed;     // +0x10
     int      elementsHash;     // +0x14
     VertexElement elements[4]; // +0x18
-    void Finalize();           // 0x011f3220
+    void Finalize() { FUN_011f3220((int)this); }
 };
 struct BuildState {
     unsigned m_softStateDirty;              // +0x000
@@ -74,16 +85,21 @@ struct BuildState {
     void*    m_vdesc;                        // +0x1234
     unsigned m_maxShaderData;                // +0x1238
 
-    void D3D9SetVertexDescriptor(void* vdesc, int flags);        // 0x011f9e20
-    void D3D9SetShaderData(int a, void* b, int c, int d, int e, int f); // 0x011f9cb0
-    void D3D9SetRenderState(int state, int value, int arg);            // 0x011f9ba0
+    void D3D9SetVertexDescriptor(void* vdesc, int flags)
+    {
+        ((rw::graphics::BuildState*)this)->D3D9SetVertexDescriptor((rw::graphics::VertexDescriptor const*)vdesc, (rw::graphics::Behaviour)flags);
+    }
+    void D3D9SetShaderData(int a, void* b, int c, int d, int e, int f)
+    {
+        ((rw::graphics::BuildState*)this)->D3D9SetShaderData(a, b, c, d, e, (rw::graphics::Behaviour)f);
+    }
+    void D3D9SetRenderState(int state, int value, int arg)
+    {
+        ((BuildState_s011f9b10*)this)->D3D9SetRenderState(state, value, arg);
+    }
     void FUN_011f9c10(int a, int b);                                   // 0x011f9c10
-    void Release();                                                    // 0x011f9b10
+    void Release() { ((BuildState_s011f9b10*)this)->Release(); }
 };
-extern "C" BuildState* __cdecl FUN_011f9eb0(int* a, unsigned p, int b); // 0x011f9eb0
-extern "C" void* __cdecl FUN_011ef6f0(int* a, BuildState* bs);     // 0x011ef6f0
-extern "C" void  __cdecl D3D9GetResourceDescriptor(void*, BuildState*, BuildState*); // 0x011eec00
-extern "C" void __cdecl  FUN_011f51d0(int*, int, int, int, int, int);  // GetResourceDescriptor 0x11f51d0
 // ---- items of slice s00962ff0 end
 
 // The batch-state object that the SPUIShader caller spells as BlobObj::InitWithTag.
@@ -97,7 +113,7 @@ int __cdecl FUN_00962ff0(int allocator, int vertexDescription, int vertexCount, 
     // The resource descriptor reserves eight words; its first two give the
     // allocation size and alignment. The allocator argument is unused here.
     int descriptor[8];
-    ((void (__cdecl*)(int*, int, int, int))FUN_011f51d0_s0096_2ff0)(
+    ((void (__cdecl*)(int*, int, int, int))FUN_011f51d0)(
         descriptor, vertexDescription, vertexCount, flags);
     int memory = ((int (__cdecl*)(int, int))g_pfnIndexBuffer)(
         descriptor[0], descriptor[1]);
@@ -116,7 +132,7 @@ int __cdecl FUN_00962ff0(int allocator, int vertexDescription, int vertexCount, 
 int __cdecl FUN_00963060(int p1, int p2, int p3, int p4, int p5, int p6)
 {
     int desc[8];
-    FUN_011f51d0(desc, p2, p3, p4, p5, p6);
+    ((void (__cdecl*)(int*, int, int, int, int, int))FUN_011f51d0)(desc, p2, p3, p4, p5, p6);
     int r = ((int (__cdecl*)(int, int))g_pfnIndexBuffer)(desc[0], desc[1]);
     if (r != 0) {
         int local[4];
@@ -124,7 +140,7 @@ int __cdecl FUN_00963060(int p1, int p2, int p3, int p4, int p5, int p6)
         local[1] = 0;
         local[2] = 0;
         local[3] = 0;
-        return (int)FUN_011f5010(local, p2, p3, p4, p5, p6);
+        return (int)FUN_011f5010((unsigned int*)local, (int*)p2, p3, p4, p5, p6);
     }
     return 0;
 }
@@ -145,7 +161,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        vd = (VertexDescription*)FUN_011f34a0(stateAlloc, 4, 0);
+        vd = (VertexDescription*)FUN_011f34a0((unsigned int*)stateAlloc, 4, 0);
     }
     *(VertexDescription**)(self + 8) = vd;
     vd->lockFlags |= 2;
@@ -184,7 +200,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
             if (next >= 0x1000)
                 break;
         } while (1);
-        (*(IBuf**)(self + 0x1c))->Unlock(localIb);
+        (*(IBuf**)(self + 0x1c))->Unlock((void**)localIb);
     }
 
     void* sampler = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x28, 4);
@@ -195,11 +211,11 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        sampler = FUN_011f9a90(stateAlloc, 1);
+        sampler = f011f9a90((unsigned int *)stateAlloc, 1);
     }
     *(void**)(self + 0x20) = sampler;
 
-    FUN_011f9e50(localDesc, (unsigned)p2, 1);
+    ((void (__cdecl*)(void*, unsigned, int))BuildStateGetResourceDescriptor)(localDesc, (unsigned)p2, 1);
     void* bsMem = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
     BuildState* bs;
     if (bsMem == 0) {
@@ -209,7 +225,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        bs = FUN_011f9eb0(stateAlloc, (unsigned)p2, 1);
+        bs = (BuildState *)(BuildStateInitialize((ResourceMem *)stateAlloc, (unsigned)p2, 1));
     }
 
     for (int i = 0; i < 2; ++i) {
@@ -253,7 +269,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         bs->D3D9SetShaderData(p3, &p2, 1, 1, 4, 3);
     }
     bs->FUN_011f9c10(4, 1);
-    D3D9GetResourceDescriptor(localDesc, bs, bs);
+    CompiledState_D3D9GetResourceDescriptor(localDesc, (const State_s011eec00 *)bs, (const State_s011eec00 *)bs);
 
     void* compiled = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
     if (compiled == 0) {
@@ -263,10 +279,13 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        compiled = FUN_011ef6f0(stateAlloc, bs);
+        compiled = ((void* (__cdecl*)(int*, BuildState*))CompiledState_D3D9InitializePair)(stateAlloc, bs);
     }
     *(void**)(self + 4) = compiled;
     bs->Release();
     ((void (__cdecl*)(BuildState*))g_pfnFree)(bs);
     return 1;
 }
+
+// Globals this file owns
+char g_166b1b6;   // 0x0166b1b6

@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /GS-.
 #include "types.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 // ------------------------------------------------------------------ transform stubs
 extern float gTransPos[3];   // 0x016b3c28 default translation
@@ -433,36 +434,26 @@ extern float gScale_1473c70;                                  // 0x01473c70
 extern float gCap_13f0e80;                                    // 0x013f0e80
 extern "C" int __cdecl CreateEffectSafe(int id, void* effect, int unused, void** out); // 0x00628450
 
-// The retail helper clamps with scalar SSE max/min (maxss/minss, NaN yields lo).
-inline void ClampSS(float* dst, const float* lo, const float* hi)
-{
-    _mm_store_ss(dst, _mm_min_ss(_mm_max_ss(_mm_load_ss(dst), _mm_load_ss(lo)),
-                                 _mm_load_ss(hi)));
-}
-
 // @ 0x00e639d0
 void FUN_00e639d0(int id, void** effectPtr, const void* partA, const void* partB,
                   float param5, float param6, void* effect)
 {
-    if (param6 < gZero_1485378) {
-        if (*effectPtr == 0)
+    if (!(param6 >= gZero_1485378)) {
+        if (*effectPtr != 0) {
+            // already there: update it below, faded out
+        } else {
             return;
+        }
     } else if (*effectPtr == 0) {
-        CreateEffectSafe(id, effect, 0, effectPtr);
-        ((cWinObj*)*effectPtr)->SetHidden(0);
+            CreateEffectSafe(id, effect, 0, effectPtr);
+            ((cWinObj*)*effectPtr)->SetHidden(0);
     }
 
-    float v = param6 * gScale_1473c70;
-    float tmp[3];
-    tmp[0] = v;
-    tmp[2] = v;
-    tmp[1] = 0.0f;
-    float cap = gCap_13f0e80;
-    ClampSS(&tmp[2], &tmp[1], &cap);
-    tmp[0] = tmp[2];
+    float scale = param6 * 10.0f;
+    scale = SseClamp(scale, 0.0f, 99.0f);
 
     ((cWinObj*)*effectPtr)->SetTransformRaw(partA);
-    ((cWinObj*)*effectPtr)->SetParam(3, &tmp[0], 1);
+    ((cWinObj*)*effectPtr)->SetParam(3, &scale, 1);
     ((cWinObj*)*effectPtr)->SetParam(4, &param5, 1);
     SP::sPartIntersectTarget((cWinObj*)*effectPtr, (const cXfCopy*)partA,
                              (const cSwarmCopy*)partB);

@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage1@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage2@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage3@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage4@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bf0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage1@AtomParser_s00542980@Feed@SP@s00542980@@QAEXPAPB_W@Z  00543b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage2@AtomParser_s00542980@Feed@SP@s00542980@@QAEXPAPB_W@Z  00543bb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage3@AtomParser_s00542980@Feed@SP@s00542980@@QAEXPAPB_W@Z  00543bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage4@AtomParser_s00542980@Feed@SP@s00542980@@QAEXPAPB_W@Z  00543bf0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?StartDoc@HandshakeParserRetail@Feed@SP@@QAEXXZ  005459a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?EndDoc@HandshakeParserRetail@Feed@SP@@QAEXXZ  00545aa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?StartFeed@HandshakeParserRetail@Feed@SP@@QAEXXZ  00545ad0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -38,21 +38,21 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00548180@Obj43@s00547e90@@QAEXXZ  00548180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@IntVec_5481d0@s00547e90@@QAEXPAHABH@Z  005481d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FreeBuffer@U32Set_s0055_ce80@s00547e90@@QAEXXZ  00548400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@EntryVec_548450@s00547e90@@QAEXPAUEntry118_548450@2@ABU32@@Z  00548450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@C_00548450_s00546b70@s00547e90@@QAEXPAUEntry118_548450@2@ABU32@@Z  00548450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00548690@D_00548690@@QAEHHH@Z  00548690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00548740@Obj43@s00547e90@@QAE?AUPairIt@er_548740@2@ABQB_W@Z  00548740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00548860@D_00548860@s00548860@@QAEHHH@Z  00548860  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00548e70@D_00548e70@s00548e70@@QAEHH@Z  00548e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?SearchWide@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringRFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  00549840  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?EraseRange@FeedVector_s00548a30@@QAEHHH@Z  00548a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0FeedDescription@Feed@SP@@QAE@XZ  00546630  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FindRange@LinkMap@Feed@SP@@QAEPAULinkRange@23@PAU423@PBQB_W@Z  00548910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?StartImage@AtomParserImageOps@Feed@SP@@QAEXPAPB_WH@Z  00543c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StaticInit@AtomParser_s00543f00@Feed@SP@s00543f00@@SAXXZ  00543f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StaticInit@AtomParser_s00542980@Feed@SP@s00542980@@SAXXZ  00543f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  _FUN_00545220  00545220  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?EndElementHandler@AtomParser_s00545220@Feed@SP@s00545220@@SAXPAXPB_W@Z  005452b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?EndElementHandler@AtomParserStream@Feed@SP@s00545220@@SAXPAXPB_W@Z  005452b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0HandshakeParser_s00545220@Feed@SP@s00545220@@QAE@XZ  005453c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?AddRef@DefaultRefCounted_s00545220@s00545220@@QAEHXZ  005454f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?SetPosition@HandshakeParser_s00545220@Feed@SP@s00545220@@UAE_NHW4PositionType@IO@EA@4@@Z  00545520  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -67,7 +67,7 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?GetAccessFlags@HandshakeParser_s00545220@Feed@SP@s00545220@@UBEHXZ  005458e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?GetState@HandshakeParser_s00545220@Feed@SP@s00545220@@UBEHXZ  00545910  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?GetPosition@HandshakeParser_s00545220@Feed@SP@s00545220@@UBEHW4PositionType@IO@EA@4@@Z  00545950  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?FUN_00546600@s00546160@@YAXHPB_WH@Z  00546600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?CharacterDataHandler@HandshakeParserRetail@Feed@SP@@SAXPAXPB_WH@Z  00546600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0Link_s00546f80@Feed@SP@s00546f80@@QAE@XZ  005476e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??1Link_s00546f80@Feed@SP@s00546f80@@QAE@XZ  005477a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0NamedValue@s00548d90@@QAE@ABU01@@Z  00548d90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

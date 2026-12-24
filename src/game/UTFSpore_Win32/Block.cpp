@@ -6,6 +6,10 @@
 #include "EA/Text/Typesetter.h"
 #include <math.h>
 #include "EA/XHTML/Layout/Page.h"
+extern "C" float g_fHalf;
+namespace EA { namespace XHTML { namespace Style { class Rule; }}}
+namespace EA { namespace XHTML { namespace Style { class StyleState; }}}
+namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void *, EA::XHTML::Style::Rule **, unsigned int, EA::XHTML::Style::StyleState *); }}}
 struct RectF;
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 struct StackingContext {  // defined in UTFSpore_Win32/_at_008f0000.cpp
@@ -22,7 +26,7 @@ struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.
 namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, EA::XHTML::Style::Rule**, unsigned int, EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
-namespace EA { void FreeMem(void* p); }  // 0x00f47380 ::operator delete
+namespace EA {  }  // 0x00f47380 ::operator delete
 
 // ---- items of slice s008e7230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -51,7 +55,6 @@ struct PickBox {
     float mLeft, mTop, mRight, mBottom, mExtra;
 };
 // The shared 0.5 rounding constant the pick-box baseline is snapped with (0x01471064).
-extern const float gRoundHalf;
 }
 }
 }
@@ -109,7 +112,7 @@ enum EdgeIndex { kEdgeTop = 0, kEdgeRight = 1, kEdgeBottom = 2, kEdgeLeft = 3 };
 namespace EA {
 namespace XHTML {
 namespace Style {
-class FontMetrics { public:
+struct FontMetrics { public:
     float mfFontSize, mfEmSize, mfExSize, mfAscent, mfDescent;
 };
 }
@@ -118,11 +121,16 @@ class FontMetrics { public:
 namespace EA {
 namespace XHTML {
 namespace Style {
+struct LengthContext;
 struct Length {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;          // 0x008f95c0
-    float ToPixelsNonNeg(float reference, const FontMetrics& fm) const;    // 0x008f9660
+    float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
+    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
+    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
+    float ToPixelsNonNeg(float reference, const LengthContext* context) const;   // 0x008f9660
+    __forceinline float ToPixelsNonNeg(float reference, const FontMetrics& fm) const
+    { return ToPixelsNonNeg(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }
@@ -130,23 +138,26 @@ struct Length {
 namespace EA {
 namespace XHTML {
 namespace Style {
-class HashTable {
+}}} struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned int nBuckets); };   // 0x00693230
+class VMHash {
 public:
-    ~HashTable()
+    ~VMHash()
     {
-        FreeBuckets(mpBuckets, mnBuckets);
+        FreeBuckets((void **)mpBuckets, mnBuckets);
         mnElements = 0;
         if (mnBuckets > 1)
-            FreeMem(mpBuckets);
+            operator delete[](mpBuckets);
     }
-    void FreeBuckets(void* pBuckets, unsigned int nBuckets);   // 0x00693230 (eastl DoAllocateBuckets)
+    __forceinline void FreeBuckets(void **pBuckets, unsigned int nBuckets) {
+        reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(pBuckets, nBuckets);
+    }
 
     uint32_t mField00;         // +0x00
     void* mpBuckets;           // +0x04
     unsigned int mnBuckets;    // +0x08
     unsigned int mnElements;   // +0x0c
     uint32_t pad10[4];         // +0x10
-};
+}; namespace EA { namespace XHTML { namespace Style { using ::VMHash;
 }
 }
 }
@@ -173,9 +184,9 @@ public:
     uint32_t pad37c[(0x3a8 - 0x37c) / 4];
     int mDisplay;                 // +0x3a8
     uint32_t pad3ac[(0x3bc - 0x3ac) / 4];
-    HashTable mFonts;             // +0x3bc
-    HashTable mColors;            // +0x3dc
-    HashTable mRules;             // +0x3fc
+    VMHash mFonts;             // +0x3bc
+    VMHash mColors;            // +0x3dc
+    VMHash mRules;             // +0x3fc
     uint32_t pad41c[(0x42c - 0x41c) / 4];
     int mTableAlign;              // +0x42c
     FontMetrics mFontMetrics;     // +0x430
@@ -288,6 +299,7 @@ class Block : public ContainerItem {
 public:
     void SetMargins(StackingContext& sc, Style::StyleState& style);
     void GetPickBox(PickBox* pBox);                 // 0x008e7da0
+    void SetUpBox(SizingContext& sc, Style::StyleState& style);   // 0x008eaa20
 
     bool mbOutOfFlow;                      // +0x50
     int mFloat;                            // +0x54
@@ -545,6 +557,7 @@ class RectT_s008e_6340 { public:
     T mLeft, mTop, mRight, mBottom;
     RectT_s008e_6340() {}
     RectT_s008e_6340(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+    void Offset(T x, T y) { mLeft += x; mTop += y; mRight += x; mBottom += y; }
     RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
     RectT_s008e_6340& operator=(const RectT_s008e_6340& x)
     {
@@ -595,10 +608,13 @@ enum Units_s008e_6340 { kUnitsPixels_s008e_6340 = 1, kUnitsPercentage = 9, kUnit
 namespace EA {
 namespace XHTML {
 namespace Style {
+struct LengthContext;
 struct Length_s008e_6340 {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;   // 0x008f95c0
+    float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
+    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
+    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }
@@ -764,9 +780,11 @@ public:
     float mYPos;                           // +0x55c
 
     void SetContextRectRelative(float l, float t, float r, float b);     // 0x008edeb0
+    char Flush(void* pEntry);                                            // 0x008ee010
+    void PlaceFloat(struct FloatEntry* pItem);                           // 0x008edf60
     void Fn8edd80(Style::ParagraphStyle* pOut);                          // 0x008edd80
     void Fn8edd50(const Style::ParagraphStyle& ps);                      // 0x008edd50
-    bool Fn8ee4a0(void* p);                                              // 0x008ee4a0
+    char FlushAll(void* p);                                              // 0x008ee4a0
 };
 }
 }
@@ -898,7 +916,7 @@ bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
     pc.mYPos = 0.0f;
     if (Fn8eaba0(pc, pArg))
         return true;
-    if (pc.Fn8ee4a0(pArg))
+    if (pc.FlushAll(pArg))
         return true;
     pc.Fn8edd50(saved);
     return false;
@@ -909,8 +927,8 @@ bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
 namespace EA { namespace XHTML { namespace Layout {
 void Block_s008e_6340::PlaceControls(Point2DT<float>& pos)
 {
-    RectT_s008e_6340<float> rect(pos.mX + mContentRect.mLeft, mContentRect.mTop + pos.mY,
-                      pos.mX + mContentRect.mRight, mContentRect.mBottom + pos.mY);
+    RectT_s008e_6340<float> rect(mContentRect);
+    rect.Offset(pos.mX, pos.mY);
     if (mpElement != 0) {
         if (mpElement->v18()) {
             RectT_s008e_6340<float> elementRect = rect;
@@ -1197,12 +1215,12 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
 
 // @ 0x008e7da0
 namespace EA { namespace XHTML { namespace Layout {
-void Block::GetPickBox(PickBox* pBox)
+__declspec(noinline) void Block::GetPickBox(PickBox* pBox)
 {
     pBox->mLeft = mBorderRect.mRight - mBorderRect.mLeft;
     pBox->mTop = mBorderRect.mBottom - mBorderRect.mTop;
     pBox->mRight = 0.0f;
-    pBox->mBottom = (float)floor(double(mVerticalOffset) + pBox->mTop + (double)gRoundHalf);
+    pBox->mBottom = (float)floor(double(mVerticalOffset) + pBox->mTop + (double)g_fHalf);
     pBox->mExtra = pBox->mLeft;
 }
 }}}  // namespace EA::XHTML::Layout
@@ -1210,7 +1228,6 @@ void Block::GetPickBox(PickBox* pBox)
 // ---- items of slice s008e8080 begin (stand-ins suffixed _s008e_8080) ----
 namespace EA {
 
-void FreeMem(void* p);  // 0x00f47380 ::operator delete
 
 namespace XHTML {
 namespace Style {
@@ -1231,7 +1248,7 @@ public:
         FreeBuckets(mpBuckets, mnBuckets);
         mnElements = 0;
         if (mnBuckets > 1)
-            FreeMem(mpBuckets);
+            operator delete[](mpBuckets);
     }
     void FreeBuckets(void* pBuckets, unsigned int nBuckets);   // 0x00693230
 
@@ -1244,7 +1261,6 @@ public:
 
 class Rule;
 class StyleState_s008e_8080;
-void ComputeStyle_s008e_8080(void* pElement, Rule** pRules, unsigned int nRuleCount, StyleState_s008e_8080* pStyle);  // 0x008eae80
 
 class StyleState_s008e_8080 {
 public:
@@ -1293,43 +1309,30 @@ public:
 
 namespace Layout {
 
-class Text_Typesetter_s008e_8080 {
+}}} namespace EA { namespace Text { struct TypesetterDtor { ~TypesetterDtor(); }; } }   // 0x0089c540
+class Typesetter_00977600 : public EA::Text::TypesetterDtor {
 public:
-    ~Text_Typesetter_s008e_8080();             // 0x0089c540
     int GetType();                             // 0x00897680
     uint32_t mData[0x530 / 4];
-};
+}; namespace EA { namespace XHTML { namespace Layout { using ::Typesetter_00977600;
 
-struct PickBox_s008e_8080 {
-    float mLeft, mTop, mRight, mBottom, mExtra;
-};
 
-class SizingContext_s008e_8080 {
-public:
-    SizingContext_s008e_8080(float fEnclosingWidth);   // 0x008ef870
-    void Finish();                                     // 0x008ef900
 
-    Text_Typesetter_s008e_8080 mTypesetter;            // +0x000
-    float mMaxWidth;                                   // +0x530
-    float mMinWidth;                                   // +0x534
-    float mEnclosingWidth;                             // +0x538
-};
-
-class Item_s008e_8080;
+struct FloatEntry;
 class PickEntry_s008e_8080;
 
 template <typename T>
 struct SizeT_s008e_8080 { T w, h; SizeT_s008e_8080() {} SizeT_s008e_8080(T aw, T ah) : w(aw), h(ah) {} };
 
-class PickingContext_s008e_8080 : public Text_Typesetter_s008e_8080 {
+class PickingContext_s008e_8080 : public Typesetter_00977600 {
 public:
     PickingContext_s008e_8080(const PickingContext_s008e_8080& src);  // 0x008ee2f0
     ~PickingContext_s008e_8080();                                     // 0x008e8620
-    bool Flush(PickEntry_s008e_8080* pEntry);                         // 0x008ee010
-    bool FlushAll(PickEntry_s008e_8080* pEntry);                      // 0x008ee4a0
-    void PlaceFloat(Item_s008e_8080* pItem);                          // 0x008edf60
+    __forceinline char Flush(void* pEntry) { return reinterpret_cast<PickingContext*>(this)->Flush(pEntry); }
+    __forceinline char FlushAll(void* pEntry) { return reinterpret_cast<PickingContext*>(this)->FlushAll(pEntry); }
+    __forceinline void PlaceFloat(FloatEntry* pItem) { reinterpret_cast<PickingContext*>(this)->PlaceFloat(pItem); }
     void SetContextRect(const float* rect);                           // 0x008ede40
-    void SetContextRect(Item_s008e_8080* pItem, const RectT_s008e_8af0<float>* rect);  // 0x008edd30
+    void SetContextRect(FloatEntry* pItem, const RectT_s008e_8af0<float>* rect);  // 0x008edd30
 
     float mX530;                       // +0x530
     float mY534;                       // +0x534
@@ -1349,7 +1352,7 @@ public:
 
 class PickEntry_s008e_8080 {
 public:
-    void Add(DOM::Element_s008e_8080* pElement, int nArg, unsigned int nIndex, const PickBox_s008e_8080* pBox);  // 0x008e69b0
+    void Add(DOM::Element_s008e_8080* pElement, int nArg, unsigned int nIndex, const PickBox* pBox);  // 0x008e69b0
 };
 
 struct intrusive_list_node_s008e_8080 {
@@ -1357,17 +1360,17 @@ struct intrusive_list_node_s008e_8080 {
     intrusive_list_node_s008e_8080* mpPrev;
 };
 
-class Item_s008e_8080 : public intrusive_list_node_s008e_8080 {
+struct FloatEntry : public intrusive_list_node_s008e_8080 {
 public:
     virtual void v00();                                                        // +0x00
     virtual void v04(unsigned int nColor);                                     // +0x04
-    virtual void Measure(SizingContext_s008e_8080& sc, Style::StyleState_s008e_8080& style);  // +0x08
+    virtual void Measure(SizingContext& sc, Style::StyleState_s008e_8080& style);  // +0x08
     virtual void LayoutFlow(void* ctx, Style::StyleState_s008e_8080& style);   // +0x0c
     virtual void PlaceControls(unsigned int nArg);                             // +0x10
     virtual void Render(void* ctx);                                            // +0x14
     virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);          // +0x18
     virtual void v1c();                                                        // +0x1c
-    virtual void MeasureContent(SizingContext_s008e_8080& sc, Style::StyleState_s008e_8080& style);  // +0x20
+    virtual void MeasureContent(SizingContext& sc, Style::StyleState_s008e_8080& style);  // +0x20
     virtual void v24();                                                        // +0x24
     virtual void PlaceControlsContent(unsigned int nArg);                      // +0x28
     virtual void RenderContent(void* pArg);                                    // +0x2c
@@ -1381,7 +1384,7 @@ public:
     unsigned int mSelectableIndex;      // +0x14
 };
 
-class ContainerItem_s008e_8080 : public Item_s008e_8080 {
+class ContainerItem_s008e_8080 : public FloatEntry {
 public:
     virtual void PlaceControls(unsigned int nArg);   // +0x10
 
@@ -1390,11 +1393,13 @@ public:
 
 class Block_s008e_8080 : public ContainerItem_s008e_8080 {
 public:
-    virtual void Measure(SizingContext_s008e_8080& sc, Style::StyleState_s008e_8080& style);  // +0x08
+    virtual void Measure(SizingContext& sc, Style::StyleState_s008e_8080& style);  // +0x08
     virtual void Render(void* ctx);                                            // +0x14
     virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);          // +0x18
-    void SetUpBox(SizingContext_s008e_8080& sc, Style::StyleState_s008e_8080& style);          // 0x008eaa20
-    void GetPickBox(PickBox_s008e_8080* pBox);                                                 // 0x008e7da0
+    __forceinline void SetUpBox(SizingContext& sc, Style::StyleState_s008e_8080& style) {
+        reinterpret_cast<Block*>(this)->SetUpBox(sc, reinterpret_cast<Style::StyleState&>(style));
+    }
+    __forceinline void GetPickBox(PickBox* pBox) { reinterpret_cast<Block*>(this)->GetPickBox(pBox); }
 
     DOM::Element_s008e_8080* mpElement;            // +0x20
     Style::Rule** mStyleRules;                     // +0x24
@@ -1431,7 +1436,7 @@ namespace EA { namespace XHTML { namespace Layout {
 PickingContext_s008e_8080::~PickingContext_s008e_8080()
 {
     if (mpVecBegin != 0 && mpVecBegin != mpInline)
-        FreeMem(mpVecBegin);
+        operator delete[](mpVecBegin);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -1444,7 +1449,7 @@ StyleState::~StyleState()
 
 // @ 0x008e8700
 namespace EA { namespace XHTML { namespace Layout {
-void Block_s008e_8080::Measure(SizingContext_s008e_8080& sc, Style::StyleState_s008e_8080& parentStyle)
+void Block_s008e_8080::Measure(SizingContext& sc, Style::StyleState_s008e_8080& parentStyle)
 {
     using namespace Style;
 
@@ -1452,7 +1457,7 @@ void Block_s008e_8080::Measure(SizingContext_s008e_8080& sc, Style::StyleState_s
 
     if (style.mDisplay != 0 && (mPlacement == 2 || mPlacement == 1))
     {
-        ComputeStyle_s008e_8080(mpElement, mStyleRules, mnRuleCount, &style);
+        EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, (EA::XHTML::Style::StyleState *)&style);
         style.Resolve();
         SetUpBox(sc, style);
         mFloat = style.mFloat;
@@ -1486,7 +1491,7 @@ void Block_s008e_8080::Measure(SizingContext_s008e_8080& sc, Style::StyleState_s
 namespace EA { namespace XHTML { namespace Layout {
 bool Block_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry)
 {
-    PickBox_s008e_8080 rect;
+    PickBox rect;
 
     switch (mPlacement)
     {
@@ -1499,7 +1504,7 @@ bool Block_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080
                 return true;
         }
         GetPickBox(&rect);
-        ctx.SetContextRect((Item_s008e_8080*)this, (const RectT_s008e_8af0<float>*)&rect);
+        ctx.SetContextRect((FloatEntry*)this, (const RectT_s008e_8af0<float>*)&rect);
         break;
     case 2:
     case 3:
@@ -1522,7 +1527,7 @@ bool Block_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080
         PickingContext_s008e_8080 tmp(ctx);
         if (PickContent(tmp, pEntry))
             return true;
-        ctx.PlaceFloat((Item_s008e_8080*)this);
+        ctx.PlaceFloat((FloatEntry*)this);
         break;
     }
     case 5:

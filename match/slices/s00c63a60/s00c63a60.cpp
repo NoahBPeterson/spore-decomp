@@ -455,37 +455,66 @@ void Kin::Fn63cb0()
     }
 }
 
-// @ 0x00c63f90
-void Kin::Fn63f90()
+struct Vec3_s00c6_3f90 {
+    float x, y, z;
+    bool operator==(const Vec3_s00c6_3f90& o) const { return x == o.x && y == o.y && z == o.z; }
+    Vec3_s00c6_3f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c6_3f90 operator-(const Vec3_s00c6_3f90& o) const { return Vec3_s00c6_3f90(x - o.x, y - o.y, z - o.z); }
+};
+static inline Vec3_s00c6_3f90 operator*(float s, const Vec3_s00c6_3f90& v) { return Vec3_s00c6_3f90(s * v.x, s * v.y, s * v.z); }
+static inline Vec3_s00c6_3f90 Normalize_s00c6_3f90(const Vec3_s00c6_3f90& v)
 {
-    char* self = (char*)this;
-    float* p = (float*)((VObj*)(self + 0x34))->v2c();
-    float* r;
-    if (*(float*)(self + 0x118) == p[0] && *(float*)(self + 0x11c) == p[1]
-        && *(float*)(self + 0x120) == p[2]) {
-        float dst[4];
-        r = (float*)PlanetModel()->BuildSurfaceOrientation(
-                dst, ((VObj*)(self + 0x34))->v2c());
+    float square = v.x * v.x;
+    square += v.y * v.y;
+    square += v.z * v.z;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return inverse * v;
+}
+struct Quaternion_s00c6_3f90 {
+    float x, y, z, w;
+};
+struct PlanetModel_s00c6_3f90 {
+    Quaternion_s00c6_3f90 GetOrientation(const Vec3_s00c6_3f90& position);                               // 0x00b7f190
+    Quaternion_s00c6_3f90 GetOrientation(const Vec3_s00c6_3f90& position, const Vec3_s00c6_3f90& direction);          // 0x00b7f250
+};
+PlanetModel_s00c6_3f90* GetPlanetModel_s00c6_3f90();                            // 0x00b3d350
+struct SpatialObject_s00c6_3f90 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00c6_3f90& GetPosition();                            // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void SetOrientation(const Quaternion_s00c6_3f90& orientation);      // +0x3c
+};
+struct Walker_s00c6_3f90 {
+    char pad000[0x34];
+    SpatialObject_s00c6_3f90 mSpatial;                                  // +0x34
+    char pad038[0x118 - 0x38];
+    Vec3_s00c6_3f90 mTarget;                                                 // +0x118
+    void FaceTarget();
+};
+
+// @ 0x00c63f90
+void Walker_s00c6_3f90::FaceTarget()
+{
+    Quaternion_s00c6_3f90 orientation;
+    if (!(mTarget == mSpatial.GetPosition())) {
+        const Vec3_s00c6_3f90 direction = Normalize_s00c6_3f90(mTarget - mSpatial.GetPosition());
+        orientation = GetPlanetModel_s00c6_3f90()->GetOrientation(mSpatial.GetPosition(), direction);
     } else {
-        float* q = (float*)((VObj*)(self + 0x34))->v2c();
-        float dx = *(float*)(self + 0x118) - q[0];
-        float dy = *(float*)(self + 0x11c) - q[1];
-        float dz = *(float*)(self + 0x120) - q[2];
-        float k = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz + 1e-8f));
-        float dir[3];
-        dir[0] = k * dx;
-        dir[1] = k * dy;
-        dir[2] = k * dz;
-        float dst2[4];
-        r = (float*)PlanetModel()->BuildSurfaceOrientation2(
-                dst2, ((VObjDir*)(self + 0x34))->v2c(dir));
+        orientation = GetPlanetModel_s00c6_3f90()->GetOrientation(mSpatial.GetPosition());
     }
-    float quat[4];
-    quat[0] = r[0];
-    quat[1] = r[1];
-    quat[2] = r[2];
-    quat[3] = r[3];
-    ((VObj*)(self + 0x34))->v3c(quat);
+    mSpatial.SetOrientation(orientation);
 }
 // @ 0x00c640e0  (complete, near miss: result stores are interleaved)
 struct Vec3f { float x, y, z; };

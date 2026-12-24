@@ -5,3 +5,4 @@
 016e15c0 gToolKeyZoo
 016e1734 gToolKeyPortal
 016e12cc gDefaultToolVector
+015b8850 gSpaceToolDataSerializer

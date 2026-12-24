@@ -12,8 +12,8 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?FindLastNotOf@Pollen@SP@@YAPBDPBD000@Z  0061dfa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?ProcessFile@PaintSystem@Pollen@SP@@QAE_NPAUFileArg@23@@Z  0061eac0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?StartJob@cFeedManager@@QAE_NXZ  0061f9f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent@cPollinatorJobHost@Pollen@SP@@QAE_NPAXPAUPollEvent@23@@Z  0061fdb0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent4@cPollinatorJobHost@Pollen@SP@@QAE_NPAX00PAUPollEvent@23@@Z  0061fee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent@cPollinatorJobHost@Pollen@SP@@QAE_NPAXPAUVariant@EA@@@Z  0061fdb0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent4@cPollinatorJobHost@Pollen@SP@@QAE_NPAX00PAUVariant@EA@@@Z  0061fee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?TrimRight@String8@Pollen@SP@@QAEXXZ  0061ec30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ??0PaintSystemImpl_0061e4a0@Pollen@SP@@QAE@XZ  0061e4a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?OnPoll@cFeedManager@@QAEXPAX@Z  0061f3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,3 +24,5 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?ReleaseStream@cSubHolder@mig_00614f20@@QAEXXZ  00615bb0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Init@cAssetCache@mig_00614050@@QAEXPAUcPollinator_s0061_4050@2@@Z  006145d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?GetSupportedTypes@cPropertyListFactory@mig_00612270@@UBEHPAII@Z  00612a20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?TrimLeft@String8@Pollen@SP@@QAEXXZ  0061eba0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?HandleMessage@cAssetCache@mig_00614050@@QAE_NIPAX@Z  006146c0  /O2 /MD /Gy /TP /Isrc/game/include

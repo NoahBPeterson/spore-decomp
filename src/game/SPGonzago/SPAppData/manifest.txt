@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPAppData.cpp  ?Matrix3FromEulerXYZ@SP@@YAPAUMatrix33_s005f_4310@1@PAU21@PBX@Z  005f4e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?find@IntRbTree@@QAE?AUIntRbIter@@PBH@Z  00e39fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAppData.cpp  ??0cTypeDef_s00e4_9a40@SP@@QAE@PBDPAUcFieldDef_s00e4_9a40@@IIIIPAX222@Z  00e4a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ??0cTypeDef@SP@@QAE@PBDPAUcFieldDef@1@HHHHP6AXXZP6AXPAX@Z44@Z  00e4a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4a860@cRefHolder@@QAEPAXH@Z  00e4a860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4a8a0@@YAHH@Z  00e4a8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4a910@@YA_NH@Z  00e4a910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,3 +28,8 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4b9e0@@YGPBDH@Z  00e4b9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sFileInfo@@YAXPAUsFileInfoData@@PB_W1@Z  00e4b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sCellResourceCompileAll@@YAXPB_WPAX@Z  00e4c440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?ReadRecords@cFieldWalker@@QAEXPAUIRecStream@@PADPAUcTypeDef@@@Z  00e4ae80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?SP_sFormatCatalogLine@@YAXPB_WH@Z  00e4b470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?SP_sFileChange@@YAXPB_WIIII@Z  00e4b5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?SP_sAppDataCompile@@YA_NPAXPBUsFileInfoData@@@Z  00e4c060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?SP_sParseField@@YAXPAUFieldDefFull@@PAX1@Z  00e4c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

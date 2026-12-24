@@ -10,9 +10,13 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13f2150[];                     // 0x013f2150 "EASTL"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void operator delete[](void*);  // 0x00f47380
-void __cdecl operator_delete__(void*) throw();   // 0x00f47380
 typedef unsigned int u32;
+struct BasicString;
 namespace EA { namespace Internet {
 struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
     unsigned int GetPort();  // 0x0094a4a0
@@ -21,6 +25,8 @@ struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
     bool FUN_0094bb50(char*, char*);  // 0x0094bb50
 };
 struct URL {  // defined in UTFSpore_Win32/URL.cpp: static member carrying 0x0094ba30
+    static bool ConvertPathToEncodedForm(char const* path, BasicString& out, char const* safe);  // 0x0094b610
+    int Fn94baa0();  // 0x0094baa0
     static bool IsURLRelative(const char* url);  // 0x0094ba30
 };
 namespace SP {  // AtomicRef defined in SPEditors/SPPollinator.cpp: destructor carries 0x0060d210
@@ -37,14 +43,11 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 #pragma intrinsic(strlen)
 
 // Retail globals and external helpers (address in comment)
-extern "C" char gEmptyString16[];                                   // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
 extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
 extern "C" char gHTTPClientExVtbl[];                                // 0x0143f240
 extern "C" char gHTTPClientExVtbl2[];                               // 0x0143f23c
-extern "C" char gHTTPClientDtorVtbl[];                              // 0x013eb938
-extern "C" char kEastlAllocFile[];                                    // 0x013ebb38 ("Simulator")
 extern "C" char gAllocatorFile[] = "EASTL";                                   // 0x013f2150
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
@@ -57,7 +60,6 @@ extern "C" __declspec(dllimport) char* __cdecl _ultoa(unsigned long value, char*
 
 extern "C" void* SSLSetManager();                                   // 0x0094f0d0
 extern "C" void* SocketsGetManager();                               // 0x0094cd40
-extern "C" void* MemMoveImpl(void*, const void*, unsigned int);     // 0x011e0744
 extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d340
 namespace EA { namespace Internet {
 const char* HTTPMethodToString(HTTPMethod method);                   // 0x00941bc0 (C++ linkage, defined in HTTPBase.cpp)
@@ -67,9 +69,6 @@ extern "C" void __fastcall StrDtor(void* s);                          // 0x00530
 
 // Helpers shared with the s00943f60 slice (addresses are retail relocations).
 extern "C" void __cdecl Mutex_ctor(EA::Thread::Mutex* m, const void* params, bool lock); // 0x009222a0
-extern "C" void __cdecl Mutex_dtor(EA::Thread::Mutex* m);                                 // 0x00922130
-extern "C" void __cdecl FUN_0094cf40(void* p);                                          // 0x0094cf40
-extern "C" void __cdecl FUN_0094d230(void* p);                                          // 0x0094d230
 typedef void (__thiscall *ClientHelperThis)(void*);
 
 extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
@@ -94,6 +93,54 @@ static __forceinline const char* CharStrEnd(const char* p) {
     return e;
 }
 
+namespace SP { namespace Pollen {
+struct FixedString8 { void set_capacity(unsigned int n); };          // 0x0061c280
+struct String8 { String8* erase(unsigned int pos, unsigned int n); };  // 0x0061e200
+}}
+struct BasicString { BasicString* assign(char const* first, char const* last); };  // 0x00454cb0
+struct cString8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAlloc;
+    void RangeInitialize(int n);   // 0x00475ab0
+};
+struct NameLookupResolve {
+    NameLookupResolve();                  // 0x0094d230
+    ~NameLookupResolve();                 // 0x0094cf40
+    unsigned Resolve(const char* name);   // 0x0094d270
+};
+namespace EA { namespace Internet {
+struct String_00944250 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static unsigned int max_alt(unsigned int a, unsigned int b) { return Max(a, b); }
+    static const unsigned int& Max(const unsigned int& a, const unsigned int& b) { return a < b ? b : a; }
+    static unsigned int GetNewCapacity(unsigned int capacity) { return capacity > 8 ? 2 * capacity : 8; }
+    void reserve(unsigned int n)
+    {
+        n = Max(n, (unsigned int)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned int)(mpCapacity - mpBegin))
+            reinterpret_cast<SP::Pollen::FixedString8*>(this)->set_capacity(n + 1);
+    }
+    __declspec(noinline) void push_back(char c);
+};
+}}
+struct FixedString512 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mPad0c;
+    char* mpSelf;
+    char  mBuffer[0x200];
+    void push_back(char c);                            // 0x00944250
+    FixedString512 &append(char const *first, char const *last);  // 0x0060a150
+    FixedString512 &assign(char const *first, char const *last);  // 0x0060a2c0
+    void DeallocateSelf();                             // 0x00919a40
+};
+
 namespace eastl {
 
 struct String8 {
@@ -104,12 +151,12 @@ struct String8 {
     char* mpPool;
 
     void assign(const char* first, const char* last);               // 0x00454cb0
-    String8& assignRange(const char* first, const char* last);      // 0x00942e50
+    __declspec(noinline) String8& assignRange(const char* first, const char* last);  // 0x00942e50
     void append(const char* first, const char* last);               // 0x00455d60
     void appendFixed(const char* first, const char* last);          // 0x0060a150
 
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, kEastlAllocFile, 0xd1));
+        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, g_13f2150, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
@@ -120,7 +167,7 @@ struct String8 {
             operator delete[](mpBegin);
     }
     static char* CopyRange(const char* first, const char* last, char* dst) {
-        MemMoveImpl(dst, first, static_cast<unsigned>(last - first));
+        memcpy(dst, first, static_cast<unsigned>(last - first));
         return dst + (last - first);
     }
     static unsigned GrowCapacity(unsigned capacity) {
@@ -144,10 +191,10 @@ struct RawString8 {
             mpEnd = mpBegin;
         }
     }
-    void Assign(const char* first, const char* last);               // 0x00454cb0
+    BasicString *Assign(char const *first, char const *last);       // 0x00454cb0
     void assign(const char* s);                                     // 0x00943570
-    void assignRange(const char* first, const char* last);          // 0x00942e50
-    void append(const char* first, const char* last);               // 0x0060a150
+    __forceinline void assignRange(const char* first, const char* last) { ((String8*)this)->assignRange(first, last); }
+    __forceinline void append(const char* first, const char* last) { ((::FixedString512*)this)->append(first, last); }
 };
 
 struct TempServerString {
@@ -160,14 +207,14 @@ struct TempServerString {
         unsigned n = static_cast<unsigned>(last - first);
         unsigned n1 = n + 1;
         if (n1 > 1) {
-            mpBegin = static_cast<char*>(operator new(n1, kEastlAllocFile, 0, 0, gAllocatorFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new(n1, g_13f2150, 0, 0, gAllocatorFile, 0xd1));
             mpCapacity = n1 + mpBegin;
         } else {
-            mpBegin = gEmptyString16;
+            mpBegin = ((char*)gEmptyString16);
             mpCapacity = g_1667bad;
         }
         char* ptr = mpBegin;
-        MemMoveImpl(ptr, first, n);
+        memcpy(ptr, first, n);
         mpEnd = ptr + (last - first);
         *mpEnd = 0;
     }
@@ -218,12 +265,12 @@ struct FixedString {
         if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
             operator delete[](b);
     }
-    void assign(const char* first, const char* last);               // 0x0060a2c0
-    void append(const char* first, const char* last);               // 0x0060a150
-    void append(char c);                                            // 0x00944250
+    __forceinline void assign(const char* first, const char* last) { ((::FixedString512*)this)->assign(first, last); }
+    __forceinline void append(const char* first, const char* last) { ((::FixedString512*)this)->append(first, last); }
+    __forceinline void append(char c) { ((EA::Internet::String_00944250*)this)->push_back(c); }
     void Append(const char* s) { append(s, CharStrEnd(s)); }
-    void assignRange(const char* first, const char* last);          // 0x00942e50
-    FixedString* assign(const char* s);                             // 0x00943570
+    __forceinline void assignRange(const char* first, const char* last) { ((String8*)this)->assignRange(first, last); }
+    __declspec(noinline) FixedString* assign(const char* s);        // 0x00943570
     __forceinline FixedString* assignInline(const char* s) {
         if (mpBegin != s) {
             if (mpBegin != mpEnd) {
@@ -252,8 +299,8 @@ struct RequestHostString : FixedString<0x40> {
 
 struct EmptyString8 : RawString8 {
     EmptyString8() {
-        mpBegin = gEmptyString16;
-        mpEnd = gEmptyString16;
+        mpBegin = ((char*)gEmptyString16);
+        mpEnd = ((char*)gEmptyString16);
         mpCapacity = g_1667bad;
     }
     void Destroy() {
@@ -433,7 +480,7 @@ struct HeaderVector {
     bool FindHeader(const char* name, void* out, int index);        // 0x00942050
     bool FindHeaderByField(int field, void* out, int index);        // 0x009420e0
     void AddHeaderPtr(int field, const void* v);                    // 0x00944d50
-    void AddHeaderStr(int field, const char* v);                    // 0x00944db0
+    void AddHeaderStr(int field, const char* v);                    // 0x00944db0, forwards below
     void SetHeaderId(const char* field, int id);                    // 0x00944a30
     void AddNode();                                                 // 0x00944af0
 };
@@ -457,6 +504,9 @@ struct RetailHTTPResponse {
     bool Clear();                                   // 0x00944bd0
 };
 
+namespace EA { namespace Internet {
+struct RetailURL { void SetURL(char const* url, bool force); };   // 0x0094a6a0, URL.cpp
+} }
 // Retail URL is 0x2c4 bytes (differs from dev URL.h's 0xb0-byte layout).
 struct RetailURL {
     char mData[0x90];
@@ -464,7 +514,7 @@ struct RetailURL {
     eastl::FixedString<0x40> msURL;                                 // +0xb0 (HTTPRequest +0xe0)
     char mComponents[0x2c4 - 0xb0 - sizeof(eastl::FixedString<0x40>)];
 
-    void SetURL(const char* url, int force);                        // 0x0094a6a0
+    __forceinline void SetURL(char const *url, bool force) { reinterpret_cast<EA::Internet::RetailURL*>(this)->SetURL(url, force); }
     eastl::RawString8* GetPart(int which);                          // 0x0094baf0
     int GetScheme();                                                // 0x0094baa0
     void* GetAccessor();                                            // 0x0097e850
@@ -489,14 +539,14 @@ struct RetailHTTPRequest {
 
     void* ctor();                                   // 0x009442e0
     void SetMethod(int method);                     // 0x009438c0
-    void SetURL(const char* url);                   // 0x00942f70
+    __declspec(noinline) void SetURL(const char* url);  // 0x00942f70
     void SetResponseBodyStream(EA::IO::IStream* s); // 0x00615c10
     void SetRequestBodyStream(EA::IO::IStream* s);  // 0x00615bd0
     static bool CreateHTTPPostRequest(const char* url, void* body, EA::IO::IStream* outStream, RetailHTTPRequest** out); // 0x00945b20
 };
 
 struct SSLManagerProxy {
-    int __thiscall GetScheme();                                     // 0x0094baa0
+    __forceinline int GetScheme() { return reinterpret_cast<URL*>(this)->Fn94baa0(); }
 };
 
 struct SocketManagerProxy {
@@ -670,17 +720,19 @@ struct CellHolder {
 };
 
 struct RetailWorkerThreadInfo;
+struct ThreadParameters_s00922500;
+void __fastcall FUN_00922e10(void** p);                 // 0x00922e10
 struct RetailThread {
     void* mpData;
     RetailThread* Init();                           // 0x00743b50
-    void CopyFrom(const RetailThread* o);           // 0x00922c20
-    void Release();                                 // 0x00922e10
-    int WaitForEnd(const unsigned* timeout, int* status); // 0x00922940
-    void Begin(unsigned (*fn)(RetailWorkerThreadInfo*), RetailWorkerThreadInfo* arg, int, int prio); // 0x00922f30
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    RetailThread* CopyFrom(void** o);               // 0x00922c20
+    __forceinline void Release() { FUN_00922e10(&mpData); }
+    Status WaitForEnd(const unsigned& timeout, int* status); // 0x00922940
+    void* Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* prio); // 0x00922f30
 };
 
-int GetThreadPriorityDefault();                     // 0x00922920
-void __cdecl ThreadSleep(const void* t);            // EA::Thread::ThreadSleep
+unsigned int GetDefaultAffinity();                     // 0x00922920
 
 struct RetailWorkerThreadInfo {
     EA::Internet::HTTPClient* mpOwner;              // +0x00
@@ -754,10 +806,11 @@ bool HTTPClientImpl::AllocBuffer()
 }
 
 // @ 0x00941f90
-bool __stdcall HTTPClientAllocateSocket(int obj, void** out)
+bool HTTPClientImpl::AllocateSocket(RetailURL* url, StreamSocketProxy** ppSocket)
 {
+    void** out = reinterpret_cast<void**>(ppSocket);
     *out = 0;
-    if (reinterpret_cast<SSLManagerProxy*>(obj)->GetScheme() == 3) {
+    if (reinterpret_cast<SSLManagerProxy*>(url)->GetScheme() == 3) {
         void* mgr = SSLSetManager();
         if (mgr != 0) {
             void* sock = reinterpret_cast<EA::SSL::SSLManager*>(mgr)->CreateStreamSSLSocket();
@@ -788,7 +841,7 @@ bool __stdcall HTTPClientAllocateSocket(int obj, void** out)
 
 // @ 0x00942010
 // Byte-exact member spelling; the lifted copy is match/slices/s00942010/s00942010.cpp.
-extern "C" int __cdecl FUN_00941bb0(...);  // 0x00941bb0 (GetTime64, low 32 bits used)
+extern "C" __int64 GetTime64() throw(...);  // 0x00941bb0 (low 32 bits used)
 bool HTTPClientImpl::CheckTimeout(RetailJob* job, int* timeout)
 {
     int t1001;
@@ -800,7 +853,7 @@ bool HTTPClientImpl::CheckTimeout(RetailJob* job, int* timeout)
     int t1011;
     t1001 = (int)((int)(job));
     if ((int)*(int*)((char*)(t1001) + 12) > (int)0) {
-        t1005 = (int)FUN_00941bb0();
+        t1005 = (int)GetTime64();
         if (t1005 > (int)*(int*)((char*)(t1001) + 12)) {
             t1006 = true;
             return (bool)(t1006);
@@ -1330,10 +1383,6 @@ void EA::Internet::HTTPClient::SetUserAgent(char const * p)
     }
 }
 
-struct NameLookupResolve {
-    unsigned Resolve(const char* name);  // 0x0094d270
-};
-
 static inline void AssignServer(eastl::RawString8& d, const eastl::TempServerString& s) {
     if (reinterpret_cast<const eastl::RawString8*>(&s) != &d)
         d.Assign(s.mpBegin, s.mpEnd);
@@ -1627,7 +1676,7 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     EA::Thread::Mutex* mutex = MutexPtr();
     mutex->Lock(kTimeoutForever);
     if (bWait && mpWorkerThreadInfo) {
-        thread.CopyFrom(&WorkerInfo()->mThread);
+        thread.CopyFrom(&WorkerInfo()->mThread.mpData);
         haveThread = true;
     }
     JobNode* head = JobListHead();
@@ -1658,11 +1707,11 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     if (haveThread) {
         if (timeout) {
             unsigned deadline = GetThreadTime() + timeout;
-            bool ok = thread.WaitForEnd(&deadline, 0) == 2;
+            bool ok = thread.WaitForEnd(deadline, 0) == RetailThread::kStatusComplete;
             thread.Release();
             return ok;
         }
-        bool ok = thread.WaitForEnd(&kTimeoutForever, 0) == 2;
+        bool ok = thread.WaitForEnd(kTimeoutForever, 0) == RetailThread::kStatusComplete;
         thread.Release();
         return ok;
     }
@@ -1711,7 +1760,7 @@ int HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
         mpReadBuffer[n] = 0;
     else
         mpReadBuffer[mnReadBufferSize - 1] = 0;
-    resp->msStatusMessage.assign(mpReadBuffer + 0xd);
+    reinterpret_cast<eastl::FixedString<0x40>&>(resp->msStatusMessage).assign(mpReadBuffer + 0xd);
     if (mnReadBufferSize == static_cast<unsigned>(n)) {
         int r;
         do {
@@ -1875,7 +1924,7 @@ void eastl::String8::RangeInitialize(unsigned n)
     unsigned cap = n - 1;
     if (cap < 8)
         cap = 8;
-    mpBegin = static_cast<char*>(operator new(cap + 1, kEastlAllocFile, 0, 0, gAllocatorFile, 0xd1));
+    mpBegin = static_cast<char*>(operator new(cap + 1, g_13f2150, 0, 0, gAllocatorFile, 0xd1));
     mpEnd = mpBegin;
     mpCapacity = mpBegin + cap;
 }
@@ -1883,23 +1932,6 @@ void eastl::String8::RangeInitialize(unsigned n)
 // Declarations the functions below use (from _at_00943f60_b.cpp).
 namespace EA {
 namespace Internet {
-struct String_00944250 {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    int mAllocator;
-    static unsigned int max_alt(unsigned int a, unsigned int b) { return Max(a, b); }
-    static const unsigned int& Max(const unsigned int& a, const unsigned int& b) { return a < b ? b : a; }
-    static unsigned int GetNewCapacity(unsigned int capacity) { return capacity > 8 ? 2 * capacity : 8; }
-    void set_capacity(unsigned int n);   // 0x0061c280
-    void reserve(unsigned int n)
-    {
-        n = Max(n, (unsigned int)(mpEnd - mpBegin));
-        if (n + 1 > (unsigned int)(mpCapacity - mpBegin))
-            set_capacity(n + 1);
-    }
-    void push_back(char c);
-};
 }}
 
 namespace EA {
@@ -1917,13 +1949,9 @@ void String_00944250::push_back(char c)
 // Stand-ins carried over from the s00943f60 slice; these are not header-defined classes.
 namespace EA { namespace Internet {
 
-struct CtorAgentString {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    int mAlloc;
-    void RangeInitialize(unsigned n);   // 0x00475ab0
-};
+}}
+
+namespace EA { namespace Internet {
 
 struct MutexCtor_s00943f60 {
     void Init(const void* params, bool lock);   // 0x009222a0
@@ -1939,13 +1967,13 @@ HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
 {
     char* self = reinterpret_cast<char*>(this);
     *reinterpret_cast<void**>(self + 0x00) = reinterpret_cast<void*>(0x143ef0c);
-    *reinterpret_cast<void**>(self + 0x04) = reinterpret_cast<void*>(gHTTPRequestVtbl);
+    *reinterpret_cast<void**>(self + 0x04) = gHTTPRequestVtbl;
     _InterlockedExchange(reinterpret_cast<volatile long*>(self + 0x08), 0);
-    *reinterpret_cast<void**>(self + 0x00) = reinterpret_cast<void*>(0x143f240);
-    *reinterpret_cast<void**>(self + 0x04) = reinterpret_cast<void*>(0x143f23c);
+    *reinterpret_cast<void**>(self + 0x00) = gHTTPClientExVtbl;
+    *reinterpret_cast<void**>(self + 0x04) = gHTTPClientExVtbl2;
     *reinterpret_cast<unsigned char*>(self + 0x0c) = 0;
     *reinterpret_cast<unsigned int*>(self + 0x10) = 0;
-    CtorAgentString* pAgent = reinterpret_cast<CtorAgentString*>(self + 0x14);
+    cString8* pAgent = reinterpret_cast<cString8*>(self + 0x14);
     pAgent->mpBegin = 0;
     pAgent->mpEnd = 0;
     pAgent->mpCapacity = 0;
@@ -1960,10 +1988,10 @@ HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
     *reinterpret_cast<unsigned int*>(self + 0x30) = 0;
     *reinterpret_cast<unsigned int*>(self + 0x34) = reinterpret_cast<unsigned int>(gEmptyString16);
     *reinterpret_cast<unsigned int*>(self + 0x38) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x3c) = reinterpret_cast<unsigned int>(gEmptyString16 + 2);
+    *reinterpret_cast<unsigned int*>(self + 0x3c) = reinterpret_cast<unsigned int>(gEmptyString16 + 1);
     *reinterpret_cast<unsigned int*>(self + 0x44) = reinterpret_cast<unsigned int>(gEmptyString16);
     *reinterpret_cast<unsigned int*>(self + 0x48) = reinterpret_cast<unsigned int>(gEmptyString16);
-    *reinterpret_cast<unsigned int*>(self + 0x4c) = reinterpret_cast<unsigned int>(gEmptyString16 + 2);
+    *reinterpret_cast<unsigned int*>(self + 0x4c) = reinterpret_cast<unsigned int>(gEmptyString16 + 1);
     *reinterpret_cast<unsigned int*>(self + 0x54) = 0;
     *reinterpret_cast<unsigned int*>(self + 0x58) = 0;
     reinterpret_cast<MutexCtor_s00943f60*>(self + 0x60)->Init(0, true);
@@ -1971,7 +1999,7 @@ HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
     unsigned int* pCookieSentinel = reinterpret_cast<unsigned int*>(self + 0x94);
     pCookieSentinel[0] = reinterpret_cast<unsigned int>(pCookieSentinel);
     pCookieSentinel[1] = reinterpret_cast<unsigned int>(pCookieSentinel);
-    reinterpret_cast<void(__thiscall*)(void*)>(FUN_0094d230)(self + 0xa0);
+    reinterpret_cast<NameLookupResolve*>(self + 0xa0)->NameLookupResolve::NameLookupResolve();
     *reinterpret_cast<unsigned int*>(self + 0xfc) = 0;
     *reinterpret_cast<unsigned short*>(self + 0xfa) = 0;
     *reinterpret_cast<unsigned short*>(self + 0xf8) = 2;
@@ -2043,7 +2071,7 @@ struct HeapString_s00944570 {
     char* mpEnd;
     char* mpCapacity;
     int mAllocator;
-    void Erase(unsigned int pos, unsigned int n);   // 0x0061e200
+    __forceinline void Erase(unsigned int pos, unsigned int n) { reinterpret_cast<SP::Pollen::String8*>(this)->erase(pos, n); }
     void Destroy() {
         if (static_cast<int>(mpCapacity - mpBegin) > 1 && mpBegin != 0)
             operator delete[](mpBegin);
@@ -2101,17 +2129,17 @@ struct HTTPClientEx {
 // @ 0x00944570  EA::Internet::HTTPClientEx::~HTTPClientEx
 void HTTPClientEx::Destroy()
 {
-    mpVtbl = reinterpret_cast<void*>(gHTTPClientExVtbl);
-    mpVtbl2 = reinterpret_cast<void*>(gHTTPClientExVtbl2);
+    mpVtbl = gHTTPClientExVtbl;
+    mpVtbl2 = gHTTPClientExVtbl2;
     reinterpret_cast<HTTPClientImpl*>(this)->HTTPClientImpl::Shutdown();
     if (mp150 != 0) {
         if (*reinterpret_cast<int*>(reinterpret_cast<char*>(mp150) - 4) != 0)
             operator delete[](mp150);
     }
     m114.Destroy();
-    reinterpret_cast<ClientHelperThis>(FUN_0094cf40)(reinterpret_cast<char*>(this) + 0xa0);
+    reinterpret_cast<NameLookupResolve*>(mCListA0 + 8)->~NameLookupResolve();  // +0xa0
     reinterpret_cast<ClientHelperThis>(ListDestroy)(&mCookieList);
-    reinterpret_cast<ClientHelperThis>(Mutex_dtor)(&mMutex);  // address of the 1-byte placeholder is +0x60
+    mMutex.~Mutex();
     if (mp58 != 0)
         reinterpret_cast<ClientHelperThis>((*reinterpret_cast<void***>(mp58))[2])(mp58);
     if (mp54 != 0)
@@ -2119,8 +2147,8 @@ void HTTPClientEx::Destroy()
     m44.Destroy();
     m34.Destroy();
     mAgent.Destroy();
-    mpVtbl2 = reinterpret_cast<void*>(gHTTPRequestVtbl);
-    mpVtbl = reinterpret_cast<void*>(gHTTPClientDtorVtbl);
+    mpVtbl2 = gHTTPRequestVtbl;
+    mpVtbl = vtbl_cEditorResource;
 }
 
 struct CookieJob_s00944e10 {
@@ -2133,9 +2161,6 @@ struct CookieJob_s00944e10 {
     void* mp2c;
 };
 
-struct MutexLock_s00944e10 {
-    void Lock(const void* timeout);   // 0x009221b0
-};
 
 struct CookieWorker_s00944e10 {
     int m00;
@@ -2172,7 +2197,7 @@ struct basic_string_s00944660 {
     u32 find(char c, u32 pos) const;                   // 0x00607580 (ret 8)
     void Destroy() {
         if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void Erase(u32 pos, u32 n);                        // 0x0061e200
 };
@@ -2197,7 +2222,7 @@ struct sso_string {
     void Destroy() {
         char* b = mpBegin;
         if ((int)(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
     }
     void append(const char* first, const char* last);  // 0x0060a150
     void reserve(u32 n);                               // 0x0047c600 (ret 4)
@@ -2226,38 +2251,13 @@ struct sso_string {
     void DeallocateSelf();                             // 0x00919a40
 };
 
-struct StrStub {
-    char* mpBegin;                 // +0x00
-    char* mpEnd;                   // +0x04
-    char* mpCapacity;              // +0x08
-    int   mPad0c;                  // +0x0c
-    char* mpSelf;                  // +0x10
-    char  mBuffer[0x40];           // +0x14 (total 0x54)
-
-    void init() {
-        char* b = mBuffer;
-        mpSelf = b;
-        mpEnd = b;
-        mpBegin = b;
-        mpCapacity = b + 0x40;
-        *b = 0;
-    }
-    void Destroy() {
-        char* b = mpBegin;
-        if ((int)(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
-            operator_delete__(b);
-    }
-    StrStub* assign(const char* s);   // 0x00943570
-};
-
 }  // namespace eastl
 
 typedef eastl::basic_string_s00944660<char> HeapString;
 typedef eastl::sso_string<0x200>          SsoString200;
 typedef eastl::sso_string<0x10>           SsoString10;
-typedef eastl::StrStub                    HeaderString;
+typedef ::eastl::FixedString<0x40>        HeaderString;
 
-extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out, int mode); // 0x0094b610
 
 struct URLClass {
     char mPad[0xb0];                                   // +0x000 .. +0x0af  (total 0xb0)
@@ -2308,32 +2308,20 @@ struct UTFHTTPRequest {
     void SetMethod(int method);                        // 0x009438c0
     UTFHTTPRequest* Construct();                       // 0x009442e0
     void Destroy();                                    // 0x00944380
-    void SetURL(const char* pURL);                     // 0x00942f70
+    __forceinline void SetURL(const char* pURL) { reinterpret_cast<::RetailHTTPRequest*>(this)->SetURL(pURL); }
     bool AddRequestParameter(const char* pName, const char* pValue);   // 0x00944660
     bool AddRequestParameterStr(const HeapString& name, const HeapString& value);  // 0x00944a10 (thunk)
 };
 
-extern "C" char gEmptyString16[];   // 0x01667bac
-struct ParamString_00944660 {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    int   mPad0c;
-    char* mpSelf;
-    char  mBuffer[0x200];
-    void push_back(char c);                            // 0x00944250
-    void append(const char* first, const char* last);  // 0x0060a150
-    void assign(const char* first, const char* last);  // 0x0060a2c0
-    void DeallocateSelf();                             // 0x00919a40
-};
-struct EncodedString_00944660 {
+}}  namespace EA { namespace Internet { using ::FixedString512;
+}} struct MapStr {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     int   mAllocator;
     void reserve(u32 n);                        // 0x0047c600
     void Dtor();                                       // 0x00530670
-};
+}; namespace EA { namespace Internet { using ::MapStr;
 // @ 0x00944850
 
 // @ 0x009448c0
@@ -2347,7 +2335,7 @@ bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapSt
 
 // @ 0x00944a30
 
-struct HTTPHeaders_s00944ac0 {
+struct HeaderMap {
     HeaderVec mHeaders;                                // +0x00
 
     bool RemoveHeaderEntryWorker(const char* pField, int nWhich);   // 0x00944a30
@@ -2355,10 +2343,10 @@ struct HTTPHeaders_s00944ac0 {
     bool AddHeaderEntry(const char* pValue, const char** ppValue);  // 0x00944cb0
     bool AddHeaderEntryV(const char* pValue, const char* pV2);      // 0x00944d00
     bool AddHeaderEntryField(int field, const char** ppValue);      // 0x00944d50
-    bool AddHeaderEntryFieldV(int field, const char* pV2);          // 0x00944db0
+    __declspec(noinline) bool AddHeaderEntryFieldV(int field, const char* pV2);  // 0x00944db0
 };
 // @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
-bool HTTPHeaders_s00944ac0::RemoveHeaderEntry(int field, int nWhich) {
+bool HeaderMap::RemoveHeaderEntry(int field, int nWhich) {
     const char* name = (const char*)HeaderFieldToFieldString(field);
     return RemoveHeaderEntryWorker(name, nWhich);
 }
@@ -2374,7 +2362,7 @@ bool HTTPHeaders_s00944ac0::RemoveHeaderEntry(int field, int nWhich) {
 // @ 0x00944d50
 
 // @ 0x00944db0  EA::Internet::HTTPHeaders::AddHeaderEntryFieldV (by id, nullable, ret 8)
-bool HTTPHeaders_s00944ac0::AddHeaderEntryFieldV(int field, const char* pV2) {
+bool HeaderMap::AddHeaderEntryFieldV(int field, const char* pV2) {
     const char* name = HeaderFieldToFieldString(field);
     if (name == 0 || *name == 0)
         return false;
@@ -2385,6 +2373,11 @@ bool HTTPHeaders_s00944ac0::AddHeaderEntryFieldV(int field, const char* pV2) {
     return true;
 }
 
+}}
+__forceinline void HeaderVector::AddHeaderStr(int field, const char* v) {
+    reinterpret_cast<EA::Internet::HeaderMap*>(this)->AddHeaderEntryFieldV(field, v);
+}
+namespace EA { namespace Internet {
 // @ 0x00944e10  EA::Internet::HTTPClient::AddCookie (slice spelling HTTPClientEx::AddCookie)
 bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
 {
@@ -2418,7 +2411,7 @@ bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
     void* resp = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp24;
     if (resp != 0)
         reinterpret_cast<RetailHTTPResponse*>(resp)->Clear();
-    reinterpret_cast<MutexLock_s00944e10*>(&mMutex)->Lock(&kTimeoutForever);
+    reinterpret_cast<EA::Thread::Mutex*>(&mMutex)->Lock(*(const unsigned int*)&kTimeoutForever);
     mCookieList.insertAtNext(*reinterpret_cast<Cookie40*>(pJob->mp2c));
     mMutex.Unlock();
 
@@ -2440,7 +2433,6 @@ typedef unsigned int   u32;
 
 namespace EA {
 namespace Internet {
-extern "C" char gEmptyString_00944660[];
 }}
 
 namespace EA {
@@ -2451,7 +2443,7 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
     HeapString* const url = mURL.GetString();
     if (url->mpBegin == url->mpEnd || !pName || !*pName)
         return false;
-    ParamString_00944660 s;
+    FixedString512 s;
     char* const buf = s.mBuffer;
     s.mpSelf = buf;
     s.mpEnd = buf;
@@ -2467,12 +2459,12 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
     s.append(pName, pName + strlen(pName));
     s.push_back('=');
     if (pValue && *pValue) {
-        EncodedString_00944660 encoded;
-        encoded.mpBegin = gEmptyString_00944660;
-        encoded.mpEnd = gEmptyString_00944660;
-        encoded.mpCapacity = gEmptyString_00944660 + 1;
+        MapStr encoded;
+        encoded.mpBegin = ((char*)gEmptyString16);
+        encoded.mpEnd = ((char*)gEmptyString16);
+        encoded.mpCapacity = ((char*)gEmptyString16) + 1;
         encoded.reserve(strlen(pValue) * 3);
-        if (!URL_ConvertPathToEncodedForm(pValue, &encoded, 0)) {
+        if (!::URL::ConvertPathToEncodedForm(pValue, reinterpret_cast<BasicString&>(encoded), 0)) {
             encoded.Dtor();
             s.DeallocateSelf();
             return false;
@@ -2485,7 +2477,7 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
     SetURL(s.mpBegin);
     char* const b = s.mpBegin;
     if ((int)(s.mpCapacity - b) > 1 && b != 0 && b != s.mpSelf)
-        operator_delete__(b);
+        operator delete[](b);
     return true;
 }
 }}
@@ -2735,36 +2727,32 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
 int HTTPClientImpl::DoJobFinalization(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
+    RetailHTTPRequest* req = job->Request();
+    RetailHTTPResponse* resp = job->Response();
     int code = resp->mnStatusCode;
-    int method = req->mMethod;
-
-    if (method == 1 || method == 6 || method == 7 || (method != 2 && method != 3 && method != 4 && method != 5)) {
-        job->mResult = (static_cast<unsigned>(code - 200) > 99) ? 9 : 0;
-        return 0;
-    }
-
-    if (static_cast<unsigned>(code - 200) <= 99) {
-        job->mResult = 0;
-        return 0;
-    }
-
-    if (method == 2 || method == 3) {
-        if (code <= 0x12f && RedirectJob(job))
-            return 1;
-        job->mResult = 9;
-        return 0;
-    }
-
-    if (static_cast<unsigned>(code - 300) <= 99 && method == 4) {
-        if (code <= 0x12f && RedirectJob(job))
-            return 1;
-        job->mResult = 9;
-        return 0;
-    }
-
-    job->mResult = (code == 0x191) ? 10 : 9;
+    int& method = req->mMethod;
+    if (method == 1 || method == 6 || method == 7)
+        job->mResult = ((unsigned)(code - 200) > 99) ? 9 : 0;
+    else if (method == 2 || method == 3) {
+        if ((unsigned)(code - 200) <= 99)
+            job->mResult = 0;
+        else if ((unsigned)(code - 300) <= 99) {
+            if (code <= 0x12f && RedirectJob(job))
+                return 1;
+            job->mResult = 9;
+        } else
+            job->mResult = (code == 0x191) ? 10 : 9;
+    } else if (method == 4 || method == 5) {
+        if ((unsigned)(code - 200) <= 99)
+            job->mResult = 0;
+        else if ((unsigned)(code - 300) <= 99 && method == 4) {
+            if (code <= 0x12f && RedirectJob(job))
+                return 1;
+            job->mResult = 9;
+        } else
+            job->mResult = (code == 0x191) ? 10 : 9;
+    } else
+        job->mResult = ((unsigned)(code - 200) > 99) ? 9 : 0;
     return 0;
 }
 
@@ -2804,8 +2792,8 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     req->mRequestHeaders.AddHeaderStr(0x26, buf);
 
     eastl::RawString8 s;
-    s.mpBegin = gEmptyString16;
-    s.mpEnd = gEmptyString16;
+    s.mpBegin = ((char*)gEmptyString16);
+    s.mpEnd = ((char*)gEmptyString16);
     s.mpCapacity = g_1667bad;
 
     if (bodyStream->GetContentType(&s)) {
@@ -2903,7 +2891,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     while (!info->mbShouldQuit) {
         pMutex->Unlock();
         if (info->mnShouldPauseCount > 0) {
-            ThreadSleep(&kSleepTime);
+            EA::Thread::ThreadSleep(*(const unsigned int*)&kSleepTime);
         } else {
         pMutex->Lock(kTimeoutForever);
         JobNode* head = reinterpret_cast<JobNode*>(&mJobList);
@@ -2970,7 +2958,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
         {
             eastl::FixedString<0x40>* src = &job.Request()->mSource.msURL;
             eastl::FixedString<0x200>* dst = &job.Response()->msOriginalSource;
-            if (reinterpret_cast<void*>(dst) != reinterpret_cast<void*>(src)) {
+            if (reinterpret_cast<void*>(dst) != src) {
                 if (dst->mpBegin != dst->mpEnd) {
                     *dst->mpBegin = 0;
                     dst->mpEnd = dst->mpBegin;
@@ -3204,7 +3192,7 @@ void HTTPClientImpl::CreateWorkerThreadIfNeeded()
         WorkerInfo()->mbCreated = true;
         AddRef();
         RetailWorkerThreadInfo* info = WorkerInfo();
-        info->mThread.Begin(StaticWorkerThreadFunction, info, 0, GetThreadPriorityDefault());
+        info->mThread.Start((void*)StaticWorkerThreadFunction, info, 0, (void*)GetDefaultAffinity());
     }
     mutex->Unlock();
 }

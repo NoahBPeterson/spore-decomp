@@ -11,7 +11,7 @@
 009a37a0  0  migrate: byte-exact row ?FUN_009a37a0@@YAHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a37e0  0  migrate: byte-exact row ?FUN_009a37e0@@YAHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3820  0  migrate: byte-exact row ?f@S9a3820@@QAEPAHPAHPAI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved as RbNode9a2c90/RbTree9a2c90 to avoid a name clash with s009a9600's templates, not re-verified
-009a3890  0  migrate: byte-exact row ?f@S9a3890@@QAEPAXPAH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3890  0  migrate: byte-exact row ?DoCreateNode@AnimTree@@QAEPAUAnimNode@@ABUAnimKey@@@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a38f0  0  migrate: byte-exact row _FUN_009a38f0 lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3a10  0  migrate: byte-exact row ?f@S9a3a10@@QAEXPAHHPAID@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3b10  0  migrate: byte-exact row ?DoInsertValue@AnimTree@@QAE?AUInsertResult@1@ABUAnimKey@@UAnimUnique@@@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified

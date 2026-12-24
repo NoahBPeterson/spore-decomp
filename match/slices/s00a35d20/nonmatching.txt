@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a367a0  465  EA::Audio::PrimitiveAggregate::CalculateAggregate: complete aggregation (min/max/product/average/last/first selected by mode key); mode dispatch and frame differ (428 vs 492 bytes, raw masked diff 465); difftest WEAK (400 valid, 21.8% coverage)

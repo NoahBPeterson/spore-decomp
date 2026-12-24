@@ -17,9 +17,8 @@ extern "C" char g_14869bc[];
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 class cCity;
-struct cSPVector3_s00b2_5c30;
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
-    cCity* GetPlayerCityAtPosition(cSPVector3_s00b2_5c30 const&);  // 0x00b262c0
+    cCity* GetPlayerCityAtPosition(const Vector3* volatile position);  // 0x00b262c0
 };
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
@@ -32,8 +31,12 @@ typedef unsigned int       u32;
 struct cGameNounManager_s00e8_ffa0 {
     char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
 };
-namespace SP {
-class cSpatialObjectView {
+class cSpatialObjectView_s00e9_2ca0 {  // defined in SPGonzago/SPSpatialObjectView.cpp
+public:
+    void HandleSimulationUpdate(int a, int b);   // 0x00e92ca0
+};
+namespace Simulator {
+class cSpatialObjectView : public cSpatialObjectView_s00e9_2ca0 {
 public:
     void** mVTable;                    // +0x00
     void*  mpPrev;                     // +0x04
@@ -52,12 +55,10 @@ public:
     u8     mPad33;                     // +0x33
 
     cSpatialObjectView();              // 0x00e92af0
-    void BaseCtor();                   // 0x00e92af0
-    void HandleSimulationUpdate(int a, int b);   // 0x00e92ca0
 };
 }
 namespace SP {
-class cPlaceholderColonyEditorCursorAttachment : public cSpatialObjectView {
+class cPlaceholderColonyEditorCursorAttachment : public Simulator::cSpatialObjectView {
 public:
     __declspec(noinline) void* Construct();
     cPlaceholderColonyEditorCursorAttachment* MakeView(void* gameData);
@@ -65,12 +66,12 @@ public:
 };
 }
 namespace SP {
-class cToolObject : public cSpatialObjectView {
+class cToolObject : public Simulator::cSpatialObjectView {
 public:
     cToolObject();
 };
 }
-using SP::cSpatialObjectView;
+using Simulator::cSpatialObjectView;
 using SP::cPlaceholderColonyEditorCursorAttachment;
 using SP::cToolObject;
 struct cPlaceholderModel {
@@ -110,38 +111,41 @@ struct cIVisualEffect
     virtual void Stop(int);        // +0x0c
 };
 struct cCreature;
-struct cEffectsViewBase
+struct __declspec(novtable) cEffectsViewBase
 {
-    cEffectsViewBase();            // 0x00e92af0
-    virtual void bv0();
-    virtual void bv1();
-    virtual void bv2();
-    virtual void bv3();
-    virtual void bv4();
-    virtual void bv5();
-    virtual void bv6();
-    virtual void bv7();
-    virtual void bv8();
-    virtual void bv9();
-    virtual void bv10();
+    __forceinline cEffectsViewBase()
+    {
+        ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::cSpatialObjectView();
+    }
+    virtual void bv0() = 0;
+    virtual void bv1() = 0;
+    virtual void bv2() = 0;
+    virtual void bv3() = 0;
+    virtual void bv4() = 0;
+    virtual void bv5() = 0;
+    virtual void bv6() = 0;
+    virtual void bv7() = 0;
+    virtual void bv8() = 0;
+    virtual void bv9() = 0;
+    virtual void bv10() = 0;
     char mPad04[0x34 - 4];
 };
-class cCreatureCameraEffects : public cEffectsViewBase
+class cGfx_e972e0 : public cEffectsViewBase
 {
 public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual void* GetModel();                   // +0x2c
-    virtual void  OnImpostorAdded(void*, void*);  // +0x30
+virtual void v0() = 0;
+virtual void v1() = 0;
+virtual void v2() = 0;
+virtual void v3() = 0;
+virtual void v4() = 0;
+virtual void v5() = 0;
+virtual void v6() = 0;
+virtual void v7() = 0;
+virtual void v8() = 0;
+virtual void v9() = 0;
+    virtual void v10() = 0;
+    virtual void* GetModel() = 0;                   // +0x2c
+    virtual void  OnImpostorAdded(void*, void*) = 0;  // +0x30
 
     cCreature*    mpCreature;      // +0x34
     EffectList    mEffectsA;       // +0x38
@@ -149,7 +153,7 @@ virtual void v9();
     RefPtr        mSelectedEffect; // +0x60
     RefPtr        mHiddenEffect;   // +0x64
 
-    cCreatureCameraEffects();
+    cGfx_e972e0();
     void ClearEffects(EffectList* list);
     void AddModelGroupImpostors();      // 0x00e97350
     void UpdateSelectionEffect();       // 0x00e978e0
@@ -183,7 +187,7 @@ struct ColonyCursorKey_e90b50 {
 };
 __declspec(noinline) void* SP::cPlaceholderColonyEditorCursorAttachment::Construct()
 {
-    BaseCtor();
+    this->cSpatialObjectView::cSpatialObjectView();
     Vector3 c = { 0.0f, 1.0f, 0.0f };
     mColor = c;
     mVTable = (void**)g_1486934;
@@ -223,7 +227,7 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
     (void)VCall0(this, 0x2c);
     cGameNounManager_s00e8_ffa0* mgr = (cGameNounManager_s00e8_ffa0*)SP::NounManager();
     cPlaceholderModel* model = (cPlaceholderModel*)VCall0(this, 0x2c);
-    void* noun = ((::cGameNounManager_s00b2_5c30*)mgr)->GetPlayerCityAtPosition((*(cSPVector3_s00b2_5c30 const*)(&model->mKey)));
+    void* noun = ((::cGameNounManager_s00b2_5c30*)mgr)->GetPlayerCityAtPosition((const Vector3*)(&model->mKey));
     Vector3 c;
     if (noun) {
         c.x = 0.0f;
@@ -254,7 +258,7 @@ bool IsIdInRange(uint64_t v)
 }
 
 // @ 0x00e972e0
-cCreatureCameraEffects::cCreatureCameraEffects()
+cGfx_e972e0::cGfx_e972e0()
 : mpCreature(0)
 {
 }

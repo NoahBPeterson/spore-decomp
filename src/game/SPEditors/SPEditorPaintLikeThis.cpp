@@ -36,6 +36,11 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/UTFWin/AllocAligned.h"
+namespace SP { cIPropertyManager* PropertyManager(); }
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
+struct TokenTranslator; extern TokenTranslator* gEditorTokenTranslator;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -162,7 +167,7 @@ class IWinProc_s005c_0c00;
 }
 namespace EA {
 namespace UTFWin {
-class IWindow_s005c_0c00 {
+class IWindow_s005e_e480 {
  public:
   virtual int AddRef();
   virtual int Release();
@@ -189,14 +194,14 @@ class IWinProc_s005c_0c00 {
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4)
-  virtual bool HandleUIMessage(IWindow_s005c_0c00* window, const void* message);  // +0x14
+  virtual bool HandleUIMessage(IWindow_s005e_e480* window, const void* message);  // +0x14
 };
 }
 }
 namespace EA {
 namespace UTFWin {
 struct Message_s005c_0c00 {
-  IWindow_s005c_0c00* mpSource;  // +0x0
+  IWindow_s005e_e480* mpSource;  // +0x0
   uint32_t pad4;
   int mType;          // +0x8
 };
@@ -207,7 +212,7 @@ namespace Messaging {
 class IHandler_s005c_0c00 {
  public:
   ~IHandler_s005c_0c00() {}
-  virtual bool HandleMessage(uint32_t messageID, void* message);
+  virtual bool HandleMessage(uint32_t messageID, void* message) = 0;
 };
 }
 }
@@ -252,12 +257,12 @@ class AutoHandler_s005c_0c00 {
 };
 }
 }
-using EA::UTFWin::IWindow_s005c_0c00;
+using EA::UTFWin::IWindow_s005e_e480;
 using EA::UTFWin::IWinProc_s005c_0c00;
 
-class cSPUITooltipWinProc_s005c_0c00 : public IWinProc_s005c_0c00 {
+class cSPUITooltipWinProc_s0063_4490_b : public IWinProc_s005c_0c00 {
  public:
-  cSPUITooltipWinProc_s005c_0c00(const wchar_t* name, uint32_t id, const wchar_t* text, float* pos, uint32_t a, const wchar_t* b, uint32_t c);  // 0x00835e30
+  cSPUITooltipWinProc_s0063_4490_b(const wchar_t* name, uint32_t id, const wchar_t* text, float* pos, uint32_t a, const wchar_t* b, uint32_t c);  // 0x00835e30
   void SetText(const wchar_t* text, void* arg, char flag);  // 0x00835ed0 (ret 0xc)
 };
 struct cDirectPropertyList_s005c_0c00 {
@@ -293,9 +298,9 @@ namespace SP {
 extern char g_SporepediaHintB[];                         // 0x015eb84c
 }
 namespace SP {
-class cSPPaletteItem_s005c_0c00 {
+class cPaletteObject66a0 {
  public:
-  cSPPaletteItem_s005c_0c00();  // FUN_005c66a0
+  cPaletteObject66a0();  // FUN_005c66a0
   PV(0)
   virtual int AddRef();
   virtual int Release();
@@ -322,7 +327,7 @@ class cSPPaletteInfo_s005c_0c00 {
 namespace SP {
 class cSPUIAssetBrowserCallback_s005c_0c00 {
  public:
-  virtual void OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key);
+  virtual void OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key) = 0;
 };
 }
 void __cdecl Launch(uint32_t type, uint32_t callback, uint32_t flags);  // 0x0064bc50
@@ -346,17 +351,17 @@ struct PaletteItemInfo {
 };
 }
 namespace SP {
-class cSPPaletteItemUI_s005c_0c00 : public cISPPaletteItemUI_s005c_0c00, public IWinProc_s005c_0c00, public EA::RefCountVTemplate_s005c_0c00<int> {
+class cPaletteWidget : public cISPPaletteItemUI_s005c_0c00, public IWinProc_s005c_0c00, public EA::RefCountVTemplate_s005c_0c00<int> {
  public:
-  ~cSPPaletteItemUI_s005c_0c00();  // FUN_005c6c50
-  bool HandleUIMessage(IWindow_s005c_0c00* window, const void* message);  // SP::cSPPaletteItemUI::DoMessage (0x005c6d70)
-  void OnLeftMouseUp();                                       // FUN_005c6ab0
+  ~cPaletteWidget();  // FUN_005c6c50
+  bool HandleUIMessage(IWindow_s005e_e480* window, const void* message);  // SP::cSPPaletteItemUI::DoMessage (0x005c6d70)
+  void Show();                                       // FUN_005c6ab0
   bool mIsRolledOver;                  // +0x18
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinRoot;  // +0x1c
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mWinRoot;  // +0x1c
 };
 }
 namespace SP {
-class cSPPaletteItemUISelectable_s005c_0c00 : public cSPPaletteItemUI_s005c_0c00, public EA::Messaging::IHandlerRC_s005c_0c00 {
+class cSPPaletteItemUISelectable_s005c_0c00 : public cPaletteWidget, public EA::Messaging::IHandlerRC_s005c_0c00 {
  public:
   ~cSPPaletteItemUISelectable_s005c_0c00() {}
   bool mSelected;                // +0x24
@@ -367,23 +372,23 @@ namespace SP {
 struct Stopwatch { uint64_t mStartTime; uint64_t mTotalTime; uint32_t mUnits; uint32_t mFlags; };
 }
 namespace SP {
-class cSPPaletteItemUIOneClickPaint_s005c_0c00 : public cSPPaletteItemUISelectable_s005c_0c00 {
+class cSPPaletteItemUIOneClickPaint_s005e_e480 : public cSPPaletteItemUISelectable_s005c_0c00 {
  public:
-  cSPPaletteItemUIOneClickPaint_s005c_0c00();                    // 0x005ee820
-  cSPPaletteItemUIOneClickPaint_s005c_0c00(unsigned int group);  // 0x005ee7b0
-  ~cSPPaletteItemUIOneClickPaint_s005c_0c00();
+  cSPPaletteItemUIOneClickPaint_s005e_e480();                    // 0x005ee820
+  cSPPaletteItemUIOneClickPaint_s005e_e480(unsigned int group);  // 0x005ee7b0
+  ~cSPPaletteItemUIOneClickPaint_s005e_e480();
   bool HandleMessage(uint32_t messageID, void* message);  // 0x005eefd0
-  void Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005c_0c00* button, int a, void* b);  // 0x005ee880 (SP::cSPPaletteItemUIOneClickPaint::Init)
+  void Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005e_e480* button, int a, void* b);  // 0x005ee880 (SP::cSPPaletteItemUIOneClickPaint::Init)
   void Shutdown();  // 0x005eef80 (SP::cSPPaletteItemUIOneClickPaint::Shutdown)
   void OnSelected();  // 0x005ef030 (SP::cSPPaletteItemUIOneClickPaint::OnSelected)
   void OnRollover();  // 0x005ef0b0 (SP::cSPPaletteItemUIOneClickPaint::OnRollover)
   void OffRollover();  // 0x005ef0f0 (SP::cSPPaletteItemUIOneClickPaint::OffRollover)
   unsigned int mPaintGroupId;                        // +0x2c
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinThumbnail;           // +0x30
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinNewItem;             // +0x34
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mWinThumbnail;           // +0x30
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mWinNewItem;             // +0x34
   EA::AutoRefCount_s005c_0c00<cSPUILayout> mSelectedLayout;     // +0x38
   EA::AutoRefCount_s005c_0c00<cSPUILayout> mRolloverLayout;     // +0x3c
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinBase;                // +0x40
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mWinBase;                // +0x40
   EA::Messaging::AutoHandler_s005c_0c00 mAutoHandler;           // +0x44
   bool mLocked;                                      // +0x58
   bool mNewItem;                                     // +0x59
@@ -400,14 +405,14 @@ struct ModelChosenMessage {
   uint32_t pad14;
   uint32_t mPaintGroup;  // +0x18
   uint32_t pad1c;
-  IWindow_s005c_0c00* mpWindow;     // +0x20
+  IWindow_s005e_e480* mpWindow;     // +0x20
   uint32_t pad24[3];
   uint32_t mFlags;       // +0x30
   uint32_t pad34;
 };
 }
 namespace SP {
-class cSPEditorPaintLikeThis_s005c_0c00 : public cSPPaletteItemUIOneClickPaint_s005c_0c00, public cSPUIAssetBrowserCallback_s005c_0c00 {
+class cSPEditorPaintLikeThis_s005c_0c00 : public cSPPaletteItemUIOneClickPaint_s005e_e480, public cSPUIAssetBrowserCallback_s005c_0c00 {
  public:
   EA::AutoRefCount_s005c_0c00<cSPUILayout> mLayout;                          // +0x7c
   bool mReadyForMessages;                                         // +0x80
@@ -417,42 +422,42 @@ class cSPEditorPaintLikeThis_s005c_0c00 : public cSPPaletteItemUIOneClickPaint_s
   EA::ResourceMan::Key_s005c_0c00 mDefaultKey;                               // +0x94
   EA::AutoRefCount_s005c_0c00<cSPPaletteInfo_s005c_0c00> mInfo;                         // +0xa0
   EA::AutoRefCount_s005c_0c00<cPropertyList_s005c_0c00> mPropList;                      // +0xa4
-  EA::AutoRefCount_s005c_0c00<cSPPaletteItem_s005c_0c00> mModelToPaintLikePaletteItem;  // +0xa8
-  EA::AutoRefCount_s005c_0c00<cSPUITooltipWinProc_s005c_0c00> mTooltip;                 // +0xac
-  IWindow_s005c_0c00* mWinThumbnail;                                         // +0xb0
-  IWindow_s005c_0c00* mWinRoot;                                              // +0xb4
-  IWindow_s005c_0c00* mBtnLoadMain;                                          // +0xb8
-  IWindow_s005c_0c00* mBtnLoadTray;                                          // +0xbc
-  IWindow_s005c_0c00* mWinRolloverCatcher;                                   // +0xc0
-  IWindow_s005c_0c00* mWinBackground;                                        // +0xc4
-  IWindow_s005c_0c00* mWinLoadHighlight;                                     // +0xc8
+  EA::AutoRefCount_s005c_0c00<cPaletteObject66a0> mModelToPaintLikePaletteItem;  // +0xa8
+  EA::AutoRefCount_s005c_0c00<cSPUITooltipWinProc_s0063_4490_b> mTooltip;                 // +0xac
+  IWindow_s005e_e480* mWinThumbnail;                                         // +0xb0
+  IWindow_s005e_e480* mWinRoot;                                              // +0xb4
+  IWindow_s005e_e480* mBtnLoadMain;                                          // +0xb8
+  IWindow_s005e_e480* mBtnLoadTray;                                          // +0xbc
+  IWindow_s005e_e480* mWinRolloverCatcher;                                   // +0xc0
+  IWindow_s005e_e480* mWinBackground;                                        // +0xc4
+  IWindow_s005e_e480* mWinLoadHighlight;                                     // +0xc8
   int mShowingHint;                                               // +0xcc
   EA::Messaging::AutoHandler_s005c_0c00 mAutoHandler;                        // +0xd0
 
   cSPEditorPaintLikeThis_s005c_0c00(unsigned int paintGroup);
   ~cSPEditorPaintLikeThis_s005c_0c00();
   void SetImage(EA::ResourceMan::Key_s005c_0c00 key);  // 0x005c0ba0 (SP::cSPEditorPaintLikeThis::SetImage)
-  void OnPaintThemeSelected(int paletteItemID, uint32_t paintGroupID, IWindow_s005c_0c00* window);  // 0x005c0c00 (SP::cSPEditorPaintLikeThis::OnPaintThemeSelected)
+  void OnPaintThemeSelected(int paletteItemID, uint32_t paintGroupID, IWindow_s005e_e480* window);  // 0x005c0c00 (SP::cSPEditorPaintLikeThis::OnPaintThemeSelected)
   void OnSelected();  // 0x005c0c60 (SP::cSPEditorPaintLikeThis::OnSelected)
   void OnRollover();  // 0x005c0c80 (SP::cSPEditorPaintLikeThis::OnRollover)
   void OffRollover();  // 0x005c0c90 (SP::cSPEditorPaintLikeThis::OffRollover)
-  void OnLeftMouseUp();
+  void Show();
   void LaunchSporepedia();  // 0x005c0cd0 (SP::cSPEditorPaintLikeThis::LaunchSporepedia)
-  bool HandleUIMessage(IWindow_s005c_0c00* window, const void* message);
+  bool HandleUIMessage(IWindow_s005e_e480* window, const void* message);
   void Shutdown();  // 0x005c1130 (SP::cSPEditorPaintLikeThis::Shutdown)
   void OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key);
   void SendPaletteItemMessage();  // 0x005c13b0 (SP::cSPEditorPaintLikeThis::SendPaletteItemMessage)
   void SendPaintMessage();  // 0x005c14f0 (SP::cSPEditorPaintLikeThis::SendPaintMessage)
   void SetModel(const EA::ResourceMan::Key_s005c_0c00& key);
   bool HandleMessage(uint32_t messageID, void* message);  // 0x005c1340 (SP::cSPEditorPaintLikeThis::HandleMessage)
-  void Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005c_0c00* parent, int a, void* palette);  // 0x005c1960 (SP::cSPEditorPaintLikeThis::Init)
+  void Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005e_e480* parent, int a, void* palette);  // 0x005c1960 (SP::cSPEditorPaintLikeThis::Init)
 };
 }
 namespace SP {
 class cMessageBase {
  public:
   ~cMessageBase() {}
-  virtual void v0();
+  virtual void v0() = 0;
 };
 }
 namespace SP {
@@ -463,8 +468,8 @@ class cPaletteItemMessage : public cMessageBase, public EA::RefCountVTemplate_s0
   uint32_t mField14;                             // +0x14
   uint32_t mField18;                             // +0x18
   uint32_t mField1c;                             // +0x1c
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mpObject;            // +0x20
-  EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mpWindow;            // +0x24
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mpObject;            // +0x20
+  EA::AutoRefCount_s005c_0c00<IWindow_s005e_e480> mpWindow;            // +0x24
   cPaletteItemMessage() : mField14(0), mField18(0), mField1c(0) {}
   virtual void v0();
 };
@@ -495,7 +500,7 @@ struct PaintMessageFields {
   uint32_t pad0c;
   uint32_t mGroup;                 // +0x10
   uint32_t pad14;
-  IWindow_s005c_0c00* mpWindow;    // +0x18
+  IWindow_s005e_e480* mpWindow;    // +0x18
 };
 }
 namespace SP {
@@ -523,7 +528,7 @@ void cSPEditorPaintLikeThis_s005b_fb90::SetImage(EA::ResourceMan::Key key)
 
 // @ 0x005c0c00
 namespace SP {
-void cSPEditorPaintLikeThis_s005c_0c00::OnPaintThemeSelected(int paletteItemID, uint32_t paintGroupID, IWindow_s005c_0c00* window)
+void cSPEditorPaintLikeThis_s005c_0c00::OnPaintThemeSelected(int paletteItemID, uint32_t paintGroupID, IWindow_s005e_e480* window)
 {
   if (paintGroupID != mPaintGroupId && paintGroupID != 0xffffffff) {
     SetIsSelected(false);
@@ -541,7 +546,7 @@ namespace SP {
 void cSPEditorPaintLikeThis_s005c_0c00::OnSelected()
 {
   if (mModelChosen)
-    cSPPaletteItemUIOneClickPaint_s005c_0c00::OnSelected();
+    cSPPaletteItemUIOneClickPaint_s005e_e480::OnSelected();
 }
 }  // namespace SP
 
@@ -561,10 +566,10 @@ void SP::cSPEditorPaintLikeThis::OffRollover()
 
 // @ 0x005c0ca0
 namespace SP {
-void cSPEditorPaintLikeThis_s005c_0c00::OnLeftMouseUp()
+void cSPEditorPaintLikeThis_s005c_0c00::Show()
 {
   if (mModelChosen && !IsLocked())
-    cSPPaletteItemUI_s005c_0c00::OnLeftMouseUp();
+    cPaletteWidget::Show();
 }
 }  // namespace SP
 
@@ -579,10 +584,10 @@ void cSPEditorPaintLikeThis_s005c_0c00::LaunchSporepedia()
 
 // @ 0x005c0d20
 namespace SP {
-bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005c_0c00* window, const void* message)
+bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005e_e480* window, const void* message)
 {
   if (window != mWinRolloverCatcher && window != mBtnLoadTray)
-    return cSPPaletteItemUI_s005c_0c00::HandleUIMessage(window, message);
+    return cPaletteWidget::HandleUIMessage(window, message);
   const EA::UTFWin::Message_s005c_0c00* msg = (const EA::UTFWin::Message_s005c_0c00*)message;
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
     if (sAppProperties->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
@@ -599,7 +604,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005c_0c00* wind
 
 // @ 0x005c0e40
 namespace SP {
-cSPPaletteItemUIOneClickPaint_s005c_0c00::~cSPPaletteItemUIOneClickPaint_s005c_0c00()
+cSPPaletteItemUIOneClickPaint_s005e_e480::~cSPPaletteItemUIOneClickPaint_s005e_e480()
 {}
 }  // namespace SP
 
@@ -608,7 +613,7 @@ namespace SP {
 cSPEditorPaintLikeThis_s005c_0c00::cSPEditorPaintLikeThis_s005c_0c00(unsigned int paintGroup)
 : mReadyForMessages(false), mModelChosen(false), mModelType(0), mModelKey(0, 0, 0), mDefaultKey(0, 0, 0),
       mWinThumbnail(0), mBtnLoadMain(0), mBtnLoadTray(0), mWinRolloverCatcher(0) {
-  cSPPaletteItemUIOneClickPaint_s005c_0c00((unsigned int)paintGroup);
+  cSPPaletteItemUIOneClickPaint_s005e_e480((unsigned int)paintGroup);
 }
 }  // namespace SP
 
@@ -646,7 +651,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::Shutdown()
   if (mTooltip)
     mTooltip = 0;
   mPropList = 0;
-  cSPPaletteItemUIOneClickPaint_s005c_0c00::Shutdown();
+  cSPPaletteItemUIOneClickPaint_s005e_e480::Shutdown();
 }
 }  // namespace SP
 
@@ -688,7 +693,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaletteItemMessage()
   msg.mInterfaceID = mInterfaceID;
   msg.mMessageID = 0xb2e18705;
   if (mModelToPaintLikePaletteItem)
-    msg.mpObject = (IWindow_s005c_0c00*)mModelToPaintLikePaletteItem->mIface.Cast(0xee3f516e);
+    msg.mpObject = (IWindow_s005e_e480*)mModelToPaintLikePaletteItem->mIface.Cast(0xee3f516e);
   MessageServer()->MessageSend(msg.mMessageID, &msg, 0);
 }
 }  // namespace SP
@@ -709,12 +714,6 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
 // ---- helpers for SetModel / HandleMessage / Init (from slice s005c0c00) ----
 namespace EA {
 namespace ResourceMan {
-class IResourceManager_s005c_0c00 {
- public:
-  PV(0) PV(1) PV(2)
-  virtual bool GetResource(const Key_s005c_0c00& key, void* result, int a, int b, int c, int d);
-};
-IResourceManager_s005c_0c00* GetManager_s005c_0c00();
 }  // namespace ResourceMan
 }  // namespace EA
 
@@ -747,22 +746,21 @@ __declspec(noinline) void wstring_s005c_0c00::RangeInitialize(const wchar_t* s) 
 }  // namespace eastl
 
 namespace SP {
-struct cSPEditorStrings_s005c_0c00 {
+} struct cBakeManager_s005d_60c0 {
   char pad[0x1c];
   const wchar_t* mpModelName;
-  void SetModelName(const wchar_t* name);
-};
-extern cSPEditorStrings_s005c_0c00* g_EditorStrings_s005c_0c00;
-struct cSPModelResource_s005c_0c00 { const wchar_t* GetName(); };
+  void Invalidate(const wchar_t* name);
+}; namespace SP { using ::cBakeManager_s005d_60c0;
+
+} struct EditorObject { int GetField78(); }; namespace SP { using ::EditorObject;
 class IPropertyManager_s005c_0c00 {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, class cPropertyList_s005c_0c00*& result);
 };
-IPropertyManager_s005c_0c00* PropertyManager_s005c_0c00();
-static inline void* CastIface_s005c_0c00(IWindow_s005c_0c00* w, uint32_t id) { return w ? w->Cast(id) : 0; }
-void* TooltipAlloc_s005c_0c00(unsigned int size, unsigned int align, const char* name, void* allocator);
-void* GetUIAllocator_s005c_0c00();
+
+static inline void* CastIface_s005c_0c00(IWindow_s005e_e480* w, uint32_t id) { return w ? w->Cast(id) : 0; }
+
 struct LayoutKey_s005c_0c00 : EA::ResourceMan::Key {
   LayoutKey_s005c_0c00(unsigned int i, unsigned int t, unsigned int g) {
     mType = t;
@@ -795,21 +793,21 @@ void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005
       mWinLoadHighlight->SetFlag(1, true);
     SetImage(mModelKey);
     if (mTooltip) {
-      eastl::wstring_s005c_0c00 oldName(g_EditorStrings_s005c_0c00->mpModelName);
+      eastl::wstring_s005c_0c00 oldName(((cBakeManager_s005d_60c0*)gEditorTokenTranslator)->mpModelName);
       cString text;
       EA::ResourceMan::Key_s005c_0c00 resKey = mModelKey;
       resKey.mType = 0x30bdee3;
       EA::AutoRefCount_s005c_0c00<cPropertyList_s005c_0c00> resource;
-      EA::ResourceMan::IResourceManager_s005c_0c00* rm = EA::ResourceMan::GetManager_s005c_0c00();
-      if (rm->GetResource(resKey, &resource.AsOutParam(), 0, 0, 0, 0)) {
-        cSPModelResource_s005c_0c00* model = (cSPModelResource_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)resource.mpObject, 0x30bdee3);
-        cSPEditorStrings_s005c_0c00* strings = g_EditorStrings_s005c_0c00;
-        strings->SetModelName(model->GetName());
+      EA::ResourceMan::Manager* rm = SP::ResourceManager();
+      if (rm->GetResource((const EA::ResourceMan::Key &)resKey, (EA::ResourceMan::Resource **)&resource.AsOutParam(), 0, 0, 0, 0)) {
+        EditorObject* model = (EditorObject*)CastIface_s005c_0c00((IWindow_s005e_e480*)resource.mpObject, 0x30bdee3);
+        cBakeManager_s005d_60c0* strings = ((cBakeManager_s005d_60c0*)gEditorTokenTranslator);
+        strings->Invalidate((const wchar_t *)model->GetField78());
       }
       text.Load(0xc0152a6d, 0x5af4a05, 0);
-      cSPUITooltipWinProc_s005c_0c00* tip = (cSPUITooltipWinProc_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)mTooltip.mpObject, 0x3796ce5);
+      cSPUITooltipWinProc_s0063_4490_b* tip = (cSPUITooltipWinProc_s0063_4490_b*)CastIface_s005c_0c00((IWindow_s005e_e480*)mTooltip.mpObject, 0x3796ce5);
       tip->SetText(text.c_str(), (void*)-1, 1);
-      g_EditorStrings_s005c_0c00->SetModelName(oldName.mpBegin);
+      ((cBakeManager_s005d_60c0*)gEditorTokenTranslator)->Invalidate(oldName.mpBegin);
     }
   } else {
     mModelChosen = false;
@@ -826,7 +824,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005
     if (mTooltip) {
       cString text;
       text.Load(0xc0152a6d, 0x5af4a04, 0);
-      cSPUITooltipWinProc_s005c_0c00* tip = (cSPUITooltipWinProc_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)mTooltip.mpObject, 0x3796ce5);
+      cSPUITooltipWinProc_s0063_4490_b* tip = (cSPUITooltipWinProc_s0063_4490_b*)CastIface_s005c_0c00((IWindow_s005e_e480*)mTooltip.mpObject, 0x3796ce5);
       tip->SetText(text.c_str(), (void*)-1, 1);
     }
     SetIsSelected(false);
@@ -864,13 +862,13 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleMessage(uint32_t messageID, void* 
     }
     return false;
   }
-  return cSPPaletteItemUIOneClickPaint_s005c_0c00::HandleMessage(messageID, message);
+  return cSPPaletteItemUIOneClickPaint_s005e_e480::HandleMessage(messageID, message);
 }
 }  // namespace SP
 
 // @ 0x005c1960
 namespace SP {
-void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005c_0c00* parent, int a, void* palette)
+void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005e_e480* parent, int a, void* palette)
 {
   if (parent) {
     if (palette)
@@ -878,22 +876,22 @@ void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IW
     mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
     mLayout->Init(LayoutKey_s005c_0c00(0x6d7fbf32, 0x510a95b, 0x40464100), true, 0x5b598fa);
     mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
-    mBtnLoadMain = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x4a1cb70, true);
-    mWinRolloverCatcher = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x4a1cb6d, true);
-    mBtnLoadTray = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5ca82b7, true);
-    mWinRoot = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cab74a, true);
-    mWinBackground = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cb24da, true);
-    mWinLoadHighlight = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cb2c81, true);
-    cSPPaletteItemUIOneClickPaint_s005c_0c00::Init(info, mBtnLoadMain, a, palette);
+    mBtnLoadMain = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x4a1cb70, true);
+    mWinRolloverCatcher = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x4a1cb6d, true);
+    mBtnLoadTray = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x5ca82b7, true);
+    mWinRoot = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x5cab74a, true);
+    mWinBackground = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x5cb24da, true);
+    mWinLoadHighlight = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x5cb2c81, true);
+    cSPPaletteItemUIOneClickPaint_s005e_e480::Init(info, mBtnLoadMain, a, palette);
     mAutoHandler.AddHandlers(MessageServer(), (EA::Messaging::IHandler*)(EA::Messaging::IHandlerRC_s005c_0c00*)this, sPaintLikeThisMessages_s005c_0c00, 2, 0);
     const EA::ResourceMan::Key_s005c_0c00& infoKey = info->mKey;
-    PropertyManager_s005c_0c00()->GetPropertyList(infoKey.mInstance, infoKey.mGroup, mPropList.AsOutParam());
+    ((IPropertyManager_s005c_0c00*)SP::PropertyManager())->GetPropertyList(infoKey.mInstance, infoKey.mGroup, mPropList.AsOutParam());
     EA::ResourceMan::Key_s005c_0c00 emptyKey(0, 0, 0);
     SetModel(emptyKey);
     cString text;
     text.Load(0xc0152a6d, 0x5af4a04, 0);
-    void* mem = TooltipAlloc_s005c_0c00(0x68, 4, "UI/Tooltip", GetUIAllocator_s005c_0c00());
-    mTooltip = mem ? new (mem) cSPUITooltipWinProc_s005c_0c00(L"Tooltips", 0x3754e6c, text.c_str(), (float*)&emptyKey, 0,
+    void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator *)EA::UTFWin::GetDefaultAllocator());
+    mTooltip = mem ? new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, text.c_str(), (float*)&emptyKey, 0,
                                                    (const wchar_t*)g_13f7c8c, 0)
                    : 0;
     mBtnLoadMain->AddWinProc(mTooltip);
@@ -901,9 +899,9 @@ void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IW
     mBtnLoadTray->AddWinProc(this);
     mWinRolloverCatcher->AddWinProc(this);
     mReadyForMessages = true;
-    mModelToPaintLikePaletteItem = new ("Editor", 0, 0, 0, 0) cSPPaletteItem_s005c_0c00();
+    mModelToPaintLikePaletteItem = new ("Editor", 0, 0, 0, 0) cPaletteObject66a0();
     mModelToPaintLikePaletteItem->Init(&infoKey, 0, 0);
-    mWinThumbnail = (IWindow_s005c_0c00*)(cSPPaletteItem_s005c_0c00*)mModelToPaintLikePaletteItem;
+    mWinThumbnail = (IWindow_s005e_e480*)(cPaletteObject66a0*)mModelToPaintLikePaletteItem;
   }
 }
 }  // namespace SP
@@ -1017,3 +1015,6 @@ void* cSPPaletteItemUISelectable_s005c6a70::Cast(uint32_t typeID) const
   return cSPPaletteItemUI_s005c6a70::Cast(typeID);
 }
 }  // namespace SP
+
+// Globals this file owns
+extern "C" char g_13f7c8c[4] = {0};   // 0x013f7c8c

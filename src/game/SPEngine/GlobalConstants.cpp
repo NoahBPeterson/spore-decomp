@@ -1,6 +1,7 @@
 // Constants the files of this directory share, with the values the game starts with.
 
 extern const float g_13eb964 = -0.1f;  // 0x013eb964
+extern "C" const float g_13ec4d0 = 100.0f;  // 0x013ec4d0
 extern const char g_matName7cc0[4] = { 0 };  // 0x013ec47c
 extern const float g_13ef580 = 0.02f;  // 0x013ef580
 extern const float g_13ef61c = -2.0f;  // 0x013ef61c
@@ -84,3 +85,16 @@ extern "C" unsigned int DAT_015d07a8[10] = { 0x2au, 4, 0x65u, 0, 0x66u, 0, 0x200
 extern "C" unsigned int kRasterRecordTypes[16] = { 0x2f4e681cu, 0x2f7d0004u, 0x2f4e681bu, 0, 0, 0, 0, 0, 0, 0, 0, 0x70617247u, 0x73636968u, 0x7361522fu, 0x4c726574u, 0x64616fu };  // 0x0140e000
 extern "C" unsigned int g_faceOffsets[25] = { 2, 1, 0, 1, 1, 0, 1, 2, 1, 1, 3, 1, 0x800000u, 0x7f7fffffu, 0x3c8efa35u, 0x42652ee1u, 0x402df854u, 0x40490fdbu, 0x3fc90fdbu, 0x3f490fdbu, 0x34000000u, 0x7f800000u, 0, 0x7ff00000u, 0x437f0000u };  // 0x0140fcb8
 extern "C" { unsigned int DAT_016063f8_s006b_a2f0[120]; }  // 0x016063f8
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const float kDefaultAxisX = 0.0f;         // 0x016c9234
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const char g_crlf[] = "\r\n";   // 0x01409be4
+extern const unsigned int g_MutexLockArg_01409448 = 0xffffffff;  // 0x01409448
+namespace EA { namespace Thread {
+extern const unsigned int kTimeoutImmediate = 0;  // 0x014093b0
+} }
+namespace SP {
+extern const unsigned short gEmptyString[] = { 0 };  // 0x01409be8
+}

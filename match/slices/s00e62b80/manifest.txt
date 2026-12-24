@@ -1,3 +1,4 @@
 # source  symbol  original VA
 slices/s00e62b80/s00e62b80.cpp  ?Destroy@cMWModelRefSet@@QAEXXZ  00e63400  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00e62b80/s00e62b80.cpp  ?sPartIntersectTarget@SP@@YAXPAUcWinObj@@PBUcXfCopy@@PBUcSwarmCopy@@@Z  00e63480  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00e62b80/s00e62b80.cpp  ?FUN_00e639d0@@YAXHPAPAXPBX1MMPAX@Z  00e639d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

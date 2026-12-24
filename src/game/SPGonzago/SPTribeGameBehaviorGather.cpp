@@ -17,6 +17,7 @@
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
 #include "SPGonzago/LayoutTables.h"
+#include "SP/PropertyHelpers.h"
 using SP::cModelWorld;
 struct Model;
 struct RefVec;
@@ -89,9 +90,6 @@ LayoutTableManager* CreateLayoutManager();  // 0x00af13b0
 extern "C" int FUN_00ac8fa0(int*, int, int) throw(...);  // 0x00ac8fa0
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kZeroX;          // 0x0169ef40
-extern const float kZeroY;          // 0x0169ef44
-extern const float kZeroZ;          // 0x0169ef48
 extern const float kZeroF;          // 0x01485378
 static const float kFloatMax = 3.4028234663852886e+38f;       // 0x0147bef4
 static const float kTwo = 2.0f;            // 0x01470f1c
@@ -99,7 +97,7 @@ extern const float kTwoB;           // 0x0146a308
 static const float kTen = 10.0f;            // 0x01473c70
 extern const float g_14853bc;         // 0x014853bc
 static const float kFive = 5.0f;           // 0x01486110
-extern const float kSqrtEps;        // 0x013ec4b8  (1e-08)
+extern const float g_13ec4b8;       // 0x013ec4b8  (1e-08)
 extern "C" const float DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
 extern "C" void*      g_pTreeQueryCtx;  // 0x0158427c
 extern "C" double __cdecl sqrt(double x);
@@ -107,6 +105,18 @@ extern "C" double __cdecl sqrt(double x);
 
 // ---- items of slice s00d75400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
+struct CLocoObject {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    bool IsNearGoal();  // 0x00c42e20
+};
+namespace SP {
+struct EngSub34 {  // defined in SPGonzago/_at_00ce0000.cpp
+    float GetTotalAmount() const;  // 0x00cee380
+};
+}
+class cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
+public:
+    void FUN_00c22870();  // 0x00c22870
+};
 class IWin;
 extern IWin*      g_pPropertyMgr;   // 0x0158128c
 struct Vector3 { float x, y, z; Vector3() {} Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {} };
@@ -181,12 +191,13 @@ class cFruitRequest {                                        // SP_TryStartFruit
 class cSpatialObject : public IWin {                         // creature->mSpatial34
  public:
     void*  FUN_00cee330();                                   // 0x00cee330
-    double FUN_00cee380();                                   // 0x00cee380
+    double FUN_00cee380() { return ((SP::EngSub34*)this)->GetTotalAmount(); }  // 0x00cee380
 };
 class cOrderRecord;
+struct cAgentOrder;
 class cAgentOrderManager {                                   // creature->mB4c
  public:
-    cOrderRecord* FirstPending();                            // 0x00bca2c0
+    cAgentOrder*  FirstPending();                            // 0x00bca2c0
 };
 struct cOrderRecord {
     uint32_t mType00;                                        // +0x00
@@ -234,8 +245,6 @@ class cPlanetModel {
 cObject*     __stdcall FUN_00b3d2b0(void* a, void* b);                // 0x00b3d2b0
 cTreeQuery*  FUN_00b3d440_8(void* a, void* b, void* c, void* d,
                             void* e, void* f, void* g, void* h);
-cPlanetModel* PlanetModel3();                                 // 0x00b3d350
-double       GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70
 class cSimLoco : public IWin {
 };
 class cSimLocoTick {
@@ -305,16 +314,15 @@ struct FruitState {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d76000 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pProps;        // 0x158128C
 extern float g_f1581298;      // 0x1581298
 extern float g_f158129c;      // 0x158129C
 extern float g_f15812a0;      // 0x15812A0
-extern float g_f1687a10;      // 0x1687A10
-extern float g_f1687a14;      // 0x1687A14
+float g_f1687a10;             // 0x1687A10
+float g_f1687a14;             // 0x1687A14
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 #define V4(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
 struct IRefObj { virtual void v0(); virtual void Release(); };  // ret 8      // slot at +4
-struct Spatial {
+namespace SP { struct Spatial {
 virtual void v00();
 virtual void v01();
 virtual void v02();
@@ -345,11 +353,11 @@ virtual void v26();
 virtual void v27();
 virtual void v28();
     virtual float GetRadius();                         // +0x74
-    bool __thiscall IsNearGoal();                      // 0xC42E20 (SP::cLocomotiveObject::IsNearGoal)
+    bool IsNearGoal() { return ((CLocoObject*)this)->IsNearGoal(); }  // 0xC42E20
     // 0xCEE330 / 0xCEE380: queries on the creature's bundle container (at +0x34)
     char* __thiscall FUN_00cee330();
-    float __thiscall FUN_00cee380();
-};
+    float FUN_00cee380() const { return ((SP::EngSub34*)this)->GetTotalAmount(); }
+}; } using ::SP::Spatial;
 struct VecRange { Vec3* begin; Vec3* end; };
 struct cTribe_s00d7_6000 {
     V4(a) V4(b) V4(c) V4(d) V4(e) V4(f) V4(g) V4(h) V4(i) V4(j)
@@ -375,12 +383,12 @@ struct RefPtr {
     IRefObj* mp;
     void __thiscall Assign(void* p);  // 0x00b5f950
 };
-struct Mgr1 {  // returned by 0xB3D2B0
-    char* __thiscall FUN_00ac7ab0(float amount, void* what, int n);   // ret 0xC
-    void  __thiscall FUN_00ac7eb0(void* a, void* b);                  // ret 8
+struct COrder {  // returned by 0xB3D2B0
+    int __thiscall FUN_00ac7ab0(float amount, COrder *what, int n);   // ret 0xC
+    void __thiscall FUN_00ac7eb0(COrder *a, COrder *b);                  // ret 8
 };
 namespace SP {
- class cSPCreatureCitizen_s00d7_6000; 
+ class CCM; 
 }
 struct Mgr3 {  // returned by 0xAF13B0
 };
@@ -403,7 +411,7 @@ struct TribeGatherState {
     char*    mpEffect;       // +0x24  spawned effect object (AutoRefCount)
 };
 namespace SP {
-class cSPCreatureCitizen_s00d7_6000 : public cSPCreatureCitizen { public:
+class CCM : public cSPCreatureCitizen { public:
     bool    __thiscall HasSpecializedTool(int tool);                   // 0xC236E0
     int     __thiscall GetToolEffect(int tool);                        // 0xC235E0
     void    __thiscall PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b);              // 0xC14910
@@ -414,18 +422,18 @@ class cSPCreatureCitizen_s00d7_6000 : public cSPCreatureCitizen { public:
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
     void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
-    void    __thiscall FUN_00c22870();
+    void FUN_00c22870() { ((::cSPCreatureBase*)this)->FUN_00c22870(); }
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
     bool    __thiscall FUN_00c25530(int a);
-    int     __thiscall FUN_00c0dfd0(unsigned a);
+    void *__thiscall dfd0(int a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
     void    __thiscall FUN_00c0d1e0(Vec3* v);
     unsigned* __thiscall FUN_00c0fa10(void* a, int b);
 };
 }
 namespace SP {
-bool __cdecl TRIBE_GATHER_Tick(cSPCreatureCitizen_s00d7_6000* c, int p2, int p3, unsigned p4, unsigned p5,
+bool __cdecl TRIBE_GATHER_Tick(CCM* c, int p2, int p3, unsigned p4, unsigned p5,
                                TribeGatherState* st, int p7, float p8);
 }
 namespace SP {
@@ -433,17 +441,16 @@ Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);   // 0x449C20
 }
 struct CombatantPart {  // at c+0x5a8
 };
-Mgr1* __cdecl FUN_00b3d2b0() { return (Mgr1*)SP::BundleManager(); }
-bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
-void __cdecl FUN_00d754b0(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st, int a);
-bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r);
-int  __cdecl FUN_00dba630(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
-void __cdecl FUN_00e398e0(unsigned id, void* a, void* b, void* d, int e, int f, int g);
+COrder* __cdecl FUN_00b3d2b0() { return (COrder*)SP::BundleManager(); }
+struct Citizen_s00dba630;
+struct IVec;
+int  __cdecl FUN_00dba630(Citizen_s00dba630* c, int a);
+IVec* __cdecl FUN_00e398e0(unsigned id, Vec3* a, Vec3* b, Vec3* d, unsigned e, unsigned f, unsigned g);
 extern UIntMap g_map15812a4;  // 0x15812A4
 Vec3 g_v169ef40;       // 0x169EF40
 Vec3 g_v169ef8c;       // 0x169EF8C
-static inline Spatial* BundleOf(SP::cSPCreatureCitizen_s00d7_6000* c) { return (Spatial*)((char*)c + 0x34); }
-static inline Spatial* LocoOf(SP::cSPCreatureCitizen_s00d7_6000* c)   { return (Spatial*)((char*)c + 0xc0); }
+static inline Spatial* BundleOf(SP::CCM* c) { return (Spatial*)((char*)c + 0x34); }
+static inline Spatial* LocoOf(SP::CCM* c)   { return (Spatial*)((char*)c + 0xc0); }
 static inline void ReleaseRef(IRefObj*& r) { IRefObj* p = r; if (p) { r = 0; p->Release(); } }
 // ---- items of slice s00d76000 end
 
@@ -539,7 +546,7 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     char b = a1->FUN_00c22850();
     ((Citizen_s00c2_2860*)a1)->SetOrdersLocked(1);
 
-    a1->FUN_00c227f0(*(const Vector3*)&kZeroX);
+    a1->FUN_00c227f0(*(const Vector3*)&g_v169ef40);
 
     a1->FUN_00c15150(0x2735294, 1);
 
@@ -614,9 +621,9 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
         if ((((uint64_t)1 << i) & a2->mMask48) != 0)
         {
             Vector3 p;
-            p.x = kZeroX;
-            p.y = kZeroY;
-            p.z = kZeroZ;
+            p.x = g_v169ef40.x;
+            p.y = g_v169ef40.y;
+            p.z = g_v169ef40.z;
             ((cFruitGroupSlots*)a2)->GetFruitPos((float*)((float*)&p), i);
 
             float* q = a1->mLoco_c0.pv11();
@@ -644,7 +651,7 @@ extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...
     float h = (float)a2->GetFruitHeight();
 
     float inv = (float)(1.0 / sqrt((double)base.x * base.x + (double)base.y * base.y
-                                 + (double)base.z * base.z + kSqrtEps));
+                                 + (double)base.z * base.z + g_13ec4b8));
 
     Vector3 target;
     target.x = (inv * base.x) * h + base.x;
@@ -665,11 +672,11 @@ extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...
 // @ 0x00d759a0
 Vector3* SP_UpdateFruitTarget(Vector3* out, cGameObject* a1, FruitState* a2, float* f4)
 {
-    out->x = kZeroX;
-    out->y = kZeroY;
-    out->z = kZeroZ;
+    out->x = g_v169ef40.x;
+    out->y = g_v169ef40.y;
+    out->z = g_v169ef40.z;
 
-    cOrderRecord* rec = a1->mB4c->FirstPending();
+    cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
     if (rec == 0 || rec->mType00 != 2)
         return out;
 
@@ -721,8 +728,8 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         a6->m04.mpRef = 0;
         a6->m08.mpRef = 0;
         a6->m0c = 0xffffffff;
-        a6->m10 = kZeroX;
-        a6->m14 = kZeroY;
+        a6->m10 = g_v169ef40.x;
+        a6->m14 = g_v169ef40.y;
         a6->m18 = 0;
         a6->m1c = 0;
         a6->m1d = 0;
@@ -743,13 +750,13 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     Vector3 v;
     SP_UpdateFruitTarget(&v, a1, a6, &h);
 
-    if (v.x != kZeroX || v.y != kZeroY || v.z != kZeroZ)
+    if (v.x != g_v169ef40.x || v.y != g_v169ef40.y || v.z != g_v169ef40.z)
     {
         cSimLocoTick* loco = (cSimLocoTick*)&a1->mLoco_c0;
         float d = loco->pv29t() + h;
 
         Vector3 out;
-        cPlanetModel* pm = PlanetModel3();
+        cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
         void* dir = pm->DirectionToSurfacePosition((float*)&out, (float*)&v);
         a1->MoveToPointAtSpeed(2, dir, d, kTwo);
         a6->m00 = 1;
@@ -795,7 +802,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
         dist = kTen;
     }
 
-    cOrderRecord* rec = a1->mB4c->FirstPending();
+    cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
     if (rec == 0 || rec->mType00 != 2)
         return 0;
 
@@ -805,7 +812,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
     pos.z = rec->mZ34;
 
     if (!a1->mLoco_c0.pv22())
-        dist = (float)GetPropFloat(g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
+        dist = (float)SP::GetPropertyFloat((const SP::cPropertyList *)g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
 
     void* aStack[256];
     void** begin = aStack;
@@ -934,9 +941,10 @@ extern "C" char SP_PickFruitTarget(cGameObject* a1, FruitState* a2) throw(...)
     }
     return 1;
 }
+extern "C" void* gPropertyManager;
 
 // @ 0x00d76000
-bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2, int p3, unsigned p4, unsigned p5, TribeGatherState* st, int p7, float p8)
+bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsigned p5, TribeGatherState* st, int p7, float p8)
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)p7; (void)p8;
     cTribe_s00d7_6000* tribe = ((cTribe_s00d7_6000*)c->GetTribe());
@@ -948,7 +956,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         Spatial* loco = LocoOf(c);
         Spatial* bundle = BundleOf(c);
         if (!loco->vf58()) {
-            unsigned lim = FUN_00ac8fa0((int*)g_pProps, 0x78f4963a, 4);
+            unsigned lim = FUN_00ac8fa0((int*)gPropertyManager, 0x78f4963a, 4);
             if (st->mCount > lim) {
                 exitTo = kFail;
                 break;
@@ -984,7 +992,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             ReleaseRef(*(IRefObj**)((char*)st->mpTarget + 0x108));
             ReleaseRef(st->mpTarget);
         }
-        if (FUN_00d75f40(c, st)) {
+        if (SP_PickFruitTarget((cGameObject*)c, (FruitState*)st)) {
             cPlanetModel_s00d7_6000* pm = (cPlanetModel_s00d7_6000*)SP::PlanetModel();
             if (!st->mpResource) {
                 st->mState = 0xf;
@@ -1054,11 +1062,11 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 if (!loco->vf48() && !loco->vf58()) {
                     ReleaseRef(st->mpTarget);
                     if (c->HasSpecializedTool(7)) {
-                        st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
+                        st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x98fbef73, 2.0f);
                         st->mState = 6;
                         return true;
                     }
-                    st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
+                    st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
                     st->mState = 6;
                     return true;
                 }
@@ -1100,7 +1108,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 st->mState = 2;
                 return true;
             }
-            bool r = FUN_00d75870(c, st->mpResource);
+            bool r = (char)SP_CanReachFruit((cGameObject*)c, (cGameObject*)st->mpResource) != 0;
             st->mState = (r == 0) * 4 + 3;
             return true;
         }
@@ -1155,7 +1163,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             st->mFlag1c = true;
             ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
             ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
-            st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
+            st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
         }
         exitTo = kBeginDrop;
         break;
@@ -1172,10 +1180,10 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 6: {
         if (!c->AnimationFinished(0))
             return true;
-        if (c->FUN_00c0dfd0(0x2735294))
+        if (c->dfd0(0x2735294))
             c->FUN_00c15150(0x2735294, 1);
         void* bundlePtr = c ? (void*)BundleOf(c) : (void*)0;
-        FUN_00b3d2b0()->FUN_00ac7ab0(st->mTimer, bundlePtr, 1);
+        FUN_00b3d2b0()->FUN_00ac7ab0(st->mTimer, (COrder *)bundlePtr, 1);
         st->mTimer = 0.0f;
         if (BundleOf(c)->FUN_00cee330())
             ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
@@ -1193,7 +1201,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 8:
         if (!c->AnimationFinished(0))
             return true;
-        FUN_00d754b0(c, st, 0);
+        SP_BindFruitNode((cGameObject*)c, (FruitState*)st, 0);
         st->mState = 0;
         return true;
     case 0xb: {
@@ -1234,14 +1242,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             if (c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1)) {
                 st->mFlag1c = true;
                 float cnt = (float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)((char*)st->mpResource + 0x58));
-                float prop = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
+                float prop = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x98fbef73, 2.0f);
                 Spatial* bundle = BundleOf(c);
                 float cap = bundle->GetBundleValue(1);
                 float diff = cap - bundle->FUN_00cee380();
                 float prod = prop * cnt;
                 float amount = (prod > diff) ? diff : prod;
                 if (bundle->FUN_00cee330()) {
-                    FUN_00b3d2b0()->FUN_00ac7ab0(amount, bundle, 1);
+                    FUN_00b3d2b0()->FUN_00ac7ab0(amount, (COrder *)bundle, 1);
                 } else {
                     Spatial* loco = LocoOf(c);
                     Vec3 offTmp;
@@ -1251,8 +1259,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                     sum.x = pos->x + off.x;
                     sum.y = pos->y + off.y;
                     sum.z = pos->z + off.z;
-                    Mgr1* mgr = FUN_00b3d2b0();
-                    char* obj = mgr->FUN_00ac7ab0(amount, ((cGroundEditorRes_00ac79d0*)mgr)->getContainer(), 1);
+                    COrder* mgr = FUN_00b3d2b0();
+                    char* obj = (char *)(mgr->FUN_00ac7ab0(amount, (COrder *)(((cGroundEditorRes_00ac79d0*)mgr)->getContainer()), 1));
                     *(int*)(obj + 0x130) = 1;
                     *(bool*)(obj + 0x124) = true;
                     ((Positionable*)(obj + 0x34))->SetPosition(&sum);
@@ -1311,12 +1319,12 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         return true;
     }
     case 0x11: {
-        if (!c->FUN_00c0dfd0(0x2735294)) {
+        if (!c->dfd0(0x2735294)) {
             unsigned t;
             if (c->WaitForAnimEventOrEnd(0xbfa50b5a, &t, -1, 0, 1)) {
                 ((cStateObject*)st->mpTarget)->SetState(5, 1);
                 ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
-                st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
+                st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
             }
         }
         if (!c->AnimationFinished(0))
@@ -1328,7 +1336,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         st->mState = 0x13;
         return true;
     case 0x13: {
-        int spot = FUN_00dba630(c, 0xd);
+        int spot = FUN_00dba630((Citizen_s00dba630*)c, 0xd);
         st->mFoundSpot = spot;
         if (spot != -1) {
             st->mState = 0x14;
@@ -1364,14 +1372,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 Vec3 zeroB = { 0.0f, 0.0f, 0.0f };
                 int amtInt = (int)amt;
                 char* hub = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c8e820(0);
-                FUN_00e398e0(0x5e9a7fcf, hub + 0x504, &zeroB, &zeroA, tribeVal, 0, amtInt);
+                FUN_00e398e0(0x5e9a7fcf, (Vec3*)(hub + 0x504), (Vec3*)&zeroB, (Vec3*)&zeroA, tribeVal, 0, amtInt);
             }
             tribe->FUN_00c94b50(*(float*)(owner + 0x134));
             st->mAccum = *(float*)(owner + 0x134) + st->mAccum;
             ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
             c->FUN_00c227f0(g_v169ef40);
             c->FUN_00c22870();
-            FUN_00b3d2b0()->FUN_00ac7eb0(owner, (char*)tribe + 0x20c);
+            FUN_00b3d2b0()->FUN_00ac7eb0((COrder *)owner, (COrder *)((char*)tribe + 0x20c));
         }
         st->mState = 0x16;
         return true;

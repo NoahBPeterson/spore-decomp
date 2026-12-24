@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
 extern "C" char g_146f878[];
 extern "C" char g_146f888[];
@@ -21,8 +20,8 @@ extern "C" char g_1691f9c[];   // 0x01691f9c
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 struct C_00c48e90_s00c5ad40 { void FUN_00c48e90(); };   // 0x00c48e90
-struct C_004cd3c0_s00c5ad40 { void FUN_004cd3c0(unsigned int); };  // 0x004cd3c0
-struct C_004548d0_s00c5ad40 { void FUN_004548d0(unsigned int); };  // 0x004548d0
+namespace eastl { template <class T> struct vector_s004c_d1b0 { void resize(unsigned int); }; }  // 0x004cd3c0
+struct D_004548d0 { void FUN_004548d0(int); };  // 0x004548d0
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
@@ -46,15 +45,27 @@ struct C_004548d0_s00c5ad40 { void FUN_004548d0(unsigned int); };  // 0x004548d0
 #include "SP/GonzagoSystems.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
+#include "SP/cSPUIEventLog.h"
+#include "EA/IO/StreamAdapter.h"
+int GetUniverseContext();                           // 0x01021080
+extern wchar_t gEmptyString16[];
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+    void OnComplete();  // 0x00c46b80
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
 }; }
+struct cTerrainSphere_s00c7_5770 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetPropertyListKey();  // 0x00c75770
+};
+unsigned int FUN_01041c50(int, void*, int);  // 0x01041c50
 struct cSPPlayerInventory;
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void PostLoad();  // 0x00c466d0
+    void OnFail();  // 0x00c469f0
 };
 namespace SP { struct Vec3; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -74,9 +85,7 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c74690(void*, char, char);  // 0x00c74690
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+    char SetSpeciesAsScanned(void*);  // 0x00c73ea0
 };
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -94,8 +103,6 @@ using SP::cEmpire;
 using SP::cSPMission;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_01021260();                        // current active planet
-extern "C" void* __cdecl FUN_01021080();                        // universe context
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -151,7 +158,7 @@ UFOPlayer* __cdecl GetUFOSim();                        // 0x00ffbe50
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gVtableFindAliens;
-extern void* gVtableFindAliensUnk;
+extern "C" void* g_146dfb4[];
 extern void* gVtableFindAliensExtra;
 class cMissionFindAliens {
 public:
@@ -222,7 +229,6 @@ namespace SP {
 struct cCity_s00c5_62b0;
 }
 namespace SP {
-extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
 }
@@ -266,13 +272,6 @@ struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
 };
 }
 namespace SP {
-class cSPUIEventLog {
-public:
-    void     RemoveEvent(uint32_t eventID, int32_t mode);                             // 0x00dd6d10
-    uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int32_t c, int32_t d, int32_t e,
-                               int32_t f);                                            // 0x00dd8640
-    void     EventDoNotAddToHistory(uint32_t eventID, int32_t mode);                  // 0x00dd67d0
-};
 }
 namespace SP {
 }
@@ -371,7 +370,6 @@ public:
 };
 }
 namespace SP {
-void     __cdecl FUN_01041c50(const char* name, uint32_t id, int32_t flag);   // 0x01041c50
 }
 namespace SP {
 class cTerrainSphere_s00c5_62b0 {
@@ -446,7 +444,6 @@ public:
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
-    void   FUN_00c46b80();                             // 0x00c46b80
     void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
 };
 }
@@ -470,7 +467,6 @@ namespace SP {
 extern void* g_vtblMissionMakeAlly[];                  // 0x0146ef48
 }
 namespace SP {
-extern void* g_vtblMissionMakeAllySecondary[];         // 0x0146dfb4
 }
 namespace SP {
 extern void* g_vtblMissionMakeAllyHandler[];           // 0x0146ef34
@@ -552,7 +548,6 @@ struct MissionArchive {
 };
 extern "C" SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
 
-void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cMissionStep : public IRefCounted_s00c5_a580 {
 public:
     virtual void OnActivate();              // 0x114
@@ -595,8 +590,7 @@ public:
     void UpdateFromTerrainSphereA();        // 0x00c5b020
     void UpdateFromTerrainSphereB();        // 0x00c5b0b0
 };
-int GetUniverseContext();                    // 0x01021080
-SP::cPlanet* GetActivePlanet();              // 0x01021260
+namespace SP { void* GetActivePlanet(); }
 void CreateMissionSteps(void* pOwner);
 void ResetStepSchedule();
 // ---- items of slice s00c5a580 end
@@ -739,9 +733,9 @@ void __fastcall FUN_00c50940(void* ecx_this, void* edx)
     Mob* self = (Mob*)ecx_this;
     ((cSPMission_s00c4_7a10*)self)->OnAccept();
     void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-    void* ap = FUN_01021260();
+    void* ap = SP::GetActivePlanet();
     if (ap == tp) {
-        if (FUN_01021080() == 0)
+        if (GetUniverseContext() == 0)
             self->OnPlanetActivate();
     }
 }
@@ -755,7 +749,7 @@ cMissionFindAliens::cMissionFindAliens()
     mnNumAliensFound = 0;
     mbContactGrob = false;
     mpVftable = &gVtableFindAliens;
-    mpVftable2 = &gVtableFindAliensUnk;
+    mpVftable2 = &g_146dfb4;
     mpVftable3 = &gVtableFindAliensExtra;
 }
 
@@ -766,12 +760,12 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
     WString text;
     ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 
     cPlanet_s00c5_62b0* pPlanet = (cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet();
     pPlanet->mPendingEventCount--;
 
-    FUN_00c46b80();
+    ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
     text.Release();
 }
 }  // namespace SP
@@ -785,7 +779,7 @@ cMissionMakeAlly* cMissionMakeAlly::Construct()
     mbAlliancePossible = false;
     tMissionVtblSlots* vptrs = (tMissionVtblSlots*)this;
     vptrs->mpMain = &g_vtblMissionMakeAlly;
-    vptrs->mpSecondary = &g_vtblMissionMakeAllySecondary;
+    vptrs->mpSecondary = &g_146dfb4;
     vptrs->mpHandler = &g_vtblMissionMakeAllyHandler;
     return this;
 }
@@ -811,7 +805,7 @@ void cMsgHandler::HandleMessage(uint32_t message, void* data)
         mbAlliancePossible = true;
         cTerrainSphere_s00c5_62b0* pSphere = ((cGameNounManager_s00c5_62b0*)::SP::NounManager())->GetCurrentTerrainSphere(0x5fa31f4);
         if (!pSphere->FUN_00c772c0())
-            FUN_01041c50("SPG_FirstAlliancePossible", 0x5fa31f4, 1);
+            ::FUN_01041c50((int)"SPG_FirstAlliancePossible", (void*)0x5fa31f4, 1);
         cSPMission_s00c5_62b0* pMission = (cSPMission_s00c5_62b0*)((char*)this - 0x34);
         ((cSPMission_s00c4_7a10*)pMission)->TriggerUIUpdate();
     }
@@ -862,13 +856,13 @@ extern "C" int __fastcall FUN_00c5ad40(char* self, int edx_unused)
     *(int*)((char*)(t1011)) = (int)(t1009);
     *(int*)((char*)(t1011) + 4) = (int)(t1009);
     *(int*)((char*)(t1011) + 8) = (int)(t1009);
-    ((C_004cd3c0_s00c5ad40*)(t1012))->FUN_004cd3c0((unsigned int)((int)2));
+    ((eastl::vector_s004c_d1b0<void*>*)(t1012))->resize((unsigned int)((int)2));
     t1016 = (int)(*(int*)((char*)(t1010)));
     *(int*)((char*)(t1016)) = (int)(t1009);
     t1017 = (int)(*(int*)((char*)(t1010)));
     *(int*)((char*)(t1017) + 4) = (int)(t1009);
     t1018 = (int)(t1011);
-    ((C_004548d0_s00c5ad40*)(t1018))->FUN_004548d0((unsigned int)((int)2));
+    ((D_004548d0*)(t1018))->FUN_004548d0((unsigned int)((int)2));
     t1022 = (int)(*(int*)((char*)(t1011)));
     t1023 = (int)((int)(*(int*)g_1691f94));
     *(int*)((char*)(t1022)) = (int)(t1023);
@@ -894,7 +888,7 @@ bool cMissionMultiStep::Write(void* pData)
     MissionArchiveStreamHolder* __restrict holder = static_cast<MissionArchive*>(pData)->GetStreamHolder();
     uint32_t version = 0x05626b91;
     IOStream* stream = holder->GetStream();
-    WriteUint32(stream, &version, 1, 0);
+    ((void (*)(IOStream* pStream, void* pSource, int nCount, int bFlag))&EA::IO::WriteUint32)(stream, &version, 1, 0);
     SP::cVarListSerializer serializer(this, gMissionMultiStepSerializerList,
                                      SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(pData)) ? true : false;
@@ -931,7 +925,6 @@ public:
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void Refresh();                             // +0x40
-    const ResourceKey& GetPropertyListKey();            // 0x00c75770
 };
 class cGameNounManager {
 public:
@@ -963,7 +956,7 @@ void TerrainSphereMission::cMission::UpdateFromTerrainSphere()
 {
     ((cSPMission_s00c4_5860*)this)->PostLoad();
     ((cTerrainSphere*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->Refresh();
-    mTerrainSphereKey = ((cTerrainSphere*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
+    mTerrainSphereKey = *(const ResourceKey*)((cTerrainSphere_s00c7_5770*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
     if (!PropManager()->HasPropertyList(&mTerrainSphereKey)) {
         cPropertyListManager* manager = PropManager();
         PropertyListOptions options;
@@ -978,7 +971,7 @@ void TerrainSphereMission::cMission::UpdateFromTerrainSphere()
 void TerrainSphereMission::cMission::AcceptFromTerrainSphere()
 {
     ((cSPMission_s00c4_7a10*)this)->OnAccept();
-    mTerrainSphereKey = ((cTerrainSphere*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
+    mTerrainSphereKey = *(const ResourceKey*)((cTerrainSphere_s00c7_5770*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
     if (!PropManager()->IsPropertyListLoaded(&mTerrainSphereKey, 0)) {
         PropertyListOptions options;
         options.mFlags = 0;
@@ -999,7 +992,7 @@ public:
 void cMissionPlanetRefresher::RefreshTargetPlanet()
 {
     ReleaseCreaturePosse(GetTargetPlanet());
-    SP::cSPMission::OnComplete();
+    ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
 }
 
 
@@ -1014,12 +1007,12 @@ void cMissionPlanetConditional::RefreshTargetPlanetConditional()
     ReleaseCreaturePosse(GetTargetPlanet());
     if (GetUniverseContext() == SP::kUniverseContextPlanet) {
         SP::cPlanet* target = GetTargetPlanet();
-        if (target == GetActivePlanet()) {
-            SP::cSPMission::OnComplete();
+        if (target == SP::GetActivePlanet()) {
+            ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
             return;
         }
     }
-    SP::cSPMission::OnFail();
+    ((cSPMission_s00c4_5860*)this)->OnFail();
 }
 
 // @ 0x00c5bc30
@@ -1103,7 +1096,6 @@ struct cSpeciesEntry_s00c5e8b0 { char pad[12]; };
 struct cPlanetClass_s00c5e8b0 {
     char pad[0x13c];
     struct cPlanetData_s00c5e8b0* mpData;                                // +0x13c
-    char __thiscall SetSpeciesAsScanned(void* species);                  // 0x00c73ea0 ret 4
     void* __thiscall IsValidTarget();                                    // 0x008414c0
 };
 struct cPlanetData_s00c5e8b0 {
@@ -1114,7 +1106,7 @@ struct cPlanetData_s00c5e8b0 {
     cSpeciesEntry_s00c5e8b0* mpBegin1;                                   // +0xd0
     cSpeciesEntry_s00c5e8b0* mpEnd1;                                     // +0xd4
 };
-struct cFlightMission_s00c5e8b0 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
+struct cSPMissionFlight101 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
 struct cMissionChild_s00c5e8b0 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void* Query(int id);                                         // +0x0c
@@ -1130,10 +1122,6 @@ struct cSPMissionBase_s00c5e8b0 {
     virtual void OnCompleted();                                          // +0x6c
 
     int  __thiscall BaseUpdate(int arg);                                 // 0x00c478b0 ret 4
-    void __thiscall TriggerUIUpdate();                                   // 0x00c47d80
-    void __thiscall FUN_00c472e0();                                      // 0x00c472e0
-    void __thiscall FUN_00c471c0();                                      // 0x00c471c0
-    cPlanetClass_s00c5e8b0* __thiscall GetTargetPlanet();                // 0x00970b30
 
     char pad[0x78 - 4];
     int  mType;                                                          // +0x78
@@ -1153,14 +1141,14 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
         return r;
     if (mState != 0)
         return r;
-    if (!GetTargetPlanet()->IsValidTarget())
+    if (!((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->IsValidTarget())
         return r;
     bool a = true;
     bool b = true;
-    cPlanetData_s00c5e8b0* pd = GetTargetPlanet()->mpData;
+    cPlanetData_s00c5e8b0* pd = ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpData;
     int n1 = (int)(pd->mpEnd1 - pd->mpBegin1);
     for (int i = 0; i < n1; ++i) {
-        if (!GetTargetPlanet()->SetSpeciesAsScanned(pd->mpBegin1 + i)) {
+        if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin1 + i)) {
             a = false;
             break;
         }
@@ -1168,7 +1156,7 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
     int n2 = (int)(pd->mpEnd2 - pd->mpBegin2);
     if (a) {
         for (int i = 0; i < n2; ++i) {
-            if (!GetTargetPlanet()->SetSpeciesAsScanned(pd->mpBegin2 + i)) {
+            if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin2 + i)) {
                 b = false;
                 break;
             }
@@ -1179,16 +1167,16 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
             OnCompleted();
             if (mState != 1) {
                 mState = 1;
-                TriggerUIUpdate();
+                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             }
-            FUN_00c472e0();
-            FUN_00c471c0();
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
         }
     }
     if (mType == (int)0x89238409) {
         cMissionChild_s00c5e8b0* c = mpChild;
         if (c) {
-            cFlightMission_s00c5e8b0* f = (cFlightMission_s00c5e8b0*)c->Query(0x422227d);
+            cSPMissionFlight101* f = (cSPMissionFlight101*)c->Query(0x422227d);
             if (f)
                 f->ValidateHerds();
         }
@@ -1239,3 +1227,13 @@ char Mission::FUN_00c5ea60()
 extern "C" { char g_16925c0[4]; }  // 0x016925c0
 extern "C" { char g_16925c4[4]; }  // 0x016925c4
 extern "C" { char g_16925c8[2984]; }  // 0x016925c8
+
+// Globals this file owns
+extern "C" char g_1691f94[4] = {0};   // 0x01691f94
+extern "C" char g_1691f98[4] = {0};   // 0x01691f98
+extern "C" char g_1691f9c[4] = {0};   // 0x01691f9c
+
+// Globals this file owns
+extern "C" float g_elemPosX = 0;   // 0x01691fc8
+extern "C" float g_elemPosY = 0;   // 0x01691fcc
+extern "C" float g_elemPosZ = 0;   // 0x01691fd0

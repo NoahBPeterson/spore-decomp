@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include "EA/Hash/HashString.h"
 struct Obj63BD0 {  // defined in SPGonzago/_at_00b60000.cpp
     Obj63BD0* Init();  // 0x00b63bd0
 };
@@ -41,7 +42,6 @@ extern "C" char g_167946c[];  // 0x0167946c
 // ---- items of slice s01300280 end
 
 // dynamic initializers of editor setting ids (slices s01319980 and s0131d170)
-uint32_t FUN_00932e80(const char* s, uint32_t seed, int flag);   // 0x00932e80
 extern uint32_t g_0167c2e8;   // 0x0167c2e8
 extern uint32_t g_0167c2ec;  // 0x0167c2ec
 extern uint32_t g_0167e978;  // 0x0167e978
@@ -84,10 +84,10 @@ void FUN_01317710()
 }
 
 // @ 0x01319980
-void FUN_01319980() { g_0167c2e8 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01319980() { g_0167c2e8 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 
 // @ 0x013199a0
-void FUN_013199a0() { g_0167c2ec = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_013199a0() { g_0167c2ec = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0131aa90
 void InitGlobal_167c988()
@@ -99,10 +99,10 @@ void InitGlobal_167c988()
 }
 
 // @ 0x0131d170
-void FUN_0131d170() { g_0167e978 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0131d170() { g_0167e978 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 
 // @ 0x0131d190
-void FUN_0131d190() { g_0167e97c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0131d190() { g_0167e97c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // globals this file uses, with the values the game starts with
 Obj_167c988 g_167c988;  // 0x0167c988
@@ -112,3 +112,9 @@ extern "C" uint32_t g_15673a4 = 50000;  // 0x015673a4
 extern "C" { char g_1679394[8]; }  // 0x01679394
 extern "C" { char g_1679564[8]; }  // 0x01679564
 extern "C" { char g_167946c[8]; }  // 0x0167946c
+
+// Globals this file owns
+uint32_t g_0167c2e8;   // 0x0167c2e8
+uint32_t g_0167c2ec;   // 0x0167c2ec
+uint32_t g_0167e978;   // 0x0167e978
+uint32_t g_0167e97c;   // 0x0167e97c

@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RasterFormatSize@@YAHHHH@Z  0076d820  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CreateViewer@SnapshotWrap@@QAEXPAH@Z  0076d8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Initialize@ClearJob_0076dee0@@QAEXPAH@Z  0076d8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Teardown@SnapshotWrap@@QAEXHHHH@Z  0076d970  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CopyCtorPageRecord@@YIPAUPageRecord@@PAU1@HABU1@@Z  0076d9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?OnCaptureMessage@@YG_NHPAX@Z  0076db00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -14,14 +14,14 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?FreeElemArray@@YGXPAUVecElem@@0@Z  0076e430  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Destroy@SomeObj3@@QAEXXZ  0076e5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CreateObj2c@@YAPAUObj2c@@XZ  0076e610  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CopyFrom@BigRecOps@@QAEHPAU1@@Z  0076e750  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0BigRec3c@@QAE@PAU0@@Z  0076e750  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?DestroyBigRecArray@@YGXPAUBigRec2@@0@Z  0076e7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CopyBigRecRange@@YAHPAUBigRec@@00@Z  0076e840  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0cRTTCheat@@QAE@PAUcRTTManager@@@Z  0076ea60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?erase@PageVec@@QAEPAUPageInfo@@PAU2@0@Z  0076ed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??_GcRTTCheat@@UAEPAXI@Z  0076ed30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Insert@BigVec@@QAEXPAUBigRec3c@@0@Z  0076edf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0Config_0076e670@@QAE@ABU0@@Z  0076e670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0BigRecBase@@QAE@ABU0@@Z  0076e670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Shutdown@cRTTManager@@QAE_NXZ  0076f210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RegisterCaptureJob@@YGXPAX@Z  0076dee0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CaptureJob@cRTTManager@@QAEXPAH@Z  0076dee0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetRect@cRTTManager@@QAE_NHHPAH@Z  0076dc00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

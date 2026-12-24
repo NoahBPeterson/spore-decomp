@@ -601,23 +601,24 @@ void FUN_0085a9f0();                    // 0x0085a9f0
 extern "C" void FUN_00865450(void *) throw(...);
 extern "C" void FUN_00866700(void *) throw(...);
 extern "C" void f_008594d0(void);
-extern "C" void f_0085ee50(void *);
+struct JpegDec_s0085a250;
+struct JpegDecoder_s0085d480;
+void __cdecl FUN_0085d480(JpegDecoder_s0085d480* cinfo, void* in, unsigned* pInRow, int, void** out, unsigned* pOutRow);
+static void jinit_upsampler_s0085ee50(JpegDec_s0085a250* cinfo);
+static void jinit_d_post_controller_s0085e900(JpegDec_s0085a250* cinfo, int need_full_buffer);
 extern "C" void f_00859980(void *);
-extern "C" void f_0085e5c0(void);
+extern "C" void FUN_0085e5c0(int);
 extern "C" void f_0085a390(void);
 extern "C" void Fn_0085c960(void);
 extern "C" void Fn_0085b760(void);
-extern "C" void Fn_0085d480(void);
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 typedef int            i32;
 extern "C" i32  Fn_00866850(i32 a, i32 b);              // lib_jpeg::jdiv_round_up
 extern "C" void Fn_00866880(void *in, i32 src_row, void *out, i32 dst_row,
                             i32 num_rows, u32 rowsize); // lib_jpeg::jcopy_sample_rows
-extern "C" void f_011e073e(void *dst, i32 val, unsigned size);
-extern "C" void f_0085e900(void *, i32);
 extern "C" void f_00858f80(void *, i32);
-extern "C" void f_0085afd0(void *, i32);
+extern "C" void FUN_0085afd0(void *, i32);
 struct ErrMgr {
     void (*fn)(void *);
     char pad[0x10];
@@ -755,7 +756,7 @@ struct CInfo {
 void FUN_0085d830(void *);
 extern "C" void Fn_0085c330(void *, i32, void *, u32);
 extern "C" void Fn_0085c5b0(void *, i32 *);
-extern "C" void Fn_0085b9e0(void *, i32 *);
+extern "C" void FUN_0085b9e0(void *, i32 *);
 // ---- items of slice s0085cb00 end
 
 // ---- items of slice s0085d930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -946,7 +947,7 @@ void FUN_0085cb40(void *param_1)
     for (i32 off = 0x10; off < 0x50; off += 4)
         *(void **)((u8 *)e + off) = (void *)&Fn_0085c330;
     e->fn10 = (void (*)(void *))&Fn_0085b760;
-    e->fn48 = (void (*)(void *, i32 *))&Fn_0085b9e0;
+    e->fn48 = (void (*)(void *, i32 *))&FUN_0085b9e0;
     i32 z = 0;
     Entropy *e1 = c->ent;
     *(i32 *)((u8 *)c + 0xd8) = z;
@@ -1063,11 +1064,11 @@ void FUN_0085cea0(void *param_1)
     u8 *d = (u8 *)c->mem->alloc_small(param_1, 1, 0x580);
     u8 *base = d + 0x100;
     c->table_base = base;
-    f_011e073e(d, 0, 0x100);
+   memset(d, 0, 0x100);
     for (i32 i = 0; i <= 0xff; i++)
         base[i] = (u8)i;
-    f_011e073e(base + 0x100, 0xff, 0x180);
-    f_011e073e(base + 0x280, 0, 0x180);
+   memset(base + 0x100, 0xff, 0x180);
+   memset(base + 0x280, 0, 0x180);
     u8 *dst = base + 0x400;
     u8 *src = base;
     __movsd((unsigned long *)dst, (unsigned long *)src, 0x20);
@@ -1123,18 +1124,18 @@ static __declspec(noinline) void FUN_0085cf30(void *param_1)
     if (c->f44 == 0) {
         if (s->f10 == 0) {
             f_008594d0();
-            f_0085ee50(param_1);
+            jinit_upsampler_s0085ee50((JpegDec_s0085a250*)param_1);
         } else {
             FUN_0085d830(param_1);
         }
-        f_0085e900(param_1, c->f6c);
+        jinit_d_post_controller_s0085e900((JpegDec_s0085a250*)param_1, c->f6c);
     }
     f_00859980(param_1);
     if (c->fe0 == 0) {
         if (c->fdc == 0)
             f_0085a390();
         else
-            f_0085e5c0();
+            ((void (__cdecl*)(void))FUN_0085e5c0)();
     } else {
         c->err->msg_code = 1;
         c->err->fn(param_1);
@@ -1146,7 +1147,7 @@ static __declspec(noinline) void FUN_0085cf30(void *param_1)
         t = one;
     f_00858f80(param_1, t);
     if (c->f44 == 0)
-        f_0085afd0(param_1, 0);
+        FUN_0085afd0(param_1, 0);
     ((void (*)(void *))VTFN(c->f08, 0x18))(param_1);
     ((void (*)(void *))VTFN(c->f5b4, 8))(param_1);
     if (c->f08 != 0 && c->f40 == 0 &&
@@ -1427,7 +1428,7 @@ void FUN_0085d830(void *param_1)
         return FUN_0085d2d0(param_1);
     }
     m->buf20 = 0;
-    m->fn04 = (void (*)(void *))&Fn_0085d480;
+    m->fn04 = (void (*)(void *))&FUN_0085d480;
     m->fn0c = (void (*)(void *, i32, i32 *, void **))&FUN_0085d4c0;
     return FUN_0085d2d0(param_1);}
 
@@ -2335,7 +2336,7 @@ static void start_pass_dpost_s0085e800(JpegDec_s0085a250* cinfo, int pass_mode)
 }
 
 // @ 0x0085e900
-static void jinit_d_post_controller_s0085e900(JpegDec_s0085a250* cinfo, int need_full_buffer)
+static __declspec(noinline) void jinit_d_post_controller_s0085e900(JpegDec_s0085a250* cinfo, int need_full_buffer)
 {
     JpegPostCtl_s0085a250* post;
     post = (JpegPostCtl_s0085a250*)(*cinfo->mem->alloc_small)(
@@ -2546,7 +2547,7 @@ static void h2v2_fancy_upsample_s0085ed20(JpegDec_s0085a250* cinfo, JpegComp_s00
 }
 
 // @ 0x0085ee50
-static void jinit_upsampler_s0085ee50(JpegDec_s0085a250* cinfo)
+static __declspec(noinline) void jinit_upsampler_s0085ee50(JpegDec_s0085a250* cinfo)
 {
     JpegUpsample_s0085a250* upsample;
     int ci;
@@ -2616,7 +2617,7 @@ void __cdecl FUN_0085f060(JpegErrCommon_s0085f060* cinfo)
     (*(void(__cdecl*)(void*, char*))cinfo->err->format_message)(cinfo, buffer);
 }
 
-extern "C" unsigned char g_013cc4a0[];
+extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);   // 0x013cc4a0
 
 // @ 0x0085f0c0
 extern "C" void __cdecl FUN_0085f0c0(int a4, int a8)
@@ -2681,7 +2682,7 @@ extern "C" void __cdecl FUN_0085f0c0(int a4, int a8)
                 }
                 t1027 = (int)((int)(a8));
                 t1028 = (int)(t1001 + (int)24);
-                ((int (__cdecl*)(...))(*(int*)g_013cc4a0))(t1027, t1005, t1028);
+                ((int (__cdecl*)(...))sprintf)(t1027, t1005, t1028);
                 return;
             }
             t1011 = (unsigned char)(*(unsigned char*)((char*)(t1012)));
@@ -2696,6 +2697,6 @@ extern "C" void __cdecl FUN_0085f0c0(int a4, int a8)
     t1020 = (int)(*(int*)((char*)(t1001) + 28));
     t1021 = (int)(*(int*)((char*)(t1001) + 24));
     t1022 = (int)((int)(a8));
-    ((int (__cdecl*)(...))(*(int*)g_013cc4a0))(t1022, t1005, t1021, t1020, t1019, t1018, t1017, t1016, t1015, t1014);
+    ((int (__cdecl*)(...))sprintf)(t1022, t1005, t1021, t1020, t1019, t1018, t1017, t1016, t1015, t1014);
     return;
 }

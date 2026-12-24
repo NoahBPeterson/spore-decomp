@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-007e5f60 56 GetAsyncKeyState result materialisation (cwde+sar 15) not reproduced by any of ~6 source spellings; rest identical
 007e8760 269 complete LoadPlugins; WString copy ctor/EH state stores differ
 007e9a00 5 frame: complete LoadEffectCollections; every instruction and the frame size agree, only the slots of the key count (retail +18, ours +14) and of the second loop temporary collection reference (retail +14, ours +18) are swapped. Helped: the 64-bit instance Key constructor (dead zero store) and an element-destroy loop in the key vector destructor (caches begin in edx). No effect: loop spellings, explicit or named temporaries, declaration order, shared counters
 011bcef0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU

@@ -13,6 +13,9 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
+int GetUniverseContext();                           // 0x01021080
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+struct D0_s7610;
 struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
     int Fn2();  // 0x00b1de80
 };
@@ -22,8 +25,8 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int    strcmp(const char*, const char*);
-extern void*       g_obj54;       // 0x0167ea54
-extern void*       g_obj58;       // 0x0167ea58
+void*       g_obj54;       // 0x0167ea54
+void*       g_obj58;       // 0x0167ea58
 #pragma warning(disable : 4100)
 #pragma intrinsic(strcmp)
 
@@ -103,7 +106,7 @@ struct CAct {                                   // game mode teardown object
     u8       padF4[0x0C];
     IObj20*  m100;                              // +0x100
 };
-void    __cdecl FUN_00761110(void* p);                                  // 0x00761110
+void __cdecl DestroyRaster_7ab460(D0_s7610 *p);                                  // 0x00761110
 struct CObj3ba0 {
 };
 // ---- items of slice s00b34610 end
@@ -272,9 +275,7 @@ EffectsMgr*  __cdecl GetEffectsManager() { return EffectsMgrPtr(SP::EffectsManag
 extern "C" LightMgr*    __cdecl EffectsRenderer() throw(...);                      // 0x67de00
 extern "C" NameMgr*     __cdecl ShadowWorld() throw(...);                       // 0x67cb20
 SceneA*      __cdecl GetSceneA() { return SceneAPtr(SP::SpaceGfx()); }                        // 0xb3d470
-int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
-extern PropList* g_Props;                                // 0x15fd918
 extern RefObj*   g_Lighting;                             // 0x167ea54
 Registered* g_Gonzago = 0;                            // 0x167ea58
 u32_s00b3_5300 g_a;                                          // 0x167e9f8
@@ -357,7 +358,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         ecx_this->mE8 = 0;
     }
     if (ecx_this->mF0 != 0) {
-        FUN_00761110(ecx_this->mF0);
+        DestroyRaster_7ab460((D0_s7610 *)ecx_this->mF0);
         ecx_this->mF0 = 0;
     }
     if (((IEffects*)SP::EffectsManager())->v54(0x23541242) != 0) {
@@ -410,7 +411,7 @@ void Owner::Setup()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)reinterpret_cast<PropList*&>(::SP::sAppProperties))->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
         Renderer_0067dd50()->Add(w->GetLayer(), 12, 4);
         Renderer_0067dd50()->Add(w->GetLayer(), 13, 0);
@@ -419,7 +420,7 @@ void Owner::Setup()
         w->SetFlag(1);
         GetModelManager()->SetWorld(w);
         PropList* t = ((PropList*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
-        PropList* gp = g_Props;
+        PropList* gp = reinterpret_cast<PropList*&>(::SP::sAppProperties);
         int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
         int total = gp->count + a;
         modCount = total;
@@ -430,7 +431,7 @@ void Owner::Setup()
         float f = 0.0f;
         if (!GetUniverseContext()) {
             Prop* p;
-            if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
+            if (reinterpret_cast<PropList*&>(::SP::sAppProperties) && reinterpret_cast<PropList*&>(::SP::sAppProperties)->Get(0x26b7d69, &p) && p->type == 0xd)
                 f = *((EA::Variant*)p)->GetFloat();
             if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
                 f = *((EA::Variant*)p)->GetFloat();
@@ -438,7 +439,7 @@ void Owner::Setup()
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)reinterpret_cast<PropList*&>(::SP::sAppProperties))->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
         Renderer_0067dd50()->Add(w1->GetLayer(), 13, 0);
         w1->SetFlag(1);

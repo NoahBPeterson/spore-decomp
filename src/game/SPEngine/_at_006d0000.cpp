@@ -11,6 +11,8 @@
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/MeshDataFunctions.h"
+#include "rw/graphics/EmbeddedState.h"
 struct P8;
 struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
     void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
@@ -123,7 +125,7 @@ struct IRefObject
     virtual void AddRef();     // slot 0
     virtual void Release();    // slot 1
 };
-struct Handle_s006d_bed0
+struct Descriptor
 {
     uint32_t    mCount;     // +0
     char*       mpData;     // +4
@@ -131,24 +133,24 @@ struct Handle_s006d_bed0
     uint16_t    mStride;    // +a
     IRefObject* mpOwner;    // +c
 
-    Handle_s006d_bed0() : mCount(0), mpData(0), mSize(0), mStride(0), mpOwner(0) {}
+    Descriptor() : mCount(0), mpData(0), mSize(0), mStride(0), mpOwner(0) {}
 
-    Handle_s006d_bed0(uint32_t count, char* pData, uint16_t size, uint16_t stride, IRefObject* pOwner)
+    Descriptor(uint32_t count, char* pData, uint16_t size, uint16_t stride, IRefObject* pOwner)
         : mCount(count), mpData(pData), mSize(size), mStride(stride), mpOwner(pOwner)
     {
         if (mpOwner)
             mpOwner->AddRef();
     }
 
-    Handle_s006d_bed0(const Handle_s006d_bed0& x);   // 0x006c2ad0
+    Descriptor(const Descriptor& x);   // 0x006c2ad0
 
-    ~Handle_s006d_bed0()
+    ~Descriptor()
     {
         if (mpOwner)
             mpOwner->Release();
     }
 
-    Handle_s006d_bed0& operator=(const Handle_s006d_bed0& x)
+    Descriptor& operator=(const Descriptor& x)
     {
         mCount  = x.mCount;
         mpData  = x.mpData;
@@ -171,18 +173,18 @@ struct Handle_s006d_bed0
         return *(const uint32_t*)(mpData + mStride * i) & kElementMask[mSize];
     }
 };
-struct Element
+struct cEltArrayRef_s0047c400
 {
     uint32_t mType;     // +0
     uint32_t mUsage;    // +4
     uint32_t mCount;    // +8
     uint32_t mIndex;    // +c
-    Handle_s006d_bed0   mHandle;   // +10
+    Descriptor   mHandle;   // +10
 
-    Element(uint32_t type, uint32_t usage, uint32_t count, uint32_t index)
+    cEltArrayRef_s0047c400(uint32_t type, uint32_t usage, uint32_t count, uint32_t index)
         : mType(type), mUsage(usage), mCount(count), mIndex(index), mHandle() {}
 
-    Element(uint32_t type, uint32_t usage, uint32_t count, uint32_t index, const Handle_s006d_bed0& h)
+    cEltArrayRef_s0047c400(uint32_t type, uint32_t usage, uint32_t count, uint32_t index, const Descriptor& h)
         : mType(type), mUsage(usage), mCount(count), mIndex(index),
           mHandle(h.mCount, h.mpData, h.mSize, h.mStride, h.mpOwner) {}
 };
@@ -237,14 +239,14 @@ struct StreamRefVector : SimpleVector<StreamRef>
             DoInsertValue(mpEnd, value);
     }
 };
-struct HandleVector : SimpleVector<Handle_s006d_bed0>
+struct HandleVector : SimpleVector<Descriptor>
 {
-    void push_back(const Handle_s006d_bed0& value);   // 0x006da2e0
+    void push_back(const Descriptor& value);   // 0x006da2e0
 };
-struct ElementVector : SimpleVector<Element>
+struct ElementVector : SimpleVector<cEltArrayRef_s0047c400>
 {
     uint32_t mAllocator[2];
-    void push_back(const Element& value);  // 0x0041f7d0
+    void push_back(const cEltArrayRef_s0047c400& value);  // 0x0041f7d0
 };
 struct Vector2Vector : SimpleVector<Vector2>
 {
@@ -396,7 +398,7 @@ struct IntMap
 };
 struct Geometry
 {
-    Handle_s006d_bed0          mIndices;   // +00 (index remap stream)
+    Descriptor          mIndices;   // +00 (index remap stream)
     uint32_t        mField10;   // +10
     StreamRefVector mStreamRefs;// +14
     uint32_t        mPad20[9];  // +20
@@ -461,22 +463,16 @@ struct UVBuffer : public IRefObject
     uint32_t      mField20;     // +20
 
     UVBuffer();                 // 0x006c3510
-    Handle_s006d_bed0 GetHandle();         // 0x006c32f0
+    Descriptor MakeDescriptor();         // 0x006c32f0
 };
 namespace rw {
 namespace graphics {
-    class EmbeddedState_s006d_bed0
-    { public:
-        uint32_t mPad[2];
-        uint8_t  m_softStateDirty;   // +8
-        const char* D3D9GetShaderData(uint32_t id);   // 0x011edcf0
-    };
 }
 }
 struct Material
 {
     uint32_t                        mPad0;
-    rw::graphics::EmbeddedState_s006d_bed0*    mpState;   // +4
+    rw::graphics::EmbeddedState*    mpState;   // +4
 };
 struct IMaterialManager
 {
@@ -494,21 +490,31 @@ virtual void f24();
 };
 namespace SP
 {
-    IMaterialManager* MaterialManager();                                             // 0x0067dd70
-    void FindPrimitives(Mesh_s006d_bed0* mesh, PrimIndexVector* out, int geometry, int type, int material); // 0x0071ee10
+    class cIMaterialManager;
+    cIMaterialManager* MaterialManager();                                            // 0x0067dd70
+    __forceinline void FindPrimitives(Mesh_s006d_bed0* mesh, PrimIndexVector* out, int geometry, int type, int material)
+    {
+        FindPrimitives((const cMeshData*)mesh, (VecInt*)out, geometry, (tMDPrimType)type, material);
+    }
 }
-int  FindElement(Mesh_s006d_bed0* mesh, int usage, int index, int type, int count);            // 0x0071ddc0
-void PrepareGeometry(Geometry* geometry);                                           // 0x007368a0
-void FinishMesh(Mesh_s006d_bed0* mesh);                                                        // 0x00735a90
-bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dacf0
-bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db1d0
-bool BakeType2(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db6b0
-extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int) throw(...);   // 0x006c3080
-bool BakeType4(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da9c0
-bool BakeType5(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dbba0
-bool BakeType6(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da360
-bool BakeType7(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da690
-static void StoreIndex(const Handle_s006d_bed0& h, uint32_t row, uint32_t value)
+__forceinline int FindElement(Mesh_s006d_bed0* mesh, int usage, int index, int type, int count)
+{
+    return SP::FindEltArrayIndex((const SP::cMeshData*)mesh, (SP::tMDSemantic)usage, index, (SP::tMDDataType)type,
+                                 (SP::tMDElementClass)count);
+}
+void FUN_007368a0(int* geometry);                                                    // 0x007368a0
+__forceinline void PrepareGeometry(Geometry* geometry) { FUN_007368a0((int*)geometry); }
+namespace s00735350 { void FUN_00735a90(void* mesh); }                               // 0x00735a90
+__forceinline void FinishMesh(Mesh_s006d_bed0* mesh) { s00735350::FUN_00735a90(mesh); }
+bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006dacf0
+bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006db1d0
+bool BakeType2(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006db6b0
+extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int) throw(...);   // 0x006c3080
+bool BakeType4(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006da9c0
+bool BakeType5(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006dbba0
+bool BakeType6(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006da360
+bool BakeType7(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006da690
+static void StoreIndex(const Descriptor& h, uint32_t row, uint32_t value)
 {
     switch (h.mSize)
     {
@@ -851,56 +857,67 @@ template bool Project<Disc, ShortBones4, FloatWeights<4> >(
 // @ 0x006d95e0 ??A?$Map@HH@MapIndex@@QAEAAHABH@Z
 template int& MapIndex::Map<int, int>::operator[](const int&);
 
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+cEltArrayRef_s0047c400* uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest);  // 0x0047d3f0
+cEltArrayRef_s0047c400* CopyBackwardElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* resultEnd);       // 0x006df340
+
 namespace port_006d9660 {
 
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p);  // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
-struct Element {
+struct cEltArrayRef_s0047c400 {
     char mData[0x10];
-    Element(const Element& x);
-    Element& operator=(const Element& x);
-    ~Element();
+    cEltArrayRef_s0047c400(const cEltArrayRef_s0047c400& x);
+    cEltArrayRef_s0047c400& operator=(const cEltArrayRef_s0047c400& x);
+    ~cEltArrayRef_s0047c400();
 };
-Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);  // 0x006c2b10
-Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest); // 0x0047d3f0
-Element* CopyBackward(Element* first, Element* last, Element* resultEnd);       // 0x006df340
-static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+static __forceinline cEltArrayRef_s0047c400* UninitializedMoveStart(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
 {
-    Element* const result = UninitializedMoveStart(first, last, dest);
-    UninitializedMoveCommit(first, last, dest);
+    return (cEltArrayRef_s0047c400*)CopyRange_006c2b10(first, last, dest);
+}
+static __forceinline void uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
+{
+    ::uninitialized_relocate_commit((::cEltArrayRef_s0047c400*)first, (::cEltArrayRef_s0047c400*)last, (::cEltArrayRef_s0047c400*)dest);
+}
+static __forceinline void CopyBackward(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* resultEnd)
+{
+    ::CopyBackwardElem16((::cEltArrayRef_s0047c400*)first, (::cEltArrayRef_s0047c400*)last, (::cEltArrayRef_s0047c400*)resultEnd);
+}
+static __forceinline cEltArrayRef_s0047c400* UninitializedMove(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
+{
+    cEltArrayRef_s0047c400* const result = UninitializedMoveStart(first, last, dest);
+    uninitialized_relocate_commit(first, last, dest);
     return result;
 }
 struct ElementVector {
-    Element* mpBegin;
-    Element* mpEnd;
-    Element* mpCapacity;
+    cEltArrayRef_s0047c400* mpBegin;
+    cEltArrayRef_s0047c400* mpEnd;
+    cEltArrayRef_s0047c400* mpCapacity;
     int mAllocatorName;
-    Element* mpPoolBegin;
-    void DoInsertValue(Element* position, const Element& value);
+    cEltArrayRef_s0047c400* mpPoolBegin;
+    void DoInsertValue(cEltArrayRef_s0047c400* position, const cEltArrayRef_s0047c400& value);
 };
 
 // @ 0x006d9660
-void ElementVector::DoInsertValue(Element* position, const Element& value)
+void ElementVector::DoInsertValue(cEltArrayRef_s0047c400* position, const cEltArrayRef_s0047c400& value)
 {
     if (mpEnd != mpCapacity) {
-        const Element* pValue = &value;
+        const cEltArrayRef_s0047c400* pValue = &value;
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
-        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        ::new ((void*)mpEnd) cEltArrayRef_s0047c400(*(mpEnd - 1));
         CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
-        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
-        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
-        ::new ((void*)pNewEnd) Element(value);
+        cEltArrayRef_s0047c400* const pNewData = nNewSize ? (cEltArrayRef_s0047c400*)operator new[](nNewSize * sizeof(cEltArrayRef_s0047c400), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        cEltArrayRef_s0047c400* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) cEltArrayRef_s0047c400(value);
         pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
         if (mpBegin && mpBegin != mpPoolBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -924,46 +941,175 @@ static inline float BakeSubSS_s006da(float a, float b)
     return _mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(a), _mm_set_ss(b)));
 }
 
-// Bake cores selected by the element's type word.
-extern "C" unsigned char __cdecl FUN_006d97f0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d97f0
-extern "C" unsigned char __cdecl FUN_006d9840(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9840
-extern "C" unsigned char __cdecl FUN_006d9890(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9890
-extern "C" unsigned char __cdecl FUN_006d98e0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d98e0
-extern "C" unsigned char __cdecl FUN_006d9930(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9930
-extern "C" unsigned char __cdecl FUN_006d9980(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9980
-extern "C" unsigned char __cdecl FUN_006d99d0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d99d0
-extern "C" unsigned char __cdecl FUN_006d9a20(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9a20
-extern "C" unsigned char __cdecl FUN_006d9a70(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9a70
-extern "C" unsigned char __cdecl FUN_006d9ac0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ac0
-extern "C" unsigned char __cdecl FUN_006d9b10(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9b10
-extern "C" unsigned char __cdecl FUN_006d9b60(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9b60
-extern "C" unsigned char __cdecl FUN_006d9bb0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9bb0
-extern "C" unsigned char __cdecl FUN_006d9c00(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9c00
-extern "C" unsigned char __cdecl FUN_006d9c50(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9c50
-extern "C" unsigned char __cdecl FUN_006d9ca0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ca0
-extern "C" unsigned char __cdecl FUN_006d9cf0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9cf0
-extern "C" unsigned char __cdecl FUN_006d9d40(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9d40
-extern "C" unsigned char __cdecl FUN_006d9d90(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9d90
-extern "C" unsigned char __cdecl FUN_006d9de0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9de0
-extern "C" unsigned char __cdecl FUN_006d9e30(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9e30
-extern "C" unsigned char __cdecl FUN_006d9e80(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9e80
-extern "C" unsigned char __cdecl FUN_006d9ed0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ed0
-extern "C" unsigned char __cdecl FUN_006d9f20(void);                                                                                    // 0x006d9f20
-extern "C" unsigned char __cdecl FUN_006d9f70(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9f70
-extern "C" unsigned char __cdecl FUN_006d9fc0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9fc0
-extern "C" unsigned char __cdecl FUN_006da010(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da010
-extern "C" unsigned char __cdecl FUN_006da060(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da060
-extern "C" unsigned char __cdecl FUN_006da0b0(void);                                                                                    // 0x006da0b0
-extern "C" unsigned char __cdecl FUN_006da100(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da100
-extern "C" unsigned char __cdecl FUN_006da150(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da150
-extern "C" unsigned char __cdecl FUN_006da1a0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da1a0
-extern "C" unsigned char __cdecl FUN_006da1f0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da1f0
-extern "C" unsigned char __cdecl FUN_006da240(void);                                                                                    // 0x006da240
-extern "C" unsigned char __cdecl FUN_006da290(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da290
+
+namespace VertexProjection {
+
+// Picks the Project instantiation for the format of the bone indices (the type of the position element). One retail
+// function for each mapping and weight format.
+template <class Mapping, class Weights>
+__declspec(noinline) bool ProjectByBoneFormat(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* positions,
+                                              float* mapping, ScaleInfo* info, int positionElement, int weightElement, Handle* weights)
+{
+    const Mesh* const mesh = (const Mesh*)table;
+    switch (mesh->mpElements[positionElement].mUnknown00[2]) {
+    case 7:
+        return Project<Mapping, ByteBones4, Weights>((Vector2*)out, count, mesh, (const VertexIndices*)entries, (const Stream*)positions, (const Mapping*)mapping,
+                (const TextureInfo*)info, positionElement, weightElement, (const Stream*)weights);
+    case 8:
+        return Project<Mapping, ShortBones2, Weights>((Vector2*)out, count, mesh, (const VertexIndices*)entries, (const Stream*)positions, (const Mapping*)mapping,
+                (const TextureInfo*)info, positionElement, weightElement, (const Stream*)weights);
+    case 9:
+        return Project<Mapping, ShortBones4, Weights>((Vector2*)out, count, mesh, (const VertexIndices*)entries, (const Stream*)positions, (const Mapping*)mapping,
+                (const TextureInfo*)info, positionElement, weightElement, (const Stream*)weights);
+    }
+    return false;
+}
+
+// @ 0x006d97f0
+template bool ProjectByBoneFormat<Cylinder<AxisX>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9840
+template bool ProjectByBoneFormat<Cylinder<AxisX>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9890
+template bool ProjectByBoneFormat<Cylinder<AxisX>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d98e0
+template bool ProjectByBoneFormat<Cylinder<AxisX>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9930
+template bool ProjectByBoneFormat<Cylinder<AxisX>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9980
+template bool ProjectByBoneFormat<Cylinder<AxisY>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d99d0
+template bool ProjectByBoneFormat<Cylinder<AxisY>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9a20
+template bool ProjectByBoneFormat<Cylinder<AxisY>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9a70
+template bool ProjectByBoneFormat<Cylinder<AxisY>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9ac0
+template bool ProjectByBoneFormat<Cylinder<AxisY>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9b10
+template bool ProjectByBoneFormat<Cylinder<AxisZ>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9b60
+template bool ProjectByBoneFormat<Cylinder<AxisZ>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9bb0
+template bool ProjectByBoneFormat<Cylinder<AxisZ>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9c00
+template bool ProjectByBoneFormat<Cylinder<AxisZ>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9c50
+template bool ProjectByBoneFormat<Cylinder<AxisZ>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9ca0
+template bool ProjectByBoneFormat<Planar<PlaneXY>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9cf0
+template bool ProjectByBoneFormat<Planar<PlaneXY>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9d40
+template bool ProjectByBoneFormat<Planar<PlaneXY>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9d90
+template bool ProjectByBoneFormat<Planar<PlaneXY>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9de0
+template bool ProjectByBoneFormat<Planar<PlaneXY>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9e30
+template bool ProjectByBoneFormat<Planar<PlaneXZ>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9e80
+template bool ProjectByBoneFormat<Planar<PlaneXZ>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9ed0
+template bool ProjectByBoneFormat<Planar<PlaneXZ>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9f20
+template bool ProjectByBoneFormat<Planar<PlaneXZ>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9f70
+template bool ProjectByBoneFormat<Planar<PlaneXZ>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006d9fc0
+template bool ProjectByBoneFormat<Planar<PlaneYZ>, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da010
+template bool ProjectByBoneFormat<Planar<PlaneYZ>, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da060
+template bool ProjectByBoneFormat<Planar<PlaneYZ>, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da0b0
+template bool ProjectByBoneFormat<Planar<PlaneYZ>, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da100
+template bool ProjectByBoneFormat<Planar<PlaneYZ>, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da150
+template bool ProjectByBoneFormat<Disc, NoWeights>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da1a0
+template bool ProjectByBoneFormat<Disc, FloatWeights<2> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da1f0
+template bool ProjectByBoneFormat<Disc, FloatWeights<3> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da240
+template bool ProjectByBoneFormat<Disc, ByteWeights4>(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+// @ 0x006da290
+template bool ProjectByBoneFormat<Disc, FloatWeights<4> >(
+    float*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);
+
+}  // namespace VertexProjection
 
 // @ 0x006da360
 bool BakeType6(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1015,20 +1161,20 @@ bool BakeType6(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d97f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006d9840(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006d9890(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (w2 == 10)
-                return FUN_006d98e0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return FUN_006d9930(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006da690
 bool BakeType7(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1080,20 +1226,20 @@ bool BakeType7(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d9980(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006d99d0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006d9a20(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (w2 == 10)
-                return FUN_006d9a70(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return FUN_006d9ac0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006da9c0
 bool BakeType4(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1145,20 +1291,20 @@ bool BakeType4(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d9b10(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006d9b60(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006d9bb0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (w2 == 10)
-                return FUN_006d9c00(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return FUN_006d9c50(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006dacf0
 bool BakeType0(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1206,20 +1352,20 @@ bool BakeType0(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d9ca0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006d9cf0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006d9d40(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (w2 == 10)
-                return FUN_006d9d90(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return FUN_006d9de0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006db1d0
 bool BakeType1(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1266,20 +1412,20 @@ bool BakeType1(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d9e30(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006d9e80(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006d9ed0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (type == 10)
-                return FUN_006d9f20();
-            return FUN_006d9f70(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006db6b0
 bool BakeType2(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1326,20 +1472,20 @@ bool BakeType2(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     }
     switch (type)
     {
-        case 1: return FUN_006d9fc0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006da010(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006da060(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         case 4:
             if (type == 10)
-                return FUN_006da0b0();
-            return FUN_006da100(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
         default: return false;
     }
 }
 
 // @ 0x006dbba0
 bool BakeType5(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
-               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+               Descriptor* posArg, const char* axisArg, int scaleArg)
 {
     float* out = (float*)outArg;
     ElemTable* table = (ElemTable*)tableArg;
@@ -1393,14 +1539,14 @@ bool BakeType5(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
     bool result;
     switch (type)
     {
-        case 1: result = FUN_006da150(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
-        case 2: result = FUN_006da1a0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
-        case 3: result = FUN_006da1f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
+        case 1: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
+        case 2: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
+        case 3: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
         case 4:
             if (type == 10)
-                result = FUN_006da240();
+                result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
             else
-                result = FUN_006da290(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
             break;
         default: return false;
     }
@@ -1421,9 +1567,9 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
         pMesh->mGeometries.mpBegin == pMesh->mGeometries.mpEnd)
         return;
 
-    Handle_s006d_bed0 hMaterials(pMesh->mElements.mpBegin[iMaterialElement].mHandle);
-    Handle_s006d_bed0 hElement14(pMesh->mElements.mpBegin[iElement14].mHandle);
-    Handle_s006d_bed0 hPositions(pMesh->mElements.mpBegin[iPosElement].mHandle);
+    Descriptor hMaterials(pMesh->mElements.mpBegin[iMaterialElement].mHandle);
+    Descriptor hElement14(pMesh->mElements.mpBegin[iElement14].mHandle);
+    Descriptor hPositions(pMesh->mElements.mpBegin[iPosElement].mHandle);
 
     AutoRefCount<UVBuffer> pBuffer(new("Graphics", 0, 0, 0, 0) UVBuffer());
     UVBuffer* const buffer = pBuffer;
@@ -1432,7 +1578,7 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
     // append the new uv element
     const int iNewElement = (int)pMesh->mElements.size();
-    pMesh->mElements.push_back(Element(8, usage, 2, 0));
+    pMesh->mElements.push_back(cEltArrayRef_s0047c400(8, usage, 2, 0));
 
     // give every geometry that uses the position element a zeroed 16-bit uv index stream
     const int nGeometries = (int)pMesh->mGeometries.size();
@@ -1446,7 +1592,7 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
             PrepareGeometry(geometry);
 
             const int count = (int)geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRef].mStream].mCount;
-            Handle_s006d_bed0 stream(count, 0, 2, 2, 0);
+            Descriptor stream(count, 0, 2, 2, 0);
             Obj15_20070(&stream);
 
             for (int i = 0; i < count; ++i)
@@ -1489,10 +1635,10 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
             if (prim->mGeometry == 0)
             {
-                Handle_s006d_bed0 hPos;
-                Handle_s006d_bed0 hA;
-                Handle_s006d_bed0 hB;
-                Handle_s006d_bed0 hC;
+                Descriptor hPos;
+                Descriptor hA;
+                Descriptor hB;
+                Descriptor hC;
 
                 if (iPosRef >= 0)
                     hPos = geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iPosRef].mStream];
@@ -1532,11 +1678,11 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
         // shader data of this material
         Material* const material =
-            SP::MaterialManager()->GetMaterial(*(uint32_t*)(hMaterials.mpData + iMaterial * hMaterials.mStride));
-        rw::graphics::EmbeddedState_s006d_bed0* const state = material->mpState;
+            ((IMaterialManager*)SP::MaterialManager())->GetMaterial(*(uint32_t*)(hMaterials.mpData + iMaterial * hMaterials.mStride));
+        rw::graphics::EmbeddedState* const state = material->mpState;
         const char* shaderData;
         if (state && (state->m_softStateDirty & 8))
-            shaderData = state->D3D9GetShaderData(0x211);
+            shaderData = (const char *)(state->D3D9GetShaderData(0x211));
         else
             shaderData = 0;
 
@@ -1555,8 +1701,8 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
             const unsigned base = buffer->mVertices.size();
 
             Geometry* const geometry0 = pMesh->mGeometries.mpBegin;
-            const Handle_s006d_bed0& src = geometry0->mStreams.mpBegin[geometry0->mStreamRefs.mpBegin[iIndexRef].mStream];
-            Handle_s006d_bed0 hIndex(src.mCount, src.mpData, src.mSize, src.mStride, src.mpOwner);
+            const Descriptor& src = geometry0->mStreams.mpBegin[geometry0->mStreamRefs.mpBegin[iIndexRef].mStream];
+            Descriptor hIndex(src.mCount, src.mpData, src.mSize, src.mStride, src.mpOwner);
 
             // collapse identical records, writing the new vertex index for every source vertex
             BakeVertex last;
@@ -1624,10 +1770,10 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
                 if (geometry->mStreams.mpBegin != geometry->mStreams.mpEnd)
                 {
                     const StreamRef* const refs = geometry->mStreamRefs.mpBegin;
-                    const Handle_s006d_bed0* const srcIndex = &geometry->mStreams.mpBegin[refs[iSrcRef].mStream];
-                    const Handle_s006d_bed0* const dstIndex = &geometry->mStreams.mpBegin[refs[iDstRef].mStream];
-                    const Handle_s006d_bed0& srcUV = pMesh->mElements.mpBegin[refs[iSrcRef].mElement].mHandle;
-                    Handle_s006d_bed0 hUV(srcUV.mCount, srcUV.mpData, srcUV.mSize, srcUV.mStride, srcUV.mpOwner);
+                    const Descriptor* const srcIndex = &geometry->mStreams.mpBegin[refs[iSrcRef].mStream];
+                    const Descriptor* const dstIndex = &geometry->mStreams.mpBegin[refs[iDstRef].mStream];
+                    const Descriptor& srcUV = pMesh->mElements.mpBegin[refs[iSrcRef].mElement].mHandle;
+                    Descriptor hUV(srcUV.mCount, srcUV.mpData, srcUV.mSize, srcUV.mStride, srcUV.mpOwner);
 
                     for (int k = prim->mStart; k < prim->mEnd; ++k)
                     {
@@ -1655,8 +1801,8 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
     // point the new element at the vertex buffer
     {
-        Handle_s006d_bed0 hBuffer = buffer->GetHandle();
-        Element element(8, usage, 2, 0, hBuffer);
+        Descriptor hBuffer = buffer->MakeDescriptor();
+        cEltArrayRef_s0047c400 element(8, usage, 2, 0, hBuffer);
         pMesh->mElements.mpBegin[iNewElement] = element;
     }
 

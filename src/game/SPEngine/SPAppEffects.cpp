@@ -6,6 +6,8 @@
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
+#include "EA/Swarm/cTransform.h"
+float * cConfigManagerUnnamedBE0(float *, void *);
 void AbilityRegister();  // 0x007d7f40
 void InitSplitModelDescriptions();  // 0x007e09a0
 using EA::Random::RandomLinearCongruential;
@@ -21,7 +23,6 @@ float kGroundCoverSpawnProb = 0.1f; // 0x0153d638
 uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
-extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
@@ -128,21 +129,12 @@ struct EffectFilterEntry {
     uint32_t          mReserved[2]; // 0x10
 };
 
-// A 0x38-byte placement transform: flag bit 2 = has a rotation basis, then origin, uniform scale and a 3x3 basis.
-// Both members are thiscall (this = the transform in ecx, one pointer argument), defined in match/slices/s007cd6d0.
-struct AnimXform {
-    uint8_t mFlags;                            // 0x00
-    uint8_t mPad[3];
-    float   mOrigin[3];                        // 0x04
-    float   mScale;                            // 0x10
-    float   mBasis[3][3];                      // 0x14
-    __declspec(noinline) void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
-};
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct GroundCoverEmitter {
     uint32_t           mHeader[50];            // 0x000
-    AnimXform          mXformA;                // 0x0c8
-    AnimXform          mXformB;                // 0x100
+    EA::Swarm::cTransform mXformA;             // 0x0c8
+    EA::Swarm::cTransform mXformB;             // 0x100
     uint32_t           mReserved1[31];         // 0x138
     IVec3Provider*     mHeightProvider;        // 0x1b4
     IVec3Provider*     mColorProvider;         // 0x1b8
@@ -168,9 +160,9 @@ extern "C" void InitEffectsModule3();           // 0x007e12a0
 extern "C" void InitEffectsModule4();           // 0x007ef270
 extern "C" void InitEffectsModule5();           // 0x007efa10
 extern "C" void InitEffectsModule6();           // 0x007edc10
-extern "C" void InitEffectsModule7();           // 0x007ee450
+extern "C" void RegisterVolumeFactory();         // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
-extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
+extern "C" void UpdateFloatAnim(void*, void*, float) throw(...);  // 0x007cdff0
 extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
@@ -308,33 +300,33 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
     if (self->mLifetime <= acc)
         return 0;
 
-    float m0 = emitter->mXformA.mOrigin[0];
-    float m1 = emitter->mXformA.mOrigin[1];
-    float m2 = emitter->mXformA.mOrigin[2];
+    float m0 = emitter->mXformA.mTranslation.x;
+    float m1 = emitter->mXformA.mTranslation.y;
+    float m2 = emitter->mXformA.mTranslation.z;
     float vx = m0, vy = m1, vz = m2;
-    if (emitter->mXformB.mFlags & 2) {
-        vx = emitter->mXformB.mBasis[2][0] * m2 + emitter->mXformB.mBasis[1][0] * m1 + emitter->mXformB.mBasis[0][0] * m0;
-        vy = emitter->mXformB.mBasis[0][1] * m0 + emitter->mXformB.mBasis[2][1] * m2 + emitter->mXformB.mBasis[1][1] * m1;
-        vz = emitter->mXformB.mBasis[0][2] * m0 + emitter->mXformB.mBasis[2][2] * m2 + emitter->mXformB.mBasis[1][2] * m1;
+    if ((unsigned char)emitter->mXformB.mFlags & 2) {
+        vx = emitter->mXformB.mRotation.zAxis.x * m2 + emitter->mXformB.mRotation.yAxis.x * m1 + emitter->mXformB.mRotation.xAxis.x * m0;
+        vy = emitter->mXformB.mRotation.xAxis.y * m0 + emitter->mXformB.mRotation.zAxis.y * m2 + emitter->mXformB.mRotation.yAxis.y * m1;
+        vz = emitter->mXformB.mRotation.xAxis.z * m0 + emitter->mXformB.mRotation.zAxis.z * m2 + emitter->mXformB.mRotation.yAxis.z * m1;
     }
     float k = emitter->mXformB.mScale;
     float* pos = self->mPos;
-    float cx = emitter->mXformB.mOrigin[0] + k * vx;
+    float cx = emitter->mXformB.mTranslation.x + k * vx;
     float sx0 = pos[0];
-    float cy = emitter->mXformB.mOrigin[1] + k * vy;
+    float cy = emitter->mXformB.mTranslation.y + k * vy;
     float sy0 = pos[1];
-    float cz = emitter->mXformB.mOrigin[2] + k * vz;
+    float cz = emitter->mXformB.mTranslation.z + k * vz;
     float sz0 = pos[2];
     float rx = sx0, ry = sy0, rz = sz0;
-    if (emitter->mXformB.mFlags & 2) {
-        rx = emitter->mXformB.mBasis[2][0] * sz0 + emitter->mXformB.mBasis[1][0] * sy0 + sx0 * emitter->mXformB.mBasis[0][0];
-        ry = emitter->mXformB.mBasis[0][1] * sx0 + emitter->mXformB.mBasis[2][1] * sz0 + emitter->mXformB.mBasis[1][1] * sy0;
-        rz = emitter->mXformB.mBasis[0][2] * sx0 + emitter->mXformB.mBasis[2][2] * sz0 + emitter->mXformB.mBasis[1][2] * sy0;
+    if ((unsigned char)emitter->mXformB.mFlags & 2) {
+        rx = emitter->mXformB.mRotation.zAxis.x * sz0 + emitter->mXformB.mRotation.yAxis.x * sy0 + sx0 * emitter->mXformB.mRotation.xAxis.x;
+        ry = emitter->mXformB.mRotation.xAxis.y * sx0 + emitter->mXformB.mRotation.zAxis.y * sz0 + emitter->mXformB.mRotation.yAxis.y * sy0;
+        rz = emitter->mXformB.mRotation.xAxis.z * sx0 + emitter->mXformB.mRotation.zAxis.z * sz0 + emitter->mXformB.mRotation.yAxis.z * sy0;
     }
     float k2 = emitter->mXformB.mScale;
-    float px = emitter->mXformB.mOrigin[0] + rx * k2;
-    float py = emitter->mXformB.mOrigin[1] + ry * k2;
-    float pz = emitter->mXformB.mOrigin[2] + rz * k2;
+    float px = emitter->mXformB.mTranslation.x + rx * k2;
+    float py = emitter->mXformB.mTranslation.y + ry * k2;
+    float pz = emitter->mXformB.mTranslation.z + rz * k2;
 
     float A = (cx * cx + cz * cz) + cy * cy;
     float B = (px * cx + pz * cz) + py * cy;
@@ -356,7 +348,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         } else if (sys->mSpawnRadius < 0.0f) {
             float* v;
             if ((sys->mFlags >> 4 & 1) == 0)
-                v = SampleEffectBox(&cx, emitter->mSpawnParams);
+                v = cConfigManagerUnnamedBE0(&cx, emitter->mSpawnParams);
             else
                 v = FUN_00a816d0();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
@@ -388,18 +380,18 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
                 c = (float)(EvalGroundCoverHeight(&e) + (double)c);
-                if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.InverseTransformPoint(&a);
+                if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.BackTransformPoint((Vector3&)a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }
         }
         if (emitter->mColorProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
+            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mColorProvider->Contains(&a)) {
                 emitter->mColorProvider->Sub(&a, &a);
                 self->mGroundNormal[0] = a;
@@ -410,7 +402,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             float d = emitter->mHeightProvider->Get(&a);
             if (d < 0.5f) self->mAlpha = 0.0f;
         }
@@ -429,10 +421,10 @@ void InitAppEffects()
     InitEffectsModule4();
     InitEffectsModule5();
     InitEffectsModule6();
-    InitEffectsModule7();
+    RegisterVolumeFactory();
     InitEffectsModule8();
     AbilityRegister();
-    FUN_00aa7fa0(3, UpdateFloatAnimCallback);
+    FUN_00aa7fa0(3, reinterpret_cast<void (*)()>(UpdateFloatAnim));
     FUN_00aa7fa0(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;
@@ -444,22 +436,40 @@ void InitAppEffects()
 // globals this file uses, with the values the game starts with
 AutoRefT<GroundCoverConfig> sGroundCoverConfig;  // 0x01636e18
 
-// @ 0x007cda70
-void AnimXform::InverseTransformPoint(float* v)
+// The rotation half of the inverse transform (its out-of-line copy is 0x00a7ca50): v times the transposed rotation.
+inline void EA::Swarm::cTransform::BackTransformDirection(Vector3& v) const
 {
-    float x = v[0] - mOrigin[0];
-    float y = v[1] - mOrigin[1];
-    float z = v[2] - mOrigin[2];
-    v[0] = x; v[1] = y; v[2] = z;
-    float s = mScale;
+    if (!(mFlags & kHasRotation))
+        return;
+    const Vector3& p = v;
+    float x = p.x;
+    const Vector3& xAxis = mRotation.xAxis;
+    const Vector3& yAxis = mRotation.yAxis;
+    const Vector3& zAxis = mRotation.zAxis;
+    Vector3 r;
+    r.x = xAxis.x * x + xAxis.y * p.y + xAxis.z * p.z;
+    r.y = yAxis.x * x + yAxis.y * p.y + yAxis.z * p.z;
+    r.z = zAxis.x * x + zAxis.y * p.y + zAxis.z * p.z;
+    v = r;
+}
+
+// @ 0x007cda70
+__declspec(noinline) void EA::Swarm::cTransform::BackTransformPoint(Vector3& v) const
+{
+    const Vector3& t = mTranslation;
+    const Vector3& p = v;
+    float x = p.x - t.x;
+    float y = p.y - t.y;
+    float z = p.z - t.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    const float& s = mScale;
     if (s != 1.0f) {
         float inv = 1.0f / s;
-        v[0] = x * inv; v[1] = y * inv; v[2] = z * inv;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
     }
-    if (mFlags & 2) {
-        float a = v[0], b = v[1], c = v[2];
-        v[0] = mBasis[0][2] * c + mBasis[0][1] * b + mBasis[0][0] * a;
-        v[1] = mBasis[1][2] * c + mBasis[1][1] * b + mBasis[1][0] * a;
-        v[2] = mBasis[2][2] * c + mBasis[2][1] * b + mBasis[2][0] * a;
-    }
+    BackTransformDirection(v);
 }

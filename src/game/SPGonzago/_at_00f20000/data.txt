@@ -1,0 +1,2 @@
+016c7aa4 gpGlobalUI
+01471064 g_fHalf

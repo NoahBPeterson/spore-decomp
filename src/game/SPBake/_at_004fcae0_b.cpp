@@ -5,7 +5,7 @@
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 
-extern int vtbl_Simulator_cCreatureAbility[];
+extern "C" int kRefCountBaseVtbl[];
 extern int PTR_FUN_013f11b8[];
 
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -55,7 +55,7 @@ struct Ability {
 // @ 0x004fcae0
 Ability::Ability()
 {    uint32_t dead[1];
-    *(int**)this = vtbl_Simulator_cCreatureAbility;
+    *(int**)this = kRefCountBaseVtbl;
     *(int*)((char*)this + 4) = 0;
     *(int**)this = PTR_FUN_013f11b8;
     {

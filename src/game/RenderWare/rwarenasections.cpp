@@ -4,6 +4,7 @@
 
 #include "types.h"
 #include <string.h>
+void rw_BaseResourceSetupTypeRegPtrs(int *);
 
 typedef unsigned char      uint8;
 typedef unsigned short     uint16;
@@ -17,20 +18,59 @@ struct Resource;
 
 // ------------------------------------------------------------------ extern callees
 ArenaTypeReg* __cdecl FUN_011e21b0(uint32 typeId);           // rw_FindTypeReg
-void   __cdecl FUN_011e45c0(void* typeReg);                  // rw_BaseResourceSetupTypeRegPtrs
-ArenaSection_s011e4a20* __cdecl FUN_011e4910(const Resource& resource, uint32 n); // ArenaSectionManifest_s011e3ac0::Initialize
+__declspec(noinline) void* ArenaSectionManifest_Initialize(void* memory, int count);   // 0x011e4910
 ArenaTypeReg* __cdecl FUN_011e22c0(uint32 typeId);           // ArenaTypeRegGetType
 
 
 
+// The parts of the arena classes (defined in rwarena.cpp) that the functions here use.
+struct ArenaSectionSubreferences;
+namespace rw { namespace core { namespace arena {
+struct ArenaDictEntry_s011e2b30;
+struct rwArena {
+    char mPad_00[0x30];
+    ArenaDictEntry_s011e2b30* mpDict;           // +0x30
+    int ObjectToId(int id);                     // 0x011e3c30
+};
+struct ArenaSectionTypes;
+struct ArenaSectionAtoms {
+    uint8  pad00[8];
+    void*  atomTable;                           // +0x08
+
+    void SetAtomTableAndUnfixIt(void* table, rwArena* arena);   // 0x011e4db0
+};
+struct ArenaSectionExternalArenas {
+    struct Dictionary {
+        ArenaDictEntry_s011e2b30* mpArenaDict;  // +0x00
+        int mn04;                               // +0x04
+        int mnDict;                             // +0x08
+    };
+    uint32 mn00;                                // +0x00
+    uint32 mnCount;                             // +0x04
+    Dictionary* mpResourceArenas;               // +0x08
+    rwArena* mpArenas[1];                       // +0x0c
+
+    void SetLocalArena(rwArena* pArena, ::ArenaSectionSubreferences* pSubrefs);   // 0x011e4640
+};
+struct ArenaSectionManifest_s011e2b30 {
+    void* mpType;                               // +0x00
+    uint32 mnCount;                             // +0x04
+    void** mpSections;                          // +0x08
+
+    ArenaSectionTypes* Types();                             // 0x011e4600
+    ArenaSectionExternalArenas* ExternalArenas();           // 0x011e4610
+    ::ArenaSectionSubreferences* Subreferences();           // 0x011e4620
+    ArenaSectionAtoms* Atoms();                             // 0x011e4630
+};
+}}}
+
 // ------------------------------------------------------------------ resource descriptors
 inline uint32 AlignUp(uint32 value, uint32 alignment)
 {
-    if (alignment > 1) {
-        alignment--;
-        value = (value + alignment) & ~alignment;
-    }
-    return value;
+    if (alignment <= 1)
+        return value;
+    alignment--;
+    return (value + alignment) & ~alignment;
 }
 
 struct BaseResourceDescriptor_s011e4a20 {
@@ -210,13 +250,12 @@ struct Arena_s011e4a20 {
 
     ArenaHeader*  HeaderLookup();   // 0x011e22b0
     ArenaSection_s011e4a20* ExternalArenas(); // 0x011e22a0
-    void*         ObjectToId(void* obj);    // 0x011e3c30
 };
 
 // rw::core::atom::StaticAtomTable -- only the thunked Fixup is needed.
-struct AtomTable {
+struct StaticAtomMembers {
     uint32 pad00;
-    uint32 Fixup(Arena_s011e4a20* arena);     // 0x011eb040
+    void Fixup(int arena);                     // 0x011eb040
 };
 
 struct ArenaManagerData {
@@ -234,18 +273,6 @@ struct ArenaManager {               // vtable 0x0140a578
 
 // ---- declarations from slice s011e3ac0 ----
 extern "C" void* __cdecl rw_FindTypeReg(int id);                            // 0x011e21b0
-
-// ---------------------------------------------------------------- ArenaSectionManifest_s011e3ac0
-
-struct ArenaSectionManifest_s011e3ac0 {
-    char pad00[8];
-    int* dict;   // +0x8
-    int  f0c;    // +0xc
-    int  f10;    // +0x10
-    int  f14;    // +0x14
-
-    void* Types();
-};
 
 struct BaseDesc_011e49d0 {
     unsigned size;
@@ -272,6 +299,7 @@ inline Desc_011e49d0 ArenaSectionManifest_GetResourceDescriptor(int count)
 // The serialization stream every arena section writes through.  Its three callbacks at
 // +0x2c/+0x30/+0x34 are the plain and the extended (extra user data) writer, +0x7c is the
 // current write position, +0xc0 the size counter and +0xc4 the running alignment.
+namespace rw { namespace core { namespace arena {
 struct ArenaStream {
     char pad00[0x2c];
     void (__cdecl* m_write)(const void* data, unsigned int size, unsigned int pad);            // +0x2c
@@ -283,6 +311,8 @@ struct ArenaStream {
     unsigned int m_cursor;   // +0xc0
     unsigned int m_minAlign; // +0xc4
 };
+}}}
+using rw::core::arena::ArenaStream;
 
 struct ArenaSizeAlign { unsigned int m_size; unsigned int m_align; };
 __forceinline void ArenaAddAligned(ArenaSizeAlign& total, const ArenaSizeAlign& part)
@@ -371,15 +401,35 @@ void rw_BaseResourceSetupTypeRegPtrs(int* param_1)
 }
 
 // @ 0x011e4600
-void* ArenaSectionManifest_s011e3ac0::Types()
+rw::core::arena::ArenaSectionTypes* rw::core::arena::ArenaSectionManifest_s011e2b30::Types()
 {
-    return (void*)*dict;
+    return (ArenaSectionTypes*)mpSections[0];
+}
+
+// @ 0x011e4610
+rw::core::arena::ArenaSectionExternalArenas* rw::core::arena::ArenaSectionManifest_s011e2b30::ExternalArenas()
+{
+    return (ArenaSectionExternalArenas*)mpSections[1];
+}
+
+// @ 0x011e4620
+ArenaSectionSubreferences* rw::core::arena::ArenaSectionManifest_s011e2b30::Subreferences()
+{
+    return (::ArenaSectionSubreferences*)mpSections[2];
+}
+
+// @ 0x011e4630
+rw::core::arena::ArenaSectionAtoms* rw::core::arena::ArenaSectionManifest_s011e2b30::Atoms()
+{
+    return (ArenaSectionAtoms*)mpSections[3];
 }
 
 // @ 0x011e4640
-// Lifted from retail's machine code (match/slices/s011e4640): byte-exact.
-extern "C" void __fastcall FUN_011e4640(char* self, int edx_unused, int a4, int a8)
+void rw::core::arena::ArenaSectionExternalArenas::SetLocalArena(rwArena* pArena, ::ArenaSectionSubreferences* pSubrefs)
 {
+    char* const self = (char*)this;
+    const int a4 = (int)pArena;
+    const int a8 = (int)pSubrefs;
     int t1004;
     int t1006;
     t1004 = (int)(*(int*)((char*)((int)(a4)) + 48));
@@ -390,7 +440,6 @@ extern "C" void __fastcall FUN_011e4640(char* self, int edx_unused, int a4, int 
     char* op2 = (char*)((int)(self)) + 8;
     *(int*)((char*)(((int)(*(int*)(op2)))) + 8) = (int)(t1006);
     *(int*)((char*)((int)(self)) + 20) = (int)((int)(a4));
-    return;
 }
 
 // @ 0x011e4670
@@ -434,11 +483,9 @@ void ArenaSectionSubreferences::RefixData(ArenaStream* stream)
         unsigned int pad = ((stream->m_pos + 3u) & ~3u) - stream->m_pos;
         ArenaStreamWrite(stream, src, 8, pad);
     }
-    unsigned int pos = stream->m_pos;
-    unsigned int pad = ((pos + 3u) & ~3u) - pos;
-    unsigned int num = (unsigned int)m_numUsed;
-    unsigned int total = pad + num * 0x18;
-    ArenaStreamWrite(stream, 0, 0, total);
+    const unsigned int& tableSize = (unsigned int)m_numUsed * 0x18;
+    const unsigned int& pad = ((stream->m_pos + 3u) & ~3u) - stream->m_pos;
+    ArenaStreamWrite(stream, 0, 0, pad + tableSize);
 }
 // @ 0x011e4910
 void* ArenaSectionManifest_Initialize(void* param_1, int param_2)
@@ -469,7 +516,7 @@ int Arena_FUN_011e4970(int param_1, int param_2)
 }
 
 // @ 0x011e49d0
-Desc_011e49d0 Arena_FUN_011e49d0(int count)
+Desc_011e49d0 rw_section_init_descriptor(int count)
 {
     return Desc_011e49d0(count * 4 + 0xc, 4);
 }
@@ -488,7 +535,7 @@ ArenaSection_s011e4a20* __cdecl rw_ArenaSectionTypes_Initialize(const Resource& 
     section->types = (ArenaTypeReg**)section->arenas;
     section->types[0] = FUN_011e21b0(0);
     section->types[4] = FUN_011e21b0(0x10010);
-    FUN_011e45c0(&section->types);
+    rw_BaseResourceSetupTypeRegPtrs((int *)&section->types);
     return section;
 }
 
@@ -580,25 +627,18 @@ uint32 __cdecl rw_ArenaSectionAtoms_Fixup(ArenaSection_s011e4a20* section, Arena
         else
             table = object->IdToObject(table);
         section->object = table;
-        ((AtomTable*)table)->Fixup(arena);
+        ((StaticAtomMembers*)table)->Fixup((int)arena);
         arena->atomTable = section->object;
     }
     return 1;
 }
 
-struct AtomsSection {
-    uint8  pad00[8];
-    void*  atomTable;               // +0x08
-
-    void SetAtomTable(void* table, Arena_s011e4a20* arena);   // 0x011e4db0
-};
-
 // @ 0x011e4db0
-void AtomsSection::SetAtomTable(void* table, Arena_s011e4a20* arena)
+void rw::core::arena::ArenaSectionAtoms::SetAtomTableAndUnfixIt(void* table, rwArena* arena)
 {
     atomTable = table;
     if (table)
-        atomTable = arena->ObjectToId(table);
+        atomTable = (void*)arena->ObjectToId((int)table);
 }
 
 // ------------------------------------------------------------------ all sections
@@ -651,7 +691,7 @@ inline ArenaSection_s011e4a20* InitializeAtoms(void* memory)
 ArenaSection_s011e4a20* __cdecl rw_ArenaSectionsInitialize(Resource resource, uint32 typeCount, const uint32* typeIds,
                                                  uint32 arenaCount, ArenaObject** arenas)
 {
-    ArenaSection_s011e4a20* manifest = FUN_011e4910(resource, 4);
+    ArenaSection_s011e4a20* manifest = (ArenaSection_s011e4a20*)ArenaSectionManifest_Initialize(&resource, 4);
     ArenaSection_s011e4a20* types = rw_ArenaSectionTypes_Initialize(ResourceAt((char*)manifest + 0x1c), typeCount + 5);
     manifest->sections[0] = types;
     uint32 i;
@@ -671,13 +711,20 @@ ArenaSection_s011e4a20* __cdecl rw_ArenaSectionsInitialize(Resource resource, ui
 // @ 0x011e5000
 __declspec(noinline) uint32 __cdecl rw_sections_size(uint32 typeCount, uint32 arenaCount)
 {
+    const uint32 manifestSize = ManifestDescriptor(4).Size();
     ResourceDescriptor_s011e4a20 types = TypesDescriptor(typeCount);
     ResourceDescriptor_s011e4a20 external = ExternalArenasDescriptor(arenaCount);
-    uint32 size = ManifestDescriptor(4).Size();
-    size = AlignUp(size, types.Alignment()) + types.Size();
-    size = AlignUp(size, external.Alignment()) + external.Size();
-    size = AlignUp(size, SubReferencesDescriptor().Alignment()) + SubReferencesDescriptor().Size();
-    size = AlignUp(size, AtomsDescriptor().Alignment()) + AtomsDescriptor().Size();
+    ResourceDescriptor_s011e4a20 references = SubReferencesDescriptor();
+    ResourceDescriptor_s011e4a20 atoms = AtomsDescriptor();
+    uint32 size = manifestSize;
+    size = AlignUp(size, types.Alignment());
+    size += types.Size();
+    size = AlignUp(size, external.Alignment());
+    size += external.Size();
+    size = AlignUp(size, references.Alignment());
+    size += references.Size();
+    size = AlignUp(size, atoms.Alignment());
+    size += atoms.Size();
     return size;
 }
 
@@ -714,7 +761,7 @@ extern "C" int __cdecl FUN_011e50b0(int a4)
     (*(int*)&v_l16[2]) = (int)(t1006);
     (*(int*)&v_l16[3]) = (int)(t1006);
     (*(int*)&v_l16[0]) = (int)(t1004);
-    FUN_011e4910(*(Resource*)t1007, 4);
+    ArenaSectionManifest_Initialize((void*)t1007, 4);
     t1011 = (int)((int)&v_l16);
     t1012 = (int)(t1004 + (int)28);
     (*(int*)&v_l16[1]) = (int)(t1006);

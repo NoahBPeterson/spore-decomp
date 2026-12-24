@@ -16,6 +16,7 @@
 #include <string.h>
 #include <math.h>
 #include "sse_helpers.h"
+struct IRenderMode;
 double iat_floor(double);  // 0x011e0906
 
 using EA::COM::AutoRefCount;
@@ -63,6 +64,7 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c);
 struct Point2F {
     float x, y;
     Point2F() {}
+    Point2F(float x_, float y_) : x(x_), y(y_) {}
     Point2F(const Point2F &p) : x(p.x), y(p.y) {}
 };
 
@@ -91,6 +93,8 @@ struct ImageInfoResourceBase {
 };
 
 struct ImageInfoSerializableBase {
+    uint32_t mRefCount;                      // +0x08
+    ImageInfoSerializableBase() : mRefCount(0) {}
     virtual void Slot0();
     virtual void Slot1();
     virtual ~ImageInfoSerializableBase() {}
@@ -101,7 +105,6 @@ struct ImageInfoSerializableBase {
 
 // cSPUIStdDrawableImageInfo (no generated header in src/game/include; size 0x98).
 struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSerializableBase, public MultiHeapObject {
-    uint32_t mRefCount;                      // +0x08
     AutoRefCount<Image> mpImage;             // +0x0c
     AutoRefCount<Image> mpIcon;              // +0x10
     uint32_t mImageColor;                    // +0x14
@@ -117,7 +120,7 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
     cDropShadowDescriptor mShadowHalo;       // +0x70
 
     virtual void GetSerializationInfo(SerInfo &info);
-    StdDrawableImageInfo *Construct();                                 // 0x00830810
+    StdDrawableImageInfo();                                            // 0x00830810
     void *ScalarDtor(unsigned int flags);                              // 0x00831030
     void CopyFrom(const StdDrawableImageInfo *src);                    // 0x008310a0
 };
@@ -282,42 +285,22 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c)
     return dst;
 }
 
-static __forceinline void InitDropShadow(cDropShadowDescriptor *shadow)
+inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor()
+    : mSize(0), mStrength(2), mQuality(3)
 {
-    shadow->mSize = 0;
-    shadow->mStrength = 2;
-    shadow->mQuality = 3;
-    shadow->mSizeX = 0.0f;
-    shadow->mSizeY = 0.0f;
-    shadow->mOffsetX = 0.0f;
-    shadow->mOffsetY = 0.0f;
-    shadow->mColor = 0;
-    shadow->SetStrength(2);
+    mSizeX = 0.0f;
+    mSizeY = 0.0f;
+    mOffsetX = 0.0f;
+    mOffsetY = 0.0f;
+    mColor = 0;
+    SetStrength(2);
 }
 
 // @ 0x00830810
-StdDrawableImageInfo *StdDrawableImageInfo::Construct()
+StdDrawableImageInfo::StdDrawableImageInfo()
+    : mpImage(), mpIcon(), mImageColor(0xffffffff), mIconColor(0xffffffff), mFlags1C(1), mIconAlign(1), mFlags24(1),
+      mImageScale(1.0f, 1.0f), mImageOffset(0.0f, 0.0f), mIconScale(1.0f, 1.0f), mIconOffset(0.0f, 0.0f)
 {
-    ImageInfoVptrs *vptrs = reinterpret_cast<ImageInfoVptrs *>(this);
-    *reinterpret_cast<void * volatile *>(&vptrs->vptr4) = &g_vtblContentValidation;
-    mRefCount = 0;
-    vptrs->vptr0 = &g_vtblImgInfo;
-    vptrs->vptr4 = &g_vtblImgInfoSec;
-    mpImage.mpObject = 0;
-    mpIcon.mpObject = 0;
-    mImageColor = 0xffffffff;
-    mIconColor = 0xffffffff;
-    mFlags1C = 1;
-    mIconAlign = 1;
-    mFlags24 = 1;
-    mImageScale.x = 1.0f; mImageScale.y = 1.0f;
-    mImageOffset.x = 0.0f; mImageOffset.y = 0.0f;
-    mIconScale.x = 1.0f; mIconScale.y = 1.0f;
-    mIconOffset.x = 0.0f; mIconOffset.y = 0.0f;
-
-    InitDropShadow(&mShadowStroke);
-    InitDropShadow(&mShadowHalo);
-    return this;
 }
 
 // @ 0x00830910
@@ -339,9 +322,9 @@ struct DrawableSecond_00830950 {
 struct DrawableThird_00830950 {
     virtual void Slot0();
 };
-struct Drawable_00830950 : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
+struct RetailStdDrawable : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
     char mData[0x6c];
-    Drawable_00830950();   // 0x00988420
+    RetailStdDrawable();   // 0x00988420
 };
 struct ImageInfo_00830950 {
     virtual void AddRef();
@@ -384,7 +367,7 @@ struct Params_00830950 {
         mColor = 0xffffffff;
     }
 };
-struct StdDrawable_00830950 : Drawable_00830950 {
+struct StdDrawable_00830950 : RetailStdDrawable {
     ImageInfo_00830950 mDefaultImage;   // +0x7c
     ImageRef_00830950 mImages[8];   // +0x114
     bool mbHasUserDefaults;   // +0x134
@@ -925,7 +908,7 @@ void SPUIStdDrawable::SetImageIcon(unsigned int index, Image *img)
 }
 
 // ---- helpers for cSPUIStdDrawable::Draw (lifted from s00831810) ----
-struct Canvas_s00831810 { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
+struct Batch2D { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
 struct RefImage_s00831810 { virtual void AddRef(); virtual void Release(); };
 struct ARef_s00831810 {
     RefImage_s00831810 *p;
@@ -957,7 +940,7 @@ inline int FloatToInt_s00831810(float f)
     return (int)X87RoundToInt64(f);
 }
 
-struct RenderContext_s00831810 { Canvas_s00831810 *Begin2D(int flag); };   // 0x95bc10
+struct RenderCtx { Batch2D *Begin2D(IRenderMode *flag); };   // 0x95bc10
 struct DrawParams_s00831810 { uint32_t flags; uint32_t f4; uint32_t color; uint32_t fc; };
 struct RectF_s00831810 {
     float l, t, r, b;
@@ -967,8 +950,8 @@ struct RectF_s00831810 {
     RectF_s00831810 &operator=(const RectF_s00831810 &o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
 };
 
-extern "C" void __cdecl DrawStdButton(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
-extern "C" void __cdecl DrawFocusRect(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
+extern "C" void __cdecl DrawStdButton(Batch2D *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
+extern "C" void __cdecl DrawFocusRect(Batch2D *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
 
 struct DrawLayerPass_s00831810 {
     StdImageInfo_s00831810 *info;
@@ -987,14 +970,14 @@ struct StdDrawable_s00831810 {
     RectF_s00831810 mDrawArea;            // +0x148
     float mOOWidth, mOOHeight;  // +0x158
     void FillInfo(uint32_t flags, StdImageInfo_s00831810 *out);                                    // 0x831410
-    void DrawLayer(Canvas_s00831810 *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
-    void Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
+    void DrawLayer(Batch2D *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
+    void Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
 };
 
 // @ 0x00831810
-void StdDrawable_s00831810::Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
+void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
 {
-    Canvas_s00831810 *canvas = ctx->Begin2D(0);
+    Batch2D *canvas = ctx->Begin2D(0);
     canvas->SetValue(-1);
     mDrawParams = *params;
     StdImageInfo_s00831810 info;

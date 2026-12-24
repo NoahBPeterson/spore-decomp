@@ -1602,20 +1602,29 @@ struct AppSystemObj_s00b318d0;
 AppSystemObj_s00b318d0* __cdecl SP_AppSystem();           // 0067dd00
 struct MapNode_s00b318d0 { MapNode_s00b318d0* right; MapNode_s00b318d0* left; MapNode_s00b318d0* parent; char color; unsigned key; unsigned val; };
 struct MapIter_s00b318d0 { MapNode_s00b318d0* mpNode; MapIter_s00b318d0(const MapIter_s00b318d0& o) : mpNode(o.mpNode) {} };
+struct MapAnchor_s00b318d0 { MapNode_s00b318d0* mRight; MapNode_s00b318d0* mLeft; MapNode_s00b318d0* mParent; char mColor; };
 struct PauseMap_s00b318d0 {
     int       mpad4c;
-    MapNode_s00b318d0*  mRight;
-    MapNode_s00b318d0*  mLeft;
-    MapNode_s00b318d0*  mParent;
-    union { char mColor; int mColorDw; };
+    MapAnchor_s00b318d0 mAnchor;   // +0x04
     int       mnSize;
     int       mpad64;
-    PauseMap_s00b318d0() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode_s00b318d0*)&mRight; mLeft = (MapNode_s00b318d0*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
-    ~PauseMap_s00b318d0() { DoNuke(mParent); }
+    PauseMap_s00b318d0() : mAnchor()
+    {
+        reset();
+    }
+    void reset()
+    {
+        mAnchor.mRight = (MapNode_s00b318d0*)&mAnchor;
+        mAnchor.mLeft = (MapNode_s00b318d0*)&mAnchor;
+        mAnchor.mParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~PauseMap_s00b318d0() { DoNuke(mAnchor.mParent); }
     MapIter_s00b318d0   find(const unsigned& key);        // 00e5c780
     unsigned& operator[](const unsigned& key);            // 00643a40
     void      DoNuke(MapNode_s00b318d0* n);               // 009a9600
-    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mRight; }
+    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mAnchor; }
 };
 struct tPauseGate_s00b318d0 { int count; unsigned bits; };
 struct PauseGateVec_s00b318d0 {
@@ -4992,28 +5001,41 @@ void RefPairVec::FUN_00b38690(RefPair_s00b3_8190* position, unsigned int n, cons
     PairInsert::DoInsertValues((PairInsert::PairVector*)this, (PairInsert::Pair*)position, n, *(const PairInsert::Pair*)value);
 }
 
-// @ 0x00b388a0
-void FUN_00b388a0(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, SortCmp cmp)
-{
-    if (first == last) return;
-    RefPair_s00b3_8190* cur = first + 1;
-    RefPair_s00b3_8190 key;
-    if (cur == last) return;
-    do {
-        key.mpHandle = cur->mpHandle;
-        if (key.mpHandle) ++key.mpHandle->mRefCount;
-        key.mValue = cur->mValue;
-        RefPair_s00b3_8190* j = cur;
-        while (j != first) {
-            RefPair_s00b3_8190* prev = j - 1;
-            if (!cmp.FUN_00b385d0(&key, prev)) break;
-            j->Assign(*prev);
-            --j;
+struct RefPtr_00b388a0 {
+    RefHandle_s00b3_8190* mpObject;
+    RefPtr_00b388a0(const RefPtr_00b388a0& x) : mpObject(x.mpObject) { if (mpObject) ++mpObject->mRefCount; }
+    ~RefPtr_00b388a0() { if (mpObject) mpObject->Decrement(); }
+    RefPtr_00b388a0& operator=(const RefPtr_00b388a0& x) { return operator=(x.mpObject); }
+    RefPtr_00b388a0& operator=(RefHandle_s00b3_8190* p) {
+        if (p != mpObject) {
+            RefHandle_s00b3_8190* const pTemp = mpObject;
+            if (p) ++p->mRefCount;
+            mpObject = p;
+            if (pTemp) pTemp->Decrement();
         }
-        j->Assign(key);
-        if (key.mpHandle) key.mpHandle->Decrement();
-        ++cur;
-    } while (cur != last);
+        return *this;
+    }
+};
+struct SortEntry_00b388a0 {
+    RefPtr_00b388a0 mpHandle;
+    float mValue;
+};
+// @ 0x00b388a0
+void FUN_00b388a0(RefPair_s00b3_8190* first_, RefPair_s00b3_8190* last_, SortCmp compare)
+{
+    typedef SortEntry_00b388a0 T;
+    T* first = (T*)first_;
+    T* last = (T*)last_;
+    if (first == last) return;
+    T* current;
+    for (current = first + 1; current != last; ++current)
+    {
+        const T value(*current);
+        T* insertSortee;
+        for (insertSortee = current; insertSortee != first && compare.FUN_00b385d0((RefPair_s00b3_8190*)&value, (RefPair_s00b3_8190*)(insertSortee - 1)); --insertSortee)
+            *insertSortee = *(insertSortee - 1);
+        *insertSortee = value;
+    }
 }
 
 // @ 0x00b389f0
@@ -6645,21 +6667,28 @@ void cSpatialProxy::ApplyLinearImpulse(float* v)
     if (s > 1.5258789e-05f) {
         switch (mState) {
         case 0: {
-            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
-            float vx = mVelocity.x + x;
-            y += mVelocity.y;
-            z += mVelocity.z;
-            mVelocity.x = vx;
-            mVelocity.y = y;
-            mVelocity.z = z;
+            Vector3 step;
+            step.x = v[0] * s;
+            step.y = v[1] * s;
+            step.z = v[2] * s;
+            step.x += mVelocity.x;
+            step.y += mVelocity.y;
+            step.z += mVelocity.z;
+            mVelocity.x = step.x;
+            mVelocity.y = step.y;
+            mVelocity.z = step.z;
             mVelocityChanged = true;
             break;
         }
         case 1: {
-            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
-            mVelocity.x = x + mVelocity.x;
-            mVelocity.y = mVelocity.y + y;
-            mVelocity.z = mVelocity.z + z;
+            Vector3 step;
+            step.x = v[0] * s;
+            step.y = v[1] * s;
+            step.z = v[2] * s;
+            Vector3& velocity = mVelocity;
+            velocity.x += step.x;
+            velocity.y += step.y;
+            velocity.z += step.z;
             mVelocityChanged = true;
             break;
         }

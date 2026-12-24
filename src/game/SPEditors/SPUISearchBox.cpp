@@ -1,12 +1,6 @@
 // src/game/SPEditors/SPUISearchBox.cpp -- SP::cSPUISearchBox and the small helpers of its object file.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
-extern "C" char g_13eb384[];
-extern "C" char g_1667bac[];   // empty wide string
-extern "C" char g_13ec468[];
 extern "C" char g_1400e84[];
 extern "C" char g_1400e94[];
 extern "C" char g_1400ea4[];
@@ -20,6 +14,12 @@ extern "C" char g_1400ea4[];
 #include "EA/Stopwatch.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+extern "C" void* g_13eb394[];
+extern "C" char g_13ec458[];
+extern "C" char vtbl_IHandlerRC[];
+extern const wchar_t kEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
@@ -51,7 +51,6 @@ enum {
 struct BigInt { int lo; int hi; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(BigInt* out);
 
-struct Stopwatch { void Init(int a, int b); };   // stand-in for the EA::Stopwatch ctor at 0x0093a560
 struct WStrAssignStub { };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
@@ -217,7 +216,7 @@ void cSPUISearchBox::SetParentWindow(void* w)
 // @ 0x00671ec0
 cSPUISearchBox::cSPUISearchBox()
 {
-  *(void**)((char*)this + 4) = (void*)g_13eb384;
+  *(void**)((char*)this + 4) = (void*)vtbl_IHandlerRC;
   _ReadWriteBarrier();
   *(void**)((char*)this + 8) = (void*)g_13ec458;
   mRefCount = 0;
@@ -226,7 +225,7 @@ cSPUISearchBox::cSPUISearchBox()
   *(void**)((char*)this + 4) = (void*)g_1400e94;
   *(void**)((char*)this + 8) = (void*)g_1400e84;
   mIsVisible = false;
-  ((Stopwatch*)((char*)this + 0x18))->Init(4, 0);
+  ((EA::Stopwatch*)((char*)this + 0x18))->EA::Stopwatch::Stopwatch(4, false);
   mSearchMessageSent = true;
   _ReadWriteBarrier();
   mLayout = 0;
@@ -239,9 +238,9 @@ cSPUISearchBox::cSPUISearchBox()
   mnIdCount = 0;
   mnPriority = 0;
   _ReadWriteBarrier();
-  strBegin = (unsigned short*)g_1667bac;
-  strEnd = (unsigned short*)g_1667bac;
-  strCap = (unsigned short*)g_1667bac + 1;
+  strBegin = (unsigned short*)((char*)gEmptyString16);
+  strEnd = (unsigned short*)((char*)gEmptyString16);
+  strCap = (unsigned short*)((char*)gEmptyString16) + 1;
 }
 
 // @ 0x00671f70
@@ -266,8 +265,8 @@ cSPUISearchBox::~cSPUISearchBox()
   ReleaseObj(mWinParent);
   if (mLayout) ((FnV1)((VObj*)mLayout)->vt[kVtRelease])(mLayout);   // layout->Release()
   *(void**)((char*)this + 8) = (void*)g_13ec458;
-  *(void**)((char*)this + 4) = (void*)g_13eb394;
-  *(void**)this = (void*)g_13eb938;
+  *(void**)((char*)this + 4) = (void*)((char*)g_13eb394);
+  *(void**)this = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x00672040
@@ -298,7 +297,7 @@ void cSPUISearchBox::Update_(int unused)
 void cSPUISearchBox::EmptySearch()
 {
   if (mWinSearchBox) {
-    const unsigned short* kEmpty = (const unsigned short*)g_13ec468;   // 16-bit empty string literal
+    const unsigned short* kEmpty = (const unsigned short*)((char*)kEmptyString16);   // 16-bit empty string literal
     ((eastl::basic_string<wchar_t, eastl::allocator>*)((char*)this + 0x58))->assign((wchar_t const*)((unsigned short*)kEmpty), (wchar_t const*)((unsigned short*)kEmpty));
     ((FnV1p)((VObj*)mWinSearchBox)->vt[kWindowSetText])(mWinSearchBox, strBegin);   // search box->SetText(mSearchString)
   }

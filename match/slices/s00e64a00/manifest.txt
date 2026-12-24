@@ -7,3 +7,5 @@ slices/s00e64a00/s00e64a00.cpp  ?operatorIndex@KeyMap4@@QAEPAIPAI@Z          00e
 slices/s00e64a00/s00e64a00.cpp  ?FUN_00e65a00@@YAXPAH@Z  00e65a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e64a00/s00e64a00.cpp  ?insert@RbTree@@QAEPAXPBI@Z  00e65030  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e64a00/s00e64a00.cpp  ?operatorIndex@SoundMap@@QAEPAHPAUKPair@@@Z  00e65790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e64a00/s00e64a00.cpp  ?pushObj@cCellGfx@@QAEXPAUcCellModel@@@Z  00e653a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e64a00/s00e64a00.cpp  ?FUN_00e65640@@YA?AUKey3@@H@Z  00e65640  /O2 /MD /Gy /TP /arch:SSE /fp:fast

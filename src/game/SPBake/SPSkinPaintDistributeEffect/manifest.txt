@@ -14,6 +14,6 @@
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??0WeightMapCtor_s00533410@@QAE@XZ  00533410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??AWeightMapIndex_s00533430@@QAEAAMABQAUcRetailCreatureBlock@@@Z  00533430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Fill_s005334d0@@YAXPAX00@Z  005334d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?erase@VectorAutoRef@@QAEPAPAVcIVisualEffect@Swarm@EA@@PAPAV234@0@Z  00533500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?erase@PtrVec@@QAEPAPAVcIVisualEffect@Swarm@EA@@PAPAV234@0@Z  00533500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?insert@?$vector_map_s0053_2f80@IMU?$less_s0053_2f80@I@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  005335b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?insert@?$fixed_vector_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  00533740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

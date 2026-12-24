@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+struct MpegDecoderState_s01159630;
+void * MpegBase_Init(MpegDecoderState_s01159630 *, int, int);
+namespace rw { namespace audio { namespace core { struct MpegListNode; }}}
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void **, rw::audio::core::MpegListNode *); }}}
 using rw::audio::core::System;
 
 // unnamed retail callees and globals (address in the comment)
@@ -39,15 +44,12 @@ extern "C" float* gMixChannelAccumulator;   // per-channel accumulate buffer
 extern "C" float gMixOutputAccumulator[];   // per-output accumulate buffer
 float* gMixChannelAccumulator;
 float gMixOutputAccumulator[6];
-extern "C" System* g_system;      // 0x16e61a8
 extern "C" int g_16e8088[];       // 0x16e8088  decoder factory table
 extern "C" int g_16e80d0[];       // 0x16e80d0  decoder factory size table
 extern "C" uint8_t g_16e7c23;     // 0x16e7c23  per-voice flag byte
 struct MixInstanceInit {     // argument block for a decoder factory
     int p4, p5, p7, p8, p9, p10, voice, flag, p11, out;
 };
-void  FUN_011596d0(void*, void*);                  // 0x11596d0
-void  FUN_01159630(void*, int, int);               // 0x1159630
 typedef int (__cdecl *MixDecodeFn)(void*, void*);
 
 
@@ -81,7 +83,7 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
     sel = sel + idx * 3;
 
     if (g_16e8088[sel] != 0) {
-        void* inst = g_system->Alloc(g_16e80d0[sel], "Mixer Decoder Instance Data", 0x10, 0);
+        void* inst = ((System*)rw::audio::core::gSystem)->Alloc(g_16e80d0[sel], "Mixer Decoder Instance Data", 0x10, 0);
         v->p48 = inst;
         MixInstanceInit init;
         init.p4 = a4;
@@ -99,19 +101,19 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
         *(uint8_t*)((char*)v->p48 + 0x1a) = a12;
         ((MixDecodeFn)g_16e8088[sel])(v->p48, &init);
         v->f44 = init.out;
-        FUN_011596d0(&v->p40, v->p48);
+        rw::audio::core::MpegList_Insert(&v->p40, (rw::audio::core::MpegListNode *)v->p48);
     }
 
     if (a6 != 0) {
         if (a3 != 0)
             voice = -1;
-        void* ts = g_system->Alloc(0x1834, "Mixer Time Stretch Instance Data", 0x10, 0);
+        void* ts = ((System*)rw::audio::core::gSystem)->Alloc(0x1834, "Mixer Time Stretch Instance Data", 0x10, 0);
         v->p4c = ts;
         *(int*)((char*)ts + 4) = 0;
         *(uint16_t*)((char*)v->p4c + 0x18) = 200;
         *(uint8_t*)((char*)v->p4c + 0x1a) = a12;
-        FUN_01159630(v->p4c, a6, voice);
-        FUN_011596d0(&v->p40, v->p4c);
+        MpegBase_Init((MpegDecoderState_s01159630 *)v->p4c, a6, voice);
+        rw::audio::core::MpegList_Insert(&v->p40, (rw::audio::core::MpegListNode *)v->p4c);
     }
     v->state = 1;
 }
@@ -154,7 +156,7 @@ void MIX_stop(int voice)
         if (fn != 0)
             ((void (*)(void*))fn)(v->p40);
         void* next = *(void**)((char*)v->p40 + 8);
-        g_system->Free(v->p40, 0);
+        ((System*)rw::audio::core::gSystem)->Free(v->p40, 0);
         v->p40 = next;
         if (next == 0)
             break;
@@ -166,3 +168,7 @@ void MIX_stop(int voice)
 // globals this file uses, with the values the game starts with
 extern "C" int g_numChannels = 1;  // 0x015bfe38
 extern "C" uint8_t g_numOutputs = 0;  // 0x016e8079
+
+// Globals this file owns
+extern "C" int g_16e8088[1] = {0};   // 0x016e8088
+extern "C" int g_16e80d0[1] = {0};   // 0x016e80d0

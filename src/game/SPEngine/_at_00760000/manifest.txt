@@ -1,28 +1,28 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_00760000.cpp  ?copy_triples@@YAPAURefTriple_s760ba0@@PAU1@00@Z  00760ba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Poly2_s760c00@@QAE@XZ  00760c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?DoInsertValue@ElementVector@port_00760ca0@@QAEXPAUElement@2@ABU32@@Z  00760ca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?InsertAux@ElementVector@port_00760ca0@@QAEXPAUElement@2@ABU32@@Z  00760ca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?insert@Vec3_s760ea0@@QAEPAUElem3_s760ea0@@PAU2@ABU2@@Z  00760ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ??1D_760f50@@QAE@XZ  00760f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?FUN_007610f0@@YAXPAUD0_s7610@@@Z  007610f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ??1BObjFns@@QAE@XZ  00760f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?ReleaseElem@@YAXPAUD0_s7610@@@Z  007610f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761110@@YAXPAUD0_s7610@@@Z  00761110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761130@@YAXPAUD0_s7610@@@Z  00761130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761150@@YAXPAUD0_s7610@@@Z  00761150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761170@@YAXPAUD0_s7610@@@Z  00761170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?FUN_007611a0@@YAXPAUS11a0@@@Z  007611a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?SetVertexDescriptor@@YAXPAUVertexDescription@@@Z  007611a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?set@V1240@@QAEXPAUArg1240@@@Z  00761240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00762a60@@YAXPAX@Z  00762a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  @FUN_0076b000@8  0076b000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?LessPage_s0076@@YA_NABUKey29_s0076@@0@Z  0076f540  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??4JobRecordI@@QAEAAU0@ABU0@@Z  0076f580  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?InsertionSort20@@YAXPAUKey20@@0P6A_NPBU1@1@Z@Z  0076f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?InsertionSortSimple_76f700@@YAXPAUKey20@@0P6A_NABU1@1@Z@Z  0076f700  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?SiftUp20@@YAXPAUKey20@@HHU1@P6A_NPBU1@2@Z@Z  0076f880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30@@YAPAUElem30@@PAU1@00@Z  0076f920  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30InPlace@@YAPAUElem30@@PAU1@00@Z  0076f990  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?insertion_sort@@YAXPAUKey20@@0P6A_NPBU1@1@Z@Z  0076f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?unguarded_insertion_sort@@YAXPAUKey20@@0P6A_NABU1@1@Z@Z  0076f700  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?promote_heap_s0076fdc0@@YAXPAUKey20@@HHU1@P6A_NPBU1@2@Z@Z  0076f880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30@@YAPAUBlob30@@PAU1@00@Z  0076f920  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30InPlace@@YAPAUBlob30@@PAU1@00@Z  0076f990  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  _uninitialized_copy_ptr_76f9f0  0076f9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??$do_copy@UJobRecordI@@@copy_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30Back@@YAPAUElem30@@PAU1@00@Z  0076fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30Back@@YAPAUBlob30@@PAU1@00@Z  0076fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??$do_copy@UJobRecordI@@@copy_backward_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761cf0@@YAXH@Z  00761cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?findInsert@Hash262b00@@QAEHPAI@Z  00762b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -34,10 +34,12 @@
 ../src/game/SPEngine/_at_00760000.cpp  ??1D660Obj@@QAE@XZ  0076b6c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?ReleaseViewer76b8@@YIXPAX@Z  0076b840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?RenderViewer76b8@@YIXPAXH0000@Z  0076b890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?SetSize@RectThing@@QAEXGGGG@Z  0076d7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?SetSize@CameraOps@@QAEXGGGG@Z  0076d7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?QuatFromBasis@@YAPAXPAX0M@Z  0076b930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?push_back@SnapshotWrap@@QAEXHHMMMMHDDHH@Z  0076d5c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b350@@QAE@XZ  0076b350  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?WriteResourceGameModel@cGraphicsResourceFactory_s0076_89a0@SP@@QAE_NPAUModel@@PAUStream@@@Z  007689a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ?SetLayer@D_760f50@@QAEXPAURefCountedAt8_s760ea0@@II@Z  00760fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?SetLayer@BObjFns@@QAEXPAURefCountedAt8_s760ea0@@II@Z  00760fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?Refresh@cCubeMap_0076b240@@QAEXH@Z  0076b240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?Update@SnapshotWrap@@QAEXH@Z  0076cd30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

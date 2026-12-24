@@ -6,7 +6,7 @@
 namespace SP {
 
 class cGameplayMarkerView;
-struct tMarkerNode;
+struct tMarkerNode_s00ae3ed0;
 
 struct tMarkerStyle {
   unsigned char mPad0[0x40];
@@ -37,7 +37,7 @@ struct Vec3f {
   float v[3];
 };
 
-struct tMarkerNode {
+struct tMarkerNode_s00ae3ed0 {
   int mId;                     // +0x00
   Vec3f mPosition;             // +0x04
   int mUnk10;                  // +0x10
@@ -60,30 +60,30 @@ struct tMarkerNode {
   int mUnk54[3];               // +0x54..+0x5c
   ImageRef mEffect;            // +0x60
 
-  tMarkerNode* InitMarkerNode();                  // 0x00ae4230 (returns this in eax)
+  tMarkerNode_s00ae3ed0* InitMarkerNode();                  // 0x00ae4230 (returns this in eax)
   void ReleaseMarkerNode();                       // 0x00ae42a0
-  tMarkerNode* AssignMarkerNode(tMarkerNode* s);  // 0x00ae4430
+  tMarkerNode_s00ae3ed0* AssignMarkerNode(tMarkerNode_s00ae3ed0* s);  // 0x00ae4430
 };
 
 struct tMarkerList {
   tMarkerList* mpNext;   // +0x00
   tMarkerList* mpPrev;   // +0x04
 
-  tMarkerNode* AllocMarkerNode();  // 0x00ae43a0
+  tMarkerNode_s00ae3ed0* AllocMarkerNode();  // 0x00ae43a0
 };
 
 class cGameplayMarkerView {
  public:
   unsigned char mPad0[0x14];       // +0x00
-  tMarkerNode* mpArrayBegin;       // +0x14
-  tMarkerNode* mpArrayEnd;         // +0x18
+  tMarkerNode_s00ae3ed0* mpArrayBegin;       // +0x14
+  tMarkerNode_s00ae3ed0* mpArrayEnd;         // +0x18
   unsigned char mPad1[0x0c];       // +0x1c
   tMarkerList mListHead;           // +0x28
   unsigned char mPad2[0x7c];       // +0x30
   int mCount;                      // +0xac
 
   bool HasMarker(unsigned int id);                              // 0x00ae4180
-  tMarkerNode* FindMarkerNear(float* position, float radius);   // 0x00ae41b0
+  tMarkerNode_s00ae3ed0* FindMarkerNear(float* position, float radius);   // 0x00ae41b0
   void RemoveMarker();                                          // 0x00ae4610
   void UpdateMarkerTransform(unsigned int id, float* position,
                              float* quaternion);                // 0x00ae46f0
@@ -322,25 +322,25 @@ void IntrusiveRelease(void* p) {
     _InterlockedExchangeAdd(c, 0);
 }
 
-void ReleaseEffectField(SP::tMarkerNode* n) {
+void ReleaseEffectField(SP::tMarkerNode_s00ae3ed0* n) {
   IntrusiveRelease(n->mEffect.mpPtr);
   if (n->mpModel != 0)
     ((IEffect*)n->mpModel)->Release();
 }
 
 void __stdcall StartEffect(float* position, float* quaternion);  // 0x00ae4810
-SP::tMarkerNode* DestroyMarkerNodeRange(SP::tMarkerNode* first,
-                                        SP::tMarkerNode* last,
-                                        SP::tMarkerNode* out);    // 0x00ae4520
+SP::tMarkerNode_s00ae3ed0* DestroyMarkerNodeRange(SP::tMarkerNode_s00ae3ed0* first,
+                                        SP::tMarkerNode_s00ae3ed0* last,
+                                        SP::tMarkerNode_s00ae3ed0* out);    // 0x00ae4520
 
 }  // namespace
 
-void __stdcall FreeMarkerNodeRange(SP::tMarkerNode* first, SP::tMarkerNode* last);  // 0x00ae4930
+void __stdcall FreeMarkerNodeRange(SP::tMarkerNode_s00ae3ed0* first, SP::tMarkerNode_s00ae3ed0* last);  // 0x00ae4930
 
 namespace SP {
 
 // @ 0x00ae42a0
-void tMarkerNode::ReleaseMarkerNode() {
+void tMarkerNode_s00ae3ed0::ReleaseMarkerNode() {
   void* effect = mEffect.mpPtr;
   if (effect != 0) {
     volatile long* count = (volatile long*)((char*)effect + 8);
@@ -364,7 +364,7 @@ void __stdcall StartEffect(float* position, float* quaternion);
 
 }  // namespace
 
-void __stdcall FreeMarkerNodeRange(SP::tMarkerNode* first, SP::tMarkerNode* last);
+void __stdcall FreeMarkerNodeRange(SP::tMarkerNode_s00ae3ed0* first, SP::tMarkerNode_s00ae3ed0* last);
 
 namespace SP {
 

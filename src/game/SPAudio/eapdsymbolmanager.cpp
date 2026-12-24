@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_symbol.h"
 // src/game/SPAudio/eapdsymbolmanager.cpp -- migrated from slice(s) s00a670b0, s00a65f90, s009a69d0, s009a7810 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdsymbolmanager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -20,6 +21,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
 namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
 namespace EA {
 namespace Audio {
@@ -37,7 +41,7 @@ namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
 extern "C" void FUN_00e82690(int, float) throw(...);  // 0x00e82690
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
@@ -53,12 +57,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 
-struct t_symbol {
-    uint32_t    mHash;    // +0x00
-    const char* mpName;   // +0x04
-};
 
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
 
 struct t_atom;
 struct t_class;
@@ -190,19 +189,24 @@ struct AnimEventTrigger {
 };
 
 struct AnimChannelDesc {
-    uint32_t mLayerMaskLo;
-    uint32_t mLayerMaskHi;
+    uint64_t mLayerMask;
     uint32_t mReserved8;
-    int8_t   mTrackIdx;
+    uint8_t  mTrackIdx;
     uint8_t  mChannelId;
     uint8_t  mBoneIdx;
     uint8_t  mFlags;
 };
 
+template <class T> struct AnimVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 struct AnimChannelList {
     uint32_t         mReserved[7];
-    AnimChannelDesc* mpBegin;
-    AnimChannelDesc* mpEnd;
+    AnimVector<AnimChannelDesc> mChannels;   // +0x1c
 };
 
 struct AnimEventTrackSpan {
@@ -247,8 +251,7 @@ struct AnimEventEvalContext {
     uint32_t          mReserved18[0x2a];
     int               mCurrentTick;     // +0xc0
     int               mSkipFlag;        // +0xc4
-    AnimEventTrigger* mpTriggersBegin;  // +0xc8
-    AnimEventTrigger* mpTriggersEnd;    // +0xcc
+    AnimVector<AnimEventTrigger> mTriggers;  // +0xc8
 };
 
 struct IMessageServer {
@@ -288,13 +291,15 @@ public:
     ~FixedPool();                                                     // 0xa531b0
 };
 
-class FixedHashtableAllocator : public FixedPool {
+namespace EA { namespace Audio { namespace Eapd {
+class CollTableAllocator : public ::FixedPool {
 public:
     uint32_t mnBucketCount;              // +0x30
     void*    mpBucketBuffer;             // +0x34
-    ~FixedHashtableAllocator();                                       // 0xa67d30
+    ~CollTableAllocator();                                            // 0x00a67d30
     bool InitTables(uint32_t a, uint32_t b, uint32_t c);              // 0xa669d0
 };
+} } }
 
 struct KeyValue {
     uint32_t mKey;
@@ -306,13 +311,23 @@ struct RehashResult {
     uint32_t mNewCount;
 };
 
+struct PoolRehashPolicy {              // defined in UTFSpore_Win32/_at_00920000.cpp
+    int  GetBucketCount(int elementCount);                                                  // 0x009213c0
+    void GetRehashRequired(unsigned char* result, int bucketCount, int elementCount, int insertCount); // 0x00921440
+};
+
 struct RehashPolicy {
     float    mfMaxLoadFactor;            // +0x00
     float    mfGrowthFactor;             // +0x04
     uint32_t mnNextResize;               // +0x08
 
-    RehashResult NeedRehash(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount); // 0x921440
-    uint32_t GetBucketCount(uint32_t elementCount);                                            // 0x009213c0
+    RehashResult NeedRehash(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount)
+    {
+        RehashResult result;
+        reinterpret_cast<PoolRehashPolicy*>(this)->GetRehashRequired(reinterpret_cast<unsigned char*>(&result), bucketCount, elementCount, insertCount);
+        return result;
+    }
+    uint32_t GetBucketCount(uint32_t elementCount) { return reinterpret_cast<PoolRehashPolicy*>(this)->GetBucketCount(elementCount); }
 };
 
 class Hashtable {
@@ -322,7 +337,7 @@ public:
     uint32_t                mnBucketCount;   // +0x08
     uint32_t                mnElementCount;  // +0x0c
     RehashPolicy            mRehashPolicy;   // +0x10
-    FixedHashtableAllocator mAlloc;          // +0x1c
+    EA::Audio::Eapd::CollTableAllocator mAlloc;   // +0x1c
 
     ~Hashtable();                                                     // 0xa672e0
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
@@ -392,27 +407,33 @@ float gHitForceScale = 1.0f;                                                // 0
 float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
 CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
 
+namespace EA { namespace Audio { namespace Eapd {
+struct PgSymbol {                      // t_symbol under the name its users give the empty symbol
+    uint32_t    mHash;
+    const char* mpName;
+};
+t_symbol s_float;                      // 0x016758c4 "float"
+PgSymbol gEmptySymbol;                 // 0x0167589c ""
+extern t_symbol gSymbolSymbol;                // 0x01675894 "symbol"
+extern t_symbol gAnythingSymbol;       // 0x016758cc "anything"
+extern t_symbol gHashXSymbol;                 // 0x016758bc "#X"
+t_symbol gHashNSymbol;                 // 0x016758a4 "#N"
+} } }
+
 extern "C" {
-extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c
-extern EA::Audio::Eapd::t_symbol gFloatSymbol;                              // 0x016758c4
-extern EA::Audio::Eapd::t_symbol gSymbolSymbol;                             // 0x01675894
-extern EA::Audio::Eapd::t_symbol gBangSymbol;                               // 0x016758b4
-extern EA::Audio::Eapd::t_symbol gListSymbol;                               // 0x016758ac
-extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0x016758cc
-extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
-extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
 extern "C" AnimEventTrackSpan* FUN_0099d2b0(AnimTrackHeader* header, int idx, int fallback) throw(...);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
 }
 
 namespace nSPCreatureAnim {
+struct RetailCreatureInstanceData;
 uint32_t GetEventDataAs32Bits(int eventType, void* dataPtr, int isFloat, int flag,
                               creature_instance_data* creature, uint32_t index,
                               float defaultValue, void* evalCtx);           // 0x009a5860
 uint32_t GetEventDataAs32Bits(int eventType, void* dataPtr, int isFloat, int flag,
-                              creature_instance_data* creature, uint32_t index,
-                              uint32_t defaultValue, void* evalCtx);        // 0x009a5860
+                              RetailCreatureInstanceData* creature, uint32_t index,
+                              uint32_t defaultValue, int evalCtx);        // 0x009a5860
 float    GetEventDataAsFloat(int eventType, void* dataPtr, int flag,
                              creature_instance_data* creature, uint32_t index,
                              float defaultValue, void* evalCtx);            // 0x009a59a0
@@ -749,13 +770,13 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
             return;
         const float zero = 0.0f;
         const uint32_t weightBits = nSPCreatureAnim::GetEventDataAs32Bits(
-            eventType, &eventData->mField4c, 1, 0, posCreature, posBodyIdx,
-            *reinterpret_cast<const uint32_t*>(&zero), evalCtx);
+            eventType, &eventData->mField4c, 1, 0, reinterpret_cast<nSPCreatureAnim::RetailCreatureInstanceData*>(posCreature), posBodyIdx,
+            *reinterpret_cast<const uint32_t*>(&zero), (int)evalCtx);
         const float weight = *reinterpret_cast<const float*>(&weightBits);
         posCreature->SetStyleWeightForAllGroups(
             eventName,
             nSPCreatureAnim::GetEventDataAs32Bits(
-                eventType, &eventData->mEventValue, 0, 1, posCreature, posBodyIdx, 0u, evalCtx),
+                eventType, &eventData->mEventValue, 0, 1, reinterpret_cast<nSPCreatureAnim::RetailCreatureInstanceData*>(posCreature), posBodyIdx, 0u, (int)evalCtx),
             weight);
         return;
     }
@@ -977,8 +998,8 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                             bool probOk = true;
                             if ((eventData->mEventType & 0x2000000) != 0) {
                                 uint32_t probBits = nSPCreatureAnim::GetEventDataAs32Bits(
-                                    eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0,
-                                    FloatAsBits(1.0f), evalCtx);
+                                    eventData->mEventType, &eventData->mField4c, 1, 0, reinterpret_cast<nSPCreatureAnim::RetailCreatureInstanceData*>(owner), 0,
+                                    FloatAsBits(1.0f), (int)evalCtx);
                                 if (((EA::Random::RandomMersenneTwister_s0093_6090*)&gCreatureEventRandom)->GenerateDouble() > BitsAsFloat(probBits))
                                     probOk = false;
                             }
@@ -997,39 +1018,29 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
 
 // @ 0x009a7f10
 extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* owner,
-                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
+    AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
 {
-    uint64_t layerBit = 1ull << evalState->mLayerIndex;
-    uint32_t triggerCount = evalState->mpTriggersEnd - evalState->mpTriggersBegin;
-    int channelCount = evalState->mpChannels->mpEnd - evalState->mpChannels->mpBegin;
-    uint8_t scratchCtx[1024];
-
-    for (uint32_t triggerIdx = 0; triggerIdx < triggerCount; ++triggerIdx) {
-        uint32_t frameIdx = evalState->mpTriggersBegin[triggerIdx].mFrameIdx;
-        uint32_t triggerChannel = evalState->mpTriggersBegin[triggerIdx].mChannelId;
-        int matchIdx = 0;
-
-        for (int chIdx = 0; chIdx < channelCount; ++chIdx) {
-            AnimChannelDesc* ch = &evalState->mpChannels->mpBegin[chIdx];
-            bool layerMatch = ((ch->mLayerMaskLo & static_cast<uint32_t>(layerBit)) != 0) ||
-                              ((ch->mLayerMaskHi & static_cast<uint32_t>(layerBit >> 32)) != 0);
-            if (!layerMatch || (ch->mFlags & 4) != 0)
-                continue;
-
-            int bodyFlags = ch->mTrackIdx == -1 ? 0 : ch->mTrackIdx;
-            int boneFilter = ch->mBoneIdx == 0xff ? -1 : ch->mBoneIdx;
-            if (triggerChannel == ch->mChannelId) {
-                AnimTrackSlot* slot = &evalState->mpTrackSlots[triggerChannel];
-                AnimEventTrackSpan* span = FUN_0099d2b0(slot->mpHeader, 0, -1);
-                uint8_t* framePtr = slot->mpHeader->mpEventTrackBase + span->mDataOffset +
-                                    span->mFrameStride * frameIdx;
-                AnimTrackFrameHeader* frame = reinterpret_cast<AnimTrackFrameHeader*>(framePtr);
-                slot->mpLastTriggerTicks[frameIdx] = evalState->mCurrentTick;
-                ProcessEventList(&evalState->mpAsset->mpEvents[frame->mFirstEventIdx],
-                                 frame->mEventCount, manager, owner, bodyFlags, boneFilter,
-                                 slot, matchIdx, evalState->mEffectKey, evalState->mSkipFlag,
-                                 eventMask, currentTime, scratchCtx);
-                ++matchIdx;
+    const uint64_t layerBit = 1ull << evalState->mLayerIndex;
+    const uint32_t channelCount = evalState->mpChannels->mChannels.size();
+    uint8_t scratch[1024];
+    for (uint32_t i = 0, triggerCount = evalState->mTriggers.size(); i < triggerCount; ++i) {
+        const AnimEventTrigger& trigger = evalState->mTriggers[i];
+        const uint32_t frame = trigger.mFrameIdx;
+        const uint32_t channel = trigger.mChannelId;
+        int nMatch = 0;
+        for (uint32_t c = 0; c < channelCount; ++c) {
+            AnimChannelDesc& ch = evalState->mpChannels->mChannels[c];
+            if ((ch.mLayerMask & layerBit) != 0 && !(ch.mFlags & 4)) {
+                const int body = ch.mTrackIdx == 0xff ? 0 : ch.mTrackIdx;
+                const int bone = ch.mBoneIdx == 0xff ? -1 : ch.mBoneIdx;
+                if (channel == ch.mChannelId) {
+                    AnimTrackSlot* const slot = &evalState->mpTrackSlots[channel];
+                    const AnimEventTrackSpan* const span = FUN_0099d2b0(slot->mpHeader, 0, -1);
+                    const AnimTrackFrameHeader* const header = (const AnimTrackFrameHeader*)(slot->mpHeader->mpEventTrackBase + span->mDataOffset + span->mFrameStride * frame);
+                    slot->mpLastTriggerTicks[frame] = evalState->mCurrentTick;
+                    ProcessEventList(&evalState->mpAsset->mpEvents[header->mFirstEventIdx], header->mEventCount, manager, owner, body, bone, slot, nMatch, evalState->mEffectKey, evalState->mSkipFlag, eventMask, currentTime, scratch);
+                    ++nMatch;
+                }
             }
         }
     }
@@ -1122,7 +1133,7 @@ uint32_t SymbolManager::HashCall(uint32_t a)
 }
 
 // @ 0x00a669d0
-bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
+bool EA::Audio::Eapd::CollTableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 {
     bool ok = false;
     if (mpBucketBuffer) {
@@ -1134,7 +1145,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
     if (buckets < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(buckets) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(buckets) + 1;
     if (mnBucketCount * 4 == 0xc)
         ok = ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
     else if (((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)))) {
@@ -1329,8 +1340,15 @@ struct Range_00a66e30 {
     Iterator_00a66e30 second;
 };
 struct Table_00a66e30 {
-    Range_00a66e30 equal_range(const uint32& key);   // 0x009a6dd0
-    Iterator_00a66e30 erase(Iterator_00a66e30 position);   // 0x00a66cc0
+    Range_00a66e30 equal_range(const uint32& key)
+    {
+        HashRange range = reinterpret_cast<EapdHashTable*>(this)->equal_range(key);
+        return *reinterpret_cast<Range_00a66e30*>(&range);
+    }
+    void erase(Iterator_00a66e30 position)
+    {
+        reinterpret_cast<Hashtable*>(this)->erase(*reinterpret_cast<HashIter*>(&position));
+    }
 };
 static inline uint32 GetHash_00a66e30(uint32 hash) { return hash; }
 static inline uint32 GetHashS_00a66e30(const EA::Audio::Eapd::t_symbol& symbol) { return symbol.mHash; }
@@ -1604,7 +1622,7 @@ extern "C" extern float g_13f0620;
 extern "C" extern float DAT_01470f1c;
 bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
 {
-    FixedHashtableAllocator* am = &mAlloc;
+    EA::Audio::Eapd::CollTableAllocator* am = &mAlloc;
     bool r = am->InitTables(a, b, c);
     if (r) {
         Rehash(am->mnBucketCount - 1);
@@ -1661,25 +1679,30 @@ bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eap
 }
 
 // @ 0x00a67570
+// The end() node of the symbol table: the sentinel after its last bucket
+static __forceinline HashNode* EndNode(Hashtable& t) { return t.mpBucketArray[t.mnBucketCount]; }
+
 bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbol* out)
 {
-    uint32_t h = mHashFunction(name);
-    HashIter it = mSymbols.find(h);
-    if (mSymbols.mpBucketArray[mSymbols.mnBucketCount] != it.mpNode) {
-        out->mHash = h;
-        out->mpName = static_cast<const char*>(it.mpNode->mValue);
-        if (_stricmp(out->mpName, name) == 0)
-            return true;
-        return false;
-    }
-    return InsertSymbol(h, name, out);
+    bool bResult;
+    uint32_t hash = mHashFunction(name);
+    const uint32_t key = hash;
+    HashIter it = mSymbols.find(key);
+    if (EndNode(mSymbols) != it.mpNode) {
+        const char* pName = (const char*)it.mpNode->mValue;
+        out->mHash = hash;
+        out->mpName = pName;
+        bResult = _stricmp(out->mpName, name) == 0;
+    } else
+        bResult = InsertSymbol(hash, name, out);
+    return bResult;
 }
 
 // @ 0x00a675f0
 EA::Audio::Eapd::t_symbol* EA::Audio::Eapd::gensym(t_symbol* out, const char* name)
 {
     if (!FUN_00a67cc0()->GetSymbolFromName(name, out))
-        *out = gEmptySymbol;
+        *out = reinterpret_cast<const EA::Audio::Eapd::t_symbol&>(EA::Audio::Eapd::gEmptySymbol);
     return out;
 }
 
@@ -1707,13 +1730,13 @@ bool SymbolManager::Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_
     bool r = ((EapdSystemOverflow*)this)->Init(c, d, e) & 1;
     r &= mSymbols.Init(b, d, e);
     r &= mBindings.Init(a, d, e);
-    r &= GetSymbolFromName("float", &gFloatSymbol);
-    r &= GetSymbolFromName("symbol", &gSymbolSymbol);
-    r &= GetSymbolFromName("bang", &gBangSymbol);
-    r &= GetSymbolFromName("list", &gListSymbol);
-    r &= GetSymbolFromName("anything", &gAnythingSymbol);
-    r &= GetSymbolFromName("#N", &gHashNSymbol);
-    r &= GetSymbolFromName("#X", &gHashXSymbol);
-    r &= GetSymbolFromName("", &gEmptySymbol);
+    r &= GetSymbolFromName("float", &EA::Audio::Eapd::s_float);
+    r &= GetSymbolFromName("symbol", &EA::Audio::Eapd::gSymbolSymbol);
+    r &= GetSymbolFromName("bang", &EA::Audio::Eapd::gBangSymbol);
+    r &= GetSymbolFromName("list", &EA::Audio::Eapd::gListSymbol);
+    r &= GetSymbolFromName("anything", &EA::Audio::Eapd::gAnythingSymbol);
+    r &= GetSymbolFromName("#N", &EA::Audio::Eapd::gHashNSymbol);
+    r &= GetSymbolFromName("#X", &EA::Audio::Eapd::gHashXSymbol);
+    r &= GetSymbolFromName("", reinterpret_cast<EA::Audio::Eapd::t_symbol*>(&EA::Audio::Eapd::gEmptySymbol));
     return r;
 }

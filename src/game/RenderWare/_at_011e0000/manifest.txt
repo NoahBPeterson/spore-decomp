@@ -1,51 +1,51 @@
 # source  symbol  va  flags
-../src/game/RenderWare/_at_011e0000.cpp  ?AddRef@Interp@@QAEPAU1@XZ  011e2000  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/_at_011e0000.cpp  ?InterpRelease_011e2030@@YAXXZ  011e2030  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/_at_011e0000.cpp  @FUN_011e2050@8  011e2050  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  _FUN_011e2080  011e2080  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_HashString@@YAIPBDI@Z  011e4590  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionTypes_Fixup@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z  011e5310  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@@Z  011e5430  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionExternalArenas_ser@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z  011e54a0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionAtoms_fixup@@YAIPAUArenaSectionSubReferences@@PAUArena_s011e4a20@@@Z  011e56d0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_register_section_fixups@@YAXXZ  011e5750  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_register_section_writers@@YAXXZ  011e57b0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ??0AtomSingleton@@QAE@XZ  011e5870  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?rw_atom_singleton_get@@YAPAXXZ  011e58c0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?init@RequestDesc@@QAEPAU1@II@Z  011e64a0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?ListHead_clear@@YIPAXPAX@Z  011e64c0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?StreamImpl_resetLock@@YIXPAX@Z  011e64d0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ??0FileSystemState@@QAE@PBDPAXE@Z  011e64f0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?StreamImpl_validateSize@@YAIIIIIIIPAI@Z  011e65e0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?GetElapsedTime@Stopwatch_s011e8440@@QAEMXZ  011e8440  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/_at_011e0000.cpp  ?FileIsNonEmpty@@YA_NPBD@Z  011ea7d0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?FileSizePair@@YA_KPBD@Z  011ea850  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?RegisterHooksA@@YAXXZ  011eaa50  /O2 /MD /Gy /EHsc /TP /GS-
-../src/game/RenderWare/_at_011e0000.cpp  ?UnregisterHooksA@@YAXXZ  011eaa80  /O2 /MD /Gy /EHsc /TP /GS-
-../src/game/RenderWare/_at_011e0000.cpp  ?RegisterHooksB@@YAXXZ  011eaaa0  /O2 /MD /Gy /EHsc /TP /GS-
-../src/game/RenderWare/_at_011e0000.cpp  ?UnregisterHooksB@@YAXXZ  011eaad0  /O2 /MD /Gy /EHsc /TP /GS-
-../src/game/RenderWare/_at_011e0000.cpp  ?Init@ArrayOwner@@QAEXPAX@Z  011eaaf0  /O2 /MD /Gy /EHsc /TP /GS-
-../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb060@@YAXPAH@Z  011eb060  /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?releaseBlocks@RwArenaSubrefsData@@QAEXXZ  011eb180  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb980@@YG?AUHandleSet_11eb980@@PAII@Z  011eb980  /O2 /MD /Gy /EHsc /TP /vc71
-../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb9f0@@YGXPAI@Z  011eb9f0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?threadCleanup@ThreadObj@@QAEXD@Z  011ec5d0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ec750@@YAXPAXD@Z  011ec750  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ec7e0@@YAXPAK@Z  011ec7e0
+../src/game/RenderWare/_at_011e0000.cpp  ?AddRef@Interp@@QAEPAU1@XZ  011e2000  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?InterpRelease_011e2030@@YAXXZ  011e2030  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  @FUN_011e2050@8  011e2050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  _FUN_011e2080  011e2080  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_HashString@@YAIPBDI@Z  011e4590  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionTypes_Fixup@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z  011e5310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@@Z  011e5430  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionExternalArenas_ser@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z  011e54a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionAtoms_fixup@@YAIPAUArenaSectionSubReferences@@PAUArena_s011e4a20@@@Z  011e56d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_register_section_fixups@@YAXXZ  011e5750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_register_section_writers@@YAXXZ  011e57b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ??0AtomSingleton@@QAE@XZ  011e5870  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_atom_singleton_get@@YAPAXXZ  011e58c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?init@RequestDesc@@QAEPAU1@II@Z  011e64a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?ListHead_clear@@YIPAXPAX@Z  011e64c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?StreamImpl_resetLock@@YIXPAX@Z  011e64d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ??0FileSystemState@@QAE@PBDPAXE@Z  011e64f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?StreamImpl_validateSize@@YAIIIIIIIPAI@Z  011e65e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?GetElapsedTime@Stopwatch_s011e8440@@QAEMXZ  011e8440  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FileIsNonEmpty@@YA_NPBD@Z  011ea7d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FileSizePair@@YA_KPBD@Z  011ea850  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?RegisterHooksA@@YAXXZ  011eaa50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?UnregisterHooksA@@YAXXZ  011eaa80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?RegisterHooksB@@YAXXZ  011eaaa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?UnregisterHooksB@@YAXXZ  011eaad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?Init@ArrayOwner@@QAEXPAX@Z  011eaaf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb060@@YAXPAH@Z  011eb060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?releaseBlocks@RwArenaSubrefsData@@QAEXXZ  011eb180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb980@@YG?AUHandleSet_11eb980@@PAII@Z  011eb980  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?FUN_011eb9f0@@YGXPAI@Z  011eb9f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?threadCleanup@ThreadStarter@@QAEXD@Z  011ec5d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?f_011ec750@@YAXPAXD@Z  011ec750  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?ThreadSleep@@YAXPAK@Z  011ec7e0
 ../src/game/RenderWare/_at_011e0000.cpp  ?f_011ec800@@YIPAHPAH@Z  011ec800
 ../src/game/RenderWare/_at_011e0000.cpp  ?f_011ec830@@YIPAHPAH@Z  011ec830
-../src/game/RenderWare/_at_011e0000.cpp  ?setPriority@ThreadObj@@QAEDH@Z  011ec840  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?setName@ThreadObj@@QAEXPBD@Z  011ec8c0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?setIdealProcessor@ThreadObj@@QAEXH@Z  011ec960  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  _FUN_011eca30  011eca30  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011eca90@@YAXPAH@Z  011eca90  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_011e0000.cpp  ?setPriority@ThreadStarter@@QAEDH@Z  011ec840  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?setName@ThreadStarter@@QAEXPBD@Z  011ec8c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?setIdealProcessor@ThreadStarter@@QAEXH@Z  011ec960  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  _FUN_011eca30  011eca30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?f_011eca90@@YAXPAH@Z  011eca90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecb00@@YIXPAPAH@Z  011ecb00
 ../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecba5@@YAHXZ  011ecba5
-../src/game/RenderWare/_at_011e0000.cpp  ?createThread@ThreadObj@@QAEPAXHHPAUThreadDesc@@H@Z  011ecc20  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecd90@@YIXPAH@Z  011ecd90
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecdb0@@YIXPAH@Z  011ecdb0
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecdd0@@YIXPAH@Z  011ecdd0
-../src/game/RenderWare/_at_011e0000.cpp  ?f_011ecde0@@YIXPAH@Z  011ecde0
-../src/game/RenderWare/_at_011e0000.cpp  @FUN_011ecf40@8  011ecf40  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?CopyAtoW@stdc@core@rw@@YAPAGPAGPBD@Z  011ed270  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?EmbeddedStateCleanupShaders@@YIXPAD@Z  011ed910  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/_at_011e0000.cpp  ?createThread@ThreadStarter@@QAEPAXHHPAUThreadDesc@@H@Z  011ecc20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?CriticalSection_ctor@@YIXPAULockState@@@Z  011ecd90
+../src/game/RenderWare/_at_011e0000.cpp  ?CriticalSection_dtor@@YIXPAULockState@@@Z  011ecdb0
+../src/game/RenderWare/_at_011e0000.cpp  ?CriticalSection_enter@@YIXPAULockState@@@Z  011ecdd0
+../src/game/RenderWare/_at_011e0000.cpp  ?CriticalSection_leave@@YIXPAULockState@@@Z  011ecde0
+../src/game/RenderWare/_at_011e0000.cpp  ?Cleanup@FsHandle@@QAEXXZ  011ecf40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?CopyAtoW@stdc@core@rw@@YAPAGPAGPBD@Z  011ed270  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?EmbeddedStateCleanupShaders@@YIXPAD@Z  011ed910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

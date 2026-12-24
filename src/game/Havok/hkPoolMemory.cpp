@@ -113,7 +113,8 @@ struct hkMemoryStatistics
 	int m_pageAlignment;      // 0x24
 	int m_inUseBytes;         // 0x28
 };
-class hkOstream_s0107_e670;
+class hkOstream_s0107;
+class hkMemory { public: int getAllocatedSize(int nbytes); };  // 0x0107dcf0, Havok/hkMemory.cpp
 class hkMemory_s0107_e670
 {
 public:
@@ -126,7 +127,7 @@ public:
 	virtual void* allocateChunkByRow(int row, int cl);                   // 6 0x0107dd70
 	virtual void deallocateChunkByRow(void* p, int row, int cl);         // 7 0x0107dda0
 	virtual void slot8();                                                // 8 (0x00B1FBF0)
-	virtual void printStatistics(hkOstream_s0107_e670* o);                          // 9
+	virtual void printStatistics(hkOstream_s0107* o);                          // 9
 	virtual int getAllocatedSize(int nbytes);                            // 10 0x0107dcf0
 	virtual void getStatSynopsis(hkMemoryStatistics* s);                 // 11
 	virtual bool slot12();                                               // 12 (0x01091960, returns 0)
@@ -197,15 +198,15 @@ public:
 	virtual hkResult seek(int offset, SeekWhence whence);         // 6
 	virtual int tell() const;                                     // 7
 };
-class hkOstream_s0107_e670 : public hkReferencedObject_s0107_e670
+class hkOstream_s0107 : public hkReferencedObject_s0107_e670
 {
 public:
-	hkOstream_s0107_e670(void* buf, int bufSize, hkBool_s0107_e670 nullTerminate);      // 0x0107EF80
-	virtual ~hkOstream_s0107_e670();                                         // 0x0107EFD0 (deleting 0x0107F000)
-	hkOstream_s0107_e670& operator<<(char c);                                // 0x0107EE10
-	hkOstream_s0107_e670& operator<<(const char* s);                         // 0x0107EE30
-	hkOstream_s0107_e670& operator<<(int i);                                 // 0x0107EE80 ("%i")
-	hkOstream_s0107_e670& operator<<(unsigned int u);                        // 0x0107EED0 ("%u")
+	hkOstream_s0107(void* buf, int bufSize, hkBool_s0107_e670 nullTerminate);      // 0x0107EF80
+	virtual ~hkOstream_s0107();                                         // 0x0107EFD0 (deleting 0x0107F000)
+	hkOstream_s0107& operator<<(char c);                                // 0x0107EE10
+	hkOstream_s0107& operator<<(const char* s);                         // 0x0107EE30
+	hkOstream_s0107& operator<<(int i);                                 // 0x0107EE80 ("%i")
+	hkOstream_s0107& operator<<(unsigned int u);                        // 0x0107EED0 ("%u")
 	void printf(const char* fmt, ...);                            // 0x0107EF20
 
 	hkStreamWriter* m_writer;                                     // 0x08
@@ -233,7 +234,7 @@ typedef uint16_t hkUint16;
 typedef uint8_t hkUint8;
 typedef uint64_t hkUint64;
 typedef size_t hkUlong;   // pointer-sized unsigned (address arithmetic)
-class hkOstream_s0107_e670;
+class hkOstream_s0107;
 class hkStatisticsCollector;
 class hkCriticalSection_s0107_e670
 {
@@ -256,7 +257,7 @@ public:
 	virtual void deallocateChunk(void* p, int nbytes, int cl);       // 0x0107FF60
 	virtual void* allocateChunkByRow(int row, int cl);               // 0x0107FDD0
 	virtual void deallocateChunkByRow(void* p, int row, int cl);     // 0x0107FFF0
-	virtual void printStatistics(hkOstream_s0107_e670* o);                      // 0x0107F700
+	virtual void printStatistics(hkOstream_s0107* o);                      // 0x0107F700
 	virtual int getAllocatedSize(int nbytes);                        // 0x0107F670
 	virtual void getStatSynopsis(hkMemoryStatistics* s);             // 0x0107F800
 
@@ -373,11 +374,11 @@ int hkPoolMemory::getAllocatedSize(int nbytes)
 			row = m_bigSizeToRow[(nbytes - 1) >> 10];
 		return m_rowSizes[row];
 	}
-	return hkMemory_s0107_e670::getAllocatedSize(nbytes);
+	return ((hkMemory*)this)->getAllocatedSize(nbytes);
 }
 
 // @ 0x0107f700
-void hkPoolMemory::printStatistics(hkOstream_s0107_e670* o)
+void hkPoolMemory::printStatistics(hkOstream_s0107* o)
 {
 	o->printf("Statistics are disabled, please enable them in hkbase/config/hkConfigMemoryStats.h\n");
 }

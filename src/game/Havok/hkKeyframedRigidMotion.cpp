@@ -12,9 +12,10 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
-class hkQuaternion_s0108_2350;
-struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
-    void set(hkQuaternion_s0108_2350 const&);  // 0x010824a0
+class hkQuaternionOps;
+class hkString { public: static void memCpy(void* dst, const void* src, int n); };  // 0x0107f440
+struct hkRotation_s01209f50 {  // defined in Havok/hkRotation.cpp
+    void set(hkQuaternionOps const&);  // 0x010824a0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -97,34 +98,34 @@ extern const float DAT_014a1c00;      // 3.1415927f
 class hkVector4_s0109_5320 { public:
     float x, y, z, w;
 };
-void  hkMemCpy(void* dst, const void* src, uint n);// 0x0107f440 hkString::memCpy
+
 extern "C" const hkVector4_s0109_5320 hkVector4_zero;  // 0x016e42d0
 extern "C" const hkVector4_s0109_5320 g_hkQuaternionIdentity;  // 0x015b9b50
 inline float SqrtF(float f) { return sqrtf(f); }
-void hkQuatSetMul(void* out, const void* a, const void* b);  // 0x01082210 ?setMul@hkQuaternion@@QAEXABV1@0@Z
-void hkQuatNormalize(void* q);                                // 0x010821a0 ?normalize@hkQuaternion@@QAEXXZ
-void hkRotationSet(void* rot, const void* q);                 // 0x010824a0 ?set@hkRotation@@QAEXABVhkQuaternion@@@Z
+
+
+
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
 typedef uint32_t hkUint32;
-class __declspec(align(16)) hkVector4_s0109_60e0
+class __declspec(align(16)) hkVector4_s00ae_f610
 {
 public:
 	union {
 		struct { float x, y, z, w; };
 		hkUint32 u[4];    // integer view of the same four words (word copies compile to integer moves, not x87 loads)
 	};
-	__forceinline void addTranslation(const hkVector4_s0109_60e0& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
+	__forceinline void addTranslation(const hkVector4_s00ae_f610& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
 };
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
-class hkQuaternion_s0109_60e0
+class hkMatrix3_s0109_60e0 { public: hkVector4_s00ae_f610 m_col0, m_col1, m_col2; };   // 0x30 bytes
+class hkQuaternionOps
 {
 public:
 	float x, y, z, w;
-	void setMul(const hkQuaternion_s0109_60e0& a, const hkQuaternion_s0109_60e0& b);   // 0x01082210: this = a * b
+	void setMul(const hkQuaternionOps& a, const hkQuaternionOps& b);   // 0x01082210: this = a * b
 	void normalize();                                            // 0x010821A0
 };
 class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
@@ -135,7 +136,7 @@ class hkTransform_s0109_60e0
 {
 public:
 	hkRotation_s0109_60e0 m_rotation;     // +0x00
-	hkVector4_s0109_60e0 m_translation;   // +0x30
+	hkVector4_s00ae_f610 m_translation;   // +0x30
 };
 class hkStepInfo_s0109_60e0
 { public:
@@ -144,7 +145,7 @@ class hkStepInfo_s0109_60e0
 	float m_deltaTime;         // +0x08
 	float m_invDeltaTime;      // +0x0c
 };
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
+__forceinline void setRotatedDir(hkVector4_s00ae_f610& d, const hkRotation_s0109_60e0& r, const hkVector4_s00ae_f610& v)
 {
 	const float vx = v.x, vy = v.y, vz = v.z;
 	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
@@ -154,17 +155,17 @@ __forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109
 }
 class hkSweptTransform                          // 0x50 bytes
 { public:
-	hkVector4_s0109_60e0 m_centerOfMass0;                  // +0x00
-	hkVector4_s0109_60e0 m_centerOfMass1;                  // +0x10
-	hkQuaternion_s0109_60e0 m_rotation0;                   // +0x20
-	hkQuaternion_s0109_60e0 m_rotation1;                   // +0x30
-	hkVector4_s0109_60e0 m_centerOfMassLocal;              // +0x40
+	hkVector4_s00ae_f610 m_centerOfMass0;                  // +0x00
+	hkVector4_s00ae_f610 m_centerOfMass1;                  // +0x10
+	hkQuaternionOps m_rotation0;                   // +0x20
+	hkQuaternionOps m_rotation1;                   // +0x30
+	hkVector4_s00ae_f610 m_centerOfMassLocal;              // +0x40
 };
 class hkMotionState                             // 0xb0 bytes
 { public:
 	hkTransform_s0109_60e0 m_transform;                    // +0x00
 	hkSweptTransform m_sweptTransform;          // +0x40
-	hkVector4_s0109_60e0 m_deltaAngle;                     // +0x90
+	hkVector4_s00ae_f610 m_deltaAngle;                     // +0x90
 	float m_objectRadius;                       // +0xa0
 	float m_maxLinearVelocity;                  // +0xa4
 	float m_maxAngularVelocity;                 // +0xa8
@@ -185,7 +186,7 @@ public:
 	virtual void calcStatistics(void* collector) const;                                       // 1 (hkReferencedObject)
 	virtual int getType() const;                                                              // 2
 	virtual void step(const hkStepInfo_s0109_60e0& stepInfo);                                            // 3
-	virtual void applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s0109_60e0& delta);      // 4
+	virtual void applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s00ae_f610& delta);      // 4
 	virtual void* applyForcesAndBuildAccumulator(const hkStepInfo_s0109_60e0& stepInfo, hkVelocityAccumulator* acc);   // 5
 	virtual void motionSlot6();                                                               // 6
 	virtual void motionSlot7();                                                               // 7
@@ -198,16 +199,16 @@ public:
 	virtual void setInertiaInvLocal(const hkMatrix3_s0109_60e0& inertia);                                // 14
 	virtual void getInertiaInvLocal(hkMatrix3_s0109_60e0& out) const;                                    // 15
 	virtual void getInertiaInvWorld(hkMatrix3_s0109_60e0& out) const;                                    // 16
-	virtual void setCenterOfMassInLocal(const hkVector4_s0109_60e0& com);                                // 17
-	virtual void setPosition(const hkVector4_s0109_60e0& position);                                      // 18
-	virtual void setRotation(const hkQuaternion_s0109_60e0& rotation);                                   // 19
-	virtual void setPositionAndRotation(const hkVector4_s0109_60e0& position, const hkQuaternion_s0109_60e0& rotation);   // 20
+	virtual void setCenterOfMassInLocal(const hkVector4_s00ae_f610& com);                                // 17
+	virtual void setPosition(const hkVector4_s00ae_f610& position);                                      // 18
+	virtual void setRotation(const hkQuaternionOps& rotation);                                   // 19
+	virtual void setPositionAndRotation(const hkVector4_s00ae_f610& position, const hkQuaternionOps& rotation);   // 20
 	virtual void setTransform(const hkTransform_s0109_60e0& transform);                                   // 21
-	virtual void setLinearVelocity(const hkVector4_s0109_60e0& v);                                       // 22
-	virtual void setAngularVelocity(const hkVector4_s0109_60e0& v);                                      // 23
-	virtual void applyLinearImpulse(const hkVector4_s0109_60e0& impulse);                                // 24
-	virtual void applyPointImpulse(const hkVector4_s0109_60e0& impulse, const hkVector4_s0109_60e0& point);          // 25
-	virtual void applyAngularImpulse(const hkVector4_s0109_60e0& impulse);                               // 26
+	virtual void setLinearVelocity(const hkVector4_s00ae_f610& v);                                       // 22
+	virtual void setAngularVelocity(const hkVector4_s00ae_f610& v);                                      // 23
+	virtual void applyLinearImpulse(const hkVector4_s00ae_f610& impulse);                                // 24
+	virtual void applyPointImpulse(const hkVector4_s00ae_f610& impulse, const hkVector4_s00ae_f610& point);          // 25
+	virtual void applyAngularImpulse(const hkVector4_s00ae_f610& impulse);                               // 26
 	virtual void motionSlot27();                                                              // 27
 	virtual void motionSlot28();                                                              // 28
 	virtual void motionSlot29();                                                              // 29
@@ -217,14 +218,14 @@ public:
 class hkRigidMotion : public hkMotion_s0109_60e0
 {
 public:
-	hkRigidMotion(const hkVector4_s0109_60e0& position, const hkQuaternion_s0109_60e0& rotation);                   // 0x01088500
+	hkRigidMotion(const hkVector4_s00ae_f610& position, const hkQuaternionOps& rotation);                   // 0x01088500
 	hkMotionState m_motionState;      // +0x10
 	float m_massInv;                  // +0xc0
 	float m_particleMinInertiaDiagInv;// +0xc4
 	float m_linearDamping;            // +0xc8
 	float m_angularDamping;           // +0xcc
-	hkVector4_s0109_60e0 m_linearVelocity;       // +0xd0
-	hkVector4_s0109_60e0 m_angularVelocity;      // +0xe0
+	hkVector4_s00ae_f610 m_linearVelocity;       // +0xd0
+	hkVector4_s00ae_f610 m_angularVelocity;      // +0xe0
 };
 // hkRigidMotionData / hkKeyframedRigidMotion below are a plain (non-virtual) view, not separate classes: a view of the same 0x100-byte object that hkRigidMotion / hkKeyframedRigidMotion_s0109_60e0 describe above, kept
 // only because the four matched members need it.  With a virtual class cl 13.10 stores the vtable pointers at
@@ -247,8 +248,8 @@ struct hkRigidMotionData
 	union { float mParticleMinInertiaDiagInv; hkUint32 mParticleMinInertiaDiagInvCleared; }; // +0xc4
 	float mLinearDamping;                             // +0xc8
 	float mAngularDamping;                            // +0xcc
-	hkVector4_s0109_60e0 mLinearVelocity;             // +0xd0
-	hkVector4_s0109_60e0 mAngularVelocity;            // +0xe0
+	hkVector4_s00ae_f610 mLinearVelocity;             // +0xd0
+	hkVector4_s00ae_f610 mAngularVelocity;            // +0xe0
 };
 struct hkKeyframedRigidMotion : public hkRigidMotionData
 {
@@ -265,8 +266,8 @@ struct hkKeyframedRigidMotion : public hkRigidMotionData
 class hkKeyframedRigidMotion_s0109_60e0 : public hkRigidMotion             // vtable 0x014A1C08, size 0x100
 {
 public:
-	hkKeyframedRigidMotion_s0109_60e0(const hkVector4_s0109_60e0& position, const hkQuaternion_s0109_60e0& rotation);          // 0x01095B60
-	virtual void applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s0109_60e0& delta);      // 0x010960E0
+	hkKeyframedRigidMotion_s0109_60e0(const hkVector4_s00ae_f610& position, const hkQuaternionOps& rotation);          // 0x01095B60
+	virtual void applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s00ae_f610& delta);      // 0x010960E0
 	hkMotion_s0109_60e0* m_savedMotion;                                  // +0xf0
 	hkUint32 m_savedQualityTypeAndPad[3];                     // +0xf4..0xff
 };
@@ -332,7 +333,7 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 
     // Word copies (integer moves): this+0x60 is m_centerOfMass1, +0xe0 mAngularVelocity, +0xd0 mLinearVelocity.
     // Float reads of those members compile to x87 loads and move the function away from retail.
-    const hkVector4_s0109_60e0& com = mMotionState.m_sweptTransform.m_centerOfMass1;
+    const hkVector4_s00ae_f610& com = mMotionState.m_sweptTransform.m_centerOfMass1;
     d[0x10] = com.u[0]; d[0x11] = com.u[1]; d[0x12] = com.u[2]; d[0x13] = com.u[3];
     d[0x08] = mAngularVelocity.u[0]; d[0x09] = mAngularVelocity.u[1]; d[0x0a] = mAngularVelocity.u[2]; d[0x0b] = mAngularVelocity.u[3];
     d[0x04] = mLinearVelocity.u[0]; d[0x05] = mLinearVelocity.u[1]; d[0x06] = mLinearVelocity.u[2]; d[0x07] = mLinearVelocity.u[3];
@@ -360,7 +361,7 @@ void* hkKeyframedRigidMotion::clone()
     p->mpSavedMotion = 0;
     p->mParticleMinInertiaDiagInvCleared = 0;
     p->mMassInvCleared = 0;
-    hkMemCpy(&p->mSolverData, &mSolverData, 0xf8);
+    hkString::memCpy(&p->mSolverData, &mSolverData, 0xf8);
     if (p->mpSavedMotion)
         p->mpSavedMotion = p->mpSavedMotion->clone();
     return p;
@@ -399,7 +400,7 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     sw.m_centerOfMass1.w = *(const float*)(st + 0xc);
 
     // Save the incoming rotation, then build the half-angle delta rotation.
-    hkQuaternion_s0109_60e0 qa = sw.m_rotation1;
+    hkQuaternionOps qa = sw.m_rotation1;
     sw.m_rotation0 = qa;
 
     float half = dt * DAT_01471064;
@@ -427,12 +428,12 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     float w = ((DAT_01485720 - ang2 * DAT_0149e064) - (ang2 * ang2) * DAT_0149e060)
             - ((ang2 * ang2) * ang2) * DAT_0149e05c;
 
-    hkQuaternion_s0109_60e0 qb;
+    hkQuaternionOps qb;
     qb.x = dw; qb.y = dx; qb.z = dy; qb.w = dz;
-    hkQuatSetMul(&qb, &qa, &qb);
-    hkQuatNormalize(&qb);
+    qb.setMul(qa, qb);                       // 0x01082210
+    qb.normalize();                          // 0x010821A0
 
-    hkVector4_s0109_60e0& local = sw.m_centerOfMassLocal;
+    hkVector4_s00ae_f610& local = sw.m_centerOfMassLocal;
     local.x = qb.x + qb.x;
     local.y = qb.y + qb.y;
     local.z = qb.z + qb.z;
@@ -440,7 +441,7 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     local.w = SqrtF(ang2) * DAT_014a1c00;
 
     sw.m_rotation1 = qa;
-    hkRotationSet(&sw.m_rotation1, &qb);
+    ((hkRotation_s01209f50*)&sw.m_rotation1)->set(qb);   // 0x010824a0
 
     float r1 = local.x;
     float r2 = local.y;
@@ -458,7 +459,7 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
 }
 
 // @ 0x010960e0
-void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s0109_60e0& delta)
+void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s00ae_f610& delta)
 {
 	hkMotionState& ms = m_motionState;
 
@@ -490,11 +491,11 @@ void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s010
 	// the motion's rotation becomes the old swept rotation, and the half-angle delta quaternion is built
 	// from the angular velocity: q = (0.5 * dt * w, 1) * rotation, normalized, then expanded to an
 	// axis/angle pair.
-	hkQuaternion_s0109_60e0 rotation = ms.m_sweptTransform.m_rotation1;
+	hkQuaternionOps rotation = ms.m_sweptTransform.m_rotation1;
 	ms.m_sweptTransform.m_rotation0 = rotation;
 
 	float halfDelta = dt * 0.5f;
-	hkQuaternion_s0109_60e0 deltaQ;
+	hkQuaternionOps deltaQ;
 	deltaQ.x = halfDelta * m_angularVelocity.x;
 	deltaQ.y = halfDelta * m_angularVelocity.y;
 	deltaQ.z = halfDelta * m_angularVelocity.z;
@@ -529,10 +530,10 @@ void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s010
 	ms.m_deltaAngle.w = (float)sqrt((double)angleSq) * 3.1415927f;
 
 	ms.m_sweptTransform.m_rotation1 = rotation;
-	((::hkRotation_s0108_2350*)&ms.m_transform.m_rotation)->set((*(hkQuaternion_s0108_2350 const*)&(ms.m_sweptTransform.m_rotation1)));
+	((::hkRotation_s01209f50*)&ms.m_transform.m_rotation)->set((*(hkQuaternionOps const*)&(ms.m_sweptTransform.m_rotation1)));
 
 	// rebuild the transform translation from the centre of mass and the local centre of mass offset
-	hkVector4_s0109_60e0 rcom;
+	hkVector4_s00ae_f610 rcom;
 	setRotatedDir(rcom, ms.m_transform.m_rotation, ms.m_sweptTransform.m_centerOfMassLocal);
 	ms.m_transform.m_translation.x = ms.m_sweptTransform.m_centerOfMass1.x - rcom.x;
 	ms.m_transform.m_translation.y = ms.m_sweptTransform.m_centerOfMass1.y - rcom.y;

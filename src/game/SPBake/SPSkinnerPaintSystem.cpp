@@ -46,15 +46,39 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
+#include "EA/Swarm/cIEffectsManager.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" void* const kRefCountBaseVtbl[];
+extern float const kOne;
+extern "C" void* g_13eb394[];
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }
+extern EA::Random::RandomLinearCongruential sRandom;
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }
+namespace SP { void* ThumbnailManager(); }
+struct ParticleSelectEntry;
+// real functions defined elsewhere in src/game
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }
 namespace nSPSkinner {
 struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
+    void Load(unsigned int, unsigned int);  // 0x00516ca0
+    void Rebuild();  // 0x00516eb0
 }; }
+struct PaintRendererCtorView {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void Init(nSPSkinner::cPaintList*, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool, bool);  // 0x0051a9a0
+    void Shutdown();  // 0x0051aaa0
+};
+namespace Skinner { class cSkinPainterPipeline { public: void ExecutePipeline(); }; }  // 0x0051afd0
+struct TriMesh { cSPVector3 GetTriangleNormal(int); };  // 0x005121c0
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
 struct VectorElem40 {  // defined in SPBake/_at_00520000.cpp
     void set_capacity(unsigned int);  // 0x005264d0
+    void resize(unsigned int);        // 0x00526450
 };
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 struct cSPVector3;
@@ -122,35 +146,24 @@ static const float kOne = 1.0f;                                                 
 extern float kZero;                                                         // 0x01485378 (0.0f)
 static const float kHalf = 0.5f;                                                         // 0x01471064 (0.5f)
 static const float kTickScale = 50.0f;                                                    // 0x013f1cac
-extern EA::Random::RandomLinearCongruential gRandom;                        // 0x016778dc
 extern EA::Allocator::FixedAllocatorBase gVarBlockAllocator;                // 0x015de2a0
 extern EA::AutoRefCount<SP::cPropertyList> gAppProperties;                  // 0x015fd918
 void* gAmbOccJobContext = 0;                                             // 0x015de57c
 
-extern void* gPaintSystemVtbl;                                              // 0x013f1c74
-extern void* gPaintSystemRefVtbl;                                           // 0x013f1c70
-extern void* gRefCountBaseVtbl;                                             // 0x013ef094
-extern void* gHandlerBaseVtbl;                                              // 0x013eb394
 
 void* VarBlockCoreAlloc(unsigned size, void* ctx);                           // 0x00541600
 void  VarBlockCoreFree(void* p, void* ctx);                                  // 0x00541660
 
-Vec3F Vec3Abs(const Vec3F& v);                                               // 0x0050a880
 extern "C" int __cdecl MaxIndex(const Vec3F* v);                             // 0x004fddb0 (definer: SPBake/_at_004fd9a0_b.cpp)
 #define Vec3MaxAxisPtr MaxIndex
 Vec3F Vec3Cross(const Vec3F& a, const Vec3F& b);                             // 0x0044e460
 Vec3F Vec3Normalize(const Vec3F& v);                                         // 0x00436ce0
-void  Vec3DivAssign(Vec3F* v, const float* s);                               // 0x004a9d20
-Vec3F Vec3Add(const Vec3F& a, const Vec3F& b);                               // 0x0041dc10
-Vec3F Vec3Sub(const Vec3F& a, const Vec3F& b);                               // 0x0041db10
+namespace SP { Vec3F& operator/=(Vec3F&, const float&); }                       // 0x004a9d20
 Vec3F Vec3MulScalar(const Vec3F& v, const float& s);                         // 0x0041dca0
 Vec3F Vec3MulMat(const Vec3F& v, const Mat3F& m);                            // 0x0041daf0
-Vec3F Vec3Negate(const Vec3F& v);                                            // 0x00422020
 Vec3F& Vec3MulAssign(Vec3F& v, const float& s);                              // 0x0041dba0
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
-bool GetBoolProperty(SP::cPropertyList* list, unsigned id);                  // 0x006a25a0
-void MeshAORender_Unload(nSPSkinner::cMeshAORender* aor);                    // 0x00516d30
 
 // Retail vtable shift workarounds (SP/cITextureManager.h +1 slot; GraphicsSystem 0x0067dd40)
 struct cTextureManagerRetail {
@@ -194,10 +207,6 @@ struct cEffectsWorldRetail {
     virtual void SetBlendColor(void* tmp, float a, float b);                 // +0x3c
 };
 
-cTextureManagerRetail* GetTextureManager();                                  // 0x0067dd60
-cGraphicsSystemRetail* GetGraphicsSystem();                                  // 0x0067dd40
-cEffectsManagerRetail* GetEffectsManager();                                  // 0x0067ddd0
-cAmbOccJobFactory*     GetAmbOccJobFactory();                                // 0x0067ddb0
 
 // ---- File-local & retail-layout-delta types ----
 namespace nSPSkinner {
@@ -227,9 +236,6 @@ extern "C" nSPSkinner::cColorVec3 g_palette[];                              // 0
 extern "C" nSPSkinner::cColorVec3 __cdecl RGBtoHSV(nSPSkinner::cColorVec3 rgb); // 0x00529d30 (definer: SPBake/_at_00520000.cpp)
 
 extern eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> gBoneInfos; // 0x015de470
-void BoneInfos_Resize(int n);                                                // 0x005264d0
-bool BoneInfos_Empty();                                                      // 0x00526340
-float ComputeChainWeight(int bone);                                          // 0x005235c0
 
 // Retail SP::cRuntimeCreatureBlock is 0x8c bytes (dev header is 0x80)
 struct cRetailCreatureBlock : public SP::cRuntimeCreatureBlock {
@@ -247,15 +253,15 @@ struct cVec2 : public Vec2F {
 };
 
 // nSPSkinner::cMesh with the retail methods this file calls (no dev names for them yet)
-struct cRetailMesh : public nSPSkinner::cMesh {
-    cRetailMesh();                                                           // 0x00507380
-    cRetailMesh* CopyInit(const nSPSkinner::cMesh* src);                     // 0x00507c70
+struct SkinnerMesh : public nSPSkinner::cMesh {
+    SkinnerMesh();                                                           // 0x00507380
+    SkinnerMesh* CopyInit(const nSPSkinner::cMesh* src);                     // 0x00507c70
     void Prepare();                                                          // 0x00509450
     void Reset();                                                            // 0x00508400
-    void AddMesh(cRetailMesh* src);                                          // 0x0050c6c0
+    void AppendMesh(SkinnerMesh const &src);                                          // 0x0050c6c0
+    SkinnerMesh* CloneRetail();                                              // 0x00523570
     void Finish();                                                           // 0x0050c3b0
-    cRetailMesh* CloneRetail();                                              // 0x00523570
-    cRetailMesh* NewClone()
+    SkinnerMesh* NewClone()
     {
         ScratchSlots<1>();
         return CloneRetail();
@@ -269,7 +275,7 @@ struct cRetailSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int
     EA::AutoRefCount<cRetailCreatureResource> mResource;                     // +0x08
     eastl::vector<EA::AutoRefCount<SP::cPropertyList>, sp_vector_allocator> mBlockProps; // +0x0c
     eastl::vector<unsigned char, sp_vector_allocator> mNodeBlockMap;         // +0x20
-    EA::AutoRefCount<cRetailMesh> mMesh;                                     // +0x34
+    EA::AutoRefCount<SkinnerMesh> mMesh;                                     // +0x34
     nSPSkinner::cImplicitSurface* mSurface;                                  // +0x38
     uint32_t mSkeletonFields[0x15];                                          // +0x3c..+0x90
     eastl::vector<EA::RectT<float>, sp_vector_allocator> mTextureSubRects;   // +0x90
@@ -299,7 +305,7 @@ struct cRetailPaintRequest : public EA::RefCountTemplate<int> {
     float mGlossFactor;                                                      // +0x078
 };
 
-// Scoped RAII handle matching retail AutoRefCount<T> inlining for cRetailMesh / cMeshData
+// Scoped RAII handle matching retail AutoRefCount<T> inlining for SkinnerMesh / cMeshData
 template <typename T>
 struct ScopedRef {
     T* mpObject;
@@ -346,6 +352,8 @@ struct cVarBlock {
         Free(this);
     }
 };
+PoolNode* cVarBlock::sFreeList;                                              // 0x015de2b0
+
 struct VarBlockPtr {
     cVarBlock* mp;
     VarBlockPtr() : mp(0) {}
@@ -400,7 +408,7 @@ struct ParticleVector : public ParticleVectorBase {
     typedef cPaintParticleElem value_type;
     typedef uint32_t size_type;
     ~ParticleVector();
-    void resize(size_type n);
+    void resize(unsigned int n);
     void push_back();
     void DoInsertValues(cPaintParticleElem* position, size_type n, const value_type& value); // 0x00527570
     void DoInsertValue(cPaintParticleElem* position, const value_type& value);               // 0x005267c0
@@ -416,19 +424,11 @@ struct Vec2Vector : public eastl::VectorBase<Vec2F, sp_vector_allocator> {
     void DoInsertValue(Vec2F* position, const Vec2F& value);                 // 0x00533960
 };
 
-struct ScriptPairQueue {
-    void push_back(const eastl::pair<unsigned int, unsigned int>& value);    // 0x00525ff0
-};
-
 struct BrushHitDeque : public eastl::deque<nSPSkinner::cPaintBrushHit, eastl::allocator, 4> {
     void pop_front();
     void DoPopFront();                                                       // 0x00527110
     bool empty() const;                                                      // 0x00425430
     const nSPSkinner::cPaintBrushHit& front() const;                         // 0x00501e20
-};
-
-struct VectorEmptyHelper {
-    bool empty() const;                                                      // 0x00526430
 };
 
 struct cPaintListView {
@@ -448,21 +448,21 @@ struct cPaintSystemBusyView : public EA::Messaging::IHandlerRC, public EA::RefCo
     EA::AutoRefCount<nSPSkinner::cPaintRequest> mCurrentRequest;                  // +0x1c
     SP::cSkinObject* mpEditorSkinPart;                                            // +0x20
     cSPBoundingBox mBounds;                                                       // +0x24
-    VectorEmptyHelper mParticles;                                                 // +0x3c
+    VectorU32 mParticles;                                                 // +0x3c
     bool IsEffectRunning() const;
 };
 
 inline cRetailSkinObject* AsRetailSkin(SP::cSkinObject* skin) { return (cRetailSkinObject*)skin; }
 inline cRetailPaintRequest* AsRetailRequest(nSPSkinner::cPaintRequest* req) { return (cRetailPaintRequest*)req; }
-inline cRetailMesh* AsRetailMesh(nSPSkinner::cMesh* mesh) { return (cRetailMesh*)mesh; }
+inline SkinnerMesh* AsRetailMesh(nSPSkinner::cMesh* mesh) { return (SkinnerMesh*)mesh; }
 inline ParticleVector* AsParticleVec(eastl::vector<nSPSkinner::cPaintParticle, sp_vector_allocator>& v) { return (ParticleVector*)&v; }
 
-struct AtomicTextureRef {
+struct AtomicRefCounted {
     void* vtbl;
     uint32_t mFlags;
     volatile long mRefCount;
     void AddRef() { _InterlockedIncrement(&mRefCount); }
-    void Release();                                                          // 0x00402420
+    int Release();                                                          // 0x00402420
 };
 template <class T> struct AtomicRefSlot {
     T* mp;
@@ -481,7 +481,7 @@ struct cTextureInstanceEx : public SP::cTextureInstance {
     rw::graphics::Raster* GetRasterForRenderInline()
     {
         if (!(mFlags & kFlagLoaded))
-            GetTextureManager()->StallUntilLoaded(this);
+            ((cTextureManagerRetail*)::SP::TextureManager())->StallUntilLoaded(this);
         return mRaster;
     }
 };
@@ -505,12 +505,20 @@ struct AutoRefCount_s0052_5360 {
     operator T*() const { return mpObject; }
     T* detach() { T* const p = mpObject; mpObject = 0; return p; }
 };
-struct UIntVecZPR : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
+struct UIntVecOut : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
     typedef uint32_t size_type;
-    bool empty() const;                                                      // 0x00526430
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
     uint32_t* erase(uint32_t* first, uint32_t* last);                        // 0x004769b0
     void clear() { erase(mpBegin, mpEnd); }
+    void reserve(size_type n);                                               // 0x004e0880
+    void push_back(const uint32_t& val);                                     // 0x00454860
+    void resize(size_type n);                                                // 0x004cd3c0
+    void resize(size_type n, const uint32_t& val);                           // 0x004746c0
+};
+struct UIntVecZPR : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
+    typedef uint32_t size_type;
+    size_type size() const { return (size_type)(mpEnd - mpBegin); }
+    void clear() { ((UIntVecOut*)this)->erase(mpBegin, mpEnd); }
 };
 struct cMesh_s0052_5360 : public EA::RefCountTemplate<int> {                 // retail size 0x1d0
     eastl::vector<cSPVector3, sp_vector_allocator> mVertices;                // +0x08
@@ -528,7 +536,6 @@ struct cMesh_s0052_5360 : public EA::RefCountTemplate<int> {                 // 
 };
 struct cSkinnerResult_s0052_5360 : public EA::RefCountTemplate<int> {
     int AddRef() { return mRefCount++ + 1; }
-    void AddMesh(cMesh_s0052_5360* mesh);                                    // 0x0050c6c0
     void Finish();                                                           // 0x0050c3b0
 };
 struct cSkinnerFactory_s0052_5360 : public EA::RefCountTemplate<int> {
@@ -564,44 +571,30 @@ public:
 };
 
 // Out-of-line retail callees for non-manifest methods
-bool LoadSkinnerMesh(cMeshData* data, cRetailMesh* mesh);                    // 0x0052a700
+bool LoadSkinnerMesh(cMeshData* data, SkinnerMesh* mesh);                    // 0x0052a700
 extern "C" void __cdecl FUN_00563de0(cRetailCreatureBlock* block, const char* msg); // 0x00563de0 (definer: SPEditors/SmallFunctions.cpp)
 #define ReportBlockError FUN_00563de0
-void RefCounted_Release(void* p);                                            // 0x00453540
-void TextureInstance_Release(void* p);                                       // 0x00402420
-void PaintMaterial_Create(nSPSkinner::cPaintMaterial* mat, unsigned size);   // 0x00506590
 // 0x005066d0 is nSPSkinner::cPaintMaterial::Clear() (cPaintMaterial.h), called as thiscall; it deletes the three
 // mComponents buffers (+0x10). s00505850 matched it under the stand-in name cCreatureAbility_Cleanup.
-void PaintList_TransferVertices(nSPSkinner::cPaintList* src, nSPSkinner::cPaintList* dst); // 0x00526070
-void PaintList_TransferBatches(void* src, void* dst);                        // 0x00526230
 void PaintRenderer_Init(nSPSkinner::cPaintRenderer* r, nSPSkinner::cPaintList* list, int, int,
                         unsigned, unsigned, unsigned, int, int, int, int);   // 0x0051a9a0
-void PaintRenderer_Tick(nSPSkinner::cPaintRenderer* r);                      // 0x0051afd0
 struct ScriptQueueVec {                                                      // fixed_vector<pair<uint,uint>, 8>
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
-    void* erase(void* first, void* last);                                    // 0x00530c80
+    ParticleSelectEntry *erase(ParticleSelectEntry *first, ParticleSelectEntry *last);                                    // 0x00530c80
 };
-void ScriptQueue_CopyCtor(void* dst, const void* src);                       // 0x00525cf0
-void ScriptQueue_Assign(void* dst, void* first, void* last);                 // 0x005283d0
-void ScriptQueue_Free(void* queue);                                          // 0x00526a40
 void UIntVector_Free(void* vec);                                             // 0x004e1bf0
-void UIntVector_ResizeFill(void* vec, uint32_t n, const uint32_t& val);      // 0x004746c0
-void UIntVector_Resize(void* vec, uint32_t n);                               // 0x004cd3c0
-void UIntVector_Erase(void* vec, uint32_t* first, uint32_t* last);           // 0x004769b0
 // eastl::hashtable inside cPaintMaterial::mTextureCache (+0x3c); retail inlines clear() in Abort (0x00523690)
-struct TextureCacheTable {
+namespace eastl { struct TextureCacheTable {
     uint32_t mHeader;                                                        // +0x00
     void** mpBucketArray;                                                    // +0x04
     uint32_t mnBucketCount;                                                  // +0x08
     uint32_t mnElementCount;                                                 // +0x0c
     void DoFreeNodes(void** pNodeArray, uint32_t n);                         // 0x00507230
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
-};
-bool PaintList_IsEmpty(nSPSkinner::cPaintList* list);                        // 0x00526430
+}; } using ::eastl::TextureCacheTable;
 bool JobIsActive(SP::cJob* job) { return ((1 << (int)job->GetStatus()) & 0x3c) != 0; }
-bool Variant_GetBool(EA::Variant* v);                                        // 0x0041e920
 
 struct cPaintParams {
     uint32_t mData[42];
@@ -618,13 +611,25 @@ unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node);            // 
 // Skin paint ArgScript command table (0x00525b40 / 0x00525ce0)
 typedef void (*CommandFn)();
 // Retail 0x0052f6b0 / 0x00533ce0 are C-linkage command functions defined elsewhere.
+namespace ArgScript { struct cFormatParser; }
+namespace EA { namespace IO { class IStream; } }
+struct cSPSkinPaintClearDescription;
+struct cSPSkinPaintDistributeDescription;
 extern "C" void __cdecl SPSkinPaintDistributeAddCommands(); // 0x0052f6b0 (SPBake/SPSkinPaintDistributeDescription.cpp)
 extern "C" void __cdecl CreateSwarmObject();                // 0x00533ce0 (SPBake/_at_00530000.cpp)
 #define SPSkinPaintCmdB1 SPSkinPaintDistributeAddCommands
 #define SPSkinPaintCmdD2 CreateSwarmObject
-void SPSkinPaintCmdA1(); void SPSkinPaintCmdA2(); void SPSkinPaintCmdA3(); void SPSkinPaintCmdA4();
-void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
-void SWARM_SPSkinPaintParticleAddCommands();
+void SPSkinPaintCmdA2(); 
+void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); 
+void SWARM_SPSkinPaintClearAddCommands(ArgScript::cFormatParser*);
+#define SPSkinPaintCmdA1 ((CommandFn)SWARM_SPSkinPaintClearAddCommands)
+cSPSkinPaintClearDescription* ReadClearDescriptionCommand(EA::IO::IStream*, int);
+#define SPSkinPaintCmdA3 ((CommandFn)ReadClearDescriptionCommand)
+void WriteClearDescriptionCommand(cSPSkinPaintClearDescription*, EA::IO::IStream*);
+#define SPSkinPaintCmdA4 ((CommandFn)WriteClearDescriptionCommand)
+void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription*, EA::IO::IStream*);
+#define SPSkinPaintCmdB4 ((CommandFn)WriteDistributeDescriptionCommand)
+extern "C" void SWARM_SPSkinPaintParticleAddCommands();
 void SPSkinPaintCmdC2(); void SPSkinPaintCmdC3(); void SPSkinPaintCmdC4();
 void SWARM_SPSkinPaintFloodAddCommands();
 void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
@@ -632,7 +637,7 @@ void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
 struct CommandKey {
     uint32_t mInstance, mType, mGroup;
 };
-extern CommandKey kSkinPaintKeyA, kSkinPaintKeyB, kSkinPaintKeyC, kSkinPaintKeyD;
+CommandKey kSkinPaintKeyA, kSkinPaintKeyB, kSkinPaintKeyC, kSkinPaintKeyD;
 struct CommandDesc {
     void* mpOwner;
     CommandFn mpAdd;
@@ -642,6 +647,7 @@ struct CommandDesc {
     int mFlags;
     uint32_t mType;
     uint32_t mGroup;
+    CommandDesc() {}
     CommandDesc(void* owner, CommandFn add, CommandFn parse, CommandFn execute, CommandFn destroy,
                 int flags, uint32_t type, uint32_t group)
         : mpOwner(owner), mpAdd(add), mpParse(parse), mpExecute(execute), mpDestroy(destroy),
@@ -649,15 +655,52 @@ struct CommandDesc {
     {
     }
 };
-extern CommandDesc gSkinPaintCmdA, gSkinPaintCmdB, gSkinPaintCmdC, gSkinPaintCmdD;
+CommandDesc gSkinPaintCmdA, gSkinPaintCmdB, gSkinPaintCmdC, gSkinPaintCmdD;
+
+struct ScriptQueueFalseType {
+    ScriptQueueFalseType() {}
+};
+struct FixedVec8 : public eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1> {
+    typedef eastl::pair<unsigned int, unsigned int>* iterator;
+    typedef const eastl::pair<unsigned int, unsigned int>* const_iterator;
+    FixedVec8(const eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1>& o); // 0x00525cf0
+    ~FixedVec8()
+    {
+        for (iterator p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        Free();
+    }
+    const_iterator begin() const { return mpBegin; }
+    const_iterator end() const { return mpEnd; }
+    __forceinline FixedVec8& operator=(const FixedVec8& x)
+    {
+        ScratchSlots<6>();
+        if (this != &x) {
+            erase(mpBegin, mpEnd);
+            assign(x.begin(), x.end());
+        }
+        return *this;
+    }
+    __forceinline void assign(const_iterator first, const_iterator last)
+    {
+        bool b1;
+        bool b2;
+        (void)b1;
+        (void)b2;
+        DoAssign(first, last, ScriptQueueFalseType());
+    }
+    iterator erase(iterator first, iterator last);                                               // 0x00530c80
+    void DoAssign(const_iterator first, const_iterator last, ScriptQueueFalseType);              // 0x005283d0
+    void Free();                                                                                   // 0x00526a40
+};
 
 // 0x0051e3d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051e3d0/s0051e3d0_lifted.cpp
 nSPSkinner::cPaintSystem::~cPaintSystem()
 {
     if (mScratchMesh.mpObject)
-        RefCounted_Release(mScratchMesh.mpObject);
+        ((EA::RefCountTemplate<int>*)mScratchMesh.mpObject)->Release();
     if (mEditorAOCache.mpObject)
-        TextureInstance_Release(mEditorAOCache.mpObject);
+        ((AtomicRefCounted*)mEditorAOCache.mpObject)->Release();
     if (mBuildMeshJob.mpObject)
         mBuildMeshJob->Release();
     if (mParticleTickJob.mpObject)
@@ -666,19 +709,19 @@ nSPSkinner::cPaintSystem::~cPaintSystem()
         mFXWorld->Release();
     if (mpCurrentEffect.mpObject)
         mpCurrentEffect->Release();
-    ScriptQueue_Free(&mScriptQueue);
+    ((FixedVec8*)&mScriptQueue)->Free();
     UIntVector_Free(&mHACK_VertexToTriVert);
     ((ParticleVector*)&mParticles)->~ParticleVector();
     if (mCurrentRequest.mpObject)
-        RefCounted_Release(mCurrentRequest.mpObject);
+        ((EA::RefCountTemplate<int>*)mCurrentRequest.mpObject)->Release();
     if (mpRenderer.mpObject)
-        RefCounted_Release(mpRenderer.mpObject);
+        ((EA::RefCountTemplate<int>*)mpRenderer.mpObject)->Release();
     if (mpMeshAORender.mpObject)
         mpMeshAORender->Release();
     if (mpBakedMesh.mpObject)
-        RefCounted_Release(mpBakedMesh.mpObject);
+        ((EA::RefCountTemplate<int>*)mpBakedMesh.mpObject)->Release();
     if (mpMaterial.mpObject)
-        RefCounted_Release(mpMaterial.mpObject);
+        ((EA::RefCountTemplate<int>*)mpMaterial.mpObject)->Release();
 }
 
 struct cJobEx_ec70 : public SP::cJob {
@@ -738,17 +781,11 @@ struct il2c_vc2 {
     virtual int s1();
 };
 
-extern "C" unsigned char g_013eb394[];
-extern "C" unsigned char g_013ef094[];
 extern "C" unsigned char g_013f1c70[];
 extern "C" unsigned char g_013f1c74[];
-struct C_00402420 { void FUN_00402420(); };
-struct C_00453540 { int FUN_00453540(); };
 struct C_004e1bf0 { void FUN_004e1bf0(); };
-struct C_00525e10 { int FUN_00525e10(); };
-struct C_00526a40 { void FUN_00526a40(); };
-struct C_00690120 { void FUN_00690120(); };
 #pragma pack(push, 1)
+struct C_00525e10 { int FUN_00525e10(); };
 struct Fr0_0051e3d0 {
     int v_l124;
     int dead0[3];
@@ -779,19 +816,19 @@ void D_0051e3d0::FUN_0051e3d0()
     *(int*)((char*)(int)this + 4) = (int)g_013f1c70;
     fb.v_l8 = (int)this + 260;
     if ((int)*(int*)(char*)fb.v_l8 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l8)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l8)->Release();
     }
     fb.v_l12 = (int)this + 256;
     if ((int)*(int*)(char*)fb.v_l12 != 0) {
-        ((C_00402420*)(int)*(int*)(char*)fb.v_l12)->FUN_00402420();
+        ((AtomicRefCounted*)(int)*(int*)(char*)fb.v_l12)->Release();
     }
     fb.v_l16 = (int)this + 252;
     if ((int)*(int*)(char*)fb.v_l16 != 0) {
-        ((C_00690120*)(int)*(int*)(char*)fb.v_l16)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)fb.v_l16)->Release();
     }
     fb.v_l20 = (int)this + 248;
     if ((int)*(int*)(char*)fb.v_l20 != 0) {
-        ((C_00690120*)(int)*(int*)(char*)fb.v_l20)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)fb.v_l20)->Release();
     }
     fb.v_l24 = (int)this + 244;
     if ((int)*(int*)(char*)fb.v_l24 != 0) {
@@ -805,16 +842,16 @@ void D_0051e3d0::FUN_0051e3d0()
     fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l36;
     for (; (unsigned int)fb.v_l32 < (unsigned int)*(int*)((char*)fb.v_l36 + 4); fb.v_l32 = fb.v_l32 + 8) {
     }
-    ((C_00526a40*)fb.v_l36)->FUN_00526a40();
+    ((FixedVec8*)fb.v_l36)->Free();
     ((C_004e1bf0*)((int)this + 128))->FUN_004e1bf0();
     ((C_00525e10*)((int)this + 60))->FUN_00525e10();
     fb.v_l72 = (int)this + 28;
     if ((int)*(int*)(char*)fb.v_l72 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l72)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l72)->Release();
     }
     fb.v_l88 = (int)this + 24;
     if ((int)*(int*)(char*)fb.v_l88 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l88)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l88)->Release();
     }
     fb.v_l92 = (int)this + 20;
     if ((int)*(int*)(char*)fb.v_l92 != 0) {
@@ -822,31 +859,24 @@ void D_0051e3d0::FUN_0051e3d0()
     }
     fb.v_l108 = (int)this + 16;
     if ((int)*(int*)(char*)fb.v_l108 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l108)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l108)->Release();
     }
     fb.v_l124 = (int)this + 12;
     if ((int)*(int*)(char*)fb.v_l124 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l124)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l124)->Release();
     }
-    *(int*)((char*)(int)this + 4) = (int)g_013ef094;
-    *(int*)(char*)(int)this = (int)g_013eb394;
+    *(int*)((char*)(int)this + 4) = (int)((unsigned char*)kRefCountBaseVtbl);
+    *(int*)(char*)(int)this = (int)((unsigned char*)g_13eb394);
     return;
 }
 
 // ---- 0x0051e5b0: DeviceRestore, moved from match/slices/s0051e3d0/s0051e3d0.cpp ----
 // Local stand-ins mirror the slice's retail-layout types (no generated header defines them).
-void __fastcall DefaultRefCounted_Release(void* self);   // 0x00453540 (thiscall)
 void __fastcall FUN_00402420(void* self);                // 0x00402420 (thiscall)
-void __fastcall SP_cJob_GetStatus(void* self);           // 0x00690120 (thiscall)
 void __fastcall FUN_00526a40(void* self);                // 0x00526a40 (thiscall)
 void __fastcall FUN_004e1bf0(void* self);                // 0x004e1bf0 (thiscall)
 void __fastcall FUN_00525e10(void* self);                // 0x00525e10 (thiscall)
-void* EA_alloc(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 
-extern void* g_vtblF1c74;                // 0x013f1c74
-extern void* g_vtblF1c70;                // 0x013f1c70
-extern void* g_vtblSimCreatureAbility;   // 0x013ef094
-extern void* g_vtblSkinnerPaintSystem;   // 0x013eb394
 
 inline void VCall1(void* p)
 {
@@ -870,13 +900,6 @@ struct VObj {                       // slot0 AddRef, slot1 Release
     virtual void S2();
     virtual void S3(int);
 };
-struct Job {
-    int __thiscall Continue();  // 0x0068f970
-    void __thiscall Cancel(bool);  // 0x00692400
-    int __thiscall AddRef();  // 0x0068f950
-    void __thiscall Done();  // 0x00690120
-    bool IsStopped() { return ((1 << Continue()) & 0x3c) != 0; }
-};
 struct AllocT {
     void __thiscall Init(unsigned, unsigned, unsigned, unsigned, unsigned, void*, void*, unsigned);  // 0x009266b0
 };
@@ -886,15 +909,6 @@ struct MsgServer {
     virtual void Subscribe(void* who, unsigned id);   // +0x20
     virtual void v8(); virtual void v9();
     virtual void Unsubscribe(void* who, unsigned id, int mask);  // +0x2c
-};
-struct FxMgr {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18();
-    virtual VObj* CreateEffect(unsigned id, int flag);  // +0x4c
-    virtual void Func50(unsigned id);                   // +0x50
 };
 struct JobMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -919,15 +933,15 @@ struct AOR : VObj {
 };
 struct JobSlot { void* fn; void* owner; uint32_t pad[4]; uint32_t flag; };
 struct JobHandle {
-    union { Job* p; JobSlot* slot; };
+    union { SP::cJob* p; JobSlot* slot; };
     JobHandle* __thiscall Reset();  // 0x0041d940 (returns this)
-    JobHandle& operator=(Job* n)
+    JobHandle& operator=(SP::cJob* n)
     {
         if (n != p) {
-            Job* old = p;
+            SP::cJob* old = p;
             if (n) n->AddRef();
             p = n;
-            if (old) old->Done();
+            if (old) old->Release();
         }
         return *this;
     }
@@ -937,23 +951,13 @@ struct FixedCfg { void __thiscall ShutdownCfg(int arg); };  // 0x005264d0
 inline void ResetJob(JobHandle* h)
 {
     if (h->p) {
-        Job* old = (Job*)h->p;
+        SP::cJob* old = (SP::cJob*)h->p;
         h->p = 0;
-        if (old) old->Done();
+        if (old) old->Release();
     }
 }
 
-extern AllocT g_15de2a0;                 // 0x015de2a0
-extern char g_015de470;                     // 0x015de470
-extern unsigned g_015de57c;                 // 0x015de57c
-void* FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EAAllocate)
-MsgServer* FUN_0067dcc0();              // 0x0067dcc0
-FxMgr* FUN_0067ddd0();                      // 0x0067ddd0 (effects manager singleton)
-JobMgr* FUN_0068f4d0();                     // 0x0068f4d0 (job manager singleton)
-void __fastcall FUN_00516d30(void* self);   // 0x00516d30 (AOR::Unload)
-void __fastcall FUN_009265b0(void* self);   // 0x009265b0
-void FUN_005248a0();                        // 0x005248a0 ParticleTickJobCallback
-void FUN_00524a50();                        // 0x00524a50 BuildMeshJobCallback
+
 extern "C" const char g_13f116c[];          // 0x013f116c "Skinner"
 extern "C" const char g_13f1c84[];          // 0x013f1c84 "Skinner/MeshAORender"
 
@@ -1008,19 +1012,20 @@ struct PS {
     void Shutdown();
 };
 
+static __forceinline MsgServer* MessageServerView() { return (MsgServer*)::SP::MessageServer(); }
 // @ 0x0051e5b0 `anonymous namespace'::DeviceRestore
 void PS::DeviceRestore()
 {
     void* mem1; void* mem2; void* mem3; void* mem4;
-    g_15de2a0.Init(0x50, 0, 200, 0, 0, (void*)VarBlockCoreAlloc, (void*)VarBlockCoreFree, 0);
+    ((AllocT*)&gVarBlockAllocator)->Init(0x50, 0, 200, 0, 0, (void*)VarBlockCoreAlloc, (void*)VarBlockCoreFree, 0);
     SetRC(&m10, 0);
     m20 = 0;
     {
-        mem1 = FUN_00f473a0(0x414, g_13f116c, 0, 0, 0, 0);
+        mem1 = operator new[](0x414, g_13f116c, 0, 0, (const char*)(0), 0);
         SetRC(&m0c, mem1 ? (RCObj*)((Rc1*)mem1)->Ctor() : 0);
     }
     {
-        mem2 = FUN_00f473a0(0x350, g_13f116c, 0, 0, 0, 0);
+        mem2 = operator new[](0x350, g_13f116c, 0, 0, (const char*)(0), 0);
         SetRC(&m18, mem2 ? (RCObj*)((Rc2*)mem2)->Ctor() : 0);
     }
     m60 = 0; m61 = 0; m62 = 0; m7b = 0;
@@ -1032,35 +1037,35 @@ void PS::DeviceRestore()
     Vec8* v = &m94;
     v->erase(v->first, v->last);
     mec = 0;
-    FUN_0067dcc0()->Subscribe(this, 0x44edd9c);
-    FUN_0067dcc0()->Subscribe(this, 0x247ca7b);
-    SetV(&mf4, FUN_0067ddd0()->CreateEffect(0x37f23d0, 0));
+    MessageServerView()->Subscribe(this, 0x44edd9c);
+    MessageServerView()->Subscribe(this, 0x247ca7b);
+    SetV(&mf4, (VObj *)(SP::EffectsManager()->CreateWorld(0x37f23d0, 0)));
     mf4->S3(4);
     {
-        mem3 = FUN_00f473a0(0x14, g_13f1c84, 0, 0, 0, 0);
+        mem3 = operator new[](0x14, g_13f1c84, 0, 0, (const char*)(0), 0);
         SetV(&m14, mem3 ? ((AOR*)mem3)->Ctor() : 0);
     }
     m14->AddRef();
-    ((AOR*)m14.mp)->Setup(0x46e92e0, g_015de57c);
-    FUN_0068f4d0()->Schedule(mf8.Reset());
+    ((nSPSkinner::cMeshAORenderRetail*)m14.mp)->Load(0x46e92e0, (unsigned)gAmbOccJobContext);
+    ((JobMgr*)::SP::GetJobManager())->Schedule(mf8.Reset());
     JobSlot* a1 = mf8.slot;
     JobSlot* a2 = mf8.slot;
-    a2->fn = (void*)FUN_005248a0;
+    a2->fn = (void*)nSPSkinner::cPaintSystem::ParticleTickJobCallback;
     a2->owner = this;
     JobSlot* a3 = mf8.slot;
     a3->flag = 1;
-    JobMgr* jm2 = FUN_0068f4d0();
+    JobMgr* jm2 = ((JobMgr*)::SP::GetJobManager());
     JobHandle* h = &mfc;
-    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((Job*)t)->Done(); }
+    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((SP::cJob*)t)->Release(); }
     jm2->Schedule(h);
     JobSlot* b1 = mfc.slot;
     JobSlot* b2 = mfc.slot;
-    b2->fn = (void*)FUN_00524a50;
+    b2->fn = (void*)nSPSkinner::cPaintSystem::BuildMeshJobCallback;
     b2->owner = this;
     JobSlot* b3 = mfc.slot;
     b3->flag = 1;
     {
-        mem4 = FUN_00f473a0(0x1d0, g_13f116c, 0, 0, 0, 0);
+        mem4 = operator new[](0x1d0, g_13f116c, 0, 0, (const char*)(0), 0);
         SetRC(&m104, mem4 ? (RCObj*)((Rc3*)mem4)->Ctor() : 0);
     }
 }
@@ -1089,7 +1094,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpRenderer, (cRefCountedThiscall_ec70*)0);
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpMaterial, (cRefCountedThiscall_ec70*)0);
     SetRefPtr_ec70<EA::Swarm::cIEffectsWorld>(mFXWorld, 0);
-    GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
+    SP::EffectsManager()->RemoveWorld(0x37f23d0);
     gVarBlockAllocator.Shutdown();
     ((VectorElem40*)&gBoneInfos)->set_capacity(0);
     SP::MessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
@@ -1146,11 +1151,11 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
             uint32_t idx = ResolveBlockIndex(mpEditorSkinPart, (triCode >> 8) & 0xff);
             cRetailCreatureBlock* block = &blocks[idx];
             float half = 0.5f;
-            Vec3F center = Vec3MulScalar(Vec3Add(block->mBoundsMin, block->mBoundsMax), half);
+            Vec3F center = Vec3MulScalar(rw::math::fpu::operator+(block->mBoundsMin, block->mBoundsMax), half);
             Vec3MulAssign(center, block->mScale);
             center = Vec3MulMat(center, block->mRotation);
             Vec3AddAssign(center, block->mTranslation);
-            Vec3F offset = Vec3Sub(mpBakedMesh->ComputePosition(particle->mPos), center);
+            Vec3F offset = rw::math::fpu::operator-(mpBakedMesh->ComputePosition(particle->mPos), center);
             dir = Vec3Normalize(Vec3Cross(offset, block->mRotation.yAxis));
             break;
         }
@@ -1160,7 +1165,7 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
             break;
         }
         if (desc->mFlags & 0x40)
-            dir = Vec3Negate(dir);
+            dir = rw::math::fpu::operator-(dir);
         ProjectToTangentPlane(norm, dir, tangent, side);
         mpMaterial->PaintSingleBrushHit((const nSPSkinner::cBrushParams*)&values, hitPoint, norm,
                                         *(const cSPVector3*)&tangent, *(const cSPVector3*)&side,
@@ -1231,11 +1236,8 @@ struct Vec3Ret_fb90 : public Vec3F {
 cSPVector3 Vec3CrossRet_fb90(const Vec3F& a, const Vec3F& b);        // 0x0044e460
 cSPVector3 Vec3NormalizeRet_fb90(const Vec3F& v);                    // 0x00436ce0
 cSPVector3 Vec3MulMatRet_fb90(const Vec3F& v, const Mat3F& m);       // 0x0041daf0
-cSPVector3 Vec3AddRet_fb90(const Vec3F& a, const Vec3F& b);          // 0x0041dc10
-cSPVector3 Vec3SubRet_fb90(const Vec3F& a, const Vec3F& b);          // 0x0041db10
 cSPVector3 Vec3MulScalarRet_fb90(const Vec3F& v, const float& s);    // 0x0041dca0
 Vec3Ret_fb90 Vec3MulMatBase_fb90(const Vec3F& v, const Mat3F& m);    // 0x0041daf0
-Vec3Ret_fb90 Vec3NegateBase_fb90(const Vec3F& v);                    // 0x00422020
 
 static __forceinline void MulMatAssign_fb90(cSPVector3& v, const Mat3F& m)
 {
@@ -1262,7 +1264,7 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
         ScratchSlots<17>();
         break;
     case 5: {
-        cSPVector3 faceN = mesh->ComputeTriFaceNormal(pos.mTriIndex);
+        cSPVector3 faceN = ((TriMesh*)mesh)->GetTriangleNormal(pos.mTriIndex);
         *(Vec3F*)&result = Vec3NormalizeRet_fb90(Vec3CrossRet_fb90(
             faceN,
             TempVec3_fb90(GetMatYAxis_fb90(GetBlockRotCall_fb90(skin, TriUserData_fb90(mesh, pos.mTriIndex) >> 16)))));
@@ -1281,11 +1283,11 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
             {
                 uint32_t idx = ResolveBlockIndexInline(skin, (TriUserData_fb90(mesh, pos.mTriIndex) >> 8) & 0xff);
                 cRetailCreatureBlock* block = &AsRetailSkin(skin)->mResource->mBlocks.mpBegin[idx];
-                CopyVec3_fb90(pos3, Vec3MulScalarRet_fb90(Vec3AddRet_fb90(block->mBoundsMin, block->mBoundsMax), +kHalf));
+                CopyVec3_fb90(pos3, Vec3MulScalarRet_fb90(rw::math::fpu::operator+(block->mBoundsMin, block->mBoundsMax), +kHalf));
                 Vec3MulAssign(pos3, block->mScale);
                 MulMatAssign_fb90(pos3, block->mRotation);
                 Vec3AddAssign(pos3, block->mTranslation);
-                CopyVec3_fb90(rel, Vec3SubRet_fb90(mesh->ComputePosition(pos), pos3));
+                CopyVec3_fb90(rel, rw::math::fpu::operator-(mesh->ComputePosition(pos), pos3));
                 *(Vec3F*)&result = Vec3NormalizeRet_fb90(Vec3CrossRet_fb90(rel, TempVec3_fb90(block->mRotation.yAxis)));
             }
         }
@@ -1297,7 +1299,7 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
     }
 
     if (desc->mFlags & 0x10) {
-        result = Vec3NegateBase_fb90(result);
+        result = rw::math::fpu::operator-(result);
     }
 
     outDir = result;
@@ -1333,7 +1335,7 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
     float len2 = Add3_00520140(vec.x * vec.x, vec.y * vec.y, vec.z * vec.z);
     if (len2 > kZero) {
         float len = sqrtf(len2);
-        Vec3DivAssign(&vec, &len);
+        SP::operator/=(vec, len);
         outSide = vec;
         {
             Vec3F cross;
@@ -1383,35 +1385,35 @@ struct Vector2_s0052_02f0 {
     float& operator[](int i) { return (&x)[i]; }
 };
 
-struct Vector3_s0052_02f0 {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vector3_s0052_02f0() {}
-    Vector3_s0052_02f0(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s0052_02f0(const Vector3_s0052_02f0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
     float& operator[](int i) { return (&x)[i]; }
-    float Dot(const Vector3_s0052_02f0& v) const { return x * v.x + y * v.y + z * v.z; }
-    void Assign(const Vector3_s0052_02f0& o) { x = o.x; y = o.y; z = o.z; }
-    inline Vector3_s0052_02f0& operator*=(const struct Matrix3_s0052_02f0& m);
+    float Dot(const Vec3_s00cb2770& v) const { return x * v.x + y * v.y + z * v.z; }
+    void Assign(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; }
+    inline Vec3_s00cb2770& operator*=(const struct Matrix3_s0052_02f0& m);
 };
 struct Matrix3_s0052_02f0 {
-    Vector3_s0052_02f0 m[3];
+    Vec3_s00cb2770 m[3];
     Matrix3_s0052_02f0& operator=(const Matrix3_s0052_02f0& o);
 };
 
-Vector3_s0052_02f0 operator+(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b);          // 0x0041dc10
-Vector3_s0052_02f0 operator-(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b);          // 0x0041db10
-Vector3_s0052_02f0 operator*(const Vector3_s0052_02f0& v, const float& f);            // 0x0041dca0
-Vector3_s0052_02f0 operator*(const float& f, const Vector3_s0052_02f0& v);            // 0x0041de40
-Vector3_s0052_02f0 operator*(const Vector3_s0052_02f0& v, const Matrix3_s0052_02f0& m);          // 0x0041daf0 (row vector * M)
-inline Vector3_s0052_02f0& Vector3_s0052_02f0::operator*=(const Matrix3_s0052_02f0& m)
+Vec3_s00cb2770 operator+(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);          // 0x0041dc10
+Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);          // 0x0041db10
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& f);            // 0x0041dca0
+Vec3_s00cb2770 operator*(const float& f, const Vec3_s00cb2770& v);            // 0x0041de40
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const Matrix3_s0052_02f0& m);          // 0x0041daf0 (row vector * M)
+inline Vec3_s00cb2770& Vec3_s00cb2770::operator*=(const Matrix3_s0052_02f0& m)
 {
     Assign(*this * m);
     return *this;
 }
-Vector3_s0052_02f0 Normalize_s0052_02f0(const Vector3_s0052_02f0& v);                  // 0x00436ce0
-Matrix3_s0052_02f0 RotationBetween_s0052_02f0(const Vector3_s0052_02f0& from, const Vector3_s0052_02f0& to); // 0x0069b1c0
+Vec3_s00cb2770 Normalize_s0052_02f0(const Vec3_s00cb2770& v);                  // 0x00436ce0
+Matrix3_s0052_02f0 RotationBetween_s0052_02f0(const Vec3_s00cb2770& from, const Vec3_s00cb2770& to); // 0x0069b1c0
 
-inline float Dot(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float Dot(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 // The argument of Tick: a deadline in QueryPerformanceCounter ticks at +0x18.
 struct cTickBudget_s0052_02f0 {
@@ -1435,23 +1437,21 @@ struct cMeshPosition_s0052_02f0 {          // 0xc
 
 struct cMesh_s0052_02f0 {
     uint32_t pad0[2];
-    Vector3_s0052_02f0* mpVertices;            // +0x08 mVertices.mpBegin
+    Vec3_s00cb2770* mpVertices;            // +0x08 mVertices.mpBegin
     uint32_t pad0c[19];
     uint32_t* mpVertexIndices;      // +0x58 mVertexIndices_TV.mpBegin (3 per triangle)
     uint32_t pad5c[14];
     uint32_t* mpNeighborIndices;    // +0x94 mNeighborIndices_TE.mpBegin (tri*3+edge per edge)
-    Vector3_s0052_02f0 GetTriNormal(uint32_t tri);   // 0x005121c0
+    Vec3_s00cb2770 GetTriNormal(uint32_t tri);   // 0x005121c0
 };
 
-struct cSkinObject_s0052_02f0;
 
 struct cVarValues_s0052_02f0 { float mVars[19]; };
 struct cVarAllocator_s0052_02f0 { void* Allocate(); };  // 0x004fde40 (FixedAllocator pop)
-extern cVarAllocator_s0052_02f0 gVarBlockAllocator_s0052_02f0;   // 0x015de2a0
 struct cVarBlock_s0052_02f0 : cVarValues_s0052_02f0 {
     int mRefCount;                  // +0x4c
     cVarBlock_s0052_02f0() { mRefCount = 0; }
-    void* operator new(unsigned int) { void* p = gVarBlockAllocator_s0052_02f0.Allocate(); return p; }
+    void* operator new(unsigned int) { void* p = ((cVarAllocator_s0052_02f0*)&gVarBlockAllocator)->Allocate(); return p; }
 };
 struct cVarBlockPtr_s0052_02f0 {               // AutoRefCount<cVarBlock>
     cVarBlock_s0052_02f0* mpObject;
@@ -1472,9 +1472,9 @@ struct cPaintBrushDescription_s0052_02f0 {
     uint8_t mAlignment;             // +0x2d
     uint8_t mInitialDirection;      // +0x2e
     uint8_t mAttraction;            // +0x2f
-    Vector3_s0052_02f0 mAlignTarget;           // +0x30
-    Vector3_s0052_02f0 mInitialDirTarget;      // +0x3c
-    Vector3_s0052_02f0 mAttractTarget;         // +0x48
+    Vec3_s00cb2770 mAlignTarget;           // +0x30
+    Vec3_s00cb2770 mInitialDirTarget;      // +0x3c
+    Vec3_s00cb2770 mAttractTarget;         // +0x48
     float mAttractStrength;         // +0x54
     uint32_t pad58[4];
     uint32_t mInheritMask;          // +0x68
@@ -1486,7 +1486,7 @@ struct cPaintBrushDescriptionPtr_s0052_02f0 {  // AutoRefCount<cPaintBrushDescri
 
 struct cPaintParticle_s0052_02f0 {             // 0x38
     cMeshPosition_s0052_02f0 mPos;             // +0x00
-    Vector3_s0052_02f0 mDirection;             // +0x0c
+    Vec3_s00cb2770 mDirection;             // +0x0c
     float mDistToHit;               // +0x18
     int mHits;                      // +0x1c
     int mTicksSpent;                // +0x20
@@ -1505,7 +1505,6 @@ struct cParticleVector_s0052_02f0 {            // eastl::vector<cPaintParticle, 
     uint32_t mAllocator[2];
     cPaintParticle_s0052_02f0* begin() { return mpBegin; }
     int size() { return (int)(mpEnd - mpBegin); }
-    void resize(int n);             // 0x00525e70
 };
 
 struct cMeshPtr_s0052_02f0 {                   // AutoRefCount<cMesh>
@@ -1515,21 +1514,19 @@ struct cMeshPtr_s0052_02f0 {                   // AutoRefCount<cMesh>
 };
 
 extern float kMovePerTick;          // 0x015de718
-extern const signed char kNextVertex[3];   // 0x013f1ca4 {1,2,0}
-extern const signed char kPrevVertex[3];   // 0x013f1ca0 {2,0,1}
+extern const signed char kNextVertex[3] = { 1, 2, 0 };   // 0x013f1ca4
+extern const signed char kPrevVertex[3] = { 2, 0, 1 };   // 0x013f1ca0
 
-void ComputeAttraction_s0052_02f0(uint8_t attraction, const Vector3_s0052_02f0& target, cMeshPosition_s0052_02f0 pos,
-                       cPaintBrushDescription_s0052_02f0* desc, cSkinObject_s0052_02f0* skin, cMesh_s0052_02f0* mesh,
-                       Vector3_s0052_02f0& outDir);   // 0x0051fb90
-void ProjectToTangentPlane_s0052_02f0(const Vector3_s0052_02f0& normal, const Vector3_s0052_02f0& dir, Vector3_s0052_02f0& outDir,
-                            Vector3_s0052_02f0& outSide);   // 0x00520140
+void ComputeAttraction_s0052_02f0(uint8_t attraction, const Vec3_s00cb2770& target, cMeshPosition_s0052_02f0 pos,
+                       cPaintBrushDescription_s0052_02f0* desc, SP::cSkinObject* skin, cMesh_s0052_02f0* mesh,
+                       Vec3_s00cb2770& outDir);   // 0x0051fb90
 
 struct cPaintSystem_s0052_02f0 {
     uint32_t pad0[3];
     uint32_t mpMaterial;            // +0x0c
     cMeshPtr_s0052_02f0 mpBakedMesh;           // +0x10
     uint32_t pad14[3];
-    cSkinObject_s0052_02f0* mpEditorSkinPart;  // +0x20
+    SP::cSkinObject* mpEditorSkinPart;  // +0x20
     uint32_t mBounds[6];            // +0x24
     cParticleVector_s0052_02f0 mParticles;     // +0x3c
     uint32_t mTickPosition;         // +0x50 (resume index into mParticles)
@@ -1547,7 +1544,7 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
 {
     cPaintParticle_s0052_02f0* p = mParticles.begin() + mTickPosition;
     cPaintParticle_s0052_02f0* pEnd = mParticles.begin() + mParticles.size();
-    Vector3_s0052_02f0* verts = mpBakedMesh->mpVertices;
+    Vec3_s00cb2770* verts = mpBakedMesh->mpVertices;
     uint32_t* indices = mpBakedMesh->mpVertexIndices;
     cVarValues_s0052_02f0 vars;
 
@@ -1568,12 +1565,12 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
                     float u = p->mPos.mUV[0];
                     float v = p->mPos.mUV[1];
                     float w = 1.0f - u - v;
-                    Vector3_s0052_02f0 delta = Vector3_s0052_02f0(p->mDirection * move);
-                    Vector3_s0052_02f0* v0 = &verts[indices[triBase]];
-                    Vector3_s0052_02f0* v1 = &verts[indices[triBase + 1]];
-                    Vector3_s0052_02f0* v2 = &verts[indices[triBase + 2]];
-                    Vector3_s0052_02f0 e1 = Vector3_s0052_02f0(*v1 - *v0);
-                    Vector3_s0052_02f0 e2 = Vector3_s0052_02f0(*v2 - *v0);
+                    Vec3_s00cb2770 delta = Vec3_s00cb2770(p->mDirection * move);
+                    Vec3_s00cb2770* v0 = &verts[indices[triBase]];
+                    Vec3_s00cb2770* v1 = &verts[indices[triBase + 1]];
+                    Vec3_s00cb2770* v2 = &verts[indices[triBase + 2]];
+                    Vec3_s00cb2770 e1 = Vec3_s00cb2770(*v1 - *v0);
+                    Vec3_s00cb2770 e2 = Vec3_s00cb2770(*v2 - *v0);
 
                     // Barycentric velocity of delta in the triangle plane.
                     float d00 = Dot(e1, e1);
@@ -1644,9 +1641,9 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
                     }
 
                     float tc = SseClamp01(t);
-                    Vector3_s0052_02f0 bary(w, u, v);
-                    Vector3_s0052_02f0 baryDir(dw, du, dv);
-                    Vector3_s0052_02f0 newBary = Vector3_s0052_02f0(bary + tc * baryDir);
+                    Vec3_s00cb2770 bary(w, u, v);
+                    Vec3_s00cb2770 baryDir(dw, du, dv);
+                    Vec3_s00cb2770 newBary = Vec3_s00cb2770(bary + tc * baryDir);
                     float travel = move * tc;
 
                     // Paint every mDistToHit along the way.
@@ -1675,13 +1672,13 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
                         uint32_t newEdge = neighbor % 3;
                         uint32_t a = (edge + 2) % 3;
                         uint32_t b = (newEdge + 2) % 3;
-                        Vector3_s0052_02f0 nb;
+                        Vec3_s00cb2770 nb;
                         nb[b] = newBary[a];
                         nb[kPrevVertex[b]] = newBary[kNextVertex[a]];
                         nb[kNextVertex[b]] = newBary[kPrevVertex[a]];
 
-                        Vector3_s0052_02f0 n0 = mpBakedMesh->GetTriNormal(tri);
-                        Vector3_s0052_02f0 n1 = mpBakedMesh->GetTriNormal(newTri);
+                        Vec3_s00cb2770 n0 = mpBakedMesh->GetTriNormal(tri);
+                        Vec3_s00cb2770 n1 = mpBakedMesh->GetTriNormal(newTri);
                         p->mDirection *= RotationBetween_s0052_02f0(n0, n1);
                         p->mDirection = Normalize_s0052_02f0(p->mDirection);
 
@@ -1705,22 +1702,22 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
                 if (!done) {
                     // Re-aim along the surface: attraction, tangent projection, attract blend.
                     cMesh_s0052_02f0* mesh = mpBakedMesh.get();
-                    Vector3_s0052_02f0 dir;
+                    Vec3_s00cb2770 dir;
                     ComputeAttraction_s0052_02f0(desc->mAttraction, desc->mAttractTarget, p->mPos, desc,
                                        mpEditorSkinPart, mesh, dir);
                     if (desc->mFlags & 8) {
                         float d = p->mDirection.Dot(dir);
-                        Vector3_s0052_02f0 tangent = Vector3_s0052_02f0(p->mDirection - dir * d);
+                        Vec3_s00cb2770 tangent = Vec3_s00cb2770(p->mDirection - dir * d);
                         dir = Normalize_s0052_02f0(tangent);
                     }
-                    Vector3_s0052_02f0 side;
-                    ProjectToTangentPlane_s0052_02f0(mpBakedMesh->GetTriNormal(p->mPos.mTriIndex), dir, dir,
-                                           side);
+                    Vec3_s00cb2770 side;
+                    ProjectToTangentPlane((const Vec3F&)mpBakedMesh->GetTriNormal(p->mPos.mTriIndex), (const Vec3F&)dir, (Vec3F&)dir,
+                        (Vec3F&)side);
                     if (desc->mAttractStrength > 0.0f && desc->mInitialDirection < 3 &&
                         p->mDirection.Dot(dir) < -0.7f) {
                         done = true;
                     } else {
-                        Vector3_s0052_02f0 blended = Vector3_s0052_02f0(p->mDirection +
+                        Vec3_s00cb2770 blended = Vec3_s00cb2770(p->mDirection +
                                            (dir - p->mDirection) * desc->mAttractStrength);
                         p->mDirection = Normalize_s0052_02f0(blended);
                     }
@@ -1754,7 +1751,7 @@ void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
         mTickPosition = p - mParticles.begin();
     else
         mTickPosition = 0;
-    mParticles.resize(pEnd - mParticles.begin());
+    ((ParticleVector*)&mParticles)->resize(pEnd - mParticles.begin());
 }
 #pragma optimize("y", off)
 
@@ -1775,53 +1772,17 @@ cPaintParticleElem& cPaintParticleElem::operator=(const cPaintParticleElem& o)
     return *this;
 }
 
-struct ScriptQueueFalseType {
-    ScriptQueueFalseType() {}
-};
 struct ScriptQueuePadByte1 {
     ScriptQueuePadByte1() {}
 };
 struct ScriptQueuePadByte2 {
     ScriptQueuePadByte2() {}
 };
-struct ScriptQueueFV : public eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1> {
-    typedef eastl::pair<unsigned int, unsigned int>* iterator;
-    typedef const eastl::pair<unsigned int, unsigned int>* const_iterator;
-    ScriptQueueFV(const eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1>& o); // 0x00525cf0
-    ~ScriptQueueFV()
-    {
-        for (iterator p = mpBegin; p < mpEnd; ++p) {}
-        ScratchSlots<3>();
-        DoFree();
-    }
-    const_iterator begin() const { return mpBegin; }
-    const_iterator end() const { return mpEnd; }
-    __forceinline ScriptQueueFV& operator=(const ScriptQueueFV& x)
-    {
-        ScratchSlots<6>();
-        if (this != &x) {
-            erase(mpBegin, mpEnd);
-            assign(x.begin(), x.end());
-        }
-        return *this;
-    }
-    __forceinline void assign(const_iterator first, const_iterator last)
-    {
-        bool b1;
-        bool b2;
-        (void)b1;
-        (void)b2;
-        DoAssign(first, last, ScriptQueueFalseType());
-    }
-    iterator erase(iterator first, iterator last);                                               // 0x00530c80
-    void DoAssign(const_iterator first, const_iterator last, ScriptQueueFalseType);              // 0x005283d0
-    void DoFree();                                                                                 // 0x00526a40
-};
 
 static __forceinline void ResetAndCopyAOCache_19d0(EA::AutoRefCount<SP::cTextureInstance>& cache)
 {
     if (cache.mpObject) {
-        AtomicTextureRef* old = (AtomicTextureRef*)cache.mpObject;
+        AtomicRefCounted* old = (AtomicRefCounted*)cache.mpObject;
         cache.mpObject = 0;
         old->Release();
     }
@@ -1844,9 +1805,9 @@ bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
         break;
     case 0x44edd9c:
         if (IsRunning()) {
-            ScriptQueueFV saved(mScriptQueue);
+            FixedVec8 saved(mScriptQueue);
             Abort();
-            *(ScriptQueueFV*)&mScriptQueue = saved;
+            *(FixedVec8*)&mScriptQueue = saved;
         }
         mIsAOCaptured = false;
         mIsAOCapturing = false;
@@ -1856,8 +1817,7 @@ bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
 }
 
 // The 1.0f constant at 0x01485720 must be read as a relocation here (kOne is a compile-time constant).
-extern "C" float g_01485720;                                               // 0x01485720 (1.0f)
-struct cPaintMaterial_s0052_1ba0 { void FUN_00506590(unsigned int); };      // 0x00506590 (thiscall)
+struct D_00506590 { void FUN_00506590(int); };      // 0x00506590 (thiscall)
 #pragma pack(push, 1)
 struct il2c_pi_4_int_8919c3cc_s0052_1ba0 { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
 #pragma pack(pop)
@@ -1888,18 +1848,18 @@ void nSPSkinner::cPaintSystem::Update(unsigned int dt)
     int dead_1[3];
     v_l24 = (int)mCurrentRequest.mpObject;
     if (v_l24 != 0) {
-        v_l16_i = (int)&gRandom;
+        v_l16_i = (int)&sRandom;
         v_l20_q = *(int*)v_l16_i;
         ((EA::Random::RandomLinearCongruential*)v_l16_i)->SetSeed((unsigned int)mSwarmSeed);
         v_l28_g = (int)mpMaterial.mpObject;
         if (*(int*)((char*)v_l28_g + 16) == 0) {
             v_l32_p = (int)mCurrentRequest.mpObject;
             v_l36_c = (int)mpMaterial.mpObject;
-            ((cPaintMaterial_s0052_1ba0*)v_l36_c)->FUN_00506590((unsigned int)*(int*)((char*)v_l32_p + 92));
+            ((D_00506590*)v_l36_c)->FUN_00506590((unsigned int)*(int*)((char*)v_l32_p + 92));
         }
         HandleUpdateMessage(dt);
-        v_l12_40 = g_01485720;
-        v_l8 = g_01485720;
+        v_l12_40 = kOne;
+        v_l8 = kOne;
         SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)1976403177, v_l12_40);
         SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)-353190763, v_l8);
         v_l64 = (int)mpMaterial.mpObject;
@@ -1990,14 +1950,14 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         if (mCurrentRequest && mCurrentRequest->mUseEditorAOCache && mEditorAOCache) {
             mIsAOCaptured = true;
         } else {
-            mpMeshAORender->Rebuild();
+            ((nSPSkinner::cMeshAORenderRetail*)mpMeshAORender.operator->())->Rebuild();
             pShader = 0xf1cf8a9d;
             if (FUN_004bb860((int)((cRetailSkinObject*)mpEditorSkinPart)->mResource->mRetailModel[0]) == 0x438f6347)
                 pShader = 0xf01f7f52;
             int minSize = 0x40;
             int prop = (*(EA::AutoRefCount<cPropertyListEx_1d70>*)&gAppProperties)->GetIntProperty(0xb8864eac);
             bakeRes = MaxVal(prop, minSize);
-            mIsAOCapturing = GetAmbOccJobFactory()->CreateJob(0x46e92e0, gAmbOccJobContext,
+            mIsAOCapturing = ((cAmbOccJobFactory*)::SP::ThumbnailManager())->CreateJob(0x46e92e0, gAmbOccJobContext,
                                                               &mpBakedMesh->mBounds, 0x247ca7b, pShader, bakeRes);
         }
     }
@@ -2005,9 +1965,9 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         SetRefPtr_ec70(mpCurrentEffect, (EA::Swarm::cIVisualEffect*)0);
 
     if (mIsRendering) {
-        mpRenderer->Tick();
+        ((Skinner::cSkinPainterPipeline*)mpRenderer.operator->())->ExecutePipeline();
         if (mpRenderer->IsComplete()) {
-            mpRenderer->Shutdown();
+            ((PaintRendererCtorView*)mpRenderer.operator->())->Shutdown();
             ((cPaintListEx_1d70*)mpMaterial->mpPaintListRender)->Clear();
             mIsRendering = false;
         }
@@ -2027,22 +1987,22 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         ScratchSlots<19>();
         if (finalPass) {
             bakeXfer = mCurrentRequest ? mCurrentRequest->mRetailBool68 : false;
-            mpRenderer->Init(
+            ((PaintRendererCtorView*)mpRenderer.operator->())->Init(
                 mpMaterial->mpPaintListRender, true, mIdentityEnabled,
                 mOutputTextureInst, mOutputDiffuseGroup, mOutputNormSpecGroup, mDXTQuality,
                 mDownresNMap, mOutputProgressive, bakeXfer);
             mNeedsFinalRender = false;
         } else if (mBoostBudget && mTimeSinceLastProgressive > 0x1f4) {
-            mpRenderer->Init(
+            ((PaintRendererCtorView*)mpRenderer.operator->())->Init(
                 mpMaterial->mpPaintListRender, false, false,
                 mOutputTextureInst, mOutputDiffuseGroup, 0, -1, false, false, false);
             mTimeSinceLastProgressive = 0;
         } else {
-            mpRenderer->Init(
+            ((PaintRendererCtorView*)mpRenderer.operator->())->Init(
                 mpMaterial->mpPaintListRender, false, true,
                 0, 0, 0, -1, false, false, false);
         }
-        mpRenderer->Tick();
+        ((Skinner::cSkinPainterPipeline*)mpRenderer.operator->())->ExecutePipeline();
         mIsRendering = true;
         mNeedsRender = false;
     }
@@ -2056,7 +2016,7 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         while (mScriptIndex < mScriptQueue.size()) {
             node = &((ScriptVecEx_1d70*)&mScriptQueue)->operator[](mScriptIndex++);
             mNeedsFinalRender = true;
-            gRandom.SetSeed(node->second);
+            sRandom.SetSeed(node->second);
             if (mFXWorld->CreateVisualEffect((unsigned __int64)node->first, ((cAutoRefPut_1d70<EA::Swarm::cIVisualEffect>*)&mpCurrentEffect)->Put())) {
                 mpCurrentEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
                 break;
@@ -2082,7 +2042,7 @@ bool nSPSkinner::cPaintSystem::IsRunning() const
 // @ 0x005227a0
 void nSPSkinner::cPaintSystem::ResetEditorAOCache()
 {
-    ((AtomicRefSlot<AtomicTextureRef>*)&mEditorAOCache)->Clear();
+    ((AtomicRefSlot<AtomicRefCounted>*)&mEditorAOCache)->Clear();
 }
 
 void SetUserColor(int idx, const nSPSkinner::cColorVec3* color);
@@ -2106,7 +2066,7 @@ struct RetailAutoRef {
                 ((RetailRefObj*)pObject)->AddRef();
             mpObject = pObject;
             if (pTemp)
-                ((cRetailMesh*)pTemp)->Release();
+                ((SkinnerMesh*)pTemp)->Release();
             (void)slot0; (void)slot1; (void)slot2;
         }
         return *this;
@@ -2216,7 +2176,7 @@ struct RetailAutoRef_2b40 {
                 ((RetailRefObj*)pObject)->AddRef();
             mpObject = pObject;
             if (pTemp)
-                ((cRetailMesh*)pTemp)->Release();
+                ((SkinnerMesh*)pTemp)->Release();
         }
         return *this;
     }
@@ -2226,9 +2186,6 @@ struct BoneInfoVec_2b40 : public eastl::vector<nSPSkinner::cCreatureBone, sp_vec
     void resize(int n); // 0x00526450
 };
 
-struct cPropListBool_2b40 : public SP::cPropertyList {
-    bool GetBool(unsigned int id); // 0x006a25a0
-};
 
 struct ChainWeight { float operator()(int bone); };
 
@@ -2237,7 +2194,6 @@ struct Vec3Ret_2b40 : public Vec3F {
     Vec3Ret_2b40(const Vec3Ret_2b40& o) { x = o.x; y = o.y; z = o.z; }
 };
 
-cSPVector3 Vec3AddRet_2b40(const Vec3F& a, const Vec3F& b);       // 0x0041dc10
 cSPVector3 Vec3MulScalarRet_2b40(const Vec3F& v, const float& s); // 0x0041dca0
 Vec3Ret_2b40 Vec3MulMatBase_2b40(const Vec3F& v, const Mat3F& m); // 0x0041daf0
 
@@ -2267,14 +2223,14 @@ struct RetailAutoRef_2b40_Zero {
                 ((RetailRefObj*)pObject)->AddRef();
             mpObject = pObject;
             if (pTemp)
-                ((cRetailMesh*)pTemp)->Release();
+                ((SkinnerMesh*)pTemp)->Release();
             (void)slot0; (void)slot1; (void)slot2;
         }
         return *this;
     }
 };
 
-static __forceinline cRetailMesh* CloneMesh_2b40(cRetailMesh* m)
+static __forceinline SkinnerMesh* CloneMesh_2b40(SkinnerMesh* m)
 {
     int slot0;
     (void)slot0;
@@ -2319,7 +2275,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
     if (skinObj) {
         if (keepMesh) {
             ((RetailAutoRef_2b40<nSPSkinner::cMesh>*)&mpBakedMesh)->Assign(AsRetailSkin(skinObj)->mMesh.mpObject);
-            *(RetailAutoRef_2b40<cRetailMesh>*)&AsRetailSkin(skinObj)->mMesh = 0;
+            *(RetailAutoRef_2b40<SkinnerMesh>*)&AsRetailSkin(skinObj)->mMesh = 0;
         } else {
             *(RetailAutoRef_2b40<nSPSkinner::cMesh>*)&mpBakedMesh = CloneMesh_2b40(AsRetailSkin(skinObj)->mMesh.operator->());
         }
@@ -2331,7 +2287,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
             {
                 cRetailCreatureBlock* bones = AsRetailSkin(skinObj)->mResource->mBlocks.mpBegin;
                 count = (int)AsRetailSkin(skinObj)->mResource->mBlocks.size();
-                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(count);
+                ((VectorElem40*)&gBoneInfos)->resize(count);
                 ScratchSlots<19>();
 
                 {
@@ -2346,7 +2302,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
                         gBoneInfos.mpBegin[i].mfEnd = 0.0f;
                         if (b->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
                             cSPVector3 v;
-                            CopyVec3_2b40(v, Vec3MulScalarRet_2b40(Vec3AddRet_2b40(b->mBoundsMin, b->mBoundsMax), +kHalf));
+                            CopyVec3_2b40(v, Vec3MulScalarRet_2b40(rw::math::fpu::operator+(b->mBoundsMin, b->mBoundsMax), +kHalf));
                             Vec3MulAssign(v, b->mScale);
                             MulMatAssign_2b40(v, b->mRotation);
                             Vec3AddAssign(v, b->mTranslation);
@@ -2376,7 +2332,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
                     }
                 }
 
-                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(MaxVal(lastChain, lastLeaf) + 1);
+                ((VectorElem40*)&gBoneInfos)->resize(MaxVal(lastChain, lastLeaf) + 1);
                 ScratchSlots<19>();
 
                 for (int j = (int)gBoneInfos.size(); j < count; ++j) {
@@ -2429,10 +2385,10 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
         mBuildMeshJob->Resume();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
-        mIsAOEnabled = ((cPropListBool_2b40*)gAppProperties.operator->())->GetBool(0x2853e342);
+        mIsAOEnabled = ((SP::cDirectPropertyList*)gAppProperties.operator->())->BoolProp(0x2853e342);
     } else {
         *(RetailAutoRef_2b40_Zero<nSPSkinner::cMesh>*)&mpBakedMesh = 0;
-        mpMeshAORender->Rebuild();
+        ((nSPSkinner::cMeshAORenderRetail*)mpMeshAORender.operator->())->Rebuild();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
         mIsAOEnabled = false;
@@ -2443,7 +2399,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
 nSPSkinner::cMesh* nSPSkinner::cMesh::Clone()
 {
     void* mem = operator new[](0x1d0, "Skinner", 0, 0, 0, 0);
-    return mem ? ((cRetailMesh*)mem)->CopyInit(this) : 0;
+    return mem ? ((SkinnerMesh*)mem)->CopyInit(this) : 0;
 }
 
 // @ 0x005235c0 ??RChainWeight@@QAEMH@Z
@@ -2471,7 +2427,7 @@ void nSPSkinner::cPaintSystem::Abort()
     struct H {
         static __forceinline void Pad4() { unsigned slots[4]; }
         static __forceinline void Pad3() { unsigned slots[3]; }
-        static __forceinline void ClearQueue(ScriptQueueVec* q) { q->erase(q->mpBegin, q->mpEnd); }
+        static __forceinline void ClearQueue(ScriptQueueVec* q) { q->erase((ParticleSelectEntry *)q->mpBegin, (ParticleSelectEntry *)q->mpEnd); }
         static __forceinline void ClearParticles(ParticleVector* p) { p->erase(p->mpBegin, p->mpEnd); }
     };
     if (mParticleTickJob && mParticleTickJob->IsActive())
@@ -2479,7 +2435,7 @@ void nSPSkinner::cPaintSystem::Abort()
     if (mBuildMeshJob && mBuildMeshJob->IsActive())
         mBuildMeshJob->Cancel(true);
     if (mIsRendering) {
-        mpRenderer->Shutdown();
+        ((PaintRendererCtorView*)mpRenderer.operator->())->Shutdown();
         mIsRendering = false;
     }
     if (mpCurrentEffect) {
@@ -2495,8 +2451,8 @@ void nSPSkinner::cPaintSystem::Abort()
     mLeftoverMS = 0;
     gVarBlockAllocator.Shutdown();
     gVarBlockAllocator.Init(0x50, 0, 0xc8, 0, 0, &VarBlockCoreAlloc, &VarBlockCoreFree, 0);
-    mpMaterial->mpPaintList->Clear();
-    mpMaterial->mpPaintListRender->Clear();
+    ((cPaintListEx_1d70*)mpMaterial->mpPaintList)->Clear();
+    ((cPaintListEx_1d70*)mpMaterial->mpPaintListRender)->Clear();
     static_cast<TextureCacheTable*>(static_cast<void*>(mpMaterial->mTextureCache))->clear();
     mpMaterial->Clear();
     mNeedsRender = false;
@@ -2521,12 +2477,9 @@ struct AutoRefDesc_3900 {
 struct Vec3R_3900 : public Vec3F {
     Vec3R_3900() {}
 };
-Vec3R_3900 Vec3Add_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041dc10
-Vec3R_3900 Vec3Sub_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041db10
 Vec3R_3900 Vec3MulScalar_3900(const Vec3F& v, const float& s);               // 0x0041dca0
 Vec3R_3900 Vec3MulMat_3900(const Vec3F& v, const Mat3F& m);                  // 0x0041daf0
 Vec3R_3900 Vec3Cross_3900(const Vec3F& a, const Vec3F& b);                   // 0x0044e460
-Vec3R_3900 Vec3Negate_3900(const Vec3F& v);                                  // 0x00422020
 cSPVector3 Vec3Normalize_3900(const Vec3F& v);                               // 0x00436ce0
 
 struct cSPVector3Assign_3900 : public V3_3900 {
@@ -2565,7 +2518,7 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
                                             nSPSkinner::cMeshPosition pos, unsigned int seed)
 {
     mRandomSeed = seed ^ 0x129c8901;
-    cSPVector3 nrm = mpBakedMesh->ComputeTriFaceNormal(pos.mTriIndex);
+    cSPVector3 nrm = ((TriMesh*)mpBakedMesh.operator->())->GetTriangleNormal(pos.mTriIndex);
     ScratchSlots<17>();
     V3_3900 dir;
     switch (desc->mInitialDirection) {
@@ -2595,18 +2548,18 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
     case 7: {
         unsigned blockIdx = ResolveBlock_3900(mpEditorSkinPart, (GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff);
         cRetailCreatureBlock* block = &((cRetailSkinObject*)mpEditorSkinPart)->mResource->mBlocks.mpBegin[blockIdx];
-        cSPVector3Assign_3900 center(Vec3MulScalar_3900(Vec3Add_3900(block->mBoundsMin, block->mBoundsMax), +kHalf));
+        cSPVector3Assign_3900 center(Vec3MulScalar_3900(rw::math::fpu::operator+(block->mBoundsMin, block->mBoundsMax), +kHalf));
         Vec3MulAssign(center, block->mScale);
         MulMatAssign_3900(center, block->mRotation);
         Vec3AddAssign(center, block->mTranslation);
-        V3_3900 offset = Vec3Sub_3900(mpBakedMesh->ComputePosition(pos), center);
+        V3_3900 offset = rw::math::fpu::operator-(mpBakedMesh->ComputePosition(pos), center);
         static_cast<cSPVector3&>(dir) = Vec3Normalize_3900(Vec3Cross_3900(offset, V3_3900(block->mRotation.yAxis)));
         ScratchSlots<4>();
         break;
     }
     }
     if (desc->mFlags & 0x20)
-        ((cSPVector3Assign_3900*)&dir)->Assign(Vec3Negate_3900(dir));
+        ((cSPVector3Assign_3900*)&dir)->Assign(rw::math::fpu::operator-(dir));
     cSPVector3 tangent;
     cSPVector3 side;
     ProjectToTangentPlane(nrm, dir, tangent, side);
@@ -2636,7 +2589,6 @@ void nSPSkinner::cPaintSystem::AddParticle(nSPSkinner::cPaintBrushDescription* d
 struct il2c_bvni_ff { float m0; float m1; il2c_bvni_ff(const il2c_bvni_ff& o) : m0(o.m0), m1(o.m1) {} };
 struct il2c_bvn_i_ff { int m0; il2c_bvni_ff n; il2c_bvn_i_ff(const il2c_bvn_i_ff& o) : m0(o.m0), n(o.n) {} };
 struct C_00523900 { int FUN_00523900(unsigned int, unsigned int, il2c_bvn_i_ff, unsigned int); };
-struct C_00525f40 { void FUN_00525f40(); };
 struct D_005240e0 { void FUN_005240e0(int a4, int a8, int a12, int a16, int a20); };
 // @ 0x005240e0
 void D_005240e0::FUN_005240e0(int a4, int a8, int a12, int a16, int a20)
@@ -2644,7 +2596,7 @@ void D_005240e0::FUN_005240e0(int a4, int a8, int a12, int a16, int a20)
     int v_l8;
     int dead_0[15];
     int dead_1[8];
-    ((C_00525f40*)((int)this + 60))->FUN_00525f40();
+    ((ParticleVector*)((int)this + 60))->push_back();
     v_l8 = (int)(int)((int)*(int*)((char*)(int)this + 64) - 56);
     ((C_00523900*)(((int)this)))->FUN_00523900((unsigned int)(v_l8), (unsigned int)(a4), (*(il2c_bvn_i_ff*)((int)&a8)), (unsigned int)(a20));
 }
@@ -2664,16 +2616,6 @@ void nSPSkinner::cPaintSystem::AddParticle(nSPSkinner::cPaintBrushDescription* d
     }
 }
 
-struct UIntVecPrepare : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
-    typedef uint32_t size_type;
-    size_type size() const { return (size_type)(mpEnd - mpBegin); }
-    uint32_t* erase(uint32_t* first, uint32_t* last);                        // 0x004769b0
-    void clear() { erase(mpBegin, mpEnd); }
-    void reserve(size_type n);                                               // 0x004e0880
-    void push_back(const uint32_t& val);                                     // 0x00454860
-    void resize(size_type n);                                                // 0x004cd3c0
-    void resize(size_type n, const uint32_t& val);                           // 0x004746c0
-};
 
 struct WeightAllocTag {
     WeightAllocTag() {}
@@ -2690,29 +2632,29 @@ struct WeightFixedVecBase {
 
     WeightFixedVecBase(const WeightAllocTag& a);                             // 0x00540470
 };
-struct __declspec(align(4)) WeightFixedVec : public WeightFixedVecBase {
+struct __declspec(align(4)) RawVec8 : public WeightFixedVecBase {
     WeightPair mBuffer[32];
 
     void Init();                                                             // 0x004c5e70
     WeightPair* erase(WeightPair* first, WeightPair* last);                  // 0x00530c80
-    void FreeOverflow();                                                     // 0x0045daf0
+    void dealloc();                                                     // 0x0045daf0
     int size() const { return (int)(mpEnd - mpBegin); }
     const WeightPair& operator[](int i) const { return mpBegin[i]; }
-    WeightFixedVec() : WeightFixedVecBase(WeightAllocTag())
+    RawVec8() : WeightFixedVecBase(WeightAllocTag())
     {
         Init();
     }
-    ~WeightFixedVec()
+    ~RawVec8()
     {
         for (WeightPair* p = mpBegin; p < mpEnd; ++p) {
         }
-        FreeOverflow();
+        dealloc();
         ScratchSlots<4>();
     }
 };
 
 struct SurfaceWeightHelper {
-    void EvaluateWeightsAt(const cSPVector3& pos, WeightFixedVec& out);      // 0x004f9570
+    void EvaluateWeightsAt(const cSPVector3& pos, RawVec8& out);      // 0x004f9570
 };
 
 struct PrepareMeshResolveHelper {
@@ -2733,10 +2675,10 @@ void nSPSkinner::cPaintSystem::PrepareMesh()
     if (skin && mesh) {
         cRetailCreatureBlock* blocks = skin->mResource->mBlocks.mpBegin;
         uint32_t tris = mesh->mVertexIndices_TV.size() / 3;
-        ((UIntVecPrepare*)&mesh->mUserData_V)->clear();
-        ((UIntVecPrepare*)&mesh->mUserData_V)->reserve(tris);
+        ((UIntVecOut*)&mesh->mUserData_V)->clear();
+        ((UIntVecOut*)&mesh->mUserData_V)->reserve(tris);
         SurfaceWeightHelper* surface = (SurfaceWeightHelper*)skin->mSurface;
-        WeightFixedVec weights;
+        RawVec8 weights;
         for (int k = 0, n = (int)mpBakedMesh->mVertices.size(); k < n; ++k) {
             weights.erase(weights.mpBegin, weights.mpEnd);
             surface->EvaluateWeightsAt(mpBakedMesh->mVertices[k], weights);
@@ -2769,21 +2711,21 @@ void nSPSkinner::cPaintSystem::PrepareMesh()
                             code |= (uint32_t)blockIdx << 8;
                         }
                     }
-                    ((UIntVecPrepare*)&mesh->mUserData_V)->push_back(code);
+                    ((UIntVecOut*)&mesh->mUserData_V)->push_back(code);
                 }
             }
         }
-        ((UIntVecPrepare*)&mesh->mUserData_T)->resize(tris);
+        ((UIntVecOut*)&mesh->mUserData_T)->resize(tris);
         ScratchSlots<5>();
         for (int t = 0; t < (int)tris; ++t) {
             mesh->mUserData_T[t] = mesh->mUserData_V[mesh->mVertexIndices_TV[t * 3]];
         }
     } else if (mesh) {
-        ((UIntVecPrepare*)&mesh->mUserData_T)->clear();
-        ((UIntVecPrepare*)&mesh->mUserData_T)->resize(mesh->mVertexIndices_TV.size() / 3, 3);
+        ((UIntVecOut*)&mesh->mUserData_T)->clear();
+        ((UIntVecOut*)&mesh->mUserData_T)->resize(mesh->mVertexIndices_TV.size() / 3, 3);
         ScratchSlots<2>();
-        ((UIntVecPrepare*)&mesh->mUserData_V)->clear();
-        ((UIntVecPrepare*)&mesh->mUserData_V)->resize(mesh->mVertices.size(), 3);
+        ((UIntVecOut*)&mesh->mUserData_V)->clear();
+        ((UIntVecOut*)&mesh->mUserData_V)->resize(mesh->mVertices.size(), 3);
         ScratchSlots<2>();
     }
 }
@@ -2807,7 +2749,7 @@ struct BoneLookupHelper {
 // @ 0x005247d0
 const nSPSkinner::cCreatureBone* nSPSkinner::cPaintSystem::GetBoneFromVertex(int vertexIdx) const
 {
-    if (((const VectorEmptyHelper*)&gBoneInfos)->empty())
+    if (((const VectorU32*)&gBoneInfos)->empty())
         return 0;
     uint32_t boneIdx = BoneLookupHelper::Resolve(mpEditorSkinPart, mpBakedMesh->mUserData_V[vertexIdx] >> 16);
     return (boneIdx == 0xffffffffu) ? 0 : &gBoneInfos.mpBegin[boneIdx];
@@ -2820,7 +2762,7 @@ void nSPSkinner::cPaintSystem::QueueScript(unsigned int scriptId, unsigned int s
     entry.first = scriptId;
     entry.second = seed;
     ScratchSlots<2>();
-    ((ScriptPairQueue*)&mScriptQueue)->push_back(entry);
+    ((Vec2Vector*)&mScriptQueue)->push_back(*(const Vec2F*)&entry);
 }
 
 // @ 0x005248a0
@@ -2837,11 +2779,11 @@ bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* cont
         paintList->mBrushHitQueue.pop_front();
     }
 
-    if (!((VectorEmptyHelper*)&sys->mParticles)->empty() && !x3.IsTimeUp()) {
+    if (!((VectorU32*)&sys->mParticles)->empty() && !x3.IsTimeUp()) {
         sys->Tick(x3);
     }
 
-    if (((VectorEmptyHelper*)&sys->mParticles)->empty() && paintList->mBrushHitQueue.empty())
+    if (((VectorU32*)&sys->mParticles)->empty() && paintList->mBrushHitQueue.empty())
         return true;
 
     if (paintList->mVertices.size() > 150000)
@@ -2852,16 +2794,14 @@ bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* cont
 
 struct UIntVec : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
     typedef uint32_t size_type;
-    bool empty() const;                                                      // 0x00526430
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
-    uint32_t* erase(uint32_t* first, uint32_t* last);                        // 0x004769b0
     void resize(size_type n);                                                // 0x004cd3c0
     void resize(size_type n, const uint32_t& val);                           // 0x004746c0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((UIntVecOut*)this)->erase(mpBegin, mpEnd); }
     uint32_t& operator[](size_type i) { return mpBegin[i]; }
 };
 
-struct cRetailVariant : public EA::Variant {
+struct PropertyValue : public EA::Variant {
     const bool* GetBool() const;                                             // 0x0041e920
 };
 
@@ -2870,7 +2810,7 @@ __forceinline void ReadBoolProp(bool& out, SP::cPropertyList* props, uint32_t pr
     if (props != 0) {
         const EA::Variant* var;
         if (props->GetProperty(propId, &var) && var->mTypeId == EA::Variant::kTypeBool)
-            out = *static_cast<const cRetailVariant*>(var)->GetBool();
+            out = *static_cast<const PropertyValue*>(var)->GetBool();
     }
 }
 
@@ -2879,8 +2819,8 @@ bool nSPSkinner::cPaintSystem::BuildMeshJobCallback(SP::cJob& job, void* context
 {
     nSPSkinner::cPaintSystem* sys = (nSPSkinner::cPaintSystem*)context;
     cRetailSkinObject* p0 = (cRetailSkinObject*)sys->mpEditorSkinPart;
-    cRetailMesh* mesh = (cRetailMesh*)sys->mScratchMesh.mpObject;
-    cRetailMesh* c1 = (cRetailMesh*)sys->mpBakedMesh.mpObject;
+    SkinnerMesh* mesh = (SkinnerMesh*)sys->mScratchMesh.mpObject;
+    SkinnerMesh* c1 = (SkinnerMesh*)sys->mpBakedMesh.mpObject;
     cRetailCreatureBlock* blocks = p0->mResource->mBlocks.mpBegin;
     int c0 = (int)p0->mResource->mBlocks.size();
     int p1 = job.mSlot;
@@ -2924,9 +2864,9 @@ bool nSPSkinner::cPaintSystem::BuildMeshJobCallback(SP::cJob& job, void* context
                 uv[1] = LerpFloat(rect->mTop, rect->mBottom, uv[1]);
             }
         }
-        if (((UIntVec*)&mesh->mVertexIndices_TV)->empty())
+        if (((VectorU32*)&mesh->mVertexIndices_TV)->empty())
             ReportBlockError(block, "is not in a recognized format -- please make sure the maya material exports tangents");
-        else if (((UIntVec*)&mesh->mTextureIndices_TV)->empty())
+        else if (((VectorU32*)&mesh->mTextureIndices_TV)->empty())
             ReportBlockError(block, "does not have any texture coordinates");
         else if (mesh->mTextureIndices_TV.size() != mesh->mVertexIndices_TV.size())
             ReportBlockError(block, "does not have a texture coordinate at every vertex");
@@ -2960,7 +2900,7 @@ bool nSPSkinner::cPaintSystem::BuildMeshJobCallback(SP::cJob& job, void* context
             ScratchSlots<6>();
             int nTri = (int)(mesh->mVertexIndices_TV.size() / 3);
             int c2 = (int)c1->mChartIterIDs_T.size();
-            c1->AddMesh(mesh);
+            c1->AppendMesh(*(const SkinnerMesh*)mesh);
             nSPSkinner::cMesh::texture_chart* pChart = c1->mTextureCharts.mpBegin[v2];
             ((UIntVec*)&pChart->tri_idxs)->resize(nTri);
             for (int i = 0; i < nTri; i++)
@@ -3034,14 +2974,14 @@ next:
                 uv[1] = Lerp(rect.y0, rect.y1, uv[1]);
             }
         }
-        if (i->mVertexIndices_TV.empty())
+        if (((VectorU32*)&i->mVertexIndices_TV)->empty())
             ReportBlockError(pRB, "is not in a recognized format -- please make sure the maya material exports tangents");
-        else if (i->mTextureIndices_TV.empty())
+        else if (((VectorU32*)&i->mTextureIndices_TV)->empty())
             ReportBlockError(pRB, "does not have any texture coordinates");
         else if (i->mTextureIndices_TV.size() != i->mVertexIndices_TV.size())
             ReportBlockError(pRB, "does not have a texture coordinate at every vertex");
         else
-            f->AddMesh(i);
+            ((SkinnerMesh*)(cSkinnerResult_s0052_5360*)f)->AppendMesh(*(const SkinnerMesh*)(cMesh_s0052_5360*)i);
         i->Reset();
         v7 = n8 + 1;
         goto next;
@@ -3063,7 +3003,7 @@ rw::graphics::Raster* nSPSkinner::cPaintSystem::GetAmbOccRaster() const
     if (mCurrentRequest && AsRetailRequest(mCurrentRequest)->mUseEditorAOCache && mEditorAOCache)
         return AsTextureEx(mEditorAOCache)->GetRasterForRenderInline();
     else
-        return GetGraphicsSystem()->GetDefaultRaster();
+        return ((cGraphicsSystemRetail*)::SP::GraphicsSystem())->GetDefaultRaster();
 }
 
 // @ 0x00525b40
@@ -3181,3 +3121,7 @@ Vec3R_3900 Vec3MulMat_3900(const Vec3F& v, const Mat3F& m)
     *(Vec3F*)&r = Unchecked_idl0(v, m);
     return r;
 }
+
+// Globals this file owns
+float kMovePerTick;   // 0x015de718
+extern "C" const char g_13f1c84[] = "Skinner/MeshAORender";   // 0x013f1c84

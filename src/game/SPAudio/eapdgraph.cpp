@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdgraph.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
@@ -198,14 +199,13 @@ extern t_class* gpCanvasClass;                 // 0x1675490
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol* gEmptySymbol;
+extern t_symbol gEmptySymbol;
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_symbol* gEmptyA = 0;                    // 0x16758a0
 }
 }
 }
@@ -280,14 +280,14 @@ void    gobj_delete(t_gobj* x, t_glist* g);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    canvas_fixlinesfor(t_glist* parent, t_glist* x);
+void    canvas_fixlinesfor(t_glist* parent, void* x);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    canvas_deletelinesforio(t_glist* parent, t_glist* x, t_inlet* i, t_outlet* o);
+void    canvas_deletelinesforio(t_glist* parent, void* x, void* i, void* o);
 }
 }
 }
@@ -329,14 +329,15 @@ void    outlet_free(t_outlet* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol* s1, t_symbol* s2, t_symbol* e, t_symbol* f) throw(...);
+extern "C" t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol s1, t_symbol s2) throw(...);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_outlet* outlet_new(t_glist* owner, t_symbol* s, t_symbol* c);
+struct t_object;
+t_outlet* outlet_new(t_object* owner, t_symbol s);
 }
 }
 }
@@ -417,7 +418,7 @@ void    text_eraseborder(t_text* y, t_glist* x, const char* tag);  // 0xa514d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    glist_eraseiofor(t_glist* x, t_gobj* y, const char* tag);
+void    glist_eraseiofor(t_glist* x, t_text* y, const char* tag);
 }
 }
 }
@@ -588,21 +589,22 @@ extern int g_text_widgetbehavior[];  // 0x1554364
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_glist_s00a4_e2e0*  glist_getcanvas(t_glist_s00a4_e2e0* x);                                 // 0xa4d410
+t_glist* glist_getcanvas(t_glist* x);                                                        // 0xa4d410
+static __forceinline t_glist_s00a4_e2e0* glist_getcanvas(t_glist_s00a4_e2e0* x) { return reinterpret_cast<t_glist_s00a4_e2e0*>(glist_getcanvas(reinterpret_cast<t_glist*>(x))); }
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int       glist_isvisible(t_glist_s00a4_e2e0* x);                                 // 0xa4ab40
+static __forceinline int glist_isvisible(t_glist_s00a4_e2e0* x) { return glist_isvisible(reinterpret_cast<t_glist*>(x)); }
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int       glist_istoplevel(t_glist_s00a4_e2e0* x);                                // 0xa4ab70
+static __forceinline int glist_istoplevel(t_glist_s00a4_e2e0* x) { return glist_istoplevel(reinterpret_cast<t_glist*>(x)); }
 }
 }
 }
@@ -616,7 +618,7 @@ int       canvas_showtext(t_glist_s00a4_e2e0* x);                               
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      canvas_create_editor(t_glist_s00a4_e2e0* x, int flag);                  // 0xa4aac0
+void      canvas_create_editor(t_glist* x, int flag);                             // 0xa4aac0
 }
 }
 }
@@ -630,14 +632,15 @@ void      canvas_drawredrect(t_glist_s00a4_e2e0* x, int doit);                  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      canvas_fixlinesfor(t_glist_s00a4_e2e0* parent, t_gobj_s00a4_e2e0* x);              // 0xa4b1c0
+static __forceinline void canvas_fixlinesfor(t_glist_s00a4_e2e0* parent, t_gobj_s00a4_e2e0* x) { canvas_fixlinesfor(reinterpret_cast<t_glist*>(parent), static_cast<void*>(x)); }
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      glist_delete(t_glist_s00a4_e2e0* x, t_gobj_s00a4_e2e0* y);                         // 0xa4de50
+void      glist_delete(t_glist* x, t_gobj* y);                                                // 0xa4de50
+static __forceinline void glist_delete(t_glist_s00a4_e2e0* x, t_gobj_s00a4_e2e0* y) { glist_delete(reinterpret_cast<t_glist*>(x), reinterpret_cast<t_gobj*>(y)); }
 }
 }
 }
@@ -685,14 +688,13 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      glist_eraseiofor(t_glist_s00a4_e2e0* x, t_text_s00a4_e2e0* o, const char* tag);    // 0xa51450
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      glist_drawiofor(t_glist_s00a4_e2e0* x, t_text_s00a4_e2e0* o, int firsttime,
+void      glist_drawiofor(t_glist* x, t_text* o, int firsttime,
                           const char* tag, int x1, int y1, int x2, int y2); // 0xa510e0
 }
 }
@@ -717,14 +719,14 @@ static inline uint32_t gobj_flags(t_gobj_s00a4_e2e0* x)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void graph_objvis(t_gobj_s00a4_e2e0* z, int flag);                                  // 0xa4e2e0
+static void graph_objvis(t_glist* x, int vis);                                         // 0xa4e2e0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void graph_vis(t_gobj_s00a4_e2e0* x, t_glist_s00a4_e2e0* glist, int selected);                 // 0xa4e390
+void graph_vis(t_gobj* gr, t_glist* parent_glist, int vis);                 // 0xa4e390
 }
 }
 }
@@ -1102,7 +1104,7 @@ void glist_delete(t_glist* x, t_gobj* y)
             if (gl->gl_isgraph) {
                 char buf[80];
                 sprintf(buf, "graph%lx", y);
-                glist_eraseiofor(x, y, buf);
+                glist_eraseiofor(x, reinterpret_cast<t_text*>(y), buf);
             } else {
                 text_eraseborder((t_text*)y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
             }
@@ -1111,17 +1113,14 @@ void glist_delete(t_glist* x, t_gobj* y)
     if (x->gl_editor && glist_isvisible(x))
         FUN_00a4c6d0(y, x, 0);
     gobj_delete(y, x);
-    {
-        t_gobj* g = x->gl_list;
-        if (g == y)
-            x->gl_list = y->g_next;
-        else {
-            for (; g; g = g->g_next)
-                if (g->g_next == y) {
-                    g->g_next = y->g_next;
-                    break;
-                }
-        }
+    if (x->gl_list == y)
+        x->gl_list = y->g_next;
+    else {
+        for (t_gobj* g = x->gl_list; g; g = g->g_next)
+            if (g->g_next == y) {
+                g->g_next = y->g_next;
+                break;
+            }
     }
     EA::Audio::Eapd::pd_free(y);
     canvas->gl_isdeleting = wasdeleting;
@@ -1159,9 +1158,9 @@ void glist_grab(t_glist* x, t_gobj* y, void* motionfn, void* keyfn, int xpos, in
 
 // @ 0x00a4e030
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c) throw(...)
+extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol s) throw(...)
 {
-    t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gEmptyA);
+    t_inlet* ip = inlet_new(x, a, s, gEmptySymbol);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
         FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
         FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
@@ -1175,9 +1174,9 @@ extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symb
 
 // @ 0x00a4e0b0
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c) throw(...)
+extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol s) throw(...)
 {
-    t_outlet* op = outlet_new(x, b, c);
+    t_outlet* op = outlet_new(reinterpret_cast<t_object*>(x), s);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
         FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
         FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
@@ -1239,62 +1238,59 @@ float glist_dpixtody(t_glist* x, float dypix)
 
 // @ 0x00a4e2e0
 namespace EA { namespace Audio { namespace Eapd {
-void graph_objvis(t_gobj_s00a4_e2e0* z, int flag)
+// Shows or hides the objects of a graph that lie inside its rectangle (static: the graph comes in edi)
+static void graph_objvis(t_glist* x, int vis)
 {
-    t_glist_s00a4_e2e0* x = (t_glist_s00a4_e2e0*)z;
     int gx1, gy1, gx2, gy2;
     int x1, y1, x2, y2;
-
-    graph_graphrect(z, x->gl_owner, &gx1, &gy1, &gx2, &gy2);
-    for (t_gobj_s00a4_e2e0* y = x->gl_list; y; y = y->g_next) {
-        gobj_getrect(y, x->gl_owner, &x1, &y1, &x2, &y2);
+    graph_graphrect((t_gobj*)x, x->gl_owner, &gx1, &gy1, &gx2, &gy2);
+    for (t_gobj* y = x->gl_list; y; y = y->g_next) {
+        gobj_getrect(y, x, &x1, &y1, &x2, &y2);
         if (x1 >= gx1 && x1 <= gx2 && x2 >= gx1 && x2 <= gx2 &&
             y1 >= gy1 && y1 <= gy2 && y2 >= gy1 && y2 <= gy2)
-            FUN_00a4c6d0((t_gobj*)y, (t_glist*)x->gl_owner, flag);
+            FUN_00a4c6d0(y, x, vis);
     }
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a4e390
 namespace EA { namespace Audio { namespace Eapd {
-void graph_vis(t_gobj_s00a4_e2e0* z, t_glist_s00a4_e2e0* glist, int vis)
+void graph_vis(t_gobj* gr, t_glist* parent_glist, int vis)
 {
-    t_glist_s00a4_e2e0* x = (t_glist_s00a4_e2e0*)z;
-    char tag[52];
+    t_glist* x = (t_glist*)gr;
+    char tag[50];
     int x1, y1, x2, y2;
-
-    if (!(x->gl_flags & GL_ISGRAPH)) {
-        ((void (*)(t_gobj_s00a4_e2e0*, t_glist_s00a4_e2e0*, int))g_text_widgetbehavior[5])(z, glist, vis);
+    // an ordinary subpatch looks like a text object
+    if (!x->gl_isgraph) {
+        text_widgetbehavior.w_visfn(gr, parent_glist, vis);
         return;
     }
     sprintf(tag, "graph%lx", x);
-    if (vis == 0) {
-        rtext_erase((t_rtext_s00a4_e2e0*)glist_findrtext_00a4efb0((t_glist*)glist, (t_text*)z));
-        glist_eraseiofor(glist, (t_text_s00a4_e2e0*)z, tag);
+    if (!vis) {
+        rtext_erase((t_rtext_s00a4_e2e0*)glist_findrtext_00a4efb0(parent_glist, &x->gl_obj));
+        glist_eraseiofor(parent_glist, reinterpret_cast<t_text*>(x), tag);
         SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->gl_owner), tag);
-        if (!(x->gl_flags & GL_GOPRECT)) {
-            graph_objvis(z, 0);
+        if (!x->gl_havewindow) {
+            graph_objvis(x, 0);
             canvas_create_editor(x, 0);
-            return;
         }
     } else {
-        graph_getrect(z, glist, &x1, &y1, &x2, &y2);
-        if (!(x->gl_flags & GL_GOPRECT)) {
+        graph_getrect(gr, parent_glist, &x1, &y1, &x2, &y2);
+        // opened in its own window: only a gray rectangle marks its place
+        if (x->gl_havewindow)
             SetSerializer(".x%lx.c create polygon %d %d %d %d %d %d %d %d %d %d"
-                          " -tags %s -fill white -outline black \n",
-                          glist_getcanvas(x->gl_owner),
-                          x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+                " -tags %s -fill gray -outline black \n",
+                glist_getcanvas(x->gl_owner), x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+        else {
+            SetSerializer(".x%lx.c create polygon %d %d %d %d %d %d %d %d %d %d"
+                " -tags %s -fill white -outline black \n",
+                glist_getcanvas(x->gl_owner), x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
             canvas_create_editor(x, 1);
-            graph_objvis(z, 1);
-        } else {
-            SetSerializer(".x%lx.c create polygon %d %d %d %d %d %d %d %d %d %d"
-                          " -tags %s -fill gray -outline black \n",
-                          glist_getcanvas(x->gl_owner),
-                          x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+            graph_objvis(x, 1);
         }
         if (canvas_showtext(x))
-            EA::Audio::Eapd::rtext_draw((EA::Audio::Eapd::t_rtext*)glist_findrtext_00a4efb0((EA::Audio::Eapd::t_glist*)glist, (EA::Audio::Eapd::t_text*)z));
-        glist_drawiofor(glist, (t_text_s00a4_e2e0*)z, 1, tag, x1, y1, x2, y2);
+            EA::Audio::Eapd::rtext_draw(glist_findrtext_00a4efb0(parent_glist, &x->gl_obj));
+        glist_drawiofor(parent_glist, reinterpret_cast<t_text*>(x), 1, tag, x1, y1, x2, y2);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1331,8 +1327,8 @@ void glist_redraw(t_glist_s00a4_e2e0* x)
             canvas_drawredrect(x, 1);
     }
     if (x->gl_owner && glist_isvisible(x->gl_owner)) {
-        graph_vis((t_gobj_s00a4_e2e0*)x, x->gl_owner, 0);
-        graph_vis((t_gobj_s00a4_e2e0*)x, x->gl_owner, 1);
+        graph_vis((t_gobj*)x, (t_glist*)x->gl_owner, 0);
+        graph_vis((t_gobj*)x, (t_glist*)x->gl_owner, 1);
     }
 }
 }}}  // namespace EA::Audio::Eapd

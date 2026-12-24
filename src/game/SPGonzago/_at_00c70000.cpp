@@ -6,11 +6,13 @@
 extern "C" char g_1473324[];
 extern "C" char g_1473354[];
 
+#include "eastl/vector_map_search.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "write_container.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
+#include "SP/cTerrainEditor.h"
 #include "SP/PlayerPlanetData.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cCollectableItems.h"
@@ -51,11 +53,19 @@ struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cInteractiveOrnament {  // defined in SPGonzago/SPInteractableObject.cpp
     void AttachEffect(void*);  // 0x00c3ff10
 };
-struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
     void SetLocalExtents(float*, float);  // 0x00c89160
     bool func7Ch(char, float*);  // 0x00c899a0
 };
 void operator delete[](void*);  // 0x00f47380
+namespace ba5650 { void* FUN_00ba57f0(int*, int); }  // 0x00ba57f0
+namespace SP { struct cResourceKey; class cResourceNoun;
+struct cSelf_fe0160 {  // defined in SPGonzago/SPPlanetSim.cpp
+    cResourceKey* GetResourceKey(cResourceNoun*);  // 0x00ff0cd0
+}; }
+struct cInteractableObject_00c3f9b0 {  // defined in SPGonzago/SPInteractableObject.cpp
+    cInteractableObject_00c3f9b0();  // 0x00c3f9b0
+};
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
@@ -78,7 +88,6 @@ static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
 extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
-void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
 struct Notifier { void Notify(); };
@@ -111,13 +120,11 @@ struct ComCtxRef {                 // the planet data reached through cPlanet::+
     void* mCommCtx;                // +0x184
 };
 struct NounMgr {                   // SP::NounManager() result
-    void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct CivData {
     EaVec* GetCities();                // 0x005c65e0
-    void*  GetResourceKey(void* elem); // 0x00ff0cd0
 };
 struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad00[8];                // +0x000
@@ -297,7 +304,6 @@ public:
     void FUN_00c7cf50(void* arg);                                       // 0x00c7cf50
     bool FUN_00c7cfc0(void* arg);                                       // 0x00c7cfc0
     // base-class routines reached through ecx=this
-    void FUN_00c3f9b0();                                                 // 0x00c3f9b0
     bool FUN_00c3fc80(int a, int b, int c);                              // 0x00c3fc80
     bool FUN_00b183f0(void* arg);                                        // 0x00b183f0
 };
@@ -356,7 +362,6 @@ struct AutoRef {
     }
 };
 void* __cdecl  LowerBoundU32(u32* first, u32* last, const u32* key, u8 flag); // 0x00555a20
-void* __cdecl  MemCpy(void* dst, const void* src, unsigned n);                // 0x011e0744 (msvcr90 memcpy thunk)
 struct AutoVec {
     void* begin; void* end; void* cap;
 };
@@ -372,38 +377,37 @@ struct cTargetListIter {
     void* node;
     cTargetListIter() {}
 };
+struct TargetKeyVector {     // eastl::vector<uint32_t>; the allocator slot stays unset
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32  mAllocator[2];
+    TargetKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct TargetVector {        // eastl::fixed_vector of 0x80 pointers
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    u32    mAllocator[2];
+    u32    mPool;
+    void*  mBuffer[0x80];
+    TargetVector() { mpBegin = mBuffer; mpEnd = mpBegin; mPool = 0; mpCapacity = mpBegin + 0x80; }
+};
 struct cTargetList {
     void** vptr;            // +0x000
-    void*  mp04;            // +0x004  raw block ([p-4] holds an allocation count)
-    char   pad08[0x10];     // +0x008..+0x017
+    TargetKeyVector mBlocks;       // +0x004  raw block ([p-4] holds an allocation count)
     u32    m18;             // +0x018
     char   pad1c[0x08];     // +0x01c..+0x023
     u32    m24;             // +0x024
     char   pad28[0x10];     // +0x028..+0x037
-    u32*   m38;             // +0x038
-    u32*   m3c;             // +0x03c
-    u32*   m40;             // +0x040
-    char   pad44[0x08];     // +0x044..+0x04b
+    TargetKeyVector mTargetKeys;   // +0x038
     u8     m4c;             // +0x04c
     char   pad4d[0x03];     // +0x04d..+0x04f
-    u32*   m50;             // +0x050
-    u32*   m54;             // +0x054
-    u32*   m58;             // +0x058
-    char   pad5c[0x08];     // +0x05c..+0x063
+    TargetKeyVector mOtherKeys;    // +0x050
     u8     m64;             // +0x064
     char   pad65[0x03];     // +0x065..+0x067
-    void** m68;             // +0x068
-    void** m6c;             // +0x06c
-    void** m70;             // +0x070
-    char   pad74[0x08];     // +0x074..+0x07b
-    u32    m7c;             // +0x07c
-    char   m80[0x200];      // +0x080 inline storage for m68
-    void** m280;            // +0x280
-    void** m284;            // +0x284
-    void** m288;            // +0x288
-    char   pad28c[0x08];    // +0x28c..+0x293
-    u32    m294;            // +0x294
-    char   m298[0x200];     // +0x298 inline storage for m280
+    TargetVector mTargets;         // +0x068
+    TargetVector mOtherTargets;    // +0x280
     float  m498;            // +0x498
     void*  m49c;            // +0x49c
 
@@ -431,7 +435,7 @@ static inline void EraseU32Vec(u32** v)
 {
     u32* b = v[0];
     u32* e = v[1];
-    MemCpy(b, e, (unsigned)((char*)e - (char*)e));
+    memcpy(b, e, (unsigned)((char*)e - (char*)e));
     int count = (int)((char*)e - (char*)b) >> 2;
     int delta = -count;
     delta += delta;
@@ -513,7 +517,7 @@ void PlanetCls::FUN_00c73ff0()
 {
     void* k;
     k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
 
@@ -527,13 +531,13 @@ void PlanetCls::FUN_00c73ff0()
             char* city = ((char**)cities->begin)[j];
             int nBuild = (*(int*)(city + 0x80) - *(int*)(city + 0x7c)) / 0x38;
             for (int p = 0; p < nBuild; ++p) {
-                void* key = ((CivData*)civ)->GetResourceKey(
-                                (void*)(*(int*)(city + 0x7c) + p * 0x38));
+                void* key = ((SP::cSelf_fe0160*)civ)->GetResourceKey(
+                                (SP::cResourceNoun*)(*(int*)(city + 0x7c) + p * 0x38));
                 void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
                 if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
                     r = m->end;
                 if (r == m->end)
-                    ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+                    ((Notifier*)FUN_00b3d4f0(ba5650::FUN_00ba57f0((int*)key, 2)))->Notify();
                 *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
@@ -545,7 +549,7 @@ struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
 // @ 0x00c74880
 void SpatialDerived::FUN_00c74880(int a, float* b)
 {
-    ((cSO*)this)->func7Ch(a, b);
+    ((SpatialObjS_s00b308f0*)this)->func7Ch(a, b);
     b[1] -= g_13f08c0;
 }
 
@@ -563,7 +567,7 @@ bool cRock::InitFromDefinition(int a, int b, int c)
 // @ 0x00c7cde0
 cRock::cRock()
 {
-    FUN_00c3f9b0();
+    ((cInteractableObject_00c3f9b0*)this)->cInteractableObject_00c3f9b0::cInteractableObject_00c3f9b0();
     mpVtbl00 = (void*)0x14732a8;
     mpVtbl04 = (void*)0x1473294;
     mSpatial.mpVtbl = (void*)0x14731d0;
@@ -646,7 +650,7 @@ bool cRock::FUN_00c7cfc0(void* arg)
 // @ 0x00c7d020
 void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
 {
-    ((cSO*)this)->SetLocalExtents((float*)a, b);
+    ((SpatialObjS_s00b308f0*)this)->SetLocalExtents((float*)a, b);
     ((cRock*)((char*)this - 0x34))->UpdateModel();
 }
 
@@ -806,9 +810,9 @@ cTargetList::~cTargetList()
     m49c = 0;
     ((ObjVec_s00ad_92d0*)((char*)this + 0x280))->Destroy();
     ((ObjVec_s00ad_92d0*)((char*)this + 0x68))->Destroy();
-    if (m50) operator delete[](m50);
-    if (m38) operator delete[](m38);
-    char* p = (char*)mp04;
+    if (mOtherKeys.mpBegin) operator delete[](mOtherKeys.mpBegin);
+    if (mTargetKeys.mpBegin) operator delete[](mTargetKeys.mpBegin);
+    char* p = (char*)mBlocks.mpBegin;
     if (p && *(int*)(p - 4)) operator delete[](p);
 }
 
@@ -821,33 +825,12 @@ int cTargetList::Has(const u32& key)
 }
 
 // @ 0x00c7d700
-cTargetList::cTargetList()
+cTargetList::cTargetList() : vptr((void**)g_1473324), m498(0.0f), m49c(0)
 {
-    float z = 0.0f;
-    vptr = (void**)0x1473324;
-    mp04 = 0;
-    *(u32*)((char*)this + 0x08) = 0;
-    *(u32*)((char*)this + 0x0c) = 0;
-    m38 = 0; m3c = 0; m40 = 0;
-    m50 = 0; m54 = 0; m58 = 0;
-    _ReadWriteBarrier();
-    m68 = (void**)((char*)this + 0x80);
-    m6c = m68;
-    _ReadWriteBarrier();
-    m7c = 0;
-    m70 = (void**)((char*)m68 + 0x200);
-    m280 = (void**)((char*)this + 0x298);
-    m284 = m280;
-    _ReadWriteBarrier();
-    m294 = 0;
-    m288 = (void**)((char*)m280 + 0x200);
-    *(float*)((char*)this + 0x498) = z;
-    m49c = 0;
     m18 = 0;
 }
 
 struct TargetStateView {
-    int FUN_008e7f80();
 };
 
 // @ 0x00c7d7a0
@@ -856,8 +839,8 @@ void* cTargetList::FindTarget(void* ctx)
     void* sel = this ? ((void* (__thiscall*)(void*, void*))
                         (*(void***)this)[0x04 / 4])(this, &g_13f94d4) : 0;
 
-    void** it  = m68;
-    void** end = m6c;
+    void** it  = mTargets.mpBegin;
+    void** end = mTargets.mpEnd;
     void* result = 0;
     for (; it != end; ++it) {
         void* o = *it;
@@ -871,7 +854,7 @@ void* cTargetList::FindTarget(void* ctx)
         if (!FUN_00c7d090(c, (int*)ctx))
             continue;
         void* cb = RefCast2(c, &g_13f94d4);
-        if (cb && ((TargetStateView*)cb)->FUN_008e7f80() == 2)
+        if (cb && ((SP::cCombatant*)cb)->GetDamageState() == 2)
             continue;
         if (!sel || result)
             return c;
@@ -947,12 +930,12 @@ struct Obj_c7d940 {
     virtual void Release();
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c7d940 {
+struct HeapRef {
     Obj_c7d940* mpObject;
-    Ref_c7d940(const Ref_c7d940& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c7d940() { if (mpObject) mpObject->Release(); }
-    Ref_c7d940& operator=(const Ref_c7d940& x) { return operator=(x.mpObject); }
-    Ref_c7d940& operator=(Obj_c7d940* pObject) {
+    HeapRef(const HeapRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& x) { return operator=(x.mpObject); }
+    HeapRef& operator=(Obj_c7d940* pObject) {
         if (pObject != mpObject) {
             Obj_c7d940* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
@@ -963,36 +946,29 @@ struct Ref_c7d940 {
     }
     operator Obj_c7d940*() const { return mpObject; }
 };
-struct Cmp_c7d940 { float x, y, z; Cmp_c7d940(const Cmp_c7d940& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-extern "C" const Ref_c7d940& __cdecl FUN_00af9e60(const Ref_c7d940& a, const Ref_c7d940& b, const Ref_c7d940& c, Cmp_c7d940 compare) throw(...);     // 0x00af9e60 eastl::median
-Ref_c7d940* GetPartition_c7d940(Ref_c7d940* first, Ref_c7d940* last, Ref_c7d940 pivotValue, Cmp_c7d940 compare);       // 0x00c7d8a0 eastl::get_partition
-void PartialSort_c7d940(Ref_c7d940* first, Ref_c7d940* middle, Ref_c7d940* last, Cmp_c7d940 compare);              // 0x00b95fe0 eastl::partial_sort
+struct Cmp_b95fe0 { float x, y, z; Cmp_b95fe0(const Cmp_b95fe0& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+extern "C" const HeapRef& __cdecl FUN_00af9e60(const HeapRef& a, const HeapRef& b, const HeapRef& c, Cmp_b95fe0 compare) throw(...);     // 0x00af9e60 eastl::median
+HeapRef* GetPartition_c7d940(HeapRef* first, HeapRef* last, HeapRef pivotValue, Cmp_b95fe0 compare);       // 0x00c7d8a0 eastl::get_partition
+void PartialSort_b95fe0(HeapRef* first, HeapRef* middle, HeapRef* last, Cmp_b95fe0 compare);              // 0x00b95fe0 eastl::partial_sort
 // @ 0x00c7d940
-void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCount, Cmp_c7d940 compare)
+void QuickSortImpl_c7d940(HeapRef* first, HeapRef* last, int kRecursionCount, Cmp_b95fe0 compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Ref_c7d940* const position(GetPartition_c7d940(first, last,
+        HeapRef* const position(GetPartition_c7d940(first, last,
             FUN_00af9e60(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_c7d940(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSort_c7d940(first, last, last, compare);
+        PartialSort_b95fe0(first, last, last, compare);
 }
 
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)
 {
-    u32 flag = m4c;
-    u32* last = m3c;
-    u32* first = m38;
-    u32 key = *(u32*)((char*)obj + 0x24);
-    u32 probe = key;
-    u32* it = (u32*)LowerBoundU32(first, last, &probe, (u8)flag);
-    if (it == last || key < *it || it == it + 1)
-        it = last;
-    return it != last;
+    const u32 key = *(u32*)((char*)obj + 0x24);
+    return eastl::find_sorted(mTargetKeys.mpBegin, mTargetKeys.mpEnd, key, (const eastl::less<u32>&)m4c) != mTargetKeys.mpEnd;
 }
 
 // @ 0x00c7dba0
@@ -1000,10 +976,10 @@ void cTargetList::ClearAll()
 {
     AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
     ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
-    EraseU32Vec((u32**)&m38);
+    EraseU32Vec((u32**)&mTargetKeys.mpBegin);
     AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
     ((cSpatialVec*)v2)->erase((cGameObject**)v2->begin, (cGameObject**)v2->end);
-    EraseU32Vec((u32**)&m50);
+    EraseU32Vec((u32**)&mOtherKeys.mpBegin);
 }
 
 // @ 0x00c7dc20
@@ -1011,7 +987,7 @@ void cTargetList::ClearOne()
 {
     AutoVec* v = (AutoVec*)((char*)this + 0x280);
     ((cSpatialVec*)v)->erase((cGameObject**)v->begin, (cGameObject**)v->end);
-    EraseU32Vec((u32**)&m50);
+    EraseU32Vec((u32**)&mOtherKeys.mpBegin);
 }
 
 // @ 0x00c7dc70
@@ -1023,7 +999,7 @@ extern "C" void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v) throw(...
 // @ 0x00c7dcb0
 void cTargetList::Update()
 {
-    EraseU32Vec((u32**)&m38);
+    EraseU32Vec((u32**)&mTargetKeys.mpBegin);
     AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
     ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
     AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
@@ -1059,51 +1035,51 @@ void cTargetList::Update()
             continue;
 
         u32 key = *(u32*)((char*)c + 0x24);
-        u32* it = (u32*)LowerBoundU32(m38, m3c, &key, m4c);
-        if (it == m3c || key < *it) {
-            if (m3c == m40) {
-                ((void (__thiscall*)(void*,void*,const u32*))0x005481d0)(&m38, it, &key);
+        u32* it = (u32*)LowerBoundU32(mTargetKeys.mpBegin, mTargetKeys.mpEnd, &key, m4c);
+        if (it == mTargetKeys.mpEnd || key < *it) {
+            if (mTargetKeys.mpEnd == mTargetKeys.mpCapacity) {
+                ((void (__thiscall*)(void*,void*,const u32*))0x005481d0)(&mTargetKeys.mpBegin, it, &key);
             } else {
-                *m3c = key;
-                m3c = m3c + 1;
+                *mTargetKeys.mpEnd = key;
+                mTargetKeys.mpEnd = mTargetKeys.mpEnd + 1;
             }
             AutoRef tmp(c);
-            if (m6c == m70)
-                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&m68, m6c, &tmp.mp);
+            if (mTargets.mpEnd == mTargets.mpCapacity)
+                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mTargets.mpBegin, mTargets.mpEnd, &tmp.mp);
             else {
-                *m6c = c;
+                *mTargets.mpEnd = c;
                 RefAddRef(c);
-                m6c = m6c + 1;
+                mTargets.mpEnd = mTargets.mpEnd + 1;
             }
         } else {
             AutoRef tmp(c);
-            if (m6c == m70)
-                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&m68, m6c, &tmp.mp);
+            if (mTargets.mpEnd == mTargets.mpCapacity)
+                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mTargets.mpBegin, mTargets.mpEnd, &tmp.mp);
             else {
-                *m6c = c;
+                *mTargets.mpEnd = c;
                 RefAddRef(c);
-                m6c = m6c + 1;
+                mTargets.mpEnd = mTargets.mpEnd + 1;
             }
         }
 
-        u32* it2 = (u32*)LowerBoundU32(m50, m54, &key, m64);
-        if (!(it2 == m54 || key < *it2)) {
-            if (it2 == m54) {
+        u32* it2 = (u32*)LowerBoundU32(mOtherKeys.mpBegin, mOtherKeys.mpEnd, &key, m64);
+        if (!(it2 == mOtherKeys.mpEnd || key < *it2)) {
+            if (it2 == mOtherKeys.mpEnd) {
                 void* pair[2];
-                ((void (__thiscall*)(void*,void*,const u32*))0x00554020)(&m50, pair, &key);
+                ((void (__thiscall*)(void*,void*,const u32*))0x00554020)(&mOtherKeys.mpBegin, pair, &key);
                 AutoRef tmp(c);
-                if (m284 == m288)
-                    ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&m280, m284, &tmp.mp);
+                if (mOtherTargets.mpEnd == mOtherTargets.mpCapacity)
+                    ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mOtherTargets.mpBegin, mOtherTargets.mpEnd, &tmp.mp);
                 else {
-                    *m284 = c;
+                    *mOtherTargets.mpEnd = c;
                     RefAddRef(c);
-                    m284 = m284 + 1;
+                    mOtherTargets.mpEnd = mOtherTargets.mpEnd + 1;
                 }
             }
         }
     }
 
     Vec3_s00c7_d120 pos = ((Vec3_s00c7_d120* (__thiscall*)(void*))((*(void***)sel)[0x2c / 4]))(sel)[0];
-    SortVecImpl((void**)m68, (void**)m6c, pos);
-    SortVecImpl((void**)m280, (void**)m284, pos);
+    SortVecImpl((void**)mTargets.mpBegin, (void**)mTargets.mpEnd, pos);
+    SortVecImpl((void**)mOtherTargets.mpBegin, (void**)mOtherTargets.mpEnd, pos);
 }

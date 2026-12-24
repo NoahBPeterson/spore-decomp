@@ -18,6 +18,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/CompiledState.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 namespace rw { namespace graphics { class Raster; } }
@@ -35,9 +36,10 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s00fac5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace s00fb2ac0 { struct FaceQuad { void remove(int); }; }
 struct FaceQuad {
     void AddDecal(void* pOwner);                // 0x00fb4a50
-    void RemoveDecal(void* pOwner);             // 0x00fb3660
+    __forceinline void remove(int pOwner) { ((s00fb2ac0::FaceQuad*)this)->remove(pOwner); }   // 0x00fb3660
 };
 struct QuadMesh {
     char pad[0x118];
@@ -79,7 +81,7 @@ public:
 }
 namespace rw {
 namespace graphics {
-class VertexBuffer_s00fa_e800 {
+}} using namespace ::rw::graphics; class VertexBufferRaw {
 public:
     VertexDescriptor_s00fa_e800* m_desc;             // +0x00
     void*             m_d3dVB;            // +0x04
@@ -91,14 +93,14 @@ public:
     unsigned short    m_pad0;             // +0x16
     void*             m_disposableBuffer; // +0x18
 
-    void* D3D9Lock(unsigned int usage, unsigned int size1, unsigned int size2); // 0x011f3620
-    VertexBuffer_s00fa_e800* Unlock();                                                     // 0x011f36a0
-};
+    unsigned int D3D9Lock(unsigned int usage, unsigned int size1, unsigned int size2); // 0x011f3620
+    VertexBufferRaw* Unlock();                                                     // 0x011f36a0
+}; namespace rw { namespace graphics { using ::VertexBufferRaw;
 }
 }
 namespace rw {
 namespace graphics {
-class IndexBuffer_s00fa_e800 {
+}} class IBuf {
 public:
     struct Locked { void* mpData; unsigned int mField4; unsigned int mField8; };
 
@@ -110,9 +112,11 @@ public:
     unsigned int  m_primType;         // +0x14
     void*         m_disposableBuffer; // +0x18
 
-    IndexBuffer_s00fa_e800* Lock(unsigned int count, Locked& out);  // 0x011f4f20
-    IndexBuffer_s00fa_e800* Unlock(Locked& out);                    // 0x011f4fd0
-};
+    unsigned int Lock(unsigned int flags, void* out);   // 0x011f4f20
+    void* Unlock(void** data);                          // 0x011f4fd0
+    __forceinline void D3D9Lock(unsigned int count, Locked& out) { Lock(count, &out); }
+    __forceinline void Unlock(Locked& out) { Unlock(&out.mpData); }
+}; namespace rw { namespace graphics { using ::IBuf;
 }
 }
 namespace rw {
@@ -121,18 +125,19 @@ class Mesh_s00fa_e800 {
 public:
     unsigned int  m_instancedSize;    // +0x00
     unsigned int  m_primTypeCache;    // +0x04
-    IndexBuffer_s00fa_e800*  m_indexBuffer;      // +0x08
+    IBuf*  m_indexBuffer;      // +0x08
     unsigned int  m_primCount;        // +0x0c
     unsigned int  m_numVertexBuffers; // +0x10
     unsigned int  m_start;            // +0x14
     unsigned int  m_numIndices;       // +0x18
     unsigned int  m_minVertex;        // +0x1c
     unsigned int  m_vertexRange;      // +0x20
-    VertexBuffer_s00fa_e800* m_vertexBuffer[1];  // +0x24
+    VertexBufferRaw* m_vertexBuffer[1];  // +0x24
 
-    void SetVertexBuffer(unsigned int index, VertexBuffer_s00fa_e800* vb); // 0x011f9670
-    void SetIndexBuffer(IndexBuffer_s00fa_e800* ib);                       // 0x011f96e0
-    void SetNumIndices(unsigned int n);                         // 0x011f96b0
+    void SetVertexBuffer(unsigned int index, VertexBufferRaw* vb); // 0x011f9670
+    void SetVertexRange(unsigned int mn, unsigned int range) { m_minVertex = mn; m_vertexRange = range; }
+    void SetIndexBuffer(IBuf* ib);                       // 0x011f96e0
+    __forceinline void SetNumIndices(unsigned int n) { ((rw::graphics::Mesh*)this)->SetNumIndices(n); }   // 0x011f96b0
     void D3D9RecalculatePrimCount();                            // 0x011f9710
 };
 }
@@ -147,13 +152,13 @@ struct RectT_s00fa_e800 {
 };  // namespace EA
 }
 namespace SP {
-using rw::graphics::IndexBuffer_s00fa_e800;
+using rw::graphics::IBuf;
 }
 namespace SP {
 using rw::graphics::Mesh_s00fa_e800;
 }
 namespace SP {
-using rw::graphics::VertexBuffer_s00fa_e800;
+using rw::graphics::VertexBufferRaw;
 }
 namespace SP {
 struct cSPVector2 { float x; float y; };
@@ -189,11 +194,11 @@ public:
 };
 }
 namespace SP {
-class cTerrainSphereQuad_s00fa_e800 {
+class cTerrainSphereQuad_s00fa_a5c0 {
 public:
     cTerrainSphere_s00fa_e800*     mSphere;             // +0x00
-    cTerrainSphereQuad_s00fa_e800* mParent;             // +0x04
-    cTerrainSphereQuad_s00fa_e800* mChildren[4];        // +0x08
+    cTerrainSphereQuad_s00fa_a5c0* mParent;             // +0x04
+    cTerrainSphereQuad_s00fa_a5c0* mChildren[4];        // +0x08
     int                 mChunkRes;           // +0x18
     int                 mFace;               // +0x1c
     cSPVector2          mFaceMin;            // +0x20
@@ -209,7 +214,7 @@ public:
     bool                mDirtyVertices;      // +0x90
     bool                mDirtyIndices;       // +0x91
     unsigned char       mPad92[0x02];
-    VertexBuffer_s00fa_e800**      mAtmoVertexBuffer;   // +0x94
+    VertexBufferRaw**      mAtmoVertexBuffer;   // +0x94
     unsigned char       mPad98[0xd8];
     unsigned int*       mAboveBelowMap;      // +0x170
     int                 mAboveBelowMapSize;  // +0x174
@@ -223,20 +228,20 @@ public:
 }
 namespace SP {
 struct TerrainMeshSlot {
-    VertexBuffer_s00fa_e800*    mpVertexBuffer;  // +0x00
-    IndexBuffer_s00fa_e800*     mpIndexBuffer;   // +0x04
+    VertexBufferRaw*    mpVertexBuffer;  // +0x00
+    IBuf*     mpIndexBuffer;   // +0x04
     TerrainMeshSlot* mpNext;          // +0x08
     TerrainMeshSlot* mpPrev;          // +0x0c
 };
 }
 namespace SP {
-struct cTerrainMeshListHolder {
+struct cQuadBuffersPool {
     TerrainMeshSlot* mpHeadA;  // +0x00  (&gTerrainMeshSlots[0])
     TerrainMeshSlot* mpHeadB;  // +0x04  (&gTerrainMeshSlots[0xBFF])
     int              mField8;  // +0x08
     int              mFieldC;  // +0x0c
 
-    cTerrainMeshListHolder();            // 0x00faed90
+    cQuadBuffersPool();            // 0x00faed90
     void Create(void* device, int res);  // 0x00faeda0
     void Destroy();                      // 0x00faeec0
 };
@@ -257,10 +262,10 @@ namespace SP {
 extern TerrainMeshSlot gTerrainMeshSlots[0xC00];  // 0x016ca640
 }
 namespace SP {
-IndexBuffer_s00fa_e800* gTerrainAtmosphereIB = 0;        // 0x016d6640
+IBuf* gTerrainAtmosphereIB = 0;        // 0x016d6640
 }
 namespace SP {
-VertexBuffer_s00fa_e800* gTerrainAtmosphereVB = 0;        // 0x016d6644
+VertexBufferRaw* gTerrainAtmosphereVB = 0;        // 0x016d6644
 }
 namespace SP {
 Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
@@ -268,11 +273,11 @@ Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
 namespace SP {
 }
 namespace SP {
-extern "C" VertexBuffer_s00fa_e800* FUN_00762b70(void* device, unsigned int numVertices,
+extern "C" VertexBufferRaw* FUN_00762b70(void* device, unsigned int numVertices,
                                  unsigned int a, unsigned int b) throw(...);  // 0x00762b70
 }
 namespace SP {
-extern "C" IndexBuffer_s00fa_e800* FUN_00762c60(void* desc, unsigned int numIndices,
+extern "C" IBuf* FUN_00762c60(void* desc, unsigned int numIndices,
                                unsigned int maxIndex, unsigned int a,
                                unsigned int b, unsigned int c) throw(...);    // 0x00762c60
 }
@@ -284,7 +289,7 @@ namespace SP {
 void MapCubeFaceUV(int* face, float* u, float* v, int a, int b, int c);
 }
 namespace SP {
-void __stdcall SetupTerrainMesh(VertexBuffer_s00fa_e800* vb, IndexBuffer_s00fa_e800* ib,
+void __stdcall SetupTerrainMesh(VertexBufferRaw* vb, IBuf* ib,
                                 unsigned int start, unsigned int numIndices);
 }
 namespace SP {
@@ -300,28 +305,29 @@ int g_lastFace = -1;                          // 0x015b1538
 int g_lastKey = -1;                           // 0x015b153c
 namespace rw {
 namespace graphics {
-class CompiledState_s00fa_f4e0
-{
+}
+}
+namespace rw { namespace graphics { class EmbeddedState_s00fc_2080; } }
+class RasterState {   // the methods are defined in SPTerrain/_at_00fc0000.cpp
 public:
-    void Dispatch();                                    // 0x011ee580
+    void Assign(rw::graphics::EmbeddedState_s00fc_2080* state, unsigned int stage, unsigned int value);   // 0x00fc27e0
 };
-}
-}
 namespace rw {
 namespace graphics {
 class RasterState
 {
 public:
-    void Assign(CompiledState_s00fa_f4e0* state, int index, int value);   // 0x00fc27e0
-    CompiledState_s00fa_f4e0* mpState;     // +0x00
+    __forceinline void Assign(rw::graphics::CompiledState* state, int index, int value) {   // 0x00fc27e0
+        ((::RasterState*)this)->Assign((rw::graphics::EmbeddedState_s00fc_2080*)state, index, value);
+    }
+    rw::graphics::CompiledState* mpState;     // +0x00
     int            mIndex;      // +0x04
     int            mValue;      // +0x08
     int            mCached;     // +0x0c
 };
 }
 }
-using rw::graphics::CompiledState_s00fa_f4e0;
-using rw::graphics::RasterState;
+using rw::graphics::CompiledState;
 struct cRibbonFaceVertex           // 0x14
 {
     Vector2 mPos;               // +0x00
@@ -356,6 +362,7 @@ public:
     int  mFirst;                    // +0x00
 };
 extern cTextureInstance* g_pTextureInstance;    // 0x016c9f58
+struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); unsigned int GetQuadKeyC(int); };   // SPTerrain/SPTerrainSphere.cpp
 class cTerrainSphere
 {
 public:
@@ -365,9 +372,9 @@ public:
     virtual void* GetMapSet();      // +0x0c
     virtual void* GetInfo();        // +0x10
 
-    int GetQuadKeyA(int face);      // 0x00f98260
-    int GetQuadKeyB(int face);      // 0x00f98270
-    int GetQuadKeyC(int face);      // 0x00f98280
+    __forceinline int GetQuadKeyA(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyA(face); }   // 0x00f98260
+    __forceinline int GetQuadKeyB(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyB(face); }   // 0x00f98270
+    __forceinline int GetQuadKeyC(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyC(face); }   // 0x00f98280
     int GetKeyD(int face);          // 0x00f96910
     int GetKeyE();                  // 0x00f96a00
 };
@@ -384,7 +391,7 @@ public:
     int             mAboveBelowStride;  // +0x178
 
     void FUN_00faf890();                                        // 0x00faf890
-    void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
+    void FUN_00faf4e0(int key, rw::graphics::RasterState* states, int flag);  // 0x00faf4e0
 };
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
 extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
@@ -399,7 +406,7 @@ void DecalHost::DetachDecal()
 {
     for (int i = 0; i < 6; ++i) {
         if (mpMesh->mFaces[i])
-            mpMesh->mFaces[i]->RemoveDecal(this);
+            mpMesh->mFaces[i]->remove((int)this);
     }
     mFlags &= ~0x10u;
 }
@@ -469,7 +476,7 @@ extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* p
 }
 
 // @ 0x00faed90
-SP::cTerrainMeshListHolder::cTerrainMeshListHolder()
+SP::cQuadBuffersPool::cQuadBuffersPool()
 {
     mpHeadA = 0;
     mpHeadB = 0;
@@ -478,7 +485,7 @@ SP::cTerrainMeshListHolder::cTerrainMeshListHolder()
 }
 
 // @ 0x00faeda0
-void SP::cTerrainMeshListHolder::Create(void* device, int res)
+void SP::cQuadBuffersPool::Create(void* device, int res)
 {
     const int numIndices = (res + 2) * (res + 2) * 6;
     const int numVertices = (res + 3) * (res + 3);
@@ -508,12 +515,12 @@ void SP::cTerrainMeshListHolder::Create(void* device, int res)
 }
 
 // @ 0x00faeec0
-void SP::cTerrainMeshListHolder::Destroy()
+void SP::cQuadBuffersPool::Destroy()
 {
-    IndexBuffer_s00fa_e800** pp = &SP::gTerrainMeshSlots[0].mpIndexBuffer;
+    IBuf** pp = &SP::gTerrainMeshSlots[0].mpIndexBuffer;
     do {
         if (pp[-1])
-            DestroyVertexBufferEntry((VertexBuffer_s00fa_e800*)pp[-1]);
+            DestroyVertexBufferEntry((VertexBufferRaw*)pp[-1]);
         pp[-1] = 0;
         if (*pp)
             DestroyIndexBufferEntry(*pp);
@@ -528,15 +535,12 @@ void SP::cTerrainMeshListHolder::Destroy()
 }
 
 // @ 0x00faef10
-void __stdcall SP::SetupTerrainMesh(VertexBuffer_s00fa_e800* vb, IndexBuffer_s00fa_e800* ib, unsigned int start, unsigned int numIndices)
+void __stdcall SP::SetupTerrainMesh(VertexBufferRaw* vb, IBuf* ib, unsigned int start, unsigned int numIndices)
 {
     SP::gTerrainAtmosphereMesh->SetIndexBuffer(ib);
-    Mesh_s00fa_e800* mesh = SP::gTerrainAtmosphereMesh;
-    unsigned int numVertices = vb->m_numVertices;
-    mesh->m_minVertex = 0;
-    mesh->m_vertexRange = numVertices;
+    SP::gTerrainAtmosphereMesh->SetVertexRange(0, vb->m_numVertices);
     SP::gTerrainAtmosphereMesh->SetVertexBuffer(0, vb);
-    SP::gTerrainAtmosphereMesh->SetVertexBuffer(1, (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceC);
+    SP::gTerrainAtmosphereMesh->SetVertexBuffer(1, (VertexBufferRaw*)SP::gTerrainDeviceC);
     SP::gTerrainAtmosphereMesh->SetNumIndices(numIndices);
     SP::gTerrainAtmosphereMesh->m_start = start;
     SP::gTerrainAtmosphereMesh->D3D9RecalculatePrimCount();
@@ -549,12 +553,12 @@ void SP::InitTerrainAtmosphereMesh()
 
     SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)CreateMesh(2);
 
-    VertexBuffer_s00fa_e800* secondVB = (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceB;
+    VertexBufferRaw* secondVB = (VertexBufferRaw*)SP::gTerrainDeviceB;
     SP::gTerrainAtmosphereVB = FUN_00762b70(SP::gTerrainDeviceA, 3, 0, 0);
     SP::gTerrainAtmosphereIB = FUN_00762c60(&SP::gIndexBufferDesc, 1, 3, 8, 4, 0);
 
-    IndexBuffer_s00fa_e800::Locked locked;
-    SP::gTerrainAtmosphereIB->Lock(2, locked);
+    IBuf::Locked locked;
+    SP::gTerrainAtmosphereIB->D3D9Lock(2, locked);
     unsigned short* indices = (unsigned short*)locked.mpData;
     indices[0] = 0;
     indices[1] = 1;
@@ -583,7 +587,7 @@ void SP::InitTerrainAtmosphereMesh()
 }
 
 // @ 0x00faf070
-void SP::cTerrainSphereQuad_s00fa_e800::ClearAboveBelowRange(int row, int col, int res)
+void SP::cTerrainSphereQuad_s00fa_a5c0::ClearAboveBelowRange(int row, int col, int res)
 {
     int i = col * res + 1;
     int end = i + res;
@@ -610,34 +614,42 @@ void* SP::ShiftTerrainRecords(void* srcBegin, void* srcEnd, void* dstEnd)
     return dstEnd;
 }
 
+namespace SP {
+struct QuadPoint_faf140 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf140() {}
+    __forceinline QuadPoint_faf140(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf140 operator+(const QuadPoint_faf140& a, const QuadPoint_faf140& b) { return QuadPoint_faf140(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf140 operator*(const QuadPoint_faf140& a, float s) { return QuadPoint_faf140(a.x * s, a.y * s); }
+}
 // @ 0x00faf140
-void SP::cTerrainSphereQuad_s00fa_e800::MarkVerticesDirty(int face, const float* box)
+void SP::cTerrainSphereQuad_s00fa_a5c0::MarkVerticesDirty(int face, const float* box)
 {
     if (face != mFace)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
-
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    const QuadPoint_faf140 c = (*(const QuadPoint_faf140*)&mFaceMin + *(const QuadPoint_faf140*)&mFaceMax) * 0.5f;
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkVerticesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkVerticesDirty(face, box);
     }
     mDirtyVertices = true;
 }
 
 // @ 0x00faf220
-bool SP::cTerrainSphereQuad_s00fa_e800::BuildAtmosphereVertices()
+bool SP::cTerrainSphereQuad_s00fa_a5c0::BuildAtmosphereVertices()
 {
-    VertexBuffer_s00fa_e800* vb = *mAtmoVertexBuffer;
+    VertexBufferRaw* vb = *mAtmoVertexBuffer;
     unsigned char stride = vb->m_desc->m_stride;
 
     unsigned int* data = (unsigned int*)vb->D3D9Lock(
@@ -687,34 +699,43 @@ bool SP::cTerrainSphereQuad_s00fa_e800::BuildAtmosphereVertices()
     return true;
 }
 
+namespace SP {
+struct QuadPoint_faf400 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf400() {}
+    __forceinline QuadPoint_faf400(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf400 operator+(const QuadPoint_faf400& a, const QuadPoint_faf400& b) { return QuadPoint_faf400(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf400 operator*(const QuadPoint_faf400& a, float s) { return QuadPoint_faf400(a.x * s, a.y * s); }
+}
 // @ 0x00faf400
-void SP::cTerrainSphereQuad_s00fa_e800::MarkIndicesDirty(int face, const float* box)
+void SP::cTerrainSphereQuad_s00fa_a5c0::MarkIndicesDirty(int face, const float* box)
 {
     if (face != mFace)
         return;
     if (mAtmoSkip != 0)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
+    const QuadPoint_faf400 c = (*(const QuadPoint_faf400*)&mFaceMin + *(const QuadPoint_faf400*)&mFaceMax) * 0.5f;
 
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkIndicesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkIndicesDirty(face, box);
     }
     mDirtyIndices = true;
 }
 
 // @ 0x00faf4e0
-void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
+void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states, int flag)
 {
     if (g_lastFace == key && mFace == g_lastKey && flag == 0)
         return;
@@ -726,7 +747,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
-    CompiledState_s00fa_f4e0* pState = *(CompiledState_s00fa_f4e0**)(entry + 4);
+    rw::graphics::CompiledState* pState = *(rw::graphics::CompiledState**)(entry + 4);
     if (pState == 0)
         return;
 
@@ -832,8 +853,8 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
     if (count < 3)
         return 0;
 
-    bool bVar3 = true;
-    bool bVar2 = true;
+    bool keepSecond = true;
+    bool useFirst = true;
     for (cRibbonFaceVertex* p = begin; p != end; p++)
     {
         float y = p->mPos.y;
@@ -841,25 +862,25 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
         {
             if (v + 1.52587890625e-05f < y)
             {
-                bVar3 = false;
-                bVar2 = false;
+                keepSecond = false;
+                useFirst = false;
             }
         }
         else
         {
-            bVar3 = true;
-            bVar2 = true;
+            keepSecond = true;
+            useFirst = true;
         }
     }
 
-    char cVar8 = 0;
-    char local_19 = 0;
+    char found = 0;
+    char foundValue = 0;
     cRibbonFaceVertex* prev = end - 1;
     for (cRibbonFaceVertex* cur = begin; cur != end; cur++)
     {
         float y = cur->mPos.y;
         bool hit;
-        if (bVar2)
+        if (useFirst)
             hit = (v + 1.0e-08f < y);
         else
             hit = (y < v - 1.0e-08f);
@@ -876,16 +897,16 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
             float f12 = cur->mTC.x * f9 + prev->mTC.x * f10;
             float f13 = cur->mTC.y * f9 + prev->mTC.y * f10;
             float f9b = prev->mAlpha * f10 + cur->mAlpha * f9;
-            if (cVar8 == 0 || f11 < pOut1[0])
+            if (found == 0 || f11 < pOut1[0])
             {
                 pOut1[0] = f11;
                 pOut1[1] = f14;
                 pOut1[2] = f12;
                 pOut1[3] = f13;
                 pOut1[4] = f9b;
-                cVar8 = local_19;
+                found = foundValue;
             }
-            if (cVar8 == 0 || (pOut2[0] <= f11 && f11 != pOut2[0]))
+            if (found == 0 || (pOut2[0] <= f11 && f11 != pOut2[0]))
             {
                 pOut2[0] = f11;
                 pOut2[1] = f14;
@@ -893,14 +914,14 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
                 pOut2[3] = f13;
                 pOut2[4] = f9b;
             }
-            bVar2 = !bVar3;
-            cVar8 = 1;
-            local_19 = 1;
-            bVar3 = bVar2;
+            useFirst = !keepSecond;
+            found = 1;
+            foundValue = 1;
+            keepSecond = useFirst;
         }
         prev = cur;
     }
-    return cVar8;
+    return found;
 }
 
 // @ 0x00fafb50
@@ -961,20 +982,27 @@ void SP::cRibbonFacePoly::ComputeBounds()
 // @ 0x00faff10
 void SP::cRibbonFacePoly::BuildPatch()
 {
-    float local_c = FLT_MAX;
-    float local_8 = -1.0f;
+    float lowest = FLT_MAX;
+    float highest = -1.0f;
     int count = (int)(mpEnd - mpBegin);
 
     for (int i = 0; i < count; i++)
     {
-        local_c = Min(local_c, mpBegin[i].mPos.y);
-        local_8 = Max(local_8, mpBegin[i].mPos.y);
+        lowest = Min(lowest, mpBegin[i].mPos.y);
+        highest = Max(highest, mpBegin[i].mPos.y);
     }
 
-    float range = local_8 - local_c;
-    FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + local_c);
-    FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + local_c);
+    float range = highest - lowest;
+    FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + lowest);
+    FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + lowest);
 }
 
 // globals this file uses, with the values the game starts with
 namespace SP { TerrainMeshSlot gTerrainMeshSlots[3072]; }  // 0x016ca640
+
+// Globals this file owns
+cTextureInstance* g_pTextureInstance;   // 0x016c9f58
+namespace SP {
+void* gTerrainDeviceB;   // 0x016c9e6c
+void* gTerrainDeviceA;   // 0x016c9e74
+}

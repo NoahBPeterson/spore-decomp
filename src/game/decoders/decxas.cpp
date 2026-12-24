@@ -102,19 +102,25 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
+}}} struct CMpegBase_s01148050 { void SetBuffer(unsigned char* p); };
+class HELPER_CMpegLayer3B_s0115c360 {
+public:
+    int InitFrame(void* p, int flag);
+    int DecodeFrame(int* outPtrs);
+};
 class EALayer3DecCore {
 public:
-    void Feed(unsigned char* p, int flag);   // 0x0115cc60
-    void SetBuffer(unsigned char* p);         // 0x01148a00
-    int  Decode(int* outPtrs);                // 0x0115ccb0
-};
+    int InitFrame(void *p, int flag) { return ((HELPER_CMpegLayer3B_s0115c360*)this)->InitFrame(p, flag); }
+    void SetBuffer(unsigned char* p) { ((CMpegBase_s01148050*)this)->SetBuffer(p); }
+    int  DecodeFrame(int* outPtrs) { return ((HELPER_CMpegLayer3B_s0115c360*)this)->DecodeFrame(outPtrs); }
+}; namespace rw { namespace audio { namespace core { using ::EALayer3DecCore;
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-struct EALayer3FrameHdr {
+}}} struct EALayer3FrameHdr {
     int field00;      // +0x00
     int headerSize;   // +0x04  bytes of header to skip (2 or 6)
     int field08;      // +0x08
@@ -125,7 +131,7 @@ struct EALayer3FrameHdr {
     int field1C;      // +0x1c  framing mode
 
     unsigned int Parse(const unsigned char* p);  // 0x0115b470
-};
+}; namespace rw { namespace audio { namespace core { using ::EALayer3FrameHdr;
 }
 }
 }
@@ -268,10 +274,10 @@ int Decoder::GetCurrentRequestDesc(char* param_2, int* param_3, int param_4, uns
     }
     if (pcVar2 != 0) {
         if (self->mNewFeed != 0)
-            core->Feed((unsigned char*)pcVar2, 0);
+            core->InitFrame((unsigned char*)pcVar2, 0);
         else
             core->SetBuffer((unsigned char*)pcVar2);
-        if (core->Decode(param_3) < 0) {
+        if (core->DecodeFrame(param_3) < 0) {
             i = 0;
             if (nChans > 0) {
                 do {

@@ -23,10 +23,10 @@ typedef unsigned char  u8;
 struct T2K_Stream
 {
 	u8*  block;        // +0x000
-	int  readFn;       // +0x004
+	int  (__cdecl* readFn)(u8* clientData, u8* out, u32 pos, u32 count);   // +0x004
 	u8*  clientData;   // +0x008
 	u8   tmp;          // +0x00c
-	u8   pad[0x20c - 0x0d];
+	u8   pad[0x214 - 0x0d];
 	u32  size;         // +0x214
 	u32  offset;       // +0x218
 	u32  pos;          // +0x21c
@@ -58,26 +58,25 @@ struct T2K_Metrics
 };
 __forceinline u8 ReadByte(T2K_Stream* s)
 {
-	if (s->block == 0) {
-		u32 pos = s->pos;
-		s->pos = pos + 1;
-		int r = ((int(__cdecl*)(u8*, u8*, u32, u32))s->readFn)(s->clientData, &s->tmp, pos, 1);
-		if (r < 0) {
-			tsi_Error((tsiMemObject*)s->error, 0x2728);
-			return 0;
+	int value;
+	if (s->block != 0) {
+		if (s->readFn != 0) {
+			if (s->pos - s->offset + 1 > s->size)
+				PrimeT2KInputStream(s);
+			value = s->block[s->pos++ - s->offset];
+		} else {
+			value = s->block[s->pos++];
 		}
-		return s->tmp;
+	} else {
+		u8* p = &s->tmp;
+		if (s->readFn(s->clientData, p, s->pos++, 1) < 0) {
+			tsi_Error((tsiMemObject*)s->error, 0x2728);
+			value = 0;
+		} else {
+			value = *p;
+		}
 	}
-	if (s->readFn == 0) {
-		u8 b = s->block[s->pos];
-		s->pos = s->pos + 1;
-		return b;
-	}
-	if (s->size < (s->pos - s->offset) + 1)
-		PrimeT2KInputStream(s);
-	u8 b = s->block[(s->pos - s->offset)];
-	s->pos = s->pos + 1;
-	return b;
+	return (u8)value;
 }
 // ---- items of slice s008c4030 end
 
@@ -197,7 +196,6 @@ struct indexSubTable5            // index format 5, size 0x24
     u16* glyphArray;             // +0x20
 };
 namespace retail {
-    int FindBitmapSizeTable(void* self, int xy, void* subtable, void* out); // 0x008c4dc0
 }
 __forceinline int ScaleMetric(int value, int num, int den)
 {
@@ -353,7 +351,7 @@ void Delete_blocClass(int* p)
 }
 
 // @ 0x008c4030
-EBSC* FUN_008c4030(void* mem, T2K_Stream* s)
+extern "C" EBSC* New_ebscClass(void* mem, T2K_Stream* s)
 {
 	int tag = ReadInt32(s);
 	if ((u32)(tag - 0x20000) > 0xffff)
@@ -382,7 +380,7 @@ EBSC* FUN_008c4030(void* mem, T2K_Stream* s)
 }
 
 // @ 0x008c44d0
-void ReadBigMetrics(T2K_Stream* s, T2K_Metrics* m)
+static void ReadBigMetrics(T2K_Stream* s, T2K_Metrics* m)
 {
 	m->height   = ReadByte(s);
 	m->width    = ReadByte(s);
@@ -395,13 +393,16 @@ void ReadBigMetrics(T2K_Stream* s, T2K_Metrics* m)
 }
 
 // @ 0x008c4a00
-void ReadSmallMetrics(T2K_Stream* s, T2K_Metrics* m)
+static void ReadSmallMetrics(T2K_Stream* s, T2K_Metrics* m)
 {
 	m->height   = ReadByte(s);
 	m->width    = ReadByte(s);
 	m->bearingX = (signed char)ReadByte(s);
 	m->bearingY = (signed char)ReadByte(s);
 	m->advance  = ReadByte(s);
+	m->italicX  = m->bearingX;
+	m->italicY  = m->bearingY;
+	m->flags    = m->advance;
 }
 
 // @ 0x008c4d50
@@ -428,7 +429,7 @@ static int FintBestSubstitute(blocClass* self, u16 x, u16 y)
 }
 
 // @ 0x008c4dc0
-int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
+__declspec(noinline) int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
 {
 	char* self = (char*)selfv;
 	int   x = (u16)xy;
@@ -511,7 +512,7 @@ int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
 void GetFontWideSbitMetrics(void* self, void* subtable, int yppem, int xppem, FontWideMetrics* hor, FontWideMetrics* ver)
 {
     SbitSizeQuery siz;
-    bitmapSizeTable* t = (bitmapSizeTable*)retail::FindBitmapSizeTable(self, xppem, subtable, &siz);
+    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, &siz);
     if (t == 0) {
         hor->valid = 0;
         ver->valid = 0;
@@ -572,7 +573,7 @@ void GetFontWideSbitMetrics(void* self, void* subtable, int yppem, int xppem, Fo
 // @ 0x008c5320
 int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, void* unused, SbitGlyphRecord* info, int xppem)
 {
-    bitmapSizeTable* t = (bitmapSizeTable*)retail::FindBitmapSizeTable(self, xppem, subtable, info);
+    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, info);
 
     u32 data = 0;
     u16 imageFormat = 0;

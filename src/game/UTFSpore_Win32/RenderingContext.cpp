@@ -128,9 +128,14 @@ struct RectSetExt : RectTree {
 };
 }
 }
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* p);   // 0x00921580
 namespace EA {
 namespace Text {
-RectNode* RBTreeIncrement(RectNode* p);   // 0x00921580
+__forceinline RectNode* RBTreeIncrement(RectNode* p)
+{
+    return reinterpret_cast<RectNode*>(::RBTreeIncrement(reinterpret_cast<RBNode*>(p)));
+}
 }
 }
 namespace EA {
@@ -151,17 +156,17 @@ struct TripleFloat {
 }
 namespace EA {
 namespace Text {
-class Typesetter_s008e_ebb0 : public TripleFloat {
+}} class Typesetter_s0089cf10 : public TripleFloat {
 public:
     char mState[0x524];
-    Typesetter_s008e_ebb0(int a);                                   // 0x0089d820
-    unsigned GetLineType();                             // 0x0089cf10
+    Typesetter_s0089cf10(int a);                                   // 0x0089d820
+    int ProcessLine();                             // 0x0089cf10
     void NextLine(int a);                                // 0x0089c5d0
     void Reset(int a);                                   // 0x0089cdf0
     void SetRunStyle(int a);                             // 0x0089b360
     void AddTextRun(const wchar_t* s, unsigned n);       // 0x0089b1e0
     void AddLineBreak(const wchar_t* s, unsigned n, int a, int b);   // 0x0089b250
-};
+}; namespace EA { namespace Text { using ::Typesetter_s0089cf10;
 }
 }
 namespace EA {
@@ -204,11 +209,13 @@ class RenderingContext;
 }
 }
 namespace EA {
+template <class T> class RectT_s008e_6340;
+typedef RectT_s008e_6340<float> PenRect;       // the rectangle type of Background.cpp
 namespace XHTML {
 namespace Layout {
 class Background { public:
     char pad[0x44];
-    void Draw(RenderingContext* ctx, const float* pen, const float* rect);   // 0x008e6710
+    bool Draw(RenderingContext& ctx, const PenRect& pen, const PenRect& rect);   // 0x008e6710
 };
 }
 }
@@ -235,7 +242,7 @@ class InlineItem { public:
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct ContextRectF { float mfOffsetX, mfOffsetY, mfWidth, mfHeight; };
+struct FloatRectArg { float mfOffsetX, mfOffsetY, mfWidth, mfHeight; };
 }
 }
 }
@@ -247,7 +254,7 @@ class RenderingContext { public:
     EA::Text::Typesetter mTypesetter;      // +4  (0x530 bytes)
     union {
         struct { float mfOffsetX, mfOffsetY, mfWidth, mfHeight; };   // +0x534
-        ContextRectF mRect;
+        FloatRectArg mRect;
     };
     float mPen[4];                         // +0x544 (pen origin passed to Background::Draw)
     float mfLineHeight;                    // +0x554
@@ -263,8 +270,8 @@ class RenderingContext { public:
     // 16-byte context rectangle covering +0x534..+0x543
 
     void DrawTextLine(EA::Text::LineLayout* pLine);   // 0x008eeee0
-    void SetContextRect(const ContextRectF* r);      // 0x008eed80
-    void SetContextRectRelative(ContextRectF r);   // 0x008eedb0
+    void SetContextRect(const FloatRectArg* r);      // 0x008eed80
+    void SetContextRectRelative(FloatRectArg r);   // 0x008eedb0
     void PlaceFloat(InlineItem* item);               // 0x008eee30
     void DrawQuadSet2(const float* p1, void* v1, const float* p2, void* v2,
                       const float* p3, void* v3, const float* p4, void* v4);  // 0x008eebb0
@@ -529,7 +536,7 @@ static inline void Offset3_008eeac0(EA::XHTML::Layout::RenderingContext_s008e_dc
 static inline int Intersects3_008eeac0(const EA::XHTML::Layout::RenderingContext_s008e_dc30::F1_008eeac0& a,
                                        const float* v,
                                        const EA::XHTML::Layout::RenderingContext_s008e_dc30::F2_008eeac0& cd,
-                                       const EA::XHTML::Layout::ContextRectF& clip)
+                                       const EA::XHTML::Layout::FloatRectArg& clip)
 {
     if (cd.c > clip.mfOffsetX && clip.mfWidth > a.v && v[1] > clip.mfOffsetY && clip.mfHeight > v[0])
         return 1;
@@ -544,7 +551,7 @@ int EA::XHTML::Layout::RenderingContext_s008e_dc30::TestRect(F1_008eeac0 a, floa
     v[0] = b + dy;
     Offset3_008eeac0(a, cd, dx, dy);
     v[1] = cd.d;
-    return Intersects3_008eeac0(a, v, cd, *(const EA::XHTML::Layout::ContextRectF*)&mX544);
+    return Intersects3_008eeac0(a, v, cd, *(const EA::XHTML::Layout::FloatRectArg*)&mX544);
 }
 
 // @ 0x008eeb30
@@ -619,7 +626,7 @@ EA::Text::RectSetExt* EA::Text::RectSetExt::Init(const EA::Text::RectAlloc& pool
 }
 
 // @ 0x008eed80
-void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout::ContextRectF* r)
+void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout::FloatRectArg* r)
 {
     mfOffsetX = r->mfOffsetX;
     mfOffsetY = r->mfOffsetY;
@@ -629,7 +636,7 @@ void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout
 }
 
 // @ 0x008eedb0
-void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(EA::XHTML::Layout::ContextRectF r)
+void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(EA::XHTML::Layout::FloatRectArg r)
 {
     const float& ox = mfOffsetX;
     const float& oy = mfOffsetY;
@@ -696,7 +703,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLi
                     rc[1] = y - mfOffsetY;
                     rc[2] = r.mRight - mfOffsetX;
                     rc[3] = (h + y) - mfOffsetY;
-                    span->mpBackground->Draw(this, mPen, rc);
+                    span->mpBackground->Draw(*this, (const EA::PenRect&)mPen, (const EA::PenRect&)rc);
                 }
             } else if (span->mColor & 0xff000000) {
                 mpDC->SetColor(span->mColor);
@@ -755,7 +762,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
 {
     EA::Text::LineLayout* pLine = &mTypesetter.GetLineLayout();
     ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
-    while (((EA::Text::Typesetter_s008e_ebb0*)&mTypesetter)->GetLineType() == 1) {
+    while (((EA::Text::Typesetter_s0089cf10*)&mTypesetter)->ProcessLine() == 1) {
         mTypesetter.FinalizeLine();
         DrawTextLine(pLine);
         mYPos += (float)ceil((double)pLine->mLineMetrics.mfBaseline) - (float)floor((double)pLine->mLineMetrics.mfDescent);
@@ -773,7 +780,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
             ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
         ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
-        ((EA::Text::Typesetter_s008e_ebb0*)&mTypesetter)->NextLine(0);
+        ((EA::Text::Typesetter_s0089cf10*)&mTypesetter)->NextLine(0);
     }
 }
 
@@ -800,9 +807,9 @@ void EA::XHTML::Layout::RenderingContext::Reset()
             ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
         ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
-        ((EA::Text::Typesetter_s008e_ebb0*)&mTypesetter)->NextLine(0);
+        ((EA::Text::Typesetter_s0089cf10*)&mTypesetter)->NextLine(0);
     }
-    ((EA::Text::Typesetter_s008e_ebb0*)&mTypesetter)->Reset(1);
+    ((EA::Text::Typesetter_s0089cf10*)&mTypesetter)->Reset(1);
     mSelectionStart = 0xffffffffu;
     mSelectionEnd = 0;
     mLineBaseIndex = 0;

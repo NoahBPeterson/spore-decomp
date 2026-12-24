@@ -114,17 +114,21 @@ struct FileReq {
 };
 struct ReqProvider {
 };
-struct HIt {
-    void* node;
-    void* bucket;
-    HIt() {}
-    HIt(const HIt& o) : node(o.node), bucket(o.bucket) {}
+namespace Style {
+struct CounterMap {  // defined in UTFSpore_Win32/Form.cpp
+    struct iterator {
+        void* node;
+        void* bucket;
+        iterator() {}
+        iterator(const iterator& o) : node(o.node), bucket(o.bucket) {}
+    };
+    iterator find(const wchar_t* const& key);    // 0x8fbbf0
 };
+}
 struct ExtMap {
     int mAlloc;
     void** mpBucketArray;   // +4
     unsigned mnBucketCount; // +8
-    HIt find(const wchar_t* const& key);    // 0x8fbbf0
 };
 struct ExtNode { void* next; const wchar_t* second; };
 bool __cdecl ConvertURLToFilePath(const char* url, FStr96* out);
@@ -170,7 +174,7 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
             const wchar_t* ext = NormalizeSeparators2(&full);
             if (*ext == L'.')
                 ++ext;
-            HIt it = mExt.find(ext);
+            Style::CounterMap::iterator it = ((Style::CounterMap*)&mExt)->find(ext);
             if (it.node != mExt.mpBucketArray[mExt.mnBucketCount])
                 FUN_00a355e0((char*)req, 0, (int)((ExtNode*)it.node)->second);
             FSStream* fs = new("FileHandler/FileStream", 0, 0, 0, 0) FSStream(full.mpBegin);

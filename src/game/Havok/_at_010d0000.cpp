@@ -3,8 +3,17 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010ebc80();
-extern "C" char g_13ef094[];   // vtable of hkReferencedObject
+namespace ns_010ebc80 {
+class hkCdBody_s010ebc80;
+class hkCdPointCollector_s010ebc80;
+struct hkLinearCastCollisionInput_s010ebc80;
+struct hkIterativeLinearCastAgent_s010ebc80
+{
+    static void staticLinearCast(const hkCdBody_s010ebc80& bodyA, const hkCdBody_s010ebc80& bodyB, const hkLinearCastCollisionInput_s010ebc80& input,
+                                 hkCdPointCollector_s010ebc80& castCollector, hkCdPointCollector_s010ebc80* startCollector);   // 0x010ebc80
+};
+}
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char g_014a48f8[];   // vtable of hkPredGskfAgent
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
@@ -24,7 +33,6 @@ extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 static const char hkMonitorTimerEndTag[] = "Et";           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
-extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <intrin.h>
 // Havok's timers keep only the low 32 bits of the time stamp counter.
 typedef unsigned int (__cdecl* ReadTicksLow)(void);
@@ -39,10 +47,7 @@ extern "C" void _ReadWriteBarrier();
 #include <string.h>
 #include <math.h>
 #include "hkThreadMemory.h"
-class hkBoxBoxManifold_s0110_b3a0;
-struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
-    void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
-};
+class hkBoxBoxManifold_s010ec0a0;
 void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
 void NoOp();  // 0x00c2e4e0
 
@@ -119,16 +124,16 @@ public:
     hkCollideTriangleUtil::ClosestPointTriangleCache m_closestPointTriangleCache;     // +0xc
     hkContactPointId   m_contactPointId[8];                                            // +0x1c
 };
-extern void* g_hkMemoryInstance;                 // 0x016e4178
 class hkMemory
 {
 public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void* allocate(int size, int alignment);         // +0x10
-    virtual void  deallocate(void* ptr, int size, int alignment);   // +0x14
+    virtual void* allocate(int nbytes, int cl);
+    virtual void  deallocate(void* p);
+    virtual void* alignedAllocate(int alignment, int nbytes, int cl);
+    virtual void  alignedDeallocate(void* p);
+    virtual void* allocateChunk(int nbytes, int cl);
+    virtual void  deallocateChunk(void* p, int nbytes, int cl);
+    static hkMemory* s_instance;                 // 0x016e4178
 };
 class hkAgentBase
 {
@@ -143,6 +148,10 @@ class hkCollideTriangleUtil_s0110_5630
 public:
     struct ClosestPointTriangleCache { float m_QQ, m_RR, m_QR, m_invTriNormal; };
     struct PointTriangleDistanceCache { float m_invLen0, m_invLen1, m_invLen2, m_invTriNormal, m_triNormalLen; };
+    struct ClosestPointTriangleResult;
+    enum ClosestPointTriangleStatus { CPT_OK = 0 };
+    static ClosestPointTriangleStatus __cdecl closestPointTriangle(const hkVector4& point, const hkVector4* triangle,
+        const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result);        // 0x01106010
     static void __cdecl setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
     static void __cdecl setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache); // 0x01105e90
 };
@@ -340,7 +349,6 @@ class hkContactMgr_s010d_37d0
     virtual void v3();                                                                   // +0x0c
     virtual void removePoint(unsigned short key);                                        // +0x10
 };
-class hkCapsuleTriangleAgent_s010d_37d0;
 class hkCollisionAgent
 {
 public:
@@ -357,8 +365,8 @@ public:
                          const hkCollisionInput_s010d_37d0& input, hkCdBodyPairCollector_s010d_37d0& collector);   // 0x010d37d0
     static void staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                       const hkCollisionInput_s010d_37d0& input, hkCdBodyPairCollector_s010d_37d0& collector);  // 0x010d3c10
-    void getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                          const hkCollisionInput_s010d_37d0& input, hkCdPointCollector_s010d_37d0& collector);    // 0x010d2d80
+    __forceinline void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_37d0& input, hkCdPointCollector_s010d_37d0& output)
+    { ((hkCapsuleTriangleAgent&)*this).hkCapsuleTriangleAgent::getClosestPoints(a, b, (const hkCollisionInput_s010d_28c0&)input, (hkCdPointCollector_s010d_28c0&)output); }    // 0x010d2d80
     void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
                           const void* input, void* output);                                  // 0x010d28c0
     void getPenetrationsWrapper(const void* bodyA, const void* bodyB,
@@ -380,16 +388,6 @@ struct hkTempPointCollector
     unsigned    m_earlyOutDistance; // +4
     const void* m_extra;            // +8
 };
-class hkMemory_s010d_37d0
-{
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void* alloc(int size, int cls);      // +0x10
-};
-extern hkMemory_s010d_37d0* g_hkMemory;                     // 0x016e4178
 class hkCapsuleCapsuleAgent : public hkCollisionAgent
 {
 public:
@@ -498,16 +496,6 @@ struct hkCapsCapsClosestPointResult
 extern "C" int __cdecl hkCollideCapsuleManifoldCapsVsCapsTol(
     const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB,
     float tolerance, hkCapsCapsClosestPointResult* out) throw(...);         // 0x01106f80
-class hkMemory_s010d_4730
-{
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void* alloc(int size, int cls);      // +0x10
-};
-extern hkMemory_s010d_4730* hkMemory_s_instance;            // 0x016e4178
 struct hkContactMgr;
 typedef hkCollisionAgent* (__cdecl *hkAgentCreateFunc)(const hkCdBody&, const hkCdBody&,
                                                        const hkCollisionInput_s010d_4730&, hkContactMgr*);
@@ -528,14 +516,6 @@ struct hkAgentFuncs
     short                        m_pad0;                // +0x12
     unsigned                     m_flags;               // +0x14 (0x18-byte struct in the retail build)
 };
-class hkCollisionDispatcher_s010d_4730
-{ public:
-    char          m_pad0[0x190];
-    unsigned char m_agent2Types[32][32];               // +0x190
-    unsigned char m_agent2TypesPredictive[32][32];     // +0x590
-    hkAgentFuncs  m_agent2Func[1];                     // +0x990
-    void registerCollisionAgent(hkAgentFuncs& funcs, int typeA, int typeB);   // 0x010cd3e0
-};
 class hkCollideTriangleUtil_s010d_4730
 {
 public:
@@ -555,16 +535,22 @@ extern const char hkTtrcSphereBox[] = "TtSphereBox";                // 0x014a472
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(sqrt, fabs)
-class hkTransform_s010d_53d0;
-struct __declspec(align(16)) hkVector4_s010d_53d0
+class hkTransform_s00b6_5b10;
+class hkTransform_s0108_13d0;
+class __declspec(align(16)) hkVector4_s00b6_5b10
 {
+public:
     float x, y, z, w;
-    void setTransformedInversePos(const hkTransform_s010d_53d0& xf, const hkVector4_s010d_53d0& p);  // 0x010813d0
+    void setTransformedInversePos(const hkTransform_s0108_13d0& xf, const hkVector4_s00b6_5b10& p);  // 0x010813d0
+    __forceinline void setTransformedInversePos(const hkTransform_s00b6_5b10& xf, const hkVector4_s00b6_5b10& p)
+    { setTransformedInversePos((const hkTransform_s0108_13d0&)xf, p); }
 };
-class hkTransform_s010d_53d0
+class hkTransform_s00b6_5b10
 { public:
-    hkVector4_s010d_53d0 m_basis[3];           // +0, +0x10, +0x20
-    hkVector4_s010d_53d0 m_translation;        // +0x30
+    hkVector4_s00b6_5b10 m_basis[3];           // +0, +0x10, +0x20
+    hkVector4_s00b6_5b10 m_translation;        // +0x30
+    void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);            // 0x01080ef0
+    void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);  // 0x010810f0
 };
 struct hkCollisionInput_s010d_53d0
 {
@@ -587,12 +573,12 @@ class hkBoxShape
 { public:
     char      m_pad[0xc];
     float     m_radius;             // +0xc
-    hkVector4_s010d_53d0 m_halfExtents;        // +0x10
+    hkVector4_s00b6_5b10 m_halfExtents;        // +0x10
 };
 class hkContactPoint_s010d_53d0
 { public:
-    hkVector4_s010d_53d0 m_position;           // +0
-    hkVector4_s010d_53d0 m_separatingNormal;   // +0x10
+    hkVector4_s00b6_5b10 m_position;           // +0
+    hkVector4_s00b6_5b10 m_separatingNormal;   // +0x10
     char      m_pad[0x10];          // +0x20 (contact id lives here)
 };
 struct hkProcessCdPoint_s010d_53d0 { hkContactPoint_s010d_53d0 m_contact; };   // 0x30
@@ -719,13 +705,13 @@ public:
     char m_earlyOut;                // +4
     const void* m_extra;            // +8
 };
-class hkContactPoint_s010d_6420
+class hkContactPoint_s010df100
 { public:
     hkVector4_s010d_6420 m_position;           // +0
     hkVector4_s010d_6420 m_separatingNormal;   // +0x10 (w = distance)
-    void setFlipped(const hkContactPoint_s010d_6420& other);    // 0x010cecf0
+    void setFlipped(const hkContactPoint_s010df100& other);    // 0x010cecf0
 };
-struct hkProcessCdPoint_s010d_6420 { hkContactPoint_s010d_6420 m_contact; uint32_t m_extra[4]; };  // 0x30 bytes
+struct hkProcessCdPoint_s010d_6420 { hkContactPoint_s010df100 m_contact; uint32_t m_extra[4]; };  // 0x30 bytes
 typedef float hkTime;
 struct hkProcessCollisionInput_s010d_6420
 {
@@ -736,7 +722,7 @@ struct hkProcessCollisionOutput_s010d_6420
 {
     hkProcessCdPoint_s010d_6420* m_firstFreeContactPoint;  // +0
     uint32_t          m_pad0[3];                // +4
-    hkContactPoint_s010d_6420    m_toiContact;             // +0x10
+    hkContactPoint_s010df100    m_toiContact;             // +0x10
     hkProcessCdPoint_s010d_6420  m_contactPoints[256];     // +0x30
     uint32_t          m_toiProperties;          // +0x3030
     hkTime            m_toiTime;                // +0x3034
@@ -748,26 +734,16 @@ public:
     virtual void v1();                                          // +4
     virtual unsigned short createContactPoint(const hkCdBody&, const hkCdBody&,
                                               const hkProcessCollisionInput_s010d_6420&,
-                                              hkContactPoint_s010d_6420*);  // +8
+                                              hkContactPoint_s010df100*);  // +8
     virtual void v3();                                          // +0xc
     virtual void removeContactPoint(unsigned short index);      // +0x10
 };
-class hkMemory_s010d_6420
-{
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void* alloc(int size, int cls);      // +0x10
-};
-extern hkMemory_s010d_6420* hkMemory_s_instance_s010d_6420;            // 0x016e4178
 class hkCollideTriangleUtil_s010d_6420
 {
 public:
     struct ClosestPointTriangleCache
     {
-        hkVector4_s010d_6420 m_rows[5];        // +0 .. +0x4f
+        float m_QQ, m_RR, m_QR, m_invTriNormal;
     };
 
     struct ClosestPointTriangleResult
@@ -778,12 +754,12 @@ public:
 
     enum ClosestPointTriangleStatus { CPT_OK = 0 };
 
-    static void setupClosestPointTriangleCache(const hkVector4_s010d_6420* verts,
-                                               ClosestPointTriangleCache& cache);  // 0x01105d80
-    static ClosestPointTriangleStatus closestPointTriangle(const hkVector4_s010d_6420& point,
-                                                           const hkVector4_s010d_6420* verts,
-                                                           const ClosestPointTriangleCache& cache,
-                                                           ClosestPointTriangleResult& result); // 0x01106010
+    static __forceinline void setupClosestPointTriangleCache(const hkVector4_s010d_6420* verts, ClosestPointTriangleCache& cache)
+    { hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(&(const hkVector4&)*verts, (hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache&)cache); }
+    static __forceinline ClosestPointTriangleStatus closestPointTriangle(const hkVector4_s010d_6420& point, const hkVector4_s010d_6420* verts,
+                                                                       const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result)
+    { return (ClosestPointTriangleStatus)hkCollideTriangleUtil_s0110_5630::closestPointTriangle((const hkVector4&)point, &(const hkVector4&)*verts,
+          (const hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache&)cache, (hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleResult&)result); }
 };
 class hkSphereTriangleAgent : public hkCollisionAgent
 {
@@ -820,9 +796,8 @@ public:
 class hkSphereBoxAgent_s010d_6420 : public hkCollisionAgent
 {
 public:
-    virtual void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                  const hkProcessCollisionInput_s010d_6420& input,
-                                  hkProcessCollisionOutput_s010d_6420& output);      // 0x010d53d0
+    virtual __forceinline void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_6420& input, hkProcessCollisionOutput_s010d_6420& output)
+    { ((hkSphereBoxAgent&)*this).hkSphereBoxAgent::processCollision(a, b, (const hkProcessCollisionInput_s010d_53d0&)input, (hkProcessCollisionOutput_s010d_53d0&)output); }      // 0x010d53d0
 };
 class hkSymmetricSphereBoxAgent_s010d_6420 : public hkSphereBoxAgent_s010d_6420
 {
@@ -839,15 +814,20 @@ static __forceinline void hkTriXformVertex(hkVector4_s010d_6420& out, const hkVe
     out.z = m.m_basis[0].z * v.x + (m.m_basis[1].z * v.y + m.m_basis[2].z * v.z) + m.m_translation.z;
     out.w = 0.0f;
 }
+static __forceinline float hkDot3(const hkVector4_s010d_6420& a, const hkVector4_s010d_6420& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 static __forceinline void hkTriLocalPoint(hkVector4_s010d_6420& out, const hkVector4_s010d_6420& p,
                                           const hkTransform_s010d_6420& m)
 {
-    const float dx = p.x - m.m_translation.x;
-    const float dy = p.y - m.m_translation.y;
-    const float dz = p.z - m.m_translation.z;
-    out.x = dx * m.m_basis[0].x + (dy * m.m_basis[0].y + dz * m.m_basis[0].z);
-    out.y = dx * m.m_basis[1].x + (dy * m.m_basis[1].y + dz * m.m_basis[1].z);
-    out.z = dx * m.m_basis[2].x + (dy * m.m_basis[2].y + dz * m.m_basis[2].z);
+    hkVector4_s010d_6420 d;
+    d.x = p.x - m.m_translation.x;
+    d.y = p.y - m.m_translation.y;
+    d.z = p.z - m.m_translation.z;
+    out.x = hkDot3(d, m.m_basis[0]);
+    out.y = hkDot3(d, m.m_basis[1]);
+    out.z = hkDot3(d, m.m_basis[2]);
     out.w = 0.0f;
 }
 struct hkSymPairCollectorLocal
@@ -884,7 +864,8 @@ class hkVector4_s010d_cd40 { public: float x, y, z, w; };
 class hkTransform_s010d_cd40 { public:
     hkVector4_s010d_cd40 m_rot[3];
     hkVector4_s010d_cd40 m_trans;
-    void setMulInverseMul(const hkTransform_s010d_cd40& a, const hkTransform_s010d_cd40& b);   // this = inverse(a) * b
+    __forceinline void setMulInverseMul(const hkTransform_s010d_cd40& a, const hkTransform_s010d_cd40& b)
+    { ((hkTransform_s00b6_5b10&)*this).setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
 class hkContactPoint_s010d_cd40 { public:
     hkVector4_s010d_cd40 m_position;
@@ -897,18 +878,10 @@ class hkReferencedObject_s010d_cd40 { public:
     uint16_t m_memSizeAndFlags;
     int16_t  m_referenceCount;
 };
-class hkMemory_s010d_cd40 { public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-    virtual void* allocateChunk(int nbytes, int memClass);
-    static hkMemory_s010d_cd40* s_instance;
-};
 enum { HK_MEMORY_CLASS_COLLIDE = 0x1c };
 #define HK_DECLARE_AGENT_ALLOCATOR \
     void* operator new(size_t n) { \
-        void* p = hkMemory_s010d_cd40::s_instance->allocateChunk((int)n, HK_MEMORY_CLASS_COLLIDE); \
+        void* p = hkMemory::s_instance->allocateChunk((int)n, HK_MEMORY_CLASS_COLLIDE); \
         ((hkReferencedObject_s010d_cd40*)p)->m_memSizeAndFlags = (uint16_t)n; return p; } \
     void operator delete(void*) {}
 class hkCdVertex { public: float x, y, z; union { float w; uint32_t wBits; }; };
@@ -956,11 +929,11 @@ inline hkConvexListConvexShape::hkConvexListConvexShape(const hkConvexListShape&
     m_subShapesData = list.m_subShapesData;
     m_subShapesSize = list.m_subShapesSize;
 }
-class hkCdBody_s010d_cd40 { public:
+class hkCdBody_s010e0000 { public:
     const hkShape_s010d_cd40* m_shape;                    // +0
     uint32_t m_shapeKey;                       // +4
     const hkTransform_s010d_cd40* m_motion;               // +8
-    const hkCdBody_s010d_cd40* m_parent;                  // +0xc
+    const hkCdBody_s010e0000* m_parent;                  // +0xc
 };
 struct hkCollisionDispatcher_s010d_cd40;
 struct hkCollisionInput_s010d_cd40 {
@@ -974,17 +947,17 @@ struct hkLinearCastCollisionInput : hkCollisionInput_s010d_cd40 {
     hkVector4_s010d_cd40 m_path;                          // +0x10
     uint32_t m_pad2[4];                        // total 0x30 bytes (12 dwords copied by the symmetric agent)
 };
-struct hkCdPoint_s010d_cd40 { hkContactPoint_s010d_cd40 m_contact; const hkCdBody_s010d_cd40* m_cdBodyA; const hkCdBody_s010d_cd40* m_cdBodyB; };
+struct hkCdPoint_s010d_cd40 { hkContactPoint_s010d_cd40 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
 class hkCdPointCollector_s010d_cd40 { public:
     virtual void hkCdPointCollector_v0();
-    virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
+    virtual void addCdPoint(const hkCdPoint_s010d_cd40& point) = 0;
     float m_earlyOutDistance;                  // +4
     hkCdPointCollector_s010d_cd40() {}
     hkCdPointCollector_s010d_cd40(float d) { m_earlyOutDistance = d; }
 };
 class hkCdBodyPairCollector_s010d_cd40 { public:
     virtual void hkCdBodyPairCollector_v0();
-    virtual void addCdBodyPair(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b);
+    virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b) = 0;
     hkBool m_earlyOut;                         // +4
 };
 struct hkProcessCollisionOutput_s010d_cd40 {
@@ -1025,26 +998,26 @@ struct hkGskManifold {
 };
 class hkCollisionAgent_s010d_cd40 : public hkReferencedObject_s010d_cd40 { public:
     hkContactMgr* m_contactMgr;                // +8
-    virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
+    virtual void processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 virtual void a1();
 virtual void a2();
 virtual void a3();
 virtual void a4();
 virtual void a5();
 virtual void a6();
-    virtual void invalidateTim(hkCollisionInput_s010d_cd40& input);
-    virtual void warpTime(hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);
+    virtual void invalidateTim(hkCollisionInput_s010d_cd40& input) {}
+    virtual void warpTime(hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input) {}
     virtual void cleanup();
-    virtual void removePoint(hkContactPointId_s010d_cd40 id);
-    virtual void commitPotential(hkContactPointId_s010d_cd40 id);
-    virtual void createZombie(hkContactPointId_s010d_cd40 id);
+    virtual void removePoint(hkContactPointId_s010d_cd40 id) {}
+    virtual void commitPotential(hkContactPointId_s010d_cd40 id) {}
+    virtual void createZombie(hkContactPointId_s010d_cd40 id) {}
 };
 struct hkHeightFieldAgent : hkCollisionAgent_s010d_cd40 {
     hkContactPointId_s010d_cd40* m_contactPointId_field;   // +0xc (hkArray data)
     int m_numContactPointIds_field;                        // +0x10 (hkArray size)
     uint32_t m_pad14;                                      // +0x14, object size 0x18
-    hkHeightFieldAgent(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
-    virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
+    hkHeightFieldAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
+    virtual void processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
 struct hkGskBaseAgent : hkCollisionAgent_s010d_cd40 {
     hkGskCache m_cache;                        // +0xc
@@ -1052,12 +1025,14 @@ struct hkGskBaseAgent : hkCollisionAgent_s010d_cd40 {
     hkReal m_allowedPenetration;               // +0x1c
     hkVector4_s010d_cd40 m_separatingNormal;              // +0x20  (w = -1 when invalid)
     HK_DECLARE_AGENT_ALLOCATOR
-    hkGskBaseAgent(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, hkContactMgr* mgr);
+    hkGskBaseAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, hkContactMgr* mgr);
     virtual void invalidateTim(hkCollisionInput_s010d_cd40& input);
     virtual void warpTime(hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);
-    static void staticGetPenetrations(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, const hkCollisionInput_s010d_cd40& input, hkCdBodyPairCollector_s010d_cd40& c);
-    static void staticGetClosestPoints(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& c);
-    static void staticLinearCast(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& c, hkCdPointCollector_s010d_cd40* start);   // 0x010ebc80 (equiv t2)
+    static void staticGetPenetrations(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010d_cd40& input, hkCdBodyPairCollector_s010d_cd40& c);
+    static void staticGetClosestPoints(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& c);
+    static __forceinline void staticLinearCast(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& c, hkCdPointCollector_s010d_cd40* start)
+    { ns_010ebc80::hkIterativeLinearCastAgent_s010ebc80::staticLinearCast((const ns_010ebc80::hkCdBody_s010ebc80&)a, (const ns_010ebc80::hkCdBody_s010ebc80&)b, (const ns_010ebc80::hkLinearCastCollisionInput_s010ebc80&)input,
+          (ns_010ebc80::hkCdPointCollector_s010ebc80&)c, (ns_010ebc80::hkCdPointCollector_s010ebc80*)start); }   // 0x010ebc80 (equiv t2)
 };
 struct hkGskfAgent : hkGskBaseAgent {
     hkGskManifold m_manifold;                  // +0x30
@@ -1067,7 +1042,7 @@ struct hkGskfAgent : hkGskBaseAgent {
 };
 struct hkPredGskfAgent : hkGskfAgent {
     uint32_t m_pad2[3];                        // up to 0x80
-    hkPredGskfAgent(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, hkContactMgr* mgr);
+    hkPredGskfAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, hkContactMgr* mgr);
 };
 class hkSymmetricAgentFlipCollector : public hkCdPointCollector_s010d_cd40 { public:            // vtable 0x014a43a4
     hkCdPointCollector_s010d_cd40& m_original;                                     // +8
@@ -1077,7 +1052,7 @@ class hkSymmetricAgentFlipCollector : public hkCdPointCollector_s010d_cd40 { pub
 class hkSymmetricAgentFlipBodyCollector : public hkCdBodyPairCollector_s010d_cd40 { public:     // vtable 0x014a43b4
     hkCdBodyPairCollector_s010d_cd40& m_original;                                  // +8
     hkSymmetricAgentFlipBodyCollector(hkCdBodyPairCollector_s010d_cd40& c) : m_original(c) { m_earlyOut = 0; }
-    virtual void addCdBodyPair(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b);
+    virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b);
 };
 class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector_s010d_cd40 { public:        // vtable 0x014a43ac
     uint32_t m_pad[2];
@@ -1087,29 +1062,28 @@ class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector_s010d_cd40 {
     virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
 };
 struct hkSymmetricAgentLinearCast_hkHeightFieldAgent : hkHeightFieldAgent {
-    hkSymmetricAgentLinearCast_hkHeightFieldAgent(const hkCdBody_s010d_cd40& A, const hkCdBody_s010d_cd40& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+    hkSymmetricAgentLinearCast_hkHeightFieldAgent(const hkCdBody_s010e0000& A, const hkCdBody_s010e0000& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
         : hkHeightFieldAgent(B, A, input, mgr) {}
     HK_DECLARE_AGENT_ALLOCATOR
-    virtual void processCollision(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkProcessCollisionInput_s010d_cd40& input, hkProcessCollisionOutput_s010d_cd40& result);
-    static void __stdcall staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
-    static void __stdcall staticLinearCast(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*);
+    virtual void processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkProcessCollisionInput_s010d_cd40& input, hkProcessCollisionOutput_s010d_cd40& result);
+    static void __stdcall staticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
+    static void __stdcall staticLinearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*);
 };
-extern void __cdecl hkHeightFieldAgent_staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);   // FUN_010db380
-extern void __cdecl hkHeightFieldAgent_staticLinearCast(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*); // FUN_010dbd30
+extern void __cdecl hkHeightFieldAgent_staticLinearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*); // FUN_010dbd30
 struct hkHeightFieldAgentCreator {
-    static hkCollisionAgent_s010d_cd40* createHeightFieldAAgent(const hkCdBody_s010d_cd40& A, const hkCdBody_s010d_cd40& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
+    static hkCollisionAgent_s010d_cd40* createHeightFieldAAgent(const hkCdBody_s010e0000& A, const hkCdBody_s010e0000& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
 };
 class hkClosestCdPointCollector_s010d_cd40 : public hkCdPointCollector_s010d_cd40 { public:                // vtable 0x013ef52c
     uint32_t m_pad[2];
     hkContactPoint_s010d_cd40 m_hitContact;                                        // +0x10 (distance = w @ +0x2c)
-    const hkCdBody_s010d_cd40* m_hitRootA;                                         // +0x30 (null: no hit)
+    const hkCdBody_s010e0000* m_hitRootA;                                         // +0x30 (null: no hit)
     uint32_t m_pad3[3];
     hkClosestCdPointCollector_s010d_cd40() { m_earlyOutDistance = HK_REAL_MAX; m_hitContact.m_separatingNormal.w = HK_REAL_MAX; m_hitRootA = 0; }
     virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
 };
 struct hkConvexListHullPenetrationCollector : hkCdBodyPairCollector_s010d_cd40 {   // vtable 0x014a4abc
     hkConvexListHullPenetrationCollector() { m_earlyOut = 0; }
-    virtual void addCdBodyPair(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b);
+    virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b);
 };
 struct hkConvexListHullCastCollector : hkCdPointCollector_s010d_cd40 {            // vtable 0x014a4ac4
     hkBool m_hit;                                                       // +8
@@ -1124,36 +1098,39 @@ struct hkConvexListAgent : hkPredGskfAgent {
     uint8_t m_pad3[3];
     uint32_t m_pad4[2];                         // object size 0x90
     HK_DECLARE_AGENT_ALLOCATOR
-    hkConvexListAgent(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
+    hkConvexListAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
     virtual void invalidateTim(hkCollisionInput_s010d_cd40& input);
     virtual void warpTime(hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);
     virtual void cleanup();
     virtual void removePoint(hkContactPointId_s010d_cd40 id);
     virtual void commitPotential(hkContactPointId_s010d_cd40 id);
     virtual void createZombie(hkContactPointId_s010d_cd40 id);
-    static hkCollisionAgent_s010d_cd40* createConvexListAgent(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkContactMgr*);
-    static hkCollisionAgent_s010d_cd40* createListConvexAgent(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkContactMgr*);
-    static void staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
-    static void staticGetPenetrations(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdBodyPairCollector_s010d_cd40&);
-    static void staticLinearCast(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*);
+    static hkCollisionAgent_s010d_cd40* createConvexListAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkContactMgr*);
+    static hkCollisionAgent_s010d_cd40* createListConvexAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkContactMgr*);
+    static void staticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
+    static void staticGetPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdBodyPairCollector_s010d_cd40&);
+    static void staticLinearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*);
 };
 struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
-    hkSymmetricAgent_hkConvexListAgent(const hkCdBody_s010d_cd40& A, const hkCdBody_s010d_cd40& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+    hkSymmetricAgent_hkConvexListAgent(const hkCdBody_s010e0000& A, const hkCdBody_s010e0000& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
         : hkConvexListAgent(B, A, input, mgr) {}
     HK_DECLARE_AGENT_ALLOCATOR
-    virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
+    virtual void processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
 extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input) throw(...);                 // FUN_01103850
-extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
-extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
+struct hkAgent1nTrack;
+struct hkCollisionInput_s0110_2fc0;
+class hkCollisionDispatcher_s0110_2fc0;
+extern void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hkTime newTime, const hkCollisionInput_s0110_2fc0& input);   // 0x01103930
+extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(hkAgent1nTrack* track, const hkCollisionDispatcher_s0110_2fc0* dispatcher, void* constraintOwner);   // 0x01104760
 extern "C" void __cdecl FUN_0110fdd0(hkGskManifold* manifold, hkContactMgr* mgr);                         // 0x0110fdd0
-extern void __cdecl hkShapeCollectionAgent_staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
-extern void __cdecl hkShapeCollectionAgent_staticGetPenetrations(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdBodyPairCollector_s010d_cd40&);
-extern void __cdecl hkConvexListAgent_staticGetClosestPointsChildren(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);   // FUN_010dd410
-extern void __cdecl hkConvexListAgent_staticLinearCastChildren(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*); // FUN_010dd450
-struct hkConvexListHullBody : hkCdBody_s010d_cd40 {
+extern void __cdecl hkShapeCollectionAgent_staticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
+extern void __cdecl hkShapeCollectionAgent_staticGetPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdBodyPairCollector_s010d_cd40&);
+extern void __cdecl hkConvexListAgent_staticGetClosestPointsChildren(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);   // FUN_010dd410
+extern void __cdecl hkConvexListAgent_staticLinearCastChildren(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*); // FUN_010dd450
+struct hkConvexListHullBody : hkCdBody_s010e0000 {
     hkConvexListConvexShape m_hull;
-    hkConvexListHullBody(const hkCdBody_s010d_cd40& B) : m_hull(*(const hkConvexListShape*)B.m_shape)
+    hkConvexListHullBody(const hkCdBody_s010e0000& B) : m_hull(*(const hkConvexListShape*)B.m_shape)
     {
         m_shape = &m_hull;
         m_shapeKey = B.m_shapeKey;
@@ -1165,17 +1142,20 @@ struct hkConvexListHullBody : hkCdBody_s010d_cd40 {
 
 // ---- items of slice s010df100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                                                // 0x016e4174
-extern void __cdecl hkAgentDefaultFunc();            // 0x00c2e4e0 (shared no-op used for the unused function slots)
+extern void __cdecl NoOp();   // 0x00c2e4e0: the shared no-op used for the unused function slots
 extern void __cdecl hkAgentDefaultLinearCastFunc_s010d_f100();   // 0x00c2e4e0 too: the linear-cast default, which the linker folded with hkAgentDefaultFunc
 class hkVector4_s010d_f100 { public: float x, y, z, w; };
+class hkQuaternionOps { public: void setMul(const hkQuaternionOps& a, const hkQuaternionOps& b); };   // 0x01082210
 class hkQuaternion_s010d_f100 { public:
     hkVector4_s010d_f100 m_vec;
-    void setMul(const hkQuaternion_s010d_f100& a, const hkQuaternion_s010d_f100& b);               // this = a * b
+    __forceinline void setMul(const hkQuaternion_s010d_f100& a, const hkQuaternion_s010d_f100& b)
+    { ((hkQuaternionOps&)*this).setMul((const hkQuaternionOps&)a, (const hkQuaternionOps&)b); }
 };
 class hkTransform_s010d_f100 { public:
     hkVector4_s010d_f100 m_rot[3];                                                      // rows
     hkVector4_s010d_f100 m_trans;
-    void setMul(const hkTransform_s010d_f100& a, const hkTransform_s010d_f100& b);                 // this = a * b
+    __forceinline void setMul(const hkTransform_s010d_f100& a, const hkTransform_s010d_f100& b)
+    { ((hkTransform_s00b6_5b10&)*this).setMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
 class hkContactPoint_s010d_f100 { public:
     hkVector4_s010d_f100 m_position;
@@ -1200,23 +1180,14 @@ class hkReferencedObject_s010d_f100 { public:
     uint16_t m_memSizeAndFlags;
     int16_t  m_referenceCount;
 };
-class hkMemory_s010d_f100 { public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-    virtual void* allocateChunk(int nbytes, int memClass);                   // slot 4
-    virtual void deallocateChunk(void* p, int nbytes, int memClass);         // slot 5
-    static hkMemory_s010d_f100* s_instance;
-};
 #define HK_DECLARE_AGENT_ALLOCATOR_s010d_f100(SIZE) \
     void* operator new(size_t n) { \
-        void* p = hkMemory_s010d_f100::s_instance->allocateChunk((int)n, HK_MEMORY_CLASS_COLLIDE); \
+        void* p = hkMemory::s_instance->allocateChunk((int)n, HK_MEMORY_CLASS_COLLIDE); \
         ((hkReferencedObject_s010d_f100*)p)->m_memSizeAndFlags = (uint16_t)n; return p; } \
     void operator delete(void*) {}
 enum { HK_SHAPE_PHANTOM_CALLBACK = 0x1a };
-class hkCdBody_s010d_f100;
-struct hkCollisionInput_s010d_f100;
+class hkCdBody_s010df100;
+struct hkCollisionInput_s010df100;
 class hkShape_s010d_f100 : public hkReferencedObject_s010d_f100 { public:
     uint32_t m_userData;                                                     // +8
     virtual void sh1();
@@ -1227,43 +1198,43 @@ virtual void sh3();
 virtual void sh4();
 virtual void sh5();
 virtual void sh6();
-    virtual void phantomEnterEvent(const hkCdBody_s010d_f100* a, const hkCdBody_s010d_f100* b, const hkCollisionInput_s010d_f100* input);   // slot 7 (+0x1c)
-    virtual void phantomLeaveEvent(const hkCdBody_s010d_f100* a, const hkCdBody_s010d_f100* b);                                  // slot 8 (+0x20)
+    virtual void phantomEnterEvent(const hkCdBody_s010df100* a, const hkCdBody_s010df100* b, const hkCollisionInput_s010df100* input);   // slot 7 (+0x1c)
+    virtual void phantomLeaveEvent(const hkCdBody_s010df100* a, const hkCdBody_s010df100* b);                                  // slot 8 (+0x20)
 };
 struct hkTransformShape : hkShape_s010d_f100 {
     hkShape_s010d_f100* m_childShape;                                                   // +0xc
     hkQuaternion_s010d_f100 m_rotation;                                                 // +0x10
     hkTransform_s010d_f100 m_transform;                                                 // +0x20
 };
-class hkCdBody_s010d_f100 { public:
+class hkCdBody_s010df100 { public:
     const hkShape_s010d_f100* m_shape;                    // +0
     uint32_t m_shapeKey;                       // +4
     const hkMotionState* m_motion;             // +8
-    const hkCdBody_s010d_f100* m_parent;                  // +0xc
+    const hkCdBody_s010df100* m_parent;                  // +0xc
 };
 class hkCollisionDispatcher_s010d_f100;
-struct hkCollisionInput_s010d_f100 {
+struct hkCollisionInput_s010df100 {
     hkCollisionDispatcher_s010d_f100* m_dispatcher;       // +0
     uint32_t m_pad[2];
     hkBool m_createPredictiveAgents;           // +0xc (selects the predictive agent type table)
     uint8_t m_pad2[3];
 };
-struct hkProcessCollisionInput_s010d_f100 : hkCollisionInput_s010d_f100 {};
-struct hkLinearCastCollisionInput_s010d_f100 : hkCollisionInput_s010d_f100 {
+struct hkProcessCollisionInput_s010df100 : hkCollisionInput_s010df100 {};
+struct hkLinearCastCollisionInput_s010d_f100 : hkCollisionInput_s010df100 {
     hkVector4_s010d_f100 m_path;                          // +0x10
     uint32_t m_pad3[4];                        // total 0x30 bytes
 };
-struct hkCdPoint_s010d_f100 { hkContactPoint_s010d_f100 m_contact; const hkCdBody_s010d_f100* m_cdBodyA; const hkCdBody_s010d_f100* m_cdBodyB; };
-class hkCdPointCollector_s010d_f100 { public:
+struct hkCdPoint_s010d_f100 { hkContactPoint_s010d_f100 m_contact; const hkCdBody_s010df100* m_cdBodyA; const hkCdBody_s010df100* m_cdBodyB; };
+class hkCdPointCollector_s010df100 { public:
     virtual void v0();
-    virtual void addCdPoint(const hkCdPoint_s010d_f100& point);
+    virtual void addCdPoint(const hkCdPoint_s010d_f100& point) = 0;
     float m_earlyOutDistance;                  // +4
-    hkCdPointCollector_s010d_f100() {}
-    hkCdPointCollector_s010d_f100(float d) { m_earlyOutDistance = d; }
+    hkCdPointCollector_s010df100() {}
+    hkCdPointCollector_s010df100(float d) { m_earlyOutDistance = d; }
 };
-class hkCdBodyPairCollector_s010d_f100 { public:
+class hkCdBodyPairCollector_s010df100 { public:
     virtual void v0();
-    virtual void addCdBodyPair(const hkCdBody_s010d_f100& a, const hkCdBody_s010d_f100& b);       // slot 1 (+4)
+    virtual void addCdBodyPair(const hkCdBody_s010df100& a, const hkCdBody_s010df100& b);       // slot 1 (+4)
     hkBool m_earlyOut;                         // +4
 };
 struct hkProcessCollisionOutput_s010d_f100 {
@@ -1279,17 +1250,17 @@ class hkCollisionAgent_s010d_f100 : public hkReferencedObject_s010d_f100 { publi
     hkCollisionAgent_s010d_f100() {}
     hkCollisionAgent_s010d_f100(hkContactMgr* mgr) { m_contactMgr = mgr; m_referenceCount = 1; }
     virtual void ag1();
-    virtual void getPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);   // +8
-    virtual void getClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);     // +0xc
-    virtual void linearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);  // +0x10
-    virtual void processCollision(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&);  // +0x14
+    virtual void getPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);   // +8
+    virtual void getClosestPoints(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010df100&);     // +0xc
+    virtual void linearCast(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);  // +0x10
+    virtual void processCollision(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkProcessCollisionInput_s010df100&, hkProcessCollisionOutput_s010d_f100&);  // +0x14
     virtual void cleanup();                                                                                            // +0x18
-    virtual void updateShapeCollectionFilter(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&);               // +0x1c
+    virtual void updateShapeCollectionFilter(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&);               // +0x1c
 };
-typedef hkCollisionAgent_s010d_f100* (__cdecl *hkAgentCreateFunc_s010d_f100)(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
-typedef void (__cdecl *hkAgentGetPenetrationsFunc_s010d_f100)(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
-typedef void (__cdecl *hkAgentGetClosestPointsFunc_s010d_f100)(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
-typedef void (__cdecl *hkAgentLinearCastFunc_s010d_f100)(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
+typedef hkCollisionAgent_s010d_f100* (__cdecl *hkAgentCreateFunc_s010d_f100)(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkContactMgr*);
+typedef void (__cdecl *hkAgentGetPenetrationsFunc_s010d_f100)(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
+typedef void (__cdecl *hkAgentGetClosestPointsFunc_s010d_f100)(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010df100&);
+typedef void (__cdecl *hkAgentLinearCastFunc_s010d_f100)(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);
 struct hkAgentFuncs_s010d_f100 {                          // hkCollisionDispatcher::AgentFuncs (0x14 bytes in the 32-bit binary)
     hkAgentCreateFunc_s010d_f100 m_createFunc;            // +0
     hkAgentGetPenetrationsFunc_s010d_f100 m_getPenetrationsFunc;   // +4
@@ -1315,11 +1286,11 @@ struct hkMonitorCommand_s010d_f100 { const char* m_commandAndMonitor; uint32_t m
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN(name) HK_TIMER_COMMAND(name)
 #define HK_TIMER_END()       HK_TIMER_COMMAND(hkMonitorTimerEndTag)
-class hkSymmetricAgentFlipCastCollector_s010d_f100 : public hkCdPointCollector_s010d_f100 { public:        // vtable 0x014a43ac
+class hkSymmetricAgentFlipCastCollector_s010d_f100 : public hkCdPointCollector_s010df100 { public:        // vtable 0x014a43ac
     uint32_t m_pad[2];
     hkVector4_s010d_f100 m_path;                                                   // +0x10
-    hkCdPointCollector_s010d_f100* m_original;                                     // +0x20
-    hkSymmetricAgentFlipCastCollector_s010d_f100(const hkVector4_s010d_f100& path, hkCdPointCollector_s010d_f100* c) : hkCdPointCollector_s010d_f100(HK_REAL_MAX), m_path(path), m_original(c) {}
+    hkCdPointCollector_s010df100* m_original;                                     // +0x20
+    hkSymmetricAgentFlipCastCollector_s010d_f100(const hkVector4_s010d_f100& path, hkCdPointCollector_s010df100* c) : hkCdPointCollector_s010df100(HK_REAL_MAX), m_path(path), m_original(c) {}
     virtual void addCdPoint(const hkCdPoint_s010d_f100& point);
 };
 struct hkReferencedObjectWithArray : hkReferencedObject_s010d_f100 {
@@ -1334,51 +1305,51 @@ struct hkListAgent : hkCollisionAgent_s010d_f100 {
     int m_agentsSize;                          // +0x10
     int m_agentsCapacityAndFlags;              // +0x14
     uint32_t m_pad[4];                         // object size 0x28
-    hkListAgent(const hkCdBody_s010d_f100& a, const hkCdBody_s010d_f100& b, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr);   // FUN_010dedf0
-    virtual void linearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
+    hkListAgent(const hkCdBody_s010df100& a, const hkCdBody_s010df100& b, const hkCollisionInput_s010df100& input, hkContactMgr* mgr);   // FUN_010dedf0
+    virtual void linearCast(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);
 };
 struct hkSymmetricAgent_hkListAgent : hkListAgent {
-    hkSymmetricAgent_hkListAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+    hkSymmetricAgent_hkListAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
         : hkListAgent(B, A, input, mgr) {}
     HK_DECLARE_AGENT_ALLOCATOR_s010d_f100(0x28)
-    virtual void linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector);
-    static hkCollisionAgent_s010d_f100* createListBAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr);
+    virtual void linearCast(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010df100& collector, hkCdPointCollector_s010df100* startCollector);
+    static hkCollisionAgent_s010d_f100* createListBAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr);
 };
-static inline const hkCdBody_s010d_f100* hkCdBody_getRoot(const hkCdBody_s010d_f100* b)
+static inline const hkCdBody_s010df100* hkCdBody_getRoot(const hkCdBody_s010df100* b)
 {
     while (b->m_parent) b = b->m_parent;
     return b;
 }
 struct hkPhantomAgent : hkCollisionAgent_s010d_f100 {            // 0x24 bytes
-    const hkCdBody_s010d_f100* m_rootA;                           // +0xc
-    const hkCdBody_s010d_f100* m_rootB;                           // +0x10
+    const hkCdBody_s010df100* m_rootA;                           // +0xc
+    const hkCdBody_s010df100* m_rootB;                           // +0x10
     hkPhantomCallbackShape* m_phantomShapeA;           // +0x14
     hkPhantomCallbackShape* m_phantomShapeB;           // +0x18
     int m_shapeTypeA;                                  // +0x1c
     int m_shapeTypeB;                                  // +0x20
     HK_DECLARE_AGENT_ALLOCATOR_s010d_f100(0x24)
-    hkPhantomAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, hkContactMgr* mgr);
-    virtual void getPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
+    hkPhantomAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, hkContactMgr* mgr);
+    virtual void getPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
     virtual void cleanup();
-    static void __cdecl staticGetPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
-    static hkCollisionAgent_s010d_f100* __cdecl createPhantomAgent(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
+    static void __cdecl staticGetPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
+    static hkCollisionAgent_s010d_f100* __cdecl createPhantomAgent(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkContactMgr*);
     static void __cdecl registerAgent(hkCollisionDispatcher_s010d_f100* dispatcher);
 };
 struct hkTransformAgent : hkCollisionAgent_s010d_f100 {           // 0x10 bytes
     hkCollisionAgent_s010d_f100* m_childAgent;                    // +0xc
     HK_DECLARE_AGENT_ALLOCATOR_s010d_f100(0x10)
-    virtual void getPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
-    virtual void getClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
-    virtual void linearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
-    virtual void processCollision(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&);
+    virtual void getPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
+    virtual void getClosestPoints(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010df100&);
+    virtual void linearCast(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);
+    virtual void processCollision(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkProcessCollisionInput_s010df100&, hkProcessCollisionOutput_s010d_f100&);
     virtual void cleanup();
-    virtual void updateShapeCollectionFilter(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&);
+    virtual void updateShapeCollectionFilter(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&);
     // The child body of a transform shape: made from its parent and the composed motion, then given the child shape.
-    struct hkChildCdBody : hkCdBody_s010d_f100 {
-        hkChildCdBody(const hkCdBody_s010d_f100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; m_shapeKey = m_parent->m_shapeKey; }
+    struct hkChildCdBody : hkCdBody_s010df100 {
+        hkChildCdBody(const hkCdBody_s010df100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; m_shapeKey = m_parent->m_shapeKey; }
         void setShape(const hkShape_s010d_f100* shape) { m_shape = shape; }
     };
-    __forceinline hkTransformAgent(const hkCdBody_s010d_f100& transformBody, const hkCdBody_s010d_f100& otherBody, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+    __forceinline hkTransformAgent(const hkCdBody_s010df100& transformBody, const hkCdBody_s010df100& otherBody, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
         : hkCollisionAgent_s010d_f100(mgr)
     {
         const hkTransformShape* shape = (const hkTransformShape*)transformBody.m_shape;
@@ -1396,15 +1367,15 @@ struct hkTransformAgent : hkCollisionAgent_s010d_f100 {           // 0x10 bytes
         hkAgentCreateFunc_s010d_f100 createFunc = dispatcher->m_agent2Func[agentType].m_createFunc;
         m_childAgent = createFunc(copyBodyA, otherBody, input, mgr);
     }
-    static hkTransformAgent* __cdecl createTransformAAgent(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
-    static void __cdecl staticLinearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
-    static void __cdecl staticGetClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
-    static void __cdecl staticGetPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
+    static hkTransformAgent* __cdecl createTransformAAgent(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkContactMgr*);
+    static void __cdecl staticLinearCast(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);
+    static void __cdecl staticGetClosestPoints(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010df100&);
+    static void __cdecl staticGetPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
 };
 // The body of the child of a transform shape: it takes its parent and the composed motion, then the child shape and key.
-struct hkTransformedChildBody : hkCdBody_s010d_f100 {
-    hkTransformedChildBody(const hkCdBody_s010d_f100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; }
-    const hkCdBody_s010d_f100* getParent() const { return m_parent; }
+struct hkTransformedChildBody : hkCdBody_s010df100 {
+    hkTransformedChildBody(const hkCdBody_s010df100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; }
+    const hkCdBody_s010df100* getParent() const { return m_parent; }
     void setShape(const hkShape_s010d_f100* shape, uint32_t key) { m_shapeKey = key; m_shape = shape; }
 };
 // ---- items of slice s010df100 end
@@ -1424,17 +1395,6 @@ enum
 	HK_MEMORY_CLASS_ARRAY = 0x14,
 	HK_MEMORY_CLASS_COLLIDE_s010d_18c0__b = 0x1c,
 	HK_MEMORY_CLASS_CDINFO = 0x1e
-};
-class hkMemory_s010d_18c0__b
-{
-public:
-	virtual void* allocate(int nbytes, int cl);                          // 0
-	virtual void deallocate(void* p);                                    // 1
-	virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
-	virtual void alignedDeallocate(void* p);                             // 3
-	virtual void* allocateChunk(int nbytes, int cl);                     // 4 (+0x10)
-	virtual void deallocateChunk(void* p, int nbytes, int cl);           // 5 (+0x14)
-	static hkMemory_s010d_18c0__b* s_instance;
 };
 #define HK_ALIGN16 __declspec(align(16))
 class hkRotation_s010d_18c0__b;
@@ -1460,13 +1420,13 @@ public:
 	// HK_DECLARE_CLASS_ALLOCATOR: chunk allocation, size stored in m_memSizeAndFlags.
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s010d_18c0__b::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE_s010d_18c0__b);
+		void* p = hkMemory::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE_s010d_18c0__b);
 		((hkReferencedObject_s010d_18c0__b*)p)->m_memSizeAndFlags = (unsigned short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s010d_18c0__b::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_18c0__b*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE_s010d_18c0__b);
+		hkMemory::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_18c0__b*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE_s010d_18c0__b);
 	}
 	static void* operator new(size_t, void* p) { return p; }
 	static void operator delete(void*, void*) {}
@@ -1603,13 +1563,33 @@ class hkTriangleShape_s010d_18c0__b : public hkConvexShape_s010d_18c0__b { publi
 struct hkCollideTriangleUtil_s010d_18c0__b
 {
     struct PointTriangleDistanceCache { float m_data[5]; };   // fills the agent's +0x14 slot
-    static void setupPointTriangleDistanceCache(const hkVector4_s010d_18c0__b* triangle, PointTriangleDistanceCache& cache);   // 0x01105e90
+    static __forceinline void setupPointTriangleDistanceCache(const hkVector4_s010d_18c0__b* triangle, PointTriangleDistanceCache& cache)
+    { hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(&(const hkVector4&)*triangle, (hkCollideTriangleUtil_s0110_5630::PointTriangleDistanceCache&)cache); }
+};
+// the three bodies are in hkMultiSphereTriangleAgent.cpp
+class hkCdBody_s010d_0920;
+struct hkCollisionInput_s010d_0920;
+class hkCdPointCollector_s010d_0920;
+class hkMultiSphereTriangleAgent_s010d_0920
+{
+public:
+    virtual void getClosestPoints(const hkCdBody_s010d_0920&, const hkCdBody_s010d_0920&, const hkCollisionInput_s010d_0920&, hkCdPointCollector_s010d_0920&);
+};
+class hkCdBody_s010d_18c0;
+struct hkCollisionInput_s010d_18c0;
+class hkCdBodyPairCollector_s010d_18c0;
+class hkMultiSphereTriangleAgent_s010d_18c0
+{
+public:
+    virtual void getPenetrations(const hkCdBody_s010d_18c0&, const hkCdBody_s010d_18c0&, const hkCollisionInput_s010d_18c0&, hkCdBodyPairCollector_s010d_18c0&);
 };
 class hkMultiSphereTriangleAgent_s010d_18c0__b
 {
 public:
-    void getPenetrations(const hkCdBody_s010d_18c0__b&, const hkCdBody_s010d_18c0__b&, const hkCollisionInput_s010d_18c0__b&, hkCdBodyPairCollector_s010d_18c0__b&);  // 0x010d18c0 (hkMultiSphereTriangleAgent::getPenetrations)
-    void getClosestPoints(const hkCdBody_s010d_18c0__b&, const hkCdBody_s010d_18c0__b&, const hkCollisionInput_s010d_18c0__b&, hkCdPointCollector_s010d_18c0__b&);  // 0x010d0920 (hkMultiSphereTriangleAgent::getClosestPoints)
+    __forceinline void getPenetrations(const hkCdBody_s010d_18c0__b& a, const hkCdBody_s010d_18c0__b& b, const hkCollisionInput_s010d_18c0__b& input, hkCdBodyPairCollector_s010d_18c0__b& output)
+    { ((hkMultiSphereTriangleAgent_s010d_18c0&)*this).hkMultiSphereTriangleAgent_s010d_18c0::getPenetrations((const hkCdBody_s010d_18c0&)a, (const hkCdBody_s010d_18c0&)b, (const hkCollisionInput_s010d_18c0&)input, (hkCdBodyPairCollector_s010d_18c0&)output); }
+    __forceinline void getClosestPoints(const hkCdBody_s010d_18c0__b& a, const hkCdBody_s010d_18c0__b& b, const hkCollisionInput_s010d_18c0__b& input, hkCdPointCollector_s010d_18c0__b& output)
+    { ((hkMultiSphereTriangleAgent_s010d_0920&)*this).hkMultiSphereTriangleAgent_s010d_0920::getClosestPoints((const hkCdBody_s010d_0920&)a, (const hkCdBody_s010d_0920&)b, (const hkCollisionInput_s010d_0920&)input, (hkCdPointCollector_s010d_0920&)output); }
     void processCollision(const hkCdBody_s010d_18c0__b&, const hkCdBody_s010d_18c0__b&, const hkProcessCollisionInput_s010d_18c0__b&, hkProcessCollisionOutput_s010d_18c0__b&);  // 0x010d0130 (hkMultiSphereTriangleAgent::processCollision)
 };
 class hkSymmetricAgent_hkMultiSphereTriangleAgent : public hkMultiSphereTriangleAgent_s010d_18c0__b
@@ -1660,33 +1640,15 @@ public:
 private:
 	char m_bool;
 };
-enum
-{
-	HK_MEMORY_CLASS_ARRAY_s010d_7570 = 0x14,
-	HK_MEMORY_CLASS_COLLIDE_s010d_7570 = 0x1c,
-	HK_MEMORY_CLASS_CDINFO_s010d_7570 = 0x1e
-};
-class hkMemory_s010d_7570
-{
-public:
-	virtual void* allocate(int nbytes, int cl);                          // 0
-	virtual void deallocate(void* p);                                    // 1
-	virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
-	virtual void alignedDeallocate(void* p);                             // 3
-	virtual void* allocateChunk(int nbytes, int cl);                     // 4 (+0x10)
-	virtual void deallocateChunk(void* p, int nbytes, int cl);           // 5 (+0x14)
-	static hkMemory_s010d_7570* s_instance;
-};
 static inline void* hkTlsGet(unsigned long i) { return TlsGetValue(i); }
 static inline void hkTlsSet(unsigned long i, void* v) { TlsSetValue(i, v); }
 struct hkMonitorCommand_s010d_7570 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
-#define HK_RDTSC32() HK_READ_TICKS()
 #define HK_TIMER_COMMAND_s010d_7570(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
 		hkMonitorCommand_s010d_7570* c_ = (hkMonitorCommand_s010d_7570*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_->m_commandAndMonitor = name; \
-		c_->m_time0 = HK_RDTSC32(); \
+		{ volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN_s010d_7570(name) HK_TIMER_COMMAND_s010d_7570(name)
 #define HK_TIMER_END_s010d_7570()       HK_TIMER_COMMAND_s010d_7570(hkMonitorTimerEndTag)
@@ -1713,13 +1675,13 @@ public:
 	// HK_DECLARE_CLASS_ALLOCATOR: chunk allocation, size stored in m_memSizeAndFlags.
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s010d_7570::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE_s010d_7570);
+		void* p = hkMemory::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE);
 		((hkReferencedObject_s010d_7570*)p)->m_memSizeAndFlags = (unsigned short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s010d_7570::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_7570*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE_s010d_7570);
+		hkMemory::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_7570*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE);
 	}
 	static void* operator new(size_t, void* p) { return p; }
 	static void operator delete(void*, void*) {}
@@ -1799,7 +1761,6 @@ struct hkProcessCollisionInput_s010d_7570 : hkCollisionInput_s010d_7570   // siz
 	void* m_dynamicsInfo;                      // +0x24
 	void* m_collisionQualityInfo;              // +0x28
 };
-class hkCollisionAgent_s010d_7570;
 class hkContactMgr_s010d_7570;
 class hkCdPointCollector_s010d_7570;
 class hkCdBodyPairCollector_s010d_7570;
@@ -1885,11 +1846,11 @@ public:
 	virtual void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_7570& input, hkProcessCollisionOutput_s010d_7570& output) = 0;   // 5
 	virtual void cleanup() = 0;                                                                                                                     // 6
 	virtual void updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_7570& input) = 0;                               // 7
-	virtual void invalidateTim(hkCollisionInput_s010d_7570& input);                                                                                             // 8
-	virtual void warpTime(float oldTime, float newTime, hkCollisionInput_s010d_7570& input);                                                                    // 9
-	virtual void removePoint(unsigned short contactPointId);                                                                                         // 10 (0x010829F0)
-	virtual void commitPotential(unsigned short contactPointId);                                                                                     // 11
-	virtual void createZombie(unsigned short contactPointId);                                                                                        // 12
+	virtual void invalidateTim(hkCollisionInput_s010d_7570& input) {}                                                                                             // 8
+	virtual void warpTime(float oldTime, float newTime, hkCollisionInput_s010d_7570& input) {}                                                                    // 9
+	virtual void removePoint(unsigned short contactPointId) {}                                                                                         // 10 (0x010829F0)
+	virtual void commitPotential(unsigned short contactPointId) {}                                                                                     // 11
+	virtual void createZombie(unsigned short contactPointId) {}                                                                                        // 12
 
 	hkContactMgr_s010d_7570* m_contactMgr;     // +8
 protected:
@@ -1995,7 +1956,8 @@ public:
 	virtual void getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_7570&, hkCdBodyPairCollector_s010d_7570&);  // 0x010d7190 (hkSphereTriangleAgent::getPenetrations)
 	virtual void getClosestPoints(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_7570&, hkCdPointCollector_s010d_7570&);  // 0x010d6a80 (hkSphereTriangleAgent::getClosestPoints)
 	virtual void linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput_s010d_7570&, hkCdPointCollector_s010d_7570&, hkCdPointCollector_s010d_7570*);
-	virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput_s010d_7570&, hkProcessCollisionOutput_s010d_7570&);   // 0x010d66e0
+	virtual __forceinline void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_7570& input, hkProcessCollisionOutput_s010d_7570& output)
+    { ((hkSphereTriangleAgent&)*this).hkSphereTriangleAgent::processCollision(a, b, (const hkProcessCollisionInput_s010d_6420&)input, (hkProcessCollisionOutput_s010d_6420&)output); }   // 0x010d66e0
 	virtual void cleanup();                                                                                                       // 0x010d7680
 	virtual void updateShapeCollectionFilter(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_7570&);
 
@@ -2065,30 +2027,13 @@ public:
 private:
 	char m_bool;
 };
-enum
-{
-	HK_MEMORY_CLASS_ARRAY_s010d_8520 = 0x14,
-	HK_MEMORY_CLASS_COLLIDE_s010d_8520 = 0x1c,
-	HK_MEMORY_CLASS_CDINFO_s010d_8520 = 0x1e
-};
-class hkMemory_s010d_8520
-{
-public:
-	virtual void* allocate(int nbytes, int cl);                          // 0
-	virtual void deallocate(void* p);                                    // 1
-	virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
-	virtual void alignedDeallocate(void* p);                             // 3
-	virtual void* allocateChunk(int nbytes, int cl);                     // 4 (+0x10)
-	virtual void deallocateChunk(void* p, int nbytes, int cl);           // 5 (+0x14)
-	static hkMemory_s010d_8520* s_instance;
-};
 struct hkMonitorCommand_s010d_8520 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
 #define HK_TIMER_COMMAND_s010d_8520(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
 		hkMonitorCommand_s010d_8520* c_ = (hkMonitorCommand_s010d_8520*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_->m_commandAndMonitor = name; \
-		c_->m_time0 = HK_RDTSC32(); \
+		{ volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN_s010d_8520(name) HK_TIMER_COMMAND_s010d_8520(name)
 #define HK_TIMER_END_s010d_8520()       HK_TIMER_COMMAND_s010d_8520(hkMonitorTimerEndTag)
@@ -2096,8 +2041,16 @@ class hkRotation_s010d_8520;
 struct HK_ALIGN16 hkVector4_s010d_8520
 {
 	float x, y, z, w;
+	__forceinline void setSub4(const hkVector4_s010d_8520& a, const hkVector4_s010d_8520& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+	__forceinline void setMul4(float s, const hkVector4_s010d_8520& a) { x = s * a.x; y = s * a.y; z = s * a.z; w = s * a.w; }
+	__forceinline void addMul4(float s, const hkVector4_s010d_8520& a) { x = s * a.x + x; y = s * a.y + y; z = s * a.z + z; w = s * a.w + w; }
+	__forceinline void setAddMul4(const hkVector4_s010d_8520& a, const hkVector4_s010d_8520& b, float r) { *this = a; addMul4(r, b); }
+	__forceinline float lengthSquared3() const { return (z * z + y * y) + x * x; }
+	__forceinline hkVector4_s010d_8520& operator=(const hkVector4_s010d_8520& a) { x = a.x; y = a.y; z = a.z; w = a.w; return *this; }
 	void setRotatedInverseDir(const hkRotation_s010d_8520& a, const hkVector4_s010d_8520& b);     // 0x01081440 (this = transpose(a) * b)
 };
+// The rows of the identity: (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1).
+extern "C" float const g_hkTransformIdentity[];             // 0x015b9b20
 class hkAabb_s010d_8520 { public: hkVector4_s010d_8520 m_min; hkVector4_s010d_8520 m_max; };
 class hkRotation_s010d_8520 { public: hkVector4_s010d_8520 m_col[3]; };
 class hkTransform_s010d_8520
@@ -2115,13 +2068,13 @@ public:
 	// HK_DECLARE_CLASS_ALLOCATOR: chunk allocation, size stored in m_memSizeAndFlags.
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s010d_8520::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE_s010d_8520);
+		void* p = hkMemory::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE);
 		((hkReferencedObject_s010d_8520*)p)->m_memSizeAndFlags = (unsigned short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s010d_8520::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_8520*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE_s010d_8520);
+		hkMemory::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_8520*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE);
 	}
 	static void* operator new(size_t, void* p) { return p; }
 	static void operator delete(void*, void*) {}
@@ -2220,7 +2173,7 @@ struct hkAgentFuncs_s010d_8520                            // hkCollisionDispatch
 	hkBool_s010d_8520 m_isPredictive;                                  // +0x11
 	hkAgentFuncs_s010d_8520() : m_createFunc(0), m_getPenetrationsFunc(0), m_getClosestPointFunc(0), m_linearCastFunc(0), m_isFlipped(false), m_isPredictive(false) {}
 };
-class hkCollisionDispatcher_s010d_8520                   // size 0x1c28 (32-bit layout); spelled out up to the quality table
+class hkCollisionDispatcher_s010cca60                   // size 0x1c28 (32-bit layout); spelled out up to the quality table
 { public:
 	void* m_vptr_and_refcount[2];              // +0
 	void* m_defaultCollisionAgent;             // +8 (hkCollisionDispatcher is an hkReferencedObject; first 8 bytes)
@@ -2230,8 +2183,10 @@ class hkCollisionDispatcher_s010d_8520                   // size 0x1c28 (32-bit 
 	hkAgentFuncs_s010d_8520 m_agent2Func[64];             // +0x990 (stride 0x14 in the 32-bit binary)
 	uint8_t m_pad0e90[0x19d4 - 0xe90];         // (agent3 tables)
 	char m_collisionQualityTable[8][8];        // +0x19d4
-	void registerCollisionAgent(hkAgentFuncs_s010d_8520& funcs, int typeA, int typeB);   // 0x010CD3E0
+	void registerCollisionAgent(hkAgentFuncs& funcs, int typeA, int typeB);   // 0x010CD3E0
 };
+__forceinline void hkCollisionDispatcher_s010d_f100::registerCollisionAgent(hkAgentFuncs_s010d_f100& funcs, int typeA, int typeB)
+{ ((hkCollisionDispatcher_s010cca60&)*this).registerCollisionAgent((hkAgentFuncs&)funcs, typeA, typeB); }
 class hkContactPoint_s010d_8520
 { public:
 	hkVector4_s010d_8520 m_position;                                  // +0
@@ -2255,7 +2210,7 @@ public:
 	hkBool_s010d_8520 m_earlyOut;                                     // +4
 	hkCdBodyPairCollector_s010d_8520() : m_earlyOut(false) {}
 };
-struct hkProcessCdPoint_s010d_8520 { hkContactPoint_s010d_8520 m_contact; uint32_t m_extra[4]; };     // 0x30 bytes
+struct hkProcessCdPoint_s010d_8520 { hkContactPoint_s010d_8520 m_contact; uint16_t m_contactPointId; uint16_t m_pad22; uint32_t m_extra[3]; };     // 0x30 bytes
 struct hkProcessCollisionOutput_s010d_8520
 {
 	hkProcessCdPoint_s010d_8520* m_firstFreeContactPoint;             // +0
@@ -2305,11 +2260,11 @@ public:
 	virtual void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_8520& input, hkProcessCollisionOutput_s010d_8520& output) = 0;   // 5
 	virtual void cleanup() = 0;                                                                                                                     // 6
 	virtual void updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input) = 0;                               // 7
-	virtual void invalidateTim(hkCollisionInput_s010d_8520& input);                                                                                             // 8
-	virtual void warpTime(float oldTime, float newTime, hkCollisionInput_s010d_8520& input);                                                                    // 9
-	virtual void removePoint(unsigned short contactPointId);                                                                                         // 10 (0x010829F0)
-	virtual void commitPotential(unsigned short contactPointId);                                                                                     // 11
-	virtual void createZombie(unsigned short contactPointId);                                                                                        // 12
+	virtual void invalidateTim(hkCollisionInput_s010d_8520& input) {}                                                                                             // 8
+	virtual void warpTime(float oldTime, float newTime, hkCollisionInput_s010d_8520& input) {}                                                                    // 9
+	virtual void removePoint(unsigned short contactPointId) {}                                                                                         // 10 (0x010829F0)
+	virtual void commitPotential(unsigned short contactPointId) {}                                                                                     // 11
+	virtual void createZombie(unsigned short contactPointId) {}                                                                                        // 12
 
 	hkContactMgr_s010d_8520* m_contactMgr;     // +8
 protected:
@@ -2432,10 +2387,6 @@ public:
 	virtual void contactMgrSlot3();                                                                    // slot 3 (+0xc)
 	virtual void removePoint(unsigned short contactPointId);                                           // slot 4 (+0x10)
 };
-void HK_CALL hkIterativeLinearCastAgent_staticLinearCast(const hkCdBody& a, const hkCdBody& b,
-                                                         const hkLinearCastCollisionInput_s010d_8520& input,
-                                                         hkCdPointCollector_s010d_8520& castCollector,
-                                                         hkCdPointCollector_s010d_8520* startCollector);   // 0x010ebc80
 class hkSphereSphereAgent : public hkCollisionAgent_s010d_8520          // vtable 0x014a4850, size 0x10
 {
 public:
@@ -2451,21 +2402,21 @@ public:
 	                                           hkCdPointCollector_s010d_8520& collector);                                          // 0x010d8e90
 	static void HK_CALL staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
 	                                          hkCdBodyPairCollector_s010d_8520& collector);                                        // 0x010d91a0
-	static void HK_CALL registerAgent(hkCollisionDispatcher_s010d_8520* dispatcher);                                               // 0x010d92a0
+	static void HK_CALL registerAgent(hkCollisionDispatcher_s010cca60* dispatcher);                                               // 0x010d92a0
 
 protected:
 	hkSphereSphereAgent(hkContactMgr_s010d_8520* mgr) : hkCollisionAgent_s010d_8520(mgr), m_contactPointId(0xffff) {}
 	unsigned short m_contactPointId;      // +0xc
 };
-struct hkBoxBoxManifold
-{
+class hkBoxBoxManifold_s010ec0a0
+{ public:
 	uint8_t m_pad0[2];                                                // +0x10
 	struct Entry { uint16_t m_key; uint16_t m_pad; } m_entries[8];    // +0x12 (stride 4)
 	uint8_t m_pad32[0x2e];                                            // +0x32
-	void init();                                                      // 0x010ec500
+	hkBoxBoxManifold_s010ec0a0 *init();                                                      // 0x010ec500
 };
-inline unsigned char& hkBoxBoxManifold_numEntries(hkBoxBoxManifold& m) { return ((unsigned char*)&m)[0x21]; }
-inline const unsigned char& hkBoxBoxManifold_numEntries(const hkBoxBoxManifold& m) { return ((const unsigned char*)&m)[0x21]; }
+inline unsigned char& hkBoxBoxManifold_numEntries(hkBoxBoxManifold_s010ec0a0& m) { return ((unsigned char*)&m)[0x21]; }
+inline const unsigned char& hkBoxBoxManifold_numEntries(const hkBoxBoxManifold_s010ec0a0& m) { return ((const unsigned char*)&m)[0x21]; }
 struct hkBoxBoxOriginCache
 {
 	uint8_t m_pad00[0x20];
@@ -2491,19 +2442,20 @@ public:
 	                                           hkCdPointCollector_s010d_8520& collector);                                          // 0x010d97a0
 	static void HK_CALL staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
 	                                          hkCdBodyPairCollector_s010d_8520& collector);                                        // 0x010d9b10
-	static void HK_CALL registerAgent(hkCollisionDispatcher_s010d_8520* dispatcher);                                               // 0x010d9e50
+	static void HK_CALL registerAgent(hkCollisionDispatcher_s010cca60* dispatcher);                                               // 0x010d9e50
 
 protected:
 	hkBoxBoxAgent(hkContactMgr_s010d_8520* mgr) : hkCollisionAgent_s010d_8520(mgr) {}
 	uint32_t m_pad0c;                 // +0xc
-	hkBoxBoxManifold m_manifold;      // +0x10
+	hkBoxBoxManifold_s010ec0a0 m_manifold;      // +0x10
 };
 hkCollisionAgent_s010d_8520* HK_CALL hkGskfAgent_createGskfAgent(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkContactMgr_s010d_8520* mgr);   // 0x010ec690
 class hkSphereCapsuleAgent_s010d_8520 : public hkCollisionAgent_s010d_8520
 {
 public:
 	virtual void getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdBodyPairCollector_s010d_8520&);
-	virtual void getClosestPoints(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdPointCollector_s010d_8520&);      // 0x010d7be0
+	virtual __forceinline void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkCdPointCollector_s010d_8520& output)
+    { ((hkSphereCapsuleAgent&)*this).hkSphereCapsuleAgent::getClosestPoints(a, b, (const hkCollisionInput_s010d_7570&)input, (hkCdPointCollector_s010d_7570&)output); }      // 0x010d7be0
 	virtual void linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput_s010d_8520&, hkCdPointCollector_s010d_8520&, hkCdPointCollector_s010d_8520*);
 	virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput_s010d_8520&, hkProcessCollisionOutput_s010d_8520&);   // 0x010d7710
 	virtual void cleanup();
@@ -2537,30 +2489,13 @@ public:
 private:
 	char m_bool;
 };
-enum
-{
-	HK_MEMORY_CLASS_ARRAY_s010d_9470 = 0x14,
-	HK_MEMORY_CLASS_COLLIDE_s010d_9470 = 0x1c,
-	HK_MEMORY_CLASS_CDINFO_s010d_9470 = 0x1e
-};
-class hkMemory_s010d_9470
-{
-public:
-	virtual void* allocate(int nbytes, int cl);                          // 0
-	virtual void deallocate(void* p);                                    // 1
-	virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
-	virtual void alignedDeallocate(void* p);                             // 3
-	virtual void* allocateChunk(int nbytes, int cl);                     // 4 (+0x10)
-	virtual void deallocateChunk(void* p, int nbytes, int cl);           // 5 (+0x14)
-	static hkMemory_s010d_9470* s_instance;
-};
 struct hkMonitorCommand_s010d_9470 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
 #define HK_TIMER_COMMAND_s010d_9470(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
 		hkMonitorCommand_s010d_9470* c_ = (hkMonitorCommand_s010d_9470*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_->m_commandAndMonitor = name; \
-		c_->m_time0 = HK_RDTSC32(); \
+		{ volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN_s010d_9470(name) HK_TIMER_COMMAND_s010d_9470(name)
 #define HK_TIMER_END_s010d_9470()       HK_TIMER_COMMAND_s010d_9470(hkMonitorTimerEndTag)
@@ -2576,7 +2511,8 @@ class hkTransform_s010d_9470
 { public:
 	hkVector4_s010d_9470 m_rot[3];
 	hkVector4_s010d_9470 m_trans;
-	void setMulInverseMul(const hkTransform_s010d_9470& a, const hkTransform_s010d_9470& b);      // 0x010810F0 (this = inverse(a) * b)
+	__forceinline void setMulInverseMul(const hkTransform_s010d_9470& a, const hkTransform_s010d_9470& b)
+    { ((hkTransform_s00b6_5b10&)*this).setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
 class hkReferencedObject_s010d_9470
 {
@@ -2587,13 +2523,13 @@ public:
 	// HK_DECLARE_CLASS_ALLOCATOR: chunk allocation, size stored in m_memSizeAndFlags.
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s010d_9470::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE_s010d_9470);
+		void* p = hkMemory::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_COLLIDE);
 		((hkReferencedObject_s010d_9470*)p)->m_memSizeAndFlags = (unsigned short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s010d_9470::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_9470*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE_s010d_9470);
+		hkMemory::s_instance->deallocateChunk(p, ((hkReferencedObject_s010d_9470*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_COLLIDE);
 	}
 	static void* operator new(size_t, void* p) { return p; }
 	static void operator delete(void*, void*) {}
@@ -2649,38 +2585,27 @@ protected:
 	hkShape_s010d_9470() : m_userData(0) {}
 };
 class hkShapeCollection_s010d_9470;
-struct hkCollisionInput_s010d_9470;
 class hkShapeCollectionFilter_s010d_9470
 {
 public:
-	virtual hkBool_s010d_9470 isCollisionEnabled(const hkCollisionInput_s010d_9470& input, const hkCdBody& collA, const hkCdBody& collB,
+	virtual hkBool_s010d_9470 isCollisionEnabled(const hkCollisionInput_s010d_8520& input, const hkCdBody& collA, const hkCdBody& collB,
 	                                  const hkShapeCollection_s010d_9470& bContainer, unsigned int bKey) const = 0;           // 0
 	virtual hkBool_s010d_9470 isCollisionEnabled(const hkCdBody& collA, const hkShapeCollection_s010d_9470& aContainer, const hkCdBody& collB,
 	                                  const hkShapeCollection_s010d_9470& bContainer, unsigned int aKey, unsigned int bKey) const = 0;   // 1
 };
-struct hkCollisionInput_s010d_9470
-{
-	void* m_dispatcher;                        // +0 (hkCollisionDispatcher*)
-	const hkShapeCollectionFilter_s010d_9470* m_filter;   // +4
-	float m_tolerance;                         // +8
-	hkBool_s010d_9470 m_createPredictiveAgents;           // +0xc
-	hkCollisionInput_s010d_9470() : m_dispatcher(0), m_filter(0), m_tolerance(0), m_createPredictiveAgents(false) {}
-};
-struct hkProcessCollisionInput_s010d_9470 : hkCollisionInput_s010d_9470   // size 0x2c
+struct hkProcessCollisionInput_s010d_9470 : hkCollisionInput_s010d_8520   // size 0x2c
 {
 	uint32_t m_stepInfo[4];                    // +0x10 (hkStepInfo)
 	void* m_config;                            // +0x20
 	void* m_dynamicsInfo;                      // +0x24
 	void* m_collisionQualityInfo;              // +0x28
 };
-class hkCollisionAgent_s010d_9470;
-class hkContactMgr_s010d_9470;
 class hkCdPointCollector_s010d_9470;
 class hkCdBodyPairCollector_s010d_9470;
 struct hkLinearCastCollisionInput_s010d_9470;
-typedef hkCollisionAgent_s010d_9470* (HK_CALL *hkAgentCreateFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&, hkContactMgr_s010d_9470*);
-typedef void (HK_CALL *hkAgentGetPenetrationsFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&, hkCdBodyPairCollector_s010d_9470&);
-typedef void (HK_CALL *hkAgentGetClosestPointsFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&, hkCdPointCollector_s010d_9470&);
+typedef hkCollisionAgent_s010d_8520* (HK_CALL *hkAgentCreateFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkContactMgr_s010d_8520*);
+typedef void (HK_CALL *hkAgentGetPenetrationsFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdBodyPairCollector_s010d_9470&);
+typedef void (HK_CALL *hkAgentGetClosestPointsFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdPointCollector_s010d_9470&);
 typedef void (HK_CALL *hkAgentLinearCastFunc_s010d_9470)(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput_s010d_9470&, hkCdPointCollector_s010d_9470&, hkCdPointCollector_s010d_9470*);
 struct hkAgentFuncs_s010d_9470                            // hkCollisionDispatcher::AgentFuncs, 0x14 bytes in the 32-bit binary
 {
@@ -2692,7 +2617,7 @@ struct hkAgentFuncs_s010d_9470                            // hkCollisionDispatch
 	hkBool_s010d_9470 m_isPredictive;                                  // +0x11
 	hkAgentFuncs_s010d_9470() : m_createFunc(0), m_getPenetrationsFunc(0), m_getClosestPointFunc(0), m_linearCastFunc(0), m_isFlipped(false), m_isPredictive(false) {}
 };
-class hkCollisionDispatcher_s010d_9470                   // size 0x1c28 (32-bit layout); spelled out up to the quality table
+class hkCollisionDispatcherMig                   // size 0x1c28 (32-bit layout); spelled out up to the quality table
 { public:
 	void* m_vptr_and_refcount[2];              // +0
 	void* m_defaultCollisionAgent;             // +8 (hkCollisionDispatcher is an hkReferencedObject; first 8 bytes)
@@ -2702,7 +2627,8 @@ class hkCollisionDispatcher_s010d_9470                   // size 0x1c28 (32-bit 
 	hkAgentFuncs_s010d_9470 m_agent2Func[64];             // +0x990 (stride 0x14 in the 32-bit binary)
 	uint8_t m_pad0e90[0x19d4 - 0xe90];         // (agent3 tables)
 	char m_collisionQualityTable[8][8];        // +0x19d4
-	void registerCollisionAgent(hkAgentFuncs_s010d_9470& funcs, int typeA, int typeB);   // 0x010CD3E0
+	__forceinline void registerCollisionAgent(hkAgentFuncs_s010d_9470& funcs, int typeA, int typeB)
+	{ ((hkCollisionDispatcher_s010cca60&)*this).registerCollisionAgent((hkAgentFuncs&)funcs, typeA, typeB); }   // 0x010CD3E0
 };
 class hkContactPoint_s010d_9470
 { public:
@@ -2737,7 +2663,7 @@ struct hkProcessCollisionOutput_s010d_9470
 	uint32_t m_toiProperties;                              // +0x3030
 	float m_toiTime;                                       // +0x3034
 };
-struct hkLinearCastCollisionInput_s010d_9470 : hkCollisionInput_s010d_9470
+struct hkLinearCastCollisionInput_s010d_9470 : hkCollisionInput_s010d_8520
 {
 	hkVector4_s010d_9470 m_path;                         // +0x10
 	float m_maxExtraPenetration;              // +0x20
@@ -2767,26 +2693,6 @@ public:
 	virtual void addCdBodyPair(const hkCdBody& a, const hkCdBody& b);   // 0x010EBC50
 	hkCdBodyPairCollector_s010d_9470& m_original;                         // +8
 };
-class hkCollisionAgent_s010d_9470 : public hkReferencedObject_s010d_9470             // vtable slots 2..9 as used by the compound agents
-{
-public:
-	virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkCdBodyPairCollector_s010d_9470& collector) = 0;       // 2
-	virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkCdPointCollector_s010d_9470& collector) = 0;          // 3
-	virtual void linearCast(const hkCdBody& a, const hkCdBody& b, const hkLinearCastCollisionInput_s010d_9470& input,
-	                        hkCdPointCollector_s010d_9470& castCollector, hkCdPointCollector_s010d_9470* startCollector) = 0;                                                 // 4
-	virtual void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_9470& input, hkProcessCollisionOutput_s010d_9470& output) = 0;   // 5
-	virtual void cleanup() = 0;                                                                                                                     // 6
-	virtual void updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input) = 0;                               // 7
-	virtual void invalidateTim(hkCollisionInput_s010d_9470& input);                                                                                             // 8
-	virtual void warpTime(float oldTime, float newTime, hkCollisionInput_s010d_9470& input);                                                                    // 9
-	virtual void removePoint(unsigned short contactPointId);                                                                                         // 10 (0x010829F0)
-	virtual void commitPotential(unsigned short contactPointId);                                                                                     // 11
-	virtual void createZombie(unsigned short contactPointId);                                                                                        // 12
-
-	hkContactMgr_s010d_9470* m_contactMgr;     // +8
-protected:
-	explicit hkCollisionAgent_s010d_9470(hkContactMgr_s010d_9470* mgr) : m_contactMgr(mgr) {}
-};
 class hkShapeCollection_s010d_9470 : public hkShape_s010d_9470
 {
 public:
@@ -2799,23 +2705,23 @@ template <typename AGENT>
 class hkSymmetricAgent_s010d_9470 : public AGENT
 {
 public:
-	hkSymmetricAgent_s010d_9470(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkContactMgr_s010d_9470* mgr) : AGENT(a, b, input, mgr) {}
-	explicit hkSymmetricAgent_s010d_9470(hkContactMgr_s010d_9470* mgr) : AGENT(mgr) {}
-	virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkCdBodyPairCollector_s010d_9470& collector);
-	virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkCdPointCollector_s010d_9470& collector);
+	hkSymmetricAgent_s010d_9470(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkContactMgr_s010d_8520* mgr) : AGENT(a, b, input, mgr) {}
+	explicit hkSymmetricAgent_s010d_9470(hkContactMgr_s010d_8520* mgr) : AGENT(mgr) {}
+	virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkCdBodyPairCollector_s010d_9470& collector);
+	virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkCdPointCollector_s010d_9470& collector);
 	virtual void linearCast(const hkCdBody& a, const hkCdBody& b, const hkLinearCastCollisionInput_s010d_9470& input,
 	                        hkCdPointCollector_s010d_9470& castCollector, hkCdPointCollector_s010d_9470* startCollector);
 	virtual void processCollision(const hkCdBody& a, const hkCdBody& b, const hkProcessCollisionInput_s010d_9470& input, hkProcessCollisionOutput_s010d_9470& output);
-	virtual void updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input);
+	virtual void updateShapeCollectionFilter(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input);
 };
 template <typename AGENT>
-void hkSymmetricAgent_s010d_9470<AGENT>::getPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkCdBodyPairCollector_s010d_9470& collector)
+void hkSymmetricAgent_s010d_9470<AGENT>::getPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_8520& input, hkCdBodyPairCollector_s010d_9470& collector)
 {
 	hkSymmetricAgentFlipBodyCollector_s010d_9470 flipCollector(collector);
 	AGENT::getPenetrations(bodyB, bodyA, input, flipCollector);
 }
 template <typename AGENT>
-void hkSymmetricAgent_s010d_9470<AGENT>::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkCdPointCollector_s010d_9470& collector)
+void hkSymmetricAgent_s010d_9470<AGENT>::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_8520& input, hkCdPointCollector_s010d_9470& collector)
 {
 	hkSymmetricAgentFlipCollector_s010d_9470 flipCollector(collector);
 	AGENT::getClosestPoints(bodyB, bodyA, input, flipCollector);
@@ -2858,7 +2764,7 @@ void hkSymmetricAgent_s010d_9470<AGENT>::processCollision(const hkCdBody& bodyA,
 	}
 }
 template <typename AGENT>
-void hkSymmetricAgent_s010d_9470<AGENT>::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input)
+void hkSymmetricAgent_s010d_9470<AGENT>::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_8520& input)
 {
 	AGENT::updateShapeCollectionFilter(bodyB, bodyA, input);
 }
@@ -2868,47 +2774,35 @@ struct hkConvexShapeView_s010d_9470
 	float m_radius;          // +0xc
 	hkVector4_s010d_9470 m_halfExtents; // +0x10 (w at +0x1c)
 };
-class hkContactMgr_s010d_9470 : public hkReferencedObject_s010d_9470
+class hkBoxBoxAgent_s010d_9470 : public hkCollisionAgent_s010d_8520               // vtable 0x014a4894, size 0x60
 {
 public:
-	virtual unsigned short addContactPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
-	                                       const hkProcessCollisionInput_s010d_9470& input, hkProcessCdPoint_s010d_9470& point);   // slot 2 (+8)
-	virtual void contactMgrSlot3();                                                                    // slot 3 (+0xc)
-	virtual void removePoint(unsigned short contactPointId);                                           // slot 4 (+0x10)
-};
-void HK_CALL hkIterativeLinearCastAgent_staticLinearCast(const hkCdBody& a, const hkCdBody& b,
-                                                         const hkLinearCastCollisionInput_s010d_9470& input,
-                                                         hkCdPointCollector_s010d_9470& castCollector,
-                                                         hkCdPointCollector_s010d_9470* startCollector);   // 0x010ebc80
-class hkBoxBoxAgent_s010d_9470 : public hkCollisionAgent_s010d_9470               // vtable 0x014a4894, size 0x60
-{
-public:
-	virtual void getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&, hkCdBodyPairCollector_s010d_9470&);
-	virtual void getClosestPoints(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&, hkCdPointCollector_s010d_9470&);
+	virtual void getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdBodyPairCollector_s010d_9470&);
+	virtual void getClosestPoints(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&, hkCdPointCollector_s010d_9470&);
 	virtual void linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput_s010d_9470&, hkCdPointCollector_s010d_9470&, hkCdPointCollector_s010d_9470*);
 	virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput_s010d_9470&, hkProcessCollisionOutput_s010d_9470&);   // 0x010d9470
 	virtual void cleanup();                                                                                            // 0x010d92f0
-	virtual void updateShapeCollectionFilter(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&);
+	virtual void updateShapeCollectionFilter(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&);
 
-	static hkCollisionAgent_s010d_9470* HK_CALL createBoxBoxAgent(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input, hkContactMgr_s010d_9470* mgr);   // 0x010d9330
-	static void HK_CALL staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input,
+	static hkCollisionAgent_s010d_8520* HK_CALL createBoxBoxAgent(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input, hkContactMgr_s010d_8520* mgr);   // 0x010d9330
+	static void HK_CALL staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
 	                                           hkCdPointCollector_s010d_9470& collector);                                          // 0x010d97a0
-	static void HK_CALL staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input,
+	static void HK_CALL staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
 	                                          hkCdBodyPairCollector_s010d_9470& collector);                                        // 0x010d9b10
-	static void HK_CALL registerAgent(hkCollisionDispatcher_s010d_9470* dispatcher);                                               // 0x010d9e50
+	static void HK_CALL registerAgent(hkCollisionDispatcherMig* dispatcher);                                               // 0x010d9e50
 
 protected:
-	hkBoxBoxAgent_s010d_9470(hkContactMgr_s010d_9470* mgr) : hkCollisionAgent_s010d_9470(mgr) {}
+	hkBoxBoxAgent_s010d_9470(hkContactMgr_s010d_8520* mgr) : hkCollisionAgent_s010d_8520(mgr) {}
 	uint32_t m_pad0c;                 // +0xc
-	hkBoxBoxManifold m_manifold;      // +0x10
+	hkBoxBoxManifold_s010ec0a0 m_manifold;      // +0x10
 };
 class hkBoxBoxCollisionDetection
 {
 public:
 	const hkCdBody*           m_bodyA;                  // +0x00
 	const hkCdBody*           m_bodyB;                  // +0x04
-	const hkCollisionInput_s010d_9470*   m_env;                    // +0x08
-	hkContactMgr_s010d_9470*             m_contactMgr;             // +0x0c
+	const hkCollisionInput_s010d_8520*   m_env;                    // +0x08
+	hkContactMgr_s010d_8520*             m_contactMgr;             // +0x0c
 	hkProcessCollisionOutput_s010d_9470* m_result;                 // +0x10
 	const hkTransform_s010d_9470*        m_wTa;                    // +0x14
 	const hkTransform_s010d_9470*        m_wTb;                    // +0x18
@@ -2927,39 +2821,33 @@ public:
 
 	hkBool_s010d_9470 calculateClosestPoint(hkContactPoint_s010d_9470& point) const;              // 0x0110b260
 	int checkIntersection(const hkVector4_s010d_9470& tolerance4);                     // 0x01109460
+ public:  // defined in Havok/_at_01100000.cpp
+    void calcManifold(hkBoxBoxManifold_s010ec0a0&) const;
 };
 inline void hkRotation_set(hkRotation_s010d_9470& r, const hkVector4_s010d_9470* cols)
 {
 	r.m_col[0] = cols[0]; r.m_col[1] = cols[1]; r.m_col[2] = cols[2];
 }
-class hkPredGskfAgent_s010d_9470 : public hkCollisionAgent_s010d_9470      // vtable 0x014a48f8
+class hkPredGskfAgent_s010d_9470 : public hkCollisionAgent_s010d_8520      // vtable 0x014a48f8
 {
 public:
-	static hkCollisionAgent_s010d_9470* HK_CALL createPredGskfAgent(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_9470&,
-	                                                     hkContactMgr_s010d_9470* mgr);                                  // 0x010d9ea0
-	static void HK_CALL registerAgent(hkCollisionDispatcher_s010d_9470* dispatcher);                                     // 0x010d9f10
+	static hkCollisionAgent_s010d_8520* HK_CALL createPredGskfAgent(const hkCdBody&, const hkCdBody&, const hkCollisionInput_s010d_8520&,
+	                                                     hkContactMgr_s010d_8520* mgr);                                  // 0x010d9ea0
+	static void HK_CALL registerAgent(hkCollisionDispatcherMig* dispatcher);                                     // 0x010d9f10
 };
-void HK_CALL hkGskBaseAgent_staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input,
+void HK_CALL hkGskBaseAgent_staticGetPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
                                                   hkCdBodyPairCollector_s010d_9470& collector);                              // 0x010edaa0
-void HK_CALL hkGskBaseAgent_staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_9470& input,
+void HK_CALL hkGskBaseAgent_staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput_s010d_8520& input,
                                                    hkCdPointCollector_s010d_9470& collector);                                // 0x010ed430
 struct hkPredGskfAgentCtor {
 	hkPredGskfAgentCtor() {}
-	void init(const hkCdBody& a, const hkCdBody& b, hkContactMgr_s010d_9470* mgr);          // 0x010ec660
+	void init(const hkCdBody& a, const hkCdBody& b, hkContactMgr_s010d_8520* mgr);          // 0x010ec660
 };
 struct hkGskBaseAgentCtor {
 	hkGskBaseAgentCtor() {}
-	void init(const hkCdBody& a, const hkCdBody& b, hkContactMgr_s010d_9470* mgr);          // 0x010ed2a0
+	void init(const hkCdBody& a, const hkCdBody& b, hkContactMgr_s010d_8520* mgr);          // 0x010ed2a0
 };
 struct hkAgentFuncs18 : hkAgentFuncs_s010d_9470 { uint16_t m_pad12; };
-struct hkMemoryAllocator {
-	virtual void* slot0();
-	virtual void* slot1();
-	virtual void* slot2();
-	virtual void* slot3();
-	virtual void* allocate(int nbytes, int align);                              // vtable slot 4 (+0x10)
-};
-extern hkMemoryAllocator* hkMemory_s_instance_s010d_9470;                                  // 0x016e4178
 // ---- items of slice s010d9470 end
 
 // ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 begin ------------------------
@@ -2973,7 +2861,7 @@ public:
 };
 extern unsigned long g_hkThreadMemoryTls;                                                  // 0x016e4174
 extern const float hkRealZero;                                                             // 0x01485378
-extern const char hkHeightFieldTimerEndTag[];                                              // 0x0143cd94 ("lt")
+extern "C" const char hkTimerEndTag[];                                             // 0x0143cd94 ("lt")
 
 struct hkHeightFieldAgentFns_hkMonitorCommand { const char* m_name; uint32_t m_time; uint32_t m_pad; };
 struct hkHeightFieldAgentFns_hkMonitorCommand2 { hkHeightFieldAgentFns_hkMonitorCommand m_first; const char* m_secondCommand; };
@@ -3015,16 +2903,19 @@ static __forceinline void hkHeightFieldAgentDeallocateSpheres(void* p)
 // hkHeightFieldAgentFns: statics of the hkHeightFieldAgent in the s010dac50 slice.
 namespace hkHeightFieldAgentFns
 {
-    void __cdecl staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+    void __cdecl staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                         const hkCollisionInput_s010d_cd40& input,
                                         hkCdPointCollector_s010d_cd40& collector);
 }
-extern void __cdecl hkHeightFieldAgentFns_staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&,
+extern void __cdecl hkHeightFieldAgentFns_staticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&,
                                                                  const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
 
 // hkIdArray constructor (0x010dcbe0).
 extern "C" char g_14a4a2c[];                                                                // vtable of hkIdArray
-extern "C" void FUN_0107f4a0(void* array, int numElem, int sizeElem);                       // hkArrayUtil::_reserveExactly
+struct hkArrayUtil_s0107
+{
+    static void _reserveExactly(void* array, int newCapacity, int elemSize);             // 0x0107f4a0
+};
 struct hkUint16Array_s010d_cbe0 {
     unsigned short* m_data;
     int m_size;
@@ -3038,7 +2929,7 @@ struct hkUint16Array_s010d_cbe0 {
             if (cap < n) {
                 int want = n;
                 if (want < cap * 2) want = cap * 2;
-                FUN_0107f4a0(this, want, 2);
+                hkArrayUtil_s0107::_reserveExactly(this, want, 2);
             }
             for (int i = oldSize; i < n; i++) m_data[i] = 0xffff;
         }
@@ -3095,23 +2986,45 @@ public:
 };
 class hkCollisionAgentV_s010d_e110 {
 public:
+    hkCollisionAgentV_s010d_e110() {}
+    hkCollisionAgentV_s010d_e110(hkContactMgr* mgr) : m_referenceCount(1), m_contactMgr(mgr) {}
     virtual ~hkCollisionAgentV_s010d_e110() {}
-    virtual hkCollisionAgentV_s010d_e110* clone(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkContactMgr*) { return 0; }
-    virtual void getPenetrations(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_e110&) {}
-    virtual void getClosestPoints(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_e110&) {}
+    virtual hkCollisionAgentV_s010d_e110* clone(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010df100&, hkContactMgr*) { return 0; }
+    virtual void getPenetrations(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010d_e110&) {}
+    virtual void getClosestPoints(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010d_e110&) {}
     virtual void linearCast(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_e110&, hkCdPointCollector_s010d_e110*) {}
-    virtual void processCollision(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&) {}
+    virtual void processCollision(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkProcessCollisionInput_s010df100&, hkProcessCollisionOutput_s010d_f100&) {}
     virtual void cleanup() {}
-    virtual void updateShapeCollectionFilter(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&) {}
-    virtual void invalidateTim(hkCollisionInput_s010d_f100&) {}
-    virtual void warpTime(hkTime, hkTime, hkCollisionInput_s010d_f100&) {}
+    virtual void updateShapeCollectionFilter(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010df100&) {}
+    virtual void invalidateTim(hkCollisionInput_s010df100&) {}
+    virtual void warpTime(hkTime, hkTime, hkCollisionInput_s010df100&) {}
     uint16_t m_memSizeAndFlags; int16_t m_referenceCount; hkContactMgr* m_contactMgr;
 };
-struct hkAgentArray_s010d_e110 {
+struct hkAgentArray_s010d_e110 {                                   // hkArray<hkCollisionAgent*>
     hkCollisionAgentV_s010d_e110** m_data; int m_size; int m_capacityAndFlags;
+    int getSize() const { return m_size; }
+    int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    hkCollisionAgentV_s010d_e110*& operator[](int i) { return m_data[i]; }
+    void reserve(int n)
+    {
+        const int capacity = getCapacity();
+        if (capacity < n)
+            hkArrayUtil_s0107::_reserveExactly(this, n < 2 * capacity ? 2 * capacity : n, sizeof(hkCollisionAgentV_s010d_e110*));
+    }
+    void setSize(int n)
+    {
+        reserve(n);
+        m_size = n;
+    }
 };
-struct hkArrayUtil_s010d_e110 {
-    static void _reserveExactly(hkAgentArray_s010d_e110* array, int newCapacity, int elementSize);  // 0x0107f4a0
+struct hkInplaceAgentArray_s010d_e110 : hkAgentArray_s010d_e110 {  // hkInplaceArray<hkCollisionAgent*, 4>
+    hkCollisionAgentV_s010d_e110* m_storage[4];
+    hkInplaceAgentArray_s010d_e110()
+    {
+        m_data = m_storage;
+        m_size = 0;
+        m_capacityAndFlags = (int)0x80000004;
+    }
 };
 struct hkNullAgent_s010d_e110 {
     static hkCollisionAgentV_s010d_e110* getNullAgent();   // 0x010cd8d0
@@ -3124,15 +3037,23 @@ public:
     virtual int getNumChildShapes() const;
 };
 struct hkAgentFactoryEntry_s010d_e110 {
-    hkCollisionAgentV_s010d_e110* (*m_createFunc)(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
+    hkCollisionAgentV_s010d_e110* (*m_createFunc)(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const struct hkCollisionInput_s010d_e110&, hkContactMgr*);
     uint32_t m_pad[4];
 };
 class hkCollisionDispatcher_s010d_e110 {
 public:
+    typedef hkCollisionAgentV_s010d_e110* (*CreateFunc)(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const struct hkCollisionInput_s010d_e110&, hkContactMgr*);
     uint32_t m_pad[0x190 / 4];
-    uint8_t m_filterTypes[0x400];
-    uint8_t m_gskFilterTypes[0x400];
+    uint8_t m_filterTypes[32][32];
+    uint8_t m_gskFilterTypes[32][32];
     hkAgentFactoryEntry_s010d_e110 m_factories[1];
+    CreateFunc getCreateFunc(int typeA, int typeB, bool predictive) const
+    {
+        const uint8_t (*types)[32] = predictive ? m_gskFilterTypes : m_filterTypes;
+        return m_factories[types[typeA][typeB]].m_createFunc;
+    }
+    hkCollisionAgentV_s010d_e110* getNewCollisionAgent(const hkCdBody_s010d_e110& a, const hkCdBody_s010d_e110& b,
+                                                       const hkCollisionInput_s010d_e110& input, hkContactMgr* mgr) const;
 };
 struct hkCollisionInput_s010d_e110 {
     hkCollisionDispatcher_s010d_e110* m_dispatcher;
@@ -3140,6 +3061,14 @@ struct hkCollisionInput_s010d_e110 {
     hkReal m_tolerance;
     bool m_createPredictiveAgents;
 };
+inline hkCollisionAgentV_s010d_e110* hkCollisionDispatcher_s010d_e110::getNewCollisionAgent(const hkCdBody_s010d_e110& a, const hkCdBody_s010d_e110& b,
+    const hkCollisionInput_s010d_e110& input, hkContactMgr* mgr) const
+{
+    const int typeA = ((const hkShapeVirtual_s010d_e110*)a.m_shape)->getShapeType();
+    const int typeB = ((const hkShapeVirtual_s010d_e110*)b.m_shape)->getShapeType();
+    const CreateFunc create = getCreateFunc(typeA, typeB, input.m_createPredictiveAgents);
+    return create(a, b, input, mgr);
+}
 class hkCollisionFilter_s010d_e110 {
 public:
     virtual hkBool_s010d_e110 collisionEnabled_e110(const hkCollisionInput_s010d_e110&, const hkCdBody_s010d_e110&,
@@ -3150,8 +3079,7 @@ struct hkListAgent_s010d_e110 : hkCollisionAgentV_s010d_e110 {
                            hkContactMgr* mgr);
     virtual void linearCast(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkLinearCastCollisionInput_s010d_f100&,
                             hkCdPointCollector_s010d_e110&, hkCdPointCollector_s010d_e110*);
-    hkAgentArray_s010d_e110 m_agents;              // +0xc
-    hkCollisionAgentV_s010d_e110* m_inlineAgents[4];  // +0x18
+    hkInplaceAgentArray_s010d_e110 m_agents;       // +0xc
 };
 // ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 end
 
@@ -3171,7 +3099,7 @@ void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
 void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
     extern char hkAgent44_vtbl_14a4508[];
-    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
+    hkAgent44* node = (hkAgent44*)hkMemory::s_instance->allocateChunk(0x2c, 0x1c);
     node->m_contactMgr = mgr;
     node->m_size = 0x2c;
     node->m_flags = 1;
@@ -3187,7 +3115,7 @@ void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const h
 {
     extern char hkAgent44_vtbl_14a4508[];
     extern char hkAgent44_vtbl_14a453c[];
-    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
+    hkAgent44* node = (hkAgent44*)hkMemory::s_instance->allocateChunk(0x2c, 0x1c);
     node->m_contactMgr = mgr;
     node->m_size = 0x2c;
     node->m_flags = 1;
@@ -3486,7 +3414,7 @@ void hkCapsuleTriangleAgent_s010d_37d0::getClosestPointsWrapper(const void* body
 // @ 0x010d4280
 void* hkCapsuleCapsuleAgent__create(const void* bodyA, const void* bodyB, const void* input, void* contactMgr)
 {
-    hkCapsuleCapsuleAgent* agent = (hkCapsuleCapsuleAgent*)g_hkMemory->alloc(0x14, 0x1c);
+    hkCapsuleCapsuleAgent* agent = (hkCapsuleCapsuleAgent*)hkMemory::s_instance->allocateChunk(0x14, 0x1c);
     *(void**)((char*)agent + 8) = contactMgr;
     *(unsigned short*)((char*)agent + 4) = 0x14;
     *(unsigned short*)((char*)agent + 6) = 1;
@@ -3641,7 +3569,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetPenetrations(const hkCdBody& bod
 }
 
 // @ 0x010d5320
-void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_4730& dispatcher)
+void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010cca60& dispatcher)
 {
     hkAgentFuncs funcs;
     funcs.m_isFlipped = 0;
@@ -3649,14 +3577,14 @@ void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_47
     funcs.m_createFunc = (hkAgentCreateFunc)(void (__cdecl*)())&hkCapsuleCapsuleAgent__create;
     funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)&hkCapsuleCapsuleAgent_s010d_4730::staticGetPenetrations;
     funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)&hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints;
-    funcs.m_linearCastFunc = (hkAgentLinearCastFunc)FUN_010ebc80;
+    funcs.m_linearCastFunc = (hkAgentLinearCastFunc)&ns_010ebc80::hkIterativeLinearCastAgent_s010ebc80::staticLinearCast;
     dispatcher.registerCollisionAgent(funcs, 8, 8);
 }
 
 // @ 0x010d5370
 extern "C" void* hkSphereBoxAgent__create(const void* bodyA, const void* bodyB, const void* input, void* contactMgr)
 {
-    void* agent = hkMemory_s_instance->alloc(0x10, 0x1c);
+    void* agent = hkMemory::s_instance->allocateChunk(0x10, 0x1c);
     *(unsigned short*)((char*)agent + 4) = 0x10;
     *(unsigned short*)((char*)agent + 6) = 1;
     *(void**)((char*)agent + 8) = contactMgr;
@@ -3668,7 +3596,7 @@ extern "C" void* hkSphereBoxAgent__create(const void* bodyA, const void* bodyB, 
 // @ 0x010d53a0
 extern "C" void* hkSymmetricSphereBoxAgent__create(const void* bodyA, const void* bodyB, const void* input, void* contactMgr)
 {
-    void* agent = hkMemory_s_instance->alloc(0x10, 0x1c);
+    void* agent = hkMemory::s_instance->allocateChunk(0x10, 0x1c);
     *(unsigned short*)((char*)agent + 4) = 0x10;
     *(unsigned short*)((char*)agent + 6) = 1;
     *(void**)((char*)agent + 8) = contactMgr;
@@ -3684,12 +3612,12 @@ void hkSphereBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& b
 
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkBoxShape*    box    = (const hkBoxShape*)bodyB.m_shape;
-    const hkTransform_s010d_53d0&   boxXf  = *(const hkTransform_s010d_53d0*)bodyB.m_motion;
-    const hkVector4_s010d_53d0&     sphPos = *(const hkVector4_s010d_53d0*)((const char*)bodyA.m_motion + 0x30);
+    const hkTransform_s00b6_5b10&   boxXf  = *(const hkTransform_s00b6_5b10*)bodyB.m_motion;
+    const hkVector4_s00b6_5b10&     sphPos = *(const hkVector4_s00b6_5b10*)((const char*)bodyA.m_motion + 0x30);
 
     float* cp = (float*)output.m_firstFreeContactPoint;
 
-    hkVector4_s010d_53d0 p;
+    hkVector4_s00b6_5b10 p;
     p.setTransformedInversePos(boxXf, sphPos);
 
     const float ax = (float)fabs(p.x);
@@ -3808,10 +3736,10 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
 
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkBoxShape*    box    = (const hkBoxShape*)bodyB.m_shape;
-    const hkTransform_s010d_53d0&   boxXf  = *(const hkTransform_s010d_53d0*)bodyB.m_motion;
-    const hkVector4_s010d_53d0&     sphPos = *(const hkVector4_s010d_53d0*)((const char*)bodyA.m_motion + 0x30);
+    const hkTransform_s00b6_5b10&   boxXf  = *(const hkTransform_s00b6_5b10*)bodyB.m_motion;
+    const hkVector4_s00b6_5b10&     sphPos = *(const hkVector4_s00b6_5b10*)((const char*)bodyA.m_motion + 0x30);
 
-    hkVector4_s010d_53d0 p;
+    hkVector4_s00b6_5b10 p;
     p.setTransformedInversePos(boxXf, sphPos);
 
     const float ax = (float)fabs(p.x);
@@ -3822,7 +3750,7 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
     const float dY = hkMinF(ay, box->m_halfExtents.y) - ay;
     const float dZ = hkMinF(az, box->m_halfExtents.z) - az;
 
-    hkVector4_s010d_53d0 normal;
+    hkVector4_s00b6_5b10 normal;
     float     sep;
 
     if (dX >= 0.0f && dY >= 0.0f && dZ >= 0.0f)
@@ -3890,7 +3818,7 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
 
     const float scale = -sep - sphere->m_radius;
 
-    hkVector4_s010d_53d0 point;
+    hkVector4_s00b6_5b10 point;
     point.x = sphPos.x + scale * normal.x;
     point.y = sphPos.y + scale * normal.y;
     point.z = sphPos.z + scale * normal.z;
@@ -3909,10 +3837,10 @@ void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdB
 
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkBoxShape*    box    = (const hkBoxShape*)bodyB.m_shape;
-    const hkTransform_s010d_53d0&   boxXf  = *(const hkTransform_s010d_53d0*)bodyB.m_motion;
-    const hkVector4_s010d_53d0&     sphPos = *(const hkVector4_s010d_53d0*)((const char*)bodyA.m_motion + 0x30);
+    const hkTransform_s00b6_5b10&   boxXf  = *(const hkTransform_s00b6_5b10*)bodyB.m_motion;
+    const hkVector4_s00b6_5b10&     sphPos = *(const hkVector4_s00b6_5b10*)((const char*)bodyA.m_motion + 0x30);
 
-    hkVector4_s010d_53d0 p;
+    hkVector4_s00b6_5b10 p;
     p.setTransformedInversePos(boxXf, sphPos);
 
     const float ax = (float)fabs(p.x);
@@ -3923,7 +3851,7 @@ void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdB
     const float dY = hkMinF(ay, box->m_halfExtents.y) - ay;
     const float dZ = hkMinF(az, box->m_halfExtents.z) - az;
 
-    hkVector4_s010d_53d0 normal;
+    hkVector4_s00b6_5b10 normal;
     float     sep;
 
     if (dX >= 0.0f && dY >= 0.0f && dZ >= 0.0f)
@@ -3991,7 +3919,7 @@ void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdB
 
     const float scale = -sep - sphere->m_radius;
 
-    hkVector4_s010d_53d0 point;
+    hkVector4_s00b6_5b10 point;
     point.x = sphPos.x + scale * normal.x;
     point.y = sphPos.y + scale * normal.y;
     point.z = sphPos.z + scale * normal.z;
@@ -4010,10 +3938,10 @@ void hkSphereBoxAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBo
 
     const hkSphereShape* sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkBoxShape*    box    = (const hkBoxShape*)bodyB.m_shape;
-    const hkTransform_s010d_53d0&   boxXf  = *(const hkTransform_s010d_53d0*)bodyB.m_motion;
-    const hkVector4_s010d_53d0&     sphPos = *(const hkVector4_s010d_53d0*)((const char*)bodyA.m_motion + 0x30);
+    const hkTransform_s00b6_5b10&   boxXf  = *(const hkTransform_s00b6_5b10*)bodyB.m_motion;
+    const hkVector4_s00b6_5b10&     sphPos = *(const hkVector4_s00b6_5b10*)((const char*)bodyA.m_motion + 0x30);
 
-    hkVector4_s010d_53d0 p;
+    hkVector4_s00b6_5b10 p;
     p.setTransformedInversePos(boxXf, sphPos);
 
     // closest point on the box surface in box space
@@ -4079,7 +4007,7 @@ void hkSymmetricSphereBoxAgent_s010d_6420::processCollision(const hkCdBody& body
 // @ 0x010d6530
 hkCollisionAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_6420& input, hkContactMgr_s010d_6420* mgr)
 {
-    hkSphereTriangleAgent* agent = (hkSphereTriangleAgent*)hkMemory_s_instance_s010d_6420->alloc(0x20, 0x1c);
+    hkSphereTriangleAgent* agent = (hkSphereTriangleAgent*)hkMemory::s_instance->allocateChunk(0x20, 0x1c);
     agent->m_contactMgr = mgr;
     *(unsigned short*)((char*)agent + 4) = 0x20;
     *(unsigned short*)((char*)agent + 6) = 1;
@@ -4093,7 +4021,7 @@ hkCollisionAgent* hkSphereTriangleAgent::createSphereTriangleAgent(const hkCdBod
 // @ 0x010d6680
 hkCollisionAgent* hkSphereTriangleAgent::createTriangleSphereAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_6420& input, hkContactMgr_s010d_6420* mgr)
 {
-    hkSphereTriangleAgent* agent = (hkSphereTriangleAgent*)hkMemory_s_instance_s010d_6420->alloc(0x20, 0x1c);
+    hkSphereTriangleAgent* agent = (hkSphereTriangleAgent*)hkMemory::s_instance->allocateChunk(0x20, 0x1c);
     agent->m_contactMgr = mgr;
     *(unsigned short*)((char*)agent + 4) = 0x20;
     *(unsigned short*)((char*)agent + 6) = 1;
@@ -4155,7 +4083,7 @@ void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
         if (m_contactPointIndex == 0xffff)
         {
             m_contactPointIndex = (unsigned short)m_contactMgr->createContactPoint(
-                bodyA, bodyB, input, (hkContactPoint_s010d_6420*)cp);
+                bodyA, bodyB, input, (hkContactPoint_s010df100*)cp);
         }
         if (m_contactPointIndex != 0xffff)
         {
@@ -4250,18 +4178,16 @@ void hkSphereTriangleAgent::getPenetrations(const hkCdBody& bodyA, const hkCdBod
 
     const hkSphereShape*   sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkTriangleShape_s010d_6420* tri    = (const hkTriangleShape_s010d_6420*)bodyB.m_shape;
-    const hkTransform_s010d_6420&     triXf  = *(const hkTransform_s010d_6420*)bodyB.m_motion;
-    const hkTransform_s010d_6420&     sphXf  = *(const hkTransform_s010d_6420*)bodyA.m_motion;
 
+    const hkVector4_s010d_6420* vertices = (const hkVector4_s010d_6420*)((const char*)bodyB.m_shape + 0x10);
     hkVector4_s010d_6420 localPoint;
-    hkTriLocalPoint(localPoint, sphXf.m_translation, triXf);
-
-    float rsum = sphere->m_radius + tri->m_radius;
+    hkTriLocalPoint(localPoint, ((const hkTransform_s010d_6420*)bodyA.m_motion)->m_translation, *(const hkTransform_s010d_6420*)bodyB.m_motion);
 
     hkCollideTriangleUtil_s010d_6420::ClosestPointTriangleResult res;
-    hkCollideTriangleUtil_s010d_6420::closestPointTriangle(localPoint, (const hkVector4_s010d_6420*)((const char*)bodyB.m_shape + 0x10), m_cache, res);
+    hkCollideTriangleUtil_s010d_6420::closestPointTriangle(localPoint, vertices, m_cache, res);
 
-    if (res.m_distance < rsum)
+    const float radiusSum = sphere->m_radius + tri->m_radius;
+    if (radiusSum > res.m_distance)
     {
         collector.addCdBodyPair(bodyA, bodyB);
     }
@@ -4276,22 +4202,20 @@ void hkSphereTriangleAgent::staticGetPenetrations(const hkCdBody& bodyA, const h
 
     const hkSphereShape*   sphere = (const hkSphereShape*)bodyA.m_shape;
     const hkTriangleShape_s010d_6420* tri    = (const hkTriangleShape_s010d_6420*)bodyB.m_shape;
-    const hkTransform_s010d_6420&     triXf  = *(const hkTransform_s010d_6420*)bodyB.m_motion;
-    const hkTransform_s010d_6420&     sphXf  = *(const hkTransform_s010d_6420*)bodyA.m_motion;
 
+    const hkVector4_s010d_6420* vertices = (const hkVector4_s010d_6420*)((const char*)bodyB.m_shape + 0x10);
     hkCollideTriangleUtil_s010d_6420::ClosestPointTriangleCache cache;
     hkCollideTriangleUtil_s010d_6420::setupClosestPointTriangleCache(
-        (const hkVector4_s010d_6420*)((const char*)bodyB.m_shape + 0x10), cache);
+        vertices, cache);
 
     hkVector4_s010d_6420 localPoint;
-    hkTriLocalPoint(localPoint, sphXf.m_translation, triXf);
-
-    float rsum = sphere->m_radius + tri->m_radius;
+    hkTriLocalPoint(localPoint, ((const hkTransform_s010d_6420*)bodyA.m_motion)->m_translation, *(const hkTransform_s010d_6420*)bodyB.m_motion);
 
     hkCollideTriangleUtil_s010d_6420::ClosestPointTriangleResult res;
-    hkCollideTriangleUtil_s010d_6420::closestPointTriangle(localPoint, (const hkVector4_s010d_6420*)((const char*)bodyB.m_shape + 0x10), cache, res);
+    hkCollideTriangleUtil_s010d_6420::closestPointTriangle(localPoint, vertices, cache, res);
 
-    if (res.m_distance < rsum)
+    const float radiusSum = sphere->m_radius + tri->m_radius;
+    if (radiusSum > res.m_distance)
     {
         collector.addCdBodyPair(bodyA, bodyB);
     }
@@ -4696,56 +4620,43 @@ void hkSphereSphereAgent::processCollision(const hkCdBody& bodyA, const hkCdBody
 {
 	HK_TIMER_BEGIN_s010d_8520("TtSphereSphere");
 
-	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
 	const hkSphereShapeView* shapeB = (const hkSphereShapeView*)bodyB.m_shape;
-	const hkTransformCols* transA = (const hkTransformCols*)bodyA.m_motion;
-	const hkTransformCols* transB = (const hkTransformCols*)bodyB.m_motion;
+	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
+	const hkVector4_s010d_8520& positionA = ((const hkTransformCols*)bodyA.m_motion)->m_trans;
+	const hkVector4_s010d_8520& positionB = ((const hkTransformCols*)bodyB.m_motion)->m_trans;
 
-	float dx = transA->m_trans.x - transB->m_trans.x;
-	float dy = transA->m_trans.y - transB->m_trans.y;
-	float dz = transA->m_trans.z - transB->m_trans.z;
-	float dw = transA->m_trans.w - transB->m_trans.w;
-	float distSq = dx * dx + dy * dy + dz * dz;
+	hkVector4_s010d_8520 delta;
+	delta.setSub4(positionA, positionB);
+	const float distSq = delta.lengthSquared3();
 	float radius = input.m_tolerance + shapeB->m_radius + shapeA->m_radius;
 
 	if (distSq < radius * radius)
 	{
 		hkProcessCdPoint_s010d_8520* point = output.m_firstFreeContactPoint;
-		float* pf = (float*)point;
+		hkVector4_s010d_8520& normal = point->m_contact.m_separatingNormal;
 		float distance;
-		if (distSq <= 0.0f)
+		if (distSq > 0.0f)
 		{
-			pf[4] = 1.0f; pf[5] = 0.0f; pf[6] = 0.0f; pf[7] = 0.0f;
-			distance = -(shapeA->m_radius + shapeB->m_radius);
+			const float invDist = 1.0f / sqrtf(distSq);
+			normal.setMul4(invDist, delta);
+			distance = distSq * invDist - (shapeB->m_radius + shapeA->m_radius);
 		}
 		else
 		{
-			float invDist = 1.0f / sqrtf(distSq);
-			pf[4] = dx * invDist;
-			pf[5] = dy * invDist;
-			pf[6] = dz * invDist;
-			pf[7] = dw * invDist;
-			distance = distSq * invDist - (shapeA->m_radius + shapeB->m_radius);
+			normal = (const hkVector4_s010d_8520&)g_hkTransformIdentity[0];
+			distance = -(shapeB->m_radius + shapeA->m_radius);
 		}
 
-		float rB = shapeB->m_radius;
-		pf[0] = transB->m_trans.x;
-		pf[1] = transB->m_trans.y;
-		pf[2] = transB->m_trans.z;
-		pf[3] = transB->m_trans.w;
-		pf[0] = rB * pf[4] + pf[0];
-		pf[1] = rB * pf[5] + pf[1];
-		pf[2] = rB * pf[6] + pf[2];
-		pf[3] = rB * pf[7] + pf[3];
-		pf[7] = distance;
+		point->m_contact.m_position.setAddMul4(positionB, normal, shapeB->m_radius);
+		normal.w = distance;
 
 		if (m_contactPointId == 0xffff)
 			m_contactPointId = m_contactMgr->addContactPoint(bodyA, bodyB, input, *point);
 
 		if (m_contactPointId != 0xffff)
 		{
-			point->m_extra[0] = m_contactPointId;
-			output.m_firstFreeContactPoint = point + 1;
+			point->m_contactPointId = m_contactPointId;
+			output.m_firstFreeContactPoint++;
 		}
 	}
 	else if (m_contactPointId != 0xffff)
@@ -4762,49 +4673,41 @@ void hkSphereSphereAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody
 {
 	HK_TIMER_BEGIN_s010d_8520("TtSphereSphere");
 
-	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
+	hkCdPoint_s010d_8520 point;
+	point.m_cdBodyA = &bodyA;
+	point.m_cdBodyB = &bodyB;
 	const hkSphereShapeView* shapeB = (const hkSphereShapeView*)bodyB.m_shape;
-	const hkTransformCols* transA = (const hkTransformCols*)bodyA.m_motion;
-	const hkTransformCols* transB = (const hkTransformCols*)bodyB.m_motion;
+	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
+	const hkVector4_s010d_8520& positionA = ((const hkTransformCols*)bodyA.m_motion)->m_trans;
+	const hkVector4_s010d_8520& positionB = ((const hkTransformCols*)bodyB.m_motion)->m_trans;
 
-	float dx = transA->m_trans.x - transB->m_trans.x;
-	float dy = transA->m_trans.y - transB->m_trans.y;
-	float dz = transA->m_trans.z - transB->m_trans.z;
-	float dw = transA->m_trans.w - transB->m_trans.w;
-	float distSq = dx * dx + dy * dy + dz * dz;
+	hkVector4_s010d_8520 delta;
+	delta.setSub4(positionA, positionB);
+	const float distSq = delta.lengthSquared3();
 	float radius = input.m_tolerance + shapeB->m_radius + shapeA->m_radius;
 
 	if (distSq < radius * radius)
 	{
-		hkVector4_s010d_8520 n;
+		hkVector4_s010d_8520& normal = point.m_contact.m_separatingNormal;
 		float distance;
-		if (distSq <= 0.0f)
+		if (distSq > 0.0f)
 		{
-			distance = 0.0f;
-			n.x = 1.0f; n.y = 0.0f; n.z = 0.0f;
+			const float invDist = 1.0f / sqrtf(distSq);
+			normal.setMul4(invDist, delta);
+			distance = distSq * invDist;
 		}
 		else
 		{
-			float invDist = 1.0f / sqrtf(distSq);
-			n.x = dx * invDist;
-			n.y = dy * invDist;
-			n.z = dz * invDist;
-			n.w = dw * invDist;
-			distance = distSq * invDist;
+			normal.x = g_hkTransformIdentity[0];
+			normal.y = g_hkTransformIdentity[1];
+			normal.z = g_hkTransformIdentity[2];
+			distance = 0.0f;
 		}
 
-		float rB = shapeB->m_radius;
-		hkCdPoint_s010d_8520 point;
-		point.m_contact.m_position.x = n.x * rB + transB->m_trans.x;
-		point.m_contact.m_position.y = n.y * rB + transB->m_trans.y;
-		point.m_contact.m_position.z = n.z * rB + transB->m_trans.z;
-		point.m_contact.m_position.w = n.w * rB + transB->m_trans.w;
-		point.m_contact.m_separatingNormal.x = n.x;
-		point.m_contact.m_separatingNormal.y = n.y;
-		point.m_contact.m_separatingNormal.z = n.z;
-		point.m_contact.m_separatingNormal.w = distance - (shapeB->m_radius + shapeA->m_radius);
-		point.m_cdBodyA = &bodyA;
-		point.m_cdBodyB = &bodyB;
+		const float radiusA = shapeA->m_radius;
+		const float radiusB = shapeB->m_radius;
+		point.m_contact.m_position.setAddMul4(positionB, normal, shapeB->m_radius);
+		normal.w = distance - (radiusB + radiusA);
 		collector.addCdPoint(point);
 	}
 
@@ -4816,49 +4719,41 @@ void HK_CALL hkSphereSphereAgent::staticGetClosestPoints(const hkCdBody& bodyA, 
 {
 	HK_TIMER_BEGIN_s010d_8520("TtSphereSphere");
 
-	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
+	hkCdPoint_s010d_8520 point;
+	point.m_cdBodyA = &bodyA;
+	point.m_cdBodyB = &bodyB;
 	const hkSphereShapeView* shapeB = (const hkSphereShapeView*)bodyB.m_shape;
-	const hkTransformCols* transA = (const hkTransformCols*)bodyA.m_motion;
-	const hkTransformCols* transB = (const hkTransformCols*)bodyB.m_motion;
+	const hkSphereShapeView* shapeA = (const hkSphereShapeView*)bodyA.m_shape;
+	const hkVector4_s010d_8520& positionA = ((const hkTransformCols*)bodyA.m_motion)->m_trans;
+	const hkVector4_s010d_8520& positionB = ((const hkTransformCols*)bodyB.m_motion)->m_trans;
 
-	float dx = transA->m_trans.x - transB->m_trans.x;
-	float dy = transA->m_trans.y - transB->m_trans.y;
-	float dz = transA->m_trans.z - transB->m_trans.z;
-	float dw = transA->m_trans.w - transB->m_trans.w;
-	float distSq = dx * dx + dy * dy + dz * dz;
+	hkVector4_s010d_8520 delta;
+	delta.setSub4(positionA, positionB);
+	const float distSq = delta.lengthSquared3();
 	float radius = input.m_tolerance + shapeB->m_radius + shapeA->m_radius;
 
 	if (distSq < radius * radius)
 	{
-		hkVector4_s010d_8520 n;
+		hkVector4_s010d_8520& normal = point.m_contact.m_separatingNormal;
 		float distance;
-		if (distSq <= 0.0f)
+		if (distSq > 0.0f)
 		{
-			distance = 0.0f;
-			n.x = 1.0f; n.y = 0.0f; n.z = 0.0f;
+			const float invDist = 1.0f / sqrtf(distSq);
+			normal.setMul4(invDist, delta);
+			distance = distSq * invDist;
 		}
 		else
 		{
-			float invDist = 1.0f / sqrtf(distSq);
-			n.x = dx * invDist;
-			n.y = dy * invDist;
-			n.z = dz * invDist;
-			n.w = dw * invDist;
-			distance = distSq * invDist;
+			normal.x = g_hkTransformIdentity[0];
+			normal.y = g_hkTransformIdentity[1];
+			normal.z = g_hkTransformIdentity[2];
+			distance = 0.0f;
 		}
 
-		float rB = shapeB->m_radius;
-		hkCdPoint_s010d_8520 point;
-		point.m_contact.m_position.x = n.x * rB + transB->m_trans.x;
-		point.m_contact.m_position.y = n.y * rB + transB->m_trans.y;
-		point.m_contact.m_position.z = n.z * rB + transB->m_trans.z;
-		point.m_contact.m_position.w = n.w * rB + transB->m_trans.w;
-		point.m_contact.m_separatingNormal.x = n.x;
-		point.m_contact.m_separatingNormal.y = n.y;
-		point.m_contact.m_separatingNormal.z = n.z;
-		point.m_contact.m_separatingNormal.w = distance - (shapeB->m_radius + shapeA->m_radius);
-		point.m_cdBodyA = &bodyA;
-		point.m_cdBodyB = &bodyB;
+		const float radiusA = shapeA->m_radius;
+		const float radiusB = shapeB->m_radius;
+		point.m_contact.m_position.setAddMul4(positionB, normal, shapeB->m_radius);
+		normal.w = distance - (radiusB + radiusA);
 		collector.addCdPoint(point);
 	}
 
@@ -4875,12 +4770,12 @@ void hkSphereSphereAgent::getPenetrations(const hkCdBody& bodyA, const hkCdBody&
 	const hkTransformCols* transA = (const hkTransformCols*)bodyA.m_motion;
 	const hkTransformCols* transB = (const hkTransformCols*)bodyB.m_motion;
 
-	float dx = transB->m_trans.x - transA->m_trans.x;
-	float dy = transB->m_trans.y - transA->m_trans.y;
-	float dz = transB->m_trans.z - transA->m_trans.z;
-	float radius = shapeA->m_radius + shapeB->m_radius;
+	hkVector4_s010d_8520 delta;
+	delta.setSub4(transB->m_trans, transA->m_trans);
+	const float distSq = delta.lengthSquared3();
+	const float radius = shapeA->m_radius + shapeB->m_radius;
 
-	if (dx * dx + dy * dy + dz * dz < radius * radius)
+	if (distSq < radius * radius)
 		collector.addCdBodyPair(bodyA, bodyB);
 
 	HK_TIMER_END_s010d_8520();
@@ -4896,26 +4791,26 @@ void HK_CALL hkSphereSphereAgent::staticGetPenetrations(const hkCdBody& bodyA, c
 	const hkTransformCols* transA = (const hkTransformCols*)bodyA.m_motion;
 	const hkTransformCols* transB = (const hkTransformCols*)bodyB.m_motion;
 
-	float dx = transB->m_trans.x - transA->m_trans.x;
-	float dy = transB->m_trans.y - transA->m_trans.y;
-	float dz = transB->m_trans.z - transA->m_trans.z;
-	float radius = shapeA->m_radius + shapeB->m_radius;
+	hkVector4_s010d_8520 delta;
+	delta.setSub4(transB->m_trans, transA->m_trans);
+	const float distSq = delta.lengthSquared3();
+	const float radius = shapeA->m_radius + shapeB->m_radius;
 
-	if (dx * dx + dy * dy + dz * dz < radius * radius)
+	if (distSq < radius * radius)
 		collector.addCdBodyPair(bodyA, bodyB);
 
 	HK_TIMER_END_s010d_8520();
 }
 
 // @ 0x010d92a0
-void HK_CALL hkSphereSphereAgent::registerAgent(hkCollisionDispatcher_s010d_8520* dispatcher)
+void HK_CALL hkSphereSphereAgent::registerAgent(hkCollisionDispatcher_s010cca60* dispatcher)
 {
 	hkAgentFuncs_s010d_8520 funcs;
 	funcs.m_createFunc = (hkAgentCreateFunc_s010d_8520)&hkSphereSphereAgent::create;
 	funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc_s010d_8520)&hkSphereSphereAgent::staticGetPenetrations;
 	funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_8520)&hkSphereSphereAgent::staticGetClosestPoints;
-	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_8520)&hkIterativeLinearCastAgent_staticLinearCast;
-	dispatcher->registerCollisionAgent(funcs, 4, 4);
+	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_8520)&ns_010ebc80::hkIterativeLinearCastAgent_s010ebc80::staticLinearCast;
+	dispatcher->registerCollisionAgent((hkAgentFuncs&)funcs, 4, 4);
 }
 
 // @ 0x010d92f0
@@ -4994,13 +4889,13 @@ void hkBoxBoxAgent_s010d_9470::processCollision(const hkCdBody& bodyA, const hkC
 	cd.m_boundaryToleranceB.z = tolerance + cd.m_radiusB.z;
 	cd.m_boundaryToleranceB.w = tolerance + cd.m_radiusB.w;
 
-	((::hkBoxBoxCollisionDetection_s0110_b3a0*)&cd)->calcManifold((*(hkBoxBoxManifold_s0110_b3a0*)&(m_manifold)));
+	((::hkBoxBoxCollisionDetection*)&cd)->calcManifold((*(hkBoxBoxManifold_s010ec0a0*)&(m_manifold)));
 
 	HK_TIMER_END_s010d_9470();
 }
 
 // @ 0x010d97a0
-void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkCdPointCollector_s010d_9470& collector)
+void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_8520& input, hkCdPointCollector_s010d_9470& collector)
 {
 	HK_TIMER_BEGIN_s010d_9470("TtBoxBox");
 
@@ -5049,7 +4944,7 @@ void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetClosestPoints(const hkCdBody& bo
 }
 
 // @ 0x010d9b10
-void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkCdBodyPairCollector_s010d_9470& collector)
+void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_8520& input, hkCdBodyPairCollector_s010d_9470& collector)
 {
 	HK_TIMER_BEGIN_s010d_9470("TtBoxBox");
 
@@ -5097,13 +4992,13 @@ void HK_CALL hkBoxBoxAgent_s010d_9470::staticGetPenetrations(const hkCdBody& bod
 }
 
 // @ 0x010d9e50
-void HK_CALL hkBoxBoxAgent_s010d_9470::registerAgent(hkCollisionDispatcher_s010d_9470* dispatcher)
+void HK_CALL hkBoxBoxAgent_s010d_9470::registerAgent(hkCollisionDispatcherMig* dispatcher)
 {
 	hkAgentFuncs18 funcs;
-	funcs.m_createFunc = (hkAgentCreateFunc_s010d_9470)&hkBoxBoxAgent_s010d_9470::createBoxBoxAgent;
+	funcs.m_createFunc = (hkAgentCreateFunc_s010d_9470)&hkBoxBoxAgent::createBoxBoxAgent;
 	funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc_s010d_9470)&hkBoxBoxAgent_s010d_9470::staticGetPenetrations;
 	funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_9470)&hkBoxBoxAgent_s010d_9470::staticGetClosestPoints;
-	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_9470)&hkIterativeLinearCastAgent_staticLinearCast;
+	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_9470)&ns_010ebc80::hkIterativeLinearCastAgent_s010ebc80::staticLinearCast;
 	funcs.m_isFlipped = false;
 	funcs.m_isPredictive = false;
 	dispatcher->registerCollisionAgent(funcs, 7, 7);
@@ -5129,10 +5024,10 @@ extern "C" int __cdecl FUN_010d9ea0(int a4, int a8, int a12, int a16)
     int t1022;
     int t1023;
     int t1024;
-    t1000 = (int)hkMemory_s_instance_s010d_9470;
+    t1000 = (int)hkMemory::s_instance;
     t1003 = (int)a16;
     if (t1003 != (int)0) {
-        t1005 = (int)((hkMemoryAllocator*)t1000)->allocate(128, 28);
+        t1005 = (int)((hkMemory*)t1000)->allocateChunk(128, 28);
         t1008 = (int)a8;
         t1009 = (int)a4;
         t1010 = (int)t1005;
@@ -5143,7 +5038,7 @@ extern "C" int __cdecl FUN_010d9ea0(int a4, int a8, int a12, int a16)
         t1015 = (int)t1010;
         return (int)t1015;
     }
-    t1018 = (int)((hkMemoryAllocator*)t1000)->allocate(48, 28);
+    t1018 = (int)((hkMemory*)t1000)->allocateChunk(48, 28);
     t1021 = (int)a8;
     t1022 = (int)a4;
     t1023 = (int)t1018;
@@ -5153,20 +5048,20 @@ extern "C" int __cdecl FUN_010d9ea0(int a4, int a8, int a12, int a16)
 }
 
 // @ 0x010d9f10
-void HK_CALL hkPredGskfAgent_s010d_9470::registerAgent(hkCollisionDispatcher_s010d_9470* dispatcher)
+void HK_CALL hkPredGskfAgent_s010d_9470::registerAgent(hkCollisionDispatcherMig* dispatcher)
 {
 	hkAgentFuncs18 funcs;
 	funcs.m_createFunc = (hkAgentCreateFunc_s010d_9470)&hkPredGskfAgent_s010d_9470::createPredGskfAgent;
 	funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc_s010d_9470)&hkGskBaseAgent_staticGetPenetrations;
 	funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_9470)&hkGskBaseAgent_staticGetClosestPoints;
-	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_9470)&hkIterativeLinearCastAgent_staticLinearCast;
+	funcs.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_9470)&ns_010ebc80::hkIterativeLinearCastAgent_s010ebc80::staticLinearCast;
 	funcs.m_isFlipped = false;
 	funcs.m_isPredictive = true;
 	dispatcher->registerCollisionAgent(funcs, 1, 1);
 }
 
 // @ 0x010db380
-void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                                            const hkCollisionInput_s010d_cd40& input,
                                                            hkCdPointCollector_s010d_cd40& collector)
 {
@@ -5295,7 +5190,7 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010d_
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = hkHeightFieldTimerEndTag; c_->m_time = (uint32_t)__rdtsc();
+            c_->m_name = hkTimerEndTag; c_->m_time = (uint32_t)__rdtsc();
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -5321,7 +5216,7 @@ extern "C" void __stdcall FUN_010dc150(int a4, int a8, int a12, int a16, int a20
 }
 
 // @ 0x010dc300
-void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+void hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                           const hkProcessCollisionInput_s010d_cd40& input,
                                           hkProcessCollisionOutput_s010d_cd40& result)
 {
@@ -5456,7 +5351,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = hkHeightFieldTimerEndTag; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
+            c_->m_name = hkTimerEndTag; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -5477,7 +5372,7 @@ hkIdArray_s010d_cbe0::hkIdArray_s010d_cbe0(hkSizedSource_s010d_cbe0** src, int, 
 }
 
 // @ 0x010dcd40
-void hkSymmetricAgentLinearCast_hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkProcessCollisionInput_s010d_cd40& input, hkProcessCollisionOutput_s010d_cd40& result)
+void hkSymmetricAgentLinearCast_hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkProcessCollisionInput_s010d_cd40& input, hkProcessCollisionOutput_s010d_cd40& result)
 {
     hkProcessCdPoint_s010d_cd40* pp = result.m_firstFreeContactPoint;
     hkTime oldToi = result.m_toiTime;
@@ -5495,10 +5390,10 @@ void hkSymmetricAgentLinearCast_hkHeightFieldAgent::processCollision(const hkCdB
 }
 
 // @ 0x010dce00
-void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
+void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
 {
     hkSymmetricAgentFlipCollector flip(collector);
-    hkHeightFieldAgent_staticGetClosestPoints(bodyB, bodyA, input, flip);
+    hkHeightFieldAgentFns::staticGetClosestPoints(bodyB, bodyA, input, flip);
 }
 
 static __forceinline void hkSetNeg4_010dce40(hkVector4_s010d_cd40& out, const hkVector4_s010d_cd40& in)
@@ -5510,7 +5405,7 @@ static __forceinline void hkSetNeg4_010dce40(hkVector4_s010d_cd40& out, const hk
 }
 
 // @ 0x010dce40
-void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticLinearCast(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
+void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
 {
     __declspec(align(16)) hkLinearCastCollisionInput flippedInput = input;
     hkSetNeg4_010dce40(flippedInput.m_path, input.m_path);
@@ -5527,7 +5422,7 @@ void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticLinearCast(c
 }
 
 // @ 0x010dcf80
-hkCollisionAgent_s010d_cd40* hkHeightFieldAgentCreator::createHeightFieldAAgent(const hkCdBody_s010d_cd40& A, const hkCdBody_s010d_cd40& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+hkCollisionAgent_s010d_cd40* hkHeightFieldAgentCreator::createHeightFieldAAgent(const hkCdBody_s010e0000& A, const hkCdBody_s010e0000& B, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
 {
     return new hkSymmetricAgentLinearCast_hkHeightFieldAgent(A, B, input, mgr);
 }
@@ -5569,7 +5464,7 @@ void hkConvexListAgent::warpTime(hkTime oldTime, hkTime newTime, hkCollisionInpu
         hkGskBaseAgent::warpTime(oldTime, newTime, input);
         return;
     }
-    hkAgent1nMachine_WarpTime((char*)this + 0x30, oldTime, newTime, input);
+    hkAgent1nMachine_WarpTime((hkAgent1nTrack&)m_manifold, oldTime, newTime, (const hkCollisionInput_s0110_2fc0&)input);
 }
 
 // @ 0x010dd120
@@ -5603,7 +5498,7 @@ void hkConvexListAgent::cleanup()
     if (m_inGskMode) {
         FUN_0110fdd0(&m_manifold, m_contactMgr);
     } else {
-        hkAgent1nMachine_Destroy(&m_manifold, m_dispatcher, m_contactMgr);
+        hkAgent1nMachine_DestroyWalker(&(hkAgent1nTrack&)m_manifold, &(const hkCollisionDispatcher_s0110_2fc0&)*m_dispatcher, m_contactMgr);
     }
     hkReferencedObject_deletingDtor(1);      // delete this: virtual deleting destructor, flag 1 (vtable slot 0)
 }
@@ -5737,17 +5632,15 @@ void hkConvexListConvexShape::getCollisionSpheresInfo(hkCollisionSpheresInfo& in
 // @ 0x010dd580
 void hkConvexListConvexShape::getSupportingVertex(const hkVector4_s010d_cd40& dir, hkCdVertex& out) const
 {
-    float best = -3.40282e+38f;     // 0xff7fffee
+    float best = -HK_REAL_MAX;
     int bestIdx = 0;
     for (int i = 0; i < m_subShapesSize; i++) {
-        hkCdVertex v;
+        __declspec(align(16)) hkCdVertex v;
         m_subShapesData[i].m_shape->getSupportingVertex(dir, v);
-        // X87-PRECISION: ((vx*dx)+(vy*dy))+(vz*dz) stays in an 80-bit register and is compared against the
-        // float 'best' without being rounded first; only the winning value is stored (rounded) into best.
-        float d = (v.x * dir.x + v.y * dir.y) + v.z * dir.z;
-        if (best < d) {
-            out = v;
+        const float d = (v.x * dir.x + v.y * dir.y) + v.z * dir.z;
+        if (d > best) {
             best = d;
+            out.x = v.x; out.y = v.y; out.z = v.z; out.w = v.w;
             bestIdx = i;
         }
     }
@@ -5755,7 +5648,7 @@ void hkConvexListConvexShape::getSupportingVertex(const hkVector4_s010d_cd40& di
 }
 
 // @ 0x010dd640
-hkConvexListAgent::hkConvexListAgent(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+hkConvexListAgent::hkConvexListAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
 : hkPredGskfAgent(bodyA, hkConvexListHullBody(bodyB), mgr)
 {
     m_dispatcher = input.m_dispatcher;
@@ -5769,7 +5662,7 @@ hkConvexListAgent::hkConvexListAgent(const hkCdBody_s010d_cd40& bodyA, const hkC
 }
 
 // @ 0x010dd750
-hkCollisionAgent_s010d_cd40* hkConvexListAgent::createConvexListAgent(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+hkCollisionAgent_s010d_cd40* hkConvexListAgent::createConvexListAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
 {
     if (mgr) {
         return new hkConvexListAgent(bodyA, bodyB, input, mgr);
@@ -5778,7 +5671,7 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createConvexListAgent(const hkCd
 }
 
 // @ 0x010dd7b0
-void hkConvexListAgent::staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
+void hkConvexListAgent::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
 {
     HK_TIMER_BEGIN_LIST("LtCvxList", "checkHull");
     hkConvexListHullBody hullB(bodyB);
@@ -5811,7 +5704,7 @@ void hkConvexListAgent::staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA,
 }
 
 // @ 0x010dda70
-void hkConvexListAgent::staticGetPenetrations(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdBodyPairCollector_s010d_cd40& collector)
+void hkConvexListAgent::staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdBodyPairCollector_s010d_cd40& collector)
 {
     HK_TIMER_BEGIN_LIST("LtCvxList", "checkHull");
     hkConvexListHullBody hullB(bodyB);
@@ -5826,7 +5719,7 @@ void hkConvexListAgent::staticGetPenetrations(const hkCdBody_s010d_cd40& bodyA, 
 }
 
 // @ 0x010ddc30
-void hkConvexListAgent::staticLinearCast(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
+void hkConvexListAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
 {
     HK_TIMER_BEGIN_LIST("LtCvsListAgent", "checkHull");
     hkConvexListHullBody hullB(bodyB);
@@ -5840,20 +5733,20 @@ void hkConvexListAgent::staticLinearCast(const hkCdBody_s010d_cd40& bodyA, const
 }
 
 // @ 0x010ddde0
-void __stdcall hkConvexListAgent_staticLinearCastForwarder(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
+void __stdcall hkConvexListAgent_staticLinearCastForwarder(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
 {
     hkConvexListAgent::staticLinearCast(bodyA, bodyB, input, collector, startCollector);
 }
 
 // @ 0x010dde90
-void __stdcall hkSymmetricAgent_hkConvexListAgent_staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
+void __stdcall hkSymmetricAgent_hkConvexListAgent_staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdPointCollector_s010d_cd40& collector)
 {
     hkSymmetricAgentFlipCollector flip(collector);
     hkConvexListAgent::staticGetClosestPoints(bodyB, bodyA, input, flip);
 }
 
 // @ 0x010de010
-hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
 {
     if (mgr) {
         return new hkSymmetricAgent_hkConvexListAgent(bodyA, bodyB, input, mgr);
@@ -5865,41 +5758,20 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCd
 hkListAgent_s010d_e110::hkListAgent_s010d_e110(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB,
                                                  const hkCollisionInput_s010d_e110& input,
                                                  hkContactMgr* mgr)
+    : hkCollisionAgentV_s010d_e110(mgr)
 {
-    m_contactMgr = mgr;
-    m_referenceCount = 1;
-    m_agents.m_data = m_inlineAgents;
-    m_agents.m_size = 0;
-    m_agents.m_capacityAndFlags = (int)0x80000004;
-
-    const hkShapeVirtual_s010d_e110* shapeA = (const hkShapeVirtual_s010d_e110*)bodyA.m_shape;
-    const int numChildShapes = shapeA->getNumChildShapes();
-    if ((m_agents.m_capacityAndFlags & 0x3fffffff) < numChildShapes) {
-        int newCapacity = (m_agents.m_capacityAndFlags & 0x3fffffff) * 2;
-        if (newCapacity < numChildShapes)
-            newCapacity = numChildShapes;
-        hkArrayUtil_s010d_e110::_reserveExactly(&m_agents, newCapacity, 4);
-    }
-    m_agents.m_size = numChildShapes;
-
-    const hkConvexListShape* list = (const hkConvexListShape*)bodyA.m_shape;
     hkCdBody_s010d_e110 childBody;
-    childBody.m_motion = bodyA.m_motion;
     childBody.m_parent = &bodyA;
-    for (int i = 0; i < m_agents.m_size; ++i) {
+    childBody.m_motion = bodyA.m_motion;
+    const hkConvexListShape* const list = (const hkConvexListShape*)bodyA.m_shape;
+    m_agents.setSize(((const hkShapeVirtual_s010d_e110*)list)->getNumChildShapes());
+    for (int i = 0; i < m_agents.getSize(); i++) {
         childBody.m_shape = (const hkShape_s010d_f100*)list->m_subShapesData[i].m_shape;
         childBody.m_shapeKey = i;
-        if (input.m_filter->collisionEnabled_e110(input, bodyB, bodyA, bodyA.m_shape, i).m_value) {
-            const int typeA = ((const hkShapeVirtual_s010d_e110*)childBody.m_shape)->getShapeType();
-            const int typeB = ((const hkShapeVirtual_s010d_e110*)bodyB.m_shape)->getShapeType();
-            const hkCollisionDispatcher_s010d_e110* dispatcher = input.m_dispatcher;
-            const int entry =
-                (input.m_createPredictiveAgents ? dispatcher->m_gskFilterTypes : dispatcher->m_filterTypes)
-                    [typeA * 0x20 + typeB];
-            m_agents.m_data[i] = dispatcher->m_factories[entry].m_createFunc(childBody, bodyB, *(const hkCollisionInput_s010d_f100*)&input, mgr);
-        } else {
-            m_agents.m_data[i] = hkNullAgent_s010d_e110::getNullAgent();
-        }
+        if (input.m_filter->collisionEnabled_e110(input, bodyB, bodyA, (const hkShape_s010d_f100*)list, i))
+            m_agents[i] = input.m_dispatcher->getNewCollisionAgent(childBody, bodyB, input, mgr);
+        else
+            m_agents[i] = hkNullAgent_s010d_e110::getNullAgent();
     }
 }
 
@@ -5910,9 +5782,9 @@ hkReferencedObjectWithArray* hkReferencedObjectWithArray::destroy(unsigned flags
         hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         tm->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
     }
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)(char*)kRefCountBaseVtbl;
     if (flags & 1) {
-        hkMemory_s010d_f100::s_instance->deallocateChunk(this, (int)m_memSizeAndFlags, 0x1c);
+        hkMemory::s_instance->deallocateChunk(this, (int)m_memSizeAndFlags, 0x1c);
     }
     return this;
 }
@@ -5926,7 +5798,7 @@ static __forceinline void hkSetNeg4_010df160(hkVector4_s010d_f100& out, const hk
 }
 
 // @ 0x010df160
-void hkSymmetricAgent_hkListAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
+void hkSymmetricAgent_hkListAgent::linearCast(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010df100& collector, hkCdPointCollector_s010df100* startCollector)
 {
     __declspec(align(16)) hkLinearCastCollisionInput_s010d_f100 flippedInput = input;
     hkSetNeg4_010df160(flippedInput.m_path, input.m_path);
@@ -5943,7 +5815,7 @@ void hkSymmetricAgent_hkListAgent::linearCast(const hkCdBody_s010d_f100& bodyA, 
 }
 
 // @ 0x010df280
-hkCollisionAgent_s010d_f100* hkSymmetricAgent_hkListAgent::createListBAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+hkCollisionAgent_s010d_f100* hkSymmetricAgent_hkListAgent::createListBAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
 {
     return new hkSymmetricAgent_hkListAgent(A, B, input, mgr);
 }
@@ -5961,19 +5833,19 @@ void hkPhantomAgent::cleanup()
 }
 
 // @ 0x010df390
-void hkPhantomAgent::getPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
+void hkPhantomAgent::getPenetrations(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdBodyPairCollector_s010df100& collector)
 {
     collector.addCdBodyPair(bodyA, bodyB);
 }
 
 // @ 0x010df3b0
-void __cdecl hkPhantomAgent::staticGetPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
+void __cdecl hkPhantomAgent::staticGetPenetrations(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdBodyPairCollector_s010df100& collector)
 {
     collector.addCdBodyPair(bodyA, bodyB);
 }
 
 // @ 0x010df3d0
-hkPhantomAgent::hkPhantomAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, hkContactMgr* mgr)
+hkPhantomAgent::hkPhantomAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, hkContactMgr* mgr)
     : hkCollisionAgent_s010d_f100(mgr)
 {
     m_rootA = hkCdBody_getRoot(&A);
@@ -5983,7 +5855,7 @@ hkPhantomAgent::hkPhantomAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010
 }
 
 // @ 0x010df440
-hkCollisionAgent_s010d_f100* __cdecl hkPhantomAgent::createPhantomAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+hkCollisionAgent_s010d_f100* __cdecl hkPhantomAgent::createPhantomAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
 {
     hkPhantomAgent* agent = new hkPhantomAgent(A, B, mgr);
     if (agent->m_shapeTypeA == HK_SHAPE_PHANTOM_CALLBACK) {
@@ -6007,7 +5879,7 @@ void __cdecl hkPhantomAgent::registerAgent(hkCollisionDispatcher_s010d_f100* dis
     f.m_isFlipped = 0;
     f.m_createFunc = &hkPhantomAgent::createPhantomAgent;
     f.m_getPenetrationsFunc = &hkPhantomAgent::staticGetPenetrations;
-    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&hkAgentDefaultFunc;
+    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&NoOp;
     f.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_f100)&hkAgentDefaultLinearCastFunc_s010d_f100;
     f.m_isPredictive = 1;
     dispatcher->registerCollisionAgent(f, HK_SHAPE_PHANTOM_CALLBACK, -1);
@@ -6033,13 +5905,13 @@ hkMotionState& hkMotionState::operator=(const hkMotionState& other)
 }
 
 // @ 0x010df6b0
-hkTransformAgent* __cdecl hkTransformAgent::createTransformAAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+hkTransformAgent* __cdecl hkTransformAgent::createTransformAAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
 {
     return new hkTransformAgent(A, B, input, mgr);
 }
 
 // @ 0x010df7a0
-void hkTransformAgent::processCollision(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkProcessCollisionInput_s010d_f100& input, hkProcessCollisionOutput_s010d_f100& result)
+void hkTransformAgent::processCollision(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkProcessCollisionInput_s010df100& input, hkProcessCollisionOutput_s010d_f100& result)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6078,7 +5950,7 @@ void hkTransformAgent::processCollision(const hkCdBody_s010d_f100& bodyA, const 
 }
 
 // @ 0x010df9e0
-void hkTransformAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
+void hkTransformAgent::linearCast(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010df100& collector, hkCdPointCollector_s010df100* startCollector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6091,7 +5963,7 @@ void hkTransformAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBo
 }
 
 // @ 0x010dfae0
-void __cdecl hkTransformAgent::staticLinearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
+void __cdecl hkTransformAgent::staticLinearCast(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010df100& collector, hkCdPointCollector_s010df100* startCollector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6108,7 +5980,7 @@ void __cdecl hkTransformAgent::staticLinearCast(const hkCdBody_s010d_f100& bodyA
 }
 
 // @ 0x010dfc00
-void hkTransformAgent::getClosestPoints(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector)
+void hkTransformAgent::getClosestPoints(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdPointCollector_s010df100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6121,7 +5993,7 @@ void hkTransformAgent::getClosestPoints(const hkCdBody_s010d_f100& bodyA, const 
 }
 
 // @ 0x010dfd00
-void __cdecl hkTransformAgent::staticGetClosestPoints(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector)
+void __cdecl hkTransformAgent::staticGetClosestPoints(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdPointCollector_s010df100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6138,7 +6010,7 @@ void __cdecl hkTransformAgent::staticGetClosestPoints(const hkCdBody_s010d_f100&
 }
 
 // @ 0x010dfe10
-void hkTransformAgent::getPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
+void hkTransformAgent::getPenetrations(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdBodyPairCollector_s010df100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
@@ -6151,7 +6023,7 @@ void hkTransformAgent::getPenetrations(const hkCdBody_s010d_f100& bodyA, const h
 }
 
 // @ 0x010dff10
-void __cdecl hkTransformAgent::staticGetPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
+void __cdecl hkTransformAgent::staticGetPenetrations(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdBodyPairCollector_s010df100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;

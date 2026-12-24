@@ -16,6 +16,10 @@
 #include <intrin.h>
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/SPUIHelpers.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+int GetUniverseContext();                           // 0x01021080
+extern const wchar_t kEmptyString16[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 namespace SP { class cGameViewManager; }
@@ -86,10 +90,10 @@ class cCommManager {
 public:
     bool IsActive();                             // 0x00ae9390
 };
-cCommManager* __cdecl CommManager();             // 0x00b3d4a0
+namespace SP { void* GetCommManager(); }             // 0x00b3d4a0
+struct SpatialObjS_s00b308f0 { bool funcE30(); };  // 0x00c88e30, SPSpatialObject.cpp
 class cLinkObject {
 public:
-    bool IsAvailable();                          // 0x00c88e30
     bool IsCityBlocked();                        // 0x00d09660
 };
 struct cCivMessage {
@@ -100,10 +104,9 @@ struct cCivMessage {
 };
 class cRandom : public EA::Random::RandomLinearCongruential {
 };
-extern cRandom gMathRandom;                      // 0x01601760
 class cSPUIMeterBaseA {
 public:
-    virtual void V00();                                 // +0x00
+    virtual void V00() = 0;                                 // +0x00
     PV4 PV2                                             // 0x04 .. 0x18
     virtual void Show();                                // +0x1c (the loyalty meter's is 0x00e07950)
     virtual void Hide();                                // +0x20 (the loyalty meter's is 0x00e07990)
@@ -111,7 +114,7 @@ public:
 };
 class cSPUIMeterBaseB {
 public:
-    virtual void V00();                                 // +0x00
+    virtual void V00() = 0;                                 // +0x00
     ~cSPUIMeterBaseB() {}
 };
 class cSPUIMeter : public cSPUIMeterBaseA, public cSPUIMeterBaseB {
@@ -129,8 +132,8 @@ public:
     void SetLinkB(ILink* pLink);                        // 0x00e06ca0
     void SetSource(ILink* pSource);                     // 0x00e06cf0
 
-    virtual void OnValueChanged();                      // +0x24
-    virtual void OnLayoutChanged();                     // +0x28
+    virtual void OnValueChanged() = 0;                      // +0x24
+    virtual void OnLayoutChanged() = 0;                     // +0x28
 
     uint32_t m_nFlags08;                                // +0x08
     bool m_bRangeType;                                  // +0x0c
@@ -152,12 +155,12 @@ public:
     uint8_t m_pad000[0x80];
     cLinkObject* m_pCity;                        // +0x80
 };
+extern "C" void* CivModeStrategy() throw(...);  // 0x00cf74c0
 class cCivModeStrategy {
 public:
-    static cCivModeStrategy* __cdecl Get();      // 0x00cf74c0
     cCivModeState* GetState();                   // 0x00cf74f0
 };
-class cMissionPanel {
+class cUIMissionCardPanel {
 public:
     bool ShouldShow(uint32_t nArg);              // 0x00e18c70
 };
@@ -167,21 +170,20 @@ public:
     PV16 PV16                                    // 0x04 .. 0x80
     virtual int IsModalOpen();                   // +0x84 (retail tests all of eax)
 };
-cMissionPanel* __cdecl MissionPanel();   // 0x00b3d3f0
+namespace SP { void* MissionUI(); }   // 0x00b3d3f0
 class cTriggerManager {
 public:
     bool IsBlocking();                           // 0x00ac80f0
 };
-cTriggerManager* __cdecl GetTriggerMgr();        // 0x00b3d4d0
-uint32_t __cdecl GetCurrentGameModeId();         // 0x00b5b800
+namespace SP { void* TribeRelationshipManager(); }        // 0x00b3d4d0
 class cSPUILoyaltyMeter : public cSPUIMeter {
 public:
     cSPUILoyaltyMeter* AsInterface(uint32_t nIID);              // 0x00e066a0
     cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t nFlags,
                       const wchar_t* pName, uint32_t nLayoutFlags);  // 0x00e06a10
     ~cSPUILoyaltyMeter();                                       // 0x00e06ac0
-    void SetModel(int32_t nModel, int32_t nExtra);              // 0x00e06710
-    void SetRange(float fLow, float fHigh);                     // 0x00e06730
+    void SetValue(int32_t nModel, int32_t nExtra);              // 0x00e06710
+    void SetPos(float fLow, float fHigh);                     // 0x00e06730
     void Update(int32_t nDelta, void* pMessage);                // 0x00e06b20
     void PullToFront();                                         // 0x00e06d50
 
@@ -224,9 +226,7 @@ struct cSPUILoyaltyMeter_s00e0_6d90 {
 namespace SP {
 class cSPUILayout_s00e0_7bb0;
 }
-namespace SP {
-class cCommunity_s00e0_7bb0;
-}
+class cCommunity_s00bf_d9f0;
 namespace SP {
 class cNoun;
 }
@@ -260,15 +260,6 @@ struct NameSlot {
 }
 namespace SP {
 void __cdecl operator delete(void* p);          // 0x00f47380
-}
-namespace SP {
-struct cString_s00e0_7bb0 {
-    char mData[0x14];
-
-    cString_s00e0_7bb0(uint32_t a, uint32_t b, int c);     // 0x006b5770
-    ~cString_s00e0_7bb0();                                 // 0x006b5240
-    const wchar_t* GetText();                   // 0x006b55c0
-};
 }
 namespace SP {
 class CMeterWindow {
@@ -334,21 +325,16 @@ public:
     uint8_t mFlag89;                             // +0x89
 };
 }
-namespace SP {
-class cCommunity_s00e0_7bb0 {
+class cCommunity_s00bf_d9f0 {
 public:
     float GetPhaseRatio();                       // 0x00bfdea0
-    float ReadPhase(int phase);                  // 0x00bfde50
-    cNoun* GetNoun();                            // 0x00bfdf80
+    float ReadPhase(unsigned char phase);                  // 0x00bfde50
+    void* GetNoun();                             // 0x00bfdf80
 };
-}
-namespace SP {
-float __cdecl FUN_00bd80d0(cNoun* pNoun);        // 0x00bd80d0
-}
+float FUN_00bd80d0(int* pNoun);        // 0x00bd80d0
 namespace SP {
 }
 namespace SP {
-extern wchar_t DAT_013ec468[];                   // 0x013ec468
 }
 namespace SP {
 class cSPUIMineralBar {
@@ -364,7 +350,7 @@ public:
     uint32_t m_nWindowID;                        // +0x1c
     uint32_t m_nStart;                           // +0x20
     uint32_t m_nNext;                            // +0x24
-    cCommunity_s00e0_7bb0* mpCommunity;                     // +0x28
+    cCommunity_s00bf_d9f0* mpCommunity;                     // +0x28
     int32_t m_nModelExtra;                       // +0x2c
     void* m_pTracked;                            // +0x30
     void* m_pLinkA;                              // +0x34
@@ -377,17 +363,16 @@ public:
 
 // ---- items of slice s00e07540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VT(obj, slot) (*(void***)(obj))[(slot) / 4]
-void  GetMainWindowArea(float* pOut);                     // 0x00805ea0
 struct Viewer {
     void ProjectToScreen(Vector3* pOut, const Vector3* pIn) const;  // 0x007c4180
 };
 struct SpatialObj {
     Vector3* GetPosition();                                  // 0x005c65e0
 };
-int           FUN_01021080();                             // universe context
-void*         FUN_01002bd0();                             // simulator
-void*         FUN_00e06770(void* pElem);                   // 0x00e06770
-void*         FUN_00c9f020(void* pElem);                   // 0x00c9f020
+extern "C" void* SpaceGameGet() throw(...);              // 0x01002bd0
+struct VObj;
+void*         FUN_00e06770(VObj* const& pElem);           // 0x00e06770
+void*         FUN_00c9f020(VObj* const& pElem);           // 0x00c9f020
 struct Meter {
     void*         mpVt;        // 0x00
     char          pad04[8];    // 0x04
@@ -463,8 +448,8 @@ class cSPUIMeter_s00e0_79e0 : public cSPUIMeterBaseA, public cSPUIMeterBaseB {
 public:
     cSPUIMeter_s00e0_79e0(int32_t nRootID, uint32_t nFlags, const wchar_t* pName,
                uint32_t nLayoutFlags);                  // 0x00e06790
-    virtual void OnValueChanged();                      // +0x24
-    virtual void OnLayoutChanged();                     // +0x28
+    virtual void OnValueChanged() = 0;                      // +0x24
+    virtual void OnLayoutChanged() = 0;                     // +0x28
 
     uint32_t     m_nFlags08;                            // +0x08
     bool         m_bRangeType;                          // +0x0c
@@ -483,7 +468,7 @@ extern IFace* CreateMeterWidget(const void* pType, float fX, float fY,
 class cSPUILoyaltyMeter_s00e0_79e0 : public cSPUIMeter_s00e0_79e0 {
 public:
     cSPUILoyaltyMeter_s00e0_79e0();
-    virtual void Update(int32_t nDelta, void* pMessage);  // 0x00e06b20 (cSPUILoyaltyMeter::Update)
+    virtual void Update(int32_t nDelta, void* pMessage) = 0;  // 0x00e06b20 (cSPUILoyaltyMeter::Update)
 
     IWindow_s00e0_79e0* mpMeterWindow;                             // +0x28
     IFace*   mpOwnerWindow;                             // +0x2c
@@ -493,7 +478,8 @@ public:
 
 // ---- items of slice s00e07850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IWin;
-extern "C" bool UpdateRolloverFrameB(IWin* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
+struct UIWindowInterface;
+extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, bool showAll, float scale) throw(...); // 0x00808d40
 namespace SP {
 struct cSPUILoyaltyMeter_s00e0_7850 {
     void*        mpVtable;                                      // +0x00
@@ -511,12 +497,12 @@ struct cSPUILoyaltyMeter_s00e0_7850 {
 // ---- items of slice s00e07850 end
 
 // ---- items of slice s00e07750 begin (stand-ins; the real heap-meter class is not in the headers yet)
-struct Base_s00e0_7750 {
-    virtual void v0();
-    ~Base_s00e0_7750();                             // 0x00e06870 (cSPUIMeter::~cSPUIMeter)
+struct __declspec(novtable) Base_s00e0_7750 {
+    virtual void v0() = 0;
+    ~Base_s00e0_7750() { ((cSPUIMeter*)this)->cSPUIMeter::~cSPUIMeter(); }  // 0x00e06870
 };
 extern char gMeterVtableB[];                        // 0x0147f4e0
-void __cdecl Free_s00e0_7750(void* p);               // 0x008074a0
+extern "C" bool __cdecl FUN_008074a0(int frame) throw(...);  // 0x008074a0, destroys the rollover frame
 struct Meter_s00e0_7750 : Base_s00e0_7750 {
     void* mp4;                                      // +0x04 (secondary vtable)
     char pad[0x20];                                 // +0x08 .. +0x27
@@ -559,7 +545,7 @@ void cSPUIMeter::SetTrackedObject(ILink* pObject)
 }
 
 // @ 0x00e06710
-void cSPUILoyaltyMeter::SetModel(int32_t nModel, int32_t nExtra)
+void cSPUILoyaltyMeter::SetValue(int32_t nModel, int32_t nExtra)
 {
     m_nModel = nModel;
     m_nModelExtra2 = nExtra;
@@ -567,7 +553,7 @@ void cSPUILoyaltyMeter::SetModel(int32_t nModel, int32_t nExtra)
 }
 
 // @ 0x00e06730
-void cSPUILoyaltyMeter::SetRange(float fLow, float fHigh)
+void cSPUILoyaltyMeter::SetPos(float fLow, float fHigh)
 {
     // Preserve the parameter representations, including NaN payloads.
     memcpy(&m_fLow, &fLow, sizeof(fLow));
@@ -625,7 +611,7 @@ bool cSPUIMeter::Update(int32_t nDelta, void* pMessage)
                 ++m_nStart;
                 return false;
             }
-            m_nNext += gMathRandom.RandomUint32Uniform(10);
+            m_nNext += SP::sMathRandom.RandomUint32Uniform(10);
         }
         ++m_nStart;
     }
@@ -663,7 +649,8 @@ void cSPUIMeter::UpdateFromSource()
     if (!pSource->GetRange(m_bRangeType, afRange))
         return;
 
-    IWindow* pWindow = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
+    ::cSPUILayout* pLayout = mLayout;
+    IWindow* pWindow = (IWindow*)pLayout->FindWindowByID(m_nRootID, true);
     if (pWindow == nullptr)
         return;
 
@@ -733,18 +720,18 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
         if (pLink != nullptr) {
             cLinkObject* pObject = (cLinkObject*)pLink->GetObject(kMeterObjectKey);
             if (pObject != nullptr) {
-                bool bBlocked = pObject->IsAvailable()
-                    || CommManager()->IsActive()
-                    || MissionPanel()->ShouldShow(0)
+                bool bBlocked = ((SpatialObjS_s00b308f0*)pObject)->funcE30()
+                    || ((cCommManager*)SP::GetCommManager())->IsActive()
+                    || ((cUIMissionCardPanel*)SP::MissionUI())->ShouldShow(0)
                     || ((cWindowManager*)SP::WindowManager())->IsModalOpen()
-                    || GetTriggerMgr()->IsBlocking()
-                    || GetCurrentGameModeId() == kModeCivA;
+                    || ((cTriggerManager*)SP::TribeRelationshipManager())->IsBlocking()
+                    || SP::GetCurrentGameMode() == kModeCivA;
                 if (!bBlocked) {
-                    bBlocked = GetCurrentGameModeId() == kModeCivB
-                        && cCivModeStrategy::Get() != nullptr
-                        && cCivModeStrategy::Get()->GetState() != nullptr
-                        && cCivModeStrategy::Get()->GetState()->m_pCity != nullptr
-                        && cCivModeStrategy::Get()->GetState()->m_pCity->IsCityBlocked();
+                    bBlocked = SP::GetCurrentGameMode() == kModeCivB
+                        && CivModeStrategy() != nullptr
+                        && ((cCivModeStrategy*)CivModeStrategy())->GetState() != nullptr
+                        && ((cCivModeStrategy*)CivModeStrategy())->GetState()->m_pCity != nullptr
+                        && ((cCivModeStrategy*)CivModeStrategy())->GetState()->m_pCity->IsCityBlocked();
                 }
                 if (!bBlocked)
                     Show();
@@ -828,7 +815,7 @@ void Meter::Draw()
         ((Viewer*)viewer)->ProjectToScreen(&v, ((SpatialObj*)mp2c)->GetPosition());
 
         float area[4];
-        GetMainWindowArea(area);
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)area);
 
         p.y = ((1.0f - v.y) * area[3]) * 0.5f;
         p.x = ((v.x + 1.0f) * area[2]) * 0.5f;
@@ -851,12 +838,12 @@ void Meter::Draw()
                 void* sim = SP::GameViewManager();
                 void* owner = ((void* (__thiscall*)(void*))VT(sim, 0x30))(sim);
                 if (owner) {
-                    void* a = FUN_00e06770(&mpElem);
-                    void* b = FUN_00c9f020(&mpElem);
+                    void* a = FUN_00e06770((VObj* const&)mpElem);
+                    void* b = FUN_00c9f020((VObj* const&)mpElem);
                     if ((a != 0 && a == owner) || (b != 0 && b == owner)) {
                         int special = SP::GetCurrentGameMode() == 0x1654c05u && a != 0 && a == owner &&
-                                      FUN_01021080() == 0 &&
-                                      ((char*)((SP::cGameNounManager*)FUN_01002bd0())->GetAvatar())[0x14] != 0;
+                                      GetUniverseContext() == 0 &&
+                                      ((char*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())[0x14] != 0;
                         if (!special)
                             off += 145.0f;
                         else
@@ -875,7 +862,7 @@ Meter_s00e0_7750::~Meter_s00e0_7750()
 {
     mp4 = gMeterVtableB;
     if (mp2c) {
-        Free_s00e0_7750(mp2c);
+        FUN_008074a0((int)mp2c);
         IFace* p = mp2c;
         if (p) {
             mp2c = 0;
@@ -953,7 +940,7 @@ void cSPUILoyaltyMeter_s00e0_7850::UpdateRollover()
     IWin* pOwner = mpOwnerWindow;
     float value = ((float (__thiscall*)(void*))((void**)*(void**)((char*)pMeter + 0x34))[0x70 / 4])
         ((char*)pMeter + 0x34);
-    UpdateRolloverFrameB(pOwner, out[0], out[1], rect[2] - rect[0], rect[3] - rect[1], 1, value);
+    SPUIHelpers_UpdateRolloverFrame((UIWindowInterface*)pOwner, out[0], out[1], rect[2] - rect[0], rect[3] - rect[1], 1, value);
 }
 }  // namespace SP
 
@@ -1077,17 +1064,17 @@ void cSPUIMineralBar::UpdateMeter()
         pSub->SetProgress(clamped);
     }
 
-    cNoun* pNoun = mpCommunity->GetNoun();
+    cNoun* pNoun = (cNoun*)mpCommunity->GetNoun();
     uint32_t color = 0x8c79898d;
     NameSlot nameSlot;
-    ((cWString*)&nameSlot.mName)->RangeInitialize(DAT_013ec468);
+    ((cWString*)&nameSlot.mName)->RangeInitialize(kEmptyString16);
 
     if (pNoun != 0) {
         color = pNoun->mColor.GetPacked();
         nameSlot.mName.append(pNoun->mName.GetText());
     }
     else {
-        nameSlot.mName.append(cString_s00e0_7bb0(0x2db6dad3, 0x63c3d96, 0).GetText());
+        nameSlot.mName.append(SP::cString(0x2db6dad3, 0x63c3d96, 0).c_str());
     }
 
     CMeterWindow* pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x62478b8, 1);
@@ -1102,7 +1089,7 @@ void cSPUIMineralBar::UpdateMeter()
     pSub = pWindow->GetSubWindow(0x10edf11);
     if (pSub != 0) {
         pWindow->SetVisible(1, (pNoun != 0 && pNoun->mFlag89 == 0)
-                                 ? (pSub->SetProgress(FUN_00bd80d0(pNoun)), 1)
+                                 ? (pSub->SetProgress(FUN_00bd80d0((int*)pNoun)), 1)
                                  : 0);
     }
 

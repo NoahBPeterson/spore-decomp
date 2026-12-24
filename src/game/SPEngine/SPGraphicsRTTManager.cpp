@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsRTTManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -14,7 +15,7 @@
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+struct C20Obj {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void AddNode(int, int);  // 0x007b0fa0
     void Reap(int);  // 0x007b0e60
 };
@@ -67,9 +68,10 @@ extern cDirectPropertyList* sAppProperties;  // 0x015fd918
 
 namespace rw {
 namespace graphics {
-struct RasterMethods {
-    uint32_t D3D9GetMipLevelSize(unsigned char level);  // 0x011f0000
-    void FillSpriteTexture(int a, unsigned size, int z);  // 0x011f0440
+class RasterReceiver {
+public:
+    unsigned int D3D9GetMipLevelSize(unsigned char level);  // 0x011f0000
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);  // 0x011f0440
 };
 }
 }
@@ -99,22 +101,65 @@ struct SpVec {
 struct VecElem { int mHead; SpVec v; int mTail[4]; };
 void __stdcall FreeElemArray(VecElem* first, VecElem* last);  // 0x0076e430
 
-struct PageRecVec {
-    PageRecord* mBegin; PageRecord* mEnd; PageRecord* mCap; int mAlloc[2];
-    void Assign(const PageRecVec& src);  // 0x0076e4b0
+struct Record_0076e670 {
+    int mData[8];
 };
-struct FloatVecRef {
-    float* mBegin; float* mEnd; float* mCap; int mAlloc[2];
-    void Assign(const FloatVecRef& src);  // 0x0050d4e0
+struct EmptyTag_0076e670 {};
+struct RecordIterator_0076e670 {
+    Record_0076e670* mpItem;
+    explicit RecordIterator_0076e670(Record_0076e670* const& item) : mpItem(item) {}
+    Record_0076e670* base() const { return mpItem; }
 };
-
+RecordIterator_0076e670 CopyRecords_0076e670(RecordIterator_0076e670 first, RecordIterator_0076e670 last, RecordIterator_0076e670 destination, EmptyTag_0076e670 tag);   // 0x0076de20
+static __forceinline Record_0076e670* CopyRange_0076e670(Record_0076e670* first, Record_0076e670* last, Record_0076e670* destination)
+{
+    EmptyTag_0076e670 tag;
+    const RecordIterator_0076e670 end(CopyRecords_0076e670(RecordIterator_0076e670(first), RecordIterator_0076e670(last), RecordIterator_0076e670(destination), tag));
+    return end.base();
+}
+struct RecordVector_0076e670 {
+    Record_0076e670* mpBegin;   // +0x00
+    Record_0076e670* mpEnd;   // +0x04
+    Record_0076e670* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x0076e200
+    void Assign(const RecordVector_0076e670& src);           // 0x0076e4b0
+    RecordVector_0076e670(const RecordVector_0076e670& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        Record_0076e670* const end = CopyRange_0076e670(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~RecordVector_0076e670();
+};
+static __forceinline int* CopyValues_0076e670(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct FloatVec {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    FloatVec(const FloatVec& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_0076e670(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~FloatVec();
+    FloatVec& operator=(const FloatVec& src);   // 0x0050d4e0
+};
 struct BigRecBase {
-    PageRecVec mPages;    // +0x00
-    FloatVecRef mFloats;  // +0x14
-    BigRecBase(const BigRecBase& src);  // 0x0076e670
+    RecordVector_0076e670 mRecords;  // +0x00
+    FloatVec mFloats;                // +0x14
+    __declspec(noinline) BigRecBase(const BigRecBase& other);  // 0x0076e670
     __forceinline BigRecBase& operator=(const BigRecBase& o) {
-        mPages.Assign(o.mPages);
-        mFloats.Assign(o.mFloats);
+        mRecords.Assign(o.mRecords);
+        mFloats = o.mFloats;
         return *this;
     }
 };
@@ -171,7 +216,8 @@ struct BigRec : BigRecBase {
     }
 };
 
-struct ImageRef { void* mRes; void GetImageResource(void* res); };  // 0x00576650
+struct cAtomicRefObject;
+struct cAtomicRefPtr { void* mRes; cAtomicRefPtr& operator=(cAtomicRefObject* res); };  // 0x00576650
 
 struct PageInfo {
     void* mData;        // +0x00
@@ -216,14 +262,11 @@ struct RecVec {
     void DestroyValues(Rec3c* first, Rec3c* last);  // 0x0076e3b0
 };
 
-struct BigRec3c {
-    BigRec3c(BigRec3c* src);           // 0x0076e750
-    void CopyFrom(BigRec3c* src);      // 0x0076e750
+struct BigRec3c : BigRecBase {
+    __declspec(noinline) BigRec3c(BigRec3c* src);  // 0x0076e750
     void Assign(const BigRec3c* src);  // 0x0076e4b0
-    PageRecVec pages;                  // +0x00
-    FloatVecRef vec;                   // +0x14
     int f28, f2c, f30, f34;            // +0x28
-    ImageRef ref;                      // +0x38
+    cAtomicRefPtr ref;                      // +0x38
 };
 
 struct BigRec2 {
@@ -234,11 +277,6 @@ struct BigRec2 {
     VecElem* mElemBeg;  // +0x20
     VecElem* mElemEnd;  // +0x24
     int mTail[4];       // +0x28
-};
-
-struct BigRecOps {
-    void* Construct(void* src);       // 0x0076e670
-    int CopyFrom(BigRecOps* src);     // 0x0076e750
 };
 
 struct BigVec {
@@ -294,11 +332,12 @@ struct CursorObj {
     virtual void* v4(); virtual void* v5(); virtual void* v6(); virtual void* v7();
 };
 
-IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+static __forceinline IRTTResolver* GetRTTResolver() { return (IRTTResolver*)SP::TextureManager(); }
 extern "C" IRTTMgrLock* __cdecl Renderer_0067dd50() throw(...);             // 0x0067dd50 (SP::Renderer_0067dd50)
 extern "C" IIDGenerator* __cdecl IDGenerator_0067de60() throw(...);           // 0x0067de60
 struct CaptureJobMsg;
-// the 0x18-byte rect-clear job object RegisterCaptureJob builds (a member function: thiscall, the capture rect on the stack)
+// the 0x18-byte rect-clear job object cRTTManager::CaptureJob builds
 struct RectClearJob {
     virtual void AddRef();                              // +0x00
     virtual void Release();                             // +0x04
@@ -328,7 +367,7 @@ struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool GetAB(int i, int reserved, int* a, int* b);                         // 0x0076dcf0
     bool FillSprite(int i, int a, int b);                                    // 0x0076dd60
     bool FindPage(int a, int b, int c, int* out);                            // 0x0076ddb0
-    void CaptureJob(int* out);                                               // 0x0076dee0
+    __declspec(noinline) void CaptureJob(int* out);                          // 0x0076dee0
     bool GetScaledRect(int i, int sub, float* a, float* b);                  // 0x0076e040
     bool AllocateNewPage(int pageId, int w, int h, int depth, void* page);   // 0x0076e110
     bool RTTCheatInit();                                                     // 0x0076f050
@@ -381,14 +420,10 @@ struct SnapshotWrap {
     E28Vec mJobs;                 // +0x88
 
     void Teardown(int a, int b, int c, int d);                              // 0x0076d970
-    void CreateViewer(int32_t* rect);                                       // 0x0076d8e0
     void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
 };
 
-struct OwnedSub {
-    void Cleanup();  // 0x007c4000
-};
-struct Holder { void* m00[3]; OwnedSub* mSub; };
+struct Holder { void* m00[3]; SP::cViewer* mSub; };
 
 struct SomeObj3 {
     void* mVtbl[6];
@@ -418,7 +453,6 @@ struct CaptureJobMsg {
 
 struct Vec20 { void Construct(int count, void* tag); };  // 0x0076e200
 struct VecF  { void Construct(int count, void* tag); };  // 0x004aa350
-void* eastl_DoInsertValue_11e0744(void*, void*, int);    // 0x011e0744
 
 struct Cheat {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -458,8 +492,12 @@ struct cRTTCheat : cCommandBase {
 
 struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
-BigRec3c* __cdecl CopyBigRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e840
-void* __cdecl DestroyRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e320
+__declspec(noinline) int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out);  // 0x0076e840
+__declspec(noinline) Rec3c* __cdecl DestroyRecRange(Rec3c* first, Rec3c* last, Rec3c* out);  // 0x0076e320
+static __forceinline BigRec3c* CopyBigRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out)
+{ return (BigRec3c*)CopyBigRecRange((BigRec*)first, (BigRec*)last, (BigRec*)out); }
+static __forceinline void DestroyRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out)
+{ DestroyRecRange((Rec3c*)first, (Rec3c*)last, (Rec3c*)out); }
 
 // @ 0x0076d820
 int __cdecl RasterFormatSize(int width, int height, int format)
@@ -483,14 +521,34 @@ int __cdecl RasterFormatSize(int width, int height, int format)
     return mult * width * height;
 }
 
+struct JobInterface_0076dee0 {
+    virtual int AddRef() = 0;
+    virtual int Release();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual unsigned int GetId();   // +0x10
+};
+struct Counted_0076dee0 {
+    int mnRefCount;                // +0x08
+    Counted_0076dee0() : mnRefCount(0) {}
+    virtual ~Counted_0076dee0() {}
+};
+struct ClearJob_0076dee0 : JobInterface_0076dee0, Counted_0076dee0 {
+    SP::cViewer* mpTarget;         // +0x0c
+    SP::cRenderTargetRectID mRect; // +0x10
+    ClearJob_0076dee0() : mpTarget(0) { mRect.mPageID = -1; mRect.mAllocID = -1; }
+    virtual ~ClearJob_0076dee0();
+    virtual int AddRef();
+    __declspec(noinline) void Initialize(int* rect);   // 0x0076d8e0 (SP::cRectClearJob::Init)
+};
 // @ 0x0076d8e0
-void SnapshotWrap::CreateViewer(int32_t* rect)
+void ClearJob_0076dee0::Initialize(int* rect)
 {
     SP::cViewer* v = new("Graphics", 0, 0, 0, 0) SP::cViewer();
-    mSystem = v;
+    mpTarget = v;
     v->Init(false);
-    mRenderTargetRect.mPageID = rect[0];
-    mRenderTargetRect.mAllocID = rect[1];
+    mRect.mPageID = rect[0];
+    mRect.mAllocID = rect[1];
 }
 
 // @ 0x0076d970
@@ -516,7 +574,7 @@ bool cRTTManager::ReleasePage(int index, void* arg)
     if (index >= 0 && index < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
         PageInfo* p = mTexturePages.mBegin + index;
         if (p->mRefCount > 0) {
-            ((::C20*)p)->Reap((int)(arg));
+            ((::C20Obj*)p)->Reap((int)(arg));
             --p->mRefCount;
             return true;
         }
@@ -550,12 +608,12 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
 {
     if (msgId == 0x3d037f1) {
         Holder* h = (Holder*)*(void**)((char*)payload + 8);
-        OwnedSub* sub = h->mSub;
+        SP::cViewer* sub = h->mSub;
         if (sub != 0) {
             ((SP::cViewer*)sub)->Shutdown();
             sub = h->mSub;
             if (sub != 0) {
-                sub->Cleanup();
+                sub->~cViewer();
                 operator delete[](sub);
             }
         }
@@ -634,7 +692,7 @@ bool cRTTManager::FillSprite(int i, int a, int b)
     if (!(t->mFlags & 1))
         GetRTTResolver()->Resolve(t);
     Raster* r = t->mRaster;
-    ((rw::graphics::RasterMethods*)r)->FillSpriteTexture(b, ((rw::graphics::RasterMethods*)r)->D3D9GetMipLevelSize(0), 0);
+    ((rw::graphics::RasterReceiver*)r)->FillSpriteTexture((void*)b, ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0), 0);
     return true;
 }
 
@@ -680,27 +738,6 @@ PageRecord* __cdecl CopyPageRecords(PageRecord* first, PageRecord* last, PageRec
     return out;
 }
 
-struct JobInterface_0076dee0 {
-    virtual int AddRef();
-    virtual int Release();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual unsigned int GetId();   // +0x10
-};
-struct Counted_0076dee0 {
-    int mnRefCount;                // +0x08
-    Counted_0076dee0() : mnRefCount(0) {}
-    virtual ~Counted_0076dee0() {}
-};
-struct ClearJob_0076dee0 : JobInterface_0076dee0, Counted_0076dee0 {
-    void* mpTarget;                // +0x0c
-    int mLeft;                     // +0x10
-    int mTop;                      // +0x14
-    ClearJob_0076dee0() : mpTarget(0), mLeft(-1), mTop(-1) {}
-    virtual ~ClearJob_0076dee0();
-    virtual int AddRef();
-    void Initialize(void* source);   // 0x0076d8e0
-};
 struct AtomicInt_0076dee0 {
     volatile long mnValue;
     AtomicInt_0076dee0() { _InterlockedExchange(&mnValue, 0); }
@@ -759,10 +796,10 @@ struct JobSink_0076dee0 {
     virtual int Post(unsigned int id, int zero, JobMessage_0076dee0* request);   // +0x78
 };
 // @ 0x0076dee0
-void __stdcall RegisterCaptureJob(void* arg)
+void cRTTManager::CaptureJob(int* out)
 {
     Ref_0076dee0<ClearJob_0076dee0> job(new (operator new[](0x18, "Graphics", 0, 0, 0, 0)) ClearJob_0076dee0);
-    job->Initialize(arg);
+    job->Initialize(out);
     Ref_0076dee0<Holder_0076dee0> holder(new (operator new[](0x18, "Graphics", 0, 0, 0, 0)) Holder_0076dee0);
     holder->SetJob(job.mpObject);
     JobMessage_0076dee0 message;
@@ -803,12 +840,12 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
     void* res = resolver->CreateRaster(buf[0], buf[2], w, h, 1, 9, depth, 0);
     if (res != 0) {
         PageInfo* pg = (PageInfo*)page;
-        ((ImageRef*)&pg->mTexture)->GetImageResource(res);
+        *(cAtomicRefPtr*)&pg->mTexture = (cAtomicRefObject*)res;
         pg->mC = depth;
         pg->mRefCount = 0;
         pg->mA = w;
         pg->mB = h;
-        ((C20*)pg)->AddNode(w, h);
+        ((C20Obj*)pg)->AddNode(w, h);
         return true;
     }
     return false;
@@ -905,74 +942,18 @@ Obj2c* __cdecl CreateObj2c()
     return 0;
 }
 
-extern "C" void* __cdecl memcpy(void* destination, const void* source, size_t size);
-struct Record_0076e670 {
-    int mData[8];
-};
-struct EmptyTag_0076e670 {};
-struct RecordIterator_0076e670 {
-    Record_0076e670* mpItem;
-    explicit RecordIterator_0076e670(Record_0076e670* const& item) : mpItem(item) {}
-    Record_0076e670* base() const { return mpItem; }
-};
-RecordIterator_0076e670 CopyRecords_0076e670(RecordIterator_0076e670 first, RecordIterator_0076e670 last, RecordIterator_0076e670 destination, EmptyTag_0076e670 tag);   // 0x0076de20
-static __forceinline Record_0076e670* CopyRange_0076e670(Record_0076e670* first, Record_0076e670* last, Record_0076e670* destination)
-{
-    EmptyTag_0076e670 tag;
-    const RecordIterator_0076e670 end(CopyRecords_0076e670(RecordIterator_0076e670(first), RecordIterator_0076e670(last), RecordIterator_0076e670(destination), tag));
-    return end.base();
-}
-struct RecordVector_0076e670 {
-    Record_0076e670* mpBegin;   // +0x00
-    Record_0076e670* mpEnd;   // +0x04
-    Record_0076e670* mpCapacity;   // +0x08
-    int mAllocator[2];   // +0x0c
-    void Create(unsigned int count, const int* allocator);   // 0x0076e200
-    RecordVector_0076e670(const RecordVector_0076e670& other)
-    {
-        const int count = other.mpEnd - other.mpBegin;
-        Create(count, other.mAllocator);
-        Record_0076e670* const end = CopyRange_0076e670(other.mpBegin, other.mpEnd, mpBegin);
-        mpEnd = end;
-    }
-    ~RecordVector_0076e670();
-};
-static __forceinline int* CopyValues_0076e670(const int* first, const int* last, int* destination)
-{
-    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
-}
-struct ValueVector_0076e670 {
-    int* mpBegin;   // +0x00
-    int* mpEnd;   // +0x04
-    int* mpCapacity;   // +0x08
-    int mAllocator[2];   // +0x0c
-    void Create(unsigned int count, const int* allocator);   // 0x004aa350
-    ValueVector_0076e670(const ValueVector_0076e670& other)
-    {
-        const int count = other.mpEnd - other.mpBegin;
-        Create(count, other.mAllocator);
-        int* const end = CopyValues_0076e670(other.mpBegin, other.mpEnd, mpBegin);
-        mpEnd = end;
-    }
-    ~ValueVector_0076e670();
-};
-struct Config_0076e670 {
-    RecordVector_0076e670 mRecords;   // +0x00
-    ValueVector_0076e670 mValues;   // +0x14
-    Config_0076e670(const Config_0076e670& other);
-};
 // @ 0x0076e670
-Config_0076e670::Config_0076e670(const Config_0076e670& other)
-    : mRecords(other.mRecords), mValues(other.mValues)
+BigRecBase::BigRecBase(const BigRecBase& other)
+    : mRecords(other.mRecords), mFloats(other.mFloats)
 {
 }
 
 // @ 0x0076e750
-int BigRecOps::CopyFrom(BigRecOps* src)
+BigRec3c::BigRec3c(BigRec3c* src)
+    : BigRecBase(*src)
 {
-    Construct(src);
-    BigRec3c* s = (BigRec3c*)src;
-    BigRec3c* t = (BigRec3c*)this;
+    BigRec3c* s = src;
+    BigRec3c* t = this;
     t->f28 = s->f28;
     t->f2c = s->f2c;
     t->f30 = s->f30;
@@ -981,7 +962,6 @@ int BigRecOps::CopyFrom(BigRecOps* src)
     *(void**)&t->ref = r;
     if (r != 0)
         _InterlockedIncrement((volatile long*)((char*)r + 8));
-    return (int)(size_t)this;
 }
 
 // @ 0x0076e7a0
@@ -1064,7 +1044,7 @@ void cRTTCheat::Execute(cArguments* args)
         int freed = 0;
         Raster* r = g_defaultCameraRaster;
         if (r != 0) {
-            unsigned size = ((rw::graphics::RasterMethods*)r)->D3D9GetMipLevelSize(0);
+            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
             total = (int)size;
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
@@ -1073,7 +1053,7 @@ void cRTTCheat::Execute(cArguments* args)
         }
         r = g_defaultZBufferRaster;
         if (r != 0) {
-            unsigned size = ((rw::graphics::RasterMethods*)r)->D3D9GetMipLevelSize(0);
+            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
             total += (int)size;
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
@@ -1128,12 +1108,12 @@ void BigVec::Insert(BigRec3c* position, BigRec3c* value)
         new (mEnd) BigRec3c(mEnd - 1);
         CopyBigRecRangeBack(position, mEnd - 1, mEnd);
         position->Assign(value);
-        position->vec.Assign(value->vec);
+        position->mFloats = value->mFloats;
         position->f28 = value->f28;
         position->f2c = value->f2c;
         position->f30 = value->f30;
         position->f34 = value->f34;
-        position->ref.GetImageResource(value->ref.mRes);
+        position->ref = (cAtomicRefObject*)value->ref.mRes;
         ++mEnd;
         return;
     }
@@ -1276,3 +1256,7 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
     *out = idx2;
     out[1] = slot;
 }
+
+// Globals this file owns
+extern "C" char g_140e2d0[] = "RTTDump";   // 0x0140e2d0
+extern "C" char g_140e2d8[] = "RTT";       // 0x0140e2d8

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00e52d80  589  mission HUD update: complete (timer decay, 5 window vcalls, inlined guard lookups, accumulator clamp); local/frame + vcall schedule differs [equiv: UNSUPPORTED - derefs global gspCellGame state, 0/400 valid]
-00e53460  184  mission slot transition: complete (sound + slot stores + inlined guard/==1/==2); arg arrives in EAX (custom register ABI) so prologue/schedule differs [equiv: UNSUPPORTED - original reads eax at entry]
 00e53660  370  mission-complete toggle: complete (cString load/tooltip, 3 gfx vtable[0xc], SetBoolProperty, messaging); frame + vcall schedule differs [equiv: UNSUPPORTED - derefs globals, 0/400 valid]

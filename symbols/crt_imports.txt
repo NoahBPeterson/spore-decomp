@@ -1,0 +1,11 @@
+# C runtime functions retail calls through its `jmp [import]` stubs; the names are the import table's (MSVCR90.dll)
+011e073e _memset
+011e0744 _memcpy
+011e0906 _floor
+011e0bea _strstr
+011e0bf0 _printf
+011e0c66 _free
+011e0c6c _realloc
+011e0c72 _malloc
+011e0e12 _strncat
+011e11ba _strcmp

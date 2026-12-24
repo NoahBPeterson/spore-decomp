@@ -36,7 +36,6 @@ extern void* vt_1442170[];
 }
 namespace EA {
 namespace UTFWinControls {
-extern void* vt_async_13fa72c[];
 }
 }
 namespace EA {
@@ -233,6 +232,7 @@ bool EA::UTFWinControls::Navigator::Navigate(void* mgr, int cmd)
     if (found) VSLOT(EA::UTFWinControls::Nav_VisitFn, mgr, 0x4c)(mgr, cmd, found);
     return true;
 }
+extern "C" void* kWinProcBaseVtbl[];
 
 // @ 0x00980b70
 EA::UTFWinControls::Navigator* EA::UTFWinControls::BasicFactory_RelativeNavigator::CreateInstance(int unused, void* alloc)
@@ -241,7 +241,7 @@ EA::UTFWinControls::Navigator* EA::UTFWinControls::BasicFactory_RelativeNavigato
     void* mem = AllocAligned(0x20, 4, "UTFWin/EA::UTFWinControls::RelativeNavigator", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         Navigator_baseCtor(mem);
-        ((void**)mem)[6] = EA::UTFWinControls::vt_async_13fa72c;
+        ((void**)mem)[6] = kWinProcBaseVtbl;
         void*& memRef = mem;
         ((void**)memRef)[0] = EA::UTFWinControls::vt_1444238;
         ((void**)memRef)[1] = EA::UTFWinControls::vt_1444220;

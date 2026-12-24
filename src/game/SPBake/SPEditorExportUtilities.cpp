@@ -38,7 +38,7 @@ class fixed_vector<int, 16, true, allocator> : public fixed_vector_base_int<int>
     }
     uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
     bool empty() const;
-    void push_back(const int& value);
+    void PushByte(const int& value);
     int& operator[](uint32_t i) { return this->mpBegin[i]; }
     const int& operator[](uint32_t i) const { return this->mpBegin[i]; }
 };
@@ -95,6 +95,35 @@ struct pair<unsigned int, unsigned int> {
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/SPBlobShadow.h"
+#include "SP/StrWriter.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+namespace mig_s00425a80 { struct ThreadedPtr; }
+struct V12;
+struct Model;
+bool FindMeshStreams(Model const *, int, int, int const *, int const *, int const *, int *);
+struct cBuildCreatureObj;
+struct cRetailSkinPart;
+bool PrepareBuildCreature(cRetailSkinPart *, cBuildCreatureObj *);
+unsigned int AppendWide(void *, unsigned short const *, unsigned int);
+namespace BM { struct BuildObj; }
+namespace BM { struct BuildSource; }
+namespace BM { struct HandlerFunctor_00475650; }
+namespace BM { struct Creature; }
+namespace BM { struct ThreadedObject; }
+namespace BM { struct Vector3; }
+namespace BM { struct XformTmp; }
+namespace BM { bool BuildModelResource(unsigned int, unsigned int, BM::Creature *, BM::BuildObj *, BM::BuildSource *, BM::ThreadedObject *, BM::Vector3 const *, bool, BM::XformTmp *, BM::HandlerFunctor_00475650 **, BM::HandlerFunctor_00475650 *); }
+namespace EA { namespace ResourceMan { class Key; }}
+namespace SP { class cJob; }
+namespace SP { class cPropertyList; }
+struct RCObj;
+struct Sub4;
+bool CreateMeshBakeJobs(SP::cJob **, void *, unsigned int, unsigned int, RCObj *, void *, SP::cPropertyList *, void *, void *, Sub4 *, EA::ResourceMan::Key *, SP::cJob *);
+void * CopyRangeRet(void *, void *, void *);
+struct Matrix3;
+void Matrix3_Abs(Matrix3 const &, Matrix3 &);
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
 struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_00472b40();  // 0x00472b40
@@ -109,7 +138,7 @@ struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
     void setSlotV1(int, char);  // 0x00777ac0
 };
 namespace SP {
-struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+struct EditorPart {  // defined in SPBake/SPEditorBlock.cpp
     int F_43c040();  // 0x0043c040
     SP::cSPEditorHandleDeform_s0043_bbc0* F_43c270(int);  // 0x0043c270
 }; }
@@ -126,8 +155,11 @@ struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
 struct RcHolderRef {  // defined in SPGonzago/SPBlobShadow.cpp
     RcHolderRef* Assign(RcHolder*);  // 0x0041d980
 };
+struct Elem24;
 struct FixedVec1536 {  // defined in SPGonzago/SPBlobShadow.cpp
     void Init();  // 0x0041da70
+    ~FixedVec1536();  // 0x0041e730
+    void push_back(Elem24 const& value);  // 0x0041e8b0
 };
 struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
     void FreeBuffer();  // 0x004237d0
@@ -136,7 +168,7 @@ struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
 };
 namespace SP {
-struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/_at_00440000.cpp
+struct cSPEditorBlock_s004a_c610 {  // defined in SPBake/_at_00440000.cpp
     void InitDeformAnimationsA();  // 0x00448b10
 }; }
 struct Vec16 {  // defined in SPGonzago/InteractionAgent.cpp
@@ -145,14 +177,18 @@ struct Vec16 {  // defined in SPGonzago/InteractionAgent.cpp
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 struct FlagObj {  // defined in SPEngine/_at_00730000.cpp
     void SetFlags(bool, bool);  // 0x0073a800
 };
+struct Ref;
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
+    RefVector(RefVector const& o);  // 0x0041eae0
+    ~RefVector();  // 0x0041eb80
+    void push_back(Ref const& value);  // 0x0041ef20
 };
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -188,7 +224,7 @@ class fixed_vector<cSPVector2, 8, true, allocator> : public FixedVectorBase<cSPV
         Free();
     }
     void Free();
-    void push_back(const cSPVector2& v);
+    void PushByte(const cSPVector2& v);
     void reserve(uint32_t n);
     uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
     cSPVector2* begin() { return this->mpBegin; }
@@ -217,7 +253,7 @@ class fixed_vector<cSPBoundingBox, 64, true, allocator> {
         DestroyBase();
     }
     void reserve(uint32_t n);                      // 0x0041e770
-    void push_back(const cSPBoundingBox& v);       // 0x0041e8b0
+    void PushByte(const cSPBoundingBox& v);       // 0x0041e8b0
     cSPBoundingBox* begin() { cSPBoundingBox* p = mpBegin; return p; }
     uint32_t size() const { return (uint32_t)(((const char*)mpEnd - (const char*)mpBegin) / 0x18); }
 };
@@ -239,7 +275,7 @@ class fixed_vector<cSPBoundingBox, 64, true, sp_vector_allocator> {
     fixed_vector() { BaseCtor(fixed_alloc_tag()); Init(); }
     ~fixed_vector() { Destroy(); }
     void reserve(uint32_t n);                      // 0x0041e770
-    void push_back(const cSPBoundingBox& v);       // 0x0041e8b0
+    void PushByte(const cSPBoundingBox& v);       // 0x0041e8b0
     cSPBoundingBox* begin() { cSPBoundingBox* p = mpBegin; return p; }
     uint32_t size() const { return (uint32_t)(((const char*)mpEnd - (const char*)mpBegin) / 0x18); }
 };
@@ -261,7 +297,7 @@ class fixed_vector<uint64_t, 64, true, allocator> {
     fixed_vector() { BaseCtor(fixed_alloc_tag()); Init(); }
     ~fixed_vector() { Destroy(); }
     void reserve(uint32_t n);                      // 0x004756f0
-    void push_back(const uint64_t& v);             // 0x00475800
+    void PushByte(const uint64_t& v);             // 0x00475800
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 }  // namespace eastl
@@ -303,7 +339,7 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; (void)s; }
 template <> inline void ScratchSlots<0>() {}
 
 // ---- Retail globals ----
-extern int kShaderDataVtbl[];                      // 0x013ef0a0 (vtbl60)
+extern "C" char kRefCountBaseVtbl[];  // 0x013ef0a0 (vtbl60)
 
 extern const char* kBoneTypeNames[];               // 0x0150c4ac
 extern "C" const uint32_t kIndexMask[];                // 0x013eec84
@@ -311,10 +347,7 @@ extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
 static const float gMaterialParam = 8.0f;                       // 0x013eeda0
-extern bool gUseAltModelKey;                       // 0x015d3c30
 unsigned char gGlobalExportFlag = 0;            // 0x015d3c30
-extern wchar_t gEmptyWideStr;                      // 0x01667bac
-extern char gEmptyNarrowStr[];                     // 0x01667bac
 static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1.0f)
 static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
 static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
@@ -322,7 +355,6 @@ static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0
 static const float kDefaultLodThreshold = 2.5f;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
 static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
-extern const float kFloatZero;                     // 0x01485378
 static const float kFloatOne = 1.0f;                      // 0x01485720
 static const float kFloatThird = 0.3f;                    // 0x013eb8c8
 static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
@@ -356,11 +388,11 @@ struct Vec3Copy : public Vec3F {
     const float& operator[](int i) const { return (&x)[i]; }
 };
 
-struct Vec3CopyCall : public Vec3F {
-    Vec3CopyCall() {}
-    Vec3CopyCall(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
-    Vec3CopyCall(const Vec3CopyCall& o);           // 0x004098a0
-    Vec3CopyCall(const Vec3F& o) { x = o.x; y = o.y; z = o.z; }
+struct Vec3_s00cb2770 : public Vec3F {
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    Vec3_s00cb2770(const Vec3_s00cb2770& o);           // 0x004098a0
+    Vec3_s00cb2770(const Vec3F& o) { x = o.x; y = o.y; z = o.z; }
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
@@ -390,14 +422,13 @@ Vec3Copy* __cdecl Vec3_Div(Vec3Copy* out, const Vec3Copy* a, const float* s);   
 Vec3Copy* __cdecl Vec3_Negate(Vec3Copy* out, const Vec3Copy* a);                 // 0x00422020
 Vec3Copy* __cdecl Vec3_MaxVec(Vec3Copy* out, const Vec3Copy* a, const Vec3Copy* b); // 0x0041bfb0
 extern "C" float __cdecl VectorLength(const Vec3Copy* v);                         // 0x0040ae50
-Vec3CopyCall* __cdecl Vec3_AddAssignCall(Vec3CopyCall* a, const Vec3CopyCall* b); // 0x0041ddb0
+Vec3_s00cb2770* __cdecl Vec3_AddAssignCall(Vec3_s00cb2770* a, const Vec3_s00cb2770* b); // 0x0041ddb0
 Vec3Expr  operator+(const Vec3Copy& a, const Vec3Copy& b);                       // 0x0041dc10
 Vec3Expr  operator*(const float& s, const Vec3Expr& v);                          // 0x0041de40
 Vec3Expr  Vec3_ScaleByVec(const Vec3Copy& v, const Vec3Copy& frame);             // 0x0041dca0
 Vec3F     Vec3_Cross(const Vec3F& a, const Vec3F& b);                            // 0x0044e460
 Vec3F     Vec3_Normalize(const Vec3F& v);                                        // 0x00436ce0
 void      Mat3_Orthonormalize(Mat3F* m);                                         // 0x00698650
-Mat3F*    __cdecl Mat3_Multiply(Mat3F* out, const Mat3F* a, const Mat3F* b);     // 0x0041de20
 extern "C" float* QuaternionFromMatrix33(float* out, const float* m, float tol); // 0x00472b80
 namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned>
@@ -462,6 +493,7 @@ struct AllocCopy {
 };
 
 char* UninitCopyChar(char* first, char* last, char* dest); // 0x00475bd0
+extern wchar_t gEmptyString16[];
 
 
 struct EasyWString {
@@ -472,7 +504,7 @@ struct EasyWString {
     EasyWString() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
     EasyWString(CtorSprintf, const wchar_t* fmt, ...); // 0x00473020
     ~EasyWString() { DeallocateSelf(); }
-    void AllocateSelf() { mpBegin = &gEmptyWideStr; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    void AllocateSelf() { mpBegin = &(*(wchar_t*)&gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -502,7 +534,7 @@ struct EasyString8 {
     char* mpCapacity;
     unsigned int mAllocator;
     struct Tag {};
-    EasyString8() : mpBegin(0), mpEnd(0), mpCapacity(0) { mpBegin = gEmptyNarrowStr; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    EasyString8() : mpBegin(0), mpEnd(0), mpCapacity(0) { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     EasyString8(Tag, const char* fmt, ...);        // 0x00472f50
     EasyString8(CtorSprintf, const char* fmt, ...); // 0x00472f50
     ~EasyString8();                                // 0x00530670
@@ -532,7 +564,7 @@ struct ExportVector {
     void resize(unsigned int n);
     void resize(unsigned int n, const T& value);
     void reserve(unsigned int n);
-    void push_back(const T& value);
+    void PushByte(const T& value);
     void clear() { erase(this->mpBegin, this->mpEnd); }
     bool empty() const;                            // 0x00526430
     unsigned int size() const { return (unsigned int)(this->mpEnd - this->mpBegin); }
@@ -553,7 +585,7 @@ struct UploadVec {
     T* end() const { return this->mpEnd; }
     void DoInsertValue(T* position, const T& value);
     void DoInsertValueEnd();
-    void push_back(const T& value)
+    void PushByte(const T& value)
     {
         if (this->mpEnd < this->mpCapacity)
             ::new (this->mpEnd++) T(value);
@@ -561,7 +593,7 @@ struct UploadVec {
             DoInsertValue(this->mpEnd, value);
     }
     void push_back_no_inline(const T& value);
-    void push_back()
+    void PushByte()
     {
         if (this->mpEnd < this->mpCapacity)
             ::new (this->mpEnd++) T();
@@ -585,15 +617,6 @@ struct IObject {
     virtual int Release() = 0;
 };
 
-struct cPropertyManagerRetail {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, SP::cPropertyList** dst); // +0x2c (retail slot 11)
-    virtual void v12();
-    virtual void RegisterPropertyList(SP::cPropertyList* list, uint32_t instanceID, uint32_t groupID); // +0x34 (retail slot 13)
-};
-cPropertyManagerRetail* GetPropertyManagerRetail(); // 0x0067de30
 
 struct cTextureManagerRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -616,7 +639,6 @@ struct cResourceManagerRetail {
     virtual void v70(); virtual void v74(); virtual void v78();
     virtual bool GetFileName(const EA::ResourceMan::Key& key, EasyWString& name); // +0x7c
 };
-cResourceManagerRetail* GetResourceManagerRetail(); // 0x0067dcd0
 
 struct cJobManagerRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1188,7 +1210,7 @@ struct JobRef {
     SP::cJob* p;
     JobRef() : p(0) {}
     ~JobRef() { if (p) p->Release(); }
-    JobRef& Reset();                               // 0x0041d940
+    JobRef* Reset();                               // 0x0041d940
     JobRef& operator=(SP::cJob* j);                // 0x0041cd10
     SP::cJob* get() const { return p; }
     SP::cJob* operator->() const { return p; }
@@ -1199,13 +1221,13 @@ struct PairIF { int i; float f; };
 struct Elem16 { uint32_t v[4]; };
 struct Elem18 { uint32_t v[6]; };
 
-struct UploadVec12 : UploadVec<Vec3CopyCall> {
+struct UploadVec12 : UploadVec<Vec3_s00cb2770> {
     int count() const;                             // 0x004737f0
 };
 struct UploadVecPairIF : UploadVec<PairIF> {
     int count() const;                             // 0x00474050
     void erase(PairIF* first, PairIF* last);       // 0x00530c80
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
+    void clear() { ((ScriptQueueVec*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
 };
 struct UploadVecPairFF : UploadVec<Vec2Copy> {
     int count() const;                             // 0x00474050
@@ -1311,7 +1333,7 @@ struct cStreamIndex {
 struct cStreamIndexVec : UploadVec<cStreamIndex> {
     cStreamIndexVec();                             // 0x00472560
     void reserve(int n);                           // 0x00475040
-    void push_back_fixed(const cStreamIndex& v);   // 0x00475130
+    void push_back_fixed(int const &v);   // 0x00475130
 };
 struct cIndexDescVec : UploadVec<cEltDesc> {
     cIndexDescVec();                               // 0x004725d0
@@ -1323,7 +1345,7 @@ struct cPrimRange {                                // 0x14 bytes (= SP::cMDPrimi
     uint32_t v[5];
 };
 struct cPrimRangeVec {
-    void push_back(const cPrimRange& r);           // 0x004227f0
+    void PushByte(const cPrimRange& r);           // 0x004227f0
 };
 
 struct __declspec(align(4)) cSectionEntry {        // 0x8c bytes (= SP::cMDSection)
@@ -1339,7 +1361,7 @@ struct __declspec(align(4)) cSectionEntry {        // 0x8c bytes (= SP::cMDSecti
     uint32_t mIndexBuffer[(0x8c - 0x58) / 4];      // +0x58..+0x8b
 };
 struct cSectionVec : UploadVec<cSectionEntry> {
-    void push_back_val(const cSectionEntry& b);    // 0x004754e0
+    void push_back_fixed(const cSectionEntry& b);    // 0x004754e0
     cSectionEntry& back() { return *(mpEnd - 1); }
 };
 
@@ -1439,7 +1461,7 @@ public:
     uint32_t mMidState[(0xc8 - 0x14) / 4];         // +0x14..+0xc7
     uint32_t mModelFlag;                           // +0xc8
     uint32_t GetModelFlag() const { return mModelFlag; }
-    Vec3CopyCall mOffset;                          // +0xcc
+    Vec3_s00cb2770 mOffset;                          // +0xcc
     uint32_t mInstanceID;                          // +0xd8
     uint32_t mTypeID;                              // +0xdc
     uint32_t GetTypeID() const { return mTypeID; }
@@ -1457,8 +1479,8 @@ public:
 };
 
 #define ADD_UPLOAD_STREAM(VEC, STRIDE, USAGE, IDX, TYPE, SLOT)                                    \
-    streamIndices->push_back(cStreamIndex(streams->size(), -1));                                   \
-    streams->push_back(cStreamElem(USAGE, IDX, TYPE, SLOT, cEltDesc(VEC, mesh, STRIDE)));
+    streamIndices->PushByte(cStreamIndex(streams->size(), -1));                                   \
+    streams->PushByte(cStreamElem(USAGE, IDX, TYPE, SLOT, cEltDesc(VEC, mesh, STRIDE)));
 
 // ---- 0x00469500, 0x00469550, 0x004696d0 types ----
 struct cEltArrayInit {
@@ -1509,10 +1531,6 @@ struct cKeyVariant : public EA::Variant {
     cKeyVariant(const KeyTriple& k) { mTypeId = 0x20; mFlags = 2; SetKey(&k); }
     cKeyVariant(const bool& v) { mTypeId = 1; mFlags = 2; SetBoolVal(&v); }
 };
-struct cPropListInit : public SP::cPropertyList {
-    cPropListInit();                               // 0x006a1c40
-    void SetParentList(SP::cPropertyList* parent); // 0x006a1710
-};
 extern "C" void FUN_006acfe0(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
 
 // ---- DumpEditorModelZPR & ZPR export helpers ----
@@ -1520,7 +1538,7 @@ struct cMeshRef {
     cMesh* p;
     cMeshRef() : p(0) {}
     ~cMeshRef();                                   // 0x00472540
-    cMeshRef& Reset();                             // 0x0041d900
+    cMeshRef* Reset();                             // 0x0041d900
     operator cMesh**() { return &p; }
     cMesh* operator->() const { return p; }
 };
@@ -1537,7 +1555,7 @@ struct cMeshGroupRefVec {
     cMeshGroupRefVec(const AllocTag&);             // 0x00540470
     cMeshGroupRefVec(const cMeshGroupRefVec& o);   // 0x0041eae0
     ~cMeshGroupRefVec();                           // 0x0041eb80
-    void push_back(const cMeshGroupRef& r);        // 0x0041ef20
+    void PushByte(const cMeshGroupRef& r);        // 0x0041ef20
     int size() const { return (int)(mpEnd - mpBegin); }
     cMeshGroupObj*& operator[](int i) { return mpBegin[i]; }
     cMeshGroupObj** end() const { cMeshGroupObj** e = mpEnd; return e; }
@@ -1603,9 +1621,9 @@ struct cShaderResObj {
     uint32_t mWords[0x70 / 4];
     cShaderResObj();                               // 0x0040d010
     void InsertResource(int slot, int res);        // 0x0077cb10
-    void SetSlotU0(int slot, int v);               // 0x00777a60
-    void SetSlotU1(int slot, int v);               // 0x00777a80
-    void SetSlotV0(int slot, int v);               // 0x00777aa0
+    void SetSlotU0(int slot, char v);               // 0x00777a60
+    void SetSlotU1(int slot, char v);               // 0x00777a80
+    void SetSlotV0(int slot, char v);               // 0x00777aa0
     void SetSlotV1(int slot, int v);               // 0x00777ac0
 };
 struct cTexResMgrRetail {
@@ -1621,8 +1639,7 @@ int Variant_GetInt(EA::Variant* v);                // 0x0041e990
 uint32_t Variant_GetUInt(EA::Variant* v);          // 0x0041ea00
 bool Variant_GetBool(EA::Variant* v);              // 0x0041e920
 bool GetFloatProperty(SP::cPropertyList* list, int key, float* out); // 0x0040cf10
-bool GetBoolProperty(SP::cPropertyList* list, uint32_t id, bool* out); // 0x00407190
-bool GetPropertyAsFloatArray(SP::cPropertyList* pl, uint32_t id, int* count, float** arr); // 0x006a08b0
+bool GetBoolProperty_s00dd_85c0(SP::cPropertyList* list, uint32_t id, bool* out); // 0x00407190
 
 // Forward declarations for intra-TU calls
 void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Copy offs); // 0x00460b50
@@ -1650,7 +1667,7 @@ void SplitPath(const wchar_t* path, wchar_t* drive, wchar_t* dir, wchar_t* fname
 struct cMatrix43 { float m[4][3]; };
 void Matrix43ToMatrix4(const cMatrix43* src, cSPMatrix4* dst); // 0x00732eb0
 cSPMatrix4 Matrix4Mul(const cSPMatrix4& a, const cSPMatrix4& b); // 0x0045daa0
-struct cColladaExport {
+struct cColladaExporter {
     EasyWString mName;                             // +0x00
     ExportVector<Vec3F> mPositions;                // +0x10
     ExportVector<Vec3F> mNormals;                  // +0x24
@@ -1669,12 +1686,12 @@ struct cColladaExport {
     char mPad114[0x14];                            // +0x114
     ExportVector<cSPMatrix4> mBoneMatrices;        // +0x128
     char mPad13c[0x14];                            // +0x13c
-    cColladaExport();                              // 0x0045b7c0
-    ~cColladaExport();                             // 0x0045b9a0
+    cColladaExporter();                              // 0x0045b7c0
+    ~cColladaExporter();                             // 0x0045b9a0
     void SetRootBoneCount(int n);                  // 0x0045bc20
     void Finalize0();                              // 0x0045c0f0
     void Finalize1();                              // 0x0045bc80
-    bool Write(EA::IO::FileStream* s);             // 0x0045c350
+    bool Write(int s);             // 0x0045c350
 };
 struct cBakedModel : public SP::cMeshData {
     cBakedModel(uint32_t key);                     // 0x0040f070
@@ -1685,8 +1702,6 @@ void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m); // 0x00734d00
 extern "C" void FUN_00733ed0(SP::cMeshData* m);     // 0x00733ed0
 void CreateClustersAndEdges(SP::cMeshData* m, int flag); // 0x00735470
 extern "C" SP::cEltArrayRef* __cdecl FindStream_0071de40(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
-bool FindMeshStreams(SP::cMeshData* model, int meshIndex, int count, int* semantics, int* usageIndex,
-                     int* formats, int* outIdx);   // 0x0071e110
 void FindPrimitives(SP::cMeshData* m, eastl::vector<int, sp_vector_allocator>* out, int section, int type, int aux); // 0x0071ee10
 int  FindVertexStream(SP::cMeshData* m, int usage, int a, int b, int c); // 0x0071ddc0
 struct cSpriteRaster {
@@ -1732,9 +1747,6 @@ __forceinline unsigned int MakeMaterialGroupID(int type, int group)
     id.mGroup = group;
     return id.mValue;
 }
-struct cVariantGetInt : public EA::Variant {
-    int* GetInt();                                 // 0x0041e990
-};
 static __forceinline void ReadIntProp(SP::cPropertyList* pList, uint32_t propId, int& outLevel)
 {
     ScratchSlots<1>();
@@ -1742,7 +1754,7 @@ static __forceinline void ReadIntProp(SP::cPropertyList* pList, uint32_t propId,
         const EA::Variant* prop;
         if (pList->GetProperty(propId, &prop)) {
             if (prop->mTypeId == EA::Variant::kTypeInt32)
-                outLevel = *((cVariantGetInt*)prop)->GetInt();
+                outLevel = *((EA::Variant*)prop)->GetInt();
         }
     }
 }
@@ -1766,7 +1778,7 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
             unsigned int propKey = 0x4529f96f;
             unsigned int group = MakeMaterialGroupID(0x62, 0x62);
             cPropListRef pList;
-            if (GetPropertyManagerRetail()->GetPropertyList(propKey, group, &pList.AsOutParam())) {
+            if (SP::PropertyManager()->GetPropertyList(propKey, group, &pList.AsOutParam())) {
                 ReadIntProp(pList, 0x4c6ba3c, level);
             }
         }
@@ -1880,12 +1892,9 @@ struct C_00429360_s00460d40 { void FUN_00429360(unsigned int); };
 struct C_00432de0_s00460d40 { int FUN_00432de0(); };
 struct C_00453540_s00460d40 { int FUN_00453540(); };
 struct C_00526430_s00460d40 { int FUN_00526430(); };
-extern "C" int __cdecl FUN_0067de30_s00460d40(...);
-struct C_006a1710_s00460d40 { void FUN_006a1710(unsigned int); };
 struct C_006a1c40_s00460d40 { int FUN_006a1c40(); };
-extern "C" void __cdecl FUN_007573a0_s00460d40(...);
 extern "C" int __cdecl FUN_0079ab90_s00460d40(...);
-struct C_007a0ee0_s00460d40 { void FUN_007a0ee0(unsigned int, unsigned int); };
+struct IModelSplitter { void Process(int, V12 *); };
 extern "C" int __cdecl FUN_00f473a0_s00460d40(...);
 #pragma pack(push, 1)
 struct Fr0_00460d40 {
@@ -1914,7 +1923,7 @@ void __cdecl LoadPropertyListJob(SP::cJob** a4, IObject* a8, cMeshGroupList* a12
     (*((int*)((char*)&fb + 152))) = 0;
     (*((int*)((char*)&fb + 156))) = 0;
     ((C_00429360_s00460d40*)(int)((int*)((char*)&fb + 160)))->FUN_00429360((unsigned int)(int)((int*)((char*)&fb + 87)));
-    ((C_007a0ee0_s00460d40*)(*((int*)((char*)&fb + 144))))->FUN_007a0ee0((unsigned int)a12, (unsigned int)(int)((int*)((char*)&fb + 148)));
+    ((IModelSplitter*)(*((int*)((char*)&fb + 144))))->Process((unsigned int)a12, (V12 *)((unsigned int)(int)((int*)((char*)&fb + 148))));
     (*((int*)((char*)&fb + 104))) = 0;
     (*((int*)((char*)&fb + 108))) = 0;
     (*((int*)((char*)&fb + 112))) = 0;
@@ -1937,11 +1946,11 @@ void __cdecl LoadPropertyListJob(SP::cJob** a4, IObject* a8, cMeshGroupList* a12
         (*((int*)((char*)&fb + 4))) = 0;
     }
     (*((int*)((char*)&fb + 124))) = (*((int*)((char*)&fb + 4)));
-    ((C_006a1710_s00460d40*)(*((int*)((char*)&fb + 124))))->FUN_006a1710((unsigned int)a8);
-    (*((int*)((char*)&fb + 0))) = (int)FUN_0067de30_s00460d40();
+    ((SP::cPropertyList*)(*((int*)((char*)&fb + 124))))->SetParent((SP::cPropertyList *)((unsigned int)a8));
+    (*((int*)((char*)&fb + 0))) = (int)SP::PropertyManager();
     ((il2c_vc0_s00460d40*)(*((int*)((char*)&fb + 0))))->s13((*((int*)((char*)&fb + 124))), a16, a20);
     if ((int)(unsigned char)((C_00526430_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_00526430() == 0) {
-        FUN_007573a0_s00460d40((unsigned int)a4, (unsigned int)(int)((int*)((char*)&fb + 104)), (unsigned int)a16, (unsigned int)a20, (unsigned int)a24, (unsigned int)0, (unsigned int)(*((int*)((char*)&fb + 124))), (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)a28);
+        CreateMeshBakeJobs((SP::cJob **)((unsigned int)a4), (void *)((unsigned int)(int)((int*)((char*)&fb + 104))), (unsigned int)a16, (unsigned int)a20, (RCObj *)((unsigned int)a24), (unsigned int)0, (SP::cPropertyList *)((unsigned int)(*((int*)((char*)&fb + 124)))), (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (SP::cJob *)((unsigned int)a28));
     }
     ((C_0041eb80_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_0041eb80();
     ((C_00432de0_s00460d40*)(int)((int*)((char*)&fb + 148)))->FUN_00432de0();
@@ -1967,8 +1976,6 @@ cExportBuffers* cExportBuffers::Init()
 }
 
 // ---- 0x004610c0 / 0x004612e0: editor-resource object ctor / dtor ----
-extern void* vt_4610c0_a[];                        // 0x013eb938
-extern void* vt_4610c0_b[];                        // 0x013ef094
 extern void* vt_final_a[];                         // 0x013eece0
 extern void* vt_final_b[];                         // 0x013eecdc
 extern void __fastcall Free_4e1bf0(void*);         // 0x004e1bf0
@@ -2003,9 +2010,10 @@ struct EditorResVec84 : PlainInitVec<int> {
 struct EditorResVec98 : PlainInitVec<int> {
     __forceinline void Dtor() { ScratchSlots<1>(); Free_4e1bf0(this); }
 };
+extern "C" char vtbl_cEditorResource[];
 struct EditorResEr {
     void* vtbl;
-    EditorResEr() { vtbl = vt_4610c0_a; }
+    EditorResEr() { vtbl = vtbl_cEditorResource; }
 };
 struct EditorResCnt {
     volatile long n;
@@ -2013,7 +2021,7 @@ struct EditorResCnt {
 };
 struct EditorResAbBase {
     void* vtbl;
-    EditorResAbBase() { vtbl = vt_4610c0_b; }
+    EditorResAbBase() { vtbl = kRefCountBaseVtbl; }
 };
 struct EditorResAb : EditorResAbBase { EditorResCnt cnt; };
 struct C4610c0 {
@@ -2058,8 +2066,8 @@ void C4610c0::Dtor()
     v34.Dtor();
     v20.Dtor();
     v0c.Dtor();
-    ab.vtbl = vt_4610c0_b;
-    er.vtbl = vt_4610c0_a;
+    ab.vtbl = kRefCountBaseVtbl;
+    er.vtbl = vtbl_cEditorResource;
 }
 
 // @ 0x00461290
@@ -2081,7 +2089,7 @@ cExportModelLayout* cExportModelLayout::Init()
     p15->mpBegin = 0;
     p15->mpEnd = 0;
     p15->mpCapacity = 0;
-    p15->mpBegin = &gEmptyWideStr;
+    p15->mpBegin = &(*(wchar_t*)&gEmptyString16);
     p15->mpEnd = p15->mpBegin;
     p15->mpCapacity = (char*)p15->mpBegin + 2;
     hi = &mBlocks;
@@ -2173,12 +2181,11 @@ void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e)
 // Byte-exact lift from match/slices/s00461680/s00461680_lifted.cpp.
 struct C_0041d050 { void FUN_0041d050(); };
 struct C_004209b0 { int FUN_004209b0(); };
-struct C_00422380 { void FUN_00422380(unsigned int); };
-struct C_0042b9e0 { void FUN_0042b9e0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct IntVec { void PushByte(unsigned int const& value); };
+struct IntVecF { void DoInsertFromIterator(unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00460a80(...);
-struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
-struct C_004778c0 { void FUN_004778c0(unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_004c0b80 { int FUN_004c0b80(); };
+struct UIntVecOut { unsigned int *erase(unsigned int *, unsigned int *); };
+struct C_004778c0 { void FUN_004778c0(int, int, int, int); };
 
 // @ 0x00461680
 extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
@@ -2360,7 +2367,7 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
     int v_l904;
     int dead_54_i[3];
     int v_l948;
-    ((C_004769b0*)a12)->FUN_004769b0((unsigned int)(int)*(int*)(char*)a12, (unsigned int)(int)*(int*)((char*)a12 + 4));
+    ((UIntVecOut*)a12)->erase((unsigned int *)((unsigned int)(int)*(int*)(char*)a12), (unsigned int *)((unsigned int)(int)*(int*)((char*)a12 + 4)));
     if (a16 != 0) {
         *(int*)(char*)a16 = 0;
     }
@@ -2391,12 +2398,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
         ((C_004209b0*)(int)&v_l284_12)->FUN_004209b0();
     } else {
         if (v_l308_b == 5) {
-            ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l292_45);
+            ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l292_45);
             v_l324_20 = 0;
             for (; v_l324_20 < a8; v_l324_20 = v_l324_20 + 1) {
                 if ((int)*(short*)((char*)a4 + v_l324_20 * 4 + 2) == 5) {
                     if (v_l324_20 != v_l292_45) {
-                        ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l324_20);
+                        ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l324_20);
                     }
                 }
             }
@@ -2414,11 +2421,11 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
             v_l460_11 = v_l284_12;
             v_l464_b = (int)(int)*(int*)((char*)a12 + 4);
             ((C_004778c0*)a12)->FUN_004778c0((unsigned int)v_l464_b, (unsigned int)v_l460_11, (unsigned int)(v_l456 + (v_l296_c << 2)), (unsigned int)(int)v_l466_34);
-            ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+            ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
             v_l332_10 = 0;
             for (; v_l332_10 < a8; v_l332_10 = v_l332_10 + 1) {
                 if ((int)*(short*)((char*)a4 + v_l332_10 * 4 + 2) == 3) {
-                    ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l332_10);
+                    ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l332_10);
                 }
             }
             v_l312_17 = 0;
@@ -2432,12 +2439,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
             v_l492_25 = v_l284_12;
             v_l496 = v_l284_12;
             v_l500_17 = (int)(int)*(int*)((char*)a12 + 4);
-            ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l500_17, (unsigned int)v_l496, (unsigned int)(v_l492_25 + (v_l312_17 << 2)), (unsigned int)(int)v_l504);
-            ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+            ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l500_17, (unsigned int)v_l496, (unsigned int)(v_l492_25 + (v_l312_17 << 2)), (unsigned int)(int)v_l504);
+            ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
             v_l340_32 = 0;
             for (; v_l340_32 < a8; v_l340_32 = v_l340_32 + 1) {
                 if ((int)*(short*)((char*)a4 + v_l340_32 * 4 + 2) == 2) {
-                    ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l340_32);
+                    ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l340_32);
                 }
             }
             v_l320_17 = 0;
@@ -2460,12 +2467,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
             v_l540_a = v_l284_12;
             v_l544_a = v_l284_12;
             v_l548_23 = (int)(int)*(int*)((char*)a12 + 4);
-            ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l548_23, (unsigned int)v_l544_a, (unsigned int)(v_l540_a + (v_l320_17 << 2)), (unsigned int)(int)v_l552);
-            ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+            ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l548_23, (unsigned int)v_l544_a, (unsigned int)(v_l540_a + (v_l320_17 << 2)), (unsigned int)(int)v_l552);
+            ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
             v_l352_23 = 0;
             for (; v_l352_23 < a8; v_l352_23 = v_l352_23 + 1) {
                 if ((int)*(short*)((char*)a4 + v_l352_23 * 4 + 2) == 1) {
-                    ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l352_23);
+                    ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l352_23);
                 }
             }
             v_l356_37 = 0;
@@ -2478,14 +2485,14 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
             v_l576_38 = v_l284_12;
             v_l580_c = v_l284_12;
             v_l584_17 = (int)(int)*(int*)((char*)a12 + 4);
-            ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l584_17, (unsigned int)v_l580_c, (unsigned int)(v_l576_38 + (v_l300_13 << 2)), (unsigned int)(int)v_l588_21);
-            ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+            ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l584_17, (unsigned int)v_l580_c, (unsigned int)(v_l576_38 + (v_l300_13 << 2)), (unsigned int)(int)v_l588_21);
+            ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
         } else {
             if (v_l308_b == 4) {
                 v_l364_45 = 0;
                 for (; v_l364_45 < a8; v_l364_45 = v_l364_45 + 1) {
                     if ((int)*(short*)((char*)a4 + v_l364_45 * 4 + 2) == 3) {
-                        ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l364_45);
+                        ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l364_45);
                     }
                 }
                 v_l600_10 = v_l280_b - v_l284_12 >> 2;
@@ -2494,13 +2501,13 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                 v_l608_15 = v_l284_12;
                 v_l612_18 = v_l284_12;
                 v_l616_12 = (int)(int)*(int*)((char*)a12 + 4);
-                ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l616_12, (unsigned int)v_l612_18, (unsigned int)(v_l608_15 + (v_l312_17 << 2)), (unsigned int)(int)v_l620_10);
-                ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
-                ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l292_45);
+                ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l616_12, (unsigned int)v_l612_18, (unsigned int)(v_l608_15 + (v_l312_17 << 2)), (unsigned int)(int)v_l620_10);
+                ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
+                ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l292_45);
                 v_l368_d = 0;
                 for (; v_l368_d < a8; v_l368_d = v_l368_d + 1) {
                     if ((int)*(short*)((char*)a4 + v_l368_d * 4 + 2) == 2) {
-                        ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l368_d);
+                        ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l368_d);
                     }
                 }
                 v_l640_29 = v_l280_b - v_l284_12 >> 2;
@@ -2518,12 +2525,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                 v_l660_16 = v_l284_12;
                 v_l664_24 = v_l284_12;
                 v_l668_d = (int)(int)*(int*)((char*)a12 + 4);
-                ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l668_d, (unsigned int)v_l664_24, (unsigned int)(v_l660_16 + (v_l360_26 << 2)), (unsigned int)(int)v_l672);
-                ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l668_d, (unsigned int)v_l664_24, (unsigned int)(v_l660_16 + (v_l360_26 << 2)), (unsigned int)(int)v_l672);
+                ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                 v_l376_15 = 0;
                 for (; v_l376_15 < a8; v_l376_15 = v_l376_15 + 1) {
                     if ((int)*(short*)((char*)a4 + v_l376_15 * 4 + 2) == 1) {
-                        ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l376_15);
+                        ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l376_15);
                     }
                 }
                 v_l380_28 = 0;
@@ -2536,16 +2543,16 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                 v_l696_20 = v_l284_12;
                 v_l700_a = v_l284_12;
                 v_l704_a = (int)(int)*(int*)((char*)a12 + 4);
-                ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l704_a, (unsigned int)v_l700_a, (unsigned int)(v_l696_20 + (v_l300_13 << 2)), (unsigned int)(int)v_l708);
-                ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l704_a, (unsigned int)v_l700_a, (unsigned int)(v_l696_20 + (v_l300_13 << 2)), (unsigned int)(int)v_l708);
+                ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
             } else {
                 if (v_l308_b == 3) {
-                    ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l292_45);
+                    ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l292_45);
                     v_l388_d = 0;
                     for (; v_l388_d < a8; v_l388_d = v_l388_d + 1) {
                         if ((int)*(short*)((char*)a4 + v_l388_d * 4 + 2) == 3) {
                             if (v_l388_d != v_l292_45) {
-                                ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l388_d);
+                                ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l388_d);
                             }
                         }
                     }
@@ -2555,12 +2562,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                     v_l736_49 = v_l284_12;
                     v_l740_d = v_l284_12;
                     v_l744_d = (int)(int)*(int*)((char*)a12 + 4);
-                    ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l744_d, (unsigned int)v_l740_d, (unsigned int)(v_l736_49 + (v_l312_17 << 2)), (unsigned int)(int)v_l748_67);
-                    ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                    ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l744_d, (unsigned int)v_l740_d, (unsigned int)(v_l736_49 + (v_l312_17 << 2)), (unsigned int)(int)v_l748_67);
+                    ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                     v_l392_16 = 0;
                     for (; v_l392_16 < a8; v_l392_16 = v_l392_16 + 1) {
                         if ((int)*(short*)((char*)a4 + v_l392_16 * 4 + 2) == 2) {
-                            ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l392_16);
+                            ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l392_16);
                         }
                     }
                     v_l384_15 = 0;
@@ -2575,12 +2582,12 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                     v_l772_29 = v_l284_12;
                     v_l776_10 = v_l284_12;
                     v_l780_c = (int)(int)*(int*)((char*)a12 + 4);
-                    ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l780_c, (unsigned int)v_l776_10, (unsigned int)(v_l772_29 + (v_l384_15 << 2)), (unsigned int)(int)v_l784_c);
-                    ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                    ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l780_c, (unsigned int)v_l776_10, (unsigned int)(v_l772_29 + (v_l384_15 << 2)), (unsigned int)(int)v_l784_c);
+                    ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                     v_l400 = 0;
                     for (; v_l400 < a8; v_l400 = v_l400 + 1) {
                         if ((int)*(short*)((char*)a4 + v_l400 * 4 + 2) == 1) {
-                            ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l400);
+                            ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l400);
                         }
                     }
                     v_l404_12 = 0;
@@ -2593,15 +2600,15 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                     v_l808 = v_l284_12;
                     v_l812_a = v_l284_12;
                     v_l816_c = (int)(int)*(int*)((char*)a12 + 4);
-                    ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l816_c, (unsigned int)v_l812_a, (unsigned int)(v_l808 + (v_l300_13 << 2)), (unsigned int)(int)v_l820_32);
-                    ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                    ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l816_c, (unsigned int)v_l812_a, (unsigned int)(v_l808 + (v_l300_13 << 2)), (unsigned int)(int)v_l820_32);
+                    ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                 } else {
-                    ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l292_45);
+                    ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l292_45);
                     v_l408_21 = 0;
                     for (; v_l408_21 < a8; v_l408_21 = v_l408_21 + 1) {
                         if ((int)*(short*)((char*)a4 + v_l408_21 * 4 + 2) == 2) {
                             if (v_l408_21 != v_l292_45) {
-                                ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l408_21);
+                                ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l408_21);
                             }
                         }
                     }
@@ -2611,13 +2618,13 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                     v_l864 = v_l284_12;
                     v_l868_c = v_l284_12;
                     v_l872_19 = (int)(int)*(int*)((char*)a12 + 4);
-                    ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l872_19, (unsigned int)v_l868_c, (unsigned int)(v_l864 + (v_l288_13 << 2)), (unsigned int)(int)v_l876_35);
-                    ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                    ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l872_19, (unsigned int)v_l868_c, (unsigned int)(v_l864 + (v_l288_13 << 2)), (unsigned int)(int)v_l876_35);
+                    ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                     v_l412 = 0;
                     for (; v_l412 < a8; v_l412 = v_l412 + 1) {
                         if ((int)*(short*)((char*)a4 + v_l412 * 4 + 2) == 1) {
                             if (v_l412 != v_l292_45) {
-                                ((C_00422380*)(int)&v_l284_12)->FUN_00422380((unsigned int)(int)&v_l412);
+                                ((IntVec*)&v_l284_12)->PushByte((unsigned int&)v_l412);
                             }
                         }
                     }
@@ -2631,8 +2638,8 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
                     v_l916_b = v_l284_12;
                     v_l920_26 = v_l284_12;
                     v_l924_a = (int)(int)*(int*)((char*)a12 + 4);
-                    ((C_0042b9e0*)a12)->FUN_0042b9e0((unsigned int)v_l924_a, (unsigned int)v_l920_26, (unsigned int)(v_l916_b + (v_l300_13 << 2)), (unsigned int)(int)v_l928_10);
-                    ((C_004769b0*)(int)&v_l284_12)->FUN_004769b0((unsigned int)v_l284_12, (unsigned int)v_l280_b);
+                    ((IntVecF*)a12)->DoInsertFromIterator((unsigned int)v_l924_a, (unsigned int)v_l920_26, (unsigned int)(v_l916_b + (v_l300_13 << 2)), (unsigned int)(int)v_l928_10);
+                    ((UIntVecOut*)(int)&v_l284_12)->erase((unsigned int *)((unsigned int)v_l284_12), (unsigned int *)((unsigned int)v_l280_b));
                 }
             }
         }
@@ -2651,7 +2658,7 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
         v_l948 = v_l284_12;
         for (; (unsigned int)v_l948 < (unsigned int)v_l280_b; v_l948 = v_l948 + 4) {
         }
-        ((C_004c0b80*)(int)&v_l284_12)->FUN_004c0b80();
+        ((StrWriter*)(int)&v_l284_12)->Free();
     }
     return;
 }
@@ -2745,7 +2752,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
 
     nSPSkinner::cExportHelper flg;
     cBlockGeomExporter mat;
-    cColladaExport dae;
+    cColladaExporter dae;
     ScratchSlots<4>();
 
     dae.mName.assign(str);
@@ -2797,9 +2804,9 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
     dae.mBindMatrices.clear();
     ScratchSlots<2>();
     for (unsigned int k = 0; k < data->mBindPose.size(); k++) {
-        dae.mBindMatrices.push_back(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
+        dae.mBindMatrices.PushByte(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
         ScratchSlots<2>();
-        dae.mBoneMatrices.push_back(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
+        dae.mBoneMatrices.PushByte(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
     }
     dae.mBindMatrices.reserve(nBones);
     dae.mBoneMatrices.reserve(nBones);
@@ -2827,7 +2834,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
             b0 = dae.mUVs.size();
             int m = dae.mBoneParents.size();
 
-            ((SP::cSPEditorBlock_s0044_8380*)v0)->InitDeformAnimationsA();
+            ((SP::cSPEditorBlock_s004a_c610*)v0)->InitDeformAnimationsA();
             cModelIdVec m2((AllocTag()));
             cTransformExport xf;
 
@@ -2873,7 +2880,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                     cMat3Init frame;
                     cUVPair unusedM3;
                     for (int v = 0; v < EltSize(tmp); v++) {
-                        dae.mPositions.push_back(*(Vec3F*)(tmp->mData + tmp->mEltStride * v));
+                        dae.mPositions.PushByte(*(Vec3F*)(tmp->mData + tmp->mEltStride * v));
                         ScratchSlots<2>();
 
                         unusedM3 = *(cUVPair*)(idx->mData + idx->mEltStride * v);
@@ -2884,16 +2891,16 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                         unusedM3[0] += data->mUVRects[i].mLeft;
                         unusedM3[1] += data->mUVRects[i].mTop;
                         unusedM3[1] = 1.0f - unusedM3[1];
-                        dae.mUVs.push_back(*(Vec2Copy*)&unusedM3);
+                        dae.mUVs.PushByte(*(Vec2Copy*)&unusedM3);
                         ScratchSlots<2>();
 
                         frame[1] = EltVec3(pos, v);
                         frame[2] = EltVec3(vec, v);
                         frame[0] = Vec3_Cross(EltVec3(pos, v), EltVec3(vec, v));
                         Mat3_Orthonormalize(&frame);
-                        dae.mNormals.push_back(frame[1]);
-                        dae.mTangents.push_back(frame[2]);
-                        dae.mBinormals.push_back(frame[0]);
+                        dae.mNormals.PushByte(frame[1]);
+                        dae.mTangents.PushByte(frame[2]);
+                        dae.mBinormals.PushByte(frame[0]);
                         ScratchSlots<6>();
                     }
 
@@ -2907,7 +2914,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                         wgtStream.y = 0.0f;
                         wgtStream.z = 0.0f;
                         wgtStream.w = 0.0f;
-                        cColladaExport::BoneIdx4 b2;
+                        cColladaExporter::BoneIdx4 b2;
                         b2.b[0] = (uint16_t)i;
                         b2.b[1] = (uint16_t)i;
                         b2.b[2] = (uint16_t)i;
@@ -2922,13 +2929,13 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                                 }
                                 (&wgtStream.x)[k] = EltFloats(res->mArray, v)[k];
                             }
-                            dae.mBoneIndices.push_back(b2);
-                            dae.mBoneWeights.push_back(wgtStream);
+                            dae.mBoneIndices.PushByte(b2);
+                            dae.mBoneWeights.PushByte(wgtStream);
                             ScratchSlots<4>();
                         }
                         bSkinned = true;
                     } else {
-                        cColladaExport::BoneIdx4 c0;
+                        cColladaExporter::BoneIdx4 c0;
                         c0.b[0] = (uint16_t)i;
                         c0.b[1] = (uint16_t)i;
                         c0.b[2] = (uint16_t)i;
@@ -2946,9 +2953,9 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
 
                     SP::cIndexArrayRef* ib = &bones.get()->mSections[0].mVertIndices;
                     for (int t = 0; t < EltSize(ib); t++) {
-                        dae.mPosIndices.push_back(IndexAt(ib, t) + s1);
-                        dae.mNormalIndices.push_back(IndexAt(ib, t) + id);
-                        dae.mUVIndices.push_back(IndexAt(ib, t) + b0);
+                        dae.mPosIndices.PushByte(IndexAt(ib, t) + s1);
+                        dae.mNormalIndices.PushByte(IndexAt(ib, t) + id);
+                        dae.mUVIndices.PushByte(IndexAt(ib, t) + b0);
                         ScratchSlots<7>();
                     }
                 }
@@ -2976,9 +2983,9 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
                     Matrix43ToMatrix4(&bindMats[j], &helperB);
                     helperB = Matrix4MulExport(Matrix4MulExport(src, helperB), xf.ToMatrix4());
                     src = Matrix4MulExport(src, xf.ToMatrix4());
-                    dae.mBindMatrices.push_back(src);
-                    dae.mBoneMatrices.push_back(helperB);
-                    dae.mBoneParents.push_back(r[j] != -1 ? r[j] + m : i);
+                    dae.mBindMatrices.PushByte(src);
+                    dae.mBoneMatrices.PushByte(helperB);
+                    dae.mBoneParents.PushByte(r[j] != -1 ? r[j] + m : i);
                     ScratchSlots<6>();
                 }
             }
@@ -2992,7 +2999,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
 
     EA::IO::FileStream buf(vec.c_str());
     buf.Open(2, 2, 1, 0);
-    dae.Write(&buf);
+    dae.Write((int)&buf);
     buf.Close();
     return true;
 }
@@ -3003,10 +3010,10 @@ void ExportHelper_CtorStub() {}
 
 // Byte-exact lift from match/slices/s00464480/s00464480.cpp.
 struct C_004237d0 { int FUN_004237d0(); };
-struct C_00425990 { void FUN_00425990(); };
-struct C_0045daf0 { void FUN_0045daf0(); };
-struct C_00474f30 { void FUN_00474f30(); };
-struct C_00474fb0 { void FUN_00474fb0(); };
+struct ObjectVector { void Free(); };
+struct RawVec8 { void F(); void dealloc(); };
+struct D_00474f30 { void FUN_00474f30(); };
+struct D_00474fb0 { void FUN_00474fb0(); };
 struct C_00476ec0 { void FUN_00476ec0(); };
 struct C_00476f80 { void FUN_00476f80(); };
 #pragma pack(push, 1)
@@ -3046,19 +3053,19 @@ void D_00464480::FUN_00464480()
     fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
     for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 8) {
     }
-    ((C_0045daf0*)fb.v_l44)->FUN_0045daf0();
-    ((C_00474fb0*)((int)this + 84))->FUN_00474fb0();
+    ((RawVec8*)fb.v_l44)->dealloc();
+    ((D_00474fb0*)((int)this + 84))->FUN_00474fb0();
     fb.v_l72 = (int)this + 64;
     fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l72;
     for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l72 + 4); fb.v_l56 = fb.v_l56 + 4) {
     }
-    ((C_00425990*)fb.v_l72)->FUN_00425990();
+    ((ObjectVector*)fb.v_l72)->Free();
     fb.v_l92 = (int)this + 36;
     fb.v_l76 = (int)(int)*(int*)(char*)fb.v_l92;
     for (; (unsigned int)fb.v_l76 < (unsigned int)*(int*)((char*)fb.v_l92 + 4); fb.v_l76 = fb.v_l76 + 84) {
     }
     ((C_00476ec0*)fb.v_l92)->FUN_00476ec0();
-    ((C_00474f30*)((int)this + 16))->FUN_00474f30();
+    ((D_00474f30*)((int)this + 16))->FUN_00474f30();
     ((C_004237d0*)(int)this)->FUN_004237d0();
     return;
 }
@@ -3069,8 +3076,7 @@ void ExportHelper_DtorStub() {}
 void BlockGeomExporter_CtorStub() {}
 
 // Byte-exact lift from match/slices/s00464680/s00464680.cpp.
-struct C_00425990_s00464680 { int FUN_00425990(); };
-struct C_0045daf0_s00464680 { void FUN_0045daf0(); };
+struct C_0045daf0_s00464680 { void dealloc(); };
 struct C_005156b0 { void FUN_005156b0(); };
 struct C_00554b10 { void FUN_00554b10(); };
 #pragma pack(push, 1)
@@ -3108,7 +3114,7 @@ void D_00464680::FUN_00464680()
     fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
     }
-    ((C_00425990_s00464680*)fb.v_l24)->FUN_00425990();
+    ((ObjectVector*)fb.v_l24)->Free();
     fb.v_l44 = (int)this + 80;
     fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
     for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 16) {
@@ -3118,7 +3124,7 @@ void D_00464680::FUN_00464680()
     fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l64;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l64 + 4); fb.v_l48 = fb.v_l48 + 8) {
     }
-    ((C_0045daf0_s00464680*)fb.v_l64)->FUN_0045daf0();
+    ((C_0045daf0_s00464680*)fb.v_l64)->dealloc();
     fb.v_l84 = (int)this + 40;
     fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 12) {
@@ -3132,7 +3138,7 @@ void D_00464680::FUN_00464680()
     fb.v_l108 = (int)(int)*(int*)(char*)(int)this;
     for (; (unsigned int)fb.v_l108 < (unsigned int)*(int*)((char*)(int)this + 4); fb.v_l108 = fb.v_l108 + 4) {
     }
-    ((C_00425990_s00464680*)(int)this)->FUN_00425990();
+    ((ObjectVector*)(int)this)->Free();
     return;
 }
 
@@ -3399,125 +3405,125 @@ void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
     for (int f = 0; f < 8; f++)
         u.TransformPoint(p[f]);
     for (int q = 0; q < 24; q++)
-        mTextureCoordinates.push_back(kZeroVec2);
+        mTextureCoordinates.PushByte(kZeroVec2);
 
     int v = 0;
     Vec3Ret y;
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[0]);
-        mPositions.push_back(*(const Vec3Copy*)&p[1]);
-        mPositions.push_back(*(const Vec3Copy*)&p[2]);
-        mPositions.push_back(*(const Vec3Copy*)&p[3]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[0]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[1]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[2]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[3]);
         ScratchSlots<41>();
         y = Vec3_NormalizeRet(Vec3_CrossRetII(SUB(0, 1), SUB(3, 1)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[1]);
-        mPositions.push_back(*(const Vec3Copy*)&p[5]);
-        mPositions.push_back(*(const Vec3Copy*)&p[3]);
-        mPositions.push_back(*(const Vec3Copy*)&p[7]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[1]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[5]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[3]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[7]);
         ScratchSlots<33>();
         y = Vec3_NormalizeRet(Vec3_CrossRetII(SUB(1, 5), SUB(7, 5)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[5]);
-        mPositions.push_back(*(const Vec3Copy*)&p[4]);
-        mPositions.push_back(*(const Vec3Copy*)&p[7]);
-        mPositions.push_back(*(const Vec3Copy*)&p[6]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[5]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[4]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[7]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[6]);
         ScratchSlots<5>();
         y = Vec3_NormalizeRet(Vec3_CrossRetOI(SUB(5, 4), SUB(6, 4)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[3]);
-        mPositions.push_back(*(const Vec3Copy*)&p[7]);
-        mPositions.push_back(*(const Vec3Copy*)&p[2]);
-        mPositions.push_back(*(const Vec3Copy*)&p[6]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[3]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[7]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[2]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[6]);
         y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(3, 7), SUB(6, 7)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[4]);
-        mPositions.push_back(*(const Vec3Copy*)&p[0]);
-        mPositions.push_back(*(const Vec3Copy*)&p[6]);
-        mPositions.push_back(*(const Vec3Copy*)&p[2]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[4]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[0]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[6]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[2]);
         y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(4, 0), SUB(2, 0)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
 
     {
-        mPositions.push_back(*(const Vec3Copy*)&p[0]);
-        mPositions.push_back(*(const Vec3Copy*)&p[4]);
-        mPositions.push_back(*(const Vec3Copy*)&p[1]);
-        mPositions.push_back(*(const Vec3Copy*)&p[5]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[0]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[4]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[1]);
+        mPositions.PushByte(*(const Vec3Copy*)&p[5]);
         y = Vec3_NormalizeRet(Vec3_CrossRetOO(SUB(0, 4), SUB(5, 4)));
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mNormals.push_back((const Vec3Copy&)y);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v);
-        mTriangleIndices.push_back(v + 1);
-        mTriangleIndices.push_back(v + 2);
-        mTriangleIndices.push_back(v + 3);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mNormals.PushByte((const Vec3Copy&)y);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v);
+        mTriangleIndices.PushByte(v + 1);
+        mTriangleIndices.PushByte(v + 2);
+        mTriangleIndices.PushByte(v + 3);
         v += 4;
     }
     #undef SUB
@@ -3547,25 +3553,25 @@ inline EA::ResourceMan::Key* ModelKeyOf(const EA::Variant* p)
         return ((cVariantKeyAs*)p)->AsKey();
     return DefaultKey();
 }
-struct cBakedModelInst {                           // 0xa0 bytes
+struct CtrlObj {                           // 0xa0 bytes
     void* vt;
     int mRefCount;
     char pad8[0xa0 - 8];
-    cBakedModelInst();                             // 0x007400f0
+    CtrlObj();                             // 0x007400f0
     int AddRef() { return mRefCount++ + 1; }
     void Release();                                // 0x00453540
     void SetFlags(bool a, bool b);                 // 0x0073a800
     void ConstructFromGameModelResource(IObject* res); // 0x00742db0
 };
-struct cBakedModelRoot {                           // 0x100 bytes
+struct CtrlHolder {                           // 0x100 bytes
     void* vt;
     int mnRefCount;
     char pad8[0x100 - 8];
-    cBakedModelRoot();                             // 0x00740e90
+    CtrlHolder();                             // 0x00740e90
     int AddRef() { return mnRefCount++ + 1; }
     void Release();                                // 0x00453540
     void Init(IObject* res);                       // 0x00742b30
-    void SetInstance(cBakedModelInst* inst);       // 0x0073ab40
+    void SetController(CtrlObj* inst);       // 0x0073ab40
     void Collect(cSPTransform* xf, cMeshGroupRefVec* out); // 0x00743270
 };
 inline void PrepareBakedMesh(cMeshGroupObj* m) { FUN_00733ed0((SP::cMeshData*)m); }
@@ -3618,23 +3624,23 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
     helperObj.ExportDummyStaticSkeleton();
 
     cPropListRef propsX;
-    if (GetPropertyManagerRetail()->GetPropertyList(key->mInstance, key->mGroup, (ScratchSlots<3>(), propsX.Reset()))) {
+    if (SP::PropertyManager()->GetPropertyList(key->mInstance, key->mGroup, (ScratchSlots<3>(), propsX.Reset()))) {
         unsigned int propIdOld = 0xf9efbb;
         const EA::Variant* propOld = 0;
         if (propsX->GetProperty(propIdOld, &propOld)) {
             EA::ResourceMan::Key* resKeyY = ModelKeyOf(propOld);
             cResourceRef resC;
-            if (GetResourceManagerRetail()->GetResource(resKeyY, resC.Reset(), 0, 0, 0, 0)) {
+            if (((cResourceManagerRetail*)SP::ResourceManager())->GetResource(resKeyY, resC.Reset(), 0, 0, 0, 0)) {
                 cTransformInit xfD;
                 cMeshGroupRefVec modelsC((AllocTag()));
                 IObject* rA = resC.mp;
 
-                cModelIntrusivePtr<cBakedModelRoot> rootTmp(new ("Graphics", 0, 0, 0, 0) cBakedModelRoot());
-                cModelIntrusivePtr<cBakedModelInst> instC(new ("Graphics", 0, 0, 0, 0) cBakedModelInst());
+                cModelIntrusivePtr<CtrlHolder> rootTmp(new ("Graphics", 0, 0, 0, 0) CtrlHolder());
+                cModelIntrusivePtr<CtrlObj> instC(new ("Graphics", 0, 0, 0, 0) CtrlObj());
                 rootTmp.mpObject->Init(rA);
                 ((FlagObj*)instC.mpObject)->SetFlags(false, false);
                 instC.mpObject->ConstructFromGameModelResource(rA);
-                rootTmp.mpObject->SetInstance(instC);
+                rootTmp.mpObject->SetController(instC);
                 rootTmp.mpObject->Collect(&xfD, &modelsC);
                 for (cMeshGroupObj** itObj = modelsC.mpBegin; itObj != modelsC.end(); ++itObj)
                     PrepareBakedMesh(*itObj);
@@ -3743,18 +3749,18 @@ void cBlockGeomExporter::ExportMeshAccum(nSPSkinner::cExportHelper* helper,
                         unsigned int x2 = ReadIndexInline(g->mVertIndices, y++);
                         unsigned int ag = ReadIndexInline(g->mVertIndices, y++);
                         unsigned int bk = ReadIndexInline(g->mVertIndices, y++);
-                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[x2]);
-                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[ag]);
-                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[bk]);
-                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[x2]);
-                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[ag]);
-                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[bk]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[x2]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[ag]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[bk]);
-                        mTriangleIndices.push_back(vert++);
-                        mTriangleIndices.push_back(vert++);
-                        mTriangleIndices.push_back(vert++);
+                        mPositions.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[x2]);
+                        mPositions.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[ag]);
+                        mPositions.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[bk]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[x2]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[ag]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[bk]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[x2]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[ag]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[bk]);
+                        mTriangleIndices.PushByte(vert++);
+                        mTriangleIndices.PushByte(vert++);
+                        mTriangleIndices.PushByte(vert++);
                         f += 3;
                     }
                     ScratchSlots<24>();
@@ -3775,18 +3781,18 @@ void cBlockGeomExporter::ExportMeshAccum(nSPSkinner::cExportHelper* helper,
                         unsigned int w = (*bc)[z];
                         unsigned int am = (*bc)[x7];
                         unsigned int af = (*bc)[e];
-                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[a]);
-                        mPositions.push_back(*(const Vec3Copy*)(*bp)[i]);
-                        mPositions.push_back(*(const Vec3Copy*)(*bp)[l]);
-                        mNormals.push_back(*(const Vec3Copy*)(*b)[v]);
-                        mNormals.push_back(*(const Vec3Copy*)(*b)[be]);
-                        mNormals.push_back(*(const Vec3Copy*)(*b)[ak]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[w]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[am]);
-                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[af]);
-                        mTriangleIndices.push_back(vert++);
-                        mTriangleIndices.push_back(vert++);
-                        mTriangleIndices.push_back(vert++);
+                        mPositions.PushByte(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[a]);
+                        mPositions.PushByte(*(const Vec3Copy*)(*bp)[i]);
+                        mPositions.PushByte(*(const Vec3Copy*)(*bp)[l]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*b)[v]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*b)[be]);
+                        mNormals.PushByte(*(const Vec3Copy*)(*b)[ak]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*s)[w]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*s)[am]);
+                        mTextureCoordinates.PushByte(*(const Vec2Copy*)(*s)[af]);
+                        mTriangleIndices.PushByte(vert++);
+                        mTriangleIndices.PushByte(vert++);
+                        mTriangleIndices.PushByte(vert++);
                         f += 3;
                     }
                 }
@@ -3904,7 +3910,7 @@ struct VecU32 {
     uint32_t mAllocator[2];
     int size() const { return (int)(mpEnd - mpBegin); }
     void resize(unsigned int n, const uint32_t& value);   // 0x004746c0
-    void push_back(const uint32_t& value);                // 0x00454860
+    void PushByte(const uint32_t& value);                // 0x00454860
 };
 
 struct BuildObj : IObject {
@@ -3913,18 +3919,18 @@ struct BuildObj : IObject {
 };
 
 // A 0x14-byte eastl vector header (begin/end/capacity + sp_vector_allocator).
-struct Vec14 {
+} namespace mig_s00425a80 { struct ThreadedVec {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     uint32_t mAllocator[2];
-    void erase(void* first, void* last);   // 0x00426280
+    mig_s00425a80::ThreadedPtr *erase(mig_s00425a80::ThreadedPtr *first, mig_s00425a80::ThreadedPtr *last);   // 0x00426280
     void resize(int n);                    // 0x0041ee90
-};
+}; } namespace BM { using ::mig_s00425a80::ThreadedVec;
 
 // Seven such vectors (0x8c bytes) live at BuildJob+0x14 and at BuildSource+0.
 struct SevenVec {
-    Vec14 v[7];                            // v[4] at +0x50
+    ThreadedVec v[7];                            // v[4] at +0x50
     SevenVec& Assign_004696d0(const SevenVec& o);   // 0x004696d0 (operator=)
 };
 
@@ -3964,34 +3970,34 @@ struct ElemVec {
     void* mpEnd;
     void* mpCapacity;
     uint32_t mAllocator[2];
-    void push_back(const Elem7c& value);   // 0x0041f650
+    void PushByte(const Elem7c& value);   // 0x0041f650
 };
 
-struct CJob;
+struct HandlerFunctor_00475650;
 class BuildJob;
 
-struct CJob {
+struct HandlerFunctor_00475650 {
     int AddRef();                          // 0x0068f950
     int Release();                         // 0x00690120
-    void AddDependency(CJob* other);       // 0x00691380
+    void AddDependency(HandlerFunctor_00475650* other);       // 0x00691380
     void SetOwner(BuildJob* job);     // 0x0068f9b0
     void SetCallback(BuildJob* job);  // 0x00475650
     bool SetTask(BuildJob* job);      // 0x00475580
 };
 
 struct JobRef {
-    CJob* p;
+    HandlerFunctor_00475650* p;
     JobRef() : p(0) {}
     ~JobRef()
     {
         if (p)
             ((SP::cJob*)p)->Release();
     }
-    CJob** Reset();                        // 0x0041d940
-    JobRef& operator=(CJob* o)
+    HandlerFunctor_00475650** Reset();                        // 0x0041d940
+    JobRef& operator=(HandlerFunctor_00475650* o)
     {
         if (o != p) {
-            CJob* old = p;
+            HandlerFunctor_00475650* old = p;
             if (o)
                 ((SP::cJob*)o)->AddRef();
             p = o;
@@ -4000,8 +4006,8 @@ struct JobRef {
         }
         return *this;
     }
-    CJob* operator->() const { return p; }
-    operator CJob*() const { return p; }
+    HandlerFunctor_00475650* operator->() const { return p; }
+    operator HandlerFunctor_00475650*() const { return p; }
 };
 
 class BuildJob : public IObject {
@@ -4009,8 +4015,8 @@ public:
     BuildJob();                       // 0x00469590
     int AddRef();                          // 0x0068f950
     int Release();                         // 0x00690120
-    bool Prep(CJob* pJob);                 // 0x00467ef0
-    bool Run(CJob* pDependency);           // 0x004680c0
+    bool Prep(HandlerFunctor_00475650* pJob);                 // 0x00467ef0
+    bool Run(HandlerFunctor_00475650* pDependency);           // 0x004680c0
 
     uint32_t pad04[2];                     // +0x04
     AutoRef<BuildObj> mpMesh;              // +0x0c
@@ -4029,7 +4035,7 @@ public:
     uint32_t pad100[9];                    // +0x100
     VecU32 m124;                           // +0x124
     uint32_t pad138[9];                    // +0x138
-    Vec14 m15c;                            // +0x15c
+    ThreadedVec m15c;                            // +0x15c
     uint32_t pad170[17];                   // +0x170
     ElemVec m1b4;                          // +0x1b4
     uint32_t pad1c8[(0x20cc - 0x1c8) / 4];
@@ -4064,7 +4070,7 @@ struct IJobManager {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual bool AddJob(CJob** job);       // slot 4 (+0x10)
+    virtual bool AddJob(HandlerFunctor_00475650** job);       // slot 4 (+0x10)
     virtual void v5();
     virtual void v6();
     virtual void v7();
@@ -4073,7 +4079,7 @@ struct IJobManager {
 };
 IJobManager* GetJobManager();              // 0x0068f4d0
 
-int Vec20_find(void* vec, int key);        // 0x0071dd80
+} namespace SP { int GetEltCount(void* vec, int key); } namespace BM { using ::SP::GetEltCount;        // 0x0071dd80
 
 inline void* EntryAt(void* base, int i)
 {
@@ -4085,7 +4091,7 @@ inline void* EntryAt(void* base, int i)
 // @ 0x00467a20
 bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, BuildObj* pMesh, BuildSource* pSource,
                 ThreadedObject* pThread, const Vector3* pOffset, bool flag, XformTmp* pXforms,
-                CJob** ppOutJob, CJob* pInJob)
+                HandlerFunctor_00475650** ppOutJob, HandlerFunctor_00475650* pInJob)
 {
     struct EmptyTag { __forceinline EmptyTag() {} };
     struct H {
@@ -4108,14 +4114,14 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
         static __forceinline void AssignXforms(XformVec* v, XformTmp* first, int n) {
             DoAssignXforms(v, first, n);
         }
-        static __forceinline void Erase(Vec14& parts) {
-            parts.erase(parts.mpBegin, parts.mpEnd);
+        static __forceinline void Erase(ThreadedVec& parts) {
+            parts.erase((mig_s00425a80::ThreadedPtr *)parts.mpBegin, (mig_s00425a80::ThreadedPtr *)parts.mpEnd);
         }
-        static __forceinline CJob** Reset(JobRef& r) {
+        static __forceinline HandlerFunctor_00475650** Reset(JobRef& r) {
             return r.Reset();
         }
-        static __forceinline CJob* Detach(JobRef& r) {
-            CJob* p = r.p;
+        static __forceinline HandlerFunctor_00475650* Detach(JobRef& r) {
+            HandlerFunctor_00475650* p = r.p;
             r.p = 0;
             return p;
         }
@@ -4133,7 +4139,7 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
     if (pSource != 0 && !flag) {
         for (int q = 0; q < p; q++) {
             if (EntryAt(pSource->mSeven.v[4].mpBegin, q) != 0)
-                sp += Vec20_find(EntryAt(pSource->mSeven.v[4].mpBegin, q), 5);
+                sp += GetEltCount(EntryAt(pSource->mSeven.v[4].mpBegin, q), 5);
         }
     }
     if (sp > 0x100)
@@ -4187,11 +4193,11 @@ struct CleanupElem7c {                             // 0x7c-byte element of the v
 };
 struct CleanupElemVec {
     char mBytes[0x10];
-    void push_back(const CleanupElem7c& e);        // 0x0041f650
+    void PushByte(const CleanupElem7c& e);        // 0x0041f650
 };
 struct CleanupU32Vec {
     char mBytes[0x14];
-    void push_back(const uint32_t& v);             // 0x00454860
+    void PushByte(const uint32_t& v);             // 0x00454860
 };
 struct CleanupArg {
     char pad0[0x1c];
@@ -4226,11 +4232,11 @@ bool cUploadCleanup::Cleanup(CleanupArg* arg)
     }
     mCountCopy = mCount;
     CleanupElem7c elem(mCount);
-    mElems.push_back(elem);
+    mElems.PushByte(elem);
     uint32_t zero = 0;
-    mVertexCounts.push_back(zero);
+    mVertexCounts.PushByte(zero);
     uint32_t zero2 = 0;
-    mPartRanges.push_back(zero2);
+    mPartRanges.PushByte(zero2);
     if (arg == 0)
         return true;
     arg->m1c = 0;
@@ -4239,8 +4245,8 @@ bool cUploadCleanup::Cleanup(CleanupArg* arg)
 
 // @ 0x004680c0
 #define ADD_UPLOAD_STREAM_ORIG(VEC, STRIDE, USAGE, IDX, TYPE, SLOT)                               \
-    mAllocator->push_back(cStreamIndex(mPositions->size(), -1));                                   \
-    mPositions->push_back(cStreamElem(USAGE, IDX, TYPE, SLOT, cEltDesc(VEC, mNormals, STRIDE)));
+    mAllocator->PushByte(cStreamIndex(mPositions->size(), -1));                                   \
+    mPositions->PushByte(cStreamElem(USAGE, IDX, TYPE, SLOT, cEltDesc(VEC, mNormals, STRIDE)));
 
 bool MeshUploadJob::Run(SP::cJob* pDependency)
 {
@@ -4249,32 +4255,32 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     int kind = GetHolder()->mElems.size();
     (void)rest; (void)kind;
 
-    mSpans.push_back(SizedSpan(mBytesEnd - mBytesBegin, mBytesBegin));
+    mSpans.PushByte(SizedSpan(mBytesEnd - mBytesBegin, mBytesBegin));
 
-    Vec3CopyCall mBoneWeights(mOffset);
-    Vec3CopyCall* mStride = mNormals->mPositions.mpBegin;
+    Vec3_s00cb2770 mBoneWeights(mOffset);
+    Vec3_s00cb2770* mStride = mNormals->mPositions.mpBegin;
     for (int i = 0, n = mNormals->mPositions.size(); i < n; i++)
         Vec3_AddAssignCall(&mStride[i], &mBoneWeights);
 
     ScratchSlots<2>();
     if (((EmptyVectorCheck*)&mNormals->mIndices)->empty()) {
         mNormals->mIndices.resize(3, 0);
-        mNormals->mPositions.push_back(Vec3CopyCall(0.0f, 0.0f, 0.0f));
-        mNormals->mNormals.push_back(Vec3CopyCall(0.0f, 0.0f, 1.0f));
-        mNormals->mTangents.push_back(Vec3CopyCall(0.0f, 1.0f, 0.0f));
-        mNormals->mTexCoords.push_back(Vec2Copy(0.0f, 0.0f));
+        mNormals->mPositions.PushByte(Vec3_s00cb2770(0.0f, 0.0f, 0.0f));
+        mNormals->mNormals.PushByte(Vec3_s00cb2770(0.0f, 0.0f, 1.0f));
+        mNormals->mTangents.PushByte(Vec3_s00cb2770(0.0f, 1.0f, 0.0f));
+        mNormals->mTexCoords.PushByte(Vec2Copy(0.0f, 0.0f));
         mNormals->mBoneWeights.clear();
         mNormals->mBoneIndices.clear();
     }
 
-    mVertexCounts.push_back(mNormals->mPositions.size());
-    mPartRanges.push_back(mNormals->mIndices.size());
+    mVertexCounts.PushByte(mNormals->mPositions.size());
+    mPartRanges.PushByte(mNormals->mIndices.size());
 
     bool mTexCoords = false;
     (void)mTexCoords;
     ScratchSlots<2>();
     cMeshGroupRef mSlot(new ("Editor", 0, 0, 0, 0) cMeshGroupObj());
-    mSlot->mBatches.push_back();
+    mSlot->mBatches.PushByte();
     cSectionEntry* mUsage = &mSlot->mBatches.back();
     cStreamIndexVec* mAllocator = &mUsage->mStreamIndices;
     cStreamVec* mPositions = &mSlot->mStreams;
@@ -4288,7 +4294,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
 
     if (!((EmptyVectorCheck*)&mNormals->mBoneWeights)->empty()) {
         ADD_UPLOAD_STREAM_ORIG(mNormals->mBoneWeights, 8, 9, 0, 9, 0)
-        mAllocator->push_back(cStreamIndex(mPositions->size(), -1));
+        mAllocator->PushByte(cStreamIndex(mPositions->size(), -1));
         mPositions->push_back_no_inline(cStreamElem(10, 0, 4, 0, cEltDesc(mNormals->mBoneIndices, mNormals, 0x10)));
         if (!((EmptyVectorCheck*)&mNormals->mExtra)->empty()) {
             mAllocator->push_back_no_inline(cStreamIndex(mPositions->size(), -1));
@@ -4306,24 +4312,24 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     mPositions->push_back_no_inline(cStreamElemCall(0x15, 0, 6, 8, cEltDesc(1, mNormals->mBonePalette, mNormals, 0)));
 
     for (int i = 1, n = mPartRanges.count(); i < n; i++)
-        mSlot->mRanges.push_back(cPrimRange(4, 0, mPartRanges[i - 1], mPartRanges[i], 0));
+        mSlot->mRanges.PushByte(cPrimRange(4, 0, mPartRanges[i - 1], mPartRanges[i], 0));
 
     cMeshGroupList mDesc(1, mSlot);
     JobLock mVertexCount(GetJobManagerRetail());
 
     if (pDependency == 0) {
-        GetJobManagerRetail()->AddJob(mJob.Reset());
+        GetJobManagerRetail()->AddJob(*mJob.Reset());
         GetJob();
     }
 
     uint32_t hi = WithVariant(mTypeID, 0xe3);
     JobRef mnRefCount;
     ObjectRef mBatches;
-    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
-        LoadPropertyListJob(mnRefCount.Reset(), mBatches.get(), &mDesc, mInstanceID, hi, GetModelFlag(), mJob.get());
+    if (SP::PropertyManager()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
+        LoadPropertyListJob(*mnRefCount.Reset(), mBatches.get(), &mDesc, mInstanceID, hi, GetModelFlag(), mJob.get());
 
     AltResourceKey mType;
-    if (gUseAltModelKey && IsKind1(GetTypeID())) {
+    if (gGlobalExportFlag && IsKind1(GetTypeID())) {
         if (TypeIDView(GetTypeID()).Variant() == 0x62) {
             mType.instanceID.value = mInstanceID;
             mType.groupID = WithVariant(mTypeID, 0x71);
@@ -4332,7 +4338,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     }
 
     JobRef mpBegin;
-    if (!GetModelAsGameMeshes(mpBegin.Reset(), &mDesc, mInstanceID, mTypeID, GetModelFlag(), 0, 0, &mOut1b4, &mSpans,
+    if (!GetModelAsGameMeshes(*mpBegin.Reset(), &mDesc, mInstanceID, mTypeID, GetModelFlag(), 0, 0, &mOut1b4, &mSpans,
                               0, mType.instanceID.value ? &mType : 0,
                               (mnRefCount.p ? mnRefCount : mJob).get())) {
         return false;
@@ -4516,7 +4522,7 @@ struct cTransformVec {
     uint32_t mWords[(0xe18 - 4) / 4];
     __forceinline cTransformVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
-    void resize(int n);                            // 0x0041e3b0
+    void resize(unsigned int n);                            // 0x0041e3b0
     void Free();                                   // 0x0041e090
     cSPTransform* data() const { return mpBegin; }
 };
@@ -4691,7 +4697,6 @@ static const float kBabyHeadScale = 1.2f;                 // 0x013eb1c0
 static const float kBabyBodyScale = 1.4f;                 // 0x013eedbc
 static const float kBabyLimbScale = 1.6f;                 // 0x013eedb8
 static const float kBabyFootScale = 1.5f;                 // 0x01485548
-extern const float kBabyScaleEnd;                  // 0x01485378
 
 // A capability that makes a baby's bone subtree shrink, and by how much.
 struct BabyScaleEntry {
@@ -4703,6 +4708,7 @@ struct BabyScaleEntry {
         mScale = scale;
     }
 };
+extern const float g_zero;
 
 // @ 0x0046a8a0
 namespace SP { namespace EditorUtils {
@@ -4714,7 +4720,7 @@ void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
         BabyScaleEntry(CapabilityNameId(0xb00f0fec), kBabyBodyScale),
         BabyScaleEntry(CapabilityNameId(0xb00f0fe2), kBabyLimbScale),
         BabyScaleEntry(CapabilityNameId(0xb00f0fef), kBabyFootScale),
-        BabyScaleEntry(0, kBabyScaleEnd),
+        BabyScaleEntry(0, g_zero),
     };
 
     cRetailCreatureBlock* bones = ((cRetailRuntimeCreature*)a1)->mBlocks.mpBegin;
@@ -4736,7 +4742,6 @@ void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
 }
 }}
 
-void Matrix3_Abs_Call(const cSPMatrix3& in, cSPMatrix3& out); // 0x0040a0f0
 Vec3Copy __cdecl Vec3_MulMat3_B(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
 Vec3Copy& __cdecl Vec3_MulFloat_B(Vec3Copy& v, const float& s); // 0x0041dba0
 Vec3Copy __cdecl Vec3_Sub_B(const Vec3Copy& a, const Vec3Copy& b); // 0x0041db10
@@ -4748,7 +4753,7 @@ struct cBBoxItem : public cSPBoundingBox {
             Vec3Copy sum = Vec3_Add_B(*(Vec3Copy*)&mMax, *(Vec3Copy*)&mMin);
             float half = t.mScale * 0.5f;
             cSPMatrix3 absRot;
-            Matrix3_Abs_Call(t.mRotation, absRot);
+            Matrix3_Abs((const Matrix3 &)t.mRotation, (Matrix3 &)absRot);
             Vec3_MulFloat_B(extent, half);
             extent = Vec3_MulMat3_B(extent, absRot);
             Vec3_MulFloat_B(sum, half);
@@ -4777,7 +4782,7 @@ struct cBBoxVec {
     void Construct(const AllocTag&);               // 0x00540470
     void Init();                                   // 0x0041da70
     void reserve(int n);                           // 0x0041e770
-    void push_back(const cSPBoundingBox& b);       // 0x0041e8b0
+    void PushByte(const cSPBoundingBox& b);       // 0x0041e8b0
     ~cBBoxVec();                                   // 0x0041e730
 };
 struct cBuildObjRuntime : IObject {                // 0xb0 bytes
@@ -4963,10 +4968,7 @@ extern "C" void* IDGenerator_0067de60();           // 0x0067de60
 
 Vec3Copy __cdecl GetTranslationOffsetCall(cBBoxVec* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature); // 0x0046c000
 extern "C" unsigned int __cdecl FUN_004bb860(void* assetView); // 0x004bb860
-bool __cdecl PrepareBuildRuntimeCall(cRetailSkinPart* ed, cBuildObjRuntime* obj); // 0x0046de70
 void __cdecl LoadKeyDefaultCall(uint32_t a, uint32_t c, int z); // 0x00469920
-void __cdecl BuildRuntimeModelResourceCall(uint32_t a, uint32_t c, void* ctx, cBuildObjRuntime* obj, int z0,
-                                           cThreadedJobInit* job, Vec3Copy* off, int a1, int a2, int a3, int a4); // 0x00467a20
 
 struct cEditorBlockPtrVec {
     cRetailEditorBlock** mpBegin;
@@ -4995,7 +4997,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
         y.SetRotationInline(z[i].mRotation);
         y.SetTranslationInline(z[i].mTranslation);
         ((cBBoxItem*)&x)->Transform(y);
-        f.push_back(x);
+        f.PushByte(x);
     }
     Vec3Copy q = GetTranslationOffsetCall(&f, 0, ((cRuntimeMakeOutput*)out)->mCreature); // offset (-0x640)
 
@@ -5006,7 +5008,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     if (pJob)
         s = new ("Editor", 0, 0, 0, 0) cThreadedJobInit();
     cBuildObjHolder m3(new ("Editor", 0, 0, 0, 0) cBuildObjRuntime()); // obj (-0x18)
-    if (!PrepareBuildRuntimeCall(ed, m3.get())) {
+    if (!PrepareBuildCreature(ed, (cBuildCreatureObj *)m3.get())) {
         m3.ReleaseInline();
         s.ReleaseInline();
         return;
@@ -5014,8 +5016,8 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     m3->mId = 0xd7be35f9;
     cPropListRefP m1; // list (-0x634)
     LoadKeyDefaultCall(n.mInstance, n.mGroup, 0);
-    GetPropertyManagerRetail()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
-    BuildRuntimeModelResourceCall(n.mInstance, n.mGroup, ed->GetSkinData(), m3.get(), 0, s.get(), &q, 0, 0, 0, 0);
+    SP::PropertyManager()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
+    BM::BuildModelResource(n.mInstance, n.mGroup, (BM::Creature *)ed->GetSkinData(), (BM::BuildObj *)m3.get(), 0, (BM::ThreadedObject *)s.get(), (const BM::Vector3 *)&q, 0, 0, 0, 0);
     m1->SetProperty(0x3704e55, cKeyVariant(true));
     ((cRuntimeMakeOutput*)out)->mpModel = GetCreatorRetail()->GetHost()->GetModel(n.mInstance, n.mGroup, 0);
     RegisterModelInWorld(((cRuntimeMakeOutput*)out)->mpModel.get());
@@ -5062,10 +5064,10 @@ void ReplaceModelsWithCopies(cModelListObj* self)
                 t38.mGroup = 0x5ef992e;
                 count++;
                 FUN_006acfe0(&t38, len.mp);
-                cPropListRef n21(new ("Editor", 0, 0, 0, 0) cPropListInit());
-                ((cPropListInit*)n21.mp)->SetParentList(pModel->GetPropList());
+                cPropListRef n21(new ("Editor", 0, 0, 0, 0) SP::cPropertyList());
+                ((SP::cPropertyList*)n21.mp)->SetParent(pModel->GetPropList());
                 n21->SetProperty(0xf9efbb, cKeyVariant(t38));
-                GetPropertyManagerRetail()->RegisterPropertyList(n21, t38.mInstance, t38.mGroup);
+                SP::PropertyManager()->AddPropertyList(n21, t38.mInstance, t38.mGroup);
                 cMWModelRef n12(n40->CreateModel(t38.mInstance, t38.mGroup, 2));
                 if (n12) {
                     n12->mTransform = pModel->mTransform;
@@ -5113,7 +5115,7 @@ Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
 // @ 0x0046b8e0
 cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags)
 {
-    float vSum = kFloatZero;
+    float vSum = g_zero;
     cSPVector3 sumC;
     sumC = *(RwVector3 const*)&kZeroVec3;
     float best = kFloatMax;
@@ -5164,11 +5166,11 @@ cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model,
         }
     }
     Vec3Copy result(kZeroVec3);
-    if (vSum > kFloatZero) {
+    if (vSum > g_zero) {
         Vec3Copy center(sumC / vSum);
         Vec3Copy off(-center);
         float lift = useAlt ? -bottom2 : -lowZ;
-        if ((flags & 1) && kFloatZero >= lift)
+        if ((flags & 1) && g_zero >= lift)
             result[2] += lift;
         if (flags & 2)
             result[0] += off[0];
@@ -5212,9 +5214,9 @@ inline bool GetUIntProp46c(const SP::cPropertyList* p, uint32_t id, uint32_t& ou
 }
 
 // @ 0x0046c000
-Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
+Vec3_s00cb2770 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
 {
-    float v = kFloatZero;
+    float v = g_zero;
     cSPVector3 q;
     q = *(RwVector3 const*)&kZeroVec3;
     float i = kFloatMax;
@@ -5224,10 +5226,10 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
     SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
     uint32_t u = SP::Editor::GetConfigFromModelType((uint32_t)r);
     if (u == 0xffffffff)
-        return *(const Vec3CopyCall*)&kZeroVec3;
+        return *(const Vec3_s00cb2770*)&kZeroVec3;
 
     cPropListRef x2;
-    GetPropertyManagerRetail()->GetPropertyList(u, kModePropGroup, x2.Reset());
+    SP::PropertyManager()->GetPropertyList(u, kModePropGroup, x2.Reset());
     uint32_t lo = 0;
     GetUIntProp46c(x2.mp, 0x51ce36a, lo);
 
@@ -5248,7 +5250,7 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
         }
         cSPBoundingBox a((*boxes)[p]);
         cPropListRef t;
-        GetPropertyManagerRetail()->GetPropertyList(ba, ah, t.Reset());
+        SP::PropertyManager()->GetPropertyList(ba, ah, t.Reset());
         const uint32_t n = 0xafff3a14;
         const uint32_t o = 0xd8800eb;
         const uint32_t e = 0x8e31d974;
@@ -5257,9 +5259,9 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
         bool z = false;
         GetBoolProp46c(t.mp, o, z);
         bool ab = false;
-        GetBoolProperty(t.mp, e, &ab);
+        GetBoolProperty_s00dd_85c0(t.mp, e, &ab);
         bool h = false;
-        GetBoolProperty(t.mp, x1, &h);
+        GetBoolProperty_s00dd_85c0(t.mp, x1, &h);
         ScratchSlots<6>();
         ak = ak || h;
 
@@ -5297,11 +5299,11 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
     }
 
     Vec3Copy k(kZeroVec3);
-    if (v > kFloatZero) {
+    if (v > g_zero) {
         Vec3Copy p(q / v);
         Vec3Copy a(-p);
         float h = ak ? -l : -f;
-        if ((lo & 1) && kFloatZero >= h)
+        if ((lo & 1) && g_zero >= h)
             k[2] += h;
         if (lo & 2)
             k[0] += a[0];
@@ -5316,7 +5318,6 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
 }
 
 namespace EA { namespace StdC {
-wchar_t* Strncpy(wchar_t* pDest, const wchar_t* pSource, uint32_t n); // 0x0092cb90
 } }
 int Snprintf8(char* pBuffer, uint32_t n, const char* pFormat, ...);   // 0x009384e0
 Vec3Expr TransformToExportNode(const nSPSkinner::cExportHelper::node& node, const Vec3Copy& pos); // 0x0041db10
@@ -5391,8 +5392,8 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
         cSkinBoneEntry* pBlockData = &pSkin->GetSkinData()->mBones.mpBegin[blockindex];
 
         EasyWString resName;
-        GetResourceManagerRetail()->GetFileName(pBlock->GetResource()->mKey, resName);
-        EA::StdC::Strncpy(joint->mFileName, resName.mpBegin, 0x50);
+        ((cResourceManagerRetail*)SP::ResourceManager())->GetFileName(pBlock->GetResource()->mKey, resName);
+        AppendWide(joint->mFileName, (const unsigned short *)resName.mpBegin, 0x50);
 
         joint->mInstanceId = pBlock->GetModelIDA();
         joint->mGroupId = pBlock->GetModelIDB();
@@ -5462,9 +5463,9 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
 
         joint->mNumDeforms = 0;
         if (!ignorePartModels && joint->mSubmeshIndex != -1) {
-            joint->mNumDeforms = ((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c040();
+            joint->mNumDeforms = ((SP::EditorPart*)pBlock)->F_43c040();
             for (int m = 0; m < joint->mNumDeforms; ++m) {
-                cPartModelInfo* pPart = ((cPartModelInfo*)((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c270(m));
+                cPartModelInfo* pPart = ((cPartModelInfo*)((SP::EditorPart*)pBlock)->F_43c270(m));
                 if (pPart) {
                     joint->mDeforms[m].id = pPart->mModelID;
                     joint->mDeforms[m].value = pPart->mScale;
@@ -5518,22 +5519,22 @@ struct cEditorModelRefCount {
     int AddRef() { return mnRefCount++ + 1; }
     void Release();                                // 0x00453540
 };
-struct cEditorModelObj {                           // SP::cSPEditorModel, 0xe0 bytes
+namespace SP {} using namespace ::SP; struct cSPEditorModel_s004ae3b0 {                           // SP::cSPEditorModel, 0xe0 bytes
     void* mpNameVTable;                            // +0x00
     cEditorModelRefCount mRef;                     // +0x04
     uint32_t mPad0c[3];                            // +0x0c
     void** mpBlocks;                               // +0x18
     uint32_t mPad1c[(0xe0 - 0x1c) / 4];
-    cEditorModelObj();                             // 0x004ab690
-    bool LoadFromBinary(cEditorModelRes* res);     // 0x004ae3b0
+    cSPEditorModel_s004ae3b0();                             // 0x004ab690
+    bool LoadFromBinary(void *res);     // 0x004ae3b0
     bool Init(cIModelHostRetail* host, int a, int b, bool c); // 0x004ae260
     unsigned int GetBlockCount() const;            // 0x004accf0
     void Clear();                                  // 0x004ad330
     void** GetBlocks() const { return mpBlocks; }
-};
+}; namespace SP { using ::cSPEditorModel_s004ae3b0; } using ::SP::cSPEditorModel_s004ae3b0;
 struct cEditorModelPtr {
-    cEditorModelObj* mp;
-    cEditorModelPtr(cEditorModelObj* p) : mp(p)
+    cSPEditorModel_s004ae3b0* mp;
+    cEditorModelPtr(cSPEditorModel_s004ae3b0* p) : mp(p)
     {
         if (mp)
             mp->mRef.AddRef();
@@ -5543,7 +5544,7 @@ struct cEditorModelPtr {
         if (mp)
             ((EA::RefCountTemplate<int>*)&mp->mRef)->Release();
     }
-    cEditorModelObj* operator->() const { return mp; }
+    cSPEditorModel_s004ae3b0* operator->() const { return mp; }
 };
 struct cEditorSkinObj {                            // 0xbc bytes, atomically reference counted
     uint32_t mHeader;                              // +0x00
@@ -5592,23 +5593,22 @@ inline void AssignCreatureRef(IObject*& slot, IObject* creature)
             old->Release();
     }
 }
-Vec3Copy* __cdecl GetModelTranslationOffset(Vec3Copy* out, cEditorModelObj* model); // 0x0046bfd0
-void __cdecl ShiftEditorModel(cEditorModelObj* model, Vec3Copy offset, unsigned char flag); // 0x004934d0
+void __cdecl ShiftEditorModel(cSPEditorModel_s004ae3b0* model, Vec3Copy offset, unsigned char flag); // 0x004934d0
 
 // @ 0x0046d840
 bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
 {
     struct H {
-        static __forceinline cEditorModelObj* Get(const cEditorModelPtr& m) {
+        static __forceinline cSPEditorModel_s004ae3b0* Get(const cEditorModelPtr& m) {
             return m.mp;
         }
     };
-    cEditorModelPtr model(new ("Editor", 0, 0, 0, 0) cEditorModelObj());
+    cEditorModelPtr model(new ("Editor", 0, 0, 0, 0) cSPEditorModel_s004ae3b0());
     if (!model->LoadFromBinary(in) || !model->Init(GetCreatorRetail()->GetHost(), 0, 0, false))
         return false;
 
     Vec3Copy offset;
-    GetModelTranslationOffset(&offset, model.mp);
+    GetEditorModelTranslationOffset((cSPVector3 *)&offset, (SP::cSPEditorModel *)model.mp);
     ShiftEditorModel(H::Get(model), offset, 0);
 
     cEditorSkinPtr skin(new ("Editor", 0, 0, 0, 0) cEditorSkinObj());
@@ -5676,34 +5676,34 @@ void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtom
 }
 
 // The vertex buffers PrepareBuildCreature fills in (the head of the upload model mesh that the creature build object
-// holds): each vector has an out-of-line reserve and push_back in retail.
+// holds): each vector has an out-of-line reserve and PushByte in retail.
 struct PreparedUint16x4 { uint16_t mWords[4]; };
 struct PreparedUint32x4 { uint32_t mWords[4]; };
 struct PreparedIndexVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
     void reserve(unsigned int n);                  // 0x004e0880
-    void push_back(const unsigned int& v);         // 0x00454860
+    void PushByte(const unsigned int& v);         // 0x00454860
 };
 struct PreparedVec3Vec {
     Vec3Copy* mpBegin; Vec3Copy* mpEnd; Vec3Copy* mpCapacity; uint32_t mAllocator[2];
     int size() const { return (int)(mpEnd - mpBegin); }
     void reserve(unsigned int n);                  // 0x00473890
-    void push_back(const Vec3Copy& v);             // 0x004739d0
+    void PushByte(const Vec3Copy& v);             // 0x004739d0
 };
 struct PreparedVec2Vec {
     Vec2Copy* mpBegin; Vec2Copy* mpEnd; Vec2Copy* mpCapacity; uint32_t mAllocator[2];
     void reserve(unsigned int n);                  // 0x00473e40
-    void push_back(const Vec2Copy& v);             // 0x00473f30
+    void PushByte(const Vec2Copy& v);             // 0x00473f30
 };
 struct PreparedBoneIndexVec {
     PreparedUint16x4* mpBegin; PreparedUint16x4* mpEnd; PreparedUint16x4* mpCapacity; uint32_t mAllocator[2];
     void reserve(unsigned int n);                  // 0x00474170
-    void push_back(const PreparedUint16x4& v);     // 0x00474260
+    void PushByte(const PreparedUint16x4& v);     // 0x00474260
 };
 struct PreparedWeightVec {
     PreparedUint32x4* mpBegin; PreparedUint32x4* mpEnd; PreparedUint32x4* mpCapacity; uint32_t mAllocator[2];
     void reserve(unsigned int n);                  // 0x004744d0
-    void push_back(const PreparedUint32x4& v);     // 0x00474600
+    void PushByte(const PreparedUint32x4& v);     // 0x00474600
 };
 struct PreparedKindVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
@@ -5759,22 +5759,22 @@ bool PrepareBuildCreature(cRetailSkinPart* ed, cBuildCreatureObj* obj)
         unsigned int* ip = chart->vbuffer_tvidxs.mpBegin;
         int baseIndex = OUT->mPositions.size();
         for (int left = (int)chart->vbuffer_vertices.size(); left > 0; left--, vtx++) {
-            OUT->mPositions.push_back(*(const Vec3Copy*)&positions[vtx->vidx]);
-            OUT->mNormals.push_back(*(const Vec3Copy*)&norms[vtx->nidx]);
-            OUT->mTexCoords.push_back(*(const Vec2Copy*)&coords[vtx->tcidx]);
-            OUT->mTangents.push_back(*(const Vec3Copy*)&tans1[vtx->tcidx]);
+            OUT->mPositions.PushByte(*(const Vec3Copy*)&positions[vtx->vidx]);
+            OUT->mNormals.PushByte(*(const Vec3Copy*)&norms[vtx->nidx]);
+            OUT->mTexCoords.PushByte(*(const Vec2Copy*)&coords[vtx->tcidx]);
+            OUT->mTangents.PushByte(*(const Vec3Copy*)&tans1[vtx->tcidx]);
             nSPSkinner::cVertexWeights* wt = &skinWeights[vtx->vidx];
             PreparedUint16x4 bi;
             bi.mWords[0] = wt->mBones[0] * 3;
             bi.mWords[1] = wt->mBones[1] * 3;
             bi.mWords[2] = wt->mBones[2] * 3;
             bi.mWords[3] = wt->mBones[3] * 3;
-            OUT->mBoneIndices.push_back(bi);
-            OUT->mBoneWeights.push_back(*(const PreparedUint32x4*)&wt->mWeights);
+            OUT->mBoneIndices.PushByte(bi);
+            OUT->mBoneWeights.PushByte(*(const PreparedUint32x4*)&wt->mWeights);
         }
         ScratchSlots<12>();
         for (int left = (int)chart->vbuffer_tvidxs.size(); left > 0; left--, ip++) {
-            OUT->mIndices.push_back(*ip + baseIndex);
+            OUT->mIndices.PushByte(*ip + baseIndex);
         }
     }
 
@@ -5822,7 +5822,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
         bool ptr = false;
         {
             cPropListRef tmp;
-            if (GetPropertyManagerRetail()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
+            if (SP::PropertyManager()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
                 uint32_t other = 0;
                 const uint32_t len = 0xf48eb09;
                 if (SP::GetPropertyAsKeyInstance(tmp, len, &other)) {
@@ -5859,10 +5859,10 @@ namespace SP { namespace EditorUtils {
 void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
 {
     cMeshRef offset;
-    GetPaintSystemZPR()->BuildMeshes(src, offset.Reset());
+    GetPaintSystemZPR()->BuildMeshes(src, *offset.Reset());
     ScratchSlots<2>();
     cMeshGroupRef hi(new ("App", 0, 0, 0, 0) cMeshGroupObj());
-    hi->mBatches.push_back_val(cSectionEntry());
+    hi->mBatches.push_back_fixed(cSectionEntry());
     ScratchSlots<3>();
     cSectionEntry* val = &hi->mBatches.back();
     ScratchSlots<12>();
@@ -5875,11 +5875,11 @@ void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
     ((Vec16*)&val->mIndexDescs)->resize(2);
     val->mIndexDescs[0] = cEltDesc(owner, offset->mVertexIndices_TV.begin(), (IObject*)0, 0);
     val->mIndexDescs[1] = cEltDesc(owner, offset->mTextureIndices_TV.begin(), (IObject*)0, 0);
-    val->mStreamIndices.push_back_fixed(cStreamIndex(0, 0));
-    val->mStreamIndices.push_back_fixed(cStreamIndex(1, 1));
-    hi->mRanges.push_back(cPrimRange(4, 0, 0, owner, 0));
+    val->mStreamIndices.push_back_fixed((const int &)(cStreamIndex(0, 0)));
+    val->mStreamIndices.push_back_fixed((const int &)(cStreamIndex(1, 1)));
+    hi->mRanges.PushByte(cPrimRange(4, 0, 0, owner, 0));
     cMeshGroupRefVec g((AllocTag()));
-    g.push_back(hi);
+    g.PushByte(hi);
     DumpZPR(g, src->mDiffuseTex->GetRasterForRender(), name);
 }
 }}
@@ -6042,14 +6042,14 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
         SP::cMeshData* mesh = meshesIn.RefAt(i);
         FUN_00733ed0(mesh);
         CreateClustersAndEdges(mesh, 1);
-        vertOffsets.push_back(numVerts);
+        vertOffsets.PushByte(numVerts);
         ScratchSlots<2>();
         numVerts += FindStream_0071de40(mesh, 1, 0, 3, 0xe)->size();
-        primOffsets.push_back(numPrimTris);
+        primOffsets.PushByte(numPrimTris);
         ScratchSlots<2>();
         for (int s = 0, ns = (int)mesh->mSections.size(); s < ns; s++) {
             int formatIndices[2];
-            if (FindMeshStreams(mesh, s, 2, ptSemantics, ptNumbers, ptTypes, formatIndices)) {
+            if (FindMeshStreams((const Model *)mesh, s, 2, ptSemantics, ptNumbers, ptTypes, formatIndices)) {
                 SP::cEltArrayRef* posStream = &mesh->EltArrayElts(s, formatIndices[0]);
                 SP::cEltArrayRef* pUV = &mesh->EltArrayElts(s, formatIndices[1]);
                 SP::cIndexArrayRef* pPosRemap = mesh->HasEltIndices(s)
@@ -6109,7 +6109,7 @@ void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, const int& triang
         SP::cMeshData* obj = models.RefAt(mIdx);
         for (int si = 0, nMeshes = (int)obj->mSections.size(); si < nMeshes; si++) {
             int fmtIdx[2];
-            if (FindMeshStreams(obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
+            if (FindMeshStreams((const Model *)obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
                 const SP::cEltArrayRef* positions = &obj->EltArrayElts(si, fmtIdx[0]);
                 const SP::cEltArrayRef* uvs = &obj->EltArrayElts(si, fmtIdx[1]);
                 SP::cIndexArrayRef* pPosRemap = obj->HasEltIndices(si)
@@ -6155,7 +6155,7 @@ void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, const int& triang
             modelID = mIdx;
         for (int si = 0, nMeshes = (int)obj->mSections.size(); si < nMeshes; si++) {
             int fmtIdx[2];
-            if (FindMeshStreams(obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
+            if (FindMeshStreams((const Model *)obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
                 const SP::cEltArrayRef* positions = &obj->EltArrayElts(si, fmtIdx[0]);
                 const SP::cEltArrayRef* uvs = &obj->EltArrayElts(si, fmtIdx[1]);
                 SP::cIndexArrayRef* pPosRemap = obj->HasEltIndices(si)
@@ -6214,9 +6214,9 @@ Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSP
         cBoundRange ra;
         ra.mp = a;
         ra.mCount = na;
-        ra.mBest = kFloatZero;
+        ra.mBest = g_zero;
         for (int i = 0; i < ra.mCount; i++) {
-            if (Vec3Idx(ra.mp[i].mMax, 2) > kFloatZero) {
+            if (Vec3Idx(ra.mp[i].mMax, 2) > g_zero) {
                 float d;
                 {
                     Vec4Box v(Vec3Idx(ra.mp[i].mMax, 0), Vec3Idx(ra.mp[i].mMax, 1), -Vec3Idx(ra.mp[i].mMin, 0), -Vec3Idx(ra.mp[i].mMin, 1));
@@ -6234,9 +6234,9 @@ Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSP
         cBoundRange rb;
         rb.mp = b;
         rb.mCount = nb;
-        rb.mBest = kFloatZero;
+        rb.mBest = g_zero;
         for (int j = 0; j < rb.mCount; j++) {
-            if (Vec3Idx(rb.mp[j].mMax, 2) > kFloatZero) {
+            if (Vec3Idx(rb.mp[j].mMax, 2) > g_zero) {
                 float d;
                 {
                     Vec4Box v(Vec3Idx(rb.mp[j].mMax, 0), Vec3Idx(rb.mp[j].mMax, 1), -Vec3Idx(rb.mp[j].mMin, 0), -Vec3Idx(rb.mp[j].mMin, 1));
@@ -6321,23 +6321,23 @@ void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int mo
         uint32_t f = (uint32_t)(ids[i] >> 32);
         cPropListRef q;
         if (s != 0 && f != 0) {
-            if (GetPropertyManagerRetail()->GetPropertyList(s, f, q.Reset())) {
+            if (SP::PropertyManager()->GetPropertyList(s, f, q.Reset())) {
                 bool b = true;
                 EA::ResourceMan::Key h;
                 (void)h;
                 GetBoolProp(q.mp, 0x4bf2278, b);
                 if (b)
-                    p.push_back(boxes[i]);
+                    p.PushByte(boxes[i]);
             }
         }
         ScratchSlots<4>();
     }
 
-    float v36 = kFloatZero;
-    float w = kFloatZero;
+    float v36 = g_zero;
+    float w = g_zero;
     int u = 0;
     float* h = 0;
-    if (!GetPropertyAsFloatArray(pl, 0x4c6df19, &u, &h)) {
+    if (!SP::GetPropertyAsFloatArray(pl, 0x4c6df19, &u, &h)) {
         v36 = n;
         w = n;
     }
@@ -6346,15 +6346,15 @@ void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int mo
         float d = h[k] * V3At(a.mMax, 2);
         cSPVector2 l;
         ComputeSlice(&l, p, boxes, count, d);
-        if (V2At(l, 0) > kFloatZero)
-            x.push_back(l);
+        if (V2At(l, 0) > g_zero)
+            x.PushByte(l);
         w = V2At(l, 1);
     }
     if (x.size() > 0) {
         int n = 1;
         GetIntProp(pl, 0x52d8d4a, n);
         EastlSort(x.begin(), x.end(), V2Less());
-        v36 = kFloatZero;
+        v36 = g_zero;
         int cnt = 0;
         int v4 = (int)x.size();
         int v17 = 0;
@@ -6392,8 +6392,8 @@ void AddInitialBoundInfoFromCreature(cRetailRuntimeCreature* creature, SP::cProp
         if (box.IsEmpty())
             box.MakeCube(*(const cSPVector3*)&kZeroVec3, kDefaultBoundRadius);
         box.Transform(xf);
-        boxes.push_back(box);
-        ids.push_back(((uint64_t)data[i].mRetailTail[1] << 32) | data[i].mRetailTail[2]);
+        boxes.PushByte(box);
+        ids.PushByte(((uint64_t)data[i].mRetailTail[1] << 32) | data[i].mRetailTail[2]);
     }
     SP::EditorUtils::AddInitialBoundInfo(ids.mpBegin, boxes.begin(), n,
                                          ((cSerializedModelRetail*)&creature->mModel)->mModelType, pl);
@@ -6417,7 +6417,7 @@ void AddInitialBoundInfo(SP::cEditorResource* pResource, SP::cPropertyList* pLis
         xf.SetTranslation(e.mPosition);
         xf.SetScale(e.mUniformScale);
         Mat3F hidden;
-        cSPMatrix3 rot = *(const cSPMatrix3*)Mat3_Multiply(&hidden, &e.mUserOrientation, &e.mBaseOrientation);
+        cSPMatrix3 rot = *(const cSPMatrix3*)CopyRangeRet(&hidden, &e.mUserOrientation, &e.mBaseOrientation);
         xf.SetRotation(rot);
 
         cSPBoundingBox box;
@@ -6427,8 +6427,8 @@ void AddInitialBoundInfo(SP::cEditorResource* pResource, SP::cPropertyList* pLis
         if (box.IsEmpty())
             box.MakeCube(*(const cSPVector3*)&kZeroVec3, kDefaultBoundRadius);
         box.Transform(xf);
-        boxes.push_back(box);
-        keys.push_back(((uint64_t)e.mGroup << 32) | (uint64_t)e.mInstance);
+        boxes.PushByte(box);
+        keys.PushByte(((uint64_t)e.mGroup << 32) | (uint64_t)e.mInstance);
     }
     SP::EditorUtils::AddInitialBoundInfo(keys.mpBegin, boxes.begin(), count, GetResModelType(pResource), pList);
 }
@@ -6462,7 +6462,7 @@ cSPBoundingBox* ComputeEditorResourceBounds(cSPBoundingBox* outBox, SP::cEditorR
                             xf.SetTranslation(e.mPosition);
                             {
                                 Mat3F mat;
-                                cSPMatrix3* q = (cSPMatrix3*)Mat3_Multiply(&mat, &e.mUserOrientation, &e.mBaseOrientation);
+                                cSPMatrix3* q = (cSPMatrix3*)CopyRangeRet(&mat, &e.mUserOrientation, &e.mBaseOrientation);
                                 cSPMatrix3 rot;
                                 rot = *q;
                                 xf.SetRotation(rot);
@@ -6584,11 +6584,11 @@ unsigned char* SP::cEltArrayRef::operator[](int i)
 // @ 0x00472660
 ShaderDataInit* __fastcall InitShaderData218(ShaderDataInit* p)
 {
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->a = 0x218;
     p->b = 1;
     p->self = 0;
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->self = p ? (void*)((char*)p + 0xc) : 0;
     return p;
 }
@@ -6596,11 +6596,11 @@ ShaderDataInit* __fastcall InitShaderData218(ShaderDataInit* p)
 // @ 0x004726d0
 ShaderDataInit* __fastcall InitShaderData238(ShaderDataInit* p)
 {
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->a = 0x238;
     p->b = 1;
     p->self = 0;
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->self = p ? (void*)((char*)p + 0xc) : 0;
     return p;
 }
@@ -6650,11 +6650,11 @@ FixedVecInt1::FixedVecInt1(int n, const int& value)
 // @ 0x00472a00
 ShaderDataInit* __fastcall InitShaderData21e(ShaderDataInit* p)
 {
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->a = 0x21e;
     p->b = 0x10;
     p->self = 0;
-    p->vt = kShaderDataVtbl;
+    p->vt = kRefCountBaseVtbl;
     p->self = p ? (void*)((char*)p + 0xc) : 0;
     return p;
 }
@@ -6719,10 +6719,10 @@ void cExportBlockVector::resize(uint32_t n)
 }
 
 // Byte-exact lift from match/slices/s00473370/s00473370.cpp.
-struct C_0040f360 { int FUN_0040f360(); };
+struct Counted { int Release(); };
 struct C_00475880 { int FUN_00475880(); };
 struct C_00475da0 { int FUN_00475da0(unsigned int, unsigned int); };
-struct C_00478e00 { void FUN_00478e00(unsigned int, unsigned int, unsigned int); };
+struct D_00478e00 { void FUN_00478e00(int, int, int); };
 #pragma pack(push, 1)
 struct Fr0_00473370 {
     int dead0[10];
@@ -6746,13 +6746,150 @@ void D_00473370::FUN_00473370(int a4)
         fb.v_l704 = ((C_00475880*)(int)&fb.v_l672)->FUN_00475880();
         fb.v_l700 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 668));
         fb.v_l696 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_00478e00*)(int)this)->FUN_00478e00((unsigned int)fb.v_l696, (unsigned int)fb.v_l700, (unsigned int)fb.v_l704);
+        ((D_00478e00*)(int)this)->FUN_00478e00((unsigned int)fb.v_l696, (unsigned int)fb.v_l700, (unsigned int)fb.v_l704);
         fb.v_l716 = (int)&fb.v_l8;
         if ((int)*(int*)(char*)fb.v_l716 != 0) {
-            ((C_0040f360*)(int)*(int*)(char*)fb.v_l716)->FUN_0040f360();
+            ((Counted*)*(int*)(char*)fb.v_l716)->Release();
         }
     } else {
         ((C_00475da0*)(int)this)->FUN_00475da0((unsigned int)(int)(a4 * 668 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
     }
     return;
+}
+
+// Globals this file owns
+extern "C" unsigned char g_015d3e8c_s00460d40[4] = {0};   // 0x015d3e8c
+extern "C" unsigned char g_015d3e90_s00460d40[4] = {0};   // 0x015d3e90
+extern "C" unsigned char g_015d3e94_s00460d40[4] = {0};   // 0x015d3e94
+
+// ---- Definitions elsewhere in src/game that this file knows by other names ----
+struct SharedPtr { SharedPtr& Assign(SP::cJob* job); };
+namespace Resource_s0040_4660 { struct ThreadedObject_s0040_4660 { virtual int Release(); }; }
+typedef Resource_s0040_4660::ThreadedObject_s0040_4660 ThreadedRefCounted;
+struct TransformVec_s0041e090 { void clearDtors(); void resize(unsigned int n); };
+typedef TransformVec_s0041e090 TransformStorage;
+struct Item20Vec { void PushByte(cPrimRange const& value); };
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
+struct Vector48_s0042_8130;
+void __fastcall Vector48_Free(Vector48_s0042_8130* v);
+struct BoundsBox { void Add(BoundsBox const& o); };
+namespace SP { struct cSPEditorBlock_s0044_8380 { void InitDeformAnimationsA(); }; }
+struct V3u;
+struct BoundingBox { void Reset(); void SetCenterRadius(V3u const& center, float radius); };
+struct XForm2 { void Apply(float const* m); };
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, unsigned int id, bool& result);
+struct EffectObject_0077d710 { EffectObject_0077d710(); };
+struct GfxConst { int InsertResource(unsigned int slot, unsigned int res); };
+struct C_004e1bf0 { void FUN_004e1bf0(); };
+struct R004748c0 { void F(); };
+struct TripleVector_004e19a0 { void F(); };
+struct Pod12;
+template <class T, int N> struct vector { unsigned int size() const; };
+template <class T, int N> struct vector_s0047_3e40 { unsigned int size() const; void resize(unsigned int n, T const& value); };
+struct Elem29c_s00475da0;
+struct Vec29_s00475da0 { Elem29c_s00475da0* erase(Elem29c_s00475da0* first, Elem29c_s00475da0* last); };
+namespace SP { class cTextureManager; class cIGraphicsSystem; class cIJobManager; class cJob;
+cTextureManager* TextureManager(); cIGraphicsSystem* GraphicsSystem(); cIJobManager* GetJobManager();
+void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }
+struct HandlerFunctor_00475650 { void SetCallback(int job); };
+struct cSkinnerSource_s0052_5360;
+struct cSkinnerResult_s0052_5360;
+struct cSkinnerBuilder { void BuildMeshes(cSkinnerSource_s0052_5360* src, cSkinnerResult_s0052_5360** out); };
+struct TrivialVector { ~TrivialVector(); };
+template <int N> struct FixedVector { FixedVector(); };
+__declspec(noinline) inline ObjectRef& ObjectRef::Reset() { return (ObjectRef&)*((OwnPtrV1&)*this).Reset(); }
+__declspec(noinline) inline cPropListRef& cPropListRef::Reset() { return (cPropListRef&)*((OwnPtrV1&)*this).Reset(); }
+__declspec(noinline) inline cPropListRefP& cPropListRefP::Reset() { return (cPropListRefP&)*((OwnPtrV1&)*this).Reset(); }
+__declspec(noinline) inline JobRef& JobRef::operator=(SP::cJob* j) { ((SharedPtr&)*this).Assign(j); return *this; }
+namespace BM {
+__declspec(noinline) inline HandlerFunctor_00475650** JobRef::Reset() { return &(HandlerFunctor_00475650*&)*((::JobRef&)*this).Reset(); }
+}
+__declspec(noinline) inline cEditorJob** cEditorJobPtr::Reset() { return &(cEditorJob*&)*((::JobRef&)*this).Reset(); }
+__declspec(noinline) inline void cThreadedRefObj::Release() { ((ThreadedRefCounted&)*this).ThreadedRefCounted::Release(); }
+__declspec(noinline) inline void cThreadedJobInit::Release() { ((ThreadedRefCounted&)*this).ThreadedRefCounted::Release(); }
+__declspec(noinline) inline void cThreadedJobObj::Release() { ((ThreadedRefCounted&)*this).ThreadedRefCounted::Release(); }
+__declspec(noinline) inline void cEditorSkinObj::Release() { ((ThreadedRefCounted&)*this).ThreadedRefCounted::Release(); }
+namespace BM {
+__declspec(noinline) inline void ThreadedObject::Release() { ((::ThreadedRefCounted&)*this).::ThreadedRefCounted::Release(); }
+}
+__declspec(noinline) inline void cAtomicObj::Release() { ((AtomicRefCounted&)*this).Release(); }
+__declspec(noinline) inline void __fastcall ExtDestroy_00402420(void* obj) { ((AtomicRefCounted*)obj)->Release(); }
+__declspec(noinline) inline int cCountedModel::Release() { return ((Counted&)*this).Release(); }
+__declspec(noinline) inline void CtrlObj::Release() { ((EA::RefCountTemplate<int>&)*this).Release(); }
+__declspec(noinline) inline void CtrlHolder::Release() { ((EA::RefCountTemplate<int>&)*this).Release(); }
+__declspec(noinline) inline void cEditorModelRefCount::Release() { ((EA::RefCountTemplate<int>&)*this).Release(); }
+__declspec(noinline) inline cBBoxVec::~cBBoxVec() { ((FixedVec1536&)*this).~FixedVec1536(); }
+__declspec(noinline) inline void cBBoxVec::Init() { ((FixedVec1536&)*this).Init(); }
+__declspec(noinline) inline void cBBoxVec::PushByte(const cSPBoundingBox& b) { ((FixedVec1536&)*this).push_back((Elem24 const&)b); }
+__declspec(noinline) inline void cTransformVec::Free() { ((TransformStorage&)*this).clearDtors(); }
+__declspec(noinline) inline void cTransformVec::resize(unsigned int n) { ((TransformStorage&)*this).resize(n); }
+__declspec(noinline) inline cMeshGroupRefVec::cMeshGroupRefVec(const cMeshGroupRefVec& o) { new (this) RefVector(((RefVector const&)o)); }
+__declspec(noinline) inline cMeshGroupRefVec::~cMeshGroupRefVec() { ((RefVector&)*this).~RefVector(); }
+__declspec(noinline) inline void cMeshGroupRefVec::PushByte(const cMeshGroupRef& r) { ((RefVector&)*this).push_back((Ref const&)r); }
+__declspec(noinline) inline cMeshGroupList::~cMeshGroupList() { ((RefVector&)*this).~RefVector(); }
+__declspec(noinline) inline MeshDataRefVec::~MeshDataRefVec() { ((RefVector&)*this).~RefVector(); }
+__declspec(noinline) inline cModelIdVec::~cModelIdVec() { ((RefVector&)*this).~RefVector(); }
+__declspec(noinline) inline cFixedVecInt::~cFixedVecInt() { ((TrivialVector&)*this).~TrivialVector(); }
+__declspec(noinline) inline void cPrimRangeVec::PushByte(const cPrimRange& r) { ((Item20Vec&)*this).PushByte(r); }
+__declspec(noinline) inline void __fastcall Free_425990(void* p) { ((mig_s00425240::ObjectVector*)p)->Free(); }
+__declspec(noinline) inline void cFixedVecMatrix43::DoFree() { Vector48_Free(&((Vector48_s0042_8130&)*this)); }
+__declspec(noinline) inline int UploadVec12::count() const { return ((vector<Pod12, 4> const&)*this).size(); }
+__declspec(noinline) inline int UploadVecPairIF::count() const { return ((vector_s0047_3e40<PairIF, 4> const&)*this).size(); }
+__declspec(noinline) inline int UploadVec16::count() const { return ((vector_s0047_3e40<Elem16, 4> const&)*this).size(); }
+__declspec(noinline) inline int UploadVecU32::count() const { return ((vector_s0047_3e40<unsigned int, 4> const&)*this).size(); }
+__declspec(noinline) inline int UploadVecPairFF::count() const { return ((vector_s0047_3e40<PairIF, 4> const&)*this).size(); }
+namespace BM {
+__declspec(noinline) inline void VecU32::resize(unsigned int n, const uint32_t& value) { ((::vector_s0047_3e40<unsigned int, 4>&)*this).resize(n, (unsigned int const&)value); }
+}
+__declspec(noinline) inline void cExportBlockVector::erase(cRetailExportCreatureBlock* first, cRetailExportCreatureBlock* last) { ((Vec29_s00475da0&)*this).erase(&(Elem29c_s00475da0&)*first, &(Elem29c_s00475da0&)*last); }
+__declspec(noinline) inline void cBlockVecRaw::Destroy() { ((cExportBlockVector&)*this).~cExportBlockVector(); }
+__declspec(noinline) inline void cSPBoundingBox::AddBoundingBox(const cSPBoundingBox& o) { ((BoundsBox&)*this).Add(((BoundsBox const&)o)); }
+__declspec(noinline) inline void cSPBoundingBox::MakeEmpty() { ((BoundingBox&)*this).Reset(); }
+__declspec(noinline) inline void cSPBoundingBox::MakeCube(const cSPVector3& center, float radius) { ((BoundingBox&)*this).SetCenterRadius(((V3u const&)center), radius); }
+__declspec(noinline) inline void cEditorTransform::PreRotateBy(const cSPMatrix3& m) { ((XForm2&)*this).Apply(&((float const&)m)); }
+__declspec(noinline) inline void cRetailEditorBlock::InitNonDeformAnimations() { ((SP::cSPEditorBlock_s0044_8380&)*this).InitDeformAnimationsA(); }
+namespace SP {
+__declspec(noinline) inline void cSPEditorBlock_s004a_c610::InitDeformAnimationsA() { ((::SP::cSPEditorBlock_s0044_8380&)*this).InitDeformAnimationsA(); }
+}
+__declspec(noinline) inline bool GetBoolProperty_s00dd_85c0(SP::cPropertyList* list, uint32_t id, bool* out) { return GetBoolProperty_s00dd_85c0(&((cPropertyList_s00dd_85c0&)*list), id, *out); }
+__declspec(noinline) inline cShaderResObj::cShaderResObj() { new (this) EffectObject_0077d710; }
+__declspec(noinline) inline void cShaderResObj::InsertResource(int slot, int res) { ((GfxConst&)*this).InsertResource(slot, res); }
+__declspec(noinline) inline void cShaderResObj::SetSlotU0(int slot, char v) { ((ShaderState&)*this).setSlotU0(slot, v); }
+__declspec(noinline) inline void cShaderResObj::SetSlotU1(int slot, char v) { ((ShaderState&)*this).setSlotU1(slot, v); }
+__declspec(noinline) inline void cShaderResObj::SetSlotV0(int slot, char v) { ((ShaderState&)*this).setSlotV0(slot, v); }
+__declspec(noinline) inline void cShaderResObj::SetSlotV1(int slot, int v) { ((ShaderState&)*this).setSlotV1(slot, char(v)); }
+__declspec(noinline) inline cShaderData218::cShaderData218() { InitShaderData218(&((ShaderDataInit&)*this)); }
+__declspec(noinline) inline cShaderData238::cShaderData238() { InitShaderData238(&((ShaderDataInit&)*this)); }
+__declspec(noinline) inline cTextureManagerRetail* GetTextureManagerRetail() { return &(cTextureManagerRetail&)*SP::TextureManager(); }
+__declspec(noinline) inline cTexResMgrRetail* GetTexResMgr() { return &(cTexResMgrRetail&)*SP::TextureManager(); }
+__declspec(noinline) inline cTexIdMgrRetail* GetTexIdMgrRetail() { return &(cTexIdMgrRetail&)*SP::GraphicsSystem(); }
+__declspec(noinline) inline cJobManagerRetail* GetJobManagerRetail() { return &(cJobManagerRetail&)*SP::GetJobManager(); }
+namespace BM {
+__declspec(noinline) inline IJobManager* GetJobManager() { return &(IJobManager&)*::SP::GetJobManager(); }
+}
+__declspec(noinline) inline void Mat3_Orthonormalize(Mat3F* m) { SP::OrthonormalizeMatrix(*m); }
+namespace BM {
+__declspec(noinline) inline void HandlerFunctor_00475650::SetCallback(BuildJob* job) { ((::HandlerFunctor_00475650&)*this).SetCallback(int(job)); }
+}
+__declspec(noinline) inline void cPaintSystemZPR::BuildMeshes(SP::cSPEditorSkinPart* src, cMesh** ppMesh) { ((cSkinnerBuilder&)*this).BuildMeshes(&((cSkinnerSource_s0052_5360&)*src), &(cSkinnerResult_s0052_5360*&)*ppMesh); }
+__declspec(noinline) inline void __fastcall Free_4e1bf0(void* p) { ((C_004e1bf0*)p)->FUN_004e1bf0(); }
+__declspec(noinline) inline void __fastcall Free_4748c0(void* p) { ((R004748c0*)p)->F(); }
+__declspec(noinline) inline void __fastcall Free_45daf0(void* p) { ((RawVec8*)p)->dealloc(); }
+__declspec(noinline) inline void __fastcall Free_4cddd0(void* p) { ((RawVec8*)p)->F(); }
+__declspec(noinline) inline void __fastcall Free_540520(void* p) { ((TripleVector_004e19a0*)p)->F(); }
+__declspec(noinline) inline cAtomicObj** cAtomicPtr::Reset() { return &(cAtomicObj*&)*((ExtRef_00472b00&)*this).Reset(); }
+__declspec(noinline) inline void C_0041eb80_s00460d40::FUN_0041eb80() { ((RefVector&)*this).~RefVector(); }
+__declspec(noinline) inline void C_0041d050::FUN_0041d050() { new (this) FixedVector<256>; }
+__declspec(noinline) inline int C_004209b0::FUN_004209b0() { ((TrivialVector&)*this).~TrivialVector(); return 0; }
+__declspec(noinline) inline cMeshGroupRef::~cMeshGroupRef() { ((RefHolderA&)*this).~RefHolderA(); }
+__declspec(noinline) inline void cRuntimeJobRef::Destroy() { ((RefHolderA&)*this).~RefHolderA(); }
+__declspec(noinline) inline cMeshRef::~cMeshRef() { ((RefHolderB&)*this).~RefHolderB(); }
+__declspec(noinline) inline cVectorCopyB::cVectorCopyB(const cVectorCopyB& o) { new (this) CharVec(((CharVec const&)o)); }
+__declspec(noinline) inline cPrimRange::cPrimRange(int type, int a, uint32_t first, uint32_t last, int b) { new (this) SP::cMDPrimitive(SP::tMDPrimType(type), a, first, last, b); }
+namespace BM {
+__declspec(noinline) inline bool BuildJob::Run(HandlerFunctor_00475650* pDependency) { return ((::MeshUploadJob&)*this).Run(&((SP::cJob&)*pDependency)); }
+}
+namespace BM {
+__declspec(noinline) inline bool BuildJob::Prep(HandlerFunctor_00475650* pJob) { return ((::cUploadCleanup&)*this).Cleanup(&((::CleanupArg&)*pJob)); }
 }

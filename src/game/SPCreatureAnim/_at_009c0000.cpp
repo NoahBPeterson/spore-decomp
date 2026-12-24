@@ -6,6 +6,7 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
 #include "nSPCreatureAnim/animation_helpers.h"  // 0x0099c1a0: nSPCreatureAnim::QuatRotate
+#include "nSPCreatureAnim/context_target.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_01485720;   // 1.0f
@@ -21,9 +22,19 @@ extern "C" __declspec(noinline) float* fn_0099c1a0(float* out, const float* quat
     *(cSPVector3*)out = nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)quat, *(const cSPVector3*)vec);
     return out;
 }
-extern "C" void* __cdecl FUN_0099c310(float* out, const float* q, const float* v) throw(...);          // 0x0099c310
-int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
-                                                         void* q, int z0, int z1);  // 0x009b2340
+// The same for 0x0099c310, nSPCreatureAnim::QuatRotateInverse.
+extern "C" float* fn_0099c310(float* out, const float* quat, const float* vec) throw(...);
+extern "C" __declspec(noinline) float* fn_0099c310(float* out, const float* quat, const float* vec) throw(...)
+{
+    *(cSPVector3*)out = nSPCreatureAnim::QuatRotateInverse(*(const cSPQuaternion*)quat, *(const cSPVector3*)vec);
+    return out;
+}
+namespace nSPCreatureAnim {
+struct creature_static_data_s009b2340;  // defined in SPCreatureAnim/context.cpp
+unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigned long nMaxResults,
+                                                 const creature_static_data_s009b2340& data, const context_target& target_in,
+                                                 unsigned long bMirror, bool bNoRecurse);  // 0x009b2340
+}
 // 0x00572600: EA::RectT<float>::operator= (symbols/pdb_names.json).  The definer names the
 // class RectT_s0057_2580; use its spelling here so both sides share one decorated name.
 namespace EA {
@@ -103,7 +114,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
             if (tgt != 0 && *(int*)tgt != 0) {
                 int key = *(volatile int*)tgt;
                 int hitBody;
-                if (nSPCreatureAnim_EvaluateContextTargetQuery(&hitBody, 1, key, self + 0x298, 0, 0) != 0) {
+                if (nSPCreatureAnim::EvaluateContextTargetQuery((unsigned long*)&hitBody, 1, *(const nSPCreatureAnim::creature_static_data_s009b2340*)key, *(const nSPCreatureAnim::context_target*)(self + 0x298), 0, false) != 0) {
                     char* body = *(char**)(tgt + 0x2e4) + hitBody * 0x2bc;
                     if (out_pos != 0) {
                         if (use_rot != 0) {
@@ -161,14 +172,14 @@ void __cdecl FUN_009cd930(char* self, float* pos)
             if (tgt != 0 && *(int*)tgt != 0) {
                 int key = *(volatile int*)tgt;
                 int hitBody;
-                if (nSPCreatureAnim_EvaluateContextTargetQuery(&hitBody, 1, key, self + 0x298, 0, 0) != 0) {
+                if (nSPCreatureAnim::EvaluateContextTargetQuery((unsigned long*)&hitBody, 1, *(const nSPCreatureAnim::creature_static_data_s009b2340*)key, *(const nSPCreatureAnim::context_target*)(self + 0x298), 0, false) != 0) {
                     float v[3];
                     float out[3];
                     v[0] = pos[0] - ((float*)tgt)[6];
                     char* body = *(char**)(tgt + 0x2e4) + hitBody * 0x2bc;
                     v[1] = pos[1] - ((float*)tgt)[7];
                     v[2] = pos[2] - ((float*)tgt)[8];
-                    float* p = (float*)FUN_0099c310(out, (float*)(tgt + 0x3c), v);
+                    float* p = (float*)fn_0099c310(out, (float*)(tgt + 0x3c), v);
                     *(float*)(body + 0x58) = *(float*)(body + 0x58) + p[0];
                     *(float*)(body + 0x5c) = p[1] + *(float*)(body + 0x5c);
                     struct ZWrap { float z; void Add(float v) { z = v + z; } };

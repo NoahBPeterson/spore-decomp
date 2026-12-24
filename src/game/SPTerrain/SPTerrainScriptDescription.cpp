@@ -16,7 +16,7 @@ typedef void  (__thiscall *FnVVV)(void*, void*, void*);
 
 // @ 0x00f94d00
 extern "C" char g_14902a0[];     // 0x014902a0  vtable of the terrain-script command
-extern "C" void* g_15b0fec;      // 0x015b0fec  command name key
+void* gTerrainScriptName = (void*)"terrainScript";   // 0x015b0fec  command name key
 struct Parser_s00f94d00 {
     virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
     virtual void f10(); virtual void f14();
@@ -31,5 +31,5 @@ extern "C" void SWARM_TerrainScriptAddCommands(void* script)
     } else {
         cmd = 0;
     }
-    ((Parser_s00f94d00*)script)->AddCommand(g_15b0fec, cmd);
+    ((Parser_s00f94d00*)script)->AddCommand(gTerrainScriptName, cmd);
 }

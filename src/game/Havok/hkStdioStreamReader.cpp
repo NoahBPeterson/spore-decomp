@@ -113,6 +113,7 @@ struct hkMemoryStatistics
 	int m_inUseBytes;         // 0x28
 };
 class hkOstream_s0107_e670;
+class hkMemory { public: static hkMemory* s_instance; };   // 0x016e4178
 class hkMemory_s0107_e670
 {
 public:
@@ -131,7 +132,7 @@ public:
 	virtual bool slot12();                                               // 12 (0x01091960, returns 0)
 	virtual ~hkMemory_s0107_e670() {}                                               // 13 (deleting dtor 0x0107FBC0 for the pool)
 
-	static hkMemory_s0107_e670* s_instance;
+
 	static void replaceInstance(hkMemory_s0107_e670* m);  // 0x0107dd30 (hkMemory::replaceInstance)
 
 	hkMemory_s0107_e670();                      // 0x0107DC90 (not in these slices)
@@ -156,13 +157,13 @@ public:
 	// HK_DECLARE_CLASS_ALLOCATOR with the stream memory class, as the binary allocates these objects.
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s0107_e670::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_STREAM);
+		void* p = ((hkMemory_s0107_e670*)hkMemory::s_instance)->allocateChunk((int)nbytes, HK_MEMORY_CLASS_STREAM);
 		((hkReferencedObject_s0107_e670*)p)->m_memSizeAndFlags = (hkInt16)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s0107_e670::s_instance->deallocateChunk(p, ((hkReferencedObject_s0107_e670*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_STREAM);
+		((hkMemory_s0107_e670*)hkMemory::s_instance)->deallocateChunk(p, ((hkReferencedObject_s0107_e670*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_STREAM);
 	}
 	static void* operator new(size_t, void* p) { return p; }
 	static void operator delete(void*, void*) {}
@@ -192,10 +193,10 @@ public:
 	virtual hkBool_s0107_e670 isOk() const = 0;                              // 2
 	virtual int read(void* buf, int nbytes) = 0;                  // 3
 	virtual int skip(int nbytes);                                 // 4  0x010808F0
-	virtual hkBool_s0107_e670 markSupported() const;                         // 5
+	virtual hkBool_s0107_e670 markSupported() const = 0;                         // 5
 	virtual hkResult setMark(int markLimit);                      // 6
 	virtual hkResult rewindToMark();                              // 7
-	virtual hkBool_s0107_e670 seekTellSupported() const;                     // 8
+	virtual hkBool_s0107_e670 seekTellSupported() const = 0;                     // 8
 	virtual hkResult seek(int offset, SeekWhence whence);         // 9
 	virtual int tell() const;                                     // 10
 };

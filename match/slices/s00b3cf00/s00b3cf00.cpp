@@ -479,39 +479,53 @@ void C101::M_d9c0(float* out)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00B3DA90
-// ---------------------------------------------------------------------------
-void C101::M_da90(float* out, int idx, C101* other)
+struct Vec3_s00b3_da90 {
+    float x, y, z;
+    Vec3_s00b3_da90() {}
+    Vec3_s00b3_da90(const Vec3_s00b3_da90& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00b3_da90& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00b3_da90 operator*(float s) const { return Vec3_s00b3_da90(*this) *= s; }
+};
+static inline Vec3_s00b3_da90 Normalize_s00b3_da90(const Vec3_s00b3_da90& v)
 {
-    switch (nC) {
-    case 2: {
-        float* p = (float*)((char*)this + 0xf8 + idx * 0xc);
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
-        return;
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return v * inverse;
+}
+struct Controller_s00b3_da90 {
+    char pad00[0x0c];
+    int mType;                                                  // +0x0c
+    char pad10[0xf8 - 0x10];
+    Vec3_s00b3_da90 mDirections[2];                                          // +0xf8
+    Vec3_s00b3_da90 GetCenter();                                             // 0x00b3d9c0
+    Vec3_s00b3_da90 GetDirection(int index, Controller_s00b3_da90* pOther);
+};
+extern const Vec3_s00b3_da90 g_167ec2c_s00b3_da90;                                   // 0x0167ec2c
+static inline Vec3_s00b3_da90 Difference_s00b3_da90(const Vec3_s00b3_da90& a, const Vec3_s00b3_da90& b)
+{
+    Vec3_s00b3_da90 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+
+// @ 0x00b3da90
+Vec3_s00b3_da90 Controller_s00b3_da90::GetDirection(int index, Controller_s00b3_da90* pOther)
+{
+    switch (mType) {
+        case 0:
+        case 1: {
+            const Vec3_s00b3_da90 center = GetCenter();
+            const Vec3_s00b3_da90 other = pOther->GetCenter();
+            return Normalize_s00b3_da90(Difference_s00b3_da90(other, center));
+        }
+        case 2:
+        return mDirections[index];
     }
-    case 0:
-    case 1: {
-        float a[3], b[3];
-        M_d9c0(a);
-        other->M_d9c0(b);
-        float x = b[0] - a[0];
-        float y = b[1] - a[1];
-        float z = b[2] - a[2];
-        volatile double vx = x, vy = y, vz = z;
-        double d = vx * vx + (vy * vy + vz * vz) + 1e-08;
-        float s = (float)(1.0 / sqrt(d));
-        out[0] = s * x;
-        out[1] = y * s;
-        out[2] = z * s;
-        return;
-    }
-    default:
-        out[0] = g_167ec2c;
-        out[1] = g_167ec30;
-        out[2] = g_167ec34;
-    }
+    return g_167ec2c_s00b3_da90;
 }
 
 // ---------------------------------------------------------------------------

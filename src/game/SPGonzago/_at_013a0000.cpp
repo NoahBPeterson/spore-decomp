@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
+#include "SP/cGonzagoTimer.h"
 inline void* operator new(size_t, void* p) { return p; }  // placement new
 
 // unnamed retail callees and globals (address in the comment)
@@ -13,8 +14,8 @@ extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT ate
 extern "C" void* memset(void*, int, unsigned int);         // CRT memset (inlined)
 
 // ---- items of slice s013a55c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  FUN_013ca8f0(void);                                  // 0x013ca8f0
-void  FUN_013ca920(void);                                  // 0x013ca920
+void  f_013ca8f0(void);                                  // 0x013ca8f0
+void  f_013ca920(void);                                  // 0x013ca920
 extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT atexit
 extern "C" void* memset(void*, int, unsigned int);         // CRT memset (inlined)
 char  g_vtbl_1499738;      // vtbl of Simulator::cSpaceGameBehaviorAbducted
@@ -35,7 +36,6 @@ struct cGonzagoTimer {               // 0x20 bytes, overlaid list/timer block
         uint8_t  m18b;
     };
     void*  mp1c;                     // +0x1c  (object +0x94)
-    void   ctor();                   // 0x00b63890
 };
 struct cSpaceGameBehavior {
     void*         mpVtbl;            // +0x00
@@ -113,7 +113,7 @@ void FUN_013a56b0(void)
         p->mpVtbl  = (void*)&g_vtbl_1499810;
         p->mpVtbl2 = (void*)&g_vtbl_1499800;
         p->m74dw = 0;
-        p->mTimer.ctor();
+        ((SP::cGonzagoTimer*)&p->mTimer)->SP::cGonzagoTimer::cGonzagoTimer();
         p->mp98 = 0;
         g_16df328 = (void*)p;
     } else {
@@ -132,7 +132,7 @@ void FUN_013a5880(void)
     g_pairs_16df3e8[2].mB = 0;
     g_pairs_16df3e8[3].mA = 0;
     g_pairs_16df3e8[3].mB = 0;
-    atexit(FUN_013ca8f0);
+    atexit(f_013ca8f0);
 }
 
 // @ 0x013a58d0
@@ -141,7 +141,7 @@ void FUN_013a58d0(void)
     new (&g_15b7844) SP::cViewer();
     new (&g_15b79b8) SP::cViewer();
     new (&g_15b7b2c) SP::cViewer();
-    atexit(FUN_013ca920);
+    atexit(f_013ca920);
 }
 
 // @ 0x013a5900

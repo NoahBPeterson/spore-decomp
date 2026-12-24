@@ -4,3 +4,6 @@
 01479b30 kLevelEditorTuningSetName
 01479c0c kComboBoxAdvanceY
 01486ebc kComboBoxWidth
+0167ade8 port_00d1afe0::gGameplayMarkerPlacing
+0169dc1c gMarkerVisibilityMode
+0169dc20 gEditorFlag20

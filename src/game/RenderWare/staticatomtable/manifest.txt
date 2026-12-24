@@ -6,6 +6,6 @@
 ../src/game/RenderWare/staticatomtable.cpp  ?Find@StringMap@@QAE_NPBDPAG@Z  011eadb0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
 ../src/game/RenderWare/staticatomtable.cpp  ?FindOrInsert@StringMap@@QAEGPBD@Z  011eae90  /vc71 /O2 /MD /Gy /EHsc /TP /GS- /G6 /Isrc/game/include
 ../src/game/RenderWare/staticatomtable.cpp  ?RelocateHolder@@YAPAXPAHPAX@Z  011eaf50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/RenderWare/staticatomtable.cpp  @FUN_011eaf10@12  011eaf10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/staticatomtable.cpp  ?Fixup@ArenaBlock@@QAEHPAU1@@Z  011eaf10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/RenderWare/staticatomtable.cpp  ?FUN_011eaf70@@YA?AUArenaAllocResult@@PAURwArenaTableRef@@PAURwArenaSingleton@@PAUArenaDescriptor@@@Z  011eaf70  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/staticatomtable.cpp  ?Fixup@StaticAtomMembers@@QAEXH@Z  011eb040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

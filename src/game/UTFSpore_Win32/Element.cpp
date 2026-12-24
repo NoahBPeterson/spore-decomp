@@ -35,12 +35,18 @@ extern "C" const u16* g_pAttrClass;     // 0x0154c608  -> L"class"
 extern "C" const u16* g_pAttrHref;      // 0x0154c60c  -> L"href"
 extern "C" const u16* g_pAttrTarget;    // 0x0154c610  -> L"target"
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-void* Fn8e25d0(void* p, void* s, int f);                 // 0x008e25d0
-void* Fn8e2650(void* self, void* a, void* b, int convert); // 0x008e2650
-void  Fn8e52e0(void* node);                              // 0x008e52e0  Node::~Node (thiscall)
-void  Fn620230(void* list);                              // 0x00620230  IntrusiveList::~IntrusiveList (thiscall)
-void  Fn1154f90(void* p);                                // 0x01154f90
-void* Fn8e52b0(void* self, void* doc, int type);         // 0x008e52b0  Node::Init (thiscall)
+struct Der43;
+struct DocumentExt {                                     // defined in UTFSpore_Win32/Document.cpp
+    wchar_t* AppendWStr(const wchar_t* s, int len);      // 0x008e25d0
+    Der43*   CreateDer43(const wchar_t* a, const wchar_t* b, bool convert); // 0x008e2650
+};
+struct S_008e52e0 { void f(); };                         // 0x008e52e0  Node::~Node
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }  // 0x00620230
+struct C01154f90 { void g(); };                          // 0x01154f90
+namespace EA { namespace XHTML { namespace DOM {
+struct Node { void* Init(void* doc, int type); };        // 0x008e52b0
+} } }
+struct FormElement;
 struct Node;
 struct Element;
 struct Attr;
@@ -52,8 +58,7 @@ struct Node {                 // sizeof 0x18
     EA::UTFWin::CustomWinProc* mpDocument; // 0x10  the document/window-proc object
     void* mpParent;           // 0x14  Element*
     int      Type();                                // 0x00fc7e50
-    Element* AsElement();                           // 0x008e52f0
-    void*    Init(void* doc, int type);             // 0x008e52b0
+    FormElement* AsElement();                       // 0x008e52f0
 };
 struct IntList {
     void* link0;              // this+0 : first link
@@ -214,7 +219,7 @@ void* Element::AppendAttr(Attr* attr)
 Element* Element::Ctor2(void* doc, void* tag, void* className)
 {
     Element* self = this;
-    ((void (__thiscall*)(void*, void*, int))Fn8e52b0)(self, doc, 1);
+    ((EA::XHTML::DOM::Node*)self)->Init(doc, 1);
     void* t = *(void* volatile*)&tag;
     void* c = *(void* volatile*)&className;
     *(void**)self = (void*)g_vtbl_element;
@@ -239,9 +244,9 @@ Element* Element::Ctor2(void* doc, void* tag, void* className)
 void* Element::ScalarDeletingDtor(u8 flags)
 {
     Element* self = this;
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x20);
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x18);
-    ((void (__thiscall*)(void*))Fn8e52e0)(self);
+    ((eastl::StoredList_00a66170*)((char*)self + 0x20))->~StoredList_00a66170();
+    ((eastl::StoredList_00a66170*)((char*)self + 0x18))->~StoredList_00a66170();
+    ((S_008e52e0*)self)->f();
     if ((flags & 1) != 0)
         operator delete[](self);
     return self;
@@ -280,7 +285,7 @@ Element* Element::FindChildNodeByName(const u16* name, Node* start)
         if (((::cSPUILayeredObject*)n)->GetWindow() == (::EA::UTFWin::IWindow*)1) {
             Element* e = (Element*)n;
             if (wcscmp((const wchar_t*)name, (const wchar_t*)e->mpName) == 0)
-                return e->AsElement();
+                return (Element*)e->AsElement();
         }
     }
     return 0;
@@ -324,7 +329,6 @@ u16* Element::GetAttrValue(const u16* name)
 int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
 {
     Element* self = this;
-    u32 removeOrAdd32 = *(u32*)(void*)&removeOrAdd;
     Attr* a = self->GetAttr( name);
     bool notify;
     bool markDirty;
@@ -338,7 +342,7 @@ int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
             *(void**)((char*)l0 + 4) = l1;
             a->link0 = 0;
             a->link1 = 0;
-            ((void (__thiscall*)(void*))Fn1154f90)(a);
+            ((C01154f90*)a)->g();
         }
         notify = a != 0;
         markDirty = true;
@@ -348,8 +352,8 @@ int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
             markDirty = false;
         } else {
             if (removeOrAdd != 0) {
-                void* doc = self->mpDocument;
-                value = (const u16*)((void* (__thiscall*)(void*, void*, int))Fn8e25d0)(doc, (void*)value, -1);
+                DocumentExt* doc = (DocumentExt*)self->mpDocument;
+                value = (const u16*)doc->AppendWStr((const wchar_t*)value, -1);
             }
             if (value != 0) {
                 self->mpDocument->EA::UTFWin::CustomWinProc::OnAdd((::EA::UTFWin::IWindow*)a->mpValue);
@@ -359,7 +363,7 @@ int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
             markDirty = true;
         }
     } else {
-        a = (Attr*)((void* (__thiscall*)(void*, void*, void*, int))Fn8e2650)(self->mpDocument, (void*)name, (void*)value, removeOrAdd32);
+        a = (Attr*)((DocumentExt*)self->mpDocument)->CreateDer43((const wchar_t*)name, (const wchar_t*)value, (bool&)removeOrAdd);
         if (a != 0) {
             void* prev = self->mAttributes.link1;
             void* sentinel = &self->mAttributes;
@@ -422,3 +426,9 @@ void Element::SetAttrChecked(const u16* name, const u16* value)
     if (wcscmp((const wchar_t*)name, (const wchar_t*)g_pAttrTarget) == 0 && self->mpLink != 0)
         self->mpLink->mpName = value;
 }
+
+// globals this file owns, with the values the game starts with
+extern "C" const u16* g_pAttrId = (const u16*)L"id";          // 0x0154c604
+extern "C" const u16* g_pAttrClass = (const u16*)L"class";    // 0x0154c608
+extern "C" const u16* g_pAttrHref = (const u16*)L"href";      // 0x0154c60c
+extern "C" const u16* g_pAttrTarget = (const u16*)L"target";  // 0x0154c610

@@ -14,6 +14,9 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/Accessor.h"
+extern wchar_t gEmptyString16[];
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -22,7 +25,6 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(strlen)
 
@@ -31,7 +33,11 @@ extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strin
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
+// defined in SPGonzago/InteractionAgent.cpp
+struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);                 // 0x00472fe0
+struct cString8 { void RangeInitialize(int n); };                                   // 0x00475ab0
 namespace eastl {
 class allocator_s0060_87b0 { public:
   allocator_s0060_87b0() {}
@@ -58,7 +64,7 @@ struct basic_string_s0060_87b0 {
   A mAllocator;
 
   basic_string_s0060_87b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -68,7 +74,6 @@ struct basic_string_s0060_87b0 {
   }
   struct CtorSprintf {};
   basic_string_s0060_87b0(CtorSprintf, const T* pFormat, ...);  // 0x00473020 (wchar_t), 0x00472f50 (char)
-  basic_string_s0060_87b0& sprintf(const T* pFormat, ...);       // 0x00472fe0 (char)
   // (out of line at 0x0057cb10 elsewhere; this TU inlines it with AllocateSelf expanded)
   basic_string_s0060_87b0(const basic_string_s0060_87b0& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator) {
     RangeInitializeInl(x.mpBegin, x.mpEnd);
@@ -82,7 +87,7 @@ struct basic_string_s0060_87b0 {
   void DoFree(T* p, size_type) {
     if (p) operator delete[](p);
   }
-  void AllocateSelf(size_type n);  // 0x00475ab0 (char)
+  void AllocateSelf(size_type n) { ((cString8*)this)->RangeInitialize((int)n); }  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
     const size_type n = (size_type)(pEnd - pBegin);
     AllocateSelf(n + 1);
@@ -101,7 +106,10 @@ struct basic_string_s0060_87b0 {
       mpEnd = mpBegin;
     }
   }
-  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd) {  // 0x00454cb0 (char)
+    ((BasicString*)this)->assign(pBegin, pEnd);
+    return *this;
+  }
   basic_string_s0060_87b0& operator=(const T* p) { return assign(p, p + strlen(p)); }
   basic_string_s0060_87b0& operator=(const basic_string_s0060_87b0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
@@ -137,7 +145,7 @@ struct basic_string_s0060_87b0 {
     return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -214,7 +222,6 @@ class IMessageServer {
 }
 namespace EA {
 namespace Messaging {
-IMessageServer* GetServer();  // 0x00883860
 }
 }
 namespace SP {
@@ -391,7 +398,7 @@ bool cBuddyModeFilter::Init()
 {
   if (!mbInited) {
     UpdateHeaderString();
-    EA::IMessageServer* pServer = EA::Messaging::GetServer();
+    EA::IMessageServer* pServer = (EA::IMessageServer *)EA::Messaging::GetServer();
     if (pServer) {
       pServer->AddListener(this, 0x5de7b4a);
       pServer->AddListener(this, 0x238de9c);
@@ -408,7 +415,7 @@ bool cBuddyModeFilter::HandleMessage(uint32_t messageID, void* pMessage)
 {
   switch (messageID) {
     case 0x238de9c: {
-      EA::IMessageServer* pServer = EA::Messaging::GetServer();
+      EA::IMessageServer* pServer = (EA::IMessageServer *)EA::Messaging::GetServer();
       if (pServer) {
         pServer->RemoveListener(static_cast<EA::Messaging::IHandler_s0060_87b0*>(this), 0x5de7b4a, -9999);
         pServer->RemoveListener(static_cast<EA::Messaging::IHandler_s0060_87b0*>(this), 0x238de9c, -9999);
@@ -432,7 +439,7 @@ bool cCanvasResFilter::UpdateHeaderString()
   if (pCanvas) {
     Rect r;
     pCanvas->GetClientRect(r);
-    mHeaderString.sprintf("%dx%d", r.right - r.left, r.bottom - r.top);
+    StrSprintf((BasicString8*)&mHeaderString, "%dx%d", r.right - r.left, r.bottom - r.top);
     return true;
   }
   return false;

@@ -40,8 +40,8 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 struct UIMessage;
-struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    bool HandleMessage(UIMessage*);  // 0x00950bb0
+struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
@@ -903,12 +903,13 @@ bool WinDialog::OnMouseMove(float a, float b, float c)
     return true;
 }
 
+static __forceinline bool IsDialogCloseMessage_0096c430(const int* msg) { return msg[2] == 0x287259f6 && msg[3] == 0x4f0dd487; }
 // @ 0x0096c430
 bool WinDialog::DoMessage(void* msg)
 {
     int* pMsg = (int*)msg;
-    if (pMsg[2] != 0x287259f6) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
-    if (pMsg[3] != 0x4f0dd487) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+    if (!IsDialogCloseMessage_0096c430(pMsg))
+        return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)msg);
     if (mpWinParent != 0) {
         MsgArg local;
         local.mType = 0x8f4d1282;
@@ -926,20 +927,19 @@ int WinDialog::HitTestComponent(float x, float y)
 {
     unsigned int flags = mnDialogFlags;
     if ((flags & kDialogComponents) != 0) {
-        float w = mArea.Width() - mfClientAreaBorder.x2;
-        float h = mArea.Height() - mfClientAreaBorder.y2;
-        if (x < mfClientAreaBorder.x1) {
-            if (y < mfClientAreaBorder.y1) return 6;
-            if (h <= y) return 8;
+        const RectF inner(mfClientAreaBorder.x1, mfClientAreaBorder.y1, mArea.Width() - mfClientAreaBorder.x2, mArea.Height() - mfClientAreaBorder.y2);
+        if (x < inner.x1) {
+            if (y < inner.y1) return 6;
+            if (y >= inner.y2) return 8;
             return 2;
         }
-        if (w <= x) {
-            if (y < mfClientAreaBorder.y1) return 7;
-            if (h <= y) return 9;
+        if (x >= inner.x2) {
+            if (y < inner.y1) return 7;
+            if (y >= inner.y2) return 9;
             return 3;
         }
-        if (y < mfClientAreaBorder.y1) return 4;
-        if (h <= y) return 5;
+        if (y < inner.y1) return 4;
+        if (y >= inner.y2) return 5;
     }
     if ((flags & kDialogTitleBar) != 0) {
         const RectF& title = mrComponentArea[kComponentTitle];

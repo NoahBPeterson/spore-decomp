@@ -18,13 +18,19 @@
 #include <float.h>
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern float const kOne;
+namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(void*, void*); } }
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void Clear();  // 0x00488980
-    void Init(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+    void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
 }; }
 namespace SP {
 struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
@@ -146,7 +152,6 @@ struct IAnimEvent : SP::cSPEditorAnimatedEventInfo {   // refcounted message; th
     IAnimEvent* Construct();        // @ 0x0059d960
 };
 namespace EditorUtils {
-    void DeleteInvalidBlocks(int count, int flag);                     // 0x004a6f10
 }
 struct cViewer_s005b_ccc0 {
 };
@@ -192,8 +197,6 @@ struct PosMapAnchor {
     uint32_t right, left, parent, color;
 };
 }
-extern "C" void* RBTreeIncrement_00921580(void* node);   // 0x00921580 eastl::RBTreeIncrement
-extern "C" void* RBTreeDecrement_009215c0(void* node);   // 0x009215c0 eastl::RBTreeDecrement
 namespace SP {
 struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbtree at +0
     uint32_t pad0;
@@ -203,7 +206,7 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     ~PosMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
     struct Value { cSPEditorBlock* key; Vec3C v; Value() {} Value(cSPEditorBlock* const& k, const Vec3C& x) : key(k), v(x) {} };
     struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {}
-                  Iter& operator++() { node = RBTreeIncrement_00921580(node); return *this; } };
+                  Iter& operator++() { node = RBTreeIncrement((RBNode *)node); return *this; } };
     struct true_type {};
     struct InsertResult { Iter first; bool second; InsertResult(const Iter& a, bool b) : first(a), second(b) {} };
     static cSPEditorBlock* Key(const void* node) { return *(cSPEditorBlock* const*)((const char*)node + 0x10); }
@@ -227,7 +230,7 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
         pParent = pLowerBound;
         if (bValueLessThanNode) {
             if (pLowerBound != (void*)anchor.left)
-                pLowerBound = RBTreeDecrement_009215c0(pLowerBound);
+                pLowerBound = eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound);
             else {
                 const Iter itResult(DoInsertValueImpl(pLowerBound, value, false));
                 return InsertResult(itResult, true);
@@ -583,13 +586,13 @@ struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
 struct cSPBoundingBox_s005b_dca0 { Vector3 mMin; Vector3 mMax; };
 // ---- items of slice s005bdca0 end
 namespace SP {
-struct s005b_df70_Vec {
+} struct RefPtrVec {
   void** mpBegin;
   void** mpEnd;
   void** mpCap;
   void Erase(void* first, void* last);             // 0x00454280
   __declspec(noalias) void DoInsert(void* end, void* val);             // 0x00454ee0
-};
+}; namespace SP { using ::RefPtrVec;
 struct s005b_df70_Blk {
   virtual void v0();
   virtual int AddRef();
@@ -605,7 +608,6 @@ struct s005b_df70_Spine {
 };
 }
 extern "C" const float G_015eaac4[3];              // 0x015eaac4
-extern "C" const float G_01485720;                 // 0x01485720
 
 // @ 0x005bd650
 namespace SP {
@@ -623,7 +625,7 @@ bool cSPEditorManipulationTranslateCreature::OnMouseUp(int, int, int, int)
     for (int i = 0; i < n; i++)
         ((cLimb*)mLimbs.mpBegin[i])->Unk48a4c0();
     mModel.mpObject->SetColliding(colliding);
-    ::EditorUtils::DeleteInvalidBlocks(mSpine.mpObject->mnVertebrae, 0);
+    ::SP::EditorUtils::DeleteInvalidBlocks((void*)(mSpine.mpObject->mnVertebrae), (void*)(0));
     IAnimEvent* evt;
     void* mem = operator new(0x30, "Editor", 0, 0, 0, 0);
     evt = mem ? ((IAnimEvent*)mem)->Construct() : 0;
@@ -769,7 +771,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
   *(cSPVector3_s005b_eaf0*)(boxA + 3) = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
   *(cSPVector3_s005b_eaf0*)boxB = cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX);
   *(cSPVector3_s005b_eaf0*)(boxB + 3) = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-  SP::s005b_df70_Vec* vlist = (SP::s005b_df70_Vec*)vec;
+  SP::RefPtrVec* vlist = (SP::RefPtrVec*)vec;
   if (vlist != 0)
     vlist->Erase(vlist->mpBegin, vlist->mpEnd);
 
@@ -795,7 +797,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
       xform.mTranslation.x = G_015eaac4[0];
       xform.mTranslation.y = G_015eaac4[1];
       xform.mTranslation.z = G_015eaac4[2];
-      xform.mScale = G_01485720;
+      xform.mScale = kOne;
       xform.mRotation.x = cSPVector3_s005b_eaf0(G_015eabf4[0], G_015eabf4[1], G_015eabf4[2]);
       xform.mRotation.y = cSPVector3_s005b_eaf0(G_015eabf4[3], G_015eabf4[4], G_015eabf4[5]);
       xform.mRotation.z = cSPVector3_s005b_eaf0(G_015eabf4[6], G_015eabf4[7], G_015eabf4[8]);
@@ -1015,7 +1017,7 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
       int numLimbs = limbs.size();
       for (int i = 0; i < numLimbs; i++) {
         cSPEditorLimbStructure_s005b_eaf0* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s005b_eaf0();
-        ((SP::cSPEditorLimbStructure_s0048_8600*)limb)->Init((SP::cSPEditorBlock_s0048_8600*)limbs[i], 0, 0);
+        ((SP::cSPEditorLimbStructure_s0048_8600*)limb)->BuildLimb((SP::cSPEditorBlock_s0048_8600*)limbs[i], 0, 0);
         mLimbs.push_back(limb);
       }
     }

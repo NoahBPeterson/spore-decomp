@@ -39,6 +39,7 @@ using SP::cSpatialObject;
 #include "SP/Accessor.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoAccessor.h"
+#include "SP/MathUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameObject;
 struct VObj174;
@@ -552,8 +553,6 @@ extern "C" char g_1695244[];
 extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst) throw(...);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void* __fastcall EraseEffect(void* v, int, void* first, void* last) throw(...);  // 0x00c8a890, @EraseEffect@16 (definer in _at_00c89d60_b.cpp)
-struct Matrix33T;   // 0x0059c190 global struct in SPEditors/SPEditorAnimatedCreatureManager.cpp
-Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T& result, rw::math::fpu::QuaternionTemplate<float, 0> const& q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -911,7 +910,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                     msg.mCount++;
                     float* quat = ((ViewVirtuals*)this)->Rotation();
                     Matrix33_s00c8_aa60 mat;
-                    ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
+                    ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
                     msg.mMatrix.CopyFrom(mat);
                     msg.mFlags |= 2;
                     msg.mCount++;
@@ -1067,7 +1066,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
 
             float* quat = ((ViewVirtuals*)this)->Rotation();
             Matrix33_s00c8_aa60 mat;
-            ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
+            ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
                 msg.mMatrix.CopyFrom(mat);
             msg.mFlags |= 2;
             msg.mCount++;

@@ -14,20 +14,20 @@ namespace IO {
 class IStream_s0093_a9d0 {
 public:
     virtual             ~IStream_s0093_a9d0() {}                 // +00 dtor
-    virtual int         AddRef();                    // +04
-    virtual int         Release();                   // +08
-    virtual uint32      GetType() const;             // +0c
-    virtual int         GetAccessFlags() const;      // +10
-    virtual int         GetState() const;            // +14
-    virtual bool        Close();                     // +18
-    virtual size_type   GetSize() const;             // +1c
-    virtual bool        SetSize(size_type size);      // +20
-    virtual int         GetPosition(int type) const; // +24
-    virtual bool        SetPosition(int distance, int type); // +28
-    virtual int         GetAvailable() const;        // +2c
-    virtual int         Read(void* pData, size_t nSize);     // +30
-    virtual bool        Flush();                     // +34
-    virtual bool        Write(const void* pData, size_t nSize); // +38
+    virtual int         AddRef() = 0;                    // +04
+    virtual int         Release() = 0;                   // +08
+    virtual uint32      GetType() const = 0;             // +0c
+    virtual int         GetAccessFlags() const = 0;      // +10
+    virtual int         GetState() const = 0;            // +14
+    virtual bool        Close() = 0;                     // +18
+    virtual size_type   GetSize() const = 0;             // +1c
+    virtual bool        SetSize(size_type size) = 0;      // +20
+    virtual int         GetPosition(int type) const = 0; // +24
+    virtual bool        SetPosition(int distance, int type) = 0; // +28
+    virtual int         GetAvailable() const = 0;        // +2c
+    virtual int         Read(void* pData, size_t nSize) = 0;     // +30
+    virtual bool        Flush() = 0;                     // +34
+    virtual bool        Write(const void* pData, size_t nSize) = 0; // +38
 };
 }
 }
@@ -40,20 +40,20 @@ public:
 
     bool Open(IStream_s0093_a9d0* pStreamParent, size_type nPosition, size_type nSize);
 
-    virtual int       AddRef();
-    virtual int       Release();
-    virtual uint32    GetType() const;
-    virtual int       GetAccessFlags() const;
+    virtual int       AddRef() = 0;
+    virtual int       Release() = 0;
+    virtual uint32    GetType() const = 0;
+    virtual int       GetAccessFlags() const = 0;
     virtual int       GetState() const;
     virtual bool      Close();
-    virtual size_type GetSize() const;
-    virtual bool      SetSize(size_type size);
+    virtual size_type GetSize() const = 0;
+    virtual bool      SetSize(size_type size) = 0;
     virtual int       GetPosition(int type) const;
     virtual bool      SetPosition(int distance, int type);
-    virtual int       GetAvailable() const;
+    virtual int       GetAvailable() const = 0;
     virtual int       Read(void* pData, size_t nSize);
-    virtual bool      Flush();
-    virtual bool      Write(const void* pData, size_t nSize);
+    virtual bool      Flush() = 0;
+    virtual bool      Write(const void* pData, size_t nSize) = 0;
 
     int       mnRefCount;        // +04
     int       mnAccessFlags;     // +08

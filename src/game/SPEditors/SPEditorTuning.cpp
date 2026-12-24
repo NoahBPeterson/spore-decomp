@@ -33,7 +33,7 @@ public:
 };
 }
 namespace App {
-class PropertyList {
+class PropertyList_s005beaf0 {
 public:
     virtual int AddRef();
     virtual int Release();
@@ -54,7 +54,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t propertyID, float& value)
+inline bool GetPropertyAsFloat(App::PropertyList_s005beaf0* pList, uint32_t propertyID, float& value)
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(propertyID, pProp) && pProp->mnType == 0xd) {
@@ -67,7 +67,7 @@ inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t propertyID, fl
 namespace SP {
 class cSPEditorTuning_s005d_bd20 {
 public:
-    void LoadTuningValues(App::PropertyList* pList);  // 0x005dbd20 (SP::cSPEditorTuning::LoadTuningValues)
+    void LoadTuningValues(App::PropertyList_s005beaf0* pList);  // 0x005dbd20 (SP::cSPEditorTuning::LoadTuningValues)
 
     void* vftable;                            // +0x0
     cSPColorRGB_s005d_bd20 mSpineHandleColor;            // +0x4
@@ -92,7 +92,7 @@ public:
 // ---- items of slice s005dbd20 end
 
 // @ 0x005dbd20
-void SP::cSPEditorTuning_s005d_bd20::LoadTuningValues(App::PropertyList* pList)
+void SP::cSPEditorTuning_s005d_bd20::LoadTuningValues(App::PropertyList_s005beaf0* pList)
 {
     SP::GetPropertyAsColorRGB((SP::cPropertyList const*)pList, 0x04DC44CB, (cSPColorRGB*)&mSpineHandleColor);
     SP::GetPropertyAsFloat(pList, 0x04DC44CC, mSpineHandleSize);

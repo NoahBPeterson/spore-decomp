@@ -1,0 +1,2 @@
+01471064 g_fHalf
+01471064 g_floatEpsilon

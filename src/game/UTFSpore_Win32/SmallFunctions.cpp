@@ -1,6 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
-struct RefObj {
+struct WindowIface {
     virtual int v0() = 0;
     virtual int v1() = 0;
     virtual int v2() = 0;
@@ -282,24 +282,18 @@ struct VObj {
 
 struct V3_ { int a, b, c; };
 
-// @ 0x0083c7f0
-#pragma pack(push, 1)
-struct cIMetaCommand_s0083_c7f0 { char pad[0x4]; int field; void OnRegister(int a0, int a1); };
-#pragma pack(pop)
-void cIMetaCommand_s0083_c7f0::OnRegister(int a0, int a1) { field = a0; }
-
 // @ 0x0083f660
 void __fastcall FUN_0083f660(char* p) { p[40] = 1; }
 
 // @ 0x00842790
-struct HT_00842790 {
+struct StringMap {
     struct node { const char* key; unsigned int pad[7]; node* mpNext; };
-    struct iterator { node* mpNode; node** mpBucket; iterator(node* n, node** b) : mpNode(n), mpBucket(b) {} iterator(node** b) : mpNode(*b), mpBucket(b) {} iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
+    struct StrIter { node* mpNode; node** mpBucket; StrIter(node* n, node** b) : mpNode(n), mpBucket(b) {} StrIter(node** b) : mpNode(*b), mpBucket(b) {} StrIter(const StrIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
     unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
     static bool __cdecl eq(const char* const&, node*);
-    iterator find(const char* const& k);
+    StrIter findStr(const char* const& k);
 };
-HT_00842790::iterator HT_00842790::find(const char* const& k) {
+StringMap::StrIter StringMap::findStr(const char* const& k) {
     const unsigned char* c = (const unsigned char*)k;
     unsigned int h = 0x811c9dc5u;
     unsigned int ch;
@@ -311,7 +305,7 @@ HT_00842790::iterator HT_00842790::find(const char* const& k) {
     node* pNode = *pBucket;
     for (; pNode; pNode = pNode->mpNext)
         if (eq(k, pNode)) break;
-    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
+    return pNode ? StrIter(pNode, pBucket) : StrIter(arr + cnt);
 }
 
 // @ 0x0084a340
@@ -335,12 +329,13 @@ extern char g_0141cc84;
 extern "C" void* FUN_0086aec0() throw(...) { return &g_0141cc84; }
 
 // @ 0x0087cef0
-void FUN_0087d4c0();
-extern "C" void FUN_0087cef0() throw(...) { FUN_0087d4c0(); }
+bool __stdcall gfree(void* p);  // 0x0087d4c0 (the tail jump passes the argument through)
+extern "C" void FUN_0087cef0() throw(...) { ((void (__cdecl*)())&gfree)(); }
 
 // @ 0x00883870
-extern unsigned int g_016514cc;
-extern "C" unsigned int FUN_00883870(unsigned int p) throw(...) { unsigned int o = g_016514cc; g_016514cc = p; return o; }
+namespace EA { namespace Messaging { class Server; } }
+extern EA::Messaging::Server* gMessageServer;  // 0x016514cc
+extern "C" unsigned int FUN_00883870(unsigned int p) throw(...) { unsigned int o = (unsigned int)gMessageServer; gMessageServer = (EA::Messaging::Server*)p; return o; }
 
 // @ 0x00885c90
 #pragma pack(push, 1)
@@ -355,11 +350,11 @@ struct cMissionManager_s0089_7670 { char pad[0xfc]; int field; void* GetOtherVec
 void* cMissionManager_s0089_7670::GetOtherVec() { return (void*)&field; }
 
 // @ 0x0089cb60
-struct V_0089cb60 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_0089cb60(unsigned n); };
-void V_0089cb60::FUN_0089cb60(unsigned n) {
+struct FixedVec11Obj { unsigned* b; unsigned* e; unsigned* c;
+ void insert(unsigned* pos, unsigned n, const unsigned& v); void resize(unsigned n); };
+void FixedVec11Obj::resize(unsigned n) {
   unsigned sz = (unsigned)(e - b);
-  if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
+  if (n > sz) { unsigned v = 0; insert(e, n - sz, v); }
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 
@@ -401,10 +396,10 @@ int StylesheetQueue_s008e_2900::Fn8e2900(unsigned i) { if (i < m.size()) return 
 
 // @ 0x008e4b60
 #pragma pack(push, 1)
-struct RegElement_s008e_4b60 { char pad[0x44]; RefObj* field; void SetControl(RefObj* q); };
+struct DomFormControl { char pad[0x44]; WindowIface* field; void SetControl(WindowIface* q); };
 #pragma pack(pop)
-void RegElement_s008e_4b60::SetControl(RefObj* q) {
-    RefObj* old = field;
+void DomFormControl::SetControl(WindowIface* q) {
+    WindowIface* old = field;
     if (q != old) { if (q) q->v0(); field = q; if (old) old->v1(); }
 }
 
@@ -415,10 +410,10 @@ void S_008e52e0::f() { v = (int)g_01436fd0; }
 
 // @ 0x008eb830
 #pragma pack(push, 1)
-struct cSPUILayeredObjectX_s008e_b830 { char pad[0x28]; RefObj* field; void FUN_008eb830(RefObj* q); };
+struct cSPUILayeredObjectX_s008e_b830 { char pad[0x28]; WindowIface* field; void FUN_008eb830(WindowIface* q); };
 #pragma pack(pop)
-void cSPUILayeredObjectX_s008e_b830::FUN_008eb830(RefObj* q) {
-    RefObj* old = field;
+void cSPUILayeredObjectX_s008e_b830::FUN_008eb830(WindowIface* q) {
+    WindowIface* old = field;
     if (q != old) { if (q) q->v0(); field = q; if (old) old->v1(); }
 }
 
@@ -441,8 +436,8 @@ struct StyleState_s008f_ba70 { char pad[0x2a0]; int field; bool HasBackground();
 bool StyleState_s008f_ba70::HasBackground() { return field != 0; }
 
 // @ 0x008fe480
-extern char* g_01667b24;
-extern "C" unsigned FUN_008fe480() throw(...) { return *(unsigned*)(g_01667b24 + 16); }
+extern "C" void* gResourceProvider;  // 0x01667b24
+extern "C" unsigned GetResourceProvider() throw(...) { return ((unsigned*)gResourceProvider)[4]; }
 
 // @ 0x00900680
 #pragma pack(push, 1)
@@ -474,14 +469,14 @@ unsigned int FUN_009227f0() { return 0x10u; }
 
 // @ 0x00922920
 extern unsigned int g_01668898;
-unsigned int FUN_00922920() { return g_01668898; }
+unsigned int GetDefaultAffinity() { return g_01668898; }
 
 // @ 0x00922bf0
 unsigned int FUN_00922bf0() { return 0x4u; }
 
 // @ 0x00926640
-void FUN_009265b0();
-extern "C" void FUN_00926640() throw(...) { FUN_009265b0(); }
+namespace EA { namespace Allocator { bool __fastcall FUN_009265b0(void* self); } }
+extern "C" void FUN_00926640() throw(...) { ((void (__cdecl*)())&EA::Allocator::FUN_009265b0)(); }
 
 // @ 0x00928f70
 #pragma pack(push, 1)
@@ -491,7 +486,7 @@ int FileStreamV2_s0092_8f70::GetLastError() { return field; }
 
 // @ 0x0092d6f0
 void __cdecl FUN_0092d120(void*, void*, void*, int);
-void FUN_0092d6f0(void* a, void* b, void* c) { FUN_0092d120(a, b, c, 1); }
+void __cdecl StrtoU64(void* a, void* b, void* c) { FUN_0092d120(a, b, c, 1); }
 
 // @ 0x0092d710
 extern "C" void __cdecl StrtoU64Common16(void*, void*, void*, int) throw(...);
@@ -499,13 +494,13 @@ extern "C" void FUN_0092d710(void* a, void* b, void* c) throw(...) { StrtoU64Com
 
 // @ 0x0092f5d0
 #pragma pack(push, 1)
-struct FPWatcherObj_s0092_f5d0 { char pad0[0x210]; int fa; int fb; void SetOwner(int a0, int a1); };
+struct cResManager { char pad0[0x210]; int fa; int fb; void SetCallback(int a0, int a1); };
 #pragma pack(pop)
-void FPWatcherObj_s0092_f5d0::SetOwner(int a0, int a1) { fa = a0; fb = a1; }
+void cResManager::SetCallback(int a0, int a1) { fa = a0; fb = a1; }
 
 // @ 0x00936400
-extern unsigned int g_01669948;
-extern "C" unsigned int FUN_00936400() throw(...) { return g_01669948; }
+extern "C" void* gpSharedLibraryRegistry;  // 0x01669948
+extern "C" unsigned int FUN_00936400() throw(...) { return (unsigned int)gpSharedLibraryRegistry; }
 
 // @ 0x0093b6c0
 #pragma pack(push, 1)
@@ -527,12 +522,12 @@ int S_0093c3e0::f() { return ++v; }
 // @ 0x009486e0
 struct HT_009486e0 {
     struct node { const char* key; unsigned int pad[18]; node* mpNext; };
-    struct iterator { node* mpNode; node** mpBucket; iterator(node* n, node** b) : mpNode(n), mpBucket(b) {} iterator(node** b) : mpNode(*b), mpBucket(b) {} iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
+    struct StrIter { node* mpNode; node** mpBucket; StrIter(node* n, node** b) : mpNode(n), mpBucket(b) {} StrIter(node** b) : mpNode(*b), mpBucket(b) {} StrIter(const StrIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
     unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
     static bool __cdecl eq(const char* const&, node*);
-    iterator find(const char* const& k);
+    StrIter findStr(const char* const& k);
 };
-HT_009486e0::iterator HT_009486e0::find(const char* const& k) {
+HT_009486e0::StrIter HT_009486e0::findStr(const char* const& k) {
     const unsigned char* c = (const unsigned char*)k;
     unsigned int h = 0x811c9dc5u;
     unsigned int ch;
@@ -544,7 +539,7 @@ HT_009486e0::iterator HT_009486e0::find(const char* const& k) {
     node* pNode = *pBucket;
     for (; pNode; pNode = pNode->mpNext)
         if (eq(k, pNode)) break;
-    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
+    return pNode ? StrIter(pNode, pBucket) : StrIter(arr + cnt);
 }
 
 // @ 0x0094cd40
@@ -556,8 +551,9 @@ extern void (*g_013cc130)();
 extern "C" void FUN_0094d340() throw(...) { g_013cc130(); }
 
 // @ 0x0094f0d0
-extern unsigned int g_0166aaa8;
-extern "C" unsigned int FUN_0094f0d0() throw(...) { return g_0166aaa8; }
+namespace EA { namespace SSL { class SSLManager; } }
+extern EA::SSL::SSLManager* g_spSSLManager;  // 0x0166aaa8
+extern "C" unsigned int FUN_0094f0d0() throw(...) { return (unsigned int)g_spSSLManager; }
 
 // @ 0x00950ea0
 bool __stdcall FUN_00950ea0(int, int) { return false; }
@@ -616,8 +612,8 @@ struct cBiomeSub_s0097_ef00 { char pad[0x8]; float field; float GetC(); };
 float cBiomeSub_s0097_ef00::GetC() { return field; }
 
 // @ 0x00980c20
-struct cSpawnHandle_s0098_0c20 { char pad[4]; V3_ m; void SetPosition(const V3_& v); };
-void cSpawnHandle_s0098_0c20::SetPosition(const V3_& v) { m = v; }
+struct cSpawnHandle { char pad[4]; V3_ m; void SetPosition(const V3_& v); };
+void cSpawnHandle::SetPosition(const V3_& v) { m = v; }
 
 // @ 0x00985db0
 #pragma pack(push, 1)
@@ -670,3 +666,10 @@ void SerCollection_s0099_8f60::Init(int a0, int a1) { fa = a0; fb = a1; }
 // @ 0x00998fb0
 struct SerCollection_s0099_8fb0 { char pad[24]; unsigned m; bool Check(unsigned mask); };
 bool SerCollection_s0099_8fb0::Check(unsigned mask) { return (m & mask) != 0; }
+
+// Globals this file owns
+unsigned int g_01667a6c;   // 0x01667a6c
+unsigned int g_01667a88;   // 0x01667a88
+unsigned int g_01667b84;   // 0x01667b84
+unsigned int g_01668898;   // 0x01668898
+unsigned int g_0166aa78;   // 0x0166aa78

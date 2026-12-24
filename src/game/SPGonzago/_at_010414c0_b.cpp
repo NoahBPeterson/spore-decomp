@@ -145,10 +145,10 @@ void  __cdecl RemoveHandler(void* h, void* self, void* cb, uint32_t msg, uint32_
 void* __stdcall NounManagerArg(uint32_t id);                                           // 0x00b3d300 (callee pops)
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
 
-struct TriggerMgr {
+struct cTriggerMgr {
     uint8_t  mPad00[0x2c];
     uint32_t mField2c;             // +0x2c
-    int  PostTrigger(int a, int b, int c, int d, int e, int f);   // callee pops 0x18
+    int PostTrigger(int a, int b, int c, unsigned int *d, int e, int f);   // callee pops 0x18
 };
 
 struct Civilization {
@@ -192,12 +192,12 @@ void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self);
 uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag)
 {
     uint32_t result = 0;
-    TriggerMgr* tm;
-    if (flag == 1 || ((tm = (TriggerMgr*)SP::TribeRelationshipManager())->mField2c != 1 && tm->mField2c != 2)) {
+    cTriggerMgr* tm;
+    if (flag == 1 || ((tm = (cTriggerMgr*)SP::TribeRelationshipManager())->mField2c != 1 && tm->mField2c != 2)) {
         SP::cTerrainSphere* sphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere != 0 && !((::cHashTableD*)sphere)->Contains((unsigned int)(obj))) {
             ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert((unsigned int)(obj));
-            result = ((TriggerMgr*)SP::TribeRelationshipManager())->PostTrigger(a, 1, 1, 0, 0, 0);
+            result = ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger(a, 1, 1, 0, 0, 0);
         }
     }
     return result;

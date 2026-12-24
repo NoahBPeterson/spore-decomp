@@ -9,11 +9,12 @@
 #include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-namespace EA { namespace UTFWin { class MultiHeapObject_s0095_0bb0 { public: static void operator_delete(void*); }; } }
+#include "EA/UTFWin/MultiHeapObject.h"
+struct ShadowDesc;
+void CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int quality);   // 0x0096e3a0
 extern char g_vtblImageDrawable;
 extern char g_vtblImageDrawable2;
 extern char g_vtblImageDrawable3;
-extern char g_vtblEditorResource;
 
 // The scalar deleting destructor writes the two leading vptrs and the IImageDrawable
 // vptr at +0xc, so its slots have to be laid out explicitly.
@@ -33,6 +34,7 @@ struct NaturalSizeHolder {
     bool GetNaturalSize(int* outW, int* outH, int unused);
 };
 #include "SP/NoOp.h"
+extern "C" char vtbl_cEditorResource[];
 struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
     void SetMode2(int);  // 0x00830150
 };
@@ -91,9 +93,9 @@ struct ImageDrawable {
 };
 
 // Constructor layout: the three interface subobjects' vptrs, then the data members.
-struct P0  { virtual void p0(); };
-struct P4  { virtual void p4(); int mRefCount; P4() : mRefCount(0) {} };   // +4, +8
-struct P12 { virtual void p12(); };                                         // +0xc
+struct P0  { virtual void p0() = 0; };
+struct P4  { virtual void p4() = 0; int mRefCount; P4() : mRefCount(0) {} };   // +4, +8
+struct P12 { virtual void p12() = 0; };                                         // +0xc
 struct CustomDrawableX : P0, P4, P12 {
     float mfScale;                     // +0x10
     CustomDrawableX() : mfScale(1.0f) {}
@@ -193,7 +195,7 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
         r[3] = r[1] + h;
     }
     Cr::cDropShadowDescriptor sh;
-    Cr::cDropShadowDescriptor::CopyWithQualityAdjustment(&sh, &mDropShadow, 0);
+    ::CopyWithQualityAdjustment((ShadowDesc*)&sh, (ShadowDesc*)&mDropShadow, 0);
     float sx = sh.mSizeX, sy = sh.mSizeY;
     float loY = -sy, loX = -sx;
     float cy = (loY + sy) * 0.5f;
@@ -242,9 +244,9 @@ ImageDrawable* ImageDrawable::DestroyScalar(unsigned char flags)
     if (img) {
         ((void(__thiscall*)(void*))((void**)*(void**)img)[1])(img);
     }
-    *(void**)((char*)this + 0xc) = &g_vtblEditorResource;
-    vtbl1 = &g_vtblEditorResource;
-    vtbl0 = &g_vtblEditorResource;
-    if (flags & 1) EA::UTFWin::MultiHeapObject_s0095_0bb0::operator_delete(this);
+    *(void**)((char*)this + 0xc) = vtbl_cEditorResource;
+    vtbl1 = vtbl_cEditorResource;
+    vtbl0 = vtbl_cEditorResource;
+    if (flags & 1) EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }

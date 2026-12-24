@@ -154,7 +154,7 @@ struct StdDrawable : StdDrawableBase {
 };
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __fastcall Navigator_dtor(void* p);                               // 00980420
+namespace EA { namespace UTFWinControls { struct Navigator { ~Navigator(); }; } }   // 00980420
 struct XCM {
     void SetX(float v);                                                // 0095eb00
     void SetY(float v);                                                // 0095ec30
@@ -178,7 +178,7 @@ extern void* vt_1444314[];
 }
 namespace EA {
 namespace UTFWinControls {
-extern void* vt_gme_13eb938[];
+extern "C" void* vtbl_cEditorResource[];
 }
 }
 namespace EA {
@@ -238,8 +238,8 @@ EA::UTFWinControls::RotateEffect::~RotateEffect()
     *(void**)this = EA::UTFWinControls::vt_1444368;
     *(void**)((char*)this + 4) = EA::UTFWinControls::vt_1444350;
     *(void**)((char*)this + 0xc) = EA::UTFWinControls::vt_1444314;
-    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vt_gme_13eb938;
-    Navigator_dtor(this);
+    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vtbl_cEditorResource;
+    ((EA::UTFWinControls::Navigator*)this)->~Navigator();
 }
 
 // @ 0x00987900

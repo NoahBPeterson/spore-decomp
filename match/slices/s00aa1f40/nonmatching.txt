@@ -1,2 +1,1 @@
-00aa23a0  183  complete; register allocation differs (mDesc/renderer held in different regs, BindModel arg order); equiv UNSUPPORTED (harness cannot build valid fake-state inputs)
 00aa2840  733  complete; large codegen divergence (x87 sqrt/animation-sampling block layout differs, target 790 bytes); equiv FAIL 5/155 (spurious xmm3 clobber)

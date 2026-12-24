@@ -7,11 +7,12 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+namespace rw { namespace audio { namespace core { struct ChannelPointers; }}}
+double iat_floor(double);
 
 #define NOINLINE __declspec(noinline)
 
 extern "C" double __cdecl fabs(double);
-extern "C" double __cdecl iat_floor(double);            // 0x011e0906
 #pragma intrinsic(fabs)
 extern "C" void* __cdecl memset(void* dst, int value, unsigned size);  // 0x011e073e
 #pragma function(memset)
@@ -24,20 +25,17 @@ __declspec(dllimport) int __stdcall QueryPerformanceFrequency(__int64* lpFrequen
 // Callees defined in other translation units.  The C++ overloads give each call
 // site its natural argument types while keeping the 32-bit cdecl/thiscall ABI.
 extern "C" void __cdecl FUN_01134260(void* dst, void* src, float scale, unsigned int n); // 0x01134260
-void FUN_01134260(int a, int b, float scale, int n);                                     // 0x01134260
+void __cdecl FUN_01134260(float* src, float* dst, float scale, unsigned int n);      // 0x01134260
+static __forceinline void FUN_01134260(int a, int b, float scale, int n) { FUN_01134260((float*)a, (float*)b, scale, (unsigned int)n); }
 extern "C" void __cdecl FUN_011342c0(float* src, float* dst, float val, unsigned int n); // 0x011342c0
-void FUN_01160300(void* dst, int src, float a, float b, unsigned int n);                 // 0x01160300
-void FUN_01160300(int dst, int src, float a, float b, int n);                             // 0x01160300
-void FUN_01160300(float* dst, const float* src, float from, float step, int count);       // 0x01160300
-void FUN_011600e0(void* dst, int src, float a, float b, unsigned int n);                 // 0x011600e0
-void __stdcall Fn_0114ff00(void* s, float v);                                            // 0x0114ff00
-void __stdcall Fn_0114ffd0(void* p, float a, float b);                                   // 0x0114ffd0
-void __fastcall FUN_01151e10(int self);                                                  // 0x01151e10
+void __cdecl FUN_01160300(float* src, float* dst, float a, float b, int n);           // 0x01160300
+static __forceinline void FUN_01160300(void* dst, int src, float a, float b, unsigned int n) { FUN_01160300((float*)dst, (float*)src, a, b, (int)n); }
+static __forceinline void FUN_01160300(int dst, int src, float a, float b, int n) { FUN_01160300((float*)dst, (float*)src, a, b, n); }
+static __forceinline void FUN_01160300(float* dst, const float* src, float from, float step, int count) { FUN_01160300(dst, (float*)src, from, step, count); }
+void __cdecl FUN_011600e0(float* src, float* dst, float a, float b, int n);           // 0x011600e0
+static __forceinline void FUN_011600e0(void* dst, int src, float a, float b, unsigned int n) { FUN_011600e0((float*)dst, (float*)src, a, b, (int)n); }
 void __fastcall FUN_01151ec0(int self);                                                  // 0x01151ec0
 void eastl_insert(void* vec, void* pos, int value);                                      // 0x011e0744
-void eastl_vector_insert(void* dst, void* src, unsigned size);                           // 0x011e0744
-void* operator_new_arr(void* dst, int fill, unsigned size);                              // 0x011e073e
-void  FUN_011633e0(void* self);                                                          // 0x011633e0
 void* FUN_01143430(int a, int b, int c, void* name, void* obj, void* sys);                // 0x01143430
 void  FUN_01168580(void* p);                                                             // 0x01168580
 void  FUN_011685b0(void* p, void* params);                                               // 0x011685b0
@@ -65,6 +63,8 @@ struct IirSlot
 
 struct cLightFilter
 {
+	void F900(void* section, float v);            // 0x0114ff00
+	void FFD0(float* p, float a, float b);        // 0x0114ffd0
 	char           _pad00[0x28];
 	float          m28;
 	char           _pad2c[0x30 - 0x2c];
@@ -220,7 +220,7 @@ public:
 	void Update(uint32_t reset);
 	void ProcessFrame(FrameBuffer* b, FrameBuffer* a);
 	void CopyRowScaled(FrameBuffer* b, FrameBuffer* a);
-	void UpdateArcs();
+	__declspec(noinline) void UpdateArcs();
 	void BlendIk(int index);
 };
 
@@ -380,8 +380,8 @@ void Smoother::Update(uint32_t reset)
 	Section* sec = (Section*)((char*)this + mOffSection);
 	Band* bands = (Band*)((char*)this + mOffBands);
 
-	Fn_0114ff00(sec, p->f18 / mSampleRate);
-	Fn_0114ffd0(mSub, 1000.0f / mSampleRate, p->f1c);
+	((cLightFilter*)this)->F900(sec, p->f18 / mSampleRate);
+	((cLightFilter*)this)->FFD0((float*)mSub, 1000.0f / mSampleRate, p->f1c);
 
 	float v = Scale(p->f04);
 	sec->f60 = v;
@@ -726,22 +726,21 @@ struct cRibbonSegment {
 	float mDir1;
 };
 
-void __cdecl Emit34260(float* pSrc, float* pDst, float fVal, u32 n);                 // 0x01134260
+void __cdecl FUN_01134260(float* pSrc, float* pDst, float fVal, u32 n);              // 0x01134260
 void __cdecl Emit342c0(float* pSrc, float* pDst, float fVal, u32 n);                 // 0x011342c0
-void __cdecl Emit60300(float* pSrc, float* pDst, float fA, float fB, u32 n);         // 0x01160300
-void __cdecl Emit600e0(float* pSrc, float* pDst, float fA, float fB, u32 n);         // 0x011600e0
+void __cdecl FUN_01160300(float* pSrc, float* pDst, float fA, float fB, int n);       // 0x01160300
+void __cdecl FUN_011600e0(float* pSrc, float* pDst, float fA, float fB, int n);       // 0x011600e0
 
 class cRibbonEmitter {
 public:
 	void SegmentBase(int i);
-	void FUN_01150b80();
 
 	void AddSegmentOffset(int nIndex);
 	void BuildSegments();
 	void BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* pSaved, float fScale);
 	void EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst);
 	static int __cdecl Update(cRibbonEmitter* pThis, char* pStream, u8 bRebuild);
-	void ComputeCurve();
+	__declspec(noinline) void ComputeCurve();
 
 	u8     pad000[0x20];
 	u8     mField20;
@@ -922,26 +921,26 @@ void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst
 		idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
 	}
 	for (u32 i = 0; i < (u32)mCount0; i++) {
-		Emit60300(pSrc->mpData + pSrc->mStride * i, pDst->mpData,
+		FUN_01160300(pSrc->mpData + pSrc->mStride * i, pDst->mpData,
 		          pSaved[idx[i]], afDelta[idx[i]], 0x100);
 	}
 	for (u32 s = 1; s < (u32)mCount1; s++) {
 		for (u32 i = 0; i < (u32)mCount0; i++) {
-			Emit600e0(pSrc->mpData + pSrc->mStride * i,
+			FUN_011600e0(pSrc->mpData + pSrc->mStride * i,
 			          pDst->mpData + pDst->mStride * s,
 			          pSaved[idx[i] + s * 5], afDelta[idx[i] + s * 5], 0x100);
 		}
 	}
 	if (mField21 == 6) {
 		if (mField20 == 6) {
-			Emit60300(pSrc->mpData + pSrc->mStride * 5,
+			FUN_01160300(pSrc->mpData + pSrc->mStride * 5,
 			          pDst->mpData + pDst->mStride * 5, fScale, fAlpha, 0x100);
 			return;
 		}
 		float* pfRow = pSrc->mpData + pSrc->mStride * 5;
-		Emit60300(pfRow, pDst->mpData, fScale, fAlpha, 0x100);
+		FUN_01160300(pfRow, pDst->mpData, fScale, fAlpha, 0x100);
 		for (u32 s = 1; s < (u32)mCount1; s++) {
-			Emit600e0(pfRow, pDst->mpData + pDst->mStride * s, fScale, fAlpha, 0x100);
+			FUN_011600e0(pfRow, pDst->mpData + pDst->mStride * s, fScale, fAlpha, 0x100);
 		}
 	}
 }
@@ -968,7 +967,7 @@ void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
 	const float* const weights = (const float*)((char*)this + 0xd4);
 	float* const first = pDst->mpData;
 	for (u32 i = 0; i < (u32)mCount0; i++)
-		Emit34260(pSrc->mpData + pSrc->mStride * i, first, weights[lanes[i]], 0x100);
+		FUN_01134260(pSrc->mpData + pSrc->mStride * i, first, weights[lanes[i]], 0x100);
 	for (u32 s = 1; s < (u32)mCount1; s++)
 	{
 		float* const row = pDst->mpData + pDst->mStride * s;
@@ -978,11 +977,11 @@ void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
 	if (mField21 == 6)
 	{
 		if (mField20 == 6)
-			Emit34260(pSrc->mpData + pSrc->mStride * 5, pDst->mpData + pDst->mStride * 5, mField138, 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 5, pDst->mpData + pDst->mStride * 5, mField138, 0x100);
 		else
 		{
 			float* const source = pSrc->mpData + pSrc->mStride * 5;
-			Emit34260(source, pDst->mpData, mField138, 0x100);
+			FUN_01134260(source, pDst->mpData, mField138, 0x100);
 			for (u32 s = 1; s < (u32)mCount1; s++)
 				Emit342c0(source, pDst->mpData + pDst->mStride * s, mField138, 0x100);
 		}
@@ -1016,7 +1015,7 @@ int __cdecl cRibbonEmitter::Update(cRibbonEmitter* pThis, char* pStream, u8 bReb
 				pSrcS += 5; pDstS += 5;
 			}
 		}
-		pThis->FUN_01150b80();
+		((Smoother*)pThis)->UpdateArcs();
 		pThis->BuildSegments();
 		pThis->mField60 = f0; pThis->mField64 = f1; pThis->mField68 = f2; pThis->mField6c = f3;
 		pThis->mField70 = f4; pThis->mField74 = f5; pThis->mField78 = f6;
@@ -1025,7 +1024,7 @@ int __cdecl cRibbonEmitter::Update(cRibbonEmitter* pThis, char* pStream, u8 bReb
 			bEmit = false;
 		}
 	} else if (bRebuild) {
-		pThis->FUN_01150b80();
+		((Smoother*)pThis)->UpdateArcs();
 		pThis->BuildSegments();
 	}
 	if (bEmit)
@@ -1221,7 +1220,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 	float local_28[10];
 
 	if (param_3 != 0) {
-		FUN_01151e10(param_1);
+		((cRibbonEmitter*)param_1)->ComputeCurve();
 		FUN_01151ec0(param_1);
 	}
 	float fVar11 = *(float*)(param_1 + 0x28) * 0.017453292f;
@@ -1265,7 +1264,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 		}
 	} else {
 		if (local_28[0] != *(float*)(param_1 + 0x58)) {
-			FUN_01151e10(param_1);
+			((cRibbonEmitter*)param_1)->ComputeCurve();
 			uVar9 = *(unsigned char*)(param_1 + 0x21);
 		}
 		unsigned uVar5 = 0;
@@ -1383,7 +1382,7 @@ extern const float g_140e968;      // 0x0140e968
 extern const double g_140ebb0;     // 0x0140ebb0
 
 extern const float  kOne;
-extern const float  kTwenty;
+extern "C" const float g_kTwenty;
 extern const float  kI32Scale;
 extern const float  kI16Scale;
 extern const float  kMinFreq;
@@ -1393,15 +1392,18 @@ extern const float  kNeg500;
 extern const float  kDbScale;
 extern const float  kPowScale;
 extern const float  kNeg2;
-extern const float  kPercent;
+extern const float kFloatHundredth;
 extern const float  kTwoPow32F;
 extern const double gConst140ebb0;
 extern const double kOneD;
 extern const unsigned char kSignFlip[16];
 
+struct cIIRBuffers;
 class cMixRamp
 {
 public:
+	void Mix(cIIRBuffers* io, unsigned count);                               // 0x011631c0
+	void ResetState();                                                        // 0x011633e0
 	void Configure(float a, float b, float c, int d, int e, bool f);   // 0x01163380
 	char m_data[0x10];
 };
@@ -1423,7 +1425,7 @@ public:
 class BiquadObj
 {
 public:
-	void SetCoefficients(const float* coef, int count);   // 0x011604d0
+	void SetCoefficients(float *coef, int count);   // 0x011604d0
 };
 
 class MixPlugInFilter
@@ -1620,8 +1622,7 @@ struct ProfilerLayout {
 	void End();
 };
 
-extern u32** g_mixerList;
-extern u8    g_profilerStorage;
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern u8    g_profilerVTable;
 extern u8    g_regionTop;
 extern ProfilerLayout g_profiler;
@@ -1634,7 +1635,6 @@ struct ResonanceCore {
 static __forceinline u32 GetCpuCycle() { return 1; }
 
 void* FUN_01143430(signed int a, signed int b, signed int c, void* name, void* obj, void* sys);
-void  FUN_011633e0(void* self);
 struct ResonanceFilter {
 	void Setup(float gain, float scaled, float d, signed int a, signed int b, signed int c);
 	void Mix(Mixer* mixer, u8 flag);
@@ -1647,13 +1647,13 @@ Mixer::Mixer()
     mSrcNumSamples = 0;
     mSrcSampleRate = 0.0f;
 
-    u32** list = g_mixerList;
+    u32** list = (u32**)rw::audio::core::gSystem;
     u32* node = *list;
     node[0] = (u32)list;
 
     u32 upper = 0;
-    if (0x80 <= (u32)&g_profilerStorage)
-        upper = ((u32)&g_profilerStorage / 128) * 128;
+    if (0x80 <= (u32)&g_profiler)
+        upper = ((u32)&g_profiler / 128) * 128;
     else
         upper = 0;
     u32 lower = (u32)&g_regionTop & 0xFFFFFF80u;
@@ -1727,7 +1727,7 @@ void ProfilerLayout::End()
 
     if (mfNextReportTime <= lfNow) {
         float lfAverage = (float)muAccumTicks /
-            (((float)(muWrapCount << 26) - (float)muReportBaseCycle) * kPercent);
+            (((float)(muWrapCount << 26) - (float)muReportBaseCycle) * kFloatHundredth);
         if (lfAverage >= 0.0f && muHasBaseline != 0)
             mfAverage = lfAverage;
         muHasBaseline = luCycle;
@@ -1892,7 +1892,7 @@ void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int c
             dst += 2;
         }
     } else if (format == 1) {
-        eastl_vector_insert(dst, src->mpStorage, (u32)count * 4);
+        memcpy(dst, src->mpStorage, (u32)count * 4);
     }
 }
 
@@ -1929,15 +1929,14 @@ void ResonanceCore::Setup(float param)
     ((ResonanceFilter*)(self + 0x50))->Setup(gain, gain * kPowScale, d, a, b, (signed int)cword);
 }
 
-struct RampState { void FUN_011633e0(); };
 
 // @ 0x011557a0
 int FUN_011557a0(void* self_, Mixer* mixer)
 {
     u8* self = (u8*)self_;
-    if (*(float*)(self + 0x28) >= kTwenty || kOne >= *(float*)(self + 0x30)) {
+    if (*(float*)(self + 0x28) >= g_kTwenty || kOne >= *(float*)(self + 0x30)) {
         if (*(u32*)(self + 0xB8) == 1) {
-            ((RampState*)(self + 0x50))->FUN_011633e0();
+            ((cMixRamp*)(self + 0x50))->ResetState();
             *(u32*)(self + 0xB8) = 0;
         }
         *(float*)(self + 0xA0) = *(float*)(self + 0x28);
@@ -1963,7 +1962,7 @@ int FUN_011557a0(void* self_, Mixer* mixer)
         *(float*)(self + 0xAC) = *(float*)(self + 0x40);
         *(float*)(self + 0xB0) = *(float*)(self + 0x48);
     }
-    ((ResonanceFilter*)(self + 0x50))->Mix(mixer, *(u8*)(self + 0x21));
+    ((cMixRamp*)(self + 0x50))->Mix((cIIRBuffers*)mixer, *(u8*)(self + 0x21));
     return 1;
 }
 
@@ -1973,8 +1972,8 @@ void ResonanceCore::SetCoefficients(float freq, float bandwidth)
 {
     u8* self = (u8*)this;
     float q = freq / bandwidth;
-    if (q > kTwenty)
-        q = kTwenty;
+    if (q > g_kTwenty)
+        q = g_kTwenty;
 
     float s = (float)sin((double)freq);
     float v = s / (q + q);
@@ -2073,7 +2072,7 @@ int Codec_s01156960::FUN_01156df0(int out, int n)
             }
             int r = ((CodecVt_s01156960*)this)->slot6();
             if (r < 0 && p[0x1b8 / 4] != 0)
-                operator_new_arr((void*)p[0x1b8 / 4], 0, p[3]);
+                memset((void*)p[0x1b8 / 4], 0, p[3]);
             p[0x1c0 / 4] += -1 - p[5];
             p[0x1bc / 4] += p[5] + 1;
             u32 frame = (u32)p[3] / ((u32)*((u8*)base + 0x48) * 4);
@@ -2251,6 +2250,11 @@ struct TailCodebook_s011577d0 {    // 0x014d8e20, 8 bytes per entry
     uint8_t pad7;
 };
 
+class Codec {
+public:
+    u32 ReadBits(int n);  // 0x011573b0
+};
+
 class BitDecoder_s011577d0 {
 public:
     uint8_t pad0[4];
@@ -2290,7 +2294,7 @@ public:
     uint8_t pad1b0[8];
     void* mp1b8;               // +0x1b8
 
-    uint32_t ReadBits(int n);  // 0x011573b0
+    __forceinline uint32_t ReadBits(int n) { return ((Codec*)this)->ReadBits(n); }
     void ReadBlock(int block, int sub);   // 0x011577d0
 
     void FUN_01157de0(int block, int sub, uint8_t* out);
@@ -2397,7 +2401,7 @@ extern const int16_t* gCodebook[];    // 0x014d8ce0: sign-coded Huffman tables
 extern const uint8_t gCodebookSize[]; // 0x014d8d60
 extern const TailCodebook_s011577d0 gTailCb[];  // 0x014d8e20
 extern const uint16_t gTab14d76e8[];  // 0x014d76e8
-extern void* (*g_pfnAlloc)(uint32_t); // 0x016f16ec
+extern "C" void* (__cdecl* g_alloc_016f16ec)(uint32_t); // 0x016f16ec
 
 struct IDecoderVtbl_s011577d0 {       // the vtable used by FUN_01158670
     virtual void v0();
@@ -2416,14 +2420,14 @@ void BitDecoder_s011577d0::FUN_011683d0()
 
 void BitDecoder_s011577d0::FUN_01168130()
 {
-    if (g_pfnAlloc) {
+    if (g_alloc_016f16ec) {
         uint32_t n = m48 * (9 * 128);
-        void* p = g_pfnAlloc(n);
+        void* p = g_alloc_016f16ec(n);
         mp50 = p;
         memset(p, 0, n);
     } else {
         uint32_t n = m48 * (9 * 256);
-        void* p = g_pfnAlloc(n);
+        void* p = g_alloc_016f16ec(n);
         mp50 = p;
         memset(p, 0, n);
     }
@@ -2522,7 +2526,7 @@ public:
 };
 
 // Helpers in other objects (conventions read off the call sites).
-void FUN_01165fa0(void* a, void* b);              // 0x01165fa0 (cdecl, 2 args)
+extern "C" void FUN_01165fa0(void* a, void* b);   // 0x01165fa0 (cdecl, 2 args)
 void NegateRows(float* p);                        // 0x011675c0 (cdecl, 1 arg)
 void FUN_01167cf0(const void* a, const void* b);  // 0x01167cf0 (cdecl, 2 args)
 void FilterTransform(int band, void* dst, const void* src); // 0x0116b1c0 (thiscall, ret 0xc)
@@ -2593,7 +2597,6 @@ void FlushScratch2(CSubbandDecoder_s011586f0* self, int count, int* out);  // mo
 // ---------------------------------------------------------------------------
 // MPEG decoder state / reader tables (slice s01159630)
 // ---------------------------------------------------------------------------
-extern "C" char g_15c3848[];
 extern "C" char g_16e8088[];
 extern "C" char g_16e808c[];
 extern "C" char g_16e8090[];
@@ -2658,15 +2661,17 @@ u32  FUN_011684c0(void* p, int n);           // 0x011684c0
 int  FindStream(int h);                      // 0x01158b90
 
 // reader-table init entry points (their addresses are stored as immediates)
-typedef void (*ReaderInitFn)();
-extern "C" void Reader_Init_116b7c0();
-extern "C" void Reader_Init_116b6c0();
-extern "C" void Reader_Init_116b920();
-extern "C" void Reader_Init_116bed0();
-extern "C" void Reader_Init_116bdb0();
-extern "C" void Reader_Init_116bb20();
-extern "C" void Reader_Init_116c0c0();
-extern "C" void Reader_Init_116c010();
+struct Reader;
+struct Patch;
+typedef void (*ReaderInitFn)(Reader*, Patch*);
+void Reader_Init_116b7c0(Reader* reader, Patch* patch);
+void Reader_Init_116b6c0(Reader* reader, Patch* patch);
+void Reader_Init_116b920(Reader* reader, Patch* patch);
+void Reader_Init_116bed0(Reader* reader, Patch* patch);
+void Reader_Init_116bdb0(Reader* reader, Patch* patch);
+void Reader_Init_116bb20(Reader* reader, Patch* patch);
+void Reader_Init_116c0c0(Reader* reader, Patch* patch);
+void Reader_Init_116c010(Reader* reader, Patch* patch);
 extern "C" void Reader_Init_116c170();
 
 // @ 0x01159710
@@ -2717,7 +2722,7 @@ void ReaderTable_Init2()
 // @ 0x01159810
 void ReaderTable_Init3()
 {
-    *(ReaderInitFn*)g_16e8088 = &Reader_Init_116c170;
+    *(ReaderInitFn*)g_16e8088 = (ReaderInitFn)&Reader_Init_116c170;
     *(unsigned*)g_16e80d0 = 0x28;
     *(ReaderInitFn*)g_16e808c = &Reader_Init_116c0c0;
     *(unsigned*)g_16e80d4 = 0x2c;
@@ -2728,16 +2733,16 @@ void ReaderTable_Init3()
 // @ 0x01159850
 int InstallDoInsertValue(void* fn)
 {
-    *(void**)g_15c3848 = fn;
+    *(void**)&g_pMemcpy = fn;
     return 0;
 }
 
 // ---------------------------------------------------------------------------
 // MPEG Layer III B decoder cluster (slice s0115b540)
 // ---------------------------------------------------------------------------
-extern "C" char g_14cb344[];       // slen1 table, 0x014cb344
-extern "C" char g_14cb354[];       // slen2 table, 0x014cb354
-extern "C" char g_14cb368[];       // Huffman group lengths, 0x014cb368
+extern "C" const signed char g_14cb344[];       // slen1 table, 0x014cb344
+extern "C" const signed char g_14cb354[];       // slen2 table, 0x014cb354
+extern "C" const unsigned char g_14cb368[];       // Huffman group lengths, 0x014cb368
 
 struct GrInfo_s0115b540 {          // 0x18 bytes, one per [channel][granule]
     u16 part2_3_length;            // +0x00
@@ -2766,9 +2771,11 @@ struct ScaleFac_s0115b540 {        // 0x7c bytes, one per channel
     u16 s[3][13];                  // +0x2e
 };
 
+struct BitReader { unsigned int GetBitsB(int n); };
+
 class MpegBitReaderB_s0115b540 {
 public:
-    u16 GetBitsB(int n);           // 0x01134a60
+    __forceinline u16 GetBitsB(int n) { return (u16)((BitReader*)this)->GetBitsB(n); }
 };
 
 class HELPER_CMpegLayer3B_s0115b540 : public MpegBitReaderB_s0115b540 {
@@ -2794,10 +2801,10 @@ public:
 
     u16 GetBitsZB(int n) { return n == 0 ? 0 : GetBitsB(n); }
     void LoadBitRegisterB();       // 0x0115b540
-    bool GetSideInfo(int gr);      // 0x0115b580
+    __declspec(noinline) bool GetSideInfo(int gr);      // 0x0115b580
     void GetScaleFactorsA(int ch, int gr, u8* out); // 0x0115bfd0
-    void GetScaleFactorsB(int ch, int gr);          // 0x0115c200
-    void GetScaleFactors(int ch, int gr);           // 0x0115b910
+    __declspec(noinline) void GetScaleFactorsB(int ch, int gr);          // 0x0115c200
+    __declspec(noinline) void GetScaleFactors(int ch, int gr);           // 0x0115b910
 };
 
 // @ 0x0115b540
@@ -3098,7 +3105,7 @@ void HELPER_CMpegLayer3B_s0115b540::GetScaleFactors(int ch, int gr)
 // ---------------------------------------------------------------------------
 // EALayer3 frame header parse (slice s0115a5b0)
 // ---------------------------------------------------------------------------
-struct EALayer3Header_s0115a5b0 {
+struct EALayer3FrameHdr {
     u32 mValue00;
     u32 mFlags;
     u32 mBitrate;
@@ -3115,7 +3122,7 @@ union SwappedHalf { int16_t value; uint8_t bytes[2]; };
 union SwappedWord { int32_t value; uint8_t bytes[4]; };
 
 // @ 0x0115b470
-u32 EALayer3Header_s0115a5b0::Parse(const u8* data)
+u32 EALayer3FrameHdr::Parse(const u8* data)
 {
     SwappedHalf first;
     first.bytes[0] = data[1];
@@ -3154,10 +3161,11 @@ u32 EALayer3Header_s0115a5b0::Parse(const u8* data)
 // ---------------------------------------------------------------------------
 // MPEG layer III B frame decoder (slice s0115c360)
 // ---------------------------------------------------------------------------
-extern "C" const int16_t g_14cb4e0[];
+struct SfBandIndex { short l[23]; unsigned char s[14]; };
+extern "C" const SfBandIndex g_14cb4e0[];
 extern "C" const float g_14cb460[32];
 extern "C" const uint8_t g_14cbcd0[];
-extern "C" const uint16_t g_sfbWidths[];
+extern "C" const uint16_t g_sampFreqTable_s01148050[];
 extern "C" const uint8_t g_14cbc30[];
 extern "C" const uint8_t g_14cbcb0[];
 void HELPER_SignFlip(float* buf);                     // 0x01146940
@@ -3185,23 +3193,41 @@ struct GrInfo_s0115c360 {
     char pad10[0x18 - 0x10];
 };
 
+struct CMpegLayer3Base_s01145d10 {
+    void Reorder(int gr, int ch, float* src, float* dst);
+    void Antialias(int gr, int ch, float* xr);
+};
+struct CMpegBase_s01148050 {
+    void PolySynth2(int ch, float* out, float* hist);
+    void ResetLoadedHistory();
+    int ParseHeaderImpl(unsigned int header);
+    void ResetBits();
+    int Close();
+};
+namespace rw { namespace audio { namespace core {
+class CMpegLayer3Base {
+public:
+    void Imdct36X4(int gr, int ch, float* xr);
+};
+} } }
+
 class HELPER_CMpegLayer3B_s0115c360 {
 public:
     void ComputePow43(int n, const int16_t* vals, float* out);  // 0x01143e70
-    int GetBitsB(int n);                                        // 0x01134a60
-    void FUN_01148cc0();                                        // 0x01148cc0
-    void ParseHeader(int b);                                    // 0x01148a40
-    void FUN_01148cb0();                                        // 0x01148cb0
-    void GetSideInfo(int which);                                // 0x0115b580
-    void GetScaleFactors(int ch, int gr);                       // 0x0115b910
-    void GetScaleFactorsB(int ch, int gr);                      // 0x0115c200
+    __forceinline unsigned int GetBitsB(int n) { return ((BitReader*)this)->GetBitsB(n); }
+    __forceinline void FUN_01148cc0() { ((CMpegBase_s01148050*)this)->Close(); }
+    __forceinline void ParseHeader(int b) { ((CMpegBase_s01148050*)this)->ParseHeaderImpl(b); }
+    __forceinline void FUN_01148cb0() { ((CMpegBase_s01148050*)this)->ResetBits(); }
+    __forceinline void GetSideInfo(int which) { ((HELPER_CMpegLayer3B_s0115b540*)this)->GetSideInfo(which); }
+    __forceinline void GetScaleFactors(int ch, int gr) { ((HELPER_CMpegLayer3B_s0115b540*)this)->GetScaleFactors(ch, gr); }
+    __forceinline void GetScaleFactorsB(int ch, int gr) { ((HELPER_CMpegLayer3B_s0115b540*)this)->GetScaleFactorsB(ch, gr); }
     void Dequantize(int ch, int gr, float* xr);                 // 0x01144020
     void Stereo(int gr, float* buf);                            // 0x011443b0
-    void Reorder(int ch, int gr, float* in, float* out);        // 0x01145d10
-    void Antialias(int ch, int gr, float* buf);                 // 0x01146200
-    void Imdct36X4(int ch, int gr, float* buf);                 // 0x011467f0
-    void FUN_01148a20();                                        // 0x01148a20
-    void PolySynth2(int ch, float* out, float* hist);           // 0x01148710
+    __forceinline void Reorder(int ch, int gr, float* in, float* out) { ((CMpegLayer3Base_s01145d10*)this)->Reorder(ch, gr, in, out); }
+    __forceinline void Antialias(int ch, int gr, float* buf) { ((CMpegLayer3Base_s01145d10*)this)->Antialias(ch, gr, buf); }
+    __forceinline void Imdct36X4(int ch, int gr, float* buf) { ((rw::audio::core::CMpegLayer3Base*)this)->Imdct36X4(ch, gr, buf); }
+    __forceinline void ResetLoadedHistory() { ((CMpegBase_s01148050*)this)->ResetLoadedHistory(); }
+    __forceinline void PolySynth2(int ch, float* out, float* hist) { ((CMpegBase_s01148050*)this)->PolySynth2(ch, out, hist); }
 
     u32 pad00;
     u32 m04;
@@ -3288,8 +3314,8 @@ void HELPER_CMpegLayer3B_s0115c360::HuffmanDecode(int gr, int ch, float* xr, int
         lim[1] = 576;
     } else {
         const int base = sfreq * 30;
-        lim[0] = g_14cb4e0[base + g->region0_count + 1];
-        lim[1] = g_14cb4e0[base + g->region0_count + g->region1_count + 2];
+        lim[0] = g_14cb4e0[0].l[base + g->region0_count + 1];
+        lim[1] = g_14cb4e0[0].l[base + g->region0_count + g->region1_count + 2];
     }
     lim[2] = g->big_values * 2;
     short s = 0;
@@ -3456,10 +3482,10 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
     unsigned char r2 = (unsigned char)((v >> 2) & 3);
     m44 = (unsigned char)(v & 3);
     m3e = (unsigned char)(r0 & 1);
-    unsigned char bVar4 = (unsigned char)(r0 != 3);
-    unsigned char isZero = (unsigned char)(r0 == 0);
     m43 = (unsigned char)r2;
     m16 = 3;
+    unsigned char bVar4 = (unsigned char)(r0 != 3);
+    unsigned char isZero = (unsigned char)(r0 == 0);
     m3b = bVar4;
     m3a = isZero;
     if (isZero) {
@@ -3467,10 +3493,10 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
     } else {
         unsigned char p = (unsigned char)(bVar4 * 3);
         m41 = (unsigned char)(p + r1);
-        sfreq = (unsigned char)((unsigned char)((bVar4 - 1) & 3) + r1);
+        sfreq = (unsigned char)((bVar4 ? 0 : 3) + r1);
     }
     m18 = (unsigned char)((r2 != 3) + 1);
-    u16 t = g_sfbWidths[m41];
+    u16 t = g_sampFreqTable_s01148050[m41];
     m08 = t;
     m04 = t;
     return 0;
@@ -3497,105 +3523,75 @@ int HELPER_CMpegLayer3B_s0115c360::InitFrame(void* data, int unused)
 int HELPER_CMpegLayer3B_s0115c360::DecodeFrame(int* chanOffsets)
 {
     mBase = mPtr;
-    unsigned hdr = GetBitsB(8);
-    SetGranuleInfo(hdr);
+    SetGranuleInfo(GetBitsB(8));
 
-    char small[12];
-    __declspec(align(16)) char a10[2304];
-    char a3610[4608];
-    char a2410[2304];
-    char a1b10[2304];
-    char a1210[2304];
-    char a910[2300];
-
-    char* buf[4];
-    int off[2];
-    buf[1] = a1210;
-    m150 = small;
-    buf[0] = a1b10;
-    off[0] = chanOffsets[0];
-    off[1] = chanOffsets[1];
-    buf[2] = a910;
-    int which = GetBitsB(1);
-    GetSideInfo(which);
-
+    __declspec(align(16)) float samples[3][576];
+    __declspec(align(16)) float stereoLeft[576];
+    __declspec(align(16)) float stereoRight[2][576];
+    __declspec(align(16)) float stereoRatio[576];
+    char regionState[12];
+    m150 = regionState;
+    float* bufs[3] = { samples[0], samples[1], samples[2] };
+    float* out[2] = { (float*)chanOffsets[0], (float*)chanOffsets[1] };
+    const int granule = GetBitsB(1);
+    GetSideInfo(granule);
     mGainTable = (const float*)m2ac;
-
-    unsigned ch = 0;
-    if (m18 != 0) {
-        GrInfo_s0115c360* g = &mGr[which];
-        do {
-            int endBit = (int)(mPtr - mBase) * 8 - mCount;
-            if (m3e == 1)
-                GetScaleFactors(ch, which);
-            else
-                GetScaleFactorsB(ch, which);
-            int cnt = (g->window_switching_flag == 0) + 2;
-            if (cnt != 0) {
-                const void** dst = (const void**)&mTrees[0];
-                for (int k = 0; k < cnt; k++)
-                    dst[k] = mTables[g->table_select[k] * 2];
-            }
-            g_15c0004[0].mBits = 6;
-            g_15c0004[0].mShift = 0x1a;
-            g_15c0004[1].mShift = 0x1c;
-            g_15c0004[0].mTable = g_14cbc30;
-            g_15c0004[1].mTable = g_14cbcb0;
-            g_15c0004[1].mBits = 4;
-            HuffmanDecode(ch, which, (float*)buf[ch], endBit);
-            Dequantize(ch, which, (float*)buf[ch]);
-            g = (GrInfo_s0115c360*)((char*)g + 0x30);
-            ch++;
-        } while (ch < m18);
+    for (unsigned ch = 0; ch < m18; ch++) {
+        const GrInfo_s0115c360* g = &mGr[ch * 2 + granule];
+        const int endBit = BitPos();
+        if (m3e == 1)
+            GetScaleFactors(ch, granule);
+        else
+            GetScaleFactorsB(ch, granule);
+        const int regions = g->window_switching_flag == 0 ? 3 : 2;
+        for (int k = 0; k < regions; k++)
+            mTrees[k] = (const int16_t*)mTables[g->table_select[k] * 2];
+        g_15c0004[0].mTable = g_14cbc30;
+        g_15c0004[0].mBits = 6;
+        g_15c0004[0].mShift = 0x1a;
+        g_15c0004[1].mTable = g_14cbcb0;
+        g_15c0004[1].mBits = 4;
+        g_15c0004[1].mShift = 0x1c;
+        HuffmanDecode(ch, granule, bufs[ch], endBit);
+        Dequantize(ch, granule, bufs[ch]);
     }
-
     if (m18 > 1) {
-        m2c8 = a2410;
-        m2cc = a10;
-        m2d0 = a3610;
-        Stereo(which, (float*)a1b10);
+        m2c8 = stereoRatio;
+        m2cc = stereoLeft;
+        m2d0 = stereoRight;
+        Stereo(granule, samples[0]);
     }
-
-    ch = 0;
-    if (m18 != 0) {
-        GrInfo_s0115c360* g = &mGr[which];
-        do {
-            if (g->window_switching_flag == 0 || g->block_type != 2) {
-                char* t = buf[ch];
-                buf[ch] = buf[2];
-                buf[2] = t;
-            } else {
-                Reorder(ch, which, (float*)buf[ch], (float*)buf[2]);
-            }
-            Antialias(ch, which, (float*)buf[2]);
-            FUN_01165fa0((float*)buf[2], (float*)buf[ch]);
-            m2c4 = m2c0;
-            Imdct36X4(ch, which, (float*)buf[ch]);
-            m4c = m48;
-            if (m34 != 0) {
-                FUN_01148a20();
-                m34 = 0;
-            }
-            HELPER_SignFlip((float*)buf[ch]);
-            HELPER_GatherHistories((float*)buf[ch], (float*)buf[2]);
-            int o = off[ch];
-            char* h = buf[2];
-            int cnt = 0x12;
-            do {
-                PolySynth2(ch, (float*)o, (float*)h);
-                h += 0x80;
-                o += 0x80;
-            } while (--cnt != 0);
-            g = (GrInfo_s0115c360*)((char*)g + 0x30);
-            off[ch] = o;
-            ch++;
-        } while (ch < m18);
+    for (unsigned ch = 0; ch < m18; ch++) {
+        const GrInfo_s0115c360* g = &mGr[ch * 2 + granule];
+        if (g->window_switching_flag == 0 || g->block_type != 2) {
+            float* swapped = bufs[ch];
+            bufs[ch] = bufs[2];
+            bufs[2] = swapped;
+        } else {
+            Reorder(ch, granule, bufs[ch], bufs[2]);
+        }
+        Antialias(ch, granule, bufs[2]);
+        FUN_01165fa0(bufs[2], bufs[ch]);
+        m2c4 = m2c0;
+        Imdct36X4(ch, granule, bufs[ch]);
+        m4c = m48;
+        if (m34 != 0) {
+            ResetLoadedHistory();
+            m34 = 0;
+        }
+        HELPER_SignFlip(bufs[ch]);
+        HELPER_GatherHistories(bufs[ch], bufs[2]);
+        float* history = bufs[2];
+        for (int i = 0; i < 0x12; i++) {
+            PolySynth2(ch, out[ch], history);
+            history += 32;
+            out[ch] += 32;
+        }
     }
-
-    unsigned rem = -mCount & 7;
-    if (rem != 0)
-        GetBitsB(8 - rem);
-    m10 = (int)(((mPtr - mBase) * 8 - mCount) >> 3);
+    const unsigned rest = -mCount & 7;
+    if (rest != 0)
+        GetBitsB(8 - rest);
+    m10 = (unsigned)BitPos() >> 3;
     return 0;
 }
 
@@ -3607,9 +3603,8 @@ extern unsigned char DAT_014dd46b[];
 extern unsigned char DAT_014dd4c0[];
 extern float DAT_014dd46c[];
 extern float DAT_014ce8ec;
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned bytes); // 0x011e0744
 
-struct D_s0115d180 {
+struct DelayBuffer_0113cbf0 {
     int  FUN_0115d180(int param_2, unsigned param_3);
     void FUN_0115d5c0(int param_2);
     void FUN_0115d610(int param_2, int param_3, int param_4);
@@ -3617,12 +3612,12 @@ struct D_s0115d180 {
     int  FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115d990(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115dc10(float* param_2, short* param_3, float* param_4);
-    void FUN_0114d9f0(void* dst, int param_2, int param_4);
-    void* FUN_0114da40(void* param_2, int param_3);
+    void CalcChannelPointers(rw::audio::core::ChannelPointers *dst, int param_2, int param_4) const;
+    float *WrapCursor(rw::audio::core::ChannelPointers const *param_2, int param_3) const;
 };
 
 // @ 0x0115d180
-int D_s0115d180::FUN_0115d180(int param_2, unsigned param_3)
+int DelayBuffer_0113cbf0::FUN_0115d180(int param_2, unsigned param_3)
 {
     int self = (int)this;
     unsigned uVar4 = 0;
@@ -3664,7 +3659,7 @@ int D_s0115d180::FUN_0115d180(int param_2, unsigned param_3)
             unsigned uVar6 = 0;
             if (*(char*)(self + 0x2e) != 0) {
                 do {
-                    FUN_011e0744(
+                    memcpy(
                         (void*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * uVar6 * 4),
                         (void*)(*(int*)(iVar5 + 4) +
                                 ((*(unsigned short*)(iVar5 + 0xe) * uVar6 -
@@ -3707,7 +3702,7 @@ int D_s0115d180::FUN_0115d180(int param_2, unsigned param_3)
                 unsigned uVar7 = 0;
                 if (*(char*)(self + 0x2e) != 0) {
                     do {
-                        FUN_011e0744(
+                        memcpy(
                             (void*)(*(int*)(param_2 + 4) +
                                     (*(unsigned short*)(param_2 + 0xe) * uVar7 + uVar4) * 4),
                             (void*)(*(int*)(iVar5 + 4) + *(unsigned short*)(iVar5 + 0xe) * uVar7 * 4),
@@ -3797,7 +3792,7 @@ extern "C" void __cdecl FUN_0115d500(int param_1, int param_2, float param_3, fl
 }
 
 // @ 0x0115d5c0
-void D_s0115d180::FUN_0115d5c0(int param_2)
+void DelayBuffer_0113cbf0::FUN_0115d5c0(int param_2)
 {
     int self = (int)this;
     if (param_2 != *(int*)(self + 0x28)) {
@@ -3819,7 +3814,7 @@ extern "C" int __fastcall FUN_0115d600(int param_1)
 }
 
 // @ 0x0115d610
-void D_s0115d180::FUN_0115d610(int param_2, int param_3, int param_4)
+void DelayBuffer_0113cbf0::FUN_0115d610(int param_2, int param_3, int param_4)
 {
     int self = (int)this;
     if (*(int*)(self + 0x24) < *(int*)(self + 0x14)) {
@@ -3871,7 +3866,7 @@ void D_s0115d180::FUN_0115d610(int param_2, int param_3, int param_4)
 }
 
 // @ 0x0115d730
-void* D_s0115d180::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
+void* DelayBuffer_0113cbf0::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
 {
     int* local_c = param_3 + 2;
     *local_c = 0;
@@ -3909,14 +3904,14 @@ void* D_s0115d180::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
                 if ((int)fit >= (int)limit) {
                     fit = limit;
                 }
-                void* src = FUN_0114da40(param_2, (int)limit);
+                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)limit);
                 int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
                 int first = (int)fit;
                 if ((int)fit >= avail) {
                     first = avail;
                 }
-                FUN_011e0744(dst, src, (unsigned)first * 4);
-                FUN_011e0744((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)((int)fit - first) * 4);
+                memcpy(dst, src, (unsigned)first * 4);
+                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)((int)fit - first) * 4);
             }
             dst = (void*)((int)dst + fit * 4);
             limit = limit + fit;
@@ -3927,14 +3922,14 @@ void* D_s0115d180::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
                 if ((int)end >= (int)start) {
                     tail = (int)start;
                 }
-                void* src = FUN_0114da40(param_2, (int)start);
+                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)start);
                 int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
                 int first = tail;
                 if (tail >= avail) {
                     first = avail;
                 }
-                FUN_011e0744(dst, src, (unsigned)first * 4);
-                FUN_011e0744((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)(tail - first) * 4);
+                memcpy(dst, src, (unsigned)first * 4);
+                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)(tail - first) * 4);
                 start = start - tail;
                 dst = (void*)((int)dst + tail * 4);
             }
@@ -3952,17 +3947,16 @@ struct ReadSpan_s0115d180 {
     int mPad;
     int mResult;
 };
-int D_s0115d180::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5)
+int DelayBuffer_0113cbf0::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5)
 {
     char* self = (char*)this;
     unsigned char header[16];
     ReadSpan_s0115d180 span[2];
-    FUN_0114d9f0(header, param_2, param_4);
-    unsigned n;
+    CalcChannelPointers((rw::audio::core::ChannelPointers *)header, param_2, param_4);
+    unsigned n = 1;
     span[0].mBegin = *(int*)(self + 0x28);
     span[0].mEnd = *(int*)(self + 0x10) + param_3 - 1;
     span[0].mResult = 0;
-    n = 1;
     if (*(unsigned char*)(self + 0x38) != 0) {
         span[1].mBegin = *(int*)(self + 0x2c);
         span[1].mEnd = *(int*)(self + 0x10) + ((param_3 < 0x80) ? param_3 : 0x80) - 1;
@@ -3979,7 +3973,7 @@ int D_s0115d180::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5
 }
 
 // @ 0x0115d990
-void D_s0115d180::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
+void DelayBuffer_0113cbf0::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
 {
     int self = (int)this;
     struct Desc {
@@ -4058,17 +4052,17 @@ void D_s0115d180::FUN_0115d990(int param_2, int param_3, int param_4, int param_
                         iVar2 = iVar2 + iVar3;
                         desc.p5 = desc.p5 + iVar1;
                     }
-                    FUN_0114d9f0(ptrs, row, 0);
+                    CalcChannelPointers((rw::audio::core::ChannelPointers *)ptrs, row, 0);
                     int src = desc.p4 + iVar2 * -4;
-                    void* dst = FUN_0114da40(ptrs, 0);
+                    void* dst = WrapCursor((const rw::audio::core::ChannelPointers *)ptrs, 0);
                     if (iVar2 < (ptrs[1] - ptrs[0]) >> 2) {
                         iVar3 = (ptrs[1] - (int)dst) >> 2;
                         iVar4 = iVar2;
                         if (iVar3 <= iVar2) {
                             iVar4 = iVar3;
                         }
-                        FUN_011e0744(dst, (void*)src, iVar4 * 4);
-                        FUN_011e0744((void*)ptrs[0], (void*)(iVar4 * 4 + src), (iVar2 - iVar4) * 4);
+                        memcpy(dst, (void*)src, iVar4 * 4);
+                        memcpy((void*)ptrs[0], (void*)(iVar4 * 4 + src), (iVar2 - iVar4) * 4);
                     }
                 } while (iVar2 < param_2);
             }
@@ -4098,7 +4092,7 @@ void D_s0115d180::FUN_0115d990(int param_2, int param_3, int param_4, int param_
 }
 
 // @ 0x0115dc10
-void D_s0115d180::FUN_0115dc10(float* param_2, short* param_3, float* param_4)
+void DelayBuffer_0113cbf0::FUN_0115dc10(float* param_2, short* param_3, float* param_4)
 {
     int iVar3 = *(int*)((int)this + 0x44);
     float fVar26 = 1.0f / (float)(int)*param_3;
@@ -4178,8 +4172,9 @@ void D_s0115d180::FUN_0115dc10(float* param_2, short* param_3, float* param_4)
 }
 
 // @ 0x0115ddd0
-extern "C" void __cdecl FUN_0115ddd0(__m64* param_1, int param_2)
+__declspec(noinline) void SwapWords(short* data, int param_2)
 {
+    __m64* param_1 = (__m64*)data;
     __m64* puVar1 = (__m64*)((int)param_1 + param_2 * 2);
     do {
         __m64 uVar2 = param_1[0];
@@ -4263,8 +4258,9 @@ private:
     unsigned char mReady;
 };
 
-extern void FftFinish(FftTable_s0115de20* table, float* data);      // 0x0115f190
-extern void FftButterfly(FftTable_s0115de20* table, float* data);   // 0x0115ffe0
+struct FftTable_s0115f190;
+extern void FftFinish(FftTable_s0115f190* table, float* data);      // 0x0115f190
+extern void FftButterfly(int* table, float* data);                 // 0x0115ffe0
 extern void SwapWords(short* data, int count);                      // 0x0115ddd0
 
 static int ReadStamp_s0115de20(const unsigned* stamp)
@@ -4316,7 +4312,7 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
         for (i = mPos0; i < end; ++i) {
             float* row = mIn[sel] + i * mInStride;
             memset(row + mBins, 0, (unsigned)(mBinsX2p2 - mBins) * 4);
-            FftFinish(mTable, row);
+            FftFinish((FftTable_s0115f190*)mTable, row);
             memcpy(mSpectrum + (mRowCount * mPhase + i) * mSpecStride,
                    row, (unsigned)mCopyFloats * 4);
         }
@@ -4374,7 +4370,7 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
     if (finishCount > 0) {
         int end = mPos2 + finishCount;
         for (i = mPos2; i < end; ++i)
-            FftButterfly(mTable, mAnalysis + i * mFftFrames);
+            FftButterfly((int*)mTable, mAnalysis + i * mFftFrames);
         mPos2 += finishCount;
     }
 
@@ -4481,7 +4477,7 @@ struct FftTable_s0115f190 {
 void ComplexFFTForward(FftTable_s0115f190* table, float* data);  // 0x0115e4c0
 
 // @ 0x0115f190
-void __cdecl FUN_0115f190(FftTable_s0115f190* table, float* data)
+__declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 {
     int log2n = table->log2n;
     const float* cosT = (const float*)((char*)table + table->cosOffset);
@@ -4520,7 +4516,7 @@ void __cdecl FUN_0115f190(FftTable_s0115f190* table, float* data)
 
 // @ 0x0115ffe0
 extern "C" void FUN_0115f2a0(void* ctx, float* buf);  // 0x0115f2a0
-void __cdecl FUN_0115ffe0(int* param_1, float* param_2)
+__declspec(noinline) void FftButterfly(int* param_1, float* param_2)
 {
     int size = 1 << (param_1[0] + 1);
     int half = size >> 1;
@@ -4553,3 +4549,30 @@ void __cdecl FUN_0115ffe0(int* param_1, float* param_2)
     FUN_0115f2a0(param_1, param_2);
 }
 
+// Globals this file owns
+const double kOneD = 1.0;   // 0x013f1688
+float DAT_014ce8ec = 0.015384615f;   // 0x014ce8ec
+u8 g_regionTop;   // 0x016eb6ff
+ProfilerLayout g_profiler;   // 0x016f1680
+extern "C" char g_16e808c[4] = {0};   // 0x016e808c
+extern "C" char g_16e8090[4] = {0};   // 0x016e8090
+extern "C" char g_16e8094[4] = {0};   // 0x016e8094
+extern "C" char g_16e8098[4] = {0};   // 0x016e8098
+extern "C" char g_16e809c[4] = {0};   // 0x016e809c
+extern "C" char g_16e80a0[4] = {0};   // 0x016e80a0
+extern "C" char g_16e80a4[4] = {0};   // 0x016e80a4
+extern "C" char g_16e80a8[4] = {0};   // 0x016e80a8
+extern "C" char g_16e80ac[4] = {0};   // 0x016e80ac
+extern "C" char g_16e80b0[4] = {0};   // 0x016e80b0
+extern "C" char g_16e80b4[16] = {0};   // 0x016e80b4
+extern "C" char g_16e80d4[4] = {0};   // 0x016e80d4
+extern "C" char g_16e80d8[4] = {0};   // 0x016e80d8
+extern "C" char g_16e80dc[4] = {0};   // 0x016e80dc
+extern "C" char g_16e80e0[4] = {0};   // 0x016e80e0
+extern "C" char g_16e80e4[4] = {0};   // 0x016e80e4
+extern "C" char g_16e80e8[4] = {0};   // 0x016e80e8
+extern "C" char g_16e80ec[4] = {0};   // 0x016e80ec
+extern "C" char g_16e80f0[4] = {0};   // 0x016e80f0
+extern "C" char g_16e80f4[4] = {0};   // 0x016e80f4
+extern "C" char g_16e80f8[4] = {0};   // 0x016e80f8
+extern "C" char g_16e80fc[16] = {0};   // 0x016e80fc

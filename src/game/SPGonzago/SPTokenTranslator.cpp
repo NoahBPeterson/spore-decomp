@@ -191,29 +191,21 @@ struct WString
 	wchar_t* mpCapacity;
 	WString& operator=(const WString& other);                     // 0x0057cb60
 };
-struct cString_s0104_9040
-{
-	uint32_t data[5];
-	cString_s0104_9040();                                                  // 0x006b5060
-	~cString_s0104_9040();                                                 // 0x006b5240
-	bool Load(uint32_t tableID, uint32_t instanceID, int flags);// 0x006b54b0
-	const wchar_t* GetText();                                   // 0x006b55c0
-};
 void operator delete(void* p);                                  // 0x00f47380
 struct cStringVector_s0104_9040
 {
-	cString_s0104_9040* mpBegin;                                           // +0x00
-	cString_s0104_9040* mpEnd;                                             // +0x04
-	cString_s0104_9040* mpCapacity;                                        // +0x08
+	SP::cString* mpBegin;                                           // +0x00
+	SP::cString* mpEnd;                                             // +0x04
+	SP::cString* mpCapacity;                                        // +0x08
 	uint32_t mField0C;                                          // +0x0c
 	uint32_t mField10;                                          // +0x10
 
 	cStringVector_s0104_9040() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 	~cStringVector_s0104_9040()
 	{
-		cString_s0104_9040* end = mpEnd;
-		for (cString_s0104_9040* p = mpBegin; p < end; ++p)
-			p->~cString_s0104_9040();
+		SP::cString* end = mpEnd;
+		for (SP::cString* p = mpBegin; p < end; ++p)
+			p->~cString();
 		if (mpBegin && ((int*)mpBegin)[-1] != 0)
 			operator delete(mpBegin);
 	}
@@ -230,11 +222,11 @@ struct cGameNounManager
 };
 struct cPlanetRecord_s0104_9040
 {
-	cGameNounManager* GetNounManager();                         // 0x00b8de30
+	unsigned int GetNounManager();                         // 0x00b8de30
 };
-struct cStarManager
+struct cStarManager_s00ba_8830
 {
-	void* GetEmpireByID(int id);                                // 0x00ba9370
+	int GetEmpireByID(unsigned int id);                                // 0x00ba9370
 };
 struct cCivData_s0104_9040
 {
@@ -249,20 +241,20 @@ struct cSPEditorSpeciesManager
 	cSpeciesProfile_s0104_9040* GetProfile(cKey3* key);                    // 0x004df550
 };
 namespace Simulator {
-class cCivTokenTranslator
+} class CommSingletonBase
 {
 public:
-	cCivTokenTranslator();                                      // 0x00b32470
-	virtual ~cCivTokenTranslator();                             // 0x00b32490
-	virtual void v04();                                         // slot 1
-	virtual void v08();                                         // slot 2
-	virtual void v0c();                                         // slot 3
-	virtual bool TranslateToken(const wchar_t* token, WString* out);   // slot 4
+	CommSingletonBase();                                      // 0x00b32470
+	virtual ~CommSingletonBase();                             // 0x00b32490
+	virtual void v04() = 0;                                         // slot 1
+	virtual void v08() = 0;                                         // slot 2
+	virtual void v0c() = 0;                                         // slot 3
+	virtual bool TranslateToken(const wchar_t* token, WString* out) = 0;   // slot 4
 	uint32_t mField04;                                          // +0x04
 	uint32_t mField08;                                          // +0x08
-};  // namespace Simulator
+}; namespace Simulator { using ::CommSingletonBase;  // namespace Simulator
 }
-class cSpaceTokenTranslator_s0104_9040 : public Simulator::cCivTokenTranslator
+class cSpaceTokenTranslator : public Simulator::CommSingletonBase
 {
 public:
 	virtual void v14();                                         // slot 5 (0x010829f0)
@@ -287,19 +279,20 @@ public:
 	cStringVector_s0104_9040 mTerraformingLevelString;                     // +0x60
 	cStringVector_s0104_9040 mAnimalTypeString;                            // +0x74
 	cStringVector_s0104_9040 mPlantTypeString;                             // +0x88
-	cString_s0104_9040 mMoneyFormatString;                                 // +0x9c
-	cString_s0104_9040 mUiSpaceName;                                       // +0xb0
+	SP::cString mMoneyFormatString;                                 // +0x9c
+	SP::cString mUiSpaceName;                                       // +0xb0
 
-	cSpaceTokenTranslator_s0104_9040();                                    // 0x0104a020
-	virtual ~cSpaceTokenTranslator_s0104_9040();                           // 0x0104a210
+	cSpaceTokenTranslator();                                    // 0x0104a020
+	virtual ~cSpaceTokenTranslator();                           // 0x0104a210
 
 	const wchar_t* FUN_01049f50(int index);                     // 0x01049f50
 	void FUN_01049f90(WString* out);                            // 0x01049f90
 };
+
 // ---- items of slice s01049040 end
 
 // @ 0x01049f90
-void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
+void cSpaceTokenTranslator::FUN_01049f90(WString* out)
 {
 	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
@@ -308,8 +301,8 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 		{
 			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
 			{
-				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((cStarManager*)SP::StarManager())->GetEmpireByID(
-				                    (int)((SP::cGameNounManager*)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager())->GetAvatar());
+				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(
+				                    (unsigned int)((SP::cGameNounManager*)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager())->GetAvatar());
 				if (civ)
 					*out = *civ->GetCities();
 			}
@@ -336,43 +329,6 @@ extern const uint32_t kAnimalTypeStringIds[4];         // 0x015b8700
 extern const uint32_t kPlantTypeStringIds[3];          // 0x015b8710
 extern "C" const uint32_t kMoneyFormatInstanceId;      // 0x015b871c
 extern "C" const uint32_t kUiSpaceNameInstanceId;      // 0x015b8720
-
-// slice s01049040 spelling of the token translator: the plain class name is required by
-// 0x0104a020's mangled symbol (??0cSpaceTokenTranslator@@QAE@XZ).
-class cSpaceTokenTranslator : public Simulator::cCivTokenTranslator
-{
-public:
-	virtual void v14();                                         // slot 5 (0x010829f0)
-
-	void* mpPlanet;                                             // +0x0c
-	void* mpStar;                                               // +0x10
-	void* mpItem;                                               // +0x14
-	void* mpMission;                                            // +0x18
-	void* mpEmpire;                                             // +0x1c
-	void* mpEmpire2;                                            // +0x20
-	void* mpSpeciesProfile;                                     // +0x24
-	void* mpBuilding;                                           // +0x28
-	void* mpVehicle;                                            // +0x2c
-	void* mpUFO;                                                // +0x30
-	void* mpGenericName;                                        // +0x34
-	int mCount;                                                 // +0x38
-	int mField3C;                                               // +0x3c
-	float mField40;                                             // +0x40
-	uint32_t mField44;                                          // +0x44
-	int mField48;                                               // +0x48
-	cStringVector_s0104_9040 mTechLevelString;                             // +0x4c
-	cStringVector_s0104_9040 mTerraformingLevelString;                     // +0x60
-	cStringVector_s0104_9040 mAnimalTypeString;                            // +0x74
-	cStringVector_s0104_9040 mPlantTypeString;                             // +0x88
-	cString_s0104_9040 mMoneyFormatString;                                 // +0x9c
-	cString_s0104_9040 mUiSpaceName;                                       // +0xb0
-
-	cSpaceTokenTranslator();                                    // 0x0104a020
-	virtual ~cSpaceTokenTranslator();                           // 0x0104a210
-
-	const wchar_t* FUN_01049f50(int index);                     // 0x01049f50
-	void FUN_01049f90(WString* out);                            // 0x01049f90
-};
 
 // @ 0x0104a020
 cSpaceTokenTranslator::cSpaceTokenTranslator()
@@ -402,7 +358,7 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 }
 
 // @ 0x0104a210
-cSpaceTokenTranslator_s0104_9040::~cSpaceTokenTranslator_s0104_9040()
+cSpaceTokenTranslator::~cSpaceTokenTranslator()
 {
 }
 
@@ -852,7 +808,7 @@ bool cSpaceTokenTranslator_s0104_a320::TranslateToken(const wchar_t* token, cStr
             const wchar_t* head = L"Unlocks:";
             cString local;
             local.assign(cellText(nameString(SPIDFromName("SpaceGame", 0x65b76efu, head), head)));
-            out->assign(local.c_str());
+            out->assign(((SP::cString*)&local)->c_str());
             for (int i = 0; i < list.size(); i++) {
                 cString name;
                 SP::GetPropertyAsText((SP::cPropertyList const*)(list.at(i).mpLocalString), 0x3068d95du, (SP::cString*)&name);
@@ -878,7 +834,7 @@ bool cSpaceTokenTranslator_s0104_a320::TranslateToken(const wchar_t* token, cStr
         return true;
     }
     case 0xff5da022u:
-        ((cSpaceTokenTranslator_s0104_9040*)this)->FUN_01049f90((WString*)out);
+        ((cSpaceTokenTranslator*)this)->FUN_01049f90((WString*)out);
         return true;
 
     default:

@@ -245,10 +245,10 @@ struct CompactObj {
     virtual void* k2c();                    // +0x2c
     char mTail[0x18];                       // total 0x1c
 };
-struct cSpatialObject_s00c9_afb0 {
+struct SpatialObjS_s00b308f0 {
     virtual void s00();
-    cSpatialObject_s00c9_afb0();                                   // 0x00c89630
-    ~cSpatialObject_s00c9_afb0();                                  // 0x00c8a420
+    SpatialObjS_s00b308f0();                                   // 0x00c89630
+    ~SpatialObjS_s00b308f0();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
@@ -266,7 +266,7 @@ struct cSpatialObject_s00c9_afb0 {
     char      mPad0a8[0x10];                            // +0x0a8
     CompactObj mSub;                                    // +0x0b8 (abs +0x0ec)
 };
-__declspec(noinline) cSpatialObject_s00c9_afb0::~cSpatialObject_s00c9_afb0()
+__declspec(noinline) SpatialObjS_s00b308f0::~SpatialObjS_s00b308f0()
 {
     FUN_00c8a420(this);
 }
@@ -289,7 +289,7 @@ struct RefPtr {
     RefPtr() : p(0) {}
     ~RefPtr() { if (p) ((RefCounted*)p)->Release(); }
 };
-struct cTribeFoodMat : cGameData_s00c9_afb0, cSpatialObject_s00c9_afb0 {
+struct cTribeFoodMat : cGameData_s00c9_afb0, SpatialObjS_s00b308f0 {
     cTribeFoodMat();                                    // 0x00c9ba80
     virtual ~cTribeFoodMat();                           // 0x00c9bda0 (scalar deleting)
     void SetOwner(void* owner);                         // 0x00c9bb80
@@ -305,7 +305,7 @@ struct cGonzagoTimer_s00c9_afb0 {
     ~cGonzagoTimer_s00c9_afb0();                                   // 0x00b638b0
     char mData[0x10];
 };
-struct cTribeHut_s00c9_afb0 : cGameData_s00c9_afb0, cSpatialObject_s00c9_afb0, cInteractionTarget_s00c9_afb0, cCombatant_s00c9_afb0 {
+struct cTribeHut_s00c9_afb0 : cGameData_s00c9_afb0, SpatialObjS_s00b308f0, cInteractionTarget_s00c9_afb0, cCombatant_s00c9_afb0 {
     cTribeHut_s00c9_afb0();                                        // 0x00c9bf90
     virtual ~cTribeHut_s00c9_afb0();                               // 0x00c9c120
     void* Cast(int type);                               // 0x00c9bdf0
@@ -363,11 +363,10 @@ virtual void d18();
 virtual void d1c();
     virtual void* GetStream();                                   // +0x20
 };
-struct cVarListSerializer_s00c9_afb0 {
-    cVarListSerializer_s00c9_afb0(void* owner, void* props, int id);        // 0x00692f90
-    char mData[0xa14];
-};
-void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
+namespace EA { namespace IO {
+class IStream;
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);  // 0x0093aa70
+} }
 namespace SP {
 class cTribe_s00c9_afb0 { public:
     static uint32_t SetupHotSpot(const Vector3& dir, int force = 0);  // 0x00c9afb0 (SP::cTribe::SetupHotSpot)
@@ -420,7 +419,7 @@ void cTribeFoodMat::SetOwner(void* owner)
 
 static inline void WriteUint32Value(void* stream, uint32_t value)
 {
-    WriteUint32(stream, &value, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &value, 1, 0);
 }
 
 // @ 0x00c9bc00
@@ -432,8 +431,8 @@ bool cTribeFoodMat::Write(void* io)
         ok = true;
     else
         ok = false;
-    cVarListSerializer_s00c9_afb0 ser(this, &g_TribeFoodProps, 0x1a80d26);
-    bool result = ok && ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_TribeFoodProps, 0x1a80d26);
+    bool result = ok && ser.Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
     return result;
 }
 
@@ -452,7 +451,7 @@ cTribeFoodMat::~cTribeFoodMat()
 // Retail hut interface offsets are 0x000, 0x034, 0x108 and 0x120.
 struct TribeHutInterfaceView {
     cGameData_s00c9_afb0 mGameData;
-    cSpatialObject_s00c9_afb0 mSpatialObject;
+    SpatialObjS_s00b308f0 mSpatialObject;
     cInteractionTarget_s00c9_afb0 mInteractionTarget;
     cCombatant_s00c9_afb0 mCombatant;
 };

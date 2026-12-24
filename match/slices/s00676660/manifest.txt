@@ -21,3 +21,4 @@ slices/s00676660/s00676660.cpp  ?ParsePropFiles@Controller@@QAEDXZ  00676a20  /O
 slices/s00676660/s00676660.cpp  ?FUN_00676F60@Controller@@QAEXPAH@Z  00676f60  /O2 /MD /Gy /TP
 slices/s00676660/s00676660.cpp  ?FUN_00676660@Controller@@QAEPAURec@@I@Z  00676660  /O2 /MD /Gy /TP
 slices/s00676660/s00676660.cpp  ?FUN_00677530@UIHost@@QAEXPAULayoutWindow@@PAUResKey@@@Z  00677530  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00676660/s00676660.cpp  ?FUN_00676810@Controller@@QAEDPAUStream@@@Z  00676810  /O2 /MD /Gy /TP

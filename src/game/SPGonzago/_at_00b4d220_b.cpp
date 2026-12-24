@@ -15,6 +15,12 @@ static inline void st8 (char* b, u32 off, u8 v) { *(u8*)(b + off) = v; }
 static inline float ldf(char* b, u32 off) { return *(float*)(b + off); }
 static inline void stf (char* b, u32 off, float v) { *(float*)(b + off) = v; }
 
+class hkEntity_s0108_4cf0;
+enum hkEntityActivation_s0108_4cf0 {};
+class hkWorld_s0108_4cf0 {
+public:
+    void updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* entity, hkEntityActivation_s0108_4cf0 activation, unsigned char rebuild);  // 0x01084fa0
+};
 struct HkObj {
     void  aef7e0(const float* v);                            // 0x00aef7e0
     float* aef400();                                         // 0x00aef400
@@ -44,7 +50,6 @@ struct HkObj {
     void  hkAddProperty(u32 a, PropertyValue v);             // 0x010825a0
     void  hkPhantomCtor(const void* shape, const void* xform, u32 a); // 0x0108c750
     void  hkAddOverlapping(char* c);                         // 0x0108c620
-    i32   hk104fa0(int a, int b, int c);                     // 0x01084fa0
 };
 
 typedef float* (HkObj::*PMemGetVec)();                        // vt+0x2c / vt+0x68 return a vec3
@@ -95,7 +100,7 @@ extern "C" void __cdecl FUN_00b4d8e0(char* self, char* obj) throw(...)
         v = ((TagFn)(*(void***)self)[0xb8 / 4])(self, 0x116dd1bu) ? 2 : 4;
     if (ld32(obj, 8) != 0) {
         *(volatile u32*)(obj + 0x38) = (u32)v;
-        ((HkObj*)ld32(obj, 8))->hk104fa0((int)(size_t)obj, 0, 1);
+        ((hkWorld_s0108_4cf0*)ld32(obj, 8))->updateCollisionFilterOnEntity((hkEntity_s0108_4cf0*)obj, (hkEntityActivation_s0108_4cf0)0, 1);
     }
 }
 

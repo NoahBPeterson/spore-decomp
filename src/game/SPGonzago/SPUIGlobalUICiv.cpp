@@ -3319,26 +3319,30 @@ void __stdcall FlashCivCommButton(int unused1, void* window, int unused3)
     }
 }
 
+extern "C" int g_15a4880;
+struct cCivRefTable_s00e0_4aa0 { void SetField0C(void* civ); };   // 0x00cfe780
+extern cCivRefTable_s00e0_4aa0* g_169d3c8;
+struct cCivMoney_s00e0_4aa0 { void FUN_00bf6fa0(int flag); };       // 0x00bf6fa0
 // @ 0x00e04aa0
 void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
 {
-    void* civ = ((void* (__thiscall*)(void*))0x00b25fb0)(SP::NounManager());
+    cCivMoney_s00e0_4aa0* civ = (cCivMoney_s00e0_4aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
     if (civ == 0)
         return;
 
-    ((void (__thiscall*)(void*, int))0x00bf6fa0)(civ, 0);
-    int id = GameTime();
-    if (id == *(int*)0x015a4880)
-        return;
+    civ->FUN_00bf6fa0(0);
+    const int money = GameTime();
+    if (money != g_15a4880)
+    {
+        g_15a4880 = money;
+        void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(0xabcd1001));
+        g_169d3c8->SetField0C(civ);
 
-    void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(0xabcd1001));
-    *(int*)0x015a4880 = id;
-    ((void (__thiscall*)(void*, void*))0x00cfe780)(*(void**)0x0169d3c8, civ);
-
-    cString text;
-    text.Load(0xc0152a6d, 0x65f79f0, 0);
-    SPUIHelpers_SetTooltipText(w, text.c_str(), -1, 1);
-    WRefresh(w);
+        cString text;
+        text.Load(0xc0152a6d, 0x65f79f0, 0);
+        SPUIHelpers_SetTooltipText(w, text.c_str(), -1, 1);
+        WRefresh(w);
+    }
 }
 
 // @ 0x00e04b40
@@ -3632,6 +3636,13 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
     ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
 }
 
+struct PartVector_s00e0_53c0 : SimpleVectorU32 {
+    uint32_t mAllocator[2];   // +0x0c
+    PartVector_s00e0_53c0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PartVector_s00e0_53c0() { if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
 // @ 0x00e053c0
 int32_t GetSuperweaponKind(uint32_t nButtonId)
 {
@@ -3646,30 +3657,24 @@ int32_t GetSuperweaponKind(uint32_t nButtonId)
         case 2: nKind = 5; break;
         }
     } else {
-        SimpleVectorU32 models = {0, 0, 0};
+        PartVector_s00e0_53c0 models;
         cTerrainEditor* pTerrain = ((cTerrainEditor*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
         if (pTerrain) {
             FUN_00555e80(pTerrain->mnModel0, &models);
             FUN_00555e80(pTerrain->mnModel1, &models);
             FUN_00555e80(pTerrain->mnModel2, &models);
         }
-        uint32_t nCount = (uint32_t)(models.mpEnd - models.mpBegin);
+        uint32_t nCount = models.size();
         for (uint32_t i = 0; i < nCount; ++i) {
             int32_t nModelKind = pPlayer->GetRwTypeKind(models.mpBegin[i]);
-            bool bMatch;
             switch (nModelKind) {
-            case 0: case 6: case 11: bMatch = (nButtonId == 0x5a55b20); break;
-            case 1: case 4: case 7: bMatch = (nButtonId == 0x5a55b30); break;
-            case 3: case 9: case 10: bMatch = (nButtonId == 0x5a55b10); break;
-            default: bMatch = false; break;
+            case 3: case 9: case 10: if (nButtonId == 0x5a55b10) nKind = nModelKind; break;
+            case 0: case 6: case 11: if (nButtonId == 0x5a55b20) nKind = nModelKind; break;
+            case 1: case 4: case 7: if (nButtonId == 0x5a55b30) nKind = nModelKind; break;
             }
-            if (bMatch) {
-                nKind = nModelKind;
-                if (nKind != -1)
-                    break;
-            }
+            if (nKind != -1)
+                break;
         }
-        FreeSimpleVector(&models);
     }
     return nKind;
 }

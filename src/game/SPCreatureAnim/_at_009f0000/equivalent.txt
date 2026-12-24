@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPCreatureAnim/_at_009f0000.cpp  ?animLayoutResetOne@@YAXPAUAnimLayout@@0@Z  009fa7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  _fn_009fa170  009fa170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

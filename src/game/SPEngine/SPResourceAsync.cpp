@@ -11,10 +11,14 @@
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
+#include "eastl/map.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // unnamed retail callees and globals (address in the comment)
 void operator delete[](void*);              // 0x00f47380 (EA::Allocator deallocate)
-extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
+extern void __cdecl FUN_006ae090(void*);            // 0x006ae090 callback thunk
 extern void* vtbl_14093bc;
 extern void* vtbl_13effb8;
 extern void* vtbl_13eb938;
@@ -26,16 +30,13 @@ void* operator new[](size_t size, const char* name, int flags, unsigned debugFla
 
 // ---- items of slice s006ad5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete[](void*);              // 0x00f47380
-extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
+extern void __cdecl FUN_006ae090(void*);            // 0x006ae090 callback thunk
 struct Releasable { virtual void s0(); virtual void Release(); };
-struct ObjX {
-    void fn();             // FUN_006926b0
-};
 struct IfaceX {
     virtual void slot0();
 };
 struct Self {
-    ObjX* mC;              // +0xc
+    SP::cJob* mC;              // +0xc
     bool Get(void** out);
 };
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
@@ -68,24 +69,19 @@ void* operator new[](size_t size, const char* name, int flags, unsigned debugFla
 extern void* vtbl_14094d0;
 extern void* vtbl_14094cc;
 struct XRBTree { void DoNukeSubtree(void* n); };
-struct Mutex2 : EA::Thread::Mutex {   // Lock is the stand-in; Unlock is the real EA::Thread::Mutex::Unlock
-    void Lock(void* name);     // 0x9221b0
-};
 // the 0x006aebd0 object: two bases (vtables 0x13eb938 / 0x13ef094 restored on exit), the mutex at +0x10 and the
 // tree at +0x40, nuked from its root at +0x4c
-struct RCacheB0 { virtual void Slot0(); ~RCacheB0() {} };
-struct RCacheB1 { virtual void Slot0(); ~RCacheB1() {} };
-struct RCacheMutex { char mData[0x30]; ~RCacheMutex(); };   // 0x922130
+struct RCacheB0 { virtual void Slot0() = 0; ~RCacheB0() {} };
+struct RCacheB1 { virtual void Slot0() = 0; ~RCacheB1() {} };
 struct RCacheTree {
     void* mAnchor[3];
     void* mpRoot;          // +0x0c
     void* mRest[2];
-    void DoNukeSubtree(void* n);
-    ~RCacheTree() { DoNukeSubtree(mpRoot); }
+    ~RCacheTree() { ((RBTree*)this)->DoNukeSubtree((RBNode*)mpRoot); }
 };
 struct RCacheObj_6aebd0 : RCacheB0, RCacheB1 {
     char pad08[8];
-    RCacheMutex mMutex;    // +0x10
+    EA::Thread::Mutex mMutex;    // +0x10
     RCacheTree  mTree;     // +0x40
     ~RCacheObj_6aebd0();
 };
@@ -123,15 +119,12 @@ static inline bool KeyLess3(unsigned a0, unsigned a1, unsigned a2,
 }
 extern "C" bool  F_6aec50(SP::cJob&, void*);                       // 0x6aec50 continuation
 RBNode* RBTreeIncrement(RBNode*);                                  // 0x921580 eastl::RBTreeIncrement
-extern "C" void  F_9216a0(void*, void*, void*, int);               // 0x9216a0 RBTreeInsert
 extern void*     __fastcall F_6ae660(void* self, int, void*);      // 0x6ae660 allocate node
+extern void*     __fastcall F_93bca0(void* self, int, void*, void*); // 0x93bca0 ctor
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);   // 0x9216a0
 extern void      __fastcall F_6ae700(void* self, int, void*, void*, void*, int); // 0x6ae700 hint insert
 extern void      __fastcall F_6ae770(void* self, int, void*, void*, int);        // 0x6ae770 lower bound
-extern void      __fastcall F_6ae2a0(void* self, int, void*);      // 0x6ae2a0 AutoRefCount operator=
 extern void*     __fastcall F_8dc5e0(void* self, int);             // 0x8dc5e0 PFRecordRead::GetBuffer
-extern void*     __fastcall F_93bca0(void* self, int, void*, void*); // 0x93bca0 ctor
-extern void*     __fastcall F_93c270(void* self, int, void*, void*, const char*); // 0x93c270 ctor
-extern void      __fastcall F_93bb40(void* self, int, int, float); // 0x93bb40 SetOption
 extern void*     __fastcall F_c7f560(void* self, int, void*, void*); // 0xc7f560 lower_bound
 extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 Resource::Async ctor
 // ---- items of slice s006ae940 end
@@ -151,9 +144,9 @@ struct IObj {
 };
 
 // @ 0x006ae090
-void __cdecl FUN_006ae090(IObj* p)
+void __cdecl FUN_006ae090(void* p)
 {
-    p->Slot1();
+    ((IObj*)p)->Slot1();
 }
 
 // @ 0x006ae0d0
@@ -182,8 +175,8 @@ void __fastcall FUN_006ae110(void** p)
         q->Release();
 }
 
-struct Base_6ae210_0 { virtual void v0(); ~Base_6ae210_0() {} };
-struct Base_6ae210_1 { virtual void v1(); ~Base_6ae210_1() {} };
+struct Base_6ae210_0 { virtual void v0() = 0; ~Base_6ae210_0() {} };
+struct Base_6ae210_1 { virtual void v1() = 0; ~Base_6ae210_1() {} };
 struct IRefRel_6ae120 { virtual void v0(); virtual void v1(); virtual void Release(); };
 struct RefPtr_6ae120 {
     IRefRel_6ae120* p;
@@ -201,7 +194,7 @@ Holder_6ae120::~Holder_6ae120()
 {
 }
 
-struct Base_6ae190 { virtual void v0(); ~Base_6ae190() {} };
+struct Base_6ae190 { virtual void v0() = 0; ~Base_6ae190() {} };
 struct __declspec(novtable) Holder_6ae190 : Base_6ae190 {
     void* m4;
     RefPtr_6ae120 m8;
@@ -262,12 +255,12 @@ struct AsyncRefCount_006ae2a0 {
     }
 };
 struct AsyncReq_006ae2a0 : AsyncReqBase_006ae2a0, AsyncRefCount_006ae2a0 {};
-struct IntrusivePtr_006ae2a0 {
+struct SharedRef {
     AsyncReq_006ae2a0* mpObj;
-    IntrusivePtr_006ae2a0& Assign(AsyncReq_006ae2a0* p);
+    SharedRef& Assign(AsyncReq_006ae2a0* p);
 };
 // @ 0x006ae2a0
-IntrusivePtr_006ae2a0& IntrusivePtr_006ae2a0::Assign(AsyncReq_006ae2a0* p)
+SharedRef& SharedRef::Assign(AsyncReq_006ae2a0* p)
 {
     AsyncReq_006ae2a0* old = mpObj;
     if (p == old)
@@ -311,10 +304,10 @@ void FUN_006ae3f0()
 
 // @ 0x006ae4c0
 bool Self::Get(void** out)
-{    ObjX* p = *(ObjX**)((char*)this + 0xc);
+{    SP::cJob* p = *(SP::cJob**)((char*)this + 0xc);
     IfaceX* q;
     if (p) {
-        p->fn();
+        p->Wait();
         q = *(IfaceX**)(*(int*)((char*)this + 0xc) + 0x20);
         if (q)
             q->slot0();
@@ -328,9 +321,9 @@ bool Self::Get(void** out)
 
 // Construction view of the async resource request (0x006ae510): the request base, then the atomic refcount base
 // (count zeroed by an interlocked exchange), each with an unwind state; the job ref member adds a reference.
-struct AsyncReqBase_6ae510 { virtual void v0(); ~AsyncReqBase_6ae510() { (void)this; } };
+struct AsyncReqBase_6ae510 { virtual void v0() = 0; ~AsyncReqBase_6ae510() { (void)this; } };
 struct AsyncRefCount_6ae510 {
-    virtual void r0();
+    virtual void r0() = 0;
     volatile long mRefCount;                 // +0x08
     AsyncRefCount_6ae510() { volatile long* r = &mRefCount; _InterlockedExchange(r, 0); }
     ~AsyncRefCount_6ae510() { (void)this; }
@@ -342,7 +335,7 @@ struct AsyncJobRef_6ae510 {
 struct AsyncReqView_6ae510 : AsyncReqBase_6ae510, AsyncRefCount_6ae510 {
     AsyncJobRef_6ae510 mJob;                 // +0x0c
     AsyncReqView_6ae510(const AsyncJobRef_6ae510& job);
-    virtual void v0();
+    virtual void v0() = 0;
 };
 
 // @ 0x006ae510
@@ -351,7 +344,7 @@ AsyncReqView_6ae510::AsyncReqView_6ae510(const AsyncJobRef_6ae510& job)
 {
 }
 
-void RBTreeErase(RBNode* node, RBNode** anchor); // 0x00921880
+namespace eastl { void RBTreeErase(rbtree_node_base* node, rbtree_node_base* anchor); }   // 0x00921880
 
 // @ 0x006ae590
 RBIterator RBTree::Erase(RBIterator position)
@@ -359,7 +352,7 @@ RBIterator RBTree::Erase(RBIterator position)
     --size;
     RBNode* node = position.mpNode;
     position.mpNode = static_cast<RBNode*>(RBTreeIncrement(node));
-    RBTreeErase(node, anchor);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)anchor);
     if (node->mgr)
         node->mgr->Release();
     if (node >= poolBegin && node < poolEnd) {
@@ -471,7 +464,7 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
         KeyLess3(key->k0, key->k1, key->k2, next->k0, next->k1, next->k2)) {
         if (hint->pLeft != 0) {
             AsyncNode* n = (AsyncNode*)F_6ae660(tree, 0, key);
-            F_9216a0(n, next, &tree->mpRoot, 0);
+            RBTreeInsert_009216a0(n, next, &tree->mpRoot, 0);
             tree->mCount = tree->mCount + 1;
             *out = n;
             return out;
@@ -488,8 +481,8 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
 // cAsyncResourceManager::cAsyncResourceManager(): the retail build inlines the two base-class vptr stores and
 // emits the member ctors (Mutex, eastl::fixed_map) with an EH frame that unwinds the constructed members.
 struct CtorBase1 {                                   // EA::COM::IUnknown32 / EA::ResourceMan::IAsync
-    virtual void slot_0();
-    virtual void slot_1();
+    virtual void slot_0() = 0;
+    virtual void slot_1() = 0;
     virtual ~CtorBase1();
     CtorBase1() {}
 };
@@ -499,63 +492,67 @@ struct CtorBase2 {                                   // EA::RefCountTemplate<EA:
     int mPad;                                        // +0xc
     CtorBase2() { volatile long* rc = (volatile long*)&mRefCount; _InterlockedExchange(rc, 0); }
 };
-struct CtorMutex {
-    __int64 mAlign;
-    CtorMutex(const void* params = 0, bool b = true);  // 0x9222a0 EA::Thread::Mutex::Mutex
-    ~CtorMutex();                                      // 0x922130 EA::Thread::Mutex::~Mutex
-    unsigned int mData[0x28 / 4];
-};
 struct CtorMap {
     CtorMap();                                         // 0x6aea30 eastl::fixed_map ctor
     ~CtorMap();
     unsigned int mData[0x84c / 4];
 };
-struct CtorResMgr : CtorBase1, CtorBase2 {
-    CtorMutex mMutex;                                  // +0x10
+struct AsyncResourceManager : CtorBase1, CtorBase2 {
+    EA::Thread::Mutex mMutex;                                  // +0x10
     CtorMap mMap;                                      // +0x40
-    CtorResMgr();
+    AsyncResourceManager();
 };
 
 // @ 0x006aedc0
-CtorResMgr::CtorResMgr()
+AsyncResourceManager::AsyncResourceManager()
 {
 }
+
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace EA { namespace IO {
+class MemoryStreamOps {
+public:
+    MemoryStreamOps(void* pData, void* nSize, int unused);             // 0x0093c270
+    void SetResize(int option, float value);                           // 0x0093bb40
+};
+} }
 
 // 006aee60  build the memory stream for a finished async request
 // @ 0x006aee60
 char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
 {
-    void* local = 0;                                  // AutoRef<> the shared buffer object
+    SharedRef local;                                  // AutoRef<> the shared buffer object
+    local.mpObj = 0;
     void* data  = *(void**)((char*)self + 0x10);
     void* obj   = *(void**)((char*)data + 8);         // AsyncData::mpObject
     obj = ((void*(__fastcall*)(void*, int))(*(void***)obj)[6])(obj, 0);   // object payload
     void* arg = ((void*(__fastcall*)(void*, int))(*(void***)obj)[7])(obj, 0);
     unsigned type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
     if (type == 0x347223d2u)
-        F_6ae2a0(&local, 0, *(void**)((char*)obj + 4));
-    if (local == 0) {
+        local.Assign((AsyncReq_006ae2a0*)*(void**)((char*)obj + 4));
+    if (local.mpObj == 0) {
         type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
         if (type == 0x12e4a891u) {
             void* b = F_8dc5e0((char*)obj - 0x20, 0);
-            F_6ae2a0(&local, 0, b);
+            local.Assign((AsyncReq_006ae2a0*)b);
         }
-        if (local == 0) {
+        if (local.mpObj == 0) {
             if (((unsigned(__fastcall*)(void*, int))(*(void***)obj)[5])(obj, 0) == 0) {
                 void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/AsyncRequest/SharedPointer", 0, 0, 0, 0);
                 void* made = mem ? F_93bca0(mem, 0, arg, (void*)"App/AsyncRequest/SharedPointer") : 0;
-                F_6ae2a0(&local, 0, made);
+                local.Assign((AsyncReq_006ae2a0*)made);
                 if (arg != 0) {
-                    void* p = *(void**)((char*)local + 0x10);
+                    void* p = *(void**)((char*)local.mpObj + 0x10);
                     if (((void*(__fastcall*)(void*, int, void*, void*))
                              (*(void***)obj)[12])(obj, 0, p, arg) != arg)
-                        F_6ae2a0(&local, 0, 0);
+                        local.Assign(0);
                 }
             }
         }
     }
-    if (local != 0) {
+    if (local.mpObj != 0) {
         void* mem2 = operator new[](0x24, "App/AsyncRequest/MemoryStream", 0, 0, 0, 0);
-        void* s = mem2 ? F_93c270(mem2, 0, local, arg, "App/SimpleAsync/StreamToMemory") : 0;
+        void* s = mem2 ? new (mem2) EA::IO::MemoryStreamOps(local.mpObj, arg, (int)"App/SimpleAsync/StreamToMemory") : 0;
         void* d = *(void**)((char*)self + 0x10);
         void* old = *(void**)((char*)d + 0x0c);       // AsyncData::mpStream
         if (s != old) {
@@ -567,19 +564,19 @@ char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
         }
         void* stream = *(void**)((char*)self + 0x10);
         stream = *(void**)((char*)stream + 0x0c);
-        F_93bb40(stream, 0, 1, 0.0f);
+        ((EA::IO::MemoryStreamOps*)stream)->SetResize(1, 0.0f);
         stream = *(void**)((char*)self + 0x10);
         stream = *(void**)((char*)stream + 0x0c);
-        F_93bb40(stream, 0, 4, 1.0f);
+        ((EA::IO::MemoryStreamOps*)stream)->SetResize(4, 1.0f);
     }
     *(int*)((char*)job + 0x18) = 1;                   // cJob::mThreadAffinity
     char r = job->Continuation(F_6aec50, self) ? 1 : 0;
-    if (local) {
-        volatile long* rc = (volatile long*)((char*)local + 8);
+    if (local.mpObj) {
+        volatile long* rc = (volatile long*)((char*)local.mpObj + 8);
         long n = _InterlockedExchangeAdd(rc, -1);
         if (n == 1) {
             _InterlockedExchange(rc, 1);
-            void* recv = (char*)local + 4;
+            void* recv = (char*)local.mpObj + 4;
             if (*(void**)recv)
                 (*(void(__fastcall**)(void*, int))(*(void***)recv))(recv, 1);
         }
@@ -588,9 +585,7 @@ char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
 }
 
 // eastl map vocabulary for 0x006af080, with the signatures the original template instantiates.
-inline void* operator new(unsigned int, void* p) { return p; }
 namespace mig_006af080 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
@@ -613,39 +608,39 @@ struct Pair {
     ObjectPtr second;
     Pair(const ResourceKey& a, const ObjectPtr& b) : first(a), second(b) {}
 };
-struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
-struct ValueNode : Node { Pair mValue; };
+struct ValueNode : eastl::rbtree_node_base { Pair mValue; };
 struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
 struct Iterator {
-    Node* mpNode;
-    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    eastl::rbtree_node_base* mpNode;
+    Iterator(const eastl::rbtree_node_base* pNode) : mpNode((eastl::rbtree_node_base*)pNode) {}
     Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
 };
 struct Map {
     int mCompare;
-    Node mAnchor;
+    eastl::rbtree_node_base mAnchor;
     unsigned mnSize;
     int mAllocator;
     static bool IsLess(const ResourceKey& a, const ResourceKey& b) { return KeyLess(a, b); }
-    static const ResourceKey& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    static const ResourceKey& Key(const eastl::rbtree_node_base* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
     Iterator end() { return Iterator(&mAnchor); }
     Iterator lower_bound(const ResourceKey& key);                              // 0xc7f560
     Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag); // 0x006aec60
-    Node* DoInsertValue(const Pair& value);
-    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    eastl::rbtree_node_base* DoInsertValue(const Pair& value);
+    eastl::rbtree_node_base* DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent, const Pair& value, bool bForceToLeft);
     __forceinline Iterator insert(Iterator position, const Pair& value)
     {
         return DoInsertValue(position, value, InsertTag(false));
     }
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
-void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+static __forceinline eastl::rbtree_node_base* Increment(const eastl::rbtree_node_base* pNode)
+{
+    return (eastl::rbtree_node_base*)::RBTreeIncrement((RBNode*)pNode);   // 0x00921580
+}
 __declspec(noinline) Iterator Map::lower_bound(const ResourceKey& key)
 {
-    Node* pCurrent = mAnchor.mpNodeParent;
-    Node* pRangeEnd = &mAnchor;
+    eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* pRangeEnd = &mAnchor;
     while (pCurrent) {
         if (!IsLess(Key(pCurrent), key)) {
             pRangeEnd = pCurrent;
@@ -659,7 +654,7 @@ __declspec(noinline) Iterator Map::lower_bound(const ResourceKey& key)
 __declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
 {
     if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
-        Node* const pNext = RBTreeIncrement(position.mpNode);
+        eastl::rbtree_node_base* const pNext = Increment(position.mpNode);
         if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
             if (position.mpNode->mpNodeRight)
                 return Iterator(DoInsertValueImpl(pNext, value, true));
@@ -671,31 +666,31 @@ __declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& 
         return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
     return Iterator(DoInsertValue(value));
 }
-__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+__declspec(noinline) eastl::rbtree_node_base* Map::DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent, const Pair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
-    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    ValueNode* const pNodeNew = (ValueNode*)operator new[](sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
     if (&pNodeNew->mValue)
         new (&pNodeNew->mValue) Pair(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     ++mnSize;
     return pNodeNew;
 }
-__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+__declspec(noinline) eastl::rbtree_node_base* Map::DoInsertValue(const Pair& value)
 {
-    Node* pCurrent = mAnchor.mpNodeParent;
-    Node* pLowerBound = &mAnchor;
+    eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* pLowerBound = &mAnchor;
     bool  bValueLessThanNode = true;
     while (pCurrent) {
         bValueLessThanNode = IsLess(value.first, Key(pCurrent));
         pLowerBound = pCurrent;
         pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
     }
-    Node* const pParent = pLowerBound;
+    eastl::rbtree_node_base* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound == mAnchor.mpNodeLeft)
             return DoInsertValueImpl(pLowerBound, value, false);
-        pLowerBound = RBTreeDecrement(pLowerBound);
+        pLowerBound = eastl::RBTreeDecrement(pLowerBound);
     }
     if (IsLess(Key(pLowerBound), value.first))
         return DoInsertValueImpl(pParent, value, false);
@@ -730,10 +725,10 @@ struct AsyncRequest_6af150 {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
-extern char g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
+extern const unsigned int g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
 struct AsyncLock_6af150 {
-    Mutex2* mpMutex;
-    __forceinline AsyncLock_6af150(Mutex2* m) : mpMutex(m) { mpMutex->Lock(&g_MutexLockArg_01409448); }
+    EA::Thread::Mutex* mpMutex;
+    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexLockArg_01409448); }
     __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
 };
 struct AsyncRequestPtr_6af150 {
@@ -745,7 +740,7 @@ struct AsyncRequestPtr_6af150 {
 // @ 0x006af150
 char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* ctorArg)
 {
-    AsyncLock_6af150 lock((Mutex2*)((char*)self + 0x10));
+    AsyncLock_6af150 lock((EA::Thread::Mutex*)((char*)self + 0x10));
     AsyncRequestPtr_6af150 request(new("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150(ctorArg));
     AsyncRequest_6af150*& slot = *(AsyncRequest_6af150**)((AsyncMap_6af150*)((char*)self + 0x40))->FindOrEmplace(key);
     AsyncRequest_6af150* p = request.mpObj;

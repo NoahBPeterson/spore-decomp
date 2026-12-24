@@ -4,9 +4,9 @@
 
 #include "game/types.h"
 #include "EA/IO/IStream.h"
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);   // 0x011e0744 (memcpy thunk)
 #include <intrin.h>
 #include "EA/IO/MemoryStream.h"
 #include "EA/IO/SharedPointer.h"
@@ -158,7 +158,7 @@ int FixedMemoryStream::Read(void* pData, size_t nSize)
         if (avail != 0) {
             if ((size_type)nSize > avail)
                 nSize = avail;
-            MemCpyThunk(pData, (char*)mpData + mnPosition, nSize);
+            memcpy(pData, (char*)mpData + mnPosition, nSize);
             mnPosition += nSize;
             return (int)nSize;
         }
@@ -179,7 +179,7 @@ bool __thiscall memorystream::WriteBuffer(const void* pData, size_type nSize)
         } else if (mnSize < end) {
             mnSize = end;
         }
-        MemCpyThunk(mpData + pos, pData, take);
+        memcpy(mpData + pos, pData, take);
         mnPosition += take;
         return take == nSize;
     }

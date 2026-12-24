@@ -17,6 +17,8 @@
 #include <xmmintrin.h>
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+extern "C" unsigned char g_14bc0fc[];
 namespace eastl { struct rbtree_node_base; }
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -161,7 +163,7 @@ virtual void q38();
 // the destructor's view of Ability: an interface at +0 (no destructor), a base at +4 whose destructor restores
 // vtable 0x13ef094, and the two children, released through vtable slot 1 in reverse order
 struct AbilityIface { virtual void Slot0(); };
-struct AbilityBase { virtual void Slot0(); ~AbilityBase() {} };
+struct AbilityBase { virtual void Slot0() = 0; ~AbilityBase() {} };
 struct AbilityChildRef {
     IChild* mp;
     ~AbilityChildRef() { if (mp) mp->Release(); }
@@ -174,8 +176,8 @@ struct __declspec(novtable) AbilityObj : AbilityIface, AbilityBase {
 };
 // the two-child constructor's view of Ability: an interface at +0, a base at +4 (vtable 0x13ef094), and the two
 // children, each referenced as it is stored; a throw while referencing the second releases the first
-struct AbilityCtorIface { virtual void Slot0(); };
-struct AbilityCtorBase { AbilityCtorBase() : ref(0) {} virtual void Slot0(); int ref; ~AbilityCtorBase() {} };
+struct AbilityCtorIface { virtual void Slot0() = 0; };
+struct AbilityCtorBase { AbilityCtorBase() : ref(0) {} virtual void Slot0() = 0; int ref; ~AbilityCtorBase() {} };
 struct AbilityChildHold {
     IChild* mp;
     AbilityChildHold(IChild* p) : mp(p) { if (p) p->AddRef(); }
@@ -210,7 +212,6 @@ void* gFreeNodeList;
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kFloat16 = 16.0f;    // 16.0f
-extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
 extern "C" const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
 struct SoundList {
@@ -256,9 +257,9 @@ tDelayLine::~tDelayLine()
 {
 }
 struct AudioEffect {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
     virtual ~AudioEffect() {}
     char mData[0x20];           // +0x04 .. +0x24
 };
@@ -274,6 +275,7 @@ struct MixSource {
     u8    mChannels;            // +0x21
     char  m22[0x06];
     float mBits;                // +0x28 (16.0f)
+    float m2c;                  // +0x2c
     float mBlend;               // +0x30 (0.0f)
 };
 struct AudioBuffer {
@@ -675,7 +677,7 @@ Group_00a14380::~Group_00a14380()
 template FixedHash::FixedHashMap<50, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 struct Mixable_00a145c0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a145c0 {
     int mnRefCount;   // +0x04
@@ -690,7 +692,7 @@ struct Group_00a145c0 : Mixable_00a145c0, Counted_00a145c0 {
     MixeeTable_00a145c0 mMixees;   // +0x14
     RegisterTable_00a145c0 mRegisters;   // +0x1004
     RegisterTable_00a145c0 mAggregates;   // +0x143c
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     Group_00a145c0(u32 id);
     virtual ~Group_00a145c0();
 };
@@ -746,43 +748,50 @@ bool Playlist::Clear()
     return true;
 }
 
+// The samples of one channel
+static __forceinline float* Channel(AudioBuffer* p, int i) { return (float*)p->mpData + p->mStride * i; }
+
 // @ 0x00a14810
-bool __cdecl FUN_00a14810(MixSource* src, MixCtx* ctx)
+int __cdecl FUN_00a14810(MixSource* src, MixCtx* ctx)
 {
-    int n = 0x10 - (int)src->mBits;
-    if (n != 0) {
-        float blend = src->mBlend;
-        u16   mask = (u16)~((1 << n) - 1);
-        int   channels = src->mChannels;
-        AudioBuffer* pa = ctx->mpSrc;
-        AudioBuffer* pb = ctx->mpDst;
-        int count = ctx->mCount;
-        for (int i = 0; i < channels; i++) {
-            float* s = (float*)((char*)pa->mpData + (u32)pa->mStride * i * 4);
-            float* d = (float*)((char*)pb->mpData + (u32)pb->mStride * i * 4);
-            for (int j = 0; j < count; j++) {
-                float v = s[j];
-                if (blend == 0.0f) {
-                    d[j] = v;
-                } else {
-                    float q = (float)(short)((int)(v * 32767.0f) & mask) * 3.0518509447574615e-05f;
-                    if (blend != 1.0f)
-                        q = q * blend + v * (1.0f - blend);
-                    d[j] = q;
+    const int n = 16 - (int)src->mBits;
+    if (n) {
+        const u16 mask = (u16)~((1 << n) - 1);
+        const float blend = src->mBlend;
+        const float dry = 1 - blend;
+        const int channels = src->mChannels;
+        const int count = ctx->mCount;
+        AudioBuffer* const pSrc = ctx->mpSrc;
+        AudioBuffer* const pDst = ctx->mpDst;
+        for (int i = 0; i < channels; ++i) {
+            const float* s = Channel(pSrc, i);
+            float* d = Channel(pDst, i);
+            for (int j = 0; j < count; ++j, ++s, ++d) {
+                const float v = *s;
+                if (blend == 0)
+                    *d = v;
+                else {
+                    const short s16 = (short)((int)(v * 32767.0f) & mask);
+                    float q = s16 * (1 / 32767.0f);
+                    if (blend == 1)
+                        *d = q;
+                    else
+                        *d = q * blend + v * dry;
                 }
             }
         }
-        ctx->mpDst = pa;
-        ctx->mpSrc = pb;
+        AudioBuffer* const p = ctx->mpDst;
+        ctx->mpDst = ctx->mpSrc;
+        ctx->mpSrc = p;
     }
-    return true;
+    return 1;
 }
 
 // @ 0x00a14940
 bool __cdecl FUN_00a14940(void* p)
 {
     if (p != 0)
-        *(void**)p = &gType_14bc0fc;
+        *(void**)p = ((char*)((char*)g_14bc0fc));
     float* pf = (float*)((char*)p + 0x28);
     *pf = kFloat16;
     *(void**)((char*)p + 0x0c) = pf;
@@ -818,13 +827,8 @@ ChorusDtorView_a14a10::~ChorusDtorView_a14a10()
 }
 
 // ---- items moved from slice s00a14a60 ----
-struct System {
-    void* Alloc(uint32_t size, const char* name, uint32_t align, uint32_t flags);   // 0x0112c820
-    void Free(void* p, uint32_t flags);                                             // 0x0112c850
-};
-extern "C" System* gSystem;   // 0x016e61a8
-extern "C" char g_14bc0fc[];  // 0x014bc0fc, shared base vtable
-extern "C" void FUN_00a15c80(void* obj, int count);   // 0x00a15c80
+struct EffBase;
+void ConstructEffBase(EffBase* p, int off);   // 0x00a15c80
 
 // @ 0x00a150e0
 // Placement-constructs the node (0x00a149b0 takes `this`=node in ecx and installs the vftable +
@@ -857,24 +861,27 @@ extern "C" char FUN_00a15150(void* obj, int)
     return 1;
 }
 
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { class System { public: void Free(void* p, EA::Allocator::ICoreAllocator* allocator); }; } } }  // 0x0112c850
+struct DelayLineStorage {      // one delay buffer owner (12 bytes)
+    void* mpBuffer;
+    unsigned mPosition;
+    unsigned mSize;
+    DelayLineStorage();        // 0x00b7d170
+    ~DelayLineStorage();       // 0x00a151a0
+};
+
 // @ 0x00a151a0
 // The entry destructor of a line vector: frees the delay buffer through the audio allocator
 // singleton (0x016e61a8), whose address the original loads into ecx for the Free call. The vector
 // element pointer arrives in ecx (the __thiscall-like register the iterator's dtor call uses).
-extern "C" void __fastcall FUN_00a151a0(void* ecx_p, void* edx_unused)
+DelayLineStorage::~DelayLineStorage()
 {
-    int v = *(int*)ecx_p;
-    if (v != 0)
-        gSystem->Free((void*)v, 0);
+    if (mpBuffer != 0)
+        rw::audio::core::gSystem->Free(mpBuffer, 0);
 }
 
 // Shared audio effect storage: six 0xc-byte delay-buffer owners at +0x24.
-struct DelayLineStorage {
-    void* mpBuffer;
-    unsigned mPosition;
-    unsigned mSize;
-    ~DelayLineStorage(); // 0x00a151a0
-};
 struct DelayEffectBase {
     void* mpVtable;
     char mState[0x20];
@@ -895,7 +902,7 @@ DelayEffectStorage::~DelayEffectStorage() {
 // exactly like the original (eax is not materialised before `push esi`).
 extern "C" char FUN_00a15890(void* obj, int)
 {
-    FUN_00a15c80(obj, 0x70);
+    ConstructEffBase(static_cast<EffBase*>(obj), 0x70);
     float* e = (float*)((char*)obj + 0x70);
     int n = 0xd;
     do {
@@ -908,16 +915,11 @@ extern "C" char FUN_00a15890(void* obj, int)
 // ---- items moved from slice s00a158e0 ----
 template <class T> static inline T& fld(void* p, int off) { return *(T*)((char*)p + off); }
 extern const float g_GainTable[];                       // 0x0144d600
-void  Mix_0112d590(float** dst, float** src, float gain, int dstCh, int srcCh, int n);  // 0x0112d590
+namespace rw { namespace audio { namespace core { void ReChannelGainWrite(float** ppDst, float** ppSrc, float gain, unsigned int dstCh, unsigned int srcCh, int n); } } }  // 0x0112d590
 struct FxSystem { void RemoveTimer(void* timer); };     // rw::audio::core::System::RemoveTimer (0x0112dad0)
 struct SndPlayer1Plugin { void Initialize(); };         // rw::audio::core::PlugIn::Initialize<SndPlayer1> (0x0112dbb0)
 struct SystemAT;
-SystemAT* GetSystemAT();                                 // EA::Audio::GetSystemAT (0x00a206f0)
-struct Elem12_s00a158e0 {                               // 12-byte element, ctor 0x00b7d170 / dtor 0x00a151a0
-    uint32_t a, b, c;
-    Elem12_s00a158e0();
-    ~Elem12_s00a158e0();
-};
+extern "C" SystemAT* GetSystemAT();                      // EA::Audio::GetSystemAT (0x00a206f0)
 // Buffer descriptor used by the mixing context.
 struct ChanBuf { char pad0[4]; float* data; char pad8[6]; uint16_t stride; };  // +4 data, +0xe stride (floats/row)
 struct MixCtx_s00a158e0 {
@@ -1010,7 +1012,7 @@ struct EffRoot { virtual ~EffRoot() {} };
 struct EffBase : EffRoot {
     virtual ~EffBase() {}                               // vtable 0x01451604
     char pad[0x20];
-    Elem12_s00a158e0 elems[6];                          // +0x24
+    DelayLineStorage elems[6];                          // +0x24
     __declspec(noinline) EffBase();
 };
 
@@ -1058,7 +1060,7 @@ int WriteInt16Output(char* node, MixCtx_s00a158e0* ctx)
             }
             outPtr[0] = out->data;
             outPtr[1] = out->data + out->stride;
-            Mix_0112d590(outPtr, inPtr, 1.0f, 2, channels, 0x100);
+            rw::audio::core::ReChannelGainWrite(outPtr, inPtr, 1.0f, 2, channels, 0x100);
             int step = (int)(ctx->cfg->rate / (float)fld<uint32_t>(node, 0x1d8));
             uint32_t remaining = ctx->count / step;
             pos = 0;
@@ -1459,7 +1461,7 @@ int RunMeter(char* node, MixCtx_s00a158e0* ctx)
 }
 
 // @ 0x00a16870
-void ConstructPlayerNode(PlayerNode* p, int off)
+__declspec(noinline) void ConstructPlayerNode(PlayerNode* p, int off)
 {
     new (p) PlayerNode();
     if (off) fld<char*>(p, 0xc) = (char*)p + off;
@@ -1467,11 +1469,12 @@ void ConstructPlayerNode(PlayerNode* p, int off)
 
 // ---- items moved from slice s00a168c0 ----
 struct SystemAT;
-struct TimerManager_s00a168c0 { bool AddTimer(void* key, void* cb, void* obj, const char* name, int a, int b); }; // 0x0112d8e0
-void FUN_00a16870(void*, int);
-extern "C" void FUN_00a16290();
+class TimerHandle_0113cbf0;
+namespace rw { namespace audio { namespace core {
+class TimerManager_s00a168c0 { public: bool AddTimer(TimerHandle_0113cbf0* key, void* cb, void* obj, const char* name, int a, unsigned char b); };  // 0x0112d8e0
+} } }
 int FUN_00899480(void*, void*);
-void* FUN_006abeb0(uint32_t size);
+extern "C" void* FUN_006abeb0(uint32_t size);
 struct FixedAllocatorBase_s00a168c0 { bool AddCore(int, int); };   // 0x00926650
 extern "C" void* g_freeList_6d900;
 extern "C" void* g_freeList_6d948;
@@ -1503,26 +1506,25 @@ struct GuiMember { ~GuiMember(); };               // 0x00c2e4e0
 struct GuiBase {
     void* vtbl;
     uint8_t pad[0x20];
-    ~GuiBase() { vtbl = &g_14bc0fc; }
+    ~GuiBase() { vtbl = (char*)g_14bc0fc; }
 };
 struct SysGui : GuiBase {
     GuiMember mMember;                            // +0x24
     __forceinline ~SysGui() {}
     void* ScalarDeletingDtor(unsigned flags);
 };
-void __cdecl op_delete_nothrow_a168c0(void*) throw();   // 0x00f47380
 // @ 0x00a168c0
 void* SysGui::ScalarDeletingDtor(unsigned flags)
 {
     this->~SysGui();
     if (flags & 1)
-        op_delete_nothrow_a168c0(this);
+        operator delete[]((void*)this);
     return this;
 }
 
 struct VuOwner {
     uint8_t  pad0[0x60];
-    TimerManager_s00a168c0 mTimers;        // +0x60
+    rw::audio::core::TimerManager_s00a168c0 mTimers;        // +0x60
     uint8_t  pad1[0xc0 - 0x61];
     float    mGain;                 // +0xc0
 };
@@ -1546,25 +1548,20 @@ struct VuMeter {
 // @ 0x00a16920
 bool VuMeter_Init(VuMeter* p)
 {
-    FUN_00a16870(p, 0x48);
+    ConstructPlayerNode(reinterpret_cast<PlayerNode*>(p), 0x48);
     p->mb159 = false;
     p->m3c = (int)(p->mOwner->mGain * 0.01f);
-    float* slots = &p->mSlots[0];
-    const float zero = 0.0f;
-    for (int i = 0x13; i != 0; --i) {
-        slots[0] = 0.0f;
-        slots += 2;
-    }
+    for (int i = 0; i < 0x13; i++)
+        p->mSlots[i * 2] = 0.0f;
     p->mb158 = false;
-    p->Reset();
+    ((Fx*)p)->ClearState();
     p->m40 = 0;
-    p->mA[0] = 0.0f; p->mB[0] = 0.0f;
-    p->mA[1] = 0.0f; p->mB[1] = 0.0f;
-    p->mA[2] = 0.0f; p->mB[2] = 0.0f;
-    p->mA[3] = 0.0f; p->mB[3] = 0.0f;
-    p->mA[4] = 0.0f; p->mB[4] = 0.0f;
-    p->mA[5] = 0.0f; p->mB[5] = 0.0f;
-    if (p->mOwner->mTimers.AddTimer(p->mTimerKey, (void*)FUN_00a16290, p, "VuMeter", 1, 1))
+    for (int j = 0; j < 6; j++) {
+        p->mA[j] = 0.0f;
+        p->mB[j] = 0.0f;
+    }
+    VuOwner* o = p->mOwner;
+    if (o->mTimers.AddTimer(reinterpret_cast<TimerHandle_0113cbf0*>(p->mTimerKey), (void*)ResetMeter, p, "VuMeter", 1, 1))
         return false;
     p->mb159 = true;
     return true;
@@ -1631,15 +1628,14 @@ void PResp::SetModificationSource(float value, int mod)
 // Destruction view of PResp (0x00a17360, PResp::Destroy): the two interface bases reset their
 // vtables last; the response curve frees its table unless it is the inline buffer; the primitive
 // ref is released first.
-void __cdecl op_delete_nothrow_a17360(void*) throw();   // 0x00f47380
-struct PRD_Prim_a17360 { virtual int p0(); ~PRD_Prim_a17360() {} };
-struct PRD_RC_a17360 { virtual int r0(); ~PRD_RC_a17360() {} int mRefCount; };
+struct PRD_Prim_a17360 { virtual int p0() = 0; ~PRD_Prim_a17360() {} };
+struct PRD_RC_a17360 { virtual int r0() = 0; ~PRD_RC_a17360() {} int mRefCount; };
 struct PRD_Curve_a17360 {
     void* mpBuf;            // +0x00 (+0x0c)
     uint8_t pad04[0x10 - 4];
     void* mpInline;         // +0x10 (+0x1c)
     uint8_t pad14[0x364 - 0x14];
-    ~PRD_Curve_a17360() { if (mpBuf && mpBuf != mpInline) op_delete_nothrow_a17360(mpBuf); }
+    ~PRD_Curve_a17360() { if (mpBuf && mpBuf != mpInline) operator delete[]((void*)mpBuf); }
 };
 struct PRD_Ref_a17360 {
     struct Obj { virtual void v0(); virtual void Release(); };
@@ -1657,11 +1653,11 @@ PRespDtorView_a17360::~PRespDtorView_a17360()
 }
 
 // PResp::PResp @ 0x00a173f0 (real class layout with EH unwind states)
-extern "C" char g_prData2[];       // 0x01452330
+extern "C" float g_prData2[];      // 0x01452330
 struct RespCurve {
     RespCurve();                                  // 0xa1aa50
     ~RespCurve();
-    void SetResponseCurveData(const void*, int);  // 0xa1a590
+    void SetResponseCurveData(const float* data, int count) { reinterpret_cast<EA::Audio::ResponseCurve*>(this)->SetResponseCurveData(data, count); }  // 0xa1a590
     uint8_t mData[0x364];
 };
 struct PR_Prim { PR_Prim() {} virtual ~PR_Prim() {} virtual int p1() { return 0; } };
@@ -1696,16 +1692,15 @@ PRespC::PRespC(int arg)
 }
 
 // ---- item moved from slice s00a16f60 ----
-struct Server;
-Server* GetServer();                 // 0x00883860
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }  // 0x00883860
 // @ 0x00a16f60
 bool EA::Audio::PrimitiveBase::Init()
 {
-    Server* server = GetServer();
+    EA::Messaging::Server* server = EA::Messaging::GetServer();
     if (server) {
         EA::Messaging::IHandlerRC* handler = this;
         // AddHandler(IHandlerRC*, message id), retail slot 8.
-        ((void (__thiscall*)(Server*, EA::Messaging::IHandlerRC*, unsigned int))
+        ((void (__thiscall*)(EA::Messaging::Server*, EA::Messaging::IHandlerRC*, unsigned int))
             (*(void***)server)[8])(server, handler, 0x02b0c259);
     }
 
@@ -1740,3 +1735,7 @@ void* __thiscall CAudioDispatch::Dispatch(bool flag) {
     VObj* obj = (VObj*)sys;
     return ((FnVp1)obj->vt[0x1a0 / 4])(sys, this);
 }
+
+// Globals this file owns
+extern "C" char g_alloc_166d938 = 0;   // 0x0166d938
+extern "C" void* g_freeList_6d948 = 0;   // 0x0166d948

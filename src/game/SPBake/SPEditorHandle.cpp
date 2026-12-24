@@ -13,6 +13,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/ScratchSlots.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -25,7 +26,7 @@ using EA::COM::IUnknown32;
 uint32_t g_modelGroup = 0;                                       // 0x015d4308
 
 // ---- items of slice s0047d450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_vtblA;
+extern "C" void* vtbl_cEditorResource;
 extern void* g_vtblC;
 extern void* g_vtblD;
 extern void* g_vtblE;
@@ -33,6 +34,7 @@ extern void* g_vtblB;
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
 struct cMWModel;
+struct Model { void SetFlag(bool v); };  // 0x00437f70, SPGonzago/SPFruitManager.cpp
 struct cSPEditorBlock;
 struct IModelWorld0 { virtual void a0(); virtual void a1(); virtual void a2();
     virtual cMWModel* CreateModel(uint32_t key, uint32_t group, int flag); };
@@ -44,7 +46,7 @@ struct cMWModel {
     uint32_t mFlags;              // +0x04
     char   pad_08[0x38];
     int    mRefCount;             // +0x40
-    void SetFlag(int v);          // 0x437f70 (thiscall, ret 4)
+    void SetFlag(bool v);          // 0x437f70 (thiscall, ret 4)
 };
 
 using SP::cPropertyList;
@@ -81,7 +83,6 @@ struct cSPEditorBlock {
     void* mModelWorld;            // +0x18  cIModelWorld*
     uint32_t mInstance;           // +0x1c
 };
-void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
 extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out) throw(...);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
@@ -172,7 +173,7 @@ virtual void s13();
             if ((IUnknown32*)this != slot->mpObject)                                     \
                 *slot = (IUnknown32*)this;                                               \
         }                                                                                \
-        MDL(FIELD)->SetFlag(0);                                                   \
+        ((Model*)MDL(FIELD))->SetFlag(0);                                         \
         ((Bitset32*)((char*)MDL(FIELD) + 4))->set(1, true);                             \
         {                                                                                \
             cMWModel* mdl = MDL(FIELD);                                                 \
@@ -196,7 +197,7 @@ virtual void s13();
 
 // ---- items of slice s0047e4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_const_zero;   // 0x015d4578 (equiv t3)
-extern float g_const_one;
+extern const float gkOne;           // 0x01485720
 struct Bitset32_s0047_e4b0 {
     uint32_t mWord[1];
     void set(int i, bool value)
@@ -292,7 +293,7 @@ void cSPEditorHandle::Destroy()
     if (this->mPropList)
         this->mPropList->Release();
     this->vptr2 = &g_vtblC;
-    this->vptr = &g_vtblA;
+    this->vptr = &vtbl_cEditorResource;
 }
 
 // ---- support for the byte-exact 0x0047d870 lift: /Od keeps these three pointer
@@ -306,10 +307,10 @@ struct Fr0_s0047d870 {
     int dead1[2];
 };
 #pragma pack(pop)
-struct D_s0047d870 { void FUN_0047d870(); };
+struct RotationBall { void BaseDestroy(); };
 
 // @ 0x0047d870
-void D_s0047d870::FUN_0047d870()
+void RotationBall::BaseDestroy()
 {
     Fr0_s0047d870 fb;
     *(int*)(char*)(int)this = (int)&g_vtblD;
@@ -328,7 +329,7 @@ void D_s0047d870::FUN_0047d870()
         ((cPropertyList*)(int)*(int*)(char*)fb.v_l32)->Release();
     }
     *(int*)((char*)(int)this + 4) = (int)&g_vtblC;
-    *(int*)(char*)(int)this = (int)&g_vtblA;
+    *(int*)(char*)(int)this = (int)&vtbl_cEditorResource;
     return;
 }
 
@@ -378,7 +379,7 @@ void cSPEditorHandle::LoadProps()
         static __forceinline void F(cSPEditorHandle* self, uint32_t key, float* out) {
             cPropertyList* pl = self->mPropList;
             uint32_t pad[3];
-            GetFloatProperty(pl, key, out);
+            SP::GetFloatProperty(pl, key, *(float*)out);
         }
         static __forceinline void GF(cSPEditorHandle* self) {
             cPropertyList* pl = self->mPropList;
@@ -496,7 +497,7 @@ void cSPEditorHandle::Init(cSPEditorBlock* block, bool loadProps, uint32_t model
                 *slot = owner;
         }
         static __forceinline void SetFlag0(cMWModel* mdl) {
-            mdl->SetFlag(0);
+            ((Model*)mdl)->SetFlag(0);
             ScratchSlots<1>();
         }
         static __forceinline void SetScale(cMWModel* mdl, float scale) {
@@ -596,7 +597,7 @@ void cSPEditorHandle::Shutdown()
 // @ 0x0047e6e0
 float cSPEditorHandle_s0047_e4b0::GetHandleAlphaForState(int state)
 {
-    float result = g_const_one;
+    float result = gkOne;
     if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
         case 1: result = g_const_zero; break;
@@ -611,7 +612,7 @@ float cSPEditorHandle_s0047_e4b0::GetHandleAlphaForState(int state)
 // @ 0x0047e830
 float cSPEditorHandle_s0047_e4b0::GetOverdrawHandleAlphaForState(int state)
 {
-    float result = g_const_one;
+    float result = gkOne;
     if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
         case 1: result = g_const_zero; break;

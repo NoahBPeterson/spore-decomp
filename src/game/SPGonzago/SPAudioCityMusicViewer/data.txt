@@ -1,0 +1,1 @@
+01486110 SP::Audio::gNoteScale

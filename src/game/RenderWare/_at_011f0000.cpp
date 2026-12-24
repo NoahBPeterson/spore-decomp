@@ -6,6 +6,73 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
+extern float const kOne;
+extern float g_colorActive[4];
+extern "C" void* g_vertexDescriptor;
+extern unsigned int g_softStateUpdated;
+struct IDirect3DDevice9;
+struct Light_s011f9b10;
+struct Matrix44_s011f9b10;
+struct __declspec(align(16)) Mat4;
+extern IDirect3DDevice9* g_d3dDevice;          // 0x016f89d0
+extern void* g_d3d9;                           // 0x016f89c8
+extern void* gpActiveCamera;                   // 0x016fa5b8
+extern float* g_transform;                     // 0x016f85ac  Matrix44Affine
+extern int g_transformType;                    // 0x016f8b50
+extern void* gBoundVertexShader;               // 0x016f6564
+extern "C" void* g_16f6568;                    // 0x016f6568
+extern unsigned char g_uvMapping[];            // 0x016f85b4
+extern void* g_rasterShadow[];                 // 0x016f5c58
+extern unsigned int g_softStateDelta;          // 0x016f8af8
+extern unsigned int g_rasterDelta;             // 0x016f8b00
+extern int gCurIndexBuffer;                    // 0x016f8afc
+extern unsigned int g_shaderDirty[];           // 0x016f89f8  bitmap of live state ids
+extern unsigned int g_samplerDelta[];          // 0x016f8cb0
+extern int g_samplerShadow[];                  // 0x016f8d08
+extern unsigned int g_D3D9DepthStencilFormat;  // 0x016f8bc4
+extern float g_spClipMatrixB[16];              // 0x016f8be0
+extern void* g_stateTable[];                   // 0x016f65a8
+extern float g_view[16];                       // 0x016f8b10
+extern float g_worldT[16];                     // 0x016f8c70
+extern float g_proj[16];                       // 0x016f90d0
+extern float kColourScale;                     // 0x013f2100
+Light_s011f9b10* g_activeLights[8];            // 0x016f656c
+Matrix44_s011f9b10* g_transposedTransform;     // 0x016f8cf4
+extern "C" unsigned char* g_16f9138;
+void GlobalState_D3D9Sync();
+int f011f9920(void *, unsigned int, unsigned int, unsigned int);
+void ActiveStateSetBlendConstant(unsigned int);
+void ActiveStateSetSkinConstants(unsigned int);
+void ActiveStateSetBoolConstants(unsigned int, unsigned int);
+void ActiveStateSetTransformConstantA(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedTransform(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedTransformB(unsigned int, unsigned int, int);
+void ActiveStateSetTransformConstantB(unsigned int, unsigned int, int);
+void ActiveStateSetTransformConstantC(unsigned int, unsigned int, int);
+void ActiveStateSetLiveTransform(unsigned int, unsigned int, int);
+void ActiveStateSetCachedMatrixC70(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedMatrixA(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedMatrixB(unsigned int, unsigned int, int);
+void ActiveStateSetCachedMatrixBE0(unsigned int, unsigned int, int);
+void ActiveStateSetMatrixA5B8(unsigned int, unsigned int, int);
+void SetWorldViewProjFromGlobal(unsigned int, unsigned int, int);
+void SetWorldViewProjT(unsigned int, unsigned int, int);
+void SetWorldViewProj(unsigned int, unsigned int, int);
+void SetLightPos(unsigned int, unsigned int, int);
+void SetLightColor(unsigned int, unsigned int, int);
+void SetLightDir2(unsigned int, unsigned int, int);
+void SetLightRange(unsigned int, unsigned int, int);
+void SetWorldMatrixRow3(unsigned int, unsigned int, int);
+void SetWorldMatrixRows23(unsigned int, unsigned int, int);
+void SetAmbientColor(unsigned int, unsigned int, int);
+void SetPointSize(unsigned int, unsigned int, int);
+void SetTimeSeconds(unsigned int, unsigned int, int);
+void SetTimeMod(unsigned int, unsigned int, int);
+void ResolveTwo(unsigned int, void *);
+void UnresolveTwo(unsigned int, void *);
+struct Shader_s011f3f20;
+Shader_s011f3f20 * GetDefaultShader();
+void RemoveShader(unsigned int);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -32,39 +99,27 @@ public:
   static void CheckUVMapping(void);                        // 0x011f1210
   static void SetTexture(u32 stage, const Raster* raster); // 0x011f1280
 
-  static u32  m_d3d9ActiveState;              // 0x016f89c8
   static u32  m_windowHandle;                 // 0x016f658c
   static PresentParams m_presentParams;       // 0x016f8b9c
-  static void* m_d3d9Device;                  // 0x016f89d0
 
-  static Matrix44Affine_s011f0840* m_transform;         // 0x016f85ac
-  static int  m_transformType;                // 0x016f8b50
-  static const void* m_transposedTransform;   // 0x016f8cf4
-  static const void* m_inverseTransform;      // 0x016f9120
-  static const void* m_inverseNormalizedTransform; // 0x016f9114
+  static const Mat4* m_inverseNormalizedTransform; // 0x016f9114
 
   static u32  m_colorIsWhite;                 // 0x016f89c4
-  static RwRGBARealTag_s011f0840 m_color;               // 0x016f6590
   static u32  m_ambientIsBlack;               // 0x016f89d4
   static RwRGBARealTag_s011f0840 m_ambient;             // 0x016f5c40
 
   static int  m_numLights;                    // 0x016f90c4
-  static void* m_light[8];                    // 0x016f656c
   static u32  m_lightsArray[9];               // 0x016f8910
   static u32  m_lightsArray1[9];              // 0x016f8934
   static u32  m_lightsArray2[9];              // 0x016f8958
   static u32  m_lightsArray3[9];              // 0x016f897c
   static u32  m_lightsArray4[9];              // 0x016f89a0
 
-  static u32  m_softStateUpdated;             // 0x016f9110
-  static u32  m_softStateDelta;               // 0x016f8af8
 
-  static u8   m_UVMapping[17];                // 0x016f85b4
   static u32  m_UVUsed;                       // 0x016f5c50
   static u8   m_numUsedUV;                    // 0x016f9134
 
   static u32  m_renderStateShadow[210];       // 0x016f85c8
-  static const Raster* m_rasterShadow[17];    // 0x016f5c58
 
   static int  m_fogType;                      // 0x016f90c0
   static RwRGBRealTag_s011f0840 m_fogColor;             // 0x016f9168
@@ -72,35 +127,20 @@ public:
   static float m_fogEnd;                      // 0x016f8d00
 
   static u32  m_textureStageStateShadow[17][33];  // 0x016f5ca0
-  static u32  m_samplerStateShadow[17][14];       // 0x016f8d08
 
   static int  m_primitiveType;                // 0x016f85a8
-  static const void* m_vertexDescriptor;      // 0x016f65a0
 
   // Members the initialiser clears that the other functions never name (names: dev PDB where it has one).
-  static const void* m_vertexShader;          // 0x016f6564
-  static const void* m_shader;                // 0x016f6568
   static const void* m_pixelShader;           // 0x016f89cc
-  static const void* m_shaderData[0x800];     // 0x016f65a8
   static u32  m_renderStateDelta[7];          // 0x016f89d8
-  static u32  m_shaderDataDirty[0x40];        // 0x016f89f8
   static u32  m_paletteDelta;                 // 0x016f85b0
-  static u32  m_rasterDelta;                  // 0x016f8b00
-  static u32  m_unk16f8afc;                   // 0x016f8afc
   static u32  m_textureStageStateDelta[17];   // 0x016f8b58
-  static u32  m_samplerStateDelta[17];        // 0x016f8cb0
   static u32  m_unk16f8cf8;                   // 0x016f8cf8
   static u32  m_shaderFlags;                  // 0x016f8cfc
   static const void* m_unk16f9118;            // 0x016f9118
   static const void* m_unk16f911c;            // 0x016f911c
   static const void* m_paletteShadow;         // 0x016f9130
   static u32  m_unk16f9138[12];               // 0x016f9138
-  static u32  m_unk16f9174[13];               // 0x016f9174
-  static float m_unk16f91a8[2];               // 0x016f91a8
-  static Matrix44Affine_s011f0840 m_matrix16f8b10;      // 0x016f8b10 (identity at start-up)
-  static Matrix44Affine_s011f0840 m_matrix16f8be0;      // 0x016f8be0 (identity at start-up)
-  static Matrix44Affine_s011f0840 m_matrix16f8c70;      // 0x016f8c70 (identity at start-up)
-  static Matrix44Affine_s011f0840 m_matrix16f90d0;      // 0x016f90d0 (identity at start-up)
   static float m_ones16f8c20[4];              // 0x016f8c20
   static float m_zeros16f8c30[12];            // 0x016f8c30
 
@@ -113,8 +153,51 @@ public:
 }} // namespace rw::graphics
 using namespace rw::graphics;
 
-static __forceinline void SetIdentity(Matrix44Affine_s011f0840& m) {
-  float* f = (float*)m.m;
+// ---- globals this file defines
+extern void* g_15d083c;                          // 0x015d083c Device::m_defaultZBufferRaster
+struct RenderTargetShadow { u32 flags; void* raster; };
+extern "C" { RenderTargetShadow g_16f9174[4]; }   // 0x016f9174
+extern "C" void* g_16f9194;
+struct D3DVIEWPORT9 { u32 X, Y, Width, Height; float MinZ, MaxZ; };
+extern D3DVIEWPORT9 g_savedViewport;    // 0x016f9198 ActiveState::m_viewport
+extern Mat4* g_cachedInverse;                    // 0x016f9120
+namespace rw { namespace graphics {
+u32 ActiveState_s011f0840::m_windowHandle;   // 0x016f658c
+PresentParams ActiveState_s011f0840::m_presentParams;   // 0x016f8b9c
+const Mat4* ActiveState_s011f0840::m_inverseNormalizedTransform;   // 0x016f9114
+u32 ActiveState_s011f0840::m_colorIsWhite;   // 0x016f89c4
+u32 ActiveState_s011f0840::m_ambientIsBlack;   // 0x016f89d4
+RwRGBARealTag_s011f0840 ActiveState_s011f0840::m_ambient;   // 0x016f5c40
+int ActiveState_s011f0840::m_numLights;   // 0x016f90c4
+u32 ActiveState_s011f0840::m_lightsArray1[9];   // 0x016f8934
+u32 ActiveState_s011f0840::m_lightsArray2[9];   // 0x016f8958
+u32 ActiveState_s011f0840::m_lightsArray3[9];   // 0x016f897c
+u32 ActiveState_s011f0840::m_lightsArray4[9];   // 0x016f89a0
+u32 ActiveState_s011f0840::m_UVUsed;   // 0x016f5c50
+u8 ActiveState_s011f0840::m_numUsedUV;   // 0x016f9134
+u32 ActiveState_s011f0840::m_renderStateShadow[210];   // 0x016f85c8
+int ActiveState_s011f0840::m_fogType;   // 0x016f90c0
+RwRGBRealTag_s011f0840 ActiveState_s011f0840::m_fogColor;   // 0x016f9168
+float ActiveState_s011f0840::m_fogStartDensity;   // 0x016f5c54
+float ActiveState_s011f0840::m_fogEnd;   // 0x016f8d00
+u32 ActiveState_s011f0840::m_textureStageStateShadow[17][33];   // 0x016f5ca0
+int ActiveState_s011f0840::m_primitiveType;   // 0x016f85a8
+const void* ActiveState_s011f0840::m_pixelShader;   // 0x016f89cc
+u32 ActiveState_s011f0840::m_renderStateDelta[7];   // 0x016f89d8
+u32 ActiveState_s011f0840::m_paletteDelta;   // 0x016f85b0
+u32 ActiveState_s011f0840::m_textureStageStateDelta[17];   // 0x016f8b58
+u32 ActiveState_s011f0840::m_unk16f8cf8;   // 0x016f8cf8
+u32 ActiveState_s011f0840::m_shaderFlags;   // 0x016f8cfc
+const void* ActiveState_s011f0840::m_unk16f9118;   // 0x016f9118
+const void* ActiveState_s011f0840::m_unk16f911c;   // 0x016f911c
+const void* ActiveState_s011f0840::m_paletteShadow;   // 0x016f9130
+float ActiveState_s011f0840::m_ones16f8c20[4];   // 0x016f8c20
+float ActiveState_s011f0840::m_zeros16f8c30[12];   // 0x016f8c30
+}} // namespace rw::graphics
+__declspec(align(16)) float g_view[16];     // 0x016f8b10
+__declspec(align(16)) float g_worldT[16];   // 0x016f8c70
+
+static __forceinline void SetIdentity(float* f) {
   for (u32 i = 0; i < 16; ++i) f[i] = ((i & 3) == (i >> 2)) ? 1.0f : 0.0f;
 }
 
@@ -127,54 +210,59 @@ static __forceinline void SetIdentity(Matrix44Affine_s011f0840& m) {
 // @ 0x011f0840
 // ===================================================================================
 int ActiveState_s011f0840::Initialize(void) {
-  m_d3d9ActiveState = 0;
+  g_d3d9 = 0;
   m_windowHandle = 0;
   memset(&m_presentParams, 0, sizeof(m_presentParams));
-  m_d3d9Device = 0;
-  m_vertexShader = 0;
-  m_shader = 0;
+  g_d3dDevice = 0;
+  gBoundVertexShader = 0;
+  g_16f6568 = 0;
   m_pixelShader = 0;
   m_paletteShadow = 0;
   m_unk16f9118 = 0;
   m_unk16f911c = 0;
 
-  m_transform = 0;
+  g_transform = 0;
   m_paletteDelta = 0;
-  m_transformType = 0;
-  m_transposedTransform = 0;
-  m_inverseTransform = 0;
+  g_transformType = 0;
+  g_transposedTransform = 0;
+  g_cachedInverse = 0;
   m_inverseNormalizedTransform = 0;
   m_unk16f8cf8 = 0;
   m_shaderFlags = 0;
 
-  SetIdentity(m_matrix16f8b10);
-  SetIdentity(m_matrix16f8be0);
-  SetIdentity(m_matrix16f8c70);
-  SetIdentity(m_matrix16f90d0);
+  SetIdentity(g_view);
+  SetIdentity(g_spClipMatrixB);
+  SetIdentity(g_worldT);
+  SetIdentity(g_proj);
   for (u32 i = 0; i < 4; ++i) m_ones16f8c20[i] = 1.0f;
   for (u32 i = 0; i < 12; ++i) m_zeros16f8c30[i] = 0.0f;
   for (u32 i = 0; i < 12; ++i) m_unk16f9138[i] = 0;
-  for (u32 i = 0; i < 13; ++i) m_unk16f9174[i] = 0;
-  m_unk16f91a8[0] = 0.0f;
-  m_unk16f91a8[1] = 0.0f;
+  for (u32 i = 0; i < 4; ++i) { g_16f9174[i].flags = 0; g_16f9174[i].raster = 0; }
+  g_16f9194 = 0;
+  g_savedViewport.X = 0;
+  g_savedViewport.Y = 0;
+  g_savedViewport.Width = 0;
+  g_savedViewport.Height = 0;
+  g_savedViewport.MinZ = 0.0f;
+  g_savedViewport.MaxZ = 0.0f;
 
-  m_softStateUpdated = 0;
-  m_softStateDelta = 0;
-  m_unk16f8afc = 0;
-  m_rasterDelta = 0;
+  g_softStateUpdated = 0;
+  g_softStateDelta = 0;
+  gCurIndexBuffer = 0;
+  g_rasterDelta = 0;
   for (u32 i = 0; i < 17; ++i) m_textureStageStateDelta[i] = 0;
-  for (u32 i = 0; i < 17; ++i) m_samplerStateDelta[i] = 0;
+  for (u32 i = 0; i < 17; ++i) g_samplerDelta[i] = 0;
   for (u32 i = 0; i < 7; ++i) m_renderStateDelta[i] = 0;
-  memset(m_shaderDataDirty, 0, sizeof(m_shaderDataDirty));
-  memset(m_shaderData, 0, sizeof(m_shaderData));
+  memset(g_shaderDirty, 0, 0x40 * sizeof(u32));
+  memset(g_stateTable, 0, 0x800 * sizeof(void*));
 
   m_colorIsWhite = 1;
-  m_color.red = 1.0f; m_color.green = 1.0f; m_color.blue = 1.0f; m_color.alpha = 1.0f;
+  g_colorActive[0] = 1.0f; g_colorActive[1] = 1.0f; g_colorActive[2] = 1.0f; g_colorActive[3] = 1.0f;
   m_ambientIsBlack = 1;
   m_ambient.red = 0.0f; m_ambient.green = 0.0f; m_ambient.blue = 0.0f; m_ambient.alpha = 1.0f;
 
   m_numLights = 0;
-  for (u32 i = 0; i < 8; ++i) m_light[i] = 0;
+  for (u32 i = 0; i < 8; ++i) g_activeLights[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray1[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray2[i] = 0;
@@ -183,12 +271,12 @@ int ActiveState_s011f0840::Initialize(void) {
 
   memset(m_renderStateShadow, 0, sizeof(m_renderStateShadow));
   m_UVUsed = 0;
-  for (u32 i = 0; i < 17; ++i) m_UVMapping[i] = 0;
+  for (u32 i = 0; i < 17; ++i) g_uvMapping[i] = 0;
   m_numUsedUV = 0;
 
-  for (u32 i = 0; i < 17; ++i) m_rasterShadow[i] = 0;
+  for (u32 i = 0; i < 17; ++i) g_rasterShadow[i] = 0;
   memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
-  memset(m_samplerStateShadow, 0, sizeof(m_samplerStateShadow));
+  memset(g_samplerShadow, 0, 17 * 14 * sizeof(int));
 
   m_fogType = 0;
   m_fogColor.red = 1.0f; m_fogColor.green = 1.0f; m_fogColor.blue = 1.0f;
@@ -196,14 +284,12 @@ int ActiveState_s011f0840::Initialize(void) {
   m_fogEnd = 1.0f;
 
   m_primitiveType = 0xffffffff;
-  m_vertexDescriptor = 0;
+  g_vertexDescriptor = 0;
   return 1;
 }
 
 // ---- 0x011f12e0: SetTexture without the shadow compare ---------------------------------------
-extern "C" unsigned int g_16f9110;                       // 0x016f9110 ActiveState::m_softStateUpdated
-extern "C" void* g_16f89d0;                              // 0x016f89d0 ActiveState::m_d3d9Device
-extern "C" const rw::graphics::Raster* g_16f5c58[17];    // 0x016f5c58 ActiveState::m_rasterShadow
+
 
 // IDirect3DDevice9::SetTexture, called through the device's vtable.
 static void DeviceSetTexture(void* device, u32 stage, void* texture) {
@@ -217,25 +303,19 @@ static void DeviceSetTexture(void* device, u32 stage, void* texture) {
 // @ 0x011f12e0
 // ===================================================================================
 void FUN_011f12e0(u32 stage, const rw::graphics::Raster* raster) {
-  g_16f9110 |= 0x400000;
+  g_softStateUpdated |= 0x400000;
   if (raster != 0)
-    DeviceSetTexture(g_16f89d0, stage, raster->m_d3dTexture);
+    DeviceSetTexture(g_d3dDevice, stage, raster->m_d3dTexture);
   else
-    DeviceSetTexture(g_16f89d0, stage, 0);
-  g_16f5c58[stage] = raster;
+    DeviceSetTexture(g_d3dDevice, stage, 0);
+  g_rasterShadow[stage] = (void*)raster;
 }
 
 // ---- 0x011f3450: VertexDescriptor release ----------------------------------------------------
-extern "C" unsigned char g_016f65a0[];
 extern "C" void __cdecl FUN_011f2d20(...);
 
 // ---- 0x011f38e0 .. 0x011f39b0: render-target state ---------------------------------------------
-extern u32 DAT_016fa5b8;                // 0x016fa5b8
 extern void* g_15d0838;                 // 0x015d0838 Device::m_defaultCameraRaster
-extern void* g_15d083c;                 // 0x015d083c Device::m_defaultZBufferRaster
-struct RenderTargetShadow { u32 flags; void* raster; };
-extern "C" RenderTargetShadow g_16f9174[4];   // 0x016f9174 ActiveState::m_renderTarget
-extern "C" void* g_16f9194;                   // 0x016f9194 ActiveState::m_zBufferShadow
 struct VBi { u32 FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 
 // ===================================================================================
@@ -244,7 +324,7 @@ struct VBi { u32 FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 // ===================================================================================
 u32 FUN_011f38e0(void)
 {
-  DAT_016fa5b8 = 0;
+  gpActiveCamera = 0;
   return 1;
 }
 
@@ -267,7 +347,7 @@ void FUN_011f3900(void)
   for (u32 offset = 0; offset < sizeof(g_16f9174); offset += sizeof(g_16f9174[0]), ++i) {
     if (g_16f9174[i].raster != 0) {
       if (offset != 0) {
-        void* dev = g_16f89d0;
+        void* dev = g_d3dDevice;
         (*(void(__stdcall**)(void*, u32, u32))(*(u32*)dev + 0x94))(dev, (u32)i, 0);
       }
       if ((g_16f9174[i].flags & 9) == 9) {
@@ -279,7 +359,7 @@ void FUN_011f3900(void)
   }
 
   if (g_16f9194 != 0) {
-    void* dev = g_16f89d0;
+    void* dev = g_d3dDevice;
     (*(void(__stdcall**)(void*, u32))(*(u32*)dev + 0x9c))(dev, 0);
     g_16f9194 = 0;
   }
@@ -369,7 +449,7 @@ void __fastcall FUN_011f39b0(int par)
     if (current != surface) {
       if ((g_16f9174[i].flags & 9) == 9)
         ((DeviceResource*)current)->Release();
-      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)g_16f89d0 + 0x94))(g_16f89d0, i, surface);
+      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)g_d3dDevice + 0x94))(g_d3dDevice, i, surface);
       g_16f9174[i].flags = flags;
       g_16f9174[i].raster = surface;
     } else {
@@ -381,16 +461,12 @@ void __fastcall FUN_011f39b0(int par)
   if (camera->mDepthStencil != 0)
     depth = (DeviceResource*)camera->mDepthStencil->mResource;
   if (g_16f9194 != depth) {
-    (*(void(__stdcall**)(void*, void*))(*(u32*)g_16f89d0 + 0x9c))(g_16f89d0, depth);
+    (*(void(__stdcall**)(void*, void*))(*(u32*)g_d3dDevice + 0x9c))(g_d3dDevice, depth);
     g_16f9194 = depth;
   }
 }
 
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
-extern const float f13f2100;            // 0x013f2100   (255.0f colour scale)
-extern u8   DAT_016f8bc4;               // 0x016f8bc4
-struct ViewportShadow { i32 x, y, width, height; float minZ, maxZ; };
-extern "C" ViewportShadow g_16f9198;    // 0x016f9198 ActiveState::m_viewport
 struct VPi { bool FUN_011f3d40(u32, u32); };
 
 // ===================================================================================
@@ -479,10 +555,10 @@ bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
 
   if (param_3 & 1) {
     const float* col = (const float*)colorPtr;
-    u32 a = (u32)(col[3] * f13f2100) & 0xff;
-    u32 r = (u32)(col[0] * f13f2100) & 0xff;
-    u32 g = (u32)(col[1] * f13f2100) & 0xff;
-    u32 b = (u32)(col[2] * f13f2100) & 0xff;
+    u32 a = (u32)(col[3] * kColourScale) & 0xff;
+    u32 r = (u32)(col[0] * kColourScale) & 0xff;
+    u32 g = (u32)(col[1] * kColourScale) & 0xff;
+    u32 b = (u32)(col[2] * kColourScale) & 0xff;
     packed = ((a << 8 | r) << 8 | g) << 8 | b;
   }
 
@@ -490,31 +566,31 @@ bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
     if (param_3 & 2)
       flags |= 2;
     if ((param_3 & 4) &&
-        (DAT_016f8bc4 == 0x4b || DAT_016f8bc4 == 0x4f ||
-         DAT_016f8bc4 == 0x53 || DAT_016f8bc4 == 0x49))
+        ((u8)g_D3D9DepthStencilFormat == 0x4b || (u8)g_D3D9DepthStencilFormat == 0x4f ||
+         (u8)g_D3D9DepthStencilFormat == 0x53 || (u8)g_D3D9DepthStencilFormat == 0x49))
       flags |= 4;
   }
 
   FUN_011f39b0((int)this);
 
   bool same =
-      g_16f9198.x == *(i32*)(p + 0x78) &&
-      g_16f9198.y == *(i32*)(p + 0x7c) &&
-      g_16f9198.width == *(i32*)(p + 0x80) &&
-      g_16f9198.height == *(i32*)(p + 0x84) &&
-      ((g_16f9198.minZ - *(float*)(p + 0x88)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x88) - g_16f9198.minZ) <= 1.1920929e-07f) &&
-      ((g_16f9198.maxZ - *(float*)(p + 0x8c)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x8c) - g_16f9198.maxZ) <= 1.1920929e-07f);
+      g_savedViewport.X == *(i32*)(p + 0x78) &&
+      g_savedViewport.Y == *(i32*)(p + 0x7c) &&
+      g_savedViewport.Width == *(i32*)(p + 0x80) &&
+      g_savedViewport.Height == *(i32*)(p + 0x84) &&
+      ((g_savedViewport.MinZ - *(float*)(p + 0x88)) <= 1.1920929e-07f &&
+       (*(float*)(p + 0x88) - g_savedViewport.MinZ) <= 1.1920929e-07f) &&
+      ((g_savedViewport.MaxZ - *(float*)(p + 0x8c)) <= 1.1920929e-07f &&
+       (*(float*)(p + 0x8c) - g_savedViewport.MaxZ) <= 1.1920929e-07f);
 
-  void* dev = g_16f89d0;
+  void* dev = g_d3dDevice;
   if (!same) {
-    g_16f9198.x = *(i32*)(p + 0x78);
-    g_16f9198.y = *(i32*)(p + 0x7c);
-    g_16f9198.width = *(i32*)(p + 0x80);
-    g_16f9198.height = *(i32*)(p + 0x84);
-    g_16f9198.minZ = *(float*)(p + 0x88);
-    g_16f9198.maxZ = *(float*)(p + 0x8c);
+    g_savedViewport.X = *(i32*)(p + 0x78);
+    g_savedViewport.Y = *(i32*)(p + 0x7c);
+    g_savedViewport.Width = *(i32*)(p + 0x80);
+    g_savedViewport.Height = *(i32*)(p + 0x84);
+    g_savedViewport.MinZ = *(float*)(p + 0x88);
+    g_savedViewport.MaxZ = *(float*)(p + 0x8c);
     int hr = (*(int(__stdcall**)(void*, void*))(*(u32*)dev + 0xbc))(dev, (void*)(p + 0x78));
     if (hr < 0)
       return false;
@@ -526,7 +602,6 @@ bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
 }
 
 // ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
-struct D3DVIEWPORT9 { u32 X, Y, Width, Height; float MinZ, MaxZ; };
 struct Camera_s011f3f20 {
     float  m_transform[16];   // +0x00
     void*  m_raster[4];       // +0x40
@@ -551,13 +626,6 @@ void __cdecl FUN_012057f0();
 
 // ===========================================================================
 // @ 0x011f3f20
-extern float g_view[16];              // 0x16f8b10
-extern float g_proj[16];              // 0x16f90d0
-extern float g_world[16];             // 0x16f8be0
-extern float g_worldT[16];            // 0x16f8c70
-extern D3DVIEWPORT9 g_savedViewport;  // 0x16f9198
-extern Camera_s011f3f20* g_currentCamera;       // 0x16fa5b8
-extern void* g_d3dDevice;             // 0x16f89d0
 extern float g_epsilon;               // 0x14f7514
 
 typedef void (__stdcall* PFN_SetTransform)(void* self, u32 state, const void* m);
@@ -603,9 +671,9 @@ int Camera_s011f3f20::Check()
     g_proj[14] = -m_nearPlane * zscale;
     ((PFN_SetTransform)vt[0xb0 / 4])(dev, 3, g_proj);
 
-    D3DXMatrixMultiply(g_world, g_view, g_proj);
-    D3DXMatrixTranspose(g_worldT, g_world);
-    g_16f9110 |= 0x4000;
+    D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
+    D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
+    g_softStateUpdated |= 0x4000;
     FUN_011f39b0((int)this);
 
     if (g_savedViewport.X == m_viewport.X &&
@@ -618,7 +686,7 @@ int Camera_s011f3f20::Check()
             float dw = g_savedViewport.MaxZ - m_viewport.MaxZ;
             *(int*)&dw &= 0x7fffffff;
             if (dw <= g_epsilon) {
-                g_currentCamera = this;
+                gpActiveCamera = this;
                 return 1;
             }
         }
@@ -632,21 +700,20 @@ int Camera_s011f3f20::Check()
     g_savedViewport.MaxZ = m_viewport.MaxZ;
 
     if (((PFN_SetViewport)vt[0xbc / 4])(dev, &m_viewport) >= 0) {
-        g_currentCamera = this;
+        gpActiveCamera = this;
         return 1;
     }
     return 0;
 }
 
 // ---- 0x011f4200 / 0x011f4220: Shader::Release --------------------------------------------------
-void __cdecl UnregisterShader(u32 id);          // 0x011fa050
 
 // ===========================================================================
 // @ 0x011f4200
-void rw::graphics::Shader::Release()
+__declspec(noinline) void rw::graphics::Shader::Release()
 {
     if (--m_refCount == 0) {
-        UnregisterShader(m_id);
+        RemoveShader(m_id);
         m_id = 0;
         m_next = 0;
     }
@@ -657,7 +724,7 @@ void rw::graphics::Shader::Release()
 void __cdecl ReleaseShaderC(rw::graphics::Shader* s)
 {
     if (--s->m_refCount == 0) {
-        UnregisterShader(s->m_id);
+        RemoveShader(s->m_id);
         s->m_id = 0;
         s->m_next = 0;
     }
@@ -683,19 +750,15 @@ struct ShaderDef {
     u32  p18;         // +0x18
     u32  p1c;         // +0x1c
 };
-extern ShaderDef g_shaderDefs[];   // 0x16fa5e8
-rw::graphics::Shader* __cdecl GetDefaultShader();        // 0x11f45d0
-void FUN_011fb220(); void FUN_011fb1c0(); void FUN_011fb1f0(); void FUN_011fa370();
-void FUN_011fa310(); void FUN_011fa630(); void FUN_011fa4f0(); void FUN_011fa5a0();
-void FUN_011fa480(); void FUN_011fa6d0(); void FUN_011fa8c0(); void FUN_011fa8f0();
-void FUN_011fa920(); void FUN_011fa9d0(); void FUN_011faa50(); void FUN_011faa80();
-void __cdecl FUN_011fbea0(u32 a, u32 b, int c); void FUN_011faae0(); void FUN_011fab10(); void FUN_011fab60(); void FUN_011fab90();
-void __cdecl FUN_011fbf50(u32 a, u32 b, int c); void __cdecl FUN_011fcbc0(u32 a, u32 b, int c); void FUN_011fac30(); void __cdecl FUN_011fc040(u32 a, u32 b, int c);
-void __cdecl FUN_011fc120(u32 a, u32 b, int c); void FUN_011fad70(); void __cdecl FUN_011fc200(u32 a, u32 b, int c); void FUN_011face0();
-void __cdecl FUN_011fc3d0(u32 a, u32 b, int c); void FUN_011fae40(); void __cdecl FUN_011fcc70(u32 a, u32 b, int c); void FUN_011faea0();
-void FUN_011faf00(); void FUN_011faf30(); void FUN_011faf60(); void __cdecl FUN_011fc470(u32 a, u32 b, int c);
-void FUN_011faf90(); void FUN_011fb030(); void FUN_011fb0f0(); void __cdecl FUN_011fbce0(u32 a, u32 b, int c);
-void __cdecl FUN_011fbda0(u32 a, u32 b, int c); void __cdecl ResetShaderConstants(u32 start, u32 count); void FUN_011fa410();
+ShaderDef g_shaderDefs[2048];      // 0x16fa5e8
+void FUN_011fb220();   
+void __cdecl FUN_011fbea0(u32 a, u32 b, int c);    
+void __cdecl FUN_011fbf50(u32 a, u32 b, int c); void __cdecl FUN_011fcbc0(u32 a, u32 b, int c);  void __cdecl FUN_011fc040(u32 a, u32 b, int c);
+void __cdecl FUN_011fc120(u32 a, u32 b, int c);  void __cdecl FUN_011fc200(u32 a, u32 b, int c); 
+void __cdecl FUN_011fc3d0(u32 a, u32 b, int c);  void __cdecl FUN_011fcc70(u32 a, u32 b, int c); 
+void __cdecl SetMaterialColor(u32 a, u32 b, int c);  void __cdecl SetTime(u32 a, u32 b, int c); void __cdecl FUN_011fc470(u32 a, u32 b, int c);
+   void __cdecl FUN_011fbce0(u32 a, u32 b, int c);
+void __cdecl FUN_011fbda0(u32 a, u32 b, int c); void __cdecl ResetShaderConstants(u32 start, u32 count); 
 
 // ===========================================================================
 // One table row, written the way SetShaderDef (0x011f4270) writes it; retail has it inlined here.
@@ -719,47 +782,47 @@ void __cdecl InitShaderTable()
     }
 
     DefineShader(3, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, 0);
-    DefineShader(4, (u32)&FUN_011fb1c0, (u32)&FUN_011fb1f0, (u32)&FUN_011fb1f0, (u32)&FUN_011fa370);
-    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fa310);
-    DefineShader(6, 0, 0, 0, (u32)&FUN_011fa630);
-    DefineShader(7, 0, 0, 0, (u32)&FUN_011fa4f0);
-    DefineShader(8, 0, 0, 0, (u32)&FUN_011fa5a0);
-    DefineShader(9, 0, 0, 0, (u32)&FUN_011fa480);
-    DefineShader(10, 0, 0, 0, (u32)&FUN_011fa6d0);
-    DefineShader(11, 0, 0, 0, (u32)&FUN_011fa8c0);
-    DefineShader(12, 0, 0, 0, (u32)&FUN_011fa8f0);
-    DefineShader(13, 0, 0, 0, (u32)&FUN_011fa920);
-    DefineShader(14, 0, 0, 0, (u32)&FUN_011fa9d0);
-    DefineShader(15, 0, 0, 0, (u32)&FUN_011faa50);
-    DefineShader(16, 0, 0, 0, (u32)&FUN_011faa80);
-    DefineShader(17, 0, 0, 0, (u32)&FUN_011faae0);
-    DefineShader(18, 0, 0, 0, (u32)&FUN_011fab10);
-    DefineShader(19, 0, 0, 0, (u32)&FUN_011fab60);
+    DefineShader(4, (u32)&ResolveTwo, (u32)&UnresolveTwo, (u32)&UnresolveTwo, (u32)&ActiveStateSetSkinConstants);
+    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&ActiveStateSetBlendConstant);
+    DefineShader(6, 0, 0, 0, (u32)&ActiveStateSetTransformConstantB);
+    DefineShader(7, 0, 0, 0, (u32)&ActiveStateSetTransposedTransform);
+    DefineShader(8, 0, 0, 0, (u32)&ActiveStateSetTransposedTransformB);
+    DefineShader(9, 0, 0, 0, (u32)&ActiveStateSetTransformConstantA);
+    DefineShader(10, 0, 0, 0, (u32)&ActiveStateSetTransformConstantC);
+    DefineShader(11, 0, 0, 0, (u32)&ActiveStateSetLiveTransform);
+    DefineShader(12, 0, 0, 0, (u32)&ActiveStateSetCachedMatrixC70);
+    DefineShader(13, 0, 0, 0, (u32)&ActiveStateSetTransposedMatrixA);
+    DefineShader(14, 0, 0, 0, (u32)&ActiveStateSetTransposedMatrixB);
+    DefineShader(15, 0, 0, 0, (u32)&ActiveStateSetCachedMatrixBE0);
+    DefineShader(16, 0, 0, 0, (u32)&ActiveStateSetMatrixA5B8);
+    DefineShader(17, 0, 0, 0, (u32)&SetWorldViewProjFromGlobal);
+    DefineShader(18, 0, 0, 0, (u32)&SetWorldViewProjT);
+    DefineShader(19, 0, 0, 0, (u32)&SetWorldViewProj);
     DefineShader(20, 0, 0, 0, (u32)&FUN_011fbea0);
-    DefineShader(21, 0, 0, 0, (u32)&FUN_011fab90);
+    DefineShader(21, 0, 0, 0, (u32)&SetLightPos);
     DefineShader(22, 0, 0, 0, (u32)&FUN_011fbf50);
     DefineShader(23, 0, 0, 0, (u32)&FUN_011fcbc0);
-    DefineShader(24, 0, 0, 0, (u32)&FUN_011fac30);
+    DefineShader(24, 0, 0, 0, (u32)&SetLightColor);
     DefineShader(25, 0, 0, 0, (u32)&FUN_011fc040);
     DefineShader(26, 0, 0, 0, (u32)&FUN_011fc120);
-    DefineShader(27, 0, 0, 0, (u32)&FUN_011fad70);
+    DefineShader(27, 0, 0, 0, (u32)&SetLightRange);
     DefineShader(28, 0, 0, 0, (u32)&FUN_011fc200);
-    DefineShader(29, 0, 0, 0, (u32)&FUN_011face0);
+    DefineShader(29, 0, 0, 0, (u32)&SetLightDir2);
     DefineShader(30, 0, 0, 0, (u32)&FUN_011fc3d0);
-    DefineShader(31, 0, 0, 0, (u32)&FUN_011fae40);
+    DefineShader(31, 0, 0, 0, (u32)&SetWorldMatrixRow3);
     DefineShader(32, 0, 0, 0, (u32)&FUN_011fcc70);
-    DefineShader(33, 0, 0, 0, (u32)&FUN_011faea0);
-    DefineShader(34, 0, 0, 0, (u32)&FUN_011faf00);
-    DefineShader(35, 0, 0, 0, (u32)&FUN_011faf30);
-    DefineShader(36, 0, 0, 0, (u32)&FUN_011faf60);
+    DefineShader(33, 0, 0, 0, (u32)&SetWorldMatrixRows23);
+    DefineShader(34, 0, 0, 0, (u32)&SetMaterialColor);
+    DefineShader(35, 0, 0, 0, (u32)&SetAmbientColor);
+    DefineShader(36, 0, 0, 0, (u32)&SetTime);
     DefineShader(37, 0, 0, 0, (u32)&FUN_011fc470);
-    DefineShader(38, 0, 0, 0, (u32)&FUN_011faf90);
-    DefineShader(39, 0, 0, 0, (u32)&FUN_011fb030);
-    DefineShader(40, 0, 0, 0, (u32)&FUN_011fb0f0);
+    DefineShader(38, 0, 0, 0, (u32)&SetPointSize);
+    DefineShader(39, 0, 0, 0, (u32)&SetTimeSeconds);
+    DefineShader(40, 0, 0, 0, (u32)&SetTimeMod);
     DefineShader(41, 0, 0, 0, (u32)&FUN_011fbce0);
     DefineShader(42, 0, 0, 0, (u32)&FUN_011fbda0);
     DefineShader(43, 0, 0, 0, (u32)&ResetShaderConstants);
-    DefineShader(44, 0, 0, 0, (u32)&FUN_011fa410);
+    DefineShader(44, 0, 0, 0, (u32)&ActiveStateSetBoolConstants);
 
     GetDefaultShader();
 }
@@ -774,8 +837,6 @@ struct Allocator {
   void  FUN_011fd5d0();             // 0x011fd5d0
   void  FUN_011fd6b0(void* p);      // 0x011fd6b0
 };
-extern void* g_d3d9Device;          // 0x016f89d0  ActiveState::m_d3d9Device
-extern u32   g_boundIndexBuffer;    // 0x016f8afc
 extern u32   g_vtxPoolHead;         // 0x0170a6b4
 extern Allocator g_pool_6bc;        // 0x0170a6bc
 extern Allocator g_pool_6d0;        // 0x0170a6d0
@@ -795,7 +856,7 @@ extern u32   g_vtxGrowSize;         // 0x015d07c0
 extern u32   g_vtxPoolSize;         // 0x015d07c4
 void  FUN_011f5db0(int, int, int, int, int);                // 0x011f5db0
 void  FUN_011f6080(void*);                                  // 0x011f6080
-struct IBufA { u32   FUN_011f4f20(u32, void*); };
+struct IBuf { u32   Lock(u32, void*); };
 
 // ===================================================================================
 //  FUN_011f4e90 @ 0x011f4e90 -- rw::graphics::IndexBuffer::Destroy (ECX = ib)
@@ -803,9 +864,9 @@ struct IBufA { u32   FUN_011f4f20(u32, void*); };
 // ===================================================================================
 void __fastcall FUN_011f4e90(u32* param_1)
 {
-  if (g_boundIndexBuffer == param_1[0]) {
-    void* dev = g_d3d9Device;
-    g_boundIndexBuffer = 0;
+  if (gCurIndexBuffer == param_1[0]) {
+    void* dev = g_d3dDevice;
+    gCurIndexBuffer = 0;
     (*(int(__stdcall**)(void*, void*))(*(u32*)dev + 0x1a0))(dev, 0);
   }
   u32 flags = param_1[3];
@@ -841,7 +902,7 @@ struct IndexBufferLock
 //  FUN_011f4f20 @ 0x011f4f20 -- rw::graphics::IndexBuffer::Lock (ECX = ib)
 // @ 0x011f4f20
 // ===================================================================================
-u32 IBufA::FUN_011f4f20(u32 flags, void* param_3)
+u32 IBuf::Lock(u32 flags, void* param_3)
 {
   IndexBufferData* const p = (IndexBufferData*)this;
   IndexBufferLock* const lock = (IndexBufferLock*)param_3;
@@ -973,7 +1034,7 @@ public:
     void* mFreeList;                // +0x10
 };
 extern RWSpanPool g_poolTree;     // 0x170a7a0
-extern RWSpanPool g_pool[2];      // 0x170a848 / 0x170a85c
+extern RWSpanPool g_pool[2];             // 0x170a848 / 0x170a85c
 
 // tree node used by FUN_011f5db0
 struct TreeNode {
@@ -1106,36 +1167,34 @@ void FUN_011f6270(void)
 {
     IBNode* n;
     for (n = g_head[0]; n; n = n->pNext) {
-        (*(PFN_CreateIndexBuffer)VSlot(g_d3d9Device, 0x6c))(
-            g_d3d9Device, n->mSize, 0x208, 0x65, 0, (void**)n, 0);
+        (*(PFN_CreateIndexBuffer)VSlot(g_d3dDevice, 0x6c))(
+            g_d3dDevice, n->mSize, 0x208, 0x65, 0, (void**)n, 0);
         if (n->mFieldC)
             *(unsigned*)n->mFieldC = (unsigned)(size_t)n->pResource;
     }
     for (n = g_head[1]; n; n = n->pNext) {
-        (*(PFN_CreateIndexBuffer)VSlot(g_d3d9Device, 0x6c))(
-            g_d3d9Device, n->mSize, 0x208, 0x66, 0, (void**)n, 0);
+        (*(PFN_CreateIndexBuffer)VSlot(g_d3dDevice, 0x6c))(
+            g_d3dDevice, n->mSize, 0x208, 0x66, 0, (void**)n, 0);
         if (n->mFieldC)
             *(unsigned*)n->mFieldC = (unsigned)(size_t)n->pResource;
     }
     g_cur65 = 0;
-    IBRec* rec = &g_rec[0];
-    for (unsigned i = 0; i < 0x18; i += 0xc) {        if (FUN_011f5fa0(rec->mSize, 0x65, &rec->pResource, 0) < 0)
+    for (unsigned i = 0; i < 2; ++i) {
+        IBRec& rec = g_rec[i];
+        if (FUN_011f5fa0(rec.mSize, 0x65, &rec.pResource, 0) < 0)
             break;
-        rec->mValid = 0;
-        ++rec;
+        rec.mValid = 0;
     }
     g_cur66 = 0;
-    rec = &g_rec[2];
-    for (unsigned i = 0; i < 0x18; i += 0xc) {
-        if (FUN_011f5fa0(rec->mSize, 0x66, &rec->pResource, 0) < 0)
+    for (unsigned i = 0; i < 2; ++i) {
+        IBRec& rec = g_rec[i + 2];
+        if (FUN_011f5fa0(rec.mSize, 0x66, &rec.pResource, 0) < 0)
             break;
-        rec->mValid = 0;
-        ++rec;
+        rec.mValid = 0;
     }
 }
 
 // ---- 0x011f8a40: resource descriptor of the device-format table -----------------------------------
-extern void* g_d3d9;            // 0x016f89c8 IDirect3D9*
 extern int   g_adapterCount;    // 0x01712438
 extern int   DAT_015d07ec[4];
 #define VTD(p) (*(void***)(p))
@@ -1244,7 +1303,6 @@ RwResourceDescriptor __cdecl FUN_011f8a40(int param_2)
 }
 
 // ---- 0x011f94f0 .. 0x011f9ae0: vertex / index buffer and mesh helpers -----------------------------
-extern "C" void* g_16f6568;     // 0x016f6568
 struct Arena_s011f94f0 {
     uint32_t IdToObject(uint32_t id);   // 0x011e2300 (__thiscall, ecx=arena)
 };
@@ -1253,7 +1311,7 @@ struct Arena_s011f94f0 {
 // ---------------------------------------------------------------- 0x011f94f0
 // Resolves arena ids back to objects for a device-info block.
 // @ 0x011f94f0
-uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
+__declspec(noinline) uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 {
     uint32_t* block = (uint32_t*)param_1;
     uint32_t* a = *(uint32_t**)(param_2 + 0x78);
@@ -1274,9 +1332,7 @@ uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 }
 
 // ---- 0x011f9560 ----------------------------------------------------------------------------------
-extern "C" unsigned char g_016f89d0[];
-extern "C" unsigned char g_016f8afc[];
-extern "C" unsigned char g_016f9138[];
+
 
 extern "C" void __cdecl FUN_011f9560(void);  // moved to rwgdrvmesh.cpp
 
@@ -1322,8 +1378,8 @@ public:
 } }
 
 // A locked vertex buffer; not the same object as the Mesh above.
-struct SASDesc {
-    void f9ae0(int* out, int a);
+struct VertexBufferLock {
+    void GetElementStream(int* out, int a);
 };
 
 // @ 0x011f9670
@@ -1373,7 +1429,7 @@ void f011f9710(int param_1)
     uint32_t stream = 0;
     if (*(int*)(param_1 + 0x10) != 0) {
         int* p = (int*)(param_1 + 0x24);
-        uint8_t* cache = (uint8_t*)(g_016f9138 + 4);
+        uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
         do {
             int* src = (int*)*p;
             int span = 0;
@@ -1395,8 +1451,8 @@ void f011f9710(int param_1)
             if (((*(uint32_t*)(cache - 4) != (uint32_t)span) ||
                  (*(uint32_t*)(cache) != (uint32_t)spanBytes)) ||
                 (*(uint32_t*)(cache + 4) != stride)) {
-                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_16f89d0 + 0x190))
-                             (g_16f89d0, stream, span, spanBytes, stride);
+                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_d3dDevice + 0x190))
+                             (g_d3dDevice, stream, span, spanBytes, stride);
                 if (hr < 0) return;
                 *(uint32_t*)(cache - 4) = (uint32_t)span;
                 *(uint32_t*)(cache) = (uint32_t)spanBytes;
@@ -1408,11 +1464,11 @@ void f011f9710(int param_1)
         } while (stream < *(uint32_t*)(param_1 + 0x10));
     }
     if (stream < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_016f9138 + 4 + stream * 0xc);
+        uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
         uint32_t n = g_15d0934;
         do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_16f89d0 + 0x190))
-                         (g_16f89d0, stream, 0, 0, 0);
+            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_d3dDevice + 0x190))
+                         (g_d3dDevice, stream, 0, 0, 0);
             n = g_15d0934;
             if (hr < 0) return;
             *(uint32_t*)(p - 4) = 0;
@@ -1431,20 +1487,20 @@ void f011f9710(int param_1)
     }
     int* tbl = *(int**)(param_1 + 8);
     if (tbl == 0) {
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_16f89d0 + 0x144))
-            (g_16f89d0, prim, g_1718618, g_1718610);
+        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_d3dDevice + 0x144))
+            (g_d3dDevice, prim, g_1718618, g_1718610);
     } else {
         int id = *tbl;
-        uint32_t cached = *(uint32_t*)g_016f8afc;
-        if (id != *(int*)g_016f8afc) {
-            int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_16f89d0 + 0x1a0))(g_16f89d0, id);
+        uint32_t cached = gCurIndexBuffer;
+        if (id != gCurIndexBuffer) {
+            int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_d3dDevice + 0x1a0))(g_d3dDevice, id);
             cached = id;
             if (hr < 0) return;
         }
-        *(uint32_t*)g_016f8afc = cached;
+        gCurIndexBuffer = cached;
         (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))
-             (*(uint32_t*)g_16f89d0 + 0x148))
-            (g_16f89d0, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
+             (*(uint32_t*)g_d3dDevice + 0x148))
+            (g_d3dDevice, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
              *(uint32_t*)(param_1 + 0x20), tbl[1] + *(int*)(param_1 + 0x14), g_1718610);
     }
 }
@@ -1495,7 +1551,7 @@ int* f011f9a90(uint32_t* param_1, int param_2)
 
 // ---------------------------------------------------------------- 0x011f9ae0
 // @ 0x011f9ae0
-void SASDesc::f9ae0(int* param_2, int param_3)
+void VertexBufferLock::GetElementStream(int* param_2, int param_3)
 {
     int param_1 = (int)this;
     int* pp = *(int**)(param_1 + 4);
@@ -1520,10 +1576,9 @@ static __forceinline float _mm_cvtss_f32(__m128 v) { float f; _mm_store_ss(&f, v
 #endif
 
 // ---- image globals ---------------------------------------------------------
-extern void*   g_device;              // 0x016f89d0 IDirect3DDevice9*
+extern void*   g_pfnFree;             // 0x016f4aec
 extern void*   g_rwAllocFn;           // 0x016f4ae4
-extern void*   g_rwFreeFn;            // 0x016f4aec
-extern float   g_one;                 // 0x01485720 (1.0f)
+
 extern float*  g_animTime;            // 0x016f65bc
 extern const u32* g_maxBoolConsts;    // 0x016f65b4 points at the device limit
 struct SkinData;
@@ -1531,13 +1586,6 @@ extern const SkinData* g_skinData;    // 0x016f65b8
 
 // ActiveState transform cache
 struct Matrix44_s011f9b10;
-extern Matrix44_s011f9b10* g_transform;         // 0x016f85ac Matrix44Affine*
-extern i32     g_transformType;       // 0x016f8b50 rw::math::vpu::MatrixType
-extern Matrix44_s011f9b10* g_transposedTransform; // 0x016f8cf4
-extern Matrix44_s011f9b10 g_matrixB10;          // 0x016f8b10 Matrix44_s011f9b10
-extern Matrix44_s011f9b10 g_matrixBE0;          // 0x016f8be0 Matrix44_s011f9b10
-extern Matrix44_s011f9b10 g_matrixC70;          // 0x016f8c70 Matrix44_s011f9b10
-extern Matrix44_s011f9b10* g_matrixPtrA5B8;     // 0x016fa5b8
 
 // Shader_s011f9b10 registry (128 hash buckets, chained through Shader_s011f9b10::m_next at +0x40)
 extern u32     g_shaderCount;         // 0x017186d0
@@ -1549,19 +1597,17 @@ extern void*   g_shaderHash[128];     // 0x017186d8
 // ---- callees ---------------------------------------------------------------
 struct Shader_s011f9b10
 {
-    void Release();                  // 0x011f4200 rw::graphics::Shader_s011f9b10::Release
 };
-struct Arena_s011f9b10
+namespace rw { namespace core { namespace arena {
+struct rwArena
 {
-    void* IdToObject(u32 id);        // 0x011e2300 rw::core::arena::Arena_s011f9b10::IdToObject
-    int   ObjectToId(u32 obj);       // 0x011e3c30
+    void* IdToObject(u32 id);        // 0x011e2300 rw::core::arena::rwArena::IdToObject
+    int ObjectToId(int obj);       // 0x011e3c30
 };
-struct BlockNode
-{
-    void Free();                     // 0x011ed910
-};
+}}}
+using rw::core::arena::rwArena;
+void __fastcall EmbeddedStateCleanupShaders(char* state);   // 0x011ed910
 i32  __cdecl FUN_011ed690(void*, void*);   // 0x011ed690
-i32  __cdecl FUN_011f94f0(void*, void*);   // 0x011f94f0
 i32  __cdecl ArenaTypeRegGetType(int);     // 0x011e22c0, int __cdecl FUN(int)
 
 // A row of four floats held in one SSE register, like rw::math::vpu::Vector4_s011f9b10.
@@ -1688,7 +1734,7 @@ void BuildState_s011f9b10::Release()
     {
         if (m_shaderData[i].id != 0 && m_shaderData[i].buffer != 0 && m_shaderData[i].behaviour != 3 &&
             m_shaderData[i].behaviour != 4)
-            ((void (__cdecl*)(void*))g_rwFreeFn)(m_shaderData[i].buffer);
+            ((void (__cdecl*)(void*))g_pfnFree)(m_shaderData[i].buffer);
         m_shaderData[i].id = 0;
         m_shaderData[i].buffer = 0;
     }
@@ -1891,7 +1937,7 @@ void __cdecl ReleaseShaderRegistry()
         while (p != 0)
         {
             void* next = *(void**)((u8*)p + 0x40);
-            ((Shader_s011f9b10*)p)->Release();
+            ((rw::graphics::Shader*)p)->Release();
             p = next;
         }
         g_shaderHash[i] = 0;
@@ -1914,7 +1960,7 @@ void __fastcall MemBlockFree(void* self)
             p += rd.m_base[0].size;
             if (*(u32*)(blk + 8) & 0x200000)
                 p += *(u32*)p;
-            ((BlockNode*)blk)->Free();
+            EmbeddedStateCleanupShaders((char*)blk);
         }
         hdr[1] = 0;
     }
@@ -1957,7 +2003,7 @@ i32 __cdecl MemBlockValidate(u8* base, void* arg)
         d.m_slots[0] = BlockSize(*(const u32*)p, 16);
         p += d.m_slots[0].m_size;
         if ((*(const u32*)(block + 8) & 0x200000) != 0) {
-            if (FUN_011f94f0(p, arg) == 0)
+            if (f011f94f0((u32)p, (u32)arg) == 0)
                 return 0;
             p += *(const u32*)p;
         }
@@ -1976,7 +2022,7 @@ struct ArenaReadDesc
 
 i32 __cdecl MeshCompiledStateLinkArenaRead(ArenaReadDesc* d, u8* owner)
 {
-    Arena_s011f9b10* arena = *(Arena_s011f9b10**)(owner + 0x78);
+    rwArena* arena = *(rwArena**)(owner + 0x78);
     u32 id = d->id;
     d->id = (u32)arena->IdToObject(id);
     for (u32 i = 0; i < d->count; ++i)
@@ -2030,10 +2076,10 @@ void __cdecl ActiveStateSetBlendConstant(u32 reg)
 {
     float v[4];
     v[0] = *g_animTime;
-    v[1] = g_one - *g_animTime;
+    v[1] = kOne - *g_animTime;
     v[2] = 0.0f;
-    v[3] = g_one;
-    SetVSFloatConst(g_device, reg, v, 1);
+    v[3] = kOne;
+    SetVSFloatConst(g_d3dDevice, reg, v, 1);
 }
 
 // One run of consecutive bones to upload.
@@ -2067,12 +2113,12 @@ void __cdecl ActiveStateSetSkinConstants(u32 reg)
     const SkinData* s = g_skinData;
     if (s->rangeBytes == 0)
     {
-        SetVSFloatConst(g_device, reg + s->firstBone * 3, &s->palette[s->firstBone], s->boneCount * 3);
+        SetVSFloatConst(g_d3dDevice, reg + s->firstBone * 3, &s->palette[s->firstBone], s->boneCount * 3);
         return;
     }
     for (i32 i = 0; i < s->rangeBytes; i += sizeof(SkinRange))
     {
-        SetVSFloatConst(g_device, reg + s->RangeAt(i).destination * 3, &s->palette[s->RangeAt(i).source],
+        SetVSFloatConst(g_d3dDevice, reg + s->RangeAt(i).destination * 3, &s->palette[s->RangeAt(i).source],
                         s->RangeAt(i).count * 3);
     }
 }
@@ -2089,7 +2135,7 @@ void __cdecl ActiveStateSetBoolConstants(u32 reg, u32 count)
         flags[i] = 1;
     for (; i < count; ++i)
         flags[i] = 0;
-    SetVSBoolConst(g_device, reg, flags, count);
+    SetVSBoolConst(g_d3dDevice, reg, flags, count);
 }
 
 // 011fa480 -- upload the transform concatenated with one of the cached matrices.
@@ -2098,13 +2144,13 @@ void __cdecl ActiveStateSetTransformConstantA(u32 reg, u32 count, i32 vertexShad
 {
     Matrix44_s011f9b10 m;
     if (g_transformType != 4)
-        D3DXMatrixMultiply(&m, g_transform, &g_matrixBE0);
+        D3DXMatrixMultiply(&m, g_transform, g_spClipMatrixB);
     else
-        m = g_matrixBE0;
+        m = (*(const Matrix44_s011f9b10*)g_spClipMatrixB);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011fa4f0 -- upload the transposed transform (optionally concatenated).
@@ -2115,7 +2161,7 @@ void __cdecl ActiveStateSetTransposedTransform(u32 reg, u32 count, i32 vertexSha
     if (g_transformType != 4)
     {
         Matrix44_s011f9b10 t8b10;
-        D3DXMatrixTranspose(&t8b10, &g_matrixB10);
+        D3DXMatrixTranspose(&t8b10, g_view);
         if (g_transposedTransform != 0)
         {
             D3DXMatrixMultiply(&m, &t8b10, g_transposedTransform);
@@ -2129,12 +2175,12 @@ void __cdecl ActiveStateSetTransposedTransform(u32 reg, u32 count, i32 vertexSha
     }
     else
     {
-        D3DXMatrixTranspose(&m, &g_matrixB10);
+        D3DXMatrixTranspose(&m, g_view);
     }
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011fa5a0 -- upload the cached transposed transform, or transpose the live one.
@@ -2144,17 +2190,17 @@ void __cdecl ActiveStateSetTransposedTransformB(u32 reg, u32 count, i32 vertexSh
     if (g_transposedTransform != 0)
     {
         if (vertexShader != 0)
-            SetVSFloatConst(g_device, reg, g_transposedTransform, count);
+            SetVSFloatConst(g_d3dDevice, reg, g_transposedTransform, count);
         else
-            SetPSFloatConst(g_device, reg, g_transposedTransform, count);
+            SetPSFloatConst(g_d3dDevice, reg, g_transposedTransform, count);
         return;
     }
     Matrix44_s011f9b10 m;
     D3DXMatrixTranspose(&m, g_transform);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011fa630 -- upload the transform concatenated with the second cached matrix.
@@ -2166,23 +2212,23 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
     {
         if (g_transposedTransform != 0)
         {
-            D3DXMatrixMultiply(&m, &g_matrixC70, g_transposedTransform);
+            D3DXMatrixMultiply(&m, g_worldT, g_transposedTransform);
         }
         else
         {
             Matrix44_s011f9b10 t;
             D3DXMatrixTranspose(&t, g_transform);
-            D3DXMatrixMultiply(&m, &g_matrixC70, &t);
+            D3DXMatrixMultiply(&m, g_worldT, &t);
         }
     }
     else
     {
-        m = g_matrixC70;
+        m = (*(const Matrix44_s011f9b10*)g_worldT);
     }
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011fa6d0 -- upload the product of the live transform and the first cached matrix.
@@ -2192,26 +2238,26 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
     if (g_transformType != 4)
     {
         Matrix44_s011f9b10 m;
-        const Matrix44_s011f9b10& a = *g_transform;
-        Vector4_s011f9b10 x = TransformRow(a.xAxis, g_matrixB10);
-        Vector4_s011f9b10 y = TransformRow(a.yAxis, g_matrixB10);
-        Vector4_s011f9b10 z = TransformRow(a.zAxis, g_matrixB10);
-        Vector4_s011f9b10 w = TransformRow(a.wAxis, g_matrixB10);
+        const Matrix44_s011f9b10& a = *(const Matrix44_s011f9b10*)g_transform;
+        Vector4_s011f9b10 x = TransformRow(a.xAxis, (*(const Matrix44_s011f9b10*)g_view));
+        Vector4_s011f9b10 y = TransformRow(a.yAxis, (*(const Matrix44_s011f9b10*)g_view));
+        Vector4_s011f9b10 z = TransformRow(a.zAxis, (*(const Matrix44_s011f9b10*)g_view));
+        Vector4_s011f9b10 w = TransformRow(a.wAxis, (*(const Matrix44_s011f9b10*)g_view));
         m.xAxis.mV = x.mV;
         m.yAxis.mV = y.mV;
         m.zAxis.mV = z.mV;
         m.wAxis.mV = w.mV;
         if (vertexShader != 0)
-            SetVSFloatConst(g_device, reg, &m, count);
+            SetVSFloatConst(g_d3dDevice, reg, &m, count);
         else
-            SetPSFloatConst(g_device, reg, &m, count);
+            SetPSFloatConst(g_d3dDevice, reg, &m, count);
     }
     else
     {
         if (vertexShader != 0)
-            SetVSFloatConst(g_device, reg, &g_matrixB10, count);
+            SetVSFloatConst(g_d3dDevice, reg, g_view, count);
         else
-            SetPSFloatConst(g_device, reg, &g_matrixB10, count);
+            SetPSFloatConst(g_d3dDevice, reg, g_view, count);
     }
 }
 
@@ -2220,9 +2266,9 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
 void __cdecl ActiveStateSetLiveTransform(u32 reg, u32 count, i32 vertexShader)
 {
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, g_transform, count);
+        SetVSFloatConst(g_d3dDevice, reg, g_transform, count);
     else
-        SetPSFloatConst(g_device, reg, g_transform, count);
+        SetPSFloatConst(g_d3dDevice, reg, g_transform, count);
 }
 
 // 011fa8f0 -- upload the second cached matrix.
@@ -2230,9 +2276,9 @@ void __cdecl ActiveStateSetLiveTransform(u32 reg, u32 count, i32 vertexShader)
 void __cdecl ActiveStateSetCachedMatrixC70(u32 reg, u32 count, i32 vertexShader)
 {
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &g_matrixC70, count);
+        SetVSFloatConst(g_d3dDevice, reg, g_worldT, count);
     else
-        SetPSFloatConst(g_device, reg, &g_matrixC70, count);
+        SetPSFloatConst(g_d3dDevice, reg, g_worldT, count);
 }
 
 // 011fa920 -- upload the transposed view matrix with a canonical fourth row.
@@ -2240,14 +2286,14 @@ void __cdecl ActiveStateSetCachedMatrixC70(u32 reg, u32 count, i32 vertexShader)
 void __cdecl ActiveStateSetTransposedMatrixA(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44_s011f9b10 view;
-    view.CopyRows(*g_matrixPtrA5B8);
+    view.CopyRows(*(const Matrix44_s011f9b10*)gpActiveCamera);
     Matrix44_s011f9b10 m;
     D3DXMatrixTranspose(&m, &view);
     m.wAxis.Set(0.0f, 0.0f, 0.0f, 1.0f);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011fa9d0 -- upload the transposed first cached matrix with a canonical fourth row.
@@ -2255,12 +2301,12 @@ void __cdecl ActiveStateSetTransposedMatrixA(u32 reg, u32 count, i32 vertexShade
 void __cdecl ActiveStateSetTransposedMatrixB(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44_s011f9b10 m;
-    D3DXMatrixTranspose(&m, &g_matrixB10);
+    D3DXMatrixTranspose(&m, g_view);
     m.wAxis.Set(0.0f, 0.0f, 0.0f, 1.0f);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // 011faa50 -- upload the third cached matrix.
@@ -2268,9 +2314,9 @@ void __cdecl ActiveStateSetTransposedMatrixB(u32 reg, u32 count, i32 vertexShade
 void __cdecl ActiveStateSetCachedMatrixBE0(u32 reg, u32 count, i32 vertexShader)
 {
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &g_matrixBE0, count);
+        SetVSFloatConst(g_d3dDevice, reg, g_spClipMatrixB, count);
     else
-        SetPSFloatConst(g_device, reg, &g_matrixBE0, count);
+        SetPSFloatConst(g_d3dDevice, reg, g_spClipMatrixB, count);
 }
 
 // 011faa80 -- upload the matrix behind g_matrixPtrA5B8 unmodified.
@@ -2278,11 +2324,11 @@ void __cdecl ActiveStateSetCachedMatrixBE0(u32 reg, u32 count, i32 vertexShader)
 void __cdecl ActiveStateSetMatrixA5B8(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44_s011f9b10 m;
-    m.CopyRows(*g_matrixPtrA5B8);
+    m.CopyRows(*(const Matrix44_s011f9b10*)gpActiveCamera);
     if (vertexShader != 0)
-        SetVSFloatConst(g_device, reg, &m, count);
+        SetVSFloatConst(g_d3dDevice, reg, &m, count);
     else
-        SetPSFloatConst(g_device, reg, &m, count);
+        SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
 // ---- 0x011faae0 .. 0x011fb750: shader constant-builder callbacks and arena resolve helpers ----------
@@ -2400,7 +2446,6 @@ struct IDirect3DDevice9 {
     virtual long __stdcall slot108() { return 0; }
     virtual long __stdcall SetPixelShaderConstantF(unsigned reg, const void* data, unsigned count) { return 0; }
 };
-extern IDirect3DDevice9* g_d3dDeviceP; // 0x16f89d0
 struct __declspec(align(16)) Vec4
 {
     union { __m128 m; struct { float x, y, z, w; }; };
@@ -2447,30 +2492,20 @@ struct __declspec(align(16)) Mat4
     }
 };
 struct Light_s011f9b10 { u32 type; float range; u32 pad[2]; Vec4 dir; Vec4 color; Vec4 pos; };
-extern Mat4* g_worldMat; // 0x16fa5b8
-extern Light_s011f9b10* g_activeLights[8]; // 0x16f656c
 
 // ---- globals ----
-extern Matrix44_s011f9b10 g_projMatrix;          // 0x16f90d0
-extern u32 g_softState;                // 0x16f9110
-extern void* g_lights[8];              // 0x16f656c
-extern int g_fogType;    // 0x16f90c0
-extern float g_fogStart; // 0x16f5c54
-extern float g_fogEnd;   // 0x16f8d00
-extern Vec4 g_colorActive;             // 0x16f6590
-extern Vec4 g_ambientActive;           // 0x16f5c40
-extern Vec4 g_timeActive;              // 0x16f9168
+
+
 extern u32  g_viewportWidth;           // 0x16f91a4
-extern Matrix44_s011f9b10 g_16f8b10;             // 0x16f8b10
 extern long long g_timeSinceStart; // 0x16f9128
 
 // Upload count float4 constants to the vertex shader, or to the pixel shader.
 static __forceinline void SetShaderConstant(u32 reg, const void* data, u32 count, int vertexShader)
 {
     if (vertexShader != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(reg, data, count);
+        g_d3dDevice->SetVertexShaderConstantF(reg, data, count);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(reg, data, count);
+        g_d3dDevice->SetPixelShaderConstantF(reg, data, count);
 }
 
 extern const float kZero; // 0x1485378
@@ -2497,29 +2532,29 @@ static const Light_s011f9b10* FirstLight(u32 &i0)
 void __cdecl SetWorldViewProjFromGlobal(u32 a, u32 b, int c)
 {
     if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_16f8b10, b);
+        g_d3dDevice->SetVertexShaderConstantF(a, g_view, b);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_16f8b10, b);
+        g_d3dDevice->SetPixelShaderConstantF(a, g_view, b);
 }
 
 // @ 0x011fab10
 void __cdecl SetWorldViewProjT(u32 a, u32 b, int c)
 {
     Mat4 local;
-    D3DXMatrixTranspose(&local, &g_projMatrix);
+    D3DXMatrixTranspose(&local, g_proj);
     if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &local, b);
+        g_d3dDevice->SetVertexShaderConstantF(a, &local, b);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &local, b);
+        g_d3dDevice->SetPixelShaderConstantF(a, &local, b);
 }
 
 // @ 0x011fab60
 void __cdecl SetWorldViewProj(u32 a, u32 b, int c)
 {
     if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_projMatrix, b);
+        g_d3dDevice->SetVertexShaderConstantF(a, g_proj, b);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_projMatrix, b);
+        g_d3dDevice->SetPixelShaderConstantF(a, g_proj, b);
 }
 
 // @ 0x011fab90
@@ -2580,7 +2615,7 @@ void __cdecl SetLightRange(u32 a, u32 b, int c)
 void __cdecl SetWorldMatrixRow3(u32 a, u32 b, int c)
 {
     Mat4 m;
-    m.CopyRows(*g_worldMat);
+    m.CopyRows(*(const Mat4*)gpActiveCamera);
     SetShaderConstant(a, &m.r[3], 1, c);
 }
 
@@ -2588,32 +2623,32 @@ void __cdecl SetWorldMatrixRow3(u32 a, u32 b, int c)
 void __cdecl SetWorldMatrixRows23(u32 a, u32 b, int c)
 {
     Mat4 m;
-    m.CopyRows(*g_worldMat);
+    m.CopyRows(*(const Mat4*)gpActiveCamera);
     SetShaderConstant(a, &m.r[2], 1, c);
 }
 
 // @ 0x011faf00
 void __cdecl SetMaterialColor(u32 a, u32 b, int c)
 {    if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_colorActive, 1);
+        g_d3dDevice->SetVertexShaderConstantF(a, &g_colorActive, 1);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_colorActive, 1);
+        g_d3dDevice->SetPixelShaderConstantF(a, &g_colorActive, 1);
 }
 
 // @ 0x011faf30
 void __cdecl SetAmbientColor(u32 a, u32 b, int c)
 {    if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_ambientActive, 1);
+        g_d3dDevice->SetVertexShaderConstantF(a, &ActiveState_s011f0840::m_ambient, 1);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_ambientActive, 1);
+        g_d3dDevice->SetPixelShaderConstantF(a, &ActiveState_s011f0840::m_ambient, 1);
 }
 
 // @ 0x011faf60
 void __cdecl SetTime(u32 a, u32 b, int c)
 {    if (c != 0)
-        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_timeActive, 1);
+        g_d3dDevice->SetVertexShaderConstantF(a, &ActiveState_s011f0840::m_fogColor, 1);
     else
-        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_timeActive, 1);
+        g_d3dDevice->SetPixelShaderConstantF(a, &ActiveState_s011f0840::m_fogColor, 1);
 }
 
 // @ 0x011faf90
@@ -2657,8 +2692,8 @@ void __cdecl ResolveTwo(u32 p, void* arenaHolder)
     void* arena = *(void**)((char*)arenaHolder + 0x1c);
     arena = *(void**)((char*)arena + 0x78);
     void* self = (void*)p;
-    *(u32*)((char*)self + 0xc) = ((Arena_s011f9b10*)arena)->ObjectToId(*(u32*)((char*)self + 0xc));
-    *(u32*)((char*)self + 0x10) = ((Arena_s011f9b10*)arena)->ObjectToId(*(u32*)((char*)self + 0x10));
+    *(u32*)((char*)self + 0xc) = ((rwArena*)arena)->ObjectToId(*(u32*)((char*)self + 0xc));
+    *(u32*)((char*)self + 0x10) = ((rwArena*)arena)->ObjectToId(*(u32*)((char*)self + 0x10));
 }
 
 // @ 0x011fb1f0
@@ -2666,23 +2701,23 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
 {
     void* arena = *(void**)((char*)arenaHolder + 0x78);
     void* self = (void*)p;
-    *(u32*)((char*)self + 0xc) = (u32)((Arena_s011f9b10*)arena)->IdToObject(*(u32*)((char*)self + 0xc));
-    *(u32*)((char*)self + 0x10) = (u32)((Arena_s011f9b10*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
+    *(u32*)((char*)self + 0xc) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0xc));
+    *(u32*)((char*)self + 0x10) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
 }
 
 // @ 0x011fb230
 void __cdecl CalcLightRange(Vec4* v)
 {
-    switch (g_fogType)
+    switch (ActiveState_s011f0840::m_fogType)
     {
     case 1:
     case 2:
-        v->SetX(g_fogStart * 1.44269502f);
+        v->SetX(ActiveState_s011f0840::m_fogStartDensity * 1.44269502f);
         v->SetY(0.0f);
         break;
     case 3:
-        v->SetX(-1.0f / (g_fogEnd - g_fogStart));
-        v->SetY(g_fogEnd / (g_fogEnd - g_fogStart));
+        v->SetX(-1.0f / (ActiveState_s011f0840::m_fogEnd - ActiveState_s011f0840::m_fogStartDensity));
+        v->SetY(ActiveState_s011f0840::m_fogEnd / (ActiveState_s011f0840::m_fogEnd - ActiveState_s011f0840::m_fogStartDensity));
         break;
     }
     v->SetZ(0.0f);
@@ -2764,6 +2799,9 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
     return out;
 }
 
+// 0x011fb310 (Matrix44Invert) as the 0x011fba40 helper sees it: declared only, no body in view.
+void* __cdecl FUN_011fb310(void* out, const void* in);
+
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
 extern Mat4* g_cachedInverse;  // 0x16f9120
 extern Mat4  g_invStorage;     // 0x1718a60
@@ -2821,8 +2859,6 @@ static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
     return r * s;
 }
 
-// 0x011fb310 (Matrix44Invert) as the 0x011fba40 helper sees it: declared only, no body in view.
-void* __cdecl FUN_011fb310(void* out, const void* in);
 // 0x011fba40  normal length helper: out = s / |transformedNormal|
 // @ 0x011fba40
 void __cdecl FUN_011fba40(float* out, float s)
@@ -2879,7 +2915,7 @@ void __cdecl ResetShaderConstants(u32 start, u32 count)
         constants[i] = ShaderConstant_s011fbbf0(1.0f, 0.0f, 0.0f, 0.0f);
     for (; i < count; ++i)
         constants[i] = ShaderConstant_s011fbbf0(0.0f, 0.0f, 0.0f, 0.0f);
-    g_d3dDeviceP->SetVertexShaderConstantF(start, constants, count);
+    g_d3dDevice->SetVertexShaderConstantF(start, constants, count);
 }
 
 // The inverse of the active transform, built on first use.
@@ -2934,7 +2970,7 @@ void __cdecl FUN_011fbf50(u32 a, u32 b, int flag)
     if (l && l->type != 0 && l->type != 4) {
         Vec4 in;
         in.m = l->pos.m;
-        const Vec4* m = (const Vec4*)&g_16f8b10;
+        const Vec4* m = (const Vec4*)g_view;
         v.m = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(m[0].m, _mm_set1_ps(in.x)), _mm_mul_ps(m[1].m, _mm_set1_ps(in.y))),
                                     _mm_mul_ps(m[2].m, _mm_set1_ps(in.z))), m[3].m);
     } else
@@ -2952,7 +2988,7 @@ void __cdecl FUN_011fc040(u32 a, u32 b, int flag)
     if (l && l->type != 1 && l->type != 3) {
         Vec4 in;
         in.m = l->color.m;
-        const Vec4* m = (const Vec4*)&g_16f8b10;
+        const Vec4* m = (const Vec4*)g_view;
         v.m = _mm_add_ps(_mm_add_ps(_mm_mul_ps(m[0].m, _mm_set1_ps(in.x)), _mm_mul_ps(m[1].m, _mm_set1_ps(in.y))),
                          _mm_mul_ps(m[2].m, _mm_set1_ps(in.z)));
     } else
@@ -2996,7 +3032,7 @@ void __cdecl FUN_011fc200(u32 a, u32 b, int flag)
             g_1718a00 |= 1;
             g_17189f0 = v;
         }
-        const Vec4* basis = (const Vec4*)&g_16f8b10;
+        const Vec4* basis = (const Vec4*)g_view;
         __m128 r2 = _mm_mul_ps(basis[2].m, _mm_set1_ps(g_17189f0.z));
         __m128 r1 = _mm_mul_ps(basis[1].m, _mm_set1_ps(g_17189f0.y));
         __m128 r0 = _mm_mul_ps(basis[0].m, _mm_set1_ps(g_17189f0.x));
@@ -3016,7 +3052,7 @@ struct __declspec(align(16)) Vec4w : Vec4 {
 void __cdecl FUN_011fc3d0(u32 a, u32 b, int flag)
 {
     Mat4 mat;
-    mat.CopyRows(*g_worldMat);
+    mat.CopyRows(*(const Mat4*)gpActiveCamera);
     Vec4 v;
     TransformPoint(&v, &mat.r[3]);
     v.m = Vec4w(v, 1.0f).m;
@@ -3033,7 +3069,6 @@ void __cdecl FUN_011fc470(u32 a, u32 b, int flag)
 }
 
 // ---- 0x011fc4c0 .. 0x011fd1f0: normal-matrix cache, per-letter state masks, soft-state list flushes -----------
-extern Mat4* g_16f9114;                 // 0x016f9114 matrix handed to D3DXVec3TransformNormal
 extern Mat4  g_1718a20;                 // 0x01718a20 orthonormalised copy of the cached basis
 void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
 
@@ -3152,7 +3187,7 @@ void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
 // xyz lanes are copied, anything else inverts the source matrix and orthonormalizes it.
 void __cdecl FUN_011fca60(float* out, const float* in)
 {
-    const Mat4* m = g_16f9114;
+    const Mat4* m = ActiveState_s011f0840::m_inverseNormalizedTransform;
     __declspec(align(16)) Mat4 scratch;
 
     if (m == 0)
@@ -3192,7 +3227,7 @@ void __cdecl FUN_011fca60(float* out, const float* in)
             g_1718a20.CopyRows(*pBasis);
             m = &g_1718a20;
         }
-        g_16f9114 = (Mat4*)m;
+        ActiveState_s011f0840::m_inverseNormalizedTransform = m;
     }
 
     if (m == &g_identity)
@@ -3232,17 +3267,17 @@ void __cdecl FUN_011fcbc0(u32 a, u32 b, int flag)
 void __cdecl FUN_011fcc70(u32 a, u32 b, int flag)
 {
     Mat4 mat;
-    mat.CopyRows(*g_worldMat);
+    mat.CopyRows(*(const Mat4*)gpActiveCamera);
     Vec4 v;
     FUN_011fca60((float*)&v, (const float*)&mat.r[2]);
     v.m = Vec4w(v, 1.0f).m;
     SetShaderConstant(a, &v, 1, flag);
 }
 
-extern "C" u32 g_1719d08[];
-extern "C" u32 g_171a108[];
-extern "C" u32 g_171b538[];
-extern "C" u32 g_171b938[];
+extern "C" { u32 g_1719d08[256]; }
+extern "C" { u32 g_171a108[256]; }
+extern "C" { u32 g_171b538[256]; }
+extern "C" { u32 g_171b938[256]; }
 
 // @ 0x011fcd10
 // Letter-list/mask intersection, sibling of FUN_011fce20: walks the letter list at param_1+0x11 against the
@@ -3372,13 +3407,11 @@ void __cdecl FUN_011fcee0(u8* param_1, u32 param_2) {
 // ===================== D3D9 soft-state cache: bitmap-gated flush walks =====================
 // These three are the sibling of s011fd3a0's StateCacheApplyPixel (0x011fd3a0): they walk the
 // same record lists of the soft-state cache, but each record is gated by a bitmap of live
-// shader/state ids at g_stateLive (0x016f89f8) instead of being applied unconditionally.
+// shader/state ids at g_shaderDirty (0x016f89f8) instead of being applied unconditionally.
 //
 // One 4-u8 record is {u16 id; u8 value; u8 sub}; the groups are separated by one skipped
 // record.  A custom render command is {fn; u16 cmd; u8 a; u8 b}.
 
-extern unsigned g_stateLive[];     // 0x016f89f8 bitmap of live state ids (id>>5, 1<<(id&31))
-extern void* g_stateTable[];       // 0x016f65a8 state objects indexed by 16-bit id
 extern unsigned g_constantPool[];  // 0x016fa5ec constant payloads, 0x20 bytes per id
 
 struct StateRecord
@@ -3433,7 +3466,7 @@ struct StateCommandArg
 };
 
 // Header of a soft-state list: the cache flags at +0x4 are OR-ed with the forced bit 4 and
-// tested against g_softState.  The record groups follow the header.
+// tested against g_softStateUpdated.  The record groups follow the header.
 struct StateList
 {
     void*    owner;                // +0x00
@@ -3457,14 +3490,14 @@ struct PixelStateList
 
 static bool StateIdIsLive(unsigned short id)
 {
-    return (g_stateLive[id >> 5] & (1u << (id & 0x1f))) != 0;
+    return (g_shaderDirty[id >> 5] & (1u << (id & 0x1f))) != 0;
 }
 
 // Applies one record through the named device vtable slot; the caller passes the slot
 // constant so cl emits the retail's three hard-coded call sites.
 static __forceinline void StateApplyRecord(StateRecord* record, unsigned short id, DeviceSlot slot)
 {
-    DeviceState* dev = (DeviceState*)g_device;
+    DeviceState* dev = (DeviceState*)g_d3dDevice;
     dev->vtbl->slot[slot](dev, record->value, g_stateTable[id], record->sub);
 }
 
@@ -3478,7 +3511,7 @@ static __forceinline bool IsPooledConstant(unsigned short id)
 // Flushes the vertex-shader state list: three bitmap-gated indexed-state groups (device slots
 // 0x178/0x180/0x188) followed by the custom render commands, which use the plain three-argument
 // form unless the command id is in [0x400,0x800) and the cache mask forces the pooled form.
-void __fastcall FUN_011fcf20(VertexStateList* self)
+__declspec(noinline) void __fastcall FUN_011fcf20(VertexStateList* self)
 {
     StateRecord* record = self->records;
     while (record->id != 0) {
@@ -3501,7 +3534,7 @@ void __fastcall FUN_011fcf20(VertexStateList* self)
     ++record;
     const StateCommand* command = (const StateCommand*)record;
     while (command->cmd != 0) {
-        if (((self->header.cacheFlags | 4) & g_softState) != 0) {
+        if (((self->header.cacheFlags | 4) & g_softStateUpdated) != 0) {
             if (!IsPooledConstant(command->cmd))
                 command->fn(command->a, command->b, 1);
             else {
@@ -3541,12 +3574,9 @@ struct il2c_vc2 {
     virtual void s98(int, int, int, int);
 };
 
-extern "C" unsigned char g_016f65a8[];
-extern "C" unsigned char g_016f89d0[];
-extern "C" unsigned char g_016fa5ec[];
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
-extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
+__declspec(noinline) extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
 {
     int v_l12[3];
     unsigned short t1002;
@@ -3586,9 +3616,9 @@ extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
     if (t1002 != (unsigned short)0) {
         do {
             t1006 = (int)(*(unsigned char*)((char*)(hs_bind(t1004)) + 3));
-            t1007 = (int)((int)(*(int*)g_016f89d0));
+            t1007 = (int)((int)(g_d3dDevice));
             t1009 = (int)(t1002);
-            t1010 = (int)(*(int*)((char*)((t1009)*4) + (int)g_016f65a8));
+            t1010 = (int)(*(int*)((char*)((t1009)*4) + (int)g_stateTable));
             t1011 = (int)(*(unsigned char*)((char*)(t1004) + 2));
             ((il2c_vc0*)(t1007))->s94((int)(t1007), (int)(t1011), (int)(t1010), (int)(t1006));
             t1004 = (int)(t1004 + (int)4);
@@ -3600,9 +3630,9 @@ extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
     if (t1016 != (unsigned short)0) {
         do {
             t1018 = (int)(*(unsigned char*)((char*)(t1017) + 3));
-            t1019 = (int)((int)(*(int*)g_016f89d0));
+            t1019 = (int)((int)(g_d3dDevice));
             t1021 = (int)(t1016);
-            t1022 = (int)(*(int*)((char*)((t1021)*4) + (int)g_016f65a8));
+            t1022 = (int)(*(int*)((char*)((t1021)*4) + (int)g_stateTable));
             t1023 = (int)(*(unsigned char*)((char*)(t1017) + 2));
             ((il2c_vc1*)(t1019))->s96((int)(t1019), (int)(t1023), (int)(t1022), (int)(t1018));
             t1017 = (int)(t1017 + (int)4);
@@ -3614,9 +3644,9 @@ extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
     if (t1028 != (unsigned short)0) {
         do {
             t1030 = (int)(*(unsigned char*)((char*)(t1029) + 3));
-            t1031 = (int)((int)(*(int*)g_016f89d0));
+            t1031 = (int)((int)(g_d3dDevice));
             t1033 = (int)(t1028);
-            t1034 = (int)(*(int*)((char*)((t1033)*4) + (int)g_016f65a8));
+            t1034 = (int)(*(int*)((char*)((t1033)*4) + (int)g_stateTable));
             t1035 = (int)(*(unsigned char*)((char*)(t1029) + 2));
             ((il2c_vc2*)(t1031))->s98((int)(t1031), (int)(t1035), (int)(t1034), (int)(t1030));
             t1029 = (int)(t1029 + (int)4);
@@ -3647,7 +3677,7 @@ extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
                 *(unsigned char*)((char*)&v_l12 + 1) = (unsigned char)(t1046);
                 t1049 = (int)(t1048 * (int)32);
                 *(unsigned char*)&v_l12[0] = (unsigned char)(t1047);
-                t1050 = (int)(*(int*)((char*)(t1049) + (int)g_016fa5ec));
+                t1050 = (int)(*(int*)((char*)(t1049) + (int)g_constantPool));
                 t1051 = (int)((int)&v_l12);
                 (*(int*)&v_l12[1]) = (int)(t1050);
                 (*(unsigned char*)&v_l12[2]) = (unsigned char)((int)1);
@@ -3662,7 +3692,7 @@ extern "C" void __fastcall FUN_011fd0c0(char* self, int edx_unused)
 // @ 0x011fd1f0 -- FUN_011fd1f0
 // Pixel-shader counterpart: the groups start at self+8 and use device slots 0x1b4/0x1bc/0x1c4.
 // The custom commands are again gated, with the pooled argument block flagged 0 instead of 1.
-void __fastcall FUN_011fd1f0(PixelStateList* self)
+__declspec(noinline) void __fastcall FUN_011fd1f0(PixelStateList* self)
 {
     StateRecord* record = self->records;
     while (record->id != 0) {
@@ -3682,7 +3712,7 @@ void __fastcall FUN_011fd1f0(PixelStateList* self)
             StateApplyRecord(record, record->id, kSetPixelState2);
         ++record;
     }
-    const int forced = ((self->header.cacheFlags | 4) & g_softState) != 0;
+    const int forced = ((self->header.cacheFlags | 4) & g_softStateUpdated) != 0;
     ++record;
     const StateCommand* command = (const StateCommand*)record;
     while (command->cmd != 0) {
@@ -3727,7 +3757,7 @@ struct il2c_vd2 {
 
 // Applies the cached indexed states (device slots 0x1b4/0x1bc/0x1c4) and the custom render commands of a pixel list.
 // @ 0x011fd3a0
-extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
+__declspec(noinline) extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
 {
     int v_l12[3];
     unsigned short t1002;
@@ -3767,9 +3797,9 @@ extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
     if (t1002 != (unsigned short)0) {
         do {
             t1006 = (int)(*(unsigned char*)((char*)(hs_bind(t1004)) + 3));
-            t1007 = (int)((int)(*(int*)g_016f89d0));
+            t1007 = (int)((int)(g_d3dDevice));
             t1009 = (int)(t1002);
-            t1010 = (int)(*(int*)((char*)((t1009)*4) + (int)g_016f65a8));
+            t1010 = (int)(*(int*)((char*)((t1009)*4) + (int)g_stateTable));
             t1011 = (int)(*(unsigned char*)((char*)(t1004) + 2));
             ((il2c_vd0*)(t1007))->s109((int)(t1007), (int)(t1011), (int)(t1010), (int)(t1006));
             t1004 = (int)(t1004 + (int)4);
@@ -3781,9 +3811,9 @@ extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
     if (t1016 != (unsigned short)0) {
         do {
             t1018 = (int)(*(unsigned char*)((char*)(t1017) + 3));
-            t1019 = (int)((int)(*(int*)g_016f89d0));
+            t1019 = (int)((int)(g_d3dDevice));
             t1021 = (int)(t1016);
-            t1022 = (int)(*(int*)((char*)((t1021)*4) + (int)g_016f65a8));
+            t1022 = (int)(*(int*)((char*)((t1021)*4) + (int)g_stateTable));
             t1023 = (int)(*(unsigned char*)((char*)(t1017) + 2));
             ((il2c_vd1*)(t1019))->s111((int)(t1019), (int)(t1023), (int)(t1022), (int)(t1018));
             t1017 = (int)(t1017 + (int)4);
@@ -3795,9 +3825,9 @@ extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
     if (t1028 != (unsigned short)0) {
         do {
             t1030 = (int)(*(unsigned char*)((char*)(t1029) + 3));
-            t1031 = (int)((int)(*(int*)g_016f89d0));
+            t1031 = (int)((int)(g_d3dDevice));
             t1033 = (int)(t1028);
-            t1034 = (int)(*(int*)((char*)((t1033)*4) + (int)g_016f65a8));
+            t1034 = (int)(*(int*)((char*)((t1033)*4) + (int)g_stateTable));
             t1035 = (int)(*(unsigned char*)((char*)(t1029) + 2));
             ((il2c_vd2*)(t1031))->s113((int)(t1031), (int)(t1035), (int)(t1034), (int)(t1030));
             t1029 = (int)(t1029 + (int)4);
@@ -3828,7 +3858,7 @@ extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
                 *(unsigned char*)((char*)&v_l12 + 1) = (unsigned char)(t1046);
                 t1049 = (int)(t1048 * (int)32);
                 *(unsigned char*)&v_l12[0] = (unsigned char)(t1047);
-                t1050 = (int)(*(int*)((char*)(t1049) + (int)g_016fa5ec));
+                t1050 = (int)(*(int*)((char*)(t1049) + (int)g_constantPool));
                 t1051 = (int)((int)&v_l12);
                 (*(int*)&v_l12[1]) = (int)(t1050);
                 (*(unsigned char*)&v_l12[2]) = (unsigned char)((int)0);
@@ -3840,12 +3870,11 @@ extern "C" void __fastcall FUN_011fd3a0(char* self, int edx_unused)
     return;
 }
 
+extern "C" int __fastcall FUN_011fd6f0(char* self, int edx_unused);
+extern "C" int __fastcall FUN_011fd730(char* self, int edx_unused);
+
 // 011fd4d0 -- flush the vertex-shader state list; a set dirty bit also binds the shader first
 extern "C" unsigned char g_016f65ac[];
-extern "C" unsigned char g_016f89f8[];
-struct C_011fcf20 { void FUN_011fcf20(); };
-struct C_011fd0c0 { void FUN_011fd0c0(); };
-struct C_011fd6f0 { void FUN_011fd6f0(); };
 
 // @ 0x011fd4d0
 extern "C" void __cdecl FUN_011fd4d0(void)
@@ -3855,26 +3884,22 @@ extern "C" void __cdecl FUN_011fd4d0(void)
     int t1002;
     int t1006;
     int t1008;
-    t1 = (unsigned char)((unsigned char)(*(unsigned char*)g_016f89f8) & (unsigned char)2);
+    t1 = (unsigned char)((unsigned char)(*(unsigned char*)g_shaderDirty) & (unsigned char)2);
     t1001 = (int)((int)(*(int*)g_016f65ac));
     if (t1 != (unsigned char)0) {
         t1002 = (int)(*(int*)((char*)(t1001)));
-        ((C_011fd6f0*)(t1002))->FUN_011fd6f0();
+        ((int (__fastcall*)(int))FUN_011fd6f0)(t1002);
         t1006 = (int)(t1001);
-        ((C_011fd0c0*)(t1006))->FUN_011fd0c0();
+        ((void (__fastcall*)(int))FUN_011fd0c0)(t1006);
         return;
     }
     t1008 = (int)(t1001);
-    ((C_011fcf20*)(t1008))->FUN_011fcf20();
+    FUN_011fcf20((VertexStateList*)(t1008));
     return;
 }
 
 // 011fd500 -- the pixel-shader counterpart
 extern "C" unsigned char g_016f65b0[];
-extern "C" unsigned char g_016f89f8[];
-struct C_011fd1f0 { void FUN_011fd1f0(); };
-struct C_011fd3a0 { void FUN_011fd3a0(); };
-struct C_011fd730 { void FUN_011fd730(); };
 
 // @ 0x011fd500
 extern "C" void __cdecl FUN_011fd500(void)
@@ -3884,17 +3909,17 @@ extern "C" void __cdecl FUN_011fd500(void)
     int t1002;
     int t1006;
     int t1008;
-    t1 = (unsigned char)((unsigned char)(*(unsigned char*)g_016f89f8) & (unsigned char)4);
+    t1 = (unsigned char)((unsigned char)(*(unsigned char*)g_shaderDirty) & (unsigned char)4);
     t1001 = (int)((int)(*(int*)g_016f65b0));
     if (t1 != (unsigned char)0) {
         t1002 = (int)(*(int*)((char*)(t1001)));
-        ((C_011fd730*)(t1002))->FUN_011fd730();
+        ((int (__fastcall*)(int))FUN_011fd730)(t1002);
         t1006 = (int)(t1001);
-        ((C_011fd3a0*)(t1006))->FUN_011fd3a0();
+        ((void (__fastcall*)(int))FUN_011fd3a0)(t1006);
         return;
     }
     t1008 = (int)(t1001);
-    ((C_011fd1f0*)(t1008))->FUN_011fd1f0();
+    FUN_011fd1f0((PixelStateList*)(t1008));
     return;
 }
 
@@ -4069,11 +4094,9 @@ void MemBlock::Free(void* p)
 }
 
 // 011fd6f0 -- bind a vertex shader (creating it first when it has no handle)
-extern "C" unsigned char g_016f6564[];
-extern "C" unsigned char g_016f89d0[];
 
 // @ 0x011fd6f0
-extern "C" int __fastcall FUN_011fd6f0(char* self, int edx_unused)
+__declspec(noinline) extern "C" int __fastcall FUN_011fd6f0(char* self, int edx_unused)
 {
     int t1001;
     int t1003;
@@ -4086,27 +4109,25 @@ extern "C" int __fastcall FUN_011fd6f0(char* self, int edx_unused)
     t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
     t1003 = (int)((int)(self) + (int)4);
     if (t1001 == (int)0) {
-        t1004 = (int)((int)(*(int*)g_016f89d0));
+        t1004 = (int)((int)(g_d3dDevice));
         t1005 = (int)(*(int*)((char*)(t1004)));
         t1006 = (int)((int)(self) + (int)8);
         t1001 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)((char*)(t1005) + 364)))((unsigned int)(t1004), (unsigned int)(t1006), (unsigned int)(t1003));
     }
     t1009 = (int)(*(int*)((char*)(t1003)));
-    if ((int)(*(int*)g_016f6564) != t1009) {
-        t1010 = (int)((int)(*(int*)g_016f89d0));
+    if ((int)(*(int*)&gBoundVertexShader) != t1009) {
+        t1010 = (int)((int)(g_d3dDevice));
         t1011 = (int)(*(int*)((char*)(t1010)));
         t1001 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(t1011) + 368)))((unsigned int)(t1010), (unsigned int)(t1009));
-        *(int*)g_016f6564 = (int)(t1009);
+        *(int*)&gBoundVertexShader = (int)(t1009);
     }
     return (int)(t1001);
 }
 
 // 011fd730 -- bind a pixel shader (creating it first when it has no handle)
-extern "C" unsigned char g_016f89cc[];
-extern "C" unsigned char g_016f89d0[];
 
 // @ 0x011fd730
-extern "C" int __fastcall FUN_011fd730(char* self, int edx_unused)
+__declspec(noinline) extern "C" int __fastcall FUN_011fd730(char* self, int edx_unused)
 {
     int t1001;
     int t1003;
@@ -4119,17 +4140,17 @@ extern "C" int __fastcall FUN_011fd730(char* self, int edx_unused)
     t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
     t1003 = (int)((int)(self) + (int)4);
     if (t1001 == (int)0) {
-        t1004 = (int)((int)(*(int*)g_016f89d0));
+        t1004 = (int)((int)(g_d3dDevice));
         t1005 = (int)(*(int*)((char*)(t1004)));
         t1006 = (int)((int)(self) + (int)8);
         t1001 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)((char*)(t1005) + 424)))((unsigned int)(t1004), (unsigned int)(t1006), (unsigned int)(t1003));
     }
     t1009 = (int)(*(int*)((char*)(t1003)));
-    if ((int)(*(int*)g_016f89cc) != t1009) {
-        t1010 = (int)((int)(*(int*)g_016f89d0));
+    if ((int)(*(int*)&ActiveState_s011f0840::m_pixelShader) != t1009) {
+        t1010 = (int)((int)(g_d3dDevice));
         t1011 = (int)(*(int*)((char*)(t1010)));
         t1001 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(t1011) + 428)))((unsigned int)(t1010), (unsigned int)(t1009));
-        *(int*)g_016f89cc = (int)(t1009);
+        *(int*)&ActiveState_s011f0840::m_pixelShader = (int)(t1009);
     }
     return (int)(t1001);
 }
@@ -4139,13 +4160,11 @@ extern u32 g_renderStateCount;        // 0x0171e11c
 extern void* g_renderStateHandle;     // 0x0171e118
 extern u32 g_renderStateExtra;        // 0x0171e120
 extern u32 g_renderStateId;           // 0x0171e124
-extern void* g_vertexDescriptorActive;// 0x016f65a0
-void  FUN_011f9920(void*, u32, u32, u32);             // 0x011f9920
-void  FUN_011f21a0(void);             // 0x011f21a0 GlobalState::D3D9Sync
+
 
 // 0x011edcd0 returns the bound vertex descriptor in eax (a __thiscall member of EmbeddedState); the generated
 // header declares it as returning void, so a stand-in names the address.
-struct C_011edcd0 { void* FUN_011edcd0(void); };
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };
 
 // 011fd770 -- reset the soft render-state cache
 // @ 0x011fd770
@@ -4162,7 +4181,7 @@ int __cdecl StateCacheReset(void)
 // @ 0x011fd790
 u32 __cdecl StateCacheVertexStride(void* desc)
 {
-    void* vd = ((C_011edcd0*)desc)->FUN_011edcd0();
+    void* vd = (void *)(((EmbeddedStateView*)desc)->SetVertexDescriptor());
     return g_renderStateExtra / *(u8*)((u8*)vd + 0xf);
 }
 
@@ -4171,8 +4190,8 @@ u32 __cdecl StateCacheVertexStride(void* desc)
 void __cdecl StateCacheDispatch(void* compiled)
 {
     ((rw::graphics::CompiledState*)compiled)->Dispatch();
-    FUN_011f21a0();
-    g_renderStateCount = *(u8*)((u8*)g_vertexDescriptorActive + 0xf);
+    GlobalState_D3D9Sync();
+    g_renderStateCount = *(u8*)((u8*)g_vertexDescriptor + 0xf);
 }
 
 // 011fd7d0 -- clear the render-state count
@@ -4201,7 +4220,7 @@ void* __cdecl StateCacheBegin(void* handle)
 void __cdecl StateCacheEnd(void)
 {
     FUN_011f5940(g_renderStateHandle);
-    FUN_011f9920(g_renderStateHandle, g_renderStateExtra, g_renderStateId, g_renderStateCount);
+    f011f9920(g_renderStateHandle, g_renderStateExtra, g_renderStateId, g_renderStateCount);
     g_renderStateHandle = NULL;
     g_renderStateId = 0;
 }
@@ -4377,3 +4396,45 @@ void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCou
 }
 
 }} // namespace rw::oldanimation
+
+// Globals this file owns
+extern "C" { Vec4 g_17189f0; }
+extern "C" { Vec4 g_17189d0; }
+extern "C" { Vec4 g_17189c0; }
+const float kSqrt2 = 1.4142135f;   // 0x0141e714
+float g_epsilon = 1.1920929e-07f;   // 0x014f7514
+const float kEpsilon = 1.1920929e-07f;   // 0x014f8140
+float g_blendDotLimit = 0.999f;   // 0x014f84e0
+int g_015d07cc = 256;   // 0x015d07cc
+float* g_animTime;   // 0x016f65bc
+long long g_timeSinceStart;   // 0x016f9128
+D3DVIEWPORT9 g_savedViewport;   // 0x016f9198
+u32 g_viewportWidth;   // 0x016f91a4
+unsigned g_constantPool[1];   // 0x016fa5ec
+uint32_t g_1718614;   // 0x01718614
+u32 g_shaderCount;   // 0x017186d0
+void* g_shaderLast;   // 0x017186d4
+void* g_shaderHash[128];   // 0x017186d8
+Mat4 g_1718a20;   // 0x01718a20
+Mat4 g_invStorage;   // 0x01718a60
+Mat4 g_identity;   // 0x01718aa0
+uint32_t g_1719b14;   // 0x01719b14
+uint32_t g_1719b18;   // 0x01719b18
+void* g_renderStateHandle;   // 0x0171e118
+u32 g_renderStateCount;   // 0x0171e11c
+u32 g_renderStateExtra;   // 0x0171e120
+u32 g_renderStateId;   // 0x0171e124
+float g_nlerpCosLimit;   // 0x0171e220
+extern "C" unsigned char g_016f65ac[4] = {0};   // 0x016f65ac
+extern "C" unsigned char g_016f65b0[4] = {0};   // 0x016f65b0
+extern "C" void* g_16f9194 = 0;   // 0x016f9194
+extern "C" Vec4 g_17189c0;   // 0x017189c0
+extern "C" Vec4 g_17189d0;   // 0x017189d0
+extern "C" u32 g_17189e0 = 0;   // 0x017189e0
+extern "C" Vec4 g_17189f0;   // 0x017189f0
+extern "C" u32 g_1718a00 = 0;   // 0x01718a00
+
+// Globals this file owns
+extern "C" Vec4 g_17189c0;   // 0x017189c0
+extern "C" Vec4 g_17189d0;   // 0x017189d0
+extern "C" Vec4 g_17189f0;   // 0x017189f0

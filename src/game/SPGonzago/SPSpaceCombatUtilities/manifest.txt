@@ -27,3 +27,8 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _SP_CreateUFO  0102acb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetWeaponLevel@cSPSpaceCombatTuning_s0102_97e0@@QAEHUPosition@1@@Z  0102a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b690  0102b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetUFOHealth@cSPSpaceCombatTuning_s0102_97e0@@QAEMHH@Z  0102a630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102aec0@@YA_NPAUDistObj@@PAUVec3@@1@Z  0102aec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102af80  0102af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b010  0102b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b4f0@@YAXHPAX@Z  0102b4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

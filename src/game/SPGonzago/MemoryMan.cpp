@@ -1,7 +1,4 @@
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
 extern "C" char g_148d5c4[];
 extern "C" char g_148d5d4[];
 extern "C" char g_148d5dc[];
@@ -44,12 +41,27 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+#include "EA/Allocator/ContextCoreAllocator.h"
+void NoOp();  // 0x00c2e4e0
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
+struct OSGlobalNode;
+bool ReleaseOSGlobal(OSGlobalNode *);
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct Block_s0092_8b00;
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+public:
+    LinearAllocator(void* pMemory, unsigned int nSize, void* (*pMalloc)(unsigned int, unsigned int*, void*), void (*pFree)(void*, void*), void* pContext);  // 0x00928cd0
+    void Init(Block_s0092_8b00* pBlock, unsigned int nSize, void* (*pMalloc)(unsigned int, unsigned int*, void*), void (*pFree)(void*, void*), void* pContext);  // 0x00928b00
     void Reset(void*);  // 0x00928c40
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-}; } }
+};
+void __fastcall Reset(LinearAllocator*);  // 0x00928dc0
+} }
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -144,23 +156,18 @@ class IWindowManager {
 }
 using EA::ResourceMan::Key_s005f_e1d0;
 using EA::UTFWin::IWindow_s005f_e1d0;
-class cSPUILayoutManager_s005f_e1d0 {
- public:
-};
 namespace SPUIHelpers {
-cSPUILayoutManager_s005f_e1d0* GetLayoutManager();                                                // 0x00805070
+cSPUILayoutManager* GetLayoutManager();                                                // 0x00805070
 }
 namespace SPUIHelpers {
 extern "C" void AnchorWindowToWindow_00807340(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a) throw(...);    // 0x00807340
 }
 namespace SPUIHelpers {
-void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
 }
 namespace SPUIHelpers {
 extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id) throw(...);                           // 0x008061c0
 }
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0
 }
 namespace SP {
 }
@@ -191,7 +198,9 @@ class string16_s005f_e1d0 {
   }
   const wchar_t* c_str() const { return mpBegin; }
   string16_s005f_e1d0& operator=(const wchar_t* p);                  // 0x005c3d90
-  string16_s005f_e1d0& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x00423650
+  string16_s005f_e1d0& assign(const wchar_t* pBegin, const wchar_t* pEnd) {  // 0x00423650
+    return (string16_s005f_e1d0&)((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(pBegin, pEnd);
+  }
   string16_s005f_e1d0& assign(const wchar_t* p) { return assign(p, p + CharStrlen(p)); }
   int sprintf(const wchar_t* pFormat, ...);               // 0x0041e050
   static size_t CharStrlen(const wchar_t* p) {
@@ -199,16 +208,6 @@ class string16_s005f_e1d0 {
     while (*pCurrent) ++pCurrent;
     return (size_t)(pCurrent - p);
   }
-};
-}
-namespace SP {
-class cString_s005f_e1d0 {  // localized string
- public:
-  cString_s005f_e1d0();                                                // 0x006b5060
-  ~cString_s005f_e1d0();                                               // 0x006b5240
-  void SetText(uint32_t tableID, uint32_t instanceID, int a);  // 0x006b54b0
-  const wchar_t* GetText();                                 // 0x006b55c0
-  uint32_t mData[5];
 };
 }
 namespace SP {
@@ -220,7 +219,7 @@ struct cStringKey {  // table/instance pair with an inline text buffer
 };
 }
 namespace SP {
-extern "C" void FUN_006b56d0(const cStringKey& key, cString_s005f_e1d0& out) throw(...);  // 0x006b56d0
+extern "C" void FUN_006b56d0(const cStringKey& key, cString& out) throw(...);  // 0x006b56d0
 }
 namespace SP {
 struct cLocalizedEntry {  // 12-byte localized string reference
@@ -258,7 +257,7 @@ class cSPUICredits_s005f_e1d0 {
   uint32_t mPropertyID;                                    // +0x20
   Key_s005f_e1d0 mBackgroundKey;                                      // +0x24
   Key_s005f_e1d0 mMusicKey;                                           // +0x30
-  cString_s005f_e1d0 mTitle;                                          // +0x3c
+  cString mTitle;                                          // +0x3c
   uint32_t mLineSpacing;                                   // +0x50
   uint32_t mFadeTime;                                      // +0x54
 
@@ -277,8 +276,8 @@ extern const wchar_t gCreditSpace[] = L" ";   // 0x13fa1d4
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_cacheManager;   // 0x016c8b44
-struct CacheManager {
-    void Method(void* p, int a, int b, int c, int d, int e);   // 0x009289f0
+struct cSPMemPool {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    void* LockedAlloc(unsigned int size, int flags, int a, int b, int c, int d);   // 0x009289f0
 };
 // ---- items of slice s006ab3d0 end
 
@@ -309,14 +308,20 @@ public:
     void*  mpCoreFunctionContext;    // +0x1c
     void*  mpTopBookmark;            // +0x20
 
-    void FUN_00928cd0(void*, uint32, void*, void*, void*);
+    void Construct(void* pBlock, uint32 size, void* alloc, void* free, void* ctx) {
+        ((EA::Allocator::LinearAllocator*)this)->EA::Allocator::LinearAllocator::LinearAllocator(pBlock, size,
+            (void* (*)(unsigned int, unsigned int*, void*))alloc, (void (*)(void*, void*))free, ctx);
+    }
     StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
                    void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
-    void Reset();                                                  // 0x00928dc0
+    void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx) {  // 0x00928b00
+        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)pBlock, size,
+            (void* (*)(unsigned int, unsigned int*, void*))alloc, (void (*)(void*, void*))free, ctx);
+    }
+    void Reset() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); }  // 0x00928dc0
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -345,6 +350,8 @@ struct Token {
 
     explicit Token(int type) : mToken(type) {}
 };
+namespace EA { namespace IO { class MemoryStreamOps; } }
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* stream);  // 0x0093bde0
 struct MemoryStream_s0090_0410 {
     void** vftable;             // +0x00
     void*  mpSharedPointer;     // +0x04
@@ -358,7 +365,7 @@ struct MemoryStream_s0090_0410 {
     void FUN_0093bd50(int);
     MemoryStream_s0090_0410(int);                                          // 0x0093bd50
     void SetData(const void* p, uint32 size, int a, int b, int c); // 0x0093be30
-    void Reset();                                               // 0x0093bde0
+    void Reset() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }  // 0x0093bde0
     bool Grow(uint32 size);                                     // 0x00928ba0-ish
 };
 void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4);   // 0x00900db0
@@ -367,7 +374,13 @@ void OnEndElement(XmlTextReader* t, void* a2);                          // 0x009
 void OnCharacterData(XmlTextReader* t, void* a2, int a3);               // 0x00900ff0
 void OnComment(XmlTextReader* t, void* a2);                             // 0x009010c0
 void OnPI(XmlTextReader* t, void* a2, void* a3);                        // 0x00901150
-struct MemPool { void LockedRealloc(void* p, uint32 size, int align); };
+namespace mig_00927be0 {
+struct cSPMemPool_s00927be0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void* LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);  // 0x00928a30
+    void* Realloc(int p, int size, int align);  // 0x00928a80
+};
+}
+struct MemPool;
 extern MemPool* g_memPool;
 void XML_ParserFree(void* parser);                                       // 0x009055d0
 int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
@@ -400,9 +413,7 @@ extern "C" __declspec(dllimport) void* __stdcall GetProcessHeap();
 extern "C" __declspec(dllimport) void* __stdcall HeapAlloc(void*, unsigned long, unsigned int);
 extern char* g_16c8b44;
 struct Method { void M(); };
-struct Method1 { void FUN_009276c0(void*); };
-struct Method6 { void* M(size_t, int, unsigned, const char*, const char*, int); };
-struct Method8 { void* M(size_t, size_t, size_t, int, unsigned, const char*, const char*, int); };
+struct LightMemPool { void Release(int); };  // 0x009276c0
 void* f_47480();
 typedef void  (__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) {
@@ -434,8 +445,7 @@ struct cOnlineTab {
     void  FUN_00f46cf0(int a1, int a2, int a3, int a4); // url builder
 };
 extern "C" __declspec(dllimport) int __stdcall HeapFree(void*, unsigned long, void*);
-extern char __cdecl cdecl_f935ad0(void*);
-extern void* __cdecl cdecl_f935c80(int, void*);
+OSGlobalNode* GetOSGlobal(int, void* (*)(void));
 extern char* gpSharedData;  // 0x016c8b40
 // ---- items of slice s00f46560 end
 
@@ -458,9 +468,9 @@ void cSPUICredits_s005f_e1d0::SetPropertyID(uint32_t id)
 namespace SP {
 const wchar_t* cSPUICredits_s005f_e1d0::GetCreditName(uint16_t index)
 {
-  cString_s005f_e1d0 unused;
+  cString unused;
   if (mCreditNames) {
-    cString_s005f_e1d0 text;
+    cString text;
     const uint32_t tableID = mCreditNames[index].mTableID;
     if (tableID == 0)
       mReturnString.assign(gCreditSpace);
@@ -473,7 +483,7 @@ const wchar_t* cSPUICredits_s005f_e1d0::GetCreditName(uint16_t index)
       key.mTableID = mCreditNames[index].mTableID;
       key.mInstanceID = mCreditNames[index].mInstanceID;
       FUN_006b56d0(key, text);
-      mReturnString = text.GetText();
+      mReturnString = text.c_str();
     }
   }
   return mReturnString.c_str();
@@ -512,7 +522,7 @@ void cSPUIChoiceDialog::Show()
   if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61f3ce5, true)) {
     if (EA::UTFWin::IButton* button = (EA::UTFWin::IButton*)window->Cast(0x8ed27e7a)) button->SetButtonStateFlag(4, true);
   }
-  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) SPUIHelpers::BeginModal(window, mpModalCallback, 0);
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) SPUIHelpers::BeginModal(window, (EA::UTFWin::IModalWindowCallback *)mpModalCallback, 0);
 }
 
 // @ 0x005fe760
@@ -586,10 +596,10 @@ void cSPUIChoiceDialog::OnLayoutReload(void* pData, uint32_t, bool bLoaded)
 // @ 0x005fea60
 void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
 {
-  mpLayout = new ("UI", 0, 0, 0, 0) cSPUILayout_s005f_e1d0();
+  mpLayout = (cSPUILayout_s005f_e1d0*)new ("UI", 0, 0, 0, 0) cSPUILayout();
   const EA::ResourceMan::Key key(0x90a57bfa, 0x510a95b, 0x40464100);
   LayoutInit(mpLayout, key, true, 0x5b598fa);
-  mpLayout->SetReloadCallback(OnLayoutReload, this);
+  ((cSPUILayout*)(cSPUILayout_s005f_e1d0*)mpLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))OnLayoutReload, this);
   IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
   LayoutSetParentWin(mpLayout, parent, true, 0x5b598fa);
   if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) {
@@ -600,7 +610,7 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
   if (imageID) {
     if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x62e9622, true)) {
       void* image = SPUIHelpers::GetImageFromLayout_008061c0(mpLayout, imageID);
-      SPUIHelpers::SetWindowImage(window, image, -1);
+      SetWindowDrawableImage((UIWindowInterface *)window, image, -1);
     }
   }
 }
@@ -608,7 +618,7 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
 // @ 0x006abeb0
 extern "C" void FUN_006abeb0(void* p) throw(...)
 {
-    ((CacheManager*)g_cacheManager)->Method(p, 0, 0, 0, 0, 0);
+    ((cSPMemPool*)g_cacheManager)->LockedAlloc((unsigned int)p, 0, 0, 0, 0, 0);
 }
 
 // @ 0x00900900
@@ -616,7 +626,7 @@ void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a)
 {
     uint32 n = ((uint32)wcslen((const wchar_t*)s) * 2 + 9) & ~7u;
     char* dst;
-    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n)) {
+    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n)) {
         dst = 0;
     } else {
         dst = a->mpCurrentObjectBegin;
@@ -638,7 +648,7 @@ XmlReader::XmlReader(void* pAllocator)
     if (pAllocator == 0)
         pAllocator = EA::Trace::GetDefaultAllocatorX();
     t->mAllocatorContextAlloc = (int)pAllocator;
-    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->FUN_00928cd0(0, 0xffffffff, 0, 0, 0);
+    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Construct(0, 0xffffffff, 0, 0, 0);
     t->mpInputStream = 0;
     t->mpFirstToken = 0;
     t->mpLastToken = 0;
@@ -667,16 +677,15 @@ XmlReader::~XmlReader()
 }
 
 // declarations the moved XmlReader/XmlTextReader functions need (as in the original object)
-extern void __cdecl FUN_00925bf0();                 // 0x00925bf0 (StackAllocator core alloc)
-extern void __cdecl FUN_00925c20();                 // 0x00925c20 (StackAllocator core free)
-extern void __cdecl FUN_00c2e4e0();                 // 0x00c2e4e0 (bare-ret callback)
-void FUN_009032e0(void* parser, void* ctx);        // 0x009032e0
-void FUN_00903300(void* parser, void* start, void* end); // 0x00903300
-void FUN_00903320(void* parser, void* chardata);   // 0x00903320
-void S_903330(void* parser, void* pi);             // 0x00903330
-void S_903340(void* parser, void* comment);        // 0x00903340
-void S_903370(void* parser, void* a, void* b);     // 0x00903370
-void S_903390(void* parser, void* a, void* b);     // 0x00903390
+namespace EA { namespace Trace { void FUN_00925c20(unsigned int, int); } }  // 0x00925c20 (StackAllocator core free)
+extern "C" void XML_SetUserData(void* parser, void* ctx) throw(...);                  // 0x009032e0
+extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x00903300
+extern "C" void XML_SetCharacterDataHandler(void* parser, void* handler) throw(...);   // 0x00903320
+void FUN_00903330(char* parser, int handler);                                      // 0x00903330
+extern "C" void FUN_00903340(void* parser, void* handler) throw(...);                // 0x00903340
+extern "C" void FUN_00903370(void* parser, void* start, void* end) throw(...);         // 0x00903370
+struct Obj_s0090_3390;
+void S_903390(Obj_s0090_3390* parser, int start, int end);                         // 0x00903390
 
 // @ 0x00900a30
 char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
@@ -685,7 +694,7 @@ char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
     EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator;
     a->Reset();
     a->mnDefaultBlockSize = 0x200;
-    a->Init(0, 0, (void*)&FUN_00925bf0, (void*)&FUN_00925c20, &t->mAllocatorContextName);
+    a->Init(0, 0, (void*)&EA::Allocator::ContextCoreAllocator::allocate2, (void*)&EA::Trace::FUN_00925c20, &t->mAllocatorContextName);
     EA::IO::IStream* old = t->mpInputStream;
     if (pStream != old) {
         if (pStream != 0)
@@ -722,7 +731,7 @@ void* XmlReader::DeletingDtor(char flags)
 // @ 0x00900b10
 extern "C" void FUN_00900b10(void* p, uint32 size) throw(...)
 {
-    g_memPool->LockedRealloc(p, size, 0);
+    ((mig_00927be0::cSPMemPool_s00927be0*)g_memPool)->Realloc((int)p, size, 0);
 }
 
 // @ 0x00900b30
@@ -926,13 +935,13 @@ char XmlTextReader::InitParser()
     t->mpTokenBufferEnd = buf + 0x2000;
     t->mnTokenBufferBytes = 0;
     t->mnDepth = 0;
-    FUN_009032e0(t->mpParser, t);
-    FUN_00903300(t->mpParser, (void*)&OnStartElement, (void*)&OnEndElement);
-    FUN_00903320(t->mpParser, (void*)&OnCharacterData);
-    S_903340(t->mpParser, (void*)&OnComment);
-    S_903370(t->mpParser, (void*)&OnStartElement2, (void*)&FUN_00c2e4e0);
-    S_903330(t->mpParser, (void*)&OnPI);
-    S_903390(t->mpParser, (void*)&FUN_00c2e4e0, (void*)&FUN_00c2e4e0);
+    XML_SetUserData(t->mpParser, t);
+    XML_SetElementHandler(t->mpParser, (void*)&OnStartElement, (void*)&OnEndElement);
+    XML_SetCharacterDataHandler(t->mpParser, (void*)&OnCharacterData);
+    FUN_00903340(t->mpParser, (void*)&OnComment);
+    FUN_00903370(t->mpParser, (void*)&OnStartElement2, (void*)&NoOp);
+    FUN_00903330((char*)t->mpParser, (int)&OnPI);
+    S_903390((Obj_s0090_3390*)t->mpParser, (int)&NoOp, (int)&NoOp);
     return 1;
 }
 
@@ -974,7 +983,7 @@ bool XmlTextReader::NextToken()
             a->mpCurrentObjectBegin = v;
             a->mpCurrentObjectEnd = v;
         } else {
-            ((EA::Allocator::StackAllocator_s0092_8b00*)a)->Reset(v);
+            ((EA::Allocator::LinearAllocator*)a)->Reset(v);
         }
         mpCurrentToken = 0;
         mpLastToken = 0;
@@ -1012,20 +1021,19 @@ void cOnlineTab::FUN_00f46c00()
     mFrameSet.~cXHTMLFrameSet();
     *(void**)((char*)this + 8) = (void*)g_13ec458;
     *(void**)((char*)this + 4) = (void*)g_13eb394;
-    *(void**)((char*)this + 0) = (void*)g_13eb938;
+    *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
 }
 
 // ---- functions of slice s00f46560 that the developers linked into this object (moved from SPTerrain/_at_00f40000.cpp)
-extern "C" void f_47380(int);   // 0x00f47380
 
 namespace ns_f46560 {
 
 extern "C" char FUN_00623f40[];
-extern "C" char g_013ec458[];
-extern "C" char g_013eb938[];
 extern "C" char g_0148d6ac[];
 extern "C" char g_0148d69c[];
-extern wchar_t g_1667bac, g_1667bae;
+}  // namespace ns_f46560
+extern wchar_t gEmptyString16[];  // 0x01667bac
+namespace ns_f46560 {
 extern void* g_15b0544;
 extern void* g_15b0548;
 extern void* g_15b0560;
@@ -1039,23 +1047,13 @@ typedef void  (__thiscall* FnP2i)(void*, int, int);
 typedef char  (__thiscall* FnB)(void*);
 typedef void* (__thiscall* FnRetP2)(void*, int, int);
 
-extern "C" void* FUN_00607a60();
 extern "C" void  FUN_00809db0(void*, void*);
 extern "C" void  GetURL(unsigned int, void*);
 extern "C" void  FUN_004e0850(void*, const wchar_t*, ...);
 #define STR_FMT_I64U   ((const wchar_t*)0x0148d600)
 
-struct cXHTMLFrameSet_s00f46560 {
-    void  FUN_00996cc0(void*);
-    void  FUN_00996280(int, int, int, int);
-    void  FUN_00997140();
-    void  FUN_009968a0();
-    void* FUN_00996d40(unsigned int);
-    bool  FUN_00997730(void*, const void*, void*, int);
-    bool  FUN_009978b0(void*, void*);
-    bool  FUN_009979f0(void*, unsigned int);
-};
-static cXHTMLFrameSet_s00f46560* FrameAt(void* base, int off) { return (cXHTMLFrameSet_s00f46560*)((char*)base + off); }
+using EA::UTFWinExtras::cXHTMLFrameSet;
+static cXHTMLFrameSet* FrameAt(void* base, int off) { return (cXHTMLFrameSet*)((char*)base + off); }
 
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 
@@ -1071,7 +1069,7 @@ struct VBig0 {
     virtual char v32(); virtual char v33(); virtual char v34();
 };
 struct WString16 { unsigned int* mpBegin; unsigned int* mpEnd; unsigned int* mpCapacity; };
-struct cOnlineTab_s00f46560 {
+struct IObj20 {
     unsigned char mPad00[0x10]; unsigned char mFrameSet[0x64];
     void* mpFrame74; void* mpFrame78; WString16 mUrl; unsigned int mf88;
     void* mpHandler; void* mHandlerArg0; void* mHandlerArg1;
@@ -1115,21 +1113,21 @@ struct cScreen {
 // @ 0x00f46cd0
 char MsgProc::Handler(int a1, int a2) {
     if (a1 == 0x44db12e && a2 != 0)
-        ((cOnlineTab_s00f46560*)((char*)this - 4))->FUN_00f46ab0(1);
+        ((IObj20*)((char*)this - 4))->FUN_00f46ab0(1);
     return 0;
 }
 
 // @ 0x00f46cf0
-void cOnlineTab_s00f46560::FUN_00f46cf0(int a1, int a2, int a3, int a4) {
+void IObj20::FUN_00f46cf0(int a1, int a2, int a3, int a4) {
     GetURL(0x811c9dc5, &mUrl);
     FUN_004e0850(&mUrl, L"%I64u/", a1, a2);
     FUN_004e0850(&mUrl, L"%d/", a3);
     FUN_004e0850(&mUrl, L"%d", a4);
-    void* am = FUN_00607a60();
+    void* am = SP::Pollen::AuthManager();
     union {
-        void (__thiscall cOnlineTab_s00f46560::*m)(int);
-        void (__thiscall *f)(cOnlineTab_s00f46560*, bool);
-    } u = { &cOnlineTab_s00f46560::FUN_00f46ab0 };
+        void (__thiscall IObj20::*m)(int);
+        void (__thiscall *f)(IObj20*, bool);
+    } u = { &IObj20::FUN_00f46ab0 };
     u.f(this, !((VBig0*)am)->v9());
 }
 
@@ -1138,9 +1136,9 @@ bool cScreen::FUN_00f46d60(int a1, int* msg) {
     void* f;
     if (msg[2] == 0x3326e8a) {
         int v = *(int*)msg[6];
-        if (v) return FrameAt(this, 0xc)->FUN_00997730((void*)msg[0], (void*)v, (void*)((int*)msg[6])[1], 0);
+        if (v) return FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)msg[0], (const wchar_t*)v, (const wchar_t*)((int*)msg[6])[1], false);
     } else if (msg[2] == 0x3326e8b) {
-        return (f = (void*)msg[6], FrameAt(this, 0xc)->FUN_009978b0((void*)msg[0], f));
+        return (f = (void*)msg[6], FrameAt(this, 0xc)->HandleFormSubmit((EA::UTFWin::IWindow*)msg[0], (EA::XHTML::DOM::Form*)f));
     } else if (msg[2] == 0x43b0aee) {
         FUN_00809db0(0, &g_15b0570);
         return true;
@@ -1150,11 +1148,11 @@ bool cScreen::FUN_00f46d60(int a1, int* msg) {
 
 // @ 0x00f46dd0
 void* cScreen::FUN_00f46dd0() {
-    *(void**)((char*)this + 4) = (void*)g_013ec458;
+    *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)((char*)this + 8) = 0;
     *(void**)((char*)this + 0) = (void*)g_0148d6ac;
     *(void**)((char*)this + 4) = (void*)g_0148d69c;
-    FrameAt(this, 0xc)->FUN_00996cc0(FUN_00623f40);
+    FrameAt(this, 0xc)->cXHTMLFrameSet::cXHTMLFrameSet((cXHTMLFrameSet::FrameFactoryFn)(void*)FUN_00623f40);
     mpWindow70 = 0; mpFrame74 = 0; mpFrame78 = 0; mpFrame7c = 0;
     (*(FnP)Vslot(FrameAt(this, 0xc), 0))(FrameAt(this, 0xc));
     return this;
@@ -1169,9 +1167,9 @@ void cScreen::FUN_00f46e30() {
     if (mpFrame78) (*(FnP)Vslot(mpFrame78, 4))(mpFrame78);
     if (mpFrame74) (*(FnP)Vslot(mpFrame74, 4))(mpFrame74);
     if (mpWindow70) (*(FnP)Vslot(mpWindow70, 4))(mpWindow70);
-    FrameAt(this, 0xc)->FUN_009968a0();
-    *(void**)((char*)this + 4) = (void*)g_013ec458;
-    *(void**)((char*)this + 0) = (void*)g_013eb938;
+    FrameAt(this, 0xc)->~cXHTMLFrameSet();
+    *(void**)((char*)this + 4) = (void*)g_13ec458;
+    *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x00f46eb0
@@ -1183,7 +1181,7 @@ bool cScreen::FUN_00f46eb0(void* p) {
         if (prev) (*(FnP)Vslot(prev, 4))(prev);
     }
     if (!mpWindow70) return false;
-    FrameAt(this, 0xc)->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
+    FrameAt(this, 0xc)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
     (*(FnPv)Vslot(mpWindow70, 0x104))(mpWindow70, this);
     struct { int off; unsigned int id; void** slot; void* frameId; } steps[3] = {
         { 0x74, 0xa910fee9, &mpFrame74, g_15b0560 },
@@ -1191,8 +1189,8 @@ bool cScreen::FUN_00f46eb0(void* p) {
         { 0x7c, 0xac07aaa8, &mpFrame7c, g_15b0568 },
     };
     for (int i = 0; i < 3; ++i) {
-        if (FrameAt(this, 0xc)->FUN_009979f0(mpWindow70, steps[i].id)) {
-            void* fr = FrameAt(this, 0xc)->FUN_00996d40((unsigned int)steps[i].frameId);
+        if (FrameAt(this, 0xc)->Attach((WindowOps*)mpWindow70, steps[i].id)) {
+            void* fr = FrameAt(this, 0xc)->GetFrame((const wchar_t*)steps[i].frameId);
             void* q = fr ? (char*)fr + 4 : 0;
             void** slot = steps[i].slot;
             void* old = *slot;
@@ -1208,7 +1206,7 @@ bool cScreen::FUN_00f46eb0(void* p) {
 
 // @ 0x00f47040
 bool cScreen::FUN_00f47040() {
-    FrameAt(this, 0xc)->FUN_00997140();
+    FrameAt(this, 0xc)->Reset();
     void* p = mpWindow70;
     if (p) {
         (*(FnPv)Vslot(p, 0x108))(p, this);
@@ -1233,14 +1231,14 @@ void cScreen::FUN_00f47080(int a2) {
 
 // @ 0x00f47120
 void cScreen::FUN_00f47120() {
-    FrameAt(this, 0xc)->FUN_00997730(mpFrame74, (void*)g_15b056c, 0, 0);
-    FrameAt(this, 0xc)->FUN_00997730(mpFrame78, (void*)g_15b056c, 0, 0);
-    FrameAt(this, 0xc)->FUN_00997730(mpFrame7c, (void*)g_15b056c, 0, 0);
+    FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame74, (const wchar_t*)g_15b056c, 0, false);
+    FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame78, (const wchar_t*)g_15b056c, 0, false);
+    FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame7c, (const wchar_t*)g_15b056c, 0, false);
 }
 
 // @ 0x00f47170
 bool cScreen::FUN_00f47170(int a1, int a2) {
-    void* am = FUN_00607a60();
+    void* am = SP::Pollen::AuthManager();
     unsigned char bl = (*(FnB)Vslot(am, 0x24))(am);
     FUN_00f47080(bl == 0 ? 1 : 0);
     {
@@ -1253,29 +1251,29 @@ bool cScreen::FUN_00f47170(int a1, int a2) {
     bool f1 = true;
     if (mpFrame74) {
         WString16 u;
-        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
         GetURL(0x811c9dc9, &u);
         FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f1 = FrameAt(this, 0xc)->FUN_00997730(mpFrame74, u.mpBegin, 0, 0);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+        f1 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame74, (const wchar_t*)u.mpBegin, 0, false);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
     }
     bool f2 = true;
     if (mpFrame78) {
         WString16 u;
-        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
         GetURL(0x811c9dc8, &u);
         FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f2 = FrameAt(this, 0xc)->FUN_00997730(mpFrame78, u.mpBegin, 0, 0);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+        f2 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame78, (const wchar_t*)u.mpBegin, 0, false);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
     }
     bool f3 = true;
     if (mpFrame7c) {
         WString16 u;
-        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
         GetURL(0x811c9dc7, &u);
         FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f3 = FrameAt(this, 0xc)->FUN_00997730(mpFrame7c, u.mpBegin, 0, 0);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeu) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+        f3 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame7c, (const wchar_t*)u.mpBegin, 0, false);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeu) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
     }
     return f1 && f2 && f3;
 }
@@ -1285,25 +1283,25 @@ bool cScreen::FUN_00f47170(int a1, int a2) {
 // @ 0x00f47380
 __declspec(noinline) void operator delete[](void* p)
 {
-    if (p) ((Method1*)g_16c8b44)->FUN_009276c0(p);
+    if (p) ((LightMemPool*)g_16c8b44)->Release((int)p);
 }
 
 // @ 0x00f473a0
 __declspec(noinline) void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line)
 {
-    return ((Method6*)g_16c8b44)->M(size, flags, debugFlags, pName, pFile, line);
+    return ((cSPMemPool*)g_16c8b44)->LockedAlloc(size, flags, debugFlags, (int)pName, (int)pFile, line);
 }
 
 // @ 0x00f473d0
 __declspec(noinline) void* operator new[](size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags,
                      unsigned debugFlags, const char* pFile, int line)
 {
-    return ((Method8*)g_16c8b44)->M(size, alignment, alignmentOffset, flags, debugFlags, pName, pFile, line);
+    return ((mig_00927be0::cSPMemPool_s00927be0*)g_16c8b44)->LockedAligned(size, alignment, alignmentOffset, flags, debugFlags, (int)pName, (int)pFile, line);
 }
 
 // @ 0x00f47410
 void f_47410(void* p, void* pContext)
-{ ((Method1*)g_16c8b44)->FUN_009276c0(p); }
+{ ((LightMemPool*)g_16c8b44)->Release((int)p); }
 
 // @ 0x00f47430
 namespace EA {
@@ -1312,7 +1310,7 @@ void ShutdownSharedAllocator()
 {
     char* p = gpSharedData;
     if (p) {
-        char ok = cdecl_f935ad0(p);
+        char ok = ReleaseOSGlobal((OSGlobalNode *)p);
         p = gpSharedData;
         if (ok && p) {
             ((Method*)(p + 0x18))->M();
@@ -1324,18 +1322,29 @@ void ShutdownSharedAllocator()
 }
 }  // namespace EA::Allocator
 
+namespace mig_009272c0 {
+struct MemPool_s009272c0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    MemPool_s009272c0* Init(int a, int b, int c, int d, int e, int f) throw();  // 0x00927860
+};
+}
+struct PoolCtorView {                                   // SP::cSPMemPool
+    PoolCtorView(size_t size, int flags, unsigned debugFlags, const char* pName, const char* pFile, int line) throw() {
+        ((mig_009272c0::MemPool_s009272c0*)this)->Init((int)size, flags, (int)debugFlags, (int)pName, (int)pFile, line);
+    }
+    int  mStorage[0x146];
+};
+struct SharedPoolData {                                 // the 0x530-byte block shared between modules
+    struct Link { Link* mpPrev; Link* mpNext; Link() { mpNext = 0; mpPrev = 0; } } mList;
+    int          mUnused08, mUnused0c;
+    struct Lock { int mSize; bool mbLocked; Lock() : mSize(0x2b5c), mbLocked(false) {} } mLock;
+    PoolCtorView mPool;                                 // +0x18
+    void* operator new(size_t size) throw() { return HeapAlloc(GetProcessHeap(), 0, size); }
+    SharedPoolData() : mList(), mLock(), mPool(0, 0, 1, 0, 0, 0) {}
+};
 // @ 0x00f47480
 void* f_47480()
 {
-    char* p = (char*)HeapAlloc(GetProcessHeap(), 0, 0x530);
-    if (p) {
-        *(int*)(p + 4) = 0;
-        *(int*)p = 0;
-        *(int*)(p + 0x10) = 0x2b5c;
-        *(p + 0x14) = 0;
-        ((Method6*)(p + 0x18))->M(0, 0, 1, 0, 0, 0);
-    }
-    return p;
+    return new SharedPoolData;
 }
 
 // @ 0x00f474d0
@@ -1344,7 +1353,7 @@ namespace Allocator {
 char InitSharedAllocator()
 {
     if (!gpSharedData) {
-        gpSharedData = (char*)cdecl_f935c80(0xee9b7413, (void*)f_47480);
+        gpSharedData = (char*)GetOSGlobal(0xee9b7413, f_47480);
         if (!gpSharedData) return 0;
     }
     if (*(int*)(gpSharedData + 0x10) == 0x2b5c && *(gpSharedData + 0x14) == 0) {

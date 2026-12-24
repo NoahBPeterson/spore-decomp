@@ -1,5 +1,0 @@
-# 0x00ce9c30: c2's choices that make cl 15.00 build retail's bytes from SPCityDisplayStrategy.cpp (tools/c2force/c2force.py)
-reg ?RefreshVehicleIcons@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@@Z pm ebx
-scratch ?RefreshVehicleIcons@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@@Z t251 edx
-scratch ?RefreshVehicleIcons@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@@Z t261 eax
-order ?RefreshVehicleIcons@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@@Z 6 12 < 10

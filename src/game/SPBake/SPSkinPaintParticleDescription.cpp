@@ -23,6 +23,23 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern const float g_zero;
+extern float const kOne;
+extern wchar_t gEmptyString16[];
+namespace eastl { template <typename T> struct vector_s004c_d1b0 { void resize(unsigned int); }; }
+struct FloatVec { FloatVec& operator=(const FloatVec&); };  // 0x0050d4e0 (UTFSpore_Win32/instantiate.cpp)
+struct AutoRefVector { void Resize4F(unsigned int n); };      // 0x004afc80 (SPBake/_at_004a0000.cpp)
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments* args, const char* name, int type, bool flag);  // 0x00a6fc30
+};
+namespace ns535d00 {  // defined in SPBake/SPSkinPaintFloodDescription.cpp
+struct cPaintVarEvalList_s53x { struct Modifier; };
+template <typename T> struct sp_vector { void resize(unsigned int n, const T& value); };  // 0x005370b0
+}
+extern "C" float LengthSquared(float* v);                     // 0x00532f80
+extern "C" void* ScaleInPlace(float* v, float* s);            // 0x0041dba0
+extern "C" float __cdecl FUN_0053c480(int a4, int a8);        // 0x0053c480
 struct D_00455ae0 {  // defined in SPBake/_at_00455ae0.cpp
     int FUN_00455ae0(int, int);  // 0x00455ae0
 };
@@ -31,8 +48,8 @@ struct D_00548690 {  // defined in SPBake/_at_00548690.cpp
 };
 namespace EA {
 namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
 }; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
@@ -47,8 +64,8 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 
 extern const char* kAlphaNames[];                                           // 0x013f2ed0
 extern const char* kInheritNames[];                                         // 0x013f2e78 (19)
+extern const char* const kPaintVarNames[14];                                // 0x013f2e44
 extern const char* kParticleKeyword;                                        // 0x013f2ec8
-extern char gEmptyString[];                                                 // 0x01667bac
 extern void* g_vtbl_PaintCommandInit;                                       // 0x013f1ffc
 extern void* g_vtbl_PaintAddDescCommand;                                    // 0x013f332c
 extern void* g_vtbl_PaintCompatCommand;                                     // 0x013f2424
@@ -154,14 +171,6 @@ inline bool WriteValue32(EA::IO::IStream* s, const T* p, uint32_t n, int e)
 }
 
 // ---- Vector out-of-line assignment/resize adapters over canonical eastl::vector ----
-struct UIntVectorOps : public eastl::vector<uint32_t, eastl::sp_vector_allocator> {
-    UIntVectorOps* Assign(const eastl::vector<uint32_t, eastl::sp_vector_allocator>* src); // 0x0050d4e0
-};
-
-struct FloatVectorOps : public eastl::vector<float, eastl::sp_vector_allocator> {
-    FloatVectorOps* Assign(const eastl::vector<float, eastl::sp_vector_allocator>* src);   // 0x0050d4e0
-};
-
 struct ModifierVectorOps : public eastl::vector<nSPSkinner::cPaintVarEvalList::Modifier, eastl::sp_vector_allocator> {
     ModifierVectorOps* Assign(const eastl::vector<nSPSkinner::cPaintVarEvalList::Modifier, eastl::sp_vector_allocator>* src); // 0x0053b210
 };
@@ -170,10 +179,6 @@ struct EntryVectorOps : public eastl::vector<nSPSkinner::cPaintVarEvalList::Entr
     EntryVectorOps* Assign(const eastl::vector<nSPSkinner::cPaintVarEvalList::Entry, eastl::sp_vector_allocator>* src); // 0x0053b5a0
 };
 
-void EvalResizeModifiers(eastl::vector<nSPSkinner::cPaintVarEvalList::Modifier, eastl::sp_vector_allocator>* vec, int n); // 0x0053b520
-void EvalResizeEntries(eastl::vector<nSPSkinner::cPaintVarEvalList::Entry, eastl::sp_vector_allocator>* vec, int n);      // 0x0053b8a0
-void EvalResizeCurveData(eastl::vector<float, eastl::sp_vector_allocator>* vec, int n);                                   // 0x004afc80
-void ResizeUIntVector(eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec, unsigned n);                              // 0x004cd3c0
 
 EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list);  // 0x0053a6d0
 EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list); // 0x0053a930
@@ -288,14 +293,14 @@ struct PaintCompatA {
 
 namespace EA {
 namespace ArgScript {
-class PaintVarModifierBase : public cICommand {
+}} using namespace ::EA::ArgScript; class PaintVarModifierBase : public cICommand {
 public:
     ArgScriptParserRetail* mParser;                                         // +0x04
     int mRefCount;                                                          // +0x08
     cState* mChildState;                                                    // +0x0c
     char mCommands[0x20];                                                   // +0x10
     PaintVarModifierBase();                                                 // 0x0083cdd0
-};
+}; namespace EA { namespace ArgScript { using ::PaintVarModifierBase;
 
 class PaintVarModifier : public PaintVarModifierBase {
 public:
@@ -395,7 +400,6 @@ void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value,
 // ---- Byte-exact slice migrations (s00537f40, s00539ed0, s0053b210, s0053b5a0, s0053bc90) ----
 // These stand-ins keep the slices' spelling: names carry addresses where the originals were
 // anonymous, and local structs use _s<address> names so no generated header class is redefined.
-extern "C" char g_13ef094[];                                                // 0x013ef094
 extern "C" char g_13f2f58[];                                                // 0x013f2f58
 extern "C" char g_13f2f54[];                                                // 0x013f2f54
 extern "C" char g_13f2f44[];                                                // 0x013f2f44
@@ -422,16 +426,8 @@ struct Desc538_s538200 {                                                    // 0
     int mB4;
     Desc538_s538200();                                                      // 0x00538260
 };
-void ReadDesc538_s538200(void* stream, void* name, Desc538_s538200* desc);   // 0x0053acc0
+extern "C" void __cdecl FUN_0053acc0(int a4, int a8, int a12);       // 0x0053acc0
 
-extern "C" unsigned char g_013f1ffc[];                                      // 0x013f1ffc
-extern "C" unsigned char g_013f2ec8[];                                      // 0x013f2ec8
-extern "C" unsigned char g_013f332c[];                                      // 0x013f332c
-extern "C" unsigned char g_013f3344[];                                      // 0x013f3344
-extern "C" unsigned char g_013f3368[];                                      // 0x013f3368
-struct C_00539f90 { int FUN_00539f90(); };                                  // 0x00539f90
-struct C_0083c800 { void FUN_0083c800(); };                                 // 0x0083c800
-extern "C" int __cdecl FUN_00f473a0(...);                                   // 0x00f473a0
 struct il2c_vc0_s539ed0 {
     virtual void s0(); virtual void s1(); virtual void s2();
     virtual void s3(); virtual void s4(); virtual void s5(int, int);
@@ -446,61 +442,27 @@ struct Fr0_00539ed0 { int v_l36; int v_l32; int dead0[4]; int v_l12; int v_l8; }
 
 extern "C" void __cdecl FUN_00537a40(...);                                  // 0x00537a40
 struct C_0053ccc0 { int FUN_0053ccc0(unsigned int, unsigned int, unsigned int); }; // 0x0053ccc0
-extern "C" void __cdecl FUN_00f47380(...);                                  // 0x00f47380
 struct S4_s53b210 { int m0; int m1; int m2; int m3; };
-struct D_0053b210 { int FUN_0053b210(int a4); };
 
 struct C_0053cd20 { int FUN_0053cd20(unsigned int, unsigned int, unsigned int); }; // 0x0053cd20
 struct S5_s53b5a0 { int m0; int m1; int m2; int m3; int m4; };
-struct D_0053b5a0 { int FUN_0053b5a0(int a4); };
 
-struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0x004cd3c0
+                     // 0x004cd3c0
 #pragma pack(push, 1)
 struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
 // ---- Byte-exact lifts moved here from match/slices (s00539f90 .. s0053d230) ----
 // Machine-shaped stand-ins keep the slices' spelling so the lifted code compiles to retail's bytes.
-// g_01667bac (0x01667bac) is the same byte block the file declares above as gEmptyString.
-extern "C" unsigned char g_01667bac[];                                       // 0x01667bac
+// gEmptyString16 (0x01667bac) is the same byte block the file declares above as ((char*)gEmptyString16).
 extern "C" unsigned char g_013f25d0[];                                       // 0x013f25d0
 extern "C" unsigned char g_013f3394[];                                       // 0x013f3394
 extern "C" unsigned char g_01485378[];                                       // 0x01485378
-extern "C" unsigned char g_01485720[];                                       // 0x01485720
-extern "C" unsigned char g_013f2424[];                                       // 0x013f2424
-extern "C" unsigned char g_013f2b7c[];                                       // 0x013f2b7c
-extern "C" unsigned char g_013f2ba4[];                                       // 0x013f2ba4
-extern "C" unsigned char g_013f2bcc[];                                       // 0x013f2bcc
-extern "C" unsigned char g_013f2be4[];                                       // 0x013f2be4
-extern "C" unsigned char g_013f2bec[];                                       // 0x013f2bec
-extern "C" unsigned char g_013f2bf4[];                                       // 0x013f2bf4
-extern "C" unsigned char g_013f2bfc[];                                       // 0x013f2bfc
-extern "C" unsigned char g_013f2c04[];                                       // 0x013f2c04
 extern "C" unsigned char g_013f2c34[];                                       // 0x013f2c34
-extern "C" unsigned char g_013f2c58[];                                       // 0x013f2c58
-extern "C" unsigned char g_013f2c8c[];                                       // 0x013f2c8c
-extern "C" unsigned char g_013f2e78[];                                       // 0x013f2e78
-extern "C" unsigned char g_013f33b8[];                                       // 0x013f33b8
-extern "C" unsigned char g_013f33d0[];                                       // 0x013f33d0
-extern "C" unsigned char g_013f33e8[];                                       // 0x013f33e8
-extern "C" unsigned char g_013f340c[];                                       // 0x013f340c
 
 struct C_0083cdd0 { void FUN_0083cdd0(); };                                 // 0x0083cdd0
-struct C_0053b160 { int FUN_0053b160(unsigned int); };                       // 0x0053b160
-struct C_00a6f9c0 { void FUN_00a6f9c0(unsigned int, unsigned int, unsigned int); }; // 0x00a6f9c0
-struct C_004afc80 { void FUN_004afc80(unsigned int); };                     // 0x004afc80
-struct C_0053b520 { void FUN_0053b520(unsigned int); };                     // 0x0053b520
-struct C_0053b8a0 { void FUN_0053b8a0(unsigned int); };                     // 0x0053b8a0
-struct C_0053b1f0 { void FUN_0053b1f0(); };                                 // 0x0053b1f0
-struct C_0053cca0 { void FUN_0053cca0(); };                                 // 0x0053cca0
+struct DescInstaller { void InstallA(char const *, int, int); }; // 0x00a6f9c0
 
-extern "C" void __cdecl FUN_0093a6c0(...);                                   // 0x0093a6c0
-extern "C" void __cdecl FUN_0093a700(...);                                   // 0x0093a700
-extern "C" void __cdecl FUN_0093a780(...);                                   // 0x0093a780
-extern "C" int __cdecl FUN_0093a9a0(...);                                    // 0x0093a9a0
-extern "C" void __cdecl FUN_0093a9d0(...);                                   // 0x0093a9d0
-extern "C" void __cdecl FUN_0093aa70(...);                                   // 0x0093aa70
-extern "C" void __cdecl FUN_0053bd00(...);                                   // 0x0053bd00
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream*, int);                   // 0x0053bc90
 
 template <class T> __forceinline T il2c_k(T v) { return v; }
@@ -622,16 +584,16 @@ Desc538_s538200* CreateDesc538_s538200(void* stream, void* name)
 {
     Desc538_s538200* const p = new("Swarm", 0, 0, 0, 0) Desc538_s538200();
     PadN538<6>();
-    ReadDesc538_s538200(stream, name, p);
+    FUN_0053acc0((int)stream, (int)name, (int)p);
     return p;
 }
 
 // @ 0x00538260
 Desc538_s538200::Desc538_s538200()
 {
-    m0 = (void*)g_13ef094;
+    m0 = (void*)kRefCountBaseVtbl;
     m4 = 0;
-    m0 = (void*)g_13ef094;
+    m0 = (void*)kRefCountBaseVtbl;
     struct CtorLocals538200 { PaintBlock538_s538200* sub; int pad[3]; U32VecHead538* vec; int tail; };
     CtorLocals538200 L;
     L.sub = (PaintBlock538_s538200*)((char*)this + 8);
@@ -942,27 +904,27 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
 }
 
 // @ 0x00539ed0
-extern "C" void __cdecl FUN_00539ed0(int a4, int a8)
+extern "C" void __cdecl SWARM_SPSkinPaintParticleAddCommands(int a4, int a8)
 {
     Fr0_00539ed0 fb;
-    fb.v_l8 = (int)(int)FUN_00f473a0((unsigned int)84, (unsigned int)(int)g_013f3368, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    fb.v_l8 = (int)(int)operator new[](84, "ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0);
     if (fb.v_l8 != 0) {
-        fb.v_l32 = ((C_00539f90*)fb.v_l8)->FUN_00539f90();
+        fb.v_l32 = ((D_00539f90*)fb.v_l8)->FUN_00539f90();
     } else {
         fb.v_l32 = 0;
     }
-    ((il2c_vc0_s539ed0*)a8)->s5(*(int*)g_013f2ec8, fb.v_l32);
-    fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f3344, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc0_s539ed0*)a8)->s5((int)kParticleKeyword, fb.v_l32);
+    fb.v_l12 = (int)(int)operator new[](16, "ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0);
     if (fb.v_l12 != 0) {
-        ((C_0083c800*)fb.v_l12)->FUN_0083c800();
-        *(int*)(char*)fb.v_l12 = (int)g_013f1ffc;
-        *(int*)(char*)fb.v_l12 = (int)g_013f1ffc;
-        *(int*)(char*)fb.v_l12 = (int)g_013f332c;
+        ((EA::ArgScript::cCommandBase*)fb.v_l12)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCommandInit;
+        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCommandInit;
+        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintAddDescCommand;
         fb.v_l36 = fb.v_l12;
     } else {
         fb.v_l36 = 0;
     }
-    ((il2c_vc1_s539ed0*)a4)->s6(*(int*)g_013f2ec8, fb.v_l36);
+    ((il2c_vc1_s539ed0*)a4)->s6((int)kParticleKeyword, fb.v_l36);
     return;
 }
 
@@ -989,7 +951,7 @@ void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand* blockRe
 cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
     : EA::ArgScript::cState(0x2c96c27), mCurrentModifier(0), mpEvalList(0)
 {
-    mName.mpBegin = gEmptyString;
+    mName.mpBegin = ((char*)gEmptyString16);
     mName.mpEnd = mName.mpBegin;
     mName.mpCapacity = mName.mpBegin + 1;
     mpDesc = 0;
@@ -1009,7 +971,7 @@ int D_00539f90::FUN_00539f90()
     *(int*)(char*)fb.v_l16 = 0;
     *(int*)((char*)fb.v_l16 + 4) = 0;
     *(int*)((char*)fb.v_l16 + 8) = 0;
-    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)(char*)fb.v_l16 = (int)gEmptyString16;
     *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
     *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
     fb.v_l20 = (int)this + 72;
@@ -1045,7 +1007,7 @@ void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& ar
     mpEvalList = &mpDesc->mEvalList;
 
     if (count > 1) {
-        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mState)->GetInheritedA((int)(argv), count, (void*)(0x26)));
+        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)(argv), count, (void*)(0x26)));
         if (inh)
             CopyInherited(mpDesc, inh);
     }
@@ -1067,9 +1029,9 @@ void D_0053a1a0::FUN_0053a1a0(int a4)
     if ((int)(unsigned char)a4 == 0) {
         fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 72);
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 56);
-        ((C_00a6f9c0*)(int)*(int*)((char*)(int)this + 48))->FUN_00a6f9c0((unsigned int)fb.v_l12, (unsigned int)38, (unsigned int)fb.v_l8);
+        ((DescInstaller*)(int)*(int*)((char*)(int)this + 48))->InstallA((const char *)((unsigned int)fb.v_l12), (unsigned int)38, (unsigned int)fb.v_l8);
     }
-    ((C_0053b160*)((int)this + 72))->FUN_0053b160((unsigned int)0);
+    ((ParticleDescRef*)((int)this + 72))->Assign((cSPSkinPaintParticleDescription*)0);
     return;
 }
 
@@ -1081,7 +1043,7 @@ void KeepDtor(cSPSkinPaintParticleEffectBlockCommand* p) {
 // @ 0x0053a2b0
 nSPSkinner::cPaintBrushDescription& nSPSkinner::cPaintBrushDescription::operator=(const nSPSkinner::cPaintBrushDescription& o)
 {
-    static_cast<UIntVectorOps*>(&mBrushHashes)->Assign(&o.mBrushHashes);
+    *(FloatVec*)&mBrushHashes = *(const FloatVec*)&o.mBrushHashes;
     mChainId = o.mChainId;
     mFlags = o.mFlags;
     mUserColorHSV = o.mUserColorHSV;
@@ -1110,7 +1072,7 @@ __declspec(noinline) nSPSkinner::cPaintVarEvalList& nSPSkinner::cPaintVarEvalLis
 {
     static_cast<ModifierVectorOps*>(&mModifiers)->Assign(&o.mModifiers);
     static_cast<EntryVectorOps*>(&mEntries)->Assign(&o.mEntries);
-    static_cast<FloatVectorOps*>(&mCurveData)->Assign(&o.mCurveData);
+    *(FloatVec*)&mCurveData = *(const FloatVec*)&o.mCurveData;
     return *this;
 }
 
@@ -1118,7 +1080,7 @@ __declspec(noinline) nSPSkinner::cPaintVarEvalList& nSPSkinner::cPaintVarEvalLis
 void cSPSkinPaintParticleAddDescCommand::AddDesc(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    mState->AddDescription(args, argv[0], 0x26, 0);
+    ((cEffectsParser_s00a6_f110__g7*)mState)->AddDescription(&args, argv[0], 0x26, false);
 }
 
 // @ 0x0053a4a0
@@ -1166,17 +1128,17 @@ void D_0053a530::FUN_0053a530()
     *(unsigned char*)((char*)(int)this + 45) = (unsigned char)0;
     fb.v_l8 = (int)this + 48;
     *(float*)(char*)fb.v_l8 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l8 + 8) = (float)*(float*)g_01485378;
     *(unsigned char*)((char*)(int)this + 46) = (unsigned char)0;
     fb.v_l12 = (int)this + 60;
     *(float*)(char*)fb.v_l12 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l12 + 8) = (float)*(float*)g_01485378;
     *(unsigned char*)((char*)(int)this + 47) = (unsigned char)0;
     fb.v_l16 = (int)this + 72;
     *(float*)(char*)fb.v_l16 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l16 + 8) = (float)*(float*)g_01485378;
     *(float*)((char*)(int)this + 84) = (float)*(float*)g_01485378;
     *(float*)((char*)(int)this + 92) = (float)*(float*)g_01485378;
@@ -1186,7 +1148,7 @@ void D_0053a530::FUN_0053a530()
     fb.v_l20 = (int)this + 32;
     *(float*)(char*)fb.v_l20 = (float)*(float*)g_01485378;
     *(float*)((char*)fb.v_l20 + 4) = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)((unsigned char*)&kOne);
     *(unsigned char*)((char*)(int)this + 44) = (unsigned char)255;
     *(unsigned char*)((char*)(int)this + 168) = (unsigned char)0;
     *(unsigned char*)((char*)(int)this + 169) = (unsigned char)0;
@@ -1199,7 +1161,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
 {
     int32_t count = 0;
     EA::IO::ReadInt32(stream, &count, 1, 0);
-    EvalResizeModifiers(&list->mModifiers, count);
+    ((ModifierVector*)&list->mModifiers)->Resize16(count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Modifier& mod = list->mModifiers.mpBegin[i];
         EA::IO::ReadInt32(stream, (int*)&mod.mVec.x, 1, 0);
@@ -1210,7 +1172,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         EA::IO::ReadUint16(stream, &mod.mCurveBegin, 1, 0);
     }
     EA::IO::ReadInt32(stream, &count, 1, 0);
-    EvalResizeEntries(&list->mEntries, count);
+    ((ModifierVector*)&list->mEntries)->Resize20(count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Entry& entry = list->mEntries.mpBegin[i];
         EA::IO::ReadInt32(stream, (int*)&entry.mRangeMin, 1, 0);
@@ -1223,7 +1185,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         EA::IO::ReadBytes(stream, &entry.mEdgeMode, 1);
     }
     EA::IO::ReadInt32(stream, &count, 1, 0);
-    EvalResizeCurveData(&list->mCurveData, count);
+    ((AutoRefVector*)&list->mCurveData)->Resize4F(count);
     for (int i = 0; i < count; ++i)
         EA::IO::ReadInt32(stream, (int*)&list->mCurveData.mpBegin[i], 1, 0);
     return stream;
@@ -1241,38 +1203,38 @@ extern "C" int __cdecl FUN_0053a6d0(int a4, int a8)
     int dead_0[15];
     int v_l112;
     int dead_1[5];
-    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
-    ((C_0053b520*)a8)->FUN_0053b520((unsigned int)v_l8);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((ModifierVector*)a8)->Resize16((unsigned int)v_l8);
     v_l12_40 = 0;
     for (; (unsigned int)v_l12_40 < (unsigned int)v_l8; v_l12_40 = v_l12_40 + 1) {
         v_l16_i = (int)(int)((v_l12_40 << 4) + (int)*(int*)(char*)a8);
-        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(0) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
-        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(1) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
-        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(2) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 12), (unsigned int)1);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 13), (unsigned int)1);
-        FUN_0093a700((unsigned int)a4, (unsigned int)(v_l16_i + 14), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)((il2c_k(0) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)((il2c_k(1) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)((il2c_k(2) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l16_i + 12), (unsigned int)1);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l16_i + 13), (unsigned int)1);
+        EA::IO::ReadUint16((EA::IO::IStream *)((unsigned int)a4), (uint16_t *)((unsigned int)(v_l16_i + 14)), (unsigned int)1, (unsigned int)0);
     }
-    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
-    ((C_0053b8a0*)(a8 + 20))->FUN_0053b8a0((unsigned int)v_l8);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((ModifierVector*)(a8 + 20))->Resize20((unsigned int)v_l8);
     v_l20_q = 0;
     for (; (unsigned int)v_l20_q < (unsigned int)v_l8; v_l20_q = v_l20_q + 1) {
         v_l24 = (int)(int)(v_l20_q * 20 + (int)*(int*)((char*)a8 + 20));
-        FUN_0093a780((unsigned int)a4, (unsigned int)v_l24, (unsigned int)1, (unsigned int)0);
-        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 4), (unsigned int)1, (unsigned int)0);
-        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 8), (unsigned int)1, (unsigned int)0);
-        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 12), (unsigned int)1, (unsigned int)0);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 16), (unsigned int)1);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 17), (unsigned int)1);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 18), (unsigned int)1);
-        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 19), (unsigned int)1);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)v_l24, (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(v_l24 + 4), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(v_l24 + 8), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(v_l24 + 12), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l24 + 16), (unsigned int)1);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l24 + 17), (unsigned int)1);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l24 + 18), (unsigned int)1);
+        EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(v_l24 + 19), (unsigned int)1);
     }
-    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
-    ((C_004afc80*)(a8 + 40))->FUN_004afc80((unsigned int)v_l8);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((AutoRefVector*)(a8 + 40))->Resize4F((unsigned int)v_l8);
     v_l28_g = 0;
     for (; (unsigned int)v_l28_g < (unsigned int)v_l8; v_l28_g = v_l28_g + 1) {
         v_l112 = (int)(int)((int)*(int*)((char*)a8 + 40) + (v_l28_g << 2));
-        FUN_0093a780((unsigned int)a4, (unsigned int)v_l112, (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)v_l112, (unsigned int)1, (unsigned int)0);
     }
     return a4;
 }
@@ -1318,70 +1280,70 @@ extern "C" int __cdecl FUN_0053a930(int a4, int a8)
     Fr1_0053a930 fa;
     fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)a8 + 4) - (int)*(int*)(char*)a8) >> 4);
     fb.v_l32 = fb.v_l8;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l32, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l32, (unsigned int)1, (unsigned int)0);
     fb.v_l12 = 0;
     for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
         fb.v_l16 = (int)(int)((fb.v_l12 << 4) + (int)*(int*)(char*)a8);
         fb.v_l40 = *(float*)((char*)fb.v_l16 + (il2c_k(0) << 2));
         fb.v_l36 = (float)fb.v_l40;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
         fb.v_l48 = *(float*)((char*)fb.v_l16 + (il2c_k(1) << 2));
         fb.v_l44 = (float)fb.v_l48;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l44, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l44, (unsigned int)1, (unsigned int)0);
         fb.v_l56 = *(float*)((char*)fb.v_l16 + (il2c_k(2) << 2));
         fb.v_l52 = (float)fb.v_l56;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
         fb.v_l58 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 12);
         fb.v_l57 = (unsigned char)(unsigned char)fb.v_l58;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l57, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l57, (unsigned int)1);
         fb.v_l60 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 13);
         fb.v_l59 = (unsigned char)(unsigned char)fb.v_l60;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l59, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l59, (unsigned int)1);
         fb.v_l64 = (unsigned short)(unsigned short)*(unsigned short*)((char*)fb.v_l16 + 14);
         fb.v_l62 = (unsigned short)(unsigned short)fb.v_l64;
-        FUN_0093a9d0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l62, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint16((EA::IO::IStream *)((unsigned int)a4), (const uint16_t *)((unsigned int)(int)(int)&fb.v_l62), (unsigned int)1, (unsigned int)0);
     }
     fb.v_l68 = a8 + 20;
     fb.v_l8 = (int)(int)((int)(int)((int)*(int*)((char*)fb.v_l68 + 4) - (int)*(int*)(char*)fb.v_l68) / 20);
     fb.v_l72 = fb.v_l8;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l72, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l72, (unsigned int)1, (unsigned int)0);
     fb.v_l20 = 0;
     for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l8; fb.v_l20 = fb.v_l20 + 1) {
         fb.v_l24 = (int)(int)(fb.v_l20 * 20 + (int)*(int*)((char*)a8 + 20));
         fb.v_l80 = *(float*)(char*)fb.v_l24;
         fb.v_l76 = (float)fb.v_l80;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
         fb.v_l88 = *(float*)((char*)fb.v_l24 + 4);
         fb.v_l84 = (float)fb.v_l88;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
         fb.v_l96 = *(float*)((char*)fb.v_l24 + 8);
         fb.v_l92 = (float)fb.v_l96;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
         fb.v_l104 = *(float*)((char*)fb.v_l24 + 12);
         fb.v_l100 = (float)fb.v_l104;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l100, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l100, (unsigned int)1, (unsigned int)0);
         fb.v_l106 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 16);
         fb.v_l105 = (unsigned char)(unsigned char)fb.v_l106;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l105, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l105, (unsigned int)1);
         fb.v_l108 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 17);
         fb.v_l107 = (unsigned char)(unsigned char)fb.v_l108;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l107, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l107, (unsigned int)1);
         fb.v_l110 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 18);
         fb.v_l109 = (unsigned char)(unsigned char)fb.v_l110;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l109, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l109, (unsigned int)1);
         fb.v_l112 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 19);
         fb.v_l111 = (unsigned char)(unsigned char)fb.v_l112;
-        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l111, (unsigned int)1);
+        EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l111, (unsigned int)1);
     }
     fb.v_l116 = a8 + 40;
     fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l116 + 4) - (int)*(int*)(char*)fb.v_l116) >> 2);
     fb.v_l120 = fb.v_l8;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l120, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l120, (unsigned int)1, (unsigned int)0);
     fb.v_l28 = 0;
     for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l8; fb.v_l28 = fb.v_l28 + 1) {
         fa.v_l128 = *(float*)((char*)(int)*(int*)((char*)a8 + 40) + fb.v_l28 * 4);
         fb.v_l124 = (float)fa.v_l128;
-        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l124, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l124, (unsigned int)1, (unsigned int)0);
     }
     return a4;
 }
@@ -1417,26 +1379,26 @@ extern "C" void __cdecl FUN_0053acc0(int a4, int a8, int a12)
 {
     Fr0_0053acc0 fb;
     FUN_0053bc90((EA::IO::IStream*)a4, (int)(a12 + 12));
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 32), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 36), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 32), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 36), (unsigned int)1, (unsigned int)0);
     ((il2c_vc0_s53acc0*)a4)->s12(a12 + 40, 12);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 52), (unsigned int)1);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 53), (unsigned int)1);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 54), (unsigned int)1);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 55), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 52), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 53), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 54), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 55), (unsigned int)1);
     ((il2c_vc1_s53acc0*)a4)->s12(a12 + 56, 12);
     ((il2c_vc2_s53acc0*)a4)->s12(a12 + 68, 12);
     ((il2c_vc3_s53acc0*)a4)->s12(a12 + 80, 12);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 92), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 96), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 100), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 104), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 108), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 112), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 92), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 96), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 100), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 104), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 108), (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32((EA::IO::IStream*)a4, (int*)(a12 + 112), (unsigned int)1, (unsigned int)0);
     FUN_0053a6d0((unsigned int)a4, (unsigned int)(a12 + 116));
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 176), (unsigned int)1);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 177), (unsigned int)1);
-    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 178), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 176), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 177), (unsigned int)1);
+    EA::IO::ReadBytes((EA::IO::IStream*)a4, (void*)(a12 + 178), (unsigned int)1);
     return;
 }
 
@@ -1471,57 +1433,57 @@ extern "C" void __cdecl FUN_0053aea0(int a4, int a8)
 {
     Fr0_0053aea0 fb;
     Fr1_0053aea0 fa;
-    FUN_0053bd00((unsigned int)a4, (unsigned int)(a8 + 12));
+    WriteUIntVec((EA::IO::IStream*)a4, (eastl::vector<uint32_t, eastl::sp_vector_allocator>*)(a8 + 12));
     fb.v_l32 = (int)(int)*(int*)((char*)a8 + 32);
     fb.v_l28 = fb.v_l32;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l28, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l28, (unsigned int)1, (unsigned int)0);
     fb.v_l40 = (int)(int)*(int*)((char*)a8 + 36);
     fb.v_l36 = fb.v_l40;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
     ((il2c_vc0_s53aea0*)a4)->s14(a8 + 40, 12);
     fb.v_l42 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 52);
     fb.v_l41 = (unsigned char)(unsigned char)fb.v_l42;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l41, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l41, (unsigned int)1);
     fb.v_l44 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 53);
     fb.v_l43 = (unsigned char)(unsigned char)fb.v_l44;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l43, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l43, (unsigned int)1);
     fb.v_l46 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 54);
     fb.v_l45 = (unsigned char)(unsigned char)fb.v_l46;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l45, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l45, (unsigned int)1);
     fb.v_l48 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 55);
     fb.v_l47 = (unsigned char)(unsigned char)fb.v_l48;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l47, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l47, (unsigned int)1);
     ((il2c_vc1_s53aea0*)a4)->s14(a8 + 56, 12);
     ((il2c_vc2_s53aea0*)a4)->s14(a8 + 68, 12);
     ((il2c_vc3_s53aea0*)a4)->s14(a8 + 80, 12);
     fb.v_l56 = *(float*)((char*)a8 + 92);
     fb.v_l52 = (float)fb.v_l56;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
     fb.v_l64 = *(float*)((char*)a8 + 96);
     fb.v_l60 = (float)fb.v_l64;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l60, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l60, (unsigned int)1, (unsigned int)0);
     fb.v_l72 = *(float*)((char*)a8 + 100);
     fb.v_l68 = (float)fb.v_l72;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l68, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l68, (unsigned int)1, (unsigned int)0);
     fb.v_l80 = *(float*)((char*)a8 + 104);
     fb.v_l76 = (float)fb.v_l80;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
     fb.v_l88 = *(float*)((char*)a8 + 108);
     fb.v_l84 = (float)fb.v_l88;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
     fb.v_l96 = (int)(int)*(int*)((char*)a8 + 112);
     fb.v_l92 = fb.v_l96;
-    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)a4, (const uint32_t*)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
     FUN_0053a930((unsigned int)a4, (unsigned int)(a8 + 116));
     fb.v_l98 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 176);
     fb.v_l97 = (unsigned char)(unsigned char)fb.v_l98;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l97, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l97, (unsigned int)1);
     fb.v_l100 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 177);
     fb.v_l99 = (unsigned char)(unsigned char)fb.v_l100;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l99, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fb.v_l99, (unsigned int)1);
     fa.v_l102 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 178);
     fa.v_l101 = (unsigned char)(unsigned char)fa.v_l102;
-    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fa.v_l101, (unsigned int)1);
+    EA::IO::StreamWrite((EA::IO::IStream*)a4, (const void*)(int)(int)&fa.v_l101, (unsigned int)1);
     return;
 }
 
@@ -1557,7 +1519,7 @@ PaintCommandObject* PaintCommandObject::Construct()
 }
 
 // @ 0x0053b210
-int D_0053b210::FUN_0053b210(int a4)
+ModifierVectorOps* ModifierVectorOps::Assign(const eastl::vector<nSPSkinner::cPaintVarEvalList::Modifier, eastl::sp_vector_allocator>* a4)
 {
     int v_l64_r;
     int v_l60_g;
@@ -1594,7 +1556,7 @@ int D_0053b210::FUN_0053b210(int a4)
     int v_l164_60;
     int v_l160_c;
     int v_l156;
-    if (a4 != (int)this) {
+    if ((int)a4 != (int)this) {
         v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 4);
         if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 4)) {
             v_l12_40 = (int)((C_0053ccc0*)(int)this)->FUN_0053ccc0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
@@ -1606,7 +1568,7 @@ int D_0053b210::FUN_0053b210(int a4)
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)v_l60_g);
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -1651,7 +1613,7 @@ int D_0053b210::FUN_0053b210(int a4)
         }
         *(int*)((char*)(int)this + 4) = (int)(int)((v_l8 << 4) + (int)*(int*)(char*)(int)this);
     }
-    return (int)this;
+    return this;
 }
 
 // 0x0053b210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b210/s0053b210.cpp
@@ -1674,7 +1636,7 @@ void ModifierVector::Resize16(unsigned n)
 }
 
 // @ 0x0053b5a0
-int D_0053b5a0::FUN_0053b5a0(int a4)
+EntryVectorOps* EntryVectorOps::Assign(const eastl::vector<nSPSkinner::cPaintVarEvalList::Entry, eastl::sp_vector_allocator>* a4)
 {
     int v_l64_r;
     int v_l60_g;
@@ -1702,7 +1664,7 @@ int D_0053b5a0::FUN_0053b5a0(int a4)
     int v_l88_j;
     int v_l84_m;
     int v_l80;
-    if (a4 != (int)this) {
+    if ((int)a4 != (int)this) {
         v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
         if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20)) {
             v_l12_40 = (int)((C_0053cd20*)(int)this)->FUN_0053cd20((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
@@ -1714,7 +1676,7 @@ int D_0053b5a0::FUN_0053b5a0(int a4)
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)v_l60_g);
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -1753,7 +1715,7 @@ int D_0053b5a0::FUN_0053b5a0(int a4)
         }
         *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
     }
-    return (int)this;
+    return this;
 }
 
 // 0x0053b5a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b5a0/s0053b5a0.cpp
@@ -1835,92 +1797,92 @@ extern "C" void __cdecl FUN_0053b930(int a4)
     Fr1_0053b930 fa;
     fb.v_l8 = 0;
     for (; fb.v_l8 < 19; fb.v_l8 = fb.v_l8 + 1) {
-        fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+        fb.v_l12 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
         if (fb.v_l12 != 0) {
-            ((C_0053b1f0*)fb.v_l12)->FUN_0053b1f0();
-            *(int*)(char*)fb.v_l12 = (int)g_013f2424;
-            *(int*)(char*)fb.v_l12 = (int)g_013f340c;
+            ((PaintCommandObject*)fb.v_l12)->Construct();
+            *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCompatCommand;
+            *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintVariableCommand;
             *(int*)((char*)fb.v_l12 + 16) = fb.v_l8;
             fb.v_l44 = fb.v_l12;
         } else {
             fb.v_l44 = 0;
         }
-        ((il2c_vc0_s53b930*)a4)->s6((int)(int)*(int*)((char*)(fb.v_l8 * 4) + (int)g_013f2e78), fb.v_l44);
+        ((il2c_vc0_s53b930*)a4)->s6((int)(int)*(int*)((char*)(fb.v_l8 * 4) + (int)kInheritNames), fb.v_l44);
     }
-    fb.v_l16 = (int)(int)FUN_00f473a0((unsigned int)52, (unsigned int)(int)g_013f2c58, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    fb.v_l16 = (int)(int)operator new[](52, "ArgScript/PaintVarModifier", 0, 0, 0, 0);
     if (fb.v_l16 != 0) {
-        ((C_0053cca0*)fb.v_l16)->FUN_0053cca0();
+        ((EA::ArgScript::PaintVarModifier*)fb.v_l16)->EA::ArgScript::PaintVarModifier::PaintVarModifier();
         *(int*)(char*)fb.v_l16 = (int)g_013f2c34;
-        *(int*)(char*)fb.v_l16 = (int)g_013f33e8;
+        *(int*)(char*)fb.v_l16 = (int)&g_vtbl_PaintVarModifierCommand;
         fb.v_l48 = fb.v_l16;
     } else {
         fb.v_l48 = 0;
     }
-    ((il2c_vc1_s53b930*)a4)->s6((int)g_013f2c04, fb.v_l48);
-    fb.v_l20 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc1_s53b930*)a4)->s6((int)"modifier", fb.v_l48);
+    fb.v_l20 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
     if (fb.v_l20 != 0) {
-        ((C_0053b1f0*)fb.v_l20)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l20 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l20 = (int)g_013f340c;
+        ((PaintCommandObject*)fb.v_l20)->Construct();
+        *(int*)(char*)fb.v_l20 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l20 = (int)&g_vtbl_PaintVariableCommand;
         *(int*)((char*)fb.v_l20 + 16) = 2;
         fb.v_l52 = fb.v_l20;
     } else {
         fb.v_l52 = 0;
     }
-    ((il2c_vc2_s53b930*)a4)->s6((int)g_013f2bfc, fb.v_l52);
-    fb.v_l24 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc2_s53b930*)a4)->s6((int)"rotate", fb.v_l52);
+    fb.v_l24 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
     if (fb.v_l24 != 0) {
-        ((C_0053b1f0*)fb.v_l24)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l24 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l24 = (int)g_013f340c;
+        ((PaintCommandObject*)fb.v_l24)->Construct();
+        *(int*)(char*)fb.v_l24 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l24 = (int)&g_vtbl_PaintVariableCommand;
         *(int*)((char*)fb.v_l24 + 16) = 7;
         fb.v_l56 = fb.v_l24;
     } else {
         fb.v_l56 = 0;
     }
-    ((il2c_vc3_s53b930*)a4)->s6((int)g_013f2bf4, fb.v_l56);
-    fb.v_l28 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc3_s53b930*)a4)->s6((int)"varyHue", fb.v_l56);
+    fb.v_l28 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
     if (fb.v_l28 != 0) {
-        ((C_0053b1f0*)fb.v_l28)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l28 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l28 = (int)g_013f340c;
+        ((PaintCommandObject*)fb.v_l28)->Construct();
+        *(int*)(char*)fb.v_l28 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l28 = (int)&g_vtbl_PaintVariableCommand;
         *(int*)((char*)fb.v_l28 + 16) = 8;
         fb.v_l60 = fb.v_l28;
     } else {
         fb.v_l60 = 0;
     }
-    ((il2c_vc4_s53b930*)a4)->s6((int)g_013f2bec, fb.v_l60);
-    fb.v_l32 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc4_s53b930*)a4)->s6((int)"varySat", fb.v_l60);
+    fb.v_l32 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
     if (fb.v_l32 != 0) {
-        ((C_0053b1f0*)fb.v_l32)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l32 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l32 = (int)g_013f340c;
+        ((PaintCommandObject*)fb.v_l32)->Construct();
+        *(int*)(char*)fb.v_l32 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l32 = (int)&g_vtbl_PaintVariableCommand;
         *(int*)((char*)fb.v_l32 + 16) = 9;
         fb.v_l64 = fb.v_l32;
     } else {
         fb.v_l64 = 0;
     }
-    ((il2c_vc5_s53b930*)a4)->s6((int)g_013f2be4, fb.v_l64);
-    fb.v_l36 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc5_s53b930*)a4)->s6((int)"varyVal", fb.v_l64);
+    fb.v_l36 = (int)(int)operator new[](16, "ArgScript/PaintCompat", 0, 0, 0, 0);
     if (fb.v_l36 != 0) {
-        ((C_0053b1f0*)fb.v_l36)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l36 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l36 = (int)g_013f33d0;
+        ((PaintCommandObject*)fb.v_l36)->Construct();
+        *(int*)(char*)fb.v_l36 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l36 = (int)&g_vtbl_CompareNormalCommand;
         fb.v_l68 = fb.v_l36;
     } else {
         fb.v_l68 = 0;
     }
-    ((il2c_vc6_s53b930*)a4)->s6((int)g_013f2ba4, fb.v_l68);
-    fb.v_l40 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    ((il2c_vc6_s53b930*)a4)->s6((int)"compareNormal", fb.v_l68);
+    fb.v_l40 = (int)(int)operator new[](16, "ArgScript/PaintCompat", 0, 0, 0, 0);
     if (fb.v_l40 != 0) {
-        ((C_0053b1f0*)fb.v_l40)->FUN_0053b1f0();
-        *(int*)(char*)fb.v_l40 = (int)g_013f2424;
-        *(int*)(char*)fb.v_l40 = (int)g_013f33b8;
+        ((PaintCommandObject*)fb.v_l40)->Construct();
+        *(int*)(char*)fb.v_l40 = (int)&g_vtbl_PaintCompatCommand;
+        *(int*)(char*)fb.v_l40 = (int)&g_vtbl_ComparePositionCommand;
         fa.v_l72 = fb.v_l40;
     } else {
         fa.v_l72 = 0;
     }
-    ((il2c_vc7_s53b930*)a4)->s6((int)g_013f2b7c, fa.v_l72);
+    ((il2c_vc7_s53b930*)a4)->s6((int)"comparePosition", fa.v_l72);
     return;
 }
 
@@ -1929,7 +1891,7 @@ extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
 {
     Fr0_0053bc90 fb;
     EA::IO::ReadInt32(a4, &fb.v_l8, 1, 0);
-    ((C_004cd3c0*)a8)->FUN_004cd3c0((unsigned int)fb.v_l8);
+    ((eastl::vector_s004c_d1b0<void *>*)a8)->resize((unsigned int)fb.v_l8);
     fb.v_l12 = 0;
     for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
         fb.v_l44 = (int*)((int)*(int*)(char*)a8 + (fb.v_l12 << 2));
@@ -1943,7 +1905,7 @@ EA::IO::IStream* ReadUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, ea
 {
     uint32_t count = 0;
     EA::IO::ReadInt32(stream, (int*)&count, 1, 0);
-    ResizeUIntVector(vec, count);
+    ((eastl::vector_s004c_d1b0<void *>*)vec)->resize(count);
     for (uint32_t i = 0; i < count; ++i)
         EA::IO::ReadInt32(stream, (int*)&vec->mpBegin[i], 1, 0);
     return stream;
@@ -1969,6 +1931,84 @@ extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<
     return stream;
 }
 
+namespace ns53b930 { extern float kDefaultColor[3]; }  // 0x015e24bc
+namespace ns53c6f0 {
+using ns53b930::kDefaultColor;
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+void* operator new[](size_t); void operator delete(void*); void operator delete[](void*);
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](uint32_t i) { return (&x)[i]; }
+};
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x GetVector(const char*);
+#undef PV
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+struct Entry16 {
+    float x, y, z;
+    uint8_t mByteC;
+    uint8_t mByteD;
+    uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Entry20 {
+    float m[4];
+    uint8_t mA, mB, mC, mD;
+};
+struct Allocator { void* mpPool; void* mpReserved; };
+template <typename T>
+struct SimpleVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n, const T& value);
+    void push_back(const T& value);
+    void insert(T* position, uint32_t n, const T& value);
+};
+struct EntryVec {
+    SimpleVector<Entry16> mEntries;
+    SimpleVector<Entry20> mMods;
+    SimpleVector<float> mFloats;
+};
+class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
+public:
+    void* mpState;
+    uint8_t mSlot;
+};
+class cPaintCopyVar : public cPaintVarCommand {
+public:
+    void Execute(::EA::ArgScript::cArguments& args);
+};
+class cPaintAddVary : public cPaintVarCommand {
+public:
+    void Execute(::EA::ArgScript::cArguments& args, const char* const* argv, int count);
+};
+inline EntryVec* PaintState(cPaintVarCommand* self)
+{
+    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
+}
+static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
+static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
+} // namespace ns53c6f0
+
 namespace ns53b930 {
 void* operator new[](size_t, const char*, int, unsigned, const char*, int);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -1984,6 +2024,7 @@ namespace EA { namespace IO { struct IStream_s53x {}; } }
 bool ReadInt32(EA::IO::IStream_s53x*, int32_t*, size_t, int);
 bool WriteUInt32(EA::IO::IStream_s53x*, const uint32_t*, size_t, int);
 namespace EA { namespace ArgScript {
+class cArguments_s53x { public: bool HasArgument(const char* name); };  // 0x00837ee0
 class cIParser_s53x { public:
 #define PV(n) virtual void pv##n();
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
@@ -1996,14 +2037,6 @@ class cIParser_s53x { public:
     virtual cSPVector3_s53x* GetVector(cSPVector3_s53x* out, const char*);
 #undef PV
 };
-class cArguments_s53x { public:
-    const char** MainArguments(size_t* pCount, int min, int max);
-    const char** MainArguments(int count);
-    const char** OptionArguments(const char* name, int count);
-    bool HasFlag(const char* flag);
-    bool HasArgument(const char* name);
-    const char* operator[](int i);
-};
 class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
 class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
 } }
@@ -2014,12 +2047,6 @@ void* PaintCompatCtor(void*);
 void* PaintVarModifierCtor(void*);
 void* EASTL_allocator_allocate(size_t, const char*, int, unsigned, const char*, int);
 void VecResize(void* vec, unsigned n);
-float FUN_00532f80(float* v);
-void FUN_0041dba0(float* v, float* s);
-float FUN_0053c480(const float* a, const float* b);
-extern const char* kInheritNames[];
-extern const char* kPaintVarNames[];
-extern float kDefaultColor[3];
 extern float kAxis[3];
 struct PaintModifier {
     cSPVector3_s53x mVec;
@@ -2074,27 +2101,26 @@ struct cBlockCommandTBase {
     cPaintParticleState* mState;
 };
 struct PaintVarCommand : cCommandTBase {
-    void Execute(EA::ArgScript::cArguments_s53x& args);
-    void ExecuteOldStyle(EA::ArgScript::cArguments_s53x* args, const char** argv, int count);
-};
+    void Execute(::EA::ArgScript::cArguments& args);
+    };
 struct PaintVarModifierCommand : cBlockCommandTBase {
-    void Execute(EA::ArgScript::cArguments_s53x& args);
+    void Execute(::EA::ArgScript::cArguments& args);
 };
 struct PaintAddVar2Command : cCommandTBase {
-    void Execute(EA::ArgScript::cArguments_s53x& args);
+    void Execute(::EA::ArgScript::cArguments& args);
 };
 // @ 0x0053bd80
-void PaintVarCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+void PaintVarCommand::Execute(::EA::ArgScript::cArguments& args)
 {
     ScratchSlots<22>();
     int count;
-    const char** argv = args.MainArguments((size_t*)&count, 0, 100);
+    const char* const* argv = args.MainArguments(&count, 0, 100);
     int modifier = mState->mCurrentModifier;
     if (modifier == 0xff) {
         if (_strnicmp(args[0], "vary", 4) == 0 || count > 1 ||
-            args.HasArgument("offset") || args.HasArgument("vary") ||
-            args.HasArgument("scaleNorm") || args.HasArgument("scalePos")) {
-            ExecuteOldStyle(&args, argv, count);
+            ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("offset") || ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("vary") ||
+            ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("scaleNorm") || ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("scalePos")) {
+            ((ns53c6f0::cPaintAddVary*)this)->Execute(args, argv, count);
             return;
         }
     }
@@ -2108,11 +2134,11 @@ void PaintVarCommand::Execute(EA::ArgScript::cArguments_s53x& args)
     entry.mVarModIdx = (uint8_t)modifier;
     entry.mApplyMode = 0;
     entry.mEdgeMode = 0;
-    if (args.HasArgument("add"))
+    if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("add"))
         entry.mApplyMode = 1;
-    else if (args.HasArgument("mult"))
+    else if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("mult"))
         entry.mApplyMode = 2;
-    else if (args.HasArgument("div"))
+    else if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("div"))
         entry.mApplyMode = 3;
     if (modifier == 0xff) {
         if (count == 1 ||
@@ -2162,7 +2188,7 @@ void PaintVarCommand::Execute(EA::ArgScript::cArguments_s53x& args)
     list->mEntries.push_back(entry);
 }
 // @ 0x0053c190
-void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+void PaintVarModifierCommand::Execute(::EA::ArgScript::cArguments& args)
 {
     PaintModifier modifier;
     cPaintVarEvalList_s53x* mod = mState->mpEvalList;
@@ -2173,7 +2199,7 @@ void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments_s53x& args)
     modifier.mVarModIdx = 0x13;
     modifier.mDataIdx = 0;
     int count = 0;
-    const char** argv = args.MainArguments((size_t*)&count, 1, 4);
+    const char* const* argv = args.MainArguments(&count, 1, 4);
     if (mState->mCurrentModifier != 0xff) {
         do { } while (0);
     }
@@ -2225,12 +2251,12 @@ void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments_s53x& args)
         modifier.mVec.Assign(*mParser->GetVector(&vec, argv[1]));
         ScratchSlots<2>();
         if (modifier.mModType != 4) {
-            s = 1.0f / (FUN_00532f80(&modifier.mVec.x) + 1.0e-8f);
-            FUN_0041dba0(&modifier.mVec.x, &s);
+            s = 1.0f / (LengthSquared(&modifier.mVec.x) + 1.0e-8f);
+            ScaleInPlace(&modifier.mVec.x, &s);
         }
         if (modifier.mModType == 3) {
-            t = 1.0f / (FUN_0053c480(&modifier.mVec.x, kAxis) + 1.0e-8f);
-            FUN_0041dba0(&modifier.mVec.x, &t);
+            t = 1.0f / (FUN_0053c480((int)&modifier.mVec.x, (int)kAxis) + 1.0e-8f);
+            ScaleInPlace(&modifier.mVec.x, &t);
         }
         break;
     }
@@ -2261,9 +2287,9 @@ struct V3c_53c500 {
     V3c_53c500(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
 };
 // @ 0x0053c500
-void PaintAddVar2Command::Execute(EA::ArgScript::cArguments_s53x& args)
+void PaintAddVar2Command::Execute(::EA::ArgScript::cArguments& args)
 {
-    const char** h = args.MainArguments(3);
+    const char* const* h = args.MainArguments(3);
     V3c_53c500 p = *mParser->GetVector(&cSPVector3_s53x(), h[0]);
     float w = mParser->GetFloat(h[1]);
     float x = mParser->GetFloat(h[2]);
@@ -2279,7 +2305,7 @@ void PaintAddVar2Command::Execute(EA::ArgScript::cArguments_s53x& args)
         def.mModType = 0xff;
         def.mVarModIdx = 0;
         def.mDataIdx = 0;
-        n->mModifiers.resize(2, def);
+        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&n->mModifiers)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
     }
     PaintModifier s;
     s.mVec.x = p.x;
@@ -2297,93 +2323,10 @@ void PaintAddVar2Command::Execute(EA::ArgScript::cArguments_s53x& args)
 } // namespace ns53b930
 
 namespace ns53c6f0 {
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern "C" void* __cdecl memmove(void*, const void*, size_t);
-void* operator new[](size_t); void operator delete(void*); void operator delete[](void*);
-struct cSPVector3_s53x {
-    float x, y, z;
-    cSPVector3_s53x() {}
-    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    float& operator[](uint32_t i) { return (&x)[i]; }
-};
-namespace EA { namespace ArgScript {
-class cIParser_s53x { public:
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual float GetFloat(const char*);
-    PV(39) PV(40) PV(41)
-    virtual cSPVector3_s53x GetVector(const char*);
-#undef PV
-};
-class cArguments_s53x { public:
-    const char** MainArguments(int count);
-    const char** OptionArguments(const char* name, int count);
-    const char** OptionArguments(const char* name, int* pCount, int min, int max);
-    bool HasFlag(const char* flag);
-    const char* operator[](int i);
-};
-class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
-class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
-} }
-struct Entry16 {
-    float x, y, z;
-    uint8_t mByteC;
-    uint8_t mByteD;
-    uint16_t mWord;
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Entry20 {
-    float m[4];
-    uint8_t mA, mB, mC, mD;
-};
-struct Allocator { void* mpPool; void* mpReserved; };
-template <typename T>
-struct SimpleVector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t i) { return mpBegin[i]; }
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void insert(T* position, uint32_t n, const T& value);
-};
-struct EntryVec {
-    SimpleVector<Entry16> mEntries;
-    SimpleVector<Entry20> mMods;
-    SimpleVector<float> mFloats;
-};
-class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
-public:
-    void* mpState;
-    uint8_t mSlot;
-};
-class cPaintCopyVar : public cPaintVarCommand {
-public:
-    void Execute(EA::ArgScript::cArguments_s53x& args);
-};
-class cPaintAddVary : public cPaintVarCommand {
-public:
-    void Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
-};
-extern float kDefaultColor[3];
-extern float _HK_REAL_ZERO;
-extern float _HK_REAL_ONE;
-inline EntryVec* PaintState(cPaintVarCommand* self)
-{
-    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
-}
-static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
-static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
 // @ 0x0053c6f0
-void cPaintCopyVar::Execute(EA::ArgScript::cArguments_s53x& args)
+void cPaintCopyVar::Execute(::EA::ArgScript::cArguments& args)
 {
-    const char** a = args.MainArguments(2);
+    const char* const* a = args.MainArguments(2);
     cSPVector3_s53x q;
     cSPVector3_s53x p;
     q = mParser->GetVector(a[0]);
@@ -2394,7 +2337,7 @@ void cPaintCopyVar::Execute(EA::ArgScript::cArguments_s53x& args)
         do { return; } while (0);
     if (n->mEntries.size() < 2) {
         Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-        n->mEntries.resize(2, def);
+        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&n->mEntries)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
     }
     Entry16 s;
     s.x = q.x;
@@ -2411,7 +2354,7 @@ void cPaintCopyVar::Execute(EA::ArgScript::cArguments_s53x& args)
     PadSlots6_53c6f0();
 }
 // @ 0x0053c930
-void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count)
+void cPaintAddVary::Execute(::EA::ArgScript::cArguments& args, const char* const* argv, int count)
 {
     EntryVec* p = PaintState(this);
     if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
@@ -2419,7 +2362,7 @@ void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** a
         do { return; } while (0);
     if (p->mEntries.size() < 2) {
         Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-        p->mEntries.resize(2, def);
+        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&p->mEntries)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
     }
     Entry16 a;
     a.x = kDefaultColor[0];
@@ -2445,10 +2388,10 @@ void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** a
     int w = (int)p->mEntries.size();
     p->mEntries.push_back(a);
     Entry20 h;
-    h.m[0] = _HK_REAL_ZERO;
-    h.m[1] = _HK_REAL_ZERO;
-    h.m[2] = _HK_REAL_ZERO;
-    h.m[3] = _HK_REAL_ZERO;
+    h.m[0] = g_zero;
+    h.m[1] = g_zero;
+    h.m[2] = g_zero;
+    h.m[3] = g_zero;
     h.mA = mSlot;
     h.mB = (uint8_t)w;
     h.mC = 2;
@@ -2458,12 +2401,12 @@ void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** a
     if (args.HasFlag("scaleNorm")) {
         if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
             do { } while (0);
-        h.m[0] = _HK_REAL_ONE;
+        h.m[0] = kOne;
     }
     if (args.HasFlag("scalePos")) {
         if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
             do { } while (0);
-        h.m[1] = _HK_REAL_ONE;
+        h.m[1] = kOne;
     }
     p->mMods.push_back(h);
 }
@@ -2633,4 +2576,10 @@ extern "C" void __cdecl FUN_0053d230(int a4, int a8, int a12)
         }
     }
     return;
+}
+
+// Globals this file owns
+namespace ns53b930 {
+float kAxis[3];   // 0x015e21e4
+float kDefaultColor[3];   // 0x015e24bc
 }

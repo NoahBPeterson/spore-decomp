@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00b537f0  268  frame: complete; sim high-LOD per-tick update; 323B size matches but the d530 temp Vec4 is at esp+0x20 while retail has it at esp+0x30 (retail ab is esp+0x10, ours 0x30); hoisting extra Vec4s to function scope moves ab only; the a3/a4 temps share esp+0x10 in both; equiv UNSUPPORTED (unresolved CObj vcall refs)
-00b53aa0   60  complete; 16-char wide-name + _fcvt format from per-id table; size 126 vs 124; equiv UNSUPPORTED (faults / _fcvt import)
 00b54000  520  complete; hkAabbPhantom build/registration (hkMemory alloc 0xa0, ctor at +0x70, addPhantom, walk +0x90 overlaps via D961::Find, scale+setVec+notify, removePhantom); size 586 vs 506; equiv UNSUPPORTED (_sqrtf unresolved)
 00b53bc0  902  complete; symmetry-aware phantom query: hkBoxShape+hkConvexTranslateShape build, hkSimpleShapePhantom addPhantom, hkAllCdPointCollector query+sortPoints, per-point D961::Find/type-key scan, removePhantom + collector dealloc; size 1059 vs 1083; equiv UNSUPPORTED (0/400 valid inputs)

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-011325d0 97 layout: built by the default compiler with SSE and fast floating point, not the older one; with struct types the instructions match but retail puts the play time checks at the end of the function, ours in front of the reset path (26 lines left). Earlier note: complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (392/400, 100% coverage)
 011328c0 238 regalloc: built by the default compiler with SSE and fast floating point, not the older one; with struct types the code is the same apart from esi/edi, which hold the bytes left and the line found the other way round (18 lines left). Earlier note: complete; LTCG + inlined isheld/parsedata; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (179 valid, 7.0% coverage, no mismatch)
 01132770 256 complete; LTCGdifftest WEAK (102 valid, 98.2% coverage, no mismatch; PASS at --inputs 1500); flags: /vc71 /O2 /MD /Gy /TP /arch:SSE

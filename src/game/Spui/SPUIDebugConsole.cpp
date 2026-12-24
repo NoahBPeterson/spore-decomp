@@ -14,7 +14,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_164bee8 = 0.0f;
+static float g_164bee8 = 0.0f;
 extern "C" float DAT_01485720;  // 0x01485720
 extern float kColourScale;  // 0x013f2100
 extern float g_1471064;  // 0x01471064
@@ -40,13 +40,14 @@ struct Dbg {
   void OnShow(bool a, int b);                 // 0x00802fd0
   void OnToggle(int a);                       // 0x00802ff0
 };
-struct C_802b80 { char data[0x50]; void f(); };
+struct IDbgWindow_00802b80;
+struct C_802b80 { char mReserved[0x2c]; IDbgWindow_00802b80* mpOutput; char mRest[0x20]; void f(); };
 struct DbgOut { void Output(const char* a, const char* b); void Forward(const char* a); };
 struct FixedBufferAlloc_803140 { void destroy_shared(); };          // 0x004bca10
 struct cSPUILayout_803140 { };                          // 0x00811fe0
-struct WStrVec_803140 {
+struct WStringVectorLayout {
   void* mpBegin; void* mpEnd;
-  void DoDestroyValues(void* b, void* e);                            // 0x0084aad0
+  void DestroyValues(void* b, void* e);                            // 0x0084aad0
 };
 struct C_803140 {
   char data[0x50];
@@ -136,34 +137,95 @@ bool Dbg_s0080_2a30::IsEnabled()
   return false;
 }
 
+struct IDbgWindow_00802b80 {
+    virtual void s00();
+    virtual void s01();
+    virtual void s02();
+    virtual void s03();
+    virtual IDbgWindow_00802b80* GetParent();
+    virtual void s05();
+    virtual void s06();
+    virtual void s07();
+    virtual void s08();
+    virtual void s09();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void Invalidate();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual uint32_t GetShadeColor();
+    virtual void s42();
+    virtual void SetShadeColor(uint32_t color);
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void BringToFront(IDbgWindow_00802b80* child);
+    virtual void SendToBack(IDbgWindow_00802b80* child);
+    virtual IDbgWindow_00802b80* FindWindowByID(uint32_t id, bool recursive);
+};
+struct IDbgWindowMgr_00802b80 { virtual void s0(); virtual IDbgWindow_00802b80* GetMainWindow(); };
+struct Color_00802b80 { uint8_t b, g, r, a; };
+static __forceinline uint32_t MakeColor_00802b80(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+  return ((((uint32_t)a << 8 | r) << 8 | g) << 8) | b;
+}
 // @ 0x00802b80
 void C_802b80::f()
 {
-  if (g_164bee8 == DAT_01485720)
+  if (g_164bee8 == 1.0f)
     return;
-  g_164bee8 = DAT_01485720;
-  char* p = (char*)this;
-  int* win0 = *(int**)(p + 0x2c);
-  uint32_t col = ((uint32_t(__thiscall*)(void*))VFN(win0, 0xa4))(win0);
-  uint32_t packed = (((((SseTruncToInt(g_164bee8 * kColourScale) & 0xff) << 8) | ((col >> 0x10) & 0xff)) << 8 |
-                      ((col >> 8) & 0xff)) << 8) | (col & 0xff);
-  ((void (__thiscall*)(void*, uint32_t))VFN(win0, 0xac))(win0, packed);
-  ((void (__thiscall*)(void*))VFN(win0, 0x90))(win0);
-  void* mgr0 = SP::WindowManager();
-  void* w1 = ((void* (__thiscall*)(void*))VFN(mgr0, 4))(mgr0);
-  void* arr[2];
-  arr[0] = ((void* (__thiscall*)(void*, uint32_t, int))VFN(w1, 0xf0))(w1, 0x14a4606, 1);
-  void* mgr1 = SP::WindowManager();
-  void* w2 = ((void* (__thiscall*)(void*))VFN(mgr1, 4))(mgr1);
-  arr[1] = ((void* (__thiscall*)(void*, uint32_t, int))VFN(w2, 0xf0))(w2, 0x1945b27, 1);
+  g_164bee8 = 1.0f;
+  const uint32_t col = mpOutput->GetShadeColor();
+  const uint8_t alpha = (uint8_t)(int)(g_164bee8 * 255.0f);
+  mpOutput->SetShadeColor(MakeColor_00802b80((uint8_t)(col >> 16), (uint8_t)(col >> 8), (uint8_t)col, alpha));
+  mpOutput->Invalidate();
+  IDbgWindow_00802b80* windows[2] = {
+      reinterpret_cast<IDbgWindowMgr_00802b80*>(SP::WindowManager())->GetMainWindow()->FindWindowByID(0x14a4606, true),
+      reinterpret_cast<IDbgWindowMgr_00802b80*>(SP::WindowManager())->GetMainWindow()->FindWindowByID(0x1945b27, true)};
   for (int i = 0; i < 2; i++) {
-    void* q = arr[i];
-    if (q && ((void* (__thiscall*)(void*))VFN(q, 0x10))(q)) {
-      void* parent = ((void* (__thiscall*)(void*))VFN(q, 0x10))(q);
-      if (g_164bee8 <= g_1471064)
-        ((void (__thiscall*)(void*, void*))VFN(parent, 0xec))(parent, q);
+    IDbgWindow_00802b80* w = windows[i];
+    if (w && w->GetParent()) {
+      if (g_164bee8 > 0.5f)
+        w->GetParent()->BringToFront(w);
       else
-        ((void (__thiscall*)(void*, void*))VFN(parent, 0xe8))(parent, q);
+        w->GetParent()->SendToBack(w);
     }
   }
   SetComboAlpha(g_164bee8);
@@ -216,8 +278,8 @@ void C_803140::Dtor()
     operator delete[](alloc);
   }
   operator delete[](*(void**)(p + 0x4c));
-  WStrVec_803140* v = (WStrVec_803140*)(p + 0x30);
-  v->DoDestroyValues(v->mpBegin, v->mpEnd);
+  WStringVectorLayout* v = (WStringVectorLayout*)(p + 0x30);
+  v->DestroyValues(v->mpBegin, v->mpEnd);
   if (v->mpBegin && *(int*)((char*)v->mpBegin - 4))
     operator delete[](v->mpBegin);
   if (*(void**)(p + 0x2c)) ((RCObj*)*(void**)(p + 0x2c))->Release();
@@ -256,7 +318,7 @@ struct SPString_s00832010 {                                       // SP::cString
   ~SPString_s00832010();                                          // 0x006b5240
   const wchar_t *GetText();                                       // 0x006b55c0
 };
-struct FixedBufAlloc_s00832010 {
+struct FixedBufferAllocatorStub {
   void Free(void *p);                                             // 0x004bcab0
   void *Malloc(unsigned size, unsigned align);                    // 0x004bfc40
 };
@@ -266,7 +328,7 @@ bool DebugConsole_s008320d0::SetTextProperty(PropOut_s00832010 *out, int kind, c
 {
   if (kind == 0x12) {
     SPString_s00832010 s(val->mTable, val->mInstance, 0);
-    FixedBufAlloc_s00832010 *fba = (FixedBufAlloc_s00832010 *)((char *)this + 0xc);
+    FixedBufferAllocatorStub *fba = (FixedBufferAllocatorStub *)((char *)this + 0xc);
     fba->Free(mpText);
     const wchar_t *t = s.GetText();
     unsigned len = wcslen(t);
@@ -326,7 +388,7 @@ struct FixedBufInfo_s00832160 {
   uint32_t mLink;      // +0x0c
   uint32_t mSignature; // +0x10
 };
-struct FixedBufferAllocator_s00832160 {
+struct cStreamBuffer {
   FixedBufInfo_s00832160 *mpInfo;  // +0x00
   void Free(void *p);              // 0x004bcab0
   void destroy_shared();           // 0x004bca10
@@ -335,7 +397,7 @@ struct FixedBufferAllocator_s00832160 {
 // @ 0x00832160
 void DebugConsole_s008320d0::Dtor()
 {
-  FixedBufferAllocator_s00832160 *alloc = reinterpret_cast<FixedBufferAllocator_s00832160 *>(&mpAlloc);
+  cStreamBuffer *alloc = reinterpret_cast<cStreamBuffer *>(&mpAlloc);
   vptr0 = (void*)g_141a830;
   vptr4 = (void*)g_141a82c;
   alloc->Free(mpText);

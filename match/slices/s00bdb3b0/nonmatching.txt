@@ -1,7 +1,3 @@
-00bdb470
 00bdb590
-00bdb880 [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
-00bdb960
 00bdbc20
-00bdc050
 00bdc1a0  -  regalloc: 2026-12-22: the closest version differs in 29 lines: retail keeps y and z of the target in registers and copies the height before each scale product.

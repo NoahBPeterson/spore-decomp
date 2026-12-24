@@ -16,6 +16,7 @@ inline EA::IO::IStream* AsStream(void* p) { return (EA::IO::IStream*)p; }
 uint8_t g_16046d8 = 0;
 #include <intrin.h>
 #include <wchar.h>
+#include <string.h>
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
@@ -29,6 +30,7 @@ using EA::AutoRefCount;
 struct Matrix3_s005b_5110;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct WStr; } }
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
 struct Matrix3;
@@ -93,7 +95,6 @@ extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
 #pragma intrinsic(wcscmp, wcslen)
 typedef unsigned short wchar16;
-__declspec(dllimport) wchar16* __cdecl wcschr(const wchar16* s, wchar16 c);
 namespace eastl {
 struct string16_s006b_5770 {
     wchar16* mpBegin;      // +0
@@ -246,16 +247,19 @@ inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s00
 
 // ---- items of slice s006b8680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include <math.h>
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct ResKey;
+bool SPKeyFromName(ResKey *, char const *, unsigned int, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern float DAT_016062b8, DAT_016062bc, DAT_016062c0;
+extern float DAT_016062b8;
+extern float DAT_016062bc;
+extern float DAT_016062c0;
 extern const char DAT_015311fc;
 typedef unsigned int DWORD;
 typedef unsigned int LCID;
 extern "C" __declspec(dllimport) int __stdcall CompareStringW(LCID, DWORD, const wchar_t*, int, const wchar_t*, int);
 extern "C" __declspec(dllimport) int __stdcall LCMapStringW(LCID, DWORD, const wchar_t*, int, wchar_t*, int);
-int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93c950
-bool __cdecl FUN_0087da90(void*, const void*);
-int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
+extern "C" bool __cdecl FindLocale_s0087da90(void*, const void*);   // 0x0087da90
 extern "C" int __cdecl FUN_006980c0(void*, void*) throw(...);               // 0x6980c0
 extern "C" int __cdecl FUN_006980e0(void*, void*) throw(...);               // 0x6980e0
 extern "C" int __cdecl FUN_00698120(void*, void*) throw(...);                // 0x698120
@@ -265,11 +269,12 @@ struct WString {                                                  // eastl::basi
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
 };
+namespace SP { template <class T> struct SPVector { void insert(T* pos, uint32_t n, const T& value); }; }
 struct WVector {                                                  // eastl::vector<wchar_t>
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void insert(wchar_t* pos, uint32_t n, const wchar_t& value);   // 0x006b6f80 (see s006b6920)
+    void insert(wchar_t* pos, uint32_t n, const wchar_t& value) { ((SP::SPVector<uint16_t>*)this)->insert((uint16_t*)pos, n, (const uint16_t&)value); }   // 0x006b6f80
 };
 struct MatX {
     uint16_t flags;
@@ -311,7 +316,7 @@ struct Basis3 {
     rw::math::fpu::Vector3Template<float, 0> xAxis;        // +0x14
     rw::math::fpu::Vector3Template<float, 0> yAxis;        // +0x20
     rw::math::fpu::Vector3Template<float, 0> zAxis;        // +0x2c
-    void Normalize(const Matrix44Rows& source);
+    void SetFromMatrix(const Matrix44Rows& source);
 };
 // ---- items of slice s006b8680 end
 
@@ -380,13 +385,13 @@ struct EStrW {
     ~EStrW() { if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 int __cdecl EStrW_format(EStrW* s, const wchar_t* fmt, ...);
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float angle); }; } }
 struct cTransform {
     float    tx, ty, tz;
     uint16_t flags;
     uint16_t modCount;
     float    scale;
     Matrix3  rot;
-    void PreRotateX(float angle);                                   // 0x005a2d90
     void PreRotate(Matrix3_s005b_5110 const&);  // 0x005b51b0
 };
 extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
@@ -394,17 +399,14 @@ extern const float        DAT_016062bc_s006b_a2f0;                             /
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
 extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);                   // builds a Matrix3
-void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);   // 0x0069b1c0
+}
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 // The transform callee sits in another translation unit in the original build, so callers see only
 // its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
 Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
-struct PropList {
-    void Set(int, int);
-    void SetInt(int, int);
-    void SetFloat(int, float);
-};
-extern PropList* g_appProperties;   // 0x15fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x15fd918
 struct MatOwner {
     void SetA(int, float);
     void SetB(int, int);
@@ -493,15 +495,16 @@ extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 #pragma intrinsic(memcmp)
 typedef wchar_t wchar16_s006b_b1c0;
 int   __cdecl Sprintf8(char* buf, const char* fmt, ...);                            // 0x00938470
-bool  __cdecl SPKeyFromName(void* key, const char* name, unsigned t, unsigned g);   // 0x0068d5a0
-void* __cdecl EA_ConvertToString16Impl(void* dst, const char* src, unsigned len);   // 0x0093c5a0
-wchar16_s006b_b1c0* __cdecl eastl_search_w(wchar16_s006b_b1c0* f, wchar16_s006b_b1c0* l, const wchar16_s006b_b1c0* sf, const wchar16_s006b_b1c0* sl); // 0x005e8ff0
-__declspec(dllimport) char* __cdecl strstr(const char*, const char*);
+namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
+namespace eastl {
+template <class It1, class It2> It1 search(It1 first1, It1 last1, It2 first2, It2 last2);   // 0x005e8ff0
+template <class T> class basic_string_s005f_7da0 { public: basic_string_s005f_7da0& replace(T* f1, T* l1, const T* f2, const T* l2); };   // 0x005f8400
+}
 struct CWStr {
     wchar16_s006b_b1c0* mpBegin;
     wchar16_s006b_b1c0* mpEnd;
     wchar16_s006b_b1c0* mpCapacity;
-    void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2); // 0x005f8400
+    void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2) { ((eastl::basic_string_s005f_7da0<wchar_t>*)this)->replace(f1, l1, f2, l2); }
     ~CWStr()
     {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & -2) > 2 && mpBegin) operator delete[](mpBegin);
@@ -534,22 +537,6 @@ virtual void v18();
 virtual void v19();
 };
 }
-namespace SP {
-class cString_s006b_b1c0 { public:
-    AutoRefCount<IRefCounted>   mpTableResource;   // +0x00
-    string16*      mpLocalString;     // +0x04
-    const wchar16_s006b_b1c0* mpSourceCStr;      // +0x08
-    unsigned       mPlaceholderId;    // +0x0c
-    bool           mbHasTokens;       // +0x10
-    bool           mField11;          // +0x11
-    unsigned       mTableId;          // +0x14
-    unsigned       mInstanceId;       // +0x18
-    cString_s006b_b1c0();                                                    // 0x006b5060
-    ~cString_s006b_b1c0();                                                   // 0x006b5240
-    bool Load(unsigned tableID, unsigned instanceID, int group); // 0x006b54b0
-    const wchar16_s006b_b1c0* GetText();                                     // 0x006b55c0
-};
-}
 // ---- items of slice s006bb1c0 end
 
 // ---- more items of slice s006bb1c0: drag/drop target + file-list message ----
@@ -560,45 +547,42 @@ extern "C" {
     __declspec(dllimport) int  __stdcall RegisterDragDrop(void*, void*);
     __declspec(dllimport) unsigned __stdcall DragQueryFileW(void* hdrop, unsigned iFile, wchar16* buf, unsigned cch);
 }
-void* __cdecl EA_New6(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-void  __cdecl EA_Free2(void* p);                                                    // 0x00f47380
 void  __cdecl VecWStrInsert(void* end, const void* val);                            // 0x00690c90
 extern void*       g_vtbl_140a05c;       // 0x0140a05c cFileDropWin32 vtable
-extern char        g_emptyStr_1667bac[]; // 0x01667bac empty string16 sentinel
-extern void*       g_vtbl_13eb918;       // 0x013eb918 BaseA2 vtable
 
 struct BaseA2 { virtual ~BaseA2() {} };
-struct Str16 {
+extern wchar_t gEmptyString16[];
+struct WString_s00849f70 {
     wchar16* mpBegin;
     wchar16* mpEnd;
     wchar16* mpCapacity;
     int mAlloc;
-    void assign(const wchar16* first, const wchar16* last);   // 0x00423650
-    Str16()
+    void assign(const wchar16* first, const wchar16* last) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((const wchar_t*)first, (const wchar_t*)last); }   // 0x00423650
+    WString_s00849f70()
     {
-        mpBegin    = (wchar16*)g_emptyStr_1667bac;
-        mpEnd      = (wchar16*)g_emptyStr_1667bac;
-        mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+        mpBegin    = (wchar16*)gEmptyString16;
+        mpEnd      = (wchar16*)gEmptyString16;
+        mpCapacity = (wchar16*)(gEmptyString16 + 2);
     }
 };
-struct Str16Vec {
-    Str16* mpBegin;
-    Str16* mpEnd;
-    Str16* mpCapacity;
+struct WStringVector {
+    WString_s00849f70* mpBegin;
+    WString_s00849f70* mpEnd;
+    WString_s00849f70* mpCapacity;
     void Reserve(unsigned count);                          // 0x006953b0
-    void DoDestroyValues(Str16* first, Str16* last);       // 0x0084aad0
+    void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);       // 0x0084aad0
     void push_back()
     {
         if (mpEnd < mpCapacity) {
-            Str16* e = mpEnd;
+            WString_s00849f70* e = mpEnd;
             mpEnd = e + 1;
             if (e) {
-                e->mpBegin    = (wchar16*)g_emptyStr_1667bac;
-                e->mpEnd      = (wchar16*)g_emptyStr_1667bac;
-                e->mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+                e->mpBegin    = (wchar16*)gEmptyString16;
+                e->mpEnd      = (wchar16*)gEmptyString16;
+                e->mpCapacity = (wchar16*)(gEmptyString16 + 2);
             }
         } else {
-            Str16 tmp;
+            WString_s00849f70 tmp;
             VecWStrInsert(mpEnd, &tmp);
         }
     }
@@ -608,15 +592,15 @@ struct DropSource {
     void*  mpUnknown0;      // +0x00
     void*  mHDrop;          // +0x04
 };
-struct FileVec : Str16Vec {
+struct FileVec : WStringVector {
     FileVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~FileVec();
 };
 FileVec::~FileVec()
 {
-    DoDestroyValues(mpBegin, mpEnd);
+    DestroyValues(mpBegin, mpEnd);
     if (mpBegin && ((VecBlockPrefix*)mpBegin)[-1].mField0 != 0)
-        EA_Free2(mpBegin);
+        operator delete[](mpBegin);
 }
 struct FileListMsg : BaseA2 {
     FileVec  mFiles;        // +0x04
@@ -707,7 +691,7 @@ bool App::cStringDetokenizer::func28h(void* a, eastl::string16_s006b_5770& dst)
 bool App::cStringDetokenizer::HasTokens(const wchar16* pStr)
 {
     if (pStr != 0) {
-        return wcschr(pStr, L'~') != 0;
+        return wcschr((const wchar_t*)pStr, L'~') != 0;
     }
     return false;
 }
@@ -733,19 +717,19 @@ int __cdecl FUN_006b8d60(const char* src, wchar_t* dst, int dstLen)
     if (n == 0) return 0;
     int len = (int)strlen(src);
     n = n - 1;
-    ConvertEncoding6(src, len, 8, dst, &n, 0x10);
+    EA::Text::ConvertEncoding(src, len, 8, dst, &n, 0x10);
     *(uint16_t*)(dst + n) = 0;
     return n;
 }
 
 // @ 0x006b8db0
-int __cdecl FUN_006b8db0(const wchar_t* src, char* dst, int dstLen)
+int __cdecl WideToNarrow(const wchar_t* src, char* dst, int dstLen)
 {
     int n = dstLen;
     if (n == 0) return 0;
     int len = (int)wcslen(src);
     n = n - 1;
-    ConvertEncoding6((const char*)src, len, 0x10, dst, &n, 8);
+    EA::Text::ConvertEncoding((const char*)src, len, 0x10, dst, &n, 8);
     dst[n] = 0;
     return n;
 }
@@ -756,7 +740,7 @@ int __cdecl FUN_006b8e10(const wchar_t* a, int na, const wchar_t* b, int nb, uin
     DWORD cmpFlags = 0;
     LCID locale = 0x400;
     LCID local[2];
-    if (FUN_0087da90(local, &DAT_015311fc)) locale = local[0];
+    if (FindLocale_s0087da90(local, &DAT_015311fc)) locale = local[0];
     if (flags & 0x20) locale = 0x7f;
     if (flags & 1) cmpFlags = 1;
     if (flags & 2) cmpFlags |= 0x10000;
@@ -790,7 +774,7 @@ void __cdecl FUN_006b8f40(void* str)
     __try {
         LCID locale = 0x400;
         LCID local[2];
-        if (FUN_0087da90(local, &DAT_015311fc)) locale = local[0];
+        if (FindLocale_s0087da90(local, &DAT_015311fc)) locale = local[0];
 
         const wchar_t* src = dst.mpBegin;
         int cchSrc = (int)(dst.mpEnd - dst.mpBegin);
@@ -847,7 +831,7 @@ uint32_t BasisM::Save(void* io)
     EA::IO::WriteUint16(AsStream(io), &local, 1, 0);
     if (f & 1) {
         float v = m10;
-        FUN_WriteUint32(io, &v, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&v, 1, 0);
     }
     if (f & 2) FUN_006980c0(io, &rot);
     if (f & 4) FUN_006980e0(io, &f4);
@@ -881,7 +865,7 @@ inline void DivideAxis(AxisVector& v, float length)
     v.z *= inverse;
 }
 // @ 0x006b92d0
-void Basis3::Normalize(const Matrix44Rows& source)
+void Basis3::SetFromMatrix(const Matrix44Rows& source)
 {
     xAxis = source.Row(0);
     yAxis = source.Row(1);
@@ -1043,7 +1027,7 @@ void MatOwner::SetA(int a, float b)
 void MatOwner::SetB(int a, int b)
 {
     Matrix3 m;
-    void* r = FUN_0069b1c0(&m, a, b);
+    void* r = SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const rw::math::fpu::Vector3Template<float, 0>*)a, *(const rw::math::fpu::Vector3Template<float, 0>*)b);
     ((::cTransform*)this)->PreRotate((*(Matrix3_s005b_5110 const*)((Matrix3*)r)));
 }
 
@@ -1100,7 +1084,7 @@ inline Vec3_006ba940 Rotate_006ba940(const Matrix3& mat, const Vec3_006ba940& v)
 void XForm2::PreRotateX(float angle)
 {
     Transform_006ba940 t;
-    ((cTransform*)(void*)&t)->PreRotateX(angle);
+    ((EA::Swarm::cTransform_s005a2600*)(void*)&t)->PreRotateX(angle);
     uint16_t f = flags;
     if (f & 2) {
         FUN_006ba620_ext(&rot, t.rot.m);
@@ -1188,7 +1172,7 @@ void XForm2::SetA(int a, float b)
 void XForm2::SetB(int a, int b)
 {
     Matrix3 m;
-    const float* other = (const float*)FUN_0069b1c0(&m, a, b);
+    const float* other = (const float*)SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const rw::math::fpu::Vector3Template<float, 0>*)a, *(const rw::math::fpu::Vector3Template<float, 0>*)b);
     uint16_t f = flags;
     if (f & 2) {
         FUN_006ba620_ext(&rot, other);
@@ -1216,15 +1200,15 @@ LogManager::LogManager(void* p)
 // @ 0x006bae50
 extern "C" void __cdecl FUN_006bae50(void) throw(...)
 {
-    PropList* p = g_appProperties;
-    p->Set(2, 1);
-    p->Set(3, 1);
-    p->Set(4, 1);
-    p->Set(5, 1);
-    p->Set(6, 1);
-    p->Set(0xb, 1);
-    p->SetInt(0x1c, 0x800);
-    p->SetFloat(0x1d, 3.0f);
+    SP::cDirectPropertyList* p = SP::sAppProperties;
+    p->SetBoolProperty(2, 1);
+    p->SetBoolProperty(3, 1);
+    p->SetBoolProperty(4, 1);
+    p->SetBoolProperty(5, 1);
+    p->SetBoolProperty(6, 1);
+    p->SetBoolProperty(0xb, 1);
+    p->SetIntProperty(0x1c, 0x800);
+    p->SetFloatProperty(0x1d, 3.0f);
 }
 
 // @ 0x006bb0b0
@@ -1253,10 +1237,10 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
     }
 
     unsigned key[3] = { 0, 0, 0 };
-    SPKeyFromName(key, pName, 0, 0);
+    SPKeyFromName((ResKey *)key, pName, 0, 0);
 
     char conv[12];
-    void* r = EA_ConvertToString16Impl(conv, src, 0xffffffff);
+    void* r = EA::ConvertToString16((eastl::string16*)conv, src, 0xffffffff);
     CWStr wstr;
     ((cWString*)&wstr)->RangeInitialize(*(const wchar16_s006b_b1c0**)r);
 
@@ -1265,7 +1249,7 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
         unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
         unsigned nLen = 1;
         if (hayLen < nLen) break;
-        wchar16_s006b_b1c0* m = eastl_search_w(wstr.mpBegin, wstr.mpEnd, L"\n", L"\n" + nLen);
+        wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"\n", L"\n" + nLen);
         if (m == wstr.mpEnd && nLen != 0) break;
         long pos = (long)(m - wstr.mpBegin);
         if (pos == -1) break;
@@ -1274,7 +1258,7 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
         wstr.replace(wstr.mpBegin + pos, wstr.mpBegin + pos + take, L"~br~", L"~br~" + 4);
     }
 
-    SP::cString_s006b_b1c0 str;
+    SP::cString str;
     bool ok = str.Load(key[2], key[0], 0);
     if (!ok) {
         // fallback: replace every L"~br~" with L"\n".
@@ -1282,7 +1266,7 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
             unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
             unsigned nLen = 4;
             if (hayLen < nLen) break;
-            wchar16_s006b_b1c0* m = eastl_search_w(wstr.mpBegin, wstr.mpEnd, L"~br~", L"~br~" + nLen);
+            wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"~br~", L"~br~" + nLen);
             if (m == wstr.mpEnd && nLen != 0) break;
             long pos = (long)(m - wstr.mpBegin);
             if (pos == -1) break;
@@ -1292,10 +1276,12 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
         }
         FUN_006bb0b0(wstr.mpBegin, id, arg2);
     } else {
-        FUN_006bb0b0(str.GetText(), id, arg2);
+        FUN_006bb0b0(str.c_str(), id, arg2);
     }
 }
 
+#include <new>
+#include <stdarg.h>
 // A growable list of argument pointers that starts in a 32-entry local buffer and moves to the heap past it.
 struct WStrArgVec {
     const wchar16_s006b_b1c0** mpBegin;
@@ -1305,39 +1291,43 @@ struct WStrArgVec {
     const wchar16_s006b_b1c0** mpFixed;
     void* mReserved;
     const wchar16_s006b_b1c0* mBuf[32];
-    WStrArgVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
-    ~WStrArgVec() { if (mpBegin && mpBegin != mBuf) operator delete[](mpBegin); }
-    void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
-    void push_back(const wchar16_s006b_b1c0* v) {
-        if (mpEnd < mpCap) *mpEnd++ = v;
-        else DoInsertValue(mpEnd, v);
+    WStrArgVec() { mpFixed = mBuf; mpBegin = mpEnd = mBuf; mpCap = mpBegin + 32; }
+    ~WStrArgVec() { if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin); }
+    __declspec(noalias) void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
+    void push_back(const wchar16_s006b_b1c0* const& value) {
+        if (mpEnd < mpCap)
+            ::new((void*)mpEnd++) const wchar16_s006b_b1c0*(value);
+        else
+            DoInsertValue(mpEnd, value);
     }
 };
 
 // @ 0x006bb4b0
-bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
+bool __cdecl FUN_006bb4b0(const wchar16_s006b_b1c0* path, ...)
 {
-    (void)a; (void)b;
-    wchar16_s006b_b1c0 buf[256];
+    wchar16_s006b_b1c0 buf[260];
     if (!WideSearchEnvironmentPath(path, buf, 0))
         return false;
 
     WStrArgVec args;
-    args.push_back(path);
-    const wchar16_s006b_b1c0** ap = (const wchar16_s006b_b1c0**)&path + 1;
-    const wchar16_s006b_b1c0* v;
-    while ((v = *ap++) != 0)
+    const wchar16_s006b_b1c0* v = path;
+    args.push_back(v);
+    va_list list;
+    va_start(list, path);
+    do {
+        v = va_arg(list, const wchar16_s006b_b1c0*);
         args.push_back(v);
+    } while (v);
+    va_end(list);
 
-    int r = WideSpawn(buf, args.mpBegin, 0);
-    return r == 0;
+    return WideSpawn(buf, args.mpBegin, false) == 0;
 }
 
 // @ 0x006bbb60
-void __cdecl FUN_006bbb60(void* hwnd, void** ppOut)
+void __cdecl SetDropTargetSlot(void* hwnd, void** ppOut)
 {
     OleInitialize(0);
-    char* q = (char*)EA_New6(0x30, "App", 0, 0, 0, 0);
+    char* q = (char*)operator new[](0x30, "App", 0, 0, 0, 0);
     char* p;
     if (q) {
         *(void**)(q + 0x00)          = &g_vtbl_140a05c;
@@ -1360,7 +1350,7 @@ void __cdecl FUN_006bbb60(void* hwnd, void** ppOut)
 }
 
 // @ 0x006bbbf0
-__declspec(noinline) void __fastcall FUN_006bbbf0(Str16Vec* vec)
+__declspec(noinline) void __fastcall FUN_006bbbf0(WStringVector* vec)
 {
     vec->push_back();
 }
@@ -1376,7 +1366,7 @@ FileListMsg::FileListMsg(DropSource* src)
     for (unsigned i = 0; i < count; ++i) {
         DragQueryFileW(src->mHDrop, i, buf, 0x208);
         FUN_006bbbf0(&mFiles);
-        Str16* last = mFiles.mpEnd - 1;
+        WString_s00849f70* last = mFiles.mpEnd - 1;
         const wchar16* p = buf;
         while (*p)
             ++p;
@@ -1384,16 +1374,17 @@ FileListMsg::FileListMsg(DropSource* src)
         last->assign(buf, buf + len);
     }
 }
+extern "C" char vtbl_cLocaleChangeMessage[];
 
 // @ 0x006bbd80
 FileListMsg* FileListMsg::Destroy(char flags)
 {
-    mFiles.DoDestroyValues(mFiles.mpBegin, mFiles.mpEnd);
+    mFiles.DestroyValues(mFiles.mpBegin, mFiles.mpEnd);
     if (mFiles.mpBegin && ((VecBlockPrefix*)mFiles.mpBegin)[-1].mField0 != 0)
-        EA_Free2(mFiles.mpBegin);
-    *(void**)this = &g_vtbl_13eb918;
+        operator delete[](mFiles.mpBegin);
+    *(void**)this = &vtbl_cLocaleChangeMessage;
     if (flags & 1)
-        EA_Free2(this);
+        operator delete[](this);
     return this;
 }
 

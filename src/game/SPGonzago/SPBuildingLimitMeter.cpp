@@ -11,13 +11,13 @@
 #include <new>
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPIdentity.h"
+extern "C" char const kEditorAllocName[];
+unsigned int ColorRGBToU32(float const *);
 #pragma warning(disable : 4100)
 
 using EA::UTFWin::IWindow;
 using EA::ResourceMan::Key;
 
-extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
-unsigned __cdecl FUN_00458a40(void* pColor);                                                // 0x00458a40 (ColorRGBToU32)
 
 // The vehicle-specialty city of the meter; the specialty picks which two of the three icon rows show.
 class cCityVehicles {
@@ -52,7 +52,7 @@ public:
 // @ 0x00d070f0
 bool SP::cBuildingLimitMeter::Init(IWindow* pParent)
 {
-    void* pMem = operator new[](0x18, g_13eb430, 0, 0, 0, 0);
+    void* pMem = operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
     cSPUILayout* pLayout = pMem ? new (pMem) cSPUILayout() : 0;
 
     cSPUILayout* pOld = mpLayout;
@@ -76,7 +76,7 @@ bool SP::cBuildingLimitMeter::Init(IWindow* pParent)
         pFrame->SetPosition(-(area.mRight - area.mLeft), 0.0f);
     }
 
-    unsigned color = FUN_00458a40((void*)&SP::cSPIdentity::GetIDColor(0x53dbcf1));
+    unsigned color = ColorRGBToU32((const float *)((void*)&SP::cSPIdentity::GetIDColor(0x53dbcf1)));
     TintWindow(mpLayout, 0x6256751, color);
     TintWindow(mpLayout, 0x6256752, color);
     TintWindow(mpLayout, 0x6256755, color);

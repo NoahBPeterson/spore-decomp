@@ -54,9 +54,6 @@ struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
     Bone* erase(Bone*, Bone*);  // 0x009c69f0
 };
 void operator delete[](void*);  // 0x00f47380
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
@@ -778,7 +775,7 @@ struct cShaderBase : cRefObjBase, cListenerBase {
     }
 };
 struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; SlotVecC() : mpBegin(0), mpEnd(0), mpCap(0) {} ~SlotVecC(); };   // dtor 0x7a41a0
-struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
+struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { _ReadWriteBarrier(); key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
 struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
 struct BGapC {
     struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;
@@ -1224,7 +1221,7 @@ struct ChangedFlag { unsigned char value; };
 void __cdecl FUN_00777ae0(int code, void* obj, ChangedFlag changed);
 struct GfxConst {
     void FUN_0077c970(float a, float b, float c, float d);
-    void FUN_0077ca20(unsigned idx, float a, float b, float c, float d);
+    void FUN_0077ca20(unsigned short idx, float a, float b, float c, float d);
     int  FUN_0077cad0(short id);
     int  InsertResource(unsigned a, unsigned b);
 };
@@ -1972,7 +1969,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         AssignMatrix(xf.m, g_identityB);
         ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        ((cViewerOps*)viewer)->SetBasisPtr(&xf);
+        ((SP::cViewer*)viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;
@@ -2599,47 +2596,44 @@ float* FUN_00778060(float* out, const float* m, unsigned flags) {
     return out;
 }
 
-// @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
 struct ShElem { int pad0; unsigned short idx; unsigned short pad6; void* val; };
+struct ShElemVec {
+    ShElem** mpBegin;
+    ShElem** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    ShElem*& operator[](int n) { return mpBegin[n]; }
+};
 struct ShaderDataVec {
     char pad00[8];
-    ShElem** begin;   // +0x08
-    ShElem** end;     // +0x0c
+    ShElemVec mStates;   // +0x08
     void Push();
 };
 
+// @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
 void ShaderDataVec::Push() {
-    if (begin == end)
-        return;
-    int i = 0;
+    if (!mStates.empty()) {
     if (g_shaderStackTop > 0) {
-        int n = (int)(end - begin);
-        if (n > 0) {
-            do {
-                ShElem* elem = begin[i];
-                unsigned short idx = elem->idx;
-                void* val = elem->val;
-                g_shaderStack[g_shaderStackTop].key = idx;
-                g_shaderStack[g_shaderStackTop].value = (int)g_shaderData[idx];
-                g_shaderData[idx] = val;
-                ++g_shaderStackTop;
-                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
-                ++i;
-            } while (i < n);
+        for (int i = 0, n = mStates.size(); i < n; ++i) {
+            ShElem* elem = mStates[i];
+            unsigned short idx = elem->idx;
+            void* val = elem->val;
+            g_shaderStack[g_shaderStackTop].key = idx;
+            g_shaderStack[g_shaderStackTop].value = (int)g_shaderData[idx];
+            g_shaderData[idx] = val;
+            ++g_shaderStackTop;
+            g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
         }
     } else {
-        int n = (int)(end - begin);
-        if (n > 0) {
-            do {
-                ShElem* elem = begin[i];
-                unsigned short idx = elem->idx;
-                g_shaderData[idx] = elem->val;
-                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
-                ++i;
-            } while (i < n);
+        for (int i = 0, n = mStates.size(); i < n; ++i) {
+            ShElem* elem = mStates[i];
+            unsigned short idx = elem->idx;
+            g_shaderData[idx] = elem->val;
+            g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
         }
     }
     g_softStateUpdated |= 8;
+    }
 }
 
 // @ 0x00778c50  set one float4 constant from g_shConstA
@@ -3259,41 +3253,28 @@ void __cdecl FUN_0077c8b0(unsigned reg, unsigned p2, int isVS)
 
 struct Quad_0077c970 {
     float x, y, z, w;
+    bool operator!=(const Quad_0077c970& o) const { return x != o.x || y != o.y || z != o.z || w != o.w; }
+    Quad_0077c970(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 };
 // @ 0x0077c970
 void GfxConst::FUN_0077c970(float a, float b, float c, float d)
 {
-    float* p = (float*)this;
-    ChangedFlag cf;
-    cf.value = 0;
-    if (p[0] != a || p[1] != b || p[2] != c || p[3] != d)
-        cf.value = 1;
-    Quad_0077c970 v;
-    *(volatile float*)&v.x = a;
-    ((int*)p)[0] = *(int*)&v.x;
-    *(volatile float*)&v.y = b;
-    ((int*)p)[1] = *(int*)&v.y;
-    *(volatile float*)&v.z = c;
-    ((int*)p)[2] = *(int*)&v.z;
-    *(volatile float*)&v.w = d;
-    *(int*)&((float*)this)[3] = *(int*)&v.w;
-    FUN_00777ae0(0x20c, this, cf);
+    Quad_0077c970& value = *(Quad_0077c970*)this;
+    bool changed = false;
+    if (value.x != a || value.y != b || value.z != c || value.w != d)
+        changed = true;
+    value = Quad_0077c970(a, b, c, d);
+    FUN_00777ae0((unsigned short)0x20c, this, changed);
 }
 
 // @ 0x0077ca20
-void GfxConst::FUN_0077ca20(unsigned idx, float a, float b, float c, float d)
+void GfxConst::FUN_0077ca20(unsigned short idx, float a, float b, float c, float d)
 {
-    float* q = (float*)((char*)this + (idx & 0xffff) * 0x10);
-    bool changed = false;
-    if (q[0] != a || q[1] != b || q[2] != c || q[3] != d)
-        changed = true;
-    q[0] = a;
-    q[1] = b;
-    q[2] = c;
-    q[3] = d;
-    ChangedFlag cf;
-    cf.value = changed ? 1 : 0;
-    FUN_00777ae0(0x206, this, cf);
+    Quad_0077c970* const data = (Quad_0077c970*)this;
+    const Quad_0077c970 v(a, b, c, d);
+    const bool changed = data[idx] != v;
+    data[idx] = v;
+    FUN_00777ae0((unsigned short)0x206, this, changed);
 }
 
 // @ 0x0077cad0

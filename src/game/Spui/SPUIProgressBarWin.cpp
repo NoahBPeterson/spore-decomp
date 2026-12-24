@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
 extern "C" char g_140af70[];
 extern "C" char g_1418e50[];
@@ -34,6 +33,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
+extern "C" char g_13ec458[];
 struct Batch2D;
 struct IRenderMode;
 
@@ -46,13 +46,13 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*)
 extern "C" int64_t __fastcall FUN_0093a510(void* self);                            // 0x0093a510 (timer GetDelta, this in ECX)
 
 // ---- items of slice s0081c9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct S962a10 { S962a10* f(); };
+struct WindowLayout { WindowLayout(); };  // 0x00962a10
 struct RenderCtx {
   Batch2D* Begin2D(IRenderMode*);   // 0x0095bc10 Begin2D
   void End2D();           // 0x0095bb20 End2D
 };
 namespace UTFWin {
-struct cSPUIProgressBarWin {
+struct cSPUIProgressBarWin : WindowLayout {
   void*  mVtbl0;                 // +0x000
   void*  mVtbl4;                 // +0x004
   char   pad00[0x88 - 8];
@@ -96,7 +96,6 @@ struct ProgressWinIface_81d5e0 {
 // @ 0x0081d510
 UTFWin::cSPUIProgressBarWin::cSPUIProgressBarWin()
 {
-  ((S962a10*)this)->f();
   mIfaceVtbl20c = (void*)g_13ec458;
   mUnknown210 = 0;
   mIfaceVtbl214 = (void*)g_140af70;

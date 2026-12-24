@@ -8,10 +8,15 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet * outlet_new(EA::Audio::Eapd::t_object *, EA::Audio::Eapd::t_symbol); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 struct S_00a47f10;
 extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ...) throw(...);  // 0x00a67620 (varargs spelling also used by openpanel_new)
@@ -243,7 +248,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* x, t_symbol s);
 }
 }
 }
@@ -285,8 +289,9 @@ extern "C" void receive_symbol(void* x, void* s) throw(...);   // 0xa5a140 (shar
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra);   // 0xa4c200
-extern "C" void pd_typedmess(t_class**, t_symbol*, int, void*, void*) throw(...);  // 0x00a48100
+struct t_atom;
+void gfxstub_anything(void* x, t_symbol s, int argc, t_atom* argv);   // 0xa4c200
+void pd_typedmess(t_class** x, t_symbol s, int argc, t_atom* argv);  // 0x00a48100
 }
 }
 }
@@ -450,11 +455,11 @@ void stub_get_ext_d2i(void* obj)
 
 // @ 0x00a4c200
 namespace EA { namespace Audio { namespace Eapd {
-void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra)
+void gfxstub_anything(void* x, t_symbol s, int argc, t_atom* argv)
 {
     void* pd = *(void**)((char*)x + 4);
     if (pd != 0) {
-        pd_typedmess((t_class**)pd, s, argc, argv, extra);
+        pd_typedmess((t_class**)pd, s, argc, argv);
         _ReadWriteBarrier();
     }
 }
@@ -483,7 +488,7 @@ int openpanel_new()
         *(uint32_t*)((char*)x + 0x28) = *(uint32_t*)&p->s_name;
         *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(size_t)p->s_thing;
         pd_bind((void*)x, *(uint32_t*)&p->s_name, p->s_thing);
-        outlet_new((void*)x, gSymbolSymbol);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)((void*)x), gSymbolSymbol);
     }
     return x;
 }
@@ -536,7 +541,7 @@ void* savepanel_new()
         x->x_s_a = s->s_name;
         x->x_s_b = s->s_thing;
         pd_bind(x, *s);
-        outlet_new(x, gSymbolSymbol);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gSymbolSymbol);
     }
     return x;
 }
@@ -611,7 +616,7 @@ bool gfxstub_setup()
     spGfxstubClass = class_new(*s, (void*)gfxstub_new, (void*)stub_gfxstub, 0x18, 1, 0);
     bool ok = true;
     ok &= spGfxstubClass != 0;
-    ok &= FUN_00a47f90((S_00a47f90*)spGfxstubClass, (void*)gfxstub_anything);
+    ok &= EA::Audio::Eapd::class_addanything((EA::Audio::Eapd::t_class *)((S_00a47f90*)spGfxstubClass), (void*)gfxstub_anything);
     s = gensym(&tmp, "signoff");
     ok &= class_addmethod(spGfxstubClass, (void*)FUN_00a4c1f0, *s, 0);
     s = gensym(&tmp, "cancel");

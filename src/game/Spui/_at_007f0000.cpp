@@ -3,6 +3,8 @@ extern "C" char g_1416460[];
 // Object file: Spui/_at_007f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Stopwatch.h"
+#include "EA/UTFWin/Window.h"
 #include "game/types.h"
 #include <string.h>
 #include <new>
@@ -10,6 +12,10 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+extern const float C_13f9428;                         // 0x013f9428  0.001f
+extern const float kFloatHundredth;
+extern const float g_zero;
+extern "C" char vtbl_cEditorResource[];
 extern "C" void RefCountAdd(void*) throw(...);  // 0x007fd140
 extern "C" void RefCountRelease(void*) throw(...);  // 0x007fcff0
 struct Pair8;
@@ -21,7 +27,7 @@ struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void GetSerializationInfo(EA::UTFWin::SerInfo*);  // 0x007fb250
 };
 struct ValueInterpolatorObj {  // defined in Spui/SPUIBehavior.cpp
-    void* Ctor();  // 0x007fba00
+    void* Base2Init();  // 0x007fba00
 };
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -40,9 +46,9 @@ inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
 void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
-void  f_50e200(void* p);                              // hash free node
+void  f_50e200(void* Begin2D);                              // hash free node
 void  f_56f3e0(void* a, void* b);                     // hash lookup
-extern "C" void* FUN_008ac360(int n, void* p) throw(...);                       // allocate raw
+extern "C" void* FUN_008ac360(int n, void* Begin2D) throw(...);                       // allocate raw
 struct FlagObj {
     char pad0[0x10];
     unsigned mFlags;        // +0x10
@@ -166,13 +172,13 @@ struct PredEvent {
 };
 struct PredWindowRef {                                  // EA::AutoRefCount<IWindow>
     PredWindow* mpObject;
-    void Assign(PredWindow* p);                         // 0x00b5f950 (operator=)
-    void Reset() { if (mpObject) { PredWindow* const p = mpObject; mpObject = 0; p->Release(); } }
-    void Set(PredWindow* p) {
-        if (p != mpObject) {
+    void Assign(PredWindow* Begin2D);                         // 0x00b5f950 (operator=)
+    void Reset() { if (mpObject) { PredWindow* const Begin2D = mpObject; mpObject = 0; Begin2D->Release(); } }
+    void Set(PredWindow* Begin2D) {
+        if (Begin2D != mpObject) {
             PredWindow* const pOld = mpObject;
-            if (p) p->AddRef();
-            mpObject = p;
+            if (Begin2D) Begin2D->AddRef();
+            mpObject = Begin2D;
             if (pOld) pOld->Release();
         }
     }
@@ -195,7 +201,7 @@ struct ShadeColorFull {
     void* mpWindow;       // +0x10
     unsigned mColorTo;    // +0x14
     unsigned mColorFrom;  // +0x18
-    ShadeColorFull* Ctor();
+    ShadeColorFull* Base2Init();
 };
 // ---- items of slice s007fed20 end
 
@@ -287,7 +293,10 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 begin
 #include "sse_helpers.h"
-#define VTOBJ(p) (*(void***)(p))
+struct Batch2D;
+struct IRenderMode;
+bool AnimatorAdvance(int, int, int, int);
+#define VTOBJ(Begin2D) (*(void***)(Begin2D))
 
 typedef void   (__thiscall *FV0)(void*);
 typedef void   (__thiscall *FVI)(void*, int);
@@ -305,7 +314,8 @@ void* __cdecl FUN_0095fba0();
 float __cdecl SPUIHelpers_GetElapsedSeconds();
 
 // stub for declared-only callees; overloads give the right stack cleanup
-struct Callee {
+struct RenderCtx {
+    void  End2D();   // 0x0095bb20
     void  f();   // 0x0095bb20 (equiv t3)
     void  f(int);
     void  f(void*);
@@ -324,11 +334,11 @@ struct Callee {
     void* ctorf(float);   // 0x007fd610 (equiv t3)
     bool  b();
     bool  b(void*);
-    void* p();
-    void* p(int);   // 0x0095bc10 (equiv t3)
+    void* Begin2D();
+    Batch2D *Begin2D(IRenderMode *);   // 0x0095bc10 (equiv t3)
     int64_t i64();   // 0x0093a3a0 (equiv t3)
 };
-struct SerStub { void SerUpdate(); };               // 0x009614a0 (Win::SerUpdate)
+struct WindowLayout { void SerUpdate(); };               // 0x009614a0 (Win::SerUpdate)
 struct SeqStub { void DtorBody(); };                // 0x008048c0 (cSPUIFrameSequencer destructor body)
 struct BaseWinStub { void FUN_00962740(); };        // 0x00962740
 struct RampStub {
@@ -349,19 +359,15 @@ extern void* g_vt_01415298;
 extern void* g_vt_01415178;
 extern void* g_vt_01415144;
 extern void* g_vt_0141513c;
-extern void* g_vt_013eb938;
 extern void* g_vt_01415350;
 extern void* g_vt_01415338;
 extern void* g_vt_013fa72c;
 extern const float g_c1000;
-extern const float g_c001;
 extern const float g_c200;   // 0x01477fbc (equiv t3)
 extern const float g_c10;   // 0x01473c70 (equiv t3)
 extern const float g_c100;
-extern const float g_c001p;
 extern const float g_c01;
 extern const float g_c1f;
-extern const float g_c0;     // 0x01485378
 
 // Local views of the animated-icon references and embedded frame sequencer.
 struct FrameSequenceControl {
@@ -454,8 +460,8 @@ struct VecU {
   void SlowPush(uint32_t* end, const uint32_t* v);
   void push_back(const uint32_t& v);
 };
-struct Obj {
-    int   M53C0(void* p);
+struct IAnimatedIcon {
+    int   M53C0(void* Begin2D);
     bool  M53D0();
     bool  M5460(int v);
     int   M5490();
@@ -463,14 +469,14 @@ struct Obj {
     bool  M54E0();
     void  M55B0();
     bool  M55F0(void* ev);
-    bool  M5660(void* p);
+    bool  M5660(void* Begin2D);
     void  M5690();
     void  M56C0();
     float M56E0();
     bool  M5710(float v);
     void  M58E0();
     bool  M5990();
-    bool  M59E0(void* obj, int a2, int a3, int a4);
+    bool  SetImage(void* obj, int a2, int a3, int a4);
     bool  M5A60(void* ctx);
     bool  M5BD0(void* out, int, int);
 };
@@ -478,18 +484,17 @@ struct Obj {
 extern "C" void __cdecl FUN_0105a93d(...);
 extern "C" void __cdecl FUN_0106f146(...);
 extern "C" void __cdecl FUN_010edf11(...);
-struct C_0095f960 { int FUN_0095f960(unsigned int); };
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 end
 
 // @ 0x007f53c0
-int Obj::M53C0(void* p)
+int IAnimatedIcon::M53C0(void* Begin2D)
 {
-    return *(int*)((char*)p + 0x10) + *(int*)((char*)this + 4);
+    return *(int*)((char*)Begin2D + 0x10) + *(int*)((char*)this + 4);
 }
 
 // @ 0x007f53d0
-bool Obj::M53D0()
+bool IAnimatedIcon::M53D0()
 {
     if (*(char*)((char*)this + 0x22c) == 0) {
         *(char*)((char*)this + 0x22c) = 1;
@@ -515,7 +520,7 @@ extern "C" int __fastcall FUN_007f5410(char* self, int edx_unused, int a4)
         if (t1000 != (int)&FUN_0106f146) {
             if (t1000 != (int)&FUN_010edf11) {
                 *(int*)&(a4) = (int)(t1000);
-                t6 = (int)((C_0095f960*)((int)(self)))->FUN_0095f960((unsigned int)((int)(a4)));
+                t6 = (int)((EA::UTFWin::Window*)self)->EA::UTFWin::Window::AsInterface((EA::COM::InterfaceId)a4);
                 return (int)(t6);
             }
             if ((int)(self) != (int)0) {
@@ -536,7 +541,7 @@ extern "C" int __fastcall FUN_007f5410(char* self, int edx_unused, int a4)
 
 
 // @ 0x007f5460
-bool Obj::M5460(int v)
+bool IAnimatedIcon::M5460(int v)
 {
     if (v < 0)
         return true;
@@ -551,7 +556,7 @@ bool Obj::M5460(int v)
 }
 
 // @ 0x007f5490
-int Obj::M5490()
+int IAnimatedIcon::M5490()
 {
     float x = *(float*)((char*)this + 8) * g_c1000;
     float y;
@@ -560,13 +565,13 @@ int Obj::M5490()
 }
 
 // @ 0x007f54b0
-void Obj::M54B0(int v)
+void IAnimatedIcon::M54B0(int v)
 {
-    *(float*)((char*)this + 0x214) = (float)v * g_c001;
+    *(float*)((char*)this + 0x214) = (float)v * C_13f9428;
 }
 
 // @ 0x007f54e0
-bool Obj::M54E0()
+bool IAnimatedIcon::M54E0()
 {
     if (*(char*)((char*)this + 0x244) != 0) {
         void* sub = (char*)this + 4;
@@ -575,13 +580,13 @@ bool Obj::M54E0()
             float f = 0.0f;
             void* sw = (char*)this + 0x250;
             if (*(int64_t*)sw != 0) {
-                int64_t t = ((Callee*)sw)->i64();
+                int64_t t = ((EA::Stopwatch*)sw)->GetElapsedTimeCycles();
                 f = (float)t * *(float*)((char*)sw + 0x14);
             } else {
                 void* q = (char*)this + 0x270;
                 ((FV0)VTOBJ(q)[0x24 / 4])(q);
             }
-            ((Callee*)sw)->f();
+            ((EA::Stopwatch*)sw)->Restart();
             if (f > g_c200)
                 f = g_c10;
             int iv = SseTruncToInt(f);
@@ -595,7 +600,7 @@ bool Obj::M54E0()
 }
 
 // @ 0x007f55b0
-void Obj::M55B0()
+void IAnimatedIcon::M55B0()
 {    void* sub = (char*)this + 4;
     int r = ((FPI0)VTOBJ(sub)[0x28 / 4])(sub);
     struct Flag { bool v; } flag;
@@ -606,48 +611,48 @@ void Obj::M55B0()
     ((void(__thiscall*)(void*, int, Flag))VTOBJ(sub)[0x7c / 4])(sub, 8, flag);}
 
 // @ 0x007f55f0
-bool Obj::M55F0(void* ev)
+bool IAnimatedIcon::M55F0(void* ev)
 {
     if (*(int*)((char*)ev + 8) == 0x16) {
         void* v = *(void**)((char*)ev + 0x18);
         ((FV0)VTOBJ(this)[0x98 / 4])(this);
         void* sub = (char*)this + 4;
-        void* p = ((FPR0)VTOBJ(sub)[0xa8 / 4])(sub);
-        ((void(__thiscall*)(void*, void*, int, int))VTOBJ(p)[0x18 / 4])(p, v, 0, 0);
+        void* Begin2D = ((FPR0)VTOBJ(sub)[0xa8 / 4])(sub);
+        ((void(__thiscall*)(void*, void*, int, int))VTOBJ(Begin2D)[0x18 / 4])(Begin2D, v, 0, 0);
         return true;
     }
     if (*(int*)((char*)ev + 8) == 0xe && *(int*)((char*)ev + 0xc) == 1 &&
         ((*(uint32_t*)((char*)ev + 0x14) ^ *(uint32_t*)((char*)ev + 0x10)) & 1) != 0) {
         ((FV0)VTOBJ(this)[0x9c / 4])(this);
     }
-    return ((Callee*)this)->b(ev);
+    return ((RenderCtx*)this)->b(ev);
 }
 
 // @ 0x007f5660
-bool Obj::M5660(void* p)
+bool IAnimatedIcon::M5660(void* Begin2D)
 {
-    bool r = ((Callee*)this)->b(p);
+    bool r = ((RenderCtx*)this)->b(Begin2D);
     ((FV0)VTOBJ(this)[0x98 / 4])(this);
     return r;
 }
 
 // @ 0x007f5690
-void Obj::M5690()
+void IAnimatedIcon::M5690()
 {
-    ((SerStub*)this)->SerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
     ((FV0)VTOBJ(this)[0x98 / 4])(this);
     ((FV0)VTOBJ(this)[0x9c / 4])(this);
 }
 
 // @ 0x007f56c0
-void Obj::M56C0()
+void IAnimatedIcon::M56C0()
 {
     void* q = (char*)this + 0x270;
     ((FV0)VTOBJ(q)[0x24 / 4])(q);
 }
 
 // @ 0x007f56e0
-float Obj::M56E0()
+float IAnimatedIcon::M56E0()
 {
     float f = 0.0f;
     if (*(char*)((char*)this + 0x34) == 0) {
@@ -659,13 +664,13 @@ float Obj::M56E0()
 }
 
 // @ 0x007f5710
-bool Obj::M5710(float v)
+bool IAnimatedIcon::M5710(float v)
 {    if (*(char*)((char*)this + 0x34) == 0) {
         int n = *(int*)((char*)this + 0x20);
-        if (n != 0 && v >= g_c0 && g_c100 >= v) {
+        if (n != 0 && v >= g_zero && g_c100 >= v) {
             float f = (float)(n - 1) * v;
             _ReadWriteBarrier();
-            int idx = SseTruncToInt(f * g_c001p);
+            int idx = SseTruncToInt(f * kFloatHundredth);
             void* sub = (char*)this - 4;
             return ((bool(__thiscall*)(void*, int))VTOBJ(sub)[0x14 / 4])(sub, idx);
         }
@@ -674,7 +679,7 @@ bool Obj::M5710(float v)
 }
 
 // @ 0x007f58e0
-void Obj::M58E0()
+void IAnimatedIcon::M58E0()
 {
     void* seq = (char*)this + 0x268;
     *(void**)((char*)this + 0) = &g_vt_01415298;
@@ -682,15 +687,15 @@ void Obj::M58E0()
     *(void**)((char*)this + 0x20c) = &g_vt_01415144;
     *(void**)((char*)this + 0x210) = &g_vt_0141513c;
     ((SeqStub*)seq)->DtorBody();
-    void* p = *(void**)((char*)this + 0x248);
-    if (p)
-        ((FV0)VTOBJ(p)[4 / 4])(p);
-    *(void**)((char*)this + 0x20c) = &g_vt_013eb938;
+    void* Begin2D = *(void**)((char*)this + 0x248);
+    if (Begin2D)
+        ((FV0)VTOBJ(Begin2D)[4 / 4])(Begin2D);
+    *(void**)((char*)this + 0x20c) = ((void**)vtbl_cEditorResource);
     ((BaseWinStub*)this)->FUN_00962740();
 }
 
 // @ 0x007f5990
-bool Obj::M5990()
+bool IAnimatedIcon::M5990()
 {
     IconShutdownView* view = (IconShutdownView*)this;
     IconReference* icon = view->mpIcon;
@@ -707,7 +712,7 @@ bool Obj::M5990()
 }
 
 // @ 0x007f59e0
-bool Obj::M59E0(void* obj, int a2, int a3, int a4)
+bool IAnimatedIcon::SetImage(void* obj, int a2, int a3, int a4)
 {
     if (obj == 0)
         return false;
@@ -729,60 +734,96 @@ bool Obj::M59E0(void* obj, int a2, int a3, int a4)
     return true;
 }
 
-// @ 0x007f5a60  (best-effort complete, not byte-exact)
-bool Obj::M5A60(void* ctx)
+struct AnimatedIconRect {
+    float mLeft, mTop, mRight, mBottom;
+    AnimatedIconRect() {}
+    AnimatedIconRect(float left, float top, float right, float bottom)
+        : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    float GetWidth() const { return mRight - mLeft; }
+    float GetHeight() const { return mBottom - mTop; }
+};
+
+// Slots of the 2D batch that the animated icon draws with.
+struct AnimatedIconBatch {
+    virtual void Reserved0();
+    virtual void Reserved1();
+    virtual void Reserved2();
+    virtual void Reserved3();
+    virtual void Reserved4();
+    virtual void Reserved5();
+    virtual void Reserved6();
+    virtual void Reserved7();
+    virtual void Reserved8();
+    virtual void Reserved9();
+    virtual void Reserved10();
+    virtual void Reserved11();
+    virtual void Reserved12();
+    virtual void Reserved13();
+    virtual void DrawRectangle(float left, float top, float right, float bottom);   // slot 14
+    virtual void Reserved15();
+    virtual void Reserved16();
+    virtual void Reserved17();
+    virtual void Reserved18();
+    virtual void Reserved19();
+    virtual void Reserved20();
+    virtual void Reserved21();
+    virtual void DrawImage(const AnimatedIconRect& area, IconReference* image, const AnimatedIconRect& uv);   // slot 22
+};
+
+struct AnimatedIconDrawView {
+    uint32_t         pad00[0x88 / 4];
+    AnimatedIconRect mArea;            // +0x88
+    uint32_t         pad98[(0x228 - 0x98) / 4];
+    int              mnCurrentFrame;   // +0x228
+    uint32_t         pad22c[(0x23c - 0x22c) / 4];
+    int              mnRows;           // +0x23c
+    int              mnColumns;        // +0x240
+    uint32_t         pad244;
+    IconReference*   mpIcon;           // +0x248
+};
+
+// @ 0x007f5a60
+bool IAnimatedIcon::M5A60(void* ctx)
 {
-    void* rc = ((Callee*)ctx)->p(0);
-    void* spr = *(void**)((char*)this + 0x248);
-    if (spr != 0 && *(int*)((char*)this + 0x240) != 0 && *(int*)((char*)this + 0x23c) != 0) {
-        int cols = *(int*)((char*)this + 0x23c);
-        int rows = *(int*)((char*)this + 0x240);
-        int idx = *(int*)((char*)this + 0x228);
-        float rem = (float)(idx % rows);
-        float quot = (float)(idx / rows);
-        float invRows = g_c1f / (float)rows;
-        float invCols = g_c1f / (float)cols;
-        struct UV { float a, b, c, d; } uv;
-        uv.a = rem * invRows;
-        uv.d = (quot + g_c1f) * invCols;
-        uv.b = quot * invCols;
-        uv.c = (rem + g_c1f) * invRows;
-        struct Rect { float x, y, w, h; } r;
-        r.x = 0.0f;
-        r.y = 0.0f;
-        r.w = *(float*)((char*)this + 0x90) - *(float*)((char*)this + 0x88);
-        r.h = *(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c);
-        ((void(__thiscall*)(void*, void*, void*, void*))VTOBJ(rc)[0x58 / 4])(rc, &r, spr, &uv);
+    RenderCtx* context = (RenderCtx*)ctx;
+    AnimatedIconDrawView* view = (AnimatedIconDrawView*)this;
+    AnimatedIconBatch* batch = (AnimatedIconBatch*)context->Begin2D(0);
+    if (view->mpIcon && view->mnColumns && view->mnRows) {
+        const float du = 1.0f / view->mnColumns;
+        const float dv = 1.0f / view->mnRows;
+        const float row = (float)(view->mnCurrentFrame / view->mnColumns);
+        const float column = (float)(view->mnCurrentFrame % view->mnColumns);
+        batch->DrawImage(AnimatedIconRect(0.0f, 0.0f, view->mArea.GetWidth(), view->mArea.GetHeight()), view->mpIcon,
+                         AnimatedIconRect(column * du, row * dv, (column + 1.0f) * du, (row + 1.0f) * dv));
     } else {
-        float w = *(float*)((char*)this + 0x90) - *(float*)((char*)this + 0x88);
-        float h = *(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c);
-        ((void(__thiscall*)(void*, float, float, float, float))VTOBJ(rc)[0x38 / 4])(
-            rc, 0.0f, 0.0f, w, h);
+        batch->DrawRectangle(0.0f, 0.0f, view->mArea.GetWidth(), view->mArea.GetHeight());
     }
-    ((Callee*)ctx)->f();
+    context->End2D();
     return true;
 }
 
+extern "C" char g_13f6400[], g_13f63fc[], g_141542c[];
+struct Seq_007f9340 {
+    void* mpVtbl; int m4, m8, mC, m10; int m14, m18;
+    Seq_007f9340() : mpVtbl(g_141542c), m4(0), m8(0), mC(0), m10(0) {}
+};
+struct IA_007f9340 { void* mpVtbl; void* mpFn; IA_007f9340() : mpVtbl(g_13f6400) {} };
+struct IB_007f9340 { void* mpVtbl2; IB_007f9340() : mpVtbl2(g_13f63fc) {} };
+struct Factory_007f9340 : IA_007f9340, IB_007f9340 {
+    int mC;
+    Seq_007f9340* mpSeq;
+};
 // @ 0x007f9340
-void* SPUICreateAnimationSequence(void** p, void** out)
+void* SPUICreateAnimationSequence(Factory_007f9340* Begin2D, Seq_007f9340** out)
 {
-    p[0] = (void*)0x13f6400;
-    p[2] = (void*)0x13f63fc;
-    p[3] = 0;
-    void** obj = (void**)operator new(0x1c, "UI/cSPUIAnimationSequence", 0, 0, 0, 0);
-    if (obj != 0) {
-        obj[0] = (void*)0x141542c;
-        obj[1] = 0;
-        obj[2] = 0;
-        obj[3] = 0;
-        obj[4] = 0;
-    } else {
-        obj = 0;
-    }
-    p[4] = obj;
+    static_cast<IA_007f9340*>(Begin2D)->IA_007f9340::IA_007f9340();
+    static_cast<IB_007f9340*>(Begin2D)->IB_007f9340::IB_007f9340();
+    Begin2D->mC = 0;
+    Seq_007f9340* obj = new("UI/cSPUIAnimationSequence", 0, 0, 0, 0) Seq_007f9340;
+    Begin2D->mpSeq = obj;
     if (out != 0) *out = obj;
-    p[1] = (void*)0x7f9230;
-    return p;
+    Begin2D->mpFn = (void*)AnimatorAdvance;
+    return Begin2D;
 }
 
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
@@ -836,10 +877,10 @@ struct C_007f53c0 { int FUN_007f53c0(unsigned int); };
 // ---- items of slice s007fd390 end
 
 // @ 0x007fe690
-bool SerLoadVector2(SerBuffer* p, void* self, SerItem14* item)
+bool SerLoadVector2(SerBuffer* Begin2D, void* self, SerItem14* item)
 {
     IObj** src = *(IObj***)((char*)self + 4);
-    IObj** dst = (IObj**)(*(int*)((char*)p + 4) + *(int*)((char*)item + 0x10));
+    IObj** dst = (IObj**)(*(int*)((char*)Begin2D + 4) + *(int*)((char*)item + 0x10));
     for (unsigned i = 0; i < item->count; i++) {
         void* created = 0;
         if (*dst) VCallV(*dst, 4);
@@ -855,9 +896,9 @@ bool SerLoadVector2(SerBuffer* p, void* self, SerItem14* item)
 }
 
 // @ 0x007ff510
-ShadeColorFull* ShadeColorFull::Ctor()
+ShadeColorFull* ShadeColorFull::Base2Init()
 {
-    ((ValueInterpolatorObj*)this)->Ctor();
+    ((ValueInterpolatorObj*)this)->Base2Init();
     mbFrom = 0;
     mbUseWin = 1;
     *(void**)((char*)this + 0x00) = (void*)vt_sc_a;
@@ -870,16 +911,16 @@ ShadeColorFull* ShadeColorFull::Ctor()
 // @ 0x007ff8c0
 bool SerReadC(SerItem3* out, void* src)
 {
-    IObj* p = *(IObj**)((char*)src + 4);
-    VCallV(p, 0x14);
-    out->f4 = p;
+    IObj* Begin2D = *(IObj**)((char*)src + 4);
+    VCallV(Begin2D, 0x14);
+    out->f4 = Begin2D;
     out->f8 = (void*)1;
     out->f0 = g_1416460;   // retail stores this address (the type descriptor), not 0
     return true;
 }
 
 // @ 0x007ff8f0
-bool PredCheck(void* self, char* p)
+bool PredCheck(void* self, char* Begin2D)
 {    struct Win {
         virtual void v0() {}
         virtual void v1() {}
@@ -902,7 +943,7 @@ bool PredCheck(void* self, char* p)
         virtual void* v18(int) { return 0; }
     };
     struct PredState { char flag; char pad[3]; int arg; };
-    PredState* ps = (PredState*)p;
+    PredState* ps = (PredState*)Begin2D;
     int b = (ps->flag != 0 || ((Win*)VCallR(self, 0x14))->v18(ps->arg) == self) ? 1 : 0;
     ps->flag = (char)b;
     return (char)b == 0;
@@ -929,9 +970,9 @@ struct V_007ff970 {
 // @ 0x007ff970
 // cdecl: reads the object from the first argument and tail-performs its vtable call
 // at slot 13 (offset 0x34) with the second argument as the only stack argument.
-void FUN_007ff970(V_007ff970* p, int a)
+void FUN_007ff970(V_007ff970* Begin2D, int a)
 {
-    p->F13(a);
+    Begin2D->F13(a);
 }
 
 // @ 0x007ff9f0

@@ -1,10 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f40ea0@ns_f40d00@@YIHPAXHPAH@Z  00f40ea0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f_41cf0@ScenarioObj@ns_f41cf0@@QAEXXZ  00f41cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?f_42580@ScenarioObj@ns_f41cf0@@QAEXPAX@Z  00f42580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?Release2@ScenarioObj@ns_f41cf0@@QAEXPAX@Z  00f42580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?assign@Vec44@ns_f41cf0@@QAEXIPBX@Z  00f42670  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  _FUN_00f43830@8  00f43830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?insert@Vec34@ns_f42a50@@QAEPAUT34@2@PAU32@ABU32@@Z  00f42dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?insert@Vec34@ns_f42a50@@QAEPAUTypeB@@PAU3@ABU3@@Z  00f42dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?rangeCtor@Vec4e0@ns_f42a50@@QAEPAU12@ABU12@@Z  00f42e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?resize@Vec34@ns_f42a50@@QAEXI@Z  00f42ef0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?fillCtor@Vec4e0@ns_f42a50@@QAEPAU12@IABUT4e0@2@PBX@Z  00f42f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -36,16 +36,18 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f46410@Scenario9@ns_f455e0@@QAEXHHH@Z  00f46410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46560@UIComments@ns_f46560@@QAEXH@Z  00f46560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f468c0@UIComments@ns_f46560@@QAE_NHPAH@Z  00f468c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46920@cOnlineTab_s00f46560@ns_f46560@@QAE_NPAX@Z  00f46920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46a40@cOnlineTab_s00f46560@ns_f46560@@QAE_NXZ  00f46a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46ab0@cOnlineTab_s00f46560@ns_f46560@@QAEXH@Z  00f46ab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46b50@cOnlineTab_s00f46560@ns_f46560@@QAEPAXXZ  00f46b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46920@IObj20@ns_f46560@@QAE_NPAX@Z  00f46920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?Teardown@IObj20@ns_f46560@@QAE_NXZ  00f46a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46ab0@IObj20@ns_f46560@@QAEXH@Z  00f46ab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46b50@IObj20@ns_f46560@@QAEPAXXZ  00f46b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?lerpAngle@SP@ns_f4ef20@@YAMMMM@Z  00f4ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?SubSet@cTerrainTool@SP@ns_f4ef20@@QAEDHM@Z  00f4efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?SampleCurveValue@cTerrainTool@SP@ns_f4ef20@@QAEMXZ  00f4f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SubSet@cGameCameraController@SP@ns_f4ef20@@QAEDHM@Z  00f4efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SampleCurveValue@cGameCameraController@SP@ns_f4ef20@@QAEMXZ  00f4f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?Advance@cChannel@SP@ns_f4ef20@@QAEXM@Z  00f4f530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?ReadFromScript@cTerrainTool@SP@ns_f4ef20@@QAEXXZ  00f4fa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?UpdateBrushSize@cTerrainTool@SP@ns_f4ef20@@QAEXXZ  00f4fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00f40000.cpp  ?DragUpdate@cTerrainTool@SP@ns_f4ef20@@QAEXM@Z  00f4fb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?ReadFromScript@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?UpdateBrushSize@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?DragUpdate@cGameCameraController@SP@ns_f4ef20@@QAEXM@Z  00f4fb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SetAction@W@ns_f43a10@@QAEXHPAX@Z  00f43af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?RefreshActions@W@ns_f43a10@@QAE_NXZ  00f43f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SetRow@cMat4@@QAEXPBMD@Z  00f4ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SetMatrix@cGameCameraController@SP@ns_f4ef20@@QAEXMMM@Z  00f4f5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -15,3 +15,4 @@
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?sumSection@Model@@QAEHXZ  0071dcc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?DoInsertValues@VecInt@@QAEXPAHIPBH@Z  0071e870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindMeshStreamIndex@@YAHPBUModel@@HHHH@Z  0071e090  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindMeshStreams@@YA_NPBUModel@@HHPBH11PAH@Z  0071e110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

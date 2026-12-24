@@ -21,7 +21,7 @@ class cTool;
 struct cTribe {  // defined in SPGonzago/SPTribe.cpp
     cTool* GetToolOfType(int);  // 0x00c8f6e0
 };
-struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp
+struct cTribeTool_s00b1f200 {  // defined in SPGonzago/SPTribeTool.cpp
     void FUN_00c9dd50();  // 0x00c9dd50
 };
 namespace EA { namespace ResourceMan { class Key; } }
@@ -34,7 +34,7 @@ struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
 }; }
 namespace Simulator { struct SpatialEffect; }
-struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
+struct Node {  // defined in SPGonzago/SPTribeTool.cpp
     void ReleaseToolIcon();  // 0x00c9d030
 };
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -190,7 +190,7 @@ public:
 };
 }
 namespace SP {
-class cTribeToolView : public cTribe_s00c9_1a40 {
+class cTribe_s00c9_a080 : public cTribe_s00c9_1a40 {
 public:
     unsigned char pad_00[0x120];         // (the empty cTribe base occupies no bytes)
     cToolDef      mDef;                  // 0x120
@@ -219,7 +219,7 @@ namespace SP {
 struct cTribeToolView_s00d0_c010 {
     uint8_t pad000[4];                                  // +0x000
 
-    bool UpdateRotationSound();  // 0x00d0c170 (SP::cTribeToolView::UpdateRotationSound)
+    bool UpdateRotationSound();  // 0x00d0c170 (SP::cTribe_s00c9_a080::UpdateRotationSound)
 };
 }
 // ---- items of slice s00d0c010 end
@@ -377,7 +377,7 @@ cSpatialObjectView::~cSpatialObjectView()
 // ---- items of slice s00e92ca0 end
 
 // @ 0x00c91a40
-void SP::cTribeToolView::UpdateModel(void)
+void SP::cTribe_s00c9_a080::UpdateModel(void)
 {
     cTool *pTool = ((cTool *)((::cTribe*)this)->GetToolOfType(10));
 
@@ -409,8 +409,8 @@ void SP::cTribeToolView::UpdateModel(void)
         pOwner->mTool = pTool;
     }
 
-    ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
-    ((::cTribeTool*)pTool)->FUN_00c9dd50();
+    ((Node*)pTool)->ReleaseToolIcon();
+    ((::cTribeTool_s00b1f200*)pTool)->FUN_00c9dd50();
 }
 
 // @ 0x00d0c170
@@ -424,7 +424,7 @@ bool __thiscall cTribeToolView_s00d0_c010::UpdateRotationSound()
 // @ 0x00e93380
 cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
 {
-    cTribeToolView_s00e9_2ca0* view = new("Simulator/cTribeToolView", 0, 0, 0, 0) cTribeToolView_s00e9_2ca0();
+    cTribeToolView_s00e9_2ca0* view = new("Simulator/cTribe_s00c9_a080", 0, 0, 0, 0) cTribeToolView_s00e9_2ca0();
 
     Simulator::cSpatialObject* obj = 0;
     if (gameData)

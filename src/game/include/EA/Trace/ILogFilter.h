@@ -17,15 +17,15 @@ namespace Trace {
 class ILogFilter : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 9 retail slots, 9 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
   virtual ~ILogFilter();                                                 // slot 2, (no retail slot), dtor body dev only
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual bool IsFiltered(EA::Trace::TraceHelper const &) const;         // slot 5, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual bool IsFiltered(EA::Trace::LogRecord const &) const;           // slot 4, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual void SetName(char const *);                                    // slot 6, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual char const * GetName() const;                                  // slot 7, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
-  virtual EA::Trace::ILogFilter * Clone();                               // slot 8, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual bool IsFiltered(EA::Trace::TraceHelper const &) const = 0;         // slot 5, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual bool IsFiltered(EA::Trace::LogRecord const &) const = 0;           // slot 4, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual void SetName(char const *) = 0;                                    // slot 6, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual char const * GetName() const = 0;                                  // slot 7, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
+  virtual EA::Trace::ILogFilter * Clone() = 0;                               // slot 8, (no retail slot), pure (name from EA::Trace::LogFilterGroupLevels)
 
   ILogFilter();                                                          // dev only
 

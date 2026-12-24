@@ -9,7 +9,6 @@
 #include "EA/Thread/Thread.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void EA_operator_delete_cdecl(void* p);
 namespace EA { namespace CallbackSystem {
 struct CallbackProcessor;   // forward (removed when 0x929f80/0x92a220 stop being verbatim)
 inline CallbackProcessor* ProcFor(int proc);
@@ -18,12 +17,11 @@ extern "C" unsigned g_timeNone;                                // 0x143e340
 static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 namespace EA { namespace Thread { struct MutexParameters; } }
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
-    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
-}; } }
+ } }
 
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace CallbackSystem {
@@ -40,10 +38,7 @@ inline CallbackProcessor* ProcFor(int proc)
     return p;
 }
 } }
-// manual: EA_operator_delete_cdecl is reached only by the verbatim 0x929a70 and is declared nowhere in this TU
-extern void EA_operator_delete_cdecl(void* p);
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void  EA_operator_delete_cdecl(void* p);
 extern "C" unsigned g_timeNone;                                // 0x143e340
 namespace EA {
 namespace Thread {
@@ -56,11 +51,13 @@ struct MutexParameters {
 namespace EA { namespace CallbackSystem { bool Init(); }}  // 0x0092a020 (defined below; used by a stub's inline body)
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_9a70 {
+struct Mutex_s0092_15c0 {
     unsigned __int64 data[6];
-    Mutex_s0092_9a70() {}
-    Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
-    ~Mutex_s0092_9a70();                                              // 0x922130
+    Mutex_s0092_15c0() {}
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);        // 0x9222a0
+    ~Mutex_s0092_15c0();                                              // 0x922130
+ public:  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);
 };
 }
 }
@@ -92,13 +89,9 @@ struct Thread_s0092_9a70 {
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(unsigned* pMs);                           // 0x921df0
 }
 }
 namespace EA {
-struct Stopwatch_s0092_9a70 {
-    Stopwatch_s0092_9a70(int units, bool run);                        // 0x93a560
-};
 }
 namespace EA {
 namespace Random {
@@ -138,7 +131,7 @@ extern CallbackProcessor* g_pProcB;    // 0x1668ef0  (own thread)
 }
 namespace EA {
 namespace CallbackSystem {
-Stopwatch_s0092_9a70* g_pStopwatch = 0;  // 0x1668ef4
+EA::Stopwatch* g_pStopwatch = 0;  // 0x1668ef4
 }
 }
 namespace EA {
@@ -179,7 +172,7 @@ struct EntryVec {
     ~EntryVec()
     {
         if (b && ((int*)b)[-1] != 0) {
-            EA_operator_delete_cdecl(b);
+            operator delete[](b);
         }
     }
     void erase(Entry* first, Entry* last)
@@ -208,7 +201,7 @@ namespace CallbackSystem {
 struct CallbackProcessor : EA::Thread::IRunnable {
     EntryVec mEntries;                    // +4
     int pad10[2];                         // +0x10 (vector allocator etc.)
-    EA::Stopwatch_s0092_9a70* mpStopwatch;           // +0x18
+    EA::Stopwatch* mpStopwatch;           // +0x18
     int* mpCounterA;                      // +0x1c
     int* mpCounterB;                      // +0x20
     bool mbRunning;                       // +0x24
@@ -219,10 +212,10 @@ struct CallbackProcessor : EA::Thread::IRunnable {
     int mLast1;                           // +0x34
     int mNextDue0;                        // +0x38
     int mNextDue1;                        // +0x3c
-    EA::Thread::Mutex_s0092_9a70 mMutex;             // +0x40
+    EA::Thread::Mutex_s0092_15c0 mMutex;             // +0x40
     EA::Thread::Thread_s0092_9a70* mpThread;         // +0x70
 
-    CallbackProcessor(int* ca, int* cb, EA::Stopwatch_s0092_9a70* sw, bool threaded);   // 0x929f80
+    CallbackProcessor(int* ca, int* cb, EA::Stopwatch* sw, bool threaded);   // 0x929f80
     virtual ~CallbackProcessor();                                           // 0x92a4c0
     virtual int Run(void* ctx);                                             // 0x92a220
     bool Add(Callback* cb, bool oneShot);                                   // 0x92a5d0
@@ -288,8 +281,8 @@ struct IRefCount_s00929a70 { virtual void AddRef() = 0; virtual void Release() =
 struct Callback_s00929a70;
 struct CallbackProcessor_s00929a70;
 
-extern CallbackProcessor_s00929a70* g_pProcA_s00929a70;
-extern CallbackProcessor_s00929a70* g_pProcB_s00929a70;
+CallbackProcessor_s00929a70* g_pProcA_s00929a70 = 0;  // 0x01668eec
+CallbackProcessor_s00929a70* g_pProcB_s00929a70 = 0;  // 0x01668ef0
 
 typedef void (__cdecl* CallbackFn_s00929a70)(void*, int, int);
 void CallbackCancel_s00929a70(Callback_s00929a70* cb);
@@ -371,7 +364,6 @@ namespace mig_00929e00 {
 struct IRefCount_s00929e00 { virtual void AddRef() = 0; virtual void Release() = 0; };
 struct Callback_s00929e00;
 typedef void (__cdecl* CallbackFn_s00929e00)(void*, int, int);
-void CallbackCancel_s00929e00(Callback_s00929e00* cb);
 
 struct Callback_s00929e00 {
     int mProc; int mTimeType; int mPeriod; int mJitter;
@@ -388,7 +380,7 @@ struct Callback_s00929e00 {
     }
     void Set(CallbackFn_s00929e00 fn, void* ctx, IRefCount_s00929e00* obj) {
         if (fn == 0) {
-            mpFn = (CallbackFn_s00929e00)CallbackCancel_s00929e00;
+            mpFn = (CallbackFn_s00929e00)mig_00929a70::CallbackCancel_s00929a70;
             mpCtx = this;
         } else {
             mpFn = fn;
@@ -422,7 +414,7 @@ Callback_s00929a70::Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int p
 
 // @ 0x00929f80
 namespace EA { namespace CallbackSystem {
-CallbackProcessor::CallbackProcessor(int* ca, int* cb, EA::Stopwatch_s0092_9a70* sw, bool threaded)
+CallbackProcessor::CallbackProcessor(int* ca, int* cb, EA::Stopwatch* sw, bool threaded)
 : mpStopwatch(sw), mpCounterA(ca), mpCounterB(cb), mbRunning(false), mbThreaded(threaded),
       mRandom((unsigned)-1), mfScale(kFloatOne), mLast0(0), mLast1(0), mNextDue0(0), mNextDue1(0),
       mMutex(0, true), mpThread(0)
@@ -441,7 +433,7 @@ bool Init()
     if (g_pStopwatch == 0) {
         void* m = operator new(0x18, "CallbackSystem/Stopwatch", 0, 0, 0, 0);
         if (m) {
-            g_pStopwatch = new (m) EA::Stopwatch_s0092_9a70(4, true);
+            g_pStopwatch = new (m) EA::Stopwatch(4, true);
         } else {
             g_pStopwatch = 0;
         }
@@ -557,7 +549,7 @@ int CallbackProcessor::Run(void* ctx)
             }
             if (mpThread) {
                 unsigned ms = (unsigned)sleepMs;
-                EA::Thread::ThreadSleep(&ms);
+                EA::Thread::ThreadSleep(*(const unsigned int*)&ms);
             }
         } while (mbRunning);
     }

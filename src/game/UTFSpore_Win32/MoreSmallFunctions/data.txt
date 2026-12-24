@@ -1,0 +1,4 @@
+01669948 gpSharedLibraryRegistry
+0166b18c gUTFWinManager
+0166b190 sGetChildWindowCache
+0166b210 g_charFilterHook

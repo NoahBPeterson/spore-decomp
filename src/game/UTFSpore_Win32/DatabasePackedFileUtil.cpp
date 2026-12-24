@@ -8,6 +8,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/IStream.h"
+class cSPMemPool { public: void* LockedAlloc(unsigned int, int, int, int, int, int); };  // EAStackAllocator.cpp
 void operator delete[](void*);  // 0x00f47380
 
 namespace EA { namespace ResourceMan { class KeyFilter; } }
@@ -22,11 +23,10 @@ struct KeyListView {
 } }
 
 // Retail's global allocator object (a thiscall object: its methods take it in ecx).
-struct MemPool {
-    void* Alloc(int size, int a, int b, int c, int d, int e);   // 0x009289f0
+struct LightMemPool {
     void Free(void* p);                                         // 0x009276c0
 };
-extern MemPool* g_16c8b44;                                      // 0x016c8b44
+extern LightMemPool* g_16c8b44;                                      // 0x016c8b44
 // The record info OpenRecord fills for a packed database: position, size, size on disk, flags.
 struct CopyRecordInfo {
     unsigned int mnPosition;
@@ -49,7 +49,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
     CopyRecordInfo info;
     if (source->GetDatabaseType() == 0x2a43bd44 && destination->GetDatabaseType() == 0x2a43bd44) {
         if (source->OpenRecord(key, 0, 1, 6, 0, reinterpret_cast<RecordInfo*>(&info))) {
-            void* data = g_16c8b44->Alloc(info.mnSize, 0, 0, 0, 0, 0);
+            void* data = ((cSPMemPool*)g_16c8b44)->LockedAlloc(info.mnSize, 0, 0, 0, 0, 0);
             if (static_cast<DatabasePackedFile*>(source)->ReadRecordRaw(key, data, info.mnSize) &&
                 reinterpret_cast<PackedFileRaw*>(destination)->WriteRaw(key, data, info.mnSize, info.mnSizeDecompressed, info.mnFlags)) {
                 if (!deleteSource)
@@ -67,7 +67,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
     if (source->OpenRecord(key, &record, 1, 6, 1, 0)) {
         EA::IO::IStream* stream = record->GetStream();
         unsigned int size = stream->GetSize();
-        void* data = g_16c8b44->Alloc(size, 0, 0, 0, 0, 0);
+        void* data = ((cSPMemPool*)g_16c8b44)->LockedAlloc(size, 0, 0, 0, 0, 0);
         if (size == stream->Read(data, size))
             result = FUN_008ddb90(destination, &key, data, size, 1);
         if (data)

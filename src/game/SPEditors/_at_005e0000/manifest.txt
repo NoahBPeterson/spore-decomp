@@ -7,7 +7,7 @@
 ../src/game/SPEditors/_at_005e0000.cpp  ?make_lower@?$basic_string_s005e_8e80@_W@eastl@@QAEXXZ  005e8e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?AddBox@cSPPaletteItemRollover_s005e_cf80@SP@@QAEXH@Z  005ed320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?GetAreaPair@cSPPaletteItemRollover_s005e_cf80@SP@@QAEPAHPAH@Z  005ed340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ?SetItem@cSPUIPropertyLayout_s005e_e480@@QAEXPAVcSPPaletteItem_s005e_e480@SP@@PAUcSPPaletteInfo_s005e_e480@3@PAVcSPEditorVehicleAbilities@3@_N@Z  005ee480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ?SetItem@SpaceInv@@QAEXPAVcSPPaletteItem_s005e_e480@SP@@PAUcSPPaletteInfo_s005e_e480@3@PAVcSPEditorVehicleAbilities@3@_N@Z  005ee480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ??1SPSpineCollisionFilter@SP@@UAE@XZ  005efd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?AddTwo@SP@@YAHH@Z  005efd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?isCollisionEnabled@SPSpineCollisionFilter@SP@@QBE?AVhkBool_s005e_f440@@II@Z  005efd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

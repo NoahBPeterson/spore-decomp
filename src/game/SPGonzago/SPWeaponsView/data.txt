@@ -1,0 +1,4 @@
+0169b048 Vector3_s00cc_4270::ZERO
+013f999c gHealthFraction
+0169b024 Matrix3::IDENTITY
+013ebb38 kEaAllocFile

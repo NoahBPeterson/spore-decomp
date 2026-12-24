@@ -71,10 +71,6 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern "C" const float hkVector4_zero;     // 0x016e42d0
-extern "C" const float kDefaultPointY;     // 0x016e42d4
-extern "C" const float kDefaultPointZ;     // 0x016e42d8
-extern "C" const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -147,9 +143,11 @@ bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vecto
                        Vector3* tris, uint32_t numVerts, float radius, int flags,
                        cSweepResult_s00af_7c60* result2);                                    // 0x00af5400
 struct __declspec(align(16)) Vector4 { float x, y, z, w; };
-struct hkTransform_s00af_7c60 { uint32_t mData[0x40 / 4]; };
-struct hkVector4_s00af_7c60 : Vector4 {
-    void setTransformedInversePos(const hkTransform_s00af_7c60* xf, const Vector4* pos);   // 0x010813d0
+extern "C" const Vector4 hkVector4_zero;     // 0x016e42d0
+class hkTransform_s0108_13d0 { public: uint32_t mData[0x40 / 4]; };
+class hkVector4_s00b6_5b10 : public Vector4 {
+public:
+    void setTransformedInversePos(const hkTransform_s0108_13d0& xf, const hkVector4_s00b6_5b10& pos);   // 0x010813d0
 };
 class D961;   // entity tracked by a proxy (also an hkEntity)
 struct cContactRecord {
@@ -179,7 +177,7 @@ struct cProxySource {
 };
 struct cEntityHolder {
     uint32_t    pad00[4];   // +0x00
-    hkTransform_s00af_7c60 mTransform; // +0x10
+    hkTransform_s0108_13d0 mTransform; // +0x10
 };
 class D961 {
 public:
@@ -206,8 +204,8 @@ public:
     void*     m_listenerVtbl; // +0x60  embedded hkEntityListener
     uint32_t  pad64;
     D961*     mpEntity;       // +0x68
-    hkVector4_s00af_7c60 m_vec70;        // +0x70  world position
-    hkVector4_s00af_7c60 m_vec80;        // +0x80  local position
+    hkVector4_s00b6_5b10 m_vec70;        // +0x70  world position
+    hkVector4_s00b6_5b10 m_vec80;        // +0x80  local position
     uint32_t  pad90[(0x9c - 0x90) / 4];
     void*     mpCtx9c;        // +0x9c
     uint32_t  padA0[(0xa8 - 0xa0) / 4];
@@ -380,6 +378,16 @@ struct hkArrayUint {
 };
 }
 namespace SP {
+struct ListenerIdArray : hkArrayUint {
+  ListenerIdArray() { m_data = 0; m_size = 0; m_capacityAndFlags = (int)0x80000000; }
+  int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+  void reserve(int n) { if (getCapacity() < n) hkArrayUtil::_reserveExactly(this, n, 4); }
+};
+struct ListenerVtable {
+  void* p;
+  ListenerVtable() : p(&g_vftableA) {}
+  void operator=(void* v) { p = v; }
+};
 class cEntityListener {
  public:
   bool m0;                    // +0x0
@@ -396,14 +404,15 @@ class cEntityListener {
   char _pad4b;
   int m4c;                    // +0x4c
   float m50, m54, m58, m5c;   // +0x50
-  void* m_vtbl;               // +0x60
+  ListenerVtable m_vtbl;      // +0x60
   cEntityListener* m64;       // +0x64
   void* m68;                  // +0x68
   char _pad6c[4];             // +0x6c
   float m70, m74, m78, m7c;   // +0x70
   float m80, m84, m88, m8c;   // +0x80
   float m90, m94, m98;        // +0x90
-  hkArrayUint m9c;            // +0x9c
+  ListenerIdArray m9c;        // +0x9c
+  char _pada8[4];             // +0xa8
   float mac;                  // +0xac
   int mb0, mb4;               // +0xb0
 
@@ -581,7 +590,7 @@ void cContactProxy::SetEntity(void* owner, D961* entity, const Vector4* pos)
 
     if (mpEntity != 0)
     {
-        m_vec70.setTransformedInversePos(&mpEntity->mpHolder58->mTransform, pos);
+        m_vec70.setTransformedInversePos(mpEntity->mpHolder58->mTransform, *(const hkVector4_s00b6_5b10*)pos);
         return;
     }
     m_vec80.w = 0.0f;
@@ -668,11 +677,11 @@ void cContactProxy::Update(bool useLocal, float extra)
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;
         dir.w = out.mPoint.w;
-        out.mPoint.x = hkVector4_zero;
-        out.mPoint.y = kDefaultPointY;
-        out.mPoint.z = kDefaultPointZ;
+        out.mPoint.x = hkVector4_zero.x;
+        out.mPoint.y = hkVector4_zero.y;
+        out.mPoint.z = hkVector4_zero.z;
         out.mType = 0;
-        out.mPoint.w = kDefaultPointW;
+        out.mPoint.w = hkVector4_zero.w;
         out.pad24 = 0;
         out.mpOwner = 0;
         out.mpEntity = 0;
@@ -710,28 +719,27 @@ void SP::cEntityListener::RemoveId(unsigned int id)
     m9c.removeAt(i);
 }
 
+inline void SetAngle(float& angle, float& cosine, float value)
+{
+  angle = value;
+  cosine = (float)cos((double)value);
+}
 // @ 0x00af9b50
 SP::cEntityListener::cEntityListener()
 {
-  float one = g_fOne;
-  float twohundred = g_f200;
-  m_vtbl = &g_vftableA;
-  m9c.m_data = 0;
-  m9c.m_size = 0;
-  m9c.m_capacityAndFlags = (int)0x80000000;
   m0 = false;
   m10 = m14 = m18 = m1c = 0.0f;
   m20 = m24 = m28 = m2c = 0.0f;
-  m30 = one;
-  m34 = one;
+  m30 = 1.0f;
+  m34 = 1.0f;
   m38 = 0.0f;
   m3c = true;
   m40 = 0.0f;
-  m44 = twohundred;
+  m44 = g_f200;
   m4c = 0;
   m50 = 0.0f;
   m54 = 0.0f;
-  m58 = one;
+  m58 = 1.0f;
   m5c = 0.0f;
   m64 = this;
   m68 = 0;
@@ -740,12 +748,10 @@ SP::cEntityListener::cEntityListener()
   m48 = 0;
   m49 = 0;
   m4a = 0;
-  m90 = g_fPiOver3;
-  m94 = (float)cos(g_fPiOver3);
+  SetAngle(m90, m94, g_fPiOver3);
   m98 = 0.0f;
-  if ((m9c.m_capacityAndFlags & 0x3fffffff) < g_n16)
-    hkArrayUtil::_reserveExactly(&m9c, g_n16, 4);
-  mac = one;
+  m9c.reserve(g_n16);
+  mac = 1.0f;
   mb0 = 0;
   mb4 = 0;
 }

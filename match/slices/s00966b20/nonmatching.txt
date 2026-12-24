@@ -20,7 +20,5 @@
           merged `return 0` block out inline instead of at 0x96727c.
 009673b0  CascadeEffect::DoMessage; same algorithm, VC8 keeps the elapsed-time
           float in x87 instead of spilling it to a stack slot for SSE compares.
-009676a0  alignment helper: VC8 folds ((n-1)|7)+1-1 into a plain mask, while the
           original keeps the inc/dec pair and tail-merges the two zero exits.
           original marshals the two float args through x87 stack slots.
-00967bc0  WinComboBox::OnMouseUp; same float-argument marshalling difference.

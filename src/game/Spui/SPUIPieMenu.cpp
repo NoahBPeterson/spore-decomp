@@ -29,6 +29,9 @@ extern "C" char g_0122d76c[];                    // 0x0122d76c
 #include <wchar.h>
 #include <intrin.h>
 #include "cSPUILayoutManager.h"
+#include "Spui/SPUIHelpers.h"
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 namespace EA { namespace UTFWin { class IWindow; } }
 void NoOp();  // 0x00c2e4e0
 namespace SP {
@@ -57,10 +60,8 @@ class cSPUIPieMenuItem;
 struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
 extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero) throw(...); // 0x00807340
 
-char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                             // 0x009512c0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
 
@@ -527,8 +528,8 @@ void cSPUIPieMenu::InitByName(const wchar_t* name1, const wchar_t* name2, void* 
 {
     Key key1;
     Key key2;
-    if (name1) SPKeyFromName(&key1, name1, 0x510a95b, groupArg);
-    if (name2) SPKeyFromName(&key2, name2, 0x510a95b, groupArg);
+    if (name1) SPKeyFromNameW(&key1, name1, 0x510a95b, (unsigned int)groupArg);
+    if (name2) SPKeyFromNameW(&key2, name2, 0x510a95b, (unsigned int)groupArg);
     static_cast<PieMenuInitDispatch*>(static_cast<void*>(this))->InitVirtual(&key1, &key2, a3, parent, a5);
 }
 
@@ -597,7 +598,7 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
     if (mpIconWindow == icon) return;
     PieWindow* iconSlot = mpCurrentWindow->GetChild(0x122a5c7, true);
     if (mbUseImageIcon) {
-        SetWindowImage(iconSlot, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)icon, -1), 0);
+        SetWindowIconImage((UIWindowInterface *)iconSlot, (int)((EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)icon, -1)), 0);
         PieWindow* old = mpIconWindow;
         if (icon != old) {
             if (icon) icon->AddRef();
@@ -1353,13 +1354,16 @@ void cSPUIPieMenu::ReloadIcons()
             } else if (id == 0x8096020) {
                 AssignRef(mpBoundsWin.p, q);
             } else if (id != 0) {
-                ScopedAutoRef tmp(q);
+                PieWindow* icon = q;
+                q->AddRef();
                 if (icons->mpEnd < icons->mpCapacity) {
                     PieWindow** d = icons->mpEnd++;
                     if (d) { *d = q; q->AddRef(); }
                 } else {
-                    icons->DoInsertValue(icons->mpEnd, &tmp.p);
+                    icons->DoInsertValue(icons->mpEnd, &icon);
+                    q = icon;
                 }
+                if (q) q->Release();
             }
         }
     }

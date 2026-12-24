@@ -40,6 +40,7 @@ extern "C" char g_14747c0[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct BasicString8;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -134,6 +135,7 @@ struct Worm {                                      // object at cPlanetModel +0x
 struct cPlanetModel {
     uint8_t pad04[0x24];                           // +0x00 .. +0x23
     Worm*   mp24;                                  // +0x24
+    Worm*   GetWorm() const { return mp24; }
     void* BuildSurfaceOrientation2(void* a, void* b);   // 0x00b7f250
 };
 struct PmBuf {                                     // the 16-byte scratch handed to PlanetModel
@@ -295,7 +297,7 @@ extern cTribeToolData* gTribeTools[12];              // 01699a14
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void* FUN_00b18460(void* p);                         // 00b18460
 uint32_t FUN_011e0810(float f);                      // 011e0810
-class cTribeTool_s00c9_c1b0 {
+class Node {
 public:
     // --- vtable (this+0x00)
     virtual void     v00(); // +0x00
@@ -772,7 +774,7 @@ virtual void v58();
     bool HasBit2000();                      // 0x00c9eed0
     bool IsFlying();                        // 0x00c9eef0
 };
-void StringSprintf(cString_s00c9_de50* out, const char* fmt, ...);                  // 0x00472fe0
+BasicString8 *StrSprintf(BasicString8 *out, char const *fmt, ...);                  // 0x00472fe0
 struct DefaultRefCounted {
     virtual ~DefaultRefCounted();           // +0x00 (scalar deleting destructor)
     int mnRefCount;                         // +0x04
@@ -808,7 +810,7 @@ extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaul
 }
 
 // @ 0x00c9cee0
-void* cTribeTool_s00c9_c1b0::AsInterface(void* pIID)
+void* Node::AsInterface(void* pIID)
 {
     switch ((int)pIID) {
     case 0x13f94d4:
@@ -834,7 +836,7 @@ bool cTribeToolData::IsNotType10()
 }
 
 // @ 0x00c9cf90
-void cTribeTool_s00c9_c1b0::AddStrikePoint(bool b)
+void Node::AddStrikePoint(bool b)
 {
     if (b) {
         mStrikeCount240++;
@@ -846,7 +848,7 @@ void cTribeTool_s00c9_c1b0::AddStrikePoint(bool b)
 }
 
 // @ 0x00c9cfd0
-uint32_t cTribeTool_s00c9_c1b0::SpawnToolIcon()
+uint32_t Node::SpawnToolIcon()
 {
     int type = mDamageMdP2;                          // +0x1fc (tool type)
     cTribeToolData* data;
@@ -862,7 +864,7 @@ uint32_t cTribeTool_s00c9_c1b0::SpawnToolIcon()
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00c9d030
-void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
+void Node::ReleaseToolIcon()
 {
     Worm* p = (cPlanetModel*)SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->mp24 : 0;
     _ReadWriteBarrier();
@@ -873,7 +875,7 @@ void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 }
 
 // @ 0x00c9d090
-const char* cTribeTool_s00c9_c1b0::GetToolTypeAsCharStar()
+const char* Node::GetToolTypeAsCharStar()
 {
     switch (mDamageMdP2) {                           // +0x1fc (tool type)
     case 1:  return "Torch Tool";
@@ -891,7 +893,7 @@ const char* cTribeTool_s00c9_c1b0::GetToolTypeAsCharStar()
 }
 
 // @ 0x00c9d110
-uint32_t cTribeTool_s00c9_c1b0::GetToolIconKey()
+uint32_t Node::GetToolIconKey()
 {
     uint32_t type = GetToolType();
     cTribeToolData* data;
@@ -903,7 +905,7 @@ uint32_t cTribeTool_s00c9_c1b0::GetToolIconKey()
 }
 
 // @ 0x00c9d160
-float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
+float Node::GetTimeSinceCreation()
 {
     if (((SP::cSPTimer*)&mTimer200)->IsRunning()) {
         unsigned long long t = ((SP::cSPTimer*)&mTimer200)->GetElapsedTime();
@@ -914,7 +916,7 @@ float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 }
 
 // @ 0x00c9d1c0
-float cTribeTool_s00c9_c1b0::GetTimeSinceLastUse()
+float Node::GetTimeSinceLastUse()
 {
     if (((SP::cSPTimer*)&mTimer220)->IsRunning()) {
         unsigned long long t = ((SP::cSPTimer*)&mTimer220)->GetElapsedTime();
@@ -1025,9 +1027,7 @@ void cTribeTool::FUN_00c9d4d0()
     }
 
     if (combatant.m128) {
-        Worm* w = 0;
-        if ((cPlanetModel*)SP::PlanetModel())
-            w = ((cPlanetModel*)SP::PlanetModel())->mp24;
+        Worm* w = SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->GetWorm() : 0;
         if (w && combatant.m128) {
             w->vf58((void*)combatant.m128, 1);
             combatant.m128 = 0;
@@ -1328,7 +1328,7 @@ void cLoco::FormatName(cString_s00c9_de50* out)
 {
     // mLoco sits at +0x34 of the complete vehicle object.
     cVehicle_s00c9_de50* pOwner = (cVehicle_s00c9_de50*)((char*)this - 0x34);
-    StringSprintf(out, kNameFormat, pOwner->Slot5c());
+    StrSprintf((BasicString8 *)out, kNameFormat, pOwner->Slot5c());
 }
 
 // globals this file uses, with the values the game starts with

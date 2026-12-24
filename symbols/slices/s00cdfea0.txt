@@ -1,6 +1,6 @@
-00cdfea0 ?FUN_00cdfea0@@YA_NPAUcCitizen@@@Z  # FUN_00cdfea0 migrated from s00cdfea0 (verbatim, slice spelling)
+00cdfea0 ?Pass@WorkerFilter@@QAE_NPAUcCreature@@@Z  # the name src/game defines; was: ?FUN_00cdfea0@@YA_NPAUcCitizen@@@Z
 00cdfef0 ?FUN_00cdfef0@@YAOHHHHPAXPA_NHPAH@Z  # FUN_00cdfef0 migrated from s00cdfea0 (verbatim, slice spelling)
-00cdff70 ?FUN_00cdff70@@YIPAPAHPAPAPAH@Z  # FUN_00cdff70 migrated from s00cdfea0 (verbatim, slice spelling)
+00cdff70 ?Advance@WorkerIter@@QAEAAU1@XZ  # the name src/game defines; was: ?FUN_00cdff70@@YIPAPAHPAPAPAH@Z
 00cdffc0 ?FUN_00cdffc0@@YAPAUPlanEntry@@PAU1@PBU1@@Z  # FUN_00cdffc0 migrated from s00cdfea0 (verbatim, slice spelling)
 00ce0150 ?LoadTuning@@YAXPAUcTribePlanConfiguration_s00cd_fea0@@@Z  # LoadTuning migrated from s00cdfea0 (verbatim, slice spelling)
 00ce09b0 ?FUN_00ce09b0@@YAOXZ  # FUN_00ce09b0 migrated from s00cdfea0 (verbatim, slice spelling)

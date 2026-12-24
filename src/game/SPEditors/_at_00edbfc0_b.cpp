@@ -1,9 +1,9 @@
 // Functions near 0x00edbfc0 whose own source file is not known yet.
 #include "types.h"
 #include <new>
+extern "C" void* g_13eb394[];
 
 typedef void* (__thiscall *FGetAllocator)(void*);
-void  __cdecl EA_Free(void*);                           // 0x00f47380
 
 class IWindow_s00ee_4390;   // global-namespace stand-in; name/decorated name matches the caller's
 
@@ -30,7 +30,6 @@ IWindow_s00ee_4390* __cdecl FindSlotWindow(IWindow_s00ee_4390* w)
 
 int FUN_00edca60(int p);
 
-extern "C" char g_13eb394[];   // ??_7IHandler@@6B@
 struct ObjCF10 {
     char pad[4];
     void* vt4;      // +0x4
@@ -38,9 +37,9 @@ struct ObjCF10 {
 };
 void* ObjCF10::f(char param)
 {
-    vt4 = (void*)g_13eb394;
+    vt4 = (void*)((char*)g_13eb394);
     if (param & 1)
-        EA_Free(this);
+        operator delete[](this);
     return this;
 }
 
@@ -241,7 +240,7 @@ struct EntryVec {
     uint32_t mFlag;
     Entry mBuf[10];
     EntryVec() { mpBuf = mBuf; mpEnd = mBuf; mpBegin = mBuf; mpCap = mBuf + 10; }
-    ~EntryVec() { if (mpBegin && mpBegin != mpBuf) EA_Free(mpBegin); }
+    ~EntryVec() { if (mpBegin && mpBegin != mpBuf) operator delete[](mpBegin); }
     void DoInsertValue(Entry* pos, const Entry& v);     // 0x00edbfc0
     void push_back(const Entry& v) {
         if (mpEnd < mpCap) {

@@ -10,6 +10,10 @@
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "RwRGBARealTag.h"
+#include "rw/graphics/ActiveState.h"
+#include "rw/graphics/GlobalState.h"
+namespace rw { namespace graphics { class VertexDescriptor; }}
+void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor *);
 
 typedef unsigned char  byte;
 typedef unsigned char  u8;
@@ -29,32 +33,32 @@ struct U4 { u32 v[4]; };
 struct U3 { u32 v[3]; };
 
 // ---------------------------------------------------------------- globals
-extern "C" u32   g_softStateUpdated;              // 0x16f9110
+extern unsigned int   g_softStateUpdated;              // 0x16f9110
 extern "C" u32   g_primitiveType;                 // 0x16f85a8
-extern "C" u32   g_softStateDelta;                // 0x16f8af8
-extern "C" void* g_d3dDevice;                     // 0x16f89d0
-extern "C" u32   g_transformType;                 // 0x16f8b50
-extern "C" void* g_transform;                     // 0x16f85ac
-extern "C" u32   g_inverseTransform;              // 0x16f9120
+extern unsigned int g_softStateDelta;            // 0x16f8af8
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x16f89d0
+extern int g_transformType;                     // 0x16f8b50
+
+extern const float* g_inverseTransform;         // 0x16f9120
 extern "C" u32   g_transposedTransform;           // 0x16f8cf4
 extern "C" u32   g_inverseNormalizedTransform;    // 0x16f9114
 extern "C" void* g_vertexDescriptor;              // 0x16f65a0
-extern "C" void* g_shader;                        // 0x16f6568
-extern "C" u32   g_shaderDataDirty[0x800];        // 0x16f89f8
+extern "C" void* g_16f6568;                      // bound shader
+
 extern "C" void* g_shaderData[0x10000];           // 0x16f65a8
-extern "C" float g_color[4];                      // 0x16f6590
+extern float g_colorActive[4];
 extern "C" u32   g_colorIsWhite;                  // 0x16f89c4
 extern "C" float g_ambient[3];                    // 0x16f5c40
 extern "C" u32   g_ambientIsBlack;                // 0x16f89d4
 extern "C" u32   g_light[8];                      // 0x16f656c
-extern "C" u8    g_uvMapping[0x11];               // 0x16f85b4
+extern unsigned char g_uvMapping[];             // 0x16f85b4
 extern "C" u32   g_fogType;                       // 0x16f90c0
 extern "C" float g_fogColor[3];                   // 0x16f9168
 extern "C" float g_fogStartDensity;               // 0x16f5c54
 extern "C" float g_fogEnd;                        // 0x16f8d00
 extern "C" u32   g_renderStateShadow[0x100];      // 0x16f85c8
 extern "C" u32   g_renderStateDelta[0x100];       // 0x16f89d8
-extern "C" u32   g_rasterDelta;                   // 0x16f8b00
+extern unsigned int g_rasterDelta;              // 0x16f8b00
 extern "C" u32   g_paletteDelta;                  // 0x16f85b0
 extern "C" void* g_paletteShadow;                 // 0x16f9130
 extern "C" u32   g_textureStageStateDelta[8];     // 0x16f8b58
@@ -65,13 +69,8 @@ extern "C" u8    g_textureCaps;                   // 0x16fa3bd
 extern "C" unsigned char rwgD3D9BitShiftTable[256];   // 0x016fa3c0, filled by D3D9InitializeBitShiftTable
 
 // ---------------------------------------------------------------- engine calls
-void __cdecl SetTexture(u32 stage, u32 tex);              // 0x11f1280
-void __cdecl FindLights();                                // 0x11f1130
-void __cdecl CheckUVMapping();                            // 0x11f1210
 void __cdecl D3D9VertexShaderChange(void* shader);        // 0x11f7830
-void __cdecl VertexDescriptorChange(void* vd);            // 0x006dd2a0
-void __cdecl GlobalState_D3D9InitializeBitShiftTable();   // 0x011f13c0
-void* __cdecl FUN_011f34a0(void* loc, u32 count, u32 zero);   // 0x011f34a0
+unsigned int* __cdecl FUN_011f34a0(unsigned int* loc, int count, int zero);   // 0x011f34a0
 u32 __cdecl Device_D3D9GetMaxSamplerStage(u32 fmt);            // 0x011f8400
 
 typedef void (__stdcall* PFN_2)(void*, u32);
@@ -111,7 +110,7 @@ static __forceinline void* AlignedBase(const rw::graphics::EmbeddedState* s)
 
 // The embedded-state members this file defines whose retail signatures differ from the ones the generated header
 // guesses: the header's overloads stay, these take the retail arguments.
-struct EmbeddedStateRetail : rw::graphics::EmbeddedState {
+struct EmbeddedStateView : rw::graphics::EmbeddedState {
     void* GetMaterialColor();                        // 0x011eda90
     void  GetDeviceState(uint key, uint value);      // 0x011edab0
     uint  SetVertexDescriptor();                     // 0x011edcd0
@@ -197,7 +196,7 @@ void rw::graphics::EmbeddedState::SetMaterialColor(const RwRGBARealTag& src)
 // 0x011eda90: rw::graphics::EmbeddedState::GetMaterialColor
 // ---------------------------------------------------------------------------
 // @ 0x011eda90
-void* EmbeddedStateRetail::GetMaterialColor()
+void* EmbeddedStateView::GetMaterialColor()
 {
     byte b = (byte)m_softStateDirty;
     char* p = (char*)AlignedBase(this);
@@ -210,7 +209,7 @@ void* EmbeddedStateRetail::GetMaterialColor()
 // 0x011edab0: rw::graphics::EmbeddedState::GetDeviceState
 // ---------------------------------------------------------------------------
 // @ 0x011edab0
-void EmbeddedStateRetail::GetDeviceState(uint key, uint value)
+void EmbeddedStateView::GetDeviceState(uint key, uint value)
 {
     uint flags = m_softStateDirty;
     char* p = (char*)AlignedBase(this);
@@ -336,7 +335,7 @@ void rw::graphics::EmbeddedState::D3D9SetTransform(const rw::math::vpu::Matrix44
 // 0x011edcd0: rw::graphics::EmbeddedState::SetVertexDescriptor
 // ---------------------------------------------------------------------------
 // @ 0x011edcd0
-uint EmbeddedStateRetail::SetVertexDescriptor()
+uint EmbeddedStateView::SetVertexDescriptor()
 {
     uint p = (uint)AlignedBase(this);
     uint flags = m_softStateDirty;
@@ -412,7 +411,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             m = (M44*)*(void**)p;
             p += 1;
         }
-        g_transform = m;
+        rw::graphics::ActiveState::m_transform = (rw::graphics::Matrix44Affine*)m;
         g_inverseTransform = 0;
         V4 t;
         t.v = m->r[0]; t.w = 0.0f; m->r[0] = t.v;
@@ -430,7 +429,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
         u32 cnt = *(u16*)((char*)p + 0xc);
         p += (cnt + 2) * 3;
         if (g_vertexDescriptor != p - (cnt + 2) * 3)
-            VertexDescriptorChange(p - (cnt + 2) * 3);
+            SetActiveVertexDescriptor((rw::graphics::VertexDescriptor *)(p - (cnt + 2) * 3));
         if ((g_softStateUpdated & 0x100000) != 0)
             g_softStateUpdated |= 4;
         local &= ~0x100000u;
@@ -438,7 +437,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             return (const unsigned char*)p;
     }
     if ((local & 4) != 0) {
-        if (g_shader != (void*)m_shader)
+        if (g_16f6568 != (void*)m_shader)
             D3D9VertexShaderChange((void*)m_shader);
         local &= ~4u;
         if (local == 0)
@@ -449,7 +448,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
         u16 id = *(u16*)base;
         p = (float*)(base + 8);
         while (id != 0) {
-            g_shaderDataDirty[id >> 5] |= 1u << (id & 0x1f);
+            rw::graphics::ActiveState::m_shaderDataDirty[id >> 5] |= 1u << (id & 0x1f);
             if (*(u16*)(base + 4) != 0) {
                 p = (float*)((u8*)p + *(u16*)(base + 2));
                 g_shaderData[id] = (void*)p;
@@ -470,9 +469,9 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
     if ((local & 0x10) != 0) {
         float f0 = p[0], f1 = p[1], f2 = p[2], f3 = p[3];
         p += 4;
-        if (g_color[0] != f0 || g_color[1] != f1 || g_color[2] != f2 || g_color[3] != f3) {
+        if (g_colorActive[0] != f0 || g_colorActive[1] != f1 || g_colorActive[2] != f2 || g_colorActive[3] != f3) {
             g_softStateUpdated |= 0x10;
-            g_color[0] = f0; g_color[1] = f1; g_color[2] = f2; g_color[3] = f3;
+            g_colorActive[0] = f0; g_colorActive[1] = f1; g_colorActive[2] = f2; g_colorActive[3] = f3;
             g_colorIsWhite = (f0 == 1.0f && f1 == 1.0f && f2 == 1.0f && f3 == 1.0f) ? 1 : 0;
         }
         local &= ~0x10u;
@@ -503,7 +502,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             uVar8 >>= 1;
             lp++;
         } while (0x3f < uVar8);
-        FindLights();
+        rw::graphics::ActiveState::FindLights();
         local &= 0xffffc03f;
         if (local == 0)
             return (const unsigned char*)p;
@@ -519,7 +518,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
         } while (i < 0x11);
         p = (float*)((u8*)p + 0x11);
         if ((g_softStateUpdated & 0x8000) != 0)
-            CheckUVMapping();
+            rw::graphics::ActiveState::CheckUVMapping();
         local &= 0xffff7fff;
         if (local == 0)
             return (const unsigned char*)p;
@@ -608,7 +607,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9Palette_Raster_TSS_Samp_Di
         do {
             const u32 texture = *p++;
             if (texture != 0xffffffff)
-                SetTexture(stage, texture);
+                rw::graphics::ActiveState::SetTexture(stage, (const rw::graphics::Raster *)texture);
             const u32 stageMask = *p++;
             if (stageMask != 0) {
                 g_softStateUpdated |= 0x1000000;
@@ -828,7 +827,7 @@ void rw::graphics::EmbeddedState::SetRaster(unsigned int wantedStageU, const rw:
 // 0x011ee870  rw::graphics::EmbeddedState::D3D9GetTextureStageState
 // ===========================================================================
 // @ 0x011ee870
-int EmbeddedStateRetail::D3D9GetTextureStageState(int wantedStage)
+int EmbeddedStateView::D3D9GetTextureStageState(int wantedStage)
 {
     u32* p = FindRasters(this) + 1;
     int stage = *p++;
@@ -846,7 +845,7 @@ int EmbeddedStateRetail::D3D9GetTextureStageState(int wantedStage)
 // 0x011eea30  rw::graphics::EmbeddedState::D3D9HasTextureStageState
 // ===========================================================================
 // @ 0x011eea30
-void EmbeddedStateRetail::D3D9HasTextureStageState(int wantedStage, int wantedState, int value)
+void EmbeddedStateView::D3D9HasTextureStageState(int wantedStage, int wantedState, int value)
 {
     u32* p = FindRasters(this) + 1;
     int stage = *p++;
@@ -880,10 +879,10 @@ struct StateRec_s011eec00 {
 };
 
 // Object returned by State_s011eec00::GetBlock (word at +0xc is an element count).
-struct BlockObj_s011eec00 {
+struct VD {
     u32 pad[3];
     u16 count;                 // +0x0c
-    void Release(void* h);     // 0x011f3160 (thiscall, 1 arg)
+    void *Release(void *h);     // 0x011f3160 (thiscall, 1 arg)
 };
 
 // The "new state" being compiled (rw::graphics::State_s011eec00), addressed by dword index where the
@@ -917,13 +916,13 @@ struct State_s011eec00 {
     u32 f1218, f121c, f1220;   // 0x1218..0x1220
     u32 f1224[3];              // 0x1224
     u32 padPrim;               // 0x1230 (primitive type)
-    BlockObj_s011eec00* block;           // 0x1234
+    VD* block;           // 0x1234
     union { u32 recCount; u32 maxShaderData; };          // 0x1238
     union { StateRec_s011eec00 recs[1]; StateRec_s011eec00 shaderData[1]; }; // 0x123c (20-byte records)
 
     u32 GetPrimitiveType() const;   // 0x011f9c20 thiscall
     u32 HasBlock() const;           // 0x011f9c40 thiscall
-    BlockObj_s011eec00* GetBlock() const;     // 0x011f9c30 thiscall
+    VD* GetBlock() const;     // 0x011f9c30 thiscall
 };
 
 inline u32 dw(const State_s011eec00* s, int i) { return ((const u32*)s)[i]; }
@@ -955,7 +954,7 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
                 size = 0x60;
         }
         if (s->HasBlock()) {
-            BlockObj_s011eec00* o = s->GetBlock();
+            VD* o = s->GetBlock();
             size += (o->count + 2) * 12;
         }
         if (s->softStateDirty & 8) {
@@ -1095,7 +1094,7 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
 // @ 0x011eef30
 rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::CompiledState** pcs, const State_s011eec00* s, const State_s011eec00* base)
 {
-    GlobalState_D3D9InitializeBitShiftTable();
+    rw::graphics::GlobalState::D3D9InitializeBitShiftTable();
     rw::graphics::CompiledState* cs = *pcs;
     union { V4 t; struct { u32* cur; u32 z[3]; } loc; u32 w[8]; } tmp;   // 32-byte descriptor scratch (written by GetResourceDescriptor)
     cs->m_instancedSize = *CompiledState_D3D9GetResourceDescriptor(&tmp, s, base);
@@ -1132,10 +1131,10 @@ rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::
             }
         }
         if (s->HasBlock()) {
-            BlockObj_s011eec00* o = s->GetBlock();
+            VD* o = s->GetBlock();
             tmp.loc.z[0] = 0; tmp.loc.z[1] = 0; tmp.loc.z[2] = 0;
             tmp.loc.cur = p;
-            void* h = FUN_011f34a0(&tmp.loc, o->count, 0);
+            void* h = FUN_011f34a0((u32*)&tmp.loc, o->count, 0);
             o->Release(h);
             p += (o->count + 2) * 3;
         }
@@ -1388,3 +1387,7 @@ void CompiledState_D3D9InitializePair(void* pcs, void* state)
 {
     CompiledState_D3D9Initialize((rw::graphics::CompiledState**)pcs, (const State_s011eec00*)state, (const State_s011eec00*)state);
 }
+
+// Globals this file owns
+extern "C" u8 g_textureCaps = 0;   // 0x016fa3bd
+extern "C" unsigned char rwgD3D9BitShiftTable[256] = {0};   // 0x016fa3c0

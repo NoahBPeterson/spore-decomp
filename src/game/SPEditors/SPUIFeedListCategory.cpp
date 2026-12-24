@@ -59,17 +59,20 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 struct IWindow;
 struct cSPUIFeedListCategory;
 // The interface AuthManager() returns: more virtual slots than the development build's auth manager class.
-class IAuthManager {
+namespace SP { namespace Pollen { class IAuthManager {
  public:
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
     virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
     virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
     virtual unsigned __int64 GetUserEAId();       // slot 16 (+0x40), 0x00606d70
-};
-IAuthManager* AuthManager();                      // 0x00607a60
+}; }} using ::SP::Pollen::IAuthManager;
+namespace SP { namespace Pollen { IAuthManager* AuthManager(); }} using ::SP::Pollen::AuthManager;                      // 0x00607a60
 extern "C" SP::cPollinator* Pollinator_0067cb30();  // 0x0067cb30
 extern "C" bool FUN_006a0ae0(SP::cPropertyList* pList, unsigned int id, int* pCount, EA::ResourceMan::Key** ppKeys);  // 0x006a0ae0 GetPropertyAsKeyArray
+struct FeedItemInit {  // defined in SPEditors/SPUIFeedListItem.cpp
+    bool Init(void* pParent, void* pSource, unsigned int configID, void* pCategory, int pFeed);
+};
 struct FeedItem {
     virtual int  AddRef();       // +0x00
     virtual int  Release();      // +0x04
@@ -92,9 +95,11 @@ struct FeedItem {
     int      m188;               // +0x188
     int      m18c;               // +0x18c
     FeedItem();                  // 0x006676f0
-    bool Init(IWindow* pParent, void* pSource, unsigned int configID, cSPUIFeedListCategory* pCategory,
-              const SP::Feed::FeedDescription* pFeed);  // 0x00669f50
-    void FUN_00667690(int v);    // 0x00667690
+    __forceinline bool Init(IWindow* pParent, void* pSource, unsigned int configID, cSPUIFeedListCategory* pCategory,
+                            const SP::Feed::FeedDescription* pFeed) {
+        return ((FeedItemInit*)this)->Init(pParent, pSource, configID, pCategory, (int)pFeed);   // 0x00669f50
+    }
+    void FUN_00667690(bool v);    // 0x00667690
     void Update(unsigned int elapsedTimeMS);    // 0x00668550
     float GetTargetHeight() const;              // 0x00c37480 (folded with other float getters)
     void FUN_00666680(int v);    // 0x00666680
@@ -126,7 +131,12 @@ struct AutoRefCountT {
     FeedItem* operator->() const { return mpObject; }
     operator FeedItem*() const { return mpObject; }
 };
+struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
+    typedef EA::AutoRefCount<EA::COM::IUnknown32> UnknownRef;
+    static UnknownRef* do_copy(const UnknownRef* first, const UnknownRef* last, UnknownRef* result);
+};
 struct FeedItemVector {
+    typedef CopyImpl::UnknownRef UnknownRef;
     AutoRefCountT* mpBegin;
     AutoRefCountT* mpEnd;
     AutoRefCountT* mpCapacity;
@@ -142,7 +152,9 @@ struct FeedItemVector {
         --mpEnd;
         mpEnd->~AutoRefCountT();
     }
-    static AutoRefCountT* do_copy(AutoRefCountT* first, AutoRefCountT* last, AutoRefCountT* result);  // 0x006782c0
+    static __forceinline AutoRefCountT* do_copy(AutoRefCountT* first, AutoRefCountT* last, AutoRefCountT* result) {
+        return (AutoRefCountT*)CopyImpl::do_copy((const UnknownRef*)first, (const UnknownRef*)last, (UnknownRef*)result);   // 0x006782c0
+    }
 };
 struct SubscriptionType {
     int          mFeedType;
@@ -240,8 +252,8 @@ struct WindowManager {
 };
 struct D4Obj {
 };
-struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
-struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
+namespace EA { namespace IO { class IStream; } }
+struct FeedNotify { void FUN_00662b00(EA::IO::IStream* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
 extern "C" void* __cdecl FUN_005c2570(void* p) throw(...);                          // 0x005c2570 interface_cast
@@ -318,8 +330,11 @@ static void AssignRef(AutoRefCountT& slot, FeedItem* p) {
 extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
 extern "C" void  FUN_00b2af00(int* a, int* b);
 extern "C" void  FUN_006664f0(void* p);
-extern "C" void __fastcall FUN_00669410(void* item);   // 0x00669410 (thiscall, no stack args)
-extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
+void __fastcall FUN_00669410(FeedItem* item);          // 0x00669410 (thiscall, no stack args)
+extern int gVtD;
+extern int gVtE;
+extern int gVtF;
+extern int gVtG;
 extern "C" char  GetPropertyAsText(void* obj, int k, void* out) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
@@ -444,21 +459,16 @@ void SetRefSlot(void** slot, void* p) {
     if (old) ((IRef2*)old)->Release();
   }
 }
-struct Dlg {
-  virtual void v0();
-  virtual void AddRef();
-  virtual void Release();
-  int a, b, c, d, e;
-  Dlg();                                                      // 0x00810000
-  void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
-};
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-struct PropValue {
+namespace EA {
+struct PropertyValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
+}  // namespace EA
+using EA::PropertyValue;
 int g_1527554 = 1095123200;                                         // 0x01527554
-static void SetLayoutSlot(void** slot, Dlg* p) {
-  Dlg* cur = (Dlg*)*slot;
+static void SetLayoutSlot(void** slot, ::cSPUILayout* p) {
+  ::cSPUILayout* cur = (::cSPUILayout*)*slot;
   if (p != cur) {
     if (p) p->AddRef();
     *slot = p;
@@ -576,7 +586,7 @@ bool cSPUIFeedListCategory::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::
             return false;
         }
         if (m60)
-            ((FeedNotify*)m60)->FUN_00662b00(this);
+            ((FeedNotify*)m60)->FUN_00662b00((EA::IO::IStream*)this);
         return true;
     }
     return false;
@@ -683,9 +693,9 @@ void cSPUIFeedListCategory::Update(unsigned int elapsedTimeMS)
 // @ 0x00664390
 void cSPUIFeedListCategory::FUN_00664390(float a, float b, float c, float d)
 {
-    FeedD4* d4 = (FeedD4*)md4;
-    if (d4 && (d4->f9 || d4->fa)) {
-        d4->FUN_008294c0((char*)this + 0x48, 1);
+    cPropLayout* d4 = (cPropLayout*)md4;
+    if (d4 && (d4->mMoved || d4->mPending)) {
+        d4->SetRect2((const UIRectangleF *)((char*)this + 0x48), 1);
     } else if (m74) {
         float r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         m74->SetArea(r);
@@ -723,7 +733,7 @@ void cSPUIFeedListCategory::Expand(bool expanded)
         IWindow* btn = w ? w->FindWindow(0x8ed27e7a) : 0;
         ((IWindow*)btn)->SetStateFlag(4, m9c);
     }
-    if (m60) ((FeedNotify*)m60)->FUN_00662b00(this);
+    if (m60) ((FeedNotify*)m60)->FUN_00662b00((EA::IO::IStream*)this);
 }
 
 
@@ -963,15 +973,18 @@ bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
     if (Local::find(Local::begin(this), Local::end(this), target) != Local::end(this))
         Expand(true);
     return false;}
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_IHandlerRC[];
 
 
 // @ 0x00664c90
 void* cSPUIFeedListCategory_s0066_4c90::Ctor()
 {
     char* p = (char*)this;
-    *(void* volatile*)&p[4] = &gVtA;
-    *(void* volatile*)&p[8] = &gVtB;
-    *(void**)(p + 0xc) = &gVtC;
+    *(void* volatile*)&p[4] = &vtbl_IHandlerRC;
+    *(void* volatile*)&p[8] = &g_13eb394;
+    *(void**)(p + 0xc) = &g_13ec458;
     *(int*)(p + 0x10) = 0;
     *(void**)(p + 0) = &gVtD;
     *(void**)(p + 4) = &gVtE;
@@ -998,6 +1011,7 @@ void* cSPUIFeedListCategory_s0066_4c90::Ctor()
     *(void**)(p + 0xd4) = 0;
     return p;
 }
+extern "C" char vtbl_cEditorResource[];
 
 
 // @ 0x00664dc0
@@ -1034,9 +1048,9 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     a = *(void**)(p + 0x64); if (a) (*(FnP)Vslot(a, 8))(a);
     a = *(void**)(p + 0x60); if (a) (*(FnP)Vslot(a, 4))(a);
     { char* b = *(char**)(p + 0x18); int d = *(int*)(p + 0x20) - (int)b; d &= ~1; if (d > 2 && b) operator delete[](b); }
-    *(void**)(p + 0xc) = &gVtC;
-    *(void**)(p + 4) = &gVtH;
-    *(void**)(p + 0) = &gVtB;
+    *(void**)(p + 0xc) = &g_13ec458;
+    *(void**)(p + 4) = &vtbl_cEditorResource;
+    *(void**)(p + 0) = &g_13eb394;
 }
 
 
@@ -1078,8 +1092,11 @@ struct AlphabeticalFeedSort {
     }
 };
 extern "C" void FUN_006657f0(AutoRefCountT* first, AutoRefCountT* last, AlphabeticalFeedSort compare);  // 0x006657f0 quick_sort
-extern "C" void FUN_00665000(AutoRefCountT* first, AutoRefCountT* last, AlphabeticalFeedSort compare);  // 0x00665000 make_heap
-extern "C" void FUN_00665050(AutoRefCountT* first, AutoRefCountT* last, AlphabeticalFeedSort compare);  // 0x00665050 sort_heap
+struct P;                  // defined in SPEditors/MoreSmallFunctions.cpp
+struct C { int x; };
+void FUN_00665000(P* first, P* last, C compare);                // 0x00665000 make_heap
+struct P4 { int v; };
+void FUN_00665050(char* first, char* last, P4 compare);         // 0x00665050 sort_heap
 __declspec(noinline) void swapT(AutoRefCountT& a, AutoRefCountT& b) {
     AutoRefCountT t(a);
     a = b;
@@ -1179,7 +1196,7 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
 // @ 0x00665210
 void partial_sort(AutoRefCountT* first, AutoRefCountT* middle, AutoRefCountT* last, AlphabeticalFeedSort compare)
 {
-    FUN_00665000(first, middle, compare);
+    FUN_00665000((P*)first, (P*)middle, *(C*)&compare);
     for (AutoRefCountT* i = middle; i < last; ++i) {
         if (AlphabeticalFeedSort::Less(i->mpObject, first->mpObject)) {
             AutoRefCountT temp(*i);
@@ -1193,7 +1210,7 @@ void partial_sort(AutoRefCountT* first, AutoRefCountT* middle, AutoRefCountT* la
             adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00665050(first, middle, compare);
+    FUN_00665050((char*)first, (char*)middle, *(P4*)&compare);
 }
 
 
@@ -1422,7 +1439,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     if (self->m84) ((IWindow*)self->m80)->AttachProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
     if (self->md4) {
       ((Handler*)self->md4)->Reset();
-      ((EA::AutoRefCount<Dlg>*)&self->md4)->Reset();
+      ((EA::AutoRefCount< ::cSPUILayout>*)&self->md4)->Reset();
     }
     ((EA::AutoRefCount<UIWindowInterface>*)&self->m70)->Reset();
     ((EA::AutoRefCount<UIWindowInterface>*)&self->m74)->Reset();
@@ -1466,7 +1483,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   if (self->m84)
     ((UIWindowInterface*)self->m84)->AddWinProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
   cPropLayout* d = new("UI", 0, 0, 0, 0) cPropLayout();
-  *(EA::AutoRefCount<Dlg>*)&self->md4 = (Dlg*)d;
+  *(EA::AutoRefCount< ::cSPUILayout>*)&self->md4 = (::cSPUILayout*)d;
   ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)static_cast<EA::RefCountVTemplate<int>*>((SP::cSPUIFeedListCategory*)self));
   ((cSPUIFeedListCategory_s0066_4c90*)self)->Populate();
 }
@@ -1492,16 +1509,16 @@ bool CCat::Init(void* a, void* b, int c, void* d)
     void* tmp = 0;
     bool chk = ((FnVb1i)((VObj*)mb8)->vt[9])(mb8, 0x6397993, &tmp);
     if (chk && *(short*)((char*)tmp + 0x12) == 1) {
-      if (*((PropValue*)tmp)->GetBool() == 0) return false;
+      if (*((PropertyValue*)tmp)->GetBool() == 0) return false;
     }
   }
-  Dlg* dlg = new("Sporepedia", 0, 0, 0, 0) Dlg();
+  ::cSPUILayout* dlg = new("Sporepedia", 0, 0, 0, 0) ::cSPUILayout();
   SetLayoutSlot(&m64, dlg);
   int arr[3];
   arr[0] = 0x5a71fb79; arr[1] = 0x510a95b; arr[2] = g_1527554;
   ((::cSPUILayout*)m64)->Init((*(EA::ResourceMan::Key const*)(arr)), true, 0x5b598fa);
   ((cSPUILayout*)m64)->SetParentWin((EA::UTFWin::IWindow*)m68, true, 0x5b598fa);
-  ((Dlg*)m64)->SetReloadCallback((void*)&ReloadCallback, this);
+  ((cSPUILayout*)m64)->SetReloadCallback((void (__cdecl*)(void*, ::cSPUILayout*, bool))&ReloadCallback, this);
   ReloadCallback((CFull*)this, m64, 1);
   void* ms = SP::MessageServer();
   mbc = (int)ms;

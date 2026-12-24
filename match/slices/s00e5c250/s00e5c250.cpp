@@ -459,16 +459,23 @@ void* __fastcall FUN_00e5cac0(void* self, int, int) {
   return self;
 }
 
+// A random unit direction in the XY plane, written over the caller's vector.
+struct PlaneDirection {
+    float x, y, z;
+    PlaneDirection(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+
 // @ 0x00e5cae0
-float* FUN_00e5cae0(float* v) {
-  SP_GetRandomDirection3(v);
-  float x = v[0], y = v[1];
-  float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
-  v[0] = x * s;
-  v[1] = y * s;
-  v[2] = s * 0.0f;
-  return v;
+static __declspec(noinline) PlaneDirection* FUN_00e5cae0(PlaneDirection* v) {
+    SP_GetRandomDirection3(&v->x);
+    float x = v->x, y = v->y;
+    float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
+    *v = PlaneDirection(x * s, y * s, s * 0.0f);
+    return v;
 }
+
+// Its callers have the vector in a register, which is where cl then passes it.
+PlaneDirection* RandomPlaneDirection(PlaneDirection* v) { return FUN_00e5cae0(v); }
 
 // @ 0x00e5cb60
 // 404-byte fluid ray/AABB cast driver.
@@ -529,22 +536,6 @@ int FUN_00e5cb60(float* m, int* outp, void* p, void* boxRaw, int dir,
       FUN_00e5cb60((float*)child, outp, p, boxRaw, dir, level, target + 1);
   }
   return 0;
-}
-
-// @ 0x00e5cd00
-bool FUN_00e5cd00(char* e) {
-  float x = *(float*)(e + 0x4c);
-  float y = *(float*)(e + 0x50);
-  float z = *(float*)(e + 0x54);
-  float r = (*(float*)(e + 0x58) * gK_13f94f4) * gK_1470f1c;
-  float d = 0.0f;
-  if (x < gBox_16b3c88) d = (x - gBox_16b3c88) * (x - gBox_16b3c88);
-  else if (x > gBox_16b3c94) d = (x - gBox_16b3c94) * (x - gBox_16b3c94);
-  if (y < gBox_16b3c8c) d += (y - gBox_16b3c8c) * (y - gBox_16b3c8c);
-  else if (y > gBox_16b3c98) d += (y - gBox_16b3c98) * (y - gBox_16b3c98);
-  if (z < gBox_16b3c90) d += (z - gBox_16b3c90) * (z - gBox_16b3c90);
-  else if (z > gBox_16b3c9c) d += (z - gBox_16b3c9c) * (z - gBox_16b3c9c);
-  return d > r * r;
 }
 
 struct CellPoint { float x, y, z; };

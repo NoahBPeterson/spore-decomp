@@ -3,6 +3,7 @@
 // (vector_map erase/operator[]/insert, rbtree find/emplace, intrusive-ptr push_back).
 // Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 
 // ---- globals ----
 extern "C" char  gspCellGame_16b3c04[];   // holds SP::cCellGame*
@@ -148,7 +149,7 @@ struct cCellGfx {
   char    pad16214[0x16258 - 0x16214];
   int     m16258;          // +0x16258
 
-  void    pushObj(void* p);            // 0x00e653a0
+  void    pushObj(struct cCellModel* object);            // 0x00e653a0
   void    doInsertObj(void* pos, void** val);  // 0x00423c40
 };
 
@@ -277,9 +278,9 @@ void sDeactivateGfx() {
   FUN_00e19010(FUN_00b3d3f0());
 
   Ref r1; r1.Init();
-  char* info = (char*)FUN_00e4ce40(&r1);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&r1));
   Ref r2; r2.Init();
-  int* list = (int*)FUN_00e823a0(*(int*)(info + 0x3c), &r2);
+  int* list = (int*)FUN_00e823a0(reinterpret_cast<int>(globals->effectMapEntry), &r2);
   int n = *list;
   for (int i = 0; i < n; ++i) {
     void** slot = (void**)(GG + 0x5c + i * 4);
@@ -485,26 +486,71 @@ void ObjVec::insertGrow(void* pos, void* val) {
 
 // ------------------------------------------------------------------
 // 0x00e653a0  cCellGfx::pushObj (intrusive ptr, refcount at +0x40)
-// @ 0x00e653a0
-void cCellGfx::pushObj(void* p) {
-  if (p) *(int*)((char*)p + 0x40) += 1;
-  void** endp = (void**)*(void**)((char*)this + 4);
-  if (endp < (void**)*(void**)((char*)this + 8)) {
-    *(void**)((char*)this + 4) = endp + 1;
-    if (endp) {
-      *endp = p;
-      if (p) *(int*)((char*)p + 0x40) += 1;
+// A model of the cell world, counted; the world that owns it destroys it with the last reference.
+struct cCellModel;
+struct cCellModelWorld {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+    virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+    virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c();
+    virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c();
+    virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c();
+    virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+    virtual void v060(); virtual void v064(); virtual void v068(); virtual void v06c();
+    virtual void v070(); virtual void v074(); virtual void v078(); virtual void v07c();
+    virtual void v080(); virtual void v084(); virtual void v088(); virtual void v08c();
+    virtual void v090(); virtual void v094(); virtual void v098(); virtual void v09c();
+    virtual void v0a0(); virtual void v0a4(); virtual void v0a8(); virtual void v0ac();
+    virtual void v0b0(); virtual void v0b4(); virtual void v0b8(); virtual void v0bc();
+    virtual void v0c0(); virtual void v0c4(); virtual void v0c8(); virtual void v0cc();
+    virtual void v0d0(); virtual void v0d4(); virtual void v0d8(); virtual void v0dc();
+    virtual void v0e0(); virtual void v0e4(); virtual void v0e8(); virtual void v0ec();
+    virtual void v0f0(); virtual void v0f4(); virtual void v0f8(); virtual void v0fc();
+    virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10c();
+    virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c();
+    virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12c();
+    virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c();
+    virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
+    virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
+    virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
+    virtual void DestroyModel(cCellModel* model, bool transient);   // +0x170
+};
+struct cCellModel {
+    cCellModelWorld* mpWorld;     // +0x00
+    unsigned mFlags;              // +0x04
+    char pad08[0x38];
+    int mRefCount;                // +0x40
+    void AddRef() { ++mRefCount; }
+    void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            mpWorld->DestroyModel(this, (mFlags >> 31) & 1);
     }
-  } else {
-    doInsertObj(endp, &p);
-  }
-  if (p) {
-    int n = *(int*)((char*)p + 0x40);
-    if (n > 1) { *(int*)((char*)p + 0x40) = n - 1; return; }
-    int x = *(int*)((char*)p + 4);
-    void* c = *(void**)p;
-    ((PFN_sb)VT(c)[0x170 / 4])(p, (unsigned)x >> 31);
-  }
+};
+struct cCellModelRef {
+    cCellModel* mpObject;
+    cCellModelRef(cCellModel* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    cCellModelRef(const cCellModelRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+    ~cCellModelRef() { if (mpObject) mpObject->Release(); }
+};
+struct cCellModelRefVector {
+    cCellModelRef* mpBegin;
+    cCellModelRef* mpEnd;
+    cCellModelRef* mpCapacity;
+    __declspec(noalias) void DoInsertValue(cCellModelRef* position, const cCellModelRef& value);   // 0x00423c40
+    void push_back(const cCellModelRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) cCellModelRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// @ 0x00e653a0
+void cCellGfx::pushObj(cCellModel* object) {
+    ((cCellModelRefVector*)this)->push_back(object);
 }
 
 // ------------------------------------------------------------------
@@ -514,7 +560,7 @@ void FUN_00e65410(int id, bool flag) {
   void* r = (void*)((void*(__thiscall*)(void*, int, int, int))VT(iface)[0xc / 4])(iface, id, 0, 0);
   if (!r) return;
   *(int*)((char*)r + 0x40) += 1;
-  ((cCellGfx*)GG)->pushObj(r);
+  ((cCellGfx*)GG)->pushObj((cCellModel*)r);
   if (flag) {
     void* q = *(void**)(GG + 0x54);
     ((void(__thiscall*)(void*, void*))VT(q)[0x58 / 4])(q, r);
@@ -576,46 +622,45 @@ int* FUN_00e655c0(unsigned key, int a) {
 }
 
 // generic 12-byte triple returned by value
-struct Key3 { int a, b, c; };
+struct Key3 {
+  int mInstance, mType, mGroup;
+  Key3() {}
+  // The body order (type, group, instance) is what gives retail's load order.
+  Key3(int instance, int type, int group) { mType = type; mGroup = group; mInstance = instance; }
+};
+struct LootEntry { int _0; int mKind; int _8; int mArg; int mInstance; char _14[0x14]; };   // 0x28
+struct LootList { char _0[0x14]; LootEntry* mpEntries; int mCount; };
+struct CellDef { char _0[0x10]; Key3 mKey; Key3 GetKey() const { return mKey; } };
+inline Key3 MakeKey(int instance, int type, int group) {
+  Key3 k;
+  k.mInstance = instance;
+  k.mType = type;
+  k.mGroup = group;
+  return k;
+}
+struct ScopedRef : Ref { ScopedRef() { Init(); } ~ScopedRef() { Release(); } };
 
-// ------------------------------------------------------------------
 // @ 0x00e65640
 //  SP::sGetCreatureKey
 Key3 FUN_00e65640(int a) {
-  Ref t1; t1.Init();
+  ScopedRef t1;
   int* p = (int*)FUN_00e823a0(a, &t1);
-  Ref t2; t2.Init();
-  char* li = (char*)FUN_00e823a0(*p, &t2);
-  Key3 r;
-  int n = *(int*)(li + 0x18);
-  char* e = *(char**)(li + 0x14);
-  bool found = false;
-  for (int i = 0; i < n && !found; ++i, e += 0x28) {
-    found = true;
-    int kind = *(int*)(e + 4);
-    if (kind == 3) {
-      r.a = *(int*)(e + 0x10);
-      r.b = 0x3d97a8e4;
-      r.c = *(int*)&k15a7d0c;
-    } else if (kind == 4) {
-      int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
-      r.a = q[0]; r.b = q[1]; r.c = q[2];
-    } else if (kind == 5) {
-      char* d = *(char**)(G + 0x5190);
-      r.a = *(int*)(d + 0x10);
-      r.b = *(int*)(d + 0x14);
-      r.c = *(int*)(d + 0x18);
-    } else {
-      found = false;
+  ScopedRef t2;
+  LootList* li = (LootList*)FUN_00e823a0(*p, &t2);
+  for (int i = 0; i < li->mCount; ++i) {
+    LootEntry& e = li->mpEntries[i];
+    if (e.mKind == 3) {
+      Key3 k(e.mInstance, 0x3d97a8e4, *(int*)&k15a7d0c);
+      return k;
     }
+    if (e.mKind == 4) {
+      Key3 k = *(Key3*)FUN_00e655c0(*p, e.mArg);
+      return k;
+    }
+    if (e.mKind == 5)
+      return (*(CellDef**)(G + 0x5190))->GetKey();
   }
-  if (!found) {
-    r.a = gKeyDefaultA;
-    r.b = gKeyDefaultB;
-    r.c = gKeyDefaultC;
-  }
-  t2.Release(); t1.Release();
-  return r;
+  return MakeKey(gKeyDefaultA, gKeyDefaultB, gKeyDefaultC);
 }
 
 // ------------------------------------------------------------------

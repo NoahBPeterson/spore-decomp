@@ -10,6 +10,7 @@
 #include <string.h>
 #include <float.h>
 #include <emmintrin.h>
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int         vp6_decode_frame(int, int, int, int, int); // 0xfd6bf0
@@ -60,7 +61,6 @@ struct DecodeOptions {
 };
 extern "C" StreamChunk* rw_Stream_GetChunk(void* stream);   // 0x011e6b50
 extern "C" void        rw_Chunk_Release(StreamChunk* c);    // 0x011e7c70
-extern "C" void        util_Copy16(u8*, u8*, int);          // 0x011ea910
 // rw::movie::VideoEncoder_Jpeg (retail member offsets; see SPMovie/videoencoder_jpeg.cpp).
 // Partial stream view through the embedded decoder handle; not a complete size claim.
 // ---- items of slice s00fcd210 end
@@ -120,7 +120,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
         int w60 = w + 0x60;
         opt->mStrideY = strideY;
         for (int i = 0; i < h; i++) {
-            util_Copy16(planeY, src, w);
+            RwMemcpy(planeY, src, w);
             planeY += strideY;
             src += w60;
         }
@@ -129,14 +129,14 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
         int strideC = w >> 1;
         opt->mStrideU = m_a10 >> 1;
         for (int i = 0; i < (h & 0xfffffffe); i++) {
-            util_Copy16(planeU, srcB, strideC);
+            RwMemcpy(planeU, srcB, strideC);
             planeU += opt->mStrideU;
             srcB += hh;
         }
         u8* srcC = (u8*)((h + 0x60) * w60 * 5 >> 2) + (hh * 3 + 3) * 8 + opt->mFrameIndex;
         opt->mStrideV = opt->mStrideU;
         for (int i = 0; i < (h & 0xfffffffe); i++) {
-            util_Copy16(planeV, srcC, strideC);
+            RwMemcpy(planeV, srcC, strideC);
             planeV += opt->mStrideV;
             srcC += hh;
         }
@@ -156,7 +156,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
         if (idx == 1) {
             if (h == (int)m_a10 && w == (int)m_a14) {
                 unsigned int n = ((m_a10 + 0x60) * (m_a14 + 0x60) * 3) >> 1;
-                util_Copy16(opt->mDstY, (u8*)opt->mFrameIndex, n);
+                RwMemcpy(opt->mDstY, (u8*)opt->mFrameIndex, n);
                 opt->mOut10 = n;
                 opt->mOut10 = (h * w * 3) >> 1;
             } else {
@@ -167,7 +167,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
                 int stride = m_a10 + 0x60;
                 u8* s = (u8*)opt->mFrameIndex;
                 for (int i = 0; i < h + 0x60; i++) {
-                    util_Copy16((u8*)dst, s, stride);
+                    RwMemcpy((u8*)dst, s, stride);
                     s += stride;
                     dst += m_a10 + 0x60;
                 }
@@ -175,13 +175,13 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
                 int sc = (w >> 1) + 0x30;
                 int dc = ((unsigned int)m_a10 >> 1) + 0x30;
                 for (int i = 0; i < ((h + 0x60) >> 1); i++) {
-                    util_Copy16(pY, t, sc);
+                    RwMemcpy(pY, t, sc);
                     pY += dc;
                     t += sc;
                 }
                 u8* t2 = (u8*)((((h + 0x60) * (w + 0x60) * 5) >> 2) + opt->mFrameIndex);
                 for (int i = 0; i < ((h + 0x60) >> 1); i++) {
-                    util_Copy16(pV, t2, sc);
+                    RwMemcpy(pV, t2, sc);
                     pV += dc;
                     t2 += sc;
                 }
@@ -204,7 +204,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
             int rows = h + 0x60;
             int i = 0;
             while (i < rows) {
-                util_Copy16((u8*)dstY, s, stride);
+                RwMemcpy((u8*)dstY, s, stride);
                 s += stride;
                 dstY += m_a10 + 0x60;
                 i++;
@@ -213,13 +213,13 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
             int sc = (w >> 1) + 0x30;
             int dc = ((unsigned int)m_a10 >> 1) + 0x30;
             for (int k = 0; k < (rows >> 1); k++) {
-                util_Copy16(pY, t, sc);
+                RwMemcpy(pY, t, sc);
                 pY += dc;
                 t += sc;
             }
             u8* t2 = (u8*)((((h + 0x60) * (w + 0x60) * 5) >> 2) + opt->mFrameIndex);
             for (int k = 0; k < (rows >> 1); k++) {
-                util_Copy16(pV, t2, sc);
+                RwMemcpy(pV, t2, sc);
                 pV += dc;
                 t2 += sc;
             }

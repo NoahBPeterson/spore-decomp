@@ -19,6 +19,8 @@
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/SPUILayoutHelpers.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void* FindRaw(void**, unsigned int*);  // 0x00a057f0
 };
@@ -26,7 +28,6 @@ void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // ---- items of slice s006bde30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint32;
@@ -562,7 +563,6 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
 typedef unsigned __int64 MapKey;
 struct Less {
     bool operator()(const MapKey& a, const MapKey& b) const { return a < b; }
@@ -576,7 +576,7 @@ struct Iterator {
     Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Iterator& operator++()
     {
-        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        mpNode = (ValueNode*)RBTreeIncrement((RBNode *)mpNode);
         return *this;
     }
 };

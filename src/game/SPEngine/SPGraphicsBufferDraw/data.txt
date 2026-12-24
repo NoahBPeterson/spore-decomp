@@ -2,3 +2,6 @@
 016f8afc gActiveIndexBuffer
 016f9138 gStream0Source
 016f9144 gStreamSourceCache
+016f65a0 g_vertexDescriptor
+0160772c g_defaultOffset_s006ddf80
+016077c4 g_activeOffset_s006ddf80

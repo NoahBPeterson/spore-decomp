@@ -29,8 +29,35 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(unsigned int const&);  // 0x00422380
+    void PushByte(unsigned int const&);  // 0x00422380
+};
+struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    bool IsEffectRunning() const;  // 0x00525a40
+};
+struct RawVec8 {  // defined in SPBake/_at_00450000.cpp
+    void dealloc();  // 0x0045daf0
+};
+namespace mig_s00425240 {
+struct ObjectVector {  // defined in SPGonzago/_at_00420000.cpp
+    void Free();  // 0x00425990
+};
+}
+struct UIntVecOut {  // defined in UTFSpore_Win32/instantiate.cpp
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    unsigned int mAlloc[2];
+    void push_back(const unsigned int&);  // 0x00454860
+};
+struct Allocator;
+struct ByteBuffer {  // defined in SPGonzago/SPSolarSystem.cpp
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCapacity;
+    unsigned int mAlloc[2];
+    ByteBuffer(unsigned int n, const Allocator* a);  // 0x00423be0
 };
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
@@ -62,14 +89,14 @@ template<typename T> __forceinline void SwapVals(T& a, T& b) { T t = a; a = b; b
 
 template<int N> __forceinline void ScratchSlots() { uint32_t p30[N]; }
 
-struct VectorAutoRef {
+struct PtrVec {
     cIVisualEffect** mpBegin;
     cIVisualEffect** mpEnd;
     cIVisualEffect** mpCapacity;
     uint32_t mAlloc[2];
-    VectorAutoRef() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    PtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     cIVisualEffect** end() { return mpEnd; }
-    ~VectorAutoRef();
+    ~PtrVec();
     void clear()
     {
         ScratchSlots<7>(); // Reserved inline frame before the vector receiver.
@@ -139,14 +166,9 @@ template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& valu
 
 struct EmptyAlloc { EmptyAlloc() {} };
 
-struct UIntVectorBase {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    uint32_t mAlloc[2];
+struct UIntVectorBase : UIntVecOut {
     UIntVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x004aa350
     UIntVectorBase(const EmptyAlloc& a);
-    ~UIntVectorBase();                                                      // 0x00425990
 };
 
 struct UIntVector : UIntVectorBase {
@@ -161,8 +183,8 @@ struct UIntVector : UIntVectorBase {
         ScratchSlots<7>();
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((mig_s00425240::ObjectVector*)this)->Free();
     }
-    void push_back(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
@@ -179,6 +201,7 @@ struct OrderVec : UIntVectorBase {
         ScratchSlots<3>();
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((mig_s00425240::ObjectVector*)this)->Free();
     }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -203,18 +226,9 @@ struct IdVector : IdVectorBase {
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
 
-struct ByteVectorBase {
-    uint8_t* mpBegin;
-    uint8_t* mpEnd;
-    uint8_t* mpCapacity;
-    uint32_t mAlloc[2];
-    ByteVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x00423be0
-    ByteVectorBase(const EmptyAlloc& a);
-};
-
-struct ByteVector : ByteVectorBase {
+struct ByteVector : ByteBuffer {
     ByteVector(const EmptyAlloc& a = EmptyAlloc());                           // 0x00540470
-    ByteVector(uint32_t n, const uint8_t& value, const EmptyAlloc& a = EmptyAlloc()) : ByteVectorBase(n, a)
+    ByteVector(uint32_t n, const uint8_t& value, const EmptyAlloc& a = EmptyAlloc()) : ByteBuffer(n, (const Allocator*)&a)
     {
         uninitialized_fill_n_ptr<uint8_t>(mpBegin, n, value);
         mpEnd = mpBegin + n;
@@ -330,7 +344,6 @@ struct NearbyVecBase {
     eastl::pair<unsigned int, float>* mpCapacity;
     uint32_t mAlloc[2];
     NearbyVecBase(const EmptyAlloc& a);                                     // 0x00540470
-    ~NearbyVecBase();                                                       // 0x0045daf0
 };
 
 struct NearbyVec : NearbyVecBase {
@@ -340,6 +353,7 @@ struct NearbyVec : NearbyVecBase {
         ScratchSlots<7>();
         for (eastl::pair<unsigned int, float>* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((RawVec8*)this)->dealloc();
     }
     void erase(eastl::pair<unsigned int, float>* first, eastl::pair<unsigned int, float>* last); // 0x00530c80
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -414,7 +428,7 @@ class cSPSkinPaintDistributeEffect : public cComponentBase {
     cSPSkinPaintDistributeDescription* mpDesc;                              // +0x0c
     void* mpWorld;                                                          // +0x10
     int mComponentId;                                                       // +0x14
-    VectorAutoRef mEffectsList;                                             // +0x18
+    PtrVec mEffectsList;                                             // +0x18
     bool mNeedsFirstTick;                                                   // +0x2c
 
     cSPSkinPaintDistributeEffect(void* desc, int componentId);              // @ 0x00531270
@@ -474,9 +488,9 @@ struct EPtr {
 // @ 0x00531470
 bool cSPSkinPaintDistributeEffect::IsRunning()
 {
-    cPaintSystem* pPaint;
+    cPaintSystemBusyView* pPaint;
     uint32_t i;
-    if (mNeedsFirstTick || (pPaint = GetPaintSystem(), pPaint->IsEffectRunning()))
+    if (mNeedsFirstTick || (pPaint = (cPaintSystemBusyView*)GetPaintSystem(), pPaint->IsEffectRunning()))
         return true;
     for (i = 0; i < mEffectsList.size(); ++i) {
         if ((*(EPtr*)mEffectsList.at(i))->IsRunning())
@@ -490,32 +504,32 @@ inline const float& VecComponent(const rw::math::fpu::Vector2Template<float, 0>&
     return (&v.x)[i];
 }
 
-struct Vec3T_AE {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vec3T_AE() {}
-    Vec3T_AE(const Vec3T_AE& v);                                            // 0x004098a0
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& v);                                            // 0x004098a0
     const float& operator[](int i) const { return (&x)[i]; }
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Mat33_AE {
-    Vec3T_AE xAxis, yAxis, zAxis;
+    Vec3_s00cb2770 xAxis, yAxis, zAxis;
 };
-struct cSPVec3_AE : Vec3T_AE {
+struct cSPVec3_AE : Vec3_s00cb2770 {
     cSPVec3_AE() {}
-    cSPVec3_AE(const cSPVec3_AE& v) : Vec3T_AE(v) {}
-    cSPVec3_AE(const Vec3T_AE& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVec3_AE(const cSPVec3_AE& v) : Vec3_s00cb2770(v) {}
+    cSPVec3_AE(const Vec3_s00cb2770& v) { x = v.x; y = v.y; z = v.z; }
     cSPVec3_AE(float px, float py, float pz) { x = px; y = py; z = pz; }
-    cSPVec3_AE& operator=(const Vec3T_AE& v);                               // 0x004098a0
+    cSPVec3_AE& operator=(const Vec3_s00cb2770& v);                               // 0x004098a0
 };
-Vec3T_AE operator+(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041dc10
-Vec3T_AE operator-(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041db10
-Vec3T_AE operator*(const Vec3T_AE& v, const float& f);                      // 0x0041dca0
-Vec3T_AE operator*(const float& f, const Vec3T_AE& v);                      // 0x0041de40
-Vec3T_AE operator/(const Vec3T_AE& v, const float& f);                      // 0x00453880
-extern "C" Vec3T_AE __cdecl Unchecked_idl0(const Vec3T_AE& v, const Mat33_AE& m); // 0x0041daf0
-cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3T_AE& b);                   // 0x0041ddb0
+Vec3_s00cb2770 operator+(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                   // 0x0041dc10
+Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                   // 0x0041db10
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& f);                      // 0x0041dca0
+Vec3_s00cb2770 operator*(const float& f, const Vec3_s00cb2770& v);                      // 0x0041de40
+Vec3_s00cb2770 operator/(const Vec3_s00cb2770& v, const float& f);                      // 0x00453880
+extern "C" Vec3_s00cb2770 __cdecl Unchecked_idl0(const Vec3_s00cb2770& v, const Mat33_AE& m); // 0x0041daf0
+cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3_s00cb2770& b);                   // 0x0041ddb0
 extern "C" cSPVec3_AE& __cdecl ScaleInPlace(cSPVec3_AE& a, const float& f); // 0x0041dba0
-__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = Unchecked_idl0((const Vec3T_AE&)a, m); return a; }
+__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = Unchecked_idl0((const Vec3_s00cb2770&)a, m); return a; }
 extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x00532f80
 cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
 cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
@@ -571,13 +585,13 @@ inline const float& VecComponent(const rw::math::fpu::Vector3Template<float, 0>&
 {
     return (&v.x)[i];
 }
-__forceinline float VecComponentF3_AE(const Vec3T_AE& v, int i)
+__forceinline float VecComponentF3_AE(const Vec3_s00cb2770& v, int i)
 {
     return (const float&)(&v.x)[i];
 }
 __forceinline float ToFloat_AE(const float& x) { return x; }
 __forceinline float ToFloatVal_AE(float x) { return x; }
-__forceinline float VecComponentF_AE(const Vec3T_AE& v, int i)
+__forceinline float VecComponentF_AE(const Vec3_s00cb2770& v, int i)
 {
     return (&v.x)[i];
 }
@@ -770,7 +784,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             if (mpDesc->mParticleSelectIndependent) {
                 for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
                     if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
-                        ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
+                        ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
                 }
             } else {
                 int chosen = -1;
@@ -781,10 +795,10 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         chosen = n26;
                 }
                 if (chosen != -1)
-                    ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
+                    ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
             }
         } else if (mpDesc->mParticleDescId != -1) {
-            ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleDescId)));
+            ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleDescId)));
         }
 
         ScratchSlots<4>();
@@ -954,7 +968,7 @@ void Fill_s005334d0(void* first, void* last, void* value)
 }
 
 typedef EA::AutoRefCount<cIVisualEffect> EffectRef_s00533500;
-EffectRef_s00533500* CopyEffects_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result); // 0x0042f530
+extern "C" EffectRef_s00533500* CopyPtrs_0042f530(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result); // 0x0042f530
 inline void DoDestroyValues_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last)
 {
     for (; first < last; ++first)
@@ -964,11 +978,11 @@ inline EffectRef_s00533500* Copy_s00533500(EffectRef_s00533500* first, EffectRef
 {
     const bool t38 = false, n12 = false, n21 = false;
     ScratchSlots<2>();
-    return CopyEffects_s00533500(first, last, result);
+    return CopyPtrs_0042f530(first, last, result);
 }
 
 // @ 0x00533500
-cIVisualEffect** VectorAutoRef::erase(cIVisualEffect** first, cIVisualEffect** last)
+cIVisualEffect** PtrVec::erase(cIVisualEffect** first, cIVisualEffect** last)
 {
     cIVisualEffect** position = (cIVisualEffect**)Copy_s00533500(
         (EffectRef_s00533500*)last, (EffectRef_s00533500*)mpEnd, (EffectRef_s00533500*)first);
@@ -981,8 +995,7 @@ cIVisualEffect** VectorAutoRef::erase(cIVisualEffect** first, cIVisualEffect** l
 // These stand-ins are local to this object file; the canonical eastl headers in the
 // includes above have different names, so no header class is redefined here.
 typedef int ptrdiff_t;
-struct Pair8 { uint32_t a, b; };
-Pair8* LowerBoundPair(Pair8*, Pair8*, const Pair8*);   // @ 0x5701b0
+KeyPair* LowerBoundPair(KeyPair*, KeyPair*, const KeyPair*);   // @ 0x5701b0
 namespace eastl {
 template<typename T1, typename T2> struct pair_s0053_2f80 {
     T1 first;
@@ -1025,8 +1038,8 @@ namespace eastl {
 template<typename It, typename T, typename Compare>
 It lower_bound_s005335b0(It first, It last, const T& value, Compare compare)
 {
-    typedef Pair8* P8Ptr;
-    typedef const Pair8* CP8Ptr;
+    typedef KeyPair* P8Ptr;
+    typedef const KeyPair* CP8Ptr;
     typedef It Iter;
     return Iter(LowerBoundPair(P8Ptr(first), P8Ptr(last), CP8Ptr(&value)));
 }

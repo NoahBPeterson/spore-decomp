@@ -2,19 +2,14 @@
 #include "types.h"
 #include "rw/audio/core/Collection.h"
 #include <xmmintrin.h>
+#include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw {
 namespace audio {
 namespace core {
-struct System {  // defined in cmn/system.cpp
-    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
-}; } } }
+ } } }
 
-class System
-{
-public:
-	void  Free(void* p, int flags);                                  // 0x0112c850
-};
 
 // @ 0x01133a80  
 
@@ -27,7 +22,6 @@ public:
 // @ 0x01133c30  
 
 // @ 0x01133c90  shrink: release fully-used blocks
-extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
 bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
 {
 	typedef rw::audio::core::Collection::ItemNode ItemNode;
@@ -126,7 +120,7 @@ bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
 			c->mNodeBlocks.entries--;
 		}
 		c->mCapacity -= blk->size;
-		((System*)g_sys)->Free(blk, 0);
+		((rw::audio::core::System*)((void*)rw::audio::core::gSystem))->Free(blk, 0);
 		r = 1;
 	}
 	return r;
@@ -189,7 +183,7 @@ void rw::audio::core::Collection::Clear()
 // @ 0x01133f40  destructor-like: notify, free storage, free self
 
 // @ 0x01133f80  allocate a 0x10-byte object owned by sys
-extern "C" void* __cdecl FUN_01133f80_01133f80(System* sys) throw(...)
+extern "C" void* __cdecl FUN_01133f80_01133f80(rw::audio::core::System* sys) throw(...)
 {
 	void* p = ((rw::audio::core::System*)sys)->Alloc(0x10, 0, 0x10, 0);
 	void*& obj = p;
@@ -198,14 +192,14 @@ extern "C" void* __cdecl FUN_01133f80_01133f80(System* sys) throw(...)
 		*(int*)((char*)obj + 0) = 0;
 		*(int*)((char*)obj + 4) = 0;
 		*(int*)((char*)obj + 8) = 0;
-		*(System**)((char*)obj + 0xc) = sys;
+		*(rw::audio::core::System**)((char*)obj + 0xc) = sys;
 		return obj;
 	}
 	return 0;
 }
 
 // @ 0x01133fc0  (source in src/game/cmn/decoderregistry.cpp) rw::audio::core::DecoderRegistry::DecoderFactory
-void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4);
+void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core::System* param_4);
 
 // @ 0x011341c0  
 
@@ -231,11 +225,11 @@ struct BitReader {
     uint8_t  pad24[8];
     uint32_t mBits;
     int      mCnt;
-    uint32_t ReadBits(int n);
+    uint32_t GetBitsB(int n);
 };
 
 // @ 0x01134a60
-uint32_t BitReader::ReadBits(int n)
+uint32_t BitReader::GetBitsB(int n)
 {
     while (mCnt < n) {
         uint8_t b = *mRead;

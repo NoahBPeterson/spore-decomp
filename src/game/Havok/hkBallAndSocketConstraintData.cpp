@@ -91,8 +91,8 @@ class hkConstraintQueryIn_s0109_8e50
     hkInt32 m_source;                       // +0x44
 };
 void hkBeginConstraints(const hkConstraintQueryIn_s0109_8e50& in, void* out, int a, int b);   // 0x010aa080
-void hkAddConstraint(const hkVector4& pivotA, const hkVector4& pivotB,
-                     const hkConstraintQueryIn_s0109_8e50& in, void* out);                    // 0x010ab2d0
+extern "C" void hk3dLinearConstraintBuildJacobian(const hkVector4& pivotA, const hkVector4& pivotB,
+                                                  const hkConstraintQueryIn_s0109_8e50* in, void* out);   // 0x010ab2d0
 class hkBallAndSocketConstraintData
 {
 public:
@@ -146,5 +146,5 @@ void hkBallAndSocketConstraintData::buildJacobian(const hkConstraintQueryIn_s010
     pivotBWorld.w = 0.0f;
 
     hkBeginConstraints(in, out, in.m_source, 8);
-    hkAddConstraint(pivotAWorld, pivotBWorld, in, out);
+    hk3dLinearConstraintBuildJacobian(pivotAWorld, pivotBWorld, &in, out);
 }

@@ -30,6 +30,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerializationService.h"
 #include "EA/XML/TokenIOContext.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "eastl/fixed_vector.h"
 #include <intrin.h>
 #include <new>
@@ -37,6 +38,12 @@
 #include <string.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
+namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int, float); }; } }
+extern wchar_t gEmptyString16[];
+bool SetCachingType(int, void *);
+void UpdateMouseFocus(int);
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 struct Node00810df0;
 struct Tree00810df0 {  // defined in Spui/MoreSmallFunctions.cpp
     void Erase(Node00810df0*);  // 0x00810df0
@@ -87,11 +94,10 @@ typedef int           i32;
 // External retail globals and callees (addresses in comments).
 u8 g_bUsePackedLayouts = 0;                                         // 0x0164cf58
 cSPUILayoutManager * g_spLayoutManager = 0;                          // 0x0164cf5c
-extern "C" char g_allocName_13f6b3c;                                      // 0x013f6b3c
+extern "C" const char kAllocNameUI[];
 extern char vtbl_cConnectionDialog;
 extern char vtbl_cSPUILayoutObjectCollection;                          // 0x014181d8
 extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x014181c0
-extern char vtbl_SimSummarizer;
 extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
 extern char vtbl_EditorResource;
 extern "C" char vtbl_UI_BehaviorMessage;  // 0x013eb90c
@@ -101,14 +107,12 @@ extern char vtbl_Editor_cPropertyList;
 extern char vtbl_PropBaseA22;                                          // 0x013ebcdc
 extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
 extern char vtbl_cSPUILayoutManager_RefCount;                          // 0x014182a0
-extern char vtbl_SimCreatureAbility;
-extern char vtbl_SkinnerPaintSystem;
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* g_13eb394[];
 extern char vtbl_UI_cConnectionDialog;
-extern char vtbl_SimContentValidationSummarizer;
+extern "C" char g_13ec458[];
 
-extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
-extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern "C" void __cdecl FUN_00962be0() throw(...);                           // 0x00962be0
 extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);          // 0x005c1dc0
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
@@ -122,9 +126,8 @@ struct TokenNode;
 bool __cdecl ReadTokenList(::EA::IO::IStream *, TokenNode **, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902d40
 bool __cdecl WriteTokenList(::EA::IO::IStream *, TokenNode *, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902fc0
 } }
-extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
-extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
+namespace EA { namespace ArgScript { void Output(cIParser *parser, char const *fmt, ...); } }   // 0x00841000
 
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -354,7 +357,6 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 };
 
 struct LayoutManagerOps : public cSPUILayoutManager {
-    void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -558,7 +560,7 @@ void *__thiscall LayoutCollectionHelper::ConstructCollection()
     __assume(this != 0);
     volatile LayoutCollectionVptrs *vptrs = reinterpret_cast<volatile LayoutCollectionVptrs *>(this);
     SerCollectionOps *ser = static_cast<SerCollectionOps *>(static_cast<SerCollection *>(this));
-    vptrs->vtblPrimary = &vtbl_SimSummarizer;
+    vptrs->vtblPrimary = &g_13ec458;
     mRefCount = 0;
     ser->ConstructSer();
     vptrs->vtblPrimary = &vtbl_cSPUILayoutObjectCollection;
@@ -677,7 +679,7 @@ bool cSPUILayoutObjectCollection::SetVisibility(bool vis)
                 }
             } while (p != mObjects.mpEnd);
         }
-        SPUIHelpers_UpdateMouseFocus(1);
+        UpdateMouseFocus(1);
         mbVisible = vis;
         return true;
     }
@@ -754,7 +756,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
 CollTreeNode *__thiscall EastlNodeBuilder::alloc(CollEntry *entry)
 {
     CollTreeNode *node = static_cast<CollTreeNode *>(
-        operator new[](sizeof(CollTreeNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](sizeof(CollTreeNode), &(*(char*)&kAllocNameUI), 0, 0, kEastlAllocFile, 0xd1));
     CollEntry *dst = &node->mEntry;
     if (dst) {
         cSPUILayoutObjectCollection *coll = entry->mpCollection;
@@ -796,7 +798,7 @@ void *__thiscall LayoutCollectionHelper::ScalarDestroyCollection(u8 flag)
     if (c)
         c->Release();
     ser->DestroySer();
-    vp->vtblPrimary = &vtbl_SimSummarizer;
+    vp->vtblPrimary = &g_13ec458;
     if (flag & 1)
         operator delete[](this);
     return this;
@@ -881,7 +883,7 @@ struct ResourceKey_008107d0 {
     ResourceKey_008107d0(unsigned int instance, unsigned int type, unsigned int group) : mnInstance(instance), mnType(type), mnGroup(group) {}
 };
 struct ResourceBase_008107d0 {
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     virtual int Release();
     AtomicInt_008107d0 mnRefCount;   // +0x04
     ResourceKey_008107d0 mKey;   // +0x08
@@ -932,7 +934,6 @@ bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, 
 
 struct TokenIOContextOps {
     TokenIOContextOps *__thiscall Construct(void *alloc); // 0x009030b0
-    void __thiscall Destroy();                           // 0x00903120
 };
 
 struct LayoutSharedPtr {
@@ -983,7 +984,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
     Token **pTokenList = &res->mpTokenList;
     *pTokenList = 0;
     if (oldCtx) {
-        reinterpret_cast<TokenIOContextOps *>(oldCtx)->Destroy();
+        oldCtx->~TokenIOContext();
         operator delete[](oldCtx);
         res->mpTokenIOContext = 0;
     }
@@ -993,14 +994,14 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
             stream->AddRef();
         u32 size = stream->GetSize();
         LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
-            ZoneNew(sizeof(LayoutSharedPtr), &g_allocName_13f6b3c, 0, 0, 0, 0));
+            EA::Allocator::ZoneObject::operator new(sizeof(LayoutSharedPtr), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
         LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
         u32 got = stream->Read(ref->mpData, size);
         if (got == size) {
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
-                operator new[](sizeof(MemoryStream), &g_allocName_13f6b3c, 0, 0, 0, 0));
+                operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
             MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
             reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->Assign(ms);
             ret = true;
@@ -1046,7 +1047,7 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
     else
         created = 0;
     WorldRBNode *n = static_cast<WorldRBNode *>(
-        operator new[](sizeof(WorldRBNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](sizeof(WorldRBNode), &(*(char*)&kAllocNameUI), 0, 0, kEastlAllocFile, 0xd1));
     if (n->mPayload) {
         n->mPayload[0] = key[0];
         n->mPayload[1] = key[1];
@@ -1069,7 +1070,7 @@ struct AtomicInt_00810d30 {
     AtomicInt_00810d30(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_00810d30 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_00810d30 mnRefCount;   // +0x04
@@ -1116,13 +1117,12 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
     return true;
 }
 
-extern void *__cdecl MemMoveRet(void *, const void *, u32); // 0x011e0744
 
 static inline RefCountedObj **CopyPtrRange(RefCountedObj **first, RefCountedObj **last, RefCountedObj **dst)
 {
     i32 bytes = reinterpret_cast<u8 *>(last) - reinterpret_cast<u8 *>(first);
     return static_cast<RefCountedObj **>(
-        MemMoveRet(dst, first, static_cast<u32>(bytes))) + (bytes >> 2);
+        memcpy(dst, first, static_cast<u32>(bytes))) + (bytes >> 2);
 }
 
 // @ 0x00810e30
@@ -1154,7 +1154,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
     u32 n = static_cast<u32>(mEnd - mBegin);
     u32 newCap = (n > 0) ? (n * 2) : 1;
     RefCountedObj **nb = newCap ? static_cast<RefCountedObj **>(
-        operator new[](newCap * sizeof(RefCountedObj *), &g_allocName_13f6b3c, 0, 0,
+        operator new[](newCap * sizeof(RefCountedObj *), &(*(char*)&kAllocNameUI), 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1)) : 0;
     RefCountedObj **__restrict np = CopyPtrRange(mBegin, pos, nb);
@@ -1174,7 +1174,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
 }
 
 // @ 0x00810fd0
-void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
+cSPUILayoutObjectCollection *cSPUILayoutManager::OpenLayout(const Key &key)
 {
     LayoutCollectionHelper *obj = static_cast<LayoutCollectionHelper *>(
         operator new[](sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
@@ -1252,8 +1252,13 @@ struct WindowMgrSlots {
     virtual IWindow *GetMainWindow();                                  // slot 1 (+0x04)
 };
 namespace EA { namespace UTFWin { IWindowMgr *GetManager(); } }        // 0x00957f30
+struct UIWindowInterface;
+UIWindowInterface *CreateDefaultWindow(UIWindowInterface *parent);    // 0x00806370
 namespace SPUIHelpers {
-IWindow *CreateNewWindow(IWindow *parent);                             // 0x00806370
+inline IWindow *CreateNewWindow(IWindow *parent)
+{
+    return reinterpret_cast<IWindow *>(::CreateDefaultWindow(reinterpret_cast<UIWindowInterface *>(parent)));
+}
 float GetElapsedSeconds();                                             // 0x00805080
 }
 
@@ -1522,7 +1527,7 @@ bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *pLayoutObjects
                 if (window)
                     window->SetFlag(1, false);
             }
-            SPUIHelpers_UpdateMouseFocus(1);
+            UpdateMouseFocus(1);
         }
         LayoutMessage message(kLayoutEventID_Activate);
         message.mData[0] = 0;
@@ -1655,10 +1660,9 @@ void cSPUILayoutObjectCollection::OnLoad()
     }
 }
 
-extern "C" wchar_t g_1667bac[];                                        // the shared empty string
 
 struct LayoutName : eastl::basic_string<wchar_t> {
-    LayoutName() { mpBegin = g_1667bac; mpEnd = g_1667bac; mpCapacity = g_1667bac + 1; }
+    LayoutName() { mpBegin = ((wchar_t*)gEmptyString16); mpEnd = ((wchar_t*)gEmptyString16); mpCapacity = ((wchar_t*)gEmptyString16) + 1; }
     ~LayoutName();                                                     // 0x00933960
 };
 
@@ -1690,7 +1694,7 @@ struct ResourceManagerNames {
     virtual void Slot28(); virtual void Slot29(); virtual void Slot30();
     virtual void GetNameFromKey(const Key &key, eastl::basic_string<wchar_t> &name);
 };
-namespace SP { bool SetCachingType(int type, void *resource); }        // 0x006ac040
+namespace SP {  }        // 0x006ac040
 
 static inline unsigned int ReadLayout(SerializationService *service, EA::IO::IStream *stream, const wchar_t *name,
                                       SerCollection *collection, const unsigned int &flags)
@@ -1712,13 +1716,13 @@ bool cSPUILayoutObjectCollection::Reload()
         layout_res_key.mType = cSPUILayoutResource::kResourceType;
         EA::AutoRefCount<Resource> layout_res;
         if (manager->GetResource(layout_res_key, &layout_res.mpObject, 0, 0, 0, 0)) {
-            SP::SetCachingType(6, layout_res.mpObject);
+            SetCachingType(6, layout_res.mpObject);
             cSPUILayoutResource *spui_layout_res = static_cast<cSPUILayoutResource *>(layout_res.mpObject);
             if (spui_layout_res) {
                 if (spui_layout_res->mpTokenList) {
                     char stream_buffer[64];
                     LayoutMemoryStream memory_stream(stream_buffer, sizeof(stream_buffer), true, false, 0, "UTF/MemoryStream");
-                    memory_stream.SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
+                    ((EA::IO::MemoryStreamOps*)&memory_stream)->SetResize(MemoryStream::kOptionResizeEnabled, 1.0f);
                     memory_stream.AddRef();
                     EA::XML::WriteTokenList(&memory_stream, reinterpret_cast<EA::XML::TokenNode *>(spui_layout_res->mpTokenList),
                         2, spui_layout_res->mpTokenIOContext);
@@ -1758,7 +1762,7 @@ bool cSPUILayoutObjectCollection::Reload()
 LayoutManagerStorage *__thiscall LayoutManagerStorage::Construct()
 {
     volatile LayoutManagerStorage *vs = this;
-    vtbl1 = &vtbl_SimCreatureAbility;
+    vtbl1 = &(*(char*)&kRefCountBaseVtbl);
     _ReadWriteBarrier();
     mRefCount = 0;
     vtbl0 = &vtbl_cSPUILayoutManager_IHandlerRC;
@@ -1797,8 +1801,8 @@ LayoutManagerStorage *__thiscall LayoutManagerStorage::ScalarDtor(u8 flag)
     // mObjectCollections (+0x28) is torn down first, then mWorlds (+0x0c)
     self->mObjectCollections.~CollMapStorage();
     self->mWorlds.~WorldMapStorage();
-    self->vtbl1 = &vtbl_SimCreatureAbility;
-    self->vtbl0 = &vtbl_SkinnerPaintSystem;
+    self->vtbl1 = &(*(char*)&kRefCountBaseVtbl);
+    self->vtbl0 = &g_13eb394;
     if (flag & 1)
         operator delete[](self);
     return self;
@@ -1815,7 +1819,7 @@ void __thiscall LayoutHelper::DestroyLayout()
     c = mpObjectCollection.mpObject;
     if (c)
         c->Release();
-    vp->vtbl = &vtbl_SimContentValidationSummarizer;
+    vp->vtbl = &g_13ec458;
 }
 
 // cSPUILayout's virtual destructor body (0x00811fe0) is the real LayoutHelper::DestroyLayout;
@@ -1859,7 +1863,7 @@ void *__thiscall LayoutHelper::ScalarDestroyLayout(u8 flag)
     c = mpObjectCollection.mpObject;
     if (c)
         c->Release();
-    vp->vtbl = &vtbl_SimContentValidationSummarizer;
+    vp->vtbl = &g_13ec458;
     if (flag & 1)
         operator delete[](this);
     return this;
@@ -1895,7 +1899,7 @@ bool cSPUILayout::Init(const Key &key, bool b, unsigned int c)
 bool cSPUILayout::Init(const wchar_t *name, int group, bool b, unsigned int c)
 {
     Key k;
-    SPKeyFromName(&k, name, 0x0510a95b, group);
+    SPKeyFromNameW(&k, name, 0x0510a95b, group);
     return Init(k, b, c);
 }
 
@@ -1990,9 +1994,9 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
 
 namespace EA { namespace ArgScript {
 class cCommandBase_s00812990 { public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+    virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+    virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0; virtual void v11() = 0;
     virtual ~cCommandBase_s00812990();
     char *mParser;      // +4
     int   mRefCount;    // +8
@@ -2027,7 +2031,6 @@ cSPUILayoutCheat_s00812990::cSPUILayoutCheat_s00812990()
     *(int *)((char *)this + 0x24) = 0;
 }
 
-extern char gEmptyString8[2];                                           // 0x01667bac
 
 static inline char *CopyCharacters(const char *begin, const char *end, char *destination)
 {
@@ -2059,10 +2062,10 @@ struct LayoutString : eastl::string8 {
     void AllocateSelf(u32 size)
     {
         if (size > 1) {
-            mpBegin = static_cast<char *>(operator new[](size, &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+            mpBegin = static_cast<char *>(operator new[](size, &(*(char*)&kAllocNameUI), 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + size;
         } else {
-            mpBegin = gEmptyString8;
+            mpBegin = ((char*)gEmptyString16);
             mpCapacity = mpBegin + 1;
         }
     }
@@ -2166,10 +2169,10 @@ void cSPUILayoutCheat::Execute(cArguments *args)
         if (va) {
             RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
             if (lit.mpNode != Layouts(this).end().mpNode) {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
                 return;
             }
-            cSPUILayout *layout = new (operator new[](sizeof(cSPUILayout), &g_allocName_13f6b3c, 0, 0, 0, 0)) cSPUILayout;
+            cSPUILayout *layout = new (operator new[](sizeof(cSPUILayout), &(*(char*)&kAllocNameUI), 0, 0, 0, 0)) cSPUILayout;
             if (layout->Init(EA::ConvertToString16(va[0], -1).c_str(), 0x40464100, true, 0x5b598fa)) {
                 Layouts(this).insert(LayoutMapValue(LayoutString(va[0]), layout));
                 if (numArgs > 2) {
@@ -2186,13 +2189,13 @@ void cSPUILayoutCheat::Execute(cArguments *args)
                     }
                 }
             } else {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
                 delete layout;
             }
         } else if ((va = args->OptionArguments("unload", 1)) != 0) {
             RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
             if (lit.mpNode == Layouts(this).end().mpNode) {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
                 return;
             }
             lit.mpNode->mpLayout->Shutdown(true);
@@ -2202,15 +2205,15 @@ void cSPUILayoutCheat::Execute(cArguments *args)
             SP::ResourceManager();
         }
     } else {
-        EA_ArgScript_Output(mParser, "List of loaded UI layouts:\n");
+        EA::ArgScript::Output(mParser, "List of loaded UI layouts:\n");
         if (Layouts(this).count != 0) {
             for (RBTreeIter1 it = Layouts(this).begin(); it.mpNode != Layouts(this).end().mpNode;) {
                 StringMapNode *node = it.mpNode;
                 it.mpNode = reinterpret_cast<StringMapNode *>(RBTreeIncrement(reinterpret_cast<RBNode *>(node)));
-                EA_ArgScript_Output(mParser, "\t Layout @ %p\n", node->mpLayout);
+                EA::ArgScript::Output(mParser, "\t Layout @ %p\n", node->mpLayout);
             }
         } else {
-            EA_ArgScript_Output(mParser, "\tNone found.\n");
+            EA::ArgScript::Output(mParser, "\tNone found.\n");
         }
     }
 }
@@ -2225,3 +2228,6 @@ void __thiscall WorldMapStorage::DoNukeSubtree(eastl::rbtree_node_base *node)
         node = next;
     }
 }
+
+// Globals this file owns
+const float kLayoutShutdownTime = 5.0f;   // 0x014181a4

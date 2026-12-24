@@ -8,12 +8,12 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Reset@IMECompositionStringDataEx_s0084_af40@@QAEPAU1@XZ  0084b1a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??1IMEServer@@UAE@XZ  0084abd0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??0IMECompositionStringDataEx@@QAE@XZ  0084a700  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAIME.cpp  ??0WString@@QAE@I_WPBX@Z  0084a780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAIME.cpp  ??0WString@@QAE@ABU0@@Z  0084a7e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitializedCopyWStrings@@YAPAUWString@@PBU1@0PAU1@@Z  0084a9a0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ??0WString_s00849f70@@QAE@I_WPBX@Z  0084a780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ??0WString_s00849f70@@QAE@ABU0@@Z  0084a7e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitializedCopyWStrings@@YAPAUWString_s00849f70@@PBU1@0PAU1@@Z  0084a9a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Reset@IMECompositionStringDataEx@@QAEXXZ  0084ac50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitCopyStrings_0084a830@@YA?AU?$WStrIter_0084a830@UWStrV_0084a830@@@@U?$WStrIter_0084a830@$$CBUWStrV_0084a830@@@@0U1@@Z  0084a830  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAIME.cpp  ?ConstructWStringsN@@YAXPAUWString@@IPBU1@@Z  0084a8f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?ConstructWStringsN@@YAXPAUWString_s00849f70@@IPBU1@@Z  0084a8f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Destroy@IMEServerWin32@@QAEPAXI@Z  0084acf0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  @FUN_0084b260@12  0084b260  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetIMECandidateListData@IMEServerWin32_s0084_af40@@QAEXPAXIII@Z  0084b390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

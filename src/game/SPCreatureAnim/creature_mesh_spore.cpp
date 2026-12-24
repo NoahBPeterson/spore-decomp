@@ -9,6 +9,20 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
+struct cIModelWorld;
+struct cMWModel;
+cMWModel * CloneMeshInstance(cMWModel *, cIModelWorld *, unsigned int *);
+struct body_mesh_data;
+body_mesh_data * CopyRangeOut(body_mesh_data *, body_mesh_data *, body_mesh_data *);
+int GetSetting1();
+struct body_mesh_data;
+body_mesh_data * UcopyRange(body_mesh_data *, body_mesh_data *, body_mesh_data *);
+struct ResKey;
+ResKey * InvalidEditorModelKey(ResKey *, unsigned int);
+struct UcopyOutIter;
+struct UcopyOutResult;
+struct body_mesh_data;
+UcopyOutResult UcopyOut(UcopyOutIter, UcopyOutIter, body_mesh_data *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 
@@ -307,9 +321,7 @@ struct creature_mesh_instance_data {
 bone*  CopyBoneRange(const void* first, const void* last, void* dst);            // 0x009c5c80
 void*  FillBoneRange(void* dst, uint32_t n, const void* src);                    // 0x009c6830
 void   MoveBoneRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c64c0
-void   MoveMeshRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c6500
 void            FillMeshRange(void* dst, uint32_t n, const void* src, const void* a4); // 0x009c6560
-body_mesh_data* CopyMeshRange(const void* first, const void* last, void* dst);         // 0x009c65b0
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
@@ -323,11 +335,7 @@ void   GetBonePos(void* self, float* out, int, int);                            
 // The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
 // up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
 #define g_upVector ((float*)0x0166c350)
-cMWModel* ModelIdToGroup(void* key, cIModelWorld* world, void* out);             // 0x009c66a0
-void*  ElemInitCopyB(void* first, void* last, void* dst);                        // 0x009c6860
 void   ElemDestroy(uint32_t* first, uint32_t* last);                             // 0x009c67e0
-void*  InvalidEditorModelKey(ResKey* key, uint32_t flags);                       // 0x0068c700
-cIModelWorld* EngineGetManager();                                                // 0x00401010
 
 static inline void ApplyDeform(cIModelWorld* w, cMWModel* m, uint32_t id, const Deform* d, int sub)
 {
@@ -899,14 +907,14 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
             uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
             body_mesh_data* oldEnd = mpEnd;
             if (n < tail) {
-                ((MoveOutFn)MoveMeshRangeOut)(oldEnd - n, oldEnd, oldEnd, FalseTag());
+                ((MoveOutFn)UcopyOut)(oldEnd - n, oldEnd, oldEnd, FalseTag());
                 mpEnd += n;
                 CopyRangeBackward(pos, oldEnd - n, oldEnd);
                 FillRange(pos, pos + n, reinterpret_cast<const body_mesh_data*>(&local));
             } else {
                 ((FillMeshFn)FillMeshRange)(oldEnd, n - tail, reinterpret_cast<const body_mesh_data*>(&local), FalseTag());
                 mpEnd += (n - tail);
-                ((MoveOutFn)MoveMeshRangeOut)(pos, oldEnd, mpEnd, FalseTag());
+                ((MoveOutFn)UcopyOut)(pos, oldEnd, mpEnd, FalseTag());
                 mpEnd += tail;
                 FillRange(pos, oldEnd, reinterpret_cast<const body_mesh_data*>(&local));
             }
@@ -921,12 +929,12 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
                      0xd1))
             : 0;
         body_mesh_data* pOldBegin = mpBegin;
-        body_mesh_data* pNewEnd = CopyMeshRange(pOldBegin, pos, buf);
+        body_mesh_data* pNewEnd = UcopyRange(pOldBegin, pos, buf);
         DestroyRange(pOldBegin, pos, buf);
         ((FillMeshFn)FillMeshRange)(pNewEnd, n, src, FalseTag());
         body_mesh_data* pTail = pNewEnd + n;
         body_mesh_data* pOldEnd = mpEnd;
-        body_mesh_data* pRes = CopyMeshRange(pos, pOldEnd, pTail);
+        body_mesh_data* pRes = UcopyRange(pos, pOldEnd, pTail);
         DestroyRange(pos, pOldEnd, pTail);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
             operator delete[](mpBegin);
@@ -1177,7 +1185,7 @@ int creature_mesh_instance_data::Clear()
     int t1011 = t1003 + 40;
     int t1009 = *(int*)t1011;
     int t1010 = *(int*)(t1011 + 4);
-    int t1012 = (int)ElemInitCopyB((void*)t1010, (void*)t1010, (void*)t1009);
+    int t1012 = (int)CopyRangeOut((body_mesh_data *)((void*)t1010), (body_mesh_data *)((void*)t1010), (body_mesh_data *)((void*)t1009));
     int t1015 = *(int*)(t1011 + 4);
     int t1016 = t1011;
     ((BodyMeshRelease_s009c7ff0*)t1016)->FUN_009c67e0((unsigned int)t1012, (unsigned int)t1015);
@@ -1208,7 +1216,7 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     ResKey local = *key;
     if ((local.c & 0xff0000) == 0x620000)
         InvalidEditorModelKey(&local, 0);
-    cIModelWorld* mgr = EngineGetManager();
+    cIModelWorld* mgr = (cIModelWorld *)GetSetting1();
     struct ResDesc { unsigned long a; unsigned short b, c; } desc;
     desc.b = 0;
     desc.c = 4;
@@ -1283,7 +1291,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
     }
     cIModelWorld* mw = world;
     void* mid = data->modelId;
-    mesh_lo.Assign(ModelIdToGroup(mid, mw, &mesh_lo.mCount));
+    mesh_lo.Assign(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount));
     unsigned* fl = &mesh_lo.mObj->flags;
     if (data->eyeLookat)
         *fl |= 0x1000;
@@ -1309,7 +1317,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
                 bmd->local_origin[2] = sum.z;
                 cIModelWorld* mw2 = world;
                 void* pmid = data->partModelIds[bi];
-                cMWModel* mi = ModelIdToGroup(pmid, mw2, &bmd->modcount);
+                cMWModel* mi = CloneMeshInstance((cMWModel *)pmid, mw2, &bmd->modcount);
                 cMWModel* old = bmd->model;
                 if (mi != old) {
                     if (mi)

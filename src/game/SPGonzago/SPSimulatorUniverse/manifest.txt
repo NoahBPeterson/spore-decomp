@@ -48,9 +48,9 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fb00@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fee0@@YAXPAPAXHHHUcAutoRef@@P6AHPAX2@Z@Z  0100fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?adjust_heap_grob@@YAXPAUGrob@@HHHU1@P6A_NABU1@2@Z@Z  01011900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Assign@VecAutoRef@@QAEPAU1@ABU1@@Z  01011cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?assign@VecAutoRef@@QAEPAU1@ABU1@@Z  01011cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01011db0@@YADPAUcXmlWriter@@PB_WPAUcShockList@@@Z  01011db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GatherPlunderTargets@@YG_NPAUcEmpireVector_s0101_29c0@@@Z  010129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GatherPlunderTargets@@YG_NPAUV_00d01790@@@Z  010129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01012aa0@8  01012aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEmpireAlliancesAndWars@cSimulatorUniverse@@QAEXPAUcEmpire@@M@Z  010134d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010123d0@@YAXPAUtGrobShockData@@0P6A_NABU1@1@Z@Z  010123d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -70,9 +70,18 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GrobWarAttackEvent@@QAEM_K@Z  01011030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetSortedBioSpherePlanetList@@YAXAAU?$RefVector@VcPlanetRecord@SP@@@@@Z  010146c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@BiosphereCollapse@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?StartEventForCheat@cSimulatorUniverse_s0101_37b0@@QAE_NI@Z  01013d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?StartEvent@SimUniverse@@QAE_NI@Z  01013d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??AUniverseEventMap@@QAEAAUtUniverseActionVector@SP@@ABQAX@Z  01015410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@cSimulatorUniverse_s0101_37b0@@QAEXIW4eAwarenessAdjustment@@@Z  01014a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?OnTick@cSimulatorUniverse_s0101_37b0@@QAEX_K@Z  01014e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@SimUniverse@@QAEXIW4eAwarenessAdjustment@@@Z  01014a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?OnTick@SimUniverse@@QAEX_K@Z  01014e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Init@GrobWarAttackEvent@@QAE_NXZ  0100e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ShockQuickSort@@YAXPAUtGrobShockData_s0101_37b0@@0HP6A_NABU1@1@Z@Z  01014090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@PirateRaidEvent@@QAEM_K@Z  0100f1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GenericDisaster@@QAEM_K@Z  0100e430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@ArtifactEvent@@QAEM_K@Z  0100e550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GrobTeaseRaidEvent@@QAEM_K@Z  0100e270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Write@cSimulatorUniverse_s0100_d0d0@@QAEXPAUcOutStream@@@Z  0100d560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@HappinessDisaster@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01012b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Read@cSimulatorUniverse_s0100_d0d0@@QAEXPAUcOutStream@@@Z  0100d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@WarAttackEvent@@QAEM_K@Z  0100dfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@SimUniverse@@QAEXIM@Z  01013a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

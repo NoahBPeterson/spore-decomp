@@ -1,0 +1,14 @@
+013f3958 SP::Feed::kParentAuthorIdAttr
+013f395c SP::Feed::kOriginalAuthorIdAttr
+013f3960 SP::Feed::kScreenNameAttr
+013f3964 SP::Feed::kEntryRelAttr
+013f3968 SP::Feed::kEntryHrefAttr
+013f39a8 SP::Feed::kTagURIPrefix
+013f39ac SP::Feed::kAggregatorPath
+013f39b0 SP::Feed::kUserPath
+013f39b4 SP::Feed::kTagPath
+013f39bc SP::Feed::kRandomCityPath
+013f39c0 SP::Feed::kRandomAssetPath
+013f39c4 SP::Feed::kCreatureMatchPath
+013f39c8 SP::Feed::kImportedContent
+013f39cc SP::Feed::kAssembledContent

@@ -3,6 +3,10 @@
 #include <new>
 #include "EA/Variant.h"
 #include "eastl/memory.h"
+#include "cSPUILayout.h"
+namespace SP { class cJob; }
+struct EmptyQueue;
+EmptyQueue * GetEmptyQueueSingleton();
 namespace SP { namespace Pollen { struct FileArg; } }
 namespace SP {
 namespace Pollen {
@@ -13,7 +17,6 @@ struct PaintSystem {  // defined in SPEditors/_at_00610000.cpp
 struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
     bool Pump(void*);  // 0x0061f530
 };
-void EASTL_allocator_deallocate(void* p);
 
 typedef unsigned int size_t;
 
@@ -27,7 +30,7 @@ extern "C" T_0059eda0* FUN_0059eda0(T_0059eda0* first, T_0059eda0* last, T_0059e
 }
 
 // @ 0x0059ede0
-struct S_0059ede0 { char d[0x18]; S_0059ede0& operator=(const S_0059ede0&); };
+struct S_0059ede0 { char d[0x18]; S_0059ede0& operator=(const S_0059ede0& o) { *(cSPUILayout*)this = *(const cSPUILayout*)&o; return *this; } };
 S_0059ede0* FUN_0059ede0(S_0059ede0* first, S_0059ede0* last, S_0059ede0* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
@@ -41,20 +44,21 @@ SP::cSPUILayout* eastl::copy_impl::do_copy<SP::cSPUILayout>(SP::cSPUILayout* fir
 }
 
 // @ 0x0059ee20
-struct S_0059ee20 { char d[0x18]; S_0059ee20& operator=(const S_0059ee20&); };
+struct S_0059ee20 { char d[0x18]; S_0059ee20& operator=(const S_0059ee20& o) { *(cSPUILayout*)this = *(const cSPUILayout*)&o; return *this; } };
 extern "C" S_0059ee20* FUN_0059ee20(S_0059ee20* first, S_0059ee20* last, S_0059ee20* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x0059ef00
-struct S_0059ef00 { char d[0x18]; void f(int); };
+struct S_0059ef00 { char d[0x18]; void f(int v) { *(cSPUILayout*)this = *(const cSPUILayout*)v; } };
 extern "C" void FUN_0059ef00(S_0059ef00* first, S_0059ef00* last, int arg) throw(...) {
     for (; first != last; ++first) first->f(arg);
 }
 
 // @ 0x0059f740
-struct S_0059f740 { char d[0xc4]; S_0059f740& operator=(const S_0059f740&); };
+namespace SP { class cSPEditorVerbIconData_s0059_e360__b { public: cSPEditorVerbIconData_s0059_e360__b& operator=(const cSPEditorVerbIconData_s0059_e360__b&); }; }
+struct S_0059f740 { char d[0xc4]; S_0059f740& operator=(const S_0059f740& o) { *(SP::cSPEditorVerbIconData_s0059_e360__b*)this = *(const SP::cSPEditorVerbIconData_s0059_e360__b*)&o; return *this; } };
 extern "C" S_0059f740* FUN_0059f740(S_0059f740* first, S_0059f740* last, S_0059f740* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
@@ -86,7 +90,7 @@ extern "C" S_005c9850** FUN_005c9850(S_005c9850** first, S_005c9850** last, S_00
 }
 
 // @ 0x005cf7f0
-struct S_005cf7f0 { char d[0x24]; ~S_005cf7f0() { int* p = *(int**)(d + 0x10); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_005cf7f0 { char d[0x24]; ~S_005cf7f0() { int* p = *(int**)(d + 0x10); if (p && p[-1]) operator delete[](p); } };
 extern "C" S_005cf7f0* FUN_005cf7f0(S_005cf7f0* first, S_005cf7f0* last, S_005cf7f0* dest) throw(...) {
     for (; first != last; ++first, ++dest) first->~S_005cf7f0();
     return dest;
@@ -146,10 +150,9 @@ void FDVec::DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0
 
 // @ 0x0060ebf0
 struct S0060ebf0 { void* p; int pad[3]; unsigned char fl; char pad2; unsigned short type; };
-void* __fastcall ext_0060ebf0(S0060ebf0*);
 void* __fastcall FUN_0060ebf0(S0060ebf0* s) {
     unsigned short t = s->type;
-    if (t != 0x12 && t != 0x10) return ext_0060ebf0(s);
+    if (t != 0x12 && t != 0x10) return GetEmptyQueueSingleton();
     if (s->fl & 0x30) return s->p;
     return t ? s : 0;
 }
@@ -167,7 +170,8 @@ extern "C" S_0060ee50* FUN_0060ee50(S_0060ee50* first, S_0060ee50* last, S_0060e
 }
 
 // @ 0x00619510
-struct S00619510 { int a; int b; void m(int, const int&); };
+namespace eastl { class allocator_s0061_8150; template <class T, class A> struct basic_string_s0061_8150 { basic_string_s0061_8150& append_sprintf_va_list(const char*, void*); }; }
+struct S00619510 { int a; int b; void m(int x, const int& y) { ((eastl::basic_string_s0061_8150<char, eastl::allocator_s0061_8150>*)this)->append_sprintf_va_list((const char*)x, (void*)&y); } };
 extern "C" S00619510* FUN_00619510(S00619510* t, int x, int y) throw(...) { t->b = t->a; t->m(x, y); return t; }
 
 // @ 0x00619610
@@ -222,15 +226,16 @@ extern "C" void* do_copy(void* first, void* last, void* result) {
 // @ 0x00633890
 struct PhotoSavedArg;  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
 struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
-    bool FUN_00633560(PhotoSavedArg*);  // 0x00633560
+    bool LoadThumbnail_(SP::cJob &);  // 0x00633560
 };
 struct C_00633890_00633560 {};
 void FUN_00633890(int a, C_00633890_00633560* p) {
-    ((cSPPlayModePhotoBrowser_s0063_2780*)p)->FUN_00633560((PhotoSavedArg*)a);
+    ((cSPPlayModePhotoBrowser_s0063_2780*)p)->LoadThumbnail_(*(SP::cJob*)((PhotoSavedArg*)a));
 }
 
 // @ 0x0064f890
-struct S_0064f890 { char d[0x20]; S_0064f890& operator=(const S_0064f890&); };
+namespace SP { struct cSPAssetGridEntry_s0064_eb60 { cSPAssetGridEntry_s0064_eb60& operator=(const cSPAssetGridEntry_s0064_eb60&); }; }
+struct S_0064f890 { char d[0x20]; S_0064f890& operator=(const S_0064f890& o) { *(SP::cSPAssetGridEntry_s0064_eb60*)this = *(const SP::cSPAssetGridEntry_s0064_eb60*)&o; return *this; } };
 S_0064f890* FUN_0064f890(S_0064f890* first, S_0064f890* last, S_0064f890* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
@@ -246,7 +251,7 @@ GridEntry_s0065_35b0* CopyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_35b
 }
 
 // @ 0x0064f950
-struct S_0064f950 { char d[0x20]; S_0064f950& operator=(const S_0064f950&); };
+struct S_0064f950 { char d[0x20]; S_0064f950& operator=(const S_0064f950& o) { *(SP::cSPAssetGridEntry_s0064_eb60*)this = *(const SP::cSPAssetGridEntry_s0064_eb60*)&o; return *this; } };
 S_0064f950* FUN_0064f950(S_0064f950* first, S_0064f950* last, S_0064f950* dest) {
     while (last != first) *--dest = *--last;
     return dest;
@@ -260,7 +265,7 @@ void CopyBackward(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridE
 }
 
 // @ 0x00651670
-struct S_00651670 { char d[0x20]; void f(int); };
+struct S_00651670 { char d[0x20]; void f(int v) { *(SP::cSPAssetGridEntry_s0064_eb60*)this = *(const SP::cSPAssetGridEntry_s0064_eb60*)v; } };
 extern "C" void FUN_00651670(S_00651670* first, S_00651670* last, int arg) throw(...) {
     for (; first != last; ++first) first->f(arg);
 }
@@ -295,7 +300,7 @@ void __stdcall FUN_00660720(node_00660720** p, size_t n) {
         while (pNode) {
             node_00660720* pCur = pNode; pNode = pNode->mpNext;
             iface_00660720* o = pCur->mpObj; if (o) o->rel();
-            EASTL_allocator_deallocate(pCur);
+            operator delete[](pCur);
         }
         p[i] = 0;
     }

@@ -1,6 +1,7 @@
 // Functions near 0x00427640 whose own source file is not known yet.
 #include "types.h"
 #include "EA/Audio/Allocator.h"
+#include "EA/Variant.h"
 using EA::Audio::Allocator;
 
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -168,26 +169,24 @@ struct VecFloat
     void DoAssign(uint32_t n, const float* value);
 };
 
-struct Variant
+struct Variant_s00430e70
 {
     char data[16];
     uint16_t flags;
     uint16_t type;
-    void Clear(int);                                                    // FUN_0093db80
-    void CopyInline(uint32_t a, uint32_t b);                            // FUN_00423650
-    void Init(int type, int fl, const Variant* src, int size, int x);   // FUN_0093dd80
-    Variant* Assign(const Variant* o);
+    void Init(int type, int fl, const Variant_s00430e70* src, int size, int x);   // FUN_0093dd80
+    Variant_s00430e70* Assign(const Variant_s00430e70* o);
 };
 
 // @ 0x004279d0
-Variant* Variant::Assign(const Variant* o)
+Variant_s00430e70* Variant_s00430e70::Assign(const Variant_s00430e70* o)
 {
     if (flags & 4)
-        Clear(1);
-    if (sizeof(Variant) <= 4)
+        ((EA::Variant*)this)->Destruct(true);                     // 0x0093db80
+    if (sizeof(Variant_s00430e70) <= 4)
     {
         if (o != this)
-            CopyInline(*(const uint32_t*)o, *((const uint32_t*)o + 1));
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(*(const wchar_t**)o, *((const wchar_t**)o + 1));   // 0x00423650
         type = 0x13;
         flags = (flags & 2) | 9;
     }

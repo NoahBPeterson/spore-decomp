@@ -9,16 +9,17 @@ extern "C" char g_14434b8[];
 extern "C" char g_14434d0[];
 extern "C" char g_14435a0[];
 extern "C" char g_14435bc[];
-extern "C" char g_1485720[];
 
 #include "game/types.h"
 #include <math.h>
+extern float const kOne;  // 0x01485720
+#include "EA/UTFWin/AllocAligned.h"
+void * __fastcall FadeEffect_Ctor(void *);
 
 // unnamed retail callees (address in the comment)
 extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                        // 0x009512c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-void __fastcall FadeEffect_ctor(void* self);                                                    // 0x00963db0
 
 // ---- items of slice s0097e590 begin
 // @ 0x0097e590
@@ -27,7 +28,7 @@ const char* __stdcall FUN_0097e590(int) { return "InflateEffect"; }
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sink33_s0097e5e0 {
-    void Apply(float* v);                       // 0x0095ea30
+    void Scale(float* v);                       // 0x0095ea30
 };
 struct BiStateEffect_s0097e5e0 {
     void* mVptr;                                // +0
@@ -55,8 +56,11 @@ struct InflateEffect_s0097e690 {
 // ---------------------------------------------------------------------------
 // BiStateEffect / effect helpers
 // ---------------------------------------------------------------------------
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Scale(float const *v);                        // 0x0095ea30
+};
 struct Sink33 {                                  // 3x4-ish matrix sink at 0x95ea30 (ret 4)
-    void Apply(float* v);                        // 0x0095ea30
+    void Scale(float const *v) { ((Mat4*)this)->Scale(v); }
 };
 
 struct BiStateEffect {                           // UI::InflateEffect / GlideEffect base region
@@ -84,7 +88,7 @@ void BiStateEffect::func88h(int unused, Sink33* sink, float t)
     vec[0] = v;
     vec[1] = v;
     vec[2] = 1.0f;
-    sink->Apply(vec);
+    sink->Scale(vec);
 }
 
 
@@ -108,8 +112,8 @@ struct InflateEffect {                           // UI::InflateEffect : FadeEffe
 // @ 0x0097e690  UI::InflateEffect::InflateEffect
 InflateEffect::InflateEffect()
 {
-    FadeEffect_ctor(this);
-    const float one = *(const float*)g_1485720;
+    FadeEffect_Ctor(this);
+    const float one = kOne;
     *(void* volatile*)((char*)this + 0x60) = (void*)g_14426a0;
     *(void**)this = (void*)g_14434d0;
     *(void**)((char*)this + 4) = (void*)g_14434b8;
@@ -122,17 +126,14 @@ InflateEffect::InflateEffect()
 
 // Declarations the functions below use (from s0097e1f0.cpp).
 extern "C" {
-int    __cdecl FUN_009512c0();
 }
 
 extern "C" {
-void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);
 }
 
 // factory objects: CreateInstance is __thiscall(factory, unused, group) -> ret 8
 struct BasicFactory_Inflate { void* CreateInstance(int unused, int grp); };
 
-extern const float g_kOne;
 
 // @ 0x0097e710
 void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
@@ -140,11 +141,11 @@ void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
     char* p;
 
     if (grp == 0)
-        grp = FUN_009512c0();
-    p = (char*)FUN_009512d0(0xb8, 8, (const char*)g_14435bc, grp);
+        grp = ((int)GetDefaultAllocator_009512c0());
+    p = (char*)AllocAligned(0xb8, 8, (const char*)g_14435bc, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-        FadeEffect_ctor(p);
-        float one = g_kOne;
+        FadeEffect_Ctor(p);
+        float one = kOne;
         *(void* volatile*)(p + 0x60) = (void*)g_14426a0;
         *(void**)p = (void*)g_14434d0;
         *(void**)(p + 4) = (void*)g_14434b8;

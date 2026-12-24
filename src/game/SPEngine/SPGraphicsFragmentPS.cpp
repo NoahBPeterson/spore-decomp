@@ -11,12 +11,16 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+struct Vertex;
+struct Block130;
+Block130 * CopyBackwardBlock130(Block130 *, Block130 *, Block130 *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct string {  // defined in SPGonzago/InteractionAgent.cpp
     void set_capacity(unsigned int);  // 0x0047d240
 };
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
@@ -57,7 +61,7 @@ static inline void SwapVal(T& a, T& b) {
 extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_1667bad[];  // 0x01667bad
 
-struct D_00475ab0 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
+struct cString8 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -91,10 +95,8 @@ struct ShaderRec {
 struct ShaderMgr {
   uint32_t mReserved0[10]; // +0x00
   int count;               // +0x28
-  ShaderRec** recs;        // +0x2c
-  uint32_t mReserved30[31];// +0x30
-  void** objects;          // +0xac
-  uint32_t mReservedB0[31];// +0xb0
+  ShaderRec* recs[32];     // +0x2c
+  void* objects[32];       // +0xac
   unsigned int mMask;      // +0x12c
 };
 
@@ -183,7 +185,7 @@ struct PixelFragRecordVec {
   PixelFragmentRecord* end;
   PixelFragmentRecord* cap;
 
-  void CopyTail(const void* first, const void* last);   // 0x006fae30
+  PixelFragmentRecord* CopyTail(const void* first, const void* last);   // 0x006fae30
   void InsertGrow(const void* first, const void* last); // 0x006faea0
   void PushBack();                                      // 0x006fb0e0
 };
@@ -281,7 +283,7 @@ struct StackAllocView {
   void Reset();                              // 0x00928dc0
   void* Alloc(unsigned size) {
     size = (size + 7) & ~7u;
-    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
       return 0;
     char* p = mpCur;
     mpCur = p + size;
@@ -411,7 +413,6 @@ extern cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
   void* __cdecl RangeCopyCtor(void* dst, const void* first, void* out);              // 0x006fe2d0
-  void __cdecl RangeCopyBack(void* first, const void* last, void* dst);              // 0x006fe310
   void* __cdecl DoAllocateImpl(void* self, unsigned n, const void* alloc);           // 0x006fa770
   void* __cdecl Vec28CtorImpl(void* out, const void* first, const void* last,
                                void* dst, const void* alloc);                        // 0x006fa8d0
@@ -464,9 +465,10 @@ static inline void ReadIntoStringField(EA::IO::IStream* io, eastl::string8& str,
 
 // Forward declarations for functions defined later in VA order
 void SetShaderDirty(unsigned int mask, char add);          // 0x006fa1b0
+void __cdecl UpdateShaderConstants(unsigned mask, char flag);  // 0x006fe230
 extern "C" void ClearFragments();                          // 0x006fb960
 extern "C" void UnregisterShaders();                       // 0x006fb920
-extern "C" bool __cdecl DispatchCB(void* self);            // 0x006fb8f0
+extern "C" __declspec(noinline) bool __cdecl DispatchCB(void* self);  // 0x006fb8f0
 int FilterFragmentRegions(int count, void* records, char* out); // 0x006fcb90
 
 // @ 0x006f9f00
@@ -704,7 +706,7 @@ FragDecl::FragDecl(const FragDecl& src)
   const char* e = src.mDecl.mpEnd;
   const unsigned size = (unsigned)(e - s);
 
-  ((D_00475ab0*)&mDecl)->FUN_00475ab0((int)(size + 1));
+  ((cString8*)&mDecl)->FUN_00475ab0((int)(size + 1));
   char* dst = mDecl.mpBegin;
   memcpy(dst, s, size);
   mDecl.mpEnd = dst + size;
@@ -761,7 +763,7 @@ FragDeclVector::FragDeclVector(const FragDeclVector& other)
 }
 
 // @ 0x006fae30
-void PixelFragRecordVec::CopyTail(const void* first, const void* last)
+PixelFragmentRecord* PixelFragRecordVec::CopyTail(const void* first, const void* last)
 {
   PixelFragmentRecord* stop = end;
   PixelFragmentRecord* dst = (PixelFragmentRecord*)first;
@@ -771,8 +773,13 @@ void PixelFragRecordVec::CopyTail(const void* first, const void* last)
     ++dst;
     ++src;
   }
-  const int added = (int)((const char*)last - (const char*)first) / (int)sizeof(PixelFragmentRecord);
-  end = stop + added;
+  PixelFragmentRecord* position = dst;
+  for (; position < stop; ++position)
+    ;
+  const PixelFragmentRecord* f = (const PixelFragmentRecord*)first;
+  const PixelFragmentRecord* l = (const PixelFragmentRecord*)last;
+  end -= (l - f);
+  return (PixelFragmentRecord*)first;
 }
 
 static inline void* Alloc_006faea0(unsigned n)
@@ -789,7 +796,7 @@ void PixelFragRecordVec::InsertGrow(const void* first, const void* last)
       ins += sizeof(PixelFragmentRecord);
     if (e != 0)
       memcpy(e, e - 1, sizeof(PixelFragmentRecord));
-    RangeCopyBack((void*)first, end - 1, end);
+    CopyBackwardBlock130((Block130 *)((void*)first), (Block130 *)(end - 1), (Block130 *)end);
     memcpy((void*)first, ins, sizeof(PixelFragmentRecord));
     ++end;
     return;
@@ -841,18 +848,21 @@ struct RefBlock {
   int mField0;
   int mField4;
   volatile long mRef;
+  void Release()
+  {
+    _InterlockedDecrement(&mRef);
+    if (_InterlockedExchangeAdd(&mRef, 0) < 1)
+      _InterlockedIncrement(&mRef);
+    else
+      _InterlockedExchangeAdd(&mRef, 0);
+  }
 };
 
 // @ 0x006fb040
 cPixelFragmentInfo::~cPixelFragmentInfo()
 {
-  RefBlock* r = (RefBlock*)mImage.p;
-  if (r != 0) {
-    _InterlockedDecrement(&r->mRef);
-    long after = _InterlockedExchangeAdd(&r->mRef, 0);
-    if (after < 1) _InterlockedIncrement(&r->mRef);
-    else _InterlockedExchangeAdd(&r->mRef, 0);
-  }
+  if (mImage.p != 0)
+    ((RefBlock*)mImage.p)->Release();
 }
 
 #pragma function(memset)
@@ -962,7 +972,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
 }
 
 // @ 0x006fb8f0
-extern "C" bool __cdecl DispatchCB(void* self)
+extern "C" __declspec(noinline) bool __cdecl DispatchCB(void* self)
 {
   uint32_t local[8];
   opAssign2c0(self, local);
@@ -1075,8 +1085,8 @@ void FragDeclVector::DoInsertValues(FragDecl* pos, unsigned n, const FragDecl& v
   } else {
     unsigned nPrev = size();
     unsigned nGrow = nPrev ? nPrev * 2 : 1;
-    if (nGrow < nPrev + n) nGrow = nPrev + n;
-    FragDecl* pNew = nGrow ? (FragDecl*)operator new(nGrow * sizeof(FragDecl), "Graphics", 0, 0, "", 0xd1) : 0;
+    unsigned nNew = nGrow > nPrev + n ? nGrow : nPrev + n;
+    FragDecl* pNew = nNew ? (FragDecl*)operator new(nNew * sizeof(FragDecl), "Graphics", 0, 0, "", 0xd1) : 0;
     FragDecl* pNewEnd = UninitCopy(mpBegin, pos, pNew);
     DestroyN(mpBegin, pos, pNew);
     UninitFillN(pNewEnd, n, value, pNewEnd);
@@ -1087,7 +1097,7 @@ void FragDeclVector::DoInsertValues(FragDecl* pos, unsigned n, const FragDecl& v
     FreeEastlBlock(mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
-    mpCap = pNew + nGrow;
+    mpCap = pNew + nNew;
   }
 }
 
@@ -1435,9 +1445,6 @@ int FilterFragmentRegions(int count, void* records, char* out)
 }
 
 // ---- Declarations used by the functions moved here from _at_006f0000.cpp ----
-extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
-extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                               const char* file, int line);               // 0x00f473a0 eastl allocator
 extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
 extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
@@ -1445,7 +1452,7 @@ extern "C" void  FUN_006fd250(void*, void*, void*);                      // 0x00
 extern "C" void  FUN_006fd140(void*, void*, void*);                      // 0x006fd140
 
 static void* AllocGraphics(unsigned int n) {
-  return FUN_00f473a0(n, "Graphics", 0, 0,
+  return operator new[](n, "Graphics", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
 }
@@ -1457,7 +1464,7 @@ struct Vec25 {
   void insert_moved(void* pos, unsigned n, const void* src); // 0x006fd330
 };
 struct CellVector {
-    void erase(void* first, void* last);  // 0x00d73090
+    Vertex *erase(Vertex *first, Vertex *last);  // 0x00d73090
 };
 struct Vec1c {
     char* begin;   // +0x00
@@ -1534,56 +1541,38 @@ bool FragRec::Write(IO* io)
 // @ 0x006fd330
 void Vec25::insert_moved(void* pos, unsigned n, const void* src)
 {
-  uint32_t cap = (uint32_t)(uintptr_t)((char*)mpCap - (char*)mpBegin) / 0x1c;
-  if (n > cap) {
-    uint32_t size = (uint32_t)(uintptr_t)((char*)mpEnd - (char*)mpBegin) / 0x1c;
-    uint32_t newCap = size * 2;
-    if (size == 0)
-      newCap = 1;
-    uint32_t want = size + n;
-    if (want < newCap)
-      want = newCap;
-    char* buf = want ? (char*)AllocGraphics(want * 0x1c) : 0;
-    char* e1 = (char*)FUN_00847ff0(mpBegin, pos, buf);
-    FUN_006fd220(e1, n, src);
-    char* e2 = (char*)FUN_00847ff0(pos, mpEnd, e1 + n * 0x1c);
-    if (mpBegin != 0 && ((int*)((char*)mpBegin - 4))[0] != 0)
-      FUN_00f47380(mpBegin);
-    mpBegin = (FragRec*)buf;
-    mpEnd = (FragRec*)e2;
-    mpCap = (FragRec*)(buf + want * 0x1c);
-    return;
-  }
-
-  if (n == 0)
-    return;
-
-  uint32_t seven[7];
-  {
-    volatile uint32_t* d7 = seven;
-    const volatile uint32_t* s7 = (const volatile uint32_t*)src;
-    for (int i = 0; i < 7; ++i)
-      d7[i] = s7[i];
-  }
-
-  char* p = (char*)pos;
-  char* end = (char*)mpEnd;
-  uint32_t after = (uint32_t)(uintptr_t)(end - p) / 0x1c;
-
-  if (n < after) {
-    uint32_t nb = n * 0x1c;
-    char* mid = end - nb;
-    FUN_006fd170(seven, mid, end, end, p);
-    FUN_006fd250(p, mid, end);
-    mpEnd = (FragRec*)(end + nb);
-    FUN_006fd140(p, p + nb, seven);
+  FragRec* const position = (FragRec*)pos;
+  if (n <= (unsigned)(mpCap - mpEnd)) {
+    if (n > 0) {
+      FragRec temp = *(const FragRec*)src;
+      const unsigned nExtra = (unsigned)(mpEnd - position);
+      FragRec* const pEnd = mpEnd;
+      if (n < nExtra) {
+        FUN_006fd170(&temp, pEnd - n, pEnd, pEnd, position);
+        mpEnd += n;
+        FUN_006fd250(position, pEnd - n, pEnd);
+        FUN_006fd140(position, position + n, &temp);
+      } else {
+        FUN_006fd220(pEnd, n - nExtra, &temp);
+        mpEnd += n - nExtra;
+        FUN_006fd170(&temp, position, pEnd, mpEnd, position);
+        mpEnd += nExtra;
+        FUN_006fd140(position, pEnd, &temp);
+      }
+    }
   } else {
-    uint32_t extra = n - after;
-    FUN_006fd220(end, extra, seven);
-    mpEnd = (FragRec*)(end + extra * 0x1c);
-    FUN_006fd170(seven, p, end, mpEnd, p);
-    mpEnd = (FragRec*)((char*)mpEnd + after * 0x1c);
-    FUN_006fd140(p, end, seven);
+    const unsigned nPrev = (unsigned)(mpEnd - mpBegin);
+    const unsigned nGrow = nPrev > 0 ? nPrev * 2 : 1;
+    const unsigned nNew = nGrow > nPrev + n ? nGrow : nPrev + n;
+    FragRec* const pNew = nNew ? (FragRec*)AllocGraphics(nNew * sizeof(FragRec)) : 0;
+    FragRec* pNewEnd = (FragRec*)FUN_00847ff0(mpBegin, position, pNew);
+    FUN_006fd220(pNewEnd, n, src);
+    pNewEnd = (FragRec*)FUN_00847ff0(position, mpEnd, pNewEnd + n);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+    mpBegin = pNew;
+    mpEnd = pNewEnd;
+    mpCap = pNew + nNew;
   }
 }
 
@@ -1595,7 +1584,7 @@ void Vec1c::Resize(unsigned n)
         temp.stream = 0xff;
         ((Vec25*)this)->insert_moved(end, n - Size(), &temp);
     } else {
-        ((CellVector*)this)->erase(begin + n * 0x1c, end);
+        ((CellVector*)this)->erase((Vertex *)(begin + n * 0x1c), (Vertex *)end);
     }
 }
 
@@ -1671,24 +1660,26 @@ extern "C" int __cdecl CommitGraphicsState() throw(...)
     if (n > 0) {
       TexEntry* e = &tbl->entries[0];
       for (int i = 0; i < n; i++, e++) {
+        const int index = e->index;
+        const unsigned flags = e->flags;
         rw::graphics::ActiveState::SetTexture(
-            (unsigned int)e->index,
+            (unsigned int)index,
             e->texture ? (const rw::graphics::Raster*)*e->texture : 0);
-        g_rasterDelta |= (1u << (e->index & 0x1f));
-        if (e->flags != 0) {
-          if (e->flags & 1) {
-            FUN_006fd730(e->index, 1, e->s0);
-            FUN_006fd730(e->index, 2, e->s0);
-            FUN_006fd730(e->index, 3, e->s0);
+        g_rasterDelta |= (1u << (index & 0x1f));
+        if (flags != 0) {
+          if (flags & 1) {
+            FUN_006fd730(index, 1, e->s0);
+            FUN_006fd730(index, 2, e->s0);
+            FUN_006fd730(index, 3, e->s0);
           }
-          if (e->flags & 2) {
-            FUN_006fd730(e->index, 6, e->s1);
-            FUN_006fd730(e->index, 5, e->s1);
+          if (flags & 2) {
+            FUN_006fd730(index, 6, e->s1);
+            FUN_006fd730(index, 5, e->s1);
           }
-          if (e->flags & 4)
-            FUN_006fd730(e->index, 7, e->s2);
-          if ((e->flags & 8) && g_uvMapping[e->index] != e->s3) {
-            g_uvMapping[e->index] = e->s3;
+          if (flags & 4)
+            FUN_006fd730(index, 7, e->s2);
+          if ((flags & 8) && g_uvMapping[index] != e->s3) {
+            g_uvMapping[index] = e->s3;
             changed = true;
           }
         }
@@ -1713,7 +1704,7 @@ extern "C" int __cdecl CommitGraphicsState() throw(...)
     state = g_softStateUpdated;
   }
   if (state != 0) {
-    SetShaderDirty(state, b0);
+    UpdateShaderConstants(state, b0);
     state = g_softStateUpdated;
     if (state != 0)
       SetShaderDirty(state, b1);

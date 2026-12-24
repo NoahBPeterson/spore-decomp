@@ -23,16 +23,41 @@
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" void FUN_00ac8750();
+namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
+void NoOp(void);
 using SP::cGameNounManager;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
-}; }
+    cGameData_s00b1_81d0();                  // 0x00b18660
+    bool Init(void* pData, int a, int b);    // 0x00b18400
+};
+class cPropertyList;
+bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* result);   // 0x004af210
+bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result); // 0x0040cf10
+bool AlwaysTrue();                           // 0x00b1fbf0
+}
+struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
+    SpatialObjS_s00b308f0();
+};
+struct IRefLite;
+namespace Simulator {
+class ISerializerReadStream;
+bool ReadObjectPtr_017f243b(ISerializerReadStream* stream, void* data);  // 0x00aca060
+bool Valid_00b6f550(unsigned int id, ::IRefLite** ref);                    // 0x00b6f550
+}
+struct ISerializer;
+bool WriteUint32Value(ISerializer* s, const uint32_t* v);                // 0x00572840
+extern "C" void FUN_00ac8780();
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
 };
-using EA::UTFWin::ISerializer;
+
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_146c388[];
@@ -41,8 +66,6 @@ extern "C" char g_146c460[];
 struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 extern "C" void __fastcall FUN_00c8a420(void* pThis);          // 0x00c8a420 retail dtor, C linkage
 extern "C" void __cdecl FUN_011e073e(...);                     // 0x011e073e memset thunk
-struct CtorB18660_s00c3efb0 { void FUN_00b18660(); };          // 0x00b18660 SP::cGameData::cGameData
-struct CtorC89630_s00c3efb0 { void FUN_00c89630(); };          // 0x00c89630 SP::cSpatialObject::cSpatialObject
 struct Fn88670 { };                 // 0x00c88670
 struct Fn886d0 { };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
@@ -210,7 +233,6 @@ public:
 };
 bool QueryProperty(void* pDefinition, int key, void* pOut);
 bool ReadInteractableSubobject(void* pData);
-void GetPropertyAsUint32(void* pDefinition, int key, void* pOut);
 void ShutdownMarkerExtras();
 // ---- items of slice s00c3ee20 end
 
@@ -236,51 +258,20 @@ struct Attribute_s01339640 {
     void* toXmlFunction;         // 0x38
 };
 extern Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572810_2();
-void __cdecl FUN_00572840_0();
+
+
+
+
+
+
+void __cdecl FUN_00693090_3();
 void __cdecl FUN_00572840_1();
 void __cdecl FUN_00572840_2();
-void __cdecl FUN_0057ce00_0();
-void __cdecl FUN_00675ca0();
-void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0();
-void __cdecl FUN_00693090_0();
-void __cdecl FUN_00693090_1();
-void __cdecl FUN_00693090_2();
-void __cdecl FUN_00693090_3();
-void __cdecl FUN_006930f0_0();
-void __cdecl FUN_00693120_0();
-void __cdecl FUN_00694f00_0();
-void __cdecl FUN_00694f00_1();
-void __cdecl FUN_00694f00_2();
-void __cdecl FUN_00694fa0_0();
-void __cdecl FUN_00695010_0();
-void __cdecl FUN_00695040_0();
-void __cdecl FUN_00ac8050();
-void __cdecl FUN_00ac8750_0();
-void __cdecl FUN_00ac8780_0();
-void __cdecl FUN_00ac88c0_0();
-void __cdecl FUN_00aca060_0();
-void __cdecl FUN_00acbba0_0();
-void __cdecl FUN_00ae33d0_0();
-void __cdecl FUN_00ae3400_0();
-void __cdecl FUN_00ae5700_0();
-void __cdecl FUN_00b1fbf0();
 void __cdecl FUN_00b1fbf0_v6();
 void __cdecl FUN_00b1fbf0_v7();
 void __cdecl FUN_00b1fbf0_v8();
-void __cdecl FUN_00b6e3a0_0();
-void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
 void __cdecl FUN_00b6f550_2();
-void __cdecl FUN_00bca960_0();
-void __cdecl FUN_00bca960_1();
-void __cdecl FUN_00bca960_2();
-void __cdecl FUN_00c2e4e0_0();
-void __cdecl FUN_00c2e4e0_1();
-void __cdecl FUN_00c2e4e0_2();
 void __cdecl FUN_00c3f130_0();
 void __cdecl FUN_00c3f130_1();
 // ---- items of slice s01339640x end
@@ -430,9 +421,9 @@ extern "C" int __fastcall FUN_00c3efb0(char* self, int edx_unused)
     int t1012;
     t1003 = (int)((int)(self));
     int& t1003_r = t1003;
-    ((CtorB18660_s00c3efb0*)((int)(self)))->FUN_00b18660();
+    ((SP::cGameData_s00b1_81d0*)((int)(self)))->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
     t1007 = (int)(t1003_r + (int)52);
-    ((CtorC89630_s00c3efb0*)(t1007))->FUN_00c89630();
+    ((SpatialObjS_s00b308f0*)(t1007))->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
     t1012 = (int)((int)0);
     *(int*)((char*)(t1003_r) + 264) = (int)(t1012);
     *(int*)((char*)(t1003_r) + 268) = (int)(t1012);
@@ -453,7 +444,7 @@ extern "C" int __fastcall FUN_00c3efb0(char* self, int edx_unused)
 // @ 0x00c3f040
 bool cGameplayMarker::InitFromDefinition(void* pData, int a, int b)
 {
-    if (!cGameData::Init(pData, a, b))
+    if (!((SP::cGameData_s00b1_81d0*)this)->Init(pData, a, b))
         return false;
 
     void* pDefinition = *(void**)((uint8_t*)pData + 0xc);
@@ -468,9 +459,9 @@ bool cGameplayMarker::InitFromDefinition(void* pData, int a, int b)
         mNounData[0x50] = (uint8_t)nValue;
     }
     if (mNounData[0x44] == 0x1f) {
-        GetPropertyAsUint32(pDefinition, 0xe8e03081, mNounData + 0x58);
-        GetPropertyAsUint32(pDefinition, 0xeeaf4d29, mNounData + 0x5c);
-        GetPropertyAsUint32(pDefinition, 0xc7760a47, mNounData + 0x60);
+        SP::GetPropertyAsUint32((const SP::cPropertyList*)pDefinition, 0xe8e03081, (uint32_t*)(mNounData + 0x58));
+        SP::GetFloatProperty((const SP::cPropertyList*)pDefinition, 0xeeaf4d29, *(float*)(mNounData + 0x5c));
+        SP::GetPropertyAsUint32((const SP::cPropertyList*)pDefinition, 0xc7760a47, (uint32_t*)(mNounData + 0x60));
     }
     return true;
 }
@@ -479,74 +470,74 @@ void FUN_01339640()
 {
     { Attribute_s01339640 a;
       a.name = "mType"; a.id = 0x03cd86cc;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
-      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694f00_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)WriteUint32Value;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x108;
       g_1573ad8[0] = a; }
     { Attribute_s01339640 a;
       a.name = "mId"; a.id = 0x03cd86d3;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00572840_1;
-      a.readTextFunction = (void*)FUN_00693090_1; a.writeTextFunction = (void*)FUN_00694f00_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_1;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x10c;
       g_1573ad8[1] = a; }
     { Attribute_s01339640 a;
       a.name = "mDefinitionId"; a.id = 0x03cd86d7;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00572840_2;
-      a.readTextFunction = (void*)FUN_00693090_2; a.writeTextFunction = (void*)FUN_00694f00_2;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_2;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x110;
       g_1573ad8[2] = a; }
     { Attribute_s01339640 a;
       a.name = "mpAssociatedNoun"; a.id = 0x03cd86ee;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadObjectPtr_017f243b; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)Simulator::Valid_00b6f550; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a4;
       g_1573ad8[3] = a; }
     { Attribute_s01339640 a;
       a.name = "mpNextMarker"; a.id = 0x03d0966c;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00c3f130_0; a.writeFunction = (void*)FUN_00bca960_1;
-      a.readTextFunction = (void*)FUN_00c2e4e0_1; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_1; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00c3f130_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_1; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x19c;
       g_1573ad8[4] = a; }
     { Attribute_s01339640 a;
       a.name = "mpHeadMarker"; a.id = 0x03d09670;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00c3f130_1; a.writeFunction = (void*)FUN_00bca960_2;
-      a.readTextFunction = (void*)FUN_00c2e4e0_2; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_2; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00c3f130_1; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_2; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a0;
       g_1573ad8[5] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounPosition"; a.id = 0x03daa433;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x1a8;
       g_1573ad8[6] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounOrientation"; a.id = 0x03daa434;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00ae33d0_0; a.writeFunction = (void*)FUN_00ae3400_0;
-      a.readTextFunction = (void*)FUN_00693120_0; a.writeTextFunction = (void*)FUN_00695040_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)FUN_00ae5700_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32x4; a.writeFunction = (void*)Simulator::WriteInt32x4;
+      a.readTextFunction = (void*)ParseVector4; a.writeTextFunction = (void*)FormatVector4;
+      a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)Simulator::ToXmlKeyList;
       a.offset = 0x1b4;
       g_1573ad8[7] = a; }
     { Attribute_s01339640 a;
       a.name = "mbNounRemoved"; a.id = 0x03daa435;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
-      a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FUN_00694fa0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00ac8750; a.writeFunction = (void*)FUN_00ac8780;
+      a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FormatBool8;
+      a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)Simulator::ToXmlBool;
       a.offset = 0x1c4;
       g_1573ad8[8] = a; }
 }

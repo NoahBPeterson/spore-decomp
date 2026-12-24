@@ -8,7 +8,7 @@ class hkVector4_s0110_2fc0;
 class hkReferencedObject_s0110_2fc0 { public:
     hkReferencedObject_s0110_2fc0() : m_referenceCount(1) {}
     virtual void* hkReferencedObject_deletingDtor(unsigned int flags);
-    virtual void calcStatistics(hkStatisticsCollector*) const; // 0x0052e650
+    virtual void calcStatistics(hkStatisticsCollector*) const {} // 0x0052e650
     uint16_t m_memSizeAndFlags;
     int16_t  m_referenceCount;
 };
@@ -34,7 +34,7 @@ struct hkShapeContainer {
 struct hkShapeKeyList : hkReferencedObject_s0110_2fc0 {
     hkShapeKeyList(hkShapeContainer* container);
     virtual void* hkReferencedObject_deletingDtor(unsigned int flags); // 0x01103560
-    virtual int getNumKeys() const; // 0x00fc7e50
+    virtual int getNumKeys() const { return m_numKeys; } // 0x00fc7e50
     virtual void fillKeys(uint8_t* out) const; // 0x011032c0
     virtual void calcMinMaxProjectionsAndStore(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const; // 0x01103370
     virtual void calcMinMaxProjections(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const; // 0x01103470

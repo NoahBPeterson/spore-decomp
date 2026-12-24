@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/_at_00840000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <setjmp.h>
@@ -9,6 +10,8 @@
 #include "EA/Messaging/IHandler.h"
 #include "EA/AutoRefCount.h"
 #include "eastl/string.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 using EA::AutoRefCount;
 namespace EA {
 namespace ArgScript {
@@ -31,10 +34,10 @@ extern "C" __declspec(dllimport) unsigned __cdecl strcspn(const char* s, const c
 // ---- items of slice s00840250 end
 
 // ---- items of slice s00847200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gEmptyStr[4];          // 0x01667bac: shared empty string storage
+extern wchar_t gEmptyString16[];   // 0x01667bac: shared empty string storage
 extern void* gEmptyBucketArray[1]; // 0x0154df28
 extern void* gIncludeRecordVtbl;    // 0x0141ca24
-extern void* gLocalizedStringFmt;   // 0x013f3da0
+extern const wchar_t gMetadataAuthorFormat[];   // 0x013f3da0
 typedef void* HBRUSH;
 typedef void* HICON;
 typedef void* HINSTANCE;
@@ -66,7 +69,7 @@ struct string8_s0084_7200 {
     char* mpCapacity;
     allocator_s0084_7200 mAllocator;
 
-    string8_s0084_7200() { mpBegin = gEmptyStr; mpEnd = gEmptyStr; mpCapacity = gEmptyStr + 1; }
+    string8_s0084_7200() { mpBegin = (char*)gEmptyString16; mpEnd = (char*)gEmptyString16; mpCapacity = (char*)gEmptyString16 + 1; }
     ~string8_s0084_7200() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete(mpBegin); }
 };
 }
@@ -185,7 +188,6 @@ class cParser { public:
 };
 }
 }
-void* ObjectErrorSingleton();       // 0x008de1a0
 void* __fastcall cCommandBase_ctor(void* p);   // 0x0083c800 (thiscall, no stack arguments)
 struct IncludeRecord {
     void*    mvftable;     // +0x00
@@ -197,7 +199,7 @@ struct IncludeRecord {
 };
 struct string16W : eastl::string16 {
     string16W() {
-        wchar_t* empty = (wchar_t*)gEmptyStr;
+        wchar_t* empty = gEmptyString16;
         mpBegin = empty;
         mpEnd = empty;
         mpCapacity = empty + 1;
@@ -228,19 +230,23 @@ extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 typedef const void* LPCVOID;
 extern "C" BOOL __stdcall ImmSetCompositionStringW(HIMC, DWORD, LPCVOID, DWORD, LPCVOID, DWORD);
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
-void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 extern "C" void* FUN_008d3110() throw(...);                                          // 0x008d3110
+struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };   // SPGonzago/SPCinematicManager.cpp
 struct WString {
     wchar_t* mpBegin;      // +0
     wchar_t* mpEnd;        // +4
     wchar_t* mpCapacity;   // +8
     uint32_t mAllocPad;    // +c
-    WString() { mpBegin = (wchar_t*)0x1667bac; mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
+    WString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     WString(unsigned n, wchar_t c, const void* alloc = 0);  // @ 0084a780
     WString(const WString& o);        // @ 0084a7e0
     WString(wchar_t c);               // @ 0084aa60
-    void AllocateSelf(unsigned n);    // 0x00429760
-    WString& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
+    void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }   // 0x00429760
+    WString& assign(const wchar_t* first, const wchar_t* last)  // 0x00423650
+    {
+        ((eastl::basic_string<wchar_t>*)this)->assign(first, last);
+        return *this;
+    }
     void resize(unsigned n);          // 0x00429520
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
 };
@@ -253,7 +259,7 @@ struct ByteVector {      // eastl::vector<unsigned char>
 inline void ByteVector::clear() {
     uint8_t* first = mpBegin;
     uint8_t* last = mpEnd;
-    DoInsertValue(first, last, (unsigned)(mpEnd - last));
+    memcpy(first, last, (unsigned)(mpEnd - last));
     mpEnd -= (last - first);
 }
 struct WStringVector {   // eastl::vector<WString>
@@ -432,7 +438,7 @@ extern "C" void __cdecl PNGREAD_write_data(png_structp, png_bytep, png_size_t); 
 // ---- items of slice s0084dcd0 end
 
 // ---- items of slice s0084ebe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __stdcall gfree(void* p);                                 // 0x0087d4c0 (C++ name, defined in EAGimexGlue.cpp)
+bool __stdcall gfree(void *p);                                 // 0x0087d4c0 (C++ name, defined in EAGimexGlue.cpp)
 #pragma pack(push, 1)
 #pragma pack(pop)
 typedef unsigned char  u8;
@@ -442,7 +448,6 @@ typedef unsigned int   u32;
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int TGA_display_check(u8* arr, int count, int elemsize);  // 0x0084fa60 (defined below; real C++ name)
-extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c0 __stdcall
 // ---- items of slice s0084faf0 end
 
 // @ 0x008407c0
@@ -555,7 +560,7 @@ void operator delete(void* p, const char* name, int flags, unsigned debugFlags, 
 char __cdecl FUN_008476b0(void* a1, void* a2)
 {
     bool result = false;
-    IncludeDatabase* database = ((IncludeResourceManager*)ObjectErrorSingleton())->FindDatabase(((IncludeContext*)a2));
+    IncludeDatabase* database = ((IncludeResourceManager*)EA::ResourceMan::GetManager())->FindDatabase(((IncludeContext*)a2));
     IncludeFileRef file;
     if (database && database->OpenRecord(((IncludeContext*)a2), &file.mpObject, 1, 6, 1, 0)) {
         void* stream = file.mpObject->GetStream();
@@ -589,9 +594,9 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_0)(void*);
 
     char const* const const* mainArgs = args->MainArguments(1);
-    void* err = ObjectErrorSingleton();
+    void* err = EA::ResourceMan::GetManager();
     string16W str;
-    str.sprintf((const wchar_t*)&gLocalizedStringFmt, mainArgs[0]);
+    str.sprintf(gMetadataAuthorFormat, mainArgs[0]);
 
     void* ctx[3] = { 0, 0, 0 };
     ((PFN_78)*(unsigned*)(*(unsigned*)err + 0x78))(err, ctx, str.mpBegin,
@@ -1154,7 +1159,10 @@ int __stdcall EncodeMcuHuff(int* cinfo, int* stream, uint8_t* data, int stride)
                 ++count;
             } while (count < height);
         }
-        gfree_s0084_faf0(mem);
+        gfree(mem);
     }
     return res > 0;
 }
+
+// Globals this file owns
+extern const wchar_t gMetadataAuthorFormat[] = L"%hs";   // 0x013f3da0

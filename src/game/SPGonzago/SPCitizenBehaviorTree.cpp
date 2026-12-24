@@ -9,7 +9,6 @@ extern "C" char g_147b9f0[];
 extern "C" char g_147c0fc[];
 extern "C" char g_147c108[];
 extern "C" char g_14853e0[];
-extern "C" char g_1601760[];
 
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_memory_block.h"
@@ -37,6 +36,17 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGonzagoPhysics.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/Accessor.h"
+#include "EA/Allocator/GlobalOperators.h"
+extern "C" float g_1488874;                           // 0x01488874  0.1f
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+struct Vec3_s00cb2770;
+struct CitizenStream_s00d98140;
+namespace SP { namespace CitizenTree { void UpdateStream(CitizenStream_s00d98140 *, float); }}
+class cCombatant_s00d9_0640;
+namespace SP { int IsDamaged(cCombatant_s00d9_0640 *); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
@@ -44,25 +54,51 @@ namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::mat
 float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
 using SP::cCity;
+
+// Definitions elsewhere that the local classes below forward to.
+namespace SP {
+class cGameData;
+class cGameData_s00af_9aa0;
+struct cSPVector3_s00af_ab70;
+class cActionCircle_s00af_9aa0 {
+ public:
+  class tSlot { public: void Reserve(cGameData_s00af_9aa0* noun); void Clear(); };
+  tSlot* SlotAt(unsigned int index);
+};
+class cActionCircle_s00af_ab70 {
+ public:
+  class tSlot;
+  tSlot* FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* pos);
+  void RemoveAgent(cGameData* agent);
+};
+class cLocomotiveObject_s00c4_32e0 { public: void InsertUnique(unsigned int key); };
+}
+struct Vec3_s00cb2770;
+struct CLocoObject { bool IsNearGoal(); Vec3_s00cb2770* GetGoalPosition(); };
+struct LaneArray;
+struct City_s0095_fa00 { LaneArray* GetLaneInfo(); };
+
+static __forceinline void* CircleSlotAt(void* circle, unsigned int index) { return ((SP::cActionCircle_s00af_9aa0*)circle)->SlotAt(index); }
+static __forceinline void* CircleFreeSlot(void* circle, const void* pos) { return ((SP::cActionCircle_s00af_ab70*)circle)->FindClosestFreeSlotPtr((const SP::cSPVector3_s00af_ab70*)pos); }
+static __forceinline void CircleRemoveAgent(void* circle, void* agent) { ((SP::cActionCircle_s00af_ab70*)circle)->RemoveAgent((SP::cGameData*)agent); }
+static __forceinline void SlotReserve(void* slot, void* noun) { ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)noun); }
+static __forceinline bool LocoNearGoal(void* loco) { return ((CLocoObject*)loco)->IsNearGoal(); }
+static __forceinline void StimuliClearAll(void* stimuli, unsigned int a, unsigned int b) { ((Stimuli*)stimuli)->ClearAll(a, b); }
+static __forceinline void* StimuliAny(void* stimuli) { return &((behavior_stimuli*)stimuli)->GetAny(); }
+static __forceinline int CombatantDamageState(void* combatant) { return ((SP::cCombatant*)combatant)->GetDamageState(); }
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVN(n) virtual void pv##n();
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00d9_0640 {
-public:
-    uint32_t RandomUint32Uniform(uint32_t limit);       // 0x00a68fb0
-    double   RandomDoubleUniform();                     // 0x009360d0
-};
 }
 }
-extern EA::Random::RandomLinearCongruential_s00d9_0640 sMathRandom;  // 0x01601760
 namespace nSPBehaviorTree {
 struct behavior_stimuli_s00d9_0640 {
     int   Play(int a, int b);                           // 0x00bc96a0
-    void  ClearAll(int a, int b);                       // 0x00bc98f0
-    void* GetAny();                                     // 0x00d997e0
+    __forceinline void ClearAll(int a, int b) { StimuliClearAll(this, a, b); }                       // 0x00bc98f0
+    __forceinline void* GetAny() { return StimuliAny(this); }                                     // 0x00d997e0
 };
 }
 struct BehaviorStateOut {
@@ -78,9 +114,9 @@ struct BehaviorStateOut {
 struct TickState  { int mMode; float mf4; };            // +0x00 / +0x04
 struct AdmireState { char mFlag; uint8_t pad0[3]; int mCount; };     // +0x00 / +0x04
 struct RubbleState { char mFlag; uint8_t pad0[3]; int mId; int mAnim; };  // +0x00 / +0x04 / +0x08
-class cActionCircle_s00d9_0640 {                                   // 0x00afae50 / 0x00d5c470 / 0x00d5c580
+class cActionCircle_s00af_ab70 {                                   // 0x00afae50 / 0x00d5c470 / 0x00d5c580
 public:
-    void RemoveAgent(void* agent);                      // 0x00afae50
+    __forceinline void RemoveAgent(void* agent) { CircleRemoveAgent(this, agent); }                      // 0x00afae50
 };
 class cAgentPos {                                       // 0x00afad70
 public:
@@ -89,14 +125,14 @@ public:
 class cBehaviorAgent {                                  // the object at cSPCreatureCitizen+0xfb8
 public:
     uint8_t       mPad000[0x70];                        // +0x000
-    cActionCircle_s00d9_0640 mCircle070;                           // +0x070
+    cActionCircle_s00af_ab70 mCircle070;                           // +0x070
     uint8_t       mPad071[0xd4 - 0x71];                 // +0x071 .. +0x0d3
     cAgentPos     mPos;                                 // +0x0d4
     uint8_t       mPad0D5[0x1a8 - 0xd5];                // +0x0d5 .. +0x1a7
     int           mn1A8;                                // +0x1a8
     int           mn1AC;                                // +0x1ac
     uint8_t       mPad1B0[0x1bc - 0x1b0];               // +0x1b0 .. +0x1bb
-    cActionCircle_s00d9_0640 mCircle1BC;                           // +0x1bc
+    cActionCircle_s00af_ab70 mCircle1BC;                           // +0x1bc
     uint8_t       mPad1BD[0x1c8 - 0x1bd];               // +0x1bd .. +0x1c7
     uint32_t      mn1C8;                                // +0x1c8
     uint8_t       mPad1CC[0xa28 - 0x1cc];               // +0x1cc .. +0xa27
@@ -111,7 +147,7 @@ public:
     uint8_t       mUnkA48[8];                           // +0xa48 .. +0xa4f
     uint8_t       mbA50;                                // +0xa50
 
-    int* GetCounter(uint32_t idx);                      // 0x00d576b0
+    struct CEntry* GetCounter(int idx);                   // 0x00d576b0
     void EnterZone(void* p, int b);                     // 0x00d5c470
     void ExitZone(void* p);                             // 0x00d5c580
 };
@@ -130,7 +166,7 @@ public:
     PVN(22) PVN(23) PVN(24) PVN(25)
     virtual void* GetAux68();                           // +0x68
     uint8_t mPad04[0x5c];                               // +0x04 .. +0x5f (size 0x60)
-    char IsNearGoal();                                  // 0x00c42e20
+    __forceinline char IsNearGoal() { return LocoNearGoal(this); }                                  // 0x00c42e20
 };
 class cCombatant_s00d9_0640 {
 public:
@@ -143,7 +179,7 @@ public:
     uint8_t mPad16[0x22];                               // +0x16 .. +0x37
     float   mfHealth38;                                 // +0x38
     uint8_t mPad3c[4];                                  // +0x3c .. +0x3f (size 0x40)
-    int GetDamageState();                               // 0x008e7f80
+    __forceinline int GetDamageState() { return CombatantDamageState(this); }                               // 0x008e7f80
 };
 class cCommunity_s00d9_0640 {
 public:
@@ -168,7 +204,7 @@ public:
     int  FUN_00bd8190();                                // 0x00bd8190
     void FUN_00bd8170(int v);                           // 0x00bd8170
 };
-class cSPCreatureCitizen_s00d9_0640 {
+class CCM {
 public:
     // ---- vtable ----
     PVN(0)  PVN(1)  PVN(2)  PVN(3)  PVN(4)  PVN(5)  PVN(6)  PVN(7)  PVN(8)  PVN(9)
@@ -207,8 +243,8 @@ public:
 
     // ---- helpers (thiscall, self == citizen) ----
     bool Flag388();                                     // 0x00c0c0e0
-    int  GetAnimGuid();                                 // 0x00c0e040
-    int  FUN_00c0e370();                                // 0x00c0e370
+    int  GetCurrentAnimationGUID();                                 // 0x00c0e040
+    int  e370();                                // 0x00c0e370
     void SetSprinting(int s);                           // 0x00c1ad10
     void InterruptAnimation(int anim, int a, int b);    // 0x00c12310
     int  PlayAnimation(int anim, int a, int b);         // 0x00c12190
@@ -220,8 +256,6 @@ public:
     void SetCurrentToolEffect(int a, int b);            // 0x00c24f40
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
-struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
-cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // ---- items of slice s00d90640 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -237,26 +271,25 @@ typedef void  (__thiscall* FnV)(void*);
 typedef void  (__thiscall* Fn1)(void*, u32);
 typedef void* (__thiscall* FnP)(void*);
 typedef u32   (__thiscall* FnU1P)(void*, void*);
-void* FUN_00b3d4e0();                                        // 0x00b3d4e0
 struct Vec3f;
-struct C14750 { void Do(u32); };                           // 0x00c14750
-struct BC3DF0 { u8   Do(u32); };                           // 0x00bc3df0
-struct BC52A0 { void Do(u32, u32); };                      // 0x00bc52a0
-struct BC5040 { void Do(u32); };                           // 0x00bc5040
-struct BC64A0 { u32  Do(u32, u32, u32, u32); };            // 0x00bc64a0
-struct BC4900 { void Do(u32, u32, u32); };                  // 0x00bc4900
-struct C0E370 { s32  Do(); };                              // 0x00c0e370
-struct C0E0C0 { u8   Do(u32); };                           // 0x00c0e0c0
-struct NearGoal { u8  Do(); };                             // 0x00c42e20
+struct C14750 { void isDisabled(u32); };                           // 0x00c14750
+struct Reg { unsigned char isDisabled(int); };                           // 0x00bc3df0
+struct BC52A0 { void isDisabled(u32, u32); };                      // 0x00bc52a0
+struct BC5040 { void isDisabled(u32); };                           // 0x00bc5040
+struct BC64A0 { u32  isDisabled(u32, u32, u32, u32); };            // 0x00bc64a0
+struct BC4900 { void isDisabled(u32, u32, u32); };                  // 0x00bc4900
+struct C0E370 { s32  isDisabled(); };                              // 0x00c0e370
+struct C0E0C0 { u8   isDisabled(u32); };                           // 0x00c0e0c0
+struct NearGoal { __forceinline u8  isDisabled() { return LocoNearGoal(this); } };                             // 0x00c42e20
 struct AnimId { u32 v; AnimId(u32 x) : v(x) {} };
-struct PlayAnim { u32  Do(u32, u32, u32); u32 Do(AnimId, u32, u32); };               // 0x00c12190
-struct PlayAnim2 { u32 Do(u32, u32, u32); u32 Do(AnimId, u32, u32); };               // 0x00c12190
-struct Interrupt { void Do(u32, u32, u32); };              // 0x00c12310
-struct MoveTo { void Do(u32, void*, f32, f32); };          // 0x00c1c1d0
-struct GetCity { void* Do(); };                            // 0x00c23e40
-struct GetLane { void** Do(); };                           // 0x0095fa00
-struct RandDbl { float Do(); };                            // 0x009360d0
-struct RandU32 { u32  Do(u32); };                          // 0x00a68fb0
+struct PlayAnim { u32  isDisabled(u32, u32, u32); u32 isDisabled(AnimId, u32, u32); };               // 0x00c12190
+struct PlayAnim2 { u32 isDisabled(u32, u32, u32); u32 isDisabled(AnimId, u32, u32); };               // 0x00c12190
+struct Interrupt { void isDisabled(u32, u32, u32); };              // 0x00c12310
+struct MoveTo { void isDisabled(u32, void*, f32, f32); };          // 0x00c1c1d0
+struct GetCity { void* isDisabled(); };                            // 0x00c23e40
+struct GetLane { void** isDisabled(); };                           // 0x0095fa00
+struct RandDbl { __forceinline float isDisabled() { return ((EA::Random::RandomLinearCongruential*)this)->RandomDoubleUniform(); } };                            // 0x009360d0
+struct RandU32 { __forceinline u32  isDisabled(u32 range) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(range); } };                          // 0x00a68fb0
 struct Sub5A8 { u8 mPad[0x38]; void Set(f32); };           // 0x00f924e0
 struct PlanetModel {
     Vec3f* MakeRandomWorldPosition(void*, void*, f32, f32); // 0x00b81780
@@ -313,30 +346,22 @@ struct UfoState { u8 mb00; u8 mPad01[3]; f32 mf04; };
 
 // ---- items of slice s00d922f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-struct PlanetModel_s00d9_22f0;
-PlanetModel_s00d9_22f0* GetPlanetModel();                             // 0x00b3d350
-struct PlanetModel_s00d9_22f0 {
+struct WanderPlanetModel;
+struct WanderPlanetModel {
     Vector3* MakeRandomWorldPosition(Vector3* out, const Vector3* center, float minDist, float maxDist); // 0x00b81780
     Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* pos);                               // 0x00b815a0
 };
-int   GetPlayerEmpireID();                                 // 0x01021090
+static __forceinline WanderPlanetModel* WanderPlanet() { return (WanderPlanetModel*)::SP::PlanetModel(); }
 struct EffectMgr {                                         // 0x00b3d240 returns this
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
     PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     virtual void PlayEffect(uint32_t id, const Vector3* pos, const Vector3* dir);   // +0x68
 };
-EffectMgr* FUN_00b3d240();                                 // 0x00b3d240
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00d9_22f0 {
-public:
-    uint32_t RandomUint32Uniform(uint32_t limit);          // 0x00a68fb0
-    double   RandomDoubleUniform();                        // 0x009360d0
-};
 }
 }
-extern EA::Random::RandomLinearCongruential_s00d9_22f0 sMathRandom_s00d9_22f0;   // 0x01601760
-struct AnimState_s00d9_22f0 {                                         // cAnimState, returned by cAnimationPlayer::Play
+struct WanderAnimState {                                         // cAnimState, returned by cAnimationPlayer::Play
     uint8_t mPad00[0x0c];
     Vector3    mPoint;                                        // +0x0c
     float   mf18;                                          // +0x18
@@ -344,8 +369,8 @@ struct AnimState_s00d9_22f0 {                                         // cAnimSt
 };
 struct AnimPlayer {
     uint8_t   mPad00[0x100];
-    AnimState_s00d9_22f0* Play(uint32_t anim, uint32_t flags);        // 0x00bc96a0
-    void       ClearAll(uint32_t flags, uint32_t mode);    // 0x00bc98f0
+    WanderAnimState* Play(uint32_t anim, uint32_t flags);        // 0x00bc96a0
+    __forceinline void ClearAll(uint32_t flags, uint32_t mode) { StimuliClearAll(this, flags, mode); }    // 0x00bc98f0
 };
 struct AnimComponent {                                     // at creature + 0xb4c
     uint8_t    mPad00[8];
@@ -365,7 +390,7 @@ struct LaneArray { LanePoint* mpBegin; LanePoint* mpEnd; };
 struct PtrArray  { void** mpBegin; void** mpEnd; };
 struct City;
 struct Owner;
-struct Creature_s00d9_22f0;
+struct WanderCreature;
 struct CitySub {                                           // city + 0x120
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vector3* GetPosition();                     // +0x2c
@@ -385,11 +410,11 @@ struct City {
 struct ActionSlot {
     uint8_t mPad00[0x0c];
     Vector3    mPos;                                          // +0x0c
-    void Reserve(Creature_s00d9_22f0* c);                             // 0x00afa030
+    __forceinline void Reserve(WanderCreature* c) { SlotReserve(this, c); }                             // 0x00afa030
 };
 struct ActionCircle {
     uint8_t mPad00[0x14];
-    ActionSlot* FindSlot(const Vector3* pos);                 // 0x00afad70
+    __forceinline ActionSlot* FindSlot(const Vector3* pos) { return (ActionSlot*)CircleFreeSlot(this, pos); }                 // 0x00afad70
 };
 struct Owner {                                             // creature + 0xfb8
     uint8_t      mPad000[0xd4];
@@ -399,7 +424,7 @@ struct Owner {                                             // creature + 0xfb8
     Vector3         mV138;                                    // +0x138
     uint8_t      mPad144[0x1b0 - 0x144];
     Vector3         mV1B0;                                    // +0x1b0
-    const Vector3*  FUN_00d579a0(Creature_s00d9_22f0* c);                // 0x00d579a0
+    const Vector3*  FUN_00d579a0(WanderCreature* c);                // 0x00d579a0
 };
 struct StimulusSource {                                    // creature + 0xb54
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
@@ -419,10 +444,10 @@ struct Locomotion {                                        // creature + 0xc0
     PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49)
     PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
     virtual void StopMoving();                             // +0xec
-    bool        IsNearGoal();                              // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }                              // 0x00c42e20
     PtrArray*   GetNearbyList();                           // 0x00c420d0
 };
-struct Creature_s00d9_22f0 {
+struct WanderCreature {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
     PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
@@ -447,7 +472,7 @@ struct Creature_s00d9_22f0 {
                                      float speed, float turn);                     // 0x00c1c5c0
     void SetSprinting(int on);                             // 0x00c1ad10
 };
-void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vector3* cached, Vector3* dest);   // 0x00d92990
+void RunFromDanger_ChooseDestination(WanderCreature* c, Vector3* cached, Vector3* dest);   // 0x00d92990
 // ---- items of slice s00d922f0 end
 
 // ---- items of slice s00d93230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -456,31 +481,31 @@ typedef double f64;
 struct cSub;
 struct cObj;
 struct cEntry;
-struct COps {
+struct Body_s00c1_d640 {
     // cSPCreatureBase / cLocomotiveObject / cSpatialObject
-    u8    FUN_00c42e20();                 // 0x00c42e20 IsNearGoal
-    void* FUN_00c42de0();                 // 0x00c42de0 position
-    u8    FUN_00c123f0(u32);              // 0x00c123f0 AnimationFinished
-    void  FUN_00c12190(u32, u32, u32);    // 0x00c12190 PlayAnimation
-    void  FUN_00c12310(u32, u32, u32);    // 0x00c12310 InterruptAnimation
-    void  FUN_00c1c1d0(u32, const void*, f32, f32);           // 0x00c1c1d0 MoveToPointAtSpeed
-    void  FUN_00c1c5c0(u32, const void*, const void*, f32, f32); // 0x00c1c5c0 MoveToPointAndFacingAtSpeed
-    void  FUN_00c1ad10(bool);             // 0x00c1ad10 SetSprinting
-    void* FUN_00c23e40();                 // 0x00c23e40 GetCity
+    __forceinline u8 IsNearGoal() { return LocoNearGoal(this); }                 // 0x00c42e20 IsNearGoal
+    __forceinline Vec3_s00cb2770 * GetBodyPos() { return ((CLocoObject*)this)->GetGoalPosition(); }                 // 0x00c42de0 position
+    u8    AnimationFinished(u32);              // 0x00c123f0 AnimationFinished
+    void  PlayAnimation(u32, u32, u32);    // 0x00c12190 PlayAnimation
+    void  InterruptAnimation(u32, u32, u32);    // 0x00c12310 InterruptAnimation
+    void  MoveToPointAtSpeed(u32, const void*, f32, f32);           // 0x00c1c1d0 MoveToPointAtSpeed
+    void  MoveToPointAndFacingAtSpeed(u32, const void*, const void*, f32, f32); // 0x00c1c5c0 MoveToPointAndFacingAtSpeed
+    void  SetSprinting(bool);             // 0x00c1ad10 SetSprinting
+    void* GetCity();                 // 0x00c23e40 GetCity
 
     // cBehavior / cActionCircle
-    void* FUN_00afad70(void*);            // 0x00afad70 slot lookup
-    void  FUN_00afa030(void*);            // 0x00afa030 tSlot::Reserve
-    u32   FUN_00af9fa0();                 // 0x00af9fa0 CountOccupiedSlots
-    void  FUN_00afae50(void*);            // 0x00afae50 RemoveAgent
+    void* FindSlot(void*);                // 0x00afad70 slot lookup
+    __forceinline void ReserveSlot(void* key) { SlotReserve(this, key); }            // 0x00afa030 tSlot::Reserve
+    u32   ReservedSlotCount();                 // 0x00af9fa0 ReservedSlotCount
+    __forceinline void RemoveAgent(void* key) { CircleRemoveAgent(this, key); }            // 0x00afae50 RemoveAgent
 
     // misc
-    void  FUN_00bec2d0(const void*, u32); // 0x00bec2d0 RequestPosition
-    void  FUN_00b815a0(const void*);      // 0x00b815a0 DirectionToSurfacePosition
-    u32   FUN_00a68fb0(u32);              // 0x00a68fb0 RandomUint32Uniform
-    f32   FUN_009360d0();                 // 0x009360d0 RandomDoubleUniform
+    void  RequestPosition(const void*, u32); // 0x00bec2d0 RequestPosition
+    void  DirectionToSurfacePosition(const void*);      // 0x00b815a0 DirectionToSurfacePosition
+    u32   RandomUint32Uniform(u32);              // 0x00a68fb0 RandomUint32Uniform
+    f32   RandomDoubleUniform();                 // 0x009360d0 RandomDoubleUniform
 };
-#define MOPS(p) ((COps*)(p))
+#define MOPS(p) ((Body_s00c1_d640*)(p))
 struct cSub {
     u8    pad000[0x1bc];
     u8    m1bc;
@@ -535,8 +560,8 @@ struct cObj {
     u32   mFF0;
 };
 extern f32 g14853e0;   // 4.0f
-extern f32 g1470f1c;   // 2.0f
-extern f32 g13ec4b8;   // 1e-8f
+extern float const g_f1470f1c;   // 0x01470f1c  2.0f
+extern float const g_13ec4b8;   // 0x013ec4b8  1e-8f
 extern f32 g140c6e8;   // 32.0f
 extern f32 g1485378;   // 0.0f
 extern f32 g169ec74, g169ec78, g169ec7c;
@@ -544,11 +569,10 @@ extern "C" f32 g169f20c; extern "C" f32 g169f210; extern "C" f32 g169f214;  // 0
 // ---- items of slice s00d93230 end
 
 // ---- items of slice s00d93fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PlanetModel_s00d9_3fd0 {                      // cPlanetModel singleton
+struct CirclePlanetModel {                      // cPlanetModel singleton
     Vector3* MakeRandomWorldPosition(Vector3* out, const Vector3* center, float minDist, float maxDist); // 0x00b81780
 };
-PlanetModel_s00d9_3fd0* GetPlanetModel_s00d9_3fd0();            // 0x00b3d350
-struct Viewer;
+static __forceinline CirclePlanetModel* CirclePlanet() { return (CirclePlanetModel*)::SP::PlanetModel(); }
 class AppObject {                         // returned by App() (0x0067dd10)
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
@@ -558,19 +582,14 @@ class AppObject {                         // returned by App() (0x0067dd10)
 class ViewerHolder {                      // returned by AppObject::Slot50()
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
-    virtual Viewer* GetViewer_1c();                        // +0x1c (slot 7)
+    virtual SP::cViewer* GetViewer_1c();                        // +0x1c (slot 7)
 };
-class Viewer {
- public:
-    void GetCameraLocationInfo(Vector3* out, void* a, void* b, void* c) const;  // 0x007c3d30
-};
-AppObject* App();                         // 0x0067dd10
 class BehaviorStimuli {                   // at creature + 0xb4c + 8
   public:
      void* Add(uint32_t a, uint32_t b, float c, void* obj);  // 0x00bc97f0
  public:
-    void ClearAll(int a, int b);                           // 0x00bc98f0
-    void* GetAny();                                        // 0x00d997e0
+    __forceinline void ClearAll(int a, int b) { StimuliClearAll(this, a, b); }                           // 0x00bc98f0
+    __forceinline void* GetAny() { return StimuliAny(this); }                                        // 0x00d997e0
 };
 // extra stimulus operation used by FleeNearbyCreature_Decide (s00d93fd0) -- see member Add below
 // BehaviorStimuli::Add lives at 0x00bc97f0; declared as a free helper to keep the class shared.
@@ -586,24 +605,24 @@ class Spatial {                           // sub-object vtable at object + 0x34
     virtual const Vector3* GetPosition();         // +0x2c (slot 11)
 };
 struct ObjView { uint8_t pad00[0x34]; Spatial mSpatial_34; };
-class ActionSlot_s00d9_3fd0 {                         // cActionCircle::tSlot (sizeof 0x18)
+class CircleSlot {                         // cActionCircle::tSlot (sizeof 0x18)
  public:
     uint8_t mOccupied;                    // +0x00
     uint8_t mPad01[0x17];                 // +0x01 .. 0x18
-    void Clear();                         // 0x00afa0a0
-    void Reserve(void* gameData);         // 0x00afa030
+    __forceinline void Clear() { ((SP::cActionCircle_s00af_9aa0::tSlot*)this)->Clear(); }                         // 0x00afa0a0
+    __forceinline void Reserve(void* gameData) { SlotReserve(this, gameData); }         // 0x00afa030
 };
 class ActionCircle_s00d9_3fd0 {
  public:
     uint8_t  mPad00[0x14];                // +0x00 .. 0x14
     Vector3     mPos_14;                     // +0x14
     uint8_t  mPad20[0x30];                // +0x20 .. 0x50
-    ActionSlot_s00d9_3fd0* mpBegin_50;               // +0x50
-    ActionSlot_s00d9_3fd0* mpEnd_54;                 // +0x54
-    ActionSlot_s00d9_3fd0* SlotAt(uint32_t idx);     // 0x00af9ff0
-    ActionSlot_s00d9_3fd0* FindClosestFreeSlotPtr(const Vector3* p);   // 0x00afad70 (thiscall, ret 4)
+    CircleSlot* mpBegin_50;               // +0x50
+    CircleSlot* mpEnd_54;                 // +0x54
+    __forceinline CircleSlot* SlotAt(uint32_t idx) { return (CircleSlot*)CircleSlotAt(this, idx); }     // 0x00af9ff0
+    __forceinline CircleSlot* FindClosestFreeSlotPtr(const Vector3* p) { return (CircleSlot*)CircleFreeSlot(this, p); }   // 0x00afad70 (thiscall, ret 4)
 };
-struct ArtifactSlot_s00d9_3fd0 {                    // a ref-counted slot: the held pointer at +0
+struct KeyLookup {                    // a ref-counted slot: the held pointer at +0
     void Reset();                                   // 0x00dc4c60 (thiscall, no args)
 };
 struct CityWalls {
@@ -613,13 +632,8 @@ struct CityWalls {
 };
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00d9_3fd0 { public:
-    uint32_t RandomUint32Uniform(uint32_t limit);   // 0x00a68fb0
-    double   RandomDoubleUniform();                 // 0x009360d0
-};
 }
 }
-extern EA::Random::RandomLinearCongruential_s00d9_3fd0 sMathRandom_s00d9_3fd0;   // 0x01601760
 namespace SP {
 class Citizen;
 }
@@ -657,7 +671,7 @@ namespace SP {
 extern void*       gAnimEventCond;  // 0x01590c54
 }
 namespace SP {
-class Locomotion_s00d9_3fd0 {                        // cLocomotiveObject sub-object at creature + 0xc0
+class CircleLocomotion {                        // cLocomotiveObject sub-object at creature + 0xc0
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vector3* GetPosition();                 // +0x2c (slot 11)
@@ -670,7 +684,7 @@ class Locomotion_s00d9_3fd0 {                        // cLocomotiveObject sub-ob
 
     struct NeighborList { void** mpBegin; void** mpEnd; };   // at +0x278
     NeighborList* GetNeighbors();                      // 0x00c420d0 (returns this + 0x278)
-    bool IsNearGoal();                                 // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }                                 // 0x00c42e20
 };
 }
 namespace SP {
@@ -683,24 +697,25 @@ class Combatant {                         // cCombatant sub-object at creature +
     int      mDamageState_34;                          // +0x34
     float    mHealth_38;                               // +0x38
     uint8_t  pad3c[0x24];                              // +0x3c .. 0x60
-    int GetDamageState();                              // 0x008e7f80 (reads [this + 0x34])
+    __forceinline int GetDamageState() { return CombatantDamageState(this); }                              // 0x008e7f80 (reads [this + 0x34])
 };
 }
 namespace SP {
-class City_s00d9_3fd0 {                              // owning city (creature + 0x1010)
+class CircleCity {                              // owning city (creature + 0x1010)
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
     PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26)
     virtual CityWalls* GetWalls();                     // +0x6c (slot 27)
     uint8_t  pad70[0x11c];                             // +0x04 .. 0x120
-    Locomotion_s00d9_3fd0 mCityLoco_120;                          // +0x120
+    CircleLocomotion mCityLoco_120;                          // +0x120
     ActionCircle_s00d9_3fd0* GetActions();                        // 0x00bd7f50 (returns this + 0x450)
     ActionCircle_s00d9_3fd0* GetRoute3ec();                       // 0x00bd7f40 (returns this + 0x3ec)
     void RouteVec(Vector3* a, Vector3* b);                   // 0x00bd7f70
+    void RouteCircle_s00d94b60(Vector3* center, float* radius);   // 0x00bd7f70
 };
 }
 namespace SP {
-struct Owner_s00d9_3fd0 {                            // owner record at creature + 0xfb8
+struct CircleOwner {                            // owner record at creature + 0xfb8
     uint8_t  pad00[0x220];
     uint8_t* mpActionPool_220;                         // +0x220 : cActionCircle pool base (stride 0x64)
     uint8_t  pad224[0xa51 - 0x224];
@@ -711,7 +726,7 @@ struct Owner_s00d9_3fd0 {                            // owner record at creature
     uint8_t* mpZoneData_af0;                           // +0xaf0
 
     void         EnterZone(Citizen* c);                // 0x00d5c580 (thiscall)
-    void         SetFlag(Citizen* c, bool f);          // 0x00d5c470 (thiscall)
+    bool         SetFlag(Citizen* c, bool f);          // 0x00d5c470 (thiscall)
     StimuliZone* GetZone(Citizen* c);                  // 0x00d59170 (thiscall)
 };
 }
@@ -720,8 +735,7 @@ struct BehaviorTree {                      // behaviour-tree object at creature 
     uint8_t  pad00[0x08];
     BehaviorStimuli mStimuli_08;                       // +0x08
     uint8_t  pad0c[0x1c8 - 9];
-    uint32_t mFlags_1c8;                               // +0x1c8
-    uint32_t mField_1cc;                               // +0x1cc
+    uint64_t mFlags_1c8;                               // +0x1c8
 };
 }
 namespace SP {
@@ -740,7 +754,7 @@ class Citizen {
     PV(43) PV(44) PV(45)
     virtual void* AsInterface_b8(uint32_t id);             // +0xb8 (slot 46)
     uint8_t  pad04[0xc0 - 4];                              // +0x04 .. 0xc0
-    Locomotion_s00d9_3fd0 mLoco;                                  // +0xc0 (vptr only)
+    CircleLocomotion mLoco;                                  // +0xc0 (vptr only)
     uint8_t  pad12[0x120 - 0xc4];                      // +0xc4 .. 0x120
     Combatant  mCombatant;                             // +0x120 (size 0x60)
     uint8_t  pad18[0x5a8 - 0x180];                     // +0x180 .. 0x5a8
@@ -750,14 +764,14 @@ class Citizen {
     uint8_t  pad0b24[0xb4c - 0xb24];                   // +0xb24 .. 0xb4c
     BehaviorTree* mpBehaviorTree_0b4c;                 // +0xb4c
     uint8_t  pad0b50[0xfb8 - 0xb50];                   // +0xb50 .. 0xfb8
-    Owner_s00d9_3fd0*   mpOwner_0fb8;                             // +0xfb8
+    CircleOwner*   mpOwner_0fb8;                             // +0xfb8
     uint8_t  pad0fbc[0xfc4 - 0xfbc];                   // +0xfbc .. 0xfc4
     uint32_t mToolEffectId_fc4;                        // +0xfc4
     void*    mpObject_0x34_hint;                       // (unused; keeps Object view anchored)
     uint8_t  pad0fcc[0x1010 - 0xfcc];                  // +0xfcc .. 0x1010
-    City_s00d9_3fd0*    mpCity_1010;                              // +0x1010
+    CircleCity*    mpCity_1010;                              // +0x1010
 
-    City_s00d9_3fd0* GetCity();                                   // 0x00c23e40 (returns [this + 0x1010])
+    CircleCity* GetCity();                                   // 0x00c23e40 (returns [this + 0x1010])
     bool  IsValidTarget_c232c0();                      // 0x00c232c0
     void PlayAnimation(uint32_t anim, int a, int b);                           // 0x00c12190
     bool WaitForAnimEventOrEnd(void* cond, int* outId, int a, int b, int c);   // 0x00c14ef0
@@ -791,7 +805,7 @@ struct ArtifactState {                     // ArtifactMover_Tick trailing record
 extern "C" float g169f20c;   // 0x0169f20c
 extern "C" float g169f210;   // 0x0169f210
 extern "C" float g169f214;   // 0x0169f214
-extern float g1470f1c;   // 0x01470f1c  2.0f
+extern float const g_f1470f1c;   // 0x01470f1c  2.0f
 float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
 float g147c0f4 = 3.402823466e+38f;   // 0x0147c0f4  FLT_MAX
 extern "C" float DAT_01485720;   // 0x01485720  1.0f
@@ -814,13 +828,13 @@ struct cVector4 {
     float m_fZ;
     float m_fW;
 };
-class cGateCitizen;
+class Simulator_cCreatureBase;
 class cCity;
 class cCityVisualizer;
 class cCityBuilding;
 class cActionCircle;
 class cActionSlot;
-class cBuildingData;
+struct cBuildingData_s00d58130;
 class cBuildingState;
 class cAnimatingCreature;
 class cExtinguishMemory;
@@ -842,7 +856,7 @@ public:
 };
 class cActionSlot {                                  // stride 0x18
 public:
-    void Reserve(cGateCitizen* pAgent);              // 0x00afa030
+    __forceinline void Reserve(Simulator_cCreatureBase* pAgent) { SlotReserve(this, pAgent); }              // 0x00afa030
     bool m_bReserved;                                // +0x00
     uint8_t m_pad001[0x0b];                          // +0x01
     cVector3 m_vPosition;                            // +0x0c
@@ -851,21 +865,21 @@ class cActionCircle {                                // stride 0x64
 public:
     cActionSlot* GetFreeSlot();                      // 0x00aff070
     cActionSlot* FindClosestFreeSlot(const cVector3* pPosition);  // 0x00afad70
-    void RemoveAgent(cGateCitizen* pAgent);           // 0x00afae50
-    int32_t CountOccupiedSlots();                    // 0x00af9fa0
-    cActionSlot* SlotAt(uint32_t nSlot);             // 0x00af9ff0
+    __forceinline void RemoveAgent(Simulator_cCreatureBase* pAgent) { CircleRemoveAgent(this, pAgent); }           // 0x00afae50
+    int ReservedSlotCount() const;                    // 0x00af9fa0
+    __forceinline cActionSlot* SlotAt(uint32_t nSlot) { return (cActionSlot*)CircleSlotAt(this, nSlot); }             // 0x00af9ff0
     uint8_t m_pad000[0x64];                          // +0x00
 };
 class cCitizenRef {                                  // EA::AutoRefCount<SP::cSPCreatureCitizen>
 public:
-    cCitizenRef(cGateCitizen* pCitizen);             // 0x00572660
+    cCitizenRef(Simulator_cCreatureBase* pCitizen);             // 0x00572660
     inline ~cCitizenRef();
-    cGateCitizen* m_pCitizen;                        // +0x00
+    Simulator_cCreatureBase* m_pCitizen;                        // +0x00
 };
 inline void* operator new(unsigned int, void* p) { return p; }
 class cCitizenVector {                               // eastl::vector<cCitizenRef>
 public:
-    typedef EA::AutoRefCount<cGateCitizen> tRef;
+    typedef EA::AutoRefCount<Simulator_cCreatureBase> tRef;
     void push_back(const cCitizenRef& ref);          // 0x00e1c7f0
     __declspec(noalias) void DoInsertValue(tRef* pPosition, const tRef& ref);  // 0x00aea5d0
     void push_back(const tRef& ref)
@@ -892,7 +906,7 @@ public:
 };
 class cCityVisualizer {
 public:
-    int32_t FindBuildingIndex(cBuildingData* pData); // 0x00d58130
+    int32_t FindBuildingIndex(cBuildingData_s00d58130* pData); // 0x00d58130
     uint8_t m_pad000[0x220];                         // +0x000
     cActionCircle* m_pCircleBegin;                   // +0x220
     cActionCircle* m_pCircleEnd;                     // +0x224
@@ -919,9 +933,9 @@ public:
 struct cNavigationGoal;
 class cSpatial {
 public:
-    bool IsNearGoal();                               // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }                               // 0x00c42e20
     cNavigationGoal* GetGoal();                      // 0x00c41ec0
-    void RemoveSteeringFunction(void* pFunction);    // 0x00c42140
+    void RemoveSteeringFunction(int pFunction);    // 0x00c42140
     PV8 PV2 PV_s00d9_5c40                                       // +0x00 .. +0x28
     virtual cVector3* GetPosition();                 // +0x2c
     PV2                                              // +0x30 .. +0x34
@@ -930,7 +944,7 @@ public:
     PV16 PV16 PV4 PV2 PV_s00d9_5c40                             // +0x40 .. +0xd8
     virtual void RequestMove(void* pRequest);        // +0xdc
 };
-class cGateCitizen {
+class Simulator_cCreatureBase {
 public:
     virtual int AddRef();                            // +0x00
     virtual int Release();                           // +0x04
@@ -1065,7 +1079,7 @@ struct PlanetModel_s00d9_64a0 {
     Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos, const Vector3* dir);      // 0x00b7f250 (stdcall)
     Vector3* MakeRandomWorldPosition(Vector3* out, const Vector3* center, float minDist, float maxDist);   // 0x00b81780 (stdcall)
 };
-PlanetModel_s00d9_64a0* GetPlanetModel_s00d9_64a0();           // 0x00b3d350
+static __forceinline PlanetModel_s00d9_64a0* PolicePlanet() { return (PlanetModel_s00d9_64a0*)::SP::PlanetModel(); }
 struct EffectHandle {
     PV(0)
     virtual void Release();              // +4
@@ -1080,7 +1094,6 @@ struct EffectsManager {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual void PlayEffect(uint32_t id, int flags, EffectHandle** out);   // +0x2c
 };
-EffectsManager* GetEffectsManager();     // 0x0067ddd0
 struct Spatial_s00d9_64a0 {                         // object returned by target->GetSpatial()
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vector3* GetPosition();                 // +0x2c
@@ -1147,7 +1160,7 @@ struct PathRequest {                      // 0x74 bytes; first word is the waypo
             operator delete[](mpBegin);
     }
 };
-struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
+struct RouteLocomotion {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vector3* GetPosition();                 // +0x2c
     PV(12) PV(13)
@@ -1170,12 +1183,12 @@ struct Owner_s00d9_64a0 {
     uint32_t pad2[(0xa58 - 0xa2c) / 4];
     Target*  mpTarget;                // +0xa58
 };
-struct Creature_s00d9_64a0 {
+struct CCB_s00c0_ce80 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
     PV(14) PV(15) PV(16) PV(17) PV(18)
     virtual void* GetSource();                         // +0x4c
     uint32_t pad04[(0xc0 - 4) / 4];
-    Locomotion_s00d9_64a0 mLoco;                 // +0xc0 : sub-object with its own vptr (size not modelled)
+    RouteLocomotion mLoco;                 // +0xc0 : sub-object with its own vptr (size not modelled)
     uint32_t padLoco[(0x330 - 0xc4) / 4];
     uint32_t mField330;               // +0x330
     uint32_t pad334[(0x5a8 - 0x334) / 4];
@@ -1189,18 +1202,13 @@ struct Creature_s00d9_64a0 {
     void Method_c0d0c0(int a, int b); // 0x00c0d0c0
 };
 struct City_s00d9_64a0;
-struct CitizenCreature : Creature_s00d9_64a0 {
+struct CitizenCreature : CCB_s00c0_ce80 {
     City_s00d9_64a0* GetCity();                  // 0x00c23e40 (returns [this + 0x1010])
 };
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00d9_64a0 { public:
-    uint32_t RandomUint32Uniform(uint32_t limit);   // 0x00a68fb0
-    double   RandomDoubleUniform();                 // 0x009360d0
-};
 }
 }
-extern EA::Random::RandomLinearCongruential_s00d9_64a0 sMathRandom_s00d9_64a0;   // 0x01601760
 struct RouteSegment {                     // 0x50 bytes, element of the city's route list
     uint32_t pad00[2];
     float    probsA[3];               // +0x08: activity probabilities when walked U -> V
@@ -1238,7 +1246,7 @@ struct tCultureAttackInfo {
     int32_t m_nGroup;                                // +0x08  0 listening, 1 converted
 };
 namespace spstl {
-void __cdecl remove_1st(cCitizenVector* pVector, cGateCitizen** ppCitizen); // 0x00acca00
+void __cdecl remove_1st(cCitizenVector* pVector, Simulator_cCreatureBase** ppCitizen); // 0x00acca00
 }
 // ---- items of slice s00d97420 end
 
@@ -1248,25 +1256,25 @@ bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 struct AutoRefObj_acca00 { virtual void f0(); virtual void Release(); };
-struct AutoRef_s0067_75f0 {
+struct AutoRefSlot {
     AutoRefObj_acca00* p;
-    ~AutoRef_s0067_75f0() { if (p) p->Release(); }
+    ~AutoRefSlot() { if (p) p->Release(); }
 };
 struct CopyImpl {
-    static AutoRef_s0067_75f0* do_copy(const AutoRef_s0067_75f0* first, const AutoRef_s0067_75f0* last,
-                                       AutoRef_s0067_75f0* dest);   // 0x006782c0
+    static AutoRefSlot* do_copy(const AutoRefSlot* first, const AutoRefSlot* last,
+                                       AutoRefSlot* dest);   // 0x006782c0
 };
 // @ 0x00acca00
 bool remove_1st(int* vec, int* val)
 {
-    AutoRef_s0067_75f0* p = (AutoRef_s0067_75f0*)vec[0];
-    AutoRef_s0067_75f0* end = (AutoRef_s0067_75f0*)vec[1];
+    AutoRefSlot* p = (AutoRefSlot*)vec[0];
+    AutoRefSlot* end = (AutoRefSlot*)vec[1];
     for (; p != end; p++) {
         if (*(int*)p == *val) {
             if (p + 1 < end)
                 CopyImpl::do_copy(p + 1, end, p);
             vec[1] -= 4;
-            ((AutoRef_s0067_75f0*)vec[1])->~AutoRef_s0067_75f0();
+            ((AutoRefSlot*)vec[1])->~AutoRefSlot();
             return true;
         }
     }
@@ -1275,13 +1283,13 @@ bool remove_1st(int* vec, int* val)
 
 // @ 0x00d90ac0
 namespace SP {
-void FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640* p, BehaviorStateOut* pOut)
+void FUN_00d90ac0(CCM* p, BehaviorStateOut* pOut)
 {
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject *)&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
-        ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
+        ((void (__thiscall*)(CCM*))vtable[0x8c / 4])(p);
         pOut->mf0C = 10.0f;
         pOut->mf14 = 1.5f;
         pOut->m18 = 0;
@@ -1306,12 +1314,12 @@ public:
     uint8_t mPad94[0x508 - 0x94];                       // +0x94 .. +0x507
     uint8_t mStimulus508;                               // +0x508 (target registered as a stimulus)
 };
-int  FUN_00d99a10(int v);                               // 0x00d99a10
+int  GetStimulusCreature(int v);                               // 0x00d99a10
 int* FUN_00d998f0(int v);                               // 0x00d998f0
 
 // @ 0x00d90b20
 namespace SP {
-bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* a5, BehaviorStateOut* pOut)
+bool FUN_00d90b20(CCM* p, void* a2, void* a3, uint32_t a4, void* a5, BehaviorStateOut* pOut)
 {
     pOut->mf04 = 0.0f;
     pOut->mf0C = 10.0f;
@@ -1321,10 +1329,10 @@ bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t
     pOut->m10 = 0;
     pOut->m18 = 0;
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject *)&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
-        ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
+        ((void (__thiscall*)(CCM*))vtable[0x8c / 4])(p);
         pOut->mf0C = 10.0f;
         pOut->mf14 = 1.5f;
         pOut->m18 = 0;
@@ -1335,10 +1343,10 @@ bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t
 
 // @ 0x00d90bb0
 namespace SP {
-float FUN_00d90bb0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* pStimuli, char* pOut)
+float FUN_00d90bb0(CCM* p, void* a2, void* a3, uint32_t a4, void* pStimuli, char* pOut)
 {
     int a = p->mpB4C->mStimuli.Play(0, 0x80);
-    int v = FUN_00d99a10(a);
+    int v = GetStimulusCreature(a);
     if (v != 0) {
         cGameObject* pObj = (cGameObject*)FUN_00d998f0(v);
         if (pObj != 0) {
@@ -1360,7 +1368,7 @@ float FUN_00d90bb0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_
 
 // @ 0x00d90c40
 namespace SP {
-void FUN_00d90c40(cSPCreatureCitizen_s00d9_0640* p)
+void FUN_00d90c40(CCM* p)
 {
     p->mpFB8->mnA30 -= 1;
 }
@@ -1368,7 +1376,7 @@ void FUN_00d90c40(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90c60
 namespace SP {
-char FUN_00d90c60(cSPCreatureCitizen_s00d9_0640* p)
+char FUN_00d90c60(CCM* p)
 {
     return !p->mLoco.IsNearGoal();
 }
@@ -1386,7 +1394,7 @@ float FUN_00d90c80(void* a1, void* a2, void* a3, uint32_t flags)
 
 // @ 0x00d90ca0
 namespace SP {
-void FUN_00d90ca0(cSPCreatureCitizen_s00d9_0640* p)
+void FUN_00d90ca0(CCM* p)
 {
     p->mnFC0 = 3;
     p->FUN_00c0d0c0(2, 0);
@@ -1396,7 +1404,7 @@ void FUN_00d90ca0(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90cd0
 namespace SP {
-void FUN_00d90cd0(cSPCreatureCitizen_s00d9_0640* p)
+void FUN_00d90cd0(CCM* p)
 {
     p->SetSprinting(0);
 }
@@ -1404,11 +1412,11 @@ void FUN_00d90cd0(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90ce0
 namespace SP {
-bool FUN_00d90ce0(cSPCreatureCitizen_s00d9_0640* p)
+bool FUN_00d90ce0(CCM* p)
 {
     if (p->mLoco.IsNearGoal()) {
         int anim = p->mpFB8->mn1A8 + 0x2481dda;
-        if (p->GetAnimGuid() != anim)
+        if (p->GetCurrentAnimationGUID() != anim)
             p->InterruptAnimation(anim, -1, 0);
     }
     return true;
@@ -1417,7 +1425,7 @@ bool FUN_00d90ce0(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90d30
 namespace SP {
-float FUN_00d90d30(cSPCreatureCitizen_s00d9_0640* p)
+float FUN_00d90d30(CCM* p)
 {
     Vector3* v = p->mLoco.GetPosition();
     if (p->mpFB8->mPos.CheckPosition(v) == 0)
@@ -1428,7 +1436,7 @@ float FUN_00d90d30(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90d70
 namespace SP {
-bool FUN_00d90d70(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t flags, void* a5, int* pState)
+bool FUN_00d90d70(CCM* p, void* a2, void* a3, uint8_t flags, void* a5, int* pState)
 {
     if ((flags & 0x10) == 0)
         return false;
@@ -1455,13 +1463,13 @@ done:
 
 // @ 0x00d90dd0
 namespace SP {
-bool UfoWaving_Tick(cSPCreatureCitizen_s00d9_0640* p)
+bool UfoWaving_Tick(CCM* p)
 {
     int r = p->mpB4C->mStimuli.Play(0x100, 0);
     if (r == 0)
         return false;
     if (p->mLoco.IsNearGoal()) {
-        if (p->GetAnimGuid() != 0x2481dc7)
+        if (p->GetCurrentAnimationGUID() != 0x2481dc7)
             p->InterruptAnimation(0x2481dc7, -1, 0);
     }
     return true;
@@ -1470,7 +1478,7 @@ bool UfoWaving_Tick(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90e30
 namespace SP {
-bool FUN_00d90e30(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4, void* a5, int* pState)
+bool FUN_00d90e30(CCM* p, void* a2, void* a3, void* a4, void* a5, int* pState)
 {
     switch (*pState) {
     case 0:
@@ -1492,7 +1500,7 @@ bool FUN_00d90e30(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4
 
 // @ 0x00d90e90
 namespace SP {
-void RunFromDanger_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void RunFromDanger_Deactivate(CCM* p)
 {
     p->SetSprinting(0);
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1508,7 +1516,7 @@ void RunFromDanger_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90ef0
 namespace SP {
-void WildPanic_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void WildPanic_Deactivate(CCM* p)
 {
     p->InterruptAnimation(0x2481db0, -1, 0);
 }
@@ -1516,7 +1524,7 @@ void WildPanic_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90f10
 namespace SP {
-void CropCirclesAttract_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void CropCirclesAttract_Deactivate(CCM* p)
 {
     if (p->GetMode98() == 5) {
         p->SetMode9c(0);
@@ -1528,7 +1536,7 @@ void CropCirclesAttract_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90f60
 namespace SP {
-void FUN_00d90f60(cSPCreatureCitizen_s00d9_0640* p)
+void FUN_00d90f60(CCM* p)
 {
     p->SetCurrentToolEffect(0, -1);
     p->mpFB8->mnA38 -= 1;
@@ -1539,7 +1547,7 @@ void FUN_00d90f60(cSPCreatureCitizen_s00d9_0640* p)
 // @ 0x00d90f90
 namespace SP {
 // Retail reads the flag from the fourth stack argument.
-bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t flags, void* a5, int* pOut)
+bool FUN_00d90f90(CCM* p, void* a2, void* a3, uint8_t flags, void* a5, int* pOut)
 {
     if (pOut != 0)
         *pOut = 0;
@@ -1548,7 +1556,7 @@ bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t 
     cBehaviorAgent* ag = p->mpFB8;
     uint32_t u = p->FUN_00c227b0();
     if (u <= 3) {
-        *ag->GetCounter(u) += 1;
+        *(int*)ag->GetCounter(u) += 1;
         *pOut = (flags & ok) ? 1 : 2;
     } else {
         ok = false;
@@ -1559,13 +1567,13 @@ bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t 
 
 // @ 0x00d90ff0
 namespace SP {
-void FUN_00d90ff0(cSPCreatureCitizen_s00d9_0640* p)
+void FUN_00d90ff0(CCM* p)
 {
     cBehaviorAgent* ag = p->mpFB8;
     uint32_t u = p->FUN_00c227b0();
     if (u > 3)
         return;
-    int* pi = ag->GetCounter(u);
+    int* pi = (int*)ag->GetCounter(u);
     if (*pi > 0)
         *pi -= 1;
 }
@@ -1573,7 +1581,7 @@ void FUN_00d90ff0(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91020
 namespace SP {
-bool FUN_00d91020(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4, void* a5, TickState* pState, void* a7, float dt)
+bool FUN_00d91020(CCM* p, void* a2, void* a3, void* a4, void* a5, TickState* pState, void* a7, float dt)
 {
     p->GetCity();
     switch (pState->mMode) {
@@ -1599,7 +1607,7 @@ bool FUN_00d91020(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4
 
 // @ 0x00d91080
 namespace SP {
-char FUN_00d91080(cSPCreatureCitizen_s00d9_0640* p)
+char FUN_00d91080(CCM* p)
 {
     return p->mbFBC == '\0';
 }
@@ -1607,7 +1615,7 @@ char FUN_00d91080(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91090
 namespace SP {
-void OffStage_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void OffStage_Deactivate(CCM* p)
 {
     p->mCombatant.mb15 = 1;
     p->mbF90 = 1;
@@ -1619,7 +1627,7 @@ void OffStage_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d910d0
 namespace SP {
-bool IsFunctional(cSPCreatureCitizen_s00d9_0640* p)
+bool IsFunctional(CCM* p)
 {
     return p->mCombatant.GetDamageState() != 2;
 }
@@ -1627,7 +1635,7 @@ bool IsFunctional(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d910f0
 namespace SP {
-void FUN_00d910f0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t flags)
+void FUN_00d910f0(CCM* p, void* a2, void* a3, uint32_t flags)
 {
     if ((flags & 0x40000) != 0)
         p->FlagC8(0);
@@ -1636,7 +1644,7 @@ void FUN_00d910f0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t
 
 // @ 0x00d91110
 namespace SP {
-float FUN_00d91110(cSPCreatureCitizen_s00d9_0640* p)
+float FUN_00d91110(CCM* p)
 {
     int id = p->mnFF0;
     if (id == p->GetIdentity())
@@ -1647,7 +1655,7 @@ float FUN_00d91110(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91130
 namespace SP {
-char FUN_00d91130(cSPCreatureCitizen_s00d9_0640* p)
+char FUN_00d91130(CCM* p)
 {
     return !p->AnimationFinished(0);
 }
@@ -1655,7 +1663,7 @@ char FUN_00d91130(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91150
 namespace SP {
-bool AdmireObject_Tick(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4, void* a5, AdmireState* pState)
+bool AdmireObject_Tick(CCM* p, void* a2, void* a3, void* a4, void* a5, AdmireState* pState)
 {
     if (p->mLoco.IsNearGoal()) {
         if (pState->mFlag != 0) {
@@ -1676,7 +1684,7 @@ bool AdmireObject_Tick(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, voi
 
 // @ 0x00d911c0
 namespace SP {
-void AdmireObject_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void AdmireObject_Deactivate(CCM* p)
 {
     p->mpFB8->mCircle1BC.RemoveAgent(p);
     p->SetSprinting(0);
@@ -1685,7 +1693,7 @@ void AdmireObject_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d911f0
 namespace SP {
-void ActInVignette_Activate(cSPCreatureCitizen_s00d9_0640* p)
+void ActInVignette_Activate(CCM* p)
 {
     p->SetSprinting(0);
     p->InterruptAnimation(0x2481db0, -1, 0);
@@ -1693,12 +1701,9 @@ void ActInVignette_Activate(cSPCreatureCitizen_s00d9_0640* p)
 }  // namespace SP
 
 // ---- moved from _at_00d90000.cpp (slice s00d91210) ----
-struct OrderQueue_s00d91210 {
-    void ClearAll(unsigned int lo, unsigned int hi);   // 0x00bc98f0
-};
 struct StimOwner_s00d91210 {
     char pad[8];
-    OrderQueue_s00d91210 mQueue;
+    Stimuli mQueue;
 };
 struct cCityVisualizer_s00d91210 {
     char FUN_00d5c470(void* a, bool b);   // 0x00d5c470
@@ -1719,7 +1724,7 @@ char __cdecl FUN_00d91210(Creature_s00d91210* pCreature, int, int, unsigned int 
 
 // @ 0x00d91250
 namespace SP {
-void ActInVignette_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
+void ActInVignette_Deactivate(CCM* p)
 {
     p->mpB4C->mStimuli.ClearAll(0x800, 0);
     p->mpFB8->ExitZone(p);
@@ -1728,17 +1733,17 @@ void ActInVignette_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91280
 namespace SP {
-bool ReactToRubble_Tick(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, void* a4, void* a5, RubbleState* pState)
+bool ReactToRubble_Tick(CCM* p, void* a2, void* a3, void* a4, void* a5, RubbleState* pState)
 {
     if (p->mpFB8->mnA44 != pState->mId)
         return false;
     if (p->mLoco.IsNearGoal()) {
         if (pState->mFlag != 0) {
             pState->mFlag = 0;
-            p->InterruptAnimation((int)sMathRandom.RandomUint32Uniform(3) + 0x51de063, -1, 0);
+            p->InterruptAnimation((int)SP::sMathRandom.RandomUint32Uniform(3) + 0x51de063, -1, 0);
             int i = 2;
             do {
-                int r = (int)sMathRandom.RandomUint32Uniform(3);
+                int r = (int)SP::sMathRandom.RandomUint32Uniform(3);
                 pState->mAnim = p->PlayAnimation(r + 0x51de063, 0, -1);
             } while (--i != 0);
             return true;
@@ -1776,9 +1781,9 @@ int FUN_00d91360(cCombatant_s00d9_0640* c)
 
 // @ 0x00d91390
 namespace SP {
-bool FUN_00d91390(cSPCreatureCitizen_s00d9_0640* p)
+bool FUN_00d91390(CCM* p)
 {
-    p->InterruptAnimation((int)sMathRandom.RandomUint32Uniform(3) + 0x2481dd4, -1, 0);
+    p->InterruptAnimation((int)SP::sMathRandom.RandomUint32Uniform(3) + 0x2481dd4, -1, 0);
     p->mpB4C->mStimuli.ClearAll(0x1000, 0);
     return true;
 }
@@ -1786,22 +1791,19 @@ bool FUN_00d91390(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d913d0
 namespace SP {
-bool FUN_00d913d0(cSPCreatureCitizen_s00d9_0640* p)
+bool FUN_00d913d0(CCM* p)
 {
-    if (p->FUN_00c0e370() <= 1)
+    if (p->e370() <= 1)
         return true;
     return false;
 }
 }  // namespace SP
 
 // ---- moved from _at_00d90000.cpp (slice s00d913e0) ----
-struct RNG_s00d913e0 {
-    unsigned int RandomUint32Uniform(unsigned int n);   // 0x00a68fb0
-};
 struct Spatial_s00d913e0 {
-    bool IsNearGoal();   // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }   // 0x00c42e20
 };
-struct Community_s00d913e0 {
+struct cCommunity_s00bf_d9f0 {
     void EnsureTimer(void* pTimer);   // 0x00bfddc0
 };
 struct City_s00d913e0 {
@@ -1816,7 +1818,7 @@ struct Creature_s00d913e0 {
     char pad[0xc0];
     Spatial_s00d913e0 mSpatial;   // +0xc0
     char pad2[0x5a8 - 0xc1];
-    Community_s00d913e0 mCommunity;   // +0x5a8
+    cCommunity_s00bf_d9f0 mCommunity;   // +0x5a8
     int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
     City_s00d913e0* GetCity();   // 0x00c23e40
     int GetLocomotionCount();   // 0x00c0e370
@@ -1833,7 +1835,7 @@ bool __cdecl FUN_00d913e0(Creature_s00d913e0* pCreature, int, int, int, int, boo
             pCreature->mCommunity.EnsureTimer(pCreature->GetCity()->GetTimer());
         }
     } else if (pCreature->GetLocomotionCount() > 1) {
-        pCreature->PlayAnimation(((RNG_s00d913e0*)g_1601760)->RandomUint32Uniform(3) + 0x2481dd4, 1, -1);
+        pCreature->PlayAnimation(SP::sMathRandom.RandomUint32Uniform(3) + 0x2481dd4, 1, -1);
     }
     return true;
 }
@@ -1841,7 +1843,7 @@ bool __cdecl FUN_00d913e0(Creature_s00d913e0* pCreature, int, int, int, int, boo
 // ---- moved from _at_00d90000.cpp (slice s00d91460) ----
 extern "C" void FUN_00b3e5e0();
 struct cLocomotiveObject_s00d91460 {
-    void InsertUnique(unsigned int fn);   // 0x00c43fe0
+    __forceinline void InsertUnique(unsigned int fn) { ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique(fn); }   // 0x00c43fe0
 };
 struct ObjWithList_s00d91460 {
     char pad[0xc0];
@@ -1856,7 +1858,7 @@ void __cdecl FUN_00d91460(ObjWithList_s00d91460* pObj)
 
 // @ 0x00d91480
 namespace SP {
-bool AlienGreeting_Activate(cSPCreatureCitizen_s00d9_0640* p)
+bool AlienGreeting_Activate(CCM* p)
 {
     p->mpB4C->mStimuli.ClearAll(0x1000, 0);
     if (p->mpFB8->mbA50 != 0)
@@ -1877,7 +1879,7 @@ bool AlienGreeting_Activate(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d91510
 namespace SP {
-unsigned char FUN_00d91510(cSPCreatureCitizen_s00d9_0640* p)
+unsigned char FUN_00d91510(CCM* p)
 {
     uint64_t u = p->mpB4C->mn1C8 & 0x800;
     if (u != 0)
@@ -1892,7 +1894,7 @@ bool FUN_00d91540(void* self)
     Creature* c = (Creature*)self;
     C0Sub* s = &c->mC0;
     ((FnV)((void**)s->mpVtbl)[0xec / 4])(s);
-    ((C14750*)c)->Do(0);
+    ((C14750*)c)->isDisabled(0);
     return true;
 }
 
@@ -1903,14 +1905,14 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
     C0Sub* s = &c->mC0;
     Vec3f local;
     ((FnV)((void**)s->mpVtbl)[0xec / 4])(s);
-    ((C14750*)c)->Do(0);
-    u32 id = ((BC64A0*)FUN_00b3d4e0())
-                 ->Do(0x499c0285, 0xa080e6cd,
+    ((C14750*)c)->isDisabled(0);
+    u32 id = ((BC64A0*)SP::CinematicManager())
+                 ->isDisabled(0x499c0285, 0xa080e6cd,
                       (u32)((FnP)((void**)s->mpVtbl)[0x2c / 4])(s),
                       ((FnU1P)((void**)s->mpVtbl)[0x5c / 4])(s, &local));
     *out = id;
     if (id != 0xffffffff) {
-        ((BC4900*)FUN_00b3d4e0())->Do(id, (u32)c, 0);
+        ((BC4900*)SP::CinematicManager())->isDisabled(id, (u32)c, 0);
         return true;
     }
     return false;
@@ -1919,15 +1921,15 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 // @ 0x00d91600
 bool FUN_00d91600(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    u8 r = ((BC3DF0*)FUN_00b3d4e0())->Do(*p);
+    u8 r = ((Reg*)SP::CinematicManager())->isDisabled(*p);
     return r == 0;
 }
 
 // @ 0x00d91620
 void FUN_00d91620(u32 p1, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    ((BC52A0*)FUN_00b3d4e0())->Do(*p, p1);
-    ((BC5040*)FUN_00b3d4e0())->Do(*p);
+    ((BC52A0*)SP::CinematicManager())->isDisabled(*p, p1);
+    ((BC5040*)SP::CinematicManager())->isDisabled(*p);
 }
 
 // @ 0x00d91650
@@ -1935,13 +1937,13 @@ bool FUN_00d91650(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, AnimState* st)
 {
     Creature* c = (Creature*)p0;
     if (st->mb0C != 0) {
-        if (((NearGoal*)&c->mC0)->Do()) {
+        if (((NearGoal*)&c->mC0)->isDisabled()) {
             st->mb0C = 0;
-            st->mn14 = ((PlayAnim*)c)->Do(((u32*)g_147c0fc)[st->mn10], 1, 0xffffffff);
+            st->mn14 = ((PlayAnim*)c)->isDisabled(((u32*)g_147c0fc)[st->mn10], 1, 0xffffffff);
         }
         return true;
     }
-    return ((C0E370*)c)->Do() < 1;
+    return ((C0E370*)c)->isDisabled() < 1;
 }
 
 // @ 0x00d916b0
@@ -1949,22 +1951,22 @@ bool FUN_00d916b0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u8* flag)
 {    Creature* c = (Creature*)p0;
     if ((flags & 0x6000000) == 0)
         return false;
-    if (((NearGoal*)&c->mC0)->Do() && *flag == 0) {
+    if (((NearGoal*)&c->mC0)->isDisabled() && *flag == 0) {
         *flag = 1;
-        double r = ((RandDbl*)g_1601760)->Do();
+        double r = ((RandDbl*)&SP::sMathRandom)->isDisabled();
         if ((flags | 0x2000000) != 0) {
             if (r < SP::kFlHalf) {
                 _ReadWriteBarrier();
                 AnimId id(0x62d64e3);
-                ((PlayAnim*)c)->Do(id, 1, 0xffffffff);
+                ((PlayAnim*)c)->isDisabled(id, 1, 0xffffffff);
                 return true;
             }
             AnimId id2(0x62d64e4);
-            ((PlayAnim2*)c)->Do(id2, 1, 0xffffffff);
+            ((PlayAnim2*)c)->isDisabled(id2, 1, 0xffffffff);
             return true;
         }
         u32 anim = (r < SP::kFlHalf) ? 0x2481dcb : 0x2481dcc;
-        ((PlayAnim*)c)->Do(anim, 1, 0xffffffff);
+        ((PlayAnim*)c)->isDisabled(anim, 1, 0xffffffff);
     }
     return true;}
 
@@ -1981,10 +1983,10 @@ f32 FUN_00d91750(void* p0)
 bool FUN_00d91770(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, UfoState* st, u32 a6, f32 dt)
 {
     Creature* c = (Creature*)p0;
-    if (((NearGoal*)&c->mC0)->Do()) {
+    if (((NearGoal*)&c->mC0)->isDisabled()) {
         if (st->mb00 == 0) {
-            u32 idx = ((RandU32*)g_1601760)->Do(5);
-            ((Interrupt*)c)->Do(((u32*)g_147c108)[idx], 0xffffffff, 0);
+            u32 idx = ((RandU32*)&SP::sMathRandom)->isDisabled(5);
+            ((Interrupt*)c)->isDisabled(((u32*)g_147c108)[idx], 0xffffffff, 0);
             st->mb00 = 1;
         }
         st->mf04 += dt;
@@ -2014,7 +2016,7 @@ f32* FUN_00d917f0(f32* out, void* citizen)
     out[2] = pos.z;
 
     f32 best = *(f32*)0x147c0f4;
-    LaneInfo* info = (LaneInfo*)((GetLane*)((GetCity*)c)->Do())->Do();
+    LaneInfo* info = (LaneInfo*)((GetLane*)((GetCity*)c)->isDisabled())->isDisabled();
     LaneNode* b = info->mpBegin;
     s32 n = (s32)(info->mpEnd - info->mpBegin);
     s32 i = 0;
@@ -2051,7 +2053,7 @@ bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a
             return true;
         st->mn00 = 2;
         u32 anim = c->mbB5E ? 0x2481db4 : 0x3cc7f35;
-        ((Interrupt*)c)->Do(anim, 0xffffffff, 0);
+        ((Interrupt*)c)->isDisabled(anim, 0xffffffff, 0);
         ((FnV)((void**)c->mpVtbl)[0x54 / 4])(c);
         return true;
     }
@@ -2076,9 +2078,9 @@ bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a
     }
 
     if (c->mbB5E != 0) {
-        if (st->mb18 == 0 || !((C0E0C0*)c)->Do(0x2481db4)) {
+        if (st->mb18 == 0 || !((C0E0C0*)c)->isDisabled(0x2481db4)) {
             st->mb18 = 1;
-            ((PlayAnim*)c)->Do(0x2481db4, 1, 0xffffffff);
+            ((PlayAnim*)c)->isDisabled(0x2481db4, 1, 0xffffffff);
         }
         st->mf0C -= dt;
         if (st->mf0C > 0.0f)
@@ -2102,7 +2104,7 @@ bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a
 
 // ---- moved from _at_00d90000.cpp (slice s00d91f30) ----
 struct Spatial_s00d91f30 {
-    bool IsNearGoal();   // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }   // 0x00c42e20
 };
 struct Lane_s00d91f30 { char data[32]; };
 struct LaneList_s00d91f30 {
@@ -2110,7 +2112,7 @@ struct LaneList_s00d91f30 {
     Lane_s00d91f30* mpEnd;
 };
 struct City_s00d91f30 {
-    LaneList_s00d91f30* GetLaneInfo();   // 0x0095fa00
+    __forceinline LaneList_s00d91f30* GetLaneInfo() { return (LaneList_s00d91f30*)((City_s0095_fa00*)this)->GetLaneInfo(); }   // 0x0095fa00
 };
 struct Creature_s00d91f30 {
     char pad[0xc0];
@@ -2164,8 +2166,8 @@ bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
     }
 
     if (idx != 0xffffffff) {
-        ((Interrupt*)c)->Do(0x2481db0, 0xffffffff, 0);
-        ((MoveTo*)c)->Do(3, p->mpBegin + idx, 1.0f, 6.0f);
+        ((Interrupt*)c)->isDisabled(0x2481db0, 0xffffffff, 0);
+        ((MoveTo*)c)->isDisabled(3, p->mpBegin + idx, 1.0f, 6.0f);
         *out = idx;
         return true;
     }
@@ -2240,13 +2242,13 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
         &tmp, &pos, 0.0f, *(f32*)g_14007f4);
     pos = *r2;
 
-    ((Interrupt*)c)->Do(0x2481db0, 0xffffffff, 0);
-    ((MoveTo*)c)->Do(2, &pos, 1.0f, *(f32*)g_147b9f0);
+    ((Interrupt*)c)->isDisabled(0x2481db0, 0xffffffff, 0);
+    ((MoveTo*)c)->isDisabled(2, &pos, 1.0f, *(f32*)g_147b9f0);
     return true;
 }
 
 // @ 0x00d922f0
-bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderState* st)
+bool FUN_00d922f0(WanderCreature* c, int, int, uint32_t flags, int, WanderState* st)
 {
     if ((flags & 2) != (uint32_t)st->mFlag) {
         return 0;
@@ -2285,15 +2287,15 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
     src->GetTargetInfo((int*)&iAnim, 0, &iCount, 0);
     if (iCount >= 1 || iAnim == 0x2481de5) {
         if (c->mAnim->mPlayer.Play(0x20, 0) != 0) {
-            c->InterruptAnimation(0x2481dd7 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+            c->InterruptAnimation(0x2481dd7 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
             return 1;
         }
         if (c->mAnim->mPlayer.Play(0x40, 0) != 0) {
-            if (sMathRandom_s00d9_22f0.RandomDoubleUniform() < 0.1f) {
-                c->InterruptAnimation(0x2481dd4 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+            if (SP::sMathRandom.RandomDoubleUniform() < 0.1f) {
+                c->InterruptAnimation(0x2481dd4 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
             } else {
                 c->InterruptAnimation(0x2d5f9bf, -1, 0);
-                FUN_00b3d240()->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
+                ((EffectMgr*)::SP::GameViewManager())->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
             }
         }
     }
@@ -2301,7 +2303,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
 }
 
 // @ 0x00d92560
-bool FUN_00d92560(Creature_s00d9_22f0* c)
+bool FUN_00d92560(WanderCreature* c)
 {
     const Vector3* tgt = c->mpOwner->FUN_00d579a0(c);
     Vector3 pos;
@@ -2326,7 +2328,7 @@ bool FUN_00d92560(Creature_s00d9_22f0* c)
 }
 
 // @ 0x00d92660
-bool FUN_00d92660(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
+bool FUN_00d92660(WanderCreature* c, int, int, int, int, int* ctx)
 {
     ActionSlot* slot = c->mpOwner->mCircle.FindSlot(c->mLoco.GetPosition());
     slot->Reserve(c);
@@ -2384,7 +2386,7 @@ bool __cdecl FUN_00d92770(Creature_s00d92770* pCreature, int, int, int)
     float dx = pStim->mPos.x - pos.x;
     float dy = pStim->mPos.y - pos.y;
     float dz = pStim->mPos.z - pos.z;
-    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g13ec4b8);
+    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
     Vec3_s00d92770 dir;
     dir.x = dx * inv;
     dir.y = dy * inv;
@@ -2395,7 +2397,7 @@ bool __cdecl FUN_00d92770(Creature_s00d92770* pCreature, int, int, int)
 }
 
 // @ 0x00d92880
-bool FUN_00d92880(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
+bool FUN_00d92880(WanderCreature* c, int, int, int, int, int* ctx)
 {
     c->mAnim->mPlayer.ClearAll(1, 0);
     *ctx = 0;
@@ -2417,9 +2419,9 @@ bool FUN_00d92880(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
 }
 
 // @ 0x00d92990
-void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vector3* cached, Vector3* dest)
+void RunFromDanger_ChooseDestination(WanderCreature* c, Vector3* cached, Vector3* dest)
 {
-    AnimState_s00d9_22f0* s = c->mAnim->mPlayer.Play(4, 0);
+    WanderAnimState* s = c->mAnim->mPlayer.Play(4, 0);
     Vector3 animPos;
     animPos.x = s->mPoint.x;
     animPos.y = s->mPoint.y;
@@ -2465,12 +2467,12 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vector3* cached, Ve
         }
 
         Vector3 surface;
-        *dest = *GetPlanetModel()->DirectionToSurfacePosition(&surface, &cand);
+        *dest = *WanderPlanet()->DirectionToSurfacePosition(&surface, &cand);
         *cached = animPos;
     } else {
         LaneArray* lanes = c->GetCity()->GetLaneInfo();
         if (lanes->mpBegin != lanes->mpEnd) {
-            uint32_t i = sMathRandom_s00d9_22f0.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
+            uint32_t i = SP::sMathRandom.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
             LanePoint* lp = &lanes->mpBegin[i];
             Vector3 lane;
             lane.x = lp->mPoint.x;
@@ -2478,28 +2480,28 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vector3* cached, Ve
             lane.z = lp->mPoint.z;
             *dest = lane;
             Vector3 out;
-            GetPlanetModel()->MakeRandomWorldPosition(&out, dest, 2.0f, 4.0f);
+            WanderPlanet()->MakeRandomWorldPosition(&out, dest, 2.0f, 4.0f);
         }
     }
 }
 
 // @ 0x00d92cc0
-bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
+bool FUN_00d92cc0(WanderCreature* c, int, int, int, int, DangerState* st)
 {
     Vector3 dest;
     RunFromDanger_ChooseDestination(c, &st->mCached, &dest);
 
-    AnimState_s00d9_22f0* s = c->mAnim->mPlayer.Play(4, 0);
+    WanderAnimState* s = c->mAnim->mPlayer.Play(4, 0);
     st->mf4 = st->mf0 = s->mf18;
     st->mEmpire = s->mi1c;
 
-    c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+    c->InterruptAnimation(0x2481dc8 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
     c->MoveToPointAtSpeed(2, &dest, 1.0f, 2.0f);
     c->SetSprinting(1);
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         c->SetState(4);
-        if (st->mEmpire == GetPlayerEmpireID()) {
+        if (st->mEmpire == SP::GetPlayerEmpireID()) {
             if (c->GetCity() != 0) {
                 c->GetCity()->mCounter2D0++;
             }
@@ -2571,7 +2573,7 @@ bool RunFromDanger_Tick(Creature_s00d92d90* c, int, int, int, int, DangerState_s
                 for (; it != end; ++it) {
                     Creature_s00d92d90* other = ToCitizen(*it);
                     if (other != 0 && other->mAnim->mPlayer.Play(4, 0) == 0) {
-                        if ((float)sMathRandom.RandomDoubleUniform() < 0.5f) {
+                        if ((float)SP::sMathRandom.RandomDoubleUniform() < 0.5f) {
                             AnimState_s00d92d90* s = other->mAnim->mPlayer.Add(4, 0, 15.0f, 0);
                             if (s != 0) {
                                 s->mPoint.x = st->mCached.x;
@@ -2599,15 +2601,15 @@ bool RunFromDanger_Tick(Creature_s00d92d90* c, int, int, int, int, DangerState_s
 }
 
 // @ 0x00d92f60
-bool FUN_00d92f60(Creature_s00d9_22f0* c)
+bool FUN_00d92f60(WanderCreature* c)
 {
     c->mLoco.StopMoving();
-    c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+    c->InterruptAnimation(0x2481dc8 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
     return 1;
 }
 
 // @ 0x00d92fb0
-bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
+bool WildPanic_Tick(WanderCreature* c, int, int, uint32_t flags)
 {
     if ((flags & 0x400000) == 0) {
         return 0;
@@ -2620,24 +2622,24 @@ bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
     }
     LaneArray* lanes = c->GetCity()->GetLaneInfo();
     if (lanes->mpBegin != lanes->mpEnd) {
-        uint32_t i = sMathRandom_s00d9_22f0.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
+        uint32_t i = SP::sMathRandom.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
         LanePoint* lp = &lanes->mpBegin[i];
         Vector3 center;
         center.x = lp->mPoint.x;
         center.y = lp->mPoint.y;
         center.z = lp->mPoint.z;
         Vector3 out;
-        GetPlanetModel()->MakeRandomWorldPosition(&out, &center, 2.0f, 4.0f);
-        c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+        WanderPlanet()->MakeRandomWorldPosition(&out, &center, 2.0f, 4.0f);
+        c->InterruptAnimation(0x2481dc8 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
         c->MoveToPointAtSpeed(3, &center, 1.0f, 2.0f);
     }
     return 1;
 }
 
 // @ 0x00d930b0
-bool FUN_00d930b0(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* out)
+bool FUN_00d930b0(WanderCreature* c, int, int, int, int, TimedPoint* out)
 {
-    AnimState_s00d9_22f0* s = c->mAnim->mPlayer.Play(0x200, 0);
+    WanderAnimState* s = c->mAnim->mPlayer.Play(0x200, 0);
     float px = s->mPoint.x;
     float py = s->mPoint.y;
     float pz = s->mPoint.z;
@@ -2658,7 +2660,7 @@ bool FUN_00d930b0(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* out)
 }
 
 // @ 0x00d93160
-bool FUN_00d93160(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* q, int, float amount)
+bool FUN_00d93160(WanderCreature* c, int, int, int, int, TimedPoint* q, int, float amount)
 {
     City* city = c->GetCity();
     if (city == 0) {
@@ -2668,7 +2670,7 @@ bool FUN_00d93160(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* q, int
         q->mTime += amount;
         if (q->mTime > 5.0f && c->GetState() != 5) {
             c->SetState(5);
-            c->InterruptAnimation(0x2481dda + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
+            c->InterruptAnimation(0x2481dda + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
             city->F8170(city->F8190() + 1);
         }
     } else {
@@ -2686,27 +2688,27 @@ u8 __cdecl FUN_00d93230(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
         return 0;
     switch (*a6) {
     case 0:
-        if (!MOPS(a1->mC0)->FUN_00c42e20())
+        if (!MOPS(a1->mC0)->IsNearGoal())
             goto ret1;
         *a6 = 1;
         break;
     case 1:
-        if (!MOPS(a1)->FUN_00c123f0(0))
+        if (!MOPS(a1)->AnimationFinished(0))
             goto ret1;
         break;
     default:
         goto ret1;
     }
-    u32 r = MOPS((void*)g_1601760)->FUN_00a68fb0(3);
+    u32 r = MOPS((void*)&SP::sMathRandom)->RandomUint32Uniform(3);
     switch (r) {
     case 0:
-        MOPS(a1)->FUN_00c12190(0x2d5f9be, 1, -1);
+        MOPS(a1)->PlayAnimation(0x2d5f9be, 1, -1);
         return 1;
     case 1:
-        MOPS(a1)->FUN_00c12190(0x2d5f9cc, 1, -1);
+        MOPS(a1)->PlayAnimation(0x2d5f9cc, 1, -1);
         return 1;
     case 2:
-        MOPS(a1)->FUN_00c12190(0x2d5f9c1, 1, -1);
+        MOPS(a1)->PlayAnimation(0x2d5f9c1, 1, -1);
         return 1;
     default:
         return 1;
@@ -2728,10 +2730,10 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     f32 pos[3];
     u32 v5 = 5;
     void* city = ((void* (__thiscall*)(void*, f32*, u32))VT(viz)[0x6c / 4])(viz, pos, v5);
-    MOPS(city)->FUN_00bec2d0(pos, v5);
+    MOPS(city)->RequestPosition(pos, v5);
 
     f32 dir[3];
-    f32* rp = (f32*)GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition((Vector3*)dir, (const Vector3*)pos, 0.0f, 4.0f);
+    f32* rp = (f32*)CirclePlanet()->MakeRandomWorldPosition((Vector3*)dir, (const Vector3*)pos, 0.0f, 4.0f);
     pos[0] = rp[0];
     pos[1] = rp[1];
     pos[2] = rp[2];
@@ -2740,10 +2742,10 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     f32 face[3];
     ((void (__thiscall*)(void*, f32*))VT(city2)[0x70 / 4])(city2, face);
 
-    MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
+    MOPS(a1)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
     f32 speed = g14853e0;
-    f32 f1 = g1470f1c;
-    MOPS(a1)->FUN_00c1c5c0(3, dir, face, f1, speed);
+    f32 f1 = g_f1470f1c;
+    MOPS(a1)->MoveToPointAndFacingAtSpeed(3, dir, face, f1, speed);
 
     a6[0] = 0;
     a6[1] = 0;
@@ -2754,23 +2756,23 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
 u8 __cdecl FUN_00d933d0(cObj* a1)
 {
     f32 c4 = g14853e0;
-    f32 c2 = g1470f1c;
-    MOPS(a1)->FUN_00c1c1d0(2, &g169ec74, c2, c4);
-    f32 r = MOPS((void*)g_1601760)->FUN_009360d0();
-    MOPS(a1)->FUN_00c1ad10(r < 0.5f ? true : false);
+    f32 c2 = g_f1470f1c;
+    MOPS(a1)->MoveToPointAtSpeed(2, &g169ec74, c2, c4);
+    f32 r = MOPS((void*)&SP::sMathRandom)->RandomDoubleUniform();
+    MOPS(a1)->SetSprinting(r < 0.5f ? true : false);
     return 1;
 }
 
 // @ 0x00d93430
 u8 __cdecl FUN_00d93430(cObj* a1)
 {
-    if (MOPS(a1->mC0)->FUN_00c42e20())
+    if (MOPS(a1->mC0)->IsNearGoal())
         return 0;
-    f32* p = (f32*)MOPS(a1->mC0)->FUN_00c42de0();
+    f32* p = (f32*)MOPS(a1->mC0)->GetBodyPos();
     if (p[0] == g169ec74 && p[1] == g169ec78 && p[2] == g169ec7c)
         return 1;
     if (g169ec74 != g169f20c || g169ec78 != g169f210 || g169ec7c != g169f214) {
-        MOPS(a1)->FUN_00c1c1d0(2, &g169ec74, g1470f1c, g14853e0);
+        MOPS(a1)->MoveToPointAtSpeed(2, &g169ec74, g_f1470f1c, g14853e0);
         return 1;
     }
     return 0;
@@ -2805,7 +2807,7 @@ u8 __cdecl FUN_00d93560(cObj* a1)
         if (v[i].count > 0) {
             a1->mFF0 = v[i].key;
             v[i].count -= 1;
-            MOPS(a1)->FUN_00c12310(0x4fe76c4, 0xffffffff, 0);
+            MOPS(a1)->InterruptAnimation(0x4fe76c4, 0xffffffff, 0);
             r = 1;
             break;
         }
@@ -2824,7 +2826,7 @@ f32 __cdecl FUN_00d935d0(cObj* a1)
         f64 dy = (f64)b[1] - a[1];
         f64 dz = (f64)b[2] - a[2];
         if (sqrt(dy * dy + (dz * dz + dx * dx)) < g140c6e8) {
-            if (MOPS(&a1->mFB8->m1bc)->FUN_00afad70((f32*)((void* (__thiscall*)(void*))VT(a1->mC0)[0x2c / 4])(a1->mC0)) != 0)
+            if (MOPS(&a1->mFB8->m1bc)->FindSlot((f32*)((void* (__thiscall*)(void*))VT(a1->mC0)[0x2c / 4])(a1->mC0)) != 0)
                 return 1.0f;
         }
     }
@@ -2833,29 +2835,28 @@ f32 __cdecl FUN_00d935d0(cObj* a1)
 }
 
 // @ 0x00d93670
-u8 __cdecl FUN_00d93670(cObj* a1, void* a2, void* a3, void* a4, void* a5, u8* a6)
+u8 __cdecl FUN_00d93670(cObj* citizen, void*, void*, void*, void*, cState* state)
 {
-    if (a6 != 0)
-        ((cState*)a6)->m4 = 0;
-    f32* pos = (f32*)((void* (__thiscall*)(void*))VT(a1->mC0)[0x2c / 4])(a1->mC0);
-    void* slot = MOPS(&a1->mFB8->m1bc)->FUN_00afad70(pos);
-    if (slot == 0)
-        return 0;
-    MOPS(slot)->FUN_00afa030(a1);
-    MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
-    cSub* sub = a1->mFB8;
-    cSlot* s = (cSlot*)slot;
-    f32 dx = sub->m1d0 - s->x;
-    f32 dy = sub->m1d4 - s->y;
-    f32 dz = sub->m1d8 - s->z;
-    f32 inv = _mm_cvtss_f32(_mm_rcp_ss(_mm_sqrt_ss(_mm_set_ss(dx * dx + dy * dy + dz * dz + g13ec4b8))));
-    f32 nx = inv * dx;
-    f32 ny = inv * dy;
-    f32 nz = inv * dz;
-    MOPS(a1)->FUN_00c1c5c0(2, &s->x, &nx, 1.0f, g1470f1c);
-    MOPS(a1)->FUN_00c1ad10(1);
-    ((cState*)a6)->m0 = 1;
-    return 1;
+    if (state != 0)
+        state->m4 = 0;
+    const cSPVector3& position = ((SP::cSpatialObject*)citizen->mC0)->GetPosition();
+    cSlot* slot = (cSlot*)MOPS(&citizen->mFB8->m1bc)->FindSlot((void*)&position);
+    if (slot != 0) {
+        MOPS(slot)->ReserveSlot(citizen);
+        MOPS(citizen)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
+        const cSPVector3& center = *(const cSPVector3*)&citizen->mFB8->m1d0;
+        cSPVector3 delta(center.x - slot->x, center.y - slot->y, center.z - slot->z);
+        float lengthSquared = delta.x * delta.x;
+        lengthSquared += delta.y * delta.y;
+        lengthSquared += delta.z * delta.z;
+        const float scale = 1.0f / sqrtf(lengthSquared + g_13ec4b8);
+        const cSPVector3 facing(scale * delta.x, scale * delta.y, scale * delta.z);
+        MOPS(citizen)->MoveToPointAndFacingAtSpeed(2, &slot->x, &facing, 1.0f, g_f1470f1c);
+        MOPS(citizen)->SetSprinting(1);
+        state->m0 = 1;
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00d937b0
@@ -2880,14 +2881,12 @@ f32 __cdecl FUN_00d937b0(cObj* a1)
 }
 
 // declarations used by 0x00d93880 (from slice s00d93230)
-extern f32 g1488874;   // 0x01488874  0.1f
-extern f32 g13ec480;   // 0x013ec480  0.2f
-extern f32 g13f8698;   // 0x013f8698  7.0f
-extern f32 g13eecd8;   // 0x013eecd8  20.0f
-extern f32 g1486374;   // 0x01486374  0.8f
-extern f32 g1471064;   // 0x01471064  0.5f
+extern const float kPointTwo;   // 0x013ec480
+extern const float kSeven;   // 0x013f8698
+extern "C" f32 g_kTwenty;   // 0x013eecd8  20.0f
+extern const float gkSettleTime;   // 0x01486374
+extern "C" f32 g_fHalf;   // 0x01471064  0.5f
 f32* __cdecl FUN_00449c20(f32*, const f32*);            // 0x00449c20 normalized_safe
-void* __cdecl FUN_00b3d350();                           // 0x00b3d350 PlanetModel
 void  __cdecl FUN_00b815a0_3230(f32*, const f32*);      // 0x00b815a0 DirectionToSurfacePosition (2 args)
 struct cCityData_s00d9_3230 { f32 m258; };              // +0x258
 
@@ -2908,11 +2907,11 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
     f32 dz = lz - pz;
     f32 dist = sqrtf(dy * dy + (dz * dz + dx * dx)) - a2;
 
-    if (dist < g1488874) {
+    if (dist < g_1488874) {
         f32 ex = px - lx;
         f32 ey = py - ly;
         f32 ez = pz - lz;
-        f32 inv = 1.0f / sqrtf(ey * ey + (ez * ez + ex * ex) + g13ec4b8);
+        f32 inv = 1.0f / sqrtf(ey * ey + (ez * ez + ex * ex) + g_13ec4b8);
         f32 ux = inv * ex;
         f32 uy = ey * inv;
         f32 uz = ez * inv;
@@ -2921,7 +2920,7 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
         f32 ty = uy * reach + ly;
         f32 tz = uz * reach + lz;
 
-        void* city = MOPS(a1)->FUN_00c23e40();
+        void* city = MOPS(a1)->GetCity();
         f32 cityPos[3];
         f32* cp = (f32*)((void* (__thiscall*)(void*, f32*))VT(city)[0x58 / 4])(city, cityPos);
         f32 cx = tx - cp[0];
@@ -2929,12 +2928,12 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
         f32 cz = tz - cp[2];
         dist = sqrtf(cy * cy + (cz * cz + cx * cx));
 
-        void* city2 = MOPS(a1)->FUN_00c23e40();
+        void* city2 = MOPS(a1)->GetCity();
         void* cityData = (void*)((void* (__thiscall*)(void*))VT(city2)[0x6c / 4])(city2);
         f32 limit = ((cCityData_s00d9_3230*)cityData)->m258;
         if (limit < dist) {
             dist -= limit;
-            void* city3 = MOPS(a1)->FUN_00c23e40();
+            void* city3 = MOPS(a1)->GetCity();
             f32 cityPos2[3];
             f32* cp2 = (f32*)((void* (__thiscall*)(void*, f32*))VT(city3)[0x58 / 4])(city3, cityPos2);
             f32 sx = cp2[0] - tx;
@@ -2949,32 +2948,32 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
         ((void (__thiscall*)(void*, f32*))VT(a1->mC0)[0x38 / 4])(a1->mC0, &tx);
     }
 
-    if (dist < radius * g13ec480) {
+    if (dist < radius * kPointTwo) {
         f32 ex = px - lx;
         f32 ey = py - ly;
         f32 ez = pz - lz;
-        f32 inv = 1.0f / sqrtf(ex * ex + (ey * ey + ez * ez) + g13ec4b8);
-        f32 tx = (inv * ex) * g13f8698 + px;
-        f32 ty = (ey * inv) * g13f8698 + py;
-        f32 tz = (ez * inv) * g13f8698 + pz;
+        f32 inv = 1.0f / sqrtf(ex * ex + (ey * ey + ez * ez) + g_13ec4b8);
+        f32 tx = (inv * ex) * kSeven + px;
+        f32 ty = (ey * inv) * kSeven + py;
+        f32 tz = (ez * inv) * kSeven + pz;
         f32 out[3];
         f32* rp = FUN_00449c20(out, &tx);
-        void* planet = FUN_00b3d350();
+        void* planet = SP::PlanetModel();
         FUN_00b815a0_3230(out, &tx);
         f32* lim = &sub->mA20;
-        if (*lim < g13eecd8) {
-            MOPS(a1)->FUN_00c1c1d0(2, &lx, 1.0f, g1470f1c);
-            MOPS(a1)->FUN_00c1ad10(dist < g1471064);
-            MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
+        if (*lim < g_kTwenty) {
+            MOPS(a1)->MoveToPointAtSpeed(2, &lx, 1.0f, g_f1470f1c);
+            MOPS(a1)->SetSprinting(dist < g_fHalf);
+            MOPS(a1)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
             return 1;
         }
-        MOPS(a1)->FUN_00c1c1d0(2, &lx, 1.0f, g1470f1c);
-        MOPS(a1)->FUN_00c1ad10(1);
-        MOPS(a1)->FUN_00c12310(0x2481dc8, 0xffffffff, 0);
+        MOPS(a1)->MoveToPointAtSpeed(2, &lx, 1.0f, g_f1470f1c);
+        MOPS(a1)->SetSprinting(1);
+        MOPS(a1)->InterruptAnimation(0x2481dc8, 0xffffffff, 0);
         return 1;
     }
 
-    if (MOPS(a1->mC0)->FUN_00c42e20()) {
+    if (MOPS(a1->mC0)->IsNearGoal()) {
         f32 vx = lx - px;
         f32 vy = ly - py;
         f32 vz = lz - pz;
@@ -2983,12 +2982,12 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
         f32 out[3];
         f32* face = (f32*)((void* (__thiscall*)(void*, f32*))VT(a1->mC0)[0x5c / 4])(a1->mC0, out);
         f32 dot = (face[1] * nv[0] + face[2] * nv[1]) + nv[2] * face[0];
-        if (dot < g1486374) {
-            MOPS(a1)->FUN_00c1ad10(0);
-            MOPS(a1)->FUN_00c1c5c0(2, &vz, &nv[0], 1.0f, g1470f1c);
+        if (dot < gkSettleTime) {
+            MOPS(a1)->SetSprinting(0);
+            MOPS(a1)->MoveToPointAndFacingAtSpeed(2, &vz, &nv[0], 1.0f, g_f1470f1c);
             return 1;
         }
-        MOPS(a1)->FUN_00c12190(0x2481de3, 1, 0xffffffff);
+        MOPS(a1)->PlayAnimation(0x2481de3, 1, 0xffffffff);
     }
     return 1;
 }
@@ -3001,7 +3000,7 @@ f32 __cdecl FUN_00d93df0(cObj* a1)
     if (idx != -1) {
         u32 base = sub->m220;
         void* circle = (void*)(base + idx * 100);
-        if ((s32)MOPS(circle)->FUN_00af9fa0() < 5)
+        if ((s32)MOPS(circle)->ReservedSlotCount() < 5)
             return 1.0f;
     }
     return 0.0f;
@@ -3019,13 +3018,13 @@ struct Slot_s00d93e20;
 struct SlotMember_s00d93e20 {
     char pad[0xc];
     Vec3_s00d93e20 mPos;   // +0xc
-    void Reserve(void* pCreature);   // 0x00afa030
+    __forceinline void Reserve(void* pCreature) { SlotReserve(this, pCreature); }   // 0x00afa030
 };
 struct ActionCircle_s00d93e20 {
     char pad[0x14];
     Vec3_s00d93e20 mCenter;   // +0x14
     char pad2[0x64 - 0x20];
-    SlotMember_s00d93e20* FindClosestFreeSlotPtr(const Vec3_s00d93e20* pPos);   // 0x00afad70
+    __forceinline SlotMember_s00d93e20* FindClosestFreeSlotPtr(const Vec3_s00d93e20* pPos) { return (SlotMember_s00d93e20*)CircleFreeSlot(this, pPos); }   // 0x00afad70
 };
 struct City_s00d93e20 {
     char pad[0x220];
@@ -3061,19 +3060,20 @@ bool __cdecl FUN_00d93e20(Creature_s00d93e20* pCreature, int, int, int, int, Sta
     if (pSlot) {
     pSlot->Reserve(pCreature);
     pCreature->InterruptAnimation(0x2481db0, -1, 0);
+    const Vec3_s00d93e20& pos = pSlot->mPos;
     Vec3_s00d93e20 d;
-    d.x = pCircle->mCenter.x - pSlot->mPos.x;
-    d.y = pCircle->mCenter.y - pSlot->mPos.y;
-    d.z = pCircle->mCenter.z - pSlot->mPos.z;
+    d.x = pCircle->mCenter.x - pos.x;
+    d.y = pCircle->mCenter.y - pos.y;
+    d.z = pCircle->mCenter.z - pos.z;
     float s = d.x * d.x;
     s += d.y * d.y;
     s += d.z * d.z;
-    float inv = 1.0f / (float)sqrt(s + g13ec4b8);
+    float inv = 1.0f / (float)sqrt(s + g_13ec4b8);
     Vec3_s00d93e20 dir;
     dir.x = d.x * inv;
     dir.y = d.y * inv;
     dir.z = d.z * inv;
-    pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, g1470f1c);
+    pCreature->MoveToPointAndFacingAtSpeed(2, &pos, &dir, 1.0f, g_f1470f1c);
     pCreature->SetSprinting(1);
     pState->mFlag = 1;
     return true;
@@ -3091,10 +3091,10 @@ void __cdecl FUN_00d93f70(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32*
         if (count > idx) {
             _ReadWriteBarrier();
             void* circle = (void*)(sub->m220 + idx * 100);
-            MOPS(circle)->FUN_00afae50(a1);
+            MOPS(circle)->RemoveAgent(a1);
         }
     }
-    MOPS(a1)->FUN_00c1ad10(0);
+    MOPS(a1)->SetSprinting(0);
 }
 
 // @ 0x00d93fd0
@@ -3112,7 +3112,7 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
         if (st->mbFlag_0)
         {
             st->mbFlag_0 = 0;
-            if (sMathRandom_s00d9_3fd0.RandomUint32Uniform(10) < 5)
+            if (SP::sMathRandom.RandomUint32Uniform(10) < 5)
                 c->PlayAnimation(0x50f3406, 1, -1);
             else
                 c->PlayAnimation(0x50f3407, 1, -1);
@@ -3130,12 +3130,12 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
             int count = (int)(circle->mpEnd_54 - circle->mpBegin_50);
             int cur = st->mSlotB_8;
             int next;
-            if (sMathRandom_s00d9_3fd0.RandomUint32Uniform(10) < 5)
+            if (SP::sMathRandom.RandomUint32Uniform(10) < 5)
                 next = (cur == count - 1) ? 0 : cur + 1;
             else
                 next = (cur == 0) ? count - 1 : cur - 1;
 
-            ActionSlot_s00d9_3fd0* slot = circle->SlotAt((uint32_t)next);
+            CircleSlot* slot = circle->SlotAt((uint32_t)next);
             if (!slot->mOccupied)
             {
                 circle->SlotAt((uint32_t)cur)->Clear();
@@ -3161,7 +3161,7 @@ namespace SP { namespace CitizenTree {
 float OutsideCity_Decide(Citizen* c)
 {
     Citizen* cCopy = c;
-    City_s00d9_3fd0* city = cCopy->GetCity();
+    CircleCity* city = cCopy->GetCity();
     if (city)
     {
         float wallR = city->GetWalls()->mRadius_25c;
@@ -3180,20 +3180,28 @@ float OutsideCity_Decide(Citizen* c)
 
 // @ 0x00d94260
 namespace SP { namespace CitizenTree {
+namespace lane_00d94260 { Vector3 FUN_00d917f0(Citizen* c); }
+inline void Normalized_00d94260(Vector3& out, const Vector3& v)
+{
+    float len2 = v.y * v.y;
+    len2 += v.z * v.z;
+    len2 += v.x * v.x;
+    float inv = 1.0f / sqrtf(len2 + 1e-8f);
+    out.x = inv * v.x; out.y = inv * v.y; out.z = inv * v.z;
+}
 bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* out)
 {
-    City_s00d9_3fd0* city = c->GetCity();
-    Vector3 start = *c->mLoco.GetPosition();
+    CircleCity* city = c->GetCity();
+    Vector3 start; const Vector3* p = c->mLoco.GetPosition(); start.x = p->x; start.y = p->y; start.z = p->z;
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        FUN_00d917f0((float*)&start, c);
+        start = lane_00d94260::FUN_00d917f0(c);
     const Vector3* cp = city->mCityLoco_120.GetPosition();
     Vector3 d;
     d.x = cp->x - start.x;
     d.y = cp->y - start.y;
     d.z = cp->z - start.z;
-    Vector3 facing;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&facing, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
-    c->MoveToPointAndFacingAtSpeed(2, &start, &facing, kFlOne, kFlTwo);
+    Vector3 facing; Normalized_00d94260(facing, d);
+    c->MoveToPointAndFacingAtSpeed(2, &start, &facing, 1.0f, 2.0f);
     *out = 1;
     return true;
 }
@@ -3203,7 +3211,7 @@ bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
 namespace SP { namespace CitizenTree {
 float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli, uint8_t* out)
 {
-    Locomotion_s00d9_3fd0::NeighborList* list = c->mLoco.GetNeighbors();
+    CircleLocomotion::NeighborList* list = c->mLoco.GetNeighbors();
     void** it = list->mpBegin;
     void** end = list->mpEnd;
     for (; it != end; ++it)
@@ -3231,7 +3239,7 @@ float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli
 namespace SP { namespace CitizenTree {
 float DetectNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli, uint8_t* out)
 {
-    Locomotion_s00d9_3fd0::NeighborList* list = c->mLoco.GetNeighbors();
+    CircleLocomotion::NeighborList* list = c->mLoco.GetNeighbors();
     void** it = list->mpBegin;
     void** end = list->mpEnd;
     for (; it != end; ++it)
@@ -3294,7 +3302,7 @@ float FleeNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, int a5, int 
     Citizen* found = (Citizen*)StimuliResolve(obj);
     if (found)
     {
-        if (sMathRandom_s00d9_3fd0.RandomDoubleUniform() < gFleeChance)
+        if (SP::sMathRandom.RandomDoubleUniform() < gFleeChance)
         {
             FleeEffect_s00d944c0* e = (FleeEffect_s00d944c0*)c->mpBehaviorTree_0b4c->mStimuli_08.Add(4, 0, kFlThirty, 0);
             if (e)
@@ -3342,11 +3350,11 @@ float ForcedDeath_Decide(Citizen* c)
 {
     if (c->mLoco.Slot48())
         return 0.0f;
-    AppObject* app = App();
+    AppObject* app = ((AppObject*)::SP::App());
     ViewerHolder* vh = (ViewerHolder*)app->Slot50();
-    Viewer* viewer = vh->GetViewer_1c();
+    SP::cViewer* viewer = vh->GetViewer_1c();
     Vector3 cam;
-    viewer->GetCameraLocationInfo(&cam, 0, 0, 0);
+    viewer->GetCameraLocationInfo((cSPVector3 *)&cam, 0, 0, 0);
     if (!(gForcedDeathInit & 1))
     {
         gForcedDeathInit |= 1;
@@ -3367,7 +3375,7 @@ float ForcedDeath_Decide(Citizen* c)
 namespace SP { namespace CitizenTree {
 float ArtifactHeld_Decide(Citizen* c)
 {
-    Owner_s00d9_3fd0* o = c->mpOwner_0fb8;
+    CircleOwner* o = c->mpOwner_0fb8;
     if (o && !o->mbArtifactNotHeld_0a51 && o->mpArtifact_0a54)
         return 1.0f;
     return 0.0f;
@@ -3378,7 +3386,7 @@ float ArtifactHeld_Decide(Citizen* c)
 namespace SP { namespace CitizenTree {
 bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactState* st, int a7, int a8)
 {
-    Owner_s00d9_3fd0* owner = c->mpOwner_0fb8;
+    CircleOwner* owner = c->mpOwner_0fb8;
     if (st->mpArtifact_0 != (Object*)owner->mpArtifact_0a54)
         return false;
 
@@ -3386,7 +3394,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
     {
         if (c->mLoco.IsNearGoal())
         {
-            ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
+            CircleSlot* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
             if (slot)
             {
                 Object* art = st->mpArtifact_0;
@@ -3429,10 +3437,10 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         c->GetCity()->GetWalls();
         const Vector3* mp = c->mLoco.GetPosition();
         Vector3 pos = *mp;
-        ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&pos);
+        CircleSlot* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&pos);
         if (!slot)
         {
-            ((ArtifactSlot_s00d9_3fd0*)&c->mpOwner_0fb8->mpArtifact_0a54)->Reset();
+            ((KeyLookup*)&c->mpOwner_0fb8->mpArtifact_0a54)->Reset();
             return false;
         }
         st->mRoute_8 = *(Vector3*)((char*)slot + 0xc);
@@ -3454,12 +3462,12 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     FUN_00d917f0((float*)&lane, c);
     const Vector3* mp = c->mLoco.GetPosition();
     if (lane.x == mp->x && lane.y == mp->y && lane.z == mp->z)
-        GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
+        CirclePlanet()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
     Vector3 rnd;
-    GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &lane, 0.0f, kFlFifteen);
+    CirclePlanet()->MakeRandomWorldPosition(&rnd, &lane, 0.0f, kFlFifteen);
     lane = rnd;
     c->InterruptAnimation(0x2481db0, -1, 0);
-    City_s00d9_3fd0* city = c->GetCity();
+    CircleCity* city = c->GetCity();
     const Vector3* cp = city->mCityLoco_120.GetPosition();
     Vector3 facing;
     facing.x = cp->x - lane.x;
@@ -3481,21 +3489,24 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
         *out = 0;
         *(float*)(out + 4) = 0.0f;
     }
-    City_s00d9_3fd0* city = c->GetCity();
-    Vector3 routeB, routeA;
-    city->RouteVec(&routeB, &routeA);
+    CircleCity* city = c->GetCity();
+    float radius;
+    Vector3 center;
+    city->RouteCircle_s00d94b60(&center, &radius);
     ActionCircle_s00d9_3fd0* circle = city->GetRoute3ec();
     const Vector3* mp = c->mLoco.GetPosition();
-    ActionSlot_s00d9_3fd0* slot = circle->FindClosestFreeSlotPtr(mp);
+    CircleSlot* slot = circle->FindClosestFreeSlotPtr(mp);
     Vector3 pt;
     if (slot)
         pt = *(Vector3*)((char*)slot + 0xc);
     else
-        pt = routeA;
-    float maxD = routeB.z - c->mLoco.GetTurnRate();
-    Vector3 rnd;
-    GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
-    c->MoveToPointAtSpeed(2, &rnd, kFlOne, kFlThree);
+        pt = center;
+    float maxD = radius - c->mLoco.GetTurnRate();
+    {
+        Vector3 rnd;
+        pt = *(Vector3*)((CirclePlanetModel*)::SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
+    }
+    c->MoveToPointAtSpeed(2, &pt, 1.0f, kFlThree);
     return true;
 }
 }}  // namespace SP::CitizenTree
@@ -3557,16 +3568,16 @@ void* FindNearestObjCitizen(void** vec, const Vector3* p, bool (*pred)(void*))
 
 // @ 0x00d94dd0
 namespace SP { namespace CitizenTree {
+
 bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
 {
     BehaviorTree* tree = c->mpBehaviorTree_0b4c;
     if (tree->mFlags_1c8 & 0x8000)
     {
-        ((BehaviorStimuli*)((char*)c->mpBehaviorTree_0b4c + 8))->ClearAll(0x8000, 0);
-        ((BehaviorStimuli*)((char*)c->mpBehaviorTree_0b4c + 8))->ClearAll(0x800, 0);
+        c->mpBehaviorTree_0b4c->mStimuli_08.ClearAll(0x8000, 0);
+        c->mpBehaviorTree_0b4c->mStimuli_08.ClearAll(0x800, 0);
         c->mpOwner_0fb8->EnterZone(c);
-        c->mpOwner_0fb8->SetFlag(c, (flags & 0x801) != 0);
-        return true;
+        return c->mpOwner_0fb8->SetFlag(c, (flags & 0x801) != 0);
     }
     if (tree->mFlags_1c8 & 0x800)
         return false;
@@ -3576,14 +3587,16 @@ bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
         int id = -1;
         if (zone->Find(0x6d30dd42, &id, 1))
         {
-            uint8_t* zd = c->mpOwner_0fb8->mpZoneData_af0;
-            Vector3 v = *(Vector3*)(zd + 0x7d8);
+            const Vector3* p = (const Vector3*)(c->mpOwner_0fb8->mpZoneData_af0 + 0x7d8);
+            Vector3 v;
+            v.x = p->x; v.y = p->y; v.z = p->z;
             zone->SetPos(&v);
         }
         if (zone->Find(0x6d30dd41, &id, 1))
         {
-            uint8_t* zd = c->mpOwner_0fb8->mpZoneData_af0;
-            Vector3 v = *(Vector3*)(zd + 0x7e4);
+            const Vector3* p = (const Vector3*)(c->mpOwner_0fb8->mpZoneData_af0 + 0x7e4);
+            Vector3 v;
+            v.x = p->x; v.y = p->y; v.z = p->z;
             zone->SetPos(&v);
         }
     }
@@ -3598,16 +3611,11 @@ class cSpatial_s00d94f40 {
     virtual const Vector3* GetPosition();                 // +0x2c
 };
 class cBuildingData_s00d94f40;
-class cActionCircle_s00d94f40 {
-  public:
-    int CountOccupiedSlots();                             // 0x00af9fa0
-    uint8_t mStorage[0x64];
-};
 class cCityVisualizer_s00d94f40 {
   public:
     int FindBuildingIndex(cBuildingData_s00d94f40*);      // 0x00d58130
     uint8_t mPadding[0x220];
-    cActionCircle_s00d94f40* mSlotCircles;                 // +0x220
+    SP::cActionCircle* mSlotCircles;                 // +0x220
 };
 class cCity_s00d94f40 {
   public:
@@ -3622,9 +3630,9 @@ class cSPCreatureCitizen_s00d94f40 {
     cCityVisualizer_s00d94f40* mpCityVisualizer;          // +0xfb8
 };
 namespace SP { namespace CitizenTree {
+
 bool IsDamaged_s00d94f40(void*);                            // 0x00d91320
 cBuildingData_s00d94f40* FindNearestObjCitizen_s00d94f40(void**, const Vector3*, bool (*)(void*));  // 0x00d94d10
-
 // @ 0x00d94f40
 float DamagedBuilding_Decide(cSPCreatureCitizen_s00d94f40* citizen)
 {
@@ -3633,8 +3641,8 @@ float DamagedBuilding_Decide(cSPCreatureCitizen_s00d94f40* citizen)
     if (building) {
         int index = citizen->mpCityVisualizer->FindBuildingIndex(building);
         if (index != -1) {
-            cActionCircle_s00d94f40* circle = &citizen->mpCityVisualizer->mSlotCircles[index];
-            if (circle->CountOccupiedSlots() < 2)
+            SP::cActionCircle* circle = &citizen->mpCityVisualizer->mSlotCircles[index];
+            if (circle->ReservedSlotCount() < 2)
                 return 1.0f;
         }
     }
@@ -3662,16 +3670,15 @@ struct Citizen_s00d94fb0 {
     City_s00d94fb0* GetCity();                             // 0x00c23e40
 };
 namespace SP { namespace CitizenTree {
-int IsDamaged_s00d94fb0(Combatant_s00d94fb0*);             // 0x00d91320
-void* FindNearestObjCitizen_s00d94fb0(void**, const Vector3*, bool (*)(void*));  // 0x00d94d10
 
+void* FindNearestObjCitizen_s00d94fb0(void**, const Vector3*, bool (*)(void*));  // 0x00d94d10
 // @ 0x00d94fb0
 float FUN_00d94fb0(Citizen_s00d94fb0* citizen)
 {
     Citizen_s00d94fb0* target = (Citizen_s00d94fb0*)FindNearestObjCitizen_s00d94fb0(
         citizen->GetCity()->GetMembers(),
         citizen->mLocomotion.GetPosition(),
-        (bool (*)(void*))IsDamaged_s00d94fb0);
+        (bool (*)(void*))SP::IsDamaged);
     if (target) {
         float& health = reinterpret_cast<float&>(citizen);
         health = target->mCombatant.mHealth_38;
@@ -3734,15 +3741,15 @@ struct Creature_s00d95090;
 struct Slot_s00d95090 {
     char pad[0xc];
     Vector3 mPos;                                           // +0xc
-    void Reserve(Creature_s00d95090* pCreature);            // 0x00afa030
+    __forceinline void Reserve(Creature_s00d95090* pCreature) { SlotReserve(this, pCreature); }            // 0x00afa030
 };
 struct ActionCircle_s00d95090 {
     char pad[0x14];
     Vector3 mCenter;                                        // +0x14
     char pad2[0x64 - 0x20];
-    int CountOccupiedSlots();                               // 0x00af9fa0
+    int ReservedSlotCount();                               // 0x00af9fa0
     int FindClosestFreeSlot(const Vector3* pPos);           // 0x00afa5d0
-    Slot_s00d95090* SlotAt(unsigned int index);             // 0x00af9ff0
+    __forceinline Slot_s00d95090* SlotAt(unsigned int index) { return (Slot_s00d95090*)CircleSlotAt(this, index); }             // 0x00af9ff0
 };
 struct City_s00d95090 {
     char pad[0x220];
@@ -3791,7 +3798,7 @@ bool __cdecl FUN_00d95090(Creature_s00d95090* pCreature, int, int, unsigned int 
     if (circle == -1)
         return false;
     ActionCircle_s00d95090* pCircle = (ActionCircle_s00d95090*)((char*)pCreature->mpCity->mpCircles + circle * 0x64);
-    if (pCircle->CountOccupiedSlots() >= 2)
+    if (pCircle->ReservedSlotCount() >= 2)
         return false;
     int slotIndex = pCircle->FindClosestFreeSlot(pLoco->GetPosition());
     if (slotIndex == -1)
@@ -3807,7 +3814,7 @@ bool __cdecl FUN_00d95090(Creature_s00d95090* pCreature, int, int, unsigned int 
     NormalizedSafe_s00d95090(&dir, &d);
     if (flags & 1) {
         pLoco->SetPosition(&slotPos);
-        pLoco->SetOrientation(((PlanetModel_s00d95090*)FUN_00b3d350())->BuildSurfaceOrientation2(&d, &slotPos, &dir));
+        pLoco->SetOrientation(((PlanetModel_s00d95090*)SP::PlanetModel())->BuildSurfaceOrientation2(&d, &slotPos, &dir));
     } else {
         pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, SP::kFlHalf, SP::kFlTwo);
     }
@@ -3820,9 +3827,9 @@ bool __cdecl FUN_00d95090(Creature_s00d95090* pCreature, int, int, unsigned int 
 // ---- items of slice s00d95090 end
 
 // ---- items of slice s00d95260 begin
-struct Citizen_s00d95260;
+struct cSPCreatureBase_s00c1_2310;
 struct ActionCircle_s00d95260 {
-    void RemoveAgent(Citizen_s00d95260* citizen);           // 0x00afae50
+    __forceinline void RemoveAgent(cSPCreatureBase_s00c1_2310* citizen) { CircleRemoveAgent(this, citizen); }           // 0x00afae50
     uint8_t pad[0x64];
 };
 struct Owner_s00d95260 {
@@ -3830,17 +3837,17 @@ struct Owner_s00d95260 {
     ActionCircle_s00d95260* mpBegin;                        // +0x220
     ActionCircle_s00d95260* mpEnd;                          // +0x224
 };
-struct Citizen_s00d95260 {
+struct cSPCreatureBase_s00c1_2310 {
     virtual void v0();
     virtual void Release();
     uint8_t pad04[0xfb8 - 4];
     Owner_s00d95260* mpOwner;                               // +0xfb8
-    void InterruptAnimation(unsigned int animation, int a, int b);  // 0x00c12310
+    unsigned int InterruptAnimation(unsigned int animation, int a, char b);  // 0x00c12310
     void SetCurrentToolEffect(int effect, unsigned int id);         // 0x00c24f40
 };
 namespace SP { namespace CitizenTree {
 // @ 0x00d95260
-void __cdecl RepairBuilding_Deactivate(Citizen_s00d95260* citizen, int a2, int a3, int a4, int a5, RepairState* state, int a7, int a8)
+void __cdecl RepairBuilding_Deactivate(cSPCreatureBase_s00c1_2310* citizen, int a2, int a3, int a4, int a5, RepairState* state, int a7, int a8)
 {
     int index = state->mSlotA_4;
     if (index != -1) {
@@ -3873,7 +3880,7 @@ struct StimRecord_s00d952e0 {
 };
 struct OrderQueue_s00d952e0 {
     StimRecord_s00d952e0* Play(unsigned int lo, unsigned int hi);  // 0x00bc96a0
-    void ClearAll(unsigned int lo, unsigned int hi);               // 0x00bc98f0
+    __forceinline void ClearAll(unsigned int lo, unsigned int hi) { StimuliClearAll(this, lo, hi); }               // 0x00bc98f0
 };
 struct StimOwner_s00d952e0 {
     char pad[8];
@@ -3909,7 +3916,7 @@ static inline V3c V3Sub(const V3s& a, const V3s& b) { return V3c(a.x - b.x, a.y 
 static inline V3c V3Add(const V3s& a, const V3s& b) { return V3c(a.x + b.x, a.y + b.y, a.z + b.z); }
 static inline V3c V3NormalizedSafe(V3s v)
 {
-    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g13ec4b8);
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
     const float inv = 1.0f / length;
     return V3c(v.x * inv, v.y * inv, v.z * inv);
 }
@@ -3926,7 +3933,7 @@ bool __cdecl FUN_00d952e0(Creature_s00d952e0* pCreature, int, int, int, int, Sta
     V3c pos(*(const V3s*)((Locomotion_s00d952e0*)&pCreature->mpLoco)->GetPosition());
     V3Copied dir = V3NormalizedSafe(V3Sub(target, pos));
     V3s surface;
-    (V3s&)dir = *(const V3s*)((PlanetModel_s00d952e0*)FUN_00b3d350())->DirectionToSurfacePosition((Vector3*)&surface, (const Vector3*)&V3Add(dir, pos));
+    (V3s&)dir = *(const V3s*)((PlanetModel_s00d952e0*)SP::PlanetModel())->DirectionToSurfacePosition((Vector3*)&surface, (const Vector3*)&V3Add(dir, pos));
     dir = V3NormalizedSafe(V3Sub(dir, pos));
     pCreature->MoveToPointAndFacingAtSpeed(2, (const Vector3*)&pos, (const Vector3*)&dir, 1.0f, SP::kFlTwo);
     pCreature->InterruptAnimation(0x2481db0, -1, 0);
@@ -3936,7 +3943,7 @@ bool __cdecl FUN_00d952e0(Creature_s00d952e0* pCreature, int, int, int, int, Sta
 // ---- items of slice s00d952e0 end
 
 // ---- moved from _at_00d90000.cpp (slice s00d95510) ----
-extern "C" float g_1485720;    // 0x01485720  1.0f
+extern float g_1485720;    // 0x01485720  1.0f
 struct Vec3_s00d95510 { float x, y, z; };
 struct Spatial_s00d95510 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -3997,7 +4004,7 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
     pState->mRef = pCreature->mpCity->mpTarget;
     pCreature->SetSprinting(1);
     Spatial_s00d95510* pSpatial = &pState->mRef.mpTarget->mSpatial;
-    pCreature->MoveToPointAtSpeed(2, pSpatial->GetPosition(), pSpatial->GetSpeed() + g_1485720, g1470f1c);
+    pCreature->MoveToPointAtSpeed(2, pSpatial->GetPosition(), pSpatial->GetSpeed() + g_1485720, g_f1470f1c);
     pCreature->mpCity->mBusy = 1;
     return true;
 }
@@ -4005,7 +4012,7 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
 // ---- items of slice s00d95c40 (gate/extinguish hooks) begin
 // stand-ins shared by GateCitizen_Tick and ExtinguishBuilding_Activate
 class cBuilding_s00d97420;
-class cCity_s00d95c40 {
+class City_s00d6_0ce0 {
   public:
     cBuilding_s00d97420* GetCityHall();                    // 0x00bd9b40
     PV16 PV8 PV2 PV_s00d9_5c40                             // +0x00 .. +0x68
@@ -4014,18 +4021,12 @@ class cCity_s00d95c40 {
     cBuildingState* GetBuildingState(int32_t nIndex);      // 0x00bd8d60
     SP::cCity::tCultureTargetInfo* GetCultureTarget(int32_t nIndex);  // 0x00bd9e80
 };
-class cAnimatingCreature_s00d95c40 {
+class cAnimatingCreature_s00a0_27a0 {
   public:
-    void Detach(int32_t nMode);                            // 0x00a02b00
+    bool Detach(int nMode);                            // 0x00a02b00
     uint8_t m_pad000[0x64];                                // +0x00
     bool m_bFlag64;                                        // +0x64
 };
-class cRandom {                                           // 0x01601760
-  public:
-    double RandomDoubleUniform();                          // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t nMax);           // 0x00a68fb0
-};
-extern cRandom gMathRandom;                               // 0x01601760
 class cPlanetModel_s00d95c40 {
   public:
     cVector4* BuildSurfaceOrientation(cVector3& vOut, const cVector3& vPosition, const cVector3& vDirection);  // 0x00b7f250
@@ -4041,12 +4042,12 @@ extern float g169f218;                                    // 0x0169f218
 extern float g169f21c;                                    // 0x0169f21c
 extern float g169f220;                                    // 0x0169f220
 extern float g169f224;                                    // 0x0169f224
-extern float g13f6a20;                                    // 0x013f6a20  0.85f
+extern const float kPointEightFive;                     // 0x013f6a20
 extern const uint32_t g_anGateAnimIds[4];                 // 0x0147c120
-cBuildingData* __cdecl FUN_00d94d10_s00d95c40(void* pMembers, const cVector3* pPosition, void* pfnFilter);  // 0x00d94d10
+cBuildingData_s00d58130* __cdecl FUN_00d94d10_s00d95c40(void* pMembers, const cVector3* pPosition, void* pfnFilter);  // 0x00d94d10
 
 // @ 0x00d95c40
-bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nArg3,
+bool __cdecl GateCitizen_Tick(Simulator_cCreatureBase* pCitizen, int32_t nArg2, int32_t nArg3,
                               int32_t nArg4, uint32_t nFlags, int32_t* pMode)
 {
     int32_t nResultMode = 0;
@@ -4055,7 +4056,7 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
     int32_t nBuildingIndex = pCitizen->GetBuildingIndex();
     cCityVisualizer* pVisualizer = pCitizen->m_pVisualizer;
     cCityBuilding& building = pVisualizer->m_buildings[nBuildingIndex];
-    cCity_s00d95c40* pCity = (cCity_s00d95c40*)pCitizen->GetCity();
+    City_s00d6_0ce0* pCity = (City_s00d6_0ce0*)pCitizen->GetCity();
     cBuildingState* pState = pCity->GetBuildingState(nBuildingIndex);
 
     pCitizen->m_bGateActive = (pVisualizer->m_bSimulateInProgress == 0);
@@ -4094,7 +4095,7 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
         FUN_00449c20((f32*)&vUnit, (const f32*)&vDirection);
 
         cVector3 vSurface;
-        cPlanetModel_s00d95c40* pModel = (cPlanetModel_s00d95c40*)FUN_00b3d350();
+        cPlanetModel_s00d95c40* pModel = (cPlanetModel_s00d95c40*)SP::PlanetModel();
         vOrientation = *pModel->BuildSurfaceOrientation(vSurface, vSlotPos, vUnit);
 
         {
@@ -4104,7 +4105,7 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
         pCitizen->m_spatial.SetPosition(&vSlotPos);
         pCitizen->m_spatial.SetOrientation(&vOrientation);
 
-        cAnimatingCreature_s00d95c40* pAnimating = (cAnimatingCreature_s00d95c40*)pCitizen->m_pAnimatingCreature;
+        cAnimatingCreature_s00a0_27a0* pAnimating = (cAnimatingCreature_s00a0_27a0*)pCitizen->m_pAnimatingCreature;
         if (pAnimating != nullptr)
             pAnimating->m_bFlag64 = true;
         if (nResultMode == 0) {
@@ -4116,15 +4117,15 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
     }
     case 3: {
         if (pCitizen->AnimationFinished(0)) {
-            double dRoll = gMathRandom.RandomDoubleUniform();
-            if (g13f6a20 <= dRoll) {
-                uint32_t nChoice = gMathRandom.RandomUint32Uniform(4);
+            double dRoll = SP::sMathRandom.RandomDoubleUniform();
+            if (kPointEightFive <= dRoll) {
+                uint32_t nChoice = SP::sMathRandom.RandomUint32Uniform(4);
                 pCitizen->InterruptAnimation(g_anGateAnimIds[nChoice], -1, 0);
             }
             else {
-                double dSecond = gMathRandom.RandomDoubleUniform();
+                double dSecond = SP::sMathRandom.RandomDoubleUniform();
                 uint32_t nAnim = 0x02d5f9bf;
-                if (g1471064 <= dSecond)
+                if (g_fHalf <= dSecond)
                     nAnim = 0x0459365d;
                 pState->FUN_00bd7c80();
                 pCitizen->InterruptAnimation(nAnim, -1, 0);
@@ -4134,10 +4135,10 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
     }
     case 4:
     case 5: {
-        cAnimatingCreature_s00d95c40* pAnimating = (cAnimatingCreature_s00d95c40*)pCitizen->m_pAnimatingCreature;
+        cAnimatingCreature_s00a0_27a0* pAnimating = (cAnimatingCreature_s00a0_27a0*)pCitizen->m_pAnimatingCreature;
         if (pAnimating != nullptr)
             pAnimating->m_bFlag64 = false;
-        ((cAnimatingCreature_s00d95c40*)pCitizen->m_pAnimatingCreature)->Detach(1);
+        ((cAnimatingCreature_s00a0_27a0*)pCitizen->m_pAnimatingCreature)->Detach(1);
         building.m_actionCircle.RemoveAgent(pCitizen);
         bResult = false;
         break;
@@ -4149,7 +4150,6 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
 }
 
 // ---- moved from _at_00d90000.cpp (slice s00d95f90) ----
-extern "C" void __cdecl FUN_00f47380(void*);          // operator delete
 extern "C" Vector3 g_169f20c_s00d959d0;               // 0x0169f20c
 struct Vec3_s00d95f90 { float x, y, z; };
 struct PathQuery_s00d95f90 {
@@ -4215,21 +4215,21 @@ bool __cdecl FUN_00d95f90(Creature_s00d95f90* pCreature)
     query.mDir[1] = 0.0f;
     query.mDir[2] = 0.0f;
     query.mField5c = 0;
-    query.mRange = g1470f1c;
+    query.mRange = g_f1470f1c;
     query.mAvoidScale = g13ec4b4;
     query.mMaxDist = g147c0f4;
     query.mField6c = 0.0f;
     query.mField70 = 0;
     ((Locomotion_s00d95f90*)&pCreature->mpLoco)->RunQuery(&query);
     if (query.mpResult && ((int*)query.mpResult)[-1])
-        FUN_00f47380(query.mpResult);
+        operator delete[](query.mpResult);
     ((Locomotion_s00d95f90*)&pCreature->mpLoco)->SetTarget(pos);
     pCreature->InterruptAnimation(0x3cc7f55, -1, 0);
     return true;
 }
 
 // @ 0x00d961b0
-bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
+bool __cdecl ExtinguishBuilding_Activate(Simulator_cCreatureBase* pCitizen, int32_t nArg2,
                                          int32_t nArg3, uint32_t nFlags, int32_t nArg5,
                                          cExtinguishMemory* pMem)
 {
@@ -4249,9 +4249,9 @@ bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
         pMem->m_f050 = 0.0f;
     }
 
-    cCity_s00d95c40* pCity = (cCity_s00d95c40*)pCitizen->GetCity();
+    City_s00d6_0ce0* pCity = (City_s00d6_0ce0*)pCitizen->GetCity();
     void* pMembers = pCity->GetMembers();
-    cBuildingData* pData = FUN_00d94d10_s00d95c40(pMembers, pCitizen->m_spatial.GetPosition(), (void*)&SP::IsDamaged);
+    cBuildingData_s00d58130* pData = FUN_00d94d10_s00d95c40(pMembers, pCitizen->m_spatial.GetPosition(), (void*)&SP::IsDamaged);
     if (pData == nullptr)
         return false;
 
@@ -4261,7 +4261,7 @@ bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
         return false;
 
     cActionCircle* pCircle = pVisualizer->m_pCircleBegin + nIndex;
-    if (pCircle->CountOccupiedSlots() >= 2)
+    if (pCircle->ReservedSlotCount() >= 2)
         return false;
 
     int32_t nSlot = pCircle->SlotAt(0)->m_bReserved != 0;
@@ -4281,12 +4281,12 @@ bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
     pCitizen->SetSprinting(true);
 
     if ((nFlags & 1) == 0) {
-        pCitizen->MoveToPointAndFacingAtSpeed(2, &vSlotPos, &vFacing, g1471064, g1470f1c);
+        pCitizen->MoveToPointAndFacingAtSpeed(2, &vSlotPos, &vFacing, g_fHalf, g_f1470f1c);
     }
     else {
         pCitizen->m_spatial.SetPosition(&vSlotPos);
         cVector3 vSurface;
-        cPlanetModel_s00d95c40* pModel = (cPlanetModel_s00d95c40*)FUN_00b3d350();
+        cPlanetModel_s00d95c40* pModel = (cPlanetModel_s00d95c40*)SP::PlanetModel();
         pCitizen->m_spatial.SetOrientation(pModel->BuildSurfaceOrientation(vSurface, vSlotPos, vFacing));
     }
 
@@ -4299,7 +4299,7 @@ bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
 // ---- items of slice s00d95c40 (gate/extinguish hooks) end
 
 // @ 0x00d960b0
-bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
+bool __cdecl ExtinguishCitizen_Activate(Simulator_cCreatureBase* pCitizen)
 {
     {
         cMoveRequest request;
@@ -4316,7 +4316,7 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
         request.m_f054 = 0.0f;
         request.m_f058 = 0.0f;
         request.m_n05C = 0;
-        request.m_f060 = g1470f1c;
+        request.m_f060 = g_f1470f1c;
         request.m_f064 = g13ec4b4;
         request.m_f068 = g147c0f4;
         request.m_f06C = 0.0f;
@@ -4332,7 +4332,7 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
 }
 
 // @ 0x00d963d0
-void __cdecl ExtinguishBuilding_Deactivate(cGateCitizen* pCitizen, int32_t nArg2, int32_t nArg3, int32_t nArg4, int32_t nArg5, cExtinguishMemory* pMem)
+void __cdecl ExtinguishBuilding_Deactivate(Simulator_cCreatureBase* pCitizen, int32_t nArg2, int32_t nArg3, int32_t nArg4, int32_t nArg5, cExtinguishMemory* pMem)
 {
     int32_t nIndex = pMem->m_nBuildingIndex;
     if (nIndex != -1) {
@@ -4359,7 +4359,7 @@ struct IFace_s00d955b0 {
     virtual void Release();
 };
 struct Vec_s00d955b0 {
-    void Insert(void* key);                                        // 0x00c43fe0
+    __forceinline void Insert(void* key) { ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique((unsigned int)key); }                                        // 0x00c43fe0
 };
 struct Creature_s00d955b0 {
     char mPad00[0xc0];
@@ -4513,7 +4513,7 @@ struct Slot_s00d959d0 {
     void Reserve(Creature_s00d959d0* pCreature);      // 0x00afa030
 };
 struct ActionCircle_s00d959d0 {
-    Slot_s00d959d0* FindClosestFreeSlotPtr(const Vector3* pPos);  // 0x00afad70
+    __forceinline Slot_s00d959d0* FindClosestFreeSlotPtr(const Vector3* pPos) { return (Slot_s00d959d0*)CircleFreeSlot(this, pPos); }  // 0x00afad70
 };
 struct City_s00d959d0 {
     char pad[0x70];
@@ -4535,7 +4535,6 @@ struct Creature_s00d959d0 {
     void MoveToPointAndFacingAtSpeed(int mode, const Vector3* pPos, const Vector3* pFacing, float speed, float arg);  // 0x00c1c5c0
     void SetCurrentToolEffect(int effect, unsigned int id);  // 0x00c24f40
 };
-extern "C" void __cdecl FUN_00f47380(void*);          // operator delete
 extern "C" Vector3 g_169f20c_s00d959d0;               // 0x0169f20c
 
 // @ 0x00d959d0
@@ -4551,14 +4550,14 @@ bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int 
     d.z = pCity->mCentre.z - pSlot->mPos.z;
     d.x = pCity->mCentre.x - pSlot->mPos.x;
     d.y = pCity->mCentre.y - pSlot->mPos.y;
-    float inv = 1.0f / (float)sqrt(d.z * d.z + d.x * d.x + d.y * d.y + g13ec4b8);
+    float inv = 1.0f / (float)sqrt(d.z * d.z + d.x * d.x + d.y * d.y + g_13ec4b8);
     Vector3 dir;
     dir.x = inv * d.x;
     dir.y = inv * d.y;
     dir.z = d.z * inv;
     if (flags & 1) {
         pLoco->SetPosition(&pSlot->mPos);
-        pLoco->SetOrientation(((PlanetModel_s00d959d0*)FUN_00b3d350())->BuildSurfaceOrientation2(&d, &pSlot->mPos, &dir));
+        pLoco->SetOrientation(((PlanetModel_s00d959d0*)SP::PlanetModel())->BuildSurfaceOrientation2(&d, &pSlot->mPos, &dir));
         PathQuery_s00d959d0 query;
         query.mWeights.x = g_169f20c_s00d959d0.x;
         query.mWeights.y = g_169f20c_s00d959d0.y;
@@ -4580,7 +4579,7 @@ bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int 
         query.mField70 = 0;
         pLoco->RunQuery(&query);
         if (query.mpResult && ((int*)query.mpResult)[-1])
-            FUN_00f47380(query.mpResult);
+            operator delete[](query.mpResult);
     } else {
         pCreature->InterruptAnimation(0x2481db0, -1, 0);
         pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, SP::kFlTwo);
@@ -4594,7 +4593,7 @@ bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int 
 
 // @ 0x00d964a0
 namespace SP { namespace CitizenTree {
-bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, PolicemanState* st, int a7, float dt)
+bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, PolicemanState* st, int a7, float dt)
 {
     Target* newTarget = c->mpOwner->mpTarget;
     Target* oldTarget = st->mpTarget;
@@ -4611,7 +4610,7 @@ bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, Poli
 
     const Vector3* tp = st->mpTarget->GetSpatial()->GetPosition();
     Vector3 tpos = *tp;
-    Locomotion_s00d9_64a0* loco = &c->mLoco;
+    RouteLocomotion* loco = &c->mLoco;
     const Vector3* mp = loco->GetPosition();
     Vector3 mpos = *mp;
     Vector3 d;
@@ -4638,7 +4637,7 @@ bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, Poli
         if (sqrtf((gx * gx + gz * gz) + gy * gy) > 12.0f)
         {
             Vector3 rnd;
-            GetPlanetModel_s00d9_64a0()->MakeRandomWorldPosition(&rnd, &tpos, 6.0f, 10.0f);
+            PolicePlanet()->MakeRandomWorldPosition(&rnd, &tpos, 6.0f, 10.0f);
             c->MoveToPointAndFacingAtSpeed(2, &rnd, &dir, 1.0f, 2.0f);
         }
     }
@@ -4651,7 +4650,7 @@ bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, Poli
         loco->StopMoving();
         if (!st->mpEffect)
         {
-            EffectsManager* mgr = GetEffectsManager();
+            struct EffectsManager* mgr = ((struct EffectsManager*)::SP::EffectsManager());
             if (st->mpEffect)
             {
                 EffectHandle* old = st->mpEffect;
@@ -4737,11 +4736,11 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     if (routes->mpBegin == routes->mpEnd)
         return false;
     uint32_t n = (uint32_t)(((char*)routes->mpEnd - (char*)routes->mpBegin) / 0x50);
-    RouteSegment* seg = routes->mpBegin + sMathRandom_s00d9_64a0.RandomUint32Uniform(n);
+    RouteSegment* seg = routes->mpBegin + SP::sMathRandom.RandomUint32Uniform(n);
 
     Vector3 S, E, dS, dE;
     float p1, p2, p3;
-    if (0.5f <= sMathRandom_s00d9_64a0.RandomDoubleUniform())
+    if (0.5f <= SP::sMathRandom.RandomDoubleUniform())
     {
         S = seg->pointV;
         dS = seg->dirV;
@@ -4762,7 +4761,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         p3 = seg->probsA[2];
     }
 
-    float r = (float)sMathRandom_s00d9_64a0.RandomDoubleUniform();
+    float r = (float)SP::sMathRandom.RandomDoubleUniform();
     if (r < p1)
     {
         out->mode = 0;
@@ -4791,10 +4790,10 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     out->end = E;
 
     WaypointVector path;
-    Locomotion_s00d9_64a0* loco = &c->mLoco;
+    RouteLocomotion* loco = &c->mLoco;
     if (flags & 1)
     {
-        float t = (float)sMathRandom_s00d9_64a0.RandomDoubleUniform();
+        float t = (float)SP::sMathRandom.RandomDoubleUniform();
         Vector3 P;
         P.x = (E.x - S.x) * t + S.x;
         P.y = (E.y - S.y) * t + S.y;
@@ -4810,7 +4809,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         u.y = d.y * inv;
         u.z = d.z * inv;
         Quaternion q;
-        loco->SetOrientation(GetPlanetModel_s00d9_64a0()->BuildSurfaceOrientation(&q, &S, &u));
+        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &u));
         path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
@@ -4818,7 +4817,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     {
         loco->SetPosition(&S);
         Quaternion q;
-        loco->SetOrientation(GetPlanetModel_s00d9_64a0()->BuildSurfaceOrientation(&q, &S, &dS));
+        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &dS));
         path.push_back(Waypoint(dS.x * 3.0f + S.x, dS.y * 3.0f + S.y, dS.z * 3.0f + S.z));
         path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
         path.push_back(Waypoint(E.x, E.y, E.z));
@@ -4885,13 +4884,13 @@ int32_t FindClosestPointIndex(const tDoorVector& points, const cVector3* pPositi
 static inline bool IsSamePoint(const cVector3& a, const cVector3& b) { return a.m_fX == b.m_fX && a.m_fY == b.m_fY && a.m_fZ == b.m_fZ; }
 
 // @ 0x00d97420
-bool __cdecl EnterNearestBuilding_Activate(cGateCitizen* pCitizen, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
+bool __cdecl EnterNearestBuilding_Activate(Simulator_cCreatureBase* pCitizen, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
     cBuilding_s00d97420* pBuilding;
     if ((nDecisionFlags & 0x40000) != 0)
-        pBuilding = ((cCity_s00d95c40*)pCitizen->GetCity())->GetCityHall();
+        pBuilding = ((City_s00d6_0ce0*)pCitizen->GetCity())->GetCityHall();
     else {
-        void** pBuildings = (void**)((cCity_s00d95c40*)pCitizen->GetCity())->GetMembers();
+        void** pBuildings = (void**)((City_s00d6_0ce0*)pCitizen->GetCity())->GetMembers();
         pBuilding = (cBuilding_s00d97420*)SP::CitizenTree::FindNearestObj(pBuildings, (const Vector3*)pCitizen->m_spatial.GetPosition(),
                                                                            (bool (*)(void*))&SP::IsFunctional);
     }
@@ -4924,7 +4923,7 @@ bool __cdecl EnterNearestBuilding_Activate(cGateCitizen* pCitizen, double, uint3
         const cVector3* pDestination = pBuilding->GetDestination();
         path.push_back(Waypoint(pDestination->m_fX, pDestination->m_fY, pDestination->m_fZ));
     }
-    ((Locomotion_s00d9_64a0*)&pCitizen->m_spatial)->SetPath(PathRequest(path));
+    ((RouteLocomotion*)&pCitizen->m_spatial)->SetPath(PathRequest(path));
     pCitizen->FUN_00c0cff0(2);
     pCitizen->InterruptAnimation(0x02481db0, -1, 0);
     return true;
@@ -4933,8 +4932,8 @@ bool __cdecl EnterNearestBuilding_Activate(cGateCitizen* pCitizen, double, uint3
 // @ 0x00d97720
 bool __cdecl EnterCity_Activate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
-    cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
-    SP::cCityWalls* pWalls = ((cCity_s00d95c40*)pCitizen->GetCity())->GetWalls();
+    Simulator_cCreatureBase* pCitizen = (Simulator_cCreatureBase*)pAgent;
+    SP::cCityWalls* pWalls = ((City_s00d6_0ce0*)pCitizen->GetCity())->GetWalls();
     cSPVector3 vCitizenPos = *(cSPVector3*)pCitizen->m_spatial.GetPosition();
     cSPVector3 vBestPos = pWalls->GetPosition();
     cSPVector3 vBestInnerPos = vBestPos;
@@ -4950,7 +4949,7 @@ bool __cdecl EnterCity_Activate(void* pAgent, double, uint32_t nDecisionFlags, u
     }
     pCitizen->MoveToPointAtSpeed(2, (cVector3*)&vBestPos, 1.0f, 2.0f);
     pCitizen->m_spatial.GetGoal()->m_path.push_back(cNavigationWaypoint(vBestInnerPos));
-    pCitizen->m_spatial.RemoveSteeringFunction((void*)&BuildingAvoid);
+    pCitizen->m_spatial.RemoveSteeringFunction((int)((void*)&BuildingAvoid));
     pCitizen->InterruptAnimation(0x02481db0, -1, 0);
     return true;
 }
@@ -4962,13 +4961,13 @@ static inline tVector3 Normalized(const tVector3& v) { return Scale(v, 1.0f / sq
 // @ 0x00d979b0
 bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
-    cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
+    Simulator_cCreatureBase* pCitizen = (Simulator_cCreatureBase*)pAgent;
     tCultureAttackInfo* pInfo = (tCultureAttackInfo*)pBlock;
     if (pInfo != nullptr) {
         pInfo->m_nStage = -1;
         pInfo->m_nGroup = -1;
     }
-    cCity_s00d95c40* pCity = (cCity_s00d95c40*)pCitizen->GetCity();
+    City_s00d6_0ce0* pCity = (City_s00d6_0ce0*)pCitizen->GetCity();
     cCityVisualizer* pVisualizer = pCitizen->m_pVisualizer;
     bool bInProgress = (nDecisionFlags & 1) != 0;
     int32_t nEndBucket = bInProgress ? 1 : 0;
@@ -5008,7 +5007,7 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
                     request.m_f054 = 0.0f;
                     request.m_f058 = 0.0f;
                     request.m_n05C = 0;
-                    request.m_f060 = g1470f1c;
+                    request.m_f060 = g_f1470f1c;
                     request.m_f064 = g13ec4b4;
                     request.m_f068 = g147c0f4;
                     request.m_f06C = 0.0f;
@@ -5016,7 +5015,7 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
                     pCitizen->m_spatial.RequestMove(&request);
                 }
                 pCitizen->m_spatial.SetPosition((cVector3*)&vDesiredPosition);
-                pCitizen->m_spatial.SetOrientation(&((cPlanetModel_s00d95c40*)FUN_00b3d350())->BuildSurfaceOrientation((cVector3&)vDesiredPosition, (cVector3&)vDesiredFacing));
+                pCitizen->m_spatial.SetOrientation(&((cPlanetModel_s00d95c40*)SP::PlanetModel())->BuildSurfaceOrientation((cVector3&)vDesiredPosition, (cVector3&)vDesiredFacing));
             }
             else {
                 pCitizen->InterruptAnimation(0x02481db0, -1, 0);
@@ -5030,7 +5029,7 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
 }
 
 // @ 0x00d97d40
-void __cdecl RemoveFromCultureStageGroup(cCityBuilding* pStage, int32_t nGroup, cGateCitizen* pCitizen)
+void __cdecl RemoveFromCultureStageGroup(cCityBuilding* pStage, int32_t nGroup, Simulator_cCreatureBase* pCitizen)
 {
     pStage->m_groups[nGroup].RemoveAgent(pCitizen);
     spstl::remove_1st(&pStage->m_participants[nGroup], &pCitizen);
@@ -5039,13 +5038,13 @@ void __cdecl RemoveFromCultureStageGroup(cCityBuilding* pStage, int32_t nGroup, 
 // @ 0x00d97d80
 bool __cdecl CultureAttack_Tick(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock, float dt)
 {
-    cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
+    Simulator_cCreatureBase* pCitizen = (Simulator_cCreatureBase*)pAgent;
     tCultureAttackInfo* pInfo = (tCultureAttackInfo*)pBlock;
     if ((nBehaviorFlags & 0x200) != 0)
         return false;
 
     cCityBuilding& stage = pCitizen->m_pVisualizer->m_buildings[pInfo->m_nStage];
-    cCity_s00d95c40* pCity = (cCity_s00d95c40*)pCitizen->GetCity();
+    City_s00d6_0ce0* pCity = (City_s00d6_0ce0*)pCitizen->GetCity();
     cBuildingState* pTarget = pCity->GetBuildingState(pInfo->m_nStage);
     pCity->GetCultureTarget(pInfo->m_nStage);
     if (pTarget->m_nState != 2)
@@ -5109,22 +5108,22 @@ bool __cdecl CultureAttack_Tick(void* pAgent, double, uint32_t nDecisionFlags, u
         switch (pInfo->m_nGroup) {
         case 0: {
             SP::cCity::tCultureTargetInfo* pCulturalTarget = pCity->GetCultureTarget(pInfo->m_nStage);
-            float fFactionRoll = (float)gMathRandom.RandomDoubleUniform();
+            float fFactionRoll = (float)SP::sMathRandom.RandomDoubleUniform();
             if (pCulturalTarget->mAngryCrowdFraction > fFactionRoll) {
-                double dSecond = gMathRandom.RandomDoubleUniform();
-                nAnim = g1471064 > dSecond ? 0x02d5f9bf : 0x0459365d;
+                double dSecond = SP::sMathRandom.RandomDoubleUniform();
+                nAnim = g_fHalf > dSecond ? 0x02d5f9bf : 0x0459365d;
                 pTarget->FUN_00bd7c80();
             }
             else if (pCulturalTarget->mDancingCrowdFraction + pCulturalTarget->mAngryCrowdFraction > fFactionRoll) {
-                nAnim = gMathRandom.RandomUint32Uniform(3) + 0x03dacc0a;
+                nAnim = SP::sMathRandom.RandomUint32Uniform(3) + 0x03dacc0a;
             }
             else {
-                nAnim = g_anGateAnimIds[gMathRandom.RandomUint32Uniform(4)];
+                nAnim = g_anGateAnimIds[SP::sMathRandom.RandomUint32Uniform(4)];
             }
             break;
         }
         case 1:
-            nAnim = gMathRandom.RandomUint32Uniform(3) + 0x03dacc0a;
+            nAnim = SP::sMathRandom.RandomUint32Uniform(3) + 0x03dacc0a;
             break;
         }
         pCitizen->InterruptAnimation(nAnim, -1, 0);
@@ -5135,7 +5134,7 @@ bool __cdecl CultureAttack_Tick(void* pAgent, double, uint32_t nDecisionFlags, u
 // @ 0x00d980e0
 void __cdecl CultureAttack_Deactivate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
-    cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
+    Simulator_cCreatureBase* pCitizen = (Simulator_cCreatureBase*)pAgent;
     tCultureAttackInfo* pInfo = (tCultureAttackInfo*)pBlock;
     if (pInfo->m_nStage == -1)
         return;
@@ -5214,11 +5213,10 @@ struct IEffectsManager_s00d98140 {
     virtual void v08(); virtual void v09(); virtual void v0a();
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, AutoRefCount_s00d98140<IVisualEffect_s00d98140>* dst);  // +0x2c
 };
-IEffectsManager_s00d98140* EffectsManager_s00d98140();   // 0x0067ddd0
+static __forceinline IEffectsManager_s00d98140* Effects() { return (IEffectsManager_s00d98140*)::SP::EffectsManager(); }
 struct cPlanetModel_s00d98140 {
     cSPVector3_s00d98140 DirectionToSurfacePosition(const cSPVector3_s00d98140& dir);  // 0x00b815a0
 };
-cPlanetModel_s00d98140* PlanetModel_s00d98140();          // 0x00b3d350
 struct cSpatialObject_s00d98140 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -5251,8 +5249,7 @@ struct cCitizenOwner_s00d98140 : cOwnerBase0_s00d98140, cSpatialObject_s00d98140
 struct cGroundSnapper_s00d98140 {
     bool SnapToGround(cSpatialObject_s00d98140* obj, const cSPVector3_s00d98140& from, const cSPVector3_s00d98140& to, cSPVector3_s00d98140& out);  // 0x00b35bf0
 };
-cGroundSnapper_s00d98140* GroundSnapper_s00d98140();       // 0x00b3d240
-struct Vector3Vector_s00d98140 {
+struct V_00473810 {
     cSPVector3_s00d98140* mpBegin;
     cSPVector3_s00d98140* mpEnd;
     cSPVector3_s00d98140* mpCapacity;
@@ -5267,9 +5264,9 @@ struct CitizenStream_s00d98140 {
     AutoRefCount_s00d98140<IVisualEffect_s00d98140> mpStream; // +0x14
     AutoRefCount_s00d98140<IVisualEffect_s00d98140> mpEnd;    // +0x18
     uint32_t pad1c[3];
-    Vector3Vector_s00d98140 mPoints;                       // +0x28
+    V_00473810 mPoints;                       // +0x28
     uint32_t pad38;
-    Vector3Vector_s00d98140 mTargets;                      // +0x3c
+    V_00473810 mTargets;                      // +0x3c
     uint32_t pad4c;
     float mTimer;                                          // +0x50
     cSPVector3_s00d98140 mTarget;                          // +0x54
@@ -5284,7 +5281,7 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
     bool created = false;
     if (s->mpStream.mpObject == 0) {
         if (s->mpModel != 0) {
-            IEffectsManager_s00d98140* mgr = EffectsManager_s00d98140();
+            IEffectsManager_s00d98140* mgr = Effects();
             s->mpStream.reset();
             if (mgr->CreateVisualEffect(0xc31f1a6c, 0, &s->mpStream)) {
                 Transform_s00d98140 xf((Transform_s00d98140::InlineInit()));
@@ -5296,7 +5293,7 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
                 s->mTargets.resize(kNumPoints_s00d98140);
                 created = true;
             }
-            IEffectsManager_s00d98140* mgr2 = EffectsManager_s00d98140();
+            IEffectsManager_s00d98140* mgr2 = Effects();
             s->mpEnd.reset();
             if (mgr2->CreateVisualEffect(0xbc1d5221, 0, &s->mpEnd))
                 s->mpEnd->Start(0);
@@ -5311,13 +5308,13 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
         if (owner->mPointsBegin == owner->mPointsEnd) {
             s->mTarget = owner->GetPosition() + owner->mOffsetSource.GetOffset();
         } else {
-            uint32_t idx = sMathRandom_s00d9_22f0.RandomUint32Uniform((uint32_t)(owner->mPointsEnd - owner->mPointsBegin));
+            uint32_t idx = SP::sMathRandom.RandomUint32Uniform((uint32_t)(owner->mPointsEnd - owner->mPointsBegin));
             s->mTarget = owner->mPointsBegin[idx].mPosition;
         }
-        GroundSnapper_s00d98140()->SnapToGround(s->mpOwner, s->mOrigin, s->mTarget, s->mTarget);
+        ((cGroundSnapper_s00d98140*)::SP::GameViewManager())->SnapToGround(s->mpOwner, s->mOrigin, s->mTarget, s->mTarget);
 
-        cSPVector3_s00d98140 from = PlanetModel_s00d98140()->DirectionToSurfacePosition(s->mOrigin);
-        cSPVector3_s00d98140 to = PlanetModel_s00d98140()->DirectionToSurfacePosition(s->mTarget);
+        cSPVector3_s00d98140 from = ((cPlanetModel_s00d98140*)::SP::PlanetModel())->DirectionToSurfacePosition(s->mOrigin);
+        cSPVector3_s00d98140 to = ((cPlanetModel_s00d98140*)::SP::PlanetModel())->DirectionToSurfacePosition(s->mTarget);
         cSPVector3_s00d98140 delta = to - from;
         float len = delta.Length();
         float halfSpan = len * 0.9f;
@@ -5416,7 +5413,6 @@ struct cIEffectsManager_s00d990a0 {
     virtual void v08(); virtual void v09(); virtual void v0a();
     virtual bool CreateVisualEffect(uint32_t nID, int32_t nFlags, IVisualEffect_s00d990a0** ppOut);  // +0x2c
 };
-cIEffectsManager_s00d990a0* EffectsManagerPtr_s00d990a0();            // 0x0067ddd0
 class cPlanetModel_s00d990a0 {
   public:
     float GetWaterHeight();                                           // 0x00b7e390
@@ -5424,7 +5420,6 @@ class cPlanetModel_s00d990a0 {
     Vector3_s00d990a0 DirectionToSurfacePosition(const Vector3_s00d990a0& pos);  // 0x00b815a0
     Vector3_s00d990a0 SnapToSurface(const Vector3_s00d990a0& pos);    // 0x00b81630
 };
-cPlanetModel_s00d990a0* PlanetModel_s00d990a0();                      // 0x00b3d350
 class cCreatureStatus_s00d990a0 { public: uint8_t mOpaque[0x75]; bool mIsAlive; };  // +0x75
 class cCreatureOwner_s00d990a0 {
   public:
@@ -5440,7 +5435,7 @@ class cLocomotiveObject_s00d990a0 {
 };
 class cCombatant_s00d990a0 {
   public:
-    int32_t GetDamageState();                                         // 0x008e7f80 (reads +0x34)
+    __forceinline int32_t GetDamageState() { return CombatantDamageState(this); }                                         // 0x008e7f80 (reads +0x34)
     uint8_t mOpaque[0x15];                                            // +0x00 .. +0x14
 };
 class cAnimState_s00d990a0 { public: uint8_t mPad00[8]; float mfProgress; };  // +0x08
@@ -5485,7 +5480,7 @@ class cSPCreatureBase_s00d990a0 {
     virtual uint32_t GetTypeID();                                     // +0x20
     virtual void v09(); virtual void v0a();
     virtual bool IsUnavailable();                                     // +0x2c
-    int32_t GetDamageState();                                         // 0x008e7f80 (reads +0x34)
+    __forceinline int32_t GetDamageState() { return CombatantDamageState(this); }                                         // 0x008e7f80 (reads +0x34)
     bool AnimationFinished(int32_t nFlags);                           // 0x00c123f0
     void PlayAnimation(uint32_t nAnimID, int32_t nLoops, int32_t nFlags);  // 0x00c12190
     uint8_t mPad04[0x30];                                             // +0x04 .. +0x33
@@ -5507,7 +5502,6 @@ class cSPCreatureBase_s00d990a0 {
     cCreatureTree_s00d990a0* mFB8;                                    // +0xfb8
 };
 cSPCreatureBase_s00d990a0* AsCreature_s00d990a0(void* pObject);        // 0x00c0c380
-void UpdateStream_s00d990a0(void* pStream, float fDelta);               // 0x00d98140
 bool HasDamage_s00d990a0(cCombatant_s00d990a0* pCombatant);                            // 0x00d91360
 class cBuildingBase_s00d990a0 {
   public:
@@ -5554,7 +5548,7 @@ bool ExtinguishBuilding_Tick(void* pAgent, double, uint32_t nDecisionFlags, uint
             pStep->mnState = 2;
             pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305141, 1, -1);
             if (pStep->mnAnimIndex == 0) {
-                if (EffectsManagerPtr_s00d990a0()->CreateVisualEffect(0x3b2cc158, 0,
+                if (((cIEffectsManager_s00d990a0*)::SP::EffectsManager())->CreateVisualEffect(0x3b2cc158, 0,
                                                                      pStep->mEffect.AsPPTypeParam())) {
                     cActionCircle_s00d990a0* pSource = &pCreature->mFB8->mpCircles[pStep->mnSlotIndex];
                     cActionSlot_s00d990a0* pOne = pSource->SlotAt(1);
@@ -5564,7 +5558,7 @@ bool ExtinguishBuilding_Tick(void* pAgent, double, uint32_t nDecisionFlags, uint
                     XformMsg_s00d990a0 xf;
                     xf.SetTranslation(vPumpPosition);
                     Matrix3_s00d990a0 m;
-                    Matrix3FromQuaternion_s00d990a0(&m, PlanetModel_s00d990a0()->BuildSurfaceOrientation(vPumpPosition, vToCenter));
+                    Matrix3FromQuaternion_s00d990a0(&m, ((cPlanetModel_s00d990a0*)::SP::PlanetModel())->BuildSurfaceOrientation(vPumpPosition, vToCenter));
                     xf.SetRotation(m);
                     pStep->mEffect.mpObject->SetTransform(&xf);
                     pStep->mEffect.mpObject->Start(0);
@@ -5583,7 +5577,7 @@ bool ExtinguishBuilding_Tick(void* pAgent, double, uint32_t nDecisionFlags, uint
 
     case 3:
         if (pStep->mnAnimIndex == 0)
-            UpdateStream_s00d990a0(pStep, dt);
+            SP::CitizenTree::UpdateStream((CitizenStream_s00d98140 *)pStep, dt);
         if (pCreature->AnimationFinished(0)) {
             if (HasDamage_s00d990a0(pStep->mpBuilding)) {
                 pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305142, 1, -1);
@@ -5675,18 +5669,18 @@ public:
 };
 class cLocomotiveObject : public cSpatialObject {
 public:
-    bool IsNearGoal();                                                // 0x00c42e20
+    __forceinline bool IsNearGoal() { return LocoNearGoal(this); }                                                // 0x00c42e20
 };
 class cCombatant {
 public:
-    int32_t GetDamageState();                                         // 0x008e7f80 (reads +0x34)
+    __forceinline int32_t GetDamageState() { return CombatantDamageState(this); }                                         // 0x008e7f80 (reads +0x34)
     uint8_t mOpaque[0x15];                                            // +0x00 .. +0x14
 };
 class cAnimState { public: uint8_t mPad00[8]; float mfProgress; };     // +0x08
 class cAnimationPlayer {
 public:
     cAnimState* Play(uint32_t nAnimID, uint32_t nFlags);              // 0x00bc96a0
-    void ClearAll(uint32_t nMaskLo, uint32_t nMaskHi);                // 0x00bc98f0
+    __forceinline void ClearAll(uint32_t nMaskLo, uint32_t nMaskHi) { StimuliClearAll(this, nMaskLo, nMaskHi); }                // 0x00bc98f0
 };
 class cAnimation_s00d99470 { public: uint8_t mPad00[8]; cAnimationPlayer mPlayer; };  // +0x08
 class cCreatureTree { public: uint8_t mPad000[0x220]; void* mpCircles; };   // +0x220
@@ -5700,7 +5694,7 @@ public:
     virtual void v09(); virtual void v0a();
     virtual bool IsUnavailable();                                     // +0x2c
 
-    int32_t GetDamageState();                                         // 0x008e7f80
+    __forceinline int32_t GetDamageState() { return CombatantDamageState(this); }                                         // 0x008e7f80
     bool AnimationFinished(int32_t nFlags);                           // 0x00c123f0
     void PlayAnimation(uint32_t nAnimID, int32_t nLoops, int32_t nFlags);  // 0x00c12190
     cNearNoun* Get();                                                 // 0x00c04590
@@ -5772,3 +5766,16 @@ f32 g14853e0 = 4.0f;  // 0x014853e0
 f32 g169ec74 = 0.0f;  // 0x0169ec74
 f32 g169ec78 = 0.0f;  // 0x0169ec78
 f32 g169ec7c = 0.0f;  // 0x0169ec7c
+
+// Globals this file owns
+float g169f218;   // 0x0169f218
+float g169f21c;   // 0x0169f21c
+float g169f220;   // 0x0169f220
+float g169f224;   // 0x0169f224
+extern "C" Vector3 g_169f20c_s00d959d0;   // 0x0169f20c
+namespace SP {
+float gFleeChance = 0.7f;   // 0x01593334
+}
+
+// Globals this file owns
+extern "C" Vector3 g_169f20c_s00d959d0;   // 0x0169f20c

@@ -89,7 +89,7 @@ struct ERR_STATE_s01180d50 {
     int top, bottom;
 };
 extern "C" ERR_STATE_s01180d50* ERR_get_state();
-extern "C" void OPENSSL_free(void*);
+extern "C" void CRYPTO_free(void* addr);
 extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, int line)
 {
     ERR_STATE_s01180d50* es = ERR_get_state();
@@ -101,18 +101,18 @@ extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, i
     es->err_file[es->top] = file;
     es->err_line[es->top] = line;
     if ((es->err_data[es->top] != 0) && (es->err_data_flags[es->top] & 1)) {
-        OPENSSL_free(es->err_data[es->top]);
+        CRYPTO_free(es->err_data[es->top]);
         es->err_data[es->top] = 0;
     }
     es->err_data_flags[es->top] = 0;
 }
-// @ 0x01183410  CRYPTO_malloc(int num, const char* file, int line)
+// 0x01183410  CRYPTO_malloc(int num, const char* file, int line)
 extern "C" void* CRYPTO_malloc(int num, const char* file, int line);
 // @ 0x011835c0  CRYPTO_free(void* addr)
 // OpenSSL 0.9.8g crypto/mem.c: the memory hooks are file-static function pointers.
 extern "C" void (*g_free_debug_func_s011835c0)(void*, int);
 extern "C" void (*g_free_func_s011835c0)(void*);
-extern "C" void CRYPTO_free(void* addr)
+extern "C" __declspec(noinline) void CRYPTO_free(void* addr)
 {
     if (g_free_debug_func_s011835c0 != 0)
         g_free_debug_func_s011835c0(addr, 0);

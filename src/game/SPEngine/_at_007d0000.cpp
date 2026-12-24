@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1453948[];
+extern "C" char kMapDescriptionVtable[];
 extern "C" char g_1675ff0[];
 
 #include "SP/Accessor.h"
@@ -27,7 +27,10 @@ using EA::Swarm::cEffectParams;
 #include "EA/Swarm/SerializeHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "SP/cPropertyList.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -51,17 +54,15 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s007cf310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void WriteUint32(void*, const uint32_t&, int, int);   // 0x0093aa70
-void WriteFloat32(void*, const float&, int, int);     // 0x0093aa70
-void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<)
+namespace EA { namespace IO {
+bool StreamWrite(IStream* pStream, const void* pData, uint32_t nSize);                           // 0x0093a9a0
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);           // 0x0093aa70
+}}
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);
-void WU16(void*, const void*, int, int);   // 0x0093a9d0
-void WU32(void*, const void*, int, int);   // 0x0093aa70
-void WB(void*, const void*, int);          // 0x0093a9a0
-void Ser360(void* stream, char* p);   // 0x007d0360
+void Ser360(EA::IO::IStream *stream, char *p);   // 0x007d0360
 void* Ser2B0(void*, int*);            // 0x007d02b0
 struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
 bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
@@ -76,7 +77,7 @@ namespace Random {
 class RandomLinearCongruential_s007d_3930 { };
 }
 }
-extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
+extern EA::Random::RandomLinearCongruential sRandom;
 // ---- items of slice s007d3930 end
 
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -107,6 +108,7 @@ struct cTransform {                                   // size 0x38
     cTransform& operator=(const cTransform& o);       // 0x537dc0
     void Concat(const cTransform& o);                 // 0x537f40
 };
+struct cSwarmTransform;
 struct GmeRefCount {                                       // RefCountTemplate<int>: vptr + count
     GmeRefCount() : mnRefCount(0) {}
     virtual ~GmeRefCount() {}                              // slot 0: scalar deleting dtor
@@ -236,21 +238,21 @@ struct AutoModelRef {
     void Assign(cMWModel* m);                         // 0x478db0
 };
 struct GmeIComponent {                                   // EA::Swarm::cIComponent
-    virtual void Initialize(void* world, void* manager, void* params);   // +0x00
-    virtual void Dispose();                                              // +0x04
-virtual void w2();
-virtual void w3();
-virtual void w4();
-virtual void w5();
-    virtual void SetTransforms(const cTransform& source, const cTransform& rigid);  // +0x18
-virtual void w7();
-virtual void w8();
-virtual void w9();
-virtual void w10();
-virtual void w11();
-virtual void w12();
-    virtual void AddRef();                                               // +0x34
-    virtual void Release();                                              // +0x38
+    virtual void Initialize(void* world, void* manager, void* params) = 0;   // +0x00
+    virtual void Dispose() = 0;                                              // +0x04
+virtual void w2() = 0;
+virtual void w3() = 0;
+virtual void w4() = 0;
+virtual void w5() = 0;
+    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid) = 0;  // +0x18
+virtual void w7() = 0;
+virtual void w8() = 0;
+virtual void w9() = 0;
+virtual void w10() = 0;
+virtual void w11() = 0;
+virtual void w12() = 0;
+    virtual void AddRef() = 0;                                               // +0x34
+    virtual void Release() = 0;                                              // +0x38
 };
 struct cSplitController {                             // size 0x40
     cTransform mLocalXform;                           // +0
@@ -361,7 +363,7 @@ struct cGameModelEffect : GmeEffectBase {
 
     cGameModelEffect(void* desc, int packageID);
     ~cGameModelEffect();
-    virtual void SetTransforms(const cTransform& source, const cTransform& rigid);
+    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid);
     void Unload();
     void FindGameModel();
 };
@@ -562,12 +564,6 @@ struct cSwarmThis {
 // ---- items of slice s007d67e0 end
 
 // ---- items of slice s007d76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct TransformHelper {
-    void __thiscall Sub_537f40(void* xform);              // 0x00537f40  cTransform::PreTransformBy
-};
-struct Matrix3Helper {
-    void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
-};
 extern "C" void* EffectsRenderer() throw(...);                        // 0x0067de00
 struct AbilityDesc {
     char           pad00[0x0c];
@@ -584,9 +580,23 @@ struct Mat3f { float m[9]; };
 struct TransformTemp {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
-    Vector3          mTranslation;        // +0x04
+    cSPVector3     mTranslation;        // +0x04
     float          mScale;              // +0x10
-    Mat3f          mRotation;           // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
+
+    TransformTemp(const TransformTemp& other)
+        : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation),
+          mScale(other.mScale)
+    {
+        mRotation.Assign(other.mRotation);
+    }
+    // Transform by `parent` first.
+    void PreTransformBy(const void* parent) { ((EA::Swarm::cTransform*)this)->PreTransformBy(*(const EA::Swarm::cTransform*)parent); }
+};
+// The manager of the abilities' effects.
+struct IAbilityEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SetPosition(int id, const cSPVector3& position);   // +0x10
 };
 struct cAbilityCmd {
     void** mBaseVtbl;     // +0x00
@@ -596,7 +606,7 @@ struct cAbilityCmd {
     void*  mIface;        // +0x10
     unsigned char mActive;// +0x14
     char   pad15[3];
-    float  mx, my, mz;    // +0x18,+0x1c,+0x20
+    Vector3 mPosition; // +0x18
     int    mId;           // +0x24
 
     void SetIface(int, int, int);
@@ -609,14 +619,13 @@ struct cAbilityCmd {
 // ---- items of slice s007da2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
-extern char gEmptyString[];                  // 0x01667bac
+extern wchar_t gEmptyString16[];
 extern "C" void* vtbl_UI_BehaviorMessage[];                // 0x013eb90c
 extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(expf, fabsf)
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_InterlockedExchange)
 typedef void* HMODULE;
-extern RandomLinearCongruential g_sRandom;   // 0x016778dc (EA::Swarm::sRandom)
 struct IConfigManager {
 virtual void v00();
 virtual void v01();
@@ -636,37 +645,32 @@ struct ManifestSource {
     void* (*mNext)();      // +0x8
     void Load();
 };
+struct BasicString8 {};
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 namespace eastl {
 class allocator_s007d_a2d0 { public:
     void deallocate(void* p, unsigned int) { delete[] (char*)p; }
 };
 }
 namespace eastl {
-struct basic_string_s007d_a2d0 {
+struct basic_string_s007d_a2d0 : ::BasicString8 {
     char* mpBegin;                           // +0x00
     char* mpEnd;                             // +0x04
     char* mpCapacity;                        // +0x08
     allocator_s007d_a2d0 mAllocator;                    // +0x0c (empty)
     basic_string_s007d_a2d0() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
     ~basic_string_s007d_a2d0() { DeallocateSelf(); }
-    void AllocateSelf() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    void AllocateSelf() { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
             DoFree(mpBegin, mpCapacity - mpBegin);
     }
     void DoFree(char* p, unsigned int n) { if (p) mAllocator.deallocate(p, n); }
     const char* c_str() const { return mpBegin; }
-    basic_string_s007d_a2d0& sprintf(const char* pFormat, ...);   // 0x00472fe0
 };
 }
-struct EA_Stopwatch {
-    uint64_t mnStartTime;                          // +0x00
-    uint64_t mnTotalElapsedTime;                   // +0x08
-    int      mnUnits;                              // +0x10
-    float    mfStopwatchCyclesToUnitsCoefficient;  // +0x14
-
-    EA_Stopwatch(int units, bool start);           // 0x0093a560
-    int64_t GetElapsedTimeFloat();                 // 0x0093a3a0
+struct EA_Stopwatch : EA::Stopwatch {
+    EA_Stopwatch(int units, bool start) : EA::Stopwatch(units, start) {}
 
     void Start() {
         if (mnStartTime == 0) {
@@ -680,7 +684,6 @@ struct EA_Stopwatch {
         }
     }
 };
-void* EA_GetMessagingServer();              // 0x00883860
 struct Msg2T {
     void* vptr;                             // +0x00
     long  mField04;                         // +0x04
@@ -719,8 +722,6 @@ virtual void v11();
 // ---- items of slice s007db1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl SporeAutomateAtExit();
 extern "C" int  __cdecl atexit(void (__cdecl*)(void));
-struct SPCStringDtor { void Dtor(); };       // 0x006b5240  (~SP::cString)
-void  __cdecl SP_VecDoInsert(void*, void*, int);  // 0x011e0744
 struct cPackInfoVec {
     void** mpBegin;     // +0
     void** mpEnd;       // +4
@@ -827,8 +828,12 @@ struct CommandLine79 {
   int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
   void* GetArg(int index);                                     // 0x0092b1b0
 };
-void  EA_ConvertToString8(void*, void*);               // 0x0093c570
-extern "C" int __stdcall FreeLibrary_s007d_b1b0(void*);           // kernel32
+namespace eastl { class allocator; template <class T, class A> class basic_string; }
+namespace EA {
+eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* pOut,
+    const eastl::basic_string<wchar_t, eastl::allocator>& s);   // 0x0093c570
+}
+extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);           // kernel32
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
@@ -852,11 +857,6 @@ namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
 };
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(void* stream, const void* value, unsigned count, int endian);  // 0x0093aa70
 }
 }
 namespace EA {
@@ -933,6 +933,10 @@ struct cDescCtx {
 };
 // ---- items of slice s007df780 end
 
+static inline void PutByteValue(void* s, uint8_t v) { EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }
+static inline void PutFloatValue(void* s, float v) { EA::IO::WriteUint32((EA::IO::IStream*)s, (const uint32_t*)&v, 1, 0); }
+static inline void PutU32Value(void* s, uint32_t v) { EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0); }
+
 // @ 0x007d01f0
 void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 {
@@ -942,7 +946,7 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
     }
     {
         float scale = xform->mScale;
-        WriteFloat32(s, scale, 1, 0);
+        PutFloatValue(s, scale);
     }
     s->Write(&xform->mRotation, sizeof(xform->mRotation));
     s->Write(&xform->mTranslation, sizeof(xform->mTranslation));
@@ -953,26 +957,22 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 void* Ser250(IStream* s, const eastl::vector<float>* vec)
 {
     int n = vec->mpEnd - vec->mpBegin;
-    WriteUint32(s, (uint32_t)n, 1, 0);
+    PutU32Value(s, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         float v = (*vec)[i];
-        WriteFloat32(s, v, 1, 0);
+        PutFloatValue(s, v);
     }
     return s;
 }
-
-static inline void PutByteValue(void* s, uint8_t v) { WriteByte(s, v, 1); }
-static inline void PutFloatValue(void* s, float v) { WriteFloat32(s, v, 1, 0); }
-static inline void PutU32Value(void* s, uint32_t v) { WriteUint32(s, v, 1, 0); }
 
 // @ 0x007d02b0
 void* Ser2B0(IStream* s, int* vec)
 {
     int n = (vec[1] - vec[0]) >> 3;
-    WriteUint32(s, (uint32_t)n, 1, 0);
+    PutU32Value(s, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         int* e = (int*)(vec[0] + i * 8);
-        WriteUint32(s, (uint32_t)e[0], 1, 0);
+        PutU32Value(s, (uint32_t)e[0]);
         PutByteValue(s, *((uint8_t*)e + 4));
         PutByteValue(s, *((uint8_t*)e + 5));
     }
@@ -994,39 +994,40 @@ void Ser360(IStream* s, char* p)
 void SerTree(void* stream, char* tree)
 {
     uint32_t v = *(uint32_t*)(tree + 0x14);
-    WU32(stream, &v, 1, 0);
+    PutU32Value(stream, v);
     for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement((RBNode*)n)) {
         v = *(uint32_t*)(n + 0x10);
-        WU32(stream, &v, 1, 0);
+        PutU32Value(stream, v);
     }
 }
 
 // @ 0x007d0450
 void* SerResp(void* stream, int* vec)
 {    int n = (vec[1] - vec[0]) / 0x2c;
-    WriteUint32(stream, (uint32_t)n, 1, 0);
+    PutU32Value(stream, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; ++i) {
-        Ser360(stream, (char*)vec[0] + i * 0x2c);
+        Ser360((EA::IO::IStream *)stream, (char*)vec[0] + i * 0x2c);
     }
     return stream;}
 
 // @ 0x007d04b0
 void* SerDlg(void* stream, int* vec)
 {
+    IStream* out = (IStream*)stream;
     uint32_t n = (uint32_t)((vec[1] - vec[0]) / 0x68);
-    WU32(stream, &n, 1, 0);
+    EA::IO::WriteUint32(out, &n, 1, 0);
     if (n != 0) {
         int off = 0;
         do {
             char* e = (char*)vec[0] + off;
             uint8_t b = *(uint8_t*)e;
-            WB(stream, &b, 1);
+            EA::IO::StreamWrite(out, &b, 1);
             uint32_t v = *(uint32_t*)(e + 4);
-            WU32(stream, &v, 1, 0);
+            EA::IO::WriteUint32(out, &v, 1, 0);
             uint16_t h = *(uint16_t*)(e + 8);
-            WU16(stream, &h, 1, 0);
+            EA::IO::WriteUint16(out, &h, 1, 0);
             float f = *(float*)(e + 0x18);
-            WU32(stream, &f, 1, 0);
+            EA::IO::WriteUint32(out, (const uint32_t*)&f, 1, 0);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0xc, 0xc);
             SerTree(stream, e + 0x4c);
@@ -1053,7 +1054,7 @@ uint32_t TestKey(void* unused, const uint32_t* p, uint32_t* out, int n)
 // @ 0x007d45d0
 double __cdecl RandomRange(float a, float b)
 {
-    double r = ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform();
     double lo = (double)a - (double)b;
     double hi = (double)a + (double)b;
     double v = r * (hi - lo) + lo;
@@ -1570,8 +1571,8 @@ bool __stdcall FilterAbilityType(int type, int, int)
 }
 // the destructor's view of cAbilityCmd: two bases (vtables restored to 0x13f21d4 at +0 and 0x13ef094 at +4) and
 // the interface at +0x10, released through vtable slot 1 when the command is destroyed
-struct cAbilityCmdBase0 { virtual void Slot0(); };
-struct cAbilityCmdBase1 { virtual void Slot0(); ~cAbilityCmdBase1() {} };
+struct cAbilityCmdBase0 { virtual void Slot0() = 0; };
+struct cAbilityCmdBase1 { virtual void Slot0() = 0; ~cAbilityCmdBase1() {} };
 struct IAbilityCmdIface { virtual void Slot0(); virtual void Release(); };
 struct cAbilityCmdIfaceRef {
     IAbilityCmdIface* mp;
@@ -1620,9 +1621,9 @@ void cAbilityCmd::Activate(int arg)
         pos[1] = desc->mPosition[1];
         pos[2] = desc->mPosition[2];
         float p[3];
-        p[0] = mx;
-        p[1] = my;
-        p[2] = mz;
+        p[0] = mPosition.x;
+        p[1] = mPosition.y;
+        p[2] = mPosition.z;
         float radius = *desc->mRadius;
         void** vt = *(void***)mIface;
         int r = ((int(__thiscall*)(void*, float*, float*, float, float))
@@ -1656,9 +1657,9 @@ cAbilityCmd* AbilityCmdNew(void* arg)
         p->mDesc = arg;
         p->mIface = 0;
         p->mActive = 0;
-        p->mx = 0.0f;
-        p->my = 0.0f;
-        p->mz = 0.0f;
+        p->mPosition.x = 0.0f;
+        p->mPosition.y = 0.0f;
+        p->mPosition.z = 0.0f;
         p->mId = -1;
         return p;
     }
@@ -1677,26 +1678,12 @@ void AbilityRegister()
 // @ 0x007d7f60
 void cAbilityCmd::SetTransform(void* xformA, const TransformTemp* desc)
 {
-    TransformTemp t;
-    t.mFlags = desc->mFlags;
-    t.mModificationCount = desc->mModificationCount;
-    t.mTranslation = desc->mTranslation;
-    t.mScale = desc->mScale;
-    ((Matrix3Helper*)&t.mRotation)->Matrix3_Assign(&desc->mRotation);
-    ((TransformHelper*)&t)->Sub_537f40(xformA);
-    float tx = t.mTranslation.x;
-    float ty = t.mTranslation.y;
-    float tz = t.mTranslation.z;
-    if (mx != tx || my != ty || mz != tz) {
-        mx = tx;
-        my = ty;
-        mz = tz;
-        if (mId != -1) {
-            float p[3];
-            p[0] = mx; p[1] = my; p[2] = mz;
-            void** vt = *(void***)mIface;
-            ((void(__thiscall*)(void*, int, float*))vt[0x10 / 4])(mIface, mId, p);
-        }
+    TransformTemp transform(*desc);
+    transform.PreTransformBy(xformA);
+    if (mPosition.x != transform.mTranslation.x || mPosition.y != transform.mTranslation.y || mPosition.z != transform.mTranslation.z) {
+        mPosition = transform.mTranslation;
+        if (mId != -1)
+            ((IAbilityEffects*)mIface)->SetPosition(mId, cSPVector3(mPosition));
     }
 }
 
@@ -1705,10 +1692,10 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
 {
     if (seed == 0 || seed == -1)
         seed = 0xdeadbeef;
-    g_sRandom.SetSeed(seed);
-    g_sRandom.RandomUint32Uniform();
-    g_sRandom.RandomUint32Uniform();
-    g_sRandom.RandomUint32Uniform();
+    sRandom.SetSeed(seed);
+    sRandom.RandomUint32Uniform();
+    sRandom.RandomUint32Uniform();
+    sRandom.RandomUint32Uniform();
 
     int totalMs = 0;
     EA_Stopwatch sw(5, false);
@@ -1721,7 +1708,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
     for (;;) {
         world->v15(dt, dt, buffer);
         totalMs += dtMs;
-        elapsed = (float)sw.GetElapsedTimeFloat() *
+        elapsed = (float)sw.GetElapsedTimeCycles() *
                   sw.mfStopwatchCyclesToUnitsCoefficient;
         if (!sim->v04())
             break;
@@ -1734,7 +1721,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
     world->v13();
     if (verbose) {
         eastl::basic_string_s007d_a2d0 text;
-        text.sprintf("Effect: %s, Duration: %d virtual ms in %g s (%g x)\n",
+        StrSprintf(&text, "Effect: %s, Duration: %d virtual ms in %g s (%g x)\n",
                      (const char*)effectName, totalMs, (double)elapsed,
                      (double)totalMs / ((double)elapsed * 1000.0f));
         Msg2T msg;
@@ -1743,7 +1730,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
         _InterlockedExchange(&msg.mField04, 0);
         msg.vptr = vtbl_MsgDerived;
         msg.mpText = (void*)text.c_str();
-        void* server = EA_GetMessagingServer();
+        void* server = EA::Messaging::GetServer();
         ((MsgPostFn)(*(void***)server)[5])(server, 0x11998ee, &msg, 0);
     }
     return totalMs;
@@ -1804,7 +1791,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
         if (wp[k] == L';') { semi = (int)k; break; }
     }
     Str s;
-    EA_ConvertToString8(&s, ws);
+    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&s, *(const eastl::basic_string<wchar_t, eastl::allocator>*)ws);
     char buf[1024];
     strcpy(buf, s.mpBegin);
     char* rest = buf + (int)(s.mpEnd - s.mpBegin);
@@ -1828,7 +1815,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
             if (c == 1) break;
         }
         if (mModule) {
-            FreeLibrary_s007d_b1b0(mModule);
+            FreeLibrary(mModule);
             mModule = 0;
             memset(this, 0, 0x2c);
         }
@@ -1854,7 +1841,7 @@ bool cPackInfoVec::Clear()
     for (unsigned i = 0; i < (unsigned)(mpEnd - mpBegin); ++i) {
         char* p = (char*)mpBegin[i];
         if (p) {
-            ((SPCStringDtor*)(p + 0x24))->Dtor();
+            ((SP::cString*)(p + 0x24))->~cString();
             operator delete[](p);
         }
     }
@@ -1862,7 +1849,7 @@ bool cPackInfoVec::Clear()
     void* begin = mpBegin;
     // Third argument is 0 (end == mpEnd); spelled as a difference so cl keeps the mov/sub rather
     // than folding it to `push 0` (retail does the same).
-    SP_VecDoInsert(begin, end, (int)((char*)end - (char*)mpEnd));
+    memcpy(begin, end, (int)((char*)end - (char*)mpEnd));
     mpEnd = (void**)((char*)mpEnd + ((int)((char*)end - (char*)begin) >> 2) * -4);
     return true;
 }
@@ -1923,13 +1910,13 @@ struct KernelStream_007dfac0 {
 };
 struct KernelSphere_007dfac0 { float mCentre[3]; float mRadius; };
 struct KernelCapsule_007dfac0 { float mStart[3]; float mEnd[3]; float mRadius; };
-static __forceinline void WriteFloat_007dfac0(void* stream, float value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+static __forceinline void WriteFloat_007dfac0(void* stream, float value) { EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0); }
 
 // @ 0x007dfac0
 void cSafeDynamicKernelStorage::Serialize(void* stream)
 {
     unsigned int type = (unsigned int)mKernelType;
-    EA::IO::WriteUint32(stream, &type, 1, 0);
+    PutU32Value(stream, type);
     switch (mKernelType) {
     case 0:
         ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelData)->mCentre, 0xc);
@@ -1956,18 +1943,18 @@ void cSafeDynamicKernelStorage::Serialize(void* stream)
 
 
 // @ 0x007dfbd0
-void __cdecl FUN_007dfbd0(void* description, void* stream)
+void __cdecl SplitModelKernelWrite(void* description, void* stream)
 {
     ((cSafeDynamicKernelStorage*)((char*)description + 8))->Serialize(stream);
 }
 
 // @ 0x007dfbf0
-void* FUN_007dfbf0()
+void* SplitControllerCreate()
 {
     int* p = (int*)operator new[](8, "Swarm", 0, 0, 0, 0);
     if (p) {
         p[1] = 0;
-        p[0] = (int)g_1453948;
+        p[0] = (int)kMapDescriptionVtable;
         return p;
     }
     return 0;

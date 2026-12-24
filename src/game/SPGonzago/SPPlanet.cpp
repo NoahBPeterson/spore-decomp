@@ -446,6 +446,14 @@ struct cNearestNodeFirst {
         return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
     }
 };
+// orders placed objects, nearest to a point held by the caller first
+struct cNearestObjectFirst {
+    const cSortPoint* mpReference;
+    bool operator()(const cPositionedObject* pFirst, const cPositionedObject* pSecond) const
+    {
+        return (*mpReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (*mpReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+    }
+};
 struct cTreeClumpData {
     uint8_t mPad00[0x08];        // 0x00
     uint8_t mBody[0x19a0];       // 0x08
@@ -760,12 +768,6 @@ inline void VtCall(void* obj, int slot, uint8 arg)
     VtFn fn = *(VtFn*)(b + slot);
     fn(obj, arg);
 }
-struct HeapNodeBig {
-    uint32 pad00[0x5c / 4];
-    float  x;           // +0x5c
-    float  y;           // +0x60
-    float  z;           // +0x64
-};
 struct HeapNodeSmall {
     uint32 pad00[0x10 / 4];
     float  x;           // +0x10
@@ -1057,7 +1059,6 @@ struct RBTree : PoolOwner_s00b0_47b0 {
     uint32_t mnStride_28;     // +0x28  node allocation size
 
     void  eraseRange(int* out, void* first, void* last);   // 0x00b04ed0
-    void  insert(int* out, uint* key, uint hint);          // 0x00b04f70
     void* copyNode(PoolElem* src, PoolElem* parent);       // 0x00b05000
 };
 struct LeafVec {
@@ -2599,9 +2600,7 @@ struct EffectOwner {
     EffectRecordVec mEffects;   // +0x160e8
     bool F06810(uint32_t key);
 };
-struct RangeScan {
-    void F068c0(void* range, uint32_t a, uint32_t b);
-};
+struct RangeScan;
 struct TearDown {
     void** F06a40(void** slot, int flag);
 };
@@ -5469,6 +5468,20 @@ u8* FUN_00b02750(u8* first, u8* last, const u32* key)
     return first;
 }
 
+// the distance comparator: a Vector3 (memberwise copy ctor) and a squared-distance less-than
+struct Vec3_00b02930 {
+    float x, y, z;
+    Vec3_00b02930(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_00b02930(const Vec3_00b02930& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_00b02930 operator-(const Vec3_00b02930& v) const { return Vec3_00b02930(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct HeapNodeBig {
+    uint32 pad00[0x5c / 4];
+    float  x;           // +0x5c
+    float  y;           // +0x60
+    float  z;           // +0x64
+};
 // @ 0x00b02830
 void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* top, float* pos)
 {
@@ -5504,14 +5517,6 @@ void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* 
     FUN_00b014f0(first, last, holeIndex, top, pos);
 }
 
-// the distance comparator: a Vector3 (memberwise copy ctor) and a squared-distance less-than
-struct Vec3_00b02930 {
-    float x, y, z;
-    Vec3_00b02930(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3_00b02930(const Vec3_00b02930& v) : x(v.x), y(v.y), z(v.z) {}
-    Vec3_00b02930 operator-(const Vec3_00b02930& v) const { return Vec3_00b02930(x - v.x, y - v.y, z - v.z); }
-    float SquaredLength() const { return x * x + y * y + z * z; }
-};
 struct Node_00b02930 {
     char mPad[0x10];
     Vec3_00b02930 mPos;        // +0x10
@@ -5542,40 +5547,32 @@ void __cdecl FUN_00b02930(Node_00b02930** first, int topPosition, int heapSize, 
 }
 
 
+struct PlainNode_00b02a40 {
+    Vec3_00b02930 mPos;        // +0x00
+    const Vec3_00b02930& GetPosition() const { return mPos; }
+};
+struct PlainDistCmp_00b02a40 {
+    Vec3_00b02930 mPos;
+    bool operator()(const PlainNode_00b02a40* a, const PlainNode_00b02a40* b) const
+        { return (mPos - a->GetPosition()).SquaredLength() < (mPos - b->GetPosition()).SquaredLength(); }
+};
+void __cdecl FUN_00b01690(PlainNode_00b02a40** first, int topPosition, int position, PlainNode_00b02a40* value, PlainDistCmp_00b02a40 compare); // 0x00b01690
 // @ 0x00b02a40
-void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
+void __cdecl FUN_00b02a40(PlainNode_00b02a40** first, int topPosition, int heapSize, int position, PlainNode_00b02a40* value, PlainDistCmp_00b02a40 compare)
 {
-    int child = holeIndex * 2 + 2;
-    if (child < n) {
-        for (;;) {
-            HeapNodePlain* left  = (HeapNodePlain*)first[child];
-            HeapNodePlain* right = (HeapNodePlain*)first[child - 1];
-            float dlz = pz - left->z;
-            float dlx = px - left->x;
-            float drx = px - right->x;
-            float dly = py - left->y;
-            float dry = py - right->y;
-            float drz = pz - right->z;
-            float dl = dlz * dlz;
-            dl += dlx * dlx;
-            dl += dly * dly;
-            float dr = drz * drz;
-            dr += dry * dry;
-            dr += drx * drx;
-            if (dl < dr)
-                --child;
-            first[holeIndex] = first[child];
-            holeIndex = child;
-            child = child * 2 + 2;
-            if (child >= n)
-                break;
-        }
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        first[holeIndex] = first[child - 1];
-        holeIndex = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00b01690(first, last, holeIndex, top, px, py, pz);
+    FUN_00b01690(first, topPosition, position, value, compare);
 }
 
 // @ 0x00b02b90
@@ -5623,6 +5620,24 @@ cFruitView* cFruitView::ScopedDtor(uint8 del)
     return this;
 }
 
+struct FruitXform_00b02ca0 {
+    uint16 mFlags;
+    uint16 mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    void Init() { mFlags = 0; mModificationCount = 0; mTranslation.x = g_zero3a[0]; mTranslation.y = g_zero3a[1]; mTranslation.z = g_zero3a[2]; mScale = g_HK_REAL_ONE; mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_matrixIdentity); }
+};
+template <int N>
+struct FruitFixedVec_00b02ca0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32 mAllocator[2];
+    uint32 mOverflow;
+    char mBuffer[N];
+    void Init() { mpEnd = mpBegin = mBuffer; mOverflow = 0; mpCapacity = mpBegin + N; }
+};
 // @ 0x00b02ca0
 void* __fastcall cFruitGroup_Ctor(cFruitGroup* self)
 {
@@ -5634,29 +5649,14 @@ void* __fastcall cFruitGroup_Ctor(cFruitGroup* self)
     self->m4c = -1;
     self->m50 = 0x3a8be428;
     self->m54 = 0;
-    self->m58 = 0;
-    self->f5c = g_zero3a[0];
-    self->f60 = g_zero3a[1];
-    self->f64 = g_zero3a[2];
-    self->f68 = g_HK_REAL_ONE;
-    ((Op_s00b0_2830*)self->mRot)->M1cb40(g_matrixIdentity);
+    ((FruitXform_00b02ca0*)&self->m58)->Init();
     self->m90 = 0;
     self->m94 = 0;
     self->m98 = 0;
     self->m9c = 0;
     self->ma0 = 0;
-    char* p = (char*)&self->mbc;
-    self->ma4 = p;
-    self->ma8 = p;
-    self->mb8 = 0;
-    p += 0xe0;
-    self->mac = p;
-    p = (char*)&self->m1b4;
-    self->m19c = p;
-    self->m1a0 = p;
-    self->m1b0 = 0;
-    p += 0x10;
-    self->m1a4 = p;
+    ((FruitFixedVec_00b02ca0<0xe0>*)&self->ma4)->Init();
+    ((FruitFixedVec_00b02ca0<0x10>*)&self->m19c)->Init();
     self->m1c4 = 0;
     self->m1c8 = 0;
     self->m1cc = 0;
@@ -5999,6 +5999,14 @@ R_00b037e0* __cdecl FUN_00b037e0(R_00b037e0* out, I_00b037e0 begin, I_00b037e0 e
     return out;
 }
 
+// eastl::pair<const uint64_t, AutoRefCount<IRefCounted>>: what a pool node holds
+struct RefMultimapValue {
+    uint64_t first;
+    AutoRefCount<IRefCounted> second;
+    RefMultimapValue(const uint64_t& key, const AutoRefCount<IRefCounted>& object) : first(key), second(object) {}
+};
+inline void* operator new(size_t, RefMultimapValue* place) { return place; }
+
 // @ 0x00b03820
 PoolNode* PoolOwner::AllocNode(const uint32* src)
 {
@@ -6009,17 +6017,7 @@ PoolNode* PoolOwner::AllocNode(const uint32* src)
         node = (PoolNode*)operator new[](chunkSize, g_allocFile_13f09b4, 0, 0,
                                        g_allocName_13ebb38, 0xd1);
     }
-    float* dst = &node->f10;
-    if (dst != 0) {
-        uint32* d = (uint32*)dst;
-        const uint32* s = src;
-        d[0] = s[0];
-        d[1] = s[1];
-        void* r = (void*)s[2];
-        d[2] = (uint32)r;
-        if (r != 0)
-            RefObjCall0(r);
-    }
+    ::new ((RefMultimapValue*)&node->f10) RefMultimapValue(*(const RefMultimapValue*)src);
     return node;
 }
 
@@ -6042,94 +6040,36 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
 }
 
 // @ 0x00b038e0
-void __cdecl sort_partition_a(void** lo, void** hi, void* pivot, const float* pos)
-{
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    void** left = lo;
-    void*  pivotNode = pivot;
-    for (;;) {
-        void* n;
-        do {
-            n = *left;
-            float dx = px - *(float*)((char*)pivotNode + 0x5c);
-            float dy = py - *(float*)((char*)pivotNode + 0x60);
-            float dz = pz - *(float*)((char*)pivotNode + 0x64);
-            float dp = dz * dz + dy * dy + dx * dx;
-            float ex = px - *(float*)((char*)n + 0x5c);
-            float ey = py - *(float*)((char*)n + 0x60);
-            float ez = pz - *(float*)((char*)n + 0x64);
-            float dn = ez * ez + ey * ey + ex * ex;
-            if (dn <= dp)
-                break;
-            ++left;
-        } while (true);
+template cPositionedObject** eastl::get_partition<cPositionedObject*, cNearestObjectFirst>(cPositionedObject**, cPositionedObject**, cPositionedObject*, cNearestObjectFirst);
 
-        void** right = hi;
-        for (;;) {
-            float ex = px - *(float*)((char*)pivotNode + 0x5c);
-            float ey = py - *(float*)((char*)pivotNode + 0x60);
-            float ez = pz - *(float*)((char*)pivotNode + 0x64);
-            float dp = ez * ez + ey * ey + ex * ex;
-            (void)dp;
-            --right;
-            void* m = *right;
-            float gx = px - *(float*)((char*)m + 0x5c);
-            float gy = py - *(float*)((char*)m + 0x60);
-            float gz = pz - *(float*)((char*)m + 0x64);
-            float dm = gz * gz + gy * gy + gx * gx;
-            if (dm > dp)
-                break;
-        }
-        if (left >= right)
-            return;
-        void* t = *left;
-        *left = *right;
-        *right = t;
-        ++left;
-    }
-}
-
+// points sorted by their squared distance from a position the comparator holds by value
+struct SortPoint {
+    float x, y, z;
+    SortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    SortPoint(const SortPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    SortPoint operator-(const SortPoint& v) const { return SortPoint(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct IsPointCloser {
+    SortPoint mPosition;
+    bool operator()(const SortPoint* a, const SortPoint* b) const
+        { return (mPosition - *a).SquaredLength() < (mPosition - *b).SquaredLength(); }
+};
 // @ 0x00b03b50
-void __cdecl sort_partition_c(void** lo, void** hi, const float* pivot, float px, float py, float pz)
+SortPoint** __cdecl sort_partition_c(SortPoint** first, SortPoint** last, SortPoint* pivotValue, IsPointCloser compare)
 {
-    float dx0 = px - pivot[0];
-    float dy0 = py - pivot[1];
-    float dz0 = pz - pivot[2];
-    void** left = lo;
-    for (;;) {
-        void* n;
-        do {
-            n = *left;
-            float ex = px - *(float*)((char*)n + 0);
-            float ey = py - *(float*)((char*)n + 4);
-            float ez = pz - *(float*)((char*)n + 8);
-            float dn = ez * ez + ey * ey + ex * ex;
-            float dp = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-            if (dn <= dp)
-                break;
-            ++left;
-        } while (true);
-
-        void** right = hi;
-        for (;;) {
-            --right;
-            void* m = *right;
-            float gx = px - *(float*)((char*)m + 0);
-            float gy = py - *(float*)((char*)m + 4);
-            float gz = pz - *(float*)((char*)m + 8);
-            float dm = gz * gz + gy * gy + gx * gx;
-            float dp = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-            if (dm > dp)
-                break;
-        }
-        if (left >= right)
-            return;
-        void* t = *left;
-        *left = *right;
-        *right = t;
-        ++left;
+    // eastl::get_partition
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        SortPoint* const temp(*first);
+        *first = *last;
+        *last = temp;
     }
 }
 
@@ -6730,40 +6670,6 @@ void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
     *pOut = (int)head;
 }
 
-// @ 0x00b04f70
-void RBTree::insert(int* param_2, uint* param_3, uint)
-{
-    PoolElem* head = (PoolElem*)&this->mAnchor_04;
-    PoolElem* pos  = head;
-    int   side;
-    PoolElem* root = (PoolElem*)this->mAnchor_04.mpParent_08;
-    if (root) {
-        PoolElem* n = root;
-        uint k1 = param_3[1];
-        uint k0 = param_3[0];
-        do {
-            pos = n;
-            if (n->mKeyB_14 < k1 || (n->mKeyB_14 <= k1 && n->mKeyA_10 <= k0))
-                n = n->mpLink0_00;
-            else
-                n = n->mpLink1_04;
-        } while (n);
-    }
-    side = 0;
-    if (pos != head) {
-        if (pos->mKeyB_14 <= param_3[1] &&
-            (param_3[1] != pos->mKeyB_14 || pos->mKeyA_10 <= param_3[0])) {
-            side = 1;
-        }
-    }
-    {
-        PoolElem* nd = (PoolElem*)AllocNode(param_3);
-        RBTreeInsert(nd, pos, head, side);
-        ++this->mnSize_14;
-        *param_2 = (int)nd;
-    }
-}
-
 // @ 0x00b05000
 void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
 {
@@ -7217,7 +7123,7 @@ struct RefVector {
         }
     }
 };
-struct IA { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetB(); };
+struct IA { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual EA::IO::IStream* GetB(); };
 struct IStream_s00b05de0 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual void Done();                                                    // vt+0x1c
@@ -7243,41 +7149,64 @@ extern "C" void __cdecl FUN_00b05de0(IStream_s00b05de0* s, RefVector* v)
     s->Done();
 }
 
-// @ 0x00b05fa0
-void FUN_00b05fa0(cOutStream* src, int* tree)
-{
-    Tree* t = (Tree*)tree;
-    t->reset((void*)tree[3]);
-    int* self1 = tree + 1;
-    tree[1] = (int)self1;
-    tree[2] = (int)self1;
-    tree[3] = 0;
-    *((uint8_t*)tree + 0x10) = 0;
-    tree[5] = 0;
-
-    int32_t count = 0;
-    EA::IO::ReadInt32(src->GetIO()->GetStream(), &count, 1, 0);
-
-    int32_t i = 0;
-    while (i < count) {
-        void* obj = 0;
-        Pair val;
-        EA::IO::ReadUint64(src->GetIO()->GetStream(), &val.q, 1, 0);
-        vc_v(src, 0x1c);
-        if (obj != 0) { void* h = obj; obj = 0; vc_v(h, 4); }
-        vc_vp(src, 0x28, (void*)0x02e9688e);
-        vc_v(src, 0x1c);
-        if (obj != 0) vc_v(obj, 0);
-        Rec3 out;
-        out.a = val.a;
-        out.b = val.b;
-        out.c = obj;
-        uint32_t flags = 0;
-        t->add(&out, &val, flags);
-        if (obj != 0) vc_v(obj, 4);
-        i++;
+// eastl::multimap<uint64_t, AutoRefCount<IRefCounted>> with a node pool: the tree PoolOwner allocates for
+struct RefMultimapNode : NodeBase {
+    RefMultimapValue mValue;                                     // +0x10
+};
+struct RefMultimapIterator {
+    RefMultimapNode* mpNode;
+    explicit RefMultimapIterator(RefMultimapNode* node) : mpNode(node) {}
+    RefMultimapIterator(const RefMultimapIterator& other) : mpNode(other.mpNode) {}
+};
+struct RefMultimapDuplicateKeys {};                              // eastl::false_type
+struct RefMultimap : PoolOwner {
+    RefMultimapIterator DoInsertValue(const RefMultimapValue& value, RefMultimapDuplicateKeys);  // 0x00b04f70
+    RefMultimapIterator insert(const RefMultimapValue& value) { return DoInsertValue(value, RefMultimapDuplicateKeys()); }
+    void clear()
+    {
+        release_node_chain(anchor.mpParent_08);
+        anchor.mpLeft_00 = &anchor;
+        anchor.mpRight_04 = &anchor;
+        anchor.mpParent_08 = 0;
+        anchor.mColor_0c = 0;
+        size = 0;
     }
-    vc_v(src, 0x1c);
+};
+
+// @ 0x00b04f70
+__declspec(noinline) RefMultimapIterator RefMultimap::DoInsertValue(const RefMultimapValue& value, RefMultimapDuplicateKeys)
+{
+    NodeBase* current = anchor.mpParent_08;
+    NodeBase* parent = &anchor;
+    while (current) {
+        parent = current;
+        current = value.first < static_cast<RefMultimapNode*>(current)->mValue.first ? current->mpRight_04 : current->mpLeft_00;
+    }
+    const int side = (parent == &anchor || value.first < static_cast<RefMultimapNode*>(parent)->mValue.first) ? 0 : 1;
+    RefMultimapNode* const node = (RefMultimapNode*)AllocNode((const uint32*)&value);
+    RBTreeInsert(node, parent, &anchor, side);
+    ++size;
+    return RefMultimapIterator(node);
+}
+
+// @ 0x00b05fa0
+void FUN_00b05fa0(IStream_s00b05de0* stream, RefMultimap* map)
+{
+    map->clear();
+    int32_t count = 0;
+    EA::IO::IStream* const countStream = stream->GetA()->GetB();
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
+    for (uint32_t i = 0; i < (uint32_t)count; i++) {
+        Ref object;
+        uint64_t key;
+        EA::IO::IStream* const keyStream = stream->GetA()->GetB();
+        EA::IO::ReadUint64(keyStream, &key, 1, 0);
+        stream->Done();
+        stream->Fetch(0x2e9688e, object.AsPPTypeParam(), 0);
+        stream->Done();
+        map->insert(RefMultimapValue(key, object));
+    }
+    stream->Done();
 }
 
 // @ 0x00b06190
@@ -7317,58 +7246,70 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     cap   = nb + n;
 }
 
+struct SavedTreeBase {
+    virtual void AddRef();
+    virtual void Release();
+    void* mObjectVtable;                             // +0x04
+    uint32_t mRefCount;                              // +0x08
+};
+struct SavedTree : SavedTreeBase {                   // cTreeData as the old save format holds it, by value
+    Simulator::cSPTransform mTransform;              // +0x0c
+    uint64_t mFruit;                                 // +0x48
+    uint32_t mSeqId;                                 // +0x50
+    uint32_t mSeqIndex;                              // +0x54
+    uint32_t mSizeBracket;                           // +0x58
+    ResourceKey mSpeciesKey;                         // +0x5c
+    AutoRefCount<IRefCounted> mpInteracting;         // +0x68
+    float mBaseRadius;                               // +0x6c
+    float mCanopyRadius;                             // +0x70
+    float mHeight;                                   // +0x74
+    int mGridId;                                     // +0x78
+    bool mbAllowFruit;                               // +0x7c
+};
+struct SavedTreeVector {
+    SavedTree* mpBegin;
+    SavedTree* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const SavedTree& operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct TreeRefVector : RefVec {
+    AutoRefCount<SavedTree>* mpBegin() const { return (AutoRefCount<SavedTree>*)begin; }
+    AutoRefCount<SavedTree>* mpEnd() const { return (AutoRefCount<SavedTree>*)end; }
+    uint32_t size() const { return (uint32_t)(mpEnd() - mpBegin()); }
+    AutoRefCount<SavedTree>& operator[](uint32_t n) { return mpBegin()[n]; }
+    void resize(uint32_t n)
+    {
+        if (n > size()) {
+            SavedTree* pNull = 0;
+            growAt(mpEnd(), n - size(), &pNull);
+        } else
+            erase(mpBegin() + n, mpEnd());
+    }
+};
+
 // @ 0x00b065c0
 void FUN_00b065c0(RefVec* out, RefVec* src)
 {
-    unsigned want = (unsigned)((char*)out->end - (char*)out->begin) >> 7;
-    unsigned have = (unsigned)((char*)src->end - (char*)src->begin) >> 2;
-    if (have < want) {
-        uint32_t zero = 0;
-        src->growAt(src->end, want - have, &zero);
-    } else {
-        src->erase((char*)src->begin + want * 4, src->end);
+    const SavedTreeVector& saved = *(const SavedTreeVector*)out;
+    TreeRefVector& trees = *(TreeRefVector*)src;
+    trees.resize(saved.size());
+    for (uint32_t i = 0, n = saved.size(); i < n; ++i) {
+        const SavedTree& from = saved[i];
+        void* mem = operator new[](sizeof(SavedTree), "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
+        SavedTree* to = mem ? (SavedTree*)((CTreeData*)mem)->ctor() : 0;
+        trees[i] = to;
+        to->mTransform = from.mTransform;
+        to->mFruit = from.mFruit;
+        to->mSeqId = from.mSeqId;
+        to->mSeqIndex = from.mSeqIndex;
+        to->mSizeBracket = from.mSizeBracket;
+        to->mpInteracting = from.mpInteracting;
+        to->mSpeciesKey = from.mSpeciesKey;
+        to->mBaseRadius = from.mBaseRadius;
+        to->mCanopyRadius = from.mCanopyRadius;
+        to->mHeight = from.mHeight;
+        to->mbAllowFruit = from.mbAllowFruit;
     }
-
-    unsigned n = (unsigned)((char*)out->end - (char*)out->begin) >> 7;
-    uint32_t zero = 0;
-    unsigned i = 0;
-    if (n == 0) return;
-    unsigned off = 0;
-    do {
-        char* e  = (char*)out->begin + off;
-        void* td = operator new[](0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
-        if (td != 0) td = ((CTreeData*)td)->ctor();
-        void** slot = (void**)((char*)src->begin + i * 4);
-        void* old = *slot;
-        if (td != old) {
-            if (td != 0) vc_v(td, 0);
-            *slot = td;
-            if (old != 0) vc_v(old, 4);
-        }
-        ((CTransformAssignOps*)((char*)td + 0x0c))->Assign(e + 0x0c);
-        At<uint32_t>(td, 0x48) = At<uint32_t>(e, 0x48);
-        At<uint32_t>(td, 0x4c) = At<uint32_t>(e, 0x4c);
-        At<uint32_t>(td, 0x50) = At<uint32_t>(e, 0x50);
-        At<uint32_t>(td, 0x54) = At<uint32_t>(e, 0x54);
-        At<uint32_t>(td, 0x58) = At<uint32_t>(e, 0x58);
-        void* p1 = At<void*>(e, 0x68);
-        void* p2 = At<void*>(td, 0x68);
-        if (p1 != p2) {
-            if (p1 != 0) vc_v(p1, 0);
-            At<void*>(td, 0x68) = p1;
-            if (p2 != 0) vc_v(p2, 4);
-        }
-        off += 0x80;
-        At<uint32_t>(td, 0x5c) = At<uint32_t>(e, 0x5c);
-        At<uint32_t>(td, 0x60) = At<uint32_t>(e, 0x60);
-        At<uint32_t>(td, 0x64) = At<uint32_t>(e, 0x64);
-        At<uint32_t>(td, 0x6c) = At<uint32_t>(e, 0x6c);
-        At<uint32_t>(td, 0x70) = At<uint32_t>(e, 0x70);
-        At<uint32_t>(td, 0x74) = At<uint32_t>(e, 0x74);
-        At<uint8_t>(td, 0x7c)  = At<uint8_t>(e, 0x7c);
-        i++;
-    } while (i < n);
-    (void)zero;
 }
 
 // @ 0x00b06740
@@ -7417,61 +7358,127 @@ bool EffectOwner::F06810(uint32_t key)
     return bFound;
 }
 
+struct FruitEffect {                                  // the object a pooled fruit keeps at +0x1c4
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void Stop(int bImmediate);               // +0x0c
+};
+struct FruitHandleVector {
+    void** mpBegin;
+    void** mpEnd;
+    void clear()
+    {
+        void** const first = mpBegin;
+        void** const last = mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
+struct PooledFruit {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Reset();                            // +0x44
+    char pad04[0x19c - 0x04];
+    FruitHandleVector mHandles;                      // +0x19c
+    char pad1a4[0x1c4 - 0x1a4];
+    AutoRefCount<FruitEffect> mpEffect;              // +0x1c4
+};
+struct FruitTreeNode {
+    FruitTreeNode* mpRight;
+    FruitTreeNode* mpLeft;
+    FruitTreeNode* mpParent;
+    uint32_t mColor;
+    uint64_t mKey;                                   // +0x10
+    AutoRefCount<PooledFruit> mpFruit;               // +0x18
+};
+struct FruitTreeIterator {
+    FruitTreeNode* mpNode;
+    FruitTreeIterator() {}
+    FruitTreeIterator(FruitTreeNode* p) : mpNode(p) {}
+    FruitTreeIterator(const FruitTreeIterator& x) : mpNode(x.mpNode) {}
+    FruitTreeIterator& operator++() { mpNode = (FruitTreeNode*)FUN_00921580(mpNode); return *this; }
+    FruitTreeNode* operator->() const { return mpNode; }
+    bool operator!=(const FruitTreeIterator& x) const { return mpNode != x.mpNode; }
+};
+struct FruitTreeRange {
+    FruitTreeIterator first;
+    FruitTreeIterator second;
+    FruitTreeRange(const FruitTreeIterator& a, const FruitTreeIterator& b) : first(a), second(b) {}
+};
+struct FruitTree {                                   // eastl::multimap<uint64_t, AutoRefCount<cFruit>>
+    uint32_t mCompare;
+    FruitTreeNode* mpAnchorRight;                    // +0x04, the anchor
+    FruitTreeNode* mpAnchorLeft;                     // +0x08
+    FruitTreeNode* mpAnchorParent;
+    uint32_t mAnchorColor;
+    uint32_t mnSize;                                 // +0x14
+    FruitTreeIterator begin() { return FruitTreeIterator(mpAnchorLeft); }
+    FruitTreeIterator end() { return FruitTreeIterator((FruitTreeNode*)&mpAnchorRight); }
+    __declspec(noalias) FruitTreeRange equal_range(const uint64_t& key);                                  // 0x00b02430
+    FruitTreeIterator erase(FruitTreeIterator first, FruitTreeIterator last);         // 0x00b04ed0
+};
+struct FruitPoolList : RefVec {
+    __declspec(noalias) void DoInsertValue(void* position, const AutoRefCount<PooledFruit>& value);   // 0x00aea5d0
+    int size() const { return (int)((void**)end - (void**)begin); }
+    void push_back(const AutoRefCount<PooledFruit>& p)
+    {
+        if (end < cap) {
+            AutoRefCount<PooledFruit>* pSlot = (AutoRefCount<PooledFruit>*)end;
+            end = pSlot + 1;
+            if (pSlot)
+                new (pSlot) AutoRefCount<PooledFruit>(p);
+        } else
+            DoInsertValue(end, p);
+    }
+};
+
+struct RangeScan {
+    char pad000[0x1b9174];
+    FruitPoolList mFruitPool;                        // +0x1b9174
+    void F068c0(void* range, uint64_t key);
+};
+
 // @ 0x00b068c0
-void RangeScan::F068c0(void* range, uint32_t a, uint32_t b)
+void RangeScan::F068c0(void* range, uint64_t key)
 {
-    if (At<uint32_t>(range, 0x14) == 0) return;
-    int* node = (int*)At<void*>(range, 8);
-    int* stop = (int*)((char*)range + 4);
-    if (a != 0 || b != 0) {
-        int pair[2];
-        ((Tree*)range)->lowerBound(pair, &a);
-        stop = (int*)pair[1];
-        node = (int*)pair[0];
-    }
-    int* cur = node;
-    if (cur != stop) {
-        char* base = (char*)this + 0x1b9174;
-        do {
-            int* obj = (int*)At<void*>(cur, 0x18);
-            int* held = obj;
-            if (obj != 0) {
-                vc_v(obj, 0);
-                int* sub = *(int**)((char*)obj + 0x1c4);
-                if (sub != 0) {
-                    vc_vi(sub, 0x0c, 1);
-                    sub = *(int**)((char*)obj + 0x1c4);
-                    if (sub != 0) {
-                        *(int**)((char*)obj + 0x1c4) = 0;
-                        vc_v(sub, 4);
-                    }
-                }
-                void* vd = *(void**)((char*)obj + 0x1a0);
-                void* vs = *(void**)((char*)obj + 0x19c);
-                FUN_011e0744(vs, vd, 0);
-                *(int*)((char*)obj + 0x1a0) =
-                    *(int*)((char*)obj + 0x1a0) + ((int)vd - (int)vs >> 2) * -4;
+    FruitTree& tree = *(FruitTree*)range;
+    if (tree.mnSize == 0)
+        return;
+    FruitTreeRange found(tree.begin(), tree.end());
+    if (key != 0)
+        found = tree.equal_range(key);
+    for (FruitTreeIterator it = found.first; it != found.second; ++it) {
+        AutoRefCount<PooledFruit> pFruit = it->mpFruit;
+        if (pFruit) {
+            if (pFruit->mpEffect) {
+                pFruit->mpEffect->Stop(1);
+                pFruit->mpEffect.Reset();
             }
-            RefVec* vec = (RefVec*)base;
-            if ((unsigned)((char*)vec->end - (char*)vec->begin) >> 2 < g_15673b8) {
-                vc_v(obj, 0x44);
-                void** e = (void**)vec->end;
-                if (e < (void**)vec->cap) {
-                    vec->end = (char*)e + 4;
-                    if (e != 0) { *e = obj; vc_v(obj, 0); }
-                } else {
-                    vec->insertSlow(vec->end, &held);
-                    obj = held;
-                }
-            } else {
-                void* nm = FUN_00b3d300(obj);
-                ((NounMgr_s00b0_5980*)nm)->RemoveNoun(obj);
-            }
-            if (obj != 0) vc_v(obj, 4);
-            cur = (int*)FUN_00921580(cur);
-        } while (cur != stop);
+            pFruit->mHandles.clear();
+        }
+        if ((uint32_t)mFruitPool.size() < g_15673b8) {
+            pFruit->Reset();
+            mFruitPool.push_back(pFruit);
+        } else
+            ((NounMgr_s00b0_5980*)NounManager())->RemoveNoun(pFruit);
     }
-    ((Tree*)range)->addRange((void*)&a, (void*)node, (void*)stop);
+    tree.erase(found.first, found.second);
 }
 
 // @ 0x00b06a40
@@ -8197,50 +8204,59 @@ Item_s00b0_8670* ItemManager::FUN_00b08e90()
     return result;
 }
 
+struct QueryResultVec : SPVec {
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* const pSlot = mpEnd++;
+            if (pSlot)
+                *pSlot = value;
+        } else
+            DoInsertKey(mpEnd, value);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct QueryObject {
+    char pad000[0x50];
+    uint32_t mTypeId;                                // +0x50
+    char pad054[0x5c - 0x54];
+    uint32_t mGroupIndex;                            // +0x5c
+    char pad060[0x88 - 0x60];
+    int mKind;                                       // +0x88
+};
+template <int N> struct FixedQueryVec : SPVec {      // eastl::fixed_vector<cGameData*, N>
+    uint32_t mBuffer[N];
+    FixedQueryVec() { mAlloc = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mpBegin + N; }
+    ~FixedQueryVec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
 // @ 0x00b09070
 void cQueryMgr::FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4)
 {
-    uint32_t buf[256];
-    SPVec local;
-    local.mpBegin = buf;
-    local.mpEnd = buf;
-    local.mpCapacity = buf + 256;
-    local.mAlloc = 0;
-
-    out->erase(out->mpBegin, out->mpEnd);
-
-    ResObj* q = SP::ObstacleManager();
-    q->FUN_00b79c30(a1, &local, 6, a2, 1, 0);
-
-    out->FUN_00d01790((uint32_t)(local.mpEnd - local.mpBegin));
-
-    for (uint32_t* it = local.mpBegin; it != local.mpEnd; ++it)
-    {
-        uint32_t* e = (uint32_t*)*it;
-        uint32_t key;
-        switch (e[0x88 / 4])
-        {
-        case 0: key = 0x3a8be428; break;
-        case 1: key = 0x29c388a;  break;
-        case 2: key = 0x6d60a1cc; break;
+    ((QueryResultVec*)out)->clear();
+    FixedQueryVec<256> found;
+    SP::ObstacleManager()->FUN_00b79c30(a1, &found, 6, a2, 1, 0);
+    out->FUN_00d01790(found.size());
+    for (uint32_t *it = found.mpBegin, *end = found.mpEnd; it != end; ++it) {
+        const QueryObject* pObject = (const QueryObject*)*it;
+        uint32_t kind;
+        switch (pObject->mKind) {
+        case 0: kind = 0x3a8be428; break;
+        case 1: kind = 0x29c388a; break;
+        case 2: kind = 0x6d60a1cc; break;
         default: continue;
         }
-        uint32_t r = FindNth(key, e[0x50 / 4], e[0x5c / 4]);
-        if (r)
-        {
-            if (out->mpEnd < out->mpCapacity)
-                *out->mpEnd++ = r;
-            else
-                out->DoInsertKey(out->mpEnd, r);
-        }
+        uint32_t result = FindNth(kind, pObject->mTypeId, pObject->mGroupIndex);
+        if (result)
+            ((QueryResultVec*)out)->push_back(result);
     }
-
     if (a4)
         FUN_00b062c0(out->mpBegin, out->mpEnd, a4);
-
-    struct AllocHeader { uint32_t mFlag; };
-    if (local.mpBegin && ((AllocHeader*)local.mpBegin)[-1].mFlag != 0)
-        operator delete[](local.mpBegin);
 }
 
 // @ 0x00b091d0
@@ -11875,21 +11891,22 @@ int SimCivObject_GetPercentMaybe(SimCivObject_c7* self) {
     return 0;
 }
 
+inline bool operator==(const ResourceKey& a, const ResourceKey& b)
+{
+    return a.instanceID == b.instanceID && a.typeID == b.typeID && a.groupID == b.groupID;
+}
 // @ 0x00c704a0
-bool SimCivObject_Func704a0(SimCivObject_c7* self, int a, int b, int c, float amount) {
-    int* pKey = (int*)self->GetKeyMaybe();
-    if (a == pKey[0] && b == pKey[1] && c == pKey[2]) {
-        int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-        for (int i = 0; i < n; ++i) {
+bool SimCivObject_Func704a0(SimCivObject_c7* self, ResourceKey key, float amount) {
+    if (key == *(const ResourceKey*)self->GetKeyMaybe()) {
+        for (int i = 0, n = self->mpCivEnd_160 - self->mpCivBegin_15c; i < n; ++i) {
             WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-            char* begin = (char*)pObj->mpVec3c_3c;
-            int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+            int m = pObj->mpVec3c_40 - pObj->mpVec3c_3c;
             for (int j = 0; j < m; ++j) {
+                CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
                 if (amount > 0.0f) {
-                    CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
-                    float v = pCity->GetValue();
-                    float take = v;
-                    if (amount < v) take = amount;
+                    float take = pCity->GetValue();
+                    if (take > amount)
+                        take = amount;
                     pCity->AddValue(-take);
                     amount -= take;
                 }
@@ -11899,33 +11916,30 @@ bool SimCivObject_Func704a0(SimCivObject_c7* self, int a, int b, int c, float am
     return true;
 }
 
-#pragma float_control(precise, on, push)   // the slice builds without /fp:fast
 // @ 0x00c705c0
 int SimCivObject_Func705c0(SimCivObject_c7* self, int amount) {
-    if (FUN_01021300_c7() == 0) return 0;
+    if (FUN_01021300_c7() == 0)
+        return 0;
     FUN_01021090_c7();
-    float budget = (float)amount;
-    if (amount < 0) budget += DAT_013f4fd0_c7;
+    float budget = (float)(unsigned int)amount;
     float spent = 0.0f;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0, n = self->mpCivEnd_160 - self->mpCivBegin_15c; i < n; ++i) {
         WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-        char* begin = (char*)pObj->mpVec3c_3c;
-        int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+        int m = pObj->mpVec3c_40 - pObj->mpVec3c_3c;
         for (int j = 0; j < m; ++j) {
-            CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
-            float v = pCity->GetValue();
-            spent += v;
+            CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
+            float take = pCity->GetValue();
+            spent += take;
             if (budget > 0.0f) {
-                if (v > budget) v = budget;
-                pCity->AddValue(-v);
-                budget -= v;
+                if (take > budget)
+                    take = budget;
+                pCity->AddValue(-take);
+                budget -= take;
             }
         }
     }
     return (int)spent;
 }
-#pragma float_control(pop)
 
 // @ 0x00c706d0
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {

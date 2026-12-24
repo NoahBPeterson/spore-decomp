@@ -4,6 +4,9 @@
 // Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 #include <stdio.h>
 #include <string.h>
+extern "C" void* g_16f6568;
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
 typedef unsigned short u16;
@@ -11,7 +14,6 @@ typedef unsigned short u16;
 // ---------------------------------------------------------------------------
 // D3D9 COM device access (calls go through the active device's vtable)
 // ---------------------------------------------------------------------------
-extern void* g_16f89d0;           // IDirect3DDevice9*
 static inline void* VSlot(void* obj, int byteOff) {
     return ((void**)(*(void***)obj))[byteOff / 4];
 }
@@ -28,11 +30,11 @@ struct PsEffectDef
 };
 
 // HLSL generator state
-extern char  g_171c0c0[];         // D3D9HLSLTextBuffer
+extern char  g_vsHlslBuffer[];    // 0x0171c0c0 D3D9HLSLTextBuffer
 extern byte  g_1718b08[];         // D3D9PixelShaderEffectSamplers
 extern PsEffectDef g_1718c08[];   // D3D9PixelShaderEffectDefs
-extern void* g_16f6568;           // active shader state
-extern void* g_16f89cc;           // m_pixelShader
+struct IPixelShader;
+extern IPixelShader* g_activePS;  // 0x016f89cc m_pixelShader
 extern void* g_170ed50;           // saved pixel shader
 extern const char* g_15d07d4;     // -> "PS_OUT main(...)"
 extern const char* g_15d07d0;     // -> "return Out;"
@@ -40,15 +42,13 @@ extern const char* g_15d07d0;     // -> "return Out;"
 extern byte g_1719c08[];          // byte-table used by the offset function
 
 // pixel-shader state tables
-extern byte  g_170eca9[];
 extern int   g_170eccc[];
-extern byte  g_170ed71[];
 extern int   g_170ed94[];
-extern int   g_170ed4c;
 extern int   g_170ee14;
-extern int   g_170ed5c;
-extern byte  g_170ec98[];         // default pixel-shader key (0x11 + 0x20)
-extern int   g_170ed60;
+extern byte     g_psTokenBuf[];  // 0x0170ec98 default pixel-shader key (0x11 + 0x20)
+extern unsigned g_psStateMask;   // 0x0170ed4c
+extern int      g_psTokenIdx;    // 0x0170ed5c
+extern byte  g_170ed60[];
 
 // pixel-shader cache
 extern byte     g_170a898[];      // D3D9PixelShaderDefs (stride 0x44)
@@ -57,8 +57,7 @@ extern byte*    g_170ed58;        // current entry
 extern unsigned g_16f8cf8;        // timestamp/counter
 
 // ---- callees -----------------------------------------------------------------
-char* __cdecl D3D9TextCopy(char* dst, const char* src);                                 // 0x011fd6d0
-int   __cdecl FUN_011fcd10(int* a, int* b);                                             // 0x011fcd10
+unsigned int __cdecl FUN_011fcd10(unsigned char* a, unsigned char* b);                                             // 0x011fcd10
 int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
                            const char* fn, const char* profile, int flags,
                            void** ppShader, void** ppErr, void* ppConst);               // 0x011e1fd4
@@ -91,26 +90,26 @@ void FUN_011f6370(int base)
 // ===========================================================================
 char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 {
-    dest = D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 position :POSITION0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 position :POSITION0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 0x140)
-        dest = D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
     for (byte i = 0; i < numTex; ++i) {
         if (texMask & (1 << (i + 6)))
             dest += sprintf(dest, "float4 texcoord%d :TEXCOORD%d;\n", i, i);
     }
     if ((byte)mask & 0x80)
-        dest = D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -119,18 +118,18 @@ char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 // ===========================================================================
 char* FUN_011f64c0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -139,18 +138,18 @@ char* FUN_011f64c0(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f6550(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_OUT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_OUT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth :DEPTH;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth :DEPTH;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -159,17 +158,17 @@ char* FUN_011f6550(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f65e0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "Out.color = Current.color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color = Current.color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
     return dest;
 }
 
@@ -222,10 +221,10 @@ int FUN_011f6660(const byte* pName, const byte* pKey, int table, unsigned count)
 // ===========================================================================
 void FUN_011f68c0(void)
 {
-    g_170ed50 = g_16f89cc;
-    if (g_16f89cc) {
-        (*(PFN_SetPixelShader)VSlot(g_16f89d0, 0x1ac))(g_16f89d0, 0);
-        g_16f89cc = 0;
+    g_170ed50 = g_activePS;
+    if (g_activePS) {
+        (*(PFN_SetPixelShader)VSlot(g_d3dDevice, 0x1ac))(g_d3dDevice, 0);
+        g_activePS = 0;
     }
 }
 
@@ -343,9 +342,6 @@ struct il2c_vc0 {
     virtual int s107(int, int);
 };
 
-extern "C" unsigned char g_016f89cc[];
-extern "C" unsigned char g_016f89d0[];
-extern "C" unsigned char g_0170ed50[];
 
 // @ 0x011f68f0  (lifted by vs2005-cpp lift2il; byte-exact)
 extern "C" int __cdecl FUN_011f68f0(void)
@@ -353,13 +349,13 @@ extern "C" int __cdecl FUN_011f68f0(void)
     int t1000;
     int t1002;
     int t1003;
-    t1000 = (int)((int)(*(int*)g_0170ed50));
+    t1000 = (int)((int)(*(int*)&g_170ed50));
     if (t1000 != (int)0) {
         t1002 = (int)(t1000);
-        if ((int)(*(int*)g_016f89cc) != t1000) {
-            t1003 = (int)((int)(*(int*)g_016f89d0));
+        if ((int)(*(int*)&g_activePS) != t1000) {
+            t1003 = (int)((int)(*(int*)((unsigned char*)&g_d3dDevice)));
             t1000 = (int)((il2c_vc0*)(t1003))->s107((int)(t1003), (int)(t1000));
-            *(int*)g_016f89cc = (int)(t1002);
+            *(int*)&g_activePS = (int)(t1002);
         }
     }
     return (int)(t1000);
@@ -370,10 +366,10 @@ extern "C" int __cdecl FUN_011f68f0(void)
 // ===========================================================================
 void FUN_011f6920(void)
 {
-    g_170ed71[0] = 0;
+    (g_170ed60 + 0x11)[0] = 0;
     g_170ee14 = 0;
-    g_170eca9[0] = 0;
-    g_170ed4c = 0;
+    (g_psTokenBuf + 0x11)[0] = 0;
+    g_psStateMask = 0;
 }
 
 // ===========================================================================
@@ -381,26 +377,26 @@ void FUN_011f6920(void)
 // ===========================================================================
 void FUN_011f6940(void)
 {
-    g_170ed5c = 0;
+    g_psTokenIdx = 0;
     byte b = 0;
     char c;
     do {
-        c = (char)g_170eca9[b];
+        c = (char)(g_psTokenBuf + 0x11)[b];
         int v = g_170eccc[b];
-        g_170ed71[b] = (byte)c;
+        (g_170ed60 + 0x11)[b] = (byte)c;
         g_170ed94[b] = v;
         b++;
     } while (c != 0);
-    g_170ee14 = g_170ed4c;
+    g_170ee14 = g_psStateMask;
 }
 
 // ===========================================================================
 // @ 0x011f6980
 // ===========================================================================
-void FUN_011f6980(void)
+unsigned int FUN_011f6980(void)
 {
-    FUN_011f6370((int)g_170ec98);
-    FUN_011fcd10((int*)g_170ec98, &g_170ed60);
+    FUN_011f6370((int)g_psTokenBuf);
+    return FUN_011fcd10(g_psTokenBuf, g_170ed60);
 }
 
 // ===========================================================================
@@ -429,7 +425,7 @@ char* FUN_011f69a0(int desc)
     unsigned currentMask = 0;
     unsigned texCount = 0;
     unsigned idx = 0;
-    char* dest = g_171c0c0;
+    char* dest = g_vsHlslBuffer;
 
     do {
         unsigned id = ((byte*)(desc + 0x11))[idx];
@@ -476,7 +472,7 @@ char* FUN_011f69a0(int desc)
     dest = FUN_011f63b0(dest, inputMask2, maxId, inputMask);
     dest = FUN_011f64c0(dest, currentMask);
     dest = FUN_011f6550(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d4);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d4);
 
     {
         byte* pEffect = (byte*)(desc + 0x11);
@@ -501,7 +497,7 @@ char* FUN_011f69a0(int desc)
     }
 
     dest = FUN_011f65e0(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d0);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d0);
     *dest = 0;
 
     unsigned ver = 0;
@@ -523,7 +519,7 @@ char* FUN_011f69a0(int desc)
     void* ppShader = 0;
     void* ppErr = 0;
     void* pixelShader = 0;
-    int hr = FUN_011e1fd4(g_171c0c0, (int)(dest - g_171c0c0), 0, 0,
+    int hr = FUN_011e1fd4(g_vsHlslBuffer, (int)(dest - g_vsHlslBuffer), 0, 0,
                           "main", profile, 2, &ppShader, &ppErr, 0);
     if (hr < 0)
         return 0;
@@ -532,7 +528,7 @@ char* FUN_011f69a0(int desc)
         ppErr = 0;
     }
     // IDirect3DDevice9::CreatePixelShader(device, ID3DXBuffer::GetBufferPointer(code), &pixelShader)
-    void* dev = g_16f89d0;
+    void* dev = g_d3dDevice;
     typedef void* (__stdcall* FnGetBuffer)(void*);
     typedef long (__stdcall* FnCreatePixelShader)(void*, void*, void**);
     void* code = ((FnGetBuffer)VSlot(ppShader, 0xc))(ppShader);
@@ -597,17 +593,30 @@ void FUN_011f6e80(void)
 {
     int sel;
     char* cur = (char*)g_170ed58;
-    if (strcmp(cur + 0x11, (const char*)g_170eca9) == 0 &&
-        memcmp(cur, (const char*)g_170ec98, 0x11) == 0)
+    if (strcmp(cur + 0x11, (const char*)(g_psTokenBuf + 0x11)) == 0 &&
+        memcmp(cur, (const char*)g_psTokenBuf, 0x11) == 0)
     {
         *(unsigned*)(cur + 0x38) = g_16f8cf8;
         sel = *(int*)((char*)g_170ed58 + 0x34);
     }
     else
-        sel = FUN_011f6d10(g_170ec98);
-    if (g_16f89cc != (void*)sel) {
-        void* dev = g_16f89d0;
-        (*(PFN_SetPixelShader)VSlot(dev, 0x1ac))(dev, (void*)sel);
-        g_16f89cc = (void*)sel;
+        sel = FUN_011f6d10(g_psTokenBuf);
+    if (g_activePS != (IPixelShader*)sel) {
+        void* dev = g_d3dDevice;
+        (*(PFN_SetPixelShader)VSlot(dev, 0x1ac))(dev, (IPixelShader*)sel);
+        g_activePS = (IPixelShader*)sel;
     }
 }
+
+// Globals this file owns
+unsigned int g_16f8cf8;   // 0x016f8cf8
+byte g_170a898[256 * 0x44];   // 0x0170a898
+byte g_1718b08[256];   // 0x01718b08
+PsEffectDef g_1718c08[256];   // 0x01718c08
+int g_170eccc[32];   // 0x0170eccc
+void* g_170ed50;   // 0x0170ed50
+unsigned g_170ed54;   // 0x0170ed54
+byte* g_170ed58;   // 0x0170ed58
+byte g_170ed60[0x34];   // 0x0170ed60
+int g_170ed94[32];   // 0x0170ed94
+int g_170ee14;   // 0x0170ee14

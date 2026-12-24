@@ -1541,7 +1541,7 @@ struct ProfileVector_s1190 {
     int    m0c;
     int    m10;
     int    mOverflowTag;                  // +0x14
-    void*  mBuffer[255];                  // +0x18
+    void*  mBuffer[256];                  // +0x18
     void DoInsertValues(void** pos, unsigned n, void* const& value);   // 0x004cea40
 };
 struct SpeciesManager {
@@ -1577,25 +1577,23 @@ void* CategoryTemplateLookup_s1190::FUN_00ac1190(u32 category)
         nm->GetCurrentTerrainSphere()->FUN_00c75570();
     }
 
-    u32 key = 0;
+    u32 key;
     switch (category) {
     case 0: case 2: case 5: case 9: case 0xb: case 0xe: case 0x12:
         key = 0x9c45b1be; break;
-    case 1: case 6: case 10: case 0xf: case 0x11:
-        key = 0xd122cd50; break;
     case 3: case 4: case 7: case 0xc: case 0xd: case 0x10:
         key = 0x59ad24fd; break;
-    default:
-        break;
+    case 1: case 6: case 10: case 0xf: case 0x11:
+        key = 0xd122cd50; break;
     }
 
     SpeciesManager* species = GetSpeciesManager_00401090();
     ProfileVector_s1190 keys;
     void* zero = 0;
+    keys.mOverflowTag = 0;
     keys.mpBegin = keys.mBuffer;
     keys.mpEnd = keys.mBuffer;
-    keys.mpCapacity = keys.mBuffer + 255;
-    keys.mOverflowTag = 0;
+    keys.mpCapacity = keys.mBuffer + 256;
     keys.DoInsertValues(keys.mBuffer, 1, zero);
 
     void* result;
@@ -1732,6 +1730,19 @@ float __cdecl FUN_00ac1970(const float* a, const float* b) {
   return dist;
 }
 
+// x, y, z with the member-wise operators this function was written with
+struct Vec_ac1a70 {
+    float x, y, z;
+    Vec_ac1a70() {}
+    Vec_ac1a70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec_ac1a70(const Vec_ac1a70& o) : x(o.x), y(o.y), z(o.z) {}
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline Vec_ac1a70 operator-(const Vec_ac1a70& a, const Vec_ac1a70& b) { return Vec_ac1a70(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vec_ac1a70 operator*(const Vec_ac1a70& a, float s) { return Vec_ac1a70(a.x * s, a.y * s, a.z * s); }
+static inline Vec_ac1a70 Normalized(const Vec_ac1a70& a) { return a * (1.0f / a.Length()); }
+
 // @ 0x00ac1a70
 struct PosObj_s12f0 {
   virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1746,12 +1757,13 @@ struct PosObj_s12f0 {
   virtual void* GetEntity();           // vtable +0x6c
 };
 int __cdecl FUN_00ac1a70(PosObj_s12f0* obj, const float* a, const float* b) {
-  const float* p = obj->GetPosition();
-  if (5625.0f > ((p[0] - a[0]) * (p[0] - a[0]) + (p[2] - a[2]) * (p[2] - a[2])) + (p[1] - a[1]) * (p[1] - a[1]) ||
-      (p = obj->GetPosition(),
-       5625.0f > ((p[2] - b[2]) * (p[2] - b[2]) + (p[1] - b[1]) * (p[1] - b[1])) + (p[0] - b[0]) * (p[0] - b[0])))
+  if (5625.0f > (*(const Vec_ac1a70*)obj->GetPosition() - *(const Vec_ac1a70*)a).LengthSquared())
     return 1;
-  return 0;
+  const float* p = obj->GetPosition();
+  const float dx = p[0] - b[0], dy = p[1] - b[1], dz = p[2] - b[2];
+  if (!(5625.0f > dx * dx + dy * dy + dz * dz))
+    return 0;
+  return 1;
 }
 
 // @ 0x00ac1b30
@@ -2544,6 +2556,20 @@ struct AStarOpenList_s5c00 {
     void swap(AStarOpenList_s5c00* other);                         // 0xac4d50
     QueueEntry_s5c00* erase(QueueEntry_s5c00* f, QueueEntry_s5c00* l); // 0xd018d0 (ret 8)
     void resize(unsigned int n);                                   // 0xac52d0 (ret 4)
+    // eastl::vector::clear() as retail inlines it, erase(begin, end): copy the tail down, destruct the leftover
+    // elements (an empty loop for this POD, but it shapes the copy loop), then shrink end
+    static __forceinline QueueEntry_s5c00* Copy(QueueEntry_s5c00* first, QueueEntry_s5c00* last, QueueEntry_s5c00* result) {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    __forceinline void Erase(QueueEntry_s5c00* first, QueueEntry_s5c00* last) {
+        QueueEntry_s5c00* position = Copy(last, end, first);
+        for (; position != end; ++position)
+            ;
+        end -= (last - first);
+    }
+    void clear() { Erase(begin, end); }
     int size() const { return (int)(end - begin); }
     QueueEntry_s5c00& operator[](int i) { return begin[i]; }
 };
@@ -2555,11 +2581,16 @@ struct CAStar {
     AStarOpenList_s5c00 pathVec;    // +0x28
     char pad2[0x3c - 0x34];
     struct FixedAllocatorBase_s5c00* alloc; // +0x3c
-    struct { void* next; void* prev; } sentinel; // +0x40
+    struct RequestList {
+        void* next;
+        void* prev;
+        bool empty() const { return prev == this; }
+    } sentinel;                     // +0x40
     void* pad48;                    // +0x48
     unsigned int mUsePenalty;       // +0x4c
     char pad50[0x24];
     void release(void*);
+    void releaseRequest(struct Request7* request);
     int step();
     int run(unsigned int limit);
     unsigned char findPath(void*, void*, void*, void*, float, float);
@@ -2895,38 +2926,6 @@ void V4e10::assign(EAn* f, EAn* volatile l, int tag)
     cp_b84c80(f, mid, b);
     uc_951740(&l, mid, l, e, l);
     e = l;
-}
-
-// @ 0x00ac4f50
-void CAStar::drain()
-{
-    uchar4060* s = (uchar4060*)this;
-    uchar4060* anchor = s + 0x40;
-    if (*(void**)(anchor + 4) == anchor)
-        return;
-    for (;;) {
-        void* node = *(void**)anchor;
-        uchar4060* req = (uchar4060*)*(void**)((uchar4060*)node + 8);
-        void* h = *(void**)(req + 4);
-        if (h != 0) {
-            if (h == node) {
-                *(uchar4060**)(s + 0x2c) = *(uchar4060**)(s + 0x28);
-            }
-            *(void**)(req + 4) = 0;
-            void* next = *(void**)h;
-            void* prev = *(void**)((uchar4060*)h + 4);
-            *(void**)prev = next;
-            *(void**)((uchar4060*)next + 4) = prev;
-            *(void**)h = 0;
-            *(void**)((uchar4060*)h + 4) = 0;
-            uchar4060* fl = (uchar4060*)*(void**)(s + 0x3c);
-            *(void**)h = *(void**)(fl + 0x10);
-            *(void**)(fl + 0x10) = h;
-        }
-        anchor = s + 0x40;
-        if (*(void**)(anchor + 4) == anchor)
-            break;
-    }
 }
 
 // ---- migrated from lifted slices (s00ac7080, s00ac70c0, s00ac6e80, s00ac7de0, s00ac7ef0, s00acde20) ----
@@ -3543,6 +3542,35 @@ struct FixedKeyVec_s5c00 {
     }
     void DoAssignValues(unsigned int* position, const unsigned int* value); // 0xac4850 (ret 8)
 };
+// CAStar::release as drain() inlines it: unlink the request's queue node and return it to the fixed allocator
+__forceinline void CAStar::releaseRequest(Request7* request)
+{
+    Chunk_s5c00* node = request->chunk;
+    if (node != 0) {
+        if (node == (Chunk_s5c00*)sentinel.next)
+            pathVec.clear();
+        request->chunk = 0;
+        Chunk_s5c00* prev = node->prev;
+        Chunk_s5c00* next = node->next;
+        prev->next = next;
+        next->prev = prev;
+        node->next = 0;
+        node->prev = 0;
+        FixedAllocatorBase_s5c00* const pool = alloc;
+        node->next = (Chunk_s5c00*)pool->freeList;
+        pool->freeList = node;
+    }
+}
+
+// @ 0x00ac4f50
+void CAStar::drain()
+{
+    while (!sentinel.empty()) {
+        Chunk_s5c00* front = (Chunk_s5c00*)sentinel.next;
+        releaseRequest((Request7*)front->owner);
+    }
+}
+
 static const unsigned int kNoNeighbour_s5c00 = 0x000e0000;
 static const unsigned int kRootParent_s5c00  = 0x000c0000;
 static __forceinline int PushSnapshot_s5c00()
@@ -4091,49 +4119,100 @@ struct cPathCtx_s6b90 {
 };
 void do_assign_6da0_s6b90(cSPTransform_s6b90* first, cSPTransform_s6b90* last, cSPTransform_s6b90* dst); // 0xac6da0
 
+class cIGonzagoSubsystem_s6b90 {
+ public:
+    virtual void InitGonzagoSubsystem();
+};
+class cRefCountTemplate_s6b90 {
+ public:
+    virtual ~cRefCountTemplate_s6b90();
+    int mRefCount;                            // +0x04
+};
+class cGonzagoSubsystem_s6b90 : public cIGonzagoSubsystem_s6b90, public cRefCountTemplate_s6b90 {
+ public:
+    cGonzagoSubsystem_s6b90();                // 0x00b5b960
+    int mPreModeTransitionState;              // +0x0c
+    int mPostModeTransitionState;             // +0x10
+    int mCurrentTransition;                   // +0x14
+    int mCurrentTransitionPhase;              // +0x18
+};
+class cIDrawLayer_s6b90 {                     // vtable 0x013f1ab0
+ public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~cIDrawLayer_s6b90();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo) = 0;
+};
+template <typename T> struct Vector_s6b90 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Vector_s6b90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Vector3_s6b90 {
+    float x, y, z;
+    Vector3_s6b90() {}
+    Vector3_s6b90(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+class cGroundLayer : public cGonzagoSubsystem_s6b90, public cIDrawLayer_s6b90 {
+ public:
+    cGroundLayer();                           // 0x00ac6b90
+    virtual ~cGroundLayer();
+    virtual void InitGonzagoSubsystem();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo);
+    bool mbVisible;                           // +0x20
+    void* mpModel;                            // +0x24
+    float mFadeOutEnd;                        // +0x28
+    float mFadeOutStart;                      // +0x2c
+    float mFadeInStart;                       // +0x30
+    float mFadeInEnd;                         // +0x34
+    Vector3_s6b90 mViewPosition;              // +0x38
+    Vector_s6b90<cSPTransform_s6b90> mTransforms;   // +0x44
+};
+
 // @ 0x00ac6b90
-cGroundLayer_s6b90* __fastcall cGroundLayer_ctor_s6b90(cGroundLayer_s6b90* p)
+cGroundLayer::cGroundLayer()
+    : mbVisible(true),
+      mpModel(0),
+      mFadeOutEnd(150.0f),
+      mFadeOutStart(100.0f),
+      mFadeInStart(0.0f),
+      mFadeInEnd(0.0f),
+      mViewPosition(0.0f, 0.0f, 0.0f)
 {
-    cGonzagoSubsystem_ctor_5b5b960(p);
-    float v1 = kf_14763b8;
-    p->vt1c = VT_13f1ab0;
-    p->f28 = v1;
-    p->f2c = kf_13ec4d0;
-    p->vt0 = VT_1459f50;
-    p->vt4 = VT_1459f4c;
-    p->vt1c = VT_1459f3c;
-    p->flag20 = 1;
-    p->ptr24 = 0;
-    p->f30 = 0.0f;
-    p->f34 = 0.0f;
-    p->vec.mpBegin = 0;
-    p->vec.mpEnd = 0;
-    p->vec.mpCapacity = 0;
-    p->f38 = 0.0f;
-    p->f3c = 0.0f;
-    p->f40 = 0.0f;
-    return p;
 }
+
+// x, y, z with member-wise operators
+struct Vec_ac7680 {
+    float x, y, z;
+    Vec_ac7680() {}
+    Vec_ac7680(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec_ac7680(const Vec_ac7680& o) { x = o.x; y = o.y; z = o.z; }
+    Vec_ac7680& operator-=(const Vec_ac7680& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+static inline Vec_ac7680 operator*(const Vec_ac7680& a, float s) { return Vec_ac7680(a.x * s, a.y * s, a.z * s); }
+static inline Vec_ac7680 operator-(const Vec_ac7680& a, const Vec_ac7680& b) { return Vec_ac7680(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+static inline Vec_ac7680 Delta_ac7680(const Vec_ac7680& a, const Vec_ac7680& b) { Vec_ac7680 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 
 // @ 0x00ac7680
 void cGroundLayer_s6b90::addInterpolated(cSPTransform_s6b90* src, float scale)
 {
     if (!flag20)
         return;
-    float dx = src->x - f38;
-    float dy = src->y - f3c;
-    float dz = src->z - f40;
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
     float alpha = 1.0f;
-    if (dist > f28)
+    Vec_ac7680 position(*(const Vec_ac7680*)&src->x);
+    const Vec_ac7680 delta = Delta_ac7680(position, *(const Vec_ac7680*)&f38);
+    const float dist = delta.Length();
+    if (dist > f28 || f30 > dist)
         return;
-    if (f30 > dist)
-        return;
-    if (dist > f2c) {
+    if (dist > f2c)
         alpha = 1.0f - (dist - f2c) / (f28 - f2c);
-    } else if (f34 > dist) {
+    else if (f34 > dist)
         alpha = 1.0f - (dist - f30) / (f34 - f30);
-    }
     vec.push_back();
     cSPTransform_s6b90* e = vec.mpEnd - 1;
     *e = *src;

@@ -7,6 +7,7 @@ extern "C" char g_148256c[];
 
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ArgScript/cArguments.h"
 #include "game/types.h"
 #include <math.h>
 #include <string.h>
@@ -21,6 +22,7 @@ extern "C" char g_148256c[];
 #include "SP/cEditorResource.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cTypeDef.h"
+#include "SP/cFieldDef.h"
 #include <intrin.h>
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "EA/Messaging/IHandler.h"
@@ -134,7 +136,7 @@ struct IntRbTree {
 
 // ---- items of slice s00e4aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char szNameSimulator[];   // 0x013f09b4 "Simulator"
-extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
+extern const wchar_t* gCatalogFileName;   // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
@@ -179,6 +181,7 @@ struct string8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
+    uint32_t mAllocator;
     string8() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
     ~string8()
     {
@@ -191,6 +194,7 @@ struct string8 {
             operator delete[](p);
     }
     const char* c_str() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
     void sprintf(const char* fmt, ...);      // 0x00472fe0
 };
 struct cMapNode {
@@ -202,7 +206,6 @@ struct cMapNode {
 struct cVarNode {
     cMapNode mHeader;     // +0x00
     string8 mName;        // +0x10
-    uint32_t mUnk1c;      // +0x1c
     int32_t mValue;       // +0x20
 };
 struct cVarMap {
@@ -229,7 +232,7 @@ virtual void v00();
 virtual void v04();
 virtual void v08();
 virtual void v0c();
-virtual void v10();
+    virtual void v10(int a);                                    // +0x10
 virtual void v14();
 virtual void v18();
 virtual void v1c();
@@ -243,7 +246,7 @@ virtual void v38();
 virtual void v3c();
 virtual void v40();
 virtual void v44();
-virtual void v48();
+    virtual bool ParseFile(const char* pPath);                  // +0x48
 virtual void v4c();
 virtual void v50();
 virtual void v54();
@@ -277,7 +280,7 @@ struct cSPAppDataGlobals {
     uint32_t mUnk24;              // +0x24
     cVarMap mVarMap;              // +0x28
 };
-cSPAppDataGlobals* gspAppDataGlobals;   // 0x016ad060
+static cSPAppDataGlobals* gspAppDataGlobals;   // 0x016ad060
 struct cTypeRecord {
     uint32_t mUnk00;      // +0x00
     uint32_t mUnk04;      // +0x04
@@ -646,38 +649,8 @@ void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  //
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_014824ec[];      // 0x014824ec vtable of cRefHolder
 extern void* __cdecl FUN_00926020(int size, const char* tag, int a, int b, int c, int d);   // 0x00926020 ZoneObject_new
-struct cFieldDef_s00e4_9a40 {                                      // 0x28 bytes; mf08 == -1 ends the array
-    uint32_t mf00;                                      // +0x00
-    uint32_t mf04;                                      // +0x04
-    int32_t  mf08;                                      // +0x08
-    uint32_t mf0c;                                      // +0x0c
-    int32_t  mChild;                                    // +0x10  a type reference
-    uint32_t mf14;                                      // +0x14  (4 = flag tested by FUN_00e4a960)
-    uint32_t mf18;                                      // +0x18
-    uint32_t mf1c;                                      // +0x1c
-    uint32_t mf20;                                      // +0x20
-    uint32_t mf24;                                      // +0x24
-};
 namespace SP {
-struct cTypeDef_s00e4_9a40 {
-    const char* mpName;                                 // +0x00
-    cFieldDef_s00e4_9a40*  mpFields;                               // +0x04
-    uint32_t    mTypeHash;                              // +0x08
-    uint32_t    mSize;                                  // +0x0c
-    uint32_t    mTypeFlags;                             // +0x10
-    uint32_t    mVersion;                               // +0x14
-    void*       mpVersioningFunction;                   // +0x18
-    void*       mpPostProcessFunction;                  // +0x1c
-    void*       mpPostLoadFunction;                     // +0x20
-    void*       mpPostUnloadFunction;                   // +0x24
-    cTypeDef_s00e4_9a40*   mpNext;                                 // +0x28
-    cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size,
-             uint32_t typeFlags, uint32_t version, void* versioningFunction,
-             void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction);
-};
-}
-namespace SP {
-cTypeDef_s00e4_9a40* g_pTypeList;                                  // 0x016ad064
+cTypeDef* g_pTypeList;                                  // 0x016ad064
 }
 struct cRefBase { };               // 0x008dde10 base destructor (thiscall)
 struct cCallbackTable {                                 // object pointed to by cRefHolder::mpCallbacks
@@ -793,14 +766,18 @@ IntRbIter IntRbTree::find(const int32_t* pKey)
 }
 
 // @ 0x00e4a7d0
-SP::cTypeDef_s00e4_9a40::cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size, uint32_t typeFlags, uint32_t version, void* versioningFunction, void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction)
-: mpName(name), mpFields(fields), mTypeHash(typeHash), mSize(size), mTypeFlags(typeFlags),
-      mVersion(version), mpVersioningFunction(versioningFunction),
-      mpPostProcessFunction(postProcessFunction), mpPostLoadFunction(postLoadFunction),
-      mpPostUnloadFunction(postUnloadFunction)
+SP::cTypeDef::cTypeDef(const char* typeName, SP::cFieldDef* typeFields,
+    int typeHash, int objectSize, int flags, int versionNumber,
+    void (__cdecl *versioner)(void), void (__cdecl *postProcessor)(void*),
+    void (__cdecl *postLoader)(void*), void (__cdecl *postUnloader)(void*))
+: name(typeName), fields(typeFields), type_hash(typeHash), size(objectSize),
+  type_flags(flags), version(versionNumber), versioningFunction(versioner),
+  postProcessFunction(reinterpret_cast<void (*)()>(postProcessor)),
+  postLoadFunction(reinterpret_cast<void (*)()>(postLoader)),
+  postUnloadFunction(reinterpret_cast<void (*)()>(postUnloader))
 {
-    if (mTypeFlags & 1) {
-        mpNext = SP::g_pTypeList;
+    if (type_flags & 1) {
+        next = SP::g_pTypeList;
         SP::g_pTypeList = this;
     }
 }
@@ -821,7 +798,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
 int32_t FUN_00e4a8a0(int32_t type)
 {
     if (type > 0xc)
-        return ((const SP::cTypeDef_s00e4_9a40*)type)->mSize;
+        return ((const SP::cTypeDef*)type)->size;
     switch (type) {
     case 1: return 4;
     case 2: return 4;
@@ -843,18 +820,18 @@ bool FUN_00e4a910(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
+            int32_t child = field->type;
             if (child == 3)
                 return true;
             if (FUN_00e4a910(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
@@ -864,18 +841,18 @@ bool FUN_00e4a960(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
-            if (child == 3 || field->mf14 == 4)
+            int32_t child = field->type;
+            if (child == 3 || field->type_aux == 4)
                 return true;
             if (FUN_00e4a960(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
@@ -1054,31 +1031,26 @@ void cFieldWalker::AdjustPointers(void* pDelta, char* pBase, cTypeDef* pType)
 // @ 0x00e4ae80
 void cFieldWalker::ReadRecords(IRecStream* pStream, char* pBase, cTypeDef* pType)
 {
-    cTypeRecord* pRecord = pType->mpRecords;
-    if (pRecord->mOffset == -1)
-        return;
-    int32_t offset = 0;
-    do {
+    for (int32_t i = 0;; ++i) {
+        cTypeRecord* pRecord = &pType->mpRecords[i];
+        const int32_t fieldOffset = pRecord->mOffset;
+        if (fieldOffset == -1)
+            break;
         if (pRecord->mFlags == 4) {
-            int32_t size = FUN_00e4a8a0(pRecord->mType);
-            int32_t count = *(int32_t*)(pBase + pRecord->mCountOffset);
-            uint32_t value = *(uint32_t*)(pBase + pRecord->mOffset);
-            if (value >= 0xffff) {
-                int32_t handle = pStream->v24(0);
-                pStream->v38(value, count * size);
-                *(uint32_t*)(pBase + pRecord->mOffset) = (uint32_t)handle;
-                if (pRecord->mType >= 0xc && FUN_00e4a960(pRecord->mType) && count > 0) {
-                    do {
-                        ReadRecords(pStream, (char*)(uintptr_t)value, (cTypeDef*)(uintptr_t)pRecord->mType);
-                        value += size;
-                        --count;
-                    } while (count != 0);
+            const int32_t size = FUN_00e4a8a0(pRecord->mType);
+            const int32_t count = *(int32_t*)(pBase + pRecord->mCountOffset);
+            char* pData = *(char**)(pBase + fieldOffset);
+            if ((uint32_t)pData >= 0xffff) {
+                const int32_t handle = pStream->v24(0);
+                pStream->v38((uint32_t)pData, count * size);
+                *(int32_t*)(pBase + fieldOffset) = handle;
+                if (pRecord->mType >= 0xc && FUN_00e4a960(pRecord->mType)) {
+                    for (int32_t n = 0; n < count; ++n)
+                        ReadRecords(pStream, pData + n * size, (cTypeDef*)(uintptr_t)pRecord->mType);
                 }
             }
         }
-        offset += 0x28;
-        pRecord = (cTypeRecord*)((char*)pType->mpRecords + offset);
-    } while (pRecord->mOffset != -1);
+    }
 }
 
 struct cPropertyListBase_s00e4_af90 {
@@ -1258,30 +1230,27 @@ static __declspec(noinline) void SP_sFileInfo(sFileInfoData* pInfo, const wchar_
 }
 
 // @ 0x00e4b470
-void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
+static __declspec(noinline) void SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
 {
     string16 path;
-    path.sprintf(L"%s%s", pDir, (const wchar_t*)szCatalogTxt);
-    const char* pNoPath = 0;
-    FileStream fs(pNoPath);
+    path.sprintf(L"%s%s", pDir, gCatalogFileName);
+    FileStream fs((const char*)0);
     fs.SetPath(path.c_str());
     fs.Open(2, 2, 1, 0);
     string8 line;
     line.sprintf("%d version", version);
-    EA::IO::WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
+    EA::IO::WriteString(&fs, line.c_str(), line.size(), 1);
     for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement((RBNode*)pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
         entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
-        EA::IO::WriteString(&fs, entry.mpBegin, (int)(entry.mpEnd - entry.mpBegin), 1);
+        EA::IO::WriteString(&fs, entry.c_str(), entry.size(), 1);
     }
     fs.Close();
 }
 
-struct cFileChangeMessage_s00e4_b5f0 {
+struct cFileChangeMessage_s00e4_b5f0 : tRefCounted {
     virtual void v00();
-    virtual void v04();
-    int32_t mRefCount;        // +0x04
     sFileInfoData mInfo;      // +0x08
     uint32_t mFlags;          // +0x60c
 };
@@ -1295,17 +1264,13 @@ struct IMessageServer_s00e4_b5f0 {
 // @ 0x00e4b5f0
 void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5)
 {
-    FilePath filePath(pPath);
-    if (wcsncmp(((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), L".cel", 4) != 0)
+    const wchar_t* pDirectory = (const wchar_t*)p2;
+    const wchar_t* pName = (const wchar_t*)p3;
+    if (wcscmp(((EA::IO::FilePath_s0093_0180*)&(const FilePath&)FilePath(pName))->GetExtension(), L".cel") != 0)
         return;
-    cFileChangeMessage_s00e4_b5f0* pMsg = 0;
-    void* pMem = operator new[](0x610, szNameSimulator, 0, 0, 0, 0);
-    if (pMem) {
-        pMsg = new (pMem) cFileChangeMessage_s00e4_b5f0;
-    }
-    (void)p3;
-    (void)p4;
-    SP_sFileInfo(&pMsg->mInfo, (const wchar_t*)p2, pPath);
+    cFileChangeMessage_s00e4_b5f0* pMsg = new (szNameSimulator, 0, 0, 0, 0) cFileChangeMessage_s00e4_b5f0;
+    sFileInfoData* __restrict pInfo = &pMsg->mInfo;
+    SP_sFileInfo(pInfo, pDirectory, pName);
     pMsg->mFlags = p5;
     IMessageServer_s00e4_b5f0* pServer = (IMessageServer_s00e4_b5f0*)SP::MessageServer();
     pServer->Send(0x4a4e97f, pMsg, 0, 0);
@@ -1683,25 +1648,18 @@ void FUN_00e4bff0(const char* key, int value)
 }
 
 // @ 0x00e4c060
-static __declspec(noinline) char SP_sAppDataCompile(void* arg, void* layout)
+static __declspec(noinline) bool SP_sAppDataCompile(void* arg, const sFileInfoData* pInfo)
 {
-    void* parser = gspAppDataGlobals_s00e4_ba40->mpParser_20;
-    (*(void(__thiscall**)(void*, int))(*(int*)parser + 0x10))(parser, 0);
-    EaString s;
-    s.SetEmpty();
-    s.sprintf_("%S%S", (char*)layout + 0x200, (void*)0);
-    gspAppDataGlobals_s00e4_ba40->mpArg_24 = arg;
-    parser = gspAppDataGlobals_s00e4_ba40->mpParser_20;
-    char ok = (*(char(__thiscall**)(void*, const char*))(*(int*)parser + 0x48))(parser, g_emptyStr);
-    gspAppDataGlobals_s00e4_ba40->mpArg_24 = 0;
-    if (!ok) {
-        s.FreeIfOwned();
-        return 0;
-    }
-    volatile int off200 = 0x200;
-    FUN_00e4bff0((char*)layout + off200, *(int*)((char*)layout + 0x600));
-    s.FreeIfOwned();
-    return 1;
+    gspAppDataGlobals->mpArgScript->v10(0);
+    string8 path;
+    path.sprintf("%S%S", pInfo->mName, pInfo->mType);
+    gspAppDataGlobals->mUnk24 = (uint32_t)arg;
+    const bool ok = gspAppDataGlobals->mpArgScript->ParseFile(path.c_str());
+    gspAppDataGlobals->mUnk24 = 0;
+    if (!ok)
+        return false;
+    FUN_00e4bff0((const char*)pInfo->mType, pInfo->mTime);
+    return true;
 }
 
 // @ 0x00e4c130
@@ -1754,7 +1712,7 @@ char FUN_00e4c330(int, void* obj)
     MapBase* m = &gspAppDataGlobals_s00e4_ba40->mMap_04;
     void* node = ((cObjectPool*)m)->Get(id);
     if (node) {
-        SP_sAppDataCompile(*(void**)((char*)node + 0xc), (char*)obj + 8);
+        SP_sAppDataCompile(*(void**)((char*)node + 0xc), (const sFileInfoData*)((char*)obj + 8));
     }
     return 1;
 }
@@ -1842,35 +1800,30 @@ __declspec(noinline) void SP_sAppendData(void* objBase, void* value, FieldDefArg
 // @ 0x00e4c670
 void SP_sParseField(FieldDefFull* fd, void* args, void* out)
 {
-    uint flags = fd->mFlags_20;
-    void* value = (void*)*(uint*)((char*)fd + 0x1c);
-    if ((flags & 8) == 0 && args != 0) {
+    const SP::cFieldDef* pField = (const SP::cFieldDef*)fd;
+    EA::ArgScript::cArguments* pArgs = (EA::ArgScript::cArguments*)args;
+    const int flags = pField->field_flags;
+    uintptr_t value = pField->default_value;
+    if ((flags & 8) == 0 && pArgs != 0) {
         int count = -1;
-        uint ok;
+        char const* const* argv;
         if ((flags & 2) != 0 && (flags & 4) == 0) {
-            if (*(uint*)((char*)fd + 0x10) == 6) {
-                ok = OptionArguments(args, (const char*)*(uint*)fd, &count, 0, 1);
-                if (ok == 0) goto append;
-                if (count != 0) {
-                    if ((int)count > *(int*)((char*)fd + 0x18))
-                        value = sStringToData((void*)*(uint*)(ok + *(int*)((char*)fd + 0x18) * 4), fd);
-                } else {
-                    SP_sAppendData(out, (void*)1, (FieldDefArg*)fd);
-                    return;
+            if (pField->type == 6) {
+                argv = pArgs->OptionArguments(pField->name, &count, 0, 1);
+                if (argv != 0 && count == 0) {
+                    value = 1;
+                    argv = 0;
                 }
             } else {
-                ok = OptionArguments(args, (const char*)*(uint*)fd, &count, 0, 0x7fffffff);
-                if (ok != 0 && count > *(int*)((char*)fd + 0x18))
-                    value = sStringToData((void*)*(uint*)(ok + *(int*)((char*)fd + 0x18) * 4), fd);
+                argv = pArgs->OptionArguments(pField->name, &count, 0, 0x7fffffff);
             }
         } else {
-            ok = MainArguments(args, &count, 0, 0x7fffffff);
-            if (ok != 0 && count > *(int*)((char*)fd + 0x18))
-                value = sStringToData((void*)*(uint*)(ok + *(int*)((char*)fd + 0x18) * 4), fd);
+            argv = pArgs->MainArguments(&count, 0, 0x7fffffff);
         }
+        if (argv != 0 && count > pField->argument_index)
+            value = (uintptr_t)sStringToData((void*)argv[pField->argument_index], fd);
     }
-append:
-    SP_sAppendData(out, value, (FieldDefArg*)fd);
+    SP_sAppendData(out, (void*)value, (FieldDefArg*)fd);
 }
 
 // @ 0x00e4c730
@@ -2008,13 +1961,11 @@ void FUN_00e4c9e0()
 
 void FUN_00e4c130(void* p);                 // 0x00e4c130
 void FUN_00e4c440(void* s, void* p);        // 0x00e4c440
-void FUN_00e4b470(void* s, void* p);        // 0x00e4b470
 unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...);  // 0x0041e050
 
 // @ 0x00e4cad0
 void* FUN_00e4cad0(const wchar_t* name, int line)
 {
-    (void)line;
     char* base = (char*)0x015a758c - 8;   // object at 0x15a7584
     void* a = (*(void*(__thiscall**)(void*))0x00b72160)(base);
     void* obj = (*(void*(__thiscall**)(void*, void*))0x00b72210)(base, a);
@@ -2033,7 +1984,7 @@ void* FUN_00e4cad0(const wchar_t* name, int line)
         *(void**)((char*)obj + 0xc) = v;
         FUN_00e4c130((void*)0);
         FUN_00e4c440(buf1, v);
-        FUN_00e4b470(buf1, (void*)0);
+        SP_sFormatCatalogLine(buf1, line);
     } else {
         *(void**)((char*)obj + 0xc) = 0;
     }

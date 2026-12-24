@@ -137,15 +137,15 @@ extern "C" __declspec(dllimport) int   __stdcall UnDecorateSymbolName(const char
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct EStr {
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
+struct EAString {
     char* mpBegin;   // 0
     char* mpEnd;     // 4
     char* mpCap;     // 8
-    void StrRangeInit(unsigned n);                    // 0x00475ab0
     void StrAppend(const char* b, const char* e);     // 0x00455d60
 };
 int UndecorateName(const char* in, char* out, unsigned outSize, int flags); // 0x0091b840
-struct MapFile {
+struct DbgSection {
     u8    mOpened;          // 0x00
     u32   mKind;            // 0x04
     void* mpStream;         // 0x08
@@ -200,7 +200,7 @@ extern "C" __declspec(dllimport) BOOL  __stdcall SymGetLineFromAddr64(HANDLE, DW
 extern "C" __declspec(dllimport) BOOL  __stdcall SymGetSymFromAddr64(HANDLE, DWORD64, DWORD64*, void*);
 extern "C" __declspec(dllimport) BOOL  __stdcall CloseHandle(HANDLE);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, LPCSTR);
-unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
+int64_t GetModuleSizeInfo();                        // 0x91a1d0
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
 struct FixedVectorPtr {
     ReportWriter** mpBegin;      // +0
@@ -261,7 +261,7 @@ struct ExceptionHandlerWin32 {
     int GetExceptionString(char* buf, unsigned n);            // 0x0091d950
 };
 struct SymbolEngine {
-    virtual void s0();
+    virtual void s0() = 0;
     void* mHandle;       // +0x04
     unsigned mLo;        // +0x08
     unsigned mHi;        // +0x0c
@@ -626,7 +626,7 @@ void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float *h, float
 }
 
 // @ 0x0091a1d0
-int64_t GetModuleSizeInfo()
+__declspec(noinline) int64_t GetModuleSizeInfo()
 {
     struct { void* base; unsigned size; void* entry; } mi;
     GetModuleInformation(GetCurrentProcess(), GetModuleHandleA(0), &mi, 12);
@@ -675,7 +675,7 @@ int UndecorateName(const char* in, char* out, unsigned outSize, int flags)
 }
 
 // @ 0x0091ba90
-EStr* StrConcat3(EStr* out, EStr* pre, const char* mid, const char* suffix)
+EAString* StrConcat3(EAString* out, EAString* pre, const char* mid, const char* suffix)
 {
     (void)suffix;
     u32 nMid = (u32)strlen(mid);
@@ -683,7 +683,7 @@ EStr* StrConcat3(EStr* out, EStr* pre, const char* mid, const char* suffix)
     out->mpBegin = 0;
     out->mpEnd = 0;
     out->mpCap = 0;
-    out->StrRangeInit(total + 1);
+    ((cString8*)out)->RangeInitialize((int)(total + 1));
     *out->mpEnd = 0;
     out->StrAppend(pre->mpBegin, pre->mpEnd);
     out->StrAppend(mid, (char*)mid + nMid);
@@ -738,7 +738,7 @@ struct ElfHeader64_0091bb00 {
     u16 mNameIndex;
 };
 // @ 0x0091bb00
-u8 MapFile::Parse(u8* buf)
+u8 DbgSection::Parse(u8* buf)
 {
     ElfHeader64_0091bb00* const header = (ElfHeader64_0091bb00*)buf;
     if (!((ElfStream_0091bb00*)mpStream)->SetPosition(0, 0))
@@ -791,7 +791,7 @@ struct MapRecord64_0091bc30 {
     u32 g, h;
     unsigned __int64 i, j;
 };
-u8 MapFile::ReadRecord(u8* dst)
+u8 DbgSection::ReadRecord(u8* dst)
 {
     if (mOpened == 0)
         return 0;
@@ -824,7 +824,7 @@ u8 MapFile::ReadRecord(u8* dst)
 }
 
 // @ 0x0091bce0
-u8 MapFile::CompareName(const char* other)
+u8 DbgSection::CompareName(const char* other)
 {
     char c;
     ((MapStream_0091bce0*)mpStream)->Read(&c, 1);
@@ -839,7 +839,7 @@ u8 MapFile::CompareName(const char* other)
 }
 
 // @ 0x0091bd40
-u8 MapFile::Open(void* source)
+u8 DbgSection::Open(void* source)
 {
     if (mOpened == 0) {
         mpStream = source;
@@ -849,7 +849,7 @@ u8 MapFile::Open(void* source)
 }
 
 // @ 0x0091bd70
-u8 MapFile::ReadSymbolBytes(int idx, u8* dst)
+u8 DbgSection::ReadSymbolBytes(int idx, u8* dst)
 {    int count = (mOpened != 0 && *(unsigned __int64*)&mBase38 != 0 && mStride != 0) ? (int)mCount : 0;
     if (idx < count) {
         if (((EA::IO::IStream*)mpStream)->SetPosition((long)(mBase38 + mStride * idx), EA::IO::kPositionTypeBegin)) {
@@ -860,7 +860,7 @@ u8 MapFile::ReadSymbolBytes(int idx, u8* dst)
 }
 
 // @ 0x0091bdd0
-u8 MapFile::FindByAddress(u8* dst, u32 addr)
+u8 DbgSection::FindByAddress(u8* dst, u32 addr)
 {
     if (mOpened == 0)
         return 0;
@@ -904,7 +904,7 @@ int SymbolEngine::Load(const char* path, unsigned)
     EA::Text::StrncpyUTF8ToUTF16((char*)buf, 0x104, (wchar_t const*)path, -1);
     buf[0x103] = 0;
     if (*(unsigned __int64*)&mLo == 0) {
-        *(unsigned __int64*)&mLo = GetModuleBase(0);
+        *(unsigned __int64*)&mLo = ((unsigned __int64 (*)(int))&GetModuleSizeInfo)(0);
     }
     unsigned int mod = EA::IO::File::GetSize((const wchar_t*)path);
     SymSetOptions(0x52);
@@ -997,25 +997,25 @@ extern "C" void GetUptime(unsigned* out) throw(...)
     *out = (unsigned)((b - a) & 0x7fffffff);
 }
 
-// @ 0x0091ffd0
+// @ 0x0091ffd0  100 ns ticks since 2005-01-01 (a Saturday)
 void GetTickCount100ns(uint32_t* out)
 {
     SYSTEMTIME now;
     FILETIME nowFt, epochFt;
     GetSystemTime(&now);
     SYSTEMTIME epoch;
+    memset(&epoch, 0, sizeof(epoch));
     epoch.wYear = 0x7d5;
     epoch.wMonth = 1;
     epoch.wDayOfWeek = 6;
     epoch.wDay = 1;
-    epoch.wHour = 0;
-    epoch.wMinute = 0;
-    epoch.wSecond = 0;
-    epoch.wMilliseconds = 0;
     SystemTimeToFileTime(&now, &nowFt);
     SystemTimeToFileTime(&epoch, &epochFt);
-    __int64 diff = *(__int64*)&nowFt - *(__int64*)&epochFt;
-    diff = diff / 10;
-    out[1] = (uint32_t)(diff >> 32) & 0x0fffffff;
-    out[0] = (uint32_t)diff;
+    unsigned __int64 diff = ((__int64)nowFt.dwHighDateTime - epochFt.dwHighDateTime) * 0x100000000i64
+        - epochFt.dwLowDateTime + nowFt.dwLowDateTime;
+    diff /= 10;
+    // out is one 64-bit stamp; only its low 60 bits are kept
+    unsigned __int64& stamp = *(unsigned __int64*)out;
+    stamp = diff;
+    stamp &= 0x0fffffffffffffffui64;
 }

@@ -3,6 +3,9 @@
 // with their address so they cannot collide with a class from a canonical header.  Each function keeps its marker.
 
 #include <intrin.h>
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+bool InitOSGlobalSystem();
+bool InitXInputFunctions();
 
 typedef unsigned int uint32_t;
 typedef unsigned short uint16_t;
@@ -10,7 +13,7 @@ typedef unsigned char uint8_t;
 
 // ---- addresses retail relocates here, named so the build relocates them too ----
 extern "C" char g_1547690[];
-extern "C" char g_154df38[];
+extern "C" int g_154df38 = -1;   // 0x0154df38, TLS slot
 extern "C" char g_154df28[];
 extern "C" char g_164b210[];
 extern "C" char g_164b25c[];
@@ -53,26 +56,26 @@ extern "C" char g_16514ec[];
 extern "C" char g_16679d0[];
 extern "C" char g_1667a58[];
 extern "C" char g_1667c00[];
-extern "C" char g_16688a0[];
-extern "C" char g_1668ef8[];
-extern "C" char g_1668efc[];
+extern "C" long g_16688a0 = 0;   // 0x016688a0
+extern "C" long g_1668ef8 = 0;   // 0x01668ef8
+extern "C" long g_1668efc = 0;   // 0x01668efc
 
-extern "C" char g_16759f8[];
-extern "C" char g_166aa7c[];
+extern "C" unsigned int g_16759f8[288] = { 0 };   // 0x016759f8
+extern unsigned char g_166aa7c;   // 0x0166aa7c
 extern "C" char g_166aab4[];
-extern "C" char g_166c090[];
-extern "C" char g_166c098[];
-extern "C" char g_166c78c[];
+extern "C" float g_166c090 = 0.0f;   // 0x0166c090
+extern "C" float g_166c098 = 0.0f;   // 0x0166c098
+extern "C" float g_166c78c = 0.0f;   // 0x0166c78c
 extern "C" char g_166c938[];
 extern "C" char g_166c97c[];
 extern "C" char g_166c980[];
 extern "C" char g_166c990[];
-extern "C" char g_1675eb0[];
-extern "C" char g_1678f3c[];
+extern "C" unsigned int g_1675eb0[512] = { 0 };   // 0x01675eb0
+extern "C" int g_1678f3c[2] = { 0 };   // 0x01678f3c
 extern "C" char g_1679394[];
 extern "C" char g_167946c[];
 extern "C" char g_1679564[];
-extern "C" char g_vtbl_154df28[];
+
 
 extern "C" char g_154fe1c[];
 extern "C" char g_154fe20[];
@@ -80,7 +83,7 @@ extern "C" char g_154fe24[];
 extern "C" char g_154fe28[];
 extern "C" char g_154fe2c[];
 extern "C" char g_154fe30[];
-extern "C" char g_154fe34[];
+extern "C" int g_154fe34 = 0;   // 0x0154fe34
 extern "C" char g_1418fd8[];
 extern "C" char g_15501e4[];
 extern "C" char g_15501e8[];
@@ -88,7 +91,7 @@ extern "C" char g_15501ec[];
 extern "C" char g_15501f0[];
 extern "C" char g_15501f4[];
 extern "C" char g_15501f8[];
-extern "C" char g_15501fc[];
+extern "C" int g_15501fc = 0;   // 0x015501fc
 extern "C" char g_1441580[];
 extern "C" char g_141a7fc[];
 extern "C" char g_1440af0[];
@@ -157,14 +160,14 @@ extern "C" char g_154f0a4[];
 extern "C" char g_154f0a8[];
 extern "C" char g_154f0ac[];
 extern "C" char g_154f0b0[];
-extern "C" char g_154f0b4[];
+extern "C" int g_154f0b4 = 0;   // 0x0154f0b4
 extern "C" char g_154f2d4[];
 extern "C" char g_154f2d8[];
 extern "C" char g_154f2dc[];
 extern "C" char g_154f2e0[];
 extern "C" char g_154f2e4[];
 extern "C" char g_154f2e8[];
-extern "C" char g_154f2ec[];
+extern "C" int g_154f2ec = 0;   // 0x0154f2ec
 extern "C" char g_154f4dc[];
 extern "C" char g_154f4e0[];
 extern "C" char g_154f4e4[];
@@ -184,7 +187,7 @@ extern "C" char g_154f71c[];
 extern "C" char g_154f720[];
 extern "C" char g_154f724[];
 extern "C" char g_154f728[];
-extern "C" char g_154f72c[];
+extern "C" int g_154f72c = 0;   // 0x0154f72c
 extern "C" char g_154f94c[];
 extern "C" char g_154f950[];
 extern "C" char g_154f954[];
@@ -235,20 +238,18 @@ extern "C" int atexit(void (__cdecl*)());
 extern "C" void __declspec(dllimport) __stdcall InitializeCriticalSection(void* cs);
 extern "C" int __declspec(dllimport) __stdcall TlsAlloc();
 extern "C" __declspec(dllimport) int __stdcall WSAStartup(uint16_t ver, void* data);
-extern int InitXInputFunctions();
-extern void* __cdecl GetDefaultAllocator0();
-extern void InitOSGlobalSystem();
-extern int FUN_00957a60(void* a, void* b);
-extern int FUN_00957880(void* a, void* b);
+extern "C" void* GetDefaultAllocatorX();   // 0x00925cb0
+extern int Fn00957a60(void* a, void* b);
+extern void** __cdecl FUN_00957880(int a, int b);
 extern void FUN_009577b0(void);
 extern void FUN_009577f0(void);
 extern void FUN_005ed340(void);
 extern void FUN_00957790(void);
 extern void FUN_013c0cc0(void);
-extern void FUN_013c0d40(void);
+extern void f_013c0d40(void);
 extern void FUN_013c0f50(void);
-extern void FUN_013c0fc0(void);
-extern void FUN_013c1150(void);
+extern void f_013c0fc0(void);
+extern void f_013c1150(void);
 
 // ---- stand-in types (named with the address of the object they describe) ----
 // TextHolder at 0x01549834: layout from the stores, 0x388 bytes.
@@ -300,7 +301,7 @@ extern float g_166c964;
 extern float g_1551644;
 extern float g_1551640;
 extern float g_1551648;
-extern "C" __declspec(align(16)) float g_upVector[4];   // 0x0166c350, (0,0,1,0)
+extern "C" __declspec(align(16)) float g_upVector[4] = { 0 };   // 0x0166c350, (0,0,1,0)
 
 // Inlined in retail, which adds the two parts at run time (this file is built without optimization).
 __forceinline int AddInt(int a, int b) { return a + b; }
@@ -334,32 +335,32 @@ void init_1667a58()
 void init_1667c00()
 {
     InitializeCriticalSection((void*)g_1667c00);
-    atexit(&FUN_013c0d40);
+    atexit(&f_013c0d40);
 }
 
 // @ 0x013000f0
 void init_154df38()
 {
-    if (*(int*)g_154df38 == -1)
-        *(int*)g_154df38 = TlsAlloc();
+    if (g_154df38 == -1)
+        g_154df38 = TlsAlloc();
 }
 
 // @ 0x01300110
 long take_16688a0()
 {
-    return _InterlockedExchange((volatile long*)g_16688a0, 0);
+    return _InterlockedExchange(&g_16688a0, 0);
 }
 
 // @ 0x01300230
 long take_1668ef8()
 {
-    return _InterlockedExchange((volatile long*)g_1668ef8, 0);
+    return _InterlockedExchange(&g_1668ef8, 0);
 }
 
 // @ 0x01300240
 long take_1668efc()
 {
-    return _InterlockedExchange((volatile long*)g_1668efc, 0);
+    return _InterlockedExchange(&g_1668efc, 0);
 }
 
 // @ 0x013002d0
@@ -374,14 +375,14 @@ void init_166aa7c()
 {
     uint32_t wsaData[100];
     int r = WSAStartup(2, wsaData);
-    *(char*)g_166aa7c = (char)(r == 0);
-    atexit(&FUN_013c0fc0);
+    g_166aa7c = (char)(r == 0);
+    atexit(&f_013c0fc0);
 }
 
 // @ 0x01300370
 void init_166aab4()
 {
-    *(void**)g_166aab4 = GetDefaultAllocator0();
+    *(void**)g_166aab4 = GetDefaultAllocatorX();
 }
 
 // @ 0x013004a0
@@ -389,13 +390,13 @@ void init_154ed8c()
 {
     *(int*)g_154ed8c = 1;
     *(int*)g_154ed90 = 0;
-    *(int*)g_154ed94 = FUN_00957a60(&FUN_009577b0, &FUN_009577f0);
+    *(int*)g_154ed94 = Fn00957a60(&FUN_009577b0, &FUN_009577f0);
     *(int*)g_154ed98 = 0x1be0002;
     *(short*)g_154ed9c = 0x10;
     *(int*)g_154eda0 = 0;
     *(int*)g_154eda4 = 1;
     *(int*)g_154eda8 = 0;
-    *(int*)g_154edac = FUN_00957880(&FUN_005ed340, &FUN_00957790);
+    *(int*)g_154edac = (int)FUN_00957880((int)&FUN_005ed340, (int)&FUN_00957790);
     *(int*)g_154edb0 = 0x1be0003;
     *(short*)g_154edb4 = 0xf;
     *(int*)g_154edb8 = 0;
@@ -453,21 +454,21 @@ void init_154f00c()
     *(int*)g_154f0a8 = 0xeec1b00e;
     *(short*)g_154f0ac = 9;
     *(int*)g_154f0b0 = 0xc0;
-    *(int*)g_154f0b4 = 1;
+    g_154f0b4 = 1;
 }
 
 // @ 0x01300760
 void init_166b194()
 {
-    g_holder_166b194.allocator = GetDefaultAllocator0();
+    g_holder_166b194.allocator = GetDefaultAllocatorX();
     g_holder_166b194.weightA = 1.0f;
     g_holder_166b194.weightB = 2.0f;
     g_holder_166b194.tail = 0;
     g_holder_166b194.count = 1;
-    g_holder_166b194.vtbl = g_vtbl_154df28;
+    g_holder_166b194.vtbl = eastl::gpEmptyBucketArray;
     g_holder_166b194.used = 0;
     g_holder_166b194.head = 0;
-    atexit(&FUN_013c1150);
+    atexit(&f_013c1150);
 }
 
 // @ 0x013008b0
@@ -479,7 +480,7 @@ void init_154f2d4()
     *(int*)g_154f2e0 = 0x39a69e6;
     *(short*)g_154f2e4 = 0x14;
     *(int*)g_154f2e8 = 0x290;
-    *(int*)g_154f2ec = 1;
+    g_154f2ec = 1;
 }
 
 // @ 0x01300a70
@@ -491,7 +492,7 @@ void init_154f714()
     *(int*)g_154f720 = 0x39a69e6;
     *(short*)g_154f724 = 0x14;
     *(int*)g_154f728 = 0x28;
-    *(int*)g_154f72c = 1;
+    g_154f72c = 1;
 }
 
 // @ 0x01300e00
@@ -503,7 +504,7 @@ void init_154fe1c()
     *(int*)g_154fe28 = 0xff1173c;
     *(short*)g_154fe2c = 0x13;
     *(int*)g_154fe30 = AddInt(0x14, 0x584);
-    *(int*)g_154fe34 = 1;
+    g_154fe34 = 1;
 }
 
 // @ 0x01301110
@@ -515,19 +516,19 @@ void init_15501e4()
     *(int*)g_15501f0 = 0xff1173c;
     *(short*)g_15501f4 = 0x13;
     *(int*)g_15501f8 = AddInt(0x14, 0xa890);
-    *(int*)g_15501fc = 1;
+    g_15501fc = 1;
 }
 
 // @ 0x01301b20
 void init_166c090()
 {
-    *(float*)g_166c090 = 1.0f / g_1550b8c;
+    g_166c090 = 1.0f / g_1550b8c;
 }
 
 // @ 0x01301b40
 void init_166c098()
 {
-    *(float*)g_166c098 = (g_1550b8c - 1.0f) / g_1550b8c;
+    g_166c098 = (g_1550b8c - 1.0f) / g_1550b8c;
 }
 
 // @ 0x01302200
@@ -540,7 +541,7 @@ void init_166c350()
 // @ 0x01302e90
 void init_166c78c()
 {
-    *(float*)g_166c78c = 1.0f / g_155145c;
+    g_166c78c = 1.0f / g_155145c;
 }
 
 // @ 0x01302ef0
@@ -570,7 +571,7 @@ void init_166c980()
 // @ 0x01307ea0
 void zero_1675eb8()
 {
-    uint32_t* p = (uint32_t*)g_1675eb0;
+    uint32_t* p = g_1675eb0;
     for (int i = 0x3f; i >= 0; --i) {
         p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0;
         p[4] = 0; p[5] = 0; p[6] = 0; p[7] = 0;
@@ -581,7 +582,7 @@ void zero_1675eb8()
 // @ 0x01307ed0
 void zero_1675a00()
 {
-    uint32_t* p = (uint32_t*)g_16759f8;
+    uint32_t* p = g_16759f8;
     for (int i = 0x1f; i >= 0; --i) {
         p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0;
         p[4] = 0; p[5] = 0; p[6] = 0; p[7] = 0; p[8] = 0;
@@ -598,3 +599,106 @@ void init_1678f3c()
     t.a = 0xe0;
     *(TwoInts_s0130fce0*)g_1678f3c = t;
 }
+
+// Globals this file owns
+float g_1550b8c = 100.0f;   // 0x01550b8c
+float g_1550b90 = 0.3926991f;   // 0x01550b90
+float g_155160c = 6.2831855f;   // 0x0155160c
+float g_155163c = 3.0f;   // 0x0155163c
+float g_1551640 = 0.040000003f;   // 0x01551640
+float g_1551644 = 1.0f;   // 0x01551644
+float g_1551648 = 30.0f;   // 0x01551648
+AllocHolder_s01300760 g_holder_166b194;   // 0x0166b194
+float g_166c964;   // 0x0166c964
+extern "C" char g_154ed8c[4] = {0};   // 0x0154ed8c
+extern "C" char g_154ed90[4] = {0};   // 0x0154ed90
+extern "C" char g_154ed94[4] = {0};   // 0x0154ed94
+extern "C" char g_154ed98[4] = {0};   // 0x0154ed98
+extern "C" char g_154ed9c[4] = {0};   // 0x0154ed9c
+extern "C" char g_154eda0[4] = {0};   // 0x0154eda0
+extern "C" char g_154eda4[4] = {0};   // 0x0154eda4
+extern "C" char g_154eda8[4] = {0};   // 0x0154eda8
+extern "C" char g_154edac[4] = {0};   // 0x0154edac
+extern "C" char g_154edb0[4] = {0};   // 0x0154edb0
+extern "C" char g_154edb4[4] = {0};   // 0x0154edb4
+extern "C" char g_154edb8[4] = {0};   // 0x0154edb8
+extern "C" char g_154edbc[4] = {0};   // 0x0154edbc
+extern "C" char g_154edc0[4] = {0};   // 0x0154edc0
+extern "C" char g_154edc4[4] = {0};   // 0x0154edc4
+extern "C" char g_154edc8[4] = {0};   // 0x0154edc8
+extern "C" char g_154edcc[4] = {0};   // 0x0154edcc
+extern "C" char g_154edd0[4] = {0};   // 0x0154edd0
+extern "C" char g_154edd4[4] = {0};   // 0x0154edd4
+extern "C" char g_154f00c[4] = {0};   // 0x0154f00c
+extern "C" char g_154f010[4] = {0};   // 0x0154f010
+extern "C" char g_154f014[4] = {0};   // 0x0154f014
+extern "C" char g_154f018[4] = {0};   // 0x0154f018
+extern "C" char g_154f01c[4] = {0};   // 0x0154f01c
+extern "C" char g_154f020[4] = {0};   // 0x0154f020
+extern "C" char g_154f024[4] = {0};   // 0x0154f024
+extern "C" char g_154f028[4] = {0};   // 0x0154f028
+extern "C" char g_154f02c[4] = {0};   // 0x0154f02c
+extern "C" char g_154f030[4] = {0};   // 0x0154f030
+extern "C" char g_154f034[4] = {0};   // 0x0154f034
+extern "C" char g_154f038[4] = {0};   // 0x0154f038
+extern "C" char g_154f03c[4] = {0};   // 0x0154f03c
+extern "C" char g_154f040[4] = {0};   // 0x0154f040
+extern "C" char g_154f044[4] = {0};   // 0x0154f044
+extern "C" char g_154f048[4] = {0};   // 0x0154f048
+extern "C" char g_154f04c[4] = {0};   // 0x0154f04c
+extern "C" char g_154f050[4] = {0};   // 0x0154f050
+extern "C" char g_154f054[4] = {0};   // 0x0154f054
+extern "C" char g_154f058[4] = {0};   // 0x0154f058
+extern "C" char g_154f05c[4] = {0};   // 0x0154f05c
+extern "C" char g_154f060[4] = {0};   // 0x0154f060
+extern "C" char g_154f064[4] = {0};   // 0x0154f064
+extern "C" char g_154f068[4] = {0};   // 0x0154f068
+extern "C" char g_154f06c[4] = {0};   // 0x0154f06c
+extern "C" char g_154f070[4] = {0};   // 0x0154f070
+extern "C" char g_154f074[4] = {0};   // 0x0154f074
+extern "C" char g_154f078[4] = {0};   // 0x0154f078
+extern "C" char g_154f07c[4] = {0};   // 0x0154f07c
+extern "C" char g_154f080[4] = {0};   // 0x0154f080
+extern "C" char g_154f084[4] = {0};   // 0x0154f084
+extern "C" char g_154f088[4] = {0};   // 0x0154f088
+extern "C" char g_154f08c[4] = {0};   // 0x0154f08c
+extern "C" char g_154f090[4] = {0};   // 0x0154f090
+extern "C" char g_154f094[4] = {0};   // 0x0154f094
+extern "C" char g_154f098[4] = {0};   // 0x0154f098
+extern "C" char g_154f09c[4] = {0};   // 0x0154f09c
+extern "C" char g_154f0a0[4] = {0};   // 0x0154f0a0
+extern "C" char g_154f0a4[4] = {0};   // 0x0154f0a4
+extern "C" char g_154f0a8[4] = {0};   // 0x0154f0a8
+extern "C" char g_154f0ac[4] = {0};   // 0x0154f0ac
+extern "C" char g_154f0b0[4] = {0};   // 0x0154f0b0
+extern "C" char g_154f2d4[4] = {0};   // 0x0154f2d4
+extern "C" char g_154f2d8[4] = {0};   // 0x0154f2d8
+extern "C" char g_154f2dc[4] = {0};   // 0x0154f2dc
+extern "C" char g_154f2e0[4] = {0};   // 0x0154f2e0
+extern "C" char g_154f2e4[4] = {0};   // 0x0154f2e4
+extern "C" char g_154f2e8[4] = {0};   // 0x0154f2e8
+extern "C" char g_154f714[4] = {0};   // 0x0154f714
+extern "C" char g_154f718[4] = {0};   // 0x0154f718
+extern "C" char g_154f71c[4] = {0};   // 0x0154f71c
+extern "C" char g_154f720[4] = {0};   // 0x0154f720
+extern "C" char g_154f724[4] = {0};   // 0x0154f724
+extern "C" char g_154f728[4] = {0};   // 0x0154f728
+extern "C" char g_154fe1c[4] = {0};   // 0x0154fe1c
+extern "C" char g_154fe20[4] = {0};   // 0x0154fe20
+extern "C" char g_154fe24[4] = {0};   // 0x0154fe24
+extern "C" char g_154fe28[4] = {0};   // 0x0154fe28
+extern "C" char g_154fe2c[4] = {0};   // 0x0154fe2c
+extern "C" char g_154fe30[4] = {0};   // 0x0154fe30
+extern "C" char g_15501e4[4] = {0};   // 0x015501e4
+extern "C" char g_15501e8[4] = {0};   // 0x015501e8
+extern "C" char g_15501ec[4] = {0};   // 0x015501ec
+extern "C" char g_15501f0[4] = {0};   // 0x015501f0
+extern "C" char g_15501f4[4] = {0};   // 0x015501f4
+extern "C" char g_15501f8[4] = {0};   // 0x015501f8
+extern "C" char g_1667a58[4] = {0};   // 0x01667a58
+extern "C" char g_1667c00[24] = {0};   // 0x01667c00
+extern "C" char g_166aab4[4] = {0};   // 0x0166aab4
+extern "C" char g_166c938[4] = {0};   // 0x0166c938
+extern "C" char g_166c97c[4] = {0};   // 0x0166c97c
+extern "C" char g_166c980[4] = {0};   // 0x0166c980
+extern "C" char g_166c990[60] = {0};   // 0x0166c990

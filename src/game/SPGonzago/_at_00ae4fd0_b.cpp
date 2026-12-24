@@ -2,7 +2,6 @@
 #include "types.h"
 #include <intrin.h>
 
-void __cdecl operator_delete__(void*);                    // 0x00f47380
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -133,7 +132,7 @@ void SimSingleton::RemoveEnabledEntries()
             void** dobj = (void**)dead->mpObj;
             if (dobj != 0)
                 ((PFn0v)(*(void**)((char*)*(void**)dobj + 0x04)))(dobj);
-            operator_delete__(dead);
+            operator delete[](dead);
         } else {
             n = n->mpNext;
         }

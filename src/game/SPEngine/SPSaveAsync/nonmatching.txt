@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 006b4490 302 complete; svc kept in register (edi) instead of stack slot [esp+0x1c], stream this spilled; difftest PASS flags: /O2 /MD /Gy /EHsc /TP /GS-
 006b4b60 270 complete; async-save submit - LTCG register ABI (arg0 arrives in a register, not on the stack) plus zone-alloc/EH framing differ. flags /O2 /MD /Gy /EHsc /GS- /TP [equiv: PASS]
-006b4ce0 363 complete; async-save completion - secondary-base `this` (base+4) and the job-status switch EH region differ. flags /O2 /MD /Gy /EHsc /GS- /TP [equiv: WEAK]

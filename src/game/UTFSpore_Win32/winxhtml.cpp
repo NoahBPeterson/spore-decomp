@@ -31,6 +31,8 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+namespace EA { namespace XHTML { namespace Style { class Stylesheet_s008fa050; }}}
+namespace EA { namespace XHTML { namespace Style { EA::XHTML::Style::Stylesheet_s008fa050 * CreateDefaultStylesheet(); }}}
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 using eastl::intrusive_list_node;
@@ -81,7 +83,6 @@ struct TextStyleManager {
 };
 
 void __fastcall Document_RemoveAllChildren(EA::XHTML::DOM::Document* doc);             // 0x008e2930
-EA::XHTML::Style::Stylesheet* XHTML_Style_CreateDefaultStylesheet();                   // 0x008fa050
 TextStyleManager* Text_GetStyleManager(int flag);                                      // 0x00885bd0
 
 namespace Hash {
@@ -203,8 +204,8 @@ struct ComboBoxIface : public EA::COM::IUnknown32 {
 struct RetailWindowSlot {
     virtual void v0();
 };
-struct RetailWindow : RetailWindowSlot, WindowIface {                             // EA::UTFWin::Window, 0x20c
-    RetailWindow();                                                               // 0x00962a10
+struct WindowLayout : RetailWindowSlot, WindowIface {                             // EA::UTFWin::Window, 0x20c
+    WindowLayout();                                                               // 0x00962a10
     uint32_t mWindowStorage[0x81];
 };
 struct ControlWindowBase {
@@ -215,12 +216,12 @@ struct RetailWinButton : ControlWindowBase, EA::UTFWinControls::IWinButton {    
     RetailWinButton();                                                            // 0x00966f90
     uint32_t mButtonStorage[0x19e];
 };
-struct RetailWinTextEdit : ControlWindowBase, EA::UTFWinControls::IWinTextEdit {  // 0x658
-    RetailWinTextEdit();                                                          // 0x0098c110
+struct WinTextEditObj : ControlWindowBase, EA::UTFWinControls::IWinTextEdit {  // 0x658
+    WinTextEditObj();                                                          // 0x0098c110
     uint32_t mTextEditStorage[0x112];
 };
-struct RetailWinComboBox : ControlWindowBase, ComboBoxIface {                     // 0x2b8
-    RetailWinComboBox();                                                          // 0x00969450
+struct WinComboBox : ControlWindowBase, ComboBoxIface {                     // 0x2b8
+    WinComboBox();                                                          // 0x00969450
     uint32_t mComboBoxStorage[0x2a];
 };
 struct RetailWinGrid : ControlWindowBase, EA::UTFWinControls::IWinGrid {          // 0xa90 (dev 0xa80)
@@ -818,63 +819,70 @@ void WinXHTMLRetail::SetScrollPosition(const float* pos)
     }
 }
 
+#include "EA/COM/AutoRefCount.h"
+template <typename T>
+struct OwningAutoRefCount_00993520 : public EA::COM::AutoRefCount<T> {
+    ~OwningAutoRefCount_00993520() { if (this->mpObject) this->mpObject->Release(); }
+    OwningAutoRefCount_00993520& operator=(T* q) { EA::COM::AutoRefCount<T>::operator=(q); return *this; }
+};
+struct XHTMLScrollbarSlot2 {
+    OwningAutoRefCount_00993520<EA::UTFWinControls::IWinScrollbar> mScrollbar;
+    OwningAutoRefCount_00993520<EA::UTFWinControls::IScrollbarDrawable> mDrawable;
+    EA::UTFWinExtras::WinXHTML::tScrollbarEnabled mEnabled;
+    float mPreferredWidth;
+    float mPreferredHeight;
+};
+
 // @ 0x00993520
 void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tScrollbar which)
 {
     WinXHTMLRetail* state = RetailView(this);
-    XHTMLScrollbarSlot& slot = state->mScrollbars[which];
-
-    if (slot.mEnabled == kScrollbarNever) {
-        EA::UTFWinControls::IWinScrollbar* sb = slot.mScrollbar;
-        if (!sb)
+    XHTMLScrollbarSlot2* sb = &reinterpret_cast<XHTMLScrollbarSlot2*>(state->mScrollbars)[which];
+    if (sb->mEnabled == kScrollbarNever) {
+        if (sb->mScrollbar.mpObject == 0)
             return;
-        state->AsWindowIface()->ChildDelete(AsWindow(sb->AsIWindow()));
-        EA::UTFWinControls::IWinScrollbar* old = slot.mScrollbar;
-        if (!old)
-            return;
-        slot.mScrollbar = 0;
-        old->Release();
+        WindowIface& w = *state->AsWindowIface();
+        w.ChildDelete(static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow())));
+        sb->mScrollbar = 0;
         return;
     }
-
-    if (!slot.mScrollbar) {
-        EA::UTFWinControls::IWinScrollbar* sb =
-            new (AllocAligned(sizeof(RetailWinScrollbar), 8, "UTFWin/WinXHTML/Scrollbar", GetDefaultAllocator_009512c0())) RetailWinScrollbar();
-        EA::UTFWinControls::IWinScrollbar* old = slot.mScrollbar;
-        if (sb != old) {
-            if (sb)
-                sb->AddRef();
-            slot.mScrollbar = sb;
-            if (old)
-                old->Release();
-        }
-        AsWindow(slot.mScrollbar->AsIWindow())->SetFlag(0x200, true);
-        AsWindow(slot.mScrollbar->AsIWindow())->SetFlag(0x40, true);
-        slot.mScrollbar->SetOrientation(which == kScrollbarVertical ? 2 : 1);
-        state->AsWindowIface()->ChildAdd(AsWindow(slot.mScrollbar->AsIWindow()));
+    EA::UTFWinControls::IWinScrollbar* sbPtr = sb->mScrollbar.mpObject;
+    if (sbPtr == 0) {
+        void* mem = AllocAligned(sizeof(RetailWinScrollbar), 8, "UTFWin/WinXHTML/Scrollbar", GetDefaultAllocator_009512c0());
+        RetailWinScrollbar* r = mem ? new (mem) RetailWinScrollbar() : 0;
+        sb->mScrollbar = r;
+        static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow()))->SetFlag(0x200, true);
+        static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow()))->SetFlag(0x40, true);
+        if (which == kScrollbarVertical)
+            sb->mScrollbar->SetOrientation(2);
+        else
+            sb->mScrollbar->SetOrientation(1);
+        WindowIface& w2 = *state->AsWindowIface();
+        w2.ChildAdd(static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow())));
+        sbPtr = sb->mScrollbar.mpObject;
     }
-
-    if (slot.mScrollbar) {
-        if (!slot.mDrawable) {
-            EA::UTFWin::IDrawable* d =
-                new (AllocAligned(sizeof(RetailScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0())) RetailScrollbarDrawable();
-            slot.mScrollbar->SetDrawable(d);
+    if (sbPtr != 0) {
+        if (sb->mDrawable.mpObject != 0) {
+            _ReadWriteBarrier();
+            EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(
+                sb->mDrawable ? sb->mDrawable->AsInterface(ToIID(kIDrawableIID)) : 0);
+            sbPtr->SetDrawable(d);
         } else {
-            EA::UTFWin::IDrawable* d = slot.mDrawable ? static_cast<EA::UTFWin::IDrawable*>(slot.mDrawable->AsInterface(ToIID(kIDrawableIID))) : 0;
-            slot.mScrollbar->SetDrawable(d);
+            void* mem = AllocAligned(sizeof(RetailScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0());
+            EA::UTFWin::IDrawable* d = mem ? new (mem) RetailScrollbarDrawable() : 0;
+            sb->mScrollbar->SetDrawable(d);
         }
     }
-
     float sz = g_kScrollbarSize;
-    slot.mPreferredWidth = sz;
-    slot.mPreferredHeight = sz;
+    sb->mPreferredWidth = sz;
+    sb->mPreferredHeight = sz;
     UTFWinMsg msg;
     msg.mType = 0x16;
     msg.mArg0 = 0;
-    msg.mArg3Ptr = &slot.mPreferredWidth;
+    msg.mArg3Ptr = &sb->mPreferredWidth;
     if (state->AsWindowIface()->GetManager() != 0) {
-        WindowMgrIface* mgr = static_cast<WindowMgrIface*>(state->AsWindowIface()->GetManager());
-        mgr->SendMsg(AsWindow(slot.mScrollbar->AsIWindow()), AsWindow(slot.mScrollbar->AsIWindow()), &msg, 0);
+        EA::UTFWinControls::IWinScrollbar* s = sb->mScrollbar.mpObject;
+        static_cast<WindowMgrIface*>(state->AsWindowIface()->GetManager())->SendMsg(static_cast<WindowIface*>(static_cast<void*>(s->AsIWindow())), static_cast<WindowIface*>(static_cast<void*>(s->AsIWindow())), &msg, 0);
     }
 }
 
@@ -1132,7 +1140,7 @@ EA::UTFWinExtras::WinXHTML::WinXHTML()
     state->mLinkCursor = 0x1006;
     state->mbShowingTooltip = false;
 
-    state->mPage.SetBuiltInStyles(XHTML_Style_CreateDefaultStylesheet());
+    state->mPage.SetBuiltInStyles((EA::XHTML::Style::Stylesheet *)EA::XHTML::Style::CreateDefaultStylesheet());
     state->mPage.mpBuiltInStyles.get()->Release();
 
     AssignWinXHTMLRef(state->mScrollbars[1].mDrawable, static_cast<EA::UTFWinControls::IScrollbarDrawable*>(0));
@@ -1142,7 +1150,7 @@ EA::UTFWinExtras::WinXHTML::WinXHTML()
     AssignWinXHTMLRef(state->mScrollbars[0].mScrollbar, static_cast<EA::UTFWinControls::IWinScrollbar*>(0));
     state->mScrollbars[0].mEnabled = kScrollbarAsNeeded;
 
-    WindowIface* cw = new (AllocAligned(sizeof(RetailWindow), 4, "UTFWin/WinXHTML/ContentWindow", GetDefaultAllocator_009512c0())) RetailWindow();
+    WindowIface* cw = new (AllocAligned(sizeof(WindowLayout), 4, "UTFWin/WinXHTML/ContentWindow", GetDefaultAllocator_009512c0())) WindowLayout();
     AssignWinXHTMLRef(state->mContentWindow, cw);
 
     RetailFrameDrawable* fd = new (AllocAligned(sizeof(RetailFrameDrawable), 4, "UTFWin/WinXHTML/FrameDrawable", GetDefaultAllocator_009512c0())) RetailFrameDrawable();
@@ -1425,6 +1433,8 @@ bool EA::UTFWinExtras::WinXHTML::OnFocusChange(int context, EA::UTFWin::IWindow*
     return true;
 }
 
+static __forceinline const uint32_t& MinRef(const uint32_t& a, const uint32_t& b) { return a < b ? a : b; }
+static __forceinline const uint32_t& MaxRef(const uint32_t& a, const uint32_t& b) { return b < a ? a : b; }
 // @ 0x009948a0
 bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
 {
@@ -1444,7 +1454,7 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
     state->AsWindowIface()->SetCursor(targetCursor);
     state->mCursorPos = hit.mCharIndex;
 
-    if (hit.mpNode && static_cast<void*>(state->mPage.mpHoverNode) != static_cast<void*>(hit.mpNode)) {
+    if (hit.mpNode && static_cast<void*>(hit.mpNode) != static_cast<void*>(state->mPage.mpHoverNode)) {
         DomElement* elem = hit.mpNode->AsElement();
         if (elem) {
             const wchar_t* title = elem->GetAttrValue(gAttrTitle);
@@ -1473,9 +1483,9 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
             needsLayout = true;
         }
     } else {
-        uint32_t anchor = state->mAnchorPos;
-        uint32_t cursor = state->mCursorPos;
-        SetSelectionRange((anchor < cursor) ? anchor : cursor, (cursor < anchor) ? cursor : anchor);
+        const uint32_t first = MinRef(state->mAnchorPos, state->mCursorPos);
+        const uint32_t last = MaxRef(state->mAnchorPos, state->mCursorPos);
+        SetSelectionRange(first, last);
     }
 
     if (needsLayout) {
@@ -1598,7 +1608,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValText) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (AllocAligned(sizeof(RetailWinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) RetailWinTextEdit();
+                new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(textMargins, 4.0f);
             pEdit->SetBorders(textMargins);
@@ -1612,7 +1622,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow->SetFillColor(kFormFillColor);
         } else if (_wcsicmp(pType, gValPassword) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
-                new (AllocAligned(sizeof(RetailWinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) RetailWinTextEdit();
+                new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
             pWindow = AsWindow(pEdit->AsIWindow());
             SetRectAll(passwordMargins, 4.0f);
             pEdit->SetBorders(passwordMargins);
@@ -1673,7 +1683,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             pWindow = AsWindow(pButton->AsIWindow());
             pWindow->SetFill(new (AllocAligned(sizeof(RetailStdDrawable), 4, "UTFWin/WinXHTML/StdDrawable", GetDefaultAllocator_009512c0())) RetailStdDrawable());
         } else if (_wcsicmp(pType, gValHidden) == 0) {
-            pWindow = new (AllocAligned(sizeof(RetailWindow), 4, "UTFWin/WinXHTML/Window", GetDefaultAllocator_009512c0())) RetailWindow();
+            pWindow = new (AllocAligned(sizeof(WindowLayout), 4, "UTFWin/WinXHTML/Window", GetDefaultAllocator_009512c0())) WindowLayout();
             pWindow->SetFlag(kWinFlagVisible, false);
             if (pValue)
                 pWindow->SetText(pValue);
@@ -1744,7 +1754,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             if (view->mScrollbars[0].mDrawable)
                 pGrid->SetScrollBarDrawableHorizontal(view->mScrollbars[0].mDrawable);
         } else {
-            pCombo = new (AllocAligned(sizeof(RetailWinComboBox), 4, "WinXHTML/ComboBox", GetDefaultAllocator_009512c0())) RetailWinComboBox();
+            pCombo = new (AllocAligned(sizeof(WinComboBox), 4, "WinXHTML/ComboBox", GetDefaultAllocator_009512c0())) WinComboBox();
             pWindow = pCombo->AsIWindow();
             pWindow->SetFill(view->mFormCtrlDrawable[4]);
             if (view->mScrollbars[1].mDrawable)
@@ -1786,7 +1796,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         const wchar_t* pReadonly = pFormControl->GetAttrValue(gAttrReadonly);
         EA::UTFWinControls::IWinTextEdit* pEdit =
-            new (AllocAligned(sizeof(RetailWinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) RetailWinTextEdit();
+            new (AllocAligned(sizeof(WinTextEditObj), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) WinTextEditObj();
         WindowIface* pWindow = AsWindow(pEdit->AsIWindow());
         SetRectAll(textareaMargins, 4.0f);
         pEdit->SetBorders(textareaMargins);

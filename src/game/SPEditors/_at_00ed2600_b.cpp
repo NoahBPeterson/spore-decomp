@@ -1,5 +1,5 @@
 // Functions near 0x00ed2600 whose own source file is not known yet.
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 
 #include "types.h"
 
@@ -39,7 +39,7 @@ struct BigElem {
 
 void __stdcall FUN_00ed2970(int* a, int* b);                              // 0x00ed2970
 int   FUN_00ed34a0(int a, int b, int c);                                  // 0x00ed34a0
-inline void* SpNew(size_t n) { return operator_new((unsigned)n, "Simulator", 0, 0, (const char*)&g_13ebb38, 0xd1); }
+inline void* SpNew(size_t n) { return operator_new((unsigned)n, "Simulator", 0, 0, (const char*)&kEastlAllocFile, 0xd1); }
 void  FUN_00ed3570(BigElem* first, BigElem* last, BigElem* dst);           // 0x00ed3570
 
 inline void Pal::f_ed3120(int, int) {}
@@ -88,7 +88,7 @@ int* __cdecl FUN_00ed29b0(int* a, int* b, int* key);
 
 int __cdecl FUN_00ed34a0(int a, int b, int c);
 
-struct Inner { void copy(Inner* src); };
+struct ElemB { ElemB *CopyCtor(ElemB *src); };
 
 int* __cdecl FUN_00ed3570(int* first, int* last, int* dst);
 int* __cdecl FUN_00ed3570(int* first, int* last, int* dst)
@@ -97,7 +97,7 @@ int* __cdecl FUN_00ed3570(int* first, int* last, int* dst)
         last = (int*)((char*)last - 0x27e8);
         dst  = (int*)((char*)dst  - 0x27e8);
         *dst = *last;
-        ((Inner*)((char*)dst + 8))->copy((Inner*)((char*)last + 8));
+        ((ElemB*)((char*)dst + 8))->CopyCtor((ElemB*)((char*)last + 8));
     }
     return dst;
 }

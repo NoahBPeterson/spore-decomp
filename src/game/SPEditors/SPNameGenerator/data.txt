@@ -1,0 +1,1 @@
+015f0a1c g_EmptyWStrObj

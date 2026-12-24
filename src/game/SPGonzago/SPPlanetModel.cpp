@@ -1448,7 +1448,7 @@ struct cPlanetModel_s00b7_ea80 {
     void* mpISphere;     // +0x24
     float f28;           // +0x28
     char  pad1[0x94 - 0x2c];
-    int   f94;           // +0x94
+    const char* f94;     // +0x94 one byte for each texel of the six 64x64 cube faces
     char  pad2[0xec - 0x98];
     int   fec;           // +0xec
 
@@ -2131,34 +2131,37 @@ template vector_s0047_2b80<Pod12, 4>& vector_s0047_2b80<Pod12, 4>::operator=(con
 template void vector_s0047_2b80<Pod12, 4>::reserve(uint32_t)
 ;
 
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00b7ea80 { int x, y, face; };
+static __forceinline CubeTexel_00b7ea80 DirectionToCubeTexel_00b7ea80(const Vec3& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00b7ea80 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
 // @ 0x00b7ea80
-#pragma optimize("s", on)
 int cPlanetModel_s00b7_ea80::FUN_ea80(const Vec3* v)
 {
-    float x = v->x, ax = fabsf(x);
-    float y = v->y, ay = fabsf(y);
-    float z = v->z, az = fabsf(z);
-    int i7, i8, i9;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            i7 = (int)((y / x + 1.0f) * 32.0f);
-            i8 = (int)((z / ax + 1.0f) * 32.0f);
-            i9 = (x < 0.0f) ? 3 : 2;
-        } else {
-            i7 = (int)((z / y + 1.0f) * 32.0f);
-            i8 = (int)((x / ay + 1.0f) * 32.0f);
-            i9 = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        i7 = (int)((x / z + 1.0f) * 32.0f);
-        i8 = (int)((y / az + 1.0f) * 32.0f);
-        i9 = (z < 0.0f) ? 1 : 0;
-    }
-    if (i7 == 0x40) i7 = 0x3f;
-    if (i8 == 0x40) i8 = 0x3f;
-    return (int)*(char*)((i9 * 0x40 + i8) * 0x40 + f94 + i7);
+    const CubeTexel_00b7ea80 texel = DirectionToCubeTexel_00b7ea80(*v, 64, 32.0f);
+    return f94[(texel.face * 64 + texel.y) * 64 + texel.x];
 }
-#pragma optimize("t", on)
 
 // @ 0x00b7ecc0
 float cPlanetModel_s00b7_ea80::FUN_ecc0(const Vec3* v)
@@ -5256,32 +5259,37 @@ struct cPlanetModel_s00b7e840 {
   uint32_t* mContinentMap;   // +0x4c
   uint32_t __thiscall GetAverageRadius(float* p);
 };
+struct Direction_00b7e840 { float x, y, z; };
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00b7e840 { int x, y, face; };
+static __forceinline CubeTexel_00b7e840 DirectionToCubeTexel(const Direction_00b7e840& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00b7e840 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
 // @ 0x00b7e840
 uint32_t __thiscall cPlanetModel_s00b7e840::GetAverageRadius(float* p)
 {
-  float f1 = p[0], f2 = p[1], f3 = p[2];
-  float a1 = f1 < 0 ? -f1 : f1;
-  float a2 = f2 < 0 ? -f2 : f2;
-  float a3 = f3 < 0 ? -f3 : f3;
-  int i7, i8, i9;
-  if (a3 < a1 || a3 < a2) {
-    if (a2 < a1) {
-      i7 = (int)((f2 / f1 + 1.0f) * 64.0f);
-      i8 = (int)((f3 / a1 + 1.0f) * 64.0f);
-      i9 = (f1 < 0.0f) ? 3 : 2;
-    } else {
-      i7 = (int)((f3 / f2 + 1.0f) * 64.0f);
-      i8 = (int)((f1 / a2 + 1.0f) * 64.0f);
-      i9 = (f2 < 0.0f) ? 5 : 4;
-    }
-  } else {
-    i7 = (int)((f1 / f3 + 1.0f) * 64.0f);
-    i8 = (int)((f2 / a3 + 1.0f) * 64.0f);
-    i9 = (f3 < 0.0f) ? 1 : 0;
-  }
-  if (i7 == 0x80) i7 = 0x7f;
-  if (i8 == 0x80) i8 = 0x7f;
-  return mContinentMap[((i9 * 0x80 + i8) * 0x80 + i7)];
+  const CubeTexel_00b7e840 texel = DirectionToCubeTexel(*(const Direction_00b7e840*)p, 128, 64.0f);
+  return mContinentMap[(texel.face * 128 + texel.y) * 128 + texel.x];
 }
 
 // ===================== migrated from match/slices/s00b7ea80/s00b7ea80.cpp =====================

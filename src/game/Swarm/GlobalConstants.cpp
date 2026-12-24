@@ -1,5 +1,7 @@
 // Constants the files of this directory share, with the values the game starts with.
 
+#include "cSPVector3.h"
+
 extern const float g_13eb8b0 = -0.0f;  // 0x013eb8b0
 extern const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
 extern const char kEaAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
@@ -51,3 +53,7 @@ extern "C" { unsigned int kMatrix3Identity_1678328[128]; }  // 0x01678328
 extern "C" { unsigned int gRenderFns[32]; }  // 0x016781b0
 extern "C" unsigned int kCubeFaceAxisTable[3] = { 0x20100u, 0x201u, 0x10002u };  // 0x014582d4
 extern "C" { unsigned int gEffectTypes[1]; }  // 0x01675eb8
+extern const float kNegEps5_s00a7c630 = -1e-5f;  // 0x01457c8c
+extern const float kNegPoint8_s00a7c630 = -0.8f;  // 0x01457c90
+namespace EA { namespace Swarm { extern const float kPolarHalfPi = 1.5707964f; } }  // 0x01554b58
+extern const cSPVector3 kVector3Zero(0.0f, 0.0f, 0.0f);  // 0x01676c5c

@@ -3,25 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "AVIUtils.h"
 
 // ---- items of slice s00fc7430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef bool (__cdecl* AviChunkCb)(unsigned* p, unsigned ctx);
-namespace rw {
-namespace movie {
-// The RIFF four-character codes and the two-character chunk-type codes of an AVI file.
-class AVIUtils {
-public:
-    static const unsigned FCC_RIFF;                          // 0x015b179c
-    static const unsigned FCC_LIST;                          // 0x015b17a4
-    static const unsigned FCC_movi;                          // 0x015b17c0
-    static const unsigned FCC_idx1;                          // 0x015b17d8
-    static const unsigned short TCC_chunkTypeDIBbits;        // 0x015b17dc
-    static const unsigned short TCC_chunkTypeDIBcompressed;  // 0x015b17e0
-    static const unsigned short TCC_chunkTypePaletteChange;  // 0x015b17e4
-    static const unsigned short TCC_chunkTypeWaveBytes;      // 0x015b17e8
-};
-}
-}
 using rw::movie::AVIUtils;
 // A RIFF chunk header: its four-character code and its data size.
 struct AviChunkHeader {

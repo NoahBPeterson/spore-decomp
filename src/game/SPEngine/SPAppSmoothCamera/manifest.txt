@@ -17,4 +17,9 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ZoomInterpolationParamsFromDistanceAlongCurve@cSmoothCameraController@@UBEXPAI0PAMM@Z  007dc510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleRequest@cSmoothCameraController@@UAE_NI@Z  007dc340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ConstrainDistanceAlongCurve@cSmoothCameraController@@UBEMM@Z  007dc5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?UpdateSubjectMotion@cSmoothCameraController@@UAEXI@Z  007dc260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  __unwindfunclet$?Reset@cSmoothCameraController@@UAEXXZ$0  012161c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetPitchAngles@cSmoothCameraController@@UAEXABUFloatVec@@0@Z  007df230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetCurrentZoomLevel@cSmoothCameraController@@UAEXH@Z  007dbfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Zoom@cSmoothCameraController@@UBEMXZ  007dc1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnUpdateTargetSet@cSmoothCameraController@@UAEXXZ  007dca30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

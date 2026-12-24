@@ -277,9 +277,6 @@ struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
 struct CE_s00d0_fcc0 {  // defined in SPGonzago/SPCommunityEditor.cpp
     void Deactivate(int, bool);  // 0x00d100b0
 };
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void clear_events();  // 0x00dd6d70
-};
 struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
     void Activate(char, void const*, char);  // 0x00e3e350
 };
@@ -332,9 +329,7 @@ struct cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp
 struct cSPUISpace_s0106_a0a0 {  // defined in SPGonzago/SPUISpace.cpp
     void FUN_0106ab20(int);  // 0x0106ab20
 };
-struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void f();  // 0x0083c750
-};
+#include "EA/ArgScript/cCommandBase.h"
 struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
     void Free(cDescNode*);  // 0x00e4b990
 };
@@ -1162,7 +1157,14 @@ float* FUN_0041ea70();                                         // 0x0041ea70  pr
 uint8_t* FUN_0041e920();                                       // 0x0041e920  property bool accessor
 void* FUN_01021230();                                          // 0x01021230  GetNounManager
 void  FUN_01022510(void* vec);                                 // 0x01022510  sort(vector)
-extern "C" void  FUN_00bdaa40(void** cursorRef, void* first, void* last, void* init, void* extra) throw(...);  // 0x00bdaa40
+// eastl's uninitialised copy of counted planet references: the result comes back through a hidden pointer
+struct PlanetRefIterator {
+    uint32_t* mpCurrent;
+    PlanetRefIterator() {}
+    PlanetRefIterator(uint32_t* p) : mpCurrent(p) {}
+};
+struct CopyTag { CopyTag() {} };
+extern "C" PlanetRefIterator FUN_00bdaa40(PlanetRefIterator first, PlanetRefIterator last, PlanetRefIterator dest, CopyTag tag) throw(...);  // 0x00bdaa40
 void* FUN_010219b0(void* a, void* b);                          // 0x010219b0
 void* __stdcall FUN_01046fc0(int a);                           // 0x01046fc0
 void* FUN_01046fc0();                                          // 0x01046fc0 (no-arg cdecl lazy-singleton getter)
@@ -5573,52 +5575,53 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
     }
 }
 
+// eastl::vector<AutoRefCount<cPlanet>>, as far as FUN_00fdd200 needs it
+struct PlanetRefVector_00fdd200 {
+    uint32_t* mpBegin;                                         // +0x00
+    uint32_t* mpEnd;                                           // +0x04
+    uint32_t* mpCapacity;                                      // +0x08
+    uint32_t  mAllocator[2];                                   // +0x0c
+    int size() const { return (int)(mpEnd - mpBegin); }
+    PlanetRefVector_00fdd200(const PlanetRefVector_00fdd200& other)
+    {
+        ((cSelf_s00fd_cd40*)this)->FUN_00b93c60(other.size(), (void*)&other.mAllocator[0]);
+        const PlanetRefIterator last = FUN_00bdaa40(PlanetRefIterator(other.mpBegin), PlanetRefIterator(other.mpEnd), PlanetRefIterator(mpBegin), CopyTag());
+        mpEnd = last.mpCurrent;
+    }
+    ~PlanetRefVector_00fdd200() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+
 // @ 0x00fdd200
 void* FUN_00fdd200()
 {
-    void* mgr = FUN_01021230();
-    if (mgr == 0)
+    void* star = FUN_01021230();
+    if (star == 0)
         return 0;
 
-    cContainer* cont = (cContainer*)((cSelf_s00fd_cd40*)mgr)->FUN_00c8b770();
-
-    cPtrVector local;
-    ((cSelf_s00fd_cd40*)&local)->FUN_00b93c60((int)(cont->mEnd - cont->mBegin), (void*)&cont->mExtra);
-
-    void* cursor;   // pre-call value is dead; retail passes the untouched slot as arg5
-    FUN_00bdaa40((void**)&cursor, cont->mBegin, cont->mEnd, local.begin, cursor);
-    local.end = (uint32_t*)cursor;
-
-    if (local.begin != local.end)
-        FUN_01022510(&local);
-
-    void* best = 0;
-    uint32_t* it = local.begin;
-    uint32_t* endp = local.end;
-    while (it != endp) {
-        void* e = (void*)*it;
-        if (((SimPlanet*)e)->GetPlanetType() != 0) {
-            if (!((cNoun_s00b8_d970*)((cCandidate*)e)->p13c)->FUN_00b8d970()) {
-                if (((cSelf_s00fd_cd40*)e)->FUN_00c70e00() == 5 ||
-                    ((cSelf_s00fd_cd40*)e)->FUN_00c70e00() == 4 ||
-                    ((cSelf_s00fd_cd40*)e)->FUN_00c70e00() == 2) {
-                    best = e;
-                    break;
-                }
-                if (best == 0 || ((cSelf_s00fd_cd40*)e)->FUN_00c70fb0() > ((cSelf_s00fd_cd40*)best)->FUN_00c70fb0())
-                    best = e;
+    cCandidate* best = 0;
+    cCandidate* chosen = 0;
+    PlanetRefVector_00fdd200 planets(*(const PlanetRefVector_00fdd200*)&((cContainer*)((cSelf_s00fd_cd40*)star)->FUN_00c8b770())->mBegin);
+    if (planets.mpBegin != planets.mpEnd) {
+        FUN_01022510(&planets);
+        for (uint32_t* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+            cCandidate* planet = (cCandidate*)*it;
+            if (((SimPlanet*)planet)->GetPlanetType() != 0 && !((cNoun_s00b8_d970*)planet->p13c)->FUN_00b8d970()) {
+                if (((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 5 || ((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 4 ||
+                    ((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 2)
+                    {
+                        chosen = planet;
+                        break;
+                    }
+                if (best == 0 || ((cSelf_s00fd_cd40*)planet)->FUN_00c70fb0() > ((cSelf_s00fd_cd40*)best)->FUN_00c70fb0())
+                    best = planet;
             }
         }
-        ++it;
     }
-
-    if (best == 0) {
-        ((ObjVec_s00ad_92d0*)&local)->Destroy();
+    if (chosen == 0)
+        chosen = best;
+    if (chosen == 0)
         return 0;
-    }
-    void* r = ((cCandidate*)best)->p13c;
-    ((ObjVec_s00ad_92d0*)&local)->Destroy();
-    return r;
+    return chosen->p13c;
 }
 
 // @ 0x00fdd320
@@ -7862,7 +7865,7 @@ void __stdcall cAppModeSpace_LoadStateMachine(int mode)
     }
 
     GameInputManager()->InstallStateMachine(&f[0x1c / 4], 0, 0);
-    ((S_0083c750*)&f[0x14 / 4])->f();
+    ((EA::ArgScript::cCommandBase*)&f[0x14 / 4])->EA::ArgScript::cCommandBase::~cCommandBase();
     ((cDescTree*)&f[0x44 / 4])->Free((cDescNode*)(f[0x50 / 4]));
     ((BuilderCleanup*)&f[0x28 / 4])->Destroy(f[0x34 / 4]);
 }
@@ -7959,7 +7962,7 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
         SP::sAppProperties_s00fe_2ab0->SetBoolProperty(0x28, true);
         ((SP::cAppModeSpace_s00fd_ade0*)space)->FUN_00fdb9a0();
         if (oldMode == kModeCiv || oldMode == kModeUnknown)
-            ((cSPUIEventLog_s00dd_6a70*)SP::EventLog_s00fe_2ab0())->clear_events();
+            ((::SP::cSPUIEventLog*)SP::EventLog_s00fe_2ab0())->clear_events();
         space->SetDefaultPickPriority();
         space->mbFlag131 = SP::IsWorldLayoutFlagSet(2);
     }

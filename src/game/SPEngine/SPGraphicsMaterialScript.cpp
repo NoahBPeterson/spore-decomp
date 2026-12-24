@@ -7,13 +7,13 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/cPropertyList.h"
+extern "C" char const kEastlAllocFile[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char kEastlAllocFile;                 // 0x013ebb38
 
 // ---- items of slice s010409b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -23,7 +23,6 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
-extern "C" char kEastlAllocFile;                 // 0x013ebb38
 namespace SP {
 struct cTuningEntry {
   int mn00, mn04, mn08, mn0c, mn10;     // +0x00  zeroed
@@ -55,9 +54,9 @@ class cTuningEntryVector {
   cTuningEntry* mpEnd;     // +0x04
   cTuningEntry* mpCap;     // +0x08
 
-  cTuningEntry* EraseRange(cTuningEntry* pFirst, cTuningEntry* pLast);   // 0x01041220
+  __declspec(noinline) cTuningEntry* EraseRange(cTuningEntry* pFirst, cTuningEntry* pLast);   // 0x01041220
   void Insert(cTuningEntry* pPos, const cTuningEntry& value);           // 0x01041280
-  void PushDefault();                                                  // 0x010413b0
+  __declspec(noinline) void PushDefault();                             // 0x010413b0
 
   ~cTuningEntryVector() { FreeBuffer(); }
   void FreeBuffer() {
@@ -145,7 +144,7 @@ void cTuningEntryVector::Insert(cTuningEntry* pPos, const cTuningEntry& value)
   int nNewCap = (nCount != 0) ? (nCount * 2) : 1;
   cTuningEntry* pNew = (nNewCap != 0)
                            ? (cTuningEntry*)operator new[](nNewCap * (int)sizeof(cTuningEntry),
-                                                          "Simulator", 0, 0, &kEastlAllocFile, 0xd1)
+                                                          "Simulator", 0, 0, &(*(char*)kEastlAllocFile), 0xd1)
                            : 0;
   cTuningEntry* oldBegin = mpBegin;
   cTuningEntry* pNewEnd = CopyEntries(oldBegin, pPos, pNew);
@@ -190,7 +189,6 @@ void cTuningEntrySet::Release()
 }  // namespace SP
 
 // ---- items of slice s010414c0 begin ----------------------------------
-void operator_delete__(void* p);   // 0x00f47380
 
 struct RefCounted_s010414c0 {
     virtual int AddRef();
@@ -238,7 +236,7 @@ struct UIntVector_s010414c0 {
     UIntVector_s010414c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~UIntVector_s010414c0() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -279,9 +277,12 @@ struct ShaderInfoVector_s010414c0 {
     ShaderDataInfo_s010414c0* mpBegin;
     ShaderDataInfo_s010414c0* mpEnd;
     ShaderDataInfo_s010414c0* mpCapacity;
-    ShaderDataInfo_s010414c0* erase(ShaderDataInfo_s010414c0* first, ShaderDataInfo_s010414c0* last);   // 0x01041220
+    ShaderDataInfo_s010414c0* erase(ShaderDataInfo_s010414c0* first, ShaderDataInfo_s010414c0* last) {   // 0x01041220
+        return reinterpret_cast<ShaderDataInfo_s010414c0*>(reinterpret_cast<SP::cTuningEntryVector*>(this)->EraseRange(
+            reinterpret_cast<SP::cTuningEntry*>(first), reinterpret_cast<SP::cTuningEntry*>(last)));
+    }
     void reserve(uint32_t n);                                             // 0x01041170
-    void push_back();                                                     // 0x010413b0
+    void push_back() { reinterpret_cast<SP::cTuningEntryVector*>(this)->PushDefault(); }   // 0x010413b0
     void clear() { erase(mpBegin, mpEnd); }
 };
 

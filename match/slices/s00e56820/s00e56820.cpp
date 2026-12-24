@@ -197,24 +197,25 @@ bool FUN_00e56ae0(char* p, float dt) {
 }
 
 // @ 0x00e56b50
-float FUN_00e56b50(char* p, unsigned flags, float x) {
+// Same-TU static in the original: the float comes back in XMM0.
+__declspec(noinline) static float FUN_00e56b50(char* p, unsigned flags, float x) {
   Ref t; t.Init();
   char* o = FUN_00e4ce40(&t);
+  float r;
   if (flags & 2) {
-    float r = FUN_00e837c0(0x38ec9850, *(float*)(p + 0x154)) * *(float*)(o + 0xb0);
-    t.Release();
-    return r;
+    float size = *(float*)(p + 0x154);
+    r = FUN_00e837c0(0x38ec9850, size) * *(float*)(o + 0xb0);
   }
-  if ((flags & 9) == 0) {
-    float r = *(float*)(o + 0xb4);
-    t.Release();
-    return r;
-  }
-  float r = FUN_00e513d0(*(float*)(o + 0xa0), *(float*)(o + 0xa4), x,
-                         *(float*)(o + 0xa8), *(float*)(o + 0xac));
+  else if ((flags & 9) == 0)
+    r = *(float*)(o + 0xb4);
+  else
+    r = FUN_00e513d0(*(float*)(o + 0xa0), *(float*)(o + 0xa4), x,
+                     *(float*)(o + 0xa8), *(float*)(o + 0xac));
   t.Release();
   return r;
 }
+// same-TU stand-in caller: keeps FUN_00e56b50 a static (codegen.md 6.3)
+float FUN_00e56b50_caller(char* p, unsigned flags, float x) { return FUN_00e56b50(p, flags, x); }
 
 // @ 0x00e56c30
 void FUN_00e56c30(float tile, float* in, int* outA, int* outB) {
@@ -309,46 +310,67 @@ bool FUN_00e56f20(int idx) {
   return true;
 }
 
+struct Vec3_s00e5_6f80 {
+    float x, y, z;
+    Vec3_s00e5_6f80() {}
+    Vec3_s00e5_6f80(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00e5_6f80 operator-() const { return Vec3_s00e5_6f80(-x, -y, -z); }
+};
+static inline Vec3_s00e5_6f80 Normalize_s00e5_6f80(const Vec3_s00e5_6f80& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.z * v.z + v.y * v.y + v.x * v.x + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    return Vec3_s00e5_6f80(scaled[0], scaled[1], scaled[2]);
+}
+struct Quaternion_s00e5_6f80 {
+    float x, y, z, w;
+    Quaternion_s00e5_6f80() {}
+};
+struct Cell_s00e5_6f80 {
+    int m00;
+    bool mIsArrived;                                            // +0x04
+    Vec3_s00e5_6f80 mTarget;                                                 // +0x08
+    Quaternion_s00e5_6f80 mOrientation;                                 // +0x14
+    char pad24[0x4c - 0x24];
+    Vec3_s00e5_6f80 mPosition;                                               // +0x4c
+    char pad58[0x170 - 0x58];
+    int mTargetCell;                                            // +0x170
+    int mIsTurning;                                             // +0x174
+};
+Quaternion_s00e5_6f80 __cdecl MakeOrientation_s00e5_6f80(const Vec3_s00e5_6f80& direction, const Vec3_s00e5_6f80& up);        // 0x0069b600
+Quaternion_s00e5_6f80* __cdecl MakeOrientationTo_s00e5_6f80(Quaternion_s00e5_6f80* pResult, const Vec3_s00e5_6f80& direction, const Vec3_s00e5_6f80& up);        // 0x0069b600
+extern const Vec3_s00e5_6f80 kUp_s00e5_6f80;                                         // 0x015a7c40
+static inline Vec3_s00e5_6f80 Direction_s00e5_6f80(const Vec3_s00e5_6f80& a, const Vec3_s00e5_6f80& b)
+{
+    Vec3_s00e5_6f80 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static inline float LengthSquared_s00e5_6f80(const Vec3_s00e5_6f80& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x00e56f80
-void FUN_00e56f80(char* p, float* to) {
-  char* e = (char*)CellsPool().GetValid(*(int*)(p + 0x170));
-  float n[3];   // facing vector handed to QuaternionFromFacingAndUp (must be contiguous)
-  if (!e) {
-    n[0] = to[0] - *(float*)(p + 0x4c);
-    n[1] = to[1] - *(float*)(p + 0x50);
-    n[2] = to[2] - *(float*)(p + 0x54);
-    float inv = 1.0f / SqrtF((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-08f);
-    n[0] = inv * n[0];
-    n[1] = n[1] * inv;
-    n[2] = n[2] * inv;
-  } else {
-    n[0] = *(float*)(e + 0x4c) - *(float*)(p + 0x4c);
-    n[1] = *(float*)(e + 0x50) - *(float*)(p + 0x50);
-    n[2] = *(float*)(e + 0x54) - *(float*)(p + 0x54);
-    float inv = 1.0f / SqrtF((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-08f);
-    n[0] = inv * n[0];
-    n[1] = n[1] * inv;
-    n[2] = n[2] * inv;
-  }
-  if (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] < 1.5258789e-05f) {
-    *(char*)(p + 4) = 1;
-    return;
-  }
-  if (*(int*)(p + 0x174) == 0) {
-    float neg[3];
-    neg[0] = -n[0];
-    neg[1] = -n[1];
-    neg[2] = -n[2];
-    float* q = (float*)QuaternionFromFacingAndUp(n, neg, gUp_15a7c40);
-    *(int*)(p + 0x14) = ((int*)q)[0];
-    *(int*)(p + 0x18) = ((int*)q)[1];
-    *(int*)(p + 0x1c) = ((int*)q)[2];
-    *(int*)(p + 0x20) = ((int*)q)[3];
-  }
-  *(float*)(p + 8) = to[0];
-  *(float*)(p + 0x0c) = to[1];
-  *(float*)(p + 0x10) = to[2];
-  *(char*)(p + 4) = 0;
+void __cdecl FaceTarget_s00e5_6f80(Cell_s00e5_6f80* pCell, const Vec3_s00e5_6f80& target)
+{
+    const int id = pCell->mTargetCell;
+    const Cell_s00e5_6f80* pTarget = (const Cell_s00e5_6f80*)CellsPool().GetValid(id);
+    Vec3_s00e5_6f80 direction;
+    if (pTarget)
+        direction = Normalize_s00e5_6f80(Direction_s00e5_6f80(pTarget->mPosition, pCell->mPosition));
+    else
+        direction = Normalize_s00e5_6f80(Direction_s00e5_6f80(target, pCell->mPosition));
+    if (LengthSquared_s00e5_6f80(direction) < 1.52587890625e-05f) {
+        pCell->mIsArrived = true;
+        return;
+    }
+    if (pCell->mIsTurning == 0) {
+        pCell->mOrientation = MakeOrientation_s00e5_6f80(-direction, kUp_s00e5_6f80);
+    }
+    pCell->mTarget = target;
+    pCell->mIsArrived = false;
 }
 
 // same-TU copy of 0x00e4f9d0 (defined in s00e4f860); the static copy gives the native xmm0 return

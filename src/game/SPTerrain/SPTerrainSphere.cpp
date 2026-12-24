@@ -493,7 +493,7 @@ struct Rec20Vector {
     Rec20* end;                                 // +0x04
     Rec20* cap;                                 // +0x08
     uint32_t mPad0C;                            // +0x0c
-    Rec20 mInline;                              // +0x10
+    Rec20* mpPoolBegin;                         // +0x10
     void insert(Rec20* pos, unsigned count, Rec20* value);
 };
 struct SortRec16 {
@@ -2260,10 +2260,14 @@ struct IPropListC {
 };
 struct vtbl_GmeRefCount { int f; };
 extern vtbl_GmeRefCount vtbl_GmeRefCount0;    // 0x013ef094
+struct DecalSphere_s00f9_abc0;
 struct cTerrainSphere141 {
-    uint8_t  pad0[0x2c];
+    uint32_t mDecalId;              // +0x00 (layer << 24 | index)
+    uint8_t  pad04[0x2c - 4];
     cPlanetData2* mpPlanet;         // +0x2c
-    uint8_t  pad30[0x2f4 - 0x30];
+    uint8_t  pad30[0x1d0 - 0x30];
+    DecalSphere_s00f9_abc0* mpDecalSphere;   // +0x1d0
+    uint8_t  pad1d4[0x2f4 - 0x1d4];
     uint8_t* mpArr2f4;              // +0x2f4
     uint8_t* mpArr2f8;              // +0x2f8
     uint8_t  pad2fc[0x308 - 0x2fc];
@@ -2364,7 +2368,6 @@ void   __cdecl FUN_006b4b60(void* a, void* b, int c, int d); // 0x006b4b60
 void*  __cdecl SP_GetSaveArea(uint32_t id);                // 0x006b1f90
 void   __cdecl FUN_00f97750(void* self);                  // 0x00f97750
 void   __cdecl FUN_00f96c60();                            // 0x00f96c60
-void   __stdcall FUN_00f986f0(int i);                     // 0x00f986f0
 void   __cdecl rw_D3D9Sync();                             // 0x011f21a0
 void   __cdecl FUN_006ddd80(int a, void* b, uint32_t c, void* d); // 0x006ddd80
 void*  __cdecl FUN_0067dda0();                             // 0x0067dda0 (RTT manager)
@@ -2515,7 +2518,10 @@ struct cTS142 {
     uint8_t* mp20c;                 // +0x20c
     uint8_t  pad210[0x30c - 0x210];
     float    mMat30c[11];           // +0x30c .. +0x338
-    uint8_t  pad338[0x4f8 - 0x338];
+    uint8_t  pad338[0x434 - 0x338];
+    Rect     mFaceBox[6];           // +0x434: dirty region per cube face
+    Rect     mFaceBounds[6];        // +0x494: accumulated region per face
+    uint8_t  pad4f4[0x4f8 - 0x4f4];
     uint8_t  mShader4f8[0x1d0];     // +0x4f8
     uint8_t  pad6c8[0x814 - 0x6c8];
     int      mF814;                 // +0x814
@@ -2531,6 +2537,7 @@ struct cTS142 {
     void FUN_00f9b7f0();
     void FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6);
     void FUN_00f9ba40(void* mtx);
+    void FUN_00f986f0(int face);    // 0x00f986f0
     void FUN_00f9bb50();
     void FUN_00f9bc40(uint32_t a, uint32_t b);
     void FUN_00f9bd00(void* p2, uint32_t a, uint32_t b);
@@ -3590,6 +3597,19 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t  mPad[2];                  // +0xc
     void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
     void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
+    uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+    uint32_t& back() { return *(mEnd - 1); }
+    void pop_back() { --mEnd; }
+    void push_back(const uint32_t& value)
+    {
+        if (mEnd < mCapacity) {
+            uint32_t* slot = mEnd++;
+            if (slot)
+                *slot = value;
+        } else
+            AppendKey4(mEnd, value);
+    }
 };
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
@@ -4299,7 +4319,8 @@ struct Blob110 {
     Tail50 mTail;                             // +0xc0 .. +0x110
     Blob110(const Blob110& o);
     Blob110& operator=(const Blob110& o);
-    void AssignRange(const Elem20* first, const Elem20* last, const Blob110* src);   // 0x00fa26e0
+    struct Tag { Tag() {} };                          // eastl's empty tag argument
+    void AssignRange(const Elem20* first, const Elem20* last, Tag tag);              // 0x00fa26e0
     void AssignFrom(const Blob110& o);                                               // 0x00fa90e0
 };
 struct cITerrainSphere {
@@ -6716,7 +6737,7 @@ namespace s00f9ee90 {
 
 struct LockInfo { void* data; int rest[6]; };
 struct Surface {
-    bool Lock(int flags, int zero, LockInfo* out);   // 0x011ef750 ret 0xc
+    int  Lock(int flags, int zero, LockInfo* out);   // 0x011ef750 ret 0xc
     void Unlock(LockInfo* out);                      // 0x011ef880 ret 4
 };
 struct SrcImage { char pad0[8]; int width; char pad1[4]; char* data; };
@@ -6879,53 +6900,49 @@ void __fastcall FUN_00f9f1a0_moved(void* self_)
 }
 
 // @ 0x00f9f360
-bool __cdecl FUN_00f9f360(s00f9ee90::Surface* a1, const s00f9ee90::SrcImage* p2, int p3, const float* p4)
+bool __cdecl FUN_00f9f360(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
+    bool bCopied = false;
     s00f9ee90::LockInfo lock;
-    if (!a1->Lock(2, 0, &lock)) return false;
-    int w = p2->width; float fw = (float)w;
-    int left = SseFloorToInt(p4[0] * fw), right = SseFloorToInt(p4[2] * fw);
-    int top = SseFloorToInt(p4[1] * fw), bottom = SseFloorToInt(p4[3] * fw);
-    int* srcBase = (int*)p2->data + w * w * p3;
-    int* dstBase = (int*)lock.data;
-    if (top < bottom) {
-        int* dst = dstBase + top * w + left;
-        int rows = bottom - top;
-        do {
-            if (left < right) {
-                int* d = dst; int* s = srcBase; int n = right - left;
-                do { *d++ = *s++; } while (--n != 0);
-            }
-            dst += w; --rows;
-        } while (rows != 0);
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        int* pTarget = (int*)lock.data;
+        const int* pSource = (const int*)pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
     }
-    a1->Unlock(&lock);
-    return true;
+    return bCopied;
 }
 
 // @ 0x00f9f4c0
-bool __cdecl FUN_00f9f4c0(s00f9ee90::Surface* a1, const s00f9ee90::SrcImage* p2, int p3, const float* p4)
+bool __cdecl FUN_00f9f4c0(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
+    bool bCopied = false;
     s00f9ee90::LockInfo lock;
-    if (!a1->Lock(2, 0, &lock)) return false;
-    int w = p2->width; float fw = (float)w;
-    int left = SseFloorToInt(p4[0] * fw), right = SseFloorToInt(p4[2] * fw);
-    int top = SseFloorToInt(p4[1] * fw), bottom = SseFloorToInt(p4[3] * fw);
-    char* srcBase = p2->data + w * w * p3;
-    char* dstBase = (char*)lock.data;
-    if (top < bottom) {
-        char* dst = dstBase + top * w + left;
-        int rows = bottom - top;
-        do {
-            if (left < right) {
-                char* d = dst; char* s = srcBase; int n = right - left;
-                do { *d++ = *s++; } while (--n != 0);
-            }
-            dst += w; --rows;
-        } while (rows != 0);
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        char* pTarget = (char*)lock.data;
+        const char* pSource = pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
     }
-    a1->Unlock(&lock);
-    return true;
+    return bCopied;
 }
 
 // @ 0x00f9f7b0
@@ -7382,46 +7399,32 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
     viewer->Reset();
 }
 
+struct DecalLayer_s00f9_abc0 {               // vector of decals, 0x14-byte stride
+    cTerrainSphereDecal_s00f9_a610** mpBegin;    // +0x00
+    cTerrainSphereDecal_s00f9_a610** mpEnd;      // +0x04
+    cTerrainSphereDecal_s00f9_a610** mpCapacity; // +0x08
+    uint32_t mPad0c[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct DecalSphere_s00f9_abc0 {              // the sphere's decal layers
+    uint8_t               pad000[0x218];
+    DecalLayer_s00f9_abc0 mLayers[4];        // +0x218
+    cTerrainSphereDecal_s00f9_a610* GetDecal(uint32_t id)
+    {
+        uint32_t layer = id >> 24;
+        id &= 0xffffff;
+        if (id < mLayers[layer].size())
+            return mLayers[layer].mpBegin[id];
+        return 0;
+    }
+};
 // @ 0x00f9abc0
 bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 {
-    float x = dir[0];
-    float y = dir[1];
-    float z = dir[2];
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
-    float u, v;
-    uint32_t face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (y / x + kOne) * 0.5f;
-            v = (z / ax + kOne) * 0.5f;
-            face = 2;
-            if (x < 0.0f)
-                face = 3;
-        } else {
-            u = (z / y + kOne) * 0.5f;
-            v = (x / ay + kOne) * 0.5f;
-            face = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        u = (x / z + kOne) * 0.5f;
-        v = (y / az + kOne) * 0.5f;
-        face = (z < 0.0f) ? 1 : 0;
-    }
-    uint32_t* self = (uint32_t*)this;
-    int* list = (int*)(self[0x74] + 0x218 + (*self >> 0x18) * 0x14);
-    uint32_t idx = *self & 0xffffff;
-    cTerrainSphereDecal_s00f9_a610* dec;
-    if (idx < (uint32_t)((list[1] - *list) >> 2))
-        dec = *(cTerrainSphereDecal_s00f9_a610**)(*list + idx * 4);
-    else
-        dec = 0;
-    float bb[4];
-    if (!dec->GetBBoxForFace(face, bb))
-        return false;
-    if (bb[0] < u && u < bb[2] && bb[1] < v && v < bb[3])
+    cCubeMapCoord_s00fa_b2b0 coord = SP::ToCubeMapCoord(*(const cSPVector3*)dir);
+    cTerrainSphereDecal_s00f9_a610* decal = mpDecalSphere->GetDecal(mDecalId);
+    float box[4];                            // left, top, right, bottom
+    if (decal->GetBBoxForFace(coord.face, box) && coord.uv.x > box[0] && coord.uv.x < box[2] && coord.uv.y > box[1] && coord.uv.y < box[3])
         return true;
     return false;
 }
@@ -7878,39 +7881,42 @@ void cTS142::FUN_00f9ba40(void* mtx)
     mMat30c[10] = u3;
 }
 
+// 0x00f986f0 again, as the member this class calls (the matched body is the free function FUN_00f986f0 above).
+// This copy is byte-exact too. The caller below only matches when cl can see which registers the callee leaves alone.
+__declspec(noinline) void cTS142::FUN_00f986f0(int face)
+{
+    Rect zero = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (face < 0) {
+        for (int i = 0; i < 6; ++i) {
+            mFaceBox[i].l = zero.l; mFaceBox[i].t = zero.t; mFaceBox[i].r = zero.r; mFaceBox[i].b = zero.b;
+        }
+    } else {
+        Rect& box = mFaceBox[face];
+        box.l = zero.l; box.t = zero.t; box.r = zero.r; box.b = zero.b;
+    }
+}
+
 // @ 0x00f9bb50
 void cTS142::FUN_00f9bb50()
 {
-    float* p = (float*)((uint8_t*)this + 0x498);
     for (int i = 0; i < 6; i++) {
-        float a0 = p[-0x19];    // left
-        float a2 = p[-0x18];    // top
-        float a1 = p[-0x17];    // right
-        float a3 = p[-0x16];    // bottom
-        if (a0 != a1 && a2 != a3 && 0.0f < a1 && (a0 < 1.0f && 0.0f < a3) && a2 < 1.0f) {
-            float x0 = p[-1];
-            float y0 = p[0];
-            float x1 = p[1];
-            float y1 = p[2];
-            if (x0 == x1 || y0 == y1) {
-                p[-1] = a0; p[0] = a2; p[1] = a1; p[2] = a3;
+        const Rect& box = mFaceBox[i];
+        float left = box.l;
+        float top = box.t;
+        float right = box.r;
+        float bottom = box.b;
+        if (left != right && top != bottom && 0.0f < right && left < 1.0f && 0.0f < bottom && top < 1.0f) {
+            Rect& bounds = mFaceBounds[i];
+            if (bounds.IsEmpty()) {
+                bounds.Set(left, top, right, bottom);
             } else {
-                float r = a0;
-                if (a0 > x0) r = x0;
-                p[-1] = r;
-                r = y0;
-                if (a2 <= r) r = a2;
-                p[0] = r;
-                r = x1;
-                if (r <= a1) r = a1;
-                p[1] = r;
-                r = y1;
-                if (r <= a3) r = a3;
-                p[2] = r;
+                Rect::KeepMin(bounds.l, left);
+                Rect::KeepMin(bounds.t, top);
+                Rect::KeepMax(bounds.r, right);
+                Rect::KeepMax(bounds.b, bottom);
             }
         }
         FUN_00f986f0(i);
-        p += 4;
     }
 }
 
@@ -9405,46 +9411,75 @@ bool cTerrainSphere::Initialize(bool createWeather)
     return true;
 }
 
-// @ 0x00fa1840
-void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace Rec20Insert {
+struct ElementIterator {
+    Rec20* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Rec20* first, const Rec20* last, Rec20* dest, NotTrivial);  // 0x00f9f8f0
+Rec20* MoveBackward(Rec20* first, Rec20* last, Rec20* destEnd);  // 0x00c50ad0
+void Fill(Rec20* first, Rec20* last, const Rec20* value);  // 0x00f96e70
+void UninitializedFillNImpl(Rec20* dest, unsigned n, const Rec20* value, NotTrivial);  // 0x00f9aee0
+static __forceinline void UninitializedFillN(Rec20* dest, unsigned n, const Rec20* value)
 {
-    if (count <= (unsigned)(cap - end)) {
-        if (count > 0) {
-            const Rec20 temp(*value);
-            const unsigned after = (unsigned)(end - pos);
-            Rec20* const oldEnd = end;
-            if (count < after) {
-                CopyUninitialized20(value, oldEnd - count, oldEnd, oldEnd, pos);
-                end += count;
-                CopyBackward20(pos, oldEnd - count, oldEnd);
-                FillRange20(pos, pos + count, &temp);
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Rec20* UninitializedCopy(Rec20* first, Rec20* last, Rec20* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Rec20* RelocateImpl(Rec20* first, Rec20* last, Rec20* dest);  // 0x00f9b050
+static __forceinline Rec20* Relocate(Rec20* first, Rec20* last, Rec20* dest)
+{
+    return RelocateImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->cap - self->end)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->end - position);
+            T* const pEnd = self->end;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->end += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
             } else {
-                FillCount20(oldEnd, count - after, &temp);
-                end += count - after;
-                CopyUninitialized20(pos, pos, oldEnd, end, pos);
-                end += after;
-                FillRange20(pos, oldEnd, &temp);
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->end += n - nExtra;
+                UninitializedCopy(position, pEnd, self->end);
+                self->end += nExtra;
+                Fill(position, pEnd, &temp);
             }
         }
     } else {
-        const unsigned oldSize = (unsigned)(end - begin);
-        const unsigned grow = oldSize > 0 ? 2 * oldSize : 1;
-        const unsigned newCap = grow > oldSize + count ? grow : oldSize + count;
-
-        Rec20* const newBegin = newCap != 0
-            ? (Rec20*)operator new(newCap * sizeof(Rec20), kAllocTagSimulator,
-                                   0, 0, kEastlAllocFile, 0xd1)
-            : 0;
-        Rec20* newEnd = Copy20(begin, pos, newBegin);
-        FillCount20(newEnd, count, value);
-        newEnd = Copy20(pos, end, newEnd + count);
-
-        if (begin != 0 && begin != &mInline)
-            operator delete[](begin);
-        begin = newBegin;
-        end = newEnd;
-        cap = newBegin + newCap;
+        const unsigned nPreviousSize = (unsigned)(self->end - self->begin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)::operator new(nNewSize * sizeof(T), kAllocTagSimulator, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->begin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->end, pNewEnd + n);
+        if (self->begin && self->begin != self->mpPoolBegin)
+            operator delete[](self->begin);
+        self->begin = pNewData;
+        self->end = pNewEnd;
+        self->cap = pNewData + nNewSize;
     }
+}
+}  // namespace Rec20Insert
+
+// @ 0x00fa1840
+void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+{
+    Rec20Insert::DoInsertValues(this, pos, count, *value);
 }
 
 // @ 0x00fa1a30
@@ -9829,23 +9864,15 @@ void Rec20Vector_s00fa_1bc0::assign(const Rec20_s00fa_1bc0* first, const Rec20_s
 // @ 0x00fa27d0
 uint32_t cTerrainSphere_s00fa_1bc0::AllocDecalIndex(uint32_t layer)
 {
-    LayerVec& dec = mDecalLayer[layer];
-    LayerVec& fr = mFreeLayer[layer];
-    if (fr.mBegin == fr.mEnd) {
-        uint32_t n = (uint32_t)(dec.mEnd - dec.mBegin);
-        uint32_t zero = 0;
-        uint32_t* p = dec.mEnd;
-        if (p < dec.mCapacity) {
-            dec.mEnd = p + 1;
-            if (p)
-                *p = zero;
-        } else
-            dec.AppendKey4(p, zero);
-        return n;
+    uint32_t index;
+    if (mFreeLayer[layer].empty()) {
+        index = mDecalLayer[layer].size();
+        mDecalLayer[layer].push_back(0);
+    } else {
+        index = mFreeLayer[layer].back();
+        mFreeLayer[layer].pop_back();
     }
-    uint32_t idx = fr.mEnd[-1];
-    --fr.mEnd;
-    return idx;
+    return index;
 }
 
 // @ 0x00fa2850
@@ -10168,6 +10195,10 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
 }
 // ---- items of slice s00fa2a20 (RefractionMapRender) end
 
+struct cRGB_00fa3860 {
+    float r, g, b;
+    cRGB_00fa3860(const float* c) : r(c[0]), g(c[1]), b(c[2]) {}
+};
 // @ 0x00fa3860
 void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
 {
@@ -10186,14 +10217,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
             bit = (bit << 1) | (bit >> 31);
         }
         SphereData* d = (SphereData*)((TerrainVt*)this)->v10();
-        const float* c = d->mColor;
-        float r = c[0];
-        float g = c[1];
-        float bch = c[2];
+        cRGB_00fa3860 rgb(d->mColor);
         cSPColorRGBA_s00fa_3860 col;
-        col.b = bch;
-        col.g = g;
-        col.r = r;
+        col.r = rgb.r;
+        col.g = rgb.g;
+        col.b = rgb.b;
         col.a = 0.0f;
         g_viewer16c9f60.SetClearColor(col);
         for (int i = 0; i < 6; i++) {
@@ -10218,14 +10246,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     gLayerRTTViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
     gLayerRTTViewer.SetRaster(&g_15b1200, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
-    const float* c2 = d2->mColor;
-    float r2 = c2[0];
-    float g2 = c2[1];
-    float b2 = c2[2];
+    cRGB_00fa3860 rgb2(d2->mColor);
     cSPColorRGBA_s00fa_3860 col2;
-    col2.b = b2;
-    col2.g = g2;
-    col2.r = r2;
+    col2.r = rgb2.r;
+    col2.g = rgb2.g;
+    col2.b = rgb2.b;
     col2.a = 0.0f;
     gLayerRTTViewer.SetClearColor(col2);
     gLayerRTTViewer.Clear(7);
@@ -11014,17 +11039,26 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
   mbModelsReady = 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fa5580
 bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
 {
+  int i = 0;
   int count = (int)(mRelevels[2].mpEnd - mRelevels[2].mpBegin);
-  for (int i = 0; i < count; ++i) {
-    if (mRelevels[2].mpBegin[i].mExtra == key) {
-      cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
-      if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
-      mRelevels[2].mpEnd--;
-      return true;
-    }
+  if (count > 0) {
+    _ReadWriteBarrier();
+    cRelevel_s00fa_47b0* p = mRelevels[2].mpBegin;
+    do {
+      if (p->mExtra == key) {
+        cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
+        if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
+        mRelevels[2].mpEnd--;
+        return true;
+      }
+      ++i;
+      ++p;
+    } while (i < count);
   }
   return false;
 }
@@ -11699,21 +11733,21 @@ void cTerrainSphere_s00fa_6480::ClearRelevels()
 // @ 0x00fa6f40
 void cTerrainSphere_s00fa_6480::ReleaseBackgroundModels()
 {
-  ReserveOut ro = {0, 0};
-  void* mgr = 0;
-  char ok = FUN_006a0ae0(mpDescription, 0x3abb0afu, &ro, &mgr);
-  if (!ok) return;
+  int count;
+  EA::ResourceMan::Key* keys;
+  void* description = mpDescription;
+  if (!FUN_006a0ae0(description, 0x3abb0afu, &count, &keys)) return;
   void* eff = SP::EffectsManager();
-  mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
-  ((TV1i)FUN_00a730c0)(&mBackgroundEffects, ro.mCount);
-  for (int i = 0, off = 0; i < ro.mCount; ++i, off += 0xc) {
+  void* mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
+  ((TV1i)FUN_00a730c0)(&mBackgroundEffects, count);
+  for (int i = 0; i < count; ++i) {
     char** slot = (char**)mBackgroundEffects.mpBegin + i;
     char* e = *slot;
     if (e) {
       *slot = 0;
       ((TV0)((void**)*(void***)e)[1])(e);
     }
-    char r = ((TV3c)((void**)*(void***)mgr)[2])(mgr, *(char**)((char*)ro.mData + off), 0, slot);
+    char r = ((TV3c)((void**)*(void***)mgr)[2])(mgr, (void*)keys[i].mInstance, 0, slot);
     if (r) {
       char* e2 = (char*)mBackgroundEffects.mpBegin[i];
       ((TV1)((void**)*(void***)e2)[2])(e2, 0);
@@ -12757,20 +12791,11 @@ bool cTerrainBackgroundMapJob::Update(int a)
 {
     (void)a;
     mpSphere->FinishBackgroundMap();
-    SlotMessage* m = (SlotMessage*)operator new(0x40, "Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0);
-    if (m != 0) {
-        m->mMessageId = 0;
-        m->mpVftable = &g_vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)&m->mRefCount, 0);
-        m->mpVftable = &g_vtbl_SlotMessage;
-        m->mData38 = 0;
-        (*(void(__thiscall**)(SlotMessage*))(*(uint32_t volatile*)m + 4))(m);
-    }
-    m->mMessageId = 0x87d5f9bf;
-    m->mData08 = (uint32_t)mpSphere;
-    m->mData10 = mF10;
-    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, m, 0, 0);
-    MsgRelease(m);
+    MessagePtr_00fa0560 message(new ("Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0) SlotMessage_00fa0560());
+    message->mData[10] = 0x87d5f9bf;
+    message->mData[0] = (uint32_t)mpSphere;
+    message->mData[2] = mF10;
+    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, message.p, 0, 0);
     return true;
 }
 
@@ -12780,8 +12805,8 @@ Blob110::Blob110(const Blob110& o)
     mpInline = mBuffer;
     mpEnd = mBuffer;
     mpBegin = mBuffer;
-    mpCapacity = (Elem20*)((char*)mBuffer + 0x8c);
-    AssignRange(o.mpBegin, o.mpEnd, &o);
+    mpCapacity = mpBegin + 7;
+    AssignRange(o.mpBegin, o.mpEnd, Tag());
     mU = o.mU;
     mB0 = o.mB0;
     mB4 = o.mB4;

@@ -7,6 +7,13 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Hash/HashString.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/cString.h"
+#include "write_container.h"
+#include <new>
+// defined in SPAudioPlayerCityMusic.cpp; only its address is taken here
+extern template bool ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >(
+    ContainerWriter::Writer*, const char*, const ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Vector*);
 
 // hash-id globals initialized by the dynamic initializers below
 extern unsigned int g_0168dc00;   // 0x0168dc00
@@ -26,18 +33,18 @@ template <typename T> struct cVector;
 void __cdecl WriteU32Vector(ISerializer*, cVector<unsigned int>&);  // 0x00c761c0
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
-void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit callback
-struct MCFill {
-    void f_00bc9e30(float maxValue, int a, int b, void* fn, const char* name);  // 0x00bc9e30
+void  __cdecl f_013c35b0(void);                       // 0x013c35b0  atexit callback
+struct Rec44;
+struct State44 {
+    Rec44* SetupAction(float maxValue, unsigned int a, void (__cdecl* fn)(void*), unsigned int b,
+                       unsigned int name);  // 0x00bc9e30
 };
 char gGiftImmunityAttribute[0x44];
 char gMildGiftImmunityAttribute[0x44];
 // ---- items of slice s01335f70 end
 
 // ---- items of slice s01339640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void cStringCtor();                               // 0x006b5060
-// SP::cString::cString() is a __thiscall constructor; a placement-new call names it without an address-taking stub.
-extern "C" void StaticStringDtor();                          // 0x013c3a20
+void f_013c3a20(void);                                       // 0x013c3a20  atexit callback
 extern "C" int atexit(void (__cdecl*)());                    // 0x011e07ef
 namespace SP {
 struct cString_s0133_9640 {
@@ -58,27 +65,15 @@ extern "C" void FUN_00692ca0() throw(...);   // 0x00692ca0  default offset acces
 // Callbacks used by several records keep their distinct placeholder names: retail keeps one address constant per record,
 // and naming them separately stops the optimizer from sharing a load.  Each is declared with the real function's signature
 // through the CB casts below where it is used only once.
-extern "C" void FUN_00572810_0() throw(...);   // 0x00572810
-extern "C" void FUN_00572810_1() throw(...);   // 0x00572810
 extern "C" void FUN_00572810_2() throw(...);   // 0x00572810
 extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
-extern "C" void FUN_00572840_0() throw(...);   // 0x00572840
-extern "C" void FUN_00572840_1() throw(...);   // 0x00572840
 extern "C" void FUN_00572840_2() throw(...);   // 0x00572840
 extern "C" void FUN_00572840_3() throw(...);   // 0x00572840
-extern "C" void FUN_00b1fbf0_0() throw(...);   // 0x00b1fbf0
-extern "C" void FUN_00b1fbf0_1() throw(...);   // 0x00b1fbf0
 extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
 extern "C" void FUN_00b1fbf0_3() throw(...);   // 0x00b1fbf0
 extern "C" void FUN_00b1fbf0_4() throw(...);   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_1() throw(...);   // 0x00675ca0
-extern "C" void FUN_00675ca0_2() throw(...);   // 0x00675ca0
 extern "C" void FUN_00675ca0_3() throw(...);   // 0x00675ca0
-extern "C" void FUN_00693090_1();   // 0x00693090
-extern "C" void FUN_00693090_2();   // 0x00693090
 extern "C" void FUN_00693090_3();   // 0x00693090
-extern "C" void FUN_00694f00_1();   // 0x00694f00
-extern "C" void FUN_00694f00_2();   // 0x00694f00
 extern "C" void FUN_00694f00_3();   // 0x00694f00
 extern "C" void FUN_00692ff0_0();   // 0x00692ff0
 extern "C" void FUN_00694ee0_0();   // 0x00694ee0
@@ -86,7 +81,6 @@ extern "C" void FUN_0057cde0_0() throw(...);   // 0x0057cde0
 extern "C" void FUN_00b04e00_4() throw(...);   // 0x00b04e00
 extern "C" void FUN_00c2e4e0_4() throw(...);   // 0x00c2e4e0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
-extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
 #define CB(fn) (reinterpret_cast<AttrFn>(fn))
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
@@ -132,9 +126,9 @@ void FUN_01335f30() { g_0168dc04 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 // @ 0x01335f70
 void FUN_01335f70(void)
 {
-    ((MCFill*)&gGiftImmunityAttribute)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "GiftImmunity");
-    ((MCFill*)&gMildGiftImmunityAttribute)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "MildGiftImmunity");
-    atexit(&FUN_013c35b0);
+    ((State44*)&gGiftImmunityAttribute)->SetupAction(FLT_MAX, 0, 0, (unsigned int)&FUN_00c22e30, (unsigned int)"GiftImmunity");
+    ((State44*)&gMildGiftImmunityAttribute)->SetupAction(FLT_MAX, 0, 0, (unsigned int)&FUN_00c22e30, (unsigned int)"MildGiftImmunity");
+    atexit(&f_013c35b0);
 }
 
 // @ 0x0133b9f0
@@ -143,11 +137,11 @@ void StaticStringInit()
     SP::cString_s0133_9640* p = SP::gStringTable;
     int n = 9;
     do {
-        ((void (__thiscall*)(void*))cStringCtor)(p);
+        ((SP::cString*)p)->SP::cString::cString();
         ++p;
         --n;
     } while (n >= 0);
-    atexit(StaticStringDtor);
+    atexit(f_013c3a20);
 }
 
 // @ 0x0133ed00
@@ -155,17 +149,17 @@ void FUN_0133ed00()
 {
     {
         Attribute a("mChangeArchetypeState", 0x3385389d, 0x1f0,
-                    FUN_00572810_0, FUN_00572840_0, CB(&ParseLong), CB(&FormatUInt32), FUN_00b1fbf0_0, CB(&Simulator::ToXmlInt32));
+                    CB(&Simulator::ReadInt32), CB(&WriteUint32Value), CB(&ParseLong), CB(&FormatUInt32), CB(&SP::AlwaysTrue), CB(&Simulator::ToXmlInt32));
         g_01575468[0] = a;
     }
     {
         Attribute a("mProgressSoFar", 0x3385389e, 0x1fc,
-                    FUN_00572810_1, FUN_00572840_1, FUN_00693090_1, FUN_00694f00_1, FUN_00b1fbf0_1, FUN_00675ca0_1);
+                    CB(&Simulator::ReadInt32), CB(&WriteUint32Value), CB(&ParseULong), CB(&FormatInt32), CB(&SP::AlwaysTrue), CB(&Simulator::ToXmlUint32));
         g_01575468[1] = a;
     }
     {
         Attribute a("mChangeArchetypeTo", 0x3385389f, 0x1f4,
-                    FUN_00572810_2, FUN_00572840_2, FUN_00693090_2, FUN_00694f00_2, FUN_00b1fbf0_2, FUN_00675ca0_2);
+                    FUN_00572810_2, FUN_00572840_2, CB(&ParseULong), CB(&FormatInt32), FUN_00b1fbf0_2, CB(&Simulator::ToXmlUint32));
         g_01575468[2] = a;
     }
     {
@@ -175,10 +169,14 @@ void FUN_0133ed00()
     }
     {
         Attribute a("mKeyHistory", 0x338538a1, 0x200,
-                    CB(&FUN_00b04e00), CB(&WriteU32Vector), CB(&NoOp), CB(&ClearBuffer), FUN_00b1fbf0_4, PlayerMusic_FromString);
+                    CB(&FUN_00b04e00), CB(&WriteU32Vector), CB(&NoOp), CB(&ClearBuffer), FUN_00b1fbf0_4, CB(&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >));
         g_01575468[4] = a;
     }
 }
 
 // globals this file uses, with the values the game starts with
 namespace SP { cString_s0133_9640 gStringTable[10]; }  // 0x0168ef48
+
+// Globals this file owns
+unsigned int g_0168dc00;   // 0x0168dc00
+unsigned int g_0168dc04;   // 0x0168dc04

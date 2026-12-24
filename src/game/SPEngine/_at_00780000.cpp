@@ -21,6 +21,9 @@ extern float g_140e8f8;
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SPEngine/RefPtr.h"
+#include <string.h>
+struct D0_s7610;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 // 0x00576620: cAtomicRefPtr::~cAtomicRefPtr (defined in SPEditors/_at_00576140.cpp); same class name gives the same decorated symbol
 struct cAtomicRefObject;
 struct cAtomicRefPtr { cAtomicRefObject* mpObject; ~cAtomicRefPtr(); };
@@ -41,7 +44,6 @@ struct cShadowWorld;
 Raster* CreateRaster(int w, int h, int a, int b, int c);
 void    GetImageResource(void* r);
 int*    Property_GetInt(void* prop);
-void*   EastlAllocate(unsigned int size, const char* name, int a, int b, int c, int d);
 struct cShadowWorld {
     void** vftable;                 // +0x000
     int    mRefCount;               // +0x004
@@ -107,7 +109,7 @@ extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
 extern "C" void* Renderer_0067dd50() throw(...);
-void  FUN_00761110(void* p);
+void DestroyRaster_7ab460(D0_s7610 *p);
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
 extern int   g_16f966c, g_16f9670, g_16f9678, g_16f967c, g_16f9680;
@@ -233,7 +235,7 @@ void cShadowWorld::Init(int)
         }
     }
 
-    void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
+    void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
         s = FUN_0077f040((ShadowWorldEditor*)s, (ShadowWorld*)this, 0, (unsigned char)blur, 0);
     if (s != mRenderShadow) {
@@ -327,7 +329,6 @@ struct cSWsub {
     void FUN_00782660(void* obj, unsigned flag);    // emplace a fresh 16-byte object
     void FUN_00782740(void* obj, unsigned flag);    // emplace from a refcounted object
 };
-void* EastlAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line);
 struct Obj10Primary {
     virtual void p0();
     virtual void p1();
@@ -345,11 +346,11 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
     int nc;
     Obj10(int v) { nc = v; }
     virtual ~Obj10();
-    static void* operator new(size_t s) { return EastlAllocate(s, "Graphics", 0, 0, 0, 0); }
+    static void* operator new(size_t s) { return operator new[](s, "Graphics", 0, 0, 0, 0); }
 };
 struct Sub14 { void FreeRange(void* a, void* b); };
 struct ShadowBase { void Notify(); };
-void  FUN_Memset(void* dst, int val, unsigned size);        // 0x11e073e
+
 // the compiler's `eh vector constructor iterator` (??_L@YGXPAXIHP6EX0@Z1@Z), named by its address
 void __stdcall FUN_011e0b85(void* p, unsigned elemSize, int count,
                             void (*ctor)(void*), void (*dtor)(void*));   // 0x011e0b85
@@ -473,8 +474,8 @@ void __stdcall EhVecDtorIterator(void* p, unsigned elemSize, int count,
 // the destructor's view of cShadowWorld: two bases (vtables 0x13ef094 at +0 and 0x13eb938 at +8 restored on exit)
 // and the members it tears down in reverse order: the reference at +0x18, the element vector at +0x1c (0x781b10), the
 // E36 vector at +0x30 (0x781cf0), the two rasterizer arrays (element destructor 0x576620) and the reference at +0x1bc
-struct cShadowWorldBase0 { virtual void Slot0(); int refcount; ~cShadowWorldBase0() {} };
-struct cShadowWorldBase8 { virtual void Slot0(); unsigned char b0c, b0d, b0e, b0f; ~cShadowWorldBase8() {} };
+struct cShadowWorldBase0 { virtual void Slot0() = 0; int refcount; ~cShadowWorldBase0() {} };
+struct cShadowWorldBase8 { virtual void Slot0() = 0; unsigned char b0c, b0d, b0e, b0f; ~cShadowWorldBase8() {} };
 struct cShadowWorldRef {
     IRefObj* mp;
     ~cShadowWorldRef() { if (mp) mp->Release(); }
@@ -564,7 +565,7 @@ void cShadowWorld::Cleanup()
     }
     Textures_007806a0* const textures = (Textures_007806a0*)GraphicsSystem_0067dda0();
     if (mShadowDB) {
-        FUN_00761110(mShadowDB);
+        DestroyRaster_7ab460((D0_s7610 *)mShadowDB);
         mShadowDB = 0;
     }
     for (int i = 0; i < 2; ++i) {
@@ -651,7 +652,7 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
     p->e36e = 0;
     p->e36c = 0;
 
-    FUN_Memset(p->arr44, 0, 0xa4);
+    memset(p->arr44, 0, 0xa4);
     p->ue8 = 0;
     p->uec = -1;
     p->uf0 = -1;

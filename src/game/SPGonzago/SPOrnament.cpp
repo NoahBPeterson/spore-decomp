@@ -17,7 +17,9 @@ extern "C" char g_146cb50[];
 extern "C" char g_146c56c[];
 extern "C" char g_013f94d4[];            // 0x013f94d4
 
+#include "SP/GameNounManagerHelpers.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cGameData.h"
 #include "SP/DirtyState.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -51,6 +53,9 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -279,6 +284,7 @@ struct OrnModel : OwnerHandle {
     u32           mFlags_04;                                  // +0x04
     u8            pad_08[0x58 - 0x08];
     f32           mAlpha_58;                                  // +0x58
+    bool IsInWorld() const { return ((mFlags_04 >> 15) & 1) != 0; }
     void Notify_16c(OwnerHandle* owner, i32 flag) {
         mpTarget->Notify(owner, flag);
     }
@@ -471,11 +477,11 @@ struct IQuery {
 // ---- items of slice s00c68280 end
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char g_13f09b4[];        // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern "C" char g_varListBase[];        // 0x0157a9e0
 extern "C" float __cdecl sqrtf(float fValue);   // x87 fsqrt
-class cOutStream;
+struct cOutStream;
 struct tAnalysisInfo {
     uint32_t mnKey;                 // +0x00
     uint32_t mnValue;               // +0x04
@@ -527,20 +533,20 @@ struct tGameDataBase {              // first base subobject (vtable at +0x00)
 };
 struct tGameDataRefBase {           // second base subobject (vtable at +0x04, count at +0x08)
     virtual ~tGameDataRefBase() {}
-    virtual void AddRef();          // 0x04
+    virtual void AddRef() = 0;          // 0x04
     int32_t mnRefCount;             // +0x04 (absolute +0x08)
 };
-class cGameData_s00c8_c9d0 : public tGameDataBase, public tGameDataRefBase {
+namespace SP { class cGameData_s00b1_81d0 : public tGameDataBase, public tGameDataRefBase {
 public:
-    cGameData_s00c8_c9d0();                    // 0x00b18660
-    virtual ~cGameData_s00c8_c9d0();           // 0x00b184c0
+    cGameData_s00b1_81d0();                    // 0x00b18660
+    virtual ~cGameData_s00b1_81d0();           // 0x00b184c0
     bool Write(cOutStream* pStream); // 0x00b18590
     uint8_t mPad0c[0x28];           // +0x00c
-};
-class cSpatialObject_s00c8_c9d0 {
+}; } using ::SP::cGameData_s00b1_81d0;
+class SpatialObjS_s00b308f0 {
 public:
-    cSpatialObject_s00c8_c9d0();                                   // 0x00c89630
-    virtual ~cSpatialObject_s00c8_c9d0();                          // 0x00c8a420
+    SpatialObjS_s00b308f0();                                   // 0x00c89630
+    virtual ~SpatialObjS_s00b308f0();                          // 0x00c8a420
     void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
@@ -564,7 +570,7 @@ public:
     virtual void v14();                                     // +0x14
     virtual tIStream* v18();                                // +0x18
 };
-class cOutStream {
+struct cOutStream {
 public:
     virtual void v00();                                     // +0x00
     virtual void v04();                                     // +0x04
@@ -586,8 +592,7 @@ struct tVarListFrame {
     cVarListSerializer_s00c8_c9d0  mSerializer;        // +0x004
     uint32_t            mPad18[0x280];      // +0x018
 };
-bool __cdecl EA_IO_WriteUint32(tIStream* pStream, const uint32_t* pValue, int32_t nCount, int32_t nFlags); // 0x0093aa70
-class cTotemPole : public cGameData_s00c8_c9d0, public cSpatialObject_s00c8_c9d0 {
+class cTotemPole : public cGameData_s00b1_81d0, public SpatialObjS_s00b308f0 {
 public:
     cTotemPole();                               // 0x00c8d6c0
     virtual ~cTotemPole();                      // 0x00c8d800
@@ -825,22 +830,121 @@ extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int a4)
     return (int)(t1005);
 }
 
-// @ 0x00c40200
-bool cInteractiveOrnament::SetNextDestructedState()
-{
-    int nNext = mDestructedState + 1;
-    bool bAdvanced = false;
-    if (nNext < (mDestructedCount - mDestructedStep) / 0xc) {
-        mDestructedState = nNext;
-        void* const* pVtbl = *(void* const**)(mSpatialPrefix + 0x18);
-        void (__thiscall* pCallback)(void*, void*) =
-            (void (__thiscall*)(void*, void*))pVtbl[0x94 / 4];
-        typedef int DestructedStep[3];
-        pCallback(mSpatialPrefix + 0x18, (DestructedStep*)mDestructedStep + nNext);
-        mVisible = 0;
-        bAdvanced = true;
+// The ornament as retail lays it out: the five bases the constructor 0x00c404c0 builds, at 0x0, 0x34, 0x130 and 0x170.
+// SP::cSpatialObject here is 0xd4 bytes; the generated header still has the 0x84-byte layout of the development build.
+struct OrnamentSpatialObject {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12(); virtual void slot_13();
+    virtual void SetPosition(const Vector3& position);            // slot 14
+    virtual void slot_15(); virtual void slot_16(); virtual void slot_17(); virtual void slot_18();
+    virtual void slot_19(); virtual void slot_20(); virtual void slot_21(); virtual void slot_22();
+    virtual void slot_23(); virtual void slot_24(); virtual void slot_25(); virtual void slot_26();
+    virtual void slot_27(); virtual void slot_28(); virtual void slot_29(); virtual void slot_30();
+    virtual void slot_31(); virtual void slot_32(); virtual void slot_33(); virtual void slot_34();
+    virtual void slot_35(); virtual void slot_36();
+    virtual void SetModelKey(const Key& key);                     // slot 37
+    ~OrnamentSpatialObject();
+
+    uint8_t mPad04[0x4c];           // 0x04
+    uint32_t mFlags;                // 0x50
+    int32_t mMaterialType;          // 0x54
+    uint8_t mPad58[0x18];           // 0x58
+    bool mVisible;                  // 0x70
+    bool mPickable;                 // 0x71
+    uint8_t mPad72[0x03];           // 0x72
+    bool mInWorld;                  // 0x75
+    uint8_t mPad76[0x26];           // 0x76
+    OrnModel* mpModel;              // 0x9c
+    uint8_t mPadA0[0x34];           // 0xa0
+};
+// Carries a throwable tool; vtable 0x0146c56c.
+struct OrnamentThrowable {
+    virtual ~OrnamentThrowable();
+    OrnamentThrowable() : mPowerupType(0), mHasModel(false), mHasBeenThrown(false), mTimeInFlight(0.0f) {}
+
+    int mPowerupType;               // 0x04
+    Key mModelKey;                  // 0x08
+    bool mHasModel;                 // 0x14
+    EA::AutoRefCount<IRefCounted> mpProperties;     // 0x18
+    EA::AutoRefCount<IRefCounted> mpThrower;        // 0x1c
+    EA::AutoRefCount<IRefCounted> mpTarget;         // 0x20
+    uint8_t mPad24[0x0c];           // 0x24
+    bool mHasBeenThrown;            // 0x30
+    float mTimeInFlight;            // 0x34
+    EA::AutoRefCount<IRefCounted> mpThrowObjective; // 0x38
+    uint8_t mPad3c[0x04];           // 0x3c
+};
+struct OrnamentInteractable : public SP::cGameData, public OrnamentSpatialObject {
+    OrnamentInteractable();         // 0x00c3f9b0
+    ~OrnamentInteractable();
+
+    uint8_t mPad108[0x28];          // 0x108
+};
+// The ornament's own state: what it does when its time is up, and which destructed model it shows.
+struct OrnamentState {
+    enum tFlags { kInteracting = 1, kHasLifetime = 2, kDestroyWhenDone = 4 };
+
+    unsigned int mFlags;            // 0x00
+    bool mCanBePickedUp;            // 0x04
+    int mLifetime;                  // 0x08 milliseconds left
+    int mFadeTime;                  // 0x0c milliseconds left of the fade
+    int mDestructedState;           // 0x10
+
+    OrnamentState()
+    {
+        mFlags = 0;
+        mFadeTime = 0;
+        mCanBePickedUp = true;
+        mLifetime = -1;
+        mDestructedState = -1;
     }
-    return bAdvanced;
+    unsigned int HasFlag(unsigned int flag) const
+    {
+        const unsigned int& flags = mFlags;
+        return flags & flag;
+    }
+    void SetFlag(unsigned int flag, bool on)
+    {
+        if (on)
+            mFlags |= flag;
+        else
+            mFlags &= ~flag;
+    }
+};
+struct KeyVector {                  // eastl::vector<EA::ResourceMan::Key>
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const Key& operator[](int i) const { return mpBegin[i]; }
+};
+namespace SP {
+class cInteractiveOrnament : public OrnamentInteractable, public OrnamentThrowable, public SP::cCombatant {
+public:
+    OrnamentState mState;           // 0x238
+    KeyVector mDestructedStates;    // 0x24c model of each destructed state
+
+    cInteractiveOrnament();
+    bool SetNextDestructedState();
+    void SetLifetime(float seconds, bool keep);
+    void Update(unsigned int deltaMS);
+};
+}
+
+// @ 0x00c40200
+bool SP::cInteractiveOrnament::SetNextDestructedState()
+{
+    bool advanced = false;
+    if (mState.mDestructedState + 1 < mDestructedStates.size()) {
+        ++mState.mDestructedState;
+        SetModelKey(mDestructedStates[mState.mDestructedState]);
+        mVisible = false;
+        advanced = true;
+    }
+    return advanced;
 }
 
 bool __cdecl WriteOrnamentType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
@@ -864,36 +968,10 @@ bool cInteractiveOrnament::Write(void* pData)
 }
 
 // @ 0x00c404c0
-cInteractiveOrnament_s00c4_04c0::cInteractiveOrnament_s00c4_04c0()
+SP::cInteractiveOrnament::cInteractiveOrnament()
 {
-    mVtbl_130 = (void*)0x146c56c;
-    mpRef_134 = 0;
-    mpRef_138 = 0;
-    mpRef_13c = 0;
-    mpRef_140 = 0;
-    mByte_144 = 0;
-    mpRef_148 = 0;
-    mpRef_14c = 0;
-    mpRef_150 = 0;
-    mByte_160 = 0;
-    mField_164 = 0.0f;
-    mpRef_168 = 0;
-    mCombatant_170.Ctor_00bfd4e0();
-    mVtbl_00 = (void*)0x146cca0;
-    mVtbl_04 = (void*)0x146cc8c;
-    mSpatial.mVtbl_00 = (void*)0x146cbc8;
-    mVtbl_130 = (void*)0x146cbb8;
-    *(void**)mCombatant_170.mBytes_00 = (void*)0x146cb50;
-    mFlags_238 = 0;
-    mTimer_244 = 0;
-    mByte_23c = 1;
-    mLifetime_240 = -1;
-    mField_248 = -1;
-    mKeys_24c = 0;
-    mKeysEnd_250 = 0;
-    mKeysCap_254 = 0;
-    mFlags_84 |= 0x200;
-    mByte_a5 = 0;
+    OrnamentSpatialObject::mFlags |= 0x200;
+    mPickable = false;
 }
 
 // @ 0x00c40720
@@ -940,88 +1018,77 @@ void cInteractiveOrnament_s00c4_04c0::Attach_00c40800(void* effect)
 }
 
 // @ 0x00c40830
-void cInteractiveOrnament_s00c4_04c0::SetLifetime_00c40830(f32 seconds, u8 keepModel)
+void SP::cInteractiveOrnament::SetLifetime(float seconds, bool keep)
 {
-    f32 t = Clamp(seconds, 0.0f, g_146cb48);
-    mLifetime_240 = (i32)(t * g_13ec5b4);
-    if (mLifetime_240 <= 0) {
-        mFlags_238 &= 0xfffffffd;
-    } else {
-        mFlags_238 |= 2;
-    }
-    if (keepModel == 0) {
-        mFlags_238 |= 4;
-        OrnModel* model = mpModel_d0;
-        if (model != 0)
-            model->Notify_16c(model, 1);
-    } else {
-        mFlags_238 &= 0xfffffffb;
-    }
-    OrnModel* model2 = mpModel_d0;
-    if (model2 != 0)
-        model2->mAlpha_58 = DAT_01485720;
+    mState.mLifetime = (int)(SseClamp(seconds, 0.0f, 3.402823466e+38f) * 1000.0f);
+    mState.SetFlag(OrnamentState::kHasLifetime, mState.mLifetime > 0);
+    mState.SetFlag(OrnamentState::kDestroyWhenDone, !keep);
+    if (!keep && mpModel)
+        mpModel->Notify_16c(mpModel, true);
+    if (mpModel)
+        mpModel->mAlpha_58 = 1.0f;
 }
 
+// The first base's table as far as the call below: slot 13 takes the owner to set.
+struct GameDataOwnerSlots {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12();
+    virtual void SetGameDataOwner(SP::cGameData* owner);          // slot 13
+};
+
 // @ 0x00c408f0
-void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
+void SP::cInteractiveOrnament::Update(unsigned int deltaMS)
 {
-    if (mByte_a9 == 0) {
-        OrnModel* model = mpModel_d0;
-        if (model == 0)
-            return;
-        if (((model->mFlags_04 >> 15) & 1) == 0)
-            return;
-        model->Notify_16c(model, 0);
+    if (!mInWorld) {
+        if (mpModel && mpModel->IsInWorld())
+            mpModel->Notify_16c(mpModel, false);
         return;
     }
-    if (mFlags_238 & 1)
+    if (mState.mFlags & OrnamentState::kInteracting)
         return;
-    if ((mFlags_238 & 2) == 0)
+    if (!mState.HasFlag(OrnamentState::kHasLifetime))
         return;
-    i32 life = mLifetime_240;
-    if (life > 0) {
-        life -= dt;
-        mLifetime_240 = life;
-        if (life <= 0) {
-            mLifetime_240 = 0;
-            mTimer_244 = 0xbb8;
+    if (mState.mLifetime > 0) {
+        mState.mLifetime -= deltaMS;
+        if (mState.mLifetime <= 0) {
+            mState.mLifetime = 0;
+            mState.mFadeTime = 3000;
         }
     }
-    if (mTimer_244 <= 0)
-        return;
-    OrnModel* model = mpModel_d0;
-    if (model != 0) {
-        mTimer_244 -= dt;
-        if (mTimer_244 > 0) {
-            f32 secs = (f32)dt * g_13f9428;
-            f64 f = pow(g_1447a10, (f64)secs);
-            model->mAlpha_58 = (f32)(f * (f64)model->mAlpha_58)
-                             + (f32)((1.0 - f) * (f64)g_13eb960);
-            mpModel_d0->mFlags_04 |= 2;
-            return;
+    if (mState.mFadeTime > 0) {
+        if (mpModel) {
+            mState.mFadeTime -= deltaMS;
+            if (mState.mFadeTime <= 0) {
+                if (mState.HasFlag(OrnamentState::kDestroyWhenDone))
+                    mpModel->mAlpha_58 = 0.0f;
+            } else {
+                const float keep = powf(0.1f, deltaMS * 0.001f);
+                mpModel->mAlpha_58 = (1.0f - keep) * 0.01f + keep * mpModel->mAlpha_58;
+                mpModel->mFlags_04 |= 2;
+                return;
+            }
         }
-        if (mFlags_238 & 4)
-            model->mAlpha_58 = 0.0f;
-    }
-    if (mFlags_238 & 4) {
-        (**(void (__thiscall**)(void*, i32))(*(void***)this + 0xd))(this, 0);
-        (**(void (__thiscall**)(void*, void*))(*(void***)&mSpatial + 0xe))(&mSpatial, &g_168e65c);
-        mByte_a9 = 0;
-        OrnModel* m = mpModel_d0;
-        if (m != 0)
-            m->Notify();
-    } else {
-        SP::NounManager()->RemoveNoun((SP::cGameData*)this);
-        mTimer_244 = 0;
+        if (!mState.HasFlag(OrnamentState::kDestroyWhenDone)) {
+            SP::NounManager()->RemoveNoun(this);
+            mState.mFadeTime = 0;
+        } else {
+            reinterpret_cast<GameDataOwnerSlots*>(this)->SetGameDataOwner(0);
+            mInWorld = false;
+            SetPosition(reinterpret_cast<const Vector3&>(g_168e65c));
+            if (mpModel)
+                mpModel->Notify();
+        }
     }
 }
 
 struct Key_s00c40ab0 { u32 w[3]; };                                  // 0x0c bytes
-struct SpVecKey_s00c40ab0 {                                          // eastl vector of Key
+struct D_004548d0 {                                          // eastl vector of Key
     Key_s00c40ab0* mBegin;
     Key_s00c40ab0* mEnd;
     Key_s00c40ab0* mCap;
-    void DoInsertKey(Key_s00c40ab0* pos, const Key_s00c40ab0* v);    // 0x004e3e10
+    void DoInsertKey(EA::ResourceMan::Key *pos, EA::ResourceMan::Key const &v);    // 0x004e3e10
 };
 struct PropList_s00c40ab0 {
     bool  Has(i32 hash);
@@ -1089,7 +1156,7 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
         i32 count = 0;
         void* data = 0;
         props->Reserve((i32)0xe0361a31, &count, &data);
-        SpVecKey_s00c40ab0* vec = (SpVecKey_s00c40ab0*)&mKeys_24c;
+        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
         i32 i = 0;
         i32 off = 0;
         while (i < count) {
@@ -1103,7 +1170,7 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
                     end->w[2] = src->w[2];
                 }
             } else {
-                vec->DoInsertKey(end, src);
+                vec->DoInsertKey((EA::ResourceMan::Key *)end, *(const EA::ResourceMan::Key*)src);
             }
             i++;
             off += 0xc;
@@ -1155,7 +1222,7 @@ int COrn::Ef30(int id)
 // Closest attempt, same size. The tag store now sits inside the second
 // virtual call, one instruction early: before `mov ecx, eax` instead of
 // after `mov eax, [edx+0x18]`.
-static __forceinline void TotemWriteUint32_c8d330(tIStream* pSink, uint32_t value) { EA_IO_WriteUint32(pSink, &value, 1, 0); }
+static __forceinline void TotemWriteUint32_c8d330(tIStream* pSink, uint32_t value) { EA::IO::WriteUint32((EA::IO::IStream*)pSink, (unsigned int const*)(&value), (unsigned int)1, (int)0); }
 struct tVarListBlock_c8d330 {
     cVarListSerializer_s00c8_c9d0  mSerializer;        // +0x000
     uint32_t            mPad14[0x280];      // +0x014
@@ -1165,7 +1232,7 @@ bool cTotemPole::Write(cOutStream* pStream)
 {
     TotemWriteUint32_c8d330(pStream->v20()->v18(), 0x055cf8e3);
     tVarListBlock_c8d330 frame;
-    bool bOk = cGameData_s00c8_c9d0::Write(pStream)
+    bool bOk = cGameData_s00b1_81d0::Write(pStream)
         && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write((SP::cIObjectDatabaseOStream&)*pStream);
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
@@ -1221,7 +1288,7 @@ cTotemPole::~cTotemPole()
 
 // Declarations the functions below use (from s00c8c9d0.cpp).
 namespace port_00c8d940 {
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 }
 
 namespace port_00c8d940 {
@@ -1338,7 +1405,7 @@ static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* positio
         const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
         InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
@@ -1497,7 +1564,6 @@ struct il2c_vc0_s00c8deb0 {
 };
 struct C_005f3680_s00c8d { void FUN_005f3680(unsigned int, unsigned int); };  // 0x005f3680
 extern "C" int __cdecl FUN_005f4e10(...);                                     // 0x005f4e10
-struct C_00c8b2e0_s00c8deb0 { void FUN_00c8b2e0(); };                         // 0x00c8b2e0
 
 // @ 0x00c8deb0
 extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
@@ -1536,7 +1602,7 @@ extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
         ((il2c_vc0_s00c8deb0*)(t1022))->s1();
     }
     t1031 = (int)(t1005 + (int)52);
-    ((C_00c8b2e0_s00c8deb0*)(t1031))->FUN_00c8b2e0();
+    ((Simulator::cSpatialObject*)(t1031))->sub_b2e0();
     return;
 }
 
@@ -1716,85 +1782,64 @@ struct Attribute
 } // namespace Simulator
 
 extern Simulator::Attribute g_1573d38[6];   // 0x01573d38
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572810_2();
-void __cdecl FUN_00572810_3();
-void __cdecl FUN_00572810_4();
-void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0_0();
-void __cdecl FUN_006930b0_0();
-void __cdecl FUN_006930b0_1();
-void __cdecl FUN_006930b0_2();
-void __cdecl FUN_006930b0_3();
-void __cdecl FUN_006930b0_4();
-void __cdecl FUN_00694fc0_0();
-void __cdecl FUN_00694fc0_1();
-void __cdecl FUN_00694fc0_2();
-void __cdecl FUN_00694fc0_3();
-void __cdecl FUN_00694fc0_4();
-void __cdecl FUN_00ac8050_0();
-void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00ac88f0_1();
-void __cdecl FUN_00ac88f0_2();
-void __cdecl FUN_00ac88f0_3();
-void __cdecl FUN_00ac88f0_4();
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 void __cdecl FUN_00aca060_0();
-void __cdecl FUN_00acbb80();
-void __cdecl FUN_00b1fbf0();
-void __cdecl FUN_00b6f550_0();
-void __cdecl FUN_00bca960_0();
-void __cdecl FUN_00c2e4e0_0();
+struct IRefLite;
+namespace Simulator { bool Valid_00b6f550(unsigned int, IRefLite**); }
+namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
+void NoOp(void);
 
 // @ 0x01339a30
 void FUN_01339a30()
 {
     { Simulator::Attribute a;
       a.name = "mRadius"; a.id = 0x03e82d14;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
-      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x238;
       g_1573d38[0] = a; }
     { Simulator::Attribute a;
       a.name = "mMinScreenSize"; a.id = 0x03e82d15;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_1;
-      a.readTextFunction = (void*)FUN_006930b0_1; a.writeTextFunction = (void*)FUN_00694fc0_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x23c;
       g_1573d38[1] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00ac88f0_2;
-      a.readTextFunction = (void*)FUN_006930b0_2; a.writeTextFunction = (void*)FUN_00694fc0_2;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x240;
       g_1573d38[2] = a; }
     { Simulator::Attribute a;
       a.name = "mMinDistance"; a.id = 0x03e82d17;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_3; a.writeFunction = (void*)FUN_00ac88f0_3;
-      a.readTextFunction = (void*)FUN_006930b0_3; a.writeTextFunction = (void*)FUN_00694fc0_3;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x244;
       g_1573d38[3] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxDistance"; a.id = 0x03e82d18;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_4; a.writeFunction = (void*)FUN_00ac88f0_4;
-      a.readTextFunction = (void*)FUN_006930b0_4; a.writeTextFunction = (void*)FUN_00694fc0_4;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x248;
       g_1573d38[4] = a; }
     { Simulator::Attribute a;
       a.name = "mpDelegate"; a.id = 0x03e82d19;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
-      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)FUN_00ac8050_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)Simulator::Valid_00b6f550; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x24c;
       g_1573d38[5] = a; }
 }

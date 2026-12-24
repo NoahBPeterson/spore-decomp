@@ -1,4 +1,6 @@
 // Functions near 0x00453f20 whose own source file is not known yet.
+struct RefObj;
+RefObj ** copy_ref_forward(RefObj **, RefObj **, RefObj **);
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -12,7 +14,6 @@ struct il2c_vc1 {
 
 struct C_00455180 { int FUN_00455180(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_004551e0(...);
-extern "C" int __cdecl FUN_004571d0(...);
 void operator delete[](void*);  // 0x00f47380, defined in SPGonzago/MemoryMan.cpp
 __forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)(p)); }
 
@@ -86,7 +87,7 @@ eastl::BlockVector& eastl::BlockVector::operator=(const eastl::BlockVector& a4)
                 v_l74 = (unsigned char)0;
                 v_l73 = (unsigned char)0;
                 v_l75_m = (unsigned char)0;
-                FUN_004571d0((unsigned int)v_l88, (unsigned int)v_l92_c, (unsigned int)v_l96_30);
+                copy_ref_forward((RefObj **)((unsigned int)v_l88), (RefObj **)((unsigned int)v_l92_c), (RefObj **)((unsigned int)v_l96_30));
                 FUN_004551e0((unsigned int)(int)((int)*(int*)(char*)&a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2)), (unsigned int)(int)*(int*)((char*)&a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
             } else {
                 v_l168_13 = (int)(int)*(int*)(char*)(int)this;
@@ -95,7 +96,7 @@ eastl::BlockVector& eastl::BlockVector::operator=(const eastl::BlockVector& a4)
                 v_l146 = (unsigned char)0;
                 v_l145_15 = (unsigned char)0;
                 v_l147_17 = (unsigned char)0;
-                v_l16_i = (int)(int)FUN_004571d0((unsigned int)v_l160_12, (unsigned int)v_l164_39, (unsigned int)v_l168_13);
+                v_l16_i = (int)(int)copy_ref_forward((RefObj **)((unsigned int)v_l160_12), (RefObj **)((unsigned int)v_l164_39), (RefObj **)((unsigned int)v_l168_13));
                 v_l176_33 = (int)(int)*(int*)((char*)(int)this + 4);
                 v_l172_43 = v_l16_i;
                 for (; (unsigned int)v_l172_43 < (unsigned int)v_l176_33; v_l172_43 = v_l172_43 + 4) {

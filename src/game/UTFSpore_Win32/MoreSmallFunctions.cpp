@@ -4,15 +4,16 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+#include "EA/Text/Typesetter.h"
 struct false_type {};
 
 template <class T> struct is_integral : public false_type {};
 
 template<class T> inline const T& mx(const T& a, const T& b){ return (a<b)?b:a; }
 
-struct V { unsigned a,b,c,d; V(){} V(const V&o):a(o.a),b(o.b),c(o.c),d(o.d){} };
+struct MessageDequeIter { unsigned a,b,c,d; MessageDequeIter(){} MessageDequeIter(const MessageDequeIter&o):a(o.a),b(o.b),c(o.c),d(o.d){} };
 
-void __cdecl callee(void* r, V x, V y, V z);
+void __cdecl callee(void* r, MessageDequeIter x, MessageDequeIter y, MessageDequeIter z);
 
 struct Y { unsigned a, b, c, d; Y(const Y& o) : a(o.a), b(o.b), c(o.c), d(o.d) {} };
 
@@ -32,9 +33,11 @@ struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
 
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
-struct GlobalObj { void Method(); };
+struct ChildCacheTable { void Reset(); };   // defined in Window.cpp
+
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 
 struct N { N* l; N* r; };
 
@@ -65,8 +68,8 @@ struct C_004778c0 { void __thiscall ext(int, int, int, char); void __thiscall w(
 void C_004778c0::w(int a, int b, int c, int d) { char v; char u; ext(a, b, c, u); }
 
 // @ 0x0050e5c0
-struct SkinVecU32_s0050_e5c0 { void __thiscall ext(int, int, int, char); void __thiscall insert(int a, int b, int c); };
-void SkinVecU32_s0050_e5c0::insert(int a, int b, int c) { char u[4]; ext(a, b, c, u[0]); }
+struct SkinVecU32 { void __thiscall ext(int, int, int, char); void __thiscall insert(int a, int b, int c); };
+void SkinVecU32::insert(int a, int b, int c) { char u[4]; ext(a, b, c, u[0]); }
 
 // @ 0x0050e5f0
 struct Al_0050e5f0 { int nm; void* pool; Al_0050e5f0(void* p) { pool = p; } Al_0050e5f0(const Al_0050e5f0& o) { pool = o.pool; } };
@@ -74,8 +77,8 @@ struct VB_0050e5f0 { int* b; int* e; int* c; Al_0050e5f0 al; int pad; VB_0050e5f
   int* begin() const { return b; } int* end() const { return e; }
   void DoAssign(int* f, int* l, false_type);
   void assign(int* f, int* l) { false_type unused; DoAssign(f, l, is_integral<int*>()); } };
-struct FV_0050e5f0 : VB_0050e5f0 { char buf[64]; FV_0050e5f0(const FV_0050e5f0& o); };
-FV_0050e5f0::FV_0050e5f0(const FV_0050e5f0& o) : VB_0050e5f0(Al_0050e5f0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 64);
+struct ChartRowBase : VB_0050e5f0 { char buf[64]; ChartRowBase(const ChartRowBase& o); };
+ChartRowBase::ChartRowBase(const ChartRowBase& o) : VB_0050e5f0(Al_0050e5f0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 64);
   assign(o.begin(), o.end()); }
 
 // @ 0x0050e750
@@ -102,12 +105,10 @@ struct C_0050f1e0 { void __thiscall ext(int, int, int, char); void __thiscall w(
 void C_0050f1e0::w(int a, int b, int c, int d) { char v; char u; ext(a, b, c, u); }
 
 // @ 0x006980c0
-void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980c0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 9, 0); return a; }
+extern "C" void* FUN_006980c0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 9, 0); return a; }
 
 // @ 0x006980e0
-void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980e0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 3, 0); return a; }
+extern "C" void* FUN_006980e0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 3, 0); return a; }
 
 // @ 0x00698120
 extern "C" void* FUN_00698120(EA::IO::IStream* a, int* b) throw(...) { EA::IO::ReadInt32(a, b, 9, 0); return a; }
@@ -143,7 +144,7 @@ void FUN_0086d850();
 extern "C" void FUN_0086aa20() throw(...) { FUN_0086d850(); }
 
 // @ 0x0087fab0
-struct S_0087fab0 {
+struct PackText_0068d480 {
   unsigned short *b, *e, *c;
   void grow(unsigned n);
   void reserve(unsigned n) {
@@ -152,7 +153,7 @@ struct S_0087fab0 {
   }
   void f(unsigned short ch);
 };
-void S_0087fab0::f(unsigned short ch) {
+void PackText_0068d480::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -164,8 +165,8 @@ void S_0087fab0::f(unsigned short ch) {
 }
 
 // @ 0x00884ed0
-struct MessageDequeIter_s0088_4ed0 { V v; void* moveForward(void* r, const V* a, const V* b, int u); };
-void* MessageDequeIter_s0088_4ed0::moveForward(void* r, const V* a, const V* b, int u) { callee(r, *a, *b, v); return r; }
+struct MessageDequeIter_s0088_4ed0 { MessageDequeIter v; void* moveForward(void* r, const MessageDequeIter* a, const MessageDequeIter* b, int u); };
+void* MessageDequeIter_s0088_4ed0::moveForward(void* r, const MessageDequeIter* a, const MessageDequeIter* b, int u) { callee(r, *a, *b, v); return r; }
 
 // @ 0x00884f40
 Y __cdecl EXT_00884f40(Y, Y, Y);
@@ -179,8 +180,18 @@ extern "C" unsigned int FUN_008859d0() throw(...) { return g_016514ec; }
 // @ 0x00890490
 struct T_00890490 { unsigned a, b, c, d; T_00890490() { a = 0; b = 0; c = 0; d = 0; } };
 void __cdecl M_00890490(T_00890490* f, T_00890490* l, T_00890490* d);
+namespace EA { namespace Text {
+class RunInfoVector {   // defined in EATextLayout.cpp
+public:
+    void DoInsertValues(Typesetter::RunInfo* position, unsigned n, const Typesetter::RunInfo& value);  // 0x0088fe00
+};
+} }
 struct V_00890490 { T_00890490* b; T_00890490* e; T_00890490* c; void FUN_00890490(unsigned n);
-  void Fill(T_00890490* pos, unsigned n, const T_00890490& v); };
+  void Fill(T_00890490* pos, unsigned n, const T_00890490& v) {
+    reinterpret_cast<EA::Text::RunInfoVector*>(this)->DoInsertValues(
+        reinterpret_cast<EA::Text::Typesetter::RunInfo*>(pos), n,
+        reinterpret_cast<const EA::Text::Typesetter::RunInfo&>(v));
+  } };
 void V_00890490::FUN_00890490(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { T_00890490 v; Fill(e, n - sz, v); }
@@ -225,7 +236,7 @@ struct W008e3620 { int pad; P* b; P* e;
 void W008e3620::FUN_008e3620(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
 
 // @ 0x008e3f10
-struct S_008e3f10 {
+struct string16_s00d18860 {
   unsigned short *b, *e, *c;
   void grow(unsigned n);
   void reserve(unsigned n) {
@@ -234,7 +245,7 @@ struct S_008e3f10 {
   }
   void f(unsigned short ch);
 };
-void S_008e3f10::f(unsigned short ch) {
+void string16_s00d18860::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -245,17 +256,21 @@ void S_008e3f10::f(unsigned short ch) {
   *e = 0;
 }
 
+namespace eastl {
+struct WideFixedStr { void SetCapacity(unsigned n); };   // defined in SPGonzago/SPCastingManager.cpp
+}
+
 // @ 0x008e5d10
-struct S_008e5d10 {
+struct WideFixedStr {
   unsigned short *b, *e, *c;
-  void grow(unsigned n);
+  void grow(unsigned n) { reinterpret_cast<eastl::WideFixedStr*>(this)->SetCapacity(n); }
   void reserve(unsigned n) {
     n = mx(n, (unsigned)(e - b));
     if (n + 1 > (unsigned)(c - b)) grow(n + 1);
   }
   void f(unsigned short ch);
 };
-void S_008e5d10::f(unsigned short ch) {
+void WideFixedStr::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -268,18 +283,18 @@ void S_008e5d10::f(unsigned short ch) {
 
 // @ 0x008ebbe0
 struct node_008ebbe0 { unsigned int pad[158]; node_008ebbe0* mpNext; };
-struct pool_008ebbe0 {
+struct TextStyleHashtable {
     unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
-    void FUN_008ebbe0(node_008ebbe0** p, size_t n);
+    void DoFreeNodes(node_008ebbe0** p, size_t n);
 };
-void pool_008ebbe0::FUN_008ebbe0(node_008ebbe0** p, size_t n) {
+void TextStyleHashtable::DoFreeNodes(node_008ebbe0** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_008ebbe0* pNode = p[i];
         while (pNode) {
             node_008ebbe0* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_008ebbe0*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else EASTL_allocator_deallocate(pCur);
+                else operator delete[](pCur);
             }
         }
         p[i] = 0;
@@ -305,8 +320,8 @@ extern char* g_01668ea4;
 extern "C" unsigned FUN_009250f0() throw(...) { return *(unsigned*)(g_01668ea4 + 16); }
 
 // @ 0x00936410
-extern unsigned int g_01669948;
-extern "C" unsigned int FUN_00936410(unsigned int p) throw(...) { unsigned int o = g_01669948; g_01669948 = p; return o; }
+extern "C" void* gpSharedLibraryRegistry;
+extern "C" unsigned int FUN_00936410(unsigned int p) throw(...) { unsigned int o = reinterpret_cast<unsigned int>(gpSharedLibraryRegistry); gpSharedLibraryRegistry = reinterpret_cast<void*>(p); return o; }
 
 // @ 0x0094cd50
 extern unsigned int g_0166aa78;
@@ -321,23 +336,23 @@ extern unsigned int g_0166aab4;
 extern "C" void FUN_009512b0(unsigned int p0) throw(...) { g_0166aab4 = p0; }
 
 // @ 0x00957f40
-extern unsigned int g_0166b18c;
-extern "C" unsigned int FUN_00957f40(unsigned int p) throw(...) { unsigned int o = g_0166b18c; g_0166b18c = p; return o; }
+extern EA::UTFWin::IWindowMgr* gUTFWinManager;
+extern "C" unsigned int FUN_00957f40(unsigned int p) throw(...) { unsigned int o = reinterpret_cast<unsigned int>(gUTFWinManager); gUTFWinManager = reinterpret_cast<EA::UTFWin::IWindowMgr*>(p); return o; }
 
 // @ 0x00962be0
-extern GlobalObj g_0166b190;
-extern "C" void FUN_00962be0() throw(...) { g_0166b190.Method(); }
+extern ChildCacheTable sGetChildWindowCache;
+extern "C" void FUN_00962be0() throw(...) { sGetChildWindowCache.Reset(); }
 
 // @ 0x009755a0
 struct T_009755a0 {
   int pad; Anc2 a; unsigned size;
-  N* Copy(N* n, Anc2* p);
+  N* DoCopySubtree_40(N* n, Anc2* p);
   T_009755a0(const T_009755a0& o);
 };
 T_009755a0::T_009755a0(const T_009755a0& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = Copy(o.a.parent, &a);
+    a.parent = DoCopySubtree_40(o.a.parent, &a);
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }
@@ -346,13 +361,13 @@ T_009755a0::T_009755a0(const T_009755a0& o) : a() {
 // @ 0x00975610
 struct T_00975610 {
   int pad; Anc2 a; unsigned size;
-  N* Copy(N* n, Anc2* p);
+  N* DoCopySubtree_40(N* n, Anc2* p);
   T_00975610(const T_00975610& o);
 };
 T_00975610::T_00975610(const T_00975610& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = Copy(o.a.parent, &a);
+    a.parent = DoCopySubtree_40(o.a.parent, &a);
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }
@@ -394,8 +409,8 @@ struct Obj_s0097_eeb0 { char pad[0x34]; float field; float m_0097eeb0(); };
 float Obj_s0097_eeb0::m_0097eeb0() { return field; }
 
 // @ 0x00989650
-extern unsigned int g_0166b210;
-extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_0166b210 = p0; }
+extern CharFilterHookFn g_charFilterHook;
+extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_charFilterHook = reinterpret_cast<CharFilterHookFn>(p0); }
 
 // @ 0x009970e0
 struct E_009970e0 { unsigned a, b; };
@@ -416,11 +431,24 @@ E_009970e0* V_009970e0::ins(E_009970e0* pos, const E_009970e0& v) {
 extern unsigned int g_0166b224;
 extern "C" unsigned int FUN_00999780(unsigned int p) throw(...) { unsigned int o = g_0166b224; g_0166b224 = p; return o; }
 
+struct SpVec { void insert_n(void** position, unsigned n, void** value); };   // defined in StringTableXml.cpp
+
 // @ 0x00999fb0
 struct V_00999fb0 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00999fb0(unsigned n); };
+ void fill(unsigned* pos, unsigned n, const unsigned& v) {
+   reinterpret_cast<SpVec*>(this)->insert_n(reinterpret_cast<void**>(pos), n,
+                                            reinterpret_cast<void**>(const_cast<unsigned*>(&v)));
+ }
+ void FUN_00999fb0(unsigned n); };
 void V_00999fb0::FUN_00999fb0(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
+
+// Globals this file owns
+unsigned int g_016514ec;   // 0x016514ec
+unsigned int g_0166889c;   // 0x0166889c
+char* g_01668e9c;   // 0x01668e9c
+char* g_01668ea4;   // 0x01668ea4
+unsigned int g_0166b224;   // 0x0166b224

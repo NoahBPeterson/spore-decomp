@@ -47,7 +47,7 @@ extern "C" char g_14683d0[];
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString_00694c80;
-void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+void F_01397890_12_2(char const *, void *);  // 0x00694c80
 namespace Simulator { class ISerializerWriteStream; }
 namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
 struct ISerializer;
@@ -184,7 +184,7 @@ template<typename T> bool Valid();                                    // 0x00b1f
 extern "C" bool FUN_00b8db30(void*, void*) throw(...);                                     // 0x00b8db30
 extern "C" bool FUN_00b8db50(void*, void*) throw(...);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
-bool Read_00b6e3a0(void*, void*);                                     // 0x00b6e3a0
+namespace Simulator { class ISerializerReadStream; bool ReadInt32x3(ISerializerReadStream*, void*); }                                     // 0x00b6e3a0
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0
 extern "C" bool FUN_00ac87c0(void*, void*) throw(...);                                     // 0x00ac87c0
 extern "C" bool FUN_00ac87f0(void*, void*) throw(...);                                    // 0x00ac87f0
@@ -206,7 +206,7 @@ typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Brush_s00fe_8630;  // defined in SPGonzago/_at_00fe0000.cpp
 float* __cdecl Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8630* self, float angle); // 0x00fe8780
-void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to); }  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
 };
@@ -215,7 +215,7 @@ struct IRef {
   virtual int Release();
 };
 namespace SP {
-class cGameData_s00bd_5ea0 : public IRef {
+class cGameData_s00b1_81d0 : public IRef {
  public:
   char  pad04[8];
   void* mpNext;                  // +0x0c
@@ -232,7 +232,7 @@ class cGameData_s00bd_5ea0 : public IRef {
   IRef* mpGameDataOwner;         // +0x2c
   uint  mPoliticalID;            // +0x30
 
-  cGameData_s00bd_5ea0();                                            // 0x00b18660
+  cGameData_s00b1_81d0();                                            // 0x00b18660
   int GetFieldValues(void* vec);                         // 0x00b18420
   uint GetPoliticalID() const;                            // 0x00804830
   uint GetNounID() const;                                 // vtable slot 0x20
@@ -266,7 +266,7 @@ struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cC
 };
 }
 namespace SP {
-class cCelestialBody_s00bd_5ea0 : public cGameData_s00bd_5ea0 {
+class cCelestialBody_s00bd_5ea0 : public cGameData_s00b1_81d0 {
  public:
   enum eType { kUnknownCelestialBody = -1, kStar = 0, kAsteroidBelt = 1, kComet = 2 };
 
@@ -274,7 +274,7 @@ class cCelestialBody_s00bd_5ea0 : public cGameData_s00bd_5ea0 {
   ~cCelestialBody_s00bd_5ea0();                                // 0x00bd6530
   void RemoveOwner();                               // 0x00bd61c0
   void UpdateOrbit();                               // 0x00bd6300
-  void UpdatePosition(float dt);                    // 0x00bd6590
+  void SetBrightness(float dt);                    // 0x00bd6590
 
   eType            mType;         // +0x34
   cEllipticalOrbit_s00bd_5ea0 mOrbit;        // +0x38
@@ -348,7 +348,7 @@ class cInteractionTarget_s00bd_5ea0 {
 };
 }
 namespace SP {
-class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5ea0, public cInteractionTarget_s00bd_5ea0 {
+class cCheatObject : public cGameData_s00b1_81d0, public cSpatialObject_s00bd_5ea0, public cInteractionTarget_s00bd_5ea0 {
  public:
   cCheatObject();                                   // 0x00bd6a80
   ~cCheatObject();                                  // 0x00bd6c10
@@ -363,11 +363,11 @@ class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5e
   char  pad125[3];
 };
 }
-using SP::cGameData_s00bd_5ea0;
+using SP::cGameData_s00b1_81d0;
 using SP::cCelestialBody_s00bd_5ea0;
 using SP::cCheatObject;
-#define VT_cCelestialBody0 ((void*)g_1467e80)
-#define VT_cCelestialBody1 ((void*)g_1467e6c)
+#define VT_cCelestialBody0 g_1467e80
+#define VT_cCelestialBody1 g_1467e6c
 struct Matrix3f {
   float m[9];
 };
@@ -389,23 +389,34 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern AttrSlot sCelestialBodyAttributes[6];
 
+struct OrbitVec {
+  float x, y, z;
+  OrbitVec() {}
+  OrbitVec(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+  OrbitVec(const OrbitVec& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline OrbitVec OrbitScale(const OrbitVec& v, float s) { return OrbitVec(v.x * s, v.y * s, v.z * s); }
+inline OrbitVec OrbitAdd(const OrbitVec& a, const OrbitVec& b) { return OrbitVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 // @ 0x00bd6300
 void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
 {
+  double nrange = -(double)gOrbitAngle_156def8;
   double range = gOrbitAngle_156def8;
-  double nrange = -range;
-  double angle = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
+  double angle = SP::sMathRandom.RandomDoubleUniform() * (range - nrange) + nrange;
   if (angle >= range)
     angle = range;
   else if (angle < nrange)
     angle = nrange;
-  float ca = (float)cos(angle);
-  float denom = (1.0f - mOrbit.e2) * mOrbit.a;
-  float r = denom / (mOrbit.mEccentricity * ca + 1.0f);
-  float rsa = (float)(r * sin(angle));
-  mPosition.x = mOrbit.planeRelativeXAxis.x * (r * ca) + mOrbit.planeRelativeYAxis.x * rsa;
-  mPosition.y = mOrbit.planeRelativeXAxis.y * (r * ca) + mOrbit.planeRelativeYAxis.y * rsa;
-  mPosition.z = mOrbit.planeRelativeXAxis.z * (r * ca) + mOrbit.planeRelativeYAxis.z * rsa;
+  const float& ecc = mOrbit.mEccentricity;
+  const float ca = (float)cos(angle);
+  const float r = mOrbit.a * (1.0f - mOrbit.e2) / (ecc * ca + 1.0f);
+  const float x = r * ca;
+  const float y = (float)(r * sin(angle));
+  const OrbitVec p = OrbitAdd(OrbitScale((const OrbitVec&)mOrbit.planeRelativeXAxis, x), OrbitScale((const OrbitVec&)mOrbit.planeRelativeYAxis, y));
+  mPosition.x = p.x;
+  mPosition.y = p.y;
+  mPosition.z = p.z;
 }
 
 // @ 0x00bd6410
@@ -432,7 +443,7 @@ SP::cCelestialBody_s00bd_5ea0::cCelestialBody_s00bd_5ea0(cCelestialBody_s00bd_5e
 }
 
 // @ 0x00bd6590
-void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
+void SP::cCelestialBody_s00bd_5ea0::SetBrightness(float dt)
 {
   {
     Vector3 tmp;
@@ -467,7 +478,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
     Vector3 up;
     void* n = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&mPosition);
     Matrix3f tmp2;
-    MatrixFromTwoVectors(&tmp2, gOrbitUp_156defc, n);
+    SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)&tmp2, (const rw::math::fpu::Vector3Template<float, 0>&)gOrbitUp_156defc, *(const rw::math::fpu::Vector3Template<float, 0>*)n);
     frame.mBasis = tmp2;
     frame.mFlags |= 2;
     frame.mSerial++;
@@ -491,9 +502,9 @@ void FUN_0132b6b0()
 {
     ADD_ATTR(sCelestialBodyAttributes, 0, "mType", 0x038cfe0e, 0x34, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, Valid<TType>, Simulator::ToXmlInt32)
     ADD_ATTR(sCelestialBodyAttributes, 1, "mOrbit", 0x038cfe26, 0x38, FUN_00b8db30, FUN_00b8db50, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b8db10, Simulator::ToXmlObjectPtr)
-    ADD_ATTR(sCelestialBodyAttributes, 2, "mPosition", 0x038cfe48, 0xa0, Read_00b6e3a0, (bool (__cdecl*)(void*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, Valid<TPosition>, Simulator::ToXmlInt32x3)
+    ADD_ATTR(sCelestialBodyAttributes, 2, "mPosition", 0x038cfe48, 0xa0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32x3, (bool (__cdecl*)(void*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, Valid<TPosition>, Simulator::ToXmlInt32x3)
     ADD_ATTR(sCelestialBodyAttributes, 3, "mRotationRate", 0x038cfe5c, 0xac, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<TRotationRate>, Simulator::ToXmlFloat)
-    ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&FUN_00694c80, AssignVariantString8, Valid<TName>, Simulator::ToXmlInt32x4)
+    ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&F_01397890_12_2, AssignVariantString8, Valid<TName>, Simulator::ToXmlInt32x4)
     ADD_ATTR(sCelestialBodyAttributes, 5, "mHitSphereSize", 0x038e5030, 0xc8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<THitSphereSize>, Simulator::ToXmlFloat)
 }
 

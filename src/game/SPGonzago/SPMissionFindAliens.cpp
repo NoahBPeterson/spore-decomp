@@ -10,7 +10,12 @@
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPMission.h"
+#include "EA/Variant.h"
+int GetUniverseContext();                           // 0x01021080
+namespace SP { void* GetActivePlanet(); }
+namespace EA { class PropertyValue { public: bool* GetBool(); }; }
 struct RefObj4;
+struct MissionWideString;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
 };
@@ -22,6 +27,7 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -31,7 +37,6 @@ extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(SP::cEmpire* self);  // 0x
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_01021260();
 uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag);  // 0x01041c50 (defined in SPGonzago/_at_010414c0_b.cpp)
 typedef unsigned int u32;
 struct cBioElemSort { unsigned SortBanners(); };   // 0x00b8de30
@@ -86,7 +91,6 @@ public:
 };
 class MissionMessageListenerView : public EA::Messaging::IHandlerRC {
 public:
-    bool HandleMissionMessage(unsigned message, void* data); // 0x00c4a6b0
 };
 struct MissionContactMessage {
     uint8_t mHeader[8];
@@ -100,7 +104,8 @@ public:
     void* GetTargetRecord(uint32_t nType);
     void* UpdateBase(void* pParam);
     void BaseCtor();
-    void GetText(uint32_t nPropertyId, void* pParam); // 0x00c487d0
+    __forceinline void GetText(uint32_t nPropertyId, void* pParam)
+    { ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)nPropertyId, (int)pParam); }
     void GetUIMediumDescription(void* pParam);
     void GetUILongDescription(void* pParam);
     void GetUIShortDescription(eastl::string16* description);
@@ -124,8 +129,6 @@ public:
     int32_t mnNumAliensFound;                   // 0x1f8
     bool mbContactGrob;                         // 0x1fc
 };
-int32_t GetUniverseContext();
-void* GetActivePlanet();
 int32_t GetPlayerEmpire();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
@@ -161,7 +164,7 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
     switch (which) {
     case 1:
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
-            if (((SP::cSPMission*)ecx_this)->GetTargetPlanet() == (void*)FUN_01021260())
+            if (((SP::cSPMission*)ecx_this)->GetTargetPlanet() == (void*)SP::GetActivePlanet())
                 FUN_01041c50((int)"SPG_ColonizeMissionPlanet", (void*)0xb1a88fd1, 1);
         }
         break;
@@ -244,12 +247,12 @@ void cMissionFindAliens::Update(void* pParam)
             return;
 
         if (!mbContactGrob) {
-            if (GetActivePlanet() != nullptr && CheckMissionProgress() == 5) {
+            if (SP::GetActivePlanet() != nullptr && CheckMissionProgress() == 5) {
                 if (CheckAliensComplete() == (char)GetPlayerEmpire())
                     return;
             }
         } else {
-            if (GetActivePlanet() == nullptr)
+            if (SP::GetActivePlanet() == nullptr)
                 return;
             if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
                 return;
@@ -266,14 +269,14 @@ void cMissionFindAliens::Update(void* pParam)
         return;
 
     if (!mbContactGrob) {
-        if (GetActivePlanet() == nullptr)
+        if (SP::GetActivePlanet() == nullptr)
             return;
         if (CheckMissionProgress() != 5)
             return;
         if (CheckAliensComplete() == (char)GetPlayerEmpire())
             return;
     } else {
-        if (GetActivePlanet() == nullptr)
+        if (SP::GetActivePlanet() == nullptr)
             return;
         if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
             return;
@@ -322,9 +325,6 @@ struct il2c_vc1 {
     virtual int s9(int, int);
 };
 
-struct C_0041e920 { int FUN_0041e920(); };
-struct C_0041e990 { int FUN_0041e990(); };
-struct C_00c4a0c0 { int FUN_00c4a0c0(); };
 struct C_00c4ad50 { int FUN_00c4ad50(); };
 
 // @ 0x00c55540
@@ -347,39 +347,39 @@ extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
     unsigned char t1031;
     int t1032;
     bool t1036;
-    t1002 = (int)((int)(self));
+    t1002 = (int)(self);
     t1005 = (int)((C_00c4ad50*)((int)(self)))->FUN_00c4ad50();
     if ((unsigned char)(t1005) == (unsigned char)0) {
         return 0;
     }
     t1008 = (int)(*(int*)((char*)(t1002) + 384));
-    if (t1008 != (int)0) {
+    if (t1008 != 0) {
         t1011 = (int)((int)&v_l4);
-        t1014 = (int)((il2c_vc0*)(t1008))->s9((int)((int)(-115020801)), (int)(t1011));
+        t1014 = (int)((il2c_vc0*)(t1008))->s9((int)(-115020801), (int)(t1011));
         if ((unsigned char)(t1014) != (unsigned char)0) {
             t1015 = (int)(v_l4);
             if ((unsigned short)*(unsigned short*)((char*)(t1015) + 18) == (unsigned short)9) {
-                t1018 = (int)((C_0041e990*)(t1015))->FUN_0041e990();
+                t1018 = (int)((EA::Variant*)(t1015))->GetInt();
                 t1019 = (int)(*(int*)((char*)(t1018)));
                 *(int*)((char*)(t1002) + 500) = (int)(t1019);
             }
         }
     }
     t1020 = (int)(*(int*)((char*)(t1002) + 384));
-    if (t1020 != (int)0) {
+    if (t1020 != 0) {
         t1023 = (int)((int)&v_l4);
-        t1026 = (int)((il2c_vc1*)(t1020))->s9((int)((int)(-115020800)), (int)(t1023));
+        t1026 = (int)((il2c_vc1*)(t1020))->s9((int)(-115020800), (int)(t1023));
         if ((unsigned char)(t1026) != (unsigned char)0) {
             t1027 = (int)(v_l4);
             if ((unsigned short)*(unsigned short*)((char*)(t1027) + 18) == (unsigned short)1) {
-                t1030 = (int)((C_0041e920*)(t1027))->FUN_0041e920();
+                t1030 = (int)((EA::PropertyValue*)(t1027))->GetBool();
                 t1031 = (unsigned char)(*(unsigned char*)((char*)(t1030)));
                 *(unsigned char*)((char*)(t1002) + 508) = (unsigned char)(t1031);
             }
         }
     }
     t1032 = (int)(t1002);
-    ((C_00c4a0c0*)(t1032))->FUN_00c4a0c0();
+    ((SP::cSPMission*)(t1032))->PickRewards();
     t1036 = true;
     return (bool)(t1036);
 }
@@ -389,22 +389,22 @@ bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
 {
     if (message == 0x43f2590) {
         SP::cEmpire* empire = static_cast<MissionContactMessage*>(data)->mpEmpire;
-        if (GetActivePlanet() != nullptr && !IsFailed()) {
+        if (SP::GetActivePlanet() != nullptr && !IsFailed()) {
             if (mbContactGrob) {
                 if (cEmpireIsPlayerCurrentStar(empire)) {
-                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
+                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(SP::GetActivePlanet()));
                     ReturnForRewards();
                 }
             } else {
                 ++mnNumAliensFound;
                 if (mnNumAliensFound >= mnNumAliensToFind) {
-                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
+                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(SP::GetActivePlanet()));
                     ReturnForRewards();
                 }
             }
         }
     }
-    return HandleMissionMessage(message, data);
+    return ((SP::cSPMission*)this)->SP::cSPMission::HandleMessage(message, data);
 }
 
 static inline void AssignMissionDescription(eastl::string16& destination, const eastl::string16& source)

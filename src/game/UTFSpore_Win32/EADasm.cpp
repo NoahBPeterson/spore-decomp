@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Dasm/DasmData.h"
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -38,7 +39,6 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
 extern "C" __declspec(dllimport) int   __cdecl sprintf(char*, const char*, ...);
-void  MemCopy(void* d, const void* s, unsigned n);          // 0x011e073e
 extern "C" char g_vtbl_dasmx86[];      // 0x0143ce14
 extern "C" char g_vtbl_dasmbase[];     // 0x014a21fc
 extern "C" char g_s_kernel32[];        // 0x01409dcc
@@ -62,9 +62,9 @@ extern "C" int  g_IAT_LoadLibraryA;   // 0x013cc0e8 (IAT entry for kernel32!Load
 extern "C" int  g_IAT_GetProcAddress; // 0x013cc0bc (IAT entry for kernel32!GetProcAddress)
 struct DisassemblerX86 {
     void* vftable;                       // 0x000
-    void* Ctor2();                       // 0x0091b5d0
+    void* Init();                       // 0x0091b5d0
     const void* Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned flags, unsigned __int64 address); // 0x0091b6d0
-    void  Dtor();                        // 0x0091b6b0
+    void  Shutdown();                        // 0x0091b6b0
     int   Undecorate(char* out, const char* sym, u32 len, u32 flags); // 0x0091b840
     u8*   ScalarDtor(u8 flags);          // 0x0091b810
 };
@@ -75,7 +75,7 @@ extern "C" u8   g_osProbed;            // 0x01667b78
 extern "C" u8   g_hasGetProductInfo;   // 0x01667b79
 
 // @ 0x0091b5d0
-void* DisassemblerX86::Ctor2()
+void* DisassemblerX86::Init()
 {
     if (g_hDasmDll != 0) {
         vftable = (void*)g_vtbl_dasmx86;
@@ -109,7 +109,7 @@ void* DisassemblerX86::Ctor2()
 }
 
 // @ 0x0091b6b0
-void DisassemblerX86::Dtor()
+void DisassemblerX86::Shutdown()
 {
     int fn = g_fnCleanup;
     vftable = (void*)g_vtbl_dasmx86;
@@ -121,7 +121,7 @@ void DisassemblerX86::Dtor()
 // @ 0x0091b6d0
 const void* DisassemblerX86::Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned, unsigned __int64 address)
 {
-    MemCopy(&data, 0, sizeof(EA::Dasm::DasmData));
+    ((void (*)(void* d, const void* s, unsigned n))&memcpy)(&data, 0, sizeof(EA::Dasm::DasmData));
     const u8* s = (const u8*)start;
     const u8* e = (const u8*)end;
     if (s >= e) {

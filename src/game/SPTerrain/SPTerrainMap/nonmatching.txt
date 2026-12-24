@@ -20,8 +20,6 @@
 00f88090 531 FaceTangentBasis: complete; face>5 is UB (original reads uninitialised locals) matched with a volatile xyz[3]; size/regs differ (equiv PASS, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f884a0 214 IntersectRaySphere: complete; register allocation/size differ (equiv PASS, 400 valid, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f8e6c0 1504 complete (ray vs terrain shell, march+bisect; min/max via reference select as orig); 1956 vs 1962 B, 5 vs 5 calls; equiv PASS; p=n*t+o computed in x87 here vs SSE+spill in orig, stack slot layout differs; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00f8fa90 39 Simulator dense-grid dtor; vtbl 0x1490030, empty fill, mpEnd += (begin-end), delete begin, vtbl 0x13ef094. Not byte-exact: push order vs `mov esi,ecx` and this-register allocation. flags /O2 /MD /Gy /EHsc /TP. difftest: PASS 292/400 valid, 100% coverage.
-00f8fbd0 55 Simulator dense-grid deleting dtor; body of 00f8fa90 + `if (flag&1) delete this`, returns `this` (ret 4). Not byte-exact: this-register allocation and push order. flags /O2 /MD /Gy /EHsc /TP. difftest: PASS 256/400 valid, 100% coverage.
 00f8fe60 4492 complete (6-face cube-map edge/corner blend + border copy-back); 5648 vs 6759 B: x87/SSE scheduling of the inline Direction4c unpack, frame/loop-pointer layout differ
 00f918d0 2039 complete; SmoothEdges, 2133 B vs 2147 B; local spill order differs; flags /O2 /MD /Gy /EHsc /TP /GS-
 00f72e00 1118 complete Sim::FUN_00f72e00(float radius, uint32_t, float* point, float* outNormal, void* block, int, int): inverse-transform the point (param_4) into the block's space, classify it again

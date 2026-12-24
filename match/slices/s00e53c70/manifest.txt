@@ -7,3 +7,5 @@ slices/s00e53c70/s00e53c70.cpp  ?FUN_00e548d0@@YAXXZ  00e548d0  /O2 /MD /Gy /TP 
 slices/s00e53c70/s00e53c70.cpp  ?FUN_00e549b0@@YAXXZ  00e549b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00e53c70/s00e53c70.cpp  ?FUN_00e54ab0@@YGXPAX0PAURenderParams18@@0@Z  00e54ab0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00e53c70/s00e53c70.cpp  ?FUN_00e540b0@@YAXPAX0H@Z  00e540b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00e53c70/s00e53c70.cpp  ?FUN_00e53d50@@YA_NMM@Z  00e53d50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00e53c70/s00e53c70.cpp  ?FUN_00e53c70@@YA_NM@Z  00e53c70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

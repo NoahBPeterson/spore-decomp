@@ -5,11 +5,12 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b81e4[];        // 0x14b81e4  Pan3D vtable
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+extern "C" unsigned char g_14bc0fc[];
+class TimerHandle_0113cbf0;
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 struct System {  // defined in cmn/system.cpp
@@ -20,14 +21,19 @@ double iat_floor(double);  // 0x011e0906
 #pragma function(memcpy)
 
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b81e4[];        // 0x14b81e4  Pan3D vtable
 static inline uint8_t&  B(void* p, unsigned o) { return *(uint8_t*)((char*)p + o); }
 static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p + o); }
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
 static inline float&    F(void* p, unsigned o) { return *(float*)((char*)p + o); }
 static inline void*&    P(void* p, unsigned o) { return *(void**)((char*)p + o); }
-struct Ctx {
+void __fastcall Iir2Filter(float* state, int edx, float* dst, float* src, const float* coef);   // 0x0114f100
+namespace rw { namespace audio { namespace core {
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
+    bool AddTimer(TimerHandle_0113cbf0 *, void *, void *, char const *, int, unsigned char); // 0x0112d8e0
+}; }}}
+struct TimerManager_s00a168c0 {
     uint8_t b[0x800];
 
     // --- real (callee) members, never defined here ---
@@ -35,7 +41,6 @@ struct Ctx {
     float    FastFirApply(int, int, int, int);     // 0x114e390  FastFirEngine::Apply
     void     ReverbConfigure(int);                 // 0x113a7a0  ReverbIR1 filter setup
     void     SysFree(void*, int);                  // 0x112c850  System::Free
-    bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
     void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
     void     InitSndPlayer1();                     // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
     void     Init16();                             // 0x114f4f0  PlugIn::Initialize<Pan3D> (zero 16 bytes)
@@ -111,13 +116,17 @@ struct PeakingIir2 {
 
 // ---- items of slice s0114f870 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern "C" void __cdecl FUN_01134260(void* dst, void* src, float scale, unsigned int n);
-extern "C" void __cdecl FUN_01160300(void* dst, int src, float a, float b, unsigned int n);
-extern "C" void __cdecl FUN_011600e0(void* dst, int src, float a, float b, unsigned int n);
+void FUN_01134260(float* dst, float* src, float scale, unsigned int n);        // 0x01134260
+void FUN_01160300(float* dst, float* src, float a, float b, int n);            // 0x01160300
+void FUN_011600e0(float* dst, float* src, float a, float b, int n);            // 0x011600e0
 #pragma intrinsic(fabs)
 struct IirSlot
 {
-	void Iir2Filter(void* a, int b, void* c);
+	void Iir2Filter(void* a, int b, void* c)
+	{
+		int unusedEdx;
+		::Iir2Filter((float*)this, unusedEdx, (float*)a, (float*)b, (const float*)c);
+	}
 };
 struct cLightFilter
 {
@@ -157,11 +166,11 @@ struct cLightFilter
 void FUN_0113ad10(uint8_t* p, int param_2)
 {
     if (p != 0) {
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = g_14bc0fc;
         uint8_t* e = p + 0x40;
         int i = 5;
         do {
-            ((Ctx*)e)->Init16();
+            ((TimerManager_s00a168c0*)e)->Init16();
             e += 0x10;
         } while (--i >= 0);
     }
@@ -176,8 +185,8 @@ static const float g_one = 1.0f;
 namespace rw {
 namespace audio {
 namespace core {
-class PlugIn_s0112_ce20 { public:
-    PlugIn_s0112_ce20* Initialize_SndPlayer1();   // 0x0112dbb0
+class TimerHandle_01138ec0 { public:
+    TimerHandle_01138ec0* Initialize_SndPlayer1();   // 0x0112dbb0
 };
 }}}
 
@@ -202,7 +211,7 @@ void FUN_0113ae50(uint8_t* p);
 // The audio system as this plug-in sees it: its timer manager is the sub-object at +0x60.
 struct SndPlayerSystem_0113aeb0 {
     uint8_t pad0[0x60];
-    Ctx     mTimerManager;                          // +0x60
+    rw::audio::core::TimerManager_s00a168c0 mTimerManager;             // +0x60
 };
 
 // @ 0x0113aeb0
@@ -210,7 +219,7 @@ bool FUN_0113aeb0(uint8_t* p)
 {
     if (p != 0) {
         P(p, 0) = g_vtbl_014b7ee0;
-        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
+        ((rw::audio::core::TimerHandle_01138ec0*)(p + 0x34))->Initialize_SndPlayer1();
     }
     F(p, 0x28) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
@@ -221,7 +230,7 @@ bool FUN_0113aeb0(uint8_t* p)
     W(p, 0x4c) = 0;
     W(p, 0x50) = 0;
     SndPlayerSystem_0113aeb0* sys = (SndPlayerSystem_0113aeb0*)P(p, 4);
-    bool r = sys->mTimerManager.AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
+    bool r = sys->mTimerManager.AddTimer((TimerHandle_0113cbf0 *)(p + 0x34), (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
     if (r)
         return false;
     B(p, 0x59) = 1;
@@ -242,7 +251,7 @@ bool FUN_0113b060(uint8_t* p, uint8_t* params)
 {
     if (p != 0) {
         P(p, 0) = g_vtbl_014b81e4;
-        ((Ctx*)(p + 0x30))->Init16();
+        ((TimerManager_s00a168c0*)(p + 0x30))->Init16();
     }
     uint8_t* ebp = p + 0x28;
     W(p, 0xc) = (uint32_t)ebp;
@@ -468,13 +477,13 @@ void cLightFilter::FAB0(int param_2, int param_3)
 {
 	int iVar2 = m94;
 	float f28 = m28;
-	int iVar4 = (int)mc0 + (int)this;
+	int iVar4 = mc0 + (int)this;
 	while (mb0 >= ma8)
 		mb0 = mb0 - ma8;
 	int local_44[16];
 	int local_4c = iVar2;
-	local_44[0] = (int)mb0 - 0x100;
-	FUN_01134260((void*)((int)m90 + (int)mb0 * 4), *(void**)(param_3 + 4), f28, 0x100);
+	local_44[0] = mb0 - 0x100;
+	FUN_01134260((float*)(m90 + mb0 * 4), *(float**)(param_3 + 4), f28, 0x100);
 	mb0 = mb0 + 0x100;
 	F9D0(local_44[0], *(float*)(iVar4 + 0x64), *(float*)(iVar4 + 0x68), (void*)(iVar2 + 0x800), local_44);
 	float l48 = *(float*)(iVar4 + 0x64);
@@ -489,8 +498,8 @@ void cLightFilter::FAB0(int param_2, int param_3)
 	int n = 0;
 	do
 	{
-		FUN_01160300((void*)(*(int*)(param_2 + 4) + (unsigned short)*(unsigned short*)(param_2 + 0xe) * n * 4),
-			local_4c, *pf, pf[-5], 0x100);
+		FUN_01160300((float*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * n * 4),
+			(float*)local_4c, *pf, pf[-5], 0x100);
 		n++;
 		*pf = pf[-5] * 256.0f + *pf;
 		pf++;
@@ -509,7 +518,7 @@ void cLightFilter::FAB0(int param_2, int param_3)
 	int cnt = 0;
 	if (ma0 != 0)
 	{
-		float* p5 = (float*)((int)mc2 + (int)this + 0x4c);
+		float* p5 = (float*)(mc2 + (int)this + 0x4c);
 		do
 		{
 			if (256.0f <= *p5)
@@ -528,12 +537,12 @@ void cLightFilter::FAB0(int param_2, int param_3)
 			F870(local_4c + 0x800, (float*)local_4c, &l50, p5[-1], p5 - 0x13);
 			dd = iat_floor((double)p5[-2]);
 			p5[-2] = (float)dd + l50;
-			FUN_011600e0((void*)(*(int*)(param_2 + 4) + (unsigned short)*(unsigned short*)(p5 - 4) * (unsigned short)*(unsigned short*)(param_2 + 0xe) * 4),
-				local_4c + 0x400, p5[-6], p5[-8], 0x100);
+			FUN_011600e0((float*)(*(int*)(param_2 + 4) + *(unsigned short*)(p5 - 4) * *(unsigned short*)(param_2 + 0xe) * 4),
+				(float*)(local_4c + 0x400), p5[-6], p5[-8], 0x100);
 			p5[-6] = p5[-8] * 256.0f + p5[-6];
 			p5[-8] = 0.0f;
-			FUN_011600e0((void*)(*(int*)(param_2 + 4) + (unsigned short)*(unsigned short*)((int)p5 - 0xe) * (unsigned short)*(unsigned short*)(param_2 + 0xe) * 4),
-				local_4c + 0x400, p5[-5], p5[-7], 0x100);
+			FUN_011600e0((float*)(*(int*)(param_2 + 4) + *(unsigned short*)((int)p5 - 0xe) * *(unsigned short*)(param_2 + 0xe) * 4),
+				(float*)(local_4c + 0x400), p5[-5], p5[-7], 0x100);
 			p5[-5] = p5[-7] * 256.0f + p5[-5];
 			p5[-7] = 0.0f;
 			cnt++;

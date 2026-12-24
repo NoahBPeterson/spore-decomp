@@ -1,11 +1,13 @@
 // src/game/UTFSpore_Win32/EATextBmpFont.cpp -- EA::Text bitmap font support.
 // Function bodies migrated from match/slices; stand-in types by retail address
 // are used where the EAText module has no canonical header declaration.
+#include <new>
 #include "types.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <intrin.h>
+double ReadDouble(char const *);
 
 // Self-contained stand-ins for the EAText/EASTL types the BmpFont functions
 // below use.  The vendored EAWebKit headers are not part of the src/game build,
@@ -30,8 +32,10 @@ typedef unsigned int size_type;
 typedef int off_type;
 static const size_type kSizeTypeDone = 0xffffffffu;
 struct IStream_s00887530 {
-    size_type GetPosition() const;
-    void SetPosition(off_type pos);
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual off_type GetPosition(int positionType = 0) const;
+    virtual bool SetPosition(off_type pos, int positionType = 0);
 };
 typedef IStream_s00887530 IStream;
 size_type ReadLine(IStream* pStream, char* pBuffer, size_type nBufferSize);
@@ -98,7 +102,7 @@ struct PixelData_s00886ad0 {
 };
 typedef PixelData_s00886ad0 PixelData;
 
-uint32_t GetCharacterAsUTF16(Char* pDest, uint32_t nDestCapacity, const char8_t* pSrc, uint32_t nSrcLength);
+extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength);  // 0x0093cf60
 }
 }
 
@@ -169,18 +173,16 @@ extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 // Globals and out-of-line callees used by the functions below (addresses are
 // the retail ones, spelled the way the EAText module spells them).
 // ---------------------------------------------------------------------------
-extern "C" const char g_013ebb38[];
-extern "C" const char g_013f2150[];
-extern "C" unsigned char g_01667bac[];
-extern "C" unsigned char g_01667bad[];
-extern "C" unsigned char g_014279b0[];
-extern "C" float g_13f0e84;
-extern "C" float g_1485720;
+extern "C" char const kEastlAllocFile[];
+extern "C" char const kEastlTag[];
+extern wchar_t gEmptyString16[];
+extern float g_f400;                          // 0x013f0e84  400.0
+extern float const kOne;
 extern "C" float g_1470f1c;
-extern "C" char g_154df28[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_14279b0[];
-extern "C" int __cdecl FUN_00f473a0(...);
-extern "C" void __cdecl FUN_00f47380(...);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
+                     const char* file, int line);  // 0x00f473a0
 extern "C" void FUN_0084dc70(void* pThis);
 
 #define RF(T, off) (*(T*)((char*)this + (off)))
@@ -464,23 +466,24 @@ struct TextFont {
 };
 
 // eastl::basic_string<char> with the fixed buffer pointer at +0x10.
-struct basic_string_s00887090 {
+struct FixedString2048 {
     char*       mpBegin;
     char*       mpEnd;
     char*       mpCapacity;
     unsigned    mPad0c;
     char*       mpPoolBegin;
 
-    basic_string_s00887090(const basic_string_s00887090& x);
-    ~basic_string_s00887090()
+    FixedString2048(const FixedString2048& x);
+    ~FixedString2048()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpPoolBegin)
             delete mpBegin;
     }
     void resize(unsigned n);
-    void swap(basic_string_s00887090& x);
-    void reserve(unsigned n);
+    void swap(FixedString2048& x);
+    void set_capacity(unsigned n);
 };
+inline void RetailString8::set_capacity(unsigned n) { ((FixedString2048*)this)->set_capacity(n); }
 
 // Lifted teardown of the object whose vtable pointer is 0x014279b0.
 struct il2c_vc0 {
@@ -498,8 +501,13 @@ struct il2c_vc1 {
 struct C_00885e20 { void FUN_00885e20(unsigned int, unsigned int); };
 struct C_00885f20 { void FUN_00885f20(unsigned int); };
 struct C_00885f60 { void FUN_00885f60(unsigned int); };
-struct C_00886fc0 { void FUN_00886fc0(); };
-struct C_0088b560 { void FUN_0088b560(); };
+namespace RT {
+class Font_s0088b560 {
+public:
+    virtual ~Font_s0088b560();          // 0x0088b560
+    void SetupSupportedScriptSet();     // 0x0088b640
+};
+}
 struct C_008de7f0 { void FUN_008de7f0(unsigned int, unsigned int); };
 struct il2c_m1_00887160 {
     __forceinline void f() {
@@ -567,7 +575,7 @@ struct il2c_m5_00887160 {
         t1012 = (int)(*(int*)((char*)this));
         if (t1012 != (int)0) {
             if (t1012 != (int)*(int*)((char*)this + 16)) {
-                FUN_00f47380((unsigned int)(t1012));
+                ::operator delete[]((void*)((unsigned int)(t1012)));
             }
         }
     }
@@ -601,21 +609,6 @@ public:
 static const unsigned kAccessFlagRead = 1;
 }}
 
-struct GlyphMap_s00887f80 {
-    void insert(void* value);
-};
-struct BmpFont_s00887f80 {
-    char mPad0[0x128];
-    GlyphMap_s00887f80 mBmpGlyphMetricsMap;
-    GlyphMap_s00887f80 mPolygonGlyphMap;
-    char mPad1[0x2d8 - 0x170];
-    bool ReadBmpFontInfo(EA::IO::IStream_s00887f80* pStream);
-    bool ReadBmpTexture(EA::IO::IStream_s00887f80* pStream, uint32_t nTextureIndex);
-    void SetupSupportedScriptSet();
-    bool Close();
-    bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount);
-};
-
 // ---------------------------------------------------------------------------
 // Retail-layout EAText BmpFont types.  The vendored headers above give the
 // container/value types; these stand-ins add the retail member offsets the
@@ -646,8 +639,8 @@ typedef Font::GlyphBitmap GBitmap;
 
 struct RTexInfo {
     virtual ~RTexInfo();
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     uint32_t    pad04;
     uint8_t     mLockInformation[40];
     const char16_t* mpSource;
@@ -688,8 +681,9 @@ struct RBmpFont {
 namespace RT2 {
 using namespace EA::Text;
 
-char* Stristr(const char* s1, const char* s2);                // 0x0092cc00
-double Atof(const char* p);                                   // 0x00692700
+} unsigned char* StrIStr(unsigned char* s, unsigned char* sub);  // 0x0092cc00
+inline const char* StrIStr(const char* s1, const char* s2) { return (const char*)StrIStr((unsigned char*)s1, (unsigned char*)s2); }
+namespace RT2 { using ::StrIStr;
 inline double AtofInline(const char* p, char** pEnd) { return strtod(p, pEnd); }
 
 typedef eastl::hash_map_s00886ad0<GlyphId, GlyphMetrics, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
@@ -702,7 +696,11 @@ typedef eastl::map<GPair, Kerning, eastl::less<GPair>, EA::Allocator::EASTLICore
 typedef eastl::map<Char, GlyphId, eastl::less<Char>, EA::Allocator::EASTLICoreAllocator> CMap;
 
 struct RPathString16 {
-    RPathString16& operator+=(Char c);                        // 0x00887510
+    RPathString16& operator+=(Char c)                         // 0x00887510
+    {
+        ((eastl::basic_string_s00887510<wchar_t>*)this)->operator+=((wchar_t)c);
+        return *this;
+    }
 };
 struct RBmpTexInfo {
     virtual ~RBmpTexInfo();
@@ -747,6 +745,23 @@ struct RBmpFont {
 };
 }  // namespace RT2
 
+struct GlyphMap_s00887f80 {
+    void insert(void* value);
+};
+struct BmpFont_s00887f80 {
+    char mPad0[0x128];
+    GlyphMap_s00887f80 mBmpGlyphMetricsMap;
+    GlyphMap_s00887f80 mPolygonGlyphMap;
+    char mPad1[0x2d8 - 0x170];
+    bool ReadBmpFontInfo(EA::IO::IStream_s00887f80* pStream)
+    {
+        return ((RT2::RBmpFont*)this)->ReadBmpFontInfo((EA::IO::IStream*)pStream);
+    }
+    bool ReadBmpTexture(EA::IO::IStream_s00887f80* pStream, uint32_t nTextureIndex);
+    bool Close();
+    bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount);
+};
+
 // ---------------------------------------------------------------------------
 // Functions, in retail address order.
 // ---------------------------------------------------------------------------
@@ -771,16 +786,16 @@ extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
     if ((unsigned int)(t1002) > (unsigned int)1) {
-        t1007 = (int)FUN_00f473a0((unsigned int)(t1002), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)(209));
+        t1007 = (int)operator new[]((unsigned int)(t1002), kEastlTag, 0, 0, kEastlAllocFile, 209);
         *(int*)((char*)(t1004)) = (int)(t1007);
         *(int*)((char*)(t1004) + 4) = (int)(t1007);
         t1008 = (int)(t1007 + t1002);
         *(int*)((char*)(t1004) + 8) = (int)(t1008);
         return;
     }
-    *(int*)((char*)(t1004)) = (int)((int)g_01667bac);
-    *(int*)((char*)(t1004) + 4) = (int)((int)g_01667bac);
-    *(int*)((char*)(t1004) + 8) = (int)((int)g_01667bad);
+    *(int*)((char*)(t1004)) = (int)((int)(unsigned char*)gEmptyString16);
+    *(int*)((char*)(t1004) + 4) = (int)((int)(unsigned char*)gEmptyString16);
+    *(int*)((char*)(t1004) + 8) = (int)((int)((unsigned char*)gEmptyString16 + 1));
     return;
 }
 
@@ -938,8 +953,8 @@ BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
     vtbl = (void*)g_14279b0;
     mB4 = 0xff000000;
     mF88 = 0.0f;
-    mF90 = g_13f0e84;
-    const float one = g_1485720;
+    mF90 = g_f400;
+    const float one = *(float*)&kOne;
     const float growth = g_1470f1c;
     mF94 = one;
     mA8 = one;
@@ -952,12 +967,12 @@ BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
     mMap1Load = one; mMap1Grow = growth;
     mMap1Alloc = mpCoreAllocator;
     mMap1Extra = 0; mMap1Count = 1; mMap1Size = 0; mMap1Next = 0;
-    mMap1Buckets = g_154df28;
+    mMap1Buckets = (char*)eastl::gpEmptyBucketArray;
     _ReadWriteBarrier();
     mMap2Alloc = mpCoreAllocator;
     mMap2Load = one; mMap2Grow = growth;
     mMap2Extra = 0; mMap2Count = 1; mMap2Size = 0; mMap2Next = 0;
-    mMap2Buckets = g_154df28;
+    mMap2Buckets = (char*)eastl::gpEmptyBucketArray;
     _ReadWriteBarrier();
     mTree1Anchor.mpNodeLeft = 0; mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0;
     mTree1Alloc = mpCoreAllocator; mTree1Extra = 0;
@@ -1054,19 +1069,17 @@ bool TextFont::Close()
 }
 
 // eastl allocation with a name, flags and the allocating file and line.
-void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                     const char* file, int line);
 inline void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                           const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void operator delete(void*, const char*, int, unsigned int, const char*, int) {}
 
 // @ 0x00887090
-void basic_string_s00887090::reserve(unsigned n)
+void FixedString2048::set_capacity(unsigned n)
 {
     if (n != 0xffffffffu && n > (unsigned)(mpEnd - mpBegin))
     {
-        char* pNew = (char*)operator new[](n, g_013f2150, 0, 0, g_013ebb38, 0xd1);
+        char* pNew = (char*)operator new[](n, (const char*)kEastlTag, 0, 0, (const char*)kEastlAllocFile, 0xd1);
         unsigned size = (unsigned)(mpEnd - mpBegin);
         memcpy(pNew, mpBegin, size);
         char* pEnd = pNew + size;
@@ -1080,7 +1093,7 @@ void basic_string_s00887090::reserve(unsigned n)
     }
     if (n < (unsigned)(mpEnd - mpBegin))
         resize(n);
-    basic_string_s00887090 temp(*this);
+    FixedString2048 temp(*this);
     swap(temp);
 }
 
@@ -1090,21 +1103,21 @@ extern "C" void __fastcall FUN_00887160(char* self, int edx_unused)
     int t1003;
     int t1053;
     t1003 = (int)((int)(self));
-    *(int*)((char*)(t1003)) = (int)((int)g_014279b0);
-    ((C_00886fc0*)((int)(self)))->FUN_00886fc0();
+    *(int*)((char*)(t1003)) = (int)((int)g_14279b0);
+    ((TextFont*)self)->Close();
     ((il2c_m1_00887160*)((int)(t1003 + (int)440)))->f();
     ((il2c_m5_00887160*)((int)(t1003 + (int)400)))->f();
     ((il2c_m2_00887160*)((int)(t1003 + (int)368)))->f();
     ((il2c_m3_00887160*)((int)(t1003 + (int)332)))->f();
     ((il2c_m4_00887160*)((int)(t1003 + (int)296)))->f();
     t1053 = (int)(t1003);
-    ((C_0088b560*)(t1053))->FUN_0088b560();
+    ((RT::Font_s0088b560*)t1053)->RT::Font_s0088b560::~Font_s0088b560();
     return;
 }
 
 // @ 0x00887510
 template <typename T, typename Allocator>
-eastl::basic_string_s00887510<T, Allocator>& eastl::basic_string_s00887510<T, Allocator>::operator+=(T c)
+__declspec(noinline) eastl::basic_string_s00887510<T, Allocator>& eastl::basic_string_s00887510<T, Allocator>::operator+=(T c)
 {
     push_back(c);
     return *this;
@@ -1139,7 +1152,7 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
 
             if(_stricmp(sBuffer8.c_str(), "Family") == 0)
             {
-                GetCharacterAsUTF16(mFontDescription.mFamily, kFamilyNameCapacity, pData8, 0xffffffff);
+                GetCharacterAsUTF16((wchar_t*)mFontDescription.mFamily, kFamilyNameCapacity, pData8, -1);
                 mFontDescription.mFamily[kFamilyNameCapacity - 1] = 0;
             }
             else if(_stricmp(sBuffer8.c_str(), "Size") == 0)
@@ -1149,9 +1162,9 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
             }
             else if(_stricmp(sBuffer8.c_str(), "Style") == 0)
             {
-                if(Stristr(pData8, "italic"))
+                if(StrIStr(pData8, "italic"))
                     mFontDescription.mStyle = kStyleItalic;
-                else if(Stristr(pData8, "oblique"))
+                else if(StrIStr(pData8, "oblique"))
                     mFontDescription.mStyle = kStyleOblique;
                 else
                     mFontDescription.mStyle = kStyleNormal;
@@ -1168,21 +1181,21 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
             }
             else if(_stricmp(sBuffer8.c_str(), "Smooth") == 0)
             {
-                if(Stristr(pData8, "Yes"))
+                if(StrIStr(pData8, "Yes"))
                     mFontDescription.mSmooth = kSmoothEnabled;
                 else
                     mFontDescription.mSmooth = kSmoothNone;
             }
             else if(_stricmp(sBuffer8.c_str(), "Variant") == 0)
             {
-                if(Stristr(pData8, "SmallCaps"))
+                if(StrIStr(pData8, "SmallCaps"))
                     mFontDescription.mVariant = kVariantSmallCaps;
                 else
                     mFontDescription.mVariant = kVariantNormal;
             }
             else if(_stricmp(sBuffer8.c_str(), "FixedPitch") == 0)
             {
-                if(Stristr(pData8, "Enabled") == 0)
+                if(StrIStr(pData8, "Enabled") == 0)
                 {
                     mFontMetrics.mPitch     = kPitchFixed;
                     mFontDescription.mPitch = kPitchFixed;
@@ -1194,31 +1207,31 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
                 }
             }
             else if(_stricmp(sBuffer8.c_str(), "HAdvanceXMax") == 0)
-                mFontMetrics.mfHAdvanceXMax = (float)Atof(pData8);
+                mFontMetrics.mfHAdvanceXMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "VAdvanceYMax") == 0)
-                mFontMetrics.mfVAdvanceYMax = (float)Atof(pData8);
+                mFontMetrics.mfVAdvanceYMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Ascent") == 0)
-                mFontMetrics.mfAscent = (float)Atof(pData8);
+                mFontMetrics.mfAscent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Descent") == 0)
-                mFontMetrics.mfDescent = (float)Atof(pData8);
+                mFontMetrics.mfDescent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Leading") == 0)
-                mFontMetrics.mfLeading = (float)Atof(pData8);
+                mFontMetrics.mfLeading = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Baseline") == 0)
-                mFontMetrics.mfBaseline = (float)Atof(pData8);
+                mFontMetrics.mfBaseline = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "LineHeight") == 0)
-                mFontMetrics.mfLineHeight = (float)Atof(pData8);
+                mFontMetrics.mfLineHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "XHeight") == 0)
-                mFontMetrics.mfXHeight = (float)Atof(pData8);
+                mFontMetrics.mfXHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "CapsHeight") == 0)
-                mFontMetrics.mfCapsHeight = (float)Atof(pData8);
+                mFontMetrics.mfCapsHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlinePosition") == 0)
-                mFontMetrics.mfUnderlinePosition = (float)Atof(pData8);
+                mFontMetrics.mfUnderlinePosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlineThickness") == 0)
-                mFontMetrics.mfUnderlineThickness = (float)Atof(pData8);
+                mFontMetrics.mfUnderlineThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughPosition") == 0)
-                mFontMetrics.mfLinethroughPosition = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughPosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughThickness") == 0)
-                mFontMetrics.mfLinethroughThickness = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "GlyphMetricsMap") == 0)
             {
                 bool bShouldReadAnotherLine;
@@ -1320,7 +1333,7 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
                     }
                 } while(bShouldReadAnotherLine);
             }
-            else if(Stristr(sBuffer8.c_str(), "Texture") == sBuffer8.c_str())
+            else if(StrIStr(sBuffer8.c_str(), "Texture") == sBuffer8.c_str())
             {
                 RBmpTexInfo* const pBmpTextureInfo = new("EAText/BmpTextureInfo", 0, 0, 0, 0) RBmpTexInfo;
                 pBmpTextureInfo->AddRef();
@@ -1372,7 +1385,7 @@ bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t
                 }
             }
 
-            SetupSupportedScriptSet();
+            ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
 
             memset(&bReturnValue, 0, sizeof(bReturnValue));
             mBmpGlyphMetricsMap.insert(0);
@@ -1385,3 +1398,6 @@ bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t
     Close();
     return bReturnValue;
 }
+
+// Globals this file owns
+extern "C" unsigned char g_01667bad[1] = {0};   // 0x01667bad

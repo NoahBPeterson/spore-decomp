@@ -101,25 +101,41 @@ struct Options_0113ee40 {
     int mnField10;
     int mnField14;
 };
-extern Options_0113ee40 gOptions_0113ee40;         // 0x016e7bf4
+struct SystemConfig_0113f060 {
+    union {
+        int mnField00;
+        unsigned char mnMaxTracks;
+    };
+    union {
+        struct {
+            int mnSampleRate;                // +0x04
+            unsigned short mnBanks;          // +0x08
+            unsigned char mnVoices;          // +0x0a
+            char mPad0b[4];
+            unsigned char mnStereoChannels;  // +0x0f
+            unsigned char mnMonoChannels;    // +0x10
+        };
+        Options_0113ee40 mOptions;           // +0x04
+    };
+};
+extern SystemConfig_0113f060 gConfig_0113f060;     // 0x016e7bf0
 extern Counts_0113ee40 gActiveCounts_0113ee40;     // 0x016e7c0c
-extern unsigned char gMaxTracks_0113ee40;   // 0x016e7bf0
-extern short gTracks_0113ee40;              // 0x016e7c20
+extern "C" unsigned short g_voiceCount;
 extern float gVolumeScale_0113ee40;         // 0x016e6264
 // @ 0x0113ee40
 int F_0113ee40(unsigned* p)
 {
-    gOptions_0113ee40 = *(const Options_0113ee40*)(p + 1);
-    if (gOptions_0113ee40.mCounts.mnStreams > 0x20)
-        gOptions_0113ee40.mCounts.mnStreams = 0x20;
-    if (gOptions_0113ee40.mCounts.mnTracks > gMaxTracks_0113ee40)
-        gOptions_0113ee40.mCounts.mnTracks = gMaxTracks_0113ee40;
-    gTracks_0113ee40 = gOptions_0113ee40.mCounts.mnTracks;
-    if (gTracks_0113ee40 > 0xff)
-        gTracks_0113ee40 = 0xff;
+    gConfig_0113f060.mOptions = *(const Options_0113ee40*)(p + 1);
+    if (gConfig_0113f060.mOptions.mCounts.mnStreams > 0x20)
+        gConfig_0113f060.mOptions.mCounts.mnStreams = 0x20;
+    if (gConfig_0113f060.mOptions.mCounts.mnTracks > gConfig_0113f060.mnMaxTracks)
+        gConfig_0113f060.mOptions.mCounts.mnTracks = gConfig_0113f060.mnMaxTracks;
+    (*(short*)&g_voiceCount) = gConfig_0113f060.mOptions.mCounts.mnTracks;
+    if ((*(short*)&g_voiceCount) > 0xff)
+        (*(short*)&g_voiceCount) = 0xff;
     F_01140780();
     gVolumeScale_0113ee40 = 10.0f;
-    gActiveCounts_0113ee40 = gOptions_0113ee40.mCounts;
+    gActiveCounts_0113ee40 = gConfig_0113f060.mOptions.mCounts;
     return 0;
 }
 
@@ -146,15 +162,14 @@ int SNDSYS_restore()
 }  // namespace 
 
 // @ 0x0113ef00
-extern "C" unsigned char g_016e61a8[];
-extern "C" unsigned char g_016e7c1c[];
 extern "C" unsigned char g_016e7c68[];
 extern "C" unsigned char g_016e7c6c[];
 extern "C" unsigned char g_016e7c70[];
-extern "C" unsigned char g_016e7c74[];
-extern "C" unsigned char g_016e7c78[];
-extern "C" unsigned char g_016e7c7c[];
-struct C_0112c850 { void FUN_0112c850(unsigned int, unsigned int); };
+namespace rw { namespace audio { namespace core { extern System* gSystem; } } }  // 0x016e61a8
+extern void* g_parseFn;                 // 0x016e7c74
+extern void* g_16e7c7c;                 // 0x016e7c7c
+struct ChanPub_0113ef90;
+extern "C" ChanPub_0113ef90* g_voices;  // 0x016e7c78
 extern "C" int __cdecl FUN_0113ef00(void)
 {
     int t1003;
@@ -170,84 +185,72 @@ extern "C" int __cdecl FUN_0113ef00(void)
     int t1046;
     t1003 = (int)FUN_011330e0();
     if ((unsigned char)(t1003) == (unsigned char)0) {
-        t1004 = (int)((int)(-14));
-        return (int)(t1004);
+        t1004 = -14;
+        return t1004;
     }
-    t1005 = (int)((int)(*(int*)g_016e7c68));
-    if (t1005 != (int)0) {
+    t1005 = *(int*)g_016e7c68;
+    if (t1005 != 0) {
         ((void (__cdecl*)(void))(t1005))();
     }
-    t1009 = (int)((int)(*(int*)g_016e7c6c));
-    if (t1009 != (int)0) {
+    t1009 = *(int*)g_016e7c6c;
+    if (t1009 != 0) {
         ((void (__cdecl*)(void))(t1009))();
     }
-    t1013 = (int)((int)(*(int*)g_016e7c74));
-    if (t1013 != (int)0) {
+    t1013 = *(int*)&g_parseFn;
+    if (t1013 != 0) {
         ((void (__cdecl*)(void))(t1013))();
     }
     Sub_1156380();
-    t1020 = (int)((int)(*(int*)g_016e7c70));
-    if (t1020 != (int)0) {
-        ((void (__cdecl*)(int))(t1020))((int)((int)(-1)));
+    t1020 = *(int*)g_016e7c70;
+    if (t1020 != 0) {
+        ((void (__cdecl*)(int))(t1020))(-1);
     }
     FUN_01142690();
     SNDPLATFORM_restore();
     Sub_1133450();
-    t1033 = (int)((int)(*(int*)g_016e7c78));
-    t1034 = (int)((int)(*(int*)g_016e61a8));
-    ((C_0112c850*)(t1034))->FUN_0112c850((unsigned int)(t1033), (unsigned int)((int)0));
-    t1038 = (int)((int)(*(int*)g_016e7c7c));
-    t1039 = (int)((int)(*(int*)g_016e61a8));
-    ((C_0112c850*)(t1039))->FUN_0112c850((unsigned int)(t1038), (unsigned int)((int)0));
+    t1033 = *(int*)&g_voices;
+    t1034 = *(int*)&rw::audio::core::gSystem;
+    ((rw::audio::core::System*)(t1034))->Free((void*)t1033, 0);
+    t1038 = *(int*)&g_16e7c7c;
+    t1039 = *(int*)&rw::audio::core::gSystem;
+    ((rw::audio::core::System*)(t1039))->Free((void*)t1038, 0);
     Sub_1133460();
-    *(unsigned char*)g_016e7c1c = (unsigned char)((int)0);
-    t1046 = (int)((int)0);
-    return (int)(t1046);
+    g_16e7c1c = (unsigned char)((int)0);
+    t1046 = 0;
+    return t1046;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct ChanPub_0113ef90 {
+    char     pad00[0x64];
+    float*   mpVolumes;
+    char     pad68[0x84 - 0x68];
+};
+extern "C" ChanPub_0113ef90* g_voices;
+extern "C" int g_15bfe38;
+namespace rw { namespace audio { namespace core { extern System* gSystem; } } }
 // @ 0x0113ef90
 namespace  {
 int SNDSYSI_chanpubinit()
 {
-    int nch = (short)A16(0x16e7c20);
-    int chan = A32(0x15bfe38) + 0x21;
-    int size = chan * nch * 4;
-    void* sys = Ap(0x16e61a8);
-    void* base = Sys16_Alloc(sys, 0, (unsigned)size, "Common Voice State", 0x10, 0);
-    A32(0x16e7c78) = (unsigned)base;
-    SNDMEMI_alloc((char *)base, size);
-    int stride = A32(0x15bfe38);
-    int off = nch * 0x84 + (int)base;
-    int i = 0;
-    if (nch > 0) {
-        do {
-            *(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) = off;
-            int n = A32(0x15bfe38);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    *(float*)(*(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) + j * 4) = 1.0f;
-                    j++;
-                } while (j < (int)A32(0x15bfe38));
-            }
-            i++;
-            off += A32(0x15bfe38) * 4;
-        } while (i < nch);
+    int size = (g_15bfe38 + 0x21) * (*(short*)&g_voiceCount) * 4;
+    g_voices = (ChanPub_0113ef90*)rw::audio::core::gSystem->Alloc(size, "Common Voice State", 0x10, 0);
+    SNDMEMI_alloc(g_voices, size);
+    float* p = (float*)(g_voices + (*(short*)&g_voiceCount));
+    for (int i = 0; i < (*(short*)&g_voiceCount); i++) {
+        g_voices[i].mpVolumes = p;
+        for (int j = 0; j < g_15bfe38; j++) {
+            g_voices[i].mpVolumes[j] = 1.0f;
+            _ReadWriteBarrier();
+        }
+        p += g_15bfe38;
     }
     return 0;
 }
 }  // namespace 
 
 #include "sse_helpers.h"
-struct SystemConfig_0113f060 {
-    int mnField00;
-    int mnSampleRate;                // +0x04
-    unsigned short mnBanks;          // +0x08
-    unsigned char mnVoices;          // +0x0a
-    char mPad0b[4];
-    unsigned char mnStereoChannels;  // +0x0f
-    unsigned char mnMonoChannels;    // +0x10
-};
 struct MixParams_0113f060 {
     int mnSampleRate;
     void* mpCallback;                // +0x04
@@ -255,31 +258,25 @@ struct MixParams_0113f060 {
     unsigned char mnChannels;        // +0x09
     unsigned char mnFlags;           // +0x0a
 };
-struct System_0113f060 {
-    void* Allocate(unsigned int size, const char* name, unsigned int alignment, void* allocator);   // 0x0112c820
-};
 struct SystemRate_0113f060 {
     char mPad00[0xc0];
     float mfSampleRate;              // +0xc0
 };
-extern SystemConfig_0113f060 gConfig_0113f060;     // 0x016e7bf0
-extern SystemRate_0113f060* gSystem_0113f060;      // 0x016e61a8
-extern unsigned short g_16e7c20;     // 0x016e7c20
-extern unsigned char g_16e7c22;      // 0x016e7c22
+namespace rw { namespace audio { namespace core { extern System* gSystem; extern unsigned char g_callbackCount; } } }  // 0x016e61a8, 0x016e7c22
 extern unsigned char g_16e7c1d;      // 0x016e7c1d
 extern unsigned char g_16e7c1e;      // 0x016e7c1e
 extern unsigned char g_16e7be4;      // 0x016e7be4
 extern int g_16e7c24;                // 0x016e7c24
 extern void* g_16e7c7c;              // 0x016e7c7c
 extern float g_15bfe34;              // 0x015bfe34
-extern "C" void FUN_01141020();      // 0x01141020
+extern "C" int SNDVOICEI_free(int);      // 0x01141020
 // @ 0x0113f060
 namespace  {
 int SNDSYSI_init()
 {
     if (g_16e7c1c != 0)
         return 0;
-    if (g_16e7c20 == 0) {
+    if ((*(unsigned short*)&g_voiceCount) == 0) {
         const int result = F_0113eda0((unsigned*)&gConfig_0113f060);
         if (result < 0)
             return result;
@@ -290,13 +287,13 @@ int SNDSYSI_init()
     Sub_1133450();
     SNDSYSI_chanpubinit();
     const unsigned int size = gConfig_0113f060.mnBanks * 8;
-    void* const banks = ((System_0113f060*)gSystem_0113f060)->Allocate(size, "Bank List Array", 0x10, 0);
+    void* const banks = rw::audio::core::gSystem->Alloc(size, "Bank List Array", 0x10, 0);
     g_16e7c7c = banks;
     SNDMEMI_alloc(banks, gConfig_0113f060.mnBanks * 8);
     Sub_1133460();
     g_16e7c24 = 0;
     g_15bfe34 = 1.0f;
-    g_16e7c22 = 0;
+    rw::audio::core::g_callbackCount = 0;
     g_16e7c1d = 0;
     g_16e7c1e = 0;
     const int result = SNDPLATFORM_init();
@@ -308,12 +305,26 @@ int SNDSYSI_init()
     MixParams_0113f060 params;
     params.mnVoices = gConfig_0113f060.mnVoices;
     params.mnChannels = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
-    params.mnSampleRate = SseRoundToInt(gSystem_0113f060->mfSampleRate);
-    params.mpCallback = (void*)&FUN_01141020;
+    params.mnSampleRate = SseRoundToInt(((SystemRate_0113f060*)rw::audio::core::gSystem)->mfSampleRate);
+    params.mpCallback = (void*)&SNDVOICEI_free;
     params.mnFlags = 0;
     MIX_create(&params);
     g_16e7be4 = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
     Sub_11563b0();
     SNDI_precalcaztospkrvol();
     return 0;
-}}  // namespace 
+}}  // namespace
+
+// Globals this file owns
+Counts_0113ee40 gActiveCounts_0113ee40;   // 0x016e7c0c
+unsigned char g_16e7be4;   // 0x016e7be4
+unsigned char g_16e7c1d;   // 0x016e7c1d
+int g_16e7c24;   // 0x016e7c24
+float g_15bfe34 = 1.0f;   // 0x015bfe34
+float gVolumeScale_0113ee40;   // 0x016e6264
+SystemConfig_0113f060 gConfig_0113f060;   // 0x016e7bf0
+unsigned char g_16e7c1e;   // 0x016e7c1e
+void* g_16e7c7c;   // 0x016e7c7c
+extern "C" unsigned char g_016e7c68[4] = {0};   // 0x016e7c68
+extern "C" unsigned char g_016e7c6c[4] = {0};   // 0x016e7c6c
+extern "C" unsigned char g_016e7c70[4] = {0};   // 0x016e7c70

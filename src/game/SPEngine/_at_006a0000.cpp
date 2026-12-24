@@ -5,11 +5,11 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <wchar.h>
+#include "SP/EditorBaseHelpers.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // unnamed retail callees and globals (address in the comment)
 void WString_Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (basic_string<wchar_t>::assign)
-void EASTL_allocator_deallocate(void* p);                          // 0x00f47380
-void* EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
@@ -38,12 +38,12 @@ struct WString {
     {
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
         if ((n & -2) > 2 && mpBegin != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void assign(const wchar_t* p, unsigned n);                 // @ 0x006ab7e0
-    void range_initialize(const wchar_t* p);                   // 0x00579a90
+    void range_initialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }   // 0x00579a90
     int  rfind(wchar_t c, unsigned pos) const;                 // 0x0041dfc0
     void erase(unsigned pos, unsigned count);                  // 0x004228e0
     WString(const WString& src, unsigned pos, unsigned count); // 0x0065bce0
@@ -159,18 +159,18 @@ struct CtorObj_006ab3d0 {
 // ===========================================================================
 // fixed allocator
 // ===========================================================================
-struct FixedAlloc {
+struct ResHashAllocator_6ac260 {
     char pad00[0x10];
     void* mpFreeList;         // +0x10
     bool AddCore(int, int);   // 0x00926650
-    void* AllocateChunk(uint32_t size, int flags);
+    void* AllocateAny(uint32_t size, int flags);
     void Ctor(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned); // 0x00926720
     bool Init(unsigned, unsigned, unsigned, unsigned, unsigned, void*, void*, void*);          // 0x009266b0
-    FixedAlloc* InitDefaults(int unused);
+    ResHashAllocator_6ac260* InitDefaults(int unused);
 };
 
 // @ 0x006ab6c0
-bool FUN_006ab6c0(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, uint32_t* out)
+bool RegGetU32(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, uint32_t* out)
 {
     void* hKey = 0;
     if (RegOpenKeyExW(hRoot, subKey, 0, 1, &hKey) == 0) {
@@ -238,9 +238,9 @@ void __fastcall FUN_006abe00(void** self)
 }
 
 // @ 0x006abe50
-void* FixedAlloc::AllocateChunk(uint32_t size, int flags)
+void* ResHashAllocator_6ac260::AllocateAny(uint32_t size, int flags)
 {
-    FixedAlloc* self = this;
+    ResHashAllocator_6ac260* self = this;
     if (size <= 0x14) {
         // pop a chunk off the free list, growing the pool until there is one
         for (;;) {
@@ -254,7 +254,7 @@ void* FixedAlloc::AllocateChunk(uint32_t size, int flags)
             return c;
         }
     }
-    return EASTL_allocator_allocate(size, "App", flags, 0, ALLOC_FILE, 0xd1);
+    return operator new[](size, "App", flags, 0, ALLOC_FILE, 0xd1);
 }
 
 // @ 0x006abed0

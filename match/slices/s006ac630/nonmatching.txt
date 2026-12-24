@@ -1,4 +1,3 @@
-006ac8d0  277  Registry::Enumerate: list-node allocation was called as a cdecl free function; modeled as thiscall (list sentinel in ecx, &tmp on stack); replay matches, fresh WEAK 195 valid/69.4% no mismatch; remaining list-node smartptr assign/register shape differs
 006acc60  452  Registry::Register: complete; EH unwind states/inlined smartptr differ
 006ace70  304  Registry::Unregister: complete; EH unwind states differ
 006ad270  147  RegList::ReleaseAll: complete; mutex guard/EH shape differs; difftest PASS after fixing the RegList layout (4 bytes padding before the Mutex: it is at +0x120, not +0x11c)

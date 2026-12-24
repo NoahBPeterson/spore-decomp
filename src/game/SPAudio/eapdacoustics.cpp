@@ -33,7 +33,7 @@ extern "C" bool FUN_00a5ec80() throw(...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a5c7c0();
+bool x_connective_setup();
 }
 }
 }
@@ -142,18 +142,18 @@ t_class* spDbtormsClass = 0;     // 0x1675508
 // ---- items of slice s00a52080 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" void FUN_00a52080();  // 0x00a52080
-extern "C" void FUN_00a520b0();  // 0x00a520b0
-extern "C" void FUN_00a52170();  // 0x00a52170
-extern "C" void FUN_00a521a0();  // 0x00a521a0
-extern "C" void FUN_00a52230();  // 0x00a52230
-extern "C" void FUN_00a52260();  // 0x00a52260
-extern "C" void FUN_00a522f0();  // 0x00a522f0
-extern "C" void FUN_00a52320();  // 0x00a52320
-extern "C" void FUN_00a523b0();  // 0x00a523b0
-extern "C" void FUN_00a523e0();  // 0x00a523e0
-extern "C" void FUN_00a52490();  // 0x00a52490
-extern "C" void FUN_00a524c0();  // 0x00a524c0
+void* FUN_00a52080();  // 0x00a52080
+void FUN_00a520b0(void*, float);  // 0x00a520b0
+void* FUN_00a52170();  // 0x00a52170
+void FUN_00a521a0(void*, float);  // 0x00a521a0
+void* FUN_00a52230();  // 0x00a52230
+void FUN_00a52260(void*, float);  // 0x00a52260
+void* FUN_00a522f0();  // 0x00a522f0
+void FUN_00a52320(void*, float);  // 0x00a52320
+void* FUN_00a523b0();  // 0x00a523b0
+void FUN_00a523e0(void*, float);  // 0x00a523e0
+void* FUN_00a52490();  // 0x00a52490
+void FUN_00a524c0(void*, float);  // 0x00a524c0
 
 // @ 0x00a51f90
 namespace EA { namespace Audio { namespace Eapd {
@@ -162,7 +162,7 @@ bool control_objects_init()
     bool ok = true;
     ok &= x_acoustics_setup();
     ok &= FUN_00a5ec80();
-    ok &= FUN_00a5c7c0();
+    ok &= x_connective_setup();
     ok &= EA::Audio::Eapd::x_time_setup();
     ok &= x_arithmetic_setup();
     ok &= EA::Audio::Eapd::x_misc_setup();
@@ -242,48 +242,39 @@ namespace Audio {
 namespace Eapd {
 bool x_acoustics_setup()
 {
-  t_symbol tmp;
-  t_symbol help = *gensym(&tmp, "acoustics.pd");
-  unsigned char r = 1;
-  t_class* c;
+    t_symbol tmp;
+    const t_symbol help = *gensym(&tmp, "acoustics.pd");
+    bool bOk = true;
+    spMtofClass = class_new(*gensym(&tmp, "mtof"), (void*)FUN_00a52080, 0, 0x28, 0, 0);
+    bOk = bOk & (spMtofClass != 0);
+    bOk = bOk & (FUN_00a47f30(spMtofClass, (void*)FUN_00a520b0));
+    class_sethelpsymbol(spMtofClass, help);
 
-  c = class_new(*gensym(&tmp, "mtof"), (void*)FUN_00a52080, 0, 0x28, 0, 0);
-  spMtofClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a520b0);
-  class_sethelpsymbol(spMtofClass, help);
+    spFtomClass = class_new(*gensym(&tmp, "ftom"), (void*)FUN_00a52170, 0, 0x28, 0, 0);
+    bOk = bOk & (spFtomClass != 0);
+    bOk = bOk & (FUN_00a47f30(spFtomClass, (void*)FUN_00a521a0));
+    class_sethelpsymbol(spFtomClass, help);
 
-  c = class_new(*gensym(&tmp, "ftom"), (void*)FUN_00a52170, 0, 0x28, 0, 0);
-  spFtomClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a521a0);
-  class_sethelpsymbol(spFtomClass, help);
+    spPowtodbClass = class_new(*gensym(&tmp, "powtodb"), (void*)FUN_00a522f0, 0, 0x28, 0, 0);
+    bOk = bOk & (spPowtodbClass != 0);
+    bOk = bOk & (FUN_00a47f30(spPowtodbClass, (void*)FUN_00a52320));
+    class_sethelpsymbol(spPowtodbClass, help);
 
-  c = class_new(*gensym(&tmp, "powtodb"), (void*)FUN_00a522f0, 0, 0x28, 0, 0);
-  spPowtodbClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a52320);
-  class_sethelpsymbol(spPowtodbClass, help);
+    spRmstodbClass = class_new(*gensym(&tmp, "rmstodb"), (void*)FUN_00a52230, 0, 0x28, 0, 0);
+    bOk = bOk & (spRmstodbClass != 0);
+    bOk = bOk & (FUN_00a47f30(spRmstodbClass, (void*)FUN_00a52260));
+    class_sethelpsymbol(spRmstodbClass, help);
 
-  c = class_new(*gensym(&tmp, "rmstodb"), (void*)FUN_00a52230, 0, 0x28, 0, 0);
-  spRmstodbClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a52260);
-  class_sethelpsymbol(spRmstodbClass, help);
+    spDbtopowClass = class_new(*gensym(&tmp, "dbtopow"), (void*)FUN_00a523b0, 0, 0x28, 0, 0);
+    bOk = bOk & (spDbtopowClass != 0);
+    bOk = bOk & (FUN_00a47f30(spDbtopowClass, (void*)FUN_00a523e0));
+    class_sethelpsymbol(spDbtopowClass, help);
 
-  c = class_new(*gensym(&tmp, "dbtopow"), (void*)FUN_00a523b0, 0, 0x28, 0, 0);
-  spDbtopowClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a523e0);
-  class_sethelpsymbol(spDbtopowClass, help);
-
-  c = class_new(*gensym(&tmp, "dbtorms"), (void*)FUN_00a52490, 0, 0x28, 0, 0);
-  spDbtormsClass = c;
-  r &= (unsigned char)(c != 0);
-  r &= FUN_00a47f30(c, (void*)FUN_00a524c0);
-  class_sethelpsymbol(spDbtormsClass, help);
-
-  return r;
+    spDbtormsClass = class_new(*gensym(&tmp, "dbtorms"), (void*)FUN_00a52490, 0, 0x28, 0, 0);
+    bOk = bOk & (spDbtormsClass != 0);
+    bOk = bOk & (FUN_00a47f30(spDbtormsClass, (void*)FUN_00a524c0));
+    class_sethelpsymbol(spDbtormsClass, help);
+    return bOk;
 }
 }
 }

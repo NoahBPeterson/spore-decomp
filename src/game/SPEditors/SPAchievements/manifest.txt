@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751a0@@YGXPAX0@Z  006751a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751c0@@YG_NPAI@Z  006751c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?TestTrigger@cAchievementsController@SP@@QAE_NPAUcAchievementsRec_00676e90@2@@Z  006751c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  @FUN_00675370@4  00675370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00675390@@YGPBDH@Z  00675390  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??1FourHashMaps@@QAE@XZ  00675cc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -18,17 +18,18 @@
 ../src/game/SPEditors/SPAchievements.cpp  _GetController_00675250  00675250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?CopyFrom@Elem@@QAEPAU1@PAU1@@Z  00679b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?AssignFrom@Elem@@QAEPAU1@PAU1@@Z  00679c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?Push@Container_s679ff0@mig_00679630@@QAEXPAUElem_s679ff0@2@@Z  00679ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676540@@YAXPAUIPropWriter@@PAUU32Vec@@@Z  00676540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?GrowPush@Deque134@mig_00679630@@QAEXPAUElem_s679ff0@2@@Z  00679ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676540@@YAXPAUIPropWriter@@PAUtIdVector_s00d0_3a40@@@Z  00676540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676660@cAchievementsController@SP@@QAEPAUcAchievementsRec_00676e90@2@I@Z  00676660  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Shutdown@Container@@QAEXXZ  0067a090  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?possibly@HM590@@QAEXDD@Z  0067a590  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?possibly@HM590_s67aaf0@@QAEXDD@Z  0067a590  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Process@Container@@QAEDPAUElem@@@Z  00679e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Update@Container@@QAEDPAUElem@@@Z  0067a1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?ModifyBool@Container@@QAEDPAUElem@@@Z  00679630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??0AchievementMaps_00675d70@@QAE@XZ  00675d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??0Achievements_006763e0@@QAE@XZ  006763e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006766E0@cAchievementsController@SP@@QAEHI@Z  006766e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676ED0@cAchievementsController@SP@@QAEXIID@Z  00676ed0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?SetFlags@cAchievementsController@SP@@QAEXIID@Z  00676ed0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?DecrementAccumulatorValue@cAchievementsController@SP@@QAEXXZ  00676f20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00679120@mig_006783c0@@YIXPAD@Z  00679120  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?AwardAchievement@cAchievementsController@SP@@QAEDI@Z  00676710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

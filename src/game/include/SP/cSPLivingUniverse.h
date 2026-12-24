@@ -18,7 +18,9 @@ class cSPLivingUniverse {
 
   unsigned char mUnknown_0x000_0x08[0x08];                     // 0x000
   unsigned int mActiveStarID;                                  // 0x008 exact:s01021230
-  unsigned char mUnknown_0x00c_0x18[0x0c];                     // 0x00c
+  unsigned char mUnknown_0x00c_0x10[0x04];                     // 0x00c
+  int mUniverseContext;                                        // 0x010 exact:s01021080
+  unsigned char mUnknown_0x014_0x18[0x04];                     // 0x014
   unsigned int mPlayerEmpireID;                                // 0x018 exact:s01021090
   EA::AutoRefCount<SP::cEmpire> mpPlayerEmpire;                // 0x01c exact:s01021300
 };

@@ -9,7 +9,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
-extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
 #include <intrin.h>
@@ -20,7 +19,6 @@ void operator delete[](void*);  // 0x00f47380
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
-extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
 struct RLChunk { RLChunk* p0; void* p4; };
@@ -60,9 +58,9 @@ void __cdecl FreeDisplayListEntry(int* e)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
     ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
-    e[0] = (int)g_pFreeDLHead;
-    e[1] = (int)&g_pFreeDLHead;
-    g_pFreeDLHead = e;
+    e[0] = (int)g_freeDL.mpNext;
+    e[1] = (int)&g_freeDL;
+    g_freeDL.mpNext = (DLNode*)e;
     *(int**)(e[0] + 4) = e;
     ((EA::Thread::Mutex*)m)->Unlock();
 }
@@ -180,3 +178,6 @@ DisplayList* __cdecl AllocDisplayListEntry()
 // globals this file uses, with the values the game starts with
 void* g_pFreeRLChunk = 0;  // 0x0166b0f8
 char g_mutexHeaps[24];  // 0x0166b100
+
+// Globals this file owns
+DLNode g_freeDL = { &g_freeDL, &g_freeDL };  // 0x0154ed20: anchor of the free display list, empty

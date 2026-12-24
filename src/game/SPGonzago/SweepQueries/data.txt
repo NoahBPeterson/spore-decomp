@@ -1,0 +1,2 @@
+0167ae54 gDefaultTransformBasis
+0167ae24 gInvalidVec

@@ -7,11 +7,21 @@ extern "C" char g_1403934[];
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
+#include <math.h>
 #include <string.h>
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Audio/Eapd/t_symbol.h"
+#include "EA/IO/StreamAdapter.h"
+namespace EA { namespace Audio { namespace Eapd { class _outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); }}}
+class RefObj;
+RefObj ** AssignPtrsRev(RefObj **, RefObj **, RefObj **);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct IOStream;
+void * WriteDescRec(IOStream *, void *);
 struct RBNode;
 struct ParamSink_s00a6_49f0 {  // defined in SPAudio/SmallFunctions.cpp
     void SetParam(bool);  // 0x00a649f0
@@ -33,10 +43,9 @@ namespace EA { namespace Audio { namespace Eapd { void outlet_symbol(EA::Audio::
 struct Atom;
 float atom_getfloat(Atom*);  // 0x00a46760
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd {  } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
-extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* getbytes(int, char const*) throw(...); } } }  // 0x00a49610
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -78,16 +87,16 @@ struct TX {                       // generic object with the common tail
 };
 }
 namespace Eapd {
-extern t_class* gpInletClass;            // 0x0167582c
+extern ::EA::Audio::Eapd::t_class* gpInletClass;   // 0x0167582c
 }
 namespace Eapd {
 extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpTableClass;            // 0x01675838
+EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x01675838
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x0167583c
+EA::Audio::Eapd::t_class* gpTableClass;            // 0x0167583c
 }
 namespace Eapd {
 extern t_symbol gEmptySymbol;            // 0x0167589c
@@ -105,7 +114,7 @@ namespace Eapd {
 t_symbol sRandWeighted;           // 0x01675854
 }
 namespace Eapd {
-uint     gOutletCount;            // 0x0167545c
+int      gOutletCount;            // 0x0167545c
 }
 namespace Eapd {
 const float kfOne    = 1.0f;      // 0x01485720
@@ -113,7 +122,8 @@ const float kfOne    = 1.0f;      // 0x01485720
 namespace Eapd {
 }
 namespace Eapd {
-void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49d30
+struct t_symbol;
+static __forceinline void* outlet_new(void* owner, t_symbol s);       // 0x00a49d30
 }
 namespace Eapd {
 }
@@ -121,7 +131,6 @@ namespace Eapd {
 extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s) throw(...);          // 0x00a4e030
 }
 namespace Eapd {
-void      outlet_float(t_outlet* o, float f);                         // 0x00a49570
 }
 namespace Eapd {
 extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv) throw(...);   // 0x00a46830
@@ -141,11 +150,11 @@ extern "C" bool      pd_bind(void* x, t_symbol name) throw(...);                
 }
 namespace Eapd {
 extern "C" void*     EapdBindRemove(t_symbol s) throw(...);                                 // 0x00a671d0
+extern "C" void      sys_vgui_00a671b0(void* x, t_symbol name) throw(...);                  // 0x00a671b0
 }
 namespace Eapd {
 }
 namespace Eapd {
-void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0744
 }
 namespace Eapd {
 struct RandomLC {
@@ -164,7 +173,8 @@ namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
 }
 namespace Eapd {
-int   menu_float(TX* x, float f);                                     // 0x00a619e0
+struct t_menu;
+bool  menu_float(t_menu* x, float f);                                 // 0x00a619e0
 }
 namespace Eapd {
 bool  menu_list(TX* x, t_symbol s, int argc, t_atom* argv);           // 0x00a61ad0
@@ -176,7 +186,8 @@ namespace Eapd {
 void  menu_clear(TX* x);                                              // 0x00a61b50
 }
 namespace Eapd {
-void* table_new(void* a, void* b, int argc, t_atom* argv);            // 0x00a61c20
+struct t_menuatom;
+void* table_new(t_symbol s, int argc, t_menuatom* argv);            // 0x00a61c20
 }
 namespace Eapd {
 void  table_free(void* x);                                            // 0x00a61e50
@@ -188,6 +199,13 @@ namespace Eapd {
 void  table_float(void* x, float f);                                  // 0x00a61ee0
 }
 // ---- items of slice s00a60ef0 end
+namespace EA { namespace Audio { namespace Eapd { struct t_object; t_outlet* outlet_new(t_object*, t_symbol); } } }  // 0x00a49d30
+namespace Eapd {
+static __forceinline void* outlet_new(void* owner, t_symbol s)
+{
+    return EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)owner, *(EA::Audio::Eapd::t_symbol*)&s);
+}
+}
 
 // ---- items of slice s00a62ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -778,10 +796,12 @@ public:
     uint32_t mnBucketCount;              // +0x30
     void*    mpBucketBuffer;             // +0x34
     bool InitTables(uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0xa669d0
-    void DestroyAllocator();                                         // 0xa67d30
 };
 struct HashNode { uint32_t mKey; uint32_t mHash; void* mValue; uint32_t mValue2; HashNode* mpNext; };
 struct HashIter { HashNode* mpNode; HashNode** mpBucket; HashNode* mpEnd; };
+namespace EA { namespace Audio { namespace Eapd {
+class CollTableAllocator { public: ~CollTableAllocator(); };   // 0x00a67d30
+} } }
 class Hashtable {
 public:
     uint32_t   mFunctors;                 // +0x00
@@ -794,7 +814,7 @@ public:
     FixedHashtableAllocator mAlloc;       // +0x1c
 
     Hashtable* Construct(void* name);                                 // 0xa665f0
-    void      Destruct();                                             // 0xa66550
+    __declspec(noinline) void Destruct();                             // 0xa66550
     void      ClearBuckets(HashNode** arr, uint32_t n);               // 0xa660e0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
@@ -861,11 +881,9 @@ extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 100
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
 extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
-void  __cdecl FUN_011e0744(void* dst, const void* src, uint32 n);            // 0x011e0744
 float __cdecl FUN_00a68fe0(void* self, float total);
 float __cdecl FUN_00a68fe0(double x);                         // 0x00a68fe0
-extern uint32 g_eapdA_16758ac;           // 0x016758ac
-extern uint32 g_eapdB_16758b0;           // 0x016758b0
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }  // 0x016758ac
 struct FXElem {                         // 0x0c
     int   state;                        // +0x00
     float value;                        // +0x04
@@ -923,7 +941,7 @@ namespace Eapd {
 extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...)
 {
     (void)a1; (void)a2;
-    TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpInletClass);
+    TX* x = (TX*)EA::Audio::Eapd::pd_new(gpInletClass);
     if (x != 0) {
         void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
@@ -949,7 +967,7 @@ extern "C" void inlet_float_all(TX* x, float f) throw(...)
     if (n < 1000) {
         void** p = (void**)*(void**)((char*)out + 8);
         while (p != 0) {
-            outlet_float((t_outlet*)p[1], f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((t_outlet*)p[1]), f);
             p = (void**)*p;
         }
     }
@@ -1013,39 +1031,42 @@ void menu_free(TX* x)
 
 // @ 0x00a619e0
 namespace Eapd {
-int menu_float(TX* x, float f)
+struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_menuoutlet { void* o_owner; void* o_next; t_outconnect* o_connections; };
+struct t_menu {
+    char          pad00[0x28];
+    t_menuoutlet* x_outatom;      // +0x28: the chosen atom
+    t_menuoutlet* x_outindex;     // +0x2c: its index
+    int           x_natoms;       // +0x30
+    int           x_size;         // +0x34
+    t_menuatom*   x_atoms;        // +0x38
+};
+
+// Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
+static __forceinline void SendFloat(t_menuoutlet* x, float f)
 {
-    int idx = (int)f;
-    byte ok = 0;
-    if (idx < 0)
-        return ok;
-    if (*(int*)((char*)x + 0x30) <= idx)
-        return ok;
-    void** o = (void**)*(void**)((char*)x + 0x2c);
-    gOutletCount++;
-    if (gOutletCount < 1000) {
-        while (o != 0) {
-            outlet_float((t_outlet*)o[1], (float)idx);
-            o = (void**)*o;
-        }
+    if (++gOutletCount < 1000)
+        for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);      // pd_float: sends f to the object
+    --gOutletCount;
+}
+
+// Sends the index, then the atom stored there
+bool menu_float(t_menu* x, float f)
+{
+    bool bOk = false;
+    const int i = (int)f;
+    if (i >= 0 && x->x_natoms > i) {
+        SendFloat(x->x_outindex, (float)i);
+        t_menuatom& a = x->x_atoms[i];
+        if (a.a_type == 1)
+            SendFloat(x->x_outatom, a.a_float);
+        else
+            EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)x->x_outatom, *(EA::Audio::Eapd::t_symbol*)&a.a_float);
+        bOk = true;
     }
-    gOutletCount--;
-    char* e = (char*)(*(int*)((char*)x + 0x38) + idx * 0xc);
-    if (*(int*)e == 1) {
-        float v = *(float*)(e + 4);
-        void** s = (void**)*(void**)((char*)x + 0x28);
-        gOutletCount++;
-        if (gOutletCount < 1000) {
-            while (s != 0) {
-                outlet_float((t_outlet*)s[1], v);
-                s = (void**)*s;
-            }
-        }
-        gOutletCount--;
-        return 1;
-    }
-    EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x28), *(EA::Audio::Eapd::t_symbol*)(e + 4));
-    return 1;
+    return bOk;
 }
 }  // namespace Eapd
 
@@ -1055,7 +1076,7 @@ bool menu_list(TX* x, t_symbol s, int argc, t_atom* argv)
 {
     bool ok = false;
     if (*(int*)((char*)x + 0x34) > argc) {
-        DoInsertValue(*(void**)((char*)x + 0x38), argv, argc * 0xc);
+        memcpy(*(void**)((char*)x + 0x38), argv, argc * 0xc);
         *(int*)((char*)x + 0x30) = argc;
         ok = true;
     }
@@ -1093,82 +1114,61 @@ void menu_clear(TX* x)
 
 // @ 0x00a61c20
 namespace Eapd {
-void* table_new(void* a1, void* a2, int argc, t_atom* argv)
+struct t_table {
+    char        pad00[0x28];
+    t_symbol    x_name;           // +0x28
+    int         x_size;           // +0x30
+    int         x_maxsize;        // +0x34
+    t_menuatom* x_atoms;          // +0x38
+    EA::Random::RandomLinearCongruential x_random;      // +0x3c: only a weighted random table has it
+};
+
+
+// A named table of atoms, all 0 at first; also answers to the shared table symbol
+void* table_new(t_symbol s, int argc, t_menuatom* argv)
 {
-    if (argc > 3)
-        return 0;
-    bool randW = (a1 == (void*)sRandWeighted.mHash);
-    t_symbol sym7 = gEmptySymbol;
-    int val1 = 1;
-    int val2 = 1;
-    t_symbol symC = gEmptySymbol;
-    if (argc > 0) {
-        if (*(int*)argv == 2) {
-            sym7 = *(t_symbol*)((char*)argv + 8);
-            symC = *(t_symbol*)((char*)argv + 4);
+    t_table* x = 0;
+    if (argc <= 3) {
+        const bool bWeighted = s.mHash == sRandWeighted.mHash;
+        t_symbol name = gEmptySymbol;
+        int size = 1, maxsize = 1, i = 0;
+        // optional arguments: a name, the size, and the maximum size (the size if missing)
+        if (i < argc && argv[i].a_type == 2)
+            name = *(const t_symbol*)&argv[i++].a_float;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            size = maxsize = (int)(f < kfOne ? kfOne : f);
         }
-        int k = (*(int*)argv == 2) ? 1 : 0;
-        if (k < argc) {
-            int* e = (int*)((char*)argv + k * 0xc);
-            if (*e == 1) {
-                float f = *(float*)((char*)argv + k * 0xc + 4);
-                k++;
-                if (f < kfOne)
-                    f = kfOne;
-                val1 = (int)f;
-            }
-            if (k < argc) {
-                e = (int*)((char*)argv + k * 0xc);
-                if (*e == 1) {
-                    float f = *(float*)((char*)argv + k * 0xc + 4);
-                    k++;
-                    if (f < kfOne)
-                        f = kfOne;
-                    val2 = (int)f;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            maxsize = (int)(f < kfOne ? kfOne : f);
+        }
+        if (i >= argc && (gEmptySymbol.mHash == name.mHash || !EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&name, gpTableClass)) && size <= maxsize) {
+            t_menuatom* atoms = (t_menuatom*)EA::Audio::Eapd::getbytes(maxsize * sizeof(t_menuatom), "EAPd/t_table_atoms");
+            if (atoms) {
+                for (int k = 0; k < maxsize; k++) {
+                    atoms[k].a_type = 1;
+                    atoms[k].a_float = 0;
                 }
-                if (k < argc)
-                    return 0;
+                x = (t_table*)(bWeighted ? EA::Audio::Eapd::pd_new(gpRandWeightedClass) : EA::Audio::Eapd::pd_new(gpTableClass));
+                if (x && outlet_new(x, gFloatSymbol)) {
+                    x->x_name = name;
+                    x->x_size = size;
+                    x->x_maxsize = maxsize;
+                    x->x_atoms = atoms;
+                    if (bWeighted)
+                        x->x_random.SetSeed(GetRandomSeed());
+                    if (gEmptySymbol.mHash != x->x_name.mHash)
+                        pd_bind(x, x->x_name);
+                    void* pThing = EapdBindRemove(sHashA);
+                    if (pThing)
+                        sys_vgui_00a671b0(pThing, sHashA);
+                    pd_bind(x, sHashA);
+                } else
+                    EA::Audio::Eapd::freebytes(atoms, maxsize * 4);
             }
         }
     }
-    if (sym7.mHash != gEmptySymbol.mHash) {
-        if (EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&sym7, gpTableClass) != 0)
-            return 0;
-    }
-    if (val1 > val2)
-        return 0;
-    void* buf = EA::Audio::Eapd::getbytes(val2 * 0xc, "EAPd/t_table_atoms");
-    if (buf == 0)
-        return 0;
-    char* p = (char*)buf;
-    for (int i = val2; i > 0; i--) {
-        *(int*)p = 1;
-        *(float*)(p + 4) = 0.0f;
-        p += 0xc;
-    }
-    EA::Audio::Eapd::t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
-    TX* x = (TX*)EA::Audio::Eapd::pd_new(cls);
-    if (x == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    if (outlet_new(x, gFloatSymbol) == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    *(t_symbol*)((char*)x + 0x28) = sym7;
-    *(t_symbol*)((char*)x + 0x2c) = symC;
-    *(int*)((char*)x + 0x30) = val1;
-    *(int*)((char*)x + 0x34) = val2;
-    *(void**)((char*)x + 0x38) = buf;
-    if (randW)
-        ((EA::Random::RandomLinearCongruential*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
-    if (sym7.mHash != gEmptySymbol.mHash)
-        pd_bind(x, *(t_symbol*)((char*)x + 0x28));
-    void* r = EapdBindRemove(sHashA);
-    if (r != 0)
-        sys_vgui_00a671b0((uint)r, sHashA.mHash, (uint)sHashA.mpName);
-    pd_bind(x, sHashA);
     return x;
 }
 }  // namespace Eapd
@@ -1177,14 +1177,12 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
 namespace Eapd {
 void table_free(TX* x)
 {
-    if (*(uint*)((char*)x + 0x28) != gEmptySymbol.mHash)
-        sys_vgui_00a671b0((uint)x, *(uint*)((char*)x + 0x28), *(uint*)((char*)x + 0x2c));
-    void* r = EapdBindRemove(sHashA);
-    if (r == x)
-        sys_vgui_00a671b0((uint)x, sHashA.mHash, (uint)sHashA.mpName);
-    int n = *(int*)((char*)x + 0x34);
-    void* buf = *(void**)((char*)x + 0x38);
-    EA::Audio::Eapd::freebytes(buf, n * 4);
+    t_table* table = (t_table*)x;
+    if (table->x_name.mHash != gEmptySymbol.mHash)
+        sys_vgui_00a671b0(table, table->x_name);
+    if (EapdBindRemove(sHashA) == table)
+        sys_vgui_00a671b0(table, sHashA);
+    EA::Audio::Eapd::freebytes(table->x_atoms, table->x_maxsize * 4);
 }
 }  // namespace Eapd
 
@@ -1213,7 +1211,7 @@ void table_float(TX* x, float f)
     if (n < 1000) {
         void** p = (void**)*(void**)((char*)out + 8);
         while (p != 0) {
-            outlet_float((t_outlet*)p[1], v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((t_outlet*)p[1]), v);
             p = (void**)*p;
         }
     }
@@ -1222,21 +1220,17 @@ void table_float(TX* x, float f)
 }  // namespace Eapd
 
 // @ 0x00a61f50
-void __cdecl fx_array_set_range(FXTableBase* self, int start, int end, const void* src)
+// Copies count atoms into the table from index start; anything that is not a float becomes 0
+void __cdecl fx_array_set_range(FXTableBase* self, int start, int count, const void* src)
 {
-    int count = end - start;
-    if (start < 0)
-        return;
-    if (self->count < end)
-        return;
-    FUN_011e0744((char*)self->elems + start * 0xc, src, count * 0xc);
-    if (start >= end)
-        return;
-    for (int i = start; i < end; ++i) {
-        FXElem* e = (FXElem*)((char*)self->elems + i * 0xc);
-        if (e->state != 1) {
-            e->state = 1;
-            e->value = 0.0f;
+    const int end = start + count;
+    if (start >= 0 && self->count >= end) {
+        memcpy(&self->elems[start], src, count * sizeof(FXElem));
+        for (int i = start; i < end; i++) {
+            if (self->elems[i].state != 1) {
+                self->elems[i].state = 1;
+                self->elems[i].value = 0;
+            }
         }
     }
 }
@@ -1253,7 +1247,7 @@ void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int 
 // @ 0x00a620b0
 void __cdecl fx_array_dump(FXTableBase* self)
 {
-    outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
+    outlet_list(*(uint32*)((char*)self + 0xc), EA::Audio::Eapd::gListSymbol.mHash, (uint32)EA::Audio::Eapd::gListSymbol.mpName,
                   self->count, self->elems);
 }
 
@@ -1271,62 +1265,47 @@ void __cdecl fx_array_fill(FXTableBase* self, float v)
 }
 
 // @ 0x00a62120
-float __cdecl fx_array_max_abs(FXTableBase* self)
+// The table's "normalize" message: scales the values so that the largest magnitude becomes f
+void __cdecl fx_array_max_abs(FXTableBase* self, float f)
 {
-    float best = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float a0 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 0) * 0xc + 4));
-        float a1 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 1) * 0xc + 4));
-        float a2 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 2) * 0xc + 4));
-        float a3 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 3) * 0xc + 4));
-        if (best <= a0) best = a0;
-        if (best <= a1) best = a1;
-        if (best <= a2) best = a2;
-        if (best <= a3) best = a3;
+    float fMax = 0;
+    for (int i = 0; i < self->count; i++) {
+        const float a = fabsf(self->elems[i].value);
+        if (a > fMax)
+            fMax = a;
     }
-    for (; i < n; ++i) {
-        float a = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + i * 0xc + 4));
-        if (best <= a) best = a;
-    }
-    self->accum = best;
-    return best;
+    const float fScale = fabsf(f) / fMax;
+    for (int i = 0; i < self->count; i++)
+        self->elems[i].value *= fScale;
 }
 
 // @ 0x00a62270
-float __cdecl fx_array_sum_pos(FXTableBase* self)
+struct UnitRandom { float Next(); };      // 0x00a68fe0: the random generator's next number, 0 to 1
+
+// The weighted random table's bang: sends an index picked with its value as weight, or any index when no value is positive
+void __cdecl fx_array_sum_pos(FXTableBase* self)
 {
-    float total = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float v0 = *(float*)((char*)self->elems + (i + 0) * 0xc + 4);
-        float v1 = *(float*)((char*)self->elems + (i + 1) * 0xc + 4);
-        float v2 = *(float*)((char*)self->elems + (i + 2) * 0xc + 4);
-        float v3 = *(float*)((char*)self->elems + (i + 3) * 0xc + 4);
-        if (v0 > 0.0f) total += v0;
-        if (v1 > 0.0f) total += v1;
-        if (v2 > 0.0f) total += v2;
-        if (v3 > 0.0f) total += v3;
+    float fTotal = 0;
+    float f = -1;
+    for (int i = 0; i < self->count; i++) {
+        if (self->elems[i].value > 0)
+            fTotal += self->elems[i].value;
     }
-    for (; i < n; ++i) {
-        float v = *(float*)((char*)self->elems + i * 0xc + 4);
-        if (v > 0.0f) total += v;
-    }
-    if (total > 0.0f) {
-        total = FUN_00a68fe0(self, total);
-        total = total * *(float*)&self;  // scaled by the component's rate
-        if (total >= 0.0f) {
-            ++g_refDepth_167545c;
-            if (g_refDepth_167545c < 1000) {
-                for (void* it = *(void**)((char*)self + 8); it != 0; it = *(void**)it)
-                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)it, total);
+    if (fTotal > 0) {
+        float r = ((UnitRandom*)&self->accum)->Next() * fTotal;
+        for (int i = 0; i < self->count; i++) {
+            const float v = self->elems[i].value;
+            if (v > r) {
+                f = (float)i;
+                break;
             }
-            --g_refDepth_167545c;
+            if (v > 0)
+                r -= v;
         }
-    }
-    return total;
+    } else
+        f = (float)((EA::Random::RandomLinearCongruential*)&self->accum)->RandomUint32Uniform(self->count);
+    if (!(f < 0))
+        Eapd::SendFloat(*(Eapd::t_menuoutlet**)((char*)self + 0xc), f);
 }
 
 // @ 0x00a623f0
@@ -1355,7 +1334,7 @@ bool XThisInstance::StoreFlag(uint8_t flag)
     gGrpSymbol   = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "grp");
     gGrandSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "snr");
     gFieldSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "sns");
-    gEmptySymbol_s00a6_2ec0 = gSymbolSymbol;
+    gEmptySymbol_s00a6_2ec0 = gEmptySymbol;
     return true;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1508,7 +1487,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
         key = ev.mSym;
     }
     void* range[2];
-    ((RbTreeView*)((char*)this + 0x10))->find(&range[0], &key);
+    ((EapdTreeFind*)((char*)this + 0x10))->Find(&range[0], &key);
     uint32_t* hit = (uint32_t*)range[0];
     uint32_t* end = (uint32_t*)((char*)this + 0x14);
     if (end != hit) {
@@ -1976,21 +1955,23 @@ void Hashtable::Destruct()
             mAlloc.mpHead = p;
         }
     }
-    mAlloc.DestroyAllocator();
+    ((EA::Audio::Eapd::CollTableAllocator*)&mAlloc)->~CollTableAllocator();
 }
 
 // Destruction view of InstanceManager (0x00a66670): the object at +0 has no own vtable store on entry (novtable); the
 // two hashtables are destroyed in reverse order, then the allocator base at +4 restores its vtable and destroys its
 // node pool (0xa531b0).
-struct IMPool_a66670 { char d[0x30]; ~IMPool_a66670(); };           // FixedPool, 0xa531b0
-struct IMSymbols_a66670 { char d[0x54]; ~IMSymbols_a66670(); };     // PatchMap, 0xa66550
-struct IMBindings_a66670 { char d[0x54]; ~IMBindings_a66670(); };   // InstanceMap, 0xa538e0
+namespace EA { namespace Audio { namespace Eapd {
+class FixedPool { public: char d[0x30]; ~FixedPool(); };                      // 0x00a531b0
+struct ParamTable { char d[0x54]; ~ParamTable(); };                           // InstanceMap, 0x00a538e0
+} } }
+struct IMSymbols_a66670 { char d[0x54]; ~IMSymbols_a66670() { ((Hashtable*)this)->Destruct(); } };     // PatchMap, 0xa66550
 struct IMObj_a66670 { virtual void o0(); };
-struct IMAlloc_a66670 { virtual void a0(); IMPool_a66670 mPool; ~IMAlloc_a66670() { (void)this; } };
+struct IMAlloc_a66670 { virtual void a0() = 0; EA::Audio::Eapd::FixedPool mPool; ~IMAlloc_a66670() { (void)this; } };
 struct __declspec(novtable) InstanceManagerView_a66670 : IMObj_a66670, IMAlloc_a66670 {
     uint32_t          mField38;      // +0x38
     IMSymbols_a66670  mSymbols;      // +0x3c
-    IMBindings_a66670 mBindings;     // +0x90
+    EA::Audio::Eapd::ParamTable mBindings;     // +0x90
     uint32_t          mCurId;        // +0xe4
     uint32_t          mCurId2;       // +0xe8
     ~InstanceManagerView_a66670();
@@ -2011,7 +1992,7 @@ struct OvfAlloc_a66830 {
     ~OvfAlloc_a66830() { mpVtbl = (void*)g_1403934; }
 };
 struct __declspec(novtable) OvfBase_a66830 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~OvfBase_a66830() { *(void**)this = (void*)g_1403934; }
 };
 struct OvfDtorView_a66830 : OvfBase_a66830 {
@@ -2036,11 +2017,8 @@ extern "C" uint32_t EapdHashString(const char* s) throw(...);  // moved to eapds
 #include "vector_copy.h"
 #include "assign_vector_range.h"
 
-void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
-void  __cdecl operator_delete__(void*);                                      // 0x00f47380
-void* __cdecl SporeMemcpy(void*, const void*, unsigned);                     // 0x011e0744
-extern const char kEastlAllocFile[];  // 0x013ebb38
-extern const char kEastlTag[];        // 0x013f2150
+extern "C" const char kEastlAllocFile[];  // 0x013ebb38
+extern "C" const char kEastlTag[];    // 0x013f2150
 extern void* (__cdecl* g_pMemmove)(void*, const void*, unsigned);             // 0x013cc480
 
 // ---- shared declarations: slice s00a616c0 -------------------------------
@@ -2114,7 +2092,7 @@ int TableHolder2::GetB(int a, int b)
 
 extern "C" {
     extern float g_2p328e10;   // 0x14558a8
-    extern float g_0p5;        // 0x1471064
+    extern "C" float g_fHalf;        // 0x1471064
     extern float g_1p0;        // 0x1485720
 }
 // RandomLinearCongruential is a generated header class; use a stand-in so it
@@ -2134,7 +2112,7 @@ float RandomLinearCongruential_s00a6_8fe0::RandomFloat()
     mnSeed = v;
     double d = (int)v;
     d *= g_2p328e10;
-    d += g_0p5;
+    d += g_fHalf;
     if (d >= 1.0)
         return 0.0f;
     return (float)d;
@@ -2206,16 +2184,22 @@ void __cdecl UninitCopyRef(void** result, RefObject_s00a6_91c0** first, RefObjec
 void __cdecl FillRef(RefObject_s00a6_91c0** dest, unsigned n, RefObject_s00a6_91c0** src);       // 0x00a695a0
 RefObject_s00a6_91c0** __cdecl CopyRefs(RefObject_s00a6_91c0** first, RefObject_s00a6_91c0** last, RefObject_s00a6_91c0** dest); // 0x00d3b3c0
 RefObject_s00a6_91c0** __cdecl CopyBackwardRef(RefObject_s00a6_91c0** first, RefObject_s00a6_91c0** last, RefObject_s00a6_91c0** destEnd); // 0x00a690d0
-void* __cdecl DoFindNodeStr(void* node, const char* key);                   // 0x00555020
+namespace eastl {
+class allocator;
+template <typename T, typename Allocator> class basic_string;
+template <typename T> bool operator==(const basic_string<T, allocator>&, const T*);    // 0x00555020
+}
 
 struct RegRec24 {
     void* pf0; void* pf4; uint32_t pad8; uint16_t w0c; uint16_t padE; uint32_t pad10[5];
 };
 extern RegRec24 g_RegA[32];        // 0x01675a00
 struct RegRec20 {
-    void* pf0; uint32_t pad4; uint32_t pad8; uint16_t w0c; uint16_t padE; uint32_t pad10[4];
+    void* pf0;
+    int (__cdecl* mpLookup)(void* context, int object, struct LookupValue* out, int count);   // +0x04
+    uint32_t pad8; uint16_t w0c; uint16_t padE; uint32_t pad10[4];
 };
-extern RegRec20 g_RegB[64];        // 0x01675ec0
+RegRec20 g_RegB[64];               // 0x01675ec0
 
 struct VtWrap {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -2231,51 +2215,75 @@ struct Ctx {
     bool Serialize(void* stream);                                  // 0x00a69630
 };
 
+struct LookupPair { uint32_t mLow, mHigh; };
+struct LookupValue {               // 0x10 bytes
+    LookupPair mPair;              // +0x00
+    uint32_t mType;                // +0x08
+    uint32_t mPad;
+};
+struct LookupEntry {               // 0x84 bytes
+    uint32_t mKind;                // +0x00
+    char     pad04[0x7c];
+    void*    mpData;               // +0x80
+};
+struct LookupRecord {              // 0x58 bytes
+    char         pad00[0x44];
+    LookupEntry* mpBegin;          // +0x44
+    LookupEntry* mpEnd;            // +0x48
+    char         pad4c[0xc];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct LookupContext {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual int  ResolveObject(void* data, uint32_t kind);                       // slot 0x20
+    virtual void v09(); virtual void v0a();
+    virtual int  LookupDirect(void* data, LookupValue* out, int count);          // slot 0x2c
+    char          pad04[0x30];
+    LookupRecord* mpRecords;       // +0x34
+    char          pad38[0x50];
+    LookupPair*   mpPairs;         // +0x88
+};
 // @ 0x00a691c0
 int Ctx::DispatchLookup(uint32_t key, uint32_t* out, int count)
 {
-    char* self = (char*)this;
+    LookupContext* self = (LookupContext*)this;
     int result = 0;
     if ((key & 0xff000000) == 0x7f000000) {
-        uint32_t* tab = *(uint32_t**)(self + 0x88);
-        uint32_t lo = tab[(key & 0xffffff) * 2];
-        uint32_t hi = tab[(key & 0xffffff) * 2 + 1];
-        if ((lo & hi) != 0xffffffff) {
+        LookupPair pair = self->mpPairs[key & 0xffffff];
+        if ((pair.mHigh & pair.mLow) != 0xffffffff) {
             result = 1;
             if (count > 0) {
-                out[0] = lo;
-                out[1] = hi;
-                out[2] = 0x12;
+                ((LookupValue*)out)->mPair = pair;
+                _ReadWriteBarrier();
+                ((LookupValue*)out)->mType = 0x12;
             }
         }
-    } else {
-        char* rec = *(char**)(self + 0x34) + key * 0x58;
-        int n = (*(int*)(rec + 0x48) - *(int*)(rec + 0x44)) / 0x84;
-        int idx = 0;
-        if (n > 0) {
-            int off = 0;
-            do {
-                char* elem = (char*)(off + *(int*)(rec + 0x44));
-                uint32_t k = *(uint32_t*)elem;
-                int val = *(int*)(elem + 0x80);
-                int wrote = 0;
-                if (k == 0) {
-                    wrote = ((VtWrap*)self)->v0b((void*)val, out, count);
-                } else if (*(void**)((char*)0x01675ec4 + k * 32) != 0) {
-                    int a = ((VtWrap*)self)->v08((void*)val, (void*)k);
-                    wrote = (*(int(__cdecl*)(void*, int, uint32_t*, int))(*(void**)((char*)0x01675ec4 + k * 32)))(self, a, out, count);
-                }
-                result += wrote;
-                if (out != 0) {
-                    count -= wrote;
-                    out += wrote * 4;
-                    if (count < 1)
-                        return result;
-                }
-                off += 0x84;
-                ++idx;
-            } while (idx < n);
-        }
+        return result;
+    }
+    LookupRecord& record = self->mpRecords[key];
+    int index = 0;
+    int entryCount = record.size();
+    if (entryCount > 0) {
+        do {
+            uint32_t kind = record.mpBegin[index].mKind;
+            void* data = record.mpBegin[index].mpData;
+            int found = 0;
+            if (kind == 0) {
+                found = self->LookupDirect(data, (LookupValue*)out, count);
+            } else if (g_RegB[kind].mpLookup != 0) {
+                int object = self->ResolveObject(data, kind);
+                found = g_RegB[kind].mpLookup(self, object, (LookupValue*)out, count);
+            }
+            result += found;
+            if (out != 0) {
+                out += found * 4;
+                count -= found;
+                if (count <= 0)
+                    return result;
+            }
+            ++index;
+        } while (index < entryCount);
     }
     return result;
 }
@@ -2325,10 +2333,14 @@ struct ISink {
     virtual void s0c(); virtual void s0d();
     virtual void Write(const void* p, int n);
 };
-void WriteUint16(void* stream, void* p, unsigned n, int endian);   // 0x0093a9d0
-void WriteUint32(void* stream, void* p, unsigned n, int endian);   // 0x0093aa70
-void WriteUint64(void* stream, void* p, unsigned n, int endian);   // 0x0093ab10
-void SerializeRecord(void* stream, void* rec);                     // 0x00a84720
+static __forceinline void WriteU16(void* stream, const void* p, unsigned n, int endian)
+{
+    EA::IO::WriteUint16((EA::IO::IStream*)stream, (const uint16_t*)p, n, endian);
+}
+static __forceinline void WriteU32(void* stream, const void* p, unsigned n, int endian)
+{
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)p, n, endian);
+}
 
 // @ 0x00a69630
 bool Ctx::Serialize(void* stream)
@@ -2339,7 +2351,7 @@ bool Ctx::Serialize(void* stream)
     uint32_t acc = 0;
 
     tmp = 4;
-    WriteUint16(stream, &tmp, 1, 0);
+    WriteU16(stream, &tmp, 1, 0);
     blob.pf = (void*)0x01455910;
     blob.v = 0;
     tmp = 0;
@@ -2348,9 +2360,9 @@ bool Ctx::Serialize(void* stream)
     do {
         if (*(int*)(*(char**)(self + 0x0c) + off) != *(int*)(*(char**)(self + 0x0c) + off + 4) && rec->pf0 != 0) {
             uint32_t a = tmp & 0xffff;
-            WriteUint16(stream, &a, 1, 0);
+            WriteU16(stream, &a, 1, 0);
             a = rec->w0c;
-            WriteUint16(stream, &a, 1, 0);
+            WriteU16(stream, &a, 1, 0);
             int n = (*(int*)(*(char**)(self + 0x0c) + off + 4) - *(int*)(*(char**)(self + 0x0c) + off)) / 4;
             acc = 0;
             a = 0;
@@ -2361,9 +2373,9 @@ bool Ctx::Serialize(void* stream)
                 } while ((int)a < n);
             }
             a = acc + 4;
-            WriteUint32(stream, &a, 1, 0);
+            WriteU32(stream, &a, 1, 0);
             a = n;
-            WriteUint32(stream, &a, 1, 0);
+            WriteU32(stream, &a, 1, 0);
             a = 0;
             if (n > 0) {
                 do {
@@ -2378,16 +2390,16 @@ bool Ctx::Serialize(void* stream)
     } while (rec < (RegRec20*)0x016766c0);
 
     void* p = (void*)0xffff;
-    WriteUint16(stream, &p, 1, 0);
+    WriteU16(stream, &p, 1, 0);
     uint32_t c2 = 0;
     off = 0;
     RegRec24* r2 = g_RegA;
     do {
         if (*(int*)(*(char**)(self + 0x20) + off) != *(int*)(*(char**)(self + 0x20) + off + 4) && r2->pf0 != 0) {
             uint32_t a = c2 & 0xffff;
-            WriteUint16(stream, &a, 1, 0);
+            WriteU16(stream, &a, 1, 0);
             a = r2->w0c;
-            WriteUint16(stream, &a, 1, 0);
+            WriteU16(stream, &a, 1, 0);
             int n = (*(int*)(*(char**)(self + 0x20) + off + 4) - *(int*)(*(char**)(self + 0x20) + off)) / 4;
             acc = 0;
             a = 0;
@@ -2398,9 +2410,9 @@ bool Ctx::Serialize(void* stream)
                 } while ((int)a < n);
             }
             a = acc + 4;
-            WriteUint32(stream, &a, 1, 0);
+            WriteU32(stream, &a, 1, 0);
             a = n;
-            WriteUint32(stream, &a, 1, 0);
+            WriteU32(stream, &a, 1, 0);
             a = 0;
             if (n > 0) {
                 do {
@@ -2415,16 +2427,16 @@ bool Ctx::Serialize(void* stream)
     } while (r2 < (RegRec24*)0x01675e8c);
 
     void* q = (void*)0xffff;
-    WriteUint16(stream, &q, 1, 0);
+    WriteU16(stream, &q, 1, 0);
     q = (void*)1;
-    WriteUint16(stream, &q, 1, 0);
+    WriteU16(stream, &q, 1, 0);
     int nrec = (*(int*)(self + 0x38) - *(int*)(self + 0x34)) / 0x58;
-    WriteUint32(stream, &nrec, 1, 0);
+    WriteU32(stream, &nrec, 1, 0);
     if (nrec > 0) {
         int o = 0;
         int left = nrec;
         do {
-            SerializeRecord(stream, *(char**)(self + 0x34) + o);
+            WriteDescRec((IOStream *)stream, *(char**)(self + 0x34) + o);
             o += 0x58;
             --left;
         } while (left != 0);
@@ -2442,9 +2454,9 @@ bool Ctx::Serialize(void* stream)
         if (cur != *(uint32_t**)(*(char**)(self + 0x6c) + *(int*)(self + 0x70) * 4)) {
             do {
                 void* a = (void*)cur[2];
-                WriteUint32(stream, &a, 1, 0);
+                WriteU32(stream, &a, 1, 0);
                 struct { uint32_t lo, hi; } pr = { cur[0], cur[1] };
-                WriteUint64(stream, &pr, 1, 0);
+                EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&pr, 1, 0);
                 cur = (uint32_t*)cur[4];
                 while (cur == 0) {
                     base += 4;
@@ -2455,7 +2467,7 @@ bool Ctx::Serialize(void* stream)
     }
 
     void* r = (void*)0xffffffff;
-    WriteUint32(stream, &r, 1, 0);
+    WriteU32(stream, &r, 1, 0);
     {
         char* base = *(char**)(self + 0x4c);
         int* cur = *(int**)base;
@@ -2468,7 +2480,7 @@ bool Ctx::Serialize(void* stream)
         if (cur != *(int**)(*(char**)(self + 0x4c) + *(int*)(self + 0x50) * 4)) {
             do {
                 uint32_t a = cur[4];
-                WriteUint32(stream, &a, 1, 0);
+                WriteU32(stream, &a, 1, 0);
                 ((ISink*)stream)->Write((void*)cur[0], cur[1] - cur[0]);
                 acc &= 0xffffff00;
                 ((ISink*)stream)->Write(&acc, 1);
@@ -2482,15 +2494,15 @@ bool Ctx::Serialize(void* stream)
     }
 
     void* s = (void*)0xffffffff;
-    WriteUint32(stream, &s, 1, 0);
+    WriteU32(stream, &s, 1, 0);
     uint32_t cnt = (*(int*)(self + 0x8c) - *(int*)(self + 0x88)) >> 3;
-    WriteUint32(stream, &cnt, 1, 0);
+    WriteU32(stream, &cnt, 1, 0);
     uint32_t i = 0;
     if (cnt != 0) {
         do {
             uint32_t* p32 = (uint32_t*)(*(char**)(self + 0x88) + i * 8);
             struct { uint32_t lo, hi; } vv = { p32[0], p32[1] };
-            WriteUint64(stream, &vv, 1, 0);
+            EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&vv, 1, 0);
             ++i;
         } while (i < cnt);
     }
@@ -2517,7 +2529,7 @@ StrRec* StrRec::Ctor(const StrRec* o)
     s0.mpCapacity = 0;
     unsigned n0 = (unsigned)(o->s0.mpEnd - o->s0.mpBegin);
     s0.RangeInitialize(n0 + 1);
-    SporeMemcpy(s0.mpBegin, o->s0.mpBegin, n0);
+    memcpy(s0.mpBegin, o->s0.mpBegin, n0);
     s0.mpEnd = s0.mpBegin + n0;
     *s0.mpEnd = 0;
 
@@ -2526,7 +2538,7 @@ StrRec* StrRec::Ctor(const StrRec* o)
     s1.mpCapacity = 0;
     unsigned n1 = (unsigned)(o->s1.mpEnd - o->s1.mpBegin);
     s1.RangeInitialize(n1 + 1);
-    SporeMemcpy(s1.mpBegin, o->s1.mpBegin, n1);
+    memcpy(s1.mpBegin, o->s1.mpBegin, n1);
     s1.mpEnd = s1.mpBegin + n1;
     *s1.mpEnd = 0;
 
@@ -2588,7 +2600,7 @@ void Hashtable_s00a6_9c80::find_as(void** out, const char** keyp, int a2, int a3
             out[1] = (void*)&buckets[mnBucketCount];
             return;
         }
-        if ((char)DoFindNodeStr(node, s) != 0) {
+        if (*(const eastl::basic_string<char, eastl::allocator>*)node == s) {
             out[0] = (void*)node;
             out[1] = (void*)slot;
             return;
@@ -2605,7 +2617,7 @@ RefVecSlot* __cdecl DestroySlotRange(RefVecSlot* first, RefVecSlot* last, RefVec
             ((RefVec_s00a6_91c0*)first)->DestroyRange(((RefVec_s00a6_91c0*)first)->mpBegin, ((RefVec_s00a6_91c0*)first)->mpEnd);
             RefObject_s00a6_91c0** b = ((RefVec_s00a6_91c0*)first)->mpBegin;
             if (b && ((int*)b)[-1] != 0)
-                operator_delete__(b);
+                operator delete[](b);
             first = (RefVecSlot*)((char*)first + 0x14);
             out = (RefVecSlot*)((char*)out + 0x14);
         } while (first != last);
@@ -2652,7 +2664,7 @@ RefVec_s00a6_91c0& RefVec_s00a6_91c0::assign(const RefVec_s00a6_91c0& o)
             RefObject_s00a6_91c0** data = AllocCopy(n, o.mpBegin, o.mpEnd);
             DestroyRange(mpBegin, mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = data;
             mpCapacity = data + n;
         } else if (n > unsigned(mpEnd - mpBegin)) {
@@ -2678,7 +2690,7 @@ struct ElemVec84 {
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct BigThing {
@@ -2691,7 +2703,7 @@ void BigThing::Destroy()
     mVec44.Teardown();
     void* b = mpAt1c;
     if (b && ((int*)b)[-1] != 0)
-        operator_delete__(b);
+        operator delete[](b);
 }
 
 struct CountedRef_s00a6_69f90 {
@@ -2699,7 +2711,6 @@ struct CountedRef_s00a6_69f90 {
     volatile int mnRefCount;
 };
 struct CountedRef_s00a6_69f90Vec { CountedRef_s00a6_69f90 **mpBegin, **mpEnd, **mpCapacity; };
-CountedRef_s00a6_69f90** CopyBackwardCounted(CountedRef_s00a6_69f90** first, CountedRef_s00a6_69f90** last, CountedRef_s00a6_69f90** destEnd);   // 0x00a690d0
 static __forceinline void ReleaseRef(CountedRef_s00a6_69f90* o)
 {
     int n = (o->mnRefCount += -1);
@@ -2721,7 +2732,7 @@ static __forceinline void InsertCounted(CountedRef_s00a6_69f90Vec* v, CountedRef
             if (t)
                 t->mnRefCount += 1;
         }
-        CopyBackwardCounted(pos, v->mpEnd - 1, v->mpEnd);
+        AssignPtrsRev((RefObj **)pos, (RefObj **)(v->mpEnd - 1), (RefObj **)v->mpEnd);
         CountedRef_s00a6_69f90* nv = *pVal;
         CountedRef_s00a6_69f90* old = *pos;
         if (nv != old) {
@@ -2743,11 +2754,11 @@ static __forceinline void InsertCounted(CountedRef_s00a6_69f90Vec* v, CountedRef
     }
     CountedRef_s00a6_69f90** nb;
     if (newCap)
-        nb = (CountedRef_s00a6_69f90**)operator_new(newCap * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
+        nb = (CountedRef_s00a6_69f90**)operator new[](newCap * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
     else
         nb = 0;
     int bytes = (char*)pos - (char*)v->mpBegin;
-    CountedRef_s00a6_69f90** p = (CountedRef_s00a6_69f90**)SporeMemcpy(nb, v->mpBegin, bytes);
+    CountedRef_s00a6_69f90** p = (CountedRef_s00a6_69f90**)memcpy(nb, v->mpBegin, bytes);
     p = p + (bytes >> 2);
     if (p) {
         CountedRef_s00a6_69f90* t = *val;
@@ -2756,10 +2767,10 @@ static __forceinline void InsertCounted(CountedRef_s00a6_69f90Vec* v, CountedRef
             t->mnRefCount += 1;
     }
     int bytes2 = (char*)v->mpEnd - (char*)pos;
-    CountedRef_s00a6_69f90** q = (CountedRef_s00a6_69f90**)SporeMemcpy(p + 1, pos, bytes2);
+    CountedRef_s00a6_69f90** q = (CountedRef_s00a6_69f90**)memcpy(p + 1, pos, bytes2);
     CountedRef_s00a6_69f90** ne = q + (bytes2 >> 2);
     if (v->mpBegin && ((int*)v->mpBegin)[-1] != 0)
-        operator_delete__(v->mpBegin);
+        operator delete[](v->mpBegin);
     v->mpBegin = nb;
     v->mpEnd = ne;
     v->mpCapacity = nb + newCap;
@@ -2777,7 +2788,7 @@ void __stdcall DestroySlotRange2(RefVecSlot* first, RefVecSlot* last)
         ((RefVec_s00a6_91c0*)first)->DestroyRange(((RefVec_s00a6_91c0*)first)->mpBegin, ((RefVec_s00a6_91c0*)first)->mpEnd);
         RefObject_s00a6_91c0** b = ((RefVec_s00a6_91c0*)first)->mpBegin;
         if (b && ((int*)b)[-1] != 0)
-            operator_delete__(b);
+            operator delete[](b);
     }
 }
 
@@ -2817,7 +2828,6 @@ struct RefPtr {
     static void* operator new(size_t, void* p) throw() { return p; }
     ~RefPtr() { if (mpObject) mpObject->Release(); }
 };
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
 struct ElementIterator {
     RefPtr* mpCurrent;
     explicit ElementIterator(RefPtr* position) : mpCurrent(position) {}
@@ -2866,12 +2876,12 @@ struct RefPtrVector {
     RefPtr* mpCapacity;    // +0x08
     static RefPtr* DoAllocate(unsigned n)
     {
-        return n ? (RefPtr*)operator_new(n * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        return n ? (RefPtr*)operator new[](n * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
     }
     static void DoFree(RefPtr* p)
     {
         if (p && ((int*)p)[-1] != 0)
-            operator_delete__(p);
+            operator delete[](p);
     }
     __forceinline void DoInsertValues(RefPtr* position, unsigned n, const RefPtr& value)
     {
@@ -2928,7 +2938,7 @@ void  __cdecl Fill8Impl(void** out, void* dest, unsigned n, const void* value); 
 void  __cdecl Fill8Range(void* first, void* last, const void* value);                     // 0x00594260
 int   __cdecl NodeKeyEq(const void* keyp, const void* node);                              // 0x00554fb0
 
-struct RefObject_s00a6_a2f0 { virtual void Release(int flag); virtual void Destroy(); int mnRefCount; };
+struct RefObject { virtual void Release(int flag); virtual void Destroy(); int mnRefCount; };
 struct EString_s00a6_a2f0 { char* b; char* e; char* cap; void* alloc; void assign(const char* first, const char* last); };
 struct HTNode { EString_s00a6_a2f0 mKey; unsigned mHash; HTNode* mpNext; HTNode* init(const EString_s00a6_a2f0* keyp); };
 struct HTInsertOut { HTNode* mpNode; HTNode** mpSlot; uint8_t mbInserted; };
@@ -2953,16 +2963,29 @@ struct Vec12 {
     Vec12& assign(const Vec12& src);
 };
 struct VecRec84 { char* b; char* e; char* cap; VecRec84& assign(const VecRec84& o); };
-struct IntVec { int* b; int* e; int* cap; void* mAlloc; void reserve(unsigned n, void** alloc); };
+// eastl::uninitialized_copy_ptr for elements that can be copied with memcpy
+template <class T> static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+struct IntVec {
+    int* b; int* e; int* cap; void* mAlloc;
+    void reserve(unsigned n, void** alloc);
+    __forceinline IntVec(const IntVec& o)
+    {
+        reserve((unsigned)(o.e - o.b), (void**)&o.mAlloc);
+        e = CopyWords(o.b, o.e, b);
+    }
+};
 struct T8 { unsigned lo; unsigned hi; };
-struct Vec8_s00a6a2f0 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
-struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
-struct RefVec_s00a6_a2f0 {
-    RefObject_s00a6_a2f0** b; RefObject_s00a6_a2f0** e; RefObject_s00a6_a2f0** cap;
-    void DestroyRange(RefObject_s00a6_a2f0** first, RefObject_s00a6_a2f0** last);
-    void insert(RefObject_s00a6_a2f0** pos, RefObject_s00a6_a2f0** value);  // 0x00a69f90
-    void insert_n(RefObject_s00a6_a2f0** pos, unsigned n, RefObject_s00a6_a2f0** value);
-    void resize(unsigned n);
+struct U64Vec { T8* b; T8* e; T8* cap; __declspec(noinline) void insert_n(T8* pos, unsigned count, const T8* value); void Resize(unsigned n); };
+struct SlotVec { char* b; char* e; char* cap; __declspec(noinline) SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
+struct RefVec {
+    RefObject** b; RefObject** e; RefObject** cap;
+    void DestroyRange(RefObject** first, RefObject** last);
+    void insert(RefObject** pos, RefObject** value);  // 0x00a69f90
+    void insert_n(RefObject** pos, unsigned n, RefObject** value);
+    void Resize(unsigned n);
 };
 struct Rec84 {
     int i00, i04; uint16_t w08; int16_t w0a; float f0c, f10, f14, f18;
@@ -2981,7 +3004,7 @@ struct BigRec {
     float f30, f34, f38, f3c; int i40; VecRec84 mRecs;
     BigRec(const BigRec& o);
 };
-struct ListOwner0c { char mPad[0xc]; char* mpList; int InsertAt(int idx, RefObject_s00a6_a2f0* value); };
+struct ListOwner0c { char mPad[0xc]; char* mpList; int InsertAt(int idx, RefObject* value); };
 
 // @ 0x00a6a2f0
 Rec84::Rec84(const Rec84& o)
@@ -2993,52 +3016,66 @@ Rec84::Rec84(const Rec84& o)
 {
 }
 
-// @ 0x00a6a400
-Slot20** __cdecl CopySlots20(Slot20** dstRef, Slot20* first, Slot20* last, Slot20* init, Slot20* unused)
-{
-    *dstRef = init;
-    while (first != last) {
-        Slot20* p = *dstRef;
-        if (p != 0) {
-            int n = (int)(first->e - first->b);
-            int* buf = 0;
-            if (n != 0)
-                buf = (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-            p->b = buf;
-            p->e = buf;
-            p->cap = buf + n;
-            int* s = first->b;
-            int* se = first->e;
-            for (; s != se; ++s) {
-                if (buf != 0) {
-                    int v = *s;
-                    *buf = v;
-                    if (v != 0)
-                        ++*(int*)(v + 4);
-                }
-                ++buf;
-            }
-            p->e = buf;
-        }
-        first = (Slot20*)((char*)first + 0x14);
-        *dstRef = (Slot20*)((char*)*dstRef + 0x14);
+#include "eastl/memory.h"
+
+// eastl::uninitialized_copy_impl for vectors of counted pointers: the iterators are classes, passed by value
+struct CountedPtr_00a6a400 {
+    RefObject* mp;
+    CountedPtr_00a6a400(const CountedPtr_00a6a400& o) : mp(o.mp)
+    {
+        if (mp)
+            ++mp->mnRefCount;
     }
-    return dstRef;
+};
+struct SlotBase_00a6a400 {                 // eastl::VectorBase
+    CountedPtr_00a6a400 *mpBegin, *mpEnd, *mpCapacity;
+    unsigned             mAllocator[2];
+    static CountedPtr_00a6a400* DoAllocate(unsigned n)
+    {
+        return n ? (CountedPtr_00a6a400*)operator new[](n * sizeof(CountedPtr_00a6a400), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    __forceinline SlotBase_00a6a400(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct Slot_00a6a400 : SlotBase_00a6a400 {  // eastl::vector
+    __forceinline Slot_00a6a400(const Slot_00a6a400& x) : SlotBase_00a6a400((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = eastl::uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+inline void* operator new(unsigned, Slot_00a6a400* p) { return p; }
+struct SlotIterator_00a6a400 {              // eastl::generic_iterator
+    Slot_00a6a400* mIterator;
+    SlotIterator_00a6a400(const SlotIterator_00a6a400& x) : mIterator(x.mIterator) {}
+    Slot_00a6a400& operator*() const { return *mIterator; }
+    SlotIterator_00a6a400& operator++() { ++mIterator; return *this; }
+};
+// @ 0x00a6a400
+SlotIterator_00a6a400 __cdecl CopySlots20(SlotIterator_00a6a400 first, SlotIterator_00a6a400 last, SlotIterator_00a6a400 dest)
+{
+    SlotIterator_00a6a400 currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        new (&*currentDest) Slot_00a6a400(*first);
+    return currentDest;
 }
 
 // @ 0x00a6a4c0
 int* __cdecl DestroyRecs24(int* p, int* end, int* out)
 {
     while (p != end) {
-        RefObject_s00a6_a2f0* o = (RefObject_s00a6_a2f0*)p[8];
+        RefObject* o = (RefObject*)p[8];
         if (o != 0)
             o->Destroy();
         int v = p[4];
         if (1 < p[6] - v && v != 0)
-            operator_delete__((void*)v);
+            operator delete[]((void*)v);
         v = p[0];
         if (1 < p[2] - v && v != 0)
-            operator_delete__((void*)v);
+            operator delete[]((void*)v);
         p += 9;
         out += 9;
     }
@@ -3051,7 +3088,7 @@ Slot20* __cdecl FillSlots20(Slot20* first, Slot20* last, Slot20* dest)
     for (; first != last; first = (Slot20*)((char*)first + 0x14), dest = (Slot20*)((char*)dest + 0x14)) {
         if (dest != 0) {
             int n = (int)(first->e - first->b);
-            int* buf = n != 0 ? (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+            int* buf = n != 0 ? (int*)operator new[](n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
             dest->b = buf;
             dest->e = buf;
             dest->cap = buf + n;
@@ -3081,14 +3118,14 @@ char* __cdecl FreeRecs58(char* p, char* end, char* out)
         for (; u < uEnd; u += 0x84) {
             int* v = *(int**)(u + 0x44);
             if (v != 0 && v[-1] != 0)
-                operator_delete__(v);
+                operator delete[](v);
         }
         int* q = *(int**)(p + 0x44);
         if (q != 0 && q[-1] != 0)
-            operator_delete__(q);
+            operator delete[](q);
         q = *(int**)(p + 0x1c);
         if (q != 0 && q[-1] != 0)
-            operator_delete__(q);
+            operator delete[](q);
         p += 0x58;
         out += 0x58;
     }
@@ -3099,20 +3136,17 @@ char* __cdecl FreeRecs58(char* p, char* end, char* out)
 Vec12& Vec12::assign(const Vec12& src)
 {
     return VectorCopy::assign(*this, src, &Vec12::AllocCopy12,
-                              DoCopy12, UninitCopy12, operator_delete__);
+                              DoCopy12, UninitCopy12, operator delete[]);
 }
 
 // 0x00a6a810: self-contained port namespace from the slice.
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
-namespace port_00a6a810 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-struct RehashResult2 { bool mbRehash; unsigned mnBucketCount; };
-struct RehashPolicy2 {
-    float mfMaxLoadFactor; float mfGrowthFactor; unsigned mnNextResize;
-    RehashResult2 GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;  // 0x00921440
+struct PoolRehashPolicy {   // defined in UTFSpore_Win32/_at_00920000.cpp
+    float mfMaxLoadFactor; float mfGrowthFactor; int mnNextResize;
+    void GetRehashRequired(unsigned char* result, int nBucketCount, int nElementCount, int nElementAdd);  // 0x00921440
 };
+namespace port_00a6a810 {
+struct RehashResult2 { bool mbRehash; unsigned mnBucketCount; };
 struct String8 { const char* mpBegin; const char* mpEnd; const char* mpCapacity; int mAllocator; };
 bool __cdecl IsEqual(const String8& a, const String8& b);             // 0x00554fb0
 struct HashValue { String8 mKey; int mData[1]; HashValue(const HashValue& x); };
@@ -3130,7 +3164,7 @@ struct InsertResult { HashIterator first; bool second; InsertResult(HashNode* no
 struct TrueType_s00a6_a810 {};
 struct HashTable {
     int mHash; HashNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
-    RehashPolicy2 mRehashPolicy;
+    PoolRehashPolicy mRehashPolicy;
     void DoRehash(unsigned nBucketCount);
     HashNode* DoFindNode(HashNode* node, const String8& key) const
     {
@@ -3140,12 +3174,12 @@ struct HashTable {
     }
     HashNode* DoAllocateNode(const HashValue& value)
     {
-        HashNode* const node = (HashNode*)Allocate(sizeof(HashNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        HashNode* const node = (HashNode*)operator new[](sizeof(HashNode), kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
         ::new ((void*)&node->mValue) HashValue(value);
         node->mpNext = 0;
         return node;
     }
-    InsertResult DoInsertValue(const HashValue& value, TrueType_s00a6_a810);
+    __declspec(noinline) InsertResult DoInsertValue(const HashValue& value, TrueType_s00a6_a810);
 };
 // @ 0x00a6a810
 InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType_s00a6_a810)
@@ -3160,7 +3194,8 @@ InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType_s00a6_a81
     if (node == 0) {
         const unsigned nElementCount = mnElementCount;
         __assume(nElementCount != 0xffffffff);
-        const RehashResult2 rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElementCount, 1);
+        RehashResult2 rehash;
+        mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, nElementCount, 1);
         HashNode* const newNode = DoAllocateNode(value);
         if (rehash.mbRehash) {
             n = c % rehash.mnBucketCount;
@@ -3185,14 +3220,14 @@ void __stdcall FreeRecs58Std(unsigned p, unsigned end)
         for (; u < uEnd; u += 0x84) {
             int* v = *(int**)(u + 0x44);
             if (v != 0 && v[-1] != 0)
-                operator_delete__(v);
+                operator delete[](v);
         }
         int* q = *(int**)(r + 0x44);
         if (q != 0 && q[-1] != 0)
-            operator_delete__(q);
+            operator delete[](q);
         q = *(int**)(r + 0x1c);
         if (q != 0 && q[-1] != 0)
-            operator_delete__(q);
+            operator delete[](q);
     }
 }
 
@@ -3208,7 +3243,7 @@ struct SlotCopy20 {
     __forceinline SlotCopy20(const SlotCopy20& x)
     {
         int n = (int)(x.e - x.b);
-        int* buf = n != 0 ? (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        int* buf = n != 0 ? (int*)operator new[](n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         b = buf;
         e = buf;
         cap = buf + n;
@@ -3236,7 +3271,6 @@ void __cdecl FillSlots20N(GenericIter_a6aa00<SlotCopy20> first, unsigned n, cons
 }
 
 typedef unsigned __int64 Word8;
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned);              // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);   // 0x013cc480
 struct Word8Iter { Word8* mIterator; explicit Word8Iter(Word8* p) : mIterator(p) {} };
 Word8Iter __cdecl Fill8N(Word8Iter first, unsigned n, const Word8& value);   // 0x00594290
@@ -3275,20 +3309,20 @@ static __forceinline void Insert8(Word8Vec* v, Word8* position, unsigned n, cons
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        Word8* const pNewData = nNewSize ? (Word8*)operator_new(nNewSize * sizeof(Word8), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        Word8* const pNewData = nNewSize ? (Word8*)operator new[](nNewSize * sizeof(Word8), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         Word8* pNewEnd = UninitCopy8(v->mpBegin, position, pNewData);
         UninitFill8N(pNewEnd, n, value);
         pNewEnd += n;
         pNewEnd = UninitCopy8(position, v->mpEnd, pNewEnd);
         if (v->mpBegin && ((int*)v->mpBegin)[-1] != 0)
-            operator_delete__(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
     }
 }
 // @ 0x00a6aaa0
-void Vec8_s00a6a2f0::insert_n(T8* pos, unsigned count, const T8* value)
+void U64Vec::insert_n(T8* pos, unsigned count, const T8* value)
 {
     Insert8((Word8Vec*)this, (Word8*)pos, count, *(const Word8*)value);
 }
@@ -3353,7 +3387,6 @@ struct RefPtr {
     static void* operator new(size_t, void* p) throw() { return p; }
     ~RefPtr() { if (mpObject) mpObject->Release(); }
 };
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
 __declspec(noinline) RefPtr* MoveBackward(RefPtr* first, RefPtr* last, RefPtr* destEnd)  // 0x00a690d0
 {
     while (last != first)
@@ -3379,13 +3412,13 @@ struct RefPtrVector {
         } else {
             const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
-            RefPtr* const pNewData = nNewSize ? (RefPtr*)operator_new(nNewSize * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+            RefPtr* const pNewData = nNewSize ? (RefPtr*)operator new[](nNewSize * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
             RefPtr* pNewEnd = (RefPtr*)memcpy(pNewData, mpBegin, (unsigned)position - (unsigned)mpBegin) + (position - mpBegin);
             new (pNewEnd) RefPtr(value);
             ++pNewEnd;
             pNewEnd = (RefPtr*)memcpy(pNewEnd, position, (unsigned)mpEnd - (unsigned)position) + (mpEnd - position);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpEnd = pNewEnd;
             mpCapacity = pNewData + nNewSize;
@@ -3402,7 +3435,7 @@ struct RefPtrVector {
 }  // namespace RefPtrVector_InsertAt
 
 // @ 0x00a6ad00
-int ListOwner0c::InsertAt(int idx, RefObject_s00a6_a2f0* value)
+int ListOwner0c::InsertAt(int idx, RefObject* value)
 {
     using namespace RefPtrVector_InsertAt;
     RefPtrVector& list = ((RefPtrVector*)mpList)[idx];
@@ -3412,10 +3445,10 @@ int ListOwner0c::InsertAt(int idx, RefObject_s00a6_a2f0* value)
 }
 
 // ---- slice s00a6a2f0: remaining functions ---------------------------------
-struct ListOwner20 { char mPad[0x20]; char* mpList; int InsertAt(int idx, RefObject_s00a6_a2f0* value); };
+struct ListOwner20 { char mPad[0x20]; char* mpList; int InsertAt(int idx, RefObject* value); };
 
 // @ 0x00a6ad80
-int ListOwner20::InsertAt(int idx, RefObject_s00a6_a2f0* value)
+int ListOwner20::InsertAt(int idx, RefObject* value)
 {
     using namespace RefPtrVector_InsertAt;
     RefPtrVector& list = ((RefPtrVector*)mpList)[idx];
@@ -3432,54 +3465,40 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
 {
     char* buf;
     if (n != 0)
-        buf = (char*)operator_new(n * 0x14, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
+        buf = (char*)operator new[](n * 0x14, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
     else
         buf = 0;
     cap = buf + n * 0x14;
     b = buf;
     e = buf;
-    struct { RefVec_s00a6_a2f0 vec; unsigned d10, d14; } local;
+    struct { RefVec vec; unsigned d10, d14; } local;
     local.vec.b = 0;
     local.vec.e = 0;
     local.vec.cap = 0;
     ((void (__cdecl*)(Slot20*, unsigned, const Slot20*, Slot20*))FillSlots20N)((Slot20*)buf, n, (const Slot20*)&local, *(Slot20* volatile*)&n);
-    local.vec.DestroyRange((RefObject_s00a6_a2f0**)0, (RefObject_s00a6_a2f0**)0);
+    local.vec.DestroyRange((RefObject**)0, (RefObject**)0);
     e = b + n * 0x14;
     return this;
 }
 
 // @ 0x00a6b290
 BigRec::BigRec(const BigRec& o)
+ : i0(o.i0), i4(o.i4), i8(o.i8), f0c(o.f0c), f10(o.f10), f14(o.f14), c18(o.c18), mV(o.mV),
+   f30(o.f30), f34(o.f34), f38(o.f38), f3c(o.f3c), i40(o.i40)
 {
-    i0 = o.i0;
-    i4 = o.i4;
-    i8 = o.i8;
-    f0c = o.f0c;
-    f10 = o.f10;
-    f14 = o.f14;
-    c18 = o.c18;
-    unsigned n = (unsigned)(((char*)o.mV.e - (char*)o.mV.b) >> 2);
-    mV.reserve(n, (void**)&o.mV.mAlloc);
-    int* p = (int*)SporeMemcpy(mV.b, o.mV.b, n * 4);
-    mV.e = p + n;
-    f30 = o.f30;
-    f34 = o.f34;
-    f38 = o.f38;
-    f3c = o.f3c;
-    i40 = o.i40;
     mRecs.assign(o.mRecs);
 }
 
 struct SlotRecord {                        // a vector of counted pointers
-    RefObject_s00a6_a2f0 **mpBegin, **mpEnd, **mpCapacity;
+    RefObject **mpBegin, **mpEnd, **mpCapacity;
     unsigned mAllocator[2];
     SlotRecord(const SlotRecord& o);       // 0x00a6a3b0
     ~SlotRecord()
     {
-        RefObject_s00a6_a2f0** const pBegin = mpBegin;
-        ((RefVec_s00a6_a2f0*)this)->DestroyRange(pBegin, mpEnd);
+        RefObject** const pBegin = mpBegin;
+        ((RefVec*)this)->DestroyRange(pBegin, mpEnd);
         if (pBegin && ((int*)pBegin)[-1] != 0)
-            operator_delete__(pBegin);
+            operator delete[](pBegin);
     }
 };
 inline void* operator new(unsigned, SlotRecord* p) { return p; }
@@ -3533,12 +3552,12 @@ static __forceinline void SlotInsert(SlotRecVec* v, SlotRecord* position, unsign
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        SlotRecord* const pNewData = nNewSize ? (SlotRecord*)operator_new(nNewSize * sizeof(SlotRecord), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        SlotRecord* const pNewData = nNewSize ? (SlotRecord*)operator new[](nNewSize * sizeof(SlotRecord), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         SlotRecord* pNewEnd = SlotMove(v->mpBegin, position, pNewData);
         SlotFillTail(pNewEnd, n, &value);
         pNewEnd = SlotMove(position, v->mpEnd, pNewEnd + n);
         if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
-            operator_delete__(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
@@ -3624,13 +3643,13 @@ struct il2c_m6_00a6b650 {
 };
 
 bool  __cdecl WildcardMatch(const char*, const char*, bool);   // 0x0093d5d0
-extern char gEmptyString[];       // 0x01667bac
-extern char gEmptyBuckets[];      // 0x0154df28
+extern wchar_t gEmptyString16[];  // 0x01667bac
+static __forceinline char* EmptyChars() { return (char*)gEmptyString16; }
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28
 extern float gRec30;              // 0x01675928
 extern float gRec34;              // 0x0167592c
 extern float gRec38;              // 0x01675930
 void* __cdecl MoveSlots20(void* first, void* last, void* dest);   // 0x00a6a5d0
-void* __cdecl MoveRecs58(void* first, void* last, void* dest);     // 0x00a6bbf0
 void  __cdecl Copy84(void* first, void* last, void* dest);         // 0x00a6afa0
 void* __cdecl MoveRange(void* first, void* last, void* dest);      // 0x00a6b370
 void* __cdecl FreeRange(void* first, void* last, void* out);       // 0x00a6a610
@@ -3641,27 +3660,33 @@ void  __cdecl FillRange(void* first, void* last, const void* value);     // 0x00
 struct EString_s00a6_b650 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc; void assign(const char* first, const char* last); };
 struct IRefObj_s00a6_b650 { virtual void v00(); virtual void Release2(); };
 struct HTNode_s00a6_b650 { EString_s00a6_b650 mKey; unsigned mHash; HTNode_s00a6_b650* mpNext; };
-struct HashTableS_s00a6_b650 {
-    unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize;
-    float mfMaxLoad; float mfGrowth; unsigned muNextResize; unsigned muPolicyCount;
+struct HashBase_s00a6_b650 { unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize; };
+struct HashPolicy_s00a6_b650 {
+    float mfMaxLoad; float mfGrowth; unsigned muNextResize;
+    HashPolicy_s00a6_b650(float maxLoad = 1.0f) : mfMaxLoad(maxLoad), mfGrowth(2.0f), muNextResize(0) {}
+};
+struct HashTableS_s00a6_b650 : HashBase_s00a6_b650, HashPolicy_s00a6_b650 {
+    HashTableS_s00a6_b650() { muBucketCount = 1; mpBuckets = (HTNode_s00a6_b650**)eastl::gpEmptyBucketArray; muSize = 0; muNextResize = 0; }
+    unsigned muPolicyCount;
     void DoFreeNodes(HTNode_s00a6_b650** buckets, unsigned bucketCount);
 };
-struct HashTableK_s00a6_b650 {
-    unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize;
-    float mfMaxLoad; float mfGrowth; unsigned muNextResize; unsigned muPolicyCount;
+struct HashTableK_s00a6_b650 : HashBase_s00a6_b650, HashPolicy_s00a6_b650 {
+    HashTableK_s00a6_b650() { muBucketCount = 1; mpBuckets = (HTNode_s00a6_b650**)eastl::gpEmptyBucketArray; muSize = 0; muNextResize = 0; }
+    unsigned muPolicyCount;
     void DoFreeNodes(HTNode_s00a6_b650** buckets, unsigned bucketCount);
 };
 struct Slot20_s00a6_b650 {
     int* mpBegin; int* mpEnd; int* mpCap; unsigned m10, m14;
     void DestroyRange(int* first, int* last);
 };
+struct EffectAlloc_s00a6_b650 { EffectAlloc_s00a6_b650() {} };
 struct SlotVec_s00a6_b650 {
+    SlotVec_s00a6_b650(unsigned n, void* alloc) { ((SlotVec*)this)->init(n, (unsigned)alloc); }
     Slot20_s00a6_b650* mpBegin; Slot20_s00a6_b650* mpEnd; Slot20_s00a6_b650* mpCap; void* mAlloc[2];
-    SlotVec_s00a6_b650* init(unsigned n, void* alloc);
     void insert_n(Slot20_s00a6_b650* pos, unsigned count, const Slot20_s00a6_b650* value);
     void erase(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
     void DestroySlots(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
-    void resize(unsigned n);
+    void Resize(unsigned n);
 };
 struct Rec84_s00a6_b650 { char mData[0x84]; };
 struct Rec84Vec_s00a6_b650 {
@@ -3671,10 +3696,10 @@ struct Rec84Vec_s00a6_b650 {
     Rec84Vec_s00a6_b650& operator=(const Rec84Vec_s00a6_b650& o);
     void DestroyRange(Rec84_s00a6_b650* first, Rec84_s00a6_b650* last);
 };
-struct FloatVec_s00a6_b650 {
+struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCap; void* mAlloc[2];
-    FloatVec_s00a6_b650() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    FloatVec_s00a6_b650& operator=(const FloatVec_s00a6_b650& o);
+    FloatVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    FloatVec& operator=(const FloatVec& o);
 };
 struct Word5_s00a6_b650 { unsigned m0, m1, m2, m3, m4; };
 struct Word3_s00a6_b650 { unsigned m0, m1, m2; };
@@ -3683,7 +3708,7 @@ struct BigRec_s00a6_b650 {
     float m0c, m10, m14;
     uint8 m18;
     uint8 mPad19a, mPad19b, mPad19c;
-    FloatVec_s00a6_b650 mV1;
+    FloatVec mV1;
     float m30, m34, m38;
     float m3c;
     int m40;
@@ -3696,9 +3721,10 @@ struct BigRec_s00a6_b650 {
     void DestroyRec58();
 };
 struct Rec58Vec_s00a6_b650 {
+    Rec58Vec_s00a6_b650() : mpBegin(0), mpEnd(0), mpCap(0) {}
     BigRec_s00a6_b650* mpBegin; BigRec_s00a6_b650* mpEnd; BigRec_s00a6_b650* mpCap; void* mAlloc[2];
     void insert_n(BigRec_s00a6_b650* pos, unsigned count, const BigRec_s00a6_b650* value);
-    void resize(unsigned n);
+    void Resize(unsigned n);
     void erase(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
     void FreeRecs58Std(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
     unsigned Append(const BigRec_s00a6_b650& value);
@@ -3708,8 +3734,12 @@ struct Rec24Vec_s00a6_b650 {
     Rec24_s00a6_b650* mpBegin; Rec24_s00a6_b650* mpEnd; Rec24_s00a6_b650* mpCap; void* mAlloc[2];
     void Grow(Rec24_s00a6_b650* pos, const Rec24_s00a6_b650* value);
 };
-struct RefCounted_s00a6_b650 { virtual int AddRef(); virtual int Release(); };
-struct GmeRefCount_s00a6_b650 { virtual int AddRef(); virtual int Release(); };
+struct RefCounted_s00a6_b650 { virtual int AddRef() = 0; virtual int Release() = 0; };
+struct GmeRefCount_s00a6_b650 {
+    virtual int AddRef() = 0; virtual int Release() = 0;
+    GmeRefCount_s00a6_b650() : mRefCount(0) {}
+    int mRefCount;                 // +0x04
+};
 class EffectDb_s00a6_b650 : public RefCounted_s00a6_b650, public GmeRefCount_s00a6_b650 {
 public:
     EffectDb_s00a6_b650();
@@ -3717,7 +3747,6 @@ public:
     virtual void Clear();
     virtual void FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* pattern);
     virtual unsigned AppendEffect(const BigRec_s00a6_b650& value);
-    int m08;
     SlotVec_s00a6_b650 mSlots0c;
     SlotVec_s00a6_b650 mSlots20;
     Rec58Vec_s00a6_b650 mRecs;
@@ -3741,12 +3770,12 @@ void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* 
     while (node != end) {
         if (pattern == 0 || WildcardMatch(node->mKey.mpBegin, pattern, false)) {
             Rec24_s00a6_b650 rec;
-            rec.mS1.mpBegin = gEmptyString;
-            rec.mS1.mpEnd   = gEmptyString;
-            rec.mS1.mpCap   = gEmptyString + 1;
-            rec.mS2.mpBegin = gEmptyString;
-            rec.mS2.mpEnd   = gEmptyString;
-            rec.mS2.mpCap   = gEmptyString + 1;
+            rec.mS1.mpBegin = EmptyChars();
+            rec.mS1.mpEnd   = EmptyChars();
+            rec.mS1.mpCap   = EmptyChars() + 1;
+            rec.mS2.mpBegin = EmptyChars();
+            rec.mS2.mpEnd   = EmptyChars();
+            rec.mS2.mpCap   = EmptyChars() + 1;
             rec.mp          = 0;
             rec.mS1.assign(node->mKey.mpBegin, node->mKey.mpEnd);
             if (pOut->mpEnd < pOut->mpCap) {
@@ -3760,9 +3789,9 @@ void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* 
             if (rec.mp != 0)
                 rec.mp->Release2();
             if (rec.mS2.mpCap - rec.mS2.mpBegin > 1 && rec.mS2.mpBegin != 0)
-                operator_delete__(rec.mS2.mpBegin);
+                operator delete[](rec.mS2.mpBegin);
             if (rec.mS1.mpCap - rec.mS1.mpBegin > 1 && rec.mS1.mpBegin != 0)
-                operator_delete__(rec.mS1.mpBegin);
+                operator delete[](rec.mS1.mpBegin);
         }
         node = node->mpNext;
         while (node == 0) {
@@ -3774,29 +3803,12 @@ void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* 
 
 // @ 0x00a6b8a0
 EffectDb_s00a6_b650::EffectDb_s00a6_b650()
+    : mSlots0c(0x40, &EffectAlloc_s00a6_b650())
+    , mSlots20(0x20, &EffectAlloc_s00a6_b650())
+    , mp88(0)
+    , m8c(0)
+    , m90(0)
 {
-    char allocStorage;
-    m08 = 0;
-    mSlots0c.init(0x40, &allocStorage);
-    mSlots20.init(0x20, &allocStorage);
-    mRecs.mpBegin = 0;
-    mRecs.mpEnd   = 0;
-    mRecs.mpCap   = 0;
-    mHt48.mpBuckets     = (HTNode_s00a6_b650**)gEmptyBuckets;
-    mHt48.muBucketCount = 1;
-    mHt48.muSize        = 0;
-    mHt48.mfMaxLoad     = 1.0f;
-    mHt48.mfGrowth      = 2.0f;
-    mHt48.muNextResize  = 0;
-    mHt68.mpBuckets     = (HTNode_s00a6_b650**)gEmptyBuckets;
-    mHt68.muBucketCount = 1;
-    mHt68.muSize        = 0;
-    mHt68.mfMaxLoad     = 1.0f;
-    mHt68.mfGrowth      = 2.0f;
-    mHt68.muNextResize  = 0;
-    mp88 = 0;
-    m8c  = 0;
-    m90  = 0;
 }
 
 struct EastlEmptyTag_s00a6_b650 { EastlEmptyTag_s00a6_b650() {} };
@@ -3838,7 +3850,7 @@ template <class T, class CALLS> struct EastlVectorAssign_s00a6_b650 {
 struct Calls_00a6b9a0 {
     static __forceinline Rec84_s00a6_b650* Realloc(void* v, unsigned n, const Rec84_s00a6_b650* first, const Rec84_s00a6_b650* last) { return ((Rec84Vec_s00a6_b650*)v)->AllocCopy84(n, (Rec84_s00a6_b650*)first, (Rec84_s00a6_b650*)last); }
     static __forceinline void DestroyValues(void* v, Rec84_s00a6_b650* first, Rec84_s00a6_b650* last) { ((Rec84Vec_s00a6_b650*)v)->DestroyRange(first, last); }
-    static __forceinline void Free(Rec84_s00a6_b650* p) { operator_delete__(p); }
+    static __forceinline void Free(Rec84_s00a6_b650* p) { operator delete[](p); }
     static __forceinline Rec84_s00a6_b650* Copy(const Rec84_s00a6_b650* first, const Rec84_s00a6_b650* last, Rec84_s00a6_b650* dest) { return ((Rec84_s00a6_b650*(__cdecl*)(const Rec84_s00a6_b650*, const Rec84_s00a6_b650*, Rec84_s00a6_b650*))Copy84)(first, last, dest); }
     static __forceinline void* UninitializedCopy() { return (void*)UninitCopy84; }
 };
@@ -3868,7 +3880,6 @@ void* __cdecl MoveBackward58(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last, 
 template BigRec_s00a6_b650* eastl::copy_impl::do_copy<BigRec_s00a6_b650>(BigRec_s00a6_b650*, BigRec_s00a6_b650*, BigRec_s00a6_b650*);
 
 namespace port_00a6bd40 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
@@ -3932,7 +3943,7 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
@@ -3956,7 +3967,7 @@ void EffectDb_s00a6_b650::Clear()
     {
         BigRec_s00a6_b650* first = mRecs.mpBegin;
         BigRec_s00a6_b650* last  = mRecs.mpEnd;
-        mRecs.FreeRecs58Std((BigRec_s00a6_b650*)MoveRecs58(last, last, first), last);
+        mRecs.FreeRecs58Std(eastl::copy_impl::do_copy(last, last, first), last);
         mRecs.mpEnd -= (last - first);
     }
     {
@@ -3964,14 +3975,14 @@ void EffectDb_s00a6_b650::Clear()
         Slot20_s00a6_b650* last  = mSlots0c.mpEnd;
         mSlots0c.DestroySlots((Slot20_s00a6_b650*)MoveSlots20(last, last, first), last);
         mSlots0c.mpEnd -= (last - first);
-        mSlots0c.resize(0x40);
+        mSlots0c.Resize(0x40);
     }
     {
         Slot20_s00a6_b650* first = mSlots20.mpBegin;
         Slot20_s00a6_b650* last  = mSlots20.mpEnd;
         mSlots20.DestroySlots((Slot20_s00a6_b650*)MoveSlots20(last, last, first), last);
         mSlots20.mpEnd -= (last - first);
-        mSlots20.resize(0x20);
+        mSlots20.Resize(0x20);
     }
 }
 
@@ -3979,10 +3990,11 @@ void EffectDb_s00a6_b650::Clear()
 extern "C" bool  FUN_00a72f70(int x);
 extern "C" void  FUN_00a84da0(void* stream, int version, void* rec);   // 0x00a84da0
 extern "C" void  IO_ReadInt32(void* s, void* buf, int n, int pad);    // 0x0093a780
-extern "C" void  FUN_0093a700(void* s, void* buf, int n, int pad);    // 0x0093a700
-extern "C" void  FUN_0093a800(void* s, void* buf, int n, int pad);    // 0x0093a800
-extern "C" void  FUN_005302b0(void* s, void* vec);                    // 0x005302b0
-extern "C" char  g_01667bac[];                                        // 0x01667bac eastl empty-string data
+static __forceinline void ReadU16(void* stream, unsigned* p)
+{
+    EA::IO::ReadUint16((EA::IO::IStream*)stream, (uint16_t*)p, 1, 0);
+}
+extern "C" void  ReadString_005302b0(void* s, void* vec);             // 0x005302b0
 extern int gTblB[];
 extern int gTblA[];
 extern const char kAllocatorFile[];
@@ -3999,7 +4011,7 @@ struct RefVec_s00a6_c190 {
     IRefCounted_s00a6_c190** mpEnd;
     IRefCounted_s00a6_c190** mpCap;
     int mPad0c[2];
-    void resize(unsigned count);                        // 0x00a6ae70
+    void Resize(unsigned count);                        // 0x00a6ae70
 };
 struct Rec58_s00a6_c190 { char mBytes[0x58]; };
 struct Rec58Vec_s00a6_c190 {
@@ -4007,29 +4019,23 @@ struct Rec58Vec_s00a6_c190 {
     Rec58_s00a6_c190* mpEnd;
     Rec58_s00a6_c190* mpCap;
     int mPad0c[2];
-    void resize(unsigned count);                        // 0x00a6c030
+    void Resize(unsigned count);                        // 0x00a6c030
 };
-struct T8_s00a6_c190 { int m0; int m4; };
-struct Vec8_s00a6_c190 {
-    T8_s00a6_c190* mpBegin;
-    T8_s00a6_c190* mpEnd;
-    T8_s00a6_c190* mpCap;
+struct Vec8_s00a6_c190 : U64Vec {
     int mPad0c[2];
-    void insert_n(T8_s00a6_c190* pos, unsigned n, const T8_s00a6_c190* elem);  // 0x00a6aaa0
 };
 struct EString_s00a6_c190 { char* begin; char* end; char* cap; };
-struct HNode_s00a6_c190;
+struct HashStrNode;
 struct HTInsertOut_s00a6_c190 { int mWords[3]; };
 struct Key_s00a6_c190 { int m0; int m4; };
 struct KeyPair_s00a6_c190 { Key_s00a6_c190 mKey; int mValue; };
-struct HashTable_s00a6_c190 {
+struct HTable {
     unsigned mx00;
-    HNode_s00a6_c190** mpBuckets;
+    HashStrNode** mpBuckets;
     unsigned mBucketCount;
     unsigned mSize;
-    HashTable_s00a6_c190* insert_node(HTInsertOut_s00a6_c190* out, const EString_s00a6_c190* key, unsigned flag); // 0x00a6a810
-    void DoFreeNodesStr(HNode_s00a6_c190** buckets, unsigned count);       // 0x006a85b0
-    void DoFreeNodesKey(HNode_s00a6_c190** buckets, unsigned count);       // 0x007611f0
+    void DoFreeNodes(HashStrNode** buckets, unsigned count);          // 0x006a85b0
+    void DoFreeNodesKey(HashStrNode** buckets, unsigned count);       // 0x007611f0
     void DoInsertValueKey(HTInsertOut_s00a6_c190* out, const KeyPair_s00a6_c190* pair, unsigned flag);  // 0x00594b60
 };
 struct Ctx2_s00a6_c190 {
@@ -4039,9 +4045,9 @@ struct Ctx2_s00a6_c190 {
     RefVec_s00a6_c190* mpSlotsA;
     char _pad24[0x10];
     Rec58Vec_s00a6_c190 mRecs;
-    HashTable_s00a6_c190 mStrMap;
+    HTable mStrMap;
     char _pad58[0x10];
-    HashTable_s00a6_c190 mKeyMap;
+    HTable mKeyMap;
     char _pad78[0x10];
     Vec8_s00a6_c190 mVec8;
     bool Read(void* stream);
@@ -4064,15 +4070,15 @@ bool Ctx2_s00a6_c190::Read(void* stream)
     Key_s00a6_c190 key;
     EString_s00a6_c190 str;
 
-    FUN_0093a700(stream, &version, 1, 0);
+    ReadU16(stream, &version);
     if ((unsigned short)version != 4)
         return false;
 
     // ---- dispatch table B (stride 0x20) ------------------------------------
-    FUN_0093a700(stream, &tagB, 1, 0);
+    ReadU16(stream, &tagB);
     while ((unsigned short)tagB != 0xffff) {
         unsigned t = (unsigned short)tagB;
-        FUN_0093a700(stream, &version, 1, 0);
+        ReadU16(stream, &version);
         IO_ReadInt32(stream, &skip, 1, 0);
         if (gTblB[t * 8] == 0 ||
             (int)(unsigned short)version < gTblB[t * 8 + 3] ||
@@ -4081,7 +4087,7 @@ bool Ctx2_s00a6_c190::Read(void* stream)
         }
         else {
             IO_ReadInt32(stream, &count, 1, 0);
-            mpSlotsB[t].resize(count);
+            mpSlotsB[t].Resize(count);
             for (int i = 0; i < (int)count; ++i) {
                 IRefCounted_s00a6_c190** slot = mpSlotsB[t].mpBegin + i;
                 RefFactory make = (RefFactory)(void*)(uintptr_t)(unsigned)gTblB[t * 8];
@@ -4101,14 +4107,14 @@ bool Ctx2_s00a6_c190::Read(void* stream)
                 }
             }
         }
-        FUN_0093a700(stream, &tagB, 1, 0);
+        ReadU16(stream, &tagB);
     }
 
     // ---- dispatch table A (stride 0x24) ------------------------------------
-    FUN_0093a700(stream, &tagA, 1, 0);
+    ReadU16(stream, &tagA);
     while ((unsigned short)tagA != 0xffff) {
         unsigned t = (unsigned short)tagA;
-        FUN_0093a700(stream, &version, 1, 0);
+        ReadU16(stream, &version);
         IO_ReadInt32(stream, &skip, 1, 0);
         if (gTblA[t * 9] == 0 ||
             (int)(unsigned short)version < gTblA[t * 9 + 3] ||
@@ -4117,7 +4123,7 @@ bool Ctx2_s00a6_c190::Read(void* stream)
         }
         else {
             IO_ReadInt32(stream, &count, 1, 0);
-            mpSlotsA[t].resize(count);
+            mpSlotsA[t].Resize(count);
             for (int i = 0; i < (int)count; ++i) {
                 IRefCounted_s00a6_c190** slot = mpSlotsA[t].mpBegin + i;
                 RefFactory make = (RefFactory)(void*)(uintptr_t)(unsigned)gTblA[t * 9];
@@ -4137,13 +4143,13 @@ bool Ctx2_s00a6_c190::Read(void* stream)
                 }
             }
         }
-        FUN_0093a700(stream, &tagA, 1, 0);
+        ReadU16(stream, &tagA);
     }
 
     // ---- vector of 0x58-byte records ---------------------------------------
-    FUN_0093a700(stream, &version, 1, 0);
+    ReadU16(stream, &version);
     IO_ReadInt32(stream, &count, 1, 0);
-    mRecs.resize(count);
+    mRecs.Resize(count);
     {
         int records = (int)(((char*)mRecs.mpEnd - (char*)mRecs.mpBegin) / 0x58);
         for (int i = 0; i < records; ++i)
@@ -4155,7 +4161,7 @@ bool Ctx2_s00a6_c190::Read(void* stream)
     mKeyMap.mSize = 0;
     IO_ReadInt32(stream, &id, 1, 0);
     while (id >= 0) {
-        FUN_0093a800(stream, &key, 1, 0);
+        EA::IO::ReadUint64((EA::IO::IStream *)stream, (uint64_t *)&key, 1, 0);
         KeyPair_s00a6_c190 pair;
         pair.mKey = key;
         pair.mValue = id;
@@ -4165,24 +4171,24 @@ bool Ctx2_s00a6_c190::Read(void* stream)
     }
 
     // ---- string-keyed node table (this+0x48) -------------------------------
-    mStrMap.DoFreeNodesStr(mStrMap.mpBuckets, mStrMap.mBucketCount);
+    mStrMap.DoFreeNodes(mStrMap.mpBuckets, mStrMap.mBucketCount);
     mStrMap.mSize = 0;
-    str.begin = g_01667bac;
-    str.end = g_01667bac;
-    str.cap = g_01667bac + 1;
+    str.begin = EmptyChars();
+    str.end = EmptyChars();
+    str.cap = EmptyChars() + 1;
     IO_ReadInt32(stream, &id, 1, 0);
     while (id >= 0) {
-        FUN_005302b0(stream, &str);
+        ReadString_005302b0(stream, &str);
         {
             int len = (int)(str.end - str.begin);
             char* dst;
             char* cap;
             if (len + 1 <= 1) {
-                dst = g_01667bac;
-                cap = g_01667bac + 1;
+                dst = EmptyChars();
+                cap = EmptyChars() + 1;
             }
             else {
-                dst = (char*)operator_new(len + 1, "EASTL", 0, 0, kAllocatorFile_s00a6_c190, 0xd1);
+                dst = (char*)operator new[](len + 1, "EASTL", 0, 0, kAllocatorFile_s00a6_c190, 0xd1);
                 cap = dst + len + 1;
             }
             memcpy(dst, str.begin, (size_t)len);
@@ -4191,10 +4197,10 @@ bool Ctx2_s00a6_c190::Read(void* stream)
             keyCopy.begin = dst;
             keyCopy.end = dst + len;
             keyCopy.cap = cap;
-            HTInsertOut_s00a6_c190 out;
-            mStrMap.insert_node(&out, &keyCopy, 0);
+            ((port_00a6a810::HashTable*)&mStrMap)->DoInsertValue(*(const port_00a6a810::HashValue*)&keyCopy,
+                                                                port_00a6a810::TrueType_s00a6_a810());
             if (cap - dst > 1 && dst)
-                operator_delete__(dst);
+                operator delete[](dst);
         }
         IO_ReadInt32(stream, &id, 1, 0);
     }
@@ -4202,24 +4208,24 @@ bool Ctx2_s00a6_c190::Read(void* stream)
     // ---- vector of 8-byte records (this+0x88) ------------------------------
     IO_ReadInt32(stream, &count, 1, 0);
     {
-        unsigned have = (unsigned)(mVec8.mpEnd - mVec8.mpBegin);
+        unsigned have = (unsigned)(mVec8.e - mVec8.b);
         if (have < count) {
-            T8_s00a6_c190 zero;
-            zero.m0 = 0;
-            zero.m4 = 0;
-            mVec8.insert_n(mVec8.mpEnd, count - have, &zero);
+            T8 zero;
+            zero.lo = 0;
+            zero.hi = 0;
+            mVec8.insert_n(mVec8.e, count - have, &zero);
         }
         else {
-            T8_s00a6_c190* newEnd = mVec8.mpBegin + count;
-            memcpy(newEnd, mVec8.mpEnd, 0);
-            mVec8.mpEnd = newEnd;
+            T8* newEnd = mVec8.b + count;
+            memcpy(newEnd, mVec8.e, 0);
+            mVec8.e = newEnd;
         }
         for (unsigned i = 0; i < count; ++i)
-            FUN_0093a800(stream, &mVec8.mpBegin[i], 1, 0);
+            EA::IO::ReadUint64((EA::IO::IStream *)stream, (uint64_t *)&mVec8.b[i], 1, 0);
     }
 
     if (str.cap - str.begin > 1 && str.begin)
-        operator_delete__(str.begin);
+        operator delete[](str.begin);
     return true;
 }
 
@@ -4240,93 +4246,49 @@ extern "C" void FUN_00a78c10();
 extern "C" void FUN_00a78560();
 
 // @ 0x00a6c7a0
-void __cdecl EmitRanges(unsigned* r, char flag, int* count, unsigned** out, int* remain)
-{
-    if (flag != 0) {
-        unsigned lo = r[0];
-        unsigned hi = r[1];
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 2;
-                *out = (unsigned*)((char*)*out + 0x10);
-                --*remain;
-            }
-        }
-        unsigned l6 = r[6];
-        unsigned h6 = r[7];
-        if (*((char*)r + 9) == 0x0f) {
-            if ((l6 & h6) == 0xffffffff)
-                return;
-            ++*count;
-            if (*remain <= 0)
-                return;
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 1;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
-            return;
-        }
-        if ((l6 & h6) == 0xffffffff)
-            return;
-        ++*count;
-        if (*remain <= 0)
-            return;
-        unsigned* p = *out;
-        p[0] = l6;
-        p[1] = h6;
-        *(unsigned*)(p + 2) = 0;
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-        return;
-    }
+struct IdEntry {                 // 16 bytes
+    unsigned __int64 id;
+    int              kind;       // +0x08
+    int              pad0c;
+};
+struct IdRange {
+    unsigned __int64 first;
+    char             pad08;
+    char             kind;       // +0x09
+    char             pad0a[14];
+    unsigned __int64 last;       // +0x18
+};
 
-    unsigned lo = r[0];
-    unsigned hi = r[1];
-    bool emitted = false;
-    if (*((char*)r + 9) == 0x0f) {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 1;
-                emitted = true;
-            }
-        }
-    } else {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 0;
-                emitted = true;
-            }
-        }
-    }
-    if (emitted) {
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-    }
-    unsigned l6 = r[6];
-    unsigned h6 = r[7];
-    if ((l6 & h6) != 0xffffffff) {
-        ++*count;
-        if (*remain > 0) {
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 0;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
+// Counts an id that is set (not -1), and stores it while there is room
+static __forceinline void Emit(unsigned __int64 id, int kind, int& count, IdEntry*& out, int& remain)
+{
+    if (id != (unsigned __int64)-1) {
+        ++count;
+        if (remain > 0) {
+            out->id = id;
+            out->kind = kind;
+            ++out;
+            --remain;
         }
     }
 }
+
+void __cdecl EmitRanges(const IdRange* r, bool flag, int* count, IdEntry** out, int* remain)
+{
+    if (flag) {
+        Emit(r->first, 2, *count, *out, *remain);
+        if (r->kind == 15)
+            Emit(r->last, 1, *count, *out, *remain);
+        else
+            Emit(r->last, 0, *count, *out, *remain);
+    } else {
+        if (r->kind == 15)
+            Emit(r->first, 1, *count, *out, *remain);
+        else
+            Emit(r->first, 0, *count, *out, *remain);
+        Emit(r->last, 0, *count, *out, *remain);
+    }
+}
+
+// Globals this file owns
+extern "C" float g_2p328e10 = 2.3283064e-10f;   // 0x014558a8

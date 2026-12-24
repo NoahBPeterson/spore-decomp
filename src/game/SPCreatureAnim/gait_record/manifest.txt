@@ -8,7 +8,7 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?vcopyGaitC@@YAPAUGaitBndRec@@PBU1@0PAU1@@Z  009dc2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CopyVal3b@@YAPAUStepLengthKey@@PBU1@0PAU1@@Z  009dc300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?vcopyGaitCBack@@YAPAUGaitBndRec@@PBU1@0PAU1@@Z  009dc3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?DestroyGaitPathRange@@YGXPAUGaitPath@@0@Z  009de770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?DestroyRange@?$GaitVec@UGaitPath@@@@QAEXPAUGaitPath@@0@Z  009de770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?DestroyGaitPathRangeAdvance@@YAPAUGaitPath@@PAU1@00@Z  009de7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cGaitKeyBlockCommand@?A0x2bd49c66@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009de8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cStepLengthKeyBlockCommand@?A0x2bd49c66@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009df360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -67,25 +67,25 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Blend@GaitKeyData@@QAEXPBU1@M0@Z  009e37c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?BuildFromSource@GaitStaticTable@@QAEXPBUGaitParserHolder@@@Z  009e4c00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?BlendKeys@GaitKeyData@@QAEXPBU1@M0@Z  009e1470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?SampleFootAt@@YGXPAUGaitFoot@@IPBUGaitKeyData@@M1@Z  009dc5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Combine5@GaitKeyData@@QAEXPAUGaitFoot@@IPBU1@M1@Z  009dc5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Build@StepLengthArray@@QAEXPBUBinaryGaitHeader@@@Z  009e1760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UAnalysisInfo@Text@EA@@@@QAEAAU0@ABU0@@Z  009df9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  @FUN_009df8b0@20  009df8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  _FUN_009e0b90@8  009e0b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?destroyRange@GaitEntryVec@@QAEXPAUGaitKeyEntry@@0@Z  009e0b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  @FUN_009e18c0@20  009e18c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  @FUN_009e3790@12  009e3790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?FUN_009dd530@@YA?AU?$GenericIter_9dd530@UCurveKey44@@@@U1@00UFalseType_9dd530@@@Z  009dd530  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?DoInsertValue@Vec1C@@QAEXPAUElem1C@@ABU2@@Z  009e0330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?Lookup@CurveStr0a4@@QAEMMPAPAD@Z  009dd480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?realloc_insert@?$GaitVec@UGaitBndKey@@@@QAEXPAUGaitBndKey@@ABU2@@Z  009e0330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Lookup@GaitKeyArray@@QAEMMPAPAUGaitKeyData@@@Z  009dd480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CalcGaitStepLength@gait_record@nSPCreatureAnim@@QAEMXZ  009dbd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Set@gait_record@nSPCreatureAnim@@QAEPAUgait_record_static_data@2@PAU32@HH@Z  009dbe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?All@Blend9@@QAEXPBU1@M0@Z  009dc410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?TotalItems@Track2@@QAEHXZ  009dc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?CopyInto@Curve760@?A0x2bd49c66@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?TotalItems@GaitStaticTable@@QAEHXZ  009dc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?WriteStepLengthBinary@GaitStaticTable@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve3c44@@QAEPAXPAXM@Z  009dcc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c58@@QAEPAXPAXM@Z  009dd0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Sample@Curve1c1c@@QAEPAXPAXM@Z  009dd440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?ItemCount@Track2_s009d_d6a0@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?ItemCount@GaitStaticTable@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Cmd3@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Cmd4@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CmdTable8@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -94,3 +94,5 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve1c1c@@QAEXMPAH@Z  009dd100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z  009dffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z  009dfda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?CmdTable16@Self@?A0x1fadaddd@@QAEXPAUcArguments@2@@Z  009ddf80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?ReadGaitRecordStaticDataFromStreamWrapper@s009e_59b0@@YAPAXPAUSrc_s9e5070@1@@Z  009e59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -114,41 +114,73 @@ void X::FUN_00b43290()
 }
 
 // ------------------------------------------------------------------ 0x00b43790
-// @ 0x00b43790
-void __cdecl FUN_00b43790(void* a, void* b, float* out)
+struct Vec3_s00b4_3790 {
+    float x, y, z;
+    void Set(const Vec3_s00b4_3790& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s00b4_3790() {}
+    Vec3_s00b4_3790(const Vec3_s00b4_3790& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00b4_3790& operator+=(const Vec3_s00b4_3790& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00b4_3790& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00b4_3790 operator+(const Vec3_s00b4_3790& o) const { return Vec3_s00b4_3790(*this) += o; }
+    Vec3_s00b4_3790 operator*(float s) const { return Vec3_s00b4_3790(*this) *= s; }
+};
+static inline Vec3_s00b4_3790 Normalize_s00b4_3790(const Vec3_s00b4_3790& v)
 {
-    float vA[4];                       // local_30
-    float qa[3], qb[3];                // local_c, local_24
-    float p[3];                        // local_18, local_14, local_10
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return v * inverse;
+}
+struct Sphere_s00b4_3790 {
+    Vec3_s00b4_3790 GetCenter() const;                                       // 0x00b3d9c0
+    float GetRadius() const;                                    // 0x00b3d630
+};
+struct Capsule_s00b4_3790 {
+    char pad000[0x10];
+    float mScale;                                               // +0x10
+    char pad014[0x134 - 0x14];
+    float mRadius;                                              // +0x134
+    void GetEnds(Vec3_s00b4_3790& first, Vec3_s00b4_3790& second) const;                  // 0x00b42370
+};
+struct Contacts_s00b4_3790 {
+    Vec3_s00b4_3790 mPointsOnA[16];
+    Vec3_s00b4_3790 mPointsOnB[16];                                          // +0xc0
+    int mCount;                                                 // +0x180
+    Vec3_s00b4_3790 mNormal;                                                 // +0x184
+    float mTime;                                                // +0x190
+    Vec3_s00b4_3790 mSeparation;                                             // +0x194
+};
+float __cdecl DistanceToSegment_s00b4_3790(const Vec3_s00b4_3790& point, const Vec3_s00b4_3790& first, const Vec3_s00b4_3790& second);            // 0x00698b30
+Vec3_s00b4_3790 __cdecl ClosestPointOnSegment_s00b4_3790(const Vec3_s00b4_3790& point, const Vec3_s00b4_3790& first, const Vec3_s00b4_3790& second);           // 0x00698e00
+static inline Vec3_s00b4_3790 Direction_s00b4_3790(const Vec3_s00b4_3790& a, const Vec3_s00b4_3790& b)
+{
+    Vec3_s00b4_3790 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
 
-    FUN_00b3d9c0(a, vA);
-    FUN_00b42370(b, qa, qb);
-    float f2  = FUN_00b3d630(a);
-    float fv4 = *(float*)((char*)b + 0x134) * *(float*)((char*)b + 0x10) + f2;
-    float f3  = FUN_00698b30(vA, qa, qb);
-
-    if (f3 <= fv4) {
-        FUN_00698e00(p, vA, qa, qb);
-        p[0] -= vA[0];
-        p[1] -= vA[1];
-        p[2] -= vA[2];
-        *(int*)(out + 0x60) = 1;                                   // out+0x180
-        float f1 = 1.0f / sqrt((p[0] * p[0] + (p[1] * p[1] + p[2] * p[2])) + 1e-08f);
-        float fv4b = fv4 - f3;
-        float fv2  = f2 - fv4b;
-        out[0] = (f1 * p[0]) * fv2 + vA[0];
-        out[1] = (p[1] * f1) * fv2 + vA[1];
-        out[2] = (p[2] * f1) * fv2 + vA[2];
-        out[0x30] = out[0];
-        out[0x31] = out[1];
-        out[0x32] = out[2];
-        out[0x61] = f1 * p[0];
-        out[0x62] = p[1] * f1;
-        out[99]   = p[2] * f1;
-        out[0x65] = out[0x61] * fv4b;
-        out[0x66] = out[0x62] * fv4b;
-        out[0x67] = out[99]   * fv4b;
-        out[100]  = 0.0f;
+// @ 0x00b43790
+void __cdecl CollideSphereCapsule_s00b4_3790(const Sphere_s00b4_3790* pSphere, const Capsule_s00b4_3790* pCapsule, Contacts_s00b4_3790* pContacts)
+{
+    const Vec3_s00b4_3790 center = pSphere->GetCenter();
+    Vec3_s00b4_3790 first, second;
+    pCapsule->GetEnds(first, second);
+    const float radius = pSphere->GetRadius();
+    const float reach = pCapsule->mRadius * pCapsule->mScale + radius;
+    const float distance = DistanceToSegment_s00b4_3790(center, first, second);
+    if (distance <= reach) {
+        const Vec3_s00b4_3790 closest = ClosestPointOnSegment_s00b4_3790(center, first, second);
+        pContacts->mCount = 1;
+        const Vec3_s00b4_3790 direction = Normalize_s00b4_3790(Direction_s00b4_3790(closest, center));
+        const float depth = reach - distance;
+        pContacts->mPointsOnA[0].Set(direction * (radius - depth) + center);
+        pContacts->mPointsOnB[0] = pContacts->mPointsOnA[0];
+        pContacts->mNormal = direction;
+        pContacts->mSeparation.Set(pContacts->mNormal * depth);
+        pContacts->mTime = 0.0f;
     }
 }
 

@@ -6,6 +6,7 @@
 extern "C" char g_13eb394[];
 extern "C" char g_147f604[];
 
+#include <new>
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -23,12 +24,17 @@ extern "C" char g_147f604[];
 #include "cRefObject.h"
 #include "SP/StimulusUtil.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/Accessor.h"
+extern "C" char const kEditorAllocName[];
+namespace EA { class PropertyValue { public: bool* GetBool(); }; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
 };
-struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+struct cVectorBase {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
 struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
@@ -273,7 +279,6 @@ struct cPaletteGrid {
     float m99C;             // +0x99c
     float m9A0;             // +0x9a0
 
-    void FUN_00e09d10();    // 0x00e09d10
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
 };
@@ -282,12 +287,12 @@ extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e043c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPUINewProgressBar_s00e0_43c0 {
+namespace SP { struct cSPUINewProgressBar_s00e2_9c80 {
     void Update(float value, int mode);                    // 0x00e29da0
-};
+}; }
 struct cSPUIGlobalUICiv_s00e0_43c0 {
     u8                                    mPad00[0xc0];     // +0x00
-    cSPUINewProgressBar_s00e0_43c0*       mpProgressBarC0;  // +0xc0
+    SP::cSPUINewProgressBar_s00e2_9c80*   mpProgressBarC0;  // +0xc0
 
     void SetProgress(float value, int mode);                // 0x00e04540
 };
@@ -523,15 +528,7 @@ struct il2c_vc15 {
     virtual void s0();
     virtual int s1();
 };
-struct C_0041e920 { int FUN_0041e920(); };
-struct C_0041ea00 { int FUN_0041ea00(); };
-struct C_0041ea70 { int FUN_0041ea70(); };
-extern "C" void __cdecl FUN_00571db0(...);
 extern "C" int __cdecl FUN_0067dcc0(...);
-extern "C" int __cdecl FUN_0067de30(...);
-struct C_00810000 { void FUN_00810000(); };
-struct C_00811fe0 { int FUN_00811fe0(); };
-struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 struct C_01077ae0 { int FUN_01077ae0(unsigned int); };
 
 // Declarations the functions below use (from s00e094f0.cpp).
@@ -576,8 +573,9 @@ Cell* Grid::GetCell(int nRow, unsigned nColumn)
 // ---- items of slice s00e09d10 end
 
 // @ 0x00e09d10
-extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
+void cGrid::FUN_00e09d10()
 {
+    char* self = reinterpret_cast<char*>(this);
     int t1002;
     int t1005;
     int v_l44;
@@ -728,31 +726,31 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     int t1230;
     int t1234;
     int il2c_f1;
-    t1002 = (int)((int)0);
+    t1002 = 0;
     t1005 = (int)((int)(self));
-    v_l44 = (int)(t1002);
-    t1006 = (int)FUN_0067de30();
+    v_l44 = t1002;
+    t1006 = (int)SP::PropertyManager();
     t1009 = (int)(v_l44);
-    t1010 = (int)(t1006);
+    t1010 = t1006;
     if (t1009 != t1002) {
-        v_l44 = (int)(t1002);
+        v_l44 = t1002;
         ((il2c_vc0*)(t1009))->s1();
     }
     t1017 = (int)(*(int*)((char*)(t1005) + 12));
     t1020 = (int)((int)&v_l44);
     t1021 = (int)(t1005 + (int)12);
-    t1022 = (int)(t1010);
-    ((il2c_vc1*)(t1022))->s11((int)(t1017), (int)((int)109258966), (int)(t1020));
+    t1022 = t1010;
+    ((il2c_vc1*)(t1022))->s11(t1017, (int)((int)109258966), t1020);
     t1026 = (int)(v_l44);
     v_l49 = (unsigned char)((unsigned char)(t1002));
     if (t1026 != t1002) {
         t1029 = (int)((int)&v_l48);
-        t1030 = (int)((il2c_vc2*)(t1026))->s9((int)((int)107206719), (int)(t1029));
+        t1030 = (int)((il2c_vc2*)(t1026))->s9((int)((int)107206719), t1029);
         t1033 = (int)((int)1);
         if ((unsigned char)(t1030) != (unsigned char)0) {
             t1034 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1034) + 18) == (unsigned short)(t1033)) {
-                t1035 = (int)((C_0041e920*)(t1034))->FUN_0041e920();
+                t1035 = (int)((EA::PropertyValue*)(t1034))->GetBool();
                 t1038 = (unsigned char)(*(unsigned char*)((char*)(t1035)));
                 v_l49 = (unsigned char)(t1038);
             }
@@ -765,11 +763,11 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     v_l51 = (unsigned char)((unsigned char)(t1002));
     if (t1026 != t1002) {
         t1041 = (int)((int)&v_l48);
-        t1042 = (int)((il2c_vc3*)(t1026))->s9((int)((int)129240181), (int)(t1041));
+        t1042 = (int)((il2c_vc3*)(t1026))->s9((int)((int)129240181), t1041);
         if ((unsigned char)(t1042) != (unsigned char)0) {
             t1045 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1045) + 18) == (unsigned short)(t1033)) {
-                t1046 = (int)((C_0041e920*)(t1045))->FUN_0041e920();
+                t1046 = (int)((EA::PropertyValue*)(t1045))->GetBool();
                 t1049 = (unsigned char)(*(unsigned char*)((char*)(t1046)));
                 v_l50 = (unsigned char)(t1049);
             }
@@ -777,11 +775,11 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         t1026 = (int)(v_l44);
         if (t1026 != t1002) {
             t1052 = (int)((int)&v_l48);
-            t1053 = (int)((il2c_vc4*)(t1026))->s9((int)((int)129240207), (int)(t1052));
+            t1053 = (int)((il2c_vc4*)(t1026))->s9((int)((int)129240207), t1052);
             if ((unsigned char)(t1053) != (unsigned char)0) {
                 t1056 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1056) + 18) == (unsigned short)(t1033)) {
-                    t1057 = (int)((C_0041e920*)(t1056))->FUN_0041e920();
+                    t1057 = (int)((EA::PropertyValue*)(t1056))->GetBool();
                     t1060 = (unsigned char)(*(unsigned char*)((char*)(t1057)));
                     v_l51 = (unsigned char)(t1060);
                 }
@@ -790,81 +788,81 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         }
     }
     t1061 = (unsigned char)((int)0);
-    if (t1026 != (int)0) {
+    if (t1026 != 0) {
         t1064 = (int)((int)&v_l48);
-        t1065 = (int)((il2c_vc5*)(t1026))->s9((int)((int)129240208), (int)(t1064));
+        t1065 = (int)((il2c_vc5*)(t1026))->s9((int)((int)129240208), t1064);
         if ((unsigned char)(t1065) != (unsigned char)0) {
             t1068 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1068) + 18) == (unsigned short)(t1033)) {
-                t1069 = (int)((C_0041e920*)(t1068))->FUN_0041e920();
+                t1069 = (int)((EA::PropertyValue*)(t1068))->GetBool();
                 t1061 = (unsigned char)(*(unsigned char*)((char*)(t1069)));
             }
         }
         t1026 = (int)(v_l44);
     }
-    *(int*)((char*)(t1005) + 44) = (int)((int)0);
-    if (t1026 != (int)0) {
+    *(int*)((char*)(t1005) + 44) = 0;
+    if (t1026 != 0) {
         t1074 = (int)((int)&v_l48);
-        t1075 = (int)((il2c_vc6*)(t1026))->s9((int)((int)107206809), (int)(t1074));
+        t1075 = (int)((il2c_vc6*)(t1026))->s9((int)((int)107206809), t1074);
         if ((unsigned char)(t1075) != (unsigned char)0) {
             t1078 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1078) + 18) == (unsigned short)10) {
-                t1079 = (int)((C_0041ea00*)(t1078))->FUN_0041ea00();
+                t1079 = (int)((EA::Variant*)(t1078))->GetUint32();
                 t1082 = (int)(*(int*)((char*)(t1079)));
-                *(int*)((char*)(t1005) + 44) = (int)(t1082);
+                *(int*)((char*)(t1005) + 44) = t1082;
             }
         }
         t1026 = (int)(v_l44);
     }
-    t1084 = (float)((float)0);
+    t1084 = 0.0f;
     *(float*)((char*)(t1005) + 72) = (float)(t1084);
     *(float*)((char*)(t1005) + 68) = (float)(t1084);
     t1085 = (int)((int)13);
-    if (t1026 != (int)0) {
+    if (t1026 != 0) {
         t1088 = (int)((int)&v_l48);
-        t1089 = (int)((il2c_vc7*)(t1026))->s9((int)((int)107206810), (int)(t1088));
+        t1089 = (int)((il2c_vc7*)(t1026))->s9((int)((int)107206810), t1088);
         if ((unsigned char)(t1089) != (unsigned char)0) {
             t1092 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1092) + 18) == (unsigned short)(t1085)) {
-                t1093 = (int)((C_0041ea70*)(t1092))->FUN_0041ea70();
+                t1093 = (int)((EA::Variant*)(t1092))->GetFloat();
                 *(float*)((char*)(t1005) + 68) = (float)(*(float*)((char*)(t1093)));
             }
         }
         t1026 = (int)(v_l44);
-        if (t1026 != (int)0) {
+        if (t1026 != 0) {
             t1098 = (int)((int)&v_l48);
-            t1099 = (int)((il2c_vc8*)(t1026))->s9((int)((int)107206811), (int)(t1098));
+            t1099 = (int)((il2c_vc8*)(t1026))->s9((int)((int)107206811), t1098);
             if ((unsigned char)(t1099) != (unsigned char)0) {
                 t1102 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1102) + 18) == (unsigned short)(t1085)) {
-                    t1103 = (int)((C_0041ea70*)(t1102))->FUN_0041ea70();
+                    t1103 = (int)((EA::Variant*)(t1102))->GetFloat();
                     *(float*)((char*)(t1005) + 72) = (float)(*(float*)((char*)(t1103)));
                 }
             }
             t1026 = (int)(v_l44);
         }
     }
-    t1106 = (float)((float)0);
+    t1106 = 0.0f;
     *(float*)((char*)(t1005) + 80) = (float)(t1106);
     *(float*)((char*)(t1005) + 76) = (float)(t1106);
-    if (t1026 != (int)0) {
+    if (t1026 != 0) {
         t1109 = (int)((int)&v_l48);
-        t1110 = (int)((il2c_vc9*)(t1026))->s9((int)((int)107206812), (int)(t1109));
+        t1110 = (int)((il2c_vc9*)(t1026))->s9((int)((int)107206812), t1109);
         if ((unsigned char)(t1110) != (unsigned char)0) {
             t1113 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1113) + 18) == (unsigned short)(t1085)) {
-                t1114 = (int)((C_0041ea70*)(t1113))->FUN_0041ea70();
+                t1114 = (int)((EA::Variant*)(t1113))->GetFloat();
                 *(float*)((char*)(t1005) + 76) = (float)(*(float*)((char*)(t1114)));
             }
         }
         t1117 = (int)(v_l44);
-        if (t1117 != (int)0) {
+        if (t1117 != 0) {
             t1120 = (int)((int)&v_l48);
-            t1121 = (int)((il2c_vc10*)(t1117))->s9((int)((int)107206813), (int)(t1120));
+            t1121 = (int)((il2c_vc10*)(t1117))->s9((int)((int)107206813), t1120);
             if ((unsigned char)(t1121) != (unsigned char)0) {
                 t1124 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1124) + 18) == (unsigned short)(t1085)) {
-                    t1125 = (int)((C_0041ea70*)(t1124))->FUN_0041ea70();
+                    t1125 = (int)((EA::Variant*)(t1124))->GetFloat();
                     *(float*)((char*)(t1005) + 80) = (float)(*(float*)((char*)(t1125)));
                 }
             }
@@ -874,14 +872,14 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     t1129 = (int)((int)&v_l24);
     *(float*)((char*)(t1005) + 88) = (float)(t1128);
     *(float*)((char*)(t1005) + 84) = (float)(t1128);
-    ((C_00810000*)(t1129))->FUN_00810000();
+    ((cSPUILayout*)(t1129))->cSPUILayout::cSPUILayout();
     t1133 = (int)((int)&v_l24);
-    t1134 = (int)((C_008120d0*)(t1133))->FUN_008120d0((unsigned int)(t1021), (unsigned int)((int)0), (unsigned int)((int)95787258));
+    t1134 = (int)((cSPUILayout*)(t1133))->Init(*(const EA::ResourceMan::Key*)(t1021), false, 95787258u);
     if ((unsigned char)(t1134) != (unsigned char)0) {
         t1138 = (int)((int)&v_l24);
-        t1139 = (int)(t1005);
+        t1139 = t1005;
         t1140 = (int)((C_01077ae0*)(t1139))->FUN_01077ae0((unsigned int)(t1138));
-        t1144 = (int)(t1140);
+        t1144 = t1140;
         t1146 = (int)((il2c_vc11*)(t1144))->s14();
         t1149 = (float)(*(float*)((char*)(t1146)));
         t1150 = (float)(*(float*)((char*)(t1146) + 4));
@@ -906,13 +904,13 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         v_l32 = (int)((int)1);
         (*(__int64*)&v_l40[0]) = (__int64)(((*(float*)&v_l48) / (float)*(float*)((char*)(t1005) + 84)));
         t1173 = (int)((int)((*(__int64*)&v_l40[0])));
-        *(int*)&v_l40[0] = (int)(t1173);
+        *(int*)&v_l40[0] = t1173;
         t1174 = (int)((int)&v_l32);
         if ((unsigned int)(t1173) >= (unsigned int)1) {
             t1174 = (int)((int)&v_l40);
         }
         t1175 = (int)(*(int*)((char*)(t1174)));
-        *(int*)((char*)(t1005) + 44) = (int)(t1175);
+        *(int*)((char*)(t1005) + 44) = t1175;
     }
     t1176 = (int)(*(int*)((char*)(t1005) + 28));
     t1177 = (int)(t1176 - (int)*(int*)((char*)(t1005) + 24));
@@ -926,22 +924,22 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     t1189 = (int)(t1183 - (int)*(int*)((char*)(t1005) + 24));
     t1191 = (int)(t1189 >> (int)2);
     t1192 = (unsigned int)((unsigned int)(t1191) / (unsigned int)(t1178));
-    t1194 = (unsigned char)((int)(t1186) != (int)((int)0));
+    t1194 = (unsigned char)(t1186 != 0);
     t1195 = (int)(t1194 + (int)(t1192));
     t1196 = (unsigned char)(v_l50);
     do {
         if (t1196 != (unsigned char)0) {
             t1197 = (int)(t1178 + (int)(-1));
             t85 = (float)((float)*(float*)((char*)(t1005) + 68) * (float)(2.0f));
-            v_l32 = (int)(t1197);
+            v_l32 = t1197;
             t86 = (float)((*(float*)&v_l48) - t85);
             t90 = (double)((v_l32));
             if (t1197 < (int)0) {
                 t90 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
             }
             t91 = (double)(t90 * (double)*(float*)((char*)(t1005) + 76));
-            t1198 = (int)(t1178);
-            v_l32 = (int)(t1198);
+            t1198 = t1178;
+            v_l32 = t1198;
             t92 = (double)((double)(t86) - t91);
             t96 = (double)((v_l32));
             if (t1198 < (int)0) {
@@ -963,13 +961,13 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         }
         t1200 = (int)(t1195 + (int)(-1));
         t102 = (float)(v_l28 - ((float)*(float*)((char*)(t1005) + 72) * (float)(2.0f)));
-        *(int*)&(v_l28) = (int)(t1200);
+        *(int*)&(v_l28) = t1200;
         t106 = (double)(((*(int*)&v_l28)));
         if (t1200 < (int)0) {
             t106 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
         }
         t107 = (double)(t106 * (double)*(float*)((char*)(t1005) + 80));
-        *(int*)&(v_l28) = (int)(t1195);
+        *(int*)&(v_l28) = t1195;
         t108 = (double)((double)(t102) - t107);
         t112 = (double)(((*(int*)&v_l28)));
         if (t1195 < (int)0) {
@@ -987,7 +985,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     } while (0);
     if (v_l49 != (unsigned char)0) {
         t1202 = (float)(*(float*)((char*)(t1005) + 68));
-        t1203 = (float)((float)0);
+        t1203 = 0.0f;
         *(float*)&(v_l32) = (float)(t1202);
         do {
             if (!(t1203 != t1202)) {
@@ -995,8 +993,8 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
                 v_l28 = (float)(t1205);
                 il2c_f1 = 0;
                 if (!(t1203 != t1205)) {
-                    t1207 = (int)(t1178);
-                    *(int*)&v_l40[0] = (int)(t1207);
+                    t1207 = t1178;
+                    *(int*)&v_l40[0] = t1207;
                     t122 = (double)(((int)((*(__int64*)&v_l40[0]))));
                     if (t1207 < (int)0) {
                         t122 = (double)((((int)((*(__int64*)&v_l40[0]))) + (double)((float)(4294967300.0f))));
@@ -1006,15 +1004,15 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
                     }
                 }
                 if (il2c_f1 == 0) {
-                    t1208 = (int)(t1178);
-                    v_l32 = (int)(t1208);
+                    t1208 = t1178;
+                    v_l32 = t1208;
                     t128 = (double)((v_l32));
                     if (t1208 < (int)0) {
                         t128 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
                     }
                     t129 = (double)(t128 * (double)*(float*)((char*)(t1005) + 84));
                     t1209 = (int)(t1178 - (int)1);
-                    v_l32 = (int)(t1209);
+                    v_l32 = t1209;
                     t130 = (double)((double)((*(float*)&v_l48)) - t129);
                     t134 = (double)((v_l32));
                     if (t1209 < (int)0) {
@@ -1024,15 +1022,15 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
                     break;
                 }
             }
-            t1210 = (int)(t1178);
-            *(int*)&(v_l28) = (int)(t1210);
+            t1210 = t1178;
+            *(int*)&(v_l28) = t1210;
             t141 = (double)(((*(int*)&v_l28)));
             if (t1210 < (int)0) {
                 t141 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
             }
             t142 = (double)(t141 * (double)*(float*)((char*)(t1005) + 84));
             t1211 = (int)(t1178 - (int)1);
-            *(int*)&(v_l28) = (int)(t1211);
+            *(int*)&(v_l28) = t1211;
             t145 = (double)(((double)((*(float*)&v_l48)) - t142) - (double)(((float)(2.0f) * (*(float*)&v_l32))));
             t149 = (double)(((*(int*)&v_l28)));
             if (t1211 < (int)0) {
@@ -1042,27 +1040,27 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         } while (0);
     }
     t1212 = (int)(*(int*)((char*)(t1005) + 92));
-    t1213 = (int)((int)0);
+    t1213 = 0;
     if (t1212 != t1213) {
         t1214 = (int)(*(int*)((char*)(t1005) + 108));
         t1215 = (int)(*(int*)((char*)(t1005) + 104));
         t1216 = (int)(*(int*)((char*)(t1005) + 100));
         t1217 = (int)(*(int*)((char*)(t1005) + 96));
-        *(int*)((char*)(t1005) + 92) = (int)(t1213);
-        FUN_00571db0((unsigned int)(t1212), (unsigned int)(t1217), (unsigned int)(t1216), (unsigned int)(t1215), (unsigned int)(t1214));
+        *(int*)((char*)(t1005) + 92) = t1213;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)((unsigned int)(t1212)), (EA::Messaging::IHandler *)((unsigned int)(t1217)), (const unsigned int *)((unsigned int)(t1216)), (unsigned int)(t1215), (unsigned int)(t1214));
     }
     t1221 = (int)FUN_0067dcc0();
-    *(int*)((char*)(t1005) + 92) = (int)(t1221);
-    *(int*)((char*)(t1005) + 96) = (int)(t1005);
+    *(int*)((char*)(t1005) + 92) = t1221;
+    *(int*)((char*)(t1005) + 96) = t1005;
     *(int*)((char*)(t1005) + 100) = (int)((int)g_0147f600);
     *(int*)((char*)(t1005) + 104) = (int)((int)1);
-    *(int*)((char*)(t1005) + 108) = (int)(t1213);
+    *(int*)((char*)(t1005) + 108) = t1213;
     if (t1221 != t1213) {
-        t1225 = (int)(t1221);
-        ((il2c_vc14*)(t1225))->s9((int)(t1005), (int)((int)&FUN_00f62def));
+        t1225 = t1221;
+        ((il2c_vc14*)(t1225))->s9(t1005, (int)((int)&FUN_00f62def));
     }
     t1230 = (int)((int)&v_l24);
-    ((C_00811fe0*)(t1230))->FUN_00811fe0();
+    ((LayoutHelper*)(t1230))->DestroyLayout();
     t1234 = (int)(v_l44);
     if (t1234 != t1213) {
         ((il2c_vc15*)(t1234))->s1();
@@ -1158,7 +1156,7 @@ void cGrid::Destroy()
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
     }
-    ((VecStub_s005c_7f10*)((char*)this + 0x18))->DtorSharedLibVec();
+    ((cVectorBase*)((char*)this + 0x18))->DtorSharedLibVec();
     if (mField08 != 0) {
         ((cRefObject*)mField08)->Release();
     }
@@ -1209,7 +1207,7 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
             ecx_this->mKey0C.mInstance = key->mInstance;
             ecx_this->mKey0C.mType = key->mType;
             ecx_this->mKey0C.mGroup = key->mGroup;
-            ecx_this->FUN_00e09d10();
+            ((cGrid*)ecx_this)->FUN_00e09d10();
             ok = true;
         }
     }
@@ -1249,30 +1247,80 @@ extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
 }
 
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38 source file name
+struct LayoutPtr_00e0a680 {
+    cSPUILayout* mpObject;
+    LayoutPtr_00e0a680(cSPUILayout* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    LayoutPtr_00e0a680(const LayoutPtr_00e0a680& x) throw() : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    LayoutPtr_00e0a680& operator=(const LayoutPtr_00e0a680& x) throw() {
+        cSPUILayout* pObject = x.mpObject;
+        cSPUILayout* pOld = mpObject;
+        if (pObject != pOld) {
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    ~LayoutPtr_00e0a680() { if (mpObject) mpObject->Release(); }
+};
+extern "C" LayoutPtr_00e0a680* __cdecl FUN_005c1dc0(LayoutPtr_00e0a680*, LayoutPtr_00e0a680*, LayoutPtr_00e0a680*) throw();
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+struct LayoutVector_00e0a680 {
+    LayoutPtr_00e0a680* mpBegin;
+    LayoutPtr_00e0a680* mpEnd;
+    LayoutPtr_00e0a680* mpCapacity;
+    static unsigned int GetNewCapacity(unsigned int n) { return n > 0 ? 2 * n : 1; }
+    static LayoutPtr_00e0a680* DoAllocate(unsigned int n) { return n ? (LayoutPtr_00e0a680*)operator new[](n * sizeof(LayoutPtr_00e0a680), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1) : 0; }
+    void DoInsertValue(LayoutPtr_00e0a680* position, const LayoutPtr_00e0a680& value);
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void push_back(const LayoutPtr_00e0a680& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) LayoutPtr_00e0a680(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// @ 0x005c8480
+__declspec(noinline) void LayoutVector_00e0a680::DoInsertValue(LayoutPtr_00e0a680* position, const LayoutPtr_00e0a680& value)
+{
+    if (mpEnd != mpCapacity) {
+        const LayoutPtr_00e0a680* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ::new ((void*)mpEnd) LayoutPtr_00e0a680(*(mpEnd - 1));
+        FUN_005c1dc0(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        unsigned int n = GetNewCapacity(mpEnd - mpBegin);
+        LayoutPtr_00e0a680* pNewData = DoAllocate(n);
+        int d1 = (char*)position - (char*)mpBegin;
+        LayoutPtr_00e0a680* pNewEnd = (LayoutPtr_00e0a680*)memcpy(pNewData, mpBegin, d1);
+        pNewEnd += d1 >> 2;
+        if (pNewEnd)
+            ::new ((void*)pNewEnd) LayoutPtr_00e0a680(value);
+        ++pNewEnd;
+        int d2 = (char*)mpEnd - (char*)position;
+        pNewEnd = (LayoutPtr_00e0a680*)memcpy(pNewEnd, position, d2);
+        pNewEnd += d2 >> 2;
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + n;
+    }
+}
+
 // @ 0x00e0a680
 bool cPaletteGrid::AddPages(u32 count)
 {
-    cRefVector& pages = mPages;
-    ((V_00d01790*)&pages)->f((u32)(pages.mEnd - pages.mBegin) + count);
+    LayoutVector_00e0a680& pages = *(LayoutVector_00e0a680*)&mPages;
+    ((V_00d01790*)&pages)->f(pages.size() + count);
     for (u32 i = 0; i < count; i++) {
-        u8* mem = (u8*)operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0);
-        cSPUILayout* layout = 0;
-        if (mem != 0)
-            layout = new (mem) cSPUILayout();
-        {
-            AutoRef local(layout);
-            if (pages.mEnd < pages.mCap) {
-                u32* slot = pages.mEnd;
-                pages.mEnd = slot + 1;
-                if (slot != 0) {
-                    *slot = (u32)layout;
-                    if (layout != 0)
-                        ((ISlot*)layout)->v04();
-                }
-            } else {
-                ((::V_005c8480*)&pages)->f((IP_005c8480*)(pages.mEnd), (*(IP_005c8480 const*)((void**)&local)));
-            }
-        }
+        cSPUILayout* layout = new (operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0)) cSPUILayout();
+        pages.push_back(layout);
         if (!layout->Init(mKey0C, false, 0x5b598fa))
             return false;
         layout->SetParentWin(mWin8, true, 0x5b598fa);
@@ -1293,7 +1341,7 @@ bool __fastcall FUN_00e0a780(cPaletteGrid* ecx_this, void* edx, const EA::Resour
     }
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
     if (ecx_this->AddPages(count)) {
-        ecx_this->FUN_00e09d10();
+        ((cGrid*)ecx_this)->FUN_00e09d10();
         ok = ecx_this->LayoutCells();
     }
     return ok;
@@ -1339,7 +1387,7 @@ bool __fastcall FUN_00e0a870(cPaletteGrid* ecx_this, void* edx, const EA::Resour
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
     if (ecx_this->AddPages(tail)) {
         ecx_this->mSel.DoAssign(array, array + count, count);
-        ecx_this->FUN_00e09d10();
+        ((cGrid*)ecx_this)->FUN_00e09d10();
         return ecx_this->LayoutCells();
     }
     return ok;

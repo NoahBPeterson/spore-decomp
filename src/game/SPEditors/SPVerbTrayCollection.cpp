@@ -66,10 +66,10 @@ namespace COM {
 class IUnknown32_s0060_5870 {
  public:
   ~IUnknown32_s0060_5870() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   PV(2)
-  virtual void* Cast(uint32_t typeID);  // +0xc
+  virtual void* Cast(uint32_t typeID) = 0;  // +0xc
 };  // namespace COM
 }
 }
@@ -125,7 +125,7 @@ struct copy_result {
   copy_result() {}
 };
 }
-namespace SP { class cSPEditorVerbIconTray_s0060_5870; }
+namespace SP { class cSPEditorVerbIconTray_s005e_5d40; }
 namespace eastl { template <typename T> struct copy_result_arg { T* mpResult; copy_result_arg() {} explicit copy_result_arg(T* p) : mpResult(p) {} }; }
 namespace eastl { struct copy_result_void { void* mpResult; copy_result_void() {} }; }
 extern "C" eastl::copy_result_void __cdecl UninitCopyRefs_00829110(eastl::copy_result_arg<const void> first, eastl::copy_result_arg<const void> last, eastl::copy_result_arg<void> dest, eastl::false_type tag);  // 0x00829110
@@ -265,12 +265,11 @@ class map_s0060_5870 {
 };
 }
 namespace App {
-class Property {
+} class PropertyValue {
  public:
-  bool* GetValueBool();  // 0x0041e920
   uint16_t pad[9];
   uint16_t mnType;       // +0x12  (1 = bool)
-};  // namespace App
+}; namespace App { using ::PropertyValue;  // namespace App
 }
 namespace SP {
 class cPropertyList_s0060_5870 {
@@ -280,7 +279,7 @@ class cPropertyList_s0060_5870 {
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual bool HasProperty(uint32_t propertyID);                        // +0x1c 0x006a2470
   PV(8)
-  virtual bool GetProperty(uint32_t propertyID, App::Property*& result);  // +0x24
+  virtual bool GetProperty(uint32_t propertyID, App::PropertyValue*& result);  // +0x24
 };
 }
 namespace SP {
@@ -297,52 +296,53 @@ bool GetPropertyArrayKey(const cPropertyList_s0060_5870* list, uint32_t property
 }
 namespace SP {
 inline bool GetBoolProperty(cPropertyList_s0060_5870* list, uint32_t propertyID, bool& result) {
-  App::Property* pProp;
+  App::PropertyValue* pProp;
   if (list && list->GetProperty(propertyID, pProp) && pProp->mnType == 1) {
-    result = *pProp->GetValueBool();
+    result = *((const EA::Variant*)pProp)->GetBool();
     return true;
   }
   return false;
 }
 }
 namespace SP {
-class cSPVerbTrayCollection_s0060_5870;
+class BaseB;
 }
+namespace EA { namespace ResourceMan { struct Key_s005e_5d40 { uint32_t mInstance, mType, mGroup; }; } }
 namespace SP {
-class cSPEditorVerbIconTray_s0060_5870 {
+class cSPEditorVerbIconTray_s005e_5d40 {
  public:
-  cSPEditorVerbIconTray_s0060_5870();
+  cSPEditorVerbIconTray_s005e_5d40();
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual void Init(IWindow_s0060_5870* window, ResourceKey trayKey, int justification, bool animate, int useDefaultImages);  // +0x1c 0x005e7830
   virtual void Shutdown();                                                // +0x20 0x005e76b0
   void SetVerbIconList(void* list);              // 0x5e8470
-  float GetLevel();                              // 0x5e6390
-  void SetLayoutGroup(uint32_t groupID);         // 0x5e5e80
-  void SetLayoutKey(ResourceKey key);            // 0x5e5e60
-  void SetShowLevel(bool b);                     // 0x5e5ec0
-  void SetResizeStyle(bool b);                   // 0x5e5ea0
+  float GetHeight();                              // 0x5e6390
+  void SetLayoutID(uint32_t groupID);         // 0x5e5e80
+  void SetLayoutKey(EA::ResourceMan::Key_s005e_5d40 key);  // 0x5e5e60
+  void SetForceEnabled(bool b);                     // 0x5e5ec0
+  void SetHaveChargeDials(bool b);                   // 0x5e5ea0
   void SetIgnoreKeyPress(bool b);                // 0x5e5ee0
   char pad[0x11c - 4];
   AutoRefCount_s0060_5870<EA::COM::IUnknown32_s0060_5870> mpCollection;  // +0x11c (retail)
 };
 }
 namespace SP {
-class cSPVerbTrayCollection_s0060_5870 : public EA::COM::IUnknown32_s0060_5870, public EA::RefCountVTemplate_s0060_5870<int> {
+class BaseB : public EA::COM::IUnknown32_s0060_5870, public EA::RefCountVTemplate_s0060_5870<int> {
  public:
-  typedef eastl::vector_s0060_5870<AutoRefCount_s0060_5870<cSPEditorVerbIconTray_s0060_5870> > TrayVector;
+  typedef eastl::vector_s0060_5870<AutoRefCount_s0060_5870<cSPEditorVerbIconTray_s005e_5d40> > TrayVector;
   typedef eastl::map_s0060_5870<WindowRef, TrayVector> TrayMap;
 
-  cSPVerbTrayCollection_s0060_5870();  // 0x00605e60 (SP::cSPVerbTrayCollection::cSPVerbTrayCollection_s0060_5870)
-  ~cSPVerbTrayCollection_s0060_5870();  // 0x00605e60 (SP::cSPVerbTrayCollection::cSPVerbTrayCollection_s0060_5870)
+  BaseB();  // 0x00605e60 (SP::cSPVerbTrayCollection::BaseB)
+  ~BaseB();  // 0x00605e60 (SP::cSPVerbTrayCollection::BaseB)
   PV(4) PV(5) PV(6) PV(7)
-  virtual IWindow_s0060_5870* GetTrayWindow(uint32_t controlID);                          // +0x20
+  virtual IWindow_s0060_5870* GetTrayWindow(uint32_t controlID) = 0;                          // +0x20
   virtual void InitTrays(ResourceKey propList, const ResourceKey* trayKeys, int trayCount);  // +0x24 0x00605f90
-  virtual void Layout();                                                         // +0x28
+  virtual void Layout() = 0;                                                         // +0x28
 
   void SetValue(void* value);  // 0x00605870 (SP::cSPVerbTrayCollection::SetValue)
-  float GetTotalLevel();  // 0x006058b0 (SP::cSPVerbTrayCollection::GetTotalLevel)
+  float GetTotalHeight();  // 0x006058b0 (SP::cSPVerbTrayCollection::GetTotalHeight)
   IWindow_s0060_5870* FindWindow(uint32_t controlID);  // 0x00605900 (SP::cSPVerbTrayCollection::FindWindow)
   void SetVerbIconList(void* list);  // 0x00605940 (SP::cSPVerbTrayCollection::SetVerbIconList)
   void Init(IWindow_s0060_5870* parent, ResourceKey propList, const ResourceKey* trayKeys, int trayCount, bool ignoreKeyPress);  // 0x00605980 (SP::cSPVerbTrayCollection::Init)
@@ -358,8 +358,8 @@ class cSPVerbTrayCollection_s0060_5870 : public EA::COM::IUnknown32_s0060_5870, 
   bool mIgnoreKeyPress;                   // +0x50
 };
 }
-template void SP::cSPVerbTrayCollection_s0060_5870::TrayMap::DoNukeSubtree(SP::cSPVerbTrayCollection_s0060_5870::TrayMap::node_type*);
-template SP::cSPVerbTrayCollection_s0060_5870::TrayVector& SP::cSPVerbTrayCollection_s0060_5870::TrayMap::operator[](const WindowRef&);
+template void SP::BaseB::TrayMap::DoNukeSubtree(SP::BaseB::TrayMap::node_type*);
+template SP::BaseB::TrayVector& SP::BaseB::TrayMap::operator[](const WindowRef&);
 namespace SP {
 namespace FunctionalMatch {
 struct Constraint_s0060_5870 {
@@ -474,7 +474,7 @@ void cVerbIconOwner::SetStateOnAll(int v)
 }
 
 // @ 0x00605870
-void SP::cSPVerbTrayCollection_s0060_5870::SetValue(void* value)
+void SP::BaseB::SetValue(void* value)
 {
   int count = (int)mVerbTrays.size();
   typedef void (SP::cSPEditorVerbIconTray::*IgnorePmfReal)(bool);
@@ -486,16 +486,16 @@ void SP::cSPVerbTrayCollection_s0060_5870::SetValue(void* value)
 }
 
 // @ 0x006058b0
-float SP::cSPVerbTrayCollection_s0060_5870::GetTotalLevel()
+float SP::BaseB::GetTotalHeight()
 {
   float total = 0.0f;
   int count = (int)mVerbTrays.size();
-  for (int i = 0; i < count; i++) total += mVerbTrays[i]->GetLevel();
+  for (int i = 0; i < count; i++) total += mVerbTrays[i]->GetHeight();
   return total;
 }
 
 // @ 0x00605900
-IWindow_s0060_5870* SP::cSPVerbTrayCollection_s0060_5870::FindWindow(uint32_t controlID)
+IWindow_s0060_5870* SP::BaseB::FindWindow(uint32_t controlID)
 {
   if (controlID) {
     IWindow_s0060_5870* window = mWinParent->FindWindowByID(controlID, true);
@@ -505,7 +505,7 @@ IWindow_s0060_5870* SP::cSPVerbTrayCollection_s0060_5870::FindWindow(uint32_t co
 }
 
 // @ 0x00605940
-void SP::cSPVerbTrayCollection_s0060_5870::SetVerbIconList(void* list)
+void SP::BaseB::SetVerbIconList(void* list)
 {
   if (list) {
     int count = (int)mVerbTrays.size();
@@ -514,7 +514,7 @@ void SP::cSPVerbTrayCollection_s0060_5870::SetVerbIconList(void* list)
 }
 
 // @ 0x00605980
-void SP::cSPVerbTrayCollection_s0060_5870::Init(IWindow_s0060_5870* parent, ResourceKey propList, const ResourceKey* trayKeys, int trayCount, bool ignoreKeyPress)
+void SP::BaseB::Init(IWindow_s0060_5870* parent, ResourceKey propList, const ResourceKey* trayKeys, int trayCount, bool ignoreKeyPress)
 {
   mWinParent = parent;
   if (!mWinVerbTray) {
@@ -527,7 +527,7 @@ void SP::cSPVerbTrayCollection_s0060_5870::Init(IWindow_s0060_5870* parent, Reso
 }
 
 // @ 0x00605a60 ??0?$pair_s0060_5870@$$CBV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAE@ABU01@@Z
-template struct eastl::pair_s0060_5870<const WindowRef, SP::cSPVerbTrayCollection_s0060_5870::TrayVector>;
+template struct eastl::pair_s0060_5870<const WindowRef, SP::BaseB::TrayVector>;
 // @ 0x00605ac0 ??0?$pair_s0060_5870@$$CBV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@ABV?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@1@@Z
 
 // @ 0x00605b20
@@ -542,11 +542,11 @@ template <typename Key, typename T> void eastl::map_s0060_5870<Key, T>::DoNukeSu
 }
 
 // @ 0x00605cb0
-SP::cSPVerbTrayCollection_s0060_5870::~cSPVerbTrayCollection_s0060_5870()
+SP::BaseB::~BaseB()
 {}
 
 // @ 0x00605d10
-void SP::cSPVerbTrayCollection_s0060_5870::ShutdownTrays()
+void SP::BaseB::ShutdownTrays()
 {
   int count = (int)mVerbTrays.size();
   for (int i = 0; i < count; i++) mVerbTrays[i]->Shutdown();
@@ -556,7 +556,7 @@ void SP::cSPVerbTrayCollection_s0060_5870::ShutdownTrays()
 }
 
 // @ 0x00605e60
-SP::cSPVerbTrayCollection_s0060_5870::cSPVerbTrayCollection_s0060_5870()
+SP::BaseB::BaseB()
 : mJustification(0), mAnimateValues(true), mImageGroup(0xb5ac9c22), mIgnoreKeyPress(false) {}
 
 // @ 0x00605ee0 ??A?$map_s0060_5870@V?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAEAAV?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@1@ABV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@@Z
@@ -569,7 +569,7 @@ template <typename Key, typename T> T& eastl::map_s0060_5870<Key, T>::operator[]
 }
 
 // @ 0x00605f90
-void SP::cSPVerbTrayCollection_s0060_5870::InitTrays(ResourceKey propListKey, const ResourceKey* trayKeys, int trayCount)
+void SP::BaseB::InitTrays(ResourceKey propListKey, const ResourceKey* trayKeys, int trayCount)
 {
   AutoRefCount_s0060_5870<SP::cPropertyList_s0060_5870> propList;
   ((SP::IPropertyManager*)SP::PropertyManager())->GetPropertyList(propListKey.mInstance, propListKey.mGroup, &propList.AsOutParam());
@@ -601,24 +601,24 @@ void SP::cSPVerbTrayCollection_s0060_5870::InitTrays(ResourceKey propListKey, co
   if (count > 0 && ok) {
     mVerbTrays.resize(count);
     for (int i = 0; i < count; i++) {
-      SP::cSPEditorVerbIconTray_s0060_5870* pTray = new ("Editor", 0, 0, 0, 0) SP::cSPEditorVerbIconTray_s0060_5870();
-      AutoRefCount_s0060_5870<SP::cSPEditorVerbIconTray_s0060_5870> tray(pTray);
+      SP::cSPEditorVerbIconTray_s005e_5d40* pTray = new ("Editor", 0, 0, 0, 0) SP::cSPEditorVerbIconTray_s005e_5d40();
+      AutoRefCount_s0060_5870<SP::cSPEditorVerbIconTray_s005e_5d40> tray(pTray);
       AutoRefCount_s0060_5870<SP::cPropertyList_s0060_5870> trayProps;
       ((SP::IPropertyManager*)SP::PropertyManager())->GetPropertyList(keys[i].mInstance, 0xaf028f41, &trayProps.AsOutParam());
       if (keys[i].mGroup)
-        pTray->SetLayoutGroup(keys[i].mGroup);
+        pTray->SetLayoutID(keys[i].mGroup);
       else if (layoutKey.mInstance)
-        pTray->SetLayoutKey(layoutKey);
+        pTray->SetLayoutKey(*(const EA::ResourceMan::Key_s005e_5d40*)&layoutKey);
       if (iconKey.mInstance) ((SP::cSPEditorVerbIconTray*)pTray)->SetRolloverLayout(iconKey);
       if (propList->HasProperty(0x4c8b6b3)) {
         bool showLevel = false;
         SP::GetBoolProperty(propList, 0x4c8b6b3, showLevel);
-        pTray->SetShowLevel(showLevel);
+        pTray->SetForceEnabled(showLevel);
       }
       if (propList->HasProperty(0x4c8b6ae)) {
         bool resize = false;
         SP::GetBoolProperty(propList, 0x4c8b6ae, resize);
-        pTray->SetResizeStyle(resize);
+        pTray->SetHaveChargeDials(resize);
       }
       ((SP::cSPEditorVerbIconTray*)pTray)->SetShowRollover(showIcons);
       pTray->SetIgnoreKeyPress(mIgnoreKeyPress);

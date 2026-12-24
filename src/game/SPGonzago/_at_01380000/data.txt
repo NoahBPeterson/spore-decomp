@@ -4,3 +4,12 @@
 015aee68 gPatrolAttributes
 015aefd0 gNodeAttributes
 015af500 gScenarioResourceAttributes
+0148af2c gDefaultOfflineSporePointsName
+0148d518 gMinNumEyesShortAwarenessName
+0148d534 gMinNumEyesMediumAwarenessName
+0148d550 gMinNumEyesLongAwarenessName
+016c83a8 gExplodeEffectId
+016c83bc gPowerupModelId
+016c77ec gScenarioEditModeBehaviorChatterId
+016c6ab4 gEditorSymSnapId
+016c6ab8 gEditorSymUnsnapId

@@ -4,14 +4,19 @@
 
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_object; struct t_symbol; struct t_outlet; t_outlet* outlet_new(t_object* owner, t_symbol s); } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addlist(EA::Audio::Eapd::t_class *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+void pd_send_float(EA::Audio::Eapd::t_symbol, float);
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
-extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
 struct S_00a47f10;
 extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 struct Atom;
@@ -75,10 +80,7 @@ t_symbol* gensym(t_symbol* out, const char* s);                                /
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
 extern "C" bool      FUN_00a47f50(t_class* c, void* fn) throw(...);                               // 0x00a47f50
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
-void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
-void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
-void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
 extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);                     // 0x00a46920
 extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv) throw(...);   // 0x00a46950
 
@@ -87,7 +89,7 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
 {
     t_iemgui* x = static_cast<t_iemgui*>(pd_new(spBngClass));
     if (x != 0) {
-        outlet_new(x, gBangSymbol);
+        ::EA::Audio::Eapd::outlet_new((t_object*)(x), gBangSymbol);
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -146,8 +148,8 @@ bool g_bng_setup()
     ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f30((S_00a47f30*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f50(spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= FUN_00a47f70((S_00a47f70*)spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= FUN_00a47f90((S_00a47f90*)spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= EA::Audio::Eapd::class_addlist((EA::Audio::Eapd::t_class *)((S_00a47f70*)spBngClass), reinterpret_cast<void*>(bng_any));
+    ok &= EA::Audio::Eapd::class_addanything((EA::Audio::Eapd::t_class *)((S_00a47f90*)spBngClass), reinterpret_cast<void*>(bng_any));
     sym = gensym(&s, "loadbang");
     ok &= EA::Audio::Eapd::class_addmethod(spBngClass, reinterpret_cast<void*>(bng_loadbang), *sym, 0);
     return ok;
@@ -158,7 +160,7 @@ void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 {
     Toggle* x = static_cast<Toggle*>(pd_new(spToggleClass));
     if (x != 0) {
-        outlet_new(x, gFloatSymbol);
+        ::EA::Audio::Eapd::outlet_new((t_object*)(x), gFloatSymbol);
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -268,7 +270,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 {
     TX* x = static_cast<TX*>(pd_new(spSliderClass));
     if (x != 0) {
-        outlet_new(x, gFloatSymbol);
+        ::EA::Audio::Eapd::outlet_new((t_object*)(x), gFloatSymbol);
         x->mMin = 0.0f;
         x->mMax = 127.0f;
         x->mLoadbangFlag = false;

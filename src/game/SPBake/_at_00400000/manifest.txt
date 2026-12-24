@@ -20,4 +20,4 @@
 ../src/game/SPBake/_at_00400000.cpp  ?MakePackedKey@@YA?AUPackedKey_s004018a0@@IIII@Z  004018a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00400000.cpp  ?VectorDestructorIterator@@YGXPAXIHP8ArrayElement_s00401960@@AEXXZ@Z  00401960  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00400000.cpp  ?AccumulateScaled@Modifier@@QAEXABU1@@Z  0040cd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00400000.cpp  ?FUN_0040ce80@D_0040ce80@@QAEHH@Z  0040ce80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?copyFrom@cSPTransform_s00e7_2430@@QAEHH@Z  0040ce80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

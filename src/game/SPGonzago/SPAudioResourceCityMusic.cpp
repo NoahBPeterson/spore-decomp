@@ -7,6 +7,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+extern "C" char const kEastlAllocFile[];
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -16,8 +17,7 @@ extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
 inline void* operator new(uint32_t, void* pPlace) { return pPlace; }
-bool WriteUint32(void* pStream, const uint32_t* pValue, uint32_t nCount,
-                 int32_t nEndian);                              // 0x0093aa70
+namespace EA { namespace IO { class IStream; bool WriteUint32(IStream* pStream, const uint32_t* pValue, uint32_t nCount, int nEndian); } }  // 0x0093aa70
 class cPropertyList {
 public:
     __forceinline cPropertyList()
@@ -69,7 +69,7 @@ virtual void w08();
 virtual void w0c();
     virtual void w10();
     virtual void SetField08(void* pValue);                      // 0x014
-    virtual void* GetStream();                                  // 0x018
+    virtual EA::IO::IStream* GetStream();                       // 0x018
 };
 class cFactoryCityMusic {
 public:
@@ -113,7 +113,6 @@ class cGameCinematicsAppMode { public:
 };
 }
 extern "C" char g_13f09b4[];  // "Simulator" allocator name
-extern "C" char kEastlAllocFile[];  // EASTL allocator file path  // 0x013ebb38
 struct VectorI {
     float* begin;
     float* end;
@@ -146,27 +145,27 @@ bool cFactoryCityMusic::WriteResource(cResourceCityMusic* pResource, cWriter* pW
 
     bool bOk = (pData != nullptr);
     if (bOk) {
-        void* pStream = pWriter->GetStream();
+        EA::IO::IStream* pStream = pWriter->GetStream();
 
         uint32_t nMagic = 0x20434d50;
-        bOk &= WriteUint32(pStream, &nMagic, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &nMagic, 1, 0);
         uint32_t nVersion = 1;
-        bOk &= WriteUint32(pStream, &nVersion, 1, 0);
-        bOk &= WriteUint32(pStream, &pData->mnField14, 1, 0);
-        bOk &= WriteUint32(pStream, &pData->mnField18, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &nVersion, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &pData->mnField14, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &pData->mnField18, 1, 0);
 
         uint32_t nCount = (uint32_t)(pData->mpData1CEnd - pData->mpData1CBegin);
-        bOk &= WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= WriteUint32(pStream, pData->mpData1CBegin, nCount, 0);
-        bOk &= WriteUint32(pStream, pData->mpData30Begin, nCount, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, pData->mpData1CBegin, nCount, 0);
+        bOk &= EA::IO::WriteUint32(pStream, pData->mpData30Begin, nCount, 0);
 
         nCount = (uint32_t)(pData->mpData44End - pData->mpData44Begin);
-        bOk &= WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= WriteUint32(pStream, pData->mpData44Begin, nCount, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, pData->mpData44Begin, nCount, 0);
 
         nCount = (uint32_t)(pData->mpData58End - pData->mpData58Begin);
-        bOk &= WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= WriteUint32(pStream, pData->mpData58Begin, nCount, 0);
+        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
+        bOk &= EA::IO::WriteUint32(pStream, pData->mpData58Begin, nCount, 0);
     }
 
     return bOk;

@@ -4,12 +4,12 @@
 
 #include "game/types.h"
 #include <stddef.h>
+int util_FixMul(int, int);
+int util_EuclidianDistance(int, int);
+int util_FixDiv(unsigned int, unsigned int);
 
 // External retail callees (retail addresses in comments)
-extern "C" int util_FixMul(int a, int b);                                  // 0x008d1590
-extern "C" int util_FixDiv(int a, int b);                                  // 0x008d16d0
 extern "C" int util_ShortFracMul(int a, int b);                            // 0x008d1670
-extern "C" int util_EuclidianDistance(int a, int b);                       // 0x008d17d0
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
 extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a);   // 0x008abfb0
@@ -554,10 +554,10 @@ static void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* s)
 {
   int a = s->mSingleY * s->mVecY + 0x2000;
   int b = s->mSingleX * s->mVecX + 0x2000;
-  unsigned short c = static_cast<unsigned short>((a >> 14) + (b >> 14));
+  short c = static_cast<short>((a >> 14) + (b >> 14));
   if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe)
-    c = static_cast<unsigned short>(SnapProjScale(c));
-  s->mAaField = static_cast<short>(c);
+    c = c < 0 ? -0x4000 : 0x4000;
+  s->mAaField = c;
 }
 
 // @ 0x008ac800
@@ -621,8 +621,8 @@ void fnt_SFVTCA(TTExecCtx* s)
   }
   unsigned short c = static_cast<unsigned short>(s->mAaField);
   if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe)
-    s->mAaField = static_cast<short>(SnapProjScale(c));
-  s->mMoveFnAddr = 0x8ac1a0;
+    s->mAaField = static_cast<short>(static_cast<short>(c) < 0 ? -0x4000 : 0x4000);
+  s->mMoveFn = fnt_MovePoint;
 }
 
 // @ 0x008ac970

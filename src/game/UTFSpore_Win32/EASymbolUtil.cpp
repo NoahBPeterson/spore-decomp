@@ -25,18 +25,18 @@ struct HtStrIter {
   HtStrIter();
   HtStrIter(const HtStrIter&);
 };
-struct StrHt {
+struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
+struct VMHash {
   uint32_t    mUnused00;                                  // +0x00
   HtStrNode** mpBuckets;                                  // +0x04
   uint32_t    mBucketCount;                               // +0x08
   uint32_t    mSize;                                      // +0x0c
-  void DoFreeBuckets(HtStrNode** pBegin, uint32_t count); // 0x00693230
   HtStrIter find(const uint64_t& key);                    // 0x00645ed0
 };
 struct HtStrOwner {
   void*    mpVtable;                                      // +0x00
   uint8_t  mUnused04[0x0c];
-  StrHt    mTable;                                        // +0x10
+  VMHash    mTable;                                        // +0x10
   HtStrOwner* FUN_00b21180(uint8_t flags);
   uint32_t    FUN_00b21140(uint64_t key);
   void        FUN_00b210d0(uint32_t* dst, uint32_t maxCount);
@@ -124,7 +124,7 @@ extern "C" int __fastcall FUN_00b210d0(char* self, int edx_unused, int a4, int a
 // @ 0x00b21140
 uint32_t HtStrOwner::FUN_00b21140(uint64_t key)
 {
-  StrHt& table = mTable;
+  VMHash& table = mTable;
   HtStrIter it = table.find(key);
   if (it.mpNode != table.mpBuckets[table.mBucketCount]) {
     HtStrProc p = *(HtStrProc*)&it.mpNode->mValue;
@@ -136,9 +136,9 @@ uint32_t HtStrOwner::FUN_00b21140(uint64_t key)
 // @ 0x00b21180
 HtStrOwner* HtStrOwner::FUN_00b21180(uint8_t flags)
 {
-  StrHt& table = mTable;
+  VMHash& table = mTable;
   mpVtable = (void*)g_145ed3c;
-  table.DoFreeBuckets(table.mpBuckets, table.mBucketCount);
+  ((WideHashtable*)&table)->DoFreeNodes((void**)table.mpBuckets, table.mBucketCount);
   table.mSize = 0;
   if (table.mBucketCount > 1)
     operator delete[](table.mpBuckets);

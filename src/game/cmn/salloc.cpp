@@ -37,11 +37,11 @@ void FUN_011432a0(int);                               // 0x11432a0
 // ---- items of slice s01140b70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" SndVoice* g_voices;      // 0x16e7c78
+extern "C" { SndVoice* g_voices = 0; }  // 0x016e7c78
 extern "C" int16_t g_voiceCount;    // 0x16e7c20
 extern "C" int16_t g_order[];       // 0x16e8050
 extern "C" uint32_t g_orderFlag = 0;    // 0x16e805c
-extern "C" uint32_t g_tick;         // 0x16e7c24
+extern "C" uint32_t g_tick = 0;     // 0x16e7c24
 extern "C" uint8_t g_voiceMode = 0;     // 0x16e7bfb
 
 struct AllocTrack_01140cb0 {
@@ -56,11 +56,9 @@ struct AllocTrack_01140cb0 {
     unsigned char mnState;           // +0x69
     char mPad6a[0x1a];
 };
-extern AllocTrack_01140cb0* gTracks_01140cb0;      // 0x016e7c78
+// the voice table as the allocator sees it
+static inline AllocTrack_01140cb0* Tracks() { return (AllocTrack_01140cb0*)g_voices; }
 extern short gOrder_01140cb0[];             // 0x016e8050
-extern int gSerial_01140cb0;                // 0x016e805c
-extern int gFrame_01140cb0;                 // 0x016e7c24
-extern unsigned char gSteal_01140cb0;       // 0x016e7bfb
 static inline bool IsListed_01140cb0(int track, int count)
 {
     for (int i = 0; i < count; ++i) {
@@ -76,14 +74,14 @@ int SNDVOICEI_alloc(int count, int priority, int* handle, int first, int last)
     int found = 0;
     for (int i = 0; i < count; ++i)
         gOrder_01140cb0[i] = -1;
-    gSerial_01140cb0 += 0x100;
-    if (gSerial_01140cb0 < 0)
-        gSerial_01140cb0 = 0;
+    g_orderFlag += 0x100;
+    if ((int)g_orderFlag < 0)
+        g_orderFlag = 0;
     for (int i = 0; i < count; ++i) {
         int best = -1;
         unsigned int oldest = 0xffffffff;
         for (int j = first; j < last; ++j) {
-            const AllocTrack_01140cb0* const track = &gTracks_01140cb0[j];
+            const AllocTrack_01140cb0* const track = &Tracks()[j];
             if (track->mnState == 0 && !IsListed_01140cb0(j, found) && track->mnFrame < oldest) {
                 oldest = track->mnFrame;
                 best = j;
@@ -94,18 +92,18 @@ int SNDVOICEI_alloc(int count, int priority, int* handle, int first, int last)
     }
     for (int i = found; i < count; ++i) {
         int lowest = priority;
-        if (!gSteal_01140cb0)
+        if (!g_voiceMode)
             --lowest;
         int best = -1;
         unsigned int oldest = 0xffffffff;
         for (int j = first; j < last; ++j) {
-            if (!IsListed_01140cb0(j, found) && gTracks_01140cb0[j].mnPriority < 101) {
-                if (gTracks_01140cb0[j].mnPriority < lowest) {
-                    oldest = gTracks_01140cb0[j].mnFrame;
-                    lowest = gTracks_01140cb0[j].mnPriority;
+            if (!IsListed_01140cb0(j, found) && Tracks()[j].mnPriority < 101) {
+                if (Tracks()[j].mnPriority < lowest) {
+                    oldest = Tracks()[j].mnFrame;
+                    lowest = Tracks()[j].mnPriority;
                     best = j;
-                } else if (gTracks_01140cb0[j].mnPriority == lowest && gTracks_01140cb0[j].mnFrame < oldest) {
-                    oldest = gTracks_01140cb0[j].mnFrame;
+                } else if (Tracks()[j].mnPriority == lowest && Tracks()[j].mnFrame < oldest) {
+                    oldest = Tracks()[j].mnFrame;
                     best = j;
                 }
             }
@@ -129,27 +127,27 @@ int SNDVOICEI_alloc(int count, int priority, int* handle, int first, int last)
                 }
             }
         } while (!sorted);
-        *handle = gOrder_01140cb0[0] | gSerial_01140cb0;
+        *handle = gOrder_01140cb0[0] | g_orderFlag;
         const int result = gOrder_01140cb0[0];
         for (int i = 0; i < found; ++i) {
-            AllocTrack_01140cb0* const track = &gTracks_01140cb0[gOrder_01140cb0[i]];
+            AllocTrack_01140cb0* const track = &Tracks()[gOrder_01140cb0[i]];
             int old = track->mnHandle;
             if (track->mnState != 0) {
                 if (old < 0)
-                    old = gTracks_01140cb0[track->mnParent].mnHandle;
+                    old = Tracks()[track->mnParent].mnHandle;
                 FUN_011432a0(old);
             }
             track->mnState = 1;
-            track->mnFrame = gFrame_01140cb0;
+            track->mnFrame = g_tick;
             track->mnPriority = (unsigned char)priority;
         }
-        gTracks_01140cb0[gOrder_01140cb0[0]].mnHandle = *handle;
-        gTracks_01140cb0[gOrder_01140cb0[0]].mEntries[0] = gOrder_01140cb0[0];
-        gTracks_01140cb0[gOrder_01140cb0[0]].mnParent = -1;
+        Tracks()[gOrder_01140cb0[0]].mnHandle = *handle;
+        Tracks()[gOrder_01140cb0[0]].mEntries[0] = gOrder_01140cb0[0];
+        Tracks()[gOrder_01140cb0[0]].mnParent = -1;
         for (int i = 1; i < found; ++i) {
-            gTracks_01140cb0[gOrder_01140cb0[0]].mEntries[i] = gOrder_01140cb0[i];
-            gTracks_01140cb0[gOrder_01140cb0[i]].mnHandle = -1;
-            gTracks_01140cb0[gOrder_01140cb0[i]].mnParent = gOrder_01140cb0[0];
+            Tracks()[gOrder_01140cb0[0]].mEntries[i] = gOrder_01140cb0[i];
+            Tracks()[gOrder_01140cb0[i]].mnHandle = -1;
+            Tracks()[gOrder_01140cb0[i]].mnParent = gOrder_01140cb0[0];
         }
         return result;
     }
@@ -216,3 +214,9 @@ extern "C" int SNDVOICEI_free(int index)
     v->counter = g_tick;
     return g_tick;
 }
+
+// Globals this file owns
+short gOrder_01140cb0[1];   // 0x016e8050
+
+// 0x016e7c20
+extern "C" { int16_t g_voiceCount; }

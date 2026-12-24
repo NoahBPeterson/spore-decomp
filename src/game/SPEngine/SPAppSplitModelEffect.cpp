@@ -11,10 +11,11 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/ArgScript/cError.h"
 #include <new>
 #include <xmmintrin.h>
+#include "EA/Swarm/cTransform.h"
+extern float const kOne;
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mat3 { };
@@ -34,28 +35,95 @@ struct cSPTransform_s007e_06b0 {
     cSPTransform_s007e_06b0& operator=(const cSPTransform_s007e_06b0& o);   // 0x00537dc0
 };
 struct SplitEffectBase1 {             // GmeRefCount-style base at +0x04
-    virtual void w0();
-    virtual void w1();
-    virtual void w2();
+    virtual void w0() = 0;
+    virtual void w1() = 0;
+    virtual void w2() = 0;
     int   mnRefCount;                   // +0x08 (object +0x08)
     SplitEffectBase1() : mnRefCount(0) {}
 };
 struct SplitEffectBase0 {
-    virtual void e0();
-    virtual void e1();
+    virtual void e0() = 0;
+    virtual void e1() = 0;
 };
+// The parameter block CopyFrom reads: a map of instance keys, the pivot and the shared state.
+struct SplitStateRef {
+    virtual ~SplitStateRef();
+    int mnRefCount;             // +0x04
+    void AddRef() { ++mnRefCount; }
+    void Release() {
+        // the volatile access gives retail's separate load, add and store
+        int n = --*(volatile int*)&mnRefCount;
+        if (n == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct SplitStateRefPtr {
+    SplitStateRef* mpObject;
+    SplitStateRefPtr& operator=(SplitStateRef* p) {
+        if (p != mpObject) {
+            SplitStateRef* const pTemp = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct SplitPivot_s007e_1450 { float x, y, z; };
+struct SplitKeyNode_s007e_1450 {
+    void* mpNodeRight;          // +0x00
+    void* mpNodeLeft;           // +0x04
+    void* mpNodeParent;         // +0x08
+    int   mColor;               // +0x0c
+    int   mKey;                 // +0x10
+};
+struct SplitKeyIterator_s007e_1450 {
+    SplitKeyNode_s007e_1450* mpNode;
+    SplitKeyIterator_s007e_1450(const SplitKeyNode_s007e_1450* node) : mpNode((SplitKeyNode_s007e_1450*)node) {}
+    bool operator!=(const SplitKeyIterator_s007e_1450& o) const { return mpNode != o.mpNode; }
+    SplitKeyIterator_s007e_1450& operator++() {
+        mpNode = (SplitKeyNode_s007e_1450*)RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+};
+struct SplitKeyAnchor_s007e_1450 {
+    void* mpNodeRight;
+    SplitKeyNode_s007e_1450* mpNodeLeft;
+    void* mpNodeParent;
+    int   mColor;
+};
+struct SplitKeyMap_s007e_1450 {
+    int mCompare;                       // +0x00
+    SplitKeyAnchor_s007e_1450 mAnchor;  // +0x04
+    unsigned mnSize;                    // +0x14
+    unsigned size() const { return mnSize; }
+    SplitKeyIterator_s007e_1450 begin() const { return SplitKeyIterator_s007e_1450(mAnchor.mpNodeLeft); }
+    SplitKeyIterator_s007e_1450 end() const { return SplitKeyIterator_s007e_1450((const SplitKeyNode_s007e_1450*)&mAnchor); }
+};
+struct SplitParams_s007e_1450 {
+    char mPad0[0x0c];
+    SplitKeyMap_s007e_1450 mInstances;  // +0x0c
+    int   mPad24;                       // +0x24
+    SplitPivot_s007e_1450 mPivot;       // +0x28
+    SplitStateRef* mpState;             // +0x34
+};
+
 struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     void* mpOwner;              // +0x0c
     int   field10;              // +0x10
     char  field14;              // +0x14
-    void* mpState;              // +0x18
+    SplitStateRefPtr mpState;   // +0x18
     void* vecBegin;             // +0x1c
     void* vecEnd;               // +0x20
     void* vecCap;               // +0x24
     int   field28;              // +0x28
     int   field2c;              // +0x2c
     cSPTransform_s007e_06b0 mTransform;    // +0x30
-    float f68, f6c, f70;        // +0x68
+    SplitPivot_s007e_1450 mPivot;   // +0x68
 
     cSplitControllerEffect(void* owner);                         // 007e1010
     void UpdateInstances(int unused);                            // 007e0f00
@@ -66,11 +134,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     char HandleMessage(int type, VtblObj* b);                    // 007e1580
 };
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
 extern "C" const Matrix33 gIdentity33_1639100;   // 0x01639100
-struct cTransformOps {   // this = the transform in ecx
-    void PreTransformBy(const void* p);   // 0x00537f40
-};
 struct cLabelOps {   // this = the label ops in ecx
     void Propagate(const void* p);   // 0x0079a0d0
 };
@@ -80,22 +144,26 @@ struct SplitInstanceRecord {
     SplitInstanceOps ops;                       // +0x04
     cSPTransform_s007e_06b0 transform;                     // +0x08
 };
-struct MyVector8 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    void resize(unsigned n);
-    void DoInsertValue(void* pos, void* v);   // 0x007e1340
-};
-typedef void* (__thiscall* AddSplitInstanceFn)(void* self, void* out, int key, cSPTransform_s007e_06b0* t, int flag);
-void* AddSplitInstance(void* out, int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
-struct SplitInstRef_s007e_15b0 {
+struct SplitInstPair_s007e_1450 {
     int mKey;
     int mIndex;
-    SplitInstRef_s007e_15b0() {}
 };
-struct SplitMgr_s007e_15b0 {
-    SplitInstRef_s007e_15b0 AddSplitInstance(int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
+struct MyVector8 {
+    SplitInstPair_s007e_1450* mpBegin;
+    SplitInstPair_s007e_1450* mpEnd;
+    SplitInstPair_s007e_1450* mpCapacity;
+    void resize(unsigned n);
+    void DoInsertValue(SplitInstPair_s007e_1450* pos, const SplitInstPair_s007e_1450& v);   // 0x007e1340
+    void push_back(SplitInstPair_s007e_1450 v) {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) SplitInstPair_s007e_1450(v);
+        else
+            DoInsertValue(mpEnd, v);
+    }
+};
+struct cSplitInstanceRef { int mSplitID; int mKey; };
+struct cSplitManager {
+    cSplitInstanceRef* AddSplitInstance(cSplitInstanceRef* out, int index, int a, int b);  // 0x007d7640
 };
 struct VtblObj {
 virtual void v0();
@@ -137,7 +205,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
 {
     field10 = 0;
     field14 = 0;
-    mpState = 0;
+    mpState.mpObject = 0;
     vecBegin = 0;
     vecEnd = 0;
     vecCap = 0;
@@ -146,7 +214,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     mTransform.mTranslation[0] = gZero3[0];
     mTransform.mTranslation[1] = gZero3[1];
     mTransform.mTranslation[2] = gZero3[2];
-    mTransform.mScale = gOne;
+    mTransform.mScale = kOne;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentity33_1639100)));
 }
 
@@ -164,14 +232,14 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     local.mScale = src->mScale;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 
-    ((cTransformOps*)&local)->PreTransformBy((const void*)a);
+    ((EA::Swarm::cTransform*)&local)->PreTransformBy(*(const EA::Swarm::cTransform*)((const void*)a));
     *t = local;
 
     Matrix33& rot = t->mRotation;
     float s = src->mScale;
-    float mx = -(f68 * s);
-    float my = -(f6c * s);
-    float mz = -(f70 * s);
+    float mx = -(mPivot.x * s);
+    float my = -(mPivot.y * s);
+    float mz = -(mPivot.z * s);
     Vector3 shift;
     shift.x = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
     shift.y = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
@@ -185,14 +253,14 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     if (field14) {
         int* end = (int*)vecEnd;
         int* it = (int*)vecBegin;
-        int* base = *(int**)((char*)mpState + 0x40);
+        int* base = *(int**)((char*)mpState.mpObject + 0x40);
         while (it != end) {
             int i = it[0];
             int j = it[1];
             char* elem = (char*)base + i * 0x1c;
             SplitInstanceRecord* inst = (SplitInstanceRecord*)(*(int*)(elem + 4) + j * 0x78);
             inst->transform = mTransform;
-            ((cLabelOps*)&inst->ops)->Propagate((char*)mpState + 8);
+            ((cLabelOps*)&inst->ops)->Propagate((char*)mpState.mpObject + 8);
             it += 2;
         }
     }
@@ -203,40 +271,17 @@ void cSplitControllerEffect::CopyFrom(void* src)
 {
     if (!src)
         return;
+    const SplitParams_s007e_1450* p = (const SplitParams_s007e_1450*)src;
     char was = field14;
     if (was)
         ((void(__thiscall*)(void*, int))(*(void***)this)[3])(this, 1);
-    f68 = *(float*)((char*)src + 0x28);
-    f6c = *(float*)((char*)src + 0x2c);
-    f70 = *(float*)((char*)src + 0x30);
-    void* np = *(void**)((char*)src + 0x34);
-    void* op = mpState;
-    if (np != op) {
-        if (np)
-            ++*(int*)((char*)np + 4);
-        mpState = np;
-        if (op) {
-            int n = *(int*)((char*)op + 4) - 1;
-            *(int*)((char*)op + 4) = n;
-            if (n == 0) {
-                *(int*)((char*)op + 4) = 1;
-                ((void(__thiscall*)(void*, int))(*(void***)op)[0])(op, 1);
-            }
-        }
-    }
+    mPivot = p->mPivot;
+    mpState = p->mpState;
     MyVector8* v = (MyVector8*)&vecBegin;
-    v->resize(*(unsigned*)((char*)src + 0x20));
-    void* stop = (char*)src + 0x10;
-    for (void* it = *(void**)((char*)src + 0x14); it != stop; it = RBTreeIncrement((RBNode*)it)) {
-        int val = *(int*)((char*)it + 0x10);
-        int zero = 0;
-        char* end = (char*)v->mpEnd;
-        if (end < (char*)v->mpCapacity) {
-            v->mpEnd = end + 8;
-            if (end) { *(int*)end = val; *((int*)end + 1) = zero; }
-        } else {
-            v->DoInsertValue(end, &val);
-        }
+    v->resize(p->mInstances.size());
+    for (SplitKeyIterator_s007e_1450 it = p->mInstances.begin(), itEnd = p->mInstances.end(); it != itEnd; ++it) {
+        SplitInstPair_s007e_1450 ref = { it.mpNode->mKey };
+        v->push_back(ref);
     }
     if (was)
         ((void(__thiscall*)(void*, int))(*(void***)this)[2])(this, 1);
@@ -269,12 +314,13 @@ char cSplitControllerEffect::HandleMessage(int type, VtblObj* b)
 void cSplitControllerEffect::Start(int unused)
 {
     (void)unused;
-    if (!field14 && mpState) {
-        SplitInstRef_s007e_15b0* end = (SplitInstRef_s007e_15b0*)vecEnd;
-        for (SplitInstRef_s007e_15b0* it = (SplitInstRef_s007e_15b0*)vecBegin; it != end; ++it)
+    if (!field14 && mpState.mpObject) {
+        cSplitInstanceRef* end = (cSplitInstanceRef*)vecEnd;
+        for (cSplitInstanceRef* it = (cSplitInstanceRef*)vecBegin; it != end; ++it)
         {
-            SplitMgr_s007e_15b0* mgr = (SplitMgr_s007e_15b0*)mpState;
-            *it = mgr->AddSplitInstance(it->mKey, &mTransform, 0);
+            cSplitManager* mgr = (cSplitManager*)mpState.mpObject;
+            cSplitInstanceRef ref;
+            *it = *mgr->AddSplitInstance(&ref, it->mSplitID, (int)&mTransform, 0);
         }
         field14 = 1;
     }

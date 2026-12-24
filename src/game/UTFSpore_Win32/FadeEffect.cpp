@@ -19,11 +19,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
-struct ExtBase {
-    void ctor963db0();      // 0x963db0
-    void dtor980420();      // 0x980420 Navigator::~Navigator
-    void ctor980430();      // 0x980430 ExplicitNavigator ctor
-};
+void* __fastcall FadeEffect_Ctor(void* self);                                           // 0x00963db0
 // ---- items of slice s0096e3a0 end
 
 // @ 0x0096f080
@@ -53,7 +49,7 @@ void* __stdcall BasicFactory_FadeEffect_CreateInstance(int unused, int alloc)
         alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x60, 8, (char const*)("UTFWin/EA::UTFWinControls::FadeEffect"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
-        ((ExtBase*)p)->ctor963db0();
+        FadeEffect_Ctor(p);
         *(void**)((char*)p + 0x00) = (void*)g_14422f8;
         *(void**)((char*)p + 0x04) = (void*)g_14422e0;
         *(void**)((char*)p + 0x0c) = (void*)g_14422a4;

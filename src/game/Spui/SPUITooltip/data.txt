@@ -4,3 +4,5 @@
 0164f45c gTooltipRecentWindowSeconds
 0164f46c gTooltipTimeoutSeconds
 0164f47c gTooltipDetailDelaySeconds
+013eb938 vtbl_cEditorResource
+0164f328 g_tooltipMgrPtr

@@ -4,25 +4,31 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+int GetUniverseContext();                           // 0x01021080
+namespace SP { void* GetActivePlanet(); }
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
+void NoOp();  // 0x00c2e4e0
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
     void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // ---- items of slice s00c62880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl WStr_Format(void*, const wchar_t*, ...);          // 0x41e050
 static inline void** Vt(void* p){ return *(void***)p; }
 struct MissionBase {
   void BaseCtor();       // 0xc48e90 cGenericPressureEvent ctor
   void BaseDtor();       // 0xc47680 cSPMission dtor
   bool Init();           // 0xc4ad50
-  void SetSerializer();              // 0xc2e4e0
+  void SetSerializer() { NoOp(); }   // 0xc2e4e0
 };
 struct WString12 { void* mBegin; void* mEnd; void* mCap; };
 struct MissionWar {
@@ -63,24 +69,28 @@ struct TextOpts {
 // @ 0x00c62ed0
 void __fastcall M_GetUIMedium(void* self, int _e, void* out)
 {
+  MissionWar* w = (MissionWar*)self;
+  cSPMission_s00c4_7a10* mission = (cSPMission_s00c4_7a10*)self;
   if (!((SP::cSPMission*)self)->IsActive()) return;
-  switch (*(int*)((char*)self + 0x1f0)) {
-    case 0: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xd79a86a8), (int)(out)); return;
-    case 1: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x81128ae1), (int)(out)); return;
-    case 2: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xbb0eec72), (int)(out)); return;
-    case 3: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xa6f2b74a), (int)(out)); return;
+  switch (w->mState) {
+    case 0: mission->GetText((MissionWideString*)(0xd79a86a8), (int)(out)); return;
+    case 1: mission->GetText((MissionWideString*)(0x81128ae1), (int)(out)); return;
+    case 2: mission->GetText((MissionWideString*)(0xbb0eec72), (int)(out)); return;
+    case 3: mission->GetText((MissionWideString*)(0xa6f2b74a), (int)(out)); return;
   }
 }
 
 // @ 0x00c62f60
 void __fastcall M_GetUILong(void* self, int _e, void* out)
 {
+  MissionWar* w = (MissionWar*)self;
+  cSPMission_s00c4_7a10* mission = (cSPMission_s00c4_7a10*)self;
   if (!((SP::cSPMission*)self)->IsActive()) return;
-  switch (*(int*)((char*)self + 0x1f0)) {
-    case 0: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x247d8d51), (int)(out)); return;
-    case 1: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xba93258e), (int)(out)); return;
-    case 2: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xd22abb35), (int)(out)); return;
-    case 3: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x1ec90679), (int)(out)); return;
+  switch (w->mState) {
+    case 0: mission->GetText((MissionWideString*)(0x247d8d51), (int)(out)); return;
+    case 1: mission->GetText((MissionWideString*)(0xba93258e), (int)(out)); return;
+    case 2: mission->GetText((MissionWideString*)(0xd22abb35), (int)(out)); return;
+    case 3: mission->GetText((MissionWideString*)(0x1ec90679), (int)(out)); return;
   }
 }
 
@@ -135,40 +145,46 @@ float __fastcall M_C62ff0(void* self, int _e, int a, void* b)
 // @ 0x00c63130
 void __fastcall M_FailureCityDestroyed(void* self, int _e)
 {
-  if (*(int*)((char*)self + 0x1f0) != 0) return;
+  MissionWar* w = (MissionWar*)self;
+  SP::cSPMission_s00c4_6ab0* base = (SP::cSPMission_s00c4_6ab0*)self;
+  if (w->mState != 0) return;
   (*(void(__thiscall*)(void*))((*(void***)self)[0x70/4]))(self);
-  if (*(int*)((char*)self + 0x1f0) != 2) {
-    *(int*)((char*)self + 0x1f0) = 2;
+  if (w->mState != 2) {
+    w->mState = 2;
     ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
+  base->FUN_00c472e0();
+  base->FUN_00c471c0();
 }
 
 // @ 0x00c63170
 void __fastcall M_OnTimerExpire(void* self, int _e)
 {
-  if (*(int*)((char*)self + 0x1f0) != 0) return;
+  MissionWar* w = (MissionWar*)self;
+  SP::cSPMission_s00c4_6ab0* base = (SP::cSPMission_s00c4_6ab0*)self;
+  if (w->mState != 0) return;
   (*(void(__thiscall*)(void*))((*(void***)self)[0x70/4]))(self);
-  if (*(int*)((char*)self + 0x1f0) != 3) {
-    *(int*)((char*)self + 0x1f0) = 3;
+  if (w->mState != 3) {
+    w->mState = 3;
     ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
+  base->FUN_00c472e0();
+  base->FUN_00c471c0();
 }
 
 // @ 0x00c631b0
 void __fastcall M_ReturnForRewards(void* self, int _e)
 {
-  if (*(int*)((char*)self + 0x1f0) != 0) return;
+  MissionWar* w = (MissionWar*)self;
+  SP::cSPMission_s00c4_6ab0* base = (SP::cSPMission_s00c4_6ab0*)self;
+  if (w->mState != 0) return;
   (*(void(__thiscall*)(void*))((*(void***)self)[0x6c/4]))(self);
-  if (*(int*)((char*)self + 0x1f0) != 1) {
-    *(int*)((char*)self + 0x1f0) = 1;
+  if (w->mState != 1) {
+    w->mState = 1;
     ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
+  base->FUN_00c472e0();
+  base->FUN_00c471c0();
 }
 
 // @ 0x00c631f0
@@ -210,74 +226,90 @@ int __fastcall M_C631f0(void* self, int _e, int a)
 // @ 0x00c63330
 void __fastcall M_C63330(void* self, int _e)
 {
+  MissionWar* w = (MissionWar*)self;
+  SP::cSPMission_s00c4_6ab0* base = (SP::cSPMission_s00c4_6ab0*)self;
   ((MissionBase*)self)->SetSerializer();  // 0xc2e4e0
-  if (*(int*)((char*)self + 0x1f0) != 0) return;
+  if (w->mState != 0) return;
   (*(void(__thiscall*)(void*))((*(void***)self)[0x6c/4]))(self);
-  if (*(int*)((char*)self + 0x1f0) != 1) {
-    *(int*)((char*)self + 0x1f0) = 1;
+  if (w->mState != 1) {
+    w->mState = 1;
     ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
+  base->FUN_00c472e0();
+  base->FUN_00c471c0();
 }
+
+// The search options PickPlanet takes; the constructor sets the defaults, the destructor frees its two lists.
+struct cPlanetPickParams {
+    uint32_t mPlanetType;           // +0x00
+    uint32_t mPickMode;             // +0x04
+    uint32_t mMaxDistance;          // +0x08
+    uint32_t mField0c;              // +0x0c
+    uint32_t mPickFlags;            // +0x10
+    uint32_t mField14[13];          // +0x14
+    cPlanetPickParams();  // 0x00ba7bd0
+    ~cPlanetPickParams(); // 0x00ba8220
+};
+struct CPlanet {
+    void* FUN_00c71e30();  // 0x00c71e30
+    SP::cEmpire* GetEmpire() { return (SP::cEmpire*)FUN_00c71e30(); }
+};
+struct cSPMissionTarget {
+    SP::cPlanetRecord* PickPlanet(cPlanetPickParams* pParams);  // 0x00c47e20
+    void SetTargetPlanet(SP::cPlanetRecord* pPlanet)        // 0x00c47180
+    { ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)pPlanet); }
+    void SetTargetEmpire(SP::cEmpire* pEmpire);             // 0x00c45250
+};
+#define WAR_SLOTS8(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d(); \
+                      virtual void s##n##e(); virtual void s##n##f(); virtual void s##n##g(); virtual void s##n##h();
+struct cMissionSlots {
+    WAR_SLOTS8(0) WAR_SLOTS8(1) WAR_SLOTS8(2) WAR_SLOTS8(3) WAR_SLOTS8(4)
+    WAR_SLOTS8(5) WAR_SLOTS8(6) WAR_SLOTS8(7) WAR_SLOTS8(8)
+    virtual void s9a(); virtual void s9b();
+    virtual bool CheckTargetValid();                        // +0x128
+};
+#undef WAR_SLOTS8
 
 // @ 0x00c63380
 bool __fastcall M_InitWar(void* self, int _e)
 {
   MissionWar* w = (MissionWar*)self;
+  SP::cSPMission* mission = (SP::cSPMission*)self;
+  cSPMissionTarget* picker = (cSPMissionTarget*)self;
 
   if (!((MissionBase*)self)->Init()) return false;
 
-  void* list = *(void**)((char*)self + 0x180);
-  if (list) {
-    void* prop = 0;
-    char ok = ((char(__thiscall*)(void*, int, void**))Vt(list)[0x24/4])(list, 0x149a5cfc, &prop);
-    if (ok && *(uint16_t*)((char*)prop + 0x12) == 1) {
-      char* b = (char*)((void*(__cdecl*)())0x0041e920)();
-      w->mFlag = (uint8_t)*b;
-    }
+  if (mission->mMissionPropList) {
+    const EA::Variant* prop;
+    if (mission->mMissionPropList->GetProperty(0x149a5cfc, &prop) && prop->mTypeId == EA::Variant::kTypeBool)
+      w->mFlag = *prop->GetBool();
   }
 
   w->mProgressMax = -1;
   w->mProgress = 0;
 
-  int key = ((int(__thiscall*)(void*))0x00c45b40)(self);
-  if (key != 0x2ca33bdb) {
-    void* v = ((void*(__thiscall*)(void*, int))0x00c474b0)(self, key);
-    if (v) ((void(__thiscall*)(void*, void*))0x00c47180)(self, v);
+  unsigned int type = mission->ReadTargetPlanetType();
+  if (type != 0x2ca33bdb) {
+    SP::cPlanetRecord* record = (SP::cPlanetRecord*)((SP::cSPMission_s00c4_6ab0*)self)->GetPlanetRecordFromTargetType(type);
+    if (record) picker->SetTargetPlanet(record);
+
+    if (!mission->GetTargetPlanet()) {
+      cPlanetPickParams params;
+      params.mPickMode = 0x20;
+      params.mMaxDistance = 0x20;
+      if (w->mFlag) params.mPickFlags &= ~1;
+
+      if (!mission->GetOwnerEmpire()) return false;
+      SP::cPlanetRecord* picked = picker->PickPlanet(&params);
+      if (!picked) return false;
+      picker->SetTargetPlanet(picked);
+    }
   }
 
-  void* target = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  if (!target) {
-    TextOpts opts = {};
-    ((void(__thiscall*)(void*))0x00ba7bd0)(&opts);
-    opts.mField04 = 0x20;
-    opts.mField08 = 0x20;
-    if (w->mFlag) opts.mField10 &= ~1;
+  picker->SetTargetEmpire(((CPlanet*)mission->GetTargetPlanet())->GetEmpire());
 
-    void* owner = ((void*(__thiscall*)(void*))0x00c451e0)(self);
-    if (!owner) {
-      ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-      return false;
-    }
-
-    void* picked = ((void*(__thiscall*)(void*, void*))0x00c47e20)(self, &opts);
-    if (!picked) {
-      ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-      return false;
-    }
-    ((void(__thiscall*)(void*, void*))0x00c47180)(self, picked);
-    ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-  }
-
-  void* planet = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  void* empire = ((void*(__thiscall*)(void*))0x00c71e30)(planet);
-  ((void(__thiscall*)(void*, void*))0x00c45250)(self, empire);
-
-  char active = ((char(__thiscall*)(void*))Vt(self)[0x128/4])(self);
-  if (!active) return false;
-
-  ((void(__thiscall*)(void*))0x00c4a0c0)(self);
+  if (!((cMissionSlots*)self)->CheckTargetValid()) return false;
+  mission->PickRewards();
   return true;
 }
 
@@ -287,7 +319,11 @@ struct MissionText {                                                // eastl::ws
     wchar_t* mpCapacity;
     int      mnAllocator;
     bool empty() const { return mpBegin == mpEnd; }
-    MissionText& assign(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423650
+    MissionText& assign(const wchar_t* pBegin, const wchar_t* pEnd)      // 0x00423650
+    {
+        ((eastl::basic_string<wchar_t>*)this)->assign(pBegin, pEnd);
+        return *this;
+    }
     MissionText& operator=(const MissionText& x)
     {
         if (&x != this)
@@ -296,8 +332,6 @@ struct MissionText {                                                // eastl::ws
     }
 };
 struct MissionPlanet;
-int __cdecl GetUniverseContext();             // 0x01021080
-MissionPlanet* __cdecl GetActivePlanet();     // 0x01021260
 struct MissionWarDescription {
     char        mPad000[0x14c];
     MissionText mCachedText;                  // +0x14c
@@ -306,8 +340,10 @@ struct MissionWarDescription {
     int         mProgress;                    // +0x1f4
     int         mProgressMax;                 // +0x1f8
     bool        mFlag;                        // +0x1fc
-    MissionPlanet* GetTargetPlanet() const;                  // 0x00970b30
-    void GetText(unsigned textId, MissionText& text);        // 0x00c487d0
+    MissionPlanet* GetTargetPlanet() const                   // 0x00970b30
+    { return (MissionPlanet*)((const SP::cSPMission*)this)->GetTargetPlanet(); }
+    void GetText(unsigned textId, MissionText& text)         // 0x00c487d0
+    { ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)textId, (int)&text); }
     void GetUIShortDescription(MissionText& text);           // 0x00c634a0
 };
 
@@ -317,7 +353,7 @@ void MissionWarDescription::GetUIShortDescription(MissionText& text)
     if (mCachedText.empty()) {
         switch (mState) {
         case 0:
-            if (mFlag || GetUniverseContext() != 0 || GetActivePlanet() != GetTargetPlanet())
+            if (mFlag || GetUniverseContext() != 0 || ::SP::GetActivePlanet() != GetTargetPlanet())
                 GetText(0xaad9c0b3, text);
             else
                 GetText(0xacf04d34, text);
@@ -341,9 +377,10 @@ void MissionWarDescription::GetUIShortDescription(MissionText& text)
 // @ 0x00c63570
 void __fastcall M_GetProgressDisplayText(void* self, int _e, void* out)
 {
-  int v = *(int*)((char*)self + 0x1f8);
-  if (v >= 0) WStr_Format(out, L"%d/%d", *(int*)((char*)self + 0x1f4), v);
-  else        WStr_Format(out, L"%d/?", *(int*)((char*)self + 0x1f4));
+  MissionWar* w = (MissionWar*)self;
+  int v = w->mProgressMax;
+  if (v >= 0) ((eastl::basic_string<wchar_t>*)out)->sprintf(L"%d/%d", w->mProgress, v);
+  else        ((eastl::basic_string<wchar_t>*)out)->sprintf(L"%d/?", w->mProgress);
 }
 
 // @ 0x00c635c0
@@ -409,14 +446,15 @@ struct TagWStr { void append(const wchar_t* s); };                 // 0x005c3d90
 struct TagSPObject { bool GetTagString(unsigned key, void* out); }; // 0x00c491c0 SPObject::GetTagString
 bool __fastcall M_GetTagString(void* self, int _e, int key, void* out)
 {
+  MissionWar* w = (MissionWar*)self;
   if (key == (int)0xaae66a73) {
-    WStr_Format(out, g_13f01bc, *(int*)((char*)self + 0x1f4));
+    ((eastl::basic_string<wchar_t>*)out)->sprintf(g_13f01bc, w->mProgress);
     return true;
   }
   if (key == (int)0xc74ba481) {
     int n = M_GetNumCities(self, _e);
     if (n >= 0) {
-      WStr_Format(out, g_13f01bc, n);
+      ((eastl::basic_string<wchar_t>*)out)->sprintf(g_13f01bc, n);
     } else {
       ((TagWStr*)out)->append(g_1459c40);
     }

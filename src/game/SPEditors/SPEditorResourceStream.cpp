@@ -1,4 +1,4 @@
-// SPEditorResourceStream.cpp -- buffered write stream (cBufferedStream) that forwards to a COM target.
+// SPEditorResourceStream.cpp -- buffered write stream (EditorResourceStream) that forwards to a COM target.
 
 #include "game/types.h"
 struct cEditorModelParser {  // defined in SPBake/SPEditorResourceFactory.cpp
@@ -15,21 +15,21 @@ class RefCountVTemplate_s005c_b060 {
  public:
   RefCountVTemplate_s005c_b060() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005c_b060() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
 namespace EA {
 namespace COM {
-class IUnknown32_s005c_b060 {
+}} namespace s004b9960 { class EdSettingsResource_9960 {
  public:
-  ~IUnknown32_s005c_b060() {}
+  ~EdSettingsResource_9960() {}
   virtual int AddRef() = 0;
   virtual int Release() = 0;
   virtual int GetTypeID() const;
   virtual void* Cast(uint32_t typeID) const = 0;  // +0xc
-};  // namespace COM
+}; } namespace EA { namespace COM { using ::s004b9960::EdSettingsResource_9960;  // namespace COM
 }
 }
 static const uint32_t kHeapSharedFlag = 0x40000000;  // name is a guess
@@ -65,41 +65,41 @@ class cStreamBuffer {
 struct IStream { private:
  public:
   ~IStream() {}
-  virtual int GetState();                          // +0x0
+  virtual int GetState() = 0;                          // +0x0
   virtual int GetSize();                           // +0x4
-  virtual int GetValue(int which);                 // +0x8
-  virtual int Matches(int value, int which);      // +0xc
+  virtual int GetValue(int which) = 0;                 // +0x8
+  virtual int Matches(int value, int which) = 0;      // +0xc
   virtual bool Write(const void* data, int size);  // +0x10
-  virtual bool Close();                            // +0x14
-  virtual void Flush();                            // +0x18
+  virtual bool Close() = 0;                            // +0x14
+  virtual void Flush() = 0;                            // +0x18
 };
-class cBufferedStream : public EA::RefCountVTemplate_s005c_b060<int>, public IStream {
+class EditorResourceStream : public EA::RefCountVTemplate_s005c_b060<int>, public IStream {
  public:
-  cBufferedStream();
-  virtual ~cBufferedStream();
+  EditorResourceStream();
+  virtual ~EditorResourceStream();
   virtual int GetState();
   virtual int GetSize();
   virtual int GetValue(int which);
   virtual int Matches(int value, int which);
   virtual bool Write(const void* data, int size);
   virtual bool Close();
-  bool Open(EA::COM::IUnknown32_s005c_b060* target);
+  bool Open(EA::COM::EdSettingsResource_9960* target);
 
   bool mbOpen;                        // +0xc
   bool mbOK;                          // +0xd
   int mPosition;                      // +0x10
   cStreamBuffer mBuffer;              // +0x14
-  EA::COM::IUnknown32_s005c_b060* mpTarget;      // +0x42cc
+  EA::COM::EdSettingsResource_9960* mpTarget;      // +0x42cc
 };
 
 // @ 0x005cbca0
-int cBufferedStream::GetState()
+int EditorResourceStream::GetState()
 {
   return mbOpen ? 2 : 0;
 }
 
 // @ 0x005cbcb0
-int cBufferedStream::GetSize()
+int EditorResourceStream::GetSize()
 {
   if (mbOpen) {
     if (!mbOK)
@@ -110,7 +110,7 @@ int cBufferedStream::GetSize()
 }
 
 // @ 0x005cbcd0
-int cBufferedStream::GetValue(int which)
+int EditorResourceStream::GetValue(int which)
 {
   switch (which) {
     case 0:
@@ -124,13 +124,13 @@ int cBufferedStream::GetValue(int which)
 }
 
 // @ 0x005cbd00
-int cBufferedStream::Matches(int value, int which)
+int EditorResourceStream::Matches(int value, int which)
 {
   return (which == 0 && value == mPosition) || (which == 1 && value == 0);
 }
 
 // @ 0x005cbd30
-bool cBufferedStream::Open(EA::COM::IUnknown32_s005c_b060* target)
+bool EditorResourceStream::Open(EA::COM::EdSettingsResource_9960* target)
 {
   if (!mbOpen && !mpTarget) {
     mpTarget = target;
@@ -147,7 +147,7 @@ bool cBufferedStream::Open(EA::COM::IUnknown32_s005c_b060* target)
 }
 
 // @ 0x005cbd90
-bool cBufferedStream::Write(const void* data, int size)
+bool EditorResourceStream::Write(const void* data, int size)
 {
   if (mbOpen && mpTarget) {
     mbOK = mBuffer.Write(data, size, false);
@@ -158,7 +158,7 @@ bool cBufferedStream::Write(const void* data, int size)
 }
 
 // @ 0x005cbdd0
-bool cBufferedStream::Close()
+bool EditorResourceStream::Close()
 {
   if (mbOpen && mbOK) {
     mbOK = mBuffer.Write(0, 0, true);
@@ -197,11 +197,11 @@ cStreamBuffer::cStreamBuffer()
 }
 
 // @ 0x005cbec0
-cBufferedStream::cBufferedStream()
+EditorResourceStream::EditorResourceStream()
 : mbOpen(false), mbOK(false), mPosition(0), mpTarget(0) {}
 
 // @ 0x005cbf00
-cBufferedStream::~cBufferedStream()
+EditorResourceStream::~EditorResourceStream()
 {
-  cBufferedStream::Close();
+  EditorResourceStream::Close();
 }

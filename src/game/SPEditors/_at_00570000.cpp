@@ -8,6 +8,9 @@
 #include <string.h>
 #include <math.h>
 #include "SP/cObstacleManager.h"
+#include "EA/IO/IStream.h"
+#include "Spui/cUIHints.h"
+extern wchar_t gEmptyString16[];
 typedef ObstacleMultimap::InsertResult InsertResult;
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -70,7 +73,8 @@ struct KeyVector {
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
     Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
 };
-struct cFeatureVector : KeyVector {
+struct FeatureVector {};    // TraitData::Intersect (TraitVector.cpp) takes this view
+struct cFeatureVector : FeatureVector, KeyVector {
     char pad10[4];                 // +0x10 .. +0x13
     unsigned char mSorted;         // +0x14 (compare/flag byte passed to lower_bound)
     char pad15[3];                 // +0x15 .. +0x17
@@ -123,7 +127,7 @@ extern cTraitSet g_traitSet_15e4a1c;          // 0x15e4a1c  global trait-frequen
 struct TraitData {
     unsigned char mFlag;                                      // +0x00
     TraitData() { mFlag = 0; }
-    float Intersect(cFeatureVector* a, cFeatureVector* b);   // 0x005704c0 (ignores this)
+    float Intersect(FeatureVector* a, FeatureVector* b);     // 0x005704c0 (ignores this)
 };
 // ---- items of slice s005709b0 end
 
@@ -234,12 +238,12 @@ void cFeatureVector::ResetResourceType()
 #define PV8_s5700 PV4_s5700 PV4_s5700
 #define PV16_s5700 PV8_s5700 PV8_s5700
 
-extern EA::Random::RandomLinearCongruential sMathRandom;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00571ed0
 uint32_t __cdecl RandomUint32(uint32_t n)
 {
-    return sMathRandom.RandomUint32Uniform(n);
+    return SP::sMathRandom.RandomUint32Uniform(n);
 }
 
 // The retail Variant::Clear is a member the generated header does not declare; use a derived stand-in.
@@ -254,31 +258,31 @@ void Variant_s00571ee0::Clear()
         Destruct(0);
 }
 
-struct IStream;
-IStream* __cdecl WriteBytes_s00571f10(IStream* s, const void* p, uint32_t n);   // 0x93a9a0
+namespace EA { namespace IO { bool __cdecl StreamWrite(EA::IO::IStream* s, const void* p, uint32_t n); }}   // 0x93a9a0
 
 // @ 0x00571f10
-IStream* __cdecl WriteBool(IStream* s, bool b)
+EA::IO::IStream* __cdecl WriteBool(EA::IO::IStream* s, bool b)
 {
     b = (b != 0);
-    return WriteBytes_s00571f10(s, &b, 1);
+    // retail returns StreamWrite's eax as it is
+    return ((EA::IO::IStream* (__cdecl*)(EA::IO::IStream*, const void*, uint32_t))&EA::IO::StreamWrite)(s, &b, 1);
 }
 
 namespace EA { namespace IO {
-uint32_t __cdecl WriteUint32_s00571f40(IStream* s, const uint32_t* p, uint32_t n, int endian);
+bool __cdecl WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);
 } }
 
 struct IStreamHolder_s00571f40 {
     PV4_s5700 PV2_s5700
-    virtual IStream* GetStream();     // +0x18
+    virtual EA::IO::IStream* GetStream();     // +0x18
 };
 struct ISerializer_s00571f40 {
     PV8_s5700
     virtual IStreamHolder_s00571f40* GetHolder();   // +0x20
 };
-inline uint32_t WriteUint32_s00571f40_inline(IStream* st, uint32_t v)
+inline bool WriteUint32_s00571f40_inline(EA::IO::IStream* st, uint32_t v)
 {
-    return EA::IO::WriteUint32_s00571f40(st, &v, 1, 0);
+    return EA::IO::WriteUint32(st, &v, 1, 0);
 }
 
 // @ 0x00571f40
@@ -317,8 +321,7 @@ struct cAppModeEditorBase_s00572450 {
 
 }
 
-struct cUIManager_s00572550 { void SetMode(int a, int b); };    // 0x67c420
-cUIManager_s00572550* __cdecl UIManager_s00572550();            // 0x67cac0
+cUIHints* __cdecl UIManager_s00572550();            // 0x67cac0
 namespace SP {
 struct cGameState_s00572550 { bool IsReady(); };                // 0x678ed0
 cGameState_s00572550* __cdecl GameState_s00572550();            // 0x67caf0
@@ -328,7 +331,7 @@ cGameState_s00572550* __cdecl GameState_s00572550();            // 0x67caf0
 void __cdecl ResetUIIfReady()
 {
     if (SP::GameState_s00572550()->IsReady())
-        UIManager_s00572550()->SetMode(1, 1);
+        UIManager_s00572550()->SetEnabled(1, 1);
 }
 
 // ---- moved from slice s00572580 ----
@@ -373,7 +376,6 @@ struct cSPEditorModel_s00576140 {
     int mModelType;                  // +0x58
 };
 struct cGameView_s00576440 {
-    void SetFlags(int a, int b);                                                       // 0x67c420
     void AddLayer(cResourceKey_s00576440 key, void* handler, int a, float x, float y, float z, int b, int c);  // 0x67aaf0
     void ClearLayers();                                                                // 0x67a120
 };
@@ -469,7 +471,7 @@ void cAppModeEditorBase_s00576140::UpdateBackgroundLayer()
             default:
                 return;
             }
-            GameViewA_s00576440()->SetFlags(0, 1);
+            ((cUIHints*)GameViewA_s00576440())->SetEnabled(0, 1);   // 0x67c420
         }
     }
 }
@@ -520,19 +522,18 @@ public:
     explicit basic_string_s00576750(const Allocator& a);
 };
 }
-extern char gEmptyString_s00576750[2];   // 0x01667bac
 
 // @ 0x00576750
 template <>
 eastl::basic_string_s00576750<char>::basic_string_s00576750(const eastl::allocator_s00576750&)
-    : mpBegin(gEmptyString_s00576750), mpEnd(gEmptyString_s00576750), mpCapacity(gEmptyString_s00576750 + 1)
+    : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1)
 {
 }
 
 // @ 0x00576770
 template <>
 eastl::basic_string_s00576750<wchar_t>::basic_string_s00576750(const eastl::allocator_s00576750&)
-    : mpBegin((wchar_t*)gEmptyString_s00576750), mpEnd((wchar_t*)gEmptyString_s00576750), mpCapacity((wchar_t*)gEmptyString_s00576750 + 1)
+    : mpBegin((wchar_t*)((char*)gEmptyString16)), mpEnd((wchar_t*)((char*)gEmptyString16)), mpCapacity((wchar_t*)((char*)gEmptyString16) + 1)
 {
 }
 

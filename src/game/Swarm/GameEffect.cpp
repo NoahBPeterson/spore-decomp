@@ -10,8 +10,11 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "cSPVector3.h"
 #include "SP/EastlStandIns.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 using eastl::random_access_iterator_tag;
 
 // ---- items of slice s004ad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -198,7 +201,6 @@ struct cSPEditorModel_s004a_d550 {
 // ---- items of slice s004ad550 end
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EA_Messaging_GetServer();                                    // (0x883860)
 extern float   g_realZero;            // (0x1485378)
 extern "C" float   DAT_01485720;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
@@ -222,10 +224,10 @@ struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 	float   mOffsetZ;                  // +0x0c
 	float   mScale;                    // +0x10
 	Matrix3 mRotation;                 // +0x14
-	void PreTransformBy(const void* xform);   // 0x00537f40 (cTransform::PreTransformBy)
-};
-struct cSPTransformOps {
-	cSPTransformOps* Assign(const void* src);  // 0x00537dc0
+	__forceinline void PreTransformBy(const void* xform)   // 0x00537f40
+	{
+		reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(*static_cast<const EA::Swarm::cTransform*>(xform));
+	}
 };
 struct cGameDescription
 {
@@ -344,7 +346,7 @@ void EA::Swarm::cGameEffect::Start(int)
 	mActive = 1;
 	mAge = 0.0f;
 
-	void* server = EA_Messaging_GetServer();
+	void* server = EA::Messaging::GetServer();
 	if (server == 0)
 		return;
 
@@ -401,7 +403,7 @@ void EA::Swarm::cGameEffect::Stop(int)
 
 	mActive = 0;
 
-	void* server = EA_Messaging_GetServer();
+	void* server = EA::Messaging::GetServer();
 	if (server == 0)
 		return;
 
@@ -451,7 +453,7 @@ void EA::Swarm::cGameEffect::Stop(int)
 }
 
 struct Object_00a98340 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a98340 {
     int mnRefCount;   // +0x08
@@ -505,7 +507,7 @@ void EA::Swarm::cGameEffect::SetTransform(void* xform, const cSPTransform_s00a9_
 	tmp.mScale = src->mScale;
 	((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 	tmp.PreTransformBy(xform);
-	reinterpret_cast<cSPTransformOps*>(&mTransform)->Assign(&tmp);
+	reinterpret_cast<cSPTransform&>(mTransform) = reinterpret_cast<const cSPTransform&>(tmp);   // 0x00537dc0
 }
 
 // globals this file uses, with the values the game starts with

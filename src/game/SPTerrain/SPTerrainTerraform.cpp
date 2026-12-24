@@ -7,6 +7,7 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Variant.h"
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
@@ -54,7 +55,7 @@ unsigned int GetTerraformPlanetType(float f)
 
 // 0x00fc2040 reads the two float constants at 0x1471064 (0.5f) and 0x14913bc (sqrt(2)).
 extern const float DAT_01471064;   // 0x1471064  0.5f
-extern const float DAT_014913bc;   // 0x14913bc  sqrt(2)
+extern const float kSqrtTwo;       // 0x14913bc
 
 // @ 0x00fc2040
 extern "C" float __cdecl FUN_00fc2040(float a4, float a8)
@@ -67,7 +68,7 @@ extern "C" float __cdecl FUN_00fc2040(float a4, float a8)
     t1 = (float)((float)(a4) - (float)(DAT_01471064));
     t2 = (float)((float)(a8) - (float)(DAT_01471064));
     t6 = (double)sqrt((double)(((t1 * t1) + (t2 * t2))));
-    v_l16 = (float)(((double)1 - (t6 * (double)((float)(DAT_014913bc)))));
+    v_l16 = (float)(((double)1 - (t6 * (double)((float)(kSqrtTwo)))));
     t1002 = (float)SseMaxZero((float)(v_l16));
     v_l16 = (float)(t1002);
     return (float)(v_l16);
@@ -146,92 +147,76 @@ float TerraStrengthPick(float a, float b, float radius)
     return MaxTerraformStrength(v, r);
 }
 
+namespace SP {
+// Reads a float property into value; leaves value alone when the list lacks the property or it has another type.
+static __forceinline void ReadTuningFloat(const cPropertyList* pList, uint32_t id, float& value)
+{
+    const EA::Variant* p;
+    if (pList->GetProperty(id, &p) && p->mTypeId == EA::Variant::kTypeFloat)
+        value = *p->GetFloat();
+}
+}
+
 // @ 0x00fc23b0
 namespace SP {
 void UpdateTerrainTerraformTuning()
 {
-    EA::Variant const* p;
-    PropListRef list;
-    SP::cIPropertyManager* pm;
+    EA::AutoRefCount<cPropertyList> list;
+    PropertyManager()->GetPropertyList(0xa6d1bc70u, 0x2ae0c7eu, list.AsPPTypeParam());
 
-    list.mpObject = 0;
-    _ReadWriteBarrier();
-    pm = SP::PropertyManager();
-    if (list.mpObject) {
-        SP::cPropertyList* old = list.mpObject;
-        list.mpObject = 0;
-        old->Release();
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a52a3u, g_kLavaThreshold);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a52a9u, g_kLavaMaxCoverage);
+    if (!list)
+        return;
+    {
+        const EA::Variant* p;
+        list->GetProperty(0x32a54beu, &p);
     }
-    pm->GetPropertyList(0xa6d1bc70u, 0x2ae0c7eu, &list.mpObject);
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a52a3u, &p) && p->mTypeId == 0xd)
-        g_kLavaThreshold = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a52a9u, &p) && p->mTypeId == 0xd)
-        g_kLavaMaxCoverage = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    list.mpObject->GetProperty(0x32a54beu, &p);
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a54beu, &p) && p->mTypeId == 0xd)
-        g_kTerraformRadiusT1 = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a5609u, &p) && p->mTypeId == 0xd)
-        g_kTerraformRadiusT2 = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a560au, &p) && p->mTypeId == 0xd)
-        g_kTerraformRadiusT3 = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b09u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterPerfectScore = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b27u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterRadius = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333abe8u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterIceThreshold = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333af28u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterIceVacuum = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333ade9u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterIceAtmosphere = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333b2c0u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterAtmosphere = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333b6e5u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterVacuumThreshold = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x3349823u, &p) && p->mTypeId == 0xd)
-        g_kMinWaterHeatLow = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x334982bu, &p) && p->mTypeId == 0xd)
-        g_kMinWaterHeatHigh = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b46u, &p) && p->mTypeId == 0xd)
-        g_kMaxWater = *p->GetFloat();
-
-    if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b62u, &p) && p->mTypeId == 0xd)
-        g_kMaxWaterT2 = *p->GetFloat();
-
-    if (list.mpObject)
-        list.mpObject->Release();
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a54beu, g_kTerraformRadiusT1);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a5609u, g_kTerraformRadiusT2);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a560au, g_kTerraformRadiusT3);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a4b09u, g_kMinWaterPerfectScore);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a4b27u, g_kMinWaterRadius);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x333abe8u, g_kMinWaterIceThreshold);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x333af28u, g_kMinWaterIceVacuum);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x333ade9u, g_kMinWaterIceAtmosphere);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x333b2c0u, g_kMinWaterAtmosphere);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x333b6e5u, g_kMinWaterVacuumThreshold);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x3349823u, g_kMinWaterHeatLow);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x334982bu, g_kMinWaterHeatHigh);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a4b46u, g_kMaxWater);
+    if (!list)
+        return;
+    ReadTuningFloat(list, 0x32a4b62u, g_kMaxWaterT2);
 }
 }  // namespace SP

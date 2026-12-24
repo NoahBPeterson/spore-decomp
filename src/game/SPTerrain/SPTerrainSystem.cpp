@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include <math.h>
+struct Registrar_s00f4ac10;
+void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10 *, Registrar_s00f4ac10 *);
 
 // ---- items of slice s00fc10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char  __cdecl FUN_0075e620_dummy();
@@ -17,7 +19,7 @@ void  __cdecl FUN_00f52b70(int, const char*);
 void  __cdecl SetCloudGlobal(int, int);
 extern "C" void  __cdecl FUN_00aa7fa0(int, void*) throw(...);
 void __cdecl FUN_00fc5480();
-void __cdecl FUN_00f4b690();
+extern "C" void __cdecl FUN_00f4b690();
 
 // Virtual-call shapes used by the model release below.
 struct IModelMgr_s00fc1d0 { virtual void  v00(); virtual void  v04(); virtual void  v08(); virtual void  v0c();
@@ -107,9 +109,11 @@ struct cTerrainSystem_s00fc1d0 {
 };
 // SP::cTerrainEditor::Enable(int unused) -- 0x00f67ff0
 // SP::cTerrainEditor: 0x00fc1ba0 tail-calls Enable with its own stack argument.
+namespace SP {
 struct cTerrainEditor_s00fc1d0 {
     void Enable(int unused);              // 0x00f67ff0 SP::cTerrainEditor::Enable
 };
+}
 // ---- items of slice s00fc10d0 end
 
 // Local declarations for 0x00fc19a0 (SWARM_TerrainAddCommands)
@@ -123,18 +127,17 @@ struct CSwarmCommandSet_00fc19a0 {
     int mField18;           // +0x18
     int mField1c;           // +0x1c
 };
-void __cdecl SWARM_TerrainBrushAddCommands();     // 0x00f4ac10
 void __cdecl FUN_00f4b0c0();                      // 0x00f4b0c0
 extern "C" void __cdecl FUN_00f49020() throw(...);                      // 0x00f49020
 extern "C" void __cdecl SWARM_TerrainScriptAddCommands() throw(...);    // 0x00f94d00
 extern "C" void __cdecl FUN_00f95400() throw(...);                      // 0x00f95400
-void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
+extern "C" void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
 extern "C" void __cdecl FUN_00f94dd0() throw(...);                      // 0x00f94dd0
 extern "C" void __cdecl SWARM_TerrainDistributeAddCommands() throw(...);                      // 0x00f63650
 void __cdecl SWARM_TerrainDistributeCreate();     // 0x00f65320
 void __cdecl FUN_00f63d50();                      // 0x00f63d50
 extern "C" void __cdecl FUN_00f63170() throw(...);                      // 0x00f63170
-void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
+extern "C" void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
 
 int g_TerrainBrushField18_00fc19a0 = 2;        // 0x015b0994
 int g_TerrainBrushField1c_00fc19a0 = 2;        // 0x015b0998
@@ -194,8 +197,6 @@ bool __stdcall FUN_00fc19a0(int unused)
 
 // Declarations shared by the cTerrainSystem destructor (0x00fc1ae0) and
 // constructor (0x00fc1c00).
-extern "C" char g_13eb938[];   // 0x013eb938
-extern "C" char g_13ef094[];   // 0x013ef094
 extern "C" char g_1491318[];   // 0x01491318
 extern "C" char g_1491314[];   // 0x01491314
 namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
@@ -247,6 +248,8 @@ inline int ReleaseTerrainReference(RefCounted_s00fc1ae0* object)
     }
     return result;
 }
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
 
 // @ 0x00fc1ae0
 void __fastcall FUN_00fc1ae0(int* p) {
@@ -261,9 +264,9 @@ void __fastcall FUN_00fc1ae0(int* p) {
         ReleaseTerrainReference(rc);
     }
     if (s->mObj0c) s->mObj0c->v3();
-    s->mVtable0 = (int)g_13eb938;
+    s->mVtable0 = (int)vtbl_cEditorResource;
     _ReadWriteBarrier();
-    s->mVtable1 = (int)g_13ef094;
+    s->mVtable1 = (int)kRefCountBaseVtbl;
 }
 
 // @ 0x00fc1b60
@@ -284,14 +287,14 @@ void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
         }
     }
     if (sys->mObj0c)
-        ((cTerrainEditor_s00fc1d0*)sys->mObj0c)->Enable(arg);
+        ((SP::cTerrainEditor_s00fc1d0*)sys->mObj0c)->Enable(arg);
 }
 
 // @ 0x00fc1c00
 int* __fastcall FUN_00fc1c00(int* p) {
     cTerrainSystem_s00fc1d0* s = (cTerrainSystem_s00fc1d0*)p;
     SP::cDirectPropertyList* props;
-    *(int volatile*)&s->mVtable1 = (int)g_13ef094;
+    *(int volatile*)&s->mVtable1 = (int)kRefCountBaseVtbl;
     s->mField08 = 0;
     s->mVtable0 = (void*)g_1491318;
     s->mVtable1 = (void*)g_1491314;

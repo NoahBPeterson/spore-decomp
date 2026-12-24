@@ -4,13 +4,14 @@
 
 #include "game/types.h"
 #include <string.h>
+#include "EA/Hash/HashString.h"
 
 // ---- items of slice s0132ea70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
 typedef unsigned int       u32;
 typedef int                i32;
 struct cRbtreeSentinel;
-void __cdecl atexit_external(void* fn);  // 0x011e07ef
+extern "C" int atexit(void (__cdecl*)());  // 0x011e07ef
 struct cRbtreeSentinel {
     void* mpSelf;                       // 0x00
     void* mpNext;                       // 0x04
@@ -39,22 +40,21 @@ struct cRbtree_0132ff90 {
     u32 mnSize;                    // +0x14
     u32 mAlloc;                    // +0x18
 };
-extern cRbtree_0132ff90 g_0168caf0[3];
-extern void __cdecl FUN_013c33a0();
+extern char gTemplateSlotTable[];   // 0x0168caf0, three trees of 0x1c bytes (SPBuildings.cpp)
+extern void __cdecl f_013c33a0();
 
-unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);
 extern u32 g_0168cac4;
 extern u32 g_0168cac8;
 
 // @ 0x0132ff40
-void FUN_0132ff40() { g_0168cac4 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0132ff40() { g_0168cac4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0132ff60
-void FUN_0132ff60() { g_0168cac8 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0132ff60() { g_0168cac8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0132ff90
 void __cdecl InitRbtreeSentinels()
 {
-    cRbtree_0132ff90* tree = g_0168caf0;
+    cRbtree_0132ff90* tree = (cRbtree_0132ff90*)gTemplateSlotTable;
     i32 i = 2;
     do {
         tree->mAnchor.mColorWord = 0;
@@ -65,5 +65,9 @@ void __cdecl InitRbtreeSentinels()
         tree->mnSize = 0;
         tree += 1;
     } while (--i >= 0);
-    atexit_external((void*)&FUN_013c33a0);
+    atexit(&f_013c33a0);
 }
+
+// Globals this file owns
+u32 g_0168cac4;   // 0x0168cac4
+u32 g_0168cac8;   // 0x0168cac8

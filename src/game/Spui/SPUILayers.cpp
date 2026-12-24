@@ -32,6 +32,9 @@
 #include "cSPUIResourcesKeyFilter.h"
 #include "Spui/cSPUICustomRenderer.h"
 #include "Spui/cSPUILayerManager.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/cIModelManager.h"
+#include "Spui/SPUIHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 void CopyRectGlobal(int*);  // 0x0082e4c0
 struct WindowAreaVec4;
@@ -81,7 +84,6 @@ void __fastcall DestroyFixedLayerVec(void* vec);                            // 0
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
 extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats) throw(...);                    // 0x0082e4b0
 extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0() throw(...);                          // 0x0082e4a0
-uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
 bool __cdecl IsLayerUsed(unsigned layer);                                   // 0x0082e700
 
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
@@ -96,17 +98,8 @@ struct IRefObject {
 
 // SP/cModelManager.h inherits unnamed slot_0..slot_15 from cIModelManager without matching names,
 // shifting its own virtual methods by +15 slots (+0x3c). Use a clean interface at retail slots.
-struct IModelMgr {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04();
-    virtual IRefObject* CreateModelWorld(uint32_t id, const char* name, bool flag); // slot 5  (+0x14)
-    virtual void RemoveModelWorld(uint32_t id);                             // slot 6  (+0x18)
-    virtual void v07(); virtual void v08(); virtual void v09();
-    virtual uint32_t GetModelGroup(uint32_t id, const char* name);          // slot 10 (+0x28)
-};
 
 extern "C" EA::UTFWin::WindowMgr* __cdecl GetManager_00957f30() throw(...);               // 0x00957f30
-extern IModelMgr* __cdecl SP_ModelManager();                                // 0x0067dd80
 
 struct IRefSlot12 {
     virtual ~IRefSlot12();                                                  // slot 0 (+0x00)
@@ -114,16 +107,6 @@ struct IRefSlot12 {
     virtual void Release();                                                 // slot 2 (+0x08)
 };
 
-struct IEffectsWorldMgr {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
-    virtual void v10(); virtual void v11(); virtual void v12();
-    virtual IRefObject* CreateEffectsWorld(uint32_t id, const char* name);  // slot 19 (+0x4c)
-    virtual void RemoveEffectsWorld(uint32_t id);                           // slot 20 (+0x50)
-};
-extern IEffectsWorldMgr* __cdecl SP_EffectsManager();                       // 0x0067ddd0
 
 struct RasterInfo {
     uint32_t mData[7];
@@ -409,6 +392,7 @@ struct RendererRefBase {
 };
 
 struct LayerEntryVecBase {
+    int size() const { return (int)(mpEnd - mpBegin); }
     LayerEntry* mpBegin;                                                    // +0x00 (at +0x0c)
     LayerEntry* mpEnd;                                                      // +0x04 (at +0x10)
     LayerEntry* mpCap;                                                      // +0x08 (at +0x14)
@@ -656,9 +640,8 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
     struct RenderContextArg { cViewer* viewer; int a, b, c; } local;
     local.viewer = &mViewer;
     local.a = 0; local.b = 0; local.c = 0;
-    int i;
-    int n = mpEnd - mpBegin;
-    for (i = 0; i < n; ++i) {
+    int n = size();
+    for (int i = 0; i < n; ++i) {
         SP::cILayer* o = mpBegin[i].mpObj;
         LayerEntry* e = &mpBegin[i];
         o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, FUN_0082e4a0());
@@ -688,7 +671,7 @@ void CustomRenderer::ReleaseAll()
         mpModelWorld = 0;
         obj->Release();
     }
-    SP_ModelManager()->RemoveModelWorld(mModelWorldId);
+    SP::ModelManager()->RemoveModelWorld(mModelWorldId);
     mModelWorldId = 0;
     _ReadWriteBarrier();
     if (mpEffectsWorld) {
@@ -698,7 +681,7 @@ void CustomRenderer::ReleaseAll()
         _ReadWriteBarrier();
         obj->Release();
     }
-    SP_EffectsManager()->RemoveEffectsWorld(mEffectsWorldId);
+    SP::EffectsManager()->RemoveWorld(mEffectsWorldId);
     mEffectsWorldId = 0;
     mpLightingWorld->ShutdownWorld();
     if (mpLightingWorld) {
@@ -782,7 +765,7 @@ void LayeredObject::RenderEnd()
     while (it != end) {
         RetailMWModel** cur = it++;
         RetailMWModel* model = *cur;
-        IModelMgr* mgr = SP_ModelManager();
+        SP::cIModelManager* mgr = SP::ModelManager();
         uint32_t idx = mgr->GetModelGroup(0x32fab27, 0);
         if (idx < 0x40) {
             model->mGroups[idx >> 5] &= ~(1u << (idx & 0x1f));
@@ -915,7 +898,7 @@ bool LayeredObject::RenderBegin(int id)
     RetailMWModel** it = mModels.mpBegin;
     RetailMWModel** end = mModels.mpEnd;
     if (it == end) return false;
-    if (!IsWindowVisibleInTree(mpWindow)) return false;
+    if (!WalkAll((UIWindowInterface *)mpWindow)) return false;
 
     float cb = 0.0f, cg = 0.0f, cr = 0.0f, ca = 0.0f;
     if (mbApplyWindowColor) {
@@ -929,7 +912,7 @@ bool LayeredObject::RenderBegin(int id)
 
     for (; it != end; ++it) {
         RetailMWModel* obj = *it;
-        uint32_t idx = SP_ModelManager()->GetModelGroup(0x32fab27, 0);
+        uint32_t idx = SP::ModelManager()->GetModelGroup(0x32fab27, 0);
         if (idx < 0x40) {
             obj->mGroups[idx >> 5] |= 1u << (idx & 0x1f);
         }
@@ -1512,7 +1495,7 @@ void cSPUICustomRenderer::AddLayer(SP::cILayer* obj, unsigned int a, unsigned in
 void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsWorldId, void* lightingWorld)
 {
     mModelWorldId = modelWorldId;
-    IRefObject* world = SP_ModelManager()->CreateModelWorld(modelWorldId, 0, false);
+    IRefObject* world = (IRefObject *)(SP::ModelManager()->CreateModelWorld(modelWorldId, 0, false));
     if (world != mpModelWorld) {
         IRefObject* old = mpModelWorld;
         if (world) world->AddRef();
@@ -1535,7 +1518,7 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
         mpLightingWorld->SetLightingWorld(lightingWorld);
         AddLayer(mpLightingWorld->AsLayer(), 0x12, 0);
         mEffectsWorldId = effectsWorldId;
-        IRefObject* ew = SP_EffectsManager()->CreateEffectsWorld(effectsWorldId, 0);
+        IRefObject* ew = (IRefObject *)(SP::EffectsManager()->CreateWorld(effectsWorldId, 0));
         if (ew != mpEffectsWorld) {
             IRefObject* old = mpEffectsWorld;
             if (ew) ew->AddRef();
@@ -1718,7 +1701,7 @@ bool cSPUILayerManager::Shutdown()
             mpModelWorld = 0;
             host->Release();
         }
-        SP_ModelManager()->RemoveModelWorld(0x032fab08);
+        SP::ModelManager()->RemoveModelWorld(0x032fab08);
         mbInitialized = 0;
     }
     return true;
@@ -1767,7 +1750,7 @@ RetailMWModel* LayeredObject::AddModel(RetailMWModel* orig)
         memcpy(&orig->mTz, &sDefaultModelTz, sizeof(float));
         orig->mTransformFlags = 0;
         orig->mModCount = 0;
-        uint32_t grp = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
+        uint32_t grp = SP::ModelManager()->GetModelGroup(0x032fab27, 0);
         if (grp < 0x40)
             orig->mGroups[grp >> 5] &= ~(1u << (grp & 0x1f));
         orig->mRefCount++;

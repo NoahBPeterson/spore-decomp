@@ -26,6 +26,7 @@ struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c46ab0();  // 0x00c46ab0
+    void OnComplete();    // 0x00c46b80
 }; }
 using SP::cEmpire;
 
@@ -56,7 +57,7 @@ struct CMissionOps {
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
     u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
     void  FUN_00c485e0();                      // 0xc485e0
-    void  FUN_00c46b80();                      // 0xc46b80
+    void  FUN_00c46b80() { ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete(); }  // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
@@ -166,7 +167,7 @@ public:
 };
 class cSPMission : public cGameData {
 public:
-    bool Init();
+    bool Init();                                        // 0x00c4ad50
     void Accept();
     uint32_t GetTargetPlanet();
     cEmpire* GetOwnerEmpire();
@@ -227,7 +228,6 @@ extern u32 g_vtbl_0146f400;      // 0x0146f400  cMissionMultiStep vtable (+0x00)
 extern u32 g_vtbl_0146f3f0;      // 0x0146f3f0  cMissionMultiStep interface vtable (+0x04)
 extern u32 g_vtbl_0146f3e0;      // 0x0146f3e0  cMissionMultiStep interface vtable (+0x34)
 struct VectorDtorStub { };   // 0x00ae6970  vector<T*>::~vector
-struct MissionDtorStub { void Destroy(); };  // 0x00c47680  cSPMission::~cSPMission
 struct cMissionMultiStep_dtor {
     u32   mVtbl00;              // +0x00
     u32   mVtbl04;              // +0x04
@@ -609,7 +609,7 @@ void cMissionMultiStep_dtor::Destroy()
         operator delete[](mpRewardPtr);
     }
     ((C_00ae6970*)((u8*)this + 0x1f0))->Run();
-    ((MissionDtorStub*)this)->Destroy();
+    ((SP::cSPMission*)this)->SP::cSPMission::~cSPMission();  // 0x00c47680
 }
 
 // @ 0x00c5a990

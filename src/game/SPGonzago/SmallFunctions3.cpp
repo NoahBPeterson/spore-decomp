@@ -1,6 +1,10 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cString.h"
+#include "SP/cMovingFormation.h"
+#include "cSPTransform.h"
+#include "Simulator/cSpatialObject.h"
 struct Brush_s00fe_8630 {  // defined in SPGonzago/_at_00fe0000.cpp
     char ReadBrush(void*);  // 0x00fe8880
 };
@@ -8,8 +12,28 @@ struct cVarListSerializer_s00d2_dd20 {  // defined in SPGonzago/SPCreatureModeSt
     bool Load(unsigned int);  // 0x00d2e9b0
 };
 typedef unsigned int size_t;
+struct KeyVec { char d[0x14]; KeyVec& operator=(const KeyVec&); };  // 0x006609a0, SPEditors/SPUIFeedFilter.cpp
+struct Sub {  // defined in SPGonzago/_at_00bc0000.cpp
+    char d[0x7b4];
+    Sub& Assign(const Sub&);  // 0x00bc6360
+    Sub& operator=(const Sub& o) { Assign(o); return *this; }
+};
+struct Rec70 { char d[0x70]; Rec70* operator=(const Rec70&); };  // 0x00f147e0, SPGonzago/_at_00f10000.cpp
+struct Blk28 { char d[0x28]; Blk28& operator=(const Blk28&); };  // 0x010685a0
+struct Rec_s00bc_74d0 {  // defined in SPGonzago/_at_00bc0000.cpp
+    char d[0x3c];
+    Rec_s00bc_74d0* FUN_00bc7920(Rec_s00bc_74d0*);  // 0x00bc7920
+    Rec_s00bc_74d0& operator=(Rec_s00bc_74d0& o) { FUN_00bc7920(&o); return *this; }
+};
+namespace mig_s00b90480 {  // SPGonzago/_at_00b90000.cpp
+struct ISRefObj;
+struct ISPtr { char d[4]; };
+void MergeSort(ISPtr*, ISPtr*, char (*)(ISRefObj*, ISRefObj*));  // 0x00b90a40
+}
+struct RefObj;
+void FUN_00bbe970(RefObj**, RefObj**, bool (*)(RefObj*, RefObj*));  // 0x00bbe970
+extern "C" void FUN_00e26410(mig_s00b90480::ISPtr*, mig_s00b90480::ISPtr*, int, int);  // 0x00e26410
 
-void EASTL_allocator_deallocate(void* p);
 
 struct Nd { Nd* l; Nd* r; };
 
@@ -35,9 +59,9 @@ T_00ac89a0* FUN_00ac89a0(T_00ac89a0* first, T_00ac89a0* last, T_00ac89a0* dest) 
 }
 
 // @ 0x00ad7db0
-struct I_00ad7db0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void __fastcall m(int); };
+struct I_00ad7db0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void __fastcall AppendVSprintf(int); };
 struct S_00ad7db0 { char pad[320]; I_00ad7db0* o; };
-extern "C" void __fastcall FUN_00ad7db0(S_00ad7db0* p, int a) throw(...) { p->o->m(a); }
+extern "C" void __fastcall FUN_00ad7db0(S_00ad7db0* p, int a) throw(...) { p->o->AppendVSprintf(a); }
 
 // @ 0x00ad8220
 struct S_00ad8220 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void AddRef(); virtual void Release(); };
@@ -94,16 +118,14 @@ extern "C" S_00ae6880** FUN_00ae6880(S_00ae6880** first, S_00ae6880** last, S_00
 }
 
 // @ 0x00aed470
-struct S_00aed470 { char d[0x14]; S_00aed470& operator=(const S_00aed470&); };
-extern "C" S_00aed470* FUN_00aed470(S_00aed470* first, S_00aed470* last, S_00aed470* dest) throw(...) {
+extern "C" SP::cString* FUN_00aed470(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00aed510
-struct S_00aed510 { char d[0x14]; void f(); };
-extern "C" S_00aed510* FUN_00aed510(S_00aed510* first, S_00aed510* last, S_00aed510* dest) throw(...) {
-    for (; first != last; ++first, ++dest) first->f();
+extern "C" SP::cString* FUN_00aed510(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
+    for (; first != last; ++first, ++dest) first->~cString();
     return dest;
 }
 
@@ -208,8 +230,8 @@ S_00b0d0d0** FUN_00b0d0d0(S_00b0d0d0** first, S_00b0d0d0** last, S_00b0d0d0** de
 }
 
 // @ 0x00b21060
-struct S00b21060 { int a; int b; void m(int, const int&); };
-S00b21060* FUN_00b21060(S00b21060* t, int x, int y) { t->b = t->a; t->m(x, y); return t; }
+struct cEAString { int a; int b; void AppendVSprintf(int, const int&); };
+cEAString* FUN_00b21060(cEAString* t, int x, int y) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
 
 // @ 0x00b363b0
 struct P_00b363b0 { int x; };
@@ -231,7 +253,7 @@ void __stdcall FUN_00b6fdf0(node_00b6fdf0** p, size_t n) {
         while (pNode) {
             node_00b6fdf0* pCur = pNode; pNode = pNode->mpNext;
             iface_00b6fdf0* o = pCur->mpObj; if (o) o->rel();
-            EASTL_allocator_deallocate(pCur);
+            operator delete[](pCur);
         }
         p[i] = 0;
     }
@@ -242,21 +264,21 @@ struct node_00b73070 { unsigned int pad[6]; node_00b73070* mpNext; };
 void __stdcall FUN_00b73070(node_00b73070** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_00b73070* pNode = p[i];
-        while (pNode) { node_00b73070* pCur = pNode; pNode = pNode->mpNext; EASTL_allocator_deallocate(pCur); }
+        while (pNode) { node_00b73070* pCur = pNode; pNode = pNode->mpNext; operator delete[](pCur); }
         p[i] = 0;
     }
 }
 
 // @ 0x00b8db30
-struct C_00b8db30_00fe8880 { void FUN_00fe8880(int); };
-extern "C" bool FUN_00b8db30(int a, C_00b8db30_00fe8880* p) throw(...) { p->FUN_00fe8880(a); return true; }
+struct C_00b8db30_00fe8880 { char FUN_00fe8880(void *); };
+extern "C" bool FUN_00b8db30(int a, C_00b8db30_00fe8880* p) throw(...) { p->FUN_00fe8880((void *)a); return true; }
 
 // @ 0x00b8db50
 struct C_00b8db50_00fe8220 { void FUN_00fe8220(int); };
 extern "C" bool FUN_00b8db50(int a, C_00b8db50_00fe8220* p) throw(...) { p->FUN_00fe8220(a); return true; }
 
 // @ 0x00b93d80
-struct S_00b93d80 { char d[0x18]; ~S_00b93d80() { int* p = *(int**)(d + 0x4); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_00b93d80 { char d[0x18]; ~S_00b93d80() { int* p = *(int**)(d + 0x4); if (p && p[-1]) operator delete[](p); } };
 S_00b93d80* FUN_00b93d80(S_00b93d80* first, S_00b93d80* last, S_00b93d80* dest) {
     for (; first != last; ++first, ++dest) first->~S_00b93d80();
     return dest;
@@ -265,7 +287,7 @@ S_00b93d80* FUN_00b93d80(S_00b93d80* first, S_00b93d80* last, S_00b93d80* dest) 
 // @ 0x00b95240
 struct S_00b95240 { char d[0x18]; };
 extern "C" void __stdcall FUN_00b95240(S_00b95240* first, S_00b95240* last) throw(...) {
-    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x4); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x4); if (p && p[-1]) operator delete[](p); }
 }
 
 // @ 0x00b962d0
@@ -302,15 +324,15 @@ struct node_00ba2980 { unsigned int pad[8]; node_00ba2980* mpNext; };
 void __stdcall FUN_00ba2980(node_00ba2980** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_00ba2980* pNode = p[i];
-        while (pNode) { node_00ba2980* pCur = pNode; pNode = pNode->mpNext; EASTL_allocator_deallocate(pCur); }
+        while (pNode) { node_00ba2980* pCur = pNode; pNode = pNode->mpNext; operator delete[](pCur); }
         p[i] = 0;
     }
 }
 
 // @ 0x00bc3270
-struct B00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* m(); };
-struct A00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00bc3270* m(); };
-bool FUN_00bc3270(A00bc3270* a, int x) { EA::IO::IStream* c = a->m()->m(); EA::IO::ReadUint16(c, (uint16_t*)x, 1, 0); return true; }
+struct B00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* AppendVSprintf(); };
+struct A00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00bc3270* AppendVSprintf(); };
+bool FUN_00bc3270(A00bc3270* a, int x) { EA::IO::IStream* c = a->AppendVSprintf()->AppendVSprintf(); EA::IO::ReadUint16(c, (uint16_t*)x, 1, 0); return true; }
 
 // @ 0x00bc4060
 struct S_00bc4060 { char d[0x98]; S_00bc4060& operator=(const S_00bc4060&); };
@@ -327,15 +349,15 @@ extern "C" S_00bc42d0* FUN_00bc42d0(S_00bc42d0* first, S_00bc42d0* last, S_00bc4
 }
 
 // @ 0x00bc4590
-struct S_00bc4590 { char d[0x98]; void f(int); };
+struct S_00bc4590 { char d[0x98]; void destroy(int); };
 extern "C" void FUN_00bc4590(S_00bc4590* first, S_00bc4590* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+    for (; first != last; ++first) first->destroy(arg);
 }
 
 // @ 0x00bc48c0
-struct S_00bc48c0 { char d[0x7b4]; void f(); };
-extern "C" S_00bc48c0* FUN_00bc48c0(S_00bc48c0* first, S_00bc48c0* last, S_00bc48c0* dest) throw(...) {
-    for (; first != last; ++first, ++dest) first->f();
+struct PropRecord { char d[0x7b4]; void destroy(); };
+extern "C" PropRecord* FUN_00bc48c0(PropRecord* first, PropRecord* last, PropRecord* dest) throw(...) {
+    for (; first != last; ++first, ++dest) first->destroy();
     return dest;
 }
 
@@ -351,35 +373,30 @@ extern "C" R00bc56b0* FUN_00bc56b0(R00bc56b0* r, I00bc56b0 first, I00bc56b0 last
 }
 
 // @ 0x00bc6570
-struct S_00bc6570 { char d[0x7b4]; S_00bc6570& operator=(const S_00bc6570&); };
-extern "C" S_00bc6570* FUN_00bc6570(S_00bc6570* first, S_00bc6570* last, S_00bc6570* dest) throw(...) {
+extern "C" Sub* FUN_00bc6570(Sub* first, Sub* last, Sub* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00bc65b0
-struct S_00bc65b0 { char d[0x7b4]; S_00bc65b0& operator=(const S_00bc65b0&); };
-extern "C" S_00bc65b0* FUN_00bc65b0(S_00bc65b0* first, S_00bc65b0* last, S_00bc65b0* dest) throw(...) {
+extern "C" Sub* FUN_00bc65b0(Sub* first, Sub* last, Sub* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00bc6f40
-struct S_00bc6f40 { char d[0x7b4]; void f(int); };
-extern "C" void FUN_00bc6f40(S_00bc6f40* first, S_00bc6f40* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+extern "C" void FUN_00bc6f40(Sub* first, Sub* last, const Sub& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00bc79f0
-struct S_00bc79f0 { char d[0x3c]; S_00bc79f0& operator=(const S_00bc79f0&); };
-S_00bc79f0* FUN_00bc79f0(S_00bc79f0* first, S_00bc79f0* last, S_00bc79f0* dest) {
+Rec_s00bc_74d0* FUN_00bc79f0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00bc7a30
-struct S_00bc7a30 { char d[0x3c]; S_00bc7a30& operator=(const S_00bc7a30&); };
-S_00bc7a30* FUN_00bc7a30(S_00bc7a30* first, S_00bc7a30* last, S_00bc7a30* dest) {
+Rec_s00bc_74d0* FUN_00bc7a30(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -397,17 +414,17 @@ virtual void v8(void*);
 virtual void v9(void*);
 virtual void v10(void*);
 virtual void v11(void*);
- virtual void m(void*); };
-bool FUN_00bca2e0(C_00bca2e0* o, void* a) { o->m(a); return true; }
+ virtual void AppendVSprintf(void*); };
+bool FUN_00bca2e0(C_00bca2e0* o, void* a) { o->AppendVSprintf(a); return true; }
 
 // @ 0x00bd17e0
 struct S_00bd17e0 { char d[0xc64]; };
 void __stdcall FUN_00bd17e0(S_00bd17e0* first, S_00bd17e0* last) {
-    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x4c); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x4c); if (p && p[-1]) operator delete[](p); }
 }
 
 // @ 0x00bda890
-struct S_00bda890 { char d[0x20]; ~S_00bda890() { int* p = *(int**)(d + 0xc); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_00bda890 { char d[0x20]; ~S_00bda890() { int* p = *(int**)(d + 0xc); if (p && p[-1]) operator delete[](p); } };
 extern "C" S_00bda890* FUN_00bda890(S_00bda890* first, S_00bda890* last, S_00bda890* dest) throw(...) {
     for (; first != last; ++first, ++dest) first->~S_00bda890();
     return dest;
@@ -415,7 +432,7 @@ extern "C" S_00bda890* FUN_00bda890(S_00bda890* first, S_00bda890* last, S_00bda
 
 // @ 0x00bdaa40
 struct O00bdaa40 { virtual void v0() throw(); virtual void v1() throw(); virtual void v2() throw(); virtual void v3() throw(); virtual void v4() throw(); virtual void v5() throw(); virtual void v6() throw(); virtual void v7() throw(); virtual void v8() throw(); virtual void v9() throw(); virtual void v10() throw(); virtual void v11() throw(); virtual void v12() throw(); virtual void v13() throw(); virtual void v14() throw(); virtual void v15() throw(); virtual void v16() throw(); virtual void v17() throw(); virtual void v18() throw(); virtual void v19() throw(); virtual void v20() throw(); virtual void v21() throw(); virtual void v22() throw(); virtual void v23() throw(); virtual void v24() throw(); virtual void v25() throw(); virtual void v26() throw(); virtual void v27() throw(); virtual void v28() throw(); virtual void v29() throw(); virtual void v30() throw(); virtual void v31() throw(); virtual void v32() throw(); virtual void v33() throw(); virtual void v34() throw(); virtual void v35() throw(); virtual void v36() throw(); virtual void v37() throw(); virtual void v38() throw(); virtual void v39() throw(); virtual void v40() throw(); virtual void v41() throw(); virtual void v42() throw(); virtual void v43() throw(); virtual void v44() throw(); virtual void v45() throw(); virtual void v46() throw(); virtual void v47() throw(); };
-struct P00bdaa40 { O00bdaa40* m; P00bdaa40(const P00bdaa40& x) throw() : m(x.m) { if (m) m->v47(); } };
+struct P00bdaa40 { O00bdaa40* AppendVSprintf; P00bdaa40(const P00bdaa40& x) throw() : AppendVSprintf(x.AppendVSprintf) { if (AppendVSprintf) AppendVSprintf->v47(); } };
 struct R00bdaa40 { P00bdaa40* p; };
 struct I00bdaa40 { P00bdaa40* p; P00bdaa40& operator*() const { return *p; } I00bdaa40& operator++() { ++p; return *this; }
   bool operator!=(const I00bdaa40& o) const { return p != o.p; } };
@@ -428,7 +445,7 @@ extern "C" R00bdaa40* FUN_00bdaa40(R00bdaa40* r, I00bdaa40 first, I00bdaa40 last
 // @ 0x00bdc770
 struct S_00bdc770 { char d[0x20]; };
 void __stdcall FUN_00bdc770(S_00bdc770* first, S_00bdc770* last) {
-    for (; first < last; ++first) { int* p = *(int**)(first->d + 0xc); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; first < last; ++first) { int* p = *(int**)(first->d + 0xc); if (p && p[-1]) operator delete[](p); }
 }
 
 // @ 0x00befb80
@@ -439,20 +456,20 @@ T_00befb80* FUN_00befb80(T_00befb80* first, T_00befb80* last, T_00befb80* dest) 
 }
 
 // @ 0x00bfc6e0
-struct S_00bfc6e0 { char d[0x28]; void f(); };
+struct S_00bfc6e0 { char d[0x28]; void destroy(); };
 extern "C" S_00bfc6e0* FUN_00bfc6e0(S_00bfc6e0* first, S_00bfc6e0* last, S_00bfc6e0* dest) throw(...) {
-    for (; first != last; ++first, ++dest) first->f();
+    for (; first != last; ++first, ++dest) first->destroy();
     return dest;
 }
 
 // @ 0x00c06120
-struct P_00c06120 { int x; };
-void adj_00c06120(int*, int, int, int, int, P_00c06120);
-extern "C" void FUN_00c06120(int* first, int* last, P_00c06120 pred) throw(...) {
+struct Cmp_c04960 { void* mpCtx; };
+void FUN_00c04960(void**, int, int, int, void*, Cmp_c04960);  // 0x00c04960
+extern "C" void FUN_00c06120(void** first, void** last, Cmp_c04960 pred) throw(...) {
   int bottom = last - first;
   if (2 <= bottom) {
     int hole = ((bottom - 2) >> 1) + 1;
-    do { --hole; adj_00c06120(first, hole, bottom, hole, first[hole], pred); } while (hole != 0);
+    do { --hole; FUN_00c04960(first, hole, bottom, hole, first[hole], pred); } while (hole != 0);
   }
 }
 
@@ -479,16 +496,15 @@ extern "C" E_00c577d0* FUN_00c577d0(E_00c577d0* a, E_00c577d0* b, E_00c577d0* d)
 }
 
 // @ 0x00c6a080
-struct B00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* m(); };
-struct A00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00c6a080* m(); };
-extern "C" bool FUN_00c6a080(A00c6a080* a, int32_t* x) throw(...) { EA::IO::IStream* c = a->m()->m(); EA::IO::ReadInt32(c, x, 2, 0); return true; }
+struct B00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* AppendVSprintf(); };
+struct A00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00c6a080* AppendVSprintf(); };
+extern "C" bool FUN_00c6a080(A00c6a080* a, int32_t* x) throw(...) { EA::IO::IStream* c = a->AppendVSprintf()->AppendVSprintf(); EA::IO::ReadInt32(c, x, 2, 0); return true; }
 
 // @ 0x00c6a0b0
 struct C00c6a0b0 {};
-struct B00c6a0b0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual C00c6a0b0* m(); };
-struct A00c6a0b0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00c6a0b0* m(); };
-void __cdecl FUN_0093aa70(C00c6a0b0*, int, int, int);
-extern "C" bool FUN_00c6a0b0(A00c6a0b0* a, int x) throw(...) { C00c6a0b0* c = a->m()->m(); FUN_0093aa70(c, x, 2, 0); return true; }
+struct B00c6a0b0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual C00c6a0b0* AppendVSprintf(); };
+struct A00c6a0b0 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00c6a0b0* AppendVSprintf(); };
+extern "C" bool FUN_00c6a0b0(A00c6a0b0* a, int x) throw(...) { C00c6a0b0* c = a->AppendVSprintf()->AppendVSprintf(); ((void (__cdecl *)(C00c6a0b0*, int, int, int))&EA::IO::WriteUint32)(c, x, 2, 0); return true; }
 
 // @ 0x00c76740
 struct O_00c76740 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); };
@@ -514,10 +530,10 @@ extern "C" S_00c79b20* FUN_00c79b20(S_00c79b20* first, S_00c79b20* last, S_00c79
 }
 
 // @ 0x00c7aca0
-struct In_00c7aca0 { unsigned pad[42]; void init(const In_00c7aca0&); };
-struct El_00c7aca0 { unsigned a; unsigned pre[1]; In_00c7aca0 b; };
-extern "C" El_00c7aca0* FUN_00c7aca0(El_00c7aca0* f, El_00c7aca0* l, El_00c7aca0* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+struct PPD { unsigned pad[42]; PPD *Assign(PPD const &); };
+struct El_00c7aca0 { unsigned a; unsigned pre[1]; PPD b; };
+extern "C" El_00c7aca0* FUN_00c7aca0(El_00c7aca0* destroy, El_00c7aca0* l, El_00c7aca0* d) throw(...) {
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.Assign(destroy->b); }
     return d;
 }
 
@@ -589,8 +605,7 @@ extern "C" void* FUN_00c87070(C_00c87070* p) throw(...) {
 }
 
 // @ 0x00c88d10
-struct S_00c88d10 { char d[0x3c]; S_00c88d10& operator=(const S_00c88d10&); };
-extern "C" S_00c88d10* FUN_00c88d10(S_00c88d10* first, S_00c88d10* last, S_00c88d10* dest) throw(...) {
+extern "C" Simulator::tEffectInfo* FUN_00c88d10(Simulator::tEffectInfo* first, Simulator::tEffectInfo* last, Simulator::tEffectInfo* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
@@ -629,18 +644,18 @@ extern "C" bool FUN_00cd6630(int, T00cd6630* t) throw(...) {
 }
 
 // @ 0x00ce5a00
-struct In_00ce5a00 { unsigned pad[5]; void init(const In_00ce5a00&); };
-struct El_00ce5a00 { unsigned a; In_00ce5a00 b; };
-extern "C" El_00ce5a00* FUN_00ce5a00(El_00ce5a00* f, El_00ce5a00* l, El_00ce5a00* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+struct PlannerGroupVector { unsigned pad[5]; PlannerGroupVector* FUN_00ce5050(const PlannerGroupVector*); };
+struct El_00ce5a00 { unsigned a; PlannerGroupVector b; };
+extern "C" El_00ce5a00* FUN_00ce5a00(El_00ce5a00* destroy, El_00ce5a00* l, El_00ce5a00* d) throw(...) {
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.FUN_00ce5050(&destroy->b); }
     return d;
 }
 
 // @ 0x00d04f90
 struct In_00d04f90 { unsigned pad[7]; void init(const In_00d04f90&); };
 struct El_00d04f90 { unsigned a; In_00d04f90 b; };
-extern "C" El_00d04f90* FUN_00d04f90(El_00d04f90* f, El_00d04f90* l, El_00d04f90* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+extern "C" El_00d04f90* FUN_00d04f90(El_00d04f90* destroy, El_00d04f90* l, El_00d04f90* d) throw(...) {
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.init(destroy->b); }
     return d;
 }
 
@@ -699,27 +714,26 @@ S_00dba5f0* FUN_00dba5f0(S_00dba5f0* first, S_00dba5f0* last, S_00dba5f0* dest) 
 }
 
 // @ 0x00dc4cc0
-struct S_00dc4cc0 { char d[0x178]; void f(); };
+struct S_00dc4cc0 { char d[0x178]; void destroy(); };
 S_00dc4cc0* FUN_00dc4cc0(S_00dc4cc0* first, S_00dc4cc0* last, S_00dc4cc0* dest) {
-    for (; first != last; ++first, ++dest) first->f();
+    for (; first != last; ++first, ++dest) first->destroy();
     return dest;
 }
 
 // @ 0x00dc6730
 struct O00dc6730 { virtual void v0() throw(); virtual void v1() throw(); virtual void v2() throw(); virtual void v3() throw(); virtual void v4() throw(); virtual void v5() throw(); virtual void v6() throw(); virtual void v7() throw(); virtual void v8() throw(); virtual void v9() throw(); virtual void v10() throw(); virtual void v11() throw(); virtual void v12() throw(); virtual void v13() throw(); virtual void v14() throw(); virtual void v15() throw(); virtual void v16() throw(); virtual void v17() throw(); virtual void v18() throw(); virtual void v19() throw(); virtual void v20() throw(); virtual void v21() throw(); virtual void v22() throw(); virtual void v23() throw(); virtual void v24() throw(); };
-struct P00dc6730 { O00dc6730* m; P00dc6730(const P00dc6730& x) throw() : m(x.m) { if (m) m->v24(); } };
-struct R00dc6730 { P00dc6730* p; };
-struct I00dc6730 { P00dc6730* p; P00dc6730& operator*() const { return *p; } I00dc6730& operator++() { ++p; return *this; }
-  bool operator!=(const I00dc6730& o) const { return p != o.p; } };
-R00dc6730* FUN_00dc6730(R00dc6730* r, I00dc6730 first, I00dc6730 last, P00dc6730* init) {
+struct AgentTag_s00dc8d10 { O00dc6730* AppendVSprintf; AgentTag_s00dc8d10(const AgentTag_s00dc8d10& x) throw() : AppendVSprintf(x.AppendVSprintf) { if (AppendVSprintf) AppendVSprintf->v24(); } };
+struct AgentIter_s00dc8d10 { AgentTag_s00dc8d10* p;  public: AgentTag_s00dc8d10& operator*() const { return *p; } AgentIter_s00dc8d10& operator++() { ++p; return *this; }
+  bool operator!=(const AgentIter_s00dc8d10& o) const { return p != o.p; }
+};
+AgentIter_s00dc8d10* AgentUninitCopy_s00dc8d10(AgentIter_s00dc8d10* r, AgentIter_s00dc8d10 first, AgentIter_s00dc8d10 last, AgentTag_s00dc8d10* init) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) P00dc6730(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) AgentTag_s00dc8d10(*first);
     return r;
 }
 
 // @ 0x00dcec60
-struct S_00dcec60 { char d[0x178]; S_00dcec60& operator=(const S_00dcec60&); };
-S_00dcec60* FUN_00dcec60(S_00dcec60* first, S_00dcec60* last, S_00dcec60* dest) {
+SP::cMovingFormation* FUN_00dcec60(SP::cMovingFormation* first, SP::cMovingFormation* last, SP::cMovingFormation* dest) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -745,24 +759,24 @@ extern "C" R00dfa3c0 FUN_00dfa3c0(I00dfa3c0 first, I00dfa3c0 last, S00dfa3c0* de
 // @ 0x00dfb850
 struct S_00dfb850 { char d[0x34]; };
 void __stdcall FUN_00dfb850(S_00dfb850* first, S_00dfb850* last) {
-    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x1c); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x1c); if (p && p[-1]) operator delete[](p); }
 }
 
 // @ 0x00dfd2c0
-struct S_00dfd2c0 { char d[0x4e0]; S_00dfd2c0& operator=(const S_00dfd2c0&); };
-S_00dfd2c0* FUN_00dfd2c0(S_00dfd2c0* first, S_00dfd2c0* last, S_00dfd2c0* dest) {
+struct V4e0Elem { char d[0x4e0]; V4e0Elem& operator=(const V4e0Elem&); };
+V4e0Elem* V4e0Copy(V4e0Elem* first, V4e0Elem* last, V4e0Elem* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00dfd570
-struct S00dfd570 { char d[0x4e0]; S00dfd570(const S00dfd570&) throw(); };
-struct R00dfd570 { S00dfd570* p; };
-struct I00dfd570 { S00dfd570* p; S00dfd570& operator*() const { return *p; } I00dfd570& operator++() { ++p; return *this; }
+struct HugeCopy_dfd080 { char d[0x4e0]; HugeCopy_dfd080(const HugeCopy_dfd080&) throw(); };
+struct R00dfd570 { HugeCopy_dfd080* p; };
+struct I00dfd570 { HugeCopy_dfd080* p; HugeCopy_dfd080& operator*() const { return *p; } I00dfd570& operator++() { ++p; return *this; }
   bool operator!=(const I00dfd570& o) const { return p != o.p; } };
-R00dfd570* FUN_00dfd570(R00dfd570* r, I00dfd570 first, I00dfd570 last, S00dfd570* init) {
+R00dfd570* FUN_00dfd570(R00dfd570* r, I00dfd570 first, I00dfd570 last, HugeCopy_dfd080* init) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00dfd570(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) HugeCopy_dfd080(*first);
     return r;
 }
 
@@ -790,19 +804,19 @@ extern "C" S_00dff2b0* FUN_00dff2b0(S_00dff2b0* first, S_00dff2b0* last, S_00dff
 // @ 0x00dff2f0
 struct In_00dff2f0 { unsigned pad[2552]; void init(const In_00dff2f0&); };
 struct El_00dff2f0 { unsigned a; unsigned pre[1]; In_00dff2f0 b; };
-extern "C" El_00dff2f0* FUN_00dff2f0(El_00dff2f0* f, El_00dff2f0* l, El_00dff2f0* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+extern "C" El_00dff2f0* FUN_00dff2f0(El_00dff2f0* destroy, El_00dff2f0* l, El_00dff2f0* d) throw(...) {
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.init(destroy->b); }
     return d;
 }
 
 // @ 0x00dff460
-struct S00dff460 { char d[0x534]; S00dff460(const S00dff460&) throw(); };
-struct R00dff460 { S00dff460* p; };
-struct I00dff460 { S00dff460* p; S00dff460& operator*() const { return *p; } I00dff460& operator++() { ++p; return *this; }
-  bool operator!=(const I00dff460& o) const { return p != o.p; } };
-R00dff460* FUN_00dff460(R00dff460* r, I00dff460 first, I00dff460 last, S00dff460* init) {
+struct Tag238_dff330 { char d[0x534]; Tag238_dff330(const Tag238_dff330&) throw(); };
+struct Iter238_dff330 { Tag238_dff330* p;  public: Tag238_dff330& operator*() const { return *p; } Iter238_dff330& operator++() { ++p; return *this; }
+  bool operator!=(const Iter238_dff330& o) const { return p != o.p; }
+};
+Iter238_dff330* UninitCopy534_dff650(Iter238_dff330* r, Iter238_dff330 first, Iter238_dff330 last, Tag238_dff330* init) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00dff460(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) Tag238_dff330(*first);
     return r;
 }
 
@@ -820,8 +834,8 @@ extern "C" R00dff4a0* FUN_00dff4a0(R00dff4a0* r, I00dff4a0 first, I00dff4a0 last
 // @ 0x00e0f010
 struct In_00e0f010 { unsigned pad[4]; void init(const In_00e0f010&); };
 struct El_00e0f010 { unsigned a; In_00e0f010 b; };
-extern "C" El_00e0f010* FUN_00e0f010(El_00e0f010* f, El_00e0f010* l, El_00e0f010* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+extern "C" El_00e0f010* FUN_00e0f010(El_00e0f010* destroy, El_00e0f010* l, El_00e0f010* d) throw(...) {
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.init(destroy->b); }
     return d;
 }
 
@@ -834,44 +848,39 @@ S_00e1e290* FUN_00e1e290(S_00e1e290* first, S_00e1e290* last, S_00e1e290* dest) 
 }
 
 // @ 0x00e1f330
-struct E00e1f330 { char p[12]; };
-struct P00e1f330 { int v; };
-void cb00e1f330(E00e1f330*, E00e1f330*, P00e1f330);
-void FUN_00e1f330(E00e1f330* first, E00e1f330* last, P00e1f330 pred) {
+struct HeapElem { char p[12]; };
+struct HeapKeyLess { int v; };
+void cb00e1f330(HeapElem*, HeapElem*, HeapKeyLess);
+void FUN_00e1f330(HeapElem* first, HeapElem* last, HeapKeyLess pred) {
   for (; last - first > 1; --last) cb00e1f330(first, last, pred);
 }
 
 // @ 0x00e26de0
-struct T_00e26de0 { char d[4]; };
-void FUN_00e26410(T_00e26de0*, T_00e26de0*, int, int);
-extern "C" void FUN_00bbe970(T_00e26de0*, T_00e26de0*, int) throw(...);
-void FUN_00b90a40(T_00e26de0*, T_00e26de0*, int);
-extern "C" void FUN_00e26de0(T_00e26de0* first, T_00e26de0* last, int cmp) throw(...) {
+extern "C" void FUN_00e26de0(mig_s00b90480::ISPtr* first, mig_s00b90480::ISPtr* last,
+                             char (*cmp)(mig_s00b90480::ISRefObj*, mig_s00b90480::ISRefObj*)) throw(...) {
     if (first != last) {
         int lg = L2(last - first);
-        FUN_00e26410(first, last, lg * 2 - 2, cmp);
+        FUN_00e26410(first, last, lg * 2 - 2, (int)cmp);
         if (last - first > 28) {
-            FUN_00bbe970(first, first + 28, cmp);
-            FUN_00b90a40(first + 28, last, cmp);
-        } else FUN_00bbe970(first, last, cmp);
+            FUN_00bbe970((RefObj**)first, (RefObj**)(first + 28), (bool (*)(RefObj*, RefObj*))cmp);
+            mig_s00b90480::MergeSort(first + 28, last, cmp);
+        } else FUN_00bbe970((RefObj**)first, (RefObj**)last, (bool (*)(RefObj*, RefObj*))cmp);
     }
 }
 
 // @ 0x00e2a6f0
-struct S_00e2a6f0 { char d[0x14]; S_00e2a6f0& operator=(const S_00e2a6f0&); };
-extern "C" S_00e2a6f0* FUN_00e2a6f0(S_00e2a6f0* first, S_00e2a6f0* last, S_00e2a6f0* dest) throw(...) {
+extern "C" SP::cString* FUN_00e2a6f0(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00e2aaa0
-struct S_00e2aaa0 { char d[0x14]; void f(int); };
-extern "C" void FUN_00e2aaa0(S_00e2aaa0* first, S_00e2aaa0* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+extern "C" void FUN_00e2aaa0(SP::cString* first, SP::cString* last, const SP::cString& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00e2aad0
-struct S00e2aad0 { char d[0x14]; S00e2aad0(const S00e2aad0&) throw(); };
+struct S00e2aad0 : SP::cString { S00e2aad0(const S00e2aad0& o) throw() : SP::cString(o) {} };
 struct R00e2aad0 { S00e2aad0* p; };
 struct I00e2aad0 { S00e2aad0* p; S00e2aad0& operator*() const { return *p; } I00e2aad0& operator++() { ++p; return *this; }
   bool operator!=(const I00e2aad0& o) const { return p != o.p; } };
@@ -886,19 +895,19 @@ struct I_00e82750 { virtual void v0(); virtual void v1(); virtual void v2(); vir
 void FUN_00e82750(I_00e82750* p) { p->v31(); }
 
 // @ 0x00eaf310
-struct S00eaf310 { char d[0x6c]; S00eaf310(const S00eaf310&) throw(); };
-struct R00eaf310 { S00eaf310* p; };
-struct I00eaf310 { S00eaf310* p; S00eaf310& operator*() const { return *p; } I00eaf310& operator++() { ++p; return *this; }
+struct ResMusic { char d[0x6c]; ResMusic(const ResMusic&) throw(); };
+struct R00eaf310 { ResMusic* p; };
+struct I00eaf310 { ResMusic* p; ResMusic& operator*() const { return *p; } I00eaf310& operator++() { ++p; return *this; }
   bool operator!=(const I00eaf310& o) const { return p != o.p; } };
-extern "C" R00eaf310* FUN_00eaf310(R00eaf310* r, I00eaf310 first, I00eaf310 last, S00eaf310* init) throw(...) {
+extern "C" R00eaf310* FUN_00eaf310(R00eaf310* r, I00eaf310 first, I00eaf310 last, ResMusic* init) throw(...) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00eaf310(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) ResMusic(*first);
     return r;
 }
 
 // @ 0x00eb96a0
-struct S00eb96a0 { int a; int b; void m(int, const int&); };
-S00eb96a0* FUN_00eb96a0(S00eb96a0* t, int x, int y) { t->b = t->a; t->m(x, y); return t; }
+struct FixedWStr { int a; int b; void AppendVSprintf(int, const int&); };
+FixedWStr* FUN_00eb96a0(FixedWStr* t, int x, int y) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
 
 // @ 0x00f120e0
 struct T_00f120e0 { virtual ~T_00f120e0(); char pad[108]; };
@@ -908,27 +917,24 @@ extern "C" T_00f120e0* FUN_00f120e0(T_00f120e0* first, T_00f120e0* last, T_00f12
 }
 
 // @ 0x00f14120
-struct S00f14120 { int a; int b; void m(int, const int&); };
-extern "C" S00f14120* FUN_00f14120(S00f14120* t, int x, int y) throw(...) { t->b = t->a; t->m(x, y); return t; }
+struct S00f14120 { int a; int b; void AppendVSprintf(int, const int&); };
+extern "C" S00f14120* FUN_00f14120(S00f14120* t, int x, int y) throw(...) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
 
 // @ 0x00f14900
-struct S_00f14900 { char d[0x70]; S_00f14900& operator=(const S_00f14900&); };
-extern "C" S_00f14900* FUN_00f14900(S_00f14900* first, S_00f14900* last, S_00f14900* dest) throw(...) {
+extern "C" Rec70* FUN_00f14900(Rec70* first, Rec70* last, Rec70* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00f14940
-struct S_00f14940 { char d[0x70]; S_00f14940& operator=(const S_00f14940&); };
-extern "C" S_00f14940* FUN_00f14940(S_00f14940* first, S_00f14940* last, S_00f14940* dest) throw(...) {
+extern "C" Rec70* FUN_00f14940(Rec70* first, Rec70* last, Rec70* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00f16300
-struct S_00f16300 { char d[0x70]; void f(int); };
-extern "C" void FUN_00f16300(S_00f16300* first, S_00f16300* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+extern "C" void FUN_00f16300(Rec70* first, Rec70* last, const Rec70& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00f26770
@@ -962,15 +968,13 @@ struct C_00f293f0_00f28c50 { void FUN_00f28c50(int); };
 extern "C" bool FUN_00f293f0(int a, C_00f293f0_00f28c50* p) throw(...) { p->FUN_00f28c50(a); return true; }
 
 // @ 0x00f339d0
-struct S_00f339d0 { char d[0x38]; S_00f339d0& operator=(const S_00f339d0&); };
-S_00f339d0* FUN_00f339d0(S_00f339d0* first, S_00f339d0* last, S_00f339d0* dest) {
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00f33a80
-struct S_00f33a80 { char d[0x38]; S_00f33a80& operator=(const S_00f33a80&); };
-extern "C" S_00f33a80* FUN_00f33a80(S_00f33a80* first, S_00f33a80* last, S_00f33a80* dest) throw(...) {
+extern "C" cSPTransform* FUN_00f33a80(cSPTransform* first, cSPTransform* last, cSPTransform* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -983,7 +987,7 @@ extern "C" void FUN_00fe8d80(S_00fe8d80* first, S_00fe8d80* last, const S_00fe8d
 
 // @ 0x01022c60
 struct O01022c60 { virtual void v0() throw(); virtual void v1() throw(); };
-struct P01022c60 { O01022c60* m; P01022c60(const P01022c60& x) throw() : m(x.m) { if (m) m->v1(); } };
+struct P01022c60 { O01022c60* AppendVSprintf; P01022c60(const P01022c60& x) throw() : AppendVSprintf(x.AppendVSprintf) { if (AppendVSprintf) AppendVSprintf->v1(); } };
 struct R01022c60 { P01022c60* p; };
 struct I01022c60 { P01022c60* p; P01022c60& operator*() const { return *p; } I01022c60& operator++() { ++p; return *this; }
   bool operator!=(const I01022c60& o) const { return p != o.p; } };
@@ -1005,16 +1009,14 @@ extern "C" R0104f100* FUN_0104f100(R0104f100* r, I0104f100 first, I0104f100 last
 }
 
 // @ 0x0104f1b0
-struct S_0104f1b0 { char d[0x14]; S_0104f1b0& operator=(const S_0104f1b0&); };
-extern "C" S_0104f1b0* FUN_0104f1b0(S_0104f1b0* first, S_0104f1b0* last, S_0104f1b0* dest) throw(...) {
+extern "C" KeyVec* FUN_0104f1b0(KeyVec* first, KeyVec* last, KeyVec* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x0104f900
-struct S_0104f900 { char d[0x14]; void f(int); };
-extern "C" void FUN_0104f900(S_0104f900* first, S_0104f900* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+extern "C" void FUN_0104f900(KeyVec* first, KeyVec* last, const KeyVec& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x01068400
@@ -1022,7 +1024,7 @@ struct node_01068400 { unsigned int pad[5]; node_01068400* mpNext; };
 void __stdcall FUN_01068400(node_01068400** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_01068400* pNode = p[i];
-        while (pNode) { node_01068400* pCur = pNode; pNode = pNode->mpNext; EASTL_allocator_deallocate(pCur); }
+        while (pNode) { node_01068400* pCur = pNode; pNode = pNode->mpNext; operator delete[](pCur); }
         p[i] = 0;
     }
 }
@@ -1036,16 +1038,14 @@ extern "C" E_01068690* FUN_01068690(E_01068690* a, E_01068690* b, E_01068690* d)
 }
 
 // @ 0x010686d0
-struct S_010686d0 { char d[0x28]; S_010686d0& operator=(const S_010686d0&); };
-extern "C" S_010686d0* FUN_010686d0(S_010686d0* first, S_010686d0* last, S_010686d0* dest) throw(...) {
+extern "C" Blk28* FUN_010686d0(Blk28* first, Blk28* last, Blk28* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x0106cc40
-struct S_0106cc40 { char d[0x28]; void f(int); };
-extern "C" void FUN_0106cc40(S_0106cc40* first, S_0106cc40* last, int arg) throw(...) {
-    for (; first != last; ++first) first->f(arg);
+extern "C" void FUN_0106cc40(Blk28* first, Blk28* last, const Blk28& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x010779a0
@@ -1057,5 +1057,5 @@ extern "C" E_010779a0* FUN_010779a0(E_010779a0* a, E_010779a0* b, E_010779a0* d)
 }
 
 // @ 0x010799d0
-struct S010799d0 { int a; int b; void m(int, const int&); };
-extern "C" S010799d0* FUN_010799d0(S010799d0* t, int x, int y) throw(...) { t->b = t->a; t->m(x, y); return t; }
+struct S010799d0 { int a; int b; void AppendVSprintf(int, const int&); };
+extern "C" S010799d0* FUN_010799d0(S010799d0* t, int x, int y) throw(...) { t->b = t->a; t->AppendVSprintf(x, y); return t; }

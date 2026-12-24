@@ -23,8 +23,8 @@ namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); 
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)());
-extern void FUN_013c9dd0(void);   // reverse-release callback for the first layer table
-extern void FUN_013c9e00(void);   // reverse-release callback for the second layer table
+extern void f_013c9dd0(void);   // reverse-release callback for the first layer table
+extern void f_013c9e00(void);   // reverse-release callback for the second layer table
 
 // posse state used by the ring/offset initializers
 float g_posseBase = 3.1415927f;         // 0x15b625c
@@ -149,7 +149,7 @@ void init_16d6d30()
     g16d6d30[13].mpLayer = 0;
     g16d6d30[14].mpLayer = 0;
     g16d6d30[15].mpLayer = 0;
-    atexit(&FUN_013c9dd0);
+    atexit(&f_013c9dd0);
 }
 
 // The second sixteen owning terrain-layer slots (terrain layer table 2), shared with SPTerrainStateMgr.
@@ -177,7 +177,7 @@ void init_16d6d70()
     g16d6d70[13].mpLayer = 0;
     g16d6d70[14].mpLayer = 0;
     g16d6d70[15].mpLayer = 0;
-    atexit(&FUN_013c9e00);
+    atexit(&f_013c9e00);
 }
 
 // @ 0x013921c0

@@ -58,4 +58,5 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?f7150d0@@YAXPAH0URecordCmp@@@Z  007150d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$quick_sort_impl@HURecordCmp@@@eastl@@YAXPAH0HURecordCmp@@@Z  00716080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addColors@MeshBuilder@@QAEXHPBV?$Vector4Template@M$0A@@fpu@math@rw@@H@Z  007169a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?FUN_00717bd0@@YAXPAH0@Z  00717bd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f715900@@YAXPAH00URecordCmp@@@Z  00715900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

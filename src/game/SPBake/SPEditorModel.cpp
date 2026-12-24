@@ -18,6 +18,7 @@
 #include "cSPVector3.h"
 #include "SP/Accessor.h"
 #include "SP/EastlStandIns.h"
+#include "eastl/string.h"
 using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
 
@@ -49,8 +50,9 @@ struct sp_vector_allocator_s0045_3250 {
     void deallocate(void* p, uint32_t) { if (((int*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 }
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }  // 0x00425990, SPGonzago/_at_00420000.cpp
 namespace eastl {
-struct BlockVectorBase { BlockRef* mpBegin; BlockRef* mpEnd; BlockRef* mpCapacity; sp_vector_allocator_s0045_3250 mAllocator; ~BlockVectorBase(); };  // 0x425990
+struct BlockVectorBase { BlockRef* mpBegin; BlockRef* mpEnd; BlockRef* mpCapacity; sp_vector_allocator_s0045_3250 mAllocator; ~BlockVectorBase() { ((mig_s00425240::ObjectVector*)this)->Free(); } };  // 0x425990
 }
 namespace eastl {
 struct BlockVector : BlockVectorBase {
@@ -152,8 +154,7 @@ struct wstring {
     wchar_t* end() { return mpEnd; }
     const wchar_t* c_str() const { return mpBegin; }
     static uint32_t CharStrlen(const wchar_t* p) { const wchar_t* pCurrent = p; while (*pCurrent) ++pCurrent; return (uint32_t)(pCurrent - p); }
-    wstring& assign(const wchar_t* first, const wchar_t* last);   // 0x423650
-    wstring& assign(const wchar_t* p) { return assign(p, p + CharStrlen(p)); }
+    wstring& assign(const wchar_t* p) { return *(wstring*)&((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(p, p + CharStrlen(p)); }   // 0x423650
 };
 template<class I, class T> inline void replace(I first, I last, const T& old_value, const T& new_value)
 {

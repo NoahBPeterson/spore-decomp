@@ -1,6 +1,3 @@
 # va  diff-bytes  reason
-00e87040  110  treeRemove: complete - center/radius write, parent-containment early-out, pending-child splice and pool free-list push; 187 vs 185 B, x87 sqrt association and register allocation differ; equiv PASS (383 valid inputs, 70.6% coverage)
-00e87100  95  collectSphereRec: complete - ray/sphere leaf test, child recursion over mChildA/mChildB and count cap; 242 vs 241 B, register allocation; equiv PASS (367 valid inputs, 100.0% coverage)
-00e87260  186  collectSphereBFS: complete - BFS stack query over the pending tree, out/out2 leaf stores and max cap; 246 vs 251 B, our code hoists the query centre into xmm4/xmm5/xmm6 where the original reloads it from memory each iteration; equiv FAIL (xmm6 clobbered, the original leaves it untouched)
 00e87360  404  collectCylinder: complete - midpoint, collectSphereBFS query, cylinder distance test and swap compaction; 506 vs 500 B, SSE/x87 scheduling and register allocation; equiv PASS (285 valid inputs, 100.0% coverage)
 00e87600  1182  UpdateCloudTendril: complete - every path, helper and virtual call of the original reproduced; 1068 vs 1391 B, heavily inlined; equiv FAIL (execution - our code calls FUN_00fc7e50 which the harness cannot map, coverage 4.2%)

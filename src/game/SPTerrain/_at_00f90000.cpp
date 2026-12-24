@@ -9,18 +9,41 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
+#include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+#include "cSPTransform.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0
+extern float const g_f1470f1c;   // 0x01470f1c   2.0f
+extern float* g_16f6e40;    // 0x016f6e40
+extern float* g_016f6e74;   // 0x016f6e74
+extern float* g_016f6e7c;   // 0x016f6e7c
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; class cTerrainSphere; }   // 0x015fd918
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct P;
+struct RefVecObj { void FUN_004b5440(); void push_back(P const&); };
+struct cDistributeWorldExt_00a92d90 { void* CreateInternalEffect(unsigned int, unsigned int, void const*); };
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char kMapDescriptionVtable[];
+extern "C" char vtbl_GmeIComponent[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+void DrawTerrainGrid(int);
+void DrawTerrainOverlay(int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PairSink {
+struct HeightMap {
     char pad0[0x50];
     uint32_t mValue0;    // +0x50
     uint32_t mValue1;    // +0x54
-    void Set(const uint32_t* p);   // 0x00f92520
+    void SetRange(const uint32_t* p);   // 0x00f92520
 };
 // ---- items of slice s00f918d0 end
 
 // @ 0x00f92520
-void PairSink::Set(const uint32_t* p)
+void HeightMap::SetRange(const uint32_t* p)
 {
     mValue0 = p[0];
     mValue1 = p[1];
@@ -42,7 +65,6 @@ bool __stdcall TerrainMapSetCheck(void* p)
 // ---- items of slice s00f94660 begin ----
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f1fdc[];
-extern "C" char g_1453948[];
 
 typedef unsigned short wchar16;
 typedef unsigned int   uintptr_t;
@@ -72,34 +94,23 @@ extern "C" void* FUN_006b1f90(uint32_t);
 extern "C" void* FUN_0041e050(void*, const wchar16*, ...);
 extern "C" void* FUN_00926020(int, int, int, int, int, int);
 extern "C" void* FUN_008d9f80(void*, int, int);
-extern "C" void  FUN_00f47380(void*);
-extern "C" void* FUN_00f473a0(uint32_t, const char*, int, int, int, int);
 extern "C" void  FUN_00931fd0(const wchar16*);
 extern "C" int   FUN_00931ff0(const wchar16*, const wchar16*, int);
 extern "C" void* FUN_004c0410(void*, int);
-extern "C" void  FUN_0093a780(void*, void*, int, int);
-extern "C" void  FUN_0093aa70(void*, const void*, int, int);
 extern "C" void* __fastcall FUN_0083c800(void*);
 extern "C" void* FUN_00838320(void*, int);
 extern "C" int   FUN_008380b0(void*, const char*);
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int);
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);
 extern "C" int   FUN_0013cc50c(const wchar16*, const wchar16*);
-extern "C" void* FUN_0067de30();
-struct PropListMC {
-    int GetModificationCount();                        // 0x006237a0
-};
 extern "C" int   FUN_006a0ae0(void*, int, void*, void*);
 extern "C" void  FUN_006a0c30(void*, int, void*, void*);
-extern "C" void  FUN_006a08b0(void*, int, void*, void*);
 extern "C" void  FUN_006a0840(void*, int, void*, void*);
-extern "C" void* __fastcall FUN_00537dc0(void*, int, const void*);
-struct EraseVec {
+struct PtrVec {
     void* mpBegin;
     void* mpEnd;
-    void* erase(void* first, void* last);              // 0x00533500  eastl vector free range
+    EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last);   // 0x00533500
 };
-extern "C" void  FUN_004b5440(void*);
 struct Mat3Assign {
     void* Assign(const void* src);                     // 0x0041cb40  Matrix3::Assign
 };
@@ -112,23 +123,23 @@ extern void*    gTerrainScriptName;             // 0x015b0fec  PTR_s_terrainScri
 extern "C" void FUN_00f94c50(void* stream, void* p2, char* desc)
 {
     uint32_t v;
-    FUN_0093a780(stream, &v, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)&v, 1, 0);
     *(uint32_t*)(desc + 8) = v & 0xf;
-    FUN_0093a780(stream, desc + 0x10, 1, 0);
-    FUN_0093a780(stream, desc + 0x14, 1, 0);
-    FUN_0093a780(stream, desc + 0xc, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)(desc + 0x10), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)(desc + 0x14), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)(desc + 0xc), 1, 0);
     (void)p2;
 }
 
 // @ 0x00f94cb0
 extern "C" void* FUN_00f94cb0(void* stream, void* p2)
 {
-    char* d = (char*)FUN_00f473a0(0x18, (const char*)g_13f1fdc, 0, 0, 0, 0);
+    char* d = (char*)operator new[](0x18, (const char*)g_13f1fdc, 0, 0, 0, 0);
     char* r = 0;
     if (d) {
         void* volatile* p = (void* volatile*)d;
         p[1] = 0;
-        p[0] = (void*)g_1453948;   // vtbl_Swarm::MapDescription
+        p[0] = (void*)kMapDescriptionVtable;   // vtbl_Swarm::MapDescription
         p[2] = 0;
         p[3] = 0;
         p[4] = 0;
@@ -144,13 +155,13 @@ extern "C" void FUN_00f94d60(void* stream, char* desc)
 {
     uint32_t v;
     v = *(uint32_t*)(desc + 8);
-    FUN_0093aa70(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &v, 1, 0);
     v = *(uint32_t*)(desc + 0x10);
-    FUN_0093aa70(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &v, 1, 0);
     v = *(uint32_t*)(desc + 0x14);
-    FUN_0093aa70(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &v, 1, 0);
     v = *(uint32_t*)(desc + 0xc);
-    FUN_0093aa70(stream, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &v, 1, 0);
 }
 
 // @ 0x00f94f50
@@ -177,7 +188,7 @@ extern "C" int __fastcall FUN_00f94f80(int self, int)
 }
 
 // @ 0x00f94fa0
-extern "C" void __fastcall FUN_00f94fa0(int* self)
+extern "C" __declspec(noinline) void __fastcall FUN_00f94fa0(int* self)
 {
     int model = self[0x2f];
     int* vecHead = self + 0x31;
@@ -191,7 +202,7 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
 
     int mc = 0;
     if (*(int*)(model + 0x30))
-        mc = ((PropListMC*)*(void**)(model + 0x30))->GetModificationCount();
+        mc = ((SP::cPropertyList*)*(void**)(model + 0x30))->GetModificationCount();
     self[0x30] = *(int*)(model + 0x34) + mc;
 
     int off = self[0x38] * 0x18;
@@ -204,7 +215,7 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
     if (local != (int*)*vecHead)
         self[0x33] = 0;
 
-    FUN_006a08b0((void*)self[0x2f], table[2], &local, self + 0x34);
+    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[2], (int *)&local, (float **)(self + 0x34));
     if (local != (int*)*vecHead)
         self[0x34] = 0;
 
@@ -212,12 +223,12 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
     if (local != (int*)*vecHead)
         self[0x35] = 0;
 
-    FUN_006a08b0((void*)self[0x2f], table[4], &local, self + 0x36);
+    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[4], (int *)&local, (float **)(self + 0x36));
     if (local != (int*)*vecHead)
         self[0x36] = 0;
 
     if (self[0x38] == 0) {
-        FUN_006a08b0((void*)self[0x2f], table[5], &local, self + 0x37);
+        SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[5], (int *)&local, (float **)(self + 0x37));
         if (local != (int*)*vecHead)
             self[0x37] = 0;
     }
@@ -248,7 +259,7 @@ extern "C" void __fastcall FUN_00f95150(char* self, int, int a2, int a3, int a4)
     *(int*)(self + 0x10) = a2;
     *(int*)(self + 0x14) = a4;
 
-    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)FUN_0067de30();
+    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)SP::PropertyManager();
     RefObj_s00f95150** slot = (RefObj_s00f95150**)(self + 0xbc);
     RefObj_s00f95150* old = *slot;
     if (old) {
@@ -262,7 +273,9 @@ extern "C" void __fastcall FUN_00f95150(char* self, int, int a2, int a3, int a4)
 // @ 0x00f951e0
 struct XfOps_s00f951e0 {
     char mData[0x38];
-    XfOps_s00f951e0* Assign(const void* src);      // 0x00537dc0 cSPTransformOps::Assign
+    __forceinline void Assign(const void* src) {   // 0x00537dc0
+        *(cSPTransform*)this = *(const cSPTransform*)src;
+    }
 };
 struct Listener_s00f951e0 {
     virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c(); virtual void f10();
@@ -275,9 +288,9 @@ struct XfPair_s00f951e0 {
     XfOps_s00f951e0 mB;                            // +0x64
     char pad9c[0xa4 - 0x9c];
     Listener_s00f951e0* mpListener;                // +0xa4
-    void Set(const void* a, const void* b);
+    void SetRange(const void* a, const void* b);
 };
-void XfPair_s00f951e0::Set(const void* a, const void* b)
+void XfPair_s00f951e0::SetRange(const void* a, const void* b)
 {
     mA.Assign(a);
     mB.Assign(b);
@@ -295,7 +308,7 @@ extern "C" bool __fastcall FUN_00f95230(char* self, int, int code, int* desc, in
     *(uint32_t*)(self + 0xc4) = 0;
     *(int*)(self + 0xe0) = desc[2];
 
-    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)FUN_0067de30();
+    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)SP::PropertyManager();
     RefObj_s00f95150** slot = (RefObj_s00f95150**)(self + 0xbc);
     RefObj_s00f95150* old = *slot;
     if (old) {
@@ -365,7 +378,7 @@ struct ComponentResourceVector {
     ComponentRefObject** mpEnd;
     ComponentRefObject** mpCapacity;
     uint32_t mAllocator[2];
-    void Destroy(); // 0x004b5440
+    __forceinline void Destroy() { ((RefVecObj*)this)->FUN_004b5440(); } // 0x004b5440
 };
 struct TerrainScriptComponentView {
     void* mComponentVTable;
@@ -377,8 +390,6 @@ struct TerrainScriptComponentView {
 };
 extern void* gComponentVTable_f95430[]; // 0x01490308
 extern void* gComponentReferenceVTable_f95430[]; // 0x01490304
-extern void* gComponentBaseVTable_f95430[]; // 0x013f21d4
-extern void* gComponentReferenceBaseVTable_f95430[]; // 0x013ef094
 
 extern "C" void* __fastcall FUN_00f95430(TerrainScriptComponentView* self, int, uint8_t freeFlag)
 {
@@ -390,10 +401,10 @@ extern "C" void* __fastcall FUN_00f95430(TerrainScriptComponentView* self, int, 
     self->mResources.Destroy();
     if (self->mTransformTarget)
         self->mTransformTarget->Release();
-    self->mComponentVTable = gComponentBaseVTable_f95430;
-    self->mReferenceVTable = gComponentReferenceBaseVTable_f95430;
+    self->mComponentVTable = ((void**)vtbl_GmeIComponent);
+    self->mReferenceVTable = ((void**)kRefCountBaseVtbl);
     if (freeFlag & 1)
-        FUN_00f47380(self);
+        operator delete[](self);
     return self;
 }
 
@@ -412,7 +423,7 @@ struct UdVec
     UdListener** mpEnd;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
-    void clear() { ((EraseVec*)this)->erase(mpBegin, mpEnd); }
+    void clear() { ((PtrVec*)this)->erase((EA::Swarm::cIVisualEffect**)mpBegin, (EA::Swarm::cIVisualEffect**)mpEnd); }
     UdListener*& operator[](unsigned int i) { return mpBegin[i]; }
 };
 struct UdOwner
@@ -472,13 +483,15 @@ struct Vec_s00f95540 {
     Ptr_s00f95540* mpEnd;
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     Ptr_s00f95540& operator[](unsigned i) { return mpBegin[i]; }
-    Ptr_s00f95540* erase(Ptr_s00f95540* first, Ptr_s00f95540* last);   // 0x00533500
+    void erase(Ptr_s00f95540* first, Ptr_s00f95540* last) {            // 0x00533500
+        ((PtrVec*)this)->erase((EA::Swarm::cIVisualEffect**)first, (EA::Swarm::cIVisualEffect**)last);
+    }
 };
 struct Owner_s00f95540 {
     char pad00[0xa8];
     Vec_s00f95540 mItems;           // +0xa8
 };
-extern "C" void __fastcall FUN_00f95540(Owner_s00f95540* self, int)
+extern "C" __declspec(noinline) void __fastcall FUN_00f95540(Owner_s00f95540* self)
 {
     unsigned w = 0;
     for (unsigned i = 0; i < self->mItems.size(); ++i) {
@@ -499,19 +512,14 @@ extern "C" char g_14903a0[];
 
 namespace SP {
 
-float fabs_f(float);
 
 unsigned __fastcall Sub_6237a0(void* self);   // 0x006237a0 (this in ecx)
-void  __fastcall Sub_a7f430(void* self, int edx, void* a);   // 0x00a7f430
-void  __fastcall Sub_936090(void* self, int edx, unsigned seed);   // 0x00936090
-void* __fastcall Sub_a70ec0(void* world, int edx, unsigned id, int zero, void* arg);   // 0x00a70ec0
+float fabs_f(float);
 void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950
-struct cTerrainEditorObj { void SetDepth(float v); };   // 0x00f67540
-cTerrainEditorObj* __cdecl Sub_f48a70();         // 0x00f48a70
-extern char g_16778dc[];                      // 0x016778dc  random generator
-int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
+} struct cTerrainEditorObj { void SetDepth(float v); }; namespace SP { using ::cTerrainEditorObj;   // 0x00f67540
+void* TerrainEditor();                              // 0x00f48a70
+cTerrainSphere* ActiveTerrainSphere();        // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
-int*  Sub_67dd70();                           // 0x0067dd70
 int*  Sub_67dda0();                           // 0x0067dda0
 int*  Sub_67ddd0();                           // 0x0067ddd0
 int   Sub_6f24a0(void* a, int b);             // 0x006f24a0
@@ -529,18 +537,12 @@ extern int   g_16f71ac;      // 0x016f71ac
 extern int   g_16f71b8;      // 0x016f71b8
 extern int   g_16f71bc;      // 0x016f71bc
 extern int   g_16f71c0;      // 0x016f71c0
-extern int   g_16f6e74;      // 0x016f6e74
-extern int   g_16f6e7c;      // 0x016f6e7c
+extern int   g_16f85ac;      // 0x016f85ac
 extern int   g_16f6e9c;      // 0x016f6e9c
 extern int   g_16f6ed8;      // 0x016f6ed8
 extern int   g_16f6edc;      // 0x016f6edc
 extern int   g_16f6ee8;      // 0x016f6ee8
 extern int   g_16f6eec;      // 0x016f6eec
-extern int*  g_16f89d0;      // 0x016f89d0
-extern int   g_16f85ac;      // 0x016f85ac
-extern int   g_16f6e40;      // 0x016f6e40
-extern int   g_16f6e40;      // 0x016f6e40
-extern char  g_15fd918;      // 0x015fd918
 extern int   g_16c9f50;      // 0x016c9f50
 extern int*  g_15b117c;      // 0x015b117c
 extern const uint32_t g_15b1070[]; // 0x015b1070
@@ -550,7 +552,6 @@ extern const float K_0f;     // 0x013eecd4   0.0f
 extern const float K_n1_4;   // 0x013f4fd0  -1.0f (hi bit source)
 extern const float K_1f;     // 0x01485720   1.0f
 extern const float K_half;   // 0x01471064   0.5f
-extern const float K_2f;     // 0x01470f1c   2.0f
 extern const float K_140;    // 0x0140f334
 
 }  // namespace SP
@@ -631,11 +632,10 @@ struct IEffectHandle {
     virtual void SetParams(int n, const void* p, int one);   // +0x44
 };
 
-struct cPropertyListStub { unsigned GetModificationCount() const; };   // 0x006237a0
 
 struct cScriptSource {
     char pad00[0x30];
-    cPropertyListStub* mList;                       // +0x30
+    SP::cPropertyList* mList;                       // +0x30
     int   mStamp;                                   // +0x34
 };
 
@@ -648,8 +648,8 @@ struct cTerrainScriptEffect {
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void Finish(int v);                     // +0x0c
     void ApplyEffect(float dt, void* a, void* b);   // 0x00f955f0
-    void FUN_00f95540();                            // 0x00f95540
-    void FUN_00f94fa0();                            // 0x00f94fa0
+    void FUN_00f95540() { ::FUN_00f95540((Owner_s00f95540*)this); }   // 0x00f95540
+    void FUN_00f94fa0() { ::FUN_00f94fa0((int*)this); }               // 0x00f94fa0
 };
 
 // the 11 cTerrainOverlay instances RegisterTerrainOverlays() initialises (one name per base address)
@@ -664,8 +664,6 @@ extern char g_17005c0[];   // 0x017005c0
 extern char g_1700620[];   // 0x01700620
 extern char g_1700640[];   // 0x01700640
 extern char g_1700660[];   // 0x01700660
-extern "C" void OverlayDtor_233();
-extern "C" void OverlayDtor_235();
 extern "C" void OverlayDtor_23d();
 extern "C" void OverlayDtor_24c();
 extern "C" void OverlayDtor_24d();
@@ -717,7 +715,7 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
                         detach = (a0 == 0);
                     }
                     if (detach) {
-                        Sub_a7f430(s + 0xa8, 0, ref);
+                        ((RefVecObj*)(s + 0xa8))->push_back(*(P const*)ref);
                         FUN_00f95540();
                     }
                     if (*ref) {
@@ -738,9 +736,9 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
         int idx = *(int*)(s + 0x20);
         unsigned* seeds = *(unsigned**)(s + 0xd4);
         if (seeds)
-            Sub_936090(g_16778dc, 0, seeds[idx]);
+            sRandom.SetSeed(seeds[idx]);
         unsigned* elems = *(unsigned**)(s + 0xc8);
-        void* eff = Sub_a70ec0(*(void**)(s + 0x10), 0, elems[idx * 3], 0, *(void**)(s + 0x14));
+        void* eff = ((cDistributeWorldExt_00a92d90*)*(void**)(s + 0x10))->CreateInternalEffect(elems[idx * 3], 0, *(void**)(s + 0x14));
         Sub_b5f950(ref, 0, eff);
         if (*ref) {
             char* xforms = *(char**)(s + 0xcc);
@@ -755,7 +753,7 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
                 (*ref)->SetParams(4, params + idx, 1);
             float* depth = *(float**)(s + 0xdc);
             if (depth)
-                Sub_f48a70()->SetDepth(depth[idx]);
+                ((cTerrainEditorObj*)TerrainEditor())->SetDepth(depth[idx]);
             (*ref)->SetA(*(int*)(s + 0x9c));
             (*ref)->SetFlag(s[0x28] == 0);
         }
@@ -787,12 +785,12 @@ Vec4_s00f9_5ac0 UnpackColor_s00f95ac0(unsigned c)
 // @ 0x00f95b70
 void DrawTerrainOverlay(int a)
 {
-    int esi = g_16f6e7c;
+    float* esi = g_016f6e7c;
     if (!esi)
         return;
     float quad[4];
     if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))((void**)*(int*)&g_15fd918)[0x28/4])((void*)&g_15fd918, 0xb8eccb3e);
+        void* obj = ((void*(__thiscall*)(void*, unsigned))(*(void***)sAppProperties)[0x28/4])(sAppProperties, 0xb8eccb3e);
         quad[0] = ((float*)obj)[0];
         quad[1] = ((float*)obj)[1];
         quad[2] = ((float*)obj)[2];
@@ -803,10 +801,10 @@ void DrawTerrainOverlay(int a)
         quad[2] = 1.0f;
         quad[3] = 1.0f;
         {
-            int* p = Sub_f48aa0(0);
+            int* p = (int*)ActiveTerrainSphere();
             if (p) {
                 ((void(__thiscall*)(void*))((void**)*p)[4])(p);
-                int* q = Sub_f48aa0(0);
+                int* q = (int*)ActiveTerrainSphere();
                 void* r = ((void*(__thiscall*)(void*))((void**)*q)[4])(q);
                 quad[0] = *(float*)((char*)r + 0x59c);
                 quad[1] = *(float*)((char*)r + 0x5a0);
@@ -814,13 +812,13 @@ void DrawTerrainOverlay(int a)
             }
         }
     }
-    float s = K_2f;
+    float s = g_f1470f1c;
     quad[2] *= s;
     quad[1] *= s;
     quad[0] *= s;
-    quad[3] = *(float*)esi;
+    quad[3] = *esi;
 
-    int eax2 = (int)g_16f89d0;
+    int eax2 = (int)(*(int**)&g_d3dDevice);
     void** vt = (void**)*(int*)eax2;
     if (a == 0) {
         ((void(__thiscall*)(void*, void*, void*, void*, int))vt[0x1b4/4])((void*)eax2, (void*)eax2, quad, (void*)a, 1);
@@ -856,12 +854,12 @@ char cTerrainOverlay::Reset()
 // @ 0x00f95dd0
 void DrawTerrainGrid(int a)
 {
-    int ebx = g_16f6e74;
+    float* ebx = g_016f6e74;
     if (!ebx)
         return;
     float quad[4];
     if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))((void**)*(int*)&g_15fd918)[0x28/4])((void*)&g_15fd918, 0xc4a4780);
+        void* obj = ((void*(__thiscall*)(void*, unsigned))(*(void***)sAppProperties)[0x28/4])(sAppProperties, 0xc4a4780);
         quad[0] = ((float*)obj)[0];
         quad[1] = ((float*)obj)[1];
         quad[2] = ((float*)obj)[2];
@@ -872,13 +870,13 @@ void DrawTerrainGrid(int a)
         quad[2] = 1.0f;
         quad[3] = 1.0f;
         {
-            int* p = Sub_f48aa0(0);
+            int* p = (int*)ActiveTerrainSphere();
             if (p) {
                 float v0, v1, v2;
                 if (g_16f6e40) {
-                    v0 = *(float*)(g_16f6e40 + 0);
-                    v1 = *(float*)(g_16f6e40 + 4);
-                    v2 = *(float*)(g_16f6e40 + 8);
+                    v0 = g_16f6e40[0];
+                    v1 = g_16f6e40[1];
+                    v2 = g_16f6e40[2];
                 } else {
                     v0 = *(float*)(g_16f85ac + 0x30);
                     v1 = *(float*)(g_16f85ac + 0x34);
@@ -899,11 +897,11 @@ void DrawTerrainGrid(int a)
             }
         }
     }
-    float s = K_2f;
+    float s = g_f1470f1c;
     quad[2] *= s;
     quad[1] *= s;
     quad[0] *= s;
-    quad[3] = *(float*)ebx;
+    quad[3] = *ebx;
     (void)a;
 }
 
@@ -916,13 +914,13 @@ void RegisterTerrainOverlays()
     l->mVal4c = 0;
     l->mFlag50 = 0;
     l->mFlag51 = 0;
-    l->mpDtor = (void*)OverlayDtor_233;
+    l->mpDtor = (void*)DrawTerrainGrid;
     l = (cTerrainOverlay*)g_16fec40;
     l->mId = 0x235;
     l->mVal4c = 0;
     l->mFlag50 = 0;
     l->mFlag51 = 0;
-    l->mpDtor = (void*)OverlayDtor_235;
+    l->mpDtor = (void*)DrawTerrainOverlay;
     l = (cTerrainOverlay*)g_16fef20;
     l->mId = 0x24c;
     l->mVal4c = 0;
@@ -989,9 +987,24 @@ char cTerrainOverlay::Start()
     RegisterTerrainOverlays();
     self->mFlag05 = false;
     self->mVal08 = 0;
-    int* mgr = Sub_67dd70();
+    int* mgr = (int *)SP::MaterialManager();
     ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x14, g_15b1070, (char*)self + 0x0c);
     ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x0b, g_15b10c0, (char*)self + 0x5c);
     self->mFlag04 = 1;
     return 1;
 }
+
+// Globals this file owns
+char g_16fec00[64];   // 0x016fec00
+char g_16fec40[8];   // 0x016fec40
+char g_16fed40[72];   // 0x016fed40
+char g_16fef20[32];   // 0x016fef20
+char g_16fef40[40];   // 0x016fef40
+char g_16fefa0[4];   // 0x016fefa0
+char g_16fefc0[40];   // 0x016fefc0
+char g_17005c0[72];   // 0x017005c0
+char g_1700620[4];   // 0x01700620
+char g_1700640[32];   // 0x01700640
+char g_1700660[8];   // 0x01700660
+extern "C" char g_13f1fdc[] = "Swarm";   // 0x013f1fdc
+extern "C" char g_1453948[] = "pq`";   // 0x01453948

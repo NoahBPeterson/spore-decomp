@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ChoosePair@@YAXPBUVec3@@U1@PAU1@2@Z  00c41dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ChoosePair@@YAXPBUVec3_s00cb2770@@U1@PAU1@2@Z  00c41dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c41ed0@@YIHPAUcRoad@@MM@Z  00c41ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  _FUN_00c420f0  00c420f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?RemoveInt@cRoad@@QAEXH@Z  00c42140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,15 +16,19 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?Insert@cMarkerVector@@QAEPAUElem16@@PAUcMarker@@ABU3@@Z  00c43f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?Shutdown@cLocomotiveObject_s00c4_32e0@SP@@QAEXXZ  00c43f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c44040@Vec@@QAEXXZ  00c44040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?UpdateSteeringForMovementStyle@cLocomotiveObject_s00c4_4610@@QAEXXZ  00c44610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?UpdateSteeringForMovementStyle@cLocomotiveObject_s00d8_a2a0@@QAEXXZ  00c44610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?AddMarker@cMarkerOwner@@QAEXPBM_N@Z  00c446d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?DistanceSquaredToGoal@cLocomotiveObject_s00c4_4610@@QAEMXZ  00c422c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?DistanceSquaredToGoal@cLocomotiveObject_s00d8_a2a0@@QAEMXZ  00c422c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?HasId@CLocoObject@@QAE_NI@Z  00c426e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?GetGoalPosition@CLocoObject@@QAEPAUVec3@@XZ  00c42de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?UpdateGoalProgress@CLocoObject@@QAEXI@Z  00c431a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?GetGoalPosition@CLocoObject@@QAEPAUVec3_s00cb2770@@XZ  00c42de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?UpdateWhilePaused@CLocoObject@@QAEXI@Z  00c431a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?RemoveCopyIfNeighbors@@YAPAV?$AutoRefCount@UCSpatialObject@@@@PAV1@00P6A_NPAUCSpatialObject@@@Z@Z  00c43270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ??1cLocomotiveObject@SP@@UAE@XZ  00c432e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  @FUN_00c448a0@12  00c448a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?OnPathCompleted@cLocomotiveObject_s00c44760@@UAEX_N@Z  00c44760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_0133a3b0@@YAXXZ  0133a3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?Reset@cSteerState_s00c433f0@@QAEPAU1@XZ  00c433f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?StartA@cMoveActor_s00c41f30@@QAEXPAUVec3_s00c41f30@@M@Z  00c41f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?StartB@cMoveActor_s00c41f30@@QAEDPAUVec3_s00c41f30@@MM@Z  00c41ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?IsWithinGoalRadius@Simulator_cCreatureBase@@QAE_NM@Z  00c42210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c42350@@YIXPAUcRoad@@@Z  00c42350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <intrin.h>
+void NoOp(void);
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { int glist_isselected(::EA::Audio::Eapd::t_glist*, ::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a4c710
@@ -191,7 +192,6 @@ t_glist*  glist_getcanvas(t_glist* x);                                 // 0xa4d4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      SetSerializer(const char* fmt, ...);                         // 0xc2e4e0
 }
 }
 }
@@ -254,7 +254,7 @@ void      text_drawborder(t_text* x, t_glist* g, const char* tag,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     resizebytes(void* p, int oldsz, int newsz, const char* tag);   // 0xa49670
+void*     resizebytes(void* p, unsigned int oldsz, unsigned int newsz, const char* tag);   // 0xa49670
 }
 }
 }
@@ -535,24 +535,24 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
     if (action == 1) {
         const char* color = EA::Audio::Eapd::glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black";
         int fontid = sys_fontweight(font, color);
-        SetSerializer("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
+        ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
                       canvas, x->rt_tag,
                       (double)((float)xpos + 1.0f), (double)((float)ypos + 2.0f),
                       nleft, buf, fontid);
     } else if (action == 2) {
-        SetSerializer("pdtk_text_set .x%lx.c %s {%.*s}\n",
+        ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_set .x%lx.c %s {%.*s}\n",
                       canvas, x->rt_tag, nleft, buf);
         if (newwidth != x->rt_width || newheight != x->rt_height)
             text_drawborder(ob, x->rt_glist, x->rt_tag, newwidth, newheight, 0);
         if (x->rt_active) {
             if (selstart < selend) {
-                SetSerializer(".x%lx.c select from %s %d\n", canvas, x->rt_tag, selstart);
-                SetSerializer(".x%lx.c select to %s %d\n", canvas, x->rt_tag, selend - 1);
-                SetSerializer(".x%lx.c focus \"\"\n", canvas);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select from %s %d\n", canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select to %s %d\n", canvas, x->rt_tag, selend - 1);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n", canvas);
             } else {
-                SetSerializer(".x%lx.c select clear\n", canvas);
-                SetSerializer(".x%lx.c icursor %s %d\n", canvas, x->rt_tag, selstart);
-                SetSerializer(".x%lx.c focus %s\n", canvas, x->rt_tag);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select clear\n", canvas);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c icursor %s %d\n", canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n", canvas, x->rt_tag);
             }
         }
     }
@@ -567,58 +567,56 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
 
 // @ 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd {
+// Finds the end of the decimals in buf; false without a decimal point or with fewer than wantreduce decimals
+static __forceinline bool DecimalsEnd(char* buf, const char* ebuf, int wantreduce, char*& nextchar)
+{
+    char* decimal;
+    for (decimal = buf; decimal < ebuf; decimal++)
+        if (*decimal == '.')
+            break;
+    if (decimal >= ebuf)
+        return false;
+    for (nextchar = decimal + 1; nextchar < ebuf; nextchar++)
+        if (*nextchar < '0' || *nextchar > '9')
+            break;
+    if (nextchar - decimal - 1 < wantreduce)
+        return false;
+    return true;
+}
+
 void rtext_retext(t_rtext* x)
 {
-    int dummyh = 0;
-    int dummyc = 0;
-    int dummyw = 0;
-    t_text* ob = x->rt_owner;
-    int len;
-
+    int w = 0, h = 0, indx;
+    t_text* text = x->rt_owner;
     EA::Audio::Eapd::freebytes(x->rt_buf, x->rt_bufsize);
-    EA::Audio::Eapd::binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
-    if ((short)ob->te_width >= 1 && (ob->te_type & 3) == 3 &&
-        x->rt_bufsize > (short)ob->te_width) {
-        len = x->rt_bufsize;
-        {
-            int* atoms = binbuf_getvec(ob->te_binbuf);
-            int natom = binbuf_getnatom(ob->te_binbuf);
-            int limit = len - (short)ob->te_width;
-
-            if (natom == 1 && atoms[0] == 1) {
-                /* A single float: keep only a signed mantissa. */
-                char* p = x->rt_buf;
-                char* end = p + len;
-                while (p < end && *p != '.')
-                    p++;
-                if (p < end) {
-                    char* q = p + 1;
-                    while (q < end && *q >= '0' && *q <= '9')
-                        q++;
-                    if ((int)(q - 1 - p) < limit) {
-                        x->rt_buf[0] = (0.0f < (float)atoms[1]) ? '+' : '-';
-                        x->rt_buf = (char*)resizebytes(x->rt_buf, len, 1, "EAPd/char");
-                        len = 1;
-                    } else {
-                        char* dst = q - limit;
-                        char* src = q;
-                        while (src < end)
-                            *dst++ = *src++;
-                        x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                                       (short)ob->te_width, "EAPd/char");
-                        len = (short)ob->te_width;
-                    }
-                }
-            } else if ((short)ob->te_width < len) {
-                x->rt_buf[(short)ob->te_width - 1] = '>';
-                x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                               (short)ob->te_width, "EAPd/char");
-                len = (short)ob->te_width;
+    EA::Audio::Eapd::binbuf_gettext(text->te_binbuf, &x->rt_buf, &x->rt_bufsize);
+    if (text->te_width > 0 && (text->te_type & 3) == 3 && x->rt_bufsize > text->te_width) {
+        int* atomp = binbuf_getvec(text->te_binbuf);
+        int natom = binbuf_getnatom(text->te_binbuf);
+        int bufsize = x->rt_bufsize;
+        if (natom == 1 && atomp[0] == 1) {
+            // a number box: drop decimals until the number fits, or show only its sign
+            int wantreduce = bufsize - text->te_width;
+            char *ebuf = x->rt_buf + bufsize, *s1, *s2;
+            char* nextchar;
+            if (!DecimalsEnd(x->rt_buf, ebuf, wantreduce, nextchar)) {
+                x->rt_buf[0] = (*(float*)&atomp[1] < 0 ? '-' : '+');
+                x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, 1, "EAPd/char");
+                bufsize = 1;
+            } else {
+                for (s1 = nextchar - wantreduce, s2 = s1 + wantreduce; s2 < ebuf; s1++, s2++)
+                    *s1 = *s2;
+                x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, text->te_width, "EAPd/char");
+                bufsize = text->te_width;
             }
-            x->rt_bufsize = len;
-        }
-    }
-    rtext_senditup(x, 2, &dummyw, &dummyh, &dummyc);
+} else if (bufsize > text->te_width) {
+ x->rt_buf[text->te_width - 1] = '>';
+ x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, text->te_width, "EAPd/char");
+ bufsize = text->te_width;
+}
+ x->rt_bufsize = bufsize;
+ }
+ rtext_senditup(x, 2, &w, &h, &indx);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -672,7 +670,7 @@ void rtext_draw(t_rtext* x)
 namespace EA { namespace Audio { namespace Eapd {
 extern "C" void rtext_erase(t_rtext* x) throw(...)
 {
-    SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->rt_glist), x->rt_tag);
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c delete %s\n", glist_getcanvas(x->rt_glist), x->rt_tag);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -680,7 +678,7 @@ extern "C" void rtext_erase(t_rtext* x) throw(...)
 namespace EA { namespace Audio { namespace Eapd {
 void rtext_displace(t_rtext* x, int dx, int dy)
 {
-    SetSerializer(".x%lx.c move %s %d %d\n", glist_getcanvas(x->rt_glist),
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c move %s %d %d\n", glist_getcanvas(x->rt_glist),
                   x->rt_tag, dx, dy);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -690,7 +688,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void rtext_select(t_rtext* x, int state)
 {
     t_glist* canvas = glist_getcanvas(x->rt_glist);
-    SetSerializer(".x%lx.c itemconfigure %s -fill %s\n", canvas, x->rt_tag,
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c itemconfigure %s -fill %s\n", canvas, x->rt_tag,
                   state ? "blue" : "black");
     gpEditingCanvas = canvas;
 }
@@ -708,7 +706,7 @@ void rtext_activate(t_rtext* x, int state)
 
     canvas = glist_getcanvas(gl);
     if (state) {
-        SetSerializer(".x%lx.c focus %s\n", canvas, x->rt_tag);
+        ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n", canvas, x->rt_tag);
         gl->gl_editor->e_textedfor = x;
         gl->gl_editor->e_flags &= 0xffffffef;
         x->rt_selectfrom = 0;
@@ -716,8 +714,8 @@ void rtext_activate(t_rtext* x, int state)
         x->rt_selectto = x->rt_bufsize;
         x->rt_active = 1;
     } else {
-        SetSerializer("selection clear .x%lx.c\n", canvas);
-        SetSerializer(".x%lx.c focus \"\"\n", canvas);
+        ((void (*)(const char* fmt, ...))&NoOp)("selection clear .x%lx.c\n", canvas);
+        ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n", canvas);
         if (gl->gl_editor->e_textedfor == x)
             gl->gl_editor->e_textedfor = 0;
         x->rt_active = 0;

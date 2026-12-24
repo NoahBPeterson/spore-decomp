@@ -120,3 +120,14 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseDecal@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?MergeFaceBox@cTerrainSphere_s00f9_77c0@@QAEXHMMMM@Z  00f98620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f97700@cTerrainSphere_s00f96840@SP@@QAE_NH@Z  00f97700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?insert@Rec20Vector@@QAEXPAURec20@@I0@Z  00fa1840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?EraseRelevel@cTerrainSphere_s00fa_47b0@@QAE_NI@Z  00fa5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@cTerrainBackgroundMapJob@@QAE_NH@Z  00fa9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AllocDecalIndex@cTerrainSphere_s00fa_1bc0@@QAEII@Z  00fa27d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9abc0@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayerRTT@cTerrainSphere_s00fa_3860@@QAEXPAX0@Z  00fa3860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f360@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f4c0@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ??0Blob110@@QAE@ABU0@@Z  00fa9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseBackgroundModels@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa6f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9bb50@cTS142@@QAEXXZ  00f9bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

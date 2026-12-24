@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_143e050[];
-extern "C" char g_154df28[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -31,6 +30,9 @@ extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 #include <time.h>
 #include <new>
 #include <intrin.h>
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
@@ -38,24 +40,21 @@ void operator delete[](void*);  // 0x00f47380
 void __cdecl operator delete(void* p);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Thread {
-struct EAMutexData { unsigned __int64 mData[4]; int mnLockCount; bool mbIntraProcess; void* mThreadId; };
-}
-}
-namespace EA {
-namespace Thread {
-class Mutex_s0092_45b0 {
+struct MutexParameters;
+struct Mutex_s0092_45b0 {  // member of the tables below: no constructor, destroyed as a Mutex
+    unsigned __int64 mData[6];
+    ~Mutex_s0092_45b0() { ((EA::Thread::Mutex*)this)->~Mutex(); }
+};
+class Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
 public:
-    EAMutexData mMutexData;
-    ~Mutex_s0092_45b0();
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault) throw();   // 0x009222a0
 };
 }
 }
-extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 namespace EA {
 namespace Trace {
 }
@@ -110,14 +109,14 @@ struct TraceHelper_s0092_45b0 {
 namespace EA {
 namespace Trace {
 struct TraceHelperTableBase {
-    virtual void v0();
-    virtual void v1();
+    virtual void v0() = 0;
+    virtual void v1() = 0;
     virtual ~TraceHelperTableBase() {}                          // +0x08
-    virtual void v3();
-    virtual void UpdateTracerRaw(void* p);                      // +0x10
-    virtual void v5();
+    virtual void v3() = 0;
+    virtual void UpdateTracerRaw(void* p) = 0;                      // +0x10
+    virtual void v5() = 0;
     virtual void RegisterHelper(TraceHelper_s0092_45b0* h);                // +0x18
-    virtual void ReleaseHelper(TraceHelper_s0092_45b0* h);                 // +0x1c
+    virtual void ReleaseHelper(TraceHelper_s0092_45b0* h) = 0;                 // +0x1c
 };
 }
 }
@@ -288,15 +287,12 @@ inline TempHelper_s009255f0::~TempHelper_s009255f0()
 // ---- items of slice s00925770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Trace {
-extern void* __fastcall ctor_00925540(void*);
 }
 }
 namespace EA {
 namespace Trace {
 struct Mutex {
     char d[0x30];
-    Mutex* Init(const char* name, bool b);    // 0x009222a0 (Mutex::Mutex)
-    void Destroy();                           // 0x00922130 (~Mutex)
 };
 }
 }
@@ -313,7 +309,6 @@ struct TraceHelper_s0092_5770 {
 }
 namespace EA {
 namespace Trace {
-TraceHelper_s0092_5770** __cdecl vec_move(void* dst, void* src, int bytes);                                    // 0x011e0744
 }
 }
 namespace EA {
@@ -338,7 +333,7 @@ struct HelperVec_s0092_5770 {
     }
     __forceinline void erase(TraceHelper_s0092_5770** it) {
         TraceHelper_s0092_5770** next = it + 1;
-        if (next < mpEnd) vec_move(it, next, (int)((char*)mpEnd - (char*)next));
+        if (next < mpEnd) ((TraceHelper_s0092_5770**)memcpy(it, (const void*)(next), (int)((char*)mpEnd - (char*)next)));
         --mpEnd;
     }
     __forceinline void Zero() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
@@ -372,7 +367,6 @@ struct TraceHelperTable_s0092_5770 {
 }
 namespace EA {
 namespace Trace {
-struct TraceHelperTable_s0092_5770;
 TraceHelperTable_s0092_5770* CreateHelperTable();
 struct TablePtr {
     TraceHelperTable_s0092_5770* mpTable;
@@ -433,7 +427,6 @@ struct TempTraceHelperMap_s0092_5770 {
     TempMapHT ht;
     TempTraceHelperMap_s0092_5770* Init();                    // 0x009259d0
     void Destroy();                                // 0x009257a0 (~TempTraceHelperMap)
-    void ReleaseHelpers();                         // 0x009255f0
 };
 }
 }
@@ -456,11 +449,11 @@ struct FixedPool {
 }
 namespace EA {
 namespace Trace {
-struct RehashPolicy {
+}} struct PoolRehashPolicy {
     float mMaxLoad, mGrowth;
     int   mNextResize;
-    unsigned GetBucketCount(unsigned n);       // 0x009213c0
-};
+    int GetBucketCount(int n);       // 0x009213c0
+}; namespace EA { namespace Trace { using ::PoolRehashPolicy;
 }
 }
 namespace EA {
@@ -473,12 +466,11 @@ struct TraceHashtable_s0092_5770 {
     int w0, w4;
     unsigned mBucketCount;
     unsigned mElementCount;
-    RehashPolicy mPolicy;
+    PoolRehashPolicy mPolicy;
     char pad1c[0x18];
     char mNodes[1];
     TraceHashtable_s0092_5770* Init(unsigned a1, unsigned a2);
     void Init7(unsigned b, unsigned a1, const unsigned& r1, const unsigned& r2, unsigned v, const unsigned& r3, FixedPool* pool);  // 0x00925490
-    void DoRehash(unsigned n);                 // 0x00925370
 };
 }
 }
@@ -615,7 +607,7 @@ TraceHelper_s0092_45b0::TraceHelper_s0092_45b0(unsigned type, const char* name, 
 
 // @ 0x00925370
 namespace EA { namespace Trace {
-void TraceHashtable::DoRehash(unsigned nNewBucketCount)
+__declspec(noinline) void TraceHashtable::DoRehash(unsigned nNewBucketCount)
 {
     HNode** pNewBucketArray = DoAllocateBuckets(nNewBucketCount);
     for (unsigned i = 0; i < mnBucketCount; ++i) {
@@ -657,7 +649,7 @@ TraceHelper_s0092_45b0* TraceHelperTable::ReserveHelper(unsigned type, const cha
 
 // @ 0x00925540
 namespace EA { namespace Trace {
-TraceLogManagerRef::TraceLogManagerRef()
+__declspec(noinline) TraceLogManagerRef::TraceLogManagerRef()
 {
     mpLogManager = GetLogManager();
     g_01668e9c->field->UpdateTracerRaw(mpLogManager.mp);
@@ -672,7 +664,7 @@ TraceHelperTable::TraceHelperTable()
 
 // @ 0x009255f0
 namespace EA { namespace Trace {
-void TempTraceHelperMap::ReleaseHelpers()
+__declspec(noinline) void TempTraceHelperMap::ReleaseHelpers()
 {
     ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeout_143dffc)));
     for (TempIterator_s009255f0 it = mTable.begin(), itEnd = mTable.end(); it != itEnd; ++it)
@@ -698,7 +690,7 @@ namespace EA { namespace Trace {
 void* CreateTracerPtr()
 {
     int* p = (int*)operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
-    if (p) return ctor_00925540(p);
+    if (p) return new (p) TraceLogManagerRef();
     return 0;
 }
 }}  // namespace EA::Trace
@@ -707,9 +699,9 @@ void* CreateTracerPtr()
 namespace EA { namespace Trace {
 void TempTraceHelperMap_s0092_5770::Destroy()
 {
-    ReleaseHelpers();
+    ((TempTraceHelperMap*)this)->ReleaseHelpers();
     ht.Clear();
-    mMutex.Destroy();
+    ((EA::Thread::Mutex*)&mMutex)->~Mutex();
 }
 }}  // namespace EA::Trace
 
@@ -734,11 +726,11 @@ void HelperVec_s0092_5770::DoInsertValue(TraceHelper_s0092_5770** pos, TraceHelp
     TraceHelper_s0092_5770** buf = cap ? (TraceHelper_s0092_5770**)operator new[](cap * 4, "EATrace", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     int off = (int)((char*)pos - (char*)mpBegin);
-    TraceHelper_s0092_5770** p = vec_move(buf, mpBegin, off);
+    TraceHelper_s0092_5770** p = ((TraceHelper_s0092_5770**)memcpy(buf, (const void*)(mpBegin), off));
     p = p + (off >> 2);
     if (p) *p = *val;
     int tail = (int)((char*)mpEnd - (char*)pos);
-    TraceHelper_s0092_5770** e = vec_move(p + 1, pos, tail);
+    TraceHelper_s0092_5770** e = ((TraceHelper_s0092_5770**)memcpy(p + 1, (const void*)(pos), tail));
     e = e + (tail >> 2);
     if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     mpBegin = buf;
@@ -756,7 +748,7 @@ TraceHelperTable_s0092_5770* CreateHelperTable()
         *(void**)t = (void*)g_143e050;
         t->mTracer = 0;
         t->mVec.Zero();
-        t->mMutex.Init(0, true);
+        ((EA::Thread::Mutex_s0092_15c0*)&t->mMutex)->Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
         _InterlockedExchange(&t->mFlag, 0);
         t->mVec.Reserve(0x1000);
         return t;
@@ -783,12 +775,12 @@ void TraceHelperTable_s0092_5770::UnregisterHelper(TraceHelper_s0092_5770* h)
 namespace EA { namespace Trace {
 TempTraceHelperMap_s0092_5770* TempTraceHelperMap_s0092_5770::Init()
 {
-    mMutex.Init(0, true);
+    ((EA::Thread::Mutex_s0092_15c0*)&mMutex)->Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
     ht.mMaxLoad = 1.0f;
     ht.mGrowth = g_01470f1c;
     ht.mNextResize = 0;
     ht.mBucketCount = 1;
-    ht.mpBuckets = (void*)g_154df28;
+    ht.mpBuckets = (void*)((char*)::eastl::gpEmptyBucketArray);
     ht.mElementCount = 0;
     ht.mNextResize = 0;
     ht.mbEnable = 1;
@@ -810,18 +802,18 @@ TraceHashtable_s0092_5770* TraceHashtable_s0092_5770::Init(unsigned a1, unsigned
         pool.mBufEnd = nodes;
         pool.mNodeSize = 0xc;
         pool.mAlloc = mNodes;
-        unsigned nb = FUN_00921340(0x40);
+        unsigned nb = FixedHash::GetPrevBucketCount(0x40);
         // &(&a1)[1] is a2's address again; spelled this way the compiler re-forms it as retail does
         Init7(nb, a1, a2, (&a1)[1], a2, a2, &pool);
     }
     {
-        RehashPolicy policy;
+        PoolRehashPolicy policy;
         policy.mMaxLoad = g_013f0620;
         policy.mGrowth = g_01470f1c;
         policy.mNextResize = 0;
         mPolicy = policy;
         unsigned n = policy.GetBucketCount(mElementCount);
-        if (n > mBucketCount) DoRehash(n);
+        if (n > mBucketCount) ((TraceHashtable*)this)->DoRehash(n);
     }
     return this;
 }

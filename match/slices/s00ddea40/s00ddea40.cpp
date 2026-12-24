@@ -205,6 +205,16 @@ inline Vector3 operator*(const Matrix33& m, const Vector3& v)
     return r;
 }
 
+// The same product with the x and z terms of the lower two rows summed first (0x00ddf800 adds them in this order).
+inline Vector3 RotateUpOffset(const Matrix33& m, const Vector3& v)
+{
+    Vector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.yAxis.y * v.y + (m.xAxis.y * v.x + m.zAxis.y * v.z);
+    r.z = m.yAxis.z * v.y + (m.xAxis.z * v.x + m.zAxis.z * v.z);
+    return r;
+}
+
 inline Vector3 operator+(const Vector3& a, const Vector3& b)
 {
     Vector3 r;
@@ -246,6 +256,22 @@ struct cXform {
         t.y = s * v.y;
         t.z = s * v.z;
         Vector3 d = mRotation * t;
+        Vector3* tr = &mTranslation;
+        tr->x = tr->x + d.x;
+        tr->y = tr->y + d.y;
+        tr->z = tr->z + d.z;
+        mFlags |= 4;
+        mModificationCount = mModificationCount + 1;
+    }
+
+    // PreTranslateBy with RotateUpOffset as the rotation; used by 0x00ddf800.
+    void PreTranslateByUp(const float& s, const Vector3& v)
+    {
+        Vector3 t;
+        t.x = s * v.x;
+        t.y = s * v.y;
+        t.z = s * v.z;
+        Vector3 d = RotateUpOffset(mRotation, t);
         Vector3* tr = &mTranslation;
         tr->x = tr->x + d.x;
         tr->y = tr->y + d.y;
@@ -359,6 +385,6 @@ void cViewSourceB::Build(EA::Swarm::cTransform* out) const
     out->MakeIdentity();
     out->PreRotateY(-mAngleY);
     out->PreRotateX(mAngleX);
-    out->PreTranslateBy(MakeVector3(0.0f, -mOffsetY, 0.0f));
+    out->PreTranslateByUp(out->mScale, MakeVector3(0.0f, -mOffsetY, 0.0f));
     out->PostTranslateBy(gV3048);
 }

@@ -71,14 +71,35 @@ struct hkCollisionInput_s010c_fcf0 { int pad[2]; float m_tolerance; };   // tole
 class hkContactPoint_s010c_fcf0 { public: hkVector4_s010c_fcf0 m_position; hkVector4_s010c_fcf0 m_separatingNormal;
     void setSeparatingNormal(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
     void setFlipped(const hkContactPoint_s010c_fcf0& other); };       // 0x010cecf0
+class hkVector4;
+struct hkCollideTriangleUtil_s0110_5630  // defined in Havok/hkCollideTriangleUtil.cpp
+{
+    struct ClosestPointTriangleCache;
+    struct ClosestPointTriangleResult;
+    enum ClosestPointTriangleStatus { CLOSEST_POINT_TRIANGLE_FACE = 0, CLOSEST_POINT_TRIANGLE_EDGE };
+    static void __cdecl setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
+    static ClosestPointTriangleStatus __cdecl closestPointTriangle(const hkVector4& position, const hkVector4* tri,
+        const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result);                                  // 0x01106010
+};
+// The three local views below share these two calls into hkCollideTriangleUtil.cpp.
+template <class V, class Cache>
+static __forceinline void setupTriangleCache(const V* triangle, Cache& cache)   // 0x01105d80
+{
+    typedef hkCollideTriangleUtil_s0110_5630 Util;
+    Util::setupClosestPointTriangleCache((const hkVector4*)triangle, *(Util::ClosestPointTriangleCache*)&cache);
+}
+template <class V, class Cache, class Result>
+static __forceinline void closestPointOnTriangle(const V& position, const V* tri, const Cache& cache, Result& result)   // 0x01106010
+{
+    typedef hkCollideTriangleUtil_s0110_5630 Util;
+    Util::closestPointTriangle(*(const hkVector4*)&position, (const hkVector4*)tri,
+        *(const Util::ClosestPointTriangleCache*)&cache, *(Util::ClosestPointTriangleResult*)&result);
+}
 struct hkCollideTriangleUtil
 {
     struct ClosestPointTriangleCache { float m_QQ, m_RR, m_QR, m_invTriNormal; };
     struct ClosestPointTriangleResult { hkVector4_s010c_fcf0 hitDirection; float distance; };
     enum ClosestPointTriangleStatus { HIT_TRIANGLE_FACE = 0, HIT_TRIANGLE_EDGE };
-    static void __cdecl setupClosestPointTriangleCache(const hkVector4_s010c_fcf0* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
-    static ClosestPointTriangleStatus __cdecl closestPointTriangle(const hkVector4_s010c_fcf0& position, const hkVector4_s010c_fcf0* tri,
-        const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result);                                     // 0x01106010
 };
 #define HK_XFORM_ONE(O, I) { \
         const float x = (I).x, y = (I).y, z = (I).z; \
@@ -179,9 +200,6 @@ struct hkCollideTriangleUtil_s010d_0920
     struct ClosestPointTriangleCache { float m_QQ, m_RR, m_QR, m_invTriNormal; };
     struct ClosestPointTriangleResult { hkVector4_s010d_0920 hitDirection; float distance; };
     enum ClosestPointTriangleStatus { HIT_TRIANGLE_FACE = 0, HIT_TRIANGLE_EDGE };
-    static void __cdecl setupClosestPointTriangleCache(const hkVector4_s010d_0920* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
-    static ClosestPointTriangleStatus __cdecl closestPointTriangle(const hkVector4_s010d_0920& position, const hkVector4_s010d_0920* tri,
-        const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result);                                     // 0x01106010
 };
 static __forceinline void transformPoints_s010d_0920(const hkTransform_s010d_0920& t, const hkVector4_s010d_0920* in, int n, hkVector4_s010d_0920* out)
 {
@@ -220,7 +238,7 @@ public:
 #define HK_REPORT_CLOSEST(SPH, I, CACHE) \
     { \
         volatile float radiusSum = sphereShapeA->m_spheres[I].w + triangleShapeB->m_radius; \
-        hkCollideTriangleUtil_s010d_0920::closestPointTriangle(SPH[I], vertices, CACHE, result); \
+        closestPointOnTriangle(SPH[I], vertices, CACHE, result); \
         if (radiusSum + input.m_tolerance > result.distance) \
         { \
             const float k = triangleShapeB->m_radius - result.distance; \
@@ -267,9 +285,6 @@ struct hkCollideTriangleUtil_s010d_18c0
     struct ClosestPointTriangleCache { float m_QQ, m_RR, m_QR, m_invTriNormal; };
     struct ClosestPointTriangleResult { hkVector4_s010d_18c0 hitDirection; float distance; };
     enum ClosestPointTriangleStatus { HIT_TRIANGLE_FACE = 0, HIT_TRIANGLE_EDGE };
-    static void __cdecl setupClosestPointTriangleCache(const hkVector4_s010d_18c0* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
-    static ClosestPointTriangleStatus __cdecl closestPointTriangle(const hkVector4_s010d_18c0& position, const hkVector4_s010d_18c0* tri,
-        const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result);                                     // 0x01106010
 };
 static __forceinline void transformPoints_s010d_18c0(const hkTransform_s010d_18c0& t, const hkVector4_s010d_18c0* in, int n, hkVector4_s010d_18c0* out)
 {
@@ -326,7 +341,7 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody_s010c_fcf0& bod
     {
         hkContactPointId& id = m_contactPointId[numSpheres - 1 - i];
         float radiusSum = sphereShapeA->m_spheres[i].w + triangleShapeB->m_radius;
-        hkCollideTriangleUtil::closestPointTriangle(spheres[i], vertices, m_closestPointTriangleCache, res);
+        closestPointOnTriangle(spheres[i], vertices, m_closestPointTriangleCache, res);
         if (res.distance < radiusSum + input.m_tolerance)
         {
             const float k = triangleShapeB->m_radius - res.distance;
@@ -403,7 +418,7 @@ void hkMultiSphereTriangleAgent_s010d_0920::staticGetClosestPoints(const hkCdBod
     point.m_cdBodyB = &bodyB;
 
     hkCollideTriangleUtil_s010d_0920::ClosestPointTriangleCache cache;
-    hkCollideTriangleUtil_s010d_0920::setupClosestPointTriangleCache(triangleShapeB->m_vertices, cache);
+    setupTriangleCache(triangleShapeB->m_vertices, cache);
 
     hkCollideTriangleUtil_s010d_0920::ClosestPointTriangleResult result;
     for (int i = 0; i < numSpheres; i++)
@@ -429,7 +444,7 @@ void hkMultiSphereTriangleAgent_s010d_18c0::getPenetrations(const hkCdBody_s010d
     for (int i = 0; i < numSpheres; i++)
     {
         const float radiusSum = sphereShapeA->m_spheres[i].w + triangleShapeB->m_radius;
-        hkCollideTriangleUtil_s010d_18c0::closestPointTriangle(spheres[i], vertices, m_closestPointTriangleCache, result);
+        closestPointOnTriangle(spheres[i], vertices, m_closestPointTriangleCache, result);
         if (result.distance < radiusSum)
         {
             collector.addCdBodyPair(bodyA, bodyB);
@@ -452,13 +467,13 @@ void hkMultiSphereTriangleAgent_s010d_18c0::staticGetPenetrations(const hkCdBody
     transformPoints_s010d_18c0(*bodyA.m_motion, sphereShapeA->m_spheres, numSpheres, spheres);
 
     hkCollideTriangleUtil_s010d_18c0::ClosestPointTriangleCache cache;
-    hkCollideTriangleUtil_s010d_18c0::setupClosestPointTriangleCache(triangleShapeB->m_vertices, cache);
+    setupTriangleCache(triangleShapeB->m_vertices, cache);
 
     hkCollideTriangleUtil_s010d_18c0::ClosestPointTriangleResult result;
     for (int i = 0; i < numSpheres; i++)
     {
         const float radiusSum = sphereShapeA->m_spheres[i].w + triangleShapeB->m_radius;
-        hkCollideTriangleUtil_s010d_18c0::closestPointTriangle(spheres[i], vertices, cache, result);
+        closestPointOnTriangle(spheres[i], vertices, cache, result);
         if (result.distance < radiusSum)
         {
             collector.addCdBodyPair(bodyA, bodyB);

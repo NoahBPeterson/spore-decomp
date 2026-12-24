@@ -15,7 +15,7 @@
 ../src/game/SPEditors/_at_00550000.cpp  ?equal_range@?$vector_set_s554f20@IU?$less_s554f20@I@eastl@@@eastl@@QAE?AU?$pair_s554170@PAIPAI@2@ABI@Z  00555980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  ??$lower_bound@PAIIU?$less_s554f20@I@eastl@@@eastl@@YAPAIPAI0ABIU?$less_s554f20@I@0@@Z  00555a20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  ?DoRehash@PollenRecordTable_s554690@@QAEXI@Z  00554690  /Od /Ob1 /MD /Gy /TP /arch:SSE /EHsc /Isrc/game/include
-../src/game/SPEditors/_at_00550000.cpp  ?FUN_005550a0@D_005550a0@@QAEXHHH@Z  005550a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00550000.cpp  ?FUN_005550a0@C_005550a0@@QAEXHHH@Z  005550a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  _FUN_005554e0  005554e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  _FUN_00555c40  00555c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  ?SaveAssetDir@cModelPartSummary_s555cc0@W1G2_55@SP@@QAEXI@Z  00555cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

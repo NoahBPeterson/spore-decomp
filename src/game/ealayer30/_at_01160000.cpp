@@ -14,7 +14,6 @@
 extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
 extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
 extern void*  __cdecl operator_new_arr(void* dst, int zero, int size);                // 0x011e073e
-extern void   __cdecl eastl_vector_insert(void* dst, const void* src, unsigned count); // 0x011e0744
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
 extern void   __cdecl FUN_01134260(void* dst, void* src, float gain, int count);      // 0x01134260
 extern double __cdecl FUN_011e08f0(double base, double exp);                          // 0x011e08f0  x87 pow
@@ -26,7 +25,7 @@ struct Fir64Obj
 
 struct BiquadObj
 {
-    void FUN_011604d0(float* coeffs, int n);                    // 0x011604d0
+    void SetCoefficients(float* coeffs, int n);                    // 0x011604d0
 };
 
 struct ButterworthObj
@@ -162,9 +161,8 @@ extern "C" const float g_014ceb00;   // 1/39916800
 extern "C" const float g_014ceafc;   // 1/6227020800
 
 extern "C" float* g_015c41ac;                 // 0x015c41ac: weight-table pointer
-extern "C" const signed char g_014ceb78[];    // 0x014ceb78: per-index byte offsets
-extern "C" const uint8_t g_014d6fd0[];        // 0x014d6fd0: mode table, entries of 0x3c bytes
-extern "C" void (*g_016f16f4)(void*);         // 0x016f16f4: release proc
+extern "C" const signed char kPretab[];      // 0x014ceb78: per-index byte offsets
+extern "C" void (*g_free_016f16f4)(void*);         // 0x016f16f4: release proc
 extern "C" void __fastcall cMixRamp_BaseDtor(void* self);   // 0x01168400
 
 struct cMixFilterRow {                   // 0x18 bytes
@@ -247,7 +245,7 @@ struct BrushTypeLayout {
     short bands[23];     // +0x00
     u8    cols[14];      // +0x2e
 };
-extern "C" BrushTypeLayout DAT_014d6fd0[];   // 0x014d6fd0
+extern "C" BrushTypeLayout g_sfBandIndex_14d6fd0[];   // 0x014d6fd0
 extern "C" float DAT_014d71f0[];             // 0x014d71f0 per-material single weight
 extern "C" float DAT_014d7230[];             // 0x014d7230 [2][32] two-material blend weights
 
@@ -323,11 +321,10 @@ static inline void CopyCell(WeightMap& m, int dstIdx, int srcIdx, char twoMateri
 // ---------------------------------------------------------------------------
 // s01165820: subband-decoder granule helpers
 // ---------------------------------------------------------------------------
-extern "C" const uint8_t g_sfbShortTable[];      // 0x014d6ffe  short-band boundaries, 60 bytes per sfreq
 extern "C" const uint8_t g_reorderWidths[];      // 0x014d75c8  ten short-band widths per sfreq
 extern "C" const float   g_antialiasCs[];        // 0x014d7330  cs[8]
 extern "C" const float   g_antialiasCa[];        // 0x014d7350  ca[8] (negative)
-extern "C" const float   g_antialiasCaPos[];     // 0x014cba4c  the same ca, negated, in reverse order
+extern "C" const float   g_antialiasCaPos_14cba4c[];     // 0x014cba4c  the same ca, negated, in reverse order
 
 struct SubbandEntry {                            // 0x18 bytes, mEntries[ch + 2*gr]
     uint16_t w00;
@@ -558,7 +555,7 @@ void __cdecl FUN_01160300(float* dst, float* src, float start, float delta, int 
 }
 
 // @ 0x011604d0
-void BiquadObj::FUN_011604d0(float* coeffs, int n)
+void BiquadObj::SetCoefficients(float* coeffs, int n)
 {    int i = 0;
     int cnt = n / 2 + 1;
     for (; i < cnt; i++)
@@ -631,9 +628,9 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
     for (unsigned ch = 0; ch < chans; ch++)
     {
         uint8_t* dstB = *(uint8_t**)(ndB + 4) + *(uint16_t*)(ndB + 0xe) * ch * 4;
-        eastl_vector_insert(dstB, p, len);
+        memcpy(dstB, p, len);
         uint8_t* dstA = *(uint8_t**)(ndA + 4) + *(uint16_t*)(ndA + 0xe) * ch * 4;
-        eastl_vector_insert(dstB + off * 4, dstA, len);
+        memcpy(dstB + off * 4, dstA, len);
         p += off * 4;
     }
 
@@ -650,7 +647,7 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
         uint8_t* srcB = *(uint8_t**)(ndB + 4) +
                         (*(uint16_t*)(ndB + 0xe) * ch + off) * 4;
         FUN_01160560((float*)(dstA + off * 4), (float*)srcB, (float*)coeffs, 0x100 - off);
-        eastl_vector_insert(p, dstA + (0x100 - off) * 4, len);
+        memcpy(p, dstA + (0x100 - off) * 4, len);
         p += off * 4;
     }
 
@@ -1138,7 +1135,7 @@ cMixRamp::~cMixRamp()
 {
     void* b = mBuf;
     mVtbl = (void*)g_14d75b0;
-    if (b) g_016f16f4(b);
+    if (b) g_free_016f16f4(b);
     cMixRamp_BaseDtor(this);
 }
 
@@ -1189,7 +1186,7 @@ void cMixRamp::ApplyWeights(int a, int b, float* scratch)
 {
     const cMixFilterRow* fi = &((cMixFilterRow*)mFilter)[b + 2 * a];
     const cMixWeightRow* row = &((cMixWeightRow*)mWeight)[a];
-    const short* bands = (const short*)&g_014d6fd0[*(const uint8_t*)&mF3c * 0x3c];
+    const short* bands = g_sfBandIndex_14d6fd0[*(const uint8_t*)&mF3c].bands;
 
     int n;
     if (!fi->mF07 || fi->mF08 != 2)
@@ -1204,7 +1201,7 @@ void cMixRamp::ApplyWeights(int a, int b, float* scratch)
         int width = bands[i + 1] - bands[i];
         int gain = row->mLong[i];
         if (fi->mF13)
-            gain += g_014ceb78[i];
+            gain += kPretab[i];
         float value = g_015c41ac[(gain << fi->mShift) * 2];
         if (value != 1.0f)
             ScaleBlock(scratch + bands[i], width, value);
@@ -1277,10 +1274,10 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
 
     if (tile->hasPolygon != 0 && tile->layoutKind == 2) {
         // ---- 3-row polygon layout: 13 column bands per row ------------------------
-        const BrushTypeLayout& L = DAT_014d6fd0[brushType];
+        const BrushTypeLayout& L = g_sfBandIndex_14d6fd0[brushType];
         int row = 0;
         if (tile->polygonAlt == 0) {
-            const BrushTypeLayout& T = DAT_014d6fd0[brushType];
+            const BrushTypeLayout& T = g_sfBandIndex_14d6fd0[brushType];
             u32 c10 = T.cols[10];
             u32 c11 = T.cols[11];
             int tailLen = T.cols[12] - c11;
@@ -1299,7 +1296,7 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
                     }
                 }
                 for (int k = last + 1; k < 12; ++k) {
-                    const u8* c = &DAT_014d6fd0[brushType].cols[k];
+                    const u8* c = &g_sfBandIndex_14d6fd0[brushType].cols[k];
                     int w = c[1] - c[0];
                     int idx = row * w + c[0] * 3;
                     for (int j = 0; j < w; ++j)
@@ -1312,7 +1309,7 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
             }
         }
         else {
-            const BrushTypeLayout& T = DAT_014d6fd0[brushType];
+            const BrushTypeLayout& T = g_sfBandIndex_14d6fd0[brushType];
             u32 c10 = T.cols[10];
             u32 c11 = T.cols[11];
             u32 c12 = T.cols[12];
@@ -1334,7 +1331,7 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
                 if (maxStart < start)
                     maxStart = start;
                 for (int k = start; k < 12; ++k) {
-                    const u8* c = &DAT_014d6fd0[brushType].cols[k];
+                    const u8* c = &g_sfBandIndex_14d6fd0[brushType].cols[k];
                     int w = c[1] - c[0];
                     int idx = w * row + c[0] * 3;
                     for (int j = 0; j < w; ++j)
@@ -1360,13 +1357,13 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
                         }
                     }
                 }
-                const BrushTypeLayout& S = DAT_014d6fd0[brushType];
+                const BrushTypeLayout& S = g_sfBandIndex_14d6fd0[brushType];
                 int band = 0;
                 while (S.bands[band] <= lastCell)
                     ++band;
                 int idx = S.bands[band];
                 for (; band < 8; ++band) {
-                    const short* b = &DAT_014d6fd0[brushType].bands[band];
+                    const short* b = &g_sfBandIndex_14d6fd0[brushType].bands[band];
                     int len = b[1] - b[0];
                     for (int j = 0; j < len; ++j)
                         SetCell(m, idx++, materials[band], half);
@@ -1387,20 +1384,20 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
                 }
             }
         }
-        const BrushTypeLayout& S = DAT_014d6fd0[brushType];
+        const BrushTypeLayout& S = g_sfBandIndex_14d6fd0[brushType];
         int band = 0;
         while (S.bands[band] <= lastCell)
             ++band;
         int idx = S.bands[band];
         for (; band < 0x15; ++band) {
-            const short* b = &DAT_014d6fd0[brushType].bands[band];
+            const short* b = &g_sfBandIndex_14d6fd0[brushType].bands[band];
             int len = b[1] - b[0];
             for (int j = 0; j < len; ++j)
                 SetCell(m, idx++, materials[band], half);
         }
         // replicate the type's tail cell over the rest of the tile
-        int from = DAT_014d6fd0[brushType].bands[20];
-        for (int n = kCells - DAT_014d6fd0[brushType].bands[21]; n > 0; --n, ++idx) {
+        int from = g_sfBandIndex_14d6fd0[brushType].bands[20];
+        for (int n = kCells - g_sfBandIndex_14d6fd0[brushType].bands[21]; n > 0; --n, ++idx) {
             if (idx >= kCells)
                 break;
             CopyCell(m, idx, from, twoMaterial);
@@ -1446,7 +1443,7 @@ void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
         for (int i = 0; i < 36; i++)
             dst[i] = src[i];
 
-        const uint8_t* sfb = g_sfbShortTable + samplingFrequency * 60;
+        const uint8_t* sfb = g_sfBandIndex_14d6fd0[samplingFrequency].cols;
         for (int b = 3; b < 13; b++) {
             int start = sfb[b];
             int width = sfb[b + 1] - start;
@@ -1497,7 +1494,7 @@ void CSubbandDecoder::Antialias(int gr, int ch, float* xr)
             float u = p[-1 - ss];
             float v = p[ss];
             p[-1 - ss] = u * g_antialiasCs[ss] - v * g_antialiasCa[ss];
-            p[ss]      = v * g_antialiasCs[ss] - u * g_antialiasCaPos[7 - ss];
+            p[ss]      = v * g_antialiasCs[ss] - u * g_antialiasCaPos_14cba4c[7 - ss];
         }
     }
 }
@@ -1612,3 +1609,8 @@ extern "C" void __cdecl FUN_01165fa0(int a4, int a8)
     }
     return;
 }
+
+// Globals this file owns
+const float kDenormGuard = 1e-18f;   // 0x014ce60c
+extern "C" float g_016f1720[4] = {0};   // 0x016f1720
+extern "C" int g_016f1730 = 0;   // 0x016f1730

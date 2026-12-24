@@ -6,6 +6,7 @@ extern "C" char g_15a7bb8[];
 extern "C" char g_16b4178[];
 
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 #include <math.h>
 #include <xmmintrin.h>
 
@@ -95,12 +96,6 @@ extern cViewer18 g_16b42b8;                     // 0x16b42b8 cViewer global
 extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
 
-// Object returned by 0xe4ce40 (read for its +0x68 scalar, a focus/depth value).
-struct cFocusRef18 {
-  char  pad0[0x68];
-  float mField68;           // +0x68
-};
-
 struct Vec3f { float x, y, z; };
 
 // Cell object whose medal/UI flags the two helpers below write (layout from usage).
@@ -149,7 +144,9 @@ struct cCellUI18 {
 
 // Manager reached through the global pointer at 0x016b3c04.
 struct cCellManager18 {
-  char  pad0[0x411c];
+  char  pad0[0x1c];
+  cCellLookup18 mCells;      // +0x1c
+  char  pad01c[0x411c - 0x1d];
   int   mMissionCellId;      // +0x411c
   char  pad1[0x51d4 - 0x4120];
   int   mMedalCellId;        // +0x51d4
@@ -158,29 +155,34 @@ struct cCellManager18 {
 };
 
 // @ 0x00e53c70
+static inline cCellManager18* Mgr_00e53c70() { return (cCellManager18*)g_16b3c04; }
+static inline cCellUI18* UI_00e53c70() { return (cCellUI18*)g_16b3c0c; }
 bool FUN_00e53c70(float f) {
-  cCellManager18* mgr = (cCellManager18*)g_16b3c04;
-  cCell18* c = (cCell18*)CellById(mgr->mMissionCellId);
+  cCellManager18* mgr = Mgr_00e53c70();
+  int id = mgr->mMissionCellId;
+  cCellLookup18* __restrict pool = (cCellLookup18*)((char*)mgr + 0x1c);
+  cCell18* c = (cCell18*)pool->Get(id);
   if (!c) return false;
   FUN_00e82690(0x8a4d210e, 1.0f);
   c->mbFlag17c = 1; c->mbFlag17b = 1; c->mbFlag17f = 1;
   c->mbFlag178 = 1; c->mbFlag17a = 1; c->mbFlag17e = 1;
   c->mbFlag188 = 1; c->mbFlag16c = 1; c->mbFlag189 = 1;
   if (f > 0.0f) c->mMedalState = 0x44;
-  cCellUI18* ui = (cCellUI18*)g_16b3c0c;
-  ui->mbActive = 1;
-  ui->mCenter.x = c->mCenter.x;
-  ui->mCenter.y = c->mCenter.y;
-  ui->mCenter.z = c->mCenter.z;
-  ui->mRadius = 3.0f;
-  mgr->mbMissionStarted = 1;
+  UI_00e53c70()->mbActive = 1;
+  UI_00e53c70()->mCenter = c->mCenter;
+  UI_00e53c70()->mRadius = 3.0f;
+  Mgr_00e53c70()->mbMissionStarted = 1;
   return true;
 }
 
 // @ 0x00e53d50
 bool FUN_00e53d50(float a, float b) {
-  cCell18* x = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMedalCellId);
-  cCell18* y = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMissionCellId);
+  const int xId = ((cCellManager18*)g_16b3c04)->mMedalCellId;
+  cCellLookup18* xCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* x = (cCell18*)xCells->Get(xId);
+  const int yId = ((cCellManager18*)g_16b3c04)->mMissionCellId;
+  cCellLookup18* yCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* y = (cCell18*)yCells->Get(yId);
   if (!x || !y) return false;
   if (a < 8.0f) x->mbMedalShown = 1;
   if (a < 4.0f) y->mbMedalShown = 1;
@@ -581,8 +583,8 @@ extern Vec3f g_15a7c34[];                        // 0x15a7c34 (up vector), [1] =
 // @ 0x00e549b0
 void FUN_00e549b0() {
   RefGuard18 guard;
-  cFocusRef18* u = (cFocusRef18*)FUN_00e4ce40((void*)&guard);
-  float fz = u->mField68;
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&guard));
+  float fz = globals->backgroundDistance;
   guard.Release();
   const BoxCopy pos = BoxAdd(BoxAdd(g_pCell->v48, g_pCell->v6c), BoxMul(g_15a7c34[1], fz));
   float view[16];

@@ -18,3 +18,6 @@
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?Get5910@Ed@@QAEXPAPAUTex@@0@Z  004c5910  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?Diag5980@Ed@@QAEXPB_W0@Z  004c5980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?PopBack6070@PairVec@@QAEXXZ  004c6070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?Update5200@Ed@@QAE_NPAUSkinDesc@@@Z  004c5200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?SetDefaultMaterial@cSPEditorSkinManager_s004c_4650@SP@@QAEXI@Z  004c4f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?FUN_004c6190@Vec8@@QAEXPAUElem@@0@Z  004c6190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

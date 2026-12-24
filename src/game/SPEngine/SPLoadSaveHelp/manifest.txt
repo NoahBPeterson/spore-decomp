@@ -67,6 +67,7 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ??0SaveRecord_006940d0@@QAE@ABU0@@Z  006940d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?IsReady@cSerializerStatus@@QBE_NXZ  00692800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Dispatch@cSerializerDispatcher@@QAEEPAX0@Z  00692820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Resolve@cSerializerLazy@@QAE_NXZ  00692850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Initialize@cSerializerLazy@@QAE_NXZ  00692850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?bindA@C3@@QAEHPAUIC3Target@@PAX11@Z  006939b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?bindB@C3@@QAEHPAUIC3Target@@PAX11@Z  00693aa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?AddChild@ProfileParent@@QAE_NIPBXPB_W@Z  00695b40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,17 +1,18 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Push@SpriteList@@QAEXPBI@Z  00917770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Open@MapFile@@QAEEPAX@Z  0091bd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Open@DbgSection@@QAEEPAX@Z  0091bd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Cleanup@SymbolEngine@@QAE_NXZ  0091d760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ??0SymbolEngine@@QAE@XZ  0091d7a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?UndecorateName@@YAHPBDPADIH@Z  0091b840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ScalarDeletingDtor@SymbolEngine@@QAEPAXE@Z  0091d7d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?CompareName@MapFile@@QAEEPBD@Z  0091bce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ReadRecord@MapFile@@QAEEPAE@Z  0091bc30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ReadSymbolBytes@MapFile@@QAEEHPAE@Z  0091bd70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?StrConcat3@@YAPAUEStr@@PAU1@0PBD1@Z  0091ba90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?CompareName@DbgSection@@QAEEPBD@Z  0091bce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ReadRecord@DbgSection@@QAEEPAE@Z  0091bc30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ReadSymbolBytes@DbgSection@@QAEEHPAE@Z  0091bd70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?StrConcat3@@YAPAUEAString@@PAU1@0PBD1@Z  0091ba90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Load@SymbolEngine@@QAEHPBDI@Z  0091d6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  _GetUptime  0091ff50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Parse@MapFile@@QAEEPAE@Z  0091bb00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Parse@DbgSection@@QAEEPAE@Z  0091bb00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  _FUN_0091b580  0091b580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?HueToByte@@YAENNN@Z  00917e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetModuleSizeInfo@@YA_JXZ  0091a1d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetTickCount100ns@@YAXPAI@Z  0091ffd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

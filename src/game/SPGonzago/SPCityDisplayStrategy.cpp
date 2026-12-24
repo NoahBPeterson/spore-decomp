@@ -31,6 +31,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/cCombatant.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "Spui/SPUIHelpers.h"   // GetImageFromLayout (0x008061c0), used by NoteVehicleAdded
+#include "SP/cSPUIEventLog.h"
 using SP::cViewer;
 struct cSPUIEventLog {  // defined in SPGonzago/_at_00dd85c0.cpp
     void SetVisibility(bool visible);  // 0x00dd8da0
@@ -402,7 +403,6 @@ struct LayoutObj {
     char  __thiscall InitLayout(const void* w, int a, int b, int c);
     void  __thiscall SetVis(int v);
 };
-struct EventLogObj { void __thiscall Apply(float a, float b); };
 // ---- items of slice s00cea090 end
 
 // ---- items of slice s00ceb710 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -596,7 +596,7 @@ uint8_t  g_classKey403df5c[4];          // 0x0403df5c the class the first vehicl
 uint8_t  g_classKey18c43e8[4];          // 0x018c43e8 the class the city-object lookup walks
 uint8_t  g_classKey18c6de8[4];          // 0x018c6de8 the class the second vehicle lookup walks
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
-void* __cdecl FUN_00b993c0(int32_t nTribeId);                                       // 0x00b993c0
+void *__cdecl FUN_00b993c0(unsigned int nTribeId);                                       // 0x00b993c0
 void* __cdecl FUN_00b25c30(void* pManager);                                         // 0x00b25c30
 void* __fastcall FUN_00e057a0(void* pCivUI, void* edx);                                           // 0x00e057a0
 namespace SP {
@@ -1051,7 +1051,7 @@ struct IVec3U {
     IVec3U() {}
     IVec3U(uint32_t x, uint32_t y, uint32_t z) : mX(x), mY(y), mZ(z) {}
 };
-class cPlanetModel_s00b8_bb70 {
+class ColorPanel_841a0 {
 public:
     char            pad00[0x20];
     IWorldEditor*   mpWorldEditor;             // +0x20
@@ -1091,7 +1091,7 @@ public:
     void Reset();                                                      // 0x00b87bb0
     int  AddNode(const Vector3* pValue, bool bResourceNode);          // 0x00b86500
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
-    void SetNodeID(int nIndex, int nValue, int nFlag);                          // 0x00b841a0
+    void SetColor(int nIndex, unsigned int nValue, int nFlag);                          // 0x00b841a0
     int  GetContinent(const Vector3* pPosition);                      // 0x00b88590
     void BuildPoliticalZoneMap();                                      // 0x00b8aea0
     void Shutdown();                                                   // 0x00b8c0f0
@@ -1202,7 +1202,7 @@ void cCityDisplayStrategy::UpdateMinimapCityIcon(int icon)
 }  // namespace SP
 
 // @ 0x00b8bba0
-void cPlanetModel_s00b8_bb70::AddResourceNodes()
+void ColorPanel_841a0::AddResourceNodes()
 {
     if (mpISphere == 0)
         return;
@@ -1251,7 +1251,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
         int nContinent = GetContinent(pEntity->mNodeValue.GetPosition());
         if (mContinentAboveWater[nContinent]) {
             int nIndex = AddNode(pEntity->mNodeValue.GetPosition(), false);
-            SetNodeID(nIndex, pEntity->GetOwnerID(), 0);
+            SetColor(nIndex, pEntity->GetOwnerID(), 0);
             if (nIndex > 0 && nIndex < (uint32_t)(mNodes.mpEnd - mNodes.mpBegin) &&
                 mNodes.mpBegin[nIndex].mbDirty != true) {
                 mNodes.mpBegin[nIndex].mbDirty = true;
@@ -2006,31 +2006,104 @@ void Simulator::cCityDisplayStrategy::SelectVehicle(void* vehicle, int bSetEnabl
     }
 }
 
+// The vehicle parts this function reads: a spatial object at +0x34 that knows where it is.
+struct Spatial_s00ce9c30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void* GetPosition();                     // +0x2c
+};
+struct Vehicle_s00ce9c30 {
+    char pad00[0x34];
+    Spatial_s00ce9c30 mSpatial;                      // +0x34
+    char pad38[0xb1c - 0x38];
+    int  mContinent;                                 // +0xb1c
+    int  mCivIndex;                                  // +0xb20
+};
+struct PosseItem_s00ce9c30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void SetState(int state);                // +0xb8
+};
+struct VehicleIterator_s00ce9c30 {                   // eastl::rbtree_iterator
+    Node_s00ce9b70* mpNode;
+    VehicleIterator_s00ce9c30(NodeBase_s00ce9b70* node) : mpNode((Node_s00ce9b70*)node) {}
+    Node_s00ce9b70* operator->() const { return mpNode; }
+    VehicleIterator_s00ce9c30& operator++() { mpNode = (Node_s00ce9b70*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator!=(const VehicleIterator_s00ce9c30& x) const { return mpNode != x.mpNode; }
+};
+
 // @ 0x00ce9c30
 void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
 {
-    int idx = vehicle->mCivIndex;
-    if (mPosses[idx] == 0) return;
-    VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)mVehiclePosseMaps[idx].mAnchor.mpNodeLeft;
-    cPlanetModel_s00ce_90c0* pm;
-    for (; node != (void*)&mVehiclePosseMaps[idx].mAnchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
-        cGameData* other = (cGameData*)node->mValue.first;
-        int second = (int)(node->mValue.second);
-        void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[idx])->FindItem(second);
-        if (other == 0 || item == 0) continue;
-        if (other->mContinent != vehicle->mContinent) continue;
-        pm = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
-        if (pm == 0) continue;
-        if (other->mContinent == 0) {
-            Sub34* sa = &((MapValue*)vehicle)->mSub34;
-            Sub34* sb = &((MapValue*)other)->mSub34;
-            void* ka = ((void*(__thiscall*)(void*))(((void**)sa->mpVtbl)[0x2c / 4]))(sa);
-            void* volatile cb = pm->GetContinent(ka);
-            void* kb = ((void*(__thiscall*)(void*))(((void**)sb->mpVtbl)[0x2c / 4]))(sb);
-            void* cc = pm->GetContinent(kb);
-            if (cc != cb) continue;
+    Vehicle_s00ce9c30* const target = (Vehicle_s00ce9c30*)vehicle;
+    const int civ = target->mCivIndex;
+    if (mPosses[civ]) {
+        for (VehicleIterator_s00ce9c30 it((NodeBase_s00ce9b70*)mVehiclePosseMaps[civ].mAnchor.mpNodeLeft), end((NodeBase_s00ce9b70*)&mVehiclePosseMaps[civ].mAnchor); it != end; ++it) {
+            Vehicle_s00ce9c30* const other = (Vehicle_s00ce9c30*)it->first;
+            const int id = it->second;
+            PosseItem_s00ce9c30* const item = (PosseItem_s00ce9c30*)((::cSPUIPosse_s00e2_4700*)mPosses[civ])->FindItem(id);
+            if (other && item && other->mContinent == target->mContinent) {
+                cPlanetModel_s00ce_90c0* const planet = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
+                if (planet) {
+                    if (other->mContinent != 0
+                        || planet->GetContinent(other->mSpatial.GetPosition()) == planet->GetContinent(target->mSpatial.GetPosition()))
+                        item->SetState(2);
+                }
+            }
         }
-        ((void(__thiscall*)(void*, int))(*(void**)(*(char**)item + 0xb8)))(item, 2);
     }
 }
 
@@ -2552,16 +2625,16 @@ void Simulator::cCityDisplayStrategy::CheckVehiclePosse(void* other)
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }
-struct Elem_00ceaf70 {
+struct cSPTransform_s00f347e0 {
     char data[0x38];
-    Elem_00ceaf70(const Elem_00ceaf70& other);
-    Elem_00ceaf70& operator=(const Elem_00ceaf70& other);
+    cSPTransform_s00f347e0(const cSPTransform_s00f347e0& other);
+    cSPTransform_s00f347e0& operator=(const cSPTransform_s00f347e0& other);
 };
-extern "C" Elem_00ceaf70* __cdecl FUN_00f33a80(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result) throw(...);
-Elem_00ceaf70* __cdecl uninitialized_copy_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
+extern "C" cSPTransform_s00f347e0* __cdecl FUN_00f33a80(cSPTransform_s00f347e0* first, cSPTransform_s00f347e0* last, cSPTransform_s00f347e0* result) throw(...);
+cSPTransform_s00f347e0* __cdecl vect_copy(cSPTransform_s00f347e0* first, cSPTransform_s00f347e0* last, cSPTransform_s00f347e0* result);
 struct FixedAlloc_00ceaf70 {
     int mPad;
-    Elem_00ceaf70* mpPoolBegin;
+    cSPTransform_s00f347e0* mpPoolBegin;
     void* allocate(uint n) {
         return operator new[](n, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
@@ -2572,32 +2645,32 @@ struct FixedAlloc_00ceaf70 {
     }
 };
 struct FixedVecBase_00ceaf70 {
-    Elem_00ceaf70* mpBegin;
-    Elem_00ceaf70* mpEnd;
-    Elem_00ceaf70* mpCapacity;
+    cSPTransform_s00f347e0* mpBegin;
+    cSPTransform_s00f347e0* mpEnd;
+    cSPTransform_s00f347e0* mpCapacity;
     FixedAlloc_00ceaf70 mAllocator;
     uint GetNewCapacity(uint cur) { return (cur > 0) ? (2 * cur) : 1; }
-    Elem_00ceaf70* DoAllocate(uint n) {
-        return n ? (Elem_00ceaf70*)mAllocator.allocate(n * sizeof(Elem_00ceaf70)) : 0;
+    cSPTransform_s00f347e0* DoAllocate(uint n) {
+        return n ? (cSPTransform_s00f347e0*)mAllocator.allocate(n * sizeof(cSPTransform_s00f347e0)) : 0;
     }
-    void DoFree(Elem_00ceaf70* p, uint n) {
+    void DoFree(cSPTransform_s00f347e0* p, uint n) {
         if (p)
-            mAllocator.deallocate(p, n * sizeof(Elem_00ceaf70));
+            mAllocator.deallocate(p, n * sizeof(cSPTransform_s00f347e0));
     }
 };
 struct FixedVec_00ceaf70 : public FixedVecBase_00ceaf70 {
-    void DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf70& value);
+    void DoInsertValue(cSPTransform_s00f347e0* position, const cSPTransform_s00f347e0& value);
 };
 
 // @ 0x00ceaf70
-void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf70& value)
+void FixedVec_00ceaf70::DoInsertValue(cSPTransform_s00f347e0* position, const cSPTransform_s00f347e0& value)
 {
-    Elem_00ceaf70* e = mpEnd;
+    cSPTransform_s00f347e0* e = mpEnd;
     if (e != mpCapacity) {
-        const Elem_00ceaf70* pValue = &value;
+        const cSPTransform_s00f347e0* pValue = &value;
         if ((pValue >= position) && (pValue < e))
             ++pValue;
-        new ((void*)e) Elem_00ceaf70(*(e - 1));
+        new ((void*)e) cSPTransform_s00f347e0(*(e - 1));
         FUN_00f33a80(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
@@ -2605,12 +2678,12 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
     }
     int n = static_cast<int>(e - mpBegin);
     int cap = n ? n * 2 : 1;
-    Elem_00ceaf70* nb = DoAllocate(cap);
-    Elem_00ceaf70* ob = mpBegin;
-    Elem_00ceaf70* np = uninitialized_copy_00ceaf70(ob, position, nb);
-    new ((void*)np) Elem_00ceaf70(value);
-    Elem_00ceaf70* oe = mpEnd;
-    Elem_00ceaf70* ne = uninitialized_copy_00ceaf70(position, oe, np + 1);
+    cSPTransform_s00f347e0* nb = DoAllocate(cap);
+    cSPTransform_s00f347e0* ob = mpBegin;
+    cSPTransform_s00f347e0* np = vect_copy(ob, position, nb);
+    new ((void*)np) cSPTransform_s00f347e0(value);
+    cSPTransform_s00f347e0* oe = mpEnd;
+    cSPTransform_s00f347e0* ne = vect_copy(position, oe, np + 1);
     DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
     mpBegin = nb;
     mpEnd = ne;
@@ -2684,7 +2757,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
 
     float c = g_146138c;
     gActiveCityDisplayStrategy = this;
-    ((EventLogObj*)SP::EventLog())->Apply(0.0f, c);
+    ((SP::cSPUIEventLog*)SP::EventLog())->SetPosition(0.0f, c);
 
     cSelectionEffectStreamer* o0 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
     mpSelectionStreamers[0] = o0 ? (o0->mpVtbl = (void*)g_1477e30, o0) : 0;
@@ -2746,7 +2819,7 @@ struct VehiclePosseMap_s00ceb2b0 : Simulator::VehiclePosseMap {
         return Insert(pos, v, TT(false));
     }
 };
-struct cSPUIPosseItemCiv_s00ceb430 { void* ctor(void* pNoun); };  // 0x00e25950
+struct cSPUIPosseItemCiv { void* ctor(void* pNoun); };  // 0x00e25950
 struct AutoRefSlot_s00ceb430 { void Assign(void* p); };           // 0x00b5f950 AutoRefCount::operator=
 struct CStub_s00ceb430 { float* GetColor(float* pOut); };         // 0x00c9f650
 
@@ -2790,7 +2863,7 @@ void Simulator::cCityDisplayStrategy::NoteVehicleAdded(void* pNoun)
                                       (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
             if (pMem != 0) {
                 void* pQI = ((PtrArgFn)(*(void***)noun)[0xc / 4])(noun, 0xee3f516e);
-                pItem = ((cSPUIPosseItemCiv_s00ceb430*)pMem)->ctor(pQI);
+                pItem = ((cSPUIPosseItemCiv*)pMem)->ctor(pQI);
             }
             void* pPosse = mPosses[idx];
             ((ArgFn)(*(void***)pPosse)[0xa4 / 4])(pPosse, pItem);

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kFMConstraintTolerance = 1e-5f;
 
+#include "Spui/SPUIHelpers.h"
 #include "assign_vector_range.h"
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -26,9 +27,9 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 using EA::UTFWin::IWindow;
-struct O_00572620;
-struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
-    P_00572620& assign(O_00572620*);  // 0x00572620
+struct CSpuiLayout;
+struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
+    LayoutStreamRefOps& assign(CSpuiLayout*);  // 0x00572620
 };
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
@@ -399,7 +400,6 @@ struct AnimTarget_s0065_fd30 {
 struct SPUIAnimatorImpl_s0065_fd30 {
     void AddAnimation(const AnimTarget_s0065_fd30&, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
 };
-float __cdecl GetElapsedSeconds_s0065_fd30();  // 0x00805080
 AnimTarget_s0065_fd30 __cdecl CreatePositionTarget_s0065_fd30(IWindow_s0065_f970* win, Point2_s0065_fd30 pt, float start, float dur, int type);  // 0x007f80d0
 AnimTarget_s0065_fd30 __cdecl CreateScaleTarget_s0065_fd30(IWindow_s0065_f970* win, float scale, float start, float dur, int type);                // 0x007f81d0
 AnimTarget_s0065_fd30 __cdecl CreateShadeAlphaTarget_s0065_fd30(IWindow_s0065_f970* win, int alpha, float start, float dur, int type);            // 0x007f8290
@@ -438,14 +438,13 @@ struct FlagKeyStub {
 struct node_00660720;  // defined in SPEditors/SmallFunctions3.cpp
 void __stdcall FUN_00660720(node_00660720** a, unsigned int b);   // 0x00660720
 extern "C" void  DoCopyKeys(void* first, void* last, void* dest);
-extern "C" void  Fun0066_0ad0(void** out, void* first, void* last, void* init);   // 0x00660ad0 (equiv t1)
-extern "C" void* Fun0066_0b30(void* a, void* b, void* c);   // 0x00660b30 (equiv t1)
-extern "C" void  Fun0066_0510(void* a, void* b, void* c);   // 0x00660510 (equiv t1)
-extern "C" void* Fun0066_0d70(void* a, void* b, void* c);   // 0x00660d70 (equiv t1)
+extern "C" FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last, FeedEntry* out) throw(...);   // 0x00660510
+extern "C" FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...);    // 0x00660b30
+extern "C" FeedEntry* __cdecl FeedRangeAssign(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...);   // 0x00660d70
 extern "C" void* FUN_006603d0();   // 0x006603d0  AreaRec::AssignChecked (__thiscall dst,key,src; ret 8)
 extern "C" void  FUN_00660ca0();   // 0x00660ca0  map node insert (__thiscall map,out,node,value,key; ret 0x10)
-struct Blob14 { uint8_t x[0x14];
-    void Assign(Blob14* src);        // 0x006609a0
+struct Blob14 : KeyVec { uint32_t mAllocator[2];
+    __forceinline void Assign(Blob14* src) { KeyVec::operator=(*src); }   // 0x006609a0
     void FUN_006606a0(Blob14* src);  // 0x006606a0
 };
 struct E34 {
@@ -787,7 +786,7 @@ struct FeedList {
     // defined in this slice
     void  FUN_006624d0(int param);
     void  FUN_00662540();
-    void  FUN_00660b90();
+    int   FUN_00660b90();
     void  Init(int* param2, void* param3);
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
@@ -881,9 +880,13 @@ struct CFWinRef {
     CFWin* p;
     void Assign(CFWin* w);   // 0x00b5f950
 };
+struct cRefCountedPtr {  // defined in SPEditors/_at_00576140.cpp
+    void* mpObject;
+    cRefCountedPtr& operator=(const cRefCountedPtr& x);
+};
 struct CFLayoutRef {
     cSPUILayout* p;
-    void Assign(const CFLayoutRef* r);   // 0x005766e0
+    __forceinline void Assign(const CFLayoutRef* r) { *(cRefCountedPtr*)this = *(const cRefCountedPtr*)r; }   // 0x005766e0
 };
 struct CFTooltipRef {
     void* p;
@@ -913,7 +916,7 @@ struct CFMap {
 };
 struct CFHash {
     void** find(void* out, const CFKey* key);       // 0x00833840
-    CFLayoutRef* Index(const CFKey* k);             // 0x00660c10
+    __forceinline CFLayoutRef* Index(const CFKey* k) { return (CFLayoutRef*)((TexTable*)this)->Index((const Key*)k); }   // 0x00660c10
 };
 bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
 bool      __cdecl CF_GetPropArray(CFPlist* pl, uint32_t id, int* count, CFKey** arr);    // 0x006a0ae0
@@ -1134,15 +1137,15 @@ void EventLog::DoMessage()
                 if (mWin->GetFlags() & 0x10) {
                     mWin->SetLocation(px[0], y);
                 } else {
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), GetElapsedSeconds_s0065_fd30(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), SPUIHelpers::GetElapsedSeconds(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, GetElapsedSeconds_s0065_fd30(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.0f);
@@ -1159,11 +1162,11 @@ void EventLog::DoMessage()
                 ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, -1);
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, GetElapsedSeconds_s0065_fd30(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.52587890625e-05f);
@@ -1308,7 +1311,7 @@ Key* __cdecl KeyLowerBound(Key* first, Key* last, const Key* key)
 }
 
 // @ 0x00660510
-extern "C" FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last, FeedEntry* out) throw(...)
+extern "C" __declspec(noinline) FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last, FeedEntry* out) throw(...)
 {
     while (first != last) {
         void* p = *(void**)((char*)first + 0x20);
@@ -1371,7 +1374,7 @@ bool FeedOwner::Matches(KeyProvider* p, char useOther)
 }
 
 // @ 0x006609a0
-KeyVec& KeyVec::operator=(const KeyVec& src)
+__declspec(noinline) KeyVec& KeyVec::operator=(const KeyVec& src)
 {
     return VectorCopy::assign(*this, src, &KeyVec::AllocateAndCopy,
                               CopyOverlap, UninitCopyPtr, operator delete[]);
@@ -1383,7 +1386,7 @@ struct FeedIter_00660ad0 {
 };
 
 // @ 0x00660ad0
-extern "C" FeedIter_00660ad0 __cdecl FeedRangeConstruct(FeedIter_00660ad0 first, FeedIter_00660ad0 last, FeedIter_00660ad0 p) throw(...)
+extern "C" __declspec(noinline) FeedIter_00660ad0 __cdecl FeedRangeConstruct(FeedIter_00660ad0 first, FeedIter_00660ad0 last, FeedIter_00660ad0 p) throw(...)
 {
     FeedIter_00660ad0 cur(p.mp);
     while (first.mp != last.mp) {
@@ -1403,7 +1406,7 @@ extern "C" FeedIter_00660ad0 __cdecl FeedRangeConstruct(FeedIter_00660ad0 first,
 }
 
 // @ 0x00660b30
-extern "C" FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...)
+extern "C" __declspec(noinline) FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...)
 {
     while (first != last) {
         if (dest) {
@@ -1420,7 +1423,7 @@ extern "C" FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, 
 }
 
 // @ 0x00660b90
-extern "C" int __fastcall FUN_00660b90(char* self, int edx_unused)
+__declspec(noinline) int FeedList::FUN_00660b90()
 {
     int t1004;
     int t1005;
@@ -1434,7 +1437,7 @@ extern "C" int __fastcall FUN_00660b90(char* self, int edx_unused)
     int t1024;
     int t1025;
     int t1029;
-    t1004 = (int)((int)(self));
+    t1004 = (int)((int)(this));
     t1005 = (int)(*(int*)((char*)(t1004) + 164));
     t1006 = (int)(t1004 + (int)160);
     if (t1005 != t1006) {
@@ -1464,7 +1467,7 @@ extern "C" int __fastcall FUN_00660b90(char* self, int edx_unused)
 }
 
 // @ 0x00660c10
-TexNode* TexTable::Index(const Key* key)
+__declspec(noinline) TexNode* TexTable::Index(const Key* key)
 {
     TexInsRes it;
     find(&it, key);
@@ -1480,7 +1483,7 @@ TexNode* TexTable::Index(const Key* key)
 }
 
 // @ 0x00660d70
-extern "C" FeedEntry* __cdecl FeedRangeAssign(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...)
+extern "C" __declspec(noinline) FeedEntry* __cdecl FeedRangeAssign(FeedEntry* first, FeedEntry* last, FeedEntry* dest) throw(...)
 {
     while (first != last) {
         dest->m0 = first->m0;
@@ -1549,11 +1552,11 @@ struct Reference_00661020 {
     Reference_00661020() : mpObject(0) {}
 };
 struct WindowProcedure_00661020 {
-    virtual void Slot00();
+    virtual void Slot00() = 0;
 };
 struct Handler_00661020 {
     virtual ~Handler_00661020() {}
-    virtual bool HandleMessage(unsigned int id, void* message);
+    virtual bool HandleMessage(unsigned int id, void* message) = 0;
 };
 struct Counted_00661020 {
     int mnRefCount;                        // +0x0c
@@ -1567,7 +1570,6 @@ struct Vector_00661020 {
     unsigned int mAllocator[2];
     Vector_00661020() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
-extern unsigned int gDefaultFilterKey_00661020;   // 0x0140042c
 struct FilterSet_00661020 {
     unsigned int mData[8];
     FilterSet_00661020(bool enabled, unsigned int key);   // 0x0066a5e0
@@ -1593,7 +1595,7 @@ struct FilterMap_00661020 {
         mnSize = 0;
     }
 };
-extern void* gEmptyBuckets_00661020[2];           // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct RehashPolicy_00661020 {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
@@ -1611,7 +1613,7 @@ struct FilterTable_00661020 {
     void Reset()
     {
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBuckets_00661020;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -1651,12 +1653,12 @@ struct FeedFilter_00661020 : WindowProcedure_00661020, Handler_00661020, Counted
     bool mField10c;
     FeedFilter_00661020();
     virtual ~FeedFilter_00661020();
-    virtual void Slot00();
-    virtual bool HandleMessage(unsigned int id, void* message);
+    virtual void Slot00() = 0;
+    virtual bool HandleMessage(unsigned int id, void* message) = 0;
 };
 // @ 0x00661020
 FeedFilter_00661020::FeedFilter_00661020()
-    : mbField10(false), mFilterSet(true, gDefaultFilterKey_00661020), mField74(0),
+    : mbField10(false), mFilterSet(true, g_feedKey1), mField74(0),
       mField90(0.0f), mField94(0.0f), mField98(0.0f),
       mFielde0(0), mFielde4(0), mFielde8(0), mFieldec(0), mFieldf0(0), mFieldf4(0), mFieldf8(0), mFieldfc(0), mField10c(false)
 {
@@ -1743,13 +1745,13 @@ __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
             begin = data;
             cap = data + n;
         } else if (n > (unsigned)(end - begin)) {
-            Fun0066_0d70(first, first + (end - begin), begin);
+            FeedRangeAssign((FeedEntry*)first, (FeedEntry*)(first + (end - begin)), (FeedEntry*)begin);
             E34Cursor cursor = { last };
             E34* dest = end;
             E34* tailFirst = first + (dest - begin);
-            ((Construct5)&Fun0066_0ad0)(&cursor, tailFirst, cursor.current, dest, VectorCopy::Tag());
+            ((Construct5)&FeedRangeConstruct)(&cursor, tailFirst, cursor.current, dest, VectorCopy::Tag());
         } else {
-            E34* tail = (E34*)Fun0066_0d70(first, last, begin);
+            E34* tail = (E34*)FeedRangeAssign((FeedEntry*)first, (FeedEntry*)last, (FeedEntry*)begin);
             ((FRange2)&sub_646d70)(this, tail, end);
         }
         end = begin + n;
@@ -1784,11 +1786,11 @@ __declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
     if (nc) buf = (E34*)operator new[](nc * 0x34, kEditorAllocName, 0, 0,
                                                 kEastlAllocFile, 0xd1);
     if (buf) {
-        E34* p = (E34*)Fun0066_0b30(v->begin, pos, buf);
-        Fun0066_0510(v->begin, pos, buf);
+        E34* p = (E34*)FeedUninitCopy((FeedEntry*)v->begin, (FeedEntry*)pos, (FeedEntry*)(buf));
+        FeedDestroyRange((FeedEntry*)v->begin, (FeedEntry*)pos, (FeedEntry*)(buf));
         if (p) { E34* s = (E34*)value; p->a=s->a; p->b=s->b; p->c.Assign(&s->c); p->d=s->d; p->e.Assign(&s->e); }
-        E34* p2 = (E34*)Fun0066_0b30(pos, v->end, (char*)p + 0x34);
-        Fun0066_0510(pos, v->end, (char*)p + 0x34);
+        E34* p2 = (E34*)FeedUninitCopy((FeedEntry*)pos, (FeedEntry*)v->end, (FeedEntry*)((char*)p + 0x34));
+        FeedDestroyRange((FeedEntry*)pos, (FeedEntry*)v->end, (FeedEntry*)((char*)p + 0x34));
         if (v->begin && *(int*)((char*)v->begin - 4) != 0) operator delete[](v->begin);
         v->end = p2; v->begin = buf; v->cap = buf + nc;
     }
@@ -1803,8 +1805,8 @@ void Vec34::FUN_00661670()
     if (e < v->cap) {
         v->end = e + 1;
         if (e) {
-            *(uint32_t*)(e->c.x + 0) = 0; *(uint32_t*)(e->c.x + 4) = 0; *(uint32_t*)(e->c.x + 8) = 0;
-            *(uint32_t*)(e->e.x + 0) = 0; *(uint32_t*)(e->e.x + 4) = 0; *(uint32_t*)(e->e.x + 8) = 0;
+            e->c.mpBegin = 0; e->c.mpEnd = 0; e->c.mpCapacity = 0;
+            e->e.mpBegin = 0; e->e.mpEnd = 0; e->e.mpCapacity = 0;
         }
         return;
     }
@@ -1829,7 +1831,7 @@ __declspec(noinline) void Vec34::FUN_00661700()
     Vec34* v = this;
     E34* begin = v->begin;
     E34* end = v->end;
-    E34* u = (E34*)Fun0066_0d70(end, end, begin);
+    E34* u = (E34*)FeedRangeAssign((FeedEntry*)end, (FeedEntry*)end, (FeedEntry*)begin);
     { typedef void (__thiscall *FRange2)(void*, void*, void*);
       ((FRange2)&sub_646d70)(v, u, v->end); }
     int n = (int)((char*)end - (char*)begin);
@@ -2059,7 +2061,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     } else {
                         cSPUILayout* nl = (cSPUILayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
                         if (nl) new (nl) cSPUILayout();
-                        ((P_00572620*)&layout)->assign((O_00572620*)nl);
+                        ((LayoutStreamRefOps*)&layout)->assign((CSpuiLayout*)nl);
                         Key keyArg;
                         keyArg.mInstance = k.a;
                         keyArg.mType = k.b;

@@ -99,3 +99,13 @@ void init_15e3188()
     *(void**)g_15e3188 = (void*)g_140b5a0;
     *(void**)g_15e3188 = (void*)g_13f3da8;
 }
+
+// Globals this file owns
+PointerRange_s0126dae0 g_015e2da8;   // 0x015e2da8
+PointerRange_s0126dae0 g_015e2e48;   // 0x015e2e48
+extern "C" char g_15e2a38[192] = {0};   // 0x015e2a38
+extern "C" char g_15e3188[8] = {0};   // 0x015e3188
+extern "C" char g_15e3294[4] = {0};   // 0x015e3294
+extern "C" char g_15e3298[4] = {0};   // 0x015e3298
+extern "C" char g_15e329c[4] = {0};   // 0x015e329c
+PointerRange_s0126dae0 g_015e2f54;   // 0x015e2f54

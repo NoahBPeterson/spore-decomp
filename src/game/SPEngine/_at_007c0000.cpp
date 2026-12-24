@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <new>
 #include <intrin.h>
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char u8;
@@ -13,14 +16,15 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 // ---- hashtable helpers (0x007c3910) ----
-struct HNode { unsigned key; int value; HNode* next; };
-struct HMap {
+struct D0_s7610;
+struct HNode { unsigned key; D0_s7610* value; HNode* next; };
+struct WideHashtable {
     HNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
-    void DoFreeNodes(HNode** b, unsigned n);
+    void DoFreeNodes(void** ppBuckets, unsigned nBuckets);
 };
-struct HMapHolder { int pad; HMap m; };
+struct HMapHolder { int pad; WideHashtable m; };
 extern HMapHolder gTable;
-void FUN_00761130(int);
+void FUN_00761130(D0_s7610*);
 
 // @ 0x007c3910
 void FUN_007c3910()
@@ -38,34 +42,36 @@ void FUN_007c3910()
         n = n->next;
         if (!n) { do { n = *++p; } while (!n); }
     }
-    gTable.m.DoFreeNodes(gTable.m.mpBucketArray, gTable.m.mnBucketCount);
+    gTable.m.DoFreeNodes((void**)gTable.m.mpBucketArray, gTable.m.mnBucketCount);
     gTable.m.mnElementCount = 0;
 }
 
 // ---- rw arena / resource helpers (0x007c5490 - 0x007c5a40) ----
+namespace rw { namespace core { namespace arena {
 struct rwArena {
     char pad[0x40];
     int ObjectToId(int id);   // 0x11e3c30
     int IdToObject(int id);   // 0x11e2300
 };
+}}}
+using rw::core::arena::rwArena;
 struct ArenaInner { rwArena* m_arena; };
 struct ResMgr1 { char pad[0x80]; ArenaInner* m_inner; };
 struct ResourceHolder { char pad[0x1c]; ResMgr1* m_mgr; };
 struct rwArray { char pad[0x14]; int m_count; float* Get(int i); };
 
 extern "C" void* ArenaTypeRegGetType(int type);    // 0x11e22c0
-extern "C" void* OpNewArray(void* p, int a, int b); // 0x11e073e
 
 struct SerializedArray {
     char pad[8];
     void* mData;   // +8
     int   mCount;  // +0xc
-    void* Alloc();
+    void* Notify();
 };
 
 // @ 0x007c5490
-void* SerializedArray::Alloc() {
-    return OpNewArray(mData, 0, mCount * 4);
+void* SerializedArray::Notify() {
+    return memset(mData, 0, mCount * 4);
 }
 
 // @ 0x007c54b0
@@ -349,7 +355,7 @@ u32 FindMatch(int base, int p2, int p3, int stride, int mode) {
 }
 
 // ---- viewport/rect descriptor initializer ----
-struct SomeDesc {
+struct TgaHeader {
     u8 b0, b1, b2, b3;   // +0
     u16 w4;              // +4
     u16 w6;              // +6
@@ -363,11 +369,11 @@ struct SomeDesc {
     u8  b13;             // +13
     u32 d14;             // +14
     u32 d18;             // +18
-    u32 d1c;             // +1c
+    const void* d1c;     // +1c
 };
 
 // @ 0x007c5a40
-void InitDesc(SomeDesc* d, u32 p2, u16 p3, u16 p4, u8 p5) {
+void InitViewportDesc(TgaHeader* d, const void* p2, u16 p3, u16 p4, u8 p5) {
     d->b0 = 0;
     d->b1 = 0;
     d->b2 = 0;
@@ -570,10 +576,10 @@ bool cRandom::Reset()
 }
 
 // ---- config manager startup (0x007cd960) ----
-namespace EA { namespace Messaging { void* __cdecl GetServer(); } }   // 0x00883860
+namespace EA { namespace Messaging {  } }   // 0x00883860
 
 struct cConfigManagerS {
-    void Unnamed960();
+    void ResetAnimation();
     void Unnamed990();
     bool Unnamed9C0();
 };
@@ -581,7 +587,7 @@ struct cConfigManagerS {
 #define VTOBJ(p) (*(void***)(p))
 
 // @ 0x007cd960
-void cConfigManagerS::Unnamed960()
+void cConfigManagerS::ResetAnimation()
 {
     char* self = (char*)this;
     if (self[4] == 0) {
@@ -638,32 +644,30 @@ PropPair_s007cd9d0* uninitialized_copy_ptr_s007cd9d0(const PropPair_s007cd9d0* f
 
 // ---- shared allocator hooks and interlocked intrinsics ----
 extern "C" void* __cdecl EAlloc(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line);
-extern "C" void  __cdecl EFree(void* p);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
-// ---- DerivedPaint destructor (0x007ced20) ----
+// ---- ScatterBase destructor (0x007ced20) ----
 struct IMessagingServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10();
     virtual void Unregister(void* obj, int id, int code);   // 0x2c
 };
-extern "C" IMessagingServer* GetServer();  // 0x00883860
 
 struct PaintSystemBase {
-    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
-    virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
+    virtual void b0() = 0; virtual void b1() = 0; virtual void b2() = 0; virtual void b3() = 0;
+    virtual void b4() = 0; virtual void b5() = 0; virtual void b6() = 0; virtual void b7() = 0;
     virtual ~PaintSystemBase() {}
 };
 struct PaintBuf_7ced20 {
     void* mpData;
     ~PaintBuf_7ced20() {
         if (mpData && *(int*)((char*)mpData - 4) != 0)
-            EFree(mpData);
+            operator delete[](mpData);
     }
 };
-struct DerivedPaint : PaintSystemBase {
-    virtual ~DerivedPaint();
+struct ScatterBase : PaintSystemBase {
+    virtual ~ScatterBase();
     bool mb4;           // +4
     char pad5[3];
     PaintBuf_7ced20 m8; // +8
@@ -671,10 +675,10 @@ struct DerivedPaint : PaintSystemBase {
     int m1c;            // +0x1c
 };
 // @ 0x007ced20
-DerivedPaint::~DerivedPaint()
+ScatterBase::~ScatterBase()
 {
     if (mb4) {
-        GetServer()->Unregister(this, m1c, 0xffffd8f1);
+        EA::Messaging::GetServer()->RemoveHandler((EA::Messaging::IHandler *)this, m1c, 0xffffd8f1);
         m1c = 0;
         mb4 = false;
     }
@@ -782,7 +786,7 @@ PropPair* CopyBackward_7ceec0(PropPair* first, PropPair* last, PropPair* dst)
 }
 
 // @ 0x007cef40  ctor for the class holding a vector at +8
-struct HasVt { virtual void d0(); };
+struct HasVt { virtual void d0() = 0; };
 struct VecHolder : HasVt {
     bool mb4;
     char pad5[3];

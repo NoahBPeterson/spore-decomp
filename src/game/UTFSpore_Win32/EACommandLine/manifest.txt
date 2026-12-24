@@ -2,6 +2,6 @@
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ??0Splitable3@@QAE@PBD@Z  0092c1b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ??0Splitable4@@QAE@PBF@Z  0092c210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ??0CommandLineB@@QAE@XZ  0092b690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Get@WStringHolder@@QAEPAUWString@@XZ  0092b6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACommandLine.cpp  ?GetArgs@WStringHolder@@QAEPAUWStr6@@XZ  0092b6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase_s0092b840@mig_0092b840@@QAEXPBF@Z  0092c0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase_s0092b840@mig_0092b840@@QAEXPBD@Z  0092c130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

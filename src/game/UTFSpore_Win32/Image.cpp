@@ -2,6 +2,8 @@
 // Object file: UTFSpore_Win32/Image.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
+#include <stdlib.h>
 #include "game/types.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/UTFWin/WindowMgr.h"
@@ -16,7 +18,6 @@ void operator delete[](void*);  // 0x00f47380
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uchar;
 #define B(p)     ((char*)(p))
-int  __cdecl EA_atexit(void*);                       // 0x011E07EF atexit
 struct Ext {
     void* ctor(int, int);                                    // 0x009222A0 Mutex::Mutex
     void  tp3(float* out, const float* in);                  // 0x0095EEB0 TransformPoint3
@@ -111,7 +112,7 @@ void* __cdecl GetGlobalImageTable()
             g_imageTable_166b140.begin = 0;
             g_imageTable_166b140.end = 0;
             g_imageTable_166b140.cap = 0;
-            EA_atexit((void*)&ImageTableAtExit);
+            atexit(&ImageTableAtExit);
         }
         r = &g_imageTable_166b140;
         g_imageTablePtr_166b130 = r;
@@ -135,7 +136,6 @@ extern "C" void __cdecl Fn00957c20(int a, int b) throw(...)
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }
 
-extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
 
 // A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
 struct PendingEntry {

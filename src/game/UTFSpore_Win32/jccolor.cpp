@@ -4,12 +4,12 @@
 
 #include "game/types.h"
 #include "SP/cJob.h"
+struct jpeg_compress_struct;
+void jinit_compress_master(jpeg_compress_struct *);
 
 // unnamed retail callees and globals (address in the comment)
-extern void FUN_00852ff0(void*);           // 0x00852ff0
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FUN_00852ff0(void*);           // 0x00852ff0
 // ---- items of slice s0084faf0 end
 
 // ---- items of slice s00852860 (types and callees of jinit_compress_master)
@@ -396,7 +396,6 @@ int __cdecl jdiv_round_up(int a, int b);           // lib_jpeg::jdiv_round_up @ 
 void FUN_00854b60(cTerrainExport* p);
 void FUN_00854d10(cTerrainExport* p);
 void FUN_00854d40(cTerrainExport* p);
-void FUN_00854db0(cTerrainExport* p, int a3);
 // ---- items of slice s008544e0 end
 
 // ---- declarations for the libjpeg functions moved here from _at_00850000.cpp ----
@@ -499,7 +498,8 @@ void jpeg_fdct_ifast(DCTELEM* data);                          // 0x0085c5b0
 void jpeg_fdct_float(FAST_FLOAT* data);                       // 0x0085c960
 
 // ---- helpers used by the libjpeg functions moved from _at_00850000.cpp ----
-struct JHUFF_TBL* jpeg_alloc_huff_table(void*);                                   // 0x00854f00
+struct jpeg_common_struct;
+struct JHUFF_TBL* jpeg_alloc_huff_table(jpeg_common_struct*);                    // 0x00854f00
 typedef my_main_controller_s00852860* my_main_ptr;
 #define INLINE __forceinline
 void emit_byte(j_compress_ptr, int);
@@ -606,7 +606,7 @@ extern "C" void jpeg_finish_compress2(int* cinfo, int a2) throw(...)
         SetTableNext(cinfo, 0);
     ((void (*)(int*))*(int*)(cinfo[0] + 0x10))(cinfo);
     ((void (*)(int*))*(int*)(cinfo[5] + 8))(cinfo);
-    FUN_00852ff0(cinfo);
+    jinit_compress_master((jpeg_compress_struct *)cinfo);
     ((void (*)(int*))*(int*)(cinfo[0x51]))(cinfo);
     cinfo[0x36] = 0;
     cinfo[4] = (cinfo[0x2a] != 0) + 0x65;
@@ -1758,7 +1758,7 @@ void finish_pass_gather(j_compress_ptr cinfo)
         if (!did_dc[dctbl]) {
             htblptr = &cinfo->dc_huff_tbl_ptrs[dctbl];
             if (*htblptr == NULL)
-                *htblptr = jpeg_alloc_huff_table((void*)cinfo);
+                *htblptr = jpeg_alloc_huff_table((jpeg_common_struct*)cinfo);
             jpeg_gen_optimal_table(cinfo, *htblptr,
                                    entropy->dc_count_ptrs[dctbl]);
             did_dc[dctbl] = TRUE;
@@ -1766,7 +1766,7 @@ void finish_pass_gather(j_compress_ptr cinfo)
         if (!did_ac[actbl]) {
             htblptr = &cinfo->ac_huff_tbl_ptrs[actbl];
             if (*htblptr == NULL)
-                *htblptr = jpeg_alloc_huff_table((void*)cinfo);
+                *htblptr = jpeg_alloc_huff_table((jpeg_common_struct*)cinfo);
             jpeg_gen_optimal_table(cinfo, *htblptr,
                                    entropy->ac_count_ptrs[actbl]);
             did_ac[actbl] = TRUE;
@@ -2588,8 +2588,9 @@ void FUN_00854d40(cTerrainExport* p)
 }
 
 // @ 0x00854db0
-void FUN_00854db0(cTerrainExport* p, int a3)
+void jinit_c_master_control(j_compress_ptr cinfo, boolean a3)
 {
+    cTerrainExport* p = (cTerrainExport*)cinfo;
     void** vt = (void**)p->mAllocVtbl;
     void* fn = vt[0];
     cSlot* s = (cSlot*)((void*(__cdecl*)(cTerrainExport*, int, int))fn)(p, 1, 0x24);

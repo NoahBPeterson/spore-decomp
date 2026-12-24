@@ -12,10 +12,19 @@
 using EA::IO::IStream;
 
 // ---- items of slice s008ff610 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace eastl {
+template <class T> class vector_s004c_10e0 {   // defined in SPBake/_at_004c0000.cpp
+public:
+    void DoInsertValues(T* pos, unsigned int n, const T& v);     // 0x004c10e0
+};
+}
 struct CharVec {
     char* mpBegin;
     char* mpEnd;
-    void DoInsertValues(char* pos, unsigned n, const char& v);   // 0x004c10e0
+    void DoInsertValues(char* pos, unsigned n, const char& v)
+    {   // the byte and bool vectors share this code
+        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)pos, n, (const bool&)v);
+    }
 };
 struct EncodingSniffer {
     char pad[8];

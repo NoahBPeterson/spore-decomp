@@ -6,6 +6,8 @@
 #include "types.h"
 #include <string.h>
 #include <stddef.h>
+struct LpcVoice;
+void __stdcall LpcInit(unsigned char const *, LpcVoice *, int);
 
 // ---------------------------------------------------------------- declarations
 typedef unsigned char  u8;
@@ -103,8 +105,8 @@ static __forceinline unsigned ReadBits(LpcVoice* v, int n)
     return r;
 }
 
-extern "C" void __stdcall FUN_01175170(const unsigned char* pData, void* pStream, int mode);
-extern "C" void __cdecl FUN_011741c0(LpcVoice* v, int sparse, float* out, int stride);
+struct BitReader;
+void FUN_011741c0(BitReader* br, int flag, float* out, int stride);
 
 #define LPC_TAP(k, j) a[((k) + (j)) % 12] * v->hist[k]
 #define LPC_STEP(j)                                                                        \
@@ -163,7 +165,7 @@ struct SampleFeeder {
     float mCoefB;
     void* mpSource;
     float* mpDst;
-    int SetSource(void* pSource, int nMode, int nAvailable);
+    int Write(void* pSource, int nMode, int nAvailable);
     int Read(float** ppDst, int nSamples);
     void SetCoefs(const float* pCoefs);
 };
@@ -725,7 +727,7 @@ void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
 
 // =============================================================== 0x011741c0
 // @ 0x011741c0
-void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
+__declspec(noinline) void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
 {
     if (flag == 0) {
         int idx = 0;
@@ -991,11 +993,11 @@ void DecodeFrame(LpcVoice* v)
         float gain = v->gain[ReadBits(v, 6)];
 
         if (v->mode == 0) {
-            FUN_011741c0(v, sparseSel, buf, 1);
+            FUN_011741c0((BitReader*)v, sparseSel, buf, 1);
         } else {
             unsigned off = ReadBits(v, 1);
             unsigned zero = ReadBits(v, 1);
-            FUN_011741c0(v, sparseSel, buf + off, 2);
+            FUN_011741c0((BitReader*)v, sparseSel, buf + off, 2);
             if (zero == 0) {
                 for (int k = 0; k < 5; k++) { work[k] = 0.0f; work[113 + k] = 0.0f; }
                 float* q = buf + (6 - off);
@@ -1068,7 +1070,7 @@ int VoiceStream::StartPacket(const unsigned char* pData, int nTotal, int nBytes)
         mSyncPending = (*pData == 0xee);
         pData++;
     }
-    FUN_01175170(pData, this, mCodecMode);
+    LpcInit(pData, (LpcVoice *)this, mCodecMode);
     return 0;
 }
 
@@ -1141,7 +1143,7 @@ int VoiceStream::Read(int* ppOut, int nSamples)
 
 // =============================================================== 0x01175f50
 // @ 0x01175f50
-int SampleFeeder::SetSource(void* pSource, int nMode, int nAvailable)
+int SampleFeeder::Write(void* pSource, int nMode, int nAvailable)
 {
     if (pSource == 0)
         return -1;
@@ -1532,3 +1534,6 @@ extern "C" int asn1_check_tlen_s0117e340(long* len, int* tag, int* cls, char* in
 // =============================================================== 0x0117f770
 
 // =============================================================== 0x0117f870
+
+// Globals this file owns
+int g_cb_mode;   // 0x016f16f0

@@ -10,6 +10,10 @@
 #include <xmmintrin.h>
 #include <emmintrin.h>
 #include <new>
+struct BitState;
+int DecodeBit(BitState *, int);
+struct BitState;
+unsigned int ReadBits(BitState *, int);
 
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 #pragma function(memset)
@@ -85,9 +89,12 @@ u32 FUN_00fcf660(Vp6Ctx* c, u32 prev, u32 tok);
 void FUN_00fcf770(Vp6Ctx* c, void* out, int n);
 void FUN_00fcf9a0(Vp6Ctx* c, int plane, u32 x, int n, void* out);
 void FUN_00fcfc70(Vp6Ctx* c, int plane, u32 x, int n);
-u32 FUN_00fcf130(void* pred, u8 q);
-extern int FUN_00fcf130(int, int);
-extern int FUN_00fcef80(int);
+struct BitState;
+int FUN_00fcf130(BitState* s, int prob);
+extern "C" int DecodeBitProb(BitState* s) throw(...);        // 0x00fcef80
+inline u32 FUN_00fcf130(void* pred, u8 q) { return FUN_00fcf130((BitState*)pred, (int)q); }
+inline int FUN_00fcf130(int s, int prob) { return FUN_00fcf130((BitState*)s, prob); }
+inline int FUN_00fcef80(int s) { return DecodeBitProb((BitState*)s); }
 void FUN_00fcfe60(Vp6Ctx* c, int x, int y);
 extern "C" u16 g_vp6Bias5b3040[4];       // 0x015b3040  (paddsw bias, MMX)
 extern "C" u16 g_vp6Bias5b3350[8];       // 0x015b3350  (SSE bias)
@@ -771,7 +778,7 @@ public:
     virtual void* fn2(unsigned int size, const char* tag, int flag);
     virtual void  fn3(void* p, int flag);
 };
-extern vp6_alloc_vtbl* g_vp6Allocator;
+vp6_alloc_vtbl* g_vp6Allocator;                      // 0x016d9400
 
 // @ 0x00fd2980
 __declspec(noinline) void* vp6_alloc(unsigned int size)
@@ -810,7 +817,8 @@ __declspec(noinline) void vp6_bitreader_init(int* br, unsigned char* p)
 // Baseline-JPEG decode helpers used by the padded sample buffer reconstruction.
 extern void FUN_00fd4cb0(void*, int*, int);
 extern void FUN_00fd4e50(const unsigned int*, unsigned short*);
-extern void FUN_00fd6880(int);
+struct Vp6Ctx_s00fd6220;
+extern "C" void vp6_dequant_rows(Vp6Ctx_s00fd6220* ctx);
 extern unsigned char DAT_01493640[];
 extern unsigned char DAT_01493658[];
 extern unsigned char DAT_01493698[];
@@ -818,15 +826,14 @@ extern unsigned char DAT_014936b4[];
 extern unsigned char DAT_014936d0[];
 
 // Bitstream reader helpers used by the audio-frame decoder (s00fd36c0).
-extern int FUN_00fcef00(int, int);
-extern int FUN_00fcefe0(int, int);
 void FUN_00fd3e90(int);
 void FUN_00fd4170(int);
 void FUN_00fd4340(int, unsigned char);
 
 // Frame-header / buffer helpers used by the VP6 setup decoder (s00fd45f0).
 extern "C" unsigned char g_01492cf0[];
-extern void FUN_00fd61f0(int);
+struct ScanBufs;
+extern void FUN_00fd61f0(ScanBufs*);
 extern void FUN_00fd5fc0(int*, const unsigned*);
 extern void thunk_FUN_00fd29b0(void*);
 extern const int DAT_01492b68[];
@@ -1306,7 +1313,7 @@ void FUN_00fd3210(int param_1, char param_2)
         } while (local_10 != 0);
         local_18 = local_18 + 6;
     } while ((int)puVar10 < 0x149385c);
-    FUN_00fd6880(param_1);
+    vp6_dequant_rows((Vp6Ctx_s00fd6220*)param_1);
     return;
 }
 
@@ -1715,23 +1722,23 @@ int FUN_00fd4090(int p)
     int* s = (int*)(p + 0x10c);
     int  k;
 
-    if (FUN_00fcef00((int)s, 0xcd) == 0)
+    if (DecodeBit((BitState *)((int)s), 0xcd) == 0)
         return 0;
 
     k = 1 - 2 * FUN_00fcef80((int)s);
-    if (FUN_00fcef00((int)s, 0xab) == 0)
-        return k << (3 - FUN_00fcef00((int)s, 0x53));
-    if (FUN_00fcef00((int)s, 0xc7) == 0)
+    if (DecodeBit((BitState *)((int)s), 0xab) == 0)
+        return k << (3 - DecodeBit((BitState *)((int)s), 0x53));
+    if (DecodeBit((BitState *)((int)s), 0xc7) == 0)
     {
-        if (FUN_00fcef00((int)s, 0x8c) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x8c) != 0)
             return k * 0xc;
-        if (FUN_00fcef00((int)s, 0x7d) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x7d) != 0)
             return k * 0x10;
-        if (FUN_00fcef00((int)s, 0x68) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x68) != 0)
             return k * 0x14;
         return k * 0x18;
     }
-    return FUN_00fcefe0((int)s, 7) * k * 4;
+    return ReadBits((BitState *)((int)s), 7) * k * 4;
 }
 
 static __forceinline void AddClamped_fd4170(int p, unsigned char* b, int i)
@@ -1752,7 +1759,7 @@ void FUN_00fd4170(int p)
 
     do
     {
-        if (FUN_00fcef00((int)(p + 0x10c), 0xae) != 0)
+        if (DecodeBit((BitState *)((int)(p + 0x10c)), 0xae) != 0)
         {
             unsigned int v = 0;
             int i;
@@ -1781,7 +1788,7 @@ void FUN_00fd4170(int p)
             dst[-2]  = DAT_01492708[rec + 0x13];
         }
 
-        if (FUN_00fcef00((int)(p + 0x10c), 0xfe) != 0)
+        if (DecodeBit((BitState *)((int)(p + 0x10c)), 0xfe) != 0)
         {
             int i;
             for (i = 0; i < 10; i++)
@@ -1808,7 +1815,7 @@ void FUN_00fd4340(int p, unsigned char mode)
 
     do
     {
-        if (FUN_00fcef00((int)s, t[-1]) != 0)
+        if (DecodeBit((BitState *)((int)s), t[-1]) != 0)
         {
             unsigned int v = 0;
             int k;
@@ -1819,7 +1826,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             if (c == 0)
                 *(unsigned char*)(i + 0x37a2 + p) = 1;
         }
-        if (FUN_00fcef00((int)s, t[0]) != 0)
+        if (DecodeBit((BitState *)((int)s), t[0]) != 0)
         {
             unsigned int v = 0;
             int k;
@@ -1843,7 +1850,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             const unsigned char* src = base;
             do
             {
-                if (FUN_00fcef00((int)s, *src) != 0)
+                if (DecodeBit((BitState *)((int)s), *src) != 0)
                 {
                     unsigned int v = 0;
                     int k;
@@ -1871,7 +1878,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             const unsigned char* src = base;
             do
             {
-                if (FUN_00fcef00((int)s, *src) != 0)
+                if (DecodeBit((BitState *)((int)s), *src) != 0)
                 {
                     unsigned int v = 0;
                     int k;
@@ -1991,15 +1998,15 @@ static int FUN_00fd45f0(int t1004)
         vp6_bitreader_init((int*)(t1033), (unsigned char*)(t1032));
         t1037 = (int)FUN_00fd4560((int*)(t1005), (unsigned int)((int)16));
         *(int*)((char*)(t1004) + 248) = (int)(t1037);
-        t1040 = (int)FUN_00fcefe0((int)(t1033), (int)8);
+        t1040 = (int)ReadBits((BitState *)((int)(t1033)), (int)8);
         t1043 = (int)((unsigned char)(t1040));
         t1044 = (int)(t1043 + t1043);
-        t1045 = (int)FUN_00fcefe0((int)(t1033), (int)8);
+        t1045 = (int)ReadBits((BitState *)((int)(t1033)), (int)8);
         t1048 = (int)((unsigned char)(t1045));
         t1049 = (int)(t1048 + t1048);
-        FUN_00fcefe0((int)(t1033), (int)8);
-        FUN_00fcefe0((int)(t1033), (int)8);
-        FUN_00fcefe0((int)(t1033), (int)2);
+        ReadBits((BitState *)((int)(t1033)), (int)8);
+        ReadBits((BitState *)((int)(t1033)), (int)8);
+        ReadBits((BitState *)((int)(t1033)), (int)2);
         if (t1044 != (int)*(int*)((char*)(t1004) + 376) || t1049 != (int)*(int*)((char*)(t1004) + 380)) {
             t31 = (int)(t1049 * (int)8);
             t1059 = (int)(t31);
@@ -2016,10 +2023,10 @@ static int FUN_00fd45f0(int t1004)
         vp6_bitreader_init((int*)(t1033), (unsigned char*)(t1065));
         t1069 = (int)FUN_00fd4560((int*)(t1005), (unsigned int)((int)16));
         *(int*)((char*)(t1004) + 248) = (int)(t1069);
-        t1072 = (int)FUN_00fcef00((int)(t1033), (int)128);
+        t1072 = (int)DecodeBit((BitState *)((int)(t1033)), (int)128);
         *(int*)((char*)(t1004) + 812) = (int)(t1072);
     }
-    t1075 = (int)FUN_00fcef00((int)(t1033), (int)128);
+    t1075 = (int)DecodeBit((BitState *)((int)(t1033)), (int)128);
     t1078 = (int)(*(int*)((char*)(t1004) + 244));
     *(int*)((char*)(t1004) + 9100) = (int)(t1075);
     t1079 = (int)(v_l1);
@@ -2028,7 +2035,7 @@ static int FUN_00fd45f0(int t1004)
     t1081 = (int)(*(int*)((char*)((t1079)*4) + (int)g_01492cf0));
     *(int*)((char*)(t1080) + 4) = (int)(t1081);
     t1082 = (int)(*(int*)((char*)(t1004) + 244));
-    FUN_00fd61f0((int)(t1082));
+    FUN_00fd61f0((ScanBufs*)(t1082));
     t1088 = (int)((int)1);
     return (int)(t1088);
 }
@@ -2482,7 +2489,7 @@ struct PlaneGeometry {
 
 extern "C" void  FUN_00fd47b0(void*);
 extern "C" int   FUN_00fd03b0(void);
-extern "C" void  FUN_00fd03c0(void);
+void FUN_00fd03c0(void);
 extern "C" void  FUN_00fd6cc0(void);
 extern "C" void  vp6_scan_destroy(ScanBufs**);
 extern "C" __declspec(noinline) void FUN_00fd6090(void**);
@@ -2840,7 +2847,7 @@ void FUN_00fd60e0(ScanBufs* p)
 }
 
 // @ 0x00fd61f0
-void FUN_00fd61f0(ScanBufs* p)
+__declspec(noinline) void FUN_00fd61f0(ScanBufs* p)
 {
     if (DAT_01492cf0[p->frameType].d != p->f08) {
         p->f08 = p->f04;
@@ -2889,7 +2896,7 @@ struct Vp6Ctx_s00fd6220 {
     u8   f3b62;                 // 0x3b62
 };
 
-extern "C" void (*g_vp6_emms)(void);      // 0x016d9418
+extern "C" { void (*g_vp6_emms)(void); }  // 0x016d9418
 extern "C" int   g_vp6_scratch[72];       // 0x016d9420
 extern "C" int   g_vp6_filter[0x41][2];   // 0x015b3bb8
 extern "C" int   g_vp6_deq[];             // 0x01493860 ({int mul; int add;} x 5 per band)
@@ -3240,3 +3247,19 @@ extern "C" void vp6_filter_row(u8* p1, u8* p2, s16* dst, int stride, int fA, int
     else if (diff != stride + 1) return;
     vp6_filter_block(p1, dst, stride, &g_vp6_filter[fA][0], &g_vp6_filter[fB][0]);
 }
+
+// Globals this file owns
+extern const unsigned int DAT_01492b3c;   // 0x01492b3c
+extern const unsigned int DAT_01492b40;   // 0x01492b40
+extern const unsigned int DAT_01492b44;   // 0x01492b44
+const unsigned short DAT_01492b48 = 58598u;   // 0x01492b48
+extern const unsigned int DAT_01492b4c;   // 0x01492b4c
+extern const unsigned int DAT_01492b50;   // 0x01492b50
+extern const unsigned int DAT_01492b54;   // 0x01492b54
+extern const unsigned int DAT_01492b58;   // 0x01492b58
+const unsigned short DAT_01492b5c = 42146u;   // 0x01492b5c
+const unsigned short DAT_01492b60 = 32896u;   // 0x01492b60
+int** DAT_016d9404;   // 0x016d9404
+extern "C" unsigned __int64 g_15b3bb0 = 0x8080808080808080u;   // 0x015b3bb0
+extern "C" int g_vp6_mode = 0;   // 0x016d940c
+extern "C" int g_vp6_scratch[72] = {0};   // 0x016d9420

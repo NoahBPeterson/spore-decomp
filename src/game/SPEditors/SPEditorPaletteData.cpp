@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorPaletteData.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/cSPPaletteCategory.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPalette.h"
@@ -30,31 +31,33 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include <new>
-struct IP_005c8480;
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
+struct SpRefSlot;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cSPPalettePage_s005c_7f00 {  // defined in SPEditors/SmallFunctions.cpp
     int GetItem(int);  // 0x005c7f00
 };
-struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
-    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
+    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 namespace SP {
-struct cSPPaletteItem_s005c_6340 {  // defined in SPEditors/SPEditorPaletteItem.cpp
-    bool Init(EA::ResourceMan::Key const&, int, unsigned int);  // 0x005c6810
+struct Ed1880Ext {  // defined in SPEditors/SPEditorPaletteItem.cpp
+    bool Init_005c6810(EA::ResourceMan::Key const&, int, unsigned int);  // 0x005c6810
 }; }
 namespace SP {
-class cSPPaletteCategory_s005c_1d70 {  // defined in SPEditors/_at_005c0000.cpp
-public:
-    SP::cSPPaletteCategory_s005c_1d70* FindSubCategory(unsigned int);  // 0x005c1d70
-}; }
+ }
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c53c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cSPPaletteCategory_s005c_53c0;
+class cSPPaletteCategory_s005c_1d70;
 }
 namespace SP {
-class cSPPalettePage_s005c_53c0;
+class cSPPalettePage_s005c_1d70;
 }
 namespace SP {
 class cSPPaletteItem_s005c_53c0;
@@ -84,7 +87,7 @@ class cSPPaletteItem_s005c_53c0 {
 };
 }
 namespace SP {
-class cSPPalettePage_s005c_53c0 {
+class cSPPalettePage_s005c_1d70 {
  public:
   virtual void v0();
   virtual int AddRef();
@@ -96,22 +99,22 @@ class cSPPalettePage_s005c_53c0 {
   cSPPaletteItem_s005c_53c0** mItemsBegin;  // +0x70
   cSPPaletteItem_s005c_53c0** mItemsEnd;    // +0x74
   char pad78[0xc];
-  cSPPalettePage_s005c_53c0();  // 0x005c7f50
+  cSPPalettePage_s005c_1d70();  // 0x005c7f50
   bool Init(Key* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x005c8ad0
 };
 }
 namespace SP {
-class cSPPaletteCategory_s005c_53c0 {
+class cSPPaletteCategory_s005c_1d70 {
  public:
   virtual void v0();
   virtual int AddRef();
   virtual int Release();
   char pad4[0x8];
-  cSPPalettePage_s005c_53c0** mPagesBegin;  // +0xc
-  cSPPalettePage_s005c_53c0** mPagesEnd;    // +0x10
+  cSPPalettePage_s005c_1d70** mPagesBegin;  // +0xc
+  cSPPalettePage_s005c_1d70** mPagesEnd;    // +0x10
   char pad14[0x20];
-  cSPPaletteCategory_s005c_53c0** mSubBegin;  // +0x34
-  cSPPaletteCategory_s005c_53c0** mSubEnd;    // +0x38
+  cSPPaletteCategory_s005c_1d70** mSubBegin;  // +0x34
+  cSPPaletteCategory_s005c_1d70** mSubEnd;    // +0x38
   char pad3c[0xc];
   uint32_t mRegionFilter;  // +0x48
   uint32_t mSortKey;       // +0x4c
@@ -121,13 +124,15 @@ class cSPPaletteCategory_s005c_53c0 {
   char pad5c[0x18];
   int mId;  // +0x74
   char pad78[0x18];
-  cSPPaletteCategory_s005c_53c0();                                       // 0x005c2020
+  cSPPaletteCategory_s005c_1d70();                                       // 0x005c2020
   void Init(Key* key, uint32_t group);                        // 0x005c1e20
   void Shutdown();                                            // 0x005c2230
-  bool HasSubCategory(cSPPaletteCategory_s005c_53c0* c);                 // 0x005c1d40
-  void AddSubCategory(cSPPaletteCategory_s005c_53c0* c);                 // 0x005c22b0
-  void AddPage(cSPPalettePage_s005c_53c0* p);                            // 0x005c2390
-  cSPPalettePage_s005c_53c0* GetPage(int i);                             // 0x005c1ce0
+  bool HasSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c1d40
+  void AddSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c22b0
+  void AddPage(cSPPalettePage_s005c_1d70* p);                            // 0x005c2390
+  cSPPalettePage_s005c_1d70* GetPage(int i);                             // 0x005c1ce0
+ public:
+    SP::cSPPaletteCategory_s005c_1d70* FindSubCategory(unsigned int);
 };
 }
 namespace SP {
@@ -135,9 +140,9 @@ class RefCountVTemplate {
  public:
   RefCountVTemplate() { mRefCount = 0; }
   virtual ~RefCountVTemplate() {}
-  virtual int AddRef();             // 0x005454f0
-  virtual int Release();            // 0x00453540
-  virtual int GetReferenceCount();  // 0x004535b0
+  virtual int AddRef() = 0;             // 0x005454f0
+  virtual int Release() = 0;            // 0x00453540
+  virtual int GetReferenceCount() { return mRefCount; }  // 0x004535b0
   int mRefCount;
 };
 }
@@ -151,35 +156,35 @@ class IUnknown32 {
 }
 namespace SP {
 struct CatRef {
-  cSPPaletteCategory_s005c_53c0* mpObject;
+  cSPPaletteCategory_s005c_1d70* mpObject;
   CatRef() : mpObject(0) {}
-  CatRef(cSPPaletteCategory_s005c_53c0* p) : mpObject(p) { if (p) p->AddRef(); }
+  CatRef(cSPPaletteCategory_s005c_1d70* p) : mpObject(p) { if (p) p->AddRef(); }
   CatRef(const CatRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
   ~CatRef() { if (mpObject) mpObject->Release(); }
-  cSPPaletteCategory_s005c_53c0* operator->() const { return mpObject; }
-  operator cSPPaletteCategory_s005c_53c0*() const { return mpObject; }
+  cSPPaletteCategory_s005c_1d70* operator->() const { return mpObject; }
+  operator cSPPaletteCategory_s005c_1d70*() const { return mpObject; }
 };
 struct CatRefNoDtor {
-  cSPPaletteCategory_s005c_53c0* mpObject;
-  CatRefNoDtor(cSPPaletteCategory_s005c_53c0* p) : mpObject(p) { if (p) p->AddRef(); }
+  cSPPaletteCategory_s005c_1d70* mpObject;
+  CatRefNoDtor(cSPPaletteCategory_s005c_1d70* p) : mpObject(p) { if (p) p->AddRef(); }
 };
 struct CatVector {
-  cSPPaletteCategory_s005c_53c0** mBegin;
-  cSPPaletteCategory_s005c_53c0** mEnd;
-  cSPPaletteCategory_s005c_53c0** mCap;
+  cSPPaletteCategory_s005c_1d70** mBegin;
+  cSPPaletteCategory_s005c_1d70** mEnd;
+  cSPPaletteCategory_s005c_1d70** mCap;
   CatVector() : mBegin(0), mEnd(0), mCap(0) {}
   ~CatVector();  // 0x005c7f10, out of line
-  __forceinline void insert(cSPPaletteCategory_s005c_53c0** pos, const CatRef& val, cSPPaletteCategory_s005c_53c0* raw) {
+  __forceinline void insert(cSPPaletteCategory_s005c_1d70** pos, const CatRef& val, cSPPaletteCategory_s005c_1d70* raw) {
     if ((pos == mEnd) && (mEnd != mCap))
       ::new ((CatRef*)(mEnd++)) CatRef(raw);
     else
-      ((::V_005c8480*)this)->f((IP_005c8480*)(pos), (*(IP_005c8480 const*)(const_cast<cSPPaletteCategory_s005c_53c0**>(&val.mpObject))));
+      ((::SpHandlerVec*)this)->f((SpRefSlot*)(pos), (*(SpRefSlot const*)(const_cast<cSPPaletteCategory_s005c_1d70**>(&val.mpObject))));
   }
-  __forceinline void push_back_raw(const CatRefNoDtor& val, cSPPaletteCategory_s005c_53c0* raw) {
+  __forceinline void push_back_raw(const CatRefNoDtor& val, cSPPaletteCategory_s005c_1d70* raw) {
     if (mEnd < mCap) {
       ::new ((CatRef*)(mEnd++)) CatRef(raw);
     } else {
-      ((::V_005c8480*)this)->f((IP_005c8480*)(mEnd), (*(IP_005c8480 const*)(const_cast<cSPPaletteCategory_s005c_53c0**>(&val.mpObject))));
+      ((::SpHandlerVec*)this)->f((SpRefSlot*)(mEnd), (*(SpRefSlot const*)(const_cast<cSPPaletteCategory_s005c_1d70**>(&val.mpObject))));
       raw = val.mpObject;
     }
     if (raw)
@@ -203,13 +208,13 @@ class cSPPalette_s005c_53c0 : public RefCountVTemplate, public IUnknown32 {
 
   cSPPalette_s005c_53c0();
   ~cSPPalette_s005c_53c0();
-  virtual int AddRef();   // 0x00804910
-  virtual int Release();  // 0x00834200
+  virtual int AddRef() = 0;   // 0x00804910
+  virtual int Release() = 0;  // 0x00834200
   void ShutdownChildren();                                   // 0x005c5c20
-  __declspec(noinline) int CountItems(cSPPalettePage_s005c_53c0* page, int* pOut);           // 0x005c5c50
-  __declspec(noinline) bool AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPPaletteCategory_s005c_53c0* cat);  // 0x005c5cc0
-  __declspec(noinline) cSPPaletteCategory_s005c_53c0* FindCategory(int id);                  // 0x005c5df0
-  __declspec(noinline) void AddCategory(cSPPaletteCategory_s005c_53c0* cat);                 // 0x005c5f00
+  __declspec(noinline) int CountItems(cSPPalettePage_s005c_1d70* page, int* pOut);           // 0x005c5c50
+  __declspec(noinline) bool AllItemsListed(cSPPalettePage_s005c_1d70* page, cSPPaletteCategory_s005c_1d70* cat);  // 0x005c5cc0
+  __declspec(noinline) cSPPaletteCategory_s005c_1d70* FindCategory(int id);                  // 0x005c5df0
+  __declspec(noinline) void AddCategory(cSPPaletteCategory_s005c_1d70* cat);                 // 0x005c5f00
   void LoadDefinitionPart(Key* key);                         // 0x005c6010
 };
 }
@@ -276,7 +281,7 @@ namespace ResourceMan {
 class IResourceFilter {
  public:
   virtual ~IResourceFilter() {}
-  virtual bool IsValid(const EA::ResourceMan::Key& key);
+  virtual bool IsValid(const EA::ResourceMan::Key& key) = 0;
 };
 }
 }
@@ -321,7 +326,6 @@ class IResourceManager {
 };
 }
 }
-EA::ResourceMan::IResourceManager* ResourceManager();  // 0x008de1a0
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
@@ -353,9 +357,11 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
+  bool Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
-  void LoadDefinitionPart(const EA::ResourceMan::Key& key);  // 0x005c6010
+  __forceinline void LoadDefinitionPart(const EA::ResourceMan::Key& key) {
+    ((cSPPalette_s005c_53c0*)this)->LoadDefinitionPart((SP::Key*)&key);
+  }
 };
 }
 namespace SP {
@@ -382,7 +388,7 @@ void cSPPalette_s005c_53c0::ShutdownChildren()
 
 // @ 0x005c5c50
 namespace SP {
-int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_53c0* page, int* pOut)
+int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_1d70* page, int* pOut)
 {
   int unassigned = 0;
   int total = 0;
@@ -404,7 +410,7 @@ int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_53c0* page, int* pOut
 
 // @ 0x005c5cc0
 namespace SP {
-bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPPaletteCategory_s005c_53c0* cat)
+bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_1d70* page, cSPPaletteCategory_s005c_1d70* cat)
 {
   int seen = 0;
   int fixed = 0;
@@ -418,7 +424,7 @@ bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPP
     Key* ik = &item->mItemKey;
     bool listed = false;
     for (int j = 0; j < nPages; j++) {
-      cSPPalettePage_s005c_53c0* other = cat->GetPage(j);
+      cSPPalettePage_s005c_1d70* other = cat->GetPage(j);
       if (other->m5c == 1) {
         int nOther = (int)(other->mItemsEnd - other->mItemsBegin);
         for (int k = 0; k < nOther; k++) {
@@ -435,7 +441,7 @@ bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPP
       }
     }
     if (listed) {
-      ((SP::cSPPaletteItem_s005c_6340*)item)->Init((*(EA::ResourceMan::Key const*)(ik)), -1, item->mThumbKey_Group);
+      ((SP::Ed1880Ext*)item)->Init_005c6810((*(EA::ResourceMan::Key const*)(ik)), -1, item->mThumbKey_Group);
       fixed++;
     }
   }
@@ -445,13 +451,13 @@ bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPP
 
 // @ 0x005c5df0
 namespace SP {
-cSPPaletteCategory_s005c_53c0* cSPPalette_s005c_53c0::FindCategory(int id)
+cSPPaletteCategory_s005c_1d70* cSPPalette_s005c_53c0::FindCategory(int id)
 {
-  cSPPaletteCategory_s005c_53c0** end = mCats.mEnd;
-  for (cSPPaletteCategory_s005c_53c0** it = mCats.mBegin; it != end; ++it) {
+  cSPPaletteCategory_s005c_1d70** end = mCats.mEnd;
+  for (cSPPaletteCategory_s005c_1d70** it = mCats.mBegin; it != end; ++it) {
     if ((*it)->mId == id)
       return (*it);
-    cSPPaletteCategory_s005c_53c0* r = ((cSPPaletteCategory_s005c_53c0*)((SP::cSPPaletteCategory_s005c_1d70*)(*it))->FindSubCategory(id));
+    cSPPaletteCategory_s005c_1d70* r = ((cSPPaletteCategory_s005c_1d70*)((SP::cSPPaletteCategory_s005c_1d70*)(*it))->FindSubCategory(id));
     if (r)
       return r;
   }
@@ -475,8 +481,8 @@ cSPPalette_s005c_53c0::cSPPalette_s005c_53c0()
 }  // namespace SP
 
 // @ 0x005c5e90
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ec458[];
+
+
 extern "C" unsigned char g_013f7fc4[];
 extern "C" unsigned char g_013f7fd4[];
 extern "C" void __fastcall FUN_005c5e90(char* self, int edx_unused)
@@ -502,26 +508,26 @@ extern "C" void __fastcall FUN_005c5e90(char* self, int edx_unused)
         do {
             t1011 = (int)(*(int*)((char*)(t1005)));
             t1012 = (int)(*(int*)((char*)(t1011) + (t1010)*4));
-            ((SP::cSPPaletteCategory_s005c_53c0*)(t1012))->Shutdown();
+            ((SP::cSPPaletteCategory_s005c_1d70*)(t1012))->Shutdown();
             t1010 = (int)(t1010 + (int)1);
         } while (t1010 < t1009);
     }
     t1016 = (int)(t1005);
     ((SP::CatVector*)(t1016))->~CatVector();
-    *(int*)((char*)(t1003) + 8) = (int)((int)g_013eb938);
-    *(int*)((char*)(t1003)) = (int)((int)g_013ec458);
+    *(int*)((char*)(t1003) + 8) = (int)((int)vtbl_cEditorResource);
+    *(int*)((char*)(t1003)) = (int)((int)g_13ec458);
     return;
 }
 
 // @ 0x005c5f00
 namespace SP {
-void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_53c0* cat)
+void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_1d70* cat)
 {
   if (!cat)
     return;
   uint32_t key = cat->mSortKey;
-  cSPPaletteCategory_s005c_53c0** it = mCats.mBegin;
-  cSPPaletteCategory_s005c_53c0** end = mCats.mEnd;
+  cSPPaletteCategory_s005c_1d70** it = mCats.mBegin;
+  cSPPaletteCategory_s005c_1d70** end = mCats.mEnd;
   if (it != end) do {
     CatRef cur(*it);
     if (cur->mSortKey > key) {
@@ -540,32 +546,26 @@ struct IProp_s005c_6010 {
   virtual void v0();
   virtual int Release();
 };
-class IPropertyManager_s005c_6010 {
- public:
-  virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3(); virtual void pv4();
-  virtual void pv5(); virtual void pv6(); virtual void pv7(); virtual void pv8(); virtual void pv9(); virtual void pv10();
-  virtual bool GetProperty(uint32_t inst, uint32_t group, IProp_s005c_6010** out);  // +0x2c
-};
-IPropertyManager_s005c_6010* PropertyManager_s005c_6010();                                            // 0x0067de30
 bool GetPropertyArray_s005c_6010(IProp_s005c_6010* prop, uint32_t id, int* count, Key** data);         // 0x006a0ae0
-void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out);                       // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(IProp_s005c_6010* prop, uint32_t id, Key* out);
+__forceinline void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out) { GetPropertyAsKey_006a1250(prop, id, out); }
 struct AppGlobals3_s005c_6010 { char pad[0x118]; int mFlag; };
 struct AppGlobals_s005c_6010 { char pad[0x3c]; AppGlobals3_s005c_6010* mSub; };
-extern AppGlobals_s005c_6010* gApp_s005c_6010;  // 0x015fd918
+
 }
 
 // @ 0x005c6010
 namespace SP {
-void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
+__declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 {
   IProp_s005c_6010* prop = 0;
-  IPropertyManager_s005c_6010* pm = PropertyManager_s005c_6010();
+  SP::cIPropertyManager* pm = SP::PropertyManager();
   if (prop) {
     IProp_s005c_6010* t = prop;
     prop = 0;
     t->Release();
   }
-  pm->GetProperty(defKey->mInstance, defKey->mGroup, &prop);
+  pm->GetPropertyList(defKey->mInstance, defKey->mGroup, (SP::cPropertyList **)&prop);
   if (!prop)
     return;
 
@@ -574,8 +574,8 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
   GetPropertyArray_s005c_6010(prop, 0xf21e733c, &count, &data);
   for (int i = 0; i < count; i++) {
     Key* k = data + i;
-    cSPPalettePage_s005c_53c0* page;
-    page = new ("Editor", 0, 0, 0, 0) cSPPalettePage_s005c_53c0();
+    cSPPalettePage_s005c_1d70* page;
+    page = new ("Editor", 0, 0, 0, 0) cSPPalettePage_s005c_1d70();
     if (page)
       page->AddRef();
     if (!page->Init(k, m30, m34, m28, m2c)) {
@@ -586,29 +586,29 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
     Key catKey = page->mCategoryKey;
     Key parentKey = {0, 0, 0};
     IProp_s005c_6010* p2 = 0;
-    pm = PropertyManager_s005c_6010();
+    pm = SP::PropertyManager();
     if (p2) {
       IProp_s005c_6010* t = p2;
       p2 = 0;
       t->Release();
     }
-    if (pm->GetProperty(catKey.mInstance, catKey.mGroup, &p2))
+    if (pm->GetPropertyList(catKey.mInstance, catKey.mGroup, (SP::cPropertyList **)&p2))
       GetPropertyAsKey_s005c_6010(p2, 0xb35d7835, &parentKey);
 
-    cSPPaletteCategory_s005c_53c0* parent = 0;
-    cSPPaletteCategory_s005c_53c0* cat = 0;
-    cSPPaletteCategory_s005c_53c0* f = FindCategory(catKey.mInstance);
+    cSPPaletteCategory_s005c_1d70* parent = 0;
+    cSPPaletteCategory_s005c_1d70* cat = 0;
+    cSPPaletteCategory_s005c_1d70* f = FindCategory(catKey.mInstance);
     if (f) {
       f->AddRef();
       cat = f;
     }
     if (parentKey.mInstance) {
-      cSPPaletteCategory_s005c_53c0* pf = FindCategory(parentKey.mInstance);
+      cSPPaletteCategory_s005c_1d70* pf = FindCategory(parentKey.mInstance);
       if (pf) {
         pf->AddRef();
         parent = pf;
       } else {
-        cSPPaletteCategory_s005c_53c0* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_53c0();
+        cSPPaletteCategory_s005c_1d70* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_1d70();
         if (n) {
           n->AddRef();
           parent = n;
@@ -618,7 +618,7 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
       }
     }
     if (!cat) {
-      cSPPaletteCategory_s005c_53c0* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_53c0();
+      cSPPaletteCategory_s005c_1d70* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_1d70();
       if (n) {
         n->AddRef();
         cat = n;
@@ -633,7 +633,7 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
     }
     if (cat) {
       bool skip = false;
-      if (gApp_s005c_6010->mSub->mFlag != 0 && (((char*)cat->mPagesEnd - (char*)cat->mPagesBegin) & ~3) != 0 &&
+      if (((AppGlobals_s005c_6010*)SP::sAppProperties)->mSub->mFlag != 0 && (((char*)cat->mPagesEnd - (char*)cat->mPagesBegin) & ~3) != 0 &&
           AllItemsListed(page, cat)) {
         int n;
         int c = CountItems(page, &n);
@@ -658,7 +658,7 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 
 // @ 0x005c6340
 namespace SP {
-bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
+bool cSPPalette_s005c_6340::Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
 {
   mParam3c = param3c;
   AutoRefCount_s005c_6340<cPropertyList> list;
@@ -675,7 +675,7 @@ bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int p
     mOptionalImageGroupID = optionalImageGroupID;
     mStartupCategory = startupCategory;
     mModelType = modelType;
-    EA::ResourceMan::IResourceManager* rm = ::ResourceManager();
+    EA::ResourceMan::IResourceManager* rm = (EA::ResourceMan::IResourceManager *)EA::ResourceMan::GetManager();
     eastl::sp_vector<EA::ResourceMan::Key> keys;
     EA::ResourceMan::StandardFileFilter filter(0xffffffff, (uint8_t)key.mInstance | 0x406b6b00, 0xb1b104,
                                                0xffffffff);

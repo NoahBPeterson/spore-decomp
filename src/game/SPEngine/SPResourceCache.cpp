@@ -17,6 +17,7 @@
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
 #include "SP/SPUILayoutHelpers.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace eastl { struct rbtree_node_base; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void* FindLower(void**, unsigned int*);  // 0x00a05730
@@ -34,7 +35,6 @@ using SP::cJob;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // Retail callees and globals
-extern void   SetStreamOption(int, float);                               // 0x0093bb40
 extern void   gJobFunc(void);                                            // 0x006b0890
 
 extern void* vtbl_CacheMgrA;         // 0x014096c4
@@ -66,12 +66,15 @@ namespace EA { namespace IO {
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian); // 0x0093aa70
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
 }}  // namespace EA::IO
+namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }   // 0x0093bb40
 struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
+
+unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
 struct AtomicPair {
     int lo;
     int hi;
-    void Init(int a, int b); // 0x0068c1b0
+    __forceinline void Init(int a, int b) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)(unsigned)b << 32) | (unsigned)a); }
     __int64 Read() { return AtomicRead64((volatile unsigned __int64*)this); }
     __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
 };
@@ -90,7 +93,7 @@ struct LockFreeQueue {
     void Update(struct CacheEvent* ev);                // 0x006b09b0
     void PushFree(__int64 x);                          // 0x006afd10
     void ClearFreeList();                              // 0x006afcb0
-    void Drain();                                      // 0x006b02b0
+    __declspec(noinline) void Drain() throw();         // 0x006b02b0
     bool Pop(void* out);                               // 0x006b0300
     AtomicPair* AllocNode(AtomicPair* out, void* src); // 0x006b0720
 };
@@ -112,14 +115,16 @@ struct RefObj {
 struct MemStreamNew {
     char d[0x24];
     MemStreamNew(const char* name); // 0x0093bd50
-    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line); // 0x00f473a0
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+    {
+        return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+    }
     static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 
 struct CachePropList {
 };
-extern CachePropList* g_pDirectPropertyList; // 0x015fd918
 
 struct CacheJobManager {
     virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc();
@@ -128,7 +133,8 @@ struct CacheJobManager {
     virtual void Enter();                   // +0x20
     virtual void Exit();                    // +0x24
 };
-extern CacheJobManager* SP_GetJobManager(); // 0x0068f4d0
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }   // 0x0068f4d0
+static __forceinline CacheJobManager* SP_GetJobManager() { return (CacheJobManager*)SP::GetJobManager(); }
 
 struct AreaRec {
     uint32_t m00;       // +0x00
@@ -137,7 +143,7 @@ struct AreaRec {
     uint32_t m0c;       // +0x0c
     void*    mpBuf;     // +0x10
     void*    mpStream;  // +0x14
-    uint64_t SizeTaken(void* owner);             // 0x006b1000
+    __forceinline uint64_t SizeTaken(void* owner);   // 0x006b1000
     __declspec(noinline) uint64_t AddFromStream(int* ev);             // 0x006b0b80
     __declspec(noinline) uint64_t AddFromEvent(int* ev, uint32_t v);  // 0x006b0f40
     bool     CanRelease(void* owner);            // 0x006b10a0
@@ -263,9 +269,6 @@ struct CacheQueryIface {
     void* Query(int iid);
 };
 
-struct CacheRecordAdapterStub {
-    void* Create(void* a1, void* a2);
-};
 
 struct CacheDatabaseAdapter {
     void* m00;
@@ -273,7 +276,7 @@ struct CacheDatabaseAdapter {
     void* m08;
     void* m0c; // +0x0c
     void* m10; // +0x10
-    bool Open(int a, unsigned* p3, unsigned* p4, int p5, int p6, int p7);
+    bool Open(int key, struct RecordAdapter** record, int access, int disposition, int unused, int flags);
 };
 
 struct CacheKeyMap {
@@ -389,15 +392,15 @@ struct ResCacheOwnerRef {
     char* mp;
     ~ResCacheOwnerRef() { if (mp) ((IResCacheRel*)(mp + 4))->Release1(); }
 };
-struct ResCacheBase { virtual void Slot0(); ~ResCacheBase() {} };
+struct ResCacheBase { virtual void Slot0() = 0; ~ResCacheBase() {} };
 struct CacheRecordProxy : ResCacheBase {
     char pad04[8];
     ResCacheOwnerRef mOwner;   // +0x0c
     ResCacheRef2     mRes;     // +0x10
     ~CacheRecordProxy();
 };
-struct ResCacheB0 { virtual void Slot0(); ~ResCacheB0() {} };
-struct ResCacheB1 { virtual void Slot0(); };
+struct ResCacheB0 { virtual void Slot0() = 0; ~ResCacheB0() {} };
+struct ResCacheB1 { virtual void Slot0() = 0; };
 struct ResCacheMid : ResCacheB0, ResCacheB1 { ~ResCacheMid() {} };
 struct CacheRecordProxyEx : ResCacheMid {
     char pad08[4];
@@ -670,7 +673,7 @@ void ResourceCache::FlushStream()
 }
 
 struct __declspec(novtable) CacheRcRefBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     volatile long mRefs; // +0x04
     CacheRcRefBase()
     {
@@ -740,36 +743,70 @@ extern "C" void* FUN_006b00a0(int a1, int a2) throw(...)
     return new ("App/LRUCache", 0, 0, 0, 0) CacheRecordAdapter((void*)a1, (void*)a2);
 }
 
+// The cache in front of a database: the slots Open calls.
+struct IOpenRecord {
+    virtual void Slot00();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IRecordDatabase {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual bool OpenRecord(int key, IOpenRecord** record, int access, int disposition, int unused, int flags);   // +0x34
+};
+struct IRecordCache {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Remove(int key);   // +0x1c
+};
+struct OpenRecordRef {
+    IOpenRecord* mpObject;
+    OpenRecordRef() : mpObject(0) {}
+    ~OpenRecordRef() { if (mpObject) mpObject->Release(); }
+};
+// The record handed out for a cached one (0x14 bytes).
+struct RecordAdapter : EA::Allocator::ZoneObject {
+    int mData[4];
+    RecordAdapter(CacheDatabaseAdapter* owner, IOpenRecord* record);   // 0x006aff70
+    virtual int AddRef();
+    virtual int Release();
+};
+
 // @ 0x006b0130
-bool CacheDatabaseAdapter::Open(int a, unsigned* p3, unsigned* p4, int p5, int p6, int p7)
+bool CacheDatabaseAdapter::Open(int key, RecordAdapter** record, int access, int disposition, int unused, int flags)
 {
-    bool (__thiscall* f34)(void*, int, void*, unsigned*, int, int, int) =
-        (bool(__thiscall*)(void*, int, void*, unsigned*, int, int, int))(*(void***)m0c)[0x34 / 4];
-    if (p3 == 0)
-        return f34(m0c, a, 0, p4, p5, p6, p7);
-    ((void(__thiscall*)(void*, int))(*(void***)m10)[0x1c / 4])(m10, a);
-    if (((unsigned)p4 & 2) == 0)
-        return f34(m0c, a, p3, p4, p5, p6, p7);
-    unsigned tmp = 0;
-    if (f34(m0c, a, &tmp, p4, p5, p6, p7)) {
-        char* ad = (char*)EA::Allocator::ZoneObject::operator new(0x14, "App/LRUCache/RecordAdapter", 0, 0, 0, 0);
-        char* obj = 0;
-        if (ad)
-            obj = (char*)((CacheRecordAdapterStub*)ad)->Create(this, (void*)tmp);
-        *p3 = (unsigned)obj;
-        if (obj)
-            ((void(__thiscall*)(void*))(*(void***)obj)[1])(obj);
-        if (tmp)
-            ((void(__thiscall*)(void*))(*(void***)tmp)[2])((void*)tmp);
+    if (record == 0)
+        return ((IRecordDatabase*)m0c)->OpenRecord(key, 0, access, disposition, unused, flags);
+    ((IRecordCache*)m10)->Remove(key);
+    if ((access & 2) == 0)
+        return ((IRecordDatabase*)m0c)->OpenRecord(key, (IOpenRecord**)record, access, disposition, unused, flags);
+    OpenRecordRef opened;
+    if (((IRecordDatabase*)m0c)->OpenRecord(key, &opened.mpObject, access, disposition, unused, flags)) {
+        *record = new ("App/LRUCache/RecordAdapter", 0, 0, 0, 0) RecordAdapter(this, opened.mpObject);
+        (*record)->AddRef();
         return true;
     }
-    if (tmp)
-        ((void(__thiscall*)(void*))(*(void***)tmp)[2])((void*)tmp);
     return false;
 }
 
 // @ 0x006b02b0
-void LockFreeQueue::Drain()
+void LockFreeQueue::Drain() throw()
 {
     AtomicPair* p = &mHead;
     while ((int)AtomicRead64((volatile unsigned __int64*)p) != 0) {
@@ -1025,6 +1062,7 @@ void ResourceCache::C(Key* e)
 
 // 0x006b1000 flushes a 16-byte-key area list; no 16-byte key / two-interface pair exists in the headers, so it keeps
 // its own (header-independent) stand-ins in this namespace, as the slice did.
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 namespace port_006b1000 {
 struct Key {
     unsigned mnInstance;
@@ -1050,7 +1088,6 @@ struct Manager {
     virtual void Slot0e() = 0;
     virtual void Notify(int nEvent, const Key& key) = 0;            // +0x3c
 };
-Manager* __cdecl GetManager();                                      // 0x0067de30
 struct Sink {
     virtual void Slot00() = 0;
     virtual void Slot01() = 0;
@@ -1101,7 +1138,7 @@ struct CacheArea {
     int              mnData00[2];
     __int64 mnTotal;                   // +0x08
     KeyVector        mKeys;         // +0x10
-    __int64 Flush(Sink* pSink);
+    __declspec(noinline) __int64 Flush(Sink* pSink);
 };
 
 // @ 0x006b1000
@@ -1109,7 +1146,7 @@ __int64 CacheArea::Flush(Sink* pSink)
 {
     for (Key *p = mKeys.begin(), *pEnd = mKeys.end(); p != pEnd; ++p) {
         if (p->mnType == 0xb1b104)
-            GetManager()->Notify(1, *p);
+            ((Manager*)SP::PropertyManager())->Notify(1, *p);
         pSink->Remove(*p);
     }
     const __int64 nTotal = mnTotal;
@@ -1118,6 +1155,11 @@ __int64 CacheArea::Flush(Sink* pSink)
     return nTotal;
 }
 }  // namespace port_006b1000
+
+uint64_t AreaRec::SizeTaken(void* owner)
+{
+    return ((port_006b1000::CacheArea*)this)->Flush((port_006b1000::Sink*)owner);
+}
 
 // @ 0x006b17a0
 void ResourceCache::Init()
@@ -1133,7 +1175,7 @@ void ResourceCache::Init()
       old->Release();
     }
   }
-  ((MemoryStream*)stream)->SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
+  ((EA::IO::MemoryStreamOps*)stream)->SetResize(MemoryStream::kOptionResizeEnabled, 1.0f);
   Load();
   Refresh();
   StartJob();
@@ -1232,8 +1274,8 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
 }
 
 // Destruction view of ResourceCache (0x006b1ab0)
-struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
-struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
+struct CacheMgrBaseA { virtual void a0() = 0; ~CacheMgrBaseA() {} };
+struct CacheMgrBaseB { virtual void b0() = 0; ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
 void EAFreeNothrow(void* p) throw(); // 0x00f47380
@@ -1252,7 +1294,7 @@ struct CacheMgrList {
 struct CacheMgrStream { IStream* p; ~CacheMgrStream() { if (p) p->Release(); } };
 struct CacheMgrJobOps { }; // 0x00690120
 struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
-struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw(); }; // 0x006b02b0
+struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw() { ((LockFreeQueue*)this)->Drain(); } };
 struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrOwner   mOwner;   // +0x0c
   uint32_t m10;             // +0x10
@@ -1295,7 +1337,7 @@ void ResourceCache::Update()
       Notify(&ev);
     } while (sub.Pop(&ev));
   }
-  int limit = ((SP::cDirectPropertyList*)g_pDirectPropertyList)->GetIntProperty(m10);
+  int limit = ((SP::cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(m10);
   mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
   if (mLimit != 0) {
     do {

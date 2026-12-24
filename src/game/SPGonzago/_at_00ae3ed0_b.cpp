@@ -6,7 +6,7 @@
 namespace SP {
 
 class cGameplayMarkerView;
-struct tMarkerNode;
+} struct tMarkerNode; namespace SP { using ::tMarkerNode;
 
 struct tMarkerStyle {
   unsigned char mPad0[0x40];
@@ -37,7 +37,7 @@ struct Vec3f {
   float v[3];
 };
 
-struct tMarkerNode {
+} using namespace ::SP; struct tMarkerNode {
   int mId;                     // +0x00
   Vec3f mPosition;             // +0x04
   int mUnk10;                  // +0x10
@@ -63,7 +63,7 @@ struct tMarkerNode {
   tMarkerNode* InitMarkerNode();                  // 0x00ae4230 (returns this in eax)
   void ReleaseMarkerNode();                       // 0x00ae42a0
   tMarkerNode* AssignMarkerNode(tMarkerNode* s);  // 0x00ae4430
-};
+}; namespace SP { 
 
 struct tMarkerList {
   tMarkerList* mpNext;   // +0x00

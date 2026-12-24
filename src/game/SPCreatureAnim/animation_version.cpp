@@ -2,9 +2,12 @@
 // Object file: SPCreatureAnim/animation_version.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include <intrin.h>
 #include "game/types.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
+namespace nSPCreatureAnim { namespace converters { void ConvertEvent_v9_v10(unsigned int *, unsigned int *); }}
+namespace nSPCreatureAnim { int * GetAvailableDeformsForContextTarget(unsigned int *, unsigned int *); }
 
 struct EventPropEntry {
     uint32_t key;
@@ -12,7 +15,6 @@ struct EventPropEntry {
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void     operator_new__(void* p, int a, int b);          // 0x011e073e (lib_crt placement init)
 extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);       // 0x009a4660
 extern "C" EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
 extern "C" void     __cdecl FUN_00801c00(...);                          // 0x00801c00 (also the bitmask 0x801c00)
@@ -98,7 +100,7 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
             return res;
         }
     };
-    operator_new__(dst, 0, 0x60);
+    memset(dst, 0, (size_t)0x60);
     dst[7] = src[1];
     dst[9] = src[2];
     dst[10] = src[3];
@@ -407,11 +409,8 @@ struct animation_static_data_s009a86b0 {       // size 0x200
 };
 
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n); // CRT memmove
-extern "C" void* __cdecl FUN_011e073e(void* dst, int v, unsigned int n); // 0x011e073e memset
-int* GetAvailableDeformsForContextTarget_s009a86b0(uint32_t* contextFlags, uint32_t* count); // 0x009a8560
 uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count); // 0x009a85c0
 namespace converters_s009a86b0 {
-void ConvertEvent_v9_v10_s009a86b0(const v9_s009a86b0::animation_event_static_data* src, v10_s009a86b0::animation_event_static_data* dst); // 0x009a8290
 void ConvertEvent_v11_v12_s009a86b0(const v10_s009a86b0::animation_event_static_data* src, v12_s009a86b0::animation_event_static_data* dst); // 0x009a81b0
 }
 
@@ -459,7 +458,7 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             for (uint32_t c = 0; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 uint32_t numDeforms;
-                uint32_t* deforms = (uint32_t*)GetAvailableDeformsForContextTarget_s009a86b0(&ch->Context.Primary.TypeAndFlags, &numDeforms);
+                uint32_t* deforms = (uint32_t*)nSPCreatureAnim::GetAvailableDeformsForContextTarget(&ch->Context.Primary.TypeAndFlags, &numDeforms);
                 uint32_t deform = 0;
                 uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
                     uint32_t t = ch->KeyDataDescriptions[i].TypeAndFlags;
@@ -508,7 +507,7 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
                 (v10_s009a86b0::animation_event_static_data*)((char*)data + eventsOffset);
             data->Events = newEvents;
             for (uint32_t e = 0; e < numEvents; e++)
-                converters_s009a86b0::ConvertEvent_v9_v10_s009a86b0(&oldEvents[e], &newEvents[e]);
+                nSPCreatureAnim::converters::ConvertEvent_v9_v10((unsigned int *)&oldEvents[e], (unsigned int *)&newEvents[e]);
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
             uint32_t e = 0;
             while (e < numEvents && newEvents[e].NameString == 0)
@@ -617,7 +616,7 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             char* oldEnd = (char*)data + 0x154;
             uint32_t size = sizeBytes;
             memmove((char*)data + 0x200, oldEnd, size - 0x154);
-            FUN_011e073e(oldEnd, 0, 0xac);
+            memset(oldEnd, 0, 0xac);
             data->FixupTableOffsetBytes += 0xac;
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
             uint32_t numFixups = data->NumFixups;

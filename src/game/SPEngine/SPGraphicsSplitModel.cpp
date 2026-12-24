@@ -363,7 +363,6 @@ struct Tc {
     int   m_0079ff40(void* src);
 };
 
-void  FUN_0079a800(int a, int b, int c, int d, int e);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
@@ -476,7 +475,7 @@ struct ElemVec {
     void Grow();                            // 0x0079fe20
 };
 
-struct IObjRelease { virtual void v0(); virtual void Release(); };
+struct IObjRelease { virtual void AddRef(); virtual void Release(); };
 
 struct RangeInfo {
     int count; unsigned short* ptr; unsigned short w1, w2; IObjRelease* r;
@@ -1561,29 +1560,47 @@ struct RecVecBase_79b020 {
 struct RecVec_79b020 : RecVecBase_79b020 {
     RecVec_79b020(const RecVec_79b020& x);
 };
-struct UShortVecRecView {
+struct IndexAlloc {
+    int mExtra0;
+    int mExtra1;
+    IndexAlloc() {}
+    void* allocate(size_t n, int flags = 0) { return operator new[](n, "Graphics", flags, 0, EASTL_ALLOC_FILE, 0xd1); }
+    void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0);
+};
+static inline void* AllocateIndexMemory(IndexAlloc& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+// eastl::vector<uint16_t, sp_vector_allocator>, copied without its destructor
+struct UShortVecRecBase {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
     uint16_t* mpCapacity;
-    int       mExtra0;
-    int       mExtra1;
+    IndexAlloc mAllocator;
 
-    __forceinline UShortVecRecView(const UShortVecRecView& x)
+    UShortVecRecBase(unsigned n)
     {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        uint16_t* p = n ? (uint16_t*)DoAlloc(n * 2) : 0;
-        mpBegin = p;
-        mpEnd = p;
-        mpCapacity = p + n;
-        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-        mpEnd = (uint16_t*)memcpy(p, x.mpBegin, bytes) + (bytes >> 1);
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    uint16_t* DoAllocate(unsigned n) { return n ? (uint16_t*)AllocateIndexMemory(mAllocator, n * sizeof(uint16_t), 2, 0) : 0; }
+};
+struct UShortVecRecView : UShortVecRecBase {
+    UShortVecRecView(const UShortVecRecView& x) : UShortVecRecBase(x.size()) { mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    static uint16_t* Copy(const uint16_t* first, const uint16_t* last, uint16_t* result)
+    {
+        return (uint16_t*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
     }
 };
 struct UShortVecRecIter {
     UShortVecRecView* p;
     UShortVecRecIter(UShortVecRecView* q) : p(q) {}
-    UShortVecRecIter(const UShortVecRecIter& o) : p(o.p) {}
     UShortVecRecView& operator*() const { return *p; }
+    UShortVecRecView* operator->() const { return p; }
     UShortVecRecIter& operator++() { ++p; return *this; }
     bool operator!=(const UShortVecRecIter& o) const { return p != o.p; }
 };
@@ -3027,62 +3044,21 @@ int FUN_0079ab90(int kind, int type, int source, int value)
     return node;
 }
 
-// @ 0x0079a710
-int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
-{
-    int *piVar1;
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        piVar1 = (int *)*param_1;
-        if (piVar1 != 0) {
-            int iVar3 = (param_2[1] - *param_2) >> 3;
-            int iVar2;
-            if (iVar3 == 0) iVar2 = 0;
-            else iVar2 = FUN_00f473a0(iVar3 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *piVar1 = iVar2;
-            piVar1[1] = iVar2;
-            piVar1[2] = iVar2 + iVar3 * 8;
-            int local_18 = 0;
-            FUN_00799290((int **)&local_18, (int *)*param_2, (int *)param_2[1], (int *)iVar2);
-            piVar1[1] = local_18;
-        }
-        *param_1 = *param_1 + 0x14;
-    }
-    return param_1;
-}
+template <typename T> struct Iter_a710 {
+    T* mpNode;
+    explicit Iter_a710(T* x) : mpNode(x) {}
+    T& operator*() const { return *mpNode; }
+    Iter_a710& operator++() { ++mpNode; return *this; }
+    bool operator!=(const Iter_a710& x) const { return mpNode != x.mpNode; }
+};
 
-// @ 0x0079a800  (eastl::vector<Pair8> copy-assign of each inner vector, inline element copy)
-void FUN_0079a800(int a, int b, int c, int d, int e)
+// @ 0x0079a710
+Iter_a710<Vec_a9d0> UninitializedCopyImpl_a710(Iter_a710<const Vec_a9d0> first, Iter_a710<const Vec_a9d0> last, Iter_a710<Vec_a9d0> result, false_type_a9d0)
 {
-    int* param_1 = (int*)a;
-    int* param_2 = (int*)b;
-    int* param_3 = (int*)c;
-    int param_4 = d;
-    (void)e;
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        int* piVar1 = (int*)*param_1;
-        if (piVar1 != 0) {
-            int iVar4 = (param_2[1] - *param_2) >> 3;
-            int* puVar2;
-            if (iVar4 == 0) puVar2 = 0;
-            else puVar2 = (int*)operator_new(iVar4 * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-            *piVar1 = (int)puVar2;
-            piVar1[1] = (int)puVar2;
-            piVar1[2] = (int)puVar2 + iVar4 * 8;
-            int iVar3 = *param_2;
-            while (iVar3 != param_2[1]) {
-                if (puVar2 != 0) {
-                    *puVar2 = *(int*)iVar3;
-                    puVar2[1] = *(int*)(iVar3 + 4);
-                }
-                puVar2 = puVar2 + 2;
-                iVar3 += 8;
-            }
-            piVar1[1] = (int)puVar2;
-        }
-        *param_1 = *param_1 + 0x14;
-    }
+    Iter_a710<Vec_a9d0> current(result);
+    for (; first != last; ++first, ++current)
+        ::new (&*current) Vec_a9d0(*first);
+    return current;
 }
 
 // eastl::vector<Pair8_a8f0> (0x14 bytes: begin, end, capacity, allocator) and its copy
@@ -3137,6 +3113,15 @@ struct VecIter_a8f0 {
     Vec_a8f0& operator*() const { return *mpNode; }
     VecIter_a8f0& operator++() { ++mpNode; return *this; }
 };
+
+// @ 0x0079a800
+Iter_a710<Vec_a8f0> UninitializedCopyImpl_a800(Iter_a710<const Vec_a8f0> first, Iter_a710<const Vec_a8f0> last, Iter_a710<Vec_a8f0> result, false_type_a9d0)
+{
+    Iter_a710<Vec_a8f0> current(result);
+    for (; first != last; ++first, ++current)
+        ::new (&*current) Vec_a8f0(*first);
+    return current;
+}
 
 // @ 0x0079a8f0  (eastl::uninitialized_fill_n of vector copies)
 void FUN_0079a8f0(VecIter_a8f0 first, unsigned n, const Vec_a8f0& value)
@@ -3718,59 +3703,149 @@ void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
 }
 }
 
-// @ 0x0079fd20
-extern "C" void FUN_0079fd20(VecBase* v, VecBase* src) throw(...)
-{
-    v->mpBegin = 0; v->mpEnd = 0; v->mpCapacity = 0;
-    SplitRefObject** srcBegin = (SplitRefObject**)src->mpBegin;
-    SplitRefObject** srcEnd = (SplitRefObject**)src->mpEnd;
-    uint n = (uint)(srcEnd - srcBegin);
-    for (uint i = 0; i < n; i++) {
-        SplitRefObject* p = srcBegin[i];
-        if (p != 0) _InterlockedIncrement(&p->mnRefCount);
-        RefIndexPair* end = (RefIndexPair*)v->mpEnd;
-        if (end < (RefIndexPair*)v->mpCapacity) {
-            v->mpEnd = end + 1;
-            if (end != 0) {
-                end->mPtr = p;
-                if (p != 0) _InterlockedIncrement(&p->mnRefCount);
-                end->mIndex = (int)i;
-            }
-        } else {
-            ((Tc*)0)->m_0079f4e0((int)v->mpEnd, (int)&p);
+// A counted object, and a reference to one with its index in the source list.
+struct AtomicCount_0079fd20 {
+    volatile long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { return _InterlockedDecrement(&mnValue); }
+    void Set(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct CountedObject_0079fd20 {
+    virtual ~CountedObject_0079fd20();
+    AtomicCount_0079fd20 mnRefCount;   // +0x04
+    void AddRef() { mnRefCount.Increment(); }
+    void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+};
+struct CountedRef_0079fd20 {
+    CountedObject_0079fd20* mpObject;
+    CountedRef_0079fd20(CountedObject_0079fd20* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    CountedRef_0079fd20(const CountedRef_0079fd20& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedRef_0079fd20() { if (mpObject) mpObject->Release(); }
+    CountedRef_0079fd20& operator=(const CountedRef_0079fd20& other)
+    {
+        CountedObject_0079fd20* const object = other.mpObject;
+        if (object != mpObject) {
+            CountedObject_0079fd20* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
         }
-        if (p != 0) {
-            long old = _InterlockedDecrement(&p->mnRefCount);
-            if (old == 0) {
-                _InterlockedExchange(&p->mnRefCount, 1);
-                p->Destroy(1);
-            }
+        return *this;
+    }
+};
+struct IndexedRef {
+    CountedRef_0079fd20 mpObject;
+    int mIndex;
+    IndexedRef(const CountedRef_0079fd20& object, int index) : mpObject(object), mIndex(index) {}
+    static void* operator new(size_t, void* place) { return place; }
+    static void operator delete(void*, void*) {}
+};
+struct CountedRefs_0079fd20 {
+    CountedRef_0079fd20* mpBegin;
+    CountedRef_0079fd20* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const CountedRef_0079fd20& operator[](unsigned i) const { return mpBegin[i]; }
+};
+struct IndexedRefs {
+    IndexedRef* mpBegin;
+    IndexedRef* mpEnd;
+    IndexedRef* mpCapacity;
+    int mAllocator[2];
+    IndexedRefs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    IndexedRefs(const IndexedRefs& other);
+    ~IndexedRefs();
+    void push_back(const IndexedRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) IndexedRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    // The body is here so that the compiler knows it does not keep the address of `value`.
+    __declspec(noinline) void DoInsertValue(IndexedRef* position, const IndexedRef& value)   // 0x0079f4e0
+    {
+        if (mpEnd != mpCapacity) {
+            const IndexedRef* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            new (mpEnd) IndexedRef(*(mpEnd - 1));
+            for (IndexedRef* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *source;
+            ++mpEnd;
+        } else {
+            const unsigned count = (unsigned)(mpEnd - mpBegin);
+            const unsigned capacity = count ? count * 2 : 1;
+            IndexedRef* const data = (IndexedRef*)FUN_00f473a0(capacity * sizeof(IndexedRef), "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+            IndexedRef* end = data;
+            for (IndexedRef* p = mpBegin; p != position; ++p, ++end)
+                new (end) IndexedRef(*p);
+            new (end) IndexedRef(value);
+            ++end;
+            for (IndexedRef* p = position; p != mpEnd; ++p, ++end)
+                new (end) IndexedRef(*p);
+            for (IndexedRef* p = mpBegin; p != mpEnd; ++p)
+                p->~IndexedRef();
+            operator delete[](mpBegin);
+            mpBegin = data;
+            mpEnd = end;
+            mpCapacity = data + capacity;
         }
     }
+};
+
+// @ 0x0079fd20
+IndexedRefs FUN_0079fd20(const CountedRefs_0079fd20& source)
+{
+    IndexedRefs result;
+    const unsigned count = source.size();
+    for (unsigned i = 0; i < count; ++i)
+        result.push_back(IndexedRef(source[i], i));
+    return result;
 }
 
+template<typename T> struct SplitAutoRef {
+    T* mpObject;
+    SplitAutoRef(T* pObject = 0) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~SplitAutoRef() { if (mpObject) mpObject->Release(); }
+};
+struct SplitIndexHandle {
+    uint32_t mCount;                          // +0x00
+    uint16_t* mpIndices;                      // +0x04
+    uint16_t mWidth, mHeight;                 // +0x08
+    SplitAutoRef<IObjRelease> mpOwner;                     // +0x0c
+    SplitIndexHandle() : mCount(0), mpIndices(0), mWidth(0), mHeight(0), mpOwner(0) {}
+};
+struct SplitSection {
+    uint32_t mFirst, mCount, mBase;           // +0x00
+    uint32_t mPrimitiveType;                  // +0x0c
+    SplitIndexHandle mIndices;                // +0x10
+    SplitSection() : mFirst(0), mCount(0), mBase(0), mPrimitiveType(0xe) {}
+};
+struct SplitSectionVector {
+    SplitSection* mpBegin;
+    SplitSection* mpEnd;
+    SplitSection* mpCapacity;
+    void DoInsertValue(SplitSection* pos, const SplitSection& value);   // 0x00424cf0
+    void push_back();
+};
+
 // @ 0x0079fe20
-void __fastcall FUN_0079fe20(void* self)
+void SplitSectionVector::push_back()
 {
-    VecBase* v = (VecBase*)self;
-    Elem20* end = (Elem20*)v->mpEnd;
-    if (end < (Elem20*)v->mpCapacity) {
-        v->mpEnd = end + 1;
-        if (end != 0) {
-            end->m00 = 0;
-            end->m04 = 0;
-            end->m08 = 0;
-            end->m0c = 0xe;
-            end->m10 = 0;
-            end->m14 = 0;
-            end->m18 = 0;
-            end->m1a = 0;
-            end->m1c = 0;
-        }
-    } else {
-        Elem20 tmp;
-        ((Tc*)self)->m_00424cf0((int)v->mpEnd, (int)&tmp);
-    }
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) SplitSection();
+    else
+        DoInsertValue(mpEnd, SplitSection());
 }
 
 // @ 0x0079fef0

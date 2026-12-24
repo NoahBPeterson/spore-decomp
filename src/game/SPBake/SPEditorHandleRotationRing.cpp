@@ -19,6 +19,14 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/EditorAccessors.h"
+struct cSPEditorBlock;
+struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
+    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);  // 0x0047db30
+    void Shutdown();  // 0x0047e2c0
+};
+struct RotationBall { void BaseDestroy(); };  // 0x0047d870
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);  // 0x0041ddb0
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -47,19 +55,19 @@ extern void* g_ringVtbl1;
 
 namespace SP {
 
-struct Vector3F {
+} using namespace ::SP; struct Vector3F {
     float x, y, z;
     Vector3F() {}
     Vector3F(const Vector3F& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
-};
+}; namespace SP { using ::Vector3F;
 
-struct Vector3C : Vector3F {
+} using namespace ::SP; struct Vector3C : Vector3F {
     Vector3C() {}
     Vector3C(const Vector3F& v) : Vector3F(v) {}
     Vector3C& operator=(const Vector3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
+}; namespace SP { using ::Vector3C;
 
 struct Vector3Copy : Vector3F {
     Vector3Copy(const Vector3F& v);  // 0x004098a0
@@ -89,12 +97,12 @@ struct TransformF {
 };
 
 // Trivial bounding box (cSPBoundingBox.h declares a non-inline dev-only default ctor).
-struct BoundingBoxF {
+} using namespace ::SP; struct BoundingBoxF {
     Vector3C mMin;
     Vector3C mMax;
 
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
-};
+}; namespace SP { using ::BoundingBoxF;
 
 extern "C" const Vector3C kZeroVec_15d5a38;     // 0x015d5a38
 extern "C" const Vector3C kAxisA;       // 0x015d58d0
@@ -106,7 +114,6 @@ extern "C" Vector3F __cdecl Unchecked_idl0(const Vector3F& v, const Matrix3F& m)
 Vector3F operator*(const Vector3F& v, const float& s);     // 0x0041dca0
 Vector3F operator-(const Vector3F& v);                     // 0x00422020
 Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
-Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
 extern "C" float VectorLength(const Vector3F& v) throw(...);                     // 0x0040ae50
@@ -217,7 +224,7 @@ struct IModelManager {
 };
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mScale (+0x1d8).
-struct RetailEditorBlock {
+} using namespace ::SP; struct RetailEditorBlock {
     uint8_t mPad0[0x18];
     ModelAutoRef<RetailModelWorld> mModelWorld;  // +0x18
     uint8_t mPad1c[0x0c];
@@ -238,7 +245,7 @@ struct RetailEditorBlock {
     float GetScale() const { return mScale; }
     float GetModelScale();                       // 0x00435c00
     BoundingBoxF GetBBox(int mode, bool a, bool b);  // 0x0044ae00
-};
+}; namespace SP { using ::RetailEditorBlock;
 
 struct cAnimManager {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
@@ -280,10 +287,10 @@ struct RetailEditorHandle {
     void* GetZeroVector(void* out);
     bool IsFlagSet();
     void SetState(int state, bool animate);
-    void Init(RetailEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey);  // 0x0047db30
-    bool IsVisible();                 // 0x0047f290
-    void Shutdown();                  // 0x0047e2c0
-    void BaseDestroy();               // 0x0047d870
+    void Init(RetailEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey) { ((::cSPEditorHandle*)this)->Init((::cSPEditorBlock*)block, loadProps, modelKey, overdrawKey); }  // 0x0047db30
+    bool IsVisible() { return IsFlagSet(); }  // 0x0047f290
+    void Shutdown() { ((::cSPEditorHandle*)this)->Shutdown(); }  // 0x0047e2c0
+    void BaseDestroy() { ((::RotationBall*)this)->BaseDestroy(); }  // 0x0047d870
     RetailMWModel* GetModel() { return mModel; }
     RetailMWModel* GetOverdrawModel() { return mOverdrawModel; }
 };
@@ -542,7 +549,7 @@ void RetailRotationRing::Update()
     case 0x406ccc4a: localOffset[axisIndex] += (boxMax - modelMaxY); break;
     }
     Vector3F worldOffset = Unchecked_idl0(localOffset, orientation);
-    position += worldOffset;
+    Vector3_Add((Vector3_s0041ddb0*)(Vector3F*)&position, (const Vector3_s0041ddb0*)&worldOffset);
     ReserveScratchSlots<40>();
     TransformF ringTransform;
     ringTransform.SetRotation(ringRotation);

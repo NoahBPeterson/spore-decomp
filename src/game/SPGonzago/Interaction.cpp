@@ -8,6 +8,7 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+#include <new>
 #include "SP/SPUILayoutHelpers.h"
 #include <intrin.h>
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
@@ -219,10 +220,32 @@ const uint32_t kEndFlag        = 0x80000000;
 const uint32_t kClearMask      = 0xbfffffff;
 const uint32_t kLinkMask       = 0x3fffffff;
 const uint32_t kKeepFlag       = 0x7fffffff;
+// The counted reference the slots hold.
+template <typename T>
+struct tSlotReference {
+    T* mpObject;
+
+    explicit tSlotReference(T* pObject) : mpObject(pObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    tSlotReference(const tSlotReference& other) : mpObject(other.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~tSlotReference()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
 template <typename T>
 struct tSlotEntry {
     uint32_t mnFlags;      // +0x00 link / state flags
     T*       mpPayload;    // +0x04
+    tSlotEntry() : mnFlags(kEndFlag) {}
 };
 template <typename T>
 class tSlotVector {
@@ -258,36 +281,26 @@ public:
     uint32_t Insert(T* const& pObject);
 };
 template <typename T>
-uint32_t tSlotVector<T>::Insert(T* const& pObject)
+NOINLINE uint32_t tSlotVector<T>::Insert(T* const& pObject)
 {
     uint32_t nIndex = mnFreeHead;
     if (nIndex != kFreeSentinel)
     {
         mnFreeHead = At(nIndex)->mnFlags & kLinkMask;
         At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pObject;
-        if (pObject != 0)
-            pObject->AddRef();
+        new (&At(nIndex)->mpPayload) tSlotReference<T>(pObject);
     }
     else
     {
-        T* pData = pObject;
-        if (pData != 0)
-            pData->AddRef();
+        const tSlotReference<T> reference(pObject);
         nIndex = Size();
         Grow();
-        tSlotEntry<T>* pEndEntry = &mpDirEnd[-1][mnAppendIndex];
-        if (pEndEntry != 0)
-            pEndEntry->mnFlags = kEndFlag;
+        new (&mpDirEnd[-1][mnAppendIndex]) tSlotEntry<T>;
         if (nIndex != 0)
             At(nIndex - 1)->mnFlags &= kClearMask;
         At(nIndex)->mnFlags |= kInUseFlag;
         At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pData;
-        if (pData != 0)
-            pData->AddRef();
-        if (pData != 0)
-            pData->Release();
+        new (&At(nIndex)->mpPayload) tSlotReference<T>(reference);
     }
     if (mnLowWater > nIndex)
         mnLowWater = nIndex;
@@ -347,8 +360,8 @@ struct tAgentInterface {
     virtual void v50();                                         // 0x50
     virtual void v54();                                         // 0x54
     virtual void v58();                                         // 0x58
-    virtual void v5c();                                         // 0x5c
-    virtual void v60();                                         // 0x60
+    virtual void Release();                                     // 0x5c
+    virtual void AddRef();                                      // 0x60
 };
 struct cInteractionAgent_s00ab_f0b0 : tAgentInterface {
 };
@@ -942,71 +955,11 @@ cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0()
     mn70 = 1;
 }
 
-// @ 0x00abf3c0
-template <> uint32_t tSlotVector<cInteractionTarget_s00ab_f0b0>::Insert(cInteractionTarget_s00ab_f0b0* const& pObject_t)
-{
-    uint32_t nIndex = mnFreeHead;
-    if (nIndex == kFreeSentinel)
-    {
-        cInteractionTarget_s00ab_f0b0* pData = pObject_t;
-        if (pData != 0)
-            pData->AddRef();
-        nIndex = Size();
-        Grow();
-        At(nIndex - 1)->mnFlags &= kClearMask;
-        At(nIndex)->mnFlags |= kInUseFlag;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pData;
-        if (pData != 0)
-            pData->AddRef();
-        if (pData != 0)
-            pData->Release();
-    }
-    else
-    {
-        mnFreeHead = At(nIndex)->mnFlags & kLinkMask;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pObject_t;
-        if (pObject_t != 0)
-            pObject_t->AddRef();
-    }
-    if (mnLowWater > nIndex)
-        mnLowWater = nIndex;
-    return nIndex;
-}
+// @ 0x00abf3c0 ?Insert@?$tSlotVector@UcInteractionTarget_s00ab_f0b0@@@@QAEIABQAUcInteractionTarget_s00ab_f0b0@@@Z
+template uint32_t tSlotVector<cInteractionTarget_s00ab_f0b0>::Insert(cInteractionTarget_s00ab_f0b0* const& pObject);
 
-// @ 0x00abf500
-template <> uint32_t tSlotVector<cInteractionAgent_s00ab_f0b0>::Insert(cInteractionAgent_s00ab_f0b0* const& pObject_t)
-{
-    uint32_t nIndex = mnFreeHead;
-    if (nIndex == kFreeSentinel)
-    {
-        cInteractionAgent_s00ab_f0b0* pData = pObject_t;
-        if (pData != 0)
-            pData->v60();
-        nIndex = Size();
-        Grow();
-        At(nIndex - 1)->mnFlags &= kClearMask;
-        At(nIndex)->mnFlags |= kInUseFlag;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pData;
-        if (pData != 0)
-            pData->v60();
-        if (pData != 0)
-            pData->v5c();
-    }
-    else
-    {
-        mnFreeHead = At(nIndex)->mnFlags & kLinkMask;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pObject_t;
-        if (pObject_t != 0)
-            pObject_t->v60();
-    }
-    if (mnLowWater > nIndex)
-        mnLowWater = nIndex;
-    return nIndex;
-}
+// @ 0x00abf500 ?Insert@?$tSlotVector@UcInteractionAgent_s00ab_f0b0@@@@QAEIABQAUcInteractionAgent_s00ab_f0b0@@@Z
+template uint32_t tSlotVector<cInteractionAgent_s00ab_f0b0>::Insert(cInteractionAgent_s00ab_f0b0* const& pObject);
 
 // @ 0x00abf640
 bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
@@ -1017,9 +970,9 @@ bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
         if (!FUN_00abece0(&mAgents, &pAgent))
         {
             pAgent = p;
-            p->v60();
+            p->AddRef();
             mAgents.Insert(pAgent);
-            p->v5c();
+            p->Release();
             p->v3c(this, 0);
         }
         return true;

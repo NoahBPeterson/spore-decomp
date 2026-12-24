@@ -374,7 +374,7 @@ public:
     void Method7dd0(int, float*, float);                     // 0x006e7dd0
     void Method7ed0(int, uint32_t*, float);                 // 0x006e7ed0
     ~Host3();                                                // 0x006e7f30
-    int  Method7fa0(int index, int value);                   // 0x006e7fa0
+    void Method7fa0(int index, int value);                   // 0x006e7fa0
     void Method8000(int index, float* v, float w);           // 0x006e8000
     void Method8090(int index, int a, float b);              // 0x006e8090
 };
@@ -1480,26 +1480,29 @@ struct ModelParticleSetFields {
 struct RwMatrix33 : public rw::math::fpu::Matrix33Template<float, 0> {
     void r41cb40(const void* src);
 };
-// SingleModelFields: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements), with the
-// transform members named; keep both pointer members typed alike.
-struct SingleModelFields {
+struct cModelTransform {                 // cSPTransform with this file's matrix type
+    ushort mFlags;                       // +0x00
+    ushort mModificationCount;           // +0x02
+    cSPVector3 mTranslation;             // +0x04
+    float mScale;                        // +0x10
+    RwMatrix33 mRotation;                // +0x14
+    cModelTransform();
+};
+// cEffectsRenderer::cSingleModel: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements).
+struct cSingleModel {
     uint mModel;                         // +0x00
-    float mColor[3];                     // +0x04
+    cSPVector3 mColor;                   // +0x04
     float mAlpha;                        // +0x10
     float mInitialSize;                  // +0x14
-    ushort mTransformFlags;              // +0x18
-    ushort mTransformModificationCount;  // +0x1a
-    float mTranslation[3];               // +0x1c
-    float mScale;                        // +0x28
-    RwMatrix33 mRotation;                // +0x2c
-    uchar mActive;                       // +0x50
-    uchar mInActiveList;                 // +0x51
-    char mReserved52[2];
+    cModelTransform mTransform;          // +0x18
+    bool mActive;                        // +0x50
+    bool mInActiveList;                  // +0x51
     int mMaterial;                       // +0x54
     int mMaterialInfo;                   // +0x58
     void* mCullNode;                     // +0x5c
     void* mpOverride;                    // +0x60
     int mObjID;                          // +0x64
+    cSingleModel();                      // 0x006e9cc0
 };
 struct ViewerStateFields {
     char mReserved00[0x20];
@@ -1527,7 +1530,6 @@ struct S5 {
         TextureParticleSetFields mTextureSet;
         ModelParticleSetFields mModelSet;
         Vec3 mBounds[2];                 // min at +0x00, max at +0x0c
-        SingleModelFields mSingleModel;
         ViewerStateFields mViewerState;
     };
 
@@ -1560,8 +1562,6 @@ struct S5 {
     S5* m9b00();
     // 0x6e9bf0
     S5* m9bf0();
-    // 0x6e9cc0
-    void* m9cc0();
     // 0x6e9d50
     void m9d50(void* out);
 };
@@ -1673,7 +1673,6 @@ struct C9A30 {
 // ---- items of slice s006e8f90 end
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
 extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
@@ -2014,7 +2013,7 @@ struct VecU32 {
     int* b;
     int* e;
     int* cap;
-    void DoInsertValue(int* pos, const int* v);   // 0x004558a0
+    __declspec(noalias) void DoInsertValue(int* pos, const int* v);   // 0x004558a0
 };
 struct VecU16 {
     ushort* b;
@@ -3644,25 +3643,31 @@ Host3::~Host3()
     }
 }
 
+struct IModelElement_006e7fa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SetFlag(int index, int value);
+};
+struct Element_006e7fa0 {
+    char pad00[0x50];
+    char mbFlag;                         // +0x50
+    char pad51[0x60 - 0x51];
+    IModelElement_006e7fa0* mpModel;     // +0x60
+    char pad64[4];
+};
+struct ElementVec_006e7fa0 {
+    Element_006e7fa0* mpBegin;
+    Element_006e7fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Element_006e7fa0& operator[](int i) { return mpBegin[i]; }
+};
+inline ElementVec_006e7fa0& Elements_006e7fa0(void** p) { return *(ElementVec_006e7fa0*)p; }
 // @ 0x006e7fa0
-int Host3::Method7fa0(int index, int value)
+void Host3::Method7fa0(int index, int value)
 {
-    char* base = (char*)(*(int*)((char*)this + 0x1b8));
-    char* e = base + index * 0x68;
-    void* p = *(void**)(e + 0x60);
-    if (p != 0) {
-        VGet fn = (VGet)((void**)(*(void**)p))[0x10 / 4];
-        return fn(p, index, value);
-    }
-    if (index >= 0) {
-        int n = *(int*)((char*)this + 0x1bc) - *(int*)((char*)this + 0x1b8);
-        int count = n / 0x68;
-        if (index < count) {
-            *(char*)(e + 0x50) = (char)value;
-        }
-        return (int)(0x4ec4ec4fu * (unsigned)n);
-    }
-    return (int)this;
+    if (Elements_006e7fa0(&m1b8)[index].mpModel)
+        Elements_006e7fa0(&m1b8)[index].mpModel->SetFlag(index, value);
+    else if (index >= 0 && index < Elements_006e7fa0(&m1b8).size())
+        Elements_006e7fa0(&m1b8)[index].mbFlag = (char)value;
 }
 
 // @ 0x006e8000
@@ -4457,32 +4462,26 @@ S5* S5::m9bf0()
     return this;
 }
 
-// @ 0x006e9cc0
-void* S5::m9cc0()
+inline cModelTransform::cModelTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(*(const cSPVector3*)g1618de0), mScale(1.0f)
 {
-    SingleModelFields* p = &mSingleModel;
-    float one = 1.0f;
-    p->mModel = 0;
-    p->mColor[0] = one;
-    p->mColor[1] = one;
-    p->mColor[2] = one;
-    p->mAlpha = one;
-    p->mInitialSize = one;
-    p->mTransformModificationCount = 0;
-    p->mTransformFlags = 0;
-    p->mTranslation[0] = g1618de0[0];
-    p->mTranslation[1] = g1618de0[1];
-    p->mTranslation[2] = g1618de0[2];
-    p->mScale = one;
-    p->mRotation.r41cb40(&g1618f60);
-    p->mActive = 0;
-    p->mInActiveList = 0;
-    p->mMaterial = 0;
-    p->mMaterialInfo = 0;
-    p->mCullNode = 0;
-    p->mpOverride = 0;
-    p->mObjID = -1;
-    return this;
+    mRotation.r41cb40(&g1618f60);
+}
+
+// @ 0x006e9cc0
+cSingleModel::cSingleModel()
+    : mModel(0),
+      mColor(1.0f, 1.0f, 1.0f),
+      mAlpha(1.0f),
+      mInitialSize(1.0f),
+      mActive(false),
+      mInActiveList(false),
+      mMaterial(0),
+      mMaterialInfo(0),
+      mCullNode(0),
+      mpOverride(0),
+      mObjID(-1)
+{
 }
 
 // @ 0x006e9d50
@@ -5241,7 +5240,7 @@ void CEM7::UpdateCameraView(int a, uint flags)
     char* self = (char*)this;
     void* cam = *(void**)(self + 0xc);
     if (cam == 0 || ((int(__thiscall*)(void*))VFN(cam, 0x3c))(cam) == 0) {
-        ((cViewerOps*)*(void**)(self + 4))->SetBasisPtr((void*)a);
+        ((SP::cViewer*)*(void**)(self + 4))->SetBasisPtr((void*)a);
         return;
     }
     float v[3];
@@ -5926,31 +5925,34 @@ void S8::me30(int a, int b, int c)
     v->DoInsert(p, loc);
 }
 
+struct Triple_006ece90 {
+    int x, y, z;
+};
+inline void* operator new(unsigned int, Triple_006ece90* p) { return p; }
+struct TripleVec_006ece90 {
+    Triple_006ece90* mpBegin;
+    Triple_006ece90* mpEnd;
+    Triple_006ece90* mpCapacity;
+    void DoInsert(int* pos, int* v);
+    __forceinline void push_back(const Triple_006ece90& value) {
+        if (mpEnd < mpCapacity) {
+            Triple_006ece90* p = mpEnd;
+            mpEnd = p + 1;
+            if (p != 0)
+                *p = value;
+        } else {
+            ((VecC*)this)->DoInsert((int*)mpEnd, (int*)&value);
+        }
+    }
+};
 // @ 0x006ece90
 void S8::me90(int n, int* a, int* b)
 {
-    if (n == 0)
-        return;
-    VecC* v = (VecC*)((char*)this + 8);
-    do {
-        DispatchTriple loc;
-        loc.x = *a;
-        loc.y = *b;
-        loc.z = 0;
-        int* p = v->e;
-        n--;
-        if (p < v->cap) {
-            v->e = p + 3;
-            if (p != 0) {
-                *(DispatchTriple*)p = loc;
-                _ReadWriteBarrier();
-            }
-        } else {
-            v->DoInsert(p, (int*)&loc);
-        }
-        b++;
-        a++;
-    } while (n != 0);
+    for (; n != 0; ++a, ++b) {
+        --n;
+        Triple_006ece90 loc = { *a, *b };
+        ((TripleVec_006ece90*)((char*)this + 8))->push_back(loc);
+    }
 }
 
 extern "C" int g_1533cd0[10];   // 0x01533cd0 effect-resource ids (first list)
@@ -6025,7 +6027,7 @@ struct S8FreeVec {
     int* mpBegin;    // +0x00
     int* mpEnd;      // +0x04
     int* mpCapacity; // +0x08
-    void DoInsertValue(int* pos, const int* v);   // 0x004558a0
+    __declspec(noalias) void DoInsertValue(int* pos, const int* v);   // 0x004558a0
     void push_back(const int& v) {
         int* e = mpEnd;
         if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
@@ -6100,7 +6102,7 @@ void S8::md210(int idx)
         return;
     if (h->mElems[idx].m0 == 0)
         return;
-    S8Elem* e = h->mElems.mpBegin + idx;
+    S8Elem* e = &h->mElems[idx];
     int v = e->m64;
     e->m0 = 0;
     e->m48 = 0;
@@ -6247,49 +6249,54 @@ void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
     base[index].mInActiveList = 1;
 }
 
+struct IntVecInl {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    __declspec(noalias) void DoInsertValue(int* pos, const int& v);
+    __declspec(noalias) void push_back_out(const int& v);   // 0x00454860   // 0x004558A0
+    void push_back(const int& v) {
+        int* e = mpEnd;
+        if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
+        else DoInsertValue(e, v);
+    }
+};
+struct cParticleModelRef {
+    virtual ~cParticleModelRef();
+    volatile int mnRefCount;
+    __forceinline void Release() {
+        int n = --mnRefCount;
+        if (n == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
 // @ 0x006ed340
 void cEffectsRenderer::RemoveParticleSet(int index)
 {
-    if (index < 0)
-        return;
-    if (index >= (mModelEnd - mModelBegin))
-        return;
-    _ReadWriteBarrier();
-    {
-        cModelParticleSet* p = mModelBegin + index;
+    if (index >= 0 && index < (int)(*(evec<cModelParticleSet>*)&mModelBegin).size()) {
+        cModelParticleSet* p = &(*(evec<cModelParticleSet>*)&mModelBegin)[index];
         if (p->mpField60 != 0) {
             ((TFv_i)VTSLOT(p->mpField60, 0x0c))(p->mpField60, p->mField64);
             if (p->mpField60 != 0) {
                 IRefCounted* q = p->mpField60;
                 p->mpField60 = 0;
-                ((TFv_v)VTSLOT(q, 0x04))(q);
+                q->Release();
             }
-            UIntVecOut* fv = &mFreeIDs;
-            unsigned* e = fv->mpEnd;
             p->mField64 = -1;
-            if (e < fv->mpCapacity) {
-                fv->mpEnd = e + 1;
-                if (e) *e = (unsigned)index;
-            } else {
-                fv->DoInsertValue(e, (unsigned&)index);
-            }
+            ((IntVecInl*)&mFreeIDs)->push_back(index);
         } else {
-            void* r = p->mpRef0;
+            cParticleModelRef* r = (cParticleModelRef*)p->mpRef0;
             if (r != 0) {
                 p->mpRef0 = 0;
-                volatile int* rc = (volatile int*)((char*)r + 4);
-                int n = (*rc += -1);
-                if (n == 0) {
-                    *rc = 1;
-                    ((TFv_i)VTSLOT(r, 0x00))(r, 1);
-                }
+                r->Release();
                 p->mActive = false;
                 if (p->mpField5c != 0) {
-                    if (mSys1e0 != 0)
-                        ((TFv_p)VTSLOT(mSys1e0, 0x20))(mSys1e0, p->mpField5c);
+                    IRefCounted* sys = mSys1e0;
+                    if (sys != 0)
+                        ((TFv_p)VTSLOT(sys, 0x20))(sys, p->mpField5c);
                     p->mpField5c = 0;
                 }
-                mFreeIDs.push_back((unsigned&)index);
+            ((IntVecInl*)&mFreeIDs)->push_back_out(index);
             }
         }
     }
@@ -7432,23 +7439,21 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     }
     unsigned index;
     if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)(mv->mpEnd - mv->mpBegin) - 1;
     } else {
         index = mFreeIDs.mpEnd[-1];
         mFreeIDs.mpEnd -= 1;
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         (mModelBegin + index)->m6eac80(&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)index;
     }
-    SingleModelFields* e = (SingleModelFields*)(mModelBegin + *outIndex);
+    cSingleModel* e = (cSingleModel*)(mModelBegin + *outIndex);
     RefCountedModel* old = (RefCountedModel*)e->mModel;
     if (model != old) {
         RefModelAdd(model);

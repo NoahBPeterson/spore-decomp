@@ -19,9 +19,10 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/EAString.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
-inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by GuidePage::Init)
-struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by SporeGuidePage::Init)
+struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    Str16& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
@@ -55,15 +56,14 @@ struct EString {
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
 };
-// cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
+// cXHTMLFrameSet (embedded in SporeGuidePage at +8); every member reads `this` in ecx.
 struct FrameSet {
   void Ctor(int a); void Dtor(); void Release();
 };
 void* FUN_006723e0(VObj* pObject);  // 0x006723e0, defined in SPEditors/SmallFunctions.cpp
-void operator_delete_(void* p);
 void CStringDetokenizer_ProcessString(void* self, unsigned short* a, unsigned short* b);
 extern "C" void* g_1528cfc;  // 0x01528cfc (pointer to the frame name)
-struct GuidePage {
+struct SporeGuidePage {
   char pad[8];
   void* mFrameSet;      // +8
   char padC[0x60];
@@ -112,16 +112,16 @@ struct Detokenizer_s0067_3c50 {
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWStr[];                              // 0x01667bac (shared empty eastl string)
 #pragma intrinsic(strlen, wcscmp, wcslen)
-struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allocator>
+struct WString {                       // eastl::basic_string<wchar_t, eastl::allocator>
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCap;
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
-    void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
+    WString &append_n(unsigned int n, unsigned short c);             // 0x0042d2e0
 };
-struct TWStrLocal : TWStr {
+struct TWStrLocal : WString {
     ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct TCStr {                       // narrow string, begin/end/cap
@@ -193,15 +193,15 @@ struct TString {                     // SP::cString, 0x14 bytes
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
     const wchar_t* GetText();                             // 0x006b55c0
 };
-extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
-TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
-inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
+extern "C" void __cdecl GetDirString(unsigned id, WString* out, int flag) throw(...);                 // 0x00688830
+WString* __cdecl ConvertToString16T(WString* out, const char* s, int n);          // 0x0093c5a0
+inline void AssignLit(WString& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
 struct Detokenizer_s0067_4640 {
     char    pad0[0x60];
     int     mState;            // +0x60
     char    pad64[0x10];
-    TWStr   str74;             // +0x74
-    TWStr   str84;             // +0x84
+    WString   str74;             // +0x74
+    WString   str84;             // +0x84
     char    pad94[4];
     TVar*   mpCurVar;          // +0x98
     TVar*   mpCurAux;          // +0x9c
@@ -211,7 +211,7 @@ struct Detokenizer_s0067_4640 {
     TVar*   mpDefsEnd;         // +0x647c
 
     TVar* FindVar(TVarVec* v, const wchar_t* key);   // 0x006741b0
-    bool  TranslateToken(const wchar_t* token, TWStr& out);
+    bool  TranslateToken(const wchar_t* token, WString& out);
 };
 struct EString16 {
     void* mpBegin;    // +0
@@ -367,7 +367,7 @@ struct DetokenizerActionIterator {
 // ---- items of slice s00672f00 end
 
 // @ 0x00672480
-bool GuidePage::Init(void* a)
+bool SporeGuidePage::Init(void* a)
 {
   if (!a) return false;
   FrameSet* frames = (FrameSet*)((char*)this + 8);
@@ -409,7 +409,7 @@ bool GuidePage::Init(void* a)
 }
 
 // @ 0x006725a0
-bool GuidePage::OnRelease()
+bool SporeGuidePage::OnRelease()
 {
   ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 8))->Reset();
   if (mFrame) {
@@ -448,8 +448,8 @@ void* FUN_00672910(void* first, void* last, void* dst)
   return dst;
 }
 
-struct VecHolder_s0067_2960 { void Dtor(); };    // 0x005c7f10
-struct DetokBase_s0067_2960 { void BaseDtor(); }; // 0x005725a0
+struct cVectorBase { void Dtor(); };    // 0x005c7f10
+struct Sub24 { void BaseDtor(); }; // 0x005725a0
 struct CDetok_s0067_2960 {
     void* vt;          // +0x00
     char  pad4[0x18];  // +0x04
@@ -468,10 +468,10 @@ void CDetok_s0067_2960::Destroy()
         char* cap = *(char**)(p - 8);
         p -= 0x10;
         if ((int)((cap - beg) & 0xfffffffe) > 2 && beg)
-            operator_delete_(beg);
+            operator delete[](beg);
     }
-    ((VecHolder_s0067_2960*)((char*)this + 8))->Dtor();
-    ((DetokBase_s0067_2960*)this)->BaseDtor();
+    ((cVectorBase*)((char*)this + 8))->Dtor();
+    ((Sub24*)this)->BaseDtor();
 }
 
 // @ 0x006729d0
@@ -557,7 +557,7 @@ DetokenizerStringIterator CopyUninitializedDetokenizerStrings( DetokenizerString
 // @ 0x00672cf0
 Record_s0067_2cf0::Record_s0067_2cf0(const Record_s0067_2cf0& other)
 {
-    ((::S_00672750*)&mName)->f(other.mName.mpBegin, other.mName.mpEnd);
+    ((::Str16*)&mName)->f(other.mName.mpBegin, other.mName.mpEnd);
     mValue = other.mValue;
 }
 
@@ -753,8 +753,6 @@ void cActionVector_s0067_3570::DoAssignFromIterator(const cAction_s0067_3570* fi
 
 namespace detok_s0067_3870 {
 
-void* EAAllocate(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-void  EAFree(void* p); // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace std {
@@ -774,7 +772,7 @@ template <int ES, int N, int ALIGN, int OFF, bool OV> class fixed_vector_allocat
     public: \
         int   mPad0; void* mpBegin; int mPad1; char mBuffer[ES * N]; \
         unsigned capacity() const { return N; } \
-        void deallocate(void* p, unsigned) { if (p) EAFree(p); } \
+        void deallocate(void* p, unsigned) { if (p) operator delete[](p); } \
     }
 FIXED_ALLOC_3870(88, 8);
 FIXED_ALLOC_3870(84, 8);
@@ -783,7 +781,7 @@ FIXED_ALLOC_3870(84, 8);
 class allocator_s0067_3870 {
 public:
     int mPad;
-    void deallocate(void* p, unsigned n) { if (((int)(n & ~1) > 2) && p) EAFree(p); }
+    void deallocate(void* p, unsigned n) { if (((int)(n & ~1) > 2) && p) operator delete[](p); }
 };
 
 template <class T, class A> class basic_string {
@@ -811,7 +809,7 @@ public:
     }
     ~fixed_string() {
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
-        if (((n & ~1) > 2) && mpBegin && (mpBegin != mAlloc.mpBegin)) EAFree(mpBegin);
+        if (((n & ~1) > 2) && mpBegin && (mpBegin != mAlloc.mpBegin)) operator delete[](mpBegin);
     }
     void assign(const T* first, const T* last);
     fixed_string& operator=(const fixed_string& x) {
@@ -883,11 +881,11 @@ public:
     }
     ~vector() {
         DoDestroyValues(mpBegin, mpEnd);
-        if (mpBegin && ((void*)mpBegin != mAllocator.mpBegin)) EAFree(mpBegin);
+        if (mpBegin && ((void*)mpBegin != mAllocator.mpBegin)) operator delete[](mpBegin);
     }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
     size_type capacity() const { return (size_type)(mpCapacity - mpBegin); }
-    void DoFree(T* p, size_type) { if (p && ((void*)p != mAllocator.mpBegin)) EAFree(p); }
+    void DoFree(T* p, size_type) { if (p && ((void*)p != mAllocator.mpBegin)) operator delete[](p); }
     __forceinline T* erase(T* first, T* last) {
         T* position = copy_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(last, mpEnd, first);
         DoDestroyValues(position, mpEnd);
@@ -897,7 +895,7 @@ public:
     template <class It> void assign(It first, It last) { DoAssignFromIterator(first, last, std::random_access_iterator_tag_s0067_3870()); }
     T* DoAllocate(size_type n) {
         if (n == 0) return 0;
-        return (T*)EAAllocate((unsigned)(n * sizeof(T)), "Editor", 0, 0,
+        return (T*)operator new[]((unsigned)(n * sizeof(T)), "Editor", 0, 0,
                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     template <class It> T* DoRealloc(size_type n, It first, It last) {
@@ -1158,7 +1156,7 @@ EStr* MoveAssignBackward(EStr* first, EStr* last, EStr* dst)
         if (dst != last) {
             unsigned short* b = dst->mpBegin;
             if (b != dst->mpEnd) { *b = 0; dst->mpEnd = dst->mpBegin; }
-            ((::S_00672750*)dst)->f((wchar_t const*)last->mpBegin, (wchar_t const*)last->mpEnd);
+            ((::Str16*)dst)->f((wchar_t const*)last->mpBegin, (wchar_t const*)last->mpEnd);
         }
     }
     return dst;
@@ -1175,7 +1173,7 @@ EStr* UninitCopy(EStr* first, EStr* last, EStr* dst)
             dst->mpBegin = inl;
             dst->mpCapacity = inl + 0x20;
             *inl = 0;
-            ((::S_00672750*)dst)->f((wchar_t const*)first->mpBegin, (wchar_t const*)first->mpEnd);
+            ((::Str16*)dst)->f((wchar_t const*)first->mpBegin, (wchar_t const*)first->mpEnd);
         }
         ++first; ++dst;
     }
@@ -1207,7 +1205,7 @@ EStr* EStr::Construct(const unsigned short* src)
     *inl = 0;
     const unsigned short* p = src;
     while (*p) ++p;
-    ((::S_00672750*)this)->f((wchar_t const*)((unsigned short*)src), (wchar_t const*)((unsigned short*)src + (p - src)));
+    ((::Str16*)this)->f((wchar_t const*)((unsigned short*)src), (wchar_t const*)((unsigned short*)src + (p - src)));
     return this;
 }
 
@@ -1231,7 +1229,7 @@ void EStrVec::push_back(const EStr& v)
             e->mpEnd = inl;
             e->mpBegin = inl;
             *inl = 0;
-            ((::S_00672750*)e)->f((wchar_t const*)v.mpBegin, (wchar_t const*)v.mpEnd);
+            ((::Str16*)e)->f((wchar_t const*)v.mpBegin, (wchar_t const*)v.mpEnd);
         }
         return;
     }
@@ -1239,7 +1237,7 @@ void EStrVec::push_back(const EStr& v)
 }
 
 // @ 0x00674640
-bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
+bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
 {
     if (wcscmp(token, L"br") == 0) {
         AssignLit(out, L"<br/>");
@@ -1286,7 +1284,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         str74.append(token);
         TCStr narrow;
         union { TCStr* from; eastl::string8* to; } narrowView;
-        union { const TWStr* from; const eastl::string16* to; } wideView;
+        union { const WString* from; const eastl::string16* to; } wideView;
         narrowView.from = &narrow;
         wideView.from = &str74;
         EA::ConvertToString8(narrowView.to, *wideView.to);

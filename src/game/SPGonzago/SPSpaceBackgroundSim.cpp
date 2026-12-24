@@ -25,8 +25,16 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 #include "SP/cPropertyList.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "cSPQuaternion.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
+namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
+namespace SP { class cAchievementsController { public: void AutoTest(unsigned int, int); }; }  // 0x00676e90
+namespace SP { extern "C" void* AppModeSpace() throw(...); }  // 0x00fd9c60
+namespace SP { class cIEffectsRenderer; cIEffectsRenderer* EffectsRenderer(); }
+namespace SP { void* GetUFOSimulator(); }
 struct VObj3;
 struct VSink;
 bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
@@ -47,14 +55,14 @@ namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); 
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
-extern float DAT_013f9428, DAT_013ec4b8;
+extern float DAT_013f9428;
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
-extern float DAT_013f9428, DAT_013ec4b8;
-void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
-struct Ext {
+extern float DAT_013f9428;
+
+struct CPlanet {
     void* FUN_00c70f90(int);                 // float
     void  FUN_01017bb0();
     void* FUN_00c70c00();
@@ -64,16 +72,13 @@ struct Ext {
     void  FUN_01001360(void*);
     void  FUN_00bb3750();
     void  FUN_00bb59b0();
-    void  FUN_00bb59b0(void* out);
-    void  AutoTest(u32 id, int n);
 void  FUN_00b3d2a0i(int);
-void  FUN_00ad92d0();
     void* FUN_00ff3f00();
     void  FUN_0140efa0();
 };
 struct Obj;
 extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet
-static inline Ext* E(void* p) { return (Ext*)p; }
+static inline CPlanet* E(void* p) { return (CPlanet*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
 
@@ -125,7 +130,7 @@ struct BgSimMgr {
     int** mBegin;                                         // +0x20
     int** mEnd;                                           // +0x24
     void  RemovePlayerColony(void* record);               // 0x01021ab0
-    BgSimMgr* DeletingDtor(u8 flags);                     // 0x01021da0
+    __declspec(noinline) BgSimMgr* DeletingDtor(u8 flags);                     // 0x01021da0
 };
 static inline void RefAssign(int*& dst, int* src) {
     int* old = dst;
@@ -142,17 +147,26 @@ static inline void AddRef2(int* p) {
     if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
 }
 struct BioElemSort_010219b0 {
-    int __thiscall SortBanners();                                          // 0x00b8de30
+    unsigned int __thiscall SortBanners();                                          // 0x00b8de30
 };
-struct StarManager_010219b0 {
+namespace n00bb3750 { struct StarMgr {
     void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
-    void __thiscall GetOrActivatePlanet(void* record, void** out);         // 0x00bb59b0
-};
-void __cdecl FUN_00f47380(void*);                                          // 0x00f47380
-void* __cdecl FUN_00675250();                                              // 0x00675250 (AchievementsController)
+}; } using ::n00bb3750::StarMgr;
+namespace n00bb59b0 {
+struct cPlanetRecord_s00bb59b0;
+struct cPlanet;
+class cStarManager { public: void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* record, cPlanet** out); };  // 0x00bb59b0
+}
+class cBioElemSort { public: unsigned int SortBanners(); };                 // 0x00b8de30
+struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };
+struct ObjVec_s00ad_92d0 { void Destroy(); };                                // 0x00ad92d0
+struct PlanetData_s00c709d0;
+struct cSPUILayoutManager_s00d04750;
+cSPUILayoutManager_s00d04750* __fastcall FUN_00d05010(cSPUILayoutManager_s00d04750* self);  // 0x00d05010
+
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-__declspec(noinline) void* FUN_01021260();  // 0x01021260
+namespace SP { __declspec(noinline) void* GetActivePlanet(); }  // 0x01021260
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -200,7 +214,7 @@ struct V_00bab900 {
     void f(IP_00bab900* pos, const IP_00bab900& v);  // 0x00bab900
 };
 int ComparePlanetsByDistance(void* pLhs, void* pRhs);       // 0x1021110
-int ComparePlanetsByRadius(void* pLhs, void* pRhs);         // 0x1021140
+bool __cdecl ComparePlanetsByRadius(void* pLhs, void* pRhs);         // 0x1021140
 void SwapPlanetsByDistance(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
 void SwapPlanetsByRadius(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
 extern "C" void FUN_010216a0(void** ppLhs, void** ppRhs) throw(...);           // 0x10216a0
@@ -219,18 +233,10 @@ public:
     uint8_t mPad000[0x188];                     // 0x000
     cGameStateFlags* mpFlags;                   // 0x188
 };
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const char* pName, int32_t nFlags);
-    void Serialize(void* pData);
-
-    uint8_t mPad000[0xa14];                     // 0x000
-};
 class cSPBackgroundSimManager {
 public:
-    void Read(cVarListSerializer* pSerializer);
+    void Read(SP::cIObjectDatabaseIStream& stream);
     void ActivatePlanet(void* pPlanetKey);
-    void Destroy(int32_t nFlags);
     void UpdatePlanetTerraforming(void* pPlanet, int32_t nDelta);
 
     int32_t mnElapsedTime;                      // 0x000
@@ -249,13 +255,9 @@ uint8_t g_bBackgroundSimActive = 0;                         // 0x16dda88
 uint8_t g_bBackgroundSimStarted = 0;                        // 0x16dda89
 class cStarManager {
 public:
-    void GetOrActivatePlanet(void* pPlanetKey, cDispatchObject** ppPlanet);
     cDispatchObject* GetActiveStar();
     void Tick(int32_t nDelta);
 };
-void* GetStateManager();
-void* __cdecl operator_new(uint32_t nSize, const char* pName);
-void FUN_00d05010(void* pObject);
 void InitBackgroundSimulator(void* pStar);
 // ---- items of slice s01021e50 end
 
@@ -278,7 +280,7 @@ struct PropDesc {
     void*       f34;     // +0x34
     void*       f38;     // +0x38
 };
-extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
+extern PropDesc gLivingUniverseSerializerList[8];  // 0x15b70d0  (stride 0x3c)
 extern "C" void FUN_00ac88f0() throw(...);
 struct IRefLite;                                        // 0x00b6f550 / 0x00b6f860 (SP/MissionMgr.h)
 struct ARCObj;                                          // 0x00b6f860 (SPMissionManagerBase.cpp)
@@ -299,7 +301,6 @@ extern "C" void FUN_01021b70() throw(...);
 // ---- items of slice s01399700 end
 
 // ---- items for the s01020e80 heap/sort helpers ----
-extern SP::cDataSerializerGeneric gLivingUniverseSerializerList[];  // 0x015b70d0
 void* __cdecl FUN_008414c0();                                       // 0x008414c0
 
 // intrusive object held by the living-universe insertion sort (slots 0xbc / 0xc0)
@@ -337,38 +338,6 @@ struct Ref_1021500 {
 };
 typedef int (*Cmp_1021500)(Obj_1021500* a, Obj_1021500* b);
 
-// intrusive object and pointer used by the 0x010215e0 promote-heap helper
-struct HeapObj_010215e0 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
-    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
-    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
-    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
-    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
-    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
-    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
-    virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
-    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac();
-    virtual void sb0(); virtual void sb4(); virtual void sb8();
-    virtual int AddRef(); virtual int Release(); };
-struct HeapRef_010215e0 {
-    HeapObj_010215e0* mpObject;
-    HeapRef_010215e0(const HeapRef_010215e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~HeapRef_010215e0() { if (mpObject) mpObject->Release(); }
-    operator int() const { return (int)mpObject; }
-    HeapRef_010215e0& operator=(const HeapRef_010215e0& x) { return operator=(x.mpObject); }
-    HeapRef_010215e0& operator=(HeapObj_010215e0* pObject) {
-        if (pObject != mpObject) {
-            HeapObj_010215e0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-};
-typedef int (*HeapCmp_010215e0)(int, int);
-
 // intrusive object and pointer used by the eastl heap helpers at 0x01021bb0 / ca0 / e00
 struct HeapObject { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -387,6 +356,7 @@ struct HeapObject { virtual void v00(); virtual void v04(); virtual void v08(); 
 };
 struct HeapRef {
     HeapObject* mpObject;
+    operator int() const { return (int)mpObject; }
     HeapRef(const HeapRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~HeapRef() { if (mpObject) mpObject->Release(); }
     HeapRef& operator=(const HeapRef& o) {
@@ -401,7 +371,7 @@ struct HeapRef {
     }
 };
 typedef int (*HeapCompare)(int, int);
-void PromoteHeap(HeapRef* a, int top, int position, HeapRef value, HeapCompare compare);  // 0x010215e0
+__declspec(noinline) void PromoteHeap(HeapRef* a, int top, int position, HeapRef value, HeapCompare compare);  // 0x010215e0
 
 // ---- slice-local stubs used by functions landed from other slices (moved here by the landing agent,
 //       so a re-apply of SPSpaceBackgroundSim keeps them; see report_s01020e80_SPSpaceBackgroundSim.md)
@@ -464,13 +434,13 @@ struct PlanetRef {
 
 // @ 0x010210a0
 bool __stdcall FUN_010210a0(SP::cIObjectDatabaseOStream& stream) {
-    SP::cVarListSerializer ser(DAT_016dda8c, gLivingUniverseSerializerList, 0x1a80d26);
+    SP::cVarListSerializer ser(DAT_016dda8c, (SP::cDataSerializerGeneric*)gLivingUniverseSerializerList, 0x1a80d26);
     return ser.Serialize(stream);
 }
 
 // @ 0x010210e0
 void FUN_010210e0(void* planet) {
-    char c = (char)(intptr_t)E(planet)->FUN_00c70c00();
+    bool c = ((cPlanet_s00c7_0c00*)planet)->FUN_00c70c00();
     if (c) {
         void* x = FUN_008414c0();
         ((void(__thiscall*)(void*))VTP(x)[0x20 / 4])(x);
@@ -481,22 +451,22 @@ void FUN_010210e0(void* planet) {
 }
 
 // @ 0x01021110
-int FUN_01021110(void* a, void* b) {
+int ComparePlanetsByDistance(void* a, void* b) {
     float f1 = (float)(intptr_t)E(a)->FUN_00c70f90(2);
     float f2 = (float)(intptr_t)E(b)->FUN_00c70f90(2);
     return (f1 < f2) ? 1 : 0;
 }
 
 // Declarations the functions below use (from _at_01020000.cpp).
-float __cdecl FUN_00c70e20(void* planet, int mode);
+float FUN_00c70e20(PlanetData_s00c709d0* planet, int mode);
 
 // ---- items of slice s0102f0d0 end
 
 // @ 0x01021140
-bool __cdecl FUN_01021140(void* a, void* b)
+bool __cdecl ComparePlanetsByRadius(void* a, void* b)
 {
-    float va = FUN_00c70e20(a, 2);
-    float vb = FUN_00c70e20(b, 2);
+    float va = FUN_00c70e20((PlanetData_s00c709d0*)a, 2);
+    float vb = FUN_00c70e20((PlanetData_s00c709d0*)b, 2);
     return vb > va;
 }
 
@@ -550,16 +520,17 @@ extern "C" int FUN_01021240() throw(...)
 }
 
 // @ 0x01021260
-void* __cdecl FUN_01021260() {
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
+void* __cdecl SP::GetActivePlanet() {
     LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
     return (m ? m->mActivePlanet : PlanetHandle()).mpObject;
 }
 
 // @ 0x010212a0
-void* __cdecl FUN_010212a0() {
+SP::cPlanetRecord* __cdecl SP::GetActivePlanetRecord() {
     LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
     PlanetWithRecord* pPlanet = (PlanetWithRecord*)(m ? m->mActivePlanet : PlanetHandle()).mpObject;
-    return pPlanet ? pPlanet->mpRecord : 0;
+    return pPlanet ? (SP::cPlanetRecord*)pPlanet->mpRecord : 0;
 }
 
 // @ 0x01021370
@@ -568,7 +539,7 @@ void* __cdecl GetPlayerHomePlanet()
     if (SP::GetPlayerEmpire()) {
         void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         if (home) return cEmpireGetHomePlanet(SP::GetPlayerEmpire());
-        void* ap = FUN_01021260();
+        void* ap = SP::GetActivePlanet();
         return *(void**)((char*)ap + 0x13c);
     }
     return 0;
@@ -596,7 +567,7 @@ void FUN_010213b0(int param)
     case 2: {
         int* s = (int*)DAT_016dda8c;
         int* one = (int*)s[2];
-        void* ufo = FUN_00ffbe50();
+        void* ufo = SP::GetUFOSimulator();
         if (one && ufo) {
             E(ufo)->FUN_01001360(E(one)->FUN_00c8b360());
         }
@@ -636,7 +607,7 @@ void FUN_01021500(Ref_1021500* first, Ref_1021500* last, Cmp_1021500 compare)
 }
 
 // @ 0x010215e0
-void FUN_010215e0(HeapRef_010215e0* first, int topPosition, int position, HeapRef_010215e0 value, HeapCmp_010215e0 compare)
+void PromoteHeap(HeapRef* first, int topPosition, int position, HeapRef value, HeapCompare compare)
 {
     // eastl::promote_heap
     for (int parentPosition = (position - 1) >> 1;
@@ -652,28 +623,27 @@ void FUN_010215e0(HeapRef_010215e0* first, int topPosition, int position, HeapRe
 extern float DAT_016dda90, DAT_016dda94, DAT_016dda98;
 extern u32 DAT_016ddb10;
 struct Vec3_01021740 { float x, y, z; };
-struct Mat3_01021740 : rw::math::fpu::Matrix33Template<float, 0> {
-    // Assign comes from the real Matrix33Template<float, 0> class (0x0041cb40).
-};
-struct Quat_01021740 { float x, y, z, w; };
+struct PartTransform { void Invert(); };                                   // 0x0040efa0
 struct TransformData_01021740 {                                            // 0x38 bytes
     unsigned short flags;
     unsigned short count;
     Vec3_01021740 pos;
     float scale;
-    Mat3_01021740 rot;
-    void __thiscall Invert();                                              // 0x0040efa0
+    rw::math::fpu::Matrix33Template<float, 0> rot;
 };
 struct Transform_01021740 : TransformData_01021740 {
     Transform_01021740();                                                  // 0x00409930
 };
-Mat3_01021740& __cdecl Matrix3FromQuaternion_01021740(Mat3_01021740& out, const Quat_01021740& q);  // 0x0059c190
-void __cdecl QuaternionFromDirections_01021740(Quat_01021740* out, const Vec3_01021740* a, const Vec3_01021740* b);  // 0x00698180
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);  // 0x0059c190
+cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);  // 0x00698180
+}
 extern Vec3_01021740 g_15b7080;                                            // 0x015b7080
-struct TerrainSink_01021740 {
-    void __thiscall SetFromQuaternion(const Vec3_01021740* pos, const Quat_01021740* q);  // 0x00fbad70
+struct Quaternion_s00fbad70;
+struct TerrainMgr_s00fbacb0 {
+    void SetFromQuaternion(const rw::math::fpu::Vector3Template<float, 0>& pos, const Quaternion_s00fbad70& q);  // 0x00fbad70
 };
-void* __cdecl FUN_0067de00_01021740();                                     // 0x0067de00
+
 typedef void* (__thiscall *VCall0_01021740)(void*);
 typedef void* (__thiscall *VCall1_01021740)(void*, void*);
 
@@ -690,23 +660,23 @@ void FUN_01021740(int* param) {
     t1.flags = 0;
     t1.count = 0;
     t1.scale = 1.0f;
-    t1.rot.Assign(*(const Mat3_01021740*)&DAT_016ddb10);
+    t1.rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016ddb10);
     void** vt = *(void***)param;
     t1.pos = *(Vec3_01021740*)((VCall0_01021740)vt[0x2c / 4])(param);
     t1.flags |= 4;
     t1.count++;
-    Quat_01021740* q0 = (Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
+    rw::math::fpu::QuaternionTemplate<float, 0>* q0 = (rw::math::fpu::QuaternionTemplate<float, 0>*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
     {
-        Mat3_01021740 tmp1;
-        t1.rot = Matrix3FromQuaternion_01021740(tmp1, *q0);
+        rw::math::fpu::Matrix33Template<float, 0> tmp1;
+        t1.rot = *SP::Matrix3FromQuaternion(&tmp1, *q0);
     }
     t1.flags |= 2;
     t1.count++;
-    void* mgr = FUN_0067de00_01021740();
+    void* mgr = ((void*)SP::EffectsRenderer());
     ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
-    t1.Invert();
+    ((PartTransform*)&t1)->Invert();
     float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
-    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + DAT_013ec4b8);
+    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + g_13ec4b8);
     Vec3_01021740 n;
     n.x = px * len;
     n.y = py * len;
@@ -715,15 +685,15 @@ void FUN_01021740(int* param) {
     void* ter = *(void**)((char*)pm + 0x24);
     if (!ter)
         return;
-    ((TerrainSink_01021740*)((VCall0_01021740)(*(void***)ter)[0x10 / 4])(ter))->SetFromQuaternion(
-        (const Vec3_01021740*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param),
-        (const Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param));
+    ((TerrainMgr_s00fbacb0*)((VCall0_01021740)(*(void***)ter)[0x10 / 4])(ter))->SetFromQuaternion(
+        *(const rw::math::fpu::Vector3Template<float, 0>*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param),
+        *(const Quaternion_s00fbad70*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param));
     Transform_01021740 t2;
-    Quat_01021740 q;
-    QuaternionFromDirections_01021740(&q, &g_15b7080, &n);
+    cSPQuaternion q = SP::QuaternionFromDirections(*(const rw::math::fpu::Vector3Template<float, 0>*)&g_15b7080,
+                                                   *(const rw::math::fpu::Vector3Template<float, 0>*)&n);
     {
-        Mat3_01021740 tmp2;
-        t2.rot = Matrix3FromQuaternion_01021740(tmp2, q);
+        rw::math::fpu::Matrix33Template<float, 0> tmp2;
+        t2.rot = *SP::Matrix3FromQuaternion(&tmp2, q);
     }
     t2.flags |= 2;
     t2.count++;
@@ -748,7 +718,7 @@ void FUN_01021960(int param)
     switch (param) {
     case 2: {
         int* one = (int*)((cSPBackgroundSimManager*)DAT_016dda8c)->mpStar;
-        void* ufo = FUN_00ffbe50();
+        void* ufo = SP::GetUFOSimulator();
         if (one && ufo) {
             E(ufo)->FUN_01001360(E(one)->FUN_00c8b360());
         }
@@ -760,16 +730,16 @@ void FUN_01021960(int param)
 // @ 0x010219b0
 void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
     if (param_2) {
-        if (param_2->SortBanners() != param_1)
+        if (((cBioElemSort*)param_2)->SortBanners() != param_1)
             param_2 = 0;
     }
     StarHandle star;
-    ((::StarManager_010219b0*)SP::StarManager())->FindStar(param_1, &star.mpObject);
+    ((::StarMgr*)SP::StarManager())->FindStar(param_1, &star.mpObject);
     if (ActiveStarSlot()->mpObject != star.mpObject)
         *ActiveStarSlot() = star.mpObject;
     PlanetHandle planet;
     if (param_2)
-        ((::StarManager_010219b0*)SP::StarManager())->GetOrActivatePlanet(param_2, &planet.mpObject);
+        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)param_2, (n00bb59b0::cPlanet**)&planet.mpObject);
     if (ActivePlanetSlot()->mpObject != planet.mpObject)
         *ActivePlanetSlot() = planet.mpObject;
 }
@@ -777,7 +747,7 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
 // @ 0x01021ab0
 void BgSimMgr::RemovePlayerColony(void* record) {
     int* local = 0;
-    E(SP::StarManager())->FUN_00bb59b0(&local);
+    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&local);
     int** it = mBegin;
     int** end = mEnd;
     while (it != end && *it != local) ++it;
@@ -787,12 +757,12 @@ void BgSimMgr::RemovePlayerColony(void* record) {
     if (last != v) { RefAssign(*it, last); }
     mEnd = mEnd - 1;
     Release(*mEnd);
-    E(FUN_00675250())->AutoTest(0xfd534550, 1);
+    ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0xfd534550, 1);
     Release(local);
 }
 
 // @ 0x01021bb0
-void FUN_01021bb0(HeapRef* a, int top, int count, int start, HeapRef value, HeapCompare compare)
+__declspec(noinline) void AdjustHeap(HeapRef* a, int top, int count, int start, HeapRef value, HeapCompare compare)
 {
     int child = start * 2 + 2;
     while (child < count) {
@@ -826,15 +796,15 @@ void FUN_01021bb0(HeapRef* a, int top, int count, int start, HeapRef value, Heap
 }
 
 // @ 0x01021ca0
-void FUN_01021ca0(HeapRef* first, HeapRef* last, HeapCompare compare)
+__declspec(noinline) void PopHeap(HeapRef* first, HeapRef* last, HeapCompare compare)
 {
     HeapRef bottom(last[-1]);
     last[-1] = first[0];
-    FUN_01021bb0(first, 0, (int)(last - first) - 1, 0, bottom, compare);
+    AdjustHeap(first, 0, (int)(last - first) - 1, 0, bottom, compare);
 }
 
 // @ 0x01021e00
-void FUN_01021e00(HeapRef* first, HeapRef* last, HeapCompare compare)
+__declspec(noinline) void MakeHeap(HeapRef* first, HeapRef* last, HeapCompare compare)
 {
     const int count = (int)(last - first);
     if (count < 2)
@@ -842,7 +812,7 @@ void FUN_01021e00(HeapRef* first, HeapRef* last, HeapCompare compare)
     int parent = ((count - 2) >> 1) + 1;
     do {
         --parent;
-        FUN_01021bb0(first, parent, count, parent, first[parent], compare);
+        AdjustHeap(first, parent, count, parent, first[parent], compare);
     } while (parent != 0);
 }
 
@@ -877,7 +847,7 @@ void FUN_01021d40()
 // @ 0x01021da0
 BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
     char* s = (char*)this;
-    E(s + 0x20)->FUN_00ad92d0();
+    ((ObjVec_s00ad_92d0*)(s + 0x20))->Destroy();
     int* p1 = *(int**)(s + 0x1c);
     if (p1) ((void(__thiscall*)(void*))VTP(p1)[1])(p1);
     int v = *(int*)(s + 0xc);
@@ -889,7 +859,7 @@ BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
     if (p2) ((void(__thiscall*)(void*))VTP(p2)[1])(p2);
     int* p3 = *(int**)(s + 4);
     if (p3) ((void(__thiscall*)(void*))VTP(p3)[0xc0 / 4])(p3);
-    if (flags & 1) FUN_00f47380(s);
+    if (flags & 1) operator delete[](s);
     return this;
 }
 
@@ -929,49 +899,24 @@ void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointer
 }
 
 // eastl::partial_sort over counted references, the same template as 0x00e25df0 for this object type.
-struct SortRef_01021ed0 {
-    HeapObject* mpObject;
-    SortRef_01021ed0(const SortRef_01021ed0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~SortRef_01021ed0() { if (mpObject) mpObject->Release(); }
-    SortRef_01021ed0& operator=(const SortRef_01021ed0& x) { return operator=(x.mpObject); }
-    SortRef_01021ed0& operator=(HeapObject* pObject)
-    {
-        if (pObject != mpObject) {
-            HeapObject* const pOld = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pOld)
-                pOld->Release();
-        }
-        return *this;
-    }
-    operator HeapObject*() const { return mpObject; }
-};
-typedef int (__cdecl *SortCompare_01021ed0)(HeapObject* a, HeapObject* b);
-void __cdecl MakeHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                         // 0x01021e00
-void __cdecl AdjustHeap_01021ed0(SortRef_01021ed0* pFirst, int nTop, int nSize, int nPosition, SortRef_01021ed0 value, SortCompare_01021ed0 compare);   // 0x01021bb0
-void __cdecl PopHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                          // 0x01021ca0
-static inline void SortHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+static inline void SortHeap(HeapRef* pFirst, HeapRef* pLast, HeapCompare compare)
 {
     for (; (pLast - pFirst) > 1; --pLast)
-        PopHeap_01021ed0(pFirst, pLast, compare);
+        PopHeap(pFirst, pLast, compare);
 }
 // @ 0x01021ed0
-void __cdecl PartialSort_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pMiddle, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+__declspec(noinline) void __cdecl PartialSort(HeapRef* pFirst, HeapRef* pMiddle, HeapRef* pLast, HeapCompare compare)
 {
-    MakeHeap_01021ed0(pFirst, pMiddle, compare);
-    for (SortRef_01021ed0* p = pMiddle; p < pLast; ++p) {
+    MakeHeap(pFirst, pMiddle, compare);
+    for (HeapRef* p = pMiddle; p < pLast; ++p) {
         if (compare(*p, *pFirst)) {
-            SortRef_01021ed0 temp(*p);
+            HeapRef temp(*p);
             *p = *pFirst;
-            AdjustHeap_01021ed0(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
         }
     }
-    SortHeap_01021ed0(pFirst, pMiddle, compare);
+    SortHeap(pFirst, pMiddle, compare);
 }
-// The quick sort below calls it through this untyped view of the same function.
-void SortPlanetPartition(void** ppFirst, void** ppLast, void** ppUnused, cPointerCompare pCompare);   // 0x01021ed0
 
 // @ 0x01021fd0
 void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCompare pCompare)
@@ -988,11 +933,11 @@ void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCom
         ppLast = ppSplit;
     }
     if (nDepth == 0)
-        SortPlanetPartition(ppFirst, ppLast, ppLast, pCompare);
+        PartialSort((HeapRef*)ppFirst, (HeapRef*)ppLast, (HeapRef*)ppLast, (HeapCompare)pCompare);
 }
 
 // @ 0x010220e0
-void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
+void cSPBackgroundSimManager::Read(SP::cIObjectDatabaseIStream& stream)
 {
     ((cSpatialVec*)&mPlanets)->erase((cGameObject**)mPlanets.mpBegin, (cGameObject**)mPlanets.mpEnd);
     if (mpRequest != nullptr) {
@@ -1000,15 +945,15 @@ void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
         mpRequest = nullptr;
         pRequest->Release();
     }
-    cVarListSerializer serializer(this, "StarManager", 0x1a80d26);
-    serializer.Serialize(pSerializer);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)gLivingUniverseSerializerList, 0x1a80d26);
+    serializer.Serialize(stream);
 }
 
 // @ 0x01022150
 void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
 {
     cDispatchObject* pPlanet = nullptr;
-    ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(pPlanetKey, &pPlanet);
+    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pPlanetKey, (n00bb59b0::cPlanet**)&pPlanet);
 
     void** ppSlot = mPlanets.mpBegin;
     while (ppSlot != mPlanets.mpEnd && *ppSlot != pPlanet)
@@ -1027,7 +972,7 @@ void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
     if (pPlanet != nullptr)
         pPlanet->CallVoid(0xbc);
 
-    cGameState* pGame = (cGameState*)GetStateManager();
+    cGameState* pGame = (cGameState*)SP::AppModeSpace();
     pGame->mpFlags->mbFlag = 0;
     if (pPlanet != nullptr)
         pPlanet->CallVoid(0xc0);
@@ -1037,11 +982,11 @@ void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
 void InitBackgroundSimulator(void* pStar)
 {
     cDispatchObject* pSimulator = nullptr;
-    void* pMemory = operator_new(0x100, "Simulator");
+    void* pMemory = operator new[](0x100, "Simulator", 0, 0, 0, 0);
     if (pMemory != nullptr)
         pSimulator = (cDispatchObject*)pMemory;
     if (pMemory != nullptr)
-        FUN_00d05010(pMemory);
+        FUN_00d05010((cSPUILayoutManager_s00d04750*)pMemory);
 
     cSPBackgroundSimManager* pManager = g_pBackgroundSim;
     cDispatchObject* pOld = pManager->mpCommObject;
@@ -1122,7 +1067,7 @@ extern "C" void SortPlanetsByDistance(cPlanetRange* pRange) throw(...)
 // @ 0x01022530
 void SortPlanetsByRadius(cPlanetRange* pRange)
 {
-    SwapPlanetsByRadius(pRange->mpBegin, pRange->mpEnd, ComparePlanetsByRadius);
+    SwapPlanetsByRadius(pRange->mpBegin, pRange->mpEnd, (cPointerCompare)ComparePlanetsByRadius);
 }
 
 // @ 0x01022550
@@ -1134,7 +1079,7 @@ void StopBackgroundSim()
         pManager = g_pBackgroundSim;
     }
     if (pManager != nullptr) {
-        pManager->Destroy(1);
+        ((BgSimMgr*)pManager)->DeletingDtor(1);
         g_pBackgroundSim = nullptr;
     }
 }
@@ -1164,7 +1109,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0u;
-    g_props_1150[0] = d;
+    gLivingUniverseSerializerList[0] = d;
 
     d.name = "mActivePlanet"; d.hash = 0x338a74au;
     d.f18 = 0; d.f1c = 0;
@@ -1173,7 +1118,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f550;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 4u;
-    g_props_1150[1] = d;
+    gLivingUniverseSerializerList[1] = d;
 
     d.name = "mpActiveStar"; d.hash = 0x3598939u;
     d.f18 = 0; d.f1c = 0;
@@ -1182,7 +1127,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f550;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 8u;
-    g_props_1150[2] = d;
+    gLivingUniverseSerializerList[2] = d;
 
     d.name = "mCurrentContext"; d.hash = 0x366e013u;
     d.f18 = 0; d.f1c = 0;
@@ -1191,7 +1136,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0x10u;
-    g_props_1150[3] = d;
+    gLivingUniverseSerializerList[3] = d;
 
     d.name = "mRotationRateFactor"; d.hash = 0x366e045u;
     d.f18 = 0; d.f1c = 0;
@@ -1200,7 +1145,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&FormatFloat; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&Simulator::ToXmlFloat;
     d.offset = 0x14u;
-    g_props_1150[4] = d;
+    gLivingUniverseSerializerList[4] = d;
 
     d.name = "mPlayerEmpire"; d.hash = 0x366e0c2u;
     d.f18 = 0; d.f1c = 0;
@@ -1209,7 +1154,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 0x18u;
-    g_props_1150[5] = d;
+    gLivingUniverseSerializerList[5] = d;
 
     d.name = "mTribeCivRelationships"; d.hash = 0x6494431u;
     d.f18 = 0; d.f1c = 0;
@@ -1218,7 +1163,7 @@ void PropTableInit_1150()
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0xcu;
-    g_props_1150[6] = d;
+    gLivingUniverseSerializerList[6] = d;
 
     d.name = "mPlayerColonies"; d.hash = 0x4f3cd9bu;
     d.f18 = 0; d.f1c = 0;
@@ -1227,8 +1172,16 @@ void PropTableInit_1150()
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
-    g_props_1150[7] = d;
+    gLivingUniverseSerializerList[7] = d;
 }
 
 // globals this file uses, with the values the game starts with
-PropDesc g_props_1150[8];  // 0x015b70d0
+PropDesc gLivingUniverseSerializerList[8];  // 0x015b70d0
+
+// Globals this file owns
+u32 DAT_016ddb10;   // 0x016ddb10
+
+// Globals this file owns
+float DAT_016dda90;   // 0x016dda90
+float DAT_016dda94;   // 0x016dda94
+float DAT_016dda98;   // 0x016dda98

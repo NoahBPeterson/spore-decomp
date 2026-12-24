@@ -6,6 +6,10 @@
 #include "eastl/string.h"
 #include "bio_st.h"
 #include "evp_cipher_ctx_st.h"
+struct evp_cipher_ctx_st;
+int EVP_DecryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
+struct evp_cipher_ctx_st;
+int EVP_EncryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
 struct bio_method_st;
 struct bio_st;
 bio_st* BIO_new(bio_method_st*);  // 0x01177470
@@ -29,11 +33,9 @@ extern "C" const evp_cipher_st* EVP_aes_256_cbc();                              
 extern "C" int EVP_EncryptInit_ex(evp_cipher_ctx_st* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
                                   const unsigned char* iv);                             // 0x01176d50
 extern "C" int EVP_EncryptUpdate(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);  // 0x01176610
-extern "C" int EVP_EncryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl);  // 0x01176770
 extern "C" int EVP_DecryptInit_ex(evp_cipher_ctx_st* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
                                   const unsigned char* iv);                             // 0x01176d80
 extern "C" int EVP_DecryptUpdate(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);  // 0x01176820
-extern "C" int EVP_DecryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl);  // 0x01176910
 
 // OpenSSL BIO (base64 filter over memory buffers) entry points.
 extern "C" const bio_method_st* BIO_f_base64();                                         // 0x01177970
@@ -45,6 +47,11 @@ extern "C" int BIO_read(bio_st* b, void* data, int len);                        
 extern "C" int BIO_write(bio_st* b, const void* data, int len);                         // 0x01177070
 extern "C" long BIO_ctrl(bio_st* b, int cmd, long larg, void* parg);                    // 0x01177260
 extern "C" void BIO_free_all(bio_st* a);                                                // 0x01177420
+
+// Definitions in SPGonzago/InteractionAgent.cpp that the string stand-in forwards to.
+struct BasicString { BasicString* assign(const char* first, const char* last); };       // 0x00454cb0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);                      // 0x00472fe0
 
 // The string type the retail mangled names use (?assign@?$basic_string_s0060_b730@DUallocator_s0060_b730@eastl@@...).
 // The allocator and string names are kept so the symbols match retail; the layout matches eastl::basic_string.
@@ -93,12 +100,11 @@ struct basic_string_s0060_b730 {
   }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   const T* c_str() const { return mpBegin; }
-  basic_string_s0060_b730& assign(const T* pBegin, const T* pEnd);                       // 0x00454cb0
+  __forceinline basic_string_s0060_b730& assign(const T* pBegin, const T* pEnd) { return *(basic_string_s0060_b730*)((BasicString*)this)->assign(pBegin, pEnd); }
   basic_string_s0060_b730& assign(const T* p, size_type n);                              // 0x0060bcd0
   basic_string_s0060_b730& assign(const T* p);                                           // 0x006a4380
   basic_string_s0060_b730& append(const T* pBegin, const T* pEnd);                       // 0x00455d60
   basic_string_s0060_b730& append(const T* p);                                           // 0x0060c4e0
-  basic_string_s0060_b730& sprintf(const T* pFormat, ...);                               // 0x00472fe0
   void AllocateSelf(size_type n);                                                        // 0x00475ab0
   __forceinline basic_string_s0060_b730& operator=(const basic_string_s0060_b730& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
@@ -224,7 +230,7 @@ extern "C" void Decrypt(const string8& encrypted, string8& out) throw(...)
         if (EVP_DecryptUpdate(&ctx, plain, &nOut, packet.data, nRead - 0x10) > 0) {
           const int nFirst = nOut;
           nOut = 0x80 - nOut;
-          if (EVP_DecryptFinal_ex(&ctx, plain + nFirst, &nOut) > 0) out.sprintf("%.*s", nFirst + nOut, plain);
+          if (EVP_DecryptFinal_ex(&ctx, plain + nFirst, &nOut) > 0) StrSprintf((BasicString8*)&out, "%.*s", nFirst + nOut, plain);
         }
       }
       Memset32(key, 0, kAESKeyWords);

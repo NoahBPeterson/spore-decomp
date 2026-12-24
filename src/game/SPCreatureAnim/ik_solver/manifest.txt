@@ -8,3 +8,5 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?FollowBodyRig@IKContext@@QAEXPAUBody@@@Z  009f16a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?ComputeBodyParticles@IKContext@@QAEXPAUBody@@@Z  009f1730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  _FUN_009f9b40  009f9b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?ConcatenateYRotation@matrix_3x3_s009e_5f50@checkerlib@mig_s009e5f50@@QAEAAV123@M@Z  009e5f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?IKContext_WriteParticles@@YGXPAUIKContext@@PAPAUBodyStatic@@@Z  009f2970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

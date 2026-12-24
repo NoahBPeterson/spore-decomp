@@ -26,8 +26,8 @@ struct RandomLinearCongruential {
     double RandomDouble();                       // 0x009360d0
 };
 }
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
-struct CGridQueue;                               // 0x01593270 (s_TribeQueue)
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
+struct VarSource;                               // 0x01593270 (s_TribeQueue)
 struct CModel {
     char mPad00[4];
     uint mFlags;                                 // +0x04, 0x800 = hidden
@@ -133,21 +133,21 @@ struct CEntry {
     char mPad08[0x198 - 0x08];
 };
 struct CBehaviorOwner { char mData[0x68]; };
-struct CGrid;
-struct CTribe;
+struct cVarListEditor;
+struct cBehaviorAgent;
 struct CCitizen : CCitizenBase {
     char mPad004[0x58 - 0x04];                   // +0x004
     CBehaviorOwner mBehavior;                    // +0x058
     CVisualSub mVisual;                          // +0x0c0
     uint mFlags;                                 // +0x110
     char mPad114[0xb4c - 0x114];
-    CGrid* mpGrid;                               // +0xb4c
+    cVarListEditor* mpGrid;                               // +0xb4c
     char mPadB50[4];
     CAnimatingCreature* mpAnim;                  // +0xb54
     char mPadB58[0xf90 - 0xb58];
     bool mbFieldF90;                             // +0xf90
     char mPadF91[0xfb8 - 0xf91];
-    CTribe* mpTribe;                             // +0xfb8
+    cBehaviorAgent* mpTribe;                             // +0xfb8
     bool mbFieldFBC;                             // +0xfbc
     char mPadFBD[0xff0 - 0xfbd];
     int  mnState;                                // +0xff0 (last state applied to the model)
@@ -156,36 +156,36 @@ struct CCitizen : CCitizenBase {
     void UpdateEntry(int nEntry);                // 0x00c227a0
     void ClearEntry();                           // 0x00c227c0
 };
-struct CTribe {
+struct cBehaviorAgent {
     char mPad000[0x390];
     CEntry mEntries[4];                          // +0x390, stride 0x198
     char mPad9F0[0xaf0 - 0x9f0];
     void* mpCity;                                // +0xaf0
 
-    CEntry* GetEntry(int nIndex);                // 0x00d576b0
+    CEntry* GetCounter(int nIndex);                // 0x00d576b0
 };
 struct CGridRange {
     char mData[0x14];
 };
-struct CGrid {
+struct cVarListEditor {
     char mPad00[8];
     CGridRange mRange;                           // +0x08
     char mPad1C[0x5fc - 0x1c];
     int  mnField5fc;                             // +0x5fc
-    void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
-    void ResetQueue();                           // 0x00bcb3d0
+    void SetListObject(VarSource* pQueue);         // 0x00bcb660
+    void SetListObject();                           // 0x00bcb3d0
 };
-extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" VarSource g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
-extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
+extern "C" VarSource g_tribeQueue;                  // 0x01593270
 
 // @ 0x00d576b0
-CEntry* CTribe::GetEntry(int nIndex)
+CEntry* cBehaviorAgent::GetCounter(int nIndex)
 {
     return &mEntries[nIndex];
 }
@@ -198,9 +198,9 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
         g_bTribeQueueInit = true;
     }
     UpdateTimeScaled(pCitizen);
-    pCitizen->mpGrid->ResetQueue(&g_tribeQueue);
+    pCitizen->mpGrid->SetListObject(&g_tribeQueue);
     ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
-    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
+    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)SP::sMathRandom.RandomUint32Uniform(3) + 1);
 }
 
 // globals this file uses, with the values the game starts with

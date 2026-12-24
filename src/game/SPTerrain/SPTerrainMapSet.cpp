@@ -38,9 +38,18 @@ static __forceinline void ReleaseMap(SP::cTerrainMapBase* p)
 struct HRCell { uint16_t mLo; uint16_t mHi; };
 struct HRSource { uint16_t mWords[8]; };
 
+namespace SP {
+template <class T> class cTerrainMap {  // defined in SPTerrain/SPTerrainMap.cpp
+public:
+    float GetFloat(const cCubeMapCoord* c);
+};
+}
 struct cTerrainMapU16 : SP::cTerrainMapBase {
     unsigned short* mBegin;                                            // +0x10
-    float GetFloat(const SP::cCubeMapCoord*);                          // 0x00f8d620
+    float GetFloat(const SP::cCubeMapCoord* c)
+    {
+        return reinterpret_cast<SP::cTerrainMap<unsigned short>*>(this)->GetFloat(c);
+    }
     void  GetVector4(float*, const SP::cCubeMapCoord*);                // 0x00f89e50
 };
 
@@ -54,10 +63,10 @@ class cHeightRanges {
 
     cHeightRanges();                                                   // 0x00f92540
     ~cHeightRanges() { operator delete[](mpData); mpData = 0; }
-    unsigned short* At(int, int, int, int);                            // 0x00f63da0
+    unsigned short* CellIndex(int, int, int, int);                            // 0x00f63da0
     int  Merge(int level, int index, int x0, int y0, int x1, int y1);  // 0x00f925b0
     void Build(cTerrainMapU16*, int, int, int, int, int);              // 0x00f92e30
-    void Set(cTerrainMapU16*, int, const float*);                      // 0x00f92ff0
+    void FlushRect(cTerrainMapU16*, int, const float*);                      // 0x00f92ff0
 };
 }  // namespace SP
 
@@ -137,47 +146,37 @@ int cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
     return y1;
 }
 
+// The cube face that a direction points at, and the position on that face.
+static __forceinline void DirectionToCubeMap(const cSPVector3& p, cCubeMapCoord* r)
+{
+    const float x = p.x;
+    const float y = p.y;
+    const float z = p.z;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        r->mU = (x / z + 1.0f) * 0.5f;
+        r->mV = (y / az + 1.0f) * 0.5f;
+        r->mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r->mU = (z / y + 1.0f) * 0.5f;
+        r->mV = (x / ay + 1.0f) * 0.5f;
+        r->mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        r->mU = (y / x + 1.0f) * 0.5f;
+        r->mV = (z / ax + 1.0f) * 0.5f;
+        r->mFace = (x >= 0.0f) ? 2 : 3;
+    }
+}
+
 // @ 0x00f927c0
 float cTerrainMapSet::GetHeightAt(const cSPVector3& p) const
 {
-    cTerrainMapU16* map = static_cast<cTerrainMapU16*>(mMaps[0].mpObject);
+    cTerrainMapU16* const map = static_cast<cTerrainMapU16*>(mMaps[0].mpObject);
     if (map != 0) {
         cCubeMapCoord uv;
-
-        float x = p.x;
-        float y = p.y;
-        float z = p.z;
-        float ax = fabsf(x);
-        float ay = fabsf(y);
-        float az = fabsf(z);
-
-        if (ax <= az && ay <= az) {
-            uv.mU = (x / z + 1.0f) * 0.5f;
-            uv.mV = (y / az + 1.0f) * 0.5f;
-            if (z >= 0.0f) {
-                uv.mFace = 0;
-                return map->GetFloat(&uv) * mMaxHeight + mRadius;
-            }
-            uv.mFace = 1;
-            return map->GetFloat(&uv) * mMaxHeight + mRadius;
-        }
-        if (ax <= ay) {
-            uv.mU = (z / y + 1.0f) * 0.5f;
-            uv.mV = (x / ay + 1.0f) * 0.5f;
-            if (y >= 0.0f) {
-                uv.mFace = 4;
-                return map->GetFloat(&uv) * mMaxHeight + mRadius;
-            }
-            uv.mFace = 5;
-            return map->GetFloat(&uv) * mMaxHeight + mRadius;
-        }
-        uv.mU = (y / x + 1.0f) * 0.5f;
-        uv.mV = (z / ax + 1.0f) * 0.5f;
-        if (x >= 0.0f) {
-            uv.mFace = 2;
-        } else {
-            uv.mFace = 3;
-        }
+        DirectionToCubeMap(p, &uv);
         return map->GetFloat(&uv) * mMaxHeight + mRadius;
     }
     return mRadius;
@@ -193,7 +192,7 @@ void cTerrainMapSet::GetHeightRange(int level, int face, int x, int y, float* ou
             level -= sh;
             y >>= sh;
         }
-        unsigned short* p = mHeightRanges->At(level, face, x, y);
+        unsigned short* p = mHeightRanges->CellIndex(level, face, x, y);
         *outMin = static_cast<float>(static_cast<int>(p[0] - 0x8000)) * 3.0518509447574615e-05f;
         *outMax = static_cast<float>(static_cast<int>(p[1] - 0x8000)) * 3.0518509447574615e-05f;
     } else {
@@ -366,7 +365,7 @@ struct Point_00f92ff0
     Point_00f92ff0(float ax, float ay) : x(ax), y(ay) {}
 };
 // @ 0x00f92ff0
-void cHeightRanges::Set(cTerrainMapU16* map, int faceIdx, const float* v)
+void cHeightRanges::FlushRect(cTerrainMapU16* map, int faceIdx, const float* v)
 {
     const Point_00f92ff0 lo(SseClamp01(v[0]), SseClamp01(v[1]));
     const Point_00f92ff0 hi(SseClamp01(v[2]), SseClamp01(v[3]));

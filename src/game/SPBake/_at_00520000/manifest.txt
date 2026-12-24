@@ -3,11 +3,11 @@
 ../src/game/SPBake/_at_00520000.cpp  ?set_capacity@VectorElem40@@QAEXI@Z  005264d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??1Elem38@@QAE@XZ  00526660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??1PoolPtr@@QAE@XZ  005266a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?erase@VectorElem38@@QAEPAUElem38_s0052_66f0@@PAU2@0@Z  005266f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?erase@ParticleVector@@QAEPAUcPaintParticleElem@@PAU2@0@Z  005266f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Free@FixedVec8@@QAEXXZ  00526a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?DoPopFront@DequeElem48@@QAEXXZ  00527110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ??0VectorElem40_s0052_66f0@@QAE@ABU0@@Z  00527150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ??0Elem38_s0052_66f0@@QAE@ABU0@@Z  00527440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?DoPopFront@BrushHitDeque@@QAEXXZ  00527110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ??0VectorElem40@@QAE@ABU0@@Z  00527150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ??0cPaintParticleElem@@QAE@ABU0@@Z  00527440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?FUN_00527570@D_00527570@@QAEXHHH@Z  00527570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?insert@?$vector_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAEPAU?$pair_s0052_c230@HM@2@PAU32@ABU32@@Z  0052c2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?DoAssignValues@?$vector_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAEXIABU?$pair_s0052_c230@HM@2@@Z  0052c570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -29,15 +29,15 @@
 ../src/game/SPBake/_at_00520000.cpp  ?UninitCopy18@@YAPAXPAX00@Z  00527b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?UninitCopy1c@@YAPAXPAX00@Z  00527a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?FUN_00527c70@D_00527c70@@QAEHH@Z  00527c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?FUN_0052a3e0@@YAXH@Z  0052a3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?FUN_0052a3f0@@YAXH@Z  0052a3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?DoInsertValue@VectorElem38@@QAEXPAUElem38_s0052_66f0@@ABU2@@Z  005267c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?SetHairTexture@@YAXI@Z  0052a3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?SetHairPrintGeom@@YAXI@Z  0052a3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?DoInsertValue@ParticleVector@@QAEXPAUcPaintParticleElem@@ABU2@@Z  005267c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0Elem40_s0052_7a70@@QAE@ABU0@@Z  00528610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Normalize@BoneWeightList@@QAEXM@Z  0052b170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Accum@BoneWeightList@@QAEXHM@Z  0052b060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?CopyTop@BoneWeightList@@QAEXH@Z  0052b220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?SkinBoneWeights@@YAXHHHHM@Z  0052aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ?assign@FixedVec8_s0052_7a70@@QAEXPAX00@Z  005283d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?assign@IntPairVector_s00568d10@@QAEXPAX00@Z  005283d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?CreatePlaceholderTextures@@YA_NHHHPAH0PAM@Z  0052a400  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  _HSVtoRGB  0052a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?LoadSkinnerMesh@@YA_NHH@Z  0052a700  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -4,8 +4,10 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 
-void EAllocDelete(void* p); // 0x00f47380
 
 // ---- items of slice s0107b260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
@@ -34,25 +36,9 @@ public:
 }
 namespace EA {
 namespace Messaging {
-class Server_s0107_b260 {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8)
-    virtual void AddHandler(IHandler_s0107_b260* pHandler, uint32_t nMessageId); // +0x24
-};
-}
-}
-namespace EA {
-namespace Messaging {
-void RemoveHandler(Server_s0107_b260* pServer, IHandler_s0107_b260* pHandler, uint32_t* pIds,
-                   uint32_t nIdCount, int32_t nPriority); // 0x00571db0
-}
-}
-namespace EA {
-namespace Messaging {
 class AutoHandler_s0107_b260 {
 public:
-    Server_s0107_b260* mpServer;            // +0x00
+    Server* mpServer;            // +0x00
     IHandler_s0107_b260* mpHandler;         // +0x04
     uint32_t* mpIdArray;         // +0x08
     uint32_t mnIdArrayCount;     // +0x0c
@@ -63,9 +49,9 @@ public:
     ~AutoHandler_s0107_b260()
     {
         if (mpServer != 0) {
-            Server_s0107_b260* pServer = mpServer;
+            Server* pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount,
+            RemoveHandler(pServer, (IHandler*)mpHandler, mpIdArray, mnIdArrayCount,
                           mnPriority);
         }
     }
@@ -144,7 +130,7 @@ cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags
 {
     this->cUniverseSimulatorTuning::~cUniverseSimulatorTuning();
     if (nFlags & 1)
-        EAllocDelete(this);
+        operator delete[](this);
     return this;
 }
 

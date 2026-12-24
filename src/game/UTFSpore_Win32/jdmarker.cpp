@@ -12,17 +12,17 @@ struct cTerrainExport;
 // are the ones tools/ci/setup_oss.sh places under work/, already used by the OSS include at the
 // end of this file (its own #include of jpeglib.h is then a no-op).
 #define JPEG_INTERNALS
+// jpegint.h declares the zigzag map with C++ linkage; the definition (_at_00850000.cpp) is extern "C".
+extern "C" const int jpeg_natural_order[];   // 0x0141e880
 #include "../../../work/third_party/build/jpeg-6a-retail/jinclude.h"
 #include "../../../work/third_party/build/jpeg-6a-retail/jpeglib.h"
+// jccolor.cpp defines it with a `long*` parameter, not jchuff.h's `long freq[]` (a different symbol).
+void jpeg_gen_optimal_table(j_compress_ptr cinfo, JHUFF_TBL* htbl, long* freq);   // 0x00852aa0
 #include "../../../work/third_party/build/jpeg-6a-retail/jchuff.h"
 
 // The migrated source spells SIZEOF(x) as plain sizeof(x).
 #undef SIZEOF
 #define SIZEOF(x) sizeof(x)
-
-// jpeg_alloc_huff_table's published declaration takes a j_common_ptr; the terrain code passes a
-// cTerrainExport instead, so add that overload without changing the library's spelling.
-void* jpeg_alloc_huff_table(cTerrainExport* p);                                    // 0x00854f00
 
 // The zigzag map the progressive Huffman encoders index is the retail table at 0x0141e880.
 // It is DEFINED in _at_00850000.cpp (which other functions there still use); declare it here.
@@ -59,7 +59,7 @@ template <class Src>
 static __forceinline void FillBlob(cTerrainExport* p, int* slot, Src* src)
 {
     if (*slot == 0)
-        *slot = (int)jpeg_alloc_huff_table(p);
+        *slot = (int)jpeg_alloc_huff_table((j_common_ptr)p);
     {
         int* buf = (int*)*slot;
         buf[0] = src->h0;
@@ -185,7 +185,6 @@ struct CommonInfo
     void*     err;                      // +0x00
     AllocMgr* mem;                      // +0x04
 };
-__declspec(noinline) void* FUN_00854ed0(CommonInfo* cinfo);
 // ---- items of slice s008544e0 end
 
 // ---- items of slice s0085ad60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -303,11 +302,12 @@ struct Header
 // ---- items of slice s0085ad60 end
 
 // @ 0x00854ed0
-__declspec(noinline) void* FUN_00854ed0(CommonInfo* cinfo)
+__declspec(noinline) JQUANT_TBL* jpeg_alloc_quant_table(j_common_ptr common)
 {
+    CommonInfo* cinfo = (CommonInfo*)common;
     uint8_t* tbl = (uint8_t*)(*cinfo->mem->alloc_small)((void*)cinfo, 0, 0x84);
     *(int32_t*)(tbl + 0x80) = 0;
-    return tbl;
+    return (JQUANT_TBL*)tbl;
 }
 
 // @ 0x00854f00
@@ -324,16 +324,19 @@ struct HuffMemoryMgr
 {
     void* (__cdecl* alloc_small)(cTerrainExport*, int, size_t);   // +0x00
 };
-__declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p)
+__declspec(noinline) JHUFF_TBL* jpeg_alloc_huff_table(j_common_ptr cinfo)
 {
+    cTerrainExport* p = (cTerrainExport*)cinfo;
     HuffTable* tbl = (HuffTable*)(*((HuffMemoryMgr*)p->mAllocVtbl)->alloc_small)(p, 0, sizeof(HuffTable));
     tbl->sent_table = 0;
-    return tbl;
+    return (JHUFF_TBL*)tbl;
 }
 
 // @ 0x00854f30
-void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4)
+void jpeg_add_quant_table(j_compress_ptr cinfo, int a1, const unsigned int* basic_table, int a3, boolean a4)
 {
+    cTerrainExport* p = (cTerrainExport*)cinfo;
+    const int* a2 = (const int*)basic_table;
     if (p->m010 != 100) {
         TerrainJob* j = (TerrainJob*)p->mJob;
         j->m14 = 0x12;
@@ -342,10 +345,10 @@ void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4)
     }
     int* slots = &p->m040;
     if (slots[a1] == 0)
-        slots[a1] = (int)FUN_00854ed0((CommonInfo*)p);
+        slots[a1] = (int)jpeg_alloc_quant_table((j_common_ptr)p);
 
     unsigned short* out = (unsigned short*)slots[a1];
-    int* src = a2;
+    const int* src = a2;
     int off = 0;
     do {
         int v;
@@ -630,7 +633,7 @@ void jpeg_default_colorspace_s00855770(j_compress_ptr cinfo)
 }
 
 // @ 0x00855a30
-void jpeg_set_defaults_s00855a30(j_compress_ptr cinfo)
+void jpeg_set_defaults(j_compress_ptr cinfo)
 {
     int i;
     if (cinfo->global_state != CSTATE_START)
@@ -1102,7 +1105,7 @@ static void start_pass_phuff_s00856580(j_compress_ptr cinfo, boolean gather_stat
 }
 
 // @ 0x00856750
-void jinit_phuff_encoder_s00856750(j_compress_ptr cinfo)
+void jinit_phuff_encoder(j_compress_ptr cinfo)
 {
     phuff_entropy_ptr_s00855490 entropy;
     int i;

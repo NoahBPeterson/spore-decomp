@@ -12,6 +12,8 @@
 #include <intrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
+extern "C" char vtbl_cEditorResource[];
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -45,8 +47,7 @@ static const EA::COM::InterfaceId kIID_FrameWinProc = (EA::COM::InterfaceId)0xcf
 static const EA::COM::InterfaceId kIID_IWindow      = (EA::COM::InterfaceId)0xeeee8218;
 
 // Retail vtable symbols referenced by destructor/deleting destructor
-extern "C" char g_vftableWinProcBase[];       // 0x013eb938
-extern "C" char g_vftableSerializableBase[];  // 0x013ec458
+extern "C" char g_13ec458[];                  // 0x013ec458 shared serializable base vtable
 extern "C" char g_vftableFrameSetSer[];       // 0x014467ac
 extern "C" char g_vftableFrameSet[];          // 0x014467bc
 extern "C" int g_listNodeOffset = -4;             // 0x01440aec
@@ -177,13 +178,15 @@ struct WString {
 
 };
 
+struct Element { void GatherValues(void* a, void* b); };  // defined in UTFSpore_Win32/Form.cpp
 struct FormOps {
     bool GetFormActionURI(FixedWString96* outAction);                    // 0x008e4b10
-    void GatherFormData(void (*callback)(const wchar_t*, const wchar_t*, void*), WString* outQuery); // 0x008e4f00
+    __forceinline void GatherFormData(void (*callback)(const wchar_t*, const wchar_t*, void*), WString* outQuery) {
+        ((Element*)this)->GatherValues((void*)callback, outQuery);      // 0x008e4f00
+    }
 };
 
-extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
+extern "C" IResourceProvider* GetResourceProvider(void) throw(...);                                                     // 0x008fe480
 extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 // Defined in UTFSpore_Win32/EAMessage.cpp as MessageDeque::grow (0x00883de0).
@@ -336,8 +339,8 @@ __thiscall cXHTMLFrameSet::~cXHTMLFrameSet()
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
-    mVftable2 = g_vftableSerializableBase;
-    mVftable = g_vftableWinProcBase;
+    mVftable2 = g_13ec458;
+    mVftable = vtbl_cEditorResource;
 }
 
 // @ 0x009968f0
@@ -373,8 +376,8 @@ void* __thiscall cXHTMLFrameSet::DeletingDestructor(uint8_t flags)
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
-    mVftable2 = g_vftableSerializableBase;
-    mVftable = g_vftableWinProcBase;
+    mVftable2 = g_13ec458;
+    mVftable = vtbl_cEditorResource;
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -422,15 +425,22 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
 // @ 0x00996cc0
 __thiscall cXHTMLFrameSet::cXHTMLFrameSet(FrameFactoryFn frameFactory)
 {
-    *(void* volatile*)&mVftable2 = (void*)0x13ec458;
+    *(void* volatile*)&mVftable2 = g_13ec458;
     mRefCount = 0;
-    mVftable = (void*)0x14467bc;
-    mVftable2 = (void*)0x14467ac;
-    mFrameMap.mpBegin = 0;
-    mFrameMap.mpEnd = 0;
-    mFrameMap.mpCapacity = 0;
-    mJobQueue.Zero();
-    mJobQueue.DoInit(0);
+    mVftable = g_vftableFrameSet;
+    mVftable2 = g_vftableFrameSetSer;
+    FrameMapVector& m = mFrameMap;
+    m.mpBegin = 0;
+    m.mpEnd = 0;
+    m.mpCapacity = 0;
+    JobDeque& q = mJobQueue;
+    q.mpPtrArray = 0;
+    q.mnPtrArraySize = 0;
+    JobDequeIter& b = q.mItBegin;
+    b.mpCurrent = 0; b.mpBegin = 0; b.mpEnd = 0; b.mpCurrentArrayPtr = 0;
+    JobDequeIter& e = q.mItEnd;
+    e.mpCurrent = 0; e.mpBegin = 0; e.mpEnd = 0; e.mpCurrentArrayPtr = 0;
+    q.DoInit(0);
     mpFrameFactory = frameFactory;
     mLoadingDefaultCursor = 0x1003;
     mLoadingLinkCursor = 0x1003;
@@ -523,7 +533,7 @@ static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first,
 // @ 0x00997140
 bool cXHTMLFrameSet::Reset()
 {
-    IResourceProvider* provider = FUN_008fe480();
+    IResourceProvider* provider = GetResourceProvider();
     if (provider != 0) {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -622,7 +632,7 @@ WindowOps* cXHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
     EA::UTFWinExtras::WinXHTML* win;
     FrameFactoryFn factory = mpFrameFactory;
     if (factory == 0) {
-        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(EA::UTFWin::GetDefaultAllocator()));
         if (mem)
             win = ::new (mem) EA::UTFWinExtras::WinXHTML();
         else
@@ -696,7 +706,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
         if (it != end)
             win = it->window;
     }
-    IResourceProvider* prov = FUN_008fe480();
+    IResourceProvider* prov = GetResourceProvider();
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;
@@ -723,33 +733,47 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     return true;
 }
 
+struct FormUrl_009978b0 : FixedWString96 {
+    __forceinline FormUrl_009978b0()
+    {
+        mpBegin = mpEnd = mpPoolBegin = mBuffer;
+        mpCapacity = mBuffer + 96;
+        mBuffer[0] = 0;
+    }
+    __forceinline ~FormUrl_009978b0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    int length() const { return (int)(mpEnd - mpBegin); }
+};
+struct FormQuery_009978b0 : WString {
+    __forceinline FormQuery_009978b0(const wchar_t* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((cWString*)this)->RangeInitialize(p);
+    }
+    __forceinline ~FormQuery_009978b0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
 // @ 0x009978b0
 bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Form* form)
 {
-    FixedWString96 fs;
-    fs.mpBegin = fs.mBuffer;
-    fs.mpEnd = fs.mBuffer;
-    fs.mpCapacity = fs.mBuffer + 96;
-    fs.mpPoolBegin = fs.mBuffer;
-    fs.mBuffer[0] = 0;
-    bool result = false;
+    FormUrl_009978b0 action;
     FormOps* formOps = (FormOps*)form;
-    if (formOps != 0 && formOps->GetFormActionURI(&fs) && (fs.mpEnd - fs.mpBegin) != 0) {
-        WString s;
-        s.mpBegin = 0;
-        s.mpEnd = 0;
-        s.mpCapacity = 0;
-        ((cWString*)&s)->RangeInitialize(fs.mpBegin);
-        ((UrlString_s0059_9bb0*)&s)->AppendString(L"?");
-        formOps->GatherFormData(FormParamCallback, &s);
-        HandleLocationChange(p, s.mpBegin, 0, 0);
-        if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)
-            operator delete[](s.mpBegin);
-        result = true;
+    if (formOps != 0 && formOps->GetFormActionURI(&action) && (unsigned int)(action.mpEnd - action.mpBegin) > 0) {
+        FormQuery_009978b0 query(action.mpBegin);
+        ((UrlString_s0059_9bb0*)&query)->AppendString(L"?");
+        formOps->GatherFormData(FormParamCallback, &query);
+        HandleLocationChange(p, query.mpBegin, 0, 0);
+        return true;
     }
-    if ((fs.mpCapacity - fs.mpBegin) > 1 && fs.mpBegin && fs.mpBegin != fs.mpPoolBegin)
-        operator delete[](fs.mpBegin);
-    return result;
+    return false;
 }
 
 // @ 0x009979f0

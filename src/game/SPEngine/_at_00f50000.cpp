@@ -1,3 +1,12 @@
+// real functions defined elsewhere in src/game
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }
+namespace port_006f2710 { void ApplyStateFromProperty(void*, float); }
+namespace SP { class cTerrainSphere; }
+namespace SP { ::SP::cTerrainSphere* ActiveTerrainSphere(); }
+namespace ns_f4ef20 { namespace SP { float lerpAngle(float, float, float); } }
+struct TerrainSphere;
+float __fastcall FUN_00f987f0(TerrainSphere*, void*);
 // src/game/SPEngine/_at_00f50000.cpp -- migrated from the SPEngine slices in match/slices/.
 // Each function keeps its '// @ 0xVA' marker.  Support types are kept in a private namespace
 // per source slice so the slices' small stand-in structs cannot collide with each other.
@@ -9,20 +18,77 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+#include "SP/SpeciesManagerTypes.h"
+#include "cSPVector3.h"
+#include "EA/Messaging/Server.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cViewer.h"
+#include "SP/cTerrainMapSet.h"
+#include "SP/SlotMessage.h"
+#include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/SwarmMath.h"
+#include "rw/math/fpu/VectorTemplates.h"
+class HermiteTrack { public: float Evaluate(float t); };
+struct GroundCoverTransform { void TransformVectorByMatrix(float *); };
+struct cVec4 {
+    float x, y, z, w;
+    cVec4() {}
+    cVec4(const cVec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct cMat4 { void SetColumns(cVec4 v); };     // 0x00f4fe50
+namespace SP { float RandomInRange(const TuningRange& r); }
+namespace ns_f4ef20 { namespace SP { class cGameCameraController { public: void UpdateBrushSize(); void DragUpdate(float dt); }; } }
+namespace EA { namespace Allocator {
+struct CoreBlock_s0092_6410;
+class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410 *, unsigned int); };
+} }
+extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
+extern "C" void* g_particleFreeList;                           // 0x016c9478
+extern "C" float g_1488874;                                    // 0x01488874  0.1f
+void operator delete[](void*);
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* g_13eb394[];
+extern const float g_zero;
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_SlotMessage[];
+extern EA::Random::RandomLinearCongruential sRandom;
+extern "C" float gSinCosTable[];
+extern const float C_13f9428;
+float * cConfigManagerUnnamedBE0(float *, void *);
+struct HKeyVec;
+struct HState;
+struct HXform;
+struct V3;
+bool SnapParticleToPath(HState *, float, HKeyVec *, V3 *, V3 *, HXform *);
+struct Matrix3;
+struct cSPVector3;
+void BuildBasisMode2(cSPVector3 const *, Matrix3 *);   // 0x00a81a20
+void BuildBasisMode3(cSPVector3 const *, Matrix3 *);   // 0x00a818f0
+void BuildBasisMode4(cSPVector3 const *, Matrix3 *);   // 0x00a81b80
+namespace SP { class cTerrainSphere; }
+namespace SP { SP::cTerrainSphere * ActiveTerrainSphere(); }
+class cITextureParticleRenderer_s00f5bba0;
+class cParticlesEffect_s00f5bba0;
+namespace s00f5bba0 { void Stream_Quad_V4F_N4F_C4B_T2F_Old(cParticlesEffect_s00f5bba0 *, cITextureParticleRenderer_s00f5bba0 *, unsigned char *); }
+struct EmitterContext_s00f5ccf0;
+struct VertexFormat_s00f5ccf0;
+struct VertexWriter_s00f5ccf0;
+namespace s00f5ccf0 { void WriteParticleQuads(EmitterContext_s00f5ccf0 *, VertexWriter_s00f5ccf0 *, VertexFormat_s00f5ccf0 const *); }
+struct EmitterContext_s00f5dbb0;
+struct VertexFormat_s00f5dbb0;
+struct VertexWriter_s00f5dbb0;
+namespace s00f5dbb0 { void WriteParticleQuadsHeight(EmitterContext_s00f5dbb0 *, VertexWriter_s00f5dbb0 *, VertexFormat_s00f5dbb0 const *); }
 
 // ---------------------------------------------------------------------------------------------
 // slice s00f4fe50 -- 4x4 transform helpers and cContainer teardown
 // ---------------------------------------------------------------------------------------------
 namespace s00f4fe50 {
 
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
+extern "C" char kRefCountBaseVtbl[];
 extern "C" char g_148e7f8[];
 extern "C" char g_148e7fc[];
 extern "C" char g_148e810[];
-extern "C" void  FUN_00f47380(void* p);
-extern "C" void* FUN_00f48aa0();
 
 struct cVec3 { float x, y, z; cVec3() {} };
 struct cVec4 {
@@ -38,7 +104,7 @@ struct cSub {
     unsigned char mPad04[0x10];
     void Release() {
         int* p = (int*)mpData;
-        if (p != 0 && p[-1] != 0) FUN_00f47380(p);
+        if (p != 0 && p[-1] != 0) operator delete[](p);
     }
 };
 
@@ -81,15 +147,15 @@ void cContainer::Destroy()
     mSubs[11].Release(); mSubs[10].Release(); mSubs[9].Release(); mSubs[8].Release();
     mSubs[7].Release();  mSubs[6].Release();  mSubs[5].Release(); mSubs[4].Release();
     mSubs[3].Release();  mSubs[2].Release();  mSubs[1].Release(); mSubs[0].Release();
-    mvp08 = (void*)g_13ef094;
-    mvp04 = (void*)g_13eb394;
-    mvp00 = (void*)g_13eb938;
+    mvp08 = (void*)kRefCountBaseVtbl;
+    mvp04 = (void*)((char*)::g_13eb394);
+    mvp00 = (void*)::vtbl_cEditorResource;
 }
 
 // @ 0x00f501d0
 cVec3* cMat4::GetDirection(cVec3* out)
 {
-    void* target = FUN_00f48aa0();
+    void* target = SP::ActiveTerrainSphere();
     if (target != 0) {
         cVec3& d = ScratchDirection();
         const float scale = mRows[1].w;
@@ -193,14 +259,12 @@ template <class T> class cHermiteSplineInterpolation_s00f502b0
     T Evaluate(float t);   // 0x0069A5F0 (float); cSPVector3 0x0069A9A0 and cSPQuaternion 0x0069AEE0 resolve by their symbols names
 };
 
-class cTerrainMapSet_s00f502b0 {
-public:
-    float GetHeightAt(const cSPVector3_s00f502b0& pos);   // 0x00F927C0
-};
-class cPlanetModel_s00f502b0 { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual cTerrainMapSet_s00f502b0* GetTerrain(); };   // +0xc
-cPlanetModel_s00f502b0* GetActivePlanetModel();   // 0x00F48AA0 (returns the global at 0x016C8EBC)
+template<> inline float cHermiteSplineInterpolation_s00f502b0<float>::Evaluate(float t) { return ((::HermiteTrack*)this)->Evaluate(t); }
 
-float CameraApproach(float current, float target, float factor);   // 0x00F4EF40
+class cPlanetModel_s00f502b0 { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual ::SP::cTerrainMapSet* GetTerrain(); };   // +0xc
+
+
+
 
 extern float kYawInterpolationTime;   // 0x015B0A80 (= 0.2f; name guessed)
 extern float kRestingDamping;         // 0x015B0A7C (= 0.95f; name guessed)
@@ -231,8 +295,8 @@ public:
         }
     };
 
-protected:
     void FUN_00f502b0(float deltaTime);     // 0x00F502B0
+protected:
     float CalculateAnchorInterpolationTime();      // 0x00F4F480
 public:
 
@@ -270,8 +334,8 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
     // 1 - 2^(-dt / halfLife)
     float rotateFactor = 1.0f - expf(deltaTime / mOrientationInterpolationTime * -0.30103f);
     float distanceFactor = 1.0f - expf(deltaTime / mDistanceInterpolationTime * -0.30103f);
-    mCurrentCameraPreRotateX = CameraApproach(mCurrentCameraPreRotateX, mTargetCameraPreRotateX, rotateFactor);
-    mCurrentCameraPreRotateZ = CameraApproach(mCurrentCameraPreRotateZ, mTargetCameraPreRotateZ, rotateFactor);
+    mCurrentCameraPreRotateX = ::ns_f4ef20::SP::lerpAngle(mCurrentCameraPreRotateX, mTargetCameraPreRotateX, rotateFactor);
+    mCurrentCameraPreRotateZ = ::ns_f4ef20::SP::lerpAngle(mCurrentCameraPreRotateZ, mTargetCameraPreRotateZ, rotateFactor);
 
     float time = -1.0f;
     if (!mBallisticMotion)
@@ -454,7 +518,7 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
         float end = mCameraAnchorRadius.end;
         if (!mBallisticMotion)
         {
-            float ground = GetActivePlanetModel()->GetTerrain()->GetHeightAt(mCameraAnchorDirection.current);
+            float ground = ((::s00f502b0::SP::cPlanetModel_s00f502b0*)::SP::ActiveTerrainSphere())->GetTerrain()->GetHeightAt((const ::cSPVector3&)mCameraAnchorDirection.current);
             end = eastl::max(ground, end);
         }
         float prev = mCameraAnchorRadius.current;
@@ -481,37 +545,36 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
 // ---------------------------------------------------------------------------------------------
 // slice s00f51150 -- simulator construction
 // ---------------------------------------------------------------------------------------------
+extern const float kFive;                            // 0x01486110  5.0f
+extern "C" const float g_13ec4d0;                    // 0x013ec4d0  100.0f
+extern const float kHalfPi;                          // 0x01447a08
+namespace SP { extern const float kHalfDegree; }     // 0x0145cff0
+extern float DAT_0142eae0;                           // 0x0142eae0  700.0f
+extern "C" const float g_one;                        // 0x01485720  1.0f
+namespace s00f523a0 { struct Matrix33_s00f523a0; extern Matrix33_s00f523a0 DAT_016c9174; }
+
 namespace s00f51150 {
 
 struct F1 { float f; };
 
-extern "C" F1 g_13eb1bc, g_1486110, g_1488874, g_1447a28, g_1473c70, g_145cff4, g_145cff0,
-           g_145cfec, g_1447a08, g_13ec4d0, g_16c9058, g_16c905c, g_16c9060,
-           g_1485720, g_13f0620, g_1485ac0, g_147b9f0, g_142eae0, g_145cfe8;
+extern "C" F1 g_13eb1bc, g_1447a28, g_1473c70, g_145cff4;
+extern "C" F1 g_145cfec, g_13f0620, g_1485ac0, g_147b9f0, g_145cfe8;
 
 struct Vec3 {
     float x, y, z;
     Vec3() {}
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct Vec4 {
-    float x, y, z, w;
-    Vec4() {}
-    Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
-};
 
 extern "C" Vec3 g_15b0aac;   // 0x015b0aac
-extern "C" Vec4 g_15b0ab8;   // 0x015b0ab8
+extern "C" cVec4 g_15b0ab8;   // 0x015b0ab8
 
-extern "C" char g_13eb384[], g_13ef094[], g_148e810[], g_148e7fc[], g_148e7f8[], g_16c9174[];
+extern "C" char g_13eb384[], g_148e810[], g_148e7fc[], g_148e7f8[]; extern "C" char kRefCountBaseVtbl[];
 struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
-struct VCtor4 { void FUN_00f4fe50(Vec4 v); };     // 0x00f4fe50
-struct MCtor  { void FUN_0041cb40(void* src); };  // rw::math::fpu::Matrix33Template<float,0>::Matrix33Template 0x0041cb40
 
 struct IRefCount_s00f51150 { virtual void AddRef(); };
 struct C00f51150Stub { void* FUN_00f51150(void* param_2); };
 
-extern "C" void __fastcall FUN_00697960(void* self);   // 0x00697960  SP::cLocalInputState
 
 // @ 0x00f51150
 void* C00f51150Stub::FUN_00f51150(void* param_2)
@@ -519,12 +582,12 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     char* self = (char*)this;
     float k260 = g_13eb1bc.f;
     float zero = 0.0F;
-    float k274 = g_1486110.f;
+    float k274 = kFive;
     float f, g;
 
     // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
     *(volatile int*)(self + 4) = (int)g_13eb384;
-    *(volatile int*)(self + 8) = (int)g_13ef094;
+    *(volatile int*)(self + 8) = (int)kRefCountBaseVtbl;
     *(int*)(self + 0xc) = 0;
     // --- derived vtable ---
     *(int*)(self + 0) = (int)g_148e810;
@@ -580,7 +643,7 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x25c) = zero;
     *(float*)(self + 0x260) = k260;
 
-    f = g_1488874.f;
+    f = ::g_1488874;
     *(float*)(self + 0x278) = f;
     *(float*)(self + 0x27c) = f;
     *(float*)(self + 0x280) = f;
@@ -590,7 +653,7 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x290) = g_1447a28.f;
     *(float*)(self + 0x294) = g_1473c70.f;
     *(float*)(self + 0x298) = g_145cff4.f;
-    *(float*)(self + 0x29c) = g_145cff0.f;
+    *(float*)(self + 0x29c) = SP::kHalfDegree;
 
     f = g_145cfec.f;
     *(float*)(self + 0x264) = zero;
@@ -601,9 +664,9 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x28c) = zero;
     *(float*)(self + 0x2ac) = zero;
 
-    g = g_1447a08.f;
+    g = kHalfPi;
     *(float*)(self + 0x2a0) = f;
-    f = g_13ec4d0.f;
+    f = g_13ec4d0;
     *(float*)(self + 0x2b0) = g;
     *(float*)(self + 0x2a4) = f;
     *(float*)(self + 0x2a8) = f;
@@ -611,12 +674,12 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
 
     *(unsigned short*)(self + 0x2cc) = 0;
     *(unsigned short*)(self + 0x2ce) = 0;
-    *(float*)(self + 0x2d0) = g_16c9058.f;
-    *(float*)(self + 0x2d4) = g_16c905c.f;
-    *(float*)(self + 0x2d8) = g_16c9060.f;
-    *(float*)(self + 0x2dc) = g_1485720.f;
+    *(float*)(self + 0x2d0) = s00f502b0::cSPVector3_s00f502b0::ZERO.x;
+    *(float*)(self + 0x2d4) = s00f502b0::cSPVector3_s00f502b0::ZERO.y;
+    *(float*)(self + 0x2d8) = s00f502b0::cSPVector3_s00f502b0::ZERO.z;
+    *(float*)(self + 0x2dc) = g_one;
 
-    ((MCtor*)(self + 0x2e0))->FUN_0041cb40((void*)g_16c9174);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(self + 0x2e0))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&s00f523a0::DAT_016c9174);
 
     *(unsigned char*)(self + 0x304) = 1;
     *(int*)(self + 0x308) = 0;
@@ -625,13 +688,13 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
         ((IRefCount_s00f51150*)param_2)->AddRef();
     }
 
-    *(float*)(self + 0x310) = g_1485720.f;
+    *(float*)(self + 0x310) = g_one;
     *(float*)(self + 0x314) = g_13f0620.f;
     *(unsigned char*)(self + 0x318) = 0;
     *(unsigned char*)(self + 0x319) = 0;
     *(unsigned char*)(self + 0x31a) = 0;
 
-    FUN_00697960(self + 0x31c);
+    ZeroLocalInputState(self + 0x31c);
 
     f = g_1485ac0.f;
     g = g_1473c70.f;
@@ -639,8 +702,8 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x374) = f;
     *(float*)(self + 0x378) = g_147b9f0.f;
     *(float*)(self + 0x36c) = g;
-    *(float*)(self + 0x37c) = g_142eae0.f;
-    *(float*)(self + 0x370) = g_1485720.f;
+    *(float*)(self + 0x37c) = DAT_0142eae0;
+    *(float*)(self + 0x370) = g_one;
     *(unsigned char*)(self + 0x364) = 1;
     *(unsigned char*)(self + 0x365) = 1;
     *(int*)(self + 0x380) = 0x3e9;
@@ -657,9 +720,9 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x38) = zero;
 
     ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(g_15b0aac);
-    ((VCtor4*)(self + 0x90))->FUN_00f4fe50(g_15b0ab8);
+    ((cMat4*)(self + 0x90))->SetColumns(g_15b0ab8);
 
-    f = g_1485720.f;
+    f = g_one;
     *(float*)(self + 0x114) = f;
     *(float*)(self + 0x110) = f;
     *(float*)(self + 0x10c) = f;
@@ -705,9 +768,7 @@ namespace s00f523a0 {
 
 typedef unsigned int u32;
 struct EmitColourEntry { const char* m_name; void* m_value; };
-extern EmitColourEntry g_mapEmitColour[];
 struct cLocalInputState_s00f523a0 { u32 OnMouseWheel(int a, float b, float c, int d); };
-struct cViewer_s00f523a0;
 struct cGameCameraController {
     char pad00[0x12];
     char m_12;
@@ -723,10 +784,10 @@ struct cGameCameraController {
     cLocalInputState_s00f523a0 m_input;
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
-    void FUN_00f526c0(int ms, cViewer_s00f523a0* viewer);   // 0x00f526c0
-    void FUN_00f4fb80(float dt);                            // 0x00f4fb80
-    void FUN_00f502b0(float dt);                            // 0x00f502b0
-    void FUN_00f4fb00();                                    // 0x00f4fb00
+    void FUN_00f526c0(int ms, SP::cViewer* viewer);   // 0x00f526c0
+    void DragUpdate(float dt) { ((::ns_f4ef20::SP::cGameCameraController*)this)->DragUpdate(dt); }   // 0x00f4fb80
+    void FUN_00f502b0(float dt) { ((::s00f502b0::SP::cGameCameraController_s00f502b0*)this)->FUN_00f502b0(dt); }   // 0x00f502b0
+    void UpdateBrushSize() { ((::ns_f4ef20::SP::cGameCameraController*)this)->UpdateBrushSize(); }   // 0x00f4fb00
 };
 
 // ---- transform-update support (from the s00f523a0 slice) ----
@@ -751,11 +812,8 @@ struct cSPTransform_s00f523a0 {
 
 struct cQuaternion_s00f523a0 { float x, y, z, w; };
 
-extern float DAT_016c9058, DAT_016c905c, DAT_016c9060;
 extern float DAT_016c91a4, DAT_016c91a8, DAT_016c91ac;
 extern float DAT_016c9170;
-extern float DAT_016c91b4, DAT_016c91b8, DAT_016c91bc;
-extern unsigned DAT_016c91c0;
 extern Matrix33_s00f523a0 DAT_016c9174;
 
 void Matrix3_Assign(Matrix33_s00f523a0* dst, const Matrix33_s00f523a0* src);
@@ -768,40 +826,18 @@ void EA_Swarm_cTransform_PreRotateY(cTransform_s00f523a0* t, float angle);
 void cSPTransformOps_Assign(cSPTransform_s00f523a0* dst, const void* src);
 
 // ---- zoom-message support (from the s00f526c0 slice) ----
-struct cTerrainMapSet_s00f523a0;
 struct cTerrainSphere_s00f523a0 {
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual cTerrainMapSet_s00f523a0* GetMapSet(float* position);   // vtable +0x0c
-};
-struct cTerrainMapSet_s00f523a0 {
-    float GetHeightAt();   // 0x00f927c0
-};
-cTerrainSphere_s00f523a0* __cdecl GetActiveTerrainSphere();           // 0x00f48aa0
-float __fastcall FUN_00f987f0(cTerrainSphere_s00f523a0* sphere, int unused);   // 0x00f987f0 (this in ecx)
-void __cdecl FUN_006f32e0(int, float);                                // 0x006f32e0
-
-namespace SP {
-struct cMessageServer_s00f523a0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void Send(unsigned key, void* message, int flags);   // vtable +0x14
-};
-cMessageServer_s00f523a0* MessageServer();                            // 0x0067dcc0
-}
-
-struct cViewer_s00f523a0 {
-    void SetBasis(void* xform);      // 0x007c4d00
-    void FUN_007c4ba0(float v);      // 0x007c4ba0
-    void FUN_007c4bc0(float v);      // 0x007c4bc0
+    virtual ::SP::cTerrainMapSet* GetMapSet();   // vtable +0x0c
 };
 
-extern float g_13f9428;   // 0x013f9428  0.001f
-extern float g_1488874;   // 0x01488874  0.1f
-extern float g_1485378;   // 0x01485378  0.0f
+
+static __forceinline void __cdecl ApplyStateFromProperty(int value0, float value1) { ::port_006f2710::ApplyStateFromProperty((void*)value0, value1); }
+
+
 extern float g_13fec70;   // 0x013fec70  zoom message limit
-extern char g_13eb90c[];  // 0x013eb90c  RefBase vtable
-extern char g_13eb844[];  // 0x013eb844  zoom message vtable
 
 struct SlotMessage_s00f523a0 {
     void* vtbl;
@@ -813,7 +849,6 @@ struct SlotMessage_s00f523a0 {
     unsigned m30;           // +0x30
     unsigned pad34;
     unsigned m38;           // +0x38
-    void Destruct();        // 0x00421cf0
 };
 
 // @ 0x00f523a0
@@ -827,10 +862,10 @@ void __fastcall FUN_00f523a0(int param_1)
     unsigned     local_60;
     unsigned short local_70, local_6e;
 
-    local_a8.mTranslation.x = DAT_016c9058;
-    local_a8.mTranslation.y = DAT_016c905c;
+    local_a8.mTranslation.x = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
+    local_a8.mTranslation.y = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
     local_a8.mModificationCount = 0;
-    local_a8.mTranslation.z = DAT_016c9060;
+    local_a8.mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
     local_a8.mFlags = 0;
     local_a8.mScale = 1.0f;
     Matrix3_Assign(&local_a8.mRotation, &DAT_016c9174);
@@ -847,11 +882,11 @@ void __fastcall FUN_00f523a0(int param_1)
     XForm2_PreRotateY(&local_a8, *(float*)(param_1 + 0x154));
 
     if (*(float*)(param_1 + 0xb8) <= 1.0f && *(float*)(param_1 + 0xb8) != 1.0f) {
-        local_6c = DAT_016c9058;
-        local_68 = DAT_016c905c;
+        local_6c = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
+        local_68 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
         local_70 = 0;
         local_6e = 0;
-        local_64 = DAT_016c9060;
+        local_64 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
         local_60 = 0x3f800000;
         Matrix3_Assign(&local_5c, &DAT_016c9174);
         Matrix3FromQuaternion(&local_38.mRotation, (const cQuaternion_s00f523a0*)(param_1 + 0xac));
@@ -870,17 +905,17 @@ void __fastcall FUN_00f523a0(int param_1)
         cSPTransformOps_Assign((cSPTransform_s00f523a0*)&local_a8, &local_38);
     }
 
-    if ((DAT_016c91c0 & 1) == 0) DAT_016c91c0 |= 1;
+    if ((::s00f4fe50::g_scratchDirectionInit & 1) == 0) ::s00f4fe50::g_scratchDirectionInit |= 1;
 
-    DAT_016c91b4 = *(float*)(param_1 + 0x28);
+    ::s00f4fe50::g_scratchDirection.x = *(float*)(param_1 + 0x28);
     local_a8.mFlags |= 4;
     local_a8.mModificationCount++;
-    DAT_016c91b8 = *(float*)(param_1 + 0x58) * DAT_016c91b4;
-    DAT_016c91bc = *(float*)(param_1 + 0x5c) * DAT_016c91b4;
-    DAT_016c91b4 = DAT_016c91b4 * *(float*)(param_1 + 0x54);
-    local_a8.mTranslation.x += DAT_016c91b4;
-    local_a8.mTranslation.y += DAT_016c91b8;
-    local_a8.mTranslation.z += DAT_016c91bc;
+    ::s00f4fe50::g_scratchDirection.y = *(float*)(param_1 + 0x58) * ::s00f4fe50::g_scratchDirection.x;
+    ::s00f4fe50::g_scratchDirection.z = *(float*)(param_1 + 0x5c) * ::s00f4fe50::g_scratchDirection.x;
+    ::s00f4fe50::g_scratchDirection.x = ::s00f4fe50::g_scratchDirection.x * *(float*)(param_1 + 0x54);
+    local_a8.mTranslation.x += ::s00f4fe50::g_scratchDirection.x;
+    local_a8.mTranslation.y += ::s00f4fe50::g_scratchDirection.y;
+    local_a8.mTranslation.z += ::s00f4fe50::g_scratchDirection.z;
 
     cXform_PreRotateX(&local_a8, *(float*)(param_1 + 0x26c));
     EA_Swarm_cTransform_PreRotateY(&local_a8, *(float*)(param_1 + 0x270));
@@ -889,17 +924,17 @@ void __fastcall FUN_00f523a0(int param_1)
 }
 
 // @ 0x00f526c0
-void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
+void cGameCameraController::FUN_00f526c0(int ms, SP::cViewer* viewer)
 {
     char* base = (char*)this;
 
-    float dt = (float)(unsigned)ms * g_13f9428;
+    float dt = (float)(unsigned)ms * ::C_13f9428;
     float cap = g_1488874;
     const float* sel0 = &dt;
     if (!(g_1488874 > dt)) sel0 = &cap;
     dt = *sel0;
 
-    FUN_00f4fb80(dt);
+    DragUpdate(dt);
 
     float fVar10 = DAT_016c9170;
     float* pfVar7 = (float*)(base + 0x154);
@@ -924,17 +959,17 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
         *pfVar1 -= fVar10;
     }
 
-    if (g_1485378 < dt) FUN_00f502b0(dt);
+    if (::g_zero < dt) FUN_00f502b0(dt);
 
-    cTerrainSphere_s00f523a0* sphere = GetActiveTerrainSphere();
+    cTerrainSphere_s00f523a0* sphere = ((::s00f523a0::cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere());
     if (sphere != 0) {
         float a = *(float*)(base + 0x2d0);
         float b = *(float*)(base + 0x2d4);
         float c = *(float*)(base + 0x2d8);
         float len = (float)sqrt((double)(a * a + b * b + c * c));
-        float h = FUN_00f987f0(sphere, 0);
+        float h = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
         *(float*)(base + 0x274) = len - h;
-        FUN_006f32e0(*(int*)(base + 0x30c), len - h);
+        ApplyStateFromProperty(*(int*)(base + 0x30c), len - h);
     }
 
     FUN_00f523a0((int)this);
@@ -944,7 +979,7 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
 
     if (*(char*)(base + 0x31a) != 0) {
         *(char*)(base + 0x31a) = 0;
-        FUN_00f4fb00();
+        UpdateBrushSize();
     }
 
     if (sphere != 0) {
@@ -952,8 +987,8 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
         pos[0] = *(float*)(base + 0x2d0);
         pos[1] = *(float*)(base + 0x2d4);
         pos[2] = *(float*)(base + 0x2d8);
-        float hv = sphere->GetMapSet(pos)->GetHeightAt();
-        float hz = FUN_00f987f0(sphere, 0);
+        float hv = sphere->GetMapSet()->GetHeightAt(*(const ::cSPVector3*)pos);
+        float hz = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
         float* sel = &hz;
         if (hz <= hv) sel = &hv;
         float radius = *(float*)(base + 0x2b4) + *sel;
@@ -972,8 +1007,8 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
                 *(float*)(base + 0x2c) = d;
                 *(float*)(base + 0x28) = d;
                 *(float*)(base + 0x24) = d;
-                *(float*)(base + 0x34) = d * g_1485378;
-                *(float*)(base + 0x38) = d * g_1485378;
+                *(float*)(base + 0x34) = d * ::g_zero;
+                *(float*)(base + 0x38) = d * ::g_zero;
                 *(char*)(base + 0x18) = 0;
                 *(char*)(base + 0x19) = 0;
             }
@@ -995,22 +1030,22 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
         }
     }
 
-    viewer->SetBasis(base + 0x2cc);
-    viewer->FUN_007c4ba0(*(float*)(base + 0x310));
-    viewer->FUN_007c4bc0(*(float*)(base + 0x314));
+    viewer->SetBasisPtr(base + 0x2cc);
+    viewer->SetNearClip(*(float*)(base + 0x310));
+    viewer->SetFarClip(*(float*)(base + 0x314));
 
-    SP::cMessageServer_s00f523a0* server = SP::MessageServer();
+    EA::Messaging::Server* server = ::SP::MessageServer();
     if (server != 0) {
         SlotMessage_s00f523a0 msg;
         msg.m38 = 0;
-        msg.vtbl = g_13eb90c;
+        msg.vtbl = ::vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRef, 0);
         msg.m30 = 0;
         msg.mZoom = *(float*)(base + 0x10c);
         msg.mLimit = g_13fec70;
-        msg.vtbl = g_13eb844;
-        server->Send(0x60e4e46e, &msg, 0);
-        msg.Destruct();
+        msg.vtbl = ::vtbl_SlotMessage;
+        server->MessageSend(0x60e4e46e, &msg, 0);
+        ((::SlotMessage*)&msg)->Destruct();   // 0x00421cf0
     }
 }
 
@@ -1131,7 +1166,7 @@ struct V3_f58120 {
     V3_f58120& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
 };
 // @ 0x00f58120
-bool __cdecl AdvanceCloud(CloudAdvance_s00f58120* o, float dt, char* p3, char* p4)
+__declspec(noinline) bool __cdecl AdvanceCloud(CloudAdvance_s00f58120* o, float dt, char* p3, char* p4)
 {
     o->f08 += dt;
     if (o->f08 >= o->f0c)
@@ -1321,10 +1356,9 @@ namespace s00f585b0 {
 
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
-struct Vector2_s004d_f2d0 { float lo, hi; };
 struct KeyDesc;
-namespace SP { float RandomInRange(const Vector2_s004d_f2d0& r); }
-class cRWState_s00f585b0 { public: void Init(const KeyDesc*, const Vec3*, bool); };
+class cRWState_s00f585b0 { public: void Init(const KeyDesc* key, const Vec3* dir, bool instant) {   // 0x00a79430
+    ((::EA::Swarm::cRWState*)this)->Init(*(::EA::Swarm::cRandomWalk*)key, *(const ::rw::math::fpu::Vector3Template<float, 0>*)dir, instant); } };
 
 struct cListLink {
     cListLink* prev;    // +0
@@ -1455,12 +1489,10 @@ struct cSwarmField {
 
 typedef void (__cdecl *GenFn)(void*, void*, void*);
 
-extern "C" GenFn g_FnGen[64];    // 0x016c9308
-extern "C" GenFn g_FnGen2[64];   // 0x016c9388
+extern "C" GenFn g_FnGen[32];    // 0x016c9308
+extern "C" GenFn g_FnGen2[32];   // 0x016c9388
 
 
-extern "C" void __cdecl FUN_00a81a20(const void*, void*);
-extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);
 
 // @ 0x00f585b0
 void cSwarmField::Generate(void* out)
@@ -1482,7 +1514,6 @@ struct CopyT_s00f585b0 : Vec3 { CopyT_s00f585b0() {} CopyT_s00f585b0(const Vec3&
 static __forceinline VecT_s00f585b0 Add(const float* a, const float* b) { return VecT_s00f585b0(a[0] + b[0], a[1] + b[1], a[2] + b[2]); }
 static __forceinline VecT_s00f585b0 Scl(const Vec3& a, const float& s) { return VecT_s00f585b0(a.x * s, a.y * s, a.z * s); }
 static __forceinline VecT_s00f585b0 Mul(const Vec3& a, const float& s) { return VecT_s00f585b0(s * a.x, s * a.y, s * a.z); }
-extern "C" void __cdecl FUN_00a79f60(void* a1, float a2, void* a3, const void* a4, const void* a5, void* a6);
 
 // @ 0x00f58640
 void __cdecl FUN_00f58640(void* a1, float t, void* a3, void* a4)
@@ -1496,7 +1527,7 @@ void __cdecl FUN_00f58640(void* a1, float t, void* a3, void* a4)
     const CopyT_s00f585b0 c = Scl(Add((float*)(src + 0x34), (float*)(src + 0x28)), 0.5f);
     const CopyT_s00f585b0 pos = Mul(c, *(float*)(src + 0x40));
     const CopyT_s00f585b0 off = Scl(Add((float*)(src + 0x48), (float*)(src + 0x54)), 0.5f);
-    FUN_00a79f60(p, t, list, &off, &pos, own + 0xd0);
+    SnapParticleToPath((HState *)p, t, (HKeyVec *)list, (V3 *)&off, (V3 *)&pos, (HXform *)(own + 0xd0));
 }
 
 // @ 0x00f58740
@@ -1623,15 +1654,15 @@ void cSwarmField::Reset(int arg)
     f->mOrigin = f->mpInfo->mOrigin;
     if (f->mpInfo->Has(0x13)) {
         const unsigned int flags = f->mpInfo->mFlags; Vec3 v;
-        FUN_007cdbe0(&v, f->mpInfo->mRotation);
+        cConfigManagerUnnamedBE0((float *)&v, f->mpInfo->mRotation);
         f->mState.Init((const KeyDesc*)f->mpInfo->mKey, &v, (flags >> 0x14) & 1);
     }
 
     if (f->mpInfo->mAlphaLo >= 0.0f) {
-        Vector2_s004d_f2d0 r = { f->mpInfo->mAlphaLo, f->mpInfo->mAlphaHi };
+        TuningRange r = { f->mpInfo->mAlphaLo, f->mpInfo->mAlphaHi };
         f->mAlpha = SP::RandomInRange(r);
     } else if (f->mpInfo->mBetaLo >= 0.0f) {
-        Vector2_s004d_f2d0 r = { f->mpInfo->mBetaLo, f->mpInfo->mBetaHi };
+        TuningRange r = { f->mpInfo->mBetaLo, f->mpInfo->mBetaHi };
         f->mAlpha = SP::RandomInRange(r);
     } else {
         f->mAlpha = 0.0f;
@@ -1729,7 +1760,7 @@ void cSwarmField::SetPoint(float* p)
     const float distance = direction.Normalize();
 
     Matrix33_s00f585b0 rotation;
-    FUN_00a81a20(&direction.x, rotation.m);
+    BuildBasisMode2((const cSPVector3 *)&direction.x, (Matrix3 *)rotation.m);
     cSwarmTransform_s00f585b0& t = mLocal;
     t.mFlags |= 2;
     ++t.mRevision;
@@ -1858,13 +1889,10 @@ struct cSPTransformOps_s00f59370 {
     Vec3 mTranslation;                      // 0x04
     float mScale;                           // 0x10
     float mRotation[3][3];                  // 0x14, row vectors
-    cSPTransformOps_s00f59370* Assign(const void* src);       // 0x00537dc0
-    void InverseTransformPoint(Vec3* v) const;                // 0x007cda70
+    void Assign(const void* src) { *(::cSPTransform*)this = *(const ::cSPTransform*)src; }   // 0x00537dc0
+    void InverseTransformPoint(Vec3* v) const { ((const ::EA::Swarm::cTransform*)this)->BackTransformPoint(*(::rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x007cda70
     void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
-    void TransformDirection(Vec3* v) const;                   // 0x007cdee0
-};
-struct cParticlesOwner_s00f59370 {
-    void Release(void* block);              // 0x00f58b70
+    void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
 };
 struct cParticlesForceStep_s00f59370 {
     char mPad00[0xa0];
@@ -1891,7 +1919,7 @@ void cParticlesForceStep_s00f59370::FUN_00f59370(const void* a, const void* b)
     mXformA.Assign(a);
     mXformB.Assign(b);
     if (mPtr1e0)
-        ((cParticlesOwner_s00f59370*)((char*)this - 8))->Release(mPtr1e0);
+        ((::s00f585b0::cSwarmField*)((char*)this - 8))->SetPoint((float*)mPtr1e0);
     mFlag1f8 = 0;
 
     Vec3 prev = mVelocity;
@@ -1938,9 +1966,9 @@ struct cRigidTransform_s00f59370 {
     Vec3 mTranslation;                      // 0x04
     float mScale;                           // 0x10
     float mRotation[3][3];                  // 0x14, row vectors
-    void TransformDirection(Vec3* v) const;          // 0x007cdee0
-    void InverseTransformPoint(Vec3* v) const;       // 0x007cda70
-    void InverseTransformVector(Vec3* v) const;      // 0x00a78e90
+    void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
+    void InverseTransformPoint(Vec3* v) const { ((const ::EA::Swarm::cTransform*)this)->BackTransformPoint(*(::rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x007cda70
+    void InverseTransformVector(Vec3* v) const { ((const ::EA::Swarm::cTransform*)this)->BackTransformDirection(*(::rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x00a78e90
     void InverseRotateVector(Vec3* v) const;         // 0x00a7ca50
 };
 struct IEffectMap_s00f59370 {
@@ -2168,7 +2196,7 @@ bool cParticlesEffect_s00f59370::ApplyForceMap(cParticle_s00f59370* particle, fl
 }
 
 struct Vector2_s00f59e40 { float x, y; };
-extern "C" float __cdecl RandomInRange(const Vector2_s00f59e40& range);     // 0x004df2d0
+static __forceinline float RandomInRange(const Vector2_s00f59e40& range) { return ::SP::RandomInRange((const TuningRange&)range); }   // 0x004df2d0
 
 struct cParticlesForceEval_s00f59e40
 {
@@ -2266,15 +2294,14 @@ bool cParticlesForceEval_s00f59e40::PlaceOnSurface(cParticle_s00f59370* particle
 }
 
 // @ 0x00f5a1c0
-extern "C" void** g_pAllocFreeList;                                 // 0x016c9478
-extern "C" EA::Allocator::FixedAllocatorBase g_allocatorCore;       // 0x016c9468
+extern "C" EA::Allocator::FixedAllocatorBase_s0092_6410 g_allocatorCore;       // 0x016c9468
 
 void** __cdecl FUN_00f5a1c0()
 {
-    void** node = g_pAllocFreeList;
+    void** node = (void**)g_particleFreeList;
     if (node != 0)
     {
-        g_pAllocFreeList = (void**)*node;
+        g_particleFreeList = *node;
         node[1] = 0;
         node[0] = 0;
         return node;
@@ -2551,7 +2578,6 @@ public:
 };
 
 struct SinCosEntry_s00f5bba0 { float s, c; };
-extern SinCosEntry_s00f5bba0 gSinCosTable[16];   // 0x01677840
 extern float gSinCosInvStep;                     // 0x016c940c
 extern float gSinCosStep;                        // 0x016c9408
 extern float gDegToRad;                          // 0x016c949c
@@ -2601,8 +2627,8 @@ static __forceinline void FastSinCos_s00f5bba0(float angle, float& s, float& c)
     uint32_t bits = *(uint32_t*)&k;
     uint32_t idx = bits & 0xf;
     float r = angle - (float)(int)(bits - 0x4b400000) * gSinCosStep;
-    float s0 = gSinCosTable[idx].s;
-    float c0 = gSinCosTable[idx].c;
+    float s0 = ((SinCosEntry_s00f5bba0*)gSinCosTable)[idx].s;
+    float c0 = ((SinCosEntry_s00f5bba0*)gSinCosTable)[idx].c;
     s = (c0 - s0 * r * 0.5f) * r + s0;
     c = c0 - (c0 * r * 0.5f + s0) * r;
 }
@@ -2960,7 +2986,6 @@ struct VertexFormat_s00f5ccf0 { uint8_t posOffset, dirOffset, colorOffset, corne
 struct EmitterContext;
 struct EffectDescription;
 struct DrawParams;
-void BuildDrawParams(EmitterContext* ctx, EffectDescription* desc, DrawParams* out);   // 0x00F5A200
 
 typedef EmitterContext_s00f5ccf0 EmitterContextLocal;
 typedef EffectDescription_s00f5ccf0 EffectDescriptionLocal;
@@ -3019,7 +3044,7 @@ void WriteParticleQuads(EmitterContextLocal* ctx, VertexWriter_s00f5ccf0* writer
     EffectDescriptionLocal* cur = ctx->mpCurrent;
     EffectDescriptionLocal* next = ctx->mpNext;
     DrawParamsLocal dp;
-    BuildDrawParams((EmitterContext*)ctx, (EffectDescription*)cur, (DrawParams*)&dp);
+    s00f5a200::BuildDrawParams((int)ctx, (s00f5a200::EffectObject_s00f5a200*)cur, (s00f5a200::DrawParams_s00f5a200*)&dp);
 
     const uint32_t nColorA = SegmentCount_s00f5ccf0(cur->mColorCurve);
     const uint32_t nAlphaA = SegmentCount_s00f5ccf0(cur->mAlphaCurve);
@@ -3323,7 +3348,6 @@ struct VertexFormat_s00f5dbb0 { uint8_t posOffset, dirOffset, colorOffset, corne
 struct EmitterContext;
 struct EffectDescription;
 struct DrawParams;
-void BuildDrawParams(EmitterContext* ctx, EffectDescription* desc, DrawParams* out);   // 0x00F5A200
 
 typedef EmitterContext_s00f5dbb0 EmitterContextLocal_s00f5dbb0;
 typedef EffectDescription_s00f5dbb0 EffectDescriptionLocal_s00f5dbb0;
@@ -3344,7 +3368,7 @@ void WriteParticleQuadsHeight(EmitterContextLocal_s00f5dbb0* ctx, VertexWriter_s
     const uint16_t* heights = ctx->mpHeightMap->mpData;
     EffectDescriptionLocal_s00f5dbb0* desc = ctx->mpCurrent;
     DrawParamsLocal_s00f5dbb0 dp;
-    BuildDrawParams((EmitterContext*)ctx, (EffectDescription*)desc, (DrawParams*)&dp);
+    s00f5a200::BuildDrawParams((int)ctx, (s00f5a200::EffectObject_s00f5a200*)desc, (s00f5a200::DrawParams_s00f5a200*)&dp);
 
     Particle_s00f5dbb0* p = ctx->mpParticles;
     const uint32_t nAlpha = SegmentCount_s00f5dbb0(desc->mAlphaCurve);
@@ -3541,7 +3565,9 @@ struct cParticleUpdateParams {
     uint32_t mField1b8;
 };
 
-bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out); // 0x00a79500
+__forceinline bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out) {   // 0x00a79500
+    return ApplyAttractor(*(const cAttractor*)table, *(const rw::math::fpu::Vector3Template<float, 0>*)direction, scale, (rw::math::fpu::Vector3Template<float, 0>*)out);
+}
 bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition);                            // 0x00f58a60
 bool ApplyForceMap(cParticle* particle, float dt);                                                  // 0x00f595e0
 
@@ -3555,11 +3581,9 @@ struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
 struct cParticlesEffect {
     void* mpDescription;
     void InitParticleQuadTables(bool b);
-    void FUN_00f5eb80(cParticleStub* p, float t);
-    void FUN_00f5f6a0(cParticleStub* p);
+    void Emit(cParticleStub* p, float t);
+    void Kill(cParticleStub* p);
 };
-
-extern "C" void* g_016c9478;
 
 } // namespace s00f5e910
 
@@ -3626,9 +3650,6 @@ bool UpdateParticleMotion(cParticle* particle, float dt,
 namespace s00f5e910_swarm {
 
 extern "C" void FUN_00f5a7a0();
-extern "C" void FUN_00f5bba0();
-extern "C" void FUN_00f5ccf0();
-extern "C" void FUN_00f5dbb0();
 
 
 struct Vector2_s00f5e910
@@ -3657,20 +3678,8 @@ struct Vector3_s00f5e910
 
 namespace EA {
 
-namespace Random {
-class RandomLinearCongruential_s00f5e910
-{ public:
-    uint32_t mnSeed;
-    double   RandomDoubleUniform();                 // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t nLimit);  // 0x00a68fb0
-};
-} // namespace Random
-
-namespace SP { extern Random::RandomLinearCongruential_s00f5e910 sMathRandom; }   // 0x01601760
-
 namespace Swarm {
 
-extern Random::RandomLinearCongruential_s00f5e910 sRandom;    // 0x016778dc
 extern uint32_t kSurfaceEmitFlags;                  // 0x015b0c60 (0xe0)  (name guessed)
 extern uint32_t kSurfacePinFlags;                   // 0x015b0c3c (0x0e)  (name guessed)
 
@@ -3693,8 +3702,7 @@ static __forceinline double RandomVary(float vary) { return RandomRange(1.0f - v
 
 static inline bool TestBit(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 
-float   RandomInRange(const Vector2_s00f5e910& range);                                    // 0x004df2d0
-float   RandomSymmetric(float range);                                           // 0x00572a60 (name guessed)
+static __forceinline float RandomInRange(const Vector2_s00f5e910& range) { return ::SP::RandomInRange((const TuningRange&)range); }   // 0x004df2d0
 Vector3_s00f5e910 RandomPointInBox(const cBoundingBox_s00f5e910& box);                              // 0x007cdbe0 (name guessed)
 Vector3_s00f5e910 RandomPointInEllipsoid(const cBoundingBox_s00f5e910& box);                        // 0x00a816d0 (name guessed)
 Vector3_s00f5e910 RandomPointInTorus(const cBoundingBox_s00f5e910& box, float width);               // 0x00a817c0 (name guessed)
@@ -3710,7 +3718,9 @@ struct cParticleBase_s00f5e910                // +0x08 in cParticle
     Vector3_s00f5e910 mVelocity;
 };
 
-bool PlaceParticleOnPath(cParticleBase_s00f5e910* particle, const cPathPoints* path);    // 0x00a79660 (name guessed)
+static __forceinline bool PlaceParticleOnPath(cParticleBase_s00f5e910* particle, const cPathPoints* path) {   // 0x00a79660
+    return ::EA::Swarm::InitFromPath((::EA::Swarm::cParticleBase*)particle, *(const ::eastl::vector< ::EA::Swarm::cPathPoint, ::eastl::sp_vector_allocator>*)path);
+}
 
 struct cParticle                    // 0x88 (retail)
 {
@@ -3771,7 +3781,7 @@ struct IEffectMap
     virtual ColorRGBA ColorAlpha(const Vector3_s00f5e910& position) = 0;
 };
 
-struct cTransform_s00f5e910                   // 0x38
+struct GroundCoverTransform                   // 0x38
 {
     uint16_t mFlags;                // +0x00 (bit 1: has rotation)
     uint16_t mPad;
@@ -3779,7 +3789,7 @@ struct cTransform_s00f5e910                   // 0x38
     float    mScale;                // +0x10
     float    mRotation[3][3];       // +0x14 (row vectors)
 
-    void Transform(Vector3_s00f5e910& v) const;   // 0x007cdee0 (name guessed)
+    void TransformVectorByMatrix(Vector3_s00f5e910& v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v.x); }   // 0x007cdee0
 
     Vector3_s00f5e910 Rotate(const Vector3_s00f5e910& v) const
     {
@@ -3847,8 +3857,8 @@ public:
     uint32_t               mPad28[3];
     cGlobalParams_s00f5e910*         mGlobalParams;       // +0x34
     uint32_t               mPad38[38];
-    cTransform_s00f5e910             mSourceTransform;    // +0xd0
-    cTransform_s00f5e910             mRigidTransform;     // +0x108
+    GroundCoverTransform             mSourceTransform;    // +0xd0
+    GroundCoverTransform             mRigidTransform;     // +0x108
     uint32_t               mPad140[10];
     float                  mEmitVelocityScale;  // +0x168
     uint32_t               mPad16c[7];
@@ -3874,10 +3884,12 @@ public:
     uint32_t               mPad22c;
     struct cParticleManager* mManager;           // +0x230
 
-    bool PlaceParticleOnSurface(cParticle* particle);   // 0x00f59e40 (name guessed)
+    bool PlaceParticleOnSurface(cParticle* particle) {   // 0x00f59e40
+        return ((::s00f59370::cParticlesForceEval_s00f59e40*)this)->PlaceOnSurface((::s00f59370::cParticle_s00f59370*)particle);
+    }
     bool InitParticle(cParticle* particle);             // 0x00f5ebf0 (name guessed)
-    void FUN_00f5eb80(cParticle* particle, float dt);   // 0x00f5eb80 (name guessed)
-    void FUN_00f5f6a0(cParticle* particle);             // 0x00f5f6a0 (name guessed)
+    void Emit(cParticle* particle, float dt);   // 0x00f5eb80 (name guessed)
+    void Kill(cParticle* particle);             // 0x00f5f6a0 (name guessed)
     void FUN_00f5f770(cParticle* particle);             // 0x00f5f770 (name guessed)
 };
 
@@ -3937,12 +3949,17 @@ cParticle*       g_freeParticles;                   // 0x016c9478
 void*            g_particleAdvanceTable[16];        // 0x015b0c00 (name guessed)
 
 bool ApplyDirectedImpulse(const void* table, const Vector3_s00f5e910* direction, float scale, Vector3_s00f5e910* out); // 0x00a79500
-bool AdvanceCloud(cParticle* particle, float dt, cParticlesDescription* desc, cParticlesEffect* effect); // 0x00f58120
+static __forceinline bool AdvanceCloud(cParticle* particle, float dt, cParticlesDescription* desc, cParticlesEffect* effect) {   // 0x00f58120
+    return ::s00f57590::AdvanceCloud((::s00f57590::CloudAdvance_s00f58120*)particle, dt, (char*)desc, (char*)effect);
+}
 bool FUN_00f58a60(cParticle* particle, const Vector3_s00f5e910* previousPosition); // 0x00f58a60 (name guessed)
 bool ApplyForceMap(cParticle* particle, float dt);  // 0x00f595e0 (name guessed)
 
-bool UpdateParticleMotion(cParticle* particle, float dt, cParticlesDescription* desc,
-                          cParticleUpdateParams* params);   // 0x00f5e910
+static __forceinline bool UpdateParticleMotion(cParticle* particle, float dt, cParticlesDescription* desc,
+                                                cParticleUpdateParams* params) {   // 0x00f5e910
+    return ::UpdateParticleMotion((::EA::Swarm::cParticle*)particle, dt, (::EA::Swarm::cParticlesDescription*)desc,
+                                  (::EA::Swarm::cParticleUpdateParams*)params);
+}
 
 // @ 0x00f5ebf0
 bool cParticlesEffect::InitParticle(cParticle* particle)
@@ -3954,9 +3971,9 @@ bool cParticlesEffect::InitParticle(cParticle* particle)
     if (mDesc->mFrameRandom > 0)
     {
         if (mDesc->mFrameStride > 0)
-            particle->mFrame += (uint8_t)(sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+            particle->mFrame += (uint8_t)(::sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
         else
-            particle->mFrame += (uint8_t)sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
+            particle->mFrame += (uint8_t)::sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
     }
 
     bool onPath = false;
@@ -4017,8 +4034,8 @@ bool cParticlesEffect::InitParticle(cParticle* particle)
         Vector3_s00f5e910 p = particle->mBase.mPosition;
         if (mEmitColorMapInWorldSpace)
         {
-            mSourceTransform.Transform(p);
-            mRigidTransform.Transform(p);
+            mSourceTransform.TransformVectorByMatrix(p);
+            mRigidTransform.TransformVectorByMatrix(p);
         }
         if (mEmitColorMap->PointInMap(p))
         {
@@ -4032,7 +4049,7 @@ bool cParticlesEffect::InitParticle(cParticle* particle)
     {
         float rotationVary = mDesc->mRotationVary;
         if (rotationVary > 0.0f)
-            particle->mRotation = RandomSymmetric(rotationVary);
+            particle->mRotation = RandomSigned(rotationVary);
         else
             particle->mRotation = 1.0f;
     }
@@ -4104,14 +4121,14 @@ void InitParticleQuadTables(bool init)
     if (init) {
         memset(&g_particleGlobals.mQuadTable, 0, 0x80);
         g_particleGlobals.mQuadTable.mSlot0 = (void*)FUN_00f5a7a0;
-        g_particleGlobals.mQuadTable.mSlot8 = (void*)FUN_00f5bba0;
-        g_particleGlobals.mQuadTable.mSlotC = (void*)FUN_00f5dbb0;
-        g_particleGlobals.mSlot0 = (void*)FUN_00f5ccf0;
+        g_particleGlobals.mQuadTable.mSlot8 = (void*)s00f5bba0::Stream_Quad_V4F_N4F_C4B_T2F_Old;
+        g_particleGlobals.mQuadTable.mSlotC = (void*)s00f5dbb0::WriteParticleQuadsHeight;
+        g_particleGlobals.mSlot0 = (void*)s00f5ccf0::WriteParticleQuads;
     }
 }
 
 // @ 0x00f5eb80
-void cParticlesEffect::FUN_00f5eb80(cParticle* particle, float dt)
+void cParticlesEffect::Emit(cParticle* particle, float dt)
 {
     if (g_particleAdvanceTable[mDesc->mField128] != 0) {
         ((void (*)(cParticle*, float, cParticlesDescription*, cParticlesEffect*))g_particleAdvanceTable[mDesc->mField128])(particle, dt, mDesc, this);
@@ -4135,7 +4152,7 @@ struct ParticleNode_s00f5f6a0 { ParticleNode_s00f5f6a0* mpNext; ParticleNode_s00
 struct ManagerView_s00f5f6a0 { uint32_t mPad00[2]; PoolInterface_s00f5f6a0 mPool; uint32_t mPad0c[3]; ParticleNode_s00f5f6a0 mList; uint32_t mCount; cParticlesDescription* mDesc; };
 static __forceinline double RandomRange_s00f5f6a0(const Vector2_s00f5e910 range) { return RandomRange(range.x, range.y); }
 // @ 0x00f5f6a0
-void cParticlesEffect::FUN_00f5f6a0(cParticle* particle)
+void cParticlesEffect::Kill(cParticle* particle)
 {
     cParticlesDescription* desc = ((ManagerView_s00f5f6a0*)mManager)->mDesc;
     particle->mBase.mAge = 0.0f;
@@ -4167,8 +4184,6 @@ void cParticlesEffect::FUN_00f5f6a0(cParticle* particle)
 namespace s00f5f770 {
 
 struct il2c_vc0_s00f5f770 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
-extern "C" unsigned char g_016c9478[];
-struct C_00f5f6a0_s00f5f770 { void FUN_00f5f6a0(unsigned int); };
 
 // @ 0x00f5f770
 extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
@@ -4202,7 +4217,7 @@ extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
             }
             if (il2c_f1 == 0) {
                 t1008 = (int)(t1003);
-                ((C_00f5f6a0_s00f5f770*)(t1008))->FUN_00f5f6a0((unsigned int)(t1000));
+                ((::s00f5e910_swarm::EA::Swarm::cParticlesEffect*)(t1008))->Kill((::s00f5e910_swarm::EA::Swarm::cParticle*)(t1000));
                 t1000 = (int)(*(int*)((char*)(t1003) + 560));
                 if (t1000 == (int)0) {
                     break;
@@ -4219,9 +4234,9 @@ extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
                 return (int)(t12);
             }
         }
-        t1016 = (int)((int)(*(int*)g_016c9478));
+        t1016 = (int)g_particleFreeList;
         *(int*)((char*)(t1000)) = (int)(t1016);
-        *(int*)g_016c9478 = (int)(t1000);
+        g_particleFreeList = (void*)t1000;
     } while (0);
     return (int)(t1000);
 }
@@ -4231,49 +4246,39 @@ extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
 // ---------------------------------------------------------------------------------------------
 // slice s00f5f7e0 -- particle-to-vertex writer (another copy of 0x00aaf700 with other member offsets)
 // ---------------------------------------------------------------------------------------------
+struct Matrix3 {
+    cSPVector3 row[3];
+    Matrix3() {}
+    Matrix3(const Matrix3& o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; }
+};
 namespace s00f5f7e0 {
 
-struct Vector3_s00f5f7e0 {
-    float x, y, z;
-    Vector3_s00f5f7e0() {}
-    Vector3_s00f5f7e0(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00f5f7e0(const Vector3_s00f5f7e0& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct Matrix3_s00f5f7e0 {
-    Vector3_s00f5f7e0 row[3];
-    Matrix3_s00f5f7e0() {}
-    Matrix3_s00f5f7e0(const Matrix3_s00f5f7e0& o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; }
-};
-struct RawMatrix3_s00f5f7e0 { float f[9]; };
-struct OutRow_s00f5f7e0 { Vector3_s00f5f7e0 v; float w; };
+struct RawMatrix3 { float f[9]; };
+struct OutRow_s00f5f7e0 { cSPVector3 v; float w; };
 
-extern Matrix3_s00f5f7e0 g_Identity3;       // 0x016c9440
-extern float g_RadiansScale;                // 0x016c949c
+extern Matrix3 g_Identity3;       // 0x016c9440
 
 struct cTransform_s00f5f7e0 {               // 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3_s00f5f7e0 mTranslation;
+    cSPVector3 mTranslation;
     float mScale;
-    Matrix3_s00f5f7e0 mRotation;
+    Matrix3 mRotation;
     void RotateZ(float angle);                         // 0x007d1ac0
-    void PostTransformBy(const cTransform_s00f5f7e0& parent);    // 0x00a8a140
+    void PostTransformBy(const cTransform_s00f5f7e0& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }   // 0x00a8a140
 };
 
-void __cdecl BuildBasisMode2(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a81a20
-void __cdecl BuildBasisMode3(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a818f0
-void __cdecl BuildBasisMode4(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a81b80
 
 struct FloatVec_s00f5f7e0 { float* mpBegin; float* mpEnd; float* mpCap; };
-struct Vec3Vec_s00f5f7e0 { Vector3_s00f5f7e0* mpBegin; Vector3_s00f5f7e0* mpEnd; Vector3_s00f5f7e0* mpCap; };
+struct Vec3Vec_s00f5f7e0 { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
 
 struct Particle_s00f5f7e0 {
     Particle_s00f5f7e0* mpNext;      // +0x00
     uint32_t pad04;
     float mAge;            // +0x08
     float mLifetime;       // +0x0c
-    Vector3_s00f5f7e0 mPos;          // +0x10
-    Vector3_s00f5f7e0 mDir;          // +0x1c
+    cSPVector3 mPos;          // +0x10
+    cSPVector3 mDir;          // +0x1c
     float mSize;           // +0x28
     uint32_t pad2c;
     float mSpin;           // +0x30
@@ -4313,27 +4318,27 @@ inline float EvalCurve(const FloatVec_s00f5f7e0& v, uint32_t n, float t)
     return v.mpBegin[i];
 }
 
-inline Vector3_s00f5f7e0 operator-(const Vector3_s00f5f7e0& a, const Vector3_s00f5f7e0& b)
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
-    Vector3_s00f5f7e0 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
+    cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
 }
-inline Vector3_s00f5f7e0 operator*(const Vector3_s00f5f7e0& a, float s)
+inline cSPVector3 operator*(const cSPVector3& a, float s)
 {
-    Vector3_s00f5f7e0 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
+    cSPVector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
 }
-inline Vector3_s00f5f7e0 operator+(const Vector3_s00f5f7e0& a, const Vector3_s00f5f7e0& b)
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 {
-    Vector3_s00f5f7e0 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+    cSPVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
 
-inline Vector3_s00f5f7e0 EvalColorCurve(const Vec3Vec_s00f5f7e0& v, uint32_t n, float t)
+inline cSPVector3 EvalColorCurve(const Vec3Vec_s00f5f7e0& v, uint32_t n, float t)
 {
     if (n == 0)
         return v.mpBegin[0];
     int i = (int)((float)n * t);
     float frac = (float)n * t - (float)i;
     if (frac > 0.0f) {
-        Vector3_s00f5f7e0 d = v.mpBegin[i + 1] - v.mpBegin[i];
+        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
         return v.mpBegin[i] + d * frac;
     }
     return v.mpBegin[i];
@@ -4381,28 +4386,28 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
             do {
                 float t = p->mAge / p->mLifetime;
                 cTransform_s00f5f7e0 xf;
-                xf.mTranslation = Vector3_s00f5f7e0(p->mPos);
-                Vector3_s00f5f7e0 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                Vector3_s00f5f7e0 col;
+                xf.mTranslation = cSPVector3(p->mPos);
+                cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
+                cSPVector3 col;
                 col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
                 col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
                 col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation.row[0] = Vector3_s00f5f7e0(g_Identity3.row[0]);
-                xf.mRotation.row[1] = Vector3_s00f5f7e0(g_Identity3.row[1]);
-                xf.mRotation.row[2] = Vector3_s00f5f7e0(g_Identity3.row[2]);
+                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
+                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
+                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
                 xf.mModificationCount = 2;
                 xf.mFlags = 4;
                 scale = (p->mSize * mSizeMul) * scale;
                 xf.mScale = scale;
                 uint8_t mode = mpInfo->mOrientMode;
                 if (mode >= 2 && mode <= 4) {
-                    Vector3_s00f5f7e0 dir(p->mDir);
-                    Matrix3_s00f5f7e0 m;
-                    m.row[0] = Vector3_s00f5f7e0(g_Identity3.row[0]);
-                    m.row[1] = Vector3_s00f5f7e0(g_Identity3.row[1]);
-                    m.row[2] = Vector3_s00f5f7e0(g_Identity3.row[2]);
+                    cSPVector3 dir(p->mDir);
+                    Matrix3 m;
+                    m.row[0] = cSPVector3(g_Identity3.row[0]);
+                    m.row[1] = cSPVector3(g_Identity3.row[1]);
+                    m.row[2] = cSPVector3(g_Identity3.row[2]);
                     float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
                     if (0.0f < len) {
                         float inv = 1.0f / len;
@@ -4415,13 +4420,13 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
                     case 3: BuildBasisMode3(&dir, &m); break;
                     case 4: BuildBasisMode4(&dir, &m); break;
                     }
-                    *(RawMatrix3_s00f5f7e0*)&xf.mRotation = *(RawMatrix3_s00f5f7e0*)&m;
+                    *(RawMatrix3*)&xf.mRotation = *(RawMatrix3*)&m;
                     xf.mFlags = 6;
                     xf.mModificationCount = 3;
                 }
                 float rot = EvalCurve(mpInfo->mSpinCurve,
                                       (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
-                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * ::gDegToRad);
                 xf.PostTransformBy(mWorld);
                 float s = xf.mScale;
                 OutRow_s00f5f7e0* d = (OutRow_s00f5f7e0*)(buf + offMatrix);
@@ -4442,3 +4447,43 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
 }
 
 } // namespace s00f5f7e0
+
+// Globals this file owns
+namespace s00f4fe50 {
+cVec3 g_scratchDirection;   // 0x016c91b4
+int g_scratchDirectionInit;   // 0x016c91c0
+}
+namespace s00f502b0 {
+namespace SP {
+float kRestingDamping = 0.95f;   // 0x015b0a7c
+float kYawInterpolationTime = 0.2f;   // 0x015b0a80
+}}
+namespace s00f523a0 {
+float g_13fec70 = 1500.0f;   // 0x013fec70
+float DAT_016c9170;   // 0x016c9170
+Matrix33_s00f523a0 DAT_016c9174;   // 0x016c9174
+}
+namespace s00f5e910_swarm {
+namespace EA {
+namespace Swarm {
+uint32_t kSurfacePinFlags = 14u;   // 0x015b0c3c
+uint32_t kSurfaceEmitFlags = 224u;   // 0x015b0c60
+}}}
+namespace s00f5f7e0 {
+Matrix3 g_Identity3;   // 0x016c9440
+}
+
+// Globals this file owns
+namespace s00f523a0 {
+float DAT_016c91a4;   // 0x016c91a4
+float DAT_016c91a8;   // 0x016c91a8
+float DAT_016c91ac;   // 0x016c91ac
+}
+
+s00f502b0::cSPVector3_s00f502b0 s00f502b0::cSPVector3_s00f502b0::ZERO;   // 0x016c9058
+s00f502b0::cSPQuaternion_s00f502b0 s00f502b0::cSPQuaternion_s00f502b0::ZERO;   // 0x016c9064
+float gDegToRad;   // 0x016c949c
+extern "C" {
+s00f585b0::GenFn g_FnGen[32];    // 0x016c9308
+s00f585b0::GenFn g_FnGen2[32];   // 0x016c9388
+}

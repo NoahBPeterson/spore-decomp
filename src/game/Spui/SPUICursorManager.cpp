@@ -24,18 +24,56 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
+#include <string.h>
+namespace SP { class ICanvas; ICanvas* Canvas(); }
+extern "C" const char kAppZoneName[];
+extern wchar_t gEmptyString16[];
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 // uint32_t storage keeps the wchar_t array out of ReadResourceImpl's frame, so MSVC
 // /GS does not add a cookie to the proved-equivalent function (0x00801d80).
 struct TempFileStream {
   uint32_t mWords[sizeof(EA::IO::FileStream) / sizeof(uint32_t)];
-  TempFileStream(const wchar_t* path);                                 // 0x00931e10 (ret 4)
-  ~TempFileStream();                                                   // 0x00931e70
-  bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
+  EA::IO::FileStream* Stream() { return reinterpret_cast<EA::IO::FileStream*>(this); }
+  TempFileStream(const wchar_t* path) { Stream()->EA::IO::FileStream::FileStream(path); }  // 0x00931e10
+  ~TempFileStream() { Stream()->EA::IO::FileStream::~FileStream(); }                       // 0x00931e70
+  bool Open(int access, int disposition, int sharing, int usage) {                         // 0x009318f0
+    return Stream()->EA::IO::FileStream::Open(access, disposition, sharing, usage);
+  }
 };
 
-struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
-    int* Init(unsigned int, void*);  // 0x00686430
+void operator delete[](void*);  // 0x00f47380
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+
+
+extern "C" char kEastlAllocFile[];                // 0x013ebb38
+
+// eastl::vector<uint8_t>; its sized constructor is Init
+struct VecBuf {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAlloc[2];
+    int* Init(uint32_t n, void* tag);
+    ~VecBuf() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
+
+// @ 0x00686430
+__declspec(noinline) inline int* VecBuf::Init(uint32_t n, void* tag)
+{
+    (void)tag;
+    void* p = n ? operator new[](n, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    mpBegin = (int*)p;
+    mpEnd = mpBegin;
+    mpCapacity = (int*)((char*)p + n);
+    if (n > 0)
+        memset(p, 0, n);
+    mpEnd = (int*)((char*)mpBegin + n);
+    return (int*)this;
+}
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -180,10 +218,6 @@ struct ICursorProc {
   virtual int Release();  // +0x08 (slot 2)
 };
 
-struct CursorLayoutManager {
-  ICursorWindow* GetWorldMainWindow();  // 0x00810620 (ret 4)
-};
-
 struct PropertyListRef {
   SP::cPropertyList* mpObject;
   PropertyListRef() : mpObject(0) {}
@@ -282,38 +316,35 @@ struct CursorResourceRef {
 
 struct EmptyCursorTag {};
 
-struct CursorByteBuffer {
-  int* mpBegin;
-  int* mpEnd;
-  int* mpCapacity;
-  int mAlloc[2];
-};
 
 // External callees and vtables (retail addresses in comments)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
-ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
+
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
 bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
-CursorLayoutManager* __stdcall GetLayoutManager(unsigned worldId);                         // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                           // 0x00805070
 void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
 
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
 float* __cdecl SP_GetPropertyAsFloat();
-IResourceManagerView* __cdecl SP_ResourceManager();
-void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
-void __cdecl CreateTempFile(wchar_t* path, int a, int b, int c);             // 0x00932580
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }          // 0x008de1a0
+inline IResourceManagerView* SP_ResourceManager() { return reinterpret_cast<IResourceManagerView*>(EA::ResourceMan::GetManager()); }
 
 extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
-extern void* vtblCursorManagerSecondaryBase;    // 0x013eb938
+extern "C" void* vtbl_cEditorResource;    // 0x013eb938
 extern cSPUICursorManagerVtable vtblCursorManagerBase;      // 0x013effb8
 extern void* vtblRecordReadBase;                // 0x013effa8
 
 void LoadAttachmentOffsets();                                                // 0x008019f0
 bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res); // 0x008026b0
-bool __stdcall LoadCursorFromResource(CursorInfo* info);                     // 0x008026e0
+
+// 0x00805070, 0x00810620
+inline ICursorWindow* WorldMainWindow()
+{
+  return reinterpret_cast<ICursorWindow*>(SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(cSPUILayoutManager::kWorldIdGeneric));
+}
 
 // @ 0x00801330
 int __stdcall GetSupportedCursorTypes(uint32_t* types, unsigned count)
@@ -351,7 +382,7 @@ bool cSPUICursorManager::SetCursorVisibility(uint8_t visible)
 {
   if (mbCursorVisible != visible) {
     mbCursorVisible = visible;
-    SP_Canvas()->SetCursorVisible(mbCursorVisible);
+    ((ICursorCanvas*)SP::Canvas())->SetCursorVisible(mbCursorVisible);
   }
   return true;
 }
@@ -395,7 +426,7 @@ int cSPUICursorManager::Init()
   mpAttachmentParent->SetFlag(0x10, 1);
   mpAttachmentParent->SetFlag(1, 0);
   mpAttachmentParent->SetFillColor(0);
-  ICursorWindow* mainWin = GetLayoutManager(cSPUILayoutManager::kWorldIdGeneric)->GetWorldMainWindow();
+  ICursorWindow* mainWin = WorldMainWindow();
   mainWin->ChildAdd(mpAttachmentParent);
   mpAttachmentParent->SetSize(1.0f, 1.0f);
   mbInitialized = 1;
@@ -409,7 +440,7 @@ void cSPUICursorManager::OnMouseMove(float x, float y)
     return;
   float px = sCursorAttachmentOffsetX + x;
   float py = sCursorAttachmentOffsetY + y;
-  ICursorWindow* mainWin = GetLayoutManager(cSPUILayoutManager::kWorldIdGeneric)->GetWorldMainWindow();
+  ICursorWindow* mainWin = WorldMainWindow();
   cISPUICursorAttachment* attachment = mpAttachment;
   if (attachment && attachment->GetRootWindow()) {
     ICursorWindow* attachWin = reinterpret_cast<ICursorWindow*>(mpAttachment->GetRootWindow());
@@ -587,7 +618,7 @@ CursorInfo* CursorInfo::CopyFrom(const CursorInfo* src)
   int len = src->mName.mpEnd - srcBegin;
   mName.AllocateSelf(len + 1);
   wchar_t* dst = mName.mpBegin;
-  DoInsertValue(dst, srcBegin, len * 2);
+  memcpy(dst, srcBegin, len * 2);
   wchar_t* end = dst + len;
   mName.mpEnd = end;
   *end = 0;
@@ -606,23 +637,20 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
   if (type == 0x2393756) {
     uint32_t pathStorage[0x208 / 4];
     wchar_t* pathBuf = reinterpret_cast<wchar_t*>(pathStorage);
-    CreateTempFile(pathBuf, 0, 0, 0);
+    CreateTempFileW(pathBuf, 0, 0, 0);
     TempFileStream fs(pathBuf);
-    EA::IO::FileStream* realFs = reinterpret_cast<EA::IO::FileStream*>(&fs);
+    EA::IO::FileStream* realFs = fs.Stream();
     if (fs.Open(2, 6, 1, 0)) {
       EA::IO::IStream* stream = record->GetStream();
       unsigned size = stream->GetSize();
       EmptyCursorTag tag;
-      CursorByteBuffer vec;
-      ((VecBuf*)&vec)->Init(size, &tag);
-      int* data = vec.mpBegin;
-      stream->Read(data, size);
-      realFs->EA::IO::FileStream::Write(data, size);
+      VecBuf vec;
+      vec.Init(size, &tag);
+      stream->Read(vec.mpBegin, size);
+      realFs->EA::IO::FileStream::Write(vec.mpBegin, size);
       realFs->EA::IO::FileStream::Close();
       result = LoadCursorFile(pathBuf, resource);
       EA::IO::File::Remove(pathBuf);
-      if (data && data[-1])
-        operator delete[](data);
     }
   }
   return result;
@@ -633,7 +661,7 @@ CursorMapIter CursorMap::Erase(CursorMapIter position)
 {
   CursorNode* node = position.mpNode;
   mnSize = mnSize - 1;
-  position.mpNode = RBTreeIncrement(node);
+  position.mpNode = (CursorNode *)(RBTreeIncrement((RBNode *)node));
   eastl::RBTreeErase(node, &mAnchor);
   wchar_t* begin = node->mValue.second.mName.mpBegin;
   int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
@@ -675,31 +703,119 @@ void __fastcall DestroyCursorManager(cSPUICursorManager* self)
     self->mpAttachment->Release();
   CursorMap* map = &self->mCursorMap;
   map->NukeSubtree(map->mAnchor.mpNodeParent);
-  self->mpFactoryVtable = &vtblCursorManagerSecondaryBase;
+  self->mpFactoryVtable = &vtbl_cEditorResource;
   self->mpVtable = &vtblCursorManagerBase;
 }
 
-// @ 0x00802050
-uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b)
+// ---- items for AddCursor (0x00802050): the cursor map's value types with their constructors
+namespace eastl {  }                  // 0x01667bac
+struct CursorRecord : CursorInfo {
+  CursorRecord() {
+    mName.mpBegin = gEmptyString16;
+    mName.mpEnd = gEmptyString16;
+    mName.mpCapacity = gEmptyString16 + 1;
+    mhCursor = 0;
+  }
+  CursorRecord(const CursorRecord& other) { CopyFrom(&other); }
+  ~CursorRecord() {
+    if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
+      operator delete[](mName.mpBegin);
+  }
+};
+struct CursorTableValue {
+  const uint32_t first;
+  CursorRecord second;
+  CursorTableValue(const uint32_t& key, const CursorRecord& record) : first(key), second(record) {}
+};
+struct CursorTableIter {
+  CursorNode* mpNode;
+  CursorTableIter() : mpNode(0) {}
+  CursorTableIter(CursorNode* node) : mpNode(node) {}
+  CursorTableIter(const CursorTableIter& other) : mpNode(other.mpNode) {}
+};
+struct CursorInsertResult {  // eastl::pair<iterator, bool>
+  CursorTableIter first;
+  bool second;
+  CursorInsertResult(const CursorTableIter& it, bool inserted) : first(it), second(inserted) {}
+};
+struct UniqueKeysTag {};
+struct CursorTable : CursorMap {
+  CursorTableIter DoInsertValueImpl(CursorNode* parent, const CursorTableValue& value, bool forceToLeft);  // 0x00801cf0
+  CursorInsertResult DoInsertValue(const CursorTableValue& value, UniqueKeysTag);         // 0x00801f40
+  CursorInsertResult insert(const CursorTableValue& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+
+// eastl::rbtree::DoInsertValue for unique keys. AddCursor below only gets retail's registers when the compiler sees this body.
+// @ 0x00801f40
+CursorInsertResult CursorTable::DoInsertValue(const CursorTableValue& value, UniqueKeysTag)
 {
-  CursorNode* it = 0;
-  uint32_t key = id;
-  self->mCursorMap.Find(&it, &key);
-  if (it != self->mCursorMap.EndNode())
-    return 0;
-  (void)name; (void)load; (void)a; (void)b;
-  return 1;
+  CursorNode* current = static_cast<CursorNode*>(mAnchor.mpNodeParent);
+  CursorNode* lowerBound = EndNode();
+  bool valueLessThanNode = true;
+  while (current) {
+    valueLessThanNode = value.first < current->mValue.first;
+    lowerBound = current;
+    if (valueLessThanNode)
+      current = static_cast<CursorNode*>(current->mpNodeLeft);
+    else
+      current = static_cast<CursorNode*>(current->mpNodeRight);
+  }
+  CursorNode* parent = lowerBound;
+  if (valueLessThanNode) {
+    if (lowerBound != static_cast<CursorNode*>(mAnchor.mpNodeLeft)) {
+      lowerBound = (CursorNode *)(eastl::RBTreeDecrement(lowerBound));
+    } else {
+      const CursorTableIter inserted(DoInsertValueImpl(lowerBound, value, false));
+      return CursorInsertResult(inserted, true);
+    }
+  }
+  if (lowerBound->mValue.first < value.first) {
+    const CursorTableIter inserted(DoInsertValueImpl(parent, value, false));
+    return CursorInsertResult(inserted, true);
+  }
+  return CursorInsertResult(CursorTableIter(lowerBound), false);
 }
 
-// The cursor table as AddCursor sees it: `this` in ecx and five stack arguments (ret 0x14).
-struct CursorTableView {
-  uint32_t AddCursor(uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
+// The cursor manager as AddCursor and its callers see it: `this` in ecx and five stack arguments (ret 0x14).
+struct CursorTableView : cSPUICursorManager {
+  CursorTable& Table() { return static_cast<CursorTable&>(mCursorMap); }
+  CursorNode* FindNode(uint32_t id) {
+    CursorNode* node;
+    mCursorMap.Find(&node, &id);
+    return node;
+  }
+  bool CheckEntry(CursorTableIter it);                                                    // 0x00802850
+  bool AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY);  // 0x00802050
 };
+
+// @ 0x00802050
+bool CursorTableView::AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY)
+{
+  if (FindNode(id) == mCursorMap.EndNode()) {
+    CursorInsertResult result = Table().insert(CursorTableValue(id, CursorRecord()));
+    if (result.second) {
+      CursorNode* it = result.first.mpNode;
+      if (it != mCursorMap.EndNode()) {
+        CursorInfo& info = it->mValue.second;
+        // the header types +0x1c as a resource pointer; retail stores the cursor id there
+        info.mpResource = reinterpret_cast<EA::COM::IRefCount*>(id);
+        info.mHotspotX = hotspotX;
+        info.mHotspotY = hotspotY;
+        info.mName.assign(name);
+        info.mhCursor = 0;
+        if (load)
+          return CheckEntry(it);
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 // @ 0x00802160
 bool cSPUICursorManager::AddStandardCursors()
 {
-  CursorTableView* table = reinterpret_cast<CursorTableView*>(this);
+  CursorTableView* table = static_cast<CursorTableView*>(this);
   table->AddCursor(0x1001, L"STD_None", 1, 0, 0);
   table->AddCursor(0x1005, L"STD_Center", 0, 0, 0);
   table->AddCursor(0x1004, L"STD_IBeam", 0, 0, 0);
@@ -770,7 +886,7 @@ bool cSPUICursorManager::Clear()
   while (mCursorMap.mnSize != 0) {
     CursorNode* node = static_cast<CursorNode*>(mCursorMap.mAnchor.mpNodeLeft);
     mCursorMap.mnSize--;
-    RBTreeIncrement(node);
+    RBTreeIncrement((RBNode *)node);
     eastl::RBTreeErase(node, &mCursorMap.mAnchor);
     wchar_t* begin = node->mValue.second.mName.mpBegin;
     int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
@@ -783,16 +899,16 @@ bool cSPUICursorManager::Clear()
 
 struct CursorCount_008025e0 {
     volatile long mValue;
-    CursorCount_008025e0() { _InterlockedExchange((long*)&mValue, 0); }
+    CursorCount_008025e0() { _InterlockedExchange(&mValue, 0); }
 };
 struct CursorObject_008025e0 {
     CursorCount_008025e0 mRefCount;   // +0x04
     CursorObject_008025e0() {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct CursorFactory_008025e0 {
     CursorFactory_008025e0() {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct CursorAnchor_008025e0 {
     CursorAnchor_008025e0* mpRight;
@@ -834,7 +950,7 @@ struct CursorManager_008025e0 : CursorObject_008025e0, CursorFactory_008025e0 {
     void* mpCursorProc;   // +0x54
     int mHideCount;   // +0x58
     CursorManager_008025e0();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x008025e0
 CursorManager_008025e0::CursorManager_008025e0()
@@ -883,7 +999,7 @@ bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res)
 }
 
 // @ 0x008026e0
-bool __stdcall LoadCursorFromResource(CursorInfo* info)
+__declspec(noinline) bool cSPUICursorManager::LoadCursorInfo(CursorInfo* info)
 {
   info->mhCursor = 0;
   CursorResourceRef res;
@@ -938,7 +1054,7 @@ void cSPUICursorManager::Refresh()
                (info->mName.mpBegin != info->mName.mpEnd && LoadCursorInfo(info)))) {
     handle = mpActiveCursor->mhCursor;
   }
-  SP_Canvas()->SetCursorHandle(handle);
+  ((ICursorCanvas*)SP::Canvas())->SetCursorHandle(handle);
 }
 
 // @ 0x00802850

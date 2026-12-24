@@ -15,6 +15,13 @@ extern "C" char g_16fa38c[];
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 #include "SP/SpeciesTuningStandIns.h"
+#include "rw/graphics/ActiveState.h"
+extern "C" unsigned int g_16f9218;
+extern int gRS_Mode;
+extern float const kOne;
+void SetRenderState(int, unsigned int);
+unsigned int StateCacheVertexStride(void *);
+void StateCacheClearCount();
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cRenderTargetRectID;
 
@@ -58,7 +65,6 @@ struct VPi {
 uint32_t RwStreamX(uint32_t);                          // 0x011fd790
 void RwStreamY(uint32_t, void*);                       // 0x011fd7b0
 void StateCacheEnd();                                  // 0x011fd820
-void RwShutdown2();                                    // 0x011fd7d0
 int  RwCheck();                                        // 0x011f3f20
 struct StateBits {
     char pad[8];
@@ -70,12 +76,7 @@ struct cSPVector4_s0052_88f0 {
     cSPVector4_s0052_88f0() {}
     float& operator[](int i) { return (&x)[i]; }
 };
-struct EmbeddedState {                 // rw::graphics::EmbeddedState
-    char pad[0x10];
-    uint32_t m_hardStateDirty;         // +0x10
-    void SetRaster(int index, void* raster);   // 0x011ee6b0
-};
-struct MaterialObj { uint32_t pad0; EmbeddedState* mState; };   // state at +4
+struct MaterialObj { uint32_t pad0; rw::graphics::EmbeddedState* mState; };   // state at +4
 struct IMaterialManager {
 virtual void m0();
 virtual void m1();
@@ -89,8 +90,8 @@ virtual void m8();
 virtual void m9();
     virtual MaterialObj* GetMaterial(uint32_t id);     // +0x28
 };
-struct RwShaderConsts { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
-RwShaderConsts g_15ded98;
+struct GfxConst { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
+GfxConst g_15ded98;
 struct SseVec4 {
     __m128 v;
     SseVec4() {}
@@ -113,7 +114,7 @@ struct RwCamera {                        // object returned by FUN_00761380
     float mDepthMin, mDepthMax;          // +0x88, +0x8c
     bool Check();                        // 0x011f3f20
 };
-RwCamera* GetCamera();                   // 0x00761380
+unsigned int GetCamera();                   // 0x00761380
 inline void SetMatrix(RwCamera* c, const SseVec4& a, const SseVec4& b, const SseVec4& d, const SseVec4& e) {
     c->mMatrix[0] = a; c->mMatrix[1] = b; c->mMatrix[2] = d; c->mMatrix[3] = e;
 }
@@ -142,7 +143,7 @@ struct cRTTBuffer_s0052_88f0 {                     // size 0x64
     void* mTexture;                     // +0x60
 
     cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h);         // 0x005288f0
-    EmbeddedState* PrepareState();               // 0x005293a0
+    rw::graphics::EmbeddedState* PrepareState();               // 0x005293a0
     void Destroy();                              // 0x00528e20
     uint32_t ClampAndStream(uint32_t requested); // 0x00529520
     bool RenderSingleModels();                   // 0x00528e90
@@ -171,7 +172,6 @@ void FUN_011f38e0();                                                   // 0x011f
 struct V2 { uint32_t x, y; };
 struct cQuadWriter {
     void EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d);   // 0x005295b0
-    uint32_t FUN_00529520(int);                                            // 0x00529520
     void WriteQuadVerts(V2* a, V2* b, uint32_t param_3);                   // 0x005296b0
 };
 struct RwDevice_s0052_96b0 {
@@ -199,7 +199,7 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
     mRTTRect = dev->v04(w, h, g_140e35c, flags, 0xffffffffu, 0);
     GraphicsSystem_0067dda0()->v18(mRTTRect, "SkinPaint");
     mTexture = (void*)GraphicsSystem_0067dda0()->v06(mRTTRect);
-    mCamera = GetCamera();
+    mCamera = (RwCamera *)GetCamera();
     SetViewport((uint16_t)mHeight, (uint16_t)mWidth, 0, 0, 1.0f, 0.0f, mCamera);
     SetProjType(mCamera, 2);
     SetNear(mCamera, 1.0f);
@@ -311,25 +311,24 @@ void StateBits::Set(unsigned char a, unsigned char b, unsigned char c, unsigned 
     mFlags = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
 }
 
+extern "C" int g_16f921c, g_16f8b00;                  // 0x016f921c, 0x016f8b00
+extern "C" { int g_015dea58, g_015dea5c, g_015dea60, g_015dea64; }   // saved render states, 0x015dea58..0x015dea64
 // declarations for the byte-exact 0x005292d0 body (kept machine-shaped to preserve its bytes)
-struct C_011f3d40 { int FUN_011f3d40(unsigned int, unsigned int); };   // 0x011f3d40
 template<class T> __forceinline T il2c_k(T v) { return v; }
-extern "C" unsigned char g_015dea68[];       // 0x015dea68 (redeclared below at 0x00529bf0)
-extern "C" void __cdecl FUN_00529350(...);   // 0x00529350 (redeclared below at 0x00529bf0)
-struct D_005292d0 { void FUN_005292d0(int a4, float a8); };
+struct D_005292d0 { void SetClearColor(int a4, float a8); };
 // @ 0x005292d0
-void D_005292d0::FUN_005292d0(int a4, float a8)
+void D_005292d0::SetClearColor(int a4, float a8)
 {
     float v_l8;
     float v_l20_j;
     float v_l16;
     float v_l12;
-    FUN_00529350((unsigned int)168, (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) & *(int*)g_015dea68));
+    SetRenderState((unsigned int)168, (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) & g_15dea68));
     v_l20_j = *(float*)((char*)a4 + (il2c_k(0) << 2));
     v_l16 = *(float*)((char*)a4 + (il2c_k(1) << 2));
     v_l12 = *(float*)((char*)a4 + (il2c_k(2) << 2));
     v_l8 = (float)a8;
-    ((C_011f3d40*)(int)*(int*)(char*)(int)this)->FUN_011f3d40((unsigned int)(int)(int)&v_l20_j, (unsigned int)1);
+    ((VPi*)(int)*(int*)(char*)(int)this)->FUN_011f3d40((unsigned int)(int)(int)&v_l20_j, (unsigned int)1);
     return;
 }
 
@@ -341,15 +340,15 @@ void SetRenderState(int state, uint32_t value)
 }
 
 // @ 0x005293a0
-EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
+rw::graphics::EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 {
     SetRenderState(0xa8, writemask & g_15dea68);
     if (material == 0)
         material = (maxtexture != 0 ? 0x9f4dd1ca : 0) + 0xf8b396;
-    EmbeddedState* shaderState = ((IMaterialManager*)SP::MaterialManager())->GetMaterial(material)->mState;
+    rw::graphics::EmbeddedState* shaderState = ((IMaterialManager*)SP::MaterialManager())->GetMaterial(material)->mState;
     for (int i = 0; i < maxtexture; ++i) {
         if ((((1 << i) & shaderState->m_hardStateDirty) != 0) ? 1 : 0)
-            shaderState->SetRaster(i, textures[i]);
+            shaderState->SetRaster(i, (const rw::graphics::Raster *)textures[i]);
     }
     for (int j = 0; j < maxparam; ++j)
         g_15ded98.SetShConst((unsigned short)j, params[j][0], params[j][1], params[j][2], params[j][3]);
@@ -358,10 +357,8 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 }
 
 // @ 0x00529520
-extern "C" VertexRange g_015dec08;
-extern "C" int __cdecl FUN_011fd790(...);
+extern "C" { VertexRange g_015dec08; }
 extern "C" void __cdecl FUN_011fd7b0(...);
-struct C_005293a0 { int FUN_005293a0(); };
 #pragma pack(push, 1)
 struct Fr0_00529520 {
     int dead0[2];
@@ -371,12 +368,12 @@ struct Fr0_00529520 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_00529520 { int FUN_00529520(int a4); };
-int D_00529520::FUN_00529520(int a4)
+struct RTTBufferOps_3c0 { int BeginTriangles_00529520(int a4); };
+int RTTBufferOps_3c0::BeginTriangles_00529520(int a4)
 {
     Fr0_00529520 fb;
-    fb.v_l12 = ((C_005293a0*)(int)this)->FUN_005293a0();
-    fb.v_l16 = (int)(unsigned int)((unsigned int)(int)FUN_011fd790((unsigned int)fb.v_l12) / (unsigned int)3);
+    fb.v_l12 = (int)((nSPSkinner::cRTTBuffer_s0052_88f0*)(int)this)->PrepareState();
+    fb.v_l16 = (int)(unsigned int)((unsigned int)(int)StateCacheVertexStride((void *)((unsigned int)fb.v_l12)) / (unsigned int)3);
     fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
     *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
     FUN_011fd7b0((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
@@ -399,31 +396,31 @@ struct VertexPos_s005295b0 {
 };
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size);
 #pragma intrinsic(memcpy)
+// Appends one vertex field at the write cursor and steps the cursor past it.
+template <typename T> inline void WriteVertexField(uint32_t*& cursor, const T* value)
+{
+    memcpy(cursor, value, sizeof(T));
+    cursor += sizeof(T) / sizeof(uint32_t);
+}
 // @ 0x005295b0
 void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
     VertexPos_s005295b0 pos((*(QuadPos_s005295b0*)a)[0], (*(QuadPos_s005295b0*)a)[1], 0.0f);
-    *(VertexPos_s005295b0*)g_dec10 = pos;
-    g_dec10 += 3;
-    memcpy(g_dec10, b, 8);
-    g_dec10 += 2;
-    *(QuadColor_s005295b0*)g_dec10 = *(QuadColor_s005295b0*)c;
-    g_dec10 += 3;
-    *g_dec10 = d;
-    g_dec10 += 1;
+    WriteVertexField(g_dec10, &pos);
+    WriteVertexField(g_dec10, (const QuadUV_s005295b0*)b);
+    WriteVertexField(g_dec10, (const QuadColor_s005295b0*)c);
+    WriteVertexField(g_dec10, &d);
 }
 
 // @ 0x00529690
 void nSPSkinner::cRTTBuffer::EndTriangles()
 {
     StateCacheEnd();
-    RwShutdown2();
+    StateCacheClearCount();
 }
 
 // declarations needed by the 0x005296b0 DrawQuad body (from the old placeholder TU)
 extern "C" unsigned char g_01485378[];
-extern "C" unsigned char g_01485720[];
-struct C_00529520 { void FUN_00529520(unsigned int); };
 struct Vec2f9640 { float x, y; };
 struct RTTBufferOps9640 : nSPSkinner::cRTTBuffer { void DrawQuad(const Vec2f9640& uv0, const Vec2f9640& uv1, unsigned int color); };
 // @ 0x005296b0
@@ -495,7 +492,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     float v_l240_63;
     float v_l236_18;
     float v_l232;
-    ((C_00529520*)(int)this)->FUN_00529520((unsigned int)2);
+    ((RTTBufferOps_3c0*)(int)this)->BeginTriangles_00529520(2);
     v_l16_i = (float)*(float*)g_01485378;
     v_l12_40 = (float)*(float*)g_01485378;
     v_l8 = (float)*(float*)g_01485378;
@@ -508,7 +505,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     v_l32_p = (float)v_l188_29;
     v_l28_g = (float)v_l184_a;
     ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l32_p), (unsigned int*)((unsigned int)(int)(int)&v_l24), (unsigned int*)((unsigned int)(int)(int)&v_l16_i), (unsigned int)a12);
-    v_l44_f = (float)*(float*)g_01485720;
+    v_l44_f = (float)*(float*)((unsigned char*)&kOne);
     v_l40_h = (float)*(float*)g_01485378;
     v_l36_c = (float)*(float*)g_01485378;
     v_l196_a = *(float*)((char*)&a8 + (il2c_k(0) << 2));
@@ -520,8 +517,8 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     v_l60_f = (float)v_l204_19;
     v_l56_a = (float)v_l200_30;
     ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l60_f), (unsigned int*)((unsigned int)(int)(int)&v_l52_w), (unsigned int*)((unsigned int)(int)(int)&v_l44_f), (unsigned int)a12);
-    v_l72_l = (float)*(float*)g_01485720;
-    v_l68_i = (float)*(float*)g_01485720;
+    v_l72_l = (float)*(float*)((unsigned char*)&kOne);
+    v_l68_i = (float)*(float*)((unsigned char*)&kOne);
     v_l64_z = (float)*(float*)g_01485378;
     v_l212 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
     v_l208 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
@@ -532,8 +529,8 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     v_l88_12 = (float)v_l220;
     v_l84 = (float)v_l216_26;
     ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l88_12), (unsigned int*)((unsigned int)(int)(int)&v_l80_20), (unsigned int*)((unsigned int)(int)(int)&v_l72_l), (unsigned int)a12);
-    v_l100_34 = (float)*(float*)g_01485720;
-    v_l96 = (float)*(float*)g_01485720;
+    v_l100_34 = (float)*(float*)((unsigned char*)&kOne);
+    v_l96 = (float)*(float*)((unsigned char*)&kOne);
     v_l92_k = (float)*(float*)g_01485378;
     v_l228_10 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
     v_l224_a = *(float*)((char*)&a8 + (il2c_k(1) << 2));
@@ -545,7 +542,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     v_l112_d = (float)v_l232;
     ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l116), (unsigned int*)((unsigned int)(int)(int)&v_l108_14), (unsigned int*)((unsigned int)(int)(int)&v_l100_34), (unsigned int)a12);
     v_l128 = (float)*(float*)g_01485378;
-    v_l124_c = (float)*(float*)g_01485720;
+    v_l124_c = (float)*(float*)((unsigned char*)&kOne);
     v_l120_21 = (float)*(float*)g_01485378;
     v_l244_34 = *(float*)((char*)&a4 + (il2c_k(0) << 2));
     v_l240_63 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
@@ -575,7 +572,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
 // 0x005296b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005296b0/s005296b0_lifted.cpp
 void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
 {
-    FUN_00529520(2);
+    ((RTTBufferOps_3c0*)this)->BeginTriangles_00529520(2);
     uint32_t l10 = 0, lc = 0, l8 = 0;
     uint32_t l18 = a->x, l14 = a->y;
     uint32_t l20 = a->x, l1c = a->y;
@@ -610,54 +607,42 @@ void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
 }
 
 // @ 0x00529bf0
-extern "C" unsigned char g_015dea58[];
-extern "C" unsigned char g_015dea5c[];
-extern "C" unsigned char g_015dea60[];
-extern "C" unsigned char g_015dea64[];
-extern "C" unsigned char g_015dea68[];
-extern "C" unsigned char g_016f8b00[];
-extern "C" unsigned char g_016f9218[];
-extern "C" unsigned char g_016f921c[];
 extern "C" unsigned char g_016f9238[];
-extern "C" unsigned char g_016f923c[];
 extern "C" unsigned char g_016f9244[];
-extern "C" unsigned char g_016fa38c[];
-extern "C" void __cdecl FUN_00529350(...);
-extern "C" void __cdecl FUN_011f1280(...);
 struct C_011f38e0 { void FUN_011f38e0(); };
 #pragma pack(push, 1)
 struct Fr0_00529bf0 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_00529bf0 { void FUN_00529bf0(); };
-void D_00529bf0::FUN_00529bf0()
+struct RTTBufferOps_a350 { void EndDraw(); };
+void RTTBufferOps_a350::EndDraw()
 {
     Fr0_00529bf0 fb;
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 32768;
-    *(int*)g_016f9238 = *(int*)g_015dea64;
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 65536;
-    if (*(int*)g_015dea5c != 0) {
-        *(int*)g_016f923c = 4;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 32768;
+    *(int*)g_016f9238 = g_015dea64;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 65536;
+    if (g_015dea5c != 0) {
+        *(int*)((unsigned char*)&gRS_Mode) = 4;
     } else {
-        *(int*)g_016f923c = 8;
+        *(int*)((unsigned char*)&gRS_Mode) = 8;
     }
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 128;
-    *(int*)g_016f9218 = *(int*)g_015dea58;
-    FUN_00529350((unsigned int)168, (unsigned int)*(int*)g_015dea68);
-    if (*(int*)g_015dea60 != 8) {
-        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
-        *(int*)g_016f921c = 1;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 128;
+    *(int*)((unsigned char*)&g_16f9218) = g_015dea58;
+    SetRenderState((unsigned int)168, (unsigned int)g_15dea68);
+    if (g_015dea60 != 8) {
+        *(int*)g_16fa38c = *(int*)g_16fa38c | 256;
+        g_16f921c = 1;
     } else {
-        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
-        *(int*)g_016f921c = 0;
+        *(int*)g_16fa38c = *(int*)g_16fa38c | 256;
+        g_16f921c = 0;
     }
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 262144;
-    *(int*)g_016f9244 = *(int*)g_015dea60;
-    FUN_011f1280((unsigned int)0, (unsigned int)0);
-    FUN_011f1280((unsigned int)1, (unsigned int)0);
-    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 1;
-    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 2;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 262144;
+    *(int*)g_016f9244 = g_015dea60;
+    rw::graphics::ActiveState::SetTexture((unsigned int)0, (unsigned int)0);
+    rw::graphics::ActiveState::SetTexture((unsigned int)1, (unsigned int)0);
+    g_16f8b00 = g_16f8b00 | 1;
+    g_16f8b00 = g_16f8b00 | 2;
     ((C_011f38e0*)(int)*(int*)(char*)(int)this)->FUN_011f38e0();
     fb.v_l8 = (int)(int)*(int*)(char*)(int)this;
     *(int*)((char*)fb.v_l8 + 64) = 0;
@@ -677,3 +662,9 @@ uint32_t DAT_016f923c = 0;  // 0x016f923c
 uint32_t DAT_016f9244 = 0;  // 0x016f9244
 extern "C" { char g_16fa38c[20]; }  // 0x016fa38c
 extern "C" uint32_t g_15dea6c = 0;  // 0x015dea6c
+
+// Globals this file owns
+extern "C" VertexRange g_015dec08;   // 0x015dec08
+
+// Globals this file owns
+extern "C" VertexRange g_015dec08;   // 0x015dec08

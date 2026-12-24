@@ -27,10 +27,7 @@ struct UIPoint {
     UIPoint(const UIPoint& o) : x(o.x), y(o.y) {}
 };
 
-struct cVec2 {
-    float x, y;
-    cVec2(float ax, float ay) : x(ax), y(ay) {}
-};
+#include "Spui/cVec2.h"
 
 struct UIRectangle {
     float left, top, right, bottom;

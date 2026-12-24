@@ -3,10 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+
 extern "C" char kEastlAllocFile[];  // 0x013ebb38
-extern "C" char g_13ef094[];
-extern "C" char g_13effa8[];
+
+
 extern "C" char g_13f2150[];
 extern "C" char g_1446894[];
 extern "C" char g_13ebcdc[];
@@ -27,6 +27,10 @@ extern "C" char g_14468e0[];
 #include "eastl/vector.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
+#include <string.h>
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char vtbl_Resource_PFRecordRead[];
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -93,13 +97,16 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
-int* __cdecl _DoInsertValue_(void*, void*, int);          // 0x11e0744 memcpy thunk (vector DoInsertValue)
+
 inline void* __cdecl operator new(unsigned int, void* p) { return p; }
+struct cVecU16 {  // defined in SPEngine/SPGraphicsFilterChain.cpp
+    void Insert(unsigned short* pos, const unsigned short& val);   // 0x006f5bc0
+};
 struct UShortVec : eastl::VectorBase<unsigned short> {
     UShortVec& Assign(const UShortVec& x);   // 0x957160 (eastl operator=; a named method so the checker can find the symbol)
     void swap(UShortVec& x);                                                                 // 0x9573e0
     unsigned short* DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last);   // 0x957110
-    void DoInsertValue(unsigned short* pPos, const unsigned short& v);                       // 0x6f5bc0
+    void DoInsertValue(unsigned short* pPos, const unsigned short& v) { ((cVecU16*)this)->Insert(pPos, v); }
     void push_back(const unsigned short& v) {
         if (mpEnd < mpCapacity)
             ::new(mpEnd++) unsigned short(v);
@@ -109,7 +116,7 @@ struct UShortVec : eastl::VectorBase<unsigned short> {
     void clear() {
         unsigned short* pFirst = mpBegin;
         unsigned short* pLast = mpEnd;
-        _DoInsertValue_(pFirst, pLast, (int)((char*)mpEnd - (char*)pLast));
+        memcpy(pFirst, pLast, (int)((char*)mpEnd - (char*)pLast));
         mpEnd -= (pLast - pFirst);
     }
 };
@@ -154,7 +161,7 @@ bool HitMask::Contains(const int* pt)
 
 static inline unsigned short* CopyU16(const unsigned short* first, const unsigned short* last, unsigned short* dest)
 {
-    _DoInsertValue_(dest, (void*)first, (int)((const char*)last - (const char*)first));
+    memcpy(dest, (void*)first, (int)((const char*)last - (const char*)first));
     return dest + (last - first);
 }
 
@@ -221,29 +228,54 @@ void HitMask::BuildFromAlpha(const int* dims, int stride, const unsigned char* d
     mHeight = dims[1];
 }
 
+template <typename T>
+static inline void SwapValues(T& a, T& b)
+{
+    T temp(a);
+    a = b;
+    b = temp;
+}
+
+// eastl::allocate_memory: an alignment above 8 goes to the aligned allocator
+static __forceinline void* AllocateVectorMemory(unsigned int size, unsigned int alignment, unsigned int alignmentOffset)
+{
+    if (alignment <= 8)
+        return operator new[](size, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+    return operator new[](size, alignment, alignmentOffset, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+}
+
+// An empty vector with room for n elements, freed at the end of its scope unless its storage is inline.
+struct UShortVecTemp : UShortVec {
+    static __forceinline unsigned short* DoAllocate(unsigned int n)
+    {
+        return n ? static_cast<unsigned short*>(AllocateVectorMemory(n * sizeof(unsigned short), 2, 0)) : 0;
+    }
+    __forceinline explicit UShortVecTemp(unsigned int n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    __forceinline ~UShortVecTemp()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x009573e0
 void UShortVec::swap(UShortVec& x)
 {
     if ((mpBegin && ((int*)mpBegin)[-1] == 0) || (x.mpBegin && ((int*)x.mpBegin)[-1] == 0)) {
-        UShortVec temp;
-        unsigned int n = (unsigned int)(mpEnd - mpBegin);
-        unsigned short* const pNew = n ? static_cast<unsigned short*>(
-            operator new[](n * sizeof(unsigned short), kEastlAllocFile, 0, 0, g_13f2150, 0xd1)) : 0;
-        unsigned short* const pCap = pNew + n;
-        temp.mpBegin = pNew;
-        temp.mpCapacity = pCap;
+        UShortVecTemp temp((unsigned int)(mpEnd - mpBegin));
         int nBytes = (int)((char*)mpEnd - (char*)mpBegin);
-        unsigned short* pDest = (unsigned short*)_DoInsertValue_(pNew, mpBegin, nBytes);
-        temp.mpEnd = pDest + (nBytes >> 1);
+        temp.mpEnd = (unsigned short*)memcpy(temp.mpBegin, mpBegin, nBytes) + (nBytes >> 1);
         Assign(x);
         x.Assign(temp);
-        if (pNew && ((int*)pNew)[-1] != 0)
-            operator delete[](pNew);
     } else {
-        unsigned short* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+        SwapValues(mpBegin, x.mpBegin);
+        SwapValues(mpEnd, x.mpEnd);
+        SwapValues(mpCapacity, x.mpCapacity);
     }
 }
 
@@ -361,7 +393,7 @@ bool HMFactory::ReadResource(char* self, char* p2, void* p3, void* p4)
 void* Obj33::ctor2()
 {
     unsigned char* p = (unsigned char*)this;
-    *(void**)p = (void*)g_13effa8;
+    *(void**)p = (void*)vtbl_Resource_PFRecordRead;
     _InterlockedExchange((volatile long*)(p + 4), 0);
     *(void**)p = (void*)g_1446894;
     return this;
@@ -372,7 +404,7 @@ void* Obj34::ctor()
 {    struct GmeRef {
         void* vtbl4;
         unsigned rc;
-        __forceinline GmeRef() : vtbl4((void*)g_13ef094), rc(0) {}
+        __forceinline GmeRef() : vtbl4((void*)kRefCountBaseVtbl), rc(0) {}
     };
     struct RLEVtbl {
         void* vtbl0;
@@ -417,13 +449,13 @@ void* Obj34::ctor()
 // @ 0x00998000
 void* Obj34::ScalarDtor(unsigned flags)
 {
-    mpResourceVtbl28 = (void*)g_13eb938;
+    mpResourceVtbl28 = (void*)vtbl_cEditorResource;
     _ReadWriteBarrier();
     unsigned short* runs = mpRunData14;
     if (runs != 0 && ((const int*)runs)[-1] != 0)
         operator delete[](runs);
-    mpRefCountVtbl04 = (void*)g_13ef094;
-    mpPrimaryVtbl00 = (void*)g_13eb938;
+    mpRefCountVtbl04 = (void*)kRefCountBaseVtbl;
+    mpPrimaryVtbl00 = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](this);
     return this;

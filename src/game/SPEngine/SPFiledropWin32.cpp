@@ -15,6 +15,9 @@ extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 extern unsigned char g_guid_014dd504[16];  // 0x014dd504 IID
 extern unsigned char g_guid_014dd514[16];  // 0x014dd514 IID
 #include <intrin.h>
+void PostNewMessage6bbc90(void *);
+struct DropSource;
+void PostFileListMessage(DropSource *);
 #pragma intrinsic(memcmp)
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -30,8 +33,6 @@ void __cdecl FUN_00688dd0(void*);
 struct HasStg { char pad[0x1c]; void* mpStg; void Release(); };
 struct RefObj { void** vtbl; long mRefCount; };
 extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
-void  __cdecl FUN_00688d50(void* p);                                                // 0x00688d50
-void  __cdecl FUN_00688e50(void* p);                                                // 0x00688e50
 struct Win32Point { long x, y; };
 __declspec(dllimport) void* __stdcall SetFocus(void*);
 __declspec(dllimport) int   __stdcall ScreenToClient(void*, Win32Point*);
@@ -101,7 +102,7 @@ long __stdcall FUN_006bb8e0(void* pThis, IUnknownStub* pUnk, unsigned arg2, unsi
         SendMessageA(h, 0xb1, m, m);
         r = ((int(__stdcall*)(IUnknownStub*, void*, void*))pUnk->vtbl[3])(pUnk, self + 0x10, self + 0x24);
         self[0xc] = (char)(r == 0);
-        if (r == 0) FUN_00688d50(self + 0x24);
+        if (r == 0) PostNewMessage6bbc90(self + 0x24);
     } else {
         *pOut = 0;
     }
@@ -149,7 +150,7 @@ long __stdcall FUN_006bba70(void* pThis, unsigned arg1, unsigned arg2, unsigned 
         (long)(((unsigned)(unsigned short)pt.y << 16) | (unsigned short)pt.x));
     SendMessageA(h, 0xb1, r, r);
     if (self[0xc] != 0) {
-        FUN_00688e50(self + 0x24);
+        PostFileListMessage((DropSource *)(self + 0x24));
         self[0xc] = 0;
         *pOut = 2;
         return 0;
@@ -159,7 +160,7 @@ long __stdcall FUN_006bba70(void* pThis, unsigned arg1, unsigned arg2, unsigned 
 }
 
 // @ 0x006bbb10
-int __cdecl FUN_006bbb10(HWND hwnd, IUnknownStub* p)
+int __cdecl UnregisterDropTarget(HWND hwnd, IUnknownStub* p)
 {
     RevokeDragDrop(hwnd);
     CoLockObjectExternal(p, 0, 1);

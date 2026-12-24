@@ -1,4 +1,2 @@
-00b51d50  150  FUN_00b51d50 tick/expire over embedded table at +0x1858; complete behavior (dt decrement + erase<=0); equiv=PASS 241/241
-00b51ee0  313  FUN_00b51ee0 intrusive-ptr release; complete behavior (refcount==1 gate, recursive +0x70 release, conditional map unlink via 0xb51e30/0xb4f8a0); equiv=WEAK 353 valid, 50.4% cov
 00b52230  430  FUN_00b52230 apply rigid-body transform to style object; complete behavior; equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)
 00b523e0  679  FUN_00b523e0 sync body position/rotation quaternion; complete behavior (0.001 epsilon compare + setPosition/setRotation + condition-gated AABB update); equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)

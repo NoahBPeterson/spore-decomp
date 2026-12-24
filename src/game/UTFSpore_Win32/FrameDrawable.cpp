@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13fa72c[];
+extern "C" void* kWinProcBaseVtbl[];
 extern "C" char g_14424bc[];
 extern "C" char g_14424d4[];
 extern "C" char DAT_01485720[];  // 0x01485720
@@ -27,7 +27,7 @@ struct Ctx96 : public EA::UTFWin::CustomDrawable {
     void a(float* p, float f);       // 0x96f1b0
     void b(float* p);                // 0x96f1f0
     int  q(EA::COM::InterfaceId iid); // 0x96f240
-    int  s(unsigned flags);          // 0x96f280
+    __declspec(noinline) int  s(unsigned flags);          // 0x96f280
 };
 // ---- items of slice s0096e3a0 end
 
@@ -37,11 +37,6 @@ namespace UTFWin {
 struct RenderContext_s0096_f3f0 {
     void End2D();                       // 0x0095bb20
 };  // namespace UTFWin
-}
-}
-namespace EA {
-namespace UTFWinControls {
-void  __fastcall FUN_0096f280(void* this_, int arg);                           // 0x0096f280
 }
 }
 namespace EA {
@@ -78,7 +73,6 @@ void Ctx96::b(float* p)
 }
 
 // @ 0x0096f240
-struct C_00951240 { int FUN_00951240(unsigned int); };
 extern "C" int __fastcall FUN_0096f240(char* self, int edx_unused, int a4)
 {
     int t1000;
@@ -90,7 +84,7 @@ extern "C" int __fastcall FUN_0096f240(char* self, int edx_unused, int a4)
     if (t1000 != (int)51205292) {
         if (t1000 != (int)(-289045630)) {
             *(int*)&(a4) = (int)(t1000);
-            t5 = (int)((C_00951240*)((int)(self)))->FUN_00951240((unsigned int)((int)(a4)));
+            t5 = (int)reinterpret_cast<EA::UTFWin::CustomDrawable*>(self)->EA::UTFWin::CustomDrawable::AsInterface(static_cast<EA::COM::InterfaceId>(a4));
             return (int)(t5);
         }
         if ((int)(self) != (int)0) {
@@ -153,7 +147,7 @@ int FrameDrawable::CreateRenderables(UTFWin::RenderContext_s0096_f3f0* ctx, void
     UTFWin::RenderContext_s0096_f3f0* pRC = ctx;
     void* p = ((RenderCtx*)pRC)->Begin2D(0);
     (*(void(__fastcall**)(void*, int))((char*)*(void**)p + 4))(p, -1);
-    FUN_0096f280(this, *(int*)pRect);
+    reinterpret_cast<Ctx96*>(this)->s(*(unsigned*)pRect);
     return 0;
 }
 }}  // namespace EA::UTFWinControls
@@ -163,7 +157,7 @@ namespace EA { namespace UTFWinControls {
 FrameDrawable::FrameDrawable()
 {
     const float one = *(const float*)DAT_01485720;
-    *(void* volatile*)((char*)this + 4) = (void*)g_13fa72c;
+    *(void* volatile*)((char*)this + 4) = (void*)kWinProcBaseVtbl;
     *(void**)((char*)this + 0) = (void*)g_14424d4;
     *(void* volatile*)((char*)this + 4) = (void*)g_14424bc;
     _ReadWriteBarrier();

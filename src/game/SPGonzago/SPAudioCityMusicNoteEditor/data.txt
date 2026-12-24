@@ -1,0 +1,1 @@
+013eb938 vtbl_cEditorResource

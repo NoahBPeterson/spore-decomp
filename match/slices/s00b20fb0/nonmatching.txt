@@ -1,1 +1,0 @@
-00b21da0 168 intrusive-list segment swap; MSVC keeps the anchor addresses in edx/esi and reorders the +4/+8/+0xc swap/store sequence (original reloads each field through [ecx+..]/[eax+..]), 165 vs 184 bytes

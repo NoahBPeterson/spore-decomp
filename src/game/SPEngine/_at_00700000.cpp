@@ -4,7 +4,7 @@
 // pointer vectors and a 0x7c-byte record vector.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char g_140c460[];
 extern "C" char g_140c464[];
 extern "C" char g_13ebcdc[];
@@ -17,6 +17,8 @@ extern "C" char g_13ebcdc[];
 #include <new>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/IO/StreamAdapter.h"
+extern "C" char vtbl_cEditorResource[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
@@ -29,13 +31,11 @@ extern "C" RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*) throw(...);  // 0x006df
 const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
-void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
 void  __cdecl DestroyVertexBufferEntry(void* p);                   // 0x00762a00
 extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-extern "C" void  __stdcall ReleaseAutoRefRange(void* a, void* b) throw(...);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
     struct Vec4 {
@@ -71,6 +71,13 @@ struct CellArray {
 };
 typedef void (__thiscall* ThiscallVoid)(void*);
 struct BoolVec {
+    void Init()
+    {
+        f14 = 0;
+        begin = buf;
+        end = begin;
+        cap = begin + 16;
+    }
     unsigned char* begin;   // +0x00
     unsigned char* end;     // +0x04
     unsigned char* cap;     // +0x08
@@ -80,6 +87,12 @@ struct BoolVec {
     unsigned char  buf[16]; // +0x18
 };
 struct Vec3p {
+    void Init()
+    {
+        begin = 0;
+        end = 0;
+        cap = 0;
+    }
     void* begin;   // +0x00
     void* end;     // +0x04
     void* cap;     // +0x08
@@ -89,53 +102,6 @@ public:
     virtual void f0();
     virtual void Release();       // vtable + 0x04
 };
-class RefObj {
-public:
-    virtual void OnZero(int n);   // vtable + 0x00
-    volatile int mCount;          // +0x04
-};
-class AutoRef {
-public:
-    RefObj* mp;
-    AutoRef() {}
-    AutoRef(RefObj* p) : mp(p) {}
-    ~AutoRef() {
-        if (mp != 0) {
-            int n = mp->mCount - 1;
-            mp->mCount = n;
-            if (n == 0) {
-                mp->mCount = 1;
-                mp->OnZero(1);
-            }
-        }
-    }
-};
-struct CellRec7c {
-    unsigned char m00[0x74];  // +0x00
-    IObject*      mpObj;      // +0x74
-    RefObj*       mpRef;      // +0x78
-    void Assign(const CellRec7c& o);
-};
-struct Elem8 { int a, b; };
-static void ErasePtrRange(BoolVec& v) {
-    int* first = (int*)v.begin;
-    int* last = (int*)v.end;
-    memcpy(first, last, (char*)v.end - (char*)last);
-    v.end = (unsigned char*)((int*)v.end - (last - first));
-}
-static void Erase8Range(Vec3p& v) {
-    Elem8* first = (Elem8*)v.begin;
-    Elem8* last = (Elem8*)v.end;
-    Elem8* dst = first;
-    Elem8* src = last;
-    Elem8* stop = (Elem8*)v.end;
-    while (src != stop) {
-        *dst = *src;
-        ++src;
-        ++dst;
-    }
-    v.end = (char*)((Elem8*)v.end - (last - (Elem8*)v.begin));
-}
 struct cCellList {
     void*          vt;        // 0x000
     volatile long  f004;      // 0x004
@@ -211,7 +177,7 @@ CellArrayT_s007003a0::CellArrayT_s007003a0(const SpCellRecord* src, unsigned n)
     vt = (void*)g_140c460;
     data = (SpCellRecord*)new (0x10, 0, "Graphics", 0, 0, 0, 0) CellPod_s007003a0[n];
     count = n;
-    FUN_011e073e(data, 0, n * 0xa0);
+    memset(data, 0, n * 0xa0);
     for (int i = 0; i < (int)n; i++)
         data[i].SpCellRecord::SpCellRecord(src[i]);
 }
@@ -222,12 +188,14 @@ void* CellArray::Destroy(unsigned flags)
 {
     vt = (void*)g_140c460;      // CellArray vtable
     operator delete[](data);
-    vt = (void*)g_13ef094;      // base vtable
+    vt = (void*)kRefCountBaseVtbl;      // base vtable
     if (flags & kDestroyFreeThis)
         operator delete[](this);
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x007004d0
 cCellList* cCellList::Construct()
 {
@@ -237,43 +205,17 @@ cCellList* cCellList::Construct()
     f00c = 0;
     f010 = 0;
     f014 = 0;
+    _ReadWriteBarrier();
     vt = (void*)g_140c464;
 
-    v018.f14 = 0;
-    v018.begin = v018.buf;
-    v018.end = v018.begin;
-    v018.cap = v018.begin + 16;
-
-    v040.f14 = 0;
-    v040.begin = v040.buf;
-    v040.end = v040.begin;
-    v040.cap = v040.begin + 16;
-
-    v068.f14 = 0;
-    v068.begin = v068.buf;
-    v068.end = v068.begin;
-    v068.cap = v068.begin + 16;
-
-    v090.f14 = 0;
-    v090.begin = v090.buf;
-    v090.end = v090.begin;
-    v090.cap = v090.begin + 16;
-
-    v0b8.f14 = 0;
-    v0b8.begin = v0b8.buf;
-    v0b8.end = v0b8.begin;
-    v0b8.cap = v0b8.begin + 16;
-
-    v0e0.begin = 0;
-    v0e0.end = 0;
-    v0e0.cap = 0;
-    v0f4.begin = 0;
-    v0f4.end = 0;
-    v0f4.cap = 0;
-    v108.begin = 0;
-    v108.end = 0;
-    v108.cap = 0;
-
+    v018.Init();
+    v040.Init();
+    v068.Init();
+    v090.Init();
+    v0b8.Init();
+    v0e0.Init();
+    v0f4.Init();
+    v108.Init();
     Vector3 mn;
     mn.x = FLT_MAX;
     mn.y = FLT_MAX;
@@ -284,7 +226,8 @@ cCellList* cCellList::Construct()
     mx.y = -FLT_MAX;
     mx.z = -FLT_MAX;
     mMax = mx;
-    f134 = 1.0f;
+    float& weight = f134;
+    weight = 1.0f;
     f138 = 0;
     f13c = 0;
     return this;
@@ -304,91 +247,140 @@ void Vec4b::PushBack(const int* v)
     }
 }
 
+void __cdecl FreeAligned_7006d0(void* memory);   // 0x00f47410
+struct CellPoint { float x, y, z; CellPoint() {} CellPoint(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct CellBounds {
+    CellPoint mMin;
+    CellPoint mMax;
+    void Set(const CellPoint& upper, const CellPoint& lower)
+    {
+        mMax = upper;
+        mMin = lower;
+    }
+};
+// A counted object that is not shared between threads.
+struct CountedCell {
+    virtual ~CountedCell();
+    int mnRefCount;   // +0x04
+    void Release()
+    {
+        const int count = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct CellPair { int mFirst, mSecond; };
+struct CellObjectRef { IObject* mpObject; ~CellObjectRef() { if (mpObject) mpObject->Release(); } };
+struct CountedCellRef { CountedCell* mpObject; ~CountedCellRef() { if (mpObject) mpObject->Release(); } };
+struct CellRecord {
+    unsigned char mData[0x74];
+    CellObjectRef mpObject;     // +0x74
+    CountedCellRef mpCounted;   // +0x78
+    CellRecord& operator=(const CellRecord& other);   // 0x00429370
+};
+// eastl::copy, and the destruction of a range (nothing is left of it for a plain type).
+inline int* Copy(int* first, int* last, int* result) { return (int*)memcpy(result, first, (char*)last - (char*)first) + (last - first); }
+inline void Destroy(int*, int*) {}
+template <typename T> inline T* Copy(T* first, T* last, T* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+template <typename T> inline void Destroy(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+template <typename T> struct CellVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    T* erase(T* first, T* last)
+    {
+        T* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+template <typename T> struct FixedCellVector : CellVector<T> { int mnUnused; T mBuffer[4]; };
+struct CellReference { void* mpObject; };
+struct CellReferenceVector : CellVector<CellReference> {
+    void DestroyRange(CellReference* first, CellReference* last);   // 0x0059c410
+    void clear() { erase(mpBegin, mpEnd); }
+    CellReference* erase(CellReference* first, CellReference* last)
+    {
+        CellReference* const position = (CellReference*)CopyRefPtr((RefPtr*)last, (RefPtr*)mpEnd, (RefPtr*)first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+struct CellListRef {
+    IObject* mpObject;
+    void reset()
+    {
+        if (mpObject) {
+            IObject* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct CellListView {
+    int mData[6];
+    FixedCellVector<int> mAllocations;     // +0x018
+    FixedCellVector<int> mIndexBuffers;    // +0x040
+    FixedCellVector<int> mVertexBuffers;   // +0x068
+    FixedCellVector<int> mTextures;        // +0x090
+    FixedCellVector<int> mValues;       // +0x0b8
+    CellVector<CellPair> mPairs;           // +0x0e0
+    CellReferenceVector mReferences;       // +0x0f4
+    CellVector<CellRecord> mCells;         // +0x108
+    CellBounds mBounds;                    // +0x11c
+    float mfScale;                         // +0x134
+    CellListRef mpFirst;                   // +0x138
+    CellListRef mpSecond;                  // +0x13c
+};
+
 // @ 0x007006d0
 void cCellList::Clear()
 {
-    int n = (int)((char*)v018.end - (char*)v018.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        f_47410((void*)*(int*)(v018.begin + i * 4), 0);
-    ErasePtrRange(v018);
-
-    n = (int)((char*)v068.end - (char*)v068.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        DestroyVertexBufferEntry((void*)*(int*)(v068.begin + i * 4));
-    ErasePtrRange(v068);
-
-    n = (int)((char*)v040.end - (char*)v040.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        DestroyIndexBufferEntry(*(int*)(v040.begin + i * 4));
-    ErasePtrRange(v040);
-
-    n = (int)((char*)v090.end - (char*)v090.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        FUN_00761130(*(int*)(v090.begin + i * 4));
-    ErasePtrRange(v090);
-
-    ErasePtrRange(v0b8);
-    Erase8Range(v0e0);
-
-    {
-        int* first = (int*)v0f4.begin;
-        int* last  = (int*)v0f4.end;
-        void* range = CopyRefPtr((RefPtr*)last, (RefPtr*)last, (RefPtr*)first);
-        ReleaseAutoRefRange(range, v0f4.end);
-        v0f4.end = (char*)((int*)v0f4.end - (last - first));
-    }
-
-    {
-        CellRec7c* first = (CellRec7c*)v108.begin;
-        CellRec7c* last  = (CellRec7c*)v108.end;
-        CellRec7c* stop  = last;
-        CellRec7c* src   = last;
-        while (src != stop) {
-            first->Assign(*src);
-            ++src;
-            ++first;
-        }
-        for (CellRec7c* p = (CellRec7c*)v108.begin; p < stop; ++p) {
-            {
-                AutoRef tmp(p->mpRef);
-                (void)tmp;
-            }
-            if (p->mpObj != 0)
-                p->mpObj->Release();
-        }
-        v108.end = (char*)(stop - (last - (CellRec7c*)v108.begin));
-    }
-
-    Vector3 mn;
-    mn.x = FLT_MAX;
-    mn.y = FLT_MAX;
-    mn.z = FLT_MAX;
-    Vector3 mx;
-    mx.x = -FLT_MAX;
-    mx.y = -FLT_MAX;
-    mx.z = -FLT_MAX;
-    mMax = mx;
-    mMin = mn;
-    f134 = 1.0f;
-
-    if (f138 != 0) {
-        IObject* q = f138;
-        f138 = 0;
-        q->Release();
-    }
-    if (f13c != 0) {
-        IObject* q = f13c;
-        f13c = 0;
-        q->Release();
-    }
-    _ReadWriteBarrier();
+    CellListView& self = *(CellListView*)this;
+    for (int i = 0, count = self.mAllocations.size(); i < count; ++i)
+        FreeAligned_7006d0((void*)self.mAllocations.mpBegin[i]);
+    self.mAllocations.clear();
+    for (int i = 0, count = self.mVertexBuffers.size(); i < count; ++i)
+        DestroyVertexBufferEntry((void*)self.mVertexBuffers.mpBegin[i]);
+    self.mVertexBuffers.clear();
+    for (int i = 0, count = self.mIndexBuffers.size(); i < count; ++i)
+        DestroyIndexBufferEntry(self.mIndexBuffers.mpBegin[i]);
+    self.mIndexBuffers.clear();
+    for (int i = 0, count = self.mTextures.size(); i < count; ++i)
+        FUN_00761130(self.mTextures.mpBegin[i]);
+    self.mTextures.clear();
+    self.mValues.clear();
+    self.mPairs.clear();
+    self.mReferences.clear();
+    self.mCells.clear();
+    self.mBounds.Set(CellPoint(-FLT_MAX, -FLT_MAX, -FLT_MAX), CellPoint(FLT_MAX, FLT_MAX, FLT_MAX));
+    self.mfScale = 1.0f;
+    self.mpFirst.reset();
+    self.mpSecond.reset();
 }
 
 // the destructor's view of cCellList: a base with the reference count (vtable 0x13eb938 restored on exit), five
 // fixed byte vectors and a pointer vector whose heap blocks are freed, two record vectors destroyed out of line
 // (0x41eb80, 0x41f270) and the two object references; the body clears the cells first
 struct cCellListBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     volatile long  f004;      // 0x004
     int            f008, f00c, f010, f014;
     ~cCellListBase() {}
@@ -440,13 +432,13 @@ void __thiscall PropStub::Get(int* a, int* b, int* c)
 }
 
 // @ 0x007043d0
-extern "C" char g_vtblA[], g_vtblB[], g_vtblC[];
+extern "C" char g_vtblA[], g_vtblB[], vtbl_cEditorResource[];
 void __fastcall PropDtor(void* self)
 {
     *(void**)self = g_vtblA;
     *(void**)((char*)self + 0x18) = g_vtblB;
     operator delete(*(void**)((char*)self + 0x28));
-    *(void**)self = g_vtblC;
+    *(void**)self = vtbl_cEditorResource;
 }
 
 // @ 0x00704400
@@ -460,8 +452,7 @@ struct ImageData {
 };
 struct Stream { void* mVtbl; };
 typedef char (__thiscall *StreamWriteFn)(void* self, void* data, unsigned count);
-char __cdecl ReadInt32(void* stream, void* dst, int count, int flag);     // 0x0093a780
-char __cdecl WriteUint32(void* stream, void* src, int count, int flag);   // 0x0093aa70
+namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int); } }
 char __cdecl ReadBlocks(void* stream, int n, int flag);                   // 0x0093a890
 char __cdecl ReadInto(void* stream, void* dst, int n);                    // 0x0093a6c0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
@@ -470,15 +461,15 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 bool __cdecl Image_Read(void* stream, ImageData* d)
 {
     unsigned v;
-    if (!ReadInt32(stream, &v, 1, 0) || v > 0)
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &v, 1, 0) || v > 0)
         return false;
-    if (!ReadInt32(stream, &d->mWidth, 1, 0)) return false;
-    if (!ReadInt32(stream, &d->mHeight, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mWidth, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mHeight, 1, 0)) return false;
     int flags;
-    if (!ReadInt32(stream, &flags, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &flags, 1, 0)) return false;
     d->mFlags = flags;
     int n;
-    if (!ReadInt32(stream, &n, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &n, 1, 0)) return false;
     if (!ReadBlocks(stream, n, 1)) return false;
     if (d->mData)
         operator delete(d->mData);
@@ -490,15 +481,15 @@ bool __cdecl Image_Read(void* stream, ImageData* d)
 bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
 {
     unsigned v = 0;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mWidth;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mHeight;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mFlags;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = count;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     return ((StreamWriteFn)(*(void**)((char*)((Stream*)stream)->mVtbl + 0x38)))(stream, d->mData, count);
 }
 
@@ -507,7 +498,7 @@ bool __cdecl Image_ReadV2(void* stream, ImageData* d)
 {
     if (!Image_Read(stream, d))
         return false;
-    return ReadInt32(stream, &d->mPitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mPitch, 1, 0);
 }
 
 // @ 0x00704620
@@ -517,7 +508,7 @@ bool __cdecl Image_WriteV1(void* stream, ImageData* d)
     if (!Image_Write(stream, d, n))
         return false;
     unsigned pitch = (unsigned)d->mPitch;
-    return WriteUint32(stream, &pitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &pitch, 1, 0);
 }
 
 // @ 0x00704670
@@ -527,7 +518,7 @@ bool __cdecl Image_WriteV2(void* stream, ImageData* d)
     if (!Image_Write(stream, d, n))
         return false;
     unsigned pitch = (unsigned)d->mPitch;
-    return WriteUint32(stream, &pitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &pitch, 1, 0);
 }
 
 // @ 0x007046c0
@@ -630,7 +621,7 @@ bool  sub_704400(void*, void*);
 int   sub_704620(void*, void*);
 int   sub_704670(void*, void*);
 int   sub_7046c0(void*, void*);
-void* sub_f473a0(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct Res4950 {
     virtual void r0();
     virtual void r1();   // +0x04  AddRef
@@ -666,7 +657,7 @@ bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int 
 }
 
 struct Base0 {
-    virtual void b0();
+    virtual void b0() = 0;
     virtual void b1();
     virtual void b2();
     volatile int mRef;              // +0x04
@@ -674,26 +665,26 @@ struct Base0 {
     Base0();
 };
 struct Base1 {
-    virtual void s0();
+    virtual void s0() = 0;
     virtual void s1();
     int f1c, f20, f24, f28;         // +0x1c
     Base1();
 };
 struct Base1n {                     // secondary base with an empty ctor
-    virtual void s0();
-    virtual void s1();
+    virtual void s0() = 0;
+    virtual void s1() = 0;
     int f1c, f20, f24, f28;
     Base1n();
 };
 struct Base1f {                     // secondary base that pre-initialises all four
-    virtual void s0();
+    virtual void s0() = 0;
     virtual void s1();
     int f1c, f20, f24, f28;
     Base1f();
 };
 struct DerA : Base0, Base1n {
-    virtual void b0();
-    virtual void s0();
+    virtual void b0() = 0;
+    virtual void s0() = 0;
     DerA();
 };
 struct DerB : Base0, Base1 {
@@ -729,13 +720,13 @@ struct DerG : Base0, Base1f {
     DerG();
 };
 struct RBase {
-    virtual void r0();
-    virtual void r1();
+    virtual void r0() = 0;
+    virtual void r1() = 0;
     volatile int mRef;              // +0x04
     RBase();
 };
 struct RDer : RBase {
-    virtual void r0();
+    virtual void r0() = 0;
     RDer();
 };
 Base0::Base0() { _InterlockedExchange((volatile long*)&mRef, 0); f08 = 0; f0c = 0; f10 = 0; f14 = 0; }
@@ -777,37 +768,37 @@ bool W4f60::CreateAsset(void** out, int type, int param_3)
     void* p = 0;
     switch (type + 0xfc1bde17) {
     case 0: {
-        DerB* q = (DerB*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        DerB* q = (DerB*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerB();
         p = q;
         break;
     }
     case 1: {
-        DerC* q = (DerC*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerC* q = (DerC*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerC();
         p = q;
         break;
     }
     case 2: {
-        DerD* q = (DerD*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerD* q = (DerD*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerD();
         p = q;
         break;
     }
     case 3: {
-        DerE* q = (DerE*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerE* q = (DerE*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerE();
         p = q;
         break;
     }
     case 4: {
-        DerF* q = (DerF*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        DerF* q = (DerF*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerF();
         p = q;
         break;
     }
     case 6: {
-        DerG* q = (DerG*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerG* q = (DerG*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerG();
         p = q;
         break;

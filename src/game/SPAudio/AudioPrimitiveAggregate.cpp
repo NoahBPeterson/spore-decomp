@@ -12,7 +12,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
-extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2;
+extern "C" char paVtbl0, paVtbl1, paVtbl2, vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
@@ -86,7 +87,7 @@ struct PAgg {
     void   SetModificationSource(float value, int mod); // 00a16be0
     void*  Destroy(u8 flags);                   // 00a16ca0
     bool   UpdatePrimitives();                  // 00a16da0
-    float  CalculateAggregate();
+    float  CalculateAggregate();    // PrimitiveAggregate_s00a3_5d20::CalculateAggregate, 0xa367a0
 };
 struct Agg {
     void*  vtbl;       // +0x00 (object+0x04)
@@ -103,7 +104,8 @@ struct Agg {
     bool   RemoveElement(IPrimitive* p);        // 00a16b80
     bool   PushBack(IPrimitive* p);             // 00a16e20
 };
-extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2;
+extern "C" char paVtbl0, paVtbl1, paVtbl2, vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" float g_aggDefault;     // 0x01552ba0
 struct PA_Prim { virtual void p0() {} virtual int p1() { return 0; } };
 struct PA_Agg  { virtual void a0() {} };
@@ -152,31 +154,29 @@ extern "C" char kEastlAllocFile[];       // 0x13ebb38 EASTL allocator.h path
 char c_013f2150[] = "EASTL";       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
-void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0
-void*  __cdecl    VecDoInsertValue(void* self, void* src, int nbytes);              // 0x11e0744
+namespace EA { namespace COM { class IUnknown32; } }
+struct CopyImpl {                                                                    // 0x6782c0
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);
+};
 namespace EA {
 namespace Audio {
 class PrimitiveAggregate_s00a3_5d20 { public:
     char pad0[0x10];
     void** mpBegin;                 // +0x10
     void** mpEnd;                   // +0x14
-    char pad1[0x3c];
+    char pad1[0x38];
+    bool mbDirty;                   // +0x50
     unsigned int mMode;             // +0x54
-    char pad2[0xa8];
+    int mModify;                    // +0x58
+    char pad2[4];
+    float mValue;                   // +0x60
+    char pad3[0x9c];
 
     float CalculateAggregate();     // 0xa367a0
     bool  ShouldUpdate(u32 b);      // 0xa36750
     void  SetParam(float value, int param_3); // 0xa36990
 };
-}
-}
-namespace EA {
-namespace Audio {
-static float ElemValue(void* base, int i)
-{
-    void* e = *(void**)((char*)base + i * 4);
-    return ((float(__thiscall*)(void*))VFN(e, 0x1c))(e);
-}
 }
 }
 struct S106 {
@@ -187,13 +187,13 @@ struct S106 {
 };
 // the destructor's view of S106: three bases (vtables restored to 0x13eb938, 0x13eb938 and 0x13ef094 at +0, +4, +8)
 // and the auto-ref vector at +0x10, destroyed by its out-of-line destructor (0x007c80c0)
-struct S106Base0 { virtual void Slot0(); ~S106Base0() {} };
-struct S106Base1 { virtual void Slot0(); ~S106Base1() {} };
-struct S106Base2 { virtual void Slot0(); ~S106Base2() {} };
-struct S106AutoRefVec { void* mBegin; void* mEnd; void* mCap; ~S106AutoRefVec(); };
+struct S106Base0 { virtual void Slot0() = 0; ~S106Base0() {} };
+struct S106Base1 { virtual void Slot0() = 0; ~S106Base1() {} };
+struct S106Base2 { virtual void Slot0() = 0; ~S106Base2() {} };
+struct AutoRefVec { void* mBegin; void* mEnd; void* mCap; ~AutoRefVec(); };
 struct S106Obj : S106Base0, S106Base1, S106Base2 {
     void* m0c;
-    S106AutoRefVec mVec;    // +0x10
+    AutoRefVec mVec;    // +0x10
     ~S106Obj();
 };
 // ---- items of slice s00a35d20 end
@@ -201,6 +201,12 @@ struct S106Obj : S106Base0, S106Base1, S106Base2 {
 // ---- items of slice s00a36d60 begin (PAggX ctor)
 extern "C" char  g_014426a0;      // 0x014426a0 PA_Agg base vtable
 extern "C" float g_01553084;      // 0x01553084 PAggX default value
+// every vector of intrusive pointers folds onto this erase (0x00e25bd0)
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogVec;
+static __forceinline void EraseRefs(void* vec, void* first, void* last)
+{
+    ((LogVec*)vec)->erase((LogVec::iterator)first, (LogVec::iterator)last);
+}
 struct IPrimVec_s00a36d60 {
     EA::AutoRefCount<EA::Trace::ILogReporter>* mpBegin;    // +0x00
     EA::AutoRefCount<EA::Trace::ILogReporter>* mpEnd;      // +0x04
@@ -242,6 +248,11 @@ struct AggSub_s00a36e80 {
 
     void  PushBack(IPrimitive* p);   // 0x00a36e80
 };
+
+__forceinline float PAgg::CalculateAggregate()
+{
+    return reinterpret_cast<EA::Audio::PrimitiveAggregate_s00a3_5d20*>(this)->CalculateAggregate();
+}
 
 // @ 0x00a16a40
 void PAgg::SetEnabled(bool b)
@@ -332,9 +343,9 @@ void* PAgg::Destroy(u8 flags)
     void* p = (void*)mpBegin;
     if (p != 0 && p != m20)
         operator delete[](p);
-    vtbl2 = &paBaseVtbl2;
-    vtbl1 = &paBaseVtbl1;
-    vtbl0 = &paBaseVtbl0;
+    vtbl2 = (void*)kRefCountBaseVtbl;
+    vtbl1 = vtbl_cEditorResource;
+    vtbl0 = vtbl_cEditorResource;
     if (flags & 1) {
         vtbl0 = g_freeList_6d900;
         g_freeList_6d900 = this;
@@ -353,7 +364,8 @@ PAggC::PAggC(int arg)
     mMethod = 0xd256aaba;
     mValue = kInf_a16d00.f;
     m68 = arg;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    PA_FixedVec& v = mVec;
+    v.erase(v.mpBegin, v.mpEnd);
 }
 
 // @ 0x00a16da0
@@ -399,38 +411,56 @@ bool Agg::PushBack(IPrimitive* p)
     mbDirty = true;
     return true;}
 
+namespace EA { namespace Audio {
+struct Valued {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual float GetValue();       // +0x1c
+};
+} }
+
 // @ 0x00a367a0
 namespace EA { namespace Audio {
-float PrimitiveAggregate_s00a3_5d20::CalculateAggregate()
+__declspec(noinline) float PrimitiveAggregate_s00a3_5d20::CalculateAggregate()
 {
-    int n = (int)(mpEnd - mpBegin);
-    if (n <= 0) return 0.0f;
-    if (n == 1) return ElemValue(mpBegin, 0);
-
-    float acc = 0.0f;
-    int i;
+    const int n = (int)(mpEnd - mpBegin);
+    if (n <= 0)
+        return 0;
+    if (n == 1)
+        return ((Valued**)mpBegin)[0]->GetValue();
+    float acc = 0;
     switch (mMode) {
-    case 0x467e1ea3:                             // minimum
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc > v) acc = v; }
+    case 0x3e7e124d: // maximum
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i) {
+            const float v = ((Valued**)mpBegin)[i]->GetValue();
+            if (v > acc)
+                acc = v;
+        }
         break;
-    case 0x3e7e124d:                             // maximum
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc < v) acc = v; }
+    case 0x3b83da79: // first
+        acc = ((Valued**)mpBegin)[0]->GetValue();
         break;
-    case 0xd256aaba:                             // product
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) acc *= ElemValue(mpBegin, i);
+    case 0x1d3454e5: // last
+        acc = ((Valued**)mpEnd)[-1]->GetValue();
         break;
-    case 0xf524f3a6:                             // average
-        for (i = 0; i < n; ++i) acc += ElemValue(mpBegin, i);
-        if (n > 1) acc = acc / (float)n;
+    case 0x467e1ea3: // minimum
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i) {
+            const float v = ((Valued**)mpBegin)[i]->GetValue();
+            if (v < acc)
+                acc = v;
+        }
         break;
-    case 0x1d3454e5:                             // last
-        acc = ElemValue(mpEnd - 1, 0);
+    case 0xf524f3a6: // average
+        for (int i = 0; i < n; ++i)
+            acc += ((Valued**)mpBegin)[i]->GetValue();
+        if (n > 1)
+            acc /= n;
         break;
-    case 0x3b83da79:                             // first
-        acc = ElemValue(mpBegin, 0);
+    case 0xd256aaba: // product
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i)
+            acc *= ((Valued**)mpBegin)[i]->GetValue();
         break;
     }
     return acc;
@@ -441,21 +471,20 @@ float PrimitiveAggregate_s00a3_5d20::CalculateAggregate()
 namespace EA { namespace Audio {
 void PrimitiveAggregate_s00a3_5d20::SetParam(float value, int param_3)
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 0x58) == param_3) return;
-    *(int*)(self + 0x58) = param_3;
-    void** end = *(void***)(self + 0x14);
-    void** begin = *(void***)(self + 0x10);
-    u8 flag = *(u8*)(self + 0x50);
+    if (mModify == param_3) return;
+    mModify = param_3;
+    void** end = mpEnd;
+    void** begin = mpBegin;
+    u8 flag = mbDirty;
     for (; begin != end; ++begin) {
         void* e = *begin;
         ((void(__thiscall*)(void*, float, int))VFN(e, 0x28))(e, value, param_3);
         if (((bool(__thiscall*)(void*, int))VFN(e, 0x20))(e, 0)) flag = 1;
     }
     if (flag) {
-        *(float*)(self + 0x60) = CalculateAggregate();
-        --*(int*)(self + 0x58);
-        *(u8*)(self + 0x50) = 1;
+        mValue = CalculateAggregate();
+        --mModify;
+        mbDirty = 1;
     }
 }
 }}  // namespace EA::Audio
@@ -494,7 +523,6 @@ struct ElementVector {
     int      mAllocator;    // +0x0c
     Element* mpPoolBegin;   // +0x10
 };
-extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
 {
     return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
@@ -549,7 +577,10 @@ bool S106::vecRemove(u32 key)
             _ReadWriteBarrier();
             u32* next = p + 1;
             u32* last = *(u32**)(self + 0x10);
-            if (next < last) copyImpl(next, last, p);
+            if (next < last) {
+                typedef EA::AutoRefCount<EA::COM::IUnknown32> Ref;
+                CopyImpl::do_copy((Ref*)next, (Ref*)last, (Ref*)p);
+            }
             --*(u32**)(self + 0x10);
             EA::Audio::IPrimitive* e = **(EA::Audio::IPrimitive***)(self + 0x10);
             if (e) e->Release();
@@ -570,11 +601,11 @@ struct __declspec(novtable) AggIface_00a36d60 {
     virtual ~AggIface_00a36d60();
 };
 struct AggPrimitive_00a36d60 {
-    virtual void b0();
+    virtual void b0() = 0;
     virtual ~AggPrimitive_00a36d60();
 };
 struct AggRefCount_00a36d60 {
-    virtual void c0();
+    virtual void c0() = 0;
     virtual ~AggRefCount_00a36d60();
     int mnRefCount;   // +0x0c
     AggRefCount_00a36d60() : mnRefCount(0) {}
@@ -589,7 +620,7 @@ struct AggVector_00a36d60 {              // +0x10, 0x40 bytes
     char  mBuffer[0x28];           // +0x18
     AggVector_00a36d60() { char* buffer = mBuffer; mpBuffer = buffer; mpEnd = buffer; mpBegin = buffer; mpCapacity = buffer + 0x28; }
     ~AggVector_00a36d60();
-    void erase(char* first, char* last);   // 0x00e25bd0
+    void erase(char* first, char* last) { EraseRefs(this, first, last); }
     void clear() { erase(mpBegin, mpEnd); }
 };
 struct Aggregate_00a36d60 : AggIface_00a36d60, AggPrimitive_00a36d60, AggRefCount_00a36d60 {
@@ -602,9 +633,9 @@ struct Aggregate_00a36d60 : AggIface_00a36d60, AggPrimitive_00a36d60, AggRefCoun
     bool  mb64;          // +0x64
     int   m68;           // +0x68
     Aggregate_00a36d60(int arg);
-    virtual void a0();
-    virtual void b0();
-    virtual void c0();
+    virtual void a0() = 0;
+    virtual void b0() = 0;
+    virtual void c0() = 0;
 };
 
 // @ 0x00a36d60
@@ -623,7 +654,7 @@ struct IPrimVec_s00a3_6d60 {
     void* m14;       // +0x14
     u8    mBuf[0x28];// +0x18
     void  push_back(const void* v);          // 0x00a36ce0
-    void  erase(void* first, void* last);    // 0x00e25bd0
+    void  erase(void* first, void* last) { EraseRefs(this, first, last); }
 };
 
 struct IPrimitive_s00a3_6d60 {

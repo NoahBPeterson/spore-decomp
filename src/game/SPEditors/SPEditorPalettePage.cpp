@@ -31,7 +31,7 @@ extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) t
 using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char* g_pEditor;  // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV(n) virtual void pv##n();
 namespace EA {
@@ -305,10 +305,10 @@ void C_005c7f10::Run()
         operator delete[](b);
 }
 
-extern "C" unsigned char g_013f1ab0[];  // 0x013f1ab0
+extern "C" char vtbl_cILayer[];
 extern "C" unsigned char g_013f828c[];  // 0x013f828c
 extern "C" unsigned char g_013f829c[];  // 0x013f829c
-extern "C" unsigned char g_01485720[];  // 0x01485720 (1.0f)
+extern float const kOne;
 
 // @ 0x005c7f50
 extern "C" int __fastcall FUN_005c7f50(char* self, int edx_unused)
@@ -322,14 +322,14 @@ extern "C" int __fastcall FUN_005c7f50(char* self, int edx_unused)
     int& t1003_r = t1003;
     t1004 = (int)((int)0);
     *(int*)((char*)(t1003_r) + 4) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013f1ab0);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)(unsigned char*)vtbl_cILayer);
     *(float*)((char*)(t1003_r) + 20) = (float)(t1001);
     *(float*)((char*)(t1003_r) + 24) = (float)(t1001);
     *(float*)((char*)(t1003_r) + 28) = (float)(t1001);
     *(float*)((char*)(t1003_r) + 32) = (float)(t1001);
     *(float*)((char*)(t1003_r) + 36) = (float)(t1001);
     *(float*)((char*)(t1003_r) + 40) = (float)(t1001);
-    t1005 = (float)((float)(*(float*)g_01485720));
+    t1005 = (float)((float)(*(float*)(unsigned char*)&kOne));
     *(int*)((char*)(t1003_r)) = (int)((int)g_013f829c);
     *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013f828c);
     *(int*)((char*)(t1003_r) + 12) = (int)((int)(-671062521));
@@ -383,7 +383,7 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
   GetPropertyAsKeyArray(propList.mpObject, 0xeeead734, &keyCount, &keyData);
   SP::GetPropertyAsInt32Array(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
   SP::GetPropertyAsInt32Array(propList.mpObject, 0x22c47931, &colCount, &colData);
-  if (*(int*)(*(char**)(g_pEditor + 0x3c) + 0x118) != 0)
+  if (*(int*)(*(char**)(*(char**)&SP::sAppProperties + 0x3c) + 0x118) != 0)
     TryGetUIntProperty((IPropertyMap*)propList.mpObject, 0x5383435, (unsigned int*)&propInt);
 
   if (keyCount != rowCount) {
@@ -474,7 +474,7 @@ struct IKeySource_s005c {
 };
 IKeySource_s005c* GetKeySource_s005c();   // 0x008de1a0
 extern "C" char g_13eb898[];   // 0x013eb898 vtable of the key filter
-extern "C" char g_13eb394[];   // 0x013eb394 vtable of the filter's base
+extern "C" void* g_13eb394[];
 // @ 0x005c8ad0
 bool SP::cSPPalettePage_s005c_7500::Init(const EA::ResourceMan::Key_s005c_7500& key, uint32_t groupID,
                                          uint32_t overrideGroupID, uint32_t flags, int field10)
@@ -498,7 +498,7 @@ bool SP::cSPPalettePage_s005c_7500::Init(const EA::ResourceMan::Key_s005c_7500& 
       ProcessPagePart(key, *it, flags);
       ++it;
     }
-    filter.vptr = g_13eb394;
+    filter.vptr = (char*)g_13eb394;
     return true;
   }
   return false;

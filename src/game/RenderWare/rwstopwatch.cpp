@@ -3,6 +3,7 @@
 #include <string.h>
 #include <intrin.h>
 #include <stddef.h>
+extern float const kOne;
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -23,7 +24,7 @@ extern "C" __declspec(dllimport) int   __stdcall SetThreadPriority(void* h, int 
 extern "C" __declspec(dllimport) u32   __stdcall SleepEx(u32 ms, int alertable);
 
 // ---- image globals ---------------------------------------------------------
-extern float g_one;             // 0x01485720  1.0f
+
 extern char  g_stopwatchVtbl[]; // 0x014f6570
 extern u64   g_swFreq;          // 0x015d0358  measured QueryPerformanceFrequency
 extern u64   g_cpuFreq;         // 0x015d0360  measured CPU (TSC) frequency
@@ -132,7 +133,7 @@ void Stopwatch_s011e76b0::SetUnits(int units)
     case 4: mCoeff = g_f48; break;
     case 5: mCoeff = g_f34; break;
     case 6: mCoeff = g_f5c; break;
-    case 0: case 1: case 1000: mCoeff = g_one; break;
+    case 0: case 1: case 1000: mCoeff = kOne; break;
     }
 }
 
@@ -235,3 +236,30 @@ void Stopwatch_s011e76b0::Stop()
     }
 }
 
+// Globals this file owns
+float g_f18;   // 0x016f4b18
+float g_f1c;   // 0x016f4b1c
+float g_f20;   // 0x016f4b20
+float g_f24;   // 0x016f4b24
+float g_f28;   // 0x016f4b28
+float g_f2c;   // 0x016f4b2c
+float g_f30;   // 0x016f4b30
+float g_f34;   // 0x016f4b34
+float g_f38;   // 0x016f4b38
+float g_f3c;   // 0x016f4b3c
+float g_f40;   // 0x016f4b40
+float g_f44;   // 0x016f4b44
+float g_f48;   // 0x016f4b48
+float g_f4c;   // 0x016f4b4c
+float g_f54;   // 0x016f4b54
+float g_f58;   // 0x016f4b58
+float g_f5c;   // 0x016f4b5c
+float g_f60;   // 0x016f4b60
+float g_f64;   // 0x016f4b64
+u64 g_overhead;   // 0x016f4b68
+u64 g_cycleOverhead;   // 0x016f4b70
+
+// Globals this file owns
+u64 g_swFreq = 1;     // 0x015d0358
+u64 g_cpuFreq = 1;    // 0x015d0360
+u32 g_cpuRatio = 1;   // 0x015d0368

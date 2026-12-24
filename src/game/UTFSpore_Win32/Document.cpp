@@ -30,13 +30,15 @@ namespace XHTML {
 namespace Style {
 struct CSSParser {  // defined in UTFSpore_Win32/CSSParser.cpp
     void* InitRange(EA::Allocator::cStackAllocator*, wchar_t*, wchar_t*);  // 0x008f3900
+    bool Parse(class Stylesheet*);                                          // 0x008f9220
 }; } } }
 void operator delete[](void*);  // 0x00f47380
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
 namespace EA { namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+ public:
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct RCObj;
@@ -58,17 +60,87 @@ extern "C" __declspec(dllimport) int __cdecl wcscmp(const wchar_t* a, const wcha
 extern char vtbl_ElemSysGui[];          // 0x01436da8
 extern "C" char g_vtbl_element[];       // 0x01436f60
 extern "C" char g_vtbl_node[];          // 0x01436fd0
-extern "C" char g_defs_b[];             // 0x0154c618
-extern "C" char g_defs_c[];             // 0x0154c6e8
-extern const wchar_t* gTagSysGui;       // 0x0154c5f8
-extern const wchar_t* gTagObject;       // 0x0154c5f4
-extern const wchar_t* gTagForm;         // 0x0154c5f0
-extern const wchar_t* gTagInput;        // 0x0154c5ec
-extern const wchar_t* gTagButton;       // 0x0154c5e8
-extern const wchar_t* gTagSelect;       // 0x0154c5e4
-extern const wchar_t* gTagTextArea;     // 0x0154c5e0
-extern "C" const wchar_t* g_pAttrName;  // 0x0154c6f8
-extern "C" const wchar_t* g_pAttrValue; // 0x0154c700
+extern const wchar_t* gTagImg = L"img";   // 0x0154c5f8
+extern const wchar_t* gTagObject = L"object";   // 0x0154c5f4
+extern const wchar_t* gTagForm = L"form";   // 0x0154c5f0
+extern const wchar_t* gTagInput = L"input";   // 0x0154c5ec
+extern const wchar_t* gTagButton = L"button";   // 0x0154c5e8
+extern const wchar_t* gTagSelect = L"select";   // 0x0154c5e4
+extern const wchar_t* gTagTextArea = L"textarea";   // 0x0154c5e0
+extern "C" const wchar_t* g_pAttrName = L"name";   // 0x0154c6f8
+extern "C" const wchar_t* g_pAttrValue = L"value";   // 0x0154c700
+namespace EA { namespace XHTML { namespace Style { struct SymbolEntry { const wchar_t* mpName; int mnId; }; } } }
+EA::XHTML::Style::SymbolEntry gAttributeNameIds[41] = {   // 0x0154c490
+    { L"action", 9 },
+    { L"align", 39 },
+    { L"alink", 38 },
+    { L"alt", 18 },
+    { L"background", 33 },
+    { L"bgcolor", 34 },
+    { L"border", 29 },
+    { L"cellpadding", 31 },
+    { L"cellspacing", 30 },
+    { L"checked", 13 },
+    { L"class", 2 },
+    { L"color", 40 },
+    { L"cols", 24 },
+    { L"colspan", 27 },
+    { L"disabled", 14 },
+    { L"face", 41 },
+    { L"for", 25 },
+    { L"height", 8 },
+    { L"href", 4 },
+    { L"id", 3 },
+    { L"label", 22 },
+    { L"link", 36 },
+    { L"maxlength", 17 },
+    { L"method", 10 },
+    { L"multiple", 21 },
+    { L"name", 12 },
+    { L"readonly", 15 },
+    { L"rel", 5 },
+    { L"rows", 23 },
+    { L"rowspan", 28 },
+    { L"selected", 26 },
+    { L"size", 16 },
+    { L"src", 6 },
+    { L"style", 1 },
+    { L"tabindex", 19 },
+    { L"text", 35 },
+    { L"type", 11 },
+    { L"valign", 32 },
+    { L"value", 20 },
+    { L"vlink", 37 },
+    { L"width", 7 },
+};
+EA::XHTML::Style::SymbolEntry gElementNameIds[26] = {   // 0x0154c618
+    { L"anchor", 12 },
+    { L"area", 20 },
+    { L"base", 6 },
+    { L"body", 2 },
+    { L"br", 13 },
+    { L"button", 27 },
+    { L"div", 14 },
+    { L"font", 15 },
+    { L"form", 21 },
+    { L"head", 3 },
+    { L"image", 9 },
+    { L"imap", 19 },
+    { L"input", 23 },
+    { L"label", 22 },
+    { L"link", 8 },
+    { L"meta", 5 },
+    { L"object", 10 },
+    { L"option", 25 },
+    { L"param", 11 },
+    { L"select", 24 },
+    { L"style", 7 },
+    { L"table", 16 },
+    { L"table-data", 18 },
+    { L"table-row", 17 },
+    { L"textarea", 26 },
+    { L"title", 4 },
+};
 static const char STR_ssfactory_1436e4c[] = "XHTML/Page/Style/Stylesheet";   // 0x01436e4c
 extern "C" const wchar_t STR_href_13f36b0[] = L"href";        // 0x013f36b0
 extern "C" const wchar_t STR_rel_13f36a8[] = L"rel";         // 0x013f36a8
@@ -77,12 +149,11 @@ extern "C" const wchar_t STR_textcss_1436e68[] = L"text/css";     // 0x01436e68
 extern "C" const wchar_t STR_stylesheet_1436e34[] = L"stylesheet";  // 0x01436e34
 extern "C" const wchar_t STR_src_1436bf8[] = L"src";         // 0x01436bf8
 extern "C" const wchar_t STR_head_1436e7c[] = L"head";        // 0x01436e7c
-extern "C" wchar_t        gEmptyString16_1667bac[];  // 0x01667bac
+extern wchar_t gEmptyString16[];
 
 void __cdecl operator_delete(void* p);
 extern "C" void* operator_new(int);
 extern "C" void* memcpy(void*, const void*, unsigned int);
-void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);                      // 0x011e0744
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
@@ -121,8 +192,16 @@ static void FreeWCStr(char* begin, char* capacity)
         operator delete[](begin);
 }
 
-extern "C" char kEastlAllocFile[];   // EASTL allocator.h source path  // 0x013ebb38
+extern "C" char const kEastlAllocFile[];
 extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
+
+// A counted reference that is taken from a pointer already known to be set
+struct SheetRef {
+    Stylesheet* mpObject;
+    __forceinline SheetRef(Stylesheet* object) { mpObject = object; if (object) object->AddRef(); }
+    SheetRef(const SheetRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SheetRef() { if (mpObject) mpObject->Release(); }
+};
 
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
 struct StylesheetVector {
@@ -131,7 +210,7 @@ struct StylesheetVector {
     Stylesheet** mpCapacity;    // 0x08
     uint32_t     mAllocator;    // 0x0c
     Stylesheet** mpPoolBegin;   // 0x10
-    void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
+    __declspec(noinline) void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
     void DoInsertValue(Stylesheet** pos, Stylesheet** value);   // 0x008e3230
 };
 
@@ -141,7 +220,7 @@ struct StackAllocHelper : public StackAllocator {
 inline void* RawAlloc(StackAllocator* a, unsigned n)
 {
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)n < 0) {
-        if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n))
+        if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;
@@ -212,7 +291,7 @@ struct AttrSrc {
 struct Base24 {
     virtual void bv();
     uint32_t mFields[5];
-    Base24(void*, int);
+    Base24(void* document, int type);   // 0x008e52b0
 };
 
 struct Der43 : Base24 {
@@ -229,20 +308,42 @@ struct Der4f : Base24 {
 
 struct DNodeA { __declspec(noinline) DNodeA(void*, void*, void*); }; // 0x008e55d0
 
-struct B29 {
-    virtual void v();
-    uint32_t mFields[16];
-    B29(void*, void*);
+struct Node_008e4940 {
+    virtual void Slot0();
+    char mData[0x14];
+    Node_008e4940(void* document, int type);   // 0x008e52b0
+};
+struct Link_008e4940 {
+    Link_008e4940* mpNext;
+    Link_008e4940* mpPrev;
+    Link_008e4940()
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+};
+struct PlainElement_008e2c10 : Node_008e4940 {
+    Link_008e4940 mChildren;   // +0x18
+    Link_008e4940 mAttributes;   // +0x20
+    const uint16_t* mpTagName;   // +0x28
+    int mnAttributeId;   // +0x2c
+    int mnState;   // +0x30
+    const uint16_t* mpName;   // +0x34
+    void* mpIdValue;   // +0x38
+    void* mpNameValue;   // +0x3c
+    void* mpLink;   // +0x40
+    virtual void Slot0() {}
+    PlainElement_008e2c10(void* document, const wchar_t* name);   // 0x008e4940
+};
+struct ControlElement_008e2c10 : PlainElement_008e2c10 {
+    void* m44;
+    unsigned int mRest[2];
+    __declspec(noinline) ControlElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2960
 };
 
-struct D29a : B29 {
+struct FormElement_008e2c10 : PlainElement_008e2c10 {
     void* m44;
-    __declspec(noinline) D29a(void* a, void* b);
-};
-
-struct D29b : B29 {
-    void* m44;
-    __declspec(noinline) D29b(void* a, void* b);
+    __declspec(noinline) FormElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2990
 };
 
 struct C2b0 {
@@ -252,12 +353,14 @@ struct C2b0 {
 };
 
 struct B2b6 {
-    virtual void v();
+    virtual void v() = 0;
     B2b6(void*, int, void*);
 };
 
-struct D2b6 : B2b6 {
-    __declspec(noinline) D2b6(void* a, void* b);
+struct ObjectElement_008e2c10 : B2b6 {
+    unsigned int mData[16];
+    virtual void v() {}
+    __declspec(noinline) ObjectElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2b60
 };
 
 struct Link {
@@ -273,6 +376,14 @@ struct IntList {
     void* link1;
 };
 
+struct Attr;
+struct Node;
+struct Element {  // defined in UTFSpore_Win32/Element.cpp
+    void HandleEvent(void*, int);                                          // 0x008e4310
+    void* AppendAttr(Attr*);                                               // 0x008e4380
+    Element* FindChildNodeByName(unsigned short const*, Node*);            // 0x008e4480
+    unsigned short* GetAttrValue(unsigned short const*);                   // 0x008e45b0
+};
 namespace EA { namespace XHTML { namespace DOM {
 struct Node {
     void*    vftable;    // 0x00
@@ -340,14 +451,17 @@ struct Element : Node {
     };
     Link* mpLink;                       // 0x40
 
-    __declspec(noinline) void HandleEvent(void* ev, int phase); // 0x008e4310
+    void     HandleEvent(void* ev, int phase) { ((::Element*)this)->HandleEvent(ev, phase); }
     void     AppendChild(Element* child);                       // 0x008e4350
-    void*    AppendAttr(void* attr);                            // 0x008e4380
+    void*    AppendAttr(void* attr) { return ((::Element*)this)->AppendAttr((::Attr*)attr); }
     void*    ScalarDeletingDtor(uint8_t flags);                 // 0x008e4450
-    Element* FindChildNodeByName(const wchar_t* name, int flags); // 0x008e4480
+    Element* FindChildNodeByName(const wchar_t* name, int flags)
+    { return (Element*)((::Element*)this)->FindChildNodeByName((const unsigned short*)name, (::Node*)flags); }
     Attr*    GetAttr(const uint16_t* name);                     // 0x008e4530
-    __declspec(noinline) wchar_t* GetAttrValue(const wchar_t* name); // 0x008e45b0
-    const wchar_t* GetAttrValueById(int id);                    // 0x008e45b0
+    wchar_t* GetAttrValue(const wchar_t* name)
+    { return (wchar_t*)((::Element*)this)->GetAttrValue((const unsigned short*)name); }
+    const wchar_t* GetAttrValueById(int id)
+    { return (const wchar_t*)((::Element*)this)->GetAttrValue((const unsigned short*)id); }
     void     GetText(void* str);                                // vtable slot 2
     void     ReleaseChildren();                                 // 0x008e48a0
     void     ReleaseChildren2();                                // 0x008e48f0
@@ -355,9 +469,9 @@ struct Element : Node {
 };
 }}} // namespace EA::XHTML::DOM
 
-using EA::XHTML::DOM::Attr;
-using EA::XHTML::DOM::Element;
-using EA::XHTML::DOM::Node;
+typedef EA::XHTML::DOM::Attr DomAttr;
+typedef EA::XHTML::DOM::Element DomElement;
+typedef EA::XHTML::DOM::Node DomNode;
 using EA::XHTML::DOM::NodeVtable;
 
 struct ElemSysGui {
@@ -404,10 +518,10 @@ struct CounterMap {
 };
 }}} // namespace EA::XHTML::Style
 
-struct Form : Element {
-    Element* mpActiveSubmit; // 0x44
+struct Form : DomElement {
+    DomElement* mpActiveSubmit; // 0x44
     void Reset();                                                            // 0x008e5130
-    void ExcludeGroups(Element* elem, const wchar_t* group, const wchar_t* value); // 0x008e4c00
+    void ExcludeGroups(::Element* elem, const unsigned short* group, const unsigned short* value); // 0x008e4c00
     void HandleEvent(void* ev, int arg);                                     // 0x008e5210
 };
 
@@ -417,7 +531,7 @@ struct DocumentExt : public Document {
     Der4f*   CreateDer4f(const wchar_t* s, int len, bool convert);
     void*    CreateNodeA(const wchar_t* s, int len, bool convert);
     void*    CreateElement(const wchar_t* name, const AttrSrc* attrs, unsigned nAttrs, bool convert);
-    void     SetChild(Element* v);
+    void     SetChild(DomElement* v);
     void*    FindBody();
     void     CallA();
     void     SetAt(unsigned idx, EA::COM::IUnknown32* o);
@@ -439,11 +553,9 @@ Der43::Der43(void* a, void* b, void* c)
     m1c = c;
 }
 
-extern const void* gListStyleDefs[];      // 0x154c490 static definition table (begin)
-extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 struct M10 { void Remove(void*); };
 struct Base46 {
-    virtual void v();
+    virtual void v() = 0;
     virtual ~Base46();
 };
 struct Node46 : Base46 {
@@ -486,7 +598,7 @@ int DocX::LookupStyle()
     key.value = 0;
     key.name = *(int*)((char*)this + 0x18);
     struct Range { char* first; char* last; } r;
-    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefs, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefsEnd, (wchar_t const* const const*)&key);
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, gAttributeNameIds, gAttributeNameIds + 41, (wchar_t const* const const*)&key);
     const int* p = (r.first + 8 == r.last) ? (const int*)(r.first + 4) : &key.value;
     return *p;
 }
@@ -509,7 +621,7 @@ void* __cdecl AllocBlock(unsigned size, StackAllocator* a)
 // @ 0x008e2580
 static __declspec(noinline) bool EqAttr(void* elem, int id, const wchar_t* s)
 {
-    const wchar_t* v = ((Element*)elem)->GetAttrValueById(id);
+    const wchar_t* v = ((DomElement*)elem)->GetAttrValueById(id);
     if (v == s)
         return true;
     if (v != 0 && s != 0)
@@ -529,7 +641,7 @@ wchar_t* DocumentExt::AppendWStr(const wchar_t* s, int len)
         len = (int)wcslen(s);
     unsigned nbytes = (unsigned)len * 2;
     char* p = (char*)RawAlloc(&mAllocator, (nbytes + 9) & ~7u);
-    CopyMemoryImpl(p, s, nbytes);
+    memcpy(p, s, (size_t)nbytes);
     ((uint16_t*)p)[len] = 0;
     return (wchar_t*)p;
 }
@@ -537,21 +649,15 @@ wchar_t* DocumentExt::AppendWStr(const wchar_t* s, int len)
 // @ 0x008e2650
 Der43* DocumentExt::CreateDer43(const wchar_t* a, const wchar_t* b, bool convert)
 {
-    void* y;
-    void* x;
     if (convert) {
-        x = AppendWStr(a, -1);
-        y = AppendWStr(b, -1);
-    } else {
-        x = (void*)a;
-        y = (void*)b;
+        a = AppendWStr(a, -1);
+        b = AppendWStr(b, -1);
     }
-    if (!x || !y)
-        return 0;
-    Der43* p = (Der43*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der43((void*)this, x, y);
+    if (b && a) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der43((void*)this, (void*)a, (void*)b);
+    }
+    return 0;
 }
 
 // @ 0x008e26e0
@@ -559,15 +665,13 @@ void* DocumentExt::CreateNodeA(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    DNodeA* p = (DNodeA*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) DNodeA((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) DNodeA((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2770
@@ -575,19 +679,17 @@ Der4f* DocumentExt::CreateDer4f(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    Der4f* p = (Der4f*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der4f((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der4f((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2800
-void DocumentExt::SetChild(Element* v)
+void DocumentExt::SetChild(DomElement* v)
 {
     mbDocumentChanged = true;
     mpDocumentElement = v;
@@ -596,7 +698,7 @@ void DocumentExt::SetChild(Element* v)
 // @ 0x008e2810
 void* DocumentExt::FindBody()
 {
-    Element* root = mpDocumentElement;
+    DomElement* root = mpDocumentElement;
     if (root) {
         if (wcscmp((const wchar_t*)root->mpName, L"html") == 0)
             return root->FindChildNodeByName(L"body", 0);
@@ -647,15 +749,15 @@ void DocumentExt::RemoveAllChildren()
 }
 
 // @ 0x008e2960
-D29a::D29a(void* a, void* b)
-    : B29(a, b)
+ControlElement_008e2c10::ControlElement_008e2c10(void* document, const wchar_t* name)
+    : PlainElement_008e2c10(document, name)
 {
     m44 = 0;
 }
 
 // @ 0x008e2990
-D29b::D29b(void* a, void* b)
-    : B29(a, b)
+FormElement_008e2c10::FormElement_008e2c10(void* document, const wchar_t* name)
+    : PlainElement_008e2c10(document, name)
 {
     m44 = 0;
 }
@@ -748,18 +850,18 @@ void FixedPtrVec::Free()
 }
 
 // @ 0x008e2b60
-D2b6::D2b6(void* a, void* b)
-    : B2b6(a, 10, b)
+ObjectElement_008e2c10::ObjectElement_008e2c10(void* document, const wchar_t* name)
+    : B2b6(document, 10, (void*)name)
 {
 }
 
 // @ 0x008e2b90
-extern "C" unsigned char g_013eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" unsigned char g_01436ddc[];
 // The file's ResetStackAllocator/DestroyIntrusiveList are __cdecl; retail calls 0x00928dc0 and
 // 0x00620230 with thiscall, so keep two minimal thiscall stand-ins (named for their addresses).
-struct C_00620230_s008e2b90 { void FUN_00620230(); };  // 0x00620230
-struct C_00928dc0_s008e2b90 { int  FUN_00928dc0(); };  // 0x00928dc0
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }                     // 0x00620230
+namespace EA { namespace Allocator { void __fastcall Reset(class LinearAllocator*); } }              // 0x00928dc0
 
 extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
 {
@@ -788,18 +890,18 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     }
     t1014 = (int)(t1003 + (int)8);
     t1015 = (int)(t1014);
-    ((C_00928dc0_s008e2b90*)(t1015))->FUN_00928dc0();
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(t1015));
     t1019 = (int)(t1003 + (int)264);
     ((FixedPtrVec*)(t1019))->Free();
     t1023 = (int)(t1005);
-    ((C_00620230_s008e2b90*)(t1023))->FUN_00620230();
+    ((eastl::StoredList_00a66170*)(t1023))->~StoredList_00a66170();
     t1027 = (int)(t1003 + (int)168);
     ((FixedPtrVec*)(t1027))->Free();
     t1031 = (int)(t1003 + (int)80);
     ((FixedPtrVec*)(t1031))->Free();
     t1035 = (int)(t1014);
-    ((C_00928dc0_s008e2b90*)(t1035))->FUN_00928dc0();
-    *(int*)((char*)(t1003)) = (int)((int)g_013eb938);
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(t1035));
+    *(int*)((char*)(t1003)) = (int)((int)(unsigned char*)vtbl_cEditorResource);
     return;
 }
 
@@ -813,22 +915,6 @@ struct SysGui_008e2c10 : SysGuiBase_008e2c10 {
     SysGui_008e2c10(void* document, const wchar_t* name) : SysGuiBase_008e2c10(document, 9, name) {}
 };
 inline void* operator new(size_t size, StackAllocator& allocator) throw() { return RawAlloc(&allocator, size); }
-struct ObjectElement_008e2c10 {
-    unsigned int mData[17];
-    ObjectElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2b60
-};
-struct FormElement_008e2c10 {
-    unsigned int mData[18];
-    FormElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2990
-};
-struct ControlElement_008e2c10 {
-    unsigned int mData[20];
-    ControlElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2960
-};
-struct PlainElement_008e2c10 {
-    unsigned int mData[17];
-    PlainElement_008e2c10(void* document, const wchar_t* name);   // 0x008e4940
-};
 struct ElementPool_008e2c10 {
     StackAllocator mAllocator;
 };
@@ -841,17 +927,17 @@ void* DocumentExt::CreateElement(const wchar_t* name, const AttrSrc* attrs, unsi
         name = AppendWStr(name, -1);
     if (!name)
         return 0;
-    Element* element;
-    if (IsTag_008e2c10(name, gTagSysGui))
-        element = (Element*)new (mAllocator) SysGui_008e2c10(this, name);
+    DomElement* element;
+    if (IsTag_008e2c10(name, gTagImg))
+        element = (DomElement*)new (mAllocator) SysGui_008e2c10(this, name);
     else if (IsTag_008e2c10(name, gTagObject))
-        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) ObjectElement_008e2c10(this, name);
+        element = (DomElement*)new ((ElementPool_008e2c10&)mAllocator) ObjectElement_008e2c10(this, name);
     else if (IsTag_008e2c10(name, gTagForm))
-        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) FormElement_008e2c10(this, name);
+        element = (DomElement*)new ((ElementPool_008e2c10&)mAllocator) FormElement_008e2c10(this, name);
     else if (IsTag_008e2c10(name, gTagInput) || IsTag_008e2c10(name, gTagButton) || IsTag_008e2c10(name, gTagSelect) || IsTag_008e2c10(name, gTagTextArea))
-        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) ControlElement_008e2c10(this, name);
+        element = (DomElement*)new ((ElementPool_008e2c10&)mAllocator) ControlElement_008e2c10(this, name);
     else
-        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) PlainElement_008e2c10(this, name);
+        element = (DomElement*)new ((ElementPool_008e2c10&)mAllocator) PlainElement_008e2c10(this, name);
     if (element && nAttrs > 0) {
         do {
             Der43* const attribute = CreateDer43(attrs->name, attrs->value, convert);
@@ -931,7 +1017,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
             const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            Stylesheet** const pNewData = nNewSize ? (Stylesheet**)operator new[](nNewSize * 4, (char const*)g_13f2150, 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
+            Stylesheet** const pNewData = nNewSize ? (Stylesheet**)operator new[](nNewSize * 4, (char const*)g_13f2150, 0, 0, (char const*)(char*)kEastlAllocFile, 0xd1) : 0;
             Stylesheet** pNewEnd = CIMovePtr(mpBegin, pos, pNewData);
             pNewEnd = CIUninitCopy(first, last, pNewEnd);
             pNewEnd = CIMovePtr(pos, mpEnd, pNewEnd);
@@ -1004,7 +1090,7 @@ struct SheetBlob {
     Stylesheet* Create(wchar_t* base); // 0x008f9db0
 };
 
-struct CSSParserHere {
+struct CSSParserHere : EA::XHTML::Style::CSSParser {
     uint32_t mF00;
     uint32_t mF04;
     uint32_t mF08;
@@ -1030,9 +1116,19 @@ struct CSSParserHere {
     uint32_t mG58;
     uint32_t mG5c;
     uint32_t mG60;
-    void  Init(void* sheetBase, wchar_t* a, wchar_t* b); // 0x008f3900
-    char  Parse(void* sheet);                            // 0x008f9220
 };
+
+namespace EA { namespace XHTML { namespace DOM {
+static __forceinline bool AttributeIs(Element* element, const wchar_t* name, const wchar_t* expected)
+{
+    const wchar_t* const value = element->GetAttrValue(name);
+    if (value == expected)
+        return true;
+    if (value != 0 && expected != 0)
+        return _wcsicmp(value, expected) == 0;
+    return false;
+}
+}}}
 
 static __forceinline bool StrEqI(const wchar_t* a, const wchar_t* b)
 {
@@ -1050,16 +1146,16 @@ struct StrTriple {
     wchar_t* d;
 };
 
-static Node* NodeNextPlain(Node* n)
+static DomNode* NodeNextPlain(DomNode* n)
 {
     void* p = n->link0;
-    return (Node*)(p ? (char*)p - 4 : 0);
+    return (DomNode*)(p ? (char*)p - 4 : 0);
 }
 
 // @ 0x008e3380
 __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
 {
-    Element* e = (Element*)elem;
+    DomElement* e = (DomElement*)elem;
 
     if (e->mElementType == 6) {
         wchar_t* href = e->GetAttrValue(STR_href_13f36b0);
@@ -1076,9 +1172,9 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
             return;
 
         StrTriple str;
-        str.a = gEmptyString16_1667bac;
-        str.b = gEmptyString16_1667bac;
-        str.c = gEmptyString16_1667bac + 1;
+        str.a = gEmptyString16;
+        str.b = gEmptyString16;
+        str.c = gEmptyString16 + 1;
         ((ElemSlot2*)e)->Slot2(&str);
 
         SheetBlob* blob = (SheetBlob*)operator new[](sizeof(Stylesheet), (char const*)STR_ssfactory_1436e4c, 0, 0, 0, 0);
@@ -1093,7 +1189,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         }
 
         CSSParserHere parser;
-        parser.Init((char*)sheet + 8, str.a, str.b);
+        parser.InitRange((EA::Allocator::cStackAllocator *)((char*)sheet + 8), str.a, str.b);
         parser.mpErrorListener = mpErrorListener;
         if (parser.Parse(sheet)) {
             ((StylesheetQueue*)e)->Fn8e42e0(sheet);
@@ -1133,9 +1229,9 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         return;
     }
 
-    void* sentinel = &((Node*)&e->mpParent)->link0;
-    Node* first = NodeNextPlain((Node*)&e->mpParent);
-    for (Node* child = first; child != EA::XHTML::DOM::ListEndP(sentinel); child = ListNext(child)) {
+    void* sentinel = &((DomNode*)&e->mpParent)->link0;
+    DomNode* first = NodeNextPlain((DomNode*)&e->mpParent);
+    for (DomNode* child = first; child != EA::XHTML::DOM::ListEndP(sentinel); child = ListNext(child)) {
         if (((int)((::cSPUILayeredObject*)child)->GetWindow()) == 1)
             FetchResourcesImpl(child, arg);
     }
@@ -1151,74 +1247,45 @@ void DocumentExt::FetchResourcesRoot(void* arg)
 // @ 0x008e3660
 void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
 {
-    Element* e = elem;
-
-    if (e->mElementType == 7) {
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
-        if (q == 0)
-            return;
-        Stylesheet* s = q->resolve(0x23faacf);
-        if (s == 0)
-            return;
-        s->AddRef();
-        StylesheetVector* sheets = (StylesheetVector*)&mStylesheets;
-        Stylesheet** end = sheets->mpEnd;
-        if (end < sheets->mpCapacity) {
-            sheets->mpEnd = end + 1;
-            if (end != 0) {
-                *end = s;
-                s->AddRef();
+    if (elem->mElementType == 7) {
+        StylesheetProvider* const provider = (StylesheetProvider*)Fn8e42d0(elem);
+        if (provider) {
+            Stylesheet* object = provider->resolve(0x23faacf);
+            if (object) {
+                Stylesheet* held = object;
+                object->AddRef();
+                StylesheetVector* const sheets = (StylesheetVector*)&mStylesheets;
+                if (sheets->mpEnd < sheets->mpCapacity) {
+                    ::new (sheets->mpEnd++) SheetRef(object);
+                } else {
+                    sheets->DoInsertValue(sheets->mpEnd, &held);
+                    object = held;
+                }
+                if (object)
+                    object->Release();
             }
-        } else {
-            sheets->DoInsertValue(end, &s);
         }
-        if (s != 0)
-            s->Release();
-        return;
-    }
-
-    if (e->mElementType == 8) {
-        wchar_t* v = e->GetAttrValue(STR_rel_13f36a8);
-        bool ok;
-        if (v == STR_stylesheet_1436e34)
-            ok = true;
-        else if (v != 0 && _wcsicmp(v, STR_stylesheet_1436e34) == 0)
-            ok = true;
-        else {
-            v = e->GetAttrValue(STR_type_13f36bc);
-            if (v == STR_textcss_1436e68)
-                ok = true;
-            else if (v == 0)
-                ok = false;
-            else
-                ok = (_wcsicmp(v, STR_textcss_1436e68) == 0);
+    } else if (elem->mElementType == 8) {
+        if (AttributeIs(elem, STR_rel_13f36a8, STR_stylesheet_1436e34) || AttributeIs(elem, STR_type_13f36bc, STR_textcss_1436e68)) {
+            StylesheetProvider* const provider = (StylesheetProvider*)Fn8e42d0(elem);
+            if (provider) {
+                Stylesheet* const object = provider->resolve(0x23faacf);
+                if (object) {
+                    SheetRef sheet(object);
+                    ((::W008e3620*)&mStylesheets)->FUN_008e3620(*(P const*)&sheet);
+                }
+            }
         }
-        if (!ok)
-            return;
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
-        if (q == 0)
-            return;
-        Stylesheet* s = q->resolve(0x23faacf);
-        if (s == 0)
-            return;
-        s->AddRef();
-        ((::W008e3620*)&mStylesheets)->FUN_008e3620((*(P const*)(&s)));
-        if (s != 0)
-            s->Release();
-        return;
-    }
-
-    Node* stop = (Node*)&e->mpParent;
-    for (Node* child = ListNext((Node*)&e->mpParent); child != stop; child = ListNext(child)) {
-        if (((int)((::cSPUILayeredObject*)child)->GetWindow()) == 1)
-            GetStylesheets((Element*)child);
+    } else {
+        void* const end = &((Node*)&elem->mpParent)->link0;
+        for (Node* child = ListNext((Node*)&elem->mpParent); child != ListEndP(end); child = ListNext(child)) {
+            if ((int)((::cSPUILayeredObject*)child)->GetWindow() == 1)
+                GetStylesheets((Element*)child);
+        }
     }
 }
 
 // @ 0x008e37e0
-struct C_008e2f30_s008e37e0 { void FUN_008e2f30(unsigned int, unsigned int, unsigned int, unsigned int); };  // 0x008e2f30
-struct C_008e3660_s008e37e0 { void FUN_008e3660(unsigned int); };  // 0x008e3660
-struct C_008e4480_s008e37e0 { int  FUN_008e4480(unsigned int, unsigned int); };  // 0x008e4480
 struct C_00e25bd0_s008e37e0 { void FUN_00e25bd0(unsigned int, unsigned int); };  // 0x00e25bd0
 
 extern "C" int __fastcall FUN_008e37e0(char* self, int edx_unused)
@@ -1250,13 +1317,13 @@ extern "C" int __fastcall FUN_008e37e0(char* self, int edx_unused)
         t1013 = (int)(*(int*)((char*)(t1002) + 168));
         t1014 = (int)(*(int*)((char*)(t1002) + 84));
         t1015 = (int)(t1006);
-        ((C_008e2f30_s008e37e0*)(t1015))->FUN_008e2f30((unsigned int)(t1014), (unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1011));
+        ((StylesheetVector*)(t1015))->DoInsertFromIterator((Stylesheet**)(t1014), (Stylesheet**)(t1013), (Stylesheet**)(t1012), t1011);
         t1019 = (int)(*(int*)((char*)(t1002) + 64));
         if (t1019 != (int)0) {
-            t1023 = (int)((C_008e4480_s008e37e0*)(t1019))->FUN_008e4480((unsigned int)((int)STR_head_1436e7c), (unsigned int)((int)0));
+            t1023 = (int)((::Element*)(t1019))->FindChildNodeByName((const unsigned short*)STR_head_1436e7c, 0);
             if (t1023 != (int)0) {
                 t1024 = (int)(t1002);
-                ((C_008e3660_s008e37e0*)(t1024))->FUN_008e3660((unsigned int)(t1023));
+                ((EA::XHTML::DOM::Document*)(t1024))->GetStylesheets((EA::XHTML::DOM::Element *)((unsigned int)(t1023)));
             }
         }
         *(unsigned char*)((char*)(t1002) + 44) = (unsigned char)((int)0);
@@ -1266,39 +1333,25 @@ extern "C" int __fastcall FUN_008e37e0(char* self, int edx_unused)
 }
 
 // @ 0x008e48a0
-void Element::ReleaseChildren()
+void DomElement::ReleaseChildren()
 {
     void* end = &mChildNodes;
-    for (Node* n = ListNext((Node*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
+    for (DomNode* n = ListNext((DomNode*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
         if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             ((NodeVtable*)n)->Release_28();
     }
 }
 
 // @ 0x008e48f0
-void Element::ReleaseChildren2()
+void DomElement::ReleaseChildren2()
 {
     void* end = &mChildNodes;
-    for (Node* n = ListNext((Node*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
+    for (DomNode* n = ListNext((DomNode*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
         if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             ((NodeVtable*)n)->Release_2c();
     }
 }
 
-struct Node_008e4940 {
-    virtual void Slot0();
-    char mData[0x14];
-    Node_008e4940(void* document, int type);   // 0x008e52b0
-};
-struct Link_008e4940 {
-    Link_008e4940* mpNext;
-    Link_008e4940* mpPrev;
-    Link_008e4940()
-    {
-        mpPrev = this;
-        mpNext = this;
-    }
-};
 struct TagEntry_008e4940 {
     const uint16_t* mpKey;
     const uint16_t* mpName;
@@ -1310,29 +1363,16 @@ struct TagRange_008e4940 {
 static inline const uint16_t* const& FindTag_008e4940(const uint16_t* key, const uint16_t* const& missing)
 {
     TagRange_008e4940 range;
-    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&range, (EA::XHTML::Style::SymbolEntry const*)g_defs_b, (EA::XHTML::Style::SymbolEntry const*)g_defs_c, (wchar_t const* const const*)&key);
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&range, gElementNameIds, gElementNameIds + 26, (wchar_t const* const const*)&key);
     if (range.mpFirst + 1 == range.mpLast)
         return range.mpFirst->mpName;
     return missing;
 }
-struct Element_008e4940 : Node_008e4940 {
-    Link_008e4940 mChildren;   // +0x18
-    Link_008e4940 mAttributes;   // +0x20
-    const uint16_t* mpTagName;   // +0x28
-    int mnAttributeId;   // +0x2c
-    int mnState;   // +0x30
-    const uint16_t* mpName;   // +0x34
-    void* mpIdValue;   // +0x38
-    void* mpNameValue;   // +0x3c
-    void* mpLink;   // +0x40
-    virtual void Slot0();
-    Element_008e4940(void* document, const uint16_t* tag);
-};
 // @ 0x008e4940
-Element_008e4940::Element_008e4940(void* document, const uint16_t* tag)
-    : Node_008e4940(document, 1), mnAttributeId(-1), mnState(0), mpName(tag), mpIdValue(0), mpNameValue(0), mpLink(0)
+PlainElement_008e2c10::PlainElement_008e2c10(void* document, const wchar_t* name)
+    : Node_008e4940(document, 1), mnAttributeId(-1), mnState(0), mpName((const uint16_t*)name), mpIdValue(0), mpNameValue(0), mpLink(0)
 {
-    mpTagName = FindTag_008e4940(tag, 0);
+    mpTagName = FindTag_008e4940((const uint16_t*)name, 0);
 }
 
 // @ 0x008e5210
@@ -1343,27 +1383,27 @@ void Form::HandleEvent(void* ev, int arg)
         mpActiveSubmit = 0;
         Reset();
     } else if (phase == 2) {
-        mpActiveSubmit = (Element*)((uint32_t*)ev)[0];
+        mpActiveSubmit = (DomElement*)((uint32_t*)ev)[0];
         ((uint32_t*)ev)[1] = 4;
         ((uint32_t*)ev)[0] = (uint32_t)this;
-        Element::HandleEvent(ev, arg);
+        DomElement::HandleEvent(ev, arg);
     } else if (phase == 5) {
-        Element* elem = (Element*)((uint32_t*)ev)[0];
+        DomElement* elem = (DomElement*)((uint32_t*)ev)[0];
         if (elem != 0) {
             const wchar_t* name  = elem->GetAttrValue(g_pAttrName);
             const wchar_t* value = elem->GetAttrValue(g_pAttrValue);
             if (name != 0 && value != 0)
-                ExcludeGroups(this, name, value);
+                ExcludeGroups((::Element*)this, (const unsigned short*)name, (const unsigned short*)value);
         }
     } else {
-        Element::HandleEvent(ev, arg);
+        DomElement::HandleEvent(ev, arg);
     }
 }
 
 // @ 0x008e52b0
-void* Node::Init(void* doc, int type)
+void* DomNode::Init(void* doc, int type)
 {
-    Node* self = this;
+    DomNode* self = this;
     *(void* volatile*)&self->link1 = 0;
     *(void* volatile*)&self->link0 = 0;
     self->mnType = (uint32_t)type;

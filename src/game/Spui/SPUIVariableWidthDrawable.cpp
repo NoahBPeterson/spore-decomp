@@ -35,8 +35,8 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-struct IDrawable { virtual void d0(); };
-struct ISerializable2 { virtual void s0(); };
+struct IDrawable { virtual void d0() = 0; };
+struct ISerializable2 { virtual void s0() = 0; };
 struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {
     int mRefCount;
     CustomDrawable() : mRefCount(0) {}

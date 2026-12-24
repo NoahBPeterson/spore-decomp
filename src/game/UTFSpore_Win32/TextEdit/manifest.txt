@@ -39,8 +39,8 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindWordEnd@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindWordStartPrev@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindNonWordStartPrev@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindSentenceEnd@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098a820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindLineEnd@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098a9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindSentenceEnd@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindLineEnd@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SelectWordAt@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetScrollbarDrawableImpl@TextEditIface@UTFWinControls@EA@@QAEXHPAVIUnknown32@COM@3@@Z  0098acb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetScrollbarEnabledImpl@TextEditIface@UTFWinControls@EA@@QAEXHH@Z  0098ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -79,3 +79,8 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetTextExtent@TextEditIface@UTFWinControls@EA@@QAEXPAUPoint2@23@@Z  0098e9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnTick@WinTextEdit@UTFWinControls@EA@@QAE_NXZ  0098ebd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindNonWordEnd@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a660  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetScrollPosition@TextEditIface@UTFWinControls@EA@@QAEXPBUPoint2@23@@Z  00989c60  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindWordStart@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?UpdateScrollbars@WinTextEdit@UTFWinControls@EA@@QAEXXZ  0098dff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?TrimUndoList@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098bd80  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnMouseDown@WinTextEdit@UTFWinControls@EA@@QAE_NMMIE@Z  0098d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -19,9 +19,9 @@
 #include "EA/UTFWin/AllocAligned.h"
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
-struct IP_005c8480;
-struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
-    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+struct SpRefSlot;
+struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
+    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 namespace SP { class cString; }
 namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
@@ -64,12 +64,14 @@ struct PanelVector {
   uint32_t mAllocator;
   uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
+struct cSPUITooltipWinProc_s0063_4490_b {   // defined in Spui/SPUITooltip.cpp
+  cSPUITooltipWinProc_s0063_4490_b(const wchar_t* layout, uint32_t windowID, const wchar_t* tooltip, float* offset,
+                                   uint32_t behavior, const wchar_t* detail, uint32_t detailWindowID);   // 0x00835e30
+};
 struct UITooltip {
   virtual void AddRef();
   virtual void Release();
   uint32_t pad[25];
-  UITooltip(const wchar_t* name, uint32_t id, const wchar_t* text, const float* pos, int a,
-            const void* b, int c);
 };
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);   // FUN_009512c0
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
@@ -160,13 +162,14 @@ struct cSPPlayModeUI_s0062_e7e0 {
   void SetExpansionAnimButtonsEnabled(bool enabled);  // 0x00635ff0 (cSPPlayModeUI::SetExpansionAnimButtonsEnabled)
 };
 class cSPPlayModeAnimLoadInfo;
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10
 struct LoadInfoVector_s0062_e7e0 {
   cSPPlayModeAnimLoadInfo** mpBegin;
   cSPPlayModeAnimLoadInfo** mpEnd;
   cSPPlayModeAnimLoadInfo** mpCapacity;
   uint32_t mAllocator;
   LoadInfoVector_s0062_e7e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~LoadInfoVector_s0062_e7e0();     // out of line (0x005c7f10)
+  ~LoadInfoVector_s0062_e7e0() { ((cVectorBase*)this)->DtorSharedLibVec(); }     // out of line (0x005c7f10)
 };
 class cSPPlayModeAnimPanelInfo : public RefCountVTemplate {
  public:
@@ -325,8 +328,8 @@ void cSPPlayModeAnimation::Activate()
   pos[1] = gTooltipY;
   UITooltip** slot = &pTooltip[0];
   for (uint32_t off = 0; off < 0x60; off += 4, slot++) {
-    UITooltip* t = new (AllocAligned(sizeof(UITooltip), 4, "UI/Tooltip", GetDefaultAllocator_009512c0()))
-        UITooltip(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", pos, 0, kTooltipExtra, 0);
+    UITooltip* t = (UITooltip*)new (AllocAligned(sizeof(UITooltip), 4, "UI/Tooltip", GetDefaultAllocator_009512c0()))
+        cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", (float*)pos, 0, (const wchar_t*)kTooltipExtra, 0);
     UITooltip* old = *slot;
     if (t != old) {
       if (t) t->AddRef();
@@ -436,7 +439,7 @@ void SP::cSPPlayModeAnimation::NextAnimWindowSet()
   if (*pc != 0) mUI->SetUIGroupVisible(0x4864e80, true);
   mUI->SetAnimButtonsEnabled(false);
   if (!mUI->IsUIGroupEnabled(0x48666b8)) mUI->SetExpansionAnimButtonsEnabled(true);
-  UpdateButtonImages();
+  ((::cSPPlayModeAnimation_s0062_e7e0*)this)->UpdateButtonImages();
   ((::cSPPlayModeAnimation*)this)->UpdatePageCount();
 }
 
@@ -453,7 +456,7 @@ void SP::cSPPlayModeAnimation::PreviousAnimWindowSet()
       mUI->SetExpansionAnimButtonsEnabled(false);
     }
   }
-  UpdateButtonImages();
+  ((::cSPPlayModeAnimation_s0062_e7e0*)this)->UpdateButtonImages();
   ((::cSPPlayModeAnimation*)this)->UpdatePageCount();
 }
 
@@ -513,7 +516,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
           info->AddRef();
         }
       } else {
-        ((::V_005c8480*)&v)->f((IP_005c8480*)(v.mpEnd), (*(IP_005c8480 const*)&(ref)));
+        ((::SpHandlerVec*)&v)->f((SpRefSlot*)(v.mpEnd), (*(SpRefSlot const*)&(ref)));
       }
     }
     if (ref != 0) ref->Release();
@@ -580,7 +583,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
             panel->AddRef();
           }
         } else {
-          ((::V_005c8480*)&panels)->f((IP_005c8480*)(panels.mpEnd), (*(IP_005c8480 const*)&(ref)));
+          ((::SpHandlerVec*)&panels)->f((SpRefSlot*)(panels.mpEnd), (*(SpRefSlot const*)&(ref)));
         }
       }
     }

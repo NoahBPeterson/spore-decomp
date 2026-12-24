@@ -1,2 +1,1 @@
 009dd780 1147 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(249 valid,5.7% coverage) Track2::Grids: the GAIT blob serialiser; my straight-line header/array copies expand to 1116 bytes vs retail's 1057 because cl does not merge the three per-group copy blocks the way the original loop did.
-009ddf80 436 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/190 mismatched,execution) Self::CmdTable16: the 16-bit variant of the table fill; the mode-2 branch is mis-modelled so the first mismatching input diverges at execution.

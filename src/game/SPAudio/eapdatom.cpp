@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include "EA/Audio/Eapd/t_atom.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
@@ -32,36 +33,15 @@ struct Sym2 {
     Sym2() {}
     Sym2(const Sym2& o) { a = o.a; b = o.b; }
 };
-extern Sym2 gFloatSymbol;   // 0x16758c4 ("float")
-extern Sym2 gEmptySymbol;   // 0x167589c
+namespace EA { namespace Audio { namespace Eapd {
+struct PgSymbol : ::Sym2 {};
+extern PgSymbol gEmptySymbol;   // 0x167589c
+extern t_symbol s_float;        // 0x16758c4 ("float")
+}}}
 
 extern "C" int  __cdecl hk_snprintf(char* buf, unsigned int n, const char* fmt, ...);   // 0x0107f390 (equiv t2)
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;   // +0
-    const char* mpName;  // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {          // 12 bytes
-    int32_t a_type;
-    union {
-        float    w_float;
-        int32_t  w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
 // ---- items of slice s00a469b0 end
 
 // @ 0x00a46760
@@ -83,7 +63,7 @@ extern "C" Sym2 atom_getsymbol(Atom* in) throw(...)
 {
     if (in->type == 2)
         return *(Sym2*)in->v;
-    return gFloatSymbol;
+    return *(const Sym2*)&EA::Audio::Eapd::s_float;
 }
 
 // @ 0x00a467c0
@@ -148,93 +128,69 @@ extern "C" int atom_getint_at(int i, int n, Atom* arr) throw(...)
 extern "C" Sym2 atom_getsymbol_at(int i, int n, Atom* arr) throw(...)
 {
     if (n <= i)
-        return gEmptySymbol;
+        return EA::Audio::Eapd::gEmptySymbol;
     if (arr[i].type == 2)
         return *(Sym2*)arr[i].v;
-    return gEmptySymbol;
+    return EA::Audio::Eapd::gEmptySymbol;
 }
 
 // @ 0x00a469b0
 namespace EA { namespace Audio { namespace Eapd {
 void atom_string(const t_atom* a, char* buf, int bufsize)
 {
-    char tbuf[32];
-
-    switch (a->a_type)
-    {
+    char tbuf[30];
+    switch (a->a_type) {
     case 3:      // A_SEMI
         strcpy(buf, ";");
-        return;
+        break;
     case 4:      // A_COMMA
         strcpy(buf, ",");
-        return;
-
+        break;
     case 1:      // A_FLOAT
-        sprintf(tbuf, "%g", (double)a->a_w.w_float);
-        if ((unsigned int)strlen(tbuf) < (unsigned int)(bufsize - 1)) {
+        sprintf(tbuf, "%g", a->a_w.w_float);
+        if (strlen(tbuf) < bufsize - 1)
             strcpy(buf, tbuf);
-            return;
-        }
-        if (a->a_w.w_float < 0.0f)
+        else if (a->a_w.w_float < 0)
             strcpy(buf, "-");
         else
             strcat(buf, "+");
-        return;
-
-    case 2:      // A_SYMBOL
-        {
-            char* bufp = buf;
-            const char* sourceptr = a->a_w.w_symbol.mpName;
-            unsigned int count = 0;
-
-            if (sourceptr[0]) {
-                const char* p = sourceptr;
-                int quote = 0;
-                char c = *p;
-                do {
-                    if (c == ';' || c == ',' || c == '\\' ||
-                        (c == '$' && p == sourceptr && p[1] >= '0' && p[1] <= '9'))
-                        quote = 1;
-                    c = p[1];
-                    count++;
-                    p++;
-                } while (c);
-                if (quote) {
-                    const char* e = buf + bufsize - 2;
-                    char c;
-                    while (bufp < e) {
-                        c = *sourceptr;
-                        if (c == '\0')
-                            break;
-                        if (c == ';' || c == ',' || c == '\\' ||
-                            (c == '$' && bufp == buf && sourceptr[1] >= '0' &&
-                             sourceptr[1] <= '9'))
-                            *bufp++ = '\\';
-                        *bufp++ = c;
-                        sourceptr++;
-                    }
-                    if (*sourceptr)
-                        *bufp++ = '*';
-                    *bufp = 0;
-                    return;
-                }
+        break;
+    case 2: {    // A_SYMBOL
+        const char* sp;
+        unsigned int len;
+        int quote;
+        for (sp = a->a_w.w_symbol.mpName, len = 0, quote = 0; *sp; sp++, len++)
+            if (*sp == ';' || *sp == ',' || *sp == '\\' ||
+                (*sp == '$' && sp == a->a_w.w_symbol.mpName && sp[1] >= '0' && sp[1] <= '9'))
+                quote = 1;
+        if (quote) {      // put a backslash in front of what would not read back as part of the symbol
+            char *bp = buf, *ep = buf + (bufsize - 2);
+            sp = a->a_w.w_symbol.mpName;
+            while (bp < ep && *sp) {
+                if (*sp == ';' || *sp == ',' || *sp == '\\' ||
+                    (*sp == '$' && bp == buf && sp[1] >= '0' && sp[1] <= '9'))
+                    *bp++ = '\\';
+                *bp++ = *sp++;
             }
-            if (count < (unsigned int)(bufsize - 1)) {
-                strcpy(buf, sourceptr);
-                return;
+            if (*sp)
+                *bp++ = '*';
+            *bp = 0;
+        } else {
+            if (len < bufsize - 1)
+                strcpy(buf, a->a_w.w_symbol.mpName);
+            else {
+                strncpy(buf, a->a_w.w_symbol.mpName, bufsize - 2);
+                strcpy(buf + (bufsize - 2), "*");
             }
-            strncpy(buf, sourceptr, bufsize - 2);
-            buf[bufsize - 2] = '*';
-            buf[bufsize - 1] = 0;
-            return;
         }
-
+        break;
+    }
     case 7:      // A_DOLLAR
         sprintf(buf, "$%d", a->a_w.w_index);
-        return;
+        break;
     case 8:      // A_DOLLSYM
         sprintf(buf, "$%s", a->a_w.w_symbol.mpName);
-        return;
+        break;
     }
 }
 }}}  // namespace EA::Audio::Eapd

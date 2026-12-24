@@ -12,6 +12,7 @@
 #include <math.h>
 #include "SP/GonzagoSystems.h"
 #include "SPGonzago/LayoutTables.h"
+struct CLocoObject { bool IsNearGoal(); };         // 0x00c42e20
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -64,7 +65,6 @@ struct Loco {
     virtual void SlotDC(void* out);                   // +0xdc
     PV4 PV2                                           // 0xe0 .. 0xf4
     virtual bool SlotF8();                            // +0xf8
-    bool IsNearGoal();                                // 0x00c42e20
 };
 }
 namespace SP {
@@ -288,7 +288,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         return true;
     }
     case 2:
-        if (self->mLoco.IsNearGoal()) {
+        if (((CLocoObject*)&self->mLoco)->IsNearGoal()) {
             *st = 3;
             st[1] = ((CreatureBase*)self)->PlayAnimation(0x5652208, 1, -1);
             return true;

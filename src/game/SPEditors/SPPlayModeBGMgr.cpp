@@ -30,6 +30,8 @@ using SP::cString;
 #include "SP/GonzagoSystems.h"
 #include "SP/cIAppStateManager.h"
 #include "SP/cPropertyList.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
     void FUN_0045ae10(int, int);  // 0x0045ae10
 };
@@ -55,9 +57,9 @@ struct GlobalPageInfo { uint32_t pad[8]; uint32_t page; uint32_t pageCount; };  
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 struct BGInfoVector { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAllocator; };
 struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mType; uint32_t mLightID; };   // +8, +0x10, +0x14
-struct FxObj {
+struct cSwarmManager {
   int FUN_0045b210(uint32_t id);
-  void FUN_0045b150(uint32_t id);
+  void Remove(int id);
 };
 struct ILightingWorld {
 virtual void v0();
@@ -124,17 +126,20 @@ template <class T> struct AutoRef {
     AutoRef(const AutoRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
 };
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10
+struct SpRefSlot;
+struct SpHandlerVec { void f(SpRefSlot*, SpRefSlot const&); };   // 0x005c8480
 template <class T> struct SPVec {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     SPVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SPVec();
+    ~SPVec() { ((cVectorBase*)this)->DtorSharedLibVec(); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T* erase(T* first, T* last);
     void clear() { erase(mpBegin, mpEnd); }
     T* insert(T* pos, const T& v);
-    void DoInsertValueEnd(T* pos, const T& v);
+    void DoInsertValueEnd(T* pos, const T& v) { ((SpHandlerVec*)this)->f((SpRefSlot*)pos, *(const SpRefSlot*)&v); }
 };
 struct RefCountVBase {
     virtual void Dtor_();
@@ -183,7 +188,7 @@ struct KeyArray {
     ~KeyArray() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
     }
-    static void EASTL_allocator_deallocate(void*);
+    static void EASTL_allocator_deallocate(void* p) { operator delete[](p); }
 };
 struct ResourceManager_ {
     virtual int a0(); virtual int a1(); virtual int a2(); virtual int a3(); virtual int a4();
@@ -191,7 +196,6 @@ struct ResourceManager_ {
     virtual int a10(); virtual int a11(); virtual int a12(); virtual int a13();
     virtual void GetKeys(KeyArray* out, KeyFilterBase* filter, int flag);   // +0x38
 };
-ResourceManager_* GetResourceManager();   // 0x008de1a0
 struct cSPPlayModeBGMgr_s0062_f6e0 {
     virtual void v0();
     SPVec<AutoRef<cSPPlayModeBGInfo> > mBG;      // +0x04
@@ -216,7 +220,7 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     void Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e);  // 0x0062fc90 (cSPPlayModeBGMgr::Init)
 };
 struct SharedLibList {
-    virtual void v0();
+    virtual void v0() = 0;
     SPVec<AutoRef<IRefCount> > mLibs;
     SharedLibList();
     ~SharedLibList();
@@ -328,8 +332,8 @@ virtual void s61();
 virtual void s62();
 virtual void s63();
 };
+struct ISimTicker_s0080_1400 { bool SmoothTickToggle(); };   // 0x00801400
 struct ISimTicker {
-    char SmoothTickToggle();   // 0x00801400
     void Enable(char enable);  // 0x010829f0
 };
 namespace SP { class cSPSimTicker : public ISimTicker {}; }
@@ -381,6 +385,10 @@ public:
     RCObj* mWorldEffects[3];               // 0x90  world-layout transition effects
 };
 char gEmptyString;                                     // 0x01667bac
+namespace eastl {
+struct allocator_s0060_b730;
+template <class T, class A> struct basic_string_s0060_b730 { basic_string_s0060_b730& append(const T*); };   // 0x0060c4e0
+}
 class EAString {
 public:
     char* mpBegin;        // +0x00
@@ -397,7 +405,7 @@ public:
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
             operator delete(mpBegin);
     }
-    EAString& append(const char* pText);   // 0x0060c4e0
+    void append(const char* pText) { ((eastl::basic_string_s0060_b730<char, eastl::allocator_s0060_b730>*)this)->append(pText); }   // 0x0060c4e0
     const char* c_str() const { return mpBegin; }
 };
 // ---- items of slice s00b1d870 end
@@ -480,7 +488,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
-            ((FxObj*)SP::EditorEffects())->FUN_0045b150(mLastBkgEffectID);
+            ((cSwarmManager*)SP::EditorEffects())->Remove(mLastBkgEffectID);
             mCrossFadeEffectID = mLastBkgEffectID;
             mLastBkgEffectID = 0;
             mLightingWorld->SetLighting(0xf1fac055);
@@ -690,7 +698,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
 // @ 0x0062fbc0
 void cSPPlayModeBGMgr_s0062_f6e0::LoadAllBGInfoFromGroup(uint8_t group)
 {
-    ResourceManager_* rm = GetResourceManager();
+    ResourceManager_* rm = (ResourceManager_ *)EA::ResourceMan::GetManager();
     KeyArray keys;
     KeyFilter filter(group);
     ResourceKey copy;
@@ -790,7 +798,7 @@ bool PaintSystemHost::SetPlayMode(int mode)
     if (mode == -2)
         mode = m24;
     if (mode != m20) {
-        const char bTickerEnabled = SP::SimTicker()->SmoothTickToggle();
+        const bool bTickerEnabled = ((ISimTicker_s0080_1400*)SP::SimTicker())->SmoothTickToggle();
         SP::SimTicker()->Enable(0);
         SP::StateManager()->SwitchToState(ChangeEnvironmentMode(m20, mode));
         mb28 = true;

@@ -47,6 +47,7 @@ struct Stimulus
 };
 struct Stimuli
 {
+	void* Find(uint32_t a, uint32_t b);                                                   // 0x00bc96a0
 	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, StimulusTarget* obj);   // 0x00bc9700
 	void ClearStimulus(Stimulus* s);                                                    // 0x00bc9770
 	void ResetStimuli();                                                                // 0x00bc97b0

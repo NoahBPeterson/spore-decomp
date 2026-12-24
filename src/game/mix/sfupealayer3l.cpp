@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 void* FUN_0116bda0(char*);  // 0x0116bda0
 using rw::audio::core::System;
 
@@ -12,7 +13,6 @@ struct SndFilter;
 struct Dec19;
 struct System;
 extern "C" Dec19* gCurrentDecoder;
-extern "C" System* g_system;      // 0x16e61a8
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
     int      f04;            // +0x04
@@ -50,7 +50,7 @@ struct Patch19 {             // patch/params argument of the init functions
 struct Codec {               // decoder instance (this = Dec19::codec)
     int  FUN_01156df0(void** out, int n);          // 0x1156df0
     int FUN_01156dd0();                           // 0x1156dd0
-    void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
+    int FUN_01156d70(int p, int n, int q);       // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
@@ -59,7 +59,6 @@ extern "C" void* FUN_011402c0(int) throw(...);                           // 0x11
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" Dec19* gCurrentDecoder;
-extern "C" System* g_system;      // 0x16e61a8
 
 extern "C" __declspec(noalias) __declspec(restrict) void* FUN_011402c0(int);
 struct Layer3Codec_01141c30 : Codec {
@@ -75,7 +74,7 @@ static __forceinline void StartCodec_01141c30(SndFilter* filter, const Patch19* 
     filter->f30 = patch->f04;
     filter->f28 = patch->f10;
     filter->f2c = patch->f14;
-    ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff, (void*)filter->f28);
+    ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((int)patch->f00, 0x7fffffff, (int)filter->f28);
 }
 // @ 0x01141c30
 extern "C" int FUN_01141a90(SndFilter* f, int n, int unused, void* buf);   // 0x01141a90 (no module: stays in the slice)
@@ -84,7 +83,7 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* filter, Patch19* patch)
 {
     if (patch->mode == 2) {
         if (filter->b1a == 0) {
-            gCurrentDecoder = filter->decoder = (Dec19*)g_system->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
+            gCurrentDecoder = filter->decoder = (Dec19*)::rw::audio::core::gSystem->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
             StartCodec_01141c30(filter, patch);
             Dec19* const decoder = gCurrentDecoder;
             decoder->w0c = 0;
@@ -98,7 +97,7 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* filter, Patch19* patch)
             decoder->f10 = 2;
         }
     } else {
-        gCurrentDecoder = filter->decoder = (Dec19*)g_system->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
+        gCurrentDecoder = filter->decoder = (Dec19*)::rw::audio::core::gSystem->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
         StartCodec_01141c30(filter, patch);
         gCurrentDecoder->w0c = 0;
         filter->decoder->f10 = 1;

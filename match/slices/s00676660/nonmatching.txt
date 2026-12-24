@@ -1,2 +1,0 @@
-00676710  186  Controller::AwardAchievement: complete; register allocation (id kept in ebx, return value spilled) and extra it==it+1 check differ
-00676810  150  Controller::FUN_00676810 (load records): complete; compiler rotates the read loop and drops the sete/test after the first read

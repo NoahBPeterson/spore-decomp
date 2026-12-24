@@ -37,7 +37,7 @@ typedef void  (__cdecl *CoreFreeFn)(void* p, void* context);
 }
 namespace EA {
 namespace Allocator {
-class StackAllocator_s0092_8b00 {
+class LinearAllocator {
 public:
     uint32 mnDefaultBlockSize;       // +0x00
     Block_s0092_8b00* mpCurrentBlock;           // +0x04
@@ -52,10 +52,10 @@ public:
     void Init(Block_s0092_8b00* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx);  // 0x00928b00 (EA::Allocator::StackAllocator::Init)
     bool AllocateNewBlock(uint32 size);  // 0x0082b0d0 (EA::Allocator::StackAllocator::AllocateNewBlock)
     int  MallocAligned(int size, int align, int offset, char flag);  // 0x00928d40 (EA::Allocator::StackAllocator::MallocAligned)
-    StackAllocator_s0092_8b00(void* pBlock = 0, uint32 blockSize = 0xffffffff, CoreAllocFn alloc = 0,
+    LinearAllocator(void* pBlock = 0, uint32 blockSize = 0xffffffff, CoreAllocFn alloc = 0,
                    CoreFreeFn free = 0, void* ctx = 0);
     void Reset(void* p);
-    ~StackAllocator_s0092_8b00();
+    ~LinearAllocator();
 };
 }
 }
@@ -90,7 +90,7 @@ void* cSPMemPool::LockedAlloc(unsigned a1, int a2, int a3, int a4, int a5, int a
 
 // @ 0x00928b00
 namespace EA { namespace Allocator {
-void StackAllocator_s0092_8b00::Init(Block_s0092_8b00* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx)
+void LinearAllocator::Init(Block_s0092_8b00* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx)
 {
     if (mpCurrentBlock == 0) {
         if (alloc != 0)
@@ -123,7 +123,7 @@ void StackAllocator_s0092_8b00::Init(Block_s0092_8b00* pBlock, uint32 blockSize,
 
 // @ 0x00928ba0
 namespace EA { namespace Allocator {
-bool StackAllocator_s0092_8b00::AllocateNewBlock(uint32 size)
+bool LinearAllocator::AllocateNewBlock(uint32 size)
 {
     uint32 avail = (uint32)(mpCurrentObjectEnd - mpCurrentObjectBegin);
     uint32 need = (avail >> 2) + avail + 0x1008 + size;
@@ -151,7 +151,7 @@ bool StackAllocator_s0092_8b00::AllocateNewBlock(uint32 size)
 
 // @ 0x00928c40
 namespace EA { namespace Allocator {
-void StackAllocator_s0092_8b00::Reset(void* p)
+void LinearAllocator::Reset(void* p)
 {
     Block_s0092_8b00* b = mpCurrentBlock;
     for (;;) {
@@ -185,7 +185,7 @@ void StackAllocator_s0092_8b00::Reset(void* p)
 
 // @ 0x00928cd0
 namespace EA { namespace Allocator {
-StackAllocator_s0092_8b00::StackAllocator_s0092_8b00(void* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx)
+LinearAllocator::LinearAllocator(void* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx)
 {
     mnDefaultBlockSize = 0x2000;
     mpCurrentBlock = 0;
@@ -203,7 +203,7 @@ StackAllocator_s0092_8b00::StackAllocator_s0092_8b00(void* pBlock, uint32 blockS
 
 // @ 0x00928d40
 namespace EA { namespace Allocator {
-int StackAllocator_s0092_8b00::MallocAligned(int size, int align, int offset, char flag)
+int LinearAllocator::MallocAligned(int size, int align, int offset, char flag)
 {
     uint32 alignment = ((uint32)(align - 1) | 7) + 1;
     uint32 sz = (uint32)(size + 7) & 0xfffffff8;
@@ -222,7 +222,7 @@ int StackAllocator_s0092_8b00::MallocAligned(int size, int align, int offset, ch
 
 // @ 0x00928dc0
 namespace EA { namespace Allocator {
-void __fastcall Reset(StackAllocator_s0092_8b00* self)
+void __fastcall Reset(LinearAllocator* self)
 {
     self->Reset(0);
 }

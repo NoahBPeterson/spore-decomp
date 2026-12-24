@@ -56,6 +56,7 @@ using nSPCreatureAnim::queued_blender;
 #include "eastl/memory.h"
 #include "SP/cPropertyList.h"
 #include "cSPVector3.h"
+#include "nSPCreatureAnim/animation_helpers.h"
 typedef rw::math::fpu::Vector4Template<float, 0> RwVector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VT3_00a02d80;
@@ -116,14 +117,6 @@ namespace EA { namespace Random {
 struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
 }; } }
-namespace nSPCreatureAnim {
-struct RefBlock {  // defined in SPCreatureAnim/animation.cpp
-    int Release();  // 0x0099f0b0
-}; }
-namespace nSPCreatureAnim {
-struct SAnim {  // defined in SPCreatureAnim/animation.cpp
-    void Reset(char);  // 0x009a3080
-}; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
@@ -444,22 +437,15 @@ struct AnimBody
 	void FUN_009b3b20(void* a, void* b, int c);             // 0x009b3b20
 	void FUN_009b3920(const float* pos, const float* quat); // 0x009b3920
 };
-struct Mgr193
-{
-	char pad00[0x1c];
-	void* m_field1c;   // +0x1c
-};
 struct Node50
 {
 	char pad00[0x50];
-	void* m_field50;   // +0x50
+	SP::cPropertyList* m_field50;   // +0x50
 };
-struct SceneTarget   // object returned by the scene chain virtual call
+struct Mgr193
 {
-	char pad00[0x10];
-	unsigned char m_field10;   // +0x10
-	char pad11[0x12 - 0x11];
-	unsigned short m_kind;     // +0x12
+	char pad00[0x1c];
+	Node50* m_field1c; // +0x1c
 };
 struct LookupEntry
 {
@@ -3337,7 +3323,6 @@ struct SubItemVec {                     // eastl::vector<Sub, sp_vector_allocato
     Sub_s00a0_bcf0* mpCapacity;                    // +0x08
     int  mAllocator;                    // +0x0c
 };
-extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init) throw(...); // 0x00a0c090
 Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* dst);                                          // 0x00a0c230
 struct AnimRefVecSmall {                // fixed-buffer eastl::vector<AnimReference, 16>
     AnimReference* mpBegin;
@@ -5526,18 +5511,34 @@ void BuildBoxVertices_00a02da0(float *out,float *m,float *pos,float *lo,float *h
 }
 
 // @ 0x00a03da0
+// GlobalState: soft-state dirty bits, transform type, current transform and its local copy.
+extern "C" uint32_t g_16f9528;
+extern "C" uint32_t g_16f96a0;
+extern "C" void* g_16fa380;
+extern "C" __m128 g_16fa4f0[4];
+struct TransformRows { __m128 r[4]; };
+// One row of the transposed transform; w repeats x.
+static __forceinline __m128 MakeRow(float x, float y, float z) { return _mm_set_ps(x, z, y, x); }
 const float* FUN_00a03da0(void* target, const float* m, const float* pos, float scale)
 {
-	(void)target;
-	g_softStateDirty |= 1;
-	g_transformType = 2;
-	g_transformPtr = g_transformLocal;
+	__m128 right = MakeRow(m[0] * scale, m[3] * scale, m[6] * scale);
+	__m128 forward = MakeRow(m[1] * scale, m[4] * scale, m[7] * scale);
+	__m128 up = MakeRow(m[2] * scale, m[5] * scale, m[8] * scale);
+	__m128 position = MakeRow(pos[0], pos[1], pos[2]);
 
-	float* d = g_transformLocal;
-	d[0] = m[0] * scale; d[1] = m[3] * scale; d[2] = m[6] * scale; d[3] = m[0] * scale;
-	d[4] = m[1] * scale; d[5] = m[4] * scale; d[6] = m[7] * scale; d[7] = m[1] * scale;
-	d[8] = m[2] * scale; d[9] = m[5] * scale; d[10] = m[8] * scale; d[11] = m[2] * scale;
-	d[12] = pos[0]; d[13] = pos[1]; d[14] = pos[2]; d[15] = pos[0];
+	TransformRows t;
+	t.r[0] = right;
+	t.r[1] = forward;
+	t.r[2] = up;
+	t.r[3] = position;
+
+	g_16f9528 |= 1;
+	g_16f96a0 = 2;
+	g_16fa380 = g_16fa4f0;
+	g_16fa4f0[0] = t.r[0];
+	g_16fa4f0[1] = t.r[1];
+	g_16fa4f0[2] = t.r[2];
+	g_16fa4f0[3] = t.r[3];
 	return m;
 }
 
@@ -5738,31 +5739,14 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 }
 
 // @ 0x00a047d0
+extern "C" const double g_1448b20;
 void cAnimatingCreature_s00a0_3da0::FUN_00a047d0(unsigned char param2)
 {
-	AnimBody* body = m_body;
+	m_body->FUN_009b3b20(m_frame04, m_frame10, 0);
+	m_body->FUN_009b3920(&m_body->m_px, &m_body->m_qw);
+	FUN_009bc580((CreatureInst*)m_body, (float)(param2 ? g_1448b20 : 0.0));
 
-	body->FUN_009b3b20(m_frame04, m_frame10, 0);
-	body->FUN_009b3920(&body->m_px, &body->m_qw);
-	FUN_009bc580((CreatureInst*)body, param2 ? (float)g_blendConst : 0.0f);
-
-	Mgr193* m193 = m_scene190;
-	Node50* node = (Node50*)m193->m_field1c;
-	void* obj = node->m_field50;
-	SceneTarget* target = (SceneTarget*)((void*(__thiscall*)(void*, uint32_t))((void**)*(void***)obj)[0x28 / 4])(obj, 0xe0e98b25);
-
-	unsigned short kind = target->m_kind;
-	if (kind == 1 || kind == 0x10)
-	{
-		if (target->m_field10 & 0x30)
-			FUN_00a04630(this, *(unsigned char*)*(void**)target, 0);
-		else
-			FUN_00a04630(this, *(unsigned char*)(size_t)(-(int)(kind != 0) & (int)target), 0);
-	}
-	else
-	{
-		FUN_00a04630(this, g_sceneKindDefault, 0);
-	}
+	FUN_00a04630(this, *PropOf(m_scene190->m_field1c->m_field50, 0xe0e98b25).GetValueBool(&gDefaultBoolValue), 0);
 }
 
 // @ 0x00a048b0
@@ -8944,13 +8928,24 @@ struct Key_00a0ade0 {
     Text_00a0ade0 mName;   // +0x0c
     __forceinline Key_00a0ade0(const Key_00a0ade0& other) : mTime(other.mTime), mValue(other.mValue), mFlags(other.mFlags), mName(other.mName) {}
 };
+template <typename T> struct KeyIter_00a0ade0 {
+    T mpItem;
+    explicit KeyIter_00a0ade0(T item) : mpItem(item) {}
+    
+    T operator->() const { return mpItem; }
+    KeyIter_00a0ade0& operator++() { ++mpItem; return *this; }
+    bool operator!=(const KeyIter_00a0ade0& other) const { return mpItem != other.mpItem; }
+};
+static __forceinline KeyIter_00a0ade0<Key_00a0ade0*> CopyKeyRange_00a0ade0(KeyIter_00a0ade0<const Key_00a0ade0*> first, KeyIter_00a0ade0<const Key_00a0ade0*> last, KeyIter_00a0ade0<Key_00a0ade0*> destination)
+{
+    KeyIter_00a0ade0<Key_00a0ade0*> current(destination);
+    for (; first != last; ++first, ++current)
+        new (current.operator->()) Key_00a0ade0(*first.operator->());
+    return current;
+}
 static __forceinline Key_00a0ade0* CopyKeys_00a0ade0(const Key_00a0ade0* first, const Key_00a0ade0* last, Key_00a0ade0* destination)
 {
-    Key_00a0ade0* current(destination);
-    const Key_00a0ade0* const end = last;
-    for (; first != end; ++first, ++current)
-        new (current) Key_00a0ade0(*first);
-    return current;
+    return CopyKeyRange_00a0ade0(KeyIter_00a0ade0<const Key_00a0ade0*>(first), KeyIter_00a0ade0<const Key_00a0ade0*>(last), KeyIter_00a0ade0<Key_00a0ade0*>(destination)).mpItem;
 }
 struct KeyVector_00a0ade0 {
     Key_00a0ade0* mpBegin;   // +0x00
@@ -9034,11 +9029,19 @@ struct Key_00a0af70 {
     Text_00a0af70 mName;   // +0x0c
     __forceinline Key_00a0af70(const Key_00a0af70& other) : mTime(other.mTime), mValue(other.mValue), mFlags(other.mFlags), mName(other.mName) {}
 };
-static __forceinline Key_00a0af70* CopyKeys_00a0af70(const Key_00a0af70* first, const Key_00a0af70* last, Key_00a0af70* destination)
+template <typename T> struct KeyIter_00a0af70 {
+    T* mpItem;
+    explicit KeyIter_00a0af70(T* item) : mpItem(item) {}
+    T& operator*() const { return *mpItem; }
+    KeyIter_00a0af70& operator++() { ++mpItem; return *this; }
+    bool operator!=(const KeyIter_00a0af70& other) const { return mpItem != other.mpItem; }
+};
+struct KeyTag_00a0af70 { KeyTag_00a0af70() {} };
+static __forceinline KeyIter_00a0af70<Key_00a0af70> CopyKeyIters_00a0af70(KeyIter_00a0af70<const Key_00a0af70> first, KeyIter_00a0af70<const Key_00a0af70> last, KeyIter_00a0af70<Key_00a0af70> destination)
 {
-    Key_00a0af70* current = destination;
+    KeyIter_00a0af70<Key_00a0af70> current(destination);
     for (; first != last; ++first, ++current)
-        new (current) Key_00a0af70(*first);
+        new (&*current) Key_00a0af70(*first);
     return current;
 }
 struct KeyVector_00a0af70 {
@@ -9058,7 +9061,7 @@ struct KeyVector_00a0af70 {
         mpBegin = Allocate(count);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + count;
-        mpEnd = CopyKeys_00a0af70(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = CopyKeyIters_00a0af70(KeyIter_00a0af70<const Key_00a0af70>(other.mpBegin), KeyIter_00a0af70<const Key_00a0af70>(other.mpEnd), KeyIter_00a0af70<Key_00a0af70>(mpBegin)).mpItem;
     }
 };
 struct Clip_00a0af70 {
@@ -9498,34 +9501,22 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
     mpCapacity = pNew + need;
 }
 
+// eastl::generic_iterator<saClip*>: passed and returned by value.
+struct ClipCopyIterator {
+    Clip_00a0af70* mpItem;
+    explicit ClipCopyIterator(Clip_00a0af70* item) : mpItem(item) {}
+    Clip_00a0af70& operator*() const { return *mpItem; }
+    ClipCopyIterator& operator++() { ++mpItem; return *this; }
+    bool operator!=(const ClipCopyIterator& other) const { return mpItem != other.mpItem; }
+};
+struct ClipCopyTag { ClipCopyTag() {} };
 // @ 0x00a0c090
-extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init) throw(...)
+ClipCopyIterator __cdecl saUninitializedCopyClips(ClipCopyIterator first, ClipCopyIterator last, ClipCopyIterator dest, ClipCopyTag)
 {
-    out->mpBegin = init;
-    for (; first != last; first = first + 1) {
-        Sub_s00a0_bcf0* d = out->mpBegin;
-        if (d != 0) {
-            uint n = (uint)(first->items.mpEnd - first->items.mpBegin);
-            Rec_s00a0_bcf0* buf;
-            if (n == 0)
-                buf = 0;
-            else
-                buf = (Rec_s00a0_bcf0*)operator new[](n * 0x1c, "EASTL", 0, 0, kEastlFile, 0xd1);
-            d->items.mpCapacity = buf + n;
-            d->items.mpBegin = buf;
-            d->items.mpEnd = buf;
-            for (Rec_s00a0_bcf0* s = first->items.mpBegin; s != first->items.mpEnd; ++s) {
-                Rec_s00a0_bcf0* dst = d->items.mpEnd;
-                if (dst != 0)
-                    RecCloneInline(dst, s);
-                d->items.mpEnd = dst + 1;
-            }
-            d->items.mpEnd = buf + n;
-            d->f14 = first->f14;
-        }
-        out->mpBegin = out->mpBegin + 1;
-    }
-    return out;
+    ClipCopyIterator current(dest);
+    for (; first != last; ++first, ++current)
+        new (&*current) Clip_00a0af70(*first);
+    return current;
 }
 
 // @ 0x00a0c230

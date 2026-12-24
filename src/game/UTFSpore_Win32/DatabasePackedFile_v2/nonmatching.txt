@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 006bc1b0  233  schedule: R49 (2026-11-17): vtable-call schedule and temp release placement differ (95 lines, 298 vs 279 bytes) | Earlier note: complete; /GS- EH frame + vtable call schedule differ (MakeIndexModifiable)
-006bc7a0 169 complete; header-record read + field conversion; buffer/store schedule differs
-006bc970 246 complete; WriteHeaderRecord field packing schedule differs
 006bca90 98 regalloc: R49 (2026-11-17): nested ifs give retail's block layout; the this and lock registers stay swapped in every spelling tried | Earlier note: complete; ReadFileSpan lock frame + register choice differs
 006bcea0 397 complete; index compaction state machine; heavy scheduling/inlining differences
 006bdc50 279 schedule: R49 (2026-11-17): rbtree anchor init store order/eax addressing and float load hoist differ (11 lines) after ctor view class gave equal size; tried flat/two-level/anchor-member map init | Earlier note: complete; constructor (vtable chain, allocator selection, string16 sentinels, FileStream/Mutex/PFHoleTable construction, map anchor, ratios, AddRef/assign tail); EH frame and register allocation differ [equiv: PASS 381/381, 100.0% cov] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

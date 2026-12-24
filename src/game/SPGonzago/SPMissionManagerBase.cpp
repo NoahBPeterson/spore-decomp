@@ -18,6 +18,10 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/EAString.h"
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
 struct VObj3;
 struct VSink;
 bool FUN_00b6fa00(VSink*, VObj3**);  // 0x00b6fa00
@@ -49,7 +53,7 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 struct MissionStub {  // defined in SPGonzago/SPCreatureMissions.cpp
     float FUN_00c2e9b0();  // 0x00c2e9b0
 };
-struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
+struct cMission {  // defined in SPGonzago/SPCreatureMissions.cpp
     void FUN_00c2fd20(int);  // 0x00c2fd20
 };
 namespace SP { class cGameNounManager; }
@@ -115,7 +119,7 @@ struct WString16 {
     wchar_t* mpCapacity; // +8
     void CopyCtor(const WString16& o);        // 0x0056e2d0
 };
-WString16* __cdecl ConvertToString16(WString16* out, const char* s, int n);  // 0x0093c5a0
+
 // vtable used by 0x00b70410 for the "set/compare name" object.
 struct NameObj {
     virtual void SetName(const wchar_t* s);   // slot 0
@@ -138,7 +142,6 @@ struct PanelCallee {
 struct MessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
 virtual void v5();
-virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
 namespace SP {
 // Only the two slots this file calls; names from the development build's SP::cSPSimTicker methods.
@@ -288,6 +291,7 @@ void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (cl
 namespace Simulator {
 struct Attribute : SP::cDataSerializerGeneric
 {
+    Attribute() {}  // the static array below is filled at run time
     // Member attribute: offset is relative to the current object.
     Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
               ReadFunction_t pRead, WriteFunction_t pWrite,
@@ -394,9 +398,6 @@ namespace Simulator {
 extern "C" bool FUN_00b6fd80() throw(...);                                                 // 0x00b6fd80
 }
 namespace Simulator {
-bool ToXml_00b70410(void* pData, const char* pName, int depth);        // 0x00b70410
-}
-namespace Simulator {
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00bca960
@@ -467,12 +468,11 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
     IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
     float bestTime = 0.0f;
-    float t;
     for (IRefLite** it = begin; it != end; ++it) {
         if (!*it) continue;
         MissionStrategy* m = (MissionStrategy*)(*it)->Cast(0xd4066db3);
         if (!m) continue;
-        t = ((MissionStub*)m)->FUN_00c2e9b0();
+        const float t = ((MissionStub*)m)->FUN_00c2e9b0();
         if (t > bestTime) { best = m; bestTime = t; }
     }
     if (best != (MissionStrategy*)mCard6c) {
@@ -970,9 +970,9 @@ void __thiscall MissionMgr::Dtor()
 {    extern char g_1464e18[];
     extern char g_1464df4[];
     extern char g_1464de4[];
-    extern char g_13eb394[];
-    extern char g_13eb938[];
-    extern char g_13ec458[];
+
+
+
     *(void* volatile*)this                 = g_1464e18;
     *(void* volatile*)((char*)this + 8)    = g_1464df4;
     *(void* volatile*)((char*)this + 0x10) = g_1464de4;
@@ -989,7 +989,7 @@ void __thiscall MissionMgr::Dtor()
     if (sm->mnBucketCount > 1) operator delete[](sm->mpBucket);
     ((C_00ae6970*)&mObjectsBegin)->Run();
     *(void**)((char*)this + 0x10) = g_13eb394;
-    *(void**)((char*)this + 8)    = g_13eb938;
+    *(void**)((char*)this + 8)    = vtbl_cEditorResource;
     *(void**)this                 = g_13ec458;
 }
 
@@ -1005,7 +1005,7 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
 
     SP::cGameNounManager* nm = (SP::cGameNounManager*)SP::NounManager();
     IRefLite* noun = (IRefLite*)nm->CreateNoun((EA::COM::ClassId)0x34066dba);
-    ((Mission*)noun)->FUN_00c2fd20(key);
+    ((cMission*)noun)->FUN_00c2fd20(key);
     if (noun) noun->AddRef();
 
     IRefLite** pEnd = mObjectsEnd;
@@ -1071,7 +1071,7 @@ void InitMissionAttributes()
     }
     {
         Attribute a("mSpeciesMissionMap", 0xf40fd9b4, 0x48, (ReadFunction_t)FUN_00b70290, (WriteFunction_t)FUN_00b6ffa0,
-                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6fd80, ToXml_00b70410);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6fd80, (ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
         sMissionAttributes[2] = a;
     }
     {
@@ -1086,3 +1086,6 @@ void InitMissionAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file defines; filled by the initialiser above
+namespace Simulator { Attribute sMissionAttributes[5]; }  // 0x0156b198

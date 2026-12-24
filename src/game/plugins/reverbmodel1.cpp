@@ -20,11 +20,13 @@ struct AllPassFilter_s0114_e210 {  // defined in cmn/MoreSmallFunctions.cpp
     void FUN_0114e210(float, float);  // 0x0114e210
 };
 namespace rw { namespace audio { namespace core {
-class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
+class TimerHandle_01138ec0 {  // defined in plugins/sndplayer1.cpp
 public:
-    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+    rw::audio::core::TimerHandle_01138ec0* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 
+class TimerHandle_0113cbf0;
+extern "C" char g_14bc0fc[];              // 0x014bc0fc
 extern "C" char g_14b3dd4[];              // 0x014b3dd4  RevObj vtable
 namespace rw { namespace audio { namespace core {
 struct PlugInHdr {
@@ -40,12 +42,16 @@ template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p 
 namespace rw {
 namespace audio {
 namespace core {
-class DelayLine { public:
-    int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
-    void FUN_0114d730();                 // 0x0114d730  ctor
-    void FUN_0114d770();                 // 0x0114d770  Release
-    void Reset(int);              // 0x0114d9d0  Reset, ret 4
-    bool Resize(int);                    // 0x0114d840  DelayLine::Resize
+class DelayLine {  // defined in cmn/delayline.cpp and cmn/_at_01140000.cpp
+public:
+    char mPad00[0x28];
+    int miReadPosition;                  // +0x28
+    char mPad2c[0x10];
+    DelayLine();                         // 0x0114d730
+    void Release();                      // 0x0114d770
+    bool Init(int a, int b, int size);   // 0x0114d7b0
+    bool Resize(int samples);            // 0x0114d840
+    void Reset(int samples);             // 0x0114d9d0
 };
 }
 }
@@ -54,6 +60,7 @@ namespace rw {
 namespace audio {
 namespace core {
 class CombFilter { public:
+    char mPad00[0x24];
     CombFilter();                        // 0x0114dce0
     void SetGains(float, float, float, float); // 0x0114dcb0
 };
@@ -72,8 +79,9 @@ class AllPassFilter { public:
 namespace rw {
 namespace audio {
 namespace core {
-struct TimerMgr {
-    char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
+    bool AddTimer(::TimerHandle_0113cbf0*, void*, void*, char const*, int, unsigned char); // 0x0112d8e0
 };
 }
 }
@@ -86,7 +94,6 @@ struct RevObj {
     int    F_9e0(int, float);        // 0x011399e0
     int    F_d60(float*);            // 0x01139d60 (returns 1 in eax)
     RevObj* F_e10();                 // 0x01139e10
-    void   F_eb0();                  // 0x01139eb0
     void   F_f20();                  // 0x01139f20
     int    F_fe0(void*);             // 0x01139fe0
     void   F_7a0(int);               // 0x0113a7a0
@@ -211,10 +218,10 @@ RevObj* RevObj::F_e10()
     void* p = this;
     *(void**)p = g_14b3dd4;
     for (int i = 0; i < 3; i++) new ((AllPassFilter*)((char*)p + 0x40 + i * 0x18)) AllPassFilter();
-    for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d730();
-    ((rw::audio::core::PlugIn_s0112_ce20*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
+    for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->DelayLine::DelayLine();
+    ((rw::audio::core::TimerHandle_01138ec0*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
     for (int i = 0; i < 6; i++) new ((CombFilter*)((char*)p + 0x1dc + i * 0x24)) CombFilter();
-    for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d730();
+    for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->DelayLine::DelayLine();
     return this;
 }
 }}}  // namespace rw::audio::core
@@ -245,26 +252,36 @@ void NoOp();
 namespace rw {
 namespace audio {
 namespace core {
-class DelayLine_s0113_99e0 { public:
-    int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
-    void FUN_0114d730();                 // 0x0114d730  ctor
-    void FUN_0114d770();                 // 0x0114d770  Release
-    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
-    int  FUN_0114d840(int);              // 0x0114d840  Resize, ret 4
-};
 }}}
 
 namespace rw {
 namespace audio {
 namespace core {
+// A delay line as a member: its destructor releases the sample buffer.
+struct ReverbDelayLine_01139eb0 : public DelayLine {
+    ~ReverbDelayLine_01139eb0() { Release(); }
+};
+// The voice at +0x13c; its destructor is the shared empty function in retail.
+struct ReverbVoice_01139eb0 {
+    ~ReverbVoice_01139eb0();                 // 0x00c2e4e0
+    char mState[0xa0];
+};
+// The base class's destructor leaves the base's vtable behind.
+struct ReverbPlugInBase_01139eb0 {
+    void* mpVtable;                          // +0x00
+    ~ReverbPlugInBase_01139eb0() { mpVtable = g_14bc0fc; }
+};
+struct ReverbModel_01139eb0 : public ReverbPlugInBase_01139eb0 {
+    char mPad04[0x84];
+    ReverbDelayLine_01139eb0 mAllPassDelays[3];  // +0x88
+    ReverbVoice_01139eb0 mVoice;                 // +0x13c
+    char mPad1dc[0xd8];
+    ReverbDelayLine_01139eb0 mCombDelays[6];     // +0x2b4
+    ~ReverbModel_01139eb0();
+};
 // @ 0x01139eb0
-void RevObj::F_eb0()
+ReverbModel_01139eb0::~ReverbModel_01139eb0()
 {
-    void* p = this;
-    for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
-    NoOp();
-    for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
-    *(void**)p = (void*)0x14bc0fc;
 }
 }}}
 
@@ -301,21 +318,10 @@ struct ReverbSystem_01139fe0 {
     char mPad00[0xc0];
     float mfSampleRate;              // +0xc0
 };
-struct ReverbDelay_01139fe0 {
-    char mPad00[0x28];
-    int mnDelay;                     // +0x28
-    char mPad2c[0x10];
-    bool Resize(int samples);        // 0x0114d840
-    void SetDelay(int samples);      // 0x0114d9d0
-};
-struct ReverbComb_01139fe0 {
-    char mPad00[0x24];
-    void SetGains(float a, float b, float c, float d);   // 0x0114dcb0
-};
-struct ReverbAllPass_01139fe0 {
+}}} struct ReverbAllPass_01139fe0 {
     char mPad00[0x18];
     void SetGains(float gain, float damping);   // 0x0114e210
-};
+}; namespace rw { namespace audio { namespace core { using ::ReverbAllPass_01139fe0;
 struct ReverbModel_01139fe0 {
     char mPad00[0x21];
     unsigned char mnChannels;        // +0x21
@@ -327,7 +333,7 @@ struct ReverbModel_01139fe0 {
     float mfDamping;                 // +0x38
     int mnField3c;
     ReverbAllPass_01139fe0 mAllPasses[3];   // +0x40
-    ReverbDelay_01139fe0 mAllPassDelays[3]; // +0x88
+    DelayLine mAllPassDelays[3];            // +0x88
     char mPad13c[0x18];
     float mfLastRate;                // +0x154
     float mfLastDecayTime;           // +0x158
@@ -338,16 +344,19 @@ struct ReverbModel_01139fe0 {
     int mField194[6];                // +0x194
     float mDampingGains[6];          // +0x1ac
     float mDecayGains[6];            // +0x1c4
-    ReverbComb_01139fe0 mCombs[6];          // +0x1dc
-    ReverbDelay_01139fe0 mCombDelays[6];    // +0x2b4
+    CombFilter mCombs[6];                   // +0x1dc
+    DelayLine mCombDelays[6];               // +0x2b4
     float mAllPassGains[3];          // +0x41c
     int mAllPassLengths[3];          // +0x428
     float mfAllPassDamping;          // +0x434
     bool mbInitialized;              // +0x438
     unsigned char mnAllPasses;       // +0x439
-    int SetDamping(float* gains, float rate);               // 0x011399e0
-    int SetDecay(float* gains);                             // 0x01139d60
-    void SetLatency();                                      // 0x01139f20
+    int SetDamping(float* gains, float rate)                // 0x011399e0
+    {
+        return ((RevObj*)this)->F_9e0((int)gains, rate);
+    }
+    int SetDecay(float* gains) { return ((RevObj*)this)->F_d60(gains); }    // 0x01139d60
+    void SetLatency() { ((RevObj*)this)->F_f20(); }                         // 0x01139f20
 };
 }}}
 #include <string.h>
@@ -366,10 +375,10 @@ static __forceinline bool UpdateCombs_01139fe0(ReverbModel_01139fe0* reverb)
     for (int i = 0; i < 6; ++i) {
         const int length = reverb->mDelays[i] + 3;
         reverb->mCombs[i].SetGains(-reverb->mDampingGains[i], -reverb->mDecayGains[i], -reverb->mDampingGains[i], 0.16666667f);
-        if (reverb->mCombDelays[i].mnDelay != reverb->mDelays[i] + 1) {
+        if (reverb->mCombDelays[i].miReadPosition != reverb->mDelays[i] + 1) {
             if (!reverb->mCombDelays[i].Resize(length))
                 return false;
-            reverb->mCombDelays[i].SetDelay(reverb->mDelays[i] + 1);
+            reverb->mCombDelays[i].Reset(reverb->mDelays[i] + 1);
         }
     }
     return true;
@@ -380,7 +389,7 @@ static __forceinline bool UpdateAllPasses_01139fe0(ReverbModel_01139fe0* reverb)
             reverb->mAllPasses[i].SetGains(reverb->mAllPassGains[i], reverb->mfAllPassDamping);
             if (!reverb->mAllPassDelays[i].Resize(reverb->mAllPassLengths[i] + 2))
                 return false;
-            reverb->mAllPassDelays[i].SetDelay(reverb->mAllPassLengths[i]);
+            reverb->mAllPassDelays[i].Reset(reverb->mAllPassLengths[i]);
         }
     return true;
 }
@@ -431,7 +440,7 @@ int RevObj::F_fe0(void* sys)
         if (reverb->mbInitialized && rateChanged != 1) {
             if (resized) {
                 for (int i = 0; i < reverb->mnAllPasses; ++i)
-                    reverb->mAllPassDelays[i].SetDelay(reverb->mAllPassLengths[i]);
+                    reverb->mAllPassDelays[i].Reset(reverb->mAllPassLengths[i]);
             }
         } else {
             if (reverb->mnChannels == 1) {
@@ -519,9 +528,9 @@ bool __cdecl FUN_0113a5c0(void* self)
     float f = (c <= 4) ? (float)c : (float)c - 1.0f;
     A<float>(self, 0x434) = 2.0f / f;
     A<char>(self, 0x438) = 0;
-    char ok = ((TimerMgr*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
-                  (char*)self + 0x13c, (void*)&FUN_0113a4c0, self, "ReverbModel1", 1, 1);
-    if (ok != 0)
+    bool ok = ((TimerManager_s00a168c0*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
+                  (::TimerHandle_0113cbf0*)((char*)self + 0x13c), (void*)&FUN_0113a4c0, self, "ReverbModel1", 1, 1);
+    if (ok)
         return false;
     A<char>(self, 0x43a) = 1;
     return true;

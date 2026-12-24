@@ -28,8 +28,8 @@ void operator delete[](void*);  // 0x00f47380
 
 // vftable and the two float tables this layer-3 decoder points at (absolute addresses
 // in the shipped image).
-#define MPEGBASE_VFTABLE     ((void*)g_14ce514)
-#define MPEGL3BASE_VFTABLE   ((void*)g_14cc180)
+#define MPEGBASE_VFTABLE     g_14ce514
+#define MPEGL3BASE_VFTABLE   g_14cc180
 #define MPEGL3BASE_TWO_TO_NEG_QUARTER_SIZE  0x400
 
 namespace rw {
@@ -109,8 +109,7 @@ extern const float gTwoToNegativeQuarterPower[256] = {
     2.64057016e-16f, 2.22044605e-16f, 1.86716515e-16f, 1.57009243e-16f
 };
 
-extern System* g_audioSystem;                   // 0x016e61a8
-void* AudioMemset(void* dst, int c, unsigned n); // 0x011e073e (memset import thunk)
+extern System* gSystem;                         // 0x016e61a8
 
 class CMpegBase {                               // size 0x50
 public:
@@ -153,7 +152,7 @@ public:
     ~CMpegBase();                               // 0x01148d40
 };
 
-class CMpegLayer3Base_s0114_6ca0 : public CMpegBase {      // size 0x2dc
+class MpegLayer3Base_s01135a30 : public CMpegBase {      // size 0x2dc
 public:
     HuffTable mHuffTables[32];                  // +0x50
     uint8_t   pad150[4];
@@ -165,8 +164,8 @@ public:
     uint8_t   pad2c4[0x2d8 - 0x2c4];
     uint16_t  mTwoToNegativeQuarterPowerTableSize; // +0x2d8
 
-    CMpegLayer3Base_s0114_6ca0();                          // 0x01146ca0
-    ~CMpegLayer3Base_s0114_6ca0();                         // 0x01146cf0
+    MpegLayer3Base_s01135a30();                          // 0x01146ca0
+    ~MpegLayer3Base_s01135a30();                         // 0x01146cf0
     int  AllocateHybrid(int n);                 // 0x01146d20
     void* ScalarDeletingDtor(unsigned int flags);// 0x01146d70
     void InitHuffTables();                      // 0x01146a90
@@ -179,7 +178,7 @@ public:
 // @ 0x01146a90
 namespace rw { namespace audio { namespace core {
 // Point mHuffTables[0..31] at the static Huffman decode tables in the image.
-void CMpegLayer3Base_s0114_6ca0::InitHuffTables()
+void MpegLayer3Base_s01135a30::InitHuffTables()
 {
     mHuffTables[0].tableSize = 0;  mHuffTables[0].pEntries = 0;
     mHuffTables[1].tableSize = 0x200;  mHuffTables[1].pEntries = (int16_t*)g_15c0100;
@@ -218,7 +217,7 @@ void CMpegLayer3Base_s0114_6ca0::InitHuffTables()
 
 // @ 0x01146ca0
 namespace rw { namespace audio { namespace core {
-CMpegLayer3Base_s0114_6ca0::CMpegLayer3Base_s0114_6ca0()
+MpegLayer3Base_s01135a30::MpegLayer3Base_s01135a30()
 : CMpegBase()
 {
     vftable = MPEGL3BASE_VFTABLE;
@@ -233,39 +232,39 @@ CMpegLayer3Base_s0114_6ca0::CMpegLayer3Base_s0114_6ca0()
 
 // @ 0x01146cf0
 namespace rw { namespace audio { namespace core {
-CMpegLayer3Base_s0114_6ca0::~CMpegLayer3Base_s0114_6ca0()
+MpegLayer3Base_s01135a30::~MpegLayer3Base_s01135a30()
 {
     float* old = *(float* volatile*)&mpPrevBlockX4;
     *(void* volatile*)&vftable = MPEGL3BASE_VFTABLE;
     _ReadWriteBarrier();
     if (old)
-        g_audioSystem->Free(old, 0);
+        gSystem->Free(old, 0);
 }
 }}}  // namespace rw::audio::core
 
 // @ 0x01146d20
 namespace rw { namespace audio { namespace core {
 // Allocate the hybrid history block (n * 0x900 bytes) and zero it.
-int CMpegLayer3Base_s0114_6ca0::AllocateHybrid(int n)
+int MpegLayer3Base_s01135a30::AllocateHybrid(int n)
 {
-    void* p = g_audioSystem->Alloc(n * 0x900, "MP3HybridHistory", 0x10, 0);
+    void* p = gSystem->Alloc(n * 0x900, "MP3HybridHistory", 0x10, 0);
     mpPrevBlockX4 = (float*)p;
     if (p == 0)
         return -1;
-    AudioMemset(p, 0, n * 0x900);
+    memset(p, 0, n * 0x900);
     return 0;
 }
 }}}  // namespace rw::audio::core
 
 // @ 0x01146d70
 namespace rw { namespace audio { namespace core {
-void* CMpegLayer3Base_s0114_6ca0::ScalarDeletingDtor(unsigned int flags)
+void* MpegLayer3Base_s01135a30::ScalarDeletingDtor(unsigned int flags)
 {
     float* old = *(float* volatile*)&mpPrevBlockX4;
     *(void* volatile*)&vftable = MPEGL3BASE_VFTABLE;
     _ReadWriteBarrier();
     if (old)
-        g_audioSystem->Free(old, 0);
+        gSystem->Free(old, 0);
     this->CMpegBase::~CMpegBase();
     if (flags & 1)
         operator delete[](this);
@@ -419,7 +418,7 @@ __declspec(noinline) CMpegBase::~CMpegBase()
 {
     vftable = MPEGBASE_VFTABLE;
     if (mpPolySynthHistory)
-        g_audioSystem->Free(mpPolySynthHistory, 0);
+        gSystem->Free(mpPolySynthHistory, 0);
 }
 }}}  // namespace rw::audio::core
 

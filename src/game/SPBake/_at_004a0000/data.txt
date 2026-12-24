@@ -1,1 +1,3 @@
 013ec468 SP::kDefaultName
+013ec468 kEmptyString16
+01485378 g_zero

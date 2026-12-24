@@ -2303,13 +2303,14 @@ Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
     s.x = f * pa->x;
     s.y = f * pa->y;
     s.z = f * pa->z;
-    Vec3f* pb = (Vec3f*)((char*)curve_64->mPosCurve.Sample(b, t) + 8);
-    float rx = pb->x * g + s.x;
-    float ry = pb->y * g + s.y;
-    out->x = rx;
-    float rz = pb->z * g + s.z;
-    out->y = ry;
-    out->z = rz;
+    Vec3f* __restrict pb = (Vec3f*)((char*)curve_64->mPosCurve.Sample(b, t) + 8);
+    Vec3f r;
+    r.x = pb->x * g + s.x;
+    r.y = pb->y * g + s.y;
+    out->x = r.x;
+    r.z = pb->z * g + s.z;
+    out->y = r.y;
+    out->z = r.z;
     return out;
 }
 // @ 0x009ceec0
@@ -3637,54 +3638,63 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
     }
 }
 
+struct AtlasRecord_9d1b40 { int32_t a, b, index; };
+struct AtlasMatrix_9d1b40 { float m[16]; };
+struct AtlasTable_9d1b40 { uint8_t pad[0x20]; AtlasMatrix_9d1b40* data; };
+struct AtlasEntry_9d1b40 {
+    uint8_t pad[0x60];
+    float weight;
+    AtlasMatrix_9d1b40* a;
+    AtlasMatrix_9d1b40* b;
+};
+struct AtlasSrc_9d1b40 {
+    uint8_t pad00[0x14];
+    AtlasRecord_9d1b40* first;
+    AtlasRecord_9d1b40* last;
+    uint8_t pad1c[0x8c];
+    float weight;
+    AtlasTable_9d1b40* a;
+    AtlasTable_9d1b40* b;
+};
+inline const uint32_t& AtlasMin_9d1b40(const uint32_t& a, const uint32_t& b) { return a < b ? a : b; }
+
 // @ 0x009d1b40
 void Layout::Apply(::Src* s)
 {
-    uint32_t n    = (uint32_t)((int)(s->last - s->first) / 0xc);
-    uint32_t cap  = (uint32_t)(ie - ib);
-    const uint32_t& limit = (cap < n) ? cap : n;
+    AtlasSrc_9d1b40* src = (AtlasSrc_9d1b40*)s;
+    uint32_t n = (uint32_t)(src->last - src->first);
+    uint32_t cap = (uint32_t)(ie - ib);
+    uint32_t limit = AtlasMin_9d1b40(cap, n);
     if (limit == 0)
         return;
 
     int groups = (int)(ge - gb);
-    if (groups <= 0)
-        return;
-
-    int      off = 0;
-    uint32_t idx = 0;
-    do
+    int idx = 0;
+    for (int k = 0; k < groups; ++k)
     {
-        Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-        int    cnt = (int)(g->end - g->items);
-        if (cnt > 0)
+        Group_s009d_1b40& g = gb[k];
+        int cnt = (int)(g.end - g.items);
+        for (int i = 0; i < cnt; ++i, ++idx)
         {
-            int srcOff = 0;
-            int i      = 0;
-            do
+            const int& lim = (const int&)limit;
+            if (idx >= lim)
+                break;
+            AtlasEntry_9d1b40* e = (AtlasEntry_9d1b40*)g.items[i];
+            if (gAtlasOffsetsEnabled != 0 && ((GaitChannel*)s)->ValidBlocks())
             {
-                if ((int)limit <= (int)idx)
-                    break;
-                uint8_t* e = g->items[i];
-                if (gAtlasOffsetsEnabled == 0 || ((GaitChannel*)s)->ValidBlocks() == false)
-                {
-                    *(float*)(e + 0x60) = 0.0f;
-                    *(void**)(e + 0x64) = 0;
-                    *(void**)(e + 0x68) = 0;
-                }
-                else
-                {
-                    *(float*)(e + 0x60) = s->fa8;
-                    int off2 = *(int*)(s->first + srcOff + 8) * 0x40;
-                    *(uint8_t**)(e + 0x64) = *(uint8_t**)((uint8_t*)s->pac + 0x20) + off2;
-                    *(uint8_t**)(e + 0x68) = *(uint8_t**)((uint8_t*)s->pb0 + 0x20) + off2;
-                }
-                srcOff += 0xc;
-                ++idx;
-                ++i;
-            } while (i < cnt);
+                e->weight = src->weight;
+                int ri = src->first[i].index;
+                e->a = src->a->data + ri;
+                e->b = src->b->data + ri;
+            }
+            else
+            {
+                e->weight = 0.0f;
+                e->a = 0;
+                e->b = 0;
+            }
         }
-        off += 0x38;
-    } while (--groups != 0);
+    }
 }
 
 // @ 0x009d1c90
@@ -4189,8 +4199,8 @@ extern const float kTiny;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
 extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
-extern const float kEpsSq;             // 0x15514bc  2.0
-extern const float kEpsK;              // 0x15514c0  0.11
+static float kEpsSq = 2.0f;             // 0x15514bc  2.0
+static float kEpsK = 0.11f;              // 0x15514c0  0.11
 extern const float kHalfPi;            // 0x1447a08
 extern "C" const float g_1485548;      // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
@@ -4535,24 +4545,30 @@ void nSPCreatureAnim::dynamics_walking::UpdateVelocities(checkerlib::vector_3 co
         mFilteredAngVel = zero;
 }
 
+inline float ClampRange(float v, float lo, float hi)
+{
+    if (!(v > lo))
+        v = lo;
+    else if (v > hi)
+        v = hi;
+    return v;
+}
+struct VelocityVec3 {
+    float x, y, z;
+    VelocityVec3(const checkerlib::vector_3& v) : x(v.x), y(v.y), z(v.z) {}
+    float operator[](int i) const { return (&x)[i]; }
+};
+
 // @ 0x009d32d0
 void nSPCreatureAnim::dynamics_walking::WidenTrackWidth()
 {
     uint32_t nGroups = mGroups.size();
     for (uint32_t i = 0; i < nGroups; ++i) {
         dynamics_phasegroup* group = &mGroups.begin()[i];
-        float v = (Fabs(mAngleVelocity) * kEpsK) /
-                  (Sqrt(mPositionVelocity.y * mPositionVelocity.y + mPositionVelocity.z * mPositionVelocity.z +
-                        mPositionVelocity.x * mPositionVelocity.x) * kEpsSq + 1.0f) +
-                  group->mTrackWidth;
-        group->mTrackWidth = v;
-        if (0.0f < v) {
-            if (2.0f < v)
-                v = 2.0f;
-        } else {
-            v = 0.0f;
-        }
-        group->mTrackWidth = v;
+        VelocityVec3 v(mPositionVelocity);
+        float speed = Sqrt(v.x * v.x + v[1] * v[1] + v[2] * v[2]);
+        group->mTrackWidth += Fabs(mAngleVelocity) * kEpsK / (speed * kEpsSq + 1.0f);
+        group->mTrackWidth = ClampRange(group->mTrackWidth, 0.0f, 2.0f);
     }
 }
 
@@ -7215,7 +7231,7 @@ void FUN_009d9f80(Elem* a, Elem* b);                                            
 extern "C" void FUN_009da730(Elem* first, Elem* last, Compare cmp) throw(...);                              // 0x009da730
 extern "C" void FUN_009da800(Elem* first, Elem* last, Compare cmp) throw(...);                              // 0x009da800
 struct Solver;
-struct Anim_s009d_a640 {
+struct Anim_s009d_a640 : nSPCreatureAnim::dynamics_walking {
     void A640(void* ctx);                     // 0x009da640
     void A1d0();                              // 0x009db1d0
     void A270();                              // 0x009db270
@@ -7729,35 +7745,41 @@ struct PhaseVec_s009d_a640 {
     void Grow(Elem* pos, const Elem* value);         // 0x009dada0
 };
 
+typedef nSPCreatureAnim::dynamics_phasegroup Group;
+inline void SetVec(checkerlib::vector_3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline Group* CopyGroups(Group* first, Group* last, Group* out) { return (Group*)FUN_009d9ce0(first, last, out); }
+struct GroupVector {
+    Group* mpBegin;
+    Group* mpEnd;
+    Group* mpCapacity;
+    void DoDestroyValues(Group* first, Group* last) { ((PhaseGroupVec*)this)->DestroyValues((PhaseGroup*)first, (PhaseGroup*)last); }
+    Group* erase(Group* first, Group* last)
+    {
+        Group* const position = CopyGroups(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 // @ 0x009db270
 inline __declspec(noinline) void Anim_s009d_a640::A270()
 {
-    *(float*)((char*)this + 0x78) = 1.0f;
-    *(float*)((char*)this + 0x7c) = 1.0f;
-    *(float*)((char*)this + 0x6c) = 0.0f;
-    *(float*)((char*)this + 0x70) = 0.1f;
-    *(float*)((char*)this + 0x4c) = 0.0f;
-    *(float*)((char*)this + 0x50) = 0.0f;
-    *(float*)((char*)this + 0x54) = 0.0f;
-    *(float*)((char*)this + 0x58) = 0.0f;
-    *(float*)((char*)this + 0x5c) = 0.0f;
-    *(float*)((char*)this + 0x60) = 0.0f;
-    *(float*)((char*)this + 0x08) = 0.0f;
-    *(float*)((char*)this + 0x64) = 0.0f;
-    *(float*)((char*)this + 0x68) = 0.0f;
-    *(float*)((char*)this + 0x0c) = 0.0f;
-    *(float*)((char*)this + 0x74) = 1.0f;
-    *(int*)((char*)this + 0x00) = 0;
-    *(int*)((char*)this + 0x04) = 0;
-    *(float*)((char*)this + 0x80) = 1.0f;
-
-    PhaseVec_s009d_a640* v = (PhaseVec_s009d_a640*)((char*)this + 0x10);
-    Elem* begin = v->mpBegin;
-    Elem* end = v->mpEnd;
-    void* r = FUN_009d9ce0(end, end, begin);
-    ((PhaseGroupVec*)v)->DestroyValues((PhaseGroup*)((Elem*)r), (PhaseGroup*)v->mpEnd);
-    long x = (long)((char*)end - (char*)begin);
-    v->mpEnd = (Elem*)((char*)v->mpEnd - x / 0x104 * 0x104);
+    mPhaseVelocity = 1.0f;
+    mPrevPhaseVelocity = 1.0f;
+    mFiltVelo = 0.0f;
+    mVeloDecay = 0.1f;
+    SetVec(mPositionVelocity, 0.0f, 0.0f, 0.0f);
+    SetVec(mPrevPositionVelocity, 0.0f, 0.0f, 0.0f);
+    mFilteredLenPosVel = 0.0f;
+    mAngleVelocity = 0.0f;
+    mPrevAngleVelocity = 0.0f;
+    mFilteredAngVel = 0.0f;
+    mBiasDecay = 1.0f;
+    mMotionState = (nSPCreatureAnim::eMotionState)0;
+    mPrevMotionState = (nSPCreatureAnim::eMotionState)0;
+    mPhaseVelocityMultiplier = 1.0f;
+    ((GroupVector&)mGroups).clear();
 }
 
 // Keep the inline COMDAT definitions above out-of-line: cl drops an inline

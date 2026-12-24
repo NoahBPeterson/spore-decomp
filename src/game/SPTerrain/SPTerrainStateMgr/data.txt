@@ -1,0 +1,7 @@
+016d6974 gTerrainRefD
+016d698c gTerrainRefDefault
+016d6990 gTerrainRefA
+016d6994 gTerrainRefB
+016d6998 gTerrainRefC
+016d6d30 gTerrainLayers
+016d6d70 gTerrainLayers2

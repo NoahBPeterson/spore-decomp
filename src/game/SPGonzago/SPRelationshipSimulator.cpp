@@ -475,24 +475,35 @@ struct tRelEntry {
 };
 }
 namespace SP {
-struct tRelChild {
-    uint32_t   mId;                                     // +0x00
-    tRelChild* mpNext;                                  // +0x04
+struct tRelChild {                                      // a node of the inner tree (EASTL rbtree_node)
+    tRelChild* mpNodeRight;                             // +0x00
+    tRelChild* mpNodeLeft;                              // +0x04
+    tRelChild* mpNodeParent;                            // +0x08
+    char       mColor;                                  // +0x0c
 };
-}
-namespace SP {
-struct tRelChainSub {
-    uint8_t pad000[0x0c];                               // +0x00 .. +0x0b
-
+struct tRelChainSub {                                   // the map of one relationship: feedback per event
+    uint32_t  mCompare;                                 // +0x00
+    tRelChild mAnchor;                                  // +0x04
+    uint32_t  mnSize;                                   // +0x14
+    void DoNukeSubtree(tRelChild* pNode)                // 0x009a9600
+    {
+        while (pNode) {
+            DoNukeSubtree(pNode->mpNodeRight);
+            tRelChild* const pNodeLeft = pNode->mpNodeLeft;
+            operator delete[](pNode);
+            pNode = pNodeLeft;
+        }
+    }
+    ~tRelChainSub() { DoNukeSubtree(mAnchor.mpNodeParent); }
 };
-}
-namespace SP {
 struct tRelNode {
-    tRelNode*     mpFirst;                              // +0x00
-    tRelNode*     mpNext;                               // +0x04
-    uint8_t       pad008[0x18];                         // +0x08 .. +0x1f
+    tRelNode*     mpNodeRight;                          // +0x00
+    tRelNode*     mpNodeLeft;                           // +0x04
+    tRelNode*     mpNodeParent;                         // +0x08
+    char          mColor;                               // +0x0c
+    uint32_t      mKey[2];                              // +0x10
+    uint32_t      mValue[2];                            // +0x18
     tRelChainSub  mSub;                                 // +0x20
-    tRelChild*    mpChildList;                          // +0x2c
 };
 }
 // ---- items of slice s00d03860 end
@@ -905,7 +916,52 @@ PropertyList* __cdecl GetPropertyList(unsigned nID);                // 0x00d03b8
 bool __cdecl GetFloats(PropertyList* pList, unsigned nProperty, int* pCount, float** ppValues); // 0x006a08b0
 struct EventKey { unsigned mnList; unsigned mnEvent; };
 struct EventInfo { float mfValue, mfFirst, mfSecond, mfThird, mfFourth, mfFifth; };
-struct EventMap_s00d0_3c40 { EventInfo& operator[](const EventKey& key); }; // 0x00d039a0
+struct EventPair {
+    EventKey  first;
+    EventInfo second;
+    EventPair(const EventKey& a, const EventInfo& b) : first(a), second(b) {}
+};
+struct EventNode {
+    EventNode* mpNodeRight;     // +0x00
+    EventNode* mpNodeLeft;      // +0x04
+    EventNode* mpNodeParent;    // +0x08
+    char       mColor;          // +0x0c
+};
+struct EventValueNode : EventNode {
+    EventPair mValue;           // +0x10
+};
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern const char kEventAllocatorName[];
+extern const char kEventAllocatorFile[];
+EventNode* __cdecl RBTreeIncrement(const EventNode* pNode);                                              // 0x00921580
+EventNode* __cdecl RBTreeDecrement(const EventNode* pNode);                                              // 0x009215c0
+void __cdecl RBTreeInsert(EventNode* pNode, EventNode* pNodeParent, EventNode* pNodeAnchor, int side);   // 0x009216a0
+struct EventInsertTag { bool mbUnique; EventInsertTag(bool b) : mbUnique(b) {} };
+struct EventIterator {
+    EventNode* mpNode;
+    EventIterator(const EventNode* pNode) : mpNode((EventNode*)pNode) {}
+    EventIterator(const EventIterator& x) : mpNode(x.mpNode) {}
+    EventPair* operator->() const { return &((EventValueNode*)mpNode)->mValue; }
+};
+// eastl::map<pair<unsigned, unsigned>, EventInfo>
+struct EventMap_s00d0_3c40 {
+    int       mCompare;
+    EventNode mAnchor;          // +0x04
+    unsigned  mnSize;           // +0x14
+    int       mAllocator;
+    static bool IsLess(const EventKey& a, const EventKey& b) { return a.mnList < b.mnList || (!(b.mnList < a.mnList) && a.mnEvent < b.mnEvent); }
+    static const EventKey& Key(const EventNode* pNode) { return ((const EventValueNode*)pNode)->mValue.first; }
+    EventIterator end() { return EventIterator(&mAnchor); }
+    EventIterator lower_bound(const EventKey& key);                                                 // 0x009a3760
+    EventIterator DoInsertValue(EventIterator position, const EventPair& value, EventInsertTag tag);   // 0x00d01920
+    __forceinline EventIterator insert(EventIterator position, const EventPair& value)
+    {
+        return DoInsertValue(position, value, EventInsertTag(false));
+    }
+    EventNode* DoInsertValue(const EventPair& value);
+    EventNode* DoInsertValueImpl(EventNode* pNodeParent, const EventPair& value, bool bForceToLeft);
+    __declspec(noinline) EventInfo& operator[](const EventKey& key);                                             // 0x00d039a0
+};
 struct RelationshipManager {
     char mData0[0xe4];
     EventMap_s00d0_3c40 mEvents;    // +0xe4
@@ -1087,7 +1143,6 @@ struct cRelationshipManager_s00d0_3860 {
     SP::tRelSub* FUN_00d01ab0(uint32_t, uint32_t, uint32_t, uint32_t); // 0x00d01ab0
     void*        FUN_00d01410(SP::tRelSub*);                           // 0x00d01410
     void FUN_00d03860(uint32_t, uint32_t, bool);                       // 0x00d03860
-    void FUN_00d039a0(uint32_t);                                       // 0x00d039a0
     void CalculateRelationshipEvent(uint32_t, uint32_t);               // 0x00d03d70
     void FUN_00d03f60();                                               // 0x00d03f60
     void FUN_00d03fd0();                                               // 0x00d03fd0
@@ -1999,11 +2054,77 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
     ((Noun_s00c3_1c50*)civilizationB)->Finish();
 }
 
-// @ 0x00d039a0
-void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d039a0(uint32_t a1)
+namespace port_00d03c40_s00d0 {
+__declspec(noinline) EventIterator EventMap_s00d0_3c40::lower_bound(const EventKey& key)
 {
-    (void)a1;
+    EventNode* pCurrent = mAnchor.mpNodeParent;
+    EventNode* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return EventIterator(pRangeEnd);
 }
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) EventNode* EventMap_s00d0_3c40::DoInsertValueImpl(EventNode* pNodeParent, const EventPair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    EventValueNode* const pNodeNew = (EventValueNode*)Allocate(sizeof(EventValueNode), kEventAllocatorName, 0, 0, kEventAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) EventPair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) EventNode* EventMap_s00d0_3c40::DoInsertValue(const EventPair& value)
+{
+    EventNode* pCurrent = mAnchor.mpNodeParent;
+    EventNode* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    EventNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) EventIterator EventMap_s00d0_3c40::DoInsertValue(EventIterator position, const EventPair& value, EventInsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        EventNode* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return EventIterator(DoInsertValueImpl(pNext, value, true));
+            return EventIterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return EventIterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return EventIterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return EventIterator(DoInsertValue(value));
+}
+
+// @ 0x00d039a0 ??AEventMap_s00d0_3c40@port_00d03c40_s00d0@@QAEAAUEventInfo@1@ABUEventKey@1@@Z
+EventInfo& EventMap_s00d0_3c40::operator[](const EventKey& key)
+{
+    EventIterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, EventPair(key, EventInfo()));
+    return it->second;
+}
+}  // namespace port_00d03c40_s00d0
 
 // @ 0x00d03a40
 bool ReadIdVector(ISerializer_s00d0_3a40* pSerializer, tIdVector_s00d0_3a40& ids)
@@ -2022,23 +2143,16 @@ bool ReadIdVector(ISerializer_s00d0_3a40* pSerializer, tIdVector_s00d0_3a40& ids
     return pSerializer->Finish();
 }
 
-// @ 0x00d03b10
 namespace SP {
+// @ 0x00d03b10
 void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
 {
     while (pNode) {
-        FUN_00d03b10(pNode->mpFirst);
-        tRelChild* pChild = pNode->mpChildList;
-        tRelNode* pNext = pNode->mpNext;
-        tRelChainSub& sub = pNode->mSub;
-        while (pChild) {
-            ((WorldMapStorage*)&sub)->DoNukeSubtree((eastl::rbtree_node_base*)pChild->mId);
-            tRelChild* pChildNext = pChild->mpNext;
-            delete[] pChild;
-            pChild = pChildNext;
-        }
-        delete[] pNode;
-        pNode = pNext;
+        FUN_00d03b10(pNode->mpNodeRight);
+        tRelNode* const pNodeLeft = pNode->mpNodeLeft;
+        pNode->~tRelNode();
+        operator delete[](pNode);
+        pNode = pNodeLeft;
     }
 }
 }  // namespace SP
@@ -3003,25 +3117,27 @@ float SP::cRelationshipManager::RecordFoughtEnemyEvent(unsigned int id, unsigned
     RelBook* book = reinterpret_cast<RelBook*>(this);
     if (value > 0.0f) {
         SP::cCivilization* player = SP::NounManager()->GetPlayerCivilization();
-        if (player && player->GetPoliticalID() == enemyId) {
-            // Civilizations that hate id and do not hate the player count the attack on the player, too.
-            eastl::vector<SP::cCivilization*>& civs = *((::cGameNounManager*)SP::NounManager())->GetCivilizationList();
-            int count = (int)civs.size();
-            for (int i = 0; i < count; ++i) {
-                SP::cCivilization* civ = civs[i];
-                if (civ->GetPoliticalID() != id && civ->GetPoliticalID() != enemyId &&
-                    book->GetRelLevel(civ->GetPoliticalID(), id, 1) <= 0) {
-                    uint32_t civId = civ->GetPoliticalID();
-                    if (book->GetRelLevel(civId, enemyId, 1) > 1)
-                        RecordEvent(civ->GetPoliticalID(), enemyId, SP::kREFoughtEnemy, value);
+        if (player != 0) {
+            if (player->GetPoliticalID() == enemyId) {
+                // Civilizations that hate id and do not hate the player count the attack on the player, too.
+                eastl::vector<SP::cCivilization*>& civs = *((::cGameNounManager*)SP::NounManager())->GetCivilizationList();
+                int count = (int)civs.size();
+                for (int i = 0; i < count; ++i) {
+                    SP::cCivilization* civ = civs[i];
+                    if (civ->GetPoliticalID() != id && civ->GetPoliticalID() != enemyId &&
+                        book->GetRelLevel(civ->GetPoliticalID(), id, 1) <= 0) {
+                        uint32_t civId = civ->GetPoliticalID();
+                        if (book->GetRelLevel(civId, enemyId, 1) > 1)
+                            RecordEvent(civ->GetPoliticalID(), enemyId, SP::kREFoughtEnemy, value);
+                    }
                 }
-            }
-            float fought = book->FindRelFeedback(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy);
-            if (fought > 0.0f) {
-                float forgiven = value;
-                if (forgiven > fought)
-                    forgiven = fought;
-                book->RecordEventInTree(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy, -forgiven);
+                float fought = book->FindRelFeedback(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy);
+                if (fought > 0.0f) {
+                    float forgiven = value;
+                    if (forgiven > fought)
+                        forgiven = fought;
+                    book->RecordEventInTree(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy, -forgiven);
+                }
             }
         }
     }
@@ -3030,55 +3146,25 @@ float SP::cRelationshipManager::RecordFoughtEnemyEvent(unsigned int id, unsigned
 
 // @ 0x00d06400
 namespace SP {
-struct PlQNode {                                // eastl rbtree node of the pending map
-    PlQNode* mpRight;                           // +0x00
-    PlQNode* mpLeft;                            // +0x04
-    PlQNode* mpParent;                          // +0x08
-    uint32_t mColor;                            // +0x0c
-    uint32_t mKey;                              // +0x10
-    uint32_t mValue;                            // +0x14
-};
-struct PlRelQueueView {                         // the parts of cRelationshipManager this function touches
-    char      pad00[0x24];
-    char      mTree[4];                         // +0x24 pending tree object (anchor follows at +0x28)
-    PlQNode*  mpAnchorRight;                    // +0x28 anchor node: right, left, parent, color
-    PlQNode*  mpAnchorLeft;                     // +0x2c
-    PlQNode*  mpAnchorParent;                   // +0x30
-    uint32_t  mAnchorColor;                     // +0x34
-    char      pad38[0x48 - 0x38];
-    uint32_t* mpVecBegin;                       // +0x48 sorted key vector
-    uint32_t* mpVecEnd;                         // +0x4c
-    char      pad50[0x5c - 0x50];
-    eastl::less<uint32_t> mCompare;             // +0x5c
-    char      pad5d[0x78 - 0x5d];
-    PlQNode*  mpIter;                           // +0x78 current node of the walk
-    uint32_t* find(const uint32_t& key) { return eastl::find_sorted(mpVecBegin, mpVecEnd, key, mCompare); }
-};
-
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
 {
-    PlRelQueueView* self = (PlRelQueueView*)this;
-    if (self->mpVecBegin == self->mpVecEnd)
+    RelBook* book = (RelBook*)this;
+    eastl::vector_set<uint32_t>& pending = book->mEmpiresToDecay;
+    if (pending.mpBegin == pending.mpEnd)
         return;
-    if (self->mpIter != (PlQNode*)&self->mpAnchorRight) {
-        do {
-            _ReadWriteBarrier();
-            PlQNode* pNode = self->mpIter;
-            uint32_t key = pNode->mKey;
-            if (self->find(key) != self->mpVecEnd)
-                ((RelBook*)self)->DecayRelationship((RelTree*)self->mTree, key, pNode->mValue);
-            self->mpIter = (PlQNode*)RBTreeIncrement((RBNode*)self->mpIter);
-            _ReadWriteBarrier();
-        } while (self->mpIter != (PlQNode*)&self->mpAnchorRight);
+    for (; book->mEmpireDecayIter != &book->mEmpty.anchor; book->mEmpireDecayIter = RBTreeIncrement(book->mEmpireDecayIter)) {
+        RelNode_s00d0_12a0* node = (RelNode_s00d0_12a0*)book->mEmpireDecayIter;
+        uint32_t id = node->v.k0;
+        if (eastl::find_sorted(pending.mpBegin, pending.mpEnd, id, pending.mCompare) != pending.mpEnd)
+            book->DecayRelationship(&book->mEmpty, id, node->v.k1);
     }
-    uint32_t* pEnd = self->mpVecEnd;
-    uint32_t* pBegin = self->mpVecBegin;
-    MemCopyThunk(pBegin, pEnd, (unsigned)((char*)self->mpVecEnd - (char*)pEnd));
-    self->mpVecEnd -= (pEnd - pBegin);
-    _ReadWriteBarrier();
-    self->mpIter = self->mpAnchorLeft;
+    uint32_t* first = pending.mpBegin;
+    uint32_t* last = pending.mpEnd;
+    MemCopyThunk(first, last, (unsigned)((char*)pending.mpEnd - (char*)last));
+    pending.mpEnd -= last - first;
+    book->mEmpireDecayIter = book->mEmpty.anchor.left;
 }
-}  // namespace SP
+}
 
 // @ 0x00d064b0
 namespace SP {

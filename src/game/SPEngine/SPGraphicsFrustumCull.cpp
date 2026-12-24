@@ -48,33 +48,43 @@ struct cFrustumCull_s006f_fe00 {
 }
 // ---- items of slice s006ffe00 end
 
+struct CullAxis {
+    int index;
+    int pad;
+};
+struct CullPlane {              // 0x28
+    float n[3];
+    float d;
+    CullAxis axis[3];
+};
+struct CullVec3 {
+    float v[3];
+};
+struct CullPoint {
+    float x, y, z;
+    CullPoint(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+inline float Distance(const CullPlane& pl, const CullPoint& p) { return pl.n[2] * p.z + pl.n[1] * p.y + pl.n[0] * p.x + pl.d; }
 // @ 0x006ffaf0
 int VertexCtx::TestClip1(const float* a, const float* b)
 {
-    char* self = (char*)this;
     if (gFrustumCullDisabled != 0)
         return 0x180;
-    float local[6];
-    local[0] = a[0];
-    local[1] = a[1];
-    local[2] = a[2];
-    local[3] = b[0];
-    local[4] = b[1];
-    local[5] = b[2];
-    unsigned char found = 0;
-    for (unsigned off = 0; off < 0x18; off += 4) {
-        int i = g_1534e4c[off / 4];
-        float* pf = (float*)(self + i * 0x28);
-        int i0 = *(int*)((char*)pf + 0x10);
-        int i1 = *(int*)((char*)pf + 0x18);
-        int i2 = *(int*)((char*)pf + 0x20);
-        float dot = ((pf[2] * local[i2] + pf[1] * local[i1]) + pf[0] * local[i0]) + pf[3];
-        if ((*(unsigned int*)&dot & 0x80000000) == 0) {
-            found = 1;
+    CullVec3 local[2];
+    local[0] = *(const CullVec3*)a;
+    local[1] = *(const CullVec3*)b;
+    const float* lanes = local[0].v;
+    bool found = false;
+    for (unsigned i = 0; i < 6; ++i) {
+        const CullPlane& plane = reinterpret_cast<const CullPlane*>(this)[g_1534e4c[i]];
+        const CullPoint p(lanes[plane.axis[0].index], lanes[plane.axis[1].index], lanes[plane.axis[2].index]);
+        const float dot = Distance(plane, p);
+        if ((*(const unsigned*)&dot & 0x80000000) == 0) {
+            found = true;
             break;
         }
     }
-    return (-(unsigned)(found != 0) & 0xfffffec0) + 0x180;
+    return found ? 0x40 : 0x180;
 }
 
 // @ 0x006ffbd0
@@ -184,6 +194,18 @@ void SP::FrustumBuilder::Build(const void* view)
     }
 }
 
+namespace {
+struct SpherePoint {
+    float x, y, z;
+    SpherePoint(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct SphereBounds {
+    float v[3];
+};
+}
+namespace {
+inline float Distance(const float* n, const float* p) { return n[0] * p[0] + n[1] * p[1] + n[2] * p[2] + n[3]; }
+}
 // @ 0x00700120
 unsigned int SP::cFrustumCull_s006f_fe00::FrustumTestSphere(int* a, int* b, unsigned int flags)
 {
@@ -192,35 +214,27 @@ unsigned int SP::cFrustumCull_s006f_fe00::FrustumTestSphere(int* a, int* b, unsi
     if (gFrustumCullDisabled != 0)
         return 0x13f;
 
-    int bits[6];
-    bits[0] = a[0];
-    bits[1] = a[1];
-    bits[2] = a[2];
-    bits[3] = b[0];
-    bits[4] = b[1];
-    bits[5] = b[2];
-    float* pts = (float*)bits;
+    SphereBounds local[2];
+    local[0] = *(const SphereBounds*)a;
+    local[1] = *(const SphereBounds*)b;
+    const float* lanes = local[0].v;
     flags &= ~0x100u;
 
-    for (unsigned off = 0; off < 0x18; off += 4) {
-        int pi = *(int*)((char*)g_1534e4c + off);
-        unsigned int bit = 1u << pi;
+    for (unsigned i = 0; i < 6; ++i) {
+        const int pi = g_1534e4c[i];
+        const unsigned int bit = 1u << pi;
         if ((flags & bit) != 0)
             continue;
-        const ClipPlane* p = &mClipPlanes[pi];
-        float f1 = p->x;
-        float f2 = p->y;
-        float f3 = p->z;
-        float f4 = p->w;
-        float d0 = f1 * pts[p->idx[0]] + f2 * pts[p->idx[2]] +
-                   f3 * pts[p->idx[4]] + f4;
-        if ((*(unsigned int*)&d0 & 0x80000000u) == 0) {
+        const SP::ClipPlane& pl = mClipPlanes[pi];
+        const float p0[3] = { lanes[pl.idx[0]], lanes[pl.idx[2]], lanes[pl.idx[4]] };
+        const float d0 = Distance(&pl.x, p0);
+        if ((*(const unsigned int*)&d0 & 0x80000000u) == 0) {
             flags |= 0x7f;
             break;
         }
-        float d1 = f1 * pts[p->idx[1]] + f2 * pts[p->idx[3]] +
-                   f3 * pts[p->idx[5]] + f4;
-        if ((*(unsigned int*)&d1 & 0x80000000u) == 0)
+        const float p1[3] = { lanes[pl.idx[1]], lanes[pl.idx[3]], lanes[pl.idx[5]] };
+        const float d1 = Distance(&pl.x, p1);
+        if ((*(const unsigned int*)&d1 & 0x80000000u) == 0)
             flags |= 0x100;
         else
             flags |= bit;

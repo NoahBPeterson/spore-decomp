@@ -11,7 +11,8 @@ using rw::audio::core::System;
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  FUN_01159710(void* dst, void* src);                       // 0x1159710
+struct MpegListNode_s01159630;
+void  MpegList_Unlink(void** head, MpegListNode_s01159630* node);  // 0x1159710
 // ---- items of slice s01156960 end
 
 // Real spellings of the callees defined elsewhere (pointer params need only a forward declaration).
@@ -27,7 +28,7 @@ void FUN_01168670(SndPitchState* self, int* values);
 }
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" System* g_system;      // 0x016e61a8
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strLowpass[] = "Mixer Lowpass Filter State";   // 0x014ce7f4
 
@@ -63,7 +64,7 @@ void MIX_setlowpass(int voice, float cutoff)
     MixVoice_01156960* const mixVoice = &((MixVoice_01156960*)g_mixvoices)[voice];
     if (cutoff < 1.0f) {
         if (!mixVoice->mpLowpass) {
-            mixVoice->mpLowpass = (LowpassState_01156960*)g_system->Alloc(sizeof(LowpassState_01156960), g_strLowpass, 0x10, 0);
+            mixVoice->mpLowpass = (LowpassState_01156960*)rw::audio::core::gSystem->Alloc(sizeof(LowpassState_01156960), g_strLowpass, 0x10, 0);
             mixVoice->mpLowpass->mnOrder = 0;
             mixVoice->mpLowpass->mnQuality = 0x28;
             mixVoice->mpLowpass->mbActive = 0;
@@ -71,15 +72,15 @@ void MIX_setlowpass(int voice, float cutoff)
             rw::audio::core::MpegList_Insert(mixVoice->mFilters, (rw::audio::core::MpegListNode*)mixVoice->mpLowpass);
         }
         LowpassParams_01156960 params;
-        const float rate = ((SystemRate_01156960*)g_system)->mfSampleRate;
+        const float rate = ((SystemRate_01156960*)rw::audio::core::gSystem)->mfSampleRate;
         params.mnSampleRate = SseRoundToInt(rate) << 8;
         params.mnCutoff = SseRoundToInt(rate * cutoff) << 7;
         params.mnGain = 0x100;
         _ReadWriteBarrier();   // the parameters are stored before the state is read
         Snd::FUN_01168670((Snd::SndPitchState*)mixVoice->mpLowpass, &params.mnCutoff);
     } else if (mixVoice->mpLowpass) {
-        FUN_01159710(mixVoice->mFilters, mixVoice->mpLowpass);
-        g_system->Free(mixVoice->mpLowpass, 0);
+        MpegList_Unlink(mixVoice->mFilters, (MpegListNode_s01159630*)mixVoice->mpLowpass);
+        rw::audio::core::gSystem->Free(mixVoice->mpLowpass, 0);
         mixVoice->mpLowpass = 0;
     }
 }

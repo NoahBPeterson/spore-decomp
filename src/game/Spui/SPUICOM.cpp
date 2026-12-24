@@ -19,7 +19,7 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_920090();                     // messaging registration
 struct IFactoryObj {
   virtual void v0();
@@ -28,7 +28,7 @@ struct IFactoryObj {
   virtual void* v3(uint32_t id);
 };
 struct MsgServer { virtual void m0(); virtual void Reg(const void* p, int flags); };
-struct cSPUIFrameSequencer { cSPUIFrameSequencer(); };
+struct AnimatedIconSequencer { AnimatedIconSequencer(); };
 bool gNoMessageServer;
 bool gMessagesRegistered;
 extern char g_1543400[], g_1543404[], g_1543408[], g_154340c[];
@@ -163,16 +163,16 @@ void f_8005f0()
 }
 
 // @ 0x008008a0
-const char* __stdcall FUN_008008a0(int) { return "cSPUIFrameSequencer"; }
+const char* __stdcall FUN_008008a0(int) { return "AnimatedIconSequencer"; }
 
 // @ 0x008008b0
 void* __stdcall f_8008b0(int unused, void* alloc)
 {
   if (!alloc)
     alloc = GetDefaultAllocator_009512c0();
-  cSPUIFrameSequencer* p = (cSPUIFrameSequencer*)AllocAligned(0x60, 4, "UTFWin/cSPUIFrameSequencer", (EA::Allocator::ICoreAllocator*)alloc);
+  AnimatedIconSequencer* p = (AnimatedIconSequencer*)AllocAligned(0x60, 4, "UTFWin/AnimatedIconSequencer", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
-    p = new (p) cSPUIFrameSequencer();
+    p = new (p) AnimatedIconSequencer();
     if (p)
       return ((IFactoryObj*)((char*)p + 8))->v3(0x105a94b);
   }

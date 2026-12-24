@@ -1,9 +1,9 @@
 // Link-time stubs for the Stream functions of this slice (tools/matching/ltcg.py): the RW4 core was built with /GL +
 // link /LTCG. These two callees live in s011e5a10.cpp and take arguments in registers; the bodies below repeat their
 // behaviour so that link /LTCG picks the same registers. They are stubs, not decompilations.
-struct AsyncOp { void SetPriority(int prio); };
-struct Mutex { void Lock(void* name); void Unlock(); };
-extern char g_fsWaitName[];
+struct AsyncOp_s011e8640 { void SetPriority(int prio); };
+struct Mutex { int Lock(unsigned int* timeout); int Unlock(); };
+extern unsigned int g_timeout_14f6558;
 struct StreamImpl { void FreeRequest(void* rec); };
 __declspec(noinline) void StreamImpl::FreeRequest(void* rec)
 {
@@ -31,7 +31,7 @@ __declspec(noinline) void StreamImpl::FreeRequest(void* rec)
 __declspec(noinline) void DecBufferUsage(void* self, unsigned int n)
 {
     char* const impl = (char*)self;
-    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
+    ((Mutex*)(impl + 4))->Lock(&g_timeout_14f6558);
     const int old = *(int*)(impl + 0x7c);
     const int now = old - n;
     *(int*)(impl + 0x7c) = now;
@@ -41,7 +41,7 @@ __declspec(noinline) void DecBufferUsage(void* self, unsigned int n)
     {
         *(char*)(impl + 0x78) = 1;
         if (*(int*)(impl + 0x68) == 1)
-            ((AsyncOp*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
+            ((AsyncOp_s011e8640*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
     }
 }
 #pragma comment(linker, "/EXPORT:?Kill@Stream@@QAEXXZ")

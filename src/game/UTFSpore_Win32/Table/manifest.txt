@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Table.cpp  ?Set@PickResult@Layout@XHTML@EA@@QAEXPAVElement@DOM@34@IPAXPAV?$Point2DT@M@4@@Z  008e69b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?BorderDrawSolidEdges@Layout@XHTML@EA@@YGXPAVRenderingContext@123@PAM1PAHE@Z  008e9a10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?BorderDrawDashedEdges@Layout@XHTML@EA@@YGXPAVRenderingContext@123@PAM1PAHEM@Z  008e9b10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?DrawSolidEdges@Border@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@ABV?$RectT@M@4@1PBHI@Z  008e9a10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?DrawDashedEdges@Border@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@ABV?$RectT@M@4@1PBHIM@Z  008e9b10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?Compute@Border@Layout@XHTML@EA@@QAEXPBVStyleState@Style@34@M@Z  008e9e30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?RenderingContext_EndContentThunk@@YGXPAVRenderingContext@Layout@XHTML@EA@@PAX@Z  008ea9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SizingContext_FinishThunk@@YGXPAVSizingContext@Layout@XHTML@EA@@PAX@Z  008ea9e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -9,7 +9,7 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?PickingContext_FlushAllThunk@@YG_NPAVPickingContext@Layout@XHTML@EA@@PAUPickResult@234@@Z  008eaa00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?LayoutFlow@ContainerItem@Layout@XHTML@EA@@UAEXAAVStackingContext@234@AAVStyleState@Style@34@@Z  008eaaf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?Render@ContainerItem@Layout@XHTML@EA@@UAEXAAVRenderingContext@234@@Z  008eab50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?Pick@ContainerItem@Layout@XHTML@EA@@UAE_NAAVPickingContext@234@PAVPickEntry@234@@Z  008eaba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?Pick@ContainerItem@Layout@XHTML@EA@@UAE_NAAVPickingContext@234@PAUPickResult@234@@Z  008eaba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?PlaceControls@Block@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@@Z  008ead40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetStyle@Block@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@ABVStyleState@Style@34@@Z  008eadb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ??0Item@Layout@XHTML@EA@@QAE@PAVPage@123@H@Z  008eae40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -19,8 +19,8 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?Init@StackingContext@Layout@XHTML@EA@@QAEPAV1234@IIPBVStyleState@Style@34@@Z  008efba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ??0StackingContext@@QAE@I@Z  008efad0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetContextRect@StackingContext@@QAEXABURectF@@@Z  008efc80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?RecomputeFloatLimits@StackingContext@@QAEXXZ  008efd50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?AddFloats@StackingContext@@QAEXPAULineLayout_s008e_fad0@@@Z  008efde0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?RecomputeFloatLimits@StackingContext@Layout@XHTML@EA@@QAEXXZ  008efd50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?AddFloats@StackingContext@Layout@XHTML@EA@@QAEXPAVLineLayout@Text@4@@Z  008efde0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?FlushLines@StackingContext@Layout@XHTML@EA@@QAEXH@Z  008efe80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?FlushAllLines@StackingContext@Layout@XHTML@EA@@QAEXXZ  008f0010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetVAlign@TableCell@Layout@XHTML@EA@@QAEXIPBVStyleState@Style@34@@Z  008f0490  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -39,7 +39,7 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?BorderDrawGradients@Layout@XHTML@EA@@YGXPAVRenderingContext@123@PAM1PAHME@Z  008e9fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?Draw@Border@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@PBV?$RectT@M@4@E@Z  008ea290  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?LayoutRows@Table@Layout@XHTML@EA@@QAEXPAVStackingContext@234@PAVStyleState@Style@34@@Z  008f0740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Table.cpp  ?SetUpBox@Block@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@AAVStyleState@Style@34@@Z  008eac20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?SetUpBox@Block@Layout@XHTML@EA@@QAEXAAVStackingContext@234@AAVStyleState@Style@34@@Z  008eac20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?MeasureContent@Table@Layout@XHTML@EA@@UAEXAAVSizingContext@234@AAVStyleState@Style@34@@Z  008f1c40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?InsertFloat@StackingContext@Layout@XHTML@EA@@QAEXH@Z  008efcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetStyle@Background@Layout@XHTML@EA@@QAEXAAVStyleState@Style@34@@Z  008e68f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -48,3 +48,4 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetUpBox@Block@Layout@XHTML@EA@@QAEXAAVSizingContext@234@AAVStyleState@Style@34@@Z  008eaa20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?CollapseMargin@StackingContext@@QAEXM@Z  008f01b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?ClampWidth@StackingContext@@QAEMM@Z  008f0240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ??0Block@Layout@XHTML@EA@@QAE@PAVPage@123@PAVElement@DOM@23@H@Z  008e7f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

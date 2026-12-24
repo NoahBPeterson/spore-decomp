@@ -350,6 +350,35 @@ T& map_s005d_87a0<K, T>::operator[](const key_type& key)
     return itLower.mpNode->mValue.second;
 }
 }
+namespace eastl {
+// @ 0x005d9800 ??A?$map_s005d_87a0@V?$AutoRefCount_s005d_87a0@UcMWModel_s005d_87a0@SP@@@EA@@V?$AutoRefCount_s005d_87a0@VcIModelWorld_s005d_87a0@SP@@@2@@eastl@@QAEAAV?$AutoRefCount_s005d_87a0@VcIModelWorld_s005d_87a0@SP@@@EA@@ABV?$AutoRefCount_s005d_87a0@UcMWModel_s005d_87a0@SP@@@3@@Z
+template <>
+__declspec(noinline) EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0>&
+map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0> >::operator[](const key_type& key)
+{
+    // lower_bound(key), inlined
+    node_type* pLower = (node_type*)&mAnchor;
+    node_type* pNode = (node_type*)mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(pNode->mValue.first.mpObject < key.mpObject)) {
+            pLower = pNode;
+            pNode = (node_type*)pNode->mpNodeLeft;
+        } else {
+            pNode = (node_type*)pNode->mpNodeRight;
+        }
+    }
+    iterator it(pLower);
+    if (it.mpNode == (node_type*)&mAnchor || key.mpObject < it.mpNode->mValue.first.mpObject) {
+        struct PODValue_9800 {
+            EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0> first;
+            void* second;
+            PODValue_9800(const EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>& k) : first(k), second(0) {}
+        } value(key);
+        it = insert(it, *(const value_type*)&value);
+    }
+    return it.mpNode->mValue.second;
+}
+}
 namespace SP {
 enum eEditorTactileType { kTactileTypeNone = 0 };
 }
@@ -442,7 +471,7 @@ template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s0
 }
 namespace eastl {
 // @ 0x005d92b0 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::DoNukeSubtree
-// @ 0x005d9800 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::operator[]
+// (0x005d9800 operator[] is the explicit specialization above)
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0> >;
 }
 namespace eastl {
@@ -1270,18 +1299,9 @@ void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s
 namespace SP {
 void cSPEditorTactilityManager_s005d_ae60::LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
 {
-    cSPEditorTactileComponent_s005d_ae60* c = (cSPEditorTactileComponent_s005d_ae60*)operator new(0x28, kEditorAllocName, 0, 0, 0, 0);
-    c->mHistoryValue = *pValue;
-    c->mFinalValue = finalValue;
-    c->mTimeRemaining = time;
-    c->mTimeTotal = time;
-    c->mVelocity = 0.0f;
-    c->mType = kTactileTypeFloat;
-    c->mLerp = lerp;
-    c->mOverShootScale = 1.1f;
-    c->mOverShootX = 3.1415927f - asinf_(0.9090908893868948f);
-    c->mAnimationID = 0;
-    mFloatComponentList[pValue].push_back(c);
+    cSPEditorTactileComponent_s005d_ae60* pComponent = (cSPEditorTactileComponent_s005d_ae60*)operator new(sizeof(cSPEditorTactileComponent_s005d_ae60), kEditorAllocName, 0, 0, 0, 0);
+    InitComponent(pComponent, kTactileTypeFloat, lerp, *pValue, finalValue, time, 0);
+    mFloatComponentList[pValue].push_back(pComponent);
 }
 }  // namespace SP
 
@@ -1387,16 +1407,16 @@ struct MapU {
     unsigned& operator[](const unsigned& k);   // 0x00643a40
 };
 extern MapU gMapU;        // 0x01527b8c
-struct RefObj {
+struct SpRefSlot {
     virtual void v0();       // +0x00 AddRef
     virtual int  Release();  // +0x04
     virtual void Release2(); // +0x08
     virtual void v3();       // +0x0c
 };
-class Vec {
+class SpHandlerVec {
   public:
    void push_back(void* end, void* const& value);   // 0x005c8480
-   void push_back(void* end, RefObj* const& value); // 0x005c8480
+   void push_back(void* end, SpRefSlot* const& value); // 0x005c8480
 };
 extern void* gVecEnd;     // 0x015fb124
 extern void* gVecCap;     // 0x015fb128
@@ -1424,22 +1444,22 @@ int __stdcall FUN_0066afd0(ObjA* a, ObjB* b)
 // @ 0x0066b050
 void __cdecl FUN_0066b050(void* p)
 {
-    RefObj* value = (RefObj*)p;
+    SpRefSlot* value = (SpRefSlot*)p;
     // Retail refcounts through vtable slot 1 (+0x04, twice: once for the caller's reference and
     // once for the vector's) and finishes with slot 2 (+0x08), which cl turns into a tail call.
-    if (p) ((RefObj*)p)->Release();
+    if (p) ((SpRefSlot*)p)->Release();
     if (gVecEnd < gVecCap) {
         void** slot = (void**)gVecEnd;
         gVecEnd = (char*)gVecEnd + 4;
         if (slot) {
             *slot = p;
-            if (p) ((RefObj*)p)->Release();
+            if (p) ((SpRefSlot*)p)->Release();
         }
     } else {
-        ((Vec*)&gVecObj)->push_back(gVecEnd, value);
+        ((SpHandlerVec*)&gVecObj)->push_back(gVecEnd, value);
         p = value;
     }
-    if (p) ((RefObj*)p)->Release2();
+    if (p) ((SpRefSlot*)p)->Release2();
 }
 
 // @ 0x0066b0c0

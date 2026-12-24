@@ -1,4 +1,4 @@
-// src/game/SPEditors/SPEditorDevUI.cpp -- split out of _at_00f00000.cpp. File name from evidence: dev build: cSPEditorDevUI is in SPEditors/SPEditorDevUI.obj (21 of 21 methods).
+// src/game/SPEditors/SPEditorDevUI.cpp -- split out of _at_00f00000.cpp. File name from evidence: dev build: UIPlacement is in SPEditors/SPEditorDevUI.obj (21 of 21 methods).
 // Object file: SPEditors/_at_00f00000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -7,7 +7,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
-extern void*   gSimulator;        // 0x016c7aa4 (simulator pointer variable)
 extern uint8_t g_015acb40;        // 0x015acb40  tutorial scenario enabled flag
 extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
@@ -16,7 +15,6 @@ extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphe
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
-extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
@@ -39,7 +37,9 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
-struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+int ResourceKeyToIcon(int*);
+extern "C" void* gpGlobalUI;
+struct TripleVector_004e19a0 {  // defined in SPBake/SmallFunctions.cpp
     void F();  // 0x00540520
 };
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -63,7 +63,6 @@ extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x00
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
-extern void*   gSimulator;        // 0x016c7aa4 (simulator pointer variable)
 extern uint8_t g_015acb40;        // 0x015acb40  tutorial scenario enabled flag
 extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
@@ -72,7 +71,6 @@ extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphe
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
-extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
@@ -127,15 +125,16 @@ struct Services {
 #define g_UI (*(UICtx**)0x016c7b88)        // 0x016c7b88
 #define g_Svc (*(Services**)0x016c7aa4)    // 0x016c7aa4
 bool __cdecl FUN_00efc9c0();                              // 0x00efc9c0
-struct cGridProvider {
+struct cConfigMessage {
   void* GetPath(int32_t mode);                            // 0x00688ed0
 };
 using EA::IO::FileStream;
+namespace n005f8ad0 { struct ImportInfoData { ImportInfoData(); }; }  // 0x005f8e00
 struct cImportInfo {
   void* mpVt00;                                           // +0x00
   uint32_t mAsset;                                        // +0x04
   uint8_t pad08[0xc];
-  void Ctor();                                            // 0x005f8e00
+  void Ctor() { ((n005f8ad0::ImportInfoData*)this)->ImportInfoData::ImportInfoData(); }  // 0x005f8e00
   void Dtor();                                            // 0x005f8e40
 };
 struct V3Vector {                                          // eastl::sp_vector<V3>
@@ -152,7 +151,7 @@ struct cIconService {
 struct cPointTable {
   int32_t FindPoint(const V3* pPoint);                    // 0x00f46450
 };
-struct cSPEditorDevUI {
+struct UIPlacement {
 virtual void g00();
 virtual void g04();
 virtual void g08();
@@ -181,14 +180,14 @@ virtual void g2c();
 // ---- items of slice s00f031a0 end
 
 // @ 0x00f01f40
-bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
+bool UIPlacement::RefreshGrids(int32_t argUnused, void* pObj)
 {
   (void)argUnused;
   if (((UICtx*)g_mgr)->handle != 0)
     return false;
   if (!FUN_00efc9c0())
     return false;
-  cGridProvider* pProvider = (cGridProvider*)pObj;
+  cConfigMessage* pProvider = (cConfigMessage*)pObj;
   if ((unsigned)((S_008d3ac0*)pProvider)->Count() >= 1u) {
     uint32_t asset = 0;
     FileStream stream((const wchar_t*)pProvider->GetPath(0));
@@ -223,26 +222,26 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   V3 first = grid.mpBegin[0];
   int32_t id = FUN_00efe870((int*)&first);
   if (id == -1) {
-    int32_t key = FUN_00eece20(&first);
+    int32_t key = ResourceKeyToIcon((int *)(&first));
     if (key == 0x867a9ee9) {
-      ((R00540520*)&grid)->F();
+      ((TripleVector_004e19a0*)&grid)->F();
       return false;
     }
-    if (!(((cIconService*)*((void**)((uint8_t*)*((void**)((uint8_t*)gSimulator + 0x14)) + 0x14)))->GetIconCount(key) > 0)) {
-      ((R00540520*)&grid)->F();
+    if (!(((cIconService*)*((void**)((uint8_t*)*((void**)((uint8_t*)gpGlobalUI + 0x14)) + 0x14)))->GetIconCount(key) > 0)) {
+      ((TripleVector_004e19a0*)&grid)->F();
       return false;
     }
     id = ((cPointTable*)mpTable08)->FindPoint(&first);
     if (id == -1) {
-      ((R00540520*)&grid)->F();
+      ((TripleVector_004e19a0*)&grid)->F();
       return false;
     }
-    ((ScnRecBody*)*((void**)((uint8_t*)*((void**)((uint8_t*)gSimulator + 0x14)) + 0x14)))->RemoveIcon(id);
+    ((ScnRecBody*)*((void**)((uint8_t*)*((void**)((uint8_t*)gpGlobalUI + 0x14)) + 0x14)))->RemoveIcon(id);
   }
   if (!RefreshGrid(id)) {
-    ((R00540520*)&grid)->F();
+    ((TripleVector_004e19a0*)&grid)->F();
     return false;
   }
-  ((R00540520*)&grid)->F();
+  ((TripleVector_004e19a0*)&grid)->F();
   return true;
 }

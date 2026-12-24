@@ -17,7 +17,6 @@
 typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVector;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 #include <intrin.h>
 #include <string.h>
 #include <new>
@@ -29,9 +28,8 @@ extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
+struct RefVecObj { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 struct IUnknown32 {
   virtual void AddRef();
   virtual void Release();
@@ -52,7 +50,7 @@ struct SSPluginVec {        // eastl::vector<IUnknown32*> (refcounted plugins)
   void** mpCap;
   char   mAlloc[8];
   SSPluginVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-  ~SSPluginVec() { ((PluginVecRaw*)this)->FUN_004b5440(); }
+  ~SSPluginVec() { ((RefVecObj*)this)->FUN_004b5440(); }
 };
 struct SSBinderVec {        // vector of binders; buffer freed only when its header word is set
   void** mpBegin;
@@ -97,7 +95,7 @@ struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   }
   void clear_all() {
     void** last = e; void** first = b;
-    FUN_011e0744(first, last, (uint)((char*)e - (char*)last));
+    memcpy(first, last, (uint)((char*)e - (char*)last));
     e = e - (last - first);
   }
 };
@@ -142,26 +140,51 @@ SerializationService::~SerializationService()
 {
 }
 
+#include <new>
+// eastl::vector<AutoRefCount<IUnknown32> > and eastl::vector<void*> as 0x00999590 uses them
+struct PluginRef {
+  IUnknown32* mpObject;
+  PluginRef(IUnknown32* p) : mpObject(p) { if (p) p->AddRef(); }
+  PluginRef(const PluginRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~PluginRef() { if (mpObject) mpObject->Release(); }
+};
+struct PluginRefVector {
+  PluginRef* mpBegin;
+  PluginRef* mpEnd;
+  PluginRef* mpCapacity;
+  __declspec(noalias) void DoInsertValue(PluginRef* position, const PluginRef& value);   // 0x004b6000
+  void push_back(const PluginRef& value) {
+    if (mpEnd < mpCapacity)
+      new ((void*)mpEnd++) PluginRef(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+struct BinderVector {
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCapacity;
+  void DoInsertValue(void** position, void* const& value);           // 0x00a80dd0
+  void push_back(void* const& value) {
+    if (mpEnd < mpCapacity)
+      {
+      void** const slot = mpEnd++;
+      if (slot)
+        *slot = value;
+    }
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
 // @ 0x00999590
 void SerializationService::AddPlugin(IUnknown32* obj)
 {
-  IUnknown32* tmp = obj;                       // AutoRefCount temporary
-  if (tmp) tmp->AddRef();
-  void** p = mPlugins.mpEnd;
-  if (p < mPlugins.mpCap) {
-    mPlugins.mpEnd = p + 1;
-    if (p) {
-      *p = tmp;                                // AutoRefCount copy-construct
-      if (tmp) tmp->AddRef();
-    }
-  } else {
-    ((RcVecIns*)&mPlugins.mpBegin)->DoInsertValue(p, &tmp);
-  }
-  if (tmp) tmp->Release();
+  ((PluginRefVector*)&mPlugins)->push_back(obj);
   if (obj) {
-    void* casted = obj->Cast(0x4fc56322);
-    if (casted)
-      ((SpVec*)&mBinders.mpBegin)->push_back(casted);
+    void* binder = obj->Cast(0x4fc56322);
+    if (binder)
+      ((BinderVector*)&mBinders)->push_back(binder);
   }
 }
 

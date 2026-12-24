@@ -1,4 +1,4 @@
 # 0x007c6750: c2's choices that make cl 15.00 build retail's bytes from SPAppCameraManager.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?Execute@cCameraCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z _name16$19887 -28
-slot ?Execute@cCameraCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z $T21793 -44
+slot ?Execute@cCameraCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z _name16$19907 -28
+slot ?Execute@cCameraCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z $T21866 -44

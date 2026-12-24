@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwggenericshader.cpp  ?FUN_006ab840@@YA_NPAXPB_W1PAUWString@@@Z  006ab840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwggenericshader.cpp  ?FUN_006ab840@@YA_NPAXPB_W1PAUWStr6@@@Z  006ab840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -44,6 +44,24 @@
 #include <intrin.h>
 #include <math.h>
 #include "sse_helpers.h"
+#include "Spui/SPUIHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cIPropertyManager.h"
+#include "eastl/string.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace SP { cIPropertyManager* PropertyManager(); }
+namespace SP { class cHintManager; cHintManager* HintManager(); }
+extern "C" const char kAllocNameUI[];
+class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
+namespace SP { class ICanvas; ICanvas* Canvas(); }
+class cSPUIPopupMenuItemWin;
+class cSPUIPopupMenuWin;
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
+bool LanguageEquals(void const *, wchar_t const *);
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen {  }}
 namespace SP { struct KeyModePair; }
 struct C_008100c0 {  // defined in Spui/SPUILayout.cpp
     char* Get();  // 0x008100c0
@@ -53,11 +71,14 @@ struct KeyModeMap {  // defined in SPAudio/SPAudioMixModeManager.cpp
     SP::KeyModePair* find(unsigned int const&) const;  // 0x00ea9bb0
 }; }
 namespace SP { namespace Pollen { class IAuthManager; } }
-namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
+namespace SP { namespace Pollen {  } }  // 0x00607a60
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+ public:
     bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
+};
+extern cDirectPropertyList* sAppProperties;   // 0x015fd918
+}
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 struct F4;
 struct UIWindowInterface;
@@ -250,14 +271,13 @@ class cSPUILayout_s005f_f230 {
   PV(0)
   virtual int AddRef();
   virtual int Release();
-  IWindow_s005f_f230* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(uint32_t instanceID, uint32_t typeID, uint32_t groupID);  // 0x008120d0 (cSPUILayout::Init)
+  __forceinline IWindow_s005f_f230* FindWindowByID(uint32_t id, bool recursive) { return (IWindow_s005f_f230*)((cSPUILayout*)this)->FindWindowByID(id, recursive); }
+  __forceinline bool Init(uint32_t instanceID, uint32_t typeID, uint32_t groupID) {
+    return ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)instanceID, typeID != 0, groupID);
+  }
   char pad[0x18 - 4];
 };
 extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);  // 0x80fee0
-namespace SPUIHelpers {
-void EndModal(IWindow_s005f_f230* window, int a, int b);
-}
 struct cRefCounted {
   virtual int AddRef();
   virtual int Release();
@@ -266,7 +286,8 @@ struct cRefCounted {
 };
 extern "C" void FUN_008076f0(void* p) throw(...);           // FUN_008076f0
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
+EA::Messaging::Server* MessageServer();
+__forceinline EA::Messaging::IMessageServer* MessageSrv() { return (EA::Messaging::IMessageServer*)MessageServer(); }
 }
 namespace SP {
 class IConfigManager {
@@ -277,7 +298,9 @@ class IConfigManager {
 };
 }
 namespace SP {
-IConfigManager* ConfigManager();
+class cIConfigManager;
+cIConfigManager* ConfigManager();   // 0x0067dd30
+template <class T> __forceinline T* ConfigManagerAs() { return (T*)ConfigManager(); }
 }
 namespace SP {
 class IApp {
@@ -287,7 +310,8 @@ class IApp {
 };
 }
 namespace SP {
-IApp* App();
+class cIApp;
+cIApp* App();
 }
 namespace SP {
 class ICanvas {
@@ -298,7 +322,6 @@ class ICanvas {
 };
 }
 namespace SP {
-ICanvas* Canvas();
 }
 namespace SP {
 class cPropertyList_s005f_f230 {
@@ -306,7 +329,6 @@ class cPropertyList_s005f_f230 {
 };
 }
 namespace SP {
-extern cPropertyList_s005f_f230* gAppProperties;  // 0x15fd918
 }
 namespace SP {
 namespace Audio {
@@ -331,7 +353,8 @@ class IAudioSystem {
 };
 }
 namespace SP {
-IAudioSystem* AudioSystem();
+namespace Audio { class cISystem; }
+Audio::cISystem* AudioSystem();
 }
 namespace SP {
 class IOnlinePrefs {
@@ -342,9 +365,6 @@ class IOnlinePrefs {
   PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
   virtual void Save();                   // +0x54
 };
-}
-namespace SP {
-IOnlinePrefs* OnlinePrefs();  // FUN_00607a60
 }
 namespace SP {
 class cSettingsTab_s005f_f230 {
@@ -361,7 +381,6 @@ class cAudioTab_s005f_f230 : public cSettingsTab_s005f_f230 {
  public:
   void Init(uint32_t layoutID, IWinProc_s005f_f230* winProc, uint32_t tabID);  // 0x005ffa30 (SP::cAudioTab::Init)
   void Shutdown();
-  void RestoreSettingsFromEntry();  // 0x005ff2d0 (SP::cAudioTab::RestoreSettingsFromEntry)
   __forceinline void CheckButton(uint32_t id) {
     IWindow_s005f_f230* w = mLayout.FindWindowByID(id, true);
     if (w) {
@@ -428,7 +447,6 @@ class cGraphicsTab_s005f_f230 : public cSettingsTab_s005f_f230 {
 namespace SP {
 class cSPUISettings_s005f_f230 {
  public:
-  void BeginClose();  // 0x005ff700 (SP::cSPUISettings::BeginClose)
   void SaveOnlineSettings();  // 0x005ff850 (SP::cSPUISettings::SaveOnlineSettings)
   char pad0[0x14];
   EA::AutoRefCount_s005f_f230<cSPUILayout_s005f_f230> mpLayout;   // +0x14
@@ -440,11 +458,6 @@ class cSPUISettings_s005f_f230 {
   EA::LimitStopwatch_s005f_f230 mLimitStopwatch;       // +0x228
 };
 }
-struct cTimedObject {
-  void RestartTimer();
-  char pad[0x80];
-  EA::Stopwatch_s005f_f230 mStopwatch;  // +0x80
-};
 static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s005ff230 end
 
@@ -453,18 +466,10 @@ static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 void  operator delete(void* p); // 0x00f47380
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 memcpy
 inline void* operator new(size_t, void* p) throw() { return p; }
 namespace EA {
 namespace ResourceMan {
 bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
-}
-}
-namespace EA {
-namespace ResourceMan {
-struct KeyHash_s0060_0260 {
-  uint32_t operator()(const EA::ResourceMan::Key& k) const;
-};
 }
 }
 namespace eastl {
@@ -474,10 +479,9 @@ struct allocator_s0060_0260 {
 };
 }
 namespace eastl {
-extern wchar_t gEmptyString16[2];
 }
 namespace eastl {
-inline wchar_t* GetEmptyStringW() { return gEmptyString16; }
+inline wchar_t* GetEmptyStringW() { return ::gEmptyString16; }
 }
 namespace eastl {
 template <typename T>
@@ -537,17 +541,6 @@ typedef basic_string_s0060_0260<wchar_t> string16_s0060_0260;
 }
 namespace eastl {
 bool operator==(const basic_string_s0060_0260<wchar_t>& a, const basic_string_s0060_0260<wchar_t>& b); // 0x0087d9a0
-}
-namespace eastl {
-struct hash_s0060_0260 {
-  uint32_t operator()(const string16_s0060_0260& s) const {
-    const wchar_t* p = s.mpBegin;
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = (uint32_t)*p;
-    while (c) { h = h * 0x1000193 ^ c; ++p; c = (uint32_t)*p; }
-    return h;
-  }
-};
 }
 namespace eastl {
 struct equal_to_s0060_0260 {
@@ -693,18 +686,6 @@ hashtable_s0060_0260<V, K, H, E>::equal_range(const K& k) {
   return pair_s0060_0260<iterator, iterator>(iterator(mpBucketArray + mnBucketCount), iterator(mpBucketArray + mnBucketCount));
 }
 }
-namespace eastl {
-typedef pair_s0060_0260<string16_s0060_0260, EA::ResourceMan::Key> NameKeyPair;
-}
-namespace eastl {
-typedef pair_s0060_0260<EA::ResourceMan::Key, string16_s0060_0260> KeyNamePair;
-}
-namespace eastl {
-typedef hashtable_s0060_0260<NameKeyPair, string16_s0060_0260, hash_s0060_0260, equal_to_s0060_0260> NameKeyMap;
-}
-namespace eastl {
-typedef hashtable_s0060_0260<KeyNamePair, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0260> KeyNameMap;
-}
 namespace SP {
 namespace Thumbnail {
 struct AssetGUID {
@@ -719,39 +700,11 @@ namespace Thumbnail {
 bool operator==(const AssetGUID& a, const AssetGUID& b);
 }
 }
-namespace SP {
-namespace Thumbnail {
-struct AssetGUIDHash {
-  uint32_t operator()(const AssetGUID& g) const;
-};
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_0260<AssetGUID, EA::ResourceMan::Key> GuidKeyPair;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_0260<EA::ResourceMan::Key, AssetGUID> KeyGuidPair;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_0260<GuidKeyPair, AssetGUID, AssetGUIDHash> GuidKeyMap;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_0260<KeyGuidPair, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0260> KeyGuidMap;
-}
-}
 struct ConfigManagerStub {
   PV_s0060_0260(0) PV_s0060_0260(1) PV_s0060_0260(2) PV_s0060_0260(3) PV_s0060_0260(4) PV_s0060_0260(5) PV_s0060_0260(6) PV_s0060_0260(7) PV_s0060_0260(8) PV_s0060_0260(9) PV_s0060_0260(10)
   virtual void vt2c(uint32_t id, uint8_t v);       // +0x2c
   virtual uint8_t vt30(uint32_t id);               // +0x30
 };
-ConfigManagerStub* ConfigManager_s0060_0260();   // 0x0067dd30
 struct LayoutStub {
   char pad[0x41];
 };
@@ -774,13 +727,6 @@ struct OnlineTabStub {
 namespace EA {
 namespace ResourceMan {
 bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
-}
-}
-namespace EA {
-namespace ResourceMan {
-struct KeyHash_s0060_0e80 {
-  uint32_t operator()(const EA::ResourceMan::Key& k) const;
-};
 }
 }
 namespace eastl {
@@ -830,7 +776,7 @@ class basic_string_s0060_0e80 {
     *mpEnd = 0;
   }
   static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
-    FUN_011e0744(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
     return pDestination + (pSourceEnd - pSource);
   }
   iterator erase(iterator pFirst, iterator pLast) {
@@ -840,7 +786,9 @@ class basic_string_s0060_0e80 {
     }
     return pFirst;
   }
-  basic_string_s0060_0e80& assign(const T* pBegin, const T* pEnd);
+  __forceinline basic_string_s0060_0e80& assign(const T* pBegin, const T* pEnd) {
+    return (basic_string_s0060_0e80&)((basic_string<T>*)this)->assign(pBegin, pEnd);
+  }
   basic_string_s0060_0e80& operator=(const basic_string_s0060_0e80& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -852,17 +800,6 @@ typedef basic_string_s0060_0e80<wchar_t> string16_s0060_0e80;
 }
 namespace eastl {
 bool operator==(const basic_string_s0060_0e80<wchar_t>& a, const basic_string_s0060_0e80<wchar_t>& b); // 0x0087d9a0
-}
-namespace eastl {
-struct hash_s0060_0e80 {
-  uint32_t operator()(const string16_s0060_0e80& s) const {
-    const wchar_t* p = s.mpBegin;
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = (uint32_t)*p;
-    while (c) { h = h * 0x1000193 ^ c; ++p; c = (uint32_t)*p; }
-    return h;
-  }
-};
 }
 namespace eastl {
 struct equal_to_s0060_0e80 {
@@ -971,18 +908,6 @@ hashtable_s0060_0e80<V, K, H, E>::equal_range(const K& k) {
   return pair_s0060_0e80<iterator, iterator>(iterator(mpBucketArray + mnBucketCount), iterator(mpBucketArray + mnBucketCount));
 }
 }
-namespace eastl {
-typedef pair_s0060_0e80<string16_s0060_0e80, EA::ResourceMan::Key> NameKeyPair_s0060_0e80;
-}
-namespace eastl {
-typedef pair_s0060_0e80<EA::ResourceMan::Key, string16_s0060_0e80> KeyNamePair_s0060_0e80;
-}
-namespace eastl {
-typedef hashtable_s0060_0e80<NameKeyPair_s0060_0e80, string16_s0060_0e80, hash_s0060_0e80, equal_to_s0060_0e80> NameKeyMap_s0060_0e80;
-}
-namespace eastl {
-typedef hashtable_s0060_0e80<KeyNamePair_s0060_0e80, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0e80> KeyNameMap_s0060_0e80;
-}
 namespace SP {
 namespace Thumbnail {
 struct AssetGUID_s0060_0e80 {
@@ -999,42 +924,7 @@ bool operator==(const AssetGUID_s0060_0e80& a, const AssetGUID_s0060_0e80& b);
 }
 namespace SP {
 namespace Thumbnail {
-struct AssetGUIDHash_s0060_0e80 {
-  uint32_t operator()(const AssetGUID_s0060_0e80& g) const;
-};
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_0e80<AssetGUID_s0060_0e80, EA::ResourceMan::Key> GuidKeyPair_s0060_0e80;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_0e80<EA::ResourceMan::Key, AssetGUID_s0060_0e80> KeyGuidPair_s0060_0e80;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_0e80<GuidKeyPair_s0060_0e80, AssetGUID_s0060_0e80, AssetGUIDHash_s0060_0e80> GuidKeyMap_s0060_0e80;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_0e80<KeyGuidPair_s0060_0e80, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0e80> KeyGuidMap_s0060_0e80;
-}
-}
-namespace SP {
-namespace Thumbnail {
-struct IMessageServerStub {
-  PV_s0060_0e80(0) PV_s0060_0e80(1) PV_s0060_0e80(2) PV_s0060_0e80(3) PV_s0060_0e80(4) PV_s0060_0e80(5) PV_s0060_0e80(6) PV_s0060_0e80(7) PV_s0060_0e80(8) PV_s0060_0e80(9) PV_s0060_0e80(10)
-  virtual void vt2c(void* p, uint32_t a, int b);   // +0x2c
-};
-}
-}
-namespace SP {
-namespace Thumbnail {
-IMessageServerStub* GetMessageServer();   // 0x0067dcc0
+
 }
 }
 struct IRefCounted2 { virtual int AddRef(); virtual int Release(); };
@@ -1056,13 +946,13 @@ struct SettingsRecord {
   IntrusivePtr2 m0;          // +0x00
   uint32_t f4, f8;           // +0x04, +0x08
   eastl::string16_s0060_0e80 mName;     // +0x0c
-  uint32_t f1c, f20, f24, f28, f2c, f30, f34, f38;   // +0x1c..+0x38
+  uint32_t f1c, f20, f24, f28, f2c;       // +0x1c..+0x2c
+  EA::ResourceMan::Key mKey;            // +0x30 (three words copied as one member)
   SP::cString m3c;           // +0x3c
   uint32_t f50, f54;         // +0x50, +0x54
   SettingsRecord(const SettingsRecord& o);              // 0x00601a70
   SettingsRecord& operator=(const SettingsRecord& o);   // 0x00601c50
 };
-struct LayoutShutdown { };   // 0x00811ad0
 struct SPUISettingsStub {
   char pad0[0x10];
   char mHandler[4];        // +0x10 (IHandler subobject passed to MessageServer)
@@ -1167,7 +1057,9 @@ class cSPUILayout_s0060_1fd0 {
   virtual int AddRef();
   virtual int Release();
   IWindow_s0060_1fd0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
-  bool Init(uint32_t instanceID, uint32_t typeID, uint32_t groupID);   // 0x008120d0
+  __forceinline bool Init(uint32_t instanceID, uint32_t typeID, uint32_t groupID) {
+    return ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)instanceID, typeID != 0, groupID);
+  }
   char pad[0x18 - 4];
 };
 struct WString {
@@ -1183,8 +1075,6 @@ class ISaveArea {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual const wchar_t* GetPath();               // +0x28
 };
-}
-namespace SP {
 }
 namespace SP {
 class IPathTarget {
@@ -1214,7 +1104,6 @@ class cPropertyList_s0060_1fd0 {
 };
 }
 namespace SP {
-extern cPropertyList_s0060_1fd0* gAppProperties_s0060_1fd0;             // 0x015fd918
 }
 namespace SP {
 class cSettingsTab_s0060_1fd0 {
@@ -1280,12 +1169,6 @@ class IAuthService {
 namespace SP {
 }
 namespace SP {
-void WStr_Format_s0060_1fd0(WString* str, const wchar_t* fmt, ...);   // 0x0041e050
-}
-namespace SP {
-extern wchar_t gEmptyString16_s0060_1fd0;                             // 0x01667bac
-}
-namespace SP {
 class cOnlineTabMsg {
  public:
   virtual void vt0();
@@ -1303,21 +1186,13 @@ using SP::IAuthService;
 // ---- items of slice s00601fd0 end
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyStr16[2];                          // 0x01667bac
 extern "C" const wchar_t g_13fa490[];   // 0x013fa490
-extern "C" const wchar_t g_13ec468[];   // 0x013ec468
+extern const wchar_t kEmptyString16[];   // 0x013ec468, L""
     extern "C" float DAT_01485720; // 0x01485720
     float gF151d728 = 3.1415927f; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
 bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
-}
-}
-namespace EA {
-namespace ResourceMan {
-struct KeyHash_s0060_2940 {
-  uint32_t operator()(const EA::ResourceMan::Key& k) const;
-};
 }
 }
 namespace eastl {
@@ -1538,18 +1413,6 @@ void hashtable_s0060_2940<V, K, H, E>::equal_range(pair_s0060_2940<iterator, ite
                                       iterator(mpBucketArray + mnBucketCount));
 }
 }
-namespace eastl {
-typedef pair_s0060_2940<string16_s0060_2940, EA::ResourceMan::Key> NameKeyPair_s0060_2940;
-}
-namespace eastl {
-typedef pair_s0060_2940<EA::ResourceMan::Key, string16_s0060_2940> KeyNamePair_s0060_2940;
-}
-namespace eastl {
-typedef hashtable_s0060_2940<NameKeyPair_s0060_2940, string16_s0060_2940, hash_s0060_2940, equal_to_s0060_2940> NameKeyMap_s0060_2940;
-}
-namespace eastl {
-typedef hashtable_s0060_2940<KeyNamePair_s0060_2940, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_2940> KeyNameMap_s0060_2940;
-}
 namespace SP {
 namespace Thumbnail {
 struct AssetGUID_s0060_2940 {
@@ -1564,46 +1427,19 @@ namespace Thumbnail {
 bool operator==(const AssetGUID_s0060_2940& a, const AssetGUID_s0060_2940& b);
 }
 }
-namespace SP {
-namespace Thumbnail {
-struct AssetGUIDHash_s0060_2940 {
-  uint32_t operator()(const AssetGUID_s0060_2940& g) const;
-};
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_2940<AssetGUID_s0060_2940, EA::ResourceMan::Key> GuidKeyPair_s0060_2940;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_2940<EA::ResourceMan::Key, AssetGUID_s0060_2940> KeyGuidPair_s0060_2940;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_2940<GuidKeyPair_s0060_2940, AssetGUID_s0060_2940, AssetGUIDHash_s0060_2940> GuidKeyMap_s0060_2940;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_2940<KeyGuidPair_s0060_2940, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_2940> KeyGuidMap_s0060_2940;
-}
-}
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define PV1 virtual void CAT(_pv, __COUNTER__)();
 #define PV5 PV1 PV1 PV1 PV1 PV1
 #define PV20 PV5 PV5 PV5 PV5
-void __cdecl WStr_Format(void*, const wchar_t*, ...);   // 0x0041e050
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
-  WStr() { b = gEmptyStr16; e = gEmptyStr16; c = gEmptyStr16 + 1; }
+  WStr() { b = ::gEmptyString16; e = ::gEmptyString16; c = ::gEmptyString16 + 1; }
   ~WStr() { if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b); }
 };
-WStr* __cdecl ConvertToString16(WStr* out, int v);       // 0x0093c6d0 EA::ConvertToString16
+namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const eastl::string8& in); }   // 0x0093c6d0
+__forceinline WStr* ToString16(WStr* out, int v) { return (WStr*)EA::ConvertToString16((eastl::string16*)out, *(const eastl::string8*)v); }
 struct IWin {
   virtual int AddRef();                                  // +0x00
   virtual int Release();                                 // +0x04
@@ -1632,7 +1468,7 @@ class cSPUILayout_s0060_2940 {
   virtual int AddRef();
   virtual int Release();
   cSPUILayout_s0060_2940();                                                         // 0x00810000
-  void InitTab(const wchar_t* name, int a, uint32_t b);                  // 0x008120d0
+  __forceinline void InitTab(const wchar_t* name, int a, uint32_t b) { ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)name, a != 0, b); }
   IWin* FindWindowByID(uint32_t id, int recursive);                      // 0x008105b0
   uint32_t pad[4];
 };
@@ -1645,22 +1481,11 @@ extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b) th
 namespace SPUIHelpers {
 extern "C" void __cdecl ResetWindowRotation(IWin* w) throw(...);                    // 0x00807040
 }
-namespace SPUIHelpers {
-void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
-}
-IWin* __cdecl GetLayoutManager();                       // 0x00805070 (SPUIHelpers::GetLayoutManager; takes no arguments)
-struct cSPUILayoutManager_s0060_2940 { };  // 0x00810620
 struct IMsgListener;
-struct IMsgServer {
-  PV5 PV1 PV1 PV1 PV1
-  virtual void AddListener(IMsgListener* l, uint32_t id);   // +0x24
-};
-IMsgServer* __cdecl MessageServer_s0060_2940();                    // 0x0067dcc0
 struct IConfigMgr {
   PV5 PV5 PV1 PV1
   virtual int GetValue(uint32_t id);                         // +0x30
 };
-IConfigMgr* __cdecl ConfigManager_s0060_2940();                         // 0x0067dd30
 struct IUserName { PV5 PV5 PV1 PV1 PV1 virtual void SetName(const wchar_t* s, int a); };   // +0x34
 struct IUserInfo { PV5 PV1 PV1 PV1 virtual IUserName* GetName(); };                        // +0x20
 struct IAuth {   // SP::Pollen::AuthManager (0x00607a60)
@@ -1673,7 +1498,6 @@ struct IAuth {   // SP::Pollen::AuthManager (0x00607a60)
   PV5 PV1 PV1
   virtual int IsLoggedIn();         // +0x58
 };
-IAuth* __cdecl AuthManager();                                 // 0x00607a60
 struct WinRef {
   IWin* p;
   WinRef(IWin* q) : p(q) { if (p) p->AddRef(); }
@@ -1689,7 +1513,6 @@ struct WinRef {
   }
 };
 struct cGlobalA { char pad[0x3c]; struct { char pad[0x118]; int flag; }* sub; };
-extern cGlobalA* g_015fd918;   // 0x015fd918
 struct cSettingsTab_s0060_2940 {
   virtual void Init(const wchar_t* ui, void* winproc, uint32_t id);  // 0x005ff8e0 (cSettingsTab::Init)
   void* mWinProc;
@@ -1755,11 +1578,6 @@ struct cSPUISettings13 {
   char pad[0x248 - 4];
 };
 struct IRefObj { virtual int AddRef(); virtual int Release(); };
-struct IPropMgr {
-  PV5 PV5 PV1
-  virtual bool GetPropertyList(uint32_t id, uint32_t group, IRefObj** out);   // +0x2c
-};
-IPropMgr* __cdecl PropertyManager();                                          // 0x0067de30
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; };   // 16-byte eastl string
 bool __cdecl GetPropertyAsString16Array(IRefObj* props, uint32_t id, int* count, Str16** data);  // 0x006a0bc0
 struct ProfPair { uint32_t hash_s0060_2940, value; };
@@ -1782,13 +1600,6 @@ struct cGraphicsTab_s0060_2940 {
 namespace EA {
 namespace ResourceMan {
 bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
-}
-}
-namespace EA {
-namespace ResourceMan {
-struct KeyHash_s0060_3820 {
-  uint32_t operator()(const EA::ResourceMan::Key& k) const;
-};
 }
 }
 namespace eastl {
@@ -1855,17 +1666,6 @@ typedef basic_string_s0060_3820<wchar_t> string16_s0060_3820;
 }
 namespace eastl {
 bool operator==(const basic_string_s0060_3820<wchar_t>& a, const basic_string_s0060_3820<wchar_t>& b); // 0x0087d9a0
-}
-namespace eastl {
-struct hash_s0060_3820 {
-  uint32_t operator()(const string16_s0060_3820& s) const {
-    const wchar_t* p = s.mpBegin;
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = (uint32_t)*p;
-    while (c) { h = h * 0x1000193 ^ c; ++p; c = (uint32_t)*p; }
-    return h;
-  }
-};
 }
 namespace eastl {
 struct equal_to_s0060_3820 {
@@ -1974,18 +1774,6 @@ hashtable_s0060_3820<V, K, H, E>::equal_range(const K& k) {
   return pair_s0060_3820<iterator, iterator>(iterator(mpBucketArray + mnBucketCount), iterator(mpBucketArray + mnBucketCount));
 }
 }
-namespace eastl {
-typedef pair_s0060_3820<string16_s0060_3820, EA::ResourceMan::Key> NameKeyPair_s0060_3820;
-}
-namespace eastl {
-typedef pair_s0060_3820<EA::ResourceMan::Key, string16_s0060_3820> KeyNamePair_s0060_3820;
-}
-namespace eastl {
-typedef hashtable_s0060_3820<NameKeyPair_s0060_3820, string16_s0060_3820, hash_s0060_3820, equal_to_s0060_3820> NameKeyMap_s0060_3820;
-}
-namespace eastl {
-typedef hashtable_s0060_3820<KeyNamePair_s0060_3820, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_3820> KeyNameMap_s0060_3820;
-}
 namespace SP {
 namespace Thumbnail {
 struct AssetGUID_s0060_3820 {
@@ -1998,33 +1786,6 @@ struct AssetGUID_s0060_3820 {
 namespace SP {
 namespace Thumbnail {
 bool operator==(const AssetGUID_s0060_3820& a, const AssetGUID_s0060_3820& b);
-}
-}
-namespace SP {
-namespace Thumbnail {
-struct AssetGUIDHash_s0060_3820 {
-  uint32_t operator()(const AssetGUID_s0060_3820& g) const;
-};
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_3820<AssetGUID_s0060_3820, EA::ResourceMan::Key> GuidKeyPair_s0060_3820;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::pair_s0060_3820<EA::ResourceMan::Key, AssetGUID_s0060_3820> KeyGuidPair_s0060_3820;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_3820<GuidKeyPair_s0060_3820, AssetGUID_s0060_3820, AssetGUIDHash_s0060_3820> GuidKeyMap_s0060_3820;
-}
-}
-namespace SP {
-namespace Thumbnail {
-typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_3820> KeyGuidMap_s0060_3820;
 }
 }
 struct ConfigIdVec14 {   // eastl::vector<uint32_t> as retail inlines it: the array is freed when its size header is nonzero
@@ -2043,7 +1804,6 @@ struct ConfigManagerStub14 {
   virtual int GetNumScreenResolutions();                                   // +0x44
   virtual bool GetScreenResolutionInfo(int index, int& width, int& height, int& refreshRate);   // +0x48
 };
-ConfigManagerStub14* ConfigManager_s0060_3820();      // 0x0067dd30
 struct Sub10c { void __declspec(noinline) Save(); };            // 0x00603de0
 struct cSPUISettings14 {
   char pad0[0x10c];
@@ -2060,8 +1820,6 @@ struct SettingsForHandler {
   char pad110[0x1b0 - 0x110];
   Sub1A0 m1A0;                             // +0x1b0 (settings-relative)
 };
-void EndModal(void* w, int a, int b);      // 0x00809c50
-struct LayoutModal { };
 struct Handler14 {
   char pad0[4];
   void* mpLayout;                          // +0x4
@@ -2106,17 +1864,18 @@ bool LimitStopwatch_s005f_e1d0::IsTimeUp() const
 }  // namespace EA
 
 // @ 0x005ff230
-void cTimedObject::RestartTimer()
+void SP::cCreditsTab::RestartTimer()
 {
-  mStopwatch.mnStartTime = 0;
-  mStopwatch.mnTotalElapsedTime = 0;
+  EA::Stopwatch_s005f_f230& stopwatch = (EA::Stopwatch_s005f_f230&)mIdleTimer;
+  stopwatch.mnStartTime = 0;
+  stopwatch.mnTotalElapsedTime = 0;
   _ReadWriteBarrier();
-  if (mStopwatch.mnUnits == EA::Stopwatch_s005f_f230::kUnitsCycles)
-    mStopwatch.mnStartTime = EA::Stopwatch_s005f_f230::GetCPUCycle();
+  if (stopwatch.mnUnits == EA::Stopwatch_s005f_f230::kUnitsCycles)
+    stopwatch.mnStartTime = EA::Stopwatch_s005f_f230::GetCPUCycle();
   else
-    mStopwatch.mnStartTime = EA::Stopwatch_s005f_f230::GetStopwatchCycle();
-  mStopwatch.mnTotalElapsedTime = 0;
-  *(volatile bool*)&mStopwatch.mbRunning = false;
+    stopwatch.mnStartTime = EA::Stopwatch_s005f_f230::GetStopwatchCycle();
+  stopwatch.mnTotalElapsedTime = 0;
+  *(volatile bool*)&stopwatch.mbRunning = false;
 }
 
 // @ 0x005ff2a0
@@ -2130,10 +1889,10 @@ void SP::cAudioTab::Shutdown()
 }
 
 // @ 0x005ff2d0
-void SP::cAudioTab_s005f_f230::RestoreSettingsFromEntry()
+void SP::cAudioTab::RestoreSettingsFromEntry()
 {
   if (SP::AudioSystem()) {
-    Audio::cAudioPreferences_s005f_f230* prefs = SP::AudioSystem()->GetPreferences();
+    Audio::cAudioPreferences_s005f_f230* prefs = ((SP::IAudioSystem*)SP::AudioSystem())->GetPreferences();
     if (prefs) {
       prefs->Mute(mbInitialMuteAll);
       prefs->SetSoundQuality(mInitialSoundQuality);
@@ -2151,12 +1910,12 @@ bool SP::cGameTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Mes
 {
   if (message->mType == 0x287259f6) {
     switch (message->mpSource->GetControlID()) {
-      case 0x462cb78: SP::ConfigManager()->SetValue(0x473b8cc, 3); return true;
-      case 0x462cb58: SP::ConfigManager()->SetValue(0x473b8cc, 2); return true;
-      case 0x462c820: SP::ConfigManager()->SetValue(0x473b8cc, 1); return true;
-      case 0x462cba0: SP::ConfigManager()->SetValue(0x473b8cb, 1); return true;
-      case 0x462cbb8: SP::ConfigManager()->SetValue(0x473b8cb, 3); return true;
-      case 0x462cbb0: SP::ConfigManager()->SetValue(0x473b8cb, 2); return true;
+      case 0x462cb78: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cc, 3); return true;
+      case 0x462cb58: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cc, 2); return true;
+      case 0x462c820: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cc, 1); return true;
+      case 0x462cba0: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cb, 1); return true;
+      case 0x462cbb8: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cb, 3); return true;
+      case 0x462cbb0: SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cb, 2); return true;
     }
   }
   return false;
@@ -2165,33 +1924,33 @@ bool SP::cGameTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Mes
 // @ 0x005ff460
 void SP::cGameTab::RestoreSettingsFromEntry()
 {
-  ConfigManager()->SetValue(0x4ea96cb, mInitialTutorialsSettings);
-  ConfigManager()->SetValue(0x5b5bb5e, mInitialShowHints);
-  ConfigManager()->SetValue(0x636ec26, mInitialMovieRes);
-  ConfigManager()->SetValue(0x473b8cb, mInitialGameDifficulty);
-  ConfigManager()->SetValue(0x473b8cc, mInitialPhotoRes);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x4ea96cb, mInitialTutorialsSettings);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5b5bb5e, mInitialShowHints);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x636ec26, mInitialMovieRes);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cb, mInitialGameDifficulty);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cc, mInitialPhotoRes);
 }
 
 // @ 0x005ff4e0
 void SP::cOnlineTab_s005f_f230::Shutdown()
 {
-  SP::MessageServer()->RemoveHandler(this, 0x44db12e, -9999);
-  SP::MessageServer()->RemoveHandler(this, 0x5b96086, -9999);
-  SP::MessageServer()->RemoveHandler(this, 0x5c5594a, -9999);
+  SP::MessageSrv()->RemoveHandler(this, 0x44db12e, -9999);
+  SP::MessageSrv()->RemoveHandler(this, 0x5b96086, -9999);
+  SP::MessageSrv()->RemoveHandler(this, 0x5c5594a, -9999);
   ((cSPUILayout*)&mLayout)->Shutdown(true);
 }
 
 // @ 0x005ff560
 void SP::cOnlineTab_s005f_f230::RestoreSettingsFromEntry()
 {
-  SP::ConfigManager()->SetValue(0x5664a8b, mInitial[0]);
-  SP::ConfigManager()->SetValue(0x5de7b4a, mInitial[1]);
-  SP::ConfigManager()->SetValue(0x626f940, mInitial[2]);
-  SP::ConfigManager()->SetValue(0x626f958, mInitial[3]);
-  SP::ConfigManager()->SetValue(0x626f9c0, mInitial[4]);
-  SP::ConfigManager()->SetValue(0x685a785, mInitial[5]);
-  SP::ConfigManager()->SetValue(0x685a821, mInitial[6]);
-  SP::ConfigManager()->SetValue(0x685a63c, mInitial[7]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5664a8b, mInitial[0]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5de7b4a, mInitial[1]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x626f940, mInitial[2]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x626f958, mInitial[3]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x626f9c0, mInitial[4]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x685a785, mInitial[5]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x685a821, mInitial[6]);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x685a63c, mInitial[7]);
 }
 
 // @ 0x005ff630
@@ -2203,14 +1962,15 @@ void SP::cGameTab::Shutdown()
 // @ 0x005ff640
 void SP::cOptionTab::RestoreSettingsFromEntry()
 {
-  SP::ConfigManager()->SetValue(mPropertyID, mInitialValue);
-  SP::MessageServer()->PostMSG(0x679c40d, 0, 0);
+  SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(mPropertyID, mInitialValue);
+  SP::MessageSrv()->PostMSG(0x679c40d, 0, 0);
 }
 
 // @ 0x005ff700
-void SP::cSPUISettings_s005f_f230::BeginClose()
+void SP::cSPUISettings::BeginClose()
 {
-  IWindow_s005f_f230* window = mpLayout->FindWindowByID(0x43c8b98, true);
+  cSPUISettings_s005f_f230* const self = (cSPUISettings_s005f_f230*)this;
+  IWindow_s005f_f230* window = self->mpLayout->FindWindowByID(0x43c8b98, true);
   if (window) {
     window->SetFlag(1, false);
     float closeTime = 0.0f;
@@ -2221,26 +1981,26 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
         break;
       }
     }
-    SPUIHelpers::EndModal(window, 0, 0);
-    IWindow_s005f_f230* w = mpLayout->FindWindowByID(0x5c05d20, true);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow *)window, 0, 0);
+    IWindow_s005f_f230* w = self->mpLayout->FindWindowByID(0x5c05d20, true);
     if (w) w->SetFlag(0x10, false);
-    ((EA::LimitStopwatch*)&mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
+    ((EA::LimitStopwatch*)&self->mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
   }
-  if (mpModal) {
-    mpModal->Close(0);
-    mpModal = 0;
+  if (self->mpModal) {
+    self->mpModal->Close(0);
+    self->mpModal = 0;
   }
   cSPUILayoutManager* manager = SPUILayoutManager();
   manager->SetWorldVisibility(0x5b598f7, false);
   manager->SetWorldVisibility(0x5b598f6, false);
   manager->SetAllWorldsVisibility(true);
-  SP::MessageServer()->PostMSG(0x4519b5a, 0, 0);
+  SP::MessageSrv()->PostMSG(0x4519b5a, 0, 0);
 }
 
 // @ 0x005ff850
 void SP::cSPUISettings_s005f_f230::SaveOnlineSettings()
 {
-  SP::IOnlinePrefs* prefs = SP::OnlinePrefs();
+  SP::IOnlinePrefs* prefs = (SP::IOnlinePrefs *)SP::Pollen::AuthManager();
   IWindow_s005f_f230* window = mpLayout->FindWindowByID(0x43b6428, true);
   if (window) {
     bool checked = (int)(window->GetState() & 4) > 0;
@@ -2249,8 +2009,8 @@ void SP::cSPUISettings_s005f_f230::SaveOnlineSettings()
       prefs->Save();
     }
   }
-  if (mbInitialYouTubeLogin != SP::ConfigManager()->GetValue(0x5de7b4a))
-    SP::MessageServer()->PostMSG(0x5de7b4a, 0, 0);
+  if (mbInitialYouTubeLogin != SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x5de7b4a))
+    SP::MessageSrv()->PostMSG(0x5de7b4a, 0, 0);
 }
 
 // @ 0x005ff8e0
@@ -2284,7 +2044,7 @@ void SP::cGraphicsTab_s005f_f230::Shutdown()
 void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winProc, uint32_t tabID)
 {
   SP::cSettingsTab_s005f_f230::Init(layoutID, winProc, tabID);
-  SP::IAudioSystem* audio = SP::AudioSystem();
+  SP::IAudioSystem* audio = (SP::IAudioSystem*)SP::AudioSystem();
   if (!audio) return;
   Audio::cAudioPreferences_s005f_f230* prefs = audio->GetPreferences();
   if (!prefs) return;
@@ -2304,7 +2064,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
   }
 
   mInitialSpeakerMode = prefs->GetSpeakerMode();
-  uint32_t mode = SP::App()->GetModeID();
+  uint32_t mode = ((SP::IApp*)SP::App())->GetModeID();
   bool enabled;
   if (mode == 0x2ccd1d2 || mode == 0x42b4372)
     enabled = true;
@@ -2323,7 +2083,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
   if (w) {
     IButton* button = (IButton*)w->Cast(0x8ed27e7a);
     if (button) {
-      if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x63ab656)) {
+      if (SP::sAppProperties->BoolProp(0x63ab656)) {
         button->ToWindow()->SetFlag(2, enabled);
         button->SetButtonStateFlag(4, mInitialSpeakerMode == 4);
       } else {
@@ -2336,7 +2096,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
   if (w) {
     IButton* button = (IButton*)w->Cast(0x8ed27e7a);
     if (button) {
-      if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x63ab656)) {
+      if (SP::sAppProperties->BoolProp(0x63ab656)) {
         button->ToWindow()->SetFlag(2, enabled);
         button->SetButtonStateFlag(4, mInitialSpeakerMode == 5);
       } else {
@@ -2389,7 +2149,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
 bool SP::cAudioTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Message_s005f_f230* message)
 {
   bool handled = false;
-  SP::IAudioSystem* audio = SP::AudioSystem();
+  SP::IAudioSystem* audio = (SP::IAudioSystem*)SP::AudioSystem();
   Audio::cAudioPreferences_s005f_f230* prefs = 0;
   if (audio) {
     prefs = audio->GetPreferences();
@@ -2454,14 +2214,14 @@ bool SP::cAudioTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Me
 // @ 0x00600180
 void SP::cGraphicsTab_s005f_f230::UpdateFullscreenControls()
 {
-  bool fullscreen = SP::Canvas()->IsFullscreen();
+  bool fullscreen = ::SP::Canvas()->IsFullscreen();
   IWindow_s005f_f230* w = mLayout.FindWindowByID(0x5b591d8, true);
   if (w) {
     IButton* button = (IButton*)w->Cast(0x8ed27e7a);
     if (button) {
       w->SetFlag(2, !fullscreen);
       w->SetFlag(0x10, fullscreen);
-      button->SetButtonStateFlag(4, SP::ConfigManager()->GetValue(0x636ec26) != 0);
+      button->SetButtonStateFlag(4, SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x636ec26) != 0);
     }
   }
   w = mLayout.FindWindowByID(0x669ea05, true);
@@ -2474,8 +2234,8 @@ void SP::cGraphicsTab_s005f_f230::UpdateFullscreenControls()
 // @ 0x00600260
 void OnlineTabStub::DoMessageTab()
 {
-  ConfigManager_s0060_0260()->vt2c(0x5de7b4a, mbFlag);
-  mbFlag = ConfigManager_s0060_0260()->vt30(0x5de7b4a);
+  SP::ConfigManagerAs<ConfigManagerStub>()->vt2c(0x5de7b4a, mbFlag);
+  mbFlag = SP::ConfigManagerAs<ConfigManagerStub>()->vt30(0x5de7b4a);
   WinWithIDStub* w = (WinWithIDStub*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5b1cc48, 1);
   if (w) {
     WinWithIDStub* p = (WinWithIDStub*)w->vt0c(0x8ed27e7a);
@@ -2497,15 +2257,12 @@ struct ISaveArea_s00600a30 {
   virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
   virtual void v3c(); virtual void SetValue(const char* key);   // +0x40
 };
-IObjectTemplateDB_s00600a30* ObjectTemplateDB_s00600a30();        // 0x0067cb40
-ISaveArea_s00600a30* __cdecl SP_GetSaveArea_s00600a30(const char* name);  // 0x006b1f90
-struct OnlineTabStub_s00600a30 { void DoMessageTab(); };          // 0x00600260
-struct cSPUISettings_s00600a30 { int mpVtable; void BeginClose(); };  // 0x005ff700
+extern "C" IObjectTemplateDB_s00600a30* ObjectTemplateDB_0067cb40() throw(...);        // 0x0067cb40
 struct SettingsMsgSink_s00600a30 {
   char pad[0x14];
   bool mbClosing;                                    // +0x14
   char pad2[0x15c - 0x15];
-  OnlineTabStub_s00600a30 mTab;                      // +0x15c
+  OnlineTabStub mTab;                      // +0x15c
   void HandleMessage(void* pSender, unsigned int id);
 };
 // ---- items of slice s00600a30 end
@@ -2516,13 +2273,13 @@ void SettingsMsgSink_s00600a30::HandleMessage(void* pSender, unsigned int id)
   if (id == 0x5107b18u) {
     mTab.DoMessageTab();
   } else if (id == 0x5107b1au) {
-    ObjectTemplateDB_s00600a30()->Reset(true, false);
+    ObjectTemplateDB_0067cb40()->Reset(true, false);
     mbClosing = true;
-    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
+    ((SP::cSPUISettings*)((char*)this - 4))->BeginClose();
   } else {
-    SP_GetSaveArea_s00600a30(g_11ac19c)->SetValue(g_151d9c0);
+    ((ISaveArea_s00600a30*)SP_GetSaveArea((unsigned int)g_11ac19c))->SetValue(g_151d9c0);
     mbClosing = true;
-    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
+    ((SP::cSPUISettings*)((char*)this - 4))->BeginClose();
   }
 }
 
@@ -2539,9 +2296,9 @@ void __declspec(noinline) cCreditsTab13::FUN_00600c00()
 // The settings tab built at 0x00600da0 (vtable 0x013fa400, base cSettingsTab 0x013fa364). The base
 // constructor is inline: its vtable, then the layout; the tab id and window proc are set later by Init.
 struct SettingsTabBase_600da0 {
-  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
-  virtual void Shutdown();
-  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID) = 0;
+  virtual void Shutdown() = 0;
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg) = 0;
   virtual void RestoreSettingsFromEntry();
   virtual ~SettingsTabBase_600da0() {}
   EA::UTFWin::IWinProc* mWinProc;    // +0x04
@@ -2550,9 +2307,9 @@ struct SettingsTabBase_600da0 {
   SettingsTabBase_600da0() {}
 };
 struct SettingsTab_600da0 : SettingsTabBase_600da0 {
-  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
-  virtual void Shutdown();
-  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID) = 0;
+  virtual void Shutdown() = 0;
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg) = 0;
   virtual ~SettingsTab_600da0();
   struct Entries { void* mpBegin; void* mpEnd; void* mpCapacity; Entries() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
   struct WindowRef { EA::UTFWin::IWindow* mpObject; WindowRef() : mpObject(0) {} };
@@ -2584,6 +2341,8 @@ struct AreaRect : EA::RectT<float> {
   AreaRect(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
   float Width() const { return mRight - mLeft; }
 };
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int size, unsigned int alignment, const char* name, EA::Allocator::ICoreAllocator* allocator);   // 0x009512d0
 struct CreditTextBase {
   virtual int AddRef();
   virtual int Release();
@@ -2595,7 +2354,9 @@ struct CreditText : CreditTextBase {
   EA::UTFWinControls::IWinText mText;              // +0x20c
   char pad210[0x834 - 0x210];
   CreditText();                                    // 0x00989000
-  static void* operator new(size_t size, size_t alignment, const char* name, void* allocator);   // 0x009512d0
+  static __forceinline void* operator new(size_t size, size_t alignment, const char* name, void* allocator) {
+    return AllocAligned(size, alignment, name, (EA::Allocator::ICoreAllocator*)allocator);
+  }
   static void operator delete(void* p, size_t alignment, const char* name, void* allocator);
   EA::UTFWin::IWindow* AsWindow() { return &mWindow; }
   EA::UTFWinControls::IWinText* AsText() { return &mText; }
@@ -2606,13 +2367,12 @@ struct CreditsLocalization {
   virtual void* GetLanguage();                     // +0x14
 };
 CreditsLocalization* FUN_0067de40();               // 0x0067de40
-bool FUN_006ab760(void* str, const wchar_t* rhs);  // 0x006ab760, operator==
 inline bool IsLanguage(const wchar_t* name)
 {
   void* language = FUN_0067de40()->GetLanguage();
-  return FUN_006ab760(language, name);
+  return LanguageEquals(language, name);
 }
-extern const wchar_t g_13ec468[];                  // 0x013ec468, L""
+extern const wchar_t kEmptyString16[];   // 0x013ec468, L""
 
 inline unsigned short SP::cSPUICredits::GetNumNames() { return (unsigned short)mNumCreditNames; }
 inline void EA::Stopwatch::Reset()
@@ -2652,7 +2412,7 @@ void SP::cCreditsTab::ShowCredits(int index)
     if (i >= numNames) break;
     const unsigned int table = mCredits[index].GetCreditNameTable(i);
     const bool isHeading = mCredits[index].GetCreditNameTable(i + 1) == 1;
-    if ((!((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6) && table == mCredits[index].mOptionalTableID) ||
+    if ((!SP::sAppProperties->BoolProp(0x61b67b6) && table == mCredits[index].mOptionalTableID) ||
         (!IsLanguage(L"en-us") && table == mCredits[index].mEnglishTableID)) {
       i += 2;
       continue;
@@ -2676,7 +2436,7 @@ void SP::cCreditsTab::ShowCredits(int index)
 
     if (isHeading) {
       window = rightText->AsWindow();
-      window->SetText(g_13ec468);
+      window->SetText(kEmptyString16);
     } else {
       window = rightText->AsWindow();
       window->SetText(mCredits[index].GetCreditName(i + 1));
@@ -2702,7 +2462,7 @@ void SP::cCreditsTab::ShowCredits(int index)
 
 struct MessageMouseEvent { float mX; float mY; unsigned int mModifiers; int mWheelDelta; };   // EA::UTFWin::Message::mMouseEvent
 struct MessageCommandEvent { unsigned int mCommandId; };
-float FUN_005a6e00(float value);                   // 0x005a6e00, clamp to [0, 1]
+float Clamp01(float value);                   // 0x005a6e00, clamp to [0, 1]
 extern "C" bool FUN_00807690(EA::UTFWin::IWindow* scrollbar, int) throw(...);   // 0x00807690
 
 // @ 0x006012e0
@@ -2726,7 +2486,7 @@ bool SP::cCreditsTab::DoMessageTab(EA::UTFWin::IWindow*, const EA::UTFWin::Messa
       timer.Restart();
       if (mbAutoScroll && (tab->GetFlags() & 1)) mfTargetScroll += 0.1f;
       if (mpContents && mfTargetScroll != mfScroll) {
-        const float t = FUN_005a6e00(dt * 0.008f);
+        const float t = Clamp01(dt * 0.008f);
         mfScroll = (mfTargetScroll - mfScroll) * t + mfScroll;
         if (mpScrollbar) mpScrollbar->SetValue((int)mfScroll, true);
         if (fabsf(mfScroll - mfTargetScroll) < 0.5f) mfScroll = mfTargetScroll;
@@ -2794,7 +2554,7 @@ inline SP::cGraphicsTab::cGraphicsTab()
 }
 inline void ConstructEmpty(eastl::string8& s)
 {
-  s.mpBegin = (char*)eastl::gEmptyString16;
+  s.mpBegin = (char*)::gEmptyString16;
   s.mpEnd = s.mpBegin;
   s.mpCapacity = s.mpBegin + 1;
 }
@@ -2814,13 +2574,10 @@ SP::cSPUISettings::cSPUISettings()
 
 }
 
-extern "C" void __fastcall FUN_00601d80(unsigned int self);
-
-// @ 0x00601900
-extern "C" void __fastcall FUN_00601900(unsigned int self)
-{
-  FUN_00601d80(self - 4);
-}
+// Compiler-generated: the deleting destructor of cSPUISettings and its adjustor thunks for the three secondary vtables.
+//   @ 0x00601900 ??_EcSPUISettings@SP@@W3AEPAXI@Z
+//   @ 0x00601910 ??_EcSPUISettings@SP@@W7AEPAXI@Z
+//   @ 0x00601920 ??_EcSPUISettings@SP@@WBA@AEPAXI@Z
 
 // @ 0x00601930
 void FUN_00601930()
@@ -2829,8 +2586,7 @@ void FUN_00601930()
 // @ 0x00601a70
 SettingsRecord::SettingsRecord(const SettingsRecord& o)
   : m0(o.m0), f4(o.f4), f8(o.f8), mName(o.mName),
-    f1c(o.f1c), f20(o.f20), f24(o.f24), f28(o.f28),
-    f2c(o.f2c), f30(o.f30), f34(o.f34), f38(o.f38),
+    f1c(o.f1c), f20(o.f20), f24(o.f24), f28(o.f28), f2c(o.f2c), mKey(o.mKey),
     m3c(o.m3c), f50(o.f50), f54(o.f54)
 {}
 
@@ -2842,7 +2598,7 @@ SettingsRecord& SettingsRecord::operator=(const SettingsRecord& o)
   f8 = o.f8;
   mName = o.mName;
   f1c = o.f1c; f20 = o.f20; f24 = o.f24; f28 = o.f28;
-  f2c = o.f2c; f30 = o.f30; f34 = o.f34; f38 = o.f38;
+  f2c = o.f2c; mKey = o.mKey;
   m3c = o.m3c;
   f50 = o.f50;
   f54 = o.f54;
@@ -2858,7 +2614,7 @@ void SPUISettingsStub::RemoveTab(uint32_t id)
     ++p;
   uint32_t* next = p + 1;
   if (next < end)
-    FUN_011e0744(p, next, (char*)end - (char*)next);
+    memcpy(p, next, (char*)end - (char*)next);
   mTabEnd -= 1;
   _ReadWriteBarrier();
   if (mpLayout) {
@@ -2886,8 +2642,8 @@ bool SPUISettingsStub::Shutdown()
   if (mpLayout)
     ((cSPUILayout*)mpLayout)->Shutdown(1);
   void* handler = (char*)this + 0x10;
-  SP::Thumbnail::GetMessageServer()->vt2c(handler, 0x238de9c, 0xffffd8f1);
-  SP::Thumbnail::GetMessageServer()->vt2c(handler, 0x62752d3, 0xffffd8f1);
+  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x238de9c, 0xffffd8f1);
+  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x62752d3, 0xffffd8f1);
   return true;
 }
 
@@ -2904,10 +2660,10 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
   ((C_008100c0*)&mLayout)->Get();
   mLayout.FindWindowByID(mTabID, true)->AddWinProc(mWinProc);
 
-  bool tutorials = SP::ConfigManager()->GetValue(0x4ea96cb) != 0;
+  bool tutorials = SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x4ea96cb) != 0;
   mInitialTutorialsSettings = tutorials;
-  mInitialShowHints = SP::ConfigManager()->GetValue(0x5b5bb5e) != 0;
-  mInitialMovieRes = SP::ConfigManager()->GetValue(0x636ec26) != 0;
+  mInitialShowHints = SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x5b5bb5e) != 0;
+  mInitialMovieRes = SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x636ec26) != 0;
 
   if (IButton_s0060_1fd0* b = ButtonOf(mLayout.FindWindowByID(0x4ea67b3, true)))
     b->SetButtonStateFlag(4, tutorials);
@@ -2917,19 +2673,19 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
   if (movie) {
     if (IButton_s0060_1fd0* b = ButtonOf(movie)) {
       b->SetButtonStateFlag(4, mInitialMovieRes);
-      if (!SP::Canvas()->IsFullscreen()) {
+      if (!::SP::Canvas()->IsFullscreen()) {
         movie->SetFlag(2, false);
         movie->SetFlag(0x10, true);
       }
       IWindow_s0060_1fd0* label = mLayout.FindWindowByID(0x669ea05, true);
       if (label) {
         IColorable_s0060_1fd0* c = (IColorable_s0060_1fd0*)label->Cast(0xf15f4bd);
-        if (c) c->SetColor(SP::Canvas()->IsFullscreen() ? 0xd6ffffff : 0x99999999);
+        if (c) c->SetColor(::SP::Canvas()->IsFullscreen() ? 0xd6ffffff : 0x99999999);
       }
     }
   }
 
-  if (SP::gAppProperties_s0060_1fd0->mpData->mField118 != 0) {
+  if (((SP::cPropertyList_s0060_1fd0*)SP::sAppProperties)->mpData->mField118 != 0) {
     IWindow_s0060_1fd0* w = mLayout.FindWindowByID(0x5b591d8, true);
     if (w) w->SetFlag(2, false);
     w = mLayout.FindWindowByID(0x4ea67b3, true);
@@ -2947,7 +2703,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     if (w) w->SetFlag(1, true);
   }
 
-  uint8_t photoRes = (uint8_t)SP::ConfigManager()->GetValue(0x473b8cc);
+  uint8_t photoRes = (uint8_t)SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x473b8cc);
   mInitialPhotoRes = photoRes;
   mLayout.FindWindowByID(0x462c820, true);
   ButtonOf(mLayout.FindWindowByID(0x462c820, true))->SetButtonStateFlag(4, false);
@@ -2964,13 +2720,13 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     case 3: photoID = 0x462cb78; break;
     default:
       photoID = 0x462c820;
-      SP::ConfigManager()->SetValue(0x473b8cc, 1);
+      SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cc, 1);
       break;
   }
   if (IButton_s0060_1fd0* b = ButtonOf(mLayout.FindWindowByID(photoID, true)))
     b->SetButtonStateFlag(4, true);
 
-  uint8_t difficulty = (uint8_t)SP::ConfigManager()->GetValue(0x473b8cb);
+  uint8_t difficulty = (uint8_t)SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x473b8cb);
   mInitialGameDifficulty = difficulty;
   uint32_t diffID;
   switch (difficulty) {
@@ -2979,14 +2735,14 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     case 3: diffID = 0x462cbb8; break;
     default:
       diffID = 0x462cba0;
-      SP::ConfigManager()->SetValue(0x473b8cb, 1);
+      SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x473b8cb, 1);
       break;
   }
   if (IButton_s0060_1fd0* b = ButtonOf(mLayout.FindWindowByID(diffID, true)))
     b->SetButtonStateFlag(4, true);
 
   SP::cString text;
-  if (((SP::cDirectPropertyList*)SP::gAppProperties_s0060_1fd0)->BoolProp(0x61b67b6)) {
+  if (SP::sAppProperties->BoolProp(0x61b67b6)) {
     text.Load(0xad7b2086, 0x6318d68, 0);
   } else {
     WString path;
@@ -3029,7 +2785,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
           unsigned char on = (b->GetStateFlags() >> 2) & 1;
-          SP::ConfigManager()->SetValue(0x5de7b4a, on != 0);
+          SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5de7b4a, on != 0);
         }
       }
     } else if (id == 0x43b6178) {
@@ -3041,7 +2797,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
           bool on = ((b->GetStateFlags() >> 2) & 1) != 0;
-          SP::ConfigManager()->SetValue(0x5664a8b, on);
+          SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5664a8b, on);
         }
       }
       return true;
@@ -3051,7 +2807,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
         ButtonState* b = (ButtonState*)w->Cast(0x8ed27e7a);
         if (b) {
           bool on = ((b->GetStateFlags() >> 2) & 1) != 0;
-          SP::ConfigManager()->SetValue(id, on);
+          SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(id, on);
         }
       }
       return true;
@@ -3074,15 +2830,15 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
 
     int value = msg->mValue;
     struct W4 : WString { int mPad; } text;
-    text.mpBegin = &SP::gEmptyString16_s0060_1fd0;
-    text.mpEnd = &SP::gEmptyString16_s0060_1fd0;
-    text.mpCapacity = &SP::gEmptyString16_s0060_1fd0 + 1;
-    SP::WStr_Format_s0060_1fd0(&text, L"%u", (uint32_t)(value * scale));
+    text.mpBegin = &reinterpret_cast<wchar_t&>(::gEmptyString16);
+    text.mpEnd = &reinterpret_cast<wchar_t&>(::gEmptyString16);
+    text.mpCapacity = &reinterpret_cast<wchar_t&>(::gEmptyString16) + 1;
+    ((eastl::string16*)&text)->sprintf(L"%u", (uint32_t)(value * scale));
 
     IWindow_s0060_1fd0* holder = mLayout.FindWindowByID(mTabID, true);
     IWindow_s0060_1fd0* label = holder->GetWindowByID(id + 1, true);
     label->SetCaption(text.mpBegin);
-    SP::ConfigManager()->SetValue(id, value);
+    SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(id, value);
     if ((((int)text.mpCapacity - (int)text.mpBegin) & ~1) > 2 && text.mpBegin)
       operator delete[](text.mpBegin);
     return true;
@@ -3093,7 +2849,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
 // @ 0x00602940
 void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
 {
-  IAuth* auth = AuthManager();
+  IAuth* auth = (IAuth *)SP::Pollen::AuthManager();
   SP::cString sTitle, sInfo, sMsg;
   uint32_t color;
   if ((char)auth->IsLoggedIn()) {
@@ -3104,7 +2860,7 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
           wchar_t* b; wchar_t* e; wchar_t* c; int pad;
           ~RawW() { if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b); }
         } tmp;
-        WStr* nm = ConvertToString16((WStr*)&tmp, auth->GetUserID());
+        WStr* nm = ToString16((WStr*)&tmp, auth->GetUserID());
         un->SetName(nm->b, 0);
       }
       sTitle.Load(0xad7b2086, 0x56528a8, 0);
@@ -3146,78 +2902,78 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
     if (c) c->SetState(4, (uint8_t)auth->GetStatus());
   }
 
-  if (g_015fd918->sub->flag != 0) {
+  if (((cGlobalA*)SP::sAppProperties)->sub->flag != 0) {
     // desktop-only toggles
     w = lay->FindWindowByID(0x5b1cc48, 1);
     if (w) w->SetFlag(2, 0);
     w = lay->FindWindowByID(0x5b76718, 1);
     if (w) w->SetFlag(1, 0);
-    b49 = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x5de7b4a);
+    b49 = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x5de7b4a);
   } else {
     uint8_t v;
-    v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x5de7b4a);
+    v = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x5de7b4a);
     *(uint8_t*)&color = (v == 1);
     b49 = v;
     w = lay->FindWindowByID(0x5b1cc48, 1);
     if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
-    v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f940);
+    v = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x626f940);
     *(uint8_t*)&color = (v == 1);
     b4a = v;
     w = lay->FindWindowByID(0x626f940, 1);
     if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
-    v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f9c0);
+    v = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x626f9c0);
     *(uint8_t*)&color = (v == 1);
     b4c = v;
     w = lay->FindWindowByID(0x626f9c0, 1);
     if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
-    b4b = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x626f958);
+    b4b = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x626f958);
     IWin* o = lay->FindWindowByID(mWinID, 1)->FindByID(0x626f958, 1);
     WinRef ref(o ? o->QueryChild(0xaf062e1d) : 0);
     if (ref.p) {
       ref.p->SetValue(b4b, 0);
       WStr s;
-      WStr_Format(&s, g_13fa490, (int)b4b);
+      ((eastl::string16*)&s)->sprintf(g_13fa490, (int)b4b);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x626f959, 1)->SetCaption(s.b);
     }
 
-    v = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a785);
+    v = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x685a785);
     *(uint8_t*)&color = (v == 1);
     b4d = v;
     w = lay->FindWindowByID(0x685a785, 1);
     if (w) { IWin* c = w->QueryChild(0x8ed27e7a); if (c) c->SetState(4, color); }
 
-    b4e = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a821);
+    b4e = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x685a821);
     o = lay->FindWindowByID(mWinID, 1)->FindByID(0x685a821, 1);
     { IWin* q_ = o ? o->QueryChild(0xaf062e1d) : 0; if (q_ != ref.p) { IWin* o_ = ref.p; if (q_) q_->AddRef(); ref.p = q_; if (o_) o_->Release(); } }
     if (ref.p) {
       ref.p->SetValue(b4e, 0);
       WStr s;
-      WStr_Format(&s, g_13fa490, (int)b4e);
+      ((eastl::string16*)&s)->sprintf(g_13fa490, (int)b4e);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x685a822, 1)->SetCaption(s.b);
     }
 
-    b4f = (uint8_t)ConfigManager_s0060_2940()->GetValue(0x685a63c);
+    b4f = (uint8_t)SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x685a63c);
     o = lay->FindWindowByID(mWinID, 1)->FindByID(0x685a63c, 1);
     { IWin* q_ = o ? o->QueryChild(0xaf062e1d) : 0; if (q_ != ref.p) { IWin* o_ = ref.p; if (q_) q_->AddRef(); ref.p = q_; if (o_) o_->Release(); } }
     if (ref.p) {
       ref.p->SetValue(b4f, 0);
       WStr s;
-      WStr_Format(&s, g_13fa490, (int)b4f << 8);
+      ((eastl::string16*)&s)->sprintf(g_13fa490, (int)b4f << 8);
       lay->FindWindowByID(mWinID, 1)->FindByID(0x685a63d, 1)->SetCaption(s.b);
     }
   }
 
-  b48 = ConfigManager_s0060_2940()->GetValue(0x5664a8b) != 0;
+  b48 = SP::ConfigManagerAs<IConfigMgr>()->GetValue(0x5664a8b) != 0;
   w = lay->FindWindowByID(0x56648f8, 1);
   if (w) {
     IWin* c = w->QueryChild(0x8ed27e7a);
     if (c) { bool t48; if (b48) t48 = true; else t48 = false; c->SetState(4, t48); }
   }
   SP::cString sLabel;
-  sLabel.Load(0xad7b2086, 0x5664d28, g_13ec468);
+  sLabel.Load(0xad7b2086, 0x5664d28, kEmptyString16);
   lay->FindWindowByID(0x56648e8, 1)->SetCaption(sLabel.c_str());
 }
 
@@ -3257,7 +3013,6 @@ void cSPUISettings_s0060_2940::AddTab(cSettingsTab_s0060_2940* tab, const wchar_
 // @ 0x00603260
 bool cSPUISettings_s0060_2940::Init(int a)
 {
-  extern const char g_13f6b3c[];
   extern const wchar_t g_151d960[];
   extern const wchar_t g_151d96c[];
   extern const wchar_t g_151d978[];
@@ -3267,22 +3022,22 @@ bool cSPUISettings_s0060_2940::Init(int a)
   extern const wchar_t g_151d9a8[];
   bool rotated = false;
   EA::AutoRefCount<cSPUILayout>& layoutRef = *(EA::AutoRefCount<cSPUILayout>*)&mpLayout;
-  layoutRef = new (g_13f6b3c, 0, 0, 0, 0) cSPUILayout();
+  layoutRef = new (kAllocNameUI, 0, 0, 0, 0) cSPUILayout();
   if (layoutRef->Init(L"GameSettings", 0x40464100, 1, 0x5b598f7)) {
     IWin* win = (IWin*)layoutRef->FindWindowByID(0x43c8b98, true);
-    IWin* main = ((IWin*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
+    IWin* main = ((IWin*)((cSPUILayoutManager*)((IWin*)::SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598f7));
     float rot[4];
     rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
     const F4* cur = AttrP1c((UIWindowInterface*)main);
     if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
-      SPUIHelpers::SetRotation(win, rot);
+      SetWindowRotation((UIWindowInterface *)win, (const F4 *)rot);
       rotated = true;
     }
 
     cCreditsTab13* tab0 = (cCreditsTab13*)((char*)this + 0x20);
     AddTab(tab0, g_151d960, 0x463f008);
     AddTab((cSettingsTab_s0060_2940*)((char*)this + 0xc0), g_151d96c, 0x437a960);
-    if (g_015fd918->sub->flag) {
+    if (((cGlobalA*)SP::sAppProperties)->sub->flag) {
       AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x10c), g_151d984, 0x437a968);
     } else {
       AddTab((cSettingsTab_s0060_2940*)((char*)this + 0x10c), g_151d978, 0x437a968);
@@ -3311,7 +3066,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
         x->SetFlag(1, 1);
       }
     }
-    if (g_015fd918->sub->flag) {
+    if (((cGlobalA*)SP::sAppProperties)->sub->flag) {
       w = (IWin*)layoutRef->FindWindowByID(0x473ff88, true);
       if (w) {
         SP::cString s;
@@ -3321,8 +3076,8 @@ bool cSPUISettings_s0060_2940::Init(int a)
     }
     win->SetFlag(1, 1);
     IMsgListener* h = (IMsgListener*)((char*)this + 0x10);
-    MessageServer_s0060_2940()->AddListener(h, 0x238de9c);
-    MessageServer_s0060_2940()->AddListener(h, 0x62752d3);
+    SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x238de9c);
+    SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x62752d3);
     return true;
   }
   layoutRef = 0;
@@ -3363,13 +3118,13 @@ void cGraphicsTab_s0060_2940::init_profile_data()
     }
   };
   IRefObj* props = 0;
-  IPropMgr* pm = PropertyManager();
+  SP::cIPropertyManager* pm = ::SP::PropertyManager();
   if (props) {
     IRefObj* t = props;
     props = 0;
     t->Release();
   }
-  pm->GetPropertyList(0xe280c622, 0, &props);
+  pm->GetPropertyList(0xe280c622, 0, (SP::cPropertyList **)&props);
   if (props) {
     Str16* data = 0;
     int count = 0;
@@ -3404,9 +3159,9 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   lay->FindWindowByID(mWinID, 1)->SetWinProc(mWinProc);
   InitUIState(0);
   IMsgListener* h = (IMsgListener*)((char*)this + 0x24);
-  MessageServer_s0060_2940()->AddListener(h, 0x44db12e);
-  MessageServer_s0060_2940()->AddListener(h, 0x5b96086);
-  MessageServer_s0060_2940()->AddListener(h, 0x5c5594a);
+  SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x44db12e);
+  SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x5b96086);
+  SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x5c5594a);
 }
 
 // @ 0x00603de0
@@ -3435,10 +3190,8 @@ struct Obj14 {
 struct Canvas14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
   virtual bool vt54(); };
-Canvas14* GetCanvas();                                   // 0x0067dcf0
 struct Config14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual void vt2c(uint32_t a, uint32_t b); };
-Config14* GetConfig14();                                 // 0x0067dd30
 struct Pair8 { uint32_t first; uint32_t second; };
 struct VecMap14 {
   Pair8* mpBegin;                                // +0x00
@@ -3484,10 +3237,10 @@ void GraphicsTabF10::F10()
     Obj14* o = (Obj14*)w2->vt0c(0x8ed27e7a);
     if (o) {
       o->vt0();
-      mData[0x46170a2] = (GetCanvas()->vt54() != 0);
+      mData[0x46170a2] = (((Canvas14*)::SP::Canvas())->vt54() != 0);
       uint32_t v2 = mData[0x46170a2];
       o->vt28(4, v2 != 0);
-      GetConfig14()->vt2c(0x46170a2, v2);
+      SP::ConfigManagerAs<Config14>()->vt2c(0x46170a2, v2);
       o->vt04();
     }
   }
@@ -3502,10 +3255,10 @@ void GraphicsTabF10::FE0()
     Obj14* o = (Obj14*)w2->vt0c(0x8ed27e7a);
     if (o) {
       o->vt0();
-      mData[0x46170a2] = (GetCanvas()->vt54() == 0);
+      mData[0x46170a2] = (((Canvas14*)::SP::Canvas())->vt54() == 0);
       uint32_t v2 = mData[0x46170a2];
       o->vt28(4, v2 != 0);
-      GetConfig14()->vt2c(0x46170a2, v2);
+      SP::ConfigManagerAs<Config14>()->vt2c(0x46170a2, v2);
       o->vt04();
     }
   }
@@ -3541,7 +3294,7 @@ struct ConfigIdVec20 : ConfigIdVec14 { uint32_t mAllocator[2]; };
 void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
 {
   ConfigIdVec20 ids;
-  ConfigManager_s0060_3820()->vt38(&ids);
+  SP::ConfigManagerAs<ConfigManagerStub14>()->vt38(&ids);
   const uint32_t* pId = g_151d5b4;
   if (*pId) {
     VecMap14* map = &mData;
@@ -3562,9 +3315,9 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
       }
       int value;
       if (!bUseDefaults && pFound != ids.mpEnd)
-        value = ConfigManager_s0060_3820()->vt30(*pId);
+        value = SP::ConfigManagerAs<ConfigManagerStub14>()->vt30(*pId);
       else
-        value = ConfigManager_s0060_3820()->vt34(*pId);
+        value = SP::ConfigManagerAs<ConfigManagerStub14>()->vt34(*pId);
       map->FUN_00564a10(*pId) = value;
     } while (*++pId);
   }
@@ -3635,7 +3388,6 @@ struct Msg14 {
   uint32_t mParam10;     // +0x10
   uint32_t mParam14;     // +0x14
 };
-void __cdecl WStr_Format14(eastl::string16_s0060_0e80* out, const wchar_t* fmt, ...);   // 0x0041e050
 extern "C" const wchar_t g_13fa490[];   // 0x013fa490
 
 // @ 0x006045c0
@@ -3671,7 +3423,7 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
   if (pMsg->mType == (int)0xaf0b6441 && pMsg->mpSource->vt20() == 0x46170a4) {
     uint32_t v = pMsg->mParam14;
     eastl::string16_s0060_0e80 text;
-    WStr_Format14(&text, g_13fa490, v);
+    ((eastl::string16*)&text)->sprintf(g_13fa490, v);
     mData.FUN_00564a10(0x46170a4) = v >> 8;
     if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
       mData.FUN_00564a10(0x472a9c4) = 0;
@@ -3730,7 +3482,6 @@ struct MsgServer14 {
   PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void vt14(uint32_t id, int a, int b);          // +0x14 Post
 };
-MsgServer14* __cdecl MessageServer14();                  // 0x0067dcc0
 
 // @ 0x006002d0
 bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
@@ -3744,15 +3495,15 @@ bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
     InitBtn14* btn = dialog->vt0c(0x8ed27e7a);
     if (!btn) return false;
     bool bChecked = (btn->vt20() >> 2) & 1;
-    ConfigManager_s0060_3820()->vt2c(mConfigID, bChecked);
-    MessageServer14()->vt14(0x679c40d, 0, 0);
+    SP::ConfigManagerAs<ConfigManagerStub14>()->vt2c(mConfigID, bChecked);
+    ((MsgServer14*)SP::MessageServer())->vt14(0x679c40d, 0, 0);
     return true;
   }
   if (pMsg->mId != 10) return false;
   if (pMsg->mSub != 1) return false;
   if (!pMsg->mpSource) return false;
 
-  bool bValue = ConfigManager_s0060_3820()->vt30(mConfigID) != 0;
+  bool bValue = SP::ConfigManagerAs<ConfigManagerStub14>()->vt30(mConfigID) != 0;
   LayoutFindTab* layout = &mLayout;
   InitWin14* k1 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab3, 1);
   InitWin14* k2 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab4, 1);
@@ -3836,7 +3587,7 @@ bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
       k1->vt7c(1, true);
       k5->vt7c(1, true);
       k6->vt7c(1, true);
-      textId = ((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
+      textId = SP::sAppProperties->BoolProp(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
     }
     break;
   case 0x67a0a75:
@@ -3889,7 +3640,7 @@ bool cLastTab::OnModalWindowEnd(uint32_t result)
   default:
     return false;
   }
-  mbValue = ConfigManager_s0060_3820()->vt30(mConfigID) != 0;
+  mbValue = SP::ConfigManagerAs<ConfigManagerStub14>()->vt30(mConfigID) != 0;
   InitWin14* page = (InitWin14*)((cSPUILayout*)&mLayout)->FindWindowByID(mViewID, 1);
   if (page) {
     page->vt7c(1, true);
@@ -3930,10 +3681,10 @@ struct GraphicsSlider {                                  // EA::UTFWinControls::
   PV(2) PV(3) PV(4)
   virtual void SetValue(int value, bool notify);         // +0x14
 };
-struct GraphicsResolutionMenu {                          // cSPUIPopupMenuWin
+class cSPUIPopupMenuWin { public:                          // cSPUIPopupMenuWin
   void ResetMenu();                                      // 0x0081cce0
   void* AddMenuItem(const EA::ResourceMan::Key& layout, uint32_t windowID, const wchar_t* text, bool attach);   // 0x0081b6a0
-  void OnMenuItemSelected(GraphicsResolutionMenu* subMenu, void* item);   // 0x0081bef0
+  void OnMenuItemSelected(cSPUIPopupMenuWin *subMenu, cSPUIPopupMenuItemWin *item);   // 0x0081bef0
 };
 
 inline void SetChecked(EA::UTFWinControls::IWinButton* button, uint32_t value)
@@ -3968,23 +3719,23 @@ void GraphicsTabF10::on_data_changed()
     const int value = mData[0x46170a4] << 8;
     slider.mpObject->SetValue(value, false);
     eastl::string16_s0060_0e80 text;
-    WStr_Format14(&text, g_13fa490, value);
+    ((eastl::string16*)&text)->sprintf(g_13fa490, value);
     TabWindow(this)->GetChild(0x4728b30, false)->SetText(text.mpBegin);
   }
 
   window = TabWindow(this)->GetChild(0x46170a1, true);
-  GraphicsResolutionMenu* menu = window ? (GraphicsResolutionMenu*)window->AsInterface((EA::COM::InterfaceId)0x4c058d5) : 0;
+  cSPUIPopupMenuWin* menu = window ? (cSPUIPopupMenuWin*)window->AsInterface((EA::COM::InterfaceId)0x4c058d5) : 0;
   if (menu) {
-    ConfigManagerStub14* config = ConfigManager_s0060_3820();
+    ConfigManagerStub14* config = SP::ConfigManagerAs<ConfigManagerStub14>();
     const int count = config->GetNumScreenResolutions();
     menu->ResetMenu();
     for (int i = 0; i < count; ++i) {
       int width, height, refreshRate;
       if (!config->GetScreenResolutionInfo(i, width, height, refreshRate)) break;
       eastl::string16_s0060_0e80 text;
-      WStr_Format14(&text, L"%4u x %4u @ %3uHz", width, height, refreshRate);
+      ((eastl::string16*)&text)->sprintf(L"%4u x %4u @ %3uHz", width, height, refreshRate);
       void* item = menu->AddMenuItem(EA::ResourceMan::Key(0xa10d844a, 0x510a95b, 0x40464100), 0, text.mpBegin, true);
-      if (i == (int)mData[0x46170a1]) menu->OnMenuItemSelected(0, item);
+      if (i == (int)mData[0x46170a1]) menu->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin *)item);
     }
   }
 
@@ -4026,10 +3777,10 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
   ((cGraphicsTab_s0060_2940*)this)->init_profile_data();
   load_config_options(true, false);
   on_data_changed();
-  if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x5dd4647)) {
+  if (SP::sAppProperties->BoolProp(0x5dd4647)) {
     InitWin14* root = (InitWin14*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, 1);
     InitWin14* panel = root->vtf0(0x61c90b8, true);
-    bool bShow = ((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6);
+    bool bShow = SP::sAppProperties->BoolProp(0x61b67b6);
     InitWin14* a = panel->vtf0(0x695b460, true);
     if (a) a->vt7c(1, bShow);
     if (bShow) {
@@ -4050,7 +3801,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
   if (msg == 0x238de9c) {
     if (mpLayout) {
-      EndModal(((cSPUILayout*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
+      SPUIHelpers::EndModal(((cSPUILayout*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
     }
     ((SPUISettingsStub*)((char*)this - 0x10))->Shutdown();
     return true;
@@ -4072,12 +3823,13 @@ void cSPUISettings14::SaveAllSettings()
 {
   mSub.Save();
   ((SP::cSPUISettings_s005f_f230*)this)->SaveOnlineSettings();
-  if (ConfigManager_s0060_3820())
-    ConfigManager_s0060_3820()->vt3c();
+  if (SP::ConfigManager())
+    SP::ConfigManagerAs<ConfigManagerStub14>()->vt3c();
 }
 
 static const EA::COM::InterfaceId kButtonInterface = (EA::COM::InterfaceId)0x8ed27e7a;   // IWinButton
 
+struct SPUIStdDrawable { void SetImageIcon(unsigned int index, EA::UTFWin::Image* image); };   // 0x00831760
 struct CreditsKeyFilter : EA::ResourceMan::KeyFilter {   // vtable 0x013eb898
   unsigned int mInstance;
   unsigned int mGroup;
@@ -4099,7 +3851,8 @@ struct CreditsResourceManager {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual int GetKeyList(CreditsKeyVector* keys, EA::ResourceMan::KeyFilter* filter, int flags);   // +0x38
 };
-CreditsResourceManager* FUN_0067dcd0();             // 0x0067dcd0, GetManager
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
 
 // the credits vector, sorted by scroll speed
 struct CreditsVector : eastl::vector<SP::cSPUICredits, eastl::sp_vector_allocator> {
@@ -4138,16 +3891,18 @@ struct CreditsStdDrawable {                         // SPUIStdDrawable
   char pad[0xc];
   CreditsImageDrawable mImages;                     // +0x0c
   CreditsImageDrawable* AsImages() { return &mImages; }
-  void SetImageIcon(unsigned int index, EA::UTFWin::Image* image);                 // 0x00831760
+  __forceinline void SetImageIcon(unsigned int index, EA::UTFWin::Image* image) { ((SPUIStdDrawable*)this)->SetImageIcon(index, image); }
 };
-extern "C" bool FUN_00806230(const EA::ResourceMan::Key* key, EA::UTFWin::Image** image, int, int, int) throw(...);   // 0x00806230
+extern "C" bool CreateImageFromResource2(const EA::ResourceMan::Key* key, EA::UTFWin::Image** image, int, int, int) throw(...);   // 0x00806230
 extern "C" EA::UTFWinControls::IWinButton* CreateButtonWithDrawable(CreditsStdDrawable* drawable, int type, unsigned int id,
     EA::Point2DT<float> position, EA::UTFWin::IWindow* parent) throw(...);         // 0x00806780
 struct CreditsTooltip : EA::UTFWin::IWinProc {      // cSPUITooltipWinProc
   char pad04[0x68 - 0x04];
   CreditsTooltip(const wchar_t* layout, unsigned int id, const wchar_t* text, const EA::Point2DT<float>& offset,
                  int behavior, const wchar_t* detail, unsigned int detailID);      // 0x00835e30
-  static void* operator new(size_t size, size_t alignment, const char* name, void* allocator);   // 0x009512d0
+  static __forceinline void* operator new(size_t size, size_t alignment, const char* name, void* allocator) {
+    return AllocAligned(size, alignment, name, (EA::Allocator::ICoreAllocator*)allocator);
+  }
   static void operator delete(void* p, size_t alignment, const char* name, void* allocator);
 };
 
@@ -4172,7 +3927,7 @@ void SP::cCreditsTab::Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc
   filter.mType = 0xb1b104;
   filter.mGroup = 0x9a76ea1a;
   CreditsKeyVector keys;
-  FUN_0067dcd0()->GetKeyList(&keys, &filter, 0);
+  ((CreditsResourceManager*)SP::ResourceManager())->GetKeyList(&keys, &filter, 0);
   const int numKeys = keys.size();
   for (int i = 0; i < numKeys; ++i) {
     SP::cSPUICredits credits;
@@ -4201,12 +3956,12 @@ void SP::cCreditsTab::Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc
         EA::AutoRefCount<EA::UTFWin::Image> icon;
         const SP::cSPUICredits& iconCredits = rows[i];
         const EA::ResourceMan::Key iconKey = iconCredits.mBackgroundKey;
-        const bool hasIcon = FUN_00806230(&iconKey, icon.AsPPTypeParam(), 0, -1, -1);
+        const bool hasIcon = CreateImageFromResource2(&iconKey, icon.AsPPTypeParam(), 0, -1, -1);
         if (hasIcon) drawable->SetImageIcon(0, icon);
         EA::AutoRefCount<EA::UTFWin::Image> image;
         const SP::cSPUICredits& imageCredits = mCredits[i];
         const EA::ResourceMan::Key imageKey = imageCredits.mMusicKey;
-        const bool hasImage = FUN_00806230(&imageKey, image.AsPPTypeParam(), 0, -1, -1);
+        const bool hasImage = CreateImageFromResource2(&imageKey, image.AsPPTypeParam(), 0, -1, -1);
         if (hasImage) drawable->AsImages()->SetImage(0, image);
         EA::UTFWinControls::IWinButton* button =
             CreateButtonWithDrawable(drawable, 3, GetPropertyID(mCredits[i]), EA::Point2DT<float>((float)(20 + i * 30), 4.0f), parent);
@@ -4227,7 +3982,6 @@ void SP::cCreditsTab::Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc
 
 struct MessageKeyEvent { unsigned int mModifiers; unsigned int mKey; };   // EA::UTFWin::Message::mKeyEvent
 extern "C" bool FUN_00809db0(void* callback, const void* layoutKey) throw(...);   // 0x00809db0, opens a modal dialog
-cUIHints* UIHints();                      // 0x0067cac0
 extern const EA::ResourceMan::Key g_151d9b4;   // 0x0151d9b4, layout of the restart-required dialog
 
 inline EA::UTFWin::IWindow* WindowOf(const EA::UTFWin::WindowIterator& it)
@@ -4257,7 +4011,7 @@ bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Mess
         break;
       }
       case 0x43b7a18: {
-        if (mOnlineTab.mInitialYouTubeLogin != SP::ConfigManager()->GetValue(0x5de7b4a))
+        if (mOnlineTab.mInitialYouTubeLogin != SP::ConfigManagerAs<SP::IConfigManager>()->GetValue(0x5de7b4a))
           return FUN_00809db0((EA::UTFWin::IModalWindowCallbackBase*)this, &g_151d9b4);
         mbSavingSettings = true;
         BeginClose();
@@ -4269,8 +4023,8 @@ bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Mess
           IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
           if (btn) {
             const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
-            SP::ConfigManager()->SetValue(0x4ea96cb, on);
-            SP::MessageServer()->PostMSG(0x670eccd, 0, 0);
+            SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x4ea96cb, on);
+            SP::MessageSrv()->PostMSG(0x670eccd, 0, 0);
           }
         }
         return true;
@@ -4281,7 +4035,7 @@ bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Mess
           IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
           if (btn) {
             const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
-            SP::ConfigManager()->SetValue(0x636ec26, on);
+            SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x636ec26, on);
           }
         }
         return true;
@@ -4292,8 +4046,8 @@ bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Mess
           IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
           if (btn) {
             const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
-            if (!on) UIHints()->UpdateHints(0, 1);
-            SP::ConfigManager()->SetValue(0x5b5bb5e, on);
+            if (!on) ((cUIHints*)::SP::HintManager())->UpdateHints(0, 1);
+            SP::ConfigManagerAs<SP::IConfigManager>()->SetValue(0x5b5bb5e, on);
           }
         }
         return true;

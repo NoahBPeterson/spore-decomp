@@ -10,10 +10,10 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?ReleaseAndRegister@@YA_NPAUIHost@@PAPAUIRelease@@@Z  00c843f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?Destroy@cSolarSystem_s00c84be0@Simulator@@QAEXXZ  00c84be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84c60@@YAMHH@Z  00c84c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84d40@cSolarSystem_s00c8_5a30@@QAEMH@Z  00c84d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84d40@cStar_s0100_77e0@@QAEMH@Z  00c84d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  @FUN_00c86e50@8  00c86e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?StarSpanRadius@@YAMH@Z  00c84420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSolarSystem.cpp  ?UpdatePlanets@cSolarSystem_s00c8_4d60@SP@@QAEXM@Z  00c85380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?UpdatePlanets@SolarSystem@SP@@QAEXM@Z  00c85380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_013526b0@@YAXXZ  013526b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?Write@cISerializableObject@@UAE_NAAVcIObjectDatabaseOStream@SP@@@Z  00c83b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?DoInsertValue@CountedPtrVector@@QAEXPAPAUCounted@@0@Z  00423c40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

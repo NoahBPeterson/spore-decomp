@@ -11,6 +11,7 @@
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
 #include "SP/cMeshData.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
@@ -1246,6 +1247,187 @@ cSPEditorSkinPart* cSPEditorSkinManager::GetSkinPart(cSPEditorSkinManager::eSkin
 }
 }
 
+// Stand-ins for 0x004c4a30 and 0x004c4f60 (from _at_004c0000.cpp).
+namespace SP {
+class cSPEditorBlock_s004c_4650;
+}
+namespace SP {
+template <class T> class AutoRefCount_s004c_4650 {
+public:
+    AutoRefCount_s004c_4650() : mpObject(0) {}
+    AutoRefCount_s004c_4650(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    AutoRefCount_s004c_4650(const AutoRefCount_s004c_4650& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s004c_4650() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s004c_4650& operator=(T* p) {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    AutoRefCount_s004c_4650& operator=(const AutoRefCount_s004c_4650& o) { return operator=(o.mpObject); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* get() const { return mpObject; }
+    T* mpObject;
+};
+}
+namespace SP {
+struct RefVec {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void ctorRef(void* p);                              // 0x429360
+    void eraseRange(void* first, void* last);           // 0x426280
+    void resize(int n);                                 // 0x41ee90
+    void dtorRef();                                     // 0x41eb80
+    bool emptyRef() const;                              // 0x526430
+};
+}
+namespace SP {
+class cRuntimeCreatureResource_s004c_4650 {
+public:
+    char pad0[0x98];
+    DeformRecord* mDeformBegin;     // +0x98
+    DeformRecord* mDeformEnd;       // +0x9c
+};
+}
+namespace SP {
+class cSkinObject_s004c_4650 {
+public:
+    char pad0[8];
+    AutoRefCount_s004c_4650<cRuntimeCreatureResource_s004c_4650> mResource;   // +0x8
+};
+}
+namespace SP {
+class cSPEditorSkinPart_s004c_4650 : public cSkinObject_s004c_4650 {
+public:
+    char pad9c[0xa4 - 0xc];
+    RefVec mOrderedBlocks;        // +0xa4 (erase/resize through RefVec)
+    char padac[0xc0 - 0xb0];
+    void** mBlockMatInfosBegin;   // +0xc0
+    void** mBlockMatInfosEnd;     // +0xc4
+    char padc8[0xd0 - 0xc8];
+    uint32_t mDrawMaterial;       // +0xd0
+    uint32_t mInstance;           // +0xd4
+    char padd8[0xfc - 0xd8];
+    void* mDiffuseTex;            // +0xfc
+    void* mNormalTex;             // +0x100
+    char pad104[0x120 - 0x104];
+    float mSkinResolutionRealtime;    // +0x120
+    float mSkinResolutionHighQuality; // +0x124
+    float mSkinResolution;            // +0x128
+
+    void AddRef() { _InterlockedIncrement((long*)((char*)this + 4)); }
+    void Release() { if (_InterlockedDecrement((long*)((char*)this + 4)) == 0) Destroy(); }
+    void Destroy();
+
+    bool BuildSkeleton();                              // 0x4ca6e0
+    void RebuildSkinA();                               // 0x4cb340
+    void RebuildSkinB();                               // 0x4cb820
+    void Shutdown();                                   // 0x4cced0
+    cSPEditorBlock_s004c_4650* GetBlockOnSkin(cSPVector3 pos);    // 0x4ccb70
+    void SetDefaultMaterial(uint32_t id);              // 0x4cd020
+    void SetSkinResolutions(float realtime, float highQuality);  // 0x4cd060
+    bool PickSkinPart(cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos,
+                      cSPVector3* outNormal, float* outDist, char flag);  // 0x4ccae0
+};
+}
+namespace SP {
+class cSPEditorSkinManager_s004c_4650 {
+public:
+    char pad0[0x10];
+    void* mModel;                        // +0x10
+    void* mSceneObjectModelWorld;        // +0x14
+    AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> mTorsoSkin;    // +0x18
+    AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> mCompleteSkin; // +0x1c
+    char pad20[0x48 - 0x20];
+    struct BlockPart { void* block; AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> part; };
+    struct BlockVec {
+        BlockPart* mpBegin;              // +0x48
+        BlockPart* mpEnd;                // +0x4c
+        int Size() { return (int)(mpEnd - mpBegin); }
+        BlockPart& operator[](int i) { return mpBegin[i]; }
+        bool Empty() { return mpEnd == mpBegin; }
+        BlockPart& Back() { return mpEnd[-1]; }
+        void PopBack();                  // 0x4c6070
+    };
+    BlockVec mBlockTransforms;           // +0x48
+    char pad50[0x5c - 0x50];
+    AutoRefCount_s004c_4650<struct cPaintRequest_s004c_4650> mPaintRequest;   // +0x5c
+    uint32_t mDefaultMaterial;           // +0x60
+    char pad64[0x78 - 0x64];
+    float mPaintResolution;              // +0x78
+    float mRealtimeResolution;           // +0x7c
+    float mHighQualityResolution;        // +0x80
+    uint8_t mPaintEnabled;               // +0x84
+
+    bool CheckPaint() const;             // 0x4c58b0
+    void Update(uint32_t p2, char p3, uint32_t p4, uint32_t p5);   // 0x4c38e0
+    void EnablePaint(char enable);                                 // 0x4c4650
+    bool PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir,
+                  cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag);
+    cSPEditorBlock_s004c_4650* GetBlockOnSkin(uint32_t which, cSPVector3 pos);
+    void DetachSkinParts();                                        // 0x4c4eb0
+    void SetDefaultMaterial(uint32_t id);
+    void SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block);
+    void SetSkinResolutions(float realtime, float highQuality);
+};
+}
+namespace SP {
+class cPaintRequest_s004c_4650 {
+public:
+    void AddRef() {}
+    void Release();                      // 0x453540
+};
+}
+
+// @ 0x004c4a30
+namespace SP {
+bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag)
+{
+    if (which == 0) {
+        return mTorsoSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
+    }
+    if (which == 1) {
+        return mCompleteSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
+    }
+    if (which == 2) {
+        char found = 0;
+        float bestDist = 0.0f;
+        cSPVector3 bestPos;
+        cSPVector3 bestNormal;
+        BlockVec* vec = &mBlockTransforms;
+        int n = vec->Size();
+        for (int i = 0; i < n; ++i) {
+            if (vec->mpBegin[i].block != 0) {
+                cSPVector3 pos;
+                cSPVector3 normal;
+                float dist;
+                if (vec->mpBegin[i].part->PickSkinPart(lod, dir, &pos, &normal, &dist, flag)) {
+                    if (found && bestDist <= dist) {
+                        continue;
+                    }
+                    bestDist = dist;
+                    bestPos = pos;
+                    bestNormal = normal;
+                    found = 1;
+                }
+            }
+        }
+        if (found) {
+            *outPos = bestPos;
+            *outNormal = bestNormal;
+            *outDist = bestDist;
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace SP
+
 // Declarations the functions below use (from _at_004c0000.cpp).
 struct C_004c4650 { void FUN_004c4650(unsigned int); };
 
@@ -1293,6 +1475,24 @@ void D_004c4eb0::FUN_004c4eb0()
     return;
 }
 
+// @ 0x004c4f60
+namespace SP {
+void cSPEditorSkinManager_s004c_4650::SetDefaultMaterial(uint32_t id)
+{
+    mDefaultMaterial = id;
+    if (mTorsoSkin != 0) {
+        mTorsoSkin->SetDefaultMaterial(mDefaultMaterial);
+    }
+    if (mCompleteSkin != 0) {
+        mCompleteSkin->SetDefaultMaterial(mDefaultMaterial);
+    }
+    for (int i = 0, n = mBlockTransforms.Size(); i < n; ++i) {
+        mBlockTransforms[i].part->SetDefaultMaterial(mDefaultMaterial);
+    }
+}
+}  // namespace SP
+
+
 // @ 0x004c5100
 void cEditorPainter::SetRange(float a4, float a8)
 {
@@ -1320,6 +1520,113 @@ void cEditorPainter::SetRange(float a4, float a8)
     }
     return;
 }
+
+// Declarations Update5200 uses (from _at_004c0000.cpp).
+extern uint32_t gPropGroup;                     // @ 0x15d8de8
+namespace SP { struct cIPropertyManager; cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+struct Vec3 { float x, y, z; };
+struct IPropList { virtual void AddRef(); virtual void Release(); };
+struct IPropPtr {
+    IPropList* mp;
+    IPropPtr() : mp(0) {}
+    ~IPropPtr() { if (mp) mp->Release(); }
+    void Reset() { if (mp) { IPropList* t = mp; mp = 0; t->Release(); } }
+    IPropList* Get() { return mp; }
+    IPropList** ResetAddr() { Reset(); return &mp; }
+};
+struct PropMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+virtual void v6();
+virtual void v7();
+virtual void v8();
+virtual void v9();
+virtual void v10();
+    virtual bool GetPropList(uint32_t type, uint32_t group, IPropList** out); };
+struct SkinMgrA { void RemoveSkin(SkinObj* s); };                 // @ 0x522a40
+struct SkinMgrB { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+virtual void v6();
+virtual void v7();
+virtual void v8();
+virtual void v9();
+virtual void v10();
+virtual void v11();
+virtual void v12();
+virtual void v13();
+virtual void v14();
+virtual void v15();
+virtual void v16();
+virtual void v17();
+virtual void v18();
+virtual void v19();
+virtual void v20();
+virtual void v21();
+virtual void v22();
+virtual void v23();
+virtual void v24();
+    virtual bool Register(SkinObj* s); };
+SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
+SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
+struct AppProps {
+    int GetIntProperty(uint32_t id);            // @ 0x6a2660
+    bool GetDescription(uint32_t id);           // @ 0x6a25a0
+};
+extern AppProps* sAppProperties;                // @ 0x15fd918
+inline AppProps* AppProp() { return sAppProperties; }
+bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
+template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
+
+// @ 0x004c5200
+bool Ed::Update5200(SkinDesc* desc)
+{
+    if (mActive) {
+        if (Skin() && ((SP::cSPEditorSkinManager*)this)->IsSkinPaintRunning()) {
+            GetSkinMgrA()->RemoveSkin(Skin());
+            mpSkin = 0;
+        }
+        RegisterCreatureModels(mKey.a, mKey.c, 0, 0, (int)&(const Vec3&)desc->GetSkinColor(0));
+        mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
+        Skin()->mpThr = Thr();
+        Skin()->mKey = mKey;
+        Skin()->m5c = MaxRef(((SP::cDirectPropertyList*)AppProp())->GetIntProperty(0xb8864eac), 0x40);
+        Skin()->m60 = -1;
+        Skin()->f65 = (desc->mKey.mType != 0x3d97a8e4 && ((SP::cDirectPropertyList*)AppProp())->BoolProp(0x2853e342)) ? 1 : 0;
+        Skin()->f66 = desc->mKey.mType != 0x438f6347;
+        Skin()->f67 = true;
+        Skin()->f68 = false;
+        Skin()->f69 = false;
+        Skin()->f6a = true;
+        for (int t28 = 0; t28 < 3; t28++) {
+            Skin()->mPos[t28] = desc->GetSkinColor(t28);
+            Skin()->mAbil[t28] = desc->GetSkinEffect(t28);
+            Skin()->m28[t28] = desc->GetSkinEffectSeed(t28);
+        }
+        IPropPtr p4;
+        if (((PropMgr*)SP::PropertyManager())->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
+            uint32_t n4 = 0;
+            uint32_t n24 = 0x5e68c2e;
+            uint32_t* t4;
+            if (GetPropertyAsUint32Array(p4.Get(), 0x5e68c2e, &n4, &t4)) {
+                for (int t15 = 0; t15 < 3 && t15 < (int)n4; t15++) {
+                    if (Skin()->mAbil[t15] == 0) Skin()->mAbil[t15] = t4[t15];
+                }
+            }
+        }
+        if (desc->mKey.mType == 0x2b978c46) Skin()->m24 = 0xd723b947;
+        if (desc->mKey.mType == 0x3d97a8e4) {
+            Skin()->m24 = 0;
+            Skin()->mAbil[2] = 0;
+            Skin()->mAbil[1] = 0;
+        }
+        bool p11 = GetSkinMgrB()->Register(Skin());
+        if (!p11) {
+            mpSkin.AssignA(0);
+            return false;
+        }
+        return true;
+    }
+    return false;
+}
+
 
 // Declarations the functions below use (from _at_004c0000.cpp).
 struct IRef { virtual void AddRef(); virtual void Release(); };
@@ -1373,6 +1680,98 @@ SkinPartRef* SkinPartRef::Copy6150(SkinPartRef* other)
     return this;
 }
 }  // namespace SP
+
+// Declarations 0x004c6190 uses (from _at_004c0000.cpp).
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+struct Elem { int val; void* obj; };
+struct Vec8 {
+    Elem* mpBegin; Elem* mpEnd; Elem* mpCap; char alloc[4]; void* mpBuffer;
+    void FUN_004c6190(Elem* pos, Elem* value);
+};
+Elem* __cdecl FUN_004c6520(Elem* first, Elem* last, Elem* dst);   // defined at 0x004c6520, called earlier in the TU
+Elem* __cdecl FUN_004c69b0(Elem* first, Elem* last, Elem* dst);   // defined at 0x004c69b0, called earlier in the TU
+Elem* __cdecl FUN_004c6a70(Elem* first, Elem* last, Elem* dst);   // defined at 0x004c6a70, called earlier in the TU
+
+// @ 0x004c6190
+void Vec8::FUN_004c6190(Elem* pos, Elem* value)
+{
+    struct ElemC {
+        int val;
+        EObj* obj;
+        __forceinline ElemC(const ElemC& o) {
+            val = o.val;
+            EObj** pobj = &obj;
+            *pobj = o.obj;
+            if (*pobj != 0)
+                (*pobj)->ref.AddRef();
+        }
+    };
+    struct H {
+        static __forceinline Elem* CopyBackward(Elem* first, Elem* last, Elem* dst) {
+            bool idList = false; bool w = false; bool vec = false;
+            (void)idList; (void)w; (void)vec;
+            uint32_t y; (void)y;
+            Elem* u = dst;
+            Elem* fb = last;
+            while (fb != first) {
+                --fb;
+                --u;
+                u->val = fb->val;
+                ((SP::SkinPartRef*)&u->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)fb->obj));
+            }
+            return u;
+        }
+        static __forceinline void Pad9() { uint32_t pad[9]; (void)pad; }
+        static __forceinline Elem* MoveTail(Elem* first, Elem* last, Elem* dst) {
+            Elem* lo = FUN_004c69b0(first, last, dst);
+            uint32_t vec[4]; (void)vec;
+            bool y = false; (void)y;
+            uint32_t fb; (void)fb;
+            FUN_004c6a70(first, last, dst);
+            return lo;
+        }
+        static __forceinline void Dealloc(Elem* p, int n) {
+            (void)n;
+            if (p != 0 && *(int*)((char*)p - 4) != 0) {
+                void* q = p;
+                operator delete(q);
+            }
+        }
+    };
+
+    if (mpEnd != mpCap) {
+        Elem* v = value;
+        if (v >= pos && v < mpEnd)
+            v = (Elem*)((char*)v + 8);
+        new (mpEnd) ElemC(*(ElemC*)((char*)mpEnd - 8));
+        H::CopyBackward(pos, (Elem*)((char*)mpEnd - 8), mpEnd);
+        H::Pad9();
+        pos->val = v->val;
+        ((SP::SkinPartRef*)&pos->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)v->obj));
+        mpEnd = (Elem*)((char*)mpEnd + 8);
+    } else {
+        unsigned y = (unsigned)(mpEnd - mpBegin);
+        unsigned p = y > 0 ? y * 2 : 1;
+        Elem* fb = p != 0
+            ? (Elem*)((void*(__cdecl*)(void*, int, int, int))(void (__cdecl*)())&EASTL_Allocate)
+                         ((void*)((char*)this + 0xc), p * 8, 4, 0)
+            : 0;
+        Elem* vec = FUN_004c6520(mpBegin, pos, fb);
+        new (vec) ElemC(*(ElemC*)value);
+        vec = (Elem*)((char*)vec + 8);
+        vec = H::MoveTail(pos, mpEnd, vec);
+        H::Dealloc(mpBegin, (int)(mpCap - mpBegin));
+        mpBegin = fb;
+        mpEnd = vec;
+        mpCap = (Elem*)((char*)fb + p * 8);
+    }
+}
+
+// SP::LimbSkinVector::DoInsertValue is 0x004c6190.
+void SP::LimbSkinVector::DoInsertValue(LimbSkinEntry* pos, const LimbSkinEntry& v)
+{
+    ((Vec8*)this)->FUN_004c6190((Elem*)pos, (Elem*)&v);
+}
 
 // @ 0x004c64d0
 namespace SP {

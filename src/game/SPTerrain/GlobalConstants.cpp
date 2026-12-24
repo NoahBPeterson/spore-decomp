@@ -1,10 +1,12 @@
 // Constants the files of this directory share, with the values the game starts with.
+#include "rw/math/fpu/VectorTemplates.h"
 
 extern const float C_13eb1bc = -1.0f;  // 0x013eb1bc
 namespace TE { extern const float kMinTileFraction = 0.25f; }  // 0x013eb8a0
 extern "C" const float kWeatherFreezePhase = 0.3f;  // 0x013eb8c8
 extern const float kFloatHundredth = 0.01f;  // 0x013eb960
 extern const char kAllocFile2[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+extern "C" const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
 namespace SP { extern const float K_1div3 = 100.0f; }  // 0x013ec4d0
 extern const float k_13ec4d8 = 90.0f;  // 0x013ec4d8
 extern const char kAllocTagSimulator[] = "Simulator";  // 0x013f09b4
@@ -25,6 +27,7 @@ extern const float C_148f6cc = 0.001953125f;  // 0x0148f6cc
 extern const unsigned char kFaceAxisOrder[248] = { 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0, 219, 15, 73, 63, 0, 0, 127, 67, 255, 255, 127, 127, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 59, 0, 0, 255, 59, 0, 0, 255, 59, 0, 0, 255, 59, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 111, 18, 131, 58, 111, 18, 131, 58, 111, 18, 131, 58, 111, 18, 131, 58, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 0, 60, 0, 0, 0, 60, 0, 0, 0, 60, 0, 0, 0, 60, 0, 0, 128, 59, 0, 0, 128, 59, 0, 0, 128, 59, 0, 0, 128, 59, 0, 0, 128, 60, 0, 0, 128, 60, 0, 0, 128, 60, 0, 0, 128, 60, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 0, 128, 63, 0, 0, 128, 63, 0, 0, 255, 55, 0, 0, 255, 55, 0, 0, 255, 55, 0, 0, 255, 55, 0, 0, 0, 0, 0, 0, 128, 59, 0, 0, 0, 60, 0, 0, 64, 60 };  // 0x0148ff28
 extern const unsigned char kFacePerm[12] = { 0, 1, 2, 0, 1, 2, 0, 0, 2, 0, 1, 0 };  // 0x0149040c
 extern const float kEps = 1.5258789e-05f;  // 0x014904d0
+extern const float kSqrtTwo = 1.41421356f;  // 0x014913bc
 extern const char kImpostorRenderTargetName[] = "TerrainSphereImpostorBuffer";  // 0x01490dfc
 extern "C" const float kWeatherPhaseStep = 0.1f;  // 0x014914fc
 extern "C" const float kStormCloudLevel = 0.95f;  // 0x01491508
@@ -81,3 +84,26 @@ extern "C" unsigned int DAT_015b0e10[12] = { 0, 0, 0x3f800000u, 0x3f800000u, 0x3
 extern "C" unsigned int DAT_015b0e04[3] = { 0, 0x3f800000u, 0 };  // 0x015b0e04
 extern "C" unsigned int DAT_015b0df8[3] = { 0x3f800000u, 0, 0 };  // 0x015b0df8
 extern "C" unsigned int gNormalBias[15] = { 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x40404000u, 0x3f490fdbu, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x40a02200u };  // 0x015b0fa4
+
+extern const float g_13ec4b8 = 1e-8f;  // 0x013ec4b8
+extern "C" { float g_1488874 = 0.1f; }  // 0x01488874
+extern "C" { char g_01654c02 = 0; }  // 0x01654c02
+extern "C" { char g_01654c05 = 0; }  // 0x01654c05
+extern const rw::math::fpu::Vector3Template<float, 0> kZeroVec = { 0.0f, 0.0f, 0.0f };  // 0x015d255c
+
+extern const float kMinusOne = -1.0f;  // 0x013eb1bc
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const unsigned int kDefaultUInt32Value = 0u;   // 0x015d1164
+extern "C" const float g_015b1724 = 1.0f;   // 0x015b1724
+extern "C" const float g_015b1728 = 0.0f;   // 0x015b1728
+extern "C" const float g_015b172c = 0.0f;   // 0x015b172c
+extern "C" const float g_015b1730 = 0.0f;   // 0x015b1730
+extern "C" const float g_015b1734 = 1.0f;   // 0x015b1734
+extern "C" const float g_015b1738 = 0.0f;   // 0x015b1738
+extern "C" const int kDefaultInt32Value = 0;   // 0x015d1160
+extern "C" const float g_016d7104 = 0.0f;   // 0x016d7104
+extern const float g_angleThree = 3.0f;  // 0x013eb95c
+extern const float g_angleEpsilon = 1e-06f;  // 0x013f11c8
+extern const double g_two_d = 2.0;  // 0x013f1298
+extern const float g_quarterPi = 0.785398185f;  // 0x015b0cc4

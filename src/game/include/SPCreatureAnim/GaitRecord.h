@@ -194,6 +194,9 @@ struct GaitPath {
 };
 
 template <>
+__declspec(noinline) void GaitVec<GaitPath>::DestroyRange(GaitPath* begin, GaitPath* end);  // 0x009de770
+
+template <>
 inline GaitVec<GaitPath>::~GaitVec() {
   DestroyRange(mpBegin, mpEnd);
   if (mpBegin && ((int*)mpBegin)[-1] != 0)

@@ -48,6 +48,8 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 #include "SP/Audio/cCityMusicNoteEditor.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct ResourceKey;
@@ -145,13 +147,13 @@ public:
 };
 }
 }
-extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomA;   // 0x1601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x1601760
 EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
 __forceinline float RandomRangeClampedA(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -161,7 +163,7 @@ __forceinline float RandomRangeClampedA(float a, float b)
 __forceinline float RandomMaxA(float b)
 {
     const double hi = b;
-    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -192,14 +194,14 @@ __forceinline float RandomMaxB(float b)
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct RandomOwner {
-    virtual void v0();
+    virtual void v0() = 0;
     RandomOwner();
 };
 namespace SP {
 RwVector3* __cdecl MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount);
 }
-void __cdecl FUN_0069b840(float a, float b, float c);
-void __cdecl FUN_0069b760(int a, int b, int c);
+float __cdecl AngleStepToward(float a, float b, float c);
+float __cdecl SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x0069b760
 namespace SP {
 float __cdecl DifferenceBetweenAnglesRad(float a, float b);
 }
@@ -305,7 +307,6 @@ struct PlayModeCreature : RefCountObj {
 
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
-void* memcpy(void*, const void*, unsigned int); // 0x011e0744
 inline float Length(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 struct PathNode {
   Vec2 mPosition;            // +0x00
@@ -459,7 +460,6 @@ virtual void v12();
 virtual void v13();
   virtual int GetKeys(KeyVector* out, KeyFilter* filter, int flags);   // +0x38
 };
-IResourceManager* GetResourceManager();      // 0x008de1a0
 // ---- items of slice s0062e7e0 end
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -584,8 +584,10 @@ void cXHTMLControlAppearance::Apply(WinXHTML* w)
   ControlDrawable* e = mpEnd;
   for (; p != e; ++p)
     ((EA::UTFWinExtras::WinXHTML*)w)->SetFormControlDrawable(p->mId, (EA::UTFWin::IDrawable*)p->mpDrawable);
-  w->SetScrollbarDrawable(0, mpScroll2 ? (char*)mpScroll2 + 0xc : 0);
-  w->SetScrollbarDrawable(1, mpScroll1 ? (char*)mpScroll1 + 0xc : 0);}
+  typedef EA::UTFWinExtras::WinXHTML Html;
+  typedef EA::UTFWinControls::IScrollbarDrawable Scroll;
+  ((Html*)w)->SetScrollbarDrawable((Html::tScrollbar)0, (Scroll*)(mpScroll2 ? (char*)mpScroll2 + 0xc : 0));
+  ((Html*)w)->SetScrollbarDrawable((Html::tScrollbar)1, (Scroll*)(mpScroll1 ? (char*)mpScroll1 + 0xc : 0));}
 
 // @ 0x00621c80
 void SetGlobalAppearance(Drawable* p)
@@ -650,15 +652,15 @@ Vector3* __stdcall w_624a10(Vector3* out, const Vector3* a, const Vector3* b, fl
 }
 
 // @ 0x00624a40
-void __stdcall w_624a40(float a, float b, float c)
+float __stdcall w_624a40(float a, float b, float c)
 {
-    FUN_0069b840(a, b, c);
+    return AngleStepToward(a, b, c);
 }
 
 // @ 0x00624a70
-void __stdcall w_624a70(int a, int b, int c)
+float __stdcall w_624a70(const RwVector3* a, const RwVector3* b, const RwVector3* c)
 {
-    FUN_0069b760(a, b, c);
+    return SignedAngleNormalized(a, b, c);
 }
 
 // @ 0x00624ab0
@@ -781,7 +783,7 @@ cNamedRefCount::~cNamedRefCount()
 // @ 0x0062f1e0
 void cSPPlayModeAnimation::LoadAllAnimInfo()
 {
-  IResourceManager* rm = GetResourceManager();
+  IResourceManager* rm = (IResourceManager *)EA::ResourceMan::GetManager();
   KeyVector keys;
   keys.mpBegin = 0;
   keys.mpEnd = 0;
@@ -827,3 +829,6 @@ const char* RFindFirstOf(const char* last, const char* first, const char* s, con
 
 // globals this file uses, with the values the game starts with
 void* gAppearance1520f9c = 0;  // 0x015f5f9c
+
+// Globals this file owns
+extern "C" const wchar_t g_013fe428[] = L"CRE_%s-%08x_ful.png";   // 0x013fe428

@@ -172,40 +172,135 @@ char SimGame::f4c30() {
 // ===========================================================================
 // 0x01004c80
 // ===========================================================================
+extern "C" double __cdecl sqrt(double);
+struct Vec3_s0100_4c80 {
+    float x, y, z;
+    Vec3_s0100_4c80(const Vec3_s0100_4c80& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s0100_4c80& operator-=(const Vec3_s0100_4c80& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s0100_4c80& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s0100_4c80 operator-(const Vec3_s0100_4c80& o) const { return Vec3_s0100_4c80(*this) -= o; }
+    Vec3_s0100_4c80 operator*(float s) const { return Vec3_s0100_4c80(*this) *= s; }
+};
+static inline Vec3_s0100_4c80& NegateInPlace_s0100_4c80(Vec3_s0100_4c80& v)
+{
+    v.x = -v.x;
+    v.y = -v.y;
+    v.z = -v.z;
+    return v;
+}
+static inline Vec3_s0100_4c80 Negated2_s0100_4c80(const Vec3_s0100_4c80& v)
+{
+    return NegateInPlace_s0100_4c80(Vec3_s0100_4c80(v));
+}
+struct Camera_s0100_4c80 {
+    char pad000[0x6c];
+    float mPitch;                                               // +0x6c
+    float mYaw;                                                 // +0x70
+    char pad074[0xc0 - 0x74];
+    float mStartYaw;                                            // +0xc0
+    float mTargetYaw;                                           // +0xc4
+    float mStartPitch;                                          // +0xc8
+    float mTargetPitch;                                         // +0xcc
+    float mProgress;                                            // +0xd0
+    bool mIsTurning;                                            // +0xd4
+};
+struct CameraController_s0100_4c80 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual Camera_s0100_4c80* Cast(unsigned type);                     // +0x0c
+};
+struct CameraManager_s0100_4c80 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual CameraController_s0100_4c80* GetActiveController();         // +0x38
+};
+struct App_s0100_4c80 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual CameraManager_s0100_4c80* GetCameraManager();               // +0x50
+};
+App_s0100_4c80* GetApp_s0100_4c80();                                            // 0x0067dd10
+struct Ship_s0100_4c80 {
+    char pad000[0x718];
+    Vec3_s0100_4c80 mPosition;                                               // +0x718
+};
+struct Simulator_s0100_4c80 {
+    Ship_s0100_4c80* GetShip();                                         // 0x00a1ad60
+};
+Simulator_s0100_4c80* GetSimulator_s0100_4c80();                                // 0x00ffbe50
+int GetUniverseContext_s0100_4c80();                                    // 0x01021080
+Vec3_s0100_4c80 __cdecl ToAngles_s0100_4c80(const Vec3_s0100_4c80& direction);                    // 0x01042480
+struct SpaceGame_s0100_4c80 {
+    char pad00[0x34];
+    float mGalaxyYawOffset;                                     // +0x34
+    float mSolarYawOffset;                                      // +0x38
+    void FaceCameraTowards(const Vec3_s0100_4c80& position);
+};
+
 // @ 0x01004c80
-void SimGame::f4c80(float* dir) {
-    char* s = (char*)raw;
-    void* app = FUN_0067dd10();
-    void* a1 = ((void*(__thiscall*)(void*))VTP(app)[0x50 / 4])(app);
-    void* a2 = ((void*(__thiscall*)(void*))VTP(a1)[0x38 / 4])(a1);
-    if (!a2) return;
-    void* esi = ((void*(__thiscall*)(void*, u32))VTP(a2)[0x0c / 4])(a2, 0x303154cc);
-    if (!esi) return;
-    void* sim = FUN_00ffbe50();
-    void* inv = E(sim)->FUN_00a1ad60();
-    float x = dir[0] - *(float*)((char*)inv + 0x718);
-    float y = dir[1] - *(float*)((char*)inv + 0x71c);
-    float z = dir[2] - *(float*)((char*)inv + 0x720);
-    float len2 = x * x + y * y + z * z;
-    if (len2 <= 0.0f) return;
-    float inv2 = 1.0f / len2;
-    x *= inv2; y *= inv2; z *= inv2;
-    *(float*)((char*)esi + 0xc8) = *(float*)((char*)esi + 0x6c);
-    *(float*)((char*)esi + 0xc0) = *(float*)((char*)esi + 0x70);
-    int ctx = FUN_01021080();
-    float timer;
-    if (ctx == 1) timer = *(float*)(s + 0x38);
-    else if (ctx == 2) timer = *(float*)(s + 0x34);
-    else return;
-    float f = timer * DAT_015b64c0;
-    x = -x; y = -y; z = -z;
-    float out[3];
-    FUN_01042480(out, &x);
-    *(float*)((char*)esi + 0xcc) = out[2];
-    *(float*)((char*)esi + 0xc4) = out[1];
-    *(float*)((char*)esi + 0xc4) = out[1] - f;
-    *(float*)((char*)esi + 0xd0) = 0.0f;
-    *(u8*)((char*)esi + 0xd4) = 1;
+void SpaceGame_s0100_4c80::FaceCameraTowards(const Vec3_s0100_4c80& position)
+{
+    CameraController_s0100_4c80* pController = GetApp_s0100_4c80()->GetCameraManager()->GetActiveController();
+    if (!pController)
+        return;
+    Camera_s0100_4c80* pCamera = pController->Cast(0x303154cc);
+    if (!pCamera)
+        return;
+    const Vec3_s0100_4c80 delta = position - GetSimulator_s0100_4c80()->GetShip()->mPosition;
+    const float square = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if ((float)sqrt(square) < 1.52587890625e-05f)
+        return;
+    Vec3_s0100_4c80 direction = delta * (1.0f / (float)sqrt(square + 1.0e-8f));
+    pCamera->mStartPitch = pCamera->mPitch;
+    pCamera->mStartYaw = pCamera->mYaw;
+    float offset;
+    switch (GetUniverseContext_s0100_4c80()) {
+        case 1:
+        offset = mSolarYawOffset * 3.1415927f;
+        break;
+        case 2:
+        offset = mGalaxyYawOffset * 3.1415927f;
+        break;
+        default:
+        return;
+    }
+    const Vec3_s0100_4c80 angles = ToAngles_s0100_4c80(Negated2_s0100_4c80(direction));
+    pCamera->mTargetPitch = angles.y;
+    pCamera->mTargetYaw = angles.z;
+    pCamera->mTargetYaw = angles.z - offset;
+    pCamera->mProgress = 0.0f;
+    pCamera->mIsTurning = true;
 }
 
 // ===========================================================================

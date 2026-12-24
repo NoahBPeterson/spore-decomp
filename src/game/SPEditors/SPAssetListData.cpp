@@ -56,12 +56,12 @@ struct Key3 {
 };
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint32_t color; };
 struct Iter { RBNode* n; Iter() {} Iter(const Iter& o) : n(o.n) {} };
-struct KNode : RBNode { Key3 key; RCRef val; };
+struct TreeNode : RBNode { Key3 key; RCRef val; };
 struct KTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);   // 0x00a21dc0 (equiv t2)
-    void erase(Iter* out, KNode* n);
-    void DoNuke(KNode* n);
+    void erase(Iter* out, TreeNode* n);
+    void DoNuke(TreeNode* n);
 };
 struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
 struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
@@ -130,11 +130,11 @@ extern "C" bool IsBakeableType(uint32_t type, uint8_t useSpecial) throw(...)
 }
 
 // @ 0x00642d00
-void KTree::DoNuke(KNode* n)
+void KTree::DoNuke(TreeNode* n)
 {
     while (n) {
-        DoNuke((KNode*)n->right);
-        KNode* l = (KNode*)n->left;
+        DoNuke((TreeNode*)n->right);
+        TreeNode* l = (TreeNode*)n->left;
         if (n->val.mp) n->val.mp->Release();
         operator delete[](n);
         n = l;
@@ -162,7 +162,7 @@ Hub3::~Hub3()
     vt[1] = 0x13ff760;
     vt[2] = 0x13ff750;
     KTree* t = &AT(KTree, 0xa14);
-    t->DoNuke((KNode*)t->anchor.parent);
+    t->DoNuke((TreeNode*)t->anchor.parent);
     ((PoolList*)&AT(char, 0x8c))->clearList();
     uint32_t* vb = (uint32_t*)AT(uint32_t, 0x78);
     if (vb && ((int*)vb)[-1]) operator delete[](vb);
@@ -171,7 +171,7 @@ Hub3::~Hub3()
         AT(uint32_t, 0x64) = 0;
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(AT(uint32_t, 0x68)), (unsigned int const*)(AT(uint32_t, 0x6c)), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
     }
-    AT(KTree, 0x48).DoNuke((KNode*)AT(RBNode*, 0x54));
+    AT(KTree, 0x48).DoNuke((TreeNode*)AT(RBNode*, 0x54));
     ((WorldMapStorage*)&AT(EvTree, 0x2c))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x38)));
     ((WorldMapStorage*)&AT(EvTree, 0x10))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x1c)));
     vt[2] = 0x13ec458;

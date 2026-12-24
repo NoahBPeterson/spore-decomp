@@ -372,7 +372,7 @@ png_bytep_s0087_1d50 gamma_from_1, png_bytep_s0087_1d50 gamma_to_1, png_uint_16p
 png_uint_16pp gamma_16_from_1, png_uint_16pp gamma_16_to_1, int gamma_shift);
 extern "C" void png_do_gamma(png_row_infop row_info, png_bytep_s0087_1d50 row, png_bytep_s0087_1d50 gamma_table,
 png_uint_16pp gamma_16_table, int gamma_shift);
-extern "C" void png_do_chop(png_row_infop row_info, png_bytep_s0087_1d50 row);
+extern "C" __declspec(noinline) void __cdecl png_do_chop(png_row_infop row_info, png_bytep_s0087_1d50 row);
 extern "C" void png_do_dither(png_row_infop row_info, png_bytep_s0087_1d50 row, png_bytep_s0087_1d50 palette_lookup,
 png_bytep_s0087_1d50 dither_lookup);
 extern "C" void png_do_invert(png_row_infop row_info, png_bytep_s0087_1d50 row);
@@ -389,7 +389,7 @@ extern "C" void png_do_read_transformations(png_structp_s0087_1d50 png_ptr);
 // ---- items of slice s00871d50 end
 
 // @ 0x0086de70
-extern "C" void __cdecl FUN_0086de70(int a4, int a8)
+extern "C" __declspec(noinline) void __cdecl png_do_chop(png_row_infop row_info, png_bytep_s0087_1d50 row)
 {
     int t1001;
     int t1002;
@@ -404,11 +404,11 @@ extern "C" void __cdecl FUN_0086de70(int a4, int a8)
     int t1013;
     unsigned char t1014;
     int t1015;
-    t1001 = (int)((int)(a4));
+    t1001 = (int)(row_info);
     if ((unsigned char)*(unsigned char*)((char*)(t1001) + 9) == (unsigned char)16) {
         t1002 = (int)(*(unsigned char*)((char*)(t1001) + 10));
         t1003 = (int)(t1002 * (int)*(int*)((char*)(t1001)));
-        t1004 = (int)((int)(a8));
+        t1004 = (int)(row);
         t1005 = (int)(t1004);
         if ((unsigned int)(t1003) > (unsigned int)0) {
             t1007 = (int)(t1003);

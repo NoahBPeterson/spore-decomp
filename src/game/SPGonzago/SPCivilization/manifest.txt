@@ -22,4 +22,7 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?InitCivilizationAttributes@Simulator@@YAXXZ  01330060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?SuperweaponOnCooldown@cCivilization@@QAEHH@Z  00bf1790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?GetSuperweaponCooldown@cCivilization@@QAEMH@Z  00bf17f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf9790@Civ_s00bf9300@@QAEXXZ  00bf9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf9790@Civ_s00cf_7dc0@@QAEXXZ  00bf9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?CountFlags@cCivilization_s00be_eb70@SP@@QAEHXZ  00befab0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1070@cCivilization@@QAEXXZ  00bf1070  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf19c0@cCivilization@@QAE_NPAV1@@Z  00bf19c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

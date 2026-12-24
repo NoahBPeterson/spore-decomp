@@ -18,14 +18,14 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+extern const float g_zero;
+struct AutoRef;
 struct Transform;
-struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
-    void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
+struct BoundsBox {  // defined in SPBake/SPEditorBlock.cpp
+    void Add(BoundsBox const&);  // 0x0043f050
 };
 namespace SP {
-struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
-    void Shutdown2();  // 0x00451400
-}; }
+ }
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -375,6 +375,8 @@ class cSPEditorBlock_s004a_c610 { public:
     void SetModelFlags(int flags);                           // @ 0x44b7b0
     void SetPhysicsGroup(int group);                         // @ 0x451e20
     void SetIndex(int index);                                // @ 0x451e50
+ public:  // defined in SPBake/SPEditorBlock.cpp
+    void Shutdown2();
 };  // namespace SP
 }
 namespace EA {
@@ -538,10 +540,10 @@ struct wstring {
     wstring& assign(const wchar_t* p) { return assign(p, p + CharStrlen(p)); }
 };
 namespace SP {
-class cSPEditorModel_s004a_d550;
+class cSPEditorModel_s004a4d60;
 }
 namespace SP {
-class cSPEditorBlock_s004a_d550 { public:
+} class Tracker_s0043_7b00 { public:
     virtual void _v0();
     virtual int Release();
     char pad0[0x48 - 4];
@@ -551,7 +553,7 @@ class cSPEditorBlock_s004a_d550 { public:
     char pad2[0x1d8 - 0x84];
     float mUniformScale;                        // +0x1d8
     char pad3[0x33c - 0x1dc];
-    AutoRefCount_s004a_d550<cSPEditorBlock_s004a_d550> mParentBlock;  // +0x33c
+    AutoRefCount_s004a_d550<Tracker_s0043_7b00> mParentBlock;  // +0x33c
     char pad4[0xdc8 - 0x340];
     bitset<60> mFlags;                          // +0xdc8
 
@@ -562,27 +564,27 @@ class cSPEditorBlock_s004a_d550 { public:
     void SetHighlight(int state, int flags);                 // 0x437a60
     cSPVector3 GetSnapNormal(bool world);                      // 0x4381e0
     cSPVector3 GetSnapPosition(bool world);                    // 0x438120
-    bool Snap(cSPVector3 position, cSPVector3 normal);           // 0x437b00
+    bool Place(cSPVector3 position, cSPVector3 normal);           // 0x437b00
     bool Load(void* source, int group, float bounds, bool a, bool b);   // 0x450f70
-};
+}; namespace SP { using ::Tracker_s0043_7b00;
 }
 namespace SP {
-class cSPEditorPhysicsWorld_s004a_d550 { public:
+} using namespace ::SP; class cSPEditorPhysicsWorld_s004a_d550 { public:
     virtual void _v0();
     int mRefCount;                              // +0x04
     int AddRef() { return mRefCount++ + 1; }
     int Release();                                           // 0x453540
     int GetGroup();                                          // 0x4b91c0
-    void AttachModel(cSPEditorModel_s004a_d550* model);                 // 0x4b94a0
-};
+    void AttachModel(cSPEditorModel_s004a4d60* model);                 // 0x4b94a0
+}; namespace SP { using ::cSPEditorPhysicsWorld_s004a_d550;
 }
 namespace SP {
-class cSPEditorModel_s004a_d550 { public:
+class cSPEditorModel_s004a4d60 { public:
     virtual void SetName(const wchar_t* name);               // 0x00
     virtual void _v1();
     virtual void SetDescription(const wchar_t* desc);        // 0x08
     char pad0[0x18 - 4];
-    vector_s004a_d550<AutoRefCount_s004a_d550<cSPEditorBlock_s004a_d550> > mBlockList;        // +0x18
+    vector_s004a_d550<AutoRefCount_s004a_d550<Tracker_s0043_7b00> > mBlockList;        // +0x18
     bool mbAllBlocksLoaded;                     // +0x2c
     AutoRefCountP_s004a_d550<cSPEditorPhysicsWorld_s004a_d550> mPhysicsWorld;      // +0x30
     char pad1[0x38 - 0x34];
@@ -604,10 +606,10 @@ class cSPEditorModel_s004a_d550 { public:
     void SetSkinEffect(int i, uint32_t effect);
     void SetSkinEffectSeed(int i, uint32_t seed);
     void SetSkinColor(int i, cSPColorRGB_s004a_d550 color);
-    cSPEditorBlock_s004a_d550* GetBlock(uint32_t index);                // 0x4accb0
+    Tracker_s0043_7b00* GetBlock(uint32_t index);                // 0x4accb0
     int GetBlockCount();                                     // 0x4accf0
     void ClearHighlights();
-    void SetHighlights(int state);
+    void SetAllNodeStates(int state);
     bool SnapBlocks();
     void Update();
     bool LoadBlocks(void* source, cSPEditorPhysicsWorld_s004a_d550* world, bool a, bool b);
@@ -748,7 +750,7 @@ bool cSPEditorModel_s004a_c610::DeleteBlock(cSPEditorBlock_s004a_c610* block, bo
     if (it != mBlockList.end()) {
         if ((block->mFlags.test(0xb) || block->mFlags.test(7)) && block->IsPaintable() && block->mFlags.test(0xa))
             mSkinNeedsUpdating = true;
-        ((SP::cSPEditorBlock_s0045_0f70*)block)->Shutdown2();
+        ((SP::cSPEditorBlock_s004a_c610*)block)->Shutdown2();
         mBlockList.erase(it);
         ScratchSlots<4>();
         SetChanged(true);
@@ -783,7 +785,7 @@ namespace SP {
 
 // @ 0x004ad550
 namespace SP {
-cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selectableOnly)
+cSPBoundingBox_s004a_d550 cSPEditorModel_s004a4d60::GetBoundingBox(bool selectableOnly)
 {
     cSPBoundingBox_s004a_d550 bbox;
     ((BoundingBox*)&bbox)->Reset();
@@ -793,7 +795,7 @@ cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selecta
         bbox = mBlockList[0]->GetBBox(0, 0, 0);
         for (int i = 1, n = mBlockList.size(); i < n; i++) {
             if (selectableOnly && !mBlockList[i]->IsSelectable()) continue;
-            ((::cSPBoundingBox_s0043_e3f0*)&bbox)->Add((*(cSPBoundingBox_s0043_e3f0 const*)&(mBlockList[i]->GetBBox(0, 0, 0))));
+            ((::BoundsBox*)&bbox)->Add((*(BoundsBox const*)&(mBlockList[i]->GetBBox(0, 0, 0))));
         }
     }
     ScratchSlots<1>();
@@ -803,7 +805,7 @@ cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selecta
 
 // @ 0x004ad6f0
 namespace SP {
-void cSPEditorModel_s004a_d550::GetBlockBoundingBoxes(vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes)
+void cSPEditorModel_s004a4d60::GetBlockBoundingBoxes(vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes)
 {
     if (!mBBoxesOverride.empty()) {
         boxes.assign(mBBoxesOverride.begin(), mBBoxesOverride.end());
@@ -830,7 +832,7 @@ void cSPEditorModel_s004a_d550::GetBlockBoundingBoxes(vector_s004a_d550<cSPBound
 
 // @ 0x004ada40
 namespace SP {
-void cSPEditorModel_s004a_d550::SetBBoxesOverride(const vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes)
+void cSPEditorModel_s004a4d60::SetBBoxesOverride(const vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes)
 {
     mBBoxesOverride.assign(boxes.begin(), boxes.end());
 }
@@ -886,10 +888,10 @@ void cSPEditorModel::SetSkinColor(unsigned int i, cSPColorRGB color)
 
 // @ 0x004ae040
 namespace SP {
-void cSPEditorModel_s004a_d550::ClearHighlights()
+void cSPEditorModel_s004a4d60::ClearHighlights()
 {
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        Tracker_s0043_7b00* block = GetBlock(tmp);
         block->ClearHighlight();
     }
 }
@@ -897,10 +899,10 @@ void cSPEditorModel_s004a_d550::ClearHighlights()
 
 // @ 0x004ae090
 namespace SP {
-void cSPEditorModel_s004a_d550::SetHighlights(int state)
+void cSPEditorModel_s004a4d60::SetAllNodeStates(int state)
 {
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        Tracker_s0043_7b00* block = GetBlock(tmp);
         block->SetHighlight(state, 0);
     }
 }
@@ -908,13 +910,13 @@ void cSPEditorModel_s004a_d550::SetHighlights(int state)
 
 // @ 0x004ae0f0
 namespace SP {
-bool cSPEditorModel_s004a_d550::SnapBlocks()
+bool cSPEditorModel_s004a4d60::SnapBlocks()
 {
     bool result = true;
     for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
-        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        Tracker_s0043_7b00* block = GetBlock(tmp);
         if (block->mParentBlock && !block->mFlags.test(7) && !block->mFlags.test(0x1f)) {
-            bool snapped = block->Snap(block->GetSnapPosition(true), block->GetSnapNormal(true));
+            bool snapped = block->Place(block->GetSnapPosition(true), block->GetSnapNormal(true));
             result = result && snapped;
         }
     }
@@ -924,7 +926,7 @@ bool cSPEditorModel_s004a_d550::SnapBlocks()
 
 // @ 0x004ae260
 namespace SP {
-bool cSPEditorModel_s004a_d550::LoadBlocks(void* source, cSPEditorPhysicsWorld_s004a_d550* world, bool a, bool b)
+bool cSPEditorModel_s004a4d60::LoadBlocks(void* source, cSPEditorPhysicsWorld_s004a_d550* world, bool a, bool b)
 {
     mbAllBlocksLoaded = true;
     mPhysicsWorld = world;
@@ -939,7 +941,7 @@ bool cSPEditorModel_s004a_d550::LoadBlocks(void* source, cSPEditorPhysicsWorld_s
 
 // ---- items of slice s004af210 begin (vector helpers) ----
 struct Block194_s004a_fbf0 { uint32_t d[0x76]; };
-struct VecBase_s004a_fbf0 {
+struct AutoRefVector {
     char* mpBegin;      // +0x0
     char* mpEnd;        // +0x4
     char* mpCapacity;   // +0x8
@@ -955,24 +957,23 @@ struct VecBase_s004a_fbf0 {
 
     // out-of-line vector primitives: thiscall, ecx is the vector base, the callee pops the stack args
     void FUN_00454280(char* first, char* last);            // 0x454280
-    void FUN_004b0590(char* end, int n, void** out);       // 0x4b0590
-    void FUN_004b0a10(char* end, int n, void** out);       // 0x4b0a10
+    void DoInsertValues(AutoRef *end, unsigned int n, AutoRef const *out);       // 0x4b0590
+    void FUN_004b0a10(float *end, unsigned int n, float const *out);       // 0x4b0a10
     void FUN_004b1800(char* end, int n, void* elem);       // 0x4b1800
     void FUN_004b11f0(char* end, int n, void* elem);       // 0x4b11f0
     void FUN_004b0490(char* first, char* last);            // 0x4b0490
-    char* FUN_004769b0(char* first, char* last);           // 0x4769b0
+    unsigned int *FUN_004769b0(unsigned int *first, unsigned int *last);           // 0x4769b0
     void FUN_004b0180(void* local);                        // 0x4b0180
 };
-extern "C" const float g_1485378;  // 0.0f @ 0x01485378
 // ---- items of slice s004af210 end
 
 // @ 0x004afbf0
-void VecBase_s004a_fbf0::Resize4(unsigned int n)
+void AutoRefVector::Resize4(unsigned int n)
 {
     unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
     if (count < n) {
         void* local = 0;
-        FUN_004b0590(mpEnd, (int)(n - count), &local);
+        DoInsertValues((AutoRef *)mpEnd, (int)(n - count), (const AutoRef *)&local);
         if (local != 0) {
             (*(void(__thiscall*)(void*))(*(uint32_t*)local + 8))(local);
         }
@@ -983,15 +984,15 @@ void VecBase_s004a_fbf0::Resize4(unsigned int n)
 }
 
 // @ 0x004afc80
-void VecBase_s004a_fbf0::Resize4F(unsigned int n)
+void AutoRefVector::Resize4F(unsigned int n)
 {
     unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
     if (count < n) {
-        float local = g_1485378;
-        FUN_004b0a10(mpEnd, (int)(n - count), (void**)&local);
+        float local = g_zero;
+        FUN_004b0a10((float *)mpEnd, (int)(n - count), (const float *)((void**)&local));
     }
     else {
-        FUN_004769b0(mpBegin + n * 4, mpEnd);
+        FUN_004769b0((unsigned int *)(mpBegin + n * 4), (unsigned int *)mpEnd);
     }
 }
 
@@ -1034,3 +1035,5 @@ struct Fr0_004aff80 {
 
 struct D_004aff80 { void FUN_004aff80(int a4); };
 // ---- items of slice s004aff80 end
+
+extern const wchar_t kEmptyString16[1] = { 0 };               // 0x013ec468

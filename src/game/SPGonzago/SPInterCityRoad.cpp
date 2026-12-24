@@ -15,6 +15,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "eastl/string.h"
 #include "write_container.h"
+inline void ContainerWriter::Free(void* data) { operator delete(data); }    // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int wcslen(const wchar_t* p);
@@ -26,6 +27,9 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include "Simulator/cCityDisplayStrategy.h"
 #include "Simulator/cSpatialObject.h"
 #include "cSPVector3.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
 using Simulator::cCityDisplayStrategy;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -34,13 +38,14 @@ struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void SetOwner(IRef*);  // 0x00b18550
+    void DtorBody();       // 0x00b184c0
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
-struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+struct ColorPanel_841a0 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
     void AddResourceNodes();  // 0x00b8bba0
 };
 namespace EA { namespace IO { class IStream; } }
@@ -86,32 +91,41 @@ typedef unsigned int     u32;
 typedef signed   int     i32;
 typedef unsigned char    u8;
 typedef float            f32;
-extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { };
-bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
+namespace EA { namespace IO { bool WriteUint32(IStream* stream, const unsigned int* value, unsigned int count, int endian); } }  // 0x0093aa70
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
 };
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {
+    void DoInsertValue(T* position, const T& value);                   // 0x004b5ad0
+};
+} }
 struct SpVec3 {
     Vector3* mBegin;                                          // +0x00
     Vector3* mEnd;                                            // +0x04
     Vector3* mCap;                                            // +0x08
-    void Erase(Vector3* first, Vector3* last);                // 0x0050f740
+    __forceinline void Erase(Vector3* first, Vector3* last)    // 0x0050f740
+    { ((Vec12*)this)->erase((T12*)first, (T12*)last); }
     void Reserve(i32 count);                                  // 0x00473890
-    void DoInsertValue(Vector3* pos, const Vector3* v);       // 0x004b5ad0
+    __forceinline void DoInsertValue(Vector3* pos, const Vector3* v)    // 0x004b5ad0
+    {
+        ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(
+            (cSPVector3*)pos, *(const cSPVector3*)v);
+    }
 };
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };          // 0x00c89630
+extern "C" void __fastcall FUN_00c8a420(void* spatial);            // 0x00c8a420
+struct cSpatialObject_s00c8_84f0 { void* Cast_00c884f0(unsigned int type) const; };    // 0x00c884f0
 struct cSpatialObject {
     void* mVtbl_00;                                           // +0x34
     u8    pad_04[0x50 - 0x04];
-    void  Ctor_00c89630();                                    // 0x00c89630
-    void  Dtor_00c8a420();                                    // 0x00c8a420
     bool  Write(void* stream);                                // 0x00c88a90
     bool  Read(void* stream);                                 // 0x00c88b00
-    void* Cast_00c884f0(i32 typeID);                          // 0x00c884f0
 };
 struct cInteractableObject {
     cInteractableObject();                                    // 0x00c3f9b0
@@ -207,7 +221,6 @@ struct cGameData {
 
     bool Write(void* stream);                                 // 0x00b18590
     bool Read(void* stream);                                  // 0x00b18600
-    void Dtor_00b184c0();                                     // 0x00b184c0
 };
 struct cInterCityRoad : cGameData {
     eastl::string16 mStr_108;                                 // +0x108 (0x108..0x117)
@@ -239,9 +252,15 @@ struct SpVecSP3 {
     Vector3* mCap;                                            // +0x08
 };
 // SpVecCurve / cCurvePoint of slice s00c404c0 (a different cCurvePoint from the one BuildPath uses).
-extern "C" f32 g_168e690;            // 0x0168e690  (g_DefaultPosition.x)
-extern "C" f32 g_168e694;            // 0x0168e694  (g_DefaultPosition.y)
-extern "C" f32 g_168e698;            // 0x0168e698  (g_DefaultPosition.z)
+struct PodVec3 {    // trivially copyable (integer-register copies)
+    float x, y, z;
+};
+extern PodVec3 g_DefaultPosition;                                 // 0x0168e690 (also the "no position" marker)
+extern float const kOne;
+struct Waypoint { Waypoint(const Waypoint& o); };                  // 0x00ac1ff0
+struct T3c;
+struct Vec3c { void DoInsertValue(T3c* position, const T3c& value); };    // 0x00ac45e0
+struct SpVec3c { T3c* erase(T3c* first, T3c* last); };                    // 0x00ac4570
 struct cCurvePoint_s00c410e0 {          // 0x3c bytes, the cCurvePoint of slice s00c404c0
     f32 m0;                                                   // +0x00
     f32 m4;                                                   // +0x04
@@ -251,8 +270,7 @@ struct cCurvePoint_s00c410e0 {          // 0x3c bytes, the cCurvePoint of slice 
     u8  pad_14[0x38 - 0x14];                                  // +0x14
     u8  m38;                                                  // +0x38
     cCurvePoint_s00c410e0()
-        : m0(g_168e690), m4(g_168e694), m8(g_168e698), m12(g_1485720), m10(0), m38(0) {}
-    void CopyFrom(const cCurvePoint_s00c410e0* src);          // 0x00ac1ff0
+        : m0(g_DefaultPosition.x), m4(g_DefaultPosition.y), m8(g_DefaultPosition.z), m12(kOne), m10(0), m38(0) {}
 };
 struct SpVecCurve {
     cCurvePoint_s00c410e0* mBegin;                           // +0x00
@@ -260,25 +278,18 @@ struct SpVecCurve {
     cCurvePoint_s00c410e0* mCap;                             // +0x08
     void push_back_default();                                // 0x00c410e0
     cCurvePoint_s00c410e0* insert_00c41190(cCurvePoint_s00c410e0* pos, const cCurvePoint_s00c410e0& v);
-    void DoInsertValue(cCurvePoint_s00c410e0* pos, const cCurvePoint_s00c410e0& v);  // 0x00ac45e0
 };
 // ---- items of slice s00c404c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_RoadDefaultScale = 0.0f;             // 0x0169cb58
 inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
-struct PodVec3 {    // trivially copyable (integer-register copies)
-    float x, y, z;
-};
 bool __cdecl Vector3Equal(const PodVec3* a, const PodVec3* b);   // 0x004232c0
-extern PodVec3 g_DefaultPosition;                                 // 0x0168e690 (also the "no position" marker)
 struct sp_vector_allocator {
     const char* mpName;
     uint32_t mFlags;
@@ -323,11 +334,20 @@ struct cCurvePoint {          // 0x3c bytes
 };
 typedef SpVector<cSPVector3> Vec3Vector;
 typedef SpVector<cCurvePoint> CurveVector;
-template <> cCurvePoint* CurveVector::erase(cCurvePoint* first, cCurvePoint* last);          // 0xac4570
-template <> cCurvePoint* CurveVector::insert(cCurvePoint* pos, const cCurvePoint& v);        // 0xc41190
-template <> void CurveVector::push_back_default();                                           // 0xc410e0
-template <> cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last);                       // 0x50f740
-template <> void Vec3Vector::DoInsertValue(cSPVector3* pos, const cSPVector3& v);                  // 0x4b5ad0
+template <> __forceinline cCurvePoint* CurveVector::erase(cCurvePoint* first, cCurvePoint* last)     // 0xac4570
+{ return (cCurvePoint*)((SpVec3c*)this)->erase((T3c*)first, (T3c*)last); }
+template <> __forceinline cCurvePoint* CurveVector::insert(cCurvePoint* pos, const cCurvePoint& v)   // 0xc41190
+{
+    return (cCurvePoint*)((SpVecCurve*)this)->insert_00c41190((cCurvePoint_s00c410e0*)pos, *(const cCurvePoint_s00c410e0*)&v);
+}
+template <> __forceinline void CurveVector::push_back_default()                                      // 0xc410e0
+{ ((SpVecCurve*)this)->push_back_default(); }
+template <> __forceinline cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last)          // 0x50f740
+{ return (cSPVector3*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
+template <> __forceinline void Vec3Vector::DoInsertValue(cSPVector3* pos, const cSPVector3& v)       // 0x4b5ad0
+{
+    ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(pos, v);
+}
 struct cCurveParams {         // 20 bytes
     const char* mpName;
     void* mpA;
@@ -345,7 +365,9 @@ namespace SP { class cAStar : public ::cCurveBuilder {}; }
 struct cCityWalls {
     char pad[0x25c];
     float mOuterRadius;                               // +0x25c
-    const PodVec3& GetWallPosition(cSPVector3& out, const cSPVector3& towards, int flag);   // 0xbec660 (sret)
+    Vector3* FindNearestPosition(Vector3* out, const Vector3* towards, int flag);          // 0xbec660
+    __forceinline const PodVec3& GetWallPosition(cSPVector3& out, const cSPVector3& towards, int flag)
+    { return *(const PodVec3*)FindNearestPosition((Vector3*)&out, (const Vector3*)&towards, flag); }
     const PodVec3& RequestPosition(cSPVector3& out, int mode);                           // 0xbec2d0 (sret)
 };
 struct cSpatialObject_s00c4_1360 {
@@ -421,7 +443,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
         return self;
     void* obj = ((cGameData_s00b1_8460*)self)->AsInterface(typeID);
     if (obj == 0)
-        obj = ((cSpatialObject*)((u8*)self + 0x34))->Cast_00c884f0(typeID);
+        obj = ((cSpatialObject_s00c8_84f0*)((u8*)self + 0x34))->Cast_00c884f0(typeID);
     return obj;
 }
 
@@ -429,7 +451,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
 bool __stdcall FUN_00c40d20(void* unused)
 {
     if (SP::PlanetModel() != 0)
-        ((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->AddResourceNodes();
+        ((ColorPanel_841a0*)SP::PlanetModel())->AddResourceNodes();
     return true;
 }
 
@@ -452,7 +474,7 @@ bool cInterCityRoad::WriteRoad(SP::cIObjectDatabaseOStream* stream)
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     u32 tag = 0x2bca14b;
     void* io = sub->GetIO();
-    EA_IO_WriteUint32(io, &tag, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)&tag, 1, 0);
     bool ok;
     if (cGameData::Write(stream) && ((SP::cSpatialObject*)&mSpatial)->SP::cSpatialObject::Write(*stream))
         ok = true;
@@ -490,13 +512,13 @@ extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec) throw(...)
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     i32 count = n;
     void* io = sub->GetIO();
-    EA_IO_WriteUint32(io, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)&count, 1, 0);
     Vector3* it = vec->mBegin;
     Vector3* end = vec->mEnd;
     while (it != end) {
         StreamSub* s2 = ((StreamObj*)stream)->GetSub();
         void* io2 = s2->GetIO();
-        EA_IO_WriteUint32(io2, it, 3, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)io2, (const unsigned int*)it, 3, 0);
         it++;
     }
     ((StreamObj*)stream)->Slot1c();}
@@ -511,20 +533,21 @@ namespace EA { namespace Text { inline unsigned int Strlen(const wchar_t* pStrin
 extern "C" void* g_146ce68[];
 extern "C" void* g_146ce54[];
 extern "C" void* g_146cd90[];
+extern wchar_t gEmptyString16[];
 
 // @ 0x00c40f10
 cInterCityRoad::cInterCityRoad()
 {
     cSpatialObject* sp = &mSpatial;
-    sp->Ctor_00c89630();
-    f32 one = g_1485720;
+    ((SpatialObjS_s00b308f0*)sp)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
+    f32 one = kOne;
     eastl::string16* s = &mStr_108;
     mVtbl_00 = (void*)g_146ce68;
     mVtbl_04 = (void*)g_146ce54;
     sp->mVtbl_00 = (void*)g_146cd90;
-    s->mpBegin = &g_1667bac;
-    s->mpEnd = &g_1667bac;
-    s->mpCapacity = &g_1667bac + 1;
+    s->mpBegin = &(*(wchar_t*)&gEmptyString16);
+    s->mpEnd = &(*(wchar_t*)&gEmptyString16);
+    s->mpCapacity = &(*(wchar_t*)&gEmptyString16) + 1;
     mByte_118 = 0;
     mpRef_11c = 0;
     mpRef_120 = 0;
@@ -548,8 +571,8 @@ void cInterCityRoad::Dtor_00c41040()
         mpRef_11c->Release();
     if ((((i32)mStr_108.mpCapacity - (i32)mStr_108.mpBegin) & -2) > 2 && mStr_108.mpBegin != 0)
         operator delete[](mStr_108.mpBegin);
-    mSpatial.Dtor_00c8a420();
-    cGameData::Dtor_00b184c0();
+    FUN_00c8a420(&mSpatial);
+    ((SP::cGameData_s00b1_81d0*)static_cast<cGameData*>(this))->DtorBody();
 }
 
 // @ 0x00c410e0
@@ -561,7 +584,7 @@ void SpVecCurve::push_back_default()
         if (e != 0)
             ::new((void*)e) cCurvePoint_s00c410e0();
     } else {
-        DoInsertValue(e, cCurvePoint_s00c410e0());
+        ((Vec3c*)this)->DoInsertValue((T3c*)e, (const T3c&)cCurvePoint_s00c410e0());
     }
 }
 
@@ -573,9 +596,9 @@ cCurvePoint_s00c410e0* SpVecCurve::insert_00c41190(cCurvePoint_s00c410e0* pos, c
     if (pos == end && end != mCap) {
         mEnd = (cCurvePoint_s00c410e0*)((u8*)end + 0x3c);
         if (end != 0)
-            end->CopyFrom(&v);
+            ((Waypoint*)end)->Waypoint::Waypoint(*(const Waypoint*)&v);
     } else {
-        DoInsertValue(pos, v);
+        ((Vec3c*)this)->DoInsertValue((T3c*)pos, *(const T3c*)&v);
     }
     return (cCurvePoint_s00c410e0*)((u8*)mBegin + index * 0x3c);
 }
@@ -589,7 +612,7 @@ struct Vector3_s00c41210 {
 };
 
 // @ 0x00c41210
-void __cdecl FUN_00c41210(void* stream, SpVec3* vec)
+void __cdecl Read_00c41210(void* stream, SpVec3* vec)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
     typedef StreamSub* (__thiscall* GetSubMethod)(void*);
@@ -759,37 +782,21 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
 }
 
 // Callback addresses installed into the road's serializer attribute table (0x0133a0f0).
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572840_0();
-void __cdecl FUN_0057cde0_0();
-void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0_0();
-void __cdecl FUN_00692fb0_1();
-void __cdecl FUN_00692fb0_2();
-void __cdecl FUN_00692ff0_0();
-void __cdecl FUN_006930b0_0();
-void __cdecl FUN_00694ee0_0();
-void __cdecl FUN_00694fc0_0();
-void __cdecl FUN_00ac8050_0();
-void __cdecl FUN_00ac8050_1();
-void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00acbb80_0();
-void __cdecl FUN_00ae9e00_0();
-void __cdecl FUN_00ae9e00_1();
-void __cdecl FUN_00b1fbf0_0();
+struct IRefLite;
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
-void __cdecl FUN_00bca960_0();
 void __cdecl FUN_00bca960_1();
-void __cdecl FUN_00c2e4e0_0();
-void __cdecl FUN_00c2e4e0_1();
-void __cdecl FUN_00c2e4e0_2();
-void __cdecl FUN_00c40e80_0();
-void __cdecl FUN_00c41210_0();
-void __cdecl FUN_00c41b00_0();
+namespace SP { bool AlwaysTrue(); }                                             // 0x00b1fbf0
+namespace Simulator { bool Valid_00b6f550(unsigned int id, IRefLite** out); }   // 0x00b6f550
+extern "C" void FUN_00bca960();                                                 // 0x00bca960
+void NoOp(void);
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
+namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*); }
+
+typedef bool (__cdecl *VectorWriteFn)(ContainerWriter::Writer*, const char*,
+    const ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Vector3Type> >::Vector*);
 
 // @ 0x0133a0f0
 void FUN_0133a0f0()
@@ -797,61 +804,61 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mpCity1"; a.mId = 0x0418d5cc;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_0;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_0;
-      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_0;
-      a.mpReserved38 = (void*)FUN_00ac8050_0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))&Simulator::Valid_00b6f550;
+      a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
       a.mData[0] = 0x11c;
       g_15740d8[0] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mpCity2"; a.mId = 0x0418d5cd;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_1;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_1;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_1;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_1;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_1;
-      a.mpReserved38 = (void*)FUN_00ac8050_1;
+      a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
       a.mData[0] = 0x120;
       g_15740d8[1] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mRoadType"; a.mId = 0x0418d5ce;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_0;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00572840_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692ff0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694ee0_0;
-      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_0;
-      a.mpReserved38 = (void*)FUN_0057cde0_0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))WriteUint32Value;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseLong;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FormatUInt32;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))&SP::AlwaysTrue;
+      a.mpReserved38 = (void*)Simulator::ToXmlInt32;
       a.mData[0] = 0x124;
       g_15740d8[2] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mWidth"; a.mId = 0x0418d5cf;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_1;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_006930b0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694fc0_0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseFloat;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FormatFloat;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_1;
-      a.mpReserved38 = (void*)FUN_00acbb80_0;
+      a.mpReserved38 = (void*)Simulator::ToXmlFloat;
       a.mData[0] = 0x13c;
       g_15740d8[3] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mPathData"; a.mId = 0x0418d5d0;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00c41210_0;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00c40e80_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_2;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_2;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Read_00c41210;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00c40e80;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_2;
-      a.mpReserved38 = (void*)FUN_00c41b00_0;
+      a.mpReserved38 = (void*)(VectorWriteFn)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Vector3Type> > >;
       a.mData[0] = 0x128;
       g_15740d8[4] = a; }
 }

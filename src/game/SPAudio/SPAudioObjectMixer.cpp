@@ -6,6 +6,8 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 
 // unnamed retail callees and globals (address in the comment)
 static EA::Audio::Eapd::t_symbol s_mixer;
@@ -16,7 +18,6 @@ EA::Audio::Eapd::t_class* spMixerClass = 0;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  FUN_00a47f90(t_class* cls, void* fn) throw(...);
 }
 }
 }
@@ -38,6 +39,6 @@ extern "C" bool SP_Audio_Mixer_Register(void) throw(...)
                                               (void*)FUN_00a3d2a0, (void*)FUN_00a3d360,
                                               0x30, 0, 9, 0);
     EA::Audio::Eapd::class_addmethod(spMixerClass, (void*)FUN_00a3ced0, s_use, 2, 0);
-    EA::Audio::Eapd::FUN_00a47f90(spMixerClass, (void*)FUN_00a3d120);
+    EA::Audio::Eapd::class_addanything(spMixerClass, (void*)FUN_00a3d120);
     return true;
 }

@@ -1,0 +1,2 @@
+013f1ab0 vtbl_cILayer
+013f0318 kDefaultPaintResolution

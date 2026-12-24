@@ -1,26 +1,31 @@
 # source symbol va flags
-../src/game/RenderWare/rwarenasections.cpp ?rw_BaseResourceSetupTypeRegPtrs@@YAXPAH@Z 011e45c0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?Types@ArenaSectionManifest_s011e3ac0@@QAEPAXXZ 011e4600 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp @FUN_011e4640@16 011e4640 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?Arena_FUN_011e4670@@YAXHH@Z 011e4670 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?FUN_011e4680@@YAXPBUArenaChunkSrc@@HPAUArenaStream@@@Z 011e4680 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?UnfixData@ArenaSectionSubreferences@@QAEXPAUArenaStream@@@Z 011e4720 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?ArenaSectionManifest_Initialize@@YAPAXPAXH@Z 011e4910 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?Arena_FUN_011e4970@@YAHHH@Z 011e4970 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?Arena_FUN_011e49d0@@YA?AUDesc_011e49d0@@H@Z 011e49d0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionTypes_Initialize@@YAPAUArenaSection_s011e4a20@@ABUResource@@I@Z 011e4a20 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_types_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4aa0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table12@@YA?AUResourceDescriptor_s011e4a20@@I@Z 011e4ad0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionExternalArenas_Initialize@@YAPAUArenaSection_s011e4a20@@ABUResource@@I@Z 011e4b20 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_ext_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4bb0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table1c@@YA?AUResourceDescriptor_s011e4a20@@XZ 011e4be0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table0c@@YA?AUResourceDescriptor_s011e4a20@@XZ 011e4c30 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_pad_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4c80 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionAtoms_Refix@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z 011e4cd0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionAtoms_Fixup@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z 011e4d70 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_combined@@YA?AUResourceDescriptor_s011e4a20@@III@Z 011e4dd0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_sections_size_from@@YAIPAUArenaSection_s011e4a20@@@Z 011e5090 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_section_manifest_walk@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z 011e5170 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionManifest_Fixup@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z 011e52b0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp ?SetAtomTable@AtomsSection@@QAEXPAXPAUArena_s011e4a20@@@Z 011e4db0 /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarenasections.cpp _FUN_011e50b0 011e50b0 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwarenasections.cpp ?rw_BaseResourceSetupTypeRegPtrs@@YAXPAH@Z 011e45c0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?Types@ArenaSectionManifest_s011e2b30@arena@core@rw@@QAEPAUArenaSectionTypes@234@XZ 011e4600 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?Atoms@ArenaSectionManifest_s011e2b30@arena@core@rw@@QAEPAUArenaSectionAtoms@234@XZ 011e4630 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?Subreferences@ArenaSectionManifest_s011e2b30@arena@core@rw@@QAEPAUArenaSectionSubreferences@@XZ 011e4620 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?ExternalArenas@ArenaSectionManifest_s011e2b30@arena@core@rw@@QAEPAUArenaSectionExternalArenas@234@XZ 011e4610 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?SetLocalArena@ArenaSectionExternalArenas@arena@core@rw@@QAEXPAUrwArena@234@PAUArenaSectionSubreferences@@@Z 011e4640 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?Arena_FUN_011e4670@@YAXHH@Z 011e4670 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?FUN_011e4680@@YAXPBUArenaChunkSrc@@HPAUArenaStream@arena@core@rw@@@Z 011e4680 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?UnfixData@ArenaSectionSubreferences@@QAEXPAUArenaStream@arena@core@rw@@@Z 011e4720 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?ArenaSectionManifest_Initialize@@YAPAXPAXH@Z 011e4910 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?Arena_FUN_011e4970@@YAHHH@Z 011e4970 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_descriptor@@YA?AUDesc_011e49d0@@H@Z 011e49d0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionTypes_Initialize@@YAPAUArenaSection_s011e4a20@@ABUResource@@I@Z 011e4a20 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_types_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4aa0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table12@@YA?AUResourceDescriptor_s011e4a20@@I@Z 011e4ad0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionExternalArenas_Initialize@@YAPAUArenaSection_s011e4a20@@ABUResource@@I@Z 011e4b20 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_ext_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4bb0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table1c@@YA?AUResourceDescriptor_s011e4a20@@XZ 011e4be0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_table0c@@YA?AUResourceDescriptor_s011e4a20@@XZ 011e4c30 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_pad_advance@@YAPAUArena_s011e4a20@@PAUArenaSection_s011e4a20@@PAU1@@Z 011e4c80 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionAtoms_Refix@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z 011e4cd0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionAtoms_Fixup@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z 011e4d70 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_init_combined@@YA?AUResourceDescriptor_s011e4a20@@III@Z 011e4dd0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_sections_size_from@@YAIPAUArenaSection_s011e4a20@@@Z 011e5090 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_section_manifest_walk@@YAXPAUArenaSection_s011e4a20@@IPAUArena_s011e4a20@@@Z 011e5170 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionManifest_Fixup@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z 011e52b0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp ?SetAtomTableAndUnfixIt@ArenaSectionAtoms@arena@core@rw@@QAEXPAXPAUrwArena@234@@Z 011e4db0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp _FUN_011e50b0 011e50b0 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp  ?RefixData@ArenaSectionSubreferences@@QAEXPAUArenaStream@arena@core@rw@@@Z  011e4820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp  ?rw_sections_size@@YAIII@Z  011e5000  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,0 +1,3 @@
+015dd6e0 kHalfPI
+015dd784 gDecalAngleScale
+015dec10 g_dec10

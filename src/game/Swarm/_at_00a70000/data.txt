@@ -1,1 +1,2 @@
 01677174 gSwarmTwoPi
+01486374 gkSettleTime

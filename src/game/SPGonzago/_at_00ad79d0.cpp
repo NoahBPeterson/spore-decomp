@@ -22,7 +22,6 @@ typedef void* (__thiscall *TC_pii)(void*, int, int);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
 
 extern char  S_stopCurrent[];  // 0x0145b338 "stopCurrentCinematic"
-extern char  S_switchExit[];   // 0x0145b004 "switchToExitState"
 extern float KF_167a548;       // 0x0167a548
 extern float KF_167a54c;       // 0x0167a54c
 extern float KF_167a550;       // 0x0167a550
@@ -196,7 +195,7 @@ void Sim::goStop()
 void Sim::goExit()
 {
     void* o = this->f140;
-    void* r = VFN(o, 0x38, TC_ps)(o, S_switchExit);
+    void* r = VFN(o, 0x38, TC_ps)(o, "switchToExitState");
     this->f150 = (int)r;
     uchar one = 1;
     this->f15d = one;
@@ -265,3 +264,8 @@ extern "C" void** __cdecl FUN_00ad81b0(void** begin, void** end, void** dst, cha
     } \
 } while (0)
 
+// Globals this file owns
+char S_stopCurrent[] = "stopCurrentCinematic";   // 0x0145b338
+float KF_167a548;   // 0x0167a548
+float KF_167a54c;   // 0x0167a54c
+float KF_167a550;   // 0x0167a550

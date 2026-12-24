@@ -6,9 +6,11 @@
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include <new>
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Ctx {
+    bool FUN_0113d3a0(int, int, int);        // 0x0113d3a0
     uint8_t b[0x800];
 
     // callees (other TUs) — declared, mapped by address
@@ -32,7 +34,6 @@ struct Ctx {
     void     D840(int);                      // 0x114d840
     void     C1154ee0();                     // 0x1154ee0
     void     C1154ca0(void*);                // 0x1154ca0
-    uint64_t Get64();                        // 0x68c140
 
     // slice functions
     void     FUN_0113bb30();
@@ -53,9 +54,6 @@ uint8_t g_16e6306 = 0;                  // 0x16e6306  index into g_16e6320
 extern void*    g_16e6308[];                // 0x16e6308  [device]
 float g_16e6320[7];                // 0x16e6320  [rate]
 uint8_t g_16e633c = 0;                  // 0x16e633c  number of devices
-float g_14c2f6c[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0.0f };                // 0x14c2f6c  allowed sample rates (22050...)
-int g_14c2f88[6] = { 0, 1, 2, 3, 0, 0 };                // 0x14c2f88  device ordinal table
-extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
 extern "C" uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern "C" __declspec(dllimport) void* __stdcall GetForegroundWindow();
 extern "C" __declspec(dllimport) void* __stdcall GetDesktopWindow();
@@ -63,6 +61,8 @@ extern "C" int __stdcall FUN_0120ba6a(const void*, void*);        // 0x0120ba6a 
 extern "C" int __stdcall FUN_0120ba64(const void*, void*, int);   // 0x0120ba64 DSOUND ordinal 1 thunk
 #pragma function(memset)
 uint64_t FUN_0113ccf0(uint8_t*);                          // 0x113ccf0
+unsigned __int64 __fastcall AtomicRead64(unsigned __int64 volatile*);                          // 0x0068c140
+unsigned __int64 __fastcall AtomicExchange64(unsigned __int64 volatile*, unsigned __int64);    // 0x0068c1b0
 // COM call through a vtable slot, read into a register before the call (retail: mov eax,[ecx+N]; call eax).
 template <class FT> static inline FT Slot(void* obj, unsigned slot)
 {
@@ -79,7 +79,7 @@ static inline void Release(void* p)
     void (__stdcall* volatile f)(void*) = (void(__stdcall*)(void*))((void**)vt)[2];
     f(p);
 }
-struct Ctx_s0113_cea0 {
+struct MixerTimer {
     uint8_t b[0x800];
 
     // callees (other TUs)
@@ -124,7 +124,7 @@ uint64_t FUN_0113ccf0(uint8_t* p)
 // @ 0x0113cd80
 bool Ctx::FUN_0113cd80(uint8_t* p)
 {
-    uint64_t a = ((Ctx*)((char*)this + 8))->Get64();
+    uint64_t a = AtomicRead64((unsigned __int64 volatile*)((char*)this + 8));
     uint64_t b = FUN_0113ccf0(p);
     return a == b;
 }
@@ -171,7 +171,7 @@ extern int gFoundLayouts_0113d7b0[];                // 0x016e6308
 #include "sse_helpers.h"
 
 // Declarations the functions below use (from _at_01130000.cpp).
-extern uint8_t g_vtbl_014bc0fc[];
+extern "C" unsigned char g_14bc0fc[];
 
 extern uint8_t g_vtbl_014c2fa8[];
 
@@ -182,7 +182,6 @@ extern uint8_t g_vtbl_014c2fa8[];
 // ===========================================================================
 
 // other-TU callees (address in the comment)
-void op_delete(void*);
 
 // @ 0x0113cdd0
 uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
@@ -190,9 +189,9 @@ uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
     Ctx* c = (Ctx*)W(this, 0x40);
     P(this, 0) = g_vtbl_014c2fa8;
     c->Ctor11547b0();
-    P(this, 0) = g_vtbl_014bc0fc;
+    P(this, 0) = g_14bc0fc;
     if (param_2 & 1)
-        op_delete(this);
+        ::operator delete[](this);
     return (uint8_t*)this;
 }
 
@@ -200,26 +199,25 @@ uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
 // names the lifted FUN_0113cea0 uses (same addresses, from its slice)
 extern "C" unsigned char g_016e6300[];
 
-extern "C" unsigned char g_016e6307[];
+extern uint8_t g_16e6307;   // 0x016e6307
 
-extern "C" unsigned char g_016e7b9c[];
+extern int g_16e7b9c;       // 0x016e7b9c
 
 extern "C" unsigned char g_016e7ba4[];
 
-extern "C" unsigned char g_016e7ba8[];
+extern int g_16e7ba8;       // 0x016e7ba8
 
 // byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
-struct C_0112c560 { void FUN_0112c560(); };
+namespace s0112be40 { class System { public: void lockVoiceList(); }; }   // 0x0112c560
 
 struct C_0112c570 { void FUN_0112c570(); };
 
-struct C_0112c6e0 { void FUN_0112c6e0(); };
+struct System { void pump(); };   // 0x0112c6e0
 
-struct C_0113ce00 { void FUN_0113ce00(); };
 
 struct C_01154fa0 { void FUN_01154fa0(); };
 
-struct C_01154fb0 { void FUN_01154fb0(); };
+struct ProfilerLayout { void End(); };
 
 // @ 0x0113cea0
 extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
@@ -237,23 +235,23 @@ extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
     t1003 = (int)((int)(self));
     t1004 = (int)(*(int*)((char*)(t1003) + 4));
     t1005 = (int)(t1004);
-    ((C_0112c560*)(t1005))->FUN_0112c560();
-    if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
+    ((s0112be40::System*)(t1005))->lockVoiceList();
+    if ((unsigned char)(g_16e6307) != (unsigned char)0) {
         t1009 = (int)((int)(*(int*)g_016e6300));
         ((C_01154fa0*)(t1009))->FUN_01154fa0();
         t1013 = (int)(t1004);
-        *(int*)g_016e7ba8 = (int)((int)1);
-        ((C_0112c6e0*)(t1013))->FUN_0112c6e0();
-        if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
-            if ((int)(*(int*)g_016e7b9c) != (int)0) {
+        g_16e7ba8 = (int)((int)1);
+        ((System*)(t1013))->pump();
+        if ((unsigned char)(g_16e6307) != (unsigned char)0) {
+            if ((int)(g_16e7b9c) != (int)0) {
                 t1017 = (int)(t1003);
-                ((C_0113ce00*)(t1017))->FUN_0113ce00();
+                ((Ctx*)(t1017))->FUN_0113ce00();
                 t1021 = (int)((int)1);
-                t1022 = (int)(t1021 - (int)(*(int*)g_016e7ba8));
+                t1022 = (int)(t1021 - (int)(g_16e7ba8));
                 *(int*)g_016e7ba4 = (int)((int)(*(int*)g_016e7ba4) + t1022);
             }
             t1023 = (int)((int)(*(int*)g_016e6300));
-            ((C_01154fb0*)(t1023))->FUN_01154fb0();
+            ((ProfilerLayout*)(t1023))->End();
         }
     }
     t1028 = (int)(t1004);
@@ -262,7 +260,7 @@ extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
 }
 
 // @ 0x0113d7b0
-bool Ctx_s0113_cea0::FUN_0113d7b0()
+bool MixerTimer::FUN_0113d7b0()
 {
     Dac_0113d7b0* const dac = (Dac_0113d7b0*)this;
     DeviceCaps_0113d7b0 caps;
@@ -276,7 +274,7 @@ bool Ctx_s0113_cea0::FUN_0113d7b0()
     g_16e633c = 0;
     int channels = 0;
     for (int i = 0; i < 6; ++i) {
-        if (FUN_0113d3a0(gLayoutChannels_0113d7b0[gLayouts_0113d7b0[i]], 44100, 0)) {
+        if (((Ctx*)this)->FUN_0113d3a0(gLayoutChannels_0113d7b0[gLayouts_0113d7b0[i]], 44100, 0)) {
             const int layout = gLayouts_0113d7b0[i];
             const int found = gLayoutChannels_0113d7b0[layout];
             if (found > channels)
@@ -289,7 +287,7 @@ bool Ctx_s0113_cea0::FUN_0113d7b0()
     const float maximum = (float)caps.mnMaximumRate;
     g_16e6306 = 0;
     for (int i = 0; i < 7; ++i) {
-        if (gRates_0113d7b0[i] >= minimum && gRates_0113d7b0[i] <= maximum && FUN_0113d3a0(channels, SseRoundToInt(gRates_0113d7b0[i]), 0)) {
+        if (gRates_0113d7b0[i] >= minimum && gRates_0113d7b0[i] <= maximum && ((Ctx*)this)->FUN_0113d3a0(channels, SseRoundToInt(gRates_0113d7b0[i]), 0)) {
             g_16e6320[g_16e6306++] = gRates_0113d7b0[i];
             dac->ReleaseBuffers();
         }
@@ -299,7 +297,6 @@ bool Ctx_s0113_cea0::FUN_0113d7b0()
 }
 
 struct TimeValue_0113d930 {
-    void Set(uint64_t time);         // 0x0068c1b0
 };
 struct Encryptor_0113d930 {
     char mPad00[8];
@@ -323,7 +320,7 @@ struct Dac_0113d930 {
 struct DeviceId_0113d930 {
     uint32_t mWords[4];
 };
-static __forceinline bool OpenDevice_0113d930(Ctx_s0113_cea0* self, Dac_0113d930* dac, DeviceId_0113d930& id)
+static __forceinline bool OpenDevice_0113d930(MixerTimer* self, Dac_0113d930* dac, DeviceId_0113d930& id)
 {
     if (FUN_0120ba6a(g_14f8eb4, &id) < 0)
         return false;
@@ -340,7 +337,7 @@ static __forceinline bool OpenDevice_0113d930(Ctx_s0113_cea0* self, Dac_0113d930
     return ((Ctx*)dac->mpOwner)->FUN_0113cd80((uint8_t*)&id.mWords[2]) || self->FUN_0113d7b0();
 }
 // @ 0x0113d930
-bool Ctx_s0113_cea0::FUN_0113d930()
+bool MixerTimer::FUN_0113d930()
 {
     Dac_0113d930* const dac = (Dac_0113d930*)this;
     DeviceId_0113d930 id;
@@ -351,9 +348,13 @@ bool Ctx_s0113_cea0::FUN_0113d930()
         }
         return false;
     }
-    dac->mpOwner->mTime.Set(FUN_0113ccf0((uint8_t*)&id.mWords[2]));
-    ((Ctx_s0113_cea0*)dac->mpOwner)->M11547e0();
+    AtomicExchange64((unsigned __int64 volatile*)&dac->mpOwner->mTime, FUN_0113ccf0((uint8_t*)&id.mWords[2]));
+    ((MixerTimer*)dac->mpOwner)->M11547e0();
     return true;
 }
 // globals this file uses, with the values the game starts with
-void* g_16e6308[1];  // 0x016e6308
+int gFoundLayouts_0113d7b0[5];  // 0x016e6308
+
+// Globals this file owns
+extern "C" unsigned char g_016e6300[4] = {0};   // 0x016e6300
+extern "C" unsigned char g_016e7ba4[4] = {0};   // 0x016e7ba4

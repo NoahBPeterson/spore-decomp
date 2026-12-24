@@ -97,7 +97,6 @@ void* EA_FileStream_Ctor(void* self, const wchar_t* name); // 0x00931e10
 void FUN_00997b10(void* p);                                // 0x00997b10 stream add
 void FUN_00a80dd0(void** pos, void** val);                 // 0x00a80dd0 vector insert
 
-extern "C" void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // E8 call (0x011e0744)
 // @ 0x00929290
 char BigFile::FUN_00929290()
 {
@@ -113,7 +112,7 @@ char BigFile::FUN_00929290()
     }
     void** first = mpBegin;
     void** last = mpEnd;
-    EASTL_memmove(first, last, (char*)mpEnd - (char*)last);
+    memcpy(first, last, (char*)mpEnd - (char*)last);
     mpEnd -= (last - first);
     *(int*)((char*)this + 0x434) = 0;
     *(int*)((char*)this + 0x438) = 0;

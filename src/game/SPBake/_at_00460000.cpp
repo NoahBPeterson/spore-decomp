@@ -1,9 +1,9 @@
+extern float const kOne;
 // Functions near 0x00460000 (mesh stream instantiation / colour unpack) whose
 // byte-exact source came from match/slices. Keep the machine-shaped source that
 // compiled to retail's exact bytes.
 
 extern "C" unsigned char g_01485378[];
-extern "C" unsigned char g_01485720[];
 extern "C" void __cdecl FUN_00460470(...);
 struct C_004740f0 { void FUN_004740f0(unsigned int, unsigned int); };
 struct C_00474450 { void FUN_00474450(unsigned int, unsigned int); };
@@ -99,7 +99,7 @@ extern "C" bool __cdecl FUN_004600f0(int a4, int a8, int a12, int a16)
         fb.v_l8 = (unsigned short)(unsigned short)0;
         fb.v_l6 = (unsigned short)(unsigned short)0;
         ((C_004740f0*)a8)->FUN_004740f0((unsigned int)(fb.v_l44 + fb.v_l48), (unsigned int)(int)(int)&fb.v_l12);
-        fb.v_l100 = (float)*(float*)g_01485720;
+        fb.v_l100 = (float)*(float*)((unsigned char*)&kOne);
         fb.v_l96 = (float)*(float*)g_01485378;
         fb.v_l92 = (float)*(float*)g_01485378;
         fb.v_l88 = (float)*(float*)g_01485378;

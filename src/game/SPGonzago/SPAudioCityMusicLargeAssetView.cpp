@@ -9,6 +9,8 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+extern "C" char g_13ec458[];
+extern "C" char vtbl_cEditorResource[];
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetState(int);  // 0x00eacda0
@@ -18,7 +20,7 @@ struct IFace;
 struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
     void SetMusic(IFace*);  // 0x00ea4af0
 };
-struct Obj {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+struct C_00ea4b40_s00ea26f0 {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
     void FUN_00ea4b40();  // 0x00ea4b40
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -73,6 +75,8 @@ typedef int intptr_t;
 #define nullptr 0
 inline void* operator new(size_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
+// Placement form with no matching delete: the construction then needs no unwind state, as in retail.
+inline void* operator new(size_t, void* p, int) { return p; }
 class IRefCounted {
 public:
     virtual void AddRef();                      // 0x00
@@ -83,12 +87,12 @@ public:
 };
 class ILargeAssetView_s00ea_1900 {
 public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
 };
 class cSPUIWinProc_s00ea_1900 : public ILargeAssetView_s00ea_1900, public IWinProc {
 public:
@@ -96,7 +100,6 @@ public:
 };
 class cSPUILayout_s00ea_1900 : public cSPUILayout {
 public:
-    cSPUILayout_s00ea_1900* Construct();                // 0x810000 (cSPUILayout ctor)
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
 };
 class cSPAssetData : public IRefCounted {
@@ -141,6 +144,7 @@ public:
 };
 class cCityMusicViewer : public IViewerBase0, public IRefCountedQI {
 public:
+    cCityMusicViewer();   // 0x00ea4a10
     bool Init(cSPUILayout_s00ea_1900* pLayout);
     void Shutdown();
 };
@@ -182,14 +186,9 @@ public:
 };
 void* GetResourceManager();
 bool IsMetadataValid(cSPAssetData* pData);
-struct cPlayerCityMusicAlloc {
-    cPlayerCityMusic* Construct_00eb0ea0();   // 0x00eb0ea0 (thiscall ctor, returns this)
+struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    cPlayerCityMusic_s00eb_0ea0();   // 0x00eb0ea0
 };
-struct cCityMusicViewerAlloc {
-    cCityMusicViewer* Construct_00ea4a10();   // 0x00ea4a10 (thiscall ctor, returns this)
-};
-extern "C" char g_13eb938[];   // 0x013eb938
-extern "C" char g_13ec458[];   // 0x013ec458
 extern "C" char g_14426a0[];   // 0x014426a0
 extern "C" char g_1487214[];   // 0x01487214
 extern "C" char g_1487224[];   // 0x01487224
@@ -234,7 +233,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     cPlayerCityMusic* pMusic = nullptr;
     void* pMemory = (void*)(intptr_t)operator new[](0x220, "Audio", 0, 0, 0, 0);
     if (pMemory != nullptr)
-        pMusic = ((cPlayerCityMusicAlloc*)pMemory)->Construct_00eb0ea0();
+        pMusic = (cPlayerCityMusic*)::new (pMemory, 0) cPlayerCityMusic_s00eb_0ea0;
 
     cPlayerCityMusic* pOldMusic = mpMusic;
     if (pMusic != pOldMusic) {
@@ -248,7 +247,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     cCityMusicViewer* pViewer = nullptr;
     void* pViewerMemory = (void*)(intptr_t)operator new[](0x10c, "Audio", 0, 0, 0, 0);
     if (pViewerMemory != nullptr)
-        pViewer = ((cCityMusicViewerAlloc*)pViewerMemory)->Construct_00ea4a10();
+        pViewer = ::new (pViewerMemory, 0) cCityMusicViewer;
 
     cCityMusicViewer* pOldViewer = mpViewer;
     if (pViewer != pOldViewer) {
@@ -344,7 +343,7 @@ extern "C" int __fastcall FUN_00ea1a30(char* self, int edx_unused)
     if (t1057 != (int)0) {
         t1016 = (int)((il2c_vc10_s00ea1a30*)(t1057))->s2();
     }
-    *(int*)((char*)(t1002) + 4) = (int)((int)g_13eb938);
+    *(int*)((char*)(t1002) + 4) = (int)((int)vtbl_cEditorResource);
     *(int*)((char*)(t1002) + 8) = (int)((int)g_13ec458);
     return (int)(t1016);
 }
@@ -378,7 +377,7 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     if (mIsVisible == 0)
         return;
 
-    ((Obj*)mpViewer)->FUN_00ea4b40();
+    ((C_00ea4b40_s00ea26f0*)mpViewer)->FUN_00ea4b40();
 
     if (mpWindow18 != nullptr)
         mpWindow18->RemoveProc(this);
@@ -521,7 +520,7 @@ void cCityMusicLargeAssetView_s00ea_1900::InitLayout()
 {
     void* pMemory = (void*)(intptr_t)operator new[](0x18, "Editor", 0, 0, 0, 0);
     cSPUILayout_s00ea_1900* pLayout =
-        pMemory != nullptr ? ((cSPUILayout_s00ea_1900*)pMemory)->Construct() : nullptr;
+        pMemory != nullptr ? (cSPUILayout_s00ea_1900*)::new (pMemory, 0) cSPUILayout : nullptr;
 
     cSPUILayout_s00ea_1900* pOldLayout = mpLayout;
     if (pLayout != pOldLayout) {

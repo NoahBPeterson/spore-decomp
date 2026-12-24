@@ -4,8 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14698f0[];
-extern "C" char g_1464450[];
-extern "C" char g_1465d54[];
+extern "C" unsigned short const* const g_grobTable[];
+extern "C" unsigned short const* const g_grobBaseTable[];
 
 #include "SP/Accessor.h"
 #include "EA/Messaging/Server.h"
@@ -39,7 +39,7 @@ extern "C" bool  FUN_00b187d0(void* obj) throw(...);                            
 extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
 extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
 extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
-extern void* GetUFOSimulator();                                      // 0x00ffbe50
+namespace SP { void* GetUFOSimulator(); }
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
@@ -48,6 +48,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include "SP/GameMode.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SlotMessage.h"
+#include "SP/cGonzagoTimer.h"
 struct VObjQ;
 extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -75,7 +76,7 @@ struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
 };
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
-    int FUN_0104bde0();  // 0x0104bde0
+    int GetCooldown();  // 0x0104bde0
 }; }
 class cSPCreatureBase;
 struct cStimulusContext;
@@ -88,8 +89,11 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
+namespace s00f3ede0 {
+struct SlotRef;
+struct SimGlobals { int GetTutorialRowOffset(SlotRef* ref); };   // 0x00f3f950
+}
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
-    int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
 extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
@@ -98,7 +102,6 @@ extern "C" bool  FUN_00b187d0(void* obj) throw(...);                            
 extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
 extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
 extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
-extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
     char body[0x20];                                   // +0x000 (only the head is addressed)
@@ -166,35 +169,60 @@ struct RcMap    {                                                // 0x009A9600-s
     // ~rbtree body: DoNukeSubtree(mAnchor.mpNodeParent), the anchor parent at tree +0x0c.
     void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(((void**)this)[3])); }
 };
+struct CombatantRef {                                           // a counted pointer member
+    void* mpObject;                                             // +0x00
+    CombatantRef() : mpObject(0) {}
+    operator void*() const { return mpObject; }
+};
+struct CombatantVec {                                           // an eastl::vector
+    void* mpBegin;                                              // +0x00
+    void* mpEnd;                                                // +0x04
+    void* mpCapacity;                                           // +0x08
+    CombatantVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct CombatantTreeAnchor {                                    // eastl::rbtree_node_base
+    void*    mpNodeRight;                                       // +0x00
+    void*    mpNodeLeft;                                        // +0x04
+    void*    mpNodeParent;                                      // +0x08
+    char     mColor;                                            // +0x0c
+};
+struct CombatantTree {                                          // the hostile map, an eastl::rbtree
+    uint32_t mCompare;                                          // +0x00
+    CombatantTreeAnchor mAnchor;                                // +0x04
+    uint32_t mnSize;                                            // +0x14
+
+    CombatantTree() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent); }
+};
 struct cCombatant {
     void**   vftable;                                           // +0x00
     uint32_t pad04;                                             // +0x04
     unsigned char mIgnoreCombatLineTest;                        // +0x08
     unsigned char mLineTestIgnoresFriendlies;                   // +0x09
     unsigned char pad0a[2];                                     // +0x0a
-    RcMap    mMap0c;                                            // +0x0c intrusive hostile tree
-    void*    mDamageState10;                                    // +0x10 (intrusive list head, points at itself)
-    void*    mList14;                                           // +0x14
-    void*    mList18;                                           // +0x18
-    unsigned char mByte1c;                                      // +0x1c
-    unsigned char pad1d[3];                                     // +0x1d
-    uint32_t mField20;                                          // +0x20
+    CombatantTree mMap0c;                                       // +0x0c hostile tree
     void*    mActiveTarget24;                                   // +0x24
-    void*    mNextTarget28;                                     // +0x28
+    CombatantRef mNextTarget28;                                 // +0x28
     float    mField2c;                                          // +0x2c
-    void*    mField30;                                          // +0x30
+    CombatantRef mField30;                                      // +0x30
     uint32_t mField34;                                          // +0x34
     float    mHealth38;                                         // +0x38
     uint32_t mDamageState3c;                                    // +0x3c
     float    mField40;                                          // +0x40
-    void*    mField44;                                          // +0x44
-    void*    mField48;                                          // +0x48
+    CombatantRef mField44;                                      // +0x44
+    CombatantRef mField48;                                      // +0x48
     float    mField4c;                                          // +0x4c
     float    mField50;                                          // +0x50
     float    mField54;                                          // +0x54
-    void*    mHostileBegin58;                                   // +0x58
-    void*    mHostileEnd5c;                                     // +0x5c
-    void*    mHostileCap60;                                     // +0x60
+    CombatantVec mHostiles58;                                   // +0x58
     uint32_t pad64[2];                                          // +0x64
     unsigned char mStunFlag6c;                                  // +0x6c
     unsigned char pad6d[3];                                     // +0x6d
@@ -205,9 +233,7 @@ struct cCombatant {
     unsigned char mByte80;                                      // +0x80
     unsigned char mByte81;                                      // +0x81
     unsigned char pad82[2];                                     // +0x82
-    void*    mVec84Begin;                                       // +0x84
-    void*    mVec84End;                                         // +0x88
-    void*    mVec84Cap;                                         // +0x8c
+    CombatantVec mVec84;                                        // +0x84
     uint32_t pad90[2];                                          // +0x90
     uint32_t mTimer98[9];                                       // +0x98 (cGonzagoTimer, 0x24 bytes)
     void*    mSlotsBc[3];                                       // +0xbc
@@ -269,9 +295,14 @@ struct ThisCall {
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
 extern "C" void   fn24b30(void* o) throw(...);                                   // 0x00F24B30
-void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
+namespace SP { class cPlanetModel; }
+namespace SP { cPlanetModel* PlanetModel(); }
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
-Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
+namespace rw { namespace math { namespace fpu { template <class T, int N> struct Matrix33Template; } } }
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const Vector3& facing, const Vector3& up); // 0x0069B440
+}
 struct RcSlot {                                                 // a released effect handle
     virtual void _v0();
     virtual void Release4();                                    // vtable +0x04
@@ -313,10 +344,6 @@ virtual void _v8();
 virtual void _v9();
 virtual void _v10();
     virtual int AddSlot(int id, int zero, int slot);             // vtable +0x2c
-};
-struct RcTimer {                                                // SP::cGonzagoTimer
-    void Dtor();                                                // 0x00B638B0
-    void Ctor();                                                // 0x00B63890
 };
 struct RcVecStore { uint32_t mElemCount; };                     // SGI vector header word before begin
 struct CombatantListHead {                                      // the intrusive list head embedded at cCombatant+0x10
@@ -504,12 +531,19 @@ void VtObj::GameDataCenter(Vector3* out)
     float bounds[6];
     VtObj* owner = ((VtObj* (__thiscall*)(void*))this->vt[2])(this);
     const float* src = (const float*)((float* (__thiscall*)(void*, float*))owner->vt[27])(owner, bounds);
-    float x = (src[0] + src[3]) * 0.5f;
-    float y = (src[4] + src[1]) * 0.5f;
-    float z = (src[5] + src[2]) * 0.5f;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    const Vector3* box = (const Vector3*)src;
+    const Vector3& low = box[0];
+    const Vector3& high = box[1];
+    Vector3 center;
+    center.x = low.x + high.x;
+    center.y = low.y + high.y;
+    center.z = low.z + high.z;
+    center.x *= 0.5f;
+    center.y *= 0.5f;
+    center.z *= 0.5f;
+    out->x = center.x;
+    out->y = center.y;
+    out->z = center.z;
 }
 
 // The creature record reached through the cast: two state bits at +0xb58.
@@ -557,7 +591,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
             if (o != 0 && (FUN_00b187d0(self) || FUN_00b18870(self) || FUN_00b18760(self))) {
                 if (arg == SP::GetPlayerEmpireID()
-                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
+                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)SP::GetUFOSimulator()))->F_bddd10())
                     return true;
             }
         }
@@ -597,19 +631,20 @@ struct ModeMgr_00bfcb10 {
     char pad78[0xcc - 0x78];
     int mMode;
 };
-extern ModeMgr_00bfcb10* g_16c7aa4; // 0x016c7aa4
+extern "C" ModeMgr_00bfcb10* gpGlobalUI; // 0x016c7aa4
 
 // @ 0x00bfcb10
 double Sim::SimValue()
 {
     float saved = this->m_02c;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        if (g_16c7aa4->mMode == 2) {
+        ModeMgr_00bfcb10* mgr = gpGlobalUI;
+        if (mgr->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
-            if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
+            if (g && ((Obj*)g)->fn25330() && ((s00f3ede0::SimGlobals*)gpGlobalUI->p74)->GetTutorialRowOffset((s00f3ede0::SlotRef*)o))
                 return F_eec5c0(o);
-        } else if (g_16c7aa4->mMode == 1) {
+        } else if (mgr->mMode == 1) {
             return this->m_038;
         }
     }
@@ -653,7 +688,6 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
     return false;
 }
 
-extern "C" int __cdecl FUN_0067ddd0(...);                                    // 0x0067ddd0
 
 // @ 0x00bfcc80
 extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
@@ -690,7 +724,7 @@ extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
     } while ((unsigned int)(t1005) < (unsigned int)3);
     if (found != 0) {
         if ((unsigned int)(t1005) < (unsigned int)3) {
-            t1018 = (int)FUN_0067ddd0();
+            t1018 = (int)SP::EffectsManager();
             t1021 = (int)(*(int*)((char*)(t1003) + (t1005)*4 + 188));
             t6 = (int)(t1005 << (int)2);
             t7 = (int)(t1003 + t6);
@@ -727,18 +761,18 @@ cCombatant::~cCombatant()
             ((RcSlot*)h)->Release4();
         --n;
     } while (n >= 0);
-    ((RcTimer*)((char*)this + 0x98))->Dtor();
+    ((SP::cGonzagoTimer*)((char*)this + 0x98))->SP::cGonzagoTimer::~cGonzagoTimer();
     // The mVec84 vector of 0x28-byte cGonzagoTimer elements.
-    char* end = (char*)this->mVec84End;
-    char* begin = (char*)this->mVec84Begin;
+    char* end = (char*)this->mVec84.mpEnd;
+    char* begin = (char*)this->mVec84.mpBegin;
     while (begin < end) {
-        ((RcTimer*)begin)->Dtor();
+        ((SP::cGonzagoTimer*)begin)->SP::cGonzagoTimer::~cGonzagoTimer();
         begin += 0x28;
     }
-    if (this->mVec84Begin != 0 && ((RcVecStore*)this->mVec84Begin)[-1].mElemCount != 0)
-        operator delete[](this->mVec84Begin);
-    if (this->mHostileBegin58 != 0 && ((RcVecStore*)this->mHostileBegin58)[-1].mElemCount != 0)
-        operator delete[](this->mHostileBegin58);
+    if (this->mVec84.mpBegin != 0 && ((RcVecStore*)this->mVec84.mpBegin)[-1].mElemCount != 0)
+        operator delete[](this->mVec84.mpBegin);
+    if (this->mHostiles58.mpBegin != 0 && ((RcVecStore*)this->mHostiles58.mpBegin)[-1].mElemCount != 0)
+        operator delete[](this->mHostiles58.mpBegin);
     void* p;
     if ((p = this->mField48) != 0)
         ((RcSlot*)p)->Release64();
@@ -758,7 +792,7 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
     if (source != prev) {
         if (source != 0)
             ((GetHandle)(*(void***)source)[0x18])(source);          // vtable +0x60
-        self->mNextTarget28 = source;
+        self->mNextTarget28.mpObject = source;
         if (prev != 0)
             ((GetHandle)(*(void***)prev)[0x19])(prev);              // vtable +0x64
     }
@@ -770,12 +804,12 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
                 void* inv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
                     ThisCall* tool = (ThisCall*)((ThisCall*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
-                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
+                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->GetCooldown();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
                         int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = ((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
+                            void* sim = ((cEmpire_s0108_db30*)SP::GetUFOSimulator())->GetShipList();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
                             if (emp != SP::GetPlayerEmpireID()) {
@@ -894,12 +928,13 @@ struct SlotMsg_s00bfd0d0 {
     int mF38;                   // +0x38
     int mPad3c;
 };
-extern "C" char __cdecl FUN_00b18740(void* obj);              // 0x00b18740 IsDestroyedCheck
-extern "C" char g_13eb90c[];                                  // 0x013eb90c
-extern "C" char g_13eb844[];                                  // 0x013eb844
+struct cGameObject;
+bool FUN_00b18740(cGameObject* obj);                          // 0x00b18740 IsDestroyedCheck
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_SlotMessage[];
 void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
 {
-    if (GetValue() > mValue && !bSuppress && !FUN_00b18740(GetOwner())) {
+    if (GetValue() > mValue && !bSuppress && !FUN_00b18740((cGameObject*)GetOwner())) {
         TrikeNotify(GetOwner(), GetOwner()->GetNotifyTarget(), 0);
     }
     int old = mFlag;
@@ -908,9 +943,9 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
     if (old != mFlag) {
         SlotMsg_s00bfd0d0 msg;
         msg.mF30 = 0;
-        msg.vptr = g_13eb90c;
+        msg.vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRefs, 0);
-        msg.vptr = g_13eb844;
+        msg.vptr = vtbl_SlotMessage;
         msg.mF38 = 0;
         msg.mpOwner = this;
         msg.mF10 = 0;
@@ -929,7 +964,7 @@ struct AtomicInt_00bfd1a0 {
     AtomicInt_00bfd1a0(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_00bfd1a0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_00bfd1a0 mnRefCount;   // +0x04
@@ -998,11 +1033,11 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     a = ((GetAccessor)(*(void***)self)[2])(self);
     Vector3* dir = (Vector3*)((GetVector)(*(void***)a)[0xb])(a);
     Vector3 normal;
-    PlanetModelGet(&normal, dir);
+    SP::PlanetModel();
     Vector3 side;
     OrthogonalVector(&side, &normal);
     Matrix3 basis;
-    Matrix3FromFacingAndUp(&basis, &side, &normal);
+    SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&basis, side, normal);
     for (int i = 0; i < 9; ++i)
         p.basis.m[i] = basis.m[i];
     p.flags |= 2;
@@ -1018,7 +1053,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
 // @ 0x00bfd3e0
 extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src) throw(...)
 {
-    self->vftable = (void*)g_1465d54;
+    self->vftable = (void*)(char*)g_grobBaseTable;
     self->mRefCount4 = 0;
     self->mField08 = src->mField08;
     self->mField0c = src->mField0c;
@@ -1026,7 +1061,7 @@ extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const 
     self->mField14 = src->mField14;
     self->mByte18 = src->mByte18;
     self->mField1c = src->mField1c;
-    self->vftable = (void*)g_1464450;
+    self->vftable = (void*)(char*)g_grobTable;
     self->mField20 = src->mField20;
     return self;
 }
@@ -1036,7 +1071,7 @@ extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEn
 {
     while (first != last) {
         if (out != 0) {
-            out->vftable = (void*)g_1465d54;
+            out->vftable = (void*)(char*)g_grobBaseTable;
             out->mRefCount4 = 0;
             out->mField08 = first->mField08;
             out->mField0c = first->mField0c;
@@ -1044,7 +1079,7 @@ extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEn
             out->mField14 = first->mField14;
             out->mByte18 = first->mByte18;
             out->mField1c = first->mField1c;
-            out->vftable = (void*)g_1464450;
+            out->vftable = (void*)(char*)g_grobTable;
             out->mField20 = first->mField20;
         }
         ++first;
@@ -1063,45 +1098,13 @@ extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, H
 
 // @ 0x00bfd4e0
 cCombatant::cCombatant()
+    : vftable((void**)g_14698f0), mIgnoreCombatLineTest(0), mLineTestIgnoresFriendlies(0), mMap0c(),
+      mField2c(10.0f), mField34(0),
+      mHealth38(10.0f), mDamageState3c(0xffffffff), mField40(0.5f),       mField4c(g_defPoint[0]), mField50(g_defPoint[1]), mField54(g_defPoint[2]), mStunFlag6c(1),
+      mStunTimer70(0), mField74(g_defPoint[0]), mField78(g_defPoint[1]), mField7c(g_defPoint[2]),
+      mByte80(0), mByte81(0)
 {
-    this->vftable = (void**)0x14698f0;
-    this->mIgnoreCombatLineTest = 0;
-    this->mLineTestIgnoresFriendlies = 0;
-    CombatantListHead* head = (CombatantListHead*)((char*)this + 0x10);
-    head->mPrev = 0;
-    head->mLive = 0;
-    head->mField0c = 0;
-    head->mNext = head;
-    this->mList14 = head;
-    this->mList18 = 0;
-    this->mByte1c = 0;
-    this->mField20 = 0;
-    this->mNextTarget28 = 0;
-    this->mField2c = 10.0f;
-    this->mField30 = 0;
-    this->mHealth38 = 10.0f;
-    this->mField34 = 0;
-    this->mDamageState3c = 0xffffffff;
-    this->mField40 = 0.5f;
-    this->mField44 = 0;
-    this->mField48 = 0;
-    this->mField4c = *(float*)0x168cb6c;
-    this->mField50 = *(float*)0x168cb70;
-    this->mField54 = *(float*)0x168cb74;
-    this->mHostileBegin58 = 0;
-    this->mHostileEnd5c = 0;
-    this->mHostileCap60 = 0;
-    this->mStunFlag6c = 1;
-    this->mStunTimer70 = 0;
-    this->mField74 = *(float*)0x168cb6c;
-    this->mField78 = *(float*)0x168cb70;
-    this->mField7c = *(float*)0x168cb74;
-    this->mByte80 = 0;
-    this->mByte81 = 0;
-    this->mVec84Begin = 0;
-    this->mVec84End = 0;
-    this->mVec84Cap = 0;
-    ((RcTimer*)((char*)this + 0x98))->Ctor();
+    ((SP::cGonzagoTimer*)this->mTimer98)->SP::cGonzagoTimer::cGonzagoTimer();
     this->mSlotsBc[0] = 0;
     this->mSlotsBc[1] = 0;
     this->mSlotsBc[2] = 0;
