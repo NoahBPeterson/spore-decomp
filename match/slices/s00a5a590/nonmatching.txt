@@ -1,1 +1,0 @@
-00a5a730  299  route_list: per-element key/symbol dispatch + outlet fan-out; loops reshaped to the original `while (n-- != 0)` form, equiv PASS 351 inputs

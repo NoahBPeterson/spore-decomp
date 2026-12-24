@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00aef610 126 schedule: cHavokLocomotiveController::HandleConfirmedContact: cl15 materialises the compared 1 in bl and CSEs it across both collidable walks (retail compares byte [eax+0x18],1 per walk) and zeroes the id pointer before the branch; see the s00aef610 slice note. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-00aef8c0 41 complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): same instruction set/order except cl schedules the load of m_entityListener.m0 before the four zero stores where the original places it after them; equiv PASS 302 valid, 90.9% cov.
 00aefa40 150 regalloc: cHavokLocomotiveCollisionListener::RemoveContact: the loop is rotated and `sub eax,1`+store replaces `add dword ptr [ecx+4],-1`; i/p/count/id in different registers; see the s00aef610 slice note. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 00ae0700 277 regalloc: eastl hashtable iteration and inlined callees differ (415 vs 417 bytes); retail keeps TribeMgr `this` in esi and the returned object in edi/ebp, cl uses edi/esi and different frame slots; c2force FAIL; equiv WEAK (213/400 valid, 16.8% coverage, no mismatch).
 00ae0e30  6681  COMPLETE cCinematicManager::HandleMessage (all 42 message ids); frame 0x218 vs 0x244 (temp slots not shared like the original), /fp:fast vector-math scheduling, cl tail-merges of cString/GameTimeManager tails differ; difftest WEAK (30.7% coverage at 30000 inputs, no real difference; flags now from a "// Flags:" source line); its only mismatches (msg 0x4470a41) are a checker artifact: the fake cdecl mpExecute return is hashed with ecx, which holds msg in the original and mpData in ours
@@ -43,15 +42,12 @@
 00aebe90  928  CommDialogHost::ShowDialog: complete (all paths/calls); size 3409 vs 4337, register allocation/inlining/ordering differ; unnamed callee arg counts inferred from push/pop simulation
 00ae00d0 1034 large tick body; inlined Sim calls and float/vector codegen differ (1141 vs 1251 bytes); equiv UNSUPPORTED (unresolved ref _FUN_00ad71f0, annotation-implausible). [path-127: fixed the delta computation (x87 path for a2, float for a1), slot-release this+8, inverted else-if test, the camera placement layout (3 zero floats at +0xc) and FUN_00b3d3c0 as a no-argument getter with b76d20 as its thiscall method.]; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ae3660 156 schedule: TribeCtl::Feedback: stack-slot offsets (0x10 vs 0x14) and x87/SSE operand order differ from retail; the head `mov eax,ms; fild ms` order and the comiss operand sides differ. c2force forces the regs/slots/orders it can and still leaves 19 bytes; algorithm faithful; equiv UNSUPPORTED; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ae3d70 295 Sim::TerraformPass: property-driven terraforming pass reconstructed functionally but approximate; equiv WEAK; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ae4fd0  801  SimSingleton::RemoveInactiveEntries: complete; noun/target scan with inlined eastl wstring + PtrVec walks; original is a large inlined body (ours 827 vs orig 901 bytes), flow and register allocation differdifftest FAIL (5/5 valid of 16, 16.6% cov, ours faults on a fake-callee return the original survives); flags: /O2 /MD /Gy /EHsc /TP
 00ae93f0  0  other: restored from match/slices/s00ae8390/s00ae8390.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ae4d10 409 AddMarkerSimple:difftest WEAK (247 valid, 36.8% cov); size 119 vs 417, body substantially incomplete; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae3ed0 645 HandleSimulationUpdate:difftest FAIL (fault: invalid read at eip=30000113, bad stack/control flow under emulation); size 360 vs 688; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae4430  0  other: restored from match/slices/s00ae3ed0/s00ae3ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00ae4610 195 RemoveMarker:difftest PASS (306 valid, 90.2% cov); size 169 vs 216, temp ImageRef path/codegen differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae4930  0  other: restored from match/slices/s00ae3ed0/s00ae3ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00ae49d0 771 AddMarker:difftest FAIL (memory pool @4ff90014 differs); size 308 vs 824, body substantially incomplete; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae5740  0  other: restored from match/slices/s00ae4fd0/s00ae4fd0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00aea720  0  other: restored from match/slices/s00aea5d0/s00aea5d0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00aea8e0  0  other: restored from match/slices/s00aea5d0/s00aea5d0.cpp; flags: /O2 /MD /Gy /EHsc /TP

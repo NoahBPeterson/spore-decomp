@@ -1,4 +1,0 @@
-# 0x00671da0: c2's choices that make cl 15.00 build retail's bytes from SPUISearchBox.cpp (tools/c2force/c2force.py)
-scratch ?SetParentWindow@cSPUISearchBox@@QAEXPAX@Z t250 edx
-scratch ?SetParentWindow@cSPUISearchBox@@QAEXPAX@Z t241 eax
-scratch ?SetParentWindow@cSPUISearchBox@@QAEXPAX@Z t248 eax

@@ -1,4 +1,3 @@
 008fc670  856  TextStyle::Update: register naming (esi/edi swap) + 64-byte frame alignment + needs /fp:fast; semantics complete
-008fcab0  8  DocumentFactory::CreateResource: vcall eax/edx register choice differs; difftest WEAK (3000 valid inputs, 21.4% coverage: random mime strings never equal "text/html") after annotating operator_new, DomDoc ctor and XmlParser ctor/Parse/dtor addresses
 008fcbd0  163  StripLeadingDotComponents: whole-function register permutation (edi/esi swapped)
 008fce50  390  FileHandler::ProcessRequest: this/req register allocation swapped (ebx/edi) shifts everything

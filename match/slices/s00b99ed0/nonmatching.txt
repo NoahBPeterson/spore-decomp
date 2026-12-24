@@ -1,3 +1,2 @@
 00b99ed0 1112 flags /O2 /MD /Gy /TP /arch:SSE : complete; register assignment (city/req ebp-edi swap, lazy ebx/edi pushes), frame 0xc larger, release-helper scheduling
-00b9a630  262  COMPLETE cleanup/destructor helper (/O2 /MD /Gy /TP /arch:SSE). 116 vs 271 bytes; named fields free the two refcounted slots and the +0x34/+0x54 buffers, but the temporary eastl vector rebuild is simplified. Equiv FAIL 5/5 valid, first mismatch memory pool @40010010.
 00b9a750  307  COMPLETE species-archetype lookup (/O2 /MD /Gy /TP /arch:SSE). 284 vs 376 bytes; keeps the species-manager queries, global 0x168890c map probe, fallback vector query and ObjectTemplateDB notify. Equiv UNSUPPORTED: 0/400 valid, fake key/archetype pointers fault.

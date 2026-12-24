@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 0093be30  295  complete: MemoryStream::SetData; equiv PASS (5-param ABI restored, allocator vtable slot 2 / DefaultAllocator() call fixed)
-0093c000  165  regalloc: memory/register allocation differs at the frame boundary (retail 185 bytes, ours 183): retail keeps 'this' in edi and the new SharedPointer in esi, ours in ebp/edi. The no-copy path leaves the pointer null across the nSize==0 test (retail reloads it from [edi+4] there, so the copy/Release section must be a separate piece of code); no plain C++ if/else reproduces that join, and the forced build cannot even reach this. Writing the section as a small inline helper that reloads this->mpSharedPointer gave the right reload but moved the scratch picks. Helpers (SharedPointer::Init/InitWithAlloc, 0x0093bca0/0x0093bcf0) and the allocator logic are right.
-0093c0c0  99   complete: MemoryStream position arithmetic, branch layout differs
 0093c150  219  complete: MemoryStream resize-on-write; equiv PASS (explicit round-to-nearest reproduces retail's x87 fistp)

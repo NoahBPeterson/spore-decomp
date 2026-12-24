@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00a43190 301 SelectAudioObject: byte-diff vs retail (equivalent WEAK: 122/400 valid, 4.4% coverage)
-00a43580 225 regalloc: R49 (2026-11-17): this/sys esi/edi roles swapped; otherwise structure matches (74 lines, +2 bytes). | Earlier note: AddSymbolList: byte-diff vs retail (equivalent WEAK: 400/400 valid, 45.5% coverage)

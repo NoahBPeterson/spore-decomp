@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00936760 0 other: moved from match/slices/s00936090/s00936090.cpp
-00936e50 369 SharedLibraryRegistry::LoadPath: complete; name compare, SetPath and refcount/append sequence differ

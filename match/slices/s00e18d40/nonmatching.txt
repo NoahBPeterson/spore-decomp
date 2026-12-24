@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (all compiled with /O2 /MD /Gy /EHsc /TP)
-00e192a0  145  HandleMessage for feedback panel; large dispatch body, slots not fitted. difftest: WEAK (400 valid, 28.8% cov)
 00e19850  661  game-mode setup switch (many heap objects + cUIFlashWindowManager); switch tail duplication not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read + fake-arity)

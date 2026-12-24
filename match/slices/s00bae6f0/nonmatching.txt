@@ -1,4 +1,3 @@
 00bae6f0 599 star-record rebuild; abbreviated sequence for the large cStarRecord/vtable setup; equiv UNSUPPORTED (gate timeout on game-global path)
 00bae9b0 722 moon-body creation; three body blocks collapsed to a loop over the same helpers; equiv UNSUPPORTED (gate timeout on game-global path)
 00baf130 674 space-inventory item creation; string/name setup abbreviated; equiv UNSUPPORTED (0/137 valid inputs)
-00baf460 330 terrain-sphere copy/append; helper sequence recreated, extra register spills; equiv FAIL (stand-in faults where original returns)
