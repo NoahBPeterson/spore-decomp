@@ -305,6 +305,9 @@ struct CellGame {
     char pad5169[0x5190 - 0x5169];
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
+
+    cObjectPool& Cells() { return mCellPool; }
+    cObjectPool& Interactions() { return mInteractions; }
 };
 extern CellGame* gspCellGame;        // 0x016b3c04  SP::cCellGame*
 struct ObjHolder {
@@ -2864,21 +2867,21 @@ void  FUN_00e7db80(void);                                       // 0x00e7db80
 char  FUN_00e59c10(void* self, float dt);                       // 0x00e59c10
 void  operator_delete__(void* p);                               // 0x00e59200-style delete
 void  FUN_00e7d800(int a, int b, int c, int d, float e);        // 0x00e7d800
-void  FUN_00e7add0(int a, int b, float c);                      // 0x00e7add0
+void  FUN_00e7add0(int a, char b, float c);                      // 0x00e7add0
 void  FUN_00e59150(int a, float b);                             // 0x00e59150
-void  FUN_00e7b410(int a, int b, int c);                        // 0x00e7b410
+void  FUN_00e7b410(int a, char b, int c);                       // 0x00e7b410
 void  FUN_00e7df40(int a, int b, int c, float d);               // 0x00e7df40
 void  FUN_00e7dd90(int a, int b, int c, int d, float e);        // 0x00e7dd90
 void  FUN_00e7dbd0(int a, int b, int c, int d, float e);        // 0x00e7dbd0
 void  FUN_00e7a160(int a);                                      // 0x00e7a160
-void  FUN_00e7cbb0(int a, int b);                               // 0x00e7cbb0
-void  FUN_00e50400(int a);                                      // 0x00e50400
-void  FUN_00e50940(float a, int b);                             // 0x00e50940
+void  FUN_00e7cbb0(char a1, char a2, int* obj);                 // 0x00e7cbb0
+void  FUN_00e50400(void* obj, char a);                          // 0x00e50400
+void  FUN_00e50940(float a, char b);                            // 0x00e50940
 void  FUN_00e72ac0(void);                                       // 0x00e72ac0
 namespace SP { void  sGotoCreature_End(void); }                                       // 0x00e62440
-void  sDigestion_End(int a, float b);                           // 0x00e7a4a0 (SP::sDigestion_End)
+void  SP_sDigestion_End(int a, float b);                        // 0x00e792b0
 void  FUN_00e5ed20(int a, void* b);                             // 0x00e5ed20
-void  FUN_00e794f0(int a, int b, float c, int d);               // 0x00e794f0
+void  FUN_00e794f0(int a, int b, float c, char d);              // 0x00e794f0
 void  FUN_00e7cb90(void);                                       // 0x00e7cb90
 void  FUN_00e59ab0(int a);                                      // 0x00e59ab0
 void  FUN_00e7b9b0(int a, int b, float c);                      // 0x00e7b9b0
@@ -2889,8 +2892,7 @@ void  FUN_00e78de0(void);                                       // 0x00e78de0
 void  FUN_00e53c20(void);                                       // 0x00e53c20
 void  FUN_00e5daf0(void);                                       // 0x00e5daf0
 void  FUN_00e56950(void);                                       // 0x00e56950
-void  FUN_00e57d10(int a, int b, int c);                        // 0x00e57d10
-void  sDoEnd(void* self, float dt, int a2, int a3);             // 0x00e7e130
+void  sDoEnd(SP::cCellInteraction* self, float dt, char a2, char a3);   // 0x00e7e130
 extern "C" void  sUpdateInteraction(void* self, float dt) throw(...);                 // 0x00e7e6c0
 // ---- items of slice s00e7dd90 end
 
@@ -11324,152 +11326,132 @@ int FUN_00e7e020(void* self, void* p, int a2, int a3)
 }
 
 // @ 0x00e7e130
-void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
+void sDoEnd(SP::cCellInteraction* self, float dt, char a2, char a3)
 {
-    if (self->contactFired == 0 && self->contact != 0 && (int8_t)a3 == 0) {
+    if (self->contactFired == 0 && self->contact != 0 && a3 == 0) {
         ((void (*)(void*, float))self->contact)(self, dt);
         self->contactFired = 1;
     }
 
     switch (self->type) {
-    case SP::I_EATING:
-        FUN_00e7d800(self->idCell1, self->param1, self->param2, self->contactFired, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
+    case SP::I_DEATH_EATEN: {
+        int cell = self->idCell1;
+        int param = self->param2;
+        gspCellGame->Interactions().Free(self->id);
+        FUN_00e7b410(cell, a2, param);
         return;
-    case SP::I_DAMAGE:
-        FUN_00e7a770(self->idCell1, self->idCell2, self->param2, self->bparam1,
-                     self->param1, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
+    }
+    case SP::I_GOTO_EDITOR:
+        gspCellGame->Interactions().Free(self->id);
+        FUN_00e50940(dt, a2);
         return;
     case SP::I_BREAKING: {
-        int u = self->idCell1;
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        FUN_00e7add0(u, a2, dt);
+        int cell = self->idCell1;
+        gspCellGame->Interactions().Free(self->id);
+        FUN_00e7add0(cell, a2, dt);
         return;
     }
     case SP::I_DYING:
         FUN_00e59150(self->idCell1, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_DEATH_EATEN: {
-        int u1 = self->idCell1;
-        int u2 = self->param2;
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        FUN_00e7b410(u1, a2, u2);
-        return;
-    }
+        break;
+    case SP::I_EATING_PROB_LIQUID:
+        FUN_00e7df40(self->idCell1, self->idCell2, self->param2, dt);
+        break;
+    case SP::I_EXPEL:
+        FUN_00e7dbd0(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
+        break;
+    case SP::I_EATING_PROB_CREATURE:
+        FUN_00e7dd90(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
+        break;
+    case 0x32:
+        FUN_00e57d10(self->idCell1, self->fparam1, self->fparam2);
+        break;
+    case SP::I_EATING:
+        FUN_00e7d800(self->idCell1, self->param1, self->param2, self->contactFired, dt);
+        break;
+    case SP::I_DAMAGE:
+        FUN_00e7a770(self->idCell1, self->idCell2, self->param2, self->bparam1, self->param1, dt);
+        break;
     case SP::I_GROW:
-        ((Registry_s00e7_dd90*)(gCellGame + 0x1c))->Get(self->idCell1);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
+        gspCellGame->Cells().GetSafe(self->idCell1);
+        break;
+    case SP::I_PICKUP:
+        SP::sGotoCreature_End();
+        break;
+    case SP::I_GOTO_CREATURE:
+        FUN_00e72ac0();
+        break;
+    case 0x31:
+        FUN_00e56950();
+        break;
+    case 0x30:
+        FUN_00e5daf0();
+        break;
+    case 0x2f:
+        FUN_00e53c20();
+        break;
+    case 0x2d:
+        FUN_00e78de0();
+        break;
+    case 0x2c:
+        FUN_00e567c0();
+        break;
+    case 0x2b:
+        FUN_00e7d720(self->bparam1);
+        break;
+    case 0x2a:
+        FUN_00e7b240(self->idCell1, dt);
+        break;
+    case 0x29:
+        FUN_00e7b9b0(self->idCell1, self->idCell2, dt);
+        break;
+    case 0x28:
+        FUN_00e59ab0(self->idCell1);
+        break;
+    case SP::I_EDITOR_BUTTON_HINT:
+        FUN_00e794f0(self->idCell1, self->idCell2, dt, a2);
+        break;
+    case SP::I_PLAYER_DEATH:
+        FUN_00e50400(self->pparam1, a2);
+        break;
+    case SP::I_HATCH_EGG:
+        FUN_00e7cbb0(a2, a3, (int*)self->pparam1);
+        break;
     case SP::I_BOMB: {
         void* h = self->pparam1;
         if (h != 0) {
             int inner = I(h, 0x10);
             if (inner != 0 && inner != I(h, 0x20))
-                operator_delete__((void*)inner);
-            operator_delete__(h);
-            ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-            return;
+                operator delete[]((void*)inner);
+            operator delete[](h);
         }
         break;
     }
-    case SP::I_EATING_PROB_LIQUID:
-        FUN_00e7df40(self->idCell1, self->idCell2, self->param2, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_EATING_PROB_CREATURE:
-        FUN_00e7dd90(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_EXPEL:
-        FUN_00e7dbd0(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_HATCH_ICE:
-        FUN_00e7a160(self->idCell1);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_HATCH_EGG:
-        FUN_00e7cbb0(a2, a3);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_PLAYER_DEATH:
-        FUN_00e50400(a2);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_GOTO_EDITOR:
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        FUN_00e50940(dt, a2);
-        return;
-    case SP::I_GOTO_CREATURE:
-        FUN_00e72ac0();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_PICKUP:
-        SP::sGotoCreature_End();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
     case SP::I_CILIA_FLIP:
-        sDigestion_End(self->idCell1, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
+        SP_sDigestion_End(self->idCell1, dt);
+        break;
     case SP::I_CINEMATIC:
         FUN_00e5ed20(self->idCell1, &self->qparam1);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case SP::I_EDITOR_BUTTON_HINT:
-        FUN_00e794f0(self->idCell1, self->idCell2, dt, a2);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
+        break;
+    case SP::I_HATCH_ICE:
+        FUN_00e7a160(self->idCell1);
+        break;
     case 0x25:
         FUN_00e7cb90();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x28:
-        FUN_00e59ab0(self->idCell1);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x29:
-        FUN_00e7b9b0(self->idCell1, self->idCell2, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x2a:
-        FUN_00e7b240(self->idCell1, dt);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x2b:
-        FUN_00e7d720(self->bparam1);
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x2c:
-        FUN_00e567c0();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x2d:
-        FUN_00e78de0();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x2f:
-        FUN_00e53c20();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x30:
-        FUN_00e5daf0();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x31:
-        FUN_00e56950();
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
-    case 0x32:
-        FUN_00e57d10(I(self, 0x28), I(self, 0x40), I(self, 0x44));
-        ((Manager*)(gCellGame + 0x54))->Remove(self->id);
-        return;
+        break;
+    case SP::I_APPROACH:
+    case SP::I_DIGEST:
+    case 0x26:
+    case 0x27:
+    case 0x2e:
+        // Nothing to end. Retail's switch table still tells these apart from the types it does not handle.
+        if (self == 0)
+            break;
+        break;
     default:
         break;
     }
-    ((Manager*)(gCellGame + 0x54))->Remove(self->id);
+    gspCellGame->Interactions().Free(self->id);
 }
 
 // @ 0x00e7e6c0
@@ -11477,7 +11459,7 @@ extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
 {
     F(self, 0x1c) = F(self, 0x1c) - dt;
     if (FUN_00e59c10(self, dt) == 0) {
-        sDoEnd(self, dt, 0, 0);
+        sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
         return;
     }
     bool ended = false;
@@ -11503,7 +11485,7 @@ extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
             F(self, 0x1c) = 0.0f;
         }
     }
-    sDoEnd(self, dt, 0, 0);
+    sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
 }
 
 // @ 0x00e7e7a0
@@ -11714,13 +11696,6 @@ bool FUN_00e7f960() {
 }
 
 // @ 0x00e7fc00
-struct Manager_e7fc00 {
-    void* GetObj(int id);                // 0x00b721d0
-    void* Next(int* cursor);             // 0x00b72230
-    int   GetPriority();                 // 0x00e31100
-    void  Destroy();                     // 0x00b720e0
-    void  Reset();                       // 0x00b72110
-};
 void FUN_00e7fc00(void)
 {
     FUN_00e53580();
@@ -11728,17 +11703,17 @@ void FUN_00e7fc00(void)
     g_1550adc = g_16b3bf0;
     g_1550af0 = g_16b3bec;
     g_1550a84 = g_16b3bf8;
-    g_1550aec = g_16b3be8;
-    g_1550ae0 = g_16b3be4;
     g_166c004 = g_16b3bfc;
     g_1550ad8 = g_16b3bf4;
+    g_1550aec = g_16b3be8;
+    g_1550ae0 = g_16b3be4;
     g_1550ae4 = g_16b3be0;
 
-    int h = ((Manager_e7fc00*)(gCellGame + 0x54))->GetPriority();
-    for (void* o = ((Manager_e7fc00*)(gCellGame + 0x54))->Next(&h); o != 0; o = ((Manager_e7fc00*)(gCellGame + 0x54))->Next(&h))
-        sDoEnd(o, 0.0f, 0, 1);
+    int cursor = gspCellGame->Interactions().Begin();
+    while (SP::cCellInteraction* interaction = (SP::cCellInteraction*)gspCellGame->Interactions().Next(&cursor))
+        sDoEnd(interaction, 0.0f, 0, 1);
 
-    ((Manager_e7fc00*)(gCellGame + 0x54))->Reset();
+    gspCellGame->Interactions().Reset();
 
     void** em = (void**)SP::EffectsManager();
     ((Vfn2i)VTBL(em)[0x98 / 4])(em, 7, 0);
