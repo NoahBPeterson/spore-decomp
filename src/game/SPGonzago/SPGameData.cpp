@@ -131,7 +131,7 @@ class cGameData_s00b1_81d0 { public:
   void DtorBody();                       // 0x00b184c0
   unsigned GetDefinition();              // 0x00b18530
   void SetOwner(IRef* o);                // 0x00b18550
-  void Write(IStreamB* s);               // 0x00b18590
+  bool Write(IStreamB* s);               // 0x00b18590
   cGameData_s00b1_81d0();                           // 0x00b18660
   cGameData_s00b1_81d0* ScalarDeletingDtor(u8 f);   // 0x00b186b0
 };
@@ -563,7 +563,7 @@ void cGameData_s00b1_81d0::SetOwner(IRef* o)
 }
 
 // @ 0x00b18590
-void cGameData_s00b1_81d0::Write(IStreamB* s)
+bool cGameData_s00b1_81d0::Write(IStreamB* s)
 {
   unsigned magic;
   IStreamW* __restrict ww = s->GetWriter();
@@ -571,7 +571,7 @@ void cGameData_s00b1_81d0::Write(IStreamB* s)
   void* w = ww->Get18();
   SP::WriteUint32(w, &magic, 1, 0);
   SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)SP::gVarTable, 0x1a80d26);
-  ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
+  return ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x00b18600

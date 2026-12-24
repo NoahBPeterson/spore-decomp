@@ -510,7 +510,6 @@ virtual void vac();
     bool FUN_00c8f730(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
     bool Write(SP::cIObjectDatabaseOStream* pStream);
-    bool WriteGameData(SP::cIObjectDatabaseOStream* pStream);   // 0x00b18590
     bool WriteCommunity(SP::cIObjectDatabaseOStream* pStream);  // 0x00c005b0
     bool FUN_00c8fa60();
     void FUN_00c8fb50();
@@ -5432,12 +5431,18 @@ void cTribe::ResetDefaultToolPlacement(int32_t nType)
 
 inline bool WriteUint32(EA::IO::IStream* pStream, uint32_t nValue) { return EA::IO::WriteUint32(pStream, &nValue, 1, 0); }
 
+struct IStreamB;
+namespace SP {
+class cGameData_s00b1_81d0 { public:    // defined in SPGonzago/SPGameData.cpp
+    bool Write(IStreamB* s);            // 0x00b18590
+};
+}
 // @ 0x00c8f820
 bool cTribe::Write(SP::cIObjectDatabaseOStream* pStream)
 {
     WriteUint32(((cOutStream*)pStream)->GetHolder()->GetStream(), 0x4f396a66);
 
-    const bool bWritten = WriteGameData(pStream) && mNode.Write(pStream) && mBundles.WriteBundles(pStream) &&
+    const bool bWritten = ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)pStream) && mNode.Write(pStream) && mBundles.WriteBundles(pStream) &&
                           WriteCommunity(pStream) && mIdentity.WriteNames(pStream);
 
     for (int32_t i = 0; i < 14; ++i) {
