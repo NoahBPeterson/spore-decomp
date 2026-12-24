@@ -2050,13 +2050,13 @@ void MapC0b::LoadEntries(ContC* out, IRd12* s)
         ReadKey(&entry.mKey, s);
         ReadKey(&entry.mOther, s);
         int instanceId;
-        ReadInt32(s, &instanceId, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, &instanceId, 1, 0);
         int tableId;
-        ReadInt32(s, &tableId, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, &tableId, 1, 0);
         entry.mText.Load(tableId, instanceId, 0);
         entry.mTableId = tableId;
         entry.mInstanceId = instanceId;
-        ReadInt32(s, &entry.mValue, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, &entry.mValue, 1, 0);
         out->AddEntry10e0(&entry);
     }
 }
