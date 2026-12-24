@@ -20,3 +20,4 @@
 ../src/game/SPEngine/SPAppMode.cpp  ?ApplyAppMode@cApp@SP@@QAEXH@Z  007d85b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?SetAppModeByName@cApp@SP@@QAE_NPBD@Z  007d8360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ??0cAppModeInfoC@@QAE@ABU0@@Z  007d8740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?Execute@cAppModeCheat@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  007d8ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -4062,13 +4062,34 @@ struct OwnerObj {
     char pad04[0x508 - 4];
     OwnerSub mSub508;                                // +0x508
 };
-struct OwnerVec {
+struct OwnerVec {                                    // eastl::vector<EA::AutoRefCount<OwnerObj>>
     OwnerObj** mpBegin;                              // +0x00
     OwnerObj** mpEnd;                                // +0x04
     OwnerObj** mpCap;                                // +0x08
 
+    bool empty() const { return mpBegin == mpEnd; }
+    OwnerObj*& front() { return *mpBegin; }
     void erase(OwnerObj** pFirst, OwnerObj** pLast); // 0x00e25bd0 ret 8
     void DoInsertValue(OwnerObj** pPos, OwnerObj* const* pValue);   // 0x00aea5d0 ret 8
+    // push_back with its counted temporary, inlined by retail
+    __forceinline void push_back(OwnerObj* obj) {
+        OwnerObj* temp = obj;
+        obj->AddRef();
+        OwnerObj* held;
+        if (mpEnd < mpCap) {
+            OwnerObj** slot = mpEnd++;
+            if (slot) {
+                *slot = obj;
+                obj->AddRef();
+            }
+            held = obj;
+        } else {
+            DoInsertValue(mpEnd, &temp);
+            held = temp;
+        }
+        if (held)
+            held->Release();
+    }
 };
 struct OwnerLink {
     virtual void AddRef();                           // +0x00
@@ -5361,9 +5382,8 @@ public:
     char       pad3[0x618 - 0x5f4];
     char*      arr618;                          // +0x618
     char       pad4[0x62c - 0x61c];
-    Veh**      vehBegin;                        // +0x62c
-    Veh**      vehEnd;                          // +0x630
-    char       pad5[0x64c - 0x634];
+    eastl::vector<Veh*> mVehicles;              // +0x62c
+    char       pad5[0x64c - 0x62c - sizeof(eastl::vector<Veh*>)];
     int        f64c;                            // +0x64c
     char       pad6[0x750 - 0x650];
     float      f750;                            // +0x750
@@ -11916,45 +11936,29 @@ void SimData::RemoveOwner()
 bool SimData::AddOwner(OwnerObj* p)
 {
     bool result = false;
+    bool found = false;
     if (p) {
         OwnerObj* q = p->Cast(0x137e8e0);
         if (q) {
-            bool found = false;
-            OwnerObj** it = mOwners1f4.mpBegin;
-            OwnerObj** end = mOwners1f4.mpEnd;
-            while (it != end) {
+            for (OwnerObj** it = mOwners1f4.mpBegin; it != mOwners1f4.mpEnd; ++it) {
                 if (found)
-                    return result;
+                    break;
                 found = (*it == q);
-                ++it;
             }
             if (!found) {
-                q->AddRef();
-                if (mOwners1f4.mpEnd < mOwners1f4.mpCap) {
-                    OwnerObj** slot = mOwners1f4.mpEnd;
-                    mOwners1f4.mpEnd = slot + 1;
-                    if (slot) {
-                        *slot = q;
-                        q->AddRef();
-                    }
-                } else {
-                    mOwners1f4.DoInsertValue(mOwners1f4.mpEnd, &q);   // 0x00aea5d0
-                }
-                if (q)
-                    q->Release();
+                mOwners1f4.push_back(q);
                 result = true;
             }
         }
     }
     if (m1d8 != 0) {
-        if (mOwners1f4.mpBegin == mOwners1f4.mpEnd) {
+        if (mOwners1f4.empty()) {
             m1d8 = 1;
             m1dc = -1;
             return result;
         }
         m1d8 = 2;
-        OwnerObj* e = *mOwners1f4.mpBegin;
-        m1dc = e->mSub508.GetID();
+        m1dc = mOwners1f4.front()->mSub508.GetID();
     }
     return result;
 }
@@ -16482,7 +16486,7 @@ void Sim_s00be_a930::sub_beabb0()
 // @ 0x00beb1c0
 void Sim_s00be_a930::sub_beb1c0(int idx, int p)
 {
-    Veh*    veh = this->vehBegin[idx];
+    Veh*    veh = this->mVehicles[idx];
     int     u   = veh->f1dc;
     Slot80* sl  = (Slot80*)(this->arr618 + idx * 0x80);
 
@@ -16581,14 +16585,14 @@ void Sim_s00be_a930::sub_beb1c0(int idx, int p)
 // @ 0x00beb5c0
 void Sim_s00be_a930::sub_beb5c0()
 {
-    int n = (int)((char*)this->vehEnd - (char*)this->vehBegin) >> 2;
     int count = 0;
+    int n = (int)this->mVehicles.size();
     bool any = false;
     for (unsigned j = 0; j < (unsigned)n; ++j)
-        count += (this->vehBegin[j]->f1d8 == 2);
+        count += (this->mVehicles[j]->f1d8 == 2);
     for (unsigned j = 0; j < (unsigned)n; ++j) {
-        this->vehBegin[j]->f214 = (int)(this->vehBegin[j]->f214 * 0.8f);
-        if (this->vehBegin[j]->f1d8 == 2) {
+        this->mVehicles[j]->f214 = (int)(this->mVehicles[j]->f214 * 0.8f);
+        if (this->mVehicles[j]->f1d8 == 2) {
             this->sub_beb1c0(j, count);
             any = true;
         } else {

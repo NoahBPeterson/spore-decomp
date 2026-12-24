@@ -18,6 +18,7 @@
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }  // 0x0067dd40
 namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
@@ -961,22 +962,6 @@ bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
     return false;
 }
 
-// @ 0x006f4580
-float cFilterChain::GetTimeOfDayNormalized() {
-    CamVec pos;
-    float light[3];
-    Camera_FetchPositions(&pos, light);
-
-    float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + kVectorEpsilon);
-    float inv = 1.0f / len;
-
-    float nx = pos.x * inv;
-    float ny = pos.y * inv;
-    float nz = pos.z * inv;
-
-    return 1.0f - ((nx * light[0] + nz * light[2] + ny * light[1]) + 1.0f) * kHalf;
-}
-
 // @ 0x006f46f0
 float cFilterChain::GetCameraMotion() {
     CamVec pos;
@@ -1056,6 +1041,26 @@ float cFilterChain::GetCameraHeight() {
     ((CameraApp*)SP::App())->GetViewerSource()->GetViewer()->GetTransform((cSPTransform*)&transform);
     const CameraTransform::Vec& p = transform.mTranslation;
     return sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
+}
+
+struct CameraLighting {  // what SP::LightingManager() returns; only the sun direction query is used
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void GetSunDir(cSPVector3& dir);           // +0x24
+};
+
+// @ 0x006f4580
+float cFilterChain::GetTimeOfDayNormalized() {
+    CameraTransform transform;
+    ((CameraApp*)SP::App())->GetViewerSource()->GetViewer()->GetTransform((cSPTransform*)&transform);
+    cSPVector3 sunDir;
+    ((CameraLighting*)SP::LightingManager())->GetSunDir(sunDir);
+
+    const CameraTransform::Vec& p = transform.mTranslation;
+    float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z + kVectorEpsilon);
+    cSPVector3 dir(p.x * inv, p.y * inv, p.z * inv);
+
+    return 1.0f - ((sunDir.x * dir.x + dir.z * sunDir.z + dir.y * sunDir.y) + 1.0f) * kHalf;
 }
 
 // @ 0x006f4ff0

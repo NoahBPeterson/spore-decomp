@@ -6134,20 +6134,29 @@ struct CityEntry_s00b99070 {
     u8  mByte31;               // +0x31
     char pad32[0x44 - 0x32];
     u32 mField44;              // +0x44
+    char pad48[0x64 - 0x48];
+    u32 GetID() const { return mID; }
+    u32 GetType() const { return mField28; }
 };
 struct SimSingleton_s00b99070 {
     SimSingleton_s00b99070();            // 0x00ae5c30
     void Restart(bool b);                // 0x00ae3230
     char  pad00[0x14];
-    char* mpEntries;                     // +0x14
+    CityEntry_s00b99070* mpEntries;      // +0x14
     char  pad18[0xac - 0x18];
     int   mCountAC;                      // +0xac
     char  padB0[0xc8 - 0xb0];
 };
 struct SpawnedObj_s00b99070 { char pad00[0x234]; u32 mField234; };
-extern SimSingleton_s00b99070* gSimSingleton_s00b99070;          // 0x0167a60c
+extern SimSingleton_s00b99070* gSimSingleton_167a60c;          // 0x0167a60c
 struct IntrusiveSetOps_s00b99070 { void FUN_00ae38f0(void* pObj); };  // 0x00ae38f0
-void* FUN_00b94150(const Vec3* pPos, u32 a, u8 b, int c);         // 0x00b94150
+struct ByteArg_s00b99070 { u8 mValue; };
+void* FUN_00b94150(const Vec3* pPos, u32 a, ByteArg_s00b99070 b, int c);  // 0x00b94150
+inline SimSingleton_s00b99070* GetSimSingleton_s00b99070() {
+    if (!gSimSingleton_167a60c)
+        gSimSingleton_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00b99070();
+    return gSimSingleton_167a60c;
+}
 
 // ---- stand-ins for CreateCity (b998a0) ----
 struct String16_s00b99070 {
@@ -6548,23 +6557,17 @@ void FUN_00b99670()
 void FUN_00b99760()
 {
     for (int pass = 0; pass < 2; ++pass) {
-        if (!gSimSingleton_s00b99070)
-            gSimSingleton_s00b99070 = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00b99070();
-        int count = gSimSingleton_s00b99070->mCountAC;
-        int offset = 0;
-        while (count > 0) {
-            if (!gSimSingleton_s00b99070)
-                gSimSingleton_s00b99070 = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00b99070();
-            CityEntry_s00b99070* pEntry = (CityEntry_s00b99070*)(gSimSingleton_s00b99070->mpEntries + offset);
+        int count = GetSimSingleton_s00b99070()->mCountAC;
+        for (int i = 0; i < count; ++i) {
+            CityEntry_s00b99070* pEntry = &GetSimSingleton_s00b99070()->mpEntries[i];
             if (pEntry->mbFlag24 == 0 && pEntry->mbFlag25 == (pass == 1)) {
-                NounData* pCity = (NounData*)FindPlaceholder(pEntry->mID);
+                NounData* pCity = (NounData*)FindPlaceholder(pEntry->GetID());
                 Vec3 pos = *pCity->mSub34.GetPosition();
-                void* pObj = FUN_00b94150(&pos, pEntry->mField28, pEntry->mByte31, 1);
+                ByteArg_s00b99070 flag = { pEntry->mByte31 };
+                void* pObj = FUN_00b94150(&pos, pEntry->GetType(), flag, 1);
                 ((IntrusiveSetOps_s00b99070*)pEntry)->FUN_00ae38f0(pObj);
                 pEntry->mField44 = ((SpawnedObj_s00b99070*)pObj)->mField234;
             }
-            offset += 0x64;
-            --count;
         }
     }
 }
@@ -6662,9 +6665,9 @@ cCity_s00b99070* CreateCity(CityDesc_s00b99070* d)
         if (GetCivModeStrategy_s00b99070() && GetCivModeStrategy_s00b99070()->GetHandler())
             GetCivModeStrategy_s00b99070()->GetHandler()->RefreshCityObject(pCity);
         pCity->mpFlags->mbFlag = 1;
-        if (!gSimSingleton_s00b99070)
-            gSimSingleton_s00b99070 = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00b99070();
-        gSimSingleton_s00b99070->Restart(true);
+        if (!gSimSingleton_167a60c)
+            gSimSingleton_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00b99070();
+        gSimSingleton_167a60c->Restart(true);
         if (pRef)
             pRef->Release();
     }

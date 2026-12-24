@@ -517,12 +517,12 @@ struct Bounds6_s007b_55f0 {
 struct MeshGeom {
     int count;                      // +0x10
     const Vector3_s007b_55f0* verts;           // +0x14
+    char pad8[2];
+    unsigned short stride;          // +0x1a
 };
 struct MeshEntry {                  // 0x20 bytes
     char pad0[0x10];
     MeshGeom geom;
-    char pad18[2];
-    unsigned short stride;          // +0x1a
     char pad1c[4];
 };
 struct MeshObj {
@@ -4903,26 +4903,34 @@ void __stdcall PostRenderJob(IRefObj* owner, int arg14, int arg18, int tagv, int
     }
 }
 
+// Scale(), assigning y first: the order MeshBoundingSphere's stores were compiled from.
+static inline Vector3_s007b_55f0 ScaledYFirst(const Vector3_s007b_55f0& v, float s)
+{
+    Vector3_s007b_55f0 r;
+    r.y = v.y * s;
+    r.x = v.x * s;
+    r.z = v.z * s;
+    return r;
+}
+
 // @ 0x007b5c80
 void __stdcall MeshBoundingSphere(MeshVec* v, Vector3_s007b_55f0* outCenter, float* outRadius)
 {
     Bounds6_s007b_55f0 b;
     int n = v->end - v->begin;
     for (int i = 0; i < n; i++) {
-        int idx = FindEntry(v->begin[i], 1, -1, 3, 0xe);
+        MeshObj* o = v->begin[i];
+        int idx = FindEntry(o, 1, -1, 3, 0xe);
         if (idx >= 0) {
-            MeshEntry* base = v->begin[i]->entries;
-            const MeshGeom& g = base[idx].geom;
-            b.Expand(g.verts, g.count, base[idx].stride);
+            const MeshGeom& g = v->begin[i]->entries[idx].geom;
+            b.Expand(g.verts, g.count, g.stride);
         }
     }
     if (b.mn.x > b.mx.x)
         return;
-    float dx = b.mx.x - b.mn.x;
-    float dy = b.mx.y - b.mn.y;
-    float dz = b.mx.z - b.mn.z;
-    *outCenter = Vector3_s007b_55f0((b.mx.x + b.mn.x) * 0.5f, (b.mx.y + b.mn.y) * 0.5f, (b.mx.z + b.mn.z) * 0.5f);
-    *outRadius = sqrtf(dx * dx + dy * dy + dz * dz) * 0.5f + 1.0f;
+    Vector3_s007b_55f0 d = Sub(b.mx, b.mn);
+    *outCenter = ScaledYFirst(Add(b.mn, b.mx), 0.5f);
+    *outRadius = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) * 0.5f + 1.0f;
 }
 
 // @ 0x007b5e20

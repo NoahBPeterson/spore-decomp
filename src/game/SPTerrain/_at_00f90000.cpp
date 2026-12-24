@@ -15,6 +15,8 @@
 #include "cSPTransform.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cDirectPropertyList.h"
+#include "cSPColorRGBA.h"
 extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0
 extern float const g_f1470f1c;   // 0x01470f1c   2.0f
@@ -31,7 +33,7 @@ extern "C" char kMapDescriptionVtable[];
 extern "C" char vtbl_GmeIComponent[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void DrawTerrainGrid(int);
-void DrawTerrainOverlay(int);
+void DrawTerrainOverlay(int, int, int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct HeightMap {
@@ -782,48 +784,100 @@ Vec4_s00f9_5ac0 UnpackColor_s00f95ac0(unsigned c)
     return color * (1.0f / 255.0f);
 }
 
-// @ 0x00f95b70
-void DrawTerrainOverlay(int a)
+// The two Direct3D 9 device methods the overlay needs, through the device's C-style vtable.
+struct IDirect3DDevice9
 {
-    float* esi = g_016f6e7c;
-    if (!esi)
-        return;
-    float quad[4];
-    if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))(*(void***)sAppProperties)[0x28/4])(sAppProperties, 0xb8eccb3e);
-        quad[0] = ((float*)obj)[0];
-        quad[1] = ((float*)obj)[1];
-        quad[2] = ((float*)obj)[2];
-        quad[3] = ((float*)obj)[3];
-    } else {
-        quad[0] = 1.0f;
-        quad[1] = 1.0f;
-        quad[2] = 1.0f;
-        quad[3] = 1.0f;
-        {
-            int* p = (int*)ActiveTerrainSphere();
-            if (p) {
-                ((void(__thiscall*)(void*))((void**)*p)[4])(p);
-                int* q = (int*)ActiveTerrainSphere();
-                void* r = ((void*(__thiscall*)(void*))((void**)*q)[4])(q);
-                quad[0] = *(float*)((char*)r + 0x59c);
-                quad[1] = *(float*)((char*)r + 0x5a0);
-                quad[2] = *(float*)((char*)r + 0x5a4);
-            }
-        }
-    }
-    float s = g_f1470f1c;
-    quad[2] *= s;
-    quad[1] *= s;
-    quad[0] *= s;
-    quad[3] = *esi;
+    struct Vtbl
+    {
+        uint8_t pad000[0x178];
+        long (__stdcall* SetVertexShaderConstantF)(IDirect3DDevice9* dev, unsigned reg, const float* data, unsigned count);
+        uint8_t pad17c[0x1b4 - 0x17c];
+        long (__stdcall* SetPixelShaderConstantF)(IDirect3DDevice9* dev, unsigned reg, const float* data, unsigned count);
+    };
+    Vtbl* lpVtbl;
+};
 
-    int eax2 = (int)(*(int**)&g_d3dDevice);
-    void** vt = (void**)*(int*)eax2;
-    if (a == 0) {
-        ((void(__thiscall*)(void*, void*, void*, void*, int))vt[0x1b4/4])((void*)eax2, (void*)eax2, quad, (void*)a, 1);
+void* FUN_006bb5f0();   // 0x006bb5f0: the default property value
+
+// Inline of EA::Variant::GetVector4 (0x006a0fa0): the value of a Vector4 property, else the shared default.
+static inline const cSPColorRGBA* VariantVector4(const EA::Variant& v)
+{
+    uint16_t type = v.mTypeId;
+    if (type == 0x33 || type == 0x10) {
+        const void* data;
+        if (v.mFlags & 0x30)
+            data = v.mPointer.mpData;
+        else
+            data = type != 0 ? &v : 0;
+        return (const cSPColorRGBA*)data;
+    }
+    return (const cSPColorRGBA*)FUN_006bb5f0();
+}
+
+// The two views of the active terrain sphere the overlay reads its sun colour through.
+struct TerrainLighting
+{
+    uint8_t pad000[0x2a8];
+    cSPVector3 sunColor;
+};
+struct TerrainPlanet
+{
+    uint8_t pad000[0x2f4];
+    TerrainLighting lighting;
+};
+struct TerrainSphereView
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual TerrainPlanet* GetPlanet();   // +0x10
+};
+
+// Hands one float4 shader constant to the pixel or the vertex stage.
+static inline void SetShaderConstant(int reg, const float* data, int vertexShader)
+{
+    if (vertexShader)
+        g_d3dDevice->lpVtbl->SetVertexShaderConstantF(g_d3dDevice, reg, data, 1);
+    else
+        g_d3dDevice->lpVtbl->SetPixelShaderConstantF(g_d3dDevice, reg, data, 1);
+}
+
+// @ 0x00f95b70
+void DrawTerrainOverlay(int reg, int unused, int vertexShader)
+{
+    float* overlay = g_016f6e7c;
+    if (!overlay)
+        return;
+    cSPColorRGBA color;
+    cSPColorRGBA propColor;
+    if (*(char*)&g_16c9dd4) {
+        const cSPColorRGBA* p = VariantVector4(SP::sAppProperties->GetProperty(0xb8eccb3e));
+        cSPColorRGBA value(*p);   // copied out whole before it is stored
+        propColor.x = value.x;
+        propColor.y = value.y;
+        propColor.z = value.z;
+        propColor.w = value.w;
+        SetShaderConstant(reg, &propColor.x, vertexShader);
     } else {
-        ((void(__thiscall*)(void*, void*, void*, int, void*))vt[0x178/4])((void*)eax2, quad, (void*)a, 1, (void*)a);
+        color.x = 1.0f;
+        color.y = 1.0f;
+        color.z = 1.0f;
+        color.w = 1.0f;
+        TerrainSphereView* sphere = (TerrainSphereView*)SP::ActiveTerrainSphere();
+        if (sphere) {
+            sphere->GetPlanet();
+            const TerrainLighting& lighting = ((TerrainSphereView*)SP::ActiveTerrainSphere())->GetPlanet()->lighting;
+            color.x = lighting.sunColor.x;
+            color.y = lighting.sunColor.y;
+            color.z = lighting.sunColor.z;
+        }
+        color.z *= 2.0f;
+        float w = *overlay;
+        color.x *= 2.0f;
+        color.y *= 2.0f;
+        color.w = w;
+        SetShaderConstant(reg, &color.x, vertexShader);
     }
 }
 

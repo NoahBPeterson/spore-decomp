@@ -110,3 +110,5 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e9f0@@YIIPAUTribe@@@Z  00c8e9f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?SetPlacementArea@cToolPlacement@@QAEXPAUcPlacementArea@@@Z  00c91800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??__EgTribeArchetypes@@YAXXZ  01355f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RandomRegionPoint@cTribe_s00c9_7220@@QAE?AUcSPVector3@@IH@Z  00c979e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RandomRegionPointAt@cTribe_s00c9_7220@@QAE?AUcSPVector3@@IH@Z  00c97b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
