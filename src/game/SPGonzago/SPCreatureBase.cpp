@@ -9366,13 +9366,33 @@ static inline void SetVector(cSPVector3& out, const RwVector3& v)
     out.y = v.y;
     out.z = v.z;
 }
-static __forceinline RwVector3 Scaled(cSPVector3 v, float s)
+static inline RwVector3 Offset(const RwVector3& from, const RwVector3& to)
 {
-    RwVector3 scaled;
-    scaled.x = v.x * s;
-    scaled.y = v.y * s;
-    scaled.z = v.z * s;
-    return scaled;
+    RwVector3 offset;
+    offset.x = to.x - from.x;
+    offset.y = to.y - from.y;
+    offset.z = to.z - from.z;
+    return offset;
+}
+static inline float Length(const RwVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline RwVector3 UnitVector(const RwVector3& v)
+{
+    return v * (1.0f / Length(v));
+}
+static __forceinline RwVector3 WithLength(const RwVector3& v, float length)
+{
+    return UnitVector(v) * length;
+}
+static inline RwVector3 operator-(const RwVector3& v)
+{
+    RwVector3 negated;
+    negated.x = -v.x;
+    negated.y = -v.y;
+    negated.z = -v.z;
+    return negated;
 }
 
 // @ 0x00c0eae0
@@ -9380,27 +9400,28 @@ static __forceinline RwVector3 Scaled(cSPVector3 v, float s)
 void Simulator_cCreatureBase::UpdateLookAt(const LookAtTarget& target)
 {
     const cSPVector3 position = SpatialOf((const SP::cSPCreatureBase*)this)->GetPosition();
-    RwVector3 direction = target.mPosition - position;
-    const float distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    RwVector3 direction = Offset(position, target.mPosition);
+    const float distance = Length(direction);
     if (distance > gLookAtMinDistance) {
-        direction = ToSPVector3(Scaled(direction, 1.0f / distance));
+        direction = ToSPVector3(WithLength(direction, 1.0f));
     } else {
         // too close: look along the body's rest axis
-        const float x = -gLookAtRestAxis.x;
-        const float y = -gLookAtRestAxis.y;
-        const float z = -gLookAtRestAxis.z;
-        cSPVector3 facing(x, y, z);
+        const cSPVector3 axis = gLookAtRestAxis;
+        cSPVector3 facing(-axis);
         SetVector(facing, RotateVector(facing, mpAnimatedCreature->mOrientation));
         if (!IsVectorValid(facing))
-            SetVector(facing, cSPVector3(x, y, z));
+            SetVector(facing, -axis);
         direction = facing;
     }
 
-    const float blend = gLookAtBlend;
-    AnimatedCreature* anim = mpAnimatedCreature;
-    const cSPVector3 lookAt = anim->mLookAt * blend + (direction * gLookAtDistance + position) * (1.0f - blend);
-    if (anim != 0)
-        ((cAnimatingCreature_s00a0_27a0*)mpAnimatedCreature)->SetMode((const int*)&lookAt, true);
+    const float oldWeight = gLookAtBlend;
+    const float newWeight = 1.0f - gLookAtBlend;
+    const cSPVector3 lookAt =
+        mpAnimatedCreature->mLookAt * oldWeight + (position + direction * gLookAtDistance) * newWeight;
+    if (mpAnimatedCreature != 0) {
+        AnimatedCreature* const& anim = mpAnimatedCreature;
+        ((cAnimatingCreature_s00a0_27a0*)anim)->SetMode((const int*)&lookAt, true);
+    }
 }
 
 // @ 0x00c0ed60
