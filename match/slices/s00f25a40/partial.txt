@@ -1,3 +1,2 @@
 # va        diff-bytes  reason
 00f25f80  n/a      incomplete: jumptable serialization function not reconstructed
-00f27430  n/a      incomplete: big cVarListSerializer property loop not reconstructed
