@@ -16,7 +16,8 @@ extern "C" char g_1452970[];
 #include "SP/cIReleaseCallback.h"
 #include "SP/cResourceBase.h"
 #include "EA/ResourceMan/Key.h"
-#include "EA/ResourceMan/KeyFilter.h"
+#include "EA/Audio/AudioSampleDataKeyFilter.h"
+#include "EA/Audio/SubmixKeyFilter.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Audio/Playlist.h"
 #include "EA/Audio/ResponseCurve.h"
@@ -1456,8 +1457,6 @@ struct AudioSystem {
     bool  FUN_00a2d880(uint key, void* out);
     // 00a2d990
     int FUN_00a2d990(void* arg);
-    // 00a2da30
-    void FUN_00a2da30();
     // 00a2dc40
     void SetupPropertyAggregationRules();
     // 00a2de20
@@ -2796,7 +2795,6 @@ public:
     void MuteAll(bool mute, bool immediate);        // 0x00a233b0
     void PreloadConfigurations();                   // 0x00a30940
     void FUN_a2ef60();                              // 0x00a2ef60
-    void FUN_a2da30();                              // 0x00a2da30
     bool InitAT();
     bool ShutdownAT();                              // 0x00a31800
     void InsertMapped(HashIter_s00a3_1170* out, const PolyPair* value, uint8_t flag);  // 0x00a2f510
@@ -5262,15 +5260,10 @@ bool Sys::HasLocation()
 }
 
 // @ 0x00a21130
-int __stdcall isVoiceShareMsg_00a21130(void* msg)
+bool EA::Audio::AudioSampleDataKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
 {
-    unsigned* m = (unsigned*)msg;
-    if (m[2] == 0x21407ee) {
-        unsigned v = m[1];
-        if (v == 0x1a527db || v == 0x1eef63a || v == 0x42c9cbb || v == 0x3055f61)
-            return 1;
-    }
-    return 0;
+    return key.mGroup == 0x21407ee
+        && (key.mType == 0x1a527db || key.mType == 0x1eef63a || key.mType == 0x42c9cbb || key.mType == 0x3055f61);
 }
 
 // @ 0x00a21170
@@ -5293,9 +5286,9 @@ void AudioSystem_00a21170::RegisterBuiltInModules()
 }
 
 // @ 0x00a21200
-bool __stdcall isMsg00a21200(void* msg)
+bool EA::Audio::SubmixKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
 {
-    return *(unsigned*)((char*)msg + 4) == 0x2c9eff2;
+    return key.mType == 0x2c9eff2;
 }
 
 // @ 0x00a21220
@@ -12037,12 +12030,85 @@ void* SetHolderView_a2d9d0::DeletingDtor(uchar flags)
     return this;
 }
 
+// The resource manager calls the audio system makes to enumerate resource keys and load the resources behind them.
+namespace AudioResources {
+struct KeyVector {                                   // eastl::vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    unsigned int mAllocator[2];
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ~KeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct DatabaseVector {                              // eastl::vector<Database*, sp_vector_allocator>
+    EA::ResourceMan::Database** mpBegin;
+    EA::ResourceMan::Database** mpEnd;
+    EA::ResourceMan::Database** mpCapacity;
+    unsigned int mAllocator[2];
+    DatabaseVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~DatabaseVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct ResourceObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IManager {                                    // EA::ResourceMan::Manager, the slots used here
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, ResourceObject** resource, void* user, void* database,
+                             void* factory, const EA::ResourceMan::Key* actualKey);                     // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual unsigned int GetKeyList(KeyVector* keys, EA::ResourceMan::KeyFilter* filter,
+                                    DatabaseVector* databases);                                        // +0x38
+};
+struct DatabaseMap {                                 // hash_map<Key, AutoRefCount<Database>>, EA::Audio::System +0x80424
+    struct value_type {
+        EA::ResourceMan::Key first;
+        EA::AutoRefCount<EA::ResourceMan::Database> second;
+        value_type(const EA::ResourceMan::Key& key, const EA::AutoRefCount<EA::ResourceMan::Database>& database)
+            : first(key), second(database) {}
+    };
+    struct node_type;
+    struct iterator { node_type* mpNode; node_type** mpBucket; };
+    struct insert_return_type { iterator first; bool second; };
+    struct unique_tag {};
+    int mFunctors;
+    node_type** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    insert_return_type DoInsertValue(const value_type& value, unique_tag);                              // 0x00a26a20
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, unique_tag()); }
+    void clear()
+    {
+        ((SubTable*)this)->DoFreeNodes((SubNode_s00a2_6e10**)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+}
+
 // @ 0x00a2da30
-void AudioSystem::FUN_00a2da30()
+void EA::Audio::System::BuildKeyToDatabaseMap()
 {
-    // Body skipped: 525-byte EASTL hashtable iteration with EH cleanup.
-    // Kept as a compiling approximation (see partial.txt).
-    return;
+    using namespace AudioResources;
+    Stopwatch_s00a2_e650 stopwatch(4, false);
+    stopwatch.RestartInline();
+    IManager* const manager = (IManager*)EA::ResourceMan::GetManager();
+    if (!manager)
+        return;
+
+    EA::Audio::AudioSampleDataKeyFilter filter;
+    KeyVector keys;
+    DatabaseVector databases;
+    manager->GetKeyList(&keys, &filter, &databases);
+    DatabaseMap& map = *(DatabaseMap*)((char*)this + 0x80424);
+    map.clear();
+    const int count = keys.size();
+    for (int i = 0; i < count; ++i) {
+        EA::AutoRefCount<EA::ResourceMan::Database> database(databases.mpBegin[i]);
+        const EA::ResourceMan::Key& key = keys.mpBegin[i];
+        map.insert(DatabaseMap::value_type(key, database));
+    }
 }
 
 // @ 0x00a2dc40
@@ -13379,31 +13445,7 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         node->val = value;
 }
 
-// The resource manager calls the audio system makes to enumerate resource keys and load the resources behind them.
 namespace AudioResources {
-struct KeyVector {                                   // eastl::vector<Key, sp_vector_allocator>
-    EA::ResourceMan::Key* mpBegin;
-    EA::ResourceMan::Key* mpEnd;
-    EA::ResourceMan::Key* mpCapacity;
-    unsigned int mAllocator[2];
-    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~KeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-};
-struct ResourceObject {
-    virtual int AddRef();
-    virtual int Release();
-};
-struct IManager {                                    // EA::ResourceMan::Manager, the slots used here
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual bool GetResource(const EA::ResourceMan::Key& key, ResourceObject** resource, void* user, void* database,
-                             void* factory, const EA::ResourceMan::Key* actualKey);                     // +0x0c
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
-    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
-    virtual unsigned int GetKeyList(KeyVector* keys, EA::ResourceMan::KeyFilter* filter, void* databases);   // +0x38
-};
-struct SubmixKeyFilter : EA::ResourceMan::KeyFilter {   // vtable 0x01452a08: accepts resource type 0x02c9eff2
-    virtual bool IsKeyIncluded(const EA::ResourceMan::Key& key);                                        // 0x00a21200
-};
 typedef EA::AutoRefCount<Submix_s00a2_f660> SubmixRef;
 struct SubmixVector {                                // eastl::vector of SubmixRef, EA::Audio::System +0x119ba4
     SubmixRef* mpBegin;
@@ -13427,7 +13469,7 @@ bool EA::Audio::System::StartupSubmixes()
     if (!manager)
         return false;
 
-    SubmixKeyFilter filter;
+    EA::Audio::SubmixKeyFilter filter;
     KeyVector keys;
     manager->GetKeyList(&keys, &filter, 0);
     for (EA::ResourceMan::Key *it = keys.mpBegin, *end = keys.mpEnd; it != end; ++it) {
@@ -13587,7 +13629,7 @@ bool cSystem::InitAT()
     mEmitterMap.At(emitterKey) = (void*)ConstructEmitterSndPlayer;
     Hook1f0();
     ((MgrBase*)this)->Rebuild();
-    FUN_a2da30();
+    ((EA::Audio::System*)this)->BuildKeyToDatabaseMap();
     Hook1c4();
 
     VoiceContainer_s00a3_1170* holder = GetVoiceHolder(0xf1cc1687);

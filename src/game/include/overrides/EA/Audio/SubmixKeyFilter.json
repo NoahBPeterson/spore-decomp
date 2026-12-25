@@ -1,0 +1,17 @@
+{
+  "EA::Audio::SubmixKeyFilter": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~SubmixKeyFilter()",
+        "replace": "virtual ~SubmixKeyFilter() {}",
+        "evidence": "retail inlines it as nothing: 0x00a30790 (StartupSubmixes) stores vtable 0x01452a08 (slot 1 = 0x00a21200) into its stack filter and never calls a destructor in the normal path; the unwind funclet runs the KeyFilter one"
+      },
+      {
+        "decl": "SubmixKeyFilter()",
+        "replace": "SubmixKeyFilter() {}",
+        "evidence": "retail inlines it as one vtable store: 0x00a30790 (StartupSubmixes) stores vtable 0x01452a08 (slot 1 = 0x00a21200) into its stack filter with no constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

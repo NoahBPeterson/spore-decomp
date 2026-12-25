@@ -27,9 +27,9 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?WithinRange@Sys@@QAE_NPAXH@Z  00a21080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?LockB8@Sys@@QAEXXZ  00a210d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?HasLocation@Sys@@QAE_NXZ  00a21100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSystem.cpp  ?isVoiceShareMsg_00a21130@@YGHPAX@Z  00a21130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?IsKeyIncluded@AudioSampleDataKeyFilter@Audio@EA@@UAE_NABVKey@ResourceMan@3@@Z  00a21130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?RegisterBuiltInModules@AudioSystem_00a21170@@QAEXXZ  00a21170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSystem.cpp  ?isMsg00a21200@@YG_NPAX@Z  00a21200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?IsKeyIncluded@SubmixKeyFilter@Audio@EA@@UAE_NABVKey@ResourceMan@3@@Z  00a21200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?globalTime_00a21220@@YANXZ  00a21220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  _FUN_00a21230@4  00a21230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?release_00a21260@@YIXPAX@Z  00a21260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -236,3 +236,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?ConnectPrimitive@Submix_s00a2_f660@@QAE_NIPAUPrimitiveSlots@@@Z  00a2ffe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2e4c0@AudioSystem@@QAEPAXPAX@Z  00a2e4c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?StartupSubmixes@System@Audio@EA@@UAE_NXZ  00a30790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?BuildKeyToDatabaseMap@System@Audio@EA@@QAEXXZ  00a2da30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
