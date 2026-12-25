@@ -2917,26 +2917,30 @@ void ArrayA(unsigned reg, unsigned count, int isVS)
     }
 }
 
+#include <math.h>
+struct FocusPosition { float x, y, z; };
+struct CameraMatrixRows { __m128 xAxis, yAxis, zAxis, wAxis; };
+
 // @ 0x007795a0
-#pragma intrinsic(sqrt)
 void FocusDistance(unsigned reg, unsigned count, int isVS)
 {
-    __m128 a = *(const __m128*)((const char*)gpActiveCamera + 0x30);
-    float b0, b1, b2;
-    if (g_16f6e40) {
-        b0 = g_16f6e40[0];
-        b1 = g_16f6e40[1];
-        b2 = g_16f6e40[2];
-    } else {
-        b0 = g_transform[12];
-        b1 = g_transform[13];
-        b2 = g_transform[14];
-    }
-    Vec4f v;
-    v.x = (float)sqrt((double)((a.m128_f32[2] - b2) * (a.m128_f32[2] - b2) + (a.m128_f32[1] - b1) * (a.m128_f32[1] - b1) + (a.m128_f32[0] - b0) * (a.m128_f32[0] - b0)));
-    v.y = 0.0f;
-    v.z = 0.0f;
-    v.w = 1.0f;
+    const __m128* rows = (const __m128*)gpActiveCamera;
+    CameraMatrixRows camera;
+    camera.xAxis = rows[0];
+    camera.yAxis = rows[1];
+    camera.zAxis = rows[2];
+    camera.wAxis = rows[3];
+
+    FocusPosition target;
+    if (g_16f6e40)
+        target = *(const FocusPosition*)g_16f6e40;
+    else
+        target = *(const FocusPosition*)(g_transform + 12);
+
+    float dx = camera.wAxis.m128_f32[0] - target.x;
+    float dy = camera.wAxis.m128_f32[1] - target.y;
+    float dz = camera.wAxis.m128_f32[2] - target.z;
+    Vec4f v = { sqrtf(dx * dx + dy * dy + dz * dz), 0.0f, 0.0f, 1.0f };
     if (isVS)
         SETVS(g_d3dDevice, reg, &v.x, count);
     else

@@ -5765,22 +5765,27 @@ int* BuildOrientation(int* out, int* inst, char* so, void* self, float scale)
     return out;
 }
 
+struct Axis_9b9a {
+    float x, y, z;
+    __forceinline Axis_9b9a(const float* p) : x(p[0]), y(p[1]), z(p[2]) {}
+    __forceinline Axis_9b9a(float a, float b, float c) : x(a), y(b), z(c) {}
+    __forceinline Axis_9b9a operator*(float s) const { return Axis_9b9a(x * s, y * s, z * s); }
+};
+
 // @ 0x009b9a00
-float* QuatFromAxisAngle(float angle, float out[4], float unused)
+float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
 {
     out[0] = gAniDynIdentityQuat[0];
     out[1] = gAniDynIdentityQuat[1];
     out[2] = gAniDynIdentityQuat[2];
     out[3] = gAniDynIdentityQuat[3];
     if (fabsf(angle) > 1e-06f) {
-        FUN_009b39e0(angle);
-        float s = gAniDynIdentityQuat[3] * 0.5f;
-        float sn = (float)sin((double)s);
-        float cs = (float)cos((double)s);
-        out[0] = gAniDynAxes[1][0] * sn;
-        out[1] = gAniDynAxes[1][1] * sn;
-        out[2] = gAniDynAxes[1][2] * sn;
-        out[3] = cs;
+        float half = FUN_009b39e0(angle) * 0.5f;
+        Axis_9b9a axis = Axis_9b9a(gAniDynAxes[1]) * (float)sin(half);
+        out[0] = axis.x;
+        out[1] = axis.y;
+        out[2] = axis.z;
+        out[3] = (float)cos(half);
     }
     return out;
 }
@@ -6884,41 +6889,30 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
 }
 }  // namespace nSPCreatureAnim
 
+// Index of the deform with this key, or -1.
+__forceinline uint32_t FindDeform_009be150(const nSPCreatureAnim::creature_body_instance_data_s009b_d340* b, int32_t key)
+{
+    const uint32_t count = b->field_0a0;   // unused: inferred from retail's register copies
+    uint32_t n = b->field_0a0;
+    for (uint32_t i = 0; i < n; ++i)
+        if (b->deforms[i].key == key)
+            return i;
+    return 0xffffffffu;
+}
+
 // @ 0x009be150
 namespace nSPCreatureAnim {
 void UpdateDeforms(creature_instance_data* c)
 {
-    int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
-    if (count == 0)
-        return;
-
-    int offset = 0;
-    int remaining = count;
-    do {
-        creature_body_instance_data_s009b_d340* b =
-            (creature_body_instance_data_s009b_d340*)((char*)c->Bodies.mpBegin + offset);
-
+    const uint32_t bodyCount = (uint32_t)((creature_body_instance_data_s009b_d340*)c->Bodies.mpEnd - (creature_body_instance_data_s009b_d340*)c->Bodies.mpBegin);
+    for (uint32_t i = 0; i < bodyCount; ++i) {
+        creature_body_instance_data_s009b_d340* b = &((creature_body_instance_data_s009b_d340*)c->Bodies.mpBegin)[i];
         if ((b->static_data->field_154 & 0x20) != 0) {
-            uint32_t n = b->field_0a0;
-            uint32_t first = 0xffffffffu;
-            creature_deform* p = &b->deforms[0];
-            for (uint32_t i = 0; i < n; i++, p++) {
-                if (p->key == 0x4d5bf589) {
-                    first = i;
-                    break;
-                }
-            }
-            if (first < n) {
+            const uint32_t first = FindDeform_009be150(b, 0x4d5bf589);
+            if (first < b->field_0a0) {
                 creature_deform* src = &b->deforms[first];
-                uint32_t second = 0xffffffffu;
-                p = &b->deforms[0];
-                for (uint32_t i = 0; i < n; i++, p++) {
-                    if (p->key == 0x89e06a31) {
-                        second = i;
-                        break;
-                    }
-                }
-                if (second < n) {
+                const uint32_t second = FindDeform_009be150(b, 0x89e06a31);
+                if (second < b->field_0a0) {
                     creature_deform* dst = &b->deforms[second];
                     dst->value8 = src->value8 + dst->value8;
                     dst->value10 = src->value10 + dst->value10;
@@ -6928,10 +6922,7 @@ void UpdateDeforms(creature_instance_data* c)
                 }
             }
         }
-
-        offset += (int)sizeof(creature_body_instance_data_s009b_d340);
-        remaining--;
-    } while (remaining != 0);
+    }
 }
 }  // namespace nSPCreatureAnim
 

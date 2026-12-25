@@ -17,3 +17,4 @@
 ../src/game/UTFSpore_Win32/EATextPolygonFont.cpp  ??1PolygonFont_s008930c0@@UAE@XZ  008930c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextPolygonFont.cpp  ?insert@GlyphVec_s008931d0@@QAEXPAGIABG@Z  008931d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextPolygonFont.cpp  ?GetSubstitutedString@Typesetter_s008926b0@@QAEHPBGHPAG_NH@Z  008926b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextPolygonFont.cpp  ??0PolygonFont_00892f60@@QAE@PAX@Z  00892f60  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include

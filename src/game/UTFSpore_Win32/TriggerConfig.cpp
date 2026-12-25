@@ -70,7 +70,7 @@ struct TokenReader {
 };
 struct Record_008d4520;
 struct RecordVector_008d4520 {  // defined in UTFSpore_Win32/_at_008d0000.cpp
-    void DoInsertValue(Record_008d4520* pPosition, Record_008d4520 const& value);  // 0x008d4520
+    __declspec(noalias) void DoInsertValue(Record_008d4520* pPosition, Record_008d4520 const& value);  // 0x008d4520
 };
 struct Rect20Vec {
     int*   begin;   // 0x00
@@ -733,28 +733,36 @@ void EA::Input::TriggerMap::AddBinding(const Binding& b)
     mDirty = 1;
 }
 
+// One key with up to four modifier keys, and the vector of them in mCombos.
+struct TriggerCombo {
+    uint key;
+    uint keys[4];
+};
+struct TriggerComboVector {
+    TriggerCombo* mpBegin;
+    TriggerCombo* mpEnd;
+    TriggerCombo* mpCapacity;
+    void push_back(const TriggerCombo& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TriggerCombo(value);
+        else
+            reinterpret_cast<RecordVector_008d4520*>(this)->DoInsertValue(reinterpret_cast<Record_008d4520*>(mpEnd),
+                                                                          reinterpret_cast<const Record_008d4520&>(value));
+    }
+};
+
 // @ 0x008d4920
 void EA::Input::TriggerMap::AddCombo(uint key, const uint* src, uint cnt)
 {
     if (cnt >= 4)
         cnt = 4;
-    int rec[5];
-    rec[1] = 0; rec[2] = 0; rec[3] = 0; rec[4] = 0;
-    rec[0] = key;
+    TriggerCombo combo;
+    memset(combo.keys, 0, sizeof(combo.keys));
+    combo.key = key;
     for (uint i = 0; i < cnt; i++)
-        rec[1 + i] = src[i];
-
-    int* p = mCombos.end;
-    if (p < mCombos.cap) {
-        mCombos.end = p + 5;
-        if (p != 0) {
-            p[0] = rec[0]; p[1] = rec[1]; p[2] = rec[2];
-            p[3] = rec[3]; p[4] = rec[4];
-            return;
-        }
-    } else {
-        reinterpret_cast<RecordVector_008d4520*>(&mCombos)->DoInsertValue(reinterpret_cast<Record_008d4520*>(p), *reinterpret_cast<const Record_008d4520*>(rec));
-    }
+        combo.keys[i] = src[i];
+    reinterpret_cast<TriggerComboVector*>(&mCombos)->push_back(combo);
 }
 
 struct TriggerRange_008d4b90 {

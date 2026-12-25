@@ -665,11 +665,6 @@ public:
     void* p1c;                          // +0x1c
     void  m3b0(char param_2);
 };
-struct Q {                              // 0x00dda500 normalised pose
-    short a, b;
-    float x, y, z, w;
-    float m[9];
-};
 struct S9 { int v[9]; };                // 0x00ddaf70 nine-dword payload
 struct Vec12 { char* b; char* e; char* c; };
 typedef void (__cdecl* CB34)(void*, void*, S9, S9);
@@ -946,10 +941,11 @@ struct Boid_s00dd_be40                                                          
     char      mD5;              // +0xd5
     char      mD6;              // +0xd6
     char      mD7;              // +0xd7
-    char      padd8[4];         // +0xd8
+    char      mD8;              // +0xd8
+    char      padd9[3];         // +0xd9
     float     mDC;              // +0xdc
     float     mE0;              // +0xe0
-    uint32_t  pade4;            // +0xe4
+    float     mE4;              // +0xe4
     Vector3      mAxis;            // +0xe8
     SwarmCreature* mpCreature;  // +0xf4
     void*     mpF8;             // +0xf8
@@ -2376,40 +2372,41 @@ void CB::m3b0(char param_2)
     }
 }
 
-// @ 0x00dda500
-void FUN_00dda500(void* edi)
+static __forceinline Vector3 UnitVector(const Vector3& v)
 {
-    void* p = SP::App();
-    p = vc0_ret(p, 0x50);
-    p = vc0_ret(p, 0x38);
-    int iv = 0;
-    if (p != 0) {
-        vc1_ret(p, 0x0c, 0x7ba6612);
-        iv = (int)vc1_ret(p, 0x0c, 0x7ba65f3);
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    Vector3 r; r.x = v.x * inverse; r.y = v.y * inverse; r.z = v.z * inverse;
+    return r;
+}
+static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    Vector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+// @ 0x00dda500
+static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
+{
+    void* cameras = vc0_ret(vc0_ret(SP::App(), 0x50), 0x38);
+    IvObj* camera;
+    if (cameras != 0) {
+        vc1_ret(cameras, 0x0c, 0x7ba6612);
+        camera = (IvObj*)vc1_ret(cameras, 0x0c, 0x7ba65f3);
+    } else {
+        camera = 0;
     }
 
-    Q q;
-    q.a = 0;
-    q.b = 0;
-    q.x = DAT_016a0b0c;
-    q.y = DAT_016a0b10;
-    q.z = DAT_016a0b14;
-    q.w = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)q.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
-
-    if (iv != 0) {
-        ((IvObj*)iv)->FUN_00dde590(&q);
-        float r = 1.0f / sqrt(q.x * q.x + q.y * q.y + q.z * q.z + 1e-8f);
-        float v1 = q.y * r * DAT_016a0bac - q.z * r * DAT_016a0ba8;
-        float v2 = q.z * r * DAT_016a0ba4 - DAT_016a0bac * q.x * r;
-        float v3 = DAT_016a0ba8 * q.x * r - q.y * r * DAT_016a0ba4;
-        if (0.01 < sqrt(v1 * v1 + v2 * v2 + v3 * v3)) {
-            float* s = FUN_00dd91b0();
-            float* out = (float*)((char*)edi + 0x48);
-            out[0] = s[0];
-            out[1] = s[1];
-            out[2] = s[2];
-            out[3] = s[3];
+    ModelTransform transform;
+    if (camera != 0) {
+        camera->FUN_00dde590(&transform);
+        Vector3 direction = UnitVector(transform.mTranslation);
+        Vector3 side = CrossProduct(direction, g_v0ba4);
+        if (0.01 < sqrtf(side.x * side.x + side.y * side.y + side.z * side.z)) {
+            Vector3 facing;
+            facing.x = -direction.x;
+            facing.y = -direction.y;
+            facing.z = -direction.z;
+            Vec4 rotation;
+            boid->mRot = *(Quat*)FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&facing, &rotation);
         }
     }
 }
@@ -2437,43 +2434,32 @@ void __stdcall FUN_00dda6d0(Boid_s00dd_be40* boid)
     }
 }
 
-// @ 0x00dda810
-bool __stdcall FUN_00dda810(CObj* p, float dt)
+static __forceinline void RestartWatch(EA::Stopwatch& watch)
 {
-    if (p->d8 != 0)
-        FUN_00dda500(p);
-
-    LARGE_INTEGER li;
-    if (!(p->b0 == 0 && p->b4 == 0)) {
-        li.QuadPart = (long long)((EA::Stopwatch*)&p->b0)->GetElapsedTimeCycles();
-        if (!(p->e4 < (float)(long long)li.QuadPart * p->c4))
-            return p->d5 == 0;
-    }
-
-    double t = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomDoubleUniform();
-    double v = (t + 1.0) * 5.0;
-    double r;
-    if (10.0 <= v)
-        r = 10.0;
-    else if (5.0 <= v)
-        r = v;
-    else
-        r = 5.0;
-    p->e4 = (float)r;
-    if (p->c0 == 1) {
-        unsigned __int64 ts = __rdtsc();
-        p->b0 = (unsigned)ts;
-        p->b4 = (unsigned)(ts >> 32);
+    if (watch.mnUnits == 1) {
+        watch.mnStartTime = __rdtsc();
     } else {
-        QueryPerformanceCounter(&li);
-        *(LARGE_INTEGER*)&p->b0 = li;
+        LARGE_INTEGER count;
+        QueryPerformanceCounter(&count);
+        watch.mnStartTime = count.QuadPart;
     }
-    p->b8 = 0;
-    p->bc = 0;
-    int idx = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform((unsigned)(gValues0b90.mpEnd - gValues0b90.mpBegin));
-    void* sub = p->f4;
-    ((void(__thiscall*)(void*, unsigned, int))VSLOT(sub, 4))(sub, gValues0b90.mpBegin[idx], 0);
-    return p->d5 == 0;
+    watch.mnTotalElapsedTime = 0;
+}
+static __forceinline unsigned int RandomBelow(unsigned int limit) { return ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(limit); }
+// @ 0x00dda810
+bool __stdcall FUN_00dda810(Boid_s00dd_be40* boid, float seconds)
+{
+    if (boid->mD8)
+        FUN_00dda500(boid);
+
+    EA::Stopwatch& watch = (EA::Stopwatch&)boid->mWatch;
+    if (watch.mnStartTime == 0 || boid->mE4 < (float)watch.GetElapsedTimeCycles() * watch.mfStopwatchCyclesToUnitsCoefficient) {
+        boid->mE4 = RandInline(5.0, 10.0);
+        RestartWatch(watch);
+        unsigned int index = RandomBelow((unsigned)(gValues0b90.mpEnd - gValues0b90.mpBegin));
+        vc2_ret(boid->mpCreature, 4, gValues0b90.mpBegin[index], 0);
+    }
+    return boid->mD5 == 0;
 }
 
 // @ 0x00dda920
@@ -3484,15 +3470,23 @@ bool cInterfaceState::ResetDefaults(int unused)
     return false;
 }
 
+// One smoothing step: a tenth of the way to the target, or onto it when closer than the tolerance.
+inline void ApproachValue(float& fCurrent, const float& fTarget, const float& fTol) {
+    float fDelta = fTarget - fCurrent;
+    if (fabsf(fDelta) < fTol)
+        fCurrent = fTarget;
+    else
+        fCurrent += fDelta * 0.1f;
+}
+
 // @ 0x00ddfbe0
 void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0* pViewer)
 {
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnUpdate(nElapsed, pViewer);
 
-    float fTime = (float)nElapsed;
-    mfValue20 = ((gViewTargetX - mfValue20) * fTime) * 0.001f + mfValue20;
-    mfValue24 = ((gViewTargetY - mfValue24) * fTime) * 0.01f + mfValue24;
+    mfValue20 += (gViewTargetX - mfValue20) * (float)nElapsed * 0.001f;
+    mfValue24 += (gViewTargetY - mfValue24) * (float)nElapsed * 0.01f;
 
     if (mbFlag40 != 0) {
         gViewAlpha = ((gViewTargetX - mfValue20) * gViewSpeedX) * 0.0025f;
@@ -3532,22 +3526,15 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         gInterfaceNotifier->OnTransform(&xform);
     ((SP::cViewer*)pViewer)->SetBasisPtr(&xform);
 
-    float fCurrent = mfValue28;
-    if (fCurrent == -1.0f && mfValue2c > 0.0f) {
+    if (mfValue28 == -1.0f && mfValue2c > 0.0f) {
         mfValue28 = mfValue2c;
         return;
     }
-    float fTarget = mfValue2c;
-    if (fTarget == -1.0f && fCurrent > 0.0f) {
-        mfValue2c = fCurrent;
+    if (mfValue2c == -1.0f && mfValue28 > 0.0f) {
+        mfValue2c = mfValue28;
         return;
     }
-    float fDelta = fTarget - fCurrent;
-    if (fabsf(fDelta) < mfTolerance) {
-        mfValue28 = fTarget;
-        return;
-    }
-    mfValue28 = fDelta * 0.1f + fCurrent;
+    ApproachValue(mfValue28, mfValue2c, mfTolerance);
 }
 
 // @ 0x00ddfef0

@@ -604,8 +604,22 @@ class cSPLivingUniverse {
 public:
     __forceinline bool FUN_00c70b50() { return ((VPlanet*)this)->FUN_00c70b50(); } // 0x00c70b50
 };
+struct Vec3c;
+namespace SP {
+class cGameData_s00af_9aa0;
+namespace cActionCircle_s00af_9aa0 {            // SP::cActionCircle; only its nested slot is used here
+class tSlot {
+public:
+    void Reserve(cGameData_s00af_9aa0* noun);  // 0x00afa030
+    void Clear();                              // 0x00afa0a0
+};
+}
+}
+struct cEapdMessage_s00fc_c210 { int GetType(); };  // 0x00fcc210
+
 class cCommunityEditor_s00d0_91c0 {
 public:
+    void FUN_00d08aa0(Vec3c pos, int flag);                              // 0x00d08aa0
     virtual void HandleMessage();                         // IHandlerRC primary base (vptr +0) 0x00d130d0
 
     uint32_t pad04[4];
@@ -3729,7 +3743,7 @@ struct Slot {                     // SP::cActionCircle::tSlot (0x18 bytes)
 struct ActionCircle {
   char pad0[0x50];
   Slot* mSlots;                   // +0x50
-  int ReserveSlot(void* data);    // 0x00afab70 (ret 4)
+  int ReserveSlot(void* data) { return ((SP::cActionCircle_s00af_ab70*)this)->StartSnapAttractorEffects((const SP::cSPVector3_s00af_ab70*)data); }   // 0x00afab70 (ret 4)
 };
 struct MapBase {                  // rbtree anchor
   void* mpNodeLeft;               // +0x00
@@ -3958,7 +3972,6 @@ struct CE_s00d0_fcc0 {
   void SetObjectSpecificData();           // 0x00d09ad0
   void ComputeMouseOffset(Any* obj);      // 0x00d0a040 (ret 4)
   Vector3*  GetCommunityCenter(int a);         // 0x00d09960 (ret 4)
-  void SetPlacementAnchor(Vector3 v);          // 0x00d08aa0 (ret 0xc, V3 by value)
   void ResetPlacement();                  // 0x00d0db30
   void RebuildPlacement() { ((::cCommunityEditor_s00d0_a160*)this)->ShowPlacementCursor(); }   // 0x00d0a540
   int  StartObjectPlacement(Any* obj);    // 0x00d0fcc0 (ret 4)
@@ -4709,10 +4722,10 @@ __declspec(noinline) u32 Obj8A70::Do(u32 a, u32 b)
 }
 
 // @ 0x00d08aa0
-void __stdcall FUN_00d08aa0(u32 a1, u32 a2, u32 a3, u32 a4)
+void cCommunityEditor_s00d0_91c0::FUN_00d08aa0(Vec3c pos, int flag)
 {
     if (GetCameraCtl() != 0)
-        ((cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0((Quat_b137d0*)&a1, a4);
+        ((cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0((Quat_b137d0*)&pos, flag);
 }
 
 // @ 0x00d08ad0
@@ -6751,7 +6764,7 @@ int CE_s00d0_fcc0::StartObjectPlacement(Any* obj)
   unsigned noun = nounId;
   fieldC4 = 0;
   if (noun != 0) {
-    NounManager_s00d0_fcc0()->RemoveNoun(noun);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)noun);
     nounId = 0;
   }
   swapObject = 0;
@@ -6759,44 +6772,41 @@ int CE_s00d0_fcc0::StartObjectPlacement(Any* obj)
   slotA = -1;
   slotB = -1;
   curSlotIndex = -1;
-  if (community != 0)
-    (void)VCALL1(void*, unsigned, community, 0xc, 0xee9b2232);
-  Any* q;
-  if (community != 0)
-    q = (Any*)VCALL1(void*, unsigned, community, 0xc, 0x4f396a66);
-  else
-    q = 0;
-  if (obj == 0)
-    return 2;
-  if (!VCALL0(char, obj, 0x58))
-    return 2;
-  Any* info = (Any*)VCALL1(void*, unsigned, obj, 0xb8, 0xe89adf71);
-  if (info == 0)
-    return 2;
-  char flag = VCALL0(char, info, 0x10);
-  Any* data = (Any*)VCALL1(void*, unsigned, obj, 0xb8, 0x17f243b);
-  if (q != 0 && data != 0 && (unsigned)VCALL0(int, data, 0x38) == 0x175cdc9)
-    return 2;
-  if (!flag)
-    return 2;
-  if (FUN_00b33e60(obj) == 0) {
-    Vector3* c = GetCommunityCenter(0);
-    SetPlacementAnchor(*c);
+  _ReadWriteBarrier();   // codegen lever: keeps retail's reload of community below
+  Any* c = community;
+  if (c != 0)
+    (void)VCALL1(void*, unsigned, c, 0xc, 0xee9b2232);
+  Any* q = community != 0 ? (Any*)VCALL1(void*, unsigned, community, 0xc, 0x4f396a66) : 0;
+  if (obj != 0 && VCALL0(char, obj, 0x58)) {
+    Any* info = (Any*)VCALL1(void*, unsigned, obj, 0xb8, 0xe89adf71);
+    if (info != 0) {
+      char flag = VCALL0(char, info, 0x10);
+      Any* data = (Any*)VCALL1(void*, unsigned, obj, 0xb8, 0x17f243b);
+      if (!(q != 0 && data != 0 && (unsigned)VCALL0(int, data, 0x38) == 0x175cdc9) && flag) {
+        if (FUN_00b33e60(obj) == 0)
+          ((::cCommunityEditor_s00d0_91c0*)this)->FUN_00d08aa0(
+              *(const Vec3c*)((::cCommunityEditor_s00d0_91c0*)this)->GetCommunityCenter(), 0);
+        SetManipulatedObject(obj);
+        ((::cCommunityEditor_s00d0_91c0*)this)->SetObjectSpecificData();
+        ComputeMouseOffset(placementObj);
+        ActionCircle*& circle = actionCircle;
+        slotIndex = circle->ReserveSlot(VCALL0(void*, placementObj, 0x2c));
+        Slot* slot = &actionCircle->mSlots[slotIndex];
+        if (((cEapdMessage_s00fc_c210*)slot)->GetType() != (int)VCALL1(void*, unsigned, placementObj, 0xb8, 0x17f243b))
+          slotIndex = -1;
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)&actionCircle->mSlots[slotIndex])->Clear();
+        ResetPlacement();
+        Slot& target = actionCircle->mSlots[slotIndex];
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)&target)->Reserve(
+            (SP::cGameData_s00af_9aa0*)smallfns::FUN_00ae66d0((void*)placementObj));
+        slotA = slotIndex;
+        slotB = slotIndex;
+        RebuildPlacement();
+        return 0;
+      }
+    }
   }
-  SetManipulatedObject(obj);
-  SetObjectSpecificData();
-  ComputeMouseOffset(placementObj);
-  slotIndex = actionCircle->ReserveSlot(VCALL0(void*, placementObj, 0x2c));
-  Slot* slot = &actionCircle->mSlots[slotIndex];
-  if (slot->SlotId() != (int)VCALL1(void*, unsigned, placementObj, 0xb8, 0x17f243b))
-    slotIndex = -1;
-  actionCircle->mSlots[slotIndex].Clear();
-  ResetPlacement();
-  actionCircle->mSlots[slotIndex].Reserve((cGameData*)FUN_00ae66d0(placementObj));
-  slotA = slotIndex;
-  slotB = slotIndex;
-  RebuildPlacement();
-  return 0;
+  return 2;
 }
 
 // @ 0x00d0fee0  eastl::map::operator[]

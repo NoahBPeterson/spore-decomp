@@ -10,3 +10,4 @@
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@M$03@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@M@@PAM@Z  008963f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@G$03@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@G@@PAG@Z  00896450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchLength@TextStyleReader_s00895630@@QAE_NPAMM@Z  008966f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchString@TextStyleReader_s00895630@@QAE_ND@Z  008957b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

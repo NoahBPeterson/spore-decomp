@@ -16,3 +16,4 @@
 ../src/game/Spui/SPHints.cpp  ?TriggerHint@cUIHints@@QAEXI@Z  0067c830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?UnTriggerHint@cUIHints@@QAEXI_N@Z  0067c8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ??0cHint_0067b150@@QAE@XZ  0067b150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPHints.cpp  ?UpdateHintTimers@cUIHints@@QAEXM@Z  0067c450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

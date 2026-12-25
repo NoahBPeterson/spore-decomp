@@ -945,25 +945,23 @@ static inline unsigned int FindFirst(const string8& s, char c) {
 // @ 0x0060a720
 bool CookieHandler_s0060_a720::ApplyURLDefaults(cCookie_s0060_a720* pCookie, const char* pURL) {
   cURLParts url(pURL);
-  string8& domain = pCookie->mDomain;
   if (pCookie->mDomainDefaulted) {
-    domain = url.GetPart(3);
-    const unsigned int nDot = FindFirst(domain, '.');
-    const unsigned int nLength = (unsigned int)(domain.mpEnd - domain.mpBegin);
+    pCookie->mDomain = url.GetPart(3);
+    const unsigned int nDot = FindFirst(pCookie->mDomain, '.');
+    const unsigned int nLength = pCookie->mDomain.length();
     if (nDot < (unsigned int)-1 && nLength > nDot + 1) {
-      const unsigned int nDot2 = domain.find('.', nDot + 1);
-      if (nDot2 != (unsigned int)-1 && nDot2 < nLength - 1) domain = domain.substr(nDot, (unsigned int)-1);
+      const unsigned int nDot2 = pCookie->mDomain.find('.', nDot + 1);
+      if (nDot2 != (unsigned int)-1 && nDot2 < nLength - 1) pCookie->mDomain = pCookie->mDomain.substr(nDot, (unsigned int)-1);
     }
   } else {
     string8 host(url.GetPart(3));
-    const unsigned int nLength = (unsigned int)(domain.mpEnd - domain.mpBegin);
+    const HostRef_00609e50 hostRef = { &host };
+    const unsigned int nLength = pCookie->mDomain.length();
     unsigned int nDot;
-    if (nLength > 1 && (nDot = domain.find('.', 1)) != (unsigned int)-1 && nDot < nLength - 1) {
-      const HostRef_00609e50 hostRef = { &host };
-      if (!DomainMatches(domain, hostRef)) return false;
-    } else {
-      if (domain.compare(host) != 0) return false;
+    if (nLength > 1 && (nDot = pCookie->mDomain.find('.', 1)) != (unsigned int)-1 && nDot < nLength - 1) {
+      if (!DomainMatches(pCookie->mDomain, hostRef)) return false;
     }
+    else if (pCookie->mDomain.compare(host) != 0) return false;
   }
   if (pCookie->mPathDefaulted) {
     pCookie->mPath = url.GetPart(5);

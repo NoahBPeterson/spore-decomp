@@ -529,7 +529,7 @@ struct SavedGamePath {
     char prefix[0x34];
     SavedGameString path;
     bool hasPath;
-    SavedGameString* GetSavedGamePath(SavedGameString*);
+    __declspec(noalias) SavedGameString* GetSavedGamePath(SavedGameString* __restrict);
 };
 struct SaveAreaPath {
     virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
@@ -745,7 +745,7 @@ void* __stdcall CreateSavedGameHeader(int, int)
 }
 
 // @ 0x00b27540  build the saved-game path string
-SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* out)
+SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* __restrict out)
 {
     if (hasPath) {
         out->CopyFrom(&path);
@@ -1000,14 +1000,49 @@ inline unsigned Length_00b27ee0(const wchar_t* p)
     while (*e) ++e;
     return (unsigned)(e - p);
 }
-struct WString_00b27ee0 {
+}  // namespace s00b27ee0
+
+// The wide string (EASTL shape). WString and its operator+ (retail 0x00688f00) are the ones of UTFSpore_Win32/FTPClient.cpp;
+// the body is in sight here because retail's caller was compiled with it (it keeps the string's begin in a register).
+struct WStr_s0042_92a0 {                                                   // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
+    __declspec(noalias) void AllocateSelf(unsigned int n);                 // 0x00429760
+};
+namespace port_00688f00 {
+struct Allocator { Allocator() {} };
+struct CtorDoNotInitialize {};
+}
+struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    __forceinline void AllocateSelf(int32_t);                         // 0x00429760
-    __forceinline void RangeInitialize(const wchar_t*);               // 0x00579a90
-    void Assign(const wchar_t*, const wchar_t*);        // 0x00423650
+    port_00688f00::Allocator mAllocator;
+    WString() {}
+    WString(port_00688f00::CtorDoNotInitialize, unsigned n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    WString(const WString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ~WString() throw()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin);
+    }
+    WString& operator=(const WString& x)
+    {
+        if (&x != this) Assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    WString& operator=(const wchar_t* p)
+    {
+        Assign(p, p + s00b27ee0::Length_00b27ee0(p));
+        return *this;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline void AllocateSelf(unsigned n);                           // 0x00429760
+    __forceinline void RangeInitialize(const wchar_t* p);                  // 0x00579a90
+    __forceinline void Assign(const wchar_t* b, const wchar_t* e);         // 0x00423650
     void RangeInitialize(const wchar_t* b, const wchar_t* e)
     {
         const int32_t n = (int32_t)(e - b);
@@ -1016,44 +1051,38 @@ struct WString_00b27ee0 {
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
-    WString_00b27ee0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
-    WString_00b27ee0(const WString_00b27ee0& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
-    {
-        RangeInitialize(x.mpBegin, x.mpEnd);
-    }
-    ~WString_00b27ee0() throw()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete(mpBegin);
-    }
-    WString_00b27ee0& operator=(const WString_00b27ee0& x)
-    {
-        if (&x != this) Assign(x.mpBegin, x.mpEnd);
-        return *this;
-    }
-    WString_00b27ee0& operator=(const wchar_t* p)
-    {
-        Assign(p, p + Length_00b27ee0(p));
-        return *this;
-    }
 };
-extern WString_00b27ee0 g_167df60_00b27ee0;                       // 0x0167df60
-extern WString_00b27ee0 g_167df50_00b27ee0;                       // 0x0167df50 (the default saved game file name)
-WString_00b27ee0 __cdecl PathPick_00b27ee0(const WString_00b27ee0&, const WString_00b27ee0&);   // 0x00688f00
-struct SaveHost_00b27ee0 {
-    WString_00b27ee0 GetPath();                               // 0x00b27540
-};
+namespace port_00688f00 {
+using ::WString;
+// 0x00688f00
+__declspec(noinline) inline WString __cdecl operator+(const WString& a, const WString& b)
+{
+    WString result(CtorDoNotInitialize(), a.size() + b.size());
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
+    return result;
+}
+}  // namespace port_00688f00
+namespace EA { namespace IO { namespace File { bool Exists(const wchar_t* path); } } }   // 0x00931fa0
+
+namespace s00b27ee0 {
+
+extern WString g_167df60_00b27ee0;                       // 0x0167df60
+extern WString g_167df50_00b27ee0;                       // 0x0167df50 (the default saved game file name)
 
 // @ 0x00b27ee0
 void GameModeSave::FUN_00b27ee0(const wchar_t* name) {
+    using port_00688f00::operator+;
     DAT_015689ac = 1;
-    WString_00b27ee0 nameStr(name);
+    WString nameStr(name);
     g_167df60_00b27ee0 = nameStr;
-    WString_00b27ee0 path = ((SaveHost_00b27ee0*)this)->GetPath();
-    WString_00b27ee0 copy(path);
-    copy = PathPick_00b27ee0(copy, nameStr);
-    if (EA_IO_File_Exists(copy.mpBegin)) {
+    WString path;
+    ((::s00b26fb0::SavedGamePath*)this)->GetSavedGamePath((::s00b26fb0::SavedGameString*)&path);
+    WString copy(path);
+    copy = copy + nameStr;
+    if (EA::IO::File::Exists(copy.mpBegin)) {
         g_167df50_00b27ee0 = name;
-        ((ModeObj*)SP::GameModeManager())->SetPlayMode((const void*)0x1654c08);   // the mode id kLoadGameMode
+        ((::PaintSystemHost*)::SP::GameModeManager())->SetPlayMode(reinterpret_cast<int>(&DAT_01654c08));
     }
 }
 
@@ -5358,7 +5387,6 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/EditorBaseHelpers.h"
-struct WStr_s0042_92a0 { void AllocateSelf(unsigned int); };          // defined in SPGonzago/SPCinematicManager.cpp
 struct Elem24Vec { void DestroyStorage(); };                          // defined in SPGonzago/MoreSmallFunctions.cpp
 struct list_0075f3f0 { void clear_0075f3f0(); };                      // defined in SPEngine/SmallFunctions.cpp
 struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };   // defined in SPGonzago/SmallFunctions.cpp
@@ -5376,8 +5404,8 @@ namespace s00b26fb0 { __forceinline void SavedGameString::RangeInitialize(const 
 namespace s00b26fb0 { __forceinline void operator_delete__(void* a) { ::operator delete[](a); } }
 namespace s00b27ee0 { __forceinline void WStr::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
 namespace s00b27ee0 { __forceinline void GameModeSave::GetPath(WStr* a) { reinterpret_cast<::s00b26fb0::SavedGamePath*>(this)->GetSavedGamePath(reinterpret_cast<::s00b26fb0::SavedGameString*>(a)); } }
-namespace s00b27ee0 { __forceinline void WString_00b27ee0::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
-namespace s00b27ee0 { __forceinline void WString_00b27ee0::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); } }
+__forceinline void WString::AllocateSelf(unsigned a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); }
+__forceinline void WString::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); }
 namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380(void* a) { ::operator delete[](a); } }
 namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380v(void* a) { ::operator delete[](a); } }
 namespace s00b28da0 { __forceinline StarMgrSave* __cdecl StarManagerSave() { return reinterpret_cast<StarMgrSave*>(::SP::StarManager()); } }
@@ -5456,10 +5484,10 @@ namespace s00b2f870 { __forceinline void* __cdecl FUN_0067ddc0() { return ::Text
 namespace s00b2e940 { __forceinline void* __cdecl FUN_0067ddc0() { return ::TextureManager_0067ddc0(); } }
 namespace s00b2c980 { __forceinline void* __cdecl RBTreeIncrement(void* a) { return ::RBTreeIncrement(reinterpret_cast< ::RBNode*>(a)); } }
 namespace s00b2e940 { __forceinline void* __cdecl RBTreeIncrement(void* a) { return ::RBTreeIncrement(reinterpret_cast< ::RBNode*>(a)); } }
-template<> eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t*, const wchar_t*);   // SPGonzago/SPCinematicManager.cpp
+template<> __declspec(noalias) eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t*, const wchar_t*);   // SPGonzago/SPCinematicManager.cpp
 namespace s00b26fb0 { __forceinline void SavedGameWString::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
 namespace s00b27ee0 { __forceinline void WStr::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
-namespace s00b27ee0 { __forceinline void WString_00b27ee0::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
+__forceinline void WString::Assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); }
 namespace s00b28da0 { __forceinline void WideStr::assign(const wchar_t* a, const wchar_t* b) { reinterpret_cast< ::eastl::basic_string<wchar_t, ::eastl::allocator>*>(this)->assign(a, b); } }
 namespace s00b2e940 { __forceinline void* PropertyValue::GetPlantProfile(void* key) { return reinterpret_cast< ::SP::cSPEditorSpeciesManager_s004d_f2d0*>(this)->GetPlantProfile(*static_cast<const ::EA::ResourceMan::Key*>(key)); } }
 namespace SP { __forceinline const cSpeciesProfile* cSPEditorSpeciesManager::GetPlantProfile(const ::EA::ResourceMan::Key& key) { return reinterpret_cast<const cSpeciesProfile*>(reinterpret_cast<cSPEditorSpeciesManager_s004d_f2d0*>(this)->GetPlantProfile(key)); } }

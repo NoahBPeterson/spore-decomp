@@ -26,3 +26,4 @@
 ../src/game/Swarm/VisualEffect.cpp  ?SetUnknownParam@VisualEffectRetail@@UAE_NIPAVIUnknown32@COM@EA@@@Z  00a82cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?Shutdown@VisualEffectRetail@@UAEXXZ  00a84330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?Start@VisualEffectRetail@@UAEXH@Z  00a82700  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Swarm/VisualEffect.cpp  ?PrerollEffect@VisualEffectRetail@@QAEXMPAH@Z  00a825c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

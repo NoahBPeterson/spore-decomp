@@ -119,7 +119,6 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 };
 struct MissionWideStringAlloc;
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
-    SPObject();  // 0x00c48e90
     void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
     int GetTagString(unsigned int, MissionWideStringAlloc*);  // 0x00c491c0
 };
@@ -2153,7 +2152,7 @@ namespace SP {
 namespace SP {
 cSPMissionMultiDelivery_s00c5_62b0* __fastcall cMissionMultiDeliveryCtor(cSPMissionMultiDelivery_s00c5_62b0* this_, int unused)
 {
-    ((::SPObject*)this_)->SPObject::SPObject();
+    ((SP::cSPMission*)this_)->SP::cSPMission::cSPMission();
     *(void**)this_ = (void*)g_146f198;
     *(void**)((char*)this_ + 0x04) = (void*)g_146f184;
     *(void**)((char*)this_ + 0x34) = (void*)g_146f174;

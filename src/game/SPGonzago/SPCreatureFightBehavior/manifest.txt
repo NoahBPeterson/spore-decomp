@@ -17,3 +17,5 @@
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?IsType@BehaviorTypeQuery@@QAE_NXZ  00d65850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?UpdateApproach@port_00d65870@@YA_NAAUApproachInfo@1@AAUCreature@1@@Z  00d65870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?alloc@SlotPool@@QAEIPBUSlotPayload@@@Z  00d67520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FUN_00d65fe0@@YA_NHIPAHMM@Z  00d65fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?CheckForNewTarget@SP@@YAPAUTargetObj@1@PAVcSPCreatureBase_s00d6_61a0@1@PAVcCombatant_s00d6_61a0@1@H@Z  00d669c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

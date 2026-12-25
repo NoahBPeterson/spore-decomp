@@ -236,7 +236,7 @@ struct WindowOps : public EA::COM::IUnknown32 {
     virtual void SetPhysicalPosition(float, float);                 // +0x70 (slot 28)
     virtual void SetPhysicalSize(float, float);                     // +0x74 (slot 29)
     virtual void SetCursor(unsigned int);                           // +0x78 (slot 30)
-    virtual void SetFlag(unsigned int, int);                        // +0x7c (slot 31)
+    virtual void SetFlag(unsigned int, bool);                       // +0x7c (slot 31)
     virtual void SetText(const wchar_t*);                           // +0x80 (slot 32)
     virtual void SetTextStyle(unsigned int);                        // +0x84 (slot 33)
     virtual void SetRenderer(void*);                                // +0x88 (slot 34)
@@ -1295,72 +1295,59 @@ void WinTreeView::CalculateVisibleArea()
 namespace EA { namespace UTFWinControls {
 void WinTreeView::UpdateScrollbars()
 {
-    char visV;
-    int modeV = mScrollbars[1].mEnabled;
-    if (modeV == 2) {
-        visV = 1;
-    } else if (modeV == 1 && mVirtualHeight > mVisibleArea.mBottom - mVisibleArea.mTop) {
-        visV = 1;
-    } else {
-        visV = 0;
-    }
-    if (mScrollbars[1].mScrollbar.mpObject) {
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[1].mScrollbar->AsIWindow()));
-        so->SetFlag(1, visV);
-    }
+    bool showVert = (mScrollbars[1].mEnabled == 2)
+        || (mScrollbars[1].mEnabled == 1
+            && mVirtualHeight > mVisibleArea.mBottom - mVisibleArea.mTop);
+    if (IWinScrollbar* bar = mScrollbars[1].mScrollbar.mpObject)
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetFlag(1, showVert);
+
     CalculateVisibleArea();
-    char visH;
-    int modeH = mScrollbars[0].mEnabled;
-    if (modeH == 2) {
-        visH = 1;
-    } else if (modeH == 1 && mVirtualWidth > mVisibleArea.mRight - mVisibleArea.mLeft) {
-        visH = 1;
-    } else {
-        visH = 0;
-    }
-    if (mScrollbars[0].mScrollbar.mpObject) {
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[0].mScrollbar->AsIWindow()));
-        so->SetFlag(1, visH);
-    }
+    bool showHoriz = (mScrollbars[0].mEnabled == 2)
+        || (mScrollbars[0].mEnabled == 1
+            && mVirtualWidth > mVisibleArea.mRight - mVisibleArea.mLeft);
+    if (IWinScrollbar* bar = mScrollbars[0].mScrollbar.mpObject)
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetFlag(1, showHoriz);
+
     CalculateVisibleArea();
-    if (mScrollbars[1].mScrollbar.mpObject) {
-        EA::RectT<float> r;
-        r.mLeft = mPhysicalArea.mRight - mPhysicalArea.mLeft - mScrollbars[1].mPreferredX;
-        r.mTop = 0.0f;
-        r.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
-        r.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-        if (visH) {
-            r.mBottom = r.mBottom - mScrollbars[0].mPreferredY;
-        }
-        IWinScrollbar* sb = mScrollbars[1].mScrollbar.mpObject;
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        so->SetArea(r);
-        sb->SetMaximumValue(static_cast<int>(mVirtualHeight), true);
-        sb->SetVisibleRange(static_cast<int>(mVisibleArea.mBottom - mVisibleArea.mTop), true);
-        sb->SetIncrementDelta(static_cast<int>(mRowHeight));
-        EA::UTFWin::WindowOps* so2 = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        if (!so2->HasCapture(1)) {
-            sb->SetValue(static_cast<int>(mScrollY), false);
+    if (IWinScrollbar* bar = mScrollbars[1].mScrollbar.mpObject) {
+        EA::RectT<float> barArea;
+        const EA::RectT<float>& area = mPhysicalArea;
+        barArea.mLeft = (mPhysicalArea.mRight - mPhysicalArea.mLeft) - mScrollbars[1].mPreferredX;
+        barArea.mTop = 0.0f;
+        barArea.mRight = area.mRight - area.mLeft;
+        barArea.mBottom = area.mBottom - area.mTop;
+        if (showHoriz)
+            barArea.mBottom -= mScrollbars[0].mPreferredY;
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetArea(barArea);
+        bar = mScrollbars[1].mScrollbar.mpObject;
+        bar->SetMaximumValue(static_cast<int>(mVirtualHeight), true);
+        bar = mScrollbars[1].mScrollbar.mpObject;
+        bar->SetVisibleRange(static_cast<int>(mVisibleArea.mBottom - mVisibleArea.mTop), true);
+        mScrollbars[1].mScrollbar.mpObject->SetIncrementDelta(static_cast<int>(mRowHeight));
+        if (!static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[1].mScrollbar.mpObject->AsIWindow()))->HasCapture(1)) {
+            bar = mScrollbars[1].mScrollbar.mpObject;
+            bar->SetValue(static_cast<int>(mScrollY), false);
         }
     }
-    if (mScrollbars[0].mScrollbar.mpObject) {
-        EA::RectT<float> r;
-        r.mLeft = 0.0f;
-        r.mTop = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-        r.mRight = mPhysicalArea.mBottom - mPhysicalArea.mTop - mScrollbars[0].mPreferredY;
-        r.mBottom = mPhysicalArea.mRight - mPhysicalArea.mLeft;
-        if (visV) {
-            r.mBottom = r.mBottom - mScrollbars[1].mPreferredX;
-        }
-        IWinScrollbar* sb = mScrollbars[0].mScrollbar.mpObject;
-        EA::UTFWin::WindowOps* so = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        so->SetArea(r);
-        sb->SetMaximumValue(static_cast<int>(mVirtualWidth), true);
-        sb->SetVisibleRange(static_cast<int>(mVisibleArea.mRight - mVisibleArea.mLeft), true);
-        sb->SetIncrementDelta(0x10);
-        EA::UTFWin::WindowOps* so2 = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->AsIWindow()));
-        if (!so2->HasCapture(1)) {
-            sb->SetValue(static_cast<int>(mScrollX), false);
+
+    if (IWinScrollbar* bar = mScrollbars[0].mScrollbar.mpObject) {
+        EA::RectT<float> barArea;
+        const EA::RectT<float>& area = mPhysicalArea;
+        barArea.mLeft = 0.0f;
+        barArea.mTop = (mPhysicalArea.mBottom - mPhysicalArea.mTop) - mScrollbars[0].mPreferredY;
+        barArea.mRight = area.mRight - area.mLeft;
+        barArea.mBottom = area.mBottom - area.mTop;
+        if (showVert)
+            barArea.mRight -= mScrollbars[1].mPreferredX;
+        static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(bar->AsIWindow()))->SetArea(barArea);
+        bar = mScrollbars[0].mScrollbar.mpObject;
+        bar->SetMaximumValue(static_cast<int>(mVirtualWidth), true);
+        bar = mScrollbars[0].mScrollbar.mpObject;
+        bar->SetVisibleRange(static_cast<int>(mVisibleArea.mRight - mVisibleArea.mLeft), true);
+        mScrollbars[0].mScrollbar.mpObject->SetIncrementDelta(16);
+        if (!static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(mScrollbars[0].mScrollbar.mpObject->AsIWindow()))->HasCapture(1)) {
+            bar = mScrollbars[0].mScrollbar.mpObject;
+            bar->SetValue(static_cast<int>(mScrollX), false);
         }
     }
 }

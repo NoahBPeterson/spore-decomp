@@ -1260,12 +1260,17 @@ struct CoderObj {
     CoderTree mTree24;     // +0x24
     ~CoderObj();
 };
+struct CoderBuffer {               // the layout of an eastl::vector<u8>, 0x14 bytes
+    u8* mpBegin;       // +0x00
+    u8* mpEnd;         // +0x04
+    u8* mpCapacity;    // +0x08
+    u32 mAllocator[2]; // +0x0c
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    u8& operator[](u32 i) { return *(mpBegin + i); }
+};
 struct Coder {
-    u8* mBuf;          // +0x00
-    u32 f04;           // +0x04
-    u32 f08;           // +0x08
-    u32 f0c;           // +0x0c
-    u32 f10;           // +0x10
+    CoderBuffer mHeader; // +0x00 the bytes before the packed data
     u32 f14;           // +0x14
     u32 f18;           // +0x18
     u32 f1c;           // +0x1c
@@ -1286,11 +1291,7 @@ struct Coder {
     u8  f55;           // +0x55
     u8  f56;           // +0x56
     u8  pad57;
-    u32 f58;           // +0x58
-    u32 f5c;           // +0x5c
-    u32 f60;           // +0x60
-    u32 f64;           // +0x64
-    u32 f68;           // +0x68
+    CoderBuffer mData; // +0x58 the packed bytes
     u32 f6c;           // +0x6c
 
     Coder();
@@ -4323,7 +4324,7 @@ bool Coder::EncodeBit(u8 b)
             }
         }
         u32 h = f30 * 0x1000193;
-        u8* pb = mBuf + f3c;
+        u8* pb = &mHeader[f3c];
         f30 = h;
         f30 = (((~f48 & f3c) | (*pb & f48)) & 0xff) ^ h;
         u32 tb;
@@ -4371,7 +4372,7 @@ void Coder::Flush()
         f3c = cur;
         if (saved == f44) {
             u32 h = f30 * 0x1000193;
-            u8* pb = mBuf + f3c;
+            u8* pb = &mHeader[f3c];
             f30 = h;
             f30 = ((((~f48 & f3c) | (*pb & f48))) & 0xff) ^ h;
             u8 b = (u8)f44;
@@ -4411,7 +4412,7 @@ bool Coder::DecodeBit(u8* out)
             }
         }
         u32 cur2 = f3c;
-        u8 byte = mBuf[cur2];
+        u8 byte = mHeader[cur2];
         u32 mask = f48;
         u32 v = (~mask & cur2) | ((u32)byte & mask);
         u32 h = (v & 0xff) ^ (f30 * 0x1000193);
@@ -4445,59 +4446,55 @@ bool Coder::DecodeBit(u8* out)
 // @ 0x0068e0c0
 bool Coder::DecodeFinish()
 {
-    u32 uVar1 = f44;
-    for (;;) {
-        if (uVar1 != f44)
-            return true;
-        u32 cur = f3c;
-        if (f40 <= cur) {
-            do {
-                if ((cur & 1) == 0)
-                    cur = cur / 2;
-                else
-                    cur = cur / 2 ^ f50;
-                f3c = cur;
-                if (cur == f50) {
-                    f44 = f44 << 1;
-                    f48 = f48 << 1;
-                }
-            } while (f40 <= cur);
+    bool res = true;
+    u32 start = f44;
+    do {
+        if (start != f44) break;
+        while (f3c >= f40) {
+            if ((f3c & 1) != 0)
+                f3c = (f3c >> 1) ^ f50;
+            else
+                f3c = f3c >> 1;
+            if (f3c == f50) {
+                f44 <<= 1;
+                f48 <<= 1;
+            }
         }
-        f3c = cur;
-        if (uVar1 != f44)
-            return true;
+        if (start != f44) continue;
         u32 cur2 = f3c;
+        u8 byte = mHeader[cur2];
         u32 mask = f48;
-        u32 byte = mBuf[cur2];
-        u32 h = ((~mask & cur2 & 0xff) | (byte & mask)) ^ f30 * 0x1000193;
+        u32 v = (~mask & cur2) | ((u32)byte & mask);
+        u32 h = (v & 0xff) ^ (f30 * 0x1000193);
+        u32 bitv = f44;
         f30 = h;
         u8 tb;
-        if ((h & 0x8000) == 0)
-            tb = (u8)(-((byte & uVar1) != 0) & 0x80);
+        if (h & 0x8000)
+            tb = ((u32)byte & bitv) ? 0 : 0x80;
         else
-            tb = (u8)((-((byte & uVar1) != 0) & 0x80u) + 0x80);
+            tb = ((u32)byte & bitv) ? 0x80 : 0;
         u32 c2 = cur2;
-        if ((c2 & 1) == 0)
-            c2 = c2 >> 1;
-        else
+        if ((c2 & 1) != 0)
             c2 = (c2 >> 1) ^ f50;
+        else
+            c2 = c2 >> 1;
         f3c = c2;
+        bool ok = true;
         if (c2 == f50) {
-            f44 = uVar1 * 2;
+            f44 = bitv * 2;
             f48 = mask * 2;
-            if (uVar1 * 2 == f4c)
-                return false;
+            ok = (f44 != f4c);
         }
-        if (tb != 0)
-            return false;
-    }
+        res = ok && tb == 0;
+    } while (res);
+    return res;
 }
 
 // @ 0x0068e1a0
 char Coder::Serialize(void* io, int mode)
 {
     u32 ver = 4;
-    if (mode != 0 && f58 != f5c)
+    if (mode != 0 && !mData.empty())
         return 0;
     if (mode == 1)
         ver = 6;
@@ -4524,13 +4521,13 @@ char Coder::Serialize(void* io, int mode)
     }
     int prod = (int)(m1c * m18);
     int n = (prod + (prod >> 31 & 7)) >> 3;
-    char bl = (char)(((::Stream*)&ctx)->ReadB((int)(buf), (int)(mBuf), n) != 0);
+    char bl = (char)(((::Stream*)&ctx)->ReadB((int)(buf), (int)(mHeader.mpBegin), n) != 0);
     ((Stream*)&ctx)->CloseB();
 
-    if (f55 != 0 && f58 != f5c) {
+    if (f55 != 0 && !mData.empty()) {
         u32 h = CRC32((unsigned char const*)gSerTag, 4, 0xffffffff, 0);
-        h = CRC32((unsigned char const*)f58, f5c - f58, h, 1);
-        u32 len = f5c - f58;
+        h = CRC32(mData.mpBegin, mData.size(), h, 1);
+        u32 len = mData.size();
         bool r = (bl != 0);
         if (r) {
             r = ((StreamFn2)VFN(io, 0x28))(io, 0, 2);
@@ -4540,7 +4537,7 @@ char Coder::Serialize(void* io, int mode)
                 if (r) {
                     r = ((StreamFn2)VFN(io, 0x38))(io, gSerTag, 4);
                     if (r) {
-                        r = ((StreamFn2)VFN(io, 0x38))(io, (void*)f58, (int)len);
+                        r = ((StreamFn2)VFN(io, 0x38))(io, mData.mpBegin, (int)len);
                         if (r) {
                             tmp = h;
                             r = EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&tmp, 1, 0);
@@ -4559,41 +4556,34 @@ char Coder::Serialize(void* io, int mode)
 int Coder::Read(void* dst, u32 n)
 {
     if (f55 != 0) {
-        int d = (int)(f5c - f6c) - (int)f58;
-        u32 avail = (u32)(d - 8);
+        int avail = mData.size() - f6c;
+        avail -= 8;
         if (f56 != 0)
-            avail = (u32)(d - 0xc);
-        if (f24 == 3 && (int)avail >= 0) {
-            if (avail < n)
-                n = avail;
-            MemcpyT2(dst, (void*)(f58 + f6c), n);
+            avail -= 4;
+        if (f24 == 3 && avail >= 0) {
+            n = n > (u32)avail ? (u32)avail : n;
+            memcpy(dst, &mData[f6c], n);
             f6c += n;
-            return (int)n;
+            return n;
         }
         f24 = 1;
         return -1;
     }
-    if (f24 == 3) {
-        u32 a = f38;
-        u32 b = f34;
-        if (a <= b) {
-            if (b < a + n)
-                n = b - a;
-            u8 c = 1;
+    else {
+        if (f24 == 3 && f38 <= f34) {
+            if (f38 + n > f34)
+                n = f34 - f38;
+            bool ok = true;
             u8* p = (u8*)dst;
-            if (p != p + n) {
-                do {
-                    if (c == 0)
-                        break;
-                    c = DecodeBit(p) ? 1 : 0;
-                    p += 1;
-                } while (p != (u8*)dst + n);
+            u8* end = p + n;
+            while (p != end && ok) {
+                ok = DecodeBit(p);
+                ++p;
             }
-            if (c != 0) {
+            if (ok) {
                 f38 += n;
-                void* r = (void*)CRC64((u8*)dst, n, (unsigned __int64)f2c << 32 | f28, false);
-                *(void**)((char*)this + 0x28) = r;
-                return (int)n;
+                *(unsigned __int64*)&f28 = CRC64((const unsigned char*)dst, n, *(unsigned __int64*)&f28, false);
+                return n;
             }
         }
     }
@@ -4605,65 +4595,49 @@ int Coder::Read(void* dst, u32 n)
 char Coder::Verify(char p)
 {
     if (f55 != 0) {
-        if (f24 != 3)
-            return false;
-        if ((u32)(f5c - f6c - f58) < 8)
-            return false;
-        if (f56 != 0) {
-            int n = f5c - f58;
-            int ptr = f58;
-            u32 h = CRC32((unsigned char const*)mBuf, f04 - (int)mBuf, gHMNameMagic, 0);
-            h = CRC32((unsigned char const*)((ptr + 8)), n - 0x14, h, 1);
-            if (*(u32*)(n + ptr - 0xc) != h)
-                return false;
-        }
-        {
-            int e = f5c - 8;
-            if (*(int*)e != (f5c - f58) - 0x10)
-                return false;
-            u32 tag = *(u32*)(e + 4);
-            if (tag != 0xe6adc7ce && tag != 0xe6f1a35c)
-                return false;
-        }
-        f24 = 1;
-        return true;
-    }
-
-    if (f24 != 3)
-        return false;
-    {
-        u32 a;
-        char ok = 1;
-        while (f38 < f34) {
-            ok = (Read(&a, 4) != -1);
-            if (!ok)
-                break;
-        }
-        u32 wantA = f28;
-        u32 wantB = f2c;
-        f34 = 0xffffffff;
-        if (ok) {
-            u32 b;
-            if (Read(&b, 4) != -1) {
-                u32 c[2];
-                if (Read(c, 8) != -1 && b == 0x2450d16 && c[0] == wantA && c[1] == wantB) {
+        if (f24 == 3 && mData.size() - f6c >= 8) {
+            if (f56 != 0) {
+                u8* sum = &mData[mData.size() - 0xc];
+                int n = mData.size() - 0x14;
+                u32 h = CRC32(mHeader.mpBegin, mHeader.size(), gHMNameMagic, 0);
+                h = CRC32(&mData[8], n, h, 1);
+                if (*(u32*)sum != h)
+                    return false;
+            }
+            u8* e = &mData[mData.size() - 8];
+            if (*(u32*)e == mData.size() - 0x10) {
+                u32 tag = *(u32*)(e + 4);
+                if (tag == 0xe6adc7ce || tag == 0xe6f1a35c) {
                     f24 = 1;
-                    if (p != 0)
-                        DecodeFinish();
                     return true;
                 }
             }
         }
+        return false;
     }
-    f24 = 1;
+    if (f24 == 3) {
+        u32 a;
+        bool ok = true;
+        while (ok && f38 < f34)
+            ok = Read(&a, 4) != -1;
+        unsigned __int64 want = *(unsigned __int64*)&f28;
+        f34 = 0xffffffff;
+        u32 b;
+        unsigned __int64 c;
+        ok = ok && Read(&b, 4) != -1 && Read(&c, 8) != -1 && b == 0x2450d16 && c == want;
+        if (ok && p != 0)
+            ok = DecodeFinish();
+        f24 = 1;
+        return ok;
+    }
     return false;
 }
 
 // @ 0x0068e610
 Coder::Coder()
 {
-    mBuf = 0;
-    f04 = 0; f08 = 0;
+    mHeader.mpBegin = 0;
+    mHeader.mpEnd = 0; mHeader.mpCapacity = 0;
     f14 = 0; f18 = 0;
     f20 = 0;
     f24 = 0;
@@ -4680,9 +4654,9 @@ Coder::Coder()
     f50 = 0;
     f55 = 0;
     f56 = 0;
-    f58 = 0;
-    f5c = 0;
-    f60 = 0;
+    mData.mpBegin = 0;
+    mData.mpEnd = 0;
+    mData.mpCapacity = 0;
     f6c = 0;
 }
 
@@ -4818,34 +4792,37 @@ char Coder_s0068_e670::ReadData(void* io) {
 // @ 0x0068eb50
 char Coder_s0068_e670::OpenData(const char* path)
 {
+    char ok = 0;
     f55 = 0;
-    if (!path) return 0;
-    Hinter q;
-    ((::Stream*)&q)->AttachA((void*)(path));
-    u32 frame;
-    char ok = q.GetFrame(0x32, &frame);
-    if (ok && frame) {
-        Entry* e = ((Entry*)((::Stream*)&q)->CallA(0));
-        if (e) {
-            if (e->bits == 0x18 || e->bits == 0x20) {
-                mWidth = e->width;
-                mHeight = e->height;
-                mStride = e->bits / 8;
-                mFlag = (e->f438 == 8);
-                u32 total = mStride * mHeight * e->width;
-                ((D_004c0410*)&mData)->FUN_004c0410(total);
-                f40 = 0;
-                mState = 0;
-                ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth));
-                if (ok) {
-                    f40 = total;
-                    if (e->type == 0x504e47 && ReadData((void*)path))
-                        f55 = 1;
-                    mState = 1;
+    if (path) {
+        Hinter q;
+        ((::Stream*)&q)->AttachA((void*)(path));
+        u32 frame;
+        ok = q.GetFrame(0x32, &frame);
+        if (ok && frame > 0) {
+            Entry* e = ((Entry*)((::Stream*)&q)->CallA(0));
+            if (e) {
+                if (e->bits == 0x18 || e->bits == 0x20) {
+                    mWidth = e->width;
+                    mHeight = e->height;
+                    mStride = (int)e->bits / 8;
+                    mFlag = (e->f438 == 8);
+                    u32 total = mStride * mHeight * mWidth;
+                    ((D_004c0410*)&mData)->FUN_004c0410(total);
+                    f40 = 0;
+                    mState = 0;
+                    void* const& pixels = mData.mpBegin;   // the reference delays the load past the stores above
+                    ok = q.Read(e, pixels, (int)(mStride * mWidth));
+                    if (ok) {
+                        f40 = total;
+                        if (e->type == 0x504e47 && ReadData((void*)path))
+                            f55 = 1;
+                        mState = 1;
+                    }
+                    q.Free(e);
+                } else {
+                    ok = 0;
                 }
-                q.Free(e);
-            } else {
-                ok = 0;
             }
         }
     }

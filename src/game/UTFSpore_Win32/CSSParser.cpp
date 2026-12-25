@@ -371,6 +371,8 @@ class StyleState {
     void SetBorderSpacing(Length len);                                        // 0x008f2bc0
     void SetListStyleType(unsigned type);                                     // 0x008f2cb0
     void SetHeight(Length len);                                               // 0x008f2c10
+    void SetCounterIncrement(const wchar_t* pName, int nIncrement);           // 0x008fca70
+    void SetCounterReset(const wchar_t* pName, int nValue);                   // 0x008fca90 (no source in src/game; the name is inferred from its use)
     void SetBoxOffset(Length len, int index);                                 // 0x008f2c60
 
     StyleState* mpBase;                         // +0x000
@@ -4210,6 +4212,16 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
 
 // Replica of the s008f43f0 slice's local types, so the byte-exact functions from that slice
 // compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
+struct ObjB90_s008fbb90 {  // defined in UTFSpore_Win32/Form.cpp
+    void __thiscall FUN_008fbb90();  // 0x008fbb90
+};
+namespace Style {
+class StyleState {  // defined in UTFSpore_Win32/Form.cpp
+public:
+    void ClearCounterReset();  // 0x008fbbc0
+};
+}
+
 namespace s008f43f0 {
 
 struct PropCtx3 {
@@ -4303,10 +4315,9 @@ struct String3 {
     }
     void swap(String3& o)
     {
-        wchar_t* t;
-        t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
-        t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
-        t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
+        EA::XHTML::Style::SwapPtr(mpBegin, o.mpBegin);
+        EA::XHTML::Style::SwapPtr(mpEnd, o.mpEnd);
+        EA::XHTML::Style::SwapPtr(mpCapacity, o.mpCapacity);
     }
 };
 
@@ -4319,6 +4330,14 @@ struct Reader3 {
     int mResult;
     int mPad20;
 };
+
+// The address a property stores for a setter without arguments (see SetterAddr above).
+template <class C> __forceinline void* ClearerAddr(void (C::*pSetter)())
+{
+    union { void (C::*mpSetter)(); void* mpAddress; } u;
+    u.mpSetter = pSetter;
+    return u.mpAddress;
+}
 
 class Parser3 {
 public:
@@ -4472,9 +4491,10 @@ bool Parser3::ParseTextOverflow(Property3** pList)
 // @ 0x008f4b80
 bool Parser3::ParseCounterReset(Property3** pList)
 {
-    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+    const bool isNone = mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0;
+    if (isNone) {
         Advance();
-        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbb90, 0, 0, 0));
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3(ClearerAddr(&ObjB90_s008fbb90::FUN_008fbb90), 0, 0, 0));
         p->mpNext = *pList;
         *pList = p;
         return true;
@@ -4493,24 +4513,23 @@ bool Parser3::ParseCounterReset(Property3** pList)
         }
         Advance();
 
-        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
-        unsigned int cbName = nChars * 2;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
-        memcpy(name, mTokenValue.mpBegin, cbName);
-        *(wchar_t*)((char*)name + cbName) = 0;
+        float value = 1.0f;
+        const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
+        name[nChars] = 0;
 
-        float f = 1.0f;
         while (mToken == 2) {
             mTokenValue.Empty();
             Advance();
         }
         if (mToken == 4) {
-            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            value = (float)wcstod(mReader.mMatchText.mpBegin, 0);
             Advance();
         }
 
         Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
-            mAllocator, PropCtx3((void*)0x8fca70, 0, 0, 0), (unsigned int)name, (int)f);
+            mAllocator, PropCtx3((void*)EA::XHTML::Style::SetterAddr(&EA::XHTML::Style::StyleState::SetCounterIncrement), 0, 0, 0), (unsigned int)name, (int)value);
         p->mpNext = *pList;
         *pList = p;
 
@@ -4524,9 +4543,10 @@ bool Parser3::ParseCounterReset(Property3** pList)
 // @ 0x008f4da0
 bool Parser3::ParseCounterIncrement(Property3** pList)
 {
-    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+    const bool isNone = mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0;
+    if (isNone) {
         Advance();
-        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbbc0, 0, 0, 0));
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3(ClearerAddr(&::Style::StyleState::ClearCounterReset), 0, 0, 0));
         p->mpNext = *pList;
         *pList = p;
         return true;
@@ -4545,24 +4565,23 @@ bool Parser3::ParseCounterIncrement(Property3** pList)
         }
         Advance();
 
-        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
-        unsigned int cbName = nChars * 2;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
-        memcpy(name, mTokenValue.mpBegin, cbName);
-        *(wchar_t*)((char*)name + cbName) = 0;
+        float value = 1.0f;
+        const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
+        name[nChars] = 0;
 
-        float f = 1.0f;
         while (mToken == 2) {
             mTokenValue.Empty();
             Advance();
         }
         if (mToken == 4) {
-            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            value = (float)wcstod(mReader.mMatchText.mpBegin, 0);
             Advance();
         }
 
         Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
-            mAllocator, PropCtx3((void*)0x8fca90, 0, 0, 0), (unsigned int)name, (int)f);
+            mAllocator, PropCtx3((void*)EA::XHTML::Style::SetterAddr(&EA::XHTML::Style::StyleState::SetCounterReset), 0, 0, 0), (unsigned int)name, (int)value);
         p->mpNext = *pList;
         *pList = p;
 

@@ -895,6 +895,8 @@ namespace SP {
   void Layout();                                                           // 0x006053a0
   __forceinline IWindow_s005e_4190* GetRootWindow() { return (IWindow_s005e_4190*)((::cSPUIPropertyLayout*)this)->GetRootWindow(); }
   __forceinline void SetPositionAndOffset(float x, float y, float w, float h) { ((::cSPUIPropertyLayout*)this)->SetPositionAndOffset(x, y, w, h); }
+ private:
+  uint32_t mFields[0x74 / 4];                                              // +0x04 (0x78 bytes in all)
 }; namespace SP { using ::cVerbIconRollover;
 }
 namespace SP {
@@ -2856,12 +2858,10 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
     }
   }
   if ((mIsVisible && mUnknown6a) || mUnknown6c) {
-    cVerbIconRollover* r;
     if (mRolloverLayout)
-      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover(mRolloverLayout);
+      mRollover = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover(mRolloverLayout);
     else
-      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover();
-    mRollover = r;
+      mRollover = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover();
     if (mRollover)
       mRollover->Slot7();
   }
@@ -2871,30 +2871,23 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
   }
   if (mLevelHighlightShown) {
     if (mAnimate) {
-      float lv = mIconData->mLevel;
-      mLevel.mTargetValue = lv;
-      mLevel.mInitialValue = 0.0f;
-      mLevel.mCurrentValue = 0.0f;
-      mLevel.mDuration = 0.7f;
-      mLevel.mElapsedTime = 0.0f;
+      mLevel.Start(0.0f, mIconData->mLevel, 0.7f);
       mLevelHighlightShown = true;
     } else {
-      float lv = mIconData->mLevel;
-      mLevel.Reset(lv);
+      mLevel.Start(mIconData->mLevel, mIconData->mLevel, 0.0f);
       mLevelHighlightShown = true;
     }
   } else {
-    float lv = mIconData->mLevel;
-    mLevel.Reset(lv);
+    mLevel.Start(mIconData->mLevel, mIconData->mLevel, 0.0f);
   }
   if (!mShowingLevel)
     mLevelHighlightShown = false;
-  if (mLevelHighlightShown) {
-    if (mWinHighlight)
-      mWinHighlight->SetFlag(1, true);
-  } else {
+  if (!mLevelHighlightShown) {
     if (mWinHighlight)
       mWinHighlight->SetFlag(1, false);
+  } else {
+    if (mWinHighlight)
+      mWinHighlight->SetFlag(1, true);
   }
   if (mIsVisible) {
     int image;

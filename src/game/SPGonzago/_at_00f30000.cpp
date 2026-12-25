@@ -8774,6 +8774,13 @@ unsigned int f_00eecf10(const void*);
 template <class T, class A> struct Vector_s00ee_ebd0;
 struct ListRange;
 void FUN_00eee760(void*, ListRange*);
+// eastl::rbtree::find is one copy in retail for every map with this node layout; SPCreatureAnimManager.cpp defines it.
+struct RBNode;
+struct EntryIter { RBNode* p; };
+struct EntryMap {
+    EntryIter Find(const unsigned int& key);   // 0x00e5c780
+};
+
 namespace s00f3de30 {
 
 struct cX;
@@ -8952,9 +8959,9 @@ struct Vec38 {
     void erase(Row38* pos);   // 0xff1600
 };
 struct RbNode { };
+static __forceinline bool IsNode(::EntryIter it, const RbNode* node) { return it.p == (const ::RBNode*)node; }
 struct RbMap {
     uint32_t pad; RbNode endNode;
-    RbNode** find(RbNode** out, const uint32_t* key);   // 0xe5c780
 };
 struct cTrack { char pad[8]; RbMap map; bool FUN_00edfde0(); };
 struct cInfo { char pad[0x70]; char* mpRowsBegin; char* mpRowsEnd; __forceinline bool fn254d0() { return ((::Obj*)this)->fn254d0(); } };
@@ -9278,40 +9285,45 @@ void cX::F3E6B0(void* p) {
 // ---------------------------------------------------------------------------
 extern char g_typeCombatant;     // 0x13f94d4 (interface id is the address)
 bool cX::FUN_00f3e6d0(cGameData_s00b1_81d0* obj, uint32_t* info, int idx, cTrack* ent) {
-    if (obj->IsDisabled())
-        return false;
-    if (ent == 0) {
-        cTrack* t = FUN_00f3dc70(obj);
-        if (t && t->FUN_00edfde0()) {
-            if (info[0x61] != 0xffffffff) return false;
-            info[0x61] = 0xd;
-            return false;
+    if (!obj->IsDisabled()) {
+        if (ent) {
+            const uint32_t key = obj->id24;
+            RbMap& map = ent->map;
+            if (!IsNode(((::EntryMap*)&map)->Find(key), &map.endNode))
+                return false;
+        } else {
+            cTrack* t = FUN_00f3dc70(obj);
+            if (t && t->FUN_00edfde0()) {
+                if (info[0x61] != 0xffffffff)
+                    return false;
+                info[0x61] = 0xd;
+                return false;
+            }
         }
-    } else {
-        uint32_t k = obj->id24;
-        RbNode* out;
-        RbNode** it = ent->map.find(&out, &k);
-        if (*it != &ent->map.endNode)
-            return false;
-    }
-    cGameData* data = (s00f3de30::cGameData *)obj->GetDefinition();
-    bool bVar;
-    if (data && data->mpRows[idx * 0x4e0 + 2] != 0 && data->FUN_00f25670() && FUN_00f3b2f0(info[0]))
-        bVar = true;
-    else
-        bVar = false;
-    cCombatant* comb = (cCombatant*)obj->QueryInterface((uint32_t)&g_typeCombatant);
-    if (comb && comb->GetDamageState() == 2 && !bVar)
-        return false;
-    if (info[0] - 4 < 2) {
-        cGameData_s00b1_81d0* q = obj->QueryInterface(0xce9f6639);
-        if (q && q->FUN_00c0c0e0()) {
-            if (info[0x61] != 0xffffffff) return false;
-            info[0x61] = 0xf;
-            return false;
+        cGameData* data = (s00f3de30::cGameData *)obj->GetDefinition();
+        bool bVar;
+        if (data && data->mpRows[idx * 0x4e0 + 2] != 0 && data->FUN_00f25670() && FUN_00f3b2f0(info[0]))
+            bVar = true;
+        else
+            bVar = false;
+        cCombatant* comb = (cCombatant*)obj->QueryInterface((uint32_t)&g_typeCombatant);
+        if (!comb || comb->GetDamageState() != 2 || bVar) {
+            switch (info[0]) {
+            case 4:
+            case 5: {
+                cGameData_s00b1_81d0* q = obj->QueryInterface(0xce9f6639);
+                if (q && q->FUN_00c0c0e0()) {
+                    if (info[0x61] == 0xffffffff)
+                        info[0x61] = 0xf;
+                    return false;
+                }
+                break;
+            }
+            }
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------

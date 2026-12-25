@@ -1861,7 +1861,7 @@ public:
 };
 inline void cTerrainBrushEffect_s00f4_c300::ApplyGlobal(float intensity, const cMapKernel& kernel) { ((cTerrainBrushEffect_s00f4_baa0*)this)->ApplyGlobalBrush(intensity, (const SP::cRibbonFalloffParams*)&kernel); }   // 0x00f4bcb0
 extern float gRealOne;               // _HK_REAL_ONE, 0x01485720
-float RandomRange(float lo, float hi);                    // 0x007d45d0
+double RandomRange(float lo, float hi);                    // 0x007d45d0
 struct cTerrainDecalEditor_00f4b870 {
     void ApplyBrushAt(const Vector3* pos, int rotation, float scale, SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo, int zero, float vary, float rotVary, int zero2, int one);   // 0x00f6c940
 };
@@ -1972,7 +1972,6 @@ void cTerrainBrushEffect_s00f4_baa0::ApplyBrush(float intensity, int count, SP::
 __declspec(noinline) void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float vary, const SP::cRibbonFalloffParams* params)
 {
     float localVary = 0.0f;
-    float rx, ry, rz;
     if (mDesc->mWaterLevelIsZero) {
         float r = ((cTerrainEditor_s00f4_baa0*)SP::TerrainEditor())->GetRandom01();
         localVary = r + r - gRealOne;
@@ -1985,20 +1984,23 @@ __declspec(noinline) void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float
     else
         texInfo.mField04 = 0;
 
-    cTerrainBrushDescription_s00f4_baa0* desc = mDesc;
-    texInfo.mGaussianSlope = desc->mGaussianSlope;
+    texInfo.mGaussianSlope = mDesc->mGaussianSlope;
     texInfo.mIntensity = vary;
-    texInfo.mFilterGlobal = (char)desc->mFilterGlobal;
-    rx = RandomRange(desc->mRot[0], desc->mRotVary[0]);
-    ry = RandomRange(desc->mRot[1], desc->mRotVary[1]);
-    rz = RandomRange(desc->mRot[2], desc->mRotVary[2]);
+    // This condition is always true; it stands here only because it reproduces retail's code (the original
+    // spelling is unknown).
+    if (SP::cBrushTextureInfo* info = &texInfo) {
+        info->mFilterGlobal = (char)mDesc->mFilterGlobal;
+        info->mDoCubeMap = (char)mDesc->mDoCubeMap;
+    }
+    Vector3 rot;
+    rot.x = RandomRange(mDesc->mRot[0], mDesc->mRotVary[0]);
+    rot.y = RandomRange(mDesc->mRot[1], mDesc->mRotVary[1]);
+    rot.z = RandomRange(mDesc->mRot[2], mDesc->mRotVary[2]);
+    *(Vector3*)&texInfo.mRotationX = rot;
+    texInfo.mDrawMode = mDesc->mDrawMode;
     texInfo.mVary = mVary + localVary;
-    texInfo.mRotationX = rx;
-    texInfo.mRotationY = ry;
-    texInfo.mRotationZ = rz;
-    texInfo.mDrawMode = desc->mDrawMode;
-    texInfo.mLevelRangeValue1 = desc->mLevelRangeValue1;
-    texInfo.mLevelRangeValue2 = desc->mLevelRangeValue2;
+    texInfo.mLevelRangeValue1 = mDesc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = mDesc->mLevelRangeValue2;
     if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
         texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + localVary;
         texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + localVary;
@@ -2007,16 +2009,16 @@ __declspec(noinline) void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float
     texInfo.mTexture = mpTexture;
 
     SP::cBrushHeightInfo heightInfo;
-    heightInfo.mDoFiltering = desc->mDoFiltering;
+    heightInfo.mDoFiltering = mDesc->mDoFiltering;
     heightInfo.mFalloff = *params;
     heightInfo.mRibbonKernel = 0;
-    heightInfo.mGradientCondOp = desc->mGradientCondOp;
-    heightInfo.mGradientCondN1 = desc->mGradientCondN1;
-    heightInfo.mGradientCondN2 = desc->mGradientCondN2;
-    heightInfo.mGradientFallOffOp = desc->mGradientFallOffOp;
-    heightInfo.mGradientFallOffN1 = desc->mGradientFallOffN1;
-    heightInfo.mGradientFallOffN2 = desc->mGradientFallOffN2;
-    if (desc->mDoFiltering && desc->mKernelType == 0x12)
+    heightInfo.mGradientCondOp = mDesc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = mDesc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = mDesc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = mDesc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = mDesc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = mDesc->mGradientFallOffN2;
+    if (mDesc->mDoFiltering && mDesc->mKernelType == 0x12)
         heightInfo.mRibbonKernel = 1;
 
     ((cTerrainEditor_s00f4_baa0*)SP::TerrainEditor())->ApplyGlobalBrush(&texInfo, &heightInfo, 0, localVary);

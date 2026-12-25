@@ -7,6 +7,7 @@
 // ordinary first argument here, see nonmatching.txt): 0x00e7e130 (cell in EDI), 0x00e66010 (cell handle in
 // EAX), 0x00e50810 (position in ESI), 0x00e78b80 / 0x00e78b20 (position ECX, group EDX, avatar EDI).
 #include "types.h"
+#include "sse_helpers.h"
 typedef uint32_t uint32;
 
 // ---------------------------------------------------------------- math / resources
@@ -31,9 +32,6 @@ struct Int3 {
     Int3() {}
     Int3(int x_, int y_, int z_) : x(x_), y(y_), z(z_) {}
 };
-
-// cvtss2si with the current MXCSR rounding mode, as the original's inlined ROUND helper.
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 
 struct cBoundingBox { Vector3 lower; Vector3 upper; };
 
@@ -322,25 +320,16 @@ struct cResource {                            // resource object returned by the
     void resize(unsigned count);              // 0x007eb820
 };
 
+struct TelemetryMode { int v; TelemetryMode(int m) : v(m) {} };
 struct cResourceProvider {                    // DAT_015fd910
-    cResource* Find(int group, int index);    // 0x00ba5410
+    cResource* Find(int group, TelemetryMode index);    // 0x00ba5410
     cResource* Create(int group, int index);  // 0x007ec160
 };
 
-struct cIntroState {                          // object at 0x016b3cb8
-    void Load(void* data);                    // 0x006ffe00
-};
-
-cTriggerMgr* GetTriggerMgr();                                                  // 0x00b3d4d0
-cTriggerMgr* FUN_00b3d3f0();                                                   // 0x00b3d3f0
-void FUN_00e84bf0();                                                           // 0x00e84bf0
-void FUN_00e82de0(int timeMs, int dtMs);                                       // 0x00e82de0
+extern "C" void FUN_00e84bf0();                                                // 0x00e84bf0
 bool FUN_00e82c70();                                                           // 0x00e82c70
-void* FUN_0067de20();                                                          // 0x0067de20 (SP::CheatManager)
-void* FUN_0067dd20();                                                          // 0x0067dd20
 void FUN_00e5b790(float t);                                                    // 0x00e5b790
 void FUN_00e7f3a0(float t);                                                    // 0x00e7f3a0 (SP::sUpdateGame)
-void FUN_00e73f60();                                                           // 0x00e73f60 (SP::sUpdateGfx)
 void FUN_00e53b00(float t);                                                    // 0x00e53b00
 void FUN_00e600a0(float t, char mode);                                         // 0x00e600a0 (CellCamera_Update)
 void FUN_00e6c9f0(float t);                                                    // 0x00e6c9f0 (SP::sUpdateUI)
@@ -349,15 +338,8 @@ void FUN_00e82c80(int msg, int* out0, char* outByte, int* outInt, Int3* outVec);
 int  FUN_00e394f0(int id, const Int3& a, const Int3& b, const Int3& c, const Int3& d);   // 0x00e394f0
 void FUN_00e624b0(Int3 key);                                                   // 0x00e624b0 (12 bytes by value)
 void FUN_00e4fbb0(int* states);                                                // 0x00e4fbb0 (states in EAX)
-int  __fastcall FUN_00e51430(int level);                                       // 0x00e51430 (level in ECX)
 void* FUN_0067de90();                                                          // 0x0067de90
 void* FUN_0067dcc0();                                                          // 0x0067dcc0 (SP::MessageServer)
-
-// Trigger targets receive the millisecond clock through their virtual slot at +0x38.
-static inline void TriggerSetTime(cTriggerMgr* mgr, int timeMs, int dtMs)
-{
-    mgr->mTarget.SetTime(timeMs, dtMs);
-}
 
 // Re-derive the playfield extents around the camera position (the retail code inlines this body here and
 // calls the out-of-line copy at 0x00e50810 once before).
@@ -525,6 +507,22 @@ void sLoadLevel(int level, int param2, int param3, int param4, bool bGameMode, u
         FUN_00e6eb60();
 }
 
+}   // namespace SP
+extern "C" char g_16b3cb8[];
+extern "C" char g_16b4378[];
+bool __cdecl FUN_00e7f550();   // 0x00e7f550
+void FUN_00e53b00(float t);    // 0x00e53b00
+void FUN_00e6c9f0(float t);    // 0x00e6c9f0
+namespace SP {
+class cICheatManager;
+class cIAppStateManager;
+cIAppStateManager* StateManager();   // 0x0067dd20
+cICheatManager* CheatManager();      // 0x0067de20
+void* TribeRelationshipManager();    // 0x00b3d4d0
+void* MissionUI();                   // 0x00b3d3f0
+void sUpdateGfx();                   // 0x00e73f60
+void FUN_00e82de0(uint32_t timeMs, uint32_t dtMs);   // 0x00e82de0
+struct FrustumBuilder { void Build(const void* view); };   // 0x006ffe00
 // @ 0x00e806b0
 void sUpdate(float dt, float time)
 {
@@ -537,13 +535,13 @@ void sUpdate(float dt, float time)
         switch (state) {
         case 1:
             if (FUN_00e82c70()) {
-                void* obj = FUN_0067dd20();
+                void* obj = StateManager();
                 ((void (__thiscall*)(void*))(*(void***)obj)[0x40 / 4])(obj);
             }
             break;
         case 2:
             if (FUN_00e82c70()) {
-                void* obj = FUN_0067de20();
+                void* obj = CheatManager();
                 ((void (__thiscall*)(void*, const char*))(*(void***)obj)[0x20 / 4])(obj, "quit");
             }
             break;
@@ -553,43 +551,64 @@ void sUpdate(float dt, float time)
 
     if (gspCellGame->field_515c == 0 && dt != 0.0f) {
         gspCellGame->field_5160++;
-        FUN_00e82de0(RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
+        FUN_00e82de0((uint32_t)SseRoundToInt(time * 1000.0f), (uint32_t)SseRoundToInt(dt * 1000.0f));
 
-        cTriggerMgr* mgr = GetTriggerMgr();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
-        mgr = FUN_00b3d3f0();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
+        ((cTriggerMgr*)TribeRelationshipManager())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), SseRoundToInt(dt * 1000.0f));
+        ((cTriggerMgr*)MissionUI())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), SseRoundToInt(dt * 1000.0f));
 
         int* pClock = &gspCellGame->mpSerializableData->field_74;
-        *pClock += RoundToInt(dt * 1000.0f);
+        *pClock += SseRoundToInt(dt * 1000.0f);
         FUN_00e5b790(dt);
         FUN_00e7f3a0(dt);
-        if (gspCellGame->field_51d8) {
+        if (gspCellGame->field_51d8 == true) {
             cSerializableData* ser = gspCellGame->mpSerializableData;
             bool bHatch = gspCellGame->field_51d9;
             sLoadLevel(ser->mLevel, ser->field_20, ser->field_24, ser->field_28,
                        gspCellGame->mbEditor, gspCellGame->field_4110, false);
-            if (bHatch)
-                FUN_00e7f550();
+            if (bHatch == true)
+                ::FUN_00e7f550();
             FUN_00e7f3a0(dt);
         }
-        FUN_00e73f60();
-        FUN_00e53b00(dt);
+        sUpdateGfx();
+        ::FUN_00e53b00(dt);
         FUN_00e600a0(dt, 0);
-        FUN_00e6c9f0(dt);
+        ::FUN_00e6c9f0(dt);
         return;
     }
 
-    cTriggerMgr* mgr = GetTriggerMgr();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
-    mgr = FUN_00b3d3f0();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
-    ((cIntroState*)0x016b3cb8)->Load((void*)0x016b4378);
+    ((cTriggerMgr*)TribeRelationshipManager())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), 0);
+    ((cTriggerMgr*)MissionUI())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), 0);
+    ((FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
     FUN_00e600a0(time, 1);
-    FUN_00e6c9f0(time);
+    ::FUN_00e6c9f0(time);
 }
 
 }   // namespace SP
+
+// Cell level table as ints: 7-dword rows from 0x01483c14 ([1] = level threshold, [2] = value); row 21 is level 1000.
+extern int gCellLevelTable_1483c14[22 * 7];
+float FUN_00e513d0(float a, float b, float c, float lo, float hi);   // 0x00e513d0
+// 0x00e51430 is local to the original file: its level arrives in ecx, but it does not pop like a __fastcall.
+static __declspec(noinline) int FUN_00e51430(int level)
+{
+    const int* row;
+    if (level == 1000) {
+        row = &gCellLevelTable_1483c14[21 * 7];
+    } else {
+        int i = 0;
+        if (level >= 0) {
+            const int* p = &gCellLevelTable_1483c14[1 * 7 + 1];
+            do {
+                p += 7;
+                ++i;
+            } while (level >= *p);
+        }
+        row = &gCellLevelTable_1483c14[i * 7];
+    }
+    if (level == row[1])
+        return row[2];
+    return SseRoundToInt(FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]));
+}
 
 // @ 0x00e809a0
 bool FUN_00e809a0(int param_1, void* msg)
@@ -609,7 +628,7 @@ bool FUN_00e809a0(int param_1, void* msg)
         gspCellGame->mpSerializableData->field_e2 = false;
         FUN_00e394f0(0xdbd1b537, v, Int3(0, 0, 0), Int3(0, 0, 0), Int3(0, 0, 0));
 
-        cResource* res = ((cResourceProvider*)FUN_0067de90())->Find(7, 7);
+        cResource* res = ((cResourceProvider*)FUN_0067de90())->Find(7, TelemetryMode(7));
         if (!res) {
             res = ((cResourceProvider*)FUN_0067de90())->Create(7, 0);
             if (res) {

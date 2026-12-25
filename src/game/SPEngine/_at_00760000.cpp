@@ -998,7 +998,7 @@ struct SnapshotWrap {
     void PushThreeJobs(int a0, int a1, int a2, int a3, float a4, float a5,
                        float a6, float a7, int a8, char a9, char a10,
                        int a11, int a12, int a13);          // @ 0x0076d6e0
-    void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag); // @ 0x0076da50
+    void Effects_PrepareRender(cRenderTargetRectID rect, PrepOut* out, bool flag); // @ 0x0076da50
 };
 struct CameraOps {
     char    pad00[0x78];

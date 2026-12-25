@@ -400,7 +400,6 @@ void  __cdecl   TreeErase(FeedbackNode** ppOut, FeedbackNode*);
 void* __cdecl   TreeFind(FeedbackNode** ppOut, FeedbackTree*, const uint32_t* pKey);
 void  __cdecl   TreeInsertUnique(void* pRet, FeedbackNode* pParent,
                                  const void** ppValue, int bFlag);
-void  __cdecl   TreeHintInsert(FeedbackNode** ppOut, FeedbackTree*, uint32_t* pKey);   // 0x00b71e40 (in-slice)
 struct cDevice {
 virtual void  Slot0();
 virtual void  Slot1();
@@ -2770,59 +2769,102 @@ void cOwner::RemoveFeedback(IStream* pStream)
     }
 }
 
-// @ 0x00b71b90
-void __cdecl Fn_00b71b90(IStream* pStream, FeedbackTree* pTree)
-{
-    pTree->Purge((FeedbackNode*)pTree->mAnchor.mpNodeParent);
-
-    eastl::nb* pAnchor = &pTree->mAnchor;
-    pAnchor->mpNodeRight  = pAnchor;
-    pAnchor->mpNodeLeft   = pAnchor;
-    pAnchor->mpNodeParent = 0;
-    pAnchor->mColor       = 0;
-    pTree->mnSize = 0;
-
-    uint32_t count = 0;
-    cDevice* pDevice = (cDevice*)pStream->Slot8();
-    void* pRaw = pDevice->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&count, 1, 0);
-
-    uint32_t i = 0;
-    if (count != 0) {
-        do {
-            void* pTemp = 0;
-            pStream->Slot10();                       // read entry under 0x1186577
-            pStream->Slot7();                        // release scratch
-            pTemp = 0;
-
-            void* pEvent = 0;
-            pStream->Slot10();                       // read entry under 0x6ef0ec9
-            pStream->Slot7();
-            pEvent = 0;
-
-            if (pEvent)
-                ((IStream*)pEvent)->Slot11();        // AddRef
-
-            // insert into the tree (0x00b717f0)
-            void* pResult[3];
-            TreeHintInsert((FeedbackNode**)pResult, pTree, (uint32_t*)&pEvent);
-            if (!*(bool*)((char*)pResult + 8)) {
-                FeedbackNode* pNode = *(FeedbackNode**)pResult;
-                void* pOld = pNode->mpEvent;
-                if (pEvent != pOld) {
-                    if (pEvent)
-                        ((IStream*)pEvent)->Slot0();
-                    pNode->mpEvent = pEvent;
-                    if (pOld) ((IStream*)pOld)->Slot1();
-                }
-            }
-
-            if (pEvent)
-                ((IStream*)pEvent)->Slot12();        // Release
-            ++i;
-        } while (i < count);
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/AutoRefCount.h"
+#pragma pack(push, 8)
+struct FeedbackMapValue {                 // pair<const AutoRefCount<cSpatialObject>, AutoRefCount<IUnknown32>>
+    EA::AutoRefCount<SP::cSpatialObject> first;
+    EA::AutoRefCount<EA::COM::IUnknown32> second;
+    FeedbackMapValue(const EA::AutoRefCount<SP::cSpatialObject>& key, const EA::AutoRefCount<EA::COM::IUnknown32>& object) : first(key), second(object) {}
+};
+struct FeedbackMapNode : eastl::rbtree_node_base {
+    FeedbackMapValue mValue;                              // +0x10
+};
+struct FeedbackMapIterator {
+    FeedbackMapNode* mpNode;
+    explicit FeedbackMapIterator(FeedbackMapNode* node) : mpNode(node) {}
+    FeedbackMapIterator(const FeedbackMapIterator& other) : mpNode(other.mpNode) {}
+    FeedbackMapValue* operator->() const { return &mpNode->mValue; }
+};
+struct FeedbackMapInsertResult {              // pair<iterator, bool>
+    FeedbackMapIterator first;
+    bool second;
+    FeedbackMapInsertResult(const FeedbackMapIterator& position, bool inserted) : first(position), second(inserted) {}
+};
+struct FeedbackMapUniqueKeys {};              // eastl::true_type
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* node);       // 0x009215c0
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base* node, rbtree_node_base* parent, rbtree_node_base* anchor, int side);  // 0x009216a0
+}
+struct FeedbackMap {
+    char mCompare;                                    // +0x00
+    eastl::rbtree_node_base mAnchor;                  // +0x04
+    uint32_t mnSize;                                  // +0x14
+    static __forceinline bool Less(const FeedbackMapValue& a, const FeedbackMapValue& b) { return (uint32_t)a.first.mpObject < (uint32_t)b.first.mpObject; }
+    __forceinline FeedbackMapIterator DoInsertValueImpl(eastl::rbtree_node_base* nodeParent, const FeedbackMapValue& value, bool forceToLeft)
+    {
+        int side = 1;
+        if (forceToLeft || nodeParent == &mAnchor || Less(value, static_cast<FeedbackMapNode*>(nodeParent)->mValue))
+            side = 0;
+        FeedbackMapNode* const node = static_cast<FeedbackMapNode*>(((NodeFactory*)this)->newNode((RefPair*)&value));
+        eastl::RBTreeInsert_009216a0(node, nodeParent, &mAnchor, side);
+        ++mnSize;
+        return FeedbackMapIterator(node);
     }
-    pStream->Slot7();
+    // Stands for 0x00b717f0; written after eastl::rbtree::DoInsertValue, its bytes are not verified against retail.
+    __declspec(noinline) FeedbackMapInsertResult DoInsertValue(const FeedbackMapValue& value, FeedbackMapUniqueKeys)
+    {
+        FeedbackMapNode* current = static_cast<FeedbackMapNode*>(mAnchor.mpNodeParent);
+        eastl::rbtree_node_base* lowerBound = &mAnchor;
+        bool valueLessThanNode = true;
+        while (current) {
+            valueLessThanNode = Less(value, current->mValue);
+            lowerBound = current;
+            current = static_cast<FeedbackMapNode*>(valueLessThanNode ? current->mpNodeLeft : current->mpNodeRight);
+        }
+        eastl::rbtree_node_base* const nodeParent = lowerBound;
+        if (valueLessThanNode) {
+            if (lowerBound == mAnchor.mpNodeLeft)
+                return FeedbackMapInsertResult(DoInsertValueImpl(lowerBound, value, false), true);
+            lowerBound = eastl::RBTreeDecrement(lowerBound);
+        }
+        if (Less(static_cast<FeedbackMapNode*>(lowerBound)->mValue, value))
+            return FeedbackMapInsertResult(DoInsertValueImpl(nodeParent, value, false), true);
+        return FeedbackMapInsertResult(FeedbackMapIterator(static_cast<FeedbackMapNode*>(lowerBound)), false);
+    }
+    FeedbackMapInsertResult insert(const FeedbackMapValue& value) { return DoInsertValue(value, FeedbackMapUniqueKeys()); }
+    void clear()
+    {
+        ((MotiveMap*)this)->deleteTree((TreeNode*)mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+#pragma pack(pop)
+
+// @ 0x00b71b90
+void __cdecl Fn_00b71b90(SP::cIObjectDatabaseIStream* stream, FeedbackMap* map)
+{
+    map->clear();
+    int count = 0;
+    EA::IO::IStream* const countStream = (EA::IO::IStream*)stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
+    for (uint32_t i = 0; i < count; i++) {
+        EA::AutoRefCount<SP::cSpatialObject> key;
+        EA::AutoRefCount<EA::COM::IUnknown32> object;
+        stream->ReadSerializableObject((EA::COM::InterfaceId)0x1186577, (void**)key.AsPPTypeParam(), false);
+        stream->IsGood();
+        stream->ReadSerializableObject((EA::COM::InterfaceId)0x6ef0ec9, (void**)object.AsPPTypeParam(), false);
+        stream->IsGood();
+        const FeedbackMapInsertResult result = map->insert(FeedbackMapValue(key, object));
+        if (!result.second)
+            result.first->second = object;
+    }
+    stream->IsGood();
 }
 
 // @ 0x00b71dc0

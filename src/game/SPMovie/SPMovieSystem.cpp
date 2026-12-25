@@ -222,64 +222,94 @@ struct MoviePlayer {
     char             mPadBc[0x34];
     float            mFrameRate;                        // +0xf0
 };
-class cMovieSystem {
+// cMovieSystem's bases and members; each base and member restores or releases itself in the destructor.
+class cMovieSystem;
+struct MovieSystemRoot0 { virtual void v00(); ~MovieSystemRoot0() {} };
+struct MovieLayerRoot { virtual void v00(); ~MovieLayerRoot() {} };
+struct MovieLayer : MovieLayerRoot { MovieLayer() {} };
+struct MovieHandlerBase { virtual void v00(); MovieHandlerBase() {} ~MovieHandlerBase() {} };
+struct MovieFlag { bool mbValue; MovieFlag() : mbValue(false) {} };
+struct MoviePlayerPtr {
+    MoviePlayer* mpObject;
+    MoviePlayerPtr() : mpObject(0) {}
+    MoviePlayer* operator->() const { return mpObject; }
+    operator MoviePlayer*() const { return mpObject; }
+};
+struct MovieEncoderPtr {
+    IVideoOps* mpObject;
+    MovieEncoderPtr(IVideoOps* p = 0) : mpObject(p) {}
+    operator IVideoOps*() const { return mpObject; }
+};
+struct MovieLetterboxPtr {
+    UILayoutBox* mpObject;
+    MovieLetterboxPtr(UILayoutBox* p = 0) : mpObject(p) {}
+    ~MovieLetterboxPtr() { if (mpObject) ((IUILayoutObj*)mpObject)->v04_Release(); }
+    operator UILayoutBox*() const { return mpObject; }
+};
+template <class T> struct MovieString {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator;
+    MovieString() : mpBegin((T*)g_1667bac), mpEnd(mpBegin), mpCapacity(mpBegin + 1) {}
+    ~MovieString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct MoviePacketList {
+    PacketNode* mpNext; PacketNode* mpPrev;
+    MoviePacketList() { mpNext = (PacketNode*)this; mpPrev = (PacketNode*)this; }
+    ~MoviePacketList() {
+        PacketNode* head = (PacketNode*)this;
+        PacketNode* n = head->mpNext;
+        while (n != head) {
+            PacketNode* cur = n;
+            n = n->mpNext;
+            operator delete[](cur);
+        }
+    }
+};
+class cMovieSystem : public MovieSystemRoot0, public MovieLayer, public MovieHandlerBase {
 public:
-    void* mpVtbl0;               // +0x00
-    void* mpVtbl1;               // +0x04
-    void* mpVtbl2;               // +0x08
     EA::Text::Font* mVideoDecoder;         // +0x0c
     void* mVideoOps;             // +0x10
     void* mAudioDecoder;         // +0x14
     void* mAudioRenderer;        // +0x18
-    void* mMaterials[4];         // +0x1c
-    void* mField2c;              // +0x2c
-    void* mField30;              // +0x30
-    MoviePlayer* mPlayer;        // +0x34
+    void* mpMaterial;            // +0x1c
+    MovieFlag mFlag20;           // +0x20
+    void* mSlots[4];             // +0x24 (slot 2 is the movie player)
+    MoviePlayerPtr mPlayer;      // +0x34
     int mField38;                // +0x38
     float mFadeInTime;           // +0x3c
     float mFadeOutTime;          // +0x40
     float mField44;              // +0x44
     float mField48;              // +0x48
-    char mPad4c[4];
-    void* mField50;              // +0x50
-    void* mField54;              // +0x54
-    void* mField58;              // +0x58
-    float mField5c;              // +0x5c
+    bool mField4c;               // +0x4c
+    bool mField4d;               // +0x4d
+    MovieString<char> mField50;  // +0x50
     float mField60;              // +0x60
     void* mField64;              // +0x64
     void* mField68;              // +0x68
     uint32_t mField6c;           // +0x6c (draw-thread lock word)
-    EAMutex mRecordMutex;        // +0x70 (constructor uses +0x70)
+    EA::Thread::Mutex mRecordMutex; // +0x70
     bool mRecording;             // +0xa0
-    char mPadA1[3];
-    void* mFieldA4;              // +0xa4
-    void* mFieldA8;              // +0xa8
-    void* mFieldAc;              // +0xac
-    char mPadB0[4];
-    int mWidth;                  // +0xb4
+    bool mFieldA1;               // +0xa1
+    MovieString<wchar_t> mFieldA4; // +0xa4
+    MovieEncoderPtr mWidth;       // +0xb4
     int mHeight;                 // +0xb8
-    float mFPS;                  // +0xbc
+    int mFPS;                    // +0xbc
     float mFieldC0;              // +0xc0
     float mFieldC4;              // +0xc4
     float mFieldC8;              // +0xc8
     bool mAudio;                 // +0xcc
     bool mExcludeUI;             // +0xcd
     bool mFieldCe;               // +0xce
-    char mPadCf;
-    EAFileStream mRecordStream;  // +0xd0
-    int mField2f8;               // +0x2f8 (record-frame counter)
+    EA::IO::FileStream mRecordStream;  // +0xd0
     int mField2fc;               // +0x2fc
     int mCapturedFrames;         // +0x300
     FeedbackId mFeedback;        // +0x304 (passed to IFeedback by value)
     void* mField30c;             // +0x30c
     float mField310;             // +0x310
     float mField314;             // +0x314
-    void* mLetterbox;            // +0x318
-    void* mPacketList;           // +0x31c
-    void* mPacketList2;          // +0x320
+    MovieLetterboxPtr mLetterbox; // +0x318
+    MoviePacketList mPacketList; // +0x31c
     Field324 mField324;          // +0x324
-    bool mField328;              // +0x328
-    char mPad329[3];
+    int mField328;               // +0x328
     bool mField32c;              // +0x32c
     bool mField32d;              // +0x32d
 
@@ -656,7 +686,7 @@ char cMovieSystem::OnMovieMsg(int msg, int)
     case 0x1ee1008:
     case 0x1ee100f:
     case 0x44edd9a: {
-        MoviePlayer* pl = (MoviePlayer*)mField2c;
+        MoviePlayer* pl = (MoviePlayer*)mSlots[2];
         if (pl != 0 && !mField324.mField325) {
             ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Tick();
             mField324.mField325 = 1;
@@ -665,7 +695,7 @@ char cMovieSystem::OnMovieMsg(int msg, int)
     }
     case 0x1ee100e:
     case 0x44edd9c: {
-        MoviePlayer* pl = (MoviePlayer*)mField2c;
+        MoviePlayer* pl = (MoviePlayer*)mSlots[2];
         if (pl != 0 && mField324.mField325) {
             ((rw::movie::MoviePlayer_s00fc_b210*)pl)->TickReverse();
             mField324.mField325 = 0;
@@ -707,13 +737,13 @@ char cMovieSystem::PauseMovie2()
 // @ 0x00fd7660
 int cMovieSystem::RecordFrames(int nFrames)
 {
-    EAMutex* mx = &mRecordMutex;
+    EAMutex* mx = (EAMutex*)&mRecordMutex;
     ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     if (mField2fc != 0) {
         BlitArgs args;
         args.a = 3;
         args.b = mHeight;
-        args.c = *(int*)&mFPS;
+        args.c = mFPS;
         args.d = (int)(intptr_t)mField30c;
         int count = nFrames;
         if ((float)count > mFieldC0)
@@ -784,7 +814,7 @@ bool cMovieSystem::Shutdown()
                 child2->Stop();
             }
         }
-        IMovieResource* lb2 = (IMovieResource*)mLetterbox;
+        IMovieResource* lb2 = (IMovieResource*)mLetterbox.mpObject;
         if (lb2 != 0) {
             mLetterbox = 0;
             lb2->Close();
@@ -809,9 +839,9 @@ bool cMovieSystem::Shutdown()
     if (mAudioRenderer != 0) {
         ((IMovieResource*)mAudioRenderer)->Release(true);
         mAudioRenderer = 0;
-        if (mMaterials[0] != 0)
-            ((IMovieResource*)mMaterials[0])->Release(true);
-        mMaterials[0] = 0;
+        if (mpMaterial != 0)
+            ((IMovieResource*)mpMaterial)->Release(true);
+        mpMaterial = 0;
     }
     if (mField64 != 0) {
         ((IMovieResource*)mField64)->Stop();
@@ -851,100 +881,25 @@ cMovieLetterbox* cMovieLetterbox::Construct()
 
 // @ 0x00fd7b30
 cMovieSystem::cMovieSystem()
+    : mVideoDecoder(0), mVideoOps(0), mAudioDecoder(0), mAudioRenderer(0), mpMaterial(0), mField38(0),
+      mFadeInTime(0.0f), mFadeOutTime(0.0f), mField44(0.0f), mField48(0.0f), mField4c(false), mField4d(true),
+      mField60(0.0f), mField64(0), mField68(0), mRecording(false), mFieldA1(true), mHeight(0x140), mFPS(0xf0),
+      mFieldC0(15.0f), mFieldC4(0.0f), mFieldC8(0.8f), mAudio(true), mExcludeUI(false), mFieldCe(true),
+      mRecordStream((const char*)0), mField2fc(0), mCapturedFrames(0), mFeedback(-1, -1), mField30c(0),
+      mField310(0.0f), mField314(0.0f), mField328(0x5622), mField32c(false), mField32d(false)
 {
-    char* p = (char*)this;
-    *(void**)(p + 0x04) = (void*)g_13f1ab0;
-    *(void**)(p + 0x08) = (void*)g_13eb394;
-    *(void**)(p + 0x00) = (void*)g_1493a28;
-    *(void**)(p + 0x04) = (void*)g_1493a18;
-    *(void**)(p + 0x08) = (void*)g_1493a10;
-    *(void**)(p + 0x0c) = 0;
-    *(void**)(p + 0x10) = 0;
-    *(void**)(p + 0x14) = 0;
-    *(void**)(p + 0x18) = 0;
-    *(void**)(p + 0x1c) = 0;
-    *(bool*)(p + 0x20) = false;
-    *(void**)(p + 0x34) = 0;
-    *(void**)(p + 0x38) = 0;
-    *(float*)(p + 0x3c) = 0.0f;
-    *(float*)(p + 0x40) = 0.0f;
-    *(float*)(p + 0x44) = 0.0f;
-    *(float*)(p + 0x48) = 0.0f;
-    *(bool*)(p + 0x4c) = false;
-    *(bool*)(p + 0x4d) = true;
-    *(void**)(p + 0x50) = (void*)g_1667bac;
-    *(void**)(p + 0x54) = (void*)g_1667bac;
-    *(void**)(p + 0x58) = (void*)(g_1667bac + 1);
-    *(float*)(p + 0x60) = 0.0f;
-    *(void**)(p + 0x64) = 0;
-    *(void**)(p + 0x68) = 0;
-    mRecordMutex.Construct(0, true);
-    *(bool*)(p + 0xa0) = false;
-    *(bool*)(p + 0xa1) = true;
-    *(void**)(p + 0xa4) = (void*)g_1667bac;
-    *(void**)(p + 0xa8) = (void*)g_1667bac;
-    *(void**)(p + 0xac) = (void*)(g_1667bac + 2);
-    *(int*)(p + 0xb4) = 0;
-    *(float*)(p + 0xc0) = kFifteen;
-    *(float*)(p + 0xc4) = 0.0f;
-    *(int*)(p + 0xb8) = 0x140;
-    *(int*)(p + 0xbc) = 0xf0;
-    *(float*)(p + 0xc8) = gkSettleTime;
-    *(bool*)(p + 0xcc) = true;
-    *(bool*)(p + 0xcd) = false;
-    *(bool*)(p + 0xce) = true;
-    new (&mRecordStream) EA::IO::FileStream((const char*)0);
-    *(int*)(p + 0x2fc) = 0;
-    *(int*)(p + 0x300) = 0;
-    *(int*)(p + 0x304) = -1;
-    *(int*)(p + 0x308) = -1;
-    *(void**)(p + 0x30c) = 0;
-    *(float*)(p + 0x310) = 0.0f;
-    *(float*)(p + 0x314) = 0.0f;
-    *(void**)(p + 0x318) = 0;
-    *(void**)(p + 0x31c) = p + 0x31c;
-    *(void**)(p + 0x320) = p + 0x31c;
-    *(bool*)(p + 0x32c) = false;
-    *(bool*)(p + 0x32d) = false;
-    *(int*)(p + 0x328) = 0x5622;
-    *(void**)(p + 0x24) = 0;
-    *(void**)(p + 0x28) = 0;
-    *(void**)(p + 0x2c) = 0;
-    *(void**)(p + 0x30) = 0;
+    memset(mSlots, 0, sizeof(mSlots));
 }
 
 // @ 0x00fd7cd0
 cMovieSystem::~cMovieSystem()
 {
-    mpVtbl0 = g_1493a28;
-    mpVtbl1 = g_1493a18;
-    mpVtbl2 = g_1493a10;
-    PacketNode* head = (PacketNode*)&mPacketList;
-    PacketNode* n = head->mpNext;
-    while (n != head) {
-        PacketNode* cur = n;
-        n = n->mpNext;
-        operator delete[](cur);
-    }
-    if (mLetterbox != 0)
-        ((IUILayoutObj*)mLetterbox)->v04_Release();
-    ((EA::IO::FileStream*)&mRecordStream)->EA::IO::FileStream::~FileStream();
-    int begin = (int)mFieldA4;
-    if ((((int)mFieldAc - begin) & ~1) > 2 && begin != 0)
-        operator delete[]((void*)begin);
-    ((EA::Thread::Mutex*)&mRecordMutex)->~Mutex();
-    int sbegin = (int)mField50;
-    if (((int)mField58 - sbegin) > 1 && sbegin != 0)
-        operator delete[]((void*)sbegin);
-    mpVtbl2 = g_13eb394;
-    mpVtbl1 = g_13eb938;
-    mpVtbl0 = g_1403758;
 }
 
 // @ 0x00fd7f80
 bool cMovieSystem::EndRecording()
 {
-    EAMutex* mx = &mRecordMutex;
+    EAMutex* mx = (EAMutex*)&mRecordMutex;
     ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     if (mRecording) {
         if (!mExcludeUI)
@@ -968,14 +923,14 @@ bool cMovieSystem::EndRecording()
             au->v58();
         }
         if (mWidth != 0) {
-            ((IMovieResource*)mWidth)->Stop();
+            ((IMovieResource*)mWidth.mpObject)->Stop();
             if (mWidth != 0)
-                ((IMovieResource*)mWidth)->Release(true);
+                ((IMovieResource*)mWidth.mpObject)->Release(true);
             mWidth = 0;
         }
         PacketNode* head = (PacketNode*)&mPacketList;
         while (head->mpNext != head) {
-            PacketNode* n = (PacketNode*)mPacketList2;
+            PacketNode* n = mPacketList.mpPrev;
             void* payload = n->mpPayload;
             n->mpPrev->mpNext = n->mpNext;
             n->mpNext->mpPrev = n->mpPrev;

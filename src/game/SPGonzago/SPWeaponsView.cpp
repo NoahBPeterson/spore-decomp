@@ -707,6 +707,8 @@ extern const char kEaAllocFile[];                    // 0x013ebb38, Swarm/Global
 struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
 struct EffectOwner { void* CreateAndStartEffect(void* effect, EffectFlags attach, void* id); };   // 0x00c8b130, the flags travel as a one-word class
 
+struct ColorSourceOwner { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* GetColorSource(); };
+
 // @ 0x00cc2980
 cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
 {
@@ -718,42 +720,41 @@ cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
     } else {
         pView = nullptr;
     }
-    if (pObject == nullptr)
-        return (cSpatialObjectView*)pView;
+    if (pObject) {
+        cViewSourceData* pData = (cViewSourceData*)((IRefCounted*)pObject)->Query((const void*)0x24270c4);
+        if (pData) {
+            VT_24_1(pView, pObject);
+            pView->mFlag34 = 0;
+            if (((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0() != 0) {
+                u32 nKind = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
+                ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(nKind), 0, (void*)(0x500f162));
+                if (nKind == 0x203c5a15u || nKind == 0x992387aeu)
+                    ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x500f162, g_14767c8);
+                else
+                    ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x500f162, g_14767c4);
+            }
+            if (((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50() != 0) {
+                pView->mModeVariant = 0;
+                void* pEffect = (void*)((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50();
+                ((EffectOwner*)pView->mpObject)->CreateAndStartEffect(pEffect, EffectFlags(), (void*)0x6565ae1);
+                ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x6565ae1, g_14767c4);
+                u32 nCharge = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
+                if (nCharge == 0x79c7d671u || nCharge == 0x992387aeu || nCharge == 0xe8d95fb4u)
+                    pView->mModeVariant = 1;
+            }
 
-    cViewSourceData* pData = (cViewSourceData*)((IRefCounted*)pObject)->Query((const void*)0x24270c4);
-    if (pData == nullptr)
-        return (cSpatialObjectView*)pView;
-
-    VT_24_1(pView, pObject);
-    pView->mFlag34 = 0;
-    if (((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0() != 0) {
-        u32 nKind = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
-        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(nKind), 0, (void*)(0x500f162));
-        float fScale = (nKind == 0x203c5a15u || nKind == 0x992387aeu) ? g_14767c8 : g_14767c4;
-        ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x500f162, fScale);
-    }
-    if (((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50() != 0) {
-        pView->mModeVariant = 0;
-        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50()), 0, (void*)(0x6565ae1));
-        ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x6565ae1, g_14767c4);
-        u32 nCharge = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
-        if (nCharge == 0x79c7d671u || nCharge == 0x992387aeu || nCharge == 0xe8d95fb4u)
-            pView->mModeVariant = 1;
-    }
-
-    void* pSub = &pData->mSubObj;
-    float fValue = ((float (__thiscall*)(void*))*((void***)pData->mSubObj + 0x1c / 4))(pSub);
-    cEffectHandle* e = (cEffectHandle*)((cSpatialObject*)pView->mpObject)->GetEffectObject(0x500f162);
-    if (e) {
-        e->SetParam(1, &fValue, 1);
-        if (((cGameModeState_s0104_bd80*)pData->mpTool)->Get17c() == 0xe810d505u) {
-            if (VT_18_0(pSub) != nullptr) {
-                float color[4];
-                void* pOwner = VT_18_0(pSub);
-                void* pColor = VT_0C_0(pOwner);
-                if (GetCreatureColorProperty(pColor, color))
-                    e->SetParam(5, color, 3);
+            void* pSub = &pData->mSubObj;
+            float fValue = ((float (__thiscall*)(void*))*((void***)pData->mSubObj + 0x1c / 4))(pSub);
+            cEffectHandle* e = (cEffectHandle*)((cSpatialObject*)pView->mpObject)->GetEffectObject(0x500f162);
+            if (e) {
+                e->SetParam(1, &fValue, 1);
+                if (((cGameModeState_s0104_bd80*)pData->mpTool)->Get17c() == 0xe810d505u) {
+                    if (VT_18_0(pSub) != nullptr) {
+                        float color[3];
+                        if (GetCreatureColorProperty(((ColorSourceOwner*)VT_18_0(pSub))->GetColorSource(), color))
+                            e->SetParam(5, color, 3);
+                    }
+                }
             }
         }
     }

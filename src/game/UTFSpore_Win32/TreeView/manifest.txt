@@ -53,3 +53,4 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?DrawTreeNode@WinTreeView@UTFWinControls@EA@@QAEXPAVRenderContext@UTFWin@3@PAVTreeNode@23@PBV?$RectT@M@3@@Z  0098f950  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?AsInterface@CustomDrawable@UTFWin@EA@@UAEPAXW4InterfaceId@COM@3@@Z  00951240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CollectVisible@TreeNode@UTFWinControls@EA@@QAEHPAPAV123@I@Z  009912e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?UpdateScrollbars@WinTreeView@UTFWinControls@EA@@QAEXXZ  0098fd20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

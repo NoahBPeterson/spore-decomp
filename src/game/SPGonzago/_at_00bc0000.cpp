@@ -5465,26 +5465,41 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
 }
 
 
+struct SimListAlloc : public FixedAlloc_s00bc_6360 {
+    __forceinline SimListAlloc(uint32_t size, uint32_t align, uint32_t blocks)
+        : FixedAlloc_s00bc_6360(size, align, blocks, 0, 0xffffffff, (void*)FUN_006abeb0, (void*)&f_47410, "Simulator/list") {}
+    __forceinline ~SimListAlloc() { Commit(); }
+};
+struct SimList {
+    void* next;
+    void* prev;
+    FixedState alloc;
+    __forceinline SimList(const FixedAlloc_s00bc_6360& a) : alloc(a.st) { next = this; prev = this; }
+};
+struct SimRehashPolicy {
+    float loadF;
+    float growF;
+    uint32_t nextResize;
+    __forceinline SimRehashPolicy() : loadF(1.0f), growF(2.0f), nextResize(0) {}
+};
+struct SimTable {
+    void** buckets;
+    uint32_t bucketCount;
+    uint32_t size;
+    SimRehashPolicy policy;
+    __forceinline void Reset() { bucketCount = 1; buckets = (void**)eastl::gpEmptyBucketArray; size = 0; policy.nextResize = 0; }
+    __forceinline SimTable(uint32_t n) : bucketCount(0), size(0), policy() { if (n < 2) Reset(); }
+};
+
 // @ 0x00bc7380
 SimClass::SimClass()
 {
     BaseCtor();
     vtbl0 = (uint32_t)g_1466898;
     vtbl1 = (uint32_t)g_1466890;
-    uint32_t zero = 0;
-    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)FUN_006abeb0, (void*)&f_47410, "Simulator/list");
-    ListHead* l = &list;
-    l->alloc = fa.st;
-    l->next = (Node2*)l;
-    l->prev = (Node2*)l;
-    fa.Commit();
-    count = zero;
-    map.loadF = 1.0f;
-    map.growF = 2.0f;
-    map.size = zero;
-    map.field18 = zero;
-    map.bucketCount = 1;
-    map.buckets = (void**)eastl::gpEmptyBucketArray;
+    ((SimList*)&list)->SimList::SimList(SimListAlloc(0x95c, 4, 0x20));
+    count = 0;
+    ((SimTable*)((char*)this + 0x4c))->SimTable::SimTable(0);
 }
 
 // @ 0x00bc7440

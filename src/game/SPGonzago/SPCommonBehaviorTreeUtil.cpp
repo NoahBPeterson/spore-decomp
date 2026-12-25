@@ -760,23 +760,19 @@ bool FUN_00d99ff0(void* obj, uint flags)
     return *(uint8_t*)((char*)obj + 0x71) == 0;
 }
 
-// @ 0x00d9a110
-bool FUN_00d9a110(void* ea, void* param)
+static inline bool PointDiffers(const cSPVector3& a, const cSPVector3& b)
 {
-    float* pmax = (float*)ea;
-    float* pf = *(float**)param;
-    int    n = (int)(*(int*)((char*)param + 4) - (int)pf) / 12;
-    float* other = *(float**)ea;
-    int    i;
-    if (n <= 0) return false;
-    for (i = 0; i < n; ++i) {
-        if (pf[0] != other[0]) return true;
-        if (pf[1] != other[1]) return true;
-        if (pf[2] != other[2]) return true;
-        pf += 3;
-        other += 3;
-    }
-    (void)pmax;
+    return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+
+// @ 0x00d9a110
+static __declspec(noinline) bool FUN_00d9a110(void* ea, void* param)
+{
+    const eastl::vector<cSPVector3>& a = *(const eastl::vector<cSPVector3>*)ea;
+    const eastl::vector<cSPVector3>& b = *(const eastl::vector<cSPVector3>*)param;
+    int n = (int)a.size();
+    for (int i = 0; i < n; ++i)
+        if (PointDiffers(a[i], b[i])) return true;
     return false;
 }
 

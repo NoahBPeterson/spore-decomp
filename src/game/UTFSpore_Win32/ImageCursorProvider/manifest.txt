@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/ImageCursorProvider.cpp  @FUN_0097dd80@12  0097dd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ImageCursorProvider.cpp  ??1ImageCursorProvider_0097e1f0@@UAE@XZ  0097e1f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ImageCursorProvider.cpp  ??0CursorWindowCtor@Cur@@QAE@XZ  0097dad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ImageCursorProvider.cpp  ?CursorListMarshaller_Read@Cur@@YA_NPAUReadOwner@1@PAUReadList@1@@Z  0097e140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

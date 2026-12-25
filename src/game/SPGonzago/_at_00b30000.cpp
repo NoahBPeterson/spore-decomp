@@ -5972,47 +5972,33 @@ float C101::M_cf00()
     return 1000.0f;
 }
 
+#include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
+static inline void ReadTuningFloat(const SP::cPropertyList* list, unsigned int id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat)
+        value = *property->GetFloat();
+}
 // @ 0x00b3cf40
-struct PropGroupR {
-    virtual void z0();
-    virtual void Release();                                  // +0x04
-    virtual void z2(); virtual void z3(); virtual void z4(); virtual void z5();
-    virtual void z6(); virtual void z7(); virtual void z8();
-    virtual bool GetProp(unsigned id, PropObjF** out);       // +0x24
-};
-struct PropMgrR {
-    virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
-    virtual void z4(); virtual void z5(); virtual void z6(); virtual void z7();
-    virtual void z8(); virtual void z9(); virtual void z10(); virtual void z11();
-    virtual bool GetGroup(unsigned id, PropGroupR** out);    // +0x30
-};
 void C101::M_cf40()
 {
-    PropGroupR* pg = 0;
-    PropMgrR* pm = (PropMgrR*)SP_PropertyManager();
-    if (pg) {
-        PropGroupR* old = pg;
-        pg = 0;
-        old->Release();
-    }
-    if (pm->GetGroup(0x39393837u, &pg)) {
-        do {
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041bacb8u, (float*)((char*)this + 0x00));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f40u, (float*)((char*)this + 0x04));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f45u, (float*)((char*)this + 0x08));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f48u, (float*)((char*)this + 0x0c));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaau, (float*)((char*)this + 0x10));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaeu, (float*)((char*)this + 0x14));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab2u, (float*)((char*)this + 0x18));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab5u, (float*)((char*)this + 0x1c));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab8u, (float*)((char*)this + 0x20));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabau, (float*)((char*)this + 0x24));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabdu, (float*)((char*)this + 0x28));
-            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdac2u, (float*)((char*)this + 0x2c));
-        } while (0);
-    }
-    if (pg)
-        pg->Release();
+    EA::AutoRefCount<SP::cPropertyList> tuning;
+    if (!SP::PropertyManager()->GetPropertyList(0x39393837u, tuning.AsPPTypeParam()))
+        return;
+    ReadTuningFloat(tuning.get(), 0x041bacb8u, *(float*)((char*)this + 0x00));
+    ReadTuningFloat(tuning.get(), 0x041b8f40u, *(float*)((char*)this + 0x04));
+    ReadTuningFloat(tuning.get(), 0x041b8f45u, *(float*)((char*)this + 0x08));
+    ReadTuningFloat(tuning.get(), 0x041b8f48u, *(float*)((char*)this + 0x0c));
+    ReadTuningFloat(tuning.get(), 0x05dfdaaau, *(float*)((char*)this + 0x10));
+    ReadTuningFloat(tuning.get(), 0x05dfdaaeu, *(float*)((char*)this + 0x14));
+    ReadTuningFloat(tuning.get(), 0x05dfdab2u, *(float*)((char*)this + 0x18));
+    ReadTuningFloat(tuning.get(), 0x05dfdab5u, *(float*)((char*)this + 0x1c));
+    ReadTuningFloat(tuning.get(), 0x05dfdab8u, *(float*)((char*)this + 0x20));
+    ReadTuningFloat(tuning.get(), 0x05dfdabau, *(float*)((char*)this + 0x24));
+    ReadTuningFloat(tuning.get(), 0x05dfdabdu, *(float*)((char*)this + 0x28));
+    ReadTuningFloat(tuning.get(), 0x05dfdac2u, *(float*)((char*)this + 0x2c));
 }
 
 // @ 0x00b3d700

@@ -775,6 +775,12 @@ static __forceinline void DefineShader(u16 id, u32 a, u32 b, u32 c, u32 d)
     g_shaderDefs[id].p1c = d;
 }
 
+// Data types 3 and 5 hold no pointers, so nothing is to be done when their data is resolved or unresolved. These are separate
+// functions in the source: retail stores each address on its own, and its linker folded them all into 0x011fb220.
+typedef void (__cdecl *ResolveFn)(u32, void*);
+template<int DataType> void __cdecl ResolveNothing(u32, void*) {}
+template<int DataType> void __cdecl UnresolveNothing(u32, void*) {}
+
 // @ 0x011f4630
 void __cdecl InitShaderTable()
 {
@@ -782,9 +788,9 @@ void __cdecl InitShaderTable()
         *p = 0;
     }
 
-    DefineShader(3, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, 0);
+    DefineShader(3, (u32)(ResolveFn)&ResolveNothing<3>, (u32)(ResolveFn)&UnresolveNothing<3>, (u32)(ResolveFn)&UnresolveNothing<3>, 0);
     DefineShader(4, (u32)&ResolveTwo, (u32)&UnresolveTwo, (u32)&UnresolveTwo, (u32)&ActiveStateSetSkinConstants);
-    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&ActiveStateSetBlendConstant);
+    DefineShader(5, (u32)(ResolveFn)&ResolveNothing<5>, (u32)(ResolveFn)&UnresolveNothing<5>, (u32)(ResolveFn)&UnresolveNothing<5>, (u32)&ActiveStateSetBlendConstant);
     DefineShader(6, 0, 0, 0, (u32)&ActiveStateSetTransformConstantB);
     DefineShader(7, 0, 0, 0, (u32)&ActiveStateSetTransposedTransform);
     DefineShader(8, 0, 0, 0, (u32)&ActiveStateSetTransposedTransformB);

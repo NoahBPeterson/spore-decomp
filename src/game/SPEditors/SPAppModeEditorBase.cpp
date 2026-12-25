@@ -10646,7 +10646,8 @@ float __cdecl EditorGroundSampler(cEditorGround* editor, uint32_t unused, const 
             } else {
                 if (pNormal)
                     *pNormal = kDefaultNormal;
-                SP::cCreatureStructure* cs = editor->mpCreatureMgr->GetCreatureStructure(editor->mCreatureId);
+                const uint32_t id = editor->mCreatureId;
+                SP::cCreatureStructure* cs = editor->mpCreatureMgr->GetCreatureStructure(id);
                 if (cs) {
                     Point3 v = cs->mOffset;
                     return v.z;
@@ -10654,10 +10655,13 @@ float __cdecl EditorGroundSampler(cEditorGround* editor, uint32_t unused, const 
                 return 0.0f;
             }
         }
-        const float inv = 1.0f / InlineSqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
-        normal.x *= inv;
-        normal.y *= inv;
-        normal.z *= inv;
+        float lengthSquared = normal.y * normal.y;
+        lengthSquared += normal.z * normal.z;
+        lengthSquared += normal.x * normal.x;
+        const Vector3 unit = normal / sqrtf(lengthSquared);
+        normal.x = unit.x;
+        normal.y = unit.y;
+        normal.z = unit.z;
         if (pNormal)
             *pNormal = normal;
     }

@@ -282,11 +282,43 @@ struct HashGrowResult {
     uint8_t need;        // +0x0
     int     newCount;    // +0x4
 };
-struct HashGrow {
-    void grow(HashGrowResult* out, int buckets, int elements, int flag);  // 0x00921440
+struct PoolRehashPolicy {   // eastl::prime_rehash_policy
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int force);  // 0x00921440
 };
+struct HashInsertResult {
+    HashNode*  mpNode;     // +0x0
+    HashNode** mpBucket;   // +0x4
+    bool       mInserted;  // +0x8
+    HashInsertResult(HashNode* pNode, HashNode** pBucket, bool inserted)
+        : mpNode(pNode), mpBucket(pBucket), mInserted(inserted) {}
+};
+struct HashTrueType {};
 struct HashTable3 : HashTable {
-    void* insert(void* pOut, const HKey* key, void* hint);
+    PoolRehashPolicy mRehashPolicy;  // +0x10
+
+    HashNode** Buckets() const { return (HashNode**)mpBuckets; }
+    // The first 8 bytes of the key: low word ^ high word.
+    static uint32_t HashOf(uint64_t k) { return (uint32_t)k ^ (uint32_t)(k >> 32); }
+    HashNode* DoFindNode(HashNode* pNode, const HKey& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key.p == pNode->key.p && key.field4 == pNode->key.field4)
+                return pNode;
+        }
+        return 0;
+    }
+    HashNode* DoAllocateNode(const HKey& key)
+    {
+        HashNode* const pNode = (HashNode*)operator new(0x10, "App", 0, 0, kEaStlAllocH, 0xd1);
+        if (pNode)
+            pNode->key = key;
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    HashInsertResult insert(const HKey& key, HashTrueType);
 };
 
 struct StrVecView;    // eastl::vector<eastl::string8, sp_vector_allocator>
@@ -1335,44 +1367,25 @@ __declspec(noinline) HIter_s007e2960 HTable_s007e2960::find(const uint64_t& key)
 }  // namespace port_007e2960
 
 // @ 0x007e29d0
-void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
+HashInsertResult HashTable3::insert(const HKey& key, HashTrueType)
 {
-    (void)hint;
-    const HKey* k = key;
-    uint32_t h0 = (uint32_t)k->p ^ (uint32_t)k->field4;
-    unsigned hv = h0 % (unsigned)mnBucketCount;
-    HashNode** slot0 = (HashNode**)(mpBuckets + hv);
-    HashNode* node = *slot0;
-    while (node) {
-        if (node->key.p == k->p && node->key.field4 == k->field4) {
-            *(HashNode**)pOut = node;
-            *(uint8_t*)((char*)pOut + 8) = 0;
-            *(HashNode***)((char*)pOut + 4) = slot0;
-            return pOut;
+    const uint32_t c = HashOf(reinterpret_cast<const uint64_t&>(key));
+    uint32_t n = c % (uint32_t)mnBucketCount;
+    HashNode* const pNode = DoFindNode(Buckets()[n], key);
+    if (pNode == 0) {
+        HashGrowResult rehashRequired;
+        mRehashPolicy.GetRehashRequired(&rehashRequired.need, mnBucketCount, mnElementCount, 1);
+        HashNode* const pNodeNew = DoAllocateNode(key);
+        if (rehashRequired.need) {
+            n = c % (uint32_t)rehashRequired.newCount;
+            rehash(rehashRequired.newCount);
         }
-        node = node->mpNext;
+        pNodeNew->mpNext = Buckets()[n];
+        Buckets()[n] = pNodeNew;
+        ++mnElementCount;
+        return HashInsertResult(pNodeNew, Buckets() + n, true);
     }
-    HashGrowResult gr;
-    ((HashGrow*)((char*)this + 0x10))->grow(&gr, mnBucketCount, mnElementCount, 1);
-    node = (HashNode*)operator new(0x10, "App", 0, 0, kEaStlAllocH, 0xd1);
-    if (node) {
-        node->key.p = k->p;
-        node->key.field4 = k->field4;
-        node->key.field8 = k->field8;
-    }
-    node->mpNext = 0;
-    if (gr.need) {
-        hv = h0 % (unsigned)gr.newCount;
-        rehash(gr.newCount);
-    }
-    HashNode** slot = (HashNode**)(mpBuckets + hv);
-    node->mpNext = *slot;
-    *slot = node;
-    mnElementCount = mnElementCount + 1;
-    *(HashNode**)pOut = node;
-    *(HashNode***)((char*)pOut + 4) = slot;
-    *(uint8_t*)((char*)pOut + 8) = 1;
-    return pOut;
+    return HashInsertResult(pNode, Buckets() + n, false);
 }
 
 struct RawVec {
