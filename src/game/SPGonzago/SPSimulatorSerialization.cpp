@@ -373,7 +373,7 @@ bool Read_00b20510(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00bd0cb0
-bool Read_00bd0cb0_s01357f40(ISerializerReadStream* stream, void* data)
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;

@@ -93,62 +93,101 @@ struct FixedVec32 {
     uint32_t mAlloc2;
     uint32_t mBuffer[N];
 
-    FixedVec32() {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + N;
-        mpPool = mBuffer;
+    FixedVec32() : mpPool(mBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + N;
     }
     ~FixedVec32() {
         if (mpBegin && mpBegin != mpPool)
             operator delete[](mpBegin);
     }
+    uint32_t* begin() { return mpBegin; }
+    uint32_t* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    uint32_t& operator[](uint32_t n) { return mpBegin[n]; }
     void DoInsertValue(uint32_t* pos, const uint32_t& v);                      // 0x0060a600
     void push_back(const uint32_t& v) {
-        if (mpEnd < mpCapacity) {
-            uint32_t* p = mpEnd++;
-            if (p) *p = v;
-        } else
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(v);
+        else
             DoInsertValue(mpEnd, v);
     }
-    void erase_first() {
-        uint32_t* first = mpBegin;
-        uint32_t* next = first + 1;
+    uint32_t* erase(uint32_t* position) {
+        uint32_t* const next = position + 1;
         if (next < mpEnd)
-            memcpy(first, next, (size_t)((char*)mpEnd - (char*)next));
+            memcpy(position, next, (size_t)((char*)mpEnd - (char*)next));
         --mpEnd;
+        return position;
     }
 };
-struct PageNode {
-    uint32_t key;
-    uint32_t pad;
-    union { uint64_t q; uint16_t w[4]; } v;
-    PageNode* next;
+struct PageValue {
+    uint32_t first;
+    uint64_t second;
+    PageValue(const uint32_t& k, const uint64_t& v) : first(k), second(v) {}
 };
-struct PageIter { PageNode* node; PageNode** bucket; };
-struct PagePair { uint32_t key; uint32_t pad; uint32_t value0; uint32_t value1; };
-struct InsertTag { bool b; };
+struct PageNode {
+    PageValue mValue;
+    PageNode* mpNext;
+};
+struct PageIter {
+    PageNode* mpNode;
+    PageNode** mpBucket;
+    PageIter() {}
+    PageIter(const PageIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    PageIter(PageNode* pNode, PageNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit PageIter(PageNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    void increment_bucket() {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    PageIter& operator++() { increment(); return *this; }
+    PageValue* operator->() const { return &mpNode->mValue; }
+    PageValue& operator*() const { return mpNode->mValue; }
+    bool operator==(const PageIter& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const PageIter& x) const { return mpNode != x.mpNode; }
+};
+struct InsertTag {};
 struct PageHT {
+    struct insert_return_type { PageIter first; bool second; };
     void* mAlloc;
     PageNode** mpBuckets;
     uint32_t mBucketCount;
     uint32_t mElemCount;
     char pad[0xDC - 16];
-    void insert(PageIter* out, const PagePair& v, InsertTag t);                 // 0x00594e20
-    __forceinline PageIter find(uint32_t k) {
-        uint32_t n = k % mBucketCount;
-        for (PageNode* p = mpBuckets[n]; p; p = p->next) {
-            if (k == p->key) {
-                PageIter r;
-                r.node = p;
-                r.bucket = mpBuckets + n;
-                return r;
-            }
+    PageIter begin() {                                                          // 0x00594410
+        PageIter i(mpBuckets);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    PageIter end() { return PageIter(mpBuckets + mBucketCount); }
+    insert_return_type DoInsertValue(const PageValue& v, InsertTag t);          // 0x00594e20
+    insert_return_type insert(const PageValue& v) { return DoInsertValue(v, InsertTag()); }
+    PageNode* DoFindNode(PageNode* pNode, const uint32_t& k) {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
         }
-        PageIter e;
-        e.node = mpBuckets[mBucketCount];
-        e.bucket = mpBuckets + mBucketCount;
-        return e;
+        return 0;
+    }
+    __forceinline PageIter find(const uint32_t& k) {
+        const uint32_t n = k % mBucketCount;
+        PageNode* const pNode = DoFindNode(mpBuckets[n], k);
+        return pNode ? PageIter(pNode, mpBuckets + n) : PageIter(mpBuckets + mBucketCount);
+    }
+    __forceinline uint64_t& operator[](const uint32_t& k) {
+        const PageIter it = find(k);
+        if (it != end())
+            return (*it).second;
+        return (*insert(PageValue(k, uint64_t())).first).second;
     }
 };
 struct CatNode {
@@ -156,7 +195,15 @@ struct CatNode {
     PageHT pages;
     CatNode* next;
 };
-struct CatIter { CatNode* node; CatNode** bucket; };
+struct CatIter {
+    CatNode* node;
+    CatNode** bucket;
+    CatIter() {}
+    CatIter(CatNode* pNode, CatNode** pBucket) : node(pNode), bucket(pBucket) {}
+    explicit CatIter(CatNode** pBucket) : node(*pBucket), bucket(pBucket) {}
+    CatNode* operator->() const { return node; }
+    bool operator!=(const CatIter& x) const { return node != x.node; }
+};
 struct Empty {};
 struct PoolRehashPolicy {
 public:
@@ -220,7 +267,14 @@ struct CatMap {
     }
     void FUN_00594030(uint32_t n);                                              // 0x00594030
     void DoFreeNodes(CatNode** buckets, uint32_t count);                        // 0x00597b30
-    void find(CatIter* out, const uint32_t* key);                               // 0x00594ee0
+    CatIter find(const uint32_t& k) {                                           // 0x00594ee0
+        const uint32_t n = k % mBucketCount;
+        CatNode* pNode = mpBuckets[n];
+        while (pNode && pNode->key != k)
+            pNode = pNode->next;
+        return pNode ? CatIter(pNode, mpBuckets + n) : CatIter(mpBuckets + mBucketCount);
+    }
+    CatIter end() { return CatIter(mpBuckets + mBucketCount); }
     void rehash_policy_00598470(const PoolRehashPolicy& policy) {
         mRehashPolicy = policy;
         uint32_t nBuckets = ((PoolRehashPolicy*)&policy)->GetBucketCount(mElemCount);
@@ -240,8 +294,6 @@ struct CatMap {
     }
 };
 struct RowKey { uint32_t lo, hi; };
-struct RowKeyLoc : RowKey { int pad; };
-struct ItemIDLoc : ItemID { int pad; };
 struct RowNode;
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* p);                                             // 0x00921580
@@ -270,6 +322,7 @@ struct RowValue {
         second.mpCapacity = second.mBuffer + 4;
         second.DoAssignFromIterator(x.second.mpBegin, x.second.mpEnd, &x);
     }
+    const uint64_t* ids() const { return (const uint64_t*)second.mpBegin; }
     ~RowValue() {
         if (second.mpBegin && second.mpBegin != second.mpPoolBegin)
             operator delete[](second.mpBegin);
@@ -283,7 +336,12 @@ struct RowNode {
     char pad[3];
     RowValue mValue;                                                            // +0x10
 };
-struct RowIter { RowNode* node; };
+struct RowIter {
+    RowNode* node;
+    RowIter() {}
+    explicit RowIter(RowNode* n) : node(n) {}
+    bool operator!=(const RowIter& x) const { return node != x.node; }
+};
 struct InsertResult { RowNode* node; char inserted; char pad[3]; };
 struct RowIter2 {
     RowNode* node;
@@ -305,7 +363,21 @@ struct RBTreeHead {
     __declspec(noinline) void DoInsertValueImpl(void* out, RowNode* parent, const RowValue* v, int side); // @ 0x005982e0
     struct TrueType {};
     __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, TrueType tag);      // 0x00598340
-    void find(RowIter* out, const RowKey* key);                                 // 0x00a05730
+    RowIter find(const uint64_t& key) {                                         // 0x00a05730
+        RowNode* pCurrent = mAnchor.mpNodeParent;
+        RowNode* pRangeEnd = (RowNode*)&mAnchor;
+        while (pCurrent) {
+            if (!(*(const uint64_t*)&pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != (RowNode*)&mAnchor && !(key < *(const uint64_t*)&pRangeEnd->mValue.first))
+            return RowIter(pRangeEnd);
+        return RowIter((RowNode*)&mAnchor);
+    }
+    RowIter end() { return RowIter((RowNode*)&mAnchor); }
     void *FindRaw(void **out, unsigned int *key);                               // 0x00a057f0
     __declspec(noinline) void* insert_hint(void* out, RowNode* pos, const RowValue* v, void* x); // 0x00598b50
     __declspec(noinline) RowIter2 DoInsertValueImpl_b52(RowNode* parent, const RowValue& v, bool bForceToLeft); // 0x005982e0
@@ -338,27 +410,25 @@ static inline bool KeyLess(const RowKey& a, const RowKey& b) {
     if (a.hi != b.hi) return a.hi < b.hi;
     return a.lo < b.lo;
 }
-static inline RowKeyLoc MakeRowKey(uint32_t cat, uint32_t page, uint32_t row) {
-    uint64_t r = ((uint64_t)cat << 32) | ((uint64_t)page << 16) | (int64_t)(int)row;
-    RowKeyLoc k;
-    k.lo = (uint32_t)r;
-    k.hi = (uint32_t)(r >> 32);
-    return k;
-}
 static inline RowKey MakeKey64(uint64_t v) {
     RowKey k;
     k.lo = (uint32_t)v;
     k.hi = (uint32_t)(v >> 32);
     return k;
 }
-static inline uint32_t Ctz32(uint32_t x) {
-    if (x == 0) return 32;
-    uint32_t n = 1;
-    if ((x & 0xffff) == 0) { n += 16; x >>= 16; }
-    if ((x & 0xff) == 0) { n += 8; x >>= 8; }
-    if ((x & 0xf) == 0) { n += 4; x >>= 4; }
-    if ((x & 3) == 0) { n += 2; x >>= 2; }
-    return n - (x & 1);
+// Rows of a page that can still be unlocked: bits 32 to 47 of its summary entry.
+static inline uint16_t LockedRows(const uint64_t& item) { return (uint16_t)((item >> 32) & 0xffff); }
+// Number of trailing zero bits, 32 for zero.
+static inline int CountTrailingZeros(uint32_t x) {
+    if (x) {
+        int n = 1;
+        if ((x & 0xffff) == 0) { n += 16; x >>= 16; }
+        if ((x & 0xff) == 0) { n += 8; x >>= 8; }
+        if ((x & 0xf) == 0) { n += 4; x >>= 4; }
+        if ((x & 3) == 0) { n += 2; x >>= 2; }
+        return n - (x & 1);
+    }
+    return 32;
 }
 namespace SP {
 class COps {
@@ -368,7 +438,9 @@ public:
     char pad1[0x148c - 0x10 - sizeof(RBTreeHead)];
     ItemInfoMap mItemInfo;           // +0x148c (fixed_hash_map<ItemID, cStaticItemInfo>)
     StatusMap mStatus;               // +0x4d00 (item status flags)
-    char pad2[0x6d80 - 0x4d00 - sizeof(StatusMap)];
+    char pad2[0x6d70 - 0x4d00 - sizeof(StatusMap)];
+    int mUnlockPoints;               // +0x6d70
+    char pad2b[0x6d80 - 0x6d70 - sizeof(int)];
     UnlockedList mUnlocked;          // +0x6d80 mUnlockedItems list sentinel
     char pad3[0x100];
 
@@ -377,8 +449,8 @@ public:
     void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0 (float-typed alias, forwarded)
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
-    uint64_t GetRowIdForItem(uint32_t inst, uint32_t group);                     // 0x00595040, forwards to cFilterTarget
-    bool Rejects(uint32_t inst, uint32_t group);                          // 0x00595110
+    bool UnlockItem(uint64_t id, int cost);                                      // 0x00596da0, inlined
+    bool UnlockFirstItemInSet(uint64_t id, int cost);                            // 0x005973a0, inlined
 };  // namespace SP
 }
 // ---- items of slice s00598340 end
@@ -596,7 +668,7 @@ public:
 }
 namespace eastl {
 template <typename T>
-void list_s0059_7230<T>::push_back(const T& value)
+__forceinline void list_s0059_7230<T>::push_back(const T& value)
 {
     DoInsertValue(&mNode, value);
 }
@@ -1558,14 +1630,6 @@ __declspec(noinline) bool cFilterTarget::Rejects(uint64_t id)
 }
 }  // namespace SP
 
-__forceinline uint64_t SP::COps::GetRowIdForItem(uint32_t inst, uint32_t group)
-{
-    return ((SP::cFilterTarget*)this)->GetItemCategory(((uint64_t)group << 32) | inst);
-}
-__forceinline bool SP::COps::Rejects(uint32_t inst, uint32_t group)
-{
-    return ((SP::cFilterTarget*)this)->Rejects(((uint64_t)group << 32) | inst);
-}
 __forceinline void UnlockedList::push_back(const ItemID& id)
 {
     ((eastl::list_s0059_3840<ItemId>*)this)->push_back(*(const ItemId*)&id);
@@ -1791,116 +1855,79 @@ CatMap::CatMap(const Empty& a, const Empty& b)
     rehash_policy_00598470(RehashPolicyInit_00598470(10000.0f));
 }
 
+__forceinline bool SP::COps::UnlockItem(uint64_t id, int cost)
+{
+    if (!((SP::cFilterTarget*)this)->Rejects(id)) {
+        const int points = mUnlockPoints - cost;
+        if (!cost || points >= 0) {
+            mUnlockPoints = points;
+            ((SP::cCollectableItems_s0059_7230*)this)->mItemStatusInfos.index<uint8_t>(id) |= 3;
+            ((eastl::list_s0059_7230<uint64_t>*)&mUnlocked)->push_back(id);
+            return true;
+        }
+    }
+    return false;
+}
+__forceinline bool SP::COps::UnlockFirstItemInSet(uint64_t id, int cost)
+{
+    bool result = false;
+    uint64_t setId = ((SP::cFilterTarget*)this)->GetItemCategory(id);
+    RowIter it = mRows.find(setId);
+    if (it != mRows.end())
+        result = UnlockItem(it.node->mValue.ids()[0], cost);
+    return result;
+}
+
 // @ 0x00598540
 void SP::COps::EnsureBaseUnlocksForEditor(uint32_t instanceID)
 {
-    PropListPtr list;
     int count = 0;
     uint32_t* arr = 0;
+    PropListPtr list;
     if (PropertyManager()->GetPropertyList(instanceID, gEditorUnlockGroup, &list)) {
         if (((bool (*)(cPropertyList_s0059_8340* list, uint32_t id, int* count, uint32_t** out))&SP::GetPropertyAsUint32Array)(list.mpLegacy, 0x57e9439, &count, &arr)) {
             if (count % 2 == 0) {
-                Empty e1, e2;
-                CatMap map(e1, e2);
+                CatMap map((Empty()), (Empty()));
                 ((SP::cCollectableItems_s0059_7230*)this)->BuildSetSummary(*(SP::SummaryMap*)&map, 1, 0);
                 for (int i = 0; i < count; i += 2) {
                     uint32_t cat = arr[i];
                     uint32_t wanted = arr[i + 1];
-                    CatIter cit;
-                    map.find(&cit, &cat);
-                    if (cit.node != map.mpBuckets[map.mBucketCount]) {
-        PageHT& pages = cit.node->pages;
-        FixedVec32<16> keys;
-        PageIter pit;
-        typedef void (PageHT::*BeginFn)(PageIter*);
-        BeginFn begin = (BeginFn)&ItemSetRowMap::begin;
-        (pages.*begin)(&pit);
-        while (pit.node != pages.mpBuckets[pages.mBucketCount]) {
-            keys.push_back(pit.node->key);
-            pit.node = pit.node->next;
-            while (!pit.node) {
-                ++pit.bucket;
-                pit.node = *pit.bucket;
-            }
-        }
+                    CatIter cit = map.find(cat);
+                    if (cit != map.end()) {
+                        PageHT& pages = cit->pages;
+                        FixedVec32<16> keys;
+                        for (PageIter pit = pages.begin(); pit != pages.end(); ++pit)
+                            keys.push_back(pit->first);
 
-        uint32_t done = 0;
-        if (wanted != 0) {
-            uint32_t rounds = 0;
-            do {
-                if (keys.mpBegin == keys.mpEnd)
-                    break;
-                if (rounds++ >= 100)
-                    break;
-                random_shuffle(keys.mpBegin, keys.mpEnd, SP::sMathRandom);
-                uint32_t* firstKey = keys.mpBegin;
-                uint32_t page = *firstKey;
+                        uint32_t rounds = 0;
+                        for (uint32_t done = 0; done < wanted;) {
+                            if (keys.empty())
+                                break;
+                            if (rounds++ >= 100)
+                                break;
+                            random_shuffle(keys.begin(), keys.end(), SP::sMathRandom);
+                            uint32_t* firstKey = keys.begin();
+                            uint32_t page = *firstKey;
+                            uint64_t& item = pages[page];
 
-                PageIter found = pages.find(page);
-                PageNode* node;
-                if (found.node == pages.mpBuckets[pages.mBucketCount]) {
-                    PagePair pair;
-                    pair.key = page;
-                    pair.value0 = 0;
-                    pair.value1 = 0;
-                    InsertTag tag;
-                    tag.b = false;
-                    PageIter res;
-                    pages.insert(&res, pair, tag);
-                    node = res.node;
-                } else
-                    node = found.node;
-                uint64_t* item = &node->v.q;
-                uint16_t* itemW = node->v.w;
+                            uint32_t m = LockedRows(item);
+                            FixedVec32<16> bits;
+                            for (; m != 0; m &= m - 1)
+                                bits.push_back(CountTrailingZeros(m));
+                            uint32_t bit = bits[SP::sMathRandom.RandomUint32Uniform(bits.size())];
 
-                FixedVec32<16> bits;
-                for (uint32_t m = itemW[2]; m != 0; m &= m - 1)
-                    bits.push_back(Ctz32(m));
-                uint32_t bit = bits.mpBegin[SP::sMathRandom.RandomUint32Uniform((uint32_t)(bits.mpEnd - bits.mpBegin))];
-
-                if ((1ULL << bit) & (int64_t)(int)itemW[2]) {
-                    RowKeyLoc k1 = MakeRowKey(cat, page, bit);
-                    RowIter r1;
-                    mRows.find(&r1, &k1);
-                    if (r1.node != (RowNode*)((char*)this + 0x14)) {
-                        ItemID* first = r1.node->mValue.second.mpBegin;
-                        uint64_t rowId2 = GetRowIdForItem(first[0].instanceID, first[0].groupID);
-                        RowKeyLoc k2;
-                        k2.lo = (uint32_t)rowId2;
-                        k2.hi = (uint32_t)(rowId2 >> 32);
-                        RowIter r2;
-                        mRows.find(&r2, &k2);
-                        if (r2.node != (RowNode*)((char*)this + 0x14)) {
-                            ItemID* src = r2.node->mValue.second.mpBegin;
-                            ItemIDLoc id;
-                            id.instanceID = src->instanceID;
-                            id.groupID = src->groupID;
-                            if (!Rejects(id.instanceID, id.groupID)) {
-                                *mStatus.index(id) |= 3;
-                                void* operator new(unsigned size, const char* tag, int a, int b, const char* file, int line);
-                                ListNode* n = (ListNode*)operator new(
-                                    16, "Editor", 0, 0,
-                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                    0xd1);
-                                if (&n->value) {
-                                    n->value.instanceID = id.instanceID;
-                                    n->value.groupID = id.groupID;
+                            if ((1ULL << bit) & (int64_t)LockedRows(item)) {
+                                uint64_t rowId = ((((uint64_t)cat << 16) | page) << 16) | (int64_t)(int)bit;
+                                RowIter r1 = mRows.find(rowId);
+                                if (r1 != mRows.end()) {
+                                    UnlockFirstItemInSet(r1.node->mValue.ids()[0], 0);
+                                    item &= ~(1ULL << (bit + 32));
+                                    ++done;
                                 }
-                                ListNode* head = (ListNode*)&mUnlocked.mpNext;
-                                n->next = head;
-                                n->prev = mUnlocked.mpPrev;
-                                mUnlocked.mpPrev->next = n;
-                                mUnlocked.mpPrev = n;
                             }
+                            if (LockedRows(item) == 0)
+                                keys.erase(firstKey);
                         }
-                        *item &= ~(1ULL << (bit + 32));
-                        ++done;
-                    }
-                }
-                if (itemW[2] == 0)
-                    keys.erase_first();
-            } while (done < wanted);
-        }
                     }
                 }
             }

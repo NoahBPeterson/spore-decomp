@@ -20,3 +20,4 @@
 ../src/game/SPBake/_at_00480000.cpp  ?FUN_004878e0@D_004878e0@@QAEHHH@Z  004878e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?FUN_00489bc0@D_00489bc0@@QAEXXZ  00489bc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?FUN_0048c610@D_0048c610@@QAEHH@Z  0048c610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?Resume@RotationBall_s0048_34d0@@QAE?AUcSPVector3_s0048_34d0@@XZ  004834d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

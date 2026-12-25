@@ -1473,7 +1473,7 @@ class ISerializerReadStream;
 bool ReadInt32(ISerializerReadStream*, void*);             // 0x00572810
 bool ReadObjectPtr_4f396a66(ISerializerReadStream*, void*);  // 0x00aca090
 bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);  // 0x00ae9e00
-bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*);  // 0x00bd0cb0
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);  // 0x00bd0cb0
 bool ToXmlInt32(void*, const char*, int);                  // 0x0057cde0
 bool ToXmlBool(void*, const char*, int);                   // 0x0057ce00
 bool ToXmlUint32(void*, const char*, int);                 // 0x00675ca0
@@ -4664,7 +4664,7 @@ void FUN_01335fe0(void)
     REC401(6, "mpOwnerTribe",                0x2e6e1af, 0x1014,
            Info_AddOffset, Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, NoOp, ClearBuffer, Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
     REC401(7, "mpHitSphere",                 0x6a814a9, 0x1030,
-           Info_AddOffset, Simulator::Read_00bd0cb0_s01357f40, H_572840_7, H_c2e4e0_7, ClearBuffer, H_b6f550_7, Simulator::ToXmlObjectPtr)
+           Info_AddOffset, Simulator::ReadObjectPtr_02e71a5a, H_572840_7, H_c2e4e0_7, ClearBuffer, H_b6f550_7, Simulator::ToXmlObjectPtr)
 }
 
 // globals this file uses, with the values the game starts with

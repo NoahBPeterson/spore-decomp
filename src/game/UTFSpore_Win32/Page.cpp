@@ -135,11 +135,26 @@ public:
 class PropertyList {
 public:
     Property* mpFirst;  // +0x00
+    // Links the whole chain starting at pHead in front of this list.
+    __forceinline void Prepend(Property* pHead)
+    {
+        if (pHead) {
+            Property* pTail;
+            Property* p = pHead;
+            do {
+                pTail = p;
+                p = p->mpNext;
+            } while (p);
+            pTail->mpNext = mpFirst;
+            mpFirst = pHead;
+        }
+    }
 };
 
 class PropertyCollection {
 public:
     PropertyList mList[2];  // +0x00, +0x04
+    PropertyCollection() { memset(this, 0, sizeof(*this)); }
 };
 
 class Rule {
@@ -148,6 +163,7 @@ public:
     Selector* mpSelectors;             // +0x04
     PropertyCollection* mpProperties;  // +0x08
     int mSpecificity;                  // +0x0c
+    Rule(PropertyCollection* p, int n) : mpNext(0), mpSelectors(0), mpProperties(p), mSpecificity(n) {}
 };
 
 class StyleState {
@@ -1461,9 +1477,10 @@ bool CSSParser_ParsePropertyCollection(const wchar_t* pStr, void* pPage,
                                        void* pBuf, void* pListener);  // 0x008f9000
 
 struct RuleVecOps_s008ec970 : EA::XHTML::Layout::RuleVec {
-    void DoPushBack(EA::XHTML::Style::Rule** pEnd, EA::XHTML::Style::Rule* const* pValue);  // 0x00899480
+    // noalias: the caller keeps its members in registers across the grow call, as retail does.
+    __declspec(noalias) void DoPushBack(EA::XHTML::Style::Rule** pEnd, EA::XHTML::Style::Rule* const* pValue);  // 0x00899480
 };
-static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTML::Style::Rule* r)
+static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTML::Style::Rule* const& r)
 {
     EA::XHTML::Style::Rule** p = v->mpEnd;
     if (p < v->mpCapacity) {
@@ -1509,12 +1526,10 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
         }
     }
 
-    if (pSheets->mpBegin != pSheets->mpEnd) {
-        for (Stylesheet** it = pSheets->mpBegin; it != pSheets->mpEnd; ++it) {
-            for (Rule* r = (*it)->mpFirst; r; r = r->mpNext) {
-                if (r->mpSelectors->Matches(pElement, 1))
-                    RuleVecPush_s008ec970(pOut,r);
-            }
+    for (Stylesheet** it = pSheets->mpBegin; it != pSheets->mpEnd; ++it) {
+        for (Rule* r = (*it)->mpFirst; r; r = r->mpNext) {
+            if (r->mpSelectors->Matches(pElement, 1))
+                RuleVecPush_s008ec970(pOut,r);
         }
     }
 
@@ -1522,48 +1537,22 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     props.mpFirst = 0;
     ((EA::XHTML::Layout::Page*)this)->CreateAttributeStyles(pElement, props);
     if (props.mpFirst) {
-        PropertyCollection* pc = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
-        if (pc) {
-            pc->mList[0].mpFirst = 0;
-            pc->mList[1].mpFirst = 0;
-        }
-        if (props.mpFirst) {
-            Property* p = props.mpFirst;
-            while (p->mpNext)
-                p = p->mpNext;
-            p->mpNext = pc->mList[0].mpFirst;
-            pc->mList[0].mpFirst = props.mpFirst;
-        }
-        Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
-        if (pRule) {
-            pRule->mpNext = 0;
-            pRule->mpSelectors = 0;
-            pRule->mpProperties = pc;
-            pRule->mSpecificity = 0;
-        }
-        RuleVecPush_s008ec970(pOut,pRule);
+        PropertyCollection* pc = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+        pc->mList[0].Prepend(props.mpFirst);
+        RuleVecPush_s008ec970(pOut, new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pc, 0));
     }
 
     const wchar_t* pStyle = pElement->GetAttrValue(L"style");
     if (!pStyle)
         return;
 
-    PropertyCollection* pcInline = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
-    if (pcInline) {
-        pcInline->mList[0].mpFirst = 0;
-        pcInline->mList[1].mpFirst = 0;
-    }
-    if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, mpDocument->mpErrorListener))
+    PropertyCollection* pcInline = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+    void* pListener = mpDocument->mpErrorListener;
+    if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, pListener))
         return;
 
-    Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
-    if (pRule) {
-        pRule->mpNext = 0;
-        pRule->mpSelectors = 0;
-        pRule->mpProperties = pcInline;
-        pRule->mSpecificity = 0x3e8;
-    }
-    RuleVecPush_s008ec970(pOut,pRule);
+    Rule* pRule = new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pcInline, 0x3e8);
+    RuleVecPush_s008ec970(pOut, pRule);
 }
 
 // @ 0x008ecc90

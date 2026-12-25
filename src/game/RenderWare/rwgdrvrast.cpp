@@ -545,63 +545,69 @@ unsigned int RasterReceiver::D3D9GetMipLevelSize(unsigned char level)
 // address RasterReceiver::D3D9GetStreamedMipLevelSize.
 int RasterReceiver::SetMipLevelData(const void* src, unsigned char level)
 {
-	RasterLockInfo info;
-	if (!Lock((m_type & 0x10) ? 0xa : 2, level, &info))
-		return 0;
-	if (IsDXT(m_format))
+	rw::graphics::Raster* raster = (rw::graphics::Raster*)this;
+	unsigned int flags = 2;
+	if (m_type & 0x10)
+		flags = 0xa;
+	rw::graphics::Raster::Locked info;
+	if (raster->Lock(flags, level, info))
 	{
-		memcpy(info.bits, src, D3D9GetMipLevelSize(level));
-	}
-	else
-	{
-		unsigned int pitch = D3D9GetStreamedMipLevelPitch(level);
-		if (m_type & 0x2000)
+		if (IsDXT(m_format))
 		{
-			unsigned int height = m_height >> level;
-			if (height == 0)
-				height = 1;
-			if (pitch == info.rowPitch && height * pitch == info.slicePitch)
-				memcpy(info.bits, src, info.depth * info.slicePitch);
-			else
-			{
-				const unsigned char* s = (const unsigned char*)src;
-				unsigned char* slice = info.bits;
-				unsigned int z = info.depth;
-				do
-				{
-					unsigned char* d = slice;
-					unsigned int y = height;
-					do
-					{
-						memcpy(d, s, pitch);
-						s += pitch;
-						d += info.rowPitch;
-					} while (--y);
-					slice += info.slicePitch;
-				} while (--z);
-			}
-		}
-		else if (pitch == info.rowPitch)
-		{
-			memcpy(info.bits, src, D3D9GetMipLevelSize(level));
+			memcpy(info.pixelData, src, D3D9GetMipLevelSize(level));
 		}
 		else
 		{
-			unsigned int height = m_height >> level;
-			if (height == 0)
-				height = 1;
-			const unsigned char* s = (const unsigned char*)src;
-			unsigned char* d = info.bits;
-			for (unsigned int y = 0; y < height; ++y)
+			unsigned int pitch = D3D9GetStreamedMipLevelPitch(level);
+			if (m_type & 0x2000)
 			{
-				memcpy(d, s, pitch);
-				d += info.rowPitch;
-				s += pitch;
+				unsigned int height = m_height >> level;
+				if (height == 0)
+					height = 1;
+				if (pitch == info.stride && height * pitch == info.sliceStride)
+					memcpy(info.pixelData, src, info.volumeDepth * info.sliceStride);
+				else
+				{
+					const unsigned char* s = (const unsigned char*)src;
+					unsigned char* slice = (unsigned char*)info.pixelData;
+					unsigned int z = info.volumeDepth;
+					do
+					{
+						unsigned char* d = slice;
+						unsigned int y = height;
+						do
+						{
+							memcpy(d, s, pitch);
+							s += pitch;
+							d += info.stride;
+						} while (--y);
+						slice += info.sliceStride;
+					} while (--z);
+				}
+			}
+			else if (pitch == info.stride)
+			{
+				memcpy(info.pixelData, src, D3D9GetMipLevelSize(level));
+			}
+			else
+			{
+				unsigned char* d = (unsigned char*)info.pixelData;
+				const unsigned char* s = (const unsigned char*)src;
+				unsigned int height = m_height >> level;
+				if (height == 0)
+					height = 1;
+				for (unsigned int y = 0; y < height; ++y)
+				{
+					memcpy(d, s, pitch);
+					d += info.stride;
+					s += pitch;
+				}
 			}
 		}
+		raster->Unlock(info);
+		return 1;
 	}
-	Unlock(&info);
-	return 1;
+	return 0;
 }
 
 // ===================================================================================

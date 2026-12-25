@@ -18,9 +18,11 @@ extern "C" char g_1667bae[];
 #include <math.h>
 #include "SP/cPropertyManager.h"
 #include <stdlib.h>
+#include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinComboBox.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Window.h"
 #include "EA/ResourceMan/Key.h"
 #include "cSPVector3.h"
 #include "SP/cHerd.h"
@@ -378,9 +380,6 @@ extern "C" void* __cdecl GetDefaultAllocator_009512c0(); // 0x009512c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* __cdecl AllocAligned(unsigned int size, unsigned int align, const char* name, EA::Allocator::ICoreAllocator* allocator); // 0x009512d0
 __forceinline Obj* WinText_CreateDefault(int a, u32 b);  // 0x00989130  WinText::CreateDefault
-Obj*  __cdecl ComboBoxDrawable_ctor(Obj* pThis);      // 0x00969000  UI::ComboBoxDrawable::c
-Obj*  __cdecl ScrollbarDrawable_ctor(Obj* pThis);     // 0x009838a0  UI::ScrollbarDrawable::c
-Obj*  __cdecl WinComboBox_ctor(Obj* pThis);           // 0x00969450  WinComboBox::c
 namespace SP {
 struct cGameEditInputStrategyForRotate {
     u8    mPad00[0x40];
@@ -729,12 +728,11 @@ public:
     void FUN_00d16f40(Vector3* target);                       // 0x00d16f40
     void Activate();                                          // 0x00d17250
     void CommitChangesToGameplayMarker(cGameEditModeStrategy* scenario, char apply);  // 0x00d172d0
-    void AddGameplayMarkerValue(int type, uint32_t color, int* value,
-                                float* posX, float* posY);     // 0x00d17550
+    void AddGameplayMarkerValue(uint32_t controlID, uint32_t type, uint32_t* pValue, float& x, float& y);  // 0x00d17550
     __forceinline uint32_t GetGameplayMarkerTypeFromUI();  // 0x00d15fb0
     __forceinline uint32_t FUN_00d16820();  // 0x00d16820
     __forceinline void SetPlanet(uint32_t key);  // 0x00d16b90
-    __forceinline void FUN_00d15780(int type, void* a3, void* a4);  // 0x00d15780
+    __forceinline uint32_t AddComboBox(uint32_t controlID, float& x, float& y);  // 0x00d15780
 };
 extern void     FUN_00d15350(cNoun* scenario, int32_t index, int32_t value,
                              const wchar_t* text);            // 0x00d15350
@@ -1176,7 +1174,7 @@ class cGameEditInputStrategyForProperties {
 public:
     void ShowGameplayMarkerProperties(cCommandGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults);  // 0x00d1a2b0 (SP::cGameEditInputStrategy::ShowGameplayMarkerProperties)
     void AddLabel(const wchar_t* text, float& x, float& y);                                      // 0x00d15630
-    float AddComboBox(uint32_t controlID, float& x, float& y);                                   // 0x00d15780
+    uint32_t AddComboBox(uint32_t controlID, float& x, float& y);                                   // 0x00d15780
     __forceinline void AddTextEdit(uint32_t controlID, int type, uint32_t* pValue, float& x, float& y);  // 0x00d17550
 
     IWinComboBoxForProperties* FindComboBox(uint32_t controlID) {
@@ -2955,80 +2953,81 @@ void SP::cGameEditInputStrategyForProperties::AddLabel(const wchar_t* text, floa
 
     ((Fn_v_p)VTSLOT(label, 4))(label);}
 
+// The combo box and its two drawables, as AddComboBox creates them; ComboBox.cpp and Scrollbar.cpp define their constructors.
+class DrawableBase {
+public:
+    virtual int AddRef();
+    char mDrawableData[8];
+};
+namespace EA { namespace UTFWinControls {
+class IComboBoxDrawable {
+public:
+    virtual int AddRef();
+    virtual int Release();
+};
+namespace ScrollbarConstruction {
+class ScrollbarDrawable : public DrawableBase, public IScrollbarDrawable {
+public:
+    ScrollbarDrawable();                                      // 0x009838a0
+    void* mComponentImages[7];
+    static void* operator new(size_t size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator) {
+        return AllocAligned((unsigned int)size, align, name, allocator);
+    }
+    static void operator delete(void*, int, const char*, EA::Allocator::ICoreAllocator*) {}
+};
+}
+} }
+class ComboBoxDrawable : public DrawableBase, public EA::UTFWinControls::IComboBoxDrawable {
+public:
+    ComboBoxDrawable();                                       // 0x00969000
+    void* mComponentImages[3];
+    static void* operator new(size_t size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator) {
+        return AllocAligned((unsigned int)size, align, name, allocator);
+    }
+    static void operator delete(void*, int, const char*, EA::Allocator::ICoreAllocator*) {}
+};
+class WinComboBox : public EA::UTFWin::Window, public EA::UTFWinControls::IWinComboBox {
+public:
+    WinComboBox();                                            // 0x00969450
+    char mComboBoxData[0x2b8 - 0x210];
+    static void* operator new(size_t size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator) {
+        return AllocAligned((unsigned int)size, align, name, allocator);
+    }
+    static void operator delete(void*, int, const char*, EA::Allocator::ICoreAllocator*) {}
+};
+
 // @ 0x00d15780
-__declspec(noinline) float SP::cGameEditInputStrategyForProperties::AddComboBox(uint32_t controlID, float& x, float& y)
+__declspec(noinline) uint32_t SP::cGameEditInputStrategyForProperties::AddComboBox(uint32_t controlID, float& x, float& y)
 {
-    Obj* comboDrawable = 0;
-    Obj* scrollbar = 0;
-    Obj* combo = 0;
+    using namespace EA::UTFWinControls;
 
-    // Each drawable is allocated through the factory (pool, alignment, class name,
-    // pool handle) and then placement-constructed; a +0xc / +0x20c offset yields the
-    // window sub-object, which is add-ref'd immediately.
-    {
-        Obj* p = (Obj*)AllocAligned(0x1c, 4, "UI/ComboBoxDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-        if (p != 0) {
-            p = ComboBoxDrawable_ctor(p);
-            if (p != 0) {
-                comboDrawable = (Obj*)((char*)p + 0xc);
-                if (comboDrawable != 0)
-                    ((Fn_v_p)VTSLOT(comboDrawable, 0))(comboDrawable);
-            }
-        }
-    }
-    {
-        Obj* p = (Obj*)AllocAligned(0x2c, 4, "UI/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-        if (p != 0) {
-            p = ScrollbarDrawable_ctor(p);
-            if (p != 0) {
-                scrollbar = (Obj*)((char*)p + 0xc);
-                if (scrollbar != 0)
-                    ((Fn_v_p)VTSLOT(scrollbar, 0))(scrollbar);
-            }
-        }
-    }
-    {
-        Obj* p = (Obj*)AllocAligned(0x2b8, 4, "UI/WinComboBox", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-        if (p != 0) {
-            p = WinComboBox_ctor(p);
-            if (p != 0) {
-                combo = (Obj*)((char*)p + 0x20c);
-                if (combo != 0)
-                    ((Fn_v_p)VTSLOT(combo, 0))(combo);
-            }
-        }
-    }
+    AutoRefCountForProperties<IComboBoxDrawable> pDrawable(new (4, "UI/ComboBoxDrawable",
+        (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()) ComboBoxDrawable());
+    AutoRefCountForProperties<IScrollbarDrawable> pScrollbar(new (4, "UI/ScrollbarDrawable",
+        (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()) ScrollbarConstruction::ScrollbarDrawable());
+    AutoRefCountForProperties<IWinComboBox> pCombo(new (4, "UI/WinComboBox",
+        (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()) WinComboBox());
 
-    ((Fn_v_pp)VTSLOT(combo, 0x68))(combo, comboDrawable);
-    ((Fn_v_pp)VTSLOT(combo, 0x60))(combo, scrollbar);
-    ((Fn_v_pi)VTSLOT(combo, 0x18))(combo, 1);
-    ((Fn_v_pi)VTSLOT(combo, 0x50))(combo, 0xf);
+    pCombo->SetDrawable(pDrawable);
+    pCombo->SetScrollbarDrawable(pScrollbar);
+    pCombo->SetComboBoxFlags(IWinComboBox::kFlagDefault);
+    pCombo->SetVisibleValuesCount(15);
+    pCombo->AsIWindow()->SetCommandId(controlID);
+    pCombo->AsIWindow()->SetId(controlID);
+    pCombo->AsIWindow()->SetFlag(1, true);
 
-    Obj* c;
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x54))(c, (void*)controlID);
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x50))(c, (void*)controlID);
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pii)VTSLOT(c, 0x7c))(c, 1, 1);
-
-    float rect[4];
-    rect[0] = x;
-    rect[1] = y;
-    rect[2] = x + kComboBoxWidth;
-    rect[3] = y + DAT_013eecd8;
-
-    c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x60))(c, rect);
-
+    EA::RectT<float> area;
+    area.mLeft = x;
+    area.mTop = y;
+    area.mRight = x + kComboBoxWidth;
+    area.mBottom = y + DAT_013eecd8;
+    pCombo->AsIWindow()->SetArea(area);
     x += kComboBoxAdvanceY;
-
-    Obj* t = ((Fn_p_p)VTSLOT(combo, 0x10))(combo);
-    ((Fn_v_pp)VTSLOT(mGameplayMarkerArea, 0xd8))(mGameplayMarkerArea, t);
-
-    ((Fn_v_p)VTSLOT(combo, 4))(combo);
-    if (scrollbar != 0)
-        ((Fn_v_p)VTSLOT(scrollbar, 4))(scrollbar);
-    if (comboDrawable != 0)
-        ((Fn_v_p)VTSLOT(comboDrawable, 4))(comboDrawable);
-
-    return rect[1];
+    // ChildAdd's vtable slot is taken before the argument is evaluated, as in AddLabel.
+    void* pArea = mGameplayMarkerArea;
+    void** pChildAdd = &(*(void***)pArea)[0xd8 / 4];
+    ((Fn_v_pp)*pChildAdd)(pArea, pCombo->AsIWindow());
+    return controlID;
 }
 
 // @ 0x00d15980
@@ -4137,97 +4136,87 @@ __declspec(noinline) void cGameEditInputStrategyForMarkerValues::CommitChangesTo
 }
 
 // Support for 0x00d17550 (slice s00d16f40): the marker value's text-edit control.
-struct WStringForMarkers {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mAllocator;
-    void sprintf(const wchar_t* fmt, ...);                    // 0x0041e050
-};
 namespace EA { namespace UTFWinControls {
-class WinTextEditForMarkers {
+class WinTextEdit : public EA::UTFWin::Window, public IWinTextEdit {
 public:
-    char      mPad00[0x20c];
-    cUiObjectB mText;                                         // +0x20c
-    WinTextEditForMarkers* Construct();                       // 0x0098c110  WinTextEdit::WinTextEdit
+    char mTextEditData[0x658 - 0x210];
+    WinTextEdit();                                            // 0x0098c110
+    static void* operator new(size_t size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator) {
+        return AllocAligned((unsigned int)size, align, name, allocator);
+    }
+    static void operator delete(void*, int, const char*, EA::Allocator::ICoreAllocator*) {}
 };
 } }
 
 // @ 0x00d17550
-__declspec(noinline) void cGameEditInputStrategyForMarkerValues::AddGameplayMarkerValue(int type, uint32_t color, int* value,
-                                                               float* posX, float* posY)
+__declspec(noinline) void cGameEditInputStrategyForMarkerValues::AddGameplayMarkerValue(uint32_t controlID, uint32_t type, uint32_t* pValue,
+                                                               float& x, float& y)
 {
-    if (type == 1) {
-        FUN_00d15780(type, posX, posY);
+    using namespace EA::UTFWinControls;
 
-        cUiObject* win = mLayout.FindWindowByID((uint32_t)type, 1);
-        if (win == 0)
-            return;
-        cUiObject* text = win->v0c(0x2f5528d9);
-        if (text == 0)
-            return;
-        text->v00();
-        text->v20(0x13f0270);                      // L"false"
-        text->v20(0x13f023c);                      // L"true"
-        text->v44(*value == 1, 0);
-        text->v04();
+    if (type == 1) {
+        AddComboBox(controlID, x, y);
+
+        cUiObject* pWindow = mLayout.FindWindowByID(controlID, 1);
+        AutoRefCountForProperties<IWinComboBox> pCombo(pWindow ? (IWinComboBox*)pWindow->v0c(0x2f5528d9) : 0);
+        if (pCombo) {
+            pCombo->AddValue(L"false");
+            pCombo->AddValue(L"true");
+            pCombo->SetCurrentSelection(*pValue == 1, false);
+        }
         return;
     }
 
-    EA::UTFWinControls::WinTextEditForMarkers* edit =
-        (EA::UTFWinControls::WinTextEditForMarkers*)AllocAligned(0x658, 8, "UI/WinTextEdit",
-            (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-    cUiObjectB* text = 0;
-    if (edit != 0) {
-        if (edit->Construct() != 0) {
-            text = &edit->mText;
-            if (text != 0)
-                text->v00();
-        }
+    AutoRefCountForProperties<IWinTextEdit> pText(new (8, "UI/WinTextEdit",
+        (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()) WinTextEdit());
+
+    EA::RectT<float> area;
+    area.mLeft = 0.0f;
+    area.mTop = 0.0f;
+    area.mRight = 60.0f;
+    area.mBottom = 20.0f;
+    pText->AsIWindow()->SetArea(area);
+    pText->SetColor(IWinTextEdit::kColorText, 0xff000000);
+    pText->SetColor(IWinTextEdit::kColorBackground, 0xffffffff);
+    pText->SetColor(IWinTextEdit::kColorTextDisabled, 0xff777777);
+    pText->SetColor(IWinTextEdit::kColorBackgroundDisabled, 0xffffffff);
+    pText->SetColor(IWinTextEdit::kColorTextSelected, 0xffffffff);
+    pText->SetColor(IWinTextEdit::kColorBackgroundSelected, 0xff43a2ff);
+    pText->SetColor(IWinTextEdit::kColorTextCaret, 0xff000000);
+    pText->SetColor(IWinTextEdit::kColorBackgroundCaret, 0xff000000);
+    pText->SetTextStyle(0x15a4361);
+
+    eastl::string16ForProperties value;
+    switch (type) {
+    case 9:
+        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&value)->sprintf(L"%d", *pValue);
+        break;
+    case 10:
+        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&value)->sprintf(L"%d", *pValue);
+        break;
+    case 13:
+        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&value)->sprintf(L"%f", *(float*)pValue);
+        break;
+    default:
+        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&value)->sprintf(L"%d", *pValue);
+        break;
     }
 
-    float rect[4];
-    rect[0] = 0.0f;
-    rect[1] = 0.0f;
-    rect[2] = 60.0f;                               // 0x013ebc4c
-    rect[3] = 20.0f;                               // 0x013eecd8
-    text->v10()->v60(rect);
-    text->v20(0, 0xff000000);
-    text->v20(1, 0xffffffff);
-    text->v20(2, 0xff777777);
-    text->v20(3, 0xffffffff);
-    text->v20(4, 0xffffffff);
-    text->v20(5, 0xff43a2ff);
-    text->v20(6, 0xff000000);
-    text->v20(7, 0xff000000);
-    text->v18(0x15a4361);
-
-    WStringForMarkers label;
-    label.mpBegin = (wchar_t*)gEmptyString16;
-    label.mpEnd = (wchar_t*)gEmptyString16;
-    label.mpCapacity = (wchar_t*)gEmptyString16 + 1;
-    if (type == 9 || type == 10)
-        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&label)->sprintf(L"%d", *value);
-    else if (type == 13)
-        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&label)->sprintf(L"%f", (double)*(float*)value);
-    else
-        ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&label)->sprintf(L"%d", *value);
-
-    text->v10()->v80(label.mpBegin);
-    text->v30(0.25f);                              // 0x013eb8a0
-    text->v94(0, 0);
-    text->v44(0x54, 1);
-    text->v40(0);
-    text->vc0(10);
-    text->v10()->v64(*posX, *posY);
-    text->v10()->v54(color);
-    text->v10()->v90();
-    text->v10()->v50(color);
-    *posX += 80.0f;                                // 0x014763c4
-    mpScrollBarA8->vd8(text->v10());
-    if (label.mpCapacity - label.mpBegin > 1 && label.mpBegin != 0)
-        operator delete[](label.mpBegin);
-    text->v04();
+    pText->AsIWindow()->SetText(value.c_str());
+    pText->SetCaretPeriod(0.25f);
+    pText->SetCursorAndAnchor(0, 0);
+    pText->SetTextEditFlag(IWinTextEdit::kEditFlagsDefault, true);
+    pText->SetLineWrapMode(IWinTextEdit::kLineWrapModeSingleLine);
+    pText->SetUndoHistorySize(10);
+    pText->AsIWindow()->SetPosition(x, y);
+    pText->AsIWindow()->SetCommandId(controlID);
+    pText->AsIWindow()->Invalidate();
+    pText->AsIWindow()->SetId(controlID);
+    x += 80.0f;
+    // ChildAdd's vtable slot is taken before the argument is evaluated, as in AddLabel.
+    void* pArea = mpScrollBarA8;
+    void** pChildAdd = &(*(void***)pArea)[0xd8 / 4];
+    ((Fn_v_pp)*pChildAdd)(pArea, pText->AsIWindow());
 }
 
 // @ 0x00d178a0
@@ -6037,13 +6026,13 @@ __forceinline cUiObject* cSPUILayoutForMarkerValues::FindWindowByID(uint32_t id,
 __forceinline uint32_t cGameEditInputStrategyForMarkerValues::GetGameplayMarkerTypeFromUI() { return (uint32_t)(((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::GetGameplayMarkerTypeFromUI()); }
 __forceinline uint32_t cGameEditInputStrategyForMarkerValues::FUN_00d16820() { return (uint32_t)(((::cGameEditInputStrategyForMarkerDefs*)this)->::cGameEditInputStrategyForMarkerDefs::FUN_00d16820()); }
 __forceinline void cGameEditInputStrategyForMarkerValues::SetPlanet(uint32_t key) { ((::cGameEditInputStrategy*)this)->::cGameEditInputStrategy::SetPlanet((const ::cVec3i*)key); }
-__forceinline void cGameEditInputStrategyForMarkerValues::FUN_00d15780(int type, void* a3, void* a4) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::AddComboBox((unsigned int)type, *(float*)a3, *(float*)a4); }
+__forceinline uint32_t cGameEditInputStrategyForMarkerValues::AddComboBox(uint32_t controlID, float& x, float& y) { return ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::AddComboBox(controlID, x, y); }
 namespace eastl { template <class T> __forceinline basic_stringForProperties<T>& basic_stringForProperties<T>::assign(const T* pBegin, const T* pEnd) { return (basic_stringForProperties<T>&)(((::eastl::basic_string<T, ::eastl::allocator>*)this)->assign(pBegin, pEnd)); } }
 namespace EA { namespace ResourceMan { __forceinline IResourceManager* GetManagerView() { return (IResourceManager*)(::SP::ResourceManager()); } } }
 namespace SP { __forceinline IPropertyManager* PropertyManagerForProperties() { return (IPropertyManager*)(::SP::PropertyManager()); } }
 namespace SP { namespace { __forceinline uint32_t GetGameplayMarkerClassId(uint32_t typeHash) { return (uint32_t)(::GetGameplayMarkerClassId(typeHash)); } } }
 __forceinline IWindowForProperties* cSPUILayoutForProperties::FindWindowByID(uint32_t id, bool recursive) { return (IWindowForProperties*)(((const ::cSPUILayout*)this)->::cSPUILayout::FindWindowByID(id, recursive != 0)); }
-namespace SP { __forceinline void cGameEditInputStrategyForProperties::AddTextEdit(uint32_t controlID, int type, uint32_t* pValue, float& x, float& y) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::AddGameplayMarkerValue((int)controlID, (unsigned int)type, (int*)pValue, &x, &y); } }
+namespace SP { __forceinline void cGameEditInputStrategyForProperties::AddTextEdit(uint32_t controlID, int type, uint32_t* pValue, float& x, float& y) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::AddGameplayMarkerValue(controlID, (uint32_t)type, pValue, x, y); } }
 namespace eastl { template <class T> __forceinline void basic_stringForManipulation<T>::AllocateSelf(unsigned int n) { ((::WStr_s0042_92a0*)this)->::WStr_s0042_92a0::AllocateSelf(n); } }
 __forceinline void AutoRefCountForManipulation::Assign(cUiObjectForManipulation* value) { ((::P_00c70110*)this)->::P_00c70110::assign((::O_00c70110*)value); }
 __forceinline void cTimer::Restart() { ((::SP::cSPTimer*)this)->::SP::cSPTimer::Restart(); }

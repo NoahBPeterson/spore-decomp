@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc)
-00598540  1174  EnsureBaseUnlocksForEditor: complete; register allocation/stack slots and inlined hashtable-find/ctz shapes differ

@@ -1090,57 +1090,112 @@ extern "C" float g_1470f1c;                  // 2.0f
 extern "C" float g_146cf2c;
 extern "C" float g_146cf24;
 extern "C" float g_140e87c;
-extern "C" float g_13eb8c8;
 extern "C" float g_1485ac0;
 extern "C" EA::Random::RandomLinearCongruential g_167ec50;
 struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };  // 0x00c89630
 struct VtblObj { VtblObj(); };                              // 0x00ac14d0
-struct BigObj {
-    void*  mVtbl;                 // +0x00
-    char   pad04[0x6c];
-    char   m70;
-    char   m71;
-    char   pad72[0x34];
-    char   mA6;
-    char   padA7[0xd4 - 0xa7];
-    void*  mSubVtbl;              // +0xd4
-    char   padD8[4];
-    int    mDC, mE0, mE4;
-    char   padE8[8];
-    char*  mF0; char* mF4; char* mF8; char padFC[4]; char* m100;
-    char   pad104[4];
-    char   buf108[0x80];
-    float  m188, m18c, m190, m194, m198;
-    char   m19c; char pad19d[3];
-    float  m1a0; int m1a4;
-    float  m1a8, m1ac, m1b0, m1b4, m1b8, m1bc, m1c0, m1c4, m1c8, m1cc, m1d0, m1d4, m1d8, m1dc;
-    float  m1e0, m1e4, m1e8, m1ec;
-    int    m1f0, m1f4, m1f8, m1fc;
-    char   pad200[8];
-    float  m208, m20c, m210, m214;
-    int    m218;
-    char   pad21c[0x240 - 0x21c];
-    char   m240; char pad241[3];
-    float  m244, m248, m24c;
-    int    m250;
-    float  m254, m258, m25c, m260;
-    int    m264;
-    char   m268; char pad269[3];
-    float  m26c;
-    int    m270;
-    char   m274; char pad275[3];
-    char*  m278; char* m27c; char* m280;
-    char   pad284[8];
-    int    m28c;
-    char   buf290[0x200];
-    char*  m490; char* m494; char* m498;
-    char   pad49c[8];
-    int    m4a4;
-    char   buf4a8[0x10];
-    int    m4b8, m4bc, m4c0;
-    char   pad4c4[8];
-    int    m4cc;
+// The locomotive object as its constructor builds it: every member starts through its own inline constructor.
+struct LocoVec3 {
+    float x, y, z;
+    LocoVec3(const Vec3_s00cb2770& v) : x(v.x), y(v.y), z(v.z) {}
+    LocoVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct LocoVector {                          // eastl::vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mAllocator[2];
+    LocoVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+template <int kBytes> struct LocoImpulseVector {   // eastl::fixed_vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mOverflowAllocator;
+    char* mpPoolBegin;
+    int   mUnknown14;
+    char  mBuffer[kBytes];
+    LocoImpulseVector() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kBytes;
+    }
+};
+template <int kBytes> struct LocoFixedVector {     // spstl::sp_fixed_vector, empty
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    int   mAllocator[2];
+    int   mOverflow;
+    char  mBuffer[kBytes];
+    LocoFixedVector()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mOverflow = 0;
+        mpCapacity = mpBegin + kBytes;
+    }
+};
+struct LocoWaypoint {                        // SP::tNavigationWaypoint
+    LocoVec3 destination;
+    float stopDistance;
+    int   type;
+    float triangle[9];
+    bool  flags;
+    LocoWaypoint() : destination(kZeroGoalPosition), stopDistance(1.0f), type(0), flags(false) {}
+};
+struct LocoNavGoal {                         // SP::tNavigationGoal
+    LocoVector   path;
+    LocoWaypoint nextWaypoint;
+    LocoVec3     facing;
+    int   movementMode;
+    float acceptableStopDistance;
+    float stopFacing;
+    float cachedDistanceToGoal;
+    float noProgressTime;
+    int   movementFlags;
+    LocoNavGoal() : facing(0.0f, 0.0f, 0.0f), movementMode(0), acceptableStopDistance(2.0f), stopFacing(0.9f),
+                    cachedDistanceToGoal(3.402823466e+38f), noProgressTime(0.0f), movementFlags(0) {}
+};
+struct LocoSpatialBase {                     // SP::cSpatialObject
+    void* mVtbl;                             // +0x00
+    char  pad04[0x6d];
+    bool  m71;
+    char  pad72[0x34];
+    bool  mA6;
+    char  padA7[0xd4 - 0xa7];
+    LocoSpatialBase() { ((SpatialObjS_s00b308f0*)this)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0(); }
+};
+struct LocoPathBase {                        // SP::cAStarClient
+    void* mSubVtbl;                          // +0xd4
+    void* mQueueEntry;
+    LocoPathBase() { ((VtblObj*)this)->VtblObj::VtblObj(); }
+};
+struct LocoBases : LocoSpatialBase, LocoPathBase {
+    LocoBases() { mVtbl = g_146cf40; mSubVtbl = g_146cf34; }
+};
+struct BigObj : LocoBases {
+    LocoVector mExternalForces;              // +0xdc
+    LocoImpulseVector<0x80> mImpulses;       // +0xf0
+    float    mFlockSeparationVariance;       // +0x188
+    float    mFlockSpeedVariance;            // +0x18c
+    LocoVec3 mCachedFlockGoal;               // +0x190
+    bool     mbUseFlockGoal;                 // +0x19c
+    float    mInTransitTime;                 // +0x1a0
+    int      mFormationId;                   // +0x1a4
+    LocoVec3 mPrStart;                       // +0x1a8
+    LocoVec3 mPrEnd;                         // +0x1b4
+    float    mPrMin, mPrMax;                 // +0x1c0
+    LocoVec3 mVelocity;                      // +0x1c8
+    LocoVec3 mAngularVelocity;               // +0x1d4
+    float    mDesiredSpeed, mStandardSpeed;  // +0x1e0
+    float    mTurnRate, mAngleVelocity;      // +0x1e8
+    int      mPlanetCorrection;              // +0x1f0
+    LocoNavGoal mGoal;                       // +0x1f4
+    bool     mbSelfPowered;                  // +0x268
+    float    mNeighborCheckRadius;           // +0x26c
+    int      mMoveStatusFlags;               // +0x270
+    bool     m274;
+    LocoFixedVector<0x200> mNeighbors;       // +0x278
+    LocoFixedVector<0x10> mSteeringFunctions;  // +0x490
+    LocoVector mPathInQueue;                 // +0x4b8
+    void*    mpLocomotion;                   // +0x4cc
 
+    __forceinline BigObj();
     BigObj* ctor();
 };
 // ---- items of slice s00c43860 end
@@ -1852,68 +1907,31 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
     return first;
 }
 
+__forceinline BigObj::BigObj()
+    : mFlockSeparationVariance(0.0f), mFlockSpeedVariance(0.0f),
+      mCachedFlockGoal(kZeroGoalPosition), mbUseFlockGoal(false), mInTransitTime(0.0f), mFormationId(0),
+      mPrStart(kZeroGoalPosition), mPrEnd(kZeroGoalPosition), mPrMin(0.0f), mPrMax(0.0f),
+      mVelocity(kZeroGoalPosition), mAngularVelocity(kZeroGoalPosition),
+      mDesiredSpeed(0.0f), mStandardSpeed(1.0f), mTurnRate(3.1415927f), mAngleVelocity(0.0f),
+      mPlanetCorrection(1), mbSelfPowered(true), mNeighborCheckRadius(20.0f), mMoveStatusFlags(0), m274(false),
+      mpLocomotion(0)
+{
+    float a = (float)g_167ec50.RandomDoubleUniform();
+    float b = (float)g_167ec50.RandomDoubleUniform();
+    float separationSpread = ((float)g_167ec50.RandomDoubleUniform() + b + a) * g_140e87c;
+    mFlockSeparationVariance = separationSpread * kPointTwo + gkSettleTime;
+    float d = (float)g_167ec50.RandomDoubleUniform();
+    float e = (float)g_167ec50.RandomDoubleUniform();
+    float speedSpread = ((float)g_167ec50.RandomDoubleUniform() + e + d) * 0.6666667f;
+    mFlockSpeedVariance = speedSpread * 0.3f + 0.7f;
+    mA6 = false;
+    m71 = false;
+}
+
 // @ 0x00c43860
 BigObj* BigObj::ctor()
 {
-    ((SpatialObjS_s00b308f0*)this)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
-    ((VtblObj*)&mSubVtbl)->VtblObj::VtblObj();
-    mVtbl = g_146cf40;
-    mSubVtbl = g_146cf34;
-    mDC = 0; mE0 = 0; mE4 = 0;
-    m100 = buf108;
-    mF4 = buf108;
-    mF0 = buf108;
-    mF8 = buf108 + 0x80;
-    m188 = 0.0f;
-    m18c = 0.0f;
-    m190 = kZeroGoalPosition.x; m194 = kZeroGoalPosition.y; m198 = kZeroGoalPosition.z;
-    m19c = 0;
-    m1a0 = 0.0f;
-    m1a4 = 0;
-    m1a8 = kZeroGoalPosition.x; m1ac = kZeroGoalPosition.y; m1b0 = kZeroGoalPosition.z;
-    m1b4 = kZeroGoalPosition.x; m1b8 = kZeroGoalPosition.y; m1bc = kZeroGoalPosition.z;
-    m1c0 = 0.0f; m1c4 = 0.0f;
-    m1c8 = kZeroGoalPosition.x; m1cc = kZeroGoalPosition.y; m1d0 = kZeroGoalPosition.z;
-    m1d4 = kZeroGoalPosition.x; m1d8 = kZeroGoalPosition.y; m1dc = kZeroGoalPosition.z;
-    m1e0 = 0.0f;
-    m1e4 = kOne;
-    m1e8 = g_157424c;
-    m1ec = 0.0f;
-    m1f0 = 1;
-    m1f4 = 0; m1f8 = 0; m1fc = 0;
-    m208 = kZeroGoalPosition.x; m20c = kZeroGoalPosition.y; m210 = kZeroGoalPosition.z;
-    m214 = kOne;
-    m218 = 0;
-    m240 = 0;
-    m244 = 0.0f; m248 = 0.0f; m24c = 0.0f;
-    m254 = g_1470f1c;
-    m258 = g_13ec4b4;
-    m260 = 0.0f;
-    m250 = 0;
-    m25c = g_146cf2c;
-    m264 = 0;
-    m268 = 1;
-    m26c = g_146cf24;
-    m270 = 0;
-    m274 = 0;
-    m278 = buf290;
-    m27c = buf290;
-    m28c = 0;
-    m280 = buf290 + 0x200;
-    m490 = buf4a8;
-    m494 = buf4a8;
-    m4a4 = 0;
-    m498 = buf4a8 + 0x10;
-    m4b8 = 0; m4bc = 0; m4c0 = 0;
-    m4cc = 0;
-    float a = (float)g_167ec50.RandomDoubleUniform();
-    float b = (float)g_167ec50.RandomDoubleUniform();
-    m188 = ((float)g_167ec50.RandomDoubleUniform() + b + a) * g_140e87c * kPointTwo + gkSettleTime;
-    float d = (float)g_167ec50.RandomDoubleUniform();
-    float e = (float)g_167ec50.RandomDoubleUniform();
-    mA6 = 0;
-    m71 = 0;
-    m18c = ((float)g_167ec50.RandomDoubleUniform() + e + d) * g_140e87c * g_13eb8c8 + g_1485ac0;
+    this->BigObj::BigObj();
     return this;
 }
 

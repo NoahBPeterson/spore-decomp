@@ -34,3 +34,4 @@
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?SetEventCallback@InputMan@Input@EA@@QAEPAXIPAX0@Z  008d22f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?FireEventCallback@InputMan@Input@EA@@QAEXPAX@Z  008d2310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?UpdateControl@InputMan_s008d_1b30@Input@EA@@QAE_NPAVController_s008d_1b30@23@HMDI@Z  008d24e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?Init@InputMan@Input@EA@@QAE_NXZ  008d1df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -2597,6 +2597,18 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vector3* pPos)
     return true;
 }
 
+struct cInputCommands {
+    P16
+    virtual void RegisterCommand(u32 id, const char* name);  // +0x40
+};
+extern "C" u32 g_14782f0[0x4a];               // 0x014782f0 message ids this strategy handles
+extern "C" const unsigned int g_169d248[];     // 0x0169d248
+static inline PieMenu* NewPieMenu()
+{
+    void* mem = operator new[](0x1c, "Simulator/cPieMenu", 0, 0, 0, 0);
+    return mem ? ((PieMenu*)mem)->Ctor() : 0;
+}
+
 // @ 0x00cf4660
 void CityInputStrategy::Init()
 {
@@ -2610,115 +2622,71 @@ void CityInputStrategy::Init()
             (mgr, mpE4, 1);
     }
 
-    void* input = SP::GameInputManager();
+    cInputCommands* input = (cInputCommands*)SP::GameInputManager();
     if (input == 0)
         return;
 
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0xfa0, (const char*)0x147874c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x132, (const char*)0x147873c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e8514, (const char*)0x147872c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37ea1bd, (const char*)0x1478714);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x4d2b5fd, (const char*)0x14786fc);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e851a, (const char*)0x14786ec);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e851b, (const char*)0x14786d4);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e95bd, (const char*)0x14786c0);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e95bc, (const char*)0x14786a8);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e95ba, (const char*)0x1478694);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e95b9, (const char*)0x1478684);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x3e9, (const char*)0x1478670);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x3ea, (const char*)0x147865c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x3eb, (const char*)0x1478648);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x1f7, (const char*)0x147863c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x12d, (const char*)0x1478628);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x12e, (const char*)0x147861c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x12f, (const char*)0x147860c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x130, (const char*)0x1478600);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x131, (const char*)0x14785f0);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x1f5, (const char*)0x14785e8);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x1f7, (const char*)0x147863c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x1f6, (const char*)0x14785d8);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x7d1, (const char*)0x14785c4);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x7d2, (const char*)0x14785b0);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37eaf27, (const char*)0x147859c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37eaf28, (const char*)0x1478588);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37eaf28, (const char*)0x1478574);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37eaf29, (const char*)0x1478560);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x38b, (const char*)0x147854c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x406d0d8, (const char*)0x147853c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x37e95bb, (const char*)0x1478534);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x51b4174, (const char*)0x1478528);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x46ee610, (const char*)0x1478520);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x51b40a4, (const char*)0x1478514);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x49363f1, (const char*)0x1478504);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x6264b4d, (const char*)0x14784f0);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x4e54bb3, (const char*)0x14784cc);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x4e540ec, (const char*)0x14784ac);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x4e540ed, (const char*)0x147848c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x4518450, (const char*)0x147847c);
-    ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
-        (input, 0x58b3913, (const char*)0x1478468);
+    input->RegisterCommand(0xfa0, "CityBuildRoad");
+    input->RegisterCommand(0x132, "CityAttackTribe");
+    input->RegisterCommand(0x37e8514, "CityBuyVehicle");
+    input->RegisterCommand(0x37ea1bd, "CommunityEditorActivate");
+    input->RegisterCommand(0x4d2b5fd, "AccessoryEditorActivate");
+    input->RegisterCommand(0x37e851a, "CityBuyShopping");
+    input->RegisterCommand(0x37e851b, "CityCancelBuyShopping");
+    input->RegisterCommand(0x37e95bd, "CityTradeWithCity");
+    input->RegisterCommand(0x37e95bc, "CityCreateTradeRoute");
+    input->RegisterCommand(0x37e95ba, "CityCultureAttack");
+    input->RegisterCommand(0x37e95b9, "VehicleAttack");
+    input->RegisterCommand(0x3e9, "CityHighestPrice");
+    input->RegisterCommand(0x3ea, "CityClosestBuyer");
+    input->RegisterCommand(0x3eb, "CityFavoriteTribe");
+    input->RegisterCommand(0x1f7, "CitySave");
+    input->RegisterCommand(0x12d, "CityRecruitTribe");
+    input->RegisterCommand(0x12e, "CityRaid");
+    input->RegisterCommand(0x12f, "CitySellFood");
+    input->RegisterCommand(0x130, "CityBuyFood");
+    input->RegisterCommand(0x131, "CityGiveGift");
+    input->RegisterCommand(0x1f5, "CityEat");
+    input->RegisterCommand(0x1f7, "CitySave");
+    input->RegisterCommand(0x1f6, "CitySellBundle");
+    input->RegisterCommand(0x7d1, "CityAttackCreature");
+    input->RegisterCommand(0x7d2, "CityRecruitCreature");
+    input->RegisterCommand(0x37eaf27, "CitySellBuilding");
+    input->RegisterCommand(0x37eaf28, "CityTurnBuildingOff");
+    input->RegisterCommand(0x37eaf28, "CityTurnBuildingOn");
+    input->RegisterCommand(0x37eaf29, "CityEditBuilding");
+    input->RegisterCommand(0x38b, "CityForceTradeRoute");
+    input->RegisterCommand(0x406d0d8, "CityPosseSelect");
+    input->RegisterCommand(0x37e95bb, "BuyCity");
+    input->RegisterCommand(0x51b4174, "GiveGift");
+    input->RegisterCommand(0x46ee610, "Contact");
+    input->RegisterCommand(0x51b40a4, "BribeNode");
+    input->RegisterCommand(0x49363f1, "CivBanContent");
+    input->RegisterCommand(0x6264b4d, "CivInspectContent");
+    input->RegisterCommand(0x4e54bb3, "CommandDestroyPlayerUnitFromPosseUI");
+    input->RegisterCommand(0x4e540ec, "CommandDestroyPlayerUnitConfirm");
+    input->RegisterCommand(0x4e540ed, "CommandDestroyPlayerUnitCancel");
+    input->RegisterCommand(0x4518450, "PieMenuAbort");
+    input->RegisterCommand(0x58b3913, "SuperweaponActivate");
 
     void* cursor = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, u32))(*(void***)cursor)[0xb8 / 4])(cursor, 0);
 
-    void* server = SP::MessageServer();
     void* handler = (void*)&mpVtbl3C;
+    void* server = SP::MessageServer();
     mp6C = server;
     mp70 = handler;
-    mp74 = (u32*)0x14782f0;
+    mp74 = g_14782f0;
     mn78 = 0x4a;
     mn7C = 0;
     if (server != 0 && handler != 0) {
         for (u32 i = 0; i < 0x4a; ++i)
             ((void(__thiscall*)(void*, void*, u32))(*(void***)server)[0x24 / 4])
-                (server, handler, ((u32*)0x14782f0)[i]);
+                (server, handler, g_14782f0[i]);
     }
 
-    CommEditor* ce = (CommEditor*)operator new[](0x2fc, (const char*)0x1477120, 0, 0, 0, 0);
-    if (ce != 0)
-        ce = ce->Ctor();
-
+    void* editorMem = operator new[](0x2fc, "Simulator/cCommunityEditor", 0, 0, 0, 0);
+    CommEditor* ce = editorMem ? ((CommEditor*)editorMem)->Ctor() : 0;
     CommEditor* old = (CommEditor*)mp80;
     if (ce != old) {
         if (ce != 0)
@@ -2729,51 +2697,36 @@ void CityInputStrategy::Init()
     }
     ce = (CommEditor*)mp80;
     if (ce != 0)
-        ((cCommunityEditor_s00d0_a160*)ce)->Init((unsigned int const*)0x169d248, 0x5b9c8704, 0, 0);
+        ((cCommunityEditor_s00d0_a160*)ce)->Init(g_169d248, 0x5b9c8704, 0, 0);
 
     mn130 = 0;
-    ((TreeOps*)&mTreeBase84)->ResetA(mn90);
-    mn90 = 0;
-    mn98 = 0;
-    mn88 = (u32)((char*)this + 0x88);
-    mn8C = (u32)((char*)this + 0x88);
-    mb94 = 0;
-    ((cDescTree*)&mTreeBaseA0)->Free((cDescNode*)mnAC);
-    mnA4 = (u32)((char*)this + 0xA4);
-    mnA8 = (u32)((char*)this + 0xA4);
-    mnAC = 0;
-    mbB0 = 0;
-    mnB4 = 0;
+    TreePairLayout* states = (TreePairLayout*)&mTreeBase84;
+    ((TreeOps*)states)->ResetA(states->mn0C);
+    states->mn04 = (u32)&states->mn04;
+    states->mn08 = (u32)&states->mn04;
+    states->mn0C = 0;
+    states->mb10 = 0;
+    states->mn14 = 0;
+
+    TreePairLayout* names = (TreePairLayout*)&mTreeBaseA0;
+    ((cDescTree*)names)->Free((cDescNode*)names->mn0C);
+    names->mn04 = (u32)&names->mn04;
+    names->mn08 = (u32)&names->mn04;
+    names->mn0C = 0;
+    names->mb10 = 0;
+    names->mn14 = 0;
 
     ArgCmd local;
     local.Ctor(&mTreeBase84);
-    ((cStateMachineHost*)&local)->LoadStateMachine((const char*)0x1478450);
+    ((cStateMachineHost*)&local)->LoadStateMachine("UIMachineCityCivEditor");
     local.Finish();
 
-    PieMenu* menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp50 = menu;
-    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp54 = menu;
-    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp5C = menu;
-    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp60 = menu;
-    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp64 = menu;
-    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
-    if (menu != 0)
-        menu = menu->Ctor();
-    mp68 = menu;
+    mp50 = NewPieMenu();
+    mp54 = NewPieMenu();
+    mp5C = NewPieMenu();
+    mp60 = NewPieMenu();
+    mp64 = NewPieMenu();
+    mp68 = NewPieMenu();
     ((EA::ArgScript::cCommandBase*)&local)->EA::ArgScript::cCommandBase::~cCommandBase();
 }
 

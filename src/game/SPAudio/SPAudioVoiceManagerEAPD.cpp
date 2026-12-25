@@ -13,33 +13,38 @@ extern "C" extern float g_13eb1bc;
 static const double gMaxAge = 2.0;   // 0x013f1298
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct EvSub {};
-class EvResA {
+struct EvSub {                       // interface shared by the two resources and their combination
+    virtual void AddRef();
+    virtual void Release();
+};
+class EvResABase {
 public:
     virtual void AddRef();
     virtual void Release();
     char  pad[0x10];
-    EvSub sub;                      // +0x14
 };
-class EvResB {
+class EvResA : public EvResABase, public EvSub {   // EvSub at +0x14
 public:
     virtual void AddRef();
     virtual void Release();
 };
-class EvNode {
+class EvResB : public EvSub {
+};
+class EvNode : public EvSub {
 public:
     static void* operator new(unsigned n);     // 0x00a10750 (cdecl)
     EvNode(EvResB* b, EvSub* s);               // 0x00a10860 (thiscall, ret 8)
-    char pad[0x14];
+    char pad[0x10];
 };
 struct EvVar { int type; float f; int i; };
-struct EvIter { int first; int second; };
+struct EvSymbol { unsigned mHash; const char* mpName; };                 // EA::Audio::Eapd::Symbol
+struct EvInstanceInfo { unsigned mInstanceId; int mVoiceId; int unused; };   // EA::Audio::Eapd::InstanceInfo
 struct EvVoiceKey { int a; int b; int c; };
 class EvPropList {
 public:
     virtual void v0();
     virtual bool Get(unsigned id, EvVar* out);                    // +4
-    virtual bool Next(EvIter* it, EvVar* cur);                    // +8
+    virtual bool Next(EvSymbol* id, EvVar* cur);                  // +8
 };
 class EvGroup {
 public:
@@ -56,7 +61,7 @@ virtual void v1();
 virtual void v2();
     virtual void SetValue(int id, float f, int one);              // +0xc
 };
-class EvOutV {
+class EvOutVBase {
 public:
     virtual void AddRef();
     virtual void Release();                                       // +4
@@ -85,10 +90,21 @@ virtual void v23();
     virtual void v24();
     virtual void SetWord(int id, int v, int zero);                // +0x64
 };
+class EvOutV : public EvOutVBase, public EvSubIf {   // EvSubIf at +4
+};
 template<class T> struct EvRef {
     T* p;
     EvRef() : p(0) {}
     ~EvRef() { if (p) p->Release(); }
+    T** AsPPTypeParam()              // drops the held object, returns the slot for an out parameter
+    {
+        T* old = p;
+        if (old) {
+            p = 0;
+            old->Release();
+        }
+        return &p;
+    }
 };
 class AudioSystem {
 public:
@@ -129,7 +145,7 @@ virtual void v33();
 virtual void v34();
 virtual void v35();
     virtual void v36();
-    virtual char StartIt(int a, int handle, EvSub* q, float* pos, EvOutV** out);   // +0x94
+    virtual bool StartIt(int a, int handle, EvSub* q, float* pos, EvOutV** out);   // +0x94
     virtual void Call98(int a, int b);                       // +0x98
     virtual void Call9c(int a, int b, int c, float f, int e); // +0x9c
 virtual void v40();
@@ -205,7 +221,13 @@ struct VMHash {
     unsigned  mnBucketCount;   // +8
     unsigned  mnElementCount;  // +0xc
     struct Policy { float mMaxLoad; float mGrowth; unsigned mnNextResize; Policy() : mMaxLoad(1.0f), mGrowth(2.0f), mnNextResize(0) {} } mPolicy;
-    struct Iter { VMNode* node; VMNode** bucket; };
+    struct Iter {
+        VMNode* node; VMNode** bucket;
+        Iter() {}
+        Iter(VMNode** b) : node(*b), bucket(b) {}
+        bool operator!=(const Iter& o) const { return node != o.node; }
+    };
+    Iter      end() { return Iter(mpBucketArray + mnBucketCount); }
     unsigned  erase(const unsigned& key);                  // at 0x00a460d0
     void      find(Iter* out, const unsigned* key);        // 0x00645ed0 (thiscall, ret 8)
     void      DoFreeNodes(VMNode** buckets, unsigned n) { reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(reinterpret_cast<void**>(buckets), n); }   // 0x00693230
@@ -251,8 +273,8 @@ public:
     Voices_00a45130();                             // ctor at 0x00a465b0
     virtual ~Voices_00a45130() throw() {}          // scalar deleting dtor: 0x00a46620
     virtual double GetTime();                              // 0x00a45fd0 (vtable slot 1, same body as GetAudioTime)
-    virtual bool StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key,
-                    int instId, int unused2, int* out);    // 0x00a46160 (vtable slot 2)
+    virtual bool StartVoice(int a, int unused, double time, EvPropList* props,
+                    EvInstanceInfo info, int* out);        // 0x00a46160 (vtable slot 2)
 };
 double Voices_00a45130::GetTime() { return 0.0; }
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
@@ -336,7 +358,7 @@ unsigned VMHash::erase(const unsigned& key)
 }
 
 // @ 0x00a46160
-bool Voices_00a45130::StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key, int instId, int unused2, int* out)
+bool Voices_00a45130::StartVoice(int a, int unused, double time, EvPropList* props, EvInstanceInfo info, int* out)
 {
     if (GetTime() - time > gMaxAge)
         return false;
@@ -344,63 +366,67 @@ bool Voices_00a45130::StartVoice(int a, int unused, double time, EvPropList* pro
     AudioSystem* sys = GetSystemAT();
     if (sys) {
         int handle = sys->GetHandle();
-        EvIter iter;
-        iter.first = a;
-        iter.second = 0;
+        EvSymbol id;
+        id.mHash = a;
+        EvRef<EvResA> pA;
         EvVoiceKey vk;
-        vk.a = instId;
+        vk.a = info.mVoiceId;
         vk.b = 0x3f51892;
         vk.c = 0x21407ee;
-        EvRef<EvResA> pA;
-        {
-            AudioSystem* s2 = GetSystemAT();
-            s2->LookupB(&vk, &pA.p);
-        }
+        GetSystemAT()->LookupB(&vk, pA.AsPPTypeParam());
         EvRef<EvResB> pB;
-        sys->LookupA(a, &pB.p, 0x21407ee);
+        sys->LookupA(a, pB.AsPPTypeParam(), 0x21407ee);
         EvSub* q = 0;
         if (pA.p) {
-            if (pB.p) {
-                EvNode* n = new EvNode(pB.p, pA.p ? &pA.p->sub : 0);
-                q = (EvSub*)n;
-            } else {
-                q = &pA.p->sub;
-            }
+            if (pB.p)
+                q = new EvNode(pB.p, pA.p);
+            else
+                q = pA.p;
         } else if (pB.p) {
-            q = (EvSub*)pB.p;
+            q = pB.p;
         }
-        VMHash::Iter it;
-        mInstanceToGroup.find(&it, key);
         int group = 0;
-        if (mInstanceToGroup.mpBucketArray[mInstanceToGroup.mnBucketCount] != it.node)
-            group = (int)it.node->val;
+        {
+            VMHash::Iter it;
+            mInstanceToGroup.find(&it, &info.mInstanceId);
+            if (mInstanceToGroup.end() != it)
+                group = (int)it.node->val;
+        }
         float vec[3] = { 0.0f, 0.0f, 0.0f };
         float* pos = 0;
-        EvVar t1, t2, t3;
-        if (props->Get(0x50c5d67, &t1) && props->Get(0x50c5d66, &t2) && props->Get(0x50c5d65, &t3)) {
-            vec[0] = t1.f; vec[1] = t2.f; vec[2] = t3.f;
+        EvVar x, y, z;
+        if (props->Get(0x50c5d67, &x) && props->Get(0x50c5d66, &y) && props->Get(0x50c5d65, &z)) {
+            vec[0] = x.f;
+            vec[1] = y.f;
+            vec[2] = z.f;
             pos = vec;
         } else if (group) {
             EvGroup* g = sys->GetGroup(group);
-            float f1, f2, f3;
-            if (g && g->GetValue(0x50c5d67, &f1) && g->GetValue(0x50c5d66, &f2) && g->GetValue(0x50c5d65, &f3)) {
-                vec[0] = f1; vec[1] = f2; vec[2] = f3;
-                pos = vec;
+            if (g) {
+                float gx, gy, gz;
+                if (g->GetValue(0x50c5d67, &gx) && g->GetValue(0x50c5d66, &gy) && g->GetValue(0x50c5d65, &gz)) {
+                    vec[0] = gx;
+                    vec[1] = gy;
+                    vec[2] = gz;
+                    pos = vec;
+                }
             }
         }
         EvRef<EvOutV> outV;
-        bool ok = sys->StartIt(a, handle, q, pos, &outV.p) != 0;
+        bool ok = sys->StartIt(id.mHash, handle, q, pos, outV.AsPPTypeParam());
         if (ok) {
             if (group)
                 sys->Attach(group, handle);
             EvVar cur;
-            bool more = props->Next(&iter, &cur);
-            while (more) {
-                if (cur.type == 0)
-                    ((EvSubIf*)((char*)outV.p + 4))->SetValue(iter.first, cur.f, 1);
-                else if (cur.type == 1)
-                    outV.p->SetWord(iter.first, cur.i, 0);
-                more = props->Next(&iter, &cur);
+            while (props->Next(&id, &cur)) {
+                switch (cur.type) {
+                case 0:
+                    outV.p->SetValue(id.mHash, cur.f, 1);
+                    break;
+                case 1:
+                    outV.p->SetWord(id.mHash, cur.i, 0);
+                    break;
+                }
             }
             ok = outV.p->Finish(time);
             if (ok) {

@@ -9,3 +9,4 @@
 ../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9RestoreResources@RasterReceiver@graphics@rw@@SAXXZ  011f00a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvrast.cpp  ?FUN_011f0220@graphics@rw@@YA?AUResourceDescriptor_s011f_0220@12@XZ  011f0220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvrast.cpp  ?RasterFixup@graphics@rw@@YAHPAVRasterReceiver@12@PAUGraphicsHolder@12@@Z  011f06c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?SetMipLevelData@RasterReceiver@graphics@rw@@QAEHPBXE@Z  011f0270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

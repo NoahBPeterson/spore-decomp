@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ea8f90 644 SP::Audio::cMixMode::Start(): complete (config query loop, both sound batches, GetSystemAT vtable dispatch); 713 vs 713 bytes; diff plateaus at 644/713 -- x87 `fucom`/`lahf` float-compare of Value()!=0 and register-vs-memory temp for the vtable call site differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (original faults on randomized inputs: fake-arity=226, fault(read)=134, 0/400 valid)
 00ea9550 574 SP::Audio::cMixMode::ConfigurePrimitive(): complete (Stop/Start around three ConfigureVector calls); 574 bytes target, no symbol of similar size in our obj (ConfigureVector inlined); semantics reconstructed; equiv UNSUPPORTED (fault(read)=189, budget=142, 0/400 valid)

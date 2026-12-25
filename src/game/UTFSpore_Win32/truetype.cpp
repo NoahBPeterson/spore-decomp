@@ -86,7 +86,6 @@ void*   ff_malloc(...);
 void    ff_free(...);
 void*   ff_realloc(...);
 int     FF_SetStyleCallbacks(...);
-int     CacheKeyTables_sfntClass(...);
 void*   tsi_NewT1Class(...);
 void*   GetEntireStreamIntoMemory(...);
 void*   New_T1kernSubTable(...);
@@ -387,32 +386,39 @@ void FUN_008cd0f0(u8* p)
     tsi_DeAllocMem(*(void**)p, p);
 }
 
+// The scale (pixels * 64) / upem as a reduced fraction.
+struct ScaleRecord {           // size 0x14
+    int16 numer;               // +0x00
+    int16 shift;               // +0x02  trailing zero bits of denom
+    i32   denom;               // +0x04
+    i32   half;                // +0x08  denom / 2, for rounding
+    i32   ratio;               // +0x0c  numer / denom, 16.16
+    int16 method;              // +0x10  0: denom is a power of two, 1: it is not, 2: numer needs more than 16 bits
+};
+
 // @ 0x008cd1b0
 void setT2KScaleFactors(i32 a, i32 b, u8* out)
 {
-    i32 esi = a << 6;
-    i32 ebx = b;
-    while (((esi | ebx) & 1) == 0) { esi >>= 1; ebx >>= 1; }
+    ScaleRecord* rec = (ScaleRecord*)out;
+    i32 numer = a << 6;
+    i32 denom = b;
+    while (((numer | denom) & 1) == 0) { numer >>= 1; denom >>= 1; }
 
-    i32 ebp = ebx >> 1;
-    *(u16*)(out + 0x10) = 2;
-    *(i32*)(out + 0x0c) = util_FixDiv(esi, ebx);
+    i32 half = denom >> 1;
+    rec->method = 2;
+    rec->ratio = util_FixDiv(numer, denom);
 
-    if ((u32)(esi + 0x7fff) <= 0xfffe) {
-        i32 sh = 0;
-        *(u16*)(out + 0x00) = (u16)esi;
-        while (((ebx >> sh) & 1) == 0) { ++sh; }
-        if ((ebx >> sh) == 1) {
-            *(i32*)(out + 4) = ebx;
-            *(i32*)(out + 8) = ebp;
-            *(u16*)(out + 0x10) = 0;
-            *(u16*)(out + 2) = (u16)sh;
-        } else {
-            *(u16*)(out + 0x10) = 1;
-            *(u16*)(out + 2) = (u16)sh;
-            *(i32*)(out + 4) = ebx;
-            *(i32*)(out + 8) = ebp;
-        }
+    if (numer < 32768 && numer > -32768) {
+        int16 shift = 0;
+        rec->numer = (int16)numer;
+        while (((denom >> shift) & 1) == 0) { ++shift; }
+        if ((denom >> shift) == 1)
+            rec->method = 0;
+        else
+            rec->method = 1;
+        rec->shift = shift;
+        rec->denom = denom;
+        rec->half = half;
     }
 }
 
@@ -3401,7 +3407,7 @@ struct kernSubTable {          // size 0x14
 };
 
 struct kernData_t {            // kernData points at a format-0 header
-    unsigned short field_0;    // +0x0
+    long field_0;              // +0x0
     unsigned short field_4;    // +0x4
 };
 
@@ -3594,8 +3600,8 @@ struct sfntClass {             // size 0xf8
 static __forceinline void CallStyleMetrics(sfntClass* o)
 {
     if (o->StyleMetricsFunc != 0) {
-        int upem = (unsigned short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o);
-        ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(o->hmtx, o->mem, upem, &o->params[0]);
+        ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(
+            o->hmtx, o->mem, s008cfd50::GetUPEM((s008cfd50::sfntClass*)o), &o->params[0]);
     }
 }
 
@@ -3604,158 +3610,150 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
                        int param_5, int param_6, int* out_err)
 {
     sfntClass* o;
-    hmtxClass* hmtx;
-    int i2;
-    if (out_err == 0) {
-        tsi_EmergencyShutDown(param_1);
-        return 0;
-    }
+    // `break` leaves for the shared failure exit below: the outlines could not be loaded.
+    do {
+        if (out_err != 0 && (*out_err = _setjmp((int*)((char*)param_1 + 0x10))) == 0) {
+            o = (sfntClass*)tsi_AllocMem(param_1, 0xf8);
+            o->in = (void*)param_4;
+            o->mem = (tsiMemObject*)param_1;
+            o->in2 = (void*)param_5;
+            o->out = 0;
+            o->GetAWFuncPtr1 = 0;
+            o->GetAWParam1 = 0;
+            o->GetAWFuncPtr2 = 0;
+            o->GetAWParam2 = 0;
+            o->awCache_hashKey = 0;
+            o->awCache_aw = 0;
+            o->numberOfLogicalFonts = 1;
+            o->offsetTable0 = 0;
+            o->head = 0;
+            o->hhea = 0;
+            o->vhea = 0;
+            o->hmtx = 0;
+            o->vmtx = 0;
+            o->maxp = 0;
+            o->loca = 0;
+            o->sloc = 0;
+            o->ffst = 0;
+            o->ffhm = 0;
+            o->cmap = 0;
+            o->kern = 0;
+            o->gasp = 0;
+            o->model = 0;
+            o->bloc = 0;
+            o->ebsc = 0;
+            o->upem = 0;
+            FF_SetStyleCallbacks(o, (void*)param_6);
+            o->xPPEm = -1;
+            o->yPPEm = -1;
+            o->hintsAvailable = 0;
+            o->globalHintsCache = 0;
+            o->T1 = 0;
+            o->T2 = 0;
+            o->PFR = 0;
+            o->t2kTT = 0;
+            o->ffhint = 0;
+            o->ttcf = 0;
+            o->xScale = 0;
+            o->yScale = 0;
+            o->useNativeHints = 0;
+            o->CFF.offset = 0;
+            o->CFF.length = 0;
+            o->DSIG.offset = 0;
+            o->DSIG.length = 0;
 
-    i2 = _setjmp((int*)((char*)param_1 + 0x10));
-    *out_err = i2;
-    if (i2 != 0) {
-        tsi_EmergencyShutDown(param_1);
-        return 0;
-    }
-
-    o = (sfntClass*)tsi_AllocMem(param_1, 0xf8);
-    o->in = (void*)param_4;
-    o->mem = (tsiMemObject*)param_1;
-    o->in2 = (void*)param_5;
-    o->out = 0;
-    o->GetAWFuncPtr1 = 0;
-    o->GetAWParam1 = 0;
-    o->GetAWFuncPtr2 = 0;
-    o->GetAWParam2 = 0;
-    o->awCache_hashKey = 0;
-    o->awCache_aw = 0;
-    o->numberOfLogicalFonts = 1;
-    o->offsetTable0 = 0;
-    o->head = 0;
-    o->hhea = 0;
-    o->vhea = 0;
-    o->hmtx = 0;
-    o->vmtx = 0;
-    o->maxp = 0;
-    o->loca = 0;
-    o->sloc = 0;
-    o->ffst = 0;
-    o->ffhm = 0;
-    o->cmap = 0;
-    o->kern = 0;
-    o->gasp = 0;
-    o->model = 0;
-    o->bloc = 0;
-    o->ebsc = 0;
-    o->upem = 0;
-    FF_SetStyleCallbacks(o, (void*)param_6);
-    o->xPPEm = -1;
-    o->yPPEm = -1;
-    o->hintsAvailable = 0;
-    o->globalHintsCache = 0;
-    o->T1 = 0;
-    o->T2 = 0;
-    o->PFR = 0;
-    o->t2kTT = 0;
-    o->ffhint = 0;
-    o->ttcf = 0;
-    o->xScale = 0;
-    o->yScale = 0;
-    o->useNativeHints = 0;
-    o->CFF.offset = 0;
-    o->CFF.length = 0;
-    o->DSIG.offset = 0;
-    o->DSIG.length = 0;
-
-    if (params == 7) {
-        if (CacheKeyTables_sfntClass(o->in, (void*)param_3) == 0) {
-            *out_err = 0x2729;
-            return 0;
-        }
-    }
-
-    if (params == 2 || params == 5 || (params == 7 && o->CFF.length == 0)) {
-        if (params != 7 && CacheKeyTables_sfntClass(o->in, (void*)param_3) == 0) {
-            *out_err = 0x2729;
-            return 0;
-        }
-    } else if (params == 1) {
-        int u4 = GetStreamLength(param_4);
-        o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_4, u4);
-        if (o->T1 == 0) {
-            tsi_DeAllocMem(param_1, (char*)o);
-            *out_err = 0x2729;
-            return 0;
-        }
-        o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
-        if (param_5 != 0) {
-            int u5 = GetStreamLength(param_5);
-            void* buf = GetEntireStreamIntoMemory(param_5, u5);
-            o->kern = (kernClass*)New_T1kernSubTable(o->T1, param_1, buf);
-            if (((kernData_t*)o->kern->table[0]->kernData)->field_4 == 0) {
-                Delete_kernClass(o->kern);
-                o->kern = 0;
+            if (params == 7) {
+                if (s008cfd50::CacheKeyTables_sfntClass((s008cfd50::sfntClass*)o,
+                                                        (s008cfd50::InputStream*)o->in, param_3) == 0) {
+                    *out_err = 0x2729;
+                    return 0;
+                }
             }
-        }
-        o->GetAWFuncPtr2 = (void*)&FF_GetAW_T1Class;
-        o->GetAWParam2 = o->T1;
-        CallStyleMetrics(o);
-        o->isFixedPitch = o->T1->isFixedPitch;
-        o->firstCharCode = o->T1->firstCharCode;
-        o->lastCharCode = o->T1->lastCharCode;
-    } else if (params == 0x16 || (params == 7 && o->CFF.offset != 0)) {
-        void* r;
-        if (o->CFF.offset == 0)
-            r = FUN_008bf290(param_1, o->in, param_3);
-        else
-            r = FUN_008bf270(param_1, o->in, param_3, (int)o->CFF.offset);
-        o->T2 = (CFFClass*)r;
-        o->GetAWFuncPtr2 = (void*)&FF_GetAW_CFFClass;
-        o->GetAWParam2 = r;
-        CallStyleMetrics(o);
-        o->isFixedPitch = o->T2->isFixedPitch;
-        o->firstCharCode = o->T2->firstCharCode;
-        o->lastCharCode = o->T2->lastCharCode;
-    } else if (params == 3) {
-        o->PFR = (PFRClass*)tsi_NewPFRClass((::tsiMemObject*)param_1, (::InputStream*)o->in, param_3);
-        o->kern = o->PFR->kern;
-        o->hmtx = o->PFR->hmtx;
-        o->PFR->hmtx = 0;
-        o->numberOfLogicalFonts = o->PFR->directoryCount;
-        o->firstCharCode = o->PFR->firstCharCode;
-        o->lastCharCode = o->PFR->lastCharCode;
-        o->isFixedPitch = o->PFR->isFixedPitch;
-        CallStyleMetrics(o);
-        if (o->ffhint == 0)
-            o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
-    } else {
-        tsi_DeAllocMem(param_1, (char*)o);
-        *out_err = 0x2729;
-        return 0;
-    }
 
-    hmtx = o->hmtx;
-    if (hmtx == 0) {
-        o->GetAWFuncPtr1 = (void*)&Get_Cached_AW;
-        o->GetAWParam1 = o;
-    } else {
-        o->GetAWFuncPtr1 = (void*)&s008cef90::Get_HMTX_AW;
-        o->GetAWParam1 = hmtx;
-    }
+            if (params == 2 || params == 5 || (params == 7 && o->CFF.length == 0)) {
+                if (params != 7 &&
+                    s008cfd50::CacheKeyTables_sfntClass((s008cfd50::sfntClass*)o,
+                                                        (s008cfd50::InputStream*)o->in, param_3) == 0) {
+                    *out_err = 0x2729;
+                    return 0;
+                }
+            } else if (params == 1) {
+                o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_4, GetStreamLength(param_4));
+                if (o->T1 == 0)
+                    break;
+                o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
+                if (param_5 != 0) {
+                    o->kern = (kernClass*)New_T1kernSubTable(o->T1, param_1, GetEntireStreamIntoMemory(param_5),
+                                                             GetStreamLength(param_5));
+                    if (((kernData_t*)o->kern->table[0]->kernData)->field_4 == 0) {
+                        Delete_kernClass(o->kern);
+                        o->kern = 0;
+                    }
+                }
+                o->GetAWFuncPtr2 = (void*)&FF_GetAW_T1Class;
+                o->GetAWParam2 = o->T1;
+                CallStyleMetrics(o);
+                o->isFixedPitch = o->T1->isFixedPitch;
+                o->firstCharCode = o->T1->firstCharCode;
+                o->lastCharCode = o->T1->lastCharCode;
+            } else if (params == 0x16 || (params == 7 && o->CFF.offset != 0)) {
+                if (o->CFF.offset == 0)
+                    o->T2 = (CFFClass*)FUN_008bf290(param_1, o->in, param_3);
+                else
+                    o->T2 = (CFFClass*)FUN_008bf270(param_1, o->in, param_3, (int)o->CFF.offset);
+                o->GetAWFuncPtr2 = (void*)&FF_GetAW_CFFClass;
+                o->GetAWParam2 = o->T2;
+                CallStyleMetrics(o);
+                o->isFixedPitch = o->T2->isFixedPitch;
+                o->firstCharCode = o->T2->firstCharCode;
+                o->lastCharCode = o->T2->lastCharCode;
+            } else if (params == 3) {
+                o->PFR = (PFRClass*)tsi_NewPFRClass((::tsiMemObject*)param_1, (::InputStream*)o->in, param_3);
+                o->kern = o->PFR->kern;
+                o->hmtx = o->PFR->hmtx;
+                o->PFR->hmtx = 0;
+                o->numberOfLogicalFonts = o->PFR->directoryCount;
+                o->firstCharCode = o->PFR->firstCharCode;
+                o->lastCharCode = o->PFR->lastCharCode;
+                o->isFixedPitch = o->PFR->isFixedPitch;
+                CallStyleMetrics(o);
+                if (o->ffhint == 0)
+                    o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
+            } else {
+                break;
+            }
 
-    o->numGlyphs = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass*)o);
-    if (o->head != 0 && o->head->glyphDataFormat == 0x7d2) {
-        if (o->ffhm != 0) {
-            o->GetAWFuncPtr2 = (void*)&FUN_008cb790;
-            o->GetAWParam2 = o->ffhm;
-        } else if (o->GetAWFuncPtr2 == 0 && hmtx != 0) {
-            o->GetAWFuncPtr1 = (void*)&FF_GetUPEM;
-            o->GetAWParam1 = o;
+            hmtxClass* hmtx = o->hmtx;
+            if (hmtx != 0) {
+                o->GetAWFuncPtr1 = (void*)&s008cef90::Get_HMTX_AW;
+                o->GetAWParam1 = hmtx;
+            } else {
+                o->GetAWFuncPtr1 = (void*)&Get_Cached_AW;
+                o->GetAWParam1 = o;
+            }
+
+            o->numGlyphs = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass*)o);
+            if (o->head != 0 && o->head->glyphDataFormat == 0x7d2) {
+                if (o->ffhm != 0) {
+                    o->GetAWFuncPtr2 = (void*)&FUN_008cb790;
+                    o->GetAWParam2 = o->ffhm;
+                } else if (o->GetAWFuncPtr2 == 0 && hmtx != 0) {
+                    o->GetAWFuncPtr1 = (void*)&FF_GetUPEM;
+                    o->GetAWParam1 = o;
+                }
+            }
+            o->currentCoordinate[0] = 0x8000;
+            o->currentCoordinate[1] = 0x8000;
+        } else {
+            tsi_EmergencyShutDown(param_1);
+            o = 0;
         }
-    }
-    o->currentCoordinate[0] = 0x8000;
-    o->currentCoordinate[1] = 0x8000;
-    return o;
+        return o;
+    } while (0);
+
+    tsi_DeAllocMem(param_1, (char*)o);
+    *out_err = 0x2729;
+    return 0;
 }
 
 } // namespace s008d0c10

@@ -30,6 +30,7 @@ extern "C" char g_147f198[];
 #include "Spui/cSPUICursorManager.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cGameTimeManager.h"
 #include "Spui/SPUIHelpers.h"
 #include <string.h>
@@ -425,11 +426,11 @@ struct EffectSlots {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00e02580 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  g147f09c;        // 0x0147f09c
-extern char  g147f0a0;        // 0x0147f0a0
-extern char  g147f0a4;        // 0x0147f0a4
-extern char  g147f0a8;        // 0x0147f0a8
-extern "C" char  g147f0ac;        // 0x0147f0ac
+extern uint32_t g147f09c;        // 0x0147f09c
+extern uint32_t g147f0a0;        // 0x0147f0a0
+extern uint32_t g147f0a4;        // 0x0147f0a4
+extern uint32_t g147f0a8;        // 0x0147f0a8
+extern "C" uint32_t g147f0ac;     // 0x0147f0ac, a sound message id
 extern char  g15a4ae0;        // 0x015a4ae0
 void* g169e3e8 = 0;        // 0x0169e3e8  gpCreatureTokenTranslator
 
@@ -445,10 +446,10 @@ extern "C" void*     SpaceGameGet() throw(...);                              // 
 namespace SP { extern "C" void* OnlineSystem() throw(...); }        // 0x0067de90
 void* __fastcall FUN_00644b10(void* self);             // 0x00644b10  (returns self)
 struct TwoRef { void Release2(); };                             // 0x00644b60  (dtor)
-void  __fastcall FUN_005fdf40(void* self);             // 0x005fdf40  AchievementNotifier::Update
+struct AchievementNotifier { void Update(); };         // 0x005fdf40, SPEditors/_at_005f0000.cpp
 struct Timeline_s00e3_8ce0;
 int   __fastcall FUN_00e393b0(Timeline_s00e3_8ce0* self, void* other);   // 0x00e393b0
-void  __fastcall FUN_00e190c0(void* self);             // 0x00e190c0  (thiscall)
+struct cPanel { void ShowMissionUI(void* p); };        // 0x00e190c0, SPGonzago/_at_00e10000.cpp
 struct HintsSink { };               // 0x0067ca50
 struct WinProc   { };         // 0x00e010c0
 typedef void   (__thiscall *VF0)(void*);
@@ -515,12 +516,10 @@ public:
     void*    m1c;                                // +0x1c
     void*    m20;                                // +0x20  window
     uint32   m24;                                // +0x24  state
-    uint32   m28;                                // +0x28
-    uint32   m2c;                                // +0x2c
+    unsigned __int64 m28;                        // +0x28
     char     pad_30[0x3c - 0x30];
     uint32   m3c;                                // +0x3c
-    uint32   m40;                                // +0x40
-    uint32   m44;                                // +0x44
+    unsigned __int64 m40;                        // +0x40
     char     pad_48[0x54 - 0x48];
     uint32   m54;                                // +0x54
     char     pad_58[4];
@@ -2192,59 +2191,71 @@ void UIThing::OnClick2()
     FUN_00e02580(bl == 0);
 }
 
+static inline bool IsSimulationPaused(const SP::cGameTimeManager* time) { return (time->mCachedPauseState & 2) != 0; }
 // @ 0x00e02f00
+// Commands of the global UI bar, plus the hint refresh and the deferred layout message on update.
 char UIThing::FUN_00e02f00(int a, void* msg)
 {
     (void)a;
-    if (*(int*)((char*)msg + 8) != 0xc) {
-        if (*(int*)((char*)msg + 8) != 0x287259f6)
+    UIMessage* message = (UIMessage*)msg;
+    if (message->miType != 0xc) {
+        if (message->miType != 0x287259f6)
             return 0;
-        uint32 id = *(uint32*)((char*)msg + 0xc);
-        switch (id) {
-        case 0x10ed852: {
-            void* p = ((GlobalOpts2*)this)->FindWin(0x10ed874);
-            if (p == 0)
-                return 0;
-            PostSoundMessage((uint32_t)&g147f0a0, 1);
-            RecordEvent2(0x5da7b944u, (uint32_t)&g147f0a0);
-            char b = ((VFC)(*(void***)p)[0x28 / 4])(p);
-            b = (b ^ 0xff) & 1;
-            ((VF2)(*(void***)p)[0x7c / 4])(p, 1, b);
-            void* ms = SP::MessageServer();
-            if (b != 0)
-                ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x64a5044, 0, 0);
-            else
-                ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x64a504a, 0, 0);
-            return 0;
-        }
+        switch (message->miId) {
         case 0x10f366d:
-            ((SP::cTelemetry*)((void*(__stdcall*)(int))SP::OnlineSystem)(-1))->Flush(0);
+            ((SP::cTelemetry*)SP::OnlineSystem())->Flush(0xffffffff);
             on_ban_content_button();
             PostSoundMessage((uint32_t)&g147f0a8, 1);
             RecordEvent2(0x6d719e97u, (uint32_t)&g147f0a8);
             switch (SP::GetCurrentGameMode()) {
-            case 0x01654c10:
-                m24 = 1; FUN_00e00bb0();
-                return 0;
             case SP::kCreatureMode:
             case SP::kTribeMode:
             case SP::kCivMode:
             case SP::kSpaceMode:
                 if (m5c->m04->m0c != 0) {
-                    if (IsGameModeAllowed() != 0 && FUN_00e00c40_impl() == 0) {
-                        m24 = 3; FUN_00e00bd0();
-                        return 0;
+                    if (IsGameModeAllowed() && !FUN_00e00c40_impl()) {
+                        m24 = 3;
+                        FUN_00e00bd0();
+                    } else {
+                        m24 = 1;
+                        FUN_00e00bb0();
                     }
-                    m24 = 1; FUN_00e00bb0();
-                    return 0;
+                    break;
                 }
-                // fall through
+                m24 = 9;
+                ShowTransition();
+                break;
+            case 0x01654c10:
+                m24 = 1;
+                FUN_00e00bb0();
+                break;
             default:
-                m24 = 9; ShowTransition();
-                return 0;
+                m24 = 9;
+                ShowTransition();
+                break;
             }
+            return 0;
+        case 0x10ed852: {
+            EA::UTFWin::IWindow* win = ((GlobalOpts2*)this)->FindWin(0x10ed874);
+            if (win == 0)
+                return 0;
+            PostSoundMessage((uint32_t)&g147f0a0, 1);
+            RecordEvent2(0x5da7b944u, (uint32_t)&g147f0a0);
+            bool show = !(win->GetFlags() & 1);
+            win->SetFlag(1, show);
+            if (show)
+                SP::MessageServer()->MessageSend(0x64a5044, 0, 0);
+            else
+                SP::MessageServer()->MessageSend(0x64a504a, 0, 0);
+            return 0;
+        }
+        case (int)0xd305ca84:
+            PostSoundMessage((uint32_t)&g147f09c, 1);
+            RecordEvent2(0x6938ce2cu, (uint32_t)&g147f09c);
+            FUN_00e01270();
+            return 0;
         case 0x10f366e:
-            ((SP::cTelemetry*)((void*(__stdcall*)(int))SP::OnlineSystem)(-1))->Flush(0);
+            ((SP::cTelemetry*)SP::OnlineSystem())->Flush(0xffffffff);
             on_ban_content_button();
             PostSoundMessage((uint32_t)&g147f0a4, 1);
             RecordEvent2(0x31c0d295u, (uint32_t)&g147f0a4);
@@ -2253,10 +2264,10 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                 return 0;
             }
             m5c->m04->m0c = 0;
-            {
-                void* ms = SP::MessageServer();
-                ((VF4)(*(void***)ms)[0x18 / 4])(ms, 0x1cd20f0, 0, 0, 0);
-            }
+            SP::MessageServer()->MessagePost(0x1cd20f0, 0, 0, 0);
+            return 0;
+        case 0x43b72d0:
+            FUN_00e00bf0();
             return 0;
         case 0x2268ba4:
             on_ban_content_button();
@@ -2264,75 +2275,60 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             RecordEvent2(0x31c0d295u, (uint32_t)&g147f0a4);
             if (SP::GetCurrentGameMode() != 0x1654c10) {
                 if (m5c->m04->m0c == 0) {
-                    m24 = 10; ShowTransition();
+                    m24 = 10;
+                    ShowTransition();
                     return 0;
                 }
-                if (IsGameModeAllowed() != 0 && FUN_00e00c40_impl() == 0) {
-                    m24 = 4; FUN_00e00bd0();
+                if (IsGameModeAllowed() && !FUN_00e00c40_impl()) {
+                    m24 = 4;
+                    FUN_00e00bd0();
                     return 0;
                 }
             }
-            m24 = 2; FUN_00e00bb0();
-            return 0;
-        case 0x43b72d0:
-            FUN_00e00bf0();
+            m24 = 2;
+            FUN_00e00bb0();
             return 0;
         case 0x447060a:
             PostSoundMessage((uint32_t)&g147f0ac, 1);
             RecordEvent2(0x0d6c6c5cu, (uint32_t)&g147f0ac);
             FUN_00e02900();
             return 0;
-        case 0x44827b8:
-            if (SP::GetCurrentGameMode() == SP::kCivMode &&
-                *(char*)((char*)CivModeStrategy() + 0x148) != 0)
-                return 0;
-            if (SP::GetCurrentGameMode() == SP::kTribeMode &&
-                ((TM*)SP::TribeModeStrategy())->F_cd44a0() != 0)
-                return 0;
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
-                ((T5d20*)FUN_010666a0())->isStateSpecial() != 0)
-                return 0;
-            ((SP::cGameTimeManager*)SP::GameTimeManager())->IncPauseGate(0x4bf38a4);
-            FUN_00e3c6f0(0, 0);
-            return 0;
         case 0x44ea79e:
             FUN_00e02950();
             return 1;
+        case 0x44827b8:
+            if (SP::GetCurrentGameMode() == SP::kCivMode &&
+                ((CivStrategyData*)CivModeStrategy())->mField148 != 0)
+                return 0;
+            if (SP::GetCurrentGameMode() == SP::kTribeMode &&
+                ((TM*)SP::TribeModeStrategy())->F_cd44a0())
+                return 0;
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
+                ((T5d20*)FUN_010666a0())->isStateSpecial())
+                return 0;
+            FUN_00e01620_impl(true, 0);
+            return 0;
         case 0x62025f9:
             FUN_00e02a20();
             return 1;
-        case 0x6244208:
-            FUN_00e190c0(SP::MissionUI());
-            return 0;
         case 0x6244660:
             FUN_00e02c40();
             return 0;
-        case 0xd305ca84:
-            PostSoundMessage((uint32_t)&g147f09c, 1);
-            RecordEvent2(0x6938ce2cu, (uint32_t)&g147f09c);
-            FUN_00e01270();
-            return 0;
-        default:
+        case 0x6244208:
+            ((cPanel*)SP::MissionUI())->ShowMissionUI(0);
             return 0;
         }
+        return 0;
     }
-    {
-        char cVar2 = ((ISpaceModeManager_s00e3_6fa0*)SP::Adjectives())->IsReady();
-        char bVar4;
-        if (((((GameTimeManager*)SP::GameTimeManager())->m48 >> 1) & 1) != 0 &&
-            ((char(__fastcall*)(void*))FUN_00e393b0)(SP::Adjectives()) == 0)
-            bVar4 = 1;
-        else
-            bVar4 = 0;
-        if (cVar2 == 0 && bVar4 == 0) {
-            ((cUIHints*)((void*)SP::HintManager()))->Update();
-            FUN_005fdf40(FUN_0067cae0());
-        }
+    bool ready = ((ISpaceModeManager_s00e3_6fa0*)SP::Adjectives())->IsReady();
+    bool paused = IsSimulationPaused((SP::cGameTimeManager*)SP::GameTimeManager()) &&
+                  !((char(__fastcall*)(void*))FUN_00e393b0)(SP::Adjectives());
+    if (!ready && !paused) {
+        ((cUIHints*)SP::HintManager())->Update();
+        ((AchievementNotifier*)FUN_0067cae0())->Update();
     }
-    if ((m28 | m2c) != 0 || (m40 | m44) != 0) {
-        void* ms = SP::MessageServer();
-        ((VF4)(*(void***)ms)[0x18 / 4])(ms, 0x685d440, 0, 0, 0);
-    }
+    if (m28 != 0 || m40 != 0)
+        SP::MessageServer()->MessagePost(0x685d440, 0, 0, 0);
     return 0;
 }
 
@@ -3037,12 +3033,12 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
 }
 
 // globals this file uses, with the values the game starts with
-char g147f09c = 44;  // 0x0147f09c
-char g147f0a0 = 68;  // 0x0147f0a0
-char g147f0a4 = -107;  // 0x0147f0a4
-char g147f0a8 = -105;  // 0x0147f0a8
+uint32_t g147f09c = 0x6938ce2cu;  // 0x0147f09c
+uint32_t g147f0a0 = 0x5da7b944u;  // 0x0147f0a0
+uint32_t g147f0a4 = 0x31c0d295u;  // 0x0147f0a4
+uint32_t g147f0a8 = 0x6d719e97u;  // 0x0147f0a8
 extern "C" char g_15a4854[12] = { -66, 117, 106, -111, 4, -79, -79, 0, -24, -3, -10, -11 };  // 0x015a4854
-extern "C" char g147f0ac = 92;  // 0x0147f0ac
+extern "C" uint32_t g147f0ac = 0x0d6c6c5cu;  // 0x0147f0ac
 
 #include "eastl/memory.h"
 

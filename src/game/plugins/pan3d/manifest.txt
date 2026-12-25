@@ -4,3 +4,6 @@
 ../src/game/plugins/pan3d.cpp  ?FUN_0113ad10@@YAXPAEH@Z  0113ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?FUN_0113aeb0@@YA_NPAE@Z  0113aeb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?FUN_0113afc0@@YAIPAI@Z  0113afc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FAB0@cLightFilter@@QAEXHH@Z  0114fab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?F9D0@cLightFilter@@QAEXHMMPAX0@Z  0114f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?F870@cLightFilter@@QAEXHPAM0M0@Z  0114f870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

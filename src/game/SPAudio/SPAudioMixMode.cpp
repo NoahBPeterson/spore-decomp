@@ -2261,78 +2261,8 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     f34 = rel->RelationshipBetween((cInterface*)ab->GetTribe(), (cInterface*)owner, (void*)1);
 }
 
-// @ 0x00ea8f90
 namespace SP { namespace Audio {
-bool cMixMode::Start()
-{
-    if (((Fnf0)VT(this, 0x1c))(this) != 0.0f)
-        return false;
-
-    for (u32* p = mA.mBegin; p != mA.mEnd; ++p)
-        mManager->RegisterSound(*p);
-
-    for (u32* p = mB.mBegin; p != mB.mEnd; ++p) {
-        void* sys = GetSystemAT();
-        if (!sys)
-            continue;
-        ((Fn1u)VT(sys, 0x38))(sys, 0x3475376u);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x3475385u, *p);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x34753a7u, 0xb85523e5u);
-        ((Fn1uf)VT(sys, 0x3c))(sys, 0x34753aau, 1.0f);
-        ((Fn2u)VT(sys, 0x40))(sys, 0x34753adu, 0);
-        ((Fn0)VT(sys, 0x58))(sys);
-    }
-
-    {
-        void* sys = GetSystemAT();
-        if (sys) {
-            for (u32* p = mC.mBegin; p != mC.mEnd; ++p) {
-                ((Fn1u)VT(sys, 0x38))(sys, 0x7ead55cu);
-                ((Fn2u)VT(sys, 0x40))(sys, 0x4362049u, *p);
-                ((Fn0)VT(sys, 0x58))(sys);
-            }
-        }
-    }
-
-    if (mpConfig != 0) {
-        void* sys = GetSystemAT();
-        if (sys != 0) {
-            u32 a, b;
-            ((Fn1u)VT(sys, 0x38))(sys, 0x5c2b8a3u);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x4f76ed4au, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x4f76ed4au, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xa6c8bfccu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xa6c8bfccu, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xe91c6f7eu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xe91c6f7eu, b, a * 4);
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x8750500du, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
-
-            u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
-                          ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
-            mb70 = (flags != 0);
-            if (mb70)
-                ((Fn0)VT(sys, 0x58))(sys);
-            else
-                ((Fn0)VT(sys, 0x5c))(sys);
-
-            if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x1fc4bce8u, &a, &b)) {
-                ((Fn1u)VT(sys, 0x38))(sys, 0x60c62f5u);
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x60c631du, b, a * 4);
-                ((Fn0)VT(sys, 0x58))(sys);
-            }
-        }
-    }
-
-    ((Fn1f)VT(this, 0x34))(this, 1.0f);
-    mbRunning = true;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00ea9260
-namespace SP { namespace Audio {
+// cMixMode's own vtable, the audio system GetSystemAT() returns, and the mix configuration.
 struct cMixModeVtbl {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18();
@@ -2347,10 +2277,102 @@ struct SystemATVtbl {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34();
     virtual void v38(u32); // +0x38
-    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
-    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v3c(u32, float);
+    virtual void v40(u32, u32);
+    virtual void v44(); virtual void v48();
+    virtual void v4c(u32, u32, u32);
+    virtual void v50(); virtual void v54();
     virtual void v58(); // +0x58
+    virtual void v5c();
+    virtual void v60();
+    virtual u32 v64();
 };
+struct ModeConfig_00ea8f90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44();
+    virtual bool GetArray(u32 id, u32* count, u32* data); // +0x48
+};
+}}  // namespace SP::Audio
+
+// @ 0x00ea8f90
+namespace SP { namespace Audio {
+bool cMixMode::Start()
+{
+    cMixModeVtbl* self = (cMixModeVtbl*)this;
+    // the result is the test itself: a mode that already runs is not started again
+    bool start = self->GetValue() == 0.0f;
+    if (start) {
+        for (u32 *p = mA.mBegin, *endA = mA.mEnd; p != endA; ++p)
+            mManager->RegisterSound(*p);
+
+        for (u32 *p = mB.mBegin, *endB = mB.mEnd; p != endB; ++p) {
+            u32 id = *p;
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (!sys)
+                continue;
+            sys->v38(0x3475376u);
+            sys->v40(0x3475385u, id);
+            sys->v40(0x34753a7u, 0xb85523e5u);
+            sys->v3c(0x34753aau, 1.0f);
+            sys->v40(0x34753adu, 0);
+            sys->v58();
+        }
+
+        {
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (sys) {
+                for (u32 *p = mC.mBegin, *endC = mC.mEnd; p != endC; ++p) {
+                    u32 id = *p;
+                    sys->v38(0x7ead55cu);
+                    sys->v40(0x4362049u, id);
+                    sys->v58();
+                }
+            }
+        }
+
+        if (mpConfig != 0) {
+            SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+            if (sys != 0) {
+                u32 a, b;
+                sys->v38(0x5c2b8a3u);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x4f76ed4au, &a, &b))
+                    sys->v4c(0x4f76ed4au, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0xa6c8bfccu, &a, &b))
+                    sys->v4c(0xa6c8bfccu, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0xe91c6f7eu, &a, &b))
+                    sys->v4c(0xe91c6f7eu, b, a * 4);
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x8750500du, &a, &b))
+                    sys->v4c(0x8750500du, b, a * 4);
+
+                u32 h = sys->v64();
+                u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
+                              ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
+                mb70 = (flags != 0);
+                if (!mb70)
+                    sys->v5c();
+                else
+                    sys->v58();
+
+                if (((ModeConfig_00ea8f90*)mpConfig)->GetArray(0x1fc4bce8u, &a, &b)) {
+                    sys->v38(0x60c62f5u);
+                    sys->v4c(0x60c631du, b, a * 4);
+                    sys->v58();
+                }
+            }
+        }
+
+        self->SetValue(1.0f);
+        mbRunning = true;
+    }
+    return start;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00ea9260
+namespace SP { namespace Audio {
 bool cMixMode::Stop(bool flag)
 {
     cMixModeVtbl* self = (cMixModeVtbl*)this;
