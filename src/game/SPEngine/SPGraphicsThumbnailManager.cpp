@@ -3526,13 +3526,16 @@ struct RefBaseA22 {
     volatile long mnRefCount;                                   // +0x04
     RefBaseA22() { _InterlockedExchange(&mnRefCount, 0); }
 };
-struct DrvBA22 : RefBaseA22 {
+// The data part is constructed before the counted base, which cl still places at +0.
+struct DrvDataBA22 {
     int mField08, reserved0c;                                   // +0x08
     int mField10, reserved14;                                   // +0x10
     int mField18, reserved1c;                                   // +0x18
     int mField20, reserved24;                                   // +0x20
     int mField28, reserved2c;                                   // +0x28
-    DrvBA22() : mField28(0) {}
+    DrvDataBA22() : mField28(0) {}
+};
+struct DrvBA22 : DrvDataBA22, RefBaseA22 {
     virtual ~DrvBA22();
 };
 struct DrvPtr {
@@ -3557,15 +3560,20 @@ struct cSplatJob {
     void Init(int c1, int c2, int c3, int c4, int c5, const SP::cRenderTargetRectID* c6, SP::cViewer* viewer, int c8,
               cSplatFilterChainJob* chain);                     // 0x007C1B70 (ret 0x24)
 };
+struct SplatJobPtr {
+    cSplatJob* mpObject;
+    cSplatJob* operator->() const { return mpObject; }
+    operator cSplatJob*() const { return mpObject; }
+};
 struct cThumbnailManagerSplat {
     char reserved0[0x78];
     SP::cViewer* mSplatterViewer;                              // +0x78
     SP::cViewer* mBakeInfoSplatterViewer;                      // +0x7C
     SP::cViewer* mNMapSpecSplatterViewer;                      // +0x80
     char reserved84[0x10e4 - 0x84];
-    cSplatJob* mJob0;                                           // +0x10E4
-    cSplatJob* mJob1;                                           // +0x10E8
-    cSplatJob* mJob2;                                           // +0x10EC
+    SplatJobPtr mJob0;                                           // +0x10E4
+    SplatJobPtr mJob1;                                           // +0x10E8
+    SplatJobPtr mJob2;                                           // +0x10EC
 
     void SetupSplat(int a1, const SP::cRenderTargetRectID* a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9,
                     const SP::cRenderTargetRectID* a10, const SP::cRenderTargetRectID* a11, int a12);
@@ -8326,8 +8334,7 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
     drv->mField20 = 0;
     cSplatJob* job = mJob0;
     job->mEffect = drv;
-    LayerInfo info;
-    layerManager->AddLayer(mJob0->GetLayer(0, &info));
+    layerManager->AddLayer(mJob0->GetLayer(0, &LayerInfo()));
 }
 }  // namespace SPL
 
