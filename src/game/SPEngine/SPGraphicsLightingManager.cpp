@@ -502,7 +502,7 @@ struct SlotDeque {
 struct IntrusiveList {
     void* mpNext;
     void* mpPrev;
-    ~IntrusiveList();
+    ~IntrusiveList() throw();   // 0x00620230
 };
 struct Elem38 {
     int mTag;               // +0x00
@@ -1504,13 +1504,74 @@ struct LWGlobalSamples {   // eastl::intrusive_list<SP::cLightingInfoInternal>
     iterator end() { return iterator(static_cast<SP::cLightingInfoInternal*>(&mAnchor)); }
     ~LWGlobalSamples() { ((HList*)this)->Dtor(); }
 };
+struct Record_0070a130 {
+    int mData[8];
+};
+struct EmptyTag_0070a130 {};
+struct RecordIterator_0070a130 {
+    Record_0070a130* mpItem;
+    explicit RecordIterator_0070a130(Record_0070a130* const& item) : mpItem(item) {}
+    Record_0070a130* base() const { return mpItem; }
+};
+RecordIterator_0070a130 CopyRecords_0070a130(RecordIterator_0070a130 first, RecordIterator_0070a130 last, RecordIterator_0070a130 destination, EmptyTag_0070a130 tag);   // 0x00705c40
+static __forceinline Record_0070a130* CopyRange_0070a130(Record_0070a130* first, Record_0070a130* last, Record_0070a130* destination)
+{
+    EmptyTag_0070a130 tag;
+    const RecordIterator_0070a130 end(CopyRecords_0070a130(RecordIterator_0070a130(first), RecordIterator_0070a130(last), RecordIterator_0070a130(destination), tag));
+    return end.base();
+}
+struct RecordVector_0070a130 {
+    Record_0070a130* mpBegin;   // +0x00
+    Record_0070a130* mpEnd;   // +0x04
+    Record_0070a130* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x00706af0
+    RecordVector_0070a130(const RecordVector_0070a130& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        Record_0070a130* const end = CopyRange_0070a130(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~RecordVector_0070a130() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+static __forceinline int* CopyValues_0070a130(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ValueVector_0070a130 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_0070a130(const ValueVector_0070a130& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_0070a130(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~ValueVector_0070a130() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct Config_0070a130 {
+    RecordVector_0070a130 mRecords;   // +0x00
+    ValueVector_0070a130 mValues;   // +0x14
+    int mField28;   // +0x28
+    Config_0070a130(const Config_0070a130& other);
+};
+struct CellSampleList : IntrusiveList {
+    CellSampleList() { mpPrev = this; mpNext = this; }
+};
 struct LightCfgCopy {   // retail cLocalLightCell: the cell's light lists, then the list of its samples
-    char mLights[0x2c];
-    IntrusiveList mSamples;   // +0x2c
-    LightCfgCopy* CopyFrom(LightCfgCopy* src);   // 0x0070a130
+    Config_0070a130 mLights;
+    CellSampleList mSamples;   // +0x2c
+    // The samples stay with the cell they were added to: a copy starts with an empty list.
+    LightCfgCopy(const LightCfgCopy& other) : mLights(other.mLights) {}
+    __forceinline ~LightCfgCopy() {}
 };
 struct LWLocalLightCells : SlotDequeCore<LightCfgCopy> {
-    unsigned Create(LightCfgCopy* init);   // 0x0070c5e0
+    unsigned Create(const LightCfgCopy& init);   // 0x0070c5e0
     LightCfgCopy* Get(unsigned idx) { return (LightCfgCopy*)((W6890*)this)->get(idx); }   // 0x00706890
     ~LWLocalLightCells() { ((H63c*)this)->Free(); }
 };
@@ -3885,62 +3946,6 @@ SampleVec_70a0d0::SampleVec_70a0d0(int n) : SampleVecBase_70a0d0(mBuffer)
     Resize(n);
 }
 
-struct Record_0070a130 {
-    int mData[8];
-};
-struct EmptyTag_0070a130 {};
-struct RecordIterator_0070a130 {
-    Record_0070a130* mpItem;
-    explicit RecordIterator_0070a130(Record_0070a130* const& item) : mpItem(item) {}
-    Record_0070a130* base() const { return mpItem; }
-};
-RecordIterator_0070a130 CopyRecords_0070a130(RecordIterator_0070a130 first, RecordIterator_0070a130 last, RecordIterator_0070a130 destination, EmptyTag_0070a130 tag);   // 0x00705c40
-static __forceinline Record_0070a130* CopyRange_0070a130(Record_0070a130* first, Record_0070a130* last, Record_0070a130* destination)
-{
-    EmptyTag_0070a130 tag;
-    const RecordIterator_0070a130 end(CopyRecords_0070a130(RecordIterator_0070a130(first), RecordIterator_0070a130(last), RecordIterator_0070a130(destination), tag));
-    return end.base();
-}
-struct RecordVector_0070a130 {
-    Record_0070a130* mpBegin;   // +0x00
-    Record_0070a130* mpEnd;   // +0x04
-    Record_0070a130* mpCapacity;   // +0x08
-    int mAllocator[2];   // +0x0c
-    void Create(unsigned int count, const int* allocator);   // 0x00706af0
-    RecordVector_0070a130(const RecordVector_0070a130& other)
-    {
-        const int count = other.mpEnd - other.mpBegin;
-        Create(count, other.mAllocator);
-        Record_0070a130* const end = CopyRange_0070a130(other.mpBegin, other.mpEnd, mpBegin);
-        mpEnd = end;
-    }
-    ~RecordVector_0070a130();
-};
-static __forceinline int* CopyValues_0070a130(const int* first, const int* last, int* destination)
-{
-    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
-}
-struct ValueVector_0070a130 {
-    int* mpBegin;   // +0x00
-    int* mpEnd;   // +0x04
-    int* mpCapacity;   // +0x08
-    int mAllocator[2];   // +0x0c
-    void Create(unsigned int count, const int* allocator);   // 0x004aa350
-    ValueVector_0070a130(const ValueVector_0070a130& other)
-    {
-        const int count = other.mpEnd - other.mpBegin;
-        Create(count, other.mAllocator);
-        int* const end = CopyValues_0070a130(other.mpBegin, other.mpEnd, mpBegin);
-        mpEnd = end;
-    }
-    ~ValueVector_0070a130();
-};
-struct Config_0070a130 {
-    RecordVector_0070a130 mRecords;   // +0x00
-    ValueVector_0070a130 mValues;   // +0x14
-    int mField28;   // +0x28
-    Config_0070a130(const Config_0070a130& other);
-};
 // @ 0x0070a130
 Config_0070a130::Config_0070a130(const Config_0070a130& other)
     : mRecords(other.mRecords), mValues(other.mValues), mField28(other.mField28)
@@ -4558,9 +4563,9 @@ __declspec(noinline) void cRetailLightingWorld::AcquireEnvEntry(SP::cLightingInf
 }
 
 // @ 0x0070c5e0
-__declspec(noinline) unsigned LWLocalLightCells::Create(LightCfgCopy* init)
+__declspec(noinline) unsigned LWLocalLightCells::Create(const LightCfgCopy& init)
 {
-    (void)init; return 0;
+    return CreateSlot<&FUN_00708d20>(init);
 }
 
 // @ 0x0070c7c0
@@ -4923,7 +4928,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
                         words[10] = 0;
                         empty.mSamples.mpNext = &empty.mSamples;
                         empty.mSamples.mpPrev = &empty.mSamples;
-                        cellId = (int)mLocalLightCells.Create(&empty);
+                        cellId = (int)mLocalLightCells.Create(empty);
                         for (void** node = (void**)empty.mSamples.mpNext; node != (void**)&empty.mSamples; ) {
                             void** next = (void**)node[0];
                             node[1] = 0;
