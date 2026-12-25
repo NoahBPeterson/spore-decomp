@@ -428,17 +428,31 @@ static __declspec(noinline) void ReportNewCreature(int id)
 // Its callers have the id in a register, which is where cl then passes it.
 void ReportNewCreatureOf(int id) { ReportNewCreature(id); }
 
+// The thresholds block FUN_00e4ce40 returns.
+struct CellSpeedLimits { char pad0[0xc8]; float high; float low; };
+// Holds a reference to the globals while they are read.
+struct CellGlobalsHandle {
+  int* p;
+  CellGlobalsHandle() { FUN_00743B50(); }
+  ~CellGlobalsHandle() { FUN_00E82130(); }
+  void FUN_00743B50();   // 0x00743b50
+  void FUN_00E82130();   // 0x00e82130
+};
+
 // @ 0x00e5c9d0
 int FUN_00e5c9d0() {
-  char* d = (char*)*(int*)((char*)gCellGame_16b3c04 + 0x5190);
-  float v = FUN_00e511e0(*(int*)(d + 0x24) + *(int*)(d + 0x20),
-                         (*(int*)(d + 0x28) - *(int*)(d + 0x20)) + *(int*)(d + 0x1c));
-  ListHandle local;
-  local.FUN_00743B50();
-  char* r = (char*)FUN_00e4ce40(&local);
-  if (v < *(float*)(r + 0xcc)) { local.FUN_00E82130(); return 0xa8ec6f99; }
-  if (v > *(float*)(r + 0xc8)) { local.FUN_00E82130(); return 0xcfb01b93; }
-  local.FUN_00E82130();
+  CellAbilityF* d = *(CellAbilityF**)((char*)gCellGame_16b3c04 + 0x5190);
+  int b = d->f28 - d->f20;
+  _ReadWriteBarrier();
+  int a = d->f24 + d->f20;
+  b += d->f1c;
+  float v = FUN_00e511e0(a, b);
+  CellGlobalsHandle handle;
+  CellSpeedLimits* limits = (CellSpeedLimits*)FUN_00e4ce40(&handle);
+  float high = limits->high;
+  float low = limits->low;
+  if (v < low) return 0xa8ec6f99;
+  if (v > high) return 0xcfb01b93;
   return 0x5ece4770;
 }
 

@@ -105,3 +105,4 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Update@cDebugBehavior@@QAEXXZ  00aef410  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?AddConfirmedContact@cHavokLocomotiveCollisionListener@SP@@QAEXPAUhkCollidableConfirmedEvent@@@Z  00aef930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?ReseedTimers@Sim@Ns00ae2e20@@QAEXPAM@Z  00ae34b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?RemoveContact@cHavokLocomotiveCollisionListener@SP@@QAEXPAG@Z  00aefa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

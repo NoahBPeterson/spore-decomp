@@ -96,8 +96,8 @@ extern "C" double __cdecl cos(double);
 typedef unsigned int  u32;
 typedef unsigned char u8;
 struct cPaletteGrid;
-float g_15a4bfc;
-float g_15a4c00;
+float g_15a4bfc = 1.57079637f;
+float g_15a4c00 = 3.14159274f;
 float g_16a2024;
 float g_16a203c;
 float g_15a4cb8;
@@ -2146,24 +2146,19 @@ bool __fastcall FUN_00e0abc0(cPaletteGrid* ecx_this, void* edx, u32 a, u32 b, u3
     return true;
 }
 
+struct cMinimapDirection { float x, y, z; };
 // @ 0x00e0abe0
-void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b, float c, char d)
+void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, cMinimapDirection v, char d)
 {
-    double ang = (double)g_15a4bfc - atan2((double)b, (double)a);
+    double ang = g_15a4bfc - atan2(v.y, v.x);
     float fa = (float)ang;
-    double sph = atan2((double)c, sqrt((double)a * (double)a + (double)b * (double)b));
-    float fv = (float)sph;
+    double len = (double)v.x * (double)v.x;
+    len += (double)v.y * (double)v.y;
+    float fv = (float)atan2((double)v.z, sqrt(len));
 
-    if (d != 0 || fv < ecx_this->m998) {
+    if (d != 0 || fv < ecx_this->m998)
         ecx_this->m998 = fv;
-        if (d != 0) {
-            ecx_this->m990 = fa;
-            ecx_this->m9A0 = fa;
-            ecx_this->m994 = fa;
-            return;
-        }
-    }
-    if (fv > ecx_this->m99C) {
+    if (d != 0 || fv > ecx_this->m99C) {
         ecx_this->m99C = fv;
         if (d != 0) {
             ecx_this->m990 = fa;
@@ -2180,7 +2175,7 @@ void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b
     }
     if (fa < ecx_this->m990)
         ecx_this->m990 = fa;
-    else if (fa > ecx_this->m994)
+    if (fa > ecx_this->m994)
         ecx_this->m994 = fa;
 }
 
@@ -3944,63 +3939,47 @@ void MinimapWin::Update()
     }
 }
 
+struct IconPtr {                                            // counted pointer to the loaded icon
+    IRef0* p;
+    IconPtr() : p(0) {}
+    ~IconPtr() { if (p) p->Release(); }
+    void Reset() { if (p) { IRef0* old = p; p = 0; old->Release(); } }
+    IRef0** Put() { Reset(); return &p; }
+};
 // @ 0x00e0e840
 void MinimapWin::build_edge_offsets()
 {
-    int n = squareRaster ? 0x80 : 0x100;
+    unsigned n = squareRaster ? 0x80 : 0x100;
     memset(edge, 0, 0x81);
     unsigned key[3];
     key[0] = 0x361f52ed;
     key[1] = 0x03e421ed;
     key[2] = 0;
-    IRef0* ptr = 0;
+    IconPtr ptr;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-    }
-    if (mgr->Get(key, &ptr, 0, 0, 0, 0)) {
+    if (mgr->Get(key, ptr.Put(), 0, 0, 0, 0)) {
         int w, h;
         unsigned char* data;
-        // ptr's secondary interface (+0x18) reports width, height and the pixel data
-        ImgInfo* ii = (ImgInfo*)((char*)ptr + 0x18);
+        // the icon's secondary interface (+0x18) reports width, height and the pixel data
+        ImgInfo* ii = (ImgInfo*)((char*)ptr.p + 0x18);
         ii->GetInfo(&w, &h, &data);
         int stride = w * 4;
-        if (w * 2 > n)
-            w = (unsigned)n >> 1;
+        if (w * 2 > (int)n)
+            w = n >> 1;
         if (h * 2 > 0x80)
             h = 0x40;
-        if (h > 0) {
-            unsigned char* d0 = edge;
-            unsigned char* d1 = &edge[0x7f];
-            unsigned char* row = data;
-            int rows = h;
-            do {
-                int j = 0;
-                if (w > 0) {
-                    const unsigned char* px = row + 3;
-                    do {
-                        if (*px != 0)
-                            break;
-                        (*d0)++;
-                        (*d1)++;
-                        j++;
-                        px += 4;
-                    } while (j < w);
-                }
-                row += stride;
-                d0++;
-                d1--;
-                rows--;
-            } while (rows != 0);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (data[x * 4 + 3] != 0)
+                    break;
+                edge[y]++;
+                edge[0x7f - y]++;
+            }
+            data += stride;
         }
         edge[0x80] = edge[0x7f];
     }
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-        if (ptr) ptr->Release();
-    }
+    ptr.Reset();
 }
 
 // @ 0x00e0e9a0

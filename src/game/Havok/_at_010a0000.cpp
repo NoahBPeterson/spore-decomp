@@ -6215,7 +6215,7 @@ void _hkPulleyConstraintBuildJacobian(const unsigned char* atoms, const unsigned
 }
 
 // @ 0x010abb90
-static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, int numLinks, float tau, const hk1Lin2AngJacobian_s010a_bb90* jac, const char* accumBase)
+static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, int numLinks, float tau, const hk1Lin2AngJacobian_s010a_bb90* jac, const char* accumBase, int blockBytes)
 {
 	hkMatrix3_s010a_bb90 prevCoupling;
 	hkMatrix3_s010a_bb90 prevUpper;
@@ -6543,46 +6543,120 @@ extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkReal* dirA
     // (the do/while above runs exactly 3 times; see the count handling)
 }
 
-// @ 0x010ad020
-extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+// Header of a chain schema: size and type word, link count, two user words, then n + 1 accumulator offsets.
+struct hkBallSocketChainHeader_s010a_d020
 {
-    int* hdr = (int*)state[1];
-    hdr[2] = d0;
-    hdr[3] = d1;
-    hdr[1] = n;
-    hdr[0] = (n + 5) * 0x40000 | 0xb18;
-    {
-        int* dst = (int*)((char*)hdr + 0x10);
-        for (int i = n + 1; i > 0; i--) {
-            *dst = *src;
-            dst++;
-            src++;
-        }
-    }
-    hkConstraintBuildJacobian_N6(n, a, out2, out1);
-    state[0] = state[0] + n * 0xa0 + 0x10;
-    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+    union { int m_word; struct { unsigned short m_type; unsigned short m_size; }; };
+    int m_numLinks;
+    float m_d0;
+    float m_d1;
+    int m_accumOffsets[1];
+};
+struct hkBallSocketChainOutput_s010a_d020
+{
+    char* m_buffer;
+    hkBallSocketChainHeader_s010a_d020* m_header;
+};
+
+// @ 0x010ad020
+extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, float d0, float d1, float tau, const int* accumOffsets, const char* accumBase,
+                                                        const hk1Lin2AngJacobian_s010a_bb90* jac, void* rec, hkBallSocketChainOutput_s010a_d020* out)
+{
+    hkBallSocketChainHeader_s010a_d020* header = out->m_header;
+    const int* src = accumOffsets;
+    const int numOffsets = n + 1;
+    header->m_d0 = d0;
+    header->m_d1 = d1;
+    header->m_numLinks = n;
+    header->m_word = ((numOffsets + 4) << 18) | 0xb18;
+    int* dst = header->m_accumOffsets;
+    for (int i = numOffsets; i > 0; --i)
+        *dst++ = *src++;
+    const int blockBytes = n * 0x90;
+    hkChainBuildBlocks(header->m_accumOffsets, (hkChainBlock*)out->m_buffer, n, tau, jac, accumBase, blockBytes);
+    out->m_buffer += n * 0x10 + blockBytes + 0x10;
+    out->m_header = (hkBallSocketChainHeader_s010a_d020*)((char*)out->m_header + header->m_size);
 }
 
-// @ 0x010ad0b0
-extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+// One link of the scalar chain solver: a block-tridiagonal row, factored in place.
+struct hkScalarChainBlock_s010a_c550
 {
-    int* hdr = (int*)state[1];
-    hdr[2] = d0;
-    hdr[3] = d1;
-    hdr[1] = n;
-    hdr[0] = (n + 5) * 0x40000 | 0xa17;
+    float m_lower;
+    float m_invDiag;
+    float m_upper;
+};
+static __forceinline float getDiag_s010a_c550(const hk1Lin2AngJacobian_s010a_bb90& jac, const hkVelocityAccumulator_s010a_bb90& accA,
+                                              const hkVelocityAccumulator_s010a_bb90& accB)
+{
+    hkVector4_s010a_bb90 ang0; setMul4(ang0, jac.m_angular[0], jac.m_angular[0]);
+    hkVector4_s010a_bb90 ang1; setMul4(ang1, jac.m_angular[1], jac.m_angular[1]);
+    mul4(ang0, accA.m_invMasses);
+    mul4(ang1, accB.m_invMasses);
+    setAdd4(ang0, ang1, ang0);
+    const float linear = accA.m_invMasses.w + accB.m_invMasses.w + _HK_REAL_EPSILON;
+    const float angular = horizontalAdd3(ang0);
+    return linear + angular;
+}
+
+// @ 0x010ac550
+static void hkScalarChainBuildBlocks(const hk1Lin2AngJacobian_s010a_bb90* jac, hkScalarChainBlock_s010a_c550* blocks, int numLinks,
+                                     float tau, const int* accumOffsets, const char* accumBase, int blockBytes)
+{
+    const int* offsets = accumOffsets;
+    hkScalarChainBlock_s010a_c550* block = blocks;
+    float prevCoupling = 0.0f;
+    float prevUpper = 0.0f;
+    for (int k = 0; k < numLinks; ++k, ++offsets, ++block)
     {
-        int* dst = (int*)((char*)hdr + 0x10);
-        for (int i = n + 1; i > 0; i--) {
-            *dst = *src;
-            dst++;
-            src++;
-        }
+        const int* next = offsets + 1;
+        const hkVelocityAccumulator_s010a_bb90& accB = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[0]);
+        const hkVelocityAccumulator_s010a_bb90& accA = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[-1]);
+        const float diag = getDiag_s010a_c550(jac[k], accA, accB) + tau;
+        float coupling = 0.0f;
+        if (k < numLinks - 1)
+            getNonDiagShared(coupling, jac[k], jac[k + 1], accB);
+        block->m_lower = prevCoupling;
+        block->m_invDiag = diag - prevUpper * prevCoupling;
+        block->m_invDiag = max2(block->m_invDiag, _HK_REAL_EPSILON);
+        block->m_upper = coupling / block->m_invDiag;
+        prevUpper = block->m_upper;
+        prevCoupling = coupling;
     }
-    hkConstraintBuildJacobian_N3(n, a, (char*)hdr + 0x10, out1);
-    state[0] = (state[0] + n * 0x10 + 0x13) & ~0xf;
-    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+}
+
+struct hkScalarChainHeader_s010a_d0b0
+{
+    union { int m_word; struct { unsigned short m_type; unsigned short m_size; }; };
+    int m_numLinks;
+    float m_d0;
+    float m_d1;
+    int m_accumOffsets[1];
+};
+struct hkScalarChainOutput_s010a_d0b0
+{
+    char* m_buffer;
+    hkScalarChainHeader_s010a_d0b0* m_header;
+};
+
+// @ 0x010ad0b0
+extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, float d0, float d1, float tau, const int* accumOffsets, const char* accumBase,
+                                                       const hk1Lin2AngJacobian_s010a_bb90* jac, void* rec, hkScalarChainOutput_s010a_d0b0* out)
+{
+    hkScalarChainHeader_s010a_d0b0* header = out->m_header;
+    const int* src = accumOffsets;
+    const int numOffsets = n + 1;
+    header->m_d0 = d0;
+    header->m_d1 = d1;
+    header->m_numLinks = n;
+    header->m_word = ((numOffsets + 4) << 18) | 0xa17;
+    int* dst = header->m_accumOffsets;
+    for (int i = numOffsets; i > 0; --i)
+        *dst++ = *src++;
+    const int blockBytes = n * sizeof(hkScalarChainBlock_s010a_c550);
+    hkScalarChainBuildBlocks(jac, (hkScalarChainBlock_s010a_c550*)out->m_buffer, n, tau, header->m_accumOffsets, accumBase, blockBytes);
+    // n + 1 floats follow the n blocks; the end is rounded up to 16 bytes.
+    out->m_buffer = (char*)(((unsigned)((float*)out->m_buffer + (n + 1)) + blockBytes + 15) & ~15);
+    out->m_header = (hkScalarChainHeader_s010a_d0b0*)((char*)out->m_header + header->m_size);
 }
 
 // @ 0x010ad140

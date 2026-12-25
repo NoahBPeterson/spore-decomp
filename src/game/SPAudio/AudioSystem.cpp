@@ -4655,11 +4655,27 @@ ProfileTimer_s00a2_f660::~ProfileTimer_s00a2_f660()
 	float* const pTarget = mpTarget;
 	*pTarget = (float)(int64_t)elapsed * mFactor + *pTarget;
 }
-struct IPrimitive;
+// EA::Audio::IPrimitive as retail has it: no Name() in slot 7, unlike the development build (EA/Audio/IPrimitive.h).
+struct PrimitiveSlots
+{
+	virtual void AddRef();                    // +0x00
+	virtual void Release();                   // +0x04
+	virtual void Slot02();                    // +0x08
+	virtual void* AsInterface(u32 iid);       // +0x0c
+	virtual void Init();                      // +0x10
+	virtual void Shutdown();                  // +0x14
+	virtual u32 Id();                         // +0x18
+	virtual float GetValue(int mode);         // +0x1c
+	virtual bool IsDirty(int mode);           // +0x20
+	virtual void SetDirty(bool dirty);        // +0x24
+	virtual void Update(float dt, int flags); // +0x28
+	virtual void Register(bool enable);       // +0x2c
+	virtual void* GetOwner();                 // +0x30
+};
 struct IPrimitiveNode
 {
 	u32          mKey;      // +0x00
-	IPrimitive*  mpValue;   // +0x04
+	PrimitiveSlots*  mpValue;   // +0x04
 	IPrimitiveNode* mpNext; // +0x08
 };
 struct HTIter
@@ -4731,8 +4747,8 @@ struct Submix_s00a2_f660 : IMixable, SecondaryBase, RefCountTemplate
 	void Tick(u32, u32);
 	u32  SetPerformanceData(int level, const void* a, u32 b);
 	void SetProperty(u32 id, float value, u32 unusedArg);   // 0x00a2fe30 (retail's callee pops 3 dwords)
-	u32  ConnectPrimitive(u32 id, IPrimitive* p);
-	void DisconnectPrimitive(u32 id, IPrimitive* p);  // 0x00a301f0 (Submix::DisconnectPrimitive)
+	bool ConnectPrimitive(u32 id, PrimitiveSlots* p);
+	void DisconnectPrimitive(u32 id, PrimitiveSlots* p);  // 0x00a301f0 (Submix::DisconnectPrimitive)
 };
 // ---- items of slice s00a2f660 end
 
@@ -13037,101 +13053,188 @@ void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
 	IPrimitiveNode* pFound;
 	((void(__thiscall*)(RegTable*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mRegisters, &pFound, &id);
 
-	IPrimitive* pCreated = 0;
+	PrimitiveSlots* pCreated = 0;
 	IPrimitiveNode* const pEnd =
 		*(IPrimitiveNode**)((char*)mRegisters.mpBucketArray + mRegisters.mnBucketCount * 4);
 
 	if (pFound == pEnd) {
 		void* const pStorage = FUN_00a17090(0x1c);
 		if (pStorage != 0)
-			pCreated = ((IPrimitive*(__thiscall*)(void*, Submix_s00a2_f660*))(void*)FUN_00a17100)(pStorage, this);
+			pCreated = ((PrimitiveSlots*(__thiscall*)(void*, Submix_s00a2_f660*))(void*)FUN_00a17100)(pStorage, this);
 		if (pCreated != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x00))(pCreated);
+			(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pCreated + 0x00))(pCreated);
 
-		((void(__thiscall*)(IPrimitive*, u32))(void*)FUN_00fccdd0)(pCreated, id);
-		((void(__thiscall*)(IPrimitive*, float))(void*)FUN_00a16fd0)(pCreated, value);
+		((void(__thiscall*)(PrimitiveSlots*, u32))(void*)FUN_00fccdd0)(pCreated, id);
+		((void(__thiscall*)(PrimitiveSlots*, float))(void*)FUN_00a16fd0)(pCreated, value);
 
-		struct { u32 key; IPrimitive* value; } entry;
+		struct { u32 key; PrimitiveSlots* value; } entry;
 		entry.key = id;
 		entry.value = pCreated;
 		void* inserted;
 		((void(__thiscall*)(RegTable*, void*, void*, u32))FUN_00a26ce0)(&mRegisters, &inserted, &entry, v.u & 0xffffff00);
-		(*(void(__thiscall**)(Submix_s00a2_f660*, u32, IPrimitive*))(*(char**)this + 0x18))(this, id, pCreated);
+		(*(void(__thiscall**)(Submix_s00a2_f660*, u32, PrimitiveSlots*))(*(char**)this + 0x18))(this, id, pCreated);
 	} else {
-		IPrimitive* const pValue = pFound->mpValue;
+		PrimitiveSlots* const pValue = pFound->mpValue;
 		if (pValue != 0) {
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pValue + 0x00))(pValue);
+			(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pValue + 0x00))(pValue);
 			pCreated = pValue;
 		}
-		((void(__thiscall*)(IPrimitive*, float))(void*)FUN_00a16fd0)(pCreated, value);
+		((void(__thiscall*)(PrimitiveSlots*, float))(void*)FUN_00a16fd0)(pCreated, value);
 	}
 
 	if (pCreated != 0)
-		(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x04))(pCreated);
+		(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pCreated + 0x04))(pCreated);
 }
 
-// @ 0x00a2ffe0
-u32 Submix_s00a2_f660::ConnectPrimitive(u32 id, IPrimitive* p)
+struct PrimitiveAggregateSlots
 {
-	IPrimitiveNode* pFound;
-	((void(__thiscall*)(PHTable_s00a2_f660*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mPrimitives, &pFound, &id);
-
-	IPrimitiveNode* const pEnd =
-		*(IPrimitiveNode**)((char*)mPrimitives.mpBucketArray + mPrimitives.mnBucketCount * 4);
-
-	if (pFound == pEnd) {
-		if (p != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)p + 0x00))(p);
-		IPrimitive* const pNew = p;
-		if (pNew != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pNew + 0x00))(pNew);
-		struct PrimPair { u32 mKey; IPrimitive* mpValue; } pair = { id, pNew };
-		u8 insertOut[12];
-		((void(__thiscall*)(PHTable_s00a2_f660*, void*, PrimPair*, u32))FUN_00a136f0)(&mPrimitives, insertOut, &pair, 0);
-		if (pNew != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pNew + 0x04))(pNew);
-		if (p != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)p + 0x04))(p);
-		return 1;
-	}
-
-	void* const pPrim = (*(void*(__thiscall**)(u32))(*(char**)gEapdDebug + 0xf8))(id);
-	if (pPrim == 0)
-		return 0;
-
-	IPrimitive* pExisting = pFound->mpValue;
-	IPrimitive* pMatch = 0;
-	if (pExisting != 0)
-		pMatch = (IPrimitive*)(*(void*(__thiscall**)(IPrimitive*, u32))(*(char**)pExisting + 0x0c))(pExisting, 0x4e73a43a);
-
-	if (pMatch == 0
-			|| (*(int(__thiscall**)(IPrimitive*))(*(char**)pMatch + 0x30))(pMatch) != (int)(long)this) {
-		void* const pMem = FUN_00a16ad0(0x6c);
-		IPrimitive* pAgg = 0;
-		if (pMem != 0)
-			pAgg = ((IPrimitive*(__thiscall*)(void*, u32))FUN_00a16d00)(pMem, (u32)(long)this);
-		if (pAgg != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x00))(pAgg);
-
-		((PAggC_s00a1_6a90*)pAgg)->SetMethod((int)pPrim);
-		char* const pSub = (char*)pAgg + 4;
-		(*(void(__thiscall**)(void*, IPrimitive*))(*(char**)pSub + 0x10))(pSub, pExisting);
-		(*(void(__thiscall**)(void*, IPrimitive*))(*(char**)pSub + 0x10))(pSub, p);
-		(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x10))(pAgg);
-		(*(void(__thiscall**)(IPrimitive*, u32))(*(char**)pAgg + 0x2c))(pAgg, 1);
-
-		pExisting = pFound->mpValue;
-		if (pAgg != pExisting) {
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x00))(pAgg);
-			pFound->mpValue = pAgg;
-			if (pExisting != 0)
-				(*(void(__thiscall**)(IPrimitive*))(*(char**)pExisting + 0x04))(pExisting);
+	virtual void AddRef();                    // +0x00
+	virtual void Release();                   // +0x04
+	virtual void Slot02();                    // +0x08
+	virtual void* AsInterface(u32 iid);       // +0x0c
+	virtual void AddPrimitive(PrimitiveSlots* p); // +0x10
+};
+struct PAggC : PrimitiveSlots, PrimitiveAggregateSlots
+{
+	using PrimitiveSlots::AddRef;
+	using PrimitiveSlots::Release;
+	PAggC(int owner);                         // 0x00a16d00
+	static void* operator new(size_t size) { return FUN_00a16ad0(size); }
+	static void  operator delete(void* ptr) { ::operator delete(ptr); }
+	char pad08[0x6c - 0x08];
+};
+template <class T> struct AudioAutoRef
+{
+	T* p;
+	AudioAutoRef() : p(0) {}
+	~AudioAutoRef() { if (p) p->Release(); }
+	AudioAutoRef& operator=(T* next)
+	{
+		if (next != p) {
+			T* old = p;
+			if (next) next->AddRef();
+			p = next;
+			if (old) old->Release();
 		}
-		(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x04))(pAgg);
-	} else {
-		(*(void(__thiscall**)(IPrimitive*, u32))(*(char**)pMatch + 0x10))(pMatch, id);
+		return *this;
 	}
-	return 1;
+};
+struct ConnectIter
+{
+	IPrimitiveNode*  node;
+	IPrimitiveNode** bucket;
+	ConnectIter() {}
+	explicit ConnectIter(IPrimitiveNode** b) : node(*b), bucket(b) {}
+	ConnectIter(const ConnectIter& o) : node(o.node), bucket(o.bucket) {}
+};
+struct ConnectPrimRef
+{
+	PrimitiveSlots* p;
+	ConnectPrimRef(PrimitiveSlots* q) : p(q) { if (p) p->AddRef(); }
+	ConnectPrimRef(const ConnectPrimRef& o) : p(o.p) { if (p) p->AddRef(); }
+	~ConnectPrimRef() { if (p) p->Release(); }
+};
+struct ConnectPrimPair
+{
+	u32 key;
+	ConnectPrimRef value;
+	ConnectPrimPair(u32 k, const ConnectPrimRef& v) : key(k), value(v) {}
+};
+struct ConnectInsertRes
+{
+	ConnectIter it;
+	bool inserted;
+};
+struct ConnectTrueTag {};
+struct ConnectPrimMap : PHTable_s00a2_f660
+{
+	__declspec(noinline) void findOut(ConnectIter* out, const u32& key) const // 0x00645ed0
+	{
+		IPrimitiveNode** buckets = (IPrimitiveNode**)mpBucketArray;
+		IPrimitiveNode** bucket = buckets + key % mnBucketCount;
+		IPrimitiveNode* node = *bucket;
+		while (node && node->mKey != key)
+			node = node->mpNext;
+		if (node) {
+			out->node = node;
+			out->bucket = bucket;
+		} else {
+			out->node = buckets[mnBucketCount];
+			out->bucket = buckets + mnBucketCount;
+		}
+	}
+	ConnectInsertRes DoInsertValue(const ConnectPrimPair& pair, ConnectTrueTag tag); // 0x00a136f0
+};
+struct IPrimitiveSystem
+{
+	virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+	virtual void Slot04(); virtual void Slot05(); virtual void Slot06(); virtual void Slot07();
+	virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
+	virtual void Slot0C(); virtual void Slot0D(); virtual void Slot0E(); virtual void Slot0F();
+	virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13();
+	virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+	virtual void Slot18(); virtual void Slot19(); virtual void Slot1A(); virtual void Slot1B();
+	virtual void Slot1C(); virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F();
+	virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+	virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
+	virtual void Slot28(); virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B();
+	virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E(); virtual void Slot2F();
+	virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33();
+	virtual void Slot34(); virtual void Slot35(); virtual void Slot36(); virtual void Slot37();
+	virtual void Slot38(); virtual void Slot39(); virtual void Slot3A(); virtual void Slot3B();
+	virtual void Slot3C(); virtual void Slot3D();
+	virtual PrimitiveSlots* LookupPrimitiveProperty(u32 key); // +0xf8
+};
+// @ 0x00a2ffe0
+bool Submix_s00a2_f660::ConnectPrimitive(u32 id, PrimitiveSlots* p)
+{
+	ConnectPrimMap* const map = (ConnectPrimMap*)&mPrimitives;
+	IPrimitiveNode* node;
+	{
+		ConnectIter it;
+		map->findOut(&it, id);
+		node = it.node;
+	}
+	if (node == ConnectIter((IPrimitiveNode**)(map->mpBucketArray + map->mnBucketCount)).node) {
+		ConnectPrimRef ref(p);
+		{
+			ConnectPrimPair pair(id, ref);
+			map->DoInsertValue(pair, ConnectTrueTag());
+		}
+		return true;
+	}
+
+	PrimitiveSlots* const systemPrim = ((IPrimitiveSystem*)gEapdDebug)->LookupPrimitiveProperty(id);
+	if (systemPrim == 0)
+		return false;
+
+	PrimitiveSlots* const existing = node->mpValue;
+	if (existing != 0) {
+		PrimitiveAggregateSlots* const aggregate = (PrimitiveAggregateSlots*)existing->AsInterface(0x4e73a43a);
+		if (aggregate != 0 && existing->GetOwner() == this) {
+			aggregate->AddPrimitive(p);
+			return true;
+		}
+	}
+
+	AudioAutoRef<PAggC> ref;
+	ref = new PAggC((int)this);
+	PAggC* const created = ref.p;
+	__assume(created != 0);
+	((::PAggC_s00a1_6a90*)created)->SetMethod((int)systemPrim);
+	PrimitiveAggregateSlots* const aggregate = static_cast<PrimitiveAggregateSlots*>(created);
+	aggregate->AddPrimitive(existing);
+	aggregate->AddPrimitive(p);
+	created->Init();
+	created->Register(true);
+	PrimitiveSlots* const old = node->mpValue;
+	if (created != old) {
+		created->AddRef();
+		node->mpValue = created;
+		if (old != 0)
+			old->Release();
+	}
+	return true;
 }
 
 namespace port_a301f0 {
@@ -13203,7 +13306,7 @@ struct Submix_a301f0 {
 }
 
 // @ 0x00a301f0
-void Submix_s00a2_f660::DisconnectPrimitive(u32 id, IPrimitive* p)
+void Submix_s00a2_f660::DisconnectPrimitive(u32 id, PrimitiveSlots* p)
 {
     port_a301f0::Submix_a301f0* self = (port_a301f0::Submix_a301f0*)this;
     port_a301f0::Iter_a301f0 it = self->mPrimitives.find(id);

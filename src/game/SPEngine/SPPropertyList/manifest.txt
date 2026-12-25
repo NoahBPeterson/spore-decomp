@@ -66,3 +66,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?Lookup@cPollinatorLookup@mig_00612270@@QAE_N_KPAPAUIRefObj@2@_N@Z  00612f50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??4pvector@eastl@@QAEAAV01@ABV01@@Z  006a1e80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??AVariantMap@SP@@QAEAAUVariant@EA@@ABI@Z  006a2d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?SetProperty@cPropertyList@SP@@UAEXIABUVariant@EA@@@Z  006a2e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

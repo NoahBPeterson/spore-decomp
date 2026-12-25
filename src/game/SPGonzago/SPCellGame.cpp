@@ -1970,7 +1970,8 @@ struct EvRec {
     int f24, f28, f2c;     // +0x24 +0x28 +0x2c
     int f30, f34, f38, f3c;
     float f40, f44;
-    int v48, v4c, v50, v54, v58, v5c, v60, v64, v68, f6c;
+    Vector3 v48, v54;      // +0x48 +0x54
+    Quat q60;              // +0x60
     int f70;
     uint8_t f74;
     char pad75[3];
@@ -5330,15 +5331,11 @@ float FUN_00e5a2a0(float* a, float* b, float d)
 namespace SP {
 void sLevelGetTextureCoord(int level, float* pos, uint32_t* out0, uint32_t* out1)
 {
-    // volatile temps force each float to be rounded to 32 bits at the same points as the original's stores
-    volatile float size = (kLevelSize[level] / gspCellGame_s00e5_a430->mLevelScale) * (sGetBoxSizeMultiplier2(level, 0) * 0.85f);
-    volatile float inv = 1.0f / size;
-    volatile float p0 = pos[0] * inv;
-    *out0 = WrapTexCoord(SseRoundToInt(p0 * 128.0f));
-    volatile float p1 = pos[1] * inv;
-    *out1 = WrapTexCoord(SseRoundToInt(p1 * 128.0f));
-    if ((int)*out0 < 1) *out0 = *out0 + 0x80;
-    if ((int)*out1 < 1) *out1 = *out1 + 0x80;
+    float size = (kLevelSize[level] / gspCellGame_s00e5_a430->mLevelScale) * (sGetBoxSizeMultiplier2(level, 0) * 0.85f);
+    *out0 = SseRoundToInt(pos[0] * (1.0f / size) * 128.0f) % 128;
+    *out1 = SseRoundToInt(pos[1] * (1.0f / size) * 128.0f) % 128;
+    if ((int)*out0 <= 0) *out0 = *out0 + 0x80;
+    if ((int)*out1 <= 0) *out1 = *out1 + 0x80;
 }
 }  // namespace SP
 
@@ -8529,10 +8526,9 @@ void FUN_00e72430(int* cell)
     r->f44 = 0.0f;
     r->f30 = -1;
     r->f34 = -1;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8579,10 +8575,9 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     r->f38 = 4;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8650,10 +8645,9 @@ int FUN_00e72910(int* self, int* other, int kind)
     r->f38 = 4;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8706,10 +8700,9 @@ static void FUN_00e72b40(int* self)
     r->f44 = 0.0f;
     r->f30 = -1;
     r->f34 = -1;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8762,10 +8755,9 @@ void FUN_00e72c80()
     r->f44 = 0.0f;
     r->f30 = -1;
     r->f34 = -1;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8780,14 +8772,18 @@ void FUN_00e72e70(int* cell, int slot)
 {
     char* pFlag = (char*)FUN_00e69f90((int)cell, slot);
     if (*pFlag == 1) return;
-    int b = (slot != 6);
+    int mode;
+    if (slot == 6) mode = 0x3f; else mode = 0x40;
     *pFlag = 1;
 
-    void* e = gspCellGame_s00e7_2430->mCells.At(*cell);
-    float f = FUN_00e6d200((cCell*)e, 0, b + 0x3f, *(int*)((char*)e + 0x1b0));
+    int id = *cell;
+    cObjectPool& cells = gspCellGame_s00e7_2430->mCells;
+    cCell* source = (cCell*)cells.At(id);
+    float f = FUN_00e6d200(source, 0, mode, source->mState1);
     int v = *cell;
     int h = gspCellGame_s00e7_2430->mEffects.Alloc();
-    EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.At(h);
+    cObjectPool& effects = gspCellGame_s00e7_2430->mEffects;
+    EvRec* r = (EvRec*)effects.At(h);
     r->f1c = f;
     r->f20 = f;
     r->f24 = 0x27;
@@ -8799,10 +8795,9 @@ void FUN_00e72e70(int* cell, int slot)
     r->f3c = 0;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8834,10 +8829,9 @@ void FUN_00e72fb0(int* cell, int slot)
     r->f3c = 0;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8887,10 +8881,9 @@ bool FUN_00e73140(int* cell, int* other, int kind)
     r->f3c = 0;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
-    r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
-    r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
-    r->f6c = gBasis_15a7c58_s00e7_94f0;
+    r->v48 = gCellWorldCenter;
+    r->v54 = gCellWorldCenter;
+    r->q60 = kQuatIdentity;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;

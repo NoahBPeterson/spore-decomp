@@ -12,3 +12,4 @@
 ../src/game/UTFSpore_Win32/XmlDeserializer.cpp  ?ReportResult@XmlReaderState@UTFWinToolsInternal@UTFWinTools@EA@@QAEXPAX@Z  0099a470  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlDeserializer.cpp  ?ReadStructArray@XmlReaderState@UTFWinToolsInternal@UTFWinTools@EA@@QAE_NPAHI@Z  0099a7c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlDeserializer.cpp  ??0XmlReaderStateObj@@QAE@PAUXmlReader@@PAUSerCollection_s0099_afe0@@PAUBinderVec@@PAX3@Z  0099b660  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlDeserializer.cpp  ?CreateLazyReference@XmlReaderState_s0099_afe0@@QAEPAULazyReference@@PAUSerItem@@PAUPropInfo@@0H@Z  0099b110  /O2 /MD /Gy /TP /GS- /Isrc/game/include

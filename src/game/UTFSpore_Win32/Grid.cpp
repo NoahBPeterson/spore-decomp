@@ -8395,15 +8395,22 @@ bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByColumns(unsigned int colo
             // of its own (retail's lea eax,[edx*4]) and does not fold the scale into both stores.
             unsigned int next = index * 4 + 4;
             for (; i < last; i++) {
-                unsigned int offset = next - 4;
+                bool found = false;
+                FmtInner* cell;
                 FmtOuter* outer;
                 if (port_00977ab0::FindRow((RBTree*)mMatrixDefaultColumnFormatting, 0, &outer)) {
                     int key = i;
                     KeyIterator it = outer->inner.Find(key);
                     if (it.mpNode != port_00977ab0::End(&outer->inner).mpNode) {
-                        *(unsigned int*)((char*)((FmtInner*)it.mpNode)->v.nColor + offset) = color;
-                        continue;
+                        cell = (FmtInner*)it.mpNode;
+                        found = true;
                     }
+                }
+                // After the lookup: this order is what makes cl address the cell as [offset + cell].
+                unsigned int offset = next - 4;
+                if (found) {
+                    *(unsigned int*)((char*)cell->v.nColor + offset) = color;
+                    continue;
                 }
                 CellFormatExtra format;
                 *(unsigned int*)((char*)format.nColor + offset) = color;
@@ -8431,15 +8438,22 @@ bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int color, 
             // of its own (retail's lea eax,[edx*4]) and does not fold the scale into both stores.
             unsigned int next = index * 4 + 4;
             for (; i < last; i++) {
-                unsigned int offset = next - 4;
+                bool found = false;
+                FmtInner* cell;
                 FmtOuter* outer;
                 if (port_00977ab0::FindRow((RBTree*)mMatrixDefaultRowFormatting, i, &outer)) {
                     int key = 0;
                     KeyIterator it = outer->inner.Find(key);
                     if (it.mpNode != port_00977ab0::End(&outer->inner).mpNode) {
-                        *(unsigned int*)((char*)((FmtInner*)it.mpNode)->v.nColor + offset) = color;
-                        continue;
+                        cell = (FmtInner*)it.mpNode;
+                        found = true;
                     }
+                }
+                // After the lookup: this order is what makes cl address the cell as [offset + cell].
+                unsigned int offset = next - 4;
+                if (found) {
+                    *(unsigned int*)((char*)cell->v.nColor + offset) = color;
+                    continue;
                 }
                 CellFormatExtra format;
                 *(unsigned int*)((char*)format.nColor + offset) = color;

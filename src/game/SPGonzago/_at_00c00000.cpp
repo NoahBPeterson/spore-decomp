@@ -1381,36 +1381,6 @@ float CreatureBase_s00c0_45a0::CalculateScale(char useVariation)
   return v * gF_1582df0;
 }
 
-// @ 0x00c04b50
-void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
-{
-  unsigned guid = ((AnimGUIDHolder*)this)->GetCurrentAnimationGUID();
-  bool b = FUN_00c0be70(guid) != 0;
-  bool c = false;
-  if (!b)
-    c = FUN_00c0bea0(guid) != 0;
-  FUN_00c14cb0(this);
-  if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
-    char* loco = (char*)this + 0xc0;
-    Vector3* vp = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-    Vector3 d;
-    d.x = *(float*)((char*)this + 0x2c8) - vp->x;
-    d.y = *(float*)((char*)this + 0x2cc) - vp->y;
-    d.z = *(float*)((char*)this + 0x2d0) - vp->z;
-    (*(FnVoid)(*(char**)loco + 0x5c))(loco);
-    float dot = vp->z * d.z + vp->y * d.y + vp->x * d.x;
-    if (0.0f < dot)
-      return;
-    LocomotionRequest req;
-    (*(FnVoid)(*(char**)loco + 0xdc))(loco);
-    if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      ::operator delete[](req.mpData);
-  }
-  if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
-    FUN_00d2e580(this);
-}
-
-// @ 0x00c04c90
 struct cLocomotionRequest {
   char* mpBegin;
   int mData[0x1c];
@@ -1439,6 +1409,33 @@ struct cLocomotive_s00c0_4c90 {                            // interface at creat
   virtual void s54();
   virtual void Submit(const cLocomotionRequest& request);  // 0xdc
 };
+struct CreatureBase_s00c1_4cb0 { void OnJumpLand(); };  // 0x00c14cb0 (base)
+void RefreshViewScale();                                  // 0x00d2e580
+// @ 0x00c04b50
+void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
+{
+  unsigned guid = ((AnimGUIDHolder*)this)->GetCurrentAnimationGUID();
+  bool b = FUN_00c0be70(guid);
+  bool c = !b && FUN_00c0bea0(guid);
+  ((CreatureBase_s00c1_4cb0*)this)->OnJumpLand();
+  if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
+    cLocomotive_s00c0_4c90* loco = (cLocomotive_s00c0_4c90*)((char*)this + 0xc0);
+    const Vector3* vp = loco->GetPosition();
+    Vector3 d;
+    d.x = *(float*)((char*)this + 0x2c8) - vp->x;
+    d.y = *(float*)((char*)this + 0x2cc) - vp->y;
+    d.z = *(float*)((char*)this + 0x2d0) - vp->z;
+    Vector3 buffer;
+    const Vector3* dir = loco->GetForward(&buffer);
+    float dot = dir->z * d.z + dir->y * d.y + dir->x * d.x;
+    if (dot <= 0.0f)
+      loco->Submit(cLocomotionRequest());
+  }
+  if (((unsigned char)((unsigned)mFlags0b58 >> 9) & 1) != 0)
+    RefreshViewScale();
+}
+
+// @ 0x00c04c90
 struct CreatureBase_s00c1_4350 { void OnStartSwimming(); };  // 0x00c14e10 (base)
 void RefreshViewScale();                                  // 0x00d2e580
 void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()

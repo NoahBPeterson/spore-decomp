@@ -2845,48 +2845,38 @@ void CityMusic::GenerateMelody()
         ((PlayerMusic*)this)->AddNote(note);
 }
 
+template<class T> static __forceinline void SwapValues(T& a, T& b) { T t = a; a = b; b = t; }
+static __forceinline u32* FillCount(u32* d, u32 n, const u32& r) { const u32 v = r; for (; n > 0; --n) *d++ = v; return d; }
+static __forceinline void FillRange(u32* first, u32* last, const u32& r) { const u32 v = r; for (; first != last; ++first) *first = v; }
+struct U32VectorBase {
+    u32* mpBegin; u32* mpEnd; u32* mpCap; int mAlloc[2];
+    // 0x00b93c60; its body has to be visible here
+    __declspec(noinline) U32VectorBase(u32 n, const int* alloc) { mpBegin = n ? (u32*)operator new[](n * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0; mpEnd = mpBegin; mpCap = mpBegin + n; }
+    __forceinline ~U32VectorBase() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct U32Vector : U32VectorBase {
+    __forceinline U32Vector(u32 n, const u32& v, const int* alloc) : U32VectorBase(n, alloc) { FillCount(mpBegin, n, v); mpEnd = mpBegin + n; }
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
+    __forceinline void swap(U32Vector& x) { SwapValues(mpBegin, x.mpBegin); SwapValues(mpEnd, x.mpEnd); SwapValues(mpCap, x.mpCap); }
+    __forceinline u32* erase(u32* first, u32* last) { memcpy(first, last, (u32)((char*)mpEnd - (char*)last)); mpEnd -= (last - first); return first; }
+    __forceinline void assign(u32 n, const u32& v) {
+        if (n > (u32)(mpCap - mpBegin)) {
+            U32Vector tmp(n, v, mAlloc);
+            swap(tmp);
+        } else if (n > size()) {
+            FillRange(mpBegin, mpEnd, v);
+            FillCount(mpEnd, n - size(), v);
+            mpEnd += n - size();
+        } else {
+            FillCount(mpBegin, n, v);
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
 // @ 0x00eb0290
 void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
 {
-    u32** self = (u32**)self_;
-    u32*  begin = self[0];
-    if ((u32)(self[2] - begin) >> 2 < n)
-    {
-        u32 tmp[3];
-        ((V_00b93c60*)tmp)->init(n, (int)((char*)self_ + 0xc));
-        u32 fill = *value;
-        u32* nb  = (u32*)tmp[0];
-        for (u32 k = n; k != 0; --k)
-            *nb++ = fill;
-        u32* old = self[0];
-        self[0] = (u32*)tmp[0];
-        self[1] = (u32*)tmp[0] + n;
-        self[2] = (u32*)tmp[2];
-        if (old)
-            operator delete[](old);
-        return;
-    }
-    u32* end = self[1];
-    if ((u32)((char*)end - (char*)begin) >> 2 < n)
-    {
-        u32 fill = *value;
-        for (u32* p = begin; p != end; ++p)
-            *p = fill;
-        u32 extra = n - (u32)(self[1] - self[0]);
-        u32* e = self[1];
-        for (u32 k = extra; k != 0; --k)
-            *e++ = fill;
-        self[1] = self[1] + (n - (u32)(self[1] - self[0]));
-        return;
-    }
-    u32 fill = *value;
-    for (u32 k = n; k != 0; --k)
-        *begin++ = fill;
-    u32* _Src = self[1];
-    u32* _Dst = self[0] + n;
-    memcpy(_Dst, _Src, (unsigned int)0);
-    s32 delta = -((s32)((char*)_Src - (char*)_Dst) >> 2) * 4;
-    self[1] = (u32*)((char*)self[1] + delta);
+    ((U32Vector*)self_)->assign(n, *value);
 }
 
 // @ 0x00eb0390

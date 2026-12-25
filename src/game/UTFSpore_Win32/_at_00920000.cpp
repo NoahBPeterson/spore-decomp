@@ -201,6 +201,24 @@ struct SymbolNode {
     SymbolNode* mpNext;     // +0xc
 };
 struct FalseType_00920b30 {};   // eastl::false_type: the multimap insert's by-value tag
+// What the two multimaps store: pair<key, mapped value>
+struct SymbolSource_00920b30 {
+    void*       mpStream;   // +0
+    void*       mpOwner;    // +4
+};
+struct SymbolEntry_00920b30 {
+    unsigned              first;   // +0  key
+    SymbolSource_00920b30 second;  // +4
+};
+struct GroupSource_00920b30 {
+    void*       mpStream;   // +0
+    void*       mpOwner;    // +4
+    unsigned    mKey;       // +8
+};
+struct GroupEntry_00920b30 {
+    const char*          first;    // +0  name
+    GroupSource_00920b30 second;   // +4
+};
 struct HashTable {
     void*        mpUnknown0;    // +0
     HashNode**   mpBuckets;     // +4
@@ -208,6 +226,7 @@ struct HashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
+    HashIter     FUN_009205e0(const GroupEntry_00920b30& value, FalseType_00920b30); // the same insert, with its by-value tag
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
     HashIter     erase(HashIter pos);                         // 0xb4f930
@@ -221,7 +240,7 @@ struct SymbolHashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     SymbolIter   insert(const SymbolValue& value, bool bFlag); // 0x920490
-    SymbolIter   FUN_00920490(const SymbolValue& value, FalseType_00920b30); // insert, with its by-value tag
+    SymbolIter   FUN_00920490(const SymbolEntry_00920b30& value, FalseType_00920b30); // insert, with its by-value tag
     SymbolIter   erase(SymbolIter pos);                        // 0x6859b0
 };
 struct EapdStream {
@@ -646,20 +665,21 @@ bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
     EapdAutoLock_00920b30 lock(mLock);
     unsigned keys[0x80];
     unsigned count = stream->Read(keys, 0x80);
+    SymbolSource_00920b30 source;
+    source.mpStream = stream;
+    source.mpOwner = owner;
     for (unsigned i = 0; i < count; ++i) {
-        SymbolValue sv;
-        sv.mKey = keys[i];
-        sv.mpStream = stream;
-        sv.mpOwner = owner;
-        symbols.FUN_00920490(sv, FalseType_00920b30());
+        SymbolEntry_00920b30 symbol;
+        symbol.first = keys[i];
+        symbol.second = source;
+        symbols.FUN_00920490(symbol, FalseType_00920b30());
         const char* name = stream->GetName(keys[i]);
         if (name != 0) {
-            HashValue gv;
-            gv.mKey = keys[i];
-            gv.mpName = name;
-            gv.mpStream = stream;
-            gv.mpOwner = owner;
-            groups.insert(gv, false);
+            GroupSource_00920b30 groupSource = { source.mpStream, source.mpOwner, keys[i] };
+            GroupEntry_00920b30 group;
+            group.first = name;
+            group.second = groupSource;
+            groups.FUN_009205e0(group, FalseType_00920b30());
         }
     }
     return true;

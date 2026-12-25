@@ -254,6 +254,11 @@ void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self)
     self->mpVtbl = (void*)&g_vtbl_gfar;
 }
 
+struct StreamAllocator_0093be30 {
+    virtual void v0();
+    virtual void v1();
+    virtual void* Alloc(size_type nSize, int flags, int unused);  // slot 2
+};
 // @ 0x0093be30
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type nSize, unsigned char copy, unsigned char freeData, void* alloc)
 {
@@ -265,15 +270,16 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
         } else {
             if (alloc == 0)
                 alloc = EA::Trace::GetDefaultAllocatorX();
-            void* data = pData;
-            if (copy == 0)
-                data = ((void*(__thiscall*)(void*, size_type, int, int))((void**)alloc)[2])(alloc, nSize, 0, 0);
+            void* data;
+            if (copy != 0)
+                data = pData;
+            else
+                data = ((StreamAllocator_0093be30*)alloc)->Alloc(nSize, 0, 0);
             if (data == 0)
                 break;
             SharedRelease(mpSharedPointer);
-            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
-            if (sp != 0)
-                sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
+            void* mem = EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
+            SharedPointer_s0093_b9e0* sp = mem ? new (mem) SharedPointer_s0093_b9e0(data, freeData, alloc) : 0;
             mpSharedPointer = sp;
             if (sp == 0)
                 break;
@@ -284,15 +290,12 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
         result = true;
         break;
     }
-    if (mpSharedPointer == 0) {
-        mnCapacity = 0;
-        mnPosition = 0;
-        mnSize = 0;
-    } else {
+    if (mpSharedPointer != 0)
         mnCapacity = nSize;
-        mnPosition = 0;
-        mnSize = nSize;
-    }
+    else
+        mnCapacity = 0;
+    mnSize = mnCapacity;
+    mnPosition = 0;
     return result;
 }
 

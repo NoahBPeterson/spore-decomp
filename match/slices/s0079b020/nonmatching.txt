@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (complete, not byte-exact)
 0079b4b0  87  AddVertex: original keeps temp fields in edi/esi regs; scheduling differs
-0079b6b0  185  CompileSplitModelElement: frame/scheduling differs (ebp zero reg, loop shape)
 0079b7b0  1763  SplitPlane::SplitTriangles: complete (all modes); register allocation / spill layout differs

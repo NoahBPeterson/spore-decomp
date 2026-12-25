@@ -85,3 +85,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CanConvert@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a720  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?DrawRaster@@YA_NPAXHHE@Z  00763b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ArenaWrite@@YAHPBXII@Z  00763490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResource@FactoryResourceReader@@QAE_NPAUResourceStreamSource@@PAVResource@ResourceMan@EA@@PAXI@Z  0076a340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

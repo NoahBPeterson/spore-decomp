@@ -15,3 +15,4 @@
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GetPileList@cSPEditorManipulationSpineResize_s005b_ccc0@SP@@QAE?AUcSPEditorPileList@@XZ  005bdc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?FindOrCreate@BlockLimbMap_s005b_85d0@eastl@@QAEPAV?$AutoRefCount_s005b_85d0@VcSPEditorSkinPart_s005b_85d0@SP@@@EA@@ABQAVIMessageManager@SP@@@Z  005b88d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?UpdatePlanePoint@cSPEditorManipulationSpineResize@SP@@QAEXMM@Z  005b7b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??0cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE@XZ  005b85d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

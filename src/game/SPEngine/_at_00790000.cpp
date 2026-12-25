@@ -745,7 +745,7 @@ struct PtrFixedVec64 {
 // Class/type names shared with the callers so the decorated symbols match.  These mirror the local
 // definitions in SPEngine/SPGraphicsModelInstance.cpp and SPGonzago/_at_00b40000.cpp; only the name
 // matters here (bodies reach the data through casts), one canonical definition lives in each caller.
-struct cBoundTransform { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x2c]; };
+struct cBoundTransform { uint8_t mFlags; char mPad01[3]; float mOffset[3]; float mScale; float mRotation[3][3]; };
 struct cBoundTransformB { uint8_t mFlags; char mPad01[3]; float mOffset[3]; float mScale; float mRotation[3][3]; };
 struct cResSlot { void* mpObj; void* mpDispatch; void* mpAux; void Reset(); void Commit(); };
 struct Vec4f { float x, y, z, w; };
@@ -853,27 +853,17 @@ void BuildTransformA(cBoundTransformB *pT)
 // @ 0x00796800
 void BuildTransformB(cBoundTransform *pT)
 {
-    int pMatrix = (int)pT;
-    float s = *(float *)(pMatrix + 0x10);
-    float *m = (float *)pMatrix;
-    gExtraPoseTransform[0] = m[5] * s;
-    gExtraPoseTransform[4] = m[8] * s;
-    gExtraPoseTransform[8] = m[11] * s;
-    gExtraPoseTransform[1] = m[6] * s;
-    gExtraPoseTransform[2] = m[7] * s;
-    gExtraPoseTransform[3] = gExtraPoseTransform[0];
+    float s = pT->mScale;
+    float r00 = pT->mRotation[0][0] * s, r01 = pT->mRotation[0][1] * s, r02 = pT->mRotation[0][2] * s;
+    float r10 = pT->mRotation[1][0] * s, r11 = pT->mRotation[1][1] * s, r12 = pT->mRotation[1][2] * s;
+    float r20 = pT->mRotation[2][0] * s, r21 = pT->mRotation[2][1] * s, r22 = pT->mRotation[2][2] * s;
+    float x = pT->mOffset[0], y = pT->mOffset[1], z = pT->mOffset[2];
+    __m128* pDst = (__m128*)gExtraPoseTransform;
+    pDst[0] = _mm_set_ps(r00, r02, r01, r00);
     gHasExtraPoseTransform = 1;
-    gExtraPoseTransform[5] = m[9] * s;
-    gExtraPoseTransform[6] = m[10] * s;
-    gExtraPoseTransform[7] = gExtraPoseTransform[4];
-    gExtraPoseTransform[9] = m[12] * s;
-    gExtraPoseTransform[10] = m[13] * s;
-    gExtraPoseTransform[11] = gExtraPoseTransform[8];
-    gExtraPoseTransform[12] = m[1];
-    gExtraPoseTransform[13] = m[2];
-    gExtraPoseTransform[14] = m[3];
-    gExtraPoseTransform[15] = m[1];
-    return;
+    pDst[1] = _mm_set_ps(r10, r12, r11, r10);
+    pDst[2] = _mm_set_ps(r20, r22, r21, r20);
+    pDst[3] = _mm_set_ps(x, z, y, x);
 }
 
 // @ 0x00796910

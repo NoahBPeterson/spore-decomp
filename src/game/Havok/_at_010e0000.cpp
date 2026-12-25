@@ -2500,59 +2500,10 @@ void hkShapeCollectionAgent::cleanup()
 }
 
 // ===================================================================================================================
-// slice s010e5630: hkMultiSphereAgent entry points.  This slice's hkCdBody_s010e0000/hkMotionState layouts differ from the
-// shared headers (the child body stores a transform pointer at +8), so they keep address-suffixed stand-ins.
+// slice s010e5630: hkMultiSphereAgent entry points.
 // ===================================================================================================================
 
 #pragma warning(disable:4234)  // __thiscall on function-pointer casts is a VC71 future-reserved keyword
-
-struct hkVector4_s010e5630 { float x, y, z, w; };
-struct __declspec(align(16)) hkTransform_s010e5630 { hkVector4_s010e5630 m_row[3], m_translation; };
-struct __declspec(align(16)) hkCdBody_s010e5630
-{
-	const void* m_shape;
-	int m_shapeKey;
-	const hkTransform_s010e5630* m_transform;
-	void* m_motion;
-};
-struct __declspec(align(16)) hkMotionState_s010e5630
-{
-	int m_pad[4];
-	hkTransform_s010e5630 m_transform;
-	hkVector4_s010e5630 m_sweptTransform;
-};
-struct hkMultiSphereShape_s010e5630
-{
-	int m_memSizeAndFlags, m_referenceCount, m_type, m_numSpheres;
-	hkVector4_s010e5630 m_spheres[1];
-};
-
-static const char s_timerMultiSphere_s010e5630[] = "TtMultiSphere";
-static const char s_timerEnd_s010e5630[] = "";
-static inline void hkTimerBegin_s010e5630(const char* name)
-{
-	void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-	void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-	if (cur < end)
-	{
-		unsigned* entry = (unsigned*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-		entry[0] = (unsigned)name;
-		{ volatile uint32_t ticks = HK_READ_TICKS(); entry[1] = ticks; }
-		TlsSetValue(g_hkMonitorStreamCurrentTls, entry + 3);
-	}
-}
-static inline void hkTimerEnd_s010e5630() { hkTimerBegin_s010e5630(s_timerEnd_s010e5630); }
-
-static inline void hkSphereTransform_s010e5630(hkTransform_s010e5630& dst, const hkTransform_s010e5630& src, const hkVector4_s010e5630& offset)
-{
-	dst = src;
-	dst.m_translation.x = src.m_row[0].x * offset.x + src.m_row[1].x * offset.y + src.m_row[2].x * offset.z + src.m_translation.x;
-	dst.m_translation.y = src.m_row[0].y * offset.x + src.m_row[1].y * offset.y + src.m_row[2].y * offset.z + src.m_translation.y;
-	dst.m_translation.z = src.m_row[0].z * offset.x + src.m_row[1].z * offset.y + src.m_row[2].z * offset.z + src.m_translation.z;
-	dst.m_translation.w = src.m_translation.w;
-}
-
-typedef void (__thiscall *hkChildDispatch_s010e5630)(void*, const hkCdBody_s010e5630*, const void*, const void*, const void*);
 
 // The multi-sphere agent treats each sphere of the shape as a child body with its own translation.
 struct __declspec(align(16)) hkVector4_ms { float x, y, z, w; };
@@ -2833,28 +2784,34 @@ void migMultiSphereStaticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdB
 }
 
 // @ 0x010e61a0
-void migMultiSphereStaticGetPenetrations(const hkCdBody_s010e5630& bodyA, const hkCdBody_s010e5630& bodyB,
-                                         const void* input, void* collector)
+void migMultiSphereStaticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                         const hkCollisionInput_s010e0000& input, hkCdBodyPairCollector_s010e0000& collector)
 {
-	hkTimerBegin_s010e5630(s_timerMultiSphere_s010e5630);
-	hkMotionState_s010e5630 motion = *(const hkMotionState_s010e5630*)bodyA.m_motion;
-	hkCdBody_s010e5630 child(bodyA);
-	const hkMultiSphereShape_s010e5630* shape = (const hkMultiSphereShape_s010e5630*)bodyA.m_shape;
-	int numSpheres = shape->m_numSpheres;
-	int shapeType = ((int (__thiscall*)(void*))((*(void***)bodyB.m_shape)[2]))((void*)bodyB.m_shape);
-	for (int i = 0; i < numSpheres; ++i)
+	HK_TIMER_BEGIN("TtMultiSphere");
+	const hkMultiSphereShapeView* multiSphere = (const hkMultiSphereShapeView*)bodyA.m_shape;
+	hkMotionState motion;
+	motion = *bodyA.m_motion;
+	hkSphereShape sphere(0.0f);
+	hkCdBody_s010e0000 childBody;
+	childBody.m_parent = &bodyA;
+	childBody.m_motion = &motion;
+	const int typeB = bodyB.m_shape->getType();
+	for (int i = 0; i < multiSphere->m_numSpheres; ++i)
 	{
-		const hkVector4_s010e5630& offset = shape->m_spheres[i];
-		hkTransform_s010e5630 childTransform;
-		hkSphereTransform_s010e5630(childTransform, motion.m_transform, offset);
-		child.m_transform = &childTransform;
-		unsigned char slot = ((const unsigned char*)input)[400 + (unsigned int)shapeType];
-		void* dispatcher = (void*)input;
-		typedef void (__thiscall *DispatchFn)(void*, const hkCdBody_s010e5630*, const void*, const void*, const void*);
-		((DispatchFn)(*(void**)((char*)dispatcher + 0x994 + (unsigned int)slot * 0x14)))(dispatcher, &child, &bodyB,
-		                                                                                 input, collector);
+		hkVector4 offset;
+		migRotateSphereCentre(offset, motion.m_transform, multiSphere->m_spheres[i]);
+		setAdd_s010e5a00(motion.m_transform.m_trans, offset, bodyA.m_motion->m_transform.m_trans);
+		sphere.m_radius = multiSphere->m_spheres[i].w;
+		childBody.m_shape = &sphere;
+		childBody.m_shapeKey = i;
+		const int typeA = sphere.getType();
+		hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
+		uint8_t agentType = dispatcher->m_agent2Types[typeA][typeB];
+		dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(childBody, bodyB, input, collector);
+		if (collector.m_earlyOut)
+			break;
 	}
-	hkTimerEnd_s010e5630();
+	HK_TIMER_END();
 }
 
 #pragma warning(default:4234)

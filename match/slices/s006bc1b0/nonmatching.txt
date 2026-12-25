@@ -1,3 +1,2 @@
-006bc1b0  233  schedule: R49 (2026-11-17): vtable-call schedule and temp release placement differ (95 lines, 298 vs 279 bytes) | Earlier note: complete; /GS- EH frame + vtable call schedule differ (MakeIndexModifiable)
 006bcd70  249  complete; rbtree find + RecordInfo build; inlining/EH schedule differs
 006bcea0  404  complete; index compaction state machine; heavy scheduling/inlining differences

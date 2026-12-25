@@ -89,7 +89,7 @@ int ElementTypeFromRwFormat(int fmt);                                           
 int FormatSizeFromRwType(int type);                                             // @ 0x007294d0
 int ToD3DDeclType(int type);                                                    // @ 0x00729560
 int ToRwDecl(int semantic, int index);                                          // @ 0x007295f0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...);                           // @ 0x007296e0
+extern "C" void CopyStreamElements(struct VertexStream* dst, const struct DataAccessor* src, int rows) throw(...);                          // @ 0x007296e0
 extern "C" void CopyStreamElementsIndexed(struct VertexStream* dst, const struct DataAccessor* src, const struct DataAccessor* idx, int rows) throw(...); // @ 0x00729760
 double ComputeSplitCost(float* boxA, int nodePtr);                              // @ 0x007298b0
 void* LockVertexBufferData(struct VBi* vb, void* p2, void** p3);                // @ 0x00729b20
@@ -472,7 +472,7 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
     lock.mpBuffer = vb;
     return vb;
 }
-__forceinline void CopyElement(VertexStream* dst, const DataAccessor* src, int count) { CopyStreamElements((int*)dst, (int*)src, count); }
+__forceinline void CopyElement(VertexStream* dst, const DataAccessor* src, int count) { CopyStreamElements(dst, src, count); }
 __forceinline void CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count) { CopyStreamElementsIndexed(dst, src, idx, count); }
 IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
@@ -1218,28 +1218,19 @@ int ToRwDecl(int semantic, int index)
 }
 
 // @ 0x007296e0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...)
+extern "C" void CopyStreamElements(VertexStream* dst, const DataAccessor* src, int rows) throw(...)
 {
-    int srcBase = src[1];
-    int* d = (int*)dst[0];
-    unsigned dstStride = (unsigned)dst[1] & 0xfffffffc;
-    unsigned wordStride = *(unsigned short*)((char*)src + 10) >> 2;
-    unsigned count = *(unsigned short*)((char*)src + 8) >> 2;
-    int last = (int)wordStride;
-    if (rows > 0)
-        last = (int)(wordStride * 4);
-    for (; rows > 0; --rows) {
-        int* s = (int*)srcBase;
-        int* p = d;
-        if (count) {
-            for (unsigned i = 0; i < count; ++i)
-                p[i] = s[i];
-            last = (int)(size_t)(p + count);
-        }
-        srcBase += (int)(wordStride * 4);
-        d = (int*)((char*)d + dstStride);
+    unsigned* d = (unsigned*)dst->mpData;
+    const unsigned* s = (const unsigned*)src->mpData;
+    unsigned count = src->mFormat >> 2;
+    unsigned srcStride = src->mStride >> 2;
+    unsigned dstStride = dst->mStride >> 2;
+    for (int row = 0; row < rows; ++row) {
+        for (unsigned i = 0; i < count; ++i)
+            d[i] = s[i];
+        s += srcStride;
+        d += dstStride;
     }
-    return last;
 }
 
 // @ 0x00729760
@@ -1259,7 +1250,7 @@ extern "C" void CopyStreamElementsIndexed(VertexStream* dst, const DataAccessor*
             d += dstStride;
         }
     } else {
-        CopyStreamElements((int*)dst, (int*)src, rows);
+        CopyStreamElements(dst, src, rows);
     }
 }
 
@@ -1978,15 +1969,14 @@ void SP::cTriToRegionMap::AddRegion(int triBegin, int triEnd, int regionId)
     tmp.mBegin = triBegin;
     tmp.mEnd = triEnd;
     tmp.mRegionId = regionId;
-    if (pEnd < mRegions.mpCapacity) {
-        mRegions.mpEnd = pEnd + 1;
-        if (pEnd != 0) {
-            pEnd->mRegionId = regionId;
-            pEnd->mBegin = triBegin;
-            pEnd->mEnd = triEnd;
+    if (mRegions.mpEnd < mRegions.mpCapacity) {
+        cTriToRegionMapEntry* __restrict slot = mRegions.mpEnd;
+        mRegions.mpEnd = slot + 1;
+        if (slot) {
+            *slot = tmp;
         }
     } else {
-        ((TriRegionVec*)&mRegions)->insert(pEnd, tmp);
+        ((TriRegionVec*)&mRegions)->insert(mRegions.mpEnd, tmp);
     }
 }
 

@@ -3869,43 +3869,24 @@ void SP::cHavokLocomotiveCollisionListener::AddConfirmedContact(hkCollidableConf
     m_arr.expandOne() = pt;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00aefa40
 void SP::cHavokLocomotiveCollisionListener::RemoveContact(unsigned short* id)
 {
     --m_field04;
-    int n = m_field04;
-    m_field04 = (n < 0) ? 0 : n;
+    m_field04 = (m_field04 < 0) ? 0 : m_field04;
     if (!*(char*)m_owner)
         return;
-
-    int count = m_arr.m_size;
-    if (count <= 0)
-        return;
-    int i = 0;
-    SP::hkContactPointEvent* p = m_arr.m_data;
-    int sid = (int)*id;
-    for (;;) {
-        if (p->m_contactPointId == sid)
-            break;
-        i++;
-        p++;
-        if (i >= count)
+    const int n = m_arr.m_size;
+    for (int i = 0; i < n; i++) {
+        if (m_arr.m_data[i].m_contactPointId == *id) {
+            _ReadWriteBarrier();
+            --m_arr.m_size;
+            m_arr.m_data[i] = m_arr.m_data[m_arr.m_size];
             return;
+        }
     }
-    m_arr.m_size--;
-    int last = m_arr.m_size;
-    SP::hkContactPointEvent* data = m_arr.m_data;
-    SP::hkContactPointEvent* back = data + last;
-    SP::hkContactPointEvent* at = data + i;
-    at->m_contactPointId = back->m_contactPointId;
-    at->m_data[0] = back->m_data[0];
-    at->m_data[1] = back->m_data[1];
-    at->m_data[2] = back->m_data[2];
-    at->m_data[3] = back->m_data[3];
-    at->m_data[4] = back->m_data[4];
-    at->m_data[5] = back->m_data[5];
-    at->m_data[6] = back->m_data[6];
-    at->m_data[7] = back->m_data[7];
 }
 
 // @ 0x00aefae0

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0093be30  295  complete: MemoryStream::SetData; equiv PASS (5-param ABI restored, allocator vtable slot 2 / DefaultAllocator() call fixed); flags: /O2 /MD /Gy /TP

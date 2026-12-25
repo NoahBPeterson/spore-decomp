@@ -1063,49 +1063,42 @@ bool XmlReaderState_s0099_afe0::Fixup(IList_s0099_afe0* list)
   return true;
 }
 
+struct Pool_b110 : StackAlloc {
+  __forceinline void* Alloc(unsigned n) {
+    if ((int)(blkEnd - objBegin - n) < 0) {
+      if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n))
+        return 0;
+    }
+    char* mem = objBegin;
+    objBegin = mem + n;
+    objEnd = mem + n;
+    return mem;
+  }
+};
+struct Node_b110 : INode { Node_b110() { prev = 0; next = 0; } };
+struct List_b110 { INode anchor; List_b110() { anchor.prev = &anchor; anchor.next = &anchor; } };
+struct Ref_b110 { Node_b110 node; List_b110 children; SerItem base; SerItem value; PropInfo* prop; uint32_t* ids; uint32_t count;
+  Ref_b110() {}
+  void* operator new(unsigned, void* p) { return p; }
+};
 // @ 0x0099b110
 LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, PropInfo* prop, SerItem* value, int count)
 {
-  StackAlloc* pool = Pool();
-  LazyReference* obj;
-  do {
-    if ((int)(pool->blkEnd - pool->objBegin - 0x38) >= 0 ||
-        ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x38)) {
-      char* mem = pool->objBegin;
-      pool->objBegin = mem + 0x38;
-      pool->objEnd = mem + 0x38;
-      obj = (LazyReference*)mem;
-      if (obj) {
-        obj->node.prev = 0;
-        obj->node.next = 0;
-        obj->children.prev = &obj->children;
-        obj->children.next = &obj->children;
-        break;
-      }
-    }
-    obj = 0;
-  } while (0);
+  Pool_b110* pool = (Pool_b110*)Pool();
+  void* mem = pool->Alloc(0x38);
+  Ref_b110* obj = mem ? new (mem) Ref_b110 : 0;
   obj->base = *base;
   obj->prop = prop;
   obj->value = *value;
   obj->count = count;
-  if (count != 0) {
+  if ((unsigned)count > 0) {
     unsigned bytes = count * 4;
-    unsigned rounded = (bytes + 7) & ~7u;
-    if ((int)(pool->blkEnd - pool->objBegin - rounded) < 0) {
-      if (!((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(rounded)) {
-        obj->ids = 0;
-        return obj;
-      }
-    }
-    char* mem = pool->objBegin;
-    pool->objBegin = mem + rounded;
-    pool->objEnd = mem + rounded;
-    if (mem)
-      MemSetThunk(mem, 0, bytes);
-    obj->ids = (uint32_t*)mem;
+    char* m = (char*)pool->Alloc((bytes + 7) & ~7u);
+    if (m)
+      MemSetThunk(m, 0, bytes);
+    obj->ids = (uint32_t*)m;
   }
-  return obj;
+  return (LazyReference*)obj;
 }
 
 // @ 0x0099b1f0

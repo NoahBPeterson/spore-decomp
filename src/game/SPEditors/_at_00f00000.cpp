@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "fixed_hash_map.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include <new>
@@ -95,7 +96,7 @@ struct ScenarioCoordinatePair;
 void SetScenarioCoordinates(void *, ScenarioCoordinatePair const *);
 void ResetPanels();
 void DragPanels(void *);
-int NextValidCounter(void *, int *);
+void NextValidCounter(void *, int *);
 struct Rec_s00f07c90;
 struct Wnd_s00f07c90;
 Wnd_s00f07c90 * FindBestEntry(Rec_s00f07c90 *, int, void *, void *, void *);
@@ -1099,6 +1100,21 @@ void* __cdecl FUN_00f001b0(int a, void* b)
     return result;
 }
 
+struct Node_f002d0 {
+    uint32_t mFlags : 30;
+    uint32_t mbEnd  : 1;
+    uint32_t mbSkip : 1;
+    bool IsEnd() const { return mbEnd; }
+    bool IsSkip() const { return mbSkip; }
+    uint32_t mId;
+    uint8_t  mPad[0x230];
+};
+struct It_f002d0 {
+    Node_f002d0* mpNode;
+    It_f002d0(Node_f002d0* n) : mpNode(n) {}
+    It_f002d0& operator++() { do { if ((mpNode++)->IsEnd()) break; } while (mpNode->IsSkip()); return *this; }
+    bool operator!=(const It_f002d0& o) const { return o.mpNode != mpNode; }
+};
 // @ 0x00f002d0
 uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
 {
@@ -1106,19 +1122,21 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
     uint32_t* r = (uint32_t*)FUN_00ff3f00(mgr);
     if (r == p)
         return p;
-    char* base = *(char**)(mgr + 0x10);
     bool b = false;
     uint32_t* first = 0;
-    uint32_t* e;
+    Node_f002d0* n;
+    char* base = *(char**)(mgr + 0x10);
     if (*(uint32_t*)(base + 0x2c24) < 0x3fffffff)
-        e = (uint32_t*)(*(uint32_t*)(base + 0x2c24) * 0x238 + *(int*)(base + 0x2c10));
+        n = (Node_f002d0*)(*(char**)(base + 0x2c10)) + *(uint32_t*)(base + 0x2c24);
     else
-        e = *(uint32_t**)(base + 0x2c14);
-    uint32_t* end = *(uint32_t**)(base + 0x2c14);
-    if (end != e) {
+        n = *(Node_f002d0**)(base + 0x2c14);
+    It_f002d0 e(n);
+    It_f002d0 end(*(Node_f002d0**)(base + 0x2c14));
+    if (e != end) {
+        uint32_t id = *p;
         do {
-            uint32_t* q = e + 1;
-            if (e[1] == *p) {
+            if (e.mpNode->mId == id) {
+                uint32_t* q = &e.mpNode->mId;
                 if (q == p) {
                     b = true;
                 } else {
@@ -1128,14 +1146,8 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
                         first = q;
                 }
             }
-            uint32_t v;
-            do {
-                v = *e;
-                e += 0x8e;
-                if ((v >> 0x1e) & 1)
-                    break;
-            } while ((int)*e < 0);
-        } while (end != e);
+            ++e;
+        } while (e != end);
         if (first != 0)
             return first;
     }
@@ -4242,7 +4254,7 @@ bool IsCounterValid(RecDB_s00f07c90* a, int counter)
 }
 
 // @ 0x00f08550
-bool SameDayEntries_s00f07c90(RecDB_s00f07c90* a, int j, int i)
+bool SameDayEntries(RecDB_s00f07c90* a, int j, int i)
 {
     for (int n = 0; n < 5; ++n) {
         if (!Days_s00f07c90(a)[j].m_alternates[n].sub.Same(&Days_s00f07c90(a)[i].m_alternates[n].sub))
@@ -4252,20 +4264,19 @@ bool SameDayEntries_s00f07c90(RecDB_s00f07c90* a, int j, int i)
 }
 
 // @ 0x00f085b0
-int AdvanceCounter_s00f07c90(RecDB_s00f07c90* a, int* counter)
+void AdvanceCounter(RecDB_s00f07c90* a, int* counter)
 {
-    int c = *counter;
-    int dayNo = c / 1000;
-    if (dayNo - 1 == (int)((a->daysEnd - a->days) / 0x4e0) - 1) {
+    const int dayNumber = *counter / 1000;
+    if (dayNumber - 1 == Days_s00f07c90(a).size() - 1) {
         *counter = -1;
-        return dayNo - 1;
+    } else {
+        const int day = dayNumber - 1;
+        if (SameDayEntries(a, day, day + 1)) {
+            *counter += 1000;
+        } else {
+            *counter = (*counter + 1000) & 0xfffffff0;
+        }
     }
-    if (SameDayEntries_s00f07c90(a, dayNo - 1, dayNo)) {
-        *counter = c + 1000;
-        return 1;
-    }
-    *counter = (c + 1000) & 0xfffffff0;
-    return 0;
 }
 
 // @ 0x00f08680
@@ -4275,37 +4286,27 @@ void CoerceCounter(RecDB_s00f07c90* a, int* counter)
         return;
     int maxDay = *(int*)(reinterpret_cast<Global7aa4_s00f07c90*&>(gpGlobalUI)->day78 + 0xb8);
     while (*counter != -1 && *counter / 1000 - 1 < maxDay) {
-        AdvanceCounter_s00f07c90(a, counter);
+        AdvanceCounter(a, counter);
     }
 }
 
 // @ 0x00f086d0
-int NextValidCounter(void* a, int* counter)
+void NextValidCounter(void* a, int* counter)
 {
     CoerceCounter((RecDB_s00f07c90*)a, counter);
-    int res = 0;
     UpdateScenarioState(a, counter);
-    if (*counter != -1) {
-        while (!IsCounterValid((RecDB_s00f07c90*)a, *counter)) {
-            if (*counter == 0) {
-                *counter = 1000;
-                res = 0;
-            } else {
-                int v = *counter + 1;
-                *counter = v;
-                while (v % 1000 > 4) {
-                    res = AdvanceCounter_s00f07c90((RecDB_s00f07c90*)a, counter);
-                    if (*counter == -1)
-                        return res;
-                    v = *counter;
-                    res = v / 1000;
-                }
+    while (*counter != -1 && !IsCounterValid((RecDB_s00f07c90*)a, *counter)) {
+        if (*counter == 0) {
+            *counter = 1000;
+        } else {
+            ++*counter;
+            while (*counter % 1000 >= 5) {
+                AdvanceCounter((RecDB_s00f07c90*)a, counter);
+                if (*counter == -1)
+                    return;
             }
-            if (*counter == -1)
-                return res;
         }
     }
-    return res;
 }
 
 // @ 0x00f08750
@@ -9461,55 +9462,71 @@ uint32_t* cTree::MapEntry(const uint32_t* pKey)
     return &it.mpNode->mValue;
 }
 
+namespace SpaceUI {
+struct TimerOwner { uint8_t mPad04[0x38 - 4]; TimerOwner(); virtual void v00(); };          // 0x00af14b0
+struct WinProc { WinProc() {} virtual void v00(); };
+struct MessageListener { MessageListener() {} virtual void v00(); };
+struct CountedBase { CountedBase() : mRefCount(0) {} virtual void v00(); int mRefCount; };
+struct GonzagoTimer { uint8_t mPad[0x20]; GonzagoTimer(); };                                // 0x00b63890
+struct CreatureTimerBar { uint8_t mPad[0x78]; CreatureTimerBar(); };                        // 0x00d2ba60
+template <class T> struct RefPointer { T* mpObject; RefPointer() : mpObject(0) {} };
+struct TreeNode { TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; };
+struct Tree {
+    int mCompare;
+    TreeNode mAnchor;
+    unsigned int mnSize;
+    Tree() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct cSPUISpace : TimerOwner, WinProc, MessageListener, CountedBase {
+    void* m48;
+    void* m4c;
+    void* m50;
+    void* m54;
+    bool m58;
+    bool m59;
+    RefPointer<void> mGlobalUI;
+    RefPointer<void> mPosse;
+    RefPointer<void> mRainbow;
+    RefPointer<void> mProgressBar;
+    uint8_t m6c[4];
+    GonzagoTimer mTimer70;
+    GonzagoTimer mTimer90;
+    CreatureTimerBar mTimerBar;
+    RefPointer<void> m128;
+    RefPointer<void> mRewardUI;
+    float m130;
+    float m134;
+    float m138;
+    bool m13c;
+    RefPointer<void> mEffect140;
+    RefPointer<void> mEffect144;
+    RefPointer<void> mCard;
+    FixedHash::FixedHashMap<16, 12> mTable;                                                                            // 0x00d2d5c0
+    void* m2dc;
+    void* mMinimap;
+    float mTimer;
+    bool mFlag2e8;
+    Tree mTree;
+    cSPUISpace();
+    virtual void v00();
+};
+
 // @ 0x00f0fef0
 cSPUISpace::cSPUISpace()
+    : m48(0), m4c(0), m50(0), m54(0), m58(true), m59(true),
+      m130(0.0f), m134(0.0f), m138(0.0f), m13c(true),
+      m2dc(0), mMinimap(0), mTimer(0.0f), mFlag2e8(false)
 {
-    mTimerOwner.Ctor();
-    *(void* volatile*)&mAgg.mVtbl        = &g_vtbl_PA_Agg;
-    *(void* volatile*)&mListener.mVtbl   = &g_vtbl_cListenerBase;
-    *(void* volatile*)&mSummarizer.mVtbl = &g_vtbl_cContentValidationSummarizer;
-    int zero = 0;
-    *(int volatile*)&m44 = zero;
-    *(void* volatile*)&mTimerOwner.mVtbl = &g_vtbl_cSPUISpace;
-    *(void* volatile*)&mAgg.mVtbl        = &g_vtbl_cSPUISpace38;
-    *(void* volatile*)&mListener.mVtbl   = &g_vtbl_cSPUISpace3c;
-    *(void* volatile*)&mSummarizer.mVtbl = &g_vtbl_cSPUISpace40;
-    m48 = (void*)zero;
-    m4c = (void*)zero;
-    m50 = (void*)zero;
-    m54 = (void*)zero;
-    m58 = 1;
-    m59 = 1;
-    mGlobalUI = (GlobalUI*)zero;
-    mPosse = (void*)zero;
-    mRainbow = (void*)zero;
-    mProgressBar = (void*)zero;
-    mTimer70.Ctor();
-    mTimer90.Ctor();
-    mTimerBar.Ctor();
-    m128 = (void*)zero;
-    mRewardUI = (void*)zero;
-    m130 = 0.0f;
-    m134 = 0.0f;
-    m138 = 0.0f;
-    m13c = 1;
-    mEffect140 = (void*)zero;
-    mEffect144 = (void*)zero;
-    uint8_t GetRehashRequired = 0;
-    mTable.Ctor(&GetRehashRequired, &GetRehashRequired);
-    m2dc = (void*)zero;
-    mMinimap = (cSPUIMinimapWin*)zero;
-    mFlag2e8 = 0;
-    mTimer = 0.0f;
-    mTree.mRight  = (void*)zero;
-    mTree.mParent = (void*)zero;
-    *(uint32_t*)&mTree.mColor = 0;
-    mTree.mRight  = &mTree.mLeft;
-    mTree.mLeft   = &mTree.mLeft;
-    mTree.mParent = (void*)zero;
-    mTree.mColor  = 0;
-    mTree.mSize   = 0;
 }
+}  // namespace SpaceUI
 
 #undef P16
 #undef P8
@@ -9712,7 +9729,7 @@ __forceinline void InsertDestroyMoved_s00f0ac40(InsertRec_s00f0ac40* a, InsertRe
 __forceinline void FUN_00f07fd0_s00f09d70(void* a, void* b, char c) { SetPercentage(static_cast<Wnd_s00f07c90*>(a), reinterpret_cast<unsigned>(b), c); }
 __forceinline float FUN_00f08350_s00f09d70(void* a, void* b) { return ScoreFacing_s00f07c90(static_cast<Wnd_s00f07c90*>(a), static_cast<Wnd_s00f07c90*>(b)); }
 __forceinline int FUN_00f084b0(int a, int b) { return IsCounterValid(reinterpret_cast<RecDB_s00f07c90*>(a), b); }
-__forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter_s00f07c90(static_cast<RecDB_s00f07c90*>(a), counter); }
+__forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter(static_cast<RecDB_s00f07c90*>(a), counter); }
 __forceinline void C_00f09090_s00f09580::FUN_00f09090(unsigned int a, unsigned int n) { reinterpret_cast<HashTable*>(this)->clearBuckets(reinterpret_cast<IWin_s00f08c20**>(a), n); }
 __forceinline InsertRet_s00f08c20 StyleHashTbl_s00f08c20::insert(const void* value, uint_s00f08c20 unused) { return reinterpret_cast<HashTable*>(this)->insert(value, unused); }
 __forceinline void InsertFill_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, const InsertRec_s00f0ac40* v) { CopyTaskRange(reinterpret_cast<char*>(a), reinterpret_cast<char*>(b), reinterpret_cast<char*>(const_cast<InsertRec_s00f0ac40*>(v))); }
