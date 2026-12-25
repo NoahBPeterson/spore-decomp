@@ -736,7 +736,7 @@ uint32_t* LowerBound32_s00d0_1ab0(int* first, int* last, const uint32_t& value, 
 extern "C" void _ReadWriteBarrier(void);
 
 // s00d03860
-inline void* operator new(unsigned, void* p) { return p; }
+#include <new>
 __forceinline int ForwardCopyTree_00d01a40(void* to, const void* from) { ((T_00d01a40*)to)->T_00d01a40::T_00d01a40(*(const T_00d01a40*)from); return (int)to; }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
 struct IStreamHolder_s00d0_3a40 {
@@ -1173,7 +1173,7 @@ struct cRelationshipManager_s00d0_3860 {
     void FUN_00d04080(SP::tRelEntry*);                                 // 0x00d04080
     void FUN_00d04210();                                               // 0x00d04210
     void FUN_00d04290(uint32_t);                                       // 0x00d04290
-    void CalculateRelationshipCityProximity(uint32_t, uint32_t);       // 0x00d04320
+    float CalculateRelationshipCityProximity(cEmpire_s00d0_07f0*, cEmpire_s00d0_07f0*);   // 0x00d04320
 };
 }  // namespace SP
 
@@ -2361,11 +2361,124 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
     (void)a1;
 }
 
+#include "SP/GameDataListOf.h"
+struct IObj; void __fastcall GetContinent(IObj* city, void* unused);                                // 0x00bd8210, returns the continent
+struct CivVec; struct CivView { CivVec* FUN_00bef6c0(); };                                         // 0x00bef6c0
+class cCity_s00bd_9bf0 { public: void* GetCivilization(); };                                       // 0x00bd9bf0
+extern "C" void FUN_00acdff0();                                                                    // 0x00acdff0
+extern "C" void FUN_00ae5ea0();                                                                    // 0x00ae5ea0
+struct VObj; extern "C" bool FUN_00b1e500(VObj*, int);                                             // 0x00b1e500
+namespace SP { class cCity; class cCommodityNode; }
+struct ProximityPlace_00d04320 { virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual const rw::math::fpu::Vector3Template<float, 0>& GetPosition() = 0; };   // +0x2c
+struct ProximityNoun_00d04320 {                 // a city, a spice node or a civilization
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0;
+    virtual int GetPoliticalID() = 0;           // +0x4c
+    char mData04[0x34 - 4];
+    ProximityPlace_00d04320* Place() { return (ProximityPlace_00d04320*)((char*)this + 0x34); }
+    int Continent() { return ((int (__thiscall*)(ProximityNoun_00d04320*))&GetContinent)(this); }
+};
+struct ProximityNouns_00d04320 {                // a vector of them
+    ProximityNoun_00d04320** mpBegin;
+    ProximityNoun_00d04320** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+};
+typedef void (*ProximityFn_00d04320)();
+struct ProximityList_00d04320 { bool mbDirty; ProximityNouns_00d04320 mNouns; };
+extern "C" void* __fastcall FUN_00b21340(void* manager, int, void* create, void* clear, void* filter, void* match, uint32_t type);   // 0x00b21340
+typedef ProximityList_00d04320* (__thiscall *ProximityListOf_00d04320)(void* manager, ProximityFn_00d04320 create, ProximityFn_00d04320 clear, ProximityFn_00d04320 filter, ProximityFn_00d04320 match, uint32_t type);
+#define GetGameDataVector_00d04320 ((ProximityListOf_00d04320)&FUN_00b21340)
+namespace SP { class cPlanetModel_s00b8_7dc0 { public: unsigned int GetCellValue(const rw::math::fpu::Vector3Template<float, 0>* direction); }; }   // 0x00b88590
+template <class T> static __forceinline const T& MinRef_00d04320(const T& a, const T& b) { return b < a ? b : a; }
+
 // @ 0x00d04320
-void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(uint32_t a1, uint32_t a2)
+// How much the cities `other` owns near those of `civilization` count against it: more for each city and each spice node
+// that shares a continent with one of them.
+float SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(cEmpire_s00d0_07f0* civilization, cEmpire_s00d0_07f0* other)
 {
-    (void)a1;
-    (void)a2;
+    if (!civilization->mFlag8a && !other->mFlag8a) {
+    SP::cGameNounManager* manager = SP::NounManager();
+    const ProximityNouns_00d04320& cities = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Create,
+        (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Clear, FUN_00acdff0, (ProximityFn_00d04320)FUN_00b1e500, 0x18c43e8)->mNouns;
+    const int count = cities.size();
+    if (count != 0) {
+        ((CivView*)civilization)->FUN_00bef6c0();
+        int near = 0;
+        int total = 0;
+        int overseas = 0;
+        int ownSpice = 0;
+        int spice = 0;
+        for (int i = 0; i < count; ++i) {
+            ProximityNoun_00d04320* const city = cities.mpBegin[i];
+            const int continent = city->Continent();
+            if (city->GetPoliticalID() == ((ProximityNoun_00d04320*)civilization)->GetPoliticalID()) {
+                for (int j = 0; j < count; ++j) {
+                    ProximityNoun_00d04320* const rival = cities.mpBegin[j];
+                    if (rival->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID()) {
+                        if (rival->Continent() == continent)
+                            ++near;
+                        ++total;
+                    }
+                    if (((cEmpire_s00d0_07f0*)((cCity_s00bd_9bf0*)rival)->GetCivilization())->mFlag8a && rival->Continent() == continent)
+                        ++overseas;
+                }
+                manager = SP::NounManager();
+                const ProximityNouns_00d04320& nodes = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Create,
+                    (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Clear, FUN_00ae5ea0, (ProximityFn_00d04320)FUN_00b1e500, 0x403df5c)->mNouns;
+                for (ProximityNoun_00d04320 **it = nodes.mpBegin, **end = nodes.mpEnd; it != end; ++it) {
+                    ProximityNoun_00d04320* const node = *it;
+                    const int there = ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue(&node->Place()->GetPosition());
+                    if (there == city->Continent()) {
+                        if (node->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID())
+                            ++ownSpice;
+                        ++spice;
+                    }
+                }
+            }
+        }
+        if (total > 0) {
+            if (other->GetIndex() > 1 || near > 1) {
+                float result = 0.0f;
+                if (near > 0)
+                    result = -0.5f;
+                const int half = (total + 1) / 2;
+                const int most = 3;
+                result -= (float)(MinRef_00d04320(most, half) * near / total);
+                if (ownSpice > 1) {
+                    if (ownSpice > spice / 2)
+                        result -= 1.0f;
+                    else
+                        result -= 0.5f;
+                }
+                if (result < 0.0f && overseas == 0)
+                    result -= 1.0f;
+                switch (((::cCivilization*)civilization)->FUN_00bf0f40()) {
+                case 0:
+                    result *= 1.0f;
+                    break;
+                case 2:
+                    result *= 0.7f;
+                    break;
+                case 1:
+                    result *= 0.5f;
+                    break;
+                }
+                if (other->mFlag89) {
+                    switch (NounManager_s00d0_07f0()->GetCurrentTerrainSphere()->GetType()) {
+                    case 2:
+                        result *= 1.33f;
+                        break;
+                    case 0:
+                        result *= 0.66f;
+                        break;
+                    }
+                }
+                return result;
+            }
+        }
+    }
+    return 0.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00d04670

@@ -14,3 +14,4 @@
 00d05240  0  other: moved from match/slices/s00d04750/s00d04750.cpp
 00d01110  0  other: restored from match/slices/s00d00ee0/s00d00ee0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d053e0 271 manager reset (map/vector/bit-vector clears, global class-tree reset); inlined resets and pointer arithmetic differ (equiv PASS, 100% coverage); flags: /O2 /MD /Gy /TP /arch:SSE
+00d04320 135 regalloc: c2force-equivalent (two register directives), 834 of 834 bytes. Left: retail keeps the city in edi and the node's continent in ebp.
