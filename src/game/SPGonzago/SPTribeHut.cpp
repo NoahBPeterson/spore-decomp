@@ -36,6 +36,7 @@ using rw::math::vpu::Vector3;
 #include "EA/IO/StreamAdapter.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Messaging/MessageBasicRC.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -628,7 +629,6 @@ extern "C" SP::cGameData* FUN_00ac80d0_00ac80d0(SP::cGameData* object, int class
 namespace SP { void* GetActivePlanet(); }                                // 0x01021260
 namespace EA { namespace COM { class IRefCount; } }
 namespace SP {
-template <int N> class MessageBasicRC_s0057_2580 { public: void SetIRefCount(int index, EA::COM::IRefCount* object); };   // 0x005726e0
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
                                                                  const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
 }
@@ -653,7 +653,7 @@ struct TribeMessage : MessageData, MessageBase {   // SP::MessageBasicRC<5>; the
     virtual void v0();
     void SetObject(int index, void* object)
     {
-        ((SP::MessageBasicRC_s0057_2580<5>*)(MessageBase*)this)->SetIRefCount(index, (EA::COM::IRefCount*)object);
+        ((SP::MessageBasicRC<5>*)(MessageBase*)this)->SetIRefCount(index, (EA::COM::IRefCount*)object);
     }
 };
 struct XformMsg {                      // an effect transform (EA::Swarm::cTransform) with its out-of-line constructor
