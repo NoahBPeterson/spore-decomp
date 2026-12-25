@@ -1969,9 +1969,6 @@ virtual void vac();
     cLocaleSeparators* mpLocaleSeparators;           // +0x18cc
 
     void ShowFishingString(float amount, const cSPVector3* pos);            // 0xc947d0
-    void DoShowFishingString(uint32_t effectID, const wchar_t* format,
-                             wchar_t sign, wchar_t thousandSep,
-                             float amount, const cSPVector3* pos);
     void SquirtFishingSplash(float radius);                              // 0xc94b50
     void ResetToolLayout();                                              // 0xc951d0
     void AddPanicBubble(const cSPVector3& pos, float amount, int empireID); // 0xc95540
@@ -2019,7 +2016,7 @@ namespace SP {
 struct cEffect_s00c9_47d0 {
 virtual void v00();
 virtual void v04();
-virtual void v08();
+virtual void v08(int hard);                                 // +0x08, starts the effect
 virtual void v0c();
 virtual void v10();
 virtual void v14();
@@ -2056,7 +2053,7 @@ struct cXformMsg {                 // 0x38
 void __cdecl cXformMsg_ctor(cXformMsg* self);                                // 0x434040
 namespace EA {
 namespace Locale {
-void __cdecl SetNumberString(int value, int high, wchar_t* out, int size);   // 0x881ae0
+int __cdecl SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity);   // 0x881ae0
 }
 }
 int __cdecl WStr_Format(wchar_t* out, const wchar_t* format, ...);           // 0x41e050
@@ -2066,49 +2063,6 @@ int** __cdecl FindToolSlot(int** first, int** last, int** blockptr);   // 0xc936
 void __cdecl InsertFillChatAreas(cTribeChatArea_s00c9_47d0* end, unsigned n, const cTribeChatArea_s00c9_47d0& v);      // 0xc93e60
 extern "C" cTribeChatArea_s00c9_47d0* __cdecl copy_Rec20(const cTribeChatArea_s00c9_47d0* first, const cTribeChatArea_s00c9_47d0* last,
                                    cTribeChatArea_s00c9_47d0* dest);                    // 0x951bf0
-void __thiscall cTribe_s00c9_47d0::DoShowFishingString(uint32_t effectID, const wchar_t* format,
-                                            wchar_t sign, wchar_t thousandSep,
-                                            float amount, const cSPVector3* pos)
-{
-    void* pEffect = 0;
-    if (!((SP::cEffectsManager*)SP::EffectsManager())->CreateEffect(effectID, 0, &pEffect))
-        return;
-
-    cXformMsg msg;
-    cXformMsg_ctor(&msg);
-    msg.SetTranslation(*pos);
-    ((SP::cEffect_s00c9_47d0*)pEffect)->SendMessage(&msg);
-
-    cCheatObject2* pCheat = (cCheatObject2*)operator_new(sizeof(cCheatObject2), "Simulator", 0, 0, 0, 0);
-    if (pCheat) {
-        new (pCheat) cCheatObject2();
-        pCheat->AddRef();
-    }
-
-    const float magnitude = AbsFloat(amount);
-    int value = (int)magnitude;
-    if (magnitude < (float)value)
-        --value;
-
-    wchar_t text[0x40];
-    EA::Locale::SetNumberString(value, value >> 31, text, 0x40);
-
-    cLocaleSeparators* pSeparators = mpLocaleSeparators;
-    if (pSeparators && pSeparators->mThousandSep != 0 && pSeparators->mDecimalSep != 0)
-        WStr_Format(pCheat->mText, format, thousandSep, sign, text);
-    else if (pSeparators && pSeparators->mThousandSep != 0)
-        WStr_Format(pCheat->mText, format, 0x268e, sign, text);
-    else
-        WStr_Format(pCheat->mText, format, 0x268d, sign, text);
-
-    ((SP::cEffect_s00c9_47d0*)pEffect)->SetText(8, pCheat);
-    ((SP::cEffect_s00c9_47d0*)pEffect)->v08();
-
-    if (pCheat)
-        pCheat->Release();
-    if (pEffect)
-        ((SP::cEffect_s00c9_47d0*)pEffect)->v04();
-}
 namespace SP {
 namespace {
 struct ComparePositions {
@@ -7462,16 +7416,90 @@ void cSpatialView::GetDebugToolTip(cString* out)
   text.dtor();
 }
 
+struct FoodText : IRefCounted {                                                // cCheatObject2, a reference counted string
+    virtual void v08();                              // +0x08
+    uint32_t mRefs[2];                               // +0x04
+    eastl::string16 mText;                           // +0x0c
+    FoodText();                                      // 0x0057a6d0
+};
+inline bool IsMeatEater(const cLocaleSeparators* pSpecies)
+{
+    if (!pSpecies)
+        return false;
+    return pSpecies->mThousandSep > 0;
+}
+inline bool IsPlantEater(const cLocaleSeparators* pSpecies)
+{
+    if (!pSpecies)
+        return false;
+    return pSpecies->mDecimalSep > 0;
+}
+struct FoodTextRef {                                                           // AutoRefCount<FoodText>
+    FoodText* mpObject;
+    FoodTextRef(FoodText* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~FoodTextRef() { if (mpObject) mpObject->Release(); }
+};
+struct FoodEffectRef {                                                         // AutoRefCount<cIVisualEffect>
+    SP::cEffect_s00c9_47d0* mpObject;
+    FoodEffectRef() : mpObject(0) {}
+    ~FoodEffectRef() { if (mpObject) mpObject->v04(); }
+    void** AsPPVoidParam()
+    {
+        if (mpObject) {
+            SP::cEffect_s00c9_47d0* const pOld = mpObject;
+            mpObject = 0;
+            pOld->v04();
+        }
+        return (void**)&mpObject;
+    }
+};
+struct XformMsg { char mData[0x38]; XformMsg(); };                              // 0x00434040, SPUISpace.cpp
+struct FoodMove : XformMsg {
+    void SetPosition(const cSPVector3& position)
+    {
+        cXformMsg& msg = *(cXformMsg*)this;
+        msg.mTranslation = position;
+        msg.mFlags |= 4;
+        ++msg.mVersion;
+    }
+};
+inline void NumberText(int value, wchar_t* pText)
+{
+    EA::Locale::SetNumberString((__int64)value, pText, 0x40);
+    pText[0x3f] = 0;
+}
+__forceinline void ShowFoodText(cTribe_s00c9_47d0* pTribe, FoodEffectRef& effect, uint32_t effectID, const wchar_t* format, wchar_t sign,
+                                float amount, const cSPVector3* pos)
+{
+    if (SP::EffectsManager()->CreateEffect(effectID, 0, effect.AsPPVoidParam())) {
+        FoodMove move;
+        move.SetPosition(*pos);
+        effect.mpObject->SendMessage(&move);
+        FoodTextRef text(new ("Simulator", 0, 0, 0, 0) FoodText);
+        wchar_t number[0x40];
+        NumberText(SseFloorToInt(fabsf(amount)), number);
+        if (IsMeatEater(pTribe->mpLocaleSeparators) && IsPlantEater(pTribe->mpLocaleSeparators))
+            text.mpObject->mText.sprintf(format, 0x268f, sign, number);
+        else if (IsMeatEater(pTribe->mpLocaleSeparators))
+            text.mpObject->mText.sprintf(format, 0x268e, sign, number);
+        else
+            text.mpObject->mText.sprintf(format, 0x268d, sign, number);
+        effect.mpObject->SetText(8, text.mpObject);
+        effect.mpObject->v08(0);
+    }
+}
+
 // @ 0x00c947d0
 void __thiscall cTribe_s00c9_47d0::ShowFishingString(float amount, const cSPVector3* pos)
 {
     if (!mSpatial.IsVisible())
         return;
 
+    FoodEffectRef effect;
     if (amount > 0.0f)
-        DoShowFishingString(0xdbf1ae1f, L"%lc%lc%s", L'+', 0x268f, amount, pos);
+        ShowFoodText(this, effect, 0xdbf1ae1f, L"%lc%lc%s", L'+', amount, pos);
     else
-        DoShowFishingString(0xd2bf5747, L"%lc%lc%ls", L'-', 0x268f, amount, pos);
+        ShowFoodText(this, effect, 0xd2bf5747, L"%lc%lc%ls", L'-', amount, pos);
 }
 
 // @ 0x00c94b50
