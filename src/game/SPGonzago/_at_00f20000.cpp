@@ -1549,7 +1549,7 @@ PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 default
 }
 
 // @ 0x00f20c60
-void* __cdecl FUN_00f20c60(void* out, int* self, int key)
+__declspec(noinline) void* __cdecl FUN_00f20c60(void* out, int* self, int key)
 {
     call_f20be0(out, (V24*)self, key, 0, 0, 0);
     return out;
@@ -2095,41 +2095,41 @@ unsigned int FUN_00f21a90(int* param_1)
     return FUN_00ac8fa0((int*)param_1[6], (int)uVar4, (int)uVar3);
 }
 
+struct PropListObj { virtual int AddRef(); virtual int Release(); };
+struct PropListRef {                // an AutoRefCount to a property list
+    PropListObj* p;
+    PropListRef() : p(0) {}
+    ~PropListRef() { if (p) p->Release(); }
+    __forceinline PropListRef* AsOut() { if (p) { PropListObj* const old = p; p = 0; old->Release(); } return this; }
+};
+struct PropManager { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual bool GetPropertyList(uint instance, uint group, PropListRef* out); };   // +0x2c
+struct ItemKey { uint mInstance, mType, mGroup; ItemKey() : mInstance(0), mType(0), mGroup(0) {} };
+struct ItemKeyBits { uint m[3]; };
+typedef ItemKey* (__cdecl* KeyOrDefault)(ItemKeyBits* out, PropListObj* list, uint id, ItemKey fallback);   // 0x00f20be0
+typedef ItemKey* (__cdecl* KeyProperty)(ItemKeyBits* out, PropListObj* list, uint id);                      // 0x00f20c60
 // @ 0x00f21bb0
 unsigned int* FUN_00f21bb0(unsigned int param_1, unsigned int* param_2)
 {
-    void* local = 0;
-    void* piVar2 = SP::PropertyManager();
-    char cVar1 = ((char(__thiscall*)(void*, float, float, void**))VFN(piVar2, 0x2c))
-                     (piVar2, *(float*)param_2, *(float*)(param_2 + 2), (void**)&local);
-    if (cVar1 == 0)
-    {
-        param_2[0] = 0;
-        param_2[1] = 0;
-        param_2[2] = 0;
-        return param_2;
+    ItemKey key;
+    PropListRef list;
+    ItemKeyBits found;
+    ItemKeyBits other;
+    if (!((PropManager*)SP::PropertyManager())->GetPropertyList(param_2[0], param_2[2], list.AsOut())) {
+        *(ItemKey*)param_1 = key;
+        return (unsigned int*)param_1;
     }
-    unsigned int iVar3 = FUN_00ac8fa0b((unsigned int)local, g_016c83b8);
-    unsigned int ebp = 0;
-    void* pv = 0;
-    if (iVar3 == 8)
-    {
-        unsigned char tmp[0x30];
-        call_f20be0(tmp, (V24*)local, g_016c83d4, 0, 0, 0);
+    switch (FUN_00ac8fa0((int*)list.p, (int)g_016c83b8, 0)) {
+    case 8:
+        ((KeyOrDefault)&FUN_00f20be0)(&found, list.p, g_016c83d4, ItemKey());
+        key = (const ItemKey&)found;
+        break;
+    case 0xb:
+        key = *((KeyProperty)&FUN_00f20c60)(&other, list.p, DAT_016c83d0);
+        break;
     }
-    else if (iVar3 == 0xb)
-    {
-        unsigned char au[16];
-        unsigned int* puVar4 = (unsigned int*)FUN_00f20c60(au, (int*)local, DAT_016c83d0);
-        ebp = puVar4[0];
-        pv = (void*)puVar4[2];
-    }
-    param_2[0] = ebp;
-    param_2[1] = 0xb1b104u;
-    param_2[2] = (unsigned int)pv;
-    if (local != 0)
-        ((void(__thiscall*)(void*))VFN(local, 4))(local);
-    return param_2;
+    key.mType = 0xb1b104;
+    *(ItemKey*)param_1 = key;
+    return (unsigned int*)param_1;
 }
 
 // @ 0x00f21d30

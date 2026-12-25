@@ -145,3 +145,4 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ??0BigObj_s2c470@@QAE@XZ  00f2d260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20de0@@YA?AUMarkerPoint_00f20de0@@PAUMarkerCtx@@@Z  00f20de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  _FUN_00f238e0  00f238e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f21bb0@@YAPAIIPAI@Z  00f21bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
