@@ -5,3 +5,4 @@
 016a1f9c g_fxA
 016a1fa4 g_lastDirX
 016a1fa8 g_lastDirY
+01575128 Simulator::cSPMissionBiosphere_sAttributes

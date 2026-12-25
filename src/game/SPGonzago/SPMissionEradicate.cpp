@@ -19,6 +19,15 @@ extern "C" char g_146e228[];   // 0x0146e228
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPUIEventLog.h"
+#include "EA/Variant.h"
+#include "SP/cCombatant.h"
+#include "SP/cSPCreatureBase.h"
+#include "eastl/vector.h"
+#include "EA/AutoRefCount.h"
+namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
+namespace eastl { struct sp_vector_allocator; }
+int __cdecl GetUniverseContext();  // 0x01021080
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -34,10 +43,44 @@ struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void f(unsigned int);  // 0x00d01790
 };
 namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
     void GetText(MissionWideString*, int);  // 0x00c487d0
 };
+namespace s00c47e20 {  // SPGonzago/SPMission.cpp
+struct cPlanet;
+struct tGenerationPreferences;
+struct cSPMission { cPlanet* PickPlanet(tGenerationPreferences* prefs); };  // 0x00c47e20
+}
+struct cStarRecordVector_s00ae_6970 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ae6970
+};
+struct cCreatureBase_s00c0_3180 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetEmpireID();  // 0x00c03180
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct MC_s00bb_9b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* f_00bb9b80();  // 0x00bb9b80
+};
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+struct cSPMissionFlight101 {  // defined in SPGonzago/SPMissionFlight101.cpp
+    void ValidateHerds();  // 0x00c55ca0
+};
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 { void DoInsertValue(T* pos, const T& value); };  // 0x004b5ad0
+} }
+extern wchar_t gEmptyString16[];  // 0x01667bac
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -123,9 +166,7 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall FUN_00b3d3e0a(int a);                     // SP::EventLog (1-arg, stdcall)
 typedef unsigned int u32;
-extern "C" void* __stdcall FUN_00b3d3e0_s00c4_dbf0(int a, int b);              // SP::EventLog (2-arg, stdcall)
 namespace SP {
 class ThisStubs
 {
@@ -149,8 +190,6 @@ class ThisStubs
     void  SetText(void* a);              // 0x0057cb60 eastl wstring operator=
     void  vt14c(int a);                  // mission list register
     void  vt150(int a);                  // mission list register
-    void  RemoveEvent();                 // 0x00dd6d10 cSPUIEventLog::RemoveEvent
-    bool  RegisterCallback();            // 0x00dd6b20 cSPUIEventLog::RegisterCallback
     void  MoveNestInit(void* a, void* b);  // 0x00c4db90
     void  PostInit();                    // 0x00c4a0c0
 };
@@ -158,8 +197,6 @@ class ThisStubs
 // ---- items of slice s00c4dbf0 end
 
 // ---- items of slice s00c4ef00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmpty16;                  // 0x01667bac
-extern "C" wchar_t g_1667bae;                 // 0x01667bae
 extern float gNegOne;                                   // 0x013eb1bc (-1.0f)
 typedef unsigned int  uint;
 typedef unsigned short ushort;
@@ -195,13 +232,20 @@ struct PtrVec {
   void** mpBegin;           // +0x00
   void** mpEnd;             // +0x04
   void** mpCap;             // +0x08
-  void   erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
+  void   erase(void** first, void** last)    // 0x00e25bd0 (thiscall, ret 8)
+  {
+    typedef EA::AutoRefCount<EA::Trace::ILogReporter> Ref;
+    ((eastl::vector<Ref, eastl::sp_vector_allocator>*)this)->erase((Ref*)first, (Ref*)last);
+  }
   uint   size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct cProperty {
   char   pad00[0x12];       // +0x00..0x11
   ushort m12;               // +0x12
-  char*  GetBool();         // 0x0041e920
+  bool*  GetBool()          // 0x0041e920
+  {
+    return ((EA::Variant*)this)->GetBool();
+  }
 };
 struct PickReq {
   int    mType;             // +0x00
@@ -212,7 +256,6 @@ struct PickReq {
 };
 struct cSpeciesManager {
 };
-void* __cdecl GetSetting9(const Key* k);  // 0x00401090
 uint gKeyG1;                       // 0x016901c4
 uint gKeyG2;                       // 0x016901c8
 uint gKeyG3;                       // 0x016901cc
@@ -221,21 +264,18 @@ struct WStringN {
   wchar_t* mpEnd;           // +0x04
   wchar_t* mpCap;           // +0x08
 };
-void* __stdcall  SP_EventLog2(int a, void* b);          // 0x00b3d3e0 (2-arg form)
-int   __fastcall ModifyEventText(void* log);            // 0x00dd6df0
-int   __fastcall SetEventDuration(void* log);           // 0x00dd6ac0
-void  __fastcall DeallocateSelf(void* ws);              // 0x00933960
 void* __cdecl   FUN_00ffbe50();                         // 0x00ffbe50
 void* __cdecl   RandomDirection3(void* out, void* inv); // 0x00b7e560
-void* __fastcall GetSpeciesProfile2(void* c);           // 0x00c0bbd0
-uint  __fastcall FUN_00c03180b(void* c);                // 0x00c03180
 struct cGenericPressureEvent {
   void InitBase();                                    // 0x00c48e90
 };
 struct cSPMission : public cGenericPressureEvent {
   int    UpdateBase(int dt);                          // 0x00c478b0
   bool   Init();                                      // 0x00c4ad50
-  void*  PickPlanet(void* req);                       // 0x00c47e20
+  __forceinline void* PickPlanet(void* req)           // 0x00c47e20
+  {
+    return ((s00c47e20::cSPMission*)this)->PickPlanet((s00c47e20::tGenerationPreferences*)req);
+  }
 };
 struct cEradicateTarget {
   char pad00[0x2c];         // +0x0000
@@ -244,9 +284,6 @@ struct cEradicateTarget {
   int  mD0;                 // +0x00d0
   int  mD4;                 // +0x00d4
 };
-struct RandomLCG {
-};
-extern RandomLCG g_1601760;
 struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void*  mpVtbl0;           // +0x000
   void*  mpVtbl1;           // +0x004
@@ -297,9 +334,14 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  PostAlertEvent();                             // 0x00c4f960
   void  PostWarningEvent();                           // 0x00c4f9d0
   int   FUN_00c44c70();                               // 0x00c44c70
-  void  FUN_00c4ecf0();                               // 0x00c4ecf0
-  void  FUN_00c4ec90();                               // 0x00c4ec90
-  void  FUN_00c4ecc0();                               // 0x00c4ecc0
+  __declspec(noinline) void FUN_00c4ecf0();           // 0x00c4ecf0
+  __declspec(noinline) void FUN_00c4ec90();           // 0x00c4ec90
+  __declspec(noinline) void FUN_00c4ecc0();           // 0x00c4ecc0
+  __declspec(noinline) void UnkEin();                 // 0x00c4ed20
+  __declspec(noinline) void SetState(int v);          // 0x00c4eec0
+  __declspec(noinline) void OnCombatantKilled(void* combatant);  // 0x00c4fe60
+  __declspec(noinline) void OnCityDestroyed(void* arg);          // 0x00c50190
+  __declspec(noinline) void OnPlanetDeactivate();     // 0x00c505a0
   void  FUN_00c4fa40();                               // 0x00c4fa40
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  DestroyHerds();                               // 0x00c504a0
@@ -307,15 +349,9 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
 extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);        // 0x01002bd0
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                           // 0x0067cb30
 extern "C" void* __cdecl  FUN_01021240() throw(...);                          // 0x01021240
-void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
-void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
 void* __cdecl  FUN_01021260();                          // 0x01021260
 void  __cdecl  FUN_00feff80(void*, int, int, int, uint, uint, void*);    // 0x00feff80
-void  __fastcall FUN_00c55ca0(void* self);              // 0x00c55ca0
-void* __stdcall SP_EventLog(int, int, int, int, int, int);               // 0x00b3d3e0
-int   __fastcall FUN_00dd8640(void* self);              // 0x00dd8640
 void  __stdcall FUN_00d01790(int);                      // 0x00d01790
-int   __fastcall FUN_00b8dab0(void* self);              // 0x00b8dab0
 char  __fastcall FUN_00c46790(void* self);              // 0x00c46790
 struct cTribeLike {
 };
@@ -323,47 +359,33 @@ struct cTribeLike {
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00aca360(void* p);
-extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
 extern "C" void  __cdecl FUN_00b93c60(int n, void* p);
 extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, void* d, void* e);
-extern "C" void  __cdecl AddInfectedAnimalsToHerd(void* ctx, void* animal, int n, void* herd, int eff);
-extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
-extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl UninitCopyRefs_00829110(void* out, void* a, void* b, void* c, void* d) throw(...);  // 0x00829110
 extern "C" void* __cdecl FUN_00c23e40d(void* p);                // 0x00c23e40 cSPCreatureCitizen::GetCity
-extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
 extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
 extern "C" void* __cdecl FUN_00ae33b0(void* p) throw(...);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
-extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
-extern "C" void* __cdecl FUN_00c4bdc0v(void* out, void* vec, int v);   // 0x00c4bdc0
-extern void* gEmptyA;              // 0x01667bac
-extern void* gEmptyB;              // 0x01667bae
+namespace SP {
+struct Vec3Range_s00c4_bdc0;
+rw::math::fpu::Vector3Template<float, 0> __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const rw::math::fpu::Vector3Template<float, 0>* p);  // 0x00c4bdc0
+}
 typedef unsigned char u8;
 class Mob
 {
   public:
-    void  OnCombatantKilled(void* p);     // 0x00c4fe60
-    void  OnCityDestroyed(void* p);       // 0x00c50190
-    void  OnPlanetDeactivate();           // 0x00c505a0
     void  OnPlanetActivate();             // 0x00c50600
-    void  HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage
-    int   GetDiseaseEffectID(int a);      // 0x00c4bd60
-    void  UnkEin();                       // 0x00c4ed20
     void  Unk47a10();                     // 0x00c47a10
-    void  SetState(int v);                // 0x00c4eec0
     int   UnkC2b0();                      // 0x00c4c2b0
     void  BaseGetProp(void* out);          // 0x00c4bda0
     void  SerializeRecord(void* rec);     // 0x00c50ba0
     int   GetClosestDiseasedAnimalInner(void* a, void* out); // 0x00c4bdc0
-    int   GetUIntField();                 // 0x008e7f80
 };
 class EventLog
 {
   public:
-    bool RegisterCallback(int id);                   // 0x00dd6b20  ret 4
     int  AddEvent(int a, int b, int c, int d, int e, int f);  // 0x00dd8640 PostFeedbackEvent ret 0x18
 };
 static inline int  ld32(void* p, int off) { return *(int*)((char*)p + off); }
@@ -429,45 +451,45 @@ uint32_t __thiscall cSPMissionEradicate::GetDiseaseEffectID()
 }  // namespace SP
 
 // @ 0x00c4ec90
-void __fastcall FUN_00c4ec90(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::FUN_00c4ec90()
 {
+    void* ecx_this = this;
     int id = *(int*)((char*)ecx_this + 0x218);
     if (id != -1) {
-        void* log = FUN_00b3d3e0_s00c4_dbf0(id, 0);
-        ((SP::ThisStubs*)log)->RemoveEvent();
+        SP::EventLog()->RemoveEvent(id, 0);
         *(int*)((char*)ecx_this + 0x218) = -1;
     }
 }
 
 // @ 0x00c4ecc0
-void __fastcall FUN_00c4ecc0(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::FUN_00c4ecc0()
 {
+    void* ecx_this = this;
     int id = *(int*)((char*)ecx_this + 0x21c);
     if (id != -1) {
-        void* log = FUN_00b3d3e0_s00c4_dbf0(id, 0);
-        ((SP::ThisStubs*)log)->RemoveEvent();
+        SP::EventLog()->RemoveEvent(id, 0);
         *(int*)((char*)ecx_this + 0x21c) = -1;
     }
 }
 
 // @ 0x00c4ecf0
-void __fastcall FUN_00c4ecf0(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::FUN_00c4ecf0()
 {
+    void* ecx_this = this;
     int id = *(int*)((char*)ecx_this + 0x218);
     if (id != -1) {
-        void* log = FUN_00b3d3e0a(id);
-        if (!((SP::ThisStubs*)log)->RegisterCallback())
+        if (!(char)SP::EventLog()->RegisterCallback(id))
             *(int*)((char*)ecx_this + 0x218) = -1;
     }
 }
 
 // @ 0x00c4ed20
-void __fastcall FUN_00c4ed20(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::UnkEin()
 {
+    void* ecx_this = this;
     int id = *(int*)((char*)ecx_this + 0x21c);
     if (id != -1) {
-        void* log = FUN_00b3d3e0a(id);
-        if (!((SP::ThisStubs*)log)->RegisterCallback())
+        if (!(char)SP::EventLog()->RegisterCallback(id))
             *(int*)((char*)ecx_this + 0x21c) = -1;
     }
 }
@@ -526,8 +548,9 @@ int __fastcall FUN_00c4ee90(void* ecx_this, void* edx, int planet, int b)
 }
 
 // @ 0x00c4eec0
-void __fastcall FUN_00c4eec0(void* ecx_this, void* edx, int v)
+void cSPMissionEradicate_s00c4_ef00::SetState(int v)
 {
+    void* ecx_this = this;
     if (*(int*)((char*)ecx_this + 0x1f4) != v) {
         *(int*)((char*)ecx_this + 0x1f4) = v;
         ((cSPMission_s00c4_7a10*)ecx_this)->TriggerUIUpdate();
@@ -599,7 +622,7 @@ float cSPMissionEradicate_s00c4_ef00::FUN_00c4f0e0(cEradicateTarget* t, void* p2
         return gNegOne;
     }
   } else {
-    int k = FUN_00b8dab0(t);
+    int k = ((SimCivObject_c7_s00b8_dab0*)t)->GetRecordType();
     if (k != 4 && k != 5)
       return gNegOne;
   }
@@ -626,7 +649,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
     return;
   }
   if (mMissionType == 0x1e8763) {
-    void* v = FUN_00bb9b80(FUN_01021240());
+    void* v = ((MC_s00bb_9b80*)FUN_01021240())->f_00bb9b80();
     ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0xbe96cd0, (*(EA::ResourceMan::Key const*)(v)));
   }
 }
@@ -636,7 +659,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
 {
   if (mMissionType != 0x389683f8)
     return;
-  if (SP_GetUniverseContext() != 0)
+  if (GetUniverseContext() != 0)
     return;
   void* target = ((SP::cSPMission*)this)->GetTargetPlanet();
   if (FUN_01021260() != target)
@@ -657,7 +680,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   int total = ((int(__thiscall*)(void*))VT(this, 0x1b0))(this);
   total -= count;
   uint political = mPoliticalID;
-  void* elem = mVec220.mpBegin[((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform(mVec220.size())];
+  void* elem = mVec220.mpBegin[SP::sMathRandom.RandomUint32Uniform(mVec220.size())];
   uint disease = ((SP::cSPMissionEradicate*)this)->GetDiseaseEffectID();
   AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
 }
@@ -717,7 +740,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
     mission->GetAnimalSpeciesFromType(speciesType, *(EA::ResourceMan::Key*)&mKey170);
     if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3)
       return 0;
-    mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9((Key*)&mKey170))->GetProfile((*(EA::ResourceMan::Key const*)&(mKey170)));
+    mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)&(mKey170)));
     if (mp16c == 0)
       return 0;
   }
@@ -764,7 +787,7 @@ int cSPMissionEradicate_s00c4_ef00::Update(int dt)
       if (p) {
         void* q = ((void*(__thiscall*)(void*, uint))VT(p, 0xc))(p, 0x422227d);
         if (q)
-          FUN_00c55ca0(q);
+          ((cSPMissionFlight101*)q)->ValidateHerds();
       }
     }
   }
@@ -812,8 +835,9 @@ void cSPMissionEradicate_s00c4_ef00::GetUIShortDescription(void* out)
   }
 }
 
-struct RefVector_s00c4_f920 { void Destroy(); };        // 0x00ae6970
-struct cSPMission_s00c4_f920 { ~cSPMission_s00c4_f920(); };  // 0x00c47680
+struct RefVector_s00c4_f920 {
+    void Destroy() { ((cStarRecordVector_s00ae_6970*)this)->Destroy(); }  // 0x00ae6970
+};
 
 struct cMissionEradicate_s00c4_f920 {
     void* mpVtbl;               // +0x00
@@ -833,7 +857,7 @@ cMissionEradicate_s00c4_f920* cMissionEradicate_s00c4_f920::deleting_dtor(unsign
     mpVtbl4 = g_146e238;
     mpVtbl34 = g_146e228;
     mTargets.Destroy();
-    ((cSPMission_s00c4_f920*)this)->~cSPMission_s00c4_f920();
+    ((SP::cSPMission*)this)->SP::cSPMission::~cSPMission();
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -843,8 +867,7 @@ cMissionEradicate_s00c4_f920* cMissionEradicate_s00c4_f920::deleting_dtor(unsign
 void cSPMissionEradicate_s00c4_ef00::PostAlertEvent()
 {  if (mAlertEvent != -1)
     return;
-  void* log = SP_EventLog(0x6c0fa994, 0x131a9f54, 0, 0, 1, 0);
-  mAlertEvent = FUN_00dd8640(log);
+  mAlertEvent = ((EventLog*)SP::EventLog())->AddEvent(0x6c0fa994, 0x131a9f54, 0, 0, 1, 0);
   mVec134.push_back(mAlertEvent);
 }
 
@@ -852,8 +875,7 @@ void cSPMissionEradicate_s00c4_ef00::PostAlertEvent()
 void cSPMissionEradicate_s00c4_ef00::PostWarningEvent()
 {  if (mWarningEvent != -1)
     return;
-  void* log = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  mWarningEvent = FUN_00dd8640(log);
+  mWarningEvent = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
   mVec134.push_back(mWarningEvent);
 }
 
@@ -862,7 +884,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
 {
   if (FUN_00c44c70() != 3)
     return;
-  if (SP_GetUniverseContext() != 0)
+  if (GetUniverseContext() != 0)
     return;
   switch (mState) {
     case 0: {
@@ -870,17 +892,15 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       if (n > 3 || n < 1)
         return;
       WStringN s;
-      s.mpBegin = &gEmpty16;
-      s.mpEnd = &gEmpty16;
-      s.mpCap = &g_1667bae;
+      s.mpBegin = gEmptyString16;
+      s.mpEnd = gEmptyString16;
+      s.mpCap = gEmptyString16 + 1;
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xbf13693a), (int)(&s));
       FUN_00c4ecf0();
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
-      DeallocateSelf(&s);
+      SP::EventLog()->ModifyEventText(mAlertEvent, s.mpBegin);
+      SP::EventLog()->SetEventDuration(mAlertEvent, -1.0f);
+      ((WideStr*)&s)->DeallocateSelf();
       return;
     }
     case 1:
@@ -889,32 +909,28 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       return;
     case 2: {
       WStringN s;
-      s.mpBegin = &gEmpty16;
-      s.mpEnd = &gEmpty16;
-      s.mpCap = &g_1667bae;
+      s.mpBegin = gEmptyString16;
+      s.mpEnd = gEmptyString16;
+      s.mpCap = gEmptyString16 + 1;
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xc4deccc8), (int)(&s));
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
+      SP::EventLog()->ModifyEventText(mAlertEvent, s.mpBegin);
+      SP::EventLog()->SetEventDuration(mAlertEvent, -1.0f);
       FUN_00c4ecc0();
-      DeallocateSelf(&s);
+      ((WideStr*)&s)->DeallocateSelf();
       return;
     }
     case 3: {
       WStringN s;
-      s.mpBegin = &gEmpty16;
-      s.mpEnd = &gEmpty16;
-      s.mpCap = &g_1667bae;
+      s.mpBegin = gEmptyString16;
+      s.mpEnd = gEmptyString16;
+      s.mpCap = gEmptyString16 + 1;
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xa2c33a6e), (int)(&s));
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
+      SP::EventLog()->ModifyEventText(mAlertEvent, s.mpBegin);
+      SP::EventLog()->SetEventDuration(mAlertEvent, -1.0f);
       FUN_00c4ecc0();
-      DeallocateSelf(&s);
+      ((WideStr*)&s)->DeallocateSelf();
       return;
     }
   }
@@ -932,15 +948,13 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     if (c == 0)
       return;
     WStringN s;
-    s.mpBegin = &gEmpty16;
-    s.mpEnd = &gEmpty16;
-    s.mpCap = &g_1667bae;
+    s.mpBegin = gEmptyString16;
+    s.mpEnd = gEmptyString16;
+    s.mpCap = gEmptyString16 + 1;
     uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
     ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-    void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    int fb = FUN_00dd8640(ev);
-    void* log = SP_EventLog2(fb, s.mpBegin);
-    ModifyEventText(log);
+    int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    SP::EventLog()->ModifyEventText(fb, s.mpBegin);
     ((::O_00c48e50*)this)->push((unsigned int)fb);
     void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
     void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
@@ -949,7 +963,7 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     RandomDirection3(dir, pbase);
     int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
     ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
-    DeallocateSelf(&s);
+    ((WideStr*)&s)->DeallocateSelf();
     return;
   }
   if (mMissionType != 0x389683f8)
@@ -959,20 +973,18 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
   void* c = ((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0xd0036e08);
   if (c == 0)
     return;
-  if (GetSpeciesProfile2(c) != mp16c)
+  if (((SP::cSPCreatureBase*)c)->GetSpeciesProfile() != mp16c)
     return;
-  if (FUN_00c03180b(c) != mPoliticalID)
+  if ((uint)((cCreatureBase_s00c0_3180*)c)->GetEmpireID() != mPoliticalID)
     return;
   WStringN s;
-  s.mpBegin = &gEmpty16;
-  s.mpEnd = &gEmpty16;
-  s.mpCap = &g_1667bae;
+  s.mpBegin = gEmptyString16;
+  s.mpEnd = gEmptyString16;
+  s.mpCap = gEmptyString16 + 1;
   uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
   ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-  void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  int fb = FUN_00dd8640(ev);
-  void* log = SP_EventLog2(fb, s.mpBegin);
-  ModifyEventText(log);
+  int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+  SP::EventLog()->ModifyEventText(fb, s.mpBegin);
   ((::O_00c48e50*)this)->push((unsigned int)fb);
   void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
   void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
@@ -981,13 +993,13 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
   RandomDirection3(dir, pbase);
   int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
   ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
-  DeallocateSelf(&s);
+  ((WideStr*)&s)->DeallocateSelf();
 }
 
 // @ 0x00c4fe60
-void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
+void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
 {
-    (void)edx;
+    void* ecx_this = this;
     Mob* self = (Mob*)ecx_this;
     void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
     void* ap = FUN_01021260();
@@ -1025,25 +1037,27 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             st32(ecx_this, 0x210, c);
             if (c < ld32(ecx_this, 0x20c)) {
                 int id = ld32(ecx_this, 0x21c);
-                char ok = ((EventLog*)SP::EventLog())->RegisterCallback(id);
+                char ok = (char)SP::EventLog()->RegisterCallback(id);
                 if (!ok)
                     st32(ecx_this, 0x21c, -1);
                 if (ld32(ecx_this, 0x21c) == -1) {
-                    gEmptyA = (void*)0x1667bac;
-                    gEmptyB = (void*)0x1667bae;
-                    ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&gEmptyA));
+                    WStringN s;
+                    s.mpBegin = gEmptyString16;
+                    s.mpEnd = gEmptyString16;
+                    s.mpCap = gEmptyString16 + 1;
+                    ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&s));
                     int eid = ((EventLog*)SP::EventLog())->AddEvent(
                         0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     st32(ecx_this, 0x21c, eid);
-                    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eid, (wchar_t const*)gEmptyA);
+                    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eid, s.mpBegin);
                     ((O_00c48e50*)self)->push(eid);
-                    FUN_00933960(&gEmptyA);
+                    ((WideStr*)&s)->DeallocateSelf();
                     ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
                     return;
                 }
             } else {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                self->SetState(2);
+                ((cSPMissionEradicate_s00c4_ef00*)self)->SetState(2);
                 ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
             }
         }
@@ -1056,11 +1070,11 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
         void* sp = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(combatant) + 0x5c))(combatant, 0xd0036e08u);
         if (!sp)
             return;
-        void* profile = FUN_00c0bbd0d(sp);
+        void* profile = (void*)((SP::cSPCreatureBase*)sp)->GetSpeciesProfile();
         if (profile != (void*)ld32(ecx_this, 0x16c))
             return;
         if (ldb(sp, 0xb62) != 0) {
-            int eff = self->GetDiseaseEffectID(0);
+            int eff = ((SP::cSPMissionEradicate*)self)->GetDiseaseEffectID();
             FUN_00c17350d(sp, eff);
             int c = ld32(ecx_this, 0x208) + 1;
             st32(ecx_this, 0x208, c);
@@ -1078,18 +1092,21 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             st32(ecx_this, 0x210, c);
             if (c >= ld32(ecx_this, 0x20c)) {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                self->SetState(2);
+                ((cSPMissionEradicate_s00c4_ef00*)self)->SetState(2);
                 ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
                 ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
                 return;
             }
-            self->UnkEin();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->UnkEin();
             ((cSPMissionEradicate_s00c4_ef00*)self)->PostWarningEvent();
-            gEmptyA = (void*)0x1667bac;
-            gEmptyB = (void*)0x1667bae;
-            ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&gEmptyA));
+            WStringN s;
+            s.mpBegin = gEmptyString16;
+            s.mpEnd = gEmptyString16;
+            s.mpCap = gEmptyString16 + 1;
+            ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&s));
             int id = ld32(ecx_this, 0x21c);
-            ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(id, (wchar_t const*)gEmptyA);
+            ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(id, s.mpBegin);
+            ((WideStr*)&s)->DeallocateSelf();
             ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
             return;
         }
@@ -1098,9 +1115,10 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
 }
 
 // @ 0x00c50190
-void __fastcall FUN_00c50190(void* ecx_this, void* edx, void* arg)
+void cSPMissionEradicate_s00c4_ef00::OnCityDestroyed(void* arg)
 {
-    (void)edx; (void)arg;
+    void* ecx_this = this;
+    (void)arg;
     Mob* self = (Mob*)ecx_this;
     if (ldb(ecx_this, 0x214) == 0)
         return;
@@ -1162,9 +1180,7 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
     else
         pList = (int*)((char*)ecx_this + 0x220);
     int count = (int)(((char*)pList[1] - (char*)pList[0]) >> 2);
-    void* v_begin = 0;
-    void* v_end = 0;
-    void* v_cap = 0;
+    struct { void* mpBegin; void* mpEnd; void* mpCap; } v = { 0, 0, 0 };
     int i = 0;
     if (count > 0) {
         do {
@@ -1176,15 +1192,16 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
                     void* a = *(void**)(*(int*)(sub + 0x40) + j * 4);
                     if (ldb(a, 0xb62) != 0 && ldb(a, 0xb5e) == 0) {
                         void* pos = (*(void* (__thiscall**)(void*))((char*)vtbl((void*)((char*)a + 0xc0)) + 0x2c))((char*)a + 0xc0);
-                        if (v_begin < v_cap) {
-                            v_end = (char*)v_end + 12;
-                            if (v_begin) {
-                                *(int*)v_begin = *(int*)pos;
-                                *((int*)v_begin + 1) = *((int*)pos + 1);
-                                *((int*)v_begin + 2) = *((int*)pos + 2);
+                        if (v.mpBegin < v.mpCap) {
+                            v.mpEnd = (char*)v.mpEnd + 12;
+                            if (v.mpBegin) {
+                                *(int*)v.mpBegin = *(int*)pos;
+                                *((int*)v.mpBegin + 1) = *((int*)pos + 1);
+                                *((int*)v.mpBegin + 2) = *((int*)pos + 2);
                             }
                         } else {
-                            FUN_004b5ad0(v_end, pos);
+                            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)&v)
+                                ->DoInsertValue((cSPVector3*)v.mpEnd, *(const cSPVector3*)pos);
                         }
                     }
                     j++;
@@ -1193,15 +1210,13 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
             i++;
         } while (i < count);
     }
-    char b = (v_begin != v_end);
+    char b = (v.mpBegin != v.mpEnd);
     if (b) {
-        int* r = (int*)FUN_00c4bdc0v((char*)outVec - 12, &v_begin, (int)param_2);
-        *(int*)outVec = r[0];
-        *((int*)outVec + 1) = r[1];
-        *((int*)outVec + 2) = r[2];
+        typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+        *(Vector3*)outVec = SP::FUN_00c4bdc0((const SP::Vec3Range_s00c4_bdc0*)&v.mpBegin, (const Vector3*)param_2);
     }
-    if (v_begin && *(int*)((char*)v_begin - 4) != 0)
-        operator delete[](v_begin);
+    if (v.mpBegin && *(int*)((char*)v.mpBegin - 4) != 0)
+        operator delete[](v.mpBegin);
     return b;
 }
 
@@ -1256,7 +1271,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
             void* a = animals.mpBegin[j];
             if (a) {
                 uint32_t political = mPoliticalID;
-                if (FUN_00c03180b(a) == political) {
+                if ((uint32_t)((cCreatureBase_s00c0_3180*)a)->GetEmpireID() == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
                     ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
                 }
@@ -1268,9 +1283,9 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
 }
 
 // @ 0x00c505a0
-void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::OnPlanetDeactivate()
 {
-    (void)edx;
+    void* ecx_this = this;
     Mob* self = (Mob*)ecx_this;
     if (ld32(ecx_this, 0x78) != 0x509cc23f)
         ((cSPMissionEradicate_s00c4_ef00*)self)->DestroyHerds();
@@ -1354,25 +1369,25 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
             if (ap == tp) {
                 void* p = *(void**)((char*)arg + 8);
                 void* q = *(void**)((char*)arg + 0x10);
-                if (((Mob*)p)->GetUIntField() == 2) {
+                if (((SP::cCombatant*)p)->GetDamageState() == 2) {
                     int o = ld32(ecx_this, 0x1bc);
                     if (o == 0x1e8763) {
-                        self->OnCombatantKilled(p);
+                        ((cSPMissionEradicate_s00c4_ef00*)self)->OnCombatantKilled(p);
                     } else if (o == 0x389683f8) {
                         if (q && (*(void* (__thiscall**)(void*, u32))((char*)vtbl(q) + 0x5c))(q, 0xd0036e08u)) {
                             void* ani = FUN_00ae33b0(p);
                             if (ani && ldb(ani, 0xb62) != 0) {
-                                if (FUN_00c03180(ani) == ld32(ecx_this, 0x1e0)) {
-                                    void* herd = FUN_00c04590d(ani);
+                                if (((cCreatureBase_s00c0_3180*)ani)->GetEmpireID() == ld32(ecx_this, 0x1e0)) {
+                                    void* herd = ((COps_s00c0_4590*)ani)->FUN_00c04590();
                                     if (herd) {
-                                        int eff = self->GetDiseaseEffectID(0);
+                                        int eff = ((SP::cSPMissionEradicate*)self)->GetDiseaseEffectID();
                                         AddInfectedAnimalsToHerd((void*)ld32(ecx_this, 0x138), herd, 1,
-                                                     (void*)ld32(ecx_this, 0x1e0), eff);
+                                                     ld32(ecx_this, 0x1e0), eff);
                                     }
                                 }
                             }
                         } else {
-                            self->OnCombatantKilled(p);
+                            ((cSPMissionEradicate_s00c4_ef00*)self)->OnCombatantKilled(p);
                         }
                     }
                 }
@@ -1380,7 +1395,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
         } else if (msg == 0x2489760u) {
             void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
             if (*(int*)((char*)arg + 8) == (int)tp)
-                self->OnPlanetDeactivate();
+                ((cSPMissionEradicate_s00c4_ef00*)self)->OnPlanetDeactivate();
         }
     } else if (msg == 0x3337cbbu) {
         if (ld32(ecx_this, 0x1c0) == 0) {
@@ -1391,7 +1406,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                 if (p) {
                     void* v = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(p) + 0xc))(p, 0xee9b2232u);
                     if (v)
-                        self->OnCityDestroyed(v);
+                        ((cSPMissionEradicate_s00c4_ef00*)self)->OnCityDestroyed(v);
                 }
             }
         }
@@ -1401,7 +1416,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
         if (ap == tp)
             self->OnPlanetActivate();
     }
-    self->HandleMessage(msg, arg);
+    ((SP::cSPMission*)((char*)self - 0x34))->SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x01340070
