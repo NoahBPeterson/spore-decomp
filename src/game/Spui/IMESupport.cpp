@@ -7,6 +7,12 @@
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Window.h"
+#include "EA/UTFWinControls/IWinTextEdit.h"
 #include <new>
 #include <intrin.h>
 struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -82,7 +88,6 @@ struct IMECandidateList {
     void* Ctor();
     void Init(void* msg);
 };
-struct IMECompositionInitHelper { void Init(void* msg); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
 struct IMEProxyMisc { };
 struct AutoRefAssign { void* Assign(void* p); };
@@ -351,12 +356,120 @@ void IMEProxyS::ShutdownCandidateListImpl()
     }
 }
 
-// @ 0x007f33d0
-void IMECompositionInit(void* self, int a, int b)
+namespace EA { namespace Text {
+struct TextStyle;
+class StyleManager {
+public:
+    TextStyle* GetStyle(uint32_t styleId, int base);              // 0x00894670
+};
+StyleManager* GetStyleManager(bool create);                       // 0x00885bd0
+} }
+namespace EA { namespace UTFWinControls {
+class WinTextEdit : public EA::UTFWin::Window, public IWinTextEdit {   // 0x658
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~WinTextEdit();
+    virtual void* AsInterface(EA::COM::InterfaceId);
+    // The input and layout handlers, +0x28..+0x88: 25 in retail, four of which stand in Window.h as slot_47..slot_50.
+    virtual void Handler4();
+    virtual void Handler5();
+    virtual void Handler6();
+    virtual void Handler7();
+    virtual void Handler8();
+    virtual void Handler9();
+    virtual void Handler10();
+    virtual void Handler11();
+    virtual void Handler12();
+    virtual void Handler13();
+    virtual void Handler14();
+    virtual void Handler15();
+    virtual void Handler16();
+    virtual void Handler17();
+    virtual void Handler18();
+    virtual void Handler19();
+    virtual void Handler20();
+    virtual void Handler21();
+    virtual void Handler22();
+    virtual void Handler23();
+    virtual void Handler24();
+
+    bool Init();                                                  // 0x0098cc70
+    uint32_t TextStyleId() const { return ((const uint32_t*)static_cast<const EA::UTFWin::Window*>(this))[0xc0 / 4]; }   // retail's Window::mTextStyle
+
+    uint32_t mTextEditStorage[0xfc];                              // +0x210
+    bool     mCaretVisible;                                       // +0x600
+    uint32_t mTextEditTail[0x15];                                 // +0x604
+};
+} }
+// The window an IME draws the text being composed in, over the control that has the focus.
+class IMEComposition : public EA::UTFWinControls::WinTextEdit, public EA::Messaging::IHandler {
+public:
+    virtual ~IMEComposition();
+    virtual bool HandleMessage(unsigned int, void*);
+    virtual void UpdateComposition();                             // +0x8c, 0x007f3750
+    virtual void SetWindowColors();                               // +0x90, 0x007f3a90
+
+    bool Init(void* messageServer);                               // 0x007f33d0
+
+    EA::Messaging::Server* mpMessageServer;                       // +0x65c
+    bool mbInitialized;                                           // +0x660
+    uint32_t mStorage664[9];                                      // +0x664
+    EA::AutoRefCount<EA::UTFWin::Window> mpFocusWindow;           // +0x688
+    EA::AutoRefCount<EA::UTFWinControls::WinTextEdit> mpFocusTextEdit;   // +0x68c
+    uint32_t mStorage690[10];                                     // +0x690
+    EA::Text::TextStyle* mpTextStyle;                             // +0x6b8
+};
+// The object of class Class behind the interface Interface of a window, or null.
+template <class Class, class Interface>
+static __forceinline Class* WindowCast(EA::UTFWin::IWindow* window, uint32_t id)
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    Interface* const object = window ? static_cast<Interface*>(window->AsInterface((EA::COM::InterfaceId)id)) : 0;
+    return static_cast<Class*>(object);
+}
+// The start of an IWindow's vtable.
+struct WindowVtable {
+    void* mSlots[5];
+    EA::UTFWin::IWindowMgr* (__thiscall* GetManager)(EA::UTFWin::IWindow* window);   // +0x14
+};
+const uint32_t kIID_IWindow = 0xeeee8218;
+const uint32_t kIID_IWinTextEdit = 0xcf428691;
+const uint32_t kTextEditFlagPassword = 0x80;
+
+// @ 0x007f33d0
+bool IMEComposition::Init(void*)
+{
+    if (!mbInitialized) {
+        mbInitialized = true;
+        mCaretVisible = true;
+        WinTextEdit::Init();
+        EA::Text::TextStyle* const style = EA::Text::GetStyleManager(true)->GetStyle(TextStyleId(), 0);
+        // Retail reads the window's vtable pointer before it stores the style, which a plain GetManager() call never does.
+        const WindowVtable* const windowVtable = *(const WindowVtable* const*)static_cast<EA::UTFWin::IWindow*>(this);
+        mpTextStyle = style;
+        EA::UTFWin::IWindow* const focus = windowVtable->GetManager(this)->GetFocus(0);
+        mpFocusWindow = WindowCast<EA::UTFWin::Window, EA::UTFWin::IWindow>(focus, kIID_IWindow);
+        if (mpFocusWindow) {
+            mpFocusTextEdit = WindowCast<EA::UTFWinControls::WinTextEdit, EA::UTFWinControls::IWinTextEdit>(focus, kIID_IWinTextEdit);
+            if (!mpFocusTextEdit) {
+                mbInitialized = false;
+                mpFocusWindow.Reset();
+                return false;
+            }
+            const bool password = mpFocusTextEdit->GetTextEditFlag(kTextEditFlagPassword);
+            SetTextEditFlag(kTextEditFlagPassword, password);
+            if (password)
+                SetShadeColor(0);
+        }
+        SetWindowColors();
+        UpdateComposition();
+        GetManager()->SetFocus(0, this);
+        mpMessageServer = (EA::Messaging::Server*)SP::MessageServer();
+        mpMessageServer->AddHandler(this, 0x2ac44c14);
+        mpMessageServer->AddHandler(this, 0x2ac44c1a);
+        mpMessageServer->AddHandler(this, 0x2ac44c1b);
+    }
+    return true;
 }
 
 // @ 0x007f35d0
@@ -864,7 +977,7 @@ void IMEProxyS::StartComposition()
     }
     ((void(__thiscall*)(void*, int, int))VTOBJ((char*)mpWinComposition + 4)[0x7c / 4])(
         (char*)mpWinComposition + 4, 4, 0);
-    ((IMECompositionInitHelper*)mpWinComposition)->Init(mpMessageServer);
+    ((IMEComposition*)mpWinComposition)->Init(mpMessageServer);
 }
 
 // @ 0x007f5220
