@@ -58,6 +58,8 @@ using SP::cGameNounManager;
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GameMode.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/AutoHandler.h"
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
 using SP::cGameTimeManager;
@@ -2277,6 +2279,8 @@ struct cToolItem_s0107_a510 {                            // inventory item (slot
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14();
     virtual uint32_t* GetKey();                          // 0x18
+    uint8_t pad04[0x24 - 0x04];                          // +0x04 .. +0x23
+    int32_t mSlot;                                       // +0x24 the button slot it was given, -1 for none
 };
 struct cInventory_s0107_a510 {                           // cSPPlayerInventory (slots used here)
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
@@ -2360,9 +2364,13 @@ public:
 
     uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
-    uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
+    uint8_t  pad094[0x9c - 0x94];                        // +0x094 .. +0x09b
+    bool     mbKeepSlots;                                // +0x09c tools keep the slot they were given
+    uint8_t  pad09d[0xe8 - 0x9d];                        // +0x09d .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
-    uint8_t  pad0e9[0x140 - 0xe9];                       // +0x0e9 .. +0x13f
+    uint8_t  pad0e9[0x114 - 0xe9];                       // +0x0e9 .. +0x113
+    EA::Messaging::AutoHandler mMessages;                // +0x114
+    uint8_t  pad128[0x140 - 0x128];                      // +0x128 .. +0x13f
     ToolSet_s0107_a510 mShownTools;                      // +0x140
 };
 }
@@ -13818,9 +13826,76 @@ void __thiscall SP::cToolWidget::FUN_0107a6b0()
 {
 }
 
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    // 0x00b96600, vector insert of a 4-byte element.  noalias: retail keeps the vector's fields in registers across the
+    // other calls and reads them again only after this one.
+    __declspec(noalias) void fn(unsigned int* pos, unsigned int* value);
+};
+struct ToolItemVector {                                  // eastl::vector<cToolItem*, sp_vector_allocator>
+    typedef SP::cToolItem_s0107_a510* value_type;
+    value_type* mpBegin;                                 // +0x00
+    value_type* mpEnd;                                   // +0x04
+    value_type* mpCapacity;                              // +0x08
+    uint32_t    mAllocator[2];                           // +0x0c
+
+    ToolItemVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ToolItemVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
+    }
+};
+static const uint32_t kToolWidgetMessages[4] = { 0x0635ae73, 0x0635ae7e, 0x05e793a6, 0x05e793ad };   // 0x0149c62c
+
+static __forceinline void AddHandlers(EA::Messaging::AutoHandler& messages, EA::Messaging::Server* server,
+                                      EA::Messaging::IHandler* handler, const uint32_t* ids, uint32_t count)
+{
+    messages.mpServer = server;
+    messages.mpHandler = handler;
+    messages.mpIdArray = (unsigned int*)ids;
+    messages.mnIdArrayCount = count;
+    messages.mnPriority = 0;
+    if (server && handler) {
+        for (uint32_t i = 0; i < count; ++i)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+
+// Shows the widget: adds a button for each tool it shows, the ones without a slot of their own last, then starts
+// listening for inventory messages.
 // @ 0x0107a9a0
 void __thiscall SP::cToolWidget::FUN_0107a9a0()
 {
+    if (mFlagE8)
+        return;
+    cInventory_s0107_a510* inventory = FUN_01002bd0()->FUN_00a1ad60();
+    if (inventory) {
+        ToolItemVector unplaced;
+        for (int i = 0, count = inventory->GetItemCount(); i < count; ++i) {
+            cToolItem_s0107_a510* item = inventory->GetItem(i);
+            if (IsToolShown(item)) {
+                if (mbKeepSlots && item->mSlot == -1)
+                    unplaced.push_back(item);
+                else
+                    ((UISpace*)this)->F107a070((ISpaceWin*)item);
+            }
+        }
+        for (uint32_t i = 0, count = unplaced.size(); i < count; ++i)
+            ((UISpace*)this)->F107a070((ISpaceWin*)unplaced.mpBegin[i]);
+        ((UISpace*)this)->F107a300();
+    }
+    AddHandlers(mMessages, SP::MessageServer(), (EA::Messaging::IHandler*)static_cast<ToolMessageHandler*>(this),
+                kToolWidgetMessages, 4);
+    mFlagE8 = true;
+    ((cSPUISpaceTrading*)this)->FUN_01077d30();
 }
 
 // @ 0x0107ab20

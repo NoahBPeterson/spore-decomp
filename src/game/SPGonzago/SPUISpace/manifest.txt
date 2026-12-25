@@ -142,3 +142,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?Lerp@Color@UTFWin@EA@@YAIIIM@Z  007f5eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106e940@cSPUISpace_s0106_da70@@QAEXI@Z  0106e940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ea40@cSPUISpace_s0106_ea40@@QAEXI@Z  0106ea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107a9a0@cToolWidget@SP@@QAEXXZ  0107a9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
