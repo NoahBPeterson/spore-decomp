@@ -2860,9 +2860,6 @@ namespace Simulator {
 bool Validate_00b6f860();
 }
 namespace Simulator {
-bool Validate_00c9ad90();
-}
-namespace Simulator {
 bool ToXml_00c41b00(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
@@ -9642,6 +9639,43 @@ HotSpot* HotSpotMap::at(const uint32_t* key)
 }
 }
 
+// ---- AddHotSpotsToProfile (0x00c9ad90) ----
+struct ProfileParent { bool AddChild(unsigned obj, const void* desc, const wchar_t* name); };  // 0x00695b40
+struct ProfileMapPair;
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator!=(const ProfileMapIterator& x) const { return mpNode != x.mpNode; }
+};
+struct ProfileMap {                                       // eastl::hash_map of serialized objects
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
+extern char g_hotSpotListType;                            // 0x0157b7d0
+
+// @ 0x00c9ad90
+// Adds every fishing hot spot to the serializer profile tree, unless the map is not in it. It relies on at() above
+// being visible: cl then keeps the loop index in a register.
+bool AddHotSpotsToProfile(ProfileParent* parent, mig_c9aa10::HotSpotMap* hotSpots)
+{
+    ProfileMapIterator it = gProfileNodes.find((const uint32_t&)hotSpots);
+    if (it != gProfileNodes.end()) {
+        if (hotSpots) {
+            for (uint32_t i = 0, n = (uint32_t)(hotSpots->mpEnd - hotSpots->mpBegin); i < n; ++i) {
+                mig_c9aa10::HotSpot* spot = hotSpots->at(&i);
+                parent->AddChild((uint32_t)spot, &g_hotSpotListType, L"cFishingHotSpot");
+            }
+        }
+    }
+    return true;
+}
+
 // ---- HotSpotMap_Read (0x00c9ab30): self-contained slice types ----
 namespace mig_c9ab30 {
 struct IRef {
@@ -10317,7 +10351,7 @@ void InitTribeAttributes()
     ATTR("mGiftRelationshipDecayTimer", 0x95701374, 0x2cc, ::Info_AddOffset,
          Read4<float>, Write_00ac88f0, ::ParseFloat, ::FormatFloat, AlwaysValid<float>, ToXmlFloat, 32)
     ATTR("cTribe::sFishHotSpots", 0x06a7f44e, &::g_hotSpots, StaticOffset,
-         (ReadFunction_t)mig_c9ab30::HotSpotMap_Read, (WriteFunction_t)::FUN_00c92a90, ReadText_00c2e4e0_r33, WriteText_00694bd0, Validate_00c9ad90, 0, 33)
+         (ReadFunction_t)mig_c9ab30::HotSpotMap_Read, (WriteFunction_t)::FUN_00c92a90, ReadText_00c2e4e0_r33, WriteText_00694bd0, (ValidateFunction_t)::AddHotSpotsToProfile, 0, 33)
     ATTR("cTribe::sFishTimer", 0x06c250f5, &::g_hotSpotTimer, StaticOffset,
          ReadTimer, WriteTimer, (ReadTextFunction_t)::NoOp, ::ClearBuffer, Validate_00ae3310, 0, 34)
     ATTR("cTribe::sFishEndTime", 0x06c25111, &::g_NextFishTime, StaticOffset,

@@ -447,7 +447,6 @@ public:
     __forceinline void    FUN_00e00760(uint32_t a);                 // 0x00e00760 ShowContextSporepedia
     void    __thiscall FUN_00ddb760();                           // 0x00ddb760
     void    __thiscall FUN_00e3e350();                           // 0x00e3e350
-    __forceinline void    FUN_00e3e350(int a, void* b, int c);      // 0x00e3e350 (ret 12)
     __forceinline bool    FUN_00ec5a60(void* pVec, int a, int b);   // 0x00ec5a60
     __forceinline bool* FUN_0041e920() { return ((const EA::Variant*)this)->GetBool(); }  // 0x0041e920 cProperty::GetBool
     void    __thiscall FUN_00b1dee0();                           // 0x00b1dee0
@@ -10196,49 +10195,34 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t pa
 // @ 0x00de1600
 void __thiscall cGalaxyGameEntryImpl::FUN_00de1600(uint32_t* param_1)
 {
-    bool bClear = false;
+    const EA::ResourceMan::Key& in = *(const EA::ResourceMan::Key*)param_1;
     if (m38 == 0x7a7f799) {
         if (param_1[0] == 0) {
-            bClear = true;
-        } else {
-            m24 = param_1[0];
-            m28 = param_1[1];
-            m2c = param_1[2];
-            md0 = 1;
-            void* pObj = *(void**)((char*)gpGlobalUI + 0x1c);
-            bool ok = ((tHost*)pObj)->FUN_00ec5a60(&m24, 1, 0);
-            if (!ok) {
-                m24 = 0;
-                m28 = 0;
-                md0 = 0;
-                m2c = 0;
-                bClear = true;
-            }
+            m38 = 0;
+            return;
+        }
+        ((tEntrySelection_00de10a0*)&m20)->mKey = in;                 // m24..m2c
+        void* pObj = *(void**)((char*)gpGlobalUI + 0x1c);
+        md0 = 1;
+        if (!((tHost*)pObj)->FUN_00ec5a60(&((tEntrySelection_00de10a0*)&m20)->mKey, 1, 0)) {
+            md0 = 0;
+            ((tEntrySelection_00de10a0*)&m20)->mKey = EA::ResourceMan::Key();
+            m38 = 0;
+            return;
         }
     }
-    if (!bClear && m38 == 0x7a7f798 && param_1[0] == 0)
-        bClear = true;
-    if (bClear) {
-        m38 = 0;
-        return;
-    }
     if (m38 == 0x7a7f798) {
-        uint32_t* rec = (uint32_t*)FUN_00ef19f0();
-        rec[0] = 0;
-        rec[1] = 0;
-        rec[2] = 0;
-        rec[3] = param_1[0];
-        rec[4] = param_1[1];
-        rec[5] = param_1[2];
-        rec[6] = 0;
-        rec[7] = 0;
-        rec[8] = 0;
-        m24 = param_1[0];
-        m28 = param_1[1];
-        m2c = param_1[2];
+        if (param_1[0] == 0) {
+            m38 = 0;
+            return;
+        }
+        tStarEntryRecord_00de10a0* pRecord = (tStarEntryRecord_00de10a0*)FUN_00ef19f0();
+        pRecord->mPrevious = EA::ResourceMan::Key();
+        pRecord->mNext = in;
+        pRecord->mExtra = EA::ResourceMan::Key();
+        ((tEntrySelection_00de10a0*)&m20)->mKey = in;                 // m24..m2c
         m30 = 10;
-        void* p = FUN_00b3d410();
-        ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
+        ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(1, &DAT_01654c10, 1);
     }
     if (kGUI_PanelIDs->m108 == 3 || kGUI_PanelIDs->m108 == 0xd) {
         uint32_t v = m38;
@@ -22604,7 +22588,6 @@ __forceinline char Eco::sub_ec4320() { return ::FUN_00ec4320((void*)this); }
 __forceinline bool tHost::FUN_00ec5a60(void* pVec, int a, int b) { return ((cTestScript_s00ec51a0*)this)->RequestAsset(pVec, (void*)a, (void*)b) != 0; }
 __forceinline unsigned char Obj_s00df_a5c0::M_ec5a60(int* pos, int a, int b) { return ((cTestScript_s00ec51a0*)this)->RequestAsset(pos, (void*)a, (void*)b); }
 __forceinline char Eco::sub_ec5a60(int* key, int a, int b) { return ((cTestScript_s00ec51a0*)this)->RequestAsset(key, (void*)a, (void*)b); }
-__forceinline void tHost::FUN_00e3e350(int a, void* b, int c) { ((cBigEditorObject_s00e3_dca0*)this)->Activate((char)a, b, (char)c); }
 __forceinline void CStr::Destroy() { this->~CStr(); }
 __forceinline void Obj58_dfe910::Destroy() { ((CStr*)this)->~CStr(); }
 __forceinline void F28::M() { ((CStr*)this)->~CStr(); }

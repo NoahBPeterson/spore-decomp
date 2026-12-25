@@ -49,6 +49,7 @@ using SP::cString;
 #include "EA/Stopwatch.h"
 #include "EA/DateTime/DateTime.h"
 #include "eastl/string.h"
+#include "eastl/vector.h"
 #include <math.h>
 #include <stdlib.h>
 #include "EA/ResourceMan/Key.h"
@@ -7766,26 +7767,24 @@ template <class T> inline const T& Smaller(const T& a, const T& b) { return (a <
 template <class T> inline const T& Larger(const T& a, const T& b) { return (a < b) ? b : a; }
 struct cScenarioPlayProgressBar_s00f1_9d10 {
     char pad[0x64];
-    ProgressEntry_s00f1_9d10* mpEntriesBegin;
-    ProgressEntry_s00f1_9d10* mpEntriesEnd;
-    char pad6c[0x24];
+    eastl::vector<ProgressEntry_s00f1_9d10> mEntries;   // +0x64
+    char pad74[0x90 - 0x64 - sizeof(eastl::vector<ProgressEntry_s00f1_9d10>)];
     int  mPlayState;
     char pad94[0x24];
     int  mSlotIndex;
+    __forceinline void SumProgress(float& sum, int n);
     float ScanFrac();
 };
 
-// @ 0x00f19d10
-__declspec(noinline) float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanFrac()
+// Sum of the finished fraction of every entry; 1 for an empty bar that has played to the end.
+__forceinline void cScenarioPlayProgressBar_s00f1_9d10::SumProgress(float& sum, int n)
 {
-    float sum = 0.0f;
-    int n = (int)(mpEntriesEnd - mpEntriesBegin);
     if (n == 0 && mPlayState == 5) {
         sum = g_1485720;
     } else {
         for (int i = 0; i < n; ++i) {
-            int done = mpEntriesBegin[i].mDone;
-            int total = mpEntriesBegin[i].mTotal;
+            int done = mEntries[i].mDone;
+            int total = mEntries[i].mTotal;
             if (total > 0) {
                 float a = (float)done / (float)total;
                 float one = g_1485720;
@@ -7793,11 +7792,21 @@ __declspec(noinline) float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanF
             }
         }
     }
-    const int& num = Larger(1, n);
-    double base = mSlotIndex;
-    float q = (float)num;
-    float frac = (float)(base + sum / q);
-    return frac / (float)((GameGlobals_s00f1_9d10*)gpGlobalUI)->mpDefs->GetCount();
+}
+
+__forceinline float OverallFraction_s00f1_9d10(float slot, float slotFraction, cDefTable_s00f1_9d10* defs)
+{
+    return (slot + slotFraction) / defs->GetCount();
+}
+
+// @ 0x00f19d10
+__declspec(noinline) float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanFrac()
+{
+    float sum = 0.0f;
+    int n = (int)mEntries.size();
+    SumProgress(sum, n);
+    return OverallFraction_s00f1_9d10((float)mSlotIndex, sum / Larger(1, n),
+        ((GameGlobals_s00f1_9d10*)gpGlobalUI)->mpDefs);
 }
 
 // ---- items of slice s00f19e00 ----

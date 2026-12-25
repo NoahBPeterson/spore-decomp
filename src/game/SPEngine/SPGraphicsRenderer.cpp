@@ -24,6 +24,12 @@
 #include "rw/oldanimation/Controller.h"
 #include "rw/BaseResourceDescriptor.h"
 #include "rw/ResourceDescriptor.h"
+#include "rw/graphics/D3D9AdapterInfo.h"
+// Same out-of-class definition as SPAppConfigManager.cpp.
+inline rw::Resource::Resource(void* const& p) {
+    for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
+    m_baseResources[0] = p;
+}
 #include "SP/cJob.h"
 #include "SP/MeshDataFunctions.h"
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
@@ -92,8 +98,6 @@ static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 extern int   GetDeviceReady();                                                       // @ 0x011f8160
-extern int   GetAdapterCount();                                                      // @ 0x011f8300
-extern void  GetFormats(unsigned int* out, int count);                               // @ 0x011f8a40
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
 extern bool  Property_GetBool();                                                     // @ 0x0041e920
@@ -109,9 +113,6 @@ struct SPAllocPool {
 };
 extern SPAllocPool* g_pAllocPool;                                                    // @ 0x016c8b44
 
-struct AdapterSet { void* p; unsigned int a, b, c; };
-extern void* GetAdapterInfo(AdapterSet* set, int count);                             // @ 0x011f88c0
-struct LightFormat { unsigned int a, b; ~LightFormat() {} };                         // empty dtor (0x00c2e4e0)
 
 void  __cdecl ShowRaster(int raster);                                                // @ 0x011f8120
 
@@ -796,46 +797,34 @@ bool cRenderer_InitShaders()
 }
 
 // @ 0x0075dd30
-bool MergeLocalLights(int adapterIdx, int w, int h, int fmt)
+bool MergeLocalLights(int adapterIdx, int width, int height, int refreshRate)
 {
-    int count = GetAdapterCount();
-    if (adapterIdx < 0 || adapterIdx >= count)
+    using rw::graphics::D3D9AdapterInfo;
+
+    int numAdapters = D3D9AdapterInfo::GetNumAdapters();
+    if (adapterIdx < 0 || adapterIdx >= numAdapters)
         return false;
 
-    LightFormat info[4];
-    GetFormats((unsigned int*)info, count);
+    rw::ResourceDescriptor desc = D3D9AdapterInfo::GetResourceDescriptor(numAdapters);
+    rw::Resource resource(g_pAllocPool->LockedAligned(desc.m_baseResourceDescriptors[0].m_size,
+        desc.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
+    const D3D9AdapterInfo* info = D3D9AdapterInfo::Initialize(resource, numAdapters);
 
-    AdapterSet set;
-    set.p = g_pAllocPool->LockedAligned(info[0].a, (int)info[0].b, 0, 0, 0, 0, 0, 0);
-    set.a = 0;
-    set.b = 0;
-    set.c = 0;
-
-    char* base = (char*)GetAdapterInfo(&set, count) + adapterIdx * 0x44;
     bool found = false;
-    unsigned int n = *(unsigned int*)(base + 0x10);
-    if (n != 0) {
-        char* mode = base + 0x14;
-        unsigned int c = n;
-        do {
-            int type = *(int*)mode;
-            if (type == 0x15 || type == 0x16 || type == 0x21) {
-                unsigned int m = *(unsigned int*)(mode + 4);
-                if (m != 0) {
-                    int* res = *(int**)(mode + 8);
-                    for (unsigned int i = 0; i < m; i++, res += 4) {
-                        if (res[0] == w && res[1] == h && res[2] == fmt) {
-                            found = true;
-                            break;
-                        }
-                    }
+    for (unsigned int i = 0; i < info[adapterIdx].numDisplayFormats; ++i) {
+        const D3D9AdapterInfo::D3D9DisplayFormat& format = info[adapterIdx].displayFormat[i];
+        if (format.format == D3DFMT_A8R8G8B8 || format.format == D3DFMT_X8R8G8B8 || format.format == D3DFMT_X8B8G8R8) {
+            for (unsigned int j = 0; j < format.numModes; ++j) {
+                if (format.modes[j].Width == width && format.modes[j].Height == height
+                    && format.modes[j].RefreshRate == refreshRate) {
+                    found = true;
+                    break;
                 }
             }
-            mode += 0xc;
-        } while (--c);
+        }
     }
 
-    ((::MemPool*)g_pAllocPool)->Release((int)(set.p));
+    ((::MemPool*)g_pAllocPool)->Release((int)resource.m_baseResources[0]);
     return found;
 }
 

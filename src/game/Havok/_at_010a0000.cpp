@@ -1267,15 +1267,6 @@ struct hkSolverBufferLayout
 	uintptr_t m_results;      // 5
 	uintptr_t m_pad6, m_pad7;
 };
-static inline void hkVelocityAccumulator_setFixed(hkUint8* p)
-{
-	// 0x80-byte accumulator for fixed bodies: byte 0 = 1 (type), byte 0xc = 1, all dwords from +0x10 cleared.
-	p[0] = 1;
-	p[0xc] = 1;
-	uint32_t* d = (uint32_t*)p;
-	for (int i = 4; i < 32; ++i)
-		d[i] = 0;
-}
 static inline uintptr_t hkAlign16(uintptr_t v) { return v & ~(uintptr_t)15; }
 struct hkConstraintSolverSetup
 {
@@ -4395,26 +4386,71 @@ void hkConstraintSolverSetup_resetSolverBuffers(hkConstraintSolverResources& res
 	HK_RES(res, 0x10) = HK_RES(res, 0xf);
 }
 
+// Vector and matrix with Havok's inline member-wise copy; setZero() copies a zeroed vector into each column.
+class __declspec(align(16)) hkVector4_s010a_4a70
+{
+public:
+	hkReal x, y, z, w;
+	__forceinline void setZero4() { x = y = z = w = 0; }
+	__forceinline void operator=(const hkVector4_s010a_4a70& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+struct hkMatrix3_s010a_4a70
+{
+	hkVector4_s010a_4a70 m_col0, m_col1, m_col2;
+	__forceinline void setZero()
+	{
+		hkVector4_s010a_4a70 zero;
+		zero.setZero4();
+		m_col0 = zero;
+		m_col1 = zero;
+		m_col2 = zero;
+	}
+};
+struct hkVelocityAccumulator_s010a_4a70
+{
+	hkUint8 m_type;                          // 0x00
+	char m_pad1[0xb];
+	hkUint8 m_isFixed;                       // 0x0c (name inferred)
+	char m_pad0d[3];
+	hkVector4_s010a_4a70 m_linearVel;        // 0x10
+	hkVector4_s010a_4a70 m_angularVel;       // 0x20
+	hkVector4_s010a_4a70 m_invMasses;        // 0x30
+	hkVector4_s010a_4a70 m_scratch;          // 0x40
+	hkMatrix3_s010a_4a70 m_invInertia;       // 0x50
+	__forceinline void setFixed()
+	{
+		m_type = 1;
+		m_isFixed = 1;
+		m_invMasses.setZero4();
+		m_linearVel.setZero4();
+		m_angularVel.setZero4();
+		m_scratch.setZero4();
+		m_invInertia.setZero();
+	}
+};
+
 // @ 0x010a4a70
-__declspec(noinline) uint64_t hkConstraintSolverSetup_layoutBuffer(const hkSolverInfo_s010a_3ed0* info, uintptr_t base, void* /*unused*/, hkSolverBufferLayout* out)
+__declspec(noinline) int hkConstraintSolverSetup_layoutBuffer(const hkSolverInfo_s010a_3ed0* info, uintptr_t base, void* /*unused*/, hkSolverBufferLayout* out)
 {
 	out->m_buffer = base;
+	const int numAccumulators = info->m_numAccumulators;
 	out->m_accumulators = base;
-	out->m_elements = base + 0x90 + info->m_size14;
-	out->m_results = out->m_elements + info->m_sizeC;
-	out->m_schemas = out->m_results + info->m_numSolverResults * 4 + 8;
-	out->m_end = (info->m_size10 - out->m_buffer) + 4 + out->m_schemas;
+	base = base + 0x90 + info->m_size14;
+	out->m_elements = base;
+	base += info->m_sizeC;
+	const int resultsSize = info->m_numSolverResults * 4 + 8;
+	out->m_results = base;
+	base += resultsSize;
+	out->m_schemas = base;
+	const int total = (info->m_size10 - out->m_buffer) + 4 + out->m_schemas;
+	out->m_end = total;
 	if (out->m_buffer != 0)
 	{
-		hkUint8* acc = (hkUint8*)out->m_accumulators;
-		acc[0] = 1;
-		acc[0xc] = 1;
-		uint32_t* d = (uint32_t*)acc;
-		for (int i = 4; i < 32; ++i)
-			d[i] = 0;
-		acc[(info->m_numAccumulators + 1) * 0x80] = 2;
+		hkVelocityAccumulator_s010a_4a70* acc = (hkVelocityAccumulator_s010a_4a70*)out->m_accumulators;
+		acc->setFixed();
+		acc[numAccumulators + 1].m_type = 2;
 	}
-	return out->m_end;
+	return total;
 }
 
 // @ 0x010a4b30
