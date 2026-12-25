@@ -3648,18 +3648,7 @@ struct GeomMsgOwner {
 
     void AddGeometryChangeMessage(int a2, int a3);   // 0x00fa0560
 };
-unsigned __cdecl GetImageResourceImpl(void* dst, unsigned id);   // 0x00576650
-void*    __cdecl TerrainEditorImpl(void* a, void* b, void* c, void* d, void* e, void* f,
-                                   int, int, int, int);          // 0x00f48a70
-void*    __cdecl DecalBoxBuilderImpl(void* a, void* b, void* c, void* d, void* e, void* f,
-                                     int, int, int, int);        // 0x00f6c940
 __forceinline void*    __cdecl QuaternionFromMatrix33(void* out, const void* m, int a) { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw_M33*)m, *(const float*)&a); }  // 0x00472b80
-struct ImageResHeader {                    // 0x78-byte block used by GetImageResource
-    char pad000[0x78];
-};
-struct BuilderParam {                      // 0x7c-byte block
-    char pad000[0x7c];
-};
 inline void RelPtr(void* p) { if (p) ((AtomicRef*)((char*)p + 8))->Release(); }
 inline void VirtualRelease(void* p, int slot, int arg)
 {
@@ -9122,31 +9111,88 @@ Quat TerrainSphereQ::BuildSurfaceOrientationFromDir(const Vec3& dir) const
     return kDefaultQuat;
 }
 
+struct cAtomicRefObject;
+struct StampImageRef {                         // a counted texture reference; the count is at +8
+    AtomicRef* mpObject;
+    __forceinline ~StampImageRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct StampTextureInfo {                      // SP::cBrushTextureInfo
+    StampImageRef mTexture;                    // +0x00
+    bool  mNoTexture;                          // +0x04
+    bool  mFilterGlobal;                       // +0x05
+    bool  mDoCubeMap;                          // +0x06
+    float mGaussianSlope;                      // +0x08
+    int   mDrawMode;                           // +0x0c
+    float mVary;                               // +0x10
+    float mLevelRangeValue1;                   // +0x14
+    float mLevelRangeValue2;                   // +0x18
+    float mIntensity;                          // +0x1c
+    char  pad20[0x3c - 0x20];
+    int   mReserved;                           // +0x3c
+    char  pad40[0x78 - 0x40];
+    StampTextureInfo() { memset(this, 0, sizeof(*this)); }
+};
+struct StampKernel { unsigned mWords[17]; };
+extern const StampKernel kDefaultStampKernel;  // 0x01490428
+struct StampHeightInfo {                       // SP::cBrushHeightInfo
+    bool        mDoFiltering;                  // +0x00
+    bool        mRibbonKernel;                 // +0x01
+    StampKernel mFalloff;                      // +0x04
+    int         mGradientCondOp;               // +0x48
+    float       mGradientCond[2];              // +0x4c
+    int         mGradientFallOffOp;            // +0x54
+    char        pad58[0x7c - 0x58];
+    StampHeightInfo() { memset(this, 0, sizeof(*this)); }
+};
+struct StampTransform {                        // cSPTransform
+    int   mFlags;
+    float mPosition[3];                        // +0x04
+    float mScale;                              // +0x10
+    float mRotation[9];                        // +0x14
+};
+struct StampQuaternion {
+    float x, y, z, w;
+    StampQuaternion(const StampQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Decal;
+struct CubeTarget;
+struct FaceRect;
+class DecalProjector {
+public:
+    void BuildDecal(const float* position, const rw::math::fpu::QuaternionTemplate<float, 0>* orient, float size, Decal* decal,
+                    CubeTarget* target, uint32_t layer, float vary, float spinRange, FaceRect* rects, uint32_t arg10);   // 0x00f6c940
+};
+struct TerrainStamper {                        // the part of SP::cTerrainSphere this needs
+    void ApplyStamp(const StampTransform& transform, float intensity, cAtomicRefObject* texture, int layer);   // 0x00fa01e0
+};
 // @ 0x00fa01e0
-void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
+// Draws the texture onto the terrain at the transform's place.
+void TerrainStamper::ApplyStamp(const StampTransform& transform, float intensity, cAtomicRefObject* texture, int layer)
 {
-    ImageResHeader res;
-    BuilderParam    bp;
-    Quat   q;
-    unsigned v[4];
-
-    operator_new_arr(&res, 0, 0x78);
-    GetImageResourceImpl(&res, id);
-    v[0] = (id == 0);
-    v[1] = 0x3f800000;
-    v[2] = (unsigned)data;
-    v[3] = 0;
-
-    operator_new_arr(&bp, 0, 0x7c);
-    memcpy(&bp, (const void*)0x01490428, 0x44);
-
-    QuaternionFromMatrix33(&q, (const char*)xform + 0x14, 0);
-
-    TerrainEditorImpl((char*)xform + 4, &q, v, &res, &bp, a3, 0, 0, 0, 0);
-    DecalBoxBuilderImpl((char*)xform + 4, &q, v, &res, &bp, a3, 0, 0, 0, 0);
-
-    if (v[0] != 0)
-        ((AtomicRef*)(v[0] + 8))->Release();
+    StampTextureInfo texInfo;
+    *(cAtomicRefPtr*)&texInfo.mTexture = texture;
+    texInfo.mNoTexture = texture == 0;
+    texInfo.mGaussianSlope = 1.0f;
+    texInfo.mIntensity = intensity;
+    texInfo.mFilterGlobal = false;
+    texInfo.mDoCubeMap = false;
+    texInfo.mDrawMode = 0;
+    texInfo.mReserved = 0;
+    StampHeightInfo heightInfo;
+    heightInfo.mFalloff = kDefaultStampKernel;
+    heightInfo.mDoFiltering = false;
+    heightInfo.mRibbonKernel = false;
+    heightInfo.mGradientCondOp = 0;
+    heightInfo.mGradientFallOffOp = 0;
+    const float scale = transform.mScale;
+    rw::math::fpu::QuaternionTemplate<float, 0> result;
+    const StampQuaternion rotation = *(const StampQuaternion*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, (const ::rw_M33*)transform.mRotation, 0.0f);
+    ((DecalProjector*)SP::TerrainEditor())->BuildDecal(transform.mPosition, (const rw::math::fpu::QuaternionTemplate<float, 0>*)&rotation, scale,
+        (Decal*)&texInfo, (CubeTarget*)&heightInfo, layer, 0.0f, 0.0f, 0, 0);
 }
 
 // @ 0x00fa0360

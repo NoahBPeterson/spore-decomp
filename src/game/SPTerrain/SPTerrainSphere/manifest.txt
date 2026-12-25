@@ -134,3 +134,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Register@TerrainSphereReg@@QAEXPAURegObj@@@Z  00f9fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderJobPass@cTerrainSphere_s00f9_77c0@@QAE_NI@Z  00f97e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Relevel@cTerrainSphere_s00fa_3860@@QAEXPAXD@Z  00fa43e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyStamp@TerrainStamper@@QAEXABUStampTransform@@MPAUcAtomicRefObject@@H@Z  00fa01e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
