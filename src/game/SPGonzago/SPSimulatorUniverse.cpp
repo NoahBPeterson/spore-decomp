@@ -1252,15 +1252,11 @@ __declspec(noinline) bool BioProtectorSort::CompareAndCheck(cGameNoun* a, cGameN
     bool bA = ((cPlanetModel_s00b8_d190*)a)->FUN_00b8e040(kPlaceBioProtector);
     bool bB = ((cPlanetModel_s00b8_d190*)b)->FUN_00b8e040(kPlaceBioProtector);
     if (bA == bB) {
-        float* pCitiesA = a->GetCivData()->GetCities();
-        float dxA = pCitiesA[0] - mPos[0];
-        float dyA = pCitiesA[1] - mPos[1];
-        float dzA = pCitiesA[2] - mPos[2];
-        float* pCitiesB = b->GetCivData()->GetCities();
-        return dxA * dxA + dyA * dyA + dzA * dzA <
-               (pCitiesB[2] - mPos[2]) * (pCitiesB[2] - mPos[2]) +
-               (pCitiesB[1] - mPos[1]) * (pCitiesB[1] - mPos[1]) +
-               (pCitiesB[0] - mPos[0]) * (pCitiesB[0] - mPos[0]);
+        const NounPos dA = SubPos(a->GetCivData()->GetCities(), mPos);
+        const NounPos dB = SubPos(b->GetCivData()->GetCities(), mPos);
+        float lA = dA.y * dA.y; lA += dA.x * dA.x; lA += dA.z * dA.z;
+        const float lB = dB.x * dB.x + dB.y * dB.y + dB.z * dB.z;
+        return lA < lB;
     }
     return !bA;
 }
