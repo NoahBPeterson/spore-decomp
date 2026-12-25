@@ -7883,34 +7883,6 @@ void SP::cTribe_s00c9_5980::AddChatArea_5cc0(void* pObj)
         counted->Release();
 }
 
-// @ 0x00c95d70
-void SP::cTribe_s00c9_5980::AddExistingCreatureInternal(void* pCreature)
-{
-    if (!pCreature) { ++mnCount_338; return; }
-
-    void** begin = (void**)mCreatures_340.mpBegin;
-    void** end   = (void**)mCreatures_340.mpEnd;
-    void** it = begin;
-    for (; it != end; ++it) { if (*it == pCreature) break; }
-    if (it != end) return;
-
-    void** slot = (void**)FUN_00c8ec60(begin, end, &pCreature);
-    if (slot != end) return;
-
-    ((void(__thiscall*)(void*))vc(pCreature, 0))(pCreature);
-    void* held = pCreature;
-    FUN_00e1c7f0(&held);
-    if (held) ((void(__thiscall*)(void*))vc(held, 4))(held);
-
-    if (FUN_00c0b760(pCreature)) {
-        void* val = (void*)((uchar*)pCreature + 0xc0);
-        void* hold = val;
-        if (hold) ((void(__thiscall*)(void*))vc(hold, 0xbc))(hold);
-        FUN_00afc470(&hold);
-        if (hold) ((void(__thiscall*)(void*))vc(hold, 0xc0))(hold);
-    }
-}
-
 struct TribeOps_00c95ee0 {
     void SetLeader(void*); // 0x00c00660
 };
@@ -8055,6 +8027,54 @@ extern "C" cTribeNameGenerator* NameGenerator();                                
 }
 extern const wchar_t* gpDefaultTribeName;                                      // 0x0151ac94
 const uint32_t kTribeNames = 0x55ea490;                                        // cSPNameGenerator::kTribe
+
+struct RC { virtual void AddRef(); };
+struct P { RC* p; };
+struct W00e1c7f0 { void FUN_00e1c7f0(const P& v); };                           // 0x00e1c7f0 vector<AutoRefCount>::push_back, SPLinkMissingB.cpp
+struct cPtrVec { void PushBack(void** ppValue); };                             // 0x00afc470 the same for cSpatialObject, SPFormationUtilities.cpp
+struct Creature_s00c0_b760 { int FUN_00c0b760(); };                            // 0x00c0b760, SmallFunctions.cpp
+const uint32_t kCreatureNames = 0x51aa76bb;
+struct CitizenRef { virtual void AddRef(); virtual void Release(); char pad004[0xc0 - 4]; };
+struct NamedCitizen : CitizenRef, SP::cSpatialObject {
+    char padSpatial[0xb38 - 0xc0 - sizeof(SP::cSpatialObject)];
+    eastl::string16 mName;               // +0xb38
+};
+template <class T> __forceinline T* FindPtr(T* first, T* const& last, const void* value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+inline void AssignName(eastl::string16& name, const eastl::string16& x)
+{
+    if (&x != &name)
+        name.assign(x.mpBegin, x.mpEnd);
+}
+template <class T> struct HeldRef {                                              // AutoRefCount built from a raw pointer
+    T* mpObject;
+    HeldRef(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~HeldRef() { if (mpObject) mpObject->Release(); }
+};
+
+// @ 0x00c95d70
+void cTribe_s00c9_a080::AddExistingCreatureInternal(cCitizen_s00c9_a080* c, int)
+{
+    NamedCitizen* const citizen = (NamedCitizen*)c;
+    if (!citizen) {
+        ++mRoboPopulationCount;
+        return;
+    }
+    if ((void**)mTribeMembers.mpEnd != FindPtr((void**)mTribeMembers.mpBegin, (void**)mTribeMembers.mpEnd, citizen))
+        return;
+    void** const selectableEnd = (void**)mSelectableMembers.mpEnd;
+    if (selectableEnd != FUN_00c8ec60((void**)mSelectableMembers.mpBegin, selectableEnd, (void**)&c))
+        return;
+    ((W00e1c7f0*)&mTribeMembers)->FUN_00e1c7f0((const P&)HeldRef<CitizenRef>(citizen));
+    if (((Creature_s00c0_b760*)citizen)->FUN_00c0b760())
+        ((cPtrVec*)&mSelectableMembers)->PushBack((void**)&HeldRef<SP::cSpatialObject>(citizen));
+    if (citizen->mName.empty() || wcscmp(citizen->mName.c_str(), gpDefaultTribeName) == 0)
+        AssignName(citizen->mName, SP::NameGenerator()->GetName(kCreatureNames));
+}
 
 // @ 0x00c96410
 bool cTribe_s00c9_a080::Read(SP::cIObjectDatabaseIStream& iStream)
