@@ -2374,10 +2374,11 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
         return;
     const float distance = AvatarLength(cSPVector3(AvatarDifference(cameraPosition, *(const AvatarVector*)&mVa0))) - avatar->mBody.GetRadius();
     const float range = mMinCameraPhi - avatar->mBody.GetRadius();
-    const float ratio = SseClamp(distance / range, 0.0f, 1.0f);
-    const float alpha = ratio > kAvatarHideRatio ? 1.0f : 0.0f;
+    float alpha = SseClamp(distance / range, 0.0f, 1.0f);
+    if (alpha > kAvatarHideRatio)
+        alpha = 1.0f;
     avatar->mpVisual->mAlpha = alpha;
-    if (alpha < g_1485720)
+    if (alpha < 1.0f)
         avatar->mFlagsB58 |= 0x800;
     else
         avatar->mFlagsB58 &= ~0x800u;

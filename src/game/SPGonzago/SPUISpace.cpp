@@ -5928,11 +5928,6 @@ class cSPPropLayoutPanel : public IWinProc {
 public:
 virtual void v08();
 virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
     virtual void OnShow24();                                         // +0x24
     virtual void OnShow28();                                         // +0x28
     uint32_t pad04[2];                                               // +0x04
@@ -13043,11 +13038,11 @@ cScrollElem* __cdecl FUN_01078060(cScrollElem* first, cScrollElem* last, cScroll
 __declspec(noinline) bool cSPPropLayoutPanel::Init()
 {
     void* server = mConnector.mpServer;
+    bool ok = false;
     if (server) {
         mConnector.mpServer = 0;
         RemoveHandler(server, mConnector.a, mConnector.b, mConnector.c, mConnector.d);
     }
-    bool ok = false;
     if (mWindow.mpObject)
         mWindow.mpObject->RemoveWinProc(this);
     if (mText.mpObject && mTextClone.mpObject)
@@ -13059,56 +13054,59 @@ __declspec(noinline) bool cSPPropLayoutPanel::Init()
 
     PropertyManager* pm = PropertyManager_Get();
     uint32_t windowID;
-    if (pm->GetPropertyList(mLayoutKey.instanceID, mLayoutKey.groupID, mPropList.AsOutParam())
-        && GetUIntProp(mPropList.get(), 0x1a561f11, windowID)) {
-        m80 = 0x41478d35;
-        GetUIntProp(mPropList.get(), 0x6498e0ef, m80);
-        m84 = 0.0f;
-        GetFloatProp(mPropList.get(), 0x7ae5959, m84);
-        mCols = 1;
-        GetUIntProp(mPropList.get(), 0x44833f26, mCols);
-        mRows = 1;
-        GetUIntProp(mPropList.get(), 0x44ae2034, mRows);
-        m90 = (uint32_t)-1;
-        GetUIntProp(mPropList.get(), 0x86eec9cd, m90);
-        mPadX = 0.0f;
-        GetFloatProp(mPropList.get(), 0xe603d9c3, mPadX);
-        mPadY = 0.0f;
-        GetFloatProp(mPropList.get(), 0xdfef8f2d, mPadY);
-        mFlag9c = true;
-        GetBoolProp(mPropList.get(), 0x2ba82aec, mFlag9c);
-        mMode = (uint32_t)-1;
-        GetUIntProp(mPropList.get(), 0xd2df8e4d, mMode);
-        ma4 = (uint32_t)-1;
-        GetUIntProp(mPropList.get(), 0x930166a3, ma4);
-        ma8 = 0xfff0f0f0;
-        GetUIntProp(mPropList.get(), 0xa798fc58, ma8);
-        mac = (uint32_t)-1;
-        GetUIntProp(mPropList.get(), 0xfcfe75a2, mac);
-        mb0 = 0xff555555;
-        GetUIntProp(mPropList.get(), 0xbef43c38, mb0);
+    do {
+        if (pm->GetPropertyList(mLayoutKey.instanceID, mLayoutKey.groupID, mPropList.AsOutParam())
+            && GetUIntProp(mPropList.get(), 0x1a561f11, windowID)) {
+            m80 = 0x41478d35;
+            GetUIntProp(mPropList.get(), 0x6498e0ef, m80);
+            m84 = 0.0f;
+            GetFloatProp(mPropList.get(), 0x7ae5959, m84);
+            mCols = 1;
+            GetUIntProp(mPropList.get(), 0x44833f26, mCols);
+            mRows = 1;
+            GetUIntProp(mPropList.get(), 0x44ae2034, mRows);
+            m90 = (uint32_t)-1;
+            GetUIntProp(mPropList.get(), 0x86eec9cd, m90);
+            mPadX = 0.0f;
+            GetFloatProp(mPropList.get(), 0xe603d9c3, mPadX);
+            mPadY = 0.0f;
+            GetFloatProp(mPropList.get(), 0xdfef8f2d, mPadY);
+            mFlag9c = true;
+            GetBoolProp(mPropList.get(), 0x2ba82aec, mFlag9c);
+            mMode = (uint32_t)-1;
+            GetUIntProp(mPropList.get(), 0xd2df8e4d, mMode);
+            ma4 = (uint32_t)-1;
+            GetUIntProp(mPropList.get(), 0x930166a3, ma4);
+            ma8 = 0xfff0f0f0;
+            GetUIntProp(mPropList.get(), 0xa798fc58, ma8);
+            mac = (uint32_t)-1;
+            GetUIntProp(mPropList.get(), 0xfcfe75a2, mac);
+            mb0 = 0xff555555;
+            GetUIntProp(mPropList.get(), 0xbef43c38, mb0);
 
-        bool loaded = false;
-        for (int k = 0; k < 5; ++k) {
-            ResourceKey* key = &mLayoutKeys[k];
-            *key = ResourceKey(0, 0x510a95b, 0x40464100);
-            if (GetPropertyAsKeyInstance(mPropList.get(), g_LayoutPropIDs[k], &key->instanceID) && !loaded) {
-                ::cSPUILayout layout;
-                if (!layout.Init(*(const EA::ResourceMan::Key*)key, false, 0x5b598fa)) {
-                    key->instanceID = 0;
-                } else {
-                    IWindow_s0107_8120* win = FUN_01077ae0((cSPUILayout_s0107_8120*)&layout);
-                    if (win) {
-                        Math::Rectangle_s0107_8120 r = win->GetRealArea();
-                        mLayoutW = r.x2 - r.x1;
-                        mLayoutH = r.y2 - r.y1;
-                        loaded = true;
+            bool loaded = false;
+            for (int k = 0; k < 5; ++k) {
+                ResourceKey* key = &mLayoutKeys[k];
+                *key = ResourceKey(0, 0x510a95b, 0x40464100);
+                if (GetPropertyAsKeyInstance(mPropList.get(), g_LayoutPropIDs[k], &key->instanceID) && !loaded) {
+                    ::cSPUILayout layout;
+                    if (!layout.Init(*(const EA::ResourceMan::Key*)key, false, 0x5b598fa)) {
+                        key->instanceID = 0;
+                    } else {
+                        IWindow_s0107_8120* win = FUN_01077ae0((cSPUILayout_s0107_8120*)&layout);
+                        if (win) {
+                            Math::Rectangle_s0107_8120 r = win->GetRealArea();
+                            mLayoutW = r.x2 - r.x1;
+                            mLayoutH = r.y2 - r.y1;
+                            loaded = true;
+                        }
                     }
                 }
             }
-        }
 
-        if (loaded) {
+            if (!loaded)
+                break;
+
             mScaledW = (mLayoutW + mPadX) * (float)mCols;
             mScaledH = (mLayoutH + mPadY) * (float)mRows;
             if (mpLayout) {
@@ -13122,12 +13120,15 @@ __declspec(noinline) bool cSPPropLayoutPanel::Init()
                                                     ((r.y2 - r.y1) - mScaledH) * 0.5f + r.y1);
                         mText.mpObject->SetSize(mScaledW, mScaledH);
                         mText.mpObject->SetFlag(0x400, true);
-                        mTextClone = CreateTextWindow(mText.mpObject);
-                        mE0 = 0.0f;
-                        mE4 = 0.0f;
+                        IWinText_s0107_8120* __restrict text = mText.mpObject;
+                        mTextClone = CreateTextWindow(text);
+                        float* pos = &mE0;
+                        pos[0] = 0.0f;
+                        pos[1] = 0.0f;
                         if (mMode != (uint32_t)-1) {
                             mFlagE9 = (mMode == 1);
-                            mConnector.Init((IMessageServer*)MessageServer(), &mHandler, g_MessageIDs, 1);
+                            void* __restrict handler = &mHandler;
+                            mConnector.Init((void*)MessageServer(), (int)handler, (int)g_MessageIDs, 1);
                         }
                         if (mFlagE8) {
                             OnShow28();
@@ -13138,7 +13139,7 @@ __declspec(noinline) bool cSPPropLayoutPanel::Init()
                 }
             }
         }
-    }
+    } while (false);
     return ok;
 }
 

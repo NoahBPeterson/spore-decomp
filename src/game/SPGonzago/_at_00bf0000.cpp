@@ -698,13 +698,11 @@ struct Tree00eb6280 { void Erase(Node00eb6280* n); };
 struct Eng {
 	void  Sub3b50(int noun);                              // 0x00bf3b50
 	void  RemoveNoun(void* noun);                         // 0x00b225d0
-	__forceinline void Eb6280(void* a) { ((Tree00eb6280*)this)->Erase((Node00eb6280*)a); }   // 0x00eb6280
 	int*  FindEmb(int* out, int* key);                    // 0x00e39fb0
 	void  NukeSubtree(void* node);                        // 0x009a9600
 	void  E2ed0(void* out);                               // 0x00ae2ed0
 	int   B2b10(int tag, int** out);                      // 0x00be2b10
 	int   Bf2710(void* a, void* b, int c);                // 0x00bf2710
-	int   Bf2e70(void* a, void* b, int c);                // 0x00bf2e70
 	void* Bf2da0(void* out, void* where, void* key, int flag); // 0x00bf2da0
 	__forceinline void* Bf9700(int key);                                // 0x00bf9700
 	void* GetCommCtx(int a, int b, int c, int d);         // 0x00ce6950
@@ -3415,52 +3413,122 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, TypedValue<KeyType> > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
+#include "EA/AutoRefCount.h"
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(rbtree_node_base const*); }  // 0x009215c0
+struct NounRef_00bf3f80 { virtual int AddRef(); virtual int Release(); };   // the noun a key refers to
+typedef EA::AutoRefCount<NounRef_00bf3f80> NounPtr_00bf3f80;
+struct NounValue_00bf3f80 {
+    NounPtr_00bf3f80 first;
+    float            second;
+    static void* operator new(size_t, void* p) { return p; }
+    NounValue_00bf3f80(const NounPtr_00bf3f80& key, const float& value) : first(key), second(value) {}
+};
+struct NounTreeNode_00bf3f80 {
+    NounTreeNode_00bf3f80* mpNodeRight;
+    NounTreeNode_00bf3f80* mpNodeLeft;
+    NounTreeNode_00bf3f80* mpNodeParent;
+    char                   mColor;
+};
+struct NounNode_00bf3f80 : NounTreeNode_00bf3f80 { unsigned mKey; float mValue; };
+struct NounIterator_00bf3f80 { NounNode_00bf3f80* mpNode; NounIterator_00bf3f80(NounNode_00bf3f80* p) : mpNode(p) {} };
+struct NounInsertResult_00bf3f80 {
+    NounIterator_00bf3f80 first; bool second;
+    NounInsertResult_00bf3f80(const NounIterator_00bf3f80& a, bool b) : first(a), second(b) {}
+};
+struct InsertTag_00bf3f80 {  };
+struct NounMap_00bf3f80 {
+    int                 mCompare;
+    Node00eb6280*       mpRight;    // +0x04
+    Node00eb6280*       mpLeft;     // +0x08
+    Node00eb6280*       mpParent;   // +0x0c
+    char                mColor;     // +0x10
+    uint32_t            mnSize;     // +0x14
+    void clear()
+    {
+        ((Tree00eb6280*)this)->Erase(mpParent);
+        mpRight = (Node00eb6280*)&mpRight;
+        mpLeft = (Node00eb6280*)&mpRight;
+        mpParent = 0;
+        mColor = 0;
+        mnSize = 0;
+    }
+    NounIterator_00bf3f80 DoInsertValueImpl(NounTreeNode_00bf3f80* pParent, const NounValue_00bf3f80& value, bool bForceToLeft);   // 0x00bf27a0
+    NounInsertResult_00bf3f80 DoInsertValue(const NounValue_00bf3f80& value, InsertTag_00bf3f80);   // 0x00bf2e70
+    NounInsertResult_00bf3f80 insert(const NounPtr_00bf3f80& key, const float& mapped)
+    {
+        const NounValue_00bf3f80 entry(key, mapped);
+        return DoInsertValue(entry, InsertTag_00bf3f80());
+    }
+};
+
+// 0x00bf27a0, as this map instantiates it
+__declspec(noinline) NounIterator_00bf3f80 NounMap_00bf3f80::DoInsertValueImpl(NounTreeNode_00bf3f80* pParent, const NounValue_00bf3f80& value, bool bForceToLeft)
+{
+    int side = (bForceToLeft || pParent == (NounTreeNode_00bf3f80*)&mpRight || (unsigned)value.first.mpObject < ((NounNode_00bf3f80*)pParent)->mKey) ? 0 : 1;
+    NounNode_00bf3f80* const pNode = (NounNode_00bf3f80*)EAAllocate(sizeof(NounNode_00bf3f80), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    void* const pSlot = &pNode->mKey;
+    if (pSlot)
+        new (pSlot) NounValue_00bf3f80(value);
+    RBTreeInsert(pNode, pParent, &mpRight, side);
+    ++mnSize;
+    return NounIterator_00bf3f80(pNode);
+}
+
+// 0x00bf2e70, as this map instantiates it
+__declspec(noinline) NounInsertResult_00bf3f80 NounMap_00bf3f80::DoInsertValue(const NounValue_00bf3f80& value, InsertTag_00bf3f80)
+{
+    NounNode_00bf3f80* pCurrent = (NounNode_00bf3f80*)mpParent;
+    NounNode_00bf3f80* pLowerBound = (NounNode_00bf3f80*)&mpRight;
+    NounNode_00bf3f80* pParent;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = (unsigned)value.first.mpObject < pCurrent->mKey;
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode) pCurrent = (NounNode_00bf3f80*)pCurrent->mpNodeLeft;
+        else pCurrent = (NounNode_00bf3f80*)pCurrent->mpNodeRight;
+    }
+    pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != (NounNode_00bf3f80*)mpLeft)
+            pLowerBound = (NounNode_00bf3f80*)::eastl::RBTreeDecrement((const ::eastl::rbtree_node_base*)pLowerBound);
+        else {
+            const NounIterator_00bf3f80 itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return NounInsertResult_00bf3f80(itResult, true);
+        }
+    }
+    if (pLowerBound->mKey < (unsigned)value.first.mpObject) {
+        const NounIterator_00bf3f80 itResult(DoInsertValueImpl(pParent, value, false));
+        return NounInsertResult_00bf3f80(itResult, true);
+    }
+    return NounInsertResult_00bf3f80(NounIterator_00bf3f80(pLowerBound), false);
+}
+
 // @ 0x00bf3f80
 void __cdecl FUN_00bf3f80(SP::cIObjectDatabaseIStream* stream, int* map)
 {
-	((Eng*)map)->Eb6280((void*)map[3]);
+    NounMap_00bf3f80* const nouns = (NounMap_00bf3f80*)map;
+    nouns->clear();
 
-	int* anchor = (int*)((char*)map + 4);
-	*anchor = (int)anchor;
-	map[2] = (int)anchor;
-	map[3] = 0;
-	*(char*)((char*)map + 0x10) = 0;
-	map[5] = 0;
+    int count = 0;
+    EA::IO::IStream* const countStream = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
 
-	int count = 0;
-	EA::ResourceMan::Record* w = stream->GetRecord();
-	EA::IO::IStream* s = w->GetStream();
-	EA::IO::ReadInt32(s, &count, 1, 0);
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        NounPtr_00bf3f80 noun;
+        stream->ReadSerializableObject((EA::COM::InterfaceId)0xee9b2232, (void**)&noun.mpObject, false);
+        stream->IsGood();
 
-	for (uint i = 0; i < (uint)count; i++)
-	{
-		int key = 0;
-		int32_t value = 0;
-		int obj = 0;
+        float value;
+        EA::IO::IStream* const valueStream = stream->GetRecord()->GetStream();
+        EA::IO::ReadInt32(valueStream, (int*)&value, 1, 0);
+        stream->IsGood();
 
-		(*(void (__thiscall*)(void*, int, int*, int))(*(int*)(*(int*)stream + 0x28)))(
-		    (void*)stream, (int)0xee9b2232, &key, 0);
-		stream->IsGood();
-
-		EA::ResourceMan::Record* w2 = stream->GetRecord();
-		EA::IO::IStream* s2 = w2->GetStream();
-		EA::IO::ReadInt32(s2, &value, 1, 0);
-		stream->IsGood();
-
-		if (obj != 0)
-			(*(T0*)(*(int*)obj))((void*)obj);
-
-		int slot = ((Eng*)map)->Bf2e70(&key, &value, 0);
-		if (obj != 0)
-			(*(T0*)(*(int*)obj + 4))((void*)obj);
-
-		*(float*)(slot + 0x14) = value;
-
-		if (obj != 0)
-			(*(T0*)(*(int*)obj + 4))((void*)obj);
-	}
-
-	stream->IsGood();
+        const NounInsertResult_00bf3f80 result = nouns->insert(noun, value);
+        if (!result.second)
+            result.first.mpNode->mValue = value;
+    }
+    stream->IsGood();
 }
 
 // @ 0x00bf4170

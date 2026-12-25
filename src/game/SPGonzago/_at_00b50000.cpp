@@ -1474,8 +1474,9 @@ __declspec(align(16)) struct HKWorldCinfo {
     float   f10, f14, f18, f1c;     // +0x10
     uint32_t pad20[0x12];
     uint32_t pad68;
-    float   f6c, f70, f74;          // +0x6c
-    uint32_t pad78[8];
+    float   f6c, f70;               // +0x6c
+    int32_t i74;                    // +0x74
+    uint32_t pad78[7];
     uint8_t b98, b99;               // +0x98
     uint16_t pad9a;
 
@@ -1500,7 +1501,6 @@ struct hkGroupFilter {
 };
 typedef void* (__thiscall *VFnR1)(void*);
 typedef void* (__thiscall *VFnR2)(void*, int);
-typedef void* (__thiscall *VFnAlloc)(void*, int, int);
 extern "C" void* FUN_006abeb0(int) throw(...);                     // 0x006abeb0  factory(size)
 void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
 void  FUN_00b57a50();                        // 0x00b57a50
@@ -1517,15 +1517,7 @@ struct CacheDummy {
 };
 #define DAT_0167ecd0 (*(void**)&sWorld)      // hkWorld*
 #define DAT_0167ecd4 (*(void**)g_167ecd4)      // hkWorldObject*
-#define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
 #define DAT_01569ca4 (*(u32*)g_1569ca4)
-#define DAT_0156b6ec (*(float*)0x0156b6ec)
-#define DAT_016e4178 (*(void**)0x016e4178)      // hkMemory::s_instance
-#define DAT_01569a94 (*(uint8_t*)0x01569a94)
-#define DAT_01569a98 (*(float*)0x01569a98)
-#define DAT_01569a9c (*(float*)0x01569a9c)
-#define DAT_01569aa0 (*(float*)0x01569aa0)
-#define DAT_013eb95c (*(float*)0x013eb95c)
 struct Map14c8 {
     void*   head;       // +0x00
     int*    table;      // +0x04
@@ -6016,11 +6008,27 @@ void __thiscall HavokSystem::FUN_00b5a390()
     }
 }
 
+extern "C" uint8_t g_1569a94;
+extern "C" float g_156b6ec, g_13eb95c, g_1569a98, g_1569a9c;
+extern "C" int32_t g_1569aa0;
+// Constructs the collision listener (0x196c bytes) in mem.
+static __forceinline void* ConstructListener_b5a410(void* mem)
+{
+    if (mem) {
+        char buf;
+        *(void**)mem = (void*)g_14614f4;
+        // Both arguments are the address of buf, the holder's empty hash and compare objects; written as the end
+        // of buf less one, the compiler forms the second address again, as retail does.
+        ((cPoolHolderB*)((uint8_t*)mem + 4))->Init((int)&buf, (int)(&buf + 1) - 1);
+        ((cPoolHolderC*)((uint8_t*)mem + 0x1858))->Init((int)&buf, (int)(&buf + 1) - 1);
+        return mem;
+    }
+    return 0;
+}
 // @ 0x00b5a410
 void __thiscall HavokSystem::FUN_00b5a410()
 {
     HKWorldCinfo cinfo;
-    char         buf;
 
     cinfo.ctor();
     cinfo.f10 = 0.0f;
@@ -6028,18 +6036,20 @@ void __thiscall HavokSystem::FUN_00b5a410()
     cinfo.f18 = 0.0f;
     cinfo.f1c = 0.0f;
     cinfo.b98 = 1;
-    cinfo.b99 = DAT_01569a94;
-    cinfo.setBroadPhaseWorldSize(DAT_0156b6ec * DAT_013eb95c);
-    cinfo.f74 = DAT_01569aa0;
-    cinfo.f6c = DAT_01569a98;
-    cinfo.f70 = DAT_01569a9c;
+    cinfo.b99 = g_1569a94;
+    cinfo.setBroadPhaseWorldSize(g_13eb95c * g_156b6ec);
+    cinfo.i74 = g_1569aa0;
+    cinfo.f6c = g_1569a98;
+    cinfo.f70 = g_1569a9c;
 
-    void* block = ((VFnAlloc)(*(void***)DAT_016e4178)[0x10 / 4])(DAT_016e4178, 0x2f0, 0x2c);
+    void* block = hkMemory::s_instance->allocateChunk(0x2f0, 0x2c);
     *(uint16_t*)((uint8_t*)block + 4) = 0x2f0;
-    DAT_0167ecd0 = ((hkWorld_s010a07c0*)block)->CreateWorld(&cinfo, 0x765c);
-    FUN_010c25a0(*(void**)((uint8_t*)DAT_0167ecd0 + 0x80));
+    hkWorld_s010a07c0* world = ((hkWorld_s010a07c0*)block)->CreateWorld(&cinfo, 0x765c);
+    DAT_0167ecd0 = world;
+    void* dispatcher = world->field80;
+    FUN_010c25a0(dispatcher);
 
-    void* raw = ((VFnAlloc)(*(void***)DAT_016e4178)[0x10 / 4])(DAT_016e4178, 0x9c, 0x24);
+    void* raw = hkMemory::s_instance->allocateChunk(0x9c, 0x24);
     *(uint16_t*)((uint8_t*)raw + 4) = 0x9c;
     hkGroupFilter* filter = ((hkGroupFilter*)raw)->ctor();
     ((hkGroupFilterBase*)filter)->disableCollisionsBetween(-2, -2);
@@ -6086,14 +6096,8 @@ void __thiscall HavokSystem::FUN_00b5a410()
     filter->enableCollisionsBetween(5, 9);
     ((hkWorld_s00ae_f610*)DAT_0167ecd0)->setCollisionFilter((hkCollisionFilter_s0108_69e0*)filter, hkBool_s0108_69e0(1), (hkUpdateCollisionFilterOnWorldMode_s0108_69e0)0, (hkUpdateCollectionFilterMode_s0108_69e0)1);
 
-    void* obj = FUN_006abeb0(0x196c);
-    if (obj != 0) {
-        *(void**)obj = (void*)g_14614f4;
-        ((cPoolHolderB*)((uint8_t*)obj + 4))->Init((int)&buf, (int)&buf);
-        ((cPoolHolderC*)((uint8_t*)obj + 0x1858))->Init((int)&buf, (int)&buf);
-    }
-    DAT_0167ecdc = obj;
-    ((hkWorld_s00ae_f610*)DAT_0167ecd0)->addCollisionListener(obj);
+    void* obj = ConstructListener_b5a410(FUN_006abeb0(0x196c));
+    ((hkWorld_s00ae_f610*)DAT_0167ecd0)->addCollisionListener(g_167ecdc = (CObj*)obj);
 }
 
 // @ 0x00b5a750
@@ -6654,10 +6658,7 @@ void FUN_00b5ba30(char rebuildKeys)
 {
     if (rebuildKeys)
     {
-        Key3_s00b5ba30 zero1 = Key3_s00b5ba30(0, 0, 0);
-        g_planetKey->x = zero1.x;
-        g_planetKey->y = zero1.y;
-        g_planetKey->z = zero1.z;
+        *g_planetKey = Key3_s00b5ba30(0, 0, 0);
         if (GetUniverseContext() == 0)
         {
             Key3_s00b5ba30* pk = ((cPlanetModel_s00b8_d190*)FUN_00b3d350())->GetPlanetKey();
@@ -6666,9 +6667,7 @@ void FUN_00b5ba30(char rebuildKeys)
             g_planetKey->z = pk->z;
         }
 
-        g_avatarKey->x = 0;
-        g_avatarKey->y = 0;
-        g_avatarKey->z = 0;
+        *g_avatarKey = Key3_s00b5ba30(0, 0, 0);
         const cSpeciesProfile_s00b5ba30* prof =
             (const cSpeciesProfile_s00b5ba30*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
         if (prof)

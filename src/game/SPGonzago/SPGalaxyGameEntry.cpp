@@ -62,6 +62,7 @@ using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 using EA::UTFWin::IWinProc;
 #include "eastl/allocator.h"
+#include "eastl/fixed_string.h"
 using eastl::sp_vector_allocator;
 #include "EA/UTFWinControls/IWinTextEdit.h"
 using EA::UTFWinControls::IWinTextEdit;
@@ -728,12 +729,6 @@ struct XformMsg_s00de_5040 {
     void SetPos(const cSPVector3& v) { pos = v; flags |= 4; ++count; }
     void SetScale(float s)     { scale = s; ++count; }
 };
-inline cSPVector3 operator*(const cSPVector3& v, const Matrix3_s00de_5040& m)
-{
-    return cSPVector3(v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6],
-                v.x * m.m[1] + v.y * m.m[4] + v.z * m.m[7],
-                v.x * m.m[2] + v.y * m.m[5] + v.z * m.m[8]);
-}
 inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
 {
     a.x += b.x;
@@ -8203,7 +8198,6 @@ static __forceinline cMessageServer_s00df_47b0* MessageServer_s00df_47b0() { ret
 extern "C" double __cdecl sqrt(double);
 float g_fLinkChance = 100.0f;                                // 0x015a41e0
 float g_fNoticeTime = 0.0f;                                // 0x016a0ef8
-extern char g_vtblGGEUIData[];                             // 0x0147eb60
 void* g_pGameRolloverLayout = 0;                        // 0x016a0d08
 bool g_bGGEUIDataReady = false;                             // 0x016a0f88
 #pragma intrinsic(sqrt)
@@ -8524,7 +8518,6 @@ inline void UpdateMouse(cGalaxyGameEntryScreen_s00df_8730* self)
     GetScaledMouse(&x, &y);
     self->OnMouseMove(x, y, 0);
 }
-struct cBaseCtor { void Construct(); };                    // 0x00810000
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 static __forceinline void GameFree(void* p) { ::operator delete[](p); }   // 0x00f47380
 namespace SP {
@@ -8549,8 +8542,8 @@ struct cGGEWindowEx {
 };
 struct cGameUIDataBlock;
 struct cGGEGameUIDataChild {
-    virtual void v00();
-    virtual void v04();                                    // destroy
+    virtual void AddRef();
+    virtual void Release();
     virtual void v08(int value);
     virtual void v0c(int value);
 virtual void v10();
@@ -8569,41 +8562,47 @@ virtual void v40();
 virtual void v44();
     virtual void Setup(int kind, cGameInfo_s00df_8730** ppOwner, int flags);   // +0x48
 };
+// the pool allocator of a fixed_string: assigning one takes the pool only, not the overflow allocator
+struct cGameNameAllocator : eastl::fixed_vector_allocator {
+    cGameNameAllocator() {}
+    __forceinline cGameNameAllocator(void* pPool) { mpPoolBegin = pPool; }
+    __forceinline cGameNameAllocator& operator=(const cGameNameAllocator& a) { mpPoolBegin = a.mpPoolBegin; return *this; }
+};
+// a string of up to 31 characters in its own buffer, empty at first
+struct cGameNameString : eastl::basic_string<wchar_t, cGameNameAllocator> {
+    wchar_t mBuffer[0x20];                                 // +0x14
+    __forceinline cGameNameString()
+    {
+        mAllocator = cGameNameAllocator(mBuffer);
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 0x20;
+        *mpBegin = 0;
+    }
+};
+// the handler part at +0x18 of the UI data (vtable 0x0147eb60)
+struct cGameUIDataHandler {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    cGameInfo_s00df_8730* mpGameInfo;                      // +0x04
+};
 struct cGameUIDataBlock {                                  // 0x90 (retail)
-    uint32_t pad00[6];                                     // +0x00
-    void* mpVtbl2;                                         // +0x18
-    int m1c;                                               // +0x1c
-    uint32_t m20;                                          // +0x20
+    cSPUILayout mLayout;                                   // +0x00
+    cGameUIDataHandler mHandler;                           // +0x18
+    uint32_t m20;                                          // +0x20 (0x20..0x2b: the planet model)
     uint32_t m24;                                          // +0x24
     uint32_t m28;                                          // +0x28
-    uint32_t m2c;                                          // +0x2c
-    cGameInfo_s00df_8730* mpGameInfo;                                 // +0x30
-    cGGEGameUIDataChild* mpChild;                          // +0x34
-    uint16_t* mpVecBegin;                                  // +0x38
-    uint16_t* mpVecEnd;                                    // +0x3c
-    uint16_t* mpVecCapacity;                               // +0x40
-    void* mpVecAllocator;                                  // +0x44
-    uint16_t* mpInlineBegin;                               // +0x48
-    uint16_t mInline[0x20];                                // +0x4c
+    uint32_t m2c;                                          // +0x2c (the UI state)
+    cGameInfo_s00df_8730* mpGameInfo;                      // +0x30
+    EA::AutoRefCount<cGGEGameUIDataChild> mpChild;         // +0x34
+    cGameNameString mName;                                 // +0x38
     uint32_t m8c;                                          // +0x8c
 
-    cGameUIDataBlock(cGameInfo_s00df_8730* info)
+    __forceinline cGameUIDataBlock(cGameInfo_s00df_8730* info)
+        : m20(0), m24(0), m28(0), m2c(0), mpGameInfo(info), m8c(0)
     {
-        ((cBaseCtor*)this)->Construct();
-        mpVtbl2 = g_vtblGGEUIData;
-        m20 = 0;
-        m24 = 0;
-        m28 = 0;
-        m2c = 0;
-        mpGameInfo = info;
-        mpChild = 0;
-        mpInlineBegin = mInline;
-        mpVecCapacity = mpInlineBegin + 0x20;
-        mpVecEnd = mInline;
-        mpVecBegin = mInline;
-        mInline[0] = 0;
-        m8c = 0;
-        m1c = (int)info;
+        mHandler.mpGameInfo = info;
     }
 };
 struct cGameUIDataBlockOps {
@@ -12160,7 +12159,13 @@ void cGalaxyGameEntryImpl::ShowGalaxy(char bShow)
                 XformMsg_s00de_5040 msg;
                 msg.Init();
                 msg.SetScale(0.4f);
-                msg.pos += cSPVector3(0.0f, 0.0f, -60.0f) * msg.rot;
+                {
+                    const Matrix3_s00de_5040& m = msg.rot;
+                    const cSPVector3 v(0.0f, 0.0f, -60.0f);
+                    msg.pos += cSPVector3(m.m[0] * v.x + m.m[3] * v.y + m.m[6] * v.z,
+                                          m.m[1] * v.x + m.m[4] * v.y + m.m[7] * v.z,
+                                          m.m[2] * v.x + m.m[5] * v.y + m.m[8] * v.z);
+                }
                 msg.flags |= 4;
                 ++msg.count;
                 mHandle1a0.mpHandle->h18(&msg);
@@ -18224,17 +18229,17 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
 // @ 0x00df9190
 void FUN_00df9190(cGameUIDataBlock* self)
 {
-    if (self->mpChild)
-        self->mpChild->v0c(1);
-    cGGEGameUIDataChild* child = self->mpChild;
+    if (self->mpChild.mpObject)
+        self->mpChild.mpObject->v0c(1);
+    cGGEGameUIDataChild* child = self->mpChild.mpObject;
     if (child) {
-        self->mpChild = 0;
-        child->v04();
+        self->mpChild.mpObject = 0;
+        child->Release();
     }
-    if (self->mpChild) {
-        self->mpChild->v08(0);
+    if (self->mpChild.mpObject) {
+        self->mpChild.mpObject->v08(0);
         cGameInfo_s00df_8730* owner = self->mpGameInfo;
-        self->mpChild->Setup(9, &owner, 1);
+        self->mpChild.mpObject->Setup(9, &owner, 1);
     }
     self->m2c = 0;
     IWindow_s00df_8730* w = ((IWindow_s00df_8730*)((cSPUILayout*)self)->FindWindowByID(0x46ea4b6, true));
@@ -18293,7 +18298,7 @@ void cGalaxyGameEntryScreen_s00df_8730::BuildGames()
                     win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x3c4925e, true));
                     if (win) {
                         SP::cString_s00df_8730 text2(0x2b7a0311, (uint32_t)text, 0);
-                        SetTooltipText(win, (void*)text2.c_str(), -1, 1);
+                        SetTooltipText((UIWindowInterface*)win, text2.c_str(), (void*)-1, 1);
                     }
                 }
             }

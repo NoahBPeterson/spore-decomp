@@ -8765,6 +8765,7 @@ struct cGameData_s00b1_81d0 { int* GetDefinition(); };
 struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
 struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
 struct ObjB18_s00eec5c0   { char pad[0xb18]; float mB18;  };
+int FUN_00c028b0(int *, char);
 void* __cdecl FUN_00c028b0(void* p, int a);
 float __cdecl FUN_00bcd420();
 __forceinline int CeilToInt_s00eec5c0(float f) { return SseCeilToInt(f); }
@@ -8916,7 +8917,8 @@ __declspec(noinline) float __cdecl f_00eec5c0(void* p)
             break;
         if (!o->mB20)
             break;
-        float v = GetSkinLevelValue((int)(FUN_00c028b0(o->mB20, 0))) + o->mB20->mF56c;
+        _ReadWriteBarrier();
+        float v = GetSkinLevelValue(FUN_00c028b0((int*)o->mB20, (char)0)) + o->mB20->mF56c;
         v = v * *(float*)((char*)entry + 0x48c);
         return (float)CeilToInt_s00eec5c0(v);
     }
@@ -11042,7 +11044,6 @@ void __fastcall FreeArrayBlock(void **);
 extern "C" void HelpWFun(float*, float*);
 extern "C" void SetWindowImage_00807bb0(IWindow*, const EA::ResourceMan::Key&, int);
 int * FUN_00ac0d80(int *, int *, int *);
-int FUN_00c028b0(int *, char);
 void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase *);
 namespace port_00c9ed80 { int GetToolKind(int); }
 void MakeStimulusDesc(unsigned int, unsigned int, rw::math::fpu::Vector3Template<float, 0> const *, sStimulusDesc *);

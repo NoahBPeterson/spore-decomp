@@ -4,6 +4,7 @@
 #include <xmmintrin.h>
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct ISphereHost;
@@ -184,11 +185,6 @@ bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist
 
 #pragma optimize("", on)
 
-// @ 0x00ac1dc0   0 if direction b lies in the same cell as packed cell word a, else 1
-#pragma optimize("", off)
-
-#pragma optimize("", on)
-
 // @ 0x00ac1ff0   0x3c-byte record (a point/plane record: mostly floats)
 struct Waypoint {
   float f0, f1, f2, f3;
@@ -214,6 +210,46 @@ Waypoint::Waypoint(const Waypoint& o) {
   f12 = o.f12;
   f13 = o.f13;
   b = o.b;
+}
+
+struct Direction_00ac1dc0 { float x, y, z; };
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00ac1dc0 { int x, y, face; };
+static __forceinline CubeTexel_00ac1dc0 DirectionToCubeTexel(const Direction_00ac1dc0& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00ac1dc0 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
+
+// @ 0x00ac1dc0   0 if direction b lies in the same cell as packed cell word a, else 1
+float __cdecl FUN_00ac1dc0(CellWord cell, const Direction_00ac1dc0* direction)
+{
+  SP::cPlanetModel* const model = SP::PlanetModel();
+  const uint32_t* const cells = model->mpCubeCells;
+  const uint32_t current = cells[(cell.face * 128 + cell.y) * 128 + cell.x];
+  const CubeTexel_00ac1dc0 texel = DirectionToCubeTexel(*direction, 128, 64.0f);
+  const uint32_t other = cells[(texel.face * 128 + texel.y) * 128 + texel.x];
+  if (((current ^ other) & 0x3ff0000) == 0)
+    return 0.0f;
+  return 1.0f;
 }
 
 struct HeapEnt { uint32_t key, val; };

@@ -2785,7 +2785,7 @@ void        FUN_00e5ec70(int a, float b);                                       
 namespace SP { void        sCiliaFlip_Update(int a, void* b, void* c, float d, float e); }            // 0x00e5ed50
 namespace SP { void        sCinematicGoldy_Update(int a, int b, void* c, float t); }                       // 0x00e5f160
 void        FUN_00e69a90(int a, int b, int c, int d, float e, float f);         // 0x00e69a90
-int         FUN_00e69c10(int a, int b, int c, float d, float t);                // 0x00e69c10
+bool        FUN_00e69c10(int a, int b, int c, float d, float t);                // 0x00e69c10
 bool         FUN_00e69e00(int a, int b, int c, float d, float t);                // 0x00e69e00
 bool        FUN_00e6a090(int a, int b, int c, float d, float t);                // 0x00e6a090
 void        FUN_00e75c30(float t);                                              // 0x00e75c30
@@ -7249,12 +7249,14 @@ int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
 }
 
 // @ 0x00e69c10
-int FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
+bool FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
 {
     int* cellA = (int*)gspCellGame->mCellPool.GetSafe(idA);
-    if (!cellA || *(char*)((int)cellA + 0x112) != 0) return 0;
+    if (!cellA) return false;
+    if (*(char*)((int)cellA + 0x112) != 0) return false;
     int* cellB = (int*)gspCellGame->mCellPool.GetSafe(idB);
-    if (!cellB || *(char*)((int)cellB + 0x112) != 0) return 0;
+    if (!cellB) return false;
+    if (*(char*)((int)cellB + 0x112) != 0) return false;
     *(uint8_t*)(cellA + 0x5e) = 1;
     cellA[0x61] = *cellB;
     *(uint8_t*)(cellB + 0x5e) = 1;
@@ -7282,10 +7284,10 @@ int FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
     if (0.0f < duration) {
         cellA[0x5c] = idB;
         FUN_00e5f4d0(*cellB, startTime, duration + startTime, local.mTranslation);
-        return 1;
+        return true;
     }
     SP::sEatProbUpdateAttachment((int)cellA, kind, (int)cellB, &local, startTime);
-    return 1;
+    return true;
 }
 
 // @ 0x00e69e00
@@ -8667,27 +8669,30 @@ int FUN_00e727e0(int* self, int* edi_obj, int kind)
 }
 
 // @ 0x00e72910
-int FUN_00e72910(int* self, int* other, int kind)
+static __declspec(noinline) bool FUN_00e72910(int* self, int* other, int kind)
 {
-    if (*(char*)((char*)self + 0x179) != 0) return 1;
-    if (*(char*)((char*)self + 0x17b) != 0) return 0;
-    if (*(char*)((char*)other + 0x178) != 0) return 0;
+    if (*(char*)((char*)self + 0x179) != 0) return true;
+    if (*(char*)((char*)self + 0x17b) != 0) return false;
+    if (*(char*)((char*)other + 0x178) != 0) return false;
 
     void* e = gspCellGame_s00e7_2430->mCells.Get(*other);
     float f = FUN_00e6d200((cCell*)e, 0, 0xd, *(int*)((char*)e + 0x1b0));
     if (self[0xdc]) FUN_00e59200(self[0xdc]);
 
+    int otherId = *other;
+    int selfId = *self;
+    int resource = self[0x42];
     int h = gspCellGame_s00e7_2430->mEffects.Alloc();
     EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
-    r->f2c = *self;
-    r->f28 = *other;
+    r->f28 = otherId;
     r->f1c = f;
     r->f20 = f;
-    r->f3c = self[0x42];
     r->f24 = 0x12;
+    r->f2c = selfId;
     r->f30 = kind;
     r->f34 = 0;
     r->f38 = 4;
+    r->f3c = resource;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
     r->v48 = gCellWorldCenter;
@@ -8699,10 +8704,11 @@ int FUN_00e72910(int* self, int* other, int kind)
     r->f04 = 0;
     r->f08 = 0;
 
+    f *= 0.125f;
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r2 + 0xc) = f * g_1486d94;
-    FUN_00e69e00(*other, *self, kind, f * g_1486d94, 0.0f);
-    return 1;
+    *(float*)((char*)r2 + 0xc) = f;
+    FUN_00e69e00(*other, *self, kind, f, 0.0f);
+    return true;
 }
 
 // @ 0x00e72ac0

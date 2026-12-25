@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPUIRares.cpp  ??1cEmpire@@QAE@XZ  01064ac0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIRares.cpp  ?Assign_01064d80@cString12@@QAEXPBX0@Z  01064d80  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIRares.cpp  ?InsertRange_01064df0@cString12@@QAEPAV1@PBX0@Z  01064df0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIRares.cpp  ?OnCreate@RaresPanel@@QAEXHHHH@Z  01064760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4585,12 +4585,12 @@ void __cdecl FUN_00eca460(int a, int b, int c)
     }
 }
 
+struct ICast_eca4b0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual int Cast(unsigned int typeId); };
+static __forceinline int cast_eca4b0(ICast_eca4b0* p) { return p ? p->Cast(0x4c058d5) : 0; }
 // @ 0x00eca4b0
 int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
 {
-    int uVar1;
-    if (param_1 == 0) uVar1 = 0;
-    else uVar1 = ((TFu_9e20)((*(void***)param_1)[0xc / 4]))(param_1, 0x4c058d5);
+    int uVar1 = cast_eca4b0((ICast_eca4b0*)param_1);
     int* p;
     switch (param_2) {
     case 0xcdfb1000: p = (int*)param_3[0]; break;
@@ -4598,7 +4598,7 @@ int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
     case 0xcdfb1030: p = (int*)param_3[2]; break;
     case 0xcdfb1040: p = (int*)param_3[3]; break;
     case 0xcdfb1050: p = (int*)param_3[4]; break;
-    default:         p = param_1;         break;
+    default:         p = (int*)*(void* volatile*)&param_1;  break;
     }
     if (p == (int*)0xffffffff) return (int*)0xffffffff;
     FUN_00ec8f40(uVar1);

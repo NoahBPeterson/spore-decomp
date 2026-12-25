@@ -1476,9 +1476,11 @@ struct CStub_s00bdbe50 {
 
 // ---- migrated from match/slices/s00bdc350/s00bdc350.cpp ----
 // ---- migration support for 0x00bdc4a0 ----
-struct XformMsg_s00bdc350 {
+#include "EA/AutoRefCount.h"
+struct XformMsg {
     unsigned short mFlags; short mCount;
     Vector3 mPosition; float mScale; rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    XformMsg();                                     // 0x00434040
     void SetPos(const Vector3& v) { mPosition = v; mFlags |= 4; ++mCount; }
     void SetRot(const rw::math::fpu::Matrix33Template<float, 0>& m) { mRotation = m; mFlags |= 2; ++mCount; }
 };
@@ -1488,7 +1490,7 @@ struct IEffect_s00bdc350 {
     virtual void Start(int);                                  // +0x08
     virtual void Stop(int);                                   // +0x0c
     virtual void v10(); virtual void v14();
-    virtual void SetTransform(XformMsg_s00bdc350*);           // +0x18
+    virtual void SetTransform(XformMsg*);           // +0x18
 };
 struct EffectsMgr_s00bdc350 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1498,66 +1500,43 @@ struct EffectsMgr_s00bdc350 {
 };
 struct SelfB_s00bdc350 {
     char pad00[0x320];
-    void* m320;                                               // +0x320
+    SP::cBuildingCityHall* m320;                                               // +0x320
     char pad324[0x58c - 0x324];
     unsigned char m58c;                                       // +0x58c
     char pad58d[0x7d4 - 0x58d];
-    IEffect_s00bdc350* m7d4;                                  // +0x7d4
+    EA::AutoRefCount<IEffect_s00bdc350> m7d4;                 // +0x7d4
     bool FUN_00bdc4a0(char);                                  // 0x00bdc4a0
 };
 
 // @ 0x00bdc4a0
 bool SelfB_s00bdc350::FUN_00bdc4a0(char enable)
 {
-    SelfB_s00bdc350* self = this;
-    IEffect_s00bdc350* effect = self->m7d4;
-    bool had = effect != 0;
-
-    if (enable != 0) {
-        if (effect == 0) {
-            EffectsMgr_s00bdc350* mgr = (EffectsMgr_s00bdc350 *)SP::EffectsManager();
-            IEffect_s00bdc350* old = self->m7d4;
-            if (old != 0) {
-                self->m7d4 = 0;
-                old->Release();
-            }
-            if (mgr->CreateEffect(0xc66a87f2, 0, &self->m7d4)) {
-                void* sub = (char*)self->m320 + 0x34;
-                Vector3* posPtr = ((Vector3* (__thiscall*)(void*))
-                                             (*(void***)sub)[0x2c / 4])(sub);
-                Vector3 pos;
-                pos.x = posPtr->x;
-                pos.y = posPtr->y;
-                pos.z = posPtr->z;
-                float scale = *(float*)((char*)((void* (__thiscall*)(void*))
-                                   (*(void***)sub)[0x68 / 4])(sub) + 0x14);
-                Vector3 n;
-                SP::normalized_safe(&n, &pos);
-                pos.x = n.x * scale + pos.x;
-                pos.y = n.y * scale + pos.y;
-                pos.z = n.z * scale + pos.z;
-
-                XformMsg_s00bdc350 msg;
+    const bool had = m7d4 != 0;
+    if (enable) {
+        if (!had) {
+            EffectsMgr_s00bdc350* const manager = (EffectsMgr_s00bdc350*)SP::EffectsManager();
+            if (manager->CreateEffect(0xc66a87f2, 0, m7d4.AsPPTypeParam())) {
+                SP::cBuildingCityHall* spatial = m320;
+                cSPVector3 pos(spatial->GetPosition());
+                SP::cBuildingCityHall* __restrict const part = spatial;
+                const float height = part->GetLocalExtents().mMax.z;
+                cSPVector3 up;
+                const Vector3& normal = *SP::normalized_safe(&up, &pos);
+                const float x = normal.x, y = normal.y, z = normal.z;
+                const float px = x * height + pos.x, py = y * height + pos.y, pz = z * height + pos.z;
+                _ReadWriteBarrier();
+                pos.x = px; pos.y = py; pos.z = pz;
+                XformMsg msg;
                 msg.SetPos(pos);
-                rw::math::fpu::QuaternionTemplate<float, 0>* q = ((rw::math::fpu::QuaternionTemplate<float, 0>* (__thiscall*)(void*))
-                                           (*(void***)sub)[0x30 / 4])(sub);
-                rw::math::fpu::Matrix33Template<float, 0> rot;
-                SP::QuaternionToMatrix(rot, *q);
-                msg.SetRot(rot);
-                self->m7d4->SetTransform(&msg);
-                self->m7d4->Start(0);
+                rw::math::fpu::Matrix33Template<float, 0> rotation;
+                msg.SetRot(SP::QuaternionToMatrix(rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)spatial->GetOrientation()));
+                m7d4->SetTransform(&msg);
+                m7d4->Start(0);
             }
         }
-        return had;
-    }
-
-    if (effect != 0) {
-        effect->Stop(1);
-        IEffect_s00bdc350* old = self->m7d4;
-        if (old != 0) {
-            self->m7d4 = 0;
-            old->Release();
-        }
+    } else if (m7d4) {
+        m7d4->Stop(1);
+        m7d4.Reset();
     }
     return had;
 }

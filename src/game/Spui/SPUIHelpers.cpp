@@ -721,7 +721,7 @@ struct FixedListBase008097 : ListNodeBase008097 {
     FixedListBase008097(const FixedPool0080& a) : ListNodeBase008097(), mPool(a) { mpNext = reinterpret_cast<TraverseNode*>(this); mpPrev = reinterpret_cast<TraverseNode*>(this); }
 };
 struct FixedList008097 : FixedListBase008097 {
-    char mBuffer[0x600];
+    char mBuffer[0x600 + 0xc];      // 128 nodes of 0xc bytes, and one spare node
     __declspec(noinline) FixedList008097();
 };
 
@@ -3405,9 +3405,9 @@ extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, boo
         w->GetChildrenBegin(&cur);
         ChildNode** endp = w->GetChildrenEnd(&end);
         while (cur != *endp) {
-            ChildNode* next = cur->mpNext;
-            UIWindowInterface* child = ChildNodeToWindow(cur);
-            cur = next;
+            ChildNode* node = cur;
+            cur = cur->mpNext;
+            UIWindowInterface* child = ChildNodeToWindow(node);
             listPush008097(&list, child);
             endp = w->GetChildrenEnd(&end);
         }

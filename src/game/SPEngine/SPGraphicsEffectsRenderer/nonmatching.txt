@@ -32,7 +32,6 @@
 006ed1a0  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006e7110  191  Method7110: per-record dispatch loop (calls pushShaderDataNull / SetTransform / SetMaterialColor / Dispatch / shader, then rebinds the vertex-declaration global). Diff is register-allocation and instruction-scheduling of the 0xc-stride walk; the field accesses and call sequence match. [equiv: WEAK 245 valid inputs, 16.8% coverage; no mismatch]; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006e7270  209  Method7270: same record walk plus a second box-state pass (FUN_00777b50 then FUN_011ee580 after the first Dispatch). [equiv: WEAK 232 valid inputs, 18.4% coverage; no mismatch]; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-006e78b0  205  Method78b0: per-element text-state refresh (font name/size, style, colour, scale, DrawString). [equiv: WEAK 261 valid inputs, 14.9% coverage; no mismatch; 400 inputs, discarded fault(read) 91 / import:D3DXMatrixMultiply 48]; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006e9150  0  other: restored from match/slices/s006e8f90/s006e8f90.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006ebea0  0  other: restored from match/slices/s006eae40/s006eae40.cpp; flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 006ecb40  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

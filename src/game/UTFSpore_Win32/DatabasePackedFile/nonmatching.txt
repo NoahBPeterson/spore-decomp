@@ -7,6 +7,5 @@
 008db9b0 266 complete: PFIndexModifiable::Read (index-record parser); stream/alloc flow reconstructed; buffer handling differs
 008dbf20 152 complete: HoleSet::AllocAt (rbtree insert + split); register allocation/insert path differs
 008dc000 201 complete: HoleSet::Release (rbtree erase + merge); register allocation/erase path differs
-008dc3f0 233 PFRecordRead::ReadSpan buffer-copy/ReadFileSpan codegen differs (equiv PASS) flags: /O2 /MD /Gy /TP /GS- /arch:SSE [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 eax]
 008d85a0  0  other: restored from match/slices/s008d81d0/s008d81d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 008dbdb0  0  other: restored from match/slices/s008daff0/s008daff0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

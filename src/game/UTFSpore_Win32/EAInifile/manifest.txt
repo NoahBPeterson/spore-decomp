@@ -20,3 +20,5 @@
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ??0PairPos@@QAE@ABU0@@Z  009337f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?SectionExists@IniFileImpl@@QAE_NPA_W@Z  009341b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ??0IniFile_00935450@@QAE@PB_WE@Z  00935450  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetFileLine16To16@IniFileImpl@@QAE_NPAUWideStr@@@Z  00933c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?ConvertAndWriteStream@IniFileImpl@@QAE_NPAXH@Z  00933700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

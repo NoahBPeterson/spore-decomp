@@ -125,3 +125,4 @@
 ../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb880@@YAXXZ  013cb880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb8b0@@YAXXZ  013cb8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb960@@YAXXZ  013cb960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb370@@YAXXZ  013cb370  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

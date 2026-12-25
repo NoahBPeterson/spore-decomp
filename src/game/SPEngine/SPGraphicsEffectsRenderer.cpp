@@ -263,8 +263,7 @@ struct Elemc0 {
     uint8_t  mReserved8[0x90];
     float    f98;                                     // +0x98
     float    f9c;                                     // +0x9c
-    uint32_t styleA0;                                 // +0xa0
-    uint32_t styleA4;                                 // +0xa4
+    uint64_t styleA0;                                 // +0xa0
     float    fontA8;                                  // +0xa8
     float    fAc;                                     // +0xac
     uint32_t colorB0;                                 // +0xb0
@@ -1573,7 +1572,6 @@ struct S5 {
     // 0x6e9a30
     void m9a30();
     // 0x6e9b00
-    S5* m9b00();
     // 0x6e9bf0
     S5* m9bf0();
     // 0x6e9d50
@@ -3437,11 +3435,11 @@ __declspec(noinline) void Host3::Method78b0(void* a, void* b, int c)
         do {
             Elemc0* e = (Elemc0*)((uint8_t*)m224 + off);
             if (e->enabled != 0) {
-                if ((e->styleA0 & e->styleA4) == 0xffffffffu) {
+                if (e->styleA0 != (uint64_t)-1) {
+                    ((TextRenderer*)&m204)->SetStyle((int)e->styleA0);
+                } else {
                     ((TextRenderer*)&m204)->SetFontName(g_140af84);
                     ((TextRenderer*)&m204)->SetFontSize(e->fontA8);
-                } else {
-                    ((TextRenderer*)&m204)->SetStyle((int)e->styleA0);
                 }
                 ((TextRenderer*)&m204)->SetColor(&e->colorB0);
                 ((TextRenderer*)&m204)->SetStyleScale(e->scaleBc);
@@ -4451,44 +4449,39 @@ C9A30::~C9A30()
     }
 }
 
+struct cRef006e9b { virtual int AddRef(); virtual int Release(); };
+struct cTexPtr006e9b { cRef006e9b* mp; cTexPtr006e9b(cRef006e9b* p = 0) : mp(p) { if (mp) mp->AddRef(); } ~cTexPtr006e9b() { if (mp) mp->Release(); } };
+struct cTexVec006e9b { float x, y, z; cTexVec006e9b() {} cTexVec006e9b(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cTexBox006e9b { cTexVec006e9b lower, upper; cTexBox006e9b() {
+        float c = g1533c74;
+        lower = cTexVec006e9b(c, c, c);
+        upper = cTexVec006e9b(-c, -c, -c);
+    } };
+struct cTexColor006e9b { float r, g, b; cTexColor006e9b() {} cTexColor006e9b(float a, float c, float d) : r(a), g(c), b(d) {} };
+struct cTextureParticleSet006e9b {
+    uint mStreamer;
+    unsigned __int64 mResource;                // +0x08
+    uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
+    ushort mLayer;
+    float mSortOffset;
+    unsigned __int64 mResource2;               // +0x20
+    cTexPtr006e9b mTexture1;
+    cTexPtr006e9b mTexture2;
+    cTexBox006e9b mBounds;
+    uchar mActive, mInActiveList;
+    cTexColor006e9b mColor;
+    float mAlpha;
+    int mMaterial, mMaterialInfo, mCodeSetParams, mLightingInfo;
+    cTexPtr006e9b mStaticBuffer;
+    cTextureParticleSet006e9b();
+};
 // @ 0x006e9b00
-S5* S5::m9b00()
+cTextureParticleSet006e9b::cTextureParticleSet006e9b()
+    : mStreamer(0), mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+      mResource2((unsigned __int64)-1), mTexture1(0), mTexture2(0), mBounds(),
+      mActive(0), mInActiveList(0), mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f),
+      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0), mStaticBuffer(0)
 {
-    TextureParticleSetFields* p = &mTextureSet;
-    p->mStreamer = 0;
-    p->mResourceIDLow = -1;
-    p->mResourceIDHigh = -1;
-    p->mFormat = 0;
-    p->mDrawMode = 0;
-    p->mDrawFlags = 0;
-    p->mBuffer = 0;
-    p->mLayer = 0;
-    p->mSortOffset = 0.0f;
-    p->mResourceID2Low = -1;
-    p->mResourceID2High = -1;
-    p->mTexture1 = 0;
-    p->mTexture2 = 0;
-    float C = g1533c74;
-    p->mBoundsMin[0] = C;
-    p->mBoundsMin[1] = C;
-    p->mBoundsMin[2] = C;
-    float N = -C;
-    p->mBoundsMax[0] = N;
-    p->mBoundsMax[1] = N;
-    p->mBoundsMax[2] = N;
-    p->mActive = 0;
-    p->mInActiveList = 0;
-    float one = 1.0f;
-    p->mColor[0] = one;
-    p->mColor[1] = one;
-    p->mColor[2] = one;
-    p->mAlpha = one;
-    p->mMaterial = 0;
-    p->mMaterialInfo = 0;
-    p->mCodeSetParams = 0;
-    p->mLightingInfo = 0;
-    p->mStaticBuffer = 0;
-    return this;
 }
 
 // @ 0x006e9bf0

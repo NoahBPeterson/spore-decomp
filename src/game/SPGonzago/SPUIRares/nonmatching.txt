@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01064760 UNSUPPORTED 0/400 inputs valid (fault(write)/fault(read)); OnCreate; frame size + FindWindowByID overload + wiring differs (551 vs 497 bytes); flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

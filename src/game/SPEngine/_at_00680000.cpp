@@ -1385,6 +1385,12 @@ struct VecU8 {
     void clear() { erase(mpBegin, mpEnd); }
 
     void DoInsertValues(u8* pos, u32 n, const void* value);                  // 0x004c10e0
+    __forceinline void resize(u32 n, const u8& value) {
+        if (n > (u32)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (u32)(mpEnd - mpBegin), &value);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
     void resize(u32 n);                                                      // 0x004c1030 (used by 0x0068e9a0)
     void eraseAll();                                                         // 0x00631dc0
 
@@ -4732,17 +4738,12 @@ void VecU8::AssignFill(u32 count, const void* pval)
 int Coder_s0068_e670::InitBitmap(int width, int height, int bits, u8 flag)
 {
     mStride = (u32)(bits / 8);
-    u32 total = mStride * (u32)width * (u32)height;
-    mHeight = (u32)height;
-    mData.clear();
     mWidth = (u32)width;
+    mHeight = (u32)height;
     mFlag = flag;
-    if (total > mData.size()) {
-        u8 zero = 0;
-        mData.DoInsertValues(mData.mpEnd, (u32)(mData.mpBegin - mData.mpEnd) + total, &zero);
-    } else {
-        mData.erase(mData.mpBegin + total, mData.mpEnd);
-    }
+    u32 total = mStride * (u32)width * (u32)height;
+    mData.clear();
+    mData.resize(total, 0);
     f40 = total;
     mState = 1;
     return (int)mData.mpBegin;

@@ -3613,51 +3613,6 @@ PlannerStepVector_00ce4c40::PlannerStepVector_00ce4c40(const PlannerStepVector_0
     mpEnd = eastl_00ce4c40::uninitialized_copy_ptr_00ce4c40(x.mpBegin, x.mpEnd, mpBegin);
 }
 
-// @ 0x00ce4ca0
-extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast, PlannerGroup_s00ce_3eb0* pOwner) throw(...)
-{
-    pOut->mOwnerId = (uint32_t)(intptr_t)pOwner;
-    while (pFirst != pLast) {
-        PlannerGroup_s00ce_3eb0* pCurrent = pOut;
-        if (pCurrent->mpStepsBegin != nullptr) {
-            pCurrent->mOwnerId = pFirst->mOwnerId;
-            int nSteps = (int)(pFirst->mpStepsEnd - pFirst->mpStepsBegin);
-            PlannerStep* pCopy = nullptr;
-            if (nSteps != 0)
-                pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
-                                                   "EASTL/allocator.h", 0xd1);
-            pCurrent->mpStepsBegin = pCopy;
-            pCurrent->mpStepsEnd = pCopy;
-            pCurrent->mpStepsCap = pCopy + nSteps;
-            CopyPlannerStepRange(pFirst->mpStepsBegin, pFirst->mpStepsEnd, pCopy);
-            pCurrent->mpStepsEnd = pCopy + nSteps;
-        }
-        ++pOut;
-        ++pFirst;
-    }
-    return pOut;
-}
-
-// @ 0x00ce4d60
-extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc) throw(...)
-{
-    for (int i = 0; i < nCount; ++i) {
-        pDest->mOwnerId = pSrc->mOwnerId;
-        int nSteps = (int)(pSrc->mpStepsEnd - pSrc->mpStepsBegin);
-        PlannerStep* pCopy = nullptr;
-        if (nSteps != 0)
-            pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
-                                               "EASTL/allocator.h", 0xd1);
-        pDest->mpStepsCap = pCopy + nSteps;
-        pDest->mpStepsBegin = pCopy;
-        pDest->mpStepsEnd = pCopy;
-        CopyPlannerStepRange(pSrc->mpStepsBegin, pSrc->mpStepsEnd, pCopy);
-        pDest->mpStepsEnd = pCopy + nSteps;
-        ++pDest;
-        ++pSrc;
-    }
-}
-
 // The element's copy constructor (eastl vector of 0x58-byte steps) as the slice builds it.
 inline void* operator new(unsigned nSize, void* p) { return p; }
 namespace port_00ce4e10_fix {
@@ -3711,6 +3666,49 @@ struct Entry {
     ItemVector second;              // +0x04
 };
 }  // namespace port_00ce4e10_fix
+
+namespace port_00ce4e10_fix {
+template <typename T, typename R>
+struct EntryIterator {
+    T mIterator;
+    explicit EntryIterator(T const& p) : mIterator(p) {}
+    R& operator*() const { return *mIterator; }
+    EntryIterator& operator++() { ++mIterator; return *this; }
+    bool operator!=(const EntryIterator& x) const { return mIterator != x.mIterator; }
+};
+}  // namespace port_00ce4e10_fix
+typedef port_00ce4e10_fix::Entry PlanEntry_00ce4ca0;
+typedef port_00ce4e10_fix::EntryIterator<const PlanEntry_00ce4ca0*, const PlanEntry_00ce4ca0> ConstPlanIterator_00ce4ca0;
+typedef port_00ce4e10_fix::EntryIterator<PlanEntry_00ce4ca0*, PlanEntry_00ce4ca0> PlanIterator_00ce4ca0;
+
+// @ 0x00ce4ca0
+PlanIterator_00ce4ca0 __cdecl CopyPlannerGroups(ConstPlanIterator_00ce4ca0 first, ConstPlanIterator_00ce4ca0 last, PlanIterator_00ce4ca0 dest, port_00ce4e10_fix::Tag)
+{
+    PlanIterator_00ce4ca0 current(dest);
+    for (; first != last; ++first, ++current)
+        new ((void*)&*current) PlanEntry_00ce4ca0(*first);
+    return current;
+}
+
+// @ 0x00ce4d60
+extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc) throw(...)
+{
+    for (int i = 0; i < nCount; ++i) {
+        pDest->mOwnerId = pSrc->mOwnerId;
+        int nSteps = (int)(pSrc->mpStepsEnd - pSrc->mpStepsBegin);
+        PlannerStep* pCopy = nullptr;
+        if (nSteps != 0)
+            pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
+                                               "EASTL/allocator.h", 0xd1);
+        pDest->mpStepsCap = pCopy + nSteps;
+        pDest->mpStepsBegin = pCopy;
+        pDest->mpStepsEnd = pCopy;
+        CopyPlannerStepRange(pSrc->mpStepsBegin, pSrc->mpStepsEnd, pCopy);
+        pDest->mpStepsEnd = pCopy + nSteps;
+        ++pDest;
+        ++pSrc;
+    }
+}
 
 // @ 0x00ce4e10
 typedef port_00ce4e10_fix::Entry FixEntry;

@@ -6543,17 +6543,21 @@ bool RepairTool_0105b180::FUN_0105b180(Strategy* self, void* a2, int a3, void* a
     return false;
 }
 
+struct cGetOutOfUFOToolStrategy_0105b240 : cSPToolStrategy_0105b0f0 {
+    bool DoToolAction(Strategy*, void*, int, void*);
+};
+
 // @ 0x0105b240
-bool __stdcall GetOutOfUFODoToolAction(Strategy* self, void* a2, int a3, void* a4)
+bool cGetOutOfUFOToolStrategy_0105b240::DoToolAction(Strategy* self, void* a2, int a3, void* a4)
 {
     if (OnHit(self, a2, a3, 0)) {
         if (((::ToolInst_s0104_cbc0*)self)->HasFlag()) {
             ((SP::cSPSpaceToolData_s0104_bcc0*)self)->FUN_0104cc00(-1);
             if (((::cTool_s00a0_2d30*)self)->GetStackCount() <= 0) {
-                Inv* inv = ((Game*)SpaceGameGet())->GetPlayerInventory();
-                int handle = inv->Find(self->f14, (int)self->GetKey());
-                void* taken = self;
-                self->Slot1();
+                void* taken;
+                int handle = ((Game*)SpaceGameGet())->GetPlayerInventory()->Find(self->f14, (int)self->GetKey());
+                taken = self;
+                ((Strategy*)taken)->Slot1();
                 if (((Game*)SpaceGameGet())->GetPlayerInventory()->Take(handle, &taken, -1)) {
                     ((Game*)SpaceGameGet())->GetPlayerInventory()->Refresh();
                 }

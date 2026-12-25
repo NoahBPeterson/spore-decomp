@@ -579,3 +579,6 @@ App::cStringDetokenizer::cStringDetokenizer()
     ((InitTableFn*)&mTranslators)->InitTable(10);
     func18h();
 }
+
+// @ 0x0120e740 __unwindfunclet$?AddTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006b6080)

@@ -3271,40 +3271,35 @@ unsigned PFRecordReadIstream::GetAccessFlags()
 // @ 0x008dc3f0
 char PFRecordRead::ReadSpan(void* dst, unsigned pos, unsigned len)
 {
-    unsigned bufPos = *(unsigned*)(raw + 0x28);
-    if (bufPos <= pos && pos < bufPos + 0x200) {
-        unsigned avail = 0x200 - (pos - bufPos);
-        char* src = (char*)*(void**)(raw + 0x24) + (pos - bufPos);
-        if (len <= avail) {
-            memcpy_pf(dst, src, len);
+    unsigned cached = *(unsigned*)(raw + 0x28);
+    if (cached <= pos && pos < cached + 0x200) {
+        unsigned offset = pos - cached;
+        unsigned size = 0x200 - offset;
+        if (len <= size) {
+            memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, len);
             return 1;
         }
-        memcpy_pf(dst, src, avail);
-        dst = (char*)dst + avail;
-        pos += avail;
-        len -= avail;
+        memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, size);
+        dst = (char*)dst + size;
+        pos += size;
+        len -= size;
     }
-    if (len < 0x200 && pos + len < *(unsigned*)(raw + 0x64)) {
+    if (len < 0x200 && pos + len < mDataSize) {
         *(unsigned*)(raw + 0x28) = 0xffffffff;
-        if (*(void**)(raw + 0x24) == 0) {
-            IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();
-            *(void**)(raw + 0x24) = alloc->Alloc(0x200, "Resource/PFReadBuffer", 0);
-        }
+        if (*(void**)(raw + 0x24) == 0)
+            *(void**)(raw + 0x24) = mpParent->GetAllocator()->Alloc(0x200, "Resource/PFReadBuffer", 0);
         if (*(void**)(raw + 0x24) != 0) {
-            unsigned n = 0x200;
-            if (*(unsigned*)(raw + 0x64) < pos + 0x200)
-                n = *(unsigned*)(raw + 0x64) - pos;
-            if (((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-                    *(void**)(raw + 0x24), *(unsigned*)(raw + 0x50) + pos, (int)n)) {
-                *(unsigned*)(raw + 0x28) = pos;
-                memcpy_pf(dst, *(void**)(raw + 0x24), len);
-                return 1;
-            }
-            return 0;
+            unsigned count = 0x200;
+            if (mDataSize < pos + 0x200)
+                count = mDataSize - pos;
+            if (!((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(*(void**)(raw + 0x24), mLocation + pos, (int)count))
+                return 0;
+            *(unsigned*)(raw + 0x28) = pos;
+            memcpy_pf(dst, *(void**)(raw + 0x24), len);
+            return 1;
         }
     }
-    return ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-               dst, *(unsigned*)(raw + 0x50) + pos, (int)len) ? 1 : 0;
+    return ((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(dst, mLocation + pos, (int)len);
 }
 
 // @ 0x008dc510
@@ -3458,3 +3453,12 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
     }
     return ok;
 }
+
+// @ 0x0120e940 __unwindfunclet$?CreateRecordWrite@DatabasePackedFileV2@@QAEPAVPFRecordWriteV2@@HI_KABVKey@ResourceMan@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbe80)
+
+// @ 0x0120e970 __unwindfunclet$?CreateRecordRead@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABVPFRecordRead@ResourceMan@EA@@ABVKey@45@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbfa0)
+
+// @ 0x0120e9a0 __unwindfunclet$?CreateIndex@DatabasePackedFileV2@@UAEPAVPFIndex@ResourceMan@EA@@H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bc130)

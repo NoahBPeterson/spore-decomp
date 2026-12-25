@@ -169,3 +169,4 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec8510@@YAXPAU?$evec_s00ec7d00@UPair_s00ec7d00@@@@@Z  00ec8510  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec73c0@@YA_NH@Z  00ec73c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecc550@@YIXPAX@Z  00ecc550  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00eca4b0@@YAPAHPAHI0@Z  00eca4b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

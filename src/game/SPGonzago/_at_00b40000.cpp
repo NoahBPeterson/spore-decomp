@@ -7455,11 +7455,20 @@ Rec74_s00b4d5d0* Rec74_s00b4d5d0::FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u
     return this;
 }
 
+struct __declspec(align(16)) Vec4_s00b4d670 {
+    float x, y, z, w;
+};
+
 // @ 0x00b4d670
 float __cdecl FUN_00b4d670(float* n, float t, float* d, float s, float* out)
 {
-    float f = -(t + kFloatOne);
-    float dot = n[2] * (d[2] * f) + n[1] * (d[1] * f) + n[0] * (d[0] * f);
+    const float f = -(t + 1.0f);
+    Vec4_s00b4d670 v;
+    v.x = d[0] * f;
+    v.y = d[1] * f;
+    v.z = d[2] * f;
+    v.w = d[3] * f;
+    const float dot = n[0] * v.x + n[1] * v.y + n[2] * v.z;
     out[0] = n[0] * dot;
     out[1] = n[1] * dot;
     out[2] = n[2] * dot;

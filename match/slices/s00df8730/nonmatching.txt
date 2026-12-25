@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason>
 00df8730  1833  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; complete; same 62 calls/vslots in order, x87 clamp shape + stack-slot/xmm scheduling differ
-00df9230  229  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; complete, size-exact 732/732; only the inlined UI-data ctor store order (cl hoists the inline-buffer leas above the vptr/zero stores) and the cString GetText cleanup (`add esp,0x10` = caller-clean args with this in ecx, unreachable from a C++ member decl) differ

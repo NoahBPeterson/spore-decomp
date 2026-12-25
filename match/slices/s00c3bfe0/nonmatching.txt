@@ -11,7 +11,6 @@
 # address computations into the addressing mode.  The per-row verdict is the equivalence-gate result
 # measured with default inputs (tools/difftest/equiv.py s00c3bfe0 <va>).
 #
-00c3bfe0  360  SetDestination(const Vector3*): ref-swaps mRef760 from mRef75C (AddRef/Release), clears
 #                mRef75C, stores mInt764 = 0 / mDestination = *pDest / mByte74c = 0, stops mTimer648
 #                when mUFOType == 0, then builds the 0x74-byte destination parameter block (mDestination
 #                xyz, 1.0, 2.0, FLT_MAX, 0.9), calls locomotive vtbl+0xdc and frees the block's backing
