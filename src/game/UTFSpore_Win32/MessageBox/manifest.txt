@@ -21,3 +21,4 @@
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set44@MsgBoxSub@@QAEXH@Z  0097eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set8@MsgBoxSub@@QAEXM@Z  0097eee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetDrawable@MsgBoxSub@@QAEXPAUIRef@@@Z  0097efa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?UpdateArea@WinGrid@@QAEXXZ  0097f130  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

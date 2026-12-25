@@ -83,3 +83,7 @@
 ../src/game/Havok/_at_010d0000.cpp  ??0hkListAgent_s010d_e110@@QAE@ABVhkCdBody_s010d_e110@@0ABUhkCollisionInput_s010d_e110@@PAVhkContactMgr@@@Z  010dedf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?getSupportingVertex@hkConvexListConvexShape@@UBEXABVhkVector4_s010d_cd40@@AAVhkCdVertex@@@Z  010dd580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?staticGetPenetrations@hkSphereTriangleAgent@@SAXABVhkCdBody@@0ABUhkCollisionInput_s010d_6420@@AAVhkCdBodyPairCollector_s010d_6420@@@Z  010d7300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticGetPenetrations@hkConvexListAgent@@SAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010d_cd40@@AAVhkCdBodyPairCollector_s010d_cd40@@@Z  010dda70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticGetClosestPoints@hkConvexListAgent@@SAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010d_cd40@@AAVhkCdPointCollector_s010d_cd40@@@Z  010dd7b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticLinearCast@hkConvexListAgent@@SAXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010d_cd40@@PAV4@@Z  010ddc30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ??0hkConvexListAgent@@QAE@ABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010d_cd40@@PAVhkContactMgr@@@Z  010dd640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

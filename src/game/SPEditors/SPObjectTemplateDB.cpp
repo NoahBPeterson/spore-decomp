@@ -2610,7 +2610,7 @@ virtual void v0c();
 virtual void v0d();
 virtual void v0e();
 virtual void v0f();
-    virtual void DeleteRecord(const ResourceKey_s0056_34e0& key);  // 0x006bc5f0 (DatabasePackedFile::DeleteRecord)
+    virtual bool DeleteRecord(const ResourceKey_s0056_34e0& key);  // slot 16 (EA::ResourceMan::DatabasePackedFile::DeleteRecord)
 };
 struct IResourceFilter {
     IResourceFilter() {}
@@ -8973,8 +8973,11 @@ void cSPObjectTemplateDB_s0056_34e0::BanAsset(const ResourceKey_s0056_34e0& key,
     for (int i = 0, count = (int)resourceKeys.size(); i < count; i++) {
         ResourceKey_s0056_34e0& recordKey = resourceKeys[i];
         dbpf = sources[i];
-        if (dbpf == pSaveC || dbpf == pSave2 || dbpf == pGroupArea)
-            dbpf->DeleteRecord(recordKey);
+        if (dbpf == pSaveC || dbpf == pSave2 || dbpf == pGroupArea) {
+            if (!dbpf->DeleteRecord(recordKey)) {
+                // The result is tested, but nothing is done when the record could not be deleted.
+            }
+        }
     }
     resourceKeys.clear();
     pRM->GetResourceKeyList(resourceKeys, instFilter);

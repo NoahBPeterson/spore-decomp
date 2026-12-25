@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?PropTableInit_99700@@YAXXZ  01399700  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?ctor@cSpaceInventory_s00c8_7be0@@QAEPAU1@XZ  00ff5190  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff3e80@@YIXPAUcSpaceInventory@@@Z  00ff3e80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff4310@cSPPlayerInventory@@QAEXXZ  00ff4310  /O2 /MD /Gy /TP /Isrc/game/include

@@ -8,7 +8,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
-extern "C" void* __cdecl memmove(void*, const void*, unsigned);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
@@ -33,7 +33,6 @@ inline void* operator new(unsigned size, const char* name, int a, int b, int c, 
 }
 typedef unsigned int size_type;
 typedef int ptrdiff_t_;
-extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 template <typename T> inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 inline size_type CharStrlen(const wchar_t* s)
 {
@@ -152,9 +151,14 @@ void __cdecl StripLeadingDotComponents(WStr* s)
     wchar_t* pos = ComponentAt(s->mpBegin, s->mpEnd, 0);
     while (pos != s->mpEnd) {
         const size_type idx = (size_type)(pos - s->mpBegin);
-        if (s->compare(0, idx, L".") != 0 && s->compare(0, idx, L"..") != 0 && s->compare(0, idx, L"") != 0)
+        if (s->compare(0, idx, L".") == 0)
+            s->erase(s->mpBegin, pos + 1);
+        else if (s->compare(0, idx, L"..") == 0)
+            s->erase(s->mpBegin, pos + 1);
+        else if (s->compare(0, idx, L"") == 0)
+            s->erase(s->mpBegin, pos + 1);
+        else
             return;
-        s->erase(s->mpBegin, pos + 1);
         pos = ComponentAt(s->mpBegin, s->mpEnd, 0);
     }
 }

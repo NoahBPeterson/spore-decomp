@@ -46,7 +46,12 @@ void NoOp();  // 0x00c2e4e0
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" void* g_13eb394[];
-namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { class IAuthManager {
+public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool IsLoggedIn();
+}; }}
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 struct OSGlobalNode;
 bool ReleaseOSGlobal(OSGlobalNode *);
@@ -1043,14 +1048,10 @@ extern void* g_15b056c;
 extern void* g_15b0570;
 
 typedef void  (__thiscall* FnPv)(void*, void*);
-typedef void  (__thiscall* FnP2i)(void*, int, int);
-typedef char  (__thiscall* FnB)(void*);
-typedef void* (__thiscall* FnRetP2)(void*, int, int);
 
 extern "C" void  FUN_00809db0(void*, void*);
 extern "C" void  GetURL(unsigned int, void*);
 extern "C" void  FUN_004e0850(void*, const wchar_t*, ...);
-#define STR_FMT_I64U   ((const wchar_t*)0x0148d600)
 
 using EA::UTFWinExtras::cXHTMLFrameSet;
 static cXHTMLFrameSet* FrameAt(void* base, int off) { return (cXHTMLFrameSet*)((char*)base + off); }
@@ -1106,8 +1107,8 @@ struct cScreen {
     unsigned char mPad00[0xc]; unsigned char mFrameSet[0x64];
     void* mpWindow70; void* mpFrame74; void* mpFrame78; void* mpFrame7c;
     bool FUN_00f46d60(int a1, int* msg); void* FUN_00f46dd0(); void FUN_00f46e30();
-    bool FUN_00f46eb0(void* p); bool FUN_00f47040(); void FUN_00f47080(int a2);
-    void FUN_00f47120(); bool FUN_00f47170(int a1, int a2);
+    bool FUN_00f46eb0(void* p); bool FUN_00f47040(); void FUN_00f47080(bool a2);
+    void FUN_00f47120(); bool FUN_00f47170(unsigned __int64 personaID);
 };
 
 // @ 0x00f46cd0
@@ -1217,16 +1218,16 @@ bool cScreen::FUN_00f47040() {
 }
 
 // @ 0x00f47080
-void cScreen::FUN_00f47080(int a2) {
+void cScreen::FUN_00f47080(bool a2) {
     void* r;
     r = ((WindowLookup*)mpWindow70)->GetChild(0x7ccce38, true);
-    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    if (r) ((EA::UTFWin::IWindow*)r)->SetFlag(1, a2);
     r = ((WindowLookup*)mpWindow70)->GetChild(0x7ccce30, true);
-    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    if (r) ((EA::UTFWin::IWindow*)r)->SetFlag(1, a2);
     r = ((WindowLookup*)mpWindow70)->GetChild(0x7da34f8, true);
-    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    if (r) ((EA::UTFWin::IWindow*)r)->SetFlag(1, a2);
     r = ((WindowLookup*)mpWindow70)->GetChild(0x561dd60, true);
-    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    if (r) ((EA::UTFWin::IWindow*)r)->SetFlag(1, a2);
 }
 
 // @ 0x00f47120
@@ -1237,45 +1238,40 @@ void cScreen::FUN_00f47120() {
 }
 
 // @ 0x00f47170
-bool cScreen::FUN_00f47170(int a1, int a2) {
-    void* am = SP::Pollen::AuthManager();
-    unsigned char bl = (*(FnB)Vslot(am, 0x24))(am);
-    FUN_00f47080(bl == 0 ? 1 : 0);
-    {
-        void* w = mpWindow70;
-        void* r = (*(FnRetP2)Vslot(w, 0xf0))(w, (int)0x561dd60, 1);
-        if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, bl == 0 ? 1 : 0);
+bool cScreen::FUN_00f47170(unsigned __int64 personaID) {
+    bool loggedIn = SP::Pollen::AuthManager()->IsLoggedIn();
+    FUN_00f47080(!loggedIn);
+    EA::UTFWin::IWindow* child = ((EA::UTFWin::IWindow*)mpWindow70)->GetChild(0x561dd60, true);
+    if (child) child->SetFlag(1, loggedIn);
+    if (!loggedIn) {
+        FUN_00f47120();
+        bool f1 = true;
+        if (mpFrame74) {
+            eastl::string16_s005f_e1d0 url;
+            GetURL(0x811c9dc9, &url);
+            FUN_004e0850(&url, L"%I64u/", personaID);
+            EA::UTFWin::IWindow* frame = (EA::UTFWin::IWindow*)mpFrame74;
+            f1 = FrameAt(this, 0xc)->HandleLocationChange(frame, url.c_str(), 0, false);
+        }
+        bool f2 = true;
+        if (mpFrame78) {
+            eastl::string16_s005f_e1d0 url;
+            GetURL(0x811c9dc8, &url);
+            FUN_004e0850(&url, L"%I64u/", personaID);
+            EA::UTFWin::IWindow* frame = (EA::UTFWin::IWindow*)mpFrame78;
+            f2 = FrameAt(this, 0xc)->HandleLocationChange(frame, url.c_str(), 0, false);
+        }
+        bool f3 = true;
+        if (mpFrame7c) {
+            eastl::string16_s005f_e1d0 url;
+            GetURL(0x811c9dc7, &url);
+            FUN_004e0850(&url, L"%I64u/", personaID);
+            EA::UTFWin::IWindow* frame = (EA::UTFWin::IWindow*)mpFrame7c;
+            f3 = FrameAt(this, 0xc)->HandleLocationChange(frame, url.c_str(), 0, false);
+        }
+        return f1 && f2 && f3;
     }
-    if (bl) return true;
-    FUN_00f47120();
-    bool f1 = true;
-    if (mpFrame74) {
-        WString16 u;
-        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
-        GetURL(0x811c9dc9, &u);
-        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f1 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame74, (const wchar_t*)u.mpBegin, 0, false);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
-    }
-    bool f2 = true;
-    if (mpFrame78) {
-        WString16 u;
-        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
-        GetURL(0x811c9dc8, &u);
-        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f2 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame78, (const wchar_t*)u.mpBegin, 0, false);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
-    }
-    bool f3 = true;
-    if (mpFrame7c) {
-        WString16 u;
-        u.mpBegin = (unsigned int*)gEmptyString16; u.mpEnd = (unsigned int*)gEmptyString16; u.mpCapacity = (unsigned int*)(gEmptyString16 + 1);
-        GetURL(0x811c9dc7, &u);
-        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
-        f3 = FrameAt(this, 0xc)->HandleLocationChange((EA::UTFWin::IWindow*)mpFrame7c, (const wchar_t*)u.mpBegin, 0, false);
-        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeu) > 2 && u.mpBegin) operator delete[]((void*)((int)u.mpBegin));
-    }
-    return f1 && f2 && f3;
+    return true;
 }
 
 } // namespace ns_f46560

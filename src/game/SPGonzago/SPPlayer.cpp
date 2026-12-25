@@ -35,7 +35,7 @@ extern "C" void FUN_00ae3310();
 #include "SP/LoadSaveHelp.h"
 #include "SP/PropertyHelpers.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int* position, const unsigned int& value);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value);  // 0x004558a0
 };
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
@@ -4472,21 +4472,43 @@ void cPlayer::FUN_00c79f20(cPlayerInner* pObj)
     FUN_00c754e0(pObj);
 }
 
+// the state lists: vectors of handles (cPlayerInner::mn70), order does not matter when one is taken out
+struct cHandleList : tUintVec {
+    void push_back(const uint32_t& rHandle)
+    {
+        if (mpEnd < mpCap) {
+            uint32_t* pNew = mpEnd++;
+            if (pNew != 0)
+                *pNew = rHandle;
+        } else {
+            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)rHandle);
+        }
+    }
+    void EraseUnsorted(uint32_t* pPos)
+    {
+        *pPos = *(mpEnd - 1);
+        --mpEnd;
+    }
+};
+
+// the empire whose id the record holds, 0 if none
+inline cEmpire_s00c7_93e0* GetEmpireOf(cPlayerInner* pObj)
+{
+    return (cEmpire_s00c7_93e0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)pObj)->GetAvatar());
+}
+
 // @ 0x00c79fa0
 void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
 {
     if (pObj == 0)
         return;
-    uint32_t v = pObj->mn70;
+    uint32_t nHandle = pObj->mn70;
 
     if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = ((SP::cGameNounManager*)pObj)->GetAvatar();
-        if (pAvatar != (void*)SP_GetPlayerEmpireID()) {
-            void* pAvatar2 = ((SP::cGameNounManager*)pObj)->GetAvatar();
-            cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar2);
-            cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
+        if ((uint32_t)((SP::cGameNounManager*)pObj)->GetAvatar() != SP::GetPlayerEmpireID()) {
+            cEmpire_s00c7_93e0* pEmpire = GetEmpireOf(pObj);
             if (pEmpire != 0 && !((cHashTableD*)this)->Contains(0x5f1f0ca))
-                pEmpire->FUN_00c313a0(1);
+                pEmpire->FUN_00c313a0(true);
         }
     }
 
@@ -4495,57 +4517,36 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
 
     if (pObj->FUN_00bb9c00()) {
         for (uint32_t* p = mVec1198.mpBegin; p != mVec1198.mpEnd; ++p) {
-            if (*p == v) {
-                *p = mVec1198.mpEnd[-1];
-                mVec1198.mpEnd -= 1;
+            if (nHandle == *p) {
+                ((cHandleList*)&mVec1198)->EraseUnsorted(p);
                 break;
             }
         }
     }
-
-    if (mVec1184.mpEnd < mVec1184.mpCap) {
-        uint32_t* q = mVec1184.mpEnd;
-        mVec1184.mpEnd = q + 1;
-        if (q != 0)
-            *q = v;
-    } else {
-        ((SpUIntVector*)&mVec1184)->DoInsertValue((unsigned int*)mVec1184.mpEnd, (const unsigned int&)v);
-    }
+    ((cHandleList*)&mVec1184)->push_back(nHandle);
 
     pObj->FUN_00bb9bb0(1);
     pObj->FUN_00bb9be0(1);
 
     if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = ((SP::cGameNounManager*)pObj)->GetAvatar();
-        cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar);
-        cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
+        cEmpire_s00c7_93e0* pEmpire = GetEmpireOf(pObj);
         if (pEmpire != 0)
             pEmpire->FUN_00c322f0(0);
     }
 
     if (SP_SpaceGameGet() != 0) {
-        cNounMgr* pSG = (cNounMgr*)SP_SpaceGameGet();
-        if (pSG->GetPlayerTribe() != 0) {
-            cNounMgr* pSG2 = (cNounMgr*)SP_SpaceGameGet();
-            cTribe* pTribe = (cTribe*)pSG2->GetPlayerTribe();
-            ((SP::cSPBadgeManager*)pTribe)->FUN_00fe5430(2, 1);
-        }
+        if (((SP::cGameNounManager*)SP_SpaceGameGet())->GetPlayerTribe() != 0)
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP_SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(2, 1);
     }
 
-    if ((uint32_t)(pObj->AddRef() - 1) <= 2) {
-        cMessageServer* pMS = (cMessageServer*)SP::MessageServer();
-        pMS->v14(0xf46092d8, 0, 0);
-    }
+    if ((uint32_t)(pObj->AddRef() - 1) <= 2)
+        ((cMessageServer*)SP::MessageServer())->v14(0xf46092d8, 0, 0);
 
     if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = ((SP::cGameNounManager*)pObj)->GetAvatar();
-        cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar);
-        cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
+        cEmpire_s00c7_93e0* pEmpire = GetEmpireOf(pObj);
         if (pEmpire != 0) {
-            uint32_t n84 = pEmpire->mn84;
-            SP::NounManager();
-            uint32_t nCur = SP_GetPlayerEmpireOrMinus1();
-            if (n84 != nCur)
+            uint32_t nEmpireId = pEmpire->mn84;
+            if (nEmpireId != ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())
                 FUN_00ba5bc0(pEmpire, 0);
         }
     }

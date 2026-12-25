@@ -58,3 +58,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Update@cSPEditorSpine@SP@@QAEXIPAVcSPEditorModel@2@@Z  005d07f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Construct@cSpine76@SP@@QAEPAV12@XZ  005d0ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Drag@SpineHandle_s005d_4630@SPB@@QAE_NPAPAUSpineNode@2@UcSPVector3@@1@Z  005d4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d2480@cSpine76@SP@@QAEXH@Z  005d2480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

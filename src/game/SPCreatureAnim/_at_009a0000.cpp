@@ -12,6 +12,8 @@ typedef unsigned int uint;
 extern const float g_one;     // 0x01485720  1.0f
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(memcmp)
 
 void  __cdecl operator delete[](void* p);       // 0x00F47380
 void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags,
@@ -49,6 +51,7 @@ cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x00
 cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310
 void __fastcall Unitize(goal_pos_rot*);                                  // 0x0099CE40
 void EvaluateAnimationBodyState(float, ::CreatureInstance*, ::AnimSet*, float);
+void MirrorSagittalContextTarget(unsigned int*, unsigned int*);
 void FUN_009b1d80(int*, unsigned int*, Mgr_s009b1d80*, Elem_s009b1d80*, Msg_s009b1d80*);
 void FUN_009b3bc0(int);
 void FUN_009bc580(creature_instance_data_s009b_c580*, float);
@@ -91,7 +94,7 @@ struct Vec16 {
   Rec16* mpBegin;      // +0
   Rec16* mpEnd;        // +4
   Rec16* mpCap;        // +8
-  void GrowAppend(Rec16* pos, const Rec16* v);       // 0x0092a100
+  __declspec(noalias) void GrowAppend(Rec16* pos, const Rec16* v);       // 0x0092a100
 };
 struct VariantEntry {                                // 0x28 bytes, array at +0x218
   uint mType;      // +0x218
@@ -103,12 +106,14 @@ struct VariantEntry {                                // 0x28 bytes, array at +0x
   int* mpEnd;      // +0x230  (end)
   int* mpCap;      // +0x234
   uint pad[2];
+
+  __forceinline uint NumCandidates() const { return (uint)(mpEnd - mpBegin); }
 };
-struct AnimRec { char pad0[0x88]; uint8_t mFlags; char pad1[0x23]; uint mCtx; };
+struct AnimRec2;
 struct AnimData {                                    // *(this+0xc1c)
   char pad[0x144];
   uint mNumRecords;      // +0x144
-  AnimRec** mpRecords;   // +0x148
+  AnimRec2** mpRecords;  // +0x148
 };
 
 struct AnimEntry {                                   // 0x20 bytes
@@ -120,9 +125,11 @@ struct AnimEntry {                                   // 0x20 bytes
   uint pad[3];
 };
 struct AnimRec2 {
-  char    pad0[0x8c];
-  uint    mCtx;          // +0x8c
-  char    pad1[0x1c];
+  char    pad0[0x88];
+  uint8_t mTargetFlags;  // +0x88
+  char    pad1[3];
+  uint    mCtx[4];       // +0x8c  source body context
+  uint    mTargetCtx[4]; // +0x9c  target body context
   uint8_t mFlagsAC;      // +0xac
   uint8_t pad2;
   uint8_t mIdAE;         // +0xae
@@ -143,15 +150,15 @@ struct CtxObj {
   CtxEntry* mpEntries;   // +0x384
 };
 struct BindRec {                                     // 16 bytes, local to AddBindRecord
-  uint w0;
-  uint w1;
-  uint w2;
+  unsigned __int64 mVariantMask;
+  uint mKeyDataMask : 24;  // +0x08
+  uint mGroup : 8;         // +0x0b
   uint8_t mSlot;         // +0x0c
   uint8_t mArg;          // +0x0d
   uint8_t mName;         // +0x0e
   uint8_t mFlags;        // +0x0f
 };
-struct BindObj {
+namespace nSPCreatureAnim { struct bind_record_helper {
   AnimData* mpOwner;       // +0x000
   CtxObj*   mpCtx;         // +0x004
   Vec16*    mpOut;         // +0x008
@@ -164,18 +171,16 @@ struct BindObj {
   uint      mDiv;          // +0xd10
   int       mDefault;      // +0xd14
   uint8_t   mHasName;      // +0xd18
-  void AddBindRecord(uint x, int index, uint8_t kind, int typeKey, uint lo, uint hi, uint c);
-};
+}; } using nSPCreatureAnim::bind_record_helper;
 
-struct VecHolder { Rec16* mpBegin; };
 struct Gen {
   struct { int key; int val; } mKeys[64];            // +0x000 (stride 8)
   int   mCounter;        // +0x200
   char  pad0[4];
-  VecHolder** mppVec;    // +0x208
+  Vec16* mpRecords;      // +0x208
   uint  mIdx;            // +0x20c
   uint  mEndIdx;         // +0x210
-  BindObj* mpBind;       // +0x214
+  bind_record_helper* mpBind;  // +0x214
   VariantEntry mEntries[64];   // +0x218
   uint  mNumEntries;     // +0xc18
   AnimData* mpAnim;      // +0xc1c
@@ -184,7 +189,6 @@ struct Gen {
   void GenerateVariantsRecurse(uint index, void* p3);   // 0x009a1470
   void Prepare(int flag);                               // 0x0099d1f0
 };
-extern void InitChannel99(BindObj *b, int index, void *p3);   // InitChannel
 
 struct SlotBlock { uint w[0x6e]; };                  // +0x004 .. +0x1bc
 struct ListAlloc { uint a; uint b; };
@@ -460,7 +464,7 @@ struct C_009abce0 { void FUN_009abce0(); };
 
 
 // @ 0x009a0eb0  append a bind record and bump counters
-static void AddRecordCountedS(BindObj* b, BindRec* r) {
+static void AddRecordCountedS(bind_record_helper* b, BindRec* r) {
   if ((r->mFlags & 1) != 0) {
     b->mNumFlagged += 1;
   } else if (r->mSlot == 0) {
@@ -481,209 +485,151 @@ static void AddRecordCountedS(BindObj* b, BindRec* r) {
   }
 }
 
+#pragma inline_depth(8)
 // @ 0x009a0f10  compute and append the bind record(s) for one (channel, variant)
-void BindObj::AddBindRecord(uint x, int index, uint8_t kind, int typeKey,
-                            uint lo, uint hi, uint c) {
-  BindObj* self = this;
+static void __stdcall AddBindRecord(bind_record_helper* self, uint x, int index, uint8_t kind, int typeKey,
+                                    unsigned __int64 variantMask, uint pass) {
   AnimRec2* cur = self->mpCur;
-  int iVar7 = (int)FUN_0099c670((int)cur, (int)((char*)self->mpCtx->mpEntries + index * 0x468), c);
-  uint hiKey = (uint)typeKey << 24;
+  uint mirrored = FUN_0099c670((int)cur, (int)&self->mpCtx->mpEntries[index], pass);
   BindRec rec;
-  rec.w0 = lo;
-  rec.w1 = hi;
-  uint ctxv = cur->mCtx & 0x100003;
-  rec.w2 = hiKey;
+  rec.mVariantMask = variantMask;
   rec.mSlot = (uint8_t)index;
   rec.mArg = kind;
   rec.mName = 0xff;
-  uint8_t bl = (iVar7 != 0) ? 2 : 0;
-  rec.mFlags = bl;
-  bool bVar6 = false;
-  if (ctxv == 0x100000 || ctxv == 0x100001) bVar6 = true;
-  bool eq1 = (ctxv == 1);
-  if (bVar6) {
+  rec.mFlags = mirrored ? 2 : 0;
+  rec.mKeyDataMask = 0;
+  rec.mGroup = typeKey;
+  uint target = cur->mCtx[0] & 0x100003;
+  bool isState = target == 0x100000 || target == 0x100001;
+  bool isRoot = target == 1;
+  if (isState) {
     rec.mFlags |= 1;
     rec.mSlot = 0xff;
   }
-  uint count = cur->mNumEntries;
-  uint chosenIdx = 0xffffffff;
-  bool bVar5 = false;
-  uint k = 0;
-  uint mask = 1;
-  if (count > 0) {
-    uint off = 0;
-    do {
-      AnimRec2* cur2 = self->mpCur;
-      AnimEntry* e = (AnimEntry*)((char*)cur2->mpEntries + off);
-      if (e->mSlot < 9) {
-        uint8_t* p = &self->mSlots[e->mSlot + index * 9];
-        uint8_t cv = *p;
-        if (cv == 0xff || cv == cur2->mIdAE || bVar6) {
-          if ((*(uint8_t*)e & 0x10) != 0) {
-            if (!bVar6) *p = cur2->mIdAE;
-            if (eq1 && index == 0 && (e->mTypeFlags & 0xf) == 3 && e->mHash == 0x70e47545) {
-              chosenIdx = k;
-            } else {
-              rec.w2 = rec.w2 ^ (((mask | rec.w2) ^ rec.w2) & 0xffffff);
-              if ((e->mTypeFlags & 0xf) == 1) rec.mFlags |= 0x20;
-            }
+  uint rootEntry = 0xffffffff;
+  bool found = false;
+  for (uint k = 0, count = cur->mNumEntries; k < count; ++k) {
+    AnimEntry& e = self->mpCur->mpEntries[k];
+    if (e.mSlot < 9) {
+      uint8_t& owner = self->mSlots[index * 9 + e.mSlot];
+      if (owner == 0xff || owner == self->mpCur->mIdAE || isState) {
+        if ((e.mTypeFlags & 0x10) != 0) {
+          if (!isState) owner = self->mpCur->mIdAE;
+          if (isRoot && index == 0 && (e.mTypeFlags & 0xf) == 3 && e.mHash == 0x70e47545) {
+            rootEntry = k;
+          } else {
+            rec.mKeyDataMask |= 1 << k;
+            if ((e.mTypeFlags & 0xf) == 1) rec.mFlags |= 0x20;
           }
-          bVar5 = true;
         }
-      }
-      off += 0x20;
-      ++k;
-      mask = (mask << 1) | (mask >> 31);
-    } while (k < count);
-  }
-  uint div = self->mDiv;
-  if (div == 0) {
-    if (self->mDefault != -1) {
-      rec.mName = (uint8_t)self->mDefault;
-      rec.mFlags |= 0x10;
-    }
-  } else {
-    bool bHaveName = false;
-    if (self->mHasName != 0) {
-      int v = self->mpCtx->mpEntries[index].mNameIdx;
-      if (v != -1) {
-        rec.mName = (uint8_t)v;
-        if ((uint8_t)v != 0xff) bHaveName = true;
+        found = true;
       }
     }
-    if (!bHaveName) rec.mName = self->mBuf[(x % div) * 4];
   }
-  if ((rec.w2 & 0xffffff) != 0) {
-    if ((rec.mFlags & 1) != 0) {
-      self->mNumFlagged += 1;
-    } else if (rec.mSlot == 0) {
-      self->mNumPlain += 1;
-    }
-    if (rec.mName != 0xff) self->mNumNamed += 1;
-    Vec16* v = self->mpOut;
-    Rec16* p = v->mpEnd;
-    if (p < v->mpCap) {
-      v->mpEnd = p + 1;
-      if (p != 0) *(BindRec*)p = rec;
-    } else {
-      v->GrowAppend(p, (Rec16*)&rec);
-    }
-  } else if (bVar5 && (self->mpCur->mFlagsAC & 8) != 0) {
+  if (self->mDiv != 0) {
+    int name = self->mHasName ? self->mpCtx->mpEntries[index].mNameIdx : -1;
+    if (name != -1) rec.mName = (uint8_t)name;
+    if (name == -1 || (uint8_t)name == 0xff) rec.mName = self->mBuf[(x % self->mDiv) * 4];
+  } else if (self->mDefault != -1) {
+    rec.mName = (uint8_t)self->mDefault;
+    rec.mFlags |= 0x10;
+  }
+  if (rec.mKeyDataMask != 0) {
+    AddRecordCountedS(self, &rec);
+  } else if (found && (self->mpCur->mFlagsAC & 8) != 0) {
     rec.mFlags |= 8;
     AddRecordCountedS(self, &rec);
   }
-  if (chosenIdx != 0xffffffff) {
+  if (rootEntry != 0xffffffff) {
+    rec.mVariantMask = variantMask;
     rec.mArg = kind;
-    rec.w0 = lo;
-    rec.w1 = hi;
-    rec.w2 = hiKey ^ (((1u << (chosenIdx & 0x1f)) | hiKey) ^ hiKey) & 0xffffff;
     rec.mName = 0xff;
-    bl |= 5;
-    rec.mFlags = bl;
+    rec.mFlags = (mirrored ? 2 : 0) | 5;
+    rec.mKeyDataMask = 0;
+    rec.mGroup = typeKey;
+    rec.mKeyDataMask |= 1 << rootEntry;
     rec.mSlot = 0xff;
-    if ((bl & 1) != 0) self->mNumFlagged += 1;
-    Vec16* v = self->mpOut;
-    Rec16* p = v->mpEnd;
-    if (p < v->mpCap) {
-      v->mpEnd = p + 1;
-      if (p != 0) *(BindRec*)p = rec;
-    } else {
-      v->GrowAppend(p, (Rec16*)&rec);
+    AddRecordCountedS(self, &rec);
+  }
+}
+#pragma inline_depth(0)
+
+// 0x0099c7b0 (defined in _at_00990000.cpp). The body is here because cl picks the registers of a static function's
+// arguments from it: self in esi, index in edx, param on the stack.
+static void __stdcall InitChannel(bind_record_helper* self, int index, void* param) {
+  self->mpCur = self->mpOwner->mpRecords[index];
+  self->mDiv = 0;
+  self->mHasName = 0;
+  self->mDefault = -1;
+  AnimRec2* rec = self->mpCur;
+  if ((rec->mTargetFlags & 1) != 0) {
+    uint target = rec->mTargetCtx[0] & 0x100003;
+    if (target <= 0x100002) {
+      if (target - 2 > 0xffffd || target == 3) {
+        self->mDiv = FUN_009b2340(self->mBuf, 0xff, self->mpCtx, rec->mTargetCtx, param, 0);
+        uint mirrored[4];
+        mirrored[0] = 0; mirrored[1] = 0; mirrored[2] = 0; mirrored[3] = 0;
+        nSPCreatureAnim::MirrorSagittalContextTarget(self->mpCur->mTargetCtx, mirrored);
+        self->mHasName = (memcmp(mirrored, self->mpCur->mCtx, 16) == 0);
+      }
+    } else if (target == 0x100003) {
+      self->mDefault = rec->mTargetCtx[1];
     }
   }
 }
 
 // @ 0x009a1250  emit the bind records for the current variant selection
 static void __stdcall EmitVariantS(Gen* g, void* p3) {
-  memset((char*)g->mpBind + 0x18, 0xff, 0x8f7);
-  int c = g->mCounter;
-  unsigned __int64 mask = (unsigned __int64)1 << c;
-  g->mCounter = c + 1;
-  uint e = 0;
-  if (g->mNumEntries != 0) {
-    VariantEntry* ent = g->mEntries;
-    do {
-      uint chosen = (uint)ent->mChosen;
-      if (chosen != 0xffffffff) {
-        uint typeKey = ent->mType;
-        uint arg = ent->mFlag2 == 0 ? ent->mArg : ent->mArg;
-        arg = ent->mArg;
-        uint numRec = g->mpAnim->mNumRecords;
-        uint r = 0;
-        if (numRec != 0) {
-          do {
-            AnimRec* rec = g->mpAnim->mpRecords[r];
-            if ((rec->mFlags & 1) != 0 && ((uint8_t*)rec)[0xaf] == typeKey) {
-              uint outCount = 1;
-              uint buf[0x100];
-              buf[0] = chosen;
-              memset(&buf[1], 0, 0x3f8);
-              ((void(__cdecl*)(void*, uint*, void*, void*, void*))&nSPCreatureAnim::FUN_009b1d80)(
-                  buf, &outCount, g->mpCtx,
-                  (char*)g->mpCtx->mpEntries + chosen * 0x468, (char*)rec + 0x8c);
-              InitChannel99(g->mpBind, (int)r, p3);
-              uint k = 0;
-              if (outCount != 0) {
-                do {
-                  uint v = buf[k];
-                  uint i = g->mIdx;
-                  if (i < g->mEndIdx) {
-                    do {
-                      uint* p = (uint*)((char*)(*g->mppVec)->mpBegin + i * 16);
-                      if (((uint8_t*)p)[0xc] == v) {
-                        p[0] = p[0] & ~(uint)mask;
-                        p[1] = p[1] & ~(uint)(mask >> 32);
-                      }
-                      ++i;
-                    } while (i < g->mEndIdx);
-                  }
-                  g->mpBind->AddBindRecord(arg, (int)v, (uint8_t)r, (int)typeKey,
-                                 (uint)mask, (uint)(mask >> 32), (uint)(unsigned)(size_t)p3);
-                  ++k;
-                } while (k < outCount);
-              }
-            }
-            ++r;
-          } while (r < numRec);
+  memset(g->mpBind->mSlots, 0xff, 0x8f7);
+  unsigned __int64 variantMask = (unsigned __int64)1 << g->mCounter;
+  g->mCounter++;
+  for (uint e = 0; e < g->mNumEntries; ++e) {
+    uint chosen = (uint)g->mEntries[e].mChosen;
+    if (chosen == 0xffffffff) continue;
+    uint typeKey = g->mEntries[e].mType;
+    uint arg = g->mEntries[e].mArg;
+    for (uint r = 0, numRec = g->mpAnim->mNumRecords; r < numRec; ++r) {
+      AnimRec2* rec = g->mpAnim->mpRecords[r];
+      if ((rec->mFlagsAC & 1) != 0 && rec->mTypeAF == typeKey) {
+        uint numBodies = 1;
+        uint bodies[0xff] = { chosen };
+        nSPCreatureAnim::FUN_009b1d80((int*)bodies, &numBodies, (nSPCreatureAnim::Mgr_s009b1d80*)g->mpCtx,
+                                      (nSPCreatureAnim::Elem_s009b1d80*)&g->mpCtx->mpEntries[chosen],
+                                      (nSPCreatureAnim::Msg_s009b1d80*)rec->mCtx);
+        InitChannel(g->mpBind, (int)r, p3);
+        for (uint k = 0; k < numBodies; ++k) {
+          uint body = bodies[k];
+          // the variant's own record replaces the base records of this body
+          for (uint i = g->mIdx; i < g->mEndIdx; ++i) {
+            BindRec& base = ((BindRec*)g->mpRecords->mpBegin)[i];
+            if (base.mSlot == body) base.mVariantMask &= ~variantMask;
+          }
+          AddBindRecord(g->mpBind, arg, (int)body, (uint8_t)r, (int)typeKey, variantMask, (uint)p3);
         }
       }
-      ++e;
-      ++ent;
-    } while (e < g->mNumEntries);
+    }
   }
 }
 
 // @ 0x009a1470  GenerateVariantsRecurse
 void Gen::GenerateVariantsRecurse(uint index, void* p3) {
-  int idx = (int)index;
-  char* base = (char*)this + idx * 0x28;
+  VariantEntry& set = mEntries[index];
   uint i = 0;
-  uint count = (uint)((*(int*)(base + 0x230) - *(int*)(base + 0x22c)) >> 2);
+  uint count = set.NumCandidates();
   do {
-    int chosen;
-    if (count != 0) {
-      chosen = (*(int**)(base + 0x22c))[i];
-    } else {
-      chosen = -1;
+    int chosen = count != 0 ? mEntries[index].mpBegin[i] : -1;
+    for (int j = (int)index - 1; j >= 0; --j) {
+      if (mEntries[j].mChosen == chosen) {
+        chosen = -1;
+        break;
+      }
     }
-    int j = idx - 1;
-    if (j >= 0) {
-      int* p = (int*)((char*)this + 0x21c + j * 0x28);
-      do {
-        if (*p == chosen) {
-          chosen = -1;
-          break;
-        }
-        j = j - 1;
-        p = p - 10;
-      } while (j >= 0);
-    }
-    *(int*)(base + 0x21c) = chosen;
-    if (*(int*)(base + 0x224) == 0 || chosen != -1) {
-      if (idx == (int)mNumEntries - 1) {
+    mEntries[index].mChosen = chosen;
+    if (mEntries[index].mFlag == 0 || chosen != -1) {
+      if (index == mNumEntries - 1) {
         EmitVariantS(this, p3);
       } else {
-        GenerateVariantsRecurse(idx + 1, p3);
+        GenerateVariantsRecurse(index + 1, p3);
       }
     }
     ++i;

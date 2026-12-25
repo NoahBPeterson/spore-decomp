@@ -18,3 +18,4 @@
 ../src/game/SPCreatureAnim/creature_mesh_spore.cpp  ?Init@creature_mesh_instance_data@@QAE_NPAUcreature_instance_data@@PAUcIModelWorld@@PAUCreatureMeshDesc@@_N@Z  009c8230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_mesh_spore.cpp  ?insert_fill@BoneVector@@QAEXPAUBone@@IPBU2@@Z  009c6a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_mesh_spore.cpp  ?insert_fill@BodyMeshVector@@QAEXPAUbody_mesh_data@@IPBU2@@Z  009c6d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_mesh_spore.cpp  ?Bind@creature_mesh_instance_data@@QAE_NPAUcreature_instance_data@@PAUcIModelWorld@@PAXPAUResKey@@_N@Z  009c8050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

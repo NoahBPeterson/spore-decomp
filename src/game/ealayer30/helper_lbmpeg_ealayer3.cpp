@@ -107,7 +107,7 @@ public:
     uint32_t mHeader;                   // +0x40
     void*    mpPolySynthHistory;        // +0x44
 
-    uint16_t GetBits(int n);            // 0x011598a0 (thiscall, ret 4)
+    uint32_t GetBits(int n);            // 0x011598a0 (thiscall, ret 4)
     void LoadBitRegister();             // 0x01159860
     ~HELPER_CMpegBase();                // 0x0116c390 (layer3 base dtor in retail)
 };
@@ -117,7 +117,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-inline uint16_t GetBitsZ(HELPER_CMpegBase* b, int n) { return n == 0 ? 0 : b->GetBits(n); }
+inline uint16_t GetBitsZ(HELPER_CMpegBase* b, int n) { return n == 0 ? 0 : (uint16_t)b->GetBits(n); }
 }
 }
 }
@@ -484,7 +484,7 @@ void HELPER_CMpegBase::LoadBitRegister()
 
 // @ 0x011598a0
 namespace rw { namespace audio { namespace core {
-uint16_t HELPER_CMpegBase::GetBits(int n)
+uint32_t HELPER_CMpegBase::GetBits(int n)
 {
     while (mShiftRegBits < n) {
         unsigned int b = *mBufPtr;
@@ -496,7 +496,7 @@ uint16_t HELPER_CMpegBase::GetBits(int n)
     uint32_t result = mShiftReg >> (0x20u - (unsigned int)n);
     mShiftRegBits = mShiftRegBits - n;
     mShiftReg = mShiftReg << (unsigned int)n;
-    return (uint16_t)result;
+    return result;
 }
 }}}  // namespace rw::audio::core
 
@@ -529,28 +529,18 @@ __declspec(noinline) bool HELPER_CEALayer3::GetSideInfo(int gr)
                 mShiftRegBits -= 4;
             }
         }
-        int ch = 0;
-        if (mChannels == 0)
-            return true;
-        GrInfo* gi = &mGrInfo[0][gr];
-        do {
-            gi->part2_3_length = (uint16_t)GetBits(0xc);
+        for (int ch = 0; ch < mChannels; ch++) {
+            GrInfo* gi = &mGrInfo[ch][gr];
+            gi->part2_3_length = (uint16_t)GetBits(12);
             LoadBitRegister();
             gi->big_values = (uint16_t)(mShiftReg >> 0x17);
             gi->global_gain = (uint8_t)(mShiftReg >> 0xf);
-            gi->scalefac_compress = (uint16_t)((mShiftReg >> 0xb) & 0xf);
+            gi->scalefac_compress = (uint8_t)((mShiftReg >> 0xb) & 0xf);
             gi->window_switching_flag = (uint8_t)((mShiftReg >> 10) & 1);
             mShiftReg <<= 0x16;
             mShiftRegBits -= 0x16;
             LoadBitRegister();
-            if (gi->window_switching_flag == 0) {
-                gi->table_select[0] = (uint8_t)(mShiftReg >> 0x1b);
-                gi->table_select[1] = (uint8_t)((mShiftReg >> 0x16) & 0x1f);
-                gi->table_select[2] = (uint8_t)((mShiftReg >> 0x11) & 0x1f);
-                gi->region0_count = (uint8_t)((mShiftReg >> 0xd) & 0xf);
-                gi->region1_count = (uint8_t)((mShiftReg >> 10) & 7);
-                gi->block_type = 0;
-            } else {
+            if (gi->window_switching_flag != 0) {
                 gi->block_type = (uint8_t)(mShiftReg >> 0x1e);
                 gi->mixed_block_flag = (uint8_t)((mShiftReg >> 0x1d) & 1);
                 gi->table_select[0] = (uint8_t)((mShiftReg >> 0x18) & 0x1f);
@@ -560,30 +550,29 @@ __declspec(noinline) bool HELPER_CEALayer3::GetSideInfo(int gr)
                 gi->sub_block_gain[2] = (uint8_t)((mShiftReg >> 10) & 7);
                 if (gi->block_type == 0)
                     return false;
-                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0)
                     gi->region0_count = 8;
-                    gi->region1_count = (uint8_t)(0x14 - gi->region0_count);
-                } else {
+                else
                     gi->region0_count = 7;
-                    gi->region1_count = (uint8_t)(0x14 - gi->region0_count);
-                }
+                gi->region1_count = (uint8_t)(0x14 - gi->region0_count);
+            } else {
+                gi->table_select[0] = (uint8_t)(mShiftReg >> 0x1b);
+                gi->table_select[1] = (uint8_t)((mShiftReg >> 0x16) & 0x1f);
+                gi->table_select[2] = (uint8_t)((mShiftReg >> 0x11) & 0x1f);
+                gi->region0_count = (uint8_t)((mShiftReg >> 0xd) & 0xf);
+                gi->region1_count = (uint8_t)((mShiftReg >> 10) & 7);
+                gi->block_type = 0;
             }
             gi->pre_flag = (uint8_t)((mShiftReg >> 9) & 1);
             gi->scale_fac_scale = (mShiftReg >> 8) & 1;
             gi->count1_table_select = (uint8_t)((mShiftReg >> 7) & 1);
             mShiftReg <<= 0x19;
             mShiftRegBits -= 0x19;
-            ch++;
-            gi += 2;                 // channel stride is 0x30 (mGrInfo[ch][gr])
-        } while (ch < mChannels);
-        return true;
+        }
     } else {
-        int ch = 0;
-        if (mChannels == 0)
-            return true;
-        GrInfo* gi = &mGrInfo[0][0];       // LSF side info has a single granule
-        do {
-            gi->part2_3_length = (uint16_t)GetBits(0xc);
+        for (int ch = 0; ch < mChannels; ch++) {
+            GrInfo* gi = &mGrInfo[ch][0];       // LSF side info has a single granule
+            gi->part2_3_length = (uint16_t)GetBits(12);
             gi->big_values = (uint16_t)GetBits(9);
             gi->global_gain = (uint8_t)GetBits(8);
             gi->scalefac_compress = (uint16_t)GetBits(9);
@@ -598,9 +587,9 @@ __declspec(noinline) bool HELPER_CEALayer3::GetSideInfo(int gr)
                 gi->sub_block_gain[2] = (uint8_t)GetBits(3);
                 if (gi->block_type == 0)
                     return false;
-                if (gi->block_type == 2 && gi->mixed_block_flag == 0)
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
                     gi->region0_count = 8;
-                else {
+                } else {
                     gi->region0_count = 7;
                     gi->region1_count = 13;
                 }
@@ -612,13 +601,11 @@ __declspec(noinline) bool HELPER_CEALayer3::GetSideInfo(int gr)
                 gi->region1_count = (uint8_t)GetBits(3);
                 gi->block_type = 0;
             }
-            gi->scale_fac_scale = (uint32_t)GetBits(1);
+            gi->scale_fac_scale = GetBits(1);
             gi->count1_table_select = (uint8_t)GetBits(1);
-            ch++;
-            gi += 2;                 // channel stride is 0x30 (mGrInfo[ch][gr])
-        } while (ch < mChannels);
-        return true;
+        }
     }
+    return true;
 }
 }}}  // namespace rw::audio::core
 

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e21f30  653  cSPUIPosseItem::MotiveBarsAndBackgroundReposition: the three window lookups, the bShow gate, the rect/anchor computation and the bar/background placement writes are recovered from the decompile, but retail keeps a 0x24-byte frame against our 0x20 and branches to a shared tail block that we inline, so the whole body is scheduled differently (size 811 vs 827). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv UNSUPPORTED (0 of 400 inputs valid, every input faults before reaching our body)

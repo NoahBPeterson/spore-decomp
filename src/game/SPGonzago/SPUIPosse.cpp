@@ -196,8 +196,8 @@ struct IWindow {
     virtual void      v0a8();
     virtual void      v0ac();
     virtual void      v0b0();
-    virtual bool      v0b4();                               // +0xb4
-    virtual void      v0b8(IWindow* pArg1, IWindow* pArg2); // +0xb8
+    virtual IWindow*  GetUserData(uint32_t nKey);           // +0xb4
+    virtual void      SetUserData(uint32_t nKey, IWindow* pData);   // +0xb8
     virtual void      v0bc();
     virtual WindowPoint_s00e22470 v0c0(WindowPoint_s00e22470 vPoint);   // +0xc0
     virtual IWindow*  v0c4();                               // +0xc4
@@ -1714,43 +1714,43 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
     if (aIndices[0] == -1)
         return;
 
+    IWindow* pMotive = aMotives[aIndices[0]];
+    uint32_t nKey = (uint32_t)pMotive;
     if (bShow) {
-        IWindow* pMotive = aMotives[aIndices[0]];
-        if (pMotive->v0b4())
+        if (pMotive->GetUserData(nKey))
             return;
-        pMotive->v0b8(pMotive, pMotive);
+        pMotive->SetUserData(nKey, pMotive);
         IWindow* pMotiveBg = pMotive->FindWindowByID(0x56bd1b8, true);
         float* pBgRect = pMotiveBg->GetRect();
         float fWidth = pBgRect[2] - pBgRect[0];
 
-        float aBehind[2];
-        float aBars[2];
-        SPUIHelpers_GetBoundingScreenRect_00808d20(aBehind, pMotiveBg, 0);
-        SPUIHelpers_GetBoundingScreenRect_00808d20(aBars, pBackground, 0);
+        float aScreenRect[4];
+        SPUIHelpers_GetBoundingScreenRect_00808d20(aScreenRect, pMotiveBg, 0);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(aScreenRect, pBackground, 0);
 
         for (int32_t i = 0; i < 2; ++i) {
             int32_t nIndex = aIndices[i];
             if (nIndex == -1)
                 continue;
-            IWindow* pMotiveWindow = aMotives[nIndex];
             float* pRect = &mRect30[nIndex * 4];
+            IWindow* pMotiveWindow = aMotives[nIndex];
             if (!pMotiveWindow)
                 continue;
-            pMotiveWindow->v070(pRect[0] + aBars[1], pRect[1]);
-            pMotiveWindow->v074(pRect[2] - aBars[1], pRect[3]);
+            pMotiveWindow->v070(pRect[0] + fWidth, pRect[1]);
+            pMotiveWindow->v074(pRect[2] - fWidth, pRect[3]);
             IWindow* pSub = pMotiveWindow->FindWindowByID(0x56bd1b8, true);
             float* pSubRect = pSub->GetRect();
-            pSub->v070(pSubRect[0] - aBars[1], pSubRect[1]);
+            WindowPoint_s00e22470 vPosition(pSubRect[0], pSubRect[1]);
+            pSub->v070(vPosition.x - fWidth, vPosition.y);
         }
         pBars->v070(mRect10[0], mRect10[1]);
         pBars->v074(mRect10[2], mRect10[3]);
         return;
     }
 
-    IWindow* pMotive = aMotives[aIndices[0]];
-    if (!pMotive->v0b4())
+    if (!pMotive->GetUserData(nKey))
         return;
-    pMotive->v0b8(0, pMotive);
+    pMotive->SetUserData(nKey, 0);
     IWindow* pMotiveBg = aMotives[aIndices[0]]->FindWindowByID(0x56bd1b8, true);
     float* pBgRect = pMotiveBg->GetRect();
     float fWidth = pBgRect[2] - pBgRect[0];
@@ -1768,7 +1768,8 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
         pMotiveWindow->v074(pRect[2], pRect[3]);
         IWindow* pSub = pMotiveWindow->FindWindowByID(0x56bd1b8, true);
         float* pSubRect = pSub->GetRect();
-        pSub->v070(pSubRect[0] + fWidth, pSubRect[1]);
+        WindowPoint_s00e22470 vPosition(pSubRect[0], pSubRect[1]);
+        pSub->v070(vPosition.x + fWidth, vPosition.y);
     }
 }
 

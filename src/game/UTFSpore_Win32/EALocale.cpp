@@ -1525,49 +1525,36 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
     return true;
 }
 
-struct Res_s008804d0 {
-    wchar_t* b; wchar_t* e; wchar_t* c; wchar_t* pool; wchar_t buf[16];
-    __forceinline void AppendElement(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
-    void Free() {
-        wchar_t* p = b;
-        if (((int)((char*)c - (char*)p) & ~1) > 2 && p != 0 && p != pool)
-            operator delete[](p);
-    }
-};
 // @ 0x008804d0
 __declspec(noinline) extern "C" int __cdecl MakeStringFromFormatElements_s008804d0(wchar_t* outBuf, unsigned cap,
                                                               LocScan_s00880170* v,
                                                               LocElem_s00880170* first, int count)
 {
-    Res_s008804d0 r;
-    r.buf[0] = 0;
-    r.b = r.buf; r.e = r.buf; r.c = r.buf + 16; r.pool = r.buf;
+    LocStr16_s00880170 r;
+    r.mpPool = r.mBuf; r.mpEnd = r.mBuf; r.mpBegin = r.mBuf; r.mpCapacity = r.mBuf + 16;
+    r.mBuf[0] = 0;
     LocElem_s00880170* end = first + count;
-    LocElem_s00880170* it = first;
-    while (it < end) {
-        LocElem_s00880170* nx = it + 1;
-        LocElem_s00880170* prev = nx - 2;
-        if (it == first) prev = 0;
-        LocElem_s00880170* next = nx;
-        if (it >= end - 1) next = 0;
-        FormatElement_s00880170((LocStr16_s00880170*)&r, v, it, prev, next);
-        it = nx;
+    for (LocElem_s00880170* it = first; it < end; ++it) {
+        struct { LocElem_s00880170* prev; LocElem_s00880170* next; } neighbours;
+        neighbours.prev = it - 1;
+        neighbours.next = it + 1;
+        if (it == first) neighbours.prev = 0;
+        if (it >= end - 1) neighbours.next = 0;
+        FormatElement_s00880170(&r, v, it, neighbours.prev, neighbours.next);
     }
     if (v->len) {
         r.AppendElement(v->cur, v->cur + v->len);
         v->cur += v->len;
         v->len = 0;
     }
-    if (cap < (unsigned)(r.e - r.b)) {
-        wcsncpy(outBuf, r.b, cap);
+    if (cap < (unsigned)(r.mpEnd - r.mpBegin)) {
+        wcsncpy(outBuf, r.mpBegin, cap);
         outBuf[cap - 1] = 0;
     } else {
-        wchar_t* p = r.b;
-        wchar_t c;
-        do { c = *p; *(wchar_t*)((char*)p + ((char*)outBuf - (char*)r.b)) = c; ++p; } while (c);
+        wcscpy(outBuf, r.mpBegin);
         outBuf[cap - 1] = 0;
     }
-    int n = (int)(r.e - r.b);
+    int n = (int)(r.mpEnd - r.mpBegin);
     r.Free();
     return n;
 }

@@ -69,7 +69,7 @@ struct cPlanetModel_s00b7_ea80 {
 };
 class cSimScreen { public: bool Init(IUiEffect* effect, const EA::ResourceMan::Key& key); };
 struct EventMap_s00dd_85c0 { EventSlot& GetOrInsert(const unsigned int& key); };
-namespace ns_f46560 { class cScreen { public: bool FUN_00f46eb0(void* a); bool FUN_00f47040(); void FUN_00f47080(int a); bool FUN_00f47170(int a, int b); }; }
+namespace ns_f46560 { class cScreen { public: bool FUN_00f46eb0(void* a); bool FUN_00f47040(); void FUN_00f47080(bool a); bool FUN_00f47170(unsigned __int64 id); }; }
 struct Fns { void f12680(int a); };
 struct PartHolder { void Cleanup(); };
 class cScenarioPaletteOwner { public: void Shutdown(); };
@@ -2164,8 +2164,8 @@ struct Helper {
 	uint32_t data[32];
 	Helper();
 	void FUN_00f46eb0(uint32_t a) { ((ns_f46560::cScreen*)this)->FUN_00f46eb0((void*)a); }
-	void FUN_00f47080(int a) { ((ns_f46560::cScreen*)this)->FUN_00f47080(a); }
-	void FUN_00f47170(uint32_t a, uint32_t b) { ((ns_f46560::cScreen*)this)->FUN_00f47170((int)a, (int)b); }
+	void FUN_00f47080(bool a) { ((ns_f46560::cScreen*)this)->FUN_00f47080(a); }
+	void FUN_00f47170(unsigned __int64 id) { ((ns_f46560::cScreen*)this)->FUN_00f47170(id); }
 };
 void __cdecl operator delete[](void* p);
 struct cString_s00eb92d0 {
@@ -2379,12 +2379,12 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 	}
 	mpHelper->FUN_00f46eb0(mField14);
 	if (mpHelper) {
-		uint32_t pair[2];
-		if (mpTarget->vf90(pair) && !mpTarget->IsLocalAsset()) {
-			mpHelper->FUN_00f47080(1);
-			mpHelper->FUN_00f47170(pair[0], pair[1]);
+		unsigned __int64 assetID;
+		if (mpTarget->vf90((uint32_t*)&assetID) && !mpTarget->IsLocalAsset()) {
+			mpHelper->FUN_00f47080(true);
+			mpHelper->FUN_00f47170(assetID);
 		} else {
-			mpHelper->FUN_00f47080(0);
+			mpHelper->FUN_00f47080(false);
 		}
 	}
 	mbFlag110 = 0;

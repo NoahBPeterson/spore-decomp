@@ -12,3 +12,4 @@
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?ShutdownLayouts@cSPEditorBlockAbilities_s0059_f510@@QAEXXZ  0059f900  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?EraseRange@AbilityVector@@QAEHPAUAbilityRec@@0@Z  0059faa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?SortAbilities@cSPEditorBlockAbilities_s0059_f510@@QAEXPAUVerbIconVec@SP@@PAUVerbCategoryMap_s0059_f510@@@Z  0059f7c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?LayoutAbilitiesCompact@cSPEditorBlockAbilities_s005a_1920@SP@@QAEXPAUIWindow_s005a_1920@@_NPAH@Z  005a1920  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

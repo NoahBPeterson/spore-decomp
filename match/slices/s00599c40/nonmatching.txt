@@ -1,1 +1,0 @@
-00599c40  1008  SetupTooltip: register allocation differs (original keeps this in a spilled slot with esi/ebp=0; ours keeps this in ebp); calls and order otherwise follow the original
