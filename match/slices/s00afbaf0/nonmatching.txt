@@ -1,2 +1,1 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
-00afbaf0  532  cActionCircle::cActionCircle (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv WEAK (no mismatch, 40 valid, 100% coverage); cl emits a longer prologue/initialiser sequence (size 796 vs 738) with extra reloads of this, but every field offset and initialiser value in the +0x00..+0x174 range matches
