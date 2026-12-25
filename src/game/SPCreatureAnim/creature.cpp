@@ -340,7 +340,6 @@ struct C_00ff3ba0 { char pad[0x4c]; int field; int* Get(); };
 // 0x00c37030: defined in SPGonzago/SmallFunctions.cpp as C_00c37030::Get()
 struct C_00c37030 { char pad[0x60]; float field; float Get(); };
 char __fastcall FUN_009b78c0(int this_, int dummy, int param_2, int param_3, int param_4);
-char __fastcall FUN_009b3850(int a, int dummy, void* b, void* c, int d);   // ComposeGaitFileName
 int  __fastcall FUN_009e5b40(int a, int dummy, void* b, int c, int d);
 int  __fastcall FUN_009e18c0(int a, int dummy, void* b, int c, int d);     // LoadGaitFile
 int  __fastcall FUN_009dbe10(int a, int dummy, int b, int c, int d);
@@ -3530,9 +3529,41 @@ creature_body_static_view& creature_body_static_view::operator=(
   return *this;
 }
 
-// @ 0x009b3850
-void __fastcall FUN_009b3850(void* self)
-{ (void)self; }
+namespace nSPCreatureAnim {
+struct GaitInst_s009b_77a0 {                       // creature_instance_data, by the members used here
+    char mPad000[0x2d5];
+    bool mIsEpic;                                  // +0x2d5
+    bool ComposeGaitFileName(char* out, const char* name, const char* suffix);
+};
+
+// @ 0x009b3850   "gait<name>" or "gait_epic<name>", with "_<suffix>" when there is one
+bool GaitInst_s009b_77a0::ComposeGaitFileName(char* out, const char* name, const char* suffix)
+{
+    char prefix[256];
+    bool ok = false;
+    if (out) {
+        if (!name) {
+            Sprintf8(out, "default");
+            ok = true;
+        } else {
+            if (suffix && strlen(suffix) == 0)
+                suffix = 0;
+            if (mIsEpic)
+                Sprintf8(prefix, "gait_epic");
+            else
+                Sprintf8(prefix, "gait");
+            if (suffix) {
+                Sprintf8(out, "%s%s_%s", prefix, name, suffix);
+                ok = true;
+            } else {
+                Sprintf8(out, "%s%s", prefix, name);
+                ok = true;
+            }
+        }
+    }
+    return ok;
+}
+}
 
 // @ 0x009b3920
 namespace nSPCreatureAnim {
@@ -4979,9 +5010,6 @@ void FUN_009b77a0(float* param_1, int param_2, int param_3, float* param_4, char
     param_1[2] = param_4[2];
 }
 
-namespace nSPCreatureAnim {
-struct GaitInst_s009b_77a0 { char FUN_009b3850(void* b, void* c, int d); };   // 0x009b3850, this = instance
-}
 struct S_009d0c80 { int Count() const; };
 class nSPCreatureAnimDynamics { public: void destroyLayers(); };
 namespace nSPCreatureAnim {
@@ -5019,12 +5047,12 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
     using namespace nSPCreatureAnim;
     if (iVar4 != 7) {
         local_1a4 = 0;
-        char cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, param_3);
+        char cVar1 = ((GaitInst_s009b_77a0*)param_1)->ComposeGaitFileName(local_1a0, local_1a8, (const char*)param_3);
         if (cVar1 != 0) {
             local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
         }
         if (local_1a4 == 0) {
-            cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, 0);
+            cVar1 = ((GaitInst_s009b_77a0*)param_1)->ComposeGaitFileName(local_1a0, local_1a8, 0);
             if (cVar1 != 0) {
                 local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
             }
