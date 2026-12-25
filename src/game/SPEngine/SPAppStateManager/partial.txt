@@ -1,4 +1,3 @@
 # va  diff  reason (a partial.txt row alone does not settle a rework VA; it records what is left partial)
 007e4bc0  -  SP::cAppStateManager::~cAppStateManager (533B); skeleton; Earlier, fuller draft: match/slices/s007e4260/s007e4260.cpp (left behind by the migration); start from it.
 007e5430  899  cAppStateManager::Init not reconstructed (parser/command registration + MessageServer batch); incomplete
-007e5c40  332  cAppStateManager::Update: EASTL hash-map state replay not reconstructed
