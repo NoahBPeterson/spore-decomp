@@ -108,6 +108,30 @@ inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Temp
     mFlags |= kHasRotation;
     ++mModificationCount;
 }
+#include "EA/IO/StreamAdapter.h"
+// Helpers defined in other files.
+struct cSPVector3;
+extern "C" float VectorLength(const cSPVector3*);                          // 0x0040ae50
+namespace SP {
+extern "C" rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp_0069b600(void*, const void*, const void*);
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, const rw::math::fpu::QuaternionTemplate<float, 0>&);   // 0x004a9b40
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); // 0x0059c190
+}
+struct T12;
+struct Vec12 { T12* erase(T12*, T12*); };                                  // 0x0050f740
+struct Vector3;
+struct SpVectorV { Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCapacity; uint32_t mAllocator; SpVectorV(const SpVectorV&); };   // 0x00473460
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };                    // 0x00a16f40
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);                                          // 0x00921580
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(const rbtree_node_base*); }   // 0x009215c0
+struct VObj;
+void* FUN_00ad2670(VObj* const&);
+void* FUN_00ad2690(VObj* const&);
+extern "C" void* FUN_00ad7360(VObj* const&);
+struct DeclareParam;
+extern "C" bool FUN_004eb930(const DeclareParam&, const DeclareParam&);
+
 using SP::cVarListSerializer;
 void FUN_00cbcc40(float, float, float, float, float, float, void*);  // 0x00cbcc40
 namespace SP { class cRelationshipManager; }
@@ -120,8 +144,8 @@ using SP::cGameData;
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
-bool __cdecl EA_IO_WriteUint32(void* s, const void* p, uint32_t n, int endian); // 0x0093aa70
-bool __cdecl EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian);         // 0x0093a780
+__forceinline bool EA_IO_WriteUint32(void* s, const void* p, uint32_t n, int endian) { return ::EA::IO::WriteUint32((::EA::IO::IStream*)s, (const uint32_t*)p, n, endian); }
+__forceinline bool EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian) { return ::EA::IO::ReadInt32((::EA::IO::IStream*)s, (int32_t*)p, n, endian); }
 struct ProjectileArchiveStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
@@ -10842,8 +10866,6 @@ struct cOwner_cc22c0 { virtual void v00(); virtual void v01(); virtual void v02(
 struct cOwned_cc22c0 { virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual cOwner_cc22c0* GetOwner(); };          // 0x18
 struct cPlanet_cc22c0 { Q_cc22c0 FUN_00b7f190(const cSPVector3& p); };                // 0x00b7f190
 cPlanet_cc22c0* FUN_00b3d350();
-MR_cc22c0 __cdecl FUN_004a9b40(const Q_cc22c0& q);
-MR_cc22c0 __cdecl FUN_0069b440(const cSPVector3& facing, const cSPVector3& up);
 struct cEmpire_cc22c0 { void FUN_00c32cd0(cSPVector3* out); };
 cEmpire_cc22c0* FUN_01021300();
 int FUN_01021080();
@@ -10909,11 +10931,11 @@ void cProjectile_cc22c0::Explode(int kind, cHitObject_cc22c0* pHit)
         Xform_cc22c0 xf;
         xf.SetTranslation(*(const rw::math::fpu::Vector3Template<float, 0>*)&mLoco.GetPosition());
         if (bWater)
-            xf.SetRotation(FUN_004a9b40(FUN_00b3d350()->FUN_00b7f190(mLoco.GetPosition())));
+            { MR_cc22c0 r; xf.SetRotation(*(const MR_cc22c0*)&::SP::QuaternionToMatrix(*(::rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)&FUN_00b3d350()->FUN_00b7f190(mLoco.GetPosition()))); }
         else if (bBeam)
             xf.SetRotation(mRotation);
         else
-            xf.SetRotation(FUN_0069b440(mLoco.GetDirection(), mLoco.GetPosition()));
+            { MR_cc22c0 r; xf.SetRotation(*(const MR_cc22c0*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const ::rw::math::fpu::Vector3Template<float, 0>*)&mLoco.GetDirection(), *(const ::rw::math::fpu::Vector3Template<float, 0>*)&mLoco.GetPosition())); }
         if (FUN_01021080())
             xf.SetScale(mpTool->mpAttr->GetScale());
         if (mpTool->FUN_0104c100() == 0xec439b3f) {
@@ -11058,6 +11080,44 @@ uint8_t cSpatialObjectView::UpdateState()
 namespace eastl { struct string8_s01359ed0; }
 typedef eastl::string8_s01359ed0 string8_s01359ed0;
 
+// Attribute table callbacks, defined in other files.
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+namespace SP { class cDataSerializerGeneric; }
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, const unsigned int*);                // 0x00572840
+void* Info_AddOffset(SP::cDataSerializerGeneric*);                        // 0x00692ca0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);    // 0x00692fb0
+extern "C" void ParseInt64_00692fd0(eastl::basic_string<char, eastl::allocator>&, void*);
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);      // 0x00692ff0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x00693090
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x006930b0
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x006930f0
+void ParseVector4(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x00693120
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x00694ec0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x00694ee0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);    // 0x00694fa0
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);    // 0x00694fc0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+void FormatVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695040
+extern "C" bool FUN_00ac8750(void*, void*);
+extern "C" bool FUN_00ac8780(void*, void*);
+extern "C" bool FUN_00ac88f0(void*, void*);
+extern "C" bool FUN_00aca730(void*, void*);
+extern "C" bool FUN_00ae3310_00ae3310();
+namespace Simulator {
+class ISerializerReadStream;
+class ISerializerWriteStream;
+bool ReadInt32(ISerializerReadStream*, void*);                // 0x00572810
+bool ReadObjectPtr_017f243b(ISerializerReadStream*, void*);   // 0x00aca060
+bool WriteInt32x3(ISerializerWriteStream*, void*);            // 0x00ac88c0
+bool ToXmlInt32(void*, const char*, int);                     // 0x0057cde0
+bool ToXmlBool(void*, const char*, int);                      // 0x0057ce00
+bool ToXmlInt64(void*, const char*, int);                     // 0x00595a70
+bool ToXmlObjectPtr(void*, const char*, int);                 // 0x00ac8050
+bool ToXmlFloat(void*, const char*, int);                     // 0x00acbb80
+bool ToXmlInt32x3(void*, const char*, int);                   // 0x00acbba0
+}
+
 namespace Simulator {
 
 class ISerializerReadStream_s01359ed0;
@@ -11073,7 +11133,6 @@ typedef bool  (*ToXmlFunction_t_s01359ed0)(void*, const char*, int);
 typedef void* (*OffsetFunction_t_s01359ed0)(Attribute_s01359ed0*);
 typedef void  (*SetDefaultFunction_t_s01359ed0)(Attribute_s01359ed0*);
 
-void* DefaultOffset_s01359ed0(Attribute_s01359ed0* pAttr);   // 0x00692ca0
 void* StaticOffset_s01359ed0(Attribute_s01359ed0* pAttr);    // 0x011874d0
 
 struct Attribute_s01359ed0
@@ -11085,7 +11144,7 @@ struct Attribute_s01359ed0
               SetDefaultFunction_t_s01359ed0 pSetDefault = 0)
     {
         name = pName; id = nID; pCurrentObject = 0; setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset_s01359ed0; readFunction = pRead; writeFunction = pWrite;
+        offsetFunction = (OffsetFunction_t_s01359ed0)&::Info_AddOffset; readFunction = pRead; writeFunction = pWrite;
         readTextFunction = pReadText; writeTextFunction = pWriteText; validateFunction = pValidate;
         toXmlFunction = pToXml; offset = nOffset;
     }
@@ -11121,18 +11180,17 @@ class cWeapon_s01359ed0;
 class cGameData_s01359ed0;
 class cSpatialObject_s01359ed0;
 
-template<typename T> bool Read4(ISerializerReadStream_s01359ed0* pStream, void* pData);
-template<typename T> bool Write4(ISerializerWriteStream_s01359ed0* pStream, void* pData);
 template<typename T> bool AlwaysValid();
+template<typename T> bool Read4(ISerializerReadStream_s01359ed0* pStream, void* pData);
 template<typename T> void ReadTextInt(const string8_s01359ed0& text, void* pData);
 template<typename T> void WriteTextInt(char* pBuffer, void* pData);
+template<typename T> bool ToXmlIntT(void*, const char*, int);
 
 struct Int_mMaxDamage; struct Int_mMinDamage; struct Int_mBombPhase;
 struct Int_mDamageType; struct Int_mTargetDamagePointId; struct Int_mStrikeType;
 struct Int_mLastPathPointIndex; struct Int_mLastPointReached; struct Int_mMotionType;
 struct PathVector_s01359ed0;
 
-bool Read_00aca060(ISerializerReadStream_s01359ed0*, void*);
 bool Read_00ae3470(ISerializerReadStream_s01359ed0*, void*);
 bool Read_00aff840(ISerializerReadStream_s01359ed0*, void*);
 bool Read_00b6e3a0(ISerializerReadStream_s01359ed0*, void*);
@@ -11143,9 +11201,6 @@ bool Read_00bf3ea0(ISerializerReadStream_s01359ed0*, void*);
 bool Read_00c41210(ISerializerReadStream_s01359ed0*, void*);
 bool Read_00cbb4c0_s01359ed0(ISerializerReadStream_s01359ed0*, void*);
 
-bool Write_00ac88c0(ISerializerWriteStream_s01359ed0*, void*);
-bool Write_00ac88f0(ISerializerWriteStream_s01359ed0*, void*);
-bool Write_00aca730(ISerializerWriteStream_s01359ed0*, void*);
 bool Write_00ae3490(ISerializerWriteStream_s01359ed0*, void*);
 bool Write_00aff870(ISerializerWriteStream_s01359ed0*, void*);
 bool Write_00bca960(ISerializerWriteStream_s01359ed0*, void*);
@@ -11155,25 +11210,12 @@ bool Write_00bdd350(ISerializerWriteStream_s01359ed0*, void*);
 bool Write_00c40e80(ISerializerWriteStream_s01359ed0*, void*);
 bool Write_00cbad90(ISerializerWriteStream_s01359ed0*, void*);
 
-void ReadText_00692fd0(const string8_s01359ed0&, void*);
-void ReadText_006930b0(const string8_s01359ed0&, void*);
-void ReadText_006930f0(const string8_s01359ed0&, void*);
 void ReadText_00c2e4e0(const string8_s01359ed0&, void*);
 
-void WriteText_00692fb0(char*, void*);
-void WriteText_00694ec0(char*, void*);
-void WriteText_00694fc0(char*, void*);
-void WriteText_00695010(char*, void*);
 
-bool Validate_00ae3310(); bool Validate_00b6f550(); bool Validate_00b6f860();
+bool Validate_00b6f550(); bool Validate_00b6f860();
 bool Validate_00bcd450(); bool Validate_00bf2670(); bool Validate_00c87090();
 
-bool ToXml_00595a70(void*, const char*, int);
-bool ToXml_0057cde0(void*, const char*, int);
-template<typename T> bool ToXmlIntT(void*, const char*, int);
-bool ToXml_00ac8050(void*, const char*, int);
-bool ToXml_00acbb80(void*, const char*, int);
-bool ToXml_00acbba0(void*, const char*, int);
 bool ToXml_00c6c390(void*, const char*, int);
 bool ToXml_00cbb590(void*, const char*, int);
 bool ToXml_00c41b00(void*, const char*, int);
@@ -11183,14 +11225,14 @@ extern AttrSlot_s01359ed0 cDefaultToolProjectile_sAttributes[20];   // 0x0157d89
 extern AttrSlot_s01359ed0 cToolBase_sAttributes[6];                 // 0x0157d398
 extern AttrSlot_s01359ed0 cPathFollowingLocomotion_sAttributes[10]; // 0x0157d540
 
-#define INTX_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
-#define INT_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXml_0057cde0
-#define FLOAT_ATTR_S Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
-#define VEC3_ATTR_S Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, AlwaysValid<Vector3_s01359ed0>, ToXml_00acbba0
-#define UINT64_ATTR_S Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0, AlwaysValid<uint64_t>, ToXml_00595a70
-#define PTR_ATTR_S(T, R, W, V) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
-#define PTRX_ATTR_S(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
-#define PATH_ATTR_S Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
+#define INTX_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
+#define INT_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt32
+#define FLOAT_ATTR_S Read4<float>, (WriteFunction_t_s01359ed0)&::FUN_00ac88f0, (ReadTextFunction_t_s01359ed0)&::ParseFloat, (WriteTextFunction_t_s01359ed0)&::FormatFloat, AlwaysValid<float>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlFloat
+#define VEC3_ATTR_S Read_00b6e3a0, (WriteFunction_t_s01359ed0)&::Simulator::WriteInt32x3, (ReadTextFunction_t_s01359ed0)&::ParseVector3, (WriteTextFunction_t_s01359ed0)&::FormatVector3, AlwaysValid<Vector3_s01359ed0>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt32x3
+#define UINT64_ATTR_S Read_00aff840, Write_00aff870, (ReadTextFunction_t_s01359ed0)&::ParseInt64_00692fd0, (WriteTextFunction_t_s01359ed0)&::FormatUInt64, AlwaysValid<uint64_t>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt64
+#define PTR_ATTR_S(T, R, W, V) R, W, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, V, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlObjectPtr
+#define PTRX_ATTR_S(R, W, V, X) R, W, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, V, X
+#define PATH_ATTR_S Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
 
 #define ADD_S(IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&cDefaultToolProjectile_sAttributes[IDX] = a; }
 #define ADD_TO_S(TABLE, IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&TABLE[IDX] = a; }
@@ -11210,13 +11252,13 @@ void InitDefaultToolProjectileAttributes()
     ADD_S(9,  "mBombPhase", 0x03212e11, 0x544, INTX_ATTR_S(Int_mBombPhase))
     ADD_S(10, "mDamageType", 0x0679bfa0, 0x538, INTX_ATTR_S(Int_mDamageType))
     ADD_S(11, "mProjectileScale", 0x0679c043, 0x53c, FLOAT_ATTR_S)
-    ADD_S(12, "mPhaseTimer", 0x0679c063, 0x548, PTRX_ATTR_S(Read_00ae3470, Write_00ae3490, Validate_00ae3310, ToXml_00ac8050))
+    ADD_S(12, "mPhaseTimer", 0x0679c063, 0x548, PTRX_ATTR_S(Read_00ae3470, Write_00ae3490, (ValidateFunction_t_s01359ed0)&::FUN_00ae3310_00ae3310, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlObjectPtr))
     ADD_S(13, "mTargetDamagePointId", 0x0679c095, 0x598, INTX_ATTR_S(Int_mTargetDamagePointId))
     ADD_S(14, "mTargetPoint", 0x0679c0b5, 0x59c, VEC3_ATTR_S)
     ADD_S(15, "mStrikeType", 0x0679c1b3, 0x5d0, INTX_ATTR_S(Int_mStrikeType))
-    ADD_S(16, "mTargetStruck", 0x0679c1e6, 0x5d4, PTR_ATTR_S(cGameData_s01359ed0, Read_00aca060, Write_00bca960, Validate_00b6f550))
+    ADD_S(16, "mTargetStruck", 0x0679c1e6, 0x5d4, PTR_ATTR_S(cGameData_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadObjectPtr_017f243b, Write_00bca960, Validate_00b6f550))
     ADD_S(17, "mpTarget", 0x0679c218, 0x5d8, PTR_ATTR_S(cSpatialObject_s01359ed0, Read_00bdc650, Write_00bdd350, Validate_00b6f550))
-    ADD_S(18, "mWaveFrontTargetCities", 0x0679c258, 0x5dc, PTRX_ATTR_S(Read_00bf3ea0, Write_00aca730, Validate_00b6f860, ToXml_00c6c390))
+    ADD_S(18, "mWaveFrontTargetCities", 0x0679c258, 0x5dc, PTRX_ATTR_S(Read_00bf3ea0, (WriteFunction_t_s01359ed0)&::FUN_00aca730, Validate_00b6f860, ToXml_00c6c390))
     ADD_S(19, "mDamagedObjects", 0x0679c2c1, 0x570, PTRX_ATTR_S(Read_00cbb4c0_s01359ed0, Write_00cbad90, Validate_00bf2670, ToXml_00cbb590))
 }
 
@@ -11251,7 +11293,6 @@ typedef bool  (*ValidateFunction_t)();
 typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
 typedef void* (*OffsetFunction_t)(Attribute*);
 typedef void  (*SetDefaultFunction_t)(Attribute*);
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 struct Attribute
 {
     // Member attribute: offset is relative to the current object.
@@ -11265,7 +11306,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (OffsetFunction_t)&::Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -11293,9 +11334,6 @@ struct Attribute
 };
 // The callbacks are outside this slice and are declared by address. A template marks one address shared by the
 // instances of several attribute types (folded by the linker).
-bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
-bool Read_00aca060(ISerializerReadStream* pStream, void* pData);   // 0x00aca060
 bool Read_00ae33d0(ISerializerReadStream* pStream, void* pData);   // 0x00ae33d0
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);   // 0x00ae3470
 bool Read_00aff840(ISerializerReadStream* pStream, void* pData);   // 0x00aff840
@@ -11303,27 +11341,13 @@ template<int kType> bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pDa
 bool Read_00bceb00(ISerializerReadStream* pStream, void* pData);   // 0x00bceb00
 bool Read_00bd0d50(ISerializerReadStream* pStream, void* pData);   // 0x00bd0d50
 bool Read_00c41210(ISerializerReadStream* pStream, void* pData);   // 0x00c41210
-void ReadText_00692fd0(const string8& text, void* pData);   // 0x00692fd0
-void ReadText_00693090(const string8& text, void* pData);   // 0x00693090
-void ReadText_006930b0(const string8& text, void* pData);   // 0x006930b0
-void ReadText_006930f0(const string8& text, void* pData);   // 0x006930f0
-void ReadText_00693120(const string8& text, void* pData);   // 0x00693120
 void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
-bool ToXml_00595a70(void* pData, const char* pName, int depth);   // 0x00595a70
-template<int kType> bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
-bool ToXml_00acbb80(void* pData, const char* pName, int depth);   // 0x00acbb80
-template<int kType> bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
 bool ToXml_00ae5700(void* pData, const char* pName, int depth);   // 0x00ae5700
 bool ToXml_00c41b00(void* pData, const char* pName, int depth);   // 0x00c41b00
-bool Validate_00ae3310();   // 0x00ae3310
 template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0
 bool Validate_00b6f550();   // 0x00b6f550
 bool Validate_00bcd450();   // 0x00bcd450
 bool Validate_00c87090();   // 0x00c87090
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);   // 0x00ac8780
-template<int kType> bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88c0
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88f0
 bool Write_00ae3400(ISerializerWriteStream* pStream, void* pData);   // 0x00ae3400
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);   // 0x00ae3490
 bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);   // 0x00aff870
@@ -11331,25 +11355,23 @@ bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);   // 0x00bca9
 bool Write_00bd1780(ISerializerWriteStream* pStream, void* pData);   // 0x00bd1780
 bool Write_00bd17b0(ISerializerWriteStream* pStream, void* pData);   // 0x00bd17b0
 bool Write_00c40e80(ISerializerWriteStream* pStream, void* pData);   // 0x00c40e80
-void WriteText_00692fb0(char* pBuffer, void* pData);   // 0x00692fb0
-void WriteText_00694ec0(char* pBuffer, void* pData);   // 0x00694ec0
-void WriteText_00694fa0(char* pBuffer, void* pData);   // 0x00694fa0
-void WriteText_00694fc0(char* pBuffer, void* pData);   // 0x00694fc0
-template<int kType> void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
-void WriteText_00695040(char* pBuffer, void* pData);   // 0x00695040
 struct AttrSlot { uint32_t d[15]; };
 extern AttrSlot sAttributes_0157ddb8[23];   // 0x0157ddb8
-#define ATTR_BEAM_0 Read_00bd0d50, Write_00bd17b0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00bcd450, ToXml_00ac8050<0>
-#define ATTR_BEAM_1 Read_00b6e3a0<1>, Write_00ac88c0<1>, ReadText_006930f0, WriteText_00695010<1>, Validate_00b1fbf0<1>, ToXml_00acbba0<1>
-#define ATTR_BEAM_1B Read_00b6e3a0<10>, Write_00ac88c0<10>, ReadText_006930f0, WriteText_00695010<10>, Validate_00b1fbf0<1>, ToXml_00acbba0<10>
-#define ATTR_BEAM_2 Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0<2>, ToXml_0057ce00
-#define ATTR_BEAM_3 Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0<3>, ToXml_00acbb80
-#define ATTR_BEAM_4 Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0, Validate_00b1fbf0<4>, ToXml_00595a70
-#define ATTR_BEAM_5 Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050<5>
-#define ATTR_BEAM_6 Read_00ae33d0, Write_00ae3400, ReadText_00693120, WriteText_00695040, Validate_00b1fbf0<6>, ToXml_00ae5700
-#define ATTR_BEAM_7 Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050<7>
-#define ATTR_BEAM_8 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c87090, ToXml_00ac8050<8>
-#define ATTR_BEAM_9 Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b1fbf0<9>, ToXml_00c41b00
+template<int kType> bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
+template<int kType> bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
+template<int kType> bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88c0
+template<int kType> void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
+#define ATTR_BEAM_0 Read_00bd0d50, Write_00bd17b0, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00bcd450, ToXml_00ac8050<0>
+#define ATTR_BEAM_1 Read_00b6e3a0<1>, Write_00ac88c0<1>, (ReadTextFunction_t)&::ParseVector3, WriteText_00695010<1>, Validate_00b1fbf0<1>, ToXml_00acbba0<1>
+#define ATTR_BEAM_1B Read_00b6e3a0<10>, Write_00ac88c0<10>, (ReadTextFunction_t)&::ParseVector3, WriteText_00695010<10>, Validate_00b1fbf0<1>, ToXml_00acbba0<10>
+#define ATTR_BEAM_2 (ReadFunction_t)&::FUN_00ac8750, (WriteFunction_t)&::FUN_00ac8780, (ReadTextFunction_t)&::ParseULong, (WriteTextFunction_t)&::FormatBool8, Validate_00b1fbf0<2>, (ToXmlFunction_t)&::Simulator::ToXmlBool
+#define ATTR_BEAM_3 (ReadFunction_t)&::Simulator::ReadInt32, (WriteFunction_t)&::FUN_00ac88f0, (ReadTextFunction_t)&::ParseFloat, (WriteTextFunction_t)&::FormatFloat, Validate_00b1fbf0<3>, (ToXmlFunction_t)&::Simulator::ToXmlFloat
+#define ATTR_BEAM_4 Read_00aff840, Write_00aff870, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<4>, (ToXmlFunction_t)&::Simulator::ToXmlInt64
+#define ATTR_BEAM_5 Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::FUN_00ae3310_00ae3310, ToXml_00ac8050<5>
+#define ATTR_BEAM_6 Read_00ae33d0, Write_00ae3400, (ReadTextFunction_t)&::ParseVector4, (WriteTextFunction_t)&::FormatVector4, Validate_00b1fbf0<6>, ToXml_00ae5700
+#define ATTR_BEAM_7 (ReadFunction_t)&::Simulator::ReadObjectPtr_017f243b, Write_00bca960, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00b6f550, ToXml_00ac8050<7>
+#define ATTR_BEAM_8 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00c87090, ToXml_00ac8050<8>
+#define ATTR_BEAM_9 Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00b1fbf0<9>, ToXml_00c41b00
 #define ADD_BEAM(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&sAttributes_0157ddb8[IDX] = a; }
 
 // @ 0x0135ae10
@@ -11398,7 +11420,6 @@ typedef bool  (*ValidateFunction_t)();
 typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
 typedef void* (*OffsetFunction_t)(Attribute*);
 typedef void  (*SetDefaultFunction_t)(Attribute*);
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 struct Attribute
 {
     // Member attribute: offset is relative to the current object.
@@ -11412,7 +11433,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (OffsetFunction_t)&::Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -11440,45 +11461,25 @@ struct Attribute
 };
 // The callbacks are outside this slice and are declared by address. A template marks one address shared by the
 // instances of several attribute types (folded by the linker).
-bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);   // 0x00ae3470
 bool Read_00aff840(ISerializerReadStream* pStream, void* pData);   // 0x00aff840
 bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);   // 0x00b6e3a0
 bool Read_00bceb00(ISerializerReadStream* pStream, void* pData);   // 0x00bceb00
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);   // 0x00ac8780
-bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88c0
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88f0
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);   // 0x00ae3490
 bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);   // 0x00aff870
 bool Write_00bd1780(ISerializerWriteStream* pStream, void* pData);   // 0x00bd1780
-void ReadText_00692fd0(const string8& text, void* pData);   // 0x00692fd0
-void ReadText_00693090(const string8& text, void* pData);   // 0x00693090
-void ReadText_006930b0(const string8& text, void* pData);   // 0x006930b0
-void ReadText_006930f0(const string8& text, void* pData);   // 0x006930f0
 template<int kType> void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0 (2 instances folded by the linker)
-void WriteText_00692fb0(char* pBuffer, void* pData);   // 0x00692fb0
-void WriteText_00694ec0(char* pBuffer, void* pData);   // 0x00694ec0
-void WriteText_00694fa0(char* pBuffer, void* pData);   // 0x00694fa0
-void WriteText_00694fc0(char* pBuffer, void* pData);   // 0x00694fc0
-void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
-bool Validate_00ae3310();   // 0x00ae3310
 template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0 (4 instances folded by the linker)
 bool Validate_00c87090();   // 0x00c87090
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
-bool ToXml_00595a70(void* pData, const char* pName, int depth);   // 0x00595a70
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
-bool ToXml_00acbb80(void* pData, const char* pName, int depth);   // 0x00acbb80
-bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
 struct AttrSlot { uint32_t d[15]; };
 extern AttrSlot sAttributes_0157e358[8];   // 0x0157e358
 // One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
-#define ATTR_TYPE_0 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0<0>, WriteText_00692fb0, Validate_00c87090, ToXml_00ac8050
-#define ATTR_TYPE_1 Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0<0>, ToXml_00acbba0
-#define ATTR_TYPE_2 Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0<1>, ToXml_00acbb80
-#define ATTR_TYPE_3 Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0<2>, ToXml_0057ce00
-#define ATTR_TYPE_4 Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0<1>, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050
-#define ATTR_TYPE_5 Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0, Validate_00b1fbf0<3>, ToXml_00595a70
+#define ATTR_TYPE_0 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0<0>, (WriteTextFunction_t)&::ClearBuffer, Validate_00c87090, (ToXmlFunction_t)&::Simulator::ToXmlObjectPtr
+#define ATTR_TYPE_1 Read_00b6e3a0, (WriteFunction_t)&::Simulator::WriteInt32x3, (ReadTextFunction_t)&::ParseVector3, (WriteTextFunction_t)&::FormatVector3, Validate_00b1fbf0<0>, (ToXmlFunction_t)&::Simulator::ToXmlInt32x3
+#define ATTR_TYPE_2 (ReadFunction_t)&::Simulator::ReadInt32, (WriteFunction_t)&::FUN_00ac88f0, (ReadTextFunction_t)&::ParseFloat, (WriteTextFunction_t)&::FormatFloat, Validate_00b1fbf0<1>, (ToXmlFunction_t)&::Simulator::ToXmlFloat
+#define ATTR_TYPE_3 (ReadFunction_t)&::FUN_00ac8750, (WriteFunction_t)&::FUN_00ac8780, (ReadTextFunction_t)&::ParseULong, (WriteTextFunction_t)&::FormatBool8, Validate_00b1fbf0<2>, (ToXmlFunction_t)&::Simulator::ToXmlBool
+#define ATTR_TYPE_4 Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0<1>, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::FUN_00ae3310_00ae3310, (ToXmlFunction_t)&::Simulator::ToXmlObjectPtr
+#define ATTR_TYPE_5 Read_00aff840, Write_00aff870, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<3>, (ToXmlFunction_t)&::Simulator::ToXmlInt64
 #define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
 
 // @ 0x0135b6f0
