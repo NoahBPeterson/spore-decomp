@@ -1632,32 +1632,101 @@ __forceinline void cSpatialObject_LocalToWorldTransform(void* self, const void* 
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct Matrix3 { float m[9]; };                                 // 0x24 (column-major rows)
-struct SpVec3 {                                                 // eastl-style vector of Vector3
-    Vector3* begin;                                             // +0x00
-    Vector3* end;                                               // +0x04
-    Vector3* cap;                                               // +0x08
-    void erase(Vector3* first, Vector3* last);                  // 0x0050F740
-    void DoInsertValue(Vector3* pos, const Vector3* v);         // 0x004B5AD0
+#include "SP/cPropertyList.h"
+#include "SP/cMWModel.h"
+#include "cSPBoundingBox.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#ifndef __PLACEMENT_NEW_INLINE
+#define __PLACEMENT_NEW_INLINE
+inline void* __cdecl operator new(size_t, void* p) { return p; }
+inline void __cdecl operator delete(void*, void*) {}
+#endif
+// @ 0x0042dee0  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace SP { extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t id, int* count, float** values) throw(...); }  // 0x006a0990
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };            // 0x0050f740
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2];  // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    T* erase(T* first, T* last) { return (T*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
+    void DoInsertValue(T* position, const T& value);
 };
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets.
+// @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> SpVec3;
+inline cSPVector3 Add_bfd610(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Scale_bfd610(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 struct GameData_s00bf_cc80 {
-    void**   vftable;                                           // +0x00
+    virtual void v00(); virtual void v04();
+    virtual SP::cSpatialObject* AsSpatialObject();                // +0x08
     uint32_t pad04[0x15];                                       // +0x04..+0x58
     SpVec3   mDefs;                                             // +0x58 definition-id vector
-    uint32_t pad64[2];                                          // +0x64
     unsigned char mFlag6c;                                      // +0x6c
 
     void SetDefinitionID();                                     // 0x00BFD800
     float* SetGameDataOwner(float* out, int index);             // 0x00BFD840
     void Cleanup();                                             // 0x00BFD610
 };
-char   FUN_006a0990(void* a, unsigned key, float* out, void** arr); // 0x006A0990
+extern float g_defPoint[3];                                     // 0x168cb6c
 void   Matrix3_Assign(void* self, const void* src);             // 0x0041CB40
 struct RandomLCG_s00bf_cc80 { __forceinline unsigned RandomUint32Uniform(unsigned n) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); } };  // 0x00A68FB0
-struct RcSlotList {                                         // object at cGameData + an accessor result
-    void** vftable;                                         // +0x00
-    unsigned char pad04[0x8c];                              // +0x04..+0x90
-    void*  mData90;                                         // +0x90
-};
 struct WorldTransform {                                     // filled by cSpatialObject::LocalToWorldTransform
     unsigned short flags;                                   // +0x00
     unsigned char pad02[0x12];                              // +0x02..+0x14
@@ -6492,50 +6561,27 @@ void Civ_s00bf_bbf0::Update()
 // @ 0x00bfd610
 void GameData_s00bf_cc80::Cleanup()
 {
-    mDefs.erase(mDefs.begin, mDefs.end);
-    void* obj = ((GetAccessor)(*(void***)this)[2])(this);
-    void* slot = ((GetAccessor)(*(void***)obj)[0x2b])(obj);
-    if (slot != 0) {
-        void* src = ((RcSlotList*)slot)->mData90;
-        if (src != 0) {
-            float count = 0;
-            void* arr = 0;
-            char ok = FUN_006a0990(src, 0x519e304, &count, &arr);
-            if (ok) {
-                for (int i = 0; i < (int)count; ++i) {
-                    Vector3 val = ((Vector3*)arr)[i];
-                    if (mDefs.end < mDefs.cap) {
-                        *mDefs.end = val;
-                        ++mDefs.end;
-                    } else {
-                        mDefs.DoInsertValue(mDefs.end, &val);
-                    }
-                }
+    mDefs.clear();
+    SP::cMWModel* pModel = AsSpatialObject()->GetModel();
+    if (pModel) {
+        SP::cPropertyList* pProperties = pModel->mPropertyList;
+        if (pProperties) {
+            int count;
+            const cSPVector3* pPoints = 0;
+            if (SP::GetPropertyAsVector3Array_006a0990(pProperties, 0x519e304, &count, (float**)&pPoints)) {
+                for (int i = 0; i < count; ++i)
+                    mDefs.push_back(pPoints[i]);
             }
             mFlag6c = 0;
         }
     }
-    if (mDefs.begin == mDefs.end) {
-        void* o2 = ((GetAccessor)(*(void***)this)[2])(this);
-        float t = ((GetFloat)(*(void***)o2)[0xd])(o2);
-        Vector3 v;
-        if (t <= 0.01f) {
-            v.x = *(float*)0x168cb6c;
-            v.y = *(float*)0x168cb70;
-            v.z = *(float*)0x168cb74;
+    if (mDefs.empty()) {
+        float scale = AsSpatialObject()->GetScale();
+        if (scale > 0.01f) {
+            const cSPBoundingBox& box = AsSpatialObject()->GetLocalExtents();
+            mDefs.push_back(Scale_bfd610(Scale_bfd610(Add_bfd610(box.mMax, box.mMin), 0.5f), 1.0f / scale));
         } else {
-            void* o3 = ((GetAccessor)(*(void***)this)[2])(this);
-            float* m = ((float* (*)(void*))(*(void***)o3)[0x1a])(o3);
-            float inv = 1.0f / t;
-            v.x = ((m[3] + m[0]) * 0.5f) * inv;
-            v.y = ((m[4] + m[1]) * 0.5f) * inv;
-            v.z = ((m[5] + m[2]) * 0.5f) * inv;
-        }
-        if (mDefs.end < mDefs.cap) {
-            *mDefs.end = v;
-            ++mDefs.end;
-        } else {
-            mDefs.DoInsertValue(mDefs.end, &v);
+            mDefs.push_back(*(const cSPVector3*)g_defPoint);
         }
     }
 }
@@ -6543,10 +6589,10 @@ void GameData_s00bf_cc80::Cleanup()
 // 0x00bfd800 (byte-exact lifted version: match/slices/s00bfd800/s00bfd800.cpp)
 void GameData_s00bf_cc80::SetDefinitionID()
 {
-    if (mDefs.begin == mDefs.end || mFlag6c != 0)
+    if (mDefs.mpBegin == mDefs.mpEnd || mFlag6c != 0)
         Cleanup();
     RandomLCG_s00bf_cc80* rng = (RandomLCG_s00bf_cc80*)&SP::sMathRandom;
-    int n = (int)((char*)mDefs.end - (char*)mDefs.begin) / 12;
+    int n = (int)((char*)mDefs.mpEnd - (char*)mDefs.mpBegin) / 12;
     rng->RandomUint32Uniform(n);
 }
 
@@ -6579,12 +6625,12 @@ extern "C" void __fastcall FUN_00bfd800(char* self, int edx_unused)
 // @ 0x00bfd840
 float* GameData_s00bf_cc80::SetGameDataOwner(float* out, int index)
 {
-    if (mDefs.begin == mDefs.end || mFlag6c != 0)
+    if (mDefs.mpBegin == mDefs.mpEnd || mFlag6c != 0)
         Cleanup();
-    int count = (int)((char*)mDefs.end - (char*)mDefs.begin) / 12;
+    int count = (int)((char*)mDefs.mpEnd - (char*)mDefs.mpBegin) / 12;
     if (index > count || index == -1)
         index = 0;
-    Vector3 v = ((Vector3*)mDefs.begin)[index];
+    Vector3 v = ((Vector3*)mDefs.mpBegin)[index];
     out[0] = v.x;
     out[1] = v.y;
     out[2] = v.z;

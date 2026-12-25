@@ -2755,34 +2755,32 @@ void* AList::Destroy(uint flags)
     return s;
 }
 
+typedef ::rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+__forceinline void SetVector(Vector3Base& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+__forceinline void ScaleVector(Vector3Base& v, const float& scale) { SetVector(v, v.x * scale, v.y * scale, v.z * scale); }
+__forceinline void AddVector(Vector3Base& v, const Vector3Base& offset) { SetVector(v, v.x + offset.x, v.y + offset.y, v.z + offset.z); }
+__forceinline ::cSPVector3 RotateVector(const Vector3Base& v, const ::rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    return ::cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                        v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                        v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
+// EA::Swarm::cTransform::TransformPoint, inlined.
+__forceinline void TransformPosition(const ::EA::Swarm::cTransform& transform, Vector3Base& point)
+{
+    if ((transform.mFlags & 2) != 0) {
+        const ::cSPVector3 rotated = RotateVector(point, transform.mRotation);
+        point = rotated;
+    }
+    ScaleVector(point, transform.mScale);
+    AddVector(point, transform.mTranslation);
+}
+
 // @ 0x00abcc50
 void D::Accumulate(float* pos, uint* flags)
 {
-    char* s = (char*)this;
-    *(uint*)(s + 0x40) = ((uint*)pos)[1];
-    *(uint*)(s + 0x44) = ((uint*)pos)[2];
-    *(uint*)(s + 0x48) = ((uint*)pos)[3];
-
-    if ((*(uint8*)flags & 2) != 0) {
-        float m[9];
-        float* src = (float*)flags;
-        float x = *(float*)(s + 0x40), y = *(float*)(s + 0x44), z = *(float*)(s + 0x48);
-        m[0] = src[0x20 / 4] * y + src[0x2c / 4] * z + src[0x14 / 4] * x;
-        float t1 = src[0x18 / 4] * x + src[0x24 / 4] * y;
-        m[1] = t1 + src[0x30 / 4] * z;
-        float t2 = src[0x1c / 4] * x + src[0x28 / 4] * y;
-        m[2] = t2 + src[0x34 / 4] * z;
-        *(float*)(s + 0x40) = m[0];
-        *(float*)(s + 0x44) = m[1];
-        *(float*)(s + 0x48) = m[2];
-    }
-    float sc = ((float*)flags)[4];
-    *(float*)(s + 0x40) *= sc;
-    *(float*)(s + 0x44) *= sc;
-    *(float*)(s + 0x48) *= sc;
-    *(float*)(s + 0x40) += ((float*)flags)[1];
-    *(float*)(s + 0x44) += ((float*)flags)[2];
-    *(float*)(s + 0x48) += ((float*)flags)[3];
+    *(Vector3Base*)&mCur40 = ((const ::EA::Swarm::cTransform*)pos)->mTranslation;
+    TransformPosition(*(const ::EA::Swarm::cTransform*)flags, *(Vector3Base*)&mCur40);
 }
 
 // @ 0x00abce20

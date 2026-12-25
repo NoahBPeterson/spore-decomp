@@ -5,7 +5,6 @@
 00abc440 0 other: moved from match/slices/s00abc1a0/s00abc1a0.cpp
 00abc650 889 regalloc: behaves like retail (call args idx, vec3*, amt, fade; 2D distance branch; unsigned n conversions); frame uses ebp and register choice differs; sqrt is SSE not x87
 00abca30 281 EnumGroupOverrides: override-id enumeration reconstructed functionally; register/spill layout and inner loop differ from retail; equiv FAIL
-00abcc50 303 schedule: behaves like retail (bit copy of pos, matrix add order); register and schedule differ
 00abd1f0 0 migrate: equivalent in match/slices/s00abd170/s00abd170.cpp (not byte-exact); the shift-mask sequence and register allocation differ when compiled in this file
 00abd640 0 other: moved from match/slices/s00abd170/s00abd170.cpp
 00abd6f0 393 effect update: overall control flow matches but the entry test emits jmp+comiss ordering differences; equiv FAIL (xmm1 clobber on 5/6 inputs)

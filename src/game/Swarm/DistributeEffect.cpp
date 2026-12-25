@@ -6138,63 +6138,6 @@ void ClearBitVector(void* begin, int end, void* endField);
 struct StubEffect_s00a91860 { void e3(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
 void operator_delete(void* p);
-static const uint32_t kSurfaceMask_s00a91860 = 0;
-
-__forceinline void cDistributeEffect_s00a91860::PinSamplesToSurface(int first, int last)
-{
-  cSurfaceRec_s00a91860* rec = this->surfaceRecs().mpBegin;
-  cSurfaceRec_s00a91860* end = this->surfaceRecs().mpEnd;
-  {
-    uint32_t mask = *(uint32_t*)0x01565030;
-    while (rec != end && ((rec->mSurfaceInfo->mFlags[0] & mask) == 0)) ++rec;
-  }
-  uint32_t filled = this->at<uint32_t>(0xf0) - (uint32_t)this->at<int>(0x144);
-  uint32_t want = (uint32_t)((this->at<uint8_t*>(0xc0) - this->at<uint8_t*>(0xbc)) / 0x4c) *
-                  (uint32_t)this->at<int>(0x158);
-  if (want <= filled) {
-    if (filled != want) { uint8_t zero = 0; ResizeArray(this->at<void*>(0x148), (int)(filled - want), &zero); }
-  } else {
-    uint8_t zero = 0;
-    Memset(this->at<void*>(0xf0), 0, 0);
-    ResizeArray(&this->at<uint32_t>(0xf0), (int)(want - filled), &zero);
-  }
-  if (rec == end) return;
-  uint32_t pinToOffset = (this->at<int>(0x14) ? 0u : 0u);
-  pinToOffset = ((*(uint32_t*)(unsigned)this->at<int>(0x14)) >> 0xf) & 1;
-  uint8_t* state = 0;
-  if (rec->mNumStateBytes != 0)
-    state = (uint8_t*)(unsigned)this->at<int>(0x130) + rec->mStateDataOffset;
-  int base = this->at<int>(0x144);
-  for (int i = first; i < last; ++i) {
-    int parts = 0;
-    if (rec->mNumParticleBytes != 0)
-      parts = base + i * this->at<int>(0x158) + rec->mParticleDataOffset;
-    cDistributeSample_s00a91860* sample = this->at<cDistributeSample_s00a91860*>(0xbc) + i;
-    float* orient = sample->mColor;
-    float pos[3], tangent[3], normal[3];
-    if (rec->mSurface->SampleSurface(orient, pos, tangent, state, (void*)(int)parts)) {
-      float off = rec->mSurfaceInfo->mPinOffset;
-      (void)pinToOffset;
-      float px = pos[0] + tangent[0] * off;
-      float py = pos[1] + tangent[1] * off;
-      float pz = pos[2] + tangent[2] * off;
-      float nx = normal[0], ny = normal[1], nz = normal[2];
-      float xx = nx * nx, xy = nx * ny, xz = nx * nz;
-      float yy = ny * ny, yz = ny * nz, zz = nz * nz;
-      float* m = orient + 1;
-      m[0] = 1.0f - (yy + zz) * 2.0f; m[1] = (xy + nz) * 2.0f; m[2] = (xz - ny) * 2.0f;
-      m[3] = (xy - nz) * 2.0f; m[4] = 1.0f - (xx + zz) * 2.0f; m[5] = (yz + nx) * 2.0f;
-      m[6] = (xz + ny) * 2.0f; m[7] = (yz - nx) * 2.0f; m[8] = 1.0f - (xx + yy) * 2.0f;
-      *(uint16_t*)((uint8_t*)sample + 0x30) |= 2;
-      *(float*)((uint8_t*)sample + 0x3c) = px;
-      *(float*)((uint8_t*)sample + 0x40) = py;
-      *(float*)((uint8_t*)sample + 0x44) = pz;
-      *(uint16_t*)((uint8_t*)sample + 0x30) |= 4;
-    }
-  }
-}
-
-
 struct cDistSnap_s00a91860 {
   uint32_t w[8];
   uint8_t b(int byteIndex) const { return ((const uint8_t*)w)[8 + byteIndex]; }
@@ -6463,10 +6406,139 @@ void cDistributeEffect_s00a91860::Stop(int renderSet)
 }
 }  // namespace migrated_00a91860
 
-// @ 0x00a91860
-__declspec(noinline) void EA::Swarm::cDistributeEffect::PinSamplesToSurface(int first, int last)
+// eastl::vector<bool>::DoInsertValues (0x004c10e0, matched in SPBake/_at_004c0000.cpp); its body is visible to resize's callers.
+// This copy is condensed (its helpers are written inline) and not verified against retail.
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace eastl {
+template <class T> class vector_s004c_10e0 {
+public:
+    T*       mpBegin;
+    T*       mpEnd;
+    T*       mpCapacity;
+    uint32_t mAllocator[2];
+    void DoInsertValues(T* position, uint32_t n, const T& value);   // 0x004c10e0
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (unsigned)(mpEnd - last));
+        mpEnd -= (last - first);
+    }
+    void resize(uint32_t n)
+    {
+        if (n > (uint32_t)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+template <> __declspec(noinline) inline void vector_s004c_10e0<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)
 {
-  reinterpret_cast<migrated_00a91860::cDistributeEffect_s00a91860*>(this)->PinSamplesToSurface(first, last);
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const bool temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            bool* const pEnd = mpEnd;
+            if (n < nExtra) {
+                memcpy(mpEnd, mpEnd - n, n);
+                mpEnd += n;
+                memmove(position + n, position, pEnd - n - position);
+                memset(position, temp, n);
+            } else {
+                memset(mpEnd, temp, n - nExtra);
+                mpEnd += n - nExtra;
+                memcpy(mpEnd, position, pEnd - position);
+                mpEnd += nExtra;
+                memset(position, temp, pEnd - position);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        bool* const pNewData = nNewSize ? (bool*)EASTL_Allocate(&mAllocator, nNewSize, 1, 0) : 0;
+        bool* pNewEnd = (bool*)memcpy(pNewData, mpBegin, position - mpBegin) + (position - mpBegin);
+        memset(pNewEnd, value, n);
+        pNewEnd = (bool*)memcpy(pNewEnd + n, position, mpEnd - position) + (mpEnd - position);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace eastl
+
+extern "C" uint32_t g_1565030;   // 0x01565030, the surface flags samples may be pinned to
+typedef rw::math::fpu::QuaternionTemplate<float, 0> SurfaceOrientation;
+
+// The slot of a surface that PinSamplesToSurface calls
+struct cPinSurface {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual bool SampleSurface(const Vec3f& point, Vec3f* position, Vec3f* normal, SurfaceOrientation* orientation,
+                               void* state, void* sampleData);                       // +0x10
+};
+inline const EA::Swarm::cSurfaceDescription* DescriptionOf(const EA::Swarm::cSurfaceRec* rec)
+{
+    return (const EA::Swarm::cSurfaceDescription*)rec->mSurfaceInfo;
+}
+inline Mat33f RotationFrom(const SurfaceOrientation& q)
+{
+    const float w = q.w, z = q.z, y = q.y, x = q.x;
+    const float xx = x * x, yy = y * y, zz = z * z;
+    const float xy = x * y, xz = x * z, yz = y * z;
+    const float wx = w * x, wy = w * y, wz = w * z;
+    Mat33f m;
+    m.xAxis.x = 1.0f - 2.0f * (yy + zz);
+    m.xAxis.y = 2.0f * (xy + wz);
+    m.xAxis.z = 2.0f * (xz - wy);
+    m.yAxis.x = 2.0f * (xy - wz);
+    m.yAxis.y = 1.0f - 2.0f * (xx + zz);
+    m.yAxis.z = 2.0f * (yz + wx);
+    m.zAxis.x = 2.0f * (xz + wy);
+    m.zAxis.y = 2.0f * (yz - wx);
+    m.zAxis.z = 1.0f - 2.0f * (xx + yy);
+    return m;
+}
+inline Vec3f ScaledSum(const Vec3f& v, float scale, const Vec3f& origin)
+{
+    Vec3f r;
+    r.x = v.x * scale + origin.x;
+    r.y = v.y * scale + origin.y;
+    r.z = v.z * scale + origin.z;
+    return r;
+}
+inline void AssignVector(Vec3f& out, const Vec3f& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+// @ 0x00a91860
+void EA::Swarm::cDistributeEffect::PinSamplesToSurface(int first, int last)
+{
+    cSurfaceRec* rec = mSurfaceRecs.mpBegin;
+    for (cSurfaceRec* end = mSurfaceRecs.mpEnd; rec != end; ++rec)
+        if (DescriptionOf(rec)->mFlags0 & g_1565030)
+            break;
+
+    ((eastl::vector_s004c_10e0<bool>&)mSurfaceSampleData).resize(mSamples.size() * mSampleDataSize);
+
+    if (rec != mSurfaceRecs.mpEnd) {
+        const bool scaled = ((mDesc->mFlags >> 15) & 1) != 0;
+        void* state = rec->mNumStateBytes ? mSurfaceStateData.mpBegin + rec->mStateDataOffset : 0;
+
+        for (int i = first; i < last; ++i) {
+            void* sampleData = rec->mNumParticleBytes ? &mSurfaceSampleData[i * mSampleDataSize + rec->mParticleDataOffset] : 0;
+            Vec3f position, normal;
+            SurfaceOrientation orientation;
+            if (((cPinSurface*)rec->mpSurface)->SampleSurface(mSamples[i].mTransform.mTranslation, &position, &normal, &orientation, state, sampleData)) {
+                float offset = *(const float*)&DescriptionOf(rec)->mData[4];
+                if (scaled)
+                    offset = mSamples[i].mTransform.mScale * offset;
+                AssignVector(position, ScaledSum(normal, offset, position));
+                mSamples[i].mTransform.SetRotation(RotationFrom(orientation));
+                mSamples[i].mTransform.SetTranslation(position);
+            }
+        }
+    }
 }
 
 // @ 0x00a91bc0

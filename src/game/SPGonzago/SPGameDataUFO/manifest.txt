@@ -55,3 +55,5 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?StartPlayerDeathSequence@DyingShip_00c3c520@@QAEXXZ  00c3c520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetDestination@cSPGameDataUFO@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c3bfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ClampAltitude@cUFOLocomotion_s0106_0df0@SP@@QAEXPAVcGameDataUFO@2@PAUVector3_s0106_0df0@2@M@Z  0105c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetHeading@cSPGameDataUFO_s00c3_ae70@@QAEXPBUcSPVector3@@@Z  00c3be70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetFacing@cSPGameDataUFO_s00c3a180@mig_s00c3a180@@QAEXPBUVector3_s00c3a180@2@0@Z  00c3aa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

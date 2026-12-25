@@ -1850,6 +1850,95 @@ struct cToolSlot {                                      // 4-byte tool reference
         return *this;
     }
 };
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0, not verified against retail
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };            // 0x0050f740
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2];  // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    T* erase(T* first, T* last) { return (T*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
+    void clear() { erase(mpBegin, mpEnd); }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0, condensed, not verified against retail
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> Vec3Vector_s00c9_47d0;
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cQuat { float x, y, z, w; };
+namespace mig59acb0 { namespace port59aed0 {
+// The body is here as well as in SPEditors/_at_00590000.cpp: with it in view cl knows that it keeps none of the addresses it gets.
+__declspec(noinline) inline cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cVec3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                   2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                   2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+} }  // 0x0059aed0, not verified against retail
+extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int a4, float a8, int a12, float a16);  // 0x00af9cf0
+struct cCommunityLayout { void EmitCopy(void* pOwner, float scale); };                                   // 0x00afec00
+namespace SP { class cActionCircle_s00af_ab70 { public: void ProjectSlotsOntoPlanet(); }; }              // 0x00afaec0
 struct cSpatial_s00c9_47d0 {
 virtual void v00();
 virtual void v04();
@@ -1874,7 +1963,7 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
     virtual bool IsVisible();                        // +0x58
-    virtual bool GetFacing(cSPVector3* out);            // +0x5c
+    virtual cSPVector3 GetFacing();                     // +0x5c
 };
 struct cToolNode {                                   // cTribe + 0x260 target
     uint32_t pad00[13];
@@ -1882,9 +1971,8 @@ struct cToolNode {                                   // cTribe + 0x260 target
 };
 struct cActionCircle_s00c9_47d0 {
     uint8_t mData[0x64];
-    void SetAtCenter(const cSPVector3& center, float altitude, const cSPVector3* facing, float radius);  // 0xaf9cf0
-    void EmitCopy(const cSPVector3& pos, float radius);                                              // 0xafec00
-    void Execute();                                                                                // 0xafaec0
+    __forceinline void EmitCopy(void* points, float scale) { ((cCommunityLayout*)this)->EmitCopy(points, scale); }
+    __forceinline void ProjectSlotsOntoPlanet() { ((SP::cActionCircle_s00af_ab70*)this)->ProjectSlotsOntoPlanet(); }
 };
 struct cEmptyBubble_s00c9_47d0 {                                // 20 bytes
     cSPVector3 mPosition;
@@ -1955,10 +2043,10 @@ virtual void vac();
     uint8_t pad2d8[0x340 - 0x2d8];                   // +0x2d8 .. +0x340
     SpVector<AutoRef> mRefObjects;                   // +0x340 (0x14 bytes)
     SpVector<cToolSlot> mToolSlots;                  // +0x354 (0x14 bytes)
-    void* mpToolLayout;                              // +0x368
+    cToolNode* mpToolLayout;                         // +0x368
     uint8_t pad36c[0x3b4 - 0x36c];                   // +0x36c .. +0x3b4
     cActionCircle_s00c9_47d0 mActionCircle;                     // +0x3b4 (0x64 bytes)
-    SpVector<cSPVector3> mHutLocations;                 // +0x418 (0x14 bytes)
+    Vec3Vector_s00c9_47d0 mHutLocations;                // +0x418 (0x14 bytes)
     uint8_t pad42c[0x18cc - 0x42c];                  // +0x42c .. +0x18cc
     cLocaleSeparators* mpLocaleSeparators;           // +0x18cc
 
@@ -2044,8 +2132,6 @@ namespace Locale {
 int __cdecl SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity);   // 0x881ae0
 }
 }
-bool __cdecl ResolveToolData(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
-cSPVector3 __cdecl XformVector(const cSPVector3& v, const Quaternion& q);          // 0x59aed0
 extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
 int** __cdecl FindToolSlot(int** first, int** last, int** blockptr);   // 0xc93640
 void __cdecl InsertFillChatAreas(cTribeChatArea_s00c9_47d0* end, unsigned n, const cTribeChatArea_s00c9_47d0& v);      // 0xc93e60
@@ -7597,49 +7683,47 @@ void __thiscall cTribe_s00c9_47d0::RemoveToolSlot(void* key)
         mRefObjects.EraseInline(pSlot, pSlot + 1);
 }
 
+inline const int& Min_s00c9_47d0(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x00c951d0
 void __thiscall cTribe_s00c9_47d0::ResetToolLayout()
 {
-    int count = 0;
-    const cSPVector3* pData = 0;
     if (!mpToolLayout)
         return;
 
-    if (mpToolLayoutKey && GetPropertyAsVector3Array_006a0990(mpToolLayoutKey, 0x73326b2, &count, &pData)) {
-        SpVector<cSPVector3> offsets;
+    if (mpToolLayoutKey) {
+    int count = 0;
+    const cSPVector3* pPoints = 0;
+    if (GetPropertyAsVector3Array_006a0990(mpToolLayoutKey, 0x73326c62, &count, &pPoints)) {
+        Vec3Vector_s00c9_47d0 offsets;
         for (int i = 0; i < count; ++i) {
-            cSPVector3 pos = XformVector(pData[i], mSpatial.GetOrientation());
-            const cSPVector3& origin = mSpatial.GetPosition();
-            pos.x += origin.x;
-            pos.y += origin.y;
-            pos.z += origin.z;
+            cSPVector3 position = pPoints[i];
+            position = (const RwVector3&)mig59acb0::port59aed0::Rotate((const cVec3&)position, (const cQuat&)mSpatial.GetOrientation());
+            position += mSpatial.GetPosition();
             if (i == 0)
-                mpToolNode->mSpatial.SetPosition(pos);
+                mpToolLayout->mSpatial.SetPosition(position);
             else
-                offsets.push_back(pos);
+                offsets.push_back(position);
         }
-
-        cSPVector3 center;
-        float facing = 0.0f;
-        if (mSpatial.GetFacing(&center))
-            facing = center.x;
-        const cSPVector3& origin = mSpatial.GetPosition();
-        mActionCircle.SetAtCenter(origin, 0.0f, &center, 10.0f);
-        mActionCircle.EmitCopy(origin, 3.0f);
-        mActionCircle.Execute();
+        ((void (__thiscall*)(void*, const cSPVector3&, float, const cSPVector3&, float))&FUN_00af9cf0)(&mActionCircle, mSpatial.GetPosition(), 40.0f, mSpatial.GetFacing(), 0.0f);
+        mActionCircle.EmitCopy(&offsets, 3.0f);
+        mActionCircle.ProjectSlotsOntoPlanet();
+    }
     }
 
-    if (mpToolLayoutKey && GetPropertyAsVector3Array_006a0990(mpToolLayoutKey, 0x6303995, &count, &pData)) {
-        mHutLocations.erase(mHutLocations.mpBegin, mHutLocations.mpEnd);
-        const int limit = count > 15 ? 15 : count;
-        for (int i = 0; i < limit; ++i) {
-            cSPVector3 pos = XformVector(pData[i], mpToolNode->mSpatial.GetOrientation());
-            const cSPVector3& origin = mpToolNode->mSpatial.GetPosition();
-            pos.x += origin.x;
-            pos.y += origin.y;
-            pos.z += origin.z;
-            mHutLocations.push_back(pos);
+    if (mpToolLayoutKey) {
+    int count = 0;
+    const cSPVector3* pPoints = 0;
+    if (GetPropertyAsVector3Array_006a0990(mpToolLayoutKey, 0x6303995, &count, &pPoints)) {
+        mHutLocations.clear();
+        count = Min_s00c9_47d0(count, 15);
+        for (int i = 0; i < count; ++i) {
+            cSPVector3 position = pPoints[i];
+            position = (const RwVector3&)mig59acb0::port59aed0::Rotate((const cVec3&)position, (const cQuat&)mpToolNode->mSpatial.GetOrientation());
+            position += mpToolNode->mSpatial.GetPosition();
+            mHutLocations.push_back(position);
         }
+    }
     }
 }
 

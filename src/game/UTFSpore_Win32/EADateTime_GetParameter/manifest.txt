@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/EADateTime_GetParameter.cpp  ?GetParameter@DateTime@1EA@@QBEIW4Parameter@12@@Z  0092df80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

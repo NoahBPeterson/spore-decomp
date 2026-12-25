@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00c5b6c0 223 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) distance condition; the universe context, kinesthetics tuning and empire city lookups are unresolved so the distance math collapses; equiv UNSUPPORTED (unresolved tuning services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00c5b860 137 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) raid event update; the threshold property read and the kinesthetics warp multiplier are unresolved so most of the body collapses; equiv UNSUPPORTED (unresolved tuning services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00c5bab0 159 size 233 vs 202, 190 bytes differ: HandlerFail body reordered (child-loop structure and EventLog argument setup); difftest 0/400 valid inputs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c5c470 710 size 1030 vs 997: OnAccept constructs cStarRef/planet/event-log sequence; difftest 0/400 valid inputs (unmapped reads) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -140,7 +140,7 @@ void* GetPlayerHomePlanet();  // 0x01021370
 struct cStrCmp;
 void __fastcall cStrCmp_Destroy(cStrCmp* p);  // 0x00d167e0
 float __cdecl FUN_00c84c60(int a, int b);                                                 // 0x00c84c60
-unsigned int g_156c518 = 64;             // 0x0156c518
+unsigned int g_156c518 = 100;            // 0x0156c518
 unsigned int g_156c508 = 3;              // 0x0156c508
 // ---- definitions elsewhere in src/game that the stand-ins below forward to
 namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }
@@ -3969,6 +3969,71 @@ void Owner_s00bb_5b70::Build(Src_s00bb_5b70* src, NodeVec_s00bb_5b70* out)
 #undef VSLOT
 
 // ---- migrated from slice s00bb5d80 ----------------------------------------
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+// @ 0x0042dee0  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0, not verified against retail
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2];  // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets.
+// @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0, condensed, not verified against retail
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
 namespace n00bb5d80_b {
 // s00bb5d80 -- SP cStarManager / cAppModeEditorBase gameplay helpers.
 //
@@ -4022,6 +4087,16 @@ template <class T> struct AutoRefCount {
     AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(const AutoRefCount& x)
+    {
+        if (x.mpObject != mpObject) {
+            T* const old = mpObject;
+            if (x.mpObject) x.mpObject->AddRef();
+            mpObject = x.mpObject;
+            if (old) old->Release();
+        }
+        return *this;
+    }
 };
 
 struct sp_vector_allocator_s00bb5d80 { uint mData[2]; };
@@ -4035,6 +4110,13 @@ struct StarVector {
     StarRef* mpEnd;
     StarRef* mpCapacity;
     sp_vector_allocator_s00bb5d80 mAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cStarRecord* get(int i) const { return ((cStarRecord* const*)mpBegin)[i]; }
+    cStarRecord*& back() { return ((cStarRecord**)mpEnd)[-1]; }
+    void pop_back() { --mpEnd; }
+    void EraseLast(int n) { mpEnd -= n; }
+    cStarRecord*& at(int i) { return ((cStarRecord**)mpBegin)[i]; }
 
     StarVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~StarVector()
@@ -4050,6 +4132,34 @@ struct StarVector {
     }
     void resize(uint n);                                     // 0x00bb6740
 };
+// @ 0x00aea5d0  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void StarVector::DoInsertValue(StarRef* position, const StarRef& value)   // 0x00aea5d0, condensed, not verified against retail
+{
+    if (mpEnd != mpCapacity) {
+        const StarRef* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        ::new ((void*)mpEnd) StarRef(*(mpEnd - 1));
+        for (StarRef* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const uint size = (uint)(mpEnd - mpBegin);
+        const uint capacity = size ? size * 2 : 1;
+        StarRef* const data = (StarRef*)EASTL_Allocate(&mAllocator, capacity * sizeof(StarRef), 4, 0);
+        StarRef* end = (StarRef*)memcpy(data, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+        ::new ((void*)end) StarRef(value);
+        ++end;
+        memcpy(end, position, (char*)mpEnd - (char*)position);
+        end += mpEnd - position;
+        if (mpBegin && ((uint*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 
 // eastl::vector<Vector3_s00bb5d80> -- 0xc-byte elements (civ city positions).
 struct Vec3Vec {
@@ -4123,6 +4233,15 @@ extern "C" float g_13eb960;      // 0x013eb960  (0.01f)
 // cStarManager
 // ---------------------------------------------------------------------------
 struct cStarManager {
+    unsigned char mPad00[0x64];                              // +0x00
+    unsigned char mbUpdating;                                // +0x64
+    unsigned char mPad65[0xa0 - 0x65];                       // +0x65
+    StarVector mStarterWorlds;                               // +0xa0
+    unsigned char mPadb4[0xdc - 0xb4];                       // +0xb4
+    StarVector mActiveStars;                                 // +0xdc
+    StarVector mItems;                                       // +0xf0
+    StarVector mGenerated;                                   // +0x104
+    StarVector mPending;                                     // +0x118
     // thiscall helpers (ecx = this).
     void FUN_00ba7100(Vector3_s00bb5d80* pos, int* out1, int* out2);   // 0x00ba7100
     void FUN_00ba8830(cStarRecord* rec);                     // 0x00ba8830
@@ -4213,81 +4332,79 @@ struct StarMsgServer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void Post(uint nEvent, int a, int b, int c);
 };
-// local eastl::vector<Vector3_s00bb5d80> (begin / end / capacity only).
-struct Vec3Local {
-    Vector3_s00bb5d80* mpBegin;
-    Vector3_s00bb5d80* mpEnd;
-    Vector3_s00bb5d80* mpCapacity;
-    Vec3Local() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(Vector3_s00bb5d80* pos, const Vector3_s00bb5d80& v);      // 0x004b5ad0
-    void push_back(const Vector3_s00bb5d80& v)
-    {
-        if (mpEnd < mpCapacity) { Vector3_s00bb5d80* p = mpEnd++; if (p) { p->x = v.x; p->y = v.y; p->z = v.z; } }
-        else DoInsertValue(mpEnd, v);
-    }
-};
+typedef ::s004b5690::eastl::vector_s5690<cSPVector3, ::s004b5690::eastl::sp_vector_allocator_s5690> Vec3Local;
 
 // @ 0x00bb6040
 void __fastcall FUN_00bb6040(cStarManager* self)
 {
     self->FUN_00bb23e0();
-    Vec3Local civs;
-    if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
-    if (P(self, 0xa0) != P(self, 0xa4)) {
-        int missing = 0;
-        uint n = (uint)((int)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2);
-        for (uint i = 0; i < n; ++i) {
-            cStarRecord* civ = (cStarRecord*)PV(self, 0xdc)[i];
-            civs.push_back(civ->GetPosition());
-            if (!((cStarRecord*)PV(self, 0xdc)[i])->FUN_00bb9af0(2)) ++missing;
+    Vec3Local positions;
+    if (self->mStarterWorlds.empty())
+        self->FUN_00bac620(0);
+    if (self->mStarterWorlds.empty())
+        return;
+    int missing = 0;
+    {
+        for (uint i = 0, n = self->mActiveStars.size(); i < n; ++i) {
+            positions.push_back((const cSPVector3&)self->mActiveStars.get(i)->GetPosition());
+            if (!self->mActiveStars.get(i)->FUN_00bb9af0(2))
+                ++missing;
         }
-        int have = (int)((char*)P(self, 0xf4) - (char*)P(self, 0xf0)) >> 2;
-        int total = have + missing;
-        if (total < (int)g_156c518) {
+        const int total = self->mItems.size() + missing;
+        if (total >= (int)g_156c518)
+            return;
+        {
             int room = (int)g_156c508 - missing;
-            if (room > 0) {
-                if (room > (int)g_156c518 - total) room = (int)g_156c518 - total;
-                FUN_00b96130(P(self, 0x118), P(self, 0x11c), &::SP::sMathRandom);
-                int nList = (int)((char*)P(self, 0x11c) - (char*)P(self, 0x118)) >> 2;
-                int idx = 0;
+            if (room <= 0)
+                return;
+            {
+                if (room > (int)g_156c518 - total)
+                    room = (int)g_156c518 - total;
+                FUN_00b96130(self->mPending.mpBegin, self->mPending.mpEnd, &::SP::sMathRandom);
+                const int pendingCount = self->mPending.size();
+                int next = 0;
                 bool changed = false;
+                cStarRecord* rec = 0;
                 for (int k = 0; k < room; ++k) {
-                    cStarRecord* rec = 0;
-                    while (idx < nList) {
-                        rec = (cStarRecord*)PV(self, 0x118)[idx];
-                        ++idx;
-                        if (!self->FUN_00bb2330(rec, 0)) { rec = 0; continue; }
-                        if (rec != 0) break;
+                    while (next < pendingCount) {
+                        StarRef& entry = self->mPending.mpBegin[next];
+                        ++next;
+                        rec = entry.mpObject;
+                        if (!self->FUN_00bb2330(rec, 0))
+                            rec = 0;
+                        else if (rec != 0)
+                            break;
                     }
-                    if (g_1689648 != 0 || rec == 0) rec = self->FUN_00bb3c70();
-                    if (rec == 0) continue;
-                    rec->FUN_00bb9ad0(0);
-                    rec->FUN_00bb9b00(1, 1);
-                    rec->SetMethod(-1);
-                    if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
-                    if (P(self, 0xa0) != P(self, 0xa4)) {
-                        uint r = ((EALCG*)&::SP::sMathRandom)->RandomUint32Uniform(
-                            (uint)((int)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2));
-                        rec->FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
-                        PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
-                        P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
+                    if (g_1689648 != 0 || rec == 0)
+                        rec = self->FUN_00bb3c70();
+                    if (rec != 0) {
+                        rec->FUN_00bb9ad0(0);
+                        rec->FUN_00bb9b00(1, 1);
+                        rec->SetMethod(-1);
+                        if (self->mStarterWorlds.empty())
+                            self->FUN_00bac620(0);
+                        if (!self->mStarterWorlds.empty()) {
+                            const uint r = ((EALCG*)&::SP::sMathRandom)->RandomUint32Uniform(self->mStarterWorlds.size());
+                            rec->FUN_00bbac80(self->mStarterWorlds.get(r), 0);
+                            self->mStarterWorlds.at(r) = self->mStarterWorlds.back();
+                            self->mStarterWorlds.pop_back();
+                        }
+                        positions.push_back((const cSPVector3&)rec->GetPosition());
+                        self->FUN_00ba8830(rec);
+                        changed = true;
+                        self->mActiveStars.push_back(StarRef(rec));
+                        rec = 0;
                     }
-                    civs.push_back(rec->GetPosition());
-                    self->FUN_00ba8830(rec);
-                    changed = true;
-                    StarRef ref(rec);
-                    ((StarVector*)((char*)self + 0xdc))->push_back(ref);
                 }
-                if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
-                if (changed && *(uchar*)((char*)self + 0x64) == 0) {
+                if (self->mStarterWorlds.empty())
+                    self->FUN_00bac620(0);
+                if (changed && !self->mbUpdating) {
                     self->FUN_00bb4ba0();
                     ((StarMsgServer*)MessageServer())->Post(0x62d91c2, 0, 0, 0);
                 }
             }
         }
     }
-    if (civs.mpBegin && ((uint*)civs.mpBegin)[-1] != 0)
-        operator delete[](civs.mpBegin);
 }
 
 // ---------------------------------------------------------------------------
@@ -5914,14 +6031,7 @@ bool cStarRecord::Write(void* outStream)
     return ser.Serialize(*(SP::cIObjectDatabaseOStream*)outStream);
 }
 
-// @ 0x00bb9b00
-__declspec(noinline) void cStarRecord::SetFlags(uint32_t mask, bool on)
-{
-    if (on)
-        mFlags |= mask;
-    else
-        mFlags &= ~mask;
-}
+// 0x00bb9b00 cStarRecord::SetFlags is in SmallFunctions.cpp: retail's 0x00bb6040 does not see its body
 
 // @ 0x00bb9b30
 void cStarRecord::SetNoMonolith()

@@ -54,3 +54,4 @@
 ../src/game/Swarm/EffectsManager.cpp  ?GetEffectParam@cEffectsManagerView@Swarm@EA@@QAEHHHHH@Z  00a6d5a0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?SetComponent244@cEffectsManagerView@Swarm@EA@@QAEXPAUIComp@@@Z  00a6cbc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?DoUpdate@cEffectsManagerView@Swarm@EA@@QAEXMM@Z  00a6d020  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?AddCollection@cEffectsManagerView@Swarm@EA@@QAE_NPAUICollection@23@@Z  00a6e050  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

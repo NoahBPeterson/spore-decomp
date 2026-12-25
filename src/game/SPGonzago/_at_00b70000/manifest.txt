@@ -111,3 +111,4 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Fn_00b71b90@@YAXPAVcIObjectDatabaseIStream@SP@@PAUFeedbackMap@@@Z  00b71b90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Find@Spawner@@QAE_NPAUHtRange@@III_N@Z  00b751b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Notify@Mgr@@QAEXHMM@Z  00b74f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b76b80@@YAXPBUcSPVector3@@0PAU?$vector_s5690@UcSPVector3@@Usp_vector_allocator_s5690@eastl@s004b5690@@@eastl@s004b5690@@PBUcSPTransform@@@Z  00b76b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

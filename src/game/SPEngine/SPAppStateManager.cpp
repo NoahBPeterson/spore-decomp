@@ -28,6 +28,7 @@
 #include "eastl/hash_map.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "EA/Messaging/MessageBasic.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,8 +37,21 @@
 struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
     V_006a40a0* init(unsigned int, int);  // 0x006a40a0
 };
+inline void* operator new(size_t, void* p) throw();
+void operator delete[](void* p) throw();
+void* operator new[](unsigned int, const char*, int, unsigned, const char*, int);
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    void push_back(const unsigned& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) unsigned(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -1735,11 +1749,19 @@ struct StateActionsNode {
     uint32_t mKey;
     int mVal;
 };
+struct StateActionsIterator {
+    StateActionsNode* mpNode;
+    StateActionsNode** mpBucket;
+    StateActionsIterator(StateActionsNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    bool operator!=(const StateActionsIterator& other) const { return mpNode != other.mpNode; }
+};
 struct StateActionsMapView {
     void* mpNodeAllocator;
     StateActionsNode** mpBucketArray;
     int mnBucketCount;
     void find(StateActionsNode** out, const uint32_t* key); // 0x00645ed0
+    StateActionsIterator find(const uint32_t& key);           // 0x00645ed0
+    StateActionsIterator end() { return StateActionsIterator(mpBucketArray + mnBucketCount); }
 };
 struct UintVecView {
     uint32_t* mpBegin;
@@ -1758,26 +1780,59 @@ struct UintVecView {
             *e = value;
     }
 };
-// the 0x40-byte "App" message announcing a state change (retail inlines its constructor here)
-struct BehaviorMessageHold {      // releases the message when it leaves scope, also while an exception unwinds
-    BehaviorMessage* mp;
-    ~BehaviorMessageHold() { if (mp) mp->b2(); }
+struct __declspec(novtable) QueuedMessageBase {
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    long mRefCount; char mPad08[0x28]; int mId; int mField34;
+    QueuedMessageBase() { mId = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage; _ReadWriteBarrier(); long* count = &mRefCount; _InterlockedExchange(count, 0); }
+    long SetCount(long n) { return _InterlockedExchange(&mRefCount, n); }
+    static long Set(volatile long* p, long n) { return _InterlockedExchange(p, n); }
 };
+struct __declspec(novtable) QueuedMessage : QueuedMessageBase {
+    virtual void b4();
+    int mField38; int mField3c;
+    QueuedMessage() { mField38 = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; }
+};
+// The variant of the message whose last field is cleared after the vtable is set.
+struct __declspec(novtable) QueuedMessageV : QueuedMessageBase {
+    virtual void b4();
+    int mField38; int mField3c;
+    QueuedMessageV() { *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; _ReadWriteBarrier(); mField38 = 0; }
+};
+struct QueuedMessageRef {      // releases the message when it leaves scope, also while an exception unwinds
+    QueuedMessageV* mp;
+    QueuedMessageRef(QueuedMessageV* message) : mp(message) { if (mp) mp->b1(); }
+    ~QueuedMessageRef() { if (mp) mp->b2(); }
+    QueuedMessageV* operator->() const { return mp; }
+    operator QueuedMessageV*() const { return mp; }
+};
+static __forceinline void DispatchStateMessage(cAppStateManager* mgr, uint32_t id, QueuedMessageV* message)
+{
+    EA::Messaging::Server* const server = SP::MessageServer();
+    switch (mgr->mDispatchMethod) {
+    case 0:
+        server->MessagePost(id, (EA::Messaging::IMessageRC*)message, 0, 0);
+        break;
+    case 1:
+        server->MessageSend(id, message, 0);
+        break;
+    }
+}
+
 static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, uint32_t id)
 {
-    BehaviorMessageHold hold;
-    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
-    hold.mp = m;
-    if (m)
-        m->b1();
-    m->field08 = mgr->mCurrentState;
-    m->field10 = next;
-    m->field18 = (int)mgr;
-    EA::Messaging::Server* srv = SP::MessageServer();
-    if (mgr->mDispatchMethod == 0)
-        srv->MessagePost(id, (EA::Messaging::IMessageRC*)m, 0, 0);
-    else if (mgr->mDispatchMethod == 1)
-        srv->MessageSend(id, m, 0);
+    QueuedMessageRef message(::new (::operator new[](sizeof(QueuedMessageV), "App", 0, 0, 0, 0)) QueuedMessageV());
+    ((EA::Messaging::MessageBasic<5>*)message->mPad08)->SetUint32(0, mgr->mCurrentState);
+    ((EA::Messaging::MessageBasic<5>*)message->mPad08)->SetUint32(1, next);
+    ((EA::Messaging::MessageBasic<5>*)message->mPad08)->SetUint32(2, (uint32_t)mgr);
+    DispatchStateMessage(mgr, id, message);
+}
+
+static __forceinline void PerformStateActions(cAppStateManager* mgr, uint32_t state)
+{
+    StateActionsMapView* const actions = (StateActionsMapView*)&mgr->mStateActionsMap;
+    const StateActionsIterator it = actions->find(state);
+    if (it != actions->end())
+        ((cAppStateManagerOps*)mgr)->PerformActionsView(it.mpNode->mVal);
 }
 
 // @ 0x007e3b40
@@ -1790,17 +1845,11 @@ bool SP::cAppStateManager::SwitchToState(unsigned int next)
     LeaveState(mCurrentState);
     mNextState = 0xffffffff;
     ((cAppStateManagerOps*)this)->DoStateTransitionView((int)mCurrentState, (int)next);
-    {
-        StateActionsNode* out;
-        StateActionsMapView* map = (StateActionsMapView*)&mStateActionsMap;
-        map->find(&out, &next);
-        if (out != map->mpBucketArray[map->mnBucketCount])
-            ((cAppStateManagerOps*)this)->PerformActionsView(out->mVal);
-    }
+    PerformStateActions(this, next);
     if (mSendTransitionMessages)
         PostStateChange(this, next, 0x2319915);
     if (mCurrentState != 0xffffffff)
-        ((UintVecView*)&mPreviousStates)->push_back(mCurrentState);
+        ((::SpUIntVector*)&mPreviousStates)->push_back(mCurrentState);
     mCurrentState = next;
     return true;
 }
@@ -1951,24 +2000,6 @@ static __forceinline void QueueEntry(cAppStateManagerOps* mgr, cArguments* args,
     else
         ((ActionEntryVec*)&mgr->mCurrentActions.mEntryMessages)->push_back(ActionEntry(msg, 1));
 }
-struct __declspec(novtable) QueuedMessageBase {
-    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
-    long mRefCount; char mPad08[0x28]; int mId; int mField34;
-    QueuedMessageBase() { mId = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage; _ReadWriteBarrier(); long* count = &mRefCount; _InterlockedExchange(count, 0); }
-    long SetCount(long n) { return _InterlockedExchange(&mRefCount, n); }
-    static long Set(volatile long* p, long n) { return _InterlockedExchange(p, n); }
-};
-struct __declspec(novtable) QueuedMessage : QueuedMessageBase {
-    virtual void b4();
-    int mField38; int mField3c;
-    QueuedMessage() { mField38 = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; }
-};
-// The variant of the message whose last field is cleared after the vtable is set.
-struct __declspec(novtable) QueuedMessageV : QueuedMessageBase {
-    virtual void b4();
-    int mField38; int mField3c;
-    QueuedMessageV() { *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; _ReadWriteBarrier(); mField38 = 0; }
-};
 // @ 0x007e42d0
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {

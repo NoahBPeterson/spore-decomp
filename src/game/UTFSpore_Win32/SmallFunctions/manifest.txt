@@ -40,7 +40,7 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetCallback@cResManager@@QAEXHH@Z  0092f5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00936400  00936400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetBuffer@cUILayeredObject_s0093_b6c0@@QAEPAXXZ  0093b6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetData@MemoryStream_s0093_ba70@@QAEHXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetData@MemoryStream@IO@EA@@QBEPAXXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_0093c3e0@@QAEHXZ  0093c3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?findStr@HT_009486e0@@QAE?AUStrIter@1@ABQBD@Z  009486e0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_0094cd40  0094cd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

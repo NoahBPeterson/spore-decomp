@@ -62,3 +62,10 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?f715900@@YAXPAH00URecordCmp@@@Z  00715900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??0cBuilderSection_s716110@@QAE@ABU0@@Z  00716110  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?uniqueAdd@MeshBuilder@@QAEXH@Z  00716ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addDiff134_lo@MeshBuilder@@QAEXHHPBUVec3@@@Z  00716fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addDiff134_hi@MeshBuilder@@QAEXHHPBUVec3@@@Z  007170e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addDiff134_lo1@MeshBuilder@@QAEXHHPBUVec3@@@Z  00717200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addDiff134_hi1@MeshBuilder@@QAEXHHPBUVec3@@@Z  007172f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addBulk120@MeshBuilder@@QAEXHHPBHPBM@Z  00716ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  _EmitDisc  0071d960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?CreateMesh_d2f0@@YAXPAUIVt@@M@Z  0071d2f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -116,6 +116,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ba8250  00ba8250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bb9ad0@cSim_s00bb_9ad0@@QAEXH@Z  00bb9ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?TestFlag@cStarRecord_s00bb_9af0@@QAE_NI@Z  00bb9af0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?SetFlags@cStarRecord@n00bb9950@@QAEXI_N@Z  00bb9b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f_00bb9b80@MC_s00bb_9b80@@QAEPAXXZ  00bb9b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f_00bb9b90@MC_s00bb_9b90@@QAEXABUV3_@@@Z  00bb9b90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bb9bb0@cPlayerInner_s00bb_9bb0@@QAEX_N@Z  00bb9bb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -149,7 +150,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?F8190@City_s00bd_8190@@QAEHXZ  00bd8190  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00bd81a0@@QAEPAHXZ  00bd81a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetVehicleSpecialty@cCity_s00bd_81d0@@QAEHXZ  00bd81d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?SetCityData@cCity_s00bd_81e0@@QAEXH@Z  00bd81e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?SetCityData@cCity_s00bd_81d0@@QAEXH@Z  00bd81e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Bd81f0@Any_s00bd_81f0@@QAEPAUAny@@XZ  00bd81f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetRoutes@City_s00bd_8230@@QAEPAURouteList@@XZ  00bd8230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bd8420  00bd8420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -468,7 +469,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetProjectileMotion@cSPSpaceToolData_s0104_bd90@@QAEHXZ  0104bd90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get02@SpaceTool_s0104_bdb0@@QAEMXZ  0104bdb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get0b@SpaceTool_s0104_bdc0@@QAEMXZ  0104bdc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?GetDamageRadius@cSPSpaceToolData_s0104_be40@@QAEMXZ  0104be40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?GetDamageRadius@cSPSpaceToolData_s0104_bd90@@QAEMXZ  0104be40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetSpeed@Ctx_s0104_be50@@QAEMXZ  0104be50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?get@HPosition_s0104_be80@@QAE?AUKey_s0107_1a00@@XZ  0104be80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_0104bef0@cProjectileQuery_s0104_bef0@@QAEHXZ  0104bef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

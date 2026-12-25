@@ -138,3 +138,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f200@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RemoveStrand@StrandMesh@@QAEXI@Z  00facf20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyStamp@TerrainStamper@@QAEXABUStampTransform@@MPAUcAtomicRefObject@@H@Z  00fa01e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RequestModelFootprint@cTerrainSphere_s00fa_5610@@QAEXPAUcDirectPropertyList_s00fa_5610@@PAUPtrRefVec@@@Z  00fa5ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -23,6 +23,8 @@
 #include "SP/cFilterChain.h"
 #include "SP/cShadowWorld.h"
 #include "SP/cTextRenderer.h"
+#include "SP/cITextureManager.h"
+#include "SP/cTextureInstance.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
 #include "EA/Hash/HashString.h"
@@ -859,80 +861,122 @@ struct Render_RenderWare {
 
 // ---- items of slice s007a8a50 begin (CreateGlyphCacheTexture; TODO(rewrite): local stubs, replace by canonical classes)
 
-namespace SP {
-
-// EA::AutoRefCount<SP::cTextureInstance> -- the instance refcount lives at +8.
-struct TextureRef {
-    int* mpObject;
-    explicit TextureRef(int* p) : mpObject(p)
-    {
-        if (p)
-            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
+// reference-counted object (atomic count at +8)
+struct AtomicRefCounted {
+  void*         vftable;
+  uint32_t      mField4;
+  volatile long mnRefCount;
+  void AddRef() { _InterlockedIncrement(&mnRefCount); }
+  int  Release() {                            // 0x00402420
+    _InterlockedDecrement(&mnRefCount);
+    if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+      _InterlockedIncrement(&mnRefCount);
+      return 1;
     }
-    ~TextureRef()
-    {
-        if (mpObject) {
-            volatile long* rc = (volatile long*)((char*)mpObject + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            long cur = _InterlockedExchangeAdd(rc, 0);
-            if (cur < 1)
-                _InterlockedExchangeAdd(rc, 1);
-            else
-                _InterlockedExchangeAdd(rc, 0);
-        }
-    }
+    return _InterlockedExchangeAdd(&mnRefCount, 0);
+  }
 };
 
-// eastl::vector<AutoRefCount<SP::cTextureInstance>> (the tail of cTextRenderer)
-struct TextureVector {
-    int** mpBegin;
-    int** mpEnd;
-    int** mpCapacity;
-    void DoInsertValue(int** position, const TextureRef& value);   // 0x00425a80
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  void push_back(const TextureRefPtr& value) {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) TextureRefPtr(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is visible to push_back's callers.
+// This copy is not verified against retail.
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
+extern "C" int g_1634c78;                     // 0x01634c78, glyph cache textures made so far
+
+namespace SP {
+
+// what the renderer reads and fills in for a new glyph cache page
+struct cGlyphCacheParams {
+    char m00[0x44];
+    int  mFormat;                      // +0x44
+    int  mSize;                        // +0x48
 };
 
 // The generated SP/cTextRenderer.h class has a different layout; this is the slice's renderer stand-in.
 struct cTextRenderer_s007a9280 {
-    int** mpVecBegin;                // +0x190
-    int** mpVecEnd;                  // +0x194
-    int** mpVecCapacity;             // +0x198
+    char             m00[0x190];
+    ::RefPtrVec      mTextures;        // +0x190
 
-    unsigned int CreateGlyphCacheTexture(void* p);   // 0x007a9280
+    rw::graphics::Raster* CreateGlyphCacheTexture(cGlyphCacheParams* params);   // 0x007a9280
 };
 
 }  // namespace SP
 
 // @ 0x007a9280  SP::cTextRenderer::CreateGlyphCacheTexture
-unsigned int SP::cTextRenderer_s007a9280::CreateGlyphCacheTexture(void* p)
+rw::graphics::Raster* SP::cTextRenderer_s007a9280::CreateGlyphCacheTexture(cGlyphCacheParams* params)
 {
-    *(int*)((char*)p + 0x44) = 3;
-
-    void* mgr = SP::TextureManager();
-    unsigned int seed = (unsigned int)(*(unsigned char*)0x01634c78) | 0x40222900u;
-    unsigned int h = EA::Hash::FNV1_String8("GlyphCache", 0x811c9dc5, 1);
-    int param48 = *(int*)((char*)p + 0x48);
-    unsigned int tex = ((unsigned int(__thiscall*)(void*, unsigned int, unsigned int, int, int,
-                            int, int, int, int))((void**)*(void**)mgr)[0x3c / 4])
-        (mgr, h, seed, param48, param48, 1, 8, 0x33545844, 0);
-    (*(int*)0x01634c78)++;
-
-    {
-        TextureRef value((int*)tex);
-        if (mpVecEnd < mpVecCapacity) {
-            *mpVecEnd++ = value.mpObject;
-            if (value.mpObject)
-                _InterlockedExchangeAdd((volatile long*)((char*)value.mpObject + 8), 1);
-        } else {
-            ((TextureVector*)&mpVecBegin)->DoInsertValue(mpVecEnd, value);
-        }
-    }
-
-    if (((*(unsigned char*)((char*)tex + 4)) & 1) == 0) {
-        void* mgr2 = SP::TextureManager();
-        ((void(__thiscall*)(void*, void*))((void**)mgr2)[0x34 / 4])(mgr2, (void*)tex);
-    }
-
-    return *(unsigned int*)tex;
+    params->mFormat = 3;
+    cITextureManager* manager = (cITextureManager*)TextureManager();
+    const unsigned int group = 0x40222900 | (unsigned char)g_1634c78;
+    const unsigned int name = EA::Hash::FNV1_String8("GlyphCache", 0x811c9dc5, 1);
+    cTextureInstance* texture = manager->CreateTexture(name, group, params->mSize, params->mSize, 1, 8, 0x33545844 /* DXT3 */, cITextureManager::kUseFlagsDefault);
+    ++g_1634c78;
+    mTextures.push_back(texture);
+    if ((texture->mFlags & cTextureInstance::kFlagLoaded) == 0)
+        ((cITextureManager*)TextureManager())->StallUntilLoaded(texture);
+    return texture->mRaster;
 }
 // ---- items of slice s007a8a50 end
 

@@ -440,7 +440,7 @@ public:
 	void D3D9RemoveFromUnmanagedList() const { ((const rw::graphics::Raster*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
 	void D3D9ReleaseResources();                          // 0x011eff60
 	static void D3D9RestoreResources();                   // 0x011f00a0
-	bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
+	bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);   // 0x011f0440
 	int Lock(unsigned int flags, unsigned char level, RasterLockInfo* info);   // 0x011ef750
 	void Unlock(RasterLockInfo* info) { ((rw::graphics::Raster*)this)->Unlock(*(rw::graphics::Raster::Locked*)info); }   // 0x011ef880
 	int SetMipLevelData(const void* src, unsigned char level);
@@ -995,7 +995,7 @@ ResourceDescriptor_s011f_0220 FUN_011f0220()
 // Copies one mip level of this raster into dst.  The streaming form (m_type bit 0) locks the
 // level and copies it (or its rows one at a time when the locked pitch differs).  The
 // surface/cube form reads the render target back through an offscreen system-memory surface.
-bool RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level)
+bool RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level)
 {
 	(void)rowHint;
 

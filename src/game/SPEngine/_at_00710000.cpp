@@ -318,11 +318,23 @@ template<class T, int A> struct AlignedPairVector {
 };
 struct Vec2 : E8 { Vec2& operator=(const Vec2& o) { a = o.a; b = o.b; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
+static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b)
+{
+    Vec3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
 struct Vec8_s0071_6110 { int a, b; };
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(unsigned int n); };   // 0x004e0880
 template<class T> struct EAVec {
     T* mpBegin; T* mpEnd; T* mpCapacity;
-    void reserve(int n);                       // masked (eastl::vector::reserve)
-    void DoInsertValue(T* pos, const T& v);   // masked (eastl::vector::DoInsertValue)
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void reserve(int n) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(n); }   // 0x004e0880
+    void DoInsertValue(T* pos, const T& v);   // the retail instances are named below
     void push_back(const T& v) {
         T* p = mpEnd;
         if (p < mpCapacity) {
@@ -334,12 +346,58 @@ template<class T> struct EAVec {
         }
     }
 };
-struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& value); };     // 0x004558a0
+// eastl::vector<T>::DoInsertValue. The three instances that the mesh builder calls have their bodies here as well: with
+// them in view cl knows that they keep none of the addresses they get. This shared copy is condensed and not verified
+// against retail.
+template <class V, class T> static __forceinline void InsertVectorValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < self->mpEnd)
+            ++source;
+        *self->mpEnd = *(self->mpEnd - 1);
+        for (T* p = self->mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++self->mpEnd;
+    } else {
+        const unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&self->mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = self->mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != self->mpEnd; ++p, ++end)
+            *end = *p;
+        if (self->mpBegin && ((unsigned*)self->mpBegin)[-1])
+            operator delete[](self->mpBegin);
+        self->mpBegin = data;
+        self->mpEnd = end;
+        self->mpCapacity = data + capacity;
+    }
+}
+struct SpUIntVector {
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void* mAllocator;
+    // @ 0x004558a0  (a visible copy, not verified against retail; its row is with another file)
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value) { InsertVectorValue(this, position, value); }     // 0x004558a0
+};
+struct SPVecFloat_s004553b0 {
+    float* mpBegin; float* mpEnd; float* mpCapacity; void* mAllocator;
+    // @ 0x00455660  (a visible copy, not verified against retail; its row is with another file)
+    __declspec(noinline) void VectorPushBack3(float* position, const float& value) { InsertVectorValue(this, position, value); }     // 0x00455660
+};
+template<> __forceinline void EAVec<float>::DoInsertValue(float* pos, const float& v) { ((SPVecFloat_s004553b0*)this)->VectorPushBack3(pos, v); }
 template<> __forceinline void EAVec<u32>::DoInsertValue(u32* pos, const u32& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, (const unsigned&)v); }
 class cSPVector3;
 namespace s004b5690 { namespace eastl {
     struct sp_vector_allocator_s5690;
-    template <class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };
+    template <class T, class A> struct vector_s5690 {
+        T* mpBegin; T* mpEnd; T* mpCapacity; void* mAllocator;
+        // @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+        __declspec(noinline) void DoInsertValue(T* position, const T& value) { InsertVectorValue(this, position, value); }     // 0x004b5ad0
+    };
 } }
 template<> __forceinline void EAVec<Vec3>::DoInsertValue(Vec3* pos, const Vec3& v)          // 0x004b5ad0
 {
@@ -2191,13 +2249,11 @@ void MeshBuilder::addPair120(int elemIdx, int delta, float value)
 // @ 0x00716ed0
 void MeshBuilder::addBulk120(int elemIdx, int n, const int* idx, const float* vals)
 {
-    Elem120& e = p120[elemIdx];
-    e.u.reserve((int)(e.u.mpEnd - e.u.mpBegin) + n);
-    e.f.reserve((int)(e.f.mpEnd - e.f.mpBegin) + n);
+    p120[elemIdx].u.reserve(p120[elemIdx].u.size() + n);
+    p120[elemIdx].f.reserve(p120[elemIdx].f.size() + n);
     for (int i = 0; i < n; ++i) {
-        u32 index = (u32)(n168 + idx[i]);
-        e.u.push_back(index);
-        e.f.push_back(vals[i]);
+        p120[elemIdx].u.push_back((u32)(n168 + idx[i]));
+        p120[elemIdx].f.push_back(vals[i]);
     }
 }
 
@@ -2205,15 +2261,11 @@ void MeshBuilder::addBulk120(int elemIdx, int n, const int* idx, const float* va
 void MeshBuilder::addDiff134_lo(int slot, int n, const Vec3* pts)
 {
     for (int i = 0; i < n; ++i) {
-        int index = n168 + i;
-        const Vec3& base = *(const Vec3*)((char*)v8.v.mpBegin + index * 0xc);
-        float dx = pts[i].x - base.x;
-        float dy = pts[i].y - base.y;
-        float dz = pts[i].z - base.z;
-        Elem134& e = p134[slot];
-        e.u0.push_back((u32)index);
-        Vec3 d; d.x = dx; d.y = dy; d.z = dz;
-        e.v14.push_back(d);
+        const int index = n168 + i;
+        Vec3 delta;
+        delta = pts[i] - v8.v.mpBegin[index];
+        p134[slot].u0.push_back((u32)index);
+        p134[slot].v14.push_back(delta);
     }
 }
 
@@ -2221,44 +2273,34 @@ void MeshBuilder::addDiff134_lo(int slot, int n, const Vec3* pts)
 void MeshBuilder::addDiff134_hi(int slot, int n, const Vec3* pts)
 {
     for (int i = 0; i < n; ++i) {
-        int index = n16c + i;
-        const Vec3& base = *(const Vec3*)((char*)v1c.v.mpBegin + index * 0xc);
-        float dx = pts[i].x - base.x;
-        float dy = pts[i].y - base.y;
-        float dz = pts[i].z - base.z;
-        Elem134& e = p134[slot];
-        e.u28.push_back((u32)index);
-        Vec3 d; d.x = dx; d.y = dy; d.z = dz;
-        e.v3c.push_back(d);
+        const int index = n16c + i;
+        Vec3 delta;
+        delta = pts[i] - v1c.v.mpBegin[index];
+        p134[slot].u28.push_back((u32)index);
+        p134[slot].v3c.push_back(delta);
     }
 }
 
 // @ 0x00717200
 void MeshBuilder::addDiff134_lo1(int slot, int index, const Vec3* pt)
 {
-    int idx = n168 + index;
-    const Vec3& base = *(const Vec3*)((char*)v8.v.mpBegin + idx * 0xc);
-    Vec3 d;
-    d.x = pt->x - base.x;
-    d.y = pt->y - base.y;
-    d.z = pt->z - base.z;
-    Elem134& e = p134[slot];
-    e.u0.push_back((u32)idx);
-    e.v14.push_back(d);
+    index += n168;
+    const u32 vertex = index;
+    Vec3 delta;
+    delta = *pt - v8.v.mpBegin[index];
+    p134[slot].u0.push_back(vertex);
+    p134[slot].v14.push_back(delta);
 }
 
 // @ 0x007172f0
 void MeshBuilder::addDiff134_hi1(int slot, int index, const Vec3* pt)
 {
-    int idx = n16c + index;
-    const Vec3& base = *(const Vec3*)((char*)v1c.v.mpBegin + idx * 0xc);
-    Vec3 d;
-    d.x = pt->x - base.x;
-    d.y = pt->y - base.y;
-    d.z = pt->z - base.z;
-    Elem134& e = p134[slot];
-    e.u28.push_back((u32)idx);
-    e.v3c.push_back(d);
+    index += n16c;
+    const u32 vertex = index;
+    Vec3 delta;
+    delta = *pt - v1c.v.mpBegin[index];
+    p134[slot].u28.push_back(vertex);
+    p134[slot].v3c.push_back(delta);
 }
 
 // @ 0x007173e0
@@ -3298,47 +3340,42 @@ extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vect
     ((Fn0)self->mpVtbl[4])(self);               // +0x10
 }
 
+struct MeshVec3 : Vector3 {
+    MeshVec3() {}
+    MeshVec3(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline cSPVector3 Scale(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x0071d2f0
-extern "C" const float DAT_01485720;   // 0x01485720 (1.0f)
-extern "C" const float k1488874;   // 0x01488874 (0.1f)
-extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
     // Twelve vertices of a three-part gizmo (one part per 4 vertices).
-    const float s_verts[36] = {
-        0.0f, 0.0f, k1488874,   DAT_01485720, 0.0f, 0.0f,
-        0.0f, k1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
-        0.0f, 0.0f, k1488874,   0.0f, DAT_01485720, 0.0f,
-        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
-        0.0f, k1488874, 0.0f,   0.0f, 0.0f, DAT_01485720,
-        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+    MeshVec3 vertices[12] = {
+        MeshVec3(0.0f, 0.0f, 0.1f), MeshVec3(1.0f, 0.0f, 0.0f), MeshVec3(0.0f, 0.1f, 0.0f), MeshVec3(0.0f, -0.1f, 0.0f),
+        MeshVec3(0.0f, 0.0f, 0.1f), MeshVec3(0.0f, 1.0f, 0.0f), MeshVec3(0.1f, 0.0f, 0.0f), MeshVec3(-0.1f, 0.0f, 0.0f),
+        MeshVec3(0.0f, 0.1f, 0.0f), MeshVec3(0.0f, 0.0f, 1.0f), MeshVec3(0.1f, 0.0f, 0.0f), MeshVec3(-0.1f, 0.0f, 0.0f),
     };
-
-    for (int k = 0; k < 12; ++k) {
-        Vector3 p;
-        p.x = s_verts[k * 3 + 0] * size;
-        p.y = s_verts[k * 3 + 1] * size;
-        p.z = s_verts[k * 3 + 2] * size;
-        ((FnPv)self->mpVtbl[6])(self, &p);      // +0x18
+    for (int i = 0; i < 12; ++i) {
+        cSPVector3 p = Scale(vertices[i], size);
+        mesh->v6(&p);
     }
 
-    static const int s_idx[9] = { 1, 0, 3, 1, 2, 0, 1, 3, 2 };
-
+    const int indices[9] = { 1, 0, 3, 1, 2, 0, 1, 3, 2 };
     for (int part = 0; part < 3; ++part) {
-        ((Fn1)self->mpVtbl[0x13])(self, part);  // +0x4c
-        int base = part * 4;
-        for (int k = 0; k < 3; ++k) {
-            ((Fn1)self->mpVtbl[0x14])(self, 9); // +0x50
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 0] + base); // +0x54
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 1] + base);
-            ((Fn1)self->mpVtbl[0x15])(self, s_idx[k * 3 + 2] + base);
-            ((Fn0)self->mpVtbl[0x1f])(self);    // +0x7c
+        mesh->v19(part);
+        for (u32 i = 0; i < 9; i += 3) {
+            mesh->v20(9);
+            mesh->v21(indices[i] + part * 4);
+            mesh->v21(indices[i + 1] + part * 4);
+            mesh->v21(indices[i + 2] + part * 4);
+            mesh->v31();
         }
     }
 
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v4();
 }
 
 // @ 0x0071d550
@@ -3454,87 +3491,59 @@ extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, in
     w->v4();
 }
 
+// One float in a class: retail keeps the sine and the cosine in memory and loads each before it multiplies. The class and
+// its name are inferred.
+struct FloatValue {
+    float mValue;
+    FloatValue(float value) : mValue(value) {}
+    operator float() const { return mValue; }
+};
+
 // @ 0x0071d960
 extern "C" void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count) throw(...)
 {
+    b = -b;
     w->v3();
     w->v19(0);
 
-    float nb = -b;
-    float nz = -(a / nb);
     float angle = 0.0f;
     int vert = 0;
-    if (count > 0) {
-        float invLast = (float)(count - 1);
-        float fcount = (float)count;
-        vert = count * count;
-        int rows = count;
-        do {
-            float cosA = (float)cos(angle);
-            float sinA = (float)sin(angle);
-            int col = 0;
-            do {
-                Vector3 p;
-                Vector3 n;
-                float colN = (float)col / invLast;
-                float X = colN * a;
-                p.x = cosA * X;
-                p.y = sinA * X;
-                p.z = colN * nb;
-                w->v6(&p);
-                n.x = cosA;
-                n.y = sinA;
-                n.z = nz;
-                w->v7(&n);
-                ++col;
-            } while (col < count);
-            angle = (g_discStep * 2.0f) / fcount + angle;
-        } while (--rows);
+    for (int row = 0; row < count; ++row) {
+        const FloatValue cosA = (float)cos(angle);
+        const FloatValue sinA = (float)sin(angle);
+        for (int col = 0; col < count; ++col) {
+            const float t = (float)col / (float)(count - 1);
+            const float radius = t * a;
+            cSPVector3 p(cosA * radius, sinA * radius, t * b);
+            w->v6(&p);
+            cSPVector3 n(cosA, sinA, -(a / b));
+            w->v7(&n);
+        }
+        angle += g_discStep * 2.0f / (float)count;
+        vert += count;
     }
 
     if (flag) {
-        Vector3 n;
-        n.x = 0.0f;
-        n.y = 0.0f;
-        n.z = -1.0f;
+        cSPVector3 n(0.0f, 0.0f, -1.0f);
         w->v7(&n);
         w->v20(9);
         w->v22(vert);
-        if (count > 0) {
-            int e = vert - 1;
-            int m = count;
-            do {
-                w->v21(e);
-                e -= count;
-            } while (--m);
-        }
+        for (int i = 0; i < count; ++i)
+            w->v21(count * count - 1 - i * count);
         w->v31();
     }
 
-    if (count > 0) {
-        int rowStart = 1;
-        int i = 0;
-        do {
-            int last = count - 1;
-            int aa = (i == last) ? 0 : (rowStart + last);
-            if (last > 0) {
-                int rb = aa;
-                int idx = rowStart;
-                int j = last;
-                do {
-                    w->v20(9);
-                    w->v25(3, idx - 1);
-                    w->v25(3, idx);
-                    w->v25(3, (aa - rowStart + 1) + idx);
-                    w->v25(3, rb);
-                    w->v31();
-                    ++idx;
-                    ++rb;
-                } while (--j);
-            }
-            ++i;
-            rowStart += count;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        const int rowStart = i * count;
+        const int next = (i == count - 1) ? 0 : rowStart + count;
+        for (int j = 0; j < count - 1; ++j) {
+            w->v20(9);
+            w->v25(3, rowStart + j);
+            w->v25(3, rowStart + j + 1);
+            w->v25(3, next + j + 1);
+            w->v25(3, next + j);
+            w->v31();
+        }
     }
 
     w->v4();

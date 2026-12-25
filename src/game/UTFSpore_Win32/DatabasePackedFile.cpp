@@ -30,9 +30,6 @@
 #include "EA/ResourceMan/DatabasePackedFile_v2.h"
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::IO::MemoryStream;
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 namespace EA {
 namespace Trace {
 struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
@@ -3441,7 +3438,7 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
             unsigned n = size;
             if (n > available)
                 n = available;
-            ok = ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan((void*)((::MemoryStream_s0093_ba70*)ms)->GetData(), (unsigned)data, (int)n);
+            ok = ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan((void*)((::EA::IO::MemoryStream*)ms)->GetData(), (unsigned)data, (int)n);
         }
     }
     return ok;

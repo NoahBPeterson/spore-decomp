@@ -79,7 +79,7 @@ struct FeedItem;
 namespace UI {
 struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f10000.cpp
     float GetProgressF();  // 0x00f19160
-    int IsActive();  // 0x00f19b80
+    bool IsActive();  // 0x00f19b80
     unsigned char GetByte(int);  // 0x00f19be0
     unsigned char GetKind(int);  // 0x00f19c80
     int GetField(int);  // 0x00f19c00

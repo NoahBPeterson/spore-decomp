@@ -4,6 +4,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Swarm/cGlobalParams.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
@@ -40,6 +41,9 @@ using EA::Swarm::cGlobalParams;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
     void v0a360(void* pos, void* value);  // 0x00a0a360
 };
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
@@ -319,6 +323,7 @@ struct ICollection : IRefCounted {
     uint32_t m04[25];                         // +0x04..+0x68
     CompMap  mCompMap;                        // +0x68
 
+    __forceinline void ForEachRegA(void* mgr) { ((::Ctx*)this)->ForEachRegA((unsigned)mgr); }   // 0x00a69310
     __forceinline void ForEachRegB(void* mgr) { ((::Ctx*)this)->ForEachRegB((unsigned)mgr); }   // 0x00a69380
 };
 
@@ -2654,59 +2659,75 @@ void cEffectsManagerView::GetWorldIDs(UIntVec* vec)
 }
 }}  // namespace EA::Swarm
 
+// The effect collections: an eastl::vector<AutoRefCount<ICollection>>.
+typedef EA::AutoRefCount<EA::Swarm::ICollection> CollectionRef;
+struct CollectionVector : SL71 {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CollectionRef& operator[](int i) { return ((CollectionRef*)mpBegin)[i]; }
+    void push_back(const CollectionRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) CollectionRef(value);
+        else
+            v0a360(mpEnd, (void*)&value);
+    }
+};
+struct RCObj;
+extern "C" RCObj** FUN_00ac97a0(RCObj** first, RCObj** last, RCObj** destEnd) throw(...);   // 0x00ac97a0 (copy backward)
+
+// 0x00a0a360 (matched in SPCreatureAnim/SPCreatureAnimManager.cpp): DoInsertValue; its body is visible to
+// push_back. This copy is not verified against retail.
+__declspec(noinline) inline void SL71::v0a360(void* pos, void* value)
+{
+    void** position = (void**)pos;
+    if (mpEnd != mpCapacity) {
+        const CollectionRef* source = (const CollectionRef*)value;
+        if ((void**)source >= position && (void**)source < mpEnd)
+            ++source;
+        new ((void*)mpEnd) CollectionRef(*(CollectionRef*)(mpEnd - 1));
+        FUN_00ac97a0((RCObj**)position, (RCObj**)(mpEnd - 1), (RCObj**)mpEnd);
+        *(CollectionRef*)position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned size = (unsigned)(mpEnd - mpBegin);
+        const unsigned capacity = size ? 2 * size : 1;
+        void** const buffer = capacity ? (void**)operator new[](capacity * sizeof(void*), (const char*)kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        void** const slot = (void**)memcpy(buffer, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+        new ((void*)slot) CollectionRef(*(const CollectionRef*)value);
+        void** const end = (void**)memcpy(slot + 1, position, (char*)mpEnd - (char*)position) + (mpEnd - position);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[]((void*)mpBegin);
+        mpBegin = buffer;
+        mpEnd = end;
+        mpCapacity = buffer + capacity;
+    }
+}
+
+inline CollectionVector& AsVector(EA::Swarm::ICollection**& begin) { return (CollectionVector&)begin; }
+
 // @ 0x00a6e050
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::AddCollection(ICollection* coll)
 {
-    int count = (int)(mCollections.mpEnd - mCollections.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        if (mCollections.mpBegin[i] == coll)
+    for (int i = 0, count = AsVector(mCollections.mpBegin).size(); i < count; ++i)
+        if (AsVector(mCollections.mpBegin)[i].mpObject == coll)
             return true;
-    }
 
-    bool inserted = false;
-    for (int i = 0; i < count; ++i) {
-        if (mCollections.mpBegin[i] == 0) {
-            ICollection* old = mCollections.mpBegin[i];
-            if (coll != old) {
-                if (coll != 0)
-                    coll->AddRef();
-                mCollections.mpBegin[i] = coll;
-                if (old != 0)
-                    old->Release();
-            }
-            inserted = true;
+    bool stored = false;
+    for (int i = 0, count = AsVector(mCollections.mpBegin).size(); i < count; ++i) {
+        if (AsVector(mCollections.mpBegin)[i].mpObject == 0) {
+            AsVector(mCollections.mpBegin)[i] = coll;
+            stored = true;
             break;
         }
     }
+    if (!stored)
+        AsVector(mCollections.mpBegin).push_back(coll);
 
-    if (!inserted) {
-        if (coll != 0)
-            coll->AddRef();
-        ICollection** slot = mCollections.mpEnd;
-        if (slot < mCollections.mpCapacity) {
-            mCollections.mpEnd = slot + 1;
-            if (slot != 0) {
-                *slot = coll;
-                if (coll != 0)
-                    coll->AddRef();
-            }
-        }
-        else {
-            ((SL71*)&mCollections)->v0a360(slot, &coll);
-        }
-        if (coll != 0)
-            coll->Release();
-    }
+    coll->ForEachRegA(this);
 
-    ((Ctx*)this)->ForEachRegA((uint32_t)this);
-    HashNode** bucket = mHash.mpBucketArray;
-    HashNode* node = HashFirst(bucket);
-    HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-    while (node != end) {
-        ((cDistributeWorldExt_00a92d90*)node->mValue)->RecreateActiveVisualEffects(-1);
-        HashNext(bucket, node);
-    }
+    for (WorldIterator it = mHash.begin(), itEnd = mHash.end(); it != itEnd; ++it)
+        ((cDistributeWorldExt_00a92d90*)it->mValue)->RecreateActiveVisualEffects(-1);
     return true;
 }
 }}  // namespace EA::Swarm

@@ -12,6 +12,7 @@
 #include "EA/AutoRefCount.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStream.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/RefCountTemplate.h"
 #include "EA/RefCounted.h"
@@ -305,7 +306,9 @@ class IStream_s0093_a9d0;
 class StreamBuffer { public: StreamBuffer(unsigned int readSize, unsigned int writeSize, IStream_s0093_a9d0* stream); uint8_t mBody[0x34]; };
 } }
 namespace rw { namespace graphics {
-class RasterReceiver { public: void D3D9ReleaseResources(); int SetMipLevelData(const void* src, unsigned char level); };
+class RasterReceiver { public: void D3D9ReleaseResources(); int SetMipLevelData(const void* src, unsigned char level);
+    unsigned int D3D9GetMipLevelSize(unsigned char level);                             // 0x011f0000
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); };    // 0x011f0440
 struct GraphicsHolder;
 int RasterFixup(RasterReceiver* x, GraphicsHolder* holder);                    // 0x011f06c0
 } }
@@ -3696,11 +3699,145 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
     return true;
 }
 
-// @ 0x00767ee0
-__declspec(noinline) bool cGraphicsResourceFactory::WriteResourceRaster(EA::ResourceMan::Resource* resource, EA::IO::IStream* stream)
+
+namespace EA { namespace IO {
+struct MemoryStreamOps { float GetProperty(int index); };                              // 0x0093bab0
+struct MemoryStream_s0093_b9e0 { bool SetSizeEx(unsigned int size); };                 // 0x0093c130
+} }
+
+namespace eastl {
+template <class T> struct vector_s004c_10e0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    vector_s004c_10e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s004c_10e0()
+    {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    T* data() { return mpBegin; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void resize(uint32_t n)
+    {
+        if (n > (uint32_t)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void DoInsertValues(T* position, uint32_t n, const T& value);                      // 0x004c10e0
+};
+// 0x004c10e0. This copy is condensed (its helpers are written inline) and not verified against retail.
+template <> __declspec(noinline) inline void vector_s004c_10e0<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)
 {
-    Raster* r = *(Raster**)((char*)resource + 0x18);
-    (void)r; (void)stream;
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const bool temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            bool* const pEnd = mpEnd;
+            if (n < nExtra) {
+                memcpy(mpEnd, mpEnd - n, n);
+                mpEnd += n;
+                memmove(pEnd - (pEnd - n - position), position, pEnd - n - position);
+                memset(position, (unsigned char)temp, n);
+            } else {
+                memset(mpEnd, (unsigned char)temp, n - nExtra);
+                mpEnd += n - nExtra;
+                memcpy(mpEnd, position, pEnd - position);
+                mpEnd += nExtra;
+                memset(position, (unsigned char)temp, pEnd - position);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        bool* const pNewData = nNewSize ? (bool*)operator new[](nNewSize, "Editor", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        bool* pNewEnd = (bool*)memcpy(pNewData, mpBegin, position - mpBegin) + (position - mpBegin);
+        memset(pNewEnd, (unsigned char)value, n);
+        pNewEnd = (bool*)memcpy(pNewEnd + n, position, mpEnd - position) + (mpEnd - position);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace eastl
+extern "C" const uint32_t kRasterFileVersion;   // 0x0140dfdc
+
+// @ 0x00767ee0
+bool cGraphicsResourceFactory::WriteResourceRaster(EA::ResourceMan::Resource* resource, EA::IO::IStream* stream)
+{
+    Raster* raster = ((SP::cRasterResource*)resource)->mData;
+    EA::IO::MemoryStream* memoryStream = 0;
+    if (stream->GetType() == EA::IO::MemoryStream::kTypeMemoryStream) {
+        memoryStream = (EA::IO::MemoryStream*)stream;
+        if (((EA::IO::MemoryStreamOps*)memoryStream)->GetProperty(EA::IO::MemoryStream::kOptionResizeEnabled) == 1.0f) {
+            int size = 400;   // room for the header
+            for (int level = 0, numLevels = raster->m_numMipLevels; level < numLevels; ++level)
+                size += ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize((unsigned char)level);
+            ((EA::IO::MemoryStream_s0093_b9e0*)memoryStream)->SetSizeEx(size + stream->GetSize());
+        } else {
+            memoryStream = 0;
+        }
+    }
+
+    stream->Write(&kRasterFileVersion, 4);
+
+    uint32_t width = raster->GetWidth();
+    uint32_t height = raster->GetHeight();
+    uint32_t numLevels = raster->m_numMipLevels;
+    uint32_t type = raster->m_type;
+    uint32_t format = raster->m_format;
+    const bool isCubeMap = (type & 0x1000) != 0;
+    uint32_t numFaces = isCubeMap ? 6 : 1;
+    unsigned int savedFace = isCubeMap ? raster->m_face : 0;
+    const bool isRenderTarget = isCubeMap && (type & 0xf) == 9;
+    type &= ~1;
+
+    stream->Write(&width, 4);
+    stream->Write(&height, 4);
+    stream->Write(&numLevels, 4);
+    stream->Write(&type, 4);
+    stream->Write(&format, 4);
+
+    eastl::vector_s004c_10e0<bool> buffer;
+    for (uint32_t level = 0; level < numLevels; ++level) {
+        uint32_t size = ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize((unsigned char)level);
+        stream->Write(&size, 4);
+        for (uint32_t face = 0; face < numFaces; ++face) {
+            void* data;
+            if (memoryStream) {
+                uint32_t position = memoryStream->GetPosition(EA::IO::kPositionTypeBegin);
+                if (position + size > memoryStream->GetSize())
+                    memoryStream->SetSize(position + size);
+                data = (char*)((::EA::IO::MemoryStream*)memoryStream)->GetData() + position;
+            } else {
+                buffer.resize(size);
+                data = buffer.data();
+            }
+            if (isCubeMap)
+                raster->m_face = (unsigned char)face;
+            if (isRenderTarget)
+                DrawRaster(raster, (int)data, size, (unsigned char)level);
+            else
+                ((rw::graphics::RasterReceiver*)raster)->FillSpriteTexture(data, size, (unsigned char)level);
+            if (memoryStream)
+                memoryStream->SetPosition(size, EA::IO::kPositionTypeCurrent);
+            else
+                stream->Write(data, size);
+        }
+    }
+    if (isCubeMap)
+        raster->m_face = (unsigned char)savedFace;
     return true;
 }
 

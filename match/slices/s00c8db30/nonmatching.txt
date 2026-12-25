@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c8dc10  530  TP_AddSegment: complete; control-flow and register allocation diverge around the eastl value-insert path and the extents/bounding-radius recompute. [equiv WEAK: 219 valid inputs, 36.4% coverage, no mismatch]

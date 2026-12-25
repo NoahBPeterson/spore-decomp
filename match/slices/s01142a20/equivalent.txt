@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s01142a20/s01142a20.cpp  ?Unpack8Unsigned@@YAHPAUUnpackState@@PAUDstBuffer@@H@Z  011436e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

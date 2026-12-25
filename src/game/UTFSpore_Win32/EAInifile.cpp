@@ -53,7 +53,7 @@ __forceinline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, size_t);
-int __cdecl DetectEncoding(const void*, unsigned, int, int);
+namespace EA { namespace Text { int DetectEncoding(const unsigned char* p, unsigned count, int, int); } }   // 0x0093c730
 
 namespace EA {
 namespace IO {
@@ -427,7 +427,7 @@ int IniFileImpl::GetEncoding()
     int saved = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
     uint32_t n = mpStream->Read(buf, 0x80);
     if (n != 0xffffffff && n >= 2)
-        enc = DetectEncoding(buf, n, 0, 0);
+        enc = EA::Text::DetectEncoding((const unsigned char*)buf, n, 0, 0);
     mpStream->SetPosition(saved, static_cast<EA::IO::PositionType>(0));
     return enc;
 }

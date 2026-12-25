@@ -12,6 +12,10 @@
 #include "SP/cPropertyList.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIEffectsWorld.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/AutoRefCount.h"
+#include <new>
 namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); }  // 0x00b3d240
 int GetUniverseContext();                           // 0x01021080
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -147,37 +151,6 @@ virtual void v09();
     virtual unsigned Lookup(unsigned hash, const char* name);      // +0x28
 };
 extern "C" bool GetPropertyAsVector3(const SP::cPropertyList*, unsigned, Vector3*) throw(...);  // 0x006a1110
-struct cEffectFactory
-{
-    virtual void v00();
-    virtual void v01();
-    virtual bool Create(unsigned id, int zero, void** out);        // +0x08
-};
-struct cEffectsHolder
-{
-    char            mPad00[0x9c];
-    cEffectFactory* mpFactory;                                     // +0x9c
-};
-struct cCreatedEffect
-{
-    virtual int  AddRef();                                         // +0x00
-    virtual int  Release();                                        // +0x04
-    virtual void SetEnabled(int);                                  // +0x08
-virtual void v0c(int);
-virtual void v10(int);
-virtual void v14(int);
-virtual void v18(int);
-virtual void v1c(int);
-virtual void v20(int);
-virtual void v24(int);
-virtual void v28(int);
-virtual void v2c(int);
-virtual void v30(int);
-virtual void v34(int);
-virtual void v38(int);
-    virtual void v3c(int);
-    virtual void Configure(int, const Vector3*, int);           // +0x40
-};
 struct cImpostor
 {
     void**         mpVtbl;         // +0x00
@@ -686,81 +659,71 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
     }
 }
 
+typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> VisualEffectRef;
+struct VisualEffectVector {              // eastl::vector<VisualEffectRef>
+    VisualEffectRef* mpBegin;
+    VisualEffectRef* mpEnd;
+    VisualEffectRef* mpCapacity;
+    void push_back(const VisualEffectRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) VisualEffectRef(value);
+        else
+            ((SL71*)this)->v0a360(mpEnd, (void*)&value);
+    }
+};
+struct cEffectsHolder
+{
+    char                                    mPad00[0x9c];
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpWorld;           // +0x9c
+};
+
 // @ 0x00e978e0
 void cCreatureCameraEffects::UpdateSelectionEffect()
 {
-    cCreatureInfo* pInfo = mpCreature->mpInfo;
+    cCreatureInfo* const pInfo = mpCreature->mpInfo;
 
-    Vector3 v0, v1, v2, v3, v4;
-    float c1 = *(float*)0x13f7344;
-    v0.x = v0.y = v0.z = c1;
-    v1.x = v1.y = v1.z = c1;
-    v2.x = v2.y = v2.z = c1;
-    v3.x = *(float*)0x141b034;
-    v3.y = *(float*)0x14471ec;
-    v3.z = *(float*)0x1486f6c;
-    v4.x = *(float*)0x13eb8c8;
-    v4.y = *(float*)0x1488874;
-    v4.z = 0.0f;
-
-    SP::cPropertyList*    props = 0;
-    SP::cIPropertyManager* pm    = SP::PropertyManager();                    // 0x0067de30
-    if (pm->GetPropertyList(0x12e95823, 0x243ad2b, &props))                 // vtbl + 0x2c
+    Vector3 lowest = { 0.95f, 0.95f, 0.95f };
+    Vector3 low = { 0.95f, 0.95f, 0.95f };
+    Vector3 normal = { 0.95f, 0.95f, 0.95f };
+    Vector3 high = { 0.625f, 0.525f, 0.475f };
+    Vector3 highest = { 0.3f, 0.1f, 0.0f };
+    EA::AutoRefCount<SP::cPropertyList> pProps;
+    if (SP::PropertyManager()->GetPropertyList(0x12e95823, 0x0243ad2b, pProps.AsPPTypeParam()))
     {
-        GetPropertyAsVector3(props, 0x60321d8, &v1);                        // 0x006a1110
-        GetPropertyAsVector3(props, 0x60321e4, &v2);
-        GetPropertyAsVector3(props, 0x60321e7, &v0);
-        GetPropertyAsVector3(props, 0x60321e9, &v3);
-        GetPropertyAsVector3(props, 0x60321ee, &v4);
+        GetPropertyAsVector3(pProps, 0x060321d8, &lowest);
+        GetPropertyAsVector3(pProps, 0x060321e4, &low);
+        GetPropertyAsVector3(pProps, 0x060321e7, &normal);
+        GetPropertyAsVector3(pProps, 0x060321e9, &high);
+        GetPropertyAsVector3(pProps, 0x060321ee, &highest);
     }
-    if (props)
-        props->Release();
-
-    unsigned id;
-    float    f = pInfo->m_fb0;
-    if (f <= 0.25f)
+    pProps.Reset();
+    unsigned int id = 0x6b306eeb;
+    if (pInfo->m_fb0 <= 0.25f)
         id = 0x6b306eec;
-    else if (f < 0.75f)
-        id = 0x6b306eeb;
-    else
+    else if (pInfo->m_fb0 >= 0.75f)
         id = 0x6b306eea;
 
-    Vector3 sel = v0;
-    float      g   = pInfo->m_fb4;
-    if (g <= 0.2f)
-        sel = v1;
-    else if (g <= 0.4f)
-        sel = v2;
-    else if (g <= 0.6f)
-        sel = v0;
-    else if (g <= 0.8f)
-        sel = v3;
-    else if (g <= 1.0f)
-        sel = v4;
+    Vector3 color = { normal.x, normal.y, normal.z };
+    const float level = pInfo->m_fb4;
+    if (level <= 0.2f)
+        color = lowest;
+    else if (level <= 0.4f)
+        color = low;
+    else if (level <= 0.6f)
+        color = normal;
+    else if (level <= 0.8f)
+        color = high;
+    else if (level <= 1.0f)
+        color = highest;
 
-    cCreatedEffect* pEffect = 0;
-    cEffectsHolder* pHolder = (cEffectsHolder *)SP::SpaceGfx();                           // 0x00b3d470
-    if (pHolder->mpFactory->Create(id, 0, (void**)&pEffect))                // vtbl + 0x08
+    VisualEffectRef pEffect;
+    if (((cEffectsHolder*)SP::SpaceGfx())->mpWorld->CreateVisualEffect((unsigned __int64)id, pEffect.AsPPTypeParam()))
     {
-        if (mpCreature->mpVec170End < mpCreature->mpVec170Cap)
-        {
-            void** pSlot = mpCreature->mpVec170End++;
-            if (pSlot)
-            {
-                *pSlot = pEffect;
-                if (pEffect)
-                    pEffect->AddRef();
-            }
-        }
-        else
-        {
-            ((SL71*)&mpCreature->mpVec170Begin)->v0a360(mpCreature->mpVec170End, &pEffect);              // 0x00a0a360
-        }
-        pEffect->Configure(5, &sel, 1);                                     // vtbl + 0x40
-        pEffect->SetEnabled(0);                                             // vtbl + 0x08
+        ((VisualEffectVector&)mpCreature->mpVec170Begin).push_back(pEffect);
+        pEffect->SetVectorParams((EA::Swarm::cIVisualEffect::tFloatParamType)5, &color, 1);
+        pEffect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
-    if (pEffect)
-        pEffect->Release();
 }
 
 // @ 0x00e97bf0

@@ -31,6 +31,8 @@
 #include "SP/Accessor.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "cSPVector3.h"
+#include "SP/cCivilization.h"
+#include "cSPColorRGB.h"
 #include "EA/Stopwatch.h"
 #include "cSPUIPropertyLayout.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -350,7 +352,7 @@ struct cSPUIMinimapWin {
     void  FUN_00e0b970();                              // 0x00e0b970
     char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
-    u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
+    bool  FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
 };
@@ -378,7 +380,14 @@ struct cRec28 {
     u32  mField20;                      // 0x20
     u32  mField24;                      // 0x24
 };
-struct WindowLayout { virtual ~WindowLayout(); };                           // 0x00962740
+struct WindowSerializable { virtual void Serialize(); };
+struct WindowInterface { virtual void v00(); virtual void SetFlag(unsigned int flag, bool on); };
+struct WindowLayout : public WindowSerializable, public WindowInterface {     // EA::UTFWin::Window, 0x20c bytes
+    WindowLayout();                                                          // 0x00962a10
+    virtual ~WindowLayout();                                                 // 0x00962740
+    virtual void SetFlag(unsigned int flag, bool on);                        // 0x00961760
+    u8 mPad08[0x20c - 0x08];
+};
 static inline void VT_00_0(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[0])(p);
@@ -864,12 +873,10 @@ public:
     void FUN_00e0f050();
     void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
     void FUN_00e0f1a0();
-    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
     ~cSPUIMinimapWin_s00e0_f050();
     bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
     bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
     void FUN_00e0fb90(uint32_t mask);
-    void CRG_Minimap();
     void FUN_00e0ff80();
 
     uint8_t         pad000[0x324];                       // +0x000 .. +0x323
@@ -1838,7 +1845,6 @@ struct cIconInfo;
 void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
 struct cSimulatorObject_s00c6_aa30 { int GetSpeciesProfile(); };   // 0x00c6aa30
 void* __cdecl FUN_010666a0();                                    // 0x010666a0
-void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
 struct Key;
 class cSPUISpace_s0106_78e0 { public: void FUN_01067e70(void* p1, Key* key); };   // 0x01067e70
 extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d) throw(...);     // 0x00e2e8d0
@@ -2447,107 +2453,101 @@ void cSPUIMinimapWin::FUN_00e0b970()
         return VT_90((char*)p + 4);
 }
 
-// @ 0x00e0b990
-u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
-{
-    char cVar2 = FUN_00e0a950();
-    u64_b990 stamp;
-    if (*(u32*)0x16a2038 == 1) {
-        u64_b990 t = __rdtsc();
-        stamp = t;
-        *(u32*)0x16a2028 = (u32)t;
-    } else {
-        QueryPerformanceCounter((PerfCount*)&stamp);
-        *(u32*)0x16a2028 = (u32)stamp;
+class cSPCreatureBase_s00c1_bad0 {
+public:
+    void MoveToPointAtSpeed(void*, struct Vec3f*, float, float);  // 0x00c1c1d0
+};
+class cTerrainCameraController { public: void FUN_00b16270(); };  // 0x00b16270
+namespace SP { class cSpatialObject; class cCivModeStrategy { public: void SetCameraTrackObject(cSpatialObject* object); }; }  // 0x00cf8d70
+class cTribeModeStrategy_s00cd6980 { public: void RaiseEvent(uint32_t eventHash); };  // 0x00cd6980
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d); }; }  // 0x00ffc350
+struct TribeStrategy_e0b990 {
+    __forceinline bool HasEvent(u32 key) { return (unsigned char)((TM*)this)->F_cd4460((int)key) != 0; }                 // 0x00cd4460
+    __forceinline void RaiseEvent(u32 key) { ((cTribeModeStrategy_s00cd6980*)this)->RaiseEvent(key); }                   // 0x00cd6980
+    __forceinline void SetCameraTrackObject(int a) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, a); }        // 0x00cd4b70
+    __forceinline void ReleaseTarget() {
+        SetCameraTrackObject(0);
+        if (!HasEvent(0x56d1871) && HasEvent(0x64be5ff))
+            RaiseEvent(0x64d44f9);
     }
-    u32 r = 0;
-    *(u32*)0x16a2030 = 0;
-    *(u32*)0x16a2034 = 0;
-    *(u32*)0x16a1fa0 = 0;
-    float dy = p2[1] - mVec304[1];
-    float dx = p2[0] - mVec304[0];
-    float dz = p2[2] - mVec304[2];
-    *(u32*)0x16a202c = (u32)(stamp >> 32);
-    if (0.001f < (dy * dy + dx * dx) + dz * dz) {
-        unsigned int mode = SP::GetCurrentGameMode();
-        if (mode == 0x1654c05) {
-            u32 t = (u32)SP::GameTimeManager();
-            if ((*(u8*)(t + 0x48) & 1) == 0) {
-                int sg = (int)SpaceGameGet();
-                r = 0;
-                if (sg != 0 && GetUniverseContext() == 0) {
-                    r = ((UfoSimT_b990*)FUN_00ffbe50())->FUN_00ffc350(p2, 0, 1, 0, 0);
-                    return r & 0xffffff00;
-                }
-            }
+};
+// restarts the effect stopwatch
+static __forceinline void RestartStopwatch_e0b990(EA::Stopwatch& watch)
+{
+    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+        watch.mnStartTime = __rdtsc();
+    else {
+        unsigned __int64 now;
+        QueryPerformanceCounter((PerfCount*)&now);
+        watch.mnStartTime = now;
+    }
+    watch.mnTotalElapsedTime = 0;
+}
+static inline float LengthSquared_e0b990(cSPVector3 v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static inline cSPVector3 Subtract_e0b990(const float* a, const float* b)
+{
+    return cSPVector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+// @ 0x00e0b990
+bool cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
+{
+    bool effectActive = FUN_00e0a950();
+    RestartStopwatch_e0b990((EA::Stopwatch&)g_minimapStopwatch);
+    g_16a1fa0 = 0;
+    cSPVector3 delta = Subtract_e0b990(p2, mVec304);
+    if (LengthSquared_e0b990(delta) > 0.001f) {
+        SP::eGameMode mode = SP::GetCurrentGameMode();
+        if (mode == SP::kSpaceMode) {
+            if (!(*((u8*)SP::GameTimeManager() + 0x48) & 1) && SpaceGameGet() && GetUniverseContext() == 0)
+                ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->SetPlanetDestination(p2, 0, 1, 0, 0);
         } else if (mode == 0x1654c01) {
-            void* nm = SP::NounManager();
-            void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
-            r = 0;
-            if (av) {
-                r = ((AvatarT_b990*)av)->FUN_00c1c1d0(2, p2, 1.0f, 2.0f);
-                return r & 0xffffff00;
-            }
+            SP::cSPCreatureAnimal* avatar = SP::NounManager()->GetAvatar();
+            if (avatar)
+                ((cSPCreatureBase_s00c1_bad0*)avatar)->MoveToPointAtSpeed((void*)2, (Vec3f*)p2, 1.0f, 2.0f);
         } else {
-            r = (u32)SP::ActiveGameCamera();
-            CamCtlT_b990* pCam = (CamCtlT_b990*)r;
-            if (r != 0) {
-                if (mode == 0x1654c04) {
-                    if (p5 != 0) {
-                        if (p3 != 0x3ea) {
-                            pCam->FUN_00b146a0(p2, 1, 0);
-                            pCam->FUN_00b16270();
-                            r = ((CivStratT_b990*)SP::CivModeStrategy())->FUN_00cf8d70(0);
-                            return r & 0xffffff00;
+            CamCtlT_b990* camera = (CamCtlT_b990*)SP::ActiveGameCamera();
+            if (camera) {
+                if (mode == SP::kCivMode) {
+                    if (p5) {
+                        if (p3 == 0x3ea) {
+                            ((CityInputT_b990*)((SP::cSPUIFeedListItem*)SP::CivModeStrategy())->GetWebpageID())->FUN_00cf2520(0, 2, p2);
+                        } else {
+                            camera->FUN_00b146a0(p2, 1, 0);
+                            ((cTerrainCameraController*)camera)->FUN_00b16270();
+                            ((SP::cCivModeStrategy*)SP::CivModeStrategy())->SetCameraTrackObject(0);
                         }
-                        unsigned int cs = ((SP::cSPUIFeedListItem*)SP::CivModeStrategy())->GetWebpageID();
-                        r = ((CityInputT_b990*)cs)->FUN_00cf2520(0, 2, p2);
-                        return r & 0xffffff00;
-                    }
-                    if (cVar2 != 0) {
-                        if (p3 == 1000) {
-                            pCam->FUN_00b146a0(p2, 1, 1);
-                            r = ((CivStratT_b990*)SP::CivModeStrategy())->FUN_00cf8d70(0);
-                            return r & 0xffffff00;
+                    } else if (effectActive) {
+                        if (p3 == 0x3e8) {
+                            camera->FUN_00b146a0(p2, 1, 1);
+                            ((SP::cCivModeStrategy*)SP::CivModeStrategy())->SetCameraTrackObject(0);
                         }
-                        return r & 0xffffff00;
+                    } else {
+                        FUN_00e0a9a0((const Vector3*)p2, p3, (u32)p4);
                     }
                 } else {
-                    if (p5 != 0) {
-                        void* ts = SP::TribeModeStrategy();
+                    if (p5) {
+                        TribeStrategy_e0b990* strategy = (TribeStrategy_e0b990*)SP::TribeModeStrategy();
                         if (p3 == 0x3ea) {
-                            r = ((CInputT_b990*)VT_70_b990(ts))->FUN_00cd02d0(p2);
-                            return r & 0xffffff00;
+                            ((CInputT_b990*)VT_70_b990(strategy))->FUN_00cd02d0(p2);
+                        } else {
+                            camera->FUN_00b146a0(p2, 1, 0);
+                            ((cTerrainCameraController*)camera)->FUN_00b16270();
+                            strategy->ReleaseTarget();
                         }
-                        pCam->FUN_00b146a0(p2, 1, 0);
-                        pCam->FUN_00b16270();
-                        ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
-                        r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
-                        if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                            r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
-                            return r & 0xffffff00;
+                    } else if (effectActive) {
+                        if (p3 == 0x3e8) {
+                            camera->FUN_00b146a0(p2, 1, 1);
+                            ((TribeStrategy_e0b990*)SP::TribeModeStrategy())->ReleaseTarget();
                         }
-                        return r & 0xffffff00;
-                    }
-                    if (cVar2 != 0) {
-                        if (p3 == 1000) {
-                            pCam->FUN_00b146a0(p2, 1, 1);
-                            void* ts = SP::TribeModeStrategy();
-                            ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
-                            r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
-                            if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                                r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
-                                return r & 0xffffff00;
-                            }
-                        }
-                        return r & 0xffffff00;
+                    } else {
+                        FUN_00e0a9a0((const Vector3*)p2, p3, (u32)p4);
                     }
                 }
-                r = ((u32 (__cdecl*)(float*, int, void*))FUN_00e0a9a0)(p2, p3, p4);
             }
         }
     }
-    return r & 0xffffff00;
+    return false;
 }
 
 // A 2D map position; 0x00e0b580 returns one by value.
@@ -4233,9 +4233,102 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
     *ppOut = pNext;
 }
 
-// @ 0x00e0f2c0
-void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
+// ---- helpers for 0x00e0f2c0 (cDataValue::draw_civilization_borders) ----
+class cRender2D;
+class IProv;
+class cWrap;
+cRender2D* BeginRender(EA::UTFWin::RenderContext* ctx, IProv* prov, cWrap** out);   // 0x00828e30
+extern "C" void __cdecl EndRender(EA::UTFWin::RenderContext* ctx, cWrap* w) throw(...);   // 0x00828ef0
+namespace EA { namespace UTFWin { namespace Color { unsigned int Lerp(unsigned int c1, unsigned int c2, float t); } } }   // 0x007f5eb0
+class cGraphList;
+class cGraphEditor { public: int SelectNode(void* object, int index, cGraphList* list); };   // 0x00b86590
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };   // 0x004b5ad0
+} }
+struct cBorderPoints_s00e0_f2c0 {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+
+    cBorderPoints_s00e0_f2c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cBorderPoints_s00e0_f2c0() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cSPVector3& operator[](uint32_t i) { return mpBegin[i]; }
+    void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+static __forceinline uint32_t ToARGB_s00e0_f2c0(cSPColorRGB color)
 {
+    const uint8_t b = (uint8_t)SseTruncToInt(color.z * 255.0f);
+    const uint8_t g = (uint8_t)SseTruncToInt(color.y * 255.0f);
+    const uint32_t r = SseTruncToInt(color.x * 255.0f);
+    return ((((0xffffff00 | r) << 8) | g) << 8) | b;
+}
+static inline cSPVector3 Scale_s00e0_f2c0(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Add_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r = a; r.x += b.x; r.y += b.y; r.z += b.z; return r; }
+static inline Math::Rectangle_s00e1_0e30 DotArea_s00e0_f2c0(const Vector2& center)
+{
+    return Math::Rectangle_s00e1_0e30(center.x - 2.0f, center.y - 2.0f, center.x + 2.0f, center.y + 2.0f);
+}
+static inline float Length_s00e0_f2c0(cSPVector3 d) { return sqrtf(d.x * d.x + d.z * d.z + d.y * d.y); }
+static inline cSPVector3 Subtract_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Distance_s00e0_f2c0(const cSPVector3& a, const cSPVector3& b) { return Length_s00e0_f2c0(Subtract_s00e0_f2c0(a, b)); }
+
+// @ 0x00e0f2c0
+void cDataValue::draw_civilization_borders(EA::UTFWin::RenderContext_s00e1_0e30* ctx, cSPUIMinimapWin_s00e1_0e30* win)
+{
+    if (SP::PlanetModel()) {
+        IWindow_s00e1_0e30* window = win ? &win->mWindow : 0;
+        EA::AutoRefCount<IRefCounted>& renderable = (EA::AutoRefCount<IRefCounted>&)mPtr0;
+        EA::UTFWin::Draw2D_s00e1_0e30* draw = (EA::UTFWin::Draw2D_s00e1_0e30*)BeginRender((EA::UTFWin::RenderContext*)ctx, (IProv*)window, (cWrap**)renderable.AsPPTypeParam());
+        EA::AutoRefCount<IRefCounted> image(*(IRefCounted**)&win->pad244);
+        const Math::Rectangle_s00e1_0e30 uv(0.0f, 0.0f, 1.0f, 1.0f);
+        EA::AutoRefCount<SP::cCivilization> civ((SP::cCivilization*)SP::NounManager()->GetCivilizationById(mId));
+        const uint32_t color = ToARGB_s00e0_f2c0(civ->mPrimaryColor);
+        const uint32_t lineColor = EA::UTFWin::Color::Lerp(color, color | 0xffffff, 0.4f);
+
+        cBorderPoints_s00e0_f2c0 points;
+        const int count = ((cGraphEditor*)SP::PlanetModel())->SelectNode(civ, 0, (cGraphList*)&points);
+        for (int i = 0; i < count; ++i) {
+            if (i != 0)
+                ((cGraphEditor*)SP::PlanetModel())->SelectNode(civ, i, (cGraphList*)&points);
+            if (points.size() > 1) {
+                points.push_back(points[0]);
+                cSPVector3 last = points[0];
+                draw->SetColor(lineColor);
+                Vector2 lastXY;
+                win->WorldXYZToMinimapXY(last, lastXY, false);
+                draw->DrawImage(DotArea_s00e0_f2c0(lastXY), (EA::UTFWin::Image_s00e1_0e30*)image.get(), uv);
+                for (uint32_t j = 1; j < points.size(); ++j) {
+                    cSPVector3 next;
+                    next = points[j];
+                    float step = 1.0f / Distance_s00e0_f2c0(next, last);
+                    if (step > 1.0f)
+                        step = 1.0f;
+                    for (float t = 0.0f; t < 1.001f; t += step) {
+                        const cSPVector3 p = Add_s00e0_f2c0(Scale_s00e0_f2c0(last, 1.0f - t), Scale_s00e0_f2c0(next, t));
+                        Vector2 xy;
+                        win->WorldXYZToMinimapXY(p, xy, false);
+                        const float dx = xy.x - lastXY.x, dy = xy.y - lastXY.y;
+                        if (dx * dx + dy * dy > 24.0f) {
+                            lastXY = xy;
+                            draw->SetColor(lineColor);
+                            draw->DrawImage(DotArea_s00e0_f2c0(xy), (EA::UTFWin::Image_s00e1_0e30*)image.get(), uv);
+                        }
+                    }
+                    last = next;
+                }
+            }
+        }
+        EndRender((EA::UTFWin::RenderContext*)ctx, (cWrap*)renderable.get());
+    }
 }
 
 // @ 0x00e0f810
@@ -4344,9 +4437,112 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
     (void)mask;
 }
 
+// ---- helpers for 0x00e0fc90 (the constructor) ----
+struct cRefCountBase_s00e0_fc90 {
+    virtual ~cRefCountBase_s00e0_fc90() {}
+    int mRefCount;
+    cRefCountBase_s00e0_fc90() : mRefCount(0) {}
+};
+struct cHandlerBase_s00e0_fc90 {
+    virtual ~cHandlerBase_s00e0_fc90() {}
+};
+struct cAutoHandler_s00e0_fc90 {
+    void* mpServer;
+    void* mpHandler;
+    const unsigned* mpIdArray;
+    unsigned mnIdArrayCount;
+    int mnPriority;
+    cAutoHandler_s00e0_fc90() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+};
+// eastl::map<uint32_t, cIconInfo>
+struct cIconMap_s00e0_fc90 {
+    struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
+    uint32_t mCompare;                                    // +0x00
+    Node mAnchor;                                         // +0x04
+    uint32_t mnSize;                                      // +0x14
+    uint32_t mAllocator;                                  // +0x18
+    cIconMap_s00e0_fc90() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+// spstl::sp_fixed_vector<cSPVector3, 128>: the word in front of the buffer is 0, so that it is never freed
+struct cDotVector_s00e0_fc90 {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mBufferHeader;                               // +0x14
+    char mBuffer[128 * sizeof(cSPVector3)];               // +0x18
+    cDotVector_s00e0_fc90()
+    {
+        mBufferHeader = 0;
+        mpBegin = (cSPVector3*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 128;
+    }
+};
+class cSPUIMinimapWin_s00e0_fc90 : public WindowLayout, public cRefCountBase_s00e0_fc90 /* +0x20c */, public cHandlerBase_s00e0_fc90 /* +0x214 */ {
+public:
+    cSPUIMinimapWin_s00e0_fc90(int width, int height, const cSPVector3& direction, const cSPVector3& up, float zoom, bool halfRange);   // 0x00e0fc90
+    unsigned int GetRange() const { return mbHalfRange ? 0x80 : 0x100; }
+
+    float mPaletteScale;                                  // +0x218
+    float mRangePerPixel;                                 // +0x21c
+    float mPixelsPerRange;                                // +0x220
+    cAutoHandler_s00e0_fc90 mAutoHandler;                 // +0x224
+    bool m238;                                            // +0x238
+    bool mbHalfRange;                                     // +0x239
+    int mWidth;                                           // +0x23c
+    int mHeight;                                          // +0x240
+    EA::AutoRefCount<IRef0> mpIconImage;                  // +0x244
+    EA::AutoRefCount<IRef0> mpRoadIconImage;              // +0x248
+    EA::AutoRefCount<IRef0> mpTexture;                    // +0x24c
+    EA::AutoRefCount<IRef0> m250;                         // +0x250
+    EA::AutoRefCount<IRef0> mpCamera;                     // +0x254
+    EA::AutoRefCount<IRef0> mpLayout;                     // +0x258
+    uint32_t m25c;                                        // +0x25c
+    EA::Stopwatch mStopwatch;                             // +0x260
+    float m278;                                           // +0x278
+    int m27c;                                             // +0x27c
+    u8 mPad280[0x31c - 0x280];                            // +0x280
+    cIconMap_s00e0_fc90 mIconInfos;                       // +0x31c
+    cSPVector3 mDirection;                                // +0x338
+    cSPVector3 mUp;                                       // +0x344
+    float mCameraParam;                                   // +0x350
+    float m354;                                           // +0x354
+    int m358;                                             // +0x358
+    uint32_t mFlags;                                      // +0x35c
+    uint32_t m360;                                        // +0x360
+    bool mbTradeRoutesDirty;                              // +0x364
+    cDotVector_s00e0_fc90 mTradeRouteDots;                // +0x368
+    EA::AutoRefCount<IRef0> mpBorderRenderable;           // +0x980
+    EA::AutoRefCount<IRef0> m984;                         // +0x984
+    EA::AutoRefCount<IRef0> m988;                         // +0x988
+    EA::AutoRefCount<IRef0> m98c;                         // +0x98c
+    float m990, m994, m998, m99c, m9a0;                   // +0x990
+};
+
 // @ 0x00e0fc90
-void __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap()
+cSPUIMinimapWin_s00e0_fc90::cSPUIMinimapWin_s00e0_fc90(int width, int height, const cSPVector3& direction, const cSPVector3& up, float zoom, bool halfRange)
+    : mPaletteScale(1.0f), mRangePerPixel(1.0f), mPixelsPerRange(1.0f),
+      m238(false), mbHalfRange(halfRange), mWidth(width), mHeight(height),
+      mStopwatch(EA::Stopwatch::kUnitsSeconds, false), m278(10000.0f), m27c(0),
+      mDirection(direction), mUp(up), mCameraParam((1.0f - SseClamp(zoom, 0.0f, 1.0f)) * g_15a4c00), m354(0.0f),
+      m358(10), mFlags(0), m360(0), mbTradeRoutesDirty(false),
+      m990(0.0f), m994(0.0f), m998(0.0f), m99c(0.0f), m9a0(0.0f)
 {
+    WindowLayout::SetFlag(8, true);
+    WindowLayout::SetFlag(0x20, true);
+    const unsigned int range = GetRange();
+    mPaletteScale = 128.0f / (float)mHeight;
+    mRangePerPixel = (float)range / (float)mWidth;
+    mPixelsPerRange = (float)mWidth / (float)range;
 }
 
 // @ 0x00e0ff80
@@ -4405,7 +4601,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
             void* p = (char*)info + 4;
             ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)pos, (const cSPVector3*)p);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
-            FUN_00e0b990(self, pos, flags, 0, 0);
+            ((cSPUIMinimapWin*)self)->FUN_00e0b990(pos, flags, 0, 0);
         }
         return true;
     }

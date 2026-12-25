@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5bfa0@cCityVisualizer@@QAEXD@Z  00d5bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Approach@cFollowBehavior@@QAEMPAUcLocoObj@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@MMM@Z  00d59b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d599a0@@YI_NPAUCityVis@@PAXPAUCreature@@@Z  00d599a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5b9f0@Viz_s00d5_b0c0@@QAEXXZ  00d5b9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

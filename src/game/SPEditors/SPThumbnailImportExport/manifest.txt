@@ -16,6 +16,6 @@
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ReadImportInfo@cImportExportEmbedded@@QAE_NPBXPAUImportInfoData@ImportRead@@PAPAUIStream_s005f_b430@3@@Z  005fbb00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?Insert@MapKW@@QAEXPAUIterBool@@ABUValueKW@@_N@Z  005f95a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?WriteAssetDataToImage@cImportExport_s005f_9920@Thumbnail@SP@@QAE_NPAUcAssetMetadata_s005f_9920@@PAXH@Z  005f9920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPThumbnailImportExport.cpp  @FUN_005f9230@16  005f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ScanForImports@cImportExportCtor@@QAE_NXZ  005fd0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?DoFreeNodes@SetWStr_s005f_8fe0@@QAEXPAPAUNodeW_s005f_8fe0@@I@Z  005f9760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPThumbnailImportExport.cpp  ?GetFolderForType@cImportExport@Thumbnail@SP@@QAE_NIAAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  005f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c42350@@YIXPAUcRoad@@@Z  00c42350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ctor@BigObj@@QAEPAU1@XZ  00c43860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?InsertUnique@cLocomotiveObject_s00c4_32e0@SP@@QAEXI@Z  00c43fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?MoveToPointAtStandardSpeed@cLocoRetail_s00c43490@SP@@QAEXABUcSPVector3@2@MM_N@Z  00c43490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -701,6 +701,7 @@ double __cdecl FUN_00ec17f0(void* self) {
 }
 
 // ---------------------------------------------------------------- s00ec1830 / s00ec1d80 (namespace SP)
+struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };  // 0x00c14750
 __forceinline void* __cdecl operator new[](unsigned int size, const char* name, int, int, int, int);
 
 namespace SP {
@@ -741,7 +742,7 @@ struct Loco0 {
     virtual const Vec3* GetPosition();
 };
 struct Loco1 : VPad<6, Loco0> { virtual bool IsNearGoalVirtual(); };
-struct Loco2 : VPad<4, Loco1> { virtual const Vec3* GetForward(Vec3* tmp); };
+struct Loco2 : VPad<4, Loco1> { virtual cSPVector3 GetForward(); };
 struct Loco3 : VPad<5, Loco2> { virtual float GetRadius(); };
 struct Loco4 : VPad<1, Loco3> { virtual float GetFacingAngle(); };
 struct Loco5 : VPad<27, Loco4> {
@@ -1065,8 +1066,13 @@ uint32_t FUN_00ec1830(cSPCreatureBase* c, int, uint32_t param_3, int, float para
     return 1;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
+static inline tVector3 Scale(const tVector3& v, float f) { tVector3 r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+static inline tVector3 Normalized(const tVector3& v) { return Scale(v, 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f)); }
+static inline float Dot(const tVector3& a, const tVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x00ec1d80
-uint32_t FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState* st)
+bool FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState* st)
 {
     if (st) {
         st->mState = 0;
@@ -1092,33 +1098,22 @@ uint32_t FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState
     Loco* loco = &c->mLoco;
     loco->a_ec();
     if (st->mpTarget) {
-        const Vec3* lp = loco->GetPosition();
-        Vec3 P(lp->x, lp->y, lp->z);
-        const Vec3* tp = st->mpTarget->GetPosition();
-        float dz = tp->z - P.z;
-        float dy = tp->y - P.y;
-        float dx = tp->x - P.x;
-        Vec3 n;
-        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-        n.x = dx * inv;
-        n.y = dy * inv;
-        n.z = dz * inv;
-        Vec3 tmp;
-        const Vec3* fwd = loco->GetForward(&tmp);
-        float dot = fwd->z * n.z + fwd->y * n.y + fwd->x * n.x;
-        if (DAT_013ec4b4 > dot) {
-            c->MoveToPointAndFacingAtSpeed(2, &P, &n, 1.0f, DAT_01470f1c);
-            c->FUN_00c14750(0);
+        cSPVector3 position = *(const cSPVector3*)loco->GetPosition();
+        const cSPVector3& targetPosition = *(const cSPVector3*)st->mpTarget->GetPosition();
+        cSPVector3 toTarget(targetPosition.x - position.x, targetPosition.y - position.y, targetPosition.z - position.z);
+        cSPVector3 facing = Normalized(toTarget);
+        if (Dot(loco->GetForward(), facing) < DAT_013ec4b4) {
+            c->MoveToPointAndFacingAtSpeed(2, (const Vec3*)&position, (const Vec3*)&facing, 1.0f, DAT_01470f1c);
+            ((::CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
         }
     }
-    return 1;
+    return true;
 }
 
 }   // namespace SP
 // forwarders to the defined names (before the call macros below)
 struct S_00c0f4f0 { int Count() const; };
 struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };
-struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };
 struct cSPCreatureBase_s00c1_5310 {
     unsigned char FUN_00c159c0(unsigned int, unsigned int, unsigned char);
     void* FUN_00c15bd0(unsigned int, unsigned char, unsigned int);
@@ -1847,79 +1842,155 @@ uint32_t __cdecl FUN_00ec35a0(CCreature_s00ec30e0* c, int, int, int, void** out)
     return 1;
 }
 
-// @ 0x00EC3880
-uint32_t __cdecl FUN_00ec3880(CCreature_s00ec30e0* c, int, int, int, unsigned char flags, Collector_s00ec30e0* col) {
-    char* sp = (char*)c + 0xc0;
-    if (col != 0) {
-        col->Init();
-    }
-    VC0_ec30e0(sp, 0xec);
-    char* pm = (char*)c->GetCivData();
-    if (pm == 0) {
-        Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-        if (col->end < col->cap) {
-            Vec3_s00ec30e0* dst = col->end;
-            col->end = dst + 1;
-            if (dst != 0)
-                *dst = *v;
-        } else {
-            col->DoInsertValue(col->end, v);
-        }
-        Vec3_s00ec30e0* o = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x5c);
-        Vec3_s00ec30e0 tmp;
-        tmp.x = o->x * 32.0f;
-        tmp.y = o->y * 32.0f;
-        tmp.z = o->z * 32.0f;
-        Vec3_s00ec30e0* p = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-        tmp.x += p->x;
-        tmp.y += p->y;
-        tmp.z += p->z;
-        if (col->end < col->cap) {
-            Vec3_s00ec30e0* dst = col->end;
-            col->end = dst + 1;
-            if (dst != 0)
-                *dst = tmp;
-        } else {
-            col->DoInsertValue(col->end, &tmp);
-        }
+#include "EA/Allocator/GlobalOperators.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/cCivData.h"
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)   // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class Allocator> struct vector_s5690 {
+    T* mpBegin;                                                 // +0x00
+    T* mpEnd;                                                   // +0x04
+    T* mpCapacity;                                              // +0x08
+    unsigned int mAllocator[2];                                       // +0x0c
+    void DoInsertValue(T* position, const T& value);            // 0x004b5ad0
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class Allocator>
+__declspec(noinline) void vector_s5690<T, Allocator>::DoInsertValue(T* position, const T& value)   // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
     } else {
-        PlanetModel_s00ec30e0* planet = SP_PlanetModel();
-        if (col->end < col->cap) {
-            Vec3_s00ec30e0* dst = col->end;
-            col->end = dst + 1;
-            if (dst != 0) {
-                dst->x = *(float*)((char*)c + 0x1654);
-                dst->y = *(float*)((char*)c + 0x1658);
-                dst->z = *(float*)((char*)c + 0x165c);
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+struct D_00510350 { void FUN_00510350(int a4, int a8, int a12, int a16); };  // 0x00510350, eastl::vector<cSPVector3>::insert(position, first, last), defined in SPGonzago/SPStarManager.cpp
+struct cRoutePoints_s00ec3880 : s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> {
+    int size() const { return mpEnd - mpBegin; }
+    cSPVector3* end() { return mpEnd; }
+    cSPVector3& operator[](int i) { return mpBegin[i]; }
+    void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) cSPVector3(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void insert(cSPVector3* position, const cSPVector3* first, const cSPVector3* last)
+    {
+        int tag;   // the iterator tag: retail passes it unset
+        ((D_00510350*)this)->FUN_00510350((int)position, (int)first, (int)last, tag);
+    }
+};
+// One way to leave the city.
+struct cDeparturePath_s00ec3880 {
+    char pad00[0x1c];
+    cSPVector3* mpPointsBegin;                                  // +0x1c
+    cSPVector3* mpPointsEnd;                                    // +0x20
+    char pad24[0x0c];
+    int mKind;                                                  // +0x30
+};
+struct cDeparture_s00ec3880 {
+    char pad00[0x28];
+    cDeparturePath_s00ec3880* mpPaths;                          // +0x28
+};
+struct cGameModeData_s00ec3880 { char pad00[0xb8]; int mPathIndex; };             // +0xb8
+struct cGameGlobals_s00ec3880 { char pad00[0x78]; cGameModeData_s00ec3880* mpModeData; };  // +0x78
+struct cSpeciesOrderInfo_s00ec3880 { char pad00[0x4b8]; int mOrder; char pad4bc[0xc]; bool mbFlag4c8; };  // +0x4b8, +0x4c8
+struct cPathStatus_s00ec3880 {
+    cRoutePoints_s00ec3880 mRoute;                              // +0x00
+    int mMoveKind;                                              // +0x14
+    bool mbReady;                                               // +0x18
+    float f1c;                                                  // +0x1c
+    int n20;                                                    // +0x20
+};
+struct cPathCreature_s00ec3880 {
+    char pad00[0xc0];
+    SP::Loco mLoco;                                             // +0xc0
+    char padc4[0x1654 - 0xc4];
+    cSPVector3 mDeparturePoint;                                 // +0x1654
+};
+static inline cSPVector3 Scaled_ec3880(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline rw::math::fpu::Vector3Template<float, 0> Sum_ec3880(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+// @ 0x00EC3880
+bool __cdecl FUN_00ec3880(CCreature_s00ec30e0* c, int, int, int, unsigned char flags, Collector_s00ec30e0* col)
+{
+    cPathCreature_s00ec3880* creature = (cPathCreature_s00ec3880*)c;
+    cPathStatus_s00ec3880* status = (cPathStatus_s00ec3880*)col;
+    if (col)
+        col->Init();
+    SP::Loco* loco = &creature->mLoco;
+    loco->a_ec();
+    const cDeparture_s00ec3880* departure = (const cDeparture_s00ec3880*)((SP::cCivData*)c)->GetColorID();
+    if (departure) {
+        SP::cPlanetModel* planet = SP::PlanetModel();
+        status->mRoute.push_back(creature->mDeparturePoint);
+        int index = ((cGameGlobals_s00ec3880*)gpGlobalUI)->mpModeData->mPathIndex;
+        status->mRoute.insert(status->mRoute.end(), departure->mpPaths[index].mpPointsBegin, departure->mpPaths[index].mpPointsEnd);
+        for (int i = 0; i < status->mRoute.size(); ++i)
+            (Vector3&)status->mRoute[i] = ((cPlanetModel*)planet)->SnapToSurface(status->mRoute[i]);
+        if (!((cSpeciesOrderInfo_s00ec3880*)((CreatureBase_s00c0_45a0*)c)->Sub4750())->mbFlag4c8) {
+            switch (((cSpeciesOrderInfo_s00ec3880*)((CreatureBase_s00c0_45a0*)c)->Sub4750())->mOrder) {
+            case 4:
+                status->mMoveKind = departure->mpPaths[index].mKind == 2 ? 2 : 0;
+                break;
+            case 6:
+                status->mMoveKind = 1;
+                break;
+            default:
+                status->mMoveKind = 0;
+                break;
             }
         } else {
-            col->DoInsertValue(col->end, (Vec3_s00ec30e0*)((char*)c + 0x1654));
+            status->mMoveKind = flags & 1;
         }
-        int idx = *(int*)(*(char**)((*(char**)&gpGlobalUI) + 0x78) + 0xb8) * 0x34;
-        char* rec = *(char**)(pm + 0x28) + idx;
-        col->Insert(col->end, *(int*)(rec + 0x1c), *(int*)(rec + 0x20), c);
-        int n = (int)(col->end - col->begin);
-        for (int i = 0; i < n; i++) {
-            Vec3_s00ec30e0* p = col->begin + i;
-            Vec3_s00ec30e0 tmpPt;
-            Vec3_s00ec30e0* r = planet->GetPoint(&tmpPt, p);
-            *p = *r;
-        }
-        char* m = c->Sub4750();
-        if (m[0x4c8] != 0)
-            col->n14 = flags & 1;
-        else if (*(int*)(m + 0x4b8) == 4)
-            col->n14 = (*(int*)(rec + 0x30) == 2) ? 2 : 0;
-        else if (*(int*)(m + 0x4b8) == 6)
-            col->n14 = 1;
-        else
-            col->n14 = 0;
+    } else {
+        status->mRoute.push_back(*(const cSPVector3*)loco->GetPosition());
+        const cSPVector3 step = Scaled_ec3880(loco->GetForward(), 32.0f);
+        const cSPVector3 target = Sum_ec3880(*(const cSPVector3*)loco->GetPosition(), step);
+        status->mRoute.push_back(target);
+        status->mMoveKind = 0;
     }
-    if (pm == 0)
-        col->n14 = 0;
-    col->b18 = true;
-    col->n20 = 0;
-    return 1;
+    status->mbReady = true;
+    status->n20 = 0;
+    return true;
 }
 
 // @ 0x00EC3B20

@@ -5337,8 +5337,12 @@ struct NounMgr { int GetPlayerEmpireOrMinus1(); };   // 0x00b1f9d0
 static __forceinline NounMgr* NounManager() { return (NounMgr*)::SP::NounManager(); }   // 0x00b3d300
 struct CivStrategy { __forceinline bool FUN_00cf7a90() { return IsCivTriggerActive(); } };         // 0x00cf7a90
 static __forceinline CivStrategy* CivModeStrategyGet() { return (CivStrategy*)CivModeStrategy(); }// 0x00cf74c0
-struct CityEntryList;
 struct City_s00d5_b0c0 {
+    PV8 PV8 PV4 PV2                                  // 0x00..0x54
+    virtual cSPVector3 GetCenter();                  // 0x58
+    virtual cSPVector3 GetPoliticalCenter();         // 0x5c
+    PV2 PV                                           // 0x60..0x68
+    virtual cCityWalls* GetWalls();                  // 0x6c
     bool  FUN_00bd7df0();                            // 0x00bd7df0
     __forceinline float FUN_00bd7d00() { return ((City_s00bd_7d00*)this)->FUN_00bd7d00(); }                            // 0x00bd7d00
     __forceinline bool FUN_00c004c0(int i) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, i); }                         // 0x00c004c0
@@ -5347,8 +5351,10 @@ struct City_s00d5_b0c0 {
     void* FUN_00bd9480(Vector3* out);                   // 0x00bd9480 (ret 4)
     __forceinline void FUN_00c00510(int i) { ((void (__thiscall*)(void*, int))&::FUN_00c00510)(this, i); }                         // 0x00c00510
     __forceinline struct Vec* GetMembers() { return (struct Vec*)((City_s00c8_e810*)this)->GetMembers(); }                        // 0x00c8e810
-    CityEntryList* FUN_00bd7f40();                   // 0x00bd7f40  patrol entry list
+    SP::cActionCircle* FUN_00bd7f40();               // 0x00bd7f40 (returns this+0x3ec)
     int   GetVehicleSpecialty();                     // 0x00bd81d0
+    char mPad004[0x120 - 0x4];                       // +0x004
+    SP::cSpatialObject mSpatial;                     // +0x120
 };
 struct Vec { int begin, end; };
 struct Creature_s00d5_b0c0 {
@@ -5388,43 +5394,83 @@ struct Viz_s00d5_b0c0 {
     int  FUN_00d5b6c0();                             // 0x00d5b6c0
     void FUN_00d5b8d0();                             // 0x00d5b8d0
     void FUN_00d5b9f0();                             // 0x00d5b9f0
+
+    // The member names are inferred.
+    char mPad000[0xc];                               // +0x000
+    SP::cActionCircle mPlaza;                        // +0x00c
+    char mPad070[0xaf0 - 0x70];                      // +0x070
+    City_s00d5_b0c0* mpCity;                         // +0xaf0
+    char mPadaf4[0xbd4 - 0xaf4];                     // +0xaf4
+    SP::cActionCircle mVignetteCircle;               // +0xbd4
 };
 #define CITY F<City_s00d5_b0c0*>(this, 0xaf0)
-struct CityEntry {                              // 0x18-byte entry in the city list
-    char  mFlag00;                              // +0x00  skip when set
-    char  mPad01[0x0b];                         // +0x01
-    Vector3  mPosition;                            // +0x0c
-};
-struct CityEntryList {                          // returned by cCity::FUN_00bd7f40
-    char        mPad00[0x50];                   // +0x00
-    CityEntry*  mpBegin;                        // +0x50
-    CityEntry*  mpEnd;                          // +0x54
-};
-struct Vec3Vector {                             // eastl vector<Vector3> with the sp allocator
-    Vector3* mpBegin;                              // +0x00
-    Vector3* mpEnd;                                // +0x04
-    Vector3* mpCap;                                // +0x08
-    Vec3Vector() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(Vector3* pos, const Vector3& value);       // 0x004b5ad0
-    void push_back(const Vector3& value)
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)   // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class Allocator> struct vector_s5690 {
+    T* mpBegin;                                                 // +0x00
+    T* mpEnd;                                                   // +0x04
+    T* mpCapacity;                                              // +0x08
+    unsigned int mAllocator[2];                                       // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
     {
-        if (mpEnd < mpCap) {
-            *mpEnd = value;
-            ++mpEnd;
-        } else {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
             DoInsertValue(mpEnd, value);
-        }
     }
-    ~Vec3Vector()
-    {
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            ::operator delete[]((void*)mpBegin);
+    void DoInsertValue(T* position, const T& value);            // 0x004b5ad0
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class Allocator>
+__declspec(noinline) void vector_s5690<T, Allocator>::DoInsertValue(T* position, const T& value)   // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
     }
-};
-struct cActionCircle_s00d5_b0c0 {
-    void SetAtCenter(void* which, Vector3* center, float radius, void* info);   // 0x00af9cf0
-    void EmitCopy(void* points, float scale);                                // 0x00afec00
-};
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> Vec3Vector;
+struct cCommunityLayout { void EmitCopy(void* pOwner, float scale); };   // 0x00afec00, defined in SPGonzago/SurfaceDecalManager.cpp
+// src/game defines 0x00af9cf0 with a signature of its own; the call here goes through the one retail's caller shows.
+typedef void (__fastcall* SetAtCenterDefinition)(void*, int, const void*, float, const void*, float);                          // as it is defined
+typedef void (__thiscall* SetAtCenterMethod)(SP::cActionCircle*, const cSPVector3&, float, const cSPVector3&, float);     // as it is called
 struct RefObj_s00d5_b0c0 {                                  // reference-counted object
     virtual void Slot00();
     virtual void Release();                      // +0x04
@@ -8833,28 +8879,22 @@ __declspec(noinline) void Viz_s00d5_b0c0::FUN_00d5b8d0()
 // @ 0x00d5b9f0
 void Viz_s00d5_b0c0::FUN_00d5b9f0()
 {
-    Vec3Vector pts;
+    Vec3Vector positions;
+    positions.push_back(mPlaza.mCenter);
 
-    CityEntryList* list = CITY->FUN_00bd7f40();
-    int count = (int)(list->mpEnd - list->mpBegin) / (int)sizeof(CityEntry);
+    SP::cActionCircle& layout = *mpCity->FUN_00bd7f40();
+    int count = (int)layout.mSlots.size();
     for (int i = 0; i < count; ++i) {
-        CityEntry* e = (CityEntry*)((char*)list->mpBegin + i * sizeof(CityEntry));
-        if (e->mFlag00 == 0)
-            pts.push_back(e->mPosition);
+        if (!layout.mSlots[i].mOccupied)
+            positions.push_back(layout.mSlots[i].mPos);
     }
 
-    void* cityInfo = VC0<void*>(CITY, 0x6c / 4);
-    float radius = *(float*)((char*)cityInfo + 0x258);
-
-    Vector3 center1, center2;
-    void* sub = (char*)CITY + 0x120;
-    typedef void* (__thiscall* SubGet)(void*, Vector3*, float);
-    typedef void* (__thiscall* CityGet)(void*, Vector3*, float, void*);
-    void* r1 = ((SubGet)(*(void***)sub)[0x5c / 4])(sub, &center1, 0.0f);
-    void* r2 = ((CityGet)(*(void***)CITY)[0x58 / 4])(CITY, &center2, radius, r1);
-
-    ((cActionCircle_s00d5_b0c0*)((char*)this + 0xbd4))->SetAtCenter(r2, &center2, radius, r1);
-    ((cActionCircle_s00d5_b0c0*)((char*)this + 0xbd4))->EmitCopy(&pts, g_14853e0);
+    City_s00d5_b0c0* city = mpCity;
+    const SP::cSpatialObject& spatial = city->mSpatial;
+    float radius = city->GetWalls()->mInnerRadius;
+    SP::cActionCircle& circle = mVignetteCircle;
+    ((SetAtCenterMethod)(SetAtCenterDefinition)&FUN_00af9cf0)(&circle, city->GetCenter(), radius, spatial.GetFacing(), 0.0f);
+    ((cCommunityLayout*)&circle)->EmitCopy(&positions, g_14853e0);
 }
 
 // @ 0x00d5bc30

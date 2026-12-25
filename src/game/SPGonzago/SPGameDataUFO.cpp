@@ -3665,63 +3665,72 @@ void cSPGameDataUFO_s00c3a180::SetNPCToolIndexed(void* pTool, int index)
         vcall_release8(pOld);
 }
 
+extern "C" char g_15731b0[];   // 0x015731b0  the facing axis
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuat_s00c3a180;
+typedef rw::math::fpu::Matrix33Template<float, 0> RwMat3_s00c3a180;
+struct Orientation_s00c3a180 : RwQuat_s00c3a180 {
+    Orientation_s00c3a180() {}
+    Orientation_s00c3a180(const RwQuat_s00c3a180& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+static __forceinline const cSPVector3& RotateVector(cSPVector3* out, const void* v, const void* q)   // 0x0059aed0
+{ return *((const cSPVector3*(__cdecl*)(cSPVector3*, const void*, const void*))&::mig59acb0::port59aed0::Rotate)(out, v, q); }
+static __forceinline void SetVector(cSPVector3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+static __forceinline float LengthSquared(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static __forceinline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / LengthOf(v);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline cSPVector3 Along(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 UnitCopy(const cSPVector3& v)
+{
+    const float inverse = 1.0f / LengthOf(v);
+    cSPVector3 n(v);
+    n.x *= inverse;
+    n.y *= inverse;
+    n.z *= inverse;
+    const cSPVector3 result(n);
+    return result;
+}
+
+// pFacing is used as a position and pUp as a quaternion; the signature is the one the callers have.
 // @ 0x00c3aa40
 void cSPGameDataUFO_s00c3a180::SetFacing(const Vector3_s00c3a180* pFacing, const Vector3_s00c3a180* pUp)
 {
-    Vector3_s00c3a180 basis;
-    FUN_0059aed0(&basis, (void*)0x015731b0, (void*)pUp);
-
-    float invLen = 1.0f / sqrtf(pFacing->x * pFacing->x +
-                                 pFacing->y * pFacing->y +
-                                 pFacing->z * pFacing->z);
-
-    Vector3_s00c3a180 unit;
-    unit.x = pFacing->x * invLen;
-    unit.y = pFacing->y * invLen;
-    unit.z = pFacing->z * invLen;
-
-    this->mb74c = 0;
-    ((::SP::cSPTimer*)this->mTimer648)->Stop();        // cSPTimer::Stop
-
-    this->mDestination = unit;
-
-    (*(void (__thiscall**)(void*, const Vector3_s00c3a180*))
-        ((U8a*)*(void**)this->mpVftbl34 + 0x38))(this->mpVftbl34, pFacing);
-
-    this->mCurX = pFacing->x;
-    this->mCurY = pFacing->y;
-    this->mCurZ = pFacing->z;
-
-    float dot = unit.x * basis.x + unit.y * basis.y + unit.z * basis.z;
-    float oy  = basis.y - unit.y * dot;         // -> +0x5fc
-    float oz  = basis.z - unit.z * dot;         // -> +0x5f4
-    float ox  = basis.x - unit.x * dot;         // -> +0x5f8
-
-    this->mDestZ = oz;
-    this->mDestX = ox;
-    this->mDestY = oy;
-
-    if (ox * ox + oy * oy + oz * oz < gF_146bb70)
+    cSPVector3 facing;
     {
-        Vector3_s00c3a180 ortho;
-        FUN_006985b0(&ortho, &basis);
-        float l2 = 1.0f / sqrtf(ortho.x * ortho.x + ortho.y * ortho.y + ortho.z * ortho.z);
-        ox = ortho.x * l2;
-        oy = ortho.y * l2;
-        oz = ortho.z * l2;
-        this->mDestZ = oz;
-        this->mDestX = ox;
-        this->mDestY = oy;
+        cSPVector3 temp;
+        SetVector(facing, RotateVector(&temp, g_15731b0, pUp));
     }
+    {
+        const cSPVector3 unit = UnitVector(*(const cSPVector3*)pFacing);
+        const cSPVector3 up = unit;
+        const cSPVector3 axis = unit;
 
-    float mtx[9];
-    FUN_0069b440(mtx, &basis, &unit);
-    float quat[4];
-    FUN_00472b80(quat, mtx, 0);
-    (*(float*)((U8a*)this + 0x730)) = quat[0];
-    (*(float*)((U8a*)this + 0x734)) = quat[1];
-    (*(float*)((U8a*)this + 0x738)) = quat[2];
-    (*(float*)((U8a*)this + 0x73c)) = quat[3];
+        mb74c = 0;
+        ((::SP::cSPTimer*)mTimer648)->Stop();
+        *(cSPVector3*)&mCurX = *(const cSPVector3*)pFacing;
+        ((::SP::cSpatialObject*)&mpVftbl34)->SetPosition(*(const cSPVector3*)pFacing);
+        *(cSPVector3*)&mDestination = *(const cSPVector3*)pFacing;
+
+        cSPVector3& heading = *(cSPVector3*)&mDestZ;
+        SetVector(heading, Difference(facing, Along(up, Dot(up, facing))));
+        facing = heading;
+        if (LengthSquared(facing) < gF_146bb70) {
+            cSPVector3 orthogonal;
+            heading = UnitCopy(*(const cSPVector3*)::SP::FindOrthoVector(&orthogonal, up));
+            facing = heading;
+        }
+
+        RwMat3_s00c3a180 rotation;
+        RwQuat_s00c3a180 rotated;
+        const RwMat3_s00c3a180* matrix = ::SP::Matrix3FromFacingAndUp(&rotation, facing, axis);
+        *(Orientation_s00c3a180*)(pad724 + 0xc) = Orientation_s00c3a180(*::rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotated, matrix, 0.0f));
+    }
 }
 
 // @ 0x00c3ad40
@@ -4220,41 +4229,52 @@ __declspec(noinline) float cSPGameDataUFO_s00c3_ae70::GetScaleRadius()
     return GetScale() * *pExtent * gF_1471064;
 }
 
+#include "SP/cSpatialObject.h"
+#include "SP/tNavigationGoal.h"
+// Inlined in retail; the headers only declare them.
+template <> inline eastl::vector<SP::tNavigationWaypoint, eastl::sp_vector_allocator>::~vector()
+{
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+}
+inline SP::tNavigationWaypoint::tNavigationWaypoint(const cSPVector3& position, float distance)
+    : destination(position), stopDistance(distance), type(kCircle), flags(0)
+{
+}
+// The header's vector has no constructor of its own, so the goal empties its path before it fills in the next waypoint.
+inline void ClearPath(eastl::vector<SP::tNavigationWaypoint, eastl::sp_vector_allocator>& path)
+{
+    path.mpBegin = 0;
+    path.mpEnd = 0;
+    path.mpCapacity = 0;
+}
+inline SP::tNavigationGoal::tNavigationGoal(const cSPVector3& destination, float stopDistance, float acceptableDistance)
+    : nextWaypoint((ClearPath(path), destination), stopDistance), facing(0.0f, 0.0f, 0.0f), movementMode(kStopOnArrival),
+      acceptableStopDistance(acceptableDistance), stopFacing(kPointNine), cachedDistanceToGoal(gF_146bb6c), noProgressTime(0.0f),
+      movementFlags(0)
+{
+}
+inline SP::tNavigationGoal::~tNavigationGoal() {}
+struct Locomotive_s00c3ae70 : SP::cSpatialObject {   // the cLocomotiveObject base at +0x34
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void SetGoal(const SP::tNavigationGoal& goal);   // +0xdc
+};
+static __forceinline void SetVector(cSPVector3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+static __forceinline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / LengthOf(v);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00c3be70
 __declspec(noinline) void cSPGameDataUFO_s00c3_ae70::SetHeading(const cSPVector3* pDir)
 {
-    float x = pDir->x;
-    float y = pDir->y;
-    float z = pDir->z;
-    float inv = 1.0f / (float)sqrtf(x * x + y * y + z * z);
-    float s = mf768;
-    mDestination.x = s * (x * inv);
-    mDestination.y = s * (inv * y);
-    mDestination.z = s * (inv * z);
+    SetVector(mDestination, Scaled(UnitVector(*pDir), mf768));
     mb74c = 0;
     ((::SP::cSPTimer*)((char*)this + 0x648))->Stop();
-    DestParam_s00c3ae70 dp;
-    dp.d004 = 0;
-    dp.d008 = 0;
-    dp.d00c = 0;
-    dp.x = mDestination.x;
-    dp.y = mDestination.y;
-    dp.z = mDestination.z;
-    dp.f020 = kRealOne;
-    dp.d028 = 0;
-    dp.b050 = 0;
-    dp.f054 = 0.0f;
-    dp.f058 = 0.0f;
-    dp.f05c = 0.0f;
-    dp.d060 = 1;
-    dp.f064 = kPointNine;
-    dp.f06c = gF_146bb6c;
-    dp.f070 = 0.0f;
-    dp.d074 = 0;
-    void* pLoco = (char*)this + 0x34;
-    ((VfDest_s00c3ae70)(*(void**)(*(char**)((char*)this + 0x34) + 0xdc)))(pLoco, &dp);
-    if (dp.mpArray != 0 && ((int*)dp.mpArray)[-1] != 0)
-        operator delete[](dp.mpArray);
+    ((Locomotive_s00c3ae70*)&mpVftbl34)->SetGoal(SP::tNavigationGoal(mDestination, 1.0f, 2.0f));
 }
 
 // @ 0x00c3bfe0

@@ -50,7 +50,7 @@ class MemoryStream : public EA::IO::IStream /* +0x0 */ {
   MemoryStream(char const *);                                            // 0x0093bd50
   bool SetData(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093be30
   MemoryStream(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093c2c0
-  void * GetData() const;                                                // dev only
+  void * GetData() const;                                                // 0x0093ba70
   MemoryStream(EA::IO::MemoryStream const &);                            // dev only
   EA::IO::MemoryStream & operator=(EA::IO::MemoryStream const &);        // dev only
   float GetOption(EA::IO::MemoryStream::Options) const;                  // dev only

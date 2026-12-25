@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPSaveAsync.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/MemoryStream.h"
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cPropertyList.h"
@@ -22,9 +23,6 @@ struct C_006b4310 { void* Cast(unsigned int) const; };  // 0x006b4310, SPEngine/
 extern "C" int __fastcall FUN_0067da30(char*, int);  // SPEngine/EACompressionStreamZLib.cpp
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
-};
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
 };
 namespace EA { namespace IO {
 class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -396,7 +394,7 @@ Job6B::~Job6B()
 // @ 0x006b4490
 bool Job6B::Prepare(JobCtx6* c)
 {
-  unsigned char* data = ((unsigned char*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
+  unsigned char* data = ((unsigned char*)((::EA::IO::MemoryStream*)&strm)->GetData());
   m50 = strm.Size();
   m54 = 0;
   m48 = 0;
@@ -536,7 +534,7 @@ struct LocalHold {
 // @ 0x006b4a10
 bool AsyncSave::Finish(SP::cJob* c)
 {
-    void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
+    void* data = ((void*)((::EA::IO::MemoryStream*)&mStrm)->GetData());
     int   size = mStrm.Size();
     LocalHold obj;
     if (!m1c.p->Make(&m10, (void**)&obj.p, 3, 2, 1, 0)) {
