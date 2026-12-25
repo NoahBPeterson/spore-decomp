@@ -7224,21 +7224,69 @@ void BehaviorObj::AddFeedback(void* event)
     CallV(event, 0x04);
 }
 
+// A city and the reference-counted list of cities a civilization holds.
+struct cReferencedCity {
+  virtual void AddRef();                               // +0x00
+  virtual void Release();                              // +0x04
+};
+struct cCityListRef { cReferencedCity* mpObject; ~cCityListRef() { if (mpObject) mpObject->Release(); } };
+struct cCityListTag { cCityListTag() {} };
+struct cCityListIterator {
+  cCityListRef* mpRef;
+  explicit cCityListIterator(cCityListRef* pRef) : mpRef(pRef) {}
+  cCityListRef* base() const { return mpRef; }
+};
+extern "C" __declspec(noalias) cCityListIterator __cdecl UninitCopyRefs_00829110(
+    cCityListIterator first, cCityListIterator last, cCityListIterator dest, cCityListTag tag) throw(...);   // 0x00829110
+struct cCityListAllocator { const char* mpName; uint32_t mFlags; };
+struct cCityListBase {
+  cCityListRef* mpBegin;
+  cCityListRef* mpEnd;
+  cCityListRef* mpCapacity;
+  cCityListAllocator mAllocator;
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct cCityListStorage : cCityListBase {
+  __declspec(noalias) cCityListStorage(uint32_t count, const cCityListAllocator& allocator);   // 0x00b93c60
+  ~cCityListStorage() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct cCityList : cCityListStorage {
+  cCityList(const cCityListBase& other) : cCityListStorage((uint32_t)other.size(), other.mAllocator)
+  {
+    const cCityListIterator end(UninitCopyRefs_00829110(cCityListIterator(other.mpBegin), cCityListIterator(other.mpEnd), cCityListIterator(mpBegin), cCityListTag()));
+    mpEnd = end.base();
+  }
+  ~cCityList() { for (cCityListRef* pRef = mpBegin; pRef < mpEnd; ++pRef) pRef->~cCityListRef(); }
+};
+struct cTribeList;
+struct cCivilization_s00be_f6c0 { cTribeList* GetTribes(); };              // 0x00bef6c0
+struct cCity_s00bd_81d0 { int GetVehicleSpecialty(); };                    // 0x00bd81d0
+void SortCitiesByDistance(cCityListRef* first, cCityListRef* last, cSPVector3 position);   // 0x00dc3170
+
+// The nearest city of the vehicle's civilization it can reach: the first of the wanted specialty (-1 for any), else the
+// nearest of another specialty.
 // @ 0x00dcc440
-__declspec(noinline) void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
+void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
 {
-  if (self->mpObj508 == 0)
-    return 0;
-
-  int handle = CallV(self->mpObj508, 0x10);
-  void* nm = SP::NounManager();
-  if (nm == 0)
-    return 0;
-
-  void* first = 0;
-  (void)specialty;
-  (void)exclude;
-  return first;
+  void* fallback = 0;
+  SP::cCivilization* civilization = SP::NounManager()->GetCivilizationById(CallV(&self->mpObj508, 0x10));
+  if (civilization != 0) {
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    planet->GetContinent((void*)CallV(&self->mLoco, 0x2c));
+    cCityList cities(*(const cCityListBase*)((cCivilization_s00be_f6c0*)civilization)->GetTribes());
+    cSPVector3 position = *(const cSPVector3*)CallV(&self->mLoco, 0x2c);
+    SortCitiesByDistance(cities.mpBegin, cities.mpEnd, position);
+    for (cCityListRef* pRef = cities.mpBegin; pRef != cities.mpEnd; ++pRef) {
+      cReferencedCity* city = pRef->mpObject;
+      if (city != exclude && !((cCity*)city)->IsDestroyed() && FUN_00dc4d40((Obj*)self, (Obj*)city)) {
+        if (specialty == -1 || ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty() == specialty)
+          return city;
+        if (fallback == 0)
+          fallback = city;
+      }
+    }
+  }
+  return fallback;
 }
 
 // @ 0x00dcc5c0
