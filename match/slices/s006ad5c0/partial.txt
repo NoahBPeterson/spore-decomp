@@ -1,4 +1,3 @@
 # incomplete / approximate (stubbed or omitted paths) — bodies compile and are non-trivially shaped
 006ada20   cLRUCache::Do: resize + lock-xadd refcount drop + 0x6ace70 callback + 0x6acaa0 fill; not byte-exact (EH frame)
 006addee0   hash_map::operator[] find+insert: node build + 0x6ade20 insert; approximate (local layout not recovered)
-006ad5c0  -  stub: placeholder body (ours 1 bytes, retail 507 bytes); needs real source: an earlier, fuller draft is in match/slices/s006ad5c0/s006ad5c0.cpp (left behind by the migration); start from it. Was noted as complete: LRU-cache flush: complete (bucket walk, tri-state ref filter, callback filter, per-entry release + RegTable::erase append, lock xadd count edits, OnRegister loop, AutoRefVec teardown); the original's local is a real eastl::vector whose EH frame replaces the /GS cookie cl emits for the raw local, so 
