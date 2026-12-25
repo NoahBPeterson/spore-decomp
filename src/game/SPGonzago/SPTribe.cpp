@@ -3455,10 +3455,12 @@ struct cCommunity_s00c0_11c0 : public cTribeModeObject7220, public cTribeHandler
 namespace SP { struct cGameBundleContainer_s00cee7a0 { cGameBundleContainer_s00cee7a0(); virtual ~cGameBundleContainer_s00cee7a0(); char mData[0x20]; }; }   // 0x00cee630, 0x00cee7a0
 struct cColorSet { cColorSet(); virtual ~cColorSet(); char mData[0x2c]; };   // 0x00b6f280, 0x00b6edf0
 extern "C" cReserveParams gReserveParams;                 // 0x01581208
-namespace SP { class cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+namespace SP {
+class cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
 public:
     cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* direction) const;   // 0x00b815a0
-}; }
+};
+}
 struct cPlanetModel_s00c9_7220 { cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction); };   // 0x00b815a0
 struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
                            public SpatialObjS_s00b308f0,              // +0x120 (cSpatialObject)
