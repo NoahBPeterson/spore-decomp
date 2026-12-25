@@ -712,3 +712,5 @@ namespace port_00b196a0 { extern const float gfZero = 0.0f; }  // 0x01485378
 extern const float kTwo = 2.0f;  // 0x01470f1c
 extern const float kSPSmallFloat = 1.5258789e-05f;  // 0x014749ac
 extern const float kDirectionEpsilon = 1.52587890625e-05f;  // 0x014851ec
+extern const signed char gDirX[4] = { -1, 0, 1, 0 };  // 0x01465420 grid neighbour x steps
+extern const signed char gDirY[4] = { 0, -1, 0, 1 };  // 0x01465424 grid neighbour y steps
