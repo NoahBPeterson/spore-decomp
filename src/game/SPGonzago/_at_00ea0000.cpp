@@ -33,9 +33,19 @@ struct cSPTransform_s00b43d50 {  // defined in SPBake/SPEditorManipulationUtilit
     void TransformVector(Vector3_s00b43d50*);  // 0x0049d640
 };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
-    void DtorBody();  // 0x00b184c0
+// Defined in SPGonzago/SPGameData.cpp; here only its two vtable pointers and its size.
+struct cGameDataPrimary_s00b1_81d0 { virtual void GameDataSlot0(); };
+struct cGameDataSecondary_s00b1_81d0 { virtual void SecondarySlot0(); };
+struct cGameData_s00b1_81d0 : cGameDataPrimary_s00b1_81d0, cGameDataSecondary_s00b1_81d0 {
+    cGameData_s00b1_81d0();             // 0x00b18660
+    void DtorBody();                    // 0x00b184c0
+    uint8_t mPad08[0x2c];               // +0x008
 }; }
+struct SpatialObjS_s00b308f0 {          // defined in SPGonzago/SPSpatialObject.cpp; only its vtable pointer and size
+    SpatialObjS_s00b308f0();            // 0x00c89630
+    virtual void SpatialSlot0();
+    uint8_t mPad04[0xd0];               // +0x004
+};
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
@@ -130,7 +140,7 @@ extern const float kGonzagoOne = 1e+06f;                        // 0x013ef548
 }
 namespace SP {
 namespace Audio {
-extern const float kGonzagoZero = 0.0f;                       // 0x014882b8
+float kGonzagoZero = 0.0f;                       // 0x014882b8  (not const: cl would load a const one from the shared 0.0f literal instead)
 }
 }
 namespace SP {
@@ -583,16 +593,10 @@ struct CityMusicVoice {
 // First in the file on purpose: a function above it that uses 0.0f or 1.0f changes the order of its constant loads.
 namespace Simulator {
 
-struct Vector3_s00ea_bba0 {
-    float x, y, z;
-    Vector3_s00ea_bba0() {}
-    Vector3_s00ea_bba0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00ea_bba0(const Vector3_s00ea_bba0& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s00ea_bba0& operator=(const Vector3_s00ea_bba0& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s00ea_bba0 operator*(float f) const { return Vector3_s00ea_bba0(x * f, y * f, z * f); }
-};
-extern Vector3_s00ea_bba0 gVectorA_16c71ac;   // 0x016c71ac
-extern Vector3_s00ea_bba0 gVectorB_16c71dc;   // 0x016c71dc
+static __forceinline cSPVector3 Scale(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline void Copy(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+extern cSPVector3 gVectorA_16c71ac;   // 0x016c71ac
+extern cSPVector3 gVectorB_16c71dc;   // 0x016c71dc
 
 // begin/end/capacity of an empty vector
 struct PointerVector_s00ea_bba0 {
@@ -602,21 +606,8 @@ struct PointerVector_s00ea_bba0 {
     PointerVector_s00ea_bba0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 
-// The two bases, cut down to what the constructor needs: their vtable pointers and sizes.
-struct cGameDataPrimary_s00ea_bba0 { virtual void GameDataSlot0(); };
-struct cGameDataSecondary_s00ea_bba0 { virtual void SecondarySlot0(); };
-struct cGameData_s00ea_bba0 : cGameDataPrimary_s00ea_bba0, cGameDataSecondary_s00ea_bba0 {
-    cGameData_s00ea_bba0();
-    uint8_t mPad08[0x2c];               // +0x008
-};
-struct cSpatialObject_s00ea_bba0 {
-    cSpatialObject_s00ea_bba0();
-    virtual void SpatialSlot0();
-    uint8_t mPad04[0xd0];               // +0x004  (outer +0x038)
-};
-
 // The same object as XObjD above, written as the real class so that its constructor sets the vtables.
-class cPlaceableSound : public cGameData_s00ea_bba0, public cSpatialObject_s00ea_bba0 {
+class cPlaceableSound : public SP::cGameData_s00b1_81d0, public SpatialObjS_s00b308f0 {
  public:
     cPlaceableSound();
     virtual void GameDataSlot0();
@@ -629,8 +620,8 @@ class cPlaceableSound : public cGameData_s00ea_bba0, public cSpatialObject_s00ea
     float m144, m148, m14c, m150, m154;
     uint8_t mPad158[0x0c];              // +0x158
     float m164, m168, m16c, m170, m174, m178, m17c, m180, m184, m188;
-    Vector3_s00ea_bba0 m18c;            // +0x18c
-    Vector3_s00ea_bba0 m198;            // +0x198
+    cSPVector3 m18c;            // +0x18c
+    cSPVector3 m198;            // +0x198
     void* m1a4;                         // +0x1a4
     void* m1a8;                         // +0x1a8
 };
@@ -644,8 +635,8 @@ cPlaceableSound::cPlaceableSound()
       m164(1.0f), m168(0.0f), m16c(2.0f), m170(1.0f), m174(1.0f), m178(0.0f),
       m17c(5.0f), m180(0.0f), m184(5.0f), m188(1.0f)
 {
-    m18c = gVectorB_16c71dc * 7.0f;
-    m198 = gVectorA_16c71ac;
+    Copy(m18c, Scale(gVectorB_16c71dc, 7.0f));
+    Copy(m198, gVectorA_16c71ac);
     m1a4 = 0;
     m1a8 = 0;
 }
@@ -1016,7 +1007,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         range = m114 - m110;
     else
         range = m120 - m11c;
-    if (range == 0.0f)
+    if (range == SP::Audio::kGonzagoZero)
         return;
 
     // the vector this voice samples its position into (reused by both halves)

@@ -44,6 +44,7 @@ struct CoreBlock_s0092_6410;
 class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410 *, unsigned int); };
 } }
 extern "C" void* g_particleFreeList;                           // 0x016c9478
+extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
 extern "C" float g_1488874;                                    // 0x01488874  0.1f
 void operator delete[](void*);
 extern "C" char vtbl_cEditorResource[];
@@ -546,24 +547,10 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
 // ---------------------------------------------------------------------------------------------
 namespace s00f51150 {
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct Quaternion {
-    float x, y, z, w;
-    Quaternion() {}
-    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
-};
-struct Matrix33 {
-    float m[9];
-    Matrix33(const Matrix33& o);                // 0x0041cb40
-};
-extern Vector3 gZeroVector_16c9058;             // 0x016c9058
-extern Matrix33 gIdentity_16c9174;              // 0x016c9174
-extern Vector3 gInitialDirection_15b0aac;       // 0x015b0aac
-extern Quaternion gInitialOrientation_15b0ab8;  // 0x015b0ab8
+extern cSPVector3 gZeroVector_16c9058;          // 0x016c9058
+extern rw::math::fpu::Matrix33Template<float, 0> gIdentity_16c9174;   // 0x016c9174
+extern cSPVector3 gInitialDirection_15b0aac;    // 0x015b0aac
+extern cVec4 gInitialOrientation_15b0ab8;       // 0x015b0ab8
 
 // The same class as s00f502b0::cGameCameraController_s00f502b0 (its Update), here with the members its constructor sets.
 template <class T> struct cInterpolationData {
@@ -574,7 +561,7 @@ template <class T> struct cInterpolationData {
     T start, current, end, target;
     T velocity;
     T targetVelocity;
-    void Reset(T value);                        // Vector3: 0x00f4f5a0, Quaternion: 0x00f4fe50
+    void Reset(T value);                        // cSPVector3: 0x00f4f5a0
 };
 template <> inline void cInterpolationData<float>::Reset(float value)
 {
@@ -597,18 +584,14 @@ struct cSpline {
     PointerVector mTimes, mPoints, mSlopes;
 };
 
-struct cTransform {
-    uint16_t mFlags;
-    uint16_t mVersion;
-    Vector3 mPosition;
-    float mScale;
-    Matrix33 mRotation;
-    cTransform() : mFlags(0), mVersion(0), mPosition(gZeroVector_16c9058), mScale(1.0f), mRotation(gIdentity_16c9174) {}
+struct cIdentityRotation : public rw::math::fpu::Matrix33Template<float, 0> {
+    cIdentityRotation() { Assign(gIdentity_16c9174); }
 };
 
-struct cLocalInputState {
+// The storage of an SP::cLocalInputState, whose constructor is defined as ZeroLocalInputState.
+struct cInputStateStorage {
     uint32_t mData[18];
-    cLocalInputState();                         // 0x00697960
+    cInputStateStorage() { ZeroLocalInputState(this); }
 };
 
 struct IRefCounted {
@@ -637,8 +620,8 @@ class cGameCameraController : public ICameraController, public IInputListener, p
 
     bool mDoEdgeScroll, mMouseScrollIsActive, mCivScroll, mStopCameraTarget, mUIZoomIn, mUIZoomOut, mUIRotateR;   // +0x10
     cInterpolationData<float> mCameraAnchorRadius;              // +0x18
-    cInterpolationData<Vector3> mCameraAnchorDirection;         // +0x3c
-    cInterpolationData<Quaternion> mCameraAnchorOrientation;    // +0x90
+    cInterpolationData<cSPVector3> mCameraAnchorDirection;      // +0x3c
+    cInterpolationData<cVec4> mCameraAnchorOrientation;         // +0x90
     cInterpolationData<float> mCameraDistance;                  // +0xfc
     cInterpolationData<float> mCameraPitch;                     // +0x120
     cInterpolationData<float> mCameraYaw;                       // +0x144
@@ -662,13 +645,18 @@ class cGameCameraController : public ICameraController, public IInputListener, p
     float mDistanceInterpolationTime;                           // +0x288
     float m28c, m290, m294, m298, m29c, m2a0, m2a4, m2a8, m2ac, m2b0, m2b4;
     uint32_t m2b8[5];                                           // +0x2b8, not set here
-    cTransform m2cc;                                            // +0x2cc
+    // An EA::Swarm::cTransform, member by member: its header has no inline constructor, and retail inlines it here.
+    uint16_t mTransformFlags;                                   // +0x2cc
+    uint16_t mTransformModificationCount;                       // +0x2ce
+    cSPVector3 mTranslation;                                    // +0x2d0
+    float mScale;                                               // +0x2dc
+    cIdentityRotation mRotation;                                // +0x2e0
     bool m304;
     int m308;
     RefPtr m30c;
     float m310, m314;
     bool m318, m319, m31a;
-    cLocalInputState mInputState;                               // +0x31c
+    cInputStateStorage mInputState;                             // +0x31c
     bool m364, m365;
     float m368, m36c, m370, m374, m378, m37c;
     int m380;
@@ -692,12 +680,13 @@ cGameCameraController::cGameCameraController(IRefCounted* owner)
       m2a0(0.0083f), m2a4(100.0f), m2a8(100.0f), m2ac(0.0f),
       m2b0(1.5707964f),         // 90 degrees
       m2b4(5.0f),
+      mTransformFlags(0), mTransformModificationCount(0), mTranslation(gZeroVector_16c9058), mScale(1.0f),
       m304(true), m308(0), m30c(owner), m310(1.0f), m314(10000.0f), m318(false), m319(false), m31a(false),
       m364(true), m365(true), m368(0.7f), m36c(10.0f), m370(1.0f), m374(0.7f), m378(6.0f), m37c(700.0f), m380(0x3e9)
 {
     mCameraAnchorRadius.Reset(0.0f);
     mCameraAnchorDirection.Reset(gInitialDirection_15b0aac);
-    mCameraAnchorOrientation.Reset(gInitialOrientation_15b0ab8);
+    ((cMat4*)&mCameraAnchorOrientation)->SetColumns(gInitialOrientation_15b0ab8);   // the Reset of this instance
     mCameraDistance.Reset(1.0f);
     mCameraPitch.Reset(0.26179939f);   // 15 degrees
     mCameraYaw.Reset(0.0f);
