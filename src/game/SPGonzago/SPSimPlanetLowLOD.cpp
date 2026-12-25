@@ -278,7 +278,7 @@ extern volatile uint32_t gStubSink;                      // keeps stub calls ali
 namespace SP {
 class cSimPlanetLowLOD_s00c8_29e0 {
 public:
-    void FUN_00c829e0();  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
+    __declspec(noinline) void FUN_00c829e0(void* record);  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
     __declspec(noinline) void FUN_00c82d50(cPlanet_s00c8_29e0* pPlanet, bool bValue);
     void FUN_00c82ea0();  // 0x00c82ea0 (SP::cSimPlanetLowLOD::FUN_00c82ea0)
     void FUN_00c82f00();
@@ -2789,20 +2789,18 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
 }
 
 // @ 0x00c829e0
-void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0()
+void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
 {
+    (void)record;
+    SP::gStubSink = pad000[0];                               // side effect keeps the call
 }
 
 struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
 struct cPlanetModelOwner_s00c82d50 { uint32_t pad00[9]; cPlanetModelView_s00c82d50* mpView; int Refresh() { return mpView->v10(); } };   // +0x24
-struct cTerraformingManager_s00c82d50 { bool FUN_00bbe5c0(void* record); };   // 0x00bbe5c0
+class TerraformingManager { public: bool has_unlocks(int record); };          // 0x00bbe5c0
 struct cTribeRelationshipManager_s00c82d50 { uint32_t pad00[11]; int mState; };       // +0x2c
 namespace SP { void* TribeRelationshipManager(); }                           // 0x00b3d4d0
-struct cSimPlanetLowLOD_s00c82d50 {
-    uint8_t      pad0000[0x2010];
-    SP::cSPTimer mEffectTimer;                                                // +0x2010
-    void FUN_00c829e0(void* record);                                          // 0x00c829e0
-};
+struct PlanetEffects_s00c82d50 { uint8_t pad0000[0x2010]; SP::cSPTimer mTimer; };  // the planet's effect timer, +0x2010
 // @ 0x00c82d50
 __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d50(SP::cPlanet_s00c8_29e0* pPlanet, bool bValue)
 {
@@ -2816,11 +2814,11 @@ __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d
         int state = ((cTribeRelationshipManager_s00c82d50*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             void* record = ((cPlanet_s00c8_30f0*)pPlanet)->mpPlanetRecord;
-            if (((cTerraformingManager_s00c82d50*)TerraformingManager())->FUN_00bbe5c0(record)) {
-                SP::cSPTimer& timer = ((cSimPlanetLowLOD_s00c82d50*)this)->mEffectTimer;
+            if (((class TerraformingManager*)::TerraformingManager())->has_unlocks((int)record)) {
+                SP::cSPTimer& timer = ((PlanetEffects_s00c82d50*)this)->mTimer;
                 if ((float)timer.GetElapsedTime() * 0.001f > 6.0f) {
                     timer.Restart();
-                    ((cSimPlanetLowLOD_s00c82d50*)this)->FUN_00c829e0(record);
+                    FUN_00c829e0(record);
                 }
             }
         }
