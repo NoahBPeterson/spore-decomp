@@ -3469,3 +3469,6 @@ bool InputGroupAdder::AddEntry(InputObject* input)
 
 // Globals this file owns
 extern "C" EditorHashTable gEditorHashtable = { 0 };   // 0x0152b5f8
+
+// @ 0x0121a390 __unwindfunclet$??1InstanceParts@Eapd@Audio@EA@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a65230)

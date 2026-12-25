@@ -5755,7 +5755,7 @@ void FUN_0120d620(Frame fp)
     Clean<Rec18Dtor_s0074_55d0>(fp, -0x6c);
 }
 
-// @ 0x0120d750  (FuncInfo 0x014fb074)
+// @ 0x0120d750 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d750(Frame fp)
 {
     Clean<T_530670>(fp, -0x1bc);
@@ -5785,7 +5785,7 @@ void FUN_0120d840(Frame fp)
     Clean<T_530670>(fp, -0x1c);
 }
 
-// @ 0x0120d860  (FuncInfo 0x014fb188)
+// @ 0x0120d860 (source in src/game/SPEngine/SPPropertyManager.cpp)
 void FUN_0120d860(Frame fp)
 {
     Clean<T_530670>(fp, -0x380);

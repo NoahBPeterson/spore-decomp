@@ -1063,13 +1063,13 @@ void Unwind_01216c00_handler()
     Handler_FuncInfo(0x01504a30);
 }
 
-// @ 0x01216c30  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30_handler()
 {
     Handler_FuncInfo(0x01504a54);
 }
 
-// @ 0x01216c30  (eleven destructor thunks, FuncInfo 0x01504a54)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30(Frame fp)
 {
     Clean<T_933960>(fp, -0x1454);
@@ -1284,7 +1284,7 @@ void __cdecl FUN_0121a2d0() {}
 // @ 0x0121a310 (source in src/game/SPAudio/eapdinstance.cpp)
 // @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
-// @ 0x0121a390
+// @ 0x0121a390 (source in src/game/SPAudio/eapdinstance.cpp)
 void __cdecl FUN_0121a390() {}
 // @ 0x0121a3d0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0121a3d0() {}

@@ -219,71 +219,100 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
 }
 
 
-// @ 0x01064760
-void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
+#include "EA/AutoRefCount.h"
+struct RaresRect { float x, y, z, w; };
+struct RaresKey { int instance, type, group; };
+class RaresScrollFrame : public RefObj
 {
-  char* p = (char*)self;
-  ((SP::cUIMissionCardPanel*)p)->OnNotify((unsigned int)a2, (unsigned int)a3, (unsigned int)a4, (unsigned int)a5);
-  *(u8*)(p + 0x40) = 0;
-  *(u32*)(p + 0x44) = 0;
+public:
+    char mPad04[0x10 - 4];
+    class RaresWindow* mpFrame;                             // +0x10
+    void* mpPad14;
+    class RaresWindow* mpContent;                           // +0x18
+};
+class RaresWindow
+{
+public:
+    virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c();
+    virtual RaresWindow* GetParent();                       // +0x10
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const RaresRect* GetArea();                     // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68();
+    virtual void SetArea(const RaresRect& area);            // +0x6c
+    virtual void SetLocation(float x, float y);             // +0x70
+    virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84();
+    virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0();
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
+    virtual void AddWindow(RaresWindow* child);             // +0xd8
+    virtual void RemoveWindow(RaresWindow* child);          // +0xdc
+};
+class RaresFeedList : public RefObj {};
+struct RaresPanel
+{
+    void OnCreate(int a, int b, int c, int d);
+    char mPad00[0x18];
+    cSPUILayout* mpLayout;                                  // +0x18
+    char mPad1c[0x40 - 0x1c];
+    bool mbActive;                                          // +0x40
+    int mCount;                                             // +0x44
+    char mPalette[0xb8 - 0x48];                             // +0x48: a cPaletteGrid
+    EA::AutoRefCount<RaresScrollFrame> mpScrollFrame;                        // +0xb8
+    char mPadbc[0xd0 - 0xbc];
+    EA::AutoRefCount<RaresFeedList> mpFeedList;                              // +0xd0
+};
 
-  u32 local_10 = 0;
-  float local_c = 0.0f;
-  u32 local_8 = 0;
-  (void)local_c; (void)local_8;
+// @ 0x01064760
+void RaresPanel::OnCreate(int a, int b, int c, int d)
+{
+    ((SP::cUIMissionCardPanel*)this)->OnNotify(a, b, c, d);
+    mbActive = false;
+    mCount = 0;
 
-  void* w = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00928, true);
-  ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)((cPaletteGrid*)(p + 0x48), w);
+    {
+        RaresKey key = { 0, 0, 0 };
+        cSPUILayout* layout = mpLayout;
+        ((bool(__thiscall*)(cPaletteGrid*, void*, const RaresKey*))FUN_00e0a4c0)((cPaletteGrid*)mPalette, layout->FindWindowByID(0x5f00928, true), &key);
+    }
 
-  char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
-  sfv = sfv ? (char*)((CSfv*)sfv)->Construct() : 0;
-  char* oldS = *(char**)(p + 0xb8);
-  if (sfv != oldS) {
-    if (sfv != 0) (*(void(__thiscall**)(char*))(*(void***)sfv + 0))(sfv);
-    *(char**)(p + 0xb8) = sfv;
-    if (oldS != 0) (*(void(__thiscall**)(char*))(*(void***)oldS + 1))(oldS);
-  }
+    RaresScrollFrame* frame = (RaresScrollFrame*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
+    frame = frame ? (RaresScrollFrame*)((CSfv*)frame)->Construct() : 0;
+    mpScrollFrame = frame;
+    ((SFV*)mpScrollFrame.mpObject)->Create(0xaef7d6ba, true, 0);
 
-  ((SFV*)*(void**)(p + 0xb8))->Create(0xaef7d6ba, true, 0);
-  void* win = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
-  char* wc = (char*)win;
-  if (wc != 0) {
-    (*(void(__thiscall**)(char*))(*(void***)wc + 0))(wc);
-    char* sfv2 = *(char**)(p + 0xb8);
-    char* own = *(char**)(sfv2 + 0x10);
-    char* other = *(char**)(sfv2 + 0x18);
-    char* sub = (char*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x10 / 4))(wc);
-    (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xd8 / 4))(sub, own);
-    float* r = (float*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x38 / 4))(wc);
-    local_10 = *(u32*)&r[0];
-    local_c = r[2];
-    local_8 = *(u32*)&r[3];
-    float off = ((SFV*)*(void**)(p + 0xb8))->GetScrollOffset();
-    local_c += off;
-    (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, &local_10);
-    (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xdc / 4))(sub, wc);
-    (*(void(__thiscall**)(char*, char*))(*(void***)(char*)a2 + 0xd8 / 4))((char*)a2, wc);
-    (*(void(__thiscall**)(char*, int, int))(*(void***)wc + 0x70 / 4))(wc, 0, 0);
-    (void)other;
-  }
+    RaresWindow* window = (RaresWindow*)mpLayout->FindWindowByID(0x51a37b9, true);
+    if (window) {
+        window->AddRef();
+        RaresWindow* inner = mpScrollFrame->mpFrame;
+        RaresWindow* content = mpScrollFrame->mpContent;
+        RaresWindow* parent = window->GetParent();
+        parent->AddWindow(inner);
+        const RaresRect* area = window->GetArea();
+        RaresRect rect;
+        rect.x = area->x;
+        rect.y = area->y;
+        rect.z = area->z;
+        rect.w = area->w;
+        rect.z += ((SFV*)mpScrollFrame.operator->())->GetScrollOffset();
+        inner->SetArea(rect);
+        parent->RemoveWindow(window);
+        content->AddWindow(window);
+        window->SetLocation(0.0f, 0.0f);
+    }
 
-  char* fl = (char*)operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
-  fl = fl ? (char*)((cSPUIFeedList*)fl)->Ctor() : 0;
-  char* oldF = *(char**)(p + 0xd0);
-  if (fl != oldF) {
-    if (fl != 0) (*(void(__thiscall**)(char*))(*(void***)fl + 0))(fl);
-    *(char**)(p + 0xd0) = fl;
-    if (oldF != 0) (*(void(__thiscall**)(char*))(*(void***)oldF + 1))(oldF);
-  }
-
-  char* fl2 = *(char**)(p + 0xd0);
-  void* ww = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00660, true);
-  ((cSPUIFeedList*)fl2)->ReloadCallback(ww, 0xee896903, 1, 0);
-  ((cSPUIFeedList*)fl2)->FUN_00663350(0);
-  ((FeedList*)fl2)->FUN_00662920(0);
-  if (wc != 0) {
-    (*(void(__thiscall**)(char*))(*(void***)wc + 1))(wc);
-  }
+    RaresFeedList* list = (RaresFeedList*)operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
+    list = list ? (RaresFeedList*)((cSPUIFeedList*)list)->Ctor() : 0;
+    mpFeedList = list;
+    cSPUIFeedList* feed = (cSPUIFeedList*)mpFeedList.mpObject;
+    feed->ReloadCallback(mpLayout->FindWindowByID(0x5f00660, true), 0xee896903, 0, 0);
+    ((cSPUIFeedList*)mpFeedList.mpObject)->FUN_00663350(0);
+    ((FeedList*)mpFeedList.mpObject)->FUN_00662920(false);
+    if (window)
+        window->Release();
 }
 
 // @ 0x01064990

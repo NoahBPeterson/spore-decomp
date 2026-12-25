@@ -589,11 +589,6 @@ static const hkVector4_s0110_8460 g_axisMask[8] = {
     { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f },
 };
-static void hkSetBitIfClear(unsigned int* bits, unsigned int bit)
-{
-    if ((*bits & (bit << 1)) == 0)
-        *bits |= bit;
-}
 struct hkSignBytes {
     uint8_t m_lo;
     uint8_t m_hi;
@@ -3010,21 +3005,19 @@ void buildSectionBits(int value, unsigned int* bits, int n)
 }
 
 // @ 0x011084f0
-void buildSelectedBit(unsigned int value, unsigned int* bits)
+void buildSelectedBit(int value, unsigned int* bits)
 {
     const unsigned int t = value >> 4;
-    const unsigned int b1 = (~(t >> 1)) & 1u;
-    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int b3 = (~(t >> 3)) & 1u;
+    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int sel = value & 0xf;
-    unsigned int k;
+    const unsigned int b1 = (~(t >> 1)) & 1u;
     if (sel == 0)
-        k = 2 * b2 + 4 * b1;
+        hkAddBitIfClear(bits, b2 + 2 * b1);
     else if (sel == 1)
-        k = 2 * b3 + 4 * b1 + 8;
+        hkAddBitIfClear(bits, b3 + 2 * b1 + 4);
     else
-        k = 2 * b3 + 4 * b2 + 16;
-    hkSetBitIfClear(bits, 1u << k);
+        hkAddBitIfClear(bits, b3 + 2 * b2 + 8);
 }
 
 // @ 0x01108550

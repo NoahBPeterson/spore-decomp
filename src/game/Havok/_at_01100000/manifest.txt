@@ -28,3 +28,4 @@
 ../src/game/Havok/_at_01100000.cpp  ?faceAVertexBContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108a10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?faceBVertexAContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108b80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?hkGskManifold_removeUnusedVertices@@YIXPAUhkGskManifold@@@Z  0110fc50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?buildSelectedBit@@YAXHPAI@Z  011084f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

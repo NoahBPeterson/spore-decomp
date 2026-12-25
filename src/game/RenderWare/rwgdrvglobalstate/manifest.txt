@@ -10,3 +10,5 @@
 ../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9Start@@YAHXZ  011f2bb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9SetActiveVertexDescriptor@@YIXPAUVertexDescriptor_s011f2bc0@@@Z  011f2bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9ClearActiveVertexDescriptor@@YAXXZ  011f2bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9TextureStageStateDispatch@GlobalState@graphics@rw@@SAXXZ  011f1950  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9RenderStateDispatch@GlobalState@graphics@rw@@SAXXZ  011f1810  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

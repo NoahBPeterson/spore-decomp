@@ -479,12 +479,14 @@ inline void CopyXformHead(cSwarmTransform& d, const cSwarmTransform& s) {
 __forceinline void CopyXformInlineR(cSwarmTransform& d, const cSwarmTransform& s, const Matrix33* sm) {
     CopyXformHead(d, s);
     struct Row { float x, y, z; };
-    Row r0, r1, r2;
+    Row r0;
     r0.x = sm->m[0]; r0.y = sm->m[1]; r0.z = sm->m[2];
-    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
-    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
     ((Row*)d.mRotation.m)[0] = r0;
+    Row r1;
+    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
     ((Row*)d.mRotation.m)[1] = r1;
+    Row r2;
+    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
     ((Row*)d.mRotation.m)[2] = r2;
 }
 __forceinline void CopyXformInline(cSwarmTransform& d, const cSwarmTransform& s) {
@@ -1071,16 +1073,15 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
 {
     cSwarmTransform xf;
     if (mSplitManager.mpObject) {
-        const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(srot);
+        xf.mRotation.Assign(&source.mRotation);
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
         mSplitManager.mpObject->SetComponentTransform(xf);
         unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
         for (unsigned i = 0; i < n; ++i) {
-            CopyXformInlineR(xf, source, srot);
+            CopyXformInlineR(xf, source, &source.mRotation);
             xf.Concat(mSplitControllers.mpBegin[i].mLocalXform);
             xf.mScale = mGameModelScale * xf.mScale;
             xf.mFlags |= 1;

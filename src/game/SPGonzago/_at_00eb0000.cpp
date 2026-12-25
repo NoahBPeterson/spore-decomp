@@ -2859,27 +2859,46 @@ bool __cdecl ray_sphere(const Vec3_s00b82470* a, const Vec3_s00b82470* b, const 
     return true;
 }
 
+typedef Vec3_s00b82470 Vector_00ebab30;
+struct Plane_00ebab30 {
+    float x, y, z, d;
+    Plane_00ebab30(const Vector_00ebab30& n, float px, float py, float pz)
+        : x(n.x), y(n.y), z(n.z) {
+        float distance = pz * n.z;
+        distance += px * n.x;
+        distance += py * n.y;
+        d = -distance;
+    }
+};
+static inline bool IntersectPlane_00ebab30(const Vector_00ebab30& origin, const Vector_00ebab30& dir, const Plane_00ebab30& plane, float& t)
+{
+    const float denom = dir.x * plane.x + dir.y * plane.y + dir.z * plane.z;
+    if (denom == 0.0f)
+        return false;
+    t = -((origin.x * plane.x + origin.y * plane.y + origin.z * plane.z + plane.d) / denom);
+    return t >= 0.0f;
+}
+static inline float Scale_00ebab30(float value, float factor) { value *= factor; return value; }
+
 // @ 0x00ebab30
 Vec3_s00b82470* __cdecl camera_project(Vec3_s00b82470* out, const Vec3_s00b82470* ray)
 {
-    Vec3_s00b82470 A, B, cam;
-    get_viewer((AppObj*)SP_App())->setup(&A, &B);
+    Vec3_s00b82470 dir, origin, cam;
+    get_viewer((AppObj*)SP_App())->setup(&origin, &dir);
     get_viewer((AppObj*)SP_App())->camera_location_info(0, &cam, 0, 0);
-
-    float nx = -cam.x;
-    float ny = -cam.y;
-    float nz = -cam.z;
-
-    float num = ray->z * nz + ray->x * nx + ray->y * ny;
-    float den = B.z * nz + B.y * ny + B.x * nx;
-
-    float t = ray->x;
-    if (den != 0.0f)
-        t = -((A.z * nz + A.y * ny) + A.x * nx - num) / den;
-
-    out->x = (A.x + B.x * t) - ray->x;
-    out->y = (A.y + B.y * t) - ray->y;
-    out->z = (A.z + B.z * t) - ray->z;
+    Vec3_s00b82470 normal;
+    normal.x = -cam.x; normal.y = -cam.y; normal.z = -cam.z;
+    const float pz = ray->z, py = ray->y, px = ray->x;
+    const Plane_00ebab30 facing(normal, px, py, pz);
+    float t;
+    IntersectPlane_00ebab30(origin, dir, facing, t);
+    Vec3_s00b82470 step;
+    step.x = Scale_00ebab30(dir.x, t);
+    step.y = Scale_00ebab30(dir.y, t);
+    step.z = Scale_00ebab30(dir.z, t);
+    origin.x += step.x; origin.y += step.y; origin.z += step.z;
+    const float x = origin.x - px, y = origin.y - py, z = origin.z - pz;
+    out->x = x; out->y = y; out->z = z;
     return out;
 }
 

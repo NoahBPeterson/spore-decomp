@@ -104,3 +104,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?WriteMap@EntryWriter@GroupEntryMap@@QAEXABUEntryMap@2@PAUIWrt@@@Z  006841a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680270@@YAPAURec48@@PAU1@00@Z  00680270  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?EncodeBit@Coder@@QAE_NE@Z  0068de20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?InitBitmap@Coder_s0068_e670@@QAEHHHHE@Z  0068e8f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

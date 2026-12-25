@@ -18,3 +18,4 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?ReadStarRecordDeque@@YAXPAUSaveReaderView_s00bd16d0@@AAUStarDeque@@@Z  00bd16d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTextCultureTargetInfo_s00bda590@@YA_NPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc6f0@@YA_NPAXPAURange6f0@@@Z  00bdc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc4a0@SelfB_s00bdc350@@QAE_ND@Z  00bdc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -8,3 +8,4 @@
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?DeletingDtor@State@@QAEPAXE@Z  007fe390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetAllocatorObj@State@@QAEXXZ  007fdfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?HandleMessage@Interp@@QAE_NHPAX@Z  007fdbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehaviorWinAction.cpp  ?Activate@State@@QAE_NH@Z  007fe3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

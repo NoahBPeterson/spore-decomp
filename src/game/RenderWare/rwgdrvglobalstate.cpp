@@ -352,15 +352,15 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
 // @ 0x011f1810
 void GlobalState::D3D9RenderStateDispatch(void)
 {
-  u32 wordOff = 0;
-  int state = 7;
-  do {
-    int idx = state;
-    for (u32 bits = g_16f9634[wordOff / 4]; bits != 0; bits >>= 1) {
-      for (; (bits & 1u) == 0;
-           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
-        idx += (u8)rwgD3D9BitShiftTable[bits & 0xff];
-
+  for (u32 word = 0; word < 7; ++word) {
+    u32 bits = g_16f9634[word];
+    int idx = word * 32 + 7;
+    while (bits != 0) {
+      while (0 == (bits & 1)) {
+        u32 shift = rwgD3D9BitShiftTable[bits & 0xff];
+        bits >>= shift;
+        idx += shift;
+      }
       u32 value = g_16f91e0[idx];
       if (value != g_renderStateShadow[idx]) {
         typedef void (__stdcall *Fn)(void*, u32, u32);
@@ -368,11 +368,10 @@ void GlobalState::D3D9RenderStateDispatch(void)
         fn((*(void**)&g_d3dDevice), (u32)idx, value);
         g_renderStateShadow[idx] = value;
       }
+      bits >>= 1;
       ++idx;
     }
-    wordOff += 4;
-    state += 0x20;
-  } while (wordOff < 0x1c);
+  }
 }
 
 // @ 0x011f18b0
@@ -487,31 +486,28 @@ void GlobalState::D3D9PaletteDispatch(void)
 // @ 0x011f1950
 void GlobalState::D3D9TextureStageStateDispatch(void)
 {
-  u32 stage = 0;
-  int flat = 0;
-  do {
-    u32 maxStage = FUN_011f8400(0xffff0000u);
-    if (maxStage <= stage)
+  for (u32 stage = 0; stage < 0x11u; ++stage) {
+    if (stage >= FUN_011f8400(0xffff0000u))
       return;
+    u32 bits = g_16f95a8[stage];
     int type = 1;
-    for (u32 bits = g_16f95a8[stage]; bits != 0; bits >>= 1) {
-      for (; (bits & 1u) == 0;
-           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
-        type += (u8)rwgD3D9BitShiftTable[bits & 0xff];
-
-      int fi = flat + type;
-      u32 value = *(u32*)(&g_16f96b8[0][0] + fi);
-      if (value != (&g_textureStageStateShadow[0][0])[fi]) {
+    while (bits != 0) {
+      while (0 == (bits & 1)) {
+        u32 shift = rwgD3D9BitShiftTable[bits & 0xff];
+        bits >>= shift;
+        type += shift;
+      }
+      u32 value = g_16f96b8[stage][type];
+      if (value != g_textureStageStateShadow[stage][type]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x10c);
         fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
-        (&g_textureStageStateShadow[0][0])[fi] = value;
+        g_textureStageStateShadow[stage][type] = value;
       }
+      bits >>= 1;
       ++type;
     }
-    ++stage;
-    flat += 0x21;
-  } while (stage < 0x11u);
+  }
 }
 
 // @ 0x011f1a10

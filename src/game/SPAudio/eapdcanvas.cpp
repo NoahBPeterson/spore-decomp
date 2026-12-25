@@ -1204,13 +1204,14 @@ bool g_canvas_setup()
     t_symbol tmp;
     gDefaultCanvasName.mHash = gEmptySymbol.mHash;
     gDefaultCanvasName.mpName = gEmptySymbol.mpName;
-    t_symbol* p = gensym(&tmp, "loadbang");
+    t_symbol* __restrict p = gensym(&tmp, "loadbang");
     gLoadbangSym = *p;
     p = gensym(&tmp, "pause");
     gPauseSym = *p;
     p = gensym(&tmp, "canvas");
     gpCanvasClass = class_new(*p, 0, (void*)canvas_free, 0x84, 8, 0);
-    bool ok = gpCanvasClass != 0;
+    bool ok = true;
+    ok &= gpCanvasClass != 0;
     p = gensym(&tmp, "canvas");
     ok &= class_addmethod(gpMakerClass, (void*)canvas_new, *p, 9, 0);
     p = gensym(&tmp, "restore");
@@ -1239,7 +1240,7 @@ bool g_canvas_setup()
     ok &= class_addmethod(gpCanvasClass, (void*)canvas_map, *p, 1, 0);
     class_setdrawfunction(gpCanvasClass, (void*)canvas_properties);
     p = gensym(&tmp, "pause");
-    ok &= class_addmethod(gpCanvasClass, (void*)canvas_pause, *p, 1, 0);
+    class_addmethod(gpCanvasClass, (void*)canvas_pause, *p, 1, 0);
     p = gensym(&tmp, "clear");
     ok &= class_addmethod(gpCanvasClass, (void*)glist_clear, *p, 0);
     p = gensym(&tmp, "pd");

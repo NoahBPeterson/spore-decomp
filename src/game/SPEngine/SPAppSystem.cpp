@@ -4873,3 +4873,6 @@ uint32_t kDefaultEffectCollectionGroups[1];   // 0x0141391c
 uint32_t gAppPropertiesSlot;   // 0x01639470
 extern "C" unsigned char g_016393a0[4] = {0};   // 0x016393a0
 extern "C" char g_016f22dc[12] = {0};   // 0x016f22dc
+
+// @ 0x01216c30 __unwindfunclet$?SetupDirectories@cAppSystem@@QAEXPAVCommandLine@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e7d00)

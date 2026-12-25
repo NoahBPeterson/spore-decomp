@@ -4784,3 +4784,12 @@ void Builder::ConvertPartsToTwo3(PartLists* lists)
 
 // globals this file uses, with the values the game starts with
 unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544
+
+// @ 0x01213bb0 __unwindfunclet$?FUN_0079fd20@@YA?AUIndexedRefs@@ABUCountedRefs_0079fd20@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0079fd20)
+
+// @ 0x01213be0 __unwindfunclet$?push_back@SplitSectionVector@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x0079fe20)
+
+// @ 0x01213d10 __unwindfunclet$?ConvertPartsToTwo1@Builder@@QAEXPAUPartLists@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007a2d20)

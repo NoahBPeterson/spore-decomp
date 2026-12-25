@@ -165,8 +165,14 @@ struct V3C : V3 {                    // Vector3 with an out-of-line copy ctor
     V3C(const V3& v);                // @ 0x004098a0
 };
 V3 operator-(const V3& a, const V3& b);   // @ 0x0041db10
-struct M3 { float f[9]; };           // rw::math::fpu::Matrix33Template<float>: plain copy (rep movsd)
-M3 operator*(const M3& a, const M3& b);   // @ 0x0041de20
+struct M3Data { float f[9]; };
+struct M3Value : M3Data {};
+struct M3 : M3Data {
+    M3() {}
+    M3(const M3Value& v) : M3Data(v) {}
+};           // rw::math::fpu::Matrix33Template<float>: plain copy (rep movsd)
+void* __cdecl CopyRangeRet(void* dst, void* a, void* b);   // @ 0x0041de20 (SPBlobShadow.cpp): dst = a * b
+typedef M3Value (__cdecl* M3MultiplyFn)(const M3& a, const M3& b);   // the same call, with dst as the hidden result
 struct Xf {                          // cSPTransform
     uint16_t mFlags;
     uint16_t mModificationCount;
@@ -175,7 +181,7 @@ struct Xf {                          // cSPTransform
     M3 mRotation;
     Xf();                                                            // @ 0x00409930
     void SetTranslation(const V3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
-    void SetRotation(M3 m) { mRotation = m; mFlags |= 2; mModificationCount++; }
+    void SetRotation(const M3& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
 };
 struct Box3 {
@@ -1332,6 +1338,9 @@ struct cClassifierRegistry {
 };
 // ---- items of slice s0056d2b0 end
 
+// The size of a box. The name is inferred: retail inlines the call and keeps none.
+inline V3C GetBoxSize(const Box3& box) { return box.mx - box.mn; }
+
 // @ 0x0056a7b0
 bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv)
 {
@@ -1346,7 +1355,8 @@ bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVe
             GetSizer()->Vfn54(g->instance, g->group, g->data, g->count, &left.mn, &left.mx);
             Xf list;
             list.SetTranslation(g->pos);
-            list.SetRotation(g->rotB * g->rotA);
+            ScratchSlots<1>();
+            list.SetRotation(((M3MultiplyFn)CopyRangeRet)(g->rotB, g->rotA));
             list.SetScale(g->scale);
             left.Transform(list);
             offset.AddPoint(left.mn);
@@ -1354,7 +1364,7 @@ bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVe
             i = true;
         }
         ScratchSlots<36>();
-        V3C item = offset.mx - offset.mn;
+        V3C item = GetBoxSize(offset);
         float right = max_(item.x, 0.5f);
         float data = max_(item.y, 0.5f);
         float d = max_(item.z, 0.5f);

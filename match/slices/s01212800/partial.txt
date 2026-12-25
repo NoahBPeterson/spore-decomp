@@ -1,11 +1,8 @@
 # <va> <diff-bytes> <reason>
 01212800 76 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x15005ac); orphaned - enclosing fn EH prolog @0x7582b2; no standalone C++ source
-012129a0 43 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500750); orphaned - enclosing fn EH prolog @0x75b192; no standalone C++ source
 012129d0 50 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500784); orphaned - enclosing fn EH prolog @0x75d4b8; no standalone C++ source
 01212a70 132 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500898); orphaned - enclosing fn EH prolog @0x6eea12; no standalone C++ source
-01212d70 70 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c14); orphaned - enclosing fn EH prolog @0x764822; no standalone C++ source
 01212dc0 50 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c74); orphaned - enclosing fn EH prolog @0x764ce2; no standalone C++ source
-01212e30 44 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500ce4); orphaned - enclosing fn EH prolog @0x7654f2; no standalone C++ source
 01212f30 162 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500eb0); orphaned - enclosing fn EH prolog @0x766b38; no standalone C++ source
 01213000 52 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500f18); orphaned - enclosing fn EH prolog @0x767592; no standalone C++ source
 012130b0 152 compiler-generated EH cleanup funclet; enclosing source is outside the slice
@@ -13,7 +10,6 @@
 01213230 72 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213280 44 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213340 84 compiler-generated EH cleanup funclet; enclosing source is outside the slice
-012133a0 88 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213440 146 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 012134e0 154 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213630 52 compiler-generated EH cleanup funclet; enclosing source is outside the slice
@@ -21,7 +17,4 @@
 01213750 153 compiler-generated EH cleanup funclet (PDB names it cRuntimeModelBuilder::CreateModelMeshes, but this VA is the cleanup fragment); enclosing body outside the slice [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 012137f0 94 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 012138e0 68 compiler-generated EH cleanup funclet; enclosing source is outside the slice
-01213bb0 43 compiler-generated EH cleanup funclet; enclosing source is outside the slice
-01213be0 35 compiler-generated EH cleanup funclet; enclosing source is outside the slice
-01213d10 95 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213e30 982 compiler-generated EH cleanup funclet; enclosing source is outside the slice

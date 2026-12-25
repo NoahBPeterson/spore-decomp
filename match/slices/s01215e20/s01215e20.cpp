@@ -395,14 +395,14 @@ void Unwind_01216c00_handler()
     Handler_FuncInfo(0x01504a30);
 }
 
-// @ 0x01216c30  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block;
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)  (the record `mov eax,0x01504a54; jmp __CxxFrameHandler3` that ends the 0x01216c00..0x01216c30 block;
 // this slice records the block's first record with the cleanup at 0x01216c00)
 void Unwind_01216c30_handler()
 {
     Handler_FuncInfo(0x01504a54);
 }
 
-// @ 0x01216c30  (eleven destructor thunks, FuncInfo 0x01504a54)
+// @ 0x01216c30 (source in src/game/SPEngine/SPAppSystem.cpp)
 void Unwind_01216c30(Frame fp)
 {
     Clean<T_933960>(fp, -0x1454);

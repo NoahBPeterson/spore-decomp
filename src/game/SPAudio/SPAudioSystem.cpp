@@ -1392,12 +1392,7 @@ bool SP::Audio::cAudioSystem::UpdateAndTestRunTimePolyphonyForSound(void* pSound
             limit1 = (unsigned int)mSystem.mnMaxMP3;
             p1 = (unsigned int*)&mSystem.mnPolyphonyMP3;
             break;
-        default:
-            limit1 = (unsigned int)count;
-            break;
         }
-    } else {
-        limit1 = (unsigned int)count;
     }
     if (count >= 0) {
         if (diff >= q)

@@ -28,7 +28,6 @@
 00e68000 282 transform-to-cell (box lookup + rotate + translate): complete; eastl map lookup, FUN_00e84150 call setup and the two-term rotation/flag update are scheduled/sized differently
 00e68170 580 schedule: facing/aim orientation update: complete; large FP block (sqrt/sin/cos, quaternion build, transform composition) scheduled differently; x87/SSE interleave and CALL-arg setup differ
 00e69a90 270 effect spawn (5-arg): complete; record build/pool call-site scheduling and register allocation differ
-00e69c10 320 effect spawn variant: complete; record build/pool call-site scheduling and register allocation differ
 00e6b5d0 744 closest-point-on-collision-model query: the rotation/scale/nearest-point search was reconstructed from the decompile but does not reproduce the original's register allocation, loop layout and control flow (symbol 817 bytes vs ~992 for the original)
 00e6b9b0 478 SP::sUpdateElectricRibbonEffect: uses the gspCellGame+0x1c thiscall registry plus helpers FUN_00e68000/FUN_00e6b5d0 and the cIVisualEffect vtable; the recompiled body's register allocation and the inlined effect create/start/stop sequence diverge from the original
 00e6bc10 469 SP::sUpdateChargingEffect: the vector insert/look-up, ResourceKey scan and transform setup were reconstructed from the decompile; register allocation and the inlined CreateEffectSafe/AddRef path diverge from the original
@@ -43,7 +42,6 @@
 00e71520 709 FUN_00e71520(char*,int,int*): complete; builds the "gather cell" command via the layer catalog (0x00e4cc40), the search helper 0x00e693f0, emits a leader command then per-cell follower commands (0x00e58980/0x00e576f0). The 512-entry result buffer, the min() selection and the command-record field order differ from the original's register/temp schedule
 00e725c0 327 link/attach ability: complete; consumes incoming ESI/EDI and pool call-site scheduling differs
 00e727e0 227 combine ability: complete; consumes incoming ESI/EDI
-00e72910 284 detach ability: complete; consumes incoming ESI/EDI
 00e72e70 58 ability-record writer (tag 0x27): complete; tag-boolean register choice (EDI vs EDX) and thiscall push/add ordering differ
 00e74a20 1162 complete (16 calls, same order); stack-slot sharing/spill order differs; callees e6d790/e868f0/e4f9d0 are static in the original (esi/edi/ecx/xmm0 register conventions) and declared cdecl here
 00e76af0 549 SP::sCreateLeakAttachment: rebuilt the facing-normalisation, the Matrix3FromFacingAndUp rotation, the cSPTransform compose and the FUN_00e74a20/sAttach sequence from the decompile, but the original's SSE/x87 register allocation and its inlined transform setup diverge (symbol 695 bytes vs ~640 for the original)

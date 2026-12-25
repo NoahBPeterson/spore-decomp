@@ -713,9 +713,16 @@ struct cRBNode {
     unsigned char mPad00[0x14];
     unsigned int  mValue;                                    // +0x14
 };
+struct cRBTreeIterator {
+    cRBTreeIterator() {}
+    cRBTreeIterator(const cRBTreeIterator& other) : mpNode(other.mpNode) {}
+    cRBNode* operator->() const { return mpNode; }
+
+    cRBNode* mpNode;                                         // +0x00
+};
 class cRBTree {
 public:
-    cRBNode** find(cRBNode** pOut, const unsigned int& key);   // 0x00e5c780
+    cRBTreeIterator find(const unsigned int& key);           // 0x00e5c780
     unsigned char mData[0x80];                               // header fields; the tree is 0x80 bytes
 };
 class cCity {
@@ -782,7 +789,7 @@ public:
     void Shutdown();                                         // 0x00dd3d30
 
 
-    __forceinline void FUN_00dd2240(cUIWindow* w, cCity* city) { SP::FUN_00dd2240(w, city); }  // 0x00dd2240
+    __forceinline void FUN_00dd2240(cUIWindow* w, cCity* city) { ((void(__thiscall*)(void*, void*, void*))SP::FUN_00dd2240)(this, w, city); }  // 0x00dd2240
     __forceinline void FUN_00dd2d30() { ((SP::cSPUICommScreen*)this)->FUN_00dd2d30(); }  // 0x00dd2d30
 
     __forceinline void SendSlotMessage(unsigned int id, void* value);
@@ -2170,10 +2177,7 @@ void CommScreenView::SetCivilizationInfo(cCity* city)
 
     panel->SetState(1, 1);
 
-    union { unsigned int mKey; cRBNode* mpNode; } scratch;
-    scratch.mKey = 1;
-    cRBNode** res = city->mTree44.find(&scratch.mpNode, scratch.mKey);
-    panel->SetText((const void*)(*res)->mValue);
+    panel->SetText((const void*)city->mTree44.find(1)->mValue);
 
     main->vF0(0x2cf324c, 1)->FUN_005c(ColorRGBToU32(&city->mColorC4));
 
@@ -2195,8 +2199,7 @@ void CommScreenView::SetCityInfoForWindow(cCity* city)
     main->SetState(1, shown);
 
     if (shown) {
-        cCity* civ = city->GetCivilization();
-        mpCity = civ;
+        cCity* civ = mpCity = city->GetCivilization();
 
         int keyIcon = FUN_00bef920(((cCivilization*)civ)->FUN_00bf0f40());
         int keyName = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1e20();
@@ -2204,7 +2207,7 @@ void CommScreenView::SetCityInfoForWindow(cCity* city)
 
         cUIWindow* colorWin = mpLayout->FindWindowByID(0x6243260, 1);
         if (colorWin != 0) {
-            colorWin->FUN_00ac(ColorRGBToU32(((cCity_s00bd_91e0*)city)->GetCivilizationData()));
+            colorWin->FUN_00ac(ColorRGBToU32((const float*)((cCity_s00bd_91e0*)city)->GetCivilizationData()));
         }
 
         mpLayout->FindWindowByID(0x5dff098, 1)->SetState(1, 0);
@@ -2215,10 +2218,7 @@ void CommScreenView::SetCityInfoForWindow(cCity* city)
         cUIWindow* panel = main->vF0(0x49382e8, 1);
         panel->SetState(1, 1);
 
-        union { unsigned int mKey; cRBNode* mpNode; } scratch;
-        scratch.mKey = 1;
-        cRBNode** res = mpCity->mTree44.find(&scratch.mpNode, scratch.mKey);
-        panel->SetText((const void*)(*res)->mValue);
+        panel->SetText((const void*)mpCity->mTree44.find(1)->mValue);
 
         unsigned int color = ColorRGBToU32(((cCity_s00bd_91e0*)city)->GetCivilizationData());
         main->vF0(0x2cf324c, 1)->FUN_005c(color);

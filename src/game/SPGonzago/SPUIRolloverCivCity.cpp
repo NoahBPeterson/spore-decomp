@@ -11,6 +11,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
 #include <math.h>
+#include "eastl/map.h"
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cTerrainEditor.h"
@@ -1639,17 +1640,45 @@ void RelationshipInsertionSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* 
     }
 }
 
-// @ 0x00e2ce30
-void RelationshipInsertionSortTail(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    for (uint32_t* pCur = pFirst; pCur != pLast; ++pCur) {
-        uint32_t nValue = *pCur;
-        uint32_t* pHole = pCur;
-        while (less(nValue, pHole[-1])) {
-            *pHole = pHole[-1];
-            --pHole;
+// event id -> score, passed by value as the sort's comparator
+struct cScoreMap : eastl::map<uint32_t, float> {
+    cScoreMap(const cScoreMap& o) { ((RelMap*)this)->CopyFrom((const RelMap*)&o); }
+    ~cScoreMap()
+    {
+        eastl::rbtree_node_base* n = mAnchor.mpNodeParent;
+        while (n) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(n->mpNodeRight);
+            eastl::rbtree_node_base* pNext = n->mpNodeLeft;
+            operator delete[](n);
+            n = pNext;
         }
-        *pHole = nValue;
+    }
+};
+
+// true when the first event's absolute score is the larger one
+static __forceinline bool HasGreaterScore(cScoreMap& scores, const uint32_t& nLeft, uint32_t nRight)
+{
+    return fabs(*((RelMap&)scores).Find((unsigned*)&nLeft)) > fabs(*((RelMap&)scores).Find(&nRight));
+}
+
+static __forceinline uint32_t* RelationshipShiftDown(uint32_t* pLast, uint32_t nValue, cScoreMap& less)
+{
+    uint32_t* pPrev = pLast - 1;
+    uint32_t nKey = nValue;
+    while (HasGreaterScore(less, nKey, *pPrev)) {
+        *pLast = *pPrev;
+        --pLast;
+        --pPrev;
+    }
+    return pLast;
+}
+
+// @ 0x00e2ce30
+void RelationshipInsertionSortTail(uint32_t* pFirst, uint32_t* pLast, cScoreMap less)
+{
+    for (; pFirst != pLast; ++pFirst) {
+        uint32_t nValue = *pFirst;
+        *RelationshipShiftDown(pFirst, nValue, less) = nValue;
     }
 }
 
