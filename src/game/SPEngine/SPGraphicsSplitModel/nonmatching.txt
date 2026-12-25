@@ -17,7 +17,6 @@
 0079c960 1644 complete sphere-vs-triangle-list clipper (modes 0/2/3); 1886 vs 2085 B; register allocation/spills and cross-jumped Edge calls differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079fa70  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a0600  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-00799320  0  other: restored from match/slices/s00798d30/s00798d30.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00799110 276 complete equivalence PASS; case-body register schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007994d0 306 complete equivalence FAIL-KEPT dead eax residue (orig leaves dest ptr in eax); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079ac70  0  other: restored from match/slices/s00799cc0/s00799cc0.cpp; flags: /O2 /MD /Gy /EHsc /TP /fp:fast

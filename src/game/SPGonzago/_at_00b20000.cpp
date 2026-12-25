@@ -21,8 +21,32 @@
 #include "SP/GonzagoAccessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
-#include "EA/Messaging/Server.h"
 #include <string.h>
+inline void* operator new(size_t, void* p) throw() { return p; }
+#include "EA/Swarm/cDistributeEffect.h"
+#include "SP/MathHelpers.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cSpeciesProfile.h"
+#include "EA/Messaging/Server.h"
+extern bool sRebuildBuildingBodies;                            // 0x0167ece0
+float* Matrix33ToQuaternion(float* out, const float* m);       // 0x0046d660
+namespace port_00799320 { float* FUN_00799320(float* out, float* in); }  // 0x00799320: out = in normalised
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a);  // 0x00b7f190
+};
+struct C3e8e0 { void f(int* p); };                             // 0x00c3e8e0: sets a plant's model key and profile
+struct PointerVec;
+struct ObstacleMgr {
+    int FindById(unsigned int* pOwner, int a, int b);   // 0xb74e90
+    void* FindById(unsigned a, unsigned b, unsigned c); // 0xb74e90
+    void Remove(void* o); // 0xb74ef0
+    void Query(const float* pos, PointerVec* out, unsigned kind, float height, char flag, const float* extra); // 0xb79c30
+    unsigned __int64 Fn_00b72410(unsigned hi, unsigned lo); // 0xb72410
+};
+struct cObstacle { void SetFlag(bool); };                      // 0x00b73de0
+struct cGridEntryOwner { void SetActive(bool bActive); };      // 0x00b725e0
 namespace SP { namespace Achievements { __forceinline void* GetController(); } }
 struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
 namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
@@ -69,7 +93,6 @@ typedef __int64        int64_t;
 // new-expression to find them (class scope, then global scope is searched).
 void* operator new(size_t, const char*, int, int, const char*, int);
 void* operator new(size_t, const char*, int, unsigned int, const char*, int);
-inline void* operator new(size_t, void* p) throw() { return p; }
 
 // @ 0x00b26750
 const char* __stdcall FUN_00b26750(int) { return "cSavedGameHeader"; }
@@ -2072,20 +2095,6 @@ struct cDistributeTile_s00b2a8d0 {
         m1c = src.m1c; m20 = src.m20;
     }
 };
-struct cAbilityObject_s00b2a8d0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void* v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void* v94(void* pArg);
-    char mPad04[0x130];
-    uint32_t m134, m138, m13c, m140;
-};
 struct cNounList_s00b2a8d0 {
     uint32_t mMarks[2]; uint32_t mnCount; void** mpNouns;
     void RemoveNouns(bool bOnlyUnmarked);
@@ -2113,7 +2122,6 @@ struct HashTableIterator_s00b2a8d0 { void* mpNode; void** mpBucket; };
 struct input_iterator_tag_s00b2a8d0 {};
 int IteratorDistanceImpl(HashTableIterator_s00b2a8d0, HashTableIterator_s00b2a8d0, input_iterator_tag_s00b2a8d0);
 __forceinline void* __fastcall NounManager();
-void* __fastcall CreateNoun(void*);
 __forceinline void __fastcall RemoveNoun(void*, void*);
 void* __fastcall BeginObstacleQuery();
 void* __cdecl ObstacleIdKey(int32_t, int32_t, int32_t);
@@ -2421,11 +2429,65 @@ void AdjustHeap_b2b8a0(DistRef_s00b2a8d0* first, int topPosition, int heapSize, 
     PromoteHeap_b2ada0(first, topPosition, position, value, compare);
 }
 
-struct cDistributeTable_s00b2a8d0 {
+// One plant: its key and the ids of its four models.
+struct cPlantModelInfo {
+    EA::ResourceMan::Key mKey;                              // +0x00
+    uint32_t mModelIDs[4];                                  // +0x0c
+};
+struct cPlantSpecies {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14();
+    virtual const cPlantModelInfo* GetModelInfo();          // +0x18
+    uint32_t mPad04[27];
+    cPlantModelInfo mModelInfo;                             // +0x70
+};
+typedef eastl::map<EA::ResourceMan::Key, cPlantSpecies*> cPlantSpeciesMap;
+struct cPlantSpeciesManager {
+    cPlantSpeciesMap& GetSpecies();                         // 0x006b42e0
+    cPlantSpecies* GetSpeciesFromID(const EA::ResourceMan::Key& id);   // 0x00b90410
+};
+struct cPlantHit {
+    uint32_t mPad00[6];
+    uint32_t mModelID;                                      // +0x18
+};
+struct cPlantQuaternion {
+    float x, y, z, w;
+};
+struct cPlantPosition {
+    float x, y, z;
+};
+// The plants the two functions below make.  The retail spatial object is longer than the development build's.
+struct cEffectPlant : public ::SP::cGameData, public ::SP::cSpatialObject {
+    char mPadB8[0x130 - 0xb8];
+    cPlantPosition mSamplePosition;                         // +0x130
+    EA::Swarm::cDistributeEffect* mpEffect;                 // +0x13c
+    int mnSample;                                           // +0x140
+    enum { kClassId = 0x2a8fb3f, kInterfaceId = 0x2a8fe3c };
+};
+struct cGamePlant : public ::SP::cGameData, public ::SP::cSpatialObject {
+    void SetSpeciesKey(const EA::ResourceMan::Key& key);    // 0x00c3e1b0
+    void SetPlantScale(float scale);                        // 0x00c3e210
+    enum { kClassId = 0x18c84a9, kInterfaceId = 0xaeb336b4 };
+};
+// Makes a noun of T's class and returns its T interface, or 0.
+template <class T> inline T* CreateNounAs()
+{
+    ::SP::cGameNounManager* pManager = ::SP::NounManager();
+    ::SP::cGameData* pNoun = pManager->CreateNoun((EA::COM::ClassId)T::kClassId);
+    if (pNoun)
+        return (T*)pNoun->AsInterface((EA::COM::InterfaceId)T::kInterfaceId);
+    return 0;
+}
+// Retail keeps a word of flags where the development build has mIsSelected (+0x50).
+inline void SetSpatialFlags(::SP::cSpatialObject* pSpatial, uint32_t nFlags) { (uint32_t&)pSpatial->mIsSelected |= nFlags; }
+struct cGamePlantManager {
     uint32_t mPad00[17];                                    // +0x00 .. +0x43
-    uint32_t mEntries[27][7];                               // +0x44 (27 x 0x1c)
-    uint32_t* FindEntry(uint32_t id);
-    void* CreateNounFor(uint32_t index, void* pInfo);
+    cPlantModelInfo mPlants[9][3];                          // +0x44
+    const cPlantModelInfo* FindPlantByModel(const cPlantHit* pHit);
+    cEffectPlant* CreatePlantFromSample(EA::Swarm::cDistributeEffect* pEffect, const EA::Swarm::cDistributeSample* pSamples,
+                                        int nSample, const EA::ResourceMan::Key& modelKey);
+    cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
+                            const EA::Swarm::cTransform* pTransform);
 };
 
 namespace port_00b2b090 {
@@ -2514,43 +2576,97 @@ void NounList::RemoveNouns(bool bKeepMarked)
 }
 
 // @ 0x00b2b1e0
-uint32_t* cDistributeTable_s00b2a8d0::FindEntry(uint32_t id)
+// Finds the plant whose model keys hold the hit object's model: first in the planet's own 9 x 3 plant table, then
+// among every loaded plant species.  Returns 0 for no match.  (The loops have the two bounds of the table swapped, as in
+// retail, so only its first five rows are searched.)
+const cPlantModelInfo* cGamePlantManager::FindPlantByModel(const cPlantHit* pHit)
 {
-    for (int32_t outer = 0; outer < 3; ++outer) {
-        for (int32_t inner = 0; inner < 9; ++inner) {
-            uint32_t* pRow = mEntries[outer * 9 + inner];
-            if (pRow[3] == id || pRow[4] == id || pRow[5] == id || pRow[6] == id)
-                return pRow;
+    const uint32_t nModelID = pHit->mModelID;
+    if (nModelID == 0)
+        return 0;
+    for (int nRow = 0; nRow < 3; ++nRow) {
+        for (int i = 0; i < 9; ++i) {
+            if (mPlants[nRow][i].mModelIDs[0] == nModelID || mPlants[nRow][i].mModelIDs[1] == nModelID ||
+                mPlants[nRow][i].mModelIDs[2] == nModelID || mPlants[nRow][i].mModelIDs[3] == nModelID)
+                return &mPlants[nRow][i];
         }
+    }
+    cPlantSpeciesMap& species = ((cPlantSpeciesManager*)::SP::PlantSpeciesManager())->GetSpecies();
+    for (cPlantSpeciesMap::iterator it = species.begin(); it != species.end(); it.mpNode = (cPlantSpeciesMap::node_type*)::RBTreeIncrement((RBNode*)it.mpNode)) {
+        cPlantSpecies* pSpecies = it->second;
+        if (pSpecies->mModelInfo.mModelIDs[0] == nModelID || pSpecies->mModelInfo.mModelIDs[1] == nModelID ||
+            pSpecies->mModelInfo.mModelIDs[2] == nModelID || pSpecies->mModelInfo.mModelIDs[3] == nModelID)
+            return pSpecies->GetModelInfo();
     }
     return 0;
 }
 
 // @ 0x00b2b2d0
-void* cDistributeTable_s00b2a8d0::CreateNounFor(uint32_t index, void* pInfo)
+// Makes the interactable plant that replaces sample nSample of a distribute effect, and hides that sample: through its
+// obstacle when it has one, else by its alpha.
+cEffectPlant* cGamePlantManager::CreatePlantFromSample(EA::Swarm::cDistributeEffect* pEffect, const EA::Swarm::cDistributeSample* pSamples,
+                                                       int nSample, const EA::ResourceMan::Key& modelKey)
 {
-    cAbilityObject_s00b2a8d0* pNoun = (cAbilityObject_s00b2a8d0*)CreateNoun(NounManager());
-    if (!pNoun)
-        return 0;
-    cAbilityObject_s00b2a8d0* pBody = (cAbilityObject_s00b2a8d0*)pNoun->v0c();
-    if (pBody && index)
-        pBody->v94(pInfo);
-    return pBody;
+    cEffectPlant* pPlant = CreateNounAs<cEffectPlant>();
+    if (pPlant && pEffect && pSamples) {
+        pPlant->SetModelKey(modelKey);
+        const EA::Swarm::cTransform& transform = pSamples[nSample].mTransform;
+        const cSPVector3& position = (const cSPVector3&)transform.mTranslation;
+        pPlant->SetPosition(position);
+        cPlantQuaternion orientation, normalized;
+        Matrix33ToQuaternion(&orientation.x, (const float*)&transform.mRotation);
+        orientation = *(const cPlantQuaternion*)port_00799320::FUN_00799320(&normalized.x, &orientation.x);
+        pPlant->SetOrientation((const cSPQuaternion&)orientation);
+        pPlant->SetScale(transform.mScale);
+        pPlant->mSamplePosition = (const cPlantPosition&)position;
+        pPlant->mpEffect = pEffect;
+        pPlant->mnSample = nSample;
+        ::cObstacle* pObstacle = (::cObstacle*)((::ObstacleMgr*)::SP::ObstacleManager())->FindById((unsigned int*)pEffect, 0, nSample);
+        if (pObstacle) {
+            pObstacle->SetFlag(true);
+            ((::cGridEntryOwner*)pObstacle)->SetActive(false);
+        } else {
+            pEffect->SetSampleAlpha(nSample, 0.0f);
+        }
+        SetSpatialFlags(pPlant, 8);
+        sRebuildBuildingBodies = true;
+    }
+    return pPlant;
 }
 
 // @ 0x00b2b430
-void* CreateDistributeNoun_s00b2b430(void*, void*, void* pTable, void* pInfo, void* pExtra)
+// Makes a plant of a species at a position, with the scale and rotation of pTransform when there is one, else standing
+// upright on the planet.
+cGamePlant* cGamePlantManager::CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile,
+                                           const EA::ResourceMan::Key& speciesKey, const EA::Swarm::cTransform* pTransform)
 {
-    (void)pInfo;
-    cAbilityObject_s00b2a8d0* pNoun = (cAbilityObject_s00b2a8d0*)CreateNoun(NounManager());
-    if (!pNoun)
-        return 0;
-    cAbilityObject_s00b2a8d0* pBody = (cAbilityObject_s00b2a8d0*)pNoun->v0c();
-    if (!pBody)
-        return 0;
-    pBody->v94(pExtra);
-    pBody->v94(pTable);
-    return pBody;
+    cGamePlant* pPlant = CreateNounAs<cGamePlant>();
+    if (pPlant) {
+        pPlant->SetPosition(position);
+        if (pTransform) {
+            pPlant->SetPlantScale(pTransform->mScale);
+            pPlant->SetScale(pTransform->mScale);
+        }
+        ((::C3e8e0*)pPlant)->f((int*)&pProfile->animatedCreatureKey);
+        pPlant->SetSpeciesKey(speciesKey);
+        if (pTransform) {
+            rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+            const rw::math::fpu::QuaternionTemplate<float, 0>* const pRotation =
+                rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotation, &pTransform->mRotation, 0.0f);
+            const cPlantQuaternion orientation = { pRotation->x, pRotation->y, pRotation->z, pRotation->w };
+            pPlant->SetOrientation((const cSPQuaternion&)orientation);
+        } else {
+            rw::math::fpu::QuaternionTemplate<float, 0> upright;
+            pPlant->SetOrientation((const cSPQuaternion&)*((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation(
+                &upright, (const ::Vec3*)&position));
+        }
+        cPlantSpecies* pSpecies = ((cPlantSpeciesManager*)::SP::PlantSpeciesManager())->GetSpeciesFromID(speciesKey);
+        const EA::ResourceMan::Key modelKey(pSpecies->GetModelInfo()->mKey.mInstance, 0xe6bce5,
+                                            (pSpecies->GetModelInfo()->mKey.mGroup & 0xffff62ff) | 0x6200);
+        pPlant->SetModelKey(modelKey);
+        ::SP::NounManager()->OnIdle();
+    }
+    return pPlant;
 }
 
 // @ 0x00b2b5b0

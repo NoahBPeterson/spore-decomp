@@ -30,7 +30,7 @@ struct SubmeshRef;
 void CompileSplitModelElement(PairVec*, SubmeshRef*);  // 0x0079b6b0
 struct Obj15;
 void Obj15_copyAssign(Obj15 const*, Obj15*);  // 0x007201d0
-namespace port_00799320 { void __cdecl FUN_00799320(float* out, float* in); }  // 0x00799320
+namespace port_00799320 { float* __cdecl FUN_00799320(float* out, float* in); }  // 0x00799320
 
 // ---- declarations used by the functions moved from SPEngine/_at_00790000.cpp ----
 // (these were local stand-ins beside those functions; they are not header classes)
@@ -1114,7 +1114,7 @@ struct SplitInstance_s007993a0 {
 
 namespace port_00799320 {
 // @ 0x00799320
-__declspec(noinline) void __cdecl FUN_00799320(float* out, float* in) {
+__declspec(noinline) float* __cdecl FUN_00799320(float* out, float* in) {
   float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + in[3] * in[3]);
   float r[4];
   r[0] = in[0] * inv;
@@ -1125,6 +1125,7 @@ __declspec(noinline) void __cdecl FUN_00799320(float* out, float* in) {
   out[1] = r[1];
   out[2] = r[2];
   out[3] = r[3];
+  return out;
 }
 }
 
