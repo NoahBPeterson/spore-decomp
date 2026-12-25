@@ -6809,6 +6809,58 @@ struct PtrVec {
   void** mpCapacity;
   void erase(void** first, void** last);
   void DoInsertValue(void** position, void* const& value);
+  template <class T>
+  void push_back(const ::EA::AutoRefCount<T>& value) {
+    if (mpEnd < mpCapacity)
+      ::new ((void*)mpEnd++) ::EA::AutoRefCount<T>(value);
+    else
+      DoInsertValue(mpEnd, *(void* const*)&value);
+  }
+};
+struct ToolRefObject {
+  virtual int AddRef();
+  virtual int Release();
+};
+struct ToolEntry : ToolRefObject {
+  char pad04[8];
+  int mType;
+  char pad10[8];
+  int m18;
+  char pad1c[4];
+  ::EA::AutoRefCount<ToolRefObject> m20;
+  ::EA::AutoRefCount<ToolRefObject> m24;
+  ::EA::AutoRefCount<ToolRefObject> m28;
+  char pad2c[8];
+  int m34;
+  int m38;
+  int m3c;
+  ::EA::AutoRefCount<ToolRefObject> m40;
+  int m44;
+  int m48;
+};
+struct ToolCivilization : ToolRefObject {
+  virtual void Slot2();
+  virtual void Slot3();
+  virtual void Slot4();
+  virtual void Slot5();
+  virtual void Slot6();
+  virtual void Slot7();
+  virtual void Slot8();
+  virtual void Slot9();
+  virtual void Slot10();
+  virtual void Slot11();
+  virtual void Slot12();
+  virtual void Slot13();
+  virtual void Slot14();
+  virtual void Slot15();
+  virtual void Slot16();
+  virtual void Slot17();
+  virtual void Slot18();
+  virtual int GetID();   // +0x4c
+};
+struct ToolGameObject : ToolRefObject {
+  virtual void Slot2();
+  virtual void* Cast(unsigned int typeID);
 };
 extern "C" void eastl_move_backward(void* position, void* last, void* dest);
 extern "C" void* eastl_uninit_copy(void* dest, const void* first, u32 nbytes);
@@ -7289,97 +7341,50 @@ void PtrVec::DoInsertValue(void** position, void* const& value) {
 
 // @ 0x00aeb160
 void* SpaceTool::AddEntry(int a1, int a2, int a3, int a4, void* a5, int a6, int a7) {
-  void* e = ::operator new[](0xa0, "Simulator", 0, 0, 0, 0);
-  e = e ? ((EntryCtor*)e)->ctor() : 0;
-  EI(e, 0x18) = a1;
-  EI(e, 0xc) = 0;
-  EI(e, 0x34) = a2;
-  EI(e, 0x38) = a3;
-  EI(e, 0x3c) = a4;
-  {
-    void* old = E(e, 0x40);
-    if (a5 != old) {
-      addref(a5);
-      E(e, 0x40) = a5;
-      relref(old);
-    }
-  }
-  EI(e, 0x44) = a6;
-  EI(e, 0x48) = a7;
-  addref(e);
-  void** end = mVec.mpEnd;
-  if (end < mVec.mpCapacity) {
-    mVec.mpEnd = end + 1;
-    if (end) {
-      *end = e;
-      addref(e);
-    }
-  } else {
-    void* tmp = e;
-    mVec.DoInsertValue(end, tmp);
-  }
-  relref(e);
+  void* mem = ::operator new[](0xa0, "Simulator", 0, 0, 0, 0);
+  ToolEntry* e = mem ? (ToolEntry*)((EntryCtor*)mem)->ctor() : 0;
+  e->m18 = a1;
+  e->mType = 0;
+  e->m34 = a2;
+  e->m38 = a3;
+  e->m3c = a4;
+  e->m40 = (ToolRefObject*)a5;
+  e->m44 = a6;
+  e->m48 = a7;
+  mVec.push_back(::EA::AutoRefCount<ToolEntry>(e));
   return e;
 }
 
 // @ 0x00aeb240
 void* SpaceTool::CreateEntry(void* obj, void* a2, int a3, int a4, int a5, int a6) {
-  void* e = ::operator new[](0xa0, "Simulator", 0, 0, 0, 0);
-  e = e ? ((EntryCtor*)e)->ctor() : 0;
-  EI(e, 0xc) = 1;
+  ToolCivilization* civ = 0;
+  void* mem = ::operator new[](0xa0, "Simulator", 0, 0, 0, 0);
+  ToolEntry* e = mem ? (ToolEntry*)((EntryCtor*)mem)->ctor() : 0;
+  e->mType = 1;
   ((::SP::cPlayer_s00c7_7380*)((CTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())
       ->HasFlagOrInsert(0x52da1f8);
-  void* r1 = 0;
-  void* r2 = 0;
+  CCity* city;
   if (obj != 0) {
-    r2 = vt1(obj, 3, (int)0x901f1362);
-    r1 = vt1(obj, 3, (int)0xee9b2232);
-    if (r2 != 0) {
-      void* old = E(e, 0x28);
-      if (r2 != old) {
-        addref(r2);
-        E(e, 0x28) = r2;
-        relref(old);
-      }
-    } else if (r1 != 0) {
-      void* old = E(e, 0x20);
-      if (r1 != old) {
-        addref(r1);
-        E(e, 0x20) = r1;
-        relref(old);
-      }
-    }
-  }
-  {
-    void* old = E(e, 0x24);
-    if (a2 != old) {
-      addref(a2);
-      E(e, 0x24) = a2;
-      relref(old);
-    }
-  }
-  EI(e, 0x34) = a3;
-  EI(e, 0x38) = a4;
-  EI(e, 0x44) = a6;
-  EI(e, 0x3c) = a5;
-  addref(e);
-  void** end = mVec.mpEnd;
-  if (end < mVec.mpCapacity) {
-    mVec.mpEnd = end + 1;
-    if (end) {
-      *end = e;
-      addref(e);
-    }
+    civ = (ToolCivilization*)((ToolGameObject*)obj)->Cast(0x901f1362);
+    city = (CCity*)((ToolGameObject*)obj)->Cast(0xee9b2232);
   } else {
-    void* tmp = e;
-    mVec.DoInsertValue(end, tmp);
+    city = 0;
   }
-  relref(e);
-  if (r1 != 0)
-    r2 = ((CCity*)r1)->FUN_00bd9bf0();
-  if (r2 != ((CNounMgr*)::SP::NounManager())->FUN_00b25fb0()) {
-    int id = vt0_i(r2, 19);
-    ((::PlanetCls*)::SP::GetActivePlanet())->FUN_00c74550((unsigned int*)&id);
+  if (civ != 0)
+    e->m28 = civ;
+  else if (city != 0)
+    e->m20 = (ToolRefObject*)city;
+  e->m24 = (ToolRefObject*)a2;
+  e->m34 = a3;
+  e->m38 = a4;
+  e->m3c = a5;
+  e->m44 = a6;
+  mVec.push_back(::EA::AutoRefCount<ToolEntry>(e));
+  if (city != 0)
+    civ = (ToolCivilization*)city->FUN_00bd9bf0();
+  if (civ != ((CNounMgr*)::SP::NounManager())->FUN_00b25fb0()) {
+    unsigned int id = civ->GetID();
+    ((::PlanetCls*)::SP::GetActivePlanet())->FUN_00c74550(&id);
   }
   return e;
 }

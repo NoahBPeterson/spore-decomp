@@ -7,6 +7,7 @@
 extern "C" char g_147adf8[];
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cCity.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -9731,23 +9732,203 @@ void cModeStrategy_s00d45530::PostGameModeTransition(cGameMode_s00d45530* from, 
 
 // ---- 0x00d43a00: pre-game-mode transition (verbatim slice s00d42ea0 spelling) ----
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
+// The locomotion request built by 0x00ac9850: 0x74 bytes, its first member an array.
+struct cLocomotionRequest
+{
+    char* mpBegin;                   // +0x00
+    uint32_t mData[0x1c];            // +0x04
+    cLocomotionRequest();            // 0x00ac9850
+    __forceinline ~cLocomotionRequest()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+class cCitySimulator
+{
+public:
+    cCitySimulator();                // 0x00ae6a70
+    char mData[0x40];
+};
+
 namespace port_00d43a00 {
 
-#define VTFN43A00(p, slot)  ((*(void***)(p))[slot])
-
-typedef void  (__thiscall* TCV)(void*);
-typedef int   (__thiscall* TCI)(void*);
-typedef void* (__thiscall* TCP)(void*);
-typedef void  (__thiscall* TCVI)(void*, int);
-typedef void  (__thiscall* TCVII)(void*, int, int);
-typedef void  (__thiscall* TCVP)(void*, void*);
-typedef void* (__thiscall* TCPI)(void*, int);
-
-class cRefCounted {
-public:
+// Views of the objects this function calls into: only the slots it uses are named.
+struct cTransitionListener {
     virtual void s00();
-    virtual int AddRef();
-    virtual int Release();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void OnModeTransition(void* oldMode, void* newMode);   // +0x14
+};
+struct cEffectsView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void s58();
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual void s94();
+    virtual void SetState(int a, int b);                           // +0x98
+};
+struct cTextureManagerView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void Flush();                                          // +0x24
+    virtual void SetEnabled(int enabled);                          // +0x28
+};
+struct cModeWindow {
+    virtual void s00();
+    virtual void AddRef();                                         // +0x04
+    virtual void Release();                                        // +0x08
+};
+struct cModeViewBase {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void Shutdown();                                       // +0x0c
+    char pad04[0x38];
+};
+struct cModeView : cModeViewBase, cModeWindow {};
+struct cModeEffect {
+    virtual void s00();
+    virtual void AddRef();                                         // +0x04
+    virtual void Release();                                        // +0x08
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void Shutdown();                                       // +0x24
+};
+struct cActionHandlerView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void Reset();                                          // +0x14
+};
+struct cWindowObject {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void* Cast(uint32_t type);                             // +0x0c
+};
+struct cWindowManagerView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual cWindowObject* GetMainWindow();                        // +0x38
+};
+struct cAppView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual cWindowManagerView* GetWindowManager();                // +0x50
+};
+struct cSimStrategy {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void Activate();                                       // +0x20
+};
+struct cSimTickerView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void AddStrategy(void* strategy);                      // +0x54
 };
 
 struct TransitionPendingBatch
@@ -9759,21 +9940,39 @@ struct TransitionPendingBatch
     int   m3;                        // +0x10
 };
 
-struct cCreatureModeActionHandler_s00d43a00 {};
-
 struct TransitionStrategy
 {
-    char pad00[0x5c];
-    cRefCounted* mpField5c;          // +0x5c
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void* GetCurrentMode();                               // +0x1c
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void SetNextMode(void* mode);                         // +0x40
+    virtual void s44();
+    virtual void OnModeEntered();                                 // +0x48
+
+    char pad04[0x5c - 4];
+    EA::AutoRefCount<cModeView> mpView; // +0x5c
     ::cCreatureDisplayStrategy* mpDisplay60; // +0x60
     uint8_t mbField64;               // +0x64
     char pad65[0x68 - 0x65];
     TransitionPendingBatch mBatch68; // +0x68
     char pad7c[0xb4 - 0x7c];
-    cCreatureModeActionHandler_s00d43a00** mActionHandlersBegin; // +0xb4
-    cCreatureModeActionHandler_s00d43a00** mActionHandlersEnd;   // +0xb8
+    cActionHandlerView** mActionHandlersBegin; // +0xb4
+    cActionHandlerView** mActionHandlersEnd;   // +0xb8
     char padbc[0xc8 - 0xbc];
-    cRefCounted* mpFieldC8;          // +0xc8
+    EA::AutoRefCount<cModeEffect> mpEffect; // +0xc8
 
     void PreGameModeTransition(void* oldMode, void* newMode);
 };
@@ -9783,6 +9982,8 @@ struct NounVector
     void** mpBegin;                  // +0x00
     void** mpEnd;                    // +0x04
     void** mpCapacity;               // +0x08
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void*& operator[](uint32_t n) { return mpBegin[n]; }
 };
 
 struct cGameDataVector
@@ -9791,11 +9992,144 @@ struct cGameDataVector
     NounVector mData;                // +0x04
 };
 
-struct cHerd_s00d43a00 {};
+struct cHerd_s00d43a00
+{
+    char pad00[0x15c];
+    int mType;                       // +0x15c
+};
 
-class cSPCreatureBase_s00d43a00
+struct cCreatureObjectView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void s58();
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual void s94();
+    virtual void s98();
+    virtual void s9c();
+    virtual void sa0();
+    virtual void sa4();
+    virtual void sa8();
+    virtual void sac();
+    virtual void sb0();
+    virtual void sb4();
+    virtual void sb8();
+    virtual void sbc();
+    virtual void sc0();
+    virtual void sc4();
+    virtual void SetActive(int active);                           // +0xc8
+    virtual void scc();
+    virtual void sd0();
+    virtual void sd4();
+    virtual void sd8();
+    virtual void sdc();
+    virtual void se0();
+    virtual void se4();
+    virtual void SetPlayerControlled(int controlled);             // +0xe8
+    char pad04[0xc0 - 4];
+};
+
+struct cCreatureLocomotionView {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual bool IsBusy();                                        // +0x58
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual void s94();
+    virtual void s98();
+    virtual void s9c();
+    virtual void sa0();
+    virtual void sa4();
+    virtual void sa8();
+    virtual void sac();
+    virtual void sb0();
+    virtual void sb4();
+    virtual void sb8();
+    virtual void sbc();
+    virtual void sc0();
+    virtual void sc4();
+    virtual void sc8();
+    virtual void scc();
+    virtual void sd0();
+    virtual void sd4();
+    virtual void sd8();
+    virtual void Request(const ::cLocomotionRequest& request);    // +0xdc
+};
+
+class cSPCreatureBase_s00d43a00 : public cCreatureObjectView, public cCreatureLocomotionView
 {
 public:
+    char padc4[0x135 - 0xc4];
+    bool mbSpawned;                  // +0x135
+    char pad136[0xb5e - 0x136];
+    bool mbIsAdult;                  // +0xb5e
+    char pad_b5f[0xb67 - 0xb5f];
+    bool mbIsAlive;                  // +0xb67
+
     __forceinline cHerd_s00d43a00* GetHerd() { return (cHerd_s00d43a00*)((::COps_s00c0_4590*)this)->FUN_00c04590(); }      // 0x00c04590
 };
 
@@ -9804,24 +10138,14 @@ class cGameNounManager_s00d43a00
 public:
     __forceinline cSPCreatureBase_s00d43a00* GetAvatar() { return (cSPCreatureBase_s00d43a00*)((::SP::cGameNounManager*)this)->GetAvatar(); }  // 0x00b1fdb0
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, int type); // 0x00b21340
-    __forceinline int FUN_00b1f9c0() { return (int)((::cGameNounManager_s00b1_f9c0*)this)->GetItemID(); }                       // 0x00b1f9c0
     void FUN_00b22650(int type);              // 0x00b22650
     void FUN_00b23510();                      // 0x00b23510
 };
 
-struct LocomotionRequest
-{
-    void* mpBegin;                   // +0x00
-    int   pad[11];
-};
-
-struct cLocomotionCtor       { void FUN_00ac9850(); };
 struct cStrategyBase         { __forceinline void FUN_00d414e0(void* newMode) { ((void (__thiscall*)(void*, void*))&::FUN_00d414e0)(this, newMode); } };
 struct cCreatureExtra        { __forceinline void FUN_00c0cff0(int a) { ((::CCB_s00c0_ce80*)this)->cff0(a); } };
 struct cPosseSim             { void FUN_00d52e40(int); };
-struct cTribeStrategy        { void FUN_00cdce40(void* oldMode, int id); };
-struct cCitySim              { void FUN_00ae6a70(); __forceinline void FUN_00ae6570() { ((::Ns00ae6240::cCitySimulator*)this)->PostMsg(); } };
-struct cSpeciesMgr           { __forceinline void* FUN_004df420() { return ((::SP::cSPEditorSpeciesManager_s004d_f2d0*)this)->GetAvatarProfile(); } };
+struct cTribeStrategy        { void FUN_00cdce40(void* avatar, int id); };
 class  cSPDramaManager       { public: void* GetSwatchRollover(); };
 
 __forceinline void FUN_00b3d310() { ::SP::GonzagoPhysics(); }  // 0x00b3d310
@@ -9840,7 +10164,13 @@ __forceinline void RemoveHandler(void* server, int handler, int ids, int count, 
 
 using ::FUN_00b1e500;
 
-__forceinline cSPDramaManager* CreatureSimulator() { return (cSPDramaManager*)::DramaManagerInstance(); }  // 0x00d51660
+
+__forceinline ::cCitySimulator* CitySimulator()
+{
+    if (g_167a690 == 0)
+        g_167a690 = new ("Simulator/SimSingleton", 0, (unsigned)0, 0, 0) ::cCitySimulator;
+    return (::cCitySimulator*)g_167a690;
+}
 
 namespace SP {
 __forceinline cGameNounManager_s00d43a00* NounManager() { return (cGameNounManager_s00d43a00*)::SP::NounManager(); }  // 0x00b3d300
@@ -9850,183 +10180,120 @@ __forceinline void* FUN_00b3d330() { return ::SP::SimTicker(); }  // 0x00b3d330 
 // @ 0x00d43a00
 void TransitionStrategy::PreGameModeTransition(void* oldMode, void* newMode)
 {
-    if (((TCP)VTFN43A00(this, 0x1c / 4))(this) == newMode)
+    if (GetCurrentMode() == newMode)
         return;
 
-    ((TCVI)VTFN43A00(this, 0x40 / 4))(this, (int)newMode);
+    SetNextMode(newMode);
 
-    void* transition = FUN_00b3d460();
-    ((TCVII)VTFN43A00(transition, 0x14 / 4))(transition, (int)oldMode, (int)newMode);
+    ((cTransitionListener*)FUN_00b3d460())->OnModeTransition(oldMode, newMode);
 
     ((cStrategyBase*)((char*)this - 8))->FUN_00d414e0(newMode);
     FUN_00b3d310();
 
-    if (newMode == (void*)0x1654c01) {
+    if (newMode == (void*)::SP::kCreatureMode) {
         g_167eb88 = (void*)::CreatureModeCollisionCallback;
-        ((TCV)VTFN43A00(this, 0x48 / 4))(this);
-        return;
-    }
+    } else if (oldMode == (void*)::SP::kCreatureMode) {
+        ((cEffectsView*)::SP::EffectsManager())->SetState(8, 0);
 
-    if (oldMode != (void*)0x1654c01) {
-        ((TCV)VTFN43A00(this, 0x48 / 4))(this);
-        return;
-    }
+        if (newMode != (void*)::SP::kEditorMode)
+            ::FUN_00d3c610();
+        else
+            this->mpDisplay60->SetUIVisible(0);
 
-    void* effects = ::SP::EffectsManager();
-    ((TCVII)VTFN43A00(effects, 0x98 / 4))(effects, 8, 0);
+        ::ResetModeResources();
 
-    if (newMode == (void*)0xdbdba1) {
-        this->mpDisplay60->SetUIVisible(0);
-    } else {
-        ::FUN_00d3c610();
-    }
+        cGameNounManager_s00d43a00* nouns = SP::NounManager();
+        cSimTickerView* __restrict ticker = (cSimTickerView*)SP::FUN_00b3d330();
 
-    ::ResetModeResources();
+        if (::SP::TextureManager_0067ddc0() != 0) {
+            ((cTextureManagerView*)::SP::TextureManager_0067ddc0())->SetEnabled(0);
+            ((cTextureManagerView*)::SP::TextureManager_0067ddc0())->Flush();
+        }
 
-    cGameNounManager_s00d43a00* nouns = SP::NounManager();
-    void* ticker = SP::FUN_00b3d330();
+        if (this->mpView != 0) {
+            this->mpView->Shutdown();
+            this->mpView = 0;
+        }
 
-    if (::SP::TextureManager_0067ddc0() != 0) {
-        void* p = ::SP::TextureManager_0067ddc0();
-        ((TCVI)VTFN43A00(p, 0x28 / 4))(p, 0);
-        p = ::SP::TextureManager_0067ddc0();
-        ((TCV)VTFN43A00(p, 0x24 / 4))(p);
-    }
+        cSPCreatureBase_s00d43a00* __restrict avatar = nouns->GetAvatar();
+        if (avatar != 0) {
+            avatar->Request(::cLocomotionRequest());
+            ((cCreatureExtra*)avatar)->FUN_00c0cff0(0);
+        }
 
-    if (this->mpField5c != 0) {
-        ((TCV)VTFN43A00(this->mpField5c, 0x0c / 4))(this->mpField5c);
-        cRefCounted* p = this->mpField5c;
-        if (p != 0) {
-            this->mpField5c = 0;
-            void* sub = (char*)p + 0x3c;
-            ((TCV)VTFN43A00(sub, 0x08 / 4))(sub);
+        for (cActionHandlerView** it = this->mActionHandlersBegin, **end = this->mActionHandlersEnd;
+             it != end; ++it)
+        {
+            (*it)->Reset();
+        }
+
+        if (newMode == (void*)::SP::kEditorMode) {
+            cWindowObject* window = ((cAppView*)::SP::App())->GetWindowManager()->GetMainWindow();
+            if (window != 0) {
+                void* r = window->Cast(0x2a7ecd2);
+                if (r != 0)
+                    *(uint8_t*)((char*)r + 0x11) = 1;
+            }
+        } else {
+            if (newMode != (void*)::SP::kMainMenuMode && newMode != (void*)::SP::kNoActiveGameMode) {
+                if (newMode != (void*)::SP::kLevelEditMode && newMode != (void*)::SP::kLoadGameMode) {
+                    avatar->SetPlayerControlled(1);
+                    ((cPosseSim*)::PosseSim_Instance())->FUN_00d52e40(1);
+                    ((::PendingBatch*)&this->mBatch68)->RemoveHandler();
+                    this->mbField64 = 0;
+                }
+            } else {
+                nouns->FUN_00b22650(0x18eb45e);
+                nouns->FUN_00b23510();
+
+                if (this->mBatch68.mpHandler != 0) {
+                    void* handler = this->mBatch68.mpHandler;
+                    this->mBatch68.mpHandler = 0;
+                    RemoveHandler(handler,
+                                  this->mBatch68.m0, this->mBatch68.m1,
+                                  this->mBatch68.m2, this->mBatch68.m3);
+                }
+                this->mbField64 = 0;
+            }
+
+            if (newMode == (void*)::SP::kTribeMode) {
+                ((cTribeStrategy*)::SP::TribeModeStrategy())->FUN_00cdce40(avatar, (int)((::cGameNounManager_s00b1_f9c0*)::SP::NounManager())->GetItemID());
+                ((::SP::cCreatureModeStrategy_s00d3_9670*)((char*)this - 8))->AddStat(6, 0);
+            }
+
+            ((cSimStrategy*)::PosseSim_Instance())->Activate();
+            ticker->AddStrategy(::PosseSim_Instance());
+
+            ((cSimStrategy*)::DramaManagerInstance())->Activate();
+            ticker->AddStrategy(::DramaManagerInstance());
+
+            ((::Ns00ae6240::cCitySimulator*)CitySimulator())->PostMsg();
+            ticker->AddStrategy(CitySimulator());
+
+            this->mpEffect->Shutdown();
+            this->mpEffect = 0;
+        }
+
+        if (newMode == (void*)::SP::kEditorMode) {
+            ((::SP::cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+
+            NounVector& others = nouns->GetGameDataVector(
+                (void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
+                (void*)::FUN_00ace0f0, (void*)FUN_00b1e500,
+                0x18eb45e)->mData;
+
+            for (uint32_t i = 0, count = others.size(); i < count; ++i) {
+                cSPCreatureBase_s00d43a00* noun = (cSPCreatureBase_s00d43a00*)others[i];
+                if (noun->mbSpawned && !noun->IsBusy() && noun->mbIsAdult && noun->mbIsAlive
+                    && noun->GetHerd() != 0 && noun->GetHerd()->mType != 9)
+                {
+                    noun->SetActive(1);
+                }
+            }
         }
     }
 
-    cSPCreatureBase_s00d43a00* avatar = nouns->GetAvatar();
-    if (avatar != 0) {
-        void* locomotion = (char*)avatar + 0xc0;
-        LocomotionRequest request;
-        ((cLocomotionCtor*)&request)->FUN_00ac9850();
-        ((TCVP)VTFN43A00(locomotion, 0xdc / 4))(locomotion, &request);
-
-        if (request.mpBegin != 0 && ((int*)request.mpBegin)[-1] != 0)
-            operator delete[](request.mpBegin);
-
-        ((cCreatureExtra*)avatar)->FUN_00c0cff0(0);
-    }
-
-    for (cCreatureModeActionHandler_s00d43a00** it = this->mActionHandlersBegin;
-         it != this->mActionHandlersEnd; ++it)
-    {
-        ((TCV)VTFN43A00(*it, 0x14 / 4))(*it);
-    }
-
-    if (newMode == (void*)0xdbdba1) {
-        void* app = ::SP::App();
-        void* wm = ((TCP)VTFN43A00(app, 0x50 / 4))(app);
-        void* win = ((TCP)VTFN43A00(wm, 0x38 / 4))(wm);
-        if (win != 0) {
-            void* r = ((TCPI)VTFN43A00(win, 0x0c / 4))(win, 0x2a7ecd2);
-            if (r != 0)
-                *(uint8_t*)((char*)r + 0x11) = 1;
-        }
-
-        void* species = ::SP::GetSpeciesManagerInstance();
-        ((cSpeciesMgr*)species)->FUN_004df420();
-
-        NounVector* others = &nouns->GetGameDataVector(
-            (void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
-            (void*)::FUN_00ace0f0, (void*)FUN_00b1e500,
-            0x18eb45e)->mData;
-
-        uint32_t count = (uint32_t)(others->mpEnd - others->mpBegin);
-        for (uint32_t i = 0; i < count; ++i) {
-            cSPCreatureBase_s00d43a00* noun = (cSPCreatureBase_s00d43a00*)others->mpBegin[i];
-            if (*(uint8_t*)((char*)noun + 0x135) == 0)
-                continue;
-
-            void* locomotion = (char*)noun + 0xc0;
-            if (((TCI)VTFN43A00(locomotion, 0x58 / 4))(locomotion) != 0)
-                continue;
-            if (*(uint8_t*)((char*)noun + 0xb5e) == 0)
-                continue;
-            if (*(uint8_t*)((char*)noun + 0xb67) == 0)
-                continue;
-
-            cHerd_s00d43a00* herd = noun->GetHerd();
-            if (herd == 0 || *(int*)((char*)herd + 0x15c) == 9)
-                continue;
-
-            ((TCVI)VTFN43A00(noun, 0xc8 / 4))(noun, 1);
-        }
-
-        ((TCV)VTFN43A00(this, 0x48 / 4))(this);
-        return;
-    }
-
-    if (newMode == (void*)0x2ccd1d2 || newMode == (void*)0xffffffff) {
-        nouns->FUN_00b22650(0x18eb45e);
-        nouns->FUN_00b23510();
-
-        if (this->mBatch68.mpHandler != 0) {
-            void* handler = this->mBatch68.mpHandler;
-            this->mBatch68.mpHandler = 0;
-            RemoveHandler(handler,
-                          this->mBatch68.m0, this->mBatch68.m1,
-                          this->mBatch68.m2, this->mBatch68.m3);
-        }
-        this->mbField64 = 0;
-    } else if (newMode != (void*)0x1654c06 && newMode != (void*)0x1654c08) {
-        ((TCVI)VTFN43A00(avatar, 0xe8 / 4))(avatar, 1);
-        void* posse = ::PosseSim_Instance();
-        ((cPosseSim*)posse)->FUN_00d52e40(1);
-        ((::PendingBatch*)&this->mBatch68)->RemoveHandler();
-        this->mbField64 = 0;
-    }
-
-    if (newMode == (void*)0x1654c02) {
-        cGameNounManager_s00d43a00* item = SP::NounManager();
-        int id = item->FUN_00b1f9c0();
-        void* tribe = ::SP::TribeModeStrategy();
-        ((cTribeStrategy*)tribe)->FUN_00cdce40(avatar, id);
-        ((::SP::cCreatureModeStrategy_s00d3_9670*)((char*)this - 8))->AddStat(6, 0);
-    }
-
-    void* posse = ::PosseSim_Instance();
-    ((TCV)VTFN43A00(posse, 0x20 / 4))(posse);
-    ((TCVP)VTFN43A00(ticker, 0x54 / 4))(ticker, ::PosseSim_Instance());
-
-    cSPDramaManager* drama = CreatureSimulator();
-    ((TCV)VTFN43A00(drama, 0x20 / 4))(drama);
-    ((TCVP)VTFN43A00(ticker, 0x54 / 4))(ticker, CreatureSimulator());
-
-    void* city = g_167a690;
-    if (city == 0) {
-        city = (void*)operator new(0x40, "Simulator/SimSingleton", 0, (unsigned)0, 0, 0);
-        if (city != 0)
-            ((cCitySim*)city)->FUN_00ae6a70();
-        g_167a690 = city;
-    }
-    ((cCitySim*)city)->FUN_00ae6570();
-
-    city = g_167a690;
-    if (city == 0) {
-        city = (void*)operator new(0x40, "Simulator/SimSingleton", 0, (unsigned)0, 0, 0);
-        if (city != 0)
-            ((cCitySim*)city)->FUN_00ae6a70();
-        g_167a690 = city;
-    }
-    ((TCVP)VTFN43A00(ticker, 0x54 / 4))(ticker, city);
-
-    ((TCV)VTFN43A00(this->mpFieldC8, 0x24 / 4))(this->mpFieldC8);
-    if (this->mpFieldC8 != 0) {
-        cRefCounted* p = this->mpFieldC8;
-        this->mpFieldC8 = 0;
-        ((TCV)VTFN43A00(p, 0x08 / 4))(p);
-    }
-
-    ((TCV)VTFN43A00(this, 0x48 / 4))(this);
+    OnModeEntered();
 }
 
 }  // namespace port_00d43a00

@@ -75,6 +75,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "SP/cViewer.h"
 #include "SP/cInteractionAgent.h"
 #include "EA/Stopwatch.h"
@@ -2755,14 +2756,13 @@ struct Quat_ { float x, y, z, w; };
 struct Mat3_ { float m[9]; };
 namespace SP { extern "C" rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp_0069b600(rw::math::fpu::QuaternionTemplate<float, 0>* out, const RwVector3& facing, const RwVector3& up); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x004a9b40
-typedef Mat3_& (__cdecl* ToMatrixFn)(Mat3_&, const Quat_&);
 extern "C" bool __cdecl NotEqual(const void* a, const void* b);                               // 0x0041dd90
 struct cTargetObject {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual void v0a();
-    virtual const Vec3_* GetPosition();                                // +0x2c
-    virtual const Quat_* GetOrientation();                             // +0x30
+    virtual const cSPVector3* GetPosition();                           // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>* GetOrientation(); // +0x30
 };
 struct cOutSub {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
@@ -2775,6 +2775,10 @@ struct cFlagsBlock { char pad[4]; unsigned mFlags; };                  // +0x04
 struct cArrowMorphHandle {
     char pad0[0x34];
     cOutSub* mpOutVtbl;                                                // placeholder (the sub-object lives at +0x34)
+    char pad38[0xd0 - 0x38];
+    cFlagsBlock* mpFlagsBlock;                                         // +0xd0
+    char padD4[0x118 - 0xd4];
+    cSPTransform mTransform;                                           // +0x118
     void UpdatePosition();                                             // 0x00c64db0
     void UpdateOrientation();                                          // 0x00c64f00
     void Refresh(cTargetObject* target);                               // 0x00c65780
@@ -2910,30 +2914,28 @@ void cArrowMorphHandle::UpdateOrientation()
 // @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z
 void cArrowMorphHandle::Refresh(cTargetObject* target)
 {
-    cFlagsBlock* fb = MF(cFlagsBlock*, 0xd0);
-    if (fb) {
-        if (!target) {
-            fb->mFlags &= ~1u;
+    cFlagsBlock* flags = mpFlagsBlock;
+    if (flags) {
+        if (target)
+            flags->mFlags |= 1;
+        else {
+            flags->mFlags &= ~1u;
             return;
         }
-        fb->mFlags |= 1;
     }
     if (!target)
         return;
-    Vec3_ pos = *target->GetPosition();
-    bool moved = !(MF(float, 0x11c) == pos.x && MF(float, 0x120) == pos.y && MF(float, 0x124) == pos.z);
-    MF(unsigned short, 0x118) |= 4;
-    MF(unsigned short, 0x11a)++;
-    MF(float, 0x11c) = pos.x;
-    MF(float, 0x120) = pos.y;
-    MF(float, 0x124) = pos.z;
-    Mat3_ tmp;
-    Mat3_ m = ((ToMatrixFn)SP::QuaternionToMatrix)(tmp, *target->GetOrientation());
-    bool rotated = NotEqual((char*)this + 0x12c, &m) != 0;
-    *(Mat3_*)((char*)this + 0x12c) = m;
-    MF(unsigned short, 0x118) |= 2;
-    MF(unsigned short, 0x11a)++;
-    if (moved || rotated)
+    cSPVector3 position = *target->GetPosition();
+    bool moved = !(mTransform.mTranslation.x == position.x && mTransform.mTranslation.y == position.y &&
+                   mTransform.mTranslation.z == position.z);
+    mTransform.SetTranslation(position);
+    rw::math::fpu::Matrix33Template<float, 0> result;
+    const cSPMatrix3& orientation = (const cSPMatrix3&)SP::QuaternionToMatrix(result, *target->GetOrientation());
+    cSPMatrix3 compared(orientation);
+    bool rotated = NotEqual(&mTransform.mRotation, &compared);
+    bool changed = moved || rotated;
+    mTransform.SetRotation(orientation);
+    if (changed)
         UpdatePosition();
     if (rotated)
         UpdateOrientation();

@@ -1,5 +1,5 @@
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
-// src/game/SPAudio/eapdclock.cpp -- EA::Audio::Eapd clock (logical time and the ordered timer list).
+// src/game/SPAudio/eapdclock.cpp -- EA::Audio::Eapd clock (logical time, the ordered timer list and its scheduler).
 // Object file: SPAudio/eapdclock.obj. Each function keeps its '// @ 0xVA' marker.
 
 namespace EA {
@@ -19,11 +19,15 @@ const int kClockBytes = 0x18;               // sizeof(t_clock) in the game's all
 const float kMillisecondsToSeconds = 0.001f;
 
 extern t_clock*     s_clocklist;            // 0x1675410  head of the ordered list of set clocks
-double s_time = 0.0;                 // 0x1675420  logical time
+double s_systime = 0.0;                     // 0x1675418  real time at the last sched_tick
+static double s_time = 0.0;                 // 0x1675420  logical time
+double s_realtime = 0.0;                    // 0x1675428  real time, as last set by clock_setftime
+extern const float gTickScale;              // 0x145440c  longest step sched_tick takes on its own
 extern const double s_ctime = -1.0;                // 0x1454410  initial c_settime for a new clock
 extern const double s_timescale = 999.999952502551;            // 0x1454428  guess: scale used by clock_gettimesince; value not confirmed
 
 extern "C" void* getbytes(int n, const char* tag) throw(...);     // 0xa49610
+void FUN_00a49d00();                        // 0x00a49d00
 
 // @ 0x00a49080
 t_clock* clock_new(void* owner, void* fn)
@@ -137,6 +141,35 @@ extern "C" void clock_free(t_clock* c) throw(...)
 {
     clock_unset(c);
     EA::Audio::Eapd::freebytes(c, kClockBytes);
+}
+
+// @ 0x00a492c0
+void clock_setftime(double systime)
+{
+    s_time = systime;
+    s_realtime = systime;
+}
+
+// @ 0x00a492e0
+void sched_tick(float nexttime)
+{
+    double now = s_realtime;
+    // A non-positive argument means "the real time that has passed", at most gTickScale.
+    if (nexttime <= 0.0f) {
+        nexttime = now - s_systime;
+        if (nexttime > gTickScale)
+            nexttime = gTickScale;
+    }
+    s_systime = now;
+    double t = nexttime + now;
+
+    // fire every clock that is due
+    for (t_clock* c = s_clocklist; c && c->c_settime < t; c = s_clocklist) {
+        s_time = c->c_settime;
+        clock_unset(s_clocklist);
+        FUN_00a49d00();
+        ((void (*)(void*))c->c_method)(c->c_owner);
+    }
 }
 
 }  // namespace Eapd

@@ -21,7 +21,6 @@ namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49b40
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
-namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00
 namespace EA { namespace Audio { namespace Eapd { bool graphics_objects_init(); } } }  // 0x00a51f40
 namespace EA { namespace Audio { namespace Eapd { bool control_objects_init(); } } }  // 0x00a51f90
 namespace EA { namespace Audio { namespace Eapd { bool obj_init(); } } }  // 0x00a49be0
@@ -379,54 +378,6 @@ extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0*
 // ---- items of slice s00a478b0 end
 
 // ---- items of slice s00a488d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_clock {
-    double   c_settime;   // +0
-    int      c_set;       // +8
-    void*    c_owner;     // +0xc
-    void*    c_method;    // +0x10
-    t_clock* c_next;      // +0x14
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_clock*    s_clocklist;     // 0x1675410
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-double s_systime = 0.0;       // 0x1675418
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern double      s_time;          // 0x1675420
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-double s_realtime = 0.0;      // 0x1675428
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern const float  gTickScale;     // 0x145440c  (sched_tick's clamp constant)
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -1021,42 +972,6 @@ extern "C" void __cdecl FUN_00a48050(void* dummy, EA::Audio::Eapd::t_symbol s, i
         FUN_00a4a3f0(0, 0);
     }
 }
-
-// @ 0x00a492c0
-namespace EA { namespace Audio { namespace Eapd {
-void clock_setftime(double systime)
-{
-    s_time = systime;
-    s_realtime = systime;
-}
-}}}  // namespace EA::Audio::Eapd
-
-// @ 0x00a492e0
-namespace EA { namespace Audio { namespace Eapd {
-void sched_tick(float nexttime)
-{
-    double now = s_realtime;
-    double step;
-    if (nexttime > 0.0f) {
-        step = nexttime;
-    } else {
-        step = now - s_systime;
-        if (step > (double)gTickScale)
-            step = gTickScale;
-    }
-    s_systime = now;
-    double t = step + now;
-    while (s_clocklist && s_clocklist->c_settime < t) {
-        t_clock* c = s_clocklist;
-        s_time = c->c_settime;
-        if (c->c_set == 1)
-            s_clocklist = c->c_next;
-        c->c_set = 0;
-        EA::Audio::Eapd::FUN_00a49d00();
-        ((void (*)(void*))c->c_method)(c->c_owner);
-    }
-}
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a495e0
 namespace EA { namespace Audio { namespace Eapd {

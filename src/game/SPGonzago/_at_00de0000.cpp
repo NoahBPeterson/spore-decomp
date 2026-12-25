@@ -6,6 +6,7 @@
 #include "write_container.h"
 #include "map_index.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/EditorBaseHelpers.h"
@@ -256,6 +257,7 @@ struct CSimState {
     CListNode       mListHead;  // +0x20 (self-linked circular list)
     unsigned int    mPad24[4];  // +0x24 .. +0x33
     unsigned int    mCount34;   // +0x34
+    bool HasWorlds() const { return mListHead.mpNext != &mListHead || mCount34 != 0; }
     bool IsWorldActive(unsigned int* pKey);   // 0xb7d4f0
     void AttachPlanet(void* planet);          // 0xb7daf0
 };
@@ -1136,48 +1138,47 @@ void __fastcall FUN_00de63e0(void* owner)
     FreeStringBuffer(fileName.mpBegin, fileName.mpCap);
 }
 
+// Empties the tree and re-links its anchor.
+static __forceinline void ResetWorldTree(ERBTree& tree)
+{
+    ((WorldMapStorage*)&tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree.mpRoot);
+    tree.mpLeft = &tree.mpLeft;
+    tree.mpRight = &tree.mpLeft;
+    tree.mpRoot = 0;
+    tree.mFlag = 0;
+    tree.mCount = 0;
+}
+
 // @ 0x00de6650
 void CGGEUserData::FUN_00de6650(float x, float y)
 {
-    int roundedY = (int)(y * 1000.0f);
-    int roundedX = (int)(x * 1000.0f);
+    int roundedY = SseRoundToInt(y * 1000.0f);
+    int roundedX = SseRoundToInt(x * 1000.0f);
     CSimState* sim = SimState();
-    if (sim->mListHead.mpNext == &sim->mListHead && sim->mCount34 == 0) {
-        if (DAT_016a140c == 0) {
-            ((WorldMapStorage*)&mTree58)->DoNukeSubtree((eastl::rbtree_node_base*)mTree58.mpRoot);
-            mTree58.mpLeft = &mTree58.mpLeft;
-            mTree58.mpRight = &mTree58.mpLeft;
-            mTree58.mpRoot = 0;
-            mTree58.mFlag = 0;
-            mTree58.mCount = 0;
-        } else {
-            ((WorldMapStorage*)&mTree58)->DoNukeSubtree((eastl::rbtree_node_base*)mTree58.mpRoot);
-            mTree58.mpLeft = &mTree58.mpLeft;
-            mTree58.mpRight = &mTree58.mpLeft;
-            mTree58.mpRoot = 0;
-            mTree58.mFlag = 0;
-            mTree58.mCount = 0;
-            DAT_016a140c = 0;
-            if (DAT_016a0e18 != 0)
-                EditorObject()->Activate(0, (const char*)0x1654c05, 0);
-        }
-    } else if (DAT_016a0e08 == 0) {
-        if (DAT_016a140c != 0) {
+    if (sim->HasWorlds()) {
+        if (DAT_016a0e08 != 0) {
+            DAT_016a140c = 1;
+            CListNode* head = &SimState()->mListHead;
+            unsigned int count = 0;
+            for (CListNode* n = head->mpNext; n != head; n = n->mpNext)
+                count++;
+            CSimState* target = SimState();
+            target->mSink.SetMinimap(roundedY, roundedX);
+            ((cPlanetModel_s00b8_c330*)::SP::PlanetModel())->UpdateMinimap(roundedY, 0, 0);
+            if (count != DAT_016a1408)
+                DAT_016a1408 = count;
+        } else if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
                 EditorObject()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
+    } else if (DAT_016a140c != 0) {
+        ResetWorldTree(mTree58);
+        DAT_016a140c = 0;
+        if (DAT_016a0e18 != 0)
+            EditorObject()->Activate(0, (const char*)0x1654c05, 0);
     } else {
-        DAT_016a140c = 1;
-        CSimState* counted = SimState();
-        unsigned int count = 0;
-        for (CListNode* n = counted->mListHead.mpNext; n != &counted->mListHead; n = n->mpNext)
-            count++;
-        CSimState* target = SimState();
-        target->mSink.SetMinimap(roundedY, roundedX);
-        ((cPlanetModel_s00b8_c330*)::SP::PlanetModel())->UpdateMinimap(roundedY, 0, 0);
-        if (count != DAT_016a1408)
-            DAT_016a1408 = count;
+        ResetWorldTree(mTree58);
     }
 }
 

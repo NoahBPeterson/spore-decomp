@@ -2132,15 +2132,19 @@ uint32_t cSPEditorUI_s0063_7f80::GetWarning(bitset128 flags)
 {
   bitset128 maskedA = gFlagsA & ~g_mec;
   bitset128 maskedB = *(const bitset128*)&SP::Editor::kDefaultValidationLevel & ~g_mec;
+  EA::ResourceMan::Key key(0, 0xb1b104, 0x490f6945);
   bool noA = !FUN_004f3d60(*(Bits128*)&flags, *(Bits128*)&maskedA);
   bool noB = !FUN_004f3d60(*(Bits128*)&flags, *(Bits128*)&maskedB);
-  uint32_t id;
-  if (noB)
-    id = noA ? 0xf207647f : 0x7b355311;
+  if (noB && noA)
+    key.mInstance = 0xf207647f;
+  else if (noB)
+    key.mInstance = 0x7b355311;
+  else if (noA)
+    key.mInstance = 0xb129f37e;
   else
-    id = noA ? 0xb129f37e : 0xa1520d7f;
-  if (((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteDrop(*(cRect16*)&flags, *(cRect16*)&((cAppModeEditorBase_s0057_9e20*)mApp)->GetDefaultMask(), EA::ResourceMan::Key(id, 0xb1b104, 0x490f6945)))
-    return id;
+    key.mInstance = 0xa1520d7f;
+  if (((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteDrop(*(cRect16*)&flags, *(cRect16*)&((cAppModeEditorBase_s0057_9e20*)mApp)->GetDefaultMask(), key))
+    return key.mInstance;
   return 0;
 }
 }  // namespace SP

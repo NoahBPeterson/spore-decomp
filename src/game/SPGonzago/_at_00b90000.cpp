@@ -920,6 +920,13 @@ public:
     Node*  mpSentinel;   // +0x30
 
     __forceinline void Realloc(u32 n) { ((Vec16*)this)->Realloc(n); }   // 0x00b95ef0
+    __forceinline Entry* erase(Entry* first, Entry* last)
+    {
+        copy_705250((const Quad16*)last, (const Quad16*)mpEnd, (Quad16*)first);
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
     __forceinline Entry* InsertAt(Entry* pos, const Entry* e) { return (Entry*)((S97140*)this)->fn((undefined4*)pos, (undefined4*)e); }   // 0x00b97140
     __forceinline void InsertShift(Entry* pos, const Entry* e) { ((S96710*)this)->fn((undefined4*)pos, (undefined4*)e); }   // 0x00b96710
     InsertResult* Insert(InsertResult* out, const Entry* e);  // 0x00b98230
@@ -3198,33 +3205,38 @@ void cCubeGrid::GrowRegion(const int* seed, Region* r)
   r->area = ((int)r->x1 - (int)r->x0 + 1) * ((int)r->y1 - (int)r->y0 + 1);
 }
 
+// The vector scale retail inlines here: operator* copies its operand and multiplies the copy in place.
+struct ScaledVec3 : Vec3 {
+  ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static inline ScaledVec3 operator*(const Vec3& v, float s) { return ScaledVec3(v) *= s; }
+
 // @ 0x00b920b0
 bool cCubeGrid::GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out)
 {
-  int cx = x, cy = y, f = face;
-  CubeWrap3(mN, &f, &cx, &cy);
+  struct { int x, y, face; } coord = { x, y, face };
+  CubeWrap3(mN, &coord.face, &coord.x, &coord.y);
   float inv = 1.0f / (float)mN;
-  float fa = (((float)cx + 0.5f) * inv) * 2.0f - 1.0f;
-  float fb = (((float)cy + 0.5f) * inv) * 2.0f - 1.0f;
-  const unsigned char* t = &g_cubeAxes[(f >> 1) * 4];
-  float nrm = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
-  float s = nrm;
-  if (f & 1) s = -nrm;
-  Vec3 v;
-  (&v.x)[t[0]] = s * fa;
-  (&v.x)[t[1]] = nrm * fb;
-  (&v.x)[t[2]] = s;
-  unsigned int a0 = (unsigned int)(mStrideA * cx) / (unsigned int)mN;
-  unsigned int b0 = (unsigned int)(mStrideB * cy) / (unsigned int)mN;
-  int idx = a0 + b0 + mStrideB * f + mBase;
-  int h = (int)mHeights[idx] - 0x8000;
-  float height = ((float)h * mScale) * 3.051851e-05f + mBias;
-  v.x = v.x * height;
-  v.y = v.y * height;
-  v.z = v.z * height;
-  Cell* c = GetCell(face, x, y);
-  *out = v;
-  return (c->flags & mask) != 0;
+  float fa = (((float)coord.x + 0.5f) * inv) * 2.0f - 1.0f;
+  float fb = (((float)coord.y + 0.5f) * inv) * 2.0f - 1.0f;
+  const unsigned char* axes = &g_cubeAxes[(coord.face >> 1) * 4];
+  float scale = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
+  float side = (coord.face & 1) ? -scale : scale;
+  Vec3 dir;
+  (&dir.x)[axes[0]] = side * fa;
+  (&dir.x)[axes[1]] = scale * fb;
+  (&dir.x)[axes[2]] = side;
+  unsigned int column = (unsigned int)(mStrideA * coord.x) / (unsigned int)mN;
+  unsigned int row = (unsigned int)(mStrideB * coord.y) / (unsigned int)mN;
+  int idx = column + row + mStrideB * coord.face + mBase;
+  int sample = (int)mHeights[idx] - 0x8000;
+  float height = ((float)sample * mScale) * 3.051851e-05f + mBias;
+  Vec3 pos = dir * height;
+  Cell* cell = GetCell(face, x, y);
+  *out = pos;
+  return (cell->flags & mask) != 0;
 }
 
 // @ 0x00b92280
@@ -5945,60 +5957,58 @@ void cSpotGrid::FinishRegions()
     }
 }
 
+// One element of the spawn table, typed: what a saved record holds (the table's own code moves it as an Entry).
+struct SpawnKey { u32 k0, k1; };
+struct SpawnInfo { const void* mpProfile; bool mbFlag; };
+struct SpawnTableItem {
+    SpawnKey  mKey;
+    SpawnInfo mInfo;
+    SpawnTableItem(const SpawnKey& key, const SpawnInfo& info) : mKey(key), mInfo(info) {}
+};
+
+static __forceinline void ReadU32(IOSource* source, u32* out)
+{
+    EA::IO::IStream* stream = (EA::IO::IStream*)source->GetStreamSource()->GetStream();
+    EA::IO::ReadInt32(stream, (int*)out, 1, 0);
+}
+
 // @ 0x00b98c00
 bool FUN_00b98c00(IOSource* source)
 {
     SP::cSPEditorSpeciesManager* mgr = GetSpeciesManagerInstance();
 
     u32 count = 0;
-    void* stream = source->GetStreamSource()->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&count, 1, 0);
+    ReadU32(source, &count);
 
-    Entry* first = g_SpawnTable.mpBegin;
-    Entry* last = g_SpawnTable.mpEnd;
-    copy_705250((Quad16 const*)last, (Quad16 const*)last, (Quad16*)first);
-    g_SpawnTable.mpEnd -= last - first;
+    g_SpawnTable.clear();
     g_SpawnTable.Realloc(count);
 
     for (u32 i = 0; i < count; i++)
     {
-        u32 key0 = 0;
-        u32 key1 = 0;
+        SpawnKey key = { 0, 0 };
+        ReadU32(source, &key.k0);
+        ReadU32(source, &key.k1);
 
-        stream = source->GetStreamSource()->GetStream();
-        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&key0, 1, 0);
+        ::Key profileKey = { 0, 0, 0 };
+        ::FUN_00ae2ed0(source, (char*)&profileKey);
 
-        stream = source->GetStreamSource()->GetStream();
-        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&key1, 1, 0);
+        bool flag;
+        EA::IO::ReadBool8((EA::IO::IStream*)source->GetStreamSource()->GetStream(), &flag);
 
-        ::Key key = { 0, 0, 0 };
-        ::FUN_00ae2ed0(source, (char*)&key);
-
-        bool keep;
-        stream = source->GetStreamSource()->GetStream();
-        EA::IO::ReadBool8((EA::IO::IStream*)stream, &keep);
-
-        const void* profile = ((::SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetProfile((const EA::ResourceMan::Key &)key);
+        const void* profile = ((::SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetProfile((const EA::ResourceMan::Key &)profileKey);
         if (profile)
         {
-            Entry entry;
-            entry.k0 = key0;
-            entry.k1 = key1;
-            entry.v2 = (u32)profile;
-            entry.v3 = keep;
+            SpawnInfo info;
+            info.mpProfile = profile;
+            info.mbFlag = flag;
+            SpawnTableItem item(key, info);
 
             Entry* pos = (Entry*)FUN_00b952e0(g_SpawnTable.mpBegin, g_SpawnTable.mpEnd,
-                                              &entry, g_SpawnTable.mbFlag);
+                                              (const Entry*)&item, g_SpawnTable.mbFlag);
             if (pos == g_SpawnTable.mpEnd && g_SpawnTable.mpEnd != g_SpawnTable.mpCap)
-            {
-                Entry* end = g_SpawnTable.mpEnd;
-                g_SpawnTable.mpEnd = end + 1;
-                *end = entry;
-            }
+                ::new((void*)g_SpawnTable.mpEnd++) SpawnTableItem(item);
             else
-            {
-                g_SpawnTable.InsertShift(pos, &entry);
-            }
+                g_SpawnTable.InsertShift(pos, (const Entry*)&item);
         }
     }
     return true;

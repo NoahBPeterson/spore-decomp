@@ -5176,12 +5176,10 @@ bool Less2(SoundOrd* a, SoundOrd* b)
     }
     bool ca = (a->Flags() & 0x80) == 0x80;
     bool cb = (b->Flags() & 0x80) == 0x80;
-    if (!ca) {
-        if (cb)
-            return true;
-    } else if (!cb) {
+    if (!ca && cb)
+        return true;
+    if (ca && !cb)
         return false;
-    }
     bool ha = a->Has() != 0;
     bool hb = b->Has() != 0;
     if (!ha) {
@@ -5207,9 +5205,7 @@ bool Less2(SoundOrd* a, SoundOrd* b)
     }
     float ga = a->Key2();
     float gb = b->Key2();
-    if (ga > gb)
-        return true;
-    return false;
+    return ga > gb;
 }
 
 // @ 0x00a21070
