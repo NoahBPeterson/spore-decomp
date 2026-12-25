@@ -434,8 +434,7 @@ def credits(bd, prs_path):
     if not prs_path or not os.path.exists(prs_path):
         return {}
     import build as BLD          # deferred: build imports this module
-    prs = [p for p in json.load(open(prs_path)) if (p.get("mergeCommit") or {}).get("oid")
-           and (p.get("mergedAt") or "")[:10] >= CREDIT_FROM]
+    prs = [p for p in BLD.merged_prs(prs_path) if (p.get("mergedAt") or "")[:10] >= CREDIT_FROM]
     # A pull request merged into another branch (#901 into ci-object-cache, deleted since) has a merge commit the
     # site's clone lacks; one unknown commit failed the whole `git log` batch, and the leaderboard went empty. Ask only
     # about the commits the clone has (that merge's changes reached main through a later merge, credited there).
