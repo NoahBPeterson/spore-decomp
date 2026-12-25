@@ -67,7 +67,7 @@ struct V3_s00bc_6360;
 struct SimClass { int CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_6360* pb); };   // 0x00bc64a0
 class cPlanetModel_s00b7e840 { public: unsigned int GetAverageRadius(float* pos); };          // 0x00b7e840
 class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int dir); };               // 0x00b7ef70
-struct V_00b93c60 { V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
 extern "C" void __stdcall FUN_00afa150(void* first, void* last);                  // 0x00afa150
 // definitions elsewhere that the stand-ins below forward to
 struct City_s00bd_7d00 { float FUN_00bd7d00(); };                               // 0x00bd7d00
@@ -7880,17 +7880,58 @@ CityVis* __fastcall FUN_00d59940(CityVis* self, void* edx)
     return self;
 }
 
+// A counted copy of a city's list of spatial objects (eastl::vector<AutoRefCount<T>, sp_vector_allocator>).
+struct CityObjectVector {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    uint32_t mAllocator[2];
+};
+struct CityObjectIterator { SP::cSpatialObject** mpCurrent; CityObjectIterator(SP::cSpatialObject** p) : mpCurrent(p) {} };
+struct CityObjectSource { SP::cSpatialObject** mpCurrent; explicit CityObjectSource(SP::cSpatialObject* const* p) : mpCurrent((SP::cSpatialObject**)p) {} };
+struct CityObjectCopyTag { CityObjectCopyTag() {} };
+extern "C" CityObjectIterator __cdecl FUN_00bdaa40(CityObjectSource first, CityObjectSource last, CityObjectSource result, CityObjectCopyTag) throw();  // 0x00bdaa40
+// 0x00b93c60, defined in SPGonzago/SPLinkMissingB.cpp.  It writes only the vector it is called on (noalias), so the copy stays in registers.
+struct CityObjectCopy : CityObjectVector {
+    CityObjectCopy(const CityObjectVector& x)
+    {
+        ((V_00b93c60*)this)->init((unsigned int)(x.mpEnd - x.mpBegin), (int)x.mAllocator);
+        const CityObjectIterator last(FUN_00bdaa40(CityObjectSource(x.mpBegin), CityObjectSource(x.mpEnd), CityObjectSource(mpBegin), CityObjectCopyTag()));
+        mpEnd = last.mpCurrent;
+    }
+    ~CityObjectCopy()
+    {
+        for (SP::cSpatialObject** p = mpBegin; p < mpEnd; ++p) {
+            if (*p)
+                (*p)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct CityObjectOwner {
+    PV8 PV8 PV8 PV2                                  // 0x00..0x64
+    virtual const CityObjectVector& GetObjects();    // 0x68
+};
+
 // @ 0x00d599a0
-__declspec(noinline) bool cCityVisualizer::FUN_00d599a0(void* pTarget)
+// True when the creature stands outside the footprint of every object in the city's list.
+bool __fastcall FUN_00d599a0(CityVis* self, void*, Creature* pCreature)
 {
-    CityVis* const self = (CityVis*)this;
-    void* city = self->mpCityAF0;
-    void* q = ((ISpat2*)city)->Get6c();
-    (void)q;
-    Vector3* pos = ((ISpat2*)((char*)pTarget + 0xc0))->Get2c();
-    Vector3 saved = *pos;
-    (void)saved;
-    return false;
+    CityObjectCopy objects(((CityObjectOwner*)self->mpCityAF0)->GetObjects());
+    const int nCount = (int)(objects.mpEnd - objects.mpBegin);
+    const cSPVector3 position(((SP::cSpatialObject*)pCreature->mLocoC0)->GetPosition());
+    for (int i = 0; i < nCount; ++i) {
+        SP::cSpatialObject* pObject = objects.mpBegin[i];
+        const cSPVector3& objectPosition = pObject->GetPosition();
+        const float dx = objectPosition.x - position.x;
+        const float dy = objectPosition.y - position.y;
+        const float dz = objectPosition.z - position.z;
+        const float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (distance < ((ISpat2*)pObject)->Get74())
+            return false;
+    }
+    return true;
 }
 
 static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }   // eastl::min

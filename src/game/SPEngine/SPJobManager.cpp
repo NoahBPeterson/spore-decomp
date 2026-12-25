@@ -74,13 +74,20 @@ void operator delete(void*, const char* pName, int flags, unsigned debugFlags, c
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
 
 // ---- Small local helper structs for unmatched/standalone utilities ----
-struct JobLock {
-    void* vtbl0;
-    void* vtbl1;
-    void* f08;
+struct JlRecord_68f1d0;   // the callback fields at the start of a cJob
+// The reference-counted lock TryLockJobs hands to the two jobs: the first job's callback releases it, the second is the
+// job it holds (constructor defined in SPEngine/_at_00680000.cpp).
+struct JobLockView_68f1d0 {
+    virtual void AddRef();
+    virtual void Release();
+    int mBase04;
+    int mRefCount;
     void* mRefObj;
     void* mJob;
-    JobLock(void* a, int b, void* c);
+    JobLockView_68f1d0(JlRecord_68f1d0* out, void* job, void* refObj);   // 0x0068f1d0
+};
+struct JobLockTable {
+    bool TryLockJobs(cJob** ppFirst, cJob** ppSecond);             // 0x0068f350
 };
 
 struct HObj { void Close(); };
@@ -458,15 +465,16 @@ public:
     cJobManagerCtorView();
 };
 
-// @ 0x0068f350
-extern "C" int TryLockJobs(void* a, cJob** outJob, JobLock** out)
+// @ 0x0068f350 ?TryLockJobs@JobLockTable@@QAE_NPAPAVcJob@SP@@0@Z
+bool JobLockTable::TryLockJobs(cJob** ppFirst, cJob** ppSecond)
 {
-    (void)a; (void)out;
-    cIJobManager* p = GetJobManager();
-    if (!p->CreateJob(outJob)) return 0;
-    p = GetJobManager();
-    if (!p->CreateJob(outJob)) return 0;
-    return 1;
+    if (!GetJobManager()->CreateJob(ppFirst))
+        return false;
+    if (!GetJobManager()->CreateJob(ppSecond))
+        return false;
+    AutoRefCount<JobLockView_68f1d0> lock(
+        new("App/JobLock", 0, 0, 0, 0) JobLockView_68f1d0((JlRecord_68f1d0*)*ppFirst, *ppSecond, this));
+    return true;
 }
 
 // @ 0x0068f450
@@ -1347,9 +1355,61 @@ void cJobManager::FailJob(cJobData& job)
     }
 }
 
+// Forward iterator over an intrusive list (eastl::intrusive_list<T>::iterator).
+struct IntrusiveListIterator {
+    intrusive_list_node* mpNode;
+    IntrusiveListIterator(intrusive_list_node* pNode) : mpNode(pNode) {}
+    IntrusiveListIterator operator++(int) {
+        IntrusiveListIterator old(*this);
+        mpNode = mpNode->mpNext;
+        return old;
+    }
+    intrusive_list_node* operator*() const { return mpNode; }
+    bool operator!=(const IntrusiveListIterator& other) const { return mpNode != other.mpNode; }
+};
+
+// A local job list: it unlinks whatever is left in it when it goes out of scope.
+struct LocalJobList : intrusive_list_node {
+    LocalJobList() { mpPrev = this; mpNext = this; }
+    ~LocalJobList() {
+        for (intrusive_list_node* p = mpNext; p != this; ) {
+            intrusive_list_node* pNext = p->mpNext;
+            p->mpPrev = 0;
+            p->mpNext = 0;
+            p = pNext;
+        }
+    }
+    __forceinline void TakeNode(intrusive_list_node* pNode) {
+        UnlinkNode(pNode);
+        AppendTail(this, pNode);
+    }
+    __forceinline void TakeAll(intrusive_list_node* pAnchor) {
+        const IntrusiveListIterator end(pAnchor);
+        for (IntrusiveListIterator it(pAnchor->mpNext); it != end; )
+            TakeNode(*it++);
+    }
+};
+
 // @ 0x006910a0
 void cJobManager::FailNonRunnableJobs()
 {
+    LocalJobList failed;
+    const IntrusiveListIterator end(&mJobs[2].mAnchor);
+    for (IntrusiveListIterator it(mJobs[2].mAnchor.mpNext); it != end; ) {
+        cJobData* pJob = static_cast<cJobData*>(*it++);
+        if ((mValidAffinities & pJob->mThreadAffinity) == 0)
+            failed.TakeNode(pJob);
+    }
+    if (mValidAffinities == 0)
+        failed.TakeAll(&mJobs[3].mAnchor);
+    unsigned int lost = ~mValidAffinities;
+    while (lost != 0) {
+        unsigned int bit = EA::GetHighestBitPowerOf2(lost);
+        lost &= ~(1u << bit);
+        failed.TakeAll(&mReadyList[bit].mAnchor);
+    }
+    while (!IsListEmpty(&failed))
+        FailJob(*static_cast<cJobData*>(failed.mpNext));
 }
 
 // @ 0x00691260

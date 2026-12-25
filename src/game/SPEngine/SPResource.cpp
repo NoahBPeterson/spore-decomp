@@ -55,6 +55,7 @@ struct IObj {
     virtual void Release();                 // +4
     virtual void Slot2();                   // +8  (resource: deleting dtor)
     virtual void* Cast(uint32_t iid);       // +0xc
+    virtual int GetRefCount();              // +0x10 (name inferred: 1 means only the registry holds it)
 };
 struct cResourceBase {                      // what Cast(0x355d6f5) returns
     virtual void Slot0();
@@ -74,7 +75,12 @@ struct CbTable {                            // hashtable<uint, fixed_vector<cb,8
 };
 extern CbTable gCbTable;   // 0x152f79c
 struct RegNode { uint32_t key[3]; IObj* value; RegNode* next; };
-struct RegIter { RegNode* node; RegNode** bucket; };
+struct RegIter {
+    RegNode* node; RegNode** bucket;
+    RegIter() {}
+    RegIter(RegNode* n, RegNode** b) : node(n), bucket(b) {}
+    RegIter(const RegIter& x) : node(x.node), bucket(x.bucket) {}
+};
 struct RegPair { uint32_t key[3]; IObj* value; };
 struct RegTable {                           // eastl hashtable at Registry+0xc
     void* pad0;
@@ -121,6 +127,7 @@ struct Registry {
     bool Lookup(const uint32_t* key, IObj** out);     // 0x006ac840
     int Enumerate(void* list, struct IFilter* f);    // 0x006ac8d0
     bool ClearAll();                         // 0x006ac7d0
+    void FlushUnused(struct IFilter* f);     // 0x006ad5c0 (vtable slot 10, called by SP::FlushCache)
 };
 extern Registry* sRegistry;   // 0x01603118
 bool Registry_RegisterFree(void* key, void* obj);     // 0x006acc60 (cdecl tail-call form)
@@ -1190,9 +1197,93 @@ bool FUN_006ad590(char* a, bool flag)
     return Registry_UnregisterFree(a + 8, a);
 }
 
+// eastl::fixed_vector<EA::AutoRefCount<IObj>, 256>
+struct AutoRefVec {
+    IObj** mpBegin;
+    IObj** mpEnd;
+    IObj** mpCapEnd;
+    int mAllocator;
+    IObj** mpFixed;
+    ~AutoRefVec();                          // 0x007c80c0
+};
+struct FixedObjVec : AutoRefVec {
+    int pad18;
+    IObj* mBuf[256];
+    FixedObjVec()
+    {
+        IObj** p = mBuf;
+        mpFixed = p;
+        mpEnd = p;
+        mpBegin = p;
+        mpCapEnd = p + 256;
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    // appends an empty reference and moves value into it
+    void TakeBack(IObj*& value)
+    {
+        ((IObjVec*)this)->PushNull();
+        IObj* const taken = value;
+        value = 0;
+        IObj*& slot = mpEnd[-1];
+        IObj* const old = slot;
+        slot = taken;
+        if (old)
+            old->Release();
+    }
+};
+struct ExclusiveLock_006ad5c0 {
+    cTicketSpinLock* mpLock;
+    explicit ExclusiveLock_006ad5c0(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
+    ~ExclusiveLock_006ad5c0()
+    {
+        _InterlockedExchangeAdd(&mpLock->mWord.mValue, -1);
+        _InterlockedIncrement(&mpLock->mServing.mValue);
+    }
+};
+static inline int GetCachingType(IObj* obj) { return FUN_006ac0d0((CacheHolder*)obj); }
+static inline int GetCache(IObj* obj)
+{
+    if (!obj)
+        return 0;
+    cResourceBase* resource = (cResourceBase*)obj->Cast(0x355d6f5);
+    if (!resource)
+        return 0;
+    return resource->mnRegistered;
+}
+
+// Drops every resource only the registry still refers to. Without a filter the manually cached ones stay; with one,
+// the ones it accepts go when they are cached manually or not at all.
 // @ 0x006ad5c0
-void FUN_006ad5c0()
-{}
+void Registry::FlushUnused(IFilter* f)
+{
+    using namespace port_006ac7d0;
+    const int kManualCache = 1;
+    FixedObjVec released;
+    {
+        ExclusiveLock_006ad5c0 guard(&lock);
+        for (Iterator it = ((EntryMap&)table).begin(), itEnd = ((EntryMap&)table).end(); it != itEnd; ) {
+            Node* const node = it.mpNode;
+            IObj* const obj = (IObj*)it->second;
+            const Iterator cur = it;
+            ++it;
+            if (f && !f->Accept((RegNode*)node))
+                continue;
+            if (GetCache(obj) && GetCachingType(obj) != kManualCache)
+                continue;
+            if (!f && GetCachingType(obj) == kManualCache)
+                continue;
+            if (obj->GetRefCount() != 1)
+                continue;
+            released.TakeBack((IObj*&)cur.mpNode->second);
+            table.erase(RegIter((RegNode*)cur.mpNode, (RegNode**)cur.mpBucket));
+        }
+    }
+    const unsigned int count = released.size();
+    for (unsigned int i = 0; i < count; ++i) {
+        IObj* const obj = released.mpBegin[i];
+        OnRegister(false, obj);
+    }
+}
 
 // @ 0x006ad7c0
 void SP::FlushCache(int x)

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-00824c20  429  cPropertyUI::ClearAll complete (nine member vectors erased via the memmove helper 0x11e0744); original reloads the end pointer after the empty test and keeps the begin pointer in eax with a copy in ebx, cl hoists both loads [equiv: PASS]

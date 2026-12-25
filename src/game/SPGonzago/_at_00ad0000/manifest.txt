@@ -120,3 +120,4 @@
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?DoInsertValue@AutoRefVec@s00adbca0@@QAEXPAPAUCountedObj@2@0@Z  00adca90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FadeFromBlack@cGameState@s00adccb0@@QAEXXZ  00adda70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ??0cCinematicManager@SP@s00ade8b0@@QAE@XZ  00adf420  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00adde90@s00addb50@@YIXPAUTriggerMgr_s00adde90@1@HIPBUStringValue_s00adde90@1@I@Z  00adde90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

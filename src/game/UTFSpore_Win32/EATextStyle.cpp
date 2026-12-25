@@ -6,11 +6,15 @@
 #include "EA/Text/FontStyle.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/DecorationFlags.h"
+#include "EA/Allocator/ICoreAllocator.h"
 #include "fixed_hash_map.h"
+#include <new>
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);        // IAT 0x013cc2d8
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);        // IAT 0x013cc2dc
 
 namespace EA {
 namespace Allocator { class ICoreAllocator; }
@@ -209,88 +213,170 @@ void StyleManagerRemoveStyle(void* pStyleManager, uint32_t nStyleId)
     }
 }
 
-// @ 0x00894810  eastl::hashtable<uint32_t,pair<const uint32_t,TextStyleEx*>,...>::iterator++.
-uint8_t* StyleMapIteratorNext(uint8_t* pThis)
-{
-    uint32_t* pBuckets;
-    uint32_t  nBuckets, hashKey, bucket;
-    int32_t*  node;
-    int32_t*  nodeEnd;
+} // namespace Text
+} // namespace EA
 
-    nBuckets = *(uint32_t*)(pThis + 0x14);
-    hashKey  = *(uint32_t*)(pThis + 0xfc);
-    pBuckets = *(uint32_t**)(pThis + 0x10);
-    bucket   = hashKey % nBuckets;
-    node     = (int32_t*)pBuckets[bucket];
+using FixedHash::KeyEqual;
+using FixedHash::KeyHash;
 
-    bool bFound = false;
-    while (node)
-    {
-        if (hashKey == *(uint32_t*)node)
+typedef FixedHash::FixedHashMap<8, 12> TextStyleMap;  // hash table constructor 0x008945c0
+
+namespace EA {
+namespace Text {
+
+// A style as the manager stores it.
+struct TextStyleEx : public TextStyle {
+    int mnRefCount;                         // +0x278
+
+    TextStyleEx(const TextStyle& style) : mnRefCount(0) { memcpy(static_cast<TextStyle*>(this), &style, sizeof(TextStyle)); }
+};
+
+// The manager's map from style id to style: the retail layout of eastl::fixed_hash_map<uint32_t, TextStyleEx*, 8>.
+struct StyleIdMap : TextStyleMap {
+    struct Value {
+        uint32_t     mnStyleId;
+        TextStyleEx* mpStyle;
+        Value(const uint32_t& nStyleId, TextStyleEx* const& pStyle) : mnStyleId(nStyleId), mpStyle(pStyle) {}
+    };
+    struct Node { Value mValue; Node* mpNext; };
+    struct IteratorBase {
+        Node*  mpNode;
+        Node** mpBucket;
+        IteratorBase(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+        void IncrementBucket()
         {
-            bFound = true;
-            break;
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
         }
-        node = (int32_t*)node[2];
-    }
+        void Increment()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
+    };
+    struct Iterator : IteratorBase {
+        Iterator(Node* pNode, Node** pBucket) : IteratorBase(pNode, pBucket) {}
+        // At the first node of the first bucket that has one.
+        explicit Iterator(Node** pBuckets) : IteratorBase(*pBuckets, pBuckets)
+        {
+            if (mpNode == 0)
+                IncrementBucket();
+        }
+        Iterator(const Iterator& other) : IteratorBase(other.mpNode, other.mpBucket) {}
+        Value& operator*() const { return mpNode->mValue; }
+        Value* operator->() const { return &mpNode->mValue; }
+        Iterator& operator++() { Increment(); return *this; }
+        bool operator==(const Iterator& other) const { return mpNode == other.mpNode; }
+        bool operator!=(const Iterator& other) const { return mpNode != other.mpNode; }
+    };
+    struct InsertResult { Iterator first; bool second; };
+    struct UniqueKeysTag {};
 
-    if (!bFound)
-    {
-        int32_t* pBucketEnd = (int32_t*)(pBuckets + nBuckets);
-        nodeEnd = pBucketEnd;
-        node    = (int32_t*)*pBucketEnd;
-    }
-    else
-    {
-        nodeEnd = (int32_t*)(pBuckets + bucket);
-    }
+    StyleIdMap(const KeyHash& hash, const KeyEqual& equal) : TextStyleMap(hash, equal) {}   // 0x00894b10
 
-    if ((uint32_t*)node == (uint32_t*)pBuckets[nBuckets])
-        return (uint8_t*)++hashKey;
-    ++*(uint32_t*)(pThis + 0xfc);
-    return (uint8_t*)node;
+    Node** Buckets() { return reinterpret_cast<Node**>(mpBucketArray); }
+    Iterator end() { return Iterator(Buckets()[mnBucketCount], Buckets() + mnBucketCount); }
+    Iterator find(const uint32_t& nStyleId);                               // 0x00645ed0
+    __forceinline Node* DoFindNode(Node* pNode, const uint32_t& nStyleId) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (nStyleId == pNode->mValue.mnStyleId)
+                return pNode;
+        return 0;
+    }
+    __forceinline Iterator FindInline(const uint32_t& nStyleId)            // find(), inlined
+    {
+        const unsigned int nCount = mnBucketCount;
+        const unsigned int nBucket = nStyleId % nCount;
+        Node** const pBuckets = Buckets();
+        Node* const pNode = DoFindNode(pBuckets[nBucket], nStyleId);
+        return pNode ? Iterator(pNode, pBuckets + nBucket) : Iterator(pBuckets[nCount], pBuckets + nCount);
+    }
+    InsertResult DoInsertValue(const Value& value, UniqueKeysTag);         // 0x00a26ce0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+
+class TextStyleManager {
+public:
+    TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator);
+    virtual ~TextStyleManager();
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);
+    uint32_t GetUnusedStyleId();            // 0x00894810
+private:
+    unsigned int mReserved;
+    Allocator::ICoreAllocator* mpCoreAllocator;
+    StyleIdMap mStyles;                     // +0x0c, 0xf0 bytes
+    unsigned int mnNextStyleId;
+    unsigned char mMutex[24];
+};
+
+static const uint32_t kStyleIdAuto = 0xfffffffeu;
+
+// @ 0x00894810
+uint32_t TextStyleManager::GetUnusedStyleId()
+{
+    while (mStyles.FindInline(mnNextStyleId) != mStyles.end())
+        ++mnNextStyleId;
+    return mnNextStyleId++;
 }
 
-// @ 0x00894970  EA::Text::TextStyleManager::AddStyle
-bool StyleManagerAddStyle(void* pStyleManager, const TextStyle& ts, uint32_t* pOutId)
+// @ 0x00894970
+uint32_t TextStyleManager::AddStyle(uint32_t nStyleId, const TextStyle* pStyle)
 {
-    uint8_t* pThis = (uint8_t*)pStyleManager;
-    uint32_t nId   = *(uint32_t*)(pThis + 0xfc);           // mnNextStyleId
+    EnterCriticalSection(mMutex);
 
-    void* pNew = (void*)(*(void***)(pThis + 0x08))[2]; // allocator allocate
-    (void)pNew;
-    (void)ts;
-    if (pOutId)
-        *pOutId = nId;
-    *(uint32_t*)(pThis + 0xfc) = nId + 1;
-    return true;
+    StyleIdMap::Iterator end = mStyles.end();
+    StyleIdMap::Iterator position = end;
+    TextStyleEx* pStyleEx = 0;
+
+    if (nStyleId != kStyleIdAuto)
+        position = mStyles.find(nStyleId);
+
+    if (position == end || !(*position->mpStyle == *pStyle)) {
+        // Share the style of another id that has the same one.
+        for (StyleIdMap::Iterator it(mStyles.Buckets()); it != end; ++it) {
+            TextStyleEx* const pOther = it->mpStyle;
+            if (*pOther == *pStyle) {
+                pStyleEx = pOther;
+                if (nStyleId == kStyleIdAuto)
+                    nStyleId = it->mnStyleId;
+                break;
+            }
+        }
+    }
+
+    if (pStyleEx == 0)
+        pStyleEx = new (mpCoreAllocator->Alloc(sizeof(TextStyleEx), "EAText/TextStyle", 0, 4, 0)) TextStyleEx(*pStyle);
+
+    if (position == end) {
+        if (nStyleId == kStyleIdAuto)
+            nStyleId = GetUnusedStyleId();
+        const StyleIdMap::Value value(nStyleId, pStyleEx);
+        ++pStyleEx->mnRefCount;
+        mStyles.insert(value);
+    } else {
+        TextStyleEx* const pOld = position->mpStyle;
+        ++pStyleEx->mnRefCount;
+        position->mpStyle = pStyleEx;
+        if (--pOld->mnRefCount == 0)
+            mpCoreAllocator->Free(pOld, 0);
+    }
+
+    LeaveCriticalSection(mMutex);
+    return nStyleId;
 }
 
 } // namespace Text
 } // namespace EA
 
 // @ 0x00894B10 ??0?$FixedHashMap@$07$0M@$08U?$HashTable@$07$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
-using FixedHash::KeyEqual;
-using FixedHash::KeyHash;
-
-typedef FixedHash::FixedHashMap<8, 12> TextStyleMap;  // hash table constructor 0x008945c0
-
 template TextStyleMap::FixedHashMap(const KeyHash&, const KeyEqual&);
 
 namespace EA {
 namespace Text {
-
-class TextStyleManager {
-public:
-    TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator);
-    virtual ~TextStyleManager();
-private:
-    unsigned int mReserved;
-    Allocator::ICoreAllocator* mpCoreAllocator;
-    TextStyleMap mStyleMap;                 // 0xf0 bytes; constructor 0x00894b10
-    unsigned int mnNextStyleId;
-    unsigned char mMutex[24];
-};
 
 // @ 0x00894BE0
 // Both stateless map policies are constructed in the dead stack slot of
@@ -301,7 +387,7 @@ private:
 // instead of letting the compiler reuse the first one.
 TextStyleManager::TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator)
     : mpCoreAllocator(pCoreAllocator ? pCoreAllocator : GetAllocator()),
-      mStyleMap(*(KeyHash*)&pCoreAllocator,
+      mStyles(*(KeyHash*)&pCoreAllocator,
                 *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))),
       mnNextStyleId(1)
 {

@@ -83,9 +83,10 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(void* cou
 // in a pointer cast, so it is declared as a member of a receiver stub class.
 namespace rw { namespace graphics {
 // Raster::Initialize writes `raster` into the first field of its output record.
+// (an rw::Resource: four base-resource pointers).
 struct MemoryResource {
-    void* raster;
-    u32   pad04[5];
+    void* m[4];
+    MemoryResource(void* p) { m[0] = p; m[1] = 0; m[2] = 0; m[3] = 0; }
 };
 class RasterReceiver {
 public:
@@ -99,6 +100,10 @@ int  __cdecl FUN_011f7d00(int* p);
 int  __cdecl FUN_011f7b20(void* s);
 
 #define VTD(p) (*(void***)(p))
+
+// Storage of the two built-in default rasters.
+extern char g_1712480[];         // 0x01712480 camera raster
+extern char g_17124a0[];         // 0x017124a0 zbuffer raster
 
 // thiscall members live on a stub Device class
 // The 15-dword presentation parameter block that Reset copies whole.
@@ -204,13 +209,13 @@ void __cdecl rwg_D3D9ResetAndRestoreDevice()
         void* d = g_d3d9dev;
         void* renderTarget;
         ((int(__stdcall*)(void*, int, void**))VTD(d)[0x98 / 4])(d, 0, &renderTarget);
-        *(void**)((char*)g_rasterA + 8) = renderTarget;
+        ((rw::graphics::Raster*)g_rasterA)->m_d3dTexture = renderTarget;
     }
     {
         void* d = g_d3d9dev;
         void* stateBlock;
         ((int(__stdcall*)(void*, void**))VTD(d)[0xa0 / 4])(d, &stateBlock);
-        *(void**)((char*)g_defaultZBufferRaster + 8) = stateBlock;
+        g_defaultZBufferRaster->m_d3dTexture = stateBlock;
     }
 
     FUN_011f3990();
@@ -624,86 +629,171 @@ int __cdecl FUN_011f84b0(void)
     return 1;
 }
 
+// D3DCAPS9 (0x130 bytes); only DevCaps is read here.
+struct DeviceCaps9 {
+    u32 head[7];
+    u32 DevCaps;
+    u32 tail[68];
+};
+
+// The IDirect3DDevice9 / IDirect3D9 vtable slots used by StartInternal (d3d9.h does not compile under /vc71).
+struct D3DDev9 {
+    virtual void __stdcall m00();
+    virtual void __stdcall m01();
+    virtual void __stdcall m02();
+    virtual void __stdcall m03();
+    virtual void __stdcall m04();
+    virtual void __stdcall m05();
+    virtual void __stdcall m06();
+    virtual void __stdcall m07();
+    virtual void __stdcall m08();
+    virtual void __stdcall m09();
+    virtual void __stdcall m10();
+    virtual void __stdcall m11();
+    virtual void __stdcall m12();
+    virtual void __stdcall m13();
+    virtual void __stdcall m14();
+    virtual void __stdcall m15();
+    virtual void __stdcall m16();
+    virtual void __stdcall m17();
+    virtual void __stdcall m18();
+    virtual void __stdcall m19();
+    virtual void __stdcall m20();
+    virtual void __stdcall m21();
+    virtual void __stdcall m22();
+    virtual void __stdcall m23();
+    virtual void __stdcall m24();
+    virtual void __stdcall m25();
+    virtual void __stdcall m26();
+    virtual void __stdcall m27();
+    virtual void __stdcall m28();
+    virtual void __stdcall m29();
+    virtual void __stdcall m30();
+    virtual void __stdcall m31();
+    virtual void __stdcall m32();
+    virtual void __stdcall m33();
+    virtual void __stdcall m34();
+    virtual void __stdcall m35();
+    virtual void __stdcall m36();
+    virtual void __stdcall m37();
+    virtual int __stdcall GetRenderTarget(u32 index, void** surface);
+    virtual void __stdcall m39();
+    virtual int __stdcall GetDepthStencilSurface(void** surface);
+    virtual void __stdcall m41();
+    virtual void __stdcall m42();
+    virtual void __stdcall m43();
+    virtual void __stdcall m44();
+    virtual void __stdcall m45();
+    virtual void __stdcall m46();
+    virtual void __stdcall m47();
+    virtual void __stdcall m48();
+    virtual void __stdcall m49();
+    virtual void __stdcall m50();
+    virtual void __stdcall m51();
+    virtual void __stdcall m52();
+    virtual void __stdcall m53();
+    virtual void __stdcall m54();
+    virtual void __stdcall m55();
+    virtual void __stdcall m56();
+    virtual void __stdcall m57();
+    virtual void __stdcall m58();
+    virtual void __stdcall m59();
+    virtual void __stdcall m60();
+    virtual void __stdcall m61();
+    virtual void __stdcall m62();
+    virtual void __stdcall m63();
+    virtual void __stdcall m64();
+    virtual void __stdcall m65();
+    virtual void __stdcall m66();
+    virtual void __stdcall m67();
+    virtual void __stdcall m68();
+    virtual void __stdcall m69();
+    virtual void __stdcall m70();
+    virtual void __stdcall m71();
+    virtual void __stdcall m72();
+    virtual void __stdcall m73();
+    virtual void __stdcall m74();
+    virtual void __stdcall m75();
+    virtual void __stdcall m76();
+    virtual int __stdcall SetSoftwareVertexProcessing(int software);
+};
+struct D3D9 {
+    virtual void __stdcall m00();
+    virtual void __stdcall m01();
+    virtual void __stdcall m02();
+    virtual void __stdcall m03();
+    virtual void __stdcall m04();
+    virtual void __stdcall m05();
+    virtual void __stdcall m06();
+    virtual void __stdcall m07();
+    virtual void __stdcall m08();
+    virtual void __stdcall m09();
+    virtual void __stdcall m10();
+    virtual void __stdcall m11();
+    virtual void __stdcall m12();
+    virtual void __stdcall m13();
+    virtual int __stdcall GetDeviceCaps(int adapter, int type, void* caps);
+    virtual void __stdcall m15();
+    virtual int __stdcall CreateDevice(int adapter, int type, void* window, u32 flags, void* present, void** device);
+};
+
 // @ 0x011f8680  (Device::StartInternal)
 // ---------------------------------------------------------------------------
 // Points the two default rasters at the built-in camera/zbuffer raster objects,
 // builds the present parameters, creates the D3D9 device, initializes both
-// rasters, captures the render-target/state-block objects, runs the start-up
+// rasters, captures the render-target/depth-stencil surfaces, runs the start-up
 // helpers and finally records a performance-counter baseline.
 int __cdecl FUN_011f8680(int* p)
 {
-    g_rasterA = (void*)0x1712480;
-    g_defaultZBufferRaster = (rw::graphics::Raster*)0x17124a0;
+    void* surface;
+
+    g_rasterA = (void*)(((u32)g_1712480 + 3) & ~3);
+    g_defaultZBufferRaster = (rw::graphics::Raster*)(((u32)g_17124a0 + 3) & ~3);
 
     FUN_011f7d00(p);
 
-    {
-        void* d = g_d3d9;
-        unsigned char caps[0x130];
-        int hr = ((int(__stdcall*)(void*, int, int, void*))VTD(d)[0x38 / 4])(d, p[0], p[1], caps);
-        if (hr < 0)
-            return 0;
-    }
+    DeviceCaps9 caps;
+    if (((D3D9*)g_d3d9)->GetDeviceCaps(p[0], p[1], &caps) < 0)
+        return 0;
 
     int flags = 0;
     if (g_1712478 != 0)
         flags = 4;
     if (g_1712474 != 0) {
-        if ((p[14] & 0x10000) != 0)
+        if ((caps.DevCaps & 0x10000) != 0)
             flags |= 0x80;
-    } else if (g_1712470 == 0 && (p[14] & 0x10000) != 0) {
-        if ((p[14] & 0x100000) == 0)
-            flags |= 0x40;
         else
+            flags |= 0x20;
+    } else if (g_1712470 == 0 && (caps.DevCaps & 0x10000) != 0) {
+        if (caps.DevCaps & 0x100000)
             flags |= 0x50;
+        else
+            flags |= 0x40;
     } else {
         flags |= 0x20;
     }
 
-    {
-        void* d = g_d3d9;
-        int hr = ((int(__stdcall*)(void*, int, int, void*, int, void*, void**))VTD(d)[0x40 / 4])
-                     (d, p[0], p[1], g_window, flags, g_present, &g_d3d9dev);
-        if (hr < 0)
-            return 0;
-    }
+    if (((D3D9*)g_d3d9)->CreateDevice(p[0], p[1], g_window, flags, g_present, &g_d3d9dev) < 0)
+        return 0;
 
-    if (g_1712470 != 0 && g_1712474 != 0) {
-        void* d = g_d3d9dev;
-        ((int(__stdcall*)(void*, int))VTD(d)[0x134 / 4])(d, 1);
-    }
+    if (g_1712470 != 0 && g_1712474 != 0)
+        ((D3DDev9*)g_d3d9dev)->SetSoftwareVertexProcessing(1);
 
     f011f94a0(0);
 
-    MemoryResource cameraInit;
-    cameraInit.raster = g_rasterA;
-    for (int i = 1; i < 6; ++i)
-        cameraInit.pad04[i - 1] = 0;
-    if (RasterReceiver::Initialize(cameraInit, (u16)p[2], (u16)p[3], 0, 1, p[6]) == 0)
+    if (RasterReceiver::Initialize(MemoryResource(g_rasterA), (u16)p[2], (u16)p[3], 0, 1, p[6]) == 0)
         return 0;
 
-    {
-        void* d = g_d3d9dev;
-        void* renderTarget;
-        if (((int(__stdcall*)(void*, int, void**))VTD(d)[0x98 / 4])(d, 0, &renderTarget) < 0)
-            return 0;
-        *(void**)((char*)g_rasterA + 8) = renderTarget;
-    }
+    if (((D3DDev9*)g_d3d9dev)->GetRenderTarget(0, &surface) < 0)
+        return 0;
+    ((rw::graphics::Raster*)g_rasterA)->m_d3dTexture = surface;
 
-    MemoryResource zbufferInit;
-    zbufferInit.raster = g_defaultZBufferRaster;
-    for (int i = 1; i < 6; ++i)
-        zbufferInit.pad04[i - 1] = 0;
-    if (RasterReceiver::Initialize(zbufferInit, (u16)p[2], (u16)p[3], 0, 2, g_present[10]) == 0)
+    if (RasterReceiver::Initialize(MemoryResource(g_defaultZBufferRaster), (u16)p[2], (u16)p[3], 0, 2, g_present[10]) == 0)
         return 0;
 
-    {
-        void* d = g_d3d9dev;
-        void* stateBlock;
-        if (((int(__stdcall*)(void*, void**))VTD(d)[0xa0 / 4])(d, &stateBlock) < 0)
-            return 0;
-        *(void**)((char*)g_defaultZBufferRaster + 8) = stateBlock;
-    }
+    if (((D3DDev9*)g_d3d9dev)->GetDepthStencilSurface(&surface) < 0)
+        return 0;
+    g_defaultZBufferRaster->m_d3dTexture = surface;
 
     FUN_011f3990();
     GlobalState_D3D9Start();
@@ -718,8 +808,8 @@ int __cdecl FUN_011f8680(int* p)
         return 0;
     InitShaderTable();
 
-    QueryPerformanceCounter(&g_timeSinceStart);
     g_state = 2;
+    QueryPerformanceCounter(&g_timeSinceStart);
     return 1;
 }
 

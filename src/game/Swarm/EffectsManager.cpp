@@ -7,6 +7,7 @@
 #include "EA/Swarm/cGlobalParams.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
+#include "eastl/vector.h"
 #include <string.h>
 #include <intrin.h>
 #include "types.h"
@@ -224,6 +225,18 @@ struct HashIter {
     HashNode** mpBucket;
 };
 
+// eastl::hashtable's iterator, the piece the world loops need.
+struct WorldIterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    WorldIterator(HashNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    WorldIterator& operator++() { increment(); return *this; }
+    HashNode* operator->() const { return mpNode; }
+};
+inline bool operator!=(const WorldIterator& a, const WorldIterator& b) { return a.mpNode != b.mpNode; }
+
 struct HashTable {
     void*      mpF0;             // +0x00
     HashNode** mpBucketArray;    // +0x04
@@ -232,6 +245,8 @@ struct HashTable {
     uint32_t   mExtra[4];        // +0x10
     HashIter* find(HashIter* out, const unsigned* key); // 0x00645ed0
     HashIter  erase(const HashIter& it);                // 0x00adc970
+    WorldIterator begin() { WorldIterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    WorldIterator end() { return WorldIterator(mpBucketArray + mnBucketCount); }
 };
 
 struct PairKey { int a; int b; };
@@ -432,11 +447,7 @@ public:
     char            mInitialized;                // +0x0c
     Stopwatch       mTimer;                      // +0x10
     float           mDampedSimTimeInMS;          // +0x28
-    ICollection**   mCollectionsBegin;           // +0x2c
-    ICollection**   mCollectionsEnd;             // +0x30
-    ICollection**   mCollectionsCapacity;        // +0x34
-    void*           m38;                         // +0x38
-    void*           m3c;                         // +0x3c
+    eastl::vector<ICollection*> mCollections;    // +0x2c
     ISwarmRenderer* mRenderer;                   // +0x40
     ICollBase*      m44;                         // +0x44
     ICollBase*      m48;                         // +0x48
@@ -1581,7 +1592,7 @@ void cEffectsManagerView::SetComponent244(IComp* p)
 // @ 0x00a6cc20
 void* cEffectsManagerView::LookupA(int a, int idx, int type)
 {
-    LookupObject** table = (LookupObject**)mCollectionsBegin;
+    LookupObject** table = (LookupObject**)mCollections.mpBegin;
     LookupSlot* e = &table[type]->slotsA[a];
     if (e->begin == e->end)
         return 0;
@@ -1591,7 +1602,7 @@ void* cEffectsManagerView::LookupA(int a, int idx, int type)
 // @ 0x00a6cc50
 void* cEffectsManagerView::LookupB(int a, int idx, int type)
 {
-    LookupObject** table = (LookupObject**)mCollectionsBegin;
+    LookupObject** table = (LookupObject**)mCollections.mpBegin;
     LookupSlot* e = &table[type]->slotsB[a];
     if (e->begin == e->end)
         return 0;
@@ -1877,28 +1888,17 @@ void cEffectsManagerView::DoUpdate(float a, float b)
         mTimer.mnStartTime = (unsigned __int64)ctr;
     }
     mTimer.mnTotalElapsedTime = 0;
-    memset(&mResInfo, 0, (size_t)sizeof(mResInfo));
+    memset(&mResInfo, 0, sizeof(mResInfo));
     mResInfo.f38 = m54;
 
-    int count = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < count; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
-        if (coll != 0 && coll->v08() != 0) {
-            HashNode** bucket = mHash.mpBucketArray;
-            HashNode* node = HashFirst(bucket);
-            HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-            while (node != end) {
-                ((cDistributeWorldExt_00a92d90*)node->mValue)->SelectEffects(i);
-                HashNext(bucket, node);
-            }
-            coll->v0c();
-            bucket = mHash.mpBucketArray;
-            node = HashFirst(bucket);
-            end = mHash.mpBucketArray[mHash.mnBucketCount];
-            while (node != end) {
-                ((cDistributeWorldExt_00a92d90*)node->mValue)->ResetVisualEffectDescriptions(i);
-                HashNext(bucket, node);
-            }
+    for (int i = 0, count = (int)mCollections.size(); i < count; ++i) {
+        ICollection* coll = mCollections[i];
+        if (coll != 0 && coll->v08()) {
+            for (WorldIterator it = mHash.begin(), itEnd = mHash.end(); it != itEnd; ++it)
+                ((cDistributeWorldExt_00a92d90*)it->mValue)->SelectEffects(i);
+            mCollections[i]->v0c();
+            for (WorldIterator it = mHash.begin(), itEnd = mHash.end(); it != itEnd; ++it)
+                ((cDistributeWorldExt_00a92d90*)it->mValue)->ResetVisualEffectDescriptions(i);
         }
     }
 
@@ -1906,8 +1906,9 @@ void cEffectsManagerView::DoUpdate(float a, float b)
         m1f0->v1c();
 
     for (int i = 0; i < 12; ++i) {
-        if (m1f4[i] != 0)
-            m1f4[i]->v1c();
+        IComponent* component = m1f4[i];
+        if (component != 0)
+            component->v1c();
     }
 
     if (mRenderer != 0)
@@ -1919,20 +1920,14 @@ void cEffectsManagerView::DoUpdate(float a, float b)
     }
 
     m6c = 0;
-    {
-        HashNode** bucket = mHash.mpBucketArray;
-        HashNode* node = HashFirst(bucket);
-        HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-        while (node != end) {
-            IValue* v = (IValue*)node->mValue;
-            if (v->mState != 4) {
-                int before = mResInfo.f10 + mResInfo.f18;
-                v->v54(a, b, &mResInfo);
-                int after = mResInfo.f10 + mResInfo.f18;
-                if ((v->v28() & 1) == 0)
-                    m6c += after - before;
-            }
-            HashNext(bucket, node);
+    for (WorldIterator it = mHash.begin(), itEnd = mHash.end(); it != itEnd; ++it) {
+        IValue* v = (IValue*)it->mValue;
+        if (v->mState != 4) {
+            int before = mResInfo.f10 + mResInfo.f18;
+            v->v54(a, b, &mResInfo);
+            int after = mResInfo.f10 + mResInfo.f18;
+            if ((v->v28() & 1) == 0)
+                m6c += after - before;
         }
     }
 
@@ -1943,14 +1938,15 @@ void cEffectsManagerView::DoUpdate(float a, float b)
         mDensity = (((DAT_01485720 - fC) * fA) / (float)m6c + fC) * mDensity;
     }
     else if (fB > mDensity) {
-        float x = ((DAT_01485720 - fC) * fA + (float)m6c * fC) * mDensity;
-        if ((float)m6c * fB <= x)
-            mDensity = fB;
+        mDensity = ((DAT_01485720 - fC) * fA + (float)m6c * fC) * mDensity;
+        if ((float)m6c * fB > mDensity)
+            mDensity /= (float)m6c;
         else
-            mDensity = x / (float)m6c;
+            mDensity = fB;
     }
 
-    float sim = mTimer.GetElapsedTimeCycles() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
+    const Stopwatch& timer = mTimer;
+    float sim = timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
     mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * k1488874 + mDampedSimTimeInMS;
 }
 }}  // namespace EA::Swarm
@@ -1959,13 +1955,13 @@ void cEffectsManagerView::DoUpdate(float a, float b)
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::RemoveCollection(ICollection* p)
 {
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     for (int i = 0; i < n; ++i) {
-        if (mCollectionsBegin[i] == p) {
+        if (mCollections.mpBegin[i] == p) {
             p->AddRef();
             p->ForEachRegB(this);
-            ICollection* old = mCollectionsBegin[i];
-            mCollectionsBegin[i] = 0;
+            ICollection* old = mCollections.mpBegin[i];
+            mCollections.mpBegin[i] = 0;
             if (old != 0)
                 old->Release();
 
@@ -2003,9 +1999,9 @@ void cEffectsManagerView::ClearAllEffects()
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::HasEffect(int a, int b)
 {
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
+        ICollection* coll = mCollections.mpBegin[i];
         if (coll != 0) {
             PairKey key;
             key.a = a;
@@ -2026,11 +2022,11 @@ struct ParamSearch { PairKey key; CompIter it; };
 int cEffectsManagerView::GetEffectParam(int a, int b, int c, int d)
 {
     ParamSearch search;
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     int i = 0;
     if (n > 0) {
         _ReadWriteBarrier();
-        ICollection** colls = mCollectionsBegin;
+        ICollection** colls = mCollections.mpBegin;
         ICollection** p = colls;
         do {
             ICollection* coll = *p;
@@ -2079,9 +2075,9 @@ bool cEffectsManagerView::GetEffectInfo(int a, const char* name)
     mName.assign(name, name + strlen(name));
     MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     for (int i = 0; i < n; ++i) {
-        ICollection* c = mCollectionsBegin[i];
+        ICollection* c = mCollections.mpBegin[i];
         if (c != 0) {
             const char* key = mName.mpBegin;   // a named local: its globreg orders the colouring as in retail
             if (c->v3c(a, key) != 0)
@@ -2100,11 +2096,11 @@ struct FindFrame { PairKey key; CompIter it; };
 unsigned cEffectsManagerView::ResolveName(int a, int b)
 {
     FindFrame fr;
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     int i = 0;
     if (n > 0) {
         _ReadWriteBarrier();
-        ICollection** p = mCollectionsBegin;
+        ICollection** p = mCollections.mpBegin;
         do {
             ICollection* coll = *p;
             if (coll != 0) {
@@ -2376,7 +2372,7 @@ bool cEffectsManagerView::UseCollision(int a, int b, unsigned c)
     unsigned r = ResolveName(a, b);
     if ((int)r < 0)
         return false;
-    ICollection* coll = mCollectionsBegin[(int)r >> 24];
+    ICollection* coll = mCollections.mpBegin[(int)r >> 24];
     return ((IDrawableCall*)coll)->UseCollision(r & 0xffffff, c);
 }
 }}  // namespace EA::Swarm
@@ -2662,20 +2658,20 @@ void cEffectsManagerView::GetWorldIDs(UIntVec* vec)
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::AddCollection(ICollection* coll)
 {
-    int count = (int)(mCollectionsEnd - mCollectionsBegin);
+    int count = (int)(mCollections.mpEnd - mCollections.mpBegin);
     for (int i = 0; i < count; ++i) {
-        if (mCollectionsBegin[i] == coll)
+        if (mCollections.mpBegin[i] == coll)
             return true;
     }
 
     bool inserted = false;
     for (int i = 0; i < count; ++i) {
-        if (mCollectionsBegin[i] == 0) {
-            ICollection* old = mCollectionsBegin[i];
+        if (mCollections.mpBegin[i] == 0) {
+            ICollection* old = mCollections.mpBegin[i];
             if (coll != old) {
                 if (coll != 0)
                     coll->AddRef();
-                mCollectionsBegin[i] = coll;
+                mCollections.mpBegin[i] = coll;
                 if (old != 0)
                     old->Release();
             }
@@ -2687,9 +2683,9 @@ bool cEffectsManagerView::AddCollection(ICollection* coll)
     if (!inserted) {
         if (coll != 0)
             coll->AddRef();
-        ICollection** slot = mCollectionsEnd;
-        if (slot < mCollectionsCapacity) {
-            mCollectionsEnd = slot + 1;
+        ICollection** slot = mCollections.mpEnd;
+        if (slot < mCollections.mpCapacity) {
+            mCollections.mpEnd = slot + 1;
             if (slot != 0) {
                 *slot = coll;
                 if (coll != 0)
@@ -2697,7 +2693,7 @@ bool cEffectsManagerView::AddCollection(ICollection* coll)
             }
         }
         else {
-            ((SL71*)&mCollectionsBegin)->v0a360(slot, &coll);
+            ((SL71*)&mCollections)->v0a360(slot, &coll);
         }
         if (coll != 0)
             coll->Release();
@@ -2892,9 +2888,9 @@ namespace EA { namespace Swarm {
 void cEffectsManagerView::FindEffects(VecBase* vec, void* b)
 {
     vec->clear();
-    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
     for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
+        ICollection* coll = mCollections.mpBegin[i];
         if (coll != 0)
             coll->OnClear(vec, b);
     }

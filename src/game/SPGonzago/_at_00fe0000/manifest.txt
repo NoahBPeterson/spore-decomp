@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?f8260@@YAMPBUBrush@@MMM@Z  00fe8260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?Brush_f8780@@YA?AUcSPVector3@@ABU1@0PAUBrush_s00fe_8630@@M@Z  00fe8780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?Brush_f88d0@@YAXPAUBrush_s00fe_8630@@PAUSpVectorV3@@H@Z  00fe88d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00fe0000.cpp  _FUN_00fefcd0  00fefcd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

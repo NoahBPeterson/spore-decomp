@@ -831,20 +831,14 @@ void __fastcall DestroyLangPrefixObj(LangPrefixObj* self)
 namespace EA { namespace Locale {
 __declspec(noinline) void* GetLanguageId(FixedWString<16>* dst, int* src)
 {
-    int begin = src[0];
-    int end = src[1];
-    wchar_t* p = dst->mBuffer;
-    dst->mpInline = p;
-    dst->mpEnd = p;
-    dst->mpBegin = p;
-    if ((unsigned)((end - begin) >> 1) >= 2) {
-        dst->mpCapacity = p + 16;
-        *p = 0;
-        dst->AppendElement((const wchar_t*)begin, (const wchar_t*)(begin + 4));
+    const LocView* view = (const LocView*)src;
+    const wchar_t* begin = view->mpBegin;
+    if ((unsigned)(view->mpEnd - view->mpBegin) >= 2) {
+        dst->Init();
+        dst->AppendElement(begin, begin + 2);
         return dst;
     }
-    dst->mpCapacity = p + 16;
-    *p = 0;
+    dst->Init();
     dst->AppendElement(kDefaultLanguage.mpBegin, kDefaultLanguage.mpEnd);
     return dst;
 }
@@ -854,30 +848,27 @@ __declspec(noinline) void* GetLanguageId(FixedWString<16>* dst, int* src)
 namespace EA { namespace Locale {
 __declspec(noinline) void* GetCountryId(FixedWString<16>* dst, int* src)
 {
-    int begin = src[0];
-    unsigned len = (unsigned)((src[1] - begin) >> 1);
-    wchar_t* p;
-    if (len >= 5) {
-        p = dst->mBuffer;
+    const LocView* view = (const LocView*)src;
+    unsigned size = (unsigned)(view->mpEnd - view->mpBegin);
+    const wchar_t* begin = view->mpBegin;
+    if (size >= 5) {
+        wchar_t* p = dst->mBuffer;
         dst->mpInline = p;
-        begin += 6;
+        begin += 3;
         dst->mpEnd = p;
         dst->mpBegin = p;
-    } else {
-        p = dst->mBuffer;
-        dst->mpInline = p;
-        dst->mpEnd = p;
-        dst->mpBegin = p;
-        if (len < 2) {
-            dst->mpCapacity = p + 16;
-            *p = 0;
-            dst->AppendElement(kDefaultCountry.mpBegin, kDefaultCountry.mpEnd);
-            return dst;
-        }
+        dst->mpCapacity = p + 16;
+        *p = 0;
+        dst->AppendElement(begin, begin + 2);
+        return dst;
     }
-    dst->mpCapacity = p + 16;
-    *p = 0;
-    dst->AppendElement((const wchar_t*)begin, (const wchar_t*)(begin + 4));
+    if (size >= 2) {
+        dst->Init();
+        dst->AppendElement(begin, begin + 2);
+        return dst;
+    }
+    dst->Init();
+    dst->AppendElement(kDefaultCountry.mpBegin, kDefaultCountry.mpEnd);
     return dst;
 }
 }}  // namespace EA::Locale

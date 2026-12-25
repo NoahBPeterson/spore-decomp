@@ -1554,6 +1554,9 @@ bool F4982b0(X982* p, char a, float b, char c);
 void ReleaseRefs(RefObj_s004a_7c30* b, SocketUintVector* list);
 extern "C" void __cdecl FUN_0048c790(int a4, int a8, int a12);
 bool FUN_004902c0(cSPEditorBlock* a, cSPEditorBlock* b);
+struct Block_s0049_6300;
+struct BlockList_s0049_6300;
+bool FUN_00496300(Block_s0049_6300* block, BlockList_s0049_6300* list, cSPVector3 origin, cSPVector3 direction, cSPVector3 position, bool flag);  // 0x00496300
 namespace mig5ac950 {
 
 struct RefA {  // AddRef at slot 1 (+4), Release at slot 2 (+8)
@@ -1676,7 +1679,6 @@ struct PileList {
 void __cdecl F4a02b0(Block* b, V3c a, V3c c);                         // 0x004a02b0
 void __cdecl DeleteInvalidBlocks(Block* b, int a);                    // 0x004a6f10
 void __cdecl F4961d0(Block* b, PileList* l);                          // 0x004961d0
-void __cdecl F496300(Block* b, uint32_t* p, V3 o, V3 d, V3 pt, int a);  // 0x00496300
 struct AppObj {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
     PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
@@ -1751,9 +1753,7 @@ struct PinMove : public PinBase, public EA::RefCountVTemplate_s005ac950<int> {
     Handle* mHandle;   // +0x20
     uint32_t m24;      // +0x24
     uint32_t pad_28[(0x38 - 0x28) / 4];
-    float mOffX;       // +0x38
-    float mOffY;       // +0x3c
-    float mOffZ;       // +0x40
+    cSPVector3 mOffset;  // +0x38
     bool mLockXY;      // +0x44
     PinMove();
     virtual int AddRef();
@@ -1964,57 +1964,79 @@ bool mig5ac950::PinRot::DoOnMouseUp2(int, float, float, int) {
   return true;
 }
 
+namespace mig5ac950 {
+inline Model* GetModel(Block* block) { return block->mModel; }
+inline cSPVector3 AddVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline void AssignVector(Vector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// the same value, added up from y on
+inline float DistanceAlong(const cSPVector3& point, const cSPVector3& normal)
+{
+  float distance = point.y * normal.y;
+  distance += point.z * normal.z;
+  distance += point.x * normal.x;
+  return distance;
+}
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 ScaledVector(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 NormalizedVector(const cSPVector3& v)
+{
+  const float length = VectorLength(v);
+  return ScaledVector(v, 1.0f / length);
+}
+}
+
 // @ 0x005ad5d0
 bool mig5ac950::PinMove::DoMouseMove(float x, float y, int) {
-  V3 origin, dir;
-  ((AppObj*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
-  Block* blk = mBlock;
-  if (blk) {
-    V3 pos;
-    pos.x = blk->mX; pos.y = blk->mY; pos.z = blk->mZ;
-    bool lock = mLockXY;
-    origin.x = mOffX + origin.x;
-    origin.y = mOffY + origin.y;
-    origin.z = mOffZ + origin.z;
-    float nx = 0.0f, ny = 0.0f, nz = 1.0f;
-    if (lock) {
-      float inv = 1.0f / (float)sqrt((double)(dir.x * dir.x + dir.y * dir.y));
-      nx = dir.x * inv;
-      ny = dir.y * inv;
-      nz = inv * 0.0f;
+  cSPVector3 origin, dir;
+  ((AppObj*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+  if (mBlock) {
+    Block* blk = mBlock;
+    const cSPVector3 pos((const Vector3&)blk->mX);
+    AssignVector(origin, AddVectors(mOffset, origin));
+
+    // The block moves in the ground plane, or (locked) up and down in the upright plane that faces the viewer.
+    cSPVector3 normal(0.0f, 0.0f, 1.0f);
+    if (mLockXY) {
+      Vector3 flat = dir;
+      flat.z = 0.0f;
+      (Vector3&)normal = NormalizedVector(flat);
     }
-    float denom = dir.x * nx + dir.z * nz + dir.y * ny;
+    const float planeDistance = -DotProduct(normal, (const cSPVector3&)blk->mX);
+    const float denom = DotProduct(dir, normal);
     if (denom != 0.0f) {
-      float t = -((origin.x * nx + origin.z * nz + origin.y * ny + -(blk->mZ * nz + blk->mY * ny + blk->mX * nx)) / denom);
+      const float t = -((DistanceAlong(origin, normal) + planeDistance) / denom);
       if (t >= 0.0f) {
-        V3 hit;
-        hit.x = dir.x * t + origin.x;
-        hit.y = dir.y * t + origin.y;
-        hit.z = dir.z * t + origin.z;
-        if (lock) {
-          hit.x = blk->mX;
-          hit.y = blk->mY;
+        cSPVector3 hit = ScaledVector(dir, t);
+        hit.x += origin.x;
+        hit.y += origin.y;
+        hit.z += origin.z;
+        if (mLockXY) {
+          const float blockX = blk->mX, blockY = blk->mY;
+          hit.x = blockX;
+          hit.y = blockY;
         }
-        blk->F448e90(&hit, 1);
+        blk->F448e90((V3*)&hit, 1);
       }
     }
-    if (mBlock->mModel && mBlock->mModel->F4adc40())
-      ::F4982b0((::X982*)mBlock, 0, 4.0f, 1);
-    F496300(mBlock, &m24, origin, dir, pos, 0);
+    if (GetModel(mBlock) != 0 && mBlock->mModel->F4adc40()) {
+      Block* moved = mBlock;
+      ::F4982b0((::X982*)moved, 0, 4.0f, 1);
+    }
+    BlockList_s0049_6300* pileList = (BlockList_s0049_6300*)&m24;
+    ::FUN_00496300((Block_s0049_6300*)mBlock, pileList, origin, dir, pos, false);
   }
   if (mHandle) {
-    bool r = ::FUN_004902c0((::cSPEditorBlock*)mBlock, (::cSPEditorBlock*)mHandle);
-    Handle* h33c = mBlock->m33c;
-    if (r) {
-      if (h33c != mHandle) {
-        if (h33c)
-          h33c->F438a40(mBlock);
+    if (::FUN_004902c0((::cSPEditorBlock*)mBlock, (::cSPEditorBlock*)mHandle)) {
+      if (mBlock->m33c != mHandle) {
+        if (mBlock->m33c)
+          mBlock->m33c->F438a40(mBlock);
         mHandle->F438700(mBlock);
       }
       mBlock->F4360f0();
     } else {
-      if (h33c)
-        h33c->F438a40(mBlock);
+      if (mBlock->m33c)
+        mBlock->m33c->F438a40(mBlock);
       mBlock->SetBooleanAttribute(0x23, 1);
       mBlock->SetBooleanAttribute(0x33, 0);
     }

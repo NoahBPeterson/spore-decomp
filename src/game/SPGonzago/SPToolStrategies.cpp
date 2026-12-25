@@ -390,6 +390,7 @@ struct TextView {
     int GetLineCount(void* pTool, void* pObject); // 0x01054350 (ret 8)
 };
 class cSPToolStrategy_s0105_6160;
+struct ToolData;
 class cSPToolStrategy {
 public:
     virtual void v00();
@@ -433,7 +434,7 @@ public:
     int mEventType;                     // 0x170
 
     // 0x00e14a30-style helpers replicated for this cluster.
-    bool ActivateTool(int nToolId);                     // 0x00e537e0
+    bool ActivateTool(struct ToolData* tool);           // 0x010537e0
     char CanUseToolAtLocation(int nToolId, int nTarget, int a3);  // 0x00e53980
     void UpdatePassive();                                // 0x00e53bb0
     bool StopTool();
@@ -3235,18 +3236,64 @@ __declspec(noinline) void* CastToPlantCargoInfo(IItemHolder* pHolder)
     return nullptr;
 }
 
-// @ 0x010537e0
-__declspec(noinline) bool cSPToolStrategy::ActivateTool(int nToolId)
-{
-    if (mpActiveObject != nullptr && !mpActiveObject->IsAlive()) {
-        IRefCounted* pOld = mpActiveObject;
-        mpActiveObject = nullptr;
-        pOld->AddRef();
-    }
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) { x = a; y = b; z = c; } cVec3(const cVec3& v) { x = v.x; y = v.y; z = v.z; } };
+struct cQuat { float x, y, z, w; };
+struct cInvItem_s0104_ccd0 { bool FUN_0104ccd0(); };               // 0x0104ccd0
+namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+extern "C" const cVec3 g_15b8c88;                                  // 0x015b8c88: the forward axis
+// What ActivateTool uses of a tool: its running effect and the object that carries it.
+struct ToolEffect {
+    virtual int AddRef();                                          // +0x00
+    virtual int Release();                                         // +0x04
+    virtual void e08(); virtual void e0c();
+    virtual bool IsRunning();                                      // +0x10
+};
+struct ToolCarrier {
+    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void c10(); virtual void c14(); virtual void c18(); virtual void c1c();
+    virtual void c20(); virtual void c24(); virtual void c28();
+    virtual const cVec3* GetPosition();                            // +0x2c
+    virtual const cQuat* GetOrientation();                         // +0x30
+};
+struct ToolData {
+    char         reserved00[0x114];
+    ToolCarrier* mpCarrier;                                        // +0x114
+    char         reserved118[0x140 - 0x118];
+    ToolEffect*  mpEffect;                                         // +0x140
+    bool FUN_0104cd90();                                           // 0x0104cd90
+};
+struct ToolSurface { __declspec(noalias) cVec3 FUN_00b81630(const cVec3& position); };  // 0x00b81630
+class cSPSpaceToolData_s0104_e060;
+class cSPToolData;
+class cSPToolManager_s0105_0bb0 { public: unsigned int __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
+class cSPToolManager { public: void TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool); };   // 0x0104e260
+struct ToolManagerView {
+    void CreateGenericToolEffect(ToolData* tool);                  // 0x01050640
+};
+static inline cVec3 operator*(const cVec3& v, float s) { cVec3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
+static inline cVec3 operator+(const cVec3& a, const cVec3& b) { cVec3 r(a); r.x += b.x; r.y += b.y; r.z += b.z; return r; }
 
-    if (CanUseToolAt(nToolId, 1)) {
-        (void)nToolId;
-        mpEffectRef = mpEffectRef;
+// @ 0x010537e0
+// Uses the tool: ten units ahead of its carrier for a tool that is aimed, else where the carrier is.
+bool cSPToolStrategy::ActivateTool(ToolData* tool)
+{
+    if (tool->mpEffect && !tool->mpEffect->IsRunning()) {
+        ToolEffect* const effect = tool->mpEffect;
+        if (effect) {
+            tool->mpEffect = 0;
+            effect->Release();
+        }
+    }
+    if (((cInvItem_s0104_ccd0*)tool)->FUN_0104ccd0() && CanUseToolAt((int)tool, 1, 0)) {
+        ToolCarrier* const carrier = tool->mpCarrier;
+        cVec3 position;
+        if (tool->FUN_0104cd90())
+            position = ((ToolSurface*)SP::PlanetModel())->FUN_00b81630(*carrier->GetPosition() + mig59acb0::port59aed0::Rotate(g_15b8c88, *carrier->GetOrientation()) * 10.0f);
+        else
+            position = ((ToolSurface*)SP::PlanetModel())->FUN_00b81630(*tool->mpCarrier->GetPosition());
+        ((ToolManagerView*)SP::ToolManager())->CreateGenericToolEffect(tool);
+        ((::cSPToolManager_s0105_0bb0*)SP::ToolManager())->PlayerUseToolStart((cSPToolData*)tool, (float*)&position, 1);
+        ((::cSPToolManager*)SP::ToolManager())->TryDeselectAfterUse((cSPSpaceToolData_s0104_e060*)tool);
     }
     return true;
 }
@@ -3497,7 +3544,7 @@ bool cSPDefaultAoETool::UpdateArea()
 // @ 0x01053fb0
 bool cSPScanToolStrategy::ActivateTool(int nToolId)
 {
-    bool bResult = cSPToolStrategy::ActivateTool(nToolId);
+    bool bResult = cSPToolStrategy::ActivateTool((ToolData*)(nToolId));
     cPlanet* pPlanet = (cPlanet*)::SP::NounManager();
     if (pPlanet != nullptr) {
         cPlanetSpecies* pSpecies = pPlanet->GetSpecies();
@@ -3601,7 +3648,7 @@ bool cSPGetOutOfUFOToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, 
 // @ 0x010540d0
 bool cSPGetOutOfUFOToolStrategy::ActivateTool(int nToolId)
 {
-    if (cSPToolStrategy::ActivateTool(nToolId)) {
+    if (cSPToolStrategy::ActivateTool((ToolData*)(nToolId))) {
         ShowToolEventLog(nToolId, (const void*)&gZeroVector, 3, 0);
         return true;
     }

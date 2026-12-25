@@ -1797,31 +1797,48 @@ Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s0
 	return out;
 }
 
-// @ 0x00c29530
-float __cdecl f_00c29530(Vec3_s00c289b0* p1, Vec3_s00c289b0* p2, float param3)
-{
-	Vec3_s00c289b0 tmp;
-	Vec3_s00c289b0* surf = ((Pm_s00c289b0*)SP::PlanetModel())->TransformClamp(&tmp, p1);
-	float fVar2 = sqrtf(p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) -
-	              sqrtf(surf->x * surf->x + (surf->y * surf->y + surf->z * surf->z));
-	if (!(0.0f < fVar2))
-		return 0.0f;
+#include "cSPVector3.h"
 
-	float R = -((Pm_s00c289b0*)SP::PlanetModel())->GetRadius();
-	float inv = 1.0f / sqrtf((p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) + 1e-08f);
-	float n0 = p1->x * inv;
-	float n1 = inv * p1->y;
-	float n2 = inv * p1->z;
-	float A = (p2->z * n2 + p2->y * n1) + p2->x * n0;
-	float P = fVar2;
-	if (0.0f < A)
+static __forceinline float Length(const cSPVector3& v)
+{
+	return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static __forceinline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+	float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+	return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
+// @ 0x00c29530
+// Time until something at position with this velocity falls back to the planet's surface; 0 when it is not above it.
+float __cdecl f_00c29530(const cSPVector3& position, const cSPVector3& velocity, float param3)
+{
+	float time = 0.0f;
+	cSPVector3 surface;
+	const cSPVector3& ground = *(const cSPVector3*)((Pm_s00c289b0*)SP::PlanetModel())->TransformClamp(
+	    (Vec3_s00c289b0*)&surface, (const Vec3_s00c289b0*)&position);
+	float height = Length(position) - Length(ground);
+	if (height > 0.0f)
 	{
-		P = ((A / R) * A) * 0.5f + fVar2;
-		A = 0.0f;
+		float gravity = -((Pm_s00c289b0*)SP::PlanetModel())->GetRadius();
+		bool reduced = param3 > 0.0f;
+		float speed = Dot(velocity, NormalizedSafe(position));
+		if (speed > 0.0f)
+		{
+			// still rising: continue from the highest point
+			height += speed / gravity * speed * 0.5f;
+			speed = 0.0f;
+		}
+		float effective = reduced ? gravity - param3 : gravity;
+		time = (speed + sqrtf(speed * speed + 2.0f * height * effective)) / effective;
 	}
-	if (0.0f < param3)
-		R = R - param3;
-	return (sqrtf(P * R + P * R + A * A) + A) / R;
+	return time;
 }
 
 // @ 0x00c296b0
@@ -2652,6 +2669,36 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     return curDist;
 }
 
+#include "cSPVector3.h"
+
+static __forceinline float LengthSquared(const cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+static __forceinline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline void CopyVector(Vector3& out, const Vector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// Scales a copy: retail loads the three components before it multiplies.
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    cSPVector3 unit(v);
+    unit.x *= inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+
 // @ 0x00c2c7b0
 extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vector3* fallbackDir, float* pLimit, int* pKind) throw(...)
 {
@@ -2661,22 +2708,13 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* s
         return true;
 
     // a cached hit whose object has moved invalidates the whole cache
-    for (unsigned i = 0; i < 8; i++) {
-        Hit_s00c2_c7b0& hit = traceCache->hits[i];
-        if (hit.id == 0)
-            break;
-        ICastable* obj = traceCache->objects[i];
-        if (!obj)
-            continue;
-        if (!hit.flag)
-            continue;
-        IPosition* comp = (IPosition*)obj->Cast(0x1186577);
-        const Vector3* p = comp->GetPosition();
-        float dz = p->z - hit.srcPos.z;
-        float dy = p->y - hit.srcPos.y;
-        float dx = p->x - hit.srcPos.x;
-        if (dz * dz + dy * dy + dx * dx > 0.1f)
-            return true;
+    for (unsigned i = 0; i < 8 && traceCache->hits[i].id != 0; i++) {
+        ICastable* object = traceCache->objects[i];
+        if (object && traceCache->hits[i].flag) {
+            const Vector3* objectPos = ((IPosition*)object->Cast(0x1186577))->GetPosition();
+            if (LengthSquared(Difference(*objectPos, traceCache->hits[i].srcPos)) > 0.1f)
+                return true;
+        }
     }
 
     unsigned state = 0;
@@ -2686,45 +2724,37 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* s
     LocoPart* loco = (LocoPart*)((char*)self + 0xc0);
     const Vector3* pos = loco->GetPosition();
 
-    // trace direction
-    const Vector3* vel = &loco->GetVelocity();
+    // trace direction: the velocity's, or the given one while the creature stands still
+    const Vector3& velocity = loco->GetVelocity();
     Vector3 velDir;
-    if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vector3* v = &loco->GetVelocity();
-        float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
-        velDir.x = v->x * k;
-        velDir.y = v->y * k;
-        velDir.z = v->z * k;
+    if (velocity.x != kZeroVector.x || velocity.y != kZeroVector.y || velocity.z != kZeroVector.z) {
+        CopyVector(velDir, UnitVector((const cSPVector3&)loco->GetVelocity()));
         fallbackDir = &velDir;
     }
+    cSPVector3 initDir(*fallbackDir);
 
-    Vector3 initDir;
-    initDir.x = fallbackDir->x;
-    initDir.y = fallbackDir->y;
-    initDir.z = fallbackDir->z;
-
+    const Vector3& goal = path->cur.pos;
     CreatureSweepCtx ctx;
     float radius = loco->GetRadius();
-    bool ign = loco->IsFlagSet();
+    bool ignoreObjects = loco->IsFlagSet();
     ctx.self = self;
-    ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
+    CopyVector(ctx.pos, *pos);
+    CopyVector(ctx.goal, goal);
     ctx.radius = radius;
-    ctx.ignoreObjects = ign;
-    ctx.goal.x = path->cur.pos.x; ctx.goal.y = path->cur.pos.y; ctx.goal.z = path->cur.pos.z;
+    ctx.ignoreObjects = ignoreObjects;
 
     int n = TracePlanetPath(&ctx, &initDir, 0.25f, CreatureObstacleSweep, pos, &path->cur.pos, hits, 1,
                             &state, &outLen, traceCache->hits, 1);
 
-    bool ok = true;
-    if (n == 1 && state == 3) {
-        ok = false;
+    bool clear = n != 1 || state != 3;
+    if (!clear) {
         if (hits[0].f04 != 0 && *pLimit > hits[0].f08) {
             *pLimit = hits[0].f08;
             *pKind = hits[0].f0c;
         }
+        self->flags &= 0xfffffff4;
     }
-    self->flags &= 0xfffffff4;
-    return ok;
+    return clear;
 }
 
 // @ 0x00c2cac0

@@ -1,2 +1,3 @@
 # va  diff-bytes  reason
 00c9c680 341 equiv=UNSUPPORTED 0/400 (property-manager reads fault)  RefreshModelProps recreated (12 damage-key copies + hi/md/lo property lookups via PropertyManager); property value-pointer inlining and loop layout differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00c9c8a0 8 regalloc: the hut's cCombatant::TakeHit (entered at hut +0x120), c2force-equivalent (1 swap). Only the sum of the two radii for the hit grid evaluates its operands the other way round; declaring the spatial pointer before attackerBody fixes that order but moves its lea before the call.

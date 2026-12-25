@@ -26,6 +26,8 @@ char gBrushVarListTable[0xec];
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cStarManager.h"
+#include "SP/cPlanetRecord.h"
+#include "SP/cSPEditorVerbIcon.h"
 #include "SP/cViewer.h"
 #include <stddef.h>
 #include <string.h>
@@ -144,7 +146,9 @@ public:
 };
 struct cEmpire;
 extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);    // 0x00c30c60
-struct tStarManager_s00ba_6430 { tU32Tree* GetBadgeTree(); };          // 0x00ba6430
+struct tStarManager_s00ba_6430 {
+    tU32Tree* GetBadgeTree();                 // 0x00ba6430
+};
 extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0
 extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused);                  // 0x00ae8ea0
 class tBadgeVec {
@@ -545,9 +549,20 @@ extern "C" void* __cdecl FUN_00b8de30();
 #pragma warning(disable : 4100)
 typedef unsigned char u8;
 struct cReqElem;
-extern "C" void* __cdecl FUN_00c8b450(u32);                         // IsGasStarType
-extern "C" u8    __cdecl FUN_00fefcd0(u32, void**, u8*, u8*);
-extern "C" u32   __cdecl FUN_00bb9ae0();
+extern "C" bool  __cdecl FUN_00c8b450(int nStarType);                // 0x00c8b450: a gas (or binary) star type
+float __cdecl FUN_00c84c60(int nStarType, int nZone);                // 0x00c84c60: the radius where a zone starts
+struct PlanetData_s00c709d0;
+float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pPlanet, int nMode);   // 0x00c70e20: the planet's orbit radius
+struct C_00801920 { int Get(); };                                    // 0x00801920
+struct cStarRecordView;
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // 0x00bba790: the star's planet records
+namespace n00bb57b0 {
+struct Manager;
+struct Group_s00bb57b0;
+void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, int arg);   // 0x00bb57b0: brings the star's planet records up to date
+}
+typedef const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& (__thiscall* GetPlanetRecordsFn)(cStarRecordView*);
+extern "C" bool  __cdecl FUN_00fefcd0(cStarRecordView*, SP::cPlanetRecord**, bool*, bool*);
 struct spVecF {
     float* mpBegin;                                      // +0x00
     float* mpEnd;                                        // +0x04
@@ -1484,32 +1499,74 @@ void* __fastcall FUN_00feb050(VtableHolder* self)
     return self;
 }
 
-// @ 0x00fefcd0
-__declspec(noinline) u8 FUN_00fefcd0(u32 param1, void** param2, u8* param3, u8* param4)
-{
-    if (param3 != 0)
-        *param3 = 0;
-    if (param4 != 0)
-        *param4 = 0;
+// The star record as retail lays it out here (its getters are folded with other classes').
+struct cStarRecordView {
+    int GetType() { return ((C_00801920*)this)->Get(); }                       // +0x48
+    int GetTechLevel() { return ((::SP::cSPEditorVerbIcon*)this)->GetState(); }     // +0x4c
+};
+enum { kPlanetForcedHot = 0x1000, kPlanetForcedCold = 0x2000 };   // cPlanetRecord::flags
 
-    void* u = FUN_00b8de30();
-    (void)u;
-    char g = (char)(u32)FUN_00c8b450(param1);
-    if (g == 0)
-        return 0;
-    char s = (char)(u32)c8b520(param1);
-    if (s == 0)
-        return 0;
-    int i = (int)(u32)FUN_00bb9ae0();
-    if (i >= 2)
-        return 0;
-    return 0;
+// @ 0x00fefcd0
+// Looks at the planets of an undeveloped star: is one hot (inside the habitable zone), is one cold (outside it), and is
+// one of the barren planets in between?  With ppPlanet, that must be *ppPlanet, or *ppPlanet receives it when 0.
+__declspec(noinline) bool FUN_00fefcd0(cStarRecordView* pStar, SP::cPlanetRecord** ppPlanet, bool* pbHasHot, bool* pbHasCold)
+{
+    if (pbHasHot)
+        *pbHasHot = false;
+    if (pbHasCold)
+        *pbHasCold = false;
+    if (FUN_00c8b450(pStar->GetType()) || !c8b520(pStar->GetType()) || pStar->GetTechLevel() > 1)
+        return false;
+
+    bool bHasHabitable = false;
+    bool bHasHot = false;
+    bool bHasCold = false;
+    const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& planets = ((GetPlanetRecordsFn)FUN_00bba790)(pStar);
+    for (SP::cPlanetRecord* const* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+        if ((*it)->type > SP::kSPBarren)
+            return false;
+    }
+    ((void (__thiscall*)(n00bb57b0::Manager*, n00bb57b0::Group_s00bb57b0*, int))n00bb57b0::UpdateGroupMembers)(
+        (n00bb57b0::Manager*)SP::StarManager(), (n00bb57b0::Group_s00bb57b0*)pStar, 0);
+
+    const int nType = pStar->GetType();
+    const float fInnerRadius = FUN_00c84c60(nType, 1);
+    const float fOuterRadius = FUN_00c84c60(nType, 2);
+    for (SP::cPlanetRecord* const* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+        SP::cPlanetRecord* pPlanet = *it;
+        if (pPlanet->flags & kPlanetForcedHot) {
+            bHasHot = true;
+        } else if (pPlanet->flags & kPlanetForcedCold) {
+            bHasCold = true;
+        } else {
+            const float fDistance = FUN_00c70e20((PlanetData_s00c709d0*)pPlanet, 1);
+            if (fDistance < fInnerRadius) {
+                bHasHot = true;
+            } else if (fDistance > fOuterRadius) {
+                bHasCold = true;
+            } else if (pPlanet->type == SP::kSPBarren) {
+                if (ppPlanet && *ppPlanet) {
+                    if (*ppPlanet == pPlanet)
+                        bHasHabitable = true;
+                } else {
+                    bHasHabitable = true;
+                    if (ppPlanet)
+                        *ppPlanet = pPlanet;
+                }
+            }
+        }
+    }
+    if (pbHasHot)
+        *pbHasHot = bHasHot;
+    if (pbHasCold)
+        *pbHasCold = bHasCold;
+    return bHasHabitable;
 }
 
 // @ 0x00fefe70
 void FUN_00fefe70(u32 param1)
 {
-    FUN_00fefcd0(param1, 0, 0, 0);
+    FUN_00fefcd0((cStarRecordView*)param1, 0, 0, 0);
 }
 
 // @ 0x00fefe90
@@ -1518,7 +1575,7 @@ void FUN_00fefe90(u32 param1, u32 param2, u32 param3)
     u32 saved = param1;
     void* r = ((cBioFunctor*)saved)->FUN_00b8de30();
     *(volatile u32*)&param1 = saved;
-    FUN_00fefcd0((u32)r, (void**)&param1, (u8*)param2, (u8*)param3);
+    FUN_00fefcd0((cStarRecordView*)r, (SP::cPlanetRecord**)&param1, (bool*)param2, (bool*)param3);
 }
 
 // @ 0x00fefec0

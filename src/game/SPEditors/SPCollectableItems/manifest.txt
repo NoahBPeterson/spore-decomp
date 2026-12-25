@@ -16,3 +16,4 @@
 ../src/game/SPEditors/SPCollectableItems.cpp  ?LoadConfiguration@cSpaceInventory@SP@@QAE_NHH@Z  00599040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?AddCollectableItemInfo@COps@SP@@QAE_NHHHHHHH@Z  00598e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?index@StaticInfoMap_s00595d40@SP@@QAEPAUcStaticItemInfo_s0059_7230@2@AB_K@Z  00595d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?EnsureBaseUnlocksForEditor@COps@SP@@QAEXI@Z  00598540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

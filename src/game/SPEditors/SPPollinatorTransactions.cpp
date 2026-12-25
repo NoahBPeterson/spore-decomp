@@ -99,7 +99,7 @@ int Vsnprintf8(char *, unsigned int, char const *, char *);
 using SP::Feed::FeedDescription;
 namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
 namespace EA { namespace ResourceMan {  } }
-struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
+struct AssetMetadataSummary {  // defined in SPBake/SmallFunctions.cpp
     unsigned int GetSummary();  // 0x005508c0
 };
 struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
@@ -4982,7 +4982,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPR
       string8_s0061_96c0 summaryStr;
       string8_s0061_96c0 nameStr;
       ::StrSprintf((::BasicString8*)&nameStr, "%ls", ((::EditorObject*)mpAssetMetadata)->GetField78());
-      ::StrSprintf((::BasicString8*)&summaryStr, "%ls", ((::PollinatorAssetMetadata_s0055_08c0*)mpAssetMetadata)->GetSummary());
+      ::StrSprintf((::BasicString8*)&summaryStr, "%ls", ((::AssetMetadataSummary*)mpAssetMetadata)->GetSummary());
       ::StrSprintf((::BasicString8*)&typeStr, "0x%08x", mKey.mType);
 
       if (!stream->AddField("TypeId", typeStr.mpBegin)) {

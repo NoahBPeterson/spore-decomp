@@ -34,7 +34,7 @@ extern "C" char g_149c590[];
 class cSPMission;
 struct SpRefSlot;
 struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
-    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
+    __declspec(noalias) void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -454,7 +454,6 @@ virtual void Pad8();
 virtual void Pad9();
     void Shutdown(uint32_t flags);                           // 0x00811ad0 (ret 4)
     IWindow_s0107_6540* FindWindowByID(uint32_t id, int recursive);     // 0x008105b0 (ret 8)
-    cSPUILayout_s0107_6540* Ctor() { ((cSPUILayout*)this)->cSPUILayout::cSPUILayout(); return this; }
     bool Init(const wchar_t* name, uint32_t a, uint32_t b, uint32_t c);  // 0x00812160 (ret 0x10)
 };
 struct ITextWindow {
@@ -502,7 +501,7 @@ PAD(27);
 PAD(28);
 PAD(29);
 PAD(30);
-    virtual void SetFlag(uint32_t flag, int value);           // +0x7c
+    virtual void SetFlag(uint32_t flag, bool value);          // +0x7c
     virtual void Slot80(void* buffer);                        // +0x80
 PAD(33);
 PAD(34);
@@ -652,7 +651,22 @@ struct LayoutVec_s0107_6540 {                                      // eastl::vec
     cSPUILayout_s0107_6540** mpEnd;
     cSPUILayout_s0107_6540** mpCap;
 };
-struct PropKey { uint32_t v0, v1, v2; };
+inline void* operator new(unsigned int, void* p) { return p; }
+// The trading panel's item layouts: an eastl::vector of counted layout pointers.
+struct ItemLayoutVec {
+    EA::AutoRefCount<cSPUILayout>* mpBegin;
+    EA::AutoRefCount<cSPUILayout>* mpEnd;
+    EA::AutoRefCount<cSPUILayout>* mpCapacity;
+    void push_back(const EA::AutoRefCount<cSPUILayout>& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) EA::AutoRefCount<cSPUILayout>(value);
+        else
+            ((SpHandlerVec*)this)->f((SpRefSlot*)mpEnd, (const SpRefSlot&)value);
+    }
+};
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" const char kAllocNameUI[];                          // 0x013f6b3c
 struct PlayerInventory {
 PAD(0);
 PAD(1);
@@ -1380,108 +1394,88 @@ void cSPUISpaceTrading::Fn10763C0()
 }
 
 // @ 0x01076540
-void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t index, uint32_t field, uint32_t type, cSpaceInventoryItem* item)
+void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t index, uint32_t count, uint32_t idBase, cSpaceInventoryItem* item)
 {
-    cSPUILayout_s0107_6540* layout = (cSPUILayout_s0107_6540*)operator new[](0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
-    if (layout)
-        layout = layout->Ctor();
-    if (layout)
-        layout->AddRef();
-    ((cSPUILayout*)layout)->Init(L"tradingItem", 0x40464100, 1, 0x5b598fa);
+    EA::AutoRefCount<cSPUILayout> layout(new (kAllocNameUI, 0, 0, 0, 0) cSPUILayout);
+    layout->Init(L"tradingItem", 0x40464100, true, 0x5b598fa);
 
-    IWindow_s0107_6540* win = ((IWindow_s0107_6540*)((cSPUILayout*)layout)->FindWindowByID(0x5da5f30, 1));
+    IWindow_s0107_6540* win = (IWindow_s0107_6540*)layout->FindWindowByID(0x5da5f30, true);
     if (win->GetParent())
         win->GetParent()->SlotDC(win);
     parent->SlotD8(win);
 
-    Rect* pr = parent->GetParent()->GetParent()->GetArea();
-    float parentWidth = pr->right - pr->left;
-    Rect* wr = win->GetArea();
-    float cellW = (wr->right - wr->left) + 6.0f;
-    Rect* wr2 = win->GetArea();
-    float cellH = (wr2->bottom - wr2->top) + 6.0f;
+    Rect* area = parent->GetParent()->GetParent()->GetArea();
+    float parentWidth = area->right - area->left;
+    Rect* cellArea = win->GetArea();
+    float cellW = (cellArea->right - cellArea->left) + 6.0f;
+    cellArea = win->GetArea();
+    float cellH = (cellArea->bottom - cellArea->top) + 6.0f;
 
-    uint32_t columns = (uint32_t)(int)parentWidth / (uint32_t)(int)cellW;
+    uint32_t columns = (uint32_t)parentWidth / (uint32_t)cellW;
     uint32_t row = index / columns;
     uint32_t col = index % columns;
     win->SetPosition((float)col * cellW, (float)row * cellH);
 
-    win->SetFlag(1, 1);
-    win->SetFlag(2, 1);
-    IWindow_s0107_6540* itemName = win->FindWindowByID(0x3504b00, 1);
-    IWindow_s0107_6540* itemPrice = win->FindWindowByID(0x3504c10, 1);
+    win->SetFlag(1, true);
+    win->SetFlag(2, true);
+    IWindow_s0107_6540* itemPrice = win->FindWindowByID(0x3504b00, 1);
+    IWindow_s0107_6540* itemCount = win->FindWindowByID(0x3504c10, 1);
 
-    wchar_t nameBuf[16];
-    wchar_t priceBuf[16];
+    wchar_t priceText[16];
+    wchar_t countText[16];
 
     if (item) {
-        itemName->SetFlag(1, 1);
-        SetMoneyString_008822e0((double)((SP::cCivData*)item)->GetColorID(), nameBuf, 0x10, *(int*)0x015b9448,
-                     (int)0x0149c570);
+        itemPrice->SetFlag(1, true);
+        int price = ((SP::cCivData*)item)->GetColorID();
+        SetMoneyString_008822e0((double)price, priceText, 0x10, (int)g_15b9448, (int)g_149c570);
     } else {
-        itemName->SetFlag(1, 0);
-        nameBuf[0] = 0;
+        itemPrice->SetFlag(1, false);
+        priceText[0] = 0;
     }
 
-    itemPrice->SetFlag(1, 0);
-    priceBuf[0] = 0;
+    itemCount->SetFlag(1, false);
+    countText[0] = 0;
 
-    if (item && field != 0) {
-        PropKey key;
-        key.v0 = key.v1 = key.v2 = 0;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)item->mField30, 0x34f1a4f, (EA::ResourceMan::Key*)&key);
-        if (key.v0 != 0x4edcc2bf && key.v0 != 0xeb1a8062) {
-            itemPrice->SetFlag(1, 1);
-            EA::Locale::SetNumberString((unsigned int)field, (wchar_t*)priceBuf, 0x10);
+    if (item && count > 0) {
+        EA::ResourceMan::Key key;
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)item->mField30, 0x34f1a4f, &key);
+        if (key.mInstance != 0x4edcc2bf && key.mInstance != 0xeb1a8062) {
+            itemCount->SetFlag(1, true);
+            EA::Locale::SetNumberString(count, countText, 0x10);
         }
     }
 
-    nameBuf[15] = 0;
-    priceBuf[15] = 0;
+    priceText[15] = 0;
+    countText[15] = 0;
 
-    IWindow_s0107_6540* label = win->FindWindowByID(0x4c07191, 1);
-    label->Slot50(index + type);
-    itemName->Slot80(nameBuf);
-    itemPrice->Slot80(priceBuf);
+    win->FindWindowByID(0x4c07191, 1)->Slot50(index + idBase);
+    itemPrice->Slot80(priceText);
+    itemCount->Slot80(countText);
 
     if (item) {
-        if (((SP::cCivData*)item)->GetColorID() == 0 && type == 0x20000)
-            win->FindWindowByID(0x5dce858, 1)->SetFlag(1, 1);
+        if (((SP::cCivData*)item)->GetColorID() == 0 && idBase == 0x20000)
+            win->FindWindowByID(0x5dce858, 1)->SetFlag(1, true);
 
-        uint32_t state = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, (type == 0x10000), item, 0);
-        label->SetFlag(2, state == 0);
-        if (state == 2) {
-            ITextWindow* text = itemName->Slot0C(0xf15f4bd);
-            text->SetColor(0xffaa1111);
-        }
-        itemName->SetFlag(1, state != 4);
+        int state = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(true, idBase == 0x10000, item, false);
+        win->FindWindowByID(0x4c07191, 1)->SetFlag(2, state == 0);
+        if (state == 2)
+            itemPrice->Slot0C(0xf15f4bd)->SetColor(0xffaa1111);
+        itemPrice->SetFlag(1, state != 4);
         win->FindWindowByID(0x5dce858, 1)->SetFlag(1, state == 4);
 
         IWindow_s0107_6540* image = win->FindWindowByID(0x3504bc0, 1);
-        PropKey imgBuf;
-        imgBuf.v0 = imgBuf.v1 = imgBuf.v2 = 0;
-        ((void (__cdecl *)(void*, const void*))SetImageFromKey)(image, item->Slot30(&imgBuf));
+        uint32_t imageKey[3];
+        SetImageFromKey((tIWindow*)image, (unsigned int*)item->Slot30(imageKey));
 
         if (item->f14 == 4) {
-            void* v = ((void*)((::T540*)SP::SpaceTrading())->scan(item));
-            if (v)
-                image->Slot5C((uint32_t)v);
+            uint32_t color = ((::T540*)SP::SpaceTrading())->scan(item);
+            if (color)
+                image->Slot5C(color);
         }
     }
 
-    label->Slot104(this);
-
-    cSPUILayout_s0107_6540** pos = mItemsEnd;
-    if (pos < mItemsCap) {
-        mItemsEnd = pos + 1;
-        *pos = layout;
-        if (layout)
-            layout->AddRef();
-    } else {
-        ((::SpHandlerVec*)&mItemsBegin)->f((SpRefSlot*)(pos), (*(SpRefSlot const*)(&layout)));
-    }
-    if (layout)
-        layout->Release();
+    win->FindWindowByID(0x4c07191, 1)->Slot104(this);
+    ((ItemLayoutVec*)&mItemsBegin)->push_back(layout);
 }
 
 // @ 0x01076a00

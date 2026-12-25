@@ -226,12 +226,7 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // ---- items of slice s00c2e420 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
-struct GoalMgrStub {                                    // FUN_00b3d4c0()
-};
-extern "C" int __fastcall FUN_00c0bc00(void*);             // 0x00c0bc00
-struct NounMgrStub {                                    // FUN_00b3d300()
-};
-struct PollStub { };  // 0x0060d860
+extern "C" char* __fastcall FUN_00c0bc00(void*);           // 0x00c0bc00 species key of a creature
 int __fastcall FUN_00d52e10(void*);                        // 0x00d52e10
 struct TribeStub {                                      // FUN_00cd40b0()
 };
@@ -250,7 +245,12 @@ extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (t
 extern "C" void* GetCreatureMissionManager() throw(...);                  // 0x00d37cb0
 extern "C" MissionMgr* TribeMissionManager() throw(...);            // 0x00cd3440
 unsigned int FUN_00d004b0();                      // 0x00d004b0
-extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
+struct IVec;
+typedef rw::math::fpu::Vector3Template<float, 0> ReportKeyWords;  // how SPUITimeline.cpp types the three words of a key
+IVec* FUN_00e39710(unsigned int, ReportKeyWords*, ReportKeyWords*, ReportKeyWords*, ReportKeyWords*); // 0x00e39710
+// The same function by what its callers pass: four resource keys by reference (the event report stores their words).
+typedef IVec* (*ReportCreatureEventFn)(unsigned int, const EA::ResourceMan::Key&, const EA::ResourceMan::Key&,
+                                       const EA::ResourceMan::Key&, const EA::ResourceMan::Key&);
 namespace ba5650 { struct TelemetryObject; void* FUN_00ba58e0(TelemetryObject*, int); } // 0x00ba58e0
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
@@ -291,7 +291,7 @@ public:
     unsigned char FUN_00c2e6c0(int param_2);
     unsigned char FUN_00c2e8c0(int param_2);
     unsigned char FUN_00c2eaa0(int param_2);
-    void  FUN_00c2ed20(int* out1, int* out2);
+    void  FUN_00c2ed20(int* pSocialPropsID, int* pCombatPropsID);
     void  FUN_00c2f090();
     int   FUN_00c2f190();
     void  FUN_00c2f520();
@@ -662,108 +662,87 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
     return 0;
 }
 
+typedef void (__thiscall* MissionMethod)(void*);
+
 // @ 0x00c2ed20
-void MissionStub::FUN_00c2ed20(int* out1, int* out2)
+// Refreshes the befriended and killed counts, rewards a goal that was just reached, and picks the property lists of the
+// social and the combat mission (0 when there is none).
+void MissionStub::FUN_00c2ed20(int* pSocialPropsID, int* pCombatPropsID)
 {
-    char* self = (char*)this;
-    GoalMgrStub* mgr = ((GoalMgrStub*(*)())SP::SpeciesRelationshipManager)();
+    SP::cSPCreatureSpeciesMission* self = (SP::cSPCreatureSpeciesMission*)this;
+    Goal* goals = (Goal*)SP::SpeciesRelationshipManager();
 
-    int old8c = *(int*)(self + 0x8c);
-    int olda0 = *(int*)(self + 0xa0);
-    int old90 = *(int*)(self + 0x90);
-    void* p80 = self + 0x80;
+    unsigned int oldBefriended = self->mNumBefriended;
+    unsigned int oldKilled = self->mNumKilled;
+    int oldRelationship = self->mRelationship;
 
-    int n8c = ((Goal*)mgr)->Field8(p80);
-    *(int*)(self + 0x8c) = n8c;
-    int n90 = ((Goal*)mgr)->Field0c(p80);
-    *(int*)(self + 0x90) = n90;
-    int na0 = ((Goal*)mgr)->Resolve(p80, 0, 0);
-    *(int*)(self + 0xa0) = na0;
+    self->mNumBefriended = goals->Field8(&self->mSpeciesKey);
+    self->mNumKilled = goals->Field0c(&self->mSpeciesKey);
+    self->mRelationship = goals->Resolve(&self->mSpeciesKey, 0, 0);
 
-    if (*(int*)(self + 0x7c) != 5)
+    if (self->mState != 5)
     {
-        if (old8c != n8c && olda0 != na0 && *(int*)(self + 0xa4) != 0 &&
-            n8c == *(int*)(self + 0xbc) && na0 == 6)
+        if (oldBefriended != self->mNumBefriended && oldRelationship != self->mRelationship && self->mpSocialMissionProps != 0 &&
+            self->mNumBefriended == self->mNumToImpressForBestFriends && self->mRelationship == 6)
         {
             RecordEvent2(0xc871d6e, GetRecorderState());
-            ((void(__thiscall*)(void*))(*(void***)self)[0x78 / 4])(self);
+            ((MissionMethod)self->mpVTable->mPrecedingMethods[0x78 / 4])(self);
+            ((ReportCreatureEventFn)FUN_00e39710)(
+                0x43715491, *(const EA::ResourceMan::Key*)FUN_00c0bc00(((SP::cGameNounManager*)SP::NounManager())->GetAvatar()),
+                self->mSpeciesKey, EA::ResourceMan::Key(), EA::ResourceMan::Key());
+            ((MissionMethod)self->mpVTable->mPrecedingMethods[0x6c / 4])(self);
 
-            int keyA[3] = { 0, 0, 0 };
-            int keyB[3] = { 0, 0, 0 };
-            NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
-            int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
-            int ch = FUN_00c0bc00((void*)avatar);
-            FUN_00e39710(0x43715491, ch, p80, keyB, keyA);
-
-            ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
-
-            float f = FUN_00c03440(*(int*)(self + 0xc0));
-            int v = (int)(f * *(int*)(self + 0x94));
-            *(int*)(self + 0x9c) = v;
-            float fv = (float)v;
-            cCreatureModeStrategy::NotifyEvent(fv);
-
-            noun = ((NounMgrStub*(*)())SP::NounManager)();
-            ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
-
-            PollStub* poll = ((PollStub*(*)())SP::Telemetry)();
-            ((SP::cPollinator*)poll)->UpdateProperty(0xcdb3f5d8, (*(EA::ResourceMan::Key const*)(p80)));
+            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mRewardLevel) * self->mSocialEvoPointReward);
+            float reward = (float)self->mRewardValue;
+            cCreatureModeStrategy::NotifyEvent(reward);
+            ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(reward, true);
+            ((SP::cPollinator*)SP::Telemetry())->UpdateProperty(0xcdb3f5d8, self->mSpeciesKey);
         }
 
-        if (old90 != *(int*)(self + 0x90) && *(int*)(self + 0xa8) != 0 &&
-            *(int*)(self + 0x90) == *(int*)(self + 0xb0) && *(int*)(self + 0xa0) == 5)
+        if (oldKilled != self->mNumKilled && self->mpCombatMissionProps != 0 &&
+            self->mNumKilled == self->mNumToKillForExtinction && self->mRelationship == 5)
         {
             RecordEvent2(0xc871d6e, GetRecorderState());
-            ((void(__thiscall*)(void*))(*(void***)self)[0x78 / 4])(self);
+            ((MissionMethod)self->mpVTable->mPrecedingMethods[0x78 / 4])(self);
+            ((ReportCreatureEventFn)FUN_00e39710)(
+                0xb4987e04, *(const EA::ResourceMan::Key*)FUN_00c0bc00(((SP::cGameNounManager*)SP::NounManager())->GetAvatar()),
+                self->mSpeciesKey, EA::ResourceMan::Key(), EA::ResourceMan::Key());
+            ((MissionMethod)self->mpVTable->mPrecedingMethods[0x6c / 4])(self);
 
-            int keyA[3] = { 0, 0, 0 };
-            int keyB[3] = { 0, 0, 0 };
-            NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
-            int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
-            int ch = FUN_00c0bc00((void*)avatar);
-            FUN_00e39710(0xb4987e04, ch, p80, keyB, keyA);
-
-            ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
-
-            float f = FUN_00c03440(*(int*)(self + 0xc0));
-            int v = (int)(f * *(int*)(self + 0x98));
-            *(int*)(self + 0x9c) = v;
-            float fv = (float)v;
-            cCreatureModeStrategy::NotifyEvent(fv);
-
-            noun = ((NounMgrStub*(*)())SP::NounManager)();
-            ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 0);
+            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mRewardLevel) * self->mCombatEvoPointReward);
+            float reward = (float)self->mRewardValue;
+            cCreatureModeStrategy::NotifyEvent(reward);
+            ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(reward, false);
         }
     }
 
-    int r = FUN_00d52e10(PosseSim_Instance());
+    int posseSize = FUN_00d52e10(PosseSim_Instance());
 
-    if ((unsigned int)*(int*)(self + 0x90) >= (unsigned int)*(int*)(self + 0xb0))
+    if (self->mNumKilled >= self->mNumToKillForExtinction)
     {
-        *out1 = 0;
-        *out2 = 0x602c1346;
-        return;
+        *pSocialPropsID = 0;
+        *pCombatPropsID = 0x602c1346;
     }
-    if ((unsigned int)*(int*)(self + 0x8c) >= (unsigned int)*(int*)(self + 0xbc))
+    else if (self->mNumBefriended >= self->mNumToImpressForBestFriends)
     {
-        *out1 = ((r <= 0 ? -1 : 0) & 0xa84c376f) + 0xdc9fb12c;
-        *out2 = 0;
-        return;
+        *pSocialPropsID = posseSize > 0 ? 0x84ebe89b : 0xdc9fb12c;
+        *pCombatPropsID = 0;
     }
-    if (*(int*)(self + 0xa0) == 5)
+    else if (self->mRelationship == 5)
     {
-        *out1 = (int)0xa0065a8;
-        *out2 = ((*(unsigned char*)(self + 0xc4) != 0 ? -1 : 0) & 0xd7a75edd) + 0x281fbe06;
-        return;
+        *pSocialPropsID = 0x0a0065a8;
+        *pCombatPropsID = self->mbArchetypeByte389 ? 0xffc71ce3 : 0x281fbe06;
     }
-    if (*(unsigned char*)(self + 0xc4) != 0)
+    else if (self->mbArchetypeByte389)
     {
-        *out1 = 0x240d5188;
-        *out2 = (int)0xffc71ce3;
-        return;
+        *pSocialPropsID = 0x240d5188;
+        *pCombatPropsID = 0xffc71ce3;
     }
-    *out1 = ((r <= 0 ? -1 : 0) & 0x18ef9bed) + 0x4fd8b903;
-    *out2 = 0x281fbe06;
+    else
+    {
+        *pSocialPropsID = posseSize > 0 ? 0x68c854f0 : 0x4fd8b903;
+        *pCombatPropsID = 0x281fbe06;
+    }
 }
 
 // @ 0x00c2f090

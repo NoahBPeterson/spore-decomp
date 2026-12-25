@@ -232,7 +232,7 @@ struct PlanetRecord; struct SimSelf { int FUN_00bbe5f0(PlanetRecord*); };       
 extern "C" bool FUN_00bca960(void*, void*) throw(...);                             // 0x00bca960
 struct IRefLite; struct ARCObj;
 namespace Simulator { bool Valid_00b6f550(unsigned int, IRefLite**); bool Valid_00b6f860(unsigned int, ARCObj**); }
-namespace Simulator { bool Read_00bd0cb0_s01357f40(Simulator::ISerializerReadStream*, void*); }
+namespace Simulator { bool ReadObjectPtr_02e71a5a(Simulator::ISerializerReadStream*, void*); }
 struct cObjectStream_s00bda190; struct cPtrVec_s00bda190;
 void SerializeTradePartners_s00bda470(cObjectStream_s00bda190*, const cPtrVec_s00bda190*);        // 0x00bda470
 bool WriteTextCultureTargetInfo_s00bda590(cObjectStream_s00bda190*, const cPtrVec_s00bda190*);    // 0x00bda590
@@ -16782,7 +16782,7 @@ void FUN_0132cb50()
     ADD_ATTR(sCityAttributes, 2, "mAttackState", 0x03df32d6, 0x1d8, &Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, &ParseLong, &FormatUInt32, Valid<TAttackStateTime>, Simulator::ToXmlInt32)
     ADD_ATTR(sCityAttributes, 3, "mAttackerPoliticalID", 0x03dad664, 0x1dc, Read4<TAttackerPoliticalID>, Write4<TAttackerPoliticalID>, &ParseULong, &FormatInt32, Valid<TAttackerPoliticalID>, Simulator::ToXmlUint32)
     ADD_ATTR(sCityAttributes, 4, "mAttackers", 0x03e0c0b0, 0x1f4, Read_00be0810, FUN_00aca730, (ReadTextFunction_t)&NoOp, &ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f860, (ToXmlFunction_t)&FUN_00c6c390)
-    ADD_ATTR(sCityAttributes, 5, "mpHitSphere", 0x03df010d, 0x208, (ReadFunction_t)&Simulator::Read_00bd0cb0_s01357f40, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, &ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD_ATTR(sCityAttributes, 5, "mpHitSphere", 0x03df010d, 0x208, (ReadFunction_t)&Simulator::ReadObjectPtr_02e71a5a, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, &ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
 }
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are

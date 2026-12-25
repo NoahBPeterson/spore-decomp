@@ -6,3 +6,5 @@
 ../src/game/UTFSpore_Win32/Help.cpp  _Sprintf  00840c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Help.cpp  _SprintfAppend  00840c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Help.cpp  _MakeCaseInsensitive_008409b0  008409b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Help.cpp  _StringConvert  008409f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Help.cpp  _StripCommentsAndWhiteSpace  00840ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

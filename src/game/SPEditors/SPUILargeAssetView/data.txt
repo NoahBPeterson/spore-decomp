@@ -1,0 +1,5 @@
+014006a8 kCellAnimations
+014006b0 kCreatureAnimations
+014006d4 kTribeAnimations
+014006f8 kCivilizationAnimations
+01400720 kSpaceAnimations

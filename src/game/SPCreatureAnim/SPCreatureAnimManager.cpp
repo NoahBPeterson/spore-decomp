@@ -4711,18 +4711,18 @@ int qb_add_query(anim_qb* __restrict qb, int param_2, AnimReference* refs, unsig
 bool qb_enable(anim_qb* qb, int animID)
 {
     if (animID != 0) {
-        anim_query* found[2];
-        qb_get2(found, qb, animID);
-        if (found[1] != 0) {
-            anim_query* p = found[1];
-            qb_set_query(qb, (int)(((char*)p - (char*)qb) - 8) / 0xf0, p->mode, p->idle);
-            found[0]->field_7C = true;
+        GoalPair found;
+        ResolveGoalPair(&found, (QueuedBlender_s009f_fa00*)qb, animID);
+        if (found.second != 0) {
+            anim_query* p = (anim_query*)found.second;
+            qb_set_query(qb, p - qb->queries, p->mode, p->idle);
+            found.first->field_7c = 1;
             p->field_7C = true;
-            return true;
+        } else {
+            anim_query* p = (anim_query*)found.first;
+            qb_set_query(qb, p - qb->queries, p->mode, p->idle);
+            p->field_7C = true;
         }
-        anim_query* p = found[0];
-        qb_set_query(qb, (int)(((char*)p - (char*)qb) - 8) / 0xf0, p->mode, p->idle);
-        p->field_7C = true;
         return true;
     }
     return false;

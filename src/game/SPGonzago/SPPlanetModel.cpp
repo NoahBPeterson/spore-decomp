@@ -2206,20 +2206,35 @@ float cPlanetModel_s00b7_ea80::FUN_ecc0(const Vec3* v)
     return r * h;
 }
 
+// The rw::math::fpu helpers return the base template; the caller's cSPVector3 is built from it.
+inline RwVector3 NormalizeDirection(const RwVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    RwVector3 unit;
+    unit.x = v.x * inverse;
+    unit.y = v.y * inverse;
+    unit.z = v.z * inverse;
+    return unit;
+}
+inline RwVector3 CrossProduct(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 cross;
+    cross.x = a.y * b.z - a.z * b.y;
+    cross.y = a.z * b.x - a.x * b.z;
+    cross.z = a.x * b.y - a.y * b.x;
+    return cross;
+}
+
 // @ 0x00b7ee70
 void cPlanetModel_s00b7_ea80::FUN_ee70(Vec3* out, Vec3* in)
 {
-    cTerrainData* d = (cTerrainData*)((void*(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-    cSPVector3 n = d->GetNormalAt(in);          // surface normal of `in`
-    float x = in->x, y = in->y, z = in->z;
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-    float nx = n.x, ny = n.y, nz = n.z;
-    float a = ny * (inv * z) - nz * (inv * y);
-    float b = nx * (inv * y) - ny * (x * inv);
-    float c = nz * (x * inv) - nx * (inv * z);
-    out->x = c * nz - b * ny;
-    out->y = b * nx - nz * a;
-    out->z = ny * a - c * nx;
+    const cSPVector3 normal = static_cast<SP::cITerrainSphere*>(mpISphere)->GetMapSet()->GetNormalAt(*(const cSPVector3*)in);
+    const cSPVector3 up = NormalizeDirection(*(const cSPVector3*)in);
+    const cSPVector3 side = CrossProduct(normal, up);
+    const cSPVector3 slope = CrossProduct(side, normal);
+    out->x = slope.x;
+    out->y = slope.y;
+    out->z = slope.z;
 }
 
 struct TerrainSphereMap_s00b7ef70 {
@@ -2993,31 +3008,22 @@ void StampState::Stamp(const float *pDir, float radius, u32 planeMask)
     }
 }
 
+inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline const float& SmallerOf(const float& a, const float& b) { return (b > a) ? a : b; }
+inline const float& LargerOf(const float& a, const float& b) { return (b < a) ? a : b; }
+inline const float& ClampedTo(const float& value, const float& low, const float& high) { return LargerOf(SmallerOf(value, high), low); }
+
 // @ 0x00b81470
 float SP::cPlanetModel::DistanceBetweenPoints(cSPVector3 const & a, cSPVector3 const & b) const
 {
-    float r1 = GetRadiusAt(a);
-    float r2 = GetRadiusAt(b);
-
-    float ax = a.x, ay = a.y, az = a.z;
-    float bx = b.x, by = b.y, bz = b.z;
-
-    float alen = sqrtf(ax * ax + ay * ay + az * az);
-    float blen = sqrtf(bx * bx + by * by + bz * bz);
-    float aInv = kOne / alen;
-    float bInv = kOne / blen;
-
-    float dot = (ax * aInv) * (bx * bInv) +
-                (ay * aInv) * (by * bInv) +
-                (az * aInv) * (bz * bInv);
-
-    if (dot > kOne)
-        dot = kOne;
-    if (dot < kNegOne)
-        dot = kNegOne;
-
-    float angle = acosf(dot);
-    return angle * ((r1 + r2) * kHalf);
+    const float radius = (GetRadiusAt(a) + GetRadiusAt(b)) * 0.5f;
+    const float cosine = DotProduct(UnitVector(a), UnitVector(b));
+    return acosf(ClampedTo(cosine, -1.0f, 1.0f)) * radius;
 }
 
 // @ 0x00b815a0
@@ -5112,30 +5118,33 @@ float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
   return r + r;
 }
 
+inline double ClampToUnit(double v) { return (v >= 1.0) ? 1.0 : (v < -1.0) ? -1.0 : v; }
+inline RwVector3 ScaledVector(const RwVector3& v, float scale)
+{
+    RwVector3 scaled;
+    scaled.x = scale * v.x;
+    scaled.y = scale * v.y;
+    scaled.z = scale * v.z;
+    return scaled;
+}
+
 // @ 0x00b7e560
 RwVector3* RandomDirection3(RwVector3* out)
 {
-  float x, y, z;
-  volatile float d;
-  do {
-    x = (float)SP::sMathRandom.RandomDoubleUniform();
-    x = x + x - 1.0f;
-    if (x < 1.0f) { if (x < -1.0f) x = -1.0f; }
-    y = (float)SP::sMathRandom.RandomDoubleUniform();
-    y = y + y - 1.0f;
-    if (y < 1.0f) { if (y < -1.0f) y = -1.0f; }
-    z = (float)SP::sMathRandom.RandomDoubleUniform();
-    z = z + z - 1.0f;
-    if (z < 1.0f) { if (z < -1.0f) z = -1.0f; }
-    d = z * z;
-    d = d + x * x;
-    d = d + y * y;
-  } while (d > 1.0f || d < 0.0001f);
-  volatile float inv = 1.0f / sqrtf(d);
-  out->x = inv * x;
-  out->y = inv * y;
-  out->z = inv * z;
-  return out;
+    // Points of the cube until one falls into the unit sphere, not too close to its centre.
+    RwVector3 point;
+    float lengthSquared;
+    do {
+        point.x = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        point.y = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        point.z = (float)ClampToUnit(2.0 * SP::sMathRandom.RandomDoubleUniform() - 1.0);
+        lengthSquared = (point.z * point.z + point.x * point.x) + point.y * point.y;
+    } while (lengthSquared > 1.0f || lengthSquared < 0.0001f);
+    const cSPVector3 direction = ScaledVector(point, 1.0f / sqrtf(lengthSquared));
+    out->x = direction.x;
+    out->y = direction.y;
+    out->z = direction.z;
+    return out;
 }
 
 // @ 0x00b7e680
@@ -5774,42 +5783,34 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectToSurface(Vec3_s00b82470* out, co
     return out;
 }
 
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 NormalizedVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline cSPVector3 NormalizedVectorSafe(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kVectorEpsilon);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline cSPVector3 ScaleVector(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline RwVector3 AddVectors(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
 // @ 0x00b82e80
 float cPlanetModel_s00b82470::SurfaceDistance(const Vec3_s00b82470* p, const Vec3_s00b82470* dir)
 {
-    float ux = dir->x;
-    float uy = dir->y;
-    float uz = dir->z;
-    double sxy = (double)ux * ux + (double)uy * uy;
-    double dn = sxy + (double)uz * uz;
-    float inv = (float)(1.0 / sqrt(dn));
-    Vec3_s00b82470 q;
-    __m128 invv = _mm_set_ss(inv);
-    __m128 qq = _mm_mul_ss(_mm_load_ss(&ux), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->x), qq);
-    _mm_store_ss(&q.x, qq);
-    qq = _mm_mul_ss(_mm_load_ss(&uy), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->y), qq);
-    _mm_store_ss(&q.y, qq);
-    qq = _mm_mul_ss(_mm_load_ss(&uz), invv);
-    qq = _mm_add_ss(_mm_load_ss(&p->z), qq);
-    _mm_store_ss(&q.z, qq);
-    float r = GetRadiusAt(&q);
-    double dq = (double)q.x * q.x + ((double)q.y * q.y + (double)q.z * q.z) + (double)g_13ec4b8;
-    __m128 inv2v = _mm_set_ss((float)(1.0 / sqrt(dq)));
-    __m128 rv = _mm_set_ss(r);
-    __m128 t;
-    float rx, ry, rz;
-    t = _mm_mul_ss(_mm_load_ss(&q.z), inv2v);
-    _mm_store_ss(&rx, _mm_mul_ss(t, rv));
-    t = _mm_mul_ss(_mm_load_ss(&q.y), inv2v);
-    _mm_store_ss(&ry, _mm_mul_ss(t, rv));
-    t = _mm_mul_ss(_mm_load_ss(&q.x), inv2v);
-    _mm_store_ss(&rz, _mm_mul_ss(t, rv));
-    double dzy = (double)rx * rx + (double)ry * ry;
-    double dr = dzy + (double)rz * rz;
-    double dp = (double)p->x * p->x + ((double)p->y * p->y + (double)p->z * p->z);
-    return (float)(sqrt(dr) - sqrt(dp));
+    const cSPVector3& from = *(const cSPVector3*)p;
+    const cSPVector3 target = AddVectors(from, NormalizedVector(*(const cSPVector3*)dir));
+    const float radius = ((SP::cPlanetModel*)this)->GetRadiusAt(target);
+    return VectorLength(ScaleVector(NormalizedVectorSafe(target), radius)) - VectorLength(from);
 }
 
 // @ 0x00b82fc0

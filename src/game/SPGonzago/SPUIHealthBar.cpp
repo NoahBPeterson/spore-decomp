@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPUIHealthBar.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+// 0x00e07bb0 keeps a string's begin pointer in a register across RangeInitialize: cl knew the call does not keep `this`.
+#define CWSTRING_RANGEINITIALIZE_NOALIAS
 #include "game/types.h"
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
@@ -14,6 +16,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include <string.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "Spui/SPUIHelpers.h"
@@ -237,25 +240,18 @@ struct WStr {
     wchar_t* mpCapacity;    // +0x08
     uint32_t mAllocator;    // +0x0c
 
-    WStr() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((cWString*)this)->RangeInitialize(p);
+    }
 
     ~WStr()
     {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2) && mpBegin)
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
             operator delete(mpBegin);
     }
 
     void append(const wchar_t* p);              // 0x005c3d90
-};
-}
-namespace SP {
-struct NameSlot {
-    union {
-        uint32_t mPad;
-        float    mPhase;
-        int      mPhaseInt;
-    };
-    WStr mName;
 };
 }
 namespace SP {
@@ -1056,25 +1052,19 @@ void cSPUIMineralBar::UpdateMeter()
     CMeterWindow* pMeter = (CMeterWindow*)mLayout->FindWindowByID(m_nWindowID, 1);
     CMeterWindow* pSub = pMeter->GetSubWindow(0x10edf11);
     if (pSub != 0) {
-        float clamped = value;
-        if (clamped < 0.0f)
-            clamped = 0.0f;
-        if (clamped > 100.0f)
-            clamped = 100.0f;
-        pSub->SetProgress(clamped);
+        pSub->SetProgress(SseClamp(value, 0.0f, 100.0f));
     }
 
     cNoun* pNoun = (cNoun*)mpCommunity->GetNoun();
     uint32_t color = 0x8c79898d;
-    NameSlot nameSlot;
-    ((cWString*)&nameSlot.mName)->RangeInitialize(kEmptyString16);
+    WStr name(kEmptyString16);
 
     if (pNoun != 0) {
         color = pNoun->mColor.GetPacked();
-        nameSlot.mName.append(pNoun->mName.GetText());
+        name.append(pNoun->mName.GetText());
     }
     else {
-        nameSlot.mName.append(SP::cString(0x2db6dad3, 0x63c3d96, 0).c_str());
+        name.append(SP::cString(0x2db6dad3, 0x63c3d96, 0).c_str());
     }
 
     CMeterWindow* pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x62478b8, 1);
@@ -1083,30 +1073,35 @@ void cSPUIMineralBar::UpdateMeter()
 
     pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x6245a18, 1);
     if (pWindow != 0)
-        pWindow->SetText(nameSlot.mName.mpBegin);
+        pWindow->SetText(name.mpBegin);
 
     pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x46adf86, 1);
     pSub = pWindow->GetSubWindow(0x10edf11);
     if (pSub != 0) {
-        pWindow->SetVisible(1, (pNoun != 0 && pNoun->mFlag89 == 0)
-                                 ? (pSub->SetProgress(FUN_00bd80d0((int*)pNoun)), 1)
-                                 : 0);
+        if (pNoun != 0 && pNoun->mFlag89 == 0) {
+            pSub->SetProgress(FUN_00bd80d0((int*)pNoun));
+            pWindow->SetVisible(1, 1);
+        }
+        else {
+            pWindow->SetVisible(1, 0);
+        }
     }
 
-    nameSlot.mPhase = mpCommunity->ReadPhase(0);
-    nameSlot.mPhaseInt = (int)nameSlot.mPhase;
+    int phase = SseTruncToInt(mpCommunity->ReadPhase(0));
     wchar_t buffer[40];
     buffer[0] = 0;
-    EA::Locale::SetNumberString((double)nameSlot.mPhaseInt, buffer, 0x28, 0);
+    EA::Locale::SetNumberString((double)phase, buffer, 0x28, 0);
 
-    WStr phaseText;
-    ((cWString*)&phaseText)->RangeInitialize(buffer);
+    {
+        WStr phaseText(buffer);
 
-    pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x55155f9, 1);
-    if (pWindow != 0) {
-        pSub = pWindow->GetSubWindow(0xeeee8218);
-        if (pSub != 0)
-            pSub->SetText(phaseText.mpBegin);
+        ::cSPUILayout* pLayout = mLayout;
+        pWindow = (CMeterWindow*)pLayout->FindWindowByID(0x55155f9, 1);
+        if (pWindow != 0) {
+            pSub = pWindow->GetSubWindow(0xeeee8218);
+            if (pSub != 0)
+                pSub->SetText(phaseText.mpBegin);
+        }
     }
 }
 }  // namespace SP

@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007c6610 106 cCameraManager::HandleMessage; hashtable find not reproduced
-007c6eb0 78 ClearControllers; hashtable rehash/callback path differences
 007c6480 0 other: moved from match/slices/s007c5a90/s007c5a90.cpp
 007c64e0  0  other: restored from match/slices/s007c5a90/s007c5a90.cpp; flags: /O2 /MD /Gy /EHsc /TP
 007c6750 6 frame: cCameraCheat::Execute, complete; only two 16-byte stack slots are swapped (c2force-equivalent row). Retail keeps name16 with the ParseRGBA temporary and the cError temporary with the colour; ours packs name16 with the colour. c2scope slots trace: the packer visits colour (5 uses), name16 (4), cError (2), temporary (1); retail needs cError before name16, or name16 in conflict with the colour. Tried: function-scope colour, helper functions, throw/loop shapes, noalias, nothrow ParseRGBA, inline ~cError; flags: /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2

@@ -43,3 +43,7 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@NodeVector@@QAEXPAPAUDbNode@ResourceMan@EA@@ABQAU234@@Z  008891f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?RegisterDatabase@ManagerImpl@@QAEDDPAXH@Z  008e0d30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8dff30@ManagerImpl@@QAEHPAUCNode_s008e00b0@@I@Z  008dff30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e1930@Manager_s008e_0eb0@ResourceMan@EA@@QAEXIPAII@Z  008e1930  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@?$IdMap@UIdListEntry@@@@QAE?AUInsertResult@1@ABUIdListEntry@@UUniqueKeysTag@@@Z  008897a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?AddWordBreakDictionaryWord@@YAXPB_W@Z  00889d90  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?push_back@DictionaryWords@@QAEXXZ  00889900  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

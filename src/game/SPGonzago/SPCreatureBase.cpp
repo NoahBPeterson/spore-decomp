@@ -64,6 +64,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cHerd.h"
+#include "eastl/list.h"
 #include "SP/cPollinator.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/GonzagoAccessor.h"
@@ -774,6 +775,7 @@ struct Vector3 {
     Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
+    Vector3 operator-() const { return Vector3(-x, -y, -z); }
 };
 struct Quaternion {
     float x, y, z, w;
@@ -833,29 +835,74 @@ struct RefObj {
 };
 template <class T> struct AutoRefCount {
     T* mpObject;
-    AutoRefCount(T* p);                                                  // 0x00572660 (ret 4)
+    __declspec(noalias) AutoRefCount(T* p);                              // 0x00572660 (ret 4)
     __forceinline AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     __forceinline ~AutoRefCount() { if (mpObject) mpObject->Release(); }
 };
 typedef AutoRefCount<RefObj> ObjRef;
-struct ListNode {
-    ListNode* mpNext;
-    ListNode* mpPrev;
-    ObjRef    mValue;
+// The inlined eastl::list<ObjRef>::push_back and its allocator (eastl/list.h gives the layout only).
+void* operator new(size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+struct ListAllocator {
+    __forceinline void* allocate(size_t n, int flags = 0)
+    {
+        return operator new(n, "Simulator", flags, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+    }
+    __forceinline void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0)
+    {
+        return operator new(n, alignment, offset, "Simulator", flags, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xe1);
+    }
 };
-struct ListAnchor {
-    ListNode* mpNext;
-    ListNode* mpPrev;
+__forceinline void* AllocateMemory(ListAllocator& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+typedef eastl::ListNode<ObjRef> EffectNode;
+__forceinline void InsertNode(eastl::ListNodeBase* pNode, eastl::ListNodeBase* pNext)
+{
+    pNode->mpNext = pNext;
+    pNode->mpPrev = pNext->mpPrev;
+    pNext->mpPrev->mpNext = pNode;
+    pNext->mpPrev = pNode;
+}
+struct EffectList : public eastl::list<ObjRef, ListAllocator> {
+    __forceinline void push_back(const ObjRef& value) { DoInsertValue(&mNode, value); }
+    __forceinline void DoInsertValue(eastl::ListNodeBase* pNode, const ObjRef& value)
+    {
+        EffectNode* const pNodeNew = DoCreateNode(value);
+        InsertNode(pNodeNew, pNode);
+    }
+    __forceinline EffectNode* DoCreateNode(const ObjRef& value)
+    {
+        EffectNode* const pNode = DoAllocateNode();
+        ::new ((void*)&pNode->mValue) ObjRef(value);
+        return pNode;
+    }
+    __forceinline EffectNode* DoAllocateNode() { return (EffectNode*)AllocateMemory(mAllocator, sizeof(EffectNode), 4, 0); }
 };
 struct CBase {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool IsProtected();                 // 0x2c
-    uint8_t pad[0x4];
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4();
+    virtual void Kill(int a);                   // 0xc8
     void FUN_00c19940(int a);                   // 0x00c19940 (ret 4)
-    uint8_t pad8[0xe84 - 8];
-    uint8_t* mpOverride;                        // +0xe84
+    uint8_t pad4[0x58 - 0x4];
 };
 struct CLoco {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -868,6 +915,20 @@ struct CLoco {
     virtual bool IsLocomotive();                // 0x58
     void FUN_00c41d60(const Vec3f* v);        // 0x00c41d60 (ret 4)
     void FUN_00c446d0(const Vec3f* v, int a); // 0x00c446d0 (ret 8)
+    uint8_t pad4[0x1f0 - 0x4];
+    int mState1f0;                              // +0x1f0
+    __forceinline void ThrowBack(Vector3& tmp, const cSPVector3& dir)
+    {
+        const float nx = tmp.x, ny = tmp.y, nz = tmp.z;
+        const float tx = nx * 2.0f, ty = ny * 2.0f, tz = nz * 2.0f;
+        tmp = Vector3(tx + dir.x, ty + dir.y, tz + dir.z) * 4.0f;
+        FUN_00c41d60((const Vec3f*)&tmp);
+        tmp = Vector3(tx + dir.x, ty + dir.y, tz + dir.z);
+        FUN_00c446d0((const Vec3f*)&tmp, 0);
+    }
+    // The extra inline level is steering: it moves cl's symbol keys, which order the operands of the additions above.
+    __forceinline void KnockBack(Vector3& tmp, const cSPVector3& dir) { ThrowBack(tmp, dir); }
+    uint8_t pad1f4[0x4e8 - 0x1f4];
 };
 struct CTypeObj { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
                   virtual void v10(); virtual void v14(); virtual void v18();
@@ -876,6 +937,7 @@ struct CAgent {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual CTypeObj* GetTypeObj();             // 0x20
+    uint8_t pad4[0xc0 - 0x5c];
 };
 struct CManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -902,48 +964,32 @@ struct Profile {
     uint32_t mCount664;
     uint32_t mCount668;
 };
-class cCreatureCombatant {
+// The creature with its bases at their retail offsets (the generated SP::cSPCreatureBase puts SP::cCombatant at 0x4d0, retail at 0x5a8).
+class cCreatureCombatant : public CBase /* +0x0 */, public CAgent /* +0x58 */, public CLoco /* +0xc0 */, public SP::cCombatant /* +0x5a8 */ {
 public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64();
+    uint8_t  pad1[0xb20 - 0x5a8 - sizeof(SP::cCombatant)];
+    Profile* mpProfile;         // +0xb20
+    uint8_t  pad2[0xb58 - 0xb24];
+    uint32_t mGeneralFlags;     // +0xb58 (bit 9 tested)
+    uint8_t  pad3[0xe84 - 0xb5c];
+    uint8_t* mpOverride;        // +0xe84 (byte +0x388)
+    uint8_t  pad4[0xf80 - 0xe88];
+    uint32_t mCooldown;         // +0xf80
+    EffectList mEffects;        // +0xf84
 
-    uint32_t pad04;             // (the vptr is 8 bytes wide: cGonzagoTimer alignment)
-    uint32_t mFlags8;           // +0x08 (bit 9 tested)
-    uint8_t  pad0c[0x578 - 0xc];
-    Profile* mpProfile;         // +0x578
-    uint8_t  pad57c[0x8dc - 0x57c];
-    uint8_t* mpOverride;        // +0x8dc (byte +0x388)
-    uint8_t  pad8e0[0x9d8 - 0x8e0];
-    uint32_t mCooldown;         // +0x9d8
-    ListAnchor mEffects;        // +0x9dc
-
-    int GetDamageState() { return (int)((SP::cCombatant*)this)->GetDamageState(); }   // 0x008e7f80
-    void TakeHit(float damage, uint32_t pid, int type, const Vec3f& dir, void* attacker);  // 0x00bfcdd0
-
-    CBase*  Base()  { return (CBase*)((char*)this - 0x5a8); }
-    CLoco*  Loco()  { return (CLoco*)((char*)this - 0x4e8); }
-    CAgent* Agent() { return (CAgent*)((char*)this - 0x550); }
-
-    void TakeDamage(float damage, uint32_t attackerPID, int damageType, const Vec3f& dir, void* attacker);   // 0x00c1a3c0
+    __forceinline bool IsEffectReady() const { return mCooldown > g_CooldownThreshold; }
+    __forceinline void AddEffect(RefObj* o)
+    {
+        if (o) {
+            ObjRef ref(o);
+            mEffects.push_back(ref);
+        }
+    }
+    __forceinline bool IsEpic() { return mpOverride != 0 && mpOverride[0x388] != 0; }
+    virtual void TakeHit(float damage, unsigned int attackerPID, SP::cCombatant::eDamageType damageType, const cSPVector3& dir, SP::cCombatant* attacker);   // 0x00c1a3c0
 };
+static __forceinline bool IsGameMode(uint32_t mode) { return (uint32_t)SP::GetCurrentGameMode() == mode; }
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
-static __forceinline void PushEffect(ListAnchor* list, RefObj* obj)
-{
-    ObjRef tmp(obj);
-    ListNode* n = (ListNode*)operator new(sizeof(ListNode), "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    ::new ((void*)&n->mValue) ObjRef(tmp);
-    n->mpNext = (ListNode*)list;
-    n->mpPrev = list->mpPrev;
-    list->mpPrev->mpNext = n;
-    list->mpPrev = n;
-}
 // ---- items of slice s00c19b60 end
 
 // ---- items of slice s00c1aad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6800,7 +6846,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         return;
     }
 
-    ((cCreatureCombatant*)this)->TakeDamage(damage, attackerPoliticalID, damageType, direction, pAttacker);
+    ((cCreatureCombatant*)this)->cCreatureCombatant::TakeHit(damage, attackerPoliticalID, (SP::cCombatant::eDamageType)damageType, (const cSPVector3&)direction, (SP::cCombatant*)pAttacker);
 
     cCreatureBase_s00c0_7480* pAttackerCreature;
     cCreatureAnimal* pAttackerAnimal = 0;
@@ -13695,66 +13741,57 @@ void Vector003c::reserve(uint32 count)
 }
 
 // @ 0x00c1a3c0
-void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int damageType, const Vec3f& dir, void* attacker)
+void cCreatureCombatant::TakeHit(float damage, unsigned int attackerPID, SP::cCombatant::eDamageType damageType, cSPVector3 const& dir, SP::cCombatant* attacker)
 {
-    Vec3f tmp;
-    CBase* base = Base();
-    if (base->IsProtected())
+    Vector3 tmp;
+    if (IsProtected())
         return;
-    if (GetBit(mFlags8, 9) && SP::GetCurrentGameMode() == SP::kSpaceMode)
+    if (GetBit(mGeneralFlags, 9) && IsGameMode(SP::kSpaceMode))
         return;
 
-    CLoco* loco = Loco();
-    if (loco->IsLocomotive()) {
+    if (IsLocomotive()) {
         int s = ((StateObj*)SP::TribeRelationshipManager())->mState;
-        if (s == 1 || s == 2)
+        const bool playing = s == 1 || s == 2;
+        if (playing)
             return;
     }
 
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+    if (IsGameMode(SP::kSpaceMode)) {
         SP::StarManager();
-        if (FUN_00ba6650(attackerPID) && (base->mpOverride == 0 || base->mpOverride[0x388] == 0))
+        if (FUN_00ba6650(attackerPID) && !IsEpic())
             damage = 10000.0f;
     }
 
-    if (SP::GetCurrentGameMode() == 0x1654c10 && damageType != 7) {
+    if (IsGameMode(0x1654c10) && damageType != 7) {
         bool fired = false;
         if (mpProfile->mCount668 > 0) {
-            float r = FUN_00c0db80(damage, (int)base);
-            if (r < damage && mCooldown > g_CooldownThreshold) {
-                RefObj* o = FUN_00c11690(0xf7a8a2b1, base, attacker);
-                if (o)
-                    PushEffect(&mEffects, o);
+            float r = FUN_00c0db80(damage, (int)this);
+            if (r < damage && IsEffectReady()) {
+                AddEffect(FUN_00c11690(0xf7a8a2b1, this, attacker));
                 fired = true;
             }
             damage = r;
         }
         if (mpProfile->mCount648 > 0) {
-            float r = FUN_00c161f0_impl(damage, (cSPCreatureBase_s00c1_5310*)base);
-            if (r < damage && mCooldown > g_CooldownThreshold) {
-                RefObj* o = FUN_00c11690(0x924bae45, base, attacker);
-                if (o)
-                    PushEffect(&mEffects, o);
+            float r = FUN_00c161f0_impl(damage, (cSPCreatureBase_s00c1_5310*)this);
+            if (r < damage && IsEffectReady()) {
+                AddEffect(FUN_00c11690(0x924bae45, this, attacker));
                 fired = true;
             }
             damage = r;
         }
         if (mpProfile->mCount664 > 0) {
-            float r = FUN_00c16340(damage, (TerrainObj*)base);
-            if (r < damage && mCooldown > g_CooldownThreshold) {
-                RefObj* o = FUN_00c11690(0xb9716d18, base, attacker);
-                if (o)
-                    PushEffect(&mEffects, o);
+            float r = FUN_00c16340(damage, (TerrainObj*)this);
+            if (r < damage && IsEffectReady()) {
+                AddEffect(FUN_00c11690(0xb9716d18, this, attacker));
                 fired = true;
             }
             damage = r;
         }
         if (mpProfile->mCount660 > 0) {
-            float r = FUN_00c0dcb0(damage, base);
-            if (r < damage && mCooldown > g_CooldownThreshold) {
-                RefObj* o = FUN_00c11690(0x4c1b2351, base, attacker);
-                if (o)
-                    PushEffect(&mEffects, o);
+            float r = FUN_00c0dcb0(damage, this);
+            if (r < damage && IsEffectReady()) {
+                AddEffect(FUN_00c11690(0x4c1b2351, this, attacker));
                 fired = true;
             }
             damage = r;
@@ -13763,40 +13800,32 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
             mCooldown = 0;
     }
 
-    TakeHit(damage, attackerPID, damageType, dir, attacker);
+    SP::cCombatant::TakeHit(damage, attackerPID, damageType, dir, attacker);
 
     if (GetDamageState() == 2) {
-        mFlags8 &= 0xffffefff;
-        if (SP::GetCurrentGameMode() == 0x1654c10)
-            ((cSPCreatureBase_s00c1_8b40*)base)->FUN_00c19940(false);
-        CAgent* agent = Agent();
-        bool skip = false;
-        if (agent->GetTypeObj() != 0 && agent->GetTypeObj()->GetType() == 0x3cdbbe9)
-            skip = true;
-        if (skip || (damageType != 0 && damageType != 1)) {
-            if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != SP::kTribeMode &&
-                FUN_00ac80d0_00ac80d0((IObj*)base, 0x18eb45e) == 0 && SP::GetCurrentGameMode() != SP::kCivMode)
-                ((void (__thiscall*)(CBase*, int))(*(void***)base)[0xc8 / 4])(base, 0);
+        cCreatureCombatant* self = this;
+        self->mGeneralFlags &= 0xffffefff;
+        if (IsGameMode(0x1654c10))
+            ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c19940(false);
+        if ((GetTypeObj() != 0 && GetTypeObj()->GetType() == 0x3cdbbe9) ||
+            (damageType != 0 && damageType != 1)) {
+            if (!IsGameMode(SP::kCreatureMode) && !IsGameMode(SP::kTribeMode) &&
+                FUN_00ac80d0_00ac80d0((IObj*)self, 0x18eb45e) == 0 && !IsGameMode(SP::kCivMode))
+                self->Kill(0);
         } else if (damageType == 0) {
-            tmp.x = -dir.x; tmp.y = -dir.y; tmp.z = -dir.z;
-            ((CManager*)SP::GameViewManager())->Post(0x1b55d9a, (void*)loco->GetVector(), &tmp);
+            tmp = -(const Vector3&)dir;
+            ((CManager*)SP::GameViewManager())->Post(0x1b55d9a, (void*)GetVector(), (const Vec3f*)&tmp);
         } else {
-            tmp.x = -dir.x; tmp.y = -dir.y; tmp.z = -dir.z;
-            ((CManager*)SP::GameViewManager())->Post(0x1b55d9b, (void*)loco->GetVector(), &tmp);
-            return;
+            tmp = -(const Vector3&)dir;
+            ((CManager*)SP::GameViewManager())->Post(0x1b55d9b, (void*)GetVector(), (const Vec3f*)&tmp);
         }
     }
     if (damageType != 0)
         return;
-    if ((mpOverride == 0 || mpOverride[0x388] == 0) && SP::GetCurrentGameMode() != 0x1654c10) {
-        Vector3_Normalize((cSPVector3*)&tmp, (const cSPVector3*)loco->GetVector());
-        const float k2 = 2.0f;
-        const float tx = tmp.x * k2, ty = tmp.y * k2, tz = tmp.z * k2;
-        tmp.x = (tx + dir.x) * 4.0f; tmp.y = (ty + dir.y) * 4.0f; tmp.z = (tz + dir.z) * 4.0f;
-        loco->FUN_00c41d60(&tmp);
-        tmp.x = tx + dir.x; tmp.y = ty + dir.y; tmp.z = tz + dir.z;
-        ((cMarkerOwner*)loco)->AddMarker((float const*)((float const*)((float const*)&tmp)), 0);
-        *(int*)((char*)this - 0x2f8) = 3;
+    if (!IsEpic() && !IsGameMode(0x1654c10)) {
+        Vector3_Normalize((cSPVector3*)&tmp, (const cSPVector3*)GetVector());
+        KnockBack(tmp, dir);
+        mState1f0 = 3;
     }
 }
 

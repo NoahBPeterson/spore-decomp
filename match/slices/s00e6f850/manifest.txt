@@ -4,3 +4,5 @@ slices/s00e6f850/s00e6f850.cpp  ?FUN_00e6fbb0@@YAXPAUcEntity@@M@Z  00e6fbb0  /O2
 slices/s00e6f850/s00e6f850.cpp  ?FUN_00e702d0@@YAXPAUcEntity@@PAUCellRecordBase@@M@Z  00e702d0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e6f850/s00e6f850.cpp  ?FUN_00e6f850@@YAXPAUcEntity@@PBMMMIHM@Z  00e6f850  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e6f850/s00e6f850.cpp  ?FUN_00e6f990@@YAXPAUcEntity@@M@Z  00e6f990  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e6f850/s00e6f850.cpp  ?FUN_00e6ff60@@YAXPAUcEntity@@MMIEM@Z  00e6ff60  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e6f850/s00e6f850.cpp  ?FUN_00e704b0@@YAXPAUcEntity@@PAUCellRecordBase@@M@Z  00e704b0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

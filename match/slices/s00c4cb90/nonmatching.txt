@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /EHsc /TP)
-00c4cb90  286  FindClosestDiseasedAnimal: complete; residual is loop/register scheduling and the register-promotion of out.mpEnd in the manual push_back (the original keeps it in ebx and stores it back, ours reloads).  equiv FAIL is a false positive: the sole differing observable is the undefined AH byte of the 16-bit view of the char return (AL, esp, ebx/esi/edi/ebp and every written byte agree); only 5/400 inputs are valid (27% coverage).
 00c4ccd0  651  FailCurrentPhase: complete; residual is call/stack scheduling and register allocation.  equiv WEAK (352 valid, 7.9% coverage, no mismatch).
 00c4d150  759  UpdateStateMachine: complete; residual is call/stack scheduling across the large switch and register allocation.  equiv WEAK (252 valid, 8.3% coverage, no mismatch).
 00c4d590  348  DispatchMessage: complete; residual is call/stack scheduling and register allocation.  equiv WEAK (398 valid, 28.8% coverage, no mismatch; the call trace now matches after forcing FUN_01021260 before GetTargetPlanet in the 0x5e37a53 branch).

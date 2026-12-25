@@ -2918,35 +2918,29 @@ struct IAppB_b19000 {
 };
 static __forceinline IAppB_b19000* SPApp() { return (IAppB_b19000*)SP::App(); }  // 0x0067dd10
 
+struct cPlanetPositions { cSPVector3 MakeRandomWorldPosition(const cSPVector3& position, float minDistance, float maxDistance); };  // 0x00b81780
 // @ 0x00b19000
-Vec3* PickPosition(unsigned flags, Vec3* out) {
-  Vec3 pos;
-  pos.x = gDefaultPos[0];
-  pos.y = gDefaultPos[1];
-  pos.z = gDefaultPos[2];
-  cViewer_b19000* v = (cViewer_b19000*)SPApp()->Get50()->GetViewer();
-  if (v)
-    v->GetCameraLocationInfo(&pos, 0, 0, 0);
+static __declspec(noinline) cSPVector3 PickPosition(unsigned flags) {
+  cSPVector3 pos(*(const cSPVector3*)gDefaultPos);
+  cViewer_b19000* viewer = (cViewer_b19000*)SPApp()->Get50()->GetViewer();
+  if (viewer)
+    viewer->GetCameraLocationInfo((Vec3*)&pos, 0, 0, 0);
   if (flags & 0x100) {
-    Vec3 res;
-    PlanetModel()->FindClosestWater(&pos, 100.0f, &res);
-    *out = res;
-    return out;
+    cSPVector3 water;
+    ((cPlanetModel_s00b8_bb70*)PlanetModel())->FindClosestWater((const SVector3*)&pos, 100.0f, (SVector3*)&water);
+    return water;
   }
   if (flags & 0x200) {
-    Vec3 res;
-    Vec3 buf;
-    int i = 0;
+    cSPVector3 land;
+    int tries = 0;
     do {
-      res = *PlanetModel()->MakeRandomWorldPosition(&buf, &pos, 10.0f, 100.0f);
-      if (i++ >= 500)
+      land = ((cPlanetPositions*)PlanetModel())->MakeRandomWorldPosition(pos, 10.0f, 100.0f);
+      if (tries++ >= 500)
         break;
-    } while (PlanetModel()->Check(&res));
-    *out = res;
-    return out;
+    } while (((cPlanetModel_s00b7e3e0*)PlanetModel())->FUN_00b7e3e0((float*)&land));
+    return land;
   }
-  PlanetModel()->MakeRandomWorldPosition(out, &pos, 10.0f, 100.0f);
-  return out;
+  return ((cPlanetPositions*)PlanetModel())->MakeRandomWorldPosition(pos, 10.0f, 100.0f);
 }
 
 // @ 0x00b19180
@@ -3888,7 +3882,12 @@ __declspec(noinline) int __cdecl FindIndex(const char* pName)
         return it->mValue;
     return -1;
 }
-bool __cdecl operator==(const String& a, const char* b);            // 0x00555020
+// The copy of 0x00555020 is not verified against retail.
+__declspec(noinline) inline bool __cdecl operator==(const String& a, const char* b)  // 0x00555020
+{
+    const unsigned n = (unsigned)strlen(b);
+    return n == (unsigned)(a.mpEnd - a.mpBegin) && memcmp(a.mpBegin, b, n) == 0;
+}
 __declspec(noinline) String __cdecl operator+(const String& a, const String& b)  // 0x00618890
 {
     String result((unsigned)((a.mpEnd - a.mpBegin) + (b.mpEnd - b.mpBegin)), ReserveTag());
@@ -4300,7 +4299,6 @@ struct cInputHandler_s00b1af20 {  // lives at cInputOwner + 8
 };
 static __forceinline ITerrainSource_s00b1af20* GetTerrainSource() { return (ITerrainSource_s00b1af20*)SP::GameViewManager(); }          // 0x00b3d240
 int __cdecl GetUniverseContext();                      // 0x01021080
-const Vec3* __cdecl FUN_00b19000();                    // 0x00b19000
 int __cdecl FUN_00b19a90(const string8_s00b19440* s);  // 0x00b19a90
 unsigned __cdecl FUN_00b19a50(const string8_s00b19440* s);  // 0x00b19a50
 int __cdecl FUN_00b1a250(const string8_s00b19440* s);  // 0x00b1a250
@@ -4309,99 +4307,205 @@ static __forceinline int FUN_00b1a290(const string8_s00b19440* s) { return port_
 unsigned __cdecl FUN_00b19ad0(const string8_s00b19440* s);  // 0x00b19ad0
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 static __forceinline cTribeModeStrategy_s00b1af20* GetTribeModeStrategy() { return (cTribeModeStrategy_s00b1af20*)SP::TribeModeStrategy(); }
-extern "C" int __cdecl sscanf(const char*, const char*, ...);
+extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 
+struct cMessageString {   // eastl::string
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  void* mAllocator;
+  static __forceinline char* CopyChars(const char* pFirst, const char* pLast, char* pDest) {
+    memcpy(pDest, pFirst, (unsigned)(pLast - pFirst));
+    return pDest + (pLast - pFirst);
+  }
+  void AllocateSelf(unsigned n) {
+    if (n > 1) {
+      mpBegin = (char*)SPORE_ALLOC(n);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = gEmptyString;
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + 1;
+    }
+  }
+  void RangeInitialize(const char* pBegin, const char* pEnd) {
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    mpEnd = CopyChars(pBegin, pEnd, mpBegin);
+    *mpEnd = 0;
+  }
+  cMessageString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  cMessageString(const cMessageString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  cMessageString(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pBegin, pEnd); }
+  ~cMessageString() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
+  }
+  unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
+  cMessageString substr(unsigned position, unsigned n) const;   // 0x006082a0
+  static __forceinline const char* FindFirstOf(const char* p1Begin, const char* p1End, const char* p2Begin, const char* p2End) {
+    for (; p1Begin != p1End; ++p1Begin)
+      for (const char* pTemp = p2Begin; pTemp != p2End; ++pTemp)
+        if (*p1Begin == *pTemp)
+          return p1Begin;
+    return p1End;
+  }
+  __forceinline unsigned find_first_of(const char* p, unsigned position, unsigned n) const {
+    if (position < length()) {
+      const char* const pBegin = mpBegin + position;
+      const char* const pResult = FindFirstOf(pBegin, mpEnd, p, p + n);
+      if (pResult != mpEnd)
+        return (unsigned)(pResult - mpBegin);
+    }
+    return (unsigned)-1;
+  }
+};
+struct cMessageVariant {
+  union { char mData[16]; cMessageString* mpString; };
+  uint16_t mFlags;
+  uint16_t mTypeId;
+  cMessageVariant(const cMessageVariant& x) { mTypeId = 0x12; mFlags = 0xb; *(EA::Variant*)this = *(const EA::Variant*)&x; }
+  ~cMessageVariant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(false); }
+  const cMessageString& GetString8() const {
+    if (mTypeId == 0x12 || mTypeId == 0x10) {
+      if (mFlags & 0x30) return *mpString;
+      return *(const cMessageString*)(mTypeId ? this : 0);
+    }
+    static cMessageString sEmpty;
+    return sEmpty;
+  }
+};
+struct cGameViewPositions {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7) PVMF(8) PVMF(9)
+  PVMF(10) PVMF(11) PVMF(12) PVMF(13) PVMF(14)
+  virtual cSPVector3 GetHoveredPosition(int n);  // +0x3c
+};
+// The bodies of 0x00b1af20's helpers are here so that cl sees that they keep no addresses.
+char* __cdecl SearchBytes(const char*, const char*, const char*, const char*);
+struct StringIntMap;
+extern StringIntMap gMenuNames;                     // 0x015680cc
+extern "C" long __cdecl atol(const char*);
+struct NameValue_s00b19a50 { const char* mpName; int mValue; };
+extern NameValue_s00b19a50 gKeyModNames[9];        // 0x015681c0
+extern NameValue_s00b19a50 gEventNames[11];        // 0x01568208
+extern NameValue_s00b19a50 gObjectFlagNames[10];   // 0x01568260
+__declspec(noinline) inline unsigned __cdecl FUN_00b19a50(const string8_s00b19440* s) {
+  for (unsigned i = 0; i < 9; i++)
+    if (*(const port_00b1a290::String*)s == gKeyModNames[i].mpName) return gKeyModNames[i].mValue;
+  return 0;
+}
+__declspec(noinline) inline int __cdecl FUN_00b19a90(const string8_s00b19440* s) {
+  for (unsigned i = 0; i < 11; i++)
+    if (*(const port_00b1a290::String*)s == gEventNames[i].mpName) return gEventNames[i].mValue;
+  return 0;
+}
+__declspec(noinline) inline unsigned __cdecl FUN_00b19ad0(const string8_s00b19440* s) {
+  for (unsigned i = 0; i < 10; i++)
+    if (*(const port_00b1a290::String*)s == gObjectFlagNames[i].mpName) return gObjectFlagNames[i].mValue;
+  return 0;
+}
+extern NameValue_s00b19a50 gKeyNames[27];           // 0x015680e8
+__declspec(noinline) inline int string8_s00b19440::Find(const char* lit, int pos) const {  // 0x00841d00
+  const unsigned length = (unsigned)strlen(lit);
+  const char* const pBegin = mpBegin;
+  const char* const pEnd = mpEnd;
+  if (length + pos <= (unsigned)(pEnd - pBegin)) {
+    const char* const pFound = SearchBytes(pBegin + pos, pEnd, lit, lit + length);
+    if (pFound != pEnd || length == 0)
+      return (int)(pFound - pBegin);
+  }
+  return -1;
+}
+// The next two and cMessageString::substr are not verified against retail.
+__declspec(noinline) inline int __cdecl FUN_00b19ef0(const string8_s00b19440* s) {
+  int value = 0;
+  for (unsigned i = 0; i < 27; i++) {
+    if (*(const port_00b1a290::String*)s == gKeyNames[i].mpName) {
+      value = gKeyNames[i].mValue;
+      break;
+    }
+  }
+  if (value == 0) {
+    if (s->Find("0x", 0) != -1)
+      sscanf(s->mpBegin, "%x", &value);
+    else
+      value = s->mpEnd[-1];
+  }
+  return value;
+}
+__declspec(noinline) inline int __cdecl FUN_00b1a250(const string8_s00b19440* s) {
+  const port_00b1a290::NameMap& names = (const port_00b1a290::NameMap&)gMenuNames;
+  const port_00b1a290::Iterator it = names.find(*(const port_00b1a290::String*)s);
+  if (it.mpNode != names.end().mpNode)
+    return it->mValue;
+  return atol(s->mpBegin);
+}
+__declspec(noinline) inline cMessageString cMessageString::substr(unsigned position, unsigned n) const {   // 0x006082a0
+  const unsigned rest = (unsigned)(mpEnd - mpBegin) - position;
+  return cMessageString(mpBegin + position, mpBegin + position + (n < rest ? n : rest));
+}
 // @ 0x00b1af20
 bool cInputHandler_s00b1af20::OnInputMessage_s00b1af20(unsigned msgID, IMessage_s00b1af20* msg) {
-  if (msgID != 0x2168a93) return true;
+  if (msgID != 0x2168a93)
+    return true;
+
   IMsgTarget_s00b1af20* target = msg->GetTarget();
   IMsgArgs_s00b1af20* args = msg->GetArgs();
   target->Reset(0);
-  unsigned n = args->Count();
-  unsigned eventId = 0xc;
-  unsigned objFlags = 0, keyMod = 0;
+  unsigned count = args->Count();
+  unsigned eventId = 12;
   int nValue = 0;
+  unsigned objFlags = 0;
+  unsigned keyMod = 0;
   int objectKey = 0;
   IGameData* obj = 0;
-  Vec3 pos;
-  GetTerrainSource()->GetPosition(&pos, 0);
-  bool havePos = false;
-  if (n != 0) {
-    for (unsigned i = 0; i < n; i++) {
-      Variant_s00b1af20 v;
-      v.typeId = 0x12;
-      v.flags = 0xb;
-      v = args->Get(i);
-      const string8_s00b1a7b0* s;
-      if (v.typeId == 0x12 || v.typeId == 0x10) {
-        if (v.flags & 0x30) s = *(string8_s00b1a7b0**)v.data;
-        else s = (const string8_s00b1a7b0*)((-(unsigned)(v.typeId != 0)) & (unsigned)&v);
-      } else {
-        static string8_s00b1a7b0 sEmpty;
-        s = &sEmpty;
+  cSPVector3 pos = ((cGameViewPositions*)SP::GameViewManager())->GetHoveredPosition(0);
+
+  for (unsigned i = 0; i < count; i++) {
+    cMessageString text(cMessageVariant((const cMessageVariant&)args->Get(i)).GetString8());
+    int colon = (int)text.find_first_of(":", 0, 1);
+    if (colon != -1) {
+      cMessageString key = text.substr(0, colon);
+      cMessageString val = text.substr(colon + 1, text.length());
+      const string8_s00b19440* const name = (const string8_s00b19440*)&key;
+      const string8_s00b19440* const value = (const string8_s00b19440*)&val;
+      if (FUN_00b198f0("TerrainPos", name)) {
+        cSPVector3 p;
+        sscanf(val.mpBegin, "%f,%f,%f", &p.x, &p.y, &p.z);
+        pos = p;
+      } else if (FUN_00b198f0("Event", name)) {
+        eventId = FUN_00b19a90(value);
+      } else if (FUN_00b198f0("KeyMod", name)) {
+        keyMod |= FUN_00b19a50(value);
+      } else if (FUN_00b198f0("Value", name)) {
+        if (eventId == 9)
+          nValue = FUN_00b1a250(value);
+        else
+          nValue = FUN_00b19ef0(value);
+      } else if (FUN_00b198f0("Object", name)) {
+        objectKey = FUN_00b1a290(value);
+      } else if (FUN_00b198f0("ObjectFlag", name)) {
+        objFlags |= FUN_00b19ad0(value);
       }
-      string8_s00b1a7b0 text(s->mpBegin, s->mpEnd);
-      if (v.flags & 4) v.Destruct(false);
-      const char* p = text.mpBegin;
-      bool foundColon = false;
-      for (; p != text.mpEnd; ++p) {
-        const char* q = ":";
-        do {
-          if (*p == *q) { foundColon = true; break; }
-          ++q;
-        } while (q != ":" + 1);
-        if (foundColon) break;
-      }
-      if (foundColon) {
-        int idx = (int)(p - text.mpBegin);
-        if (idx != -1) {
-          string8_s00b1a7b0 key = text.substr(0, idx);
-          string8_s00b1a7b0 val = text.substr(idx + 1, (unsigned)(text.mpEnd - text.mpBegin));
-          if (FUN_00b198f0("TerrainPos", (const string8_s00b19440*)&key)) {
-            float x, y, z;
-            sscanf(val.mpBegin, "%f,%f,%f", &x, &y, &z);
-            pos.x = x; pos.y = y; pos.z = z;
-          } else if (FUN_00b198f0("Event", (const string8_s00b19440*)&key)) {
-            eventId = FUN_00b19a90((const string8_s00b19440*)&val);
-          } else if (FUN_00b198f0("KeyMod", (const string8_s00b19440*)&key)) {
-            keyMod |= FUN_00b19a50((const string8_s00b19440*)&val);
-          } else if (FUN_00b198f0("Value", (const string8_s00b19440*)&key)) {
-            if (eventId == 9) nValue = FUN_00b1a250((const string8_s00b19440*)&val);
-            else nValue = FUN_00b19ef0((const string8_s00b19440*)&val);
-          } else if (FUN_00b198f0("Object", (const string8_s00b19440*)&key)) {
-            objectKey = FUN_00b1a290((const string8_s00b19440*)&val);
-          } else if (FUN_00b198f0("ObjectFlag", (const string8_s00b19440*)&key)) {
-            objFlags |= FUN_00b19ad0((const string8_s00b19440*)&val);
-          }
-        }
-      }
-    }
-    if (objectKey != 0) {
-      obj = (IGameData*)FindClosestGameData_s00b1add0(objectKey, objFlags);
-      if (!obj) return true;
-      IPositionComponent* comp = obj->QueryInterface(0x1186577);
-      const float* pp = comp->GetPosition();
-      Vec3 world;
-      world.x = pp[0]; world.y = pp[1]; world.z = pp[2];
-      ((cTerrainCursor_s00b1af20*)GetGameTerrainCursor())->mCursor.WorldToTerrain(&world);
-      if (GetTerrainCameraController() != 0) {
-        ((cCameraCtl_s00b1af20*)GetTerrainCameraController())->FUN_00b13bb0(&world, 0);
-      }
-      havePos = true;
     }
   }
-  if (!havePos) {
-    if (!GetUniverseContext()) {
-      const Vec3* d = FUN_00b19000();
-      pos.x = d->x; pos.y = d->y; pos.z = d->z;
-    }
+
+  if (objectKey) {
+    obj = (IGameData*)FindClosestGameData_s00b1add0(objectKey, objFlags);
+    if (!obj)
+      return true;
+    cSPVector3 world(*(const cSPVector3*)obj->QueryInterface(0x1186577)->GetPosition());
+    ((cTerrainCursor_s00b1af20*)GetGameTerrainCursor())->mCursor.WorldToTerrain((Vec3*)&world);
+    if (GetTerrainCameraController())
+      ((cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0((Quat_b137d0*)&world, 0);
+  } else if (!GetUniverseContext()) {
+    pos = PickPosition(objFlags);
   }
-  if (eventId != 0xc) {
-    cInputOwner_s00b1af20* owner = (cInputOwner_s00b1af20*)((char*)this - 8);
-    owner->OnInput(eventId, nValue, obj, &pos, objFlags, keyMod);
-    if (GetCurrentGameMode() == 0x1654c02) {
+
+  if (eventId != 12) {
+    ((cInputOwner_s00b1af20*)((char*)this - 8))->OnInput(eventId, nValue, obj, (const Vec3*)&pos, objFlags, keyMod);
+    if (GetCurrentGameMode() == 0x1654c02)
       GetTribeModeStrategy()->GetInputStrategy(obj)->FUN_00cd0aa0();
-    }
   }
   return true;
 }

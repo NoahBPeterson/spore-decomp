@@ -1055,7 +1055,7 @@ float g_16dc6f0[9];  // 0x016dc6f0
 extern "C" const uint8_t g_16dc714[16]; // 0x016dc714
 extern wchar_t       gEmptyString16[];     // 0x01667bac (shared empty string)
 extern "C" char          g_1667bad;     // 0x01667bad
-struct Str3 { char* mpBegin; char* mpEnd; char* mpCapacity; };
+struct Str3 { char* mpBegin; char* mpEnd; char* mpCapacity; void* mpAllocator; };
 struct MissionElem {
     char*   mpBegin;    // +0x00
     char*   mpEnd;      // +0x04
@@ -1255,7 +1255,7 @@ struct CSporeSim {
     char*   mpE0;                       // +0xe0  vector<EmbElem> end
     char*   mpE4;                       // +0xe4  vector<EmbElem> capacity
 
-    bool AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6);   // 0x0100a7c0
+    bool AddMission(Str3 str, int32_t a5, int32_t a6);   // 0x0100a7c0
     void SyncEmbassy(void* mission);                                // 0x0100aec0
     void UpdateMissions();                                          // 0x0100b0a0
 };
@@ -6172,7 +6172,7 @@ void LoadEmbassyList(void* owner, EmbVec_s0100_a640* list)
 }
 
 // @ 0x0100a7c0
-bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
+bool CSporeSim::AddMission(Str3 str, int32_t a5, int32_t a6)
 {
     if (a6 == 0) {
         TriggerMgr* tm = (TriggerMgr*)SP::TribeRelationshipManager();

@@ -417,40 +417,41 @@ int KeepsPartitionGetNeighbors(FluidPartGridLocal* pGrid, float* pos, FluidPartE
 // ---- items of slice s00e4e340 end
 
 // ---- items of slice s00e4e3c0 begin
-// Bilinear sample of the fluid velocity grid (20 x 15 cells at fluid + 0x1c210).
-struct FluidVec3_s00e4e3c0 { float x, y, z; };
-struct FluidParticles_s00e4e3c0 {
-    char pad[0x1c210];
-    FluidVec3_s00e4e3c0 mVelocity[20 * 15];
-};
-
+// Start and extend a weighted sum of grid velocities.
+static inline void SetWeighted(rw::math::fpu::Vector3Template<float, 0>& sum, const cSPVector3& v, float weight)
+{
+    sum.x = v.x * weight;
+    sum.y = v.y * weight;
+    sum.z = v.z * weight;
+}
+static inline void AddWeighted(rw::math::fpu::Vector3Template<float, 0>& sum, const cSPVector3& v, float weight)
+{
+    sum.x += v.x * weight;
+    sum.y += v.y * weight;
+    sum.z += v.z * weight;
+}
 
 // @ 0x00e4e3c0
-FluidVec3_s00e4e3c0* __cdecl FluidParticlesSampleVelocity(FluidParticles_s00e4e3c0* fluid, FluidVec3_s00e4e3c0* out, const float* pos)
+// Bilinear sample of the fluid velocity grid (20 x 15 cells) at a world position.
+cSPVector3 __cdecl FluidParticlesSampleVelocity(SP::cSPFluidParticles* fluid, const float* pos)
 {
     float g[2];
-    FUN_00e4dd20(g, (float*)pos);  // retail passes the output pointer in EAX
+    FUN_00e4dd20(g, (float*)pos);
 
-    int ix, iy, dx = 0, dy = 0;
-    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
+    int ix, iy;
+    float wxa = 0.0f, wxb = 0.0f;
+    int dx = 0;
+    float wya = 0.0f, wyb = 0.0f;
+    int dy = 0;
     FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
     FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
 
-    const FluidVec3_s00e4e3c0* v = fluid->mVelocity;
-    const FluidVec3_s00e4e3c0& a = v[iy * 20 + ix];
-    const FluidVec3_s00e4e3c0& b = v[iy * 20 + ix + dx];
-    const FluidVec3_s00e4e3c0& c = v[(iy + dy) * 20 + ix];
-    const FluidVec3_s00e4e3c0& d = v[(iy + dy) * 20 + ix + dx];
-
-    float w1 = wya * wxa;
-    float w2 = wya * wxb;
-    float w3 = wyb * wxa;
-    float w4 = wyb * wxb;
-
-    out->x = a.x * w1 + b.x * w2 + c.x * w3 + d.x * w4;
-    out->y = a.y * w1 + b.y * w2 + c.y * w3 + d.y * w4;
-    out->z = a.z * w1 + b.z * w2 + c.z * w3 + d.z * w4;
-    return out;
+    rw::math::fpu::Vector3Template<float, 0> sum;
+    SetWeighted(sum, fluid->cellVelocity[iy * 20 + ix], wya * wxa);
+    AddWeighted(sum, fluid->cellVelocity[iy * 20 + ix + dx], wya * wxb);
+    AddWeighted(sum, fluid->cellVelocity[(iy + dy) * 20 + ix], wyb * wxa);
+    AddWeighted(sum, fluid->cellVelocity[(iy + dy) * 20 + ix + dx], wyb * wxb);
+    return cSPVector3(sum);
 }
 // ---- items of slice s00e4e3c0 end
 

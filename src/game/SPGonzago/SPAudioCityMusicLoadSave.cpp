@@ -14,6 +14,9 @@
 #include "EA/UTFWin/IWinProc.h"
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -27,6 +30,15 @@ using SP::Pollen::cAssetMetadata;
 
 // unnamed retail callees and globals (address in the comment)
 void __cdecl Launch(unsigned int a, unsigned int b, unsigned int c);  // 0x0064bc50
+
+struct EditorObject { int GetField78(); };                              // 0x00414e10: the metadata's name
+struct AssetMetadataSummary { unsigned GetSummary(); };   // 0x005508c0: the metadata's description
+namespace SP { namespace Audio {
+class cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+public:
+    void PlayMelody(uint32_t a);  // 0x00eaceb0
+};
+}}
 
 struct IFace;
 struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
@@ -55,7 +67,8 @@ public:
     virtual void v14();
     void Play(bool bPlay);
     bool LoadData(void* pData);
-    void PlayMelody(int a);
+    void SetName(const wchar_t* pName);                 // 0x00eae090
+    void SetDescription(const wchar_t* pDescription);   // 0x00eae0c0
     void SaveData(void* pWriter);
 };
 class cCityMusicViewer : public IRefCounted {
@@ -79,7 +92,6 @@ public:
     virtual void RegisterHandler(void* pHandler, uint32_t nMessage);
     virtual void UnregisterHandler(void* pHandler, uint32_t nMessage, int nFlags);
 };
-struct LoadSaveKey;
 class cCityMusicLoadSave : public IWinProc {
 public:
     cCityMusicLoadSave();
@@ -90,7 +102,6 @@ public:
     __declspec(noinline) void SaveThumbnail();
     __declspec(noinline) void FinishSave();
     __declspec(noinline) void Shutdown();
-    __declspec(noinline) bool LoadKey(LoadSaveKey key);
     void* QueryKey(uint32_t nKey);
 
     uint8_t mPad10[0x10];                   // 0x04..0x13
@@ -123,11 +134,10 @@ void DownloadThumbnail(void* pData);
 cCityMusicViewer* CreateCityMusicViewer(void* pMemory);
 cAssetMetadata* CreateAssetMetadata(void* pMemory);
 void* GetResourceData(void* pObject);
-extern uint32_t gSaveDialogKey;
+extern uint32_t gCityMusicGroupID;   // 0x015a8bf8: the resource group of saved city music
 // ---- items of slice s00ea1900 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern uint32_t gSaveDialogKey;
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
@@ -229,13 +239,14 @@ class cCityMusicLoadSave : public EA::RefCountVTemplate<int>,
     public SP::cSPUIAssetBrowserCallback, public IWinProc,
     public EA::Messaging::IHandler {
 public:
-    cPlayerCityMusic* mpMusic;
+    EA::AutoRefCount<cPlayerCityMusic> mpMusic;
     SP::Audio::cCityMusicViewer* mpViewer;
     cSPUILayout* mpThumbnailLayout;
     cSPUILayout* mpSaveDialogLayout;
     uint8_t mbWaitingForAssetBrowser;
     void Load();
     bool Init();
+    __declspec(noinline) bool LoadKey(EA::ResourceMan::Key key);
 };
 }
 
@@ -569,40 +580,32 @@ void cCityMusicLoadSave::Shutdown()
 }
 
 // @ 0x00ea2790
-bool cCityMusicLoadSave::LoadKey(LoadSaveKey key)
+// Loads a saved city music by its key: its metadata gives the name and description, its data the notes.  Plays the
+// melody and returns true when both load.
+bool RetailCityMusic::cCityMusicLoadSave::LoadKey(EA::ResourceMan::Key key)
 {
-    if (gSaveDialogKey != key.mName_08)
-        return false;
+    bool bLoaded = false;
+    if (gCityMusicGroupID == key.mGroup) {
+        EA::AutoRefCount<EA::ResourceMan::Resource> pResource;
 
-    void* pManager = SP::ResourceManager();
-    void* pResourceA = nullptr;
-    int nFlags = 0;
-    (void)nFlags;
-    if (pResourceA != nullptr)
-        pResourceA = nullptr;
+        const EA::ResourceMan::Key metadataKey(key.mInstance, 0x30bdee3, key.mGroup);
+        SP::ResourceManager()->GetResource(metadataKey, pResource.AsPPTypeParam(), 0, 0, 0, 0);
+        cAssetMetadata* const pMetadata = pResource ? (cAssetMetadata*)pResource->AsInterface((EA::COM::InterfaceId)0x30bdee3) : 0;
 
-    int nFirst = 0;
-    int nSecond = 0;
-    if (pResourceA != nullptr) {
-        nFirst = 0;
-        (void)nFirst;
-    }
+        const EA::ResourceMan::Key musicKey(key.mInstance, 0x4f684a4, key.mGroup);
+        SP::ResourceManager()->GetResource(musicKey, pResource.AsPPTypeParam(), 0, 0, 0, 0);
+        void* const pMusicData = pResource ? pResource->AsInterface((EA::COM::InterfaceId)0x4f67fb5) : 0;
 
-    void* pManager2 = SP::ResourceManager();
-    if (pManager2 != nullptr) {
-        nSecond = (int)(intptr_t)GetResourceData(pManager2);
-    }
-
-    if (nFirst != 0 && nSecond != 0) {
-        RefreshMusicDialog();
-        RefreshMusicThumbnail();
-        if (mpMusic->LoadData((void*)(intptr_t)nSecond)) {
-            mpMusic->PlayMelody(0);
-            return true;
+        if (pMetadata && pMusicData) {
+            mpMusic->SetName((const wchar_t*)((EditorObject*)pMetadata)->GetField78());
+            mpMusic->SetDescription((const wchar_t*)((AssetMetadataSummary*)pMetadata)->GetSummary());
+            if (mpMusic->LoadData(pMusicData)) {
+                ((SP::Audio::cPlayerCityMusic*)mpMusic.get())->PlayMelody(0);
+                bLoaded = true;
+            }
         }
     }
-    (void)pManager;
-    return false;
+    return bLoaded;
 }
 
 // @ 0x00ea28f0
@@ -626,7 +629,7 @@ bool LoadSaveMsgProc::HandleMessage(u32 type, LoadSaveMsg* msg)
         LoadSaveKey* it = msg->mpKeys_00->mpBegin_00;
         LoadSaveKey* end = msg->mpKeys_00->mpEnd_04;
         while (it != end) {
-            if (((cCityMusicLoadSave*)((char*)this - 0x10))->LoadKey(*it))
+            if (((RetailCityMusic::cCityMusicLoadSave*)((char*)this - 0x10))->LoadKey(*(const EA::ResourceMan::Key*)it))
                 break;
             ++it;
         }
@@ -672,7 +675,7 @@ void cCityMusicLoadSave_s00ea_28f0::Destroy()
 void LoadSaveIface8::LoadKeyAndClear(LoadSaveKey* key)
 {
     cCityMusicLoadSave* self = (cCityMusicLoadSave*)((char*)this - 8);
-    self->LoadKey(*key);
+    ((RetailCityMusic::cCityMusicLoadSave*)self)->LoadKey(*(const EA::ResourceMan::Key*)key);
     mFlag_1c = 0;
 }
 

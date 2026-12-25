@@ -3,3 +3,4 @@
 ../src/game/UTFSpore_Win32/EACompression.cpp  _DeflateBuf  0092c8e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACompression.cpp  ?Refpack_CompressData@@YGHHHHHI@Z  0092c9f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACompression.cpp  ?Refpack_Decompress@@YGIPAGHHIH@Z  0092ca60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACompression.cpp  ?DecodeUnchecked@@YAHPAEI0@Z  0092c340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

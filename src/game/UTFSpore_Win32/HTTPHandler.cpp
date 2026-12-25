@@ -261,6 +261,7 @@ struct ResourceRequest {
     bool mb2c;                  // +0x2c
     char pad2d[0x38 - 0x2d];
     unsigned mKey;              // +0x38
+    unsigned GetKey() const { return mKey; }
     bool SetEncoding(int, int);   // 0x9002f0
 };
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
@@ -282,30 +283,45 @@ struct HeaderSet {
 };
 struct BasicString8;
 BasicString8* StrSprintf(BasicString8* s, char const* fmt, ...);   // 0x00472fe0
-struct NStrBase { char* b; char* e; char* c; int al; };
+// eastl's string set-up: allocate, copy the source range, terminate
+static __forceinline char* UninitCopy(const char* first, const char* last, char* dest)
+{
+    memcpy(dest, first, (unsigned)(last - first));
+    return dest + (last - first);
+}
+struct NStrBase {
+    char* b; char* e; char* c; int al;
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            b = (char*)operator new[](n, "EASTL", 0, 0,
+                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
+            e = b;
+            c = b + n;
+        } else {
+            b = EmptyStr8();
+            e = b;
+            c = b + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned)(pEnd - pBegin) + 1);
+        e = UninitCopy(pBegin, pEnd, b);
+        *e = 0;
+    }
+    __forceinline void RangeInitialize(const char* p)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+};
 struct NStrI : NStrBase {                       // fully inline
-    __forceinline NStrI(const char* pBegin)
+    __forceinline NStrI(const char* p)
     {
         b = 0;
         e = 0;
         c = 0;
-        const char* pEnd = pBegin + strlen(pBegin);
-        unsigned n = (unsigned)(pEnd - pBegin);
-        unsigned cap = n + 1;
-        char* d;
-        if (cap > 1) {
-            d = (char*)operator new[](cap, "EASTL", 0, 0,
-                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
-            c = d + cap;
-        } else {
-            d = EmptyStr8();
-            c = EmptyStr8() + 1;
-        }
-        b = d;
-        e = d;
-        memcpy(d, pBegin, n);
-        e = (char*)((d - pBegin) + pEnd);
-        *e = 0;
+        RangeInitialize(p);
     }
     ~NStrI()
     {
@@ -314,28 +330,12 @@ struct NStrI : NStrBase {                       // fully inline
     }
 };
 struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
-    __forceinline NStrD(const char* pBegin)
+    __forceinline NStrD(const char* p)
     {
         b = 0;
         e = 0;
         c = 0;
-        const char* pEnd = pBegin + strlen(pBegin);
-        unsigned n = (unsigned)(pEnd - pBegin);
-        unsigned cap = n + 1;
-        char* d;
-        if (cap > 1) {
-            d = (char*)operator new[](cap, "EASTL", 0, 0,
-                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
-            c = d + cap;
-        } else {
-            d = EmptyStr8();
-            c = EmptyStr8() + 1;
-        }
-        b = d;
-        e = d;
-        memcpy(d, pBegin, n);
-        e = (char*)((d - pBegin) + pEnd);
-        *e = 0;
+        RangeInitialize(p);
     }
     ~NStrD();                                   // 0x530670
 };
@@ -372,7 +372,7 @@ struct WStrE {
     {
         b = gEmptyString16;
         e = gEmptyString16;
-        c = gEmptyString16 + 2;
+        c = gEmptyString16 + 1;
     }
     ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
@@ -450,7 +450,7 @@ struct HttpResp {
 struct JobSub {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
     virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void Reset(int a, int b);                   // +0x20 slot index 8 is below
+    virtual void Reset(int a);                          // +0x20
 };
 struct JobHolder {
     char pad[0xd8c];
@@ -468,6 +468,7 @@ struct JobMsg {
     JobHolder* job;             // +0x14
     HttpResp* resp;             // +0x18
     bool retried;               // +0x1c
+    JobHolder* GetJob() const { return job; }
 };
 struct HClientV2 {
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4();
@@ -768,30 +769,27 @@ void SetRequestTypeInfo(ResourceRequest* r, const char* s)
 // @ 0x008fd790
 long HttpHandler2::CalculateCacheTimeout(HeaderSet* hdrs)
 {
-    int idx = 0;
     long maxAge = 0;
     bool found = false;
     const char* hdr;
-    if (((HeaderVector*)hdrs)->FindHeaderByField(1, &hdr, 0)) {
-        do {
-            ++idx;
-            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-cache")))
-                return 0;
-            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-store")))
-                return 0;
-            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("max-age"))) {
-                const char* p = strpbrk(hdr, "123456789");
-                if (p) {
-                    maxAge = strtol(p, 0, 10);
-                    if (((HeaderVector*)hdrs)->FindHeaderByField(0x19, &hdr, 0))
-                        maxAge -= strtol(hdr, 0, 10);
-                    found = true;
-                }
+    for (int idx = 0; ((HeaderVector*)hdrs)->FindHeaderByField(1, &hdr, idx); ) {
+        ++idx;
+        if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-cache")))
+            return 0;
+        if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-store")))
+            return 0;
+        if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("max-age"))) {
+            const char* p = strpbrk(hdr, "123456789");
+            if (p) {
+                maxAge = strtol(p, 0, 10);
+                if (((HeaderVector*)hdrs)->FindHeaderByField(0x19, &hdr, 0))
+                    maxAge -= strtol(hdr, 0, 10);
+                found = true;
             }
-        } while (((HeaderVector*)hdrs)->FindHeaderByField(1, &hdr, idx));
-        if (found)
-            return maxAge;
+        }
     }
+    if (found)
+        return maxAge;
     if (((HeaderVector*)hdrs)->FindHeaderByField(0x2c, &hdr, 0)) {
         unsigned t1;
         {
@@ -995,7 +993,6 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             return true;
         }
         HttpResp* resp = msg->resp;
-        unsigned key;
         if (msg->event == 0) {
             const char* hdr;
             if (((HeaderVector*)&resp->hdrs)->FindHeaderByField(0x2a, &hdr, 0))
@@ -1014,36 +1011,36 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             }
             ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)((IStreamLike*)resp->stream));
             ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 2);
-            key = req->mKey;
+            ((HttpHandler2*)((char*)this - 0xc))->jobs.erase(req->GetKey());
         } else {
-            if (msg->event == 10 && ((HttpHandler2*)((char*)this - 0xc))->auth && !msg->retried && ((HttpHandler2*)((char*)this - 0xc))->auth->Authenticate(resp, msg->job)) {
-                if (msg->job->sub1)
-                    ((MemStream*)msg->job->sub1)->Open(0, 0);
-                if (msg->job->sub2) {
-                    ((MemStream*)msg->job->sub2)->Open(0, 0);
-                    ((JobSub*)msg->job->sub2)->Reset(0, 0);
+            AuthSvc* auth;
+            if (msg->event == 10 && (auth = ((HttpHandler2*)((char*)this - 0xc))->auth) != 0
+                && !msg->retried && auth->Authenticate(resp, msg->GetJob())) {
+                if (MemStream* body = (MemStream*)msg->GetJob()->sub1)
+                    body->Open(0, 0);
+                if (MemStream* out = (MemStream*)msg->GetJob()->sub2) {
+                    out->Open(0, 0);
+                    ((JobSub*)msg->GetJob()->sub2)->Reset(0);
                 }
-                int handle = ((HTTPClientImpl*)((HttpHandler2*)((char*)this - 0xc))->client.v())->AddNewJob((RetailHTTPRequest*)msg->job, msg, 0, 0);
+                int handle = ((HTTPClientImpl*)((HttpHandler2*)((char*)this - 0xc))->client.v())->AddNewJob((RetailHTTPRequest*)msg->GetJob(), msg, 0, 0);
                 if (handle != 0) {
                     msg->AddRef();
                     msg->retried = true;
-                    key = req->mKey;
-                    ((HttpHandler2*)((char*)this - 0xc))->jobs[key] = handle;
+                    ((HttpHandler2*)((char*)this - 0xc))->jobs[req->GetKey()] = handle;
                     msg->Release();
                     return true;
                 }
             }
             if (((HttpHandler2*)((char*)this - 0xc))->cache)
                 ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
-            if (req->mpListener) {
+            if (ReqListener* listener = req->mpListener) {
                 WStrE ws;
                 ((eastl::basic_string<wchar_t>*)&ws)->sprintf(L"Server Message: \"%hs\"", resp->message);
-                req->mpListener->Report(resp->code + 0x2420000, req->mUrl, -1, -1, ws.b);
+                listener->Report(resp->code + 0x2420000, req->mUrl, -1, -1, ws.b);
             }
             ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 3);
-            key = req->mKey;
+            ((HttpHandler2*)((char*)this - 0xc))->jobs.erase(req->GetKey());
         }
-        ((HttpHandler2*)((char*)this - 0xc))->jobs.erase(key);
         msg->Release();
     }
     return true;

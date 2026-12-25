@@ -364,7 +364,8 @@ struct cSlotVec {
     tSlot* mpEnd;
     tSlot* mpCapacity;
     tSlot *EraseRange(tSlot *first, tSlot *last);           // 0x00afc0d0
-    void InsertOne(tSlot* pos, tSlot* v);             // 0x00afc150
+    // noalias stands for what cl knew from the vector template's visible body: a visible body gives the same code here.
+    __declspec(noalias) void InsertOne(tSlot* pos, tSlot* v);  // 0x00afc150
     void push_back(const tSlot& v) {
         if (mpEnd < mpCapacity) {
             ::new((void*)mpEnd++) tSlot(v);
@@ -399,28 +400,69 @@ static inline float InvLength_s00af_c640(float x, float y, float z)
 {
     return 1.0f / (float)sqrt(((x * x + y * y) + z * z) + 1e-8f);
 }
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+
+static inline RwVector3 Scale(const RwVector3& v, float s)
+{
+    RwVector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline RwVector3 Add(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static inline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static inline RwVector3 Normalized(const RwVector3& v)
+{
+    float z = v.z;
+    float y = v.y;
+    float x = v.x;
+    float invLength = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f);
+    RwVector3 r;
+    r.x = x * invLength;
+    r.y = y * invLength;
+    r.z = z * invLength;
+    return r;
+}
+// Component-wise: a RenderWare vector result assigned to a cSPVector3.
+static inline void Assign(cSPVector3& dst, const RwVector3& v)
+{
+    dst.x = v.x;
+    dst.y = v.y;
+    dst.z = v.z;
+}
+static inline void Accumulate(cSPVector3& dst, const RwVector3& v)
+{
+    dst.x += v.x;
+    dst.y += v.y;
+    dst.z += v.z;
+}
+// By reference, like eastl::max: the caller selects an address.
+static inline const int& MaxRef(const int& a, const int& b) { return a < b ? b : a; }
 // ---- items of slice s00afc640 end
 
 // @ 0x00afc640
+// Fills the point vector with the centre and hexagon rings around it, on a flat plane or on the planet surface.
+// A non-zero startDist skips the rings inside that distance.
 void cHexPointGenerator_s00af_c640::Generate(float startDist)
 {
     mCount = 0;
-    const cSPVector3* pc = (const cSPVector3*)g_defCenter;
-    if (!mbFlat) pc = &mDirection;
-    cSPVector3 center = *pc;
-
-    cSPVector3 normal;
-    const cSPVector3* pn;
-    if (!mbFlat) {
-        float inv = InvLength_s00af_c640(mDirection.x, mDirection.y, mDirection.z);
-        normal.x = mDirection.x * inv;
-        normal.y = mDirection.y * inv;
-        normal.z = mDirection.z * inv;
-        pn = &normal;
-    } else {
-        pn = (const cSPVector3*)gSurfaceAltUp;
-    }
-    cSPVector3 up = *pn;
+    cSPVector3 center = mbFlat ? *(const cSPVector3*)g_defCenter : mDirection;
+    cSPVector3 up = mbFlat ? *(const cSPVector3*)gSurfaceAltUp : cSPVector3(Normalized(mDirection));
 
     mPoints.clear();
 
@@ -428,71 +470,44 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
     float invEdge = 1.0f / edge;
     int numRings = SseFloorToInt((mMaxRadius - mCellRadius) * invEdge + 1.0f);
 
-    cSPVector3 side;
-    side.x = up.y * mAxis.z - up.z * mAxis.y;
-    side.y = up.z * mAxis.x - up.x * mAxis.z;
-    side.z = up.x * mAxis.y - up.y * mAxis.x;
+    cSPVector3 side = Cross(up, mAxis);
 
     float angle = 0.0f;
     float step = g_PI * 0.16666667f;
     cSPVector3 ring[6];
     for (int k = 0; k < 6; ++k) {
         float s = (float)sin(angle);
-        cSPVector3 sv = Mul_s00af_c640(side, s);
         float c = (float)cos(angle);
-        cSPVector3 av = Mul_s00af_c640(mAxis, c);
-        ring[k].x = (av.x + sv.x) * edge;
-        ring[k].y = (av.y + sv.y) * edge;
-        ring[k].z = (av.z + sv.z) * edge;
-        angle = step + angle;
+        Assign(ring[k], Scale(Add(Scale(mAxis, c), Scale(side, s)), edge));
+        angle += step;
     }
 
     int first;
     cSPVector3 cur;
     if (startDist == 0.0f) {
+        cur = center;
         mPoints.push_back(tSlot(false, 0, 0, center));
         first = 1;
-        cur = center;
     } else {
-        int k = SseFloorToInt(invEdge * startDist);
-        first = k + 1;
-        float kf = (float)k;
-        cur.x = ring[5].x * kf + center.x;
-        cur.y = ring[5].y * kf + center.y;
-        cur.z = ring[5].z * kf + center.z;
-        int a = k + 2;
-        int b = numRings;
-        numRings = (b < a) ? a : b;
+        first = SseFloorToInt(invEdge * startDist) + 1;
+        Assign(cur, Scale(ring[4], (float)(first - 1)));
+        Accumulate(cur, center);
+        numRings = MaxRef(numRings, first + 1);
     }
 
     for (int i = first; i < numRings; ++i) {
-        cur.x = ring[5].x + cur.x;
-        cur.y = ring[5].y + cur.y;
-        cur.z = ring[5].z + cur.z;
+        Accumulate(cur, ring[4]);
         for (int j = 0; j < 6; ++j) {
-            if (i > 0) {
-                cSPVector3 d = ring[j];
-                for (int m = i; m != 0; --m) {
-                    const cSPVector3* p = &cur;
-                    cSPVector3 pt;
-                    if (!mbFlat) {
-                        float inv = InvLength_s00af_c640(cur.x, cur.y, cur.z);
-                        float sc = mScale;
-                        cSPVector3 sd;
-                        sd.x = (cur.x * inv) * sc;
-                        sd.y = (cur.y * inv) * sc;
-                        sd.z = (cur.z * inv) * sc;
-                        cSPVector3 surf = SP::PlanetModel()->DirectionToSurfacePosition(cur);
-                        pt.x = sd.x + surf.x;
-                        pt.y = surf.y + sd.y;
-                        pt.z = surf.z + sd.z;
-                        p = &pt;
-                    }
-                    mPoints.push_back(tSlot(false, 0, 0, *p));
-                    cur.x = d.x + cur.x;
-                    cur.y = d.y + cur.y;
-                    cur.z = d.z + cur.z;
+            for (int m = 0; m < i; ++m) {
+                const cSPVector3* p = &cur;
+                cSPVector3 pt;
+                if (!mbFlat) {
+                    float scale = mScale;
+                    Assign(pt, Add(SP::PlanetModel()->DirectionToSurfacePosition(cur), Scale(Normalized(cur), scale)));
+                    p = &pt;
                 }
+                mPoints.push_back(tSlot(false, 0, 0, *p));
+                Accumulate(cur, ring[j]);
             }
         }
     }

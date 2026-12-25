@@ -19,3 +19,4 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?RandomRange@@YANMM@Z  007d45d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Serialize@cSafeDynamicKernelStorage@@QAEXPAX@Z  007dfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SetTransform@cAbilityCmd@@QAEXPAXPBUTransformTemp@@@Z  007d7f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?CreateRandomKernel@cSafeDynamicKernelStorage@@QAEPAXXZ  007df780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

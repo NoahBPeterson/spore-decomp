@@ -1,3 +1,1 @@
-0114f870 293 schedule: 2026-12-19: 12 diff lines left; retail moves the low 16 bits into ebp before it forms the table pointer. Earlier: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 338 PASS (equiv: 383 valid inputs, 100.0% coverage)
-0114fab0 576 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 870 UNSUPPORTED (equiv: 0/400 inputs valid; discards budget=148, fault(read)=120, fault(write)=58)
 011501f0 371 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 489 PASS (equiv: 400 valid inputs, 100.0% coverage)

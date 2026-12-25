@@ -1,5 +1,5 @@
 // Slice s00e6f850 -- SP cell TU: per-mode cell steering / look-at helpers.
-// 0x00e70650 orients a cell toward the avatar cell; the 0x00e6f850.. block routes a cell toward a
+// The 0x00e6f850.. block routes a cell toward a
 // target record (record view selection, find-cell filtering, collision-cylinder avoidance).
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (cell TU; no /EHsc).
 #include "types.h"
@@ -138,7 +138,9 @@ bool   FUN_00e56dc0(int* ids, int count, int skip, unsigned char flag); // 0x00e
 int    FUN_00e87360(void* world, const float* a, const float* dir, float r1, float r2,
                     int* out, int max);                                 // 0x00e87360 collectCylinder
 float* FUN_0059aed0(float* out, const float* v, const float* q);        // 0x0059aed0
-void   RandomDirection3(float* out);                                   // 0x00b7e560
+// 0x00b7e560, returns out. noalias is a hint to the compiler, inferred from the order of retail's code in 0x00e6ff60; the
+// function does change the state of the random number generator, which nothing here reads.
+__declspec(noalias) float* RandomDirection3(float* out);
 float* Vector3_Normalize(float* out, const float* in);                  // 0x00436ce0
 float* QuaternionFromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b600
 
@@ -357,12 +359,70 @@ void FUN_00e6fd70(cEntity* cell, float dt)
 }
 
 // ---------------------------------------------------------------- 0x00e6ff60
+#include "../../../src/game/include/cSPVector3.h"
+
+struct cVec3 {
+    float x, y, z;
+    cVec3() {}
+    cVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct cQuat {
+    float x, y, z, w;
+    cQuat() {}
+    cQuat(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+// 0x0059aed0. It only reads its arguments (noalias: a hint inferred from the order of retail's code).
+namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }
+
+typedef rw::math::fpu::Vector3Template<float, 0> VectorBase;
+inline cSPVector3 Scaled(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline VectorBase Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    VectorBase sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+// Retail loads all three components of `a` (of `v`) first: a copy.
+inline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+inline VectorBase Negated(cSPVector3 v)
+{
+    VectorBase negated;
+    negated.x = -v.x;
+    negated.y = -v.y;
+    negated.z = -v.z;
+    return negated;
+}
+inline VectorBase NormalizedSafe(cSPVector3 v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    VectorBase unit;
+    unit.x = v.x * inverse;
+    unit.y = v.y * inverse;
+    unit.z = v.z * inverse;
+    return unit;
+}
+inline float LengthFromZ(const cSPVector3& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / LengthFromZ(v)); }
+inline cQuat SpinAbout(const cSPVector3& axis, float angle)
+{
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const cSPVector3 v = Scaled(axis, s);
+    return cQuat(v.x, v.y, v.z, c);
+}
+
 // @ 0x00e6ff60
 void FUN_00e6ff60(cEntity* cell, float a2, float a3, uint32 a4, unsigned char a5, float dt)
 {
-    float t = cell->mTimer23c - dt;
-    cell->mTimer23c = t;
-    if (t > kZero) {
+    if ((cell->mTimer23c -= dt) > 0.0f) {
         FUN_00e6eec0(dt, a2, a3, a4, 0);
         return;
     }
@@ -374,60 +434,43 @@ void FUN_00e6ff60(cEntity* cell, float a2, float a3, uint32 a4, unsigned char a5
         r = 0.0;
     cell->mTimer23c = (float)(r + kQuarter);
 
-    float dir[3];
-    float base[3];
-    base[0] = -kAxisY[0];
-    base[1] = -kAxisY[1];
-    base[2] = -kAxisY[2];
-    FUN_0059aed0(dir, base, cell->mQuat);
-    dir[2] = kZero;
+    // straight ahead first
+    cSPVector3 direction = Negated((const cSPVector3&)kAxisY);
+    const cSPVector3& ahead = (const cSPVector3&)mig59acb0::port59aed0::Rotate((const cVec3&)direction, (const cQuat&)cell->mQuat);
+    direction.x = ahead.x;
+    direction.y = ahead.y;
+    direction.z = 0.0f;
 
     int ids[0x200];
-    int count = FUN_00e87360(gspCellGame->mpWorld, &cell->mX, dir, kOneAndHalf, cell->mScale,
-                             ids, 0x200);
-    int i = 0;
-    if (count > 1) {
-        do {
-            if (i >= 10)
-                break;
-            if (FUN_00e56dc0(ids, count, gspCellGame->mAvatarCellIndex, a5))
-                break;
-            float rnd[3];
-            RandomDirection3(rnd);
-            float inv = 1.0f / sqrtf(rnd[1] * rnd[1] + rnd[0] * rnd[0] + kEpsilon);
-            dir[0] = rnd[0] * inv;
-            dir[1] = rnd[1] * inv;
-            dir[2] = kZero;
-            count = FUN_00e87360(gspCellGame->mpWorld, &cell->mX, dir, kOneAndHalf, cell->mScale,
-                                 ids, 0x200);
-            ++i;
-        } while (count > 1);
-        if (i == 10) {
-            cell->mPosA = cell->mX;
-            cell->mPosB = cell->mY;
-            cell->mPosC = cell->mZ;
-            cell->mDone = 1;
-            FUN_00e6eec0(dt, a2, a3, a4, 0);
-            return;
-        }
+    int count = FUN_00e87360(gspCellGame->mpWorld, &cell->mX, (const float*)&direction, 1.5f, cell->mScale, ids, 0x200);
+    int tries = 0;
+    while (count > 1 && tries < 10 && !FUN_00e56dc0(ids, count, gspCellGame->mAvatarCellIndex, a5)) {
+        // something is in the way: try a random direction
+        cSPVector3 random;
+        RandomDirection3((float*)&random);
+        random.z = 0.0f;
+        const cSPVector3 unit = (const cSPVector3&)NormalizedSafe(random);
+        random = unit;
+        direction = random;
+        count = FUN_00e87360(gspCellGame->mpWorld, &cell->mX, (const float*)&direction, 1.5f, cell->mScale, ids, 0x200);
+        ++tries;
     }
 
-    if (cell->field174 == 0) {
-        float neg[3];
-        neg[0] = -dir[0];
-        neg[1] = -dir[1];
-        neg[2] = -dir[2];
-        float q[4];
-        QuaternionFromFacingAndUp(q, neg, kCellUp);
-        cell->mQuat[0] = q[0];
-        cell->mQuat[1] = q[1];
-        cell->mQuat[2] = q[2];
-        cell->mQuat[3] = q[3];
+    if (tries == 10) {
+        (VectorBase&)cell->mPosA = (const VectorBase&)cell->mX;
+        cell->mDone = 1;
+    } else {
+        if (cell->field174 == 0) {
+            const cSPVector3 facing = Negated(direction);
+            cQuat orientation;
+            (rw::math::fpu::QuaternionTemplate<float, 0>&)cell->mQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)QuaternionFromFacingAndUp((float*)&orientation, (const float*)&facing, kCellUp);
+        }
+        const cSPVector3 target = Sum((const cSPVector3&)cell->mX, Scaled(direction, 10.0f));
+        cell->mPosA = target.x;
+        cell->mPosB = target.y;
+        cell->mPosC = target.z;
+        cell->mDone = 0;
     }
-    cell->mPosA = cell->mX + dir[0] * kTen;
-    cell->mPosB = cell->mY + dir[1] * kTen;
-    cell->mPosC = cell->mZ + dir[2] * kTen;
-    cell->mDone = 0;
     FUN_00e6eec0(dt, a2, a3, a4, 0);
 }
 
@@ -487,68 +530,18 @@ void FUN_00e702d0(cEntity* cell, CellRecordBase* other, float dt)
 // @ 0x00e704b0
 void FUN_00e704b0(cEntity* cell, CellRecordBase* other, float dt)
 {
-    cEntity* target = (cEntity*)gspCellGame->mCells.GetSafe(cell->mHandle1dc);
+    cEntity* target = CellAtRef(cell->mHandle1dc);
     if (!target)
         return;
 
-    float angle = dt * kTwoAndHalf;
-    float s = sinf(angle);
-    float c = cosf(angle);
-    float q[4];
-    q[0] = kCellUp[0] * s;
-    q[1] = kCellUp[1] * s;
-    q[2] = kCellUp[2] * s;
-    q[3] = c;
-
-    float delta[3];
-    delta[0] = cell->mX - target->mX;
-    delta[1] = cell->mY - target->mY;
-    delta[2] = cell->mZ - target->mZ;
-    float rot[3];
-    FUN_0059aed0(rot, delta, q);
-
-    float inv = kOne / sqrtf(rot[2] * rot[2] + rot[1] * rot[1] + rot[0] * rot[0]);
-    cell->mPosA = target->mX + rot[0] * inv * kTwo;
-    cell->mPosB = target->mY + rot[1] * inv * kTwo;
-    cell->mPosC = target->mZ + rot[2] * inv * kTwo;
+    // circle the target, two units away from it
+    const cSPVector3& centre = (const cSPVector3&)target->mX;
+    cSPVector3 direction = (const cSPVector3&)mig59acb0::port59aed0::Rotate(
+        (const cVec3&)Difference((const cSPVector3&)cell->mX, centre), SpinAbout((const cSPVector3&)kCellUp, dt * 2.5f));
+    const cSPVector3 position = Sum(centre, Scaled(Normalized(direction), 2.0f));
+    cell->mPosA = position.x;
+    cell->mPosB = position.y;
+    cell->mPosC = position.z;
     cell->mDone = 0;
-    FUN_00e6eec0(dt, kHalf, kOne, FUN_00e67c40(cell, other), 0);
-}
-
-// ---------------------------------------------------------------- 0x00e70650
-// @ 0x00e70650
-static void OrientToAvatar(cEntity* self, float p)   // self in EAX
-{
-    cEntity* av = (cEntity*)gspCellGame->mCells.GetSafe(gspCellGame->mAvatarCellIndex);
-    if (av) {
-        cHandleRef tmp;
-        CellRecordBase* R = GetCellKey(self->field_108, &tmp);
-        float dx = av->mX - self->mX;
-        float dy = av->mY - self->mY;
-        float dz = av->mZ - self->mZ;
-        const CellRecord* rec = GetCellRecord(R);
-        float d2 = (dy * dy + dx * dx) + dz * dz;
-        if (d2 <= rec->radius * rec->radius) {
-            float inv = (float)(1.0 / sqrt((double)d2));
-            float facing[3] = { -(inv * dx), -(inv * dy), -(inv * dz) };
-            float out[4];
-            const float* q = QuaternionFromFacingAndUp(out, facing, kCellUp);
-            self->mQuat[0] = q[0];
-            self->mQuat[1] = q[1];
-            self->mQuat[2] = q[2];
-            self->mQuat[3] = q[3];
-            self->mPosA = av->mX;
-            self->mPosB = av->mY;
-            self->mPosC = av->mZ;
-            self->mDone = 0;
-            uint32 X = FUN_00e67c40(self, R);
-            FUN_00e6eec0(p, GetCellRecord(R)->f18, GetCellRecord(R)->f40, X, 0);
-        }
-    }
-}
-
-// Stand-in caller so the static helper is emitted with its register convention.
-void OrientToAvatarEntry(cEntity* self, float p)
-{
-    OrientToAvatar(self, p);
+    FUN_00e6eec0(dt, 0.5f, 1.0f, FUN_00e67c40(cell, other), 0);
 }

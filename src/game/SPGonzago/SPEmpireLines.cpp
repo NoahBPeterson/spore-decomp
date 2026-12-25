@@ -4,13 +4,20 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+#include "RwRGBARealTag.h"
+#include "SP/cIMaterialManager.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
 namespace SP { void* GetUFOSimulator(); }
 namespace SP { class cSPCreatureAnimal; }
-struct cTribeList;
+struct cTribeList {  // begin and end of the vector of star records
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    void* operator[](int i) const { return mpBegin[i]; }
+};
 struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
     cTribeList* GetTribes();  // 0x00bef6c0
 };
@@ -81,6 +88,10 @@ struct QuadVert
     float uv2[2];         // +0x20
 };
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+extern unsigned int gSoftStateDirty;                   // 0x016f9528
+extern RwRGBARealTag gColor;                           // 0x016f96a8
+extern "C" cSPVector3 g_16dac14;                       // 0x016dac14  start value of the camera position and target
 // ---- items of slice s00feb120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((cStarMap_s0104_4360*)(p))
@@ -88,11 +99,11 @@ void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 namespace SP { struct cStarMap_s0104_4360
 {
-    u8  FUN_00bb9c00();                    // 0x00bb9c00
+    bool FUN_00bb9c00();                  // 0x00bb9c00
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
     u8  FUN_00fe4180();                    // 0x00fe4180
-    u8  FUN_00c31c50();                    // 0x00c31c50
-    u8  FUN_00c31bc0();                    // 0x00c31bc0
+    bool FUN_00c31c50();                  // 0x00c31c50
+    bool FUN_00c31bc0(void* other);        // 0x00c31bc0
     u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
     int FUN_01044bf0(struct cCivData_s0104_4360* civ);  // 0x01044bf0
@@ -169,7 +180,7 @@ void __fastcall FUN_00feb0f0(ViewerHolder* self)
 }
 
 // @ 0x00feb120
-void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 flags)
+void FUN_00feb120(void* mesh, void* civA, void* civB, const cSPVector3& dir, float t, bool known)
 {
     float* pa = MOPS_s00fe_b120(civA)->FUN_005c65e0();
     float* pb = MOPS_s00fe_b120(civB)->FUN_005c65e0();
@@ -182,7 +193,7 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
     u8 flagA = 0;
     if (MOPS_s00fe_b120(SP::cStarMap::Instance())->FUN_01044bf0((SP::cCivData_s0104_4360*)civA) != 0)
     {
-        if (flags == 0 && MOPS_s00fe_b120(civA)->FUN_00bb9c00() == 0 &&
+        if (!known && MOPS_s00fe_b120(civA)->FUN_00bb9c00() == 0 &&
             *(u8*)SP::cStarMap::Instance() == 0)
             flagA = 0;
         else
@@ -192,7 +203,7 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
     u8 flagB = 0;
     if (MOPS_s00fe_b120(SP::cStarMap::Instance())->FUN_01044bf0((SP::cCivData_s0104_4360*)civB) != 0)
     {
-        if (flags == 0 && MOPS_s00fe_b120(civB)->FUN_00bb9c00() == 0 &&
+        if (!known && MOPS_s00fe_b120(civB)->FUN_00bb9c00() == 0 &&
             *(u8*)SP::cStarMap::Instance() == 0)
             flagB = 0;
         else
@@ -212,9 +223,9 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
             float inv = 1.0f / (float)sqrt((double)(ey * ey + (ez * ez + ex * ex)) + 1e-08);
             inv = 1.0f / (float)sqrt((double)((ey * ey + (ez * ez + ex * ex))) + 1e-08);
 
-            float offX = ((ez * inv) * dir[1] - (ey * inv) * dir[2]) * 0.3f;
-            float offY = ((inv * ex) * dir[2] - (ez * inv) * dir[0]) * 0.3f;
-            float offZ = ((ey * inv) * dir[0] - (inv * ex) * dir[1]) * 0.3f;
+            float offX = ((ez * inv) * dir.y - (ey * inv) * dir.z) * 0.3f;
+            float offY = ((inv * ex) * dir.z - (ez * inv) * dir.x) * 0.3f;
+            float offZ = ((ey * inv) * dir.x - (inv * ex) * dir.y) * 0.3f;
 
             QuadVert* v = (QuadVert*)verts;
 
@@ -274,68 +285,74 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
     }
 }
 
+inline RwRGBARealTag MakeColor(float red, float green, float blue, float alpha)
+{
+    RwRGBARealTag color;
+    color.red = red;
+    color.green = green;
+    color.blue = blue;
+    color.alpha = alpha;
+    return color;
+}
+inline void SetImmediateColor(const RwRGBARealTag& color)
+{
+    gSoftStateDirty |= 0x10;
+    gColor = color;
+}
+inline float LengthSquaredBiased(const Vector3f& v) { return v.x * v.x + (v.y * v.y) + v.z * v.z + 1e-8f; }
+inline Vector3f Scaled(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(LengthSquaredBiased(v));
+    return Scaled(v, inverse);
+}
+
 // @ 0x00feb510
+// Draws a line for every star of the empire that has a partner in the second list.
 void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
 {
-    void** stars = (void**)&((SP::cEmpire*)empire)->GetStars();
-    void** other = (void**)((cCivilization_s00be_f6c0*)MOPS_s00fe_b120(empire))->GetTribes();
-    i32 count = ((char*)stars[1] - (char*)stars[0]) >> 2;
+    const cTribeList* stars = (const cTribeList*)&((SP::cEmpire*)empire)->GetStars();
+    const cTribeList* others = ((cCivilization_s00be_f6c0*)empire)->GetTribes();
+    const int count = stars->size();
     bool drew = false;
 
-    if (MOPS_s00fe_b120(empire)->FUN_00c31c50() != 0)
+    if (MOPS_s00fe_b120(empire)->FUN_00c31c50())
         return;
 
-    cSPVector3 posA;
-    cSPVector3 posB;
-    float dir[3];
-    posA.x = *(float*)0x16dac14;
-    posA.y = *(float*)0x16dac18;
-    posA.z = *(float*)0x16dac1c;
-    posB.x = *(float*)0x16dac14;
-    posB.y = *(float*)0x16dac18;
-    posB.z = *(float*)0x16dac1c;
+    cSPVector3 position;
+    cSPVector3 target;
+    position.x = g_16dac14.x;
+    position.y = g_16dac14.y;
+    position.z = g_16dac14.z;
+    target.x = g_16dac14.x;
+    target.y = g_16dac14.y;
+    target.z = g_16dac14.z;
     if (mpViewer != 0)
-        mpViewer->GetCameraLocationInfo(&posA, &posB, 0, 0);
+        mpViewer->GetCameraLocationInfo(&position, &target, 0, 0);
+    const cSPVector3 direction = Normalized(target);
 
-    double len2 = (double)posB.z * posB.z +
-                  ((double)posB.y * posB.y + (double)posB.x * posB.x);
-    float inv = (float)(1.0 / sqrt(len2 + 1e-08));
-    dir[0] = inv * posB.x;
-    dir[1] = inv * posB.y;
-    dir[2] = inv * posB.z;
-
-    void* playerEmpire = SP::GetPlayerEmpire();
-    u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0();
-
-    void* mat = (*(void* (__thiscall**)(u32, void*))((char*)vtbl(SP::MaterialManager()) + 0x28))(0x71f30f82, empire);
+    const bool known = MOPS_s00fe_b120(SP::GetPlayerEmpire())->FUN_00c31bc0(empire);
+    void* material = SP::MaterialManager()->GetMaterial(0x71f30f82);
 
     for (i32 i = 0; i < count; i++)
     {
-        i32 a = ((i32*)stars[0])[i];
-        i32 b = ((i32*)other[0])[i];
+        void* a = (*stars)[i];
+        void* b = (*others)[i];
         if (a == 0 || b == 0 || a == b)
             continue;
 
-        if (MOPS_s00fe_b120((void*)a)->FUN_00bb9c00() == 0 &&
-            MOPS_s00fe_b120((void*)b)->FUN_00bb9c00() == 0 &&
-            *(u8*)SP::cStarMap::Instance() == 0 &&
-            colorEnabled == 0)
-            continue;
-
-        if (!drew)
+        if (MOPS_s00fe_b120(a)->FUN_00bb9c00() || MOPS_s00fe_b120(b)->FUN_00bb9c00() ||
+            *(bool*)SP::cStarMap::Instance() || known)
         {
-            cSPColorRGB_s00c3_2980 color = ((SP::cEmpire_s00c3_2980*)empire)->GetColor();
-            *(u32*)0x16f9528 = *(u32*)0x16f9528 | 0x10;
-            *(float*)0x16f96a8 = color.r;
-            *(float*)0x16f96ac = color.g;
-            *(float*)0x16f96b0 = color.b;
-            *(float*)0x16f96b4 = *(float*)0x1485720;
-            FUN_006dde30(3, 10, mat);
-            drew = true;
+            if (!drew)
+            {
+                const cSPColorRGB_s00c3_2980 color = ((SP::cEmpire_s00c3_2980*)empire)->GetColor();
+                drew = true;
+                SetImmediateColor(MakeColor(color.r, color.g, color.b, 1.0f));
+                FUN_006dde30(3, 10, material);
+            }
+            FUN_00feb120(mesh, a, b, direction, (float)i / (float)count, known);
         }
-
-        FUN_00feb120(empire, (void*)a, (void*)b, dir,
-                     (float)i / (float)count, colorEnabled);
     }
 
     if (drew)

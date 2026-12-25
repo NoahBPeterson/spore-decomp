@@ -287,6 +287,9 @@ struct RetailEditorBlock {
     uint32_t pad84[(0x1d8 - 0x84) / 4]; // +0x84
     float    mScale;                    // +0x1d8
     BoundingBoxF GetBBox(int mode, bool a, bool b);  // 0x0044AE00
+    float GetScale() const { return mScale; }
+    const Vec3_s00cb2770& GetPosition() const { return mPosition; }
+    const cSPMatrix3_s0048_34d0& GetOrientation() const { return mOrientation; }
 };
 namespace SP {
 bool SegmentBoxIntersect(const Vec3_s00cb2770& dir, const Vec3_s00cb2770& origin,
@@ -355,6 +358,7 @@ struct RotationBall_s0048_34d0 {
     uint8_t pad5e[2];
     float  mDistanceFromBoundingBox;   // +0x60
 
+    cMWModel_s0048_34d0* GetModel() const { return mModel; }
     cSPVector3_s0048_34d0 Resume();                   // 0x4834d0 (hidden cSPVector3 return)
     void Update();                         // 0x4837f0
 };
@@ -1178,28 +1182,27 @@ Vector3* RotationBall::GetTuningOffset(Vector3* out)
 // @ 0x004834d0
 cSPVector3_s0048_34d0 RotationBall_s0048_34d0::Resume()
 {
-    cMWModel_s0048_34d0* model = this->mModel;
-    if (model == 0 || this->mBlock == 0) {
+    if (this->GetModel() == 0 || this->mBlock == 0) {
         return g_zeroVector;
     }
-    BoundingBoxF box = this->mBlock->GetBBox(2, false, false);
-    cSPTransform_s0048_34d0 t;
-    t.SetRotation(g_ballRotation);
-    t.SetTranslation(g_zeroVector);
-    t.SetScale(1.0f);
-    ((::BoundingBox*)&box)->TransformBy((*(Transform const*)&(t)));
-    ScratchSlots<40>();
-    float len = VectorLength((const cSPVector3*)&this->mOffset);
-    cSPVector3_s0048_34d0 dir = this->mOffset / len;
-    Vec3_s00cb2770 zero(g_zeroVector);
-    float hundred = 100.0f;
-    cSPVector3_s0048_34d0 u = dir * hundred;
-    float dist = len;
-    float tval;
-    if (SP::SegmentBoxIntersect(u, zero, box, &tval))
-        dist = (1.0f - tval) * hundred;
-    float off = (dist + this->mDistanceFromBoundingBox) * this->mBlock->mScale;
-    cSPVector3_s0048_34d0 res = this->mBlock->mPosition + Unchecked_idl0(dir * off, this->mBlock->mOrientation);
+    BoundingBoxF aabb = this->mBlock->GetBBox(2, false, false);
+    cSPTransform_s0048_34d0 xf;
+    xf.SetRotation(g_ballRotation);
+    xf.SetTranslation(g_zeroVector);
+    xf.SetScale(1.0f);
+    ((::BoundingBox*)&aabb)->TransformBy((*(Transform const*)&(xf)));
+    ScratchSlots<38>();
+    float offsetLen = VectorLength((const cSPVector3*)&this->mOffset);
+    cSPVector3_s0048_34d0 dir = this->mOffset / offsetLen;
+    Vec3_s00cb2770 from(g_zeroVector);
+    float rayLen = 100.0f;
+    cSPVector3_s0048_34d0 rayEnd = dir * rayLen;
+    float dist = offsetLen;
+    float hitT;
+    if (SP::SegmentBoxIntersect(rayEnd, from, aabb, &hitT))
+        dist = (1.0f - hitT) * rayLen;
+    float off = (dist + this->mDistanceFromBoundingBox) * this->mBlock->GetScale();
+    cSPVector3_s0048_34d0 res = this->mBlock->GetPosition() + Unchecked_idl0(dir * off, this->mBlock->GetOrientation());
     return res;
 }
 

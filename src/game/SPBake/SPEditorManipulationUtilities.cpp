@@ -10755,7 +10755,7 @@ void FUN_004961d0(SavedTransformBlock* save, SavedBlockVec* vec)
 }
 
 // @ 0x00496300
-bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, uint32_t u10, uint32_t u14, uint32_t u18, rw::math::fpu::Vector3Template<float, 0> posA, rw::math::fpu::Vector3Template<float, 0> posB, bool flag)
+bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, cSPVector3 /*origin*/, cSPVector3 posA, cSPVector3 posB, bool flag)
 {
     rw::math::fpu::Vector3Template<float, 0> rel;
     Vector3_Sub_s0049_6300(&rel, &blk->mPos48, &posB);

@@ -3129,7 +3129,7 @@ struct NameString_s00df_fc80;
 namespace SP {
 class cGalaxyGameEntryUIStateMachine_s00de_f400 {
 public:
-    __declspec(noinline) bool FUN_00def400(u32 nText);
+    __declspec(noinline) bool IsPlanetNameUsed(const wchar_t* text);   // 0x00def400
     void FUN_00def690();
     void FUN_00def750(uint32_t id, uint32_t value);
     void FUN_00def7c0();
@@ -15449,11 +15449,7 @@ char SP::GalaxyUI::FUN_00def050(void* nameObj)
     return changed;
 }
 
-// @ 0x00def400
-__declspec(noinline) bool __thiscall SP::cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def400(u32 nText)
-{
-    return *(const wchar_t*)nText != 0;
-}
+// 0x00def400 IsPlanetNameUsed is in _at_00def400.cpp.
 
 // @ 0x00def5f0
 eastl::cHashIterator __thiscall eastl::cHashTable::FUN_00def5f0(const wchar_t** ppKey)
@@ -15605,7 +15601,7 @@ NameString_s00df_fc80 __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_
         if ((s32)((key.mpCap - key.mpBegin) & 0xfffffffe) > 2 && key.mpBegin != 0)
             op_del_array((void*)key.mpBegin);
     text = out.mpBegin;
-    } while (FUN_00def400(text));
+    } while (IsPlanetNameUsed((const wchar_t*)text));
     return out;
 }
 }  // namespace SP

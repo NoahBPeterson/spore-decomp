@@ -12,3 +12,4 @@
 ../src/game/UTFSpore_Win32/t2k.cpp  _FF_GlyphExists  008c20d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  ?T2K_PurgeMemory@@YAXPAUT2K@@HPAH@Z  008c0710  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  ?T2K_PurgeMemoryInternal@@YAXPAUT2K@@H@Z  008c0650  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  ?T2K_NewTransformation@@YAXPAUT2K@@HHHPBHHPAH@Z  008c0000  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

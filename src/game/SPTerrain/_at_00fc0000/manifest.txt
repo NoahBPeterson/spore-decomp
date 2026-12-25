@@ -5,3 +5,5 @@
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc16b0@@YIPAUCCloudTypeStep@@PAU1@@Z  00fc16b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc17e0@@YIPAUCCloudTypeStep@@PAU1@@Z  00fc17e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc18c0@@YIPAUCCloudTypeStep@@PAU1@@Z  00fc18c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fc0000.cpp  ?TerraPaint@@YA_NPBUTerraVertex@@0PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAU1@@Z  00fc2870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fc0000.cpp  _TerraScatter  00fc2ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

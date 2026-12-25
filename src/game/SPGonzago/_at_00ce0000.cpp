@@ -3,6 +3,7 @@
 #include <math.h>
 #include <new>
 #include "SP/cGameData.h"
+#include "SP/cGameBundleContainer.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "sse_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -174,29 +175,6 @@ struct BundleObj_s00cee2c0 {
     float  m_field20; // +0x20
 };
 
-namespace SP {
-struct cGameBundle_s00cee330 { void *mpObject; };
-struct AutoRefCount_s00cee330 {
-    cGameBundle_s00cee330* mpObject;
-    operator cGameBundle_s00cee330*() const { return mpObject; }
-    cGameBundle_s00cee330* operator->() const { return mpObject; }
-};
-struct BundleList_s00cee330 {
-    AutoRefCount_s00cee330* mpBegin;
-    AutoRefCount_s00cee330* mpEnd;
-    AutoRefCount_s00cee330* mpCap;
-    void* mAllocator;
-    u32   mAllocatorReserved;
-    bool empty() const { return mpBegin == mpEnd; }
-    AutoRefCount_s00cee330& front() const { return *mpBegin; }
-};
-struct cGameBundleContainer_s00cee330 {
-    void** m_vtbl00;
-    BundleList_s00cee330 mBundleList;
-    cGameBundle_s00cee330* GetBundle() const;
-};
-}
-
 struct VecObj_s00cee340 {
     u32    m_field00;
     void **mpBegin;   // +0x04
@@ -317,19 +295,6 @@ struct Cee650_s6b90 {
 }
 
 
-struct Vec3_s00cee630 {
-    void **mpBegin;   // +0x04
-    void **mpEnd;     // +0x08
-    void **mpCap;     // +0x0c
-};
-struct VecObj18_s00cee630 {
-    void **m_vtbl00;  // +0x00
-    Vec3_s00cee630 m_vec;  // +0x04
-    u32    m_field10; // +0x10
-    u32    m_field14; // +0x14
-    void  *m_owner18; // +0x18
-};
-
 namespace SP {
 struct BundleList_s00cee7a0 {
     void** mpBegin;
@@ -357,6 +322,7 @@ struct cGameBundleContainer_s00cee7a0 {
     AutoRefCountData_s00cee7a0 mpOwner;     // +0x18
     int mContainerCapacity;                 // +0x1c
     float mBundleCapacity;                  // +0x20
+    cGameBundleContainer_s00cee7a0();
     virtual ~cGameBundleContainer_s00cee7a0();
 };
 }
@@ -525,10 +491,10 @@ void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a
 }
 
 // @ 0x00cee330
-SP::cGameBundle_s00cee330* SP::cGameBundleContainer_s00cee330::GetBundle() const
+SP::cGameBundle* SP::cGameBundleContainer::GetBundle() const
 {
     if (!mBundleList.empty())
-        return mBundleList.front();
+        return mBundleList[0];
     return 0;
 }
 
@@ -628,15 +594,12 @@ SP::cGameBundle_s00cee540* SP::cGameBundleContainer_s00cee540::FUN_00cee540(cons
 }
 
 // @ 0x00cee630
-void *__fastcall FUN_00cee630(VecObj18_s00cee630 *o, void *edx)
+SP::cGameBundleContainer_s00cee7a0::cGameBundleContainer_s00cee7a0()
 {
-    (void)edx;
-    o->m_vtbl00 = (void **)g_1478220;
-    o->m_vec.mpBegin = 0;
-    o->m_vec.mpEnd = 0;
-    o->m_vec.mpCap = 0;
-    o->m_owner18 = 0;
-    return o;
+    mBundleList.mpBegin = 0;
+    mBundleList.mpEnd = 0;
+    mBundleList.mpCap = 0;
+    mpOwner.mpObject = 0;
 }
 
 // @ 0x00cee650

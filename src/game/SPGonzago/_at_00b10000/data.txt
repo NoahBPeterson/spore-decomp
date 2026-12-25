@@ -1,2 +1,7 @@
+015680cc gMenuNames
+015680e8 gKeyNames
+015681c0 gKeyModNames
+01568208 gEventNames
+01568260 gObjectFlagNames
 0167bd38 gYawUpAxis
 0167bd60 gCurrentOffset

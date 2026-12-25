@@ -14,6 +14,7 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include <math.h>
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPCreatureBase.h"
@@ -47,22 +48,31 @@ using SP::cLocalInputState;
 // ---- items of slice s00d20620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct tVec4 { float x, y, z, w; };
 typedef long double float10;
+// A camera vector: the fpu vector with the operators the camera code uses inline.
+struct CamVector : public Vector3 {
+    CamVector() {}
+    CamVector& operator=(const CamVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    CamVector& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    void Set(float vx, float vy, float vz) { x = vx; y = vy; z = vz; }
+};
+static inline CamVector Scale(const CamVector& v, float s)
+{
+    CamVector r;
+    r.x = v.x * s; r.y = v.y * s; r.z = v.z * s;
+    return r;
+}
 struct tCamCtrl {
     char  pad_00[0x1c];
     float m1c;                 // +0x1c
     float m20;                 // +0x20
     float m24;                 // +0x24
     char  pad_28[0x48 - 0x28];
-    float m48;                 // +0x48
-    float m4c;                 // +0x4c
-    float m50;                 // +0x50
+    CamVector mPosition;       // +0x48
     float m54;                 // +0x54
     float m58;                 // +0x58
     float m5c;                 // +0x5c
     char  pad_60[0x94 - 0x60];
-    float m94;                 // +0x94
-    float m98;                 // +0x98
-    float m9c;                 // +0x9c
+    CamVector mBobAxis;        // +0x94
     float ma0;                 // +0xa0
     float ma4;                 // +0xa4
     float ma8;                 // +0xa8
@@ -80,9 +90,7 @@ struct tCamCtrl {
     float m130;                // +0x130
     float m134;                // +0x134
     float m138;                // +0x138
-    float m13c;                // +0x13c
-    float m140;                // +0x140
-    float m144;                // +0x144
+    CamVector mAnchor;         // +0x13c
     char  pad_148[0x17c - 0x148];
     float m17c;                // +0x17c
     char  pad_180[0x188 - 0x180];
@@ -110,6 +118,7 @@ struct tCamCtrl {
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
+    void   FUN_00d20c70();                              // 0x00d20c70
 };
 namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d38840
 struct cModeTarget {
@@ -561,11 +570,29 @@ struct TerrainMgr {
     int Fn1(int mode, bool flag);              // 0x00b1daf0 (ret 8)
 };
 extern "C" bool GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out) throw(...);   // 0x006a10c0
-static const unsigned kDead_b1b104 = 0x00b1b104;
-struct Local { Property* prop; uint32_t a; const void* dead; uint32_t b; };
-#define PF(id, dst, mul) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 0xd) dst = *loc.prop->GetFloat() mul
-#define PB(id, dst) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 1) dst = *loc.prop->GetBool()
-#define PI(id, dst) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 9) { uint32_t v = *(uint32_t*)loc.prop->GetInt(); if (v <= 2) dst = v; }
+static const uint32_t kPropertyListType = 0x00b1b104;   // resource type id of a property list
+// Typed property reads.  Each keeps its own Property* local and hands out the address of the value.
+static __forceinline bool FindFloat_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, float*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 0xd) { value = prop->GetFloat(); return true; }
+    return false;
+}
+static __forceinline bool FindBool_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, bool*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 1) { value = prop->GetBool(); return true; }
+    return false;
+}
+static __forceinline bool FindInt_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, int*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 9) { value = prop->GetInt(); return true; }
+    return false;
+}
+#define PF(id, dst, mul) { float* v; if (FindFloat_s00d2_47f0(p, id, v)) dst = *v mul; }
+#define PB(id, dst) { bool* v; if (FindBool_s00d2_47f0(p, id, v)) dst = *v; }
+#define PI(id, dst) { int* v; if (FindInt_s00d2_47f0(p, id, v)) { uint32_t n = *(uint32_t*)v; if (n <= 2) dst = n; } }
 namespace SP {
 class cCreatureCamera_s00d2_47f0 {
 public:
@@ -1500,9 +1527,28 @@ unsigned char FUN_00d20970(void)
 void FUN_00d209b0(void)
 {}
 
+// Moves the camera (or its anchor) up and down with the walk cycle: near the target slowly and a little, far away faster
+// and further.
 // @ 0x00d20c70
-void FUN_00d20c70(void)
-{}
+void tCamCtrl::FUN_00d20c70()
+{
+    if (!g_158275e)
+        return;
+    const float distance = (float)sqrt(m54 * m54 + m58 * m58 + m5c * m5c);
+    const float t = (SseClamp(distance, g_158276c, g_1582770) - g_158276c) / (g_1582770 - g_158276c);
+    const float eased = (3.0f - t * 2.0f) * t;
+    const float blend = eased * t;
+    const float frequency = (g_1582778 - g_1582774) * blend + g_1582774;
+    const float amplitude = (g_1582780 - g_158277c) * (1.0f - blend) + g_158277c;
+    m24 += frequency * m1c * amplitude * (float)cos(m20 * frequency);
+    m24 = SseClamp(m24, -amplitude, amplitude);
+    const float amount = m24;
+    const bool relative = g_158275f;
+    if (relative)
+        mPosition += Scale(mBobAxis, amount);
+    else
+        mPosition = (mAnchor += Scale(mBobAxis, amount));
+}
 
 // A game object as FUN_00d20e70 sees it: a type test at slot +0xb8, the property owner at +0xac.
 struct cPropertyOwner_d20e70 {
@@ -2126,22 +2172,19 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
 namespace SP {
 void cCreatureCamera_s00d2_47f0::ReloadTuning()
 {
-    Local loc;
-    cPropertyList_s00d2_47f0* p;
-    #define Q(id, dst, mul) if (mConfig && mConfig->GetProperty(id, &loc.prop) && loc.prop->mnType == 0xd) dst = *loc.prop->GetFloat() mul
+    #define Q(id, dst, mul) { float* v; if (FindFloat_s00d2_47f0(mConfig, id, v)) dst = *v mul; }
 
     Q(0x1102b20, this->m_220);
     Q(0x1102b2f, this->m_224);
     #undef Q
     cPropertyManager_s00d2_47f0* pm = (cPropertyManager_s00d2_47f0*)SP::PropertyManager();
-    p = 0;
-    uint32_t keyA = 0xd03a25cf, keyB = 0xad56080c;
+    cPropertyList_s00d2_47f0* p = 0;
+    EA::ResourceMan::Key key(0xd03a25cf, kPropertyListType, 0xad56080c);
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        keyA = 0x70ec1123; keyB = 0x408a0100;
-        loc.dead = (const void*)kDead_b1b104;
+        key = EA::ResourceMan::Key(0x70ec1123, kPropertyListType, 0x408a0100);
     }
     if (p) { cPropertyList_s00d2_47f0* t = p; p = 0; t->Release(); }
-    if (pm->GetPropertyList(keyA, keyB, &p)) {
+    if (pm->GetPropertyList(key.mInstance, key.mGroup, &p)) {
     PI(0xb060e649, this->m_1ec);
     PF(0xb03ee61d, this->m_218, );
     PF(0x503ee62b, this->m_21c, * kDeg2Rad);

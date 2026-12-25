@@ -7,9 +7,7 @@
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??0cBuildingTuning@SP@@QAE@XZ  00cece70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?GetCreatorScaleModifier@cScaleContext@@QAEMPBUMover_s00ce6960@@@Z  00ce6960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee2c0@@YIXPAUBundleObj_s00cee2c0@@PAX1IMMI@Z  00cee2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ce0000.cpp  ?GetBundle@cGameBundleContainer_s00cee330@SP@@QBEPAUcGameBundle_s00cee330@2@XZ  00cee330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?GetTotalAmount@EngSub34@SP@@QBEMXZ  00cee380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee630@@YIPAXPAUVecObj18_s00cee630@@PAX@Z  00cee630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??1cGameBundleContainer_s00cee7a0@SP@@UAE@XZ  00cee7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee7e0@@YIXPAUVecObj18_s00cee7e0@@PAX@Z  00cee7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee8e0@@YGXMHPAM@Z  00cee8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -30,3 +28,5 @@
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee540@cGameBundleContainer_s00cee540@SP@@QBEPAUcGameBundle_s00cee540@2@ABUcSPVector3_s00cee540@2@M@Z  00cee540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?RemoveItem@Cee650_s6b90@SP@@QAEXPAUcGameBundle_s00cee650@2@@Z  00cee650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?ComputeMass@cTribeTokenTranslator@SP@@QAENPAUcMassArg@2@@Z  00ce6a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ??0cGameBundleContainer_s00cee7a0@SP@@QAE@XZ  00cee630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?GetBundle@cGameBundleContainer@SP@@QBEPAVcGameBundle@2@XZ  00cee330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

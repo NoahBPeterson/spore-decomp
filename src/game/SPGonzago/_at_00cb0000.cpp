@@ -10,6 +10,7 @@
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPPieMenu.h"
+#include "cSPVector3.h"
 struct ContextInfo;
 struct cSpatialObject;
 struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
@@ -266,6 +267,13 @@ struct TraceCtx {                    // context handed to SweepTick
     Vec3  pos;
     Vec3  goal;
     float radius;
+    TraceCtx(void* s, const cSPVector3& p, const cSPVector3& g, float r)
+    {
+        self = s;
+        pos.x = p.x; pos.y = p.y; pos.z = p.z;
+        goal.x = g.x; goal.y = g.y; goal.z = g.z;
+        radius = r;
+    }
 };
 float __cdecl SweepTick(TraceCtx* ctx, const Vec3* origin, const Vec3* dir, float t, Hit_s00cb_2480* out);   // 0x00cb1270
 typedef float (__cdecl* CastFn)(TraceCtx*, const Vec3*, const Vec3*, float, Hit_s00cb_2480*);
@@ -737,32 +745,32 @@ float __cdecl SweepTick(TraceCtx* traceCtx, const Vec3* origin, const Vec3* dir,
     return t;
 }
 
-Hit_s00cb_2480* __cdecl GetTraceCache(void* creature);   // 0x00cb1210
+inline const cSPVector3& AsVector(const Vec3& v) { return *(const cSPVector3*)&v; }
+inline rw::math::fpu::Vector3Template<float, 0> Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+// The one summing order that differs from LengthSquared: retail adds x and y first here.
+inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+inline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
 
 // @ 0x00cb2480
 bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, const Vec3* fallbackDir,
                               float* pScale, int* pKind)
 {
-    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)GetTraceCache(self);
+    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)FUN_00cb1210((unsigned)self);
     if (cache->hits[0].f04 != 0)
         return true;
 
-    for (int i = 0; i < 8; i++) {
+    // Something the last trace hit has moved since: the cached result is worthless, assume the way is clear.
+    for (unsigned i = 0; i < 8; i++) {
         CacheHit& hit = cache->hits[i];
         if (hit.id == 0)
-            continue;
+            break;
         cCacheObject* object = cache->objects[i];
-        if (object == 0)
-            continue;
-        if (!hit.flag)
-            continue;
-        cCacheObjectResult* result = object->Resolve(0x1186577);
-        const Vec3* p = result->GetPosition();
-        float dx = p->x - hit.pos28.x;
-        float dy = p->y - hit.pos28.y;
-        float dz = p->z - hit.pos28.z;
-        if ((dz * dz + dy * dy) + dx * dx > 0.1f)
-            return true;
+        if (object != 0 && hit.flag) {
+            if (LengthSquared(Difference(AsVector(*object->Resolve(0x1186577)->GetPosition()), AsVector(hit.pos28))) > 0.1f)
+                return true;
+        }
     }
 
     unsigned state = 0;
@@ -771,41 +779,20 @@ bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, con
 
     SpatialPart* loco = (SpatialPart*)((char*)self + 0x34);
     const Vec3* pos = loco->GetPosition();
-    const Vec3* vel = (const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-    Vec3 velDir;
-    const Vec3* dirp;
-    if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3* v = (const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
-        velDir.x = v->x * k;
-        velDir.y = v->y * k;
-        velDir.z = v->z * k;
-        dirp = &velDir;
-    } else {
-        dirp = fallbackDir;
-    }
+    const cSPVector3 initDir = *(const cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity() != AsVector(kZeroVector)
+        ? UnitVector(*(const cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity())
+        : AsVector(*fallbackDir);
+    const Vec3* goal = &path->cur.pos;
+    TraceCtx ctx(self, AsVector(*pos), AsVector(*goal), loco->GetRadius());
 
-    Vec3 initDir;
-    initDir.x = dirp->x;
-    initDir.y = dirp->y;
-    initDir.z = dirp->z;
-    TraceCtx ctx;
-    ctx.radius = loco->GetRadius();
-    ctx.self = self;
-    ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
-    ctx.goal.x = path->cur.pos.x; ctx.goal.y = path->cur.pos.y; ctx.goal.z = path->cur.pos.z;
-
-    int n = TracePlanetPath(&ctx, &initDir, 0.25f, SweepTick, pos, &path->cur.pos, hits, 1,
-                            &state, &outLen, (const Hit_s00cb_2480*)cache, 1);
-
-    bool clear = true;
-    if (n == 1 && state == 3) {
+    const bool clear = TracePlanetPath(&ctx, (const Vec3*)&initDir, 0.25f, SweepTick, pos, goal, hits, 1,
+                                       &state, &outLen, (const Hit_s00cb_2480*)cache, 1) != 1 || state != 3;
+    if (!clear) {
         if (hits[0].f04 != 0 && *pScale > hits[0].f08) {
             *pScale = hits[0].f08;
             *pKind = hits[0].f0c;
         }
         self->flags &= 0xfffffff4;
-        clear = false;
     }
     return clear;
 }

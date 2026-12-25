@@ -307,6 +307,7 @@ struct RetailMWModel {
             return (mFlags & (1u << (i % 32))) != 0;
         return false;
     }
+    void AddRef() { ++mRefCount; }
     void Release() {
         if (mRefCount > 1) {
             mRefCount -= 1;
@@ -1029,11 +1030,11 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
 // The layered object as a real class: a counted base, members that construct themselves (a vector, the model
 // transform, the last rectangle), a viewer made in the constructor and a counted pointer to its window procedure.
 struct LayerVec3Data_0080e850 { float x, y, z; };
-LayerVec3Data_0080e850 gLayerOrigin_0080e850 = { 0.0f, 0.0f, 0.0f };        // 0x0164cd08
+LayerVec3Data_0080e850 gLayerOrigin = { 0.0f, 0.0f, 0.0f };        // 0x0164cd08
 struct LayerMatrix_0080e850 : rw::math::fpu::Matrix33Template<float, 0> {
     __forceinline LayerMatrix_0080e850(const LayerMatrix_0080e850& other) { Assign(other); }   // 0x0041cb40
 };
-extern LayerMatrix_0080e850 gLayerIdentity_0080e850;       // 0x0164ce30
+extern LayerMatrix_0080e850 gLayerIdentity;       // 0x0164ce30
 struct LayerVec3_0080e850 {
     float x, y, z;
     LayerVec3_0080e850(const LayerVec3Data_0080e850& v) : x(v.x), y(v.y), z(v.z) {}
@@ -1044,7 +1045,8 @@ struct LayerTransform_0080e850 {            // 0x38 bytes
     LayerVec3_0080e850 mOffset;
     float mScale;
     LayerMatrix_0080e850 mRotation;
-    LayerTransform_0080e850() : mModCount(0), mFlags(0), mOffset(gLayerOrigin_0080e850), mScale(1.0f), mRotation(gLayerIdentity_0080e850) {}
+    __forceinline void MakeIdentity() { mRotation = gLayerIdentity; mScale = 1.0f; reinterpret_cast<LayerVec3Data_0080e850&>(mOffset) = gLayerOrigin; mFlags = 0; mModCount = 0; }
+    LayerTransform_0080e850() : mModCount(0), mFlags(0), mOffset(gLayerOrigin), mScale(1.0f), mRotation(gLayerIdentity) {}
 };
 struct LayerPoint_0080e850 {
     float x, y;
@@ -1690,35 +1692,62 @@ bool cSPUILayerManager::Shutdown()
     return true;
 }
 
+struct ModelRef_0080fac0 : EA::AutoRefCount<RetailMWModel> {
+    ModelRef_0080fac0(RetailMWModel* model) : EA::AutoRefCount<RetailMWModel>(model) {}
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+};
+
+// A model in the slot vector's order: counted when it is appended in place, by the helper otherwise.
+static __forceinline void PushModel_0080fac0(ModelPtrVec& models, const ModelRef_0080fac0& model)
+{
+    if (models.mpEnd < models.mpCap)
+        new (static_cast<void*>(models.mpEnd++)) ModelRef_0080fac0(model);
+    else
+        models.DoInsertValue(models.mpEnd, const_cast<RetailMWModel**>(&model.mpObject));
+}
+
+// The model world of a UI layer.
+static __forceinline SP::cIModelWorld*& LayerModelWorld_0080fac0(cSPUILayerManager* manager, unsigned int layerId)
+{
+    SP::cIModelWorld** worlds = reinterpret_cast<SP::cIModelWorld**>(manager->mLayerInfos.mpBegin);
+    return layerId < 15 ? worlds[layerId] : *static_cast<SP::cIModelWorld**>(0);
+}
+
+static __forceinline unsigned int WindowLayerId_0080fac0(void* window)
+{
+    if (window) {
+        Canvas_0067cad0();
+        LayerShiftRecord query;
+        query.mValue = 10000;
+        query.mLimit = -10000;
+        query.mFlag = 0;
+        VisitWindowTreeDepthFirst(window, FUN_0080d6d0, &query);
+        return query.mValue;
+    }
+    return 0;
+}
+
 // @ 0x0080fac0
 SP::cMWModel* cSPUILayeredObject::AddModel(unsigned int instanceID, unsigned int groupID,
                                            SP::cMWModel* (__cdecl* pCreateModel)(unsigned int, unsigned int, SP::cIModelWorld*))
 {
-    cSPUILayerManager* lm = Canvas_0067cad0();
-    SP::cIModelWorld** picked;
-    if (mpWindow) {
-        uint32_t local = 0x2710;
-        uint32_t local2 = 0xffffd8f0;
-        uint8_t local3 = 0;
-        (void)local2;
-        Canvas_0067cad0();
-        VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local3);
-        if (local < 0xf)
-            picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin + local));
-        else
-            picked = 0;
-    } else {
-        picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin));
+    LayeredObject* const self = reinterpret_cast<LayeredObject*>(this);
+    cSPUILayerManager* const manager = Canvas_0067cad0();
+    SP::cIModelWorld*& worldSlot = LayerModelWorld_0080fac0(manager, WindowLayerId_0080fac0(self->mpWindow));
+    if (!pCreateModel)
+        pCreateModel = reinterpret_cast<SP::cMWModel* (__cdecl*)(unsigned int, unsigned int, SP::cIModelWorld*)>(CreateModelInWorld);
+    SP::cIModelWorld* const world = worldSlot;
+    ModelRef_0080fac0 model(reinterpret_cast<RetailMWModel*>(pCreateModel(instanceID, groupID, world)));
+    if (model) {
+        reinterpret_cast<LayerTransform_0080e850&>(model->mTransformFlags).MakeIdentity();
+        uint32_t group = SP::ModelManager()->GetModelGroup(0x032fab27, 0);
+        if (group < 0x40)
+            model->mGroups[group >> 5] &= ~(1u << (group & 0x1f));
+        PushModel_0080fac0(self->mModels, model);
+        self->mbRenderModel = true;
+        self->mLastRect.mRight = 0.0f;
     }
-    SP::cMWModel* m;
-    if (pCreateModel)
-        m = pCreateModel(instanceID, groupID, *picked);
-    else
-        m = (*picked)->CreateModel(instanceID, groupID, 4);
-    if (!m) return m;
-    m->mRefCount++;
-    // (remaining body: transform init + vector push) -- see partial.txt
-    return m;
+    return reinterpret_cast<SP::cMWModel*>(model.get());
 }
 
 // @ 0x0080fc50

@@ -727,24 +727,24 @@ Vector3 SP_UpdateFruitTarget(cGameObject* a1, FruitState* a2, float* f4)
     return out;
 }
 
+inline void* operator new(size_t, void* p, int) { return p; }
+struct FruitRef { void* mpObject; FruitRef() : mpObject(0) {} };
+struct FruitRun {                                                  // FruitState as its constructor sets it
+    uint32_t mState;
+    FruitRef mTree, mFruit;
+    int32_t  mIndex;
+    float    mDistance, mHeight;
+    uint32_t mTarget;
+    bool     mbReached, mbForced;
+    int32_t  mAction;
+    FruitRef mSound;
+    FruitRun() : mState(0), mIndex(-1), mDistance(0.0f), mHeight(0.0f), mTarget(0), mbReached(false), mbForced(false), mAction(-1) {}
+};
+inline bool SamePosition(const Vector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 // @ 0x00d75b10
 char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5, FruitState* a6, cFruitRequest* a7)
 {
-    if (a6 != 0)
-    {
-        a6->m00 = 0;
-        a6->m04.mpRef = 0;
-        a6->m08.mpRef = 0;
-        a6->m0c = 0xffffffff;
-        a6->m10 = g_v169ef40.x;
-        a6->m14 = g_v169ef40.y;
-        a6->m18 = 0;
-        a6->m1c = 0;
-        a6->m1d = 0;
-        a6->m20 = 0xffffffff;
-        a6->m24.mpRef = 0;
-    }
-
+    ::new ((void*)a6, 0) FruitRun();
     if (a7 != 0)
         a6->m1d = (a7->mFlag_18 != 0);
 
@@ -754,105 +754,92 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     if (!a1->mLoco_c0.pv22())
         return 1;
 
-    float   h = 0.0f;
-    Vector3 v = SP_UpdateFruitTarget(a1, a6, &h);
-
-    if (v.x != g_v169ef40.x || v.y != g_v169ef40.y || v.z != g_v169ef40.z)
-    {
-        cSimLocoTick* loco = (cSimLocoTick*)&a1->mLoco_c0;
-        float d = loco->pv29t() + h;
-
-        Vector3 out;
-        cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
-        void* dir = pm->DirectionToSurfacePosition((float*)&out, (float*)&v);
-        a1->MoveToPointAtSpeed(2, dir, d, kTwo);
+    float height = 0.0f;
+    const Vector3 target = SP_UpdateFruitTarget(a1, a6, &height);
+    if (!SamePosition(target, *(const Vector3*)&g_v169ef40)) {
+        Vector3 surface;
+        ((cSPCreatureBase_s00c1_bad0*)a1)->MoveToPointAtSpeed((void*)2, (Vec3f*)((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition((float*)&surface, (float*)&target),
+                               ((cSimLocoTick*)&a1->mLoco_c0)->pv29t() + height, 2.0f);
         a6->m00 = 1;
         return 1;
     }
-
     a1->GetTribe()->FUN_00c97020();
     return 1;
+}
+
+inline const float& FloatValue(const cTargetInfo* value)           // EA::Variant::GetFloat
+{
+    const uint16_t type = value->mKind12;
+    if (type == 0xd || type == 0x10) {
+        if (value->mFlags10 & 0x30)
+            return *value->mpFloat00;
+        return *(type ? &value->mValue00 : 0);
+    }
+    return DAT_015d9c6c_s00d8_f7a0;
+}
+struct TreeList {                                                  // sp_fixed_vector<cTreeData*, 256>
+    cGameObject** mpBegin;                                         // +0x00
+    cGameObject** mpEnd;                                           // +0x04
+    cGameObject** mpCapacity;                                      // +0x08
+    uint32_t      mAllocator[2];                                   // +0x0c
+    uint32_t      mBufferHeader;                                   // +0x14, 0: the buffer is not freed
+    cGameObject*  mBuffer[256];                                    // +0x18
+    TreeList()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 256;
+        mBufferHeader = 0;
+    }
+    ~TreeList() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct Mgr_s00d7_5c40 { void QueryTrees(const float* pos, TreeList& trees, void* mask, float radius, int sort, float* sortPos, int needFruit); };   // 0x00b0a0c0
+inline float PropertyFloat(IWin* list, uint32_t id, float fallback)
+{
+    cTargetInfo* value;
+    if (list && list->pv09(id, (void**)&value))
+        return FloatValue(value);
+    return fallback;
 }
 
 // @ 0x00d75c40
 cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
 {
-    float dist;
+    float radius = PropertyFloat(g_pPropertyMgr, 0x2ffd8df3u, 10.0f);
 
-    cTargetInfo* target = 0;
-    char haveTarget = 0;
-    if (g_pPropertyMgr != 0)
-        haveTarget = g_pPropertyMgr->pv09(0x2ffd8df3u, (void**)&target);
-
-    if (haveTarget && target != 0)
-    {
-        int kind = target->mKind12;
-        if (kind == 0xd || kind == 0x10)
-        {
-            if ((target->mFlags10 & 0x30) != 0)
-                dist = *target->mpFloat00;
-            // Reading the zero from the target instead of a literal keeps this arm a plain float select (xmm0),
-            // like the rest of the ladder: a `dist = 0.0f;` arm compiles to a load cl then keeps in x87.
-            else if (haveTarget)
-                dist = target->mValue00;
-            else
-                dist = 0.0f;
-        }
-        else
-        {
-            const float* pGround = &DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
-            dist = *pGround;
-        }
-    }
-    else
-    {
-        dist = kTen;
-    }
-
-    cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
-    if (rec == 0 || rec->mType00 != 2)
+    const cOrderRecord* const order = (const cOrderRecord*)a1->mB4c->FirstPending();
+    if (!order || order->mType00 != 2)
         return 0;
-
-    Vector3 pos;
-    pos.x = rec->mX2c;
-    pos.y = rec->mY30;
-    pos.z = rec->mZ34;
+    float position[3];
+    position[0] = order->mX2c;
+    position[1] = order->mY30;
+    position[2] = order->mZ34;
 
     if (!a1->mLoco_c0.pv22())
-        dist = (float)SP::GetPropertyFloat((const SP::cPropertyList *)g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
-
-    void* aStack[256];
-    void** begin = aStack;
-    void** end   = begin;
-
-    cTreeQuery* q = FUN_00b3d440_8((void*)&pos, &dist, &end, &begin, 0, 0, 0, 0);
-    q->FUN_00b0a0c0((void**)&begin, aStack, g_pTreeQueryCtx, dist, 1, 0, 1);
-
-    if (begin == end)
-    {
-        if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
-            operator delete[](begin);
+        radius = SP::GetPropertyFloat((const SP::cPropertyList*)g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
+    TreeList trees;
+    ((Mgr_s00d7_5c40*)SP::FruitManager())->QueryTrees(position, trees, g_pTreeQueryCtx,
+ radius, 1, 0, 1);
+    if (trees.empty())
         return 0;
-    }
-
     cGameObject* best = 0;
-    void** it = begin;
-    do {
-        cGameObject* tr = (cGameObject*)*it;
-        if (tr->m68.mpRef == 0)
-        {
-            if (best == 0)
-                best = tr;
+    cGameObject* chosen;
+    cGameObject** it = trees.mpBegin;
+    for (;;) {
+        chosen = *it;
+        if (!chosen->m68.mpRef) {
+            if (!best)
+                best = chosen;
+            if ((char)SP_CanReachFruit(a1, chosen))
+                break;
         }
-        if (SP_CanReachFruit(a1, tr))
+        if (++it == trees.mpEnd) {
+            chosen = best;
             break;
-        ++it;
-    } while (it != end);
-
-    if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
-        operator delete[](begin);
-
-    return best;
+        }
+    }
+    return chosen;
 }
 
 // local fixed-capacity pointer array (64 inline slots) filled by FUN_00b06bd0

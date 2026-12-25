@@ -69,6 +69,7 @@ struct cVerbIconInterpolationValue_s005e_16c0 {
     float mDuration;    // +0x10
     float mOverShoot;   // +0x14
     float mDampen;      // +0x18
+    void Update(float dt);                                   // 0x005e1d00
     void Init(float a, float b, float c, float d, float e);  // 0x005e1c80 (SP::cVerbIconInterpolationValue::Init)
     int IsAtTarget();
 };
@@ -1993,8 +1994,33 @@ int SP::cVerbIconInterpolationValue_s005e_16c0::IsAtTarget()
 }
 
 // @ 0x005e1d00
-void FUN_005e1d00(void* self)
-{ (void)self; }
+// Springs from the initial to the target value: rises past it by mOverShoot during the first (1 - mDampen) of the time,
+// then swings back around the target while the swing dies out.
+void SP::cVerbIconInterpolationValue_s005e_16c0::Update(float dt)
+{
+    if (IsAtTarget())
+        return;
+    mElapsed += dt;
+    if (mElapsed >= mDuration) {
+        mCurrent = mTarget;
+        mElapsed = mDuration;
+        return;
+    }
+    const float dampen = mDampen;
+    const float peak = mOverShoot + 1.0f;
+    const float t = mElapsed / mDuration;
+    const float riseTime = 1.0f - dampen;
+    const float start = 1.0f - dampen < 0.1f ? peak : sqrtf(t * (1.0f / riseTime)) * peak;
+    float rise;
+    if (t <= riseTime)
+        rise = start;
+    else
+        rise = start + (peak - start) * SseClamp((t - riseTime) / (dampen * 0.25f), 0.0f, 1.0f);
+    const float swing = SseClamp((t - riseTime) / dampen, 0.0f, 1.0f);
+    const float initial = mInitial;
+    const float scale = mOverShoot * cosf(swing * g_015f0090 * 1.5f) * (1.0f - swing) - mOverShoot + rise;
+    mCurrent = initial + (mTarget - initial) * scale;
+}
 
 // @ 0x005e1e90
 void FUN_005e1e90(void* self)

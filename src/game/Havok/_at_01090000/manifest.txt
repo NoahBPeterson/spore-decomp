@@ -58,3 +58,5 @@
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeAttachedConstraints_f870m@@YAXPAVhkEntity_s0109_f870m@@AAV?$hkArray_s0109_f870m@PAUhkConstraintInstance_s0109_f870m@@@@@Z  0109fdd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_internalActivateIsland_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkSimulationIsland_s010a_32c0@@@Z  0109ff50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?clone@hkFixedRigidMotion_s0109_7170@@UBEPAVhkMotion_s0109_60e0@@XZ  010971f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?buildJacobian@hkPointToPathConstraintData_s0109_4510@@UAEXABVhkConstraintQueryIn_s0109_4510@@AAVhkConstraintQueryOut_s0109_4510@@@Z  01094510  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_addEntitySI@@YAXPAVhkWorld_s0109_e8e0@@PAVhkEntity_s0109_f870@@H@Z  0109fb70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

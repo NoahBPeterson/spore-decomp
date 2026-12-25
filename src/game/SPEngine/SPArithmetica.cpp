@@ -70,6 +70,7 @@ struct Vec4 {
   float* b;  // +0
   float* e;  // +4
   float* c;  // +8
+  unsigned size() const { return (unsigned)(e - b); }
   Vec4() : b(0), e(0), c(0) {}
   void SlowPush(float* end, const float* v);
   void push_back(const float& v);   // 0x007f2a10
@@ -98,6 +99,8 @@ struct ArithCodeVec {
   ArithCode* b;  // +0
   ArithCode* e;  // +4
   ArithCode* c;  // +8
+  unsigned size() const { return (unsigned)(e - b); }
+  const ArithCode& operator[](unsigned i) const { return b[i]; }
   ArithCodeVec() : b(0), e(0), c(0) {}
   void insert(ArithCode* pos, unsigned n, const ArithCode* value); // 0x007f1bf0
   void resize(unsigned n);           // 0x007f1f60
@@ -108,12 +111,15 @@ struct EString {
   char*  end;    // +4
   char*  cap;    // +8
   void*  alloc;  // +0xc
+  unsigned size() const { return (unsigned)(end - begin); }
 };
 struct ENameVec {
   EString* AllocateAndCopy(unsigned n, EString* first, EString* last); // 0x007f1b90
   EString* b;  // +0
   EString* e;  // +4
   EString* c;  // +8
+  unsigned size() const { return (unsigned)(e - b); }
+  const EString& operator[](unsigned i) const { return b[i]; }
   ENameVec() : b(0), e(0), c(0) {}
   ENameVec& assign(const ENameVec& other);  // 0x007f1fe0
   void sub_553cc0(const EString& s);        // push_back (0x00553cc0)
@@ -125,6 +131,8 @@ struct PairVec {
   Pair* b;  // +0
   Pair* e;  // +4
   Pair* c;  // +8
+  unsigned size() const { return (unsigned)(e - b); }
+  const Pair& operator[](unsigned i) const { return b[i]; }
   PairVec() : b(0), e(0), c(0) {}
   PairVec& assign(const PairVec& other);    // 0x007f1ac0
 };
@@ -189,6 +197,11 @@ struct VecPtr {
   void* c;  // +8
   VecPtr() : b(0), e(0), c(0) {}
 };
+struct ArithmeticaByteCode {
+  void* data;  // +0
+  int size;    // +4, in 32-bit words
+  ArithmeticaByteCode() {}
+};
 class cArithmeticaProgram : public Resource { public:
   ENameVec mTokens;      // +0x18
   int pad24;             // +0x24
@@ -202,18 +215,10 @@ class cArithmeticaProgram : public Resource { public:
   PairVec mLabels;       // +0x80
   int pad8c, pad90;
   cArithmeticaProgram();
-  void* CompileToByteCode(void* out);
+  ArithmeticaByteCode CompileToByteCode();
   void Destroy();
   void Copy(const cArithmeticaProgram& other);
   void LookupRun(void* key);   // 0x007f20d0
-};
-struct ArithmeticaByteCode {
-  void* data;  // +0
-  int size;    // +4
-  ArithmeticaByteCode() {}
-};
-struct ProgStub {
-  ArithmeticaByteCode CompileToByteCode();  // __thiscall ret 4 (result through a hidden pointer)
 };
 extern void EAWriteUint32(void* w, void* s, int n, int f);
 struct VFactory {
@@ -232,10 +237,50 @@ int __stdcall ArithmeticaKeyRead(void** p, unsigned count)
 }
 
 // @ 0x007f1630
-void* cArithmeticaProgram::CompileToByteCode(void* out)
+// Layout, in 32-bit words: 'ARTH', 1, 2, size, instructions, labels, token and variable counts, then the token names.
+ArithmeticaByteCode cArithmeticaProgram::CompileToByteCode()
 {
-  (void)out;
-  return 0;
+  ArithmeticaByteCode code;
+  code.size = 5 + mInstructions.size() * 4 + mLabels.size() * 2;
+  unsigned nameBytes = 1;
+  for (unsigned i = 0; i < mTokens.size(); ++i)
+    nameBytes += mTokens[i].size() + 1;
+  code.size += nameBytes;
+  while (!(nameBytes & 3))   // sic: retail steps off a multiple of four, not onto one
+    ++nameBytes;
+  uint32_t* const data = new uint32_t[code.size];
+  code.data = data;
+  data[0] = 0x41525448;   // 'ARTH'
+  data[1] = 1;
+  data[2] = 2;
+  data[3] = code.size;
+  const unsigned instructionCount = mInstructions.size();
+  data[4] = instructionCount;
+  int at;   // retail leaves it unset when there are no instructions
+  for (unsigned i = 0; i < instructionCount; ++i) {
+    at = 5 + i * 4;
+    data[at] = mInstructions[i].f3;
+    data[at + 1] = *(const uint32_t*)&mInstructions[i].f1;
+    data[at + 2] = mInstructions[i].f2;
+    data[at + 3] = mInstructions[i].op;
+  }
+  at += 4;
+  data[at] = mLabels.size();
+  ++at;
+  for (unsigned i = 0; i < mLabels.size(); ++i) {
+    data[at] = mLabels[i].first;
+    data[at + 1] = mLabels[i].second;
+    at += 2;
+  }
+  data[at] = mTokens.size();
+  data[at + 1] = mVariables.size();
+  int offset = 0;
+  char* const names = (char*)&data[at + 2];
+  for (unsigned i = 0; i < mTokens.size(); ++i) {
+    strcpy(names + offset, mTokens[i].begin);
+    offset += mTokens[i].size() + 1;
+  }
+  return code;
 }
 
 inline void ArithmeticaWriteInt32(void* writer, int value)
@@ -246,7 +291,7 @@ inline void ArithmeticaWriteInt32(void* writer, int value)
 // @ 0x007f1820
 bool ArithmeticaWriteResource(void* prog, void* writer)
 {
-  ArithmeticaByteCode c = ((ProgStub*)prog)->CompileToByteCode();
+  ArithmeticaByteCode c = ((cArithmeticaProgram*)prog)->CompileToByteCode();
   int size = c.size;
   ArithmeticaWriteInt32(writer, size);
   ((void(__thiscall*)(void*, void*, int))VSLOT(writer, 0x38))(writer, c.data, size * 4);

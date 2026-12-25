@@ -21,3 +21,4 @@
 ../src/game/UTFSpore_Win32/MapFile.cpp  ??1MapFileMSVC_s0091_cc60@@QAE@XZ  0091cc60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/MapFile.cpp  ??0MapFileGCC3@?A0xf4086444@@QAE@XZ  0091c210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MapFile.cpp  ?GetAddressRep@MapFileGCC3@?A0xf4086444@@QAEHIIPAUFixedString@2@PAH@Z  0091c900  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ?Load@MapFileGCC3@?A0xf44af154@@QAE_NXZ  0091c640  /O2 /MD /Gy /TP /GS- /Isrc/game/include

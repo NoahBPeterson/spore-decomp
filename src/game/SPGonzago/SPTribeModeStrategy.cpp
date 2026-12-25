@@ -8,6 +8,7 @@ extern "C" void FUN_00cd45c0(char*, int);
 extern "C" char g_14774c4[];
 extern wchar_t gEmptyString16[];  // 0x01667bac
 
+#include "SP/cCollectableItems.h"
 #include "EA/ResourceMan/Key.h"
 #include "write_container.h"
 #include "EA/ResourceMan/Record.h"
@@ -1270,7 +1271,7 @@ struct COps {
     u8 FUN_00c744e0(void* k) { return ((Planet_s00cf_4660*)this)->Known((unsigned int*)k); }                     // 0x00c744e0
 };
 static __forceinline void* FUN_00b3d4d0_s00cd_ab10() { return SP::TribeRelationshipManager(); }
-namespace SP { struct SeenOwner; void FUN_00cd9660(SeenOwner* owner); void __fastcall FUN_00cd98e0(unsigned int index); }
+namespace SP { struct SeenOwner; void FUN_00cd9660(SeenOwner* owner); void __cdecl FUN_00cd98e0(unsigned int index); }
 static __forceinline void* FUN_00b6f0c0(u32 a) { return (void*)&SP::cSPIdentity::GetIDColor(a); }
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
@@ -7976,32 +7977,132 @@ void FUN_00cd9660(SeenOwner* owner)
 }
 }  // namespace SP
 
-// @ 0x00cd9760
+bool __fastcall FUN_00c8e870(Tribe* pSelf);                            // 0x00c8e870: has meat eaters
+
 namespace SP {
+bool __cdecl GetPropertyAsUint32Array(const cPropertyList* list, unsigned int id, int* count, unsigned int** values);  // 0x006a0840
+
+struct PlayerTraits {
+    char mPad[0x1100];
+    int mCreatureConsequenceTrait;                                     // +0x1100
+};
+enum TribeDiet { kDietHerbivore = (int)0xa8ec6f99, kDietCarnivore = (int)0xcfb01b93, kDietOmnivore = 0x5ece4770 };
+enum CreatureTrait { kTraitOmnivore = (int)0xb9de15f2, kTraitHerbivore = (int)0xfd159d91, kTraitCarnivore = 0x17e5ef84 };
+
+// @ 0x00cd9760
+// Marks the member kinds the player's tribe starts out with as already announced. Which kinds these are depends on
+// the tribe's diet and on the trait the player brought along from the creature game.
 __declspec(noinline) void FUN_00cd9760()
 {
-    cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    (void)tribe;
-    uint32_t recipe = 0;
-    uint32_t count = 0, list = 0;
-    GetPropertyAsUint32Array(0x01581288, recipe, &count, &list);
-}
-}  // namespace SP
+    Tribe* const tribe = (Tribe*)NounManager_s00cd_8e70()->GetPlayerTribe();
+    unsigned int listId = 0x860ed457;
+    int diet, trait;
+    if (FUN_00c8e850(tribe)) {
+        if (FUN_00c8e870(tribe)) {
+            diet = kDietOmnivore;
+            trait = kTraitOmnivore;
+        } else {
+            diet = kDietHerbivore;
+            trait = kTraitHerbivore;
+        }
+    } else {
+        diet = kDietCarnivore;
+        trait = kTraitCarnivore;
+    }
+    const int playerTrait = ((PlayerTraits*)((cTerrainEditor*)NounManager_s00cd_8e70())->GetCurrentTerrainSphere())->mCreatureConsequenceTrait;
+    if (playerTrait != 0)
+        trait = playerTrait;
 
-// @ 0x00cd98e0
-namespace SP {
-__declspec(noinline) void __fastcall FUN_00cd98e0(uint32_t index)
-{
-    uint32_t count = 0;
-    uint32_t list = 0;
-    if (((cTribeModeStrategy_s00cd_8e70*)gpTribeModeObject)->m19c == 0) return;
-    if (!GetPropertyAsUint32Array(0x01581288, 0x895b917a, &count, &list)) return;
-    if (count == 0 || index >= count) return;
-    for (uint32_t n = *(uint32_t*)(list + index * 4); n != 0; --n) {
-        operator delete[]((void*)n);
+    switch (diet) {
+    case kDietOmnivore:
+        switch (trait) {
+        case kTraitCarnivore: listId = 0xf09edb26; break;
+        case kTraitHerbivore: listId = 0x786b78cb; break;
+        case kTraitOmnivore: listId = 0x860ed457; break;
+        }
+        break;
+    case kDietCarnivore:
+        switch (trait) {
+        case kTraitCarnivore: listId = 0x848b06d8; break;
+        case kTraitHerbivore: listId = 0xc7568ce9; break;
+        case kTraitOmnivore: listId = 0xfd5b6dd5; break;
+        }
+        break;
+    case kDietHerbivore:
+        switch (trait) {
+        case kTraitCarnivore: listId = 0xb382eefd; break;
+        case kTraitHerbivore: listId = 0x4583fe5c; break;
+        case kTraitOmnivore: listId = 0x3e975c0e; break;
+        }
+        break;
+    }
+
+    int count = 0;
+    unsigned int* kinds;
+    if (GetPropertyAsUint32Array((const cPropertyList*)gPropertyList, listId, &count, &kinds) && count > 0) {
+        SeenMap& seen = ((SeenStrategy*)((cTribeModeStrategy_s00cd_8e70*)gpTribeModeObject))->mSeen;
+        for (int i = 0; i < count; ++i) {
+            const SeenIter itEnd = seen.end();
+            const uint32_t& kind = kinds[i];
+            if (seen.find(kind) == itEnd)
+                seen.operator_index(kind) = 1;
+        }
     }
 }
 }  // namespace SP
+
+namespace SP { void SplitItemId(unsigned __int64 id, uint32_t* pHi, uint32_t* pLo); void* MissionUI(); }   // 0x00593960, 0x00b3d3f0
+struct ItemIdsAllocator {                               // fixed_vector_allocator
+    uint32_t mDummy;
+    void*    mpPoolBegin;
+    ItemIdsAllocator(void* pool) : mpPoolBegin(pool) {}
+    void deallocate(void* p) { if (p != mpPoolBegin) operator delete[](p); }
+};
+struct ItemIdsBase {
+    unsigned __int64*  mpBegin;                         // +0x00
+    unsigned __int64*  mpEnd;                           // +0x04
+    unsigned __int64*  mpCapacity;                      // +0x08
+    ItemIdsAllocator   mAllocator;                      // +0x0c
+    ItemIdsBase(void* pool) : mAllocator(pool) {}
+    ~ItemIdsBase() { if (mpBegin) mAllocator.deallocate(mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(unsigned __int64* first, unsigned __int64* last)
+    {
+        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+};
+struct ItemIds : ItemIdsBase {
+    __declspec(align(8)) unsigned __int64 mBuffer[8];   // +0x18
+    ItemIds() : ItemIdsBase(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 8;
+    }
+};
+
+// @ 0x00cd98e0
+namespace SP {
+void __cdecl FUN_00cd98e0(uint32_t index)
+{
+    int count = 0;
+    uint32_t* counts = 0;
+    cCollectableItems* const items = *(cCollectableItems**)((char*)gpTribeModeObject + 0x19c);
+    if (items && GetPropertyAsUint32Array((uint32_t)gPropertyList, 0x895b917a, (uint32_t*)&count, (uint32_t*)&counts) && count > 0 && (uint32_t)count > index) {
+        uint32_t n = counts[index];
+        ItemIds ids;
+        while (n > 0) {
+            items->UnlockItemFromRowType((eastl::fixed_vector<unsigned __int64, 8, 1>&)ids, (eRowType)2, -1, 1, 0);
+            --n;
+            uint32_t instance;
+            uint32_t group;
+            SplitItemId(ids.mpBegin[0], &group, &instance);
+            ((::cPanel*)MissionUI())->FUN_00e19350((unsigned int)-15, instance);
+            ids.clear();
+        }
+    }
+}
+}
 
 // @ 0x00cd9a10
 namespace SP {

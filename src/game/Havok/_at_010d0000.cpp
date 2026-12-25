@@ -853,7 +853,7 @@ struct hkSymPointCollectorLocal_s010d_6420
 // ---- items of slice s010d6420 end
 
 // ---- items of slice s010dcd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char hkMonitorEndTag[] = "Et";                // string at 0x00143cd94
+static const char hkMonitorEndTag[] = "lt";                // 0x0143cd94: the end-of-list tag
 #ifdef _WIN32
 #endif
 typedef float hkReal;

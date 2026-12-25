@@ -13,6 +13,8 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+#include <new>
+#include <string.h>
 struct MissionWideString;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -89,8 +91,17 @@ struct SubMissionV {
     virtual void Finish();  // slot 87 (+0x15c)
 };
 #define SUBV(p) ((SubMissionV*)(p))
+struct cPropertySlots;
+struct cMissionPlanet {
+    u8    pad0[0x13c];
+    u32   mpModel;        // +0x13c
+};
 struct cMissionMultiStep {
-    u8    pad0[0x1f0];
+    u8    pad0[0x9c];
+    cMissionPlanet* mpActivePlanet;   // +0x09c
+    u8    padA0[0xe0];
+    cPropertySlots* mpPropertyList;   // +0x180
+    u8    pad184[0x6c];
     void* mSubBegin;      // +0x1f0
     void* mSubEnd;        // +0x1f4
     u8    pad1f8[0xc];
@@ -102,6 +113,7 @@ struct cMissionMultiStep {
     i32   SubCount() { return (i32)(((u8*)mSubEnd - (u8*)mSubBegin) >> 2); }
     void* SubAt(i32 i) { return ((void**)mSubBegin)[i]; }
     void* GetCurrSubMission();
+    bool  Init();         // 0x00c5a990
     void  FUN_00c59dc0();
     void  FUN_00c59e20();
     void  FUN_00c59f00();
@@ -200,7 +212,6 @@ public:
     bool GetStepKey(void* pKey);           // 0x00c5a610
     void OnAccept();                        // 0x00c5a790
     void DestroyStepLists();                // 0x00c5a7d0
-    bool Init();                            // 0x00c5a990
     void Shutdown();                        // 0x00c5ab80
     void GetUILongDescriptionSoFar(void* pString);   // 0x00c5ac60
     bool Write(void* pData);                // 0x00c5ae30
@@ -611,47 +622,151 @@ void cMissionMultiStep_dtor::Destroy()
     ((SP::cSPMission*)this)->SP::cSPMission::~cSPMission();  // 0x00c47680
 }
 
-// @ 0x00c5a990
-bool cMissionMultiStep_s00c5_a580::Init()
+// The virtual functions Init calls, by their slot in the mission's vtable.
+template <int N> struct MissionSlots : MissionSlots<N - 1> { virtual void Slot(MissionSlots<N>*) {} };
+template <> struct MissionSlots<0> {};
+struct cMissionShutdownSlots : MissionSlots<17> { virtual void Shutdown() = 0; };                    // +0x044
+template <int N> struct MissionSlots2 : MissionSlots2<N - 1> { virtual void Slot(MissionSlots2<N>*) {} };
+template <> struct MissionSlots2<0> : cMissionShutdownSlots {};
+struct cMissionInitSlots : MissionSlots2<73> {
+    virtual void DataImportOnInit() = 0;                                                             // +0x16c
+    virtual void DataExportOnInit() = 0;                                                             // +0x170
+};
+template <int N> struct MissionSlots3 : MissionSlots3<N - 1> { virtual void Slot(MissionSlots3<N>*) {} };
+template <> struct MissionSlots3<0> : cMissionInitSlots {};
+struct cMultiStepSlots : MissionSlots3<12> { virtual bool ValidateSteps() = 0; };                    // +0x1a4
+
+// A property holding resource keys: an array of them, or a single one stored in place.
+struct cKeyProperty {
+    struct Key { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID; };
+    const Key* mpValues;                  // +0x00
+    uint32_t mPad04;                      // +0x04
+    int      mCount;                      // +0x08
+    uint32_t mPad0c;                      // +0x0c
+    uint16_t mFlags;                      // +0x10
+    uint16_t mType;                       // +0x12
+    bool IsArray() const { return (mFlags & 0x30) != 0; }
+    int GetCount() const
+    {
+        if (IsArray())
+            return mCount;
+        if (mType != 0)
+            return 1;
+        return 0;
+    }
+    const Key* GetKeys() const { return IsArray() ? mpValues : (mType != 0 ? (const Key*)this : 0); }
+};
+struct cPropertySlots : MissionSlots<10> { virtual const cKeyProperty& GetProperty(uint32_t nId) = 0; };   // +0x28
+
+struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };                 // 0x00b96600, SPGonzago/_at_00b90000.cpp
+struct cMissionIDVector {
+    uint32_t* mpBegin;                    // +0x00
+    uint32_t* mpEnd;                      // +0x04
+    uint32_t* mpCapacity;                 // +0x08
+    uint32_t  mAllocator[2];              // +0x0c
+    cMissionIDVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cMissionIDVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* pSlot = mpEnd++;
+            if (pSlot)
+                *pSlot = value;
+        } else {
+            ((S96600*)this)->fn(mpEnd, (unsigned int*)&value);
+        }
+    }
+};
+
+class C_00fec590_s01012910 {  // SP::cSPMissionManager, SPGonzago/SPMissionManager.cpp
+public:
+    ::cSPMission* CreateMissionFromID(uint32_t nMissionID, uint32_t nPlanetModel, uint32_t nOwnerEmpire, uint32_t nParent);   // 0x00fec590
+};
+namespace SP { void* GetMissionManager(); }                                // 0x00feb9f0
+
+struct SubMission { virtual int AddRef() = 0; virtual int Release() = 0; };
+typedef EA::AutoRefCount<SubMission> cSubMissionRef;
+struct cSubMissionVector {
+    cSubMissionRef* mpBegin;              // +0x00
+    cSubMissionRef* mpEnd;                // +0x04
+    cSubMissionRef* mpCapacity;           // +0x08
+    void push_back(const cSubMissionRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSubMissionRef(value);
+        else
+            FUN_00aea5d0(mpEnd, value);
+    }
+    void FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value);   // 0x00aea5d0 DoInsertValue
+};
+extern "C" cSubMissionRef* FUN_00ac97a0(cSubMissionRef* first, cSubMissionRef* last, cSubMissionRef* resultEnd) throw(...);  // 0x00ac97a0 copy_backward
+
+// The body, as in EASTL: with it in sight the compiler knows that the value's address does not escape.
+__declspec(noinline) void cSubMissionVector::FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value)
 {
-    if (!cSPMission::Init())
+    if (mpEnd != mpCapacity) {
+        const cSubMissionRef* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) cSubMissionRef(*(mpEnd - 1));
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        cSubMissionRef* const pNewData = nNewSize ? (cSubMissionRef*)operator new[](nNewSize * sizeof(cSubMissionRef), "Simulator", 0, 0, 0, 0xd1) : 0;
+        cSubMissionRef* pNewEnd = (cSubMissionRef*)memcpy(pNewData, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+        ::new (pNewEnd) cSubMissionRef(value);
+        ++pNewEnd;
+        pNewEnd = (cSubMissionRef*)memcpy(pNewEnd, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00c5a990
+bool cMissionMultiStep::Init()
+{
+    if (!((SP::cSPMission*)this)->SP::cSPMission::Init())
         return false;
-
-    OnEnterStep();
-    if (!OnValidateSteps())
+    ((cMultiStepSlots*)this)->DataImportOnInit();
+    if (!((cMultiStepSlots*)this)->ValidateSteps())
         return false;
-    OnResetSteps();
+    ((cMultiStepSlots*)this)->DataExportOnInit();
 
-    int nCount = 0;
-    void* pDefinition = nullptr;
-    GetPropertyAsKeyArray(this, 0x6d03cf70, &pDefinition);
-    int nStepCount = 0;
-    AddStepToSchedule(0x6d03cf70);
+    cMissionIDVector ids;
+    const cKeyProperty& property = mpPropertyList->GetProperty(0x6d03cf70);
+    int keyCount = property.GetCount();
+    if (keyCount > 0) {
+        const cKeyProperty::Key* pKeys = property.GetKeys();
+        for (int i = 0; i < keyCount; ++i)
+        {
+            int nId = pKeys[i].mInstanceID;
+            ids.push_back(nId);
+        }
+    }
 
-    for (int i = 0; i < nStepCount; ++i) {
-        uint32_t nMissionId = 0;
-        uint32_t nOwner = 0;
-        cSPMissionManager* pManager = GetMissionManager();
-        cSPMission* pMission = pManager->CreateMissionFromID(nMissionId, nOwner,
-                                                            GetOwnerEmpire(), this);
-        if (pMission == nullptr) {
-            ReleaseStepListContents();
+    C_00fec590_s01012910* pManager = (C_00fec590_s01012910*)SP::GetMissionManager();
+    int count = ids.size();
+    for (int i = 0; i < count; ++i) {
+        uint32_t nId = ids[i];
+        uint32_t nModel = mpActivePlanet->mpModel;
+        SubMission* pMission = (SubMission*)pManager->CreateMissionFromID(nId, nModel, (uint32_t)((SP::cSPMission*)this)->GetOwnerEmpire(), (uint32_t)this);
+        if (!pMission) {
+            ((cMultiStepSlots*)this)->Shutdown();
             return false;
         }
-        pMission->AddRef();
-        if (mpRewardEnd < mpRewardBegin + 1) {
-            *mpRewardEnd++ = pMission;
-            pMission->AddRef();
-        } else {
-            ResizeMissionList(mpRewardEnd, 1);
-        }
-        pMission->Release();
-        nCount = i + 1;
+        cSubMissionRef missionRef(pMission);
+        ((cSubMissionVector*)&mSubBegin)->push_back(missionRef);
     }
-    (void)nCount;
-
-    CreateMissionSteps(this);
-    mCurrentStepIndex = 0;
+    ((SP::cSPMission*)this)->PickRewards();
+    mCurrSub = 0;
     return true;
 }
 

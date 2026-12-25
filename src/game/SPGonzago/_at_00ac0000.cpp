@@ -2357,14 +2357,30 @@ float __cdecl FUN_00ac3db0(uint32_t cellA, uint32_t cellB) {
   return (float)sqrt((double)((dz * dz + dy * dy) + dx * dx));
 }
 
+static __forceinline float Length(const cSPVector3& v)
+{
+  return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Reads the components into locals first: retail loads all three before the root.
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+  float x = v.x, y = v.y, z = v.z;
+  float inverse = 1.0f / Length(v);
+  return cSPVector3(x * inverse, y * inverse, z * inverse);
+}
+
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // @ 0x00ac3e30
-float __cdecl FUN_00ac3e30(const float* pos, uint32_t cell) {
-  float d[3];
-  FUN_00ac1510(cell >> 17, cell & 0xff, (cell >> 8) & 0xff, d);
-  float x = pos[0], y = pos[1], z = pos[2];
-  float inv = 1.0f / (float)sqrt((double)((x * x + y * y) + z * z));
-  float dz = z * inv - d[2], dy = y * inv - d[1], dx = x * inv - d[0];
-  return (float)sqrt((double)((dz * dz + dy * dy) + dx * dx));
+// Distance between the direction of a position and the direction of a planet cell, on the unit sphere.
+float __cdecl FUN_00ac3e30(const float* pos, PlanetCellCode cell) {
+  cSPVector3 direction;
+  FUN_00ac1510(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+  return Length(Difference(Normalized(*(const cSPVector3*)pos), direction));
 }
 
 struct HashCounter {

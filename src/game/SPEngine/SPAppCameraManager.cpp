@@ -731,18 +731,6 @@ bool cCameraManager_s007c_6750::Shutdown()
     return true;
 }
 
-// @ 0x007c6eb0
-void SP::cCameraManager::ClearControllers()
-{
-    int n = (int)((char*)mControllers.mpEnd - (char*)mControllers.mpBegin) >> 2;
-    for (int i = 0; i < n; i++) {
-        void* c = mControllers.mpBegin[i];
-        if (c) ((void(__thiscall*)(void*))((void**)*(void**)c)[0x14 / 4])(c);
-    }
-    mControllers.mpEnd = mControllers.mpBegin;
-    mActiveControllerIndex = 0;
-}
-
 // EA::Messaging::IHandlerRC with the constructor that is inlined here (the header declares it out of line).
 struct cInlineHandlerRC {
     virtual ~cInlineHandlerRC();
@@ -765,6 +753,70 @@ struct cMessageServer {
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void AddHandler(EA::Messaging::IHandler* handler, unsigned int id);   // +0x20
 };
+
+// The controller id map with the library's operator[] as it is inlined into ClearControllers.
+struct cControllerIDMapInline : public cControllerIDMap {
+    struct true_type {};
+    struct value_type {
+        unsigned int first;
+        int second;
+        value_type(unsigned int key) : first(key), second(0) {}
+    };
+    struct iterator {
+        node_type* mpNode;
+        node_type** mpBucket;
+        iterator(node_type* node, node_type** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    };
+    struct insert_return_type {
+        iterator first;
+        bool second;
+    };
+    // noalias: the call changes no other local, so its result shares the stack slot of the finished temporaries (codegen.md 20.6)
+    __declspec(noalias) insert_return_type DoInsertValue(const value_type& value, true_type);   // 0x007c3990
+    void clear()
+    {
+        ((WideHashtable*)this)->DoFreeNodes((void**)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    node_type* DoFindNode(node_type* node, const unsigned int& key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->mValue.first)
+                return node;
+        return 0;
+    }
+    __forceinline iterator find(const unsigned int& key)
+    {
+        const unsigned int n = key % mnBucketCount;
+        node_type* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    __forceinline int& operator[](const unsigned int& key)
+    {
+        node_type* const found = find(key).mpNode;
+        if (found != mpBucketArray[mnBucketCount])
+            return found->mValue.second;
+        const insert_return_type result = DoInsertValue(value_type(key), true_type());
+        return result.first.mpNode->mValue.second;
+    }
+};
+
+// @ 0x007c6eb0
+void SP::cCameraManager::ClearControllers()
+{
+    ((cControllerIDMapInline&)mControllerIDMap).clear();
+    const int n = (int)mControllers.size();
+    for (int i = 0; i < n; ++i) {
+        if (mControllers[i])
+            mControllers[i]->Shutdown();
+    }
+    ((VecStub&)mControllers).clear();
+    ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("SP_App", 0, 0, 0, 0) cNullCameraController);
+    ((cControllerIDMapInline&)mControllerIDMap)[SP::cICameraManager::kNullControllerID] = 0;
+    mActiveControllerIndex = 0;
+}
 
 // @ 0x007c70b0
 bool SP::cCameraManager::Init(const char* cheatName)

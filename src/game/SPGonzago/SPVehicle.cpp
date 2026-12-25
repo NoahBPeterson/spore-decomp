@@ -5276,36 +5276,37 @@ bool PathSolver::Solve(PathRequest* p)
     return true;
 }
 
+// A path point: a vector class with its own copies, so that they go component by component.
+struct PathPoint : RwVector3 {
+    PathPoint() {}
+    PathPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+    PathPoint(const PathPoint& v) { x = v.x; y = v.y; z = v.z; }
+    PathPoint& operator=(const PathPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    PathPoint Normalized() const
+    {
+        const float inverse = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
+        return PathPoint(x * inverse, y * inverse, z * inverse);
+    }
+    PathPoint operator*(float scale) const { return PathPoint(x * scale, y * scale, z * scale); }
+};
+__forceinline PathPoint& AsPathPoint(RwVector3& position) { return static_cast<PathPoint&>(position); }
+__forceinline float GetPathHeight(cPlanetModel_s00ca_1310* planet, const RwVector3& position)
+{
+    float height;
+    float offset;
+    planet->FUN_00c9ff40(&position, &height, &offset);
+    return height;
+}
+
 // @ 0x00ca1c60
 void PathSolver::FUN_00ca1c60(PathSplineData* p)
 {
-    PathSolver* self = this;
+    // Puts the centre and every node at the height of the path over the planet.
     SP::PlanetModel();
-    RwVector3* center = &p->mCenter;
-    float height;
-    float offset;
-    self->mPlanet->FUN_00c9ff40(center, &height, &offset);
-
-    float inv = 1.0f / sqrtf(((center->x * center->x + center->y * center->y) +
-                              center->z * center->z) + 1e-8f);
-    volatile float vinv = inv;
-    volatile float tx = center->x * vinv;
-    volatile float ty = center->y * vinv;
-    volatile float tz = center->z * vinv;
-    center->x = tx * height;
-    center->y = ty * height;
-    center->z = tz * height;
-
-    int n = p->mpEnd - p->mpBegin;
-    for (int i = 0; i < n; i++) {
-        RwVector3* node = (RwVector3*)((char*)p->mpBegin + i * 0x3c);
-        self->mPlanet->FUN_00c9ff40(node, &height, &offset);
-        float ninv = 1.0f / sqrtf(((node->x * node->x + node->y * node->y) +
-                                   node->z * node->z) + 1e-8f);
-        node->x = (node->x * ninv) * height * offset;
-        node->y = (node->y * ninv) * height * offset;
-        node->z = (node->z * ninv) * height * offset;
-    }
+    AsPathPoint(p->mCenter) = AsPathPoint(p->mCenter).Normalized() * GetPathHeight(mPlanet, p->mCenter);
+    const int count = p->mpEnd - p->mpBegin;
+    for (int i = 0; i < count; i++)
+        AsPathPoint(p->mpBegin[i].mPos) = AsPathPoint(p->mpBegin[i].mPos).Normalized() * GetPathHeight(mPlanet, p->mpBegin[i].mPos);
 }
 
 // @ 0x00ca1dc0
@@ -11359,7 +11360,7 @@ enum VehiclePurpose_s01357f40 {};
 enum CargoType_s01357f40 {};
 bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
 bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
-bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*);
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);
 bool Read_00cab0e0_s01357f40(ISerializerReadStream*, void*);
 bool Read_00ca75e0_s01357f40(ISerializerReadStream*, void*);
 bool Read_00ca9fe0_s01357f40(ISerializerReadStream*, void*);
@@ -11422,7 +11423,7 @@ void InitVehicleAttributes()
     ADD_s01357f40(28, "mbDrone", 0x04cc2134, 0xbce, BOOL_ATTR_s01357f40)
     ADD_s01357f40(29, "mStance", 0x052d8b08, 0xb24, UINT_ATTR_s01357f40, SetDefault_00c9f080_s01357f40, &cVehicle_sStanceDefault, 0)
     ADD_s01357f40(30, "mLocomotionHint", 0x05b56c0d, 0xaf8, UINT_ATTR_s01357f40)
-    ADD_s01357f40(31, "mpHitSphere", 0x065bcd6f, 0xcfc, Read_00bd0cb0_s01357f40, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
+    ADD_s01357f40(31, "mpHitSphere", 0x065bcd6f, 0xcfc, ReadObjectPtr_02e71a5a, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, (ValidateFunction_t_s01357f40)Valid_00b6f550, ToXmlObjectPtr)
 }
 }

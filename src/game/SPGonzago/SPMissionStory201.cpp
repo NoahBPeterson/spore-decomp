@@ -19,6 +19,7 @@ extern "C" char g_1470128[];
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cHerd.h"
 #include "SP/cPlanet.h"
 #include "SP/cSPMission.h"
 #include "SP/cSolarSystem.h"
@@ -29,6 +30,8 @@ extern "C" char g_1470128[];
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -53,6 +56,7 @@ struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    CamInfo* initDefault(void* owner);  // 0x00ad7a30
     void* forwardC();  // 0x00ad7b50
 };
 struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -309,7 +313,8 @@ struct cSPMission {
 };
 struct cSPMissionStory201 : cSPMission {
     void*    m180;   // +0x180
-    char     pad_184[0x1f4 - 0x184];
+    char     pad_184[0x1f0 - 0x184];
+    int      m1f0;   // +0x1f0
     cPlanet* m1f4;   // +0x1f4
     unsigned m1f8;   // +0x1f8
     unsigned m1fc;   // +0x1fc
@@ -320,7 +325,16 @@ struct cSPMissionStory201 : cSPMission {
     void GetUIShortDescription();                       // 0x00c5f690
     bool FUN_00c5f770();                                // 0x00c5f770
     bool FUN_00c5fcf0();                                // 0x00c5fcf0
-    void FUN_00c5ff50();                                // 0x00c5ff50
+    void Update(int nMode);                             // 0x00c5ff50
+    cPlanet* GetScannedPlanet() const { return m1f4; }
+    // Moves the story on to a step and refreshes the mission's text; no-op when it is already there.
+    void SetStep(int nStep)
+    {
+        if (m1f0 != nStep) {
+            m1f0 = nStep;
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+        }
+    }
     void OnArtifactScanned();                           // 0x00c60120
 };
 static bool TagNameHelper(cPlanet* planet, wstring* out)
@@ -562,6 +576,165 @@ enum {
     kMsgTerraformAction      = 0x6441936,
 };
 // ---- items of slice s00c602b0 end
+
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2]; // +0x0c, an A
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> cSPVector3Vector;
+namespace SP {
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
+extern float g_168f5e8;   // 0x0168f5e8
+extern float g_168f5ec;   // 0x0168f5ec
+extern float g_168f5f0;   // 0x0168f5f0
+extern float g_146da4c;   // 0x0146da4c
+// The point of the range nearest to p. This copy is not verified against retail.
+__declspec(noinline) inline Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)  // 0x00c4bdc0
+{
+    Vector3 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDist = g_146da4c;
+    for (const Vector3* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float d = dz * dz + dx * dx + dy * dy;
+        if (d < bestDist) {
+            best = *it;
+            bestDist = d;
+        }
+    }
+    return best;
+}
+}
+struct cHerdLocomotive {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();   // +0x2c
+};
+struct cHerdCreature {
+    char            pad_000[0xc0];
+    cHerdLocomotive mLocomotive;          // +0xc0
+    char            pad_0c4[0xb5e - 0xc4];
+    bool            mbFlag_b5e;           // +0xb5e
+    char            pad_b5f[0xb62 - 0xb5f];
+    bool            mbFlag_b62;           // +0xb62
+};
+struct cHerdCreatureVector {
+    cHerdCreature** mpBegin;              // +0x00
+    cHerdCreature** mpEnd;                // +0x04
+    int size() const { return mpEnd - mpBegin; }
+    cHerdCreature* operator[](int i) const { return mpBegin[i]; }
+};
+struct cHerdVector {
+    SP::cHerd** mpBegin;                  // +0x00
+    SP::cHerd** mpEnd;                    // +0x04
+    int size() const { return mpEnd - mpBegin; }
+    SP::cHerd* operator[](int i) const { return mpBegin[i]; }
+};
+struct cHerdMission {
+    char        pad_000[0x240];
+    cHerdVector mHerds;                   // +0x240
+};
+struct cParentMission {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int interfaceID);   // +0x0c
+};
+class cSPMissionFetch {
+public:
+    bool CheckTargetPlanet(void* pPosition, void* pNearest);   // 0x00c5eb50
+
+    char            pad_000[0x17c];
+    cParentMission* mpParentMission;      // +0x17c
+};
+
+// @ 0x00c5eb50
+// The position of the diseased herd animal nearest to pPosition, from the parent mission's herds.
+bool cSPMissionFetch::CheckTargetPlanet(void* pPosition, void* pNearest)
+{
+    cParentMission* parent = mpParentMission;
+    cHerdMission* mission = parent ? (cHerdMission*)parent->AsInterface(0x422227d) : 0;
+    if (!mission)
+        return false;
+    const cHerdVector& herds = mission->mHerds;
+    cSPVector3Vector positions;
+    for (int i = 0, count = herds.size(); i < count; i++) {
+        const cHerdCreatureVector& members = (const cHerdCreatureVector&)herds[i]->mHerd;
+        int n = members.size();
+        for (int j = 0; j < n; j++) {
+            cHerdCreature* creature = members[j];
+            if (creature->mbFlag_b62 && !creature->mbFlag_b5e)
+                positions.push_back(creature->mLocomotive.GetPosition());
+        }
+    }
+    bool found = !positions.empty();
+    if (found)
+        *(SP::Vector3*)pNearest = SP::FUN_00c4bdc0((const SP::Vec3Range_s00c4_bdc0*)&positions, (const SP::Vector3*)pPosition);
+    return found;
+}
 
 // @ 0x00c5ed90
 void Mission::FUN_00c5ed90(int v)
@@ -1069,9 +1242,72 @@ void* FUN_00c5fe00()
     return 0;
 }
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
+struct CActTarget_s00ad_7ad0 { void Dtor(); };      // 0x00ad7ad0, SPGonzago/SmallFunctions.cpp
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int nId, int pTarget, int nFlags); }; }   // 0x00ae09b0, SPGonzago/_at_00ae0000.cpp
+namespace SP { void* TribeRelationshipManager(); void* GetActivePlanet(); }   // 0x00b3d4d0, 0x01021260
+
+// An eastl::string passed by value.
+struct Str3 {
+    char* mpBegin;                        // +0x00
+    char* mpEnd;                          // +0x04
+    char* mpCapacity;                     // +0x08
+    void* mpAllocator;                    // +0x0c
+    __forceinline Str3(const char* pText) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const size_t nLength = strlen(pText);
+        ((cString8*)this)->RangeInitialize((int)(nLength + 1));
+        char* const pBegin = mpBegin;
+        memcpy(pBegin, pText, nLength);
+        mpEnd = pBegin + nLength;
+        *mpEnd = 0;
+    }
+};
+struct CSporeSim { bool AddMission(Str3 name, int nEvent, int bForce); };   // 0x0100a7c0, SPGonzago/SPSimulatorSpaceGame.cpp
+
+// A camera or trigger target that follows a spatial object.
+struct cSpatialActionTarget {
+    cSPVector3 mPosition;                 // +0x00
+    cSPVector3 mVelocity;                 // +0x0c
+    float      mScale;                    // +0x18
+    float      mOrientation[4];           // +0x1c
+    void*      mpSpatial;                 // +0x2c
+    cSpatialActionTarget(void* pSpatial) { ((CamInfo*)this)->initDefault(pSpatial); }
+    ~cSpatialActionTarget() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }
+};
+
+static __forceinline bool HasGameEventOccurred(unsigned int nEvent)
+{
+    return ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(nEvent);
+}
+
 // @ 0x00c5ff50
-void cSPMissionStory201::FUN_00c5ff50()
-{}
+void cSPMissionStory201::Update(int nMode)
+{
+    if (nMode != 1 || !((SP::cSPMission*)this)->IsActive())
+        return;
+
+    cPlanet* pPlanet = (cPlanet*)SP::GetActivePlanet();
+    if (m1f0 == 0 && pPlanet == GetScannedPlanet())
+        SetStep(1);
+
+    if (pPlanet == GetScannedPlanet() && !HasGameEventOccurred(0x4922e1e)) {
+        if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredUFOWreckPlanet", 0x4922e1e, 1)) {
+            cSpatialActionTarget target(FUN_00c5fd90());
+            ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+        }
+    }
+
+    if (m1f0 == 2 && pPlanet == (cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())
+        SetStep(3);
+
+    if (pPlanet == (cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet() && !HasGameEventOccurred(0x4922e20)) {
+        if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredRuinPlanet", 0x4922e20, 1)) {
+            cSpatialActionTarget target(FUN_00c5fe00());
+            ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+        }
+    }
+}
 
 // @ 0x00c60120
 void cSPMissionStory201::OnArtifactScanned()

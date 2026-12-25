@@ -737,72 +737,99 @@ void SpatialObjS_s00b308f0::funcA4h()
     mFlags &= 0xffffff8f;
 }
 
-// @ 0x00c899a0
-bool SpatialObjS_s00b308f0::func7Ch(char a4, float* out)
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0)
 {
-    BBox box;
-    box.mn.x = -0.5f;
-    box.mn.y = -0.5f;
-    box.mn.z = 0.0f;
-    box.mx.x = 0.5f;
-    box.mx.y = 0.5f;
-    box.mx.z = 1.0f;
+    mTranslation.x = g_vec1695248.x;
+    mTranslation.y = g_vec1695248.y;
+    mTranslation.z = g_vec1695248.z;
+    mScale = DAT_01485720;
+    mRotation.Assign(reinterpret_cast<const Matrix33&>(g_mat16952ac));
+}
 
-    bool computed;
-    BBox* pB;
-    if ((mFlags & 0x10) != 0 && (mFlags & 0x20) == 0) {
-        computed = false;
-        pB = &box;
+// SP::cSpatialObject returns GetWorldExtents (slot 27) by value; here the original has the result written into the box
+// it already has, so this view of that one slot takes the address.
+struct SpatialExtentsView {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual const BBox& GetWorldExtents(BBox* result);    // +0x6c
+};
+// The app's main viewer accessor: retail vtable slot 22 (the SP::cIApp header still has the dev build's slot 21).
+struct AppViewerView {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual SP::cViewer* MainViewer();                    // +0x58
+};
+
+inline void SetTo(cSPVector3& r, const cSPVector3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+inline Vector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3& ScaleBy(cSPVector3& v, float f) { v.x *= f; v.y *= f; v.z *= f; return v; }
+inline Vector3 UnitVector(cSPVector3 v)
+{
+    cSPVector3 unit(v);
+    const float inverse = 1.0f / sqrtf(LengthSquared(unit));
+    unit.x *= inverse;
+    unit.y *= inverse;
+    unit.z *= inverse;
+    return unit;
+}
+inline cSPVector3 CenterOf(const BBox& box)
+{
+    const Point3& low = box.mn;
+    const Point3& high = box.mx;
+    const cSPVector3 sum(low.x + high.x, low.y + high.y, low.z + high.z);
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
+inline cSPVector3 TransformedPoint(const cSPVector3& p, const float* m)
+{
+    return cSPVector3(p.x * m[0] + (p.y * m[4] + p.z * m[8]) + m[12],
+                      p.x * m[1] + (p.y * m[5] + p.z * m[9]) + m[13],
+                      p.x * m[2] + (p.y * m[6] + p.z * m[10]) + m[14]);
+}
+
+// Where the object is on the screen (out[0], out[1]): the point 0.9 of its height above its position (`above`), or the
+// centre of its extents. False if that point is behind the camera or the object is hidden.
+// @ 0x00c899a0
+bool SpatialObjS_s00b308f0::func7Ch(char above, float* out)
+{
+    BBox box(0.5f, 1.0f);
+    const bool hasExtents = (mFlags & 0x10) == 0 || (mFlags & 0x20) != 0;
+    const BBox* extents = hasExtents ? (const BBox*)&((SP::cSpatialObject*)this)->GetLocalExtents() : &box;
+    const float height = extents->mx.z * 0.9f;
+    cSPVector3 pos = ((SP::cSpatialObject*)this)->GetPosition();
+    cSPVector3 point;
+    if (above) {
+        cSPVector3 up = UnitVector(pos);
+        ScaleBy(up, height);
+        SetTo(point, Sum(up, pos));
+    } else if (hasExtents) {
+        point = CenterOf(((SpatialExtentsView*)this)->GetWorldExtents(&box));
     } else {
-        computed = true;
-        pB = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x68))(this);
-    }
-    float ext = pB->mx.z * 0.9f;
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
-    float px = pos->x, py = pos->y, pz = pos->z;
-    Vector3 ctr;
-    if (a4 != 0) {
-        volatile float inv = 1.0f / sqrtf(px * px + (py * py + pz * pz));
-        volatile float m;
-        m = px * inv; m = m * ext; ctr.x = m + px;
-        m = py * inv; m = m * ext; ctr.y = m + py;
-        m = pz * inv; m = m * ext; ctr.z = m + pz;
-    } else if (computed) {
-        BBox* p = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*, void*))VT(0x6c))(this, &box);
-        ctr.x = (p->mn.x + p->mx.x) * 0.5f;
-        ctr.y = (p->mx.y + p->mn.y) * 0.5f;
-        ctr.z = (p->mx.z + p->mn.z) * 0.5f;
-    } else {
-        Transform t;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_mat16952ac)));
-        t.pos = g_vec1695248;
-        t.flags = 0;
-        t.version = 0;
-        t.scale = 1.0f;
-        LocalToWorldTransform(&t);
-        ((::BoundingBox*)&box)->TransformBy((*(Transform const*)(&t)));
-        ctr.x = (box.mx.x + box.mn.x) * 0.5f;
-        ctr.y = (box.mx.y + box.mn.y) * 0.5f;
-        ctr.z = (box.mx.z + box.mn.z) * 0.5f;
+        cSPTransform transform;
+        LocalToWorldTransform((Transform*)&transform);
+        ((cSPBoundingBox*)&box)->Transform(transform);
+        point = CenterOf(box);
     }
 
-    void* app = SP::App();
-    void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    cSPVector3 v = ((SP::cViewer*)viewer)->ProjectPoint(*(cSPVector3*)&ctr);
-
-    const float* M = (const float*)((char*)viewer + 0x40);
-    float t1 = ((((M[8] * ctr.z) + (M[4] * ctr.y)) + (M[0] * ctr.x)) + M[0xc]) * g_vec1695294.x;
-    float t2 = ((((M[9] * ctr.z) + (M[5] * ctr.y)) + (M[1] * ctr.x)) + M[0xd]) * g_vec1695294.y;
-    float t3 = ((((M[10] * ctr.z) + (M[6] * ctr.y)) + (M[2] * ctr.x)) + M[0xe]) * g_vec1695294.z;
-    float d = (t3 + t2) + t1;
-    if (0.0f > d)
+    SP::cViewer* viewer = ((AppViewerView*)SP::App())->MainViewer();
+    const cSPVector3 screen = viewer->ProjectPoint(point);
+    const cSPVector3 inCamera = TransformedPoint(point, (const float*)&viewer->mWorldToCameraTransform);
+    if (DotProduct(inCamera, g_vec1695294) < 0.0f)
         return false;
     if (funcE30())
         return false;
     float area[4];
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)area);
-    out[0] = ((v.x + 1.0f) * area[2]) * 0.5f;
-    out[1] = ((1.0f - v.y) * area[3]) * 0.5f;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);
+    out[0] = ((screen.x + 1.0f) * area[2]) * 0.5f;
+    out[1] = ((1.0f - screen.y) * area[3]) * 0.5f;
     return true;
 }
 
@@ -938,19 +965,9 @@ void __stdcall F8a480(StrAssigner* self)
     ((BasicString*)self)->assign(&g_empty13ec47c, &g_empty13ec47c);
 }
 
-inline cSPMatrix3::cSPMatrix3() {}
 inline cSPBoundingBox::cSPBoundingBox(const cSPBoundingBox& o)
     : mMin(o.mMin), mMax(o.mMax)
 {
-}
-inline cSPTransform::cSPTransform()
-    : mFlags(0), mModificationCount(0)
-{
-    mTranslation.x = g_vec1695248.x;
-    mTranslation.y = g_vec1695248.y;
-    mTranslation.z = g_vec1695248.z;
-    mScale = DAT_01485720;
-    mRotation.Assign(reinterpret_cast<const Matrix33&>(g_mat16952ac));
 }
 
 // @ 0x00c8a4a0

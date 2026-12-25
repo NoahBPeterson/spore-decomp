@@ -3,6 +3,7 @@
 // (vector_map erase/operator[]/insert, rbtree find/emplace, intrusive-ptr push_back).
 // Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include <string.h>
 #include "../../../src/game/include/SP/cCellGlobals.h"
 
 // ---- globals ----
@@ -62,6 +63,9 @@ extern "C" void  __cdecl FUN_00e58c90(void* p);                   // 0x00e58c90
 extern "C" void* __cdecl operator_new(int size, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete(void* p);                // 0xf47380
 extern "C" long  _InterlockedExchangeAdd(volatile long*, long);   // intrinsic
+extern "C" long  _InterlockedIncrement(volatile long*);
+extern "C" long  _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 
 // ---- vtable accessors ----
 #define VT(p) (*(void***)(p))
@@ -93,18 +97,96 @@ struct Obj74 {
 struct Obj30 { char d[0x30]; void ctor0(); };   // 0x00e619a0
 
 // object holding a vector of intrusive refs at +0x14 (refcount at +8)
-struct RefPtrVec {
-  void* mpBegin;
-  void* mpEnd;
-  void* mpCap;
-  void  doInsertRef(void* pos, void** val);   // 0x00425a80
+namespace SP { class cTextureInstance; }
+
+// reference-counted object (atomic count at +8)
+struct AtomicRefCounted {
+  void*         vftable;
+  uint32_t      mField4;
+  volatile long mnRefCount;
+  void AddRef() { _InterlockedIncrement(&mnRefCount); }
+  int  Release() {                            // 0x00402420; inlined here, this copy is not verified against retail
+    _InterlockedDecrement(&mnRefCount);
+    if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+      _InterlockedIncrement(&mnRefCount);
+      return 1;
+    }
+    return _InterlockedExchangeAdd(&mnRefCount, 0);
+  }
 };
+
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+void operator delete[](void* p);              // 0x00f47380
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  void push_back(const TextureRefPtr& value) {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) TextureRefPtr(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is here for push_back's callers, this copy is not verified against retail
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 
 // object whose ref-vector lives at +0x14 (FUN_00e65970 is a member of this)
 struct RefVecOwner {
   char       pad00[0x14];
   RefPtrVec  vec;
-  void       push(Ref* p);                    // 0x00e65970 (thiscall, ret 4)
+  void       push(SP::cTextureInstance* p);   // 0x00e65970 (thiscall, ret 4)
 };
 
 struct cCellGfx {
@@ -719,35 +801,10 @@ unsigned* KeyMap4::operatorIndex(unsigned* key) {
 }
 
 // ------------------------------------------------------------------
-// ---- intrusive-ref helpers (refcount at +8) ----
-static __forceinline void RcAdd(Ref* p) { _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1); }
-static __forceinline void RcRel(Ref* p) {
-  long* c = (long*)((char*)p + 8);
-  _InterlockedExchangeAdd(c, -1);
-  long cur = _InterlockedExchangeAdd(c, 0);
-  if (cur < 1) _InterlockedExchangeAdd(c, 1);
-  else         _InterlockedExchangeAdd(c, 0);
-}
-struct IPtr {
-  Ref* m;
-  IPtr(Ref* p) : m(p) { if (m) RcAdd(m); }
-  ~IPtr() { if (m) RcRel(m); }
-};
-
 // @ 0x00e65970
-void RefVecOwner::push(Ref* p) {
-  IPtr t(p);
-  RefPtrVec* v = &vec;
-  void** endp = (void**)v->mpEnd;
-  if (endp < (void**)v->mpCap) {
-    v->mpEnd = endp + 1;
-    if (endp) {
-      *endp = p;
-      if (p) RcAdd(p);
-    }
-  } else {
-    v->doInsertRef(endp, (void**)&t);
-  }
+void RefVecOwner::push(SP::cTextureInstance* p) {
+  TextureRefPtr ref(p);
+  vec.push_back(ref);
 }
 
 extern "C" void _ReadWriteBarrier(void);

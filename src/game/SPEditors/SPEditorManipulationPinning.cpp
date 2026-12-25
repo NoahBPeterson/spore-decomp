@@ -53,7 +53,7 @@ struct BlockVector {
                                                         EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);  // 0x00454280
 };
 }
-namespace port_00799320 { void FUN_00799320(float* out, float* in); }                   // 0x00799320
+namespace port_00799320 { float* FUN_00799320(float* out, float* in); }                   // 0x00799320
 void SnapBlockToSocket(SP::cSPEditorBlock_s0044_8380* block, int unused, SP::cSPEditorBlock_s0044_8380* target);  // 0x004a29a0
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int uiState, unsigned char flag);        // 0x004a7f30
 bool FUN_4a1e10(Block2* block);                                                         // 0x004a1e10

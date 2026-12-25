@@ -45,6 +45,9 @@ using SP::cSPMission;
 #include "SP/GonzagoAccessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cCombatant.h"
+#include "EA/AutoRefCount.h"
+#include "cSPVector4.h"
+#include "EA/UTFWinControls/IWinText.h"
 int GetUniverseContext();                           // 0x01021080
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -103,8 +106,8 @@ struct cSPVector3;
 struct D_s004b5690 { void push_back_fixed(const cSPVector3& value); };   // 0x004739d0
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPUFOGfx;
-struct cTrailSample;
-void FUN_00e99280(cSPUFOGfx*, cTrailSample*);  // 0x00e99280
+struct cSPTransform;
+void FUN_00e99280(cSPUFOGfx*, cSPTransform*);  // 0x00e99280
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cPropertyList; }
@@ -798,6 +801,8 @@ struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
     uint32_t groupID;
+    ResourceKey() {}
+    ResourceKey(uint32_t instance, uint32_t type, uint32_t group) : instanceID(instance), typeID(type), groupID(group) {}
 };
 struct IRefObject {
     virtual void AddRef();                    // 0x00
@@ -822,13 +827,12 @@ struct Variant {
     uint16_t mFlags;
     uint16_t mFlags2;
     __forceinline Variant() { mFlags = 0; mFlags2 = 0; }
+    // the property-list value constructors: flags and type cleared, then the typed assignment
+    __forceinline Variant(const cSPVector4& v) { mFlags = 0; mFlags2 = 0; Set(0x33, 0, &v, 0x10, 1); }
+    __forceinline Variant(const int& v) { mFlags = 0; mFlags2 = 0; ((EA::Variant*)this)->operator=<int>(v); }
     __forceinline ~Variant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
     void Destruct(int arg);                                             // 0x0093db80 (ret 4)
-    __forceinline void SetU32(unsigned int const* value)                   // 0x00422eb0 (ret 4)
-    {
-        ((EA::Variant*)this)->operator=<int>(*(const int*)value);
-    }
 };
 class cPropertyList {
 public:
@@ -865,20 +869,15 @@ struct WStr {
     wchar_t* mpCapacity;
     uint32_t mAllocator;
     __forceinline WStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
-    __forceinline WStr(int, int) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline explicit WStr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(text); }
     __forceinline ~WStr()
     {
-        if ((mpCapacity - mpBegin) * 2 > 2 && mpBegin)
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
             operator delete[](mpBegin);
     }
 };
 struct IWinTextObj : IRefObject {
     const wchar_t* GetText();                                            // 0x00414e10
-};
-struct AutoRefText {                                                      // EA::AutoRefCount<IWinTextObj>
-    IWinTextObj* mpObject;
-    __forceinline AutoRefText() : mpObject(0) {}
-    AutoRefText& operator=(IWinTextObj* p);                                 // 0x00b5f950 (ret 4)
 };
 struct IResource {
     virtual void AddRef();
@@ -1040,6 +1039,14 @@ virtual void v16c();
 };
 class cGameModel {
 public:
+    void AddRef() { ++mRefCount; }
+    void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            mpOwner->DisposeModel(this, (mFlags >> 31) & 1);
+    }
     cGameModelOwner* mpOwner;                // +0x00
     uint32_t mFlags;                         // +0x04 (bit 31, 14: see below)
     uint32_t pad08[(0x40 - 0x08) / 4];
@@ -1047,7 +1054,7 @@ public:
     uint32_t mMask[2];                       // +0x44, +0x48
     Vector3 mColor;                          // +0x4c
     uint32_t pad58[(0x64 - 0x58) / 4];
-    IRefObject* mpEffect;                    // +0x64
+    EA::AutoRefCount<IRefObject> mpEffect;                 // +0x64
     uint32_t pad68[(0x70 - 0x68) / 4];
     Vector3 mEffectPos;                      // +0x70
     uint32_t pad7c[(0x90 - 0x7c) / 4];
@@ -1123,21 +1130,8 @@ virtual void v24();
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
 namespace SP { struct cEmpire_s00c3_2980 { cSPColorRGB_s00c3_2980 GetColor(); }; }
-class cEmpire {
-public:
-    __forceinline void GetColor(Vector3* out)                            // 0x00c32cd0
-    {
-        *(cSPColorRGB_s00c3_2980*)out = ((SP::cEmpire_s00c3_2980*)this)->GetColor();
-    }
-};
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };
-class cStarManager {
-public:
-    __forceinline cEmpire* GetEmpireByID(int id)                         // 0x00ba9370 (ret 4)
-    {
-        return (cEmpire*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id);
-    }
-};
+class cStarManager;
 namespace SP { cStarManager* StarManager(); }                            // 0x00b3d2a0
 class cSpatialObject_s00e9_a7c0 {
 public:
@@ -1349,30 +1343,23 @@ virtual void v28();
     const void* mpMessageServerCookie;                                   // +0x44 (= &mListener)
     cServerBinding mServerBinding;                                       // +0x48
     uint8_t pad54[0x80 - 0x54];
-    IEffect_s00e9_a7c0* mFilterRangeEffect;                                         // +0x80
-    IEffect_s00e9_a7c0* mSelectionEffect;                                           // +0x84
-    IEffect_s00e9_a7c0* mRolloverEffect;                                            // +0x88
-    IEffect_s00e9_a7c0* mRadarEffect;                                               // +0x8c
+    EA::AutoRefCount<IEffect_s00e9_a7c0> mFilterRangeEffect;                                         // +0x80
+    EA::AutoRefCount<IEffect_s00e9_a7c0> mSelectionEffect;                                           // +0x84
+    EA::AutoRefCount<IEffect_s00e9_a7c0> mRolloverEffect;                                            // +0x88
+    EA::AutoRefCount<IEffect_s00e9_a7c0> mRadarEffect;                                               // +0x8c
     uint32_t pad90[(0xb8 - 0x90) / 4];
-    IEffect_s00e9_a7c0* mContextEffect;                                             // +0xb8
+    EA::AutoRefCount<IEffect_s00e9_a7c0> mContextEffect;                                             // +0xb8
 };
 __forceinline cSPUFOGfx_s00e9_a7c0* cUfoListener::Parent()
 {
     return (cSPUFOGfx_s00e9_a7c0*)((char*)this - 0x3c);
 }
-__forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
+__forceinline void EnsureEffect(EA::AutoRefCount<IEffect_s00e9_a7c0>& slot, uint32_t id)
 {
-    if (slot == 0) {
-        IEffectsManager* mgr = (IEffectsManager*)SP::EffectsManager();
-        IEffect_s00e9_a7c0* old = slot;
-        if (old) {
-            slot = 0;
-            old->Release();
-        }
-        mgr->CreateEffect(id, 0, &slot);
-    } else {
+    if (!slot)
+        ((IEffectsManager*)SP::EffectsManager())->CreateEffect(id, 0, slot.AsPPTypeParam());
+    else
         slot->Stop(1);
-    }
 }
 struct AssetInfo;  // global stand-in from SPGonzago/SPUIFeedEdit.cpp (0x0065ce10)
 AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x0065ce10
@@ -1421,7 +1408,7 @@ struct Transform {
         Vector3_s00e9_b2b0 c(kIdentityMat.row[2]);
         mRotation.row[2] = c;
     }
-    Transform& SetOffset(const Vector3_s00e9_b2b0& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
+    Transform& SetOffset(Vector3_s00e9_b2b0 v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
     Transform& SetRotation(const Matrix3_s00e9_b2b0& r) { mRotation = r; mnFlags |= 2; mnTransformCount++; return *this; }
 };
 struct cIVisualEffect_s00e9_b2b0 {
@@ -1527,14 +1514,29 @@ virtual void v2c();
 virtual void v2d();
     virtual void* Cast(uint32_t typeID);        // +0xb8
 };
-__forceinline Vector3_s00e9_b2b0 Rotate(const Quaternion* q, const Vector3_s00e9_b2b0& v)
+// The body of SP's Rotate (0x0059aed0), inlined here.
+__forceinline Vector3_s00e9_b2b0 Rotate(const Vector3_s00e9_b2b0& v, const Quaternion& q)
 {
-    float x = q->x, y = q->y, z = q->z, w = q->w;
-    Vector3_s00e9_b2b0 r;
-    r.x = ((w * y + z * x) * v.z + (y * x - w * z) * v.y) * 2.0f + (1.0f - (z * z + y * y) * 2.0f) * v.x;
-    r.y = ((w * z + y * x) * v.x + (z * y - w * x) * v.z) * 2.0f + (1.0f - (z * z + x * x) * 2.0f) * v.y;
-    r.z = ((z * x - w * y) * v.x + (w * x + z * y) * v.y) * 2.0f + (1.0f - (y * y + x * x) * 2.0f) * v.z;
-    return r;
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return Vector3_s00e9_b2b0(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                              2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                              2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+__forceinline Vector3_s00e9_b2b0 operator+(const Vector3_s00e9_b2b0& a, const Vector3_s00e9_b2b0& b)
+{
+    return Vector3_s00e9_b2b0(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+__forceinline Vector3_s00e9_b2b0 operator-(const Vector3_s00e9_b2b0& a, const Vector3_s00e9_b2b0& b)
+{
+    return Vector3_s00e9_b2b0(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 struct VecUFO {
     UFOCollisionEffectInfo* mpBegin;            // +0x00
@@ -2015,10 +2017,15 @@ public:
 }
 bool FUN_00e991b0(cPropertyObject* pObject);                       // 0x00e991b0
 namespace SP {
+struct cNounPointers {
+    cPropertyObject_s00e9_bb40** mpBegin;
+    cPropertyObject_s00e9_bb40** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cPropertyObject_s00e9_bb40* operator[](int i) const { return mpBegin[i]; }
+};
 struct NounVector {
     void* mpUnused;                                      // +0x00
-    cPropertyObject_s00e9_bb40** mpBegin;                           // +0x04
-    cPropertyObject_s00e9_bb40** mpEnd;                             // +0x08
+    cNounPointers mObjects;                              // +0x04
 };
 }
 namespace SP {
@@ -2137,9 +2144,100 @@ cGameNounManager* NounManager();                         // 0x00b3d300
 namespace SP {
 }
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include <new>
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2]; // +0x0c, an A
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> cSPVector3Vector;
 namespace SP {
 struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
-Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p);  // 0x00c4bdc0
+extern float g_168f5e8;   // 0x0168f5e8
+extern float g_168f5ec;   // 0x0168f5ec
+extern float g_168f5f0;   // 0x0168f5f0
+extern float g_146da4c;   // 0x0146da4c
+// The point of the range nearest to p. This copy is not verified against retail.
+// @ 0x00c4bdc0
+__declspec(noinline) inline Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)  // 0x00c4bdc0
+{
+    Vector3 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDist = g_146da4c;
+    for (const Vector3* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float d = dz * dz + dx * dx + dy * dy;
+        if (d < bestDist) {
+            best = *it;
+            bestDist = d;
+        }
+    }
+    return best;
+}
 inline Vector3_s00e9_bb40 CentroidOf(const Vector3List& positions, int param)
 {
     Vector3 r = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
@@ -2466,42 +2564,56 @@ bool FUN_00e991b0(cPropertyObject* pObject)
     return false;
 }
 
-// @ 0x00e99280
-void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
+#include "cSPTransform.h"
+#include "cSPBoundingBox.h"
+
+static __forceinline float Length(const cSPVector3& v)
 {
-    cLocomotiveObject* pObject = (cLocomotiveObject*)((uint8_t*)pGfx + 0x34);
-    Vector3* pPos = pObject->GetPositionV2c();
-    float fX = pPos->x;
-    float fY = pPos->y;
-    float fZ = pPos->z;
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
 
-    float fInvLen = 1.0f / sqrtf(fX * fX + (fZ * fZ + fY * fY));
-    float fNx = fInvLen * fX;
-    float fNy = fInvLen * fY;
-    float fNz = fInvLen * fZ;
+// Scales its own by-value copy.
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    cSPVector3 n(v);
+    float inverse = 1.0f / Length(v);
+    n.x *= inverse;
+    n.y *= inverse;
+    n.z *= inverse;
+    return n;
+}
 
-    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pObject)->GetVelocity());
-    float fScale = pVel->y;
-    pSample->m_nFlags |= 4;
-    pSample->m_nCount++;
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
 
-    Vector3 offset;
-    offset.x = fScale * fNx + fX;
-    offset.y = fScale * fNy + fY;
-    offset.z = fScale * fNz + fZ;
-    pSample->m_fX = offset.x;
-    pSample->m_fY = offset.y;
-    pSample->m_fZ = offset.z;
+static __forceinline void AddTo(cSPVector3& sum, const cSPVector3& v)
+{
+    sum.x += v.x;
+    sum.y += v.y;
+    sum.z += v.z;
+}
 
-    uint8_t quat[16];
-    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)quat, (Vec3 const*)&offset);
+// @ 0x00e99280
+// Places a trail effect on top of the UFO, upright on the planet.
+void FUN_00e99280(cSPUFOGfx* pGfx, cSPTransform* pTransform)
+{
+    SP::cLocomotiveObject* object = (SP::cLocomotiveObject*)((uint8_t*)pGfx + 0x34);
 
-    float matrix[9];
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)matrix, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)quat);
-    pSample->m_nFlags |= 2;
-    pSample->m_nCount++;
-    for (int32_t i = 0; i < 9; i++)
-        pSample->m_aMatrix[i] = matrix[i];
+    cSPVector3 position = object->GetPosition();
+    cSPVector3 up = Normalized(position);
+    AddTo(position, Scaled(up, object->GetLocalExtents().mMax.z));
+    pTransform->mFlags |= cSPTransform::kHasTranslation;
+    pTransform->mModificationCount++;
+    pTransform->mTranslation = position;
+
+    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (Vec3 const*)&position);
+
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    SP::Matrix3FromQuaternion(&rotation, orientation);
+    pTransform->SetRotation(*(const cSPMatrix3*)&rotation);
 }
 
 struct Vec3_00e993c0 {
@@ -2967,7 +3079,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
         mgr->CreateEffect(key, 0, &m_ac.mpObject);
         if (m_ac.mpObject) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             m_ac.mpObject->Start(0);
         }
@@ -2976,7 +3088,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
     if (m_ac.mpObject) {
         if (m_ac.mpObject->IsActive()) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             return;
         }
@@ -3097,7 +3209,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
         mgr->CreateEffect((i32)0x4338a32d, 0, &m_b4.mpObject);
         if (m_b4.mpObject) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_b4.mpObject->SetTransform(&msg);
             m_b4.mpObject->Start(0);
         }
@@ -3181,36 +3293,20 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
     }
 
     if (isMode0 || GetUniverseContext() == 2) {
-        cPropertyList* list = new ("Simulator", 0, 0, 0, 0) cPropertyList();
-        if (list)
-            list->AddRef();
-        AutoRef<cPropertyList> parent;
-        if (((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->GetPropertyList(key->instanceID, key->groupID, parent.AsPointer()))
-            ((SP::cPropertyList*)list)->SetParent((SP::cPropertyList*)parent.mpObject);
-        {
-            Variant value;
-            float colour[4];
-            colour[0] = 10000.0f;
-            colour[1] = 10000.0f;
-            colour[2] = 10000.0f;
-            colour[3] = 10000.0f;
-            value.Set(0x33, 0, colour, 0x10, 1);
-            list->SetProperty(0x2e33a81, &value);
-        }
-        if (isMode0) {
-            Variant value;
-            uint32_t zero = 0;
-            value.SetU32(&zero);
-            list->SetProperty(0x2a907b8, &value);
-        }
+        EA::AutoRefCount<cPropertyList> list = new ("Simulator", 0, 0, 0, 0) cPropertyList();
+        EA::AutoRefCount<cPropertyList> parent;
+        if (((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->GetPropertyList(key->instanceID, key->groupID, parent.AsPPTypeParam()))
+            ((SP::cPropertyList*)list.mpObject)->SetParent((SP::cPropertyList*)parent.mpObject);
+        list->SetProperty(0x2e33a81, &Variant(cSPVector4(10000.0f, 10000.0f, 10000.0f, 10000.0f)));
+        if (isMode0)
+            list->SetProperty(0x2a907b8, &Variant(0));
         key->groupID = (key->groupID & 0xffff72ff) | 0x7200;
         ((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->AddPropertyList(list, key->instanceID, key->groupID);
-        list->Release();
     }
 
-    cGameModel* model = world->LoadModel(key->instanceID, key->groupID, 0);
+    EA::AutoRefCount<cGameModel> model;
+    model = world->LoadModel(key->instanceID, key->groupID, 0);
     if (model) {
-        model->mRefCount++;
         SetModel(model, world);
         if (SP::GetCurrentGameMode() != 0x1654c10)
             model->mFlags |= 0x20;
@@ -3221,22 +3317,11 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
         if (bit < 0x40)
             model->mMask[bit >> 5] &= ~(1 << (bit & 0x1f));
 
-        IRefObject* effect = 0;
-        if (mpObject)
-            effect = mpObject->Cast(0x17f243b);
-        IRefObject* oldEffect = model->mpEffect;
-        if (effect != oldEffect) {
-            if (effect)
-                effect->AddRef();
-            model->mpEffect = effect;
-            if (oldEffect)
-                oldEffect->Release();
-        }
+        model->mpEffect = mpObject ? mpObject->Cast(0x17f243b) : 0;
 
-        if (((::cStarManager*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
-            Vector3 colour;
-            ((::cStarManager*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
-            mColor = colour;
+        if (((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
+            cSPColorRGB_s00c3_2980 colour = ((SP::cEmpire_s00c3_2980*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID()))->GetColor();
+            mColor = *(Vector3*)&colour;
             model->mFlags |= 4;
             model->mColor = mColor;
         }
@@ -3266,31 +3351,19 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
 
     if (model) {
         if (model->mpPropertyList) {
-            AutoRef<IResource> resource;
-            AutoRefText text;
-            ResourceKey textKey;
-            textKey.instanceID = origKey.instanceID;
-            textKey.typeID = 0x30bdee3;
-            textKey.groupID = origKey.groupID;
-            IResourceManager* manager = (IResourceManager*)SP::ResourceManager();
-            if (manager->GetResource(&textKey, (IResource**)resource.AsPointer(), 0, 0, 0, 0)) {
-                text = resource.mpObject ? (IWinTextObj*)resource.mpObject->Cast(0x30bdee3) : 0;
-            }
-            if (text.mpObject) {
-                WStr name(0, 0);
-                ((cWString*)&name)->RangeInitialize(text.mpObject->GetText());
+            EA::AutoRefCount<IResource> resource;
+            EA::AutoRefCount<EA::UTFWinControls::IWinText> text;
+            if (((IResourceManager*)SP::ResourceManager())->GetResource(&ResourceKey(origKey.instanceID, 0x30bdee3, origKey.groupID), resource.AsPPTypeParam(), 0, 0, 0, 0))
+                text = resource ? (EA::UTFWinControls::IWinText*)resource->Cast(0x30bdee3) : 0;
+            if (text) {
+                WStr name(((IWinTextObj*)text.mpObject)->GetText());
                 ((UFO*)ufo)->func3dac0(&name);
-                text.mpObject->Release();
             } else {
                 WStr name;
                 SP::GetPropertyAsString16((SP::cPropertyList const*)model->mpPropertyList, 0x43afa7e, (eastl::basic_string<wchar_t, eastl::allocator>*)&name);
                 ((UFO*)ufo)->func3dac0(&name);
             }
         }
-        if (model->mRefCount > 1)
-            model->mRefCount--;
-        else
-            model->mpOwner->DisposeModel(model, (model->mFlags >> 31) & 1);
     }
 }
 
@@ -3382,12 +3455,14 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
             const Vector3_s00e9_b2b0* ufoPos = loco->GetPosition();
             const Quaternion* q = loco->GetOrientation();
 
-            Vector3_s00e9_b2b0 rotated = Rotate(q, mEffects.mpBegin[i].mOffset);
-            Vector3_s00e9_b2b0 pos(ufoPos->x + rotated.x, ufoPos->y + rotated.y, ufoPos->z + rotated.z);
+            const Vector3_s00e9_b2b0 pos = *ufoPos + Rotate(mEffects.mpBegin[i].mOffset, *q);
             t.SetOffset(pos);
 
-            Vector3_s00e9_b2b0 up = Rotate(q, *(const Vector3_s00e9_b2b0*)kUFOUpAxis);
-            Vector3_s00e9_b2b0 facing(pos.x - ufoPos->x, pos.y - ufoPos->y, pos.z - ufoPos->z);
+            // the effect faces away from the UFO's centre, with the UFO's up axis
+            const Vector3_s00e9_b2b0 ufoUp = Rotate(*(const Vector3_s00e9_b2b0*)kUFOUpAxis, *q);
+            Vector3_s00e9_b2b0 up(ufoUp);
+            const Vector3_s00e9_b2b0 fromCentre = pos - *ufoPos;
+            Vector3_s00e9_b2b0 facing(fromCentre);
             Quaternion orient;
             QuaternionFromFacingAndUp_0069b600(&orient, &facing, &up);
             Matrix3_s00e9_b2b0 mat;
@@ -3467,17 +3542,17 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
     NounVector* nouns = manager->GetGameDataVector(
         (NounFilterFn)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
         FUN_00b1e500, 0x2dd8c42);
-    int count = (int)(nouns->mpEnd - nouns->mpBegin);
-    SpVector<Vector3_s00e9_bb40> positions;
-    for (int i = 0; i < count; ++i) {
-        cPropertyObject_s00e9_bb40* noun = nouns->mpBegin[i];
-        if (FUN_00e991b0((cPropertyObject*)noun))
-            positions.push_back(*noun->mLoco.GetPosition());
+    const cNounPointers& items = nouns->mObjects;
+    cSPVector3Vector positions;
+    for (int i = 0, count = items.size(); i < count; i++) {
+        if (FUN_00e991b0((cPropertyObject*)items[i]))
+            positions.push_back(*(const cSPVector3*)items[i]->mLoco.GetPosition());
     }
-    if (positions.mpBegin == positions.mpEnd)
-        return false;
-    *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
-    return true;
+    if (!positions.empty()) {
+        *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
+        return true;
+    }
+    return false;
 }
 }  // namespace SP
 

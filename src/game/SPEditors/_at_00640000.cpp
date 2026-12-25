@@ -1365,8 +1365,9 @@ struct Profiler_s00644040 { virtual void v0(); virtual void v1(); virtual void v
 Profiler_s00644040* GetProfiler();                                                 // FUN_0068f4d0
 
 typedef VecT<QueryKey> VecE;
-template <> void VecT<QueryKey>::Reserve(uint32_t n);                       // 0x00642c70
-template <> void VecT<QueryKey>::DoInsertValue(QueryKey* pos, const QueryKey& v); // 0x006431b0
+// noalias: without it, Load2 reloads its local vector's end after calls that retail keeps it across
+template <> __declspec(noalias) void VecT<QueryKey>::Reserve(uint32_t n);                       // 0x00642c70
+template <> __declspec(noalias) void VecT<QueryKey>::DoInsertValue(QueryKey* pos, const QueryKey& v); // 0x006431b0
 struct UUNode : eastl::rbtree_node_base { uint32_t key; uint32_t val; };
 struct MapUU {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
@@ -1685,10 +1686,16 @@ void cBrowserConfig::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
         }
     }}
 
+// a local query vector: the two words after the pointers are its allocator
+struct QueryVec : VecE {
+    uint32_t mAlloc[2];
+    QueryVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~QueryVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+
 // @ 0x006445c0
 void cBrowserConfig::Load2(VecT<Key3>* src) {
-    VecE tmp;
-    tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCap = 0;
+    QueryVec tmp;
     tmp.Reserve((uint32_t)(src->mpEnd - src->mpBegin));
     for (uint32_t i = 0; i < (uint32_t)(src->mpEnd - src->mpBegin); ++i) {
         QueryKey e;
@@ -1701,24 +1708,19 @@ void cBrowserConfig::Load2(VecT<Key3>* src) {
     VecE& v = AT(VecE, 0x78);
     v.Reserve(n);
     QueryKey* e = tmp.mpBegin;
-    while (n > 0) {
-        Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-        if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-            Iter it2 = AT(KTree, 0xa14).find(*(Key3*)e);
+    for (int i = 0; i < n; ++i, ++e) {
+        if (AT(KTree, 0x48).find(*(Key3*)e).n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
+            Iter it = AT(KTree, 0xa14).find(*(Key3*)e);
             RCObj* o;
-            if (it2.n == (eastl::rbtree_node_base*)&AT(char, 0xa18) || (o = ((KNode*)it2.n)->val.mp) == 0) {
-                v.push_back(*e);
-            } else {
+            if (it.n != (eastl::rbtree_node_base*)&AT(char, 0xa18) && (o = ((KNode*)it.n)->val.mp) != 0) {
                 o->v20();
                 AddResource((Key3*)e, o);
+            } else {
+                v.push_back(*e);
             }
         }
-        ++e;
-        --n;
-        (void)0;
     }
     AT(uint8_t, 0xa10) = 1;
-    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1]) operator delete[](tmp.mpBegin);
 }
 
 // @ 0x006448e0

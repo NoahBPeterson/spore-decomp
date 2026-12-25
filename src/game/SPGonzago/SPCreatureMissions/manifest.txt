@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2f9c0@@YIXPAH@Z  00c2f9c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2fb30@cMission@@QAEPAHXZ  00c2fb30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2ffb0@cMission@@QAEPAHXZ  00c2ffb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2ed20@MissionStub@@QAEXPAH0@Z  00c2ed20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

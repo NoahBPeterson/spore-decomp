@@ -195,6 +195,7 @@ struct IntrusiveList {
   ListNode* mpFree;           // +0x18
 
   void Remove(IRef** object);
+  ListNode* DoCreateNode(IRef* const& value);
 };
 struct Manager {
   uint8_t mPad00[0x168];
@@ -1013,7 +1014,7 @@ struct FixedAllocatorBase_s0092_6410 {
 };
 
 // @ 0x00d652a0
-extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
+ListNode* IntrusiveList::DoCreateNode(IRef* const& value)
 {
     int t1002;
     int t1003;
@@ -1026,7 +1027,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
     int t1018;
     int t1019;
     int il2c_f1;
-    t1002 = (int)((int)(self) + (int)8);
+    t1002 = (int)((int)(this) + (int)8);
     il2c_f1 = 0;
     do {
         if (*(int*)((char*)(t1002) + 16) != 0) {
@@ -1046,7 +1047,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
     }
     t1008 = (int)(t1007 + 8);
     if (t1008 != 0) {
-        t1009 = a4;
+        t1009 = (int)&value;
         t1010 = *(int*)((char*)(t1009));
         *(int*)((char*)(t1008)) = t1010;
         if (t1010 != 0) {
@@ -1054,7 +1055,7 @@ extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
         }
     }
     t1016 = t1007;
-    return t1016;
+    return (ListNode*)t1016;
 }
 
 // @ 0x00d652f0
@@ -1068,36 +1069,93 @@ void FUN_00d652f0(IRef* object)
   if (object != 0)
     object->Release();}
 
-// @ 0x00d65330
-uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
+// What FUN_00d65330 uses of a creature, its body (the spatial object at +0xc0) and its manager.
+struct AttackerPoint {
+    float x, y, z;
+    AttackerPoint() {}
+    AttackerPoint(float vx, float vy, float vz) : x(vx), y(vy), z(vz) {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline AttackerPoint operator-(const AttackerPoint& a, const AttackerPoint& b) { return AttackerPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct AttackerBody {
+    virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0c();
+    virtual void b10(); virtual void b14(); virtual void b18(); virtual void b1c();
+    virtual void b20(); virtual void b24(); virtual void b28();
+    virtual const AttackerPoint* GetPosition();                    // +0x2c
+    virtual void b30(); virtual void b34(); virtual void b38(); virtual void b3c();
+    virtual void b40(); virtual void b44(); virtual void b48(); virtual void b4c();
+    virtual void b50(); virtual void b54(); virtual void b58(); virtual void b5c();
+    virtual void b60(); virtual void b64(); virtual void b68(); virtual void b6c();
+    virtual void b70(); virtual void b74(); virtual void b78(); virtual void b7c();
+    virtual void b80(); virtual void b84(); virtual void b88(); virtual void b8c();
+    virtual void b90(); virtual void b94(); virtual void b98(); virtual void b9c();
+    virtual void ba0(); virtual void ba4(); virtual void ba8(); virtual void bac();
+    virtual void bb0(); virtual void bb4(); virtual void bb8(); virtual void bbc();
+    virtual void bc0(); virtual void bc4(); virtual void bc8(); virtual void bcc();
+    virtual void bd0(); virtual void bd4(); virtual void bd8(); virtual void bdc();
+    virtual void be0(); virtual void be4(); virtual void be8(); virtual void bec();
+    virtual void bf0(); virtual void bf4();
+    virtual bool IsMoving();                                       // +0xf8
+};
+struct Attacker : IRef {
+    char         reserved04[0xc0 - 0x04];
+    AttackerBody mBody;                                            // +0xc0
+    char         reservedc4[0xf90 - 0xc4];
+    bool         mbMelee;                                          // +0xf90
+};
+static __forceinline void LinkBefore(ListNode* node, ListNode* next)
 {
-  void* ctx = SP::StarManager();
-  int* world = (int*)((uint8_t*)ctx + 0x164);
-  void* handle = BuildingTarget(world);
-  if (handle == 0)
-    return 0;
-
-  int* anchor = (int*)((uint8_t*)world + 0xc0);
-  out->mValid = 0;
-  int* pos = (int*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
-  *(int*)&out->mField04 = pos[0];
-  *(int*)&out->mField08 = pos[1];
-  *(int*)&out->mField0c = pos[2];
-
-  // the creature's spatial sub-object is embedded at +0xc0 (retail: lea ebp, [esi + 0xc0])
-  void* spatial = (uint8_t*)self + 0xc0;
-  char ok = (char)((FnI)(*(void***)spatial)[0xf8 / 4])(spatial);
-  if (ok == 0)
-    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
-
-  ComputeBodyDistance((cSpatialObject*)anchor, (cSpatialObject*)spatial, 1);
-
-  float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
-  int* list = (int*)((uint8_t*)ctx + 0x168);
-  (void)list;
-  (void)a;
-  (void)arg2; (void)arg3; (void)arg4; (void)arg5;
-  return 0;
+    node->mpNext = next;
+    node->mpPrev = next->mpPrev;
+    next->mpPrev->mpNext = node;
+    next->mpPrev = node;
+}
+struct AttackerManager {
+    char         reserved00[0x164];
+    Attacker*    mpTarget;                                         // +0x164
+    IntrusiveList mAttackers;                                      // +0x168
+};
+struct AttackerAim {
+    bool          mbValid;                                         // +0x00
+    AttackerPoint mPosition;                                       // +0x04
+};
+// @ 0x00d65330
+// Adds the creature to the attackers of its manager's target: before the first one that is farther away when it may
+// jump the queue, else last. Reports where the target stands.
+bool FUN_00d65330(Attacker* attacker, int, int, unsigned int flags, int, AttackerAim* aim)
+{
+    Attacker* const creature = attacker;
+    AttackerManager* const manager = (AttackerManager*)((COps_s00c0_4590*)creature)->FUN_00c04590();
+    Attacker* const target = manager->mpTarget;
+    if (!BuildingTarget(target))
+        return false;
+    aim->mbValid = false;
+    aim->mPosition = *target->mBody.GetPosition();
+    if (!creature->mBody.IsMoving())
+        ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
+    ComputeBodyDistance((cSpatialObject*)&target->mBody, (cSpatialObject*)&creature->mBody, 1);
+    const AttackerPoint& goal = *target->mBody.GetPosition();
+    IntrusiveList& attackers = manager->mAttackers;
+    if (attackers.mHead.mpNext != &attackers.mHead) {
+        const float distance = (goal - *creature->mBody.GetPosition()).LengthSquared();
+        if (creature->mbMelee && (flags & 0x180000)) {
+            for (ListNode* node = attackers.mHead.mpNext; node != &attackers.mHead; node = node->mpNext) {
+                Attacker* const other = (Attacker*)node->mpObject;
+                if ((goal - *other->mBody.GetPosition()).LengthSquared() > distance) {
+                    IRef* ref = creature;
+                    creature->AddRef();
+                    LinkBefore(attackers.DoCreateNode(ref), node);
+                    creature->Release();
+                    return true;
+                }
+            }
+        }
+    }
+    IRef* ref = creature;
+    creature->AddRef();
+    LinkBefore(attackers.DoCreateNode(ref), &attackers.mHead);
+    creature->Release();
+    return true;
 }
 
 // ---- items of slice s00d6ca30 begin ----

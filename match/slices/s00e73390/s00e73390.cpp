@@ -3,6 +3,8 @@
 // are the per-case resolvers.  0x00e73e50 is the log-space smooth-damp of the cell world scale.
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
 #include "types.h"
+#include "../../../src/game/include/cSPVector3.h"
+#include "../../../src/game/include/cSPTransform.h"
 
 #pragma intrinsic(sqrt, log, exp)
 extern "C" double __cdecl sqrt(double);
@@ -10,6 +12,7 @@ extern "C" double __cdecl log(double);
 extern "C" double __cdecl exp(double);
 static __inline float logf(float x) { return (float)log(x); }
 static __inline float expf(float x) { return (float)exp(x); }
+static __inline float sqrtf(float x) { return (float)sqrt(x); }
 
 typedef uint16_t uint16;
 typedef uint32_t uint32;
@@ -22,18 +25,10 @@ struct Vector3 {
     Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
 };
 
-struct ResourceKey {
+struct CellKey {
     uint32 instanceID;   // +0x00
     uint32 typeID;       // +0x04
     uint32 groupID;      // +0x08
-};
-
-struct cSPTransform {                // 0x38 bytes
-    uint16 mFlags;                   // +0x00
-    uint16 mModificationCount;       // +0x02
-    Vector3 mTranslation;            // +0x04
-    float mScale;                    // +0x10
-    float mRotation[9];              // +0x14
 };
 
 struct cCell {
@@ -44,8 +39,11 @@ struct cCell {
     Vector3 mVelocity;               // +0x90
     uint32 pad09c;
     float mOpacity;                  // +0x0a0
-    uint32 pad0a4[0x58 / 4];
-    ResourceKey mModelKey;           // +0x0fc
+    uint32 pad0a4[(0xb0 - 0xa4) / 4];
+    int mFieldB0;                    // +0x0b0
+    int mFieldB4;                    // +0x0b4
+    uint32 pad0b8[(0xfc - 0xb8) / 4];
+    CellKey mModelKey;           // +0x0fc
     uint32 pad108[(0x248 - 0x108) / 4];
     int mField248;                   // +0x248
 };
@@ -54,7 +52,7 @@ struct cCell {
 struct cCollPart {
     uint32 pad00;
     int kind;                        // +0x04 (1 and 0xc are skipped)
-    float lx, ly, lz;                // +0x08 local position
+    cSPVector3 position;             // +0x08 local position
     uint32 pad14[(0x38 - 0x14) / 4];
     float radius;                    // +0x38
     uint32 pad3c[(0x48 - 0x3c) / 4];
@@ -85,212 +83,146 @@ struct cCellUI {
 // ---------------------------------------------------------------- callees
 // Static cell-TU helpers with custom register conventions in the original; declared as ordinary
 // free functions here (the byte diff does not check register conventions).
-void  FUN_00e6d790(float* radius);                                    // 0x00e6d790
+void  FUN_00e6d790(cCell* cell, cSPVector3* center, float* radius);    // 0x00e6d790
 void  FUN_00e6ad80(int, cCell*, cCell*, cCell*, cCell*);              // 0x00e6ad80
-int   FUN_00e573e0(cCell* cell, cCell* other);                        // 0x00e573e0
-cPartSet* FUN_00e679e0(ResourceKey key);                              // 0x00e679e0
+int   FUN_00e573e0(char* cell, char* other);                          // 0x00e573e0
+int   FUN_00e679e0(CellKey key);                              // 0x00e679e0
 void  FUN_00e5f360();                                                 // 0x00e5f360
 void  FUN_00e6db70(const Vector3& center, float scale);               // 0x00e6db70
 int   FUN_00e50a10(float* cur, float* vel, float target, float speed, float dt);  // 0x00e50a10 (slide)
 
 // sResolvePartCollision (0x00e6a3f0): 14 args, cdecl, void.  a4 is a cell (first dword = owner id);
 // a1/a2 are the contact point and contact normal.
-void sResolvePartCollision(int a0, const Vector3* a1, const Vector3* a2, float a3, void* a4,
+extern "C" void sResolvePartCollision(int a0, const cSPVector3* a1, const cSPVector3* a2, float a3, void* a4,
                            int a5, int a6, int a7, void* a8, int a9, int a10, int a11,
                            int a12, int a13);  // 0x00e6a3f0
 
-// FUN_00e6d790 uses a custom register ABI: cell in esi, center in edi, radius pointer on the
-// stack.  Hand off through a tiny asm helper (esi/edi are saved and restored around the call).
-static __declspec(noinline) void CallCollCenter(cCell* cell, Vector3* center, float* radius)
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+
+static __forceinline void SetVector(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+static __forceinline void CopyVector(cSPVector3& dst, const RwVector3& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Rotated(const cSPVector3& v, const cSPMatrix3& m)
 {
-    __asm {
-        xchg esi, cell
-        xchg edi, center
-        push radius
-        call FUN_00e6d790
-        add  esp, 4
-        xchg edi, center
-        xchg esi, cell
-    }
+    return cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                      v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
 }
 
-// Transform a part's local position by the cell transform; returns the world-space part radius.
-static float PartWorldPos(cCell* cell, cCollPart* part, float* px, float* py, float* pz)
+static __forceinline void TransformPoint(const cSPTransform& t, cSPVector3& v)
 {
-    float x = part->lx, y = part->ly, z = part->lz;
-    if (cell->mTransform.mFlags & 2) {
-        *px = cell->mTransform.mRotation[0] * x + cell->mTransform.mRotation[3] * y +
-              cell->mTransform.mRotation[6] * z;
-        *py = cell->mTransform.mRotation[1] * x + cell->mTransform.mRotation[4] * y +
-              cell->mTransform.mRotation[7] * z;
-        *pz = cell->mTransform.mRotation[2] * x + cell->mTransform.mRotation[5] * y +
-              cell->mTransform.mRotation[8] * z;
-    } else {
-        *px = x; *py = y; *pz = z;
-    }
-    float scale = cell->mTransform.mScale;
-    *px = cell->mTransform.mTranslation.x + scale * (*px);
-    *py = cell->mTransform.mTranslation.y + scale * (*py);
-    *pz = cell->mTransform.mTranslation.z + scale * (*pz);
-    return part->radius * scale;
+    if (t.mFlags & cSPTransform::kHasRotation)
+        CopyVector(v, Rotated(v, t.mRotation));
+    const float& scale = t.mScale;
+    SetVector(v, v.x * scale, v.y * scale, v.z * scale);
+    const cSPVector3& offset = t.mTranslation;
+    SetVector(v, offset.x + v.x, offset.y + v.y, offset.z + v.z);
+}
+static __forceinline cSPVector3 Transformed(const cSPTransform& t, const cSPVector3& p) { cSPVector3 v(p); TransformPoint(t, v); return v; }
+
+// Do two spheres overlap? The contact point, the normal from a to b, and how deep they are in each other.
+// With both centers at one place only the depth is set.
+static __forceinline bool Overlap(float radiusA, const cSPVector3& a, float radiusB, const cSPVector3& b,
+                                  cSPVector3& contact, cSPVector3& normal, float& depth)
+{
+    const cSPVector3 d(b.x - a.x, b.y - a.y, b.z - a.z);
+    float distanceSquared = d.y * d.y + d.x * d.x + d.z * d.z;
+    if (distanceSquared < 1.5258789e-05f) { depth = radiusA + radiusB; return true; }
+    float distance = sqrtf(distanceSquared);
+    depth = radiusA + radiusB - distance;
+    if (depth < 0.0f)
+        return false;
+    CopyVector(normal, Scaled(d, 1.0f / distance));
+    CopyVector(contact, Scaled(Sum(Sum(a, b), Scaled(normal, radiusA - radiusB)), 0.5f));
+    return true;
 }
 
 // @ 0x00e73390
 void FUN_00e73390(int a0, cCell* cell, int a2, int count, cCollPart* parts, cCell* boundsCell,
                   int a6, int a7, int a8)
 {
-    Vector3 center;
+    cSPVector3 center;
     float radius;
-    CallCollCenter(boundsCell, &center, &radius);
+    FUN_00e6d790(boundsCell, &center, &radius);
     for (int i = 0; i < count; i++) {
-        cCollPart* part = &parts[i];
-        if (part->kind == 1 || part->kind == 0xc)
+        const cCollPart& part = parts[i];
+        if (part.kind == 1 || part.kind == 0xc)
             continue;
-        float wx, wy, wz;
-        float partRadius = PartWorldPos(cell, part, &wx, &wy, &wz);
-        float dx = center.x - wx, dy = center.y - wy, dz = center.z - wz;
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float penetration;
-        Vector3 contact, normal;
-        if (1.5258789e-05f > d2) {
-            penetration = partRadius + radius;
-        } else {
-            float dist = (float)sqrt(d2);
-            penetration = (partRadius + radius) - dist;
-            if (0.0f > penetration)
-                continue;
-            float inv = 1.0f / dist;
-            float d = partRadius - radius;
-            normal = Vector3(inv * dx, inv * dy, inv * dz);
-            contact = Vector3((center.x + wx + normal.x * d) * 0.5f,
-                              (center.y + wy + normal.y * d) * 0.5f,
-                              (center.z + wz + normal.z * d) * 0.5f);
-        }
-        sResolvePartCollision(a0, &contact, &normal, penetration, cell, a2, part->kind, i,
-                              boundsCell, a6, a7, a8, 0xc, -1);
+        const cSPVector3 world(Transformed(cell->mTransform, part.position));
+        const float worldRadius = part.radius * cell->mTransform.mScale;
+        cSPVector3 contact, normal;
+        float depth;
+        if (Overlap(worldRadius, world, radius, center, contact, normal, depth))
+            sResolvePartCollision(a0, &contact, &normal, depth, cell, a2, part.kind, i, boundsCell,
+                                  a6, a7, a8, 0xc, -1);
     }
 }
 
 // @ 0x00e73620
 void FUN_00e73620(int a0, cCell* a1, cCell* cell, cCell* a3, cCell* a4)
 {
-    int uVar3 = FUN_00e573e0(a1, cell);
-    cPartSet* set = FUN_00e679e0(cell->mModelKey);
-    Vector3 center;
+    int uVar3 = FUN_00e573e0((char*)a1, (char*)cell);
+    const cPartSet* set = (const cPartSet*)FUN_00e679e0(cell->mModelKey);
+    cSPVector3 center;
     float radius;
-    CallCollCenter(cell, &center, &radius);
+    FUN_00e6d790(a1, &center, &radius);
     for (int i = 0; i < set->count; i++) {
-        cCollPart* part = &set->parts[i];
-        if (part->kind == 1)
+        const cCollPart& part = set->parts[i];
+        if (part.kind == 1)
             continue;
-        float wx, wy, wz;
-        float partRadius = PartWorldPos(cell, part, &wx, &wy, &wz);
-        float dx = center.x - wx, dy = center.y - wy, dz = center.z - wz;
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float penetration;
-        Vector3 contact, normal;
-        if (d2 >= 1.5258789e-05f) {
-            float dist = (float)sqrt(d2);
-            penetration = (partRadius + radius) - dist;
-            if (penetration < 0.0f)
-                continue;
-            float inv = 1.0f / dist;
-            float d = partRadius - radius;
-            normal = Vector3(inv * dx, inv * dy, inv * dz);
-            contact = Vector3((center.x + wx + normal.x * d) * 0.5f,
-                              (center.y + wy + normal.y * d) * 0.5f,
-                              (center.z + wz + normal.z * d) * 0.5f);
-        } else {
-            penetration = partRadius + radius;
-        }
-        sResolvePartCollision(a0, &contact, &normal, penetration, a1,
-                              *(int*)((char*)a3 + 0xb4), 0xc, -1, cell,
-                              *(int*)((char*)a4 + 0xb4), *(int*)((char*)a4 + 0xb0), uVar3,
-                              part->kind, i);
+        const cSPVector3 world(Transformed(cell->mTransform, part.position));
+        const float worldRadius = part.radius * cell->mTransform.mScale;
+        cSPVector3 contact, normal;
+        float depth;
+        if (Overlap(radius, center, worldRadius, world, contact, normal, depth))
+            sResolvePartCollision(a0, &contact, &normal, depth, a1, a3->mFieldB4, 0xc, -1, cell,
+                                  a4->mFieldB4, a4->mFieldB0, uVar3, part.kind, i);
     }
 }
 
 // @ 0x00e738f0
 void FUN_00e738f0(int a0, cCell* cell, cCell* a2, cCell* a3, cCell* a4)
 {
-    int uVar3 = FUN_00e573e0(cell, a2);
-    cPartSet* set = FUN_00e679e0(cell->mModelKey);
-    Vector3 center;
+    int uVar3 = FUN_00e573e0((char*)cell, (char*)a2);
+    const cPartSet* set = (const cPartSet*)FUN_00e679e0(cell->mModelKey);
+    cSPVector3 center;
     float radius;
-    CallCollCenter(a2, &center, &radius);
+    FUN_00e6d790(a2, &center, &radius);
     for (int i = 0; i < set->count; i++) {
-        cCollPart* part = &set->parts[i];
-        if (part->kind == 1)
+        const cCollPart& part = set->parts[i];
+        if (part.kind == 1)
             continue;
-        float wx, wy, wz;
-        float partRadius = PartWorldPos(cell, part, &wx, &wy, &wz);
-        float dx = center.x - wx, dy = center.y - wy, dz = center.z - wz;
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float penetration;
-        Vector3 contact, normal;
-        if (1.5258789e-05f > d2) {
-            penetration = partRadius + radius;
-        } else {
-            float dist = (float)sqrt(d2);
-            penetration = (partRadius + radius) - dist;
-            if (0.0f > penetration)
-                continue;
-            float inv = 1.0f / dist;
-            float d = partRadius - radius;
-            normal = Vector3(inv * dx, inv * dy, inv * dz);
-            contact = Vector3((center.x + wx + normal.x * d) * 0.5f,
-                              (center.y + wy + normal.y * d) * 0.5f,
-                              (center.z + wz + normal.z * d) * 0.5f);
-        }
-        sResolvePartCollision(a0, &contact, &normal, penetration, cell,
-                              *(int*)((char*)a3 + 0xb4), part->kind, i, a2,
-                              *(int*)((char*)a4 + 0xb4), *(int*)((char*)a4 + 0xb0), uVar3, 0xc, -1);
+        const cSPVector3 world(Transformed(cell->mTransform, part.position));
+        const float worldRadius = part.radius * cell->mTransform.mScale;
+        cSPVector3 contact, normal;
+        float depth;
+        if (Overlap(worldRadius, world, radius, center, contact, normal, depth))
+            sResolvePartCollision(a0, &contact, &normal, depth, cell, a3->mFieldB4, part.kind, i, a2,
+                                  a4->mFieldB4, a4->mFieldB0, uVar3, 0xc, -1);
     }
 }
 
 // @ 0x00e73bb0
 void FUN_00e73bb0(int p1, cCell* cellA, cCell* p3, cCell* arg3, cCell* p5)
 {
-    Vector3 centerA;
+    cSPVector3 centerA;
     float radiusA;
-    Vector3 centerB;
+    FUN_00e6d790(cellA, &centerA, &radiusA);
+    cSPVector3 centerB;
     float radiusB;
-    CallCollCenter(cellA, &centerA, &radiusA);
-    CallCollCenter(p3, &centerB, &radiusB);
-
-    float dx = centerB.x - centerA.x;
-    float dy = centerB.y - centerA.y;
-    float dz = centerB.z - centerA.z;
-    float d2 = dx * dx + dy * dy + dz * dz;
-    float penetration;
-    Vector3 contact = centerB;
-    Vector3 normal = centerA;
-    normal.z = dz;
-    if (1.5258789e-05f > d2) {
-        penetration = radiusA + radiusB;
-    } else {
-        float dist = (float)sqrt(d2);
-        penetration = (radiusA + radiusB) - dist;
-        if (0.0f > penetration)
-            return;
-        float inv = 1.0f / dist;
-        float d = radiusA - radiusB;
-        normal = Vector3(inv * dx, inv * dy, inv * dz);
-        contact = Vector3((centerB.x + centerA.x + normal.x * d) * 0.5f,
-                          (centerB.y + centerA.y + normal.y * d) * 0.5f,
-                          (centerB.z + centerA.z + normal.z * d) * 0.5f);
-    }
-
-    int uVar4 = FUN_00e573e0(cellA, p3);
+    FUN_00e6d790(p3, &centerB, &radiusB);
+    cSPVector3 contact, normal;
+    float depth;
+    if (!Overlap(radiusA, centerA, radiusB, centerB, contact, normal, depth))
+        return;
+    int uVar4 = FUN_00e573e0((char*)cellA, (char*)p3);
     if (cellA->mModelKey.instanceID != 0) {
-        cPartSet* set = FUN_00e679e0(cellA->mModelKey);
-        FUN_00e73390(p1, cellA, *(int*)((char*)arg3 + 0xb4), set->count, set->parts, p3,
-                     *(int*)((char*)p5 + 0xb4), *(int*)((char*)p5 + 0xb0), uVar4);
+        cPartSet* set = (cPartSet*)FUN_00e679e0(cellA->mModelKey);
+        FUN_00e73390(p1, cellA, arg3->mFieldB4, set->count, set->parts, p3, p5->mFieldB4, p5->mFieldB0, uVar4);
     }
-    sResolvePartCollision(p1, &contact, &normal, penetration, cellA,
-                          *(int*)((char*)arg3 + 0xb4), 0xc, -1, p3,
-                          *(int*)((char*)p5 + 0xb4), *(int*)((char*)p5 + 0xb0),
-                          uVar4, 0xc, -1);
+    sResolvePartCollision(p1, &contact, &normal, depth, cellA, arg3->mFieldB4, 0xc, -1, p3,
+                          p5->mFieldB4, p5->mFieldB0, uVar4, 0xc, -1);
 }
 
 // @ 0x00e73dd0
