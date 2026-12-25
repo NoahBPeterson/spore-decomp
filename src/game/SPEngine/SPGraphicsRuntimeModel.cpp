@@ -739,8 +739,10 @@ struct RuntimeBoneJob {                                       // turns the pose 
 };
 struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int value); };   // 0x00fccdd0: stores the dword at +4
 struct FixupHolder { void Commit(); };                        // 0x01200940
-struct LightMemPool {
+namespace mig_00927be0 { struct cSPMemPool_s00927be0 {
     void* LockedAligned(int size, int alignment, int, int, int, int, int, int);   // 0x00928a30
+}; }
+struct LightMemPool {
     void Release(int block);                                  // 0x009276c0
 };
 extern LightMemPool* g_memPool;                               // 0x016c8b44
@@ -771,8 +773,8 @@ void CreateRuntimeBoneTransforms(RuntimeBoneMatrices* out, void* cells, RuntimeB
     format.m_numReals = 6;
     format.m_numInts = 0;
     const rw::ResourceDescriptor descriptor = SP::cMultiBlender::GetResourceDescriptor(skeleton->mNumBones, format, 0, 1, 0);
-    RuntimeResource resource(g_memPool->LockedAligned(descriptor.m_baseResourceDescriptors[0].m_size,
-                                                      descriptor.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
+    RuntimeResource resource(((mig_00927be0::cSPMemPool_s00927be0*)g_memPool)->LockedAligned(
+        descriptor.m_baseResourceDescriptors[0].m_size, descriptor.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
     SP::cMultiBlender* const blender = SP::cMultiBlender_RebuildWrapper(resource.mMemory, skeleton->mNumBones, format, 0,
                                                                         *skin, (int*)skeleton, 0);
     ((void (__thiscall*)(SP::cMultiBlender*, rw::oldanimation::ControllerFormat))blender->m_vTable->m_SetOutputFormat)(blender, format);
