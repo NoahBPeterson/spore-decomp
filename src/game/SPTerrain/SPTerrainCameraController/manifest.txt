@@ -15,3 +15,4 @@
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10760@cTerrainCameraController_s00b1_0200@@QAEXMMM@Z  00b10760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10a90@cTerrainCameraController_s00b1_0200@@QAEXM@Z  00b10a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10c40@cTerrainCameraController_s00b1_0200@@QAEX_N@Z  00b10c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  _RotateTowards_00b0fd00  00b0fd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
