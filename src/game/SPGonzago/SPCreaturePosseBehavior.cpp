@@ -119,7 +119,7 @@ struct cAvatarPartyStatus {
 bool __cdecl AVATAR_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, cAvatarPartyStatus* status);  // 0x00d6f910
 }
 namespace SP {
-void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);          // 0x00d6fa60
+bool __cdecl POSSE_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, cActionStatus* status);          // 0x00d6fa60
 }
 // ---- items of slice s00d6f1c0 end
 
@@ -334,15 +334,6 @@ bool __cdecl AVATAR_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, 
 }
 }  // namespace SP
 
-// @ 0x00d6fa60
-namespace SP {
-void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
-{
-    (void)pActor;
-    (void)pStatus;
-}
-}  // namespace SP
-
 namespace SP {
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 extern float kAvatarRange;                            // 0x01582e0c  (50.0)
@@ -380,6 +371,109 @@ struct cHerdFlags { uint8_t mPad000[0x192]; bool mbPosse; };                    
 static inline bool IsHerdFlagged(COps_s00c0_4590* creature)
 {
     return creature->FUN_00c04590() && ((cHerdFlags*)creature->FUN_00c04590())->mbPosse;
+}
+
+}  // namespace SP
+class cSpatialObject;
+float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag);                 // 0x00d99ac0
+extern float g_hitBodyScale;                                                                       // 0x01550ac4
+extern float g_01582e10;                                                                           // 0x01582e10
+namespace checkerlib { struct vector_3_s009b_a4c0; }
+namespace nSPCreatureAnim { class creature_instance_data_s009b_b360 { public: void HitBody(unsigned long body, const checkerlib::vector_3_s009b_a4c0& impulse, uint32_t, bool, float scale); }; }   // 0x009bb680
+namespace SP {
+// The creature again, with its placement (+0xc0) as a base class.
+struct cCreaturePlacedHead { virtual void v00(); uint8_t mPad004[0xbc]; };
+struct cCreaturePlaced : cCreaturePlacedHead, Loco {};
+static inline ::cSpatialObject* PlaceOf(cSPCreatureBase_s00d7_0080* creature) { return (::cSpatialObject*)static_cast<Loco*>((cCreaturePlaced*)creature); }
+
+struct cPartyRadius { PV16 PV8 PV4 virtual float GetRadius(); };                                   // +0x70
+static inline cSPVector3 Plus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);   // 0x00449c20
+
+static inline RwVector3 ScaledBy(const RwVector3& v, const float& s)
+{
+    RwVector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline RwVector3 Sum(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+static inline void ScaleTo(RwVector3& out, const RwVector3& v, float s)
+{
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+}
+
+typedef cSPVector3 (__cdecl *NormalizedFn)(const RwVector3&);
+static inline cSPVector3 MinusV(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+static inline cSPVector3 DirectionTo(const cSPVector3& from, const cSPVector3& to)
+{
+    const cSPVector3 toward = Minus(from, to);
+    return ((NormalizedFn)normalized_safe)(toward);
+}
+static inline const RwVector3& DirectionInto(RwVector3& unit, const RwVector3& from, const RwVector3& to)
+{
+    const RwVector3 toward = Minus(from, to);
+    return *normalized_safe(&unit, &toward);
+}
+
+static inline void PushBody(nSPCreatureAnim::creature_instance_data_s009b_b360* body, const cSPVector3& direction)
+{
+    const cSPVector3 impulse = ScaledBy(direction, g_01582e10);
+    body->HitBody(0, (const checkerlib::vector_3_s009b_a4c0&)impulse, 0, false, g_hitBodyScale);
+}
+
+// @ 0x00d6fa60
+// A posse member while the avatar parties: walk up to the avatar when far from it, else dance, with a jolt when it was called.
+bool __cdecl POSSE_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, cActionStatus* memoryBlock)
+{
+    cSPCreatureBase_s00d7_0080* avatar = (cSPCreatureBase_s00d7_0080*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    cActionStatus* const status = memoryBlock;
+    if (avatar->mpBehaviorTree->m1d8 != 0x13fefca7)
+        return false;
+    if (ComputeBodyDistance(PlaceOf(self), PlaceOf(avatar), 1) > 5.0f) {
+        status->mResult = 0;
+        self->FUN_00c14750(0);
+        const cSPVector3 away = Normalized(Minus(*(const cSPVector3*)self->mLoco.GetPosition(), *(const cSPVector3*)avatar->mLoco.GetPosition()));
+        const float distance = ((cPartyRadius*)&self->mLoco)->GetRadius() + ((cPartyRadius*)&avatar->mLoco)->GetRadius() + 3.0f;
+        const cSPVector3 step = Scaled(away, distance);
+        const cSPVector3 goal = Sum(*(const cSPVector3*)avatar->mLoco.GetPosition(), step);
+        self->MoveToPointAtSpeed(2, (const Vec3*)&goal, 1.0f, 2.0f);
+    } else {
+    const bool called = ((::Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x40000000) != 0;
+    ((::Stimuli*)&self->mpBehaviorTree->mStimuli)->ClearAll(0, 0x40000000);
+    if (called) {
+        cSPVector3 unit;
+        const RwVector3* direction;
+        {
+            const cSPVector3 toward = Minus(*(const cSPVector3*)self->mLoco.GetPosition(), *(const cSPVector3*)avatar->mLoco.GetPosition());
+            direction = normalized_safe(&unit, &toward);
+        }
+        const float scale = g_01582e10;
+        const cSPVector3 impulse(direction->x * scale, direction->y * scale, direction->z * scale);
+        (*(nSPCreatureAnim::creature_instance_data_s009b_b360**)((char*)self->mpB54 + 0x17c))->HitBody(0, (const checkerlib::vector_3_s009b_a4c0&)impulse, 0, false, g_hitBodyScale);
+        ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5462de8f, -1, 0);
+        if ((uint32_t)status->mDetail > 5) {
+            self->PlayAnimation(0x7462df68, 1, -1);
+        } else {
+            ++status->mDetail;
+            self->PlayAnimation(0x3462df0b, 1, -1);
+        }
+    }
+    }
+    return true;
 }
 
 // 1 for an idle creature that is far from the line through the planet's centre and the avatar, else 0.
