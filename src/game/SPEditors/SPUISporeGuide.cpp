@@ -106,9 +106,6 @@ struct FillVec {
     unsigned* FillInsert(unsigned count, unsigned value);
 };
 struct WString;
-struct Detokenizer_s0067_3c50 {
-    void Ctor();
-};
 // ---- items of slice s00673c50 end
 
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1074,10 +1071,6 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// @ 0x00673c50
-void Detokenizer_s0067_3c50::Ctor()
-{ }
-
 // @ 0x00674170
 extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value) throw(...)
 {
@@ -1368,9 +1361,125 @@ void Detok2::Detokenize(const unsigned short* s, void* a2)
     ((Detokenizer*)this)->detokenize();
 }
 
+namespace SP { class cPropertyList; class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
+namespace SP { extern "C" bool GetPropertyAsString16(cPropertyList const* list, unsigned int key, eastl::basic_string<wchar_t, eastl::allocator>* out); }   // 0x006a1400
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }                           // 0x008de1a0
+namespace mig_s00b90480 { char* __fastcall FUN_00b90720(char* iterator); }                                 // 0x00b90720
+struct cGuideObject {                                                          // a counted object, asked for an interface
+    virtual int AddRef();
+    virtual int Release();                                                     // +0x04
+    virtual void v2();
+    virtual void* AsInterface(unsigned id);                                    // +0x0c
+};
+template <class T> struct cGuideRef {
+    T* mpObject;
+    cGuideRef() : mpObject(0) {}
+    ~cGuideRef() { if (mpObject) mpObject->Release(); }
+    T** AsPointer()
+    {
+        if (mpObject) {
+            T* const object = mpObject;
+            mpObject = 0;
+            object->Release();
+        }
+        return &mpObject;
+    }
+};
+struct cGuidePropertyManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(unsigned instance, unsigned group, cGuideObject** out);                   // +0x2c
+};
+struct cGuideKey { unsigned mInstance, mType, mGroup; };
+struct cGuideResourceManager {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const cGuideKey& key, cGuideObject** out, int, int, int, int);                // +0x0c
+};
+#pragma pack(push, 1)
+struct cGuideIterator {                                                        // five bytes: the table's GetNext (0x006b65d0) keeps its pointer at +1
+    bool        mStarted;
+    const void* mpEntry;
+    __forceinline cGuideIterator() { mig_s00b90480::FUN_00b90720((char*)this); }
+};
+#pragma pack(pop)
+struct cGuideStringTable {                                                     // interface 0x30410fc of a string table
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool GetNext(cGuideIterator* iterator, const wchar_t** text, void** value);                    // +0x1c
+};
+struct cGuideString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    cGuideString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~cGuideString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct cGuideDocument {                                                        // eastl::fixed_string<wchar_t, 1024>
+    void FUN_006726f0(int length);                                             // 0x006726f0, resize
+    void Append(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        ((Str16*)this)->f(text, text + (end - text));
+    }
+};
+struct cGuideDetokenizer {
+    unsigned mData[0xc850 / 4];
+    __forceinline cGuideDetokenizer(void* properties) { FUN_00673c50(properties); }
+    __forceinline ~cGuideDetokenizer() { FUN_00673710(); }
+    void FUN_00673c50(void* properties);                                       // 0x00673c50, the constructor
+    void FUN_00673710();                                                       // 0x00673710, the destructor
+};
+
 // @ 0x00674dc0
-void sBuildXHTMLDocument(void* a, void* b)
-{ (void)a; (void)b; }
+// Build the guide's page: the header from the properties, each text of the string table with its tokens replaced, and the footer.
+bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
+{
+    document->FUN_006726f0(0);
+    cGuideRef<cGuideObject> properties;
+    ((cGuidePropertyManager*)SP::PropertyManager())->GetPropertyList(0x3bc56e83, 0x41bbeb9, properties.AsPointer());
+
+    cGuideKey key = { instance, 0x2fac0b6, 0x2fabf01 };
+    cGuideRef<cGuideObject> resource;
+    ((cGuideResourceManager*)EA::ResourceMan::GetManager())->GetResource(key, resource.AsPointer(), 0, 0, 0, 0);
+    cGuideStringTable* const table = resource.mpObject ? (cGuideStringTable*)resource.mpObject->AsInterface(0x30410fc) : 0;
+    if (!table)
+        return false;
+
+    cGuideDetokenizer detokenizer(properties.mpObject);
+    cGuideString text;
+    cGuideString header;
+    SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x14d9cf40, (eastl::basic_string<wchar_t, eastl::allocator>*)&header);
+    document->Append(header.mpBegin);
+
+    cGuideIterator iterator;
+    const wchar_t* source = 0;
+    void* value = 0;
+    while (table->GetNext(&iterator, &source, &value)) {
+        ((Detok2*)&detokenizer)->Detokenize((const unsigned short*)source, &text);
+        document->Append(text.mpBegin);
+    }
+
+    cGuideString footer;
+    SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x1f92fc44, (eastl::basic_string<wchar_t, eastl::allocator>*)&footer);
+    document->Append(footer.mpBegin);
+    return true;
+}
+
+// The detokenizer's constructor, as far as it is known: the properties it keeps, then its strings, all empty. The variables are not read yet.
+// @ 0x00673c50
+__declspec(noinline) void cGuideDetokenizer::FUN_00673c50(void* properties)
+{
+    mData[0x5c / 4] = (unsigned)properties;
+    if (properties)
+        ((cGuideObject*)properties)->AddRef();
+    mData[0x60 / 4] = 0;
+    new (&mData[0x64 / 4]) cGuideString;
+    new (&mData[0x74 / 4]) cGuideString;
+    new (&mData[0x84 / 4]) cGuideString;
+    mData[0x94 / 4] = 0;
+}
 
 // @ 0x00675080
 void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)

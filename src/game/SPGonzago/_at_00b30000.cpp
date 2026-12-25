@@ -1368,8 +1368,8 @@ struct VarMap_s00b2f870 {
     void SetVar(const char* name, float value);            // 0x007f25c0
     float GetVar(const char* name);                        // 0x007f2590
 };
-extern "C" VarMap_s00b2f870 g_167e7e0_s00b2f870;           // 0x0167e7e0
-#define g_VarMap (&g_167e7e0_s00b2f870)
+extern "C" VarMap_s00b2f870 g_0167e7e0;           // 0x0167e7e0
+#define g_VarMap (&g_0167e7e0)
 typedef void (__thiscall *TF1)(void*, float);
 typedef void (__thiscall *TFV3)(void*, Vector3_s00b2f870*, int, Vector3_s00b2f870);
 // ---- items of slice s00b308f0 (selection / cursor helpers) begin
@@ -2330,72 +2330,89 @@ cGameTerrainCursor_s00b308f0* cGameTerrainCursor_s00b308f0::Assign(cGameTerrainC
     return this;
 }
 
+extern "C" char g_13ebcdc[];   // 0x013ebcdc  EA::ResourceMan::cResourceBase vtable
+extern "C" char g_14782b4[];   // 0x014782b4  cArithmeticaProgram vtable
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct cProgramHead_s00b308f0 {
+    void* mpVtable;                                     // +0x00
+    long  mnRefCount;                                   // +0x04
+    int   mKey[3];                                      // +0x08
+    int   mpOwner;                                      // +0x14
+    cProgramHead_s00b308f0() : mpVtable(g_13ebcdc) { _InterlockedExchange(&mnRefCount, 0); mKey[0] = 0; mKey[1] = 0; mKey[2] = 0; mpOwner = 0; }
+};
+struct ArithProgramDestroy_s00b308f0 { void Destroy(); };   // 0x007f1d90
+struct cProgramVector_s00b308f0 {
+    int* mpBegin; int* mpEnd; int* mpCapacity; int mAllocator[2];
+    cProgramVector_s00b308f0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cProgramResource_s00b308f0 : cProgramHead_s00b308f0 {
+    cProgramResource_s00b308f0() { mpVtable = g_14782b4; }
+};
+// An empty arithmetica program, 0x94 bytes.
+struct cEmptyProgram_s00b308f0 : cProgramResource_s00b308f0 {
+    cProgramVector_s00b308f0 m18, m2c, m40;             // +0x18
+    int                      m54;                       // +0x54
+    cProgramVector_s00b308f0 m58, m6c, m80;             // +0x58
+    ~cEmptyProgram_s00b308f0() { ((ArithProgramDestroy_s00b308f0*)this)->Destroy(); }
+};
+struct VT60Three_s00b308f0 { G23 virtual void f60(unsigned id, void* position, void* direction); };
+struct VT2CPlain_s00b308f0 { G10 virtual void* f2C(); };
+static __forceinline unsigned CountOf(const PtrVec_s00b308f0* objects) { return (unsigned)((void**)objects->mpEnd - (void**)objects->mpBegin); }
+
 // @ 0x00b313b0  cGameTerrainCursor::funcA0h_
+// A click on an object, or on none: select or deselect it, tell the message server, and start a new selection from here.
 void cGameTerrainCursor_s00b308f0::funcA0h_(bool b, void* obj)
 {
     if (b) ((VT64_s00b308f0*)this)->f64();
-    if (mRectangleSelect) {
-        void* inst = FUN_0067cab0();
-        int wx = 0, wy = 0;
-        ((VT34_s00b308f0*)inst)->f34(&wx, &wy);
-        Vector3_s00b2f870 a;
-        a.x = (float)wx; a.y = (float)wy; a.z = 0.0f;
-        ((VT84_s00b308f0*)this)->f84(&a);
-        if (obj) {
-            bool sel = ((VT50_s00b308f0*)obj)->f50();
-            if ((!sel || mSelectionMode == 2) && mpSelectableObjectVector) {
-                PtrVec_s00b308f0* v = mpSelectableObjectVector;
-                void** begin = (void**)v->mpBegin;
-                void** end = (void**)v->mpEnd;
-                for (; begin != end; ++begin) {
-                    if (obj == *begin) {
-                        bool cur = ((VT50_s00b308f0*)obj)->f50();
-                        ((VT54_s00b308f0*)obj)->f54(!cur);
-                        void* inst2 = SP::GameViewManager();
-                        (void)inst2;
-                        break;
-                    }
-                }
-            }
-            ((VT74_s00b308f0*)this)->f74();
-            void* ms = SP::MessageServer();
-            ((VT14_s00b308f0*)ms)->f14(0x052f1544, 0, 0);
-        }
-    } else {
+    if (!mRectangleSelect) {
         ((VTB8V_s00b308f0*)this)->fB8V(true);
         if (obj) {
-            bool sel = ((VT50_s00b308f0*)obj)->f50();
-            if (sel) {
+            if (!((VT50_s00b308f0*)obj)->f50()) {
+                if (mpSelectableObjectVector) {
+                    for (unsigned i = 0; i < CountOf(mpSelectableObjectVector); ++i) {
+                        if (obj == ((void**)mpSelectableObjectVector->mpBegin)[i]) {
+                            ((VT54_s00b308f0*)obj)->f54(true);
+                            ((VT60Three_s00b308f0*)SP::GameViewManager())->f60(0x903427bfu, ((VT2CPlain_s00b308f0*)obj)->f2C(), gCursorHoverMessage);
+                            break;
+                        }
+                    }
+                }
+            } else {
                 ((VT54_s00b308f0*)obj)->f54(false);
-            } else if (mpSelectableObjectVector) {
-                PtrVec_s00b308f0* v = mpSelectableObjectVector;
-                void** begin = (void**)v->mpBegin;
-                void** end = (void**)v->mpEnd;
-                for (; begin != end; ++begin) {
-                    if (obj == *begin) {
-                        ((VT54_s00b308f0*)obj)->f54(true);
-                        void* inst2 = SP::GameViewManager();
-                        (void)inst2;
-                        break;
+            }
+            ((VT74_s00b308f0*)this)->f74();
+            ((VT14_s00b308f0*)SP::MessageServer())->f14(0x052f1544, 0, 0);
+        }
+    } else {
+        int wx, wy;
+        ((VT34_s00b308f0*)FUN_0067cab0())->f34(&wx, &wy);
+        Vector3_s00b2f870 a;
+        a.x = (float)wx;
+        a.y = (float)wy;
+        a.z = 0.0f;
+        ((VT84_s00b308f0*)this)->f84(&a);
+        if (obj) {
+            if (!((VT50_s00b308f0*)obj)->f50() || mSelectionMode == 2) {
+                if (mpSelectableObjectVector) {
+                    for (unsigned i = 0; i < CountOf(mpSelectableObjectVector); ++i) {
+                        if (obj == ((void**)mpSelectableObjectVector->mpBegin)[i]) {
+                            ((VT54_s00b308f0*)obj)->f54(!((VT50_s00b308f0*)obj)->f50());
+                            ((VT60Three_s00b308f0*)SP::GameViewManager())->f60(0x903427bfu, ((VT2CPlain_s00b308f0*)obj)->f2C(), gCursorHoverMessage);
+                            break;
+                        }
                     }
                 }
             }
             ((VT74_s00b308f0*)this)->f74();
-            void* ms = SP::MessageServer();
-            ((VT14_s00b308f0*)ms)->f14(0x052f1544, 0, 0);
+            ((VT14_s00b308f0*)SP::MessageServer())->f14(0x052f1544, 0, 0);
         }
     }
     gCursorTravel.mTravel = 0.0f;
     GetCursorPosition((int*)&gCursorTravel.mCursorX, (int*)&gCursorTravel.mCursorY);
-    gCursorAnchor.x = mPosition.x;
-    gCursorAnchor.y = mPosition.y;
-    gCursorAnchor.z = mPosition.z;
-    char prog[0x90];
-    for (unsigned i = 0; i < sizeof(prog); ++i) ((char*)prog)[i] = 0;
-    *(void**)(prog + 0x00) = (void*)0x013ebcdc;
-    *(void**)(prog + 0x04) = (void*)0x014782b4;
-    ((cGameTerrainCursor_s00b308f0*)0x0167e7e0)->Assign((cGameTerrainCursor_s00b308f0*)prog);
-    FUN_007f2240(0x46fe7995, 0, (void*)0x0167e7e0);
+    gCursorAnchor = mPosition;
+    ((cGameTerrainCursor_s00b308f0*)&g_0167e7e0)->Assign((cGameTerrainCursor_s00b308f0*)&cEmptyProgram_s00b308f0());
+    FUN_007f2240(0x46fe7995, 0, &g_0167e7e0);
     ((VTC8_s00b308f0*)this)->fC8();
     ((SP::cSPTimer*)&gCursorTimer)->Restart();
 }

@@ -43,3 +43,4 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?HandleMessage@MainWinMessageHandler@@QAE_NIPAX@Z  00814e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?InitTitleScreen@SPUIMainWin@@QAE_NXZ  00813980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?LoadTextStyles@@YA_NHH@Z  00815bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?MovieToggle@SPUIMainWin@@QAEXXZ  008145d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

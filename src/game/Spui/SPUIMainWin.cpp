@@ -144,15 +144,17 @@ struct IConfigManagerRetail {
     virtual void SavePreferences();                                         // slot 15 (+0x3c)
 };
 
+struct cRecordInfo;
 struct IMovieSystem {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool StartRecording(const wchar_t* pName, const cRecordInfo* pInfo);  // slot 11 (+0x2c)
     virtual bool IsRecording();                                             // slot 12 (+0x30)
     virtual void v0d();
     virtual void StopRecording();                                           // slot 14 (+0x38)
 };
-extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
+namespace SP { class cIMovieSystem; cIMovieSystem* MovieSystem(); }        // 0x0067cb10
 
 struct IWindowMgrSub {
     void ClearMouseFocus(int x, int y);                                     // 0x00959050
@@ -1907,16 +1909,77 @@ void SPUIMainWin::OnKeyDown()
     pEffectsRenderer->TakeSnapshot(pictureName.c_str(), 0x7d62123, info.mWidth, 1, highQuality != 0, 1);
 }
 
+static inline bool GetPropertyAsFloat(const SP::cPropertyList* pList, uint32_t id, float* pValue)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeFloat) {
+        *pValue = *pProperty->GetFloat();
+        return true;
+    }
+    return false;
+}
+static inline bool GetPropertyAsBool(const SP::cPropertyList* pList, uint32_t id, bool* pValue)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeBool) {
+        *pValue = *pProperty->GetBool();
+        return true;
+    }
+    return false;
+}
+
+struct cRecordInfo {
+    int   mWidth, mHeight;                                                  // +0x00
+    float mFPS, mTime, mQuality;                                            // +0x08
+    bool  mAudio, mExcludeUI, m16;                                          // +0x14
+    cRecordInfo() : mWidth(320), mHeight(240), mFPS(15.0f), mTime(0.0f), mQuality(0.8f), mAudio(true), mExcludeUI(false), m16(true) {}
+};
+
+struct MovieNameString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    MovieNameString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~MovieNameString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
 // @ 0x008145d0
+// Stop the movie being recorded, or start one with the application's recording settings.
 void SPUIMainWin::MovieToggle()
 {
-    IMovieSystem* ms = SP_MovieSystem();
-    if (!ms) return;
-    if (ms->IsRecording()) {
-        ms->StopRecording();
+    IMovieSystem* pMovieSystem = reinterpret_cast<IMovieSystem*>(SP::MovieSystem());
+    if (!pMovieSystem)
         return;
+    if (pMovieSystem->IsRecording()) {
+        pMovieSystem->StopRecording();
+    } else {
+        cRecordInfo info;
+        info.mTime = 60.0f;
+        const SP::cPropertyList* pProperties = ::SP::sAppProperties;
+        GetPropertyAsInt(pProperties, 0x456f975, &info.mWidth);
+        GetPropertyAsInt(pProperties, 0x456f976, &info.mHeight);
+        GetPropertyAsFloat(pProperties, 0x456f977, &info.mFPS);
+        GetPropertyAsFloat(pProperties, 0x456f978, &info.mQuality);
+        GetPropertyAsBool(pProperties, 0x456f979, &info.mAudio);
+        GetPropertyAsFloat(pProperties, 0x456f974, &info.mTime);
+        GetPropertyAsBool(pProperties, 0x456f97a, &info.mExcludeUI);
+
+        if (mpStringMgr) {
+            SP::cString text;
+            static_cast<PieMenuTimeText*>(mpStringMgr)->UpdateTimeText();
+            static_cast<PieMenuTimeText*>(mpStringMgr)->GetTimeText(&text);
+            pMovieSystem->StartRecording(text.c_str(), &info);
+        } else {
+            EA::DateTime::DateTime dateTime(EA::DateTime::kTimeFrameLocal);
+            MovieNameString movieName;
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&movieName)->sprintf(L"Spore_%04u-%02u-%02u_%02u-%02u-%02u",
+                        dateTime.GetParameter(EA::DateTime::kParameterYear), dateTime.GetParameter(EA::DateTime::kParameterMonth),
+                        dateTime.GetParameter(EA::DateTime::kParameterDayOfMonth), dateTime.GetParameter(EA::DateTime::kParameterHour),
+                        dateTime.GetParameter(EA::DateTime::kParameterMinute), dateTime.GetParameter(EA::DateTime::kParameterSecond));
+            pMovieSystem->StartRecording(movieName.mpBegin, &info);
+        }
     }
-    // movie-area property flow summarised
 }
 
 namespace EA { namespace Process { bool OpenFile(const wchar_t* path); } }  // 0x00935e60

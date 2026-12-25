@@ -2109,6 +2109,13 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
 }
 
+// A match constraint that takes itself apart at the end of its scope.
+struct ScopedConstraint : Constraint {
+    ScopedConstraint(uint32_t tagv, int ec, int value) { InitEqual(tagv, ec, value); }
+    ScopedConstraint(uint32_t tagv, int rc, int lov, int hiv) { InitRange(tagv, rc, lov, hiv); }
+    ~ScopedConstraint() { Destroy(); }
+};
+
 // @ 0x00669c90
 bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 {
@@ -2119,42 +2126,38 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
     if (messageID != 0x064e5bda && messageID != (int)0x9421c619) return false;
 
     const int oldCount = mNumFeedItems;
-    const uint32_t queryType = mOTDBQueryType;
-    switch (queryType) {
-    case 0xc0640133:
+    switch ((int)mOTDBQueryType) {
+    case (int)0xc0640133:
         if (messageID == (int)0x9421c619) mNumFeedItems = oldCount + 1;
         break;
-    case 0xc84ea7b6:
-    case 0xbadc8636:
+    case (int)0xc84ea7b6:
+    case (int)0xbadc8636:
         if (messageID == (int)0x9421c619) {
             Key3 key = { pData[0], pData[1], pData[2] };
-            Constraint isFeed;
-            isFeed.InitEqual(0x5fb4759, 0, 1);
+            ScopedConstraint isFeed(0x5fb4759, 0, 1);
             void* db = ObjectTemplateDB_0067cb40();
-            bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
-            if (queryType == 0xc84ea7b6) {
+            const bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
+            if (mOTDBQueryType == 0xc84ea7b6) {
                 if (hit) ++mNumFeedItems;
-            } else if (!hit) {
+            } else if (mOTDBQueryType == 0xbadc8636) {
+                if (hit)
+                    break;
                 EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
-                uint64_t t = (uint64_t)now.mnSeconds + 0xfffffff140f326f0ULL;
-                int hours = (int)(uint32_t)((uint64_t)t / 3600ULL);
-                Constraint recent;
-                recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
+                const int hours = (int)(uint32_t)(((uint64_t)now.mnSeconds + 0xfffffff140f326f0ULL) / 3600ULL);
+                ScopedConstraint recent(0x61ef9b1, 0, hours - 0x30, hours + 1);
                 db = ObjectTemplateDB_0067cb40();
                 if (((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &recent))
                     ++mNumFeedItems;
-                recent.Destroy();
             }
-            isFeed.Destroy();
         }
         break;
-    case 0xb0449ead:
-    case 0xe04bb957:
-    case 0x7f6198d6:
+    case (int)0xb0449ead:
+    case (int)0xe04bb957:
+    case (int)0x7f6198d6:
         if (messageID == 0x064e5bda) {
             uint32_t want = (uint32_t)mOTDBFeedID;
-            if (queryType == 0xe04bb957) want = 0x913b23be;
-            else if (queryType == 0x7f6198d6) want = 0xa86067e7;
+            if (mOTDBQueryType == 0xe04bb957) want = 0x913b23be;
+            else if (mOTDBQueryType == 0x7f6198d6) want = 0xa86067e7;
             else if (want == 0) break;
             if (pData[0] == want) mNumFeedItems = (int)pData[1] + oldCount;
         }
