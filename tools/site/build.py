@@ -216,6 +216,39 @@ def author(p):
     return login or "?"
 
 
+def merged_prs(prs_path):
+    """The merged pull requests of --prs in the order they reached main. A batch is a pull request that merges two or
+    more others, each with its own "Merge pull request #N from ..." commit. It lands them all at once, and the commit
+    GitHub records for them may be the batch's own, whose diff holds everybody's work. So each of them gets its own
+    merge commit as mergeCommit and the batch is left out: the work in it is theirs."""
+    prs = [p for p in json.load(open(prs_path)) if (p.get("mergeCommit") or {}).get("oid")]
+    login = {p["number"]: (p.get("author") or {}).get("login") for p in prs}
+    first = set(git("rev-list", "--first-parent", "HEAD").split())
+    inside = {}          # merge commit on main -> [(order, pull request it brought in, that one's own merge commit)]
+    for i, line in enumerate(git("log", "--reverse", "--topo-order", "--merges", "--format=%H %s", "HEAD").splitlines()):
+        sha, _, subject = line.partition(" ")
+        m = re.match(r"Merge pull request #(\d+) from ([^/]+)/", subject)
+        if m and sha not in first and login.get(int(m.group(1))) == m.group(2):
+            path = git("rev-list", "--ancestry-path", "--topo-order", "--reverse", "%s..HEAD" % sha).split()
+            landed = next((c for c in path if c in first), None)
+            inside.setdefault(landed, []).append((i, int(m.group(1)), sha))
+    own, batches = {}, set()
+    for landed, members in inside.items():
+        if landed and len(members) > 1:
+            batches.add(landed)
+            when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
+            when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+            own.update({n: (when, i, sha) for i, n, sha in members})
+    out = []
+    for p in prs:
+        if p["number"] in own:
+            when, i, sha = own[p["number"]]
+            out.append((when, i, dict(p, mergeCommit={"oid": sha})))
+        elif p["mergeCommit"]["oid"] not in batches:
+            out.append((p.get("mergedAt") or "", 0, p))
+    return [p for _when, _i, p in sorted(out, key=lambda r: r[:2])]
+
+
 def model_field(body):
     m = re.search(r"##\s*Model or tool\s*\n(.*?)(?:\n##|\Z)", body or "", re.S)
     text = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip() if m else ""
@@ -370,10 +403,8 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
     owner, named, eowner, readable, rows = {}, {}, {}, {}, []
-    for p in sorted(json.load(open(prs_path)), key=lambda p: p.get("mergedAt") or ""):
-        sha = (p.get("mergeCommit") or {}).get("oid")
-        if not sha:
-            continue
+    for p in merged_prs(prs_path):
+        sha = p["mergeCommit"]["oid"]
         if sha not in facts:
             facts[sha] = pr_facts(sha)
         f = facts[sha]

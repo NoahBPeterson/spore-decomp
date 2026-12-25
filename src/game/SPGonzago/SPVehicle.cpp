@@ -1751,14 +1751,7 @@ struct PlanetModel_s00ca_6630 {
     unsigned int GetTerrainFlags(const cSPVector3& position) { return ((cPlanetModel_s00b7e840*)this)->GetAverageRadius((float*)&position); }   // 0x00b7e840
 };
 #define G_GAME_DATA      (*(int*)0x016c7aa4)
-struct BlockList {
-    char pad00[0xb34];
-    unsigned* mpCur;        // +0xb34
-    int* mpBlock;           // +0xb38
-    unsigned* mpEnd;        // +0xb3c
-    int* mpBlockPtr;        // +0xb40
-    unsigned* mpLimit;      // +0xb44
-};
+struct BlockList;
 struct ObjectAt508 {
     void** mpVtbl;          // +0x00
 };
@@ -6540,29 +6533,49 @@ int* __fastcall FUN_00ca6f20(char* self)
     return &g_list_a_alt;
 }
 
+// The front and back iterators of an eastl::deque<unsigned> with blocks of 64.
+struct EventIterator {
+    unsigned*  mpCurrent;
+    unsigned*  mpBegin;
+    unsigned*  mpEnd;
+    unsigned** mpCurrentArrayPtr;
+    void SetSubarray(unsigned** ppArray)
+    {
+        mpCurrentArrayPtr = ppArray;
+        mpBegin = *ppArray;
+        unsigned*& end = mpEnd;
+        end = mpBegin + 64;
+    }
+};
+struct EventQueue {
+    EventIterator mItBegin;
+    EventIterator mItEnd;
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    unsigned& front() { return *mItBegin.mpCurrent; }
+    void DoFreeSubarray(unsigned* p) { if (p) delete[] p; }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd) {
+            ++mItBegin.mpCurrent;
+        } else {
+            DoFreeSubarray(mItBegin.mpBegin);
+            mItBegin.SetSubarray(mItBegin.mpCurrentArrayPtr + 1);
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
+};
+struct BlockList {
+    char       pad00[0xb34];
+    EventQueue mEvents;     // +0xb34
+};
 // @ 0x00ca6f70
 unsigned __fastcall FUN_00ca6f70(BlockList* self)
 {
-    unsigned* cur = self->mpCur;
-    if (cur == self->mpLimit)
+    if (self->mEvents.empty())
         return 0;
-
-    unsigned value = *cur;
-    if (cur + 1 != self->mpEnd) {
-        self->mpCur = cur + 1;
-        return value;
-    }
-
-    if (self->mpBlock != 0)
-        delete[] self->mpBlock;
-
-    int* next = self->mpBlockPtr + 1;
-    self->mpBlockPtr = next;
-    int block = *next;
-    self->mpBlock = (int*)block;
-    self->mpEnd = (unsigned*)(block + 0x100);
-    self->mpCur = (unsigned*)block;
-    return value;
+    const unsigned event = self->mEvents.front();
+    self->mEvents.pop_front();
+    return event;
 }
 
 // The slot message (size 0x40): the payload base is constructed first and laid out after the interface.

@@ -8,3 +8,5 @@
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc08f0@@YA_NPADPAX111PAUVec3@@@Z  00dc08f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc1060@@YA_NPAX@Z  00dc1060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc3f10@@YANPAXHHHPAUStim@@PAD@Z  00dc3f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc07d0@@YA_NPADPAX111PIAUVec3@@@Z  00dc07d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc3af0@@YADPAXHHHHPAMHM@Z  00dc3af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

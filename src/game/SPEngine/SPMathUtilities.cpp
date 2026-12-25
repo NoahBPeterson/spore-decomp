@@ -502,10 +502,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
       const float pointHeight = DotXFirst(toPoint, axis);
       const float cosAngle = DotXFirst(axis, dir);
       if (fabsf(cosAngle) < kSPSmallFloat) {
-        if (pointHeight >= 0.0f && height >= pointHeight)
-          hit = true;
-        else
-          return false;
+        hit = pointHeight >= 0.0f && height >= pointHeight;
       } else {
         // Clip to the planes of the two caps.
         if (cosAngle > 0.0f) {
@@ -515,11 +512,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
           inLocal = Max(inLocal, (height - pointHeight) / cosAngle);
           outLocal = Min(outLocal, -pointHeight / cosAngle);
         }
-        if (!(outLocal >= inLocal)) return false;
-        if (inLocal >= 0.0f || outLocal >= 0.0f)
-          hit = true;
-        else
-          return false;
+        hit = outLocal >= inLocal && (inLocal >= 0.0f || outLocal >= 0.0f);
       }
     }
   }
@@ -608,64 +601,65 @@ RwVector3* TangentToSphere(RwVector3* out, const RwVector3& center, float radius
 
 // @ 0x00699a10
 namespace SP {
-int ComputeConvexHull(RwVector3* points, int n, RwVector3* out)
+// Twice the signed area of the triangle (a, b, p) in the xy plane: positive when p lies to the left of the line from a to b.
+static __forceinline float SideOfLine(const RwVector3& a, const RwVector3& b, const RwVector3& p)
 {
-  const RwVector3* P = points;
-  RwVector3* O = out;
-  float x0 = P[0].x;
-  int first = 1;
-  while (first < n && P[first].x == x0) ++first;
-  int lo = first - 1;
-  int hi = n - 1;
-  if (lo == hi) {
-    O[0] = P[0];
-    unsigned k = (P[lo].y != P[0].y);
-    if (k) O[1] = P[lo];
-    O[k + 1] = P[0];
-    return (int)k + 2;
+  const float left = (b[0] - a[0]) * (p[1] - a[1]);
+  const float right = (p[0] - a[0]) * (b[1] - a[1]);
+  return left - right;
+}
+
+// Monotone chain: `points` is sorted by x, then y; `out` is the stack the hull is built on, and the first point closes it.
+int ComputeConvexHull(RwVector3* points, int count, RwVector3* out)
+{
+  int top = -1;
+  int i;
+
+  // The points that share the smallest x: minFirst .. minLast.
+  int minFirst = 0;
+  const float minX = points[minFirst].x;
+  for (i = 1; i < count; ++i)
+    if (points[i].x != minX) break;
+  const int minLast = i - 1;
+  if (minLast == count - 1) {
+    // Every point has the same x: the hull is a segment, or a single point.
+    out[++top] = points[minFirst];
+    if (points[minLast].y != points[minFirst].y) out[++top] = points[minLast];
+    out[++top] = points[minFirst];
+    return top + 1;
   }
-  int last = n - 2;
-  float xl = P[n - 1].x;
-  while (last >= 0 && P[last].x == xl) --last;
-  int split = last + 1;
-  O[0] = P[0];
-  int k = 0;
-  for (int i = first; i <= split; ++i) {
-    const RwVector3* p = &P[i];
-    float c = (p->y - P[0].y) * (P[split].x - P[0].x) - (P[split].y - P[0].y) * (p->x - P[0].x);
-    if (c >= 0.0f && i < split) continue;
-    while (k > 0) {
-      const RwVector3* a = &O[k - 1];
-      const RwVector3* b = &O[k];
-      if ((b->x - a->x) * (p->y - a->y) - (b->y - a->y) * (p->x - a->x) > 0.0f) break;
-      --k;
+
+  // The points that share the largest x: maxFirst .. maxLast.
+  const int maxLast = count - 1;
+  const float maxX = points[count - 1].x;
+  for (i = count - 2; i >= 0; --i)
+    if (points[i].x != maxX) break;
+  const int maxFirst = i + 1;
+
+  // The lower hull, from left to right.
+  out[++top] = points[minFirst];
+  for (i = minLast + 1; i <= maxFirst; ++i) {
+    if (SideOfLine(points[minFirst], points[maxFirst], points[i]) >= 0.0f && i < maxFirst) continue;
+    while (top > 0) {
+      if (SideOfLine(out[top - 1], out[top], points[i]) > 0.0f) break;
+      --top;
     }
-    ++k;
-    O[k] = *p;
+    out[++top] = points[i];
   }
-  if (hi != split) {
-    ++k;
-    O[k] = P[hi];
-  }
-  int m = k;
-  for (int i = last; i >= lo; --i) {
-    const RwVector3* p = &P[i];
-    float c = (P[lo].x - P[hi].x) * (p->y - P[hi].y) - (P[lo].y - P[hi].y) * (p->x - P[hi].x);
-    if (c >= 0.0f && i > lo) continue;
-    while (m > k) {
-      const RwVector3* a = &O[m - 1];
-      const RwVector3* b = &O[m];
-      if ((b->x - a->x) * (p->y - a->y) - (b->y - a->y) * (p->x - a->x) > 0.0f) break;
-      --m;
+
+  // The upper hull, from right to left, on top of the lower one.
+  if (maxLast != maxFirst) out[++top] = points[maxLast];
+  const int bottom = top;
+  for (i = maxFirst - 1; i >= minLast; --i) {
+    if (SideOfLine(points[maxLast], points[minLast], points[i]) >= 0.0f && i > minLast) continue;
+    while (top > bottom) {
+      if (SideOfLine(out[top - 1], out[top], points[i]) > 0.0f) break;
+      --top;
     }
-    ++m;
-    O[m] = *p;
+    out[++top] = points[i];
   }
-  if (lo != 0) {
-    ++m;
-    O[m] = P[0];
-  }
-  return m + 1;
+  if (minLast != minFirst) out[++top] = points[minFirst];
+  return top + 1;
 }
 }  // namespace SP
 
@@ -921,14 +915,17 @@ RwMatrix33* Matrix3FromDirections(RwMatrix33* out, const RwVector3& from, const 
 
 // @ 0x0069b440
 namespace SP {
+// v / |v|. The returned vector is a copy of the product, which gives each component a value of its own.
+static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v) { return cSPVector3(v * (1.0f / Length(v))); }
+
 RwMatrix33* Matrix3FromFacingAndUp(RwMatrix33* out, const RwVector3& facing, const RwVector3& up)
 {
-  RwVector3 f = Normalized(facing);
-  RwVector3 r = Normalized(Cross(f, up));
-  RwVector3 u = Normalized(Cross(r, f));
-  out->xAxis = r;
-  out->yAxis = f;
-  out->zAxis = u;
+  const cSPVector3 yDash = NormalizedCopy(facing);
+  const cSPVector3 xDash = NormalizedCopy(Cross(yDash, up));
+  const cSPVector3 zDash = NormalizedCopy(Cross(xDash, yDash));
+  out->xAxis = xDash;
+  out->yAxis = yDash;
+  out->zAxis = zDash;
   return out;
 }
 }  // namespace SP

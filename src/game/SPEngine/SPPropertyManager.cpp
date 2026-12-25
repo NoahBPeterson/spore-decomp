@@ -3878,3 +3878,9 @@ CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
 
 // @ 0x0120dbb0 __unwindfunclet$?Init@cPropertyManager@SP@@UAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x006a9b60)
+
+// @ 0x0120d750 __unwindfunclet$?SetDefaultVariantValue@@YA_NIPAUVariantLocal@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006a4990)
+
+// @ 0x0120d860 __unwindfunclet$?ParseVariantValue@@YA_NIPAVcFormatParser@ArgScript@EA@@HPBQBDPAUVariantLocal@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006a6340)

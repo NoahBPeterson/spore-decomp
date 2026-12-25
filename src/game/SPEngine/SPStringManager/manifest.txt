@@ -15,3 +15,5 @@
 ../src/game/SPEngine/SPStringManager.cpp  ?Create@cStringTableResourceFactory_s006b_6920@SP@@QAE_NPAUIResKeySrc@2@PAPAUStringTable@2@II@Z  006b6bf0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ??0cStringManager@SP@@QAE@XZ  006b6d10  /O2 /MD /Gy /TP /arch:SSE /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?GetString@StringTable@SP@@QAEPBGI@Z  006b7320  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  ?ReadResource@cStringTableResourceFactory_s006b_6920@SP@@UAE_NPAUIKeyStream@2@PAUStringTable@2@II@Z  006b7430  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  ?WriteResource@@YG_NPAUStringTable@SP@@PAUStream_s006b7880@2@II@Z  006b7880  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

@@ -8598,28 +8598,55 @@ __declspec(noinline) void __thiscall CCB_s00c0_ce80::d200(int otherCreature, int
     }
 }
 
+extern "C" float g_1473c70;                                 // 0x01473c70
+struct Velocity_s00c0d240 {
+    float x, y, z;
+    Velocity_s00c0d240(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Velocity_s00c0d240() {}
+};
+struct CreatureRef_s00c0d240 {
+    cAnimatingCreature_s00a0_4d20* mpObject;
+    void Set(cAnimatingCreature_s00a0_4d20* object)
+    {
+        if (object != mpObject) {
+            cAnimatingCreature_s00a0_4d20* old = mpObject;
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct AnimMotion_s00c0d240 {                               // the part of the animated creature this function sets
+    char pad00[0x3c];
+    float mScale;                                           // +0x3c
+    char pad40[0x154 - 0x40];
+    int mMode;                                              // +0x154
+    char pad158[4];
+    CreatureRef_s00c0d240 mTarget;                          // +0x15c
+    char pad160[4];
+    Velocity_s00c0d240 mVelocity;                           // +0x164
+};
+struct SpeedSource_s00c0d240 {                              // interface at +0xc0 of the creature
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetSpeed();                               // +0x74
+};
+static __forceinline const float& MaxSpeed_s00c0d240(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline AnimMotion_s00c0d240* Motion_s00c0d240(void* creature) { return (AnimMotion_s00c0d240*)creature; }
+
 // @ 0x00c0d240
 void __thiscall CCB_s00c0_ce80::d240()
 {
-    void* p = (void*)mAnimCreature.get();
-    if (p != 0) {
-        float scaledSpeed = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
-        float r = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
-        float af[2]; af[0] = r;
-        float* pf = &scaledSpeed;
-        if (scaledSpeed <= r) pf = af;
-        float neg = -(*pf);
-        *(uint32_t*)((char*)p + 0x154) = 1;
-        void* q = (void*)mAnimCreature.get();
-        *(uint32_t*)((char*)q + 0x164) = 0;
-        *(float*)((char*)q + 0x168) = neg;
-        *(uint32_t*)((char*)q + 0x16c) = 0;
-        void* r2 = (void*)mAnimCreature.get();
-        if (*(int*)((char*)r2 + 0x15c) != 0) {
-            void* contained = *(void**)((char*)r2 + 0x15c);
-            *(uint32_t*)((char*)r2 + 0x15c) = 0;
-            ((cAnimatingCreature_s00a0_4d20*)contained)->Release();
-        }
+    if (Motion_s00c0d240(mAnimCreature.get()) != 0) {
+        float scaled = Motion_s00c0d240(mAnimCreature.get())->mScale * g_1473c70;
+        float speed = -MaxSpeed_s00c0d240(scaled, ((SpeedSource_s00c0d240*)((char*)this + 0xc0))->GetSpeed());
+        Velocity_s00c0d240 velocity(0.0f, speed, 0.0f);
+        Motion_s00c0d240(mAnimCreature.get())->mMode = 1;
+        Motion_s00c0d240(mAnimCreature.get())->mVelocity = velocity;
+        Motion_s00c0d240(mAnimCreature.get())->mTarget.Set(0);
     }
     mbColorIsIdentity = 0;
 }
@@ -10629,42 +10656,45 @@ void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
     return (void*)1;
 }
 
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
+static __forceinline cSPVector3 OverheadTimes(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 OverheadTimesL(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+static __forceinline cSPVector3 OverheadNormalized(const cSPVector3& v) { return OverheadTimesL(1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f), v); }
+struct OverheadSum { float x, y, z; };
+static inline cSPVector3 SumByAxis(const float* a, const float* b) { OverheadSum r; r.x = a[0] + b[0]; r.y = a[1] + b[1]; r.z = a[2] + b[2]; return cSPVector3(r.x, r.y, r.z); }
+
 // @ 0x00c11920
 void CreatureBase::OneShotOverheadEffect(uint32_t effectID)
 {
-    void* ref = 0;
-    cEffectsManager* mgr = (cEffectsManager*)SP::EffectsManager();
-    if (!mgr->CreateVisualEffect(effectID, 0, &ref))
-        return;
-    cIVisualEffect* effect = (cIVisualEffect*)ref;
-
-    const Vector3Ops& pos = mSpatial.GetPosition();
-    Vector3Ops dir = pos;
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f);
-    dir = dir * inv;
-    float dist = mSpatial.GetLocalExtents()[5].x + gF_13ec480;
-    Vector3Ops endPos = pos + dir * dist;
-
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = endPos;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
-    t.mFlags |= 4;
-    t.mVersion++;
-    Matrix3 rot;
-    Matrix3FromQuaternion(&rot, &mSpatial.GetOrientation());
-    t.mRot = rot;
-    t.mFlags |= 2;
-    t.mVersion++;
-    t.mScale = mSpatial.GetScale();
-    t.mVersion++;
-
-    effect->SetTransform(t);
-    effect->Start(0);
-
-    effect->Release();
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(effectID, 0, effect.AsPPTypeParam())) {
+        SP::cSpatialObject* spatial = (SP::cSpatialObject*)&mSpatial;
+        cSPVector3 up = OverheadNormalized(spatial->GetPosition());
+        const cSPVector3* top = &spatial->GetLocalExtents().mMax;
+        float height = top->z + 0.2f;
+        const cSPVector3 raise = OverheadTimes(up, height);
+        const float* position = &spatial->GetPosition().x;
+        cSPVector3 above = SumByAxis(position, &raise.x);
+        Transform t;
+        t.mFlags = 0;
+        t.mVersion = 0;
+        t.mOffset.x = gV_168d988.x;
+        t.mOffset.y = gV_168d988.y;
+        t.mOffset.z = gV_168d988.z;
+        t.mScale = 1.0f;
+        t.mRot.Assign(&gM_168d964);
+        t.mOffset = *(const Vector3Ops*)&above;
+        t.mFlags |= 4;
+        t.mVersion++;
+        Matrix3 rot;
+        Matrix3FromQuaternion(&rot, (const Quaternion*)&spatial->GetOrientation());
+        t.SetRotation(rot);
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+    }
 }
 
 // @ 0x00c11b50
@@ -13531,33 +13561,32 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
     return true;
 }
 
+static inline bool IsAbilityBitSet(const uint32* bits, uint32 index)
+{
+    if (index < 0x58)
+        return (bits[index >> 5] & (1u << (index & 0x1f))) != 0;
+    return false;
+}
 // @ 0x00c196a0
 uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 {
     uint32 result = 0xffffffffu;
-    do {
-        uint32* mask = a2 ? mRechargingAbilityBits.mWord : mInUseAbilityBits.mWord;
-        bool inUse = index < 0x58 && (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-        if (inUse)
-            break;
-        if (mCurrentAttackIdx != 0xffffffffu)
-            break;
-        if (index >= GetAbilityCount())
-            break;
+    uint32* mask = a2 ? mRechargingAbilityBits.mWord : mInUseAbilityBits.mWord;
+    if (!IsAbilityBitSet(mask, index) && mCurrentAttackIdx == 0xffffffffu && index < GetAbilityCount()) {
         AbilityState* st = &mpAbilityStates[index];
         Ability_s00c1_8b40* ab = GetAbility(index);
-        if (!(st->chargeLevel >= 1.0f))
-            break;
-        if (index < 0x58)
-            mask[index >> 5] |= 1u << (index & 0x1f);
-        if (a2 || a3) {
-            st->chargeLevel = 0.0f;
-            ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
+        if (st->chargeLevel >= 1.0f) {
+            if (index < 0x58)
+                mask[index >> 5] |= 1u << (index & 0x1f);
+            if (a2 || a3) {
+                st->chargeLevel = 0.0f;
+                ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
+            }
+            st->applied = false;
+            mpAnimCreature->mField170 = 0;
+            result = index;
         }
-        st->applied = false;
-        mpAnimCreature->mField170 = 0;
-        result = index;
-    } while (0);
+    }
     return result;
 }
 

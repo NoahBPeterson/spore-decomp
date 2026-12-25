@@ -744,17 +744,23 @@ inline bool PrerollFlag(uint32_t flags, int bit) { return ((flags >> bit) & 1) !
 // @ 0x00a825c0
 void VisualEffectRetail::PrerollEffect(float unusedDt, int* stats)
 {
-    const float step = g_prerollTimeStep;
+    const float step = 1.0f / 15.0f;
     float t = mDesc->mTimestepPreroll;
     while (t > 0.0f) {
         const float dt = PrerollMin(step, t);
         for (ComponentRecLayout *rec = mComponentRecs.mpBegin, *end = mComponentRecs.mpEnd; rec != end; ++rec) {
-            EA::Swarm::cIComponent* cmpt = rec->Component();
             ++stats[2];
-            if (cmpt->IsRunning()) {
+            if (rec->Component()->IsRunning()) {
                 ++stats[3];
                 const uint32_t fl = rec->Flags();
-                cmpt->ApplyEffect(rec->mTimeScale * dt, PrerollFlag(fl, 7) ? (PrerollFlag(fl, 8) ? 0.0 : 1.0) : mCurrentLODLerp, (EA::Swarm::cComponentStats*)stats);
+                if (PrerollFlag(fl, 7)) {
+                    if (PrerollFlag(fl, 8))
+                        rec->Component()->ApplyEffect(rec->mTimeScale * dt, 0.0f, (EA::Swarm::cComponentStats*)stats);
+                    else
+                        rec->Component()->ApplyEffect(rec->mTimeScale * dt, 1.0f, (EA::Swarm::cComponentStats*)stats);
+                } else {
+                    rec->Component()->ApplyEffect(rec->mTimeScale * dt, mCurrentLODLerp, (EA::Swarm::cComponentStats*)stats);
+                }
             }
         }
         t -= dt;

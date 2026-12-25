@@ -14,3 +14,4 @@
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Shutdown@@YAXXZ  0102d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryPeaceOffer@@YAXHH@Z  0102cf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?f0102f0d0@cSlotPool_s0102_f0d0@@QAE_NPAH0@Z  0102f0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  _StartMission  0102c9e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

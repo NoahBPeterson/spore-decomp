@@ -600,15 +600,15 @@ struct cSPTimer {
     void Stop_00bc3170();
     void Reset();                       // 0x00bc3170 (s00cd68d0's Teardown)
 };
+typedef eastl::vector<cSPVector3, eastl::sp_vector_allocator> TribePath;
 class cTribeModeStrategy {
 public:
     uint32_t pad00[1];             // +0x00
     int      mState4;              // +0x04  (read by FUN_00cd6800's switch, s00cd6800)
     uint32_t mHandler08;           // +0x08  (this+8 is the handler registered with the messaging server)
     uint32_t pad0c[5];             // +0x0c..+0x1f
-    unsigned char* mTribePathsBegin; // +0x20  (vector<path> begin)
-    unsigned char* mTribePathsEnd;   // +0x24
-    uint32_t pad28[6];             // +0x28..+0x3f
+    eastl::vector<TribePath, eastl::sp_vector_allocator> mTribePaths; // +0x20
+    uint32_t pad34[3];             // +0x34..+0x3f
     unsigned char* mPtr_40;        // +0x40
     unsigned char* mPtr_44;        // +0x44
     uint32_t pad48[0x54];          // +0x48..+0x197
@@ -658,7 +658,7 @@ public:
     void          FUN_00cd54c0();                  // 0x00cd54c0
     bool          FUN_00cd54f0();                  // 0x00cd54f0
     unsigned char F_cd5550();
-    bool          Write(Stream* s);
+    bool          Write(SP::cIObjectDatabaseOStream* pStream);
     void          F_cd56e0();
     int           F_cd5750();
     bool          F_cd5e40();
@@ -678,12 +678,6 @@ public:
     SP::TribeObjectTable& Objects() { return *(SP::TribeObjectTable*)((char*)this + 0xa8); }
     bool AllowAllObjects() { return mbAllowAllObjects; }           // s00cd6ef0's gate at +0x198
     cLocalInputState_s00cd_7530* mInput7530() { return &mInput1e0; }  // s00cd7530's input state
-};
-struct TribePath {
-    unsigned char* mpBegin;  // +0x00
-    unsigned char* mpEnd;    // +0x04
-    unsigned char* mpCap;    // +0x08
-    uint32_t mExtra[2];      // +0x0c
 };
 struct TribeVec {
     unsigned char* mpBegin;  // +0
@@ -4800,13 +4794,10 @@ void FUN_00ccff40()
 
     void* o  = SP::GameViewManager();
     void* ob = ((void*(__thiscall*)(void*)) (*(void***)o)[0x30 / 4])(o);
-    uint32_t di = 0;
-    if (ob != 0)
-        di = (uint32_t)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b);
-
+    IV_s00b6_94a0* di = ob != 0 ? (IV_s00b6_94a0*)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b) : 0;
     uint32_t esi = 0x1002;
     switch (GetTribeCursorID((cGameData*)ob, 0)) {
-    case 0: case 1: break;
+    case 0: case 1: esi = 0x1002; break;
     case 2: esi = ((::cCursorMgr_s0080_13c0*)(void*)FUN_0067cab0())->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
@@ -4817,8 +4808,8 @@ void FUN_00ccff40()
     case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
     case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
     case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
     case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;
     case 19: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d9; break;
@@ -5981,44 +5972,35 @@ unsigned char cTribeModeStrategy::F_cd5550()
     return 0;
 }
 
-// @ 0x00cd5570
-bool cTribeModeStrategy::Write(Stream* s)
+inline EA::IO::IStream* RecordStream(SP::cIObjectDatabaseOStream* pStream)
 {
-    unsigned char* w = (unsigned char*)this - 0xc;   // cVarList base subobject (object-0x0c)
-    uint32_t tag = 0x116dd1b;
-    EA::ResourceMan::Record* inner = s->Get_20();
-    EA::IO::WriteUint32(inner->GetStream(), &tag, 1, 0);
-    cVarListSerializer ser(w, (void**)&g_0157f290, 0x1a80d26);
-    bool ok = ser.Serialize(s);
-    if (ok) {
-        uint32_t nPaths = (uint32_t)((mTribePathsEnd - mTribePathsBegin) / 0x14);
-        inner = s->Get_20();
-        EA::IO::WriteUint32(inner->GetStream(), &nPaths, 1, 0);
-        if (nPaths != 0) {
-            uint32_t off = 0;
-            uint32_t cnt = nPaths;
-            for (;;) {
-                TribePath* path = (TribePath*)(mTribePathsBegin + off);
-                uint32_t nPts = (uint32_t)((path->mpEnd - path->mpBegin) / 0xc);
-                inner = s->Get_20();
-                EA::IO::WriteUint32(inner->GetStream(), &nPts, 1, 0);
-                if (nPts != 0) {
-                    uint32_t j = 0;
-                    uint32_t c = nPts;
-                    for (;;) {
-                        inner = s->Get_20();
-                        EA::IO::WriteUint32(inner->GetStream(),
-                                          (const uint32_t*)(path->mpBegin + j), 3, 0);
-                        j += 0xc;
-                        if (--c == 0) break;
-                    }
-                }
-                off += 0x14;
-                if (--cnt == 0) break;
-            }
+    return pStream->GetRecord()->GetStream();
+}
+inline bool WriteUint32(EA::IO::IStream* pStream, uint32_t value) { return EA::IO::WriteUint32(pStream, &value, 1, 0); }
+inline bool WriteVector3(EA::IO::IStream* pStream, const cSPVector3& value)
+{
+    return EA::IO::WriteUint32(pStream, (const uint32_t*)&value, 3, 0);
+}
+// @ 0x00cd5570
+bool cTribeModeStrategy::Write(SP::cIObjectDatabaseOStream* pStream)
+{
+    WriteUint32(RecordStream(pStream), 0x0116dd1b);
+
+    SP::cVarListSerializer serializer((char*)this - 0xc, (SP::cDataSerializerGeneric*)&g_0157f290,
+                                      SP::cVarListSerializer::kSignature);
+    bool bOk = serializer.Serialize(*pStream);
+    if (bOk) {
+        const uint32_t numPaths = mTribePaths.size();
+        WriteUint32(RecordStream(pStream), numPaths);
+        for (uint32_t i = 0; i < numPaths; ++i) {
+            const TribePath& path = mTribePaths[i];
+            const uint32_t numPoints = path.size();
+            WriteUint32(RecordStream(pStream), numPoints);
+            for (uint32_t j = 0; j < numPoints; ++j)
+                WriteVector3(RecordStream(pStream), path[j]);
         }
     }
-    return ok;
+    return bOk;
 }
 
 // @ 0x00cd56e0

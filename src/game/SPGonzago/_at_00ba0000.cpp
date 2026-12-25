@@ -1033,6 +1033,30 @@ struct HashTable {
     MapNode** buckets;                    // +0x04
     int bucketCount;                      // +0x08
     void Find(MapNode** out, uint* key);  // 0x00db4780
+    struct Node;
+    struct iterator_base {
+        Node* mpNode;
+        Node** mpBucket;
+        iterator_base(Node* p, Node** b) : mpNode(p), mpBucket(b) {}
+    };
+    struct iterator : iterator_base {
+        iterator(Node* p, Node** b) : iterator_base(p, b) {}
+        explicit iterator(Node** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {}
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator end() { return iterator((Node**)buckets + bucketCount); }
+    Node* DoFindNode(Node* node, const uint& key) const;
+    iterator find(const uint& key);       // 0x00db4780
+};
+// One key of the table with the list of cursors stored under it.
+struct HashTable::Node {
+    uint mKey;                            // +0x00
+    MapNode* mpListNext;                  // +0x04
+    MapNode* mpListPrev;                  // +0x08
+    int mListSize;                        // +0x0c
+    Node* mpNext;                         // +0x10
+    MapNode* list() { return (MapNode*)&mpListNext; }
 };
 struct ImageCursor {                      // 0x10 bytes, the value stored in a hash node
     int   mFlags;                         // +0x00 (not touched by UpdateEntry)
@@ -1040,13 +1064,14 @@ struct ImageCursor {                      // 0x10 bytes, the value stored in a h
     int   mY;                             // +0x08
     void* mpImage;                        // +0x0c
 };
+struct CursorFields;
 struct CursorProvider {
     char pad00[0xc];
     HashTable table;                      // +0x0c
 
     char* FindByField10(uint key, int match);
-    char* FindFirst10(uint key, int a, int b, int c);
-    char* FindFirst24(uint key, int a, int b, int c);
+    char* FindFirst10(uint key, CursorFields fields);
+    char* FindFirst24(uint key, CursorFields fields);
     char* FindByField24(uint key, int match);
     struct Change { int from[3]; int to[3]; };
     void UpdateEntry(uint key, Change change);
@@ -4285,6 +4310,7 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
 
 struct CursorRangePos {
     MapNode* node;
+    CursorRangePos(MapNode* n) : node(n) {}
     CursorRangePos(const CursorRangePos& pos) : node(pos.node) {}
 };
 struct CursorFields { int a, b, c; };
@@ -4341,64 +4367,50 @@ char* CursorProvider::FindByField10(uint key, int match)
     return result;
 }
 
-struct CursorIterator {
-    MapNode* node;
-    CursorIterator(MapNode* n) : node(n) {}
-    CursorIterator(const CursorIterator& it) : node(it.node) {}
-};
-struct CursorFilter {
-    int a, b, c;
-    CursorFilter(int x, int y, int z) : a(x), b(y), c(z) {}
-    CursorFilter(const CursorFilter& f) : a(f.a), b(f.b), c(f.c) {}
-};
+inline HashTable::Node* HashTable::DoFindNode(Node* node, const uint& key) const
+{
+    for (; node; node = node->mpNext)
+        if (key == node->mKey)
+            return node;
+    return 0;
+}
 
+// @ 0x00db4780
+__declspec(noinline) HashTable::iterator HashTable::find(const uint& key)
+{
+    const uint count = bucketCount;
+    Node** const table = (Node**)buckets;
+    const uint n = key % count;
+    Node* const node = DoFindNode(table[n], key);
+    return node ? iterator(node, table + n) : iterator(table[count], table + count);
+}
 
 // @ 0x00ba5470
-char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
+char* CursorProvider::FindFirst10(uint key, CursorFields fields)
 {
-    CursorProvider* self = this;
-    MapNode* found[2];
     char* result = 0;
-    HashTable* t = &self->table;
-    t->Find(found, &key);
-    MapNode** buckets = t->buckets;
-    if (found[0] != buckets[t->bucketCount]) {
-        MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void*& res = (void*&)key;
-        ((void(__cdecl*)(void**, CursorIterator, CursorIterator, CursorFilter))FUN_00ba5350_impl)(&res, CursorIterator((MapNode*)head->next), CursorIterator(head), CursorFilter(a, b, c));
-        if (res != head)
-            result = (char*)res + 8;
+    HashTable& cursors = table;
+    HashTable::iterator found = cursors.find(key);
+    if (found != cursors.end()) {
+        MapNode* list = found.mpNode->list();
+        CursorRangePos it = FUN_00ba5350_impl(CursorRangePos(list->next), CursorRangePos(list), fields);
+        if (it.node != list)
+            result = (char*)it.node + 8;
     }
     return result;
 }
 
-struct Cursor24Iterator {
-    MapNode* node;
-    Cursor24Iterator(MapNode* n) : node(n) {}
-    Cursor24Iterator(const Cursor24Iterator& it) : node(it.node) {}
-};
-struct Cursor24Filter {
-    int a, b, c;
-    Cursor24Filter(int x, int y, int z) : a(x), b(y), c(z) {}
-    Cursor24Filter(const Cursor24Filter& f) : a(f.a), b(f.b), c(f.c) {}
-};
-
-
 // @ 0x00ba54f0
-char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
+char* CursorProvider::FindFirst24(uint key, CursorFields fields)
 {
-    CursorProvider* self = this;
-    MapNode* found[2];
     char* result = 0;
-    HashTable* t = &self->table;
-    t->Find(found, &key);
-    MapNode** buckets = t->buckets;
-    if (found[0] != buckets[t->bucketCount]) {
-        MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void*& res = (void*&)key;
-        ((void(__cdecl*)(void**, Cursor24Iterator, Cursor24Iterator, Cursor24Filter))FUN_00ba53b0_impl)(&res, Cursor24Iterator((MapNode*)head->next), Cursor24Iterator(head), Cursor24Filter(a, b, c));
-        if (res != head)
-            result = (char*)res + 8;
+    HashTable& cursors = table;
+    HashTable::iterator found = cursors.find(key);
+    if (found != cursors.end()) {
+        MapNode* list = found.mpNode->list();
+        CursorRangePos it = FUN_00ba53b0_impl(CursorRangePos(list->next), CursorRangePos(list), fields);
+        if (it.node != list)
+            result = (char*)it.node + 8;
     }
     return result;
 }
@@ -5495,20 +5507,38 @@ StarSearchCriteria::StarSearchCriteria()
 }
 
 // @ 0x00ba6a40
+// eastl::bitset<32> and its bit reference.
+struct Bitset32 {
+  struct reference {
+    unsigned* mpBitWord;
+    unsigned  mnBitIndex;
+    reference(unsigned* p, unsigned i) : mpBitWord(p), mnBitIndex(i) {}
+    reference& operator=(bool value) {
+      if (value) *mpBitWord |= 1u << (mnBitIndex & 31);
+      else       *mpBitWord &= ~(1u << (mnBitIndex & 31));
+      return *this;
+    }
+  };
+  unsigned mWord[1];
+  reference operator[](unsigned i) { return reference(&mWord[0], i); }
+};
+
+static __forceinline int StarFlagFor(int kind)
+{
+    switch (kind) {
+    case 1:  return 3;
+    case 2:  return 4;
+    case 3:  return 5;
+    case 0:  return 2;
+    default: return 2;
+    }
+}
+
 void FUN_00ba6a40(unsigned which, unsigned* bits)
 {
   *bits &= 0xffffffbc;
-  for (unsigned i = 0; i <= 3; ++i) {
-    int bit;
-    switch (i) {
-    case 1:  bit = 3; break;
-    case 2:  bit = 4; break;
-    case 3:  bit = 5; break;
-    default: bit = 2; break;
-    }
-    if (i == which) *bits |= 1u << bit;
-    else            *bits &= ~(1u << bit);
-  }
+  for (int i = 0; i <= 3; ++i)
+    (*(Bitset32*)bits)[StarFlagFor(i)] = i == which;
 }
 
 // 0x00ba6ab0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ba6ab0/s00ba6ab0.cpp

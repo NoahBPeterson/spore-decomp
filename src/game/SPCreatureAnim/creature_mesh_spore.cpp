@@ -9,6 +9,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
 struct cIModelWorld;
 struct cMWModel;
 cMWModel * CloneMeshInstance(cMWModel *, cIModelWorld *, unsigned int *);
@@ -241,6 +242,18 @@ struct CreatureMeshDesc {
 struct ResKey {
     unsigned long a, b, c;
 };
+
+// The group word of a model key, split into its fields.
+union KeyGroupBits {
+    unsigned long raw;
+    struct {
+        unsigned long lo    : 16;
+        unsigned long kind  : 8;
+        unsigned long flags : 5;
+        unsigned long hi    : 3;
+    } f;
+};
+static inline KeyGroupBits GroupBitsOf(unsigned long group) { KeyGroupBits bits; bits.raw = group; return bits; }
 
 struct IModelManager {
     virtual void mp0(); virtual void mp1(); virtual void mp2(); virtual void mp3(); virtual void mp4();
@@ -1211,34 +1224,28 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     (void)unused;
     Clear();
     creature = c;
-    if (world != w) {
-        if (w)
-            w->AddRef();
-        cIModelWorld* old = world;
-        world = w;
-        if (old)
-            old->Release();
-    }
+    reinterpret_cast<EA::AutoRefCount<cIModelWorld>&>(world) = w;
     ResKey local = *key;
-    if ((local.c & 0xff0000) == 0x620000)
+    if (GroupBitsOf(key->c).f.kind == 0x62)
         InvalidEditorModelKey(&local, 0);
     cIModelWorld* mgr = (cIModelWorld *)GetSetting1();
     struct ResDesc { unsigned long a; unsigned short b, c; } desc;
+    desc.a = 0x609b763;
     desc.b = 0;
     desc.c = 4;
-    desc.a = 0x609b763;
-    if (!mgr->AssignKeyModel(&local, &desc))
-        return false;
-    cMWModel* m = world->CreateModelGroup(reinterpret_cast<void*>(key->a), reinterpret_cast<void*>(key->c), 0);
-    reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(m));
-    if (mesh_lo.mObj) {
-        mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
-        mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
-        if ((key->c & 0xff0000) == 0x610000)
-            mesh_lo.mObj->flags |= 0x1000;
+    if (mgr->AssignKeyModel(&local, &desc)) {
+        reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(
+            world->CreateModelGroup(reinterpret_cast<void*>(key->a), reinterpret_cast<void*>(key->c), 0)));
+        if (mesh_lo.mObj) {
+            mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
+            mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
+            if (GroupBitsOf(key->c).f.kind == 0x61)
+                mesh_lo.mObj->flags |= 0x1000;
+        }
+        enable_auto_eye_lookat = eye_lookat;
+        return mesh_lo.mObj != 0;
     }
-    enable_auto_eye_lookat = eye_lookat;
-    return mesh_lo.mObj != 0;
+    return false;
 }
 
 // @ 0x009c8170

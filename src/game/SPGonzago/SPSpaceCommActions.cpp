@@ -206,6 +206,7 @@ struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
 };
 struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
     char IsPlanetARaidTarget(void*, unsigned int*);  // 0x00fee590
+    unsigned FUN_00feed30(void* empire, void* planet);  // 0x00feed30
 };
 struct cSpaceTuning {  // defined in SPGonzago/SPSpaceTuning.cpp
     float FUN_01040820(float);  // 0x01040820
@@ -218,7 +219,6 @@ void CloseCommScreenToSpace();  // 0x0102cd40
 void ClearAttackRequest();  // 0x0102d7e0
 void ResumeSpaceGame();  // 0x0102cd30
 void ClearTradeRoute(void*);  // 0x0102c980
-void* FUN_01021370();  // 0x01021370
 
 // ---- items of slice s0102be20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -236,16 +236,10 @@ struct cSpaceGame {
 struct cMissionKey {
 };
 struct cMission {
-    void* Call(int nSlot) {
-        return ((void* (*)(void*))((void**)*(void**)this)[nSlot >> 2])(this);
-    }
+    uint32_t GetID() { return ((uint32_t(__thiscall*)(void*))(*(void***)this)[0xa4 / 4])(this); }
 };
-struct cMissionManager {
-    void* FindMission(int nCount, cMissionKey* pKey);
-};
-struct cSpaceGamePart {
-    void* ResolvePlanetPart(void* pPlanet);
-};
+void* GetPlayerHomePlanet();  // 0x01021370
+static inline bool IsPlayerHomePlanet(cMissionKey* pKey) { return pKey == (cMissionKey*)GetPlayerHomePlanet(); }
 struct cSpiceManager {
     void AutoAddSpiceToCargo(void* pData);
 };
@@ -729,30 +723,38 @@ void ClearTradeRoute(void* pRoute)
 // @ 0x0102c9e0
 extern "C" __declspec(noinline) void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3) throw(...)
 {
-    void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
+    int nEmpire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)pPlanet);
 
-    cMissionKey* pKey = pMissionData->mpMissionKey;
+    cMissionKey** ppKey;
     cMission* pMission;
-    if (pCount != nullptr && pParam3 != nullptr) {
+    if (nEmpire != 0 && pParam3 != nullptr) {
+        ppKey = &pMissionData->mpMissionKey;
+        cMissionKey* pKey = *ppKey;
         pMission = (cMission*)((C_00fec590_s01012910*)SP::GetMissionManager())
-                       ->CreateMissionFromID((unsigned int)pParam3, (unsigned int)pKey, (unsigned int)pCount, 0);
+                       ->CreateMissionFromID((unsigned int)pParam3, (unsigned int)pKey, (unsigned int)nEmpire, 0);
     } else {
-        pMission = (cMission*)((cMissionManager*)SP::GetMissionManager())
-                       ->FindMission((int)(intptr_t)pCount, pKey);
+        ppKey = &pMissionData->mpMissionKey;
+        cMissionKey* pKey = *ppKey;
+        pMission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())
+                       ->FUN_00feed30((void*)nEmpire, pKey);
     }
 
     uint32_t nKeyA;
     uint32_t nKeyB;
     if (pMission != nullptr) {
-        nKeyA = (uint32_t)(intptr_t)pMission->Call(0xa4);
+        nKeyA = pMission->GetID();
         nKeyB = 0x8b756f4b;
     } else {
-        nKeyA = 0xc8fbf7d7;
-        nKeyB = (pKey != FUN_01021370()) ? 0x8053662e : 0x303878af;
+        if (IsPlayerHomePlanet(*ppKey)) {
+            nKeyA = 0xc8fbf7d7;
+            nKeyB = 0x303878af;
+        } else {
+            nKeyA = 0xc8fbf7d7;
+            nKeyB = 0x8053662e;
+        }
     }
-
-    void* pLookup = ((cStarRecordRef_s00ce_6950*)pKey)->GetCommContext();
-    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)pPlanet, (int)pLookup, nKeyA, nKeyB, (int)pMission, 0);
+    cStarRecordRef_s00ce_6950* pRef = (cStarRecordRef_s00ce_6950*)*ppKey;
+    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)pPlanet, (int)pRef->GetCommContext(), nKeyA, nKeyB, (int)pMission, 0);
 }
 namespace SP { void* GetUFOSimulator(); }   // 0x00ffbe50
 

@@ -275,7 +275,7 @@ public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual bool Close();                                       // +0x1c 0x00935080
-    virtual int  ReadEntryBuf(void* a, void* b, int maxn);      // +0x20
+    virtual int  ReadEntryBuf(void* a, void* b, wchar_t* buf, int maxn); // +0x20
     virtual int  GetStreamPos(int type);                        // +0x24
     virtual void SetStreamPos(int pos, int type);               // +0x28
     virtual bool WriteEntryStr(void* a, void* b);               // +0x2c
@@ -316,7 +316,7 @@ public:
     bool Open(uint32_t flags);                                  // 0x00933120
     int  GetEncoding();                                         // 0x00933250
     bool WriteEntryFormatted(void* a, unsigned n, void* args);  // 0x009333f0
-    int  ReadBinary(void* a, void* b);                          // 0x009334d0
+    int  ReadBinary(void* a, void* b, void* outBuf, unsigned outSize); // 0x009334d0
     bool WriteBinary(void* a, unsigned n, void* b);             // 0x00933640
     bool ConvertAndWriteStream(void* a, int n);                 // 0x00933700
     int  ReadEntryRaw(void* a, void* b, wchar_t* dst, int maxn); // 0x00933850
@@ -484,18 +484,49 @@ bool IniFileImpl::WriteEntryFormatted(void* a, unsigned n, void* args)
     return r;
 }
 
+namespace EA { namespace Text {
+bool ConvertASCIIArrayToBinaryData(const wchar_t* pASCIIArray, int nASCIIArrayLength, void* pBinaryData);
+}}
+
 // @ 0x009334d0
-int IniFileImpl::ReadBinary(void* a, void* b)
+int IniFileImpl::ReadBinary(void* a, void* b, void* outBuf, unsigned outSize)
 {
     StackArray<wchar_t, 256> wb;
-    wb.mpData = wb.mData; wb.mpDataEnd = 0; wb.mCapacity = 0x100;
-    int n = ReadEntryBuf(a, b, 0x100);
+    wb.mpData = wb.mData;
+    wb.mpDataEnd = 0;
+    wb.mCapacity = 0x100;
+    int n = ReadEntryBuf(a, b, wb.mpData, 0x100);
     if (n > static_cast<int>(wb.mCapacity)) {
         wb.Resize(n + 1);
-        ReadEntryBuf(a, b, n);
+        ReadEntryBuf(a, b, wb.mpData, n);
     }
-    StackArray<char, 256> cb;
-    cb.mpData = cb.mData; cb.mpDataEnd = 0; cb.mCapacity = 0x100;
+
+    StackArrayChar256 cb;
+    cb.mpData = cb.mBuf;
+    cb.mpEnd = static_cast<char*>(outBuf);
+    cb.mnSize = 0x100;
+    if (outBuf && outSize)
+        cb.Init(static_cast<char*>(outBuf), outSize);
+
+    int nBytes = n / 2;
+    if (static_cast<unsigned>(nBytes) > outSize)
+        reinterpret_cast<StackArray<char, 256>*>(&cb)->Resize(nBytes);
+
+    EA::Text::ConvertASCIIArrayToBinaryData(wb.mpData, n, cb.mpData);
+    if (cb.mpData != outBuf) {
+        unsigned copyLen = static_cast<unsigned>(cb.mnSize) <= outSize
+            ? static_cast<unsigned>(cb.mnSize) : outSize;
+        memcpy(outBuf, cb.mpData, copyLen);
+    }
+
+    if (cb.mpData != cb.mBuf && cb.mpEnd != cb.mpData) {
+        operator delete[](cb.mpData);
+        cb.mpData = cb.mBuf;
+    }
+    if (wb.mpData != wb.mData && wb.mpDataEnd != wb.mpData) {
+        operator delete[](wb.mpData);
+        wb.mpData = wb.mData;
+    }
     return n;
 }
 
@@ -517,19 +548,20 @@ bool IniFileImpl::ConvertAndWriteStream(void* a, int n)
 {
     StackArray<char, 256> buf;
     buf.mpData = buf.mData; buf.mpDataEnd = 0; buf.mCapacity = 0x100;
-    int charSize = mEncoding;
+    char* data = buf.mpData;
     int bytes = n * 2;
-    if (charSize != 0x10) {
-        charSize = EA_Text_GetCharacterSize(charSize);
+    if (mEncoding != 0x10) {
+        const int charSize = EA_Text_GetCharacterSize(mEncoding);
         if (buf.mCapacity < static_cast<unsigned>(charSize * n)) {
             buf.Resize(charSize * n);
+            data = buf.mpData;
         }
         int outLen = n;
-        EA_Text_ConvertEncoding(a, n, 0x10, buf.mpData, &outLen, mEncoding);
+        EA_Text_ConvertEncoding(a, n, 0x10, data, &outLen, mEncoding);
         bytes = outLen * charSize;
     }
-    if (mpStream != 0 && buf.mpData != 0 && bytes != 0) {
-        WriteStreamBytes(buf.mpData, bytes);
+    if (mpStream != 0 && data != 0 && bytes != 0) {
+        mpStream->Write(data, bytes);
     }
     if (buf.mpData != buf.mData && buf.mpDataEnd != buf.mpData) operator delete[](buf.mpData);
     return true;
@@ -723,38 +755,42 @@ bool IniFileImpl::GetFileLine8To8(WideStr* out)
 bool IniFileImpl::GetFileLine16To16(WideStr* out)
 {
     wchar_t buf[0x80];
-    int pos = GetStreamPos(0);
+    bool result = false;
+    int pos = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
     bool done = false;
     if (out->mpBegin != out->mpEnd) { *out->mpBegin = 0; out->mpEnd = out->mpBegin; }
-    for (;;) {
-        int n = ReadStreamBytes(buf, 0x100);
+    memset(buf, 0, sizeof(buf));
+    do {
+        int n = mpStream->Read(buf, sizeof(buf));
         if (n == 0 || n == -1) break;
+        result = true;
         int i = 0;
         for (; i < n; ++i) {
             if (buf[i] == '\r' || buf[i] == '\n') {
                 done = true;
-                SetStreamPos(pos + i, 0);
+                mpStream->SetPosition(pos + i, static_cast<EA::IO::PositionType>(0));
                 wchar_t c;
-                while (ReadStreamBytes(&c, 2) == 2) {
-                    if (c != '\r' && c != '\n') {
-                        SetStreamPos(-2, 1);
-                        break;
+                for (;;) {
+                    if (mpStream->Read(&c, 2) == 2) {
+                        if (c == '\r') continue;
+                        if (c == '\n') continue;
+                        mpStream->SetPosition(-2, static_cast<EA::IO::PositionType>(1));
                     }
+                    break;
                 }
                 break;
             }
         }
         ((WStr_s0042_92a0*)out)->Append((unsigned short const*)buf, (unsigned short const*)(buf + i));
-        pos = GetStreamPos(0);
-        if (done) break;
-        if (mEncoding == 0x4b0) continue;
-        int cnt = static_cast<int>(out->mpEnd - out->mpBegin) >> 1;
-        unsigned short* q = reinterpret_cast<unsigned short*>(out->mpBegin);
-        for (int k = 0; k < cnt; ++k) {
-            q[k] = static_cast<unsigned short>((q[k] >> 8) | (q[k] << 8));
+        pos = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
+    } while (!done);
+    if (mEncoding != 0x4b0) {
+        for (size_t i = 0, count = static_cast<size_t>(out->mpEnd - out->mpBegin); i < count; ++i) {
+            wchar_t& ch = out->mpBegin[i];
+            ch = static_cast<wchar_t>((ch >> 8) | (ch << 8));
         }
     }
-    return done;
+    return result;
 }
 
 // @ 0x00933df0

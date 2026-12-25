@@ -3364,6 +3364,7 @@ struct Cmp_d31980 {
 };
 struct Ref_d31980 {
     HeapObj* mpObject;
+    operator HeapObj*() const { return mpObject; }
     Ref_d31980(const Ref_d31980& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~Ref_d31980() { if (mpObject) mpObject->Release(); }
     Ref_d31980& operator=(const Ref_d31980& x) { return operator=(x.mpObject); }
@@ -4037,9 +4038,6 @@ void SP::cCreatureModeInputStrategy_s00d3_2fd0::InteractWithObject(void* obj)
   SpawnAcknowledgementEffect_s00d32fd0(0x0004000000000000ULL, target);
 }
 
-namespace SP {
-void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp); // 0x00d33930, the old view for the callers
-}  // namespace SP
 // the by-value comparator: seven floats with a memberwise copy ctor
 struct Cmp_d33930 {
     float mF[7];
@@ -4066,40 +4064,37 @@ void FUN_00d33930(Ref_d33930* first, Ref_d33930* last, Cmp_d33930 compare)
     }
 }
 
-// @ 0x00d339d0
 namespace SP {
-void __cdecl SortHeap(SortRef* first, SortRef* last, SortCompare comp)
-{
-  while (last - first > 1) {
-    --last;
-    void* value = last->mpObject;
-    AddRefRaw(value);
-    AssignSortRef(*last, first->mpObject);
-    AssignSortRef(*first, value);
-    ReleaseRaw(value);
-    AdjustHeap(first, 0, (int)(last - first), first->mpObject, comp);
-  }
-}
+void __cdecl PartialSort(SortRef* first, SortRef* middle, SortRef* last, SortCompare comp); // 0x00d33a60, the old view for the callers
 }  // namespace SP
+// the comparator again, with its call operator
+struct Cmp_d33a60 : Cmp_d31980 {
+    bool FUN_00d2f3c0(HeapObj* a, HeapObj* b);   // 0x00d2f3c0
+};
+void FUN_00d31840(Ref_d31980* first, int topPosition, int heapSize, int position, Ref_d31980 value, Cmp_d33a60 compare); // 0x00d31840 eastl::adjust_heap
+void FUN_00d33930(Ref_d31980* first, Ref_d31980* last, Cmp_d33a60 compare); // 0x00d33930 eastl::make_heap
+// @ 0x00d339d0
+void FUN_00d339d0(Ref_d31980* first, Ref_d31980* last, Cmp_d33a60 compare)
+{
+    // eastl::sort_heap
+    for (; last - first > 1; --last)
+        FUN_00d31980(first, last, compare);
+}
 
 // @ 0x00d33a60
-namespace SP {
-void __cdecl PartialSort(SortRef* first, SortRef* middle, SortRef* last, SortCompare comp)
+void FUN_00d33a60(Ref_d31980* first, Ref_d31980* middle, Ref_d31980* last, Cmp_d33a60 compare)
 {
-  MakeHeap(first, middle, comp);
-  for (SortRef* i = middle; i < last; ++i) {
-    if (comp.Less(*i, *first)) {
-      void* value = i->mpObject;
-      AddRefRaw(value);
-      AssignSortRef(*i, first->mpObject);
-      AssignSortRef(*first, value);
-      ReleaseRaw(value);
-      AdjustHeap(first, 0, (int)(middle - first), first->mpObject, comp);
+    // eastl::partial_sort
+    FUN_00d33930(first, middle, compare);
+    for (Ref_d31980* i = middle; i < last; ++i) {
+        if (compare.FUN_00d2f3c0(*i, *first)) {
+            const Ref_d31980 temp(*i);
+            *i = *first;
+            FUN_00d31840(first, 0, (int)(middle - first), 0, temp, compare);
+        }
     }
-  }
-  SortHeap(first, middle, comp);
+    FUN_00d339d0(first, middle, compare);
 }
-}  // namespace SP
 
 namespace SP {
 struct Command_00d33c30 {

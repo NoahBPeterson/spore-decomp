@@ -819,6 +819,11 @@ struct IdVec {                            // grow-able uint32 vector
     uint32_t* mpBegin;                    // +0x00
     uint32_t* mpEnd;                      // +0x04
     uint32_t* mpCap;                      // +0x08
+    uint32_t  mAllocator[2];              // +0x0c
+    IdVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~IdVec() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    int operator[](uint32_t i) const { return (int)mpBegin[i]; }   // ids switch as signed
 };
 
 // @ 0x00d1f070
@@ -959,21 +964,22 @@ void __cdecl FUN_00d1f3c0(void)
 }
 
 // @ 0x00d1f400
+// Does the player own the part that gives this ability?  The answers are two cached 32-bit flag words (one bit per
+// ability type, types 0..63); when they are not cached yet they are rebuilt from the ids of the player's parts.
 __declspec(noinline) bool __cdecl FUN_00d1f400(uint32_t param_1)
 {
     uint32_t tag = *(uint32_t*)(param_1 + 8);
 
-    SP::cTerrainEditor* terr = (SP::cTerrainEditor*)SP::NounManager();
-    cTerrainEditor_s00d1_f400* sphere = (cTerrainEditor_s00d1_f400*)terr->GetCurrentTerrainSphere();
+    cTerrainEditor_s00d1_f400* sphere =
+        (cTerrainEditor_s00d1_f400*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
 
-    uint32_t foundA = 0;
-    uint32_t foundB = 0;
+    uint32_t foundA = 0;   // high word: ability types 32..63
+    uint32_t foundB = 0;   // low word:  ability types 0..31
     IdVec vec;
-    vec.mpBegin = 0; vec.mpEnd = 0; vec.mpCap = 0;
-
     uint32_t nameA;
     uint32_t nameB;
 
+    bool hasAbilityFlags = true;
     switch (SP::GetCurrentGameMode()) {
     case SP::kTribeMode:
         nameA = 0x5ff7baf;
@@ -987,54 +993,48 @@ __declspec(noinline) bool __cdecl FUN_00d1f400(uint32_t param_1)
         SP::W1G2_55::GetPartPropertyVector((unsigned int)sphere->mpListA, (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&vec);
         break;
     default:
-        if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-            operator delete[](vec.mpBegin);
-        return false;
+        hasAbilityFlags = false;
+        break;
     }
 
-    bool okA = ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA);
-    if (okA == 0 || ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB) == 0) {
-        uint32_t n;
-        uint32_t flags = 0;
-        switch (SP::GetCurrentGameMode()) {
-        case SP::kTribeMode:
-            n = vec.mpEnd - vec.mpBegin;
-            for (uint32_t i = 0; i < n; i++) {
-                int id = (int)vec.mpBegin[i];
-                if (id < -0x11f3edc6) {
-                    if (id == -0x11f3edc7)         flags |= 0x200000;
-                    else if (id == -0x49d6a8dc)    flags |= 0x800000;
-                    else if (id == -0x3867e9cf)    flags |= 0x1000000;
-                    else if (id == -0x1a0caa4d)    flags |= 0x100000;
-                } else if (id == 0x27cb4512)       flags |= 0x2000000;
-                else if (id == 0x5961d110)         flags |= 0x400000;
+    if (hasAbilityFlags) {
+        unsigned long long flags = 0;
+        if (!((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA) ||
+            !((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB)) {
+            switch (SP::GetCurrentGameMode()) {
+            case SP::kTribeMode:
+                for (uint32_t i = 0; i < vec.size(); i++) {
+                    switch (vec[i]) {
+                    case 0xe5f355b3: flags |= 1ULL << 52; break;
+                    case 0xc7981631: flags |= 1ULL << 56; break;
+                    case 0xb6295724: flags |= 1ULL << 55; break;
+                    case 0xee0c1239: flags |= 1ULL << 53; break;
+                    case 0x5961d110: flags |= 1ULL << 54; break;
+                    case 0x27cb4512: flags |= 1ULL << 57; break;
+                    }
+                }
+                break;
+            case SP::kCreatureMode:
+                for (uint32_t i = 0; i < vec.size(); i++) {
+                    switch (vec[i]) {
+                    case 0x630ad0eb: flags |= 1ULL << 51; break;
+                    case 0x03419db6: flags |= 1ULL << 50; break;
+                    case 0xe4237bd6: flags |= 1ULL << 49; break;
+                    }
+                }
+                break;
             }
-            break;
-        case SP::kCreatureMode:
-            n = vec.mpEnd - vec.mpBegin;
-            for (uint32_t i = 0; i < n; i++) {
-                uint32_t id = vec.mpBegin[i];
-                if (id == 0xe4237bd6)          flags |= 0x20000;
-                else if (id == 0x03419db6)     flags |= 0x40000;
-                else if (id == 0x630ad0eb)     flags |= 0x80000;
-            }
-            break;
+            foundA = (uint32_t)(flags >> 32);
+            foundB = (uint32_t)flags;
+            ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameA, foundA);
+            ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameB, foundB);
         }
-        foundA = flags;
-        foundB = 0;
-        ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameA, flags);
-        ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(nameB, foundB);
+
+        unsigned long long bits = ((unsigned long long)foundA << 32) | foundB;
+        return (bits & (1ULL << tag)) != 0;
     }
 
-    // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.
-    unsigned long long bits = (unsigned long long)foundB
-                            | ((unsigned long long)foundA << 32);
-    unsigned long long mask = 1ULL << tag;
-    bool result = (bits & mask) != 0;
-
-    if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-        operator delete[](vec.mpBegin);
-    return result;
+    return false;
 }
 
 // @ 0x00d1f650

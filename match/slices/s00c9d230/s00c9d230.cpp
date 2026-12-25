@@ -264,37 +264,6 @@ struct GameNounManager { uint32_t GetPlayerTribe(); };   // 0x00bfc5f0
 GameNounManager* NounManager();                          // 0x00b3d300
 
 // ---------------------------------------------------------------------------
-// @ 0x00c9d230
-cTribeTool::cTribeTool()
-{
-    gameData.Ctor();
-    spatial.Ctor();
-    interact.Ctor();
-    combatant.Ctor();
-
-    combatant.vftC8 = (void*)0x1466c14;
-    spatial.vft     = (void*)0x14747c0;
-    gameData.vft0   = (void*)0x1474758;
-    gameData.vft1   = (void*)0x1474744;
-    interact.vft    = (void*)0x1474728;
-    combatant.vft   = (void*)0x14746c0;
-    combatant.vftC8 = (void*)0x1474698;
-
-    combatant.mCc   = 0.0f;
-    combatant.mD0   = 0;
-    combatant.mD4   = 0;
-    combatant.mpOwner = 0;
-    combatant.mDc   = 0;
-
-    combatant.timer1.Ctor();
-    combatant.timer2.Ctor();
-
-    combatant.m120  = 0;
-    combatant.m124  = 0;
-    combatant.m128  = 0;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00c9d3b0
 cTribeTool::~cTribeTool()
 {

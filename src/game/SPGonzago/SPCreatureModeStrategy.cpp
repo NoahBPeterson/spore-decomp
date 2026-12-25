@@ -323,11 +323,17 @@ bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 unsigned int ColorRGBToU32(const float* rgb);  // 0x00458a40
 namespace mig_0067a590 { unsigned int PackColor_67ac80(unsigned int, unsigned int, unsigned int, unsigned int); }  // 0x0067ac80
 namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct UIntVecOut { void push_back(unsigned int const&); };  // 0x00454860
 struct PendingBatch { bool RemoveHandler(); };  // 0x004039f0
 struct C20Obj { void clear(); };  // 0x007b1950
 struct CursorTable { void SetFlag(int); };  // 0x00801930
-struct PoolRehashPolicy { int GetBucketCount(int); };  // 0x009213c0
+struct PoolRehashPolicy {
+    int GetBucketCount(int);  // 0x009213c0
+    int GetNextBucketCount(unsigned int);  // 0x00921360
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);  // 0x00921440
+};
+#include "item_hash_table.h"
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };  // 0x00a16f40
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int); }; }  // 0x00b32280
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // 0x00ae09b0
@@ -1514,7 +1520,6 @@ class cPlanetModel_s00d3_a830
 {
 public:
     float* GetUpVector();                         // vtable +0x2c
-    __forceinline void ArcPosition(Vec3* out, const float* a, const Vec3* b, float s) { ((::cPlanetModel_s00b8_15a0*)this)->FUN_00b81c80((::Vec3*)out, (const ::Vec3*)a, (const ::Vec3*)b, s); }  // 0x00b81c80
 };
 __forceinline cPlanetModel_s00d3_a830* PlanetModel_s00d3_a830() { return (cPlanetModel_s00d3_a830*)::SP::PlanetModel(); }  // 0x00b3d350
 class cScenarioEntry                    // dispatch target with a vtable
@@ -2880,12 +2885,89 @@ struct cCreatureTriggerSystem {
     __forceinline void         ReadTrigger(cTriggerRec* rec) { ((void (__thiscall*)(void*, void*))&::FUN_00d46730)(this, rec); }                        // 0x00d46730
 };
 // The items of a set by category: an eastl::fixed_hash_map (CatMap in SPEditors/SPCollectableItems.cpp).
+struct cItemBig;                                // SPEditors/_at_00590000.cpp
+typedef eastl::hashtable_s0059_3840<cItemBig, eastl::fixed_hashtable_allocator> CatHashTable_s00d4_7630;   // DoRehash is 0x00594030
 struct cItemMap_s00d4_7630 {
     struct Empty { Empty() {} };
     cNodePool mPool;                            // +0x000
     u8        pad_34[0x888 - 0x34];             // +0x034
 
-    cItemMap_s00d4_7630(const Empty& hash = Empty(), const Empty& predicate = Empty());   // 0x00598470
+    // The constructor and the table set-up it calls, as in SPEditors/SPCollectableItems.cpp (CatMap).
+    struct RangeHash { RangeHash() {} };
+    struct RangedHash { RangedHash() {} };
+    struct ExtractKey { ExtractKey() {} };
+    struct RehashPolicy {
+        f32 mfMaxLoadFactor;
+        f32 mfGrowthFactor;
+        u32 mnNextResize;
+    };
+    struct RehashPolicyInit : RehashPolicy {
+        RehashPolicyInit(f32 maxLoadFactor, f32 growthFactor = 2.0f)
+        {
+            mfMaxLoadFactor = maxLoadFactor;
+            mfGrowthFactor = growthFactor;
+            mnNextResize = 0;
+        }
+    };
+    struct NodePoolInit : ::FixedPool {
+        void* mpHead;
+        void* mpNext;
+        void* mpBegin;
+        void* mpEnd;
+        u32   mnNodeSize;
+        void* mpOwner;
+    };
+    __declspec(noinline) cItemMap_s00d4_7630(const Empty& hash = Empty(), const Empty& predicate = Empty())   // 0x00598470
+    {
+        {
+            u8* const buffer = (u8*)this + 0x5c;
+            NodePoolInit pool;
+            pool.mpHead = 0;
+            pool.init(buffer, 0x720, 0xe4, 4, 0);
+            pool.mpBegin = buffer;
+            pool.mpEnd = buffer + 0x720;
+            pool.mnNodeSize = 0xe4;
+            pool.mpOwner = pad_34;
+            const int bucketCount = ::FixedHash::GetPrevBucketCount(9);
+            InitTable(bucketCount, hash, RangeHash(), RangedHash(), predicate, ExtractKey(), pool);
+        }
+        SetRehashPolicy(RehashPolicyInit(10000.0f));
+    }
+    __declspec(noinline) void InitTable(u32 bucketCount, const Empty&, const RangeHash&, const RangedHash&,
+                                        const Empty&, const ExtractKey&, const NodePoolInit& pool)            // 0x00594760
+    {
+        RehashPolicy& policy = *(RehashPolicy*)mPool.pad_10;
+        mPool.mCount = 0;
+        mPool.mField_0c = 0;
+        policy.mfMaxLoadFactor = 1.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        void* const buffer = pool.mpHead;
+        NodePoolInit* const nodes = (NodePoolInit*)&mPool.mpFreeHead;
+        nodes->mpHead = 0;
+        nodes->init((u8*)buffer, 0x720, 0xe4, 4, 0);
+        nodes->mpBegin = buffer;
+        nodes->mpEnd = (u8*)buffer + 0x720;
+        nodes->mnNodeSize = 0xe4;
+        nodes->mpOwner = pool.mpOwner;
+        if (bucketCount < 2) {
+            mPool.mField_0c = 0;
+            policy.mnNextResize = 0;
+            mPool.mCount = 1;
+            mPool.mpTail = &eastl::gpEmptyBucketArray;
+        } else {
+            mPool.mCount = ((::PoolRehashPolicy*)&policy)->GetNextBucketCount(bucketCount);
+            mPool.mpTail = DoAllocateBuckets(mPool.mCount);
+        }
+    }
+    void SetRehashPolicy(const RehashPolicy& policy)
+    {
+        *(RehashPolicy*)mPool.pad_10 = policy;
+        const u32 bucketCount = ((::PoolRehashPolicy*)&policy)->GetBucketCount(mPool.mField_0c);
+        if (bucketCount > mPool.mCount)
+            ((CatHashTable_s00d4_7630*)this)->DoRehash(bucketCount);
+    }
+    void** DoAllocateBuckets(u32 count);                                                  // 0x00593fc0
     void DoFreeNodes(void* buckets, u32 count);                                           // 0x00597b30
     ~cItemMap_s00d4_7630()
     {
@@ -6318,45 +6400,49 @@ bool cCreatureModeStrategy_s00d3_a830::OnKeyDown(int key, int state)
     return GameInputManager()->HandleKey(key, state) != 0;
 }
 
+struct VisiblePoint : Vec3 {
+    VisiblePoint(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline float PointLength(const Vec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float PointDot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline VisiblePoint PointNormal(const Vec3& v)
+{
+    const float s = 1.0f / PointLength(v);
+    return VisiblePoint(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline VisiblePoint DirectionOf(const Vec3& v)
+{
+    float square = v.y * v.y + v.z * v.z;
+    square += v.x * v.x;
+    const float s = 1.0f / sqrtf(square);
+    return VisiblePoint(v.x * s, v.y * s, v.z * s);
+}
+struct ArcPosition_s00d3b0c0 {          // the planet model; returns the point it writes
+    typedef Vec3* (ArcPosition_s00d3b0c0::*Arc)(Vec3* out, const Vec3* from, const Vec3* to, float distance);
+    __forceinline Vec3* ArcPosition(Vec3* out, const Vec3* from, const Vec3* to, float distance)
+    {
+        return (this->*(Arc)&cPlanetModel_s00b8_15a0::FUN_00b81c80)(out, from, to, distance);   // 0x00b81c80
+    }
+};
 // @ 0x00d3b0c0
-Vec3* cCreatureModeStrategy_s00d3_a830::CalcVisiblePosition(Vec3* out, const Vec3* in, float maxAngle)
+Vec3* cCreatureModeStrategy_s00d3_a830::CalcVisiblePosition(Vec3* __restrict out, const Vec3* in, float maxDistance)
 {
     out->x = in->x;
     out->y = in->y;
     out->z = in->z;
-
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
-    if (av == 0)
-        return out;
-
-    cPlanetModel_s00d3_a830* pm = PlanetModel_s00d3_a830();
-    float* up = av->mpThing_c0->GetUpVector();
-
-    float f1 = up[0];
-    float f2 = up[1];
-    float f3 = up[2];
-
-    Vec3 dir;
-    dir.x = f1 * (1.0f / sqrtf((f2 * f2 + f3 * f3) + f1 * f1));
-
-    float angle = Acos(dir.x);
-
-    float limit;
-    if (maxAngle <= 1.5258789e-05f)
-        limit = GetPropertyFloat(mpCreaturePropList, 0x58cc10b4, 30.0f);
-    else
-        limit = maxAngle;
-    (void)limit;
-
-    float angle2 = Acos(f2 * (1.0f / sqrtf(f3 * f3 + (f2 * f2 + f1 * f1))));
-
-    if (angle2 < angle)
-    {
-        float s = angle2 * sqrtf((f2 * f2 + f3 * f3) + f1 * f1);
-        pm->ArcPosition(&dir, up, in, s);
-        out->x = dir.x;
-        out->y = dir.y;
-        out->z = dir.z;
+    if (cAvatar_s00d3_a830* const avatar = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar()) {
+        cPlanetModel_s00b8_15a0* const planet = (cPlanetModel_s00b8_15a0*)::SP::PlanetModel();
+        const Vec3& position = *(const Vec3*)((cSpatialThing*)&avatar->mpThing_c0)->GetUpVector();
+        const float radius = PointLength(position);
+        const VisiblePoint up = PointNormal(position);
+        const VisiblePoint to = DirectionOf(*in);
+        const float angle = acosf(PointDot(up, to));
+        const float distance = maxDistance > 1.5258789e-05f ? maxDistance : GetPropertyFloat(mpCreaturePropList, 0x58cc10b4, 30.0f);
+        const double visible = acosf(radius / (radius + distance));
+        if (angle > visible) {
+            Vec3 arc;
+            *out = *((ArcPosition_s00d3b0c0*)planet)->ArcPosition(&arc, &position, in, visible * radius);
+        }
     }
     return out;
 }

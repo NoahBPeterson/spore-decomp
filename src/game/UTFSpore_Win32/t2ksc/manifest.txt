@@ -3,4 +3,5 @@
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?FreeAllNodes@@YAXPAUtsiScanConv@@@Z  008c7960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?ComputeOutlineBBox@@YAXPAUtsiScanConv@@PAJ1J@Z  008c7be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksc.cpp  ?AllocFreeNodes@@YAPAUT2KInterSectType@@PAUtsiScanConv@@@Z  008c77d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/t2ksc.cpp  ?CountInterSections@@YAHHPAUT2KInterSectType@@JJ@Z  008c8eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksc.cpp  ?CountInterSections@@YAHPAUT2KInterSectType@@JJH@Z  008c8eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksc.cpp  ?IsStub@@YAHJJPAPAUT2KInterSectType@@0JJJ@Z  008c8f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

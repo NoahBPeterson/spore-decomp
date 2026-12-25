@@ -18,15 +18,125 @@
 #include "SP/EditorBaseHelpers.h"
 struct wstring { void push_back(wchar_t); };
 void operator delete[](void*);  // 0x00f47380
-struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
-    WStr6& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
 using EA::UTFWin::IWindow;
 class IWindow_s0063_6560;
+#include <string.h>
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+// eastl::basic_string<wchar_t>'s out-of-line members have their bodies here as well (they are defined in SPGonzago/SPCinematicManager.cpp and
+// SPEditors/SPAppModeEditorBase.cpp): with them in view cl knows that a string's address is not kept, so its begin pointer can
+// stay in a register across calls.
+extern wchar_t gEmptyString16[];   // 0x01667bac
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(const unsigned short*, const unsigned short*);  // 0x00429580
-    void AllocateSelf(unsigned int);  // 0x00429760
+    unsigned short* mBegin;
+    unsigned short* mEnd;
+    unsigned short* mCap;
+    __declspec(noinline) WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last)  // 0x00429580
+    {
+        if (first != last) {
+            const unsigned int oldSize = (unsigned int)(mEnd - mBegin);
+            const unsigned int count = (unsigned int)(last - first);
+            const unsigned int capacity = (unsigned int)(mCap - mBegin) - 1;
+            const unsigned int required = oldSize + count;
+            if (required > capacity) {
+                const unsigned int grown = (capacity > 8) ? capacity * 2 : 8;
+                const unsigned int size = ((grown > required) ? grown : required) + 1;
+                unsigned short* const text = (unsigned short*)operator new[](size * 2, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+                memmove(text, mBegin, oldSize * 2);
+                memmove(text + oldSize, first, count * 2);
+                text[required] = 0;
+                if (mCap - mBegin > 1 && mBegin)
+                    operator delete[](mBegin);
+                mBegin = text;
+                mEnd = text + required;
+                mCap = text + size;
+            } else {
+                memmove(mEnd + 1, first + 1, (count - 1) * 2);
+                mEnd[count] = 0;
+                *mEnd = *first;
+                mEnd += count;
+            }
+        }
+        return this;
+    }
+    __declspec(noinline) void AllocateSelf(unsigned int n)  // 0x00429760
+    {
+        if (n > 1) {
+            mBegin = (unsigned short*)operator new[](n * 2, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+            mEnd = mBegin;
+            mCap = mBegin + n;
+        } else {
+            mBegin = (unsigned short*)gEmptyString16;
+            mEnd = mBegin;
+            mCap = mBegin + 1;
+        }
+    }
 };
+__declspec(noinline) inline void cWString::RangeInitialize(const wchar_t* s)  // 0x00579a90
+{
+    const wchar_t* end = s;
+    while (*end)
+        ++end;
+    const unsigned int n = (unsigned int)(end - s);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    memcpy(mpBegin, s, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+}
+template <> __declspec(noinline) inline wchar_t* eastl::basic_string<wchar_t>::erase(wchar_t* first, wchar_t* last)  // 0x0042e2f0
+{
+    if (first != last) {
+        memmove(first, last, (mpEnd - last + 1) * sizeof(wchar_t));
+        mpEnd -= last - first;
+    }
+    return first;
+}
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)  // 0x00423650
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        memcpy(mpBegin, first, n * sizeof(wchar_t));
+        erase(mpBegin + n, mpEnd);
+    } else {
+        memcpy(mpBegin, first, (mpEnd - mpBegin) * sizeof(wchar_t));
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)first + (mpEnd - mpBegin), (const unsigned short*)last);
+    }
+    return *this;
+}
+struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
+    __declspec(noinline) WStr6& Erase(unsigned int position, unsigned int n)  // 0x004228e0
+    {
+        eastl::basic_string<wchar_t>* const text = (eastl::basic_string<wchar_t>*)this;
+        const unsigned int rest = text->length() - position;
+        text->erase(text->mpBegin + position, text->mpBegin + position + (rest < n ? rest : n));
+        return *this;
+    }
+};
+namespace eastl {
+struct allocator_s0060_7800;
+template <class T, class A> class basic_string_s0060_7800 {  // defined in SPEditors/SPAuthentication.cpp
+    T* mpBegin;
+    T* mpEnd;
+public:
+    unsigned int find(const T* p, unsigned int position) const;
+};
+template <> __declspec(noinline) inline unsigned int basic_string_s0060_7800<wchar_t, allocator_s0060_7800>::find(const wchar_t* p, unsigned int position) const  // 0x00608340
+{
+    const wchar_t* end = p;
+    while (*end)
+        ++end;
+    const unsigned int n = (unsigned int)(end - p);
+    if (position + n <= (unsigned int)(mpEnd - mpBegin)) {
+        for (const wchar_t* at = mpBegin + position; at + n <= mpEnd; ++at) {
+            unsigned int i = 0;
+            while (i < n && at[i] == p[i])
+                ++i;
+            if (i == n)
+                return (unsigned int)(at - mpBegin);
+        }
+    }
+    return (unsigned int)-1;
+}
+}
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct WStr {
@@ -150,72 +260,116 @@ struct IResource {
 volatile int g_opaqueGlobalB;
 // ---- items of slice s006b47a0_b end
 
+extern wchar_t gEmptyString16[];
+static __forceinline int YouTubeLength(const wchar_t* p)
+{
+    const wchar_t* e = p;
+    while (*e != 0)
+        e++;
+    return (int)(e - p);
+}
+struct YouTubeString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    __forceinline YouTubeString()
+    {
+        mpBegin = (wchar_t*)gEmptyString16;
+        mpEnd = (wchar_t*)gEmptyString16;
+        mpCapacity = (wchar_t*)gEmptyString16 + 1;
+    }
+    __forceinline YouTubeString(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((cWString*)this)->RangeInitialize(text);
+    }
+    __forceinline ~YouTubeString()
+    {
+        if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void assign(const wchar_t* first, const wchar_t* last)
+    {
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(first, last);
+    }
+    __forceinline int length() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void assign(const wchar_t* p)
+    {
+        assign(p, p + YouTubeLength(p));
+    }
+    __forceinline void erase(int pos, int count) { ((WStr6*)this)->Erase(pos, count); }
+    __forceinline int find(const wchar_t* needle, int pos)
+    {
+        return ((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)this)->find(needle, pos);
+    }
+};
+struct YouTubeRect : public EA::RectT<float> {
+    __forceinline YouTubeRect(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+    __forceinline void MoveTo(float x, float y)
+    {
+        float w = mRight - mLeft;
+        float h = mBottom - mTop;
+        mLeft = x;
+        mTop = y;
+        mRight = w + x;
+        mBottom = h + y;
+    }
+};
 // @ 0x00637f80
 void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
 {
     SP::cString title;
     title.Load(0x7518573e, 0x5e501eb, L"YouTube Upload (PLACEHOLDER)");
-    WStr text = {0, 0, 0};
+    YouTubeString text;
+    YouTubeString before;
+    YouTubeString after;
     bool iconFirst = true;
-    const wchar_t* t = title.c_str();
-    const wchar_t* te = t;
-    while (*te) te++;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(t, t + (te - t));
-    IWindow* wa = mApp->mpEditorUI->FindWindowByID(0x5e51108);
-    IWindow* wb = mApp->mpEditorUI->FindWindowByID(0x5daa660);
-    WStr marker = {0, 0, 0};
-    ((cWString*)&marker)->RangeInitialize(L"<youtubeicon>");
-    WStr before = {0, 0, 0};
-    WStr after = {0, 0, 0};
-    int pos = text.find(marker, 0);
+    text.assign(title.c_str());
+    IWindow* icon = mApp->mpEditorUI->FindWindowByID(0x5e51108);
+    IWindow* label = mApp->mpEditorUI->FindWindowByID(0x5daa660);
+    YouTubeString marker(L"<youtubeicon>");
+    int pos = text.find(marker.mpBegin, 0);
     if (pos != -1) {
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign(text.mpBegin, text.mpEnd);
-        ((WStr6*)&text)->Erase(pos, before.size());
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
-        // text now holds the part before the marker, 'before' the full string
-        ((WStr6*)&before)->Erase(0, pos + marker.size());
-        if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
-        } else {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(text.mpBegin, text.mpEnd);
+        const wchar_t* textEnd = text.mpEnd;
+        before.assign(text.mpBegin, textEnd);
+        text.erase(pos, (int)(textEnd - text.mpBegin));
+        before.erase(0, pos + (int)(marker.mpEnd - marker.mpBegin));
+        if (((int)((char*)text.mpEnd - (char*)text.mpBegin) & ~1) != 0) {
+            after.assign(text.mpBegin, text.mpEnd);
             iconFirst = false;
+        } else {
+            after.assign(before.mpBegin, before.mpEnd);
         }
     }
-    if (wb) {
-        wb->SetText(after.mpBegin);
-        SPUIHelpers::AutoSizeWindowForText_00806e40(wb, false, false);
+    if (label != 0) {
+        label->SetText(after.mpBegin);
+        SPUIHelpers::AutoSizeWindowForText_00806e40(label, false, false);
     }
-    const EA::RectT<float>& ra = wa->GetPhysicalArea();
-    float baseX = ra.mLeft;
-    IWindow* spanWin;
+    float baseX;
+    float spanRight;
     if (!iconFirst) {
-        EA::RectT<float> aR = {ra.mLeft, ra.mTop, ra.mRight, ra.mBottom};
-        const EA::RectT<float>& rb = wb->GetPhysicalArea();
-        EA::RectT<float> bR = {rb.mLeft, rb.mTop, rb.mRight, rb.mBottom};
-        EA::RectT<float> nb = {aR.mLeft, bR.mTop, (bR.mRight - bR.mLeft) + aR.mLeft, (bR.mBottom - bR.mTop) + bR.mTop};
-        wb->SetPhysicalArea(nb);
-        float right = wb->GetPhysicalArea().mRight + 3.0f;
-        EA::RectT<float> na = {right, aR.mTop, (aR.mRight - aR.mLeft) + right, (aR.mBottom - aR.mTop) + aR.mTop};
-        wa->SetPhysicalArea(na);
-        baseX = wb->GetPhysicalArea().mLeft;
-        spanWin = wa;
+        YouTubeRect aR(icon->GetPhysicalArea());
+        YouTubeRect nb(label->GetPhysicalArea());
+        nb.MoveTo(aR.mLeft, nb.mTop);
+        label->SetPhysicalArea(nb);
+        const float right = label->GetPhysicalArea().mRight + 3.0f;
+        aR.MoveTo(right, aR.mTop);
+        icon->SetPhysicalArea(aR);
+        baseX = label->GetPhysicalArea().mLeft;
+        spanRight = icon->GetPhysicalArea().mRight;
     } else {
-        spanWin = wb;
+        baseX = icon->GetPhysicalArea().mLeft;
+        spanRight = label->GetPhysicalArea().mRight;
     }
-    float spanRight = spanWin->GetPhysicalArea().mRight;
-    IWindow* container = mApp->mpEditorUI->FindWindowByID(0x5b5ef50);
-    const EA::RectT<float>& rc = container->GetPhysicalArea();
-    float shift = (spanRight + baseX) * 0.5f - (rc.mRight - rc.mLeft) * 0.5f;
-    const EA::RectT<float>& r1 = wa->GetPhysicalArea();
-    EA::RectT<float> ra2 = {r1.mLeft, r1.mTop, r1.mRight, r1.mBottom};
-    const EA::RectT<float>& r2 = wb->GetPhysicalArea();
-    EA::RectT<float> rb2 = {r2.mLeft, r2.mTop, r2.mRight, r2.mBottom};
-    EA::RectT<float> sa = {ra2.mLeft - shift, ra2.mTop, (ra2.mRight - ra2.mLeft) + (ra2.mLeft - shift), (ra2.mBottom - ra2.mTop) + ra2.mTop};
-    wa->SetPhysicalArea(sa);
-    EA::RectT<float> sb = {rb2.mLeft - shift, rb2.mTop, (rb2.mRight - rb2.mLeft) + (rb2.mLeft - shift), (rb2.mBottom - rb2.mTop) + rb2.mTop};
-    wb->SetPhysicalArea(sb);
-    if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) operator delete[](text.mpBegin);
-    (void)marker; (void)before;
+    IWindow* panel = mApp->mpEditorUI->FindWindowByID(0x5b5ef50);
+    const EA::RectT<float>& pr = panel->GetPhysicalArea();
+    float shift = (spanRight + baseX) * 0.5f - (pr.mRight - pr.mLeft) * 0.5f;
+    YouTubeRect ia(icon->GetPhysicalArea());
+    YouTubeRect la(label->GetPhysicalArea());
+    ia.MoveTo(ia.mLeft - shift, ia.mTop);
+    icon->SetPhysicalArea(ia);
+    la.MoveTo(la.mLeft - shift, la.mTop);
+    label->SetPhysicalArea(la);
 }
 
 // hash_map<uint32_t, string16>

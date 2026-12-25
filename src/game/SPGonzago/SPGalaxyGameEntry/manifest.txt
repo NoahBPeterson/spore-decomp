@@ -308,3 +308,6 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?LoadGameRange@cGalaxyGameEntryScreen_s00df_8730@@QAEHPAUcGameInfo_s00df_8730@@H@Z  00df7ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectTheme@cGalaxyGameEntryUIStateMachine_s00de_f400@SP@@QAEXI@Z  00defdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0GalaxyFlow_00df0c00@@QAE@XZ  00df0c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1600@cGalaxyGameEntryImpl@@QAEXPAI@Z  00de1600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ShowGalaxy@cGalaxyGameEntryImpl@@QAEXD@Z  00de5470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BuildGames@cGalaxyGameEntryScreen_s00df_8730@@QAEXXZ  00df9230  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

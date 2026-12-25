@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?DoInsertValue@CountedPtrVector@@QAEXPAPAUCounted@@0@Z  00423c40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?DoInsertValue@Record56Vector@@QAEXPAUcSPTransform@@ABU2@@Z  00423960  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?sStartStarEffect@@YAXPAU?$AutoRefCount_s00c8_30f0@UcIVisualEffect_s00c8_30f0@Swarm@EA@@@EA@@U?$intrusive_ptr@UcStarEffectHost@@@@I@Z  00c83cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?Execute@@YA_NPAUcPlanet@@@Z  00c83e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

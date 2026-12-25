@@ -957,13 +957,87 @@ float __cdecl FUN_00d6f090(Creature* self)
     return 0.0f;
 }
 
+#include "SP/cSpeciesProfile.h"
+extern float g_01582f64;                              // 0x01582f64, how far off the thing must be: 3
+struct CCreature;
+uint8_t __fastcall FUN_00c13c60(CCreature* self, void* edx, int* target, uint8_t p3, uint8_t p4);   // 0x00c13c60, can it be picked up
+struct IPersonalityTarget {
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+    virtual void Slot2() = 0;
+    virtual void* AsInterface(uint32_t id) = 0;       // +0x0c
+};
 // @ 0x00d6f1c0
-namespace SP {
-void __fastcall FUN_00d6f1c0(cBehaviorActor* this_, int unused)
+// A stranger is in sight: is there something to pick up well away from them?
+float __cdecl SEE_STRANGER_PICK_UP_Decide(Creature* pActor)
 {
-    (void)this_;
+    Creature* self = pActor;
+    if (((Simulator_cCreatureBase*)self)->CountValid() == 0
+        && ((SP::cSPCreatureBase*)self)->GetSpeciesProfile()->num_mouths > 0.0f) {
+        NIter it;
+        it.mpCur = self->mpBegin1124;
+        it.mpEnd = self->mpEnd1128;
+        if (it.mpCur == it.mpEnd)
+            return 0.0f;
+        if (!((char(__thiscall*)(void*, void*))SP_IsValidNeighbourEntry)(&it.mpFilt, *it.mpCur))
+            FUN_00b3d850((void**)&it);
+
+        while (it.mpCur != it.mpEnd) {
+            int* e = (int*)*it.mpCur;
+            Creature* owner = (Creature*)e[2];
+            if (owner->mpB20 != self->mpB20
+                && (((Simulator::cCreatureBase*)self)->CheckTargetC(owner)
+                    || (TCS(char, (void*, void*, int), FUN_00c0e8d0)((void*)self, (void*)owner, 4)
+                        && ((unsigned char)(owner->mFlagsB58 >> 9) & 1) != 0))
+                && *(char*)((char*)e + 4) != 0
+                && (owner->mByteB5E == 0 || g_1582df6 != 0))
+            {
+                const float range = g_01582f64 * g_01582f64;
+                NIter near;
+                near.mpCur = self->mpBegin140c;
+                near.mpEnd = self->mpEnd1410;
+                if (near.mpCur == near.mpEnd)
+                    return 0.0f;
+                if (!((char(__thiscall*)(void*, void*))FUN_00c03520)(&near.mpFilt, *near.mpCur))
+                    FUN_00b3d870((void**)&near);
+
+                while (near.mpCur != near.mpEnd) {
+                    int* n = (int*)*near.mpCur;
+                    if (IPersonalityTarget* const target = (IPersonalityTarget*)n[2]) {
+                        void* object = target->AsInterface(0x1186577);
+                        if (object != 0) {
+                            Creature* holder = (Creature*)((void*(__thiscall*)(void*, int))(*(void***)object)[0xb8 / 4])(object, 0x398420d);
+                            if (*(char*)((char*)n + 4) != 0
+                                && TCS(char, (void*, void*, int, int), FUN_00c13c60)((void*)self, object, 0, 1)
+                                && *(char*)((char*)object + 0x70) != 0
+                                && ComputeBodyDistance_s00d6_ded0((cCreature_s00d6_ded0*)owner, (cSpatial_s00d6_ded0*)object, 1) > range
+                                && (holder == 0 || *(Creature**)((char*)holder + 0x108) == 0 || *(Creature**)((char*)holder + 0x108) == self))
+                            {
+                                Stimulus* r = self->mpB4C->mStimuli.Add(0, 0x40000, g_1473c70, (Creature*)n[2]);
+                                if (r != 0) {
+                                    r->pad0c[0] = 4;
+                                    return 1.0f;
+                                }
+                            }
+                        }
+                    }
+                    do {
+                        near.mpCur = near.mpCur + 1;
+                        if (near.mpCur == near.mpEnd)
+                            return 0.0f;
+                    } while (!((char(__thiscall*)(void*, void*))FUN_00c03520)(&near.mpFilt, *near.mpCur));
+                }
+                break;
+            }
+            do {
+                it.mpCur = it.mpCur + 1;
+                if (it.mpCur == it.mpEnd)
+                    return 0.0f;
+            } while (!((char(__thiscall*)(void*, void*))SP_IsValidNeighbourEntry)(&it.mpFilt, *it.mpCur));
+        }
+    }
+    return 0.0f;
 }
-}  // namespace SP
 
 namespace SP {
 class cPropertyList;

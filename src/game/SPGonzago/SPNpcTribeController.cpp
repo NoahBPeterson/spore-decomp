@@ -630,12 +630,6 @@ class cPlanetSphere
 public:
     void DirectionToSurfacePosition(cVector3* pOut, const cVector3* pDir);  // 0x00b815a0
 };
-class cRBT
-{
-public:
-    void Insert(void* pEntry, void* pKey, uint8_t nFlags);       // 0x007d0850
-};
-#define gWorldRBT (*(cRBT*)&gWorldMap)
 class cTribe;
 void ValidateHerdLocationsForTribe(cTribe* pTribe);   // 0x00cc5850
 class cSPEditorSpeciesManager
@@ -1448,70 +1442,94 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
     serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pStream);
 }
 
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);   // 0x00f473a0
+struct HerdPoint { float x, y, z; };
+struct HerdPointList {                     // 0x14 bytes, an eastl vector
+    HerdPoint* mpBegin;
+    HerdPoint* mpEnd;
+    HerdPoint* mpCapacity;
+    uint32_t   mPad0c[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const HerdPoint& back() const { return mpEnd[-1]; }
+};
+struct HerdLists {
+    HerdPointList* mpBegin;
+    HerdPointList* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    HerdPointList& operator[](uint32_t n) { return mpBegin[n]; }
+};
+struct HerdStrategy { uint8_t mPad00[0x2c]; HerdLists mHerds; };
+struct DecalVertex {                       // 0x24 bytes
+    HerdPoint mPosition;
+    float     mSize;                       // +0x0c
+    uint32_t  mID;                         // +0x10
+    float     mColor[3];                   // +0x14
+    int32_t   mNext;                       // +0x20
+};
+struct DecalPath {                         // 0x18 bytes
+    uint32_t     mPad00;
+    cVertex3DVec mVertices;                // +0x04
+    uint32_t     mPad10[2];
+    DecalPath() { mVertices.mpBegin = 0; mVertices.mpEnd = 0; mVertices.mpCapacity = 0; }
+};
+struct DecalOwner { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual uint32_t AddPath(DecalPath* path); };   // +0xb8
+struct InsertResult { void* mpNode; bool mbInserted; };
+struct UniqueKeys {};
+struct IDSet { void Insert(InsertResult* result, const uint32_t* id, UniqueKeys); };   // 0x007d0850
+static __forceinline HerdPoint Between(const HerdPoint& a, const HerdPoint& b) { HerdPoint r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 // @ 0x00cc5850
 void __declspec(noinline) ValidateHerdLocationsForTribe(cTribe* pTribe)
 {
     if (((cITerrainSphereRef*)&pTribe->mSpatial)->IsTracking())
         return;
 
-    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
-    cWorldOwner* pOwner = pModel->mpWorldOwner;
-    if (!pOwner)
+    cPlanetModel* const model = (cPlanetModel*)SP::PlanetModel();
+    DecalOwner* const decals = (DecalOwner*)model->mpWorldOwner;
+    if (!decals)
         return;
 
-    cTribeModeStrategy* pStrategy = (cTribeModeStrategy*)SP::TribeModeStrategy();
-    if (pStrategy->mpHerdSets == pStrategy->mpHerdSetsEnd)
+    HerdStrategy* const strategy = (HerdStrategy*)SP::TribeModeStrategy();
+    if (strategy->mHerds.empty())
         return;
 
-    long double dRadius = pTribe->GetRadius();
-    int nSets = (int)((pStrategy->mpHerdSetsEnd - pStrategy->mpHerdSets) / 0x14);
-    if (!nSets)
-        return;
-
-    for (int i = 0; i < nSets; ++i)
-    {
-        cVertex3DVec* pPoints = (cVertex3DVec*)(pStrategy->mpHerdSets + i * 0x14);
-        if (pPoints->mpBegin == pPoints->mpEnd)
+    const float radius = pTribe->GetRadius();
+    const float nearby = radius * radius;
+    const uint32_t count = strategy->mHerds.size();
+    for (uint32_t i = 0; i < count; ++i) {
+        HerdPointList& points = strategy->mHerds[i];
+        if (points.empty())
             continue;
 
-        const Vector3* pHerd = pTribe->mSpatial.GetPosition();
-        float dy = pPoints->mpEnd[-1].my - pHerd->y;
-        float dx = pPoints->mpEnd[-1].mx - pHerd->x;
-        float dz = pPoints->mpEnd[-1].mz - pHerd->z;
-        if (dx * dx + dy * dy + dz * dz > (float)(dRadius * dRadius))
+        const HerdPoint& last = points.back();
+        const HerdPoint& tribe = *(const HerdPoint*)pTribe->mSpatial.GetPosition();
+        const HerdPoint gap = Between(last, tribe);
+        float square = gap.y * gap.y;
+        square += gap.x * gap.x;
+        square += gap.z * gap.z;
+        if (square > nearby)
             continue;
 
-        cVertex3DVec* pVec = (cVertex3DVec*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
-        if (pVec)
-        {
-            pVec->mpBegin = 0;
-            pVec->mpEnd = 0;
-            pVec->mpCapacity = 0;
+        // draw the herd's path on the ground
+        DecalPath* const path = new("Simulator", 0, 0, 0, 0) DecalPath;
+        path->mVertices.Reserve(points.size());
+        for (const HerdPoint *point = points.mpBegin, *end = points.mpEnd; point != end; ++point) {
+            HerdPoint ground;
+            ((cPlanetSphere*)model)->DirectionToSurfacePosition((cVector3*)&ground, (const cVector3*)point);
+            DecalVertex vertex;
+            vertex.mPosition = ground;
+            vertex.mSize = 1.0f;
+            vertex.mID = 0x53496b14;
+            vertex.mNext = -1;
+            vertex.mColor[0] = 0.54509807f;
+            vertex.mColor[1] = 0.27058825f;
+            vertex.mColor[2] = 0.07450981f;
+            ((::Vertex3DVec*)&path->mVertices)->push_back((const Vertex3D*)&vertex);
         }
-        pVec->Reserve((uint32_t)(pPoints->mpEnd - pPoints->mpBegin));
-
-        cVertexDesc* pEnd = pPoints->mpEnd;
-        for (cVertexDesc* pPoint = pPoints->mpBegin; pPoint != pEnd; ++pPoint)
-        {
-            cVector3 pos;
-            ((cPlanetSphere*)pModel)->DirectionToSurfacePosition(&pos, (const cVector3*)pPoint);
-            cVertexDesc desc;
-            desc.mID = 0x53496b14;
-            desc.mPad04 = 0xffffffff;
-            desc.mPad08 = 0;
-            desc.mPad0c = 0;
-            desc.mx = pos.x;
-            desc.my = pos.y;
-            desc.mz = pos.z;
-            desc.mType = 0x3f800000;
-            desc.mField20 = 0x3f0b8b8c;
-            desc.mScale = 0x3e8a8a8b;
-            desc.mField28 = 0x3d989899;
-            ((::Vertex3DVec*)pVec)->push_back((Vertex3D const*)&(desc));
-        }
-
-        uint32_t nID = ((cITerrainSphereRef*)&pTribe->mSpatial)->AddVertexObject(pVec);
-        gWorldRBT.Insert(&nID, (void*)0, 0);
+        const uint32_t id = decals->AddPath(path);
+        InsertResult result;
+        ((IDSet*)&gWorldMap)->Insert(&result, &id, UniqueKeys());
     }
 }
 

@@ -143,11 +143,7 @@ template <class T> struct SimpleVec {
   T* mpBegin;                                        // +0x00
   T* mpEnd;                                          // +0x04
   T* mpCap;                                          // +0x08
-  void DoInsertValue(T* pos, const T& value);        // 0x008399d0
-};
-struct RNG {
-  int mState;
-  void setSeed(u32 seed);
+  __declspec(noalias) void DoInsertValue(T* pos, const T& value);        // 0x008399d0
 };
 struct VecP8 : SimpleVec<FloatPair> {                   // 0x30 bytes
   char mPad0c[0x24];                                 // +0x0c
@@ -409,54 +405,50 @@ void Eff::FUN_00abe090(CTrans* by, CTrans* src)
     D(this, 0x24) = *(int*)&t.z;
 }
 
+typedef void* (__thiscall* ErasePoints)(VecP8* self, FloatPair* first, FloatPair* last);   // 0x00d018d0, vector::erase
+struct NoisePoint : FloatPair { NoisePoint() {} NoisePoint(float x, float y) { mX = x; mY = y; } };
+// eastl::vector<...>::resize and push_back
+static __forceinline void ResizePoints(VecP8& v, u32 n)
+{
+  const u32 count = (u32)(v.mpEnd - v.mpBegin);
+  if (count < n) {
+    v.InsertN_B(v.mpEnd, n - count, &NoisePoint());
+  } else {
+    ((ErasePoints)&Fd018d0)(&v, v.mpBegin + n, v.mpEnd);
+  }
+}
+static __forceinline void PushPoint(VecP8& v, const FloatPair& point)
+{
+  if (v.mpEnd < v.mpCap) {
+    FloatPair* const end = v.mpEnd++;
+    if (end) {
+      end->mX = point.mX;
+      end->mY = point.mY;
+    }
+  } else {
+    v.DoInsertValue(v.mpEnd, point);
+  }
+}
+
 // @ 0x00abe110
 void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 {
   mField10 = cfg->v20();
   mField14 = cfg->v2c();
   if (gNoisePairsA.mpBegin == gNoisePairsA.mpEnd) {
-    u32 count = (u32)(gNoisePairsA.mpEnd - gNoisePairsA.mpBegin);
-    Pair8 fillValue;
-    if (count < 0x40) {
-      gNoisePairsA.InsertN_B(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
-    } else {
-      Fd018d0(&gNoisePairsA, 0, (int*)(gNoisePairsA.mpBegin + 0x40), (int*)gNoisePairsA.mpEnd);
-    }
-    count = (u32)(gNoisePairsB.mpEnd - gNoisePairsB.mpBegin);
-    if (count < 0x40) {
-      gNoisePairsB.InsertN_B(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
-    } else {
-      Fd018d0(&gNoisePairsB, 0, (int*)(gNoisePairsB.mpBegin + 0x40), (int*)gNoisePairsB.mpEnd);
-    }
-    RNG rng;
-    rng.setSeed(0x58);
-    Pair8 minv;
-    Pair8 maxv;
-    maxv.mX = 10.0f;
-    maxv.mY = 10.0f;
-    minv.mX = -10.0f;
-    minv.mY = -10.0f;
+    ResizePoints(gNoisePairsA, 0x40);
+    ResizePoints(gNoisePairsB, 0x40);
+    EA::Random::RandomLinearCongruential random;
+    random.SetSeed(0x58);
+    NoisePoint high(10.0f, 10.0f);
+    NoisePoint low(-10.0f, -10.0f);
     for (int i = 0; i < 0x40; ++i) {
-      FloatPair* p = (FloatPair*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
-      if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
-        *gNoisePairsA.mpEnd = *p;
-        ++gNoisePairsA.mpEnd;
-      } else {
-        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, *p);
-      }
+      NoisePoint point;
+      PushPoint(gNoisePairsA, *(const FloatPair*)FUN_00abda70(&point.mX, (int)&random, &low.mX, &high.mX));
     }
-    float scale = g_noiseSeed * 0.015625f;
-    for (int i = 0; i < 0x40; ++i) {
-      FloatPair p;
-      p.mX = 0.0f;
-      p.mY = (float)sinf((float)i * scale) * 10.0f;
-      if (gNoisePairsB.mpEnd < gNoisePairsB.mpCap) {
-        *gNoisePairsB.mpEnd = p;
-        ++gNoisePairsB.mpEnd;
-      } else {
-        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, p);
-      }
-    }
+    const float scale = g_noiseSeed * 0.015625f;
+    for (int i = 0; i < 0x40; ++i)
+      PushPoint(gNoisePairsB, NoisePoint(0.0f, sinf((float)i * scale) * 10.0f));
   }
 }
 

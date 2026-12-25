@@ -1179,20 +1179,21 @@ Elem32* uninitialized_move_Elem32(Elem32* first, Elem32* last, Elem32* dst)
 }
 
 // Fixed eight-slot vector at node+0x14; the complete value is 0x5c bytes.
-struct NodeValueVector {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    uint32_t mAllocator[2];
-    void* mpOverflow;
-    struct Pair { uint32_t key, value; } mFixed[8];
-    int ConstructFrom(int source);   // 0x00455cf0
+struct FixedBuf_004727a0 {  // eastl::fixed_vector<pair<uint32_t, uint32_t>, 8>, defined in SPBake/_at_00455cf0.cpp
+    struct MapValue { uint32_t mKey, mValue; };
+    MapValue* mpBegin;                      // +0x00
+    MapValue* mpEnd;                        // +0x04
+    MapValue* mpCapacity;                   // +0x08
+    int       mAlloc[2];                    // +0x0c
+    int       mpOverflow;                   // +0x14
+    __declspec(align(4)) char mFixed[8 * sizeof(MapValue)];  // +0x18
+    FixedBuf_004727a0(const FixedBuf_004727a0& x);  // 0x00455cf0
 };
 // Rbtree node value constructed at +0x10.
 struct NodeValue {
     uint32_t key;
-    NodeValueVector sub;
-    NodeValue(const NodeValue& other) : key(other.key) { sub.ConstructFrom((int)&other.sub); }
+    FixedBuf_004727a0 sub;
+    NodeValue(const NodeValue& other) : key(other.key), sub(other.sub) {}
 };
 struct NodeAlloc {
     char pad[0x18];

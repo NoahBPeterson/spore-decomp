@@ -832,19 +832,26 @@ struct cColor32 {
     };
     cColor32* Set(uint8_t r, uint8_t g, uint8_t b, uint8_t a);  // 0x0053e190
 };
+// One channel colour of a paint key; its empty constructor makes cl walk the array in cPaintKey's.
+struct cPaintColor : cColor32 {
+    cPaintColor() {}
+};
+struct cPaintValue {
+    uint32_t mBits;
+};
 struct cPaintKey {
     uint8_t mVariable;        // +0x00
     uint8_t mVariableXor;     // +0x01
     uint8_t mVariableBit;     // +0x02
     uint8_t mVariableBitXor;  // +0x03
     uint8_t mMaskChannel[4];  // +0x04
-    uint32_t mValue;          // +0x08
+    cPaintValue mValue;       // +0x08
     uint8_t mMaskAll;         // +0x0c
     uint8_t mApplyMode;       // +0x0d
     uint8_t mPad0e[2];        // +0x0e
-    cColor32 mChannels[4];    // +0x10
-    cPaintKey* Init(uint8_t variable, uint32_t* pC0, uint32_t* pC1,
-                    uint32_t* pC2, uint32_t* pC3, uint32_t* pValue); // 0x0053e1d0
+    cPaintColor mChannels[4]; // +0x10
+    cPaintKey(uint8_t variable, const cPaintColor& c0, const cPaintColor& c1,
+              const cPaintColor& c2, const cPaintColor& c3, const cPaintValue& value); // 0x0053e1d0
     uint8_t    ApplyMask(uint8_t mask);                              // 0x0053e3a0
 };
 struct RingEntry {
@@ -962,32 +969,28 @@ static __inline uint8_t ChannelBit(const cColor32* pChan)
     return (uint8_t)(1 << (uint8_t)(pChan->mB | (pChan->mG << 1) | (pChan->mR << 2)));
 }
 
+// A debug check compiled to nothing: its local still takes a slot in the caller's /Od frame.
+static __inline void PaintKeyDebugCheck() { int unused; }
+
 // @ 0x0053e1d0
-cPaintKey* cPaintKey::Init(uint8_t variable, uint32_t* pC0, uint32_t* pC1,
-                           uint32_t* pC2, uint32_t* pC3, uint32_t* pValue)
+cPaintKey::cPaintKey(uint8_t variable, const cPaintColor& c0, const cPaintColor& c1,
+                     const cPaintColor& c2, const cPaintColor& c3, const cPaintValue& value)
+    : mVariable(variable), mValue(value)
 {
-    mVariable = variable;
-    mValue = *pValue;
-    {
-        int* pScan = (int*)&mChannels[0];
-        int count = 4;
-        while (--count >= 0)
-            ++pScan;
-    }
-    mChannels[0].mBits = *pC0;
-    mChannels[1].mBits = *pC1;
-    mChannels[2].mBits = *pC2;
-    mChannels[3].mBits = *pC3;
+    mChannels[0] = c0;
+    mChannels[1] = c1;
+    mChannels[2] = c2;
+    mChannels[3] = c3;
     mMaskChannel[0] = ChannelBit(&mChannels[0]);
     mMaskChannel[1] = ChannelBit(&mChannels[1]);
     mMaskChannel[2] = ChannelBit(&mChannels[2]);
     mMaskChannel[3] = ChannelBit(&mChannels[3]);
+    PaintKeyDebugCheck();
     mMaskAll = (uint8_t)(mMaskChannel[0] | mMaskChannel[1] | mMaskChannel[2] | mMaskChannel[3]);
     mApplyMode = ApplyMask(mMaskAll);
     mVariableBit = (uint8_t)(1 << mVariable);
     mVariableXor = mVariable ^ 1;
     mVariableBitXor = (uint8_t)(1 << mVariableXor);
-    return this;
 }
 
 // @ 0x0053e3a0

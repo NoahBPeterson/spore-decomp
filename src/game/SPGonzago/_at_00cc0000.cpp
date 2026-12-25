@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/cSpatialObject.h"
 #include "SP/cDefaultAoEArea.h"
 #include "SP/cEffectInfo.h"
 #include "SP/cEmpire.h"
@@ -108,7 +109,6 @@ inline void* operator new(size_t nSize, const char* pName, int a, int b, int c, 
 {
     return operator new[](nSize, pName, a, b, (char const*)c, d);
 }
-uint32_t GetTrailEffectId();
 struct FlakData {
     uint8_t mPad[0x518];
     void* mpEffect;                 // 0x518
@@ -279,6 +279,16 @@ cDefaultBeamProjectileView::cDefaultBeamProjectileView()
     mFlag3d = 0;
 }
 
+// The attach flags travel as a class of one word, constructed as 0.
+struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
+static __forceinline void StartEffect_s00cc28f0(Simulator::cSpatialObject* pObject, uint32_t nEffectId)
+{
+    typedef Simulator::SpatialEffect* (Simulator::cSpatialObject::*StartFn)(void*, EffectFlags, void*);
+    StartFn fn = (StartFn)&Simulator::cSpatialObject::CreateAndStartEffect;
+    (pObject->*fn)((void*)nEffectId, EffectFlags(), (void*)0);
+}
+struct cProjectileQuery_s00c9_c2b0 { int FUN_00c9c2b0(); };  // 0x00c9c2b0
+
 // @ 0x00cc28f0
 cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
 {
@@ -294,8 +304,8 @@ cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
         pData = nullptr;
 
     if (((FlakData*)pData)->mpEffect != nullptr) {
-        uint32_t nEffectId = GetTrailEffectId();
-        pView->mpEffect->CreateEffectRef(nEffectId, 0, 0);
+        uint32_t nEffectId = ((cProjectileQuery_s00c9_c2b0*)((FlakData*)pData)->mpEffect)->FUN_00c9c2b0();
+        StartEffect_s00cc28f0((Simulator::cSpatialObject*)pView->mpEffect, nEffectId);
     }
     pView->mpEffect->SetEffectScale(0, 2048.0f);
     return pView;

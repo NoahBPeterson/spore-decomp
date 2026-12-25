@@ -201,3 +201,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73cf0@PlanetCls@@QAEXH@Z  00c73cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74730@PlanetCls@@QAEXPAX0@Z  00c74730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?fillSlot@SimObj@@QAEXPAUSimEnt@@@Z  00b04aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FindNth@cFruitGroupOps@@QAEIIII@Z  00b03320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

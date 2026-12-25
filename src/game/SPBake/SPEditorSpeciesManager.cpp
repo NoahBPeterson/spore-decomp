@@ -720,7 +720,7 @@ struct SpeciesMap {
     MapIter end() { ScratchSlots_s004d_34f0<12>(); return MapIter(mpBuckets + mCount); }
 };
 struct MapDefault { uint32_t a,b,c; float d,e; MapDefault(){ a=0; b=0; c=0; d=kOne; e=kOne; } };
-struct CapsTag1 { bool c; CapsTag1() { c = false; } };
+struct CapsTag1 {};
 struct CapsTag2 { CapsTag2() {} };
 struct CapsMap {
     char data[0x4e0];
@@ -731,11 +731,17 @@ struct ResKey { uint32_t instanceID, typeID; int groupID; ResKey() { instanceID 
 struct ProfWStr { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc;
     ProfWStr() { b = 0; e = 0; c = 0; b = gEmptyString16; e = b; c = b + 1; } };
 struct ProfVec3 { uint32_t* b; uint32_t* e; uint32_t* c; ProfVec3() { b = 0; e = 0; c = 0; } };
-struct ProfObjA {
-    uint32_t d[0x1a];
-    ProfObjA();   // 0x004e0500
-};
 struct SubTag { SubTag() {} };
+struct ProfVecBase {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
+    ProfVecBase(const SubTag&) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct ProfObjA : public ProfVecBase {   // a fixed vector of 20 dwords
+    uint32_t mAllocatorOverflow;
+    uint32_t mBuffer[20];
+    ProfObjA() : ProfVecBase(SubTag()), mAllocatorOverflow(0) { mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mpBegin + 20; }   // 0x004e0500
+};
 struct Obj { Obj* FUN_00540470(int unused); };   // SPBake/_at_00540000.cpp
 struct ObjAB {
     uint32_t d[0x1a];
@@ -748,7 +754,13 @@ struct VerbIconList {
     virtual void Release();           // +4
 };
 bool ComputeVerbIcons(const ResKey* key, VerbIconList** out);   // 0x004bafc0
-inline bool IsEditorGroup(uint32_t g) { return ((g >> 30) & 3) == 1; }
+// A key's group ID holds the kind of the key in its top two bits; 1 is an editor model.
+inline bool IsEditorGroup(uint32_t groupID)
+{
+    union { uint32_t mID; struct { uint32_t mName : 30; uint32_t mType : 2; }; } group;
+    group.mID = groupID;
+    return group.mType == 1;
+}
 struct cSpeciesProfile {
     CapsMap capsInfos;               // 0x0
     ColorRGB mSkinColors[3];            // 0x4e0
@@ -1366,6 +1378,7 @@ template <class Node> struct hashtable_iterator_s004e_01d0 : public hashtable_it
     hashtable_iterator_s004e_01d0(Node** pBucket) : hashtable_iterator_base_s004e_01d0<Node>(*pBucket, pBucket) {}
     hashtable_iterator_s004e_01d0(const hashtable_iterator_s004e_01d0& x) : hashtable_iterator_base_s004e_01d0<Node>(x.mpNode, x.mpBucket) {}
     hashtable_iterator_s004e_01d0& operator++() { this->increment(); return *this; }
+    typename Node::value_type& operator*() const { return this->mpNode->mValue; }
 };
 }
 namespace eastl {
@@ -1439,7 +1452,8 @@ template <class K, class V> struct pair_s004e_01d0 {
 }
 namespace eastl {
 template <class K, class V> struct hash_node_s004e_01d0 {
-    pair_s004e_01d0<K, V> mValue;
+    typedef pair_s004e_01d0<K, V> value_type;
+    value_type mValue;
     hash_node_s004e_01d0* mpNext;
 };
 }
@@ -1512,7 +1526,7 @@ public:
 }
 namespace eastl {
 template <class K, class V, class H, class A>
-typename hashtable_s004e_01d0<K, V, H, A>::iterator hashtable_s004e_01d0<K, V, H, A>::find(const K& k)
+inline typename hashtable_s004e_01d0<K, V, H, A>::iterator hashtable_s004e_01d0<K, V, H, A>::find(const K& k)
 {
     const uint32_t c = get_hash_code(k);
     const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
@@ -1593,24 +1607,19 @@ public:
     hash_map_s004e_01d0(uint32_t nBucketCount, const H& hashFunction, const equal_to_s004e_01d0<K>& predicate, const A& allocator_s004e_01d0)
         : base_type(nBucketCount, hashFunction, mod_range_hashing(), default_ranged_hash(), predicate,
                     use_first_s004e_01d0<value_type>(), allocator_s004e_01d0) {}
+    static void DoValidate() {}   // emits nothing; one more inline site keeps cl's budget for find where retail has it
     V& operator[](const K& key);
 };
 }
 namespace eastl {
-template <class V> struct OperatorIndexSlots { enum { N = 13 }; };
-}
-namespace eastl {
-template <class V> struct OperatorIndexSlots<V*> { enum { N = 12 }; };
-}
-namespace eastl {
 template <class K, class V, class H, class A>
-V& hash_map_s004e_01d0<K, V, H, A>::operator[](const K& key)
+inline V& hash_map_s004e_01d0<K, V, H, A>::operator[](const K& key)
 {
-    ScratchSlots<OperatorIndexSlots<V>::N>();
     iterator it = base_type::find(key);
     if (it != base_type::end())
-        return (*it.mpNode).mValue.second;
-    return (*base_type::insert(value_type(key, V())).first.mpNode).mValue.second;
+        return (*it).second;
+    DoValidate();
+    return (*base_type::insert(value_type(key, V())).first).second;
 }
 }
 struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayout, 32, 33>
@@ -7020,32 +7029,86 @@ bool cSPEditorSpeciesManager_s004d_f2d0::GetReplacementKey(const Key& key, uint3
 }
 }  // namespace SP
 
+namespace mig_s004e2f20 {   // defined in SPBake/_at_004e0000.cpp
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
+namespace eastl {
+struct CVec {
+    void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last);   // 0x004e39a0
+};
+SP::FunctionalMatch::Constraint_s0061_2270* uninitialized_relocate(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last, SP::FunctionalMatch::Constraint_s0061_2270* dest);   // 0x004e3d90
+}
+}
+// The constraint vector with its real 20 bytes (ConstraintVector in SP/SpeciesManagerTypes.h is one allocator word short).
+// reserve and the destructors have bodies because cl weighs them for inlining below: that decides which of the
+// function's two vector destructors is inlined, and the stack it reserves.
+namespace SP {
+typedef FunctionalMatch::Constraint_s004d_f2d0 ArchetypeConstraint;
+struct ArchetypeConstraintsBase {
+    ArchetypeConstraint* mpBegin;
+    ArchetypeConstraint* mpEnd;
+    ArchetypeConstraint* mpCapacity;
+    ConstraintAllocator mAllocator;
+    uint32_t mAllocatorFlags;
+    ArchetypeConstraintsBase(const DefaultAllocTag& a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
+    ~ArchetypeConstraintsBase();   // 0x004ab0d0
+    void DoFree(ArchetypeConstraint* p, uint32_t n);
+    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
+    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+};
+struct ArchetypeConstraints : public ArchetypeConstraintsBase {
+    typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 Element;
+    ArchetypeConstraints(const DefaultAllocTag& a) : ArchetypeConstraintsBase(a) {}
+    ArchetypeConstraints(const ArchetypeConstraints& x);   // 0x004e38d0
+    ~ArchetypeConstraints() { ((mig_s004e2f20::eastl::CVec*)this)->DoDestroyValues((Element*)mpBegin, (Element*)mpEnd); }
+    void reserve(uint32_t n);   // 0x004e17e0
+    void push_back(const ArchetypeConstraint& value);   // 0x004e18e0
+};
+inline ArchetypeConstraintsBase::~ArchetypeConstraintsBase() { DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin)); }
+inline void ArchetypeConstraintsBase::DoFree(ArchetypeConstraint* p, uint32_t n)
+{
+    if (p)
+        deallocate(p, n * sizeof(ArchetypeConstraint));
+}
+inline void ArchetypeConstraints::reserve(uint32_t n)
+{
+    if (n > (uint32_t)(mpCapacity - mpBegin)) {
+        ArchetypeConstraint* const pNewData = n ? (ArchetypeConstraint*)EASTL_Allocate(&mAllocator, n * sizeof(ArchetypeConstraint), 0, 0) : 0;
+        mig_s004e2f20::eastl::uninitialized_relocate((Element*)mpBegin, (Element*)mpEnd, (Element*)pNewData);
+        if (mpBegin && *((uint32_t*)mpBegin - 1))
+            EASTLFree(mpBegin);
+        const int nPrevSize = mpEnd - mpBegin;
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = mpBegin + n;
+    }
+}
+}
 // @ 0x004df830
 namespace SP {
 bool cSPEditorSpeciesManager_s004d_f2d0::GetReplacementKeyForArchetype(const Key& key, cSpeciesArchetype_s004d_f2d0* pArchetype, Key& outKey)
 {
-    eastl::SpeciesMap_s004d_f2d0::iterator it = mReplacementSpecies.find(key);
-    if (it != mReplacementSpecies.end()) {
-        cSpeciesProfile_s004d_f2d0* pProfile = it.mpNode->mpProfile;
+    eastl::SpeciesMap_s004e_01d0::iterator it = ((eastl::SpeciesMap_s004e_01d0&)mReplacementSpecies).find(key);
+    if (it != ((eastl::SpeciesMap_s004e_01d0&)mReplacementSpecies).end()) {
+        cSpeciesProfile_s004d_f2d0* pProfile = (cSpeciesProfile_s004d_f2d0*)it.mpNode->mValue.second;
         outKey = pProfile->mSpeciesKey;
         return true;
     }
-    it = mReplacementCache.find(key);
-    if (it != mReplacementCache.end()) {
-        delete it.mpNode->mpProfile;
-        mReplacementCache.erase(it);
+    it = ((eastl::SpeciesMap_s004e_01d0&)mReplacementCache).find(key);
+    if (it != ((eastl::SpeciesMap_s004e_01d0&)mReplacementCache).end()) {
+        delete (cSpeciesProfile_s004d_f2d0*)it.mpNode->mValue.second;
+        ((eastl::SpeciesMap_s004e_01d0&)mReplacementCache).erase(it);
     }
-    ConstraintVector constraints = ConstraintVector(DefaultAllocTag());
+    ArchetypeConstraints constraints = ArchetypeConstraints(DefaultAllocTag());
     constraints.reserve(2);
-    constraints.push_back(FunctionalMatch::Constraint_s004d_f2d0(0x3cc89b1, 0, 0x913b23be));
+    constraints.push_back(ArchetypeConstraint(0x3cc89b1, 0, 0x913b23be));
     ProfileVector profiles;
-    int n = FindMatchingCreatures(profiles, pArchetype, 1, 0, false, constraints);
+    int n = FindMatchingCreatures(profiles, pArchetype, 1, 0, false, (ConstraintVector&)constraints);
     if (!n)
-        n = FindMatchingCreatures(profiles, pArchetype, 1, 0, true, constraints);
+        n = FindMatchingCreatures(profiles, pArchetype, 1, 0, true, (ConstraintVector&)constraints);
     if (n) {
         cSpeciesProfile_s004d_f2d0* pProfile = profiles[0];
         outKey = pProfile->mSpeciesKey;
-        mReplacementSpecies[key] = pProfile;
+        ((eastl::SpeciesMap_s004e_01d0&)mReplacementSpecies)[key] = (cSpeciesProfile_s004e_01d0*)pProfile;
         return true;
     }
     return false;

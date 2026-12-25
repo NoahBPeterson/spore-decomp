@@ -6,4 +6,3 @@
 005997f0  844  complete layout refresh: initial SetArea(&mArea), desc/iconBackground top/height adjustment, property list, five hidden windows, title text/caption + GetTextBounds width growth, mid and
 005a2c00  273  cTerrainUI::Command: complete; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; every float step is an image .rdata load, not a folded literal: g_0150f2c8 (0.1f), g_014853e0 (4.0f), g_014
 005a3080  257  cTerrainUI::UpdateTransform (compose transform): complete; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; k = 0.52f/m8c, v = clamp(m4c, m58, m5c), PreRotateY(-m44) via 0x4099b0 then Pre
-00599c40  1008  SetupTooltip: register allocation differs (original keeps this in a spilled slot with esi/ebp=0; ours keeps this in ebp); calls and order otherwise follow the original; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

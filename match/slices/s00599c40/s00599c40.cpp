@@ -23,15 +23,6 @@ inline void operator delete(void*, const char*, int, unsigned, const char*, int)
 
 // RoundToInt: the vetted SseRoundToInt in sse_helpers.h
 
-__forceinline float FMin(float a, float b)
-{
-    __asm {
-        movss xmm0, a
-        minss xmm0, b
-        movss a, xmm0
-    }
-    return a;
-}
 // FMaxZero: the vetted SseMaxZero in sse_helpers.h
 
 
@@ -194,17 +185,16 @@ public:
 
     void* ScalarDelete(unsigned int flags);  // the compiler-generated ??_G body, modelled by hand
 };
-// Retail builds the animation into an out-parameter and returns it: (target, window, size,
-// startTime, duration, flags); the mangled name is ...YAPAUAnimRaw@@PAU1@PAXIMMH@Z.
-void* SPUICreateWindowAnimationTargetSize(void* target, IWindow* window, const Vector2* size,
-                                          float startTime, float duration, int flags);   // 0x007f8230
+// Returns the animation by value: retail passes the address of the result as a hidden first argument.
+cSPUIWindowAnimation SPUICreateWindowAnimationTargetSize(IWindow* window, const Vector2& size,
+                                                         float startTime, float duration, int flags);   // 0x007f8230
 
 class cSPUIAnimator {
 public:
     char data[0x20];
     cSPUIAnimator();                                                        // 0x007f83e0
     ~cSPUIAnimator();                                                       // 0x007f8c20
-    void AddAnimation(cSPUIWindowAnimation* anim, IWindow* window, int flags);   // 0x007f8d10
+    void AddAnimation(const cSPUIWindowAnimation& anim, IWindow* window, int flags);   // 0x007f8d10
     bool HasAnimation(IWindow* window, int flags);                          // 0x007f62c0
     void Update();                                                          // 0x007f63b0
 };
@@ -553,40 +543,37 @@ void cEditorBudgetPanel::UpdateTimeText()
     }
 }
 
-extern const float kBarEpsilon;                                             // 0x013f11c8
-extern const float kBarResetSeconds;                                        // 0x013f63f8
+const float kBarEpsilon = 1e-6f;       // 0x013f11c8
+const float kBarResetSeconds = 0.2f;   // 0x013f63f8
 
 // @ 0x0059a500
 void cEditorBudgetPanel::Update(float deltaTime)
 {
     IWindow* bar = mLayout->FindWindowByID(0x7607a70, true);
     if (mbReset) {
+        mbReset = false;
         Vector2 size;
         size.x = mValue / (mMaxValue + kBarEpsilon) * mBarWidth;
         size.y = mBarHeight;
-        mbReset = false;
-        cSPUIWindowAnimation anim;
-        SPUICreateWindowAnimationTargetSize(&anim, bar, &size, SPUIHelpers::GetElapsedSeconds(),
-                                            kBarResetSeconds, 0);
-        mAnimator.AddAnimation(&anim, bar, 1);
+        cSPUIWindowAnimation anim = SPUICreateWindowAnimationTargetSize(bar, size, SPUIHelpers::GetElapsedSeconds(),
+                                                                        kBarResetSeconds, 0);
+        mAnimator.AddAnimation(anim, bar, 1);
     } else if (!mAnimator.HasAnimation(bar, 1)) {
         if (mValue < mMaxValue) {
-            float value = mValue + mFillRate * deltaTime * 10.0f;
-            mValue = FMin(value, mMaxValue);
+            float value = mValue + mFillRate * deltaTime * 30.0f;
+            mValue = SseMin(value, mMaxValue);
             bar->SetSize(mBarWidth * mValue / (kBarEpsilon + mMaxValue), mBarHeight);
+            UpdateCostText();
         } else if (mValue > mMaxValue) {
-            mValue = mValue - mFillRate * deltaTime * 10.0f;
+            mValue = mValue - mFillRate * deltaTime * 30.0f;
             bar->SetSize(mBarWidth, mBarHeight);
-        } else {
-            goto updateTime;
+            UpdateCostText();
         }
-        UpdateCostText();
     }
-updateTime:
     IWindow* timeBar = mLayout->FindWindowByID(0x7bfa675, true);
     if (mTime < mMaxTime) {
         float t = mTime + (mTimeExtraRate + mTimeFillRate) * deltaTime;
-        mTime = FMin(t, mMaxTime);
+        mTime = SseMin(t, mMaxTime);
         timeBar->SetSize(mTimeBarWidth * mTime / (kBarEpsilon + mMaxTime), mTimeBarHeight);
         UpdateTimeText();
     } else if (mTime > mMaxTime) {

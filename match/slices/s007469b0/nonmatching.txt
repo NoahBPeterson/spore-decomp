@@ -1,4 +1,3 @@
 # va  diff-bytes  reason  (complete behaviour, not byte-exact)
-00746e50 227 cLoadingModel ctor complete; SEH try-level frame absent (equiv: UNSUPPORTED 5 unresolved globals)
 00747270 178 cLoadingModel dtor complete; SEH frame absent; equiv: PASS 80.3% cov
 00747340 638 load-queue slot refresh complete; SEH/refcount shape differs (equiv: UNSUPPORTED 1 unresolved ref)

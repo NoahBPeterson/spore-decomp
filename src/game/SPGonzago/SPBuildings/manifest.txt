@@ -84,3 +84,6 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?FindPeerA@cCommunity_s00bd_2840@@QAEEPAV1@@Z  00bd3280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FindPeerB@cCommunity_s00bd_2840@@QAEEPAV1@@Z  00bd3550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetTransformedPosition@UFOSlice_s00bd0390@port_00bd0390@@QAEPAUVec3_s00bd0390@2@PAU32@@Z  00bd0390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FireAtTarget@cGameData_s00bd0140@port_00bd0140@@QAEXPAUIGameDataView_s00bd0140@2@@Z  00bd0140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?Hit@Combatant_s00bd0510@port_00bd0510@@QAEXMHHIPAUHitSource_s00bd0510@2@@Z  00bd0510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ??0cBuildingBase@@QAE@XZ  00bd1820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

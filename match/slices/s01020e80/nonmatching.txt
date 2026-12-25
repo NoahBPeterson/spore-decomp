@@ -11,4 +11,3 @@
                and register reselection differ. flags /O2 /MD /Gy /TP /arch:SSE
                and the FUN_00c8b360 tail differ. flags /O2 /MD /Gy /TP /arch:SSE
                stores schedule differently. flags /O2 /MD /Gy /TP /arch:SSE
-01021740  -  schedule: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast: complete body (camera-relative hologram transform update); same shape (83% alike); retail loads x,y,z into xmm registers before the x87 reciprocal square root

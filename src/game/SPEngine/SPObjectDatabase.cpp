@@ -32,7 +32,13 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "SP/cPropertyList.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabase.h"
+#include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cObjectDatabaseOStream.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
@@ -195,20 +201,6 @@ struct StreamHolder {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
     virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
     virtual EA::IO::IStream* GetStream();   // 0x18
-};
-struct Iface {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
-    virtual void* Query(unsigned iid);   // 0xc
-};
-struct W9d0 {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
-    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
-    virtual void slot_8(); virtual void slot_9();
-    virtual bool WriteObj(void* o);      // 0x28
-    StreamHolder* stream;                // +4
-    void* mReserved8;
-    unsigned char flag;                  // +0xc
-    bool writeVariant(SerializedVariant* v);
 };
 struct R540 {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
@@ -427,8 +419,8 @@ struct ISerObject {
     virtual void AddRef();                     // +0
     virtual void Release();                    // +4
     virtual void slot_2(); virtual void slot_3();
-    virtual bool Write(struct SerStream* s);   // +0x10
-    virtual bool Read(struct SerStream* s);    // +0x14
+    virtual bool Write(SP::cIObjectDatabaseOStream* s);   // +0x10
+    virtual bool Read(SP::cIObjectDatabaseIStream* s);    // +0x14
     virtual void slot_6(); virtual void slot_7();
     virtual uint32_t GetClassID();             // +0x20
 };
@@ -444,34 +436,9 @@ struct SerStream {
     virtual bool Flush();                      // +0x1c
     virtual StreamIO* GetIO();                 // +0x20
 };
-struct StreamKey {
-    const void* mpType;
-    uint32_t mId;
-    uint32_t mFlags;
-};
-#define kStreamTypeTag ((char*)0x0179d304)
-#define kClassMapRecordId ((uint32_t)0x0179d310)
-struct ClassMgr {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
-    virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
-    virtual void slot_12(); virtual void slot_13(); virtual void slot_14(); virtual void slot_15();
-    virtual void RegisterClass(struct StreamKey* key); // +0x40
-};
-struct SerDatabase {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
-    virtual struct ClassMgr* GetMgr();         // +0x10
-    virtual void slot_5();
-    virtual bool OpenRead(StreamKey* key, SerStream** out); // +0x18
-    virtual bool CloseRead(SerStream* s);      // +0x1c
-    virtual void slot_8();
-    virtual bool OpenWrite(StreamKey* key, SerStream** out, int mode); // +0x24
-    virtual bool CloseWrite(SerStream* s);     // +0x28
-    virtual void slot_11();
-    virtual bool HasKey(StreamKey* key);       // +0x30
-    virtual void slot_13();
-    virtual void SetProgress(float pct);       // +0x38
-};
-void __cdecl WriteVarUint(SerStream* s, const uint32_t* pData);   // 0x00571f40
+// the output stream, by the name SPEditors/_at_00570000.cpp gives it
+struct ISerializer_s00571f40 : SP::cIObjectDatabaseOStream {};
+ISerializer_s00571f40& __cdecl operator<<(ISerializer_s00571f40& s, const uint32_t& v);   // 0x00571f40
 template <class T> struct SerRef {
     T* mp;
     SerRef() : mp(0) {}
@@ -531,6 +498,7 @@ struct RBMapBase {
     __declspec(noalias) RBIter find(const uint32_t& key);  // 0x00e5c780
     RBNodeBase* begin() { return mAnchor.mpLeft; }
     RBNodeBase* end() { return &mAnchor; }
+    uint32_t size() const { return mnSize; }
 };
 struct IDInfo {
     SerRef<ISerObject> mpSerializable;
@@ -541,6 +509,7 @@ struct IDMap : RBMapBase {
     IDMap(const IDMap& x) : RBMapBase(x) {}
     RBInsertResult DoInsertValue(const IDPair& v, true_type);     // 0x0069e770
     IDInfo& operator[](const uint32_t& key);                       // 0x0069eb60
+    RBIter erase(RBIter position);
     template <class P> RBInsertResult insert(const P& v) { return DoInsertValue(reinterpret_cast<const IDPair&>(v), true_type()); }
 };
 struct ClassInfo {
@@ -553,8 +522,10 @@ struct ClassPair {
     ClassInfo second;
     ClassPair(const uint32_t& k, const ClassInfo& v) : first(k), second(v) {}
 };
-struct ClassMap : RBMapBase {
-    ClassMap& operator=(const ClassMap& x);                        // 0x0069f7b0
+struct ClassTree : RBMapBase {      // eastl::rbtree under the map: the map's own copy assignment is the implicit one
+    ClassTree& operator=(const ClassTree& x);                      // 0x0069f7b0
+};
+struct ClassMap : ClassTree {
     RBInsertResult DoInsertValue(const ClassPair& v, true_type);   // 0x0069eea0
     RBIter DoInsertValue(RBIter hint, const ClassPair& v, true_type); // 0x0069efb0
     ClassInfo& Subscript(const uint32_t& key);                     // 0x0069f950
@@ -562,6 +533,17 @@ struct ClassMap : RBMapBase {
 };
 struct ClassNode : RBNodeBase { ClassPair mValue; };
 struct IDNode : RBNodeBase { IDPair mValue; };
+// eastl::rbtree::erase: unlink and free the entry, return the one after it
+inline RBIter IDMap::erase(RBIter position)
+{
+    const RBIter erased(position);
+    --mnSize;
+    position.mpNode = (RBNodeBase*)RBTreeIncrement((RBNode*)position.mpNode);
+    RBTreeErase(erased.mpNode, &mAnchor);
+    static_cast<IDNode*>(erased.mpNode)->mValue.~IDPair();
+    operator delete[](erased.mpNode);
+    return position;
+}
 struct SerCOMSerializer;
 struct SerICOMSerializer {
     void* vt;                           // +0 (full +8)
@@ -570,10 +552,10 @@ struct SerICOMSerializer {
     ClassMap mClassIDMapForWriting;     // +8 (full +0x10)
     ClassMap mClassIDMap;               // +0x24 (full +0x2c)
     int mTotalSerializableCount;        // +0x40 (full +0x48)
-    uint8_t mbFlag44;                   // +0x44
+    uint8_t mbClassObjectsLoaded;       // +0x44
     uint8_t mbClassObjectsSaved;        // +0x45
     char mAlign1[2];
-    SerDatabase* mpDatabase;            // +0x48 (full +0x50)
+    EA::AutoRefCount<SP::cIObjectDatabase> mpDatabase;   // +0x48 (full +0x50)
     char mTail[0x14];
 
     bool SaveClassObjects();                                           // 0x0069fb90
@@ -590,6 +572,9 @@ struct SerCOMSerializer {
     bool onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_t classID);  // 0x006a0110
     bool loadSingleObject(ISerObject* obj, uint32_t id, uint32_t classID);     // 0x006a0360
 };
+// Every class has one record: the record type is the class id. The class table is a record of its own type.
+static const uint32_t kRecordInstance = SP::cICOMSerializer::kRecordGroupID_Default;
+static const uint32_t kClassTableType = SP::cICOMSerializer::kRecordTypeID_Classes;
 #define FULL(p) (reinterpret_cast<SerCOMSerializer*>(reinterpret_cast<char*>(p) - 8))
 struct Database;
 struct IUnk { virtual void AddRef(); virtual void Release(); };
@@ -955,59 +940,56 @@ int ObjectDatabaseOStreamInterface::WriteSerializableObject(const cISerializable
 }
 }  // namespace SP
 
-// @ 0x0069d9d0
-bool W9d0::writeVariant(SerializedVariant* v)
+namespace EA { namespace IO {
+inline bool WriteBool8(IStream* stream, bool value)
 {
-    EA::IO::IStream* io;
-    unsigned tmp;
-    bool notVariant = v->mTypeId != 0x11;
-    bool t = notVariant;
-    flag = flag && (io = stream->GetStream(), EA::IO::StreamWrite((EA::IO::IStream*)io, (void const*)&t, 1));
-    if (notVariant) {
-        if (flag && (io = stream->GetStream(), WriteVariant((EA::IO::IStream*)io, (EA::Variant*)v, 0))) {
-            int r = 1;
-            flag = r;
-            return r;
-        }
-        int r = 0;
-        flag = r;
-        return r;
-    }
-    flag = flag && (tmp = v->mFlags, io = stream->GetStream(), EA::IO::WriteUint16((EA::IO::IStream*)io, (unsigned short const*)&tmp, 1, 0));
-    if ((v->mFlags & 0x50) == 0) {
-        if ((v->mFlags & 0x20) == 0) {
-            flag = 0;
-            return flag;
-        }
-        flag = flag && (tmp = v->mCount, io = stream->GetStream(), WriteUint32(io, &tmp, 1, 0));
-        flag = flag && (tmp = v->mElem, io = stream->GetStream(), WriteUint32(io, &tmp, 1, 0));
-        Iface* o = 0;
-        if (v->mFlags & 0x30) o = (Iface*)v->mPtr;
-        else if (v->mTypeId) o = (Iface*)v;
-        void* r = o ? o->Query(0xee3f516e) : 0;
-        if (flag && WriteObj(r)) {
-            int one = 1;
-            flag = one;
-            return one;
-        }
-        int zero = 0;
-        flag = zero;
-        return zero;
-    }
-    flag = flag && (tmp = v->mCount, io = stream->GetStream(), WriteUint32(io, &tmp, 1, 0));
-    flag = flag && (tmp = v->mElem, io = stream->GetStream(), WriteUint32(io, &tmp, 1, 0));
-    Iface** arr = (Iface**)((v->mFlags & 0x30) ? v->mPtr : (v->mTypeId ? (void*)v : 0));
-    unsigned i = 0;
-    if (v->mCount != 0) {
-        while (flag) {
-            Iface* e = arr[i];
-            void* r = e ? e->Query(0xee3f516e) : 0;
-            flag = flag && WriteObj(r);
-            i++;
-            if (i >= v->mCount) return flag;
+    const uint8_t byte = (uint8_t)(value ? 1 : 0);
+    return StreamWrite(stream, &byte, 1);
+}
+inline bool WriteUint16(IStream* stream, uint16_t value, int endian) { return WriteUint16(stream, &value, 1, endian); }
+inline bool WriteUint32(IStream* stream, uint32_t value, int endian) { return WriteUint32(stream, &value, 1, endian); }
+inline bool ReadInt32(IStream* stream, int32_t& value, int endian) { return ReadInt32(stream, &value, 1, endian); }
+} }
+
+// Where a variant keeps its value: behind its pointer, or in the variant itself; null for an undefined one.
+static inline const void* GetVariantData(const EA::Variant& v)
+{
+    if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) return v.mPointer.mpData;
+    if (v.mTypeId != EA::Variant::kTypeUndefined) return &v;
+    return 0;
+}
+
+static const EA::COM::InterfaceId kIIDUnknown32 = (EA::COM::InterfaceId)0xee3f516e;
+
+// @ 0x0069d9d0
+bool SP::cObjectDatabaseOStream::WriteVariant(const EA::Variant& v)
+{
+    const bool isPlainValue = v.mTypeId != EA::Variant::kTypeIUnknown32;
+    mbOK = mbOK && EA::IO::WriteBool8(mpRecord->GetStream(), isPlainValue);
+    if (isPlainValue) {
+        mbOK = mbOK && ::WriteVariant(mpRecord->GetStream(), const_cast<EA::Variant*>(&v), 0);
+    } else {
+        mbOK = mbOK && EA::IO::WriteUint16(mpRecord->GetStream(), v.mFlags, 0);
+        if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfPointerPtr)) {
+            mbOK = mbOK && EA::IO::WriteUint32(mpRecord->GetStream(), v.mPointer.mElementCount, 0);
+            mbOK = mbOK && EA::IO::WriteUint32(mpRecord->GetStream(), v.mPointer.mElementSize, 0);
+            EA::COM::IUnknown32* const* objects = static_cast<EA::COM::IUnknown32* const*>(GetVariantData(v));
+            for (uint32_t i = 0; i < v.mPointer.mElementCount && mbOK; i++) {
+                EA::COM::IUnknown32* object = objects[i];
+                void* unknown = object ? object->AsInterface(kIIDUnknown32) : 0;
+                mbOK = mbOK && WriteSerializableObject(static_cast<const EA::COM::IUnknown32*>(unknown));
+            }
+        } else if (v.mFlags & EA::Variant::kfRawPointer) {
+            mbOK = mbOK && EA::IO::WriteUint32(mpRecord->GetStream(), v.mPointer.mElementCount, 0);
+            mbOK = mbOK && EA::IO::WriteUint32(mpRecord->GetStream(), v.mPointer.mElementSize, 0);
+            EA::COM::IUnknown32* object = const_cast<EA::COM::IUnknown32*>(static_cast<const EA::COM::IUnknown32*>(GetVariantData(v)));
+            void* unknown = object ? object->AsInterface(kIIDUnknown32) : 0;
+            mbOK = mbOK && WriteSerializableObject(static_cast<const EA::COM::IUnknown32*>(unknown));
+        } else {
+            mbOK = false;
         }
     }
-    return flag;
+    return mbOK;
 }
 
 // @ 0x0069dc60
@@ -1878,104 +1860,96 @@ ObjectDatabase_0069fa60::ObjectDatabase_0069fa60(SourceDatabase_0069fa60* databa
     mpDatabase = database;
 }
 
+static inline bool GetCRC(SerCOMSerializer* serializer, EA::ResourceMan::Record* record, uint32_t size, uint32_t& crc)
+{
+    return reinterpret_cast<F_ec20*>(serializer)->f(reinterpret_cast<StreamIO*>(record), size, &crc);
+}
+static inline void WriteValue(SP::cIObjectDatabaseOStream* stream, const uint32_t& value)
+{
+    static_cast<ISerializer_s00571f40&>(*stream) << value;
+}
+static inline RBIter PostIncrement(RBIter& it)
+{
+    RBIter old(it);
+    it.mpNode = (RBNodeBase*)RBTreeIncrement((RBNode*)it.mpNode);
+    return old;
+}
+
 // @ 0x0069fb90
 bool SerICOMSerializer::SaveClassObjects()
 {
-    if (mbClassObjectsSaved) return true;
-    if (!mbFlag44 && mClassIDMap.mnSize == 0) return true;
-
-    SerRef<SerStream> stream;
-    mbBusyWritingClassObjects = true;
-    mClassIDMapForWriting = mClassIDMap;
-    int done = 0;
-    uint32_t written = 0;
-    if (mTotalSerializableCount != 0) {
-        do {
-            RBNodeBase* cn = mClassIDMapForWriting.begin();
-            while (cn != mClassIDMapForWriting.end()) {
-                RBNodeBase* classNext = (RBNodeBase*)RBTreeIncrement((RBNode*)cn);
-                ClassNode* node = (ClassNode*)cn;
-                if (node->mValue.second.mInstanceIDMap.mnSize != 0) {
-                    StreamKey key;
-                    key.mpType = kStreamTypeTag;
-                    key.mId = node->mValue.first;
-                    key.mFlags = 0;
-                    SerDatabase* db = mpDatabase;
-                    if (!db->OpenWrite(&key, stream.AsPPVoidParam(), 0)) return false;
-                    StreamIO* io = stream.mp->GetIO();
-                    IDMap& ids = node->mValue.second.mInstanceIDMap;
-                    RBNodeBase* idn = ids.begin();
-                    if (idn != ids.end()) {
-                        do {
-                            IDNode* inode = (IDNode*)idn;
-                            int start = io->GetRaw()->GetPosition(EA::IO::kPositionTypeBegin);
-                            RBNodeBase* idNext = (RBNodeBase*)RBTreeIncrement((RBNode*)idn);
-                            uint32_t zero = 0;
-                            EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &zero, 1, 0);
-                            zero = 0;
-                            EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &zero, 1, 0);
-                            uint32_t instID = inode->mValue.first;
-                            EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &instID, 1, 0);
-                            if (inode->mValue.second.mpSerializable.mp->Write(stream.mp)) {
-                                int end = io->GetRaw()->GetPosition(EA::IO::kPositionTypeBegin);
+    if (!mbClassObjectsSaved && (mbClassObjectsLoaded || mClassIDMap.size() != 0)) {
+        EA::AutoRefCount<SP::cIObjectDatabaseOStream> stream;
+        mbBusyWritingClassObjects = true;
+        mClassIDMapForWriting = mClassIDMap;
+        int done = 0;
+        uint32_t written = 0;
+        // writing an object can add others to the map, so go on until every one is written
+        while (done != mTotalSerializableCount) {
+            RBIter classIt(mClassIDMapForWriting.begin());
+            while (classIt.mpNode != mClassIDMapForWriting.end()) {
+                ClassPair& entry = static_cast<ClassNode*>(PostIncrement(classIt).mpNode)->mValue;
+                if (entry.second.mInstanceIDMap.size() != 0) {
+                    EA::ResourceMan::Key key(kRecordInstance, entry.first, 0);
+                                if (mpDatabase->OpenOStream(key, stream.AsPPTypeParam(), false)) {
+                        EA::ResourceMan::Record* record = stream->GetRecord();
+                        RBIter it(entry.second.mInstanceIDMap.begin());
+                        while (it.mpNode != entry.second.mInstanceIDMap.end()) {
+                            int start = record->GetStream()->GetPosition(EA::IO::kPositionTypeBegin);
+                            RBIter current = PostIncrement(it);
+                            IDPair& instance = static_cast<IDNode*>(current.mpNode)->mValue;
+                            // size and CRC: filled in once the object is written
+                            EA::IO::WriteUint32(stream->GetRecord()->GetStream(), 0, 0);
+                            EA::IO::WriteUint32(stream->GetRecord()->GetStream(), 0, 0);
+                            EA::IO::WriteUint32(stream->GetRecord()->GetStream(), instance.first, 0);
+                            if (instance.second.mpSerializable.mp->Write(stream)) {
+                                int end = record->GetStream()->GetPosition(EA::IO::kPositionTypeBegin);
                                 uint32_t size = end - start;
-                                io->GetRaw()->SetPosition(start, EA::IO::kPositionTypeBegin);
-                                EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &size, 1, 0);
-                                io->GetRaw()->SetPosition(start + 8, EA::IO::kPositionTypeBegin);
-                                uint32_t len = size - 8;
-                                uint32_t n = MinRef(len, kMaxCRCDataLength);
+                                record->GetStream()->SetPosition(start, EA::IO::kPositionTypeBegin);
+                                EA::IO::WriteUint32(stream->GetRecord()->GetStream(), size, 0);
+                                record->GetStream()->SetPosition(start + 8, EA::IO::kPositionTypeBegin);
+                                const uint32_t crcSize = MinRef<uint32_t>(size - 8, kMaxCRCDataLength);
                                 uint32_t crc = 0;
-                                ((F_ec20*)FULL(this))->f((StreamIO*)(io->GetRaw()), n, &crc);
-                                io->GetRaw()->SetPosition(start + 4, EA::IO::kPositionTypeBegin);
-                                EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &crc, 1, 0);
-                                io->GetRaw()->SetPosition(end, EA::IO::kPositionTypeBegin);
+                                GetCRC(FULL(this), record, crcSize, crc);
+                                record->GetStream()->SetPosition(start + 4, EA::IO::kPositionTypeBegin);
+                                EA::IO::WriteUint32(stream->GetRecord()->GetStream(), crc, 0);
+                                record->GetStream()->SetPosition(end, EA::IO::kPositionTypeBegin);
                                 written++;
                             } else {
-                                io->GetRaw()->SetPosition(start, EA::IO::kPositionTypeBegin);
+                                record->GetStream()->SetPosition(start, EA::IO::kPositionTypeBegin);
                             }
                             done++;
-                            node->mValue.second.mInstanceIDMap.mnSize--;
-                            RBTreeIncrement((RBNode*)idn);
-                            RBTreeErase(idn, &ids.mAnchor);
-                            if (inode->mValue.second.mpSerializable.mp) inode->mValue.second.mpSerializable.mp->Release();
-                            operator delete[](idn);
-                            if (!stream.mp->Flush()) {
-                                mpDatabase->CloseWrite(stream.mp);
+                            entry.second.mInstanceIDMap.erase(current);
+                            if (!stream->IsGood()) {
+                                mpDatabase->CloseOStream(stream);
                                 return false;
                             }
-                            idn = idNext;
-                        } while (idn != ids.end());
+                        }
+                        if (!mpDatabase->CloseOStream(stream)) return false;
+                    } else {
+                        return false;
                     }
-                    if (!mpDatabase->CloseWrite(stream.mp)) return false;
                 }
-                cn = classNext;
             }
-            mpDatabase->SetProgress((float)done * 100.0f / (float)mTotalSerializableCount);
-        } while (done != mTotalSerializableCount);
-    }
-
-    mbBusyWritingClassObjects = false;
-    StreamKey key2;
-    key2.mpType = kStreamTypeTag;
-    key2.mId = kClassMapRecordId;
-    key2.mFlags = 0;
-    SerDatabase* db2 = mpDatabase;
-    if (db2->OpenWrite(&key2, stream.AsPPVoidParam(), 1)) {
-        uint32_t v = 1;
-        WriteVarUint(stream.mp, &v);
-        v = mClassIDMap.mnSize;
-        WriteVarUint(stream.mp, &v);
-        WriteVarUint(stream.mp, &written);
-        for (RBNodeBase* n = mClassIDMap.begin(); n != mClassIDMap.end(); n = (RBNodeBase*)RBTreeIncrement((RBNode*)n)) {
-            uint32_t classID = ((ClassNode*)n)->mValue.first;
-            EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &classID, 1, 0);
-            uint32_t count = ((ClassNode*)n)->mValue.second.mInstanceCount;
-            EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &count, 1, 0);
+            mpDatabase->SetPercentageCompletion((float)done * 100.0f / (float)mTotalSerializableCount);
         }
-        if (!mpDatabase->CloseWrite(stream.mp)) return false;
-        if (!stream.mp->Flush()) return false;
+
+        mbBusyWritingClassObjects = false;
+        EA::ResourceMan::Key key(kRecordInstance, kClassTableType, 0);
+        if (mpDatabase->OpenOStream(key, stream.AsPPTypeParam(), true)) {
+            WriteValue(stream, SP::cICOMSerializer::kCurrentVersion);
+            WriteValue(stream, mClassIDMap.size());
+            WriteValue(stream, written);
+            for (RBNodeBase* node = mClassIDMap.begin(); node != mClassIDMap.end(); node = (RBNodeBase*)RBTreeIncrement((RBNode*)node)) {
+                const ClassPair& entry = static_cast<ClassNode*>(node)->mValue;
+                uint32_t classID = entry.first;
+                EA::IO::WriteUint32(stream->GetRecord()->GetStream(), classID, 0);
+                EA::IO::WriteUint32(stream->GetRecord()->GetStream(), entry.second.mInstanceCount, 0);
+            }
+            if (!mpDatabase->CloseOStream(stream) || !stream->IsGood()) return false;
+        }
+        mbClassObjectsSaved = true;
     }
-    mbClassObjectsSaved = 1;
     return true;
 }
 
@@ -1985,12 +1959,9 @@ bool SerCOMSerializer::onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_
     RBIter it = mI.mClassIDMap.find(classID);
     ClassNode* classNode = (ClassNode*)it.mpNode;
     if (it.mpNode == mI.mClassIDMap.end()) {
-        StreamKey key;
-        key.mpType = kStreamTypeTag;
-        key.mId = classID;
-        key.mFlags = 0;
-        if (mI.mpDatabase->HasKey(&key)) {
-            mI.mpDatabase->GetMgr()->RegisterClass(&key);
+        EA::ResourceMan::Key key(kRecordInstance, classID, 0);
+        if (mI.mpDatabase->HasKey(key)) {
+            mI.mpDatabase->AsDatabase()->DeleteRecord(key);
         }
         ClassInfo tmp;
         ClassPair value(classID, tmp);
@@ -2020,50 +1991,51 @@ bool SerCOMSerializer::onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_
 bool SerCOMSerializer::loadSingleObject(ISerObject* obj, uint32_t id, uint32_t classID)
 {
     bool ok = false;
-    SerRef<SerStream> stream;
+    EA::AutoRefCount<SP::cIObjectDatabaseIStream> stream;
+    EA::ResourceMan::Key key(kRecordInstance, kClassTableType, 0);
     ClassInfo& info = mI.mClassIDMap[classID];
-    SerDatabase* db = mI.mpDatabase;
-    StreamKey key;
-    key.mpType = kStreamTypeTag;
-    key.mId = classID;
-    key.mFlags = 0;
-    if (db->OpenRead(&key, stream.AsPPVoidParam())) {
-        StreamIO* io = stream.mp->GetIO();
+    key = EA::ResourceMan::Key(kRecordInstance, classID, 0);
+    if (mI.mpDatabase->OpenIStream(key, stream.AsPPTypeParam())) {
+        EA::ResourceMan::Record* record = stream->GetRecord();
         uint32_t remaining = info.mReadInstanceCount;
         if (remaining < 1000000) {
             while (remaining != 0) {
                 --remaining;
-                int pos = io->GetRaw()->GetPosition(EA::IO::kPositionTypeBegin);
+                int start = record->GetStream()->GetPosition(EA::IO::kPositionTypeBegin);
                 int size;
-                EA::IO::ReadInt32(stream.mp->GetIO()->GetRaw(), &size, 1, 0);
-                if ((uint32_t)size > (uint32_t)(pos + io->GetRaw()->GetSize())) { ok = false; break; }
+                EA::IO::ReadInt32(stream->GetRecord()->GetStream(), size, 0);
+                if ((uint32_t)size > (uint32_t)(record->GetStream()->GetSize() + start)) {
+                    ok = false;
+                    break;
+                }
                 int storedCRC;
-                EA::IO::ReadInt32(stream.mp->GetIO()->GetRaw(), &storedCRC, 1, 0);
-                uint32_t len = size - 8;
-                uint32_t n = MinRef(len, kMaxCRCDataLength);
+                EA::IO::ReadInt32(stream->GetRecord()->GetStream(), storedCRC, 0);
+                const uint32_t crcSize = MinRef<uint32_t>(size - 8, kMaxCRCDataLength);
                 uint32_t crc = 0;
-                if (((F_ec20*)this)->f((StreamIO*)(io->GetRaw()), n, &crc)) {
-                    ok = ((uint32_t)storedCRC == crc);
+                ok = GetCRC(this, record, crcSize, crc);
+                if (ok) ok = (uint32_t)storedCRC == crc;
+                if (ok) {
+                    int storedID;
+                    EA::IO::ReadInt32(stream->GetRecord()->GetStream(), storedID, 0);
+                    if ((uint32_t)storedID == id) {
+                        ok = obj->Read(stream);
+                        if (ok) record->GetStream()->GetPosition(EA::IO::kPositionTypeBegin);
+                        break;
+                    }
+                    record->GetStream()->SetPosition(start + size, EA::IO::kPositionTypeBegin);
                 } else {
-                    ok = false;
-                }
-                if (!ok) {
-                    io->GetRaw()->SetPosition(size + pos, EA::IO::kPositionTypeBegin);
+                    record->GetStream()->SetPosition(start + size, EA::IO::kPositionTypeBegin);
                     ok = false;
                     break;
                 }
-                int readID;
-                EA::IO::ReadInt32(stream.mp->GetIO()->GetRaw(), &readID, 1, 0);
-                if ((uint32_t)readID == id) {
-                    ok = obj->Read(stream.mp);
-                    if (ok) io->GetRaw()->GetPosition(EA::IO::kPositionTypeBegin);
-                    break;
-                }
-                io->GetRaw()->SetPosition(size + pos, EA::IO::kPositionTypeBegin);
             }
+        } else {
+            ok = false;
         }
-        if (!mI.mpDatabase->CloseRead(stream.mp)) ok = false;
-        if (info.mReadInstanceCount != info.mInstanceCount) ok = false;
+        if (!mI.mpDatabase->CloseIStream(stream)) ok = false;
+        if (info.mInstanceCount != info.mReadInstanceCount) ok = false;
+    } else {
+        ok = false;
     }
     return ok;
 }

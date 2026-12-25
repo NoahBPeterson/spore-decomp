@@ -61,3 +61,5 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cSplatJob_s007c_13f0@SPL@@QAEXABURefVectorA@2@PAXABURefVectorB@2@ABUSplatParams@2@ABUElem24Vector@2@PBURectID_s007c_13f0@2@1ABUXformVector@2@PAUFilterChainJob@2@@Z  007c1b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?MeshBoundingSphere@@YGXPAUMeshVec@@PAUVector3_s007b_55f0@@PAM@Z  007b5c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawAOMeshes@cAmbOccJob@cThumbnailManager@SP@@QAEXPAVcViewer@3@ABUcRenderTargetRectID@3@PAUcRenderStats@3@@Z  007b3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@TimelineJob_007b7530@@QAEXPAUThumbnailOutput_007b7530@@@Z  007b3760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?StartJob@ThumbnailTargetOwner_007b7530@@QAEXPBUTimelineRequest_007b7530@@@Z  007b7530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

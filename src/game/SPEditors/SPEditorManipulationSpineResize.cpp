@@ -509,7 +509,6 @@ struct rbtree_node_base_s005b_85d0 {
   rbtree_node_base_s005b_85d0* mpNodeLeft;
   rbtree_node_base_s005b_85d0* mpNodeParent;
   char mColor;
-  rbtree_node_base_s005b_85d0() : mpNodeLeft(0), mpNodeParent(0), mColor(0) {}
 };
 }
 namespace eastl {
@@ -684,7 +683,7 @@ class BlockLimbMap_s005b_85d0 {
   unsigned int mnSize;       // +0x14
   allocator_s005b_85d0 mAllocator;      // +0x18
 
-  BlockLimbMap_s005b_85d0() {
+  BlockLimbMap_s005b_85d0() : mAnchor(), mnSize(0) {
     reset();
   }
   ~BlockLimbMap_s005b_85d0() { DoNukeSubtree((rbtree_node_s005b_85d0*)mAnchor.mpNodeParent); }
@@ -1202,12 +1201,13 @@ void quick_sort(RandomAccessIterator first, RandomAccessIterator last)
 template void quick_sort<float*>(float*, float*);
 }  // namespace eastl
 
+extern float g_015131fc;
 // @ 0x005b85d0
 namespace SP {
 cSPEditorManipulationSpineResize_s005b_85d0::cSPEditorManipulationSpineResize_s005b_85d0()
 : mBlock(0), mMouseOffset(0.0f, 0.0f, 0.0f), mSpine(0), mEconomy(0), mHasRoutes(false),
       mColorTimer(0.0f), mFrameDelay(0.0f),
-      mHasPlanePoint(false), mUnk8c(1.0f / 250.0f) {
+      mHasPlanePoint(false), mUnk8c(1.0f / g_015131fc) {
   mChangedObject = false;
   mUseDeadZone = false;
 }

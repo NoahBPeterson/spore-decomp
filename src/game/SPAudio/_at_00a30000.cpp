@@ -2237,6 +2237,16 @@ Track* TrackList::FindByName(void* key)
     return p;
 }
 
+// sends a float to every connection of an outlet, with the recursion guard
+__forceinline void SendFloat(EA::Audio::Eapd::_outlet* o, float f)
+{
+    if (++gOutletRecursionDepth < 1000)
+        for (int* p = *(int**)((char*)o + 8); p; p = (int*)*p)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
+    --gOutletRecursionDepth;
+}
+__forceinline int AtomCount(const tAtomVec& v) { return (int)((char*)v.mpEnd - (char*)v.mpBegin) / 0xc; }
+
 // @ 0x00a3f090
 void trixie_read(int self, int sym, int b, int argc, int* argv)
 {
@@ -2278,41 +2288,16 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         tItem* itemEnd = (tItem*)begin->mItems.mpEnd;
         for (; item != itemEnd; item += 1) {
             EA::Audio::Eapd::outlet_list((void*)*(int*)(self + 0x2c), DAT_0166ef2c, DAT_0166ef30,
-                                         (int)((char*)item->v.mpEnd - (char*)item->v.mpBegin) / 0xc,
+                                         AtomCount(item->v),
                                          item->v.mpBegin);
         }
         EA::Audio::Eapd::outlet_bang((void*)*(int*)(self + 0x30));
         return;
     }
     if (argv[4] == s_shuffler) {
-        u32 n = (u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24);
-        float f = (float)n;
-        int g = 1 + gOutletRecursionDepth;
-        gOutletRecursionDepth = g;
-        if (g < 1000) {
-            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-            while (p) {
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
-                p = (int*)*p;
-            }
-        }
-        gOutletRecursionDepth = gOutletRecursionDepth - 1;
-        return;
-    }
-    if (argv[4] != s_rythm) return;
-    {
-        u32 n = (u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24);
-        float f = (float)n;
-        int g = 1 + gOutletRecursionDepth;
-        gOutletRecursionDepth = g;
-        if (g < 1000) {
-            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-            while (p) {
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
-                p = (int*)*p;
-            }
-        }
-        gOutletRecursionDepth = gOutletRecursionDepth - 1;
+        SendFloat((EA::Audio::Eapd::_outlet*)*(int*)(self + 0x2c), (float)(u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24));
+    } else if (argv[4] == s_rythm) {
+        SendFloat((EA::Audio::Eapd::_outlet*)*(int*)(self + 0x2c), (float)(u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24));
     }
 }
 

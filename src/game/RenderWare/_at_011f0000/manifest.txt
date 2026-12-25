@@ -95,3 +95,5 @@
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd730@8  011fd730  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?RemoveShader@@YAXI@Z  011fa050  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011f6270@@YAXXZ  011f6270  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?InitShaderTable@@YAXXZ  011f4630  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fca60@@YAXPAMPBM@Z  011fca60  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

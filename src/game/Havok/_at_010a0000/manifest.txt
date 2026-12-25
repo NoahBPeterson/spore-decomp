@@ -55,3 +55,9 @@
 ../src/game/Havok/_at_010a0000.cpp  _hk3dLinearConstraintBuildJacobian  010ab2d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _f010aa1e0  010aa1e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _hk1dAngularVelocityMotorBeginJacobian  010ac750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hkConstraintBuildJacobianAndSetData_160  010ad020  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hkConstraintBuildJacobianAndSetData_16  010ad0b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?hkConstraintSolverSetup_layoutBuffer@@YAHPBUhkSolverInfo_s010a_3ed0@@IPAXPAUhkSolverBufferLayout@@@Z  010a4a70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _f010aa080  010aa080  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ??0hkSimulationIsland_s010a_22b0@@IAE@PAVhkWorld_s010a_22b0@@@Z  010a2810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _f010aa3c0  010aa3c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -106,3 +106,5 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Write@cCreatureModeStrategy_s00d39800@@QAE_NPAUISerializerStream_s00d39800@@@Z  00d39800  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?GetTrigger@cCreatureTriggerSystem@@QAEPAUcTriggerRec@@IPAUcTriggerOwner@@@Z  00d47630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?PreGameModeTransition@TransitionStrategy@port_00d43a00@@QAEXPAX0@Z  00d43a00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?UnlockItem@cCreatureModeStrategy_s00d4_7630@@QAE_NPAUcItemSource_s00d4_7630@@PBXMMPAXHH@Z  00d47ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CalcVisiblePosition@cCreatureModeStrategy_s00d3_a830@@QAEPAUVec3@@PAU2@PBU2@M@Z  00d3b0c0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

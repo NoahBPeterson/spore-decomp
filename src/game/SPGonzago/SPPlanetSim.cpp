@@ -1563,9 +1563,104 @@ extern "C" int fn27170(void* a, int b) throw(...)
 extern "C" void fn27200(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
+#include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIObjectDatabaseIStream.h"
+struct ValueKey { uint32_t instance, type, group; };
+float FUN_00eeebd0(ValueKey key, float scale);                          // 0x00eeebd0, the size of an editor model
+extern uint32_t gScenarioDefaultsGroup;                                 // 0x015adad8
+struct Attribute;
+extern Attribute gSimulatorAttributes[];                                // 0x015ae888
+struct ScenarioPropertyListRef {                                        // EA::AutoRefCount<SP::cPropertyList>
+    SP::cPropertyList* mpObject;
+    ScenarioPropertyListRef() : mpObject(0) {}
+    ~ScenarioPropertyListRef() { if (mpObject) mpObject->Release(); }
+    SP::cPropertyList** operator&()
+    {
+        if (mpObject) {
+            SP::cPropertyList* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ScenarioAct {                                                    // one act's settings, 0x4e0 bytes
+    bool  mField0;                                                      // +0x000
+    bool  mUseDefaultRadius;                                            // +0x001
+    char  pad002[0x488 - 2];
+    float mSize;                                                        // +0x488
+    float mRadius;                                                      // +0x48c
+    char  pad490[0x4e0 - 0x490];
+};
+struct ScenarioKey {
+    uint32_t instance, type, group;
+    ScenarioKey() {}
+    ScenarioKey(uint32_t i, uint32_t t, uint32_t g) : instance(i), type(t), group(g) {}
+};
+struct ScenarioClass {                                                  // 0x27e8 bytes with its ID
+    ScenarioKey mAsset;                                                 // +0x00
+    char        pad0c[4];
+    int         mField10;                                               // +0x10
+    int         mField14;                                               // +0x14
+    int         mField18;                                               // +0x18
+    char        pad1c[0x70 - 0x1c];
+    ScenarioAct* mpActsBegin;                                           // +0x70
+    ScenarioAct* mpActsEnd;                                             // +0x74
+    char        pad78[0x27c4 - 0x78];
+    ScenarioKey mOldAsset;                                              // +0x27c4
+    int         mOldField18;                                            // +0x27d0
+    int         pad27d4;
+    int         mOldField10;                                            // +0x27d8
+    int         mOldField14;                                            // +0x27dc
+    int  NumActs() const { return (int)(mpActsEnd - mpActsBegin); }
+    bool Read(SP::cIObjectDatabaseIStream& stream);                     // 0x00f27430
+};
 // @ 0x00f27430
-char fn27430(void* a, void* b)
-{ (void)a; (void)b; return 0; }
+// Reads the class and brings what older versions of the game wrote up to date.
+bool ScenarioClass::Read(SP::cIObjectDatabaseIStream& stream)
+{
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)gSimulatorAttributes, 0x1a80d26);
+    const bool result = serializer.Serialize(stream);
+    if (stream.GetGameSerializationVersion() < 13) {
+        switch (mAsset.type) {
+        case 0x2399be55:
+        case 0x24682294:
+        case 0x2b978c46:
+        case 0x476a98c7:
+            for (int i = 0; i < NumActs(); ++i) {
+                if (mpActsBegin[i].mUseDefaultRadius) {
+                    ScenarioPropertyListRef defaults;
+                    SP::PropertyManager()->GetPropertyList(0x2980610e, gScenarioDefaultsGroup, &defaults);
+                    if (defaults.mpObject) {
+                        int count = 0;
+                        float* values = 0;
+                        SP::GetPropertyAsFloatArray(defaults.mpObject, 0xf69d44ec, &count, &values);
+                        if (values && count > 0)
+                            mpActsBegin[i].mRadius = values[count - 1];
+                    }
+                } else {
+                    const float scale = FUN_00eeebd0(*(ValueKey*)&mAsset, 1.0f);
+                    mpActsBegin[i].mRadius = mpActsBegin[i].mSize / scale;
+                }
+            }
+            break;
+        }
+    }
+    if (stream.GetGameSerializationVersion() < 15) {
+        mAsset = mOldAsset;
+        mField10 = mOldField10;
+        mField14 = mOldField14;
+        mField18 = mOldField18;
+        mOldAsset = ScenarioKey(0, 0, 0);
+        mOldField10 = -1;
+        mOldField14 = -1;
+        mOldField18 = -1;
+    }
+    return result;
+}
 
 // @ 0x00f27670
 bool fn27670(void* a)
@@ -1788,28 +1883,15 @@ bool ToXmlScenarioClassAct(void* writer, const char* name, void* value)
 }
 
 // @ 0x00f28880
-extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
+extern "C" bool fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
 {
-  if (obj != 0) {
-    bool empty;
-    if (obj->id28 == 0 || obj->id24 == 0) {
-      empty = (obj->ws.b == obj->ws.e);
-    } else {
-      const wchar_t* p = obj->cs.c_str();
-      empty = (p[0] == 0);
-    }
-    if (!empty) {
-      String16 src;
-      WStr w;
-      buildName(name, &src, &w);
-      freeString16(src);
-      if (w.b != w.e) ser->s0(w.b);
-      const wchar_t* val =
-          (obj->id28 != 0 && obj->id24 != 0) ? obj->cs.c_str() : obj->ws.b;
-      ser->s3(val);
-      if (w.b != w.e) ser->s1(w.b);
-      freeWStr(w);
-    }
+  if (obj == 0 || obj->IsEmpty()) return 1;
+  {
+    Simulator::ScenarioFieldName field(
+        name ? EA::ConvertToString16(name, -1) : Simulator::ScenarioFieldName());
+    if (!field.empty()) ser->s0(field.c_str());
+    ser->s3((obj->id28 != 0 && obj->id24 != 0) ? obj->cs.c_str() : obj->ws.b);
+    if (!field.empty()) ser->s1(field.c_str());
   }
   return 1;
 }

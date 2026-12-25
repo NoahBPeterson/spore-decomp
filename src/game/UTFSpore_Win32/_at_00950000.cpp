@@ -15,13 +15,16 @@ extern "C" char g_154edec[];
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/SSL/SSLManager.h"
 #include "EA/Sockets/Socket.h"
-#include <intrin.h>
+// Not <intrin.h>: the aligned __m128 locals of its inline functions would keep ebx out of SerWalk's private convention.
+extern "C" long _InterlockedIncrement(volatile long*);
+extern "C" long _InterlockedDecrement(volatile long*);
+extern "C" long _InterlockedExchange(volatile long*, long);
+extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 #include "eastl/fixed_vector.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/WindowMgr.h"
-#include <xmmintrin.h>
 #include "EA/UTFWin/Renderable2DBuilder.h"
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/UTFWin/IRenderer.h"
@@ -29,7 +32,7 @@ extern "C" char g_154edec[];
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-#pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
 // ---- items of slice s0094fb80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define I32(p,o)     (*(int*)((char*)(p)+(o)))
@@ -400,6 +403,7 @@ struct PropInfo {
     uint16_t  pad_e;
     uint32_t  offset;                  // +0x10
     uint32_t  count;                   // +0x14
+    bool IsVariable() const { return ((flags >> 15) & 1) != 0; }
     bool Commit(SerItem* base, uint32_t* value, int* st);          // 0x95dda0
     bool Build(SerItem* out, SerItem* base, uint32_t count, int* st, int flag); // 0x95dbd0
 };
@@ -410,7 +414,7 @@ struct SerItem {
     uint32_t  b;                       // +8
     PropInfo* FindProp(SerItem* out, uint32_t id, int* st);         // 0x95dd00
 };
-bool __cdecl SerWalk(SerItem* item, uint32_t* value);              // 0x95db50
+static bool SerWalk(SerItem* item, uint32_t* value, int* st);     // 0x95db50
 // ---- items of slice s0095d000 end
 
 // ---- items of slice s0095df60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1056,26 +1060,21 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
 }
 
 // @ 0x0095db50
-bool __cdecl SerWalk(SerItem* item, uint32_t* value)
+static __declspec(noinline) bool SerWalk(SerItem* item, uint32_t* value, int* st)
 {
-    PropInfo* e = item->desc->elems;
+    PropInfo* next = item->desc->elems;
     uint32_t n = item->desc->nelems;
-    // The original's call site pushes the incoming ebx as Commit's st argument (an uninitialized
-    // scratch value); the differential harness seeds every callee-saved register with this
-    // sentinel, so use the same value here to keep the st-dependent Commit/meta call identical.
-    int* st = (int*)0x0BB0BB00;
     while (n != 0) {
-        uint16_t f = e->flags;
         n--;
-        if (f & 0x8000) { e++; continue; }
-        if ((f & 0xfff) == 1) { e++; continue; }
+        PropInfo* e = next++;
+        if (e->IsVariable() || (e->flags & 0xfff) == 1)
+            continue;
         uint32_t local[3];
         local[0] = 0;
         local[1] = e->offset + value[1];
         local[2] = e->count;
         if (!e->Commit(item, local, st))
             return false;
-        e++;
     }
     return true;
 }
@@ -1196,7 +1195,7 @@ bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
             if (cnt == 0)
                 return true;
             do {
-                if (!SerWalk((SerItem*)valPtr, us))
+                if (!SerWalk((SerItem*)valPtr, us, st))
                     return false;
                 valPtr = (uint32_t*)((char*)valPtr + elemSize);
                 i++;

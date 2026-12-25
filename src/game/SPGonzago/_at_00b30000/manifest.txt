@@ -71,3 +71,8 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ApplyLinearImpulse@cSpatialProxy@@QAEXPAM@Z  00b3dec0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b388a0@@YAXPAURefPair_s00b3_8190@@0USortCmp@@@Z  00b388a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?Refresh@cSpatialProxy@@QAEXXZ  00b3dbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b34d80@@YIXPAUCCmd@@PAX1@Z  00b34d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b38420@FilterOwner@@QAE_NABUcSPVector3@@0AAUSpatialObjectVector@@W4tLevel@cMWPickInfo@SP@@@Z  00b38420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b382a0@FilterOwner@@QAE_NABUcSPVector3@@MAAUSpatialObjectVector@@W4tLevel@cMWPickInfo@SP@@P6A_NPAUcMWModel@6@PAX@Z4@Z  00b382a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?M_cf40@C101@@QAEXXZ  00b3cf40  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e860@@YGHPBUcSPVector3@@00PAUVector3_s00b3dfa0@@1@Z  00b3e860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

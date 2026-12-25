@@ -1,6 +1,8 @@
 // Migrated from match/slices into src/game. Each former slice is wrapped in its own
 // namespace so its stand-in types stay independent. Function addresses are unchanged.
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/AutoRefCount.h"
+#include <float.h>
 #include <string.h>
 #include <intrin.h>
 #include "types.h"
@@ -65,6 +67,7 @@ struct CPlanet { void* FUN_00c71e30(); };   // SPGonzago/SPPlanet.cpp
 struct CCB_s00c0_ce80 { void d660(float* outPos); };   // SPGonzago/SPCreatureBase.cpp
 namespace Simulator { extern unsigned char gGameModeByte; }   // 0x01654c01
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "eastl/hash_map.h"
 class cAllocPool { public: void Allocate(void** ppValue); };            // SPGonzago/SPCreatureDisplayStrategy.cpp
 class cSPUIEventLog { public: void SetVisibility(bool bVisible); };     // SPGonzago/_at_00dd85c0.cpp
 struct CLocoObject { bool IsNearGoal(); };                             // SPGonzago/SPLocomotiveObject.cpp
@@ -3754,14 +3757,31 @@ struct __declspec(novtable) EditorResUnknownPrefix {
     EditorResUnknownPrefix() { ((EditorResUnknownDispatch*)this)->vt = &vtbl_cEditorResource; }
 };
 
-struct __declspec(novtable) EditorRes : EditorResCountPrefix, EditorResUnknownPrefix {                     // 0x34 bytes
-    void* fC;                          // +0x0c
+struct __declspec(novtable) EditorResInterfaces : EditorResCountPrefix, EditorResUnknownPrefix {
+    EditorResInterfaces()
+    {
+        ((EditorResDispatchHeader*)this)->vt0 = &VT_145b2f8;
+        ((EditorResDispatchHeader*)this)->vt8 = &VT_145b2ec;
+    }
+};
+
+// The visual effect an editor resource holds (the first slots of EA::Swarm::cIVisualEffect, whose header
+// cannot be included beside this file's own Vector3Template).
+struct ResourceRef {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(bool hardStart);
+    virtual void Stop(bool hardStop);
+    virtual bool IsRunning();
+};
+
+struct __declspec(novtable) EditorRes : EditorResInterfaces {                     // 0x34 bytes
+    EA::AutoRefCount<ResourceRef> mpEffect;                          // +0x0c
     float f10, f14, f18, f1c, f20, f24;// +0x10
-    uchar b28, b29, b2a, b2b, b2c, b2d, b2e; // +0x28
+    uchar b28, b29, mbHardStop, b2b, b2c, b2d, b2e; // +0x28
     int   f30;                         // +0x30
     EditorRes* ctor();                 // 0x00ad7c30
     __declspec(noinline) EditorRes(const EditorRes& src); // 0x00ad7ca0
-    ~EditorRes() { if (fC) VFN(fC, 4, TC_v0)(fC); }
 };
 
 struct PtrField {
@@ -3898,19 +3918,14 @@ EditorRes* EditorRes::ctor()
     *(void* volatile*)&((EditorResDispatchHeader*)this)->vt8 = &vtbl_cEditorResource;
     ((EditorResDispatchHeader*)this)->vt0 = &VT_145b2f8;
     ((EditorResDispatchHeader*)this)->vt8 = &VT_145b2ec;
-    this->fC = (void*)z;
+    this->mpEffect.mpObject = (ResourceRef*)z;
     return this;
 }
 
 // ================================================================================================
 // @ 0x00ad7ca0
-EditorRes::EditorRes(const EditorRes& src)
+EditorRes::EditorRes(const EditorRes& src) : mpEffect(src.mpEffect)
 {
-    ((EditorResDispatchHeader*)this)->vt0 = &VT_145b2f8;
-    ((EditorResDispatchHeader*)this)->vt8 = &VT_145b2ec;
-    this->fC = src.fC;
-    if (this->fC)
-        VFN(this->fC, 0, TC_v0)(this->fC);
     this->f10 = src.f10;
     this->f14 = src.f14;
     this->f18 = src.f18;
@@ -3919,7 +3934,7 @@ EditorRes::EditorRes(const EditorRes& src)
     this->f24 = src.f24;
     this->b28 = src.b28;
     this->b29 = src.b29;
-    this->b2a = src.b2a;
+    this->mbHardStop = src.mbHardStop;
     this->b2b = src.b2b;
     this->b2c = src.b2c;
     this->b2d = src.b2d;
@@ -6610,31 +6625,8 @@ struct HTbl
 struct BigNode
 {
     uint32_t m_key;              // +0x00
-    EditorRes m_value;           // +0x04 (0x34 bytes)
+    ::s00ad79d0::EditorRes m_value; // +0x04 (0x34 bytes)
     BigNode* m_next;             // +0x38
-};
-
-// POD mirror of EditorRes used for stack locals: retail copy-constructs into
-// uninitialised storage, so this type deliberately has no constructor.
-struct EditorValue
-{
-    void* m_vptr;                // +0x00
-    int   m_refCount;            // +0x04
-    void* m_editorVptr;          // +0x08
-    void* m_resource;            // +0x0c
-    Vector3_s00adccb0 m_offset;            // +0x10
-    Vector3_s00adccb0 m_extra;             // +0x1c
-    uint8_t m_attached;          // +0x28
-    uint8_t m_noWait;            // +0x29
-    uint8_t m_softStop;          // +0x2a
-    uint8_t m_pinToSurface;      // +0x2b
-    uint8_t m_persist;           // +0x2c
-    uint8_t m_useRadius;         // +0x2d
-    uint8_t m_useHeight;         // +0x2e
-    uint8_t m_pad2f;             // +0x2f
-    int   m_target;              // +0x30
-
-    EditorValue* copyCtor(void* src) { ((::s00ad79d0::EditorRes*)this)->::s00ad79d0::EditorRes::EditorRes(*(const ::s00ad79d0::EditorRes*)src); return this; }   // 0x00ad7ca0
 };
 
 struct IterA
@@ -6889,27 +6881,18 @@ void cGameState::FadeFromBlack()
     IterA end = m_events.end();
     while (it.m_node != end.m_node)
     {
-        EditorValue value;
-        value.copyCtor(&it.m_node->m_value);
-
-        IEditorRef* ref = (IEditorRef*)value.m_resource;
-        if (ref == 0 || !ref->IsValid())
+        ::s00ad79d0::EditorRes value(it.m_node->m_value);
+        if (value.mpEffect && value.mpEffect->IsRunning())
         {
-            it.increment();
-            if (ref != 0)
-                ref->Release();
-        }
-        else
-        {
-            if (value.m_softStop)
-                ref->SetSomething(true);
+            if (value.mbHardStop)
+                value.mpEffect->Stop(true);
             else
-                ref->SetSomething(false);
-            if (ref != 0)
-                ref->Release();
-
+                value.mpEffect->Stop(false);
+            value.mpEffect = 0;
             it = m_events.eraseA(it);
         }
+        else
+            it.increment();
     }
 }
 } // namespace s00adccb0
@@ -7239,13 +7222,6 @@ extern "C" void __fastcall FUN_00addb50(char* self, int edx_unused)
 // ================================================================================
 // 0x00addc60 -- erase every element for which the predicate is true
 // ================================================================================
-struct ResourceRef_s00addc60 {                             // counted resource an editor effect holds
-    virtual void AddRef();
-    virtual void Release();
-    virtual void Reserved2();
-    virtual void Reserved3();
-    virtual bool IsRunning();                              // vtable +0x10
-};
 struct EffectNode_s00addc60 {                              // 0x3c bytes
     unsigned int          mKey;                            // +0x00
     s00ad79d0::EditorRes  mValue;                          // +0x04
@@ -7298,7 +7274,7 @@ void __fastcall FUN_00addc60(EffectOwner_s00addc60* self, int /*edx*/)
 {
     for (EffectIter_s00addc60 it = self->mEffects.begin(); it != self->mEffects.end();) {
         s00ad79d0::EditorRes effect(it.mpNode->mValue);
-        if (effect.fC && ((ResourceRef_s00addc60*)effect.fC)->IsRunning())
+        if (effect.mpEffect && effect.mpEffect->IsRunning())
             it.Increment();
         else
             it = self->mEffects.FUN_00adc9f0(it);
@@ -7864,6 +7840,8 @@ bool __cdecl operator==(const string16f& a, const wchar_t* b);   // 0x6ab760
 // AutoRefCount assignment.
 template <class T> struct AutoRef {
     T* mp;
+    AutoRef() : mp(0) {}
+    AutoRef(T* p) : mp(p) { if (mp) mp->AddRef(); }
     AutoRef& operator=(T* p) {
         if (p != mp) {
             T* old = mp;
@@ -7878,6 +7856,7 @@ template <class T> struct AutoRef {
 };
 
 struct AutoHandler_s00ade8b0 {
+    AutoHandler_s00ade8b0() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
     EA::Messaging::IMessageServer* mpServer;
     EA::Messaging::IHandler_s00ade8b0* mpHandler;
     const u32* mpIdArray;
@@ -7924,20 +7903,39 @@ public:
     int mCurrentTransitionPhase;               // +0x18
 };                                             // size 0x1c
 
+extern "C" u32 g_154df28[];        // 0x0154df28 (the empty bucket array every hashtable starts with)
+
+// eastl's policy with the constructor its header here lacks
+struct RehashPolicy_s00ade8b0 : eastl::prime_rehash_policy {
+    RehashPolicy_s00ade8b0(float maxLoadFactor = 1.0f)
+    {
+        mfMaxLoadFactor = maxLoadFactor;
+        mfGrowthFactor = 2.0f;
+        mnNextResize = 0;
+    }
+};
+
 // eastl::hashtable default state: uninitialised pad00/pad1c, shared empty bucket.
 struct Hashtable16 {                          // 0x20 bytes
+    Hashtable16() : mnBucketCount(0), mnElementCount(0) { reset(); }
+    void reset()
+    {
+        mpBucketArray = g_154df28;
+        mnBucketCount = 1;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
     u32 mPad00;                               // +0x00
     u32* mpBucketArray;                       // +0x04
     u32 mnBucketCount;                        // +0x08
     u32 mnElementCount;                       // +0x0c
-    float mfGrowth;                           // +0x10
-    float mfScale;                            // +0x14
-    u32 mnOffset;                             // +0x18
+    RehashPolicy_s00ade8b0 mRehashPolicy;     // +0x10
     u32 mPad1c;                               // +0x1c
 };
 
 struct cActionData;
 struct ActionDataVector {                     // 0x14 bytes (retail sp_vector_allocator)
+    ActionDataVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     cActionData** mpBegin;                    // +0x00
     cActionData** mpEnd;                      // +0x04
     cActionData** mpCapacity;                 // +0x08
@@ -7951,24 +7949,29 @@ struct tQueueData {                           // 8 bytes
     u32 mParam;                               // +0x04
 };
 
+// The iterator of eastl::deque<tQueueData, allocator, 32>
+struct QueueIterator {                        // 0x10 bytes
+    tQueueData* mpCurrent;                    // +0x00
+    tQueueData* mpBegin;                      // +0x04
+    tQueueData* mpEnd;                        // +0x08
+    tQueueData** mpCurrentArrayPtr;           // +0x0c
+    QueueIterator() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+
 // eastl::queue<tQueueData, eastl::deque<tQueueData, allocator, 32> >
 struct CinematicQueue {                       // 0x2c bytes
-    u32 mPad00;                               // +0x00
-    u32 mPad04;                               // +0x04
-    tQueueData* mpBegin;                      // +0x08 (0x118)
-    tQueueData* mpCurrentBlock;               // +0x0c (0x11c)
-    tQueueData* mpBlockEnd;                   // +0x10 (0x120)
-    tQueueData** mppMap;                      // +0x14 (0x124)
-    tQueueData* mpEnd;                        // +0x18 (0x128)
-    u32 mPad1c;                               // +0x1c
-    u32 mPad20;                               // +0x20
-    u32 mPad24;                               // +0x24
-    u32 mPad28;                               // +0x28
+    tQueueData** mpPtrArray;                  // +0x00
+    u32 mnPtrArraySize;                       // +0x04
+    QueueIterator mItBegin;                   // +0x08 (0x118)
+    QueueIterator mItEnd;                     // +0x18 (0x128)
+    u32 mAllocator;                           // +0x28
+    CinematicQueue() : mpPtrArray(0), mnPtrArraySize(0) { Init(0); }
     void Init(u32 n);                         // 0x00d2c490
 };
 
 // sp_fixed_vector<u32, 4> (mHighlightIDs)
-struct HighlightIDs {                         // 0x2c bytes
+struct HighlightIDs {                         // 0x28 bytes
+    HighlightIDs() : mpPoolBegin(mBuffer) { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 4; }
     u32* mpBegin;                             // +0x00 (0x180)
     u32* mpEnd;                               // +0x04 (0x184)
     u32* mpCapacity;                          // +0x08 (0x188)
@@ -7976,7 +7979,6 @@ struct HighlightIDs {                         // 0x2c bytes
     u32* mpPoolBegin;                         // +0x10 (0x190)
     u32 mPad14;                               // +0x14
     u32 mBuffer[4];                           // +0x18 (0x198)
-    u32 mCount;                               // +0x28 (0x1a8)
 };
 
 class cSpatialObject;
@@ -7998,6 +8000,7 @@ public:
 
 // sp_fixed_vector<EA::AutoRefCount<cSpatialObject>, 128>
 struct CapturedObjects {                      // 0x218 bytes
+    CapturedObjects() : mAllocName(0) { mpEnd = mpBegin = mBuffer; mpCapacity = mpBegin + 128; }
     cSpatialObject** mpBegin;                 // +0x00 (0x1ac)
     cSpatialObject** mpEnd;                   // +0x04 (0x1b0)
     cSpatialObject** mpCapacity;              // +0x08 (0x1b4)
@@ -8023,11 +8026,6 @@ public:
     int Release() { return mRC.Release(); }
 };
 class cIVisualEffect_s00ade8b0 : public RC01 {};
-
-extern const float kFloatOne;      // 0x01485720 (1.0f)
-extern const float kFloatTwo;      // 0x01470f1c (2.0f)
-extern "C" const float g_15664a8;  // 0x015664a8 (FLT_MIN)
-extern "C" u32 g_154df28[];        // 0x0154df28 (the empty bucket array every hashtable starts with)
 
 class cCinematicManager : public EA::Messaging::IHandlerRC_s00ade8b0, public cGonzagoSubsystem {
 public:
@@ -8056,7 +8054,7 @@ public:
     bool mForceStateSwitch;                  // +0x3c
     bool mSkipRequested;                     // +0x3d
     u8 pad3e[2];                             // +0x3e
-    AutoRef<cViewer_s00ade8b0> mViewerCopy;            // +0x40
+    cViewer_s00ade8b0* mViewerCopy;          // +0x40
     AutoRef<cSPTutorialText> mTextPanel;     // +0x44
     AutoHandler_s00ade8b0 mAutoMessages;              // +0x48 (0x14)
     Hashtable16 mContextMap;                 // +0x5c (0x20)
@@ -8090,7 +8088,8 @@ public:
     float mHighlightTime;                    // +0x178
     bool mbHighlight;                        // +0x17c
     u8 pad17d[3];                            // +0x17d
-    HighlightIDs mHighlightIDs;              // +0x180 (0x2c)
+    HighlightIDs mHighlightIDs;              // +0x180 (0x28)
+    u32 mHighlightCount;                     // +0x1a8
     CapturedObjects mCapturedObjects;        // +0x1ac (0x218)
     u32 mStateNameParam;                     // +0x3c4
 };
@@ -8154,7 +8153,7 @@ void cCinematicManager::Initialize()
         text->mWindow1->SetFlag(1, 0);
     }
 
-    mViewerCopy.mp = new("Simulator", 0, 0, 0, 0) cViewer_s00ade8b0();
+    mViewerCopy = new("Simulator", 0, 0, 0, 0) cViewer_s00ade8b0();
     mViewerCopy->Init(0);
 
     LoadScripts();
@@ -8170,112 +8169,36 @@ void cCinematicManager::Initialize()
 
 // @ 0x00adf420
 cCinematicManager::cCinematicManager()
+    : mGetReferencedObjectDataCallback(0),
+      mTimer(0.0f),
+      mLetAIRun(false),
+      mLetAvatarAIRun(false),
+      mCameraInited(false),
+      mEscExitDisabled(false),
+      mStatus(0),
+      mDuration(FLT_MIN),
+      mOpenState(0.0f),
+      mWaiting(false),
+      mWaitingForContinue(false),
+      mWaitingForButton(false),
+      mForceStateSwitch(false),
+      mSkipRequested(false),
+      mViewerCopy(0),
+      mFirstScriptID(0),
+      mOrigState(0),
+      mNextState(0),
+      mExitState(0xffffffff),
+      mInDemoMode(false),
+      mHasNextState(false),
+      mModal(true),
+      mEnabled(true),
+      mGamePausedStatus(0),
+      mFourCC(0),
+      mHighlightTime(0.0f),
+      mbHighlight(false),
+      mHighlightCount(0),
+      mStateNameParam(0)
 {
-    mGetReferencedObjectDataCallback = 0;
-    mLetAIRun = false;
-    mLetAvatarAIRun = false;
-    mCameraInited = false;
-    mEscExitDisabled = false;
-    mStatus = 0;
-    mWaiting = false;
-    mWaitingForContinue = false;
-    mWaitingForButton = false;
-    mForceStateSwitch = false;
-    mSkipRequested = false;
-    mViewerCopy.mp = 0;
-    float z = 0.0f;
-    mTimer = z;
-    mOpenState = z;
-    mDuration = g_15664a8;
-    mTextPanel.mp = 0;
-    mAutoMessages.mpServer = 0;
-    mAutoMessages.mpHandler = 0;
-    mAutoMessages.mpIdArray = 0;
-    mAutoMessages.mnIdArrayCount = 0;
-    mAutoMessages.mnPriority = 0;
-
-    mContextMap.mfGrowth = 1.0f;
-    mContextMap.mfScale = 2.0f;
-    mContextMap.mnElementCount = 0;
-    mContextMap.mnOffset = 0;
-    mContextMap.mpBucketArray = g_154df28;
-    mContextMap.mnBucketCount = 1;
-
-    mActionDataList.mpBegin = 0;
-    mActionDataList.mpEnd = 0;
-    mActionDataList.mpCapacity = 0;
-
-    mWaitEffects.mfGrowth = 1.0f;
-    mWaitEffects.mfScale = 2.0f;
-    mWaitEffects.mpBucketArray = g_154df28;
-    mWaitEffects.mnBucketCount = 1;
-    mWaitEffects.mnElementCount = 0;
-    mWaitEffects.mnOffset = 0;
-
-    mNoWaitEffects.mfGrowth = 1.0f;
-    mNoWaitEffects.mfScale = 2.0f;
-    mNoWaitEffects.mpBucketArray = g_154df28;
-    mNoWaitEffects.mnBucketCount = 1;
-    mNoWaitEffects.mnElementCount = 0;
-    mNoWaitEffects.mnOffset = 0;
-
-    mPersistingEffects.mfGrowth = 1.0f;
-    mPersistingEffects.mfScale = 2.0f;
-    mPersistingEffects.mpBucketArray = g_154df28;
-    mPersistingEffects.mnBucketCount = 1;
-    mPersistingEffects.mnElementCount = 0;
-    mPersistingEffects.mnOffset = 0;
-
-    mSounds.mfGrowth = 1.0f;
-    mSounds.mfScale = 2.0f;
-    mSounds.mpBucketArray = g_154df28;
-    mSounds.mnBucketCount = 1;
-    mSounds.mnElementCount = 0;
-    mSounds.mnOffset = 0;
-
-    CinematicQueue& queue = mCinematicQueue;
-    queue.mPad00 = 0;
-    queue.mPad04 = 0;
-    queue.mpBegin = 0;
-    queue.mpCurrentBlock = 0;
-    queue.mpBlockEnd = 0;
-    queue.mppMap = 0;
-    queue.mpEnd = 0;
-    queue.mPad1c = 0;
-    queue.mPad20 = 0;
-    queue.mPad24 = 0;
-    queue.Init(0);
-
-    mCameraManager.mp = 0;
-    mStateManager.mp = 0;
-    mFirstScriptID = 0;
-    mOrigState = 0;
-    mNextState = 0;
-    mInDemoMode = false;
-    mHasNextState = false;
-    mGamePausedStatus = 0;
-    mExitState = 0xffffffff;
-    mModal = true;
-    mEnabled = true;
-    mPauseEffect.mp = 0;
-    mController.mp = 0;
-    mCameraData.mp = 0;
-    mFourCC = 0;
-    mbHighlight = false;
-    mHighlightTime = 0.0f;
-
-    mHighlightIDs.mpPoolBegin = mHighlightIDs.mBuffer;
-    mHighlightIDs.mpEnd = mHighlightIDs.mBuffer;
-    mHighlightIDs.mpBegin = mHighlightIDs.mBuffer;
-    mHighlightIDs.mpCapacity = mHighlightIDs.mBuffer + 4;
-    mHighlightIDs.mCount = 0;
-
-    mCapturedObjects.mpBegin = mCapturedObjects.mBuffer;
-    mCapturedObjects.mpEnd = mCapturedObjects.mBuffer;
-    mCapturedObjects.mpCapacity = mCapturedObjects.mBuffer + 128;
-    mCapturedObjects.mAllocName = 0;
-
-    mStateNameParam = 0;
 }
 
 // @ 0x00adf690
@@ -8301,7 +8224,7 @@ void cCinematicManager::Shutdown()
     if (mViewerCopy) {
         mViewerCopy->Destroy();
         delete mViewerCopy;
-        mViewerCopy.mp = 0;
+        mViewerCopy = 0;
     }
 
     if (mAutoMessages.mpServer) {

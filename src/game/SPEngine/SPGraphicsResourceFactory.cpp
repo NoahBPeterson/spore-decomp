@@ -4219,21 +4219,14 @@ struct FactoryResourceReader {
 // @ 0x0076a340
 bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void*, unsigned int kind)
 {
-    char* out = (char*)res;
-    const ResourceStreamSource::Id* id = source->GetId();
-    int instance = id->mInstance;
-    int group = id->mGroup;
-    *(int*)(out + 8) = instance;
-    *(unsigned int*)(out + 0xc) = kind;
-    *(int*)(out + 0x10) = group;
+    Key key = *(const Key*)source->GetId();
+    key.mType = kind;
+    res->mKey = key;
     if (kind == 0x2f4e681c && source->GetId()->mType == 0x2f4e681b) {
         FactoryRasterHelper* helper = (FactoryRasterHelper*)this;
         return helper->ReadResourceRasterFromArena((void*)source->GetAlternateStream(), res, (void*)source->GetId());
     }
-    int localKey[3] = { instance, kind, group };
-    int type = source->GetId()->mType;
-    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res,
-                                                                      *(EA::ResourceMan::Key*)localKey, type);
+    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res, key, source->GetId()->mType);
 }
 
 // @ 0x0076a400
@@ -4441,3 +4434,9 @@ bool __fastcall CreateResourceAsync(void* self, int, void* out, void* unused2, i
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 97, 4, -20, -92, 94, 6, 4, 0, 125, 47, -27, -68, -26, 0, -38, 53, -63, 1, 47, 79, -53, 2 };  // 0x0140dfe0
+
+// @ 0x01212d70 __unwindfunclet$?Load820@AsyncLoader@@QAE_NH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00764820)
+
+// @ 0x01212e30 __unwindfunclet$??0GraphicsResourceFactoryCtor@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x007654f0)

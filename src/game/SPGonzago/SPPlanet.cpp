@@ -942,7 +942,6 @@ struct Op {
     void  M5c780(void* out, void* key); // 0x00e5c780 eastl::rbtree find (out, key)
     __forceinline void Me92660() { ((Simulator::cSpatialObjectView*)this)->~cSpatialObjectView(); }  // 0x00e92660
 };
-void* __cdecl FUN_00921580(void* node);
 uint32 g_regNodeGuard;   // 0x0167bbdc
 typedef void (__cdecl* VtFn)(void*, uint8);
 
@@ -5952,28 +5951,41 @@ void __fastcall FUN_00b02fa0(cFruitGroup* self)
     } while (idx < n);
 }
 
+// eastl::distance and the walk of an rbtree iterator, over the range that 0x00b02430 returns
+struct cFruitTreeIterator {
+    cFruitTreeNode* mpNode;
+    cFruitTreeIterator() {}
+    cFruitTreeIterator(const cFruitTreeIterator& o) : mpNode(o.mpNode) {}
+    cFruitTreeIterator& operator++() { mpNode = (cFruitTreeNode*)::RBTreeIncrement((::RBNode*)mpNode); return *this; }
+    bool operator!=(const cFruitTreeIterator& o) const { return mpNode != o.mpNode; }
+};
+struct cFruitTreeRange { cFruitTreeIterator first, second; };
+inline uint32 FruitTreeDistance(cFruitTreeIterator first, cFruitTreeIterator last)
+{
+    uint32 n = 0;
+    while (first != last) {
+        ++first;
+        ++n;
+    }
+    return n;
+}
+
 // @ 0x00b03320
 uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=m54
 {
-    uint32 key[2];
-    key[0] = b;          // +0: m50 (species key)
-    key[1] = a;          // +4: m58
-    uint32 out[2];
-    mLookup.Find(out, key);
-    uint32 it = out[0];
-    uint32 end = out[1];
-    uint32 node = it;
-    uint32 n = 0;
-    while (it != end) {
-        it = (uint32)FUN_00921580((void*)it);
-        ++n;
-    }
+    uint64 key = ((uint64)a << 32) | b; // species key above m58
+    uint32 result = 0;
+    cFruitTreeRange range;
+    ((PairTreeOps*)&mLookup)->Find(&range, (const u32*)&key);
+    cFruitTreeIterator it = range.first;
+    uint32 n = FruitTreeDistance(range.first, range.second);
+    _ReadWriteBarrier(); // retail tests c < n even when the range is empty
     if (c < n) {
         for (uint32 k = 0; k < c; ++k)
-            node = (uint32)FUN_00921580((void*)node);
-        return ((cFruitTreeNode*)(uintptr_t)node)->key;
+            ++it;
+        result = it.mpNode->key;
     }
-    return 0;
+    return result;
 }
 
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);   // 0x011e08d0 (64-bit shift right)

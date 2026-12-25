@@ -19,3 +19,5 @@
 ../src/game/SPGonzago/_at_00e80000.cpp  ?collectSphereRec@@YAXPAUEffRec@@PBM1PAH2HM@Z  00e87100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e80000.cpp  _collectSphereBFS  00e87260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e80000.cpp  ?ComputeCenterOfMass@@YAXHPBUVector3_s00e8_5dc0@@PBMPAU1@@Z  00e853c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e80000.cpp  ?JacobiDecompose@@YAXABUMatrix3@@AAU1@1@Z  00e851c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e80000.cpp  ?FUN_00e86bb0@@YAXPBUVector3_s00e8_5dc0@@M0MPAU1@PAM@Z  00e86bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

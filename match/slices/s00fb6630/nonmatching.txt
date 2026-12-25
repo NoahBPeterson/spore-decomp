@@ -1,2 +1,1 @@
 00fb6850  535 cTerrainSphereQuad::DispatchB: complete; 11-case raster switch over a jump table (0xfb6ca0); per-case Assign block layout and dispatch block differ; flags /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (GetTerrainManager/GetRaster/Dispatch unresolved)
-00fb6fb0  442 PolyVector::insert: complete eastl insert(pos,first,last,tag); retail's realloc path pushes a 5th discarded arg to CopyIntoSlot; UninitializedCopy/DestructElements/realloc scheduling and register layout differ; flags /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid inputs)

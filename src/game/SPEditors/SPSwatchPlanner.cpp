@@ -298,7 +298,6 @@ class cSPRolloverModelData : public cSPEditorVehicleAbilities {  // size 0x5c
   uint32_t pad8[0x15];
 };
 }
-template <> EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>& EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>::operator=(SP::cSPEditorVehicleAbilities* p);
 namespace SP {
 class cSPPaletteItemRollover_s005f_07e0 {
  public:
@@ -665,6 +664,7 @@ template <typename T>
 class ARCExt {  // EA::AutoRefCount<IWinText>: operator= stays out of line (0x00b5f950)
  public:
   T* mpObject;
+  ARCExt() : mpObject(0) {}
   ARCExt& operator=(T* p);  // 0x00b5f950
 };
 }
@@ -801,7 +801,7 @@ class IMsgB {
 namespace SW {
 class cSPMessage : public IMsgA, public IMsgB {
  public:
-  cSPMessage();  // 0x005c1280
+  cSPMessage() { mKey.mInstance = 0; mKey.mType = 0; mKey.mGroup = 0; }  // 0x005c1280
   ~cSPMessage();  // 0x005c12c0
   virtual void ma();
   virtual void mb();
@@ -1077,6 +1077,10 @@ void cSPSwatchPlanner::OnRollover()
     }
     AutoRefCount_s005f_07e0<cSPEditorVehicleAbilities> data;
     switch (mModelType) {
+      default:
+        data = new ("Editor", 0, 0, 0, 0)
+            cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
+        break;
       case 0x7d433fad:
       case 0x2a5147a9:
       case 0x1a4e0708:
@@ -1087,14 +1091,13 @@ void cSPSwatchPlanner::OnRollover()
       case 0x8f963dcb:
       case 0x9ad7d4aa:
       case 0xf670aa43:
-        if (!mIsLocked && mModelChosen) {
+        if (mIsLocked || !mModelChosen) {
+          data = new ("Editor", 0, 0, 0, 0)
+              cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
+        } else {
           data = new ("Editor", 0, 0, 0, 0)
               cSPRolloverModelData(mModelKey, mPaletteItem->mItemKey, 0xa592740e, 0xfbf87a32, textID);
-          break;
         }
-      default:
-        data = new ("Editor", 0, 0, 0, 0)
-            cSPRolloverItemData(mPaletteItem->mItemKey, mModelType, 0xa592740e, textID, 0);
         break;
     }
     rollover->Setup(mPaletteItem, mInfo, data, showCost);
@@ -1238,19 +1241,17 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
       switch (message->mArg) {
         case 0x4a1cb6d: {
           cSPMessage msg;
-          cSPPaletteItem* const item = mPaletteItem;
           msg.mID = 0x133b269e;
-          msg.mKey = item->mKey;
-          msg.mRefA = item;
+          msg.mKey = mPaletteItem->mKey;
+          msg.mRefA = mPaletteItem;
           SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }
         case 0x6443438: {
           cSPMessage msg;
-          cSPPaletteItem* const item = mPaletteItem;
           msg.mID = 0xb2e18705;
-          msg.mKey = item->mKey;
-          msg.mRefA = item;
+          msg.mKey = mPaletteItem->mKey;
+          msg.mRefA = mPaletteItem;
           SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }

@@ -308,26 +308,46 @@ void D_005407a0::FUN_005407a0(int a4)
     return;
 }
 
+// 12-byte open-addressing slot: the top byte of the key is 0xff while the slot is free
+struct HashSlot12 {
+    int mKey;
+    int mValue[2];
+};
+struct HashSlotMap12 {
+    HashSlot12* mpSlots;
+    bool IsFree(unsigned int idx) const {
+        const HashSlot12* slot = &mpSlots[idx];
+        return ((const unsigned char*)&slot->mKey)[3] == 0xff;
+    }
+    bool HasKey(unsigned int idx, int key) const {
+        const HashSlot12* slot = &mpSlots[idx];
+        return slot->mKey == key;
+    }
+};
+
 // @ 0x00540820
 unsigned int Obj::FUN_00540820(int key)
 {
-    int* map = (int*)this;
+    HashProbeScratch();
     unsigned int h = HashWord(key);
     unsigned int idx = h & 0x7fff;
-    if (*(char*)(idx * 0xc + *map + 3) != (char)-1
-        && *(int*)(idx * 0xc + *map) != key) {
-        unsigned int n = 1;
-        do {
-            idx = idx + (h >> 0x10 & 0x7fff | 1) & 0x7fff;
-            n = n + 1;
-            if (*(int*)(idx * 0xc + *map) == key)
-                return idx;
-            if (*(char*)(idx * 0xc + *map + 3) == (char)-1)
-                return idx;
-        } while (n < 0x8001);
-        idx = 0xffffffff;
+    if (((HashSlotMap12*)this)->IsFree(idx))
+        return idx;
+    if (((HashSlotMap12*)this)->HasKey(idx, key))
+        return idx;
+    unsigned int step = ((h >> 16 | h << 16) | 1) & 0x7fff;
+    unsigned int n = 1;
+    while (1) {
+        idx = (idx + step) & 0x7fff;
+        n = n + 1;
+        if (((HashSlotMap12*)this)->HasKey(idx, key))
+            return idx;
+        if (((HashSlotMap12*)this)->IsFree(idx))
+            return idx;
+        if (n > 0x8000)
+            break;
     }
-    return idx;
+    return 0xffffffff;
 }
 
 // ---------------------------------------------------------------- slice s005409d0

@@ -100,13 +100,13 @@ void GetFrequencies(u64* swFreq, u64* cpuFreq)
 
     if (*cpuFreq == 0)
     {
+        u64 tsc1 = 0;
         long long qpcFreq;
         long long qpc0;
         QueryPerformanceFrequency(&qpcFreq);
         QueryPerformanceCounter(&qpc0);
         u64 tsc0 = __rdtsc();
         long long qpc1;
-        u64 tsc1;
         double elapsed;
         do
         {

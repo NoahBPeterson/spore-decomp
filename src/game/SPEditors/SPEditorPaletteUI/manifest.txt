@@ -15,3 +15,4 @@
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?At@C_005cae30@@QAEHH@Z  005cae30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?SetButtonPositions@cSPPaletteUI@@QAEXXZ  005cae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?UpdateNavigationVisiblity@cSPPaletteUI@@QAEXXZ  005ca9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteUI.cpp  ?Init@XPaletteUI@SP@@QAEXPAVcSPPalette_s005c_b060@2@PAVIWindow_s005c_b060@UTFWin@EA@@HPAVcSPPaletteInfo_s005c_b060@2@@Z  005cb5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

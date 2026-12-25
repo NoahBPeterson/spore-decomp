@@ -454,17 +454,16 @@ u32 SelectMaxStride(u32 sel, u32 /*unused*/, const FormatDesc* d)
 // @ 0x011ffb00
 u32 FormatSizeAligned(u32 sel, u32 flags, const FormatDesc* d)
 {
+    u8 lb = (u8)sel;
+    u8 hb = (u8)((u16)sel >> 8);
+    u32 size = 0;
     u32 align = 0;
-    if ((sel & 0xff00) != 0) align = d->mStride1_4;
-    if ((sel & 0xff) != 0) {
+    if (hb != 0) align = d->mStride1_4;
+    if (lb != 0) {
         if (align <= d->mStride2_8) align = d->mStride2_8;
     }
-    u32 size = (sel >> 8 & 0xff) * d->mStride1_4 + (sel & 0xff) * d->mStride2_8;
-    if (flags & 1) {
-        size += 0xc;
-        return (align + size - 1) & ~(align - 1);
-    }
-    size += 4;
+    size = hb * d->mStride1_4 + lb * d->mStride2_8;
+    if (flags & 1) size += 0xc; else size += 4;
     return (align + size - 1) & ~(align - 1);
 }
 

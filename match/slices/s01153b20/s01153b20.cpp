@@ -28,30 +28,6 @@ extern "C" void  __cdecl FUN_00921df0(int* ms);                                 
 extern "C" void* __cdecl FUN_00922920(void);                                               // 0x00922920
 
 // ---------------------------------------------------------------------------
-// x87 transcendental helpers (the original issues fcos/fsin/fsqrt/fyl2x directly)
-// ---------------------------------------------------------------------------
-static float X87Cos(float a)  { float r; __asm { fld a } __asm { fcos } __asm { fstp r } return r; }
-static float X87Sin(float a)  { float r; __asm { fld a } __asm { fsin } __asm { fstp r } return r; }
-static float X87Sqrt(float a) { float r; __asm { fld a } __asm { fsqrt } __asm { fstp r } return r; }
-
-// 2 * sqrt(sqrt(q)) * (sin(ang) * 0.70710653), kept in x87 extended precision like the original
-static const float k0_70710653 = 0.70710653f;
-static float X87F2(float q, float ang)
-{
-    float r;
-    __asm { fld ang }
-    __asm { fsin }
-    __asm { fmul k0_70710653 }
-    __asm { fld q }
-    __asm { fsqrt }
-    __asm { fsqrt }
-    __asm { fmulp st(1), st }
-    __asm { fadd st(0), st(0) }
-    __asm { fstp r }
-    return r;
-}
-
-// ---------------------------------------------------------------------------
 // thiscall callees that live elsewhere in the image (resolved by their FUN_<va> name)
 // ---------------------------------------------------------------------------
 struct Filter
@@ -136,20 +112,15 @@ public:
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153b20(float ang, float q)
 {
-    float c = X87Cos(ang);
-    float q2 = X87Sqrt(q);
-    float q4 = X87Sqrt(q2);
-    float A = q2 - 1.0f;
-    float B = q2 + 1.0f;
-    float Ac = A * c;
-    float Bc = B * c;
-    float f2 = X87F2(q, ang);
-    float inv = 1.0f / ((B - Ac) + f2);
-    *(float*)((char*)this + 0x9c) = ((A - Bc) * inv) * 2.0f;
-    *(float*)((char*)this + 0xa0) = ((B - Ac) - f2) * inv;
-    *(float*)((char*)this + 0xa4) = (((Ac + B) + f2) * inv) * q2;
-    *(float*)((char*)this + 0xa8) = (((Bc + A) * inv) * q2) * -2.0f;
-    *(float*)((char*)this + 0xac) = (((Ac + B) - f2) * inv) * q2;
+    const float cosine = cosf(ang);
+    const float alpha = sinf(ang) * 0.70710653f;
+    const float A = sqrtf(q);
+    const float a0 = (A + 1.0f) - ((A - 1.0f) * cosine) + 2.0f * sqrtf(A) * alpha;
+    *(float*)((char*)this + 0x9c) = 2.0f * ((A - 1.0f) - ((A + 1.0f) * cosine)) / a0;
+    *(float*)((char*)this + 0xa0) = ((A + 1.0f) - ((A - 1.0f) * cosine) - 2.0f * sqrtf(A) * alpha) / a0;
+    *(float*)((char*)this + 0xa4) = A * ((A + 1.0f) + ((A - 1.0f) * cosine) + 2.0f * sqrtf(A) * alpha) / a0;
+    *(float*)((char*)this + 0xa8) = -2.0f * A * ((A - 1.0f) + ((A + 1.0f) * cosine)) / a0;
+    *(float*)((char*)this + 0xac) = A * ((A + 1.0f) + ((A - 1.0f) * cosine) - 2.0f * sqrtf(A) * alpha) / a0;
 }
 
 // ---------------------------------------------------------------------------

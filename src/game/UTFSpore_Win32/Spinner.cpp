@@ -8,6 +8,9 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWinControls/IWinSpinner.h"
 #include "eastl/string.h"
 #include <math.h>
 extern "C" char vtbl_cEditorResource[];
@@ -102,16 +105,12 @@ struct WinSpinner {
 
     void* Ctor();
     void* ScalarDtor(unsigned flags);
-    void  Refresh();
 };
-struct WStrTmp {
-    wchar_t* b;
-    wchar_t* e;
-    wchar_t* cap;
-    WStrTmp() : b(g_emptyW), e(g_emptyW), cap(g_emptyW + 1) {}
-    void Free() {
-        if ((((unsigned)cap - (unsigned)b) & 0xfffffffe) > 2 && b)
-            operator delete[](b);
+struct WStrTmp : public eastl::basic_string<wchar_t> {
+    WStrTmp() { mpBegin = g_emptyW; mpEnd = g_emptyW; mpCapacity = g_emptyW + 1; }
+    ~WStrTmp() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
 };
 // ---- items of slice s009873a0 end
@@ -332,7 +331,7 @@ struct Window : SpinnerPrim, SpinnerIWin {
     SpinnerWinMgr* mgr;                     // +0x034
     uint32_t p38[(0x80 - 0x38) / 4];        // +0x038
     int id0, id1;                           // +0x080, +0x084
-    float area[4];                          // +0x088
+    EA::RectT<float> area;                  // +0x088
     uint32_t p98[(0x1d8 - 0x98) / 4];       // +0x098
     uint32_t state0, state1;                // +0x1d8, +0x1dc
     SpinnerDrawableIf* drawable;            // +0x1e0
@@ -379,7 +378,7 @@ virtual void i24();
     uint8_t pad21[3];
     EA::Stopwatch_s0098_5ad0 timer;                    // +0x24
     Image* compDrawable;                    // +0x3c
-    float compArea[3][4];                   // +0x40
+    EA::RectT<float> compArea[3];           // +0x40, by EA::UTFWinControls::IWinSpinner::tSpinnerComponents
     IWinSpinner_s0098_5ad0() { minVal = 0; maxVal = 0; }
     WinSpinner_s0098_5ad0*   win() { return (WinSpinner_s0098_5ad0*)((char*)this - 0x20c); }
     SpinnerIWin*  iw()  { return (SpinnerIWin*)((char*)this - 0x208); }
@@ -395,7 +394,7 @@ class WinSpinner_s0098_5ad0 : public Window, public IWinSpinner_s0098_5ad0 { pub
     bool OnTick();                                            // 00986000 0x00986000
     bool GetPreferredSize(int flag, float* out);              // 009861a0
     bool OnRebuild(int g);                                    // 009863c0 0x009863c0
-    void Refresh();                                           // 00987590 (override, external) 0x00987590
+    void Refresh();                                           // 00987590 (override) 0x00987590
     void RenderComponent(int g, uint32_t idx);                // 00986420 (override) 0x00986420
     int  PickComponent(float x, float y);                     // 00986510 (override) 0x00986510
 };
@@ -406,6 +405,9 @@ class WinSpinner_s0098_5ad0 : public Window, public IWinSpinner_s0098_5ad0 { pub
 namespace EA { namespace UTFWinControls {
 struct RenderState { uint32_t flags, idx, s1, s0; };
 template <class T> inline const T& smax(const T& a, const T& b) { return (a > b) ? a : b; }
+template <class T> inline const T& smin(const T& a, const T& b) { return (b < a) ? b : a; }
+inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
 }}
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
 
@@ -577,15 +579,20 @@ bool EA::UTFWinControls::WinSpinner_s0098_5ad0::GetPreferredSize(int flag, float
     (void)flag;
     Refresh();
     if (drawable) {
+        // the two buttons side by side (horizontal) or stacked (vertical)
+        const EA::RectT<float>& incArea = compArea[IWinSpinner::kComponentIncButton];
         float w, h;
-        if (mode == 1) {
-            w = (compArea[1][2] - compArea[1][0]) + (compArea[2][2] - compArea[2][0]);
-            h = compArea[1][3] - compArea[1][1];
-            if (h < compArea[2][3] - compArea[2][1]) h = compArea[2][3] - compArea[2][1];
+        if (mode == IWinSpinner::kSpinnerOrientationHorizontal) {
+            w = Width(incArea);
+            w += Width(compArea[IWinSpinner::kComponentDecButton]);
+            h = Height(incArea);
+            if (Height(compArea[IWinSpinner::kComponentDecButton]) > h)
+                h = Height(compArea[IWinSpinner::kComponentDecButton]);
         } else {
-            h = (compArea[2][3] - compArea[2][1]) + (compArea[1][3] - compArea[1][1]);
-            w = compArea[1][2] - compArea[1][0];
-            if (w < compArea[2][2] - compArea[2][0]) w = compArea[2][2] - compArea[2][0];
+            w = Width(incArea);
+            h = Height(compArea[IWinSpinner::kComponentDecButton]) + Height(incArea);
+            if (Width(compArea[IWinSpinner::kComponentDecButton]) > w)
+                w = Width(compArea[IWinSpinner::kComponentDecButton]);
         }
         out[0] = smax(w, 14.0f);
         out[1] = smax(h, 14.0f);
@@ -643,16 +650,16 @@ void EA::UTFWinControls::WinSpinner_s0098_5ad0::RenderComponent(int g, uint32_t 
         if (!(wf & 2) || (current == maxVal && idx == 1) || (current == minVal && idx == 2))
             st.flags = 1;
         if (mode == 2) st.flags |= 0x80;
-        drawable->Render(g, &compArea[idx][0], &st);
+        drawable->Render(g, &compArea[idx].mLeft, &st);
     }
 }
 
 // @ 0x00986510
 int EA::UTFWinControls::WinSpinner_s0098_5ad0::PickComponent(float x, float y)
 {
-    if (x >= compArea[1][0] && y >= compArea[1][1] && x < compArea[1][2] && y < compArea[1][3]) return 1;
-    if (x >= compArea[2][0] && y >= compArea[2][1] && x < compArea[2][2] && y < compArea[2][3]) return 2;
-    if (x >= compArea[0][0] && y >= compArea[0][1] && x < compArea[0][2] && y < compArea[0][3]) return 0;
+    if (x >= compArea[1].mLeft && y >= compArea[1].mTop && x < compArea[1].mRight && y < compArea[1].mBottom) return 1;
+    if (x >= compArea[2].mLeft && y >= compArea[2].mTop && x < compArea[2].mRight && y < compArea[2].mBottom) return 2;
+    if (x >= compArea[0].mLeft && y >= compArea[0].mTop && x < compArea[0].mRight && y < compArea[0].mBottom) return 0;
     return -1;
 }
 
@@ -831,78 +838,63 @@ void* __stdcall BasicFactory_SpinnerDrawable_CreateInstance(int unused, int allo
 }
 
 // @ 0x00987590
-void WinSpinner::Refresh()
+void EA::UTFWinControls::WinSpinner_s0098_5ad0::Refresh()
 {
-    char* self = (char*)this;
-    if (self[0x22c] == 0)
-        return;
-    if (*(int*)(self + 0x1e0) == 0)
-        return;
-    self[0x22c] = 0;
-    float* pc = (float*)(self + 0x250);        // three component rects (l,t,r,b) at 0x24c, step 0x10
-    for (unsigned i = 0; i < 3; i++) {
-        float out[2];                           // [0] width, [1] height
-        char* mgr = *(char**)(self + 0x1e0);
-        bool ok = (*(bool(__thiscall**)(char*, float*, int, unsigned))((char*)*(void**)mgr + 0x18))(
-            mgr, out, (*(int*)(self + 0x228) == 2) ? 0x80 : 0, i);
-        if (!ok) {
-            void* sub = self + 4;
-            float* r = (*(float*(__thiscall**)(void*))((char*)*(void**)sub + 0x38))(sub);
-            if (*(int*)(self + 0x228) == 1) {
-                float a = (r[2] - r[0]) * 0.5f;
-                float b = r[3] - r[1];
-                const float* m = (b > a) ? &a : &b;
-                out[0] = *m;
-                out[1] = r[3] - r[1];
-            } else {
-                out[0] = r[2] - r[0];
-                float a = (r[3] - r[1]) * 0.5f;
-                float b = r[2] - r[0];
-                const float* m = (b > a) ? &a : &b;
-                out[1] = *m;
+    if (refresh && drawable) {
+        refresh = 0;
+        for (uint32_t i = 0; i < IWinSpinner::kComponentCount; i++) {
+            float size[2];
+            int stateMask = (mode == IWinSpinner::kSpinnerOrientationVertical) ? 0x80 : 0;
+            if (!drawable->GetSize(size, stateMask, i)) {
+                // no image to measure: square buttons, at most half the window
+                const EA::RectT<float>& winArea = ((EA::UTFWin::IWindow*)static_cast<SpinnerIWin*>(this))->GetPhysicalArea();
+                if (mode == IWinSpinner::kSpinnerOrientationHorizontal) {
+                    size[0] = smin(Height(winArea), Width(winArea) * 0.5f);
+                    size[1] = Height(winArea);
+                } else {
+                    size[0] = Width(winArea);
+                    size[1] = smin(Width(winArea), Height(winArea) * 0.5f);
+                }
             }
+            compArea[i].mLeft = 0.0f;
+            compArea[i].mTop = 0.0f;
+            compArea[i].mRight = size[0];
+            compArea[i].mBottom = size[1];
         }
-        pc[-1] = 0.0f;
-        pc[0] = 0.0f;
-        pc[1] = out[0];
-        pc[2] = out[1];
-        pc += 4;
+
+        EA::RectT<float>& incArea = compArea[IWinSpinner::kComponentIncButton];
+        EA::RectT<float>& decArea = compArea[IWinSpinner::kComponentDecButton];
+        float incWidth = Width(incArea);
+        float incHeight = Height(incArea);
+        float decWidth = Width(decArea);
+        float decHeight = Height(decArea);
+        if (mode == IWinSpinner::kSpinnerOrientationHorizontal) {
+            decArea.mLeft = 0.0f;
+            decArea.mRight = decWidth;
+            decArea.mTop = (Height(area) - decHeight) * 0.5f;
+            decArea.mBottom = decArea.mTop + decHeight;
+            incArea.mLeft = Width(area) - incWidth;
+            incArea.mRight = incArea.mLeft + incWidth;
+            incArea.mTop = (Height(area) - incHeight) * 0.5f;
+            incArea.mBottom = incArea.mTop + incHeight;
+        } else {
+            incArea.mLeft = (Width(area) - incWidth) * 0.5f;
+            incArea.mRight = incArea.mLeft + incWidth;
+            incArea.mTop = 0.0f;
+            incArea.mBottom = incHeight;
+            decArea.mLeft = (Width(area) - decWidth) * 0.5f;
+            decArea.mRight = decArea.mLeft + decWidth;
+            decArea.mTop = Height(area) - decHeight;
+            decArea.mBottom = decArea.mTop + decHeight;
+        }
+
+        if (compDrawable) {
+            // +0x248 holds the window that shows the value (SetComponentDrawable only counts references on it)
+            WStrTmp text;
+            text.sprintf(g_13f01bc, current);
+            ((EA::UTFWin::IWindow*)compDrawable)->SetText(text.c_str());
+            ((EA::UTFWin::IWindow*)compDrawable)->Invalidate();
+        }
+        ((EA::UTFWin::IWindow*)static_cast<SpinnerIWin*>(this))->Invalidate();
     }
-    float* c1 = (float*)(self + 0x25c);
-    float* c2 = (float*)(self + 0x26c);
-    float w1 = c1[2] - c1[0];
-    float h1 = c1[3] - c1[1];
-    float w2 = c2[2] - c2[0];
-    float h2 = c2[3] - c2[1];
-    float* win = (float*)(self + 0x88);
-    if (*(int*)(self + 0x228) == 1) {
-        c2[0] = 0.0f;
-        c2[2] = w2;
-        c2[1] = (win[3] - win[1] - h2) * 0.5f;
-        c2[3] = c2[1] + h2;
-        c1[0] = (win[2] - win[0]) - w1;
-        c1[2] = c1[0] + w1;
-        c1[1] = (win[3] - win[1] - h1) * 0.5f;
-        c1[3] = c1[1] + h1;
-    } else {
-        c1[0] = ((win[2] - win[0]) - w1) * 0.5f;
-        c1[2] = c1[0] + w1;
-        c1[1] = 0.0f;
-        c1[3] = h1;
-        c2[0] = ((win[2] - win[0]) - w2) * 0.5f;
-        c2[2] = c2[0] + w2;
-        c2[1] = (win[3] - win[1]) - h2;
-        c2[3] = c2[1] + h2;
-    }
-    if (*(void**)(self + 0x248)) {
-        WStrTmp str;
-        ((eastl::basic_string<wchar_t>*)&str)->sprintf(g_13f01bc, *(int*)(self + 0x210));
-        void* t1 = *(void**)(self + 0x248);
-        (*(void(__thiscall**)(void*, wchar_t*))((char*)*(void**)t1 + 0x80))(t1, str.b);
-        void* t2 = *(void**)(self + 0x248);
-        (*(void(__thiscall**)(void*))((char*)*(void**)t2 + 0x90))(t2);
-        str.Free();
-    }
-    void* sub = self + 4;
-    (*(void(__thiscall**)(void*))((char*)*(void**)sub + 0x90))(sub);
 }

@@ -138,6 +138,14 @@ struct RetailBodyInstanceData {
     uint8_t               pad0a4[0x2bc - 0x0a4];
 };
 
+// The begin/end pair of the creature's body array
+struct RetailBodyList {
+    RetailBodyInstanceData* mpBegin;                               // +0x00
+    RetailBodyInstanceData* mpEnd;                                 // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    RetailBodyInstanceData& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 // Retail nSPCreatureAnim::dynamics_foot (0x108 bytes; differs from dev header layout)
 struct RetailDynamicsFoot {
     uint8_t pad000[0x58];
@@ -193,7 +201,7 @@ struct RetailCreatureInstanceData {
     uint32_t                mEventDataCapacity;                    // +0x02bc
     uint8_t                 pad02c0[0x02d0 - 0x02c0];
     int                     mBrainLevel;                           // +0x02d0
-    char                    mIsAdult;                              // +0x02d4
+    bool                    mIsAdult;                              // +0x02d4
     bool                    mbSecondFootstep;                      // +0x02d5
     char                    mIsAvatar;                             // +0x02d6
     uint8_t                 pad02d7;
@@ -201,8 +209,7 @@ struct RetailCreatureInstanceData {
     int                     mCellSize;                             // +0x02dc
     char                    mCanPlayFootstep;                      // +0x02e0
     uint8_t                 pad02e1[0x02e4 - 0x02e1];
-    RetailBodyInstanceData* mpBodies;                              // +0x02e4
-    RetailBodyInstanceData* mpBodiesEnd;                           // +0x02e8
+    RetailBodyList          mBodies;                               // +0x02e4
     uint8_t                 pad02ec[0x15b8 - 0x02ec];
     RollList                mAnimData;                             // +0x15b8
     checkerlib::vector_4    mFootstepBasis;                        // +0x1660
@@ -486,16 +493,37 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
 {
     uint32_t handle = 0;
     AudioIface* iface = GetSystemAT();
-    if (iface == 0) return handle;
+    if (iface != 0) {
+        RetailBodyInstanceData* bone = (creature != 0 && boneIdx < creature->mBodies.size()) ? &creature->mBodies[boneIdx] : 0;
 
-    RetailBodyInstanceData* bone = 0;
-    if (creature != 0 && boneIdx < (uint32_t)(creature->mpBodiesEnd - creature->mpBodies))
-        bone = &creature->mpBodies[boneIdx];
-
-    if (name[0] == 'v' || flag6 != 0) {
-        if (creature != 0 && bone != 0 &&
-            ((bone->mpStaticData->mVoiceId != 0 || creature->mCellType != 0) &&
-             (creature->mBrainLevel < 5 || bone->mpStaticData->mVoiceAdultOnly != 0))) {
+        if (name[0] == 'v' || flag6 != 0) {
+            if (creature != 0 && bone != 0 &&
+                ((bone->mpStaticData->mVoiceId != 0 || creature->mCellType != 0) &&
+                 (creature->mBrainLevel < 5 || bone->mpStaticData->mVoiceAdultOnly != 0))) {
+                handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
+                iface->SetId(0x3475365);
+                iface->SetStr(0x347537e, name, 0);
+                iface->SetInt(0x3475385, handle);
+                iface->SetFloat(0x3475391, vec[0]);
+                iface->SetFloat(0x3475395, vec[1]);
+                iface->SetFloat(0x3475398, vec[2]);
+                iface->SetInt(0x3475381, 0);
+                iface->SetInt(0x39f9e01, bone->mpStaticData->mVoiceId);
+                iface->SetFloat(0x39f9e0f, bone->mpStaticData->mVoiceRadius * 2.0f);
+                iface->SetInt(0x39f9e08, creature->mBrainLevel);
+                iface->SetInt(0x44d63a2, creature->mIsAdult);
+                iface->SetInt(0x48def6d, creature->mbSecondFootstep);
+                if (creature->mCellType != 0 && creature->mCellSize != 0) {
+                    iface->SetInt(0x39fb001, creature->mCellType);
+                    iface->SetFloat(0x39fb000, (float)creature->mCellSize);
+                }
+                iface->Commit();
+                if (flag6 != 0) {
+                    if (SP::AudioSystem() != 0)
+                        ((AudioSystemObj*)SP::AudioSystem())->CommitId(handle);
+                }
+            }
+        } else if (!(name[0] == 'f' && name[1] == 'o' && name[2] == 'o' && name[3] == 't')) {
             handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
             iface->SetId(0x3475365);
             iface->SetStr(0x347537e, name, 0);
@@ -504,71 +532,54 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
             iface->SetFloat(0x3475395, vec[1]);
             iface->SetFloat(0x3475398, vec[2]);
             iface->SetInt(0x3475381, 0);
-            iface->SetInt(0x39f9e01, bone->mpStaticData->mVoiceId);
-            iface->SetFloat(0x39f9e0f, bone->mpStaticData->mVoiceRadius * 2.0f);
-            iface->SetInt(0x39f9e08, creature->mBrainLevel);
-            iface->SetInt(0x44d63a2, creature->mIsAdult);
-            iface->SetInt(0x48def6d, creature->mbSecondFootstep);
-            if (creature->mCellType != 0 && creature->mCellSize != 0) {
-                iface->SetInt(0x39fb001, creature->mCellType);
-                iface->SetFloat(0x39fb000, (float)creature->mCellSize);
-            }
             iface->Commit();
-            if (flag6 != 0) {
-                AudioSystemObj* as = (AudioSystemObj*)SP::AudioSystem();
-                if (as != 0) as->CommitId(handle);
+        } else if (creature != 0 && bone != 0 && creature->mCanPlayFootstep != 0) {
+            creature->mCanPlayFootstep = 0;
+            handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
+            float phase = volume;
+            if (phase < 0.0f)
+                phase = creature->mAnimData.mCyclePhase;
+            iface->SetId(0x3475365);
+            iface->SetStr(0x347537e, name, 0);
+            iface->SetInt(0x3475385, handle);
+            iface->SetFloat(0x3475391, vec[0]);
+            iface->SetFloat(0x3475395, vec[1]);
+            iface->SetFloat(0x3475398, vec[2]);
+            iface->SetInt(0x3475381, 0);
+            iface->SetInt(0x48def6d, creature->mbSecondFootstep);
+            iface->SetFloat(0x39fa0cf, phase);
+            iface->SetFloat(0x39fa0ca,
+                (bone->mpStaticData->mLimbLength * creature->mScale) /
+                (creature->mpStaticData->mRefLimbLength * creature->mScale));
+            iface->SetFloat(0x39fa0be,
+                fabsf(creature->mpStaticData->mHeight * creature->mScale));
+            {
+                const checkerlib::vector_3& footstepExtent = bone->mpStaticData->mFootstepExtent;
+                float scale = creature->mScale;
+                checkerlib::vector_3 extent;
+                extent.x = footstepExtent.x * scale;
+                extent.y = footstepExtent.y;
+                extent.z = footstepExtent.z;
+                float y = extent.y * scale;
+                float z = extent.z * scale;
+                float lengthSq = extent.x * extent.x;
+                lengthSq += y * y;
+                lengthSq += z * z;
+                float length = sqrtf(lengthSq);
+                iface->SetFloat(0x39fa0c4, length + length);
             }
+            {
+                int* p = ((int*)((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr());
+                iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
+            }
+            iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);
+            iface->SetInt(0x39fa0b1, (bone->mpStaticData->mRestCenter.x < 0.0f) ? 1 : 0);
+            iface->SetInt(0x39fa376, 0);
+            iface->SetFloat(0x25df0108, 1.0f);
+            iface->SetFloat(0x71bc3009, 1.0f);
+            iface->SetFloat(0xa26a765f, 0.0f);
+            iface->Commit();
         }
-    } else if (!(name[0] == 'f' && name[1] == 'o' && name[2] == 'o' && name[3] == 't')) {
-        handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
-        iface->SetId(0x3475365);
-        iface->SetStr(0x347537e, name, 0);
-        iface->SetInt(0x3475385, handle);
-        iface->SetFloat(0x3475391, vec[0]);
-        iface->SetFloat(0x3475395, vec[1]);
-        iface->SetFloat(0x3475398, vec[2]);
-        iface->SetInt(0x3475381, 0);
-        iface->Commit();
-        return handle;
-    } else if (creature != 0 && bone != 0 && creature->mCanPlayFootstep != 0) {
-        float t = (volume < 0.0f) ? creature->mAnimData.mCyclePhase : volume;
-        creature->mCanPlayFootstep = 0;
-        handle = (flag5 != 0) ? iface->BeginB() : iface->BeginA();
-        iface->SetId(0x3475365);
-        iface->SetStr(0x347537e, name, 0);
-        iface->SetInt(0x3475385, handle);
-        iface->SetFloat(0x3475391, vec[0]);
-        iface->SetFloat(0x3475395, vec[1]);
-        iface->SetFloat(0x3475398, vec[2]);
-        iface->SetInt(0x3475381, 0);
-        iface->SetInt(0x48def6d, creature->mbSecondFootstep);
-        iface->SetFloat(0x39fa0cf, t);
-        iface->SetFloat(0x39fa0ca,
-            (bone->mpStaticData->mLimbLength * creature->mScale) /
-            (creature->mpStaticData->mRefLimbLength * creature->mScale));
-        iface->SetFloat(0x39fa0be,
-            fabsf(creature->mpStaticData->mHeight * creature->mScale));
-        {
-            float x = bone->mpStaticData->mFootstepExtent.x * creature->mScale;
-            float y = bone->mpStaticData->mFootstepExtent.y * creature->mScale;
-            float z = bone->mpStaticData->mFootstepExtent.z * creature->mScale;
-            float len = sqrtf(z * z + (y * y + x * x));
-            iface->SetFloat(0x39fa0c4, len + len);
-        }
-        {
-            int* p = ((int*)((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr());
-            iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
-        }
-        iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);
-        iface->SetInt(0x39fa0b1,
-            (bone->mpStaticData->mRestCenter.x <= 0.0f &&
-             bone->mpStaticData->mRestCenter.x != 0.0f) ? 1 : 0);
-        iface->SetInt(0x39fa376, 0);
-        iface->SetFloat(0x25df0108, 1.0f);
-        iface->SetFloat(0x71bc3009, 1.0f);
-        iface->SetFloat(0xa26a765f, 0.0f);
-        iface->Commit();
-        return handle;
     }
     return handle;
 }
@@ -660,8 +671,8 @@ uint32_t GetEventDataAs32Bits(int flags, void* data, int tableIdx, int asInt, Re
     uint32_t table[2] = { 0x300, 0xc0000 };
     int kind = (int)BitMatch(table[tableIdx], (uint32_t)flags);
     RetailBodyInstanceData* bone = 0;
-    if (creature != 0 && index < (uint32_t)(creature->mpBodiesEnd - creature->mpBodies))
-        bone = &creature->mpBodies[index];
+    if (creature != 0 && index < (uint32_t)(creature->mBodies.mpEnd - creature->mBodies.mpBegin))
+        bone = &creature->mBodies.mpBegin[index];
 
     if (kind == 1) {
         if (asInt == 0) {
@@ -711,8 +722,8 @@ namespace nSPCreatureAnim {
 bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int scalarData, RetailCreatureInstanceData* owner, RetailCreatureInstanceData* cr, uint32_t boneIdx, float* pos, float* pos2, QuatRect* outQuat, float* outScalar, float* outVec, float* dirIn, float* dirIn2, int unused)
 {
     RetailBodyInstanceData* bone = 0;
-    if (cr != 0 && boneIdx < (uint32_t)(cr->mpBodiesEnd - cr->mpBodies))
-        bone = &cr->mpBodies[boneIdx];
+    if (cr != 0 && boneIdx < (uint32_t)(cr->mBodies.mpEnd - cr->mBodies.mpBegin))
+        bone = &cr->mBodies.mpBegin[boneIdx];
 
     EvCallback* cb = owner->mpEvCallback;
     float dirA[3];
@@ -1132,7 +1143,7 @@ extern "C" void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureIn
     unsigned count = (unsigned)(events->mpEnd - events->mpBegin);
     for (unsigned i = 0; i < count; ++i) {
         nSPCreatureAnim::RetailDynamicsFoot* foot = &events->mpBegin[i];
-        nSPCreatureAnim::RetailBodyInstanceData* body = &creature->mpBodies[foot->mBodyIdx];
+        nSPCreatureAnim::RetailBodyInstanceData* body = &creature->mBodies.mpBegin[foot->mBodyIdx];
         if (foot->mEdgeTrigger && foot->mFootDown &&
             (body->mpStaticData->mFlags & 0x10) == 0 &&
             body->mAnimWeight == 1.0f &&

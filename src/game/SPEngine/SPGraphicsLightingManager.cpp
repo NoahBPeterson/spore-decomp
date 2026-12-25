@@ -6166,3 +6166,12 @@ float gHemiZH3 = 0.0f;  // 0x01633e58
 float gHemiZH4 = 0.0f;  // 0x01633e5c
 float gHemiZH5 = 0.0f;  // 0x01633e60
 float gHemiZH6 = 0.0f;  // 0x01633e64
+
+// @ 0x0120fa50 __unwindfunclet$?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c090)
+
+// @ 0x0120fa90 __unwindfunclet$?create@SlotVecCell@@QAEIABUcLocalLightingCacheEntry@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c200)
+
+// @ 0x0120fb10 __unwindfunclet$?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070cce0)

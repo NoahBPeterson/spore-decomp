@@ -123,7 +123,6 @@ extern "C" void  OpenTextureSurface(void*, int, int, void*);                    
 extern "C" void  CloseTextureSurface(void*, void*);                                         // 0x011ef880
 extern "C" void  RehashTextureTable(void*, int);                                            // 0x007a99d0
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
-extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 // SPAppModeEditorBase.cpp defines these two types; declare them identically so the
 // operator= call resolves to the same C++ symbol (0x00576650).
 struct cAtomicRefObject;
@@ -471,6 +470,8 @@ public:
     __declspec(noinline) cLoadQueue();  // 0x007ac0f0
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
+    void StallUntilLoaded(cTextureInstanceInternal* const& instance);
+    struct LoadDeque_007ac8d0& Pending() { return *(LoadDeque_007ac8d0*)&mQueue; }
     __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
 
     void*            mpManager;   // +0x00
@@ -478,7 +479,7 @@ public:
     TextureDeque     mQueue;      // +0x44..+0x67
     int              mField68;    // +0x68
     int              mField6c;    // +0x6c
-    int              mField70;    // +0x70
+    unsigned         mField70;    // +0x70
 };
 
 
@@ -555,7 +556,6 @@ public:
     void* CreateInstance(TextureKey* key, void* pResource, void* pRaster, uint32_t flags, char b);
     void* GetTextureSync(TextureKey key, int flags);
     void* GetTextureAsync(TextureKey key, int flags);
-    void* StallUntilLoadedUnderLock(TextureKey* key);
     void* RegisterBuiltInGameTexture(void* p1, uint32_t flags);
     void* CreateGameTextureFromSerializer(void* arg0, void* arg1, void* arg2, uint32_t flags);
     void* CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags);
@@ -592,11 +592,12 @@ struct DqIterB {
     DqIterB* __thiscall move_forward(DqIterB* tmp, DqIterB* next, DqIterB* e, DqIterB* out); // 0x007abb80
 };
 
+struct DequeIterator_007a98b0;
 struct AsyncDeque {
     char    mOpaque0[8];
     DqIterB begin; // +0x08
     DqIterB end;   // +0x18
-    DqIterB erase(DqIterB pos); // 0x007ac480
+    __declspec(noalias) DequeIterator_007a98b0 erase(DequeIterator_007a98b0 position); // 0x007ac480
 };
 
 struct Vec128Ctor { Vec128Ctor(); ~Vec128Ctor(); int mData[2]; };
@@ -2257,8 +2258,9 @@ void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void*
 }
 
 // @ 0x007ac480
-DqIterB AsyncDeque::erase(DqIterB pos)
+DequeIterator_007a98b0 AsyncDeque::erase(DequeIterator_007a98b0 position)
 {
+    DqIterB& pos = (DqIterB&)position;
     DqIterB result;
     DqIterB next = pos;
     next.cur = pos.cur + 1;
@@ -2307,7 +2309,7 @@ DqIterB AsyncDeque::erase(DqIterB pos)
     DqIterB t = begin;
     DqIterB* r = (DqIterB*)&(*(DequeIter2*)&t += n);
     result = *r;
-    return result;
+    return (DequeIterator_007a98b0&)result;
 }
 
 // @ 0x007ac600
@@ -2381,48 +2383,52 @@ void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
     return inst;
 }
 
-// @ 0x007ac8d0
-void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
+struct LoadDeque_007ac8d0 {
+    char                    mOpaque0[8];
+    DequeIterator_007a98b0  mItBegin;   // +0x08
+    DequeIterator_007a98b0  mItEnd;     // +0x18
+};
+static inline bool IsLoaded_007ac8d0(const cTextureInstanceInternal* instance)
 {
-    cLoadQueue* q = &mLoadQueue;
+    const SP::cTextureInstance* const texture = instance;
+    return (texture->mFlags & 1) != 0;
+}
 
-    for (;;) {
-        cTextureInstanceInternal* inst = *(cTextureInstanceInternal**)key;
-        cTextureAsyncInfo* pSlot = 0;
-
-        char* pBase = inst ? (char*)inst + 8 : 0;
-        if ((*(uint8_t*)(pBase + 4) & 1) != 0 || pSlot != 0) {
-            if ((*(uint8_t*)(pBase + 4) & 1) == 0) {
-                void* pOut = 0;
-                CQState* qs = (CQState*)&q->mQueue;
-                StallUntilLoadedScan(&pOut, qs->mData, qs->mData + 4, inst);
-                if (pOut != (void*)qs->mData[6]) {
-                    pSlot->Setup(*(cTextureAsyncQueueEntry*)qs->mData);
-                    ((AsyncDeque*)&q->mQueue)->erase(*(DqIterB*)pSlot);
-                    ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-                }
-            }
-            return 0;
-        }
-
-        for (int i = 0; i < 4; i++) {
-            if (q->mEntry[i].mTexture == 0 || q->mEntry[i].mTexture == inst) {
-                pSlot = &q->mEntry[i];
+// @ 0x007ac8d0
+void cLoadQueue::StallUntilLoaded(cTextureInstanceInternal* const& instance)
+{
+    cTextureAsyncInfo* found = 0;
+    while (!(IsLoaded_007ac8d0(instance) || found)) {
+        unsigned i = 0;
+        for (cTextureAsyncInfo* slot = mEntry; i < 4; ++i, ++slot) {
+            if (!slot->mTexture)
+                found = slot;
+            else if (slot->mTexture == instance) {
+                found = slot;
                 break;
             }
         }
-        if (pSlot == 0) {
-            int n = q->mField70;
-            pSlot = &q->mEntry[n];
-            if (++q->mField70 >= 4)
-                q->mField70 = 0;
+
+        if (!found) {
+            found = &mEntry[mField70++];
+            if (mField70 >= 4)
+                mField70 = 0;
         }
-        if (pSlot->mTexture == 0)
-            continue;
-        ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-        if (pSlot->mTexture == 0)
-            continue;
-        continue;
+
+        if (found->mTexture) {
+            ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(found);
+            if (found->mTexture)
+                found = 0;
+        }
+    }
+
+    if (!IsLoaded_007ac8d0(instance)) {
+        DequeIterator_007a98b0 it = ::StallUntilLoaded(Pending().mItBegin, Pending().mItEnd, (int)instance);
+        if (it.mpCurrent != Pending().mItEnd.mpCurrent) {
+            found->Setup(*(cTextureAsyncQueueEntry*)it.mpCurrent);
+            ((AsyncDeque&)Pending()).erase(it);
+            ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(found);
+        }
     }
 }
 
@@ -2463,7 +2469,7 @@ struct TextureInstance_007acd90 : TextureBase_007acd90, Texture_007acd90 {
     bool IsLoaded() const { return !((mFlags >> 2) & 1); }
 };
 struct LoadQueue_007acd90 {
-    void StallUntilLoaded(TextureInstance_007acd90* const& instance) { ((TextureManagerImpl*)this)->StallUntilLoadedUnderLock((TextureKey*)&instance); }   // 0x007ac8d0
+    void StallUntilLoaded(TextureInstance_007acd90* const& instance) { ((cLoadQueue*)this)->StallUntilLoaded((cTextureInstanceInternal* const&)instance); }
 };
 struct AutoMutex_007acd90 {
     EA::Thread::Mutex& mMutex;
@@ -2835,3 +2841,6 @@ void TextureLoaderStub::DispatchCounterUpdate(void* a1, int a2, void* a3)
 extern "C" char g_ArenaHtA = 0;   // 0x01547f54
 extern "C" char g_ArenaHtB = 0;   // 0x01547f78
 extern "C" char g_TextureInstanceNodeClassId[16] = {0};   // 0x01634f5c
+
+// @ 0x012144d0 __unwindfunclet$?CreateGameTextureFromSerializer@TextureManagerImpl@@QAEPAXPAX00I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007aca00)

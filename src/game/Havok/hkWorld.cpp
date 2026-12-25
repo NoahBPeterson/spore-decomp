@@ -904,7 +904,7 @@ hkRigidBody_s00ae_f610* hkWorld_s00ae_f610::addEntity(hkRigidBody_s00ae_f610* en
     ++m_lastEntityUid;
     m_criticalOperationsAllowed = 0;
     entity->m_uid = m_lastEntityUid;
-    entity->addReference();
+    ((hkBaseRef*)entity)->addReference();
     hkWorldOperationUtil::addEntitySI(this, entity, initialActivationState);
     m_criticalOperationsAllowed = 1;
     m_lockCount = m_lockCount + 1;

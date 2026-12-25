@@ -505,7 +505,7 @@ extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x1
 extern const float kTwo;
 extern const float kRealOne;
 extern const float kPointNine;
-extern float gF_146bb6c;   // 0.9
+extern float gF_146bb6c;   // FLT_MAX
 extern float gF_15731bc;
 extern float gF_15731c0;
 extern float gF_15731c4;
@@ -577,21 +577,18 @@ virtual void q46();
 };
 struct RefHolder {
     IRefObject* mpObject;                                       // +0
+    RefHolder() : mpObject(0) {}
+    ~RefHolder() { if (mpObject) mpObject->Release(); }
+    __forceinline void Reset() { if (mpObject) { IRefObject* const pOld = mpObject; mpObject = 0; pOld->Release(); } }
     __forceinline RefHolder& operator=(const RefHolder& o)
     {
-        if (mpObject != o.mpObject) {
-            if (o.mpObject) o.mpObject->AddRef();
-            IRefObject* pOld = mpObject;
-            mpObject = o.mpObject;
-            if (pOld) pOld->Release();
-        }
-        return *this;
+        return *this = o.mpObject;
     }
     __forceinline RefHolder& operator=(IRefObject* p)
     {
-        if (mpObject != p) {
+        if (p != mpObject) {
+            IRefObject* const pOld = mpObject;
             if (p) p->AddRef();
-            IRefObject* pOld = mpObject;
             mpObject = p;
             if (pOld) pOld->Release();
         }
@@ -790,9 +787,9 @@ struct DestParam {
     U32   d024;         // +0x24
     U32   d028[9];      // +0x28  (uninitialised in the original)
     U8    b04c;         // +0x4c
-    U32   d050;         // +0x50
-    U32   d054;         // +0x54
-    U32   d058;         // +0x58
+    float d050;         // +0x50
+    float d054;         // +0x54
+    float d058;         // +0x58
     U32   d05c;         // +0x5c
     float f060;         // +0x60
     float f064;         // +0x64
@@ -800,7 +797,64 @@ struct DestParam {
     float f06c;         // +0x6c
     U32   d070;         // +0x70
 };
-typedef void (__thiscall* VfDest)(void*, DestParam*);
+struct Locomotive_00c3bfe0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void RequestMove(DestParam* request);   // slot 55 (+0xdc)
+};
 __forceinline void EmitDestParam(cSPGameDataUFO* self)
 {
     DestParam dp;
@@ -810,20 +864,19 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
     dp.x = self->mDestination.x;
     dp.y = self->mDestination.y;
     dp.z = self->mDestination.z;
-    dp.f020 = kRealOne;
+    dp.f020 = 1.0f;
     dp.d024 = 0;
     dp.b04c = 0;
     dp.d050 = 0;
     dp.d054 = 0;
     dp.d058 = 0;
     dp.d05c = 1;
-    dp.f060 = kTwo;
-    dp.f064 = kPointNine;
+    dp.f060 = 2.0f;
+    dp.f064 = 0.9f;
     dp.f068 = gF_146bb6c;
     dp.f06c = 0.0f;
     dp.d070 = 0;
-    void* pLoco = (char*)self + 0x34;
-    ((VfDest)(*(void**)((char*)self->mpVftbl34 + 0xdc)))(pLoco, &dp);
+    ((Locomotive_00c3bfe0*)((char*)self + 0x34))->RequestMove(&dp);
     if (dp.mpArray != 0 && ((int*)dp.mpArray)[-1] != 0)
         operator delete[](dp.mpArray);
 }
@@ -4207,15 +4260,8 @@ __declspec(noinline) void cSPGameDataUFO_s00c3_ae70::SetHeading(const cSPVector3
 // @ 0x00c3bfe0
 __declspec(noinline) void cSPGameDataUFO::SetDestination(const Vector3* pDest)
 {
-    // mRef760 = (mByte74c ? mRef75c : null)
-    IRefObject* pNew = mbWarping ? mRef75C.mpObject : 0;
-    if (pNew != mRef760.mpObject) {
-        if (pNew) pNew->AddRef();
-        IRefObject* pOld = mRef760.mpObject;
-        mRef760.mpObject = pNew;
-        if (pOld) pOld->Release();
-    }
-    mRef75C = (IRefObject*)0;
+    mRef760 = mbWarping ? mRef75C : RefHolder();
+    mRef75C.Reset();
     mInt764 = 0;
     mDestination = *pDest;
     mbWarping = 0;
@@ -4227,13 +4273,7 @@ __declspec(noinline) void cSPGameDataUFO::SetDestination(const Vector3* pDest)
 // @ 0x00c3c190
 void cSPGameDataUFO::SetDestination(cPlanet* pPlanet)
 {
-    IRefObject* pNew = mbWarping ? mRef75C.mpObject : 0;
-    if (pNew != mRef760.mpObject) {
-        if (pNew) pNew->AddRef();
-        IRefObject* pOld = mRef760.mpObject;
-        mRef760.mpObject = pNew;
-        if (pOld) pOld->Release();
-    }
+    mRef760 = mbWarping ? mRef75C : RefHolder();
     mRef75C = (IRefObject*)pPlanet;
     mInt764 = 0;
     typedef Vector3* (__thiscall* VGet)(void*);
@@ -5134,6 +5174,7 @@ extern "C" void FUN_0105c5d0(cSPVector3* out, cSpaceToolData_s0105_b960* pTool, 
     out->x = g_upAxis.x * radius;
 }
 
+inline float DirectionLength_105c7e0(const float& x, const cSPVector3& v) { return (float)sqrt((double)(v.z * v.z + v.y * v.y + x * x)); }
 // @ 0x0105c7e0
 namespace SP {
 struct Vector3_s0106_0df0 { float x, y, z; };
@@ -5155,11 +5196,12 @@ void SP::cUFOLocomotion_s0106_0df0::ClampAltitude(cGameDataUFO* ufo, Vector3_s01
         ship->mRadius = radius;
         reach = radius;
     }
-    float inv = 1.0f / Length(ship->mDirection);
-    cSPVector3 dir = ship->mDirection * inv;
-    ship->mDirection.x = dir.x * reach;
-    ship->mDirection.y = dir.y * reach;
-    ship->mDirection.z = dir.z * reach;
+    const float& x = ship->mDirection.x;
+    float inv = 1.0f / DirectionLength_105c7e0(x, ship->mDirection);
+    cSPVector3 d(x * inv, inv * ship->mDirection.y, inv * ship->mDirection.z);
+    ship->mDirection.x = d.x * reach;
+    ship->mDirection.y = d.y * reach;
+    ship->mDirection.z = d.z * reach;
 }
 
 // @ 0x0105c8d0

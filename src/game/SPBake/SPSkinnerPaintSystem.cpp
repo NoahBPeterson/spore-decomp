@@ -942,6 +942,7 @@ struct JobMgr {
 };
 struct Vec8 {
     uint32_t first, last;
+    void clear() { erase(first, last); }
     void __thiscall erase(uint32_t f, uint32_t l);  // 0x00530c80
 };
 struct Rc1 {
@@ -957,7 +958,12 @@ struct AOR : VObj {
     AOR* __thiscall Ctor();  // 0x00516ba0
     void __thiscall Setup(unsigned a, unsigned b);  // 0x00516ca0
 };
-struct JobSlot { void* fn; void* owner; uint32_t pad[4]; uint32_t flag; };
+struct JobSlot {
+    void* fn; void* owner; uint32_t pad[4]; uint32_t flag;
+    void SetEntry(void* f, void* o) { fn = f; owner = o; }
+    void SetFlag(uint32_t f) { flag = f; }
+};
+inline void CheckJob(JobSlot* s) { JobSlot* checked = s; }   // retail reads the slot once without using it
 struct JobHandle {
     union { SP::cJob* p; JobSlot* slot; };
     JobHandle* __thiscall Reset();  // 0x0041d940 (returns this)
@@ -996,6 +1002,17 @@ inline void SetRC(RCObj** slot, RCObj* p)
         if (old) old->Release();
     }
 }
+// The last assignment in DeviceRestore has three unused dwords in its frame.
+inline void SetRC3(RCObj** slot, RCObj* p)
+{
+    ScratchSlots<3>();
+    if (p != *slot) {
+        RCObj* old = *slot;
+        if (p) p->AddRef();
+        *slot = p;
+        if (old) old->Release();
+    }
+}
 inline void SetRCA(AtomicObj** slot, AtomicObj* p)
 {
     if (p != *slot) {
@@ -1006,9 +1023,8 @@ inline void SetRCA(AtomicObj** slot, AtomicObj* p)
     }
 }
 template<class T> struct Ref { T* mp; T* operator->() const { return mp; } };
-inline void SetV(Ref<VObj>* slotr, VObj* p)
+inline void SetV(VObj** slot, VObj* p)
 {
-    VObj** slot = &slotr->mp;
     if (p != *slot) {
         VObj* old = *slot;
         if (p) p->AddRef();
@@ -1038,61 +1054,57 @@ struct PS {
     void Shutdown();
 };
 
+inline JobHandle* ResetJobHandle(JobHandle& h) { JobHandle* r = h.Reset(); return r; }
+inline JobHandle* ReleaseJob(JobHandle* h)
+{
+    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((SP::cJob*)t)->Release(); }
+    return h;
+}
 static __forceinline MsgServer* MessageServerView() { return (MsgServer*)::SP::MessageServer(); }
 // @ 0x0051e5b0 `anonymous namespace'::DeviceRestore
 void PS::DeviceRestore()
 {
-    void* mem1; void* mem2; void* mem3; void* mem4;
+    void* materialMem; void* renderer; void* meshAO; void* scratchMesh;
     ((AllocT*)&gVarBlockAllocator)->Init(0x50, 0, 200, 0, 0, (void*)VarBlockCoreAlloc, (void*)VarBlockCoreFree, 0);
     SetRC(&m10, 0);
     m20 = 0;
     {
-        mem1 = operator new[](0x414, g_13f116c, 0, 0, (const char*)(0), 0);
-        SetRC(&m0c, mem1 ? (RCObj*)((Rc1*)mem1)->Ctor() : 0);
+        materialMem = operator new[](0x414, g_13f116c, 0, 0, (const char*)(0), 0);
+        SetRC(&m0c, materialMem ? (RCObj*)((Rc1*)materialMem)->Ctor() : 0);
     }
     {
-        mem2 = operator new[](0x350, g_13f116c, 0, 0, (const char*)(0), 0);
-        SetRC(&m18, mem2 ? (RCObj*)((Rc2*)mem2)->Ctor() : 0);
+        renderer = operator new[](0x350, g_13f116c, 0, 0, (const char*)(0), 0);
+        SetRC(&m18, renderer ? (RCObj*)((Rc2*)renderer)->Ctor() : 0);
     }
     m60 = 0; m61 = 0; m62 = 0; m7b = 0;
-    SetV(&mf0, 0);
+    SetV(&mf0.mp, 0);
     m50 = 0; m5c = 0; m54 = 0x4d2; m58 = 0x4d2;
     m68 = 0; m6c = 0; m70 = 0; m74 = 0xffffffff;
     m78 = 0; m79 = 0; m7a = 0; m63 = 1; m64 = 0;
     m7c = 0; m7d = 0; m7e = 0;
-    Vec8* v = &m94;
-    v->erase(v->first, v->last);
+    m94.clear();
     mec = 0;
     MessageServerView()->Subscribe(this, 0x44edd9c);
     MessageServerView()->Subscribe(this, 0x247ca7b);
-    SetV(&mf4, (VObj *)(SP::EffectsManager()->CreateWorld(0x37f23d0, 0)));
+    SetV(&mf4.mp, (VObj *)(SP::EffectsManager()->CreateWorld(0x37f23d0, 0)));
     mf4->S3(4);
     {
-        mem3 = operator new[](0x14, g_13f1c84, 0, 0, (const char*)(0), 0);
-        SetV(&m14, mem3 ? ((AOR*)mem3)->Ctor() : 0);
+        meshAO = operator new[](0x14, g_13f1c84, 0, 0, (const char*)(0), 0);
+        SetV(&m14.mp, meshAO ? ((AOR*)meshAO)->Ctor() : 0);
     }
     m14->AddRef();
-    ((nSPSkinner::cMeshAORenderRetail*)m14.mp)->Load(0x46e92e0, (unsigned)gAmbOccJobContext);
-    ((JobMgr*)::SP::GetJobManager())->Schedule(mf8.Reset());
-    JobSlot* a1 = mf8.slot;
-    JobSlot* a2 = mf8.slot;
-    a2->fn = (void*)nSPSkinner::cPaintSystem::ParticleTickJobCallback;
-    a2->owner = this;
-    JobSlot* a3 = mf8.slot;
-    a3->flag = 1;
-    JobMgr* jm2 = ((JobMgr*)::SP::GetJobManager());
-    JobHandle* h = &mfc;
-    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((SP::cJob*)t)->Release(); }
-    jm2->Schedule(h);
-    JobSlot* b1 = mfc.slot;
-    JobSlot* b2 = mfc.slot;
-    b2->fn = (void*)nSPSkinner::cPaintSystem::BuildMeshJobCallback;
-    b2->owner = this;
-    JobSlot* b3 = mfc.slot;
-    b3->flag = 1;
+    ((nSPSkinner::cMeshAORenderRetail*)m14.operator->())->Load(0x46e92e0, (unsigned)gAmbOccJobContext);
+    ((JobMgr*)::SP::GetJobManager())->Schedule(ResetJobHandle(mf8));
+    CheckJob(mf8.slot);
+    mf8.slot->SetEntry((void*)nSPSkinner::cPaintSystem::ParticleTickJobCallback, this);
+    mf8.slot->SetFlag(1);
+    ((JobMgr*)::SP::GetJobManager())->Schedule(ReleaseJob(&mfc));
+    CheckJob(mfc.slot);
+    mfc.slot->SetEntry((void*)nSPSkinner::cPaintSystem::BuildMeshJobCallback, this);
+    mfc.slot->SetFlag(1);
     {
-        mem4 = operator new[](0x1d0, g_13f116c, 0, 0, (const char*)(0), 0);
-        SetRC(&m104, mem4 ? (RCObj*)((Rc3*)mem4)->Ctor() : 0);
+        scratchMesh = operator new[](0x1d0, g_13f116c, 0, 0, (const char*)(0), 0);
+        SetRC3(&m104, scratchMesh ? (RCObj*)((Rc3*)scratchMesh)->Ctor() : 0);
     }
 }
 

@@ -2012,14 +2012,16 @@ void cModelAnimData::MoveToTime(int key, int grp, float t)
 namespace SP {
 void cModelAnimData::SetWeight(int key, int grp, float w)
 {
-    if (grp >= 0 && grp < (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin) && mEntryBegin != mEntryEnd && (mFlags8 & 0x20)) {
+    if (IsValidGroup(grp) && mEntryBegin != mEntryEnd && (mFlags8 & 0x20)) {
         cAnimGroupInfo* g = &mAnimGroups.mpBegin[grp];
         int last = g->mAnimCount + g->mAnimOffset;
         int first = g->mAnimOffset;
         int b0 = g->mBindingIdx;
-        int b1 = b0;
+        int b1;
         if (g->mBindingIdx != -1)
             b1 = b0 + 1;
+        else
+            b1 = b0;
         for (int i = first; i < last; i++) {
             if (mEntryBegin[i].mKey == key) {
                 cAnimDef* d = mEntryBegin[i].mDef;

@@ -255,7 +255,7 @@ struct cTribeTool {
     cInteractionTarget interact;                   // +0x108
     CombatantPart      combatant;                  // +0x120
 
-    cTribeTool();
+    cTribeTool();                                  // 0x00c9d230, in match/slices/s00c9d230/s00c9d230_ctor.cpp
     ~cTribeTool();
 
     void Init(DefObj* p);
@@ -924,36 +924,6 @@ float Node::GetTimeSinceLastUse()
         return f * g_13f9428;
     }
     return 0.0f;
-}
-
-// @ 0x00c9d230
-cTribeTool::cTribeTool()
-{
-    ((SP::cGameData_s00b1_81d0*)&gameData)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
-    ((SpatialObjS_s00b308f0*)&spatial)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
-    ((SP::cInteractionTarget*)&interact)->SP::cInteractionTarget::cInteractionTarget();
-    combatant.Base()->cCombatant::cCombatant();
-
-    combatant.vftC8 = (char*)0x1466c14;
-    spatial.vft     = (char*)0x14747c0;
-    gameData.vft0   = (char*)0x1474758;
-    gameData.vft1   = (char*)0x1474744;
-    interact.vft    = (char*)0x1474728;
-    combatant.vft   = (char*)0x14746c0;
-    combatant.vftC8 = (char*)0x1474698;
-
-    combatant.mCc   = 0.0f;
-    combatant.mD0   = 0;
-    combatant.mD4   = 0;
-    combatant.mpOwner = 0;
-    combatant.mDc   = 0;
-
-    combatant.timer1.Ctor();
-    combatant.timer2.Ctor();
-
-    combatant.m120  = 0;
-    combatant.m124  = 0;
-    combatant.m128  = 0;
 }
 
 // @ 0x00c9d3b0

@@ -1,4 +1,5 @@
 #include "cSPVector3.h"
+#include "SP/ScratchSlots.h"
 #include "cSPTransform.h"
 #include "SP/LoadSaveHelp.h"
 // src/game/SPGonzago/SPFruitManager.cpp -- migrated from slice(s) s01317d30, s0089d3b0, s005f4310, s00b01690, s00437b00, s0040fe00, s0040f4a0, s0040eb70, s0040ccb0 by tools/migrate/rewrite.py
@@ -251,12 +252,13 @@ struct SpriteList {                                     // begin/end of a pointe
     int Size() { return (int)(end - begin); }
     SpriteItem& operator[](int i) { return begin[i]; }
 };
-struct BakeSprites {
+struct BakeSpritesBase {
     virtual void AddRef();
     virtual void Release();
     uint32_t pad04;
     uint32_t pad08;
-    SpriteList list;                                    // +0xC
+};
+struct BakeSprites : BakeSpritesBase, SpriteList {      // the sprite list is a base at +0xC
     uint32_t pad14, pad18, pad1c;
     BakeSprites();                                      // Graphics::BakeSprites::BakeSprites (0x7B00F0)
 };
@@ -330,8 +332,8 @@ virtual void v8();
 inline DeviceInfo_s0040_f4a0* GetDeviceInfo() { return (DeviceInfo_s0040_f4a0*)SP::GraphicsSystem(); }  // FUN_0067dd40
 inline SpriteService* GetSpriteService() { return (SpriteService*)SP::GetJobManager(); }  // FUN_0068f4d0
 extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
-extern "C" void __cdecl BakeMain(uint32_t a, void* list, uint32_t msgId, void* msg);   // FUN_007b1710
-extern "C" void __cdecl BakeAlt(uint32_t a, void* list, uint32_t msgId, void* msg);    // FUN_007b1830
+extern "C" void __cdecl BakeMain(uint32_t a, SpriteList* list, uint32_t msgId, void* msg);   // FUN_007b1710
+extern "C" void __cdecl BakeAlt(uint32_t a, SpriteList* list, uint32_t msgId, void* msg);    // FUN_007b1830
 struct PtrHolder {
     void* p;
     void* get() { return p; }
@@ -1177,14 +1179,6 @@ bool SelectCommand::Execute(int unused)
     return true;
 }
 
-inline SpriteList* ListPtr(RefPtr<BakeSprites>& r)
-{
-    BakeSprites* lp_init;
-    BakeSprites* lp_t = lp_init;
-    lp_t = r.get();
-    return lp_t ? &lp_t->list : 0;
-}
-
 // @ 0x0040f4a0
 bool Obj::Fn40f4a0(MsgIn* in)
 {
@@ -1211,10 +1205,11 @@ bool Obj::Fn40f4a0(MsgIn* in)
         ((MsgOut*)outMsg.p)->args.Set(1, selKind);
         useAlt = false;
         ReadBoolProp(0x680A2B1, 1, &useAlt);
+        ScratchSlots<1>();   // one dword retail reserves and never uses
         if (useAlt) {
-            BakeAlt(arg0, ListPtr(bake), outMsgId, outMsg.p);
+            BakeAlt(arg0, bake.get(), outMsgId, outMsg.p);
         } else {
-            BakeMain(arg0, ListPtr(bake), outMsgId, outMsg.p);
+            BakeMain(arg0, bake.get(), outMsgId, outMsg.p);
         }
         return true;
     }
@@ -1245,10 +1240,10 @@ bool Obj::Fn40f820(MsgIn* in)
         if (idx >= 0 && idx < 100) {
             RefPtr<BakeSprites> bs(bake);
             bake.Assign(new ("Graphics", 0, 0, 0, 0) BakeSprites());
-            ((IPtrVec*)&bake->list)->resize(bs->list.Size());
+            ((IPtrVec*)&bake->begin)->resize(bs->Size());
             SvcRef svc(GetSpriteService());
-            for (int i = 0, n = bake->list.Size(); i < n; i++) {
-                CompressImageToDXT(bs->list[i], bake->list[i].Offset(), cat, idx, 0x5302B02, msg.get());
+            for (int i = 0, n = bake->Size(); i < n; i++) {
+                CompressImageToDXT(bs->operator[](i), bake->operator[](i).Offset(), cat, idx, 0x5302B02, msg.get());
             }
             return true;
         }
@@ -1261,7 +1256,7 @@ bool Obj::Fn40f820(MsgIn* in)
 bool Obj::Fn40fc00(MsgIn* in)
 {
     counter++;
-    if (counter == bake->list.Size()) {
+    if (counter == bake->Size()) {
         counter = 0;
         MsgIn* m = in;
         uint32_t kind = m->Arg(1);

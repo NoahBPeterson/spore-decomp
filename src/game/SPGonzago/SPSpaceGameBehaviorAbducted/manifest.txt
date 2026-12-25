@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPSpaceGameBehaviorAbducted.cpp  ?AdjustRelationship@Abducted@@QAEXXZ  01030ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGameBehaviorAbducted.cpp  ?RefreshAgent@cSPSpaceGameBehaviorAbducted@@QAEXXZ  01032330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGameBehaviorAbducted.cpp  ??_GcSPSpaceGameBehaviorAbducted@@UAEPAXI@Z  01032730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGameBehaviorAbducted.cpp  ?OnAgentHitsGround@Abducted@@QAE_NPAUAgent@@_N1@Z  01030fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

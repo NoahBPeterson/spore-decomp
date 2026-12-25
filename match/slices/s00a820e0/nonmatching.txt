@@ -20,7 +20,6 @@
                inputs: our extra call (inline-calls tolerated 2) is the only difference.
                the two flag stores are scheduled differently.  Equiv WEAK (239 valid, 19.4%
                coverage; most generated inputs fault on read before reaching the body).
-00a825c0  311  cVisualEffect::PrerollEffect: complete; the original uses x87 sqrtf and a tighter
                frame.  Equiv FAIL 5/182 valid inputs: xmm2 is written by our build and not by
                the original (an LTCG caller may keep a live value there); no data mismatch.
                frame than the original's 0x28 and the server call is scheduled differently.

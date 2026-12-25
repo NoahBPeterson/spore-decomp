@@ -218,8 +218,6 @@ public:
 // ---- items of slice s00bea930 end
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float const g_13ec4b8;   // 0x013ec4b8  float 1e-8f
-static const float g14853e0 = 4.0f;      // 0x014853e0  4.0f
 extern float g168c420, g168c424, g168c428;   // 0x0168c420 invalid position
 namespace SP { extern const float kWallInnerRadius, kWallOuterRadius; }  // 0x01466190, 0x01469148
 float g1468fd4 = 3.402823466e+38f;      // 0x01468fd4  FLT_MAX
@@ -1138,49 +1136,41 @@ Vector3 cCityWalls::GetCenter()
     return out;
 }
 
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vector3 Scaled(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Vector3 Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
+static __forceinline void Assign(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline Vector3* InvalidPosition(Vector3* out) { out->x = g168c420; out->y = g168c424; out->z = g168c428; return out; }
+struct GateList { Vector3* mpBegin; Vector3& operator[](int n) { return mpBegin[n]; } };
+
 // @ 0x00bec460
 Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
 {
-    Vector3* slot = (Vector3*)field_198.mpBegin + idx;
-    Vector3* c = CitySub()->v2c();
-    float dx = slot->x - c->x;
-    float dy = slot->y - c->y;
-    float dz = slot->z - c->z;
-    float inv = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz) + g_13ec4b8);
-    float ux = dx * inv;
-    float uy = dy * inv;
-    float uz = dz * inv;
-    float s = mOuterRadius;
+    const Vector3 direction = Normalized(Difference(((GateList&)field_198)[idx], *CitySub()->v2c()));
+    const Vector3 reach = Scaled(direction, mOuterRadius);
     Vector3 p;
-    p.x = c->x + ux * s;
-    p.y = c->y + uy * s;
-    p.z = c->z + uz * s;
-    bool gateAllowed = true;
+    Assign(p, Sum(*CitySub()->v2c(), reach));
+
+    // in these two states gate 3 is the only one for kind 1, and not for kind 0
     if (field_254 == 2 || field_254 == 3) {
         if (kind == 0) {
-            if (idx == 3) gateAllowed = false;
+            if (idx == 3)
+                return InvalidPosition(out);
         } else if (kind == 1) {
-            if (idx != 3) gateAllowed = false;
+            if (idx != 3)
+                return InvalidPosition(out);
         }
     }
-    if (gateAllowed) {
-        int i = 0;
-        for (;;) {
-            if (TerrainFlagForType(kind, &p)) {
-                ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
-                return out;
-            }
-            i++;
-            p.x = ux * g14853e0 + p.x;
-            p.y = uy * g14853e0 + p.y;
-            p.z = uz * g14853e0 + p.z;
-            if (i >= 8) break;
+
+    for (int i = 0; i < 8; ++i) {
+        if ((char)TerrainFlagForType(kind, &p)) {
+            ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
+            return out;
         }
+        Assign(p, Sum(p, Scaled(direction, 4.0f)));
     }
-    out->x = g168c420;
-    out->y = g168c424;
-    out->z = g168c428;
-    return out;
+    return InvalidPosition(out);
 }
 
 // @ 0x00bec660

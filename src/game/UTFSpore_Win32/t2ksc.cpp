@@ -131,7 +131,7 @@ static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long valu
 }
 
 // @ 0x008c8eb0
-static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
+static int CountInterSections(T2KInterSectType* p, long lo, long hi, int count)
 {
     if (p != 0) {
         T2KInterSectType* q = p->next;
@@ -166,32 +166,32 @@ static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSe
     long yC = (y << 6) + 32;
     int count;
 
-    if (((yUp >= maxIndex) ? 1 : 0) < maxIndex)
-        count = CountInterSections(0, edgeHead[yUp], (x1 << 6) + 32, (x2 << 6) + 32);
-    else
+    if ((yUp >= maxIndex) >= maxIndex)
         count = 0;
+    else
+        count = CountInterSections(edgeHead[yUp], (x1 << 6) + 32, (x2 << 6) + 32, 0);
     if (count < 2) {
-        count = CountInterSections(count, otherEdgeHead[x1], yC, (yUp << 6) + 32);
+        count = CountInterSections(otherEdgeHead[x1], yC, (yUp << 6) + 32, count);
         if (count < 2) {
-            count = CountInterSections(count, otherEdgeHead[x2], yC, (yUp << 6) + 32);
+            count = CountInterSections(otherEdgeHead[x2], yC, (yUp << 6) + 32, count);
             if (count < 2)
                 return 1;
         }
     }
-    if (yDown < minIndex) {
+
+    if (yDown < minIndex)
         count = 0;
-    } else {
-        count = CountInterSections(0, edgeHead[yDown], (x1 << 6) + 32, (x2 << 6) + 32);
-        if (count >= 2)
-            return 0;
+    else
+        count = CountInterSections(edgeHead[yDown], (x1 << 6) + 32, (x2 << 6) + 32, 0);
+    if (count < 2) {
+        count = CountInterSections(otherEdgeHead[x1], (yDown << 6) + 32, yC, count);
+        if (count < 2) {
+            count = CountInterSections(otherEdgeHead[x2], (yDown << 6) + 32, yC, count);
+            if (count < 2)
+                return 1;
+        }
     }
-    count = CountInterSections(count, otherEdgeHead[x1], (yDown << 6) + 32, yC);
-    if (count >= 2)
-        return 0;
-    count = CountInterSections(count, otherEdgeHead[x2], (yDown << 6) + 32, yC);
-    if (count >= 2)
-        return 0;
-    return 1;
+    return 0;
 }
 
 static __inline uint8 MixGrey(int a, int d)

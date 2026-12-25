@@ -34,3 +34,5 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?SetGranuleInfo@HELPER_CMpegLayer3B_s0115c360@@QAEHI@Z  0115cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?DecodeFrame@HELPER_CMpegLayer3B_s0115c360@@QAEHPAH@Z  0115ccb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d8e0@DelayBuffer_0113cbf0@@QAEHHHHH@Z  0115d8e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?Update@cRibbonEmitter@@SAHPAV1@PADE@Z  01151c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?GetSideInfo@HELPER_CMpegLayer3B_s0115b540@@QAE_NH@Z  0115b580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

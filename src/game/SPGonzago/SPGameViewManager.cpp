@@ -139,19 +139,6 @@ struct Filter {
     u8_s00b3_5300  type;
     u8_s00b3_5300  z;
 };
-struct Prop {
-    char pad[0x12];
-    u16 type;
-};
-struct PropBase {
-};
-struct PropList {
-    VP4 VP4 VP
-    virtual bool Get(u32_s00b3_5300 id, Prop** out);                // 0x24
-    char pad[0x2c];
-    PropBase* parent;                                    // 0x30
-    int count;                                           // 0x34
-};
 struct Obj;
 struct ObjMgr {
     VP16 VP16 VP16 VP16 VP16 VP4 VP4 VP4
@@ -284,8 +271,8 @@ u32_s00b3_5300 g_a;                                          // 0x167e9f8
 u32_s00b3_5300 g_b;                                          // 0x167e9fc
 u32_s00b3_5300 g_c;                                          // 0x167ea00
 static inline void AssignRef(RefObj*& dst, RefObj* src) {
-    RefObj* old = dst;
-    if (src != old) {
+    if (src != dst) {
+        RefObj* old = dst;
         if (src) src->AddRef();
         dst = src;
         if (old) old->Release();
@@ -407,13 +394,27 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
     }
 }
 
+// Inline: the original expands one level of it in Owner::Setup below.
+// @ 0x006237a0
+inline unsigned int SP::cPropertyList::GetModificationCount() const
+{
+    return mModificationCount + (mParent ? mParent->GetModificationCount() : 0);
+}
+static inline void ReadFloat(const SP::cPropertyList* list, u32_s00b3_5300 id, float& out)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat)
+        out = *value->GetFloat();
+}
+static inline void ShowWorld(World* world, int id, int pri) { Renderer_0067dd50()->Add(world->GetLayer(), id, pri); }
+
 // @ 0x00b35300
 void Owner::Setup()
 {
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = ((SP::cDirectPropertyList*)reinterpret_cast<PropList*&>(::SP::sAppProperties))->GetIntProperty(0x1d1176d);
+        int pv = ::SP::sAppProperties->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
         Renderer_0067dd50()->Add(w->GetLayer(), 12, 4);
         Renderer_0067dd50()->Add(w->GetLayer(), 13, 0);
@@ -421,29 +422,21 @@ void Owner::Setup()
         Renderer_0067dd50()->Add(this, 0x1a, 7);
         w->SetFlag(1);
         GetModelManager()->SetWorld(w);
-        PropList* t = ((PropList*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
-        PropList* gp = reinterpret_cast<PropList*&>(::SP::sAppProperties);
-        int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
-        int total = gp->count + a;
-        modCount = total;
-        if (t) {
-            int b = t->parent ? ((SP::cPropertyList*)t->parent)->GetModificationCount() : 0;
-            modCount = t->count + total + b;
-        }
+        SP::cPropertyList* terrain = (SP::cPropertyList*)((::TerrainMgr*)SP::GameModeManager())->Fn2();
+        // the modification counts of the app's and the terrain's property lists
+        modCount = ::SP::sAppProperties->GetModificationCount();
+        if (terrain) modCount += terrain->GetModificationCount();
         float f = 0.0f;
         if (!GetUniverseContext()) {
-            Prop* p;
-            if (reinterpret_cast<PropList*&>(::SP::sAppProperties) && reinterpret_cast<PropList*&>(::SP::sAppProperties)->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *((EA::Variant*)p)->GetFloat();
-            if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *((EA::Variant*)p)->GetFloat();
+            ReadFloat(::SP::sAppProperties, 0x26b7d69, f);
+            ReadFloat(terrain, 0x26b7d69, f);
         }
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = ((SP::cDirectPropertyList*)reinterpret_cast<PropList*&>(::SP::sAppProperties))->GetIntProperty(0x1d1176d);
+        int pv = ::SP::sAppProperties->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
-        Renderer_0067dd50()->Add(w1->GetLayer(), 13, 0);
+        ShowWorld(w1, 13, 0);
         w1->SetFlag(1);
     }
     if (w2) {

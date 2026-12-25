@@ -6,3 +6,4 @@
 ../src/game/RenderWare/rwgdrvshader.cpp	?ShaderConstruct@@YAPAUShader_s011f3f20@@PAU1@IIIIIIII@Z	011f4440	/vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvshader.cpp	?ReleaseDefaultShader@@YAXXZ	011f45a0	/vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvshader.cpp	?GetDefaultShader@@YAPAUShader_s011f3f20@@XZ	011f45d0	/vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvshader.cpp  ?CheckShaderVersionSupport@Shader_s011f3f20@@QAEHXZ  011f44f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

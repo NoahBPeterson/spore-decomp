@@ -38,8 +38,9 @@ inline void* operator new(size_t, void* p) { return p; }
 class hkBool_s010a_22b0
 {
 public:
-    hkBool_s010a_22b0() : m_bool(0) {}
+    hkBool_s010a_22b0() {}
     hkBool_s010a_22b0(bool b) : m_bool(b ? 1 : 0) {}
+    hkBool_s010a_22b0& operator=(bool b) { m_bool = b; return *this; }
     operator bool() const { return m_bool != 0; }
     int8_t m_bool;
 };
@@ -210,15 +211,39 @@ struct hkAgentNnTrack_s010a_22b0                                     // 0x18 byt
     unsigned int   m_bytesUsedInLastSector;  // +0x10
     unsigned short m_agentSize;              // +0x14
     unsigned short m_sectorSize;             // +0x16
+
+    void init(int agentSize, int sectorSize)
+    {
+        m_sectors.m_data = m_sectors.m_storage;
+        m_sectors.m_size = 0;
+        m_sectors.m_capacity = 0x80000001;
+        m_agentSize = (unsigned short)agentSize;
+        m_sectorSize = (unsigned short)sectorSize;
+        m_bytesUsedInLastSector = m_sectorSize;
+    }
+};
+// What the constraints of an owner need from the solver, added up.
+struct hkConstraintTotals_s010a_22b0
+{
+    int m_maxSizeOfJacobians;        // +0x00
+    int m_sumSizeOfJacobians;        // +0x04
+    int m_sumSizeOfSchemas;          // +0x08
+    int m_sumSizeOfMotions;          // +0x0c
+    int m_sumNumSolverResults;       // +0x10
+
+    void clear()
+    {
+        m_maxSizeOfJacobians = 0;
+        m_sumSizeOfJacobians = 0;
+        m_sumSizeOfSchemas = 0;
+        m_sumSizeOfMotions = 0;
+        m_sumNumSolverResults = 0;
+    }
 };
 class hkSimpleConstraintOwner_s010a_22b0 : public hkReferencedObject_s010a_22b0
 {
 public:
-    int m_maxSizeOfJacobians;        // +0x08
-    int m_sumSizeOfJacobians;        // +0x0c
-    int m_sumSizeOfSchemas;          // +0x10
-    int m_sumSizeOfMotions;          // +0x14
-    int m_sumNumSolverResults;       // +0x18
+    hkConstraintTotals_s010a_22b0 m_totals;    // +0x08
 };
 class hkSimulationIsland_s010a_22b0 : public hkSimpleConstraintOwner_s010a_22b0      // size 0x74
 {
@@ -236,10 +261,10 @@ public:
     uint16_t m_dirtyListIndex;                  // +0x22
     uint8_t m_highFrequencyDeactivationCounter; // +0x24
     uint8_t m_lowFrequencyDeactivationCounter;  // +0x25
-    uint8_t m_splitCheckRequested;              // +0x26
-    uint8_t m_actionListCleanupNeeded;          // +0x27
-    uint8_t m_active;                           // +0x28
-    uint8_t m_isInActiveIslandsArray;           // +0x29
+    hkBool_s010a_22b0 m_splitCheckRequested;              // +0x26
+    hkBool_s010a_22b0 m_actionListCleanupNeeded;          // +0x27
+    hkBool_s010a_22b0 m_active;                           // +0x28
+    hkBool_s010a_22b0 m_isInActiveIslandsArray;           // +0x29
     uint16_t m_pad2a;                           // +0x2a
     hkMultiThreadLock_s010a_22b0 m_multiThreadLock;        // +0x2c
     float m_timeSinceLastHighFrequencyCheck;    // +0x34
@@ -1267,15 +1292,6 @@ struct hkSolverBufferLayout
 	uintptr_t m_results;      // 5
 	uintptr_t m_pad6, m_pad7;
 };
-static inline void hkVelocityAccumulator_setFixed(hkUint8* p)
-{
-	// 0x80-byte accumulator for fixed bodies: byte 0 = 1 (type), byte 0xc = 1, all dwords from +0x10 cleared.
-	p[0] = 1;
-	p[0xc] = 1;
-	uint32_t* d = (uint32_t*)p;
-	for (int i = 4; i < 32; ++i)
-		d[i] = 0;
-}
 static inline uintptr_t hkAlign16(uintptr_t v) { return v & ~(uintptr_t)15; }
 struct hkConstraintSolverSetup
 {
@@ -3288,36 +3304,26 @@ hkSimulationIsland_s010a_22b0::hkSimulationIsland_s010a_22b0(hkWorld_s010a_22b0*
 {
     m_world = world;
     m_dirtyListIndex = 0xffff;
-    m_maxSizeOfJacobians = 0;
-    m_sumSizeOfJacobians = 0;
-    m_sumSizeOfSchemas = 0;
-    m_sumSizeOfMotions = 0;
-    m_sumNumSolverResults = 0;
+    m_totals.clear();
+    // The base constructor set this already; the second store is here for the match, retail has only one.
+    m_referenceCount = 1;
     m_highFrequencyDeactivationCounter = 0;
     m_lowFrequencyDeactivationCounter = 0;
-    m_splitCheckRequested = 0;
-    m_actionListCleanupNeeded = 0;
-    m_active = 1;
-    m_isInActiveIslandsArray = 1;
+    m_splitCheckRequested = false;
+    m_actionListCleanupNeeded = false;
+    m_active = true;
+    m_isInActiveIslandsArray = true;
     m_multiThreadLock.m_threadId = 0xffffffd1;
     m_multiThreadLock.m_lockCount = 0;
     m_timeSinceLastHighFrequencyCheck = 0;
     m_timeSinceLastLowFrequencyCheck = 0;
 
+    m_entities.m_data = m_entities.m_storage;
     m_entities.m_size = 0;
     m_entities.m_capacity = 0x80000001;
-    m_entities.m_data = m_entities.m_storage;
 
-    hkCollisionDispatcherTail_s010a_2810* dispatcher = (hkCollisionDispatcherTail_s010a_2810*)world->m_collisionDispatcher;
-    const int sectorSize = dispatcher->m_numBytesPerSector;
-    const int agentSize = dispatcher->m_agentSize;
-    m_agentTrack.m_agentSize = (unsigned short)agentSize;
-    m_agentTrack.m_sectorSize = (unsigned short)sectorSize;
-
-    m_agentTrack.m_sectors.m_data = m_agentTrack.m_sectors.m_storage;
-    m_agentTrack.m_sectors.m_size = 0;
-    m_agentTrack.m_sectors.m_capacity = 0x80000001;
-    m_agentTrack.m_bytesUsedInLastSector = (unsigned int)(sectorSize & 0xffff);
+    const hkCollisionDispatcherTail_s010a_2810* dispatcher = (const hkCollisionDispatcherTail_s010a_2810*)world->m_collisionDispatcher;
+    m_agentTrack.init(dispatcher->m_agentSize, dispatcher->m_numBytesPerSector);
 
     m_actions.m_data = 0;
     m_actions.m_size = 0;
@@ -4395,26 +4401,63 @@ void hkConstraintSolverSetup_resetSolverBuffers(hkConstraintSolverResources& res
 	HK_RES(res, 0x10) = HK_RES(res, 0xf);
 }
 
+// Vector with Havok's inline member-wise copy; the inverse inertia is cleared by copying a zeroed vector into each column.
+class __declspec(align(16)) hkVector4_s010a_4a70
+{
+public:
+	hkReal x, y, z, w;
+	__forceinline void setZero4() { x = y = z = w = 0; }
+	__forceinline void operator=(const hkVector4_s010a_4a70& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+struct hkVelocityAccumulator_s010a_4a70
+{
+	hkUint8 m_type;                          // 0x00
+	char m_pad1[0xb];
+	hkUint8 m_isFixed;                       // 0x0c (name inferred)
+	char m_pad0d[3];
+	hkVector4_s010a_4a70 m_linearVel;        // 0x10
+	hkVector4_s010a_4a70 m_angularVel;       // 0x20
+	hkVector4_s010a_4a70 m_invMasses;        // 0x30
+	hkVector4_s010a_4a70 m_scratch;          // 0x40
+	hkVector4_s010a_4a70 m_invInertia[3];    // 0x50, the columns of an hkMatrix3
+	__forceinline void setFixed()
+	{
+		m_type = 1;
+		m_isFixed = 1;
+		m_invMasses.setZero4();
+		m_linearVel.setZero4();
+		m_angularVel.setZero4();
+		m_scratch.setZero4();
+		hkVector4_s010a_4a70 zero;
+		zero.setZero4();
+		m_invInertia[0] = zero;
+		m_invInertia[1] = zero;
+		m_invInertia[2] = zero;
+	}
+};
+
 // @ 0x010a4a70
-__declspec(noinline) uint64_t hkConstraintSolverSetup_layoutBuffer(const hkSolverInfo_s010a_3ed0* info, uintptr_t base, void* /*unused*/, hkSolverBufferLayout* out)
+__declspec(noinline) int hkConstraintSolverSetup_layoutBuffer(const hkSolverInfo_s010a_3ed0* info, uintptr_t base, void* /*unused*/, hkSolverBufferLayout* out)
 {
 	out->m_buffer = base;
+	const int numAccumulators = info->m_numAccumulators;
 	out->m_accumulators = base;
-	out->m_elements = base + 0x90 + info->m_size14;
-	out->m_results = out->m_elements + info->m_sizeC;
-	out->m_schemas = out->m_results + info->m_numSolverResults * 4 + 8;
-	out->m_end = (info->m_size10 - out->m_buffer) + 4 + out->m_schemas;
+	base = base + 0x90 + info->m_size14;
+	out->m_elements = base;
+	base += info->m_sizeC;
+	const int resultsSize = info->m_numSolverResults * 4 + 8;
+	out->m_results = base;
+	base += resultsSize;
+	out->m_schemas = base;
+	const int total = (info->m_size10 - out->m_buffer) + 4 + out->m_schemas;
+	out->m_end = total;
 	if (out->m_buffer != 0)
 	{
-		hkUint8* acc = (hkUint8*)out->m_accumulators;
-		acc[0] = 1;
-		acc[0xc] = 1;
-		uint32_t* d = (uint32_t*)acc;
-		for (int i = 4; i < 32; ++i)
-			d[i] = 0;
-		acc[(info->m_numAccumulators + 1) * 0x80] = 2;
+		hkVelocityAccumulator_s010a_4a70* acc = (hkVelocityAccumulator_s010a_4a70*)out->m_accumulators;
+		acc->setFixed();
+		acc[numAccumulators + 1].m_type = 2;
 	}
-	return out->m_end;
+	return total;
 }
 
 // @ 0x010a4b30
@@ -5554,21 +5597,34 @@ extern "C" void f010aa050(float s, int body, int* stack, int index) throw(...)
     *(float*)(index * -0x30 + *stack + 0xc) = s * v;
 }
 
-// @ 0x010aa080
-extern "C" void f010aa080(int ctx, int* stack, int a3, int a4) throw(...)
+// Written by hkBeginConstraints in front of a constraint's schemas; the offsets are relative to the solver's buffers.
+struct hkHeaderSchema_s010a_a080
 {
-    int b20 = *(int*)(ctx + 0x20);
-    int b24 = *(int*)(ctx + 0x24);
-    int b2c = *(int*)(ctx + 0x2c);
-    int b28 = *(int*)(ctx + 0x28);
-    int* out = (int*)stack[1];
-    out[1] = *stack - b24;
-    out[2] = b28 - b20;
-    out[3] = b2c - b20;
-    out[0] = 0x180101;
-    out[5] = a3;
-    out[4] = a4;
-    stack[1] = (int)(out + 6);
+    int m_type;                 // +0x00
+    int m_jacobiansOffset;      // +0x04
+    int m_accumulatorAOffset;   // +0x08
+    int m_accumulatorBOffset;   // +0x0c
+    int m_solverResultStriding; // +0x10
+    int m_solverResults;        // +0x14
+};
+
+// @ 0x010aa080
+extern "C" void f010aa080(const hkConstraintQueryIn_s010a_3ed0* in, hkConstraintQueryOut_s010a_3ed0* out, int solverResults, int solverResultStriding)
+{
+    hkHeaderSchema_s010a_a080* header = (hkHeaderSchema_s010a_a080*)out->m_schemas;
+    const char* jacobians = (const char*)out->m_jacobians;
+    const char* accumulatorBase = (const char*)in->m_bodyBuffer;
+    const char* jacobianBase = (const char*)in->m_jacobianBuffer;
+    const char* accumulatorB = (const char*)in->m_accumulatorB;
+    const char* accumulatorA = (const char*)in->m_accumulatorA;
+
+    header->m_type = 0x180101;
+    header->m_jacobiansOffset = jacobians - jacobianBase;
+    header->m_accumulatorAOffset = accumulatorA - accumulatorBase;
+    header->m_accumulatorBOffset = accumulatorB - accumulatorBase;
+    header->m_solverResults = solverResults;
+    header->m_solverResultStriding = solverResultStriding;
+    out->m_schemas = (hkJacobianSchema*)(header + 1);
 }
 
 // @ 0x010aa0d0
@@ -5720,83 +5776,119 @@ extern "C" void f010aa1e0(const hk1dAngularBilateralConstraintInfo* info, const 
     row[1].w = negated * in->m_f14;
 }
 
-// @ 0x010aa3c0
-int f010aa3c0(int* p, float* b, int* stack_)
+extern const float _HK_REAL_ONE;
+struct hk1dAngularFrictionInfo {
+    const JacobianVector* m_constrainedDofW;    // +0x00
+    const struct hkFrictionSolverResults* m_lastSolverResults;   // +0x04
+    hkReal m_maxFrictionTorque;                 // +0x08
+    int m_numFriction;                          // +0x0c
+};
+struct hkFrictionSolverResults { hkReal m_impulseApplied; hkReal m_internalSolverData; };
+struct hkConstraintStep { hkReal m_substepDeltaTime; hkReal m_substepInvDeltaTime; };          // the head of hkConstraintCore
+struct hk1dAngularFrictionSchema { u32 m_header; hkReal m_maxImpulse; hkReal m_one; };         // 0xc060b
+// out = columns * (x, y, z); the caller sets w.
+static __forceinline void RotateFrictionAxis(JacobianVector& out, const JacobianVector* columns, float x, float y, float z)
 {
-    float* e = (float*)*stack_;
-    int* cmd = (int*)stack_[1];
-    float* v = (float*)*p;
-    int n = p[3];
-    if (n - 1 >= 0) {
-        float* src = (float*)(p[1] + 4);
-        do {
-            // b[] holds two body pointers in float slots; the original loads them
-            // as raw dwords (`mov edx,[ecx+0x2c]`), so reinterpret, don't convert.
-            int bodyB = *(int*)(b + 0xb);
-            int bodyA = *(int*)(b + 10);
-            float bx = v[0], by = v[1], bz = v[2];
-            if (*(char*)(bodyA + 0xc) == 0) {
-                e[0] = bx * M(bodyA, 0x50) + (by * M(bodyA, 0x60) + bz * M(bodyA, 0x70));
-                e[1] = bx * M(bodyA, 0x54) + (by * M(bodyA, 0x64) + bz * M(bodyA, 0x74));
-                e[2] = bx * M(bodyA, 0x58) + (by * M(bodyA, 0x68) + bz * M(bodyA, 0x78));
-                e[3] = 0.0f;
-            } else {
-                e[0] = v[0];
-                e[1] = v[1];
-                e[2] = v[2];
-                e[3] = v[3];
-            }
-            float nx = -v[0];
-            if (*(char*)(bodyB + 0xc) == 0) {
-                float ny = -v[1];
-                float nz = -v[2];
-                e[4] = nx * M(bodyB, 0x50) + (ny * M(bodyB, 0x60) + nz * M(bodyB, 0x70));
-                e[5] = ny * M(bodyB, 0x64) + (nz * M(bodyB, 0x74) + nx * M(bodyB, 0x54));
-                e[6] = ny * M(bodyB, 0x68) + (nz * M(bodyB, 0x78) + nx * M(bodyB, 0x58));
-                e[7] = 0.0f;
-            } else {
-                e[4] = nx;
-                e[5] = -v[1];
-                e[6] = -v[2];
-                e[7] = -v[3];
-            }
-            // Original x87 rounding structure (0x010aa4f0..0x010aa59a), same shape as
-            // 010aa1e0 above (trace there is annotated in full): q2/q4/q5/q6 pass
-            // through 32-bit float slots, q0/q1 stay in x87 registers,
-            // `mem30 = q0*A30` is rounded to float on its own (0x010aa53d) before
-            // `mem20 = q4*B30 + mem30`, `mem24 = q5*B34 + q1*A34` (q1 extended) and
-            // `mem18 = q6*B38` are each fstp'd to float, and the combine is
-            // `((q6*B38 + q2*A38) + mem24) + mem20 + eps` in extended precision
-            // (0x010aa582..0x010aa594) with one rounding at the e[3] store.
-            float q2 = e[2] * e[2], q4 = e[4] * e[4], q5 = e[5] * e[5], q6 = e[6] * e[6];
-            long double q0 = (long double)e[0] * e[0];
-            long double q1 = (long double)e[1] * e[1];
-            float m18 = (float)((long double)q6 * M(bodyB, 0x38));
-            float m24 = (float)((long double)q5 * M(bodyB, 0x34) + q1 * M(bodyA, 0x34));
-            float m30 = (float)(q0 * M(bodyA, 0x30));
-            float m20 = (float)((long double)q4 * M(bodyB, 0x30) + m30);
-            long double den = ((((long double)m18 + (long double)q2 * M(bodyA, 0x38)) +
-                                m24) +
-                               m20) +
-                              g_14a23a4;
-            e[3] = (float)(1.0L / den);
-            cmd[0] = 0xc060b;
-            cmd[2] = 0x3f800000;
-            // `fld [ecx+8]` (ecx = param_1) / `fmul [b]` / `fstp [edi-8]`: the middle
-            // command word is p[2] read as a float and scaled by the time step b[0];
-            // it is stored as a *float* (a raw fstp), so no int conversion.
-            *(float*)(cmd + 1) = *(float*)(p + 2) * b[0];
-            e[7] = *src * b[1];
-            src += 2;
-            v += 4;
-            e += 8;
-            cmd += 3;
-        } while (--n != 0);
+    float sum;
+    sum = z * columns[2].x;
+    sum += y * columns[1].x;
+    sum += x * columns[0].x;
+    out.x = sum;
+    sum = z * columns[2].y;
+    sum += y * columns[1].y;
+    sum += x * columns[0].y;
+    out.y = sum;
+    sum = z * columns[2].z;
+    sum += y * columns[1].z;
+    sum += x * columns[0].z;
+    out.z = sum;
+}
+// The same product, summed in the order the row of body B uses.
+static __forceinline void RotateNegatedFrictionAxis(JacobianVector& out, const JacobianVector* columns, float x, float y, float z)
+{
+    float sum;
+    sum = z * columns[2].x;
+    sum += y * columns[1].x;
+    sum += x * columns[0].x;
+    out.x = sum;
+    sum = x * columns[0].y;
+    sum += z * columns[2].y;
+    sum += y * columns[1].y;
+    out.y = sum;
+    sum = x * columns[0].z;
+    sum += z * columns[2].z;
+    sum += y * columns[1].z;
+    out.z = sum;
+}
+
+// @ 0x010aa3c0
+extern "C" void f010aa3c0(const hk1dAngularFrictionInfo* info, const hkConstraintCore* in, hkJacobian* out)
+{
+    JacobianVector* row = (JacobianVector*)out->m_cursor;
+    hk1dAngularFrictionSchema* schema = (hk1dAngularFrictionSchema*)out->m_typeCursor;
+    const JacobianVector* axes = info->m_constrainedDofW;
+    const hkFrictionSolverResults* results = info->m_lastSolverResults;
+    for (int i = info->m_numFriction - 1; i >= 0; --i) {
+        const hkMassAndVelocity* const bodyB = in->m_bodyB;
+        const hkMassAndVelocity* const bodyA = in->m_bodyA;
+        const JacobianVector& axis = *axes;
+        JacobianVector& rowB = row[1];
+
+        if (bodyA->m_useInvInertia) {
+            row[0].x = axis.x;
+            row[0].y = axis.y;
+            row[0].z = axis.z;
+            row[0].w = axis.w;
+        } else {
+            const float x = axis.x;
+            const float y = axis.y;
+            const float z = axis.z;
+            RotateFrictionAxis(row[0], (const JacobianVector*)bodyA->m_invInertia, x, y, z);
+            _ReadWriteBarrier();
+            row[0].w = 0.0f;
+        }
+        if (bodyB->m_useInvInertia) {
+            rowB.x = -axis.x;
+            rowB.y = -axis.y;
+            rowB.z = -axis.z;
+            rowB.w = -axis.w;
+        } else {
+            const float x = -axis.x;
+            const float y = -axis.y;
+            const float z = -axis.z;
+            RotateNegatedFrictionAxis(rowB, (const JacobianVector*)bodyB->m_invInertia, x, y, z);
+            _ReadWriteBarrier();
+            rowB.w = 0.0f;
+        }
+
+        JacobianVector squaresA;
+        MultiplyInto(squaresA, row[0], row[0]);
+        JacobianVector squaresB;
+        MultiplyInto(squaresB, rowB, row[1]);
+        MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+        MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+        AddInto(squaresA, squaresB, squaresA);
+        float diagonal = squaresA.y;
+        diagonal += squaresA.z;
+        diagonal += squaresA.x;
+        diagonal += _HK_REAL_EPSILON;
+        row[0].w = _HK_REAL_ONE / diagonal;
+
+        const hkConstraintStep* const step = (const hkConstraintStep*)in;
+        const hkReal maxImpulse = info->m_maxFrictionTorque * step->m_substepDeltaTime;
+        schema->m_header = 0xc060b;
+        schema->m_maxImpulse = maxImpulse;
+        schema->m_one = 1.0f;
+        const hkReal lastSolverData = results->m_internalSolverData;
+        row[1].w = lastSolverData * step->m_substepInvDeltaTime;
+
+        ++schema;
+        ++axes;
+        ++results;
+        row += 2;
     }
-    stack_[1] = (int)cmd;
-    int* end = stack_;
-    end[0] = (int)e;
-    return (int)end;
+    out->m_cursor = row;
+    out->m_typeCursor = schema;
 }
 
 // out = columns * v; the caller sets w.
@@ -6215,7 +6307,7 @@ void _hkPulleyConstraintBuildJacobian(const unsigned char* atoms, const unsigned
 }
 
 // @ 0x010abb90
-static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, int numLinks, float tau, const hk1Lin2AngJacobian_s010a_bb90* jac, const char* accumBase)
+static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, int numLinks, float tau, const hk1Lin2AngJacobian_s010a_bb90* jac, const char* accumBase, int blockBytes)
 {
 	hkMatrix3_s010a_bb90 prevCoupling;
 	hkMatrix3_s010a_bb90 prevUpper;
@@ -6543,46 +6635,120 @@ extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkReal* dirA
     // (the do/while above runs exactly 3 times; see the count handling)
 }
 
-// @ 0x010ad020
-extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+// Header of a chain schema: size and type word, link count, two user words, then n + 1 accumulator offsets.
+struct hkBallSocketChainHeader_s010a_d020
 {
-    int* hdr = (int*)state[1];
-    hdr[2] = d0;
-    hdr[3] = d1;
-    hdr[1] = n;
-    hdr[0] = (n + 5) * 0x40000 | 0xb18;
-    {
-        int* dst = (int*)((char*)hdr + 0x10);
-        for (int i = n + 1; i > 0; i--) {
-            *dst = *src;
-            dst++;
-            src++;
-        }
-    }
-    hkConstraintBuildJacobian_N6(n, a, out2, out1);
-    state[0] = state[0] + n * 0xa0 + 0x10;
-    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+    union { int m_word; struct { unsigned short m_type; unsigned short m_size; }; };
+    int m_numLinks;
+    float m_d0;
+    float m_d1;
+    int m_accumOffsets[1];
+};
+struct hkBallSocketChainOutput_s010a_d020
+{
+    char* m_buffer;
+    hkBallSocketChainHeader_s010a_d020* m_header;
+};
+
+// @ 0x010ad020
+extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, float d0, float d1, float tau, const int* accumOffsets, const char* accumBase,
+                                                        const hk1Lin2AngJacobian_s010a_bb90* jac, void* rec, hkBallSocketChainOutput_s010a_d020* out)
+{
+    hkBallSocketChainHeader_s010a_d020* header = out->m_header;
+    const int* src = accumOffsets;
+    const int numOffsets = n + 1;
+    header->m_d0 = d0;
+    header->m_d1 = d1;
+    header->m_numLinks = n;
+    header->m_word = ((numOffsets + 4) << 18) | 0xb18;
+    int* dst = header->m_accumOffsets;
+    for (int i = numOffsets; i > 0; --i)
+        *dst++ = *src++;
+    const int blockBytes = n * 0x90;
+    hkChainBuildBlocks(header->m_accumOffsets, (hkChainBlock*)out->m_buffer, n, tau, jac, accumBase, blockBytes);
+    out->m_buffer += n * 0x10 + blockBytes + 0x10;
+    out->m_header = (hkBallSocketChainHeader_s010a_d020*)((char*)out->m_header + header->m_size);
 }
 
-// @ 0x010ad0b0
-extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+// One link of the scalar chain solver: a block-tridiagonal row, factored in place.
+struct hkScalarChainBlock_s010a_c550
 {
-    int* hdr = (int*)state[1];
-    hdr[2] = d0;
-    hdr[3] = d1;
-    hdr[1] = n;
-    hdr[0] = (n + 5) * 0x40000 | 0xa17;
+    float m_lower;
+    float m_invDiag;
+    float m_upper;
+};
+static __forceinline float getDiag_s010a_c550(const hk1Lin2AngJacobian_s010a_bb90& jac, const hkVelocityAccumulator_s010a_bb90& accA,
+                                              const hkVelocityAccumulator_s010a_bb90& accB)
+{
+    hkVector4_s010a_bb90 ang0; setMul4(ang0, jac.m_angular[0], jac.m_angular[0]);
+    hkVector4_s010a_bb90 ang1; setMul4(ang1, jac.m_angular[1], jac.m_angular[1]);
+    mul4(ang0, accA.m_invMasses);
+    mul4(ang1, accB.m_invMasses);
+    setAdd4(ang0, ang1, ang0);
+    const float linear = accA.m_invMasses.w + accB.m_invMasses.w + _HK_REAL_EPSILON;
+    const float angular = horizontalAdd3(ang0);
+    return linear + angular;
+}
+
+// @ 0x010ac550
+static void hkScalarChainBuildBlocks(const hk1Lin2AngJacobian_s010a_bb90* jac, hkScalarChainBlock_s010a_c550* blocks, int numLinks,
+                                     float tau, const int* accumOffsets, const char* accumBase, int blockBytes)
+{
+    const int* offsets = accumOffsets;
+    hkScalarChainBlock_s010a_c550* block = blocks;
+    float prevCoupling = 0.0f;
+    float prevUpper = 0.0f;
+    for (int k = 0; k < numLinks; ++k, ++offsets, ++block)
     {
-        int* dst = (int*)((char*)hdr + 0x10);
-        for (int i = n + 1; i > 0; i--) {
-            *dst = *src;
-            dst++;
-            src++;
-        }
+        const int* next = offsets + 1;
+        const hkVelocityAccumulator_s010a_bb90& accB = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[0]);
+        const hkVelocityAccumulator_s010a_bb90& accA = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[-1]);
+        const float diag = getDiag_s010a_c550(jac[k], accA, accB) + tau;
+        float coupling = 0.0f;
+        if (k < numLinks - 1)
+            getNonDiagShared(coupling, jac[k], jac[k + 1], accB);
+        block->m_lower = prevCoupling;
+        block->m_invDiag = diag - prevUpper * prevCoupling;
+        block->m_invDiag = max2(block->m_invDiag, _HK_REAL_EPSILON);
+        block->m_upper = coupling / block->m_invDiag;
+        prevUpper = block->m_upper;
+        prevCoupling = coupling;
     }
-    hkConstraintBuildJacobian_N3(n, a, (char*)hdr + 0x10, out1);
-    state[0] = (state[0] + n * 0x10 + 0x13) & ~0xf;
-    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+}
+
+struct hkScalarChainHeader_s010a_d0b0
+{
+    union { int m_word; struct { unsigned short m_type; unsigned short m_size; }; };
+    int m_numLinks;
+    float m_d0;
+    float m_d1;
+    int m_accumOffsets[1];
+};
+struct hkScalarChainOutput_s010a_d0b0
+{
+    char* m_buffer;
+    hkScalarChainHeader_s010a_d0b0* m_header;
+};
+
+// @ 0x010ad0b0
+extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, float d0, float d1, float tau, const int* accumOffsets, const char* accumBase,
+                                                       const hk1Lin2AngJacobian_s010a_bb90* jac, void* rec, hkScalarChainOutput_s010a_d0b0* out)
+{
+    hkScalarChainHeader_s010a_d0b0* header = out->m_header;
+    const int* src = accumOffsets;
+    const int numOffsets = n + 1;
+    header->m_d0 = d0;
+    header->m_d1 = d1;
+    header->m_numLinks = n;
+    header->m_word = ((numOffsets + 4) << 18) | 0xa17;
+    int* dst = header->m_accumOffsets;
+    for (int i = numOffsets; i > 0; --i)
+        *dst++ = *src++;
+    const int blockBytes = n * sizeof(hkScalarChainBlock_s010a_c550);
+    hkScalarChainBuildBlocks(jac, (hkScalarChainBlock_s010a_c550*)out->m_buffer, n, tau, header->m_accumOffsets, accumBase, blockBytes);
+    // n + 1 floats follow the n blocks; the end is rounded up to 16 bytes.
+    out->m_buffer = (char*)(((unsigned)((float*)out->m_buffer + (n + 1)) + blockBytes + 15) & ~15);
+    out->m_header = (hkScalarChainHeader_s010a_d0b0*)((char*)out->m_header + header->m_size);
 }
 
 // @ 0x010ad140

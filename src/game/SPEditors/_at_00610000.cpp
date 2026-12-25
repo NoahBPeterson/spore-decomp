@@ -726,12 +726,16 @@ struct PollTimerBase {
 }
 namespace SP {
 namespace Pollen {
+struct PollCallback {          // function and three zeroed words
+  void* mpFn; int a, b, c;
+  PollCallback() {}
+  PollCallback(void* fn) : mpFn(fn), a(0), b(0), c(0) {}
+};
 class cPollinatorPoller : public PollTimerBase {
  public:
   bool Init();  // 0x0061fbd0
   void* mpSelf;       // +0x24
-  void* mpCallback;   // +0x28
-  uint32_t mUnk2c, mUnk30, mUnk34;
+  PollCallback mCallback;  // +0x28
   uint32_t mHandler[(0x6c - 0x38) / 4];  // +0x38: IHandler subobject
   uint32_t mnTimeoutSecs;                 // +0x6c
   uint32_t mBuffer[4];                    // +0x70
@@ -1601,46 +1605,52 @@ void PollenNotifyHelper(void* self)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061e040
 namespace SP { namespace Pollen {
-struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 bytes
+struct PollenDirIter {            // EntryFindData, 0x678 bytes
   wchar_t mBasePath[0x104];       // +0x000
   uint8_t mIsDirectory;           // +0x208
-  uint8_t pad209[5];
-  wchar_t mName[0x104];           // +0x20e
-  char pad416[0x678 - 0x416];
+  uint8_t mOwned;
+  wchar_t mName[0x104];           // +0x20a
+  char pad412[0x678 - 0x412];
 };
-extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
+struct FileTimeWords { unsigned int mLow, mHigh; };
+static __forceinline bool IsSet(const int64_t& time)   // each half on its own, as for a FILETIME
+{
+  const FileTimeWords& words = (const FileTimeWords&)time;
+  return words.mLow || words.mHigh;
+}
+static const wchar_t* sEventFileMask = L"SP*.evt";                                           // 0x01520738
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);                          // 0x009399c0
 
-bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
+}}  // namespace SP::Pollen
+
+// @ 0x0061e040
+bool SP::Pollen::PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
   PollenDirIter iter;
   wchar_t path[0x104];
   int64_t best = 0;
   memset(&iter, 0, sizeof(iter));
   pOut[0] = 0;
-  if (EntryFindFirst(m70a, g_1520738, (EntryFindData *)&iter, 0)) {
+  const wchar_t* const directory = m70a;
+  if (EntryFindFirst(directory, sEventFileMask, (EntryFindData *)&iter, false)) {
     do {
       if (!iter.mIsDirectory) {
         Sprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
         const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
-        if (t != 0) {
-          if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {
+        if (IsSet(t)) {
+          if (!IsSet(best) || (mode == 1 ? t < best : (mode == 0 && t > best))) {
             best = t;
-            const wchar_t* s = path;
-            wchar_t* d = pOut;
-            while ((*d++ = *s++) != 0) {}
+            wcscpy(pOut, path);
           }
         }
       }
     } while (EntryFindNext((EntryFindData *)&iter, 0));
     EntryFindFinish((EntryFindData*)&iter);
   }
-  return wcslen(pOut) != 0;
+  return wcslen(pOut) > 0;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061e180
 namespace SP { namespace Pollen {
@@ -2418,12 +2428,9 @@ bool cFeedManager::Dispatch2(uint32_t, void*)
 namespace SP { namespace Pollen {
 bool cPollinatorPoller::Init()
 {
-  mpCallback = (void*)PollerCallback;
-  mUnk2c = 0;
-  mUnk30 = 0;
-  mUnk34 = 0;
+  mCallback = PollCallback((void*)PollerCallback);
   mpSelf = this;
-  SetCallback((void*)0x00ed1cf0, this, 0);
+  SetCallback((void*)&FUN_00ed1cf0, this, 0);
   AutoRefCount_s0061_fbd0<SP::cPropertyList> props;
   PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, &props.AsOutParam());
   if (props.mpObject) {
@@ -2443,8 +2450,7 @@ bool cPollinatorPoller::Init()
     MessageServer()->AddHandler(h, 0x685f4af);
     WorkItemRef item;
     if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
-      item.mp->mpFunc = (void*)WorkFn_61fad0;
-      item.mp->mpContext = this;
+      item.mp->SetCallback((void*)WorkFn_61fad0, this);
       item.mp->mPriority = 4;
       FUN_006b47a0((::cJob*)item.mp);
       ((SP::cJob*)item.mp)->Resume();

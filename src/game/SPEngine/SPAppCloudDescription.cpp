@@ -4,9 +4,11 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char g_0148e910[];            // 0x0148e910 (cCloudDescription's vtable)
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -84,9 +86,6 @@ extern "C" void* memcpy(void* d, const void* s, unsigned int n);
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* s, const char* sub); // IAT strstr
 static const float kInv255 = 0.003921569f;            // 0x013eecd4  0.003921569f
 static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
-extern const float kDefaultAxisX;      // 0x016c9234
-extern const float kDefaultAxisY;      // 0x016c9238
-extern const float kDefaultAxisZ;      // 0x016c923c
 float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
 static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
 Vector3 g_cloudDir;             // 0x016c9234
@@ -475,6 +474,7 @@ template <class T> struct SimpleVector {
     T*       mpEnd;         // +0x04
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
+    SimpleVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 
     void operator=(const SimpleVector& src) { *(FloatVec*)this = *(const FloatVec*)&src; }  // 0x0050d4e0
     void DoInsertValue(T* pos, const T& value);         // 0x00455660
@@ -498,6 +498,7 @@ template <class T> struct Vector {
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
 
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void DoInsertValue(T* pos, const T& value) { ((Vec3Vec*)this)->ScaleCurve((Vector3*)pos, (Vector3*)&value); }  // 0x007ed1b0
     void AssignFrom(const Vector& s);                   // 0x006f50f0
     void push_back(const T& value) {
@@ -525,57 +526,124 @@ struct SubVec5 {
     void AssignFromD(const SubVec5& s); // 0x00a9a500
 };
 
-struct cCloudDescription {
-    void*    mVtbl;                 // +0x000
-    void*    mParser;               // +0x004
-    uint32_t m08;                   // +0x008
-    float    f0c, f10, f14, f18, f1c, f20, f24;
-    float    f28, f2c, f30, f34, f38, f3c;
-    float    f40, f44, f48, f4c, f50, f54, f58, f5c, f60;
-    SP::SimpleVector<float> v64;    // +0x064
-    float    f78;                   // +0x078
-    uint16_t w7c;                   // +0x07c
-    float    f80;                   // +0x080
-    SP::SimpleVector<float> v84;    // +0x084
-    float    f98;                   // +0x098
-    SP::SimpleVector<float> v9c;    // +0x09c
-    float    fb0;                   // +0x0b0
-    SP::SimpleVector<float> vb4;    // +0x0b4
-    float    fc8;                   // +0x0c8
-    float    fcc;                   // +0x0cc
-    SP::Vector<Vector3> d0;         // +0x0d0
-    float    fe4, fe8, fec;         // +0x0e4 .. +0x0ec
-    SP::SimpleVector<float> vf0;    // +0x0f0
-    float    f104;                  // +0x104
-    int32_t  a108;                  // +0x108
-    int32_t  a10c;                  // +0x10c
-    uint8_t  b110, b111, b112, b113;// +0x110 .. +0x113
-    uint16_t w114;                  // +0x114
-    float    f118;                  // +0x118
-    uint32_t pad11c;                // +0x11c
-    int32_t  a120;                  // +0x120
-    int32_t  a124;                  // +0x124
-    uint8_t  b128, b129, b12a, b12b;// +0x128 .. +0x12b
-    uint8_t  b12c, b12d, b12e, b12f;// +0x12c .. +0x12f
-    float    f130[13];              // +0x130 .. +0x163
-    SP::SimpleVector<float> s164;   // +0x164
-    uint8_t  b178, b179, b17a, b17b;// +0x178 .. +0x17b
-    uint32_t pad17c;                // +0x17c
-    SP::SimpleVector<float> s180;   // +0x180
-    SP::SimpleVector<float> v194;   // +0x194
-    SP::SimpleVector<float> s1a8;   // +0x1a8
-    float    f1bc[9];               // +0x1bc .. +0x1df
-    int32_t  a1e0[6];               // +0x1e0 .. +0x1f7
-    float    a1f8[7];               // +0x1f8 .. +0x213
-    SP::SimpleVector<float> v214;   // +0x214
-    uint8_t  b228;                  // +0x228
-    float    f22c;                  // +0x22c
-    float    f230;                  // +0x230
-    float    f234;                  // +0x234
-    SP::SimpleVector<float> v238;   // +0x238
-    float    f24c;                  // +0x24c
-    float    f250;                  // +0x250
-    SP::SimpleVector<float> s254;   // +0x254
+// A pair of floats: a (min, max) range or a (start, end) time.
+struct cEffectRange : rw::math::fpu::Vector2Template<float, 0> {
+    cEffectRange(float first, float second) { x = first; y = second; }
+};
+
+// The reference count every effect description starts with.
+struct cDescriptionHeader {
+    void* mVtbl;                                // +0x000
+    int   mRefCount;                            // +0x004
+    cDescriptionHeader(void* vtbl) { mRefCount = 0; mVtbl = vtbl; }
+};
+
+// How the cloud is drawn (the layout of EA::Swarm::cIRenderer::cDrawInfo).
+struct cCloudDrawInfo {
+    uint64_t mResourceID;                       // +0x00
+    uint8_t  mFormat;                           // +0x08
+    uint8_t  mDrawMode;                         // +0x09
+    uint8_t  mDrawFlags;                        // +0x0a
+    uint8_t  mBuffer;                           // +0x0b
+    int16_t  mLayer;                            // +0x0c
+    float    mSortOffset;                       // +0x10
+    uint64_t mResourceID2;                      // +0x18
+    cCloudDrawInfo()
+        : mResourceID(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0),
+          mSortOffset(0.0f), mResourceID2(0xffffffffffffffffULL) {}
+};
+
+// Random-walk steering (the layout of EA::Swarm::cRandomWalk, whose header vector has no inline constructor).
+struct cCloudRandomWalk {
+    cEffectRange            mTime;              // +0x00
+    cEffectRange            mStrength;          // +0x08
+    float                   mTurnRange;         // +0x10
+    float                   mTurnOffset;        // +0x14
+    float                   mMix;               // +0x18
+    SP::SimpleVector<float> mTurnOffsets;       // +0x1c
+    uint8_t                 mWalkLoopType;      // +0x30
+    cCloudRandomWalk()
+        : mTime(5.0f, 5.0f), mStrength(0.0f, 0.0f), mTurnRange(0.25f), mTurnOffset(0.0f), mMix(0.0f),
+          mWalkLoopType(2) {}
+};
+
+// Attractor (the layout of EA::Swarm::cAttractor).
+struct cCloudAttractor {
+    SP::SimpleVector<float> mStrengthCurve;     // +0x00
+    float                   mRange;             // +0x14
+    float                   mKillRange;         // +0x18
+    cCloudAttractor() : mRange(1.0f), mKillRange(0.0f) {}
+};
+
+struct cCloudDescription : cDescriptionHeader {
+    uint32_t     mFlags;                        // +0x008
+    cEffectRange mLife;                         // +0x00c
+    float        mPreroll;                      // +0x014
+    cEffectRange mEmitDelay;                    // +0x018
+    cEffectRange mTrigger;                      // +0x020
+    cSPVector3   mDirectionMin;                 // +0x028
+    cSPVector3   mDirectionMax;                 // +0x034
+    cEffectRange mSpeed;                        // +0x040
+    cSPVector3   mVolumeMin;                    // +0x048
+    cSPVector3   mVolumeMax;                    // +0x054
+    float        mRingThickness;                // +0x060
+    SP::SimpleVector<float> mRateCurve;         // +0x064
+    float        mLoopTime;                     // +0x078
+    uint16_t     mLoopMode;                     // +0x07c
+    float        mSpeedScale;                   // +0x080
+    SP::SimpleVector<float> mSizeCurve;         // +0x084
+    float        mSizeVary;                     // +0x098
+    SP::SimpleVector<float> mAspectCurve;       // +0x09c
+    float        mAspectVary;                   // +0x0b0
+    SP::SimpleVector<float> mRotationCurve;     // +0x0b4
+    float        mRotationVary;                 // +0x0c8
+    float        mRotationOffset;               // +0x0cc
+    SP::Vector<cSPVector3> mColorCurve;         // +0x0d0
+    cSPVector3   mColorVary;                    // +0x0e4
+    SP::SimpleVector<float> mAlphaCurve;        // +0x0f0
+    float        mAlphaVary;                    // +0x104
+    cCloudDrawInfo mDrawInfo;                   // +0x108
+    uint8_t      b128;                          // +0x128
+    uint8_t      mOverrideSet;                  // +0x129
+    uint8_t      mTileX;                        // +0x12a
+    uint8_t      mTileY;                        // +0x12b
+    uint8_t      b12c;                          // +0x12c
+    uint8_t      mStart;                        // +0x12d
+    uint8_t      mCount;                        // +0x12e
+    uint8_t      mRandom;                       // +0x12f
+    float        mRateSpeed;                    // +0x130
+    cSPVector3   mForce;                        // +0x134
+    float        mWorldWind;                    // +0x140
+    float        mWorldGravity;                 // +0x144
+    float        mBombStrength;                 // +0x148
+    cSPVector3   mBombOffset;                   // +0x14c
+    float        mDrag;                         // +0x158
+    float        f15c;                          // +0x15c
+    float        mScrew;                        // +0x160
+    SP::SimpleVector<float> mWiggles;           // +0x164
+    uint8_t      mBloomAlphaMin;                // +0x178
+    uint8_t      mBloomAlphaMax;                // +0x179
+    uint8_t      mBloomSizeMin;                 // +0x17a
+    uint8_t      mBloomSizeMax;                 // +0x17b
+    uint8_t      mBloomReverse;                 // +0x17c (the constructor leaves it unset)
+    SP::SimpleVector<float> mLoopBoxColorCurve; // +0x180
+    SP::SimpleVector<float> mLoopBoxAlphaCurve; // +0x194
+    SP::SimpleVector<float> mSurfaces;          // +0x1a8
+    float        mBounce;                       // +0x1bc
+    float        mInterval;                     // +0x1c0
+    float        mStrength;                     // +0x1c4
+    float        mScout;                        // +0x1c8
+    float        mVertical;                     // +0x1cc
+    float        mKillHeight;                   // +0x1d0
+    float        mDeath;                        // +0x1d4
+    cEffectRange mHeightRange;                  // +0x1d8 (above, below)
+    uint64_t     mPinToMapID;                   // +0x1e0
+    uint64_t     mSurfaceID;                    // +0x1e8
+    uint64_t     mMapID;                        // +0x1f0
+    cCloudRandomWalk mWalk;                     // +0x1f8
+    cSPVector3   mAttractorPosition;            // +0x22c
+    cCloudAttractor mAttractor;                 // +0x238
+    SP::SimpleVector<float> s254;               // +0x254
 
     cCloudDescription();
     ~cCloudDescription();
@@ -1682,131 +1750,88 @@ void WriteSettings(IStream_s00f52df0* s, const Settings* o)
 cCloudDescription::~cCloudDescription()
 {
     FreeCounted(s254.mpBegin);
-    FreeCounted(v238.mpBegin);
-    FreeCounted(v214.mpBegin);
+    FreeCounted(mAttractor.mStrengthCurve.mpBegin);
+    FreeCounted(mWalk.mTurnOffsets.mpBegin);
     const FreeRangePtr_00a87300 fr = { FUN_00a87300 };
-    (s1a8.*fr.m)(s1a8.mpBegin, s1a8.mpEnd);
-    FreeCounted(s1a8.mpBegin);
-    FreeCounted(v194.mpBegin);
-    FreeCounted(s180.mpBegin);
-    FreeCounted(s164.mpBegin);
-    FreeCounted(vf0.mpBegin);
-    FreeCounted(d0.mpBegin);
-    FreeCounted(vb4.mpBegin);
-    FreeCounted(v9c.mpBegin);
-    FreeCounted(v84.mpBegin);
-    FreeCounted(v64.mpBegin);
+    (mSurfaces.*fr.m)(mSurfaces.mpBegin, mSurfaces.mpEnd);
+    FreeCounted(mSurfaces.mpBegin);
+    FreeCounted(mLoopBoxAlphaCurve.mpBegin);
+    FreeCounted(mLoopBoxColorCurve.mpBegin);
+    FreeCounted(mWiggles.mpBegin);
+    FreeCounted(mAlphaCurve.mpBegin);
+    FreeCounted(mColorCurve.mpBegin);
+    FreeCounted(mRotationCurve.mpBegin);
+    FreeCounted(mAspectCurve.mpBegin);
+    FreeCounted(mSizeCurve.mpBegin);
+    FreeCounted(mRateCurve.mpBegin);
     mVtbl = (void*)kRefCountBaseVtbl;
 }
 
 // @ 0x00f53590
 cCloudDescription::cCloudDescription()
+    : cDescriptionHeader(g_0148e910),
+      mFlags(0),
+      mLife(2.0f, 2.0f),
+      mPreroll(0.0f),
+      mEmitDelay(-1.0f, -1.0f),
+      mTrigger(-1.0f, -1.0f),
+      mDirectionMin(0.0f, 0.0f, 1.0f),
+      mDirectionMax(0.0f, 0.0f, 1.0f),
+      mSpeed(0.0f, 0.0f),
+      mVolumeMin(0.0f, 0.0f, 0.0f),
+      mVolumeMax(0.0f, 0.0f, 0.0f),
+      mRingThickness(-1.0f),
+      mLoopTime(1.0f),
+      mLoopMode(0),
+      mSpeedScale(0.0f),
+      mSizeVary(0.0f),
+      mAspectVary(0.0f),
+      mRotationVary(0.0f),
+      mRotationOffset(0.0f),
+      mColorVary(g_cloudDir),
+      mAlphaVary(0.0f),
+      b128(0),
+      mOverrideSet(0),
+      mTileX(1),
+      mTileY(1),
+      b12c(0),
+      mStart(0),
+      mCount(0),
+      mRandom(0),
+      mRateSpeed(0.0f),
+      mForce(g_cloudDir),
+      mWorldWind(0.0f),
+      mWorldGravity(0.0f),
+      mBombStrength(0.0f),
+      mBombOffset(g_cloudDir),
+      mDrag(0.0f),
+      f15c(0.0f),
+      mScrew(0.0f),
+      mBloomAlphaMin(0),
+      mBloomAlphaMax(0xff),
+      mBloomSizeMin(0),
+      mBloomSizeMax(0xff),
+      mBounce(1.0f),
+      mInterval(0.0f),
+      mStrength(0.0f),
+      mScout(0.0f),
+      mVertical(0.0f),
+      mKillHeight(-1.0e9f),
+      mDeath(0.0f),
+      mHeightRange(-10000.0f, 10000.0f),
+      mPinToMapID(0xffffffffffffffffULL),
+      mSurfaceID(0xffffffffffffffffULL),
+      mMapID(0xffffffffffffffffULL),
+      mAttractorPosition(g_cloudDir)
 {
-    mParser = 0;
-    mVtbl = (void*)0x148e910;
-    m08 = 0;
-
-    f0c = 2.0f;
-    f10 = 2.0f;
-    f14 = 0.0f;
-    f18 = -1.0f;
-    f1c = -1.0f;
-    f20 = -1.0f;
-    f24 = -1.0f;
-    f28 = 0.0f;
-    f2c = 0.0f;
-    f30 = 1.0f;
-    f34 = 0.0f;
-    f38 = 0.0f;
-    f3c = 1.0f;
-    f40 = 0.0f; f44 = 0.0f; f48 = 0.0f; f4c = 0.0f;
-    f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f;
-    f60 = -1.0f;
-
-    v64.mpBegin = 0; v64.mpEnd = 0; v64.mpCapacity = 0;
-    f78 = 1.0f;
-    w7c = 0;
-    f80 = 0.0f;
-    v84.mpBegin = 0; v84.mpEnd = 0; v84.mpCapacity = 0;
-    f98 = 0.0f;
-    v9c.mpBegin = 0; v9c.mpEnd = 0; v9c.mpCapacity = 0;
-    fb0 = 0.0f;
-    vb4.mpBegin = 0; vb4.mpEnd = 0; vb4.mpCapacity = 0;
-    fc8 = 0.0f;
-    fcc = 0.0f;
-    d0.mpBegin = 0; d0.mpEnd = 0; d0.mpCapacity = 0;
-
-    fe4 = kDefaultAxisX;
-    fe8 = kDefaultAxisY;
-    fec = kDefaultAxisZ;
-
-    vf0.mpBegin = 0; vf0.mpEnd = 0; vf0.mpCapacity = 0;
-    f104 = 0.0f;
-
-    a108 = -1;
-    a10c = -1;
-    b110 = 0; b111 = 0; b112 = 0; b113 = 0;
-    w114 = 0;
-    f118 = 0.0f;
-    a120 = -1;
-    a124 = -1;
-    b128 = 0; b129 = 0;
-    b12c = 0; b12d = 0; b12e = 0; b12f = 0;
-    f130[0] = 0.0f;
-    b12a = 1; b12b = 1;
-
-    f130[1] = kDefaultAxisX;
-    f130[2] = kDefaultAxisY;
-    f130[3] = kDefaultAxisZ;
-    f130[4] = 0.0f; f130[5] = 0.0f; f130[6] = 0.0f;
-    f130[7] = kDefaultAxisX;
-    f130[8] = kDefaultAxisY;
-    f130[9] = kDefaultAxisZ;
-    f130[10] = 0.0f; f130[11] = 0.0f; f130[12] = 0.0f;
-
-    s164.mpBegin = 0; s164.mpEnd = 0; s164.mpCapacity = 0;
-    b178 = 0; b17a = 0;
-    b179 = 0xff; b17b = 0xff;
-    s180.mpBegin = 0; s180.mpEnd = 0; s180.mpCapacity = 0;
-    v194.mpBegin = 0; v194.mpEnd = 0; v194.mpCapacity = 0;
-    s1a8.mpBegin = 0; s1a8.mpEnd = 0; s1a8.mpCapacity = 0;
-
-    f1bc[5] = -1.0e9f;
-    f1bc[0] = 1.0f;
-    f1bc[1] = 0.0f; f1bc[2] = 0.0f; f1bc[3] = 0.0f; f1bc[4] = 0.0f;
-    f1bc[6] = 0.0f;
-    f1bc[7] = -10000.0f;
-    f1bc[8] = 10000.0f;
-
-    a1e0[0] = -1; a1e0[1] = -1; a1e0[2] = -1;
-    a1e0[3] = -1; a1e0[4] = -1; a1e0[5] = -1;
-
-    a1f8[0] = 5.0f; a1f8[1] = 5.0f;
-    a1f8[2] = 0.0f; a1f8[3] = 0.0f;
-    a1f8[4] = 0.25f;
-    a1f8[5] = 0.0f; a1f8[6] = 0.0f;
-
-    v214.mpBegin = 0; v214.mpEnd = 0; v214.mpCapacity = 0;
-    b228 = 2;
-    f22c = kDefaultAxisX;
-    f230 = kDefaultAxisY;
-    f234 = kDefaultAxisZ;
-    v238.mpBegin = 0; v238.mpEnd = 0; v238.mpCapacity = 0;
-    f24c = 1.0f;
-    f250 = 0.0f;
-    s254.mpBegin = 0; s254.mpEnd = 0; s254.mpCapacity = 0;
-
-    Vector3 one;
-    one.x = 1.0f; one.y = 1.0f; one.z = 1.0f;
-    v64.push_back(30.0f);
-    d0.push_back(one);
-    vf0.push_back(1.0f);
-    v84.push_back(1.0f);
-    v9c.push_back(1.0f);
-    vb4.push_back(0.0f);
+    mRateCurve.push_back(30.0f);
+    mColorCurve.push_back(cSPVector3(1.0f, 1.0f, 1.0f));
+    mAlphaCurve.push_back(1.0f);
+    mSizeCurve.push_back(1.0f);
+    mAspectCurve.push_back(1.0f);
+    mRotationCurve.push_back(0.0f);
 }
 
-// A min/max pair written as one value (the delay and strength ranges at +0x200 and +0x208).
 struct FloatRange { float mMin, mMax; };
 static inline FloatRange MakeFloatRange(float v, float w)
 {
@@ -3065,11 +3090,11 @@ void cCloudEffect::Update(char flag)
 {
     if (flag == 0) {
         if (mFlag2c0 != 0)
-            ((FlagSet32*)&mCmd.m08)->set(31);
+            ((FlagSet32*)&mCmd.mFlags)->set(31);
         if (mCmd.b128 == 0) {
             if (mFlag2c0 != 0)
                 mCmd.b128 = 2;
-            else if ((*(FlagSet32*)&mCmd.m08 & *(FlagSet32*)&DAT_015b0bfc).any())
+            else if ((*(FlagSet32*)&mCmd.mFlags & *(FlagSet32*)&DAT_015b0bfc).any())
                 mCmd.b128 = 1;
         }
         cCloudEffectCommand_s00f57410* p = (cCloudEffectCommand_s00f57410*)operator new[](0x268, "Swarm", 0, 0, 0, 0);
@@ -3094,44 +3119,78 @@ void SWARM_CloudAddCommands(Registrar* p1, Registrar* p2)
     p1->AddGroup(kCloudCommandName, grp);
 }
 
+static inline void CopyVector(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
 // The byte-exact version is the lifted FUN_00f57590 thunk added below.
 cCloudDescription& cCloudDescription::operator=(const cCloudDescription& src)
 {
-    m08 = src.m08;
-    f0c = src.f0c; f10 = src.f10; f14 = src.f14; f18 = src.f18;
-    f1c = src.f1c; f20 = src.f20; f24 = src.f24;
-    f28 = src.f28; f2c = src.f2c; f30 = src.f30;
-    f34 = src.f34; f38 = src.f38; f3c = src.f3c;
-    f40 = src.f40; f44 = src.f44; f48 = src.f48; f4c = src.f4c;
-    f50 = src.f50; f54 = src.f54; f58 = src.f58; f5c = src.f5c;
-    f60 = src.f60;
-    v64 = src.v64;
-    f78 = src.f78; w7c = src.w7c; f80 = src.f80;
-    v84 = src.v84; f98 = src.f98; v9c = src.v9c;
-    fb0 = src.fb0; vb4 = src.vb4; fc8 = src.fc8; fcc = src.fcc;
-    d0.AssignFrom(src.d0);
-    fe4 = src.fe4; fe8 = src.fe8; fec = src.fec;
-    vf0 = src.vf0; f104 = src.f104;
-    a108 = src.a108; a10c = src.a10c;
-    b110 = src.b110; b111 = src.b111; b112 = src.b112; b113 = src.b113;
-    w114 = src.w114; f118 = src.f118;
-    a120 = src.a120; a124 = src.a124;
-    b128 = src.b128; b129 = src.b129; b12a = src.b12a; b12b = src.b12b;
-    b12c = src.b12c; b12d = src.b12d; b12e = src.b12e; b12f = src.b12f;
-    for (int i = 0; i < 13; ++i) f130[i] = src.f130[i];
-    s164.AssignFromB(src.s164);
-    b178 = src.b178; b179 = src.b179; b17a = src.b17a; b17b = src.b17b;
-    s180.AssignFromA(src.s180);
-    v194 = src.v194;
-    s1a8.AssignFromC(src.s1a8);
-    for (int i = 0; i < 9; ++i) f1bc[i] = src.f1bc[i];
-    for (int i = 0; i < 6; ++i) a1e0[i] = src.a1e0[i];
-    for (int i = 0; i < 7; ++i) a1f8[i] = src.a1f8[i];
-    v214 = src.v214;
-    b228 = src.b228;
-    f22c = src.f22c; f230 = src.f230; f234 = src.f234;
-    v238 = src.v238;
-    f24c = src.f24c; f250 = src.f250;
+    mFlags = src.mFlags;
+    mLife = src.mLife;
+    mPreroll = src.mPreroll;
+    mEmitDelay = src.mEmitDelay;
+    mTrigger = src.mTrigger;
+    CopyVector(mDirectionMin, src.mDirectionMin);
+    CopyVector(mDirectionMax, src.mDirectionMax);
+    mSpeed = src.mSpeed;
+    CopyVector(mVolumeMin, src.mVolumeMin);
+    CopyVector(mVolumeMax, src.mVolumeMax);
+    mRingThickness = src.mRingThickness;
+    mRateCurve = src.mRateCurve;
+    mLoopTime = src.mLoopTime;
+    mLoopMode = src.mLoopMode;
+    mSpeedScale = src.mSpeedScale;
+    mSizeCurve = src.mSizeCurve;
+    mSizeVary = src.mSizeVary;
+    mAspectCurve = src.mAspectCurve;
+    mAspectVary = src.mAspectVary;
+    mRotationCurve = src.mRotationCurve;
+    mRotationVary = src.mRotationVary;
+    mRotationOffset = src.mRotationOffset;
+    mColorCurve.AssignFrom(src.mColorCurve);
+    CopyVector(mColorVary, src.mColorVary);
+    mAlphaCurve = src.mAlphaCurve;
+    mAlphaVary = src.mAlphaVary;
+    mDrawInfo = src.mDrawInfo;
+    b128 = src.b128;
+    mOverrideSet = src.mOverrideSet;
+    mTileX = src.mTileX;
+    mTileY = src.mTileY;
+    b12c = src.b12c;
+    mStart = src.mStart;
+    mCount = src.mCount;
+    mRandom = src.mRandom;
+    mRateSpeed = src.mRateSpeed;
+    CopyVector(mForce, src.mForce);
+    mWorldWind = src.mWorldWind;
+    mWorldGravity = src.mWorldGravity;
+    mBombStrength = src.mBombStrength;
+    CopyVector(mBombOffset, src.mBombOffset);
+    mDrag = src.mDrag;
+    f15c = src.f15c;
+    mScrew = src.mScrew;
+    mWiggles.AssignFromB(src.mWiggles);
+    mBloomAlphaMin = src.mBloomAlphaMin;
+    mBloomAlphaMax = src.mBloomAlphaMax;
+    mBloomSizeMin = src.mBloomSizeMin;
+    mBloomSizeMax = src.mBloomSizeMax;
+    mBloomReverse = src.mBloomReverse;
+    mLoopBoxColorCurve.AssignFromA(src.mLoopBoxColorCurve);
+    mLoopBoxAlphaCurve = src.mLoopBoxAlphaCurve;
+    mSurfaces.AssignFromC(src.mSurfaces);
+    mBounce = src.mBounce;
+    mInterval = src.mInterval;
+    mStrength = src.mStrength;
+    mScout = src.mScout;
+    mVertical = src.mVertical;
+    mKillHeight = src.mKillHeight;
+    mDeath = src.mDeath;
+    mHeightRange = src.mHeightRange;
+    mPinToMapID = src.mPinToMapID;
+    mSurfaceID = src.mSurfaceID;
+    mMapID = src.mMapID;
+    mWalk = src.mWalk;
+    CopyVector(mAttractorPosition, src.mAttractorPosition);
+    mAttractor = src.mAttractor;
     s254.AssignFromD(src.s254);
     return *this;
 }

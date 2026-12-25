@@ -72,6 +72,9 @@ using EA::AutoRefCount;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/cIConfigManager.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "EA/RefCountVTemplate.h"
 #include "EA/Messaging/Server.h"
 #include "SP/EditorAccessors.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -85,7 +88,7 @@ void FUN_00f0c310_s00f0bb90(float a); void FUN_00f204c0(float a); void FUN_00ecb
 struct VObj; void* GetCameraController(VObj* p);
 namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); }; }
 namespace ns_f41dc0 { struct ScenarioObj { bool Eval427c0(); }; }
-namespace ns_f46560 { struct cScreen { void FUN_00f47080(int a); bool FUN_00f47170(int a, int b); bool FUN_00f46eb0(void*); bool FUN_00f47040(); }; }
+namespace ns_f46560 { struct cScreen { void FUN_00f47080(bool a); bool FUN_00f47170(unsigned __int64 id); bool FUN_00f46eb0(void*); bool FUN_00f47040(); }; }
 namespace ns_f455e0 { struct Scenario9 { void f45fd0(int a, int b, char c); void f46410(int, int, int); }; }
 namespace s00f3cf10 { struct cSec3 { void FUN_00f3da90(char* a, void* b); void* FUN_00f3dc70(int a); }; }
 namespace SP { class cAchievementsController { public: void DecrementAccumulatorValue(); }; }
@@ -1639,30 +1642,6 @@ extern const uint32_t kViewMessages[3] = { 0x7a43c598, 0x9818ab6c, 0x1dd7bda9 };
 extern "C" const char kAllocNameUI[];
 uint32_t g_dw15ace34 = 0x41464100;                            // 0x015ace34
 extern const uint32_t g_textGroups[6] = { 0x34000000, 0x7d86c6a, 0x7d86c7c, 0x7d86c87, 0x7d86c9f, 0x7d86ca8 };                   // 0x0148b39c
-template <class T> struct ARef {
-    T* mp;
-    __forceinline ARef& operator=(T* p)
-    {
-        T* old = mp;
-        if (p != old) {
-            if (p) p->AddRef();
-            mp = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-    __forceinline void Reset()
-    {
-        T* old = mp;
-        if (old) {
-            mp = 0;
-            old->Release();
-        }
-    }
-    ~ARef() { if (mp) mp->Release(); }
-    operator T*() const { return mp; }
-    T* operator->() const { return mp; }
-};
 struct IRefCounted {
     virtual void AddRef();                              // +0x00
     virtual void Release();                             // +0x04
@@ -1686,7 +1665,7 @@ virtual void v28();
 virtual void v2c();
 virtual void v30();
 virtual void v34();
-    virtual uint32_t GetRealArea();                     // +0x38 (value passed on to SetLayoutArea)
+    virtual const Rect& GetRealArea();                  // +0x38
 virtual void v3c();
 virtual void v40();
 virtual void v44();
@@ -1699,11 +1678,11 @@ virtual void v5c();
 virtual void v60();
 virtual void v64();
 virtual void v68();
-    virtual void SetLayoutArea(uint32_t area);          // +0x6c
+    virtual void SetLayoutArea(const Rect& area);       // +0x6c
 virtual void v70();
 virtual void v74();
 virtual void v78();
-    virtual void SetFlag(int flag, int value);          // +0x7c
+    virtual void SetFlag(int flag, bool value);         // +0x7c
     virtual void SetCaption(const wchar_t* text);       // +0x80
 virtual void v84();
 virtual void v88();
@@ -1732,12 +1711,7 @@ virtual void ve0();
 virtual void ve4();
 virtual void ve8();
 virtual void vec();
-    virtual IWindow_s00ef_5dd0* FindWindowByID(uint32_t id, int recursive);   // +0xf0
-};
-class cSPUILayout_s00ef_5dd0 { public:
-    bool Init(const EA::ResourceMan::Key& key, bool a, uint32_t b);                 // 0x008120d0
-    bool SetParentWin(IWindow_s00ef_5dd0* parent, bool a, uint32_t b);        // 0x008121b0
-    void SetReloadCallback(void (*cb)(void*, void*, bool), void* ctx);  // 0x00810090
+    virtual IWindow_s00ef_5dd0* FindWindowByID(uint32_t id, bool recursive);  // +0xf0
 };
 struct IAssetData_s00ef_5dd0 {
 virtual void a00();
@@ -1798,24 +1772,6 @@ struct cAssetSummary : IRefCounted {                    // type 0xe742574a
     uint32_t pad04[0x19];
     int mState[4];                                      // +0x68
 };
-namespace EA {
-namespace ResourceMan {
- EA::ResourceMan::Manager* GetManager();   // 0x0067dcd0
-}
-}
-struct IMessageListener { virtual void ml00(); };
-struct IAuthManager_s00ef_5dd0 {
-virtual void m00();
-virtual void m04();
-virtual void m08();
-virtual void m0c();
-virtual void m10();
-virtual void m14();
-virtual void m18();
-virtual void m1c();
-    virtual void m20();
-    virtual bool IsOffline();                                    // +0x24
-};
 namespace SP {
 namespace Pollen {
  class IAuthManager; IAuthManager* AuthManager();   // 0x00607a60
@@ -1843,11 +1799,18 @@ virtual void v44();
 virtual void v48();
     virtual void SetFocus(int a, IWindow_s00ef_5dd0* w);                    // +0x4c
 };
-struct cMetadataFetcher {
-};
+namespace mig_00612270 {
+struct IRefObj;
+struct cPollinatorLookup { bool Lookup(unsigned __int64 key, IRefObj** ppOut, bool bTouch); };  // 0x00612f50
+}
 namespace SP { struct cPollinator_s0061_08a0 {
     uint32_t pad[0x5c / 4];
-    cMetadataFetcher* mpFetcher;                                  // +0x5c
+    mig_00612270::cPollinatorLookup* mpFetcher;                 // +0x5c
+    bool FindMetadata(const unsigned __int64& id, IResource** out, bool request)
+    {
+        mig_00612270::cPollinatorLookup* fetcher = mpFetcher;
+        return fetcher->Lookup(id, (mig_00612270::IRefObj**)out, request);
+    }
     void PostGetAssetFeedEx(void *lo, void *hi);                // 0x00610c20
 }; } using ::SP::cPollinator_s0061_08a0;
 struct ShowParams {
@@ -1860,15 +1823,6 @@ struct ShowParams {
 struct cAssetVerbs {
     void Show(int one, ShowParams* p, cAssetData_s00ef_5dd0* asset);         // 0x006571e0
 };
-struct cAssetHelper70 {
-};
-struct cString_s00ef_5dd0 {                                                  // SP::cString
-    uint32_t mpBegin, mpEnd, mpCapacity, mAllocator;
-    cString_s00ef_5dd0();                                                    // 0x006b5060
-    ~cString_s00ef_5dd0();                                                   // 0x006b5240
-    void Load(uint32_t id, uint32_t group, const wchar_t* dflt);  // 0x006b54b0
-    const wchar_t* GetText();                                     // 0x006b55c0
-};
 struct cSPEditorVerbIconTray_s00ef_5da0 {
     int pad[0x18];                    // +0x00..+0x5f
     int mTimesPlayed;                 // +0x60
@@ -1877,48 +1831,78 @@ struct cSPEditorVerbIconTray_s00ef_5da0 {
 };
 extern cSPEditorVerbIconTray_s00ef_5da0* gAdventureTray;                     // 0x015ee298
 namespace SP { namespace Pollen { int GetAssetState(const EA::ResourceMan::Key&); } }
-struct PrimaryBase { virtual void p00(); };
-struct Primary : PrimaryBase, IMessageListener {                  // the large asset view proper
-    void ClearSelection();                                        // 0x00ef5dd0
-    void ShowMetadata(IResource* r);                              // 0x00ef5e90
+struct IAssetViewPart08 { virtual void q00(); };                  // +0x08 base
+struct AssetViewAnimatorBase {                                    // +0x0c base (AssetWindowAnimator)
+    virtual void r00();
+    uint32_t mFields[5];
 };
-struct MsgRegistration {            // App::MessageListenerData
-    EA::Messaging::Server* server;
-    IMessageListener* listener;
-    const uint32_t* ids;
-    uint32_t count;
-    uint32_t n;
+struct IAssetViewShow {                                           // +0x24 base: the large asset view interface
+    virtual int AddRef();
+    virtual int Release();
+    virtual bool SetAsset(IWindow_s00ef_5dd0* parent, cAssetData_s00ef_5dd0* asset, uint32_t verbTray, bool verbFlag, int unused);
 };
-struct AssetView {
-    void* vptr;                     // +0x00
-    uint32_t pad04[2];
-    cSPUILayout_s00ef_5dd0* mLayout;           // +0x0c
-    ARef<IRefCounted> mArg1;        // +0x10
-    ARef<IWindow_s00ef_5dd0> mWinFocus;             // +0x14
-    ARef<IWindow_s00ef_5dd0> mWinEnable;            // +0x18
-    uint32_t pad1c[(0x34 - 0x1c) / 4];
-    ARef<IWindow_s00ef_5dd0> mWinCaption;           // +0x34
-    uint32_t pad38[(0x58 - 0x38) / 4];
-    ARef<IWindow_s00ef_5dd0> mWinHide;              // +0x58
-    uint32_t pad5c[(0x70 - 0x5c) / 4];
-    cAssetHelper70* mHelper;        // +0x70
-    cAssetVerbs* mVerbs;            // +0x74
-    ARef<cAssetData_s00ef_5dd0> mAsset;        // +0x78   (ref-count sub-object at +0x10 of the asset)
-    ARef<S_005507a0> mMetadata; // +0x7c
-    ARef<cAssetSummary> mSummary;   // +0x80
-    uint32_t pad84[(0x94 - 0x84) / 4];
-    uint32_t mKeyLo, mKeyHi;        // +0x94, +0x98
-    uint8_t pad9c;
-    uint8_t mBusy;                  // +0x9d
-    uint8_t mFlag9e;
-    uint8_t mFlag9f;
-    int* mVecBegin;                 // +0xa0
-    int* mVecEnd;                   // +0xa4
-    uint32_t pada8[(0xcc - 0xa8) / 4];
-    MsgRegistration mReg;           // +0xcc
+struct AssetIdVector {                                            // eastl::fixed_vector of 4-byte ids
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    static void destruct(int* first, int* last)                   // the elements have no destructor: the loop is empty
+    {
+        for (; first != last; ++first)
+            ;
+    }
+    int* erase(int* first, int* last)
+    {
+        int* position = (int*)memcpy(first, last, (size_t)((char*)mpEnd - (char*)last)) + (mpEnd - last);
+        destruct(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(begin(), end()); }
+};
+inline void EA::Messaging::AutoHandler::AddHandler(Server* server, IHandler* handler, unsigned int const* ids, unsigned int count)
+{
+    mpServer = server;
+    mpHandler = handler;
+    mpIdArray = const_cast<unsigned int*>(ids);
+    mnIdArrayCount = count;
+    mnPriority = 0;
+    if (server && handler) {
+        for (unsigned int i = 0; i < count; ++i)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+struct AssetView : EA::UTFWin::IWinProc, EA::Messaging::IHandlerRC, IAssetViewPart08, AssetViewAnimatorBase, IAssetViewShow,
+                   EA::RefCountVTemplate<int> {      // the bases end at +0x30
+    EA::AutoRefCount<cSPUILayout> mLayout;                   // +0x30
+    EA::AutoRefCount<IWindow_s00ef_5dd0> mParent;            // +0x34
+    EA::AutoRefCount<IWindow_s00ef_5dd0> mWinRoot;           // +0x38
+    EA::AutoRefCount<IWindow_s00ef_5dd0> mWinEnable;         // +0x3c
+    uint32_t pad40[(0x58 - 0x40) / 4];
+    EA::AutoRefCount<IWindow_s00ef_5dd0> mWinCaption;        // +0x58
+    uint32_t pad5c[(0x7c - 0x5c) / 4];
+    EA::AutoRefCount<IWindow_s00ef_5dd0> mWinHide;           // +0x7c
+    uint32_t pad80[(0x94 - 0x80) / 4];
+    ns_f46560::cScreen* mScreen;                             // +0x94
+    cAssetVerbs* mVerbs;                                     // +0x98
+    EA::AutoRefCount<cAssetData_s00ef_5dd0> mAsset;          // +0x9c
+    EA::AutoRefCount<S_005507a0> mMetadata;                  // +0xa0
+    EA::AutoRefCount<cAssetSummary> mSummary;                // +0xa4
+    uint32_t padA8[(0xb8 - 0xa8) / 4];
+    union {
+        unsigned __int64 mAssetID;                           // +0xb8
+        void* mAssetIDParts[2];                              // the same id the way PostGetAssetFeedEx takes it
+    };
+    bool mFlagC0;                                            // +0xc0
+    bool mBusy;                                              // +0xc1
+    bool mWaitForMetadata;                                   // +0xc2
+    bool mWaitForImages;                                     // +0xc3
+    AssetIdVector mIds;                                      // +0xc4
+    uint32_t padD0[(0xf0 - 0xd0) / 4];
+    EA::Messaging::AutoHandler mAutoHandler;                 // +0xf0
 
-    Primary* GetPrimary() { return (Primary*)((char*)this - 0x24); }
-    bool SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t a3, bool a4, int a5);   // 0x00ef6700
+    virtual bool SetAsset(IWindow_s00ef_5dd0* parent, cAssetData_s00ef_5dd0* asset, uint32_t verbTray, bool verbFlag, int unused);   // 0x00ef6700
 };
 struct tEmbedUI {
     void* mpVtable;                    // +0x00 (view +0x0c)
@@ -2072,10 +2056,6 @@ struct CAutoRef {
     void* AsPPTypeParam();
     void* AsPPTypeParam(int);
 };
-namespace mig_00612270 {
-struct IRefObj;
-struct cPollinatorLookup { bool Lookup(unsigned __int64 key, IRefObj** ppOut, bool bTouch); };  // 0x00612f50
-}
 struct CMgrResult {
     char pad[0x84];
     int  f84;
@@ -7146,176 +7126,121 @@ void cLargeAssetView::OnMessage(void* sender, uint32_t msgId)
 }
 
 // @ 0x00ef6700
-bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t a3, bool a4, int a5)
+bool AssetView::SetAsset(IWindow_s00ef_5dd0* parent, cAssetData_s00ef_5dd0* asset, uint32_t verbTray, bool verbFlag, int)
 {
-    mBusy = 1;
+    mBusy = true;
     mAsset = asset;
-    mArg1 = a1;
-    mKeyLo = (uint32_t)-1;
-    mKeyHi = (uint32_t)-1;
+    mParent = parent;
+    mAssetID = (unsigned __int64)-1;
     mMetadata.Reset();
 
-    cAssetData_s00ef_5dd0* data = 0;
-    if (mAsset) {
-        data = (cAssetData_s00ef_5dd0*)mAsset->Cast(0x13d55dc8);
-        if (data) {
-            const EA::ResourceMan::Key* k = mAsset->GetKey();
-            ARef<IResource> ref;
-            ref.mp = 0;
-            EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
-            ref.Reset();
-            EA::ResourceMan::Key key;
-            key.mInstance = k->mInstance;
-            key.mType = 0x30bdee3;
-            key.mGroup = k->mGroup;
-            if (mgr->GetResource(*(const EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource **)&ref.mp, 0, 0, 0, 0)) {
-                S_005507a0* md = ref ? (S_005507a0*)ref->Cast(0x30bdee3) : 0;
-                mMetadata = md;
-            }
-        }
+    cAssetData_s00ef_5dd0* data = mAsset ? (cAssetData_s00ef_5dd0*)mAsset->Cast(0x13d55dc8) : 0;
+    if (data) {
+        const EA::ResourceMan::Key* key = mAsset->GetKey();
+        EA::AutoRefCount<IResource> ref;
+        if (SP::ResourceManager()->GetResource(EA::ResourceMan::Key(key->mInstance, 0x30bdee3, key->mGroup),
+                                                       (EA::ResourceMan::Resource**)ref.AsPPTypeParam(), 0, 0, 0, 0))
+            mMetadata = ref ? (S_005507a0*)ref->Cast(0x30bdee3) : 0;
     }
     mSummary.Reset();
 
-    ARef<IResource> ref2;
-    ref2.mp = 0;
-    {
-        cAssetData_s00ef_5dd0* a = mAsset;
-        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
-        ref2.Reset();
-        if (mgr->GetResource(*(const EA::ResourceMan::Key*)a->GetKey(), (EA::ResourceMan::Resource **)&ref2.mp, 0, 0, 0, 0)) {
-            cAssetSummary* s = ref2 ? (cAssetSummary*)ref2->Cast(0xe742574a) : 0;
-            mSummary = s;
-        }
-    }
+    EA::AutoRefCount<IResource> summary;
+    if (SP::ResourceManager()->GetResource(*mAsset->GetKey(), (EA::ResourceMan::Resource**)summary.AsPPTypeParam(), 0, 0, 0, 0))
+        mSummary = summary ? (cAssetSummary*)summary->Cast(0xe742574a) : 0;
 
-    ((cLargeAssetView*)GetPrimary())->ClearSelection();
-    IMessageListener* listener = GetPrimary();
-    EA::Messaging::Server* ms = ((EA::Messaging::Server*)::SP::MessageServer());
-    mReg.server = ms;
-    mReg.listener = listener;
-    mReg.ids = kViewMessages;
-    mReg.count = 3;
-    mReg.n = 0;
-    if (ms && listener) {
-        for (uint32_t i = 0; i < 12; i += 4)
-            ms->AddHandler((EA::Messaging::IHandler *)listener, *(const uint32_t*)((const char*)kViewMessages + i));
-    }
+    ((cLargeAssetView*)this)->ClearSelection();
+    mAutoHandler.AddHandler((EA::Messaging::Server*)::SP::MessageServer(), this, kViewMessages, 3);
 
-    if (data && mHelper) {
-        uint64_t id;
+    if (data && mScreen) {
+        unsigned __int64 id;
         if (!data->GetAssetID(id)) {
-            ((ns_f46560::cScreen*)mHelper)->FUN_00f47080(0);
+            mScreen->FUN_00f47080(false);
         } else {
-            ((ns_f46560::cScreen*)mHelper)->FUN_00f47080(1);
-            ((ns_f46560::cScreen*)mHelper)->FUN_00f47170((uint32_t)id, (uint32_t)(id >> 32));
+            mScreen->FUN_00f47080(true);
+            mScreen->FUN_00f47170(id);
         }
     }
 
     if (mVerbs) {
-        ShowParams p;
-        p.f0 = a3;
-        p.b4 = false;
-        p.b5 = a4;
-        p.b6 = true;
-        mVerbs->Show(1, &p, mAsset);
+        ShowParams params;
+        params.f0 = verbTray;
+        params.b4 = false;
+        params.b5 = verbFlag;
+        params.b6 = true;
+        mVerbs->Show(1, &params, mAsset);
     }
 
     if (mWinEnable) {
         bool isLocal = data && (char)((cSPAssetDataOTDB*)data)->IsLocalAsset();
         bool hasAuthor = data && data->GetAuthorID() != 0;
         bool offConfig = ((SP::cIConfigManager*)::SP::ConfigManager())->GetOption(0x5de7b4a) != 0;
-        bool offline = ((IAuthManager_s00ef_5dd0*)SP::Pollen::AuthManager())->IsOffline();
-        bool enable;
-        if (!offConfig && !offline && !isLocal && hasAuthor)
-            enable = true;
-        else
-            enable = false;
+        bool offline = SP::Pollen::AuthManager()->IsOffline();
+        bool enable = !offConfig && !offline && !isLocal && hasAuthor;
         mWinEnable->SetFlag(2, enable);
         mWinEnable->SetFlag(0x10, !enable);
     }
 
     if (mWinCaption) {
         gAdventureTray->mAdventurePoints = f00eed8c0(mAsset->GetKey());
-        cString_s00ef_5dd0 s;
-        s.Load(0x6f5943eb, 0x2100002, L"*adventure points*");
-        mWinCaption->SetCaption(s.GetText());
+        SP::cString text;
+        text.Load(0x6f5943eb, 0x2100002, L"*adventure points*");
+        mWinCaption->SetCaption(text.c_str());
     }
 
-    if (mMetadata) {
-        const EA::ResourceMan::Key* k = (const EA::ResourceMan::Key *)((S_005507a0*)mMetadata)->f();
-        mKeyLo = k->mInstance;
-        mKeyHi = k->mType;
-    }
+    if (mMetadata)
+        mAssetID = *(const unsigned __int64*)mMetadata->f();
 
     if (mWinHide)
-        mWinHide->SetFlag(1, 0);
+        mWinHide->SetFlag(1, false);
 
-    int ok = 1;
+    int state = 1;
     if (mAsset)
-        ok = ((int (__cdecl *)(const EA::ResourceMan::Key* k))&SP::Pollen::GetAssetState)(mAsset->GetKey());
+        state = SP::Pollen::GetAssetState(*mAsset->GetKey());
 
-    mFlag9e = 0;
-    mFlag9f = 0;
-    _ReadWriteBarrier();
-    {
-        int* first = mVecBegin;
-        int* last = mVecEnd;
-        memcpy(first, last, (size_t)((char*)mVecEnd - (char*)last));
-        mVecEnd -= (last - first);
-    }
-    _ReadWriteBarrier();
+    mWaitForMetadata = false;
+    mWaitForImages = false;
+    mIds.clear();
 
-    if ((mKeyLo & mKeyHi) != 0xffffffff && ok != 0) {
-        if (((IAuthManager_s00ef_5dd0*)SP::Pollen::AuthManager())->IsOffline()) {
-            IResource* out = 0;
-            cMetadataFetcher* f = ((cPollinator_s0061_08a0*)Pollinator_0067cb30())->mpFetcher;
-            if (((mig_00612270::cPollinatorLookup*)f)->Lookup(*(unsigned __int64*)&mKeyLo, (mig_00612270::IRefObj**)&out, false))
-                ((cLargeAssetView*)GetPrimary())->ShowMetadata(out);
-            if (out)
-                out->Release();
+    if (mAssetID != (unsigned __int64)-1 && state != 0) {
+        if (SP::Pollen::AuthManager()->IsOffline()) {
+            EA::AutoRefCount<IResource> metadata;
+            if (((cPollinator_s0061_08a0*)Pollinator_0067cb30())->FindMetadata(mAssetID, metadata.AsPPTypeParam(), false))
+                ((cLargeAssetView*)this)->ShowMetadata(metadata);
         } else {
-            cMetadataFetcher* f = ((cPollinator_s0061_08a0*)Pollinator_0067cb30())->mpFetcher;
-            if (((mig_00612270::cPollinatorLookup*)f)->Lookup(*(unsigned __int64*)&mKeyLo, 0, true))
-                mFlag9e = 1;
-            int i = 0;
-            for (uint32_t off = 0x68; off < 0x78; off += 4, ++i) {
-                if (mSummary) {
-                    int v = *(int*)((char*)(cAssetSummary*)mSummary + off);
-                    if (v == 1 || v == 0) {
-                        EA::ResourceMan::Key img = mAsset->GetImageKey();
-                        EA::ResourceMan::Key k2;
-                        k2.mInstance = img.mInstance;
-                        k2.mType = img.mType;
-                        k2.mGroup = (img.mGroup & 0xffffff00) | ((i + 1) & 0xff);
-                        if (!EA::ResourceMan::GetManager()->GetResource(*(const EA::ResourceMan::Key*)&k2, 0, 0, 0, 0, 0)) {
-                            ((cPollinator_s0061_08a0*)Pollinator_0067cb30())->PostGetAssetFeedEx((void *)mKeyLo, (void *)mKeyHi);
-                            mFlag9f = 1;
-                            break;
-                        }
+            if (((cPollinator_s0061_08a0*)Pollinator_0067cb30())->FindMetadata(mAssetID, 0, true))
+                mWaitForMetadata = true;
+            for (uint32_t i = 0; i < 4; ++i) {
+                if (mSummary && (mSummary->mState[i] == 1 || mSummary->mState[i] == 0)) {
+                    EA::ResourceMan::Key image = mAsset->GetImageKey();
+                    EA::ResourceMan::Key key(image.mInstance, image.mType, (image.mGroup & 0xffffff00) | ((i + 1) & 0xff));
+                    if (!SP::ResourceManager()->GetResource(key, 0, 0, 0, 0, 0)) {
+                        ((cPollinator_s0061_08a0*)Pollinator_0067cb30())->PostGetAssetFeedEx(mAssetIDParts[0], mAssetIDParts[1]);
+                        mWaitForImages = true;
+                        break;
                     }
                 }
             }
         }
     }
 
-    if (ok == 0) {
-        IWindow_s00ef_5dd0* w1 = ((IWindow_s00ef_5dd0*)((cSPUILayout*)mLayout)->FindWindowByID(0x7ccce30, 1));
-        IWindow_s00ef_5dd0* w2 = ((IWindow_s00ef_5dd0*)((cSPUILayout*)mLayout)->FindWindowByID(0x7ccce38, 1));
-        IWindow_s00ef_5dd0* w3 = ((IWindow_s00ef_5dd0*)((cSPUILayout*)mLayout)->FindWindowByID(0x8003ed0, 1));
-        IWindow_s00ef_5dd0* w4 = ((IWindow_s00ef_5dd0*)((cSPUILayout*)mLayout)->FindWindowByID(0x7da34f8, 1));
+    if (state == 0) {
+        IWindow_s00ef_5dd0* w1 = (IWindow_s00ef_5dd0*)mLayout->FindWindowByID(0x7ccce30, true);
+        IWindow_s00ef_5dd0* w2 = (IWindow_s00ef_5dd0*)mLayout->FindWindowByID(0x7ccce38, true);
+        IWindow_s00ef_5dd0* w3 = (IWindow_s00ef_5dd0*)mLayout->FindWindowByID(0x8003ed0, true);
+        IWindow_s00ef_5dd0* w4 = (IWindow_s00ef_5dd0*)mLayout->FindWindowByID(0x7da34f8, true);
         if (w1)
-            w1->SetFlag(1, 0);
+            w1->SetFlag(1, false);
         if (w4)
-            w4->SetFlag(1, 0);
+            w4->SetFlag(1, false);
         if (w2 && w3) {
             w2->SetLayoutArea(w3->GetRealArea());
-            IWindow_s00ef_5dd0* w5 = w2->FindWindowByID(0x7b69988, 1);
+            IWindow_s00ef_5dd0* w5 = w2->FindWindowByID(0x7b69988, true);
             if (w5)
-                w5->SetFlag(1, 0);
+                w5->SetFlag(1, false);
         }
     }
 
-    ((IWindowManager*)::SP::WindowManager())->SetFocus(0, mWinFocus.mp);
+    ((IWindowManager*)::SP::WindowManager())->SetFocus(0, mWinRoot);
     return true;
 }
 

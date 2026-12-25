@@ -112,7 +112,7 @@ struct FixedUIntVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x00899480
+    __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x00899480
 };
 
 struct FixedRunVec : public eastl::fixed_vector<Typesetter::RunInfo, 4, 1> {
@@ -436,44 +436,56 @@ void EA::Text::Typesetter::AdjustWhitespaceEmbedding()
     }
 }
 
+struct FixedUIntVec64 : EA::Text::FixedUIntVec {
+    uint32_t mAllocatorFlags;                                // +0x0c
+    uint32_t* mpPoolBegin;                                   // +0x10
+    uint32_t mPad14;                                         // +0x14
+    uint32_t mBuffer[64];                                    // +0x18
+    FixedUIntVec64() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 64; mpBegin = mBuffer; }
+    ~FixedUIntVec64()
+    {
+        for (uint32_t* p = mpBegin; p != mpEnd; ++p) {}
+        if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    uint32_t& operator[](unsigned i) { return mpBegin[i]; }
+    void push_back(const uint32_t& v)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* p = mpEnd++;
+            if (p) *p = v;
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
 // @ 0x0089b900
 void EA::Text::Typesetter::Justify()
 {
     float remaining = mfLayoutSpace - mLineLayout.mLineMetrics.mfVisibleSpace;
     if (remaining < 0.0f)
         return;
-
-    uint32_t buffer[64];
-    FixedUIntVec spaces;
-    spaces.mpBegin    = buffer;
-    spaces.mpEnd      = buffer;
-    spaces.mpCapacity = buffer + 64;
-    unsigned nChars = mLineLayout.mLineMetrics.mnVisibleLineLength;
-    for (uint32_t i = 0; i < nChars; ++i) {
-        wchar_t* pc = mLineLayout.mCharArray.mpBegin + i;
-        wchar_t c = *pc;
-        if (c == L' ' || c == 0xa0 || c == 0x3000 ||
-            (c == 0x200b && i != 0 && (uint16_t)(pc[-1] - 0xe00) < 0x80)) {
-            if (spaces.mpEnd < spaces.mpCapacity) {
-                uint32_t* p = spaces.mpEnd;
-                spaces.mpEnd = p + 1;
-                if (p) *p = i;
-            } else {
-                spaces.DoInsertValue(spaces.mpEnd, i);
+    {
+        FixedUIntVec64 spaces;
+        {
+        uint32_t nChars = mLineLayout.mLineMetrics.mnVisibleLineLength;
+        for (uint32_t i = 0; i < nChars; ++i) {
+            const wchar_t* pc = mLineLayout.mCharArray.mpBegin + i;
+            if (*pc == L' ' || *pc == 0xa0 || *pc == 0x3000 ||
+                (*pc == 0x200b && i > 0 && (uint32_t)(pc[-1] - 0xe00) < 0x80))
+                spaces.push_back(i);
+        }
+        }
+        if (!spaces.empty()) {
+            uint32_t nSpaces = spaces.size();
+            float perSpace = remaining / spaces.size();
+            for (uint32_t k = 0; k < nSpaces; ++k) {
+                uint32_t glyph = GlyphIndexOf(mLineLayout, spaces[k] + 1);
+                mLineLayout.OffsetSegment(perSpace, 0.0f, glyph, mLineLayout.mGlyphLayoutInfoArray.size());
             }
         }
     }
-    if (spaces.mpBegin != spaces.mpEnd) {
-        unsigned nSpaces = spaces.mpEnd - spaces.mpBegin;
-        float perSpace = remaining / (float)nSpaces;
-        for (unsigned k = 0; k < nSpaces; ++k) {
-            unsigned next = spaces.mpBegin[k] + 1;
-            unsigned glyph = GlyphIndexOf(mLineLayout, next);
-            mLineLayout.OffsetSegment(perSpace, 0.0f, glyph, mLineLayout.mGlyphLayoutInfoArray.size());
-        }
-    }
-    if (spaces.mpBegin && spaces.mpBegin != buffer)
-        operator delete(spaces.mpBegin);
 }
 
 // @ 0x0089ba90
@@ -1141,9 +1153,9 @@ ValueFlagPair* ValueFlagPair::Store(void* pValue)
 // @ 0x00897620  clear the paired flag, then store a non-null value
 void ValueFlagPair::Assign(void* pValue)
 {
-    mpFlag = 0;
     if (pValue != 0)
         mpValue = pValue;
+    mpFlag = 0;
 }
 
 // @ 0x00897640  store three floats
@@ -2235,7 +2247,10 @@ __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
 
 namespace ns0089d3b0 {
 struct LLBase_s00898bd0 { void Ctor00898bd0(void* arg); };  // 0x00898bd0
-struct ScheduleLocation_lift { uint32_t mnScheduleIndex, mnCharBase, mnCharOffset; };
+struct ScheduleLocation_lift {
+    uint32_t mnScheduleIndex, mnCharBase, mnCharOffset;
+    ScheduleLocation_lift() : mnScheduleIndex(0), mnCharBase(0), mnCharOffset(0) {}
+};
 struct SchedVec_lift {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc; void* mPad;
     SchedVec_lift(void* a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAlloc(a), mPad(0) {}
@@ -2248,20 +2263,23 @@ struct TextStyle_lift : EA::Text::TextStyle {
 struct StyleVec_lift {
     TextStyle_lift** mpBegin; TextStyle_lift** mpEnd; TextStyle_lift** mpCapacity;
     uint32_t pad0; void* mpPoolBegin; uint32_t pad1; TextStyle_lift* mBuffer[8];
-    void Init() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 8; }
+    void Init() { TextStyle_lift** b = mBuffer; mpPoolBegin = b; mpEnd = b; mpBegin = b; mpCapacity = b + 8; }
     StyleVec_lift() { Init(); ((FixedVec11Obj*)this)->resize(1); }
 };
 extern "C" void __fastcall FUN_0089a570(void* self);           // 0x0089a570 (this in ECX)
 extern "C" char g_01549840[];                               // 0x01549840
+struct LayoutStyleBlock_lift {
+    char mData[0xf8 - 0x14];
+    LayoutStyleBlock_lift() { FUN_0089a570(this); }           // 0x0089a570
+};
 struct LayoutSettings_lift {
     char pad0[0x14];
-    char mSub;                                              // +0x14 (0x0089a570 ctor)
-    char pad1[0xf8 - 0x15];
+    LayoutStyleBlock_lift mSub;                              // +0x14
     TextStyle_lift mTextStyleDefault;                        // +0xf8
     uint32_t pad370;
     float mfYScale;                                          // +0x374
     uint32_t pad378;
-    LayoutSettings_lift() { FUN_0089a570(&mSub); ((LayoutSettingsStub_s007a7d50*)this)->AssignFrom((const LayoutSettingsStub_s007a7d50*)g_01549840); }
+    LayoutSettings_lift() { ((LayoutSettingsStub_s007a7d50*)this)->AssignFrom((const LayoutSettingsStub_s007a7d50*)g_01549840); }
 };
 struct RunInfo_lift { uint32_t mScript; int mnBidiLevel; uint32_t mnCharBegin; uint32_t mnCharEnd; };
 struct RunVecInit_lift {

@@ -760,34 +760,30 @@ void cJobManager::PreShutdown()
     while (((bool (__thiscall*)(cJobManager*, cJobThread*, int, int))(*(void***)this)[7])(this, mpSyncThread, 0, 1)) {}
 }
 
+struct JobMutexLock {
+    Mutex* mpMutex;
+    JobMutexLock(Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexFlags); }
+    ~JobMutexLock() { mpMutex->Unlock(); }
+};
+
 // @ 0x0068fda0
 bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 {
-    mMutex.Lock(g_MutexFlags);
+    JobMutexLock lock(&mMutex);
     cJobData* pJob;
-    intrusive_list_node* pFree = &mJobs[SP::kJobStatusFree].mAnchor;
-    if (!IsListEmpty(pFree)) {
-        intrusive_list_node* pNode = pFree->mpNext;
-        pNode->mpNext->mpPrev = pFree;
-        pFree->mpNext = pNode->mpNext;
-        pNode->mpPrev = 0;
-        pNode->mpNext = 0;
-        pJob = static_cast<cJobData*>(pNode);
+    if (!IsListEmpty(&mJobs[SP::kJobStatusFree].mAnchor)) {
+        pJob = static_cast<cJobData*>(ListFront(mJobs[SP::kJobStatusFree]));
+        ListPopFront(mJobs[SP::kJobStatusFree]);
     } else {
-        void* pMem = operator new[](sizeof(cJobData), "App/cJobManager/cJob", 0, 0, 0, 0);
-        pJob = pMem ? new (pMem) cJobData : 0;
+        pJob = new ("App/cJobManager/cJob", 0, 0, 0, 0) cJobData;
     }
-    cJob* pOut = 0;
+    cJob* pOut;
     if (pJob != 0) {
         pOut = pJob;
         pOut->AddRef();
-        pOut->mpCallback = 0;
-        pOut->mpCallbackData = 0;
-        if (pJob->mpExtraObject.mpObject) {
-            IUnknown32* pExtra = pJob->mpExtraObject.mpObject;
-            pJob->mpExtraObject.mpObject = 0;
-            pExtra->Release();
-        }
+        pJob->mpCallback = 0;
+        pJob->mpCallbackData = 0;
+        pJob->mpExtraObject.Reset();
         pJob->mpDebugName = 0;
         pJob->mPriority = 0;
         pJob->mRealPriority = 0;
@@ -796,12 +792,12 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
         pJob->mSlot = 0xffffffff;
         pJob->mpManager = this;
         pJob->mbSynchronousWait = false;
-        AppendTail(&mJobs[SP::kJobStatusSuspended].mAnchor, static_cast<intrusive_list_node*>(pJob));
+        AppendTail(&mJobs[SP::kJobStatusSuspended].mAnchor, pJob);
+    } else {
+        pOut = 0;
     }
     *ppOut = pOut;
-    bool ok = (pJob != 0);
-    mMutex.Unlock();
-    return ok;
+    return pJob != 0;
 }
 
 // @ 0x0068fed0
@@ -888,12 +884,6 @@ cJobLink* cJobManagerExt::GetFreeLink()
     return link;
 }
 
-struct JobMutexLock {
-    Mutex* mpMutex;
-    JobMutexLock(Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexFlags); }
-    ~JobMutexLock() { mpMutex->Unlock(); }
-};
-
 // @ 0x006900b0
 void cJobManagerExt::GetJobStatus(cJobData* pJob)
 {
@@ -943,6 +933,39 @@ bool cJobManager::Init(unsigned int affinities, void (__cdecl *initThreadFunc)(c
     return true;
 }
 
+// eastl::intrusive_list operations on the shared anchor
+inline intrusive_list_node* ListBack(eastl::intrusive_list_base& list) { return list.mAnchor.mpPrev; }
+inline void ListPopBack(eastl::intrusive_list_base& list)
+{
+    intrusive_list_node* const pNode = list.mAnchor.mpPrev;
+    list.mAnchor.mpPrev->mpPrev->mpNext = &list.mAnchor;
+    list.mAnchor.mpPrev = list.mAnchor.mpPrev->mpPrev;
+    if (pNode != &list.mAnchor) {
+        pNode->mpPrev = 0;
+        pNode->mpNext = 0;
+    }
+}
+
+inline void DeleteJob(cJobData* pJob)
+{
+    if (pJob != 0) {
+        ClearList(&pJob->mDependents.mAnchor);
+        ClearList(&pJob->mDependencies.mAnchor);
+        pJob->mpExtraObject.~AutoRefCount();
+        operator delete[](pJob);
+    }
+}
+
+inline void DeleteWaitNode(JobWaitNode* pNode)
+{
+    if (pNode != 0) {
+        pNode->mpNext = 0;
+        pNode->mpPrev = 0;
+        pNode->mSemaphore.~Semaphore();
+        operator delete[](pNode);
+    }
+}
+
 // @ 0x006903c0
 void cJobManager::Shutdown()
 {
@@ -952,46 +975,24 @@ void cJobManager::Shutdown()
         mpSyncThread = 0;
     }
     for (int i = 0; i < SP::kJobStatusCount; ++i) {
-        intrusive_list_node* pList = &mJobs[i].mAnchor;
-        while (!IsListEmpty(pList)) {
-            intrusive_list_node* pNode = pList->mpPrev;
-            pNode->mpPrev->mpNext = pList;
-            pList->mpPrev = pNode->mpPrev;
-            if (pNode != pList) {
-                pNode->mpPrev = 0;
-                pNode->mpNext = 0;
-            }
-            cJobData* pJob = static_cast<cJobData*>(pNode);
-            if (pJob->mpExtraObject.mpObject != 0) {
-                IUnknown32* pExtra = pJob->mpExtraObject.mpObject;
-                pJob->mpExtraObject.mpObject = 0;
-                pExtra->Release();
-            }
-            if (pJob != 0) {
-                ClearList(&pJob->mDependents.mAnchor);
-                ClearList(&pJob->mDependencies.mAnchor);
-                operator delete[](pJob);
-            }
+        eastl::intrusive_list<cJobData>& list = mJobs[i];
+        while (!IsListEmpty(&list.mAnchor)) {
+            cJobData* pJob = static_cast<cJobData*>(ListBack(list));
+            ListPopBack(list);
+            pJob->mpExtraObject.Reset();
+            DeleteJob(pJob);
         }
     }
-    intrusive_list_node* pList = &mFreeLinks.mAnchor;
-    while (!IsListEmpty(pList)) {
-        intrusive_list_node* pNode = pList->mpPrev;
-        pNode->mpPrev->mpNext = pList;
-        pList->mpPrev = pNode->mpPrev;
-        if (pNode != pList) { pNode->mpPrev = 0; pNode->mpNext = 0; }
-        operator delete[](pNode);
+    while (!IsListEmpty(&mFreeLinks.mAnchor)) {
+        cJobLink* pLink = static_cast<cJobLink*>(static_cast<JobDependencyNode*>(ListBack(mFreeLinks)));
+        ListPopBack(mFreeLinks);
+        if (pLink != 0)
+            operator delete[](pLink);
     }
-    pList = &mFreeWaitNodes.mAnchor;
-    while (!IsListEmpty(pList)) {
-        intrusive_list_node* pNode = pList->mpPrev;
-        pNode->mpPrev->mpNext = pList;
-        pList->mpPrev = pNode->mpPrev;
-        if (pNode != pList) { pNode->mpPrev = 0; pNode->mpNext = 0; }
-        if (pNode != 0) {
-            static_cast<JobWaitNode*>(pNode)->mSemaphore.~Semaphore();
-            operator delete[](pNode);
-        }
+    while (!IsListEmpty(&mFreeWaitNodes.mAnchor)) {
+        JobWaitNode* pNode = static_cast<JobWaitNode*>(ListBack(mFreeWaitNodes));
+        ListPopBack(mFreeWaitNodes);
+        DeleteWaitNode(pNode);
     }
 }
 

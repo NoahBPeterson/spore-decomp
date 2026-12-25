@@ -58,6 +58,8 @@ struct cIRefCount;
 struct cRefVecL;
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    char mReserved[0xa0];
+    cModelAnimData();  // 0x007400f0
     int GetAnimationMoveToTimes(int, int*, char);  // 0x0073abb0
     bool SetActive(int, int, bool, float, bool);  // 0x0073ac20
     void Animate(float);  // 0x0073afb0
@@ -119,8 +121,19 @@ struct S8 { void m4a0(int*, int*); };  // 0x006ec4a0
 extern "C" void FUN_00747340(int) throw(...);  // 0x00747340
 namespace port_00702500 { struct OwnedVector { ~OwnedVector(); }; }  // 0x00702500
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }  // 0x0069b1c0
-struct PickSrc {
-    unsigned short f0, f1; float a, b, c; int d; float rot[9];
+struct PickSrc {                                 // cSPTransform layout with the inline copy this file needs
+    unsigned short mFlags, mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    PickSrc() {}
+    PickSrc(const PickSrc& o) : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation), mScale(o.mScale) { mRotation.Assign(o.mRotation); }
+    __forceinline void Translate(const cSPVector3& v)
+    {
+        mTranslation.x += v.x; mTranslation.y += v.y; mTranslation.z += v.z;
+        mFlags |= 4;   // cSPTransform::kHasTranslation
+        mModificationCount++;
+    }
     void Accumulate(const PickSrc& xf);   // 0x0040ccb0
 };
 struct MapUU { unsigned int* operator_idx(const unsigned int*); };  // 0x00643a40
@@ -371,6 +384,7 @@ struct Model_s0074_4ad0 {
     int      mnRefCount;              // +0x40
     char     pad44[0x94 - 0x44];      // +0x44
 };
+struct FlagObj { void SetFlags(bool a, bool b); };  // 0x0073a800, defined in SPEngine/SPGraphicsModelInstance.cpp
 struct cModelInstance_s0074_4ad0 {
     __forceinline void SetBoneTable(int a, int b) { ((SP::cModelAnimData*)this)->SetBoneTable(a, (const SP::cMDBoneTransform*)b); }  // 0x0073b800 (cModelInstance::SetBoneTable)
     __forceinline void SetBoneCallback(int a, int b, int c, int d) { ((SP::cModelAnimData*)this)->SetBoneCallback(a, (void*)b, (void*)c, (void*)d); }  // 0x0073b840 (cModelInstance::SetBoneCallback)
@@ -383,7 +397,7 @@ struct cModelInstance_s0074_4ad0 {
     __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }  // 0x007434b0 (cModelInstance::UpdatePickMesh)
     __forceinline bool PickLineWithHit(const float* a, const float* b, void* xf, float* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit(a, b, (::cTransformData*)xf, out); }  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
-    void SetFlags(int a, int b);
+    __forceinline void SetFlags(bool a, bool b) { ((FlagObj*)this)->SetFlags(a, b); }  // 0x0073a800
     void Method742cf0(void* a);
     __forceinline void ConstructFromGameModelResource(void* a) { ((SP::cModelAnimData*)this)->ConstructFromGameModelResource((char*)a); }  // 0x00742db0 (cModelInstance::ConstructFromGameModelResource)
     __forceinline int  GetAnimationIDs() { return ((S_0073aba0*)this)->Count(); }  // 0x0073aba0 (cModelInstance::GetAnimationIDs)
@@ -985,7 +999,7 @@ struct Xf_s0074_9370 {                                                         /
     ZeroVec3_s0074_9370 mTranslation;
     float    mScale;
     Matrix3_s0074_9370  mRotation;
-    Xf_s0074_9370() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
+    Xf_s0074_9370() throw() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
     Xf_s0074_9370& operator=(const Xf_s0074_9370& rhs);                        // 0x00537dc0
 };
 struct CMWInstance_s0074_9370 {
@@ -1658,12 +1672,16 @@ struct cModelNode {
   char padb0[4];
   cB4Obj mB4;               // +0xb4
   uint8_t mFlagCC;          // +0xcc
-  char padcd[0x12c - 0xcd];
+  char padcd[0xe4 - 0xcd];
+  PickSrc mPickXf;          // +0xe4
+  char pad11c[0x12c - 0x11c];
   uint32_t mFlags12c;       // +0x12c
   char pad130[0x138 - 0x130];
   uint32_t mCreateFlags;    // +0x138
   cModelNode(cModelWorld_s0074_d4b0* world);   // 0x00746e50
   void* Obj() { return (char*)this + 8; }
+  // mCookie (+0x9c) starts an array of model instances, indexed by kind (4 = mCookie2).
+  SP::cModelInstanceRetail* Instance(int kind) const { return (SP::cModelInstanceRetail*)(&mCookie)[kind]; }
 };
 #pragma pack(pop)
 struct FixedAllocatorBase_00926650 { bool AddCore(void* core, unsigned n); };   // 0x00926650
@@ -3996,22 +4014,22 @@ void cModelWorld_s0074_4ad0::SetSomeFloat(Model_s0074_4ad0* model, float v)
 void cModelWorld_s0074_4ad0::SetEffectEnabled(Model_s0074_4ad0* model, char a, char b, int id)
 {
     cMWModelInternal_s0074_4ad0* m = model ? static_cast<cMWModelInternal_s0074_4ad0*>(model) : 0;
+    int arg = (b == 0);
     EffectEntry* e = *(EffectEntry**)((char*)m + 0xdc);
-    if (!e || !e->mpInner)
-        return;
-    do {
-        if (id == 0 || (id == (int)e->mID && e->mPad4 == 0)) {
-            if ((*(uint32_t*)((char*)m + 0xc) >> 0x13) & 1) {
-                int arg = (b == 0);
-                if (a)
-                    e->mpInner->v08(arg);
-                else
-                    e->mpInner->v0C(arg);
+    if (e) {
+        while (e->mpInner) {
+            if (id == 0 || (uint64_t)(uint32_t)id == e->mKey) {
+                if ((uint8_t)(m->mFlags >> 0x13) & 1) {
+                    if (a)
+                        e->mpInner->v08(arg);
+                    else
+                        e->mpInner->v0C(arg);
+                }
+                e->mEnabled = a;
             }
-            e->mEnabled = a;
+            e++;
         }
-        e = (EffectEntry*)((char*)e + 0x48);
-    } while (e->mpInner);
+    }
 }
 
 // @ 0x00744e10
@@ -4205,27 +4223,49 @@ void* Small7::Init()
     return this;
 }
 
+struct ModelInstRef_7453d0 {
+    cModelInstance_s0074_4ad0* mp;
+    ModelInstRef_7453d0(cModelInstance_s0074_4ad0* p) : mp(p) {
+        if (mp)
+            *(int*)((char*)mp + 4) += 1;
+    }
+    ~ModelInstRef_7453d0() {
+        if (mp) {
+            int* r = (int*)((char*)mp + 4);
+            if (--(*r) == 0)
+                ((void(__thiscall*)(void*, int))(*(void***)mp)[0])(mp, 1);
+        }
+    }
+};
+static inline void* operator new(unsigned n, const char* name, int a, int b, const char* c, int d) {
+    return EA_New(n, name, a, b, c, d);
+}
+static inline void operator delete(void* p, const char*, int, int, const char*, int) {
+    EA_Free(p);
+}
 // @ 0x007453d0
-extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
+extern "C" void __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
-    cModelInstance_s0074_4ad0* inst = (cModelInstance_s0074_4ad0*)EA_New(0xa0, "Graphics/ModelManager/Animations", 0, 0, 0, 0);
-    if (inst)
-        inst = inst->Init();
-    if (inst)
-        *(int*)((char*)inst + 4) += 1;
-    inst->SetFlags(flags & 1, (flags >> 1) & 1);
-    void* r1 = 0;
+    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) SP::cModelAnimData());
+    inst.mp->SetFlags((flags & 1) != 0, ((flags >> 1) & 1) != 0);
     void* h = GetThing(arg2);
-    if (h) r1 = (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b);
-    void* r2 = 0;
+    void* r1 = h ? (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b) : 0;
     void* h2 = GetThing(arg2);
-    if (h2) r2 = (void*)((int (__thiscall*)(void*, int))((*(void***)h2)[3]))(h2, 0xe6bce5);
-    if (r1)
-        inst->Method742cf0(r1);
-    else if (r2)
-        inst->ConstructFromGameModelResource(r2);
-    *out = inst;
-    return true;
+    void* r2 = h2 ? (void*)((int (__thiscall*)(void*, int))((*(void***)h2)[3]))(h2, 0xe6bce5) : 0;
+    if (r1) {
+        inst.mp->Method742cf0(r1);
+        *out = inst.mp;
+        inst.mp = 0;
+        return;
+    }
+    if (r2) {
+        inst.mp->ConstructFromGameModelResource(r2);
+        *out = inst.mp;
+        inst.mp = 0;
+        return;
+    }
+    *out = inst.mp;
+    inst.mp = 0;
 }
 
 // @ 0x007454f0
@@ -4713,41 +4753,43 @@ extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int p
     PromoteF60(first, topPosition, position, value, compare);
 }
 
+struct OwnerObject { virtual int AddRef(); virtual int Release(); };
+struct OwnerRef {                       // an AutoRefCount
+    OwnerObject* p;
+    OwnerRef(OwnerObject* object = 0) : p(object) { if (p) p->AddRef(); }
+    ~OwnerRef() { if (p) p->Release(); }
+};
+struct ModelColor { float r, g, b; ModelColor(const ModelColor& c) : r(c.r), g(c.g), b(c.b) {} };
+struct ModelCorner { float x, y, z; ModelCorner(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct ModelBox {                       // a box around the origin
+    ModelCorner mMin, mMax;
+    ModelBox() : mMin(-1.0f, -1.0f, -1.0f), mMax(1.0f, 1.0f, 1.0f) {}
+};
+struct ModelGroups { int mWords[2]; ModelGroups() { mWords[0] = 0; mWords[1] = 0; } };
+struct ModelBase {                      // SP::cMWModel, 0x94 bytes
+    void*         mpWorld;              // +0x00
+    int           mFlags;               // +0x04
+    Xf_s0074_9370 mTransform;           // +0x08
+    int           mRefCount;            // +0x40
+    ModelGroups   mGroups;              // +0x44
+    ModelColor    mColor;               // +0x4c
+    float         mAlpha;               // +0x58
+    bool          mB5c, mB5d;           // +0x5c, +0x5d
+    int           mUserData;            // +0x60
+    OwnerRef      mOwner;               // +0x64
+    short         mVisibility;          // +0x68
+    float         mRadius;              // +0x6c
+    ModelBox      mBox;                 // +0x70
+    float         mNear, mFar;          // +0x88, +0x8c
+    OwnerRef      mProperties;          // +0x90
+    ModelBase(void* world);
+    ~ModelBase();
+};
 // @ 0x00745f90
-__forceinline void Matrix3Assign_0041cb40(void* dst, const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)dst)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } // 0x0041cb40
-DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
+ModelBase::ModelBase(void* world)
+    : mpWorld(world), mFlags(0), mRefCount(0), mColor((const ModelColor&)g_f1537ab0), mAlpha(1.0f), mB5c(false), mB5d(false), mUserData(0),
+      mRadius(1.0f), mNear(3.402823466e+38f), mFar(3.402823466e+38f)
 {
-    self->mOwner = owner;
-    self->mFlags = 0;
-    self->mA = 0;
-    self->mB = 0;
-    self->mPos.x = gModelOrigin[0];
-    self->mPos.y = gModelOrigin[1];
-    self->mPos.z = gModelOrigin[2];
-    self->mScale = g_f1485720;
-    Matrix3Assign_0041cb40(self->mRotation, &g_f162ec38);
-    self->mR0 = 0;
-    self->mR1 = 0;
-    self->mR2 = 0;
-    self->mDir.x = g_f1537ab0;
-    self->mDir.y = g_f1537ab4;
-    self->mDir.z = g_f1537ab8;
-    self->mDirScale = g_f1485720;
-    self->mB0 = false;
-    self->mB1 = false;
-    self->mP0 = 0;
-    self->mP1 = 0;
-    self->mF0 = g_f1485720;
-    self->mF1 = g_f13eb1bc;
-    self->mF2 = g_f13eb1bc;
-    self->mF3 = g_f13eb1bc;
-    self->mF4 = g_f1485720;
-    self->mF5 = g_f1485720;
-    self->mF6 = g_f1485720;
-    self->mF7 = g_f140d674;
-    self->mF8 = g_f140d674;
-    self->mLast = 0;
-    return self;
 }
 
 // @ 0x007460b0
@@ -5232,38 +5274,55 @@ Rec48::Rec48()
     f = 1;
 }
 
+struct CookieSlot {                     // a reference to a model's mesh cookie
+    cCookie* p;
+    CookieSlot() : p(0) {}
+    ~CookieSlot()
+    {
+        if (p) {
+            const int n = p->mRefCount - 1;
+            p->mRefCount = n;
+            if (n == 0) {
+                p->mRefCount = 1;
+                p->DeletingDtor(1);
+            }
+        }
+    }
+};
+struct ModelFlags {                     // bitset<32>
+    unsigned int mWord;
+    ModelFlags() : mWord(0) {}
+    __forceinline void set(unsigned int bit, bool value) { if (bit < 32) { if (value) mWord |= 1u << (bit & 31); else mWord &= ~(1u << (bit & 31)); } }
+};
+struct ModelLinks { void* mpNext; void* mpPrev; ModelLinks() { mpPrev = 0; mpNext = 0; } };
+struct cModelEntry : ModelLinks, ModelBase {      // 0x13c bytes, what cModelNode above reads field by field
+    CookieSlot    mCookies[6];          // +0x9c
+    CookieSlot    mOldCookies[6];       // +0xb4
+    int           mCC;                  // +0xcc
+    short         mD0;                  // +0xd0
+    int           mD4, mD8;             // +0xd4
+    void*         mpEffects;            // +0xdc
+    void*         mpLights;             // +0xe0
+    Xf_s0074_9370 mPrevTransform;       // +0xe4
+    float         mTimeScale;           // +0x11c
+    int           mGridID;              // +0x120
+    float         mEffectRange;         // +0x124
+    bool          m128, m129;           // +0x128
+    short         mLastModificationCount;   // +0x12a
+    ModelFlags    mLastFlags;           // +0x12c
+    int           mLastRenderFrame;     // +0x130
+    void*         mpLightingInfo;       // +0x134
+    ModelFlags    mCreateFlags;         // +0x138
+    cModelEntry(void* world);
+};
 // @ 0x00746e50
-void FUN_00746e50(void* self, void* owner)
+cModelEntry::cModelEntry(void* world)
+    : ModelBase(world), mD4(0), mD8(0), mpEffects(0), mpLights(0), mTimeScale(1.0f), mGridID(-1), mEffectRange(0.0f), m128(false), m129(false), mLastModificationCount(0), mLastRenderFrame(0), mpLightingInfo(0)
 {
-    unsigned char* b = (unsigned char*)self;
-    memset(b, 0, 8);
-    DrawRecord_CtorProto(owner);
-    // vector constructors at +0x9c and +0xb4 (6 RCObj refs each)
-    for (int i = 0; i < 6; ++i) { *(int*)(b + 0x9c + i * 4) = 0; *(int*)(b + 0xb4 + i * 4) = 0; }
-    *(void**)(b + 0xd4) = 0;
-    *(void**)(b + 0xd8) = 0;
-    *(void**)(b + 0xdc) = 0;
-    *(void**)(b + 0xe0) = 0;
-    *(short*)(b + 0xe6) = 0;
-    *(short*)(b + 0xe4) = 0;
-    *(float*)(b + 0xe8) = gModelOrigin[0];
-    *(float*)(b + 0xec) = gModelOrigin[1];
-    *(float*)(b + 0xf0) = gModelOrigin[2];
-    *(float*)(b + 0xf4) = g_f1485720;
-    Matrix3_Assign(b + 0xf8, gIdentity3);
-    *(float*)(b + 0x11c) = g_f1485720;
-    *(int*)(b + 0x120) = -1;
-    *(unsigned char*)(b + 0x128) = 0;
-    *(unsigned char*)(b + 0x129) = 0;
-    *(short*)(b + 0x12a) = 0;
-    *(int*)(b + 0x124) = 0;
-    *(int*)(b + 0x12c) = 0;
-    *(int*)(b + 0x130) = 0;
-    *(int*)(b + 0x134) = 0;
-    *(int*)(b + 0x138) = 0;
-    *(int*)(b + 0x138) |= 0x80000;
-    *(int*)(b + 0xcc) = -1;
-    *(short*)(b + 0xd0) = (short)0xffff;
+    mVisibility = 0;
+    ((ModelFlags&)mFlags).set(19, true);
+    mCC = -1;
+    mD0 = -1;
 }
 
 // @ 0x00746fc0
@@ -6172,30 +6231,20 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
 }
 
 // @ 0x00748ad0
-int FUN_00748ad0(float* a, int b, unsigned short* src, int param_4, int param_5, int model, int idx, int param_8, float radius)
+// Picks one node's model: a sphere test when radius > 0, otherwise a line test.
+bool FUN_00748ad0(const float* p0, const float* p1, const PickSrc* xf, const cBBoxPOD* box, const float* rot,
+                  cModelNode* node, int kind, float* hit, float radius)
 {
-    PickSrc local;
-    local.f0 = src[0];
-    local.f1 = src[1];
-    local.a = *(float*)(src + 2);
-    local.b = *(float*)(src + 4);
-    local.c = *(float*)(src + 6);
-    local.d = *(int*)(src + 8);
-    memcpy(local.rot, src + 10, sizeof(local.rot));
-    local.Accumulate(*(const PickSrc*)(model + 0xe4));
-    void* inst = *(void**)(model + 0x9c + idx * 4);
-    if (radius <= 0.0f) {
-        if (((cModelInstanceQ*)inst)->PickLineWithHit(a, (const void*)b, &local, (void*)param_8)) return 1;
+    PickSrc local(*xf);
+    local.Accumulate(node->mPickXf);
+    if (radius > 0.0f) {
+        local.Translate(cSPVector3(-p0[0], -p0[1], -p0[2]));
+        ((XForm2*)&local)->Apply(rot);
+        if (node->Instance(kind)->IntersectsSphere(box, (cTransformData*)&local, false)) return true;
     } else {
-        local.f0 |= 4;
-        local.f1++;
-        local.a += -a[0];
-        local.b += -a[1];
-        local.c += -a[2];
-        ((XForm2*)&local)->Apply((const float*)param_5);
-        if (cModelInstance_IntersectsSphere(inst, (float*)param_4, &local, false)) return 1;
+        if (node->Instance(kind)->PickLineWithHit(p0, p1, (cTransformData*)&local, hit)) return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00748c30

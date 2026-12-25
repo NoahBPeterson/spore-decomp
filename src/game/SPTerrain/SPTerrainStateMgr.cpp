@@ -20,6 +20,9 @@ namespace SP { ::SP::cIApp * App(); }
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cPCATextureResource.h"
+#include "SP/cITextureManager.h"
+#include "SP/cImageData32.h"
+#include "SP/cTextureInstance.h"
 #include <math.h>
 #pragma intrinsic(sqrt)
 #include <string.h>
@@ -274,8 +277,8 @@ struct ColorRGB_00fbb1a0 {
 };
 struct PlanetColor_s00fbb1a0 {
     uint8_t pad00[8];
-    float f08;                                                  // +0x08
-    float f0c;                                                  // +0x0c
+    float mTerrainType;                                         // +0x08
+    float mDeadTerrainType;                                     // +0x0c
     float f10;                                                  // +0x10
     float f14;                                                  // +0x14
     uint8_t pad18[0x264 - 0x18];
@@ -294,13 +297,13 @@ struct PlanetColor_s00fbb1a0 {
     uint8_t pad2c4[0x2d8 - 0x2c4];
     float f2d8;                                                 // +0x2d8
     uint8_t pad2dc[0x328 - 0x2dc];
-    void* mp328;                                                // +0x328
+    SP::cTextureInstance* mpAboveColorRamp;                     // +0x328
     uint8_t pad32c[0x330 - 0x32c];
-    void* mp330;                                                // +0x330
-    void* mp334;                                                // +0x334
-    void* mp338;                                                // +0x338
-    void* mp33c;                                                // +0x33c
-    void* mp340;                                                // +0x340
+    SP::cImageData32* mpAboveDeadColorRamp;                     // +0x330
+    SP::cImageData32* mpAboveLiveColorRamp;                     // +0x334
+    SP::cImageData32* mpAboveColorRampsIce;                     // +0x338
+    SP::cImageData32* mpAboveColorRampsLava;                    // +0x33c
+    SP::cImageData32* mpLatitudeControlRamp;                    // +0x340
     uint8_t pad344[0x50c - 0x344];
     float mRamp[10][4];                                         // +0x50c
     float mPct[101];                                            // +0x628
@@ -944,7 +947,7 @@ namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
 struct sp_vector_allocator_s5690;
 template <class T, class A> class vector_s5690 {
 public:
-    void DoInsertValue(T* position, const T& value);
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);  // noalias: keeps no pointer to the vector
 };
 } }
 typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> RampInsertVector;
@@ -990,17 +993,27 @@ struct Vector3Vector {
     __declspec(noinline) Vector3Vector& AssignRampColors(const Vector3Vector& src);  // 0x00473500
 };
 
-// The ramp colours as the vector class retail returns by value here: copy constructor out of line,
-// destructor and push_back inline.
+// The ramp colours as the vector class retail returns by value here: the copy constructor is a call,
+// destructor and push_back are inline.
 RampPoint InverseTransformRampPoint(RampPoint p, float a, float b, bool transformed);            // 0x00fb90b0 (by-value signature)
 inline void* operator new(size_t, RampPoint* p) { return p; }
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);  // 0x0042dee0
+extern "C" RampPoint* UninitCopy12_00475ef0(RampPoint* first, RampPoint* last, RampPoint* dest) throw(...);  // 0x00475ef0
 struct RampVector {
     RampPoint* mpBegin;        // +0x00
     RampPoint* mpEnd;          // +0x04
     RampPoint* mpCapacity;     // +0x08
     uint32_t mAllocator[2];    // +0x0c
     RampVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    RampVector(const RampVector& src);                 // 0x00473460
+    // 0x00473460, a call in retail too.  With the body in view cl knows that copying leaves the source alone.
+    RampVector(const RampVector& src)
+    {
+        int n = src.size();
+        mpBegin = n ? (RampPoint*)EASTL_Allocate(mAllocator, n * sizeof(RampPoint), 4, 0) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        mpEnd = UninitCopy12_00475ef0(src.mpBegin, src.mpEnd, mpBegin);
+    }
     ~RampVector()
     {
         if (mpBegin) {
@@ -1268,6 +1281,7 @@ struct cPlanetLike {
     void RebuildColorRamp();                                // 0x00fbee30
     void SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points); // 0x00fbf1c0
     FloatVector* GetRampScalars(FloatVector* out);          // 0x00fbf3d0
+    RampVector& RampColors() { return (RampVector&)mStateParms.mOutputParms.mRampColors; }
     RampVector GetRampColors(bool transformed);             // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
 
@@ -1830,7 +1844,7 @@ bool PlanetColor_s00fbb1a0::ExportRampTexture()
 
     float local[3];
     ScaleHSL_00fbb1a0(local, Vec3Init(stop1.r, stop1.g, stop1.b), f2c0, f2d8);
-    void* dev = mp328;
+    void* dev = mpAboveColorRamp;
     mRamp[9][0] = local[0];
     mRamp[9][1] = local[1];
     mRamp[9][2] = local[2];
@@ -1873,59 +1887,53 @@ bool PlanetColor_s00fbb1a0::ExportRampTexture()
     return true;
 }
 
+enum { kScenarioMode = 0x1654c10 };  // game mode id
+
 // @ 0x00fbbc00
 bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
 {
-    if (this->b264 != 0)
-        return this->ExportRampTexture();
+    if (b264)
+        return ExportRampTexture();
 
-    void* dev = this->mp328;
-    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = SP::TextureManager();
-        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
-    }
+    SP::cTextureInstance* colorRamp = mpAboveColorRamp;
+    if (!(colorRamp->mFlags & SP::cTextureInstance::kFlagLoaded))
+        ((SP::cITextureManager*)SP::TextureManager())->StallUntilLoaded(colorRamp);
+    rw::graphics::Raster* raster = colorRamp->mRaster;
 
-    void* p338 = this->mp338;
-    void* p340 = this->mp340;
-    void* p330 = this->mp330;
-    void* p334 = this->mp334;
-    void* p33c = this->mp33c;
+    SP::cImageData32* deadRamp = mpAboveDeadColorRamp;
+    SP::cImageData32* liveRamp = mpAboveLiveColorRamp;
+    SP::cImageData32* lavaRamps = mpAboveColorRampsLava;
+    SP::cImageData32* iceRamps = mpAboveColorRampsIce;
+    SP::cImageData32* latitudeRamp = mpLatitudeControlRamp;
 
-    void* handle = 0;
-    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(3, 0, &handle) == 0)
+    rw::graphics::Raster::Locked locked;
+    if (!raster->Lock(3, 0, locked))
         return false;
 
-    void* v33c = *(void**)((char*)p33c + 0x28);
-    void* v330 = *(void**)((char*)p330 + 0x28);
-    float fa = this->f08 * 63.0f + 0.5f;
-    void* v334 = *(void**)((char*)p334 + 0x28);
-    void* v338 = *(void**)((char*)p338 + 0x28);
-    void* p340v = *(void**)((char*)p340 + 0x28);
+    void* pixels = locked.pixelData;
+    uint8_t* lavaData = lavaRamps->mData;
+    uint8_t* deadData = deadRamp->mData;
+    uint8_t* liveData = liveRamp->mData;
+    uint8_t* iceData = iceRamps->mData;
+    const uint8_t* latitudeData = latitudeRamp->mData;
 
-    int idxA = SseFloorToInt(fa);
-    void* app = SP::App();
-    unsigned int kind = ((unsigned int(__thiscall*)(void*))*(void**)(*(char**)app + 0x38))(app);
-    int idxB = idxA;
-    if (kind == 0x1654c10) {
-        float fb = this->f0c * 63.0f + 0.5f;
-        idxB = SseFloorToInt(fb);
+    // The ramps have 64 columns, one per terrain type; only the scenario mode has a dead terrain type of its own.
+    int column = SseFloorToInt(mTerrainType * 63.0f + 0.5f);
+    int deadColumn = column;
+    if ((uint32_t)SP::App_00fbc770()->GetActiveMode() == kScenarioMode)
+        deadColumn = SseFloorToInt(mDeadTerrainType * 63.0f + 0.5f);
+
+    for (int row = 0; row < 10; row++) {
+        int texel = (row == 0 || row == 4 || row == 9) ? deadColumn : column;
+        const uint8_t* bgra = latitudeData + row * 0x100 + texel * 4;
+        mRamp[row][0] = (float)bgra[2] * 0.003921568859368563f;
+        mRamp[row][1] = (float)bgra[1] * 0.003921568859368563f;
+        mRamp[row][2] = (float)bgra[0] * 0.003921568859368563f;
+        mRamp[row][3] = (float)bgra[3] * 0.003921568859368563f;
     }
 
-    const uint8_t* tex = (const uint8_t*)p340v;
-    const float inv255 = 0.003921568859368563f;
-
-    for (int s = 0; s < 10; s++) {
-        int idx = (s == 0 || s == 4 || s == 9) ? idxB : idxA;
-        const uint8_t* p = tex + s * 0x100 + idx * 4;
-        this->mRamp[s][0] = (float)p[2] * inv255;
-        this->mRamp[s][1] = (float)p[1] * inv255;
-        this->mRamp[s][2] = (float)p[0] * inv255;
-        this->mRamp[s][3] = (float)p[3] * inv255;
-    }
-
-    BuildPaintTexture_00fbbc00(handle, v33c, v330, v334,
-                               v338, (void*)idxA, (void*)idxB);
-    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    BuildPaintTexture_00fbbc00(pixels, lavaData, deadData, liveData, iceData, (void*)column, (void*)deadColumn);
+    raster->Unlock(locked);
     return true;
 }
 
@@ -1949,7 +1957,6 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
     if (GetPropertyAsKey_006a1250(def, 0x3b5ec4a, &key2))
         m080 = key2.mInstance;
 }
-extern "C" char g_1654c10;
 
 // @ 0x00fbc290
 void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
@@ -1975,7 +1982,7 @@ void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
 
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             out[2] = (float)data[0] * 0.003921569f;
             out[1] = (float)data[1] * 0.003921569f;
@@ -2059,7 +2066,7 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     float rgb0;
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             mLightColor[0][2] = (float)data[0] * 0.003921569f;
             mLightColor[0][1] = (float)data[1] * 0.003921569f;
@@ -2266,7 +2273,7 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     if (SP::TerrainEditor_s00fbf570()->IsActive())
         distance = 1000.0f;
 
-    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10) {
+    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode) {
         cImage32_s00fbf570* ramp = mpSkyRamp;
         int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
         const uint8_t* px = ramp->mpData + idx * 4;
@@ -3043,12 +3050,12 @@ RampVector cPlanetLike::GetRampColors(bool transformed)
 {
     if (transformed) {
         RampVector result;
-        for (int i = 0; i < (*(RampVector*)&mStateParms.mOutputParms.mRampColors).size(); ++i)
-            result.push_back(InverseTransformRampPoint((*(RampVector*)&mStateParms.mOutputParms.mRampColors)[i], mStateParms.mOutputParms.mRampWeights[5],
+        for (int i = 0; i < RampColors().size(); ++i)
+            result.push_back(InverseTransformRampPoint(RampColors()[i], mStateParms.mOutputParms.mRampWeights[5],
                                                        mStateParms.mOutputParms.mRampWeights[11], transformed));
         return result;
     }
-    return (*(RampVector*)&mStateParms.mOutputParms.mRampColors);
+    return RampColors();
 }
 
 // Slice-shaped stand-ins for 0x00fc03c0: the retail deep copy treats the 0x2ec block

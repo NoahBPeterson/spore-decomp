@@ -385,19 +385,13 @@ namespace Swarm {
 extern const float kPi;                                      // 0x0156502c
 extern "C" Vec2f SquareToCircle(Vec2f p) throw(...);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
-void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490
 struct Vec2Sret : public Vec2f {
     Vec2Sret() {}
     Vec2Sret(float px, float py) { x = px; y = py; }
     Vec2Sret(const Vec2Sret& o) { x = o.x; y = o.y; }
 };
 __declspec(noinline) Vec2Sret SquareToCircleRet(Vec2Sret p);                                                              // 0x00a7c630
-__declspec(noinline) Vec2Sret SquareToRingRet(Vec2Sret p, float innerRadius)                         // 0x00a88490
-{
-    Vec2Sret out;
-    SquareToRing(&out.x, p.x, p.y, innerRadius);
-    return out;
-}
+__declspec(noinline) Vec2Sret SquareToRing(Vec2Sret p, float innerRadius);                            // 0x00a88490
 __declspec(noinline) Vec3f CubeToSphereSurfaceRet(const Vec3f& p)                                    // 0x00a88400
 {
     Vec3f out;
@@ -1071,49 +1065,61 @@ int cSharedParticleRenderer::GetBuffer(int count, unsigned char** outBegin, int*
 
 // @ 0x00a88400
 namespace EA { namespace Swarm {
-void CubeToSphereSurface(float* out, const float* p)
+void CubeToSphereSurface(float* __restrict out, const float* p)
 {
-    float inv = 1.0f / sqrtf(p[1] * p[1] + p[0] * p[0] + 1.0f);
-    int sel = _mm_cvt_ss2si(_mm_set_ss(p[2]));
+    float x = p[0];
+    float y = p[1];
+    float inv = 1.0f / sqrtf(x * x + y * y + 1.0f);
+    int sel = SseRoundToInt(p[2]);
     const unsigned char* axes = &kCubeFaceAxisTable[(sel >> 1) * 4];
-    float s = inv;
-    if (sel & 1)
-        s = -inv;
+    float s = (sel & 1) ? -inv : inv;
     out[axes[0]] = p[0] * s;
     out[axes[1]] = p[1] * inv;
     out[axes[2]] = s;
 }
 }}  // namespace EA::Swarm
 
+static inline EA::Swarm::Vec2Sret operator*(const EA::Swarm::Vec2Sret& p, float scale) { return EA::Swarm::Vec2Sret(p.x * scale, p.y * scale); }
+
 // @ 0x00a88490
 namespace EA { namespace Swarm {
-void SquareToRing(float* out, float u, float v, float innerRadius)
+Vec2Sret SquareToRing(Vec2Sret p, float innerRadius)
 {
-    float y = v * 2.0f - kVector2One.y;
-    float x = u * 2.0f - kVector2One.x;
-    float angle, r;
-    if (x <= -y) {
-        if (x < y) {
-            angle = (y / x + kRingAngleOffset4) * (kPi * kQuarter);
-            r = -x;
+    float x = p.x * 2.0f - kVector2One.x;
+    float y = p.y * 2.0f - kVector2One.y;
+    float r, angle;
+    if (x > -y) {
+        if (x > y) {
+            r = x;
+            angle = (kPi * kQuarter) * (y / x);
         } else {
-            angle = 0.0f;
-            if (y != 0.0f)
-                angle = (kRingAngleOffset6 - x / y) * (kPi * kQuarter);
             r = y;
+            angle = (kPi * kQuarter) * (2.0f - x / y);
         }
-    } else if (y < x) {
-        angle = (y / x) * (kPi * kQuarter);
-        r = x;
     } else {
-        angle = (2.0f - x / y) * (kPi * kQuarter);
-        r = y;
+        if (x < y) {
+            r = -x;
+            angle = (kPi * kQuarter) * (kRingAngleOffset4 + y / x);
+        } else {
+            r = -y;
+            if (y != 0.0f)
+                angle = (kPi * kQuarter) * (kRingAngleOffset6 - x / (p.y * 2.0f - kVector2One.y));
+            else
+                angle = 0.0f;
+        }
     }
-    float s, c;
-    FastSinCos(angle, s, c);
+
+    // FastSinCos, with the radius computed between the remainder and the table lookup
+    union { float f; int i; } step;
+    step.f = angle * gSinCosInvStep + 12582912.0f;
+    int idx = (step.i & 0xf) * 2;
+    float rem = angle - (float)(step.i - 0x4b400000) * gSinCosStep;
     float radius = (r * innerRadius + 1.0f) - innerRadius;
-    out[0] = c * radius;
-    out[1] = s * radius;
+    float s0 = gSinCosTable[idx];
+    float c0 = gSinCosTable[idx + 1];
+    float c = c0 - (c0 * rem * 0.5f + s0) * rem;
+    float s = (c0 - s0 * rem * 0.5f) * rem + s0;
+    return Vec2Sret(c, s) * radius;
 }
 }}  // namespace EA::Swarm
 
@@ -2525,9 +2531,7 @@ void cDistributeEffect::CreateSamples2D(int count, int first, int last)
             p = EA::Swarm::SquareToCircle(gen.mValue);
             break;
         case 2: {
-            float ring[2];
-            EA::Swarm::SquareToRing(ring, gen.mValue.x, gen.mValue.y, mDesc->mRingInnerRadius);
-            p = MakeVec2(ring[0], ring[1]);
+            p = EA::Swarm::SquareToRing(Vec2Sret(gen.mValue.x, gen.mValue.y), mDesc->mRingInnerRadius);
             break;
         }
         }
@@ -2685,7 +2689,7 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
             p = EA::Swarm::SquareToCircleRet(Vec2Sret(p.x, py));
             break;
         case 2:
-            p = EA::Swarm::SquareToRingRet(Vec2Sret(p.x, py), desc->mRingInnerRadius);
+            p = EA::Swarm::SquareToRing(Vec2Sret(p.x, py), desc->mRingInnerRadius);
             break;
         }
 

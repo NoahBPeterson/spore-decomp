@@ -57,6 +57,7 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 #include "SP/LoadSaveHelp.h"
 #include "SP/cEditorModelParser.h"
 #include "SP/cInteractionAgent.h"
+#include "SP/cIModelWorld.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -1786,54 +1787,157 @@ extern "C" void __fastcall FUN_00c8df60(char* self, int edx_unused)
     return;
 }
 
-// @ 0x00c8e000
-unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
+// ---- 0x00c8e000: the models of a totem pole, one per segment
+struct PoleModel;
+struct PoleData;
+struct ModelOwner { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec(); virtual void vf0(); virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10c(); virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c(); virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12c(); virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c(); virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c(); virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c(); virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c(); virtual void DestroyModel(PoleModel* model, bool flag); };   // +0x170
+struct Counted { virtual int AddRef(); virtual int Release(); };
+struct ColorBits { uint32_t mBits[3]; };
+struct PoleModel {                       // SP::cMWModel
+    ModelOwner* mpWorld;                 // +0x00
+    uint32_t    mFlags;                  // +0x04
+    uint8_t     mPad08[0x38];
+    int         mRefCount;               // +0x40
+    uint8_t     mPad44[8];
+    ColorBits   mColor;                  // +0x4c
+    uint8_t     mPad58[8];
+    void*       mpUserData;              // +0x60
+    Counted*    mpOwner;                 // +0x64
+    uint8_t     mPad68[8];
+    float       mMin[3];                 // +0x70
+    float       mMax[3];                 // +0x7c
+    __forceinline bool Flag(int n) const { return ((mFlags >> n) & 1) != 0; }
+    __forceinline void AddRef() { ++mRefCount; }
+    __forceinline void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            mpWorld->DestroyModel(this, Flag(31));
+    }
+};
+struct ModelRef {
+    PoleModel* p;
+    __forceinline ModelRef& operator=(PoleModel* model)
+    {
+        if (model != p) {
+            PoleModel* const old = p;
+            if (model)
+                model->AddRef();
+            p = model;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+template <class T> static __forceinline void AssignCounted(T*& slot, T* object)
 {
-    uint8_t bRet = pSelf->LoadModelBase(pWorld);
-    {
-        void* pOld = pSelf->mpModelWorld_a0;
-        if (pWorld != pOld) {
-            if (pWorld != 0) {
-                (*(void(__thiscall**)(void*))*(void***)pWorld)(pWorld);
+    T* const old = slot;
+    if (object != old) {
+        if (object)
+            object->AddRef();
+        slot = object;
+        if (old)
+            old->Release();
+    }
+}
+struct R00c6e0c0 { void resize_00c6e0c0(unsigned int n, const unsigned int& value); };   // 0x00c6e0c0
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
+struct PoleModels {                      // the models by segment, not counted
+    PoleModel** mpBegin; PoleModel** mpEnd; PoleModel** mpCapacity; uint32_t mAllocator[2];
+    PoleModels(uint32_t n) : mpBegin(0), mpEnd(0), mpCapacity(0) { const unsigned int none = 0; ((R00c6e0c0*)this)->resize_00c6e0c0(n, none); }
+    ~PoleModels() { if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct PoleData {                        // the noun, 0x34 bytes
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetUserData();         // +0x20
+    uint8_t mPad04[0x30];
+};
+struct Point { float x, y, z; };
+struct PoleSpatial {                     // its spatial part, at +0x34, 0xa0 bytes
+    virtual bool SetModelWorld(void* world);
+    uint8_t   mPad04[0x34];
+    Point     mMin;                      // +0x38
+    Point     mMax;                      // +0x44
+    uint8_t   mPad50[0xc];
+    float     mBoundingRadius;           // +0x5c
+    uint8_t   mPad60[0x14];
+    bool      mbHasBounds;               // +0x74
+    uint8_t   mPad75[0x2b];
+};
+struct cTotemPoleModels : PoleData, PoleSpatial {   // SP::cTotemPole
+    Counted*  mpWorld;                   // +0xd4
+    uint8_t   mPadD8[0x30];
+    ModelRef* mpModels;                  // +0x108
+    ModelRef* mpModelsEnd;               // +0x10c
+    uint8_t   mPad110[0xc];
+    int*      mpKinds;                   // +0x11c
+    int*      mpKindsEnd;                // +0x120
+    uint8_t   mPad124[0xc];
+    ColorBits* mpColors;                 // +0x130
+    uint8_t   mPad134[0x10];
+    uint32_t  mSegmentCount;             // +0x144
+    virtual bool SetModelWorld(void* world);
+};
+static __forceinline Point Between(const Point& a, const Point& b) { Point r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Length(const Point& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return sqrtf(s); }
+static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }   // eastl::max
+static __forceinline Point Sum(const Point& a, const Point& b) { Point r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Point Scaled(const Point& a, float s) { Point r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum(mMin, mMax), DAT_01471064); } };
+// @ 0x00c8e000
+bool cTotemPoleModels::SetModelWorld(void* pWorld)
+{
+    bool loaded = ((Spatial*)((char*)this + 0x34))->LoadModelBase(pWorld);
+    AssignCounted(mpWorld, (Counted*)pWorld);
+    if (mpModels == mpModelsEnd) {
+        PoleModels models(mSegmentCount);
+        ((RefCountVector<CountedRef, 4>*)&mpModels)->resize(mSegmentCount);
+        for (uint32_t i = 0, count = (uint32_t)(mpKindsEnd - mpKinds); i < count; ++i) {
+            const ColorBits& color = mpColors[i];
+            PoleModel* model = 0;
+            if (mpWorld) {
+                switch (mpKinds[i]) {
+                case 0:
+                    model = (PoleModel*)((SP::cIModelWorld*)mpWorld)->CreateModel(0xa1001c58, 0xf37c24e6, 2);
+                    break;
+                case 1:
+                    model = (PoleModel*)((SP::cIModelWorld*)mpWorld)->CreateModel(0xbcb8a199, 0xf37c24e6, 2);
+                    break;
+                }
             }
-            pSelf->mpModelWorld_a0 = pWorld;
-            if (pOld != 0) {
-                ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
+            if (model) {
+                mpModels[i] = model;
+                models.mpBegin[i] = model;
+                Counted* const oldOwner = model->mpOwner;
+                if ((Counted*)(PoleData*)this != oldOwner) {
+                    if ((Counted*)(PoleData*)this)
+                        ((PoleData*)this)->AddRef();
+                    model->mpOwner = (Counted*)(PoleData*)this;
+                    if (oldOwner)
+                        oldOwner->Release();
+                }
+                model->mpUserData = GetUserData();
+                model->mFlags |= 4;
+                model->mColor = color;
+                if (model->Flag(14) || model->Flag(16))
+                    mMax.z += model->mMax[2] - model->mMin[2];
             }
         }
+
+        const Point centre = ((const Bounds&)mMin).Centre();
+        const Point toHigh = Between(mMax, centre);
+        const Point toLow = Between(mMin, centre);
+        const float highRadius = Length(toHigh);
+        const float lowRadius = Length(toLow);
+        mBoundingRadius = Larger(highRadius, lowRadius);
+        mbHasBounds = loaded = true;
     }
-    {
-        TotemPole* pOwner = (TotemPole*)((char*)pSelf - 0x34);
-        uint32_t nFlags = *(uint32_t*)((char*)pSelf - 0x30);
-        if ((nFlags >> 0xe & 1) == 0 && (nFlags >> 0x10 & 1) == 0) {
-            return bRet;
-        }
-    }
-    {
-        // iterate the segment table, creating a model per segment
-        TotemPole* pOwner = (TotemPole*)((char*)pSelf - 0x34);
-        uint32_t* pSegBegin = *(uint32_t**)((char*)pSelf + 0xb4);
-        uint32_t* pSegEnd = *(uint32_t**)((char*)pSelf + 0xb8);
-        uint32_t* pColorBegin = *(uint32_t**)((char*)pSelf + 0xcc);
-        (void)pOwner; (void)pSegBegin; (void)pSegEnd; (void)pColorBegin;
-    }
-    {
-        Vector3 vMid;
-        vMid.x = (pSelf->mExtentsMin.x + pSelf->mExtentsMax.x) * DAT_01471064;
-        vMid.y = (pSelf->mExtentsMin.y + pSelf->mExtentsMax.y) * DAT_01471064;
-        vMid.z = (pSelf->mExtentsMin.z + pSelf->mExtentsMax.z) * DAT_01471064;
-        float fMax = (pSelf->mExtentsMax.z - vMid.z) * (pSelf->mExtentsMax.z - vMid.z)
-                   + (pSelf->mExtentsMax.y - vMid.y) * (pSelf->mExtentsMax.y - vMid.y)
-                   + (pSelf->mExtentsMax.x - vMid.x) * (pSelf->mExtentsMax.x - vMid.x);
-        float fMin = (pSelf->mExtentsMin.z - vMid.z) * (pSelf->mExtentsMin.z - vMid.z)
-                   + (pSelf->mExtentsMin.y - vMid.y) * (pSelf->mExtentsMin.y - vMid.y)
-                   + (pSelf->mExtentsMin.x - vMid.x) * (pSelf->mExtentsMin.x - vMid.x);
-        float fR = (float)sqrt((double)fMax);
-        float fL = (float)sqrt((double)fMin);
-        pSelf->mBoundingRadius = (fL <= fR) ? fR : fL;
-        pSelf->mbFlag_74 = 1;
-    }
-    return 1;
+    return loaded;
 }
 
 namespace Simulator {

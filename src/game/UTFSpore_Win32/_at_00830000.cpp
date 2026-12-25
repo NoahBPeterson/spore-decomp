@@ -9,6 +9,7 @@
 #include <math.h>
 #include "EA/UTFWin/MultiHeapObject.h"
 #undef _CRTIMP
+#include "EA/UTFWin/IWinProc.h"
 
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }  // 0x00883860
 
@@ -527,7 +528,7 @@ extern char g_vtblAnimTmp1;    // 0x13f63fc
 extern uint32_t g_counter164efec; // 0x164efec
 extern void* g_mgr164f0e0;     // 0x164f0e0
 struct Key3 { unsigned int instance, type, group; };
-extern Key3 g_emptyKey_s00834a00;   // 0x0164F240  the empty key
+extern Key3 g_emptyKey_0164f240;   // 0x0164F240  the empty key
 extern char g_htA;             // 0x1547f54
 extern void* g_htA_buckets;    // 0x1547f58
 extern uint32_t g_htA_count;   // 0x1547f5c
@@ -583,6 +584,12 @@ struct ZPt {
     ZPt(float ax, float ay) : x(ax), y(ay) {}
     ZPt(const ZPt& o) : x(o.x), y(o.y) {}
 };
+// A window rectangle with the small inline helpers the layout code calls.
+struct WindowRect_00834220 : EA::RectT<float> {
+    WindowRect_00834220(const EA::RectT<float>& o) { mLeft = o.mLeft; mTop = o.mTop; mRight = o.mRight; mBottom = o.mBottom; }
+    float GetWidth() const { return mRight - mLeft; }
+    void Offset(float dx, float dy) { mLeft += dx; mTop += dy; mRight += dx; mBottom += dy; }
+};
 struct IWinZ {
     virtual void v00();
     virtual void v04();
@@ -598,7 +605,7 @@ struct IWinZ {
     virtual void v2c();
     virtual void v30();
     virtual void v34();
-    virtual const float* GetArea();   // +0x38
+    virtual const EA::RectT<float>& GetPhysicalArea();   // +0x38
     virtual void v3c();
     virtual void v40();
     virtual void v44();
@@ -611,7 +618,7 @@ struct IWinZ {
     virtual void v60();
     virtual void v64();
     virtual void v68();
-    virtual void SetArea(const float* rect);   // +0x6c
+    virtual void SetPhysicalArea(const EA::RectT<float>& rect);   // +0x6c
     virtual void v70();
     virtual void v74();
     virtual void v78();
@@ -801,7 +808,7 @@ struct il2c_vc17 {
 };
 
 // ---------------------------------------------------------------- s00834a00 stand-ins for the text-zoom animators
-extern Key3 g_loadKey_s00834a00;    // 0x0164F234  the key the layout loads when none is given
+extern Key3 g_loadKey_0164f234;    // 0x0164F234  the key the layout loads when none is given
 struct WinRef {
     EA::UTFWin::IWindow* p;
     WinRef& Assign(EA::UTFWin::IWindow* w);                                           // 0x00B5F950  AutoRefCount::operator=
@@ -820,11 +827,16 @@ extern "C" void  __cdecl FUN_006237d0(void);
 extern "C" long __cdecl _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
+// The bases in front of the text-zoom object's window-message handler.
+struct TextZoomBase_00834fa0 {
+    virtual void v00();
+    int   mnRefCount;                  // +0x04
+    void* mpMessageHandler;            // +0x08  vtable of the message-listener base
+};
+
 // Reached through the 0x834f30 message dispatch; ecx = this (an offset into a
 // larger object, so several fields are addressed from this pointer).
-struct TextZoomName_s00834a00 {
-    char pad0[0xc];
-    unsigned char mProc[4];            // +0x0c  message handler sub-object
+struct TextZoomName_s00834a00 : TextZoomBase_00834fa0, EA::UTFWin::IWinProc /* +0x0c */ {
     unsigned char animator[0x20];      // +0x10  cSPUIAnimator (updated/cleared)
     cSPUILayout layout;                   // +0x30  cSPUILayout
     Key3 mKey;                         // +0x48  (resource key of the loaded layout)
@@ -1098,8 +1110,8 @@ void TextZoomName::Recalc()
     }
 
     float x0 = top->ToScreen(ZPt(0.0f, 0.0f)).x;
-    const float* topRect = top->GetArea();
-    float x1 = top->ToScreen(ZPt(topRect[2] - topRect[0], 0.0f)).x;
+    const EA::RectT<float>& topRect = top->GetPhysicalArea();
+    float x1 = top->ToScreen(ZPt(topRect.mRight - topRect.mLeft, 0.0f)).x;
 
     int anchor;
     switch (f54) {
@@ -1112,30 +1124,22 @@ void TextZoomName::Recalc()
     ((void (__cdecl*)(float*, IWinZ*, int))&SPUIHelpers_GetBoundingScreenRect_00808d20)(screenRect, anchorTo, 0);
     ((void (__cdecl*)(float*, IWinZ*, int, int))AnchorWindowToScreen)(screenRect, win, anchor | 0x200, 0);
 
-    const float* r = win->GetArea();
-    float rect[4];
-    rect[0] = r[0];
-    rect[1] = r[1];
-    rect[2] = r[2];
-    rect[3] = r[3];
+    WindowRect_00834220 rect(win->GetPhysicalArea());
 
     float left = win->ToScreen(ZPt(0.0f, 0.0f)).x;
-    float right = win->ToScreen(ZPt(rect[2] - rect[0], 0.0f)).x;
+    float right = win->ToScreen(ZPt(rect.GetWidth(), 0.0f)).x;
     float over = x0 - (left - g_13f8698);
     float under = right + g_13f8698 - x1;
     if (over > 0.0f) {
-        rect[0] = over + rect[0];
-        rect[2] = over + rect[2];
+        rect.Offset(over, 0.0f);
     } else if (under > 0.0f) {
-        float shift = -under;
-        rect[0] = shift + rect[0];
-        rect[2] = shift + rect[2];
+        rect.Offset(-under, 0.0f);
     }
-    win->SetArea(rect);
+    win->SetPhysicalArea(rect);
 
-    if (f48 != g_emptyKey_s00834a00.instance || f4c != g_emptyKey_s00834a00.type || f50 != g_emptyKey_s00834a00.group) {
+    if (f48 != g_emptyKey_0164f240.instance || f4c != g_emptyKey_0164f240.type || f50 != g_emptyKey_0164f240.group) {
         IWinZ* extra = (IWinZ*)((cSPUILayout*)layout)->FindWindowByID(0x626e3b8, 0);
-        extra->SetArea(rect);
+        extra->SetPhysicalArea(rect);
         ((void (__cdecl*)(IWinZ*, IWinZ*, int, int))&AnchorWindowToWindow_00807340)(win, extra, 0x300, 0);
         extra->GetParent()->AddChild(extra);
     }
@@ -1193,9 +1197,9 @@ TextZoomName::TextZoomName()
     vptrC = &g_vtblZoomC;
     ((cSPUIAnimator*)((char*)this + 0x10))->cSPUIAnimator::cSPUIAnimator();
     ((cSPUILayout*)((char*)this + 0x30))->cSPUILayout::cSPUILayout();
-    f48 = g_emptyKey_s00834a00.instance;
-    f4c = g_emptyKey_s00834a00.type;
-    f50 = g_emptyKey_s00834a00.group;
+    f48 = g_emptyKey_0164f240.instance;
+    f4c = g_emptyKey_0164f240.type;
+    f50 = g_emptyKey_0164f240.group;
     f54 = 0;
     b60 = 0;
     f58 = 0.0f;
@@ -1555,14 +1559,11 @@ bool TextZoomProc::OnMessage(unsigned int sender, unsigned int msg)
 bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
                                              Key3 key)
 {
-    if (src == 0) {
+    if (src == 0 || src->GetParent()->GetParent() == 0) {
         return false;
     }
-    if (src->GetParent()->GetParent() == 0) {
-        return false;
-    }
-    if (winB == src && (key.instance != g_emptyKey_s00834a00.instance || key.type != g_emptyKey_s00834a00.type ||
-                        key.group != g_emptyKey_s00834a00.group)) {
+    if (winB == src && (key.instance != g_emptyKey_0164f240.instance || key.type != g_emptyKey_0164f240.type ||
+                        key.group != g_emptyKey_0164f240.group)) {
         if (((bool (*)(const Key3& a, const Key3& b))&FUN_004eb930)(key, mKey) && winC.p == parent) {
             return true;
         }
@@ -1615,7 +1616,7 @@ bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWi
     a->SetFlag(0x10, 1);
 
     if (winD != 0) {
-        winD->RemoveProc((EA::UTFWin::IWinProc *)mProc);
+        winD->RemoveProc(this);
     }
     EA::UTFWin::IWindow* oldD = winD;
     if (props != oldD) {
@@ -1629,24 +1630,20 @@ bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWi
     }
     savedParam = param;
     if (winD != 0) {
-        winD->AddProc((EA::UTFWin::IWinProc *)mProc);
+        winD->AddProc(this);
     }
 
     Key3 loadKey = key;
-    if (key.instance == g_emptyKey_s00834a00.instance && key.type == g_emptyKey_s00834a00.type &&
-        key.group == g_emptyKey_s00834a00.group) {
-        loadKey = g_loadKey_s00834a00;
+    if (key.instance == g_emptyKey_0164f240.instance && key.type == g_emptyKey_0164f240.type &&
+        key.group == g_emptyKey_0164f240.group) {
+        loadKey = g_loadKey_0164f234;
     }
     if (layout.Init(*(const EA::ResourceMan::Key*)&loadKey, true, 0x5b598fa)) {
-        mKey.instance = loadKey.instance;
-        mKey.type = loadKey.type;
-        mKey.group = loadKey.group;
+        mKey = loadKey;
     } else {
-        mKey.instance = g_emptyKey_s00834a00.instance;
-        mKey.type = g_emptyKey_s00834a00.type;
-        mKey.group = g_emptyKey_s00834a00.group;
+        mKey = g_emptyKey_0164f240;
     }
-    if (mKey.instance != g_emptyKey_s00834a00.instance || mKey.type != g_emptyKey_s00834a00.type || mKey.group != g_emptyKey_s00834a00.group) {
+    if (mKey.instance != g_emptyKey_0164f240.instance || mKey.type != g_emptyKey_0164f240.type || mKey.group != g_emptyKey_0164f240.group) {
         layout.SetParentWin(winC.p, true, 0x5b598fa);
     }
     EA::UTFWin::IWindow* sub = layout.FindWindowByID(0x626e3b8, 0);
@@ -1672,5 +1669,5 @@ float g_13f8698 = 7.0f;   // 0x013f8698
 uint32_t g_v3[3];   // 0x0164ee48
 Mat33 g_m33;   // 0x0164efc8
 void* g_mgr164f0e0;   // 0x0164f0e0
-Key3 g_loadKey_s00834a00;   // 0x0164f234
-Key3 g_emptyKey_s00834a00;   // 0x0164f240  the empty key
+Key3 g_loadKey_0164f234;   // 0x0164f234
+Key3 g_emptyKey_0164f240;   // 0x0164f240  the empty key

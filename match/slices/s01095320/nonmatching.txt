@@ -1,4 +1,3 @@
 01095320 - complete source; hkLinearParametricCurve::getTangent, NOT byte-exact (1500 vs 1043 bytes; blend branches / sqrt shape differ); equiv FAIL (memory pool)
 01095750 - data: isolate getLengthFromStart in a VC7.1 translation unit; the shared class layout is unchanged. Instruction closeness rises 57% to 67%, 125 to 106 bytes versus retail 117. Source logic is unchanged; index scratch, length-buffer reloads, and x87 scheduling remain different. flags: /vc71 /O2 /MD /Gy /EHsc /TP
-010957d0 - complete source; hkLinearParametricCurve::getBinormal, NOT byte-exact (205 vs 362 bytes; virtual getTangent call + constants); equiv UNSUPPORTED (0/400 inputs valid)
 01095d80 - complete source; hkKeyframedRigidMotion::applyAccumulator, NOT byte-exact (1000 vs 850 bytes); equiv FAIL (fake-arity)

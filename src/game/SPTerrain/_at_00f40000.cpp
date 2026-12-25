@@ -2715,7 +2715,8 @@ struct ScenarioEconomy {
     int mnRefCount;   // +4
     char pad[0x30 - 8];
     ScenarioEconomy();   // 0xecff20
-    virtual void Destroy(int);
+    virtual ~ScenarioEconomy();
+    int Release() { int n = (*(volatile int*)&mnRefCount += -1); if (n == 0) { mnRefCount = 1; delete this; return 0; } return mnRefCount; }
 };
 
 struct Action {   // 0x534 bytes
@@ -2822,7 +2823,45 @@ extern V3u g16c87f8;
 extern V4u g15b0398;
 extern uint32_t g15b03a8;
 
-V3u* F43010();                                // 0xf43010 (cdecl, returns vec3*)
+} // namespace ns_f447f0
+
+namespace ns_f42a50b {
+struct FmStr { void* mpBegin; void* mpEnd; void* mpCapacity; void Destroy(void*, void*); };
+} using namespace ::ns_f42a50b; struct ControlDrawable {
+    int32_t m00, m04, m08, m0C; FmStr mStr; int32_t m1C, m20;
+    ControlDrawable* Build(int32_t, int32_t, int32_t);
+    void Construct(const ControlDrawable&);
+    void Destroy();
+}; namespace ns_f42a50b { using ::ControlDrawable;
+} namespace eastl { using namespace ::ns_f42a50b; struct FmEntryVec {
+    ControlDrawable* mpBegin; ControlDrawable* mpEnd; ControlDrawable* mpCapacity;
+    void DoInsertValue(ControlDrawable *, ControlDrawable const &); void Destroy();
+}; } namespace ns_f42a50b { using ::eastl::FmEntryVec;
+static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c) {
+    ControlDrawable tmp; ControlDrawable* e = tmp.Build(a, b, c);
+    if (v->mpEnd < v->mpCapacity) { ControlDrawable* p = v->mpEnd++; if (p) p->Construct(*e); }
+    else v->DoInsertValue(v->mpEnd, *(const ns_f42a50b::ControlDrawable*)e);
+    tmp.Destroy();
+}
+}
+
+namespace ns_f447f0 {
+// @ 0x00f43010
+static __declspec(noinline) V3u* F43010(V3u* out)
+{
+    FmEntryVec v; v.mpBegin = v.mpEnd = v.mpCapacity = 0;
+    fm_push(&v, 0x02dc9d1e, 0, 0x4178b8e8);
+    fm_push(&v, 0x54a32960, 0, 1);
+    fm_push(&v, 0x03cc89b1, 0, 0x913b23be);
+    V3u found = {0,0,0};
+    void* q = ::SP::ObjectTemplateDB_0067cb40();
+    bool ok = ((bool(__thiscall*)(void*, V3u*, FmEntryVec*, int))(*((char**)*(void**)q + 12)))(q, &found, &v, 1);
+    if (ok && v.mpBegin != v.mpEnd) { found.x = v.mpBegin->m00; found.y = v.mpBegin->m04; found.z = v.mpBegin->m08; }
+    v.Destroy();
+    *out = found;
+    return out;
+}
+
 float __cdecl F_eed280(V3u* v, int n);        // 0xeed280
 void operator delete(void* p);   // 0xf47380
 
@@ -2953,15 +2992,8 @@ bool ScenarioObj8::f447f0(char flag)
     if (eco != oldEco) {
         if (eco) eco->mnRefCount++;
         mpEconomy = eco;
-        if (oldEco) {
-            int cnt = oldEco->mnRefCount;
-            --cnt;
-            oldEco->mnRefCount = cnt;
-            if (cnt == 0) {
-                oldEco->mnRefCount = 1;
-                oldEco->Destroy(1);
-            }
-        }
+        if (oldEco)
+            oldEco->Release();
     }
     f14 = 0;
     g16065ec = 0;
@@ -2978,8 +3010,8 @@ bool ScenarioObj8::f447f0(char flag)
     F3c420();
     if (flag) {
         BigObj_s2a490* r = mpManager;
-        V3u* v = F43010();
-        r->pos = *v;
+        V3u found;
+        r->pos = *F43010(&found);
         r = mpManager;
         r->pos2 = g16c87f8;
         r = mpManager;
@@ -3112,8 +3144,8 @@ void ScenarioObj8::f44dd0()
     m->CopyFrom(BigObj_s2a490());
 
     BigObj_s2a490* r = mpManager;
-    V3u* v = F43010();
-    r->pos = *v;
+    V3u found;
+    r->pos = *F43010(&found);
     r = mpManager;
     r->pos2 = g16c87f8;
     r = mpManager;
@@ -3146,9 +3178,9 @@ void ScenarioObj8::f44dd0()
         p->Release();
     }
     GlobalMwVector_Clear();
+    m80 = g16065f0;
     m84 = 0;
     m85 = 0;
-    m80 = g16065f0;
 }
 
 struct PtrVec {
@@ -4822,23 +4854,6 @@ void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, const ch
 void  __cdecl eastl_free(void* p);
 struct FmTriple { int32_t m00, m04, m08; void* FUN_00f3b5e0(int32_t* key, float f); };
 struct FmQuad { int32_t m00, m04, m08, m0C; };
-struct FmStr { void* mpBegin; void* mpEnd; void* mpCapacity; void Destroy(void*, void*); };
-} using namespace ::ns_f42a50b; struct ControlDrawable {
-    int32_t m00, m04, m08, m0C; FmStr mStr; int32_t m1C, m20;
-    ControlDrawable* Build(int32_t, int32_t, int32_t);
-    void Construct(const ControlDrawable&);
-    void Destroy();
-}; namespace ns_f42a50b { using ::ControlDrawable;
-} namespace eastl { using namespace ::ns_f42a50b; struct FmEntryVec {
-    ControlDrawable* mpBegin; ControlDrawable* mpEnd; ControlDrawable* mpCapacity;
-    void DoInsertValue(ControlDrawable *, ControlDrawable const &); void Destroy();
-}; } namespace ns_f42a50b { using ::eastl::FmEntryVec;
-static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c) {
-    ControlDrawable tmp; ControlDrawable* e = tmp.Build(a, b, c);
-    if (v->mpEnd < v->mpCapacity) { ControlDrawable* p = v->mpEnd++; if (p) p->Construct(*e); }
-    else v->DoInsertValue(v->mpEnd, *(const ns_f42a50b::ControlDrawable*)e);
-    tmp.Destroy();
-}
 extern "C" void FUN_00eef810(void*, int32_t, int32_t, int32_t);
 extern "C" void* FUN_00b3d300();
 extern "C" void FUN_00f42670(void*, int, void*);
@@ -4974,21 +4989,6 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
     code.FUN_00f280f0();
 }
 
-// @ 0x00f43010
-FmTriple f_43010()
-{
-    FmEntryVec v; v.mpBegin = v.mpEnd = v.mpCapacity = 0;
-    fm_push(&v, 0x02dc9d1e, 0, 0x4178b8e8);
-    fm_push(&v, 0x54a32960, 0, 1);
-    fm_push(&v, 0x03cc89b1, 0, 0x913b23be);
-    FmTriple out = {0,0,0};
-    void* q = SP::ObjectTemplateDB_0067cb40();
-    bool ok = ((bool(__thiscall*)(void*, FmTriple*, FmEntryVec*, int))(*((char**)*(void**)q + 12)))(q, &out, &v, 1);
-    if (ok && v.mpBegin != v.mpEnd) { out.m00 = v.mpBegin->m00; out.m04 = v.mpBegin->m04; out.m08 = v.mpBegin->m08; }
-    v.Destroy();
-    return out;
-}
-
 struct FmLookupResult { int32_t m00, m04, m08, m0C; };
 
 // @ 0x00f43200
@@ -5062,10 +5062,11 @@ FmRecord* FmBuilder::Build(const FmTriple& a, const FmQuad& b)
             build = true;
     }
     if (build) {
-        FmTriple t = f_43010();
-        ctx->m130 = t.m00;
-        ctx->m134 = t.m04;
-        ctx->m138 = t.m08;
+        V3u t;
+        ::ns_f447f0::F43010(&t);
+        ctx->m130 = t.x;
+        ctx->m134 = t.y;
+        ctx->m138 = t.z;
     }
 
     FUN_00f3fa20(&ctx->m130, 0);

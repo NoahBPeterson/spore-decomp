@@ -9,3 +9,4 @@
 ../src/game/SPAudio/eapdplay.cpp  ?play_anything@Eapd@Audio@EA@@YAXPAUt_play@123@IPBDHPAUPgAtomArg@123@@Z  00a53fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdplay.cpp  ??0Play_s00a5_3f90@Eapd@Audio@EA@@QAE@PAX0UPgSymbol@123@HHH0@Z  00a54020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdplay.cpp  ?play_new@Eapd@Audio@EA@@YAPAUt_play@123@UPgSymbol@123@HPAUPgAtomArg@123@@Z  00a54290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdplay.cpp  __unwindfunclet$?play_new@Eapd@Audio@EA@@YAPAUt_play@123@UPgSymbol@123@HPAUPgAtomArg@123@@Z$0  0121a210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

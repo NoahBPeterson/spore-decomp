@@ -867,25 +867,23 @@ void WinText::UpdateTextStyleProp(uint32_t value)
 // @ 0x00988910
 const char* __stdcall FUN_00988910(int) { return "WinText"; }
 
+static inline int Len_988920(const RetailWString& t) { return t.mpEnd - t.mpBegin; }
+static inline const wchar_t* Data_988920(const RetailWString& t) { return t.mpBegin; }
 // @ 0x00988920
 uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager* styleMgr)
 {
     BaseOnRebuild(ctx);
-    if (mText.mpBegin == mText.mpEnd) return 1;
-    if (styleMgr == 0) return 1;
+    if (mText.mpBegin != mText.mpEnd && styleMgr != 0) {
     EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-    if (style == 0) return 1;
+    if (style != 0) {
     float savedSize = style->mfSize;
     if (mTextSize != 0.0f) {
         style->mfSize = mTextSize;
     }
     mLineLayout.Clear(true);
-    int charCount = mText.mpEnd - mText.mpBegin;
-    float height = mArea.mBottom - mArea.mTop - mTextBorder.mBottom;
-    float width = mArea.mRight - mArea.mLeft - mTextBorder.mRight;
     uint32_t glyphCount = mTypesetter.LayoutParagraph(
-        mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-        width, height, style, mLineLayout, 0x14);
+        Data_988920(mText), Len_988920(mText), mTextBorder.mLeft, mTextBorder.mTop,
+        mArea.mRight - mArea.mLeft - mTextBorder.mRight, mArea.mBottom - mArea.mTop - mTextBorder.mBottom, style, mLineLayout, 0x14);
     EA::UTFWin::Draw2D& draw2d = ctx->Begin2D(0);
     bool colorLocalized = GetManager()->ColorLocalized();
     mDropShadow.DrawTextGlyphs(
@@ -894,6 +892,8 @@ uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager*
         mLineLayout.mGlyphLayoutInfoArray.mpBegin,
         glyphCount, mTextColor, *mText.mpBegin, colorLocalized);
     style->mfSize = savedSize;
+    }
+    }
     return 1;
 }
 

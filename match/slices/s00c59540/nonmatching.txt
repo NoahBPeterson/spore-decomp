@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00c59b50   92  SP::cMissionMultiStep::Init: two hash-keyed int properties (0x6c319752/0xd2fc2218), FUN_00c59540(b,a), GetMin/MaxNumItems + FUN_00c59240/FUN_00c56fe0/FUN_00c4a0c0, then the item-distribution loop ((0x20c-0x208)/0x14 over (0x1f8-0x1f4)/0xc, cvtsi2ss/divss/cvttss2si, per-record +4 add). Body is exact; the remaining diff is register allocation: original keeps nB in edi and the loop base reload in ebx, mine uses eax/edi. 335 vs 351 bytes. equiv: UNSUPPORTED (0/400 valid, fault(read))

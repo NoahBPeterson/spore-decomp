@@ -34,6 +34,7 @@ extern "C" char g_146f198[];
 #include "SP/Accessor.h"
 #include "SP/cString.h"
 #include "EA/IO/StreamAdapter.h"
+#include "sse_helpers.h"
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int bytes);   // 0x011e0744
 void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
 void __cdecl operator delete[](void* block);   // 0x00f47380
@@ -119,7 +120,6 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 };
 struct MissionWideStringAlloc;
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
-    SPObject();  // 0x00c48e90
     void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
     int GetTagString(unsigned int, MissionWideStringAlloc*);  // 0x00c491c0
 };
@@ -2157,7 +2157,7 @@ namespace SP {
 namespace SP {
 cSPMissionMultiDelivery_s00c5_62b0* __fastcall cMissionMultiDeliveryCtor(cSPMissionMultiDelivery_s00c5_62b0* this_, int unused)
 {
-    ((::SPObject*)this_)->SPObject::SPObject();
+    ((SP::cSPMission*)this_)->SP::cSPMission::cSPMission();
     *(void**)this_ = (void*)g_146f198;
     *(void**)((char*)this_ + 0x04) = (void*)g_146f184;
     *(void**)((char*)this_ + 0x34) = (void*)g_146f174;
@@ -2678,30 +2678,23 @@ u8 cMissionMultiStep::FUN_00c59980(void* param)
     return 1;
 }
 
+static __forceinline u32 GetIntProperty_00c59b50(const SP::cPropertyList* list, u32 id)
+{
+    u32 n = 0;
+    const EA::Variant* v;
+    if (list != 0 && list->GetProperty(id, &v) && v->mTypeId == 9)
+        n = *v->GetInt();
+    return n;
+}
+
 // @ 0x00c59b50
 u8 cMissionMultiStep::FUN_00c59b50()
 {
     if (!((cSPMission_s00c4_a850*)MOPS(this))->Init()) {
         return 0;
     }
-    u32 a = 0;
-    void* prop = *(void**)((u8*)this + 0x180);
-    if (prop != 0) {
-        u32 tmp;
-        u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0x6c319752, &tmp);
-        if (ok && *(u16*)(tmp + 0x12) == 9) {
-            a = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
-        }
-    }
-    u32 b = 0;
-    prop = *(void**)((u8*)this + 0x180);
-    if (prop != 0) {
-        u32 tmp;
-        u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0xd2fc2218, &tmp);
-        if (ok && *(u16*)(tmp + 0x12) == 9) {
-            b = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
-        }
-    }
+    u32 a = GetIntProperty_00c59b50(*(SP::cPropertyList**)((u8*)this + 0x180), 0x6c319752);
+    u32 b = GetIntProperty_00c59b50(*(SP::cPropertyList**)((u8*)this + 0x180), 0xd2fc2218);
     if (!FUN_00c59540((void*)b, (void*)a)) {
         return 0;
     }
@@ -2715,8 +2708,7 @@ u8 cMissionMultiStep::FUN_00c59b50()
     i32_s00c5_9540 nA = (i32_s00c5_9540)(*(u8**)((u8*)this + 0x20c) - *(u8**)((u8*)this + 0x208)) / 0x14;
     i32_s00c5_9540 nB = (i32_s00c5_9540)(*(u8**)((u8*)this + 0x1f8) - *(u8**)((u8*)this + 0x1f4)) / 0xc;
     if (nA > 0 && nB > 0) {
-        f32 ratio = (f32)nA / (f32)nB;
-        i32_s00c5_9540 per = (i32_s00c5_9540)ratio;
+        i32_s00c5_9540 per = SseTruncToInt((f32)nA / (f32)nB);
         i32_s00c5_9540 rem = nA - per * nB;
         for (i32_s00c5_9540 i = 0; i < nB; i++) {
             (*(u32**)((u8*)this + 0x1f4))[i * 3 + 1] = (u32)per;

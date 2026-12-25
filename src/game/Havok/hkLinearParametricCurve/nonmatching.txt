@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 01095320 1319 complete source; hkLinearParametricCurve::getTangent, NOT byte-exact (1500 vs 1043 bytes; blend branches / sqrt shape differ); equiv FAIL (memory pool) flags: /O2 /MD /Gy /EHsc /TP
-010957d0 162 layout: 16 bytes left. Real body: cross(tangent, direction at this+0x10), then a perpendicular vector and a normalise when it degenerates; the call is thiscall virtual slot 4. Retail jumps to one shared epilogue with out in ecx, ours duplicates the epilogue. Earlier: complete source; hkLinearParametricCurve::getBinormal, NOT byte-exact (205 vs 362 bytes; virtual getTangent call + constants); equiv UNSUPPORTED (0/400 inputs valid) flags: /O2 /MD /Gy /EHsc /TP

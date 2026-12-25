@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00b349b0   329  camera-ray water intersection: same `w`-slot/frame-size issue as 00b34790 (0x30 vs 0x34) plus the block order of the IntersectRaySphere tail differs, so every local offset and jump target is shifted (698 vs 676 B); equiv WEAK (400 valid inputs, 7.0% coverage)
-00b34d80   283  high-resolution texture level command: inline strcmp chain, ConfigManager slot calls, constant-folded `level != 0` and the shared print tail all reproduce, but MSVC keeps the "off" handler inline after its strcmp while the original sinks it past the level-apply block, and our constant fold of g_levelNames[0] lands in a different basic block (519 vs 524 B); equiv WEAK (148 valid inputs, 21.5% coverage)

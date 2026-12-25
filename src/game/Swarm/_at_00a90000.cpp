@@ -3801,91 +3801,196 @@ have:
     m_cap = (cElem*)((char*)buf + n * 0x1c);
 }
 
-// @ 0x00a9a930
-void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription_s00a9_ce00* obj)
-{
-    char* o = (char*)obj;
-    int   tmp;
-
-    EA::IO::ReadInt32(s, &tmp, 1, 0);
-    *(int*)(o + 0x8) = 0;
-    *(unsigned int*)(o + 0xc) = tmp & 0xff;
-    EA::IO::ReadInt32(s, &tmp, 1, 0);
-    *(unsigned int*)(o + 0x8) |= tmp;
-
-    s->Read(o + 0x10, 8);
-    ::ReadInt32(s, o + 0x18, 1, 0);
-    s->Read(o + 0x1c, 8);
-    s->Read(o + 0x24, 8);
-    s->Read(o + 0x2c, 0xc);
-    s->Read(o + 0x38, 0xc);
-    s->Read(o + 0x44, 8);
-    s->Read(o + 0x4c, 0xc);
-    s->Read(o + 0x58, 0xc);
-    ::ReadInt32(s, o + 0x64, 1, 0);
-    ReadIntVector(s, o + 0x68);
-    ::ReadInt32(s, o + 0x7c, 1, 0);
-    ::ReadInt32(s, o + 0x80, 1, 0);
-    ReadIntVector(s, o + 0x84);
-    ::ReadInt32(s, o + 0x98, 1, 0);
-    ReadIntVector(s, o + 0x9c);
-    ReadIntVector(s, o + 0xb0);
-    ReadIntVector(s, o + 0xc4);
-    ::ReadInt32(s, o + 0xd8, 1, 0);
-    ::ReadInt32(s, o + 0xdc, 1, 0);
-    ::ReadInt32(s, o + 0xe0, 1, 0);
-    ::ReadInt32(s, o + 0xe4, 1, 0);
-    ::ReadInt32(s, o + 0xe8, 1, 0);
-    ::ReadInt32(s, o + 0xec, 1, 0);
-    ReadVec3Vec(s, o + 0xf0);
-    s->Read(o + 0x104, 0xc);
-    ReadIntVector(s, o + 0x110);
-    ::ReadInt32(s, o + 0x124, 1, 0);
-    ::ReadInt32(s, o + 0x128, 1, 0);
-    if (version > 1)
-        ::ReadInt32(s, o + 0x12c, 1, 0);
-    ::ReadInt32(s, o + 0x130, 1, 0);
-    EA::IO::ReadBytes(s, o + 0x134, 1);
-    s->Read(o + 0x138, 0xc);
-    s->Read(o + 0x144, 0xc);
-    ::ReadInt32(s, o + 0x150, 1, 0);
-    ::ReadInt32(s, o + 0x154, 1, 0);
-    ::ReadInt32(s, o + 0x158, 1, 0);
-    s->Read(o + 0x15c, 0xc);
-    ::ReadInt32(s, o + 0x168, 1, 0);
-    ::ReadInt32(s, o + 0x16c, 1, 0);
-    FUN_00a9a870(s, o + 0x170);
-    EA::IO::ReadBytes(s, o + 0x184, 1);
-    EA::IO::ReadBytes(s, o + 0x185, 1);
-    EA::IO::ReadBytes(s, o + 0x186, 1);
-    EA::IO::ReadBytes(s, o + 0x187, 1);
-    ReadVec3Vec(s, o + 0x188);
-    ReadIntVector(s, o + 0x19c);
-    FUN_00a87f50(s, o + 0x1b0);
-    ::ReadInt32(s, o + 0x1c4, 1, 0);
-    ::ReadInt32(s, o + 0x1c8, 1, 0);
-    ::ReadInt32(s, o + 0x1cc, 1, 0);
-    ::ReadInt32(s, o + 0x1d0, 1, 0);
-    ::ReadInt32(s, o + 0x1d4, 1, 0);
-    ::ReadInt32(s, o + 0x1d8, 1, 0);
-    ::ReadInt32(s, o + 0x1dc, 1, 0);
-    s->Read(o + 0x1e0, 8);
-    FUN_0093a800(s, o + 0x1e8, 1, 0);
-    FUN_0093a800(s, o + 0x1f0, 1, 0);
-    FUN_0093a800(s, o + 0x1f8, 1, 0);
-    EA::Swarm::cRandomWalk* p = obj->mSubs;
-    for (int i = 2; i != 0; i--) {
-        ReadRecordA(s, p);
-        p++;
+struct bitset40 {
+    uint32_t mWord[2];
+    bitset40() { mWord[0] = 0; mWord[1] = 0; }
+    bitset40(uint32_t value) { mWord[0] = value; mWord[1] = 0; }
+    bitset40& operator<<=(uint32_t n)
+    {
+        if (n >= 32) {
+            mWord[1] = mWord[0];
+            mWord[0] = 0;
+            n -= 32;
+        }
+        mWord[1] = (mWord[1] << n) | (mWord[0] >> (32 - n));
+        mWord[0] <<= n;
+        mWord[1] &= 0xff;
+        return *this;
     }
-    s->Read(o + 0x268, 0xc);
-    ::ReadInt32(s, o + 0x274, 1, 0);
-    ::ReadInt32(s, o + 0x278, 1, 0);
-    ::ReadInt32(s, o + 0x27c, 1, 0);
-    s->Read(o + 0x280, 0xc);
-    ReadRecordB(s, &obj->mAttractor28c);
-    FUN_00a9a8d0(s, o + 0x2a8);
-    ::ReadInt32(s, o + 0x2bc, 1, 0);
+    bitset40& operator|=(const bitset40& x)
+    {
+        mWord[0] |= x.mWord[0];
+        mWord[1] |= x.mWord[1];
+        return *this;
+    }
+};
+struct cParticleVector { void* mpBegin; void* mpEnd; void* mpCapacity; int mAllocator[2]; };
+
+// cParticlesDescription as this reader sees it.
+struct cParticlesDescription_s00a9a930 {
+    void* mpVtbl;                       // +0x000
+    int mRefCount;                      // +0x004
+    bitset40 mFlags;                    // +0x008
+    float mLife[2];                     // +0x010
+    float mPreroll;                     // +0x018
+    float mEmitDelay[2];                // +0x01c
+    float mTrigger[2];                  // +0x024
+    cVectorRange mDirection;            // +0x02c
+    float mSpeed[2];                    // +0x044
+    cVectorRange mShape;                // +0x04c
+    float mRingThickness;               // +0x064
+    cParticleVector mRateCurve;         // +0x068
+    float mLoopTime;                    // +0x07c
+    int mLoopMode;                      // +0x080
+    cParticleVector mSizeCurve;         // +0x084
+    float mSizeVary;                    // +0x098
+    cParticleVector mRotXCurve;         // +0x09c
+    cParticleVector mRotYCurve;         // +0x0b0
+    cParticleVector mRotZCurve;         // +0x0c4
+    float mRotXVary;                    // +0x0d8
+    float mRotYVary;                    // +0x0dc
+    float mRotZVary;                    // +0x0e0
+    float mRotXOffset;                  // +0x0e4
+    float mRotYOffset;                  // +0x0e8
+    float mRotZOffset;                  // +0x0ec
+    cParticleVector mColorCurve;        // +0x0f0
+    Vector3 mColorVary;                 // +0x104
+    cParticleVector mAlphaCurve;        // +0x110
+    float mAlphaVary;                   // +0x124
+    int mModelID;                       // +0x128
+    int mModelGroupID;                  // +0x12c, since version 2
+    int mMaterialID;                    // +0x130
+    uint8_t mAlignMode;                 // +0x134
+    uint8_t mPad135[3];
+    Vector3 mDirectionalForce;          // +0x138
+    Vector3 mAcceleration;              // +0x144
+    float mWindStrength;                // +0x150
+    float mGravityStrength;             // +0x154
+    float mRadialForce;                 // +0x158
+    Vector3 mRadialForceLocation;       // +0x15c
+    float mDrag;                        // +0x168
+    float mScrewRate;                   // +0x16c
+    cParticleVector mWiggles;           // +0x170
+    uint8_t mBloomAlphaRate;            // +0x184
+    uint8_t mBloomAlpha;                // +0x185
+    uint8_t mBloomSizeRate;             // +0x186
+    uint8_t mBloomSize;                 // +0x187
+    cParticleVector mLoopBoxColorCurve; // +0x188
+    cParticleVector mLoopBoxAlphaCurve; // +0x19c
+    cParticleVector mSurfaces;          // +0x1b0
+    float mMapBounce;                   // +0x1c4
+    float mMapRepulseHeight;            // +0x1c8
+    float mMapRepulseStrength;          // +0x1cc
+    float mMapRepulseScoutDistance;     // +0x1d0
+    float mMapRepulseVertical;          // +0x1d4
+    float mMapRepulseKillHeight;        // +0x1d8
+    float mProbabilityDeath;            // +0x1dc
+    float mAltitudeRange[2];            // +0x1e0
+    unsigned long long mForceMapID;     // +0x1e8
+    unsigned long long mEmitRateMapID;  // +0x1f0
+    unsigned long long mEmitColorMapID; // +0x1f8
+    EA::Swarm::cRandomWalk mRandomWalks[2]; // +0x200
+    Vector3 mAttractorOrigin;           // +0x268
+    float mAlignLag;                    // +0x274
+    float mAlignSpin;                   // +0x278
+    float mSpinDamping;                 // +0x27c
+    Vector3 mAttractorOffset;           // +0x280
+    EA::Swarm::cAttractor mAttractor;   // +0x28c
+    cParticleVector mPath;              // +0x2a8
+    float mPathSpeed;                   // +0x2bc
+};
+
+__forceinline bool ReadInt32To(EA::IO::IStream* is, void* dst, int count, int flag)
+{ return EA::IO::ReadInt32(is, static_cast<int*>(dst), count, flag); }
+__forceinline bool ReadInt64To(EA::IO::IStream* is, void* dst, int count, int flag)
+{ return EA::IO::ReadUint64(is, static_cast<unsigned __int64*>(dst), count, flag); }
+__forceinline void ReadFlags(EA::IO::IStream* stream, bitset40& flags)
+{
+    uint32_t word;
+    ReadInt32To(stream, &word, 1, 0);
+    flags = bitset40(word);
+    flags <<= 32;
+    ReadInt32To(stream, &word, 1, 0);
+    flags |= bitset40(word);
+}
+__forceinline void ReadRange(EA::IO::IStream* stream, cVectorRange& range)
+{
+    stream->Read(&range.mMin, sizeof(Vector3));
+    stream->Read(&range.mMax, sizeof(Vector3));
+}
+
+// @ 0x00a9a930
+void __cdecl FUN_00a9a930(EA::IO::IStream* stream, int version, cParticlesDescription_s00a9a930* desc)
+{
+    ReadFlags(stream, desc->mFlags);
+    stream->Read(&desc->mLife, sizeof(desc->mLife));
+    ReadInt32To(stream, &desc->mPreroll, 1, 0);
+    stream->Read(&desc->mEmitDelay, sizeof(desc->mEmitDelay));
+    stream->Read(&desc->mTrigger, sizeof(desc->mTrigger));
+    ReadRange(stream, desc->mDirection);
+    stream->Read(&desc->mSpeed, sizeof(desc->mSpeed));
+    ReadRange(stream, desc->mShape);
+    ReadInt32To(stream, &desc->mRingThickness, 1, 0);
+    ReadIntVector(stream, &desc->mRateCurve);
+    ReadInt32To(stream, &desc->mLoopTime, 1, 0);
+    ReadInt32To(stream, &desc->mLoopMode, 1, 0);
+    ReadIntVector(stream, &desc->mSizeCurve);
+    ReadInt32To(stream, &desc->mSizeVary, 1, 0);
+    ReadIntVector(stream, &desc->mRotXCurve);
+    ReadIntVector(stream, &desc->mRotYCurve);
+    ReadIntVector(stream, &desc->mRotZCurve);
+    ReadInt32To(stream, &desc->mRotXVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotYVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotZVary, 1, 0);
+    ReadInt32To(stream, &desc->mRotXOffset, 1, 0);
+    ReadInt32To(stream, &desc->mRotYOffset, 1, 0);
+    ReadInt32To(stream, &desc->mRotZOffset, 1, 0);
+    ReadVec3Vec(stream, &desc->mColorCurve);
+    stream->Read(&desc->mColorVary, sizeof(desc->mColorVary));
+    ReadIntVector(stream, &desc->mAlphaCurve);
+    ReadInt32To(stream, &desc->mAlphaVary, 1, 0);
+    ReadInt32To(stream, &desc->mModelID, 1, 0);
+    if (version > 1)
+        ReadInt32To(stream, &desc->mModelGroupID, 1, 0);
+    ReadInt32To(stream, &desc->mMaterialID, 1, 0);
+    EA::IO::ReadBytes(stream, &desc->mAlignMode, 1);
+    stream->Read(&desc->mDirectionalForce, sizeof(desc->mDirectionalForce));
+    stream->Read(&desc->mAcceleration, sizeof(desc->mAcceleration));
+    ReadInt32To(stream, &desc->mWindStrength, 1, 0);
+    ReadInt32To(stream, &desc->mGravityStrength, 1, 0);
+    ReadInt32To(stream, &desc->mRadialForce, 1, 0);
+    stream->Read(&desc->mRadialForceLocation, sizeof(desc->mRadialForceLocation));
+    ReadInt32To(stream, &desc->mDrag, 1, 0);
+    ReadInt32To(stream, &desc->mScrewRate, 1, 0);
+    FUN_00a9a870(stream, &desc->mWiggles);
+    EA::IO::ReadBytes(stream, &desc->mBloomAlphaRate, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomAlpha, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomSizeRate, 1);
+    EA::IO::ReadBytes(stream, &desc->mBloomSize, 1);
+    ReadVec3Vec(stream, &desc->mLoopBoxColorCurve);
+    ReadIntVector(stream, &desc->mLoopBoxAlphaCurve);
+    FUN_00a87f50(stream, &desc->mSurfaces);
+    ReadInt32To(stream, &desc->mMapBounce, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseHeight, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseStrength, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseScoutDistance, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseVertical, 1, 0);
+    ReadInt32To(stream, &desc->mMapRepulseKillHeight, 1, 0);
+    ReadInt32To(stream, &desc->mProbabilityDeath, 1, 0);
+    stream->Read(&desc->mAltitudeRange, sizeof(desc->mAltitudeRange));
+    ReadInt64To(stream, &desc->mForceMapID, 1, 0);
+    ReadInt64To(stream, &desc->mEmitRateMapID, 1, 0);
+    ReadInt64To(stream, &desc->mEmitColorMapID, 1, 0);
+    for (int i = 0; i < 2; ++i)
+        ReadRecordA(stream, &desc->mRandomWalks[i]);
+    stream->Read(&desc->mAttractorOrigin, sizeof(desc->mAttractorOrigin));
+    ReadInt32To(stream, &desc->mAlignLag, 1, 0);
+    ReadInt32To(stream, &desc->mAlignSpin, 1, 0);
+    ReadInt32To(stream, &desc->mSpinDamping, 1, 0);
+    stream->Read(&desc->mAttractorOffset, sizeof(desc->mAttractorOffset));
+    ReadRecordB(stream, &desc->mAttractor);
+    FUN_00a9a8d0(stream, &desc->mPath);
+    ReadInt32To(stream, &desc->mPathSpeed, 1, 0);
 }
 
 // @ 0x00a9ae00

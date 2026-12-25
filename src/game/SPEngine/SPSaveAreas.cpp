@@ -676,17 +676,18 @@ struct LStr_006b3430 : cWString {
     ~LStr_006b3430() { if ((mpCapacity - mpBegin) > 1 && mpBegin) { delete[] mpBegin; } }
 };
 
+struct DirFilesRef {
+    DbDirFiles* p;
+    DirFilesRef(DbDirFiles* x) : p(x) { if (p) { p->ref.AddRef(); } }
+    ~DirFilesRef() { if (p) { p->ref.Release(); } }
+};
+
 // @ 0x006b2620
 bool CreateDirectorySave(uint32_t id, const wchar_t* name, SaveObj6** outFiles, uint32_t extraGroup)
 {
     LStr_006b3430 dir(SP::GetDirFromID(id));
-    struct Guard {
-        DbDirFiles* p;
-        Guard(DbDirFiles* x) : p(x) { if (p) { p->ref.AddRef(); } }
-        ~Guard() { if (p) { p->ref.Release(); } }
-    };
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)name, (unsigned short const*)WStrEnd(name));
-    Guard files(new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0));
+    DirFilesRef files(new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0));
     if (files.p) {
         ((IRef6*)files.p)->Release();
         ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files.p);
@@ -1164,3 +1165,6 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
 
 // Globals this file owns
 SaveMap5 g_m5;   // 0x0152fdc4
+
+// @ 0x0120e440 __unwindfunclet$?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006b2620)

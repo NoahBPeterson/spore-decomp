@@ -3648,18 +3648,7 @@ struct GeomMsgOwner {
 
     void AddGeometryChangeMessage(int a2, int a3);   // 0x00fa0560
 };
-unsigned __cdecl GetImageResourceImpl(void* dst, unsigned id);   // 0x00576650
-void*    __cdecl TerrainEditorImpl(void* a, void* b, void* c, void* d, void* e, void* f,
-                                   int, int, int, int);          // 0x00f48a70
-void*    __cdecl DecalBoxBuilderImpl(void* a, void* b, void* c, void* d, void* e, void* f,
-                                     int, int, int, int);        // 0x00f6c940
 __forceinline void*    __cdecl QuaternionFromMatrix33(void* out, const void* m, int a) { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw_M33*)m, *(const float*)&a); }  // 0x00472b80
-struct ImageResHeader {                    // 0x78-byte block used by GetImageResource
-    char pad000[0x78];
-};
-struct BuilderParam {                      // 0x7c-byte block
-    char pad000[0x7c];
-};
 inline void RelPtr(void* p) { if (p) ((AtomicRef*)((char*)p + 8))->Release(); }
 inline void VirtualRelease(void* p, int slot, int arg)
 {
@@ -4776,6 +4765,11 @@ struct SPVectorU32 {
     uint32_t* mpCap;                            // +0x8
 
     __forceinline void DoInsertValue(uint32_t* pWhere, const uint32_t& value) { ((SpUIntVector*)this)->DoInsertValue(pWhere, value); }   // 0x004558a0
+    __forceinline void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCap) ::new (mpEnd++) uint32_t(value);
+        else DoInsertValue(mpEnd, value);
+    }
 };
 struct StrandMesh {
     void** mpVtbl;                              // +0x0
@@ -4788,7 +4782,7 @@ struct StrandMesh {
     char pad2[0x2cc - 0x2c4];                   // +0x2c4
     SPVectorU32 mFree;                          // +0x2cc
 
-    void Build();
+    __declspec(noinline) void Build();           // 0x00fac5c0
     int StrandCount() { return mpStrandsEnd - mpStrands; }
     __forceinline uint32_t AllocStrandIndex();                // 0x00fa3ba0
     __forceinline void BuildRibbon(uint32_t index, Strand* p);   // 0x00fabd60
@@ -4800,7 +4794,11 @@ struct Vertex3DVec {
     void* mpEnd;                                // +0x4
     void* mpCap;                                // +0x8
 
-    __forceinline void CopyUninit(void* pBegin, void* pEnd) { ((port_00b85500::Vertex3DVector*)this)->erase((port_00b85500::Vertex3D*)pBegin, (port_00b85500::Vertex3D*)pEnd); }  // 0x00b85500
+    __forceinline ~Vertex3DVec()
+    {
+        ((port_00b85500::Vertex3DVector*)this)->erase((port_00b85500::Vertex3D*)mpBegin, (port_00b85500::Vertex3D*)mpEnd);  // 0x00b85500
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
 };
 struct DecalRecord {
     void* mpOwner;                              // +0x0
@@ -7039,6 +7037,29 @@ void __fastcall FUN_00f9f1a0_moved(void* self_)
     self->mViewer.Destruct();
 }
 
+// @ 0x00f9f200
+bool __cdecl FUN_00f9f200(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
+{
+    bool bCopied = false;
+    s00f9ee90::LockInfo lock;
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        short* pTarget = (short*)lock.data;
+        const short* pSource = (const short*)pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
+    }
+    return bCopied;
+}
+
 // @ 0x00f9f360
 bool __cdecl FUN_00f9f360(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
@@ -9122,31 +9143,88 @@ Quat TerrainSphereQ::BuildSurfaceOrientationFromDir(const Vec3& dir) const
     return kDefaultQuat;
 }
 
+struct cAtomicRefObject;
+struct StampImageRef {                         // a counted texture reference; the count is at +8
+    AtomicRef* mpObject;
+    __forceinline ~StampImageRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct StampTextureInfo {                      // SP::cBrushTextureInfo
+    StampImageRef mTexture;                    // +0x00
+    bool  mNoTexture;                          // +0x04
+    bool  mFilterGlobal;                       // +0x05
+    bool  mDoCubeMap;                          // +0x06
+    float mGaussianSlope;                      // +0x08
+    int   mDrawMode;                           // +0x0c
+    float mVary;                               // +0x10
+    float mLevelRangeValue1;                   // +0x14
+    float mLevelRangeValue2;                   // +0x18
+    float mIntensity;                          // +0x1c
+    char  pad20[0x3c - 0x20];
+    int   mReserved;                           // +0x3c
+    char  pad40[0x78 - 0x40];
+    StampTextureInfo() { memset(this, 0, sizeof(*this)); }
+};
+struct StampKernel { unsigned mWords[17]; };
+extern const StampKernel kDefaultStampKernel;  // 0x01490428
+struct StampHeightInfo {                       // SP::cBrushHeightInfo
+    bool        mDoFiltering;                  // +0x00
+    bool        mRibbonKernel;                 // +0x01
+    StampKernel mFalloff;                      // +0x04
+    int         mGradientCondOp;               // +0x48
+    float       mGradientCond[2];              // +0x4c
+    int         mGradientFallOffOp;            // +0x54
+    char        pad58[0x7c - 0x58];
+    StampHeightInfo() { memset(this, 0, sizeof(*this)); }
+};
+struct StampTransform {                        // cSPTransform
+    int   mFlags;
+    float mPosition[3];                        // +0x04
+    float mScale;                              // +0x10
+    float mRotation[9];                        // +0x14
+};
+struct StampQuaternion {
+    float x, y, z, w;
+    StampQuaternion(const StampQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Decal;
+struct CubeTarget;
+struct FaceRect;
+class DecalProjector {
+public:
+    void BuildDecal(const float* position, const rw::math::fpu::QuaternionTemplate<float, 0>* orient, float size, Decal* decal,
+                    CubeTarget* target, uint32_t layer, float vary, float spinRange, FaceRect* rects, uint32_t arg10);   // 0x00f6c940
+};
+struct TerrainStamper {                        // the part of SP::cTerrainSphere this needs
+    void ApplyStamp(const StampTransform& transform, float intensity, cAtomicRefObject* texture, int layer);   // 0x00fa01e0
+};
 // @ 0x00fa01e0
-void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
+// Draws the texture onto the terrain at the transform's place.
+void TerrainStamper::ApplyStamp(const StampTransform& transform, float intensity, cAtomicRefObject* texture, int layer)
 {
-    ImageResHeader res;
-    BuilderParam    bp;
-    Quat   q;
-    unsigned v[4];
-
-    operator_new_arr(&res, 0, 0x78);
-    GetImageResourceImpl(&res, id);
-    v[0] = (id == 0);
-    v[1] = 0x3f800000;
-    v[2] = (unsigned)data;
-    v[3] = 0;
-
-    operator_new_arr(&bp, 0, 0x7c);
-    memcpy(&bp, (const void*)0x01490428, 0x44);
-
-    QuaternionFromMatrix33(&q, (const char*)xform + 0x14, 0);
-
-    TerrainEditorImpl((char*)xform + 4, &q, v, &res, &bp, a3, 0, 0, 0, 0);
-    DecalBoxBuilderImpl((char*)xform + 4, &q, v, &res, &bp, a3, 0, 0, 0, 0);
-
-    if (v[0] != 0)
-        ((AtomicRef*)(v[0] + 8))->Release();
+    StampTextureInfo texInfo;
+    *(cAtomicRefPtr*)&texInfo.mTexture = texture;
+    texInfo.mNoTexture = texture == 0;
+    texInfo.mGaussianSlope = 1.0f;
+    texInfo.mIntensity = intensity;
+    texInfo.mFilterGlobal = false;
+    texInfo.mDoCubeMap = false;
+    texInfo.mDrawMode = 0;
+    texInfo.mReserved = 0;
+    StampHeightInfo heightInfo;
+    heightInfo.mFalloff = kDefaultStampKernel;
+    heightInfo.mDoFiltering = false;
+    heightInfo.mRibbonKernel = false;
+    heightInfo.mGradientCondOp = 0;
+    heightInfo.mGradientFallOffOp = 0;
+    const float scale = transform.mScale;
+    rw::math::fpu::QuaternionTemplate<float, 0> result;
+    const StampQuaternion rotation = *(const StampQuaternion*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, (const ::rw_M33*)transform.mRotation, 0.0f);
+    ((DecalProjector*)SP::TerrainEditor())->BuildDecal(transform.mPosition, (const rw::math::fpu::QuaternionTemplate<float, 0>*)&rotation, scale,
+        (Decal*)&texInfo, (CubeTarget*)&heightInfo, layer, 0.0f, 0.0f, 0, 0);
 }
 
 // @ 0x00fa0360
@@ -10920,6 +10998,8 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   PTR(0xa4c) = 0;
 }
 
+static inline bool DecalFlag(const SP::cTerrainSphereDecal& decal, int bit) { return ((decal.mFlags >> bit) & 1) != 0; }
+
 // @ 0x00fa4e90
 void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
 {
@@ -10932,9 +11012,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.z = e->mTransform.mTranslation.z;
       int h = ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa45c0((Vector3*)&v, (Vector3*)&e->mColorAlpha, e->mTransform.mScale);
       e->mHandle = h;
-      e->mStamp = e->mTransform.mModificationCount;
-      return;
-    }
+    } else {
     if (e->mStamp != e->mTransform.mModificationCount) {
       Vector3 v;
       v.x = e->mTransform.mTranslation.x;
@@ -10944,6 +11022,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       ((cTerrainSphere141*)this)->FUN_00f9a760(e->mHandle, e->mTransform.mScale);
     }
     ((cTerrainSphere141*)this)->FUN_00f9a6f0(e->mHandle, (const float3*)&e->mColorAlpha);
+    }
     e->mStamp = e->mTransform.mModificationCount;
     return;
   }
@@ -10954,9 +11033,9 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
     void* q = b.mpTexture.mpObject;
     if ((*(unsigned char*)((char*)q + 4) & 1) == 0) return;
   }
-  if ((b.mFlags >> 3) & 1) return;
+  if (DecalFlag(b, 3)) return;
   ((SP::cTerrainSphereDecal*)&b)->UpdateDecal();
-  if ((b.mFlags >> 4) & 1) return;
+  if (DecalFlag(b, 4)) return;
   ((DecalHost*)&b)->AttachDecal();
 }
 
@@ -13584,20 +13663,16 @@ uint32_t StrandMesh::AddStrand(Strand* p)
 // @ 0x00facf20
 void StrandMesh::RemoveStrand(uint32_t index)
 {
-    DecalRecord* p = (*(DecalRecord* (__thiscall*)(StrandMesh*, uint32_t))((char*)mpVtbl + 0xc4))(this, index);
+    typedef DecalRecord* (__thiscall* LookupFn)(StrandMesh*, uint32_t);
+    DecalRecord* p = ((LookupFn)mpVtbl[0xc4 / 4])(this, index);
     if (p != 0) {
-        p->mVertices.CopyUninit(p->mVertices.mpBegin, p->mVertices.mpEnd);
-        void* pBegin = p->mVertices.mpBegin;
-        if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
-        operator delete[](p);
+        delete p;
+        SPVectorU32& freeList = mFree;
+        mpStrands[index] = 0;
+        const uint32_t freeIndex = index;
+        freeList.push_back(freeIndex);
+        Build();
     }
-    mpStrands[index] = 0;
-    if (mFree.mpEnd < mFree.mpCap)
-        *mFree.mpEnd++ = index;
-    else
-        mFree.DoInsertValue(mFree.mpEnd, index);
-    Build();
 }
 
 // @ 0x00facfc0

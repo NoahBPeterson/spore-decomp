@@ -49,3 +49,5 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z  007b1af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleRgba2x2@@YAXPAIH0HHH@Z  007acef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Reap@C20Obj@@QAEXH@Z  007b0e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CreateDXTCompressJob@@YA_NPAUcImageDataRaw@SP@@HHPAPAUCJob@@@Z  007b0430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CreateMipmapChainJob@@YA_NPAUImg@@PAPAUCJob@@D@Z  007b13b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

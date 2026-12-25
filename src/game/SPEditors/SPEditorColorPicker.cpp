@@ -1464,10 +1464,98 @@ void cSPColorSwatch_s005a_51c0::SetFromSwatch(cSPColorSwatch_s005a_51c0* other)
 cX::~cX()
 {}
 
+#include "SP/SlotMessage.h"   // Construct is 0x00421c80
+namespace SP { namespace Pollen {
+struct IRefObject;
+struct RefObject { SwatchMsg5* mpObject; __declspec(noalias) RefObject(IRefObject* p); __forceinline ~RefObject() { if (mpObject) mpObject->Release(); } };   // 0x0061df40
+} }
+cSPColorSwatch_s005a_51c0* SwatchOfOwner(void* owner);                  // 0x005a4970, interface_cast<cSPColorSwatch*>
+void* PickerOfOwner(void* owner);                                       // 0x005a4950, interface_cast<cSPEditorColorPicker*>
+struct SwatchWindows { virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04(); virtual void w05(); virtual void SendMessage(void* window, void* target, const void* message); };   // +0x18
+struct SwatchMessage {                  // EA::UTFWin::Message
+    int pad0[2];
+    int mType;                          // +0x08
+    int mButton;                        // +0x0c, or a mouse event's phase
+    int pad10[2];
+    int mTarget;                        // +0x18
+};
+enum { kSwatchMouseDown = 6, kSwatchMouseUp = 7, kSwatchRollOver = 10 };
 // @ 0x005a5b70
 bool SP::cSPColorSwatch::DoMessage(EA::UTFWin::IWindow * a0, EA::UTFWin::Message const & a1)
 {
-    return 0;
+    cSPColorSwatch_s005a_51c0* const self = (cSPColorSwatch_s005a_51c0*)this;
+    const SwatchMessage& message = (const SwatchMessage&)a1;
+    if (!self->mRespondToInput)
+        return false;
+    if (self->mExpanded) {
+        if (message.mType == kSwatchRollOver && message.mButton == 1) {
+            const int target = message.mTarget;
+            const int count = (int)self->mExpansionSwatches.size();
+            bool outside = true;
+            for (int i = 0; i < count; ++i) {
+                if (target == (int)self->mExpansionSwatches[i].mpObject->mWinRoot.mpObject)
+                    outside = false;
+            }
+            if (target != (int)self->mWinExpansion.mpObject && outside) {
+                ((IVtObj*)self->mWinRoot.mpObject)->SetFlag(1, true);
+                ((cSPColorSwatch_s005a_4250*)self)->CollapseExpansion();
+            }
+            return true;
+        }
+    } else {
+        switch (message.mType) {
+        case kSwatchMouseDown:
+            if (message.mTarget == 1000) {
+                void* const memory = operator new(0x40, "UI", 0, 0, 0, 0);
+                SP::Pollen::RefObject note((SP::Pollen::IRefObject*)(memory ? ((SlotMessage*)memory)->Construct(0) : 0));
+                if (note.mpObject) {
+                    note.mpObject->mId = 0x568f4754;
+                    note.mpObject->SetIRefCount(0, (SwatchRC*)self);
+                    SP::MessageServer()->MessageSend(note.mpObject->mId, note.mpObject, 0);
+                }
+                if (self->mWinExpansion.mpObject) {
+                    self->mMouseDown = true;
+                    self->mLastMouseDownTime = self->mCurrMouseDownTime;
+                    self->mCurrMouseDownTime = (uint32_t)((EA::Stopwatch*)&self->mTimerDoubleClick)->GetElapsedTime();
+                }
+                return true;
+            }
+            break;
+        case kSwatchMouseUp:
+            if (message.mTarget == 1000 && self->mRollOverTimer > 0.0f) {
+                self->mMouseDown = false;
+                void* const picker = PickerOfOwner(&self->mOwner);
+                cSPColorSwatch_s005a_51c0* const owner = SwatchOfOwner(&self->mOwner);
+                if (picker) {
+                    self->MainColorSelected();
+                } else if (owner) {
+                    ((cSPColorSwatch_s005a_4250*)self)->SetSelectedColor();
+                    owner->SetFromSwatch(self);
+                }
+                return true;
+            }
+            break;
+        case kSwatchRollOver:
+            if (message.mButton == 1) {
+                if (message.mTarget == (int)self->mWinRoot.mpObject) {
+                    self->mRolledOver = true;
+                    if (self->mWinRoot.mpObject)
+                        ((IVtObj*)self->mWinRoot.mpObject)->GetObj()->DoE8((IVtObj*)self->mWinRoot.mpObject);
+                } else {
+                    self->mRolledOver = false;
+                    self->mMouseDown = false;
+                    self->mLastMouseDownTime = 0;
+                    self->mCurrMouseDownTime = 0;
+                }
+                cSPColorSwatch_s005a_51c0* const owner = SwatchOfOwner(&self->mOwner);
+                if (owner && owner->mExpanded && owner->mWinExpansion.mpObject)
+                    ((SwatchWindows*)SP::WindowManager())->SendMessage(a0, owner->mWinExpansion.mpObject, &message);
+                return true;
+            }
+            break;
+        }
+    }
+    return false;
 }
 
 // @ 0x005a5db0

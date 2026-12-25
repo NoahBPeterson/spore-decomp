@@ -2,7 +2,7 @@
 // Built with VS2008 SP1 (cl 15.00.30729.01) /O2 /MD /Gy /TP /arch:SSE /fp:fast: the bodies mix
 // scalar SSE (movss/addss/subss/mulss/divss) with x87 (fld/fmul/fsqrt/fcompi) for the double-rounding
 // vector lengths, so they only match cl 15.00 with fast floats.
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 #include "types.h"
 
 // ---------------------------------------------------------------------------
@@ -76,83 +76,121 @@ struct cSPTransform
     void operator=(cSPTransform* other);                          // 0x00537dc0
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x00a7e3b0
-// Project `pos` onto the shell around the transform's centre: returns the point on the shell, its
-// outward direction and (when asked) the quaternion for that direction.
-// ---------------------------------------------------------------------------
-bool __stdcall FUN_00a7e3b0(float* pos, float* outPos, float* outDir,
-                            uint32_t* outQuat, cAnimXformA* tf, int unused6)
+#include <math.h>
+#include "game/types.h"
+#include "cSPVector3.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/MathHelpers.h"
+struct Matrix3 { float m[9]; };
+// Vector helpers of the BuildBasisMode functions; a basis is three cSPVector3 rows.
+inline float BasisLength(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3& operator/=(cSPVector3& v, const float& s) { float inv = 1.0f / s; v.x *= inv; v.y *= inv; v.z *= inv; return v; }
+inline cSPVector3 operator-(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline void BasisNormalize(cSPVector3& v) { v /= BasisLength(v); }
+inline cSPVector3 BasisCrossIndexed(const cSPVector3& a, const cSPVector3& b)
 {
-    float x = pos[0];
-    float y = pos[1];
-    float z = pos[2];
-    float scale = tf->mScale;
-    bool transformed = scale != 1.0f || (tf->mFlags & 6) != 0;
-
-    if (transformed)
-    {
-        if ((tf->mFlags & 2) != 0)
-        {
-            float nx = (tf->mRot[3] * y + tf->mRot[6] * z) + tf->mRot[0] * x;
-            float ny = (tf->mRot[4] * y + tf->mRot[7] * z) + tf->mRot[1] * x;
-            float nz = (tf->mRot[5] * y + tf->mRot[8] * z) + tf->mRot[2] * x;
-            x = nx; y = ny; z = nz;
+    return cSPVector3(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+}
+__declspec(noinline) void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)   // 0x00a81b80
+{
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[2] = in;
+    if (fabsf(in.x) > fabsf(in.y)) {
+        cSPVector3 side = -cSPVector3(-in.z, 0.0f, in.x);
+        BasisNormalize(side);
+        rows[1] = BasisCrossIndexed(in, side);
+        rows[0] = side;
+    } else {
+        cSPVector3 side(0.0f, in.z, -in.y);
+        BasisNormalize(side);
+        rows[0] = BasisCrossIndexed(side, in);
+        rows[1] = side;
+    }
+}
+struct Vec3_00a7e3b0 {
+    float x, y, z;
+    Vec3_00a7e3b0() {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+    Vec3_00a7e3b0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vec3_00a7e3b0(const Vec3_00a7e3b0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cShell_00a7e3b0 {
+    EA::Swarm::cTransform mTransform;
+    Vec3_00a7e3b0 mOrigin;
+    float mD;
+};
+// @ 0x00a7e3b0
+bool __stdcall FUN_00a7e3b0(const Vec3_00a7e3b0* pPoint, Vec3_00a7e3b0* outPos, Vec3_00a7e3b0* outDir,
+                            rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, cShell_00a7e3b0* pShell, int unused6)
+{
+    struct VectorOps {
+        static __forceinline float Len(const Vec3_00a7e3b0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+        static __forceinline Vec3_00a7e3b0 Mul(const float& s, const Vec3_00a7e3b0& v) { return Vec3_00a7e3b0(s * v.x, s * v.y, s * v.z); }
+        static __forceinline Vec3_00a7e3b0 Add(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+    };
+    EA::Swarm::cTransform* xf = &pShell->mTransform;
+    Vec3_00a7e3b0 p = *pPoint;
+    if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+        if (xf->mFlags & 2) {
+            const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+            Vec3_00a7e3b0 r;
+            r.x = m.xAxis.x * p.x + m.zAxis.x * p.z + m.yAxis.x * p.y;
+            r.y = m.xAxis.y * p.x + m.zAxis.y * p.z + m.yAxis.y * p.y;
+            r.z = m.xAxis.z * p.x + m.zAxis.z * p.z + m.yAxis.z * p.y;
+            p = r;
         }
-        x = tf->mTranslation[0] + scale * x;
-        y = tf->mTranslation[1] + scale * y;
-        z = tf->mTranslation[2] + scale * z;
+        const float& s = xf->mScale;
+        const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+        p.x *= s;
+        p.y *= s;
+        p.z *= s;
+        p.x += o.x;
+        p.y += o.y;
+        p.z += o.z;
     }
-
-    float d0 = x - tf->mCenter[0];
-    float d1 = y - tf->mCenter[1];
-    float d2 = (z - tf->mCenter[2]) + g_13f11c8;
-    float radius = tf->mRadius;
-
-    float len = X87Len3(d0, d1, d2);
-    if (!(len >= g_13f11c8))
-        return false;
-
-    float inv = 1.0f / len;
-    float dir[3];
-    dir[0] = d0 * inv;
-    dir[1] = d1 * inv;
-    dir[2] = d2 * inv;
-
-    float p[3];
-    p[0] = tf->mCenter[0] + dir[0] * radius;
-    p[1] = tf->mCenter[1] + dir[1] * radius;
-    p[2] = tf->mCenter[2] + dir[2] * radius;
-
-    float world[3] = { dir[0], dir[1], dir[2] };
-    if (transformed)
-    {
-        tf->Apply(p);
-        if ((tf->mFlags & 2) != 0)
-        {
-            world[0] = (tf->mRot[2] * dir[2] + tf->mRot[1] * dir[1]) + tf->mRot[0] * dir[0];
-            world[1] = (tf->mRot[5] * dir[2] + tf->mRot[4] * dir[1]) + tf->mRot[3] * dir[0];
-            world[2] = (tf->mRot[8] * dir[2] + tf->mRot[7] * dir[1]) + tf->mRot[6] * dir[0];
+    Vec3_00a7e3b0 rel;
+    rel[0] = p[0] - pShell->mOrigin[0];
+    rel[1] = p[1] - pShell->mOrigin[1];
+    rel[2] = p[2] - pShell->mOrigin[2];
+    rel[2] += 1e-6f;
+    float d = pShell->mD;
+    float dist = VectorOps::Len(rel);
+    if (dist >= 1e-6f) {
+        float x = rel.x;
+        float inv = 1.0f / dist;
+        Vec3_00a7e3b0 n(x * inv, rel.y * inv, rel.z * inv);
+        Vec3_00a7e3b0 q;
+        q = n;
+        p = VectorOps::Add(pShell->mOrigin, VectorOps::Mul(d, n));
+        if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = n.x;
+                Vec3_00a7e3b0 r;
+                r.x = xAxis.x * x + xAxis.y * n.y + xAxis.z * n.z;
+                r.y = yAxis.x * x + yAxis.y * n.y + yAxis.z * n.z;
+                r.z = zAxis.x * x + zAxis.y * n.y + zAxis.z * n.z;
+                q = r;
+            }
         }
+        *outPos = p;
+        if (outDir)
+            *outDir = q;
+        if (outQuat) {
+            Matrix3 basis;
+            BuildBasisMode4((const cSPVector3*)&q, &basis);
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *outQuat = *rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat,
+                (const rw::math::fpu::Matrix33Template<float, 0>*)&basis, 0.0f);
+        }
+        return true;
     }
-
-    outPos[0] = p[0]; outPos[1] = p[1]; outPos[2] = p[2];
-    if (outDir != 0)
-    {
-        outDir[0] = world[0]; outDir[1] = world[1]; outDir[2] = world[2];
-    }
-    if (outQuat != 0)
-    {
-        float basis[9];
-        float qbuf[4];
-        FUN_00a81b80(world, basis);
-        uint32_t* q = (uint32_t*)FUN_00472b80(qbuf, basis, 0.0f);
-        outQuat[0] = q[0];
-        outQuat[1] = q[1];
-        outQuat[2] = q[2];
-        outQuat[3] = q[3];
-    }
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------

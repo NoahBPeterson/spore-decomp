@@ -4215,13 +4215,17 @@ struct CleanupTransform {
     char mData[0x38];
     CleanupTransform();                            // 0x00409930
 };
+struct CleanupRef {                                // a counted reference
+    void* mpObject;
+    CleanupRef() : mpObject(0) {}
+};
 struct CleanupElem7c {                             // 0x7c-byte element of the vector at +0x1b4
     CleanupTransform mA;
     CleanupTransform mB;
     int   mField;
-    void* mpRef;
-    void* mpHolder;
-    CleanupElem7c(int n) : mField(n), mpRef(0), mpHolder(0) {}
+    CleanupRef mpRef;
+    CleanupRef mpHolder;
+    CleanupElem7c(int n) : mField(n) {}
     ~CleanupElem7c();                              // 0x0041f2d0
 };
 struct CleanupElemVec {
@@ -4248,32 +4252,31 @@ struct cUploadCleanup {
     char pad138[0x1b4 - 0x124 - 0x14];
     CleanupElemVec mElems;                         // +0x1b4
 
+    cUploadHolder* GetHolder() { return mpHolder; }
     bool Cleanup(CleanupArg* arg);                 // 0x00467ef0
 };
-bool __fastcall CleanupArgFinish(CleanupArg* arg, int unusedEdx, cUploadCleanup* owner);   // 0x00475580
 
 // @ 0x00467ef0
 bool cUploadCleanup::Cleanup(CleanupArg* arg)
 {
-    cRetailCreatureBlock* blocks = mpHolder->mElems.mpBegin;
-    int count = mpHolder->mElems.size();
+    cRetailCreatureBlock* blocks = GetHolder()->mElems.mpBegin;
+    int count = GetHolder()->mElems.size();
     mCount = count;
     for (int i = count - 1; i >= 0; i--) {
-        if (blocks[i].mBlockType != SP::cRuntimeCreatureBlock::kTypeDetail)
+        if (blocks[i].mBlockType == SP::cRuntimeCreatureBlock::kTypeDetail)
+            mCount = mCount - 1;
+        else
             break;
-        mCount = mCount - 1;
     }
     mCountCopy = mCount;
-    CleanupElem7c elem(mCount);
-    mElems.PushByte(elem);
-    uint32_t zero = 0;
-    mVertexCounts.PushByte(zero);
-    uint32_t zero2 = 0;
-    mPartRanges.PushByte(zero2);
+    mElems.PushByte(CleanupElem7c(mCount));
+    mVertexCounts.PushByte(0);
+    mPartRanges.PushByte(0);
+    ScratchSlots<8>();
     if (arg == 0)
         return true;
     arg->m1c = 0;
-    return CleanupArgFinish(arg, 0, this);
+    return ((BM::HandlerFunctor_00475650*)arg)->SetTask((BM::BuildJob*)this);
 }
 
 // @ 0x004680c0

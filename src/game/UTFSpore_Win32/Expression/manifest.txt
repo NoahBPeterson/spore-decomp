@@ -35,3 +35,4 @@
 ../src/game/UTFSpore_Win32/Expression.cpp  ?EvalBoolTerm@cExpression@ArgScript@EA@@QAEHAAPBD@Z  0083f140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  ?EvalBoolExpression@cExpression@ArgScript@EA@@QAEHAAPBD@Z  0083f2e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  ?EvalIntNumber@cExpression@ArgScript@EA@@QAEHAAPBD@Z  0083e5f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Expression.cpp  ?EvalRealTerm@cExpression@ArgScript@EA@@QAEMAAPBD@Z  0083e1c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

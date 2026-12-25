@@ -327,7 +327,9 @@ struct eastl_wstring {
     void Append(const wchar_t* pText);                  // 0x005c3d90
 };
 struct WStr {  // defined in SPGonzago/SPCinematicManager.cpp
+    int mWords[4];
     WStr(const wchar_t* s, int unused);   // 0x0041df50
+    __forceinline ~WStr() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct eastl_u32vec {
     uint32_t* mpBegin;                                  // +0x00
@@ -403,8 +405,9 @@ public:
 
 virtual void v04();
 virtual void v08();
-    virtual void* v0c();                                // +0x0c (slot 3)
-    PV8 PV8 PV8 PV8 PV4 PV PV                          // slots 3..40
+    virtual void* v0c();                                // +0x08 (slot 2)
+    virtual const wchar_t* GetTextString();             // +0x0c (slot 3)
+    PV4 PV2 PV PV8 PV8 PV8 PV4 PV PV                    // slots 4..40
     virtual void vA4(uint32_t owner);                   // +0xa4 (slot 41)
     virtual void vA8();                                 // +0xa8 (slot 42)
     virtual void vAC(uint32_t owner);                   // +0xac (slot 43)
@@ -572,12 +575,6 @@ struct IvObj {
     void FUN_00dde590(void* q);                         // 0x00dde590
 };
 class Matrix3 { };
-namespace SP { namespace FunctionalMatch { struct Dest {
-    void  FUN_004e39a0(int a, int b);                   // 0x004e39a0  destroy a temp
-    void  FUN_006bac90(void* src);                      // 0x006bac90
-    void* FUN_00558830(int z);                          // 0x00558830  build, returns the out buffer
-    void* FUN_00558960(int a, int b, int c);            // 0x00558960  build, returns the out buffer
-}; }} using ::SP::FunctionalMatch::Dest;
 #define VT(o)       (*(void***)(o))
 #define VSLOT(o, n) (VT(o)[(n) / 4])
 static __forceinline char  vc0_char(void* o, int n)
@@ -665,14 +662,6 @@ public:
     void* p1c;                          // +0x1c
     void  m3b0(char param_2);
 };
-struct Q {                              // 0x00dda500 normalised pose
-    short a, b;
-    float x, y, z, w;
-    float m[9];
-};
-struct S9 { int v[9]; };                // 0x00ddaf70 nine-dword payload
-struct Vec12 { char* b; char* e; char* c; };
-typedef void (__cdecl* CB34)(void*, void*, S9, S9);
 // ---- items of slice s00dda3b0 end
 
 // ---- items of slice s00ddbe40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -946,10 +935,11 @@ struct Boid_s00dd_be40                                                          
     char      mD5;              // +0xd5
     char      mD6;              // +0xd6
     char      mD7;              // +0xd7
-    char      padd8[4];         // +0xd8
+    char      mD8;              // +0xd8
+    char      padd9[3];         // +0xd9
     float     mDC;              // +0xdc
     float     mE0;              // +0xe0
-    uint32_t  pade4;            // +0xe4
+    float     mE4;              // +0xe4
     Vector3      mAxis;            // +0xe8
     SwarmCreature* mpCreature;  // +0xf4
     void*     mpF8;             // +0xf8
@@ -1210,7 +1200,7 @@ struct ConstraintVec {
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpBegin;
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpEnd;
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpCapacity;
-    sp_vector_allocator mAllocator;
+    EA::Allocator::EASTLCoreAllocator mAllocator;
     ConstraintVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ConstraintVec();
     __forceinline void DoDestroyValues(SP::FunctionalMatch::Constraint_s00dd_cdc0* first, SP::FunctionalMatch::Constraint_s00dd_cdc0* last)
@@ -1236,13 +1226,9 @@ struct Constraint_s00dd_cdc0 {
     int mMin;
     int mMax;
     ConstraintVec mConstraints;
+    Constraint_s00dd_cdc0(Sentinel);                                                    // 0x00558830
     Constraint_s00dd_cdc0(unsigned int param, EqualConstraint_s00dd_cdc0, int value);   // 0x00558960
     Constraint_s00dd_cdc0(const Constraint_s00dd_cdc0& other);                          // 0x00606880
-    ~Constraint_s00dd_cdc0()
-    {
-        mConstraints.DoDestroyValues(mConstraints.mpBegin, mConstraints.mpEnd);
-        FreeArray(mConstraints.mpBegin);
-    }
 };
 }
 }
@@ -1260,18 +1246,25 @@ inline ConstraintVec::~ConstraintVec()
 }
 struct ResourceKey {
     uint32_t mInstanceID, mTypeID, mGroupID;
+    ResourceKey() : mInstanceID(0), mTypeID(0), mGroupID(0) {}
 };
 struct KeyVec_s00dd_cdc0 {
     ResourceKey* mpBegin;
     ResourceKey* mpEnd;
     ResourceKey* mpCapacity;
-    sp_vector_allocator mAllocator;
+    EA::Allocator::EASTLCoreAllocator mAllocator;
     KeyVec_s00dd_cdc0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec_s00dd_cdc0() { FreeArray(mpBegin); }
 };
 class cISPObjectTemplateDB_s00dd_cdc0 {
 public:
-    V4(d0) V4(d1) V4(d2) V1(d3) V1(d4)                            // slots 0..13
+    __forceinline void FindMatching(KeyVec_s00dd_cdc0& results, const SP::FunctionalMatch::Constraint_s00dd_cdc0& constraint,
+                                    const SP::FunctionalMatch::Constraint_s00dd_cdc0& end)
+    {
+        FindAssetsV(results, constraint, end);
+    }
+    V4(d0) V4(d1) V4(d2) V1(d3)                                   // slots 0..12
+    virtual void FindAssetsV(KeyVec_s00dd_cdc0& results, ...);    // +0x34, constraints up to a kEndConstraint one
     virtual void FindAssets(KeyVec_s00dd_cdc0& results, const ConstraintVec& query);   // +0x38
 };
 struct IPropertyManager_s00dd_cdc0 {
@@ -1427,6 +1420,11 @@ void InterpolateGlobals(float fAlpha);
 void PostInterfaceMessage(uint32_t nId, int nValue);
 // ---- items of slice s00ddf990 end
 
+struct VehicleRange {
+    cVehicle** mpBegin;
+    cVehicle** mpEnd;
+};
+
 // @ 0x00dd0380
 bool cMilitaryAttackCityOrder::OnTick(float)
 {
@@ -1438,30 +1436,31 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (CivModeStrategy()->IsValid()) {
-        void* pPlayerCity = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
-        if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
+        cCity* pPlayerCity = (cCity*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+        if (pPlayerCity->mpSomething_44c == mpCity)
             return false;
     }
-    if (mpCity->GetCivilization()->v4c() == mAttackerId)
+    uint32_t nOwnerId = mpCity->GetCivilization()->v4c();
+    if (nOwnerId == mAttackerId)
         return false;
 
     bool bAnyTarget = false;
     bool bAnyCityOrder = false;
-    cVehicle** it = mVehiclesBegin;
-    cVehicle** pEnd = mVehiclesEnd;
-    while (it != pEnd) {
-        cVehicle* pVehicle = *it;
+    VehicleRange range = { mVehiclesBegin, mVehiclesEnd };
+    while (range.mpBegin != range.mpEnd) {
+        cVehicle* pVehicle = *range.mpBegin;
         cSpatialObject* pTarget = GetCurrentTarget(pVehicle);
         if (pTarget != 0) {
             ((cVehicle_s00dc_4d00*)pVehicle)->SetTarget((RefObj4*)(pTarget->v08()));
             if (pVehicle->mLocomotion != 2) {
-                const cSPVector3& a = ((cSpatialObject*)pTarget->v08())->GetPosition();
-                const cSPVector3& b = pVehicle->mLoco.GetPosition();
-                float d = (float)sqrt(((double)a.z - b.z) * ((double)a.z - b.z)
-                                    + ((double)a.y - b.y) * ((double)a.y - b.y)
-                                    + ((double)a.x - b.x) * ((double)a.x - b.x));
+                const cSPVector3& targetPos = ((cSpatialObject*)pTarget->v08())->GetPosition();
+                const cSPVector3& vehiclePos = pVehicle->mLoco.GetPosition();
+                float dx = vehiclePos.x - targetPos.x;
+                float dy = vehiclePos.y - targetPos.y;
+                float dz = vehiclePos.z - targetPos.z;
+                float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
                 cCombatant* pCombatant = &pVehicle->mCombatant;
-                if (((SP::cCombatant*)pCombatant)->GetWeaponRange() > d)
+                if (distance < ((SP::cCombatant*)pCombatant)->GetWeaponRange())
                     pCombatant->v50(pTarget);
             }
             bAnyTarget = true;
@@ -1474,12 +1473,14 @@ bool cMilitaryAttackCityOrder::OnTick(float)
         }
         if (pVehicle->mLoco.v50())
             bAnyCityOrder = true;
-        ++it;
+        ++range.mpBegin;
     }
     if (!bAnyTarget)
         return false;
-    if (bAnyCityOrder)
-        mpCity->mDisplay.mFlags |= 0x800;
+    if (bAnyCityOrder) {
+        cCity::cCityDisplay* pDisplay = &mpCity->mDisplay;
+        pDisplay->mFlags |= 0x800;
+    }
     return true;
 }
 
@@ -1840,78 +1841,87 @@ extern "C" int __cdecl FUN_00dd0dc0(void)
     return 0;
 }
 
+struct PairUW;
+void __fastcall PairDestroy(PairUW* self);                      // 0x006886e0
+struct DisplayToken {                   // pair<uint, wstring>: a token's id and its text
+    uint32_t      mID;
+    eastl_wstring mText;
+    int           mAllocator;
+    __forceinline DisplayToken(uint32_t id)
+    {
+        mText.mpBegin = gEmptyString16;
+        mText.mpEnd = gEmptyString16;
+        mText.mpCapacity = gEmptyString16 + 1;
+        mID = id;
+    }
+    __forceinline ~DisplayToken() { PairDestroy((PairUW*)this); }
+};
+struct TokenManager { PV8 virtual struct TokenFormatter* GetFormatter(); };   // +0x20
+struct TokenFormatter {                 // the localised text formatter
+    PV8 PV2 PV PV
+    virtual void Format(SP::cString* text, const DisplayToken* tokens, int count);   // +0x30
+};
+typedef void (__thiscall* PlanetCall)(void*);
+typedef int (__thiscall* PlanetKind)(void*);
+typedef const wchar_t** (__thiscall* CivText)(void*);
+struct NameAllocator { NameAllocator() {} };
+struct ShownName : WStr {               // the card's text as a wstring
+    __forceinline ShownName(AssetDiscovery_DataCStr* data, const NameAllocator& allocator) : WStr(data->GetTextString(), (int)&allocator) {}
+};
 // @ 0x00dd0e10
 const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
 {
-    eastl_wstring* pText = (eastl_wstring*)v0c();
-    if (pText == 0)
-        return 0;
-
-    switch (mField_84) {
-    case 1:
-        {
-            eastl_wstring local;
-            local.mpBegin = gEmptyString16;
-            local.mpEnd = gEmptyString16;
-            local.mpCapacity = (void*)0x1667bae;
-            if (mField_88 == 2) {
-                local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x95b72bu, L"~Epic");
-            } else if (mField_88 == 3) {
-                local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x94acb6f7u, L"~MiniBoss");
-            } else {
-                return 0;
+    const wchar_t* text = GetTextString();
+    NameAllocator allocator;                         // an empty object
+    if (text) {
+        switch (mField_84) {
+        case 1: {
+            DisplayToken token(0xcaa303ac);
+            switch (mField_88) {
+            case 2:
+                token.mText.Append(text);
+                mString.Load(0xad56080c, 0x595b72b, L"~Epic");
+                break;
+            case 3:
+                token.mText.Append(text);
+                mString.Load(0xad56080c, 0x94acb6f7, L"~MiniBoss");
+                break;
+            default:
+                return text;
             }
-            {
-                IMgr67de40* pMgr = (IMgr67de40*)StatusDisplay();
-                IPropertyHandle* pH = pMgr->v20();
-                ((IHaveProp12*)pH)->GetPropertyAt12(&mString, 0, 1);
+            ((TokenManager*)StatusDisplay())->GetFormatter()->Format(&mString, &token, 1);
+            text = mString.c_str();
+            break;
+        }
+        case 2:
+            if (mField_88 != 0x53dbcf1 && mField_88 != 0x53dbcf3)
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0, &mString);
+            else
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0xe, &mString);
+            text = mString.c_str();
+            break;
+        case 4:
+            if (mField_88 != 0x53dbcf1 && mField_88 != 0x53dbcf3)
+                LoadColorNames(&ShownName(this, allocator), mField_88, 1, &mString);
+            else
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0xd, &mString);
+            text = mString.c_str();
+            break;
+        case 5:
+            if (void* const planet = vB8()) {
+                ((PlanetCall)&FUN_00b8d8f0)(planet);
+                if (void* const record = FUN_00b8de30(planet)) {
+                    if (((PlanetKind)&FUN_00bb9ae0)(record) == 5) {
+                        const unsigned int empire = (unsigned int)((SP::cGameNounManager*)record)->GetAvatar();
+                        if (void* const civ = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empire))
+                            text = *((CivText)&CivData_GetCities)(civ);
+                    }
+                }
             }
-            return mString.c_str();
-        }
-    case 2:
-        {
-            eastl_wstring local;
-            ((WStr*)&local)->WStr::WStr(pText->mpBegin, 0);
-            if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                LoadColorNames(&local, mField_88, 0xe, &mString);
-            else
-                LoadColorNames(&local, mField_88, 0, &mString);
-            ((WideStr*)&local)->DeallocateSelf();
-            return mString.c_str();
-        }
-    case 4:
-        {
-            eastl_wstring local;
-            ((WStr*)&local)->WStr::WStr(pText->mpBegin, 0);
-            if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                LoadColorNames(&local, mField_88, 0xd, &mString);
-            else
-                LoadColorNames(&local, mField_88, 1, &mString);
-            ((WideStr*)&local)->DeallocateSelf();
-            return mString.c_str();
-        }
-    case 5:
-        {
-            void* p = vB8();
-            if (p == 0)
-                return 0;
-            FUN_00b8d8f0(p);
-            void* q = FUN_00b8de30(p);
-            if (q == 0)
-                return 0;
-            if ((uint32_t)(uintptr_t)FUN_00bb9ae0(q) != 5)
-                return 0;
-            void* pAvatar = ((SP::cGameNounManager*)q)->GetAvatar();
-            void* pStar = (StarManagerObj*)SP::StarManager();
-            void* pCiv = (void*)(uintptr_t)((cStarManager_s00ba_8830*)pStar)->GetEmpireByID((uint32_t)(uintptr_t)pAvatar);
-            if (pCiv == 0)
-                return 0;
-            return *(const wchar_t**)CivData_GetCities(pCiv);
+            break;
         }
     }
-    return pText->mpBegin;
+    return text;
 }
 
 // @ 0x00dd1070
@@ -2376,40 +2386,41 @@ void CB::m3b0(char param_2)
     }
 }
 
-// @ 0x00dda500
-void FUN_00dda500(void* edi)
+static __forceinline Vector3 UnitVector(const Vector3& v)
 {
-    void* p = SP::App();
-    p = vc0_ret(p, 0x50);
-    p = vc0_ret(p, 0x38);
-    int iv = 0;
-    if (p != 0) {
-        vc1_ret(p, 0x0c, 0x7ba6612);
-        iv = (int)vc1_ret(p, 0x0c, 0x7ba65f3);
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    Vector3 r; r.x = v.x * inverse; r.y = v.y * inverse; r.z = v.z * inverse;
+    return r;
+}
+static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    Vector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+// @ 0x00dda500
+static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
+{
+    void* cameras = vc0_ret(vc0_ret(SP::App(), 0x50), 0x38);
+    IvObj* camera;
+    if (cameras != 0) {
+        vc1_ret(cameras, 0x0c, 0x7ba6612);
+        camera = (IvObj*)vc1_ret(cameras, 0x0c, 0x7ba65f3);
+    } else {
+        camera = 0;
     }
 
-    Q q;
-    q.a = 0;
-    q.b = 0;
-    q.x = DAT_016a0b0c;
-    q.y = DAT_016a0b10;
-    q.z = DAT_016a0b14;
-    q.w = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)q.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
-
-    if (iv != 0) {
-        ((IvObj*)iv)->FUN_00dde590(&q);
-        float r = 1.0f / sqrt(q.x * q.x + q.y * q.y + q.z * q.z + 1e-8f);
-        float v1 = q.y * r * DAT_016a0bac - q.z * r * DAT_016a0ba8;
-        float v2 = q.z * r * DAT_016a0ba4 - DAT_016a0bac * q.x * r;
-        float v3 = DAT_016a0ba8 * q.x * r - q.y * r * DAT_016a0ba4;
-        if (0.01 < sqrt(v1 * v1 + v2 * v2 + v3 * v3)) {
-            float* s = FUN_00dd91b0();
-            float* out = (float*)((char*)edi + 0x48);
-            out[0] = s[0];
-            out[1] = s[1];
-            out[2] = s[2];
-            out[3] = s[3];
+    ModelTransform transform;
+    if (camera != 0) {
+        camera->FUN_00dde590(&transform);
+        Vector3 direction = UnitVector(transform.mTranslation);
+        Vector3 side = CrossProduct(direction, g_v0ba4);
+        if (0.01 < sqrtf(side.x * side.x + side.y * side.y + side.z * side.z)) {
+            Vector3 facing;
+            facing.x = -direction.x;
+            facing.y = -direction.y;
+            facing.z = -direction.z;
+            Vec4 rotation;
+            boid->mRot = *(Quat*)FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&facing, &rotation);
         }
     }
 }
@@ -2437,43 +2448,32 @@ void __stdcall FUN_00dda6d0(Boid_s00dd_be40* boid)
     }
 }
 
-// @ 0x00dda810
-bool __stdcall FUN_00dda810(CObj* p, float dt)
+static __forceinline void RestartWatch(EA::Stopwatch& watch)
 {
-    if (p->d8 != 0)
-        FUN_00dda500(p);
-
-    LARGE_INTEGER li;
-    if (!(p->b0 == 0 && p->b4 == 0)) {
-        li.QuadPart = (long long)((EA::Stopwatch*)&p->b0)->GetElapsedTimeCycles();
-        if (!(p->e4 < (float)(long long)li.QuadPart * p->c4))
-            return p->d5 == 0;
-    }
-
-    double t = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomDoubleUniform();
-    double v = (t + 1.0) * 5.0;
-    double r;
-    if (10.0 <= v)
-        r = 10.0;
-    else if (5.0 <= v)
-        r = v;
-    else
-        r = 5.0;
-    p->e4 = (float)r;
-    if (p->c0 == 1) {
-        unsigned __int64 ts = __rdtsc();
-        p->b0 = (unsigned)ts;
-        p->b4 = (unsigned)(ts >> 32);
+    if (watch.mnUnits == 1) {
+        watch.mnStartTime = __rdtsc();
     } else {
-        QueryPerformanceCounter(&li);
-        *(LARGE_INTEGER*)&p->b0 = li;
+        LARGE_INTEGER count;
+        QueryPerformanceCounter(&count);
+        watch.mnStartTime = count.QuadPart;
     }
-    p->b8 = 0;
-    p->bc = 0;
-    int idx = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform((unsigned)(gValues0b90.mpEnd - gValues0b90.mpBegin));
-    void* sub = p->f4;
-    ((void(__thiscall*)(void*, unsigned, int))VSLOT(sub, 4))(sub, gValues0b90.mpBegin[idx], 0);
-    return p->d5 == 0;
+    watch.mnTotalElapsedTime = 0;
+}
+static __forceinline unsigned int RandomBelow(unsigned int limit) { return ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(limit); }
+// @ 0x00dda810
+bool __stdcall FUN_00dda810(Boid_s00dd_be40* boid, float seconds)
+{
+    if (boid->mD8)
+        FUN_00dda500(boid);
+
+    EA::Stopwatch& watch = (EA::Stopwatch&)boid->mWatch;
+    if (watch.mnStartTime == 0 || boid->mE4 < (float)watch.GetElapsedTimeCycles() * watch.mfStopwatchCyclesToUnitsCoefficient) {
+        boid->mE4 = RandInline(5.0, 10.0);
+        RestartWatch(watch);
+        unsigned int index = RandomBelow((unsigned)(gValues0b90.mpEnd - gValues0b90.mpBegin));
+        vc2_ret(boid->mpCreature, 4, gValues0b90.mpBegin[index], 0);
+    }
+    return boid->mD5 == 0;
 }
 
 // @ 0x00dda920
@@ -2597,43 +2597,19 @@ int __stdcall FUN_00ddada0(CObj* p, float dt)
 }
 
 // @ 0x00ddaf70
-void* FUN_00ddaf70(void* param_1, int param_2)
+// a random asset whose constraint 0x2dc9d1e equals nValue; the null key when there is none
+static ResourceKey FUN_00ddaf70(int nValue)
 {
-    Vec12 v;
-    v.b = 0;
-    v.e = 0;
-    v.c = 0;
-    void* obj = ObjectTemplateDB_0067cb40();
-
-    S9 t1, t2;
-    ((Dest*)&t1)->FUN_00558830(0);
-    ((Dest*)&t2)->FUN_00558960(0x2dc9d1e, 0, param_2);
-
-    CB34 fn = (CB34)VSLOT(obj, 0x34);
-    fn(obj, &v, t2, t1);
-    // the Constraint temporaries' destructors: elements of the nested vector (+0x10 begin, +0x14 end), then its storage
-    ((Dest*)&t2.v[4])->FUN_004e39a0(t2.v[4], t2.v[5]);
-    FreeArray((void*)t2.v[4]);
-    ((Dest*)&t1.v[4])->FUN_004e39a0(t1.v[4], t1.v[5]);
-    FreeArray((void*)t1.v[4]);
-
-    if (v.b == v.e) {
-        *(int*)param_1 = 0;
-        ((int*)param_1)[1] = 0;
-        ((int*)param_1)[2] = 0;
-        if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            operator delete[](v.b);
-    } else {
-        unsigned n = (unsigned)((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform(0x7fffffff);
-        n = n % (unsigned)((v.e - v.b) / 0xc);
-        char* src = v.b + n * 0xc;
-        ((int*)param_1)[0] = ((int*)src)[0];
-        ((int*)param_1)[1] = ((int*)src)[1];
-        ((int*)param_1)[2] = ((int*)src)[2];
-        if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            operator delete[](v.b);
+    using namespace SP::FunctionalMatch;
+    KeyVec_s00dd_cdc0 results;
+    cISPObjectTemplateDB_s00dd_cdc0* pDatabase = (cISPObjectTemplateDB_s00dd_cdc0*)ObjectTemplateDB_0067cb40();
+    pDatabase->FindMatching(results, Constraint_s00dd_cdc0(0x2dc9d1e, kEquals_s00dd_cdc0, nValue),
+                            Constraint_s00dd_cdc0(kEndConstraint));
+    if (results.mpBegin != results.mpEnd) {
+        uint32_t nRandom = SP::sMathRandom.RandomUint32Uniform(0x7fffffff);
+        return results.mpBegin[nRandom % (uint32_t)(results.mpEnd - results.mpBegin)];
     }
-    return param_1;
+    return ResourceKey();
 }
 
 // @ 0x00ddb0d0
@@ -2827,9 +2803,8 @@ Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
     Resource* res;
     for (i = 0; i < 100; ++i)
     {
-        Key key;
-        FUN_00ddaf70(&key, 0x98e03c0d);
-        res = mpMgr2->Create(key.a, key.c, 0);
+        ResourceKey key = FUN_00ddaf70(0x98e03c0d);
+        res = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
         if (res != 0)
             break;
     }
@@ -3484,15 +3459,23 @@ bool cInterfaceState::ResetDefaults(int unused)
     return false;
 }
 
+// One smoothing step: a tenth of the way to the target, or onto it when closer than the tolerance.
+inline void ApproachValue(float& fCurrent, const float& fTarget, const float& fTol) {
+    float fDelta = fTarget - fCurrent;
+    if (fabsf(fDelta) < fTol)
+        fCurrent = fTarget;
+    else
+        fCurrent += fDelta * 0.1f;
+}
+
 // @ 0x00ddfbe0
 void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0* pViewer)
 {
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnUpdate(nElapsed, pViewer);
 
-    float fTime = (float)nElapsed;
-    mfValue20 = ((gViewTargetX - mfValue20) * fTime) * 0.001f + mfValue20;
-    mfValue24 = ((gViewTargetY - mfValue24) * fTime) * 0.01f + mfValue24;
+    mfValue20 += (gViewTargetX - mfValue20) * (float)nElapsed * 0.001f;
+    mfValue24 += (gViewTargetY - mfValue24) * (float)nElapsed * 0.01f;
 
     if (mbFlag40 != 0) {
         gViewAlpha = ((gViewTargetX - mfValue20) * gViewSpeedX) * 0.0025f;
@@ -3532,22 +3515,15 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         gInterfaceNotifier->OnTransform(&xform);
     ((SP::cViewer*)pViewer)->SetBasisPtr(&xform);
 
-    float fCurrent = mfValue28;
-    if (fCurrent == -1.0f && mfValue2c > 0.0f) {
+    if (mfValue28 == -1.0f && mfValue2c > 0.0f) {
         mfValue28 = mfValue2c;
         return;
     }
-    float fTarget = mfValue2c;
-    if (fTarget == -1.0f && fCurrent > 0.0f) {
-        mfValue2c = fCurrent;
+    if (mfValue2c == -1.0f && mfValue28 > 0.0f) {
+        mfValue2c = mfValue28;
         return;
     }
-    float fDelta = fTarget - fCurrent;
-    if (fabsf(fDelta) < mfTolerance) {
-        mfValue28 = fTarget;
-        return;
-    }
-    mfValue28 = fDelta * 0.1f + fCurrent;
+    ApproachValue(mfValue28, mfValue2c, mfTolerance);
 }
 
 // @ 0x00ddfef0

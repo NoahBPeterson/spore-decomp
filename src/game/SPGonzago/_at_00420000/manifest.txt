@@ -183,3 +183,5 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?DequeCopy@mig_s0042f160@@YA?AUDequeIter_s0042f160@1@U21@00@Z  0042f490  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DequeCopyBackward@mig_s0042f160@@YA?AUDequeIter_s0042f160@1@U21@00@Z  0042f4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@FieldSetHashTable@@QAE?AUInsertResult@@PBUHashNode_s0042_0c70@@ABUTrueTag@@@Z  00420c70  /Od /Ob1 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?IntroSortLoop_s0042_74a0@@YAXPAUSortEntry@@0HUSortLess@@@Z  0042b2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?ProcessCurrentPart@HandlerD@@QAE_NH@Z  004284d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

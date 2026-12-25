@@ -149,3 +149,8 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?StallUntilLoaded@LoadQueue_753630@@QAEXABQAULoadModel_753630@@@Z  00753630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?erase@LoadQueueDeque@@QAE?AULoadQueueIterator@@U2@@Z  00750180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ShutdownModel@cModelWorld@SP@@QAEXAAUcMWModelInternal@2@@Z  00746b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FactoryNew  007453d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748ad0@@YA_NPBM0PBUPickSrc@@PBUcBBoxPOD@@0PAUcModelNode@@HPAMM@Z  00748ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0cModelEntry@@QAE@PAX@Z  00746e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0ModelBase@@QAE@PAX@Z  00745f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetEffectEnabled@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@DDH@Z  00744d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

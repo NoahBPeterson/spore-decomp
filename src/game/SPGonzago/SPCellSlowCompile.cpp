@@ -263,7 +263,7 @@ virtual void w0c();
 virtual void w10();
 virtual void w14();
 virtual void w18();
-    virtual void RefreshScene();                        // +0x1c
+    virtual bool RefreshScene();                        // +0x1c
 };
 }
 namespace SP {
@@ -670,9 +670,9 @@ void __cdecl FUN_00e82c10(void* pAsset, int32_t a, int32_t b, int32_t c)
 
 // @ 0x00e82c70
 namespace SP {
-void __cdecl FUN_00e82c70()
+bool __cdecl FUN_00e82c70()
 {
-    ((cWorldManager*)SP::GamePersistenceManager())->RefreshScene();
+    return ((cWorldManager*)SP::GamePersistenceManager())->RefreshScene();
 }
 }  // namespace SP
 

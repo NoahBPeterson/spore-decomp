@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 009333f0 177 complete; WriteEntryFormatted (Vsnprintf16 twice, vtable +0x2c) - stack-array scheduling differs
-00933700 221 complete; ConvertAndWriteStream (GetCharacterSize/ConvertEncoding + vtable +0x38)
 009344b0 1538 complete: IniFile::WriteEntry (retail layout stubs); not byte-exact: register allocation (bl flag vs pKey in ebx), frame 0x90 vs 0x88, tail sharing
 00933120  237  IniFile::Open: complete; the 3s time-retry loop register/stack layout and the vtable-slot calls differ; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00934d00 401 complete: IniFile::EnumerateSections iterates the position map, copies each key (or the name-map value) into an eastl list, invokes the callback, clears the list and closes the file; size 454 vs 487 B; stack-frame (0x20 vs 0x24 plus push esi) and register-allocation differences; equiv WEAK 231/400 valid inputs, 17.1% coverage, no mismatches; flags: /O2 /MD /Gy /TP /GS-

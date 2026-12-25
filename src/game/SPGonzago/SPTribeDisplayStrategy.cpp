@@ -1775,6 +1775,14 @@ struct IconDef_s00cc_8ed0 {
     int32_t mExtra20;
 };
 
+struct IconTint {
+    float r, g, b;
+    __forceinline IconTint(const float* p) : r(p[0]), g(p[1]), b(p[2]) {}
+};
+__forceinline uint32_t MakeIconARGB(uint32_t a, uint32_t r, uint32_t g, uint32_t b) { return (((((a << 8) | (r & 0xff)) << 8) | (g & 0xff)) << 8) | (b & 0xff); }
+__forceinline uint32_t IconColorByte(float f) { return (uint32_t)(f * 255.0f); }
+__forceinline uint32_t PackIconColor(const IconTint& c) { return MakeIconARGB(255, IconColorByte(c.r), IconColorByte(c.g), IconColorByte(c.b)); }
+
 // @ 0x00cc9460
 void TribeStrategy_s00cc_8ed0::FUN_00cc9460(TribeObj* obj)
 {
@@ -1797,13 +1805,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9460(TribeObj* obj)
     icon.mPos = pos;
 
     float* tint = (float*)(Vector3*)&SP::cSPIdentity::GetIDColor(obj->m234);
-    float c0 = tint[0];
-    float c1 = tint[1];
-    float c2 = tint[2];
-    icon.mColor = 0xff000000u
-                  | ((uint32_t)(int)(c0 * 255.0f) & 0xffu) << 16
-                  | ((uint32_t)(int)(c1 * 255.0f) & 0xffu) << 8
-                  | ((uint32_t)(int)(c2 * 255.0f) & 0xffu);
+    icon.mColor = PackIconColor(IconTint(tint));
 
     icon.mOwner = (IWinText*)obj;
 

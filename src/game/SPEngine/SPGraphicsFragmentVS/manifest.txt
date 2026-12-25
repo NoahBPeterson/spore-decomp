@@ -22,3 +22,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?AddFragmentDeclarations@@YAPADPADHPAH@Z  006fe960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateVertexShader@@YAXPAXPBEPAUVsRecord@@@Z  006fea30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?WriteVSFragments@@YAXPAX@Z  006fe430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?FindOrCreateVertexShader@@YAHPAX0@Z  006fec40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

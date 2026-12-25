@@ -647,22 +647,35 @@ struct TerrainMgr_s00fbacb0 {
 typedef void* (__thiscall *VCall0_01021740)(void*);
 typedef void* (__thiscall *VCall1_01021740)(void*, void*);
 
+// By value, like the length: retail loads the three components into registers before the root.
+static __forceinline float VectorLength(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    const float scale = 1.0f / VectorLength(v);
+    v.x *= scale; v.y *= scale; v.z *= scale;
+    return v;
+}
+// cSPTransform's default constructor, inlined here; the out-of-line one is 0x00409930.
+struct DefaultTransform : TransformData_01021740 {
+    DefaultTransform()
+    {
+        flags = 0;
+        count = 0;
+        pos.x = DAT_016dda90;
+        pos.y = DAT_016dda94;
+        pos.z = DAT_016dda98;
+        scale = 1.0f;
+        rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016ddb10);
+    }
+};
+
 // @ 0x01021740
 void FUN_01021740(int* param) {
     int* s = (int*)DAT_016dda8c;
     if (param != (int*)s[1] || s[4] != 0)
         return;
-    TransformData_01021740 t1;
-    // inline construction: default position, unit scale, identity rotation
-    t1.pos.x = DAT_016dda90;
-    t1.pos.y = DAT_016dda94;
-    t1.pos.z = DAT_016dda98;
-    t1.flags = 0;
-    t1.count = 0;
-    t1.scale = 1.0f;
-    t1.rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016ddb10);
-    void** vt = *(void***)param;
-    t1.pos = *(Vec3_01021740*)((VCall0_01021740)vt[0x2c / 4])(param);
+    DefaultTransform t1;
+    t1.pos = *(Vec3_01021740*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param);
     t1.flags |= 4;
     t1.count++;
     rw::math::fpu::QuaternionTemplate<float, 0>* q0 = (rw::math::fpu::QuaternionTemplate<float, 0>*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
@@ -675,12 +688,7 @@ void FUN_01021740(int* param) {
     void* mgr = ((void*)SP::EffectsRenderer());
     ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
     ((PartTransform*)&t1)->Invert();
-    float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
-    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + g_13ec4b8);
-    Vec3_01021740 n;
-    n.x = px * len;
-    n.y = py * len;
-    n.z = pz * len;
+    cSPVector3 n = Normalized(*(const cSPVector3*)&t1.pos);
     void* pm = SP::PlanetModel();
     void* ter = *(void**)((char*)pm + 0x24);
     if (!ter)

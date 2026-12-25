@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0047f290  286  IsFlagSet: bitset test and local slots differ
-0047ec40  643  SetState: complete (guard, alpha+colour transitions for model and overdraw model, animate vs direct); /Od local slot layout differs (holes after SetFlag pairs)
 0047e4b0  305  SetModelFlags: bitset div-based set and /Od local slots differ; equiv PASS (297 valid, 100% cov) now returns hidden eax (this with low byte = highlight when a model exists)

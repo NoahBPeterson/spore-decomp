@@ -30,3 +30,5 @@
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnKeyDown@cSPUIPopupMenuWin@@QAE_NHHH@Z  0081be20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?UpdateLayout@cSPUIPopupMenuWin@@QAEXXZ  0081c030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?GetVisibleIndex@cSPUIPopupMenuWin@@QAEH_N@Z  0081b990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?MeasureItemHeight@cSPUIPopupMenuWin@@QAE_NHPAM@Z  0081b240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?DisplayMenuItems@cSPUIPopupMenuWin@@QAEX_N@Z  0081c370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

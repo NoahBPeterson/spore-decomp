@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d59b00  394  reworked to C++; equivalence FAIL (st0 mismatch: original finite, ours NaN). Approximate cFollowBehavior::Approach: FUN_00d58510 target quat, GetDirection (vt+0x5c), FUN_0059aed0 rotate, acos (FUN_011e08c8), slerp FUN_005b2500, validity FUN_00b3d550, SetOrientation (vt+0x3c); 370 B vs 504 B.
