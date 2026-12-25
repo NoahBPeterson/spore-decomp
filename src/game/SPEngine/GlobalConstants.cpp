@@ -101,3 +101,6 @@ extern const unsigned short gEmptyString[] = { 0 };  // 0x01409be8
 #include "cSPVector3.h"
 extern const float kSPTwoPi = 6.2831855f;  // 0x016017a8
 extern const cSPVector3 kSPZero3(0.0f, 0.0f, 0.0f);  // 0x01601620
+extern const float kDefPosX = 0.0f;  // 0x0162e88c
+extern const float kDefPosY = 0.0f;  // 0x0162e890
+extern const float kDefPosZ = 0.0f;  // 0x0162e894

@@ -21,7 +21,7 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool ReadB(int, int, int);  // 0x0087d030
 };
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList {  public:  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -41,7 +41,7 @@ WuContext* WU_open();                                                        // 
 extern "C" int  __stdcall WU_read(int ctx, int desc, int pixels, int stride) throw(...);                     // 0x006e1d50
 extern "C" void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount) throw(...);            // 0x006e1db0
 struct cDirectPropertyListCR { };     // 0x006a2660
-extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
 struct WuImageDesc { int pad[4]; int width; int height; int bpp; uint32_t tail[0xa95]; };
 static inline uint32_t Expand565(uint16_t c)
@@ -56,10 +56,10 @@ static inline uint32_t Expand565(uint16_t c)
 // ---- items of slice s007c1c10 end
 
 // ---- items of slice s007c2ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kDefaultSavePath[];             // 0x013ec468
+extern const wchar_t kEmptyString16[];             // 0x013ec468
 extern char gEmptyStr[];                  // 0x01667bac
 extern "C" float kDefaultFloatValue;                                    // 0x015d1168
-extern void* vtbl_BehaviorMessage[];                            // 0x013eb90c
+extern "C" char vtbl_UI_BehaviorMessage[];                            // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];                                   // 0x013eb844
 static inline unsigned DXT_Expand565(unsigned c)
 {
@@ -98,22 +98,28 @@ struct GifWriter {                        // local object at +0x44
     GifWriter();                          // 0x0087cf40
     ~GifWriter();                         // 0x0087d260
 };
+namespace rw { namespace graphics {
+class RasterReceiver {
+public:
+    bool FillSpriteTexture(void* pBuffer, unsigned int size, unsigned int zero);   // 0x011f0440
+};
+} }
 struct BitmapSrc {
     char pad[0xc];
     unsigned short width;                 // +0xc
     unsigned short height;                // +0xe
     unsigned char bpp;                    // +0x10
-    void FillSpriteTexture(void* buf, unsigned size, int flag);   // 0x011f0440
 };
-void __cdecl ColorReduce(void* src, void* dst, GifInfo* info, unsigned w, unsigned h, int bits);   // 0x007c2790
+void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, int width, unsigned height, int bytesPerPixel);   // 0x007c2790
 struct SaveArea { virtual void v0(); virtual void v1(); virtual void v2();
     virtual int GetType();                // +0x0c
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual const wchar_t* GetPath(); };  // +0x28
 static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id value; points into .text, not data)
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct StrBuf {                           // eastl::basic_string<char> in place
     char* mpBegin; char* mpEnd; char* mpCapacity;
-    void sprintf(const char* fmt, ...);   // 0x00472fe0
     ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; short type; };
@@ -220,7 +226,7 @@ void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, in
     void* colors = WU_close((int)ctx, 0xff, (int*)&pal, 0);
     memcpy(out->mPalette, colors, out->mCount * 4);
     gfree(colors);
-    unsigned mode = ((SP::cDirectPropertyList*)g_sAppProperties_CR)->GetIntProperty(0x5d2c085);
+    unsigned mode = SP::sAppProperties->GetIntProperty(0x5d2c085);
     CRAPI_remap(dst, (CRAPIRemapCtx const*)((int)out), (unsigned)(width * bytesPerPixel) >> 3, src, stride, desc.bpp,
                 (WuInvPal const*)((unsigned)pal), mode, width, height);
     gfree(pal);
@@ -407,14 +413,14 @@ void ConvertDXT5ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 // @ 0x007c3410
 bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const unsigned* order, unsigned nFrames, float delay, bool padEnd, bool sendMsg)
 {
-    const wchar_t* dir = kDefaultSavePath;
+    const wchar_t* dir = kEmptyString16;
     SaveArea* sa = (SaveArea*)SP_GetSaveArea(kSaveAreaId);
     if (sa && sa->GetType() == 0x34728492)
         dir = sa->GetPath();
 
     StrBuf path;
     path.mpBegin = gEmptyStr; path.mpEnd = gEmptyStr; path.mpCapacity = gEmptyStr + 1;
-    path.sprintf("%ls%s.gif", dir, name);
+    StrSprintf((BasicString8*)&path, "%ls%s.gif", dir, name);
 
     if (bmp) {
         unsigned s = bmp->width / scale;
@@ -450,11 +456,11 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             unsigned size = (bits + ((bits >> 31) & 7)) >> 3;
             void* full = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(full, 0, size);
-            bmp->FillSpriteTexture(full, size, 0);
+            ((rw::graphics::RasterReceiver*)bmp)->FillSpriteTexture(full, size, 0);
             size >>= 2;
             void* reduced = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(reduced, 0, size);
-            ColorReduce(full, reduced, &info, bmp->width, bmp->height, info.bits1);
+            ColorReduce((unsigned char*)full, (unsigned char*)reduced, (ColorReduceDst*)&info, bmp->width, bmp->height, info.bits1);
             size /= s2;
             void* frameBuf = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(frameBuf, 0, size);
@@ -489,7 +495,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             if (sendMsg) {
                 MsgRC msg;
                 msg.mId = 0;
-                msg.vftable = vtbl_BehaviorMessage;
+                msg.vftable = (void**)vtbl_UI_BehaviorMessage;
                 msg.refCount = 0;
                 msg.vftable = vtbl_SlotMessage;
                 msg.mRCFlags = 0;
