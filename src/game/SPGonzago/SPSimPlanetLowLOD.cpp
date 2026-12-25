@@ -2792,8 +2792,8 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
 // @ 0x00c829e0
 void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
 {
-    (void)record;
-    SP::gStubSink = pad000[0];                               // side effect keeps the call
+    // Not decompiled yet; the volatile read keeps cl from dropping the call in FUN_00c82d50.
+    (void)*(void* volatile*)&record;
 }
 
 struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
