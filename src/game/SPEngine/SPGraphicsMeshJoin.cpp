@@ -9,6 +9,7 @@
 #include "EA/RefCounted.h"
 #include "EA/Thread/AtomicInt.h"
 #include "SP/cChartPacker.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cClusterInfo.h"
 #include "SP/cDualEdge.h"
 #include "SP/cEltArrayRef.h"
@@ -35,6 +36,7 @@
 #include "assign_vector.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/hash_map.h"
@@ -396,6 +398,7 @@ struct VecInt {
     int mPad;
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
     void Fill(uint32_t n, int val);           // 0x00722ca0
+    void resize(unsigned n);                  // 0x0071ef50
 };
 struct Vec8Buf {
     char* mpBegin;
@@ -522,9 +525,30 @@ struct Pt2Vec {
     void DoInsertValues(Pt2* pos, int n, const Pt2& value);  // 0x00479830
 };
 
-void __stdcall DestroyRange58(void* first, void* last);   // 0x006df9d0
-void __fastcall VecElt16_dtor(void* self);                // 0x006df3b0
-void __fastcall RefVector_dtor(void* self);               // 0x0041eb80
+struct VecInt;
+namespace SP {
+int GetEltCount(const cMeshData* meshData, tMDElementClass eltClass);                  // 0x0071dd80
+int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type, tMDElementClass eltClass); // 0x0071ddc0
+int GetFormatIndex(const cMeshData* meshData, int section, int eltArray);              // 0x0071e040
+void FindPrimitives(const cMeshData* meshData, ::VecInt* out, int section, tMDPrimType primType, int subset); // 0x0071ee10
+}
+struct Model;
+int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number); // 0x0071e090
+struct Elem58;
+struct Elem16VecView_6df3b0 { ~Elem16VecView_6df3b0(); };                              // 0x006df3b0
+struct RefVector { ~RefVector(); };                                                    // 0x0041eb80
+void Obj15_20070(void*);                                                               // 0x00720070
+struct Obj15;
+void Obj15_copy(const Obj15* src, Obj15* dst);                                    // 0x007201b0
+void Obj15_copyAssign(const Obj15* src, Obj15* dst);                              // 0x007201d0
+struct MeshEntries;
+struct VertexMesh;
+void SetEntryKey(MeshEntries* m, int entry, int key, int arg);                    // 0x0071f040
+int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e);  // 0x0071f0f0
+void __stdcall DestroyRange58(Elem58* first, Elem58* last);   // 0x006df9d0
+template <class T> static __forceinline void DestroyRange58(T* first, T* last) { DestroyRange58(&(Elem58&)*first, &(Elem58&)*last); }
+template <class T> static __forceinline void VecElt16_dtor(T* self) { ((Elem16VecView_6df3b0&)*self).~Elem16VecView_6df3b0(); }
+template <class T> static __forceinline void RefVector_dtor(T* self) { ((RefVector&)*self).~RefVector(); }
 int  __cdecl FindElement(SP::cMeshData* m, int a, int b, int c, int d);       // 0x0071e090
 int  __cdecl FindViewSlot(SP::cMeshData* m, int a, int b);                    // 0x0071e040
 int  __cdecl LookupView(SP::cMeshData* m, int a, int b, int c, int d);        // 0x0071ddc0
@@ -533,22 +557,22 @@ void __cdecl StoreView(SP::cMeshData* m, int a, int b, int c, int d, BufView* v)
 void __cdecl StoreViewE(SP::cMeshData* m, int a, int b, int c, int d, SP::cEltArrayRef* v); // 0x0071f0f0
 
 namespace SP {
-void AllocateEltArray(cEltArrayRef* p);                                  // 0x00720070
-void AllocateEltArray(cEltArrayRef& a);                                  // 0x00720070
+static __forceinline void AllocateEltArray(cEltArrayRef* p) { ::Obj15_20070(p); }
+static __forceinline void AllocateEltArray(cEltArrayRef& a) { ::Obj15_20070(&a); }
 void MakeEltArrayUnique(cEltArrayRef* p);                                // 0x007200f0
-void CopyEltArray(const cEltArrayRef* src, cEltArrayRef* dst);           // 0x007201d0
+static __forceinline void CopyEltArray(const cEltArrayRef* src, cEltArrayRef* dst) { ::Obj15_copyAssign(&(const ::Obj15&)*src, &(::Obj15&)*dst); }
 int  FindElementArray(cMeshData* mesh, int semantic, int number, int type, int elementClass);  // 0x0071ddc0
 int  FindFormatEntry(cMeshData* mesh, int section, int eltArray);        // 0x0071e040
 int  FindFormatEntry(cMeshData* mesh, int section, int semantic, int number, int flags);  // 0x0071e090
-void FindPrimitives(cMeshData* mesh, SpVector<int>* out, int section, int a, int b);  // 0x0071ee10
+static __forceinline void FindPrimitives(cMeshData* mesh, SpVector<int>* out, int section, int a, int b) { FindPrimitives(mesh, &(::VecInt&)*out, section, (tMDPrimType)a, b); }
 void BuildConnectivity(cMeshData* mesh);                                 // 0x007249f0
 void FinishEdges(cMeshData* mesh);                                       // 0x0073a4b0
-int  AddEltArray(cMeshData* mesh, int semantic, int number, int type, int cls, const cEltArrayRef& a);  // 0x0071f0f0
-void AddSectionElement(cMeshData* mesh, int section, int eltArray, const cIndexArrayRef& idx);          // 0x0071f040
+static __forceinline int AddEltArray(cMeshData* mesh, int semantic, int number, int type, int cls, const cEltArrayRef& a) { return ::AddVertex(&(::VertexMesh&)*mesh, semantic, number, type, cls, (unsigned)&a); }
+static __forceinline void AddSectionElement(cMeshData* mesh, int section, int eltArray, const cIndexArrayRef& idx) { ::SetEntryKey(&(::MeshEntries&)*mesh, section, eltArray, (int)&idx); }
 void PushIndices(cMeshData* meshData);                                   // 0x007366e0
-int  FindEltArrayIndex(cMeshData* meshData, int semantic, int number, int type, int classes);  // 0x0071ddc0
-int  FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex);  // 0x0071e040
-void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst);        // 0x007201b0
+static __forceinline int FindEltArrayIndex(cMeshData* meshData, int semantic, int number, int type, int cls) { const cMeshData& m = *meshData; return FindEltArrayIndex(&m, (tMDSemantic)semantic, number, (tMDDataType)type, (tMDElementClass)cls); }
+static __forceinline int FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex) { return GetFormatIndex(meshData, section, eltArrayIndex); }
+static __forceinline void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst) { ::Obj15_copy(&(const ::Obj15&)src, &(::Obj15&)dst); }
 
 inline void* SpAllocate(uint32_t n) {
     return EASTL_allocator_allocate(n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
@@ -720,7 +744,7 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
+struct PropList { __forceinline int GetIntProperty(unsigned id) { return ((const SP::cDirectPropertyList&)*this).GetIntProperty(id); } };
 extern PropList* g_AppProps;                           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
 void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
@@ -783,7 +807,7 @@ struct ClusterVec {
 
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
 struct UVGenJobBase1 { virtual void Slot0(); int mRefCount; ~UVGenJobBase1() {} };
-struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec(); };
+struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec() { ((RefVector&)*this).~RefVector(); } };
 struct UVGenVec {
     void* mpBegin; int pad[4];
     ~UVGenVec() { if (mpBegin && *((int*)mpBegin - 1) != 0) EASTL_allocator_deallocate(mpBegin); }
@@ -846,6 +870,7 @@ struct VertexKey {
     VertexKey(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e);  // 0x00469500
     ~VertexKey() {}
 };
+struct Handle { Handle* Assign(Handle const*); };  // 0x00424f70 (SPGonzago/_at_004248c0.cpp)
 struct VertexVec {
     char* mpBegin; char* mpEnd;
     void push_back(const VertexKey& v);  // 0x0041f7d0
@@ -855,7 +880,7 @@ struct VertexMesh {
     VertexVec mVerts;
 };
 int FindVertexIndex(VertexMesh* m, unsigned a, unsigned b, unsigned c, int d);  // 0x0071ddc0
-struct EltRefAssignView { void Assign(const SP::cEltArrayRef* src); };  // 0x00424f70
+struct EltRefAssignView { __forceinline void Assign(const SP::cEltArrayRef* src) { ((Handle&)*this).Assign(&(const Handle&)*src); } };
 inline void CopyVertex(SP::cMDElementArray* dst, const VertexKey& src) {
     dst->mSemantic = (SP::tMDSemantic)src.mA;
     dst->mNumber = (int)src.mB;
@@ -901,7 +926,7 @@ void VecFC::resize(unsigned n)
 }
 
 // @ 0x0071f040
-void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
+__declspec(noinline) void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
 {    EntryFor70* e = &m->mpEntries[entry];
     int idx = FindPairIndex(m, entry, key);
     V16& recs = e->mRecs;
@@ -916,7 +941,7 @@ void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
     recs.Notify(arg);}
 
 // @ 0x0071f0f0
-int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e)
+__declspec(noinline) int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, unsigned e)
 {
     int idx = FindVertexIndex(mesh, a, b, c, 0xe);
     if (idx < 0) {
@@ -929,16 +954,12 @@ int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, 
     return idx;
 }
 
-// @ 0x00720070
-void Obj15_20070(void* a)
-{ (void)a; }
-
 // @ 0x007200f0
 void Obj15_200f0(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007201b0
-void Obj15_copy(const Obj15* src, Obj15* dst)
+__declspec(noinline) void Obj15_copy(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
@@ -946,7 +967,7 @@ void Obj15_copy(const Obj15* src, Obj15* dst)
 }
 
 // @ 0x007201d0
-void Obj15_copyAssign(const Obj15* src, Obj15* dst)
+__declspec(noinline) void Obj15_copyAssign(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
@@ -3286,7 +3307,7 @@ struct UVIndexList : UVIndexListBase {
     {
         mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
     }
-    ~UVIndexList();   // 0x0041eb80
+    ~UVIndexList() { ((RefVector&)*this).~RefVector(); }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 template <typename T> struct UVJobList {
@@ -3563,7 +3584,8 @@ struct SingLock {
     virtual void v20();                                        // +0x20
     virtual void v24();                                        // +0x24
 };
-SingLock* __cdecl FUN_0068f4d0();                              // 0x0068f4d0 singleton accessor
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }                  // 0x0068f4d0
+static __forceinline SingLock* FUN_0068f4d0() { return &(SingLock&)*SP::GetJobManager(); }  // 0x0068f4d0 singleton accessor
 void __cdecl FUN_0068f9b0(void* key, void* job);               // 0x0068f9b0
 
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f47410
@@ -3680,11 +3702,12 @@ struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace SP { static __forceinline bool RegisterResource(EA::ResourceMan::Key* key, EA::ResourceMan::Resource* resource) throw(...) { return FUN_006acfe0(key, resource); } }  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-namespace SP { struct IMaterialManager; IMaterialManager* MaterialManager(); }  // 0x0067dd70
+namespace SP { class cIMaterialManager; cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -4123,7 +4146,10 @@ void FUN_007368a0(int* param_1)
 
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
 extern "C" void EA_dealloc(void* p); // 0x00f47380 (also declared above; used by the release() helpers)
-extern "C" void BuildGroupIndices(void* self, void* vec, int a, int b, int c);  // 0x0071ec20
+struct Mesh20;
+struct VecInt;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);    // 0x0071ec20
+template <class A, class B> static __forceinline void BuildGroupIndices(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 extern "C" void ResetGroupStream(void* self, int n, void* begin);               // 0x00738610
 extern "C" void InitStream15(void* stream);                                     // 0x007200f0
 void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
@@ -4131,17 +4157,20 @@ extern "C" void ClearStream(void* stream);                                      
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
 extern "C" void __fastcall VecAssign735dd0(void* dst, int, void* src);          // 0x00735dd0
 extern "C" void __fastcall VecAssign738d10(void* dst, int, void* src);          // 0x00738d10
-extern "C" void __fastcall VecAssign715120(void* dst, int, void* src);          // 0x00715120
+struct Vec20 { Vec20& assign(const Vec20& x); };   // 0x00715120
+template <class A, class B> static __forceinline void VecAssign715120(A* dst, int, B* src) { ((Vec20&)*dst).assign((const Vec20&)*src); }
 extern "C" void __fastcall VecAssign735260(void* dst, int, void* src);          // 0x00735260
 extern void* __cdecl SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
 extern int __cdecl FindStream(void* out, int k0, int k1, int k2, int flags);     // 0x0071ddc0
 extern int __cdecl FindBatch(void* out, void* ids);                              // 0x00731fa0
-extern void __cdecl Finalize(void* p);                                           // 0x00720070
-extern void __cdecl CopyPayload(void* src, void* dst, int off);                  // 0x0071fce0
+void Obj15_20070(void*);                                                           // 0x00720070
+static __forceinline void Finalize(void* p) { Obj15_20070(p); }
+static __forceinline void CopyPayload(void* src, void* dst, int off) { Obj15_Assign(src, dst, off); }
 extern void __cdecl FixupIndices(void* s, int a, int b, int c);                   // 0x00732040
-extern void __cdecl CopyBatchA(int srcCount, void* dst, int a, int b);           // 0x0071ff50
+void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base);      // 0x0071ff50
+template <class T> static __forceinline void CopyBatchA(int srcCount, T* dst, int a, int b) { FillEltIndices(srcCount, &(SP::cEltArrayRef&)*dst, a, b); }
 extern void __cdecl CopyBatchB(void* src, void* dst, int a, int b);              // 0x0071fe10
-void CopySlot15(const uint8_t* src, uint8_t* dst);                               // 0x007201d0
+static __forceinline void CopySlot15(const uint8_t* src, uint8_t* dst) { Obj15_copyAssign(&(const Obj15&)*src, &(Obj15&)*dst); }
 struct EltArray_s73a110;
 void UpdateStreamSet(uint32_t count, int selector, EltArray_s73a110* a, EltArray_s73a110* b,
                      EltArray_s73a110* c, EltArray_s73a110* d, EltArray_s73a110* e, EltArray_s73a110* f,
@@ -4261,8 +4290,12 @@ struct ModelOuter_s7387f0 {
     void* grpBegin; void* grpEnd; void* grpCap;
     char pad28[0x14];
 };
-extern "C" void IndexAddFive(void* self, void* vec, int id);                 // slice IndexAdd5 0x0071ECC0
-extern "C" void IndexAddGroupAnim(void* self, void* vec, int a, int b, int c); // slice IndexAddGroup 0x0071EC20
+struct Mesh20;
+struct VecInt;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);    // 0x0071ec20
+void CollectVertexIndicesByKey(const Mesh20* c, VecInt* out, int key);            // 0x0071ecc0
+template <class A, class B> static __forceinline void IndexAddFive(A* self, B* vec, int id) { CollectVertexIndicesByKey(&(const Mesh20&)*self, &(VecInt&)*vec, id); }
+template <class A, class B> static __forceinline void IndexAddGroupAnim(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 // C++ linkage (the slice defines PartInit in-file): assumed throwing under /EHsc, so the compiler emits
 // the SEH cleanup frame that unwinds the local IntVec destructor around the calls.
 void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices);        // slice PartInit 0x00738610
@@ -4371,9 +4404,11 @@ struct E8cVec_s738d10 {
     E8c_s738d10* DoRealloc(unsigned n, E8c_s738d10* first, E8c_s738d10* last);
     void DestroyRange(E8c_s738d10* first, E8c_s738d10* last);
 };
+struct SectionRecord;
+SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest);  // 0x0071f410
 extern "C" E8cGI_s738d10 E8cUninitCopyImpl(E8cGI_s738d10 first, E8cGI_s738d10 last,
                                           E8cGI_s738d10 dest, E8cNotTrivial_s738d10 tag); // 0x0071F200
-extern "C" E8c_s738d10* E8cCopyRange(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest); // 0x0071F410
+static __forceinline E8c_s738d10* E8cCopyRange(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest) { return &(E8c_s738d10&)*CopySections(&(const SectionRecord&)*first, &(const SectionRecord&)*last, &(SectionRecord&)*dest); }  // 0x0071f410
 
 static __forceinline E8c_s738d10* E8cUninitCopy(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest)
 {
@@ -4902,7 +4937,7 @@ struct SectionRecord {
 };
 
 // @ 0x0071f410
-SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest)
+__declspec(noinline) SectionRecord* CopySections(const SectionRecord* first, const SectionRecord* last, SectionRecord* dest)
 {
     for (; first != last; ++dest, ++first)
         *dest = *first;
@@ -4944,9 +4979,14 @@ __declspec(noinline) InsertIterSec InsertUninitCopy(const SP::cMDSection* first,
     return cur;
 }
 void InsertUninitFillN(SP::cMDSection* dest, unsigned n, const SP::cMDSection* value, InsertTagSec);   // 0x0071f280
-void InsertCopyBackward(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* destEnd);   // 0x00719890
-void InsertFill(SP::cMDSection* first, SP::cMDSection* last, const SP::cMDSection* value);   // 0x0071f300
-SP::cMDSection* InsertUninitMove(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest);   // 0x007192a0
+struct Obj8C;
+Obj8C* CopyBackward8C(Obj8C* first, Obj8C* last, Obj8C* dest);                    // 0x00719890
+struct SectionRecord;
+void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value);  // 0x0071f300
+namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }  // 0x007192a0
+static __forceinline void InsertCopyBackward(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* destEnd) { CopyBackward8C(&(Obj8C&)*first, &(Obj8C&)*last, &(Obj8C&)*destEnd); }
+static __forceinline void InsertFill(SP::cMDSection* first, SP::cMDSection* last, const SP::cMDSection* value) { FillSections(&(SectionRecord&)*first, &(SectionRecord&)*last, (const SectionRecord&)*value); }
+static __forceinline SP::cMDSection* InsertUninitMove(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest) { return eastl::uninitialized_copy_ptr<SP::cMDSection>(first, last, dest); }
 SP::cMDSection* InsertDestroyMoved(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest);   // 0x00716380
 static __forceinline SP::cMDSection* UninitCopyTail(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dest)
 {
@@ -5051,7 +5091,7 @@ void CopyEltRange(SP::cEltArrayRef* src, int sIdx, int eIdx, SP::cEltArrayRef* d
 
 // @ 0x0071ff50
 // Fill `count` element indices with (base + i), one case per element width.
-void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base)
+__declspec(noinline) void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base)
 {
     switch (dst->mEltSize) {
     case 1:
@@ -5080,7 +5120,7 @@ extern "C" char g_14188c0[];
 
 // @ 0x00720010
 // cEltArrayRef buffer allocation: refcounted header (vtbl/refcount) + payload.
-void* AllocEltBuffer(int n)
+__declspec(noinline) void* AllocEltBuffer(int n)
 {
     if (n > 0) {
         if (n < 4)
@@ -5099,7 +5139,7 @@ void* AllocEltBuffer(int n)
 }
 
 // @ 0x00720190
-void Obj15_ctor(uint32_t a, uint16_t b, Obj15* out)
+__declspec(noinline) void Obj15_ctor(uint32_t a, uint16_t b, Obj15* out)
 {
     out->m0 = a;
     out->m8 = b;
@@ -5149,7 +5189,7 @@ static inline float InvSqrtWide3(float a, float b, float c)
     return 1.0f / sqrtf(((a * a + b * b) + c * c) + eps);
 }
 
-int  FUN_0071ddc0(int, int, int, int, int);
+static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return SP::FindEltArrayIndex((const SP::cMeshData*)m, (SP::tMDSemantic)a, b, (SP::tMDDataType)c, (SP::tMDElementClass)d); }
 struct RefCnt
 {
     virtual void AddRef();
@@ -5869,10 +5909,11 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
     return false;
 }
 
+namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
+static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
 // @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
 void FUN_00732270(float* pm, uint16_t* out)
 {
-    void FUN_00698650(float*);   // 0x00698650 matrix normalise helper
     float tmp[9];
     tmp[0] = pm[0];
     tmp[1] = pm[4];
@@ -6327,6 +6368,7 @@ int FUN_007330d0(int param_1, int param_2, int* param_3)
 }
 
 // ---- 0x00733400: eastl::vector<Item> constructor ----
+struct FragDeclVector { FragDeclVector* init(size_t n, const void* alloc); };  // 0x006fa770
 namespace port_00733400 {
 struct Item {
     int mnData[7];
@@ -6343,7 +6385,7 @@ struct VectorBase_s00733400 {
     Item* mpEnd;
     Item* mpCapacity;
     Allocator mAllocator;
-    VectorBase_s00733400(unsigned n, const Allocator& allocator);   // 0x006fa770
+    __forceinline VectorBase_s00733400(unsigned n, const Allocator& allocator) { ((::FragDeclVector&)*this).init(n, &allocator); }   // 0x006fa770
 };
 // eastl::vector<Item>
 struct ItemVector : VectorBase_s00733400 {
@@ -6400,7 +6442,10 @@ CtorObj::CtorObj(int arg) : mVec((unsigned)arg, (const void*)&arg)
 // ---- 0x007346d0: eastl::vector<MatrixElem>::DoInsertValues; 0x00735260: vector<void*>::operator= ----
 struct Mat33Vec { int32_t m[3];
     void FUN_007346d0(int pos, uint32_t n, int value); };
-struct MatrixElem { float m[9]; MatrixElem(const MatrixElem& o); };   // copy constructor 0x0041cb40
+struct MatrixElem {
+    float m[9];
+    MatrixElem(const MatrixElem& o) { ((rw::math::fpu::Matrix33Template<float, 0>&)*this).Assign((const rw::math::fpu::Matrix33Template<float, 0>&)o); }
+};
 struct MatrixVector { MatrixElem* mpBegin; MatrixElem* mpEnd; MatrixElem* mpCapacity; };
 // eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
 // helpers take the "is not trivial" tag by value.
@@ -6460,9 +6505,9 @@ static __forceinline void InsertMatrices(MatrixVector* v, MatrixElem* position, 
 }
 
 // ---- declarations needed by the functions moved here from _at_00730000.cpp ----
-struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
-    Handle* Assign(Handle const*);  // 0x00424f70
-};
+// struct Handle is declared above (defined in SPGonzago/_at_004248c0.cpp)
+
+
 void operator delete[](void*);  // 0x00f47380
 struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
     SpanHolder* Init(int const*);  // 0x0072ac10
@@ -6780,12 +6825,16 @@ struct Elem32
     Elem32(const Elem32& src);              // 0x00423080
 };
 
+namespace mig_s004248c0 {
+struct Elem32;
+struct Vec41 { void DoInsertValue(Elem32* pos, const Elem32* value); };  // 0x00424cf0
+}
 struct Vec41
 {
     Elem32* mpBegin;        // +0x00
     Elem32* mpEnd;          // +0x04
     Elem32* mpCapacity;     // +0x08
-    void DoInsertValue(Elem32* pos, const Elem32* val);   // 0x00424cf0
+    __forceinline void DoInsertValue(Elem32* pos, const Elem32* val) { ((mig_s004248c0::Vec41&)*this).DoInsertValue(&(mig_s004248c0::Elem32&)*pos, &(const mig_s004248c0::Elem32&)*val); }   // 0x00424cf0
     Elem32* insert(Elem32* pos, const Elem32* val);       // 0x00736660
 };
 
@@ -6835,7 +6884,7 @@ InlineBuf::InlineBuf(unsigned count, int value)
 
 // eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
-void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
+__declspec(noinline) void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
 {
     for (; first != last; ++first)
         *first = value;
@@ -6923,12 +6972,13 @@ template <typename T, int kCount> struct FixedList {
         mpCapacity = mpBegin + kCount;
     }
 };
+struct cSectionEntry { ~cSectionEntry(); };   // 0x0041f940
 struct SectionValue : SectionElements {
     uint32_t mNumVertices;                       // +0x10
     FixedList<uint32_t, 6> mFormat;              // +0x14
     FixedList<SP::cEltArrayRef, 3> mEltIndices;  // +0x44
     SectionValue() : mNumVertices(0) {}
-    ~SectionValue();   // 0x0041f940
+    ~SectionValue() { ((cSectionEntry&)*this).~cSectionEntry(); }
 };
 
 // @ 0x0071f7e0
@@ -6943,6 +6993,10 @@ void SectionVec::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 
+struct Vec16 { void resize(unsigned int n); };         // 0x004751a0
+struct Vec32 { void resize(unsigned int n); };         // 0x00475260
+char Obj13_e290(void* stream, void* self);             // 0x0071e290
+char Obj13_e320(void* stream, void* self);             // 0x0071e320
 namespace s0071f8f0 {
 struct IRefCount_s0071f8f0 {
     virtual int AddRef();       // slot 0
@@ -6971,7 +7025,7 @@ struct sp_vector {
     uint32_t mAlloc[2];  // +0xc  sp_vector_allocator
     sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     int size() const { return (int)(mpEnd - mpBegin); }
-    void Resize_00475260(unsigned n);   // 0x00475260 (sp_vector<cMDElementArray_s0071f8f0>::resize)
+    __forceinline void Resize_00475260(unsigned n) { ((::Vec32&)*this).resize(n); }   // 0x00475260
 };
 
 // SP::cMDElementArray_s0071f8f0 (0x20)
@@ -6991,8 +7045,8 @@ struct cMeshData_s0071f8f0 {
     cMeshData_s0071f8f0* Ctor_0040d160();               // 0x0040d160 (thiscall; returns this)
 };
 
-char Obj13_e290(void* stream, void* self);                        // 0x0071e290
-char Obj13_e320(void* stream, void* self);                        // 0x0071e320
+
+
 struct cMDFormatEntry_s0071f8f0 { short mElts; short mIndices; };
 
 template <typename T, int N>
@@ -7004,8 +7058,8 @@ struct fixed_vector_base {
     void*    mpPoolBegin;  // +0x10
     uint32_t mUnused;      // +0x14
     uint32_t mBuffer[(sizeof(T) * N) / 4];   // +0x18
-    void Resize_0071ef50(unsigned n);   // 0x0071ef50 (fixed_vector_base<cMDFormatEntry_s0071f8f0, 6>::resize)
-    void Resize_004751a0(unsigned n);   // 0x004751a0 (fixed_vector_base<cEltArrayRef_s0071f8f0, 3>::resize)
+    __forceinline void Resize_0071ef50(unsigned n) { ((::VecInt&)*this).resize(n); }   // 0x0071ef50
+    __forceinline void Resize_004751a0(unsigned n) { ((::Vec16&)*this).resize(n); }   // 0x004751a0
     fixed_vector_base()
     {
         mpBegin = mpEnd = (T*)mBuffer;
@@ -7021,7 +7075,7 @@ struct cMDSection_s0071f8f0 {
     fixed_vector_base<cMDFormatEntry_s0071f8f0, 6> mFormat;                             // +0x14
     fixed_vector_base<cEltArrayRef_s0071f8f0, 3>   mEltIndices;                         // +0x44
     cMDSection_s0071f8f0();
-    ~cMDSection_s0071f8f0();                                                            // 0x0041f940
+    ~cMDSection_s0071f8f0() { ((::cSectionEntry&)*this).~cSectionEntry(); }
     cMDSection_s0071f8f0(const cMDSection_s0071f8f0& o);                                          // 0x0042cba0
 };
 
@@ -7194,6 +7248,7 @@ void FUN_00732cb0(float* param_1, float* param_2, float* param_3, float* param_4
     param_7[8] = fVar8 * fVar5 - fVar6 * fVar4;
 }
 
+void UnpackColor(unsigned int packed, float* out);   // 0x006c2690
 namespace s00733a50 {
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };  // vt[0]=AddRef, vt[1]=Release
 
@@ -7251,7 +7306,7 @@ void  EAFree(void*);
 void  FUN_00733a50(void*);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
 void  FUN_00733f20(void*);
-void  FUN_006c2690(int, void*);
+
 int   FUN_0071ddc0(void*, int, int, int, int);
 
 //     (GmeEditorResBase at +0, GmeRefCount at +4); constructing the member vector at +0xc
@@ -7316,7 +7371,7 @@ void FUN_00733a50(void* p)
             for (int i = 0; i < e->mSrc.mNumElts; ++i)
             {
                 uint32_t h = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                FUN_006c2690((int)h, (void*)((int)res->mVec.begin + 0xc * i));
+                UnpackColor((int)h, (float*)((int)res->mVec.begin + 0xc * i));
             }
             e->mFormat = 3;
             EltArray tmp;
@@ -7420,6 +7475,10 @@ void FUN_00733a50(void* p)
 
 }  // namespace s00733a50
 
+struct Mesh20;
+void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);   // 0x0071ec20
+struct Rec20;
+struct Rec20Vec { void DoInsertValue(Rec20* position, const Rec20& value); };     // 0x00428900
 namespace s00734970 {
 
 struct EltArray
@@ -7481,7 +7540,7 @@ typedef EltArray* (__thiscall *Fn_pav)(void*, void*);
 
 // external callees (masked relocations / other slices)
 void  FUN_00734380(int, int, float);
-int   FUN_0071ddc0(int, int, int, int, int);
+static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return ::SP::FindEltArrayIndex((const ::SP::cMeshData*)m, (::SP::tMDSemantic)a, b, (::SP::tMDDataType)c, (::SP::tMDElementClass)d); }
 void* EAAlloc(int, const char*, int, int, const char*, int);
 void  EAFree(void*);
 int*  FUN_00733760(int);
@@ -7501,13 +7560,13 @@ struct Vec3Vec { int m[5];
 void  FUN_00733a50(void*);
 void  FUN_00733f20(void*);
 // callees of the two container routines
-int   FUN_0071dd80(int, int);
-void  FUN_00720070(void*);
+static __forceinline int FUN_0071dd80(int m, int c) { return ::SP::GetEltCount((const ::SP::cMeshData*)m, (::SP::tMDElementClass)c); }
+template <class T> static __forceinline void FUN_00720070(T* p) { ::Obj15_20070(p); }
 void  FUN_0071fd60(void*, int, int, void*, void*);
-void  FUN_00428900(void*, void*, void*);
-void  FUN_00715120(void*, void*);
-void  FUN_0071ec20(int, int*, int, int, int);
-void  FUN_007201d0(void*, void*);
+
+
+static __forceinline void FUN_0071ec20(int m, int* out, int a, int b, int c) { ::CollectVertexIndices((const ::Mesh20*)m, &(::VecInt&)*out, a, b, c); }
+template <class A, class B> static __forceinline void FUN_007201d0(A* src, B* dst) { ::Obj15_copyAssign(&(const ::Obj15&)*src, &(::Obj15&)*dst); }
 void  FUN_006b9510(uint8_t*, int, int, int);
 void  FUN_006ba2f0(uint8_t*, int, int, int);
 void  FUN_006b9dc0(uint8_t*, int, int, int);
@@ -7595,7 +7654,7 @@ void FUN_00734970(int param_1)
                                         }
                                         else
                                         {
-                                            ((Fn_vvpp)FUN_00428900)(&vec, vEnd, val);
+                                            ((::Rec20Vec&)vec).DoInsertValue(&(::Rec20&)*vEnd, (const ::Rec20&)*val);
                                             iVar6 = val[4]; iVar9 = val[2];
                                             vEnd = vec.mEnd;
                                         }
@@ -7620,7 +7679,7 @@ void FUN_00734970(int param_1)
                             }
                             else
                             {
-                                ((Fn_vvpp)FUN_00428900)(&vec, vEnd, val);
+                                ((::Rec20Vec&)vec).DoInsertValue(&(::Rec20&)*vEnd, (const ::Rec20&)*val);
                                 vEnd = vec.mEnd;
                             }
                         }
@@ -7639,7 +7698,7 @@ void FUN_00734970(int param_1)
     }
 
     Elt5* oldBegin = vec.mBegin;
-    ((Fn_vvp)FUN_00715120)((void*)(param_1 + 0x30), &vec);
+    ((::Vec20*)(param_1 + 0x30))->assign((const ::Vec20&)vec);
     if (oldBegin != 0 && *(int*)((uint8_t*)oldBegin - 4) != 0) EAFree((void*)oldBegin);
 }
 
@@ -8088,7 +8147,7 @@ struct cEltArrayRef_s007361e0 {
     unsigned short mEltSize;    // +0x08
     unsigned short mEltStride;  // +0x0a
     IRefObj*       mDataRC;     // +0x0c
-    void Assign(const cEltArrayRef_s007361e0* src);       // 0x00424f70 Handle::Assign
+    __forceinline void Assign(const cEltArrayRef_s007361e0* src) { ((::Handle&)*this).Assign(&(const ::Handle&)*src); }   // 0x00424f70 Handle::Assign
 };
 
 // The refcount copy is inlined at nearly every site in the retail code (only the
@@ -8159,8 +8218,8 @@ struct KeyVec {                 // sorted vector of 0xc-byte keys (0x18)
     Key3* findLower(const Key3* key);   // 0x00735ec0
 };
 
-void Obj15_Init(cEltArrayRef_s007361e0* p);                               // 0x00720070
-void Obj15_ctor(int count, unsigned short eltSize, cEltArrayRef_s007361e0* out); // 0x00720190
+static __forceinline void Obj15_Init(cEltArrayRef_s007361e0* p) { ::Obj15_20070(p); }   // 0x00720070
+static __forceinline void Obj15_ctor(int count, unsigned short eltSize, cEltArrayRef_s007361e0* out) { ::Obj15_ctor(count, eltSize, &(::Obj15&)*out); }  // 0x00720190
 
 // cEltArrayRefT<4-byte element> accessor over the ref-counted IntVecObj.
 struct ContV {
@@ -8272,7 +8331,7 @@ struct Vec41
 // ---------------------------------------------------------------------------
 // Stream lookup (0x0071ddc0): same filter used by the mesh loader.
 // ---------------------------------------------------------------------------
-int FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type); // 0x0071ddc0
+static __forceinline int FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type) { return ::SP::FindEltArrayIndex(&(const ::SP::cMeshData&)*m, (::SP::tMDSemantic)semantic, usageIdx, (::SP::tMDDataType)number, (::SP::tMDElementClass)type); }  // 0x0071ddc0
 
 // @ 0x007361e0
 int FUN_007361e0(int param_1)
@@ -8402,6 +8461,9 @@ int FUN_007361e0(int param_1)
 
 }  // namespace s007361e0
 
+struct IntVec;
+extern "C" bool __cdecl MatchingIndices(const IntVec* v, int limit, const int* keys, int* out) throw(...);  // 0x0071e230
+void MergeKeys(VecKeyPair* vec, int n, const int* keys);                          // 0x0071ed30
 namespace s00736b00 {
 // ---------------------------------------------------------------- ref-counted stream view
 
@@ -8568,9 +8630,9 @@ extern const TangentFrame kZeroTangentFrame;  // 0x0162b67c
 bool __cdecl FindMeshStreams(Mesh* mesh, int n, int* outIdx, const int* usages, int* usageIdx,
                              const int* formats, int* extra);  // 0x0071ded0
 // 0x0071e230: does the sub-mesh reference all n streams?  Optionally returns their positions.
-bool __cdecl SubMeshHasStreams(StreamUseVec* uses, int n, const int* idx, int* outPos);  // 0x0071e230
+static __forceinline bool SubMeshHasStreams(StreamUseVec* uses, int n, const int* idx, int* outPos) { return MatchingIndices(&(const ::IntVec&)*uses, n, idx, outPos); }  // 0x0071e230
 // 0x0071ed30: adds n stream indices to the sub-mesh's stream list.
-void __cdecl SubMeshAddStreams(StreamUseVec* uses, int n, const int* idx);  // 0x0071ed30
+static __forceinline void SubMeshAddStreams(StreamUseVec* uses, int n, const int* idx) { ::MergeKeys(&(::VecKeyPair&)*uses, n, idx); }  // 0x0071ed30
 // 0x00732cb0: per-triangle tangent frame from positions and texcoords.
 void __cdecl ComputeTriangleTangent(const float* p0, const float* p1, const float* p2,
                                     const float* t0, const float* t1, const float* t2,
@@ -8732,6 +8794,7 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
+void* AllocEltBuffer(int n);                                                // 0x00720010
 namespace s00737b40 {
 // Small shared types
 // ---------------------------------------------------------------------------
@@ -8820,7 +8883,7 @@ extern "C" void  SkinBuild(void* self);                                    // 0x
 extern "C" void  ObjCtor(void* self, void* a, void* b);                      // 0x00732410
 
 // Out-of-line desc helpers used by the group-remap passes.
-extern "C" void* RefBlockAlloc(unsigned bytes);                            // 0x00720010
+static __forceinline void* RefBlockAlloc(unsigned bytes) { return ::AllocEltBuffer(bytes); }   // 0x00720010
 extern "C" void  ThreadSleep(int zero);                                    // 0x00921DF0
 
 // Ref-counted allocation block: the descriptor payload starts 0xc bytes in (vptr + refcount).
@@ -9340,6 +9403,18 @@ struct IntVec {
 }  // namespace s00737b40
 
 void operator delete[](void* p);   // 0x00f47380
+struct VertexData {   // the accessors as SPEngine/_at_006c0000.cpp defines them
+    unsigned int mfc0();                            // 0x006c0fc0
+    unsigned int GetBlendIndices(int n);            // 0x006c1160
+    unsigned int GetBlendWeights(int n);            // 0x006c0fd0
+    unsigned int GetDeltaIndices(int n);            // 0x006c0ff0
+    unsigned int GetDeltaPositions(int n);          // 0x006c1020
+    unsigned int GetDeltaNormals(int n);            // 0x006c1040
+    unsigned int GetDeltaTangents(int n);           // 0x006c1060
+    unsigned int GetMorphPositions(int n);          // 0x006c1080
+    unsigned int GetMorphNormals(int n);            // 0x006c10a0
+    unsigned int GetMorphTangents(int n);           // 0x006c10c0
+};
 namespace s0072e010 {
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -9541,17 +9616,17 @@ struct VertexData {
     bool HasBlendData();            // 0x006c1140
     bool HasDeltaData();            // 0x006c1120
     int  GetBonesPerVertex();       // 0x006c10e0  [+0x3c]
-    int  GetPaddedBones();          // 0x006c0fc0
-    int  GetBlendIndices(int n);    // 0x006c1160
-    int  GetBlendWeights(int n);    // 0x006c0fd0
+__forceinline int  GetPaddedBones() { return ((::VertexData&)*this).mfc0(); }          // 0x006c0fc0
+    __forceinline int  GetBlendIndices(int n) { return ((::VertexData&)*this).GetBlendIndices(n); }    // 0x006c1160
+    __forceinline int  GetBlendWeights(int n) { return ((::VertexData&)*this).GetBlendWeights(n); }    // 0x006c0fd0
     int  GetDeltaCount();           // 0x00a1ad10  [+0x38]
-    int  GetDeltaIndices(int n);    // 0x006c0ff0
-    int  GetDeltaPositions(int n);  // 0x006c1020
-    int  GetDeltaNormals(int n);    // 0x006c1040
-    int  GetDeltaTangents(int n);   // 0x006c1060
-    int  GetMorphPositions(int n);  // 0x006c1080
-    int  GetMorphNormals(int n);    // 0x006c10a0
-    int  GetMorphTangents(int n);   // 0x006c10c0
+    __forceinline int  GetDeltaIndices(int n) { return ((::VertexData&)*this).GetDeltaIndices(n); }    // 0x006c0ff0
+    __forceinline int  GetDeltaPositions(int n) { return ((::VertexData&)*this).GetDeltaPositions(n); }    // 0x006c1020
+    __forceinline int  GetDeltaNormals(int n) { return ((::VertexData&)*this).GetDeltaNormals(n); }    // 0x006c1040
+    __forceinline int  GetDeltaTangents(int n) { return ((::VertexData&)*this).GetDeltaTangents(n); }    // 0x006c1060
+    __forceinline int  GetMorphPositions(int n) { return ((::VertexData&)*this).GetMorphPositions(n); }    // 0x006c1080
+    __forceinline int  GetMorphNormals(int n) { return ((::VertexData&)*this).GetMorphNormals(n); }    // 0x006c10a0
+    __forceinline int  GetMorphTangents(int n) { return ((::VertexData&)*this).GetMorphTangents(n); }    // 0x006c10c0
 };
 
 // Index buffer (arena type 0x20007).
@@ -9612,7 +9687,7 @@ struct IMaterialManager {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual u32  GetMaterial(void* material, RWResource* owner);    // +0x40
 };
-namespace SP { IMaterialManager* MaterialManager(); }                // 0x0067dd70
+namespace SP { static __forceinline IMaterialManager* MaterialManager() { return (IMaterialManager*)::SP::MaterialManager(); } }  // 0x0067dd70
 
 int GetIndexBufferData(IndexBuffer_s0072e010* ib, RWResource* owner, intrusive_ptr<IObject>* outOwner); // 0x00729bd0
 
@@ -9817,3 +9892,7 @@ template SP::cMDSection* eastl::uninitialized_copy_ptr<SP::cMDSection>(SP::cMDSe
 
 // @ 0x0071f200
 template eastl::generic_iterator<SP::cMDSection> eastl::uninitialized_copy<SP::cMDSection>(eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>);
+
+// @ 0x00720070
+__declspec(noinline) void Obj15_20070(void* a)
+{ (void)a; _ReadWriteBarrier(); }   // a placeholder body: the barrier keeps callers from dropping the call
