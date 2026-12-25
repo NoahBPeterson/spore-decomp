@@ -5367,7 +5367,7 @@ extern "C" int __cdecl FUN_01058c90(int a4)
     int t1228;
     t1003 = (int)FUN_01002bd0();
     t1006 = (int)(t1003);
-    t1007 = (int)((int)0);
+    t1007 = (int)(0);
     v_l116 = (int)(t1006);
     if (t1006 != t1007) {
         int v_l76[3];
@@ -5393,12 +5393,12 @@ extern "C" int __cdecl FUN_01058c90(int a4)
             t1006 = (int)(v_l116);
         }
         t1043 = (int)(t1006);
-        t1048 = (int)((C_00ff9100*)((int)((C_00b1fdb0*)(t1043))->FUN_00b1fdb0()))->FUN_00ff9100((unsigned int)(((int)((int)(a4) + (int)4))), (unsigned int)(((int)((int)(a4) + (int)32))));
+        t1048 = (int)((C_00ff9100*)((int)((C_00b1fdb0*)(t1043))->FUN_00b1fdb0()))->FUN_00ff9100((unsigned int)(((int)((a4) + (int)4))), (unsigned int)(((int)((a4) + (int)32))));
         t1051 = (int)(t1048);
-        v_l112 = (int)((int)12);
+        v_l112 = (int)(12);
         t1052 = (int)FUN_01021300();
         t1057 = (int)(t1052 + (int)12);
-        t1059 = (int)((C_00e5c780*)(((int)(t1057 + (int)8))))->FUN_00e5c780((unsigned int)(((int)((int)&v_l84))), (unsigned int)(((int)((int)&v_l112))));
+        t1059 = (int)((C_00e5c780*)(((int)(t1057 + (int)8))))->FUN_00e5c780((unsigned int)(((int)(&v_l84))), (unsigned int)(((int)(&v_l112))));
         ((il2c_vc1*)((t1051 + (int)(52))))->s0((int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1059))))) + 20)))));
         ((C_00dd8640*)((int)FUN_00b3d3e0()))->FUN_00dd8640((unsigned int)((int)(-174925826)), (unsigned int)((int)320511828), (unsigned int)(t1007), (unsigned int)(t1007), (unsigned int)((int)1), (unsigned int)(t1007));
         ((C_01005180*)((int)FUN_01002bd0()))->FUN_01005180((unsigned int)((int)3));
@@ -5421,10 +5421,10 @@ extern "C" int __cdecl FUN_01058c90(int a4)
             (*(int*)&v_l40[0]) = (int)(t1007);
             (*(int*)&v_l40[1]) = (int)(t1007);
             (*(int*)&v_l40[2]) = (int)(t1007);
-            t1101 = (int)FUN_010212a0((unsigned int)(t1007), (unsigned int)(((int)((int)&v_l64))), (unsigned int)(((int)((int)&v_l76))));
+            t1101 = (int)FUN_010212a0((unsigned int)(t1007), (unsigned int)(((int)(&v_l64))), (unsigned int)(((int)(&v_l76))));
             t1104 = (int)(t1101);
             t1105 = (int)((C_00ce6950*)(t1104))->FUN_00ce6950();
-            FUN_00e39ab0((unsigned int)((int)(-2122051913)), (unsigned int)(t1007), (unsigned int)(((int)((int)&v_l40))), (unsigned int)(((int)((int)&v_l52))), (unsigned int)(t1105));
+            FUN_00e39ab0((unsigned int)((int)(-2122051913)), (unsigned int)(t1007), (unsigned int)(((int)(&v_l40))), (unsigned int)(((int)(&v_l52))), (unsigned int)(t1105));
         }
         *(int*)((char*)(t1051) + 744) = (int)(((int)(*(int*)((char*)((int)(a4)) + 56))));
         t1114 = (int)(t1051);
@@ -5465,17 +5465,17 @@ extern "C" int __cdecl FUN_01058c90(int a4)
             t1164 = (int)FUN_00b3d2a0();
             t1167 = (int)(t1164);
             t1168 = (int)((C_00885c90*)(t1167))->FUN_00885c90();
-            t1171 = (int)((int)(int)gSimUniverse);
+            t1171 = (int)((int)gSimUniverse);
             t1172 = (float)(*(float*)((char*)(t1171) + 336));
             v_l104 = (int)(t1168);
-            t1173 = (int)((int)0);
+            t1173 = (int)(0);
             v_l100 = (float)(t1172);
             t1174 = (float)(*(float*)((char*)(t1171) + 372));
             (*(int*)&v_l24[0]) = (int)(t1173);
             (*(int*)&v_l24[1]) = (int)(t1173);
             (*(int*)&v_l24[2]) = (int)(t1173);
             (*(int*)&v_l24[3]) = (int)(t1173);
-            t1175 = (int)((int)&v_l24);
+            t1175 = (int)(&v_l24);
             t1176 = (int)(t1175);
             v_l84 = (int)(t1171);
             v_l96 = (float)(t1174);
@@ -5496,9 +5496,9 @@ extern "C" int __cdecl FUN_01058c90(int a4)
                     v_l116 = (int)(t1185);
                     if (t1185 != v_l112) {
                         int v_l80;
-                        t1190 = (int)((int)&v_l28);
-                        t1191 = (int)((C_00e5c780*)(t1190))->FUN_00e5c780((unsigned int)(((int)((int)&v_l80))), (unsigned int)(((int)((int)&v_l116))));
-                        if ((int)*(int*)((char*)(t1191)) == ((int)((int)&v_l24))) {
+                        t1190 = (int)(&v_l28);
+                        t1191 = (int)((C_00e5c780*)(t1190))->FUN_00e5c780((unsigned int)(((int)(&v_l80))), (unsigned int)(((int)(&v_l116))));
+                        if ((int)*(int*)((char*)(t1191)) == ((int)(&v_l24))) {
                             float v_l92;
                             t1195 = (int)(v_l108);
                             t1196 = (int)((C_005c65e0*)(t1195))->FUN_005c65e0();
@@ -5519,8 +5519,8 @@ extern "C" int __cdecl FUN_01058c90(int a4)
                             if (t1205 >= v_l92) {
                                 int v_l88;
                                 *(unsigned char*)&(v_l88) = (unsigned char)((int)0);
-                                t1209 = (int)((int)&v_l28);
-                                ((C_00a17a70*)(t1209))->FUN_00a17a70((unsigned int)(((int)((int)&v_l76))), (unsigned int)(((int)((int)&v_l116))), (unsigned int)(((int)(v_l88))));
+                                t1209 = (int)(&v_l28);
+                                ((C_00a17a70*)(t1209))->FUN_00a17a70((unsigned int)(((int)(&v_l76))), (unsigned int)(((int)(&v_l116))), (unsigned int)(((int)(v_l88))));
                             }
                         }
                     }
