@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00627660 1287 FUN_00627660: complete (camera ground push-out: 4 clearance queries, two tan(), acos pitch fix, CalculateCameraToWorldMatrix; 10 calls in the original order); not exact: x87/SSE operand scheduling and spill slots differ, `test byte,al` flag test not reproduced
