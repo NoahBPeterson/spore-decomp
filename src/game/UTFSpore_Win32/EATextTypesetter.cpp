@@ -1141,9 +1141,9 @@ ValueFlagPair* ValueFlagPair::Store(void* pValue)
 // @ 0x00897620  clear the paired flag, then store a non-null value
 void ValueFlagPair::Assign(void* pValue)
 {
-    mpFlag = 0;
     if (pValue != 0)
         mpValue = pValue;
+    mpFlag = 0;
 }
 
 // @ 0x00897640  store three floats

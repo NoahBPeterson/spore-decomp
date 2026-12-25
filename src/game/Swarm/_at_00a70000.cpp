@@ -1770,36 +1770,43 @@ int Halton3::Next()
 {
     ++mIndex;
     mX = VanDerCorput(mIndex);
-    ++mDigits3;
+
     uint32_t mask = 3;
     int step = 1;
     float f = 1.0f / 3.0f;
-    if ((mDigits3 & 3) == 3) {
-        do {
-            mDigits3 = mDigits3 + step;
-            mY = mY - f * 2.0f;
-            mask = mask * 4;
-            step = step * 4;
-            f = f * (1.0f / 3.0f);
-        } while (((uint32_t)mDigits3 & mask) == mask);
+    int& digits3 = mDigits3;
+    ++digits3;
+    while (((uint32_t)mDigits3 & mask) == mask) {
+        int& digits = mDigits3;
+        float& y = mY;
+        digits += step;
+        y -= f * 2.0f;
+        mask <<= 2;
+        step <<= 2;
+        f *= 1.0f / 3.0f;
     }
-    mY = mY + f;
-    ++mDigits5;
-    uint32_t mask5 = 7;
-    uint32_t want5 = 5;
-    int step5 = 3;
-    float f5 = 0.2f;
-    if ((mDigits5 & 7) == 5) {
-        do {
-            mDigits5 = mDigits5 + step5;
-            mask5 = mask5 * 8;
-            mZ = mZ - f5 * 4.0f;
-            want5 = want5 * 8;
-            step5 = step5 * 8;
-            f5 = f5 * 0.2f;
-        } while ((mask5 & (uint32_t)mDigits5) == want5);
+    mY += f;
+
+    mask = 7;
+    uint32_t last = 5;
+    step = 3;
+    f = 0.2f;
+    {
+        int& digits = mDigits5;
+        ++digits;
     }
-    mZ = mZ + f5;
+    while (((uint32_t)mDigits5 & mask) == last) {
+        int& digits = mDigits5;
+        float& z = mZ;
+        digits += step;
+        z -= f * 4.0f;
+        mask <<= 3;
+        last <<= 3;
+        step <<= 3;
+        f *= 0.2f;
+    }
+    float& z = mZ;
+    z += f;
     return mIndex;
 }
 

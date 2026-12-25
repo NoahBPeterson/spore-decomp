@@ -408,32 +408,26 @@ void Delete_GlyphClass(GlyphClass* g)
 void glyph_AddPoint(GlyphClass* g, int32 x, int32 y, uint8 flag)
 {
     if ((int16)g->pointCount >= g->pointCapacity) {
-        int32 oldCap = g->pointCapacity;
         int32* oldX = g->x32;
         int16* oldXs = g->xs;
         int16* oldYs = g->ys;
         uint8* oldF = g->flags;
-        int32 newCap = oldCap + oldCap / 2 + 0x20;
+        int32 newCap = g->pointCapacity + (g->pointCapacity >> 1) + 0x20;
         int32 n = newCap + 4;
-        int32* p = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
-        g->x32 = p;
-        p += n;
-        g->y32 = p;
-        p += n;
-        int16* nxs = (int16*)p;
-        g->xs = nxs;
-        nxs += n;
-        int16* nys = nxs;
-        g->ys = nys;
-        uint8* nfl = (uint8*)(nys + n);
-        g->flags = nfl;
+        g->x32 = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
+        g->y32 = g->x32 + n;
+        g->xs = (int16*)(g->y32 + n);
+        g->ys = g->xs + n;
+        g->flags = (uint8*)(g->ys + n);
         g->pointCapacity = newCap;
-
-        int32 cnt = (int16)g->pointCount + 4;
-        for (int32 i = 0; i < cnt; i++) {
-            nxs[i] = oldXs[i];
-            nys[i] = oldYs[i];
-            nfl[i] = oldF[i];
+        int16* newXs = g->xs;
+        int16* newYs = g->ys;
+        uint8* newF = g->flags;
+        int32 count = (int16)g->pointCount + 4;
+        for (int32 i = 0; i < count; i++) {
+            newXs[i] = oldXs[i];
+            newYs[i] = oldYs[i];
+            newF[i] = oldF[i];
         }
         if (oldX == g->mem->defX)
             g->mem->ownX = 1;

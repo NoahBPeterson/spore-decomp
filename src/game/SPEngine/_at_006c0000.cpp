@@ -980,43 +980,6 @@ bool PFRecordWrite_s006c0220::Release()
     return true;
 }
 
-// @ 0x006c09c0
-PFRecordRead_s006c0220::PFRecordRead_s006c0220(int src, u32* key, DatabasePackedFile_s006c0220* parent)
-{
-    vtbl0 = (void*)vtbl_Resource_PFRecordRead;
-    _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)g_140a2e0;
-    mPFRecordType = 0x6492fe4;
-    mKeyInstance = key[0];
-    mKeyType = key[1];
-    mKeyGroup = key[2];
-    mpParent = parent;
-    mnAccessFlags = 1;
-    stream.vtbl = (void*)g_13f3a68;
-    vtbl0 = (void*)g_140a2b4;
-    stream.vtbl = (void*)g_140a278;
-    stream.mpReadBuffer = 0;
-    stream.mnBufferOffset = -1;
-    stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
-    PFRecordSource_s006c0220* info = (PFRecordSource_s006c0220*)src;
-    stream.mnChunkOffsetLo = info->mnChunkOffsetLo;
-    stream.mnChunkOffsetHi = info->mnChunkOffsetHi;
-    stream.mnCompressedSize = info->mnCompressedSize;
-    stream.mnSizeDecompressed = info->mnSizeDecompressed;
-    stream.mnCompressionInfo = info->mnCompressionInfo;
-    stream.field44 = info->field64;
-    stream.mnPosition = 0;
-    stream.mnSize = info->mnSize;
-    stream.mStreamFlags = info->mStreamFlags;
-    _InterlockedExchange((volatile long*)&stream.mnOpenCount, 1);
-    ((void(__thiscall*)(void*))(*(void***)&stream.mStreamMemory)[4 / 4])(&stream.mStreamMemory);
-    if (stream.mStreamFlags & 2) {
-        u32 pos = ((u32(__thiscall*)(void*))(*(void***)&info->mpStreamVtbl)[0x1c / 4])(&info->mpStreamVtbl);
-        stream.mStreamMemory.Attach(info->mpStreamData, pos);
-        ((void(__thiscall*)(void*, int, int))(*(void***)&stream.mStreamMemory)[0x28 / 4])
-            (&stream.mStreamMemory, 0, 0);
-    }
-}
 
 // PFRecordRead as its constructor builds it: a reference-counted record base (destructor 0x006abf10), an IStream
 // base at +0x20 (destructor 0x005cbc90) and the memory stream member at +0x2c (0x0093bd50 / 0x0093bde0).
@@ -1050,27 +1013,32 @@ struct RecIStream_006c0b20 {
 struct RecMemoryStream_006c0b20 {
     virtual void m0();
     virtual void m1();         // +0x04
-    char mData[0x20];
+    virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5(); virtual void m6();
+    virtual u32 GetSize();     // +0x1c
+    virtual void m8(); virtual void m9();
+    virtual void SetPosition(int position, int origin); // +0x28
+    void* mpData;
+    char mRest[0x1c];
+    void* GetData() const { return mpData; }
     RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
     ~RecMemoryStream_006c0b20();                  // 0x0093bde0
+};
+struct RecInfo_006c0b20 {
+    u32 mnChunkOffsetLo, mnChunkOffsetHi, mnCompressedSize, mnSizeDecompressed;
+    union { u32 mnCompressionInfo; u16 mnCompressionType; };
+    u32 field44;
+    RecInfo_006c0b20(const u32* p) : mnChunkOffsetLo(p[0]), mnChunkOffsetHi(p[1]), mnCompressedSize(p[2]), mnSizeDecompressed(p[3]), mnCompressionInfo(p[4]), field44(p[5]) {}
 };
 struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
     void* mpReadBuffer;        // +0x24
     int   mnBufferOffset;      // +0x28
     RecMemoryStream_006c0b20 mStreamMemory; // +0x2c
-    u32   mnChunkOffsetLo;     // +0x50
-    u32   mnChunkOffsetHi;     // +0x54
-    u32   mnCompressedSize;    // +0x58
-    u32   mnSizeDecompressed;  // +0x5c
-    union {
-        u32   mnCompressionInfo; // +0x60
-        u16   mnCompressionType; // +0x60
-    };
-    u32   field44;             // +0x64
-    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} } mPos;
+    RecInfo_006c0b20 mInfo;    // +0x50
+    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} PosSize(const u32& n) : pos(0), size(n) {} } mPos; // +0x68
     u8    mStreamFlags;        // +0x70
     RecAtomic_006c0b20 mnOpenCount; // +0x74
     PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
+    PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u32* key, DatabasePackedFile_s006c0220* parent);
 };
 
 // @ 0x006c0b20
@@ -1079,25 +1047,40 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePack
       mpReadBuffer(0),
       mnBufferOffset(-1),
       mStreamMemory("ResourceMan/PFRecordRead"),
-      mnChunkOffsetLo(info[0]),
-      mnChunkOffsetHi(info[1]),
-      mnCompressedSize(info[2]),
-      mnSizeDecompressed(info[3]),
-      mnCompressionInfo(info[4]),
-      field44(info[5]),
+      mInfo(info),
       mPos(),
       mStreamFlags(0),
       mnOpenCount(1)
 {
     mStreamMemory.m1();
-    if (mnCompressionType != 0) {
-        mPos.size = mnSizeDecompressed;
+    if (mInfo.mnCompressionType != 0) {
+        mPos.size = mInfo.mnSizeDecompressed;
     } else {
-        mPos.size = mnCompressedSize;
-        if (mnCompressedSize > 0x200)
+        mPos.size = mInfo.mnCompressedSize;
+        if (mInfo.mnCompressedSize > 0x200)
             return;
     }
     mStreamFlags = 1;
+}
+
+// @ 0x006c09c0
+PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe4, key, parent, 1),
+      mpReadBuffer(0),
+      mnBufferOffset(-1),
+      mStreamMemory("ResourceMan/PFRecordRead"),
+      mInfo(source->mInfo),
+      mPos(source->mPos.size),
+      mStreamFlags(source->mStreamFlags),
+      mnOpenCount(1)
+{
+    mStreamMemory.m1();
+    if ((*(volatile u8*)&mStreamFlags & 2) != 0) {
+        RecMemoryStream_006c0b20& other = source->mStreamMemory;
+        void* volatile data = other.GetData();
+        ((MemoryStreamOps&)mStreamMemory).Attach(data, other.GetSize());
+        mStreamMemory.SetPosition(0, 0);
+    }
 }
 
 // @ 0x006c0c40
@@ -1240,7 +1223,13 @@ struct Holder4x8_s006c0fb0 {
 struct RecWMemoryStream_006c0db0 {
     virtual void m0();
     virtual void m1();         // +0x04
-    char mData[0x20];
+    virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5(); virtual void m6();
+    virtual u32 GetSize();     // +0x1c
+    virtual void m8(); virtual void m9();
+    virtual void SetPosition(int position, int origin); // +0x28
+    void* mpData;
+    char mRest[0x1c];
+    void* GetData() const { return mpData; }
     RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
     ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
     void SetResize(int mode, float factor) { ((MemoryStreamOps*)this)->SetResize(mode, factor); }

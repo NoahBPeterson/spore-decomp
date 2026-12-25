@@ -259,15 +259,7 @@ public:
     uint32_t        mnLowWater;     // +0x18 smallest entry index in use
     uint32_t        mnFreeHead;     // +0x1c head of the free list
 
-    void Init()
-    {
-        mpDir = 0;
-        mpDirEnd = 0;
-        mpCapacity = 0;
-        mnAppendIndex = 0x7f;
-        mnLowWater = kFreeSentinel;
-        mnFreeHead = kFreeSentinel;
-    }
+    tSlotVector() : mpDir(0), mpDirEnd(0), mpCapacity(0), mnAppendIndex(0x7f), mnLowWater(kFreeSentinel), mnFreeHead(kFreeSentinel) {}
     uint32_t Size() const
     {
         return ((uint32_t)(mpDirEnd - mpDir) << 7) + mnAppendIndex - 0x7f;
@@ -504,7 +496,7 @@ struct tRBNode {
     tRBNode* mpNodeRight;   // +0x00
     tRBNode* mpNodeLeft;    // +0x04
     tRBNode* mpNodeParent;  // +0x08
-    uint32_t mColor;        // +0x0c
+    uint8_t  mColor;         // +0x0c
 };
 struct tPairNode : tRBNode {
     uint32_t mKey;          // +0x10
@@ -517,10 +509,12 @@ public:
     uint32_t mnSize;                    // +0x14
     uint8_t  mAllocator;                // +0x18
 
-    void Init()
+    tVarMap() : mAnchor(), mnSize(0)
     {
-        mAnchor.mpNodeLeft = 0;
-        mAnchor.mpNodeParent = 0;
+        reset();
+    }
+    void reset()
+    {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
@@ -959,14 +953,8 @@ void cInteraction_s00ab_f0b0::AgentBackFromInterruption(cInteractionAgent_s00ab_
 }
 
 // @ 0x00abf320
-cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0()
+cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0() : mn68(0), mn6c(0), mn70(1)
 {
-    mTargets.Init();
-    mAgents.Init();
-    mVarMap.Init();
-    mn68 = 0;
-    mn6c = 0;
-    mn70 = 1;
 }
 
 // @ 0x00abf3c0 ?Insert@?$tSlotVector@UcInteractionTarget_s00ab_f0b0@@@@QAEIABQAUcInteractionTarget_s00ab_f0b0@@@Z

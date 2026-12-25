@@ -15,7 +15,6 @@
 00684890 202 complete: MapC::InsertHint; same uninitialised stack-flag callee-arg noise as 00684330  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684980 184 complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
 0068c590 182 FreeQueue::Flush: inline vector DoInsertValue schedule flags: /O2 /MD /Gy /EHsc /TP
-0068df00 191 Coder::Flush: complete; full flush path (normalisation loop, hash*0x1000193 fold, mask bit injection, dead dl accumulator); volatile saved/dl locals reproduce the original's memory-resident stack slots and keep ecx=this [equiv: WEAK 80% coverage, no mismatch] flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068e0c0 191 DecodeFinish: full path reproduced with a bool return (AL-only writes like the original); equiv: PASS 342/600 valid, 100% cov; register/scheduling differ flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068e1a0 405 Coder::Serialize: complete; mode/version mapping, memset of the 0x2a70 stack scratch, cf40/cf60/d2a0/d030/cff0/d260 helper calls, CRC32 tag+payload, io vtable+0x28/+0x38 and WriteUint32 write path [equiv: WEAK 42% coverage, no mismatch] flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068e3b0 207 Coder::Read: buffer/external paths and GetManager loop present; scheduling/regalloc differ flags: /O2 /MD /Gy /EHsc /TP /GS-

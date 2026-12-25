@@ -28,3 +28,4 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Iterate@MorphWeightList@@QAEXXZ  00759100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Bounds@MorphWeightList@@QAE_NPAUMorphBounds@@PAM@Z  0075a420  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Dispatch@MeshCacheEntry@@QAEXPAUMaterialMap@@PAX@Z  00759ec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?IVecUninitCopy@@YA?AUIVecIt@@U1@00UInsertTag_s00759540@@@Z  00758860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -64,6 +64,8 @@ extern "C" void* __cdecl FUN_00b1f9c0(void* item);                              
 #include "SP/MathUtilities.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "Simulator/cCityDisplayStrategy.h"
+#include "SP/cCivData.h"
+#include "SP/cVehicleData.h"
 extern rw::math::fpu::Vector3Template<float,0> g_starPos;
 extern EA::Random::RandomLinearCongruential gCityRandom;
 extern const rw::math::fpu::Vector3Template<float,0> kZeroVec;
@@ -204,7 +206,7 @@ struct GameplayMarker_s00b94090;
 extern "C" bool FUN_00b94090(void*, void*, int, int, int, GameplayMarker_s00b94090**, bool);                          // 0x00b94090
 void* __cdecl FUN_00b94150(void*, void*, void*, char);                                                                // 0x00b94150
 struct SelArg; class cSelf; struct cSpawnDefinition; class cSpawnPropertyList;
-void FUN_00b96fa0(void);                                                                                              // 0x00b96fa0
+void FUN_00b96fa0(void* p);                                                                                              // 0x00b96fa0
 void FUN_00b9a4d0(SelArg*);                                                                                           // 0x00b9a4d0
 void __cdecl FUN_00b9c5b0(cSelf*);                                                                                    // 0x00b9c5b0
 void __cdecl FUN_00b9c830(int, float*, float, int, int);                                                              // 0x00b9c830
@@ -390,7 +392,8 @@ extern "C" void  FUN_00b93a90(int* arr, int top, int end, int start,
                               int* elem, float kx, float ky, float kz); // 0x00b93a90
 extern "C" void  FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0
 extern "C" float FUN_00b93dc0(void* self, int mode);             // 0x00b93dc0
-extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
+struct ScenarioSource_b93f40;
+extern "C" void  FUN_00b93f40(void* pos, ScenarioSource_b93f40* source, int p3, int p4);// 0x00b93f40
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
 float DAT_01465960 = 70.0f;      // 70.0f
 float DAT_01465984 = 3.402823466e+38f;      // FLT_MAX
@@ -1695,7 +1698,6 @@ struct StarWorld
 void FUN_00bf55d0() throw(...);                                       // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 __forceinline void FUN_00b9a4d0(void* p) { ::FUN_00b9a4d0((SelArg*)p); }   // 0x00b9a4d0
-__forceinline void FUN_00b96fa0(void* p) { ((void (__cdecl*)(void*))(void (__cdecl*)(void))&::FUN_00b96fa0)(p); }   // 0x00b96fa0
 void __cdecl FUN_00b93750(int count, int param_2); // 0x00b93750
 // ---- items of slice s00b9f9b0 end
 
@@ -2864,26 +2866,38 @@ bool FUN_00b90cb0(float* param_1, float param_2)
     return 0;
 }
 
-// @ 0x00b90d70
-bool FUN_00b90d70(int* param_1, int param_2, float param_3)
+struct CubeCell_b90d70 {
+    int mU;       // +0x00
+    int mV;       // +0x04
+    int mFace;    // +0x08
+};
+struct Direction_b90d70 { float c[3]; };
+static inline float CellCoord_b90d70(int index, int cells) { return ((float)index + 0.5f) * (1.0f / (float)cells) * 2.0f - 1.0f; }
+static inline float Dot_b90d70(const float* a, float x, float y, float z) { return a[0] * x + a[1] * y + a[2] * z; }
+extern "C" double sqrt(double);
+static __forceinline void CellDirection_b90d70(const CubeCell_b90d70* cell, int cells, float* direction)
 {
-    if (param_3 < 1.5258789e-05f)
-        return 1;
-    float fVar7 = (((float)param_1[1] + 0.5f) * (1.0f / (float)param_2)) * 2.0f - 1.0f;
-    float fVar6 = (((float)*param_1 + 0.5f) * (1.0f / (float)param_2)) * 2.0f - 1.0f;
-    int iVar1 = param_1[2] >> 1;
-    float fVar4 = 1.0f / (float)sqrt((double)((fVar6 * fVar6 + fVar7 * fVar7) + 1.0f));
-    float fVar8 = fVar4;
-    if ((param_1[2] & 1U) != 0)
-        fVar8 = -fVar4;
-    const unsigned char* basis = &::g_cubeAxes[iVar1 * 4];
-    float local_c[3];
-    local_c[basis[0]] = fVar8 * fVar6;
-    local_c[basis[1]] = fVar4 * fVar7;
-    local_c[basis[2]] = fVar8;
-    float fVar6b = (float)fabs((double)(((double)local_c[1] + (double)local_c[0]) * 0.0 + (double)local_c[2]));
-    float fVar5 = (float)cos((double)((90.0f - param_3) * 0.017453292f));
-    return fVar5 > fVar6b;
+    float u = CellCoord_b90d70(cell->mU, cells);
+    float v = CellCoord_b90d70(cell->mV, cells);
+    const unsigned char* basis = &::g_cubeAxes[(cell->mFace >> 1) * 4];
+    float major = 1.0f / (float)sqrt((double)(u * u + v * v + 1.0f));
+    float axis = (cell->mFace & 1) ? -major : major;
+    direction[basis[0]] = axis * u;
+    direction[basis[1]] = major * v;
+    direction[basis[2]] = axis;
+}
+
+// @ 0x00b90d70
+bool FUN_00b90d70(const CubeCell_b90d70* cell, int cells, float latitude)
+{
+    float angle = (90.0f - latitude) * 0.017453292f;
+    if (!(latitude < 1.5258789e-05f)) {
+        float direction[3];
+        CellDirection_b90d70(cell, cells, direction);
+        if (!(fabsf(direction[0] * 0.0f + direction[1] * 0.0f + direction[2]) < cosf(angle)))
+            return false;
+    }
+    return true;
 }
 
 struct CellRange { int c0; int bc; int face; };
@@ -3912,54 +3926,81 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
     return value;
 }
 
-// @ 0x00b93f40
-extern "C" __declspec(noinline) void FUN_00b93f40(int pos, int selfp, int p3, int p4)
-{
-    int obj = *(int*)(selfp + 0x43c);
-    u8 useDefault = 0;
-    if (obj != 0) {
-        int got = 0;
-        char ok = ((TCC_k2)(*(void***)obj)[0x24 / 4])((void*)obj, 0xa8f33541, (void**)&got);
-        if (ok != 0) {
-            u16 type = *(u16*)(got + 0x12);
-            if (type == 1 || type == 0x10) {
-                if ((*(u8*)(got + 0x10) & 0x30) != 0)
-                    useDefault = *(u8*)(*(int*)got);
-                else
-                    useDefault = *(u8*)(type != 0 ? got : 0);
-            } else {
-                useDefault = DAT_015d9c70;
-            }
-        }
+struct BoolVariant_b93f40 {
+    void*          mpValue;     // +0x00
+    char           pad04[0x0c];
+    unsigned short mFlags;      // +0x10
+    unsigned short mTypeId;     // +0x12
+    const void* GetValue() const
+    {
+        if (mFlags & 0x30)
+            return mpValue;
+        return mTypeId ? this : 0;
     }
-
-    int noun = (int)((::SP::cGameNounManager*)SP_NounManager())->CreateNoun((::EA::COM::ClassId)0x36be27e);
-    int s = 0;
-    if (noun != 0)
-        s = ((TCI_p)(*(void***)noun)[0xc / 4])((void*)noun, 0x36be278);
-
-    *(int*)(s + 0x11c) = 0;
-    *(int*)(s + 0x120) = 0;
-    *(int*)(s + 0x124) = 0;
-    *(int*)(s + 0x13c) = 0;
-    *(int*)(s + 0x114) = p4;
-    *(int*)(s + 0x110) = p3;
-    *(int*)(s + 0x128) = (useDefault == 0);
-    *(int*)(s + 0x108) = 0x91fe517b;
-    *(int*)(s + 0x10c) = 0x1be418e;
-    *(int*)(s + 0x12c) = 0;
-    *(int*)(s + 0x130) = 0;
-    *(int*)(s + 0x134) = 0;
-    *(int*)(s + 0x138) = 0;
-    *(int*)(s + 0x140) = 5;
-
-    ((Sub34*)(s + 0x34))->v38((void*)pos);
-
+    const u8* GetBool() const
+    {
+        if (mTypeId == 1 || mTypeId == 0x10)
+            return (const u8*)GetValue();
+        return &DAT_015d9c70;
+    }
+};
+static __forceinline u8 GetBoolProperty_b93f40(void* list, int id)
+{
+    const BoolVariant_b93f40* value;
+    if (list != 0 && ((TCC_k2)(*(void***)list)[0x24 / 4])(list, id, (void**)&value))
+        return *value->GetBool();
+    return 0;
+}
+struct ScenarioSource_b93f40 {
+    char  pad00[0x43c];
+    void* mpPropList;    // +0x43c
+};
+struct PlacedNoun_b93f40 {
+    char  pad00[0x34];
+    Sub34 mSpatial;      // +0x34
+    char  pad38[0x108 - 0x38];
+    u32   mType;         // +0x108
+    u32   mGroup;        // +0x10c
+    int   mField110;
+    int   mField114;
+    int   pad118;
+    int   mField11c;
+    int   mField120;
+    int   mField124;
+    int   mField128;     // the source has not disabled it
+    float mField12c;
+    float mField130;
+    float mField134;
+    float mField138;
+    int   mField13c;
+    int   mField140;
+};
+// @ 0x00b93f40
+extern "C" void FUN_00b93f40(void* pos, ScenarioSource_b93f40* source, int p3, int p4)
+{
+    u8 flag = GetBoolProperty_b93f40(source->mpPropList, 0xa8f33541);
+    NounManagerStub* nouns = (NounManagerStub*)SP_NounManager();
+    int noun = (int)((::SP::cGameNounManager*)nouns)->CreateNoun((::EA::COM::ClassId)0x36be27e);
+    PlacedNoun_b93f40* placed = noun != 0 ? (PlacedNoun_b93f40*)((TCI_p)(*(void***)noun)[0xc / 4])((void*)noun, 0x36be278) : 0;
+    placed->mField11c = 0;
+    placed->mField120 = 0;
+    placed->mField124 = 0;
+    placed->mField13c = 0;
+    placed->mField110 = p3;
+    placed->mField114 = p4;
+    placed->mField128 = !flag;
+    placed->mType = 0x91fe517b;
+    placed->mGroup = 0x1be418e;
+    placed->mField12c = 0.0f;
+    placed->mField130 = 0.0f;
+    placed->mField134 = 0.0f;
+    placed->mField138 = 0.0f;
+    placed->mField140 = 5;
+    placed->mSpatial.v38(pos);
     float quat[4];
-    ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7f190(quat, (void*)pos);
-    ((Sub34*)(s + 0x34))->v3c(quat);
-
-    FUN_00b931c0((void*)s, -1, -1);
+    ((cPlanetModel_s00b7_ea80*)SP_PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)quat, (const Vec3*)pos);
+    placed->mSpatial.v3c(quat);
+    FUN_00b931c0(placed, -1, -1);
 }
 
 // The noun CreateNoun(0x36be27e) returns, seen through interface 0x36be278: a cGameData whose spatial object starts at 0x34.
@@ -5173,41 +5214,37 @@ extern "C" void FUN_00b96f40(int param_1, int param_2) throw(...)
     }
 }
 
+struct CityPurpose_b96fa0 { char pad00[0x34]; SP::eVehiclePurpose mVehicleSpecialty; };   // SP::cCityData as retail lays it out; the member name is inferred
+template <class T> struct PtrVector_b96fa0 {
+    T** mpBegin;
+    T** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    T* operator[](int i) const { return mpBegin[i]; }
+};
+struct PlanetRecord_b96fa0 {
+    PtrVector_b96fa0<SP::cCivData>* GetItems();    // 0x00c71000
+    SP::cCivData* GetItem(int index);              // 0x00c71030
+};
+
 // @ 0x00b96fa0
-__declspec(noinline) void FUN_00b96fa0(void)
+void FUN_00b96fa0(void* p)
 {
-    char local_94[0x94];
-    new (local_94) ::cArithmeticaProgram;
-    LoadArithmeticaFile(0x18657795, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    ((::VarMap_s00b2f870*)local_94)->GetVar("num_harvesters");
-    float fVar7 = ((::VarMap_s00b2f870*)local_94)->GetVar("num_offensive_vehicles");
-    int local_9c = 0;
-    int* piVar2 = FUN_00c71000();
-    int iVar6 = piVar2[1] - *piVar2 >> 2;
-    if (0 < iVar6) {
-        do {
-            int iVar3 = FUN_00c71030(local_9c);
-            if ((*(int*)(iVar3 + 0x40) - *(int*)(iVar3 + 0x3c) & 0xfffffffcU) != 0) {
-                undefined4 uVar1 = *(undefined4*)(**(int**)(iVar3 + 0x3c) + 0x34);
-                iVar3 = (int)fVar7;
-                if (0 < (int)fVar7) {
-                    do {
-                        int iVar4 = (int)operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
-                        undefined4 uVar5;
-                        if (iVar4 == 0)
-                            uVar5 = 0;
-                        else
-                            uVar5 = FUN_00ff0df0(&DAT_01688890, 2, uVar1);
-                        FUN_00ff2d20(uVar5);
-                        iVar3 = iVar3 + -1;
-                    } while (iVar3 != 0);
-                }
-            }
-            local_9c = local_9c + 1;
-        } while (local_9c < iVar6);
+    ArithmeticaProgram_s00b96aa0 program;
+    LoadArithmeticaFile(0x18657795, 0x24a4f5a, &program);
+    program.FUN_007f2500();
+    int numHarvesters = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_harvesters"));
+    int numVehicles = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_offensive_vehicles"));
+    int i = 0;
+    int count = ((PlanetRecord_b96fa0*)p)->GetItems()->size();
+    for (; i < count; ++i) {
+        SP::cCivData* civ = ((PlanetRecord_b96fa0*)p)->GetItem(i);
+        if (civ->mCities.size() != 0) {
+            const SP::eVehiclePurpose purpose = ((const CityPurpose_b96fa0*)civ->mCities[0])->mVehicleSpecialty;
+            for (int j = 0; j < numVehicles; ++j)
+                civ->AddVehicle(new ("Simulator/cVehicleData", 0, 0, 0, 0) SP::cVehicleData(*(const cSPVector3*)&DAT_01688890, SP::kVehicleAir, purpose));
+        }
     }
-    FUN_007f1d90();
 }
 
 // @ 0x00b970c0

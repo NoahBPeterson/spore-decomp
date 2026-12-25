@@ -167,7 +167,18 @@ namespace Eapd {
 extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...);          // 0x00a613c0
 }
 namespace Eapd {
-void* menu_new(void* a1, void* a2, int argc, t_atom* argv);            // 0x00a618c0
+struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_menuoutlet { void* o_owner; void* o_next; t_outconnect* o_connections; };
+struct t_menu {
+    char          pad00[0x28];
+    t_menuoutlet* x_outatom;      // +0x28: the chosen atom
+    t_menuoutlet* x_outindex;     // +0x2c: its index
+    int           x_natoms;       // +0x30
+    int           x_size;         // +0x34
+    t_menuatom*   x_atoms;        // +0x38
+};
+void* menu_new(void* a1, void* a2, int argc, t_menuatom* argv);            // 0x00a618c0
 }
 namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
@@ -186,7 +197,6 @@ namespace Eapd {
 void  menu_clear(TX* x);                                              // 0x00a61b50
 }
 namespace Eapd {
-struct t_menuatom;
 void* table_new(t_symbol s, int argc, t_menuatom* argv);            // 0x00a61c20
 }
 namespace Eapd {
@@ -975,47 +985,53 @@ extern "C" void inlet_float_all(TX* x, float f) throw(...)
 }
 }  // namespace Eapd
 
-// @ 0x00a618c0
 namespace Eapd {
-void* menu_new(void* a1, void* a2, int argc, t_atom* argv)
+// Reads the optional "size" option (a symbol atom, then a number) and skips it
+static __forceinline bool ParseMenuSize(int& argc, t_menuatom*& argv, int& maxsize)
 {
-    TX* x = 0;
-    int count = 0x20;
+    if (atom_getint_at(0, argc, (t_atom*)argv) != 1)
+        return false;
+    argv += 2;
+    argc -= 2;
+    if (argv->a_type != 1)
+        return false;
+    maxsize = (int)argv->a_float;
+    argc--;
+    argv++;
+    if (maxsize <= 0)
+        maxsize = 0x20;
+    return true;
+}
+
+// @ 0x00a618c0
+void* menu_new(void* a1, void* a2, int argc, t_menuatom* argv)
+{
+    t_menu* x = 0;
+    int maxsize = 0x20;
     do {
-        if (argc > 1) {
-            if (atom_getint_at(0, argc, argv) != 1)
-                break;
-            if (*(int*)((char*)argv + 0x18) != 1)
-                break;
-            count = (int)*(float*)((char*)argv + 0x1c);
-            argc -= 3;
-            argv = (t_atom*)((char*)argv + 0x24);
-            if (count < 1)
-                count = 0x20;
-        }
-        void* buf = EA::Audio::Eapd::getbytes(count * 0xc, "EAPd/t_menu_atoms");
-        if (buf == 0)
+        if (argc > 1 && !ParseMenuSize(argc, argv, maxsize))
             break;
-        x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpMenuClass);
-        if (x == 0)
+        t_menuatom* atoms = (t_menuatom*)EA::Audio::Eapd::getbytes(maxsize * sizeof(t_menuatom), "EAPd/t_menu_atoms");
+        if (!atoms)
             break;
-        *(void**)((char*)x + 0x28) = outlet_new(x, gAnythingSymbol);
-        if (*(void**)((char*)x + 0x28) == 0)
+        x = (t_menu*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpMenuClass);
+        if (!x)
             break;
-        *(void**)((char*)x + 0x2c) = outlet_new(x, gFloatSymbol);
-        if (*(void**)((char*)x + 0x2c) == 0)
+        x->x_outatom = (t_menuoutlet*)outlet_new(x, gAnythingSymbol);
+        if (!x->x_outatom)
             break;
-        *(int*)((char*)x + 0x30) = argc;
-        *(int*)((char*)x + 0x34) = count;
-        *(void**)((char*)x + 0x38) = buf;
-        int off = 0;
-        while (argc > 0) {
-            char* dst = (char*)*(void**)((char*)x + 0x38) + off;
-            *(uint*)(dst + 0) = *(uint*)((char*)argv + off + 0);
-            *(uint*)(dst + 4) = *(uint*)((char*)argv + off + 4);
-            *(uint*)(dst + 8) = *(uint*)((char*)argv + off + 8);
-            off += 0xc;
-            argc--;
+        x->x_outindex = (t_menuoutlet*)outlet_new(x, gFloatSymbol);
+        if (!x->x_outindex)
+            break;
+        x->x_natoms = argc;
+        x->x_size = maxsize;
+        x->x_atoms = atoms;
+        if (argc > 0) {
+            int i = 0;
+            do {
+                x->x_atoms[i] = argv[i];
+                i++;
+            } while (--argc);
         }
     } while (0);
     return x;
@@ -1031,17 +1047,6 @@ void menu_free(TX* x)
 
 // @ 0x00a619e0
 namespace Eapd {
-struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
-struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
-struct t_menuoutlet { void* o_owner; void* o_next; t_outconnect* o_connections; };
-struct t_menu {
-    char          pad00[0x28];
-    t_menuoutlet* x_outatom;      // +0x28: the chosen atom
-    t_menuoutlet* x_outindex;     // +0x2c: its index
-    int           x_natoms;       // +0x30
-    int           x_size;         // +0x34
-    t_menuatom*   x_atoms;        // +0x38
-};
 
 // Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
 static __forceinline void SendFloat(t_menuoutlet* x, float f)

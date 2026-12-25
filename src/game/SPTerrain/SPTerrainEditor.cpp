@@ -896,13 +896,6 @@ public:
 };
 }
 namespace SP {
-class cIndexBuffer {
-public:
-    unsigned int Lock(unsigned int type, void** ppData);     // 0x011F4F20
-    void* Unlock(void** ppData);                             // 0x011F4FD0
-};
-}
-namespace SP {
 class cDistCellMesh {                        // 0x34
 public:
     void Init(const void* desc, int indexCount, int numCells);
@@ -926,8 +919,13 @@ public:
 }
 struct cRenderDevice { uint32_t mPad00; };
 extern cRenderDevice g_renderDevice;                  // 0x015D07B0
-extern SP::cIndexBuffer* g_indexBufferLarge_s00f6_6050;              // 0x016C9698
-extern SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C969C
+// rw::graphics::IndexBuffer's Lock and Unlock, as RenderWare/_at_011f0000.cpp and RenderWare/rwgdrvindexbuffer.cpp define them
+struct IBuf {
+    unsigned int Lock(unsigned int flags, void* locked);   // 0x011f4f20
+    void* Unlock(void** locked);                           // 0x011f4fd0
+};
+extern rw::graphics::IndexBuffer* g_indexBufferLarge_s00f6_6050;              // 0x016C9698
+extern rw::graphics::IndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C969C
 void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, int format,
                                  int usage, int flags);          // 0x00762C60
 void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
@@ -2309,33 +2307,29 @@ void SP::cDistCellMesh::Init(const void* desc, int indexCount, int numCells)
     mNumCells = numCells;
 
     if (g_meshRefCount++ == 0) {
-        g_indexBufferLarge_s00f6_6050 = (SP::cIndexBuffer*)CreateRenderBuffer(&g_renderDevice, 0xc00, 0xc00,
-                                                              8, 4, 0);
-        void* data = 0;
-        g_indexBufferLarge_s00f6_6050->Lock(2, &data);
-        {
-            uint16_t* p = (uint16_t*)data;
-            for (int i = 0; i < 0x400; i++, p += 3) {
-                p[0] = (uint16_t)i;
-                p[1] = (uint16_t)(i + 1);
-                p[2] = (uint16_t)(i + 2);
-            }
-        }
-        g_indexBufferLarge_s00f6_6050->Unlock(&data);
+        rw::graphics::IndexBuffer::Locked locked;
 
-        g_indexBufferSmall_s00f6_6050 = (SP::cIndexBuffer*)CreateRenderBuffer(&g_renderDevice, 0x100, 0x100,
-                                                              8, 5, 0);
-        data = 0;
-        g_indexBufferSmall_s00f6_6050->Lock(2, &data);
-        {
-            uint16_t* q = (uint16_t*)data;
-            for (int i = 0; i < 0x100; i++)
-                q[i] = (uint16_t)i;
+        g_indexBufferLarge_s00f6_6050 = (rw::graphics::IndexBuffer*)CreateRenderBuffer(
+            &g_renderDevice, 0xc00, 0xc00, 8, 4, 0);
+        ((IBuf*)g_indexBufferLarge_s00f6_6050)->Lock(2, &locked);
+        uint16_t* triangles = (uint16_t*)locked.indices;
+        for (int i = 0; i < 0x400; i++, triangles += 3) {
+            triangles[0] = (uint16_t)i;
+            triangles[1] = (uint16_t)(i + 1);
+            triangles[2] = (uint16_t)(i + 2);
         }
-        g_indexBufferSmall_s00f6_6050->Unlock(&data);
+        ((IBuf*)g_indexBufferLarge_s00f6_6050)->Unlock(&locked.indices);
+
+        g_indexBufferSmall_s00f6_6050 = (rw::graphics::IndexBuffer*)CreateRenderBuffer(
+            &g_renderDevice, 0x100, 0x100, 8, 5, 0);
+        ((IBuf*)g_indexBufferSmall_s00f6_6050)->Lock(2, &locked);
+        uint16_t* strip = (uint16_t*)locked.indices;
+        for (int i = 0; i < 0x100; i++)
+            strip[i] = (uint16_t)i;
+        ((IBuf*)g_indexBufferSmall_s00f6_6050)->Unlock(&locked.indices);
     }
 
-    mTexture = (void *)(LoadTexture((const char *)desc));
+    mTexture = (void*)LoadTexture((const char*)desc);
     mBuffer = (SP::cMeshBuffer*)CreateMeshBuffers(mTexture, mIndexCount, 1, 0);
     mDynamicBuffer = numCells ? CreateRenderBuffer(&g_renderDevice, numCells, numCells,
                                                    0x208, 4, 0) : 0;
@@ -2394,6 +2388,8 @@ bool SP::cDistCellMesh::LockItems(int* pOut, void* unused, int count, int param)
     return true;
 }
 
+static inline IDirect3DIndexBuffer9_* GetD3DIB_00f66f80(rw::graphics::IndexBuffer* b) { return (IDirect3DIndexBuffer9_*)b->m_d3dIB; }
+static inline int GetBase_00f66f80(rw::graphics::IndexBuffer* b) { return b->m_base; }
 // @ 0x00f66f80
 char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* pd, int indexCount, void* param)
 {
@@ -2422,9 +2418,8 @@ char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* p
         vbase = 0;
     }
     rw::graphics::IndexBuffer* indexBuffer = (rw::graphics::IndexBuffer*)mpIb2;   // +0x0c
-    IDirect3DIndexBuffer9_* obj = (IDirect3DIndexBuffer9_*)indexBuffer->m_d3dIB;
-    unsigned off = (indexBuffer->m_base + vbase) * 2;
-    if (obj->lpVtbl->Lock(obj, off, indexCount, pd, pool2) < 0)
+    IDirect3DIndexBuffer9_* obj = GetD3DIB_00f66f80(indexBuffer);
+    if (obj->lpVtbl->Lock(obj, (GetBase_00f66f80(indexBuffer) + vbase) * 2, indexCount, pd, pool2) < 0)
         return 0;
 
     mCount0 = base;
@@ -4856,8 +4851,8 @@ float g_c_148f6a0 = 1.5259022e-05f;   // 0x0148f6a0
 float g_c_148f6a4 = 0.32156864f;   // 0x0148f6a4
 float g_c_148f6a8 = 0.5137255f;   // 0x0148f6a8
 Matrix3 DAT_016c9020;   // 0x016c9020
-SP::cIndexBuffer* g_indexBufferLarge_s00f6_6050;   // 0x016c9698
-SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050;   // 0x016c969c
+rw::graphics::IndexBuffer* g_indexBufferLarge_s00f6_6050;   // 0x016c9698
+rw::graphics::IndexBuffer* g_indexBufferSmall_s00f6_6050;   // 0x016c969c
 int g_meshRefCount;   // 0x016c96a0
 float g_16c9824[11];   // 0x016c9824
 u32 g_16c9898;   // 0x016c9898

@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/IO/IStream.h"
@@ -1927,57 +1928,47 @@ void __thiscall VecP8::Resize_A(unsigned int n) {
   Erase(mBegin + n, mEnd);
 }
 
-// @ 0x00abbaa0
-struct Triple { uint32_t a, b, c; };
-struct ConfigObj {
-  void* vtbl;
-  uint32_t f04;
-  uint8_t f08;
-  uint32_t f0c;
-  Triple t10;
-  uint32_t pad1c[2];
-  Triple t24;
-  uint32_t pad30[2];
-  Triple t38;
-  uint32_t pad44[2];
-  float f4c, f50, f54, f58;
-  uint32_t pad5c;
-  uint32_t f60, f64;
-  uint16_t f68;
-  Triple t6c;
-  uint32_t pad78[2];
-  Triple t80;
-  uint32_t pad8c[2];
-  Triple t94;
-  uint32_t pada0[2];
-  Triple ta8;
-  uint32_t padb4[2];
-  Triple tbc;
-  uint32_t padc8[2];
-  Triple td0;
-  ConfigObj* __fastcall Ctor();
+class cRefCountedConfig {
+public:
+    virtual void Slot00() = 0;
+    cRefCountedConfig() : mnRefCount(0) {}
+    uint32_t mnRefCount;                                       // +0x04
 };
-extern void* vtbl_014597f8[];
-ConfigObj* __fastcall ConfigObj::Ctor() {
-  f04 = 0;
-  vtbl = vtbl_014597f8;
-  f08 = 0;
-  f0c = 0;
-  t10.a = 0; t10.b = 0; t10.c = 0;
-  t24.a = 0; t24.b = 0; t24.c = 0;
-  t38.a = 0; t38.b = 0; t38.c = 0;
-  f4c = 2.0f;
-  f50 = 0.0f; f54 = 0.0f; f58 = 0.0f;
-  f60 = 0xffffffff;
-  f64 = 0xffffffff;
-  f68 = 0;
-  t6c.a = 0; t6c.b = 0; t6c.c = 0;
-  t80.a = 0; t80.b = 0; t80.c = 0;
-  t94.a = 0; t94.b = 0; t94.c = 0;
-  ta8.a = 0; ta8.b = 0; ta8.c = 0;
-  tbc.a = 0; tbc.b = 0; tbc.c = 0;
-  td0.a = 0; td0.b = 0; td0.c = 0;
-  return this;
+struct ConfigArray {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator[2];
+    ConfigArray() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+class ConfigObj : public cRefCountedConfig {
+public:
+    ConfigObj();
+    virtual void Slot00();
+
+    bool        mbLoaded;                                       // +0x08
+    uint32_t    mnFlags;                                        // +0x0c
+    ConfigArray mArray10;                                       // +0x10
+    ConfigArray mArray24;                                       // +0x24
+    ConfigArray mArray38;                                       // +0x38
+    float       mfScale;                                        // +0x4c
+    float       mfOffsetX, mfOffsetY, mfOffsetZ;                // +0x50
+    uint32_t    mPad5c;                                         // +0x5c
+    uint32_t    mnFirstID;                                      // +0x60
+    uint32_t    mnSecondID;                                     // +0x64
+    uint16_t    mnCount;                                        // +0x68
+    ConfigArray mArray6c;                                       // +0x6c
+    ConfigArray mArray80;                                       // +0x80
+    ConfigArray mArray94;                                       // +0x94
+    ConfigArray mArrayA8;                                       // +0xa8
+    ConfigArray mArrayBC;                                       // +0xbc
+    ConfigArray mArrayD0;                                       // +0xd0
+};
+// @ 0x00abbaa0
+ConfigObj::ConfigObj()
+    : mbLoaded(false), mnFlags(0), mfScale(2.0f), mfOffsetX(0.0f), mfOffsetY(0.0f), mfOffsetZ(0.0f),
+      mnFirstID(0xffffffff), mnSecondID(0xffffffff), mnCount(0)
+{
 }
 
 // ---------------------------------------------------------------------------
@@ -3664,39 +3655,42 @@ void cParticlesEffect::Update(float dt)
     } while (dt > 0.0f);
 }
 
-// @ 0x00ab0590
-void cParticlesEffect::Emit(float dt)
+static inline void LinkParticle(cParticle* pAnchor, cParticle* p)
 {
-    double t = (double)dt * mInverseRateCurveTime + mParticleSystemTime;
-    mParticleSystemTime = t;
-    if ((double)mCurrentCycle > t)
-        return;
-
-    float rate = mDesc->mRate.mpBegin[0] * mCurrentEmitRateScale;
-    int n = _mm_cvt_ss2si(_mm_set_ss(rate));
-    if ((float)n < rate)
-        ++n;
-    n -= mParticles.mCount;
-    for (; n > 0; --n) {
-        cParticle* p;
-        for (;;) {
-            p = sFreeParticles;
-            if (!p) {
-                if (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0))
-                    continue;
-                p = 0;
-            } else {
+    p->mpPrev = pAnchor->mpPrev;
+    p->mpNext = pAnchor;
+    pAnchor->mpPrev = p;
+    p->mpPrev->mpNext = p;
+}
+static inline cParticle* AllocateParticle()
+{
+    cParticle* p;
+    do {
+        p = sFreeParticles;
+        if (p) {
                 sFreeParticles = p->mpNext;
                 p->mpPrev = 0;
                 p->mpNext = 0;
-            }
-            break;
+            return p;
         }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
+    return p;
+}
+// @ 0x00ab0590
+void cParticlesEffect::Emit(float dt)
+{
+    mParticleSystemTime += dt * mInverseRateCurveTime;
+    if (mCurrentCycle > mParticleSystemTime)
+        return;
 
+    int nToEmit = SseCeilToInt(mDesc->mRate.mpBegin[0] * mCurrentEmitRateScale) - mParticles.mCount;
+    while (nToEmit > 0) {
+        cParticle* const p = AllocateParticle();
         if (InitParticle(p) && StepParticle(p, dt)) {
-            p->mpPrev = (cParticle*)mParticles.mpPrev;
-            p->mpNext = (cParticle*)&mParticles.mpNext;
-            ((cParticle*)((char*)&mParticles.mpNext))->mpPrev = p;
+            cParticle* const pAnchor = (cParticle*)&mParticles.mpNext;
+            p->mpPrev = pAnchor->mpPrev;
+            p->mpNext = pAnchor;
+            pAnchor->mpPrev = p;
             p->mpPrev->mpNext = p;
             mParticles.mCount++;
             if (p->mPosition.x < mBoundsMin.x) mBoundsMin.x = p->mPosition.x;
@@ -3708,6 +3702,7 @@ void cParticlesEffect::Emit(float dt)
         } else {
             DestroyParticle(p);
         }
+        --nToEmit;
     }
 }
 

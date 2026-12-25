@@ -527,6 +527,7 @@ struct DequeIterator_s0060_ea40 {
     T* mpEnd;
     T** mpCurrentArrayPtr;
     DequeIterator_s0060_ea40() {}
+    DequeIterator_s0060_ea40(T* pCurrent, T* pBegin, T* pEnd, T** ppArray) : mpCurrent(pCurrent), mpBegin(pBegin), mpEnd(pEnd), mpCurrentArrayPtr(ppArray) {}
     DequeIterator_s0060_ea40(const DequeIterator_s0060_ea40& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
     void SetSubarray(T** p) {
         mpCurrentArrayPtr = p;
@@ -2428,17 +2429,32 @@ DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predica
 // 0x0060e800: the same code as 0x0060e800, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_0060e800 {
+// True for a cancelled transaction, which it tells that it leaves the queue.
 struct Predicate {
-    int mnValue;
+    void* mpQueue;
+    bool operator()(const TransactionPtr& entry) const
+    {
+        IListener* const pTransaction = (IListener*)entry.mpObject;
+        if (pTransaction->IsReady()) {
+            pTransaction->Notify(8, 0, mpQueue);
+            return true;
+        }
+        return false;
+    }
 };
-// eastl::DequeIterator<int, 64>
+// eastl::DequeIterator<TransactionPtr, 64>, made from the queue's iterator and turned back into one
 struct DequeIterator {
-    int*  mpCurrent;
-    int*  mpBegin;
-    int*  mpEnd;
-    int** mpCurrentArrayPtr;
+    typedef DequeIterator_s0060_ea40<TransactionPtr> QueueIterator;
+    TransactionPtr*  mpCurrent;
+    TransactionPtr*  mpBegin;
+    TransactionPtr*  mpEnd;
+    TransactionPtr** mpCurrentArrayPtr;
     DequeIterator(const DequeIterator& x)
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator(const QueueIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    operator QueueIterator() const { return QueueIterator(mpCurrent, mpBegin, mpEnd, mpCurrentArrayPtr); }
+    TransactionPtr& operator*() const { return *mpCurrent; }
     DequeIterator& operator++()
     {
         if (++mpCurrent == mpEnd) {
@@ -2451,11 +2467,22 @@ struct DequeIterator {
     bool operator!=(const DequeIterator& x) const { return mpCurrent != x.mpCurrent; }
 };
 DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d0a0
-DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate);  // 0x0060dd60
+
+// eastl::remove_copy_if<DequeIterator> (0x0060dd60)
+__declspec(noinline) DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate)
+{
+    for (; first != last; ++first) {
+        if (!predicate(*first)) {
+            *result = *first;
+            ++result;
+        }
+    }
+    return result;
+}
 
 // @ 0x0060e800
 // eastl::remove_if<DequeIterator>
-DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predicate predicate)
+__declspec(noinline) DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predicate predicate)
 {
     first = find_if(first, last, predicate);
     if (first != last) {
@@ -3166,28 +3193,16 @@ void deque_s0061_08a0<T, N>::CancelId(int id)
 }
 template struct deque_s0061_08a0<AutoRefCount<cITransaction>, 64>;
 
-struct TxnIter_00610e90 {
-    void* mpCurrent; void* mpBegin; void* mpEnd; void** mpCurrentArrayPtr;
-    TxnIter_00610e90() {}
-    TxnIter_00610e90(const TxnIter_00610e90& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
-};
-struct TxnCancelPred_00610e90 { void* mpQueue; };
-struct TxnDeque_00610e90 {
-    void** mpPtrArray;
-    uint32_t mnPtrArraySize;
-    TxnIter_00610e90 mItBegin;
-    TxnIter_00610e90 mItEnd;
-    TxnIter_00610e90 erase(TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
-    TxnIter_00610e90* eraseTo(TxnIter_00610e90* out, TxnIter_00610e90 first, TxnIter_00610e90 last);  // 0x0060f4a0
+struct TxnDeque_00610e90 : deque<TransactionPtr> {
     void Clear();
 };
-extern "C" TxnIter_00610e90 FUN_0060e800(TxnIter_00610e90 first, TxnIter_00610e90 last, TxnCancelPred_00610e90 pred);
 // @ 0x00610e90
+// Takes the cancelled transactions out of the queue.
 void TxnDeque_00610e90::Clear()
 {
-    TxnCancelPred_00610e90 pred = { this };
-    TxnIter_00610e90 it = FUN_0060e800(mItBegin, mItEnd, pred);
-    eraseTo(&it, it, mItEnd);
+    port_0060e800::Predicate pred = { this };
+    port_0060e800::DequeIterator first = port_0060e800::remove_if(mItBegin, mItEnd, pred);
+    erase(first, mItEnd);
 }
 
 // @ 0x00610f30
