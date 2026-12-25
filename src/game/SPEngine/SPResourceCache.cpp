@@ -17,6 +17,7 @@
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "atomic_helpers.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace eastl { struct rbtree_node_base; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -71,18 +72,39 @@ struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
 
 unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
+// The head of a lock-free list: a node pointer in the low half, a change counter in the high half.
+struct LockFreeNode;
 struct AtomicPair {
     int lo;
     int hi;
-    __forceinline void Init(int a, int b) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)(unsigned)b << 32) | (unsigned)a); }
-    __int64 Read() { return AtomicRead64((volatile unsigned __int64*)this); }
-    __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
+
+    AtomicPair() {}
+    AtomicPair(LockFreeNode* node, unsigned int counter) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)counter << 32) | (unsigned int)node); }
+    unsigned __int64 Read() const { return AtomicRead64((volatile unsigned __int64*)this); }
+    LockFreeNode* Node() const { return (LockFreeNode*)AtomicRead64((volatile unsigned __int64*)this); }
+    bool CompareAndSwap(LockFreeNode* node, AtomicPair old);   // 0x006afc40
+};
+
+// One queued change to the cache: what to do, for which resource, with what value.
+struct CacheChange {
+    int mOp;
+    EA::ResourceMan::Key mKey;
+    int mValue;
 };
 
 struct LockFreeNode {
-    int mData[5];       // +0x00..+0x10
+    CacheChange mChange; // +0x00..+0x10
     uint32_t mPad14;    // +0x14
     AtomicPair mNext;   // +0x18..+0x1f
+
+    LockFreeNode() : mChange(), mNext(0, 0) {}
+    LockFreeNode(const CacheChange& change) : mChange(change), mNext(0, 0) {}
+
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+    {
+        return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+    }
+    static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 struct LockFreeQueue {
@@ -91,11 +113,12 @@ struct LockFreeQueue {
     AtomicPair mTail;     // +0x10
     void* Init();                                      // 0x006b0900
     void Update(struct CacheEvent* ev);                // 0x006b09b0
-    void PushFree(__int64 x);                          // 0x006afd10
+    void PushFree(AtomicPair node);                    // 0x006afd10
     void ClearFreeList();                              // 0x006afcb0
     __declspec(noinline) void Drain() throw();         // 0x006b02b0
     bool Pop(void* out);                               // 0x006b0300
-    AtomicPair* AllocNode(AtomicPair* out, void* src); // 0x006b0720
+    AtomicPair AllocNode(const void* change);          // 0x006b0720
+    LockFreeNode* MakeNode(const CacheChange* change); // 0x006b0530
 };
 
 struct Key20 { uint32_t mode, a, b, c, value; };
@@ -524,15 +547,11 @@ char CacheKeyCheck::HasKey(int* p)
 }
 
 // @ 0x006afc40
-__int64 AtomicPair::SwapHead(int node, __int64 expected)
+inline bool AtomicPair::CompareAndSwap(LockFreeNode* node, AtomicPair old)
 {
-    __int64* head = (__int64*)this;
-    unsigned lo = (unsigned)node;
-    unsigned hi = (unsigned)((unsigned __int64)expected >> 32);
-    hi = (hi | (unsigned)(node >> 31)) + 1;
-    __int64 nv = ((__int64)hi << 32) | lo;
-    __int64 old = _InterlockedCompareExchange64((volatile __int64*)head, nv, expected);
-    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == expected);
+    const unsigned __int64 expected = old.Read();
+    const unsigned __int64 desired = ((expected & 0xffffffff00000000ui64) | (__int64)(int)node) + 0x100000000ui64;
+    return AtomicSetIfEqual64((volatile unsigned __int64*)this, desired, expected);
 }
 
 // @ 0x006afcb0
@@ -548,28 +567,13 @@ void LockFreeQueue::ClearFreeList()
 }
 
 // @ 0x006afd10
-void LockFreeQueue::PushFree(__int64 x)
+void LockFreeQueue::PushFree(AtomicPair node)
 {
-    LockFreeNode* node = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
-    // The original copies two *uninitialised* stack dwords into the new node
-    // (cl left those field stores as bare stack loads).  Under the test harness
-    // that stack fill is 0xCCCCCCCC, so reproduce exactly that value.
-    node->mData[0] = (int)0xcccccccc;
-    node->mData[1] = 0;
-    node->mData[2] = 0;
-    node->mData[3] = 0;
-    node->mData[4] = (int)0xcccccccc;
+    node.Node()->mChange = CacheChange();
     for (;;) {
-        __int64 head = *(__int64*)&mFreeList;
-        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
-        n->mNext.lo = (int)head;
-        n->mNext.hi = (int)((unsigned __int64)head >> 32);
-        int nd = (int)AtomicRead64((volatile unsigned __int64*)&x);
-        __int64 hcopy = head;
-        __int64 expected = AtomicRead64((volatile unsigned __int64*)&hcopy);
-        unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | (nd >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)nd;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected)
+        AtomicPair old = mFreeList;
+        node.Node()->mNext = old;
+        if (mFreeList.CompareAndSwap(node.Node(), old))
             break;
     }
 }
@@ -811,7 +815,7 @@ void LockFreeQueue::Drain() throw()
 {
     AtomicPair* p = &mHead;
     while ((int)AtomicRead64((volatile unsigned __int64*)p) != 0) {
-        __int64 val = *(__int64*)p;
+        AtomicPair val = *p;
         LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)p);
         p->lo = n->mNext.lo;
         p->hi = n->mNext.hi;
@@ -823,35 +827,24 @@ void LockFreeQueue::Drain() throw()
 // @ 0x006b0300
 bool LockFreeQueue::Pop(void* out)
 {
-    AtomicPair hc;
-    hc.Init(0, 0);
+    AtomicPair head(0, 0);
     for (;;) {
-        AtomicPair nc, c30, exp;
-        __int64 r2;
-        do {
-            hc = mHead;
-            c30 = mTail;
-            LockFreeNode* n = (LockFreeNode*)(int)hc.Read();
-            nc = n->mNext;
-            r2 = mHead.Read();
-        } while (hc.Read() != r2);
-        if ((int)hc.Read() == (int)c30.Read()) {
-            if ((int)nc.Read() == 0)
-                return false;
-            mTail.SwapHead((int)nc.Read(), ((__int64)c30.hi << 32) | (unsigned)c30.lo);
-            continue;
-        }
-        LockFreeNode* src = (LockFreeNode*)(int)nc.Read();
-        for (int i = 0; i < 5; ++i)
-            ((int*)out)[i] = src->mData[i];
-        __int64 nl = nc.Read();
-        exp = hc;
-        __int64 e = exp.Read();
-        unsigned hi = ((unsigned)((unsigned __int64)e >> 32) | ((int)nl >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)(int)nl;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mHead, nv, e) == e) {
-            PushFree((((__int64)hc.hi) << 32) | (unsigned)hc.lo);
-            return true;
+        head = mHead;
+        AtomicPair tail = mTail;
+        AtomicPair next = head.Node()->mNext;
+        _ReadWriteBarrier();   // next belongs to head only if head is still first
+        if (mHead.Read() == head.Read()) {
+            if (head.Node() == tail.Node()) {
+                if (next.Node() == 0)
+                    return false;
+                mTail.CompareAndSwap(next.Node(), tail);
+            } else {
+                *(CacheChange*)out = next.Node()->mChange;
+                if (mHead.CompareAndSwap(next.Node(), head)) {
+                    PushFree(head);
+                    return true;
+                }
+            }
         }
     }
 }
@@ -879,29 +872,11 @@ void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 }
 
 // @ 0x006b0530
-void* __stdcall FUN_006b0530(void* src)
+LockFreeNode* LockFreeQueue::MakeNode(const CacheChange* change)
 {
-    LockFreeNode* p = (LockFreeNode*)operator new[](0x20, "App", 0, 0, 0, 0);
-    if (src != 0) {
-        if (p == 0)
-            return 0;
-        p->mData[0] = ((int*)src)[0];
-        p->mData[1] = ((int*)src)[1];
-        p->mData[2] = ((int*)src)[2];
-        p->mData[3] = ((int*)src)[3];
-        p->mData[4] = ((int*)src)[4];
-        p->mNext.Init(0, 0);
-        return p;
-    }
-    if (p == 0)
-        return 0;
-    p->mData[0] = 0;
-    p->mData[4] = 0;
-    p->mData[1] = 0;
-    p->mData[2] = 0;
-    p->mData[3] = 0;
-    p->mNext.Init(0, 0);
-    return p;
+    if (change)
+        return new("App", 0, 0, 0, 0) LockFreeNode(*change);
+    return new("App", 0, 0, 0, 0) LockFreeNode();
 }
 
 // @ 0x006b05d0
@@ -912,38 +887,23 @@ bool __stdcall FUN_006b05d0(void* self)
 }
 
 // @ 0x006b0720
-AtomicPair* LockFreeQueue::AllocNode(AtomicPair* out, void* src)
+AtomicPair LockFreeQueue::AllocNode(const void* change)
 {
-    __int64 lhead = *(__int64*)&mFreeList;
-    __int64 head = AtomicRead64((volatile unsigned __int64*)&lhead);
-    while ((int)head != 0) {
-        LockFreeNode* h2 = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-        __int64 lnext = *(__int64*)&h2->mNext;
-        __int64 next = AtomicRead64((volatile unsigned __int64*)&lnext);
-        __int64 lh = lhead;
-        __int64 expected = AtomicRead64((volatile unsigned __int64*)&lh);
-        unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | ((int)next >> 31)) + 1;
-        __int64 nv = ((__int64)hi << 32) | (unsigned)(int)next;
-        if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected) {
-            AtomicPair scratch;
-            scratch.Init(0, 0);
-            LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-            n->mNext = scratch;
-            if (src) {
-                LockFreeNode* d = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
-                for (int i = 0; i < 5; ++i)
-                    d->mData[i] = ((int*)src)[i];
-            }
-            out->lo = (int)lhead;
-            out->hi = (int)((unsigned __int64)lhead >> 32);
-            return out;
+    AtomicPair head;
+    for (;;) {
+        head = mFreeList;
+        if (!head.Node())
+            break;
+        AtomicPair next = head.Node()->mNext;
+        if (mFreeList.CompareAndSwap(next.Node(), head)) {
+            const AtomicPair empty(0, 0);
+            head.Node()->mNext = empty;
+            if (change)
+                head.Node()->mChange = *(const CacheChange*)change;
+            return head;
         }
-        lhead = *(__int64*)&mFreeList;
-        head = AtomicRead64((volatile unsigned __int64*)&lhead);
     }
-    void* node = FUN_006b0530(src);
-    out->Init((int)node, 0);
-    return out;
+    return AtomicPair(MakeNode((const CacheChange*)change), 0);
 }
 
 // @ 0x006b08a0
@@ -1023,6 +983,31 @@ Queue_006b0900::Queue_006b0900()
         const Pair_006b0900 empty(0, 0);
         ((NodeLink_006b0900*)mHead.Read())->mNext = empty;
     }
+}
+
+// @ 0x006b09b0
+void LockFreeQueue::Update(CacheEvent* change)
+{
+    AtomicPair node = AllocNode(change);
+    {
+        const AtomicPair empty(0, 0);
+        node.Node()->mNext = empty;
+    }
+    AtomicPair tail(0, 0);
+    for (;;) {
+        tail = mTail;
+        AtomicPair next = tail.Node()->mNext;
+        _ReadWriteBarrier();   // next belongs to tail only if tail is still last
+        if (mTail.Read() == tail.Read()) {
+            if (next.Node() == 0) {
+                if (tail.Node()->mNext.CompareAndSwap(node.Node(), next))
+                    break;
+            } else {
+                mTail.CompareAndSwap(next.Node(), tail);
+            }
+        }
+    }
+    mTail.CompareAndSwap(node.Node(), tail);
 }
 
 // @ 0x006b0ce0
