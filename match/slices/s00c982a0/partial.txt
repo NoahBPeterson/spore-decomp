@@ -1,1 +1,0 @@
-00c982a0  -  not started; 1040-byte cTribe constructor, needs the full retail cTribe layout (see nonmatching.txt)

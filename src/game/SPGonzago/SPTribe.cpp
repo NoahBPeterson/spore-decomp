@@ -3230,65 +3230,126 @@ struct RegionSlot {
     void Update(const SlotPair* out, SlotPairPod value);   // 0x00c95660
     void Insert(void** value);                          // 0x00c92bd0
 };
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
+struct D_004548d0 { void FUN_004548d0(int n); };          // 0x004548d0, vector<Key>::resize
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct TribeMap {             // cTribe+0x4e4
     uint32_t  m00;            // +0x00
-    uint32_t  m04;            // +0x04
-    uint32_t  m08;            // +0x08
-    uint32_t  m0c;            // +0x0c
+    void**    mpBucketArray;   // +0x04
+    uint32_t  mnBucketCount;   // +0x08
+    uint32_t  mnElementCount;  // +0x0c
+    float     mMaxLoadFactor;  // +0x10
+    float     mGrowthFactor;   // +0x14
+    uint32_t  mNextResize;     // +0x18
+    uint32_t  mAllocator;      // +0x1c
 
     __declspec(noalias) RegionSlot* Find(const uint32_t* key);   // 0x00c96950
     RegionSlot* Get(uint32_t key) { return Find(&key); }
-    void FreeNodes(uint32_t buckets, uint32_t bucketCount);   // 0x00c95930
+    TribeMap()
+    {
+        mMaxLoadFactor = 1.0f;
+        mGrowthFactor = 2.0f;
+        reset();
+    }
+    void reset()
+    {
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        _ReadWriteBarrier();   // keeps the load factors above the empty-table stores, as in retail
+        mnBucketCount = 1;
+        mnElementCount = 0;
+        mNextResize = 0;
+    }
+    void FreeNodes(void** buckets, uint32_t bucketCount);   // 0x00c95930
     void clear()
     {
-        FreeNodes(m04, m08);
-        m0c = 0;
+        FreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
     }
     ~TribeMap()
     {
         clear();
-        if (m08 > 1)
-            operator delete[]((void*)m04);
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
     }
 };
 struct TribeMapB {
-    uint32_t  m00;
-    uint32_t  m04;
-    uint32_t  m08;
-    uint32_t  m0c;
+    uint32_t  m00;             // +0x00
+    void**    mpBucketArray;   // +0x04
+    uint32_t  mnBucketCount;   // +0x08
+    uint32_t  mnElementCount;  // +0x0c
+    float     mMaxLoadFactor;  // +0x10
+    float     mGrowthFactor;   // +0x14
+    uint32_t  mNextResize;     // +0x18
+    uint32_t  mAllocator;      // +0x1c
 
-    void FreeNodes(uint32_t buckets, uint32_t bucketCount);   // 0x00c93700
+    TribeMapB()
+    {
+        mMaxLoadFactor = 1.0f;
+        mGrowthFactor = 2.0f;
+        _ReadWriteBarrier();   // keeps the load factors above the empty-table stores, as in retail
+        reset();
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mNextResize = 0;
+    }
+    void FreeNodes(void** buckets, uint32_t bucketCount);   // 0x00c93700
     void clear()
     {
-        FreeNodes(m04, m08);
-        m0c = 0;
+        FreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
     }
     ~TribeMapB()
     {
         clear();
-        if (m08 > 1)
-            operator delete[]((void*)m04);
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
     }
 };
 void SlotRehash(SlotPair* out, SlotPair lo, SlotPair hi, uint32_t** extra);   // 0x00c8ecb0
 // The members and bases of SP::cTribe that its destructor tears down.
-struct cTribeGrid7220 { char mData[0x1370]; ~cTribeGrid7220(); };                    // 0x00cc7c50 (cReservationGrid)
-struct cTribeTimer7220 { char mData[0x20]; ~cTribeTimer7220(); };                    // 0x00b638b0 (cGonzagoTimer)
-struct cTribeToolCircle7220 { char mData[0x64]; ~cTribeToolCircle7220(); };          // 0x00afbad0 (cActionCircle)
-struct cTribeRefVector7220 { char mData[0x14]; ~cTribeRefVector7220(); };            // 0x00ae6970
-struct cTribeSelectables7220 { char mData[0x14]; ~cTribeSelectables7220(); };        // 0x00ad92d0
-struct cTribeOwned7220 { ~cTribeOwned7220(); };                                      // 0x00c2e4e0
+struct cTribeGrid7220 { char mData[0x1310]; cTribeGrid7220(); ~cTribeGrid7220(); };                    // 0x00cc7c50 (cReservationGrid)
+struct cTribeTimer7220 { char mData[0x20]; cTribeTimer7220(); void Stop(); ~cTribeTimer7220(); };                    // 0x00b638b0 (cGonzagoTimer)
+struct cTribeToolCircle7220 { char mData[0x64]; cTribeToolCircle7220(); ~cTribeToolCircle7220(); };          // 0x00afbad0 (cActionCircle)
+struct cTribeRefVector7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeRefVector7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeRefVector7220(); };            // 0x00ae6970
+struct cTribeSelectables7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeSelectables7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeSelectables7220(); };        // 0x00ad92d0
+struct cTribeOwned7220 { int mReaction; int mTarget; cSPVector3 mPosition; float mRadius; cTribeOwned7220(); ~cTribeOwned7220(); };                                      // 0x00c2e4e0
 struct cTribeArray7220 {                                                             // eastl::vector<T, sp_vector_allocator>
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     uint32_t mAllocator[2];
+    cTribeArray7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~cTribeArray7220()
     {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
 };
+// spstl::sp_fixed_vector: the vector, a word the constructor clears, and the elements in place
+template <int kSize> struct cTribeFixedArray7220 : public cTribeArray7220 {
+    uint32_t mOverflow;       // +0x14
+    char     mBuffer[kSize];  // +0x18
+    cTribeFixedArray7220()
+    {
+        mOverflow = 0;
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = (char*)mpBegin + kSize;
+    }
+};
+struct cTribeExchange7220 {   // SP::cTribe::cTribeExchange
+    uint64_t mTime;           // +0x00
+    uint32_t mInteractionID;  // +0x08
+    uint32_t mOtherTribe;     // +0x0c
+    bool     mbInitiator;     // +0x10
+    bool     mbSuccess;       // +0x11
+    cTribeExchange7220() : mTime(0), mInteractionID(0), mOtherTribe((uint32_t)-1), mbInitiator(false), mbSuccess(false) {}
+};
+extern const cSPVector3 kInvalidPos;       // 0x01695374
 struct cTribePlanner7220 {
     virtual ~cTribePlanner7220();
     virtual int AddRef();
@@ -3311,6 +3372,7 @@ virtual void s24();
 virtual void s28();
     virtual bool Query();                                 // slot 0x2c
     char mData[0xd0];
+    cTribeSub120();                                        // 0x00c89630
     ~cTribeSub120();                                       // 0x00c8a420
 };
 struct cTribeCommunity7220 : public cTribeModeObject7220, public cTribeHandler7220, public cTribeName7220 {
@@ -3350,11 +3412,12 @@ struct cTribeCommunity7220 : public cTribeModeObject7220, public cTribeHandler72
     virtual void CommunitySlot34();
     virtual void CommunitySlot35();
     virtual SpVec* GetValueList();                         // +0x90
+    cTribeCommunity7220();                                 // 0x00c011c0
     ~cTribeCommunity7220();                                // 0x00bdd680
 };
-struct cTribeTarget7220 { virtual void TargetSlot0(); char mData[0x14]; ~cTribeTarget7220(); };   // 0x00ac0520
-struct cTribeBundle7220 { virtual void BundleSlot0(); char mData[0x20]; ~cTribeBundle7220(); };   // 0x00cee7a0
-struct cTribeColors7220 { virtual void ColorsSlot0(); char mData[0x2c]; ~cTribeColors7220(); };   // 0x00b6edf0
+struct cTribeTarget7220 { virtual void TargetSlot0(); char mData[0x14]; cTribeTarget7220(); ~cTribeTarget7220(); };   // 0x00ac0520
+struct cTribeBundle7220 { virtual void BundleSlot0(); char mData[0x20]; cTribeBundle7220(); ~cTribeBundle7220(); };   // 0x00cee7a0
+struct cTribeColors7220 { virtual void ColorsSlot0(); char mData[0x2c]; cTribeColors7220(); ~cTribeColors7220(); };   // 0x00b6edf0
 extern "C" cReserveParams gReserveParams;                 // 0x01581208
 struct cPlanetModel_s00c9_7220 { cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction); };   // 0x00b815a0
 struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
@@ -3363,53 +3426,63 @@ struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
                            public cTribeBundle7220,          // +0x20c
                            public cTribeColors7220 {         // +0x230 (cColorSet)
     EA::AutoRefCount<cRefObj> mpFoodMat;                   // +0x260
-    char        pad264[0xc];      // +0x264 .. +0x270
-    cTribeTimer7220 mTimer270;    // +0x270
+    bool        mbMotiveCheatOn;  // +0x264
+    float       mRSquareSize;     // +0x268
+    uint32_t    mCurrentVignetteInstanceId;                // +0x26c
+    cTribeTimer7220 mVignetteTimer;                        // +0x270
     EA::AutoRefCount<cTribePlanner7220> mpPlanner;         // +0x290
-    cTribeArray7220 mArray294;    // +0x294
-    cTribeArray7220 mArray2a8;    // +0x2a8
-    char        pad2bc[0x14];     // +0x2bc .. +0x2d0
+    cTribeArray7220 mChatAreas;   // +0x294
+    cTribeArray7220 mPanicBubbles;                         // +0x2a8
+    int         mAttitudeTowardPlayerTribe;                // +0x2bc
+    float       mEggPenFoodValue; // +0x2c0
+    float       mInitialRelationship;                      // +0x2c4
+    float       mChieftainRespawnTimer;                    // +0x2c8
+    float       mGiftRelationshipDecayTimer;               // +0x2cc
     EA::AutoRefCount<cRefObj> mpHutEffect;                 // +0x2d0
     EA::AutoRefCount<cRefObj> mpPropList;                  // +0x2d4
-    char        pad2d8[0x3c];     // +0x2d8 .. +0x314
+    void*       mpLowLODRep;      // +0x2d8
+    float       mHutLocations[9]; // +0x2dc
+    bool        mbCheckedForWater;                         // +0x300
+    bool        mbCheckedForForests;                       // +0x301
+    cSPVector3  mClosestWater;    // +0x304
+    float       mClosestWaterDistance;                     // +0x310
     cTribeArray7220 mClosestForests;                       // +0x314
-    uint32_t    m328;             // +0x328
-    uint32_t    m32c;             // +0x32c
-    float       m330;             // +0x330
-    uint8_t     m334;             // +0x334
-    uint8_t     pad335[3];
-    uint32_t    m338;             // +0x338
-    uint8_t     m33c;             // +0x33c
-    uint8_t     pad33d[3];        // +0x33d .. +0x340
+    int         mProximityToWater;                         // +0x328
+    uint32_t    mUpgradeLevel;    // +0x32c
+    float       mZoningRadius;    // +0x330
+    bool        m334;             // +0x334  mbRoboTribe
+    uint32_t    m338;             // +0x338  mRoboPopulationCount
+    bool        m33c;             // +0x33c  mbVisualized
     cTribeRefVector7220 mTribeMembers;                     // +0x340
     cTribeSelectables7220 mSelectableMembers;              // +0x354
     EA::AutoRefCount<cRefObj> mpHut;                       // +0x368
     cTribeRefVector7220 mTools;                            // +0x36c
     cTribeRefVector7220 mSocialTools;                      // +0x380
-    TribeMapB   map394;           // +0x394
-    char        pad3a4[0x10];     // +0x3a4 .. +0x3b4
+    TribeMapB   map394;           // +0x394  mToolActionCircles
     cTribeToolCircle7220 mToolLayout;                      // +0x3b4
-    cTribeArray7220 mArray418;    // +0x418
-    char        pad42c[0xb8];     // +0x42c .. +0x4e4
+    cTribeFixedArray7220<0xb4> mArray418;                  // +0x418
     TribeMap    map4e4;           // +0x4e4
-    float       m4f4;             // +0x4f4
-    float       m4f8;             // +0x4f8
-    uint32_t    m4fc;             // +0x4fc
-    char        pad500[0x10];     // +0x500 .. +0x510
+    float       mFireIdlePos[3];  // +0x504
     cTribeTimer7220 mPopulationTimer;                      // +0x510
     cTribeTimer7220 mToolsTimer;                           // +0x530
-    char        pad550[8];        // +0x550 .. +0x558
+    uint32_t    mTribeArchetype;  // +0x550
+    bool        mPitInUse;        // +0x554
+    bool        mEntranceInUse;   // +0x555
+    bool        mAbandoned;       // +0x556
+    bool        mGoodyPopped;     // +0x557
     cTribeGrid7220 mRGrid;        // +0x558
-    cTribeOwned7220* mpOwned18c8; // +0x18c8
-    uint32_t    m18cc;            // +0x18cc
-    char        pad18d0[0x34];    // +0x18d0 .. +0x1904
-    cTribeArray7220 mSpeciesKeys; // +0x1904
-    char        pad1918[0xac];    // +0x1918 .. +0x19c4
+    cTribeExchange7220 mTrackedInteractions[4];            // +0x1868
+    cTribeOwned7220* mpOwned18c8; // +0x18c8  mpUfoReactionHelper
+    uint32_t    mpSpecies[14];    // +0x18cc
+    cTribeFixedArray7220<0xa8> mSpeciesKeys;               // +0x1904  14 keys
     EA::AutoRefCount<cRefObj> mpDomesticatedAnimalsPen;    // +0x19c4
     EA::AutoRefCount<cRefObj> mpEggPen;                    // +0x19c8
     EA::AutoRefCount<cRefObj> mpDomesticatedAnimalsHerd;   // +0x19cc
     EA::AutoRefCount<cRefObj> mpTotemPole;                 // +0x19d0
+    uint32_t    mhFootprint;      // +0x19d4
+    uint32_t    mPurchasedTools;  // +0x19d8
 
+    cTribe_s00c9_7220();                                          // 0x00c982a0
     ~cTribe_s00c9_7220();                                         // 0x00c97de0
 
     // Frame query for a region: returns where its line of members starts and the direction the line runs in.
@@ -4382,7 +4455,7 @@ class cTribe_s00c9_82a0
 // ---- items of slice s00c982a0 end
 
 
-// @ 0x01355f90 ??__EgTribeArchetypes@@YAXXZ
+// @ 0x01355f90 ??__EgTribeArchetypesYAXXZ
 TribeArchetype gTribeArchetypes[96];
 
 // @ 0x00c8e310
@@ -8481,7 +8554,7 @@ cSPVector3 cTribe_s00c9_7220::RandomRegionPoint(uint32_t key, int)
     if (slot->mpBegin == slot->mpEnd)
         return origin;
 
-    float distance = RegionSpacing(this->m18cc) * slot->Size();
+    float distance = RegionSpacing(this->mpSpecies[0]) * slot->Size();
     return ((cPlanetModel_s00c9_7220*)SP::PlanetModel())->DirectionToSurfacePosition(origin + direction * distance);
 }
 
@@ -8509,7 +8582,7 @@ cSPVector3 cTribe_s00c9_7220::RandomRegionPointAt(uint32_t key, int member)
     if (index == 0)
         return origin;
 
-    float distance = RegionSpacing(this->m18cc) * index;
+    float distance = RegionSpacing(this->mpSpecies[0]) * index;
     return ((cPlanetModel_s00c9_7220*)SP::PlanetModel())->DirectionToSurfacePosition(origin + direction * distance);
 }
 
@@ -8590,6 +8663,44 @@ bool cTribe_s00c9_7220::Sub120Query()
 {
     return Query();
 }
+
+// @ 0x00c982a0
+cTribe_s00c9_7220::cTribe_s00c9_7220()
+    : mbMotiveCheatOn(false),
+      mRSquareSize(10.0f),
+      mCurrentVignetteInstanceId((uint32_t)-1),
+      mAttitudeTowardPlayerTribe(-1),
+      mEggPenFoodValue(0.0f),
+      mInitialRelationship(0.0f),
+      mChieftainRespawnTimer(0.0f),
+      mGiftRelationshipDecayTimer(0.0f),
+      mpLowLODRep(0),
+      mbCheckedForWater(false),
+      mbCheckedForForests(false),
+      mClosestWater(kInvalidPos),
+      mClosestWaterDistance(0.0f),
+      mProximityToWater(2),
+      mZoningRadius(30.0f),
+      m334(false),
+      m338(0),
+      m33c(false),
+      mTribeArchetype(0),
+      mPitInUse(false),
+      mEntranceInUse(false),
+      mAbandoned(false),
+      mGoodyPopped(false),
+      mpOwned18c8(0),
+      mhFootprint(0),
+      mPurchasedTools(0)
+{
+    FUN_011e073e(mpSpecies, 0, sizeof(mpSpecies));
+    ((D_004548d0*)&mSpeciesKeys)->FUN_004548d0(14);
+    mpHut = 0;
+    mToolsTimer.Stop();
+    mPopulationTimer.Stop();
+    mpOwned18c8 = new ("Simulator", 0, 0, 0, 0) cTribeOwned7220;
+}
+typedef char cTribeSizeCheck7220[sizeof(cTribe_s00c9_7220) == 0x19e0 ? 1 : -1];
 
 // @ 0x00c98230
 uint32_t cTribe_s00c9_7220::AllocateRegion(uint32_t key)
