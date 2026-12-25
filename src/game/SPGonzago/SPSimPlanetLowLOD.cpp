@@ -2028,7 +2028,7 @@ struct cSimPlanetLowLOD_s00c80ce0 {
 };
 
 struct DeclareParam;
-bool __cdecl FUN_004eb930(DeclareParam&, DeclareParam&);                          // 0x004eb930
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);   // 0x004eb930
 extern const Key_s00c80ce0 g_NoSpeciesKey;                                       // 0x01694bb8
 extern int g_FloraCellCap;                                                       // 0x01694ba8
 static __forceinline Key_s00c80ce0 NoKey() { Key_s00c80ce0 key; key.instance = 0; key.type = 0; key.group = 0; return key; }
@@ -2068,7 +2068,7 @@ int cSimPlanetLowLOD_s00c80ce0::UpdateFlora(int, SpeciesTable_s00c80ce0* cell,
                 if ((choice.instance != g_NoSpeciesKey.instance || choice.type != g_NoSpeciesKey.type || pick.group != g_NoSpeciesKey.group) && pickCount > 0) {
                     int& cells = *mFlora.Index(&pick);
                     if (cells < g_FloraCellCap) {
-                        bool take = FUN_004eb930(*(DeclareParam*)&key, *(DeclareParam*)&g_NoSpeciesKey);
+                        bool take = FUN_004eb930(*(const DeclareParam*)&key, *(const DeclareParam*)&g_NoSpeciesKey);
                         if (KeyNeCe0(&key, &g_NoSpeciesKey) && KeyNeCe0(&key, &pick)) {
                             int& old = *mFlora.Index(&key);
                             if (cells + 5 < old) {
