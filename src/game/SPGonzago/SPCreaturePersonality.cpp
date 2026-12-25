@@ -47,7 +47,6 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-struct COps_s00c0_4590 { void* FUN_00c04590(); };          // 0x00c04590, SPGonzago/SmallFunctions.cpp
 struct Simulator_cCreatureBase {                            // defined in SPGonzago/SPCreatureBase.cpp
     void* GetTargetAsCreature();                            // 0x00c0ee70
     int CountValid();                                       // 0x00c0f570
