@@ -122,3 +122,5 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?ChooseNewHutModel@cTribe_s00c9_9140@@QAEXXZ  00c99c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??0cTribe_s00c9_7220@@QAE@XZ  00c982a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??1cTribe_s00c9_7220@@UAE@XZ  00c97de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Tribe_CreateCreature@@YIPAHPAUTribe@@HH@Z  00c8e5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?GetClosestWater@cTribe_s00c8_fbb0@SP@@QAEPAUtVec3@2@XZ  00c8fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

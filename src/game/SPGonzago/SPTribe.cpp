@@ -4661,28 +4661,42 @@ void __stdcall F8e570(void* p)
 }
 
 // @ 0x00c8e5a0
+struct CreatureInteraction { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void SetEnabled(int enabled); };   // +0x2c
+struct BehaviorRegistry { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void Register(void* behavior); };   // +0x38
+struct NewCreatureBase { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
+    virtual void Initialize(int, Tribe* tribe, int species, void* position); };   // +0xe8
+struct NewCreatureHead : NewCreatureBase { char pad004[0x58 - 4]; };
+struct CreatureBehavior { virtual void v0(); char pad05c[0xbd - 0x5c]; bool mbVisible; char pad0be[2]; };   // +0x58
+struct NewCreature : NewCreatureHead, CreatureBehavior, SP::cSpatialObject {
+    char padSpatial[0x5a8 - 0xc0 - sizeof(SP::cSpatialObject)];
+    CreatureInteraction mInteraction;    // +0x5a8
+    CreatureInteraction* Interaction() { return &mInteraction; }
+};
+struct TribeHead { virtual void v0(); char pad004[0x120 - 4]; };   // the community part
+struct TribePlaces : TribeHead, SP::cSpatialObject {   // the places a tribe keeps
+    char       pad1f4[0x2dc - 0x120 - sizeof(SP::cSpatialObject)];
+    cSPVector3 mHutLocations[3];         // +0x2dc
+    bool       mbCheckedForWater;        // +0x300
+    cSPVector3 mClosestWater;            // +0x304
+    float      mClosestWaterDistance;    // +0x310
+    char       pad314[0x504 - 0x314];
+    cSPVector3 mFireIdlePosition;        // +0x504
+};
 int* __fastcall Tribe_CreateCreature(Tribe* pSelf, int, int nArg)
 {
-    if (pSelf->mb334 != 0 && pSelf->mb33c == 0) {
+    if (pSelf->mb334 && !pSelf->mb33c)
         return 0;
-    }
-    int* pCreature = (int*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x018eb4b7);
-    ((void(__thiscall*)(int*, int, Tribe*, int, void*))(*(void***)pCreature)[0xe8 / 4])(pCreature, 0, pSelf, nArg, (void*)0x01695374);
-    ((void(__thiscall*)(void*, int))(*(void***)((char*)pCreature + 0x5a8))[0x2c / 4])((char*)pCreature + 0x5a8, 1);
-    {
-        void* pArg = (char*)pCreature + 0x58;
-        int* pBM = (int*)SP::BehaviorManager();
-        ((void(__thiscall*)(int*, void*))(*(void***)pBM)[0x38 / 4])(pBM, pArg);
-    }
+    NewCreature* const creature = (NewCreature*)((NounMgr*)Sub_b3d300())->CreateNoun((void*)0x018eb4b7);
+    creature->Initialize(0, pSelf, nArg, (void*)&kInvalidPos);
+    creature->Interaction()->SetEnabled(1);
+    ((BehaviorRegistry*)Sub_b3d260())->Register((CreatureBehavior*)creature);
     if (nArg == 0) {
-        void** pIface = (void**)((char*)pCreature + 0xc0);
-        *(uint8_t*)((char*)pCreature + 0xbd) = 0;
-        {
-            void* pNew = ((void*(__thiscall*)(void*, void*))((void**)pSelf->mpModelFactory_120)[0x2c / 4])(&pSelf->mpModelFactory_120, (void*)0x01695374);
-            ((void(__thiscall*)(void*, void*))(*(void***)pIface)[0x38 / 4])(pIface, pNew);
-        }
+        creature->mbVisible = false;
+        creature->SetPosition(((TribePlaces*)pSelf)->GetPosition());
     }
-    return pCreature;
+    return (int*)creature;
 }
 
 // @ 0x00c8e650
@@ -5780,28 +5794,29 @@ struct WaterView {
     WaterVec mPos;
     float mDist;
 };
+struct WaterPlanetModel { bool FindClosestWater(const cSPVector3& from, float range, cSPVector3* found, float scale, int underWater, int flags); };   // 0x00b88770
+static inline float WaterDistance(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return sqrtf((x * x + z * z) + y * y);
+}
 // @ 0x00c8fe20
 namespace SP {
-// Closest attempt, 162 bytes against 164 under /arch:SSE. SSE2 turns the length into sqrtss.
 tVec3* __thiscall cTribe_s00c8_fbb0::GetClosestWater()
 {
-    WaterView* self = (WaterView*)this;
-    if (!self->mFlag) {
-        self->mFlag = 1;
-        WaterVec* out = &self->mPos;
-        WaterSub* s = &self->mSub;
-        int r = s->Query(gWaterScale, out, 1.f, 1, 5);
-        if (((WaterFace*)SP::PlanetModel())->Check(r)) {
-            WaterVec* p = ((WaterVec*(__thiscall*)(WaterSub*))(*(void***)s)[11])(s);
-            float dx = out->x - p->x;
-            float dy = out->y - p->y;
-            float dz = out->z - p->z;
-            self->mDist = sqrtf((dx * dx + dz * dz) + dy * dy);
-            return (tVec3*)&self->mPos;
+    TribePlaces* const self = (TribePlaces*)this;
+    if (!self->mbCheckedForWater) {
+        self->mbCheckedForWater = true;
+        const float range = gWaterScale;
+        if (((WaterPlanetModel*)WaterPlanet())->FindClosestWater(self->GetPosition(), range, &self->mClosestWater, 1.0f, 1, 5)) {
+            self->mClosestWaterDistance = WaterDistance(self->mClosestWater, self->GetPosition());
+        } else {
+            self->mClosestWaterDistance = 0.0f;
         }
-        self->mDist = 0.f;
     }
-    return (tVec3*)&self->mPos;
+    return (tVec3*)&self->mClosestWater;
 }
 }  // namespace SP
 
