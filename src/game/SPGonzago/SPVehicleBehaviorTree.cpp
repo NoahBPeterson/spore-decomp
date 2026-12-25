@@ -7246,8 +7246,9 @@ struct cCityListBase {
   cCityListAllocator mAllocator;
   int size() const { return (int)(mpEnd - mpBegin); }
 };
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(size_t n, int a); };   // 0x00b93c60, eastl::VectorBase(n, allocator)
 struct cCityListStorage : cCityListBase {
-  __declspec(noalias) cCityListStorage(uint32_t count, const cCityListAllocator& allocator);   // 0x00b93c60
+  cCityListStorage(uint32_t count, const cCityListAllocator& allocator) { ((V_00b93c60*)this)->init(count, (int)&allocator); }
   ~cCityListStorage() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct cCityList : cCityListStorage {
@@ -7258,9 +7259,9 @@ struct cCityList : cCityListStorage {
   }
   ~cCityList() { for (cCityListRef* pRef = mpBegin; pRef < mpEnd; ++pRef) pRef->~cCityListRef(); }
 };
-struct cTribeList;
-struct cCivilization_s00be_f6c0 { cTribeList* GetTribes(); };              // 0x00bef6c0
-struct cCity_s00bd_81d0 { int GetVehicleSpecialty(); };                    // 0x00bd81d0
+struct CivVec;
+struct CivView { CivVec* FUN_00bef6c0(); };                                // 0x00bef6c0, the cities of a civilization
+struct cCityVehicles { int FUN_00bd81d0(); };                              // 0x00bd81d0, the vehicle specialty of a city
 void SortCitiesByDistance(cCityListRef* first, cCityListRef* last, cSPVector3 position);   // 0x00dc3170
 
 // The nearest city of the vehicle's civilization it can reach: the first of the wanted specialty (-1 for any), else the
@@ -7273,13 +7274,13 @@ void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
   if (civilization != 0) {
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     planet->GetContinent((void*)CallV(&self->mLoco, 0x2c));
-    cCityList cities(*(const cCityListBase*)((cCivilization_s00be_f6c0*)civilization)->GetTribes());
+    cCityList cities(*(const cCityListBase*)((CivView*)civilization)->FUN_00bef6c0());
     cSPVector3 position = *(const cSPVector3*)CallV(&self->mLoco, 0x2c);
     SortCitiesByDistance(cities.mpBegin, cities.mpEnd, position);
     for (cCityListRef* pRef = cities.mpBegin; pRef != cities.mpEnd; ++pRef) {
       cReferencedCity* city = pRef->mpObject;
       if (city != exclude && !((cCity*)city)->IsDestroyed() && FUN_00dc4d40((Obj*)self, (Obj*)city)) {
-        if (specialty == -1 || ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty() == specialty)
+        if (specialty == -1 || ((cCityVehicles*)city)->FUN_00bd81d0() == specialty)
           return city;
         if (fallback == 0)
           fallback = city;
