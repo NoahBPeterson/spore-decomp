@@ -106,6 +106,7 @@ extern "C" void Fn_00d3d420();                  // 0x00d3d420
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
 struct TerraformingManager {
+    bool has_unlocks(int record);                  // 0x00bbe5c0
     int PlanetTerraformDist(void* rec);                  // 0x00bbc670
     void CargoSlotsUpdate(int* k, void* planetArg);      // 0x00bbc540
     bool check_requirements(int param);                  // 0x00bbe370
@@ -2797,7 +2798,6 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
 
 struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
 struct cPlanetModelOwner_s00c82d50 { uint32_t pad00[9]; cPlanetModelView_s00c82d50* mpView; int Refresh() { return mpView->v10(); } };   // +0x24
-class TerraformingManager { public: bool has_unlocks(int record); };          // 0x00bbe5c0
 struct cTribeRelationshipManager_s00c82d50 { uint32_t pad00[11]; int mState; };       // +0x2c
 namespace SP { void* TribeRelationshipManager(); }                           // 0x00b3d4d0
 struct PlanetEffects_s00c82d50 { uint8_t pad0000[0x2010]; SP::cSPTimer mTimer; };  // the planet's effect timer, +0x2010
@@ -2806,15 +2806,15 @@ __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d
 {
     (void)bValue;
     ((cPlanetModelOwner_s00c82d50*)SP_PlanetModel())->Refresh();
-    FUN_01049a10();
+    GetTerraformTuning();
     cSPFilterResults_s00c817e0 results;
-    ((cSimPlanetLowLOD_s00c817e0*)this)->UpdateFloraAndFauna(pPlanet, &results);
+    ((cSimPlanetLowLOD_s00c80ce0*)this)->UpdateFloraAndFauna((cPlanet_s00c80ce0*)pPlanet, (ScratchState_s00c80ce0*)&results);
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() > 2) {
         int state = ((cTribeRelationshipManager_s00c82d50*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             void* record = ((cPlanet_s00c8_30f0*)pPlanet)->mpPlanetRecord;
-            if (((class TerraformingManager*)::TerraformingManager())->has_unlocks((int)record)) {
+            if (((struct TerraformingManager*)SP::TerraformingManager())->has_unlocks((int)record)) {
                 SP::cSPTimer& timer = ((PlanetEffects_s00c82d50*)this)->mTimer;
                 if ((float)timer.GetElapsedTime() * 0.001f > 6.0f) {
                     timer.Restart();

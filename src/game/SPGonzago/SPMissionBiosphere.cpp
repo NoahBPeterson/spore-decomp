@@ -922,7 +922,7 @@ namespace SP {
 // Kills the reported creature when it belongs to this mission's species and empire.
 void __fastcall FUN_00c4c790(cSPMissionBiosphere_s00c4_cb90* this_, int unused, void* pParam)
 {
-    if (FUN_01021260() != this_->GetTargetPlanet() || pParam == 0)
+    if (SP::GetActivePlanet() != this_->GetTargetPlanet() || pParam == 0)
         return;
     cCreatureBase* pCreature =
         (cCreatureBase*)((::IGameObject_s00c4_c790*)pParam)->AsInterface(0xd0036e08);
