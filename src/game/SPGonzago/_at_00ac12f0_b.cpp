@@ -22,7 +22,6 @@ class cPlanetModel {
   float GetWaterHeight();         // 0xb7e390
 };
 cPlanetModel* __cdecl PlanetModel();  // 0xb3d350
-int __cdecl WrapCubeFace(int size, uint32_t* face, uint32_t* x, uint32_t* y, int a, int b);  // 0x684ca0
 struct cMessageServer {
   virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
   virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -30,6 +29,7 @@ struct cMessageServer {
 };
 cMessageServer* __cdecl MessageServer();  // 0x67dcc0
 }  // namespace SP
+int __cdecl SP_WrapCubeFace(int n, uint32_t* face, uint32_t* x, int* y, int* u, int* v);  // 0x00684ca0
 
 struct SphereInfo {
   uint32_t pad[13];
@@ -119,7 +119,7 @@ int __cdecl FUN_00ac12f0(CellWord cell, uint32_t* out)
     p.face = cell.face;
     int wraps = 0;
     if ((p.x | p.y) & ~0x7f)
-      wraps = SP::WrapCubeFace(0x80, (uint32_t*)&p.face, (uint32_t*)&p.x, (uint32_t*)&p.y, 0, 0);
+      wraps = SP_WrapCubeFace(0x80, (uint32_t*)&p.face, (uint32_t*)&p.x, &p.y, 0, 0);
     if (wraps < 2) {
       ++count;
       if (p.face != cell.face)
