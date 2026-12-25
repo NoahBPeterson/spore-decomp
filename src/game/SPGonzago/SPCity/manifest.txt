@@ -164,5 +164,9 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8660@@YIPAUIObj@@PAUcCity@@PAX@Z  00bd8660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdb880@CStub@@QAE_NH@Z  00bdb880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5130@S00be4c00@@YIIPAUcRaidBeh@1@PAXI@Z  00be5130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7900@@YIXPAH@Z  00bd7900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7400@@YAXPAVcSpatialObject@SP@@@Z  00bd7400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateVisitEffects@cCity@@QAEXXZ  00bd8bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Write@CityWrite@@QAEXPAX@Z  00bdf1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_beb5c0@Sim_s00be_a930@@QAEXXZ  00beb5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AddOwner@SimData@@QAE_NPAUOwnerObj@@@Z  00be0fc0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

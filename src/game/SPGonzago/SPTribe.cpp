@@ -3228,6 +3228,20 @@ struct PLRef {
     }
     PLRef& operator=(const PLRef& rhs) { return operator=(rhs.p); }
 };
+struct ArchetypeTextures : SpVec {
+    ArchetypeTextures()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+    }
+    ~ArchetypeTextures() { free(); }
+};
+struct ArchetypeProperties : PLRef {
+    using PLRef::operator=;
+    ArchetypeProperties() { p = 0; }
+    ~ArchetypeProperties() { if (p) p->Release(); }
+};
 struct TribeArchetype {
     uint32_t f00, f04, f08;       // +0x00
     uint32_t mToolPreference[16]; // +0x0c
@@ -3237,31 +3251,17 @@ struct TribeArchetype {
     uint32_t f8c;                 // +0x8c
     float    f90, f94;            // +0x90
     Vector2     v98;                 // +0x98
-    SpVec    textures;            // +0xa0
-    PLRef    mPropertyList;       // +0xb4
+    ArchetypeTextures textures;   // +0xa0
+    ArchetypeProperties mProperties;   // +0xb4
 
     // The copy assignment at 0x00c96840 is the compiler's own: no declaration.
-    TribeArchetype()
+    // the static table starts at (3, 0, 10); LoadTribeArchetypeData resets the entries to (3, 10, 12)
+    explicit TribeArchetype(uint32_t a00 = 3, uint32_t a04 = 0, uint32_t a08 = 10)
+        : f00(a00), f04(a04), f08(a08), f50(0xb750af68), f8c(0), f90(10.0f), f94(10.0f)
     {
-        f00 = 3;
-        f04 = 10;
-        f08 = 12;
-        f50 = 0xb750af68;
-        f8c = 0;
-        f90 = 10.0f;
-        f94 = 10.0f;
-        textures.mpBegin = 0;
-        textures.mpEnd = 0;
-        textures.mpCapacity = 0;
-        mPropertyList.p = 0;
         FUN_011e073e(mToolPreference, 0, 0x40);
         mToolPrefCount = 0;
         FUN_011e073e(mTuning, 0, sizeof(mTuning));
-    }
-    ~TribeArchetype()
-    {
-        if (mPropertyList.p) mPropertyList.p->Release();
-        textures.free();
     }
 };
 extern TribeArchetype gTribeArchetypes[96];                       // 0x01695458
@@ -4480,6 +4480,9 @@ class cTribe_s00c9_82a0
 }
 // ---- items of slice s00c982a0 end
 
+
+// @ 0x01355f90 ??__EgTribeArchetypes@@YAXXZ
+TribeArchetype gTribeArchetypes[96];
 
 // @ 0x00c8e310
 IOObject* __cdecl F8e310(IOObject* pStream, const uint32_t* pData)
@@ -8480,7 +8483,7 @@ bool LoadTribeArchetypeData()
     for (uint32_t g = 0; g < 3; g++) {
         uint32_t groupID = groupIDs[g];
         for (int i = 0; i < 32; i++)
-            gTribeArchetypes[g * 32 + i] = TribeArchetype();
+            gTribeArchetypes[g * 32 + i] = TribeArchetype(3, 10, 12);
 
         PLRef pl;
         pl.p = 0;
@@ -8510,7 +8513,7 @@ bool LoadTribeArchetypeData()
                     if (idx - 1 <= 0x1e) {
                         TribeArchetype* a = &gTribeArchetypes[(g << 5) + idx];
                         loadedAny = true;
-                        a->mPropertyList = pl;
+                        a->mProperties = pl;
                         LoadU32(pl.p, 0x2857b21e, &a->f00);
                         LoadU32(pl.p, 0x80fe0f1b, &a->f04);
                         LoadU32(pl.p, 0xb0eb1e38, &a->f08);
