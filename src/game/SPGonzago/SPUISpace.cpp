@@ -5261,6 +5261,7 @@ struct WStr {
     wchar_t* mpInline;      // +0x10
     wchar_t  mBuf[2];       // +0x14
 
+    WStr(const wchar_t* pText, int allocator);   // 0x0041df50, SPGonzago/SPCinematicManager.cpp
     WStr()
     {
         mpInline = mBuf;
@@ -10296,13 +10297,74 @@ __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
     }
 }
 
+// The helpers SetToolTipForItem calls, by the names of their definitions.
+extern "C" void* FUN_00c87070(SP::cSPSpaceInventoryItem* pItem) throw(...);   // 0x00c87070, the item as a cSPSpaceToolData
+struct Citizen_s00bf_3a90 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00bf3a90();      // 0x00bf3a90, for a tool: the instance of its image key
+};
+void __fastcall GetUseCost(CToolObject* pTool);           // 0x01050020, leaves the cost in eax
+struct IToolStrategy_s0106_e720 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void GetToolTipText(SP::cSPSpaceToolData* pTool, int unused, const wchar_t** ppText);   // +0x20
+};
+
 // @ 0x0106e720
 __declspec(noinline) void cSPUISpace_s0106_da70::SetToolTipForItem(uint32_t toolId, void* pItem)
 {
-    if (pItem == 0) {
+    SP::cSPSpaceInventoryItem* const pInventoryItem = (SP::cSPSpaceInventoryItem*)pItem;
+    SP::cSPUISpace_s0106_f5b0* const pSpace = (SP::cSPUISpace_s0106_f5b0*)this;
+    if (pInventoryItem == 0) {
         if (mpTipWindow)
-            mpTipWindow->v00();
+            ((cUITimedTooltip*)mpTipWindow)->Hide();
         return;
+    }
+    *(SP::cSPSpaceInventoryItem**)((char*)g_16e0d08 + 0x14) = pInventoryItem;
+    switch (pInventoryItem->mItemType) {
+    case SP::kItemTool: {
+        SP::cSPSpaceToolData* const pTool = (SP::cSPSpaceToolData*)FUN_00c87070(pInventoryItem);
+        if (pTool) {
+            Key3 imageKey;
+            imageKey.a = ((Citizen_s00bf_3a90*)pTool)->FUN_00bf3a90();
+            imageKey.b = 0x2f7d0004;
+            imageKey.c = 0x0354663b;
+            const Key3* pImageKey = 0;
+            WString name;
+            // the second argument is the string's empty allocator, which has no storage of its own: retail passes the
+            // address of a parameter
+            ((WStr*)&name)->WStr::WStr(pTool->GetName(), (int)&toolId);
+            const wchar_t* pDescription = 0;
+            if (pTool->GetDescription() != kEmptyString16)
+                pDescription = pTool->GetDescription();
+            if (((int(__fastcall*)(void*))&::GetUseCost)(pTool))
+                ((eastl::string16*)&name)->sprintf(L"%s %s", pTool->GetName(), ((SP::cString*)((char*)this + 0x43c))->c_str());
+            if (((Citizen_s00bf_3a90*)pTool)->FUN_00bf3a90())
+                pImageKey = &imageKey;
+            const wchar_t* pStrategyText = 0;
+            if (FUN_0104f930((CToolObject*)pTool))
+                ((IToolStrategy_s0106_e720*)FUN_0104f930((CToolObject*)pTool))->GetToolTipText(pTool, 0, &pStrategyText);
+            ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)name.mpBegin, pDescription, (void*)pStrategyText, (void*)pImageKey);
+            name.DeallocateSelf();
+        }
+        break;
+    }
+    case SP::kItemCommodity:
+        ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), 0, 0, 0);
+        break;
+    case SP::kItemCargoItem:
+        ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), 0, 0, 0);
+        break;
+    case SP::kItemCargoFlora:
+    case SP::kItemCargoFauna:
+    case SP::kItemCargoSentient:
+        if (((cSpeciesMgr*)SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)&pInventoryItem->GetItemKey())) {
+            *(SP::cSPSpaceInventoryItem**)((char*)g_16e0d08 + 0x14) = pInventoryItem;
+            SP::cString* const pText = (SP::cString*)(pInventoryItem->mItemType == SP::kItemCargoFlora ? &pSpace->s48c : &pSpace->s478);
+            Key3 imageKey = *(const Key3*)&pInventoryItem->GetItemKey();
+            imageKey.b = 0x2f7d0004;
+            ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), pText->c_str(), 0, &imageKey);
+        }
+        break;
     }
 }
 
