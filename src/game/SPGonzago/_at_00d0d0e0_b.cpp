@@ -25,12 +25,15 @@ struct RCObj {
     virtual void Release();                // +0x04
 };
 
+namespace EA { namespace Swarm { class cIVisualEffect; } }
 struct PtrVec {
     RCObj** mBegin;                        // +0x260
     RCObj** mEnd;                          // +0x264
     RCObj** mCap;                          // +0x268
     // 0x00533500  __thiscall (ecx = &vec): erase/clear [first,last)
-    void Fn533500(RCObj** first, RCObj** last);
+    EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last);  // 0x00533500
+    __forceinline void Fn533500(RCObj** first, RCObj** last)
+    { erase((EA::Swarm::cIVisualEffect**)first, (EA::Swarm::cIVisualEffect**)last); }
     // 0x00a0a360  __thiscall (ecx = &vec): grow + insert, ret 8
     void FnA0A360(RCObj** pos, RCObj** value);
     void push_back(RCObj* v)
@@ -157,11 +160,21 @@ template<class V> static __forceinline float Dot(const V& a, const V& b) { retur
 // Two spellings of one function: retail's register order needs the by-value copy for one end only.
 template<class V> static __forceinline V Normalized(const V& v) { return v * (1.0f / sqrtf(Dot(v, v))); }
 template<class V> static __forceinline V NormalizedCopy(V v) { return v * (1.0f / sqrtf(Dot(v, v))); }
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740, SPGonzago/SPStarManager.cpp
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template<class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> Vector3Insert;  // 0x004b5ad0
 template<class V> struct PointVector {
     V* mpBegin; V* mpEnd; V* mpCapacity;
-    V* erase(V* first, V* last);                    // 0x0050f740
+    __forceinline V* erase(V* first, V* last)       // 0x0050f740
+    { return (V*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
     void reserve(unsigned int n);                   // 0x00473890
-    void DoInsertValue(V* position, const V& value);  // 0x004b5ad0
+    __forceinline void DoInsertValue(V* position, const V& value)  // 0x004b5ad0
+    { ((Vector3Insert*)this)->DoInsertValue((cSPVector3*)position, *(const cSPVector3*)&value); }
 };
 template<class V> static __forceinline void PushBack(PointVector<V>& l, const V& value)
 {
