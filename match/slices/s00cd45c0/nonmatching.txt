@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00cd4770  471  complete; size 586 vs 553 (extra/missing blocks in the mode-switch logic); equiv UNSUPPORTED (fake-arity)
 00cd4e10  310  complete; size 341 vs 380, abridged branch bodies (vtable stores expanded); equiv WEAK (no mismatch)
-00cd52e0  214  other: FUN_00cd52e0 (216-byte body, scheduling around fnstcw/fistp differs). Helper-member spellings, a reordered m18 store and a named info pointer all grew it (236-257 vs 243); c2f.py: 8 directives, forced bdiff 4-32, no EQUIV. equiv WEAK (no mismatch)

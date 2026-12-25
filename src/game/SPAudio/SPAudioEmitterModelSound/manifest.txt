@@ -13,3 +13,4 @@
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??0EmitterModelSoundView@Audio@SP@@QAE@XZ  00a38c70  /O2 /MD /Gy /TP /EHsc /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Start@EmitterModelSoundView@Audio@SP@@UAE_NN@Z  00a38080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Create@EmitterModelSoundView@Audio@SP@@UAE_NXZ  00a38a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Tick@EmitterModelSoundView@Audio@SP@@QAEXIM@Z  00a384d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

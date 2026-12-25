@@ -673,14 +673,14 @@ int ComputeConvexHull(RwVector3* points, int n, RwVector3* out)
 namespace SP {
 bool PointInPolygon(const RwVector3* polygon, int n, const RwVector3& point)
 {
-  const float* pts = &polygon[0].x;
-  const float* pt = &point.x;
-  float px = pt[0], py = pt[1];
   bool inside = false;
+  float px = point.x, py = point.y;
   int prev = n - 1;
   for (int i = 0; i < n; ++i) {
-    float ax = pts[i * 3], ay = pts[i * 3 + 1];
-    float bx = pts[prev * 3], by = pts[prev * 3 + 1];
+    const RwVector3& a = polygon[i];
+    float ax = a.x, ay = a.y;
+    const RwVector3& b = polygon[prev];
+    float bx = b.x, by = b.y;
     if (((ay <= py && py < by) || (by <= py && py < ay)) &&
         px < (bx - ax) * (py - ay) / (by - ay) + ax)
       inside = !inside;

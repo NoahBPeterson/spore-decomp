@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
 01097170 0 havok-equivalent
-010971f0 0 regalloc: flags /vc71 /O2 /MD /Gy /TP (no /EHsc: retail has no EH frame around the new). hkString::memCpy of everything past the hkReferencedObject header, then clone m_savedMotion; 100 vs 102 bytes. Retail loads m_savedMotion into eax and copies it to ecx for the virtual call; ours loads ecx directly. A local (hkRigidMotion* or hkMotion*), a reference, a condition declaration, a static_cast to hkMotion and a C cast don't change it.
 010973e0 0 havok-equivalent
 01097d90 769  complete: constraint math and runtime layout now match (hkConstraintData gained its retail +0x08 m_userData dword so m_constraintData/+0xc, m_childRuntimeSize/+0x10, m_childNumSolverResults/+0x12 and m_removeWhenBroken/+0x1c land on the shipped offsets); only the unrolled sum loop reg-alloc differs [equiv PASS 247 valid, 100% cov; 153 inputs fault(read) in the harness]
-010971f0 0 havok-equivalent

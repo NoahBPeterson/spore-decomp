@@ -4092,7 +4092,10 @@ hkMotion_s0109_60e0* hkFixedRigidMotion_s0109_7170::clone() const
     hkFixedRigidMotion_s0109_7170* c = new hkFixedRigidMotion_s0109_7170((*(const hkVector4_s00ae_f610*)&hkVector4_zero), (*(const hkQuaternion_s0109_0a70*)&g_hkTransformIdentity));
     hkString::memCpy(&c->m_solverData, &m_solverData, sizeof(hkFixedRigidMotion_s0109_7170) - sizeof(hkReferencedObject_s0109_0a70));
     if (c->m_savedMotion != 0)
-        c->m_savedMotion = static_cast<hkRigidMotion_s0109_0a70*>(c->m_savedMotion->clone());
+    {
+        hkRigidMotion_s0109_0a70*& savedMotion = c->m_savedMotion;
+        savedMotion = static_cast<hkRigidMotion_s0109_0a70*>(c->m_savedMotion->clone());
+    }
     return c;
 }
 

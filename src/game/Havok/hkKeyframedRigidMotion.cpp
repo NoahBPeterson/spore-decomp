@@ -85,7 +85,16 @@ class hkTransform_s0109_4510
 // ---- items of slice s01094510 end
 
 // ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_hkMemoryInstance;                   // 0x016e4178
+class hkMemory
+{
+public:
+    virtual void* allocate(int nbytes, int cl);                          // 0
+    virtual void deallocate(void* p);                                    // 1
+    virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
+    virtual void alignedDeallocate(void* p);                             // 3
+    virtual void* allocateChunk(int nbytes, int cl);                     // 4 (+0x10)
+};
+extern hkMemory* g_hkMemoryInstance;               // 0x016e4178
 extern const float DAT_01485720;                   // 1.0f
 extern char g_hkKeyframedRigidMotionVtbl[];         // 0x014a1c08
 extern const float DAT_01471064;      // 0.5f
@@ -253,7 +262,7 @@ struct hkRigidMotionData
 };
 struct hkKeyframedRigidMotion : public hkRigidMotionData
 {
-	hkMotion_s0109_60e0* mpSavedMotion;               // +0xf0
+	hkRigidMotion* mpSavedMotion;                     // +0xf0
 	// +0xf4..0xff: no matched function reads or writes this range except the 0xf8-byte copy in clone(), so it is
 	// kept as one block rather than invented members.
 	hkUint32 mSavedQualityTypeAndPad[3];              // +0xf4..0xff
@@ -353,8 +362,7 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 // @ 0x01095ca0
 void* hkKeyframedRigidMotion::clone()
 {
-    void* mem = g_hkMemoryInstance;
-    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(__fastcall*)(void*, int, unsigned int, int))(*(void***)mem)[4])(mem, 0, 0x100, 0x2b);
+    hkKeyframedRigidMotion* p = (hkKeyframedRigidMotion*)g_hkMemoryInstance->allocateChunk(0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
     p->init(&hkVector4_zero, &g_hkQuaternionIdentity);
     p->mpVftable = (void*)g_hkKeyframedRigidMotionVtbl;
@@ -363,7 +371,10 @@ void* hkKeyframedRigidMotion::clone()
     p->mMassInvCleared = 0;
     hkString::memCpy(&p->mSolverData, &mSolverData, 0xf8);
     if (p->mpSavedMotion)
-        p->mpSavedMotion = p->mpSavedMotion->clone();
+    {
+        hkRigidMotion*& savedMotion = p->mpSavedMotion;
+        savedMotion = static_cast<hkRigidMotion*>(savedMotion->clone());
+    }
     return p;
 }
 

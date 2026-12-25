@@ -614,9 +614,9 @@ static __forceinline void hkSetRotatedInverseDir(hkVector4_s00ae_f610& v, const 
     const float x = a.x;
     const float y = a.y;
     const float z = a.z;
-    const float rx = x * rotation[0].x + (y * rotation[0].y + z * rotation[0].z);
-    const float ry = x * rotation[1].x + (y * rotation[1].y + z * rotation[1].z);
-    const float rz = x * rotation[2].x + (y * rotation[2].y + z * rotation[2].z);
+    const float rx = x * rotation[0].x + y * rotation[0].y + z * rotation[0].z;
+    const float ry = x * rotation[1].x + y * rotation[1].y + z * rotation[1].z;
+    const float rz = x * rotation[2].x + y * rotation[2].y + z * rotation[2].z;
     v.x = rx;
     v.y = ry;
     v.z = rz;
@@ -628,15 +628,9 @@ static __forceinline void hkSetRotatedDir(hkVector4_s00ae_f610& v, const hkVecto
     const float x = a.x;
     const float y = a.y;
     const float z = a.z;
-    float rx = z * rotation[2].x;
-    rx += y * rotation[1].x;
-    rx += x * rotation[0].x;
-    float ry = z * rotation[2].y;
-    ry += y * rotation[1].y;
-    ry += x * rotation[0].y;
-    float rz = z * rotation[2].z;
-    rz += y * rotation[1].z;
-    rz += x * rotation[0].z;
+    const float rx = x * rotation[0].x + y * rotation[1].x + z * rotation[2].x;
+    const float ry = x * rotation[0].y + y * rotation[1].y + z * rotation[2].y;
+    const float rz = x * rotation[0].z + y * rotation[1].z + z * rotation[2].z;
     v.x = rx;
     v.y = ry;
     v.z = rz;
@@ -670,22 +664,20 @@ void hkBoxMotion::applyPointImpulse(const hkVector4_s00ae_f610& imp, const hkVec
     __declspec(align(16)) hkVector4_s00ae_f610 torque;
     hkSetCross(torque, arm, imp);
 
-    const hkVector4_s00ae_f610* const rotation = m_motionState.m_transform.m_rotation;
     __declspec(align(16)) hkVector4_s00ae_f610 local, world;
-    hkSetRotatedInverseDir(local, rotation, torque);
+    hkSetRotatedInverseDir(local, m_motionState.m_transform.m_rotation, torque);
     hkMul4(local, m_inertiaAndMassInv);
-    hkSetRotatedDir(world, rotation, local);
+    hkSetRotatedDir(world, m_motionState.m_transform.m_rotation, local);
     hkAdd3(m_angularVelocity, world, m_angularVelocity);
 }
 
 // @ 0x01098720
 void hkBoxMotion::applyAngularImpulse(const hkVector4_s00ae_f610& imp)
 {
-    const hkVector4_s00ae_f610* const rotation = m_motionState.m_transform.m_rotation;
     __declspec(align(16)) hkVector4_s00ae_f610 local, world;
-    hkSetRotatedInverseDir(local, rotation, imp);
+    hkSetRotatedInverseDir(local, m_motionState.m_transform.m_rotation, imp);
     hkMul4(local, m_inertiaAndMassInv);
-    hkSetRotatedDir(world, rotation, local);
+    hkSetRotatedDir(world, m_motionState.m_transform.m_rotation, local);
     hkAdd3(m_angularVelocity, world, m_angularVelocity);
 }
 

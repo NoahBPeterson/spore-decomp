@@ -43,7 +43,7 @@ struct basic_string_s004a_b690 {
     T* mpEnd;                                                            // +0x04
     T* mpCapacity;                                                       // +0x08
     A mAllocator;                                                        // +0x0c
-    basic_string_s004a_b690() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    basic_string_s004a_b690(const A& = A()) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         mpBegin = gEmptyString16;
         mpEnd = mpBegin;
@@ -76,7 +76,7 @@ struct BBoxVector {
     void* mpEnd;                                                         // +0x04
     void* mpCapacity;                                                    // +0x08
     unsigned char mAllocatorPad[8];
-    BBoxVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    BBoxVector(const eastl::sp_vector_allocator_s004a_b690& = eastl::sp_vector_allocator_s004a_b690()) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
 };
 namespace EA {
 namespace ResourceMan {
@@ -112,7 +112,7 @@ class cSPEditorPhysicsWorld_s004a_b690 {
  public:
     void* mpVtbl;                                                        // +0x00
     int mRefCount;                                                       // +0x04
-    void AddRef() { int c = mRefCount + 1; mRefCount = mRefCount + 1; (void)c; }
+    int AddRef() { return mRefCount++ + 1; }
 };
 }
 namespace SP {

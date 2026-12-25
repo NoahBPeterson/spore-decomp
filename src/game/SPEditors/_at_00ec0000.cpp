@@ -11,6 +11,7 @@
 #include <new>
 #include "nSPBehaviorTree/Stimuli.h"
 #include "cSPUILayout.h"
+#include "cSPVector3.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -1314,14 +1315,8 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState_s00ec2250* 
     return 1;
 }
 
-struct Vector3_ec2a70 : Vec3_s00ec2250 {
-    Vector3_ec2a70() {}
-    Vector3_ec2a70(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-    Vector3_ec2a70(const Vec3_s00ec2250& v) { x = v.x; y = v.y; z = v.z; }
-    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-};
 struct MoveTarget_ec2a70 {
-    Vector3_ec2a70       destination;
+    cSPVector3       destination;
     unsigned char        b0c;
     unsigned char        pad0d[3];
     int                  f10;
@@ -1331,19 +1326,20 @@ struct MoveStimulus_ec2a70 {
     Vec3_s00ec2250       position;
     int                  f18;
 };
-static inline Vector3_ec2a70 Sub_ec2a70(const Vec3_s00ec2250& a, const Vec3_s00ec2250& b)
+static inline void SetVector_ec2a70(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+static inline cSPVector3 Sub_ec2a70(const cSPVector3& a, const cSPVector3& b)
 {
-    return Vector3_ec2a70(a.x - b.x, a.y - b.y, a.z - b.z);
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-static inline Vector3_ec2a70 Add_ec2a70(const Vec3_s00ec2250& a, const Vec3_s00ec2250& b)
+static inline cSPVector3 Add_ec2a70(const cSPVector3& a, const cSPVector3& b)
 {
-    return Vector3_ec2a70(a.x + b.x, a.y + b.y, a.z + b.z);
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
-static inline Vector3_ec2a70 NormalizedSafe_ec2a70(Vec3_s00ec2250 v)
+static inline cSPVector3 NormalizedSafe_ec2a70(rw::math::fpu::Vector3Template<float, 0> v)
 {
     const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + k1e8);
     const float inv = 1.0f / length;
-    return Vector3_ec2a70(v.x * inv, v.y * inv, v.z * inv);
+    return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
 }
 // @ 0x00ec2a70
 char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveTarget_ec2a70* t)
@@ -1353,15 +1349,15 @@ char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveTarget_ec2a70* t)
         *(char**)((char*)c + 0xb4c) + 8, 0, 0x80000);
     if (stimulus == 0)
         return 0;
-    t->destination.Set(stimulus->position.x, stimulus->position.y, stimulus->position.z);
+    SetVector_ec2a70(t->destination, stimulus->position.x, stimulus->position.y, stimulus->position.z);
     t->f10 = stimulus->f18;
     StopAnim(*(char**)((char*)c + 0xb4c) + 8, stimulus);
-    Vector3_ec2a70 pos(*LocoPosition((char*)c + 0xc0));
-    CopiedVector3_ec2250 dir = NormalizedSafe_ec2a70(Sub_ec2a70(t->destination, pos));
-    Vector3_ec2a70 surface;
+    cSPVector3 pos(*(cSPVector3*)LocoPosition((char*)c + 0xc0));
+    CopiedVector3_ec2250 dir = *(Vec3_s00ec2250*)&NormalizedSafe_ec2a70(Sub_ec2a70(t->destination, pos));
+    cSPVector3 surface;
     (Vec3_s00ec2250&)dir = *DirectionToSurfacePosition(
-        SP::PlanetModel(), (Vec3_s00ec2250*)&surface, (Vec3_s00ec2250*)&Add_ec2a70(dir, pos));
-    dir = NormalizedSafe_ec2a70(Sub_ec2a70(*(Vec3_s00ec2250*)&dir, pos));
+        SP::PlanetModel(), (Vec3_s00ec2250*)&surface, (Vec3_s00ec2250*)&Add_ec2a70(*(cSPVector3*)&dir, pos));
+    dir = *(Vec3_s00ec2250*)&NormalizedSafe_ec2a70(Sub_ec2a70(*(cSPVector3*)&dir, pos));
     MoveToPointAndFacingAtSpeed(c, 2, (Vec3_s00ec2250*)&pos, (Vec3_s00ec2250*)&dir, 1.0f, g_f1470f1c);
     if (Noun(c) == 0 ||
         *(unsigned char*)((char*)Noun(c) + 0x4c8) != 0 ||
@@ -5461,41 +5457,55 @@ void* __cdecl FUN_00ecc7d0(void* a1)
     return 0;
 }
 
-// @ 0x00ecc550
-struct PropVtbl_ecbb10 {
-    void (__thiscall* Init)(void*);
-    void (__thiscall* RemoveChild)(void*);
-    unsigned char (__thiscall* GetInt)(void*, int, void**);
-    unsigned char (__thiscall* GetTag)(void*, int, void**);
+struct Property_ecbb10 { char mValue[0x12]; short mType; };
+struct PropertyList_ecbb10 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
+    virtual void slot18(); virtual void slot1c(); virtual void slot20();
+    virtual bool GetProperty(unsigned id, Property_ecbb10*& property);   // +0x24
 };
-struct Prop_ecbb10 { PropVtbl_ecbb10* vt; char pad[0x12 - 4]; short mType; };
+struct PropertyOwner_ecbb10 {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
+    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c();
+    virtual void slot20(); virtual void slot24(); virtual void slot28(); virtual void slot2c();
+    virtual void slot30(); virtual void slot34(); virtual void slot38(); virtual void slot3c();
+    virtual int slot40();
+    char pad04[0x1c];
+    PropertyList_ecbb10* mpPropList;   // +0x20
+    char pad24[0x54];
+    bool mFlag78;
+    int m7c;
+    char m80[4];
+};
+static __forceinline bool TryGetIntProperty_ecbb10(PropertyList_ecbb10* list, unsigned id, int& value)
+{
+    Property_ecbb10* property;
+    if (list->GetProperty(id, property) && property->mType == 9) {
+        value = *(int*)Property_GetInt_0(property);
+        return true;
+    }
+    return false;
+}
+// @ 0x00ecc550
 void __fastcall FUN_00ecc550(void* self)
 {
-    char* s = (char*)self;
+    PropertyOwner_ecbb10* s = (PropertyOwner_ecbb10*)self;
     FUN_00641e10(self);
-    Prop_ecbb10* p = *(Prop_ecbb10**)(s + 0x20);
-    if (p == 0) return;
-    p->vt->Init(p);
+    PropertyList_ecbb10* propList = s->mpPropList;
+    if (propList == 0) return;
+    propList->AddRef();
     {
-        void* out;
-        if ((*(unsigned char (__thiscall**)(Prop_ecbb10*, int, void**))((char**)*(void***)p + 9))(p, 0xec2942cd, &out)
-            && *(short*)((char*)out + 0x12) == 1) {
-            char* b = (char*)Property_GetBool_0(out);
-            if (*b) {
-                *(unsigned char*)(s + 0x78) = 1;
-                f00eed920((int)((*(void*(__thiscall**)(char*))(*(char**)s + 0x40))(s)), (int)(s + 0x80));
-            }
+        Property_ecbb10* property;
+        if (propList->GetProperty(0xec2942cd, property) && property->mType == 1 && *(bool*)Property_GetBool_0(property)) {
+            s->mFlag78 = true;
+            f00eed920(s->slot40(), (int)s->m80);
         }
     }
-    {
-        void* out;
-        if ((*(unsigned char (__thiscall**)(Prop_ecbb10*, int, void**))((char**)*(void***)p + 9))(p, 0x5888ef41, &out)
-            && *(short*)((char*)out + 0x12) == 9) {
-            int* v = (int*)Property_GetInt_0(out);
-            *(int*)(s + 0x7c) = *v;
-        }
-    }
-    p->vt->RemoveChild(p);
+    int value = 0;
+    if (TryGetIntProperty_ecbb10(propList, 0x5888ef41, value))
+        s->m7c = value;
+    propList->Release();
 }
 
 struct V2_ecbb10 { float x, y; };
