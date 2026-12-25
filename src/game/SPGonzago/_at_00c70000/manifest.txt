@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FindTarget@cTargetList@@QAEPAXPAX@Z  00c7d7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ??0cTargetList@@QAE@XZ  00c7d700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?HasKey@cTargetList@@QAE_NPAX@Z  00c7da70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7b670@@YAPAXPAX0@Z  00c7b670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
