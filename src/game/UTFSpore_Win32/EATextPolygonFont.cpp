@@ -546,7 +546,8 @@ struct MapLookup_s00892c70 {
     uint32_t m00;
     MapEntry_s00892c70** mpBuckets;                           // +0x04
     uint32_t mnBuckets;                             // +0x08
-    FindResult_s00892c70 find(const uint16_t& key);           // 0x00892970
+    __declspec(noalias) FindResult_s00892c70 find(const uint16_t& key);   // 0x00892970
+    MapEntry_s00892c70* endNode() const { return mpBuckets[mnBuckets]; }
 };
 
 // The virtual called inside the section, through its vtable slot.
@@ -571,8 +572,8 @@ struct LookupOwner_s00892c70 : LookupVirtuals_s00892c70 {
     uint32_t pad04[(0x28 - 0x04) / 4];
     CriticalSection_s00892c70 mSection;                       // +0x28
     uint32_t pad40[(0x104 - 0x40) / 4];
-    int mCount104;                                  // +0x104
-    int mCount108;                                  // +0x108
+    uint32_t mCount104;                             // +0x104
+    uint32_t mCount108;                             // +0x108
     float mValue10C;                                // +0x10C
     float mValue110;                                // +0x110
     uint32_t pad114[(0x120 - 0x114) / 4];
@@ -581,29 +582,27 @@ struct LookupOwner_s00892c70 : LookupVirtuals_s00892c70 {
     uint32_t pad128[(0x150 - 0x128) / 4];
     MapLookup_s00892c70 mMap;                                 // +0x150
 
-    bool Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
+    bool Add(uint32_t** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
 };
 // ---- items of slice s00892c70 end
 
 // @ 0x00892c70
-bool LookupOwner_s00892c70::Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5)
+bool LookupOwner_s00892c70::Add(uint32_t** ppOut, uint16_t key, int unused3, int unused4, int unused5)
 {
     EnterCriticalSection(&mSection);
-
-    FindResult_s00892c70 found = mMap.find(key);
-    if (found.mpEntry == mMap.mpBuckets[mMap.mnBuckets]) {
+    MapEntry_s00892c70* pEntry = mMap.find(key).mpEntry;
+    if (pEntry != mMap.endNode()) {
+        Start(key, &mValue10C);
+        mnFlags = 0x20;
+        mpValue = &pEntry->mValue;
+        mCount104 = (uint32_t)mValue10C;    // an unsigned cast is what cl inlines as fistp (a signed one calls _ftol2)
+        mCount108 = (uint32_t)mValue110;
+        *ppOut = &mCount104;
         LeaveCriticalSection(&mSection);
-        return false;
+        return true;
     }
-    Start(key, &mValue10C);
-
-    mCount104 = (int)mValue10C;
-    mnFlags = 0x20;
-    mpValue = &found.mpEntry->mValue;
-    mCount108 = (int)mValue110;
-    *ppOut = &mCount104;
     LeaveCriticalSection(&mSection);
-    return true;
+    return false;
 }
 
 // ---- items of slice s00892d60 begin

@@ -1,5 +1,4 @@
 # VA      diff bytes  reason (all functions below compile, link and are semantically complete)
-0098b940  341   WinTextEdit::GetVAlignmentOffset: the original hoists the extent accumulation and reorders the areaTop/areaBottom reloads; ours re-emits them in source order
 0098bea0  178   WinTextEdit::TrimRedoList: same as TrimUndoList
 
 # equivalence run (tools/difftest/equiv.py, default inputs) for the non-byte-exact functions:

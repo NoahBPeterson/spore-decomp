@@ -743,6 +743,7 @@ struct TextEditRect : public EA::RectT<float> {
         mRight = r;
         mBottom = b;
     }
+    float Height() const { return mBottom - mTop; }
 };
 
 #pragma pack(push, 4)
@@ -2140,30 +2141,42 @@ const EA::UTFWinControls::Paragraph* EA::UTFWinControls::WinTextEdit::FindParagr
     return eastl::upper_bound(mParagraphs.mpBegin, mParagraphs.mpEnd, idx, cmp) - 1;
 }
 
+// By-value y: retail passes a copy of the scroll position by reference.
+static __forceinline const EA::UTFWinControls::Paragraph* FindFirstBelowY(
+    const EA::UTFWinControls::Paragraph* begin, const EA::UTFWinControls::Paragraph* end, float y)
+{
+    return eastl::upper_bound(begin, end, y, EA::UTFWinControls::YPosComparator());
+}
+
 // @ 0x0098b940
 float EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
 {
-    const float base = mScroll.mScrollY;
-    const Paragraph* first = UpperBoundByY(mParagraphs.mpBegin, mParagraphs.mpEnd, base);
-    const float target = (mVisibleArea.mBottom - mVisibleArea.mTop) + base;
-    const Paragraph* last = UpperBoundByY(mParagraphs.mpBegin, mParagraphs.mpEnd, target);
+    const Paragraph* end = mParagraphs.mpEnd;
+    const float top = mScroll.mScrollY;
+    const Paragraph* begin = mParagraphs.mpBegin;
+    const Paragraph* first = FindFirstBelowY(begin, end, top) - 1;
+    const Paragraph* last = FindFirstBelowY(begin, end, mVisibleArea.Height() + top);
 
-    float acc = 0.0f;
-    for (const Paragraph* p = first - 1; p != last; ++p) {
-        float e = p->mYPos - acc;
-        if (!(acc == p->mYPos))
-            acc = e + acc;
-        acc = p->mExtentY + acc;
+    float textHeight = 0.0f;
+    for (const Paragraph* p = first; p != last; ++p) {
+        if (textHeight != p->mYPos)
+            textHeight += p->mYPos - textHeight;
+        textHeight += p->mExtentY;
     }
 
-    if (acc <= (mVisibleArea.mBottom - mVisibleArea.mTop) ||
-        (static_cast<unsigned>(last - first) == 1 && (first - 1)->mTextLines == 1)) {
-        if (mValignMode == 1)
-            return ((mVisibleArea.mBottom - mVisibleArea.mTop) - acc) * 0.5f;
-        if (mValignMode == 2)
-            return (mVisibleArea.mBottom - mVisibleArea.mTop) - acc;
+    float offset = 0.0f;
+    // Align only when the text fits, or is a single one-line paragraph.
+    if (textHeight <= mVisibleArea.Height() || (last - first == 1 && first->mTextLines == 1)) {
+        switch (mActualStyle.mVAlignment) {
+        case EA::Text::kVACenter:
+            offset = static_cast<float>(floor((mVisibleArea.Height() - textHeight) * 0.5f));
+            break;
+        case EA::Text::kVABottom:
+            offset = static_cast<float>(floor(mVisibleArea.Height() - textHeight));
+            break;
+        }
     }
-    return acc;
+    return offset;
 }
 
 // @ 0x0098bab0

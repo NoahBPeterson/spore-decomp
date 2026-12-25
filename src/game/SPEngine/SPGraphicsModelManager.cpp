@@ -119,8 +119,19 @@ struct S8 { void m4a0(int*, int*); };  // 0x006ec4a0
 extern "C" void FUN_00747340(int) throw(...);  // 0x00747340
 namespace port_00702500 { struct OwnedVector { ~OwnedVector(); }; }  // 0x00702500
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }  // 0x0069b1c0
-struct PickSrc {
-    unsigned short f0, f1; float a, b, c; int d; float rot[9];
+struct PickSrc {                                 // cSPTransform layout with the inline copy this file needs
+    unsigned short mFlags, mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    PickSrc() {}
+    PickSrc(const PickSrc& o) : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation), mScale(o.mScale) { mRotation.Assign(o.mRotation); }
+    __forceinline void Translate(const cSPVector3& v)
+    {
+        mTranslation.x += v.x; mTranslation.y += v.y; mTranslation.z += v.z;
+        mFlags |= 4;   // cSPTransform::kHasTranslation
+        mModificationCount++;
+    }
     void Accumulate(const PickSrc& xf);   // 0x0040ccb0
 };
 struct MapUU { unsigned int* operator_idx(const unsigned int*); };  // 0x00643a40
@@ -1658,12 +1669,16 @@ struct cModelNode {
   char padb0[4];
   cB4Obj mB4;               // +0xb4
   uint8_t mFlagCC;          // +0xcc
-  char padcd[0x12c - 0xcd];
+  char padcd[0xe4 - 0xcd];
+  PickSrc mPickXf;          // +0xe4
+  char pad11c[0x12c - 0x11c];
   uint32_t mFlags12c;       // +0x12c
   char pad130[0x138 - 0x130];
   uint32_t mCreateFlags;    // +0x138
   cModelNode(cModelWorld_s0074_d4b0* world);   // 0x00746e50
   void* Obj() { return (char*)this + 8; }
+  // mCookie (+0x9c) starts an array of model instances, indexed by kind (4 = mCookie2).
+  SP::cModelInstanceRetail* Instance(int kind) const { return (SP::cModelInstanceRetail*)(&mCookie)[kind]; }
 };
 #pragma pack(pop)
 struct FixedAllocatorBase_00926650 { bool AddCore(void* core, unsigned n); };   // 0x00926650
@@ -6172,30 +6187,20 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
 }
 
 // @ 0x00748ad0
-int FUN_00748ad0(float* a, int b, unsigned short* src, int param_4, int param_5, int model, int idx, int param_8, float radius)
+// Picks one node's model: a sphere test when radius > 0, otherwise a line test.
+bool FUN_00748ad0(const float* p0, const float* p1, const PickSrc* xf, const cBBoxPOD* box, const float* rot,
+                  cModelNode* node, int kind, float* hit, float radius)
 {
-    PickSrc local;
-    local.f0 = src[0];
-    local.f1 = src[1];
-    local.a = *(float*)(src + 2);
-    local.b = *(float*)(src + 4);
-    local.c = *(float*)(src + 6);
-    local.d = *(int*)(src + 8);
-    memcpy(local.rot, src + 10, sizeof(local.rot));
-    local.Accumulate(*(const PickSrc*)(model + 0xe4));
-    void* inst = *(void**)(model + 0x9c + idx * 4);
-    if (radius <= 0.0f) {
-        if (((cModelInstanceQ*)inst)->PickLineWithHit(a, (const void*)b, &local, (void*)param_8)) return 1;
+    PickSrc local(*xf);
+    local.Accumulate(node->mPickXf);
+    if (radius > 0.0f) {
+        local.Translate(cSPVector3(-p0[0], -p0[1], -p0[2]));
+        ((XForm2*)&local)->Apply(rot);
+        if (node->Instance(kind)->IntersectsSphere(box, (cTransformData*)&local, false)) return true;
     } else {
-        local.f0 |= 4;
-        local.f1++;
-        local.a += -a[0];
-        local.b += -a[1];
-        local.c += -a[2];
-        ((XForm2*)&local)->Apply((const float*)param_5);
-        if (cModelInstance_IntersectsSphere(inst, (float*)param_4, &local, false)) return 1;
+        if (node->Instance(kind)->PickLineWithHit(p0, p1, (cTransformData*)&local, hit)) return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00748c30

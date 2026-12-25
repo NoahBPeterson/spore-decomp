@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?HueToByte@@YAENNN@Z  00917e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetModuleSizeInfo@@YA_JXZ  0091a1d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetTickCount100ns@@YAXPAI@Z  0091ffd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?HslToRgb@@YAXMMMPAE00@Z  00917f80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
