@@ -15551,11 +15551,143 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def7c0()
 }
 }  // namespace SP
 
+struct cNavigationWindow {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual struct cNavigationText* AsInterface(unsigned id);                              // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual unsigned GetFlags();                                                           // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);                                            // +0x7c
+    bool IsChecked() { return (GetFlags() >> 2) & 1; }
+};
+struct cNavigationText {                                                                   // interface 0xcf428691 of a text field
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void SetColor(int index, unsigned color);                                      // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual int GetLength();                                                               // +0x50
+};
+struct cNavigationAppSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual bool IsCheating();                                                             // +0x54
+};
+struct cNavigationName {                                                                   // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct cNavigationGame {                                                                   // the game being set up
+    cNavigationName mName;                                                                 // +0x00
+    uint8_t         mPad10[0x10];
+    cNavigationName mPlanetName;                                                           // +0x20
+    uint8_t         mPad30[0x4c - 0x30];
+    int             mField4c;                                                              // +0x4c
+    uint8_t         mPad50[0xa8 - 0x50];
+    int             mType;                                                                 // +0xa8
+};
+struct cNavigationScreen {                                                                 // cGalaxyGameEntryUIStateMachine
+    uint8_t          mPad00[0x28];
+    uint8_t          mLayout[0x74 - 0x28];                                                 // +0x28  cSPUILayout
+    int              mState;                                                               // +0x74
+    uint8_t          mPad78[0x628 - 0x78];
+    cNavigationGame* mpGame;                                                               // +0x628
+    cNavigationWindow* Window(unsigned id) { return (cNavigationWindow*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1); }
+};
+static __forceinline bool IsCheating() { return ((cNavigationAppSystem*)::SP::AppSystem())->IsCheating(); }
+
+static __forceinline bool IsWindowChecked(cNavigationWindow* window)
+{
+    if (window)
+        return (window->GetFlags() >> 2) & 1;
+    return false;
+}
+
 // @ 0x00def8c0
+// Enables and disables the screen's buttons for the step it is at.
 namespace SP {
 __declspec(noinline) void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::UpdateNavigationControls()
 {
-    (void)*(volatile int*)this;
+    cNavigationScreen* const self = (cNavigationScreen*)this;
+    bool canContinue = true;
+    bool canGoBack = true;
+    self->Window(0x5933fe0)->SetFlag(1, true);
+    if (self->mState == 0xc) {
+        canGoBack = false;
+        canContinue = false;
+    }
+    if (self->mpGame && self->mpGame->mType == 6)
+        canContinue = false;
+    if (self->mState == 0xb)
+        canContinue = false;
+    if (self->mState == 1) {
+        canGoBack = false;
+        canContinue = false;
+        self->Window(0x5933fe0)->SetFlag(1, false);
+    }
+    if (self->mState == 0xa)
+        canContinue = !self->mpGame->mPlanetName.empty() || IsCheating();
+    if (self->mState == 2)
+        canContinue = IsCheating();
+    if (self->mState == 3) {
+        if (!IsCheating())
+            canContinue = self->mpGame->mField4c != 0;
+        else
+            canContinue = true;
+    }
+    if (self->mState == 8 || self->mState == 9) {
+        if (!IsCheating())
+            canContinue = ((::cGalaxyGameEntryUIStateMachine*)this)->CanPlay();
+        else
+            canContinue = true;
+    }
+
+    bool canStart = true;
+    cNavigationWindow* const first = self->Window(0x59461b0);
+    if (IsWindowChecked(first)) {
+        cNavigationWindow* const second = self->Window(0x59461b2);
+        if (IsWindowChecked(second))
+            canStart = false;
+    }
+    if (cNavigationWindow* const start = self->Window(0x59434c1))
+        start->SetFlag(2, canStart);
+
+    if (self->mpGame && self->mState == 4) {                                               // naming the game
+        cNavigationWindow* const field = self->Window(0x5400fa5);
+        cNavigationText* const text = field ? field->AsInterface(0xcf428691) : 0;
+        if (IsPlanetNameUsed(self->mpGame->mName.c_str())) {                                      // the name is taken
+            canContinue = false;
+            text->SetColor(0, 0xffff0000);
+            self->Window(0x5f0fca5)->SetFlag(1, true);
+        } else {
+            canContinue = true;
+            text->SetColor(0, 0xff000000);
+            self->Window(0x5f0fca5)->SetFlag(1, false);
+        }
+        if (text->GetLength() == 0) {
+            canContinue = false;
+            self->Window(0x6777671)->SetFlag(1, true);
+        } else {
+            self->Window(0x6777671)->SetFlag(1, false);
+        }
+    } else {
+        self->Window(0x5f0fca5)->SetFlag(1, false);
+    }
+
+    const unsigned tab = ((GalaxyUI*)this)->FUN_00deefb0(self->mState);
+    if (tab)
+        self->Window(tab)->SetFlag(2, true);
+    self->Window(0x5944088)->SetFlag(1, canContinue);
+    self->Window(0x5384d05)->SetFlag(2, canContinue);
+    self->Window(0x5951103)->SetFlag(2, canContinue);
+    self->Window(0x684d4d7)->SetFlag(1, canContinue);
+    self->Window(0x5933fe0)->SetFlag(2, canGoBack);
 }
 }  // namespace SP
 

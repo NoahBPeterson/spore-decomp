@@ -1,1 +1,0 @@
-00def8c0  -  stub: placeholder body (ours 3 bytes, retail 823 bytes); needs real source; match/slices/s00def400/s00def400.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 823 bytes - UpdateNavigationControls not reconstructed.
