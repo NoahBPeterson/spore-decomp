@@ -54,22 +54,23 @@ extern "C" void FUN_00777720(int* a, int b, int c) throw(...)
 extern "C" int FUN_00777740(int* a) throw(...)
 { (void)a; return 0; }
 
+static __forceinline bool WriteValue(EA::IO::IStream* io, uint32_t value) { return EA::IO::WriteUint32(io, &value, 1, 0); }
+
 // @ 0x00777760
 namespace SP {
 bool cShaderBase::Write(EA::IO::IStream* io)
 {
-    uint32_t geomType = (uint32_t)m_geomType;
-    uint32_t flags = m_flags;
-    uint32_t elementTypes = m_elementTypes;
-    uint32_t maxVS = m_maxVSVersionSupported ? (uint32_t)m_maxVSVersionSupported | 0xfffe0000 : 0;
-    uint32_t maxPS = m_maxPSVersionSupported ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
-    uint32_t behavior = *(const uint32_t*)&mName;   // retail keeps the behaviour flags at 0x44 (the header's mBehaviorFlags is relaid)
-    EA::IO::WriteUint32(io, &flags, 1, 0);
-    EA::IO::WriteUint32(io, &geomType, 1, 0);
-    EA::IO::WriteUint32(io, &elementTypes, 1, 0);
-    EA::IO::WriteUint32(io, &maxVS, 1, 0);
-    EA::IO::WriteUint32(io, &maxPS, 1, 0);
-    EA::IO::WriteUint32(io, &behavior, 1, 0);
+    const uint32_t geomType = (uint32_t)m_geomType;
+    const uint32_t flags = m_flags;
+    const uint32_t elementTypes = m_elementTypes;
+    const uint32_t maxVS = m_maxVSVersionSupported > 0 ? (uint32_t)m_maxVSVersionSupported | 0xfffe0000 : 0;
+    const uint32_t maxPS = m_maxPSVersionSupported > 0 ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
+    WriteValue(io, flags);
+    WriteValue(io, geomType);
+    WriteValue(io, elementTypes);
+    WriteValue(io, maxVS);
+    WriteValue(io, maxPS);
+    WriteValue(io, *(const uint32_t*)&mName);   // retail keeps the behaviour flags at 0x44 (the header's mBehaviorFlags is relaid)
     return true;
 }
 }  // namespace SP
