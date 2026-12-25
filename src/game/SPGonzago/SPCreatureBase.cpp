@@ -1916,7 +1916,7 @@ RandomLinearCongruential RandomGet();
 cSPVector3 RotateVector(const cSPVector3& v, const RwQuaternion& q);   // 0x0059aed0
 namespace sp7a0 { struct Vec_s005ab7a0; }
 // 0x0059ab70: every component is finite (defined in SPEditors/SPEditorAnimatedCreatureManager.cpp)
-int IsValidDirection_s005ab7a0(const sp7a0::Vec_s005ab7a0& v);
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);
 extern const cSPVector3 gLookAtRestAxis;   // 0x0168db60
 extern float gLookAtBlend;                 // 0x01572044: 0.75, weight of the previous look-at point
 extern float gLookAtDistance;              // 0x01572048: 10
@@ -9453,7 +9453,7 @@ void Simulator_cCreatureBase::UpdateLookAt(const LookAtTarget& target)
         const cSPVector3 axis = gLookAtRestAxis;
         cSPVector3 facing(-axis);
         SetVector(facing, RotateVector(facing, mpAnimatedCreature->mOrientation));
-        if (!(unsigned char)IsValidDirection_s005ab7a0((const sp7a0::Vec_s005ab7a0&)facing))
+        if (!(unsigned char)IsValidDirection((const sp7a0::Vec_s005ab7a0&)facing))
             SetVector(facing, -axis);
         direction = facing;
     }

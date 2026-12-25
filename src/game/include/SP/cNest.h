@@ -23,7 +23,7 @@ namespace SP {
 
 // dev size 0xf8 -> retail size 0x130 (from the constructor 0x00c6a870, overrides/SP/cNest.json)
 #pragma pack(push, 8)
-class cNest : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x2c */, public SP::cInteractionTarget /* +0xb0 */ {
+class cNest : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x34 */, public SP::cInteractionTarget /* +0x108 */ {
  public:
   enum {
     kFlag_DiscoveredByAvatar = 1,
