@@ -365,11 +365,17 @@ public:
 StyleManager* GetStyleManager(bool create);                       // 0x00885bd0
 } }
 namespace EA { namespace UTFWinControls {
-class WinTextEdit : public EA::UTFWin::Window, public IWinTextEdit {   // 0x658
+class WinTextEdit {   // defined in UTFSpore_Win32/TextEdit.cpp
+public:
+    bool Init();                                                  // 0x0098cc70
+};
+} }
+// EA::UTFWinControls::WinTextEdit with its real bases, for the interface casts and virtual calls below.
+class TextEditWindow : public EA::UTFWin::Window, public EA::UTFWinControls::IWinTextEdit {   // 0x658
 public:
     virtual int AddRef();
     virtual int Release();
-    virtual ~WinTextEdit();
+    virtual ~TextEditWindow();
     virtual void* AsInterface(EA::COM::InterfaceId);
     // The input and layout handlers, +0x28..+0x88: 25 in retail, four of which stand in Window.h as slot_47..slot_50.
     virtual void Handler4();
@@ -394,16 +400,15 @@ public:
     virtual void Handler23();
     virtual void Handler24();
 
-    bool Init();                                                  // 0x0098cc70
+    bool Init() { return ((EA::UTFWinControls::WinTextEdit*)this)->Init(); }
     uint32_t TextStyleId() const { return ((const uint32_t*)static_cast<const EA::UTFWin::Window*>(this))[0xc0 / 4]; }   // retail's Window::mTextStyle
 
     uint32_t mTextEditStorage[0xfc];                              // +0x210
     bool     mCaretVisible;                                       // +0x600
     uint32_t mTextEditTail[0x15];                                 // +0x604
 };
-} }
 // The window an IME draws the text being composed in, over the control that has the focus.
-class IMEComposition : public EA::UTFWinControls::WinTextEdit, public EA::Messaging::IHandler {
+class IMEComposition : public TextEditWindow, public EA::Messaging::IHandler {
 public:
     virtual ~IMEComposition();
     virtual bool HandleMessage(unsigned int, void*);
@@ -416,7 +421,7 @@ public:
     bool mbInitialized;                                           // +0x660
     uint32_t mStorage664[9];                                      // +0x664
     EA::AutoRefCount<EA::UTFWin::Window> mpFocusWindow;           // +0x688
-    EA::AutoRefCount<EA::UTFWinControls::WinTextEdit> mpFocusTextEdit;   // +0x68c
+    EA::AutoRefCount<TextEditWindow> mpFocusTextEdit;                 // +0x68c
     uint32_t mStorage690[10];                                     // +0x690
     EA::Text::TextStyle* mpTextStyle;                             // +0x6b8
 };
@@ -442,7 +447,7 @@ bool IMEComposition::Init(void*)
     if (!mbInitialized) {
         mbInitialized = true;
         mCaretVisible = true;
-        WinTextEdit::Init();
+        TextEditWindow::Init();
         EA::Text::TextStyle* const style = EA::Text::GetStyleManager(true)->GetStyle(TextStyleId(), 0);
         // Retail reads the window's vtable pointer before it stores the style, which a plain GetManager() call never does.
         const WindowVtable* const windowVtable = *(const WindowVtable* const*)static_cast<EA::UTFWin::IWindow*>(this);
@@ -450,7 +455,7 @@ bool IMEComposition::Init(void*)
         EA::UTFWin::IWindow* const focus = windowVtable->GetManager(this)->GetFocus(0);
         mpFocusWindow = WindowCast<EA::UTFWin::Window, EA::UTFWin::IWindow>(focus, kIID_IWindow);
         if (mpFocusWindow) {
-            mpFocusTextEdit = WindowCast<EA::UTFWinControls::WinTextEdit, EA::UTFWinControls::IWinTextEdit>(focus, kIID_IWinTextEdit);
+            mpFocusTextEdit = WindowCast<TextEditWindow, EA::UTFWinControls::IWinTextEdit>(focus, kIID_IWinTextEdit);
             if (!mpFocusTextEdit) {
                 mbInitialized = false;
                 mpFocusWindow.Reset();
