@@ -110,6 +110,9 @@ extern "C" void* FUN_006980c0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::
 // @ 0x006980e0
 extern "C" void* FUN_006980e0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 3, 0); return a; }
 
+// @ 0x00698100
+extern "C" void* FUN_00698100(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 4, 0); return a; }
+
 // @ 0x00698120
 extern "C" void* FUN_00698120(EA::IO::IStream* a, int* b) throw(...) { EA::IO::ReadInt32(a, b, 9, 0); return a; }
 

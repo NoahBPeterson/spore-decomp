@@ -232,7 +232,6 @@ struct cGameEditModeStrategy {
     u8   FUN_00d1c2e0(int key, int state);                    // 0x00d1c2e0
     u8   FUN_00d1c400(int a, f32 b, f32 c, int d);            // 0x00d1c400
     u8   Shutdown();                                          // 0x00d1c5d0
-    u32  SaveScenario();                                      // 0x00d1cb00
 };
 }
 namespace SP {
@@ -924,10 +923,126 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     ((VFnV)mpVftable0[0x4c / 4])(this);
 }
 
-// @ 0x00d1cb00
-u32 SP::cGameEditModeStrategy::SaveScenario()
+#include "eastl/string.h"
+#include "EA/IO/IStream.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
+void operator delete[](void* p);                                        // 0x00f47380
+bool EnsureDirectoryExists(const wchar_t* dir);                         // 0x00932ae0
+EA::ResourceMan::Database* FUN_00685d40(const EA::ResourceMan::Key& key);   // 0x00685d40, the database a new record of this kind goes to
+extern "C" char FUN_008ddb90(void* self, int a2, int a3, int a4, int a5);   // 0x008ddb90, writes one record
+extern "C" void* FUN_006980e0(EA::IO::IStream* stream, unsigned* position) throw(...);      // 0x006980e0
+extern "C" void* FUN_00698100(EA::IO::IStream* stream, unsigned* orientation) throw(...);   // 0x00698100
+extern wchar_t gEmptyString16[];                                        // 0x01667bac
+struct cWString { __declspec(noalias) void RangeInitialize(const wchar_t* s); };            // 0x00579a90
+namespace EA { namespace IO {
+bool WriteUint32(IStream* stream, const uint32_t* data, uint32_t count, int endian);   // 0x0093aa70
+bool WriteUint16(IStream* stream, const uint16_t* data, uint32_t count, int endian);   // 0x0093a9d0
+class MemoryStreamOps {
+public:
+    MemoryStreamOps(void* pData, void* nSize, int name);                // 0x0093c270
+    void SetResize(int index, float value);                             // 0x0093bb40
+    void* mWords[9];
+};
+class MemoryStream_s0093_b9e0 { public: bool SetSizeEx(uint32_t size); };   // 0x0093c130
+} }
+struct MemoryStream_s0093_ba70 { int GetData(); };                      // 0x0093ba70
+struct ScenarioString : eastl::basic_string<wchar_t> {
+    ScenarioString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    ScenarioString(const wchar_t* s) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(s); }
+    ~ScenarioString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+static __forceinline int ScenarioStringLength(const wchar_t* s)
 {
-    return 0;
+    const wchar_t* end = s;
+    while (*end)
+        ++end;
+    return (int)(end - s);
+}
+static __forceinline void SetScenarioString(eastl::basic_string<wchar_t>& to, const wchar_t* s) { to.assign(s, s + ScenarioStringLength(s)); }
+static __forceinline void WriteValue(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+static __forceinline void WriteValue(EA::IO::IStream* stream, uint16_t value) { EA::IO::WriteUint16(stream, &value, 1, 0); }
+struct ScenarioStreamRef {
+    EA::IO::IStream* mpObject;
+    ScenarioStreamRef(EA::IO::IStream* stream) : mpObject(stream) { if (mpObject) mpObject->AddRef(); }
+    ~ScenarioStreamRef() { if (mpObject) mpObject->Release(); }
+    EA::IO::IStream* operator->() const { return mpObject; }
+    operator EA::IO::IStream*() const { return mpObject; }
+};
+struct ScenarioPlace {};
+inline void* operator new(unsigned int, void* place, ScenarioPlace) throw() { return place; }
+static __forceinline EA::IO::IStream* NewMemoryStream()
+{
+    void* const memory = operator new[](sizeof(EA::IO::MemoryStreamOps), "App/Scenario/MemoryStream", 0, 0, 0, 0);
+    return memory ? (EA::IO::IStream*)new (memory, ScenarioPlace()) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream") : 0;
+}
+struct ScenarioSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual unsigned* GetPosition();                                    // +0x2c
+    virtual unsigned* GetOrientation();                                 // +0x30
+};
+struct ScenarioMarker {
+    char     pad000[0x34];
+    ScenarioSpatial mSpatial;                                           // +0x34
+    char     pad038[0x108 - 0x38];
+    uint32_t mKey[3];                                                   // +0x108
+    char     mData[0x88];                                               // +0x114
+};
+struct ScenarioMarkerVector {
+    ScenarioMarker** mpBegin;
+    ScenarioMarker** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct ScenarioMarkerList { void* mVtbl; ScenarioMarkerVector mMarkers; };
+// @ 0x00d1cb00
+// Writes every marker of the adventure to a record of the given name.
+bool SaveScenario(const wchar_t* pName)
+{
+    EA::ResourceMan::Manager* const manager = SP::ResourceManager();
+    if (!manager)
+        return false;
+    SetScenarioString(*(eastl::basic_string<wchar_t>*)&g15826ac, ScenarioString(pName).c_str());
+
+    EA::ResourceMan::Key key;
+    key.mInstance = 0;
+    key.mType = 0;
+    key.mGroup = 0;
+    manager->GetKeyFromName(key, pName, 0x47b8300, 0x2412c19);
+    EA::ResourceMan::Database* const database = FUN_00685d40(key);
+    EnsureDirectoryExists(database->GetLocation());
+
+    ScenarioMarkerVector& markers = ((ScenarioMarkerList*)((cGameNounManager_s00d1_cdf0*)SP::NounManager())->GetGameDataVector(
+        (void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e))->mMarkers;
+    const uint32_t count = markers.size();
+    ScenarioStreamRef stream(NewMemoryStream());
+    ((EA::IO::MemoryStreamOps*)stream.mpObject)->SetResize(1, 1.0f);
+    ((EA::IO::MemoryStream_s0093_b9e0*)stream.mpObject)->SetSizeEx(count * 0xb0);
+    WriteValue(stream, (uint32_t)3);
+    WriteValue(stream, count);
+    WriteValue(stream, (uint16_t)0x88);
+    for (ScenarioMarker** it = markers.mpBegin, **end = markers.mpEnd; it != end; ++it) {
+        ScenarioMarker* const marker = *it;
+        ScenarioSpatial& spatial = marker->mSpatial;
+        unsigned* const position = spatial.GetPosition();
+        unsigned* const orientation = spatial.GetOrientation();
+        FUN_006980e0(stream, position);
+        FUN_00698100(stream, orientation);
+        WriteValue(stream, marker->mKey[0]);
+        WriteValue(stream, marker->mKey[1]);
+        WriteValue(stream, marker->mKey[2]);
+        stream->Write(marker->mData, sizeof(marker->mData));
+    }
+    ScenarioString fileName;
+    fileName.sprintf(L"%ls.scn", pName);
+    manager->SetKeyName(key, fileName.c_str());
+    const bool written = ((bool (__cdecl*)(void*, int, int, int, int))FUN_008ddb90)(database, (int)&key, ((MemoryStream_s0093_ba70*)stream.mpObject)->GetData(), stream->GetSize(), 1);
+    stream->Close();
+    return written;
 }
 
 // @ 0x00d1cdf0

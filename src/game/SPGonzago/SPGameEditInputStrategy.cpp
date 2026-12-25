@@ -1959,7 +1959,7 @@ __forceinline void PrepareDialog();  // 0x00b908c0
 extern "C" int GetCurrentGameModeAlt();                        // 0x00b5b820
 void EnterGameMode(int mode);                         // 0x00ba1c60
 extern "C" char FUN_00b931c0(void* self, int type, int id);   // 0x00b931c0
-void SaveScenario(const wchar_t* pName);              // 0x00d1cb00
+bool SaveScenario(const wchar_t* pName);              // 0x00d1cb00
 extern "C" unsigned char FUN_00d1c610(int id, int b); // 0x00d1c610
 uint32_t GetGameplayMarkerClassId(uint32_t type);     // 0x00d15b30
 struct UIMessage {
