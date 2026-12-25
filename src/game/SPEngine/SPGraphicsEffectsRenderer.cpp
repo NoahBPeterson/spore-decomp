@@ -7,6 +7,7 @@
 
 extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 
+#include "cSPBoundingBox.h"
 #include "SP/Accessor.h"
 #include "SP/cIMaterialManager.h"
 #include "game/types.h"
@@ -402,7 +403,7 @@ public:
     void Method7d00(float);                                  // 0x006e7d00
     void Method7d40(int, uint32_t*, float);                 // 0x006e7d40
     void Method7da0();                                       // 0x006e7da0
-    void Method7dd0(int, float*, float);                     // 0x006e7dd0
+    void Method7dd0(int, const struct cSPBoundingBox&, float);                     // 0x006e7dd0
     void Method7ed0(int, uint32_t*, float);                 // 0x006e7ed0
     ~Host3();                                                // 0x006e7f30
     void Method7fa0(int index, int value);                   // 0x006e7fa0
@@ -3653,35 +3654,49 @@ void Host3::Method7da0()
     }
 }
 
+// One 0x70-byte region of Host3 (vector at +0x174).
+struct EffectRegion_006e7dd0 {
+    char mReserved00[0x2c];
+    cSPBoundingBox mBounds;    // +0x2c
+    float mWeight;             // +0x44
+    char mReserved48[0x64 - 0x48];
+    void* mpHandle;            // +0x64
+    char mReserved68[8];
+};
+struct EffectRegionVector_006e7dd0 {
+    EffectRegion_006e7dd0* mpBegin;
+    EffectRegion_006e7dd0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    EffectRegion_006e7dd0& operator[](int i) { return mpBegin[i]; }
+};
+inline cSPVector3 GetCenter_006e7dd0(const cSPBoundingBox& box)
+{
+    cSPVector3 sum(box.mMin.x + box.mMax.x, box.mMax.y + box.mMin.y, box.mMax.z + box.mMin.z);
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
 // @ 0x006e7dd0
-void Host3::Method7dd0(int index, float* v, float w)
+void Host3::Method7dd0(int index, const cSPBoundingBox& box, float weight)
 {
     if (index < 0)
         return;
-    int count = (int)(((uint8_t*)m178 - (uint8_t*)m174) / 0x70);
+    EffectRegionVector_006e7dd0& regions = *(EffectRegionVector_006e7dd0*)&m174;
+    const int count = regions.size();
+    _ReadWriteBarrier();
     if (index >= count)
         return;
-    uint8_t* e = (uint8_t*)m174 + index * 0x70;
-    *(uint32_t*)(e + 0x38) = *(uint32_t*)((uint8_t*)v + 0x0c);
-    *(uint32_t*)(e + 0x3c) = *(uint32_t*)((uint8_t*)v + 0x10);
-    *(uint32_t*)(e + 0x40) = *(uint32_t*)((uint8_t*)v + 0x14);
-    *(uint32_t*)(e + 0x2c) = *(uint32_t*)((uint8_t*)v + 0x00);
-    *(uint32_t*)(e + 0x30) = *(uint32_t*)((uint8_t*)v + 0x04);
-    *(uint32_t*)(e + 0x34) = *(uint32_t*)((uint8_t*)v + 0x08);
-    *(float*)(e + 0x44) = w;
+    EffectRegion_006e7dd0& region = regions[index];
+    region.mBounds.mMax = box.mMax;
+    region.mBounds.mMin = box.mMin;
+    region.mWeight = weight;
 
-    MidObj* obj = m1e0;
-    if (obj == 0)
-        return;
-    float mid[3];
-    mid[0] = (v[0] + v[3]) * g_RealHalf;
-    mid[1] = (v[1] + v[4]) * g_RealHalf;
-    mid[2] = (v[2] + v[5]) * g_RealHalf;
-    void* cur = *(void**)(e + 0x64);
-    if (cur == 0) {
-        *(void**)(e + 0x64) = obj->v6(1.0f, mid);
-    } else {
-        obj->v7(1.0f, mid, (uint32_t)(unsigned)cur);
+    if (m1e0 != 0) {
+        void* const handle = region.mpHandle;
+        const cSPVector3 center = GetCenter_006e7dd0(box);
+        MidObj* const obj = m1e0;
+        if (handle == 0)
+            region.mpHandle = obj->v6(1.0f, &center.x);
+        else
+            obj->v7(1.0f, &center.x, (uint32_t)(unsigned)handle);
     }
 }
 

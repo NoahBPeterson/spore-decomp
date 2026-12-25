@@ -1,2 +1,1 @@
-00aa0030 767 UNSUPPORTED: complete ctor impl (all fields stored in original order); MSVC reorders the leading stores and materialises the float->int constant copies differently (1159 vs 1114 bytes); equiv UNSUPPORTED (unresolved helper symbol MatDst::assign, i.e. Matrix3::Assign 0x41cb40)
 00aa06b0 846 UNSUPPORTED: complete on_msg impl (dispatch gate, text re-bind XformMsg path, spawner index bookkeeping, free-list return); 5 unresolved externals (MsgSelf::notify, EffVec::push, TextSvc::find, TextRef::assign, IntVec::insert); 874 vs 810 bytes

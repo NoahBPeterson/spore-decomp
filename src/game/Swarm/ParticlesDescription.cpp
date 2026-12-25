@@ -1084,7 +1084,6 @@ static const float g_minf = 10000.0f;
 
 static const float g_maxf = -10000.0f;
 
-extern "C" const float  g_half;
 
 static const double g_neg_one = -1.0;
 
@@ -1114,7 +1113,6 @@ extern "C" const float  g_vec_b[3];
 // 0x1418f90
 extern "C" const uchar  g_ident_mat[0x30];
 
-extern "C" const float  g_half;
 
 // 0x1454410
 struct GObj {
@@ -1123,7 +1121,6 @@ struct GObj {
     // 0x008..0x023 scalars
     RefNode     head;       // 0x024 (next/prev), count at 0x02c
 
-    GObj* ctor(int a, int b);
     void  dtor();
     void  compact();
     void  node_destroy(void* e);
@@ -1146,125 +1143,162 @@ extern "C" const uchar  g_ident_mat[0x30];
 
 // ---- items of slice s00aa1f40 end
 
+// The base classes and members the constructor 0x00aa0030 builds, in retail's order; names are ours.
+struct MetaVector3 {
+    float x, y, z;
+    MetaVector3() {}
+    MetaVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    MetaVector3(const MetaVector3& other) : x(other.x), y(other.y), z(other.z) {}
+};
+struct MetaVector2 {
+    float x, y;
+    MetaVector2(const MetaVector2& other) : x(other.x), y(other.y) {}
+};
+struct MetaRotation {
+    float m[9];
+    __forceinline MetaRotation(const MetaRotation& other)          // 0x0041cb40
+    {
+        typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+        reinterpret_cast<Matrix33*>(this)->Assign(reinterpret_cast<const Matrix33&>(other));
+    }
+};
+#define gMetaZeroVector (reinterpret_cast<const MetaVector3&>(g_axis_x))
+#define gMetaUnitVector (reinterpret_cast<const MetaVector3&>(g_vec_a))
+#define gMetaUnitPair (reinterpret_cast<const MetaVector2&>(g_vec_b))
+#define gMetaIdentity (reinterpret_cast<const MetaRotation&>(g_ident_mat))
+struct MetaTransform {
+    unsigned short mFlags;                 // +0x00
+    unsigned short mModificationCount;     // +0x02
+    MetaVector3 mTranslation;              // +0x04
+    float mScale;                          // +0x10
+    MetaRotation mRotation;                // +0x14
+    MetaTransform()
+        : mFlags(0), mModificationCount(0), mTranslation(gMetaZeroVector), mScale(kFloat1), mRotation(gMetaIdentity) {}
+};
+static float kMaxFloat = 3.402823466e+38f;       // 0x01565420
+struct MetaBounds {
+    MetaVector3 mMin;
+    MetaVector3 mMax;
+    MetaBounds() { MakeEmpty(); }
+    void MakeEmpty()
+    {
+        float big = kMaxFloat;
+        mMin = MetaVector3(big, big, big);
+        mMax = MetaVector3(-big, -big, -big);
+    }
+};
+struct MetaRange {
+    float mMin;
+    float mMax;
+    MetaRange(float low, float high) : mMin(low), mMax(high) {}
+};
+struct MetaArray {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator[2];
+    MetaArray() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct MetaFlaggedArray {
+    MetaArray mArray;
+    bool mbSet;
+    MetaFlaggedArray() : mbSet(false) {}
+};
+struct MetaListNode {
+    MetaListNode* mpNext;
+    MetaListNode* mpPrev;
+    MetaListNode()
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+};
+struct MetaReference {
+    void* mpObject;
+    MetaReference() : mpObject(0) {}
+};
+struct MetaComponent {
+    virtual void Init(void* world, void* manager, void* params);
+};
+struct MetaRefCount {
+    int mnRefCount;
+    MetaRefCount() : mnRefCount(0) {}
+    virtual ~MetaRefCount() {}
+};
+struct MetaParticlesEffect_00aa0030 : MetaComponent, MetaRefCount {
+    void* mDesc;                           // +0x00c
+    void* mOwner;                          // +0x010
+    void* mWorld;                          // +0x014
+    void* mManager;                        // +0x018
+    void* mGlobalParams;                   // +0x01c
+    bool mStarted;                         // +0x020
+    bool mDelayedStopActive;               // +0x021
+    bool mIsVisible;                       // +0x022
+    MetaListNode mParticles;               // +0x024
+    int mParticleCount;                    // +0x02c
+    MetaTransform mSourceTransform;        // +0x030
+    MetaTransform mRigidTransform;         // +0x068
+    double mOverallTime;                   // +0x0a0
+    bool mPreroll;                         // +0x0a8
+    double mParticleSystemTime;            // +0x0b0
+    int mCurrentCycle;                     // +0x0b8
+    double mInverseRateCurveTime;          // +0x0c0
+    float mParticlesToGenerate;            // +0x0c8
+    MetaVector3 mDirectionalForcesSum;     // +0x0cc
+    int m0d8[12];                          // +0x0d8 (not set by the constructor)
+    bool mHasDirection;                    // +0x108
+    float m10c;                            // +0x10c
+    float m110;                            // +0x110
+    MetaVector3 mAttractorLocation;        // +0x114
+    float m120;                            // +0x120
+    int m124;                              // +0x124
+    int m128;                              // +0x128
+    float mRetriggerTime;                  // +0x12c
+    MetaVector3 mLastEmitLocation;         // +0x130
+    float m13c, m140, m144, m148, m14c;    // +0x13c .. +0x14c
+    MetaVector3 mColorScale;               // +0x150
+    MetaRange m15c;                        // +0x15c
+    MetaVector2 mLODEmitScale;             // +0x164
+    MetaVector2 mLODSizeScale;             // +0x16c
+    MetaVector2 mLODAlphaScale;            // +0x174
+    float m17c, m180, m184;                // +0x17c .. +0x184
+    MetaVector3 mCurrentColorScale;        // +0x188
+    MetaReference m194;                    // +0x194
+    MetaReference m198;                    // +0x198
+    MetaReference m19c;                    // +0x19c
+    bool m1a0, m1a1, m1a2;                 // +0x1a0 .. +0x1a2
+    MetaBounds mBoundingBox;               // +0x1a4
+    MetaArray m1bc;                        // +0x1bc
+    bool m1d0;                             // +0x1d0
+    MetaArray m1d4;                        // +0x1d4
+    MetaArray mElementData;                // +0x1e8
+    int mElementSize;                      // +0x1fc
+    MetaArray mFreeElements;               // +0x200
+    bool m214;                             // +0x214
+    MetaFlaggedArray m218;                 // +0x218
+    MetaReference m230;                    // +0x230
+    int m234, m238, m23c, m240, m244;      // +0x234 .. +0x244 (-1: none)
+    MetaReference m248;                    // +0x248
+    bool m24c;                             // +0x24c
+    int m250, m254, m258;                  // +0x250 .. +0x258
+    MetaParticlesEffect_00aa0030(void* description, void* owner);
+    virtual ~MetaParticlesEffect_00aa0030();
+    virtual void Init(void* world, void* manager, void* params);
+};
+
 // @ 0x00aa0030
-GObj* GObj::ctor(int a, int b)
+MetaParticlesEffect_00aa0030::MetaParticlesEffect_00aa0030(void* description, void* owner)
+    : mDesc(description), mOwner(owner), mWorld(0), mManager(0), mGlobalParams(0), mStarted(false),
+      mDelayedStopActive(false), mIsVisible(true), mParticleCount(0), mOverallTime(0.0), mPreroll(false),
+      mParticleSystemTime(0.0), mCurrentCycle(0), mInverseRateCurveTime(-1.0), mParticlesToGenerate(0.0f),
+      mDirectionalForcesSum(gMetaZeroVector), mHasDirection(false), m10c(0.0f), m110(0.0f),
+      mAttractorLocation(gMetaZeroVector), m120(0.0f), m124(1), m128(1), mRetriggerTime(0.0f),
+      mLastEmitLocation(gMetaZeroVector), m13c(kFloat1), m140(kFloat1), m144(kFloat1), m148(kFloat1), m14c(kFloat1),
+      mColorScale(gMetaUnitVector), m15c(-10000.0f, 10000.0f), mLODEmitScale(gMetaUnitPair),
+      mLODSizeScale(gMetaUnitPair), mLODAlphaScale(gMetaUnitPair), m17c(kFloat1), m180(kFloat1), m184(kFloat1),
+      mCurrentColorScale(gMetaUnitVector), m1a0(false), m1a1(false), m1a2(false), m1d0(false), mElementSize(0),
+      m214(false), m234(-1), m238(-1), m23c(-1), m240(-1), m244(-1), m24c(false), m250(0), m254(0), m258(0)
 {
-    at<int>(this, 4) = (int)0x13ef094;
-    at<int>(this, 8) = 0;
-    at<int>(this, 0xc) = a;
-    at<int>(this, 0x10) = b;
-    at<int>(this, 0) = (int)0x1458c3c;
-    at<int>(this, 4) = (int)0x1458c38;
-    at<int>(this, 0x14) = 0;
-    at<int>(this, 0x18) = 0;
-    at<int>(this, 0x1c) = 0;
-    at<uchar>(this, 0x20) = 0;
-    at<uchar>(this, 0x21) = 0;
-    at<uchar>(this, 0x22) = 1;
-    *(int*)op(this, 0x28) = (int)op(this, 0x24);
-    *(int*)op(this, 0x24) = (int)op(this, 0x24);
-    at<int>(this, 0x2c) = 0;
-    at<ushort>(this, 0x30) = 0;
-    at<ushort>(this, 0x32) = 0;
-    at<float>(this, 0x34) = g_axis_x[0];
-    at<float>(this, 0x38) = g_axis_y[0];
-    at<float>(this, 0x3c) = g_axis_x[2];
-    at<float>(this, 0x40) = g_one;
-    ((MatDst*)op(this, 0x44))->assign(g_ident_mat);
-    at<ushort>(this, 0x68) = 0;
-    at<ushort>(this, 0x6a) = 0;
-    at<float>(this, 0x6c) = g_axis_x[0];
-    at<float>(this, 0x70) = g_axis_y[0];
-    at<float>(this, 0x74) = g_axis_x[2];
-    at<float>(this, 0x78) = g_one;
-    ((MatDst*)op(this, 0x7c))->assign(g_ident_mat);
-    at<double>(this, 0xa0) = 0.0;
-    at<double>(this, 0xb0) = 0.0;
-    at<uchar>(this, 0xa8) = 0;
-    at<int>(this, 0xb8) = 0;
-    at<double>(this, 0xc0) = g_neg_one;
-    at<float>(this, 0xc8) = 0.0f;
-    at<float>(this, 0xcc) = g_axis_x[0];
-    at<float>(this, 0xd0) = g_axis_y[0];
-    at<float>(this, 0xd4) = g_axis_x[2];
-    at<uchar>(this, 0x108) = 0;
-    at<float>(this, 0x10c) = 0.0f;
-    at<float>(this, 0x110) = 0.0f;
-    at<float>(this, 0x114) = g_axis_x[0];
-    at<float>(this, 0x118) = g_axis_y[0];
-    at<float>(this, 0x11c) = g_axis_x[2];
-    at<float>(this, 0x120) = 0.0f;
-    at<int>(this, 0x124) = 1;
-    at<int>(this, 0x128) = 1;
-    at<float>(this, 0x12c) = 0.0f;
-    at<float>(this, 0x130) = g_axis_x[0];
-    at<float>(this, 0x134) = g_axis_y[0];
-    at<float>(this, 0x138) = g_axis_x[2];
-    at<float>(this, 0x13c) = g_one;
-    at<float>(this, 0x140) = g_one;
-    at<float>(this, 0x144) = g_one;
-    at<float>(this, 0x148) = g_one;
-    at<float>(this, 0x14c) = g_one;
-    at<float>(this, 0x150) = g_vec_a[0];
-    at<float>(this, 0x154) = g_vec_a[1];
-    at<float>(this, 0x158) = g_vec_a[2];
-    at<float>(this, 0x15c) = g_maxf;
-    at<float>(this, 0x160) = g_minf;
-    at<float>(this, 0x164) = g_vec_b[0];
-    at<float>(this, 0x168) = g_vec_b[1];
-    at<float>(this, 0x16c) = g_vec_b[0];
-    at<float>(this, 0x170) = g_vec_b[1];
-    at<float>(this, 0x174) = g_vec_b[0];
-    at<float>(this, 0x178) = g_vec_b[1];
-    at<float>(this, 0x17c) = g_one;
-    at<float>(this, 0x180) = g_one;
-    at<float>(this, 0x184) = g_one;
-    at<float>(this, 0x188) = g_vec_a[0];
-    at<float>(this, 0x18c) = g_vec_a[1];
-    at<int>(this, 0x194) = 0;
-    at<int>(this, 0x198) = 0;
-    at<int>(this, 0x19c) = 0;
-    at<float>(this, 0x190) = g_vec_a[2];
-    at<uchar>(this, 0x1a0) = 0;
-    at<uchar>(this, 0x1a1) = 0;
-    at<uchar>(this, 0x1a2) = 0;
-    at<float>(this, 0x1a4) = g_half;
-    at<float>(this, 0x1a8) = g_half;
-    at<float>(this, 0x1ac) = g_half;
-    at<float>(this, 0x1b0) = -g_half;
-    at<float>(this, 0x1b4) = -g_half;
-    at<float>(this, 0x1b8) = -g_half;
-    at<int>(this, 0x1bc) = 0;
-    at<int>(this, 0x1c0) = 0;
-    at<int>(this, 0x1c4) = 0;
-    at<uchar>(this, 0x1d0) = 0;
-    at<int>(this, 0x1d4) = 0;
-    at<int>(this, 0x1d8) = 0;
-    at<int>(this, 0x1dc) = 0;
-    at<int>(this, 0x1e8) = 0;
-    at<int>(this, 0x1ec) = 0;
-    at<int>(this, 0x1f0) = 0;
-    at<int>(this, 0x1fc) = 0;
-    at<int>(this, 0x200) = 0;
-    at<int>(this, 0x204) = 0;
-    at<int>(this, 0x208) = 0;
-    at<uchar>(this, 0x214) = 0;
-    at<int>(this, 0x218) = 0;
-    at<int>(this, 0x21c) = 0;
-    at<int>(this, 0x220) = 0;
-    at<uchar>(this, 0x22c) = 0;
-    at<int>(this, 0x230) = 0;
-    at<int>(this, 0x234) = -1;
-    at<int>(this, 0x238) = -1;
-    at<int>(this, 0x23c) = -1;
-    at<int>(this, 0x240) = -1;
-    at<int>(this, 0x244) = -1;
-    at<int>(this, 0x248) = 0;
-    at<uchar>(this, 0x24c) = 0;
-    at<int>(this, 0x250) = 0;
-    at<int>(this, 0x254) = 0;
-    at<int>(this, 0x258) = 0;
-    return this;
 }
 
 // Declarations the functions below use (from _at_00aa0000.cpp).

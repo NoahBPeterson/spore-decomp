@@ -115,3 +115,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?CreateResource@cEffectsResources@@QAE_NIIPAPAUModel98@@@Z$0  0120f420  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?ResourceInfoInit@cEffectsResources@@QAE_NXZ$0  0120f3d0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method78b0@Host3@@QAEXPAX0H@Z  006e78b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7dd0@Host3@@QAEXHABUcSPBoundingBox@@M@Z  006e7dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /fp:fast /GS-

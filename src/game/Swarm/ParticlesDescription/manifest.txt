@@ -53,3 +53,4 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapRepelCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4b60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?pool_alloc@GObj@@QAEPAXXZ  00aa09e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ??0ParticlesDescription@@QAE@ABU0@@Z  00aa6c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ??0MetaParticlesEffect_00aa0030@@QAE@PAX0@Z  00aa0030  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
