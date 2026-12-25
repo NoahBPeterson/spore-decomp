@@ -78,7 +78,7 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb680@SpaceTool@Ns00aeb3e0@@QAEXH@Z  00aeb680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb700@SpaceTool@Ns00aeb3e0@@QAEXXZ  00aeb700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb890@SpaceTool@Ns00aeb3e0@@QAEXPAHHHH@Z  00aeb890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00ae0000.cpp  ?Insert@HashTable@Ns00aeb3e0@@QAEPAXPIAUHashInsertResult@2@PBII@Z  00aeb960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Insert@HashTable@Ns00aeb3e0@@QAEPAXPIAUHashInsertResult@2@PBIUUniqueKeys@2@@Z  00aeb960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aebb30@SpaceTool@Ns00aeb3e0@@QAEXXZ  00aebb30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aebc10@SpaceTool@Ns00aeb3e0@@QAE_NHH@Z  00aebc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aebde0@SpaceTool@Ns00aeb3e0@@QAEPAXXZ  00aebde0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

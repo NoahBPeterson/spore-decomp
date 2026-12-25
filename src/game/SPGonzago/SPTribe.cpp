@@ -16,6 +16,7 @@ extern "C" char g_1695460[];
 #include "SP/cTotemPole.h"
 #include <math.h>
 #include "SP/cTribe.h"
+#include "SP/cCityData.h"
 #include "SP/cCommunity.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cGameNounManager.h"
@@ -2477,12 +2478,7 @@ struct TribeHut {
     char     mPad000[0x34];
     VtblObj  mSpatial;           // +0x34
     char     mPad038[0x120 - 0x38];
-    struct {
-        void* mpVtbl;
-        void __thiscall SetHeight(float v);   // 0xf924e0
-    } mQueue;                    // +0x120
-    char     mPad124[0x14c - 0x124];
-    float    mf14C;              // +0x14c
+    SP::cCombatant mCombatant;   // +0x120
     void __thiscall RefreshModelProps();   // 0xc9c680
 };
 struct TribeTool {
@@ -2548,7 +2544,7 @@ struct cTribe_s00c9_9140 {
     char      mPad02D8[0x2e8 - 0x2d8];
     Vec3      mVec2e8;           // +0x2e8
     char      mPad02F4[0x368 - 0x2f4];
-    TribeHut* mpHut368;          // +0x368
+    EA::AutoRefCount<TribeHut> mpHut368;  // +0x368
     char      mPad036C[0x3b4 - 0x36c];
     ActionCircle_s00c9_9140 mCircle3b4;     // +0x3b4
     ActionSlot*  mpSlotsBegin;   // +0x404
@@ -9414,63 +9410,58 @@ void __thiscall cTribe_s00c9_9140::ReserveToolsSlots(bool active)
     }
 }
 
+// The profile's two counters that pick the hut model. The result local keeps the bool retail tests.
+static inline bool HasFirstPart_s00c9_9140(const cSpeciesProfile_s00c9_9140* profile)
+{
+    bool result = false;
+    if (profile)
+        result = profile->mi608 > 0;
+    return result;
+}
+static inline bool HasSecondPart_s00c9_9140(const cTribe_s00c9_9140* tribe)
+{
+    bool result = false;
+    if (tribe->mpProfile18CC)
+        result = tribe->mpProfile18CC->mi60C > 0;
+    return result;
+}
+
 // @ 0x00c99c30
 void __thiscall cTribe_s00c9_9140::ChooseNewHutModel()
 {
     unsigned model;
-    if (((TFnC)VSLOT(&this->mQueue120, 0x58))(&this->mQueue120) == 0) {
-        model = 0x653f6b9;
-    } else {
+    if (((TFnC)VSLOT(&this->mQueue120, 0x58))(&this->mQueue120)) {
         cSpeciesProfile_s00c9_9140* profile = this->mpProfile18CC;
-        bool hasFirst = false;
-        if (profile != 0)
-            hasFirst = profile->mi608 > 0;
-        if (hasFirst) {
-            bool hasSecond = false;
-            if (profile != 0)
-                hasSecond = profile->mi60C > 0;
-            if (hasSecond) {
-                model = 0x653f6b8;
-                goto selected;
-            }
-        }
-        {
-            bool hasSecond = false;
-            if (profile != 0)
-                hasSecond = profile->mi60C > 0;
-            if (hasSecond)
-                model = 0x653f6b6;
-            else
-                model = 0x653f6b7;
-        }
+        if (HasFirstPart_s00c9_9140(profile) && HasSecondPart_s00c9_9140(this))
+            model = 0x653f6b8;
+        else if (HasSecondPart_s00c9_9140(this))
+            model = 0x653f6b6;
+        else
+            model = 0x653f6b7;
+    } else {
+        model = 0x653f6b9;
     }
-selected:
-    RefObj* modelRef = 0;
-    cPropertyManager* mgr = PropertyManager();
-    char got = ((TFnCPPP)VSLOT(mgr, 0x2c))(mgr, (void*)0xc42e83f6, (void*)0x2be764e2,
-                                           &modelRef);
-    if (got != 0) {
-        void* vecBase = 0;
-        void* other = 0;
-        char reserved = FUN_006a0ae0(modelRef, model, &vecBase, &other);
-        if (reserved != 0) {
-            int index = FUN_00a1ad10();
-            float* sel = (float*)((char*)vecBase + index * 0xc);
-            Vec3 v;
-            v.x = sel[0];
-            v.y = sel[1];
-            v.z = sel[2];
-            TribeHut* hut = this->mpHut368;
-            ((TFnVP)VSLOT(&hut->mSpatial, 0x94))(&hut->mSpatial, &v);
-            hut->RefreshModelProps();
-            hut->mf14C = ((cReserveParams*)0x1581208)->GetHeight(index);
-            float h = ((TFnF)VSLOT(&hut->mQueue, 0x58))(&hut->mQueue);
-            hut->mQueue.SetHeight(h);
+
+    EA::AutoRefCount<SP::cPropertyList> modelList;
+    if (PropertyManager()->GetPropertyList(0xc42e83f6, 0x2be764e2, modelList.AsPPTypeParam())) {
+        char* keys = 0;
+        int count = 0;
+        if (FUN_006a0ae0(modelList, model, &count, &keys)) {
+            EA::ResourceMan::Key key(0, 0xb1b104, 0x2be764e2);
+            int index = reinterpret_cast<const SP::cCityData*>(this)->GetSize();
+            key = reinterpret_cast<EA::ResourceMan::Key*>(keys)[index];
+            reinterpret_cast<VObj94*>(&this->mpHut368->mSpatial)->OnRequest(&key);
+            this->mpHut368->RefreshModelProps();
+            float h = reinterpret_cast<cReserveParams*>(&gReserveParams)->GetHeight(index);
+            // Retail loads the hut once and re-forms the combatant address for each call: the store goes
+            // through a raw pointer, the two calls through the smart pointer itself.
+            EA::AutoRefCount<TribeHut>& hut = this->mpHut368;
+            TribeHut* p = hut;
+            p->mCombatant.mMaxHealthPoints = h;
+            hut->mCombatant.SetHealthPoints(hut->mCombatant.GetMaxHealthPoints());
         }
     }
     this->FinishTask(0xc);
-    if (modelRef != 0)
-        ((TFnV)VSLOT(modelRef, 4))(modelRef);
 }
 
 // @ 0x00c99dc0

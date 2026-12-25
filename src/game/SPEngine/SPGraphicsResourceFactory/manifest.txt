@@ -75,7 +75,7 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1ResE_s00766250@@UAE@XZ  00766250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?TeardownLightArrays@@YAXHPAPAX@Z  00762d70  /O2 /MD /Gy /EHsc /TP /GS- /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _SetFlag1630180  00762f00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?MakeObj762f30@@YGPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?MakeObj762f30@HandleMap@@QAEPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Release@Owner763470@@QAEXXZ  00763470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_00763ca0@@YAXXZ  00763ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_007652b0@@YIXPAURefVecObj@@@Z  007652b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

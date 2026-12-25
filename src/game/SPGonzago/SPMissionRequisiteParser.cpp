@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionRequisiteParser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
@@ -63,7 +64,7 @@ struct cReqVec {
     void FUN_00fef870(cReqElem* pos, cReqElem* val);     // 0x00fef870 (ret 8)
 };
 struct IResMan : VPad<3, IEmpty> {
-    virtual char FUN_0c(u32*, u32*, int, int, int, int); // +0x0c
+    virtual char FUN_0c(EA::ResourceMan::Key*, u32*, int, int, int, int); // +0x0c
 };
 struct cReqHolder {                                      // vector<cReqElem>
     cReqElem* mpBegin;                                   // +0x00
@@ -191,26 +192,26 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
     mpCap = (cReqElem*)((u8*)buf + cap * 0x38);
 }
 
-// @ 0x00fef9f0
 static inline void FreeVecBlock(float* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
         operator delete[](p);
 }
+// @ 0x00fef9f0  SP::cMissionRequisitesParser::FillList
 void __stdcall FUN_00fef9f0(u32 param1, void* param2v)
 {
     cReqHolder* dst = (cReqHolder*)param2v;
     cReqSource* src = 0;
-    u32 key[3];
-    key[0] = param1;
-    key[1] = 0x55ada24;
-    key[2] = 0x2ae1a8e;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x2ae1a8e;
+    key.mInstance = param1;
     ((spVecF*)dst)->FUN_00fef570(dst->mpBegin, dst->mpEnd);
 
     IResMan* mgr = (IResMan*)SP::ResourceManager();
-    char ok = mgr->FUN_0c(key, (u32*)&src, 0, 0, 0, 0);
+    char ok = mgr->FUN_0c(&key, (u32*)&src, 0, 0, 0, 0);
     if (ok != 0) {
-        for (cReqSrcObj* it = src->mpBegin; it != src->mpEnd; ++it) {
+        for (cReqSrcObj* it = src->mpBegin, *end = src->mpEnd; it != end; ++it) {
             cReqSrcObj copy;
             copy.FUN_00681a10(it);
             cReqElem elem;
@@ -222,8 +223,8 @@ void __stdcall FUN_00fef9f0(u32 param1, void* param2v)
             elem.mVec_1c.mpBegin = 0;
             elem.mVec_1c.mpEnd = 0;
             elem.mVec_1c.mCap = 0;
-            elem.mField_30 = copy.mField_0c;
-            elem.mField_34 = copy.mField_08;
+            elem.mField_30 = copy.mField_08;
+            elem.mField_34 = copy.mField_0c;
             elem.mVec_08.FUN_0050d4e0(&copy.mVec_10);
             elem.mVec_1c.FUN_0050d4e0(&copy.mVec_38);
             if (dst->mpEnd < dst->mpCap) {

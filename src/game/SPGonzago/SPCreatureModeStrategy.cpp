@@ -976,7 +976,7 @@ struct ARCObj;
 extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 __forceinline void* X_FUN_00b6f4f0(void* a, void* b, void* c, void* d) { return ::FUN_00b6f4f0((ARCObj*)a, (ARCObj*)b, (ARCObj*)c, (IRefLite**)d); }  // 0x00b6f4f0 (slice spelling)
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
-    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+    __declspec(noalias) V_00b93c60* init(unsigned int, int);  // 0x00b93c60 (an eastl::VectorBase constructor: writes *this only)
 };
 struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
     int Erase(unsigned int*);  // 0x00b6faa0
@@ -992,7 +992,6 @@ struct NounMgrLocal {
     NounVecLocal* GetGameDataVector(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00b21340
     __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }  // 0x00b225d0
 };
-extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
 };
@@ -1058,6 +1057,8 @@ struct ARCList {                           // eastl vector<AutoRefCount<mission>
     void  PushBack(void* value);           // 0x00e1c7f0
 };
 struct cMission {                          // the mission object held by an AutoRefCount
+    u8    mPad00[0x78];
+    u32   mMissionID;                      // +0x78
     bool  FUN_c2f300();                    // 0x00c2f300
     __forceinline void  FUN_c2fc80() { ((::SP::cSPCreatureSpeciesMission*)this)->ReleaseIcon(); }  // 0x00c2fc80
     void FUN_00c2fc10();
@@ -12167,59 +12168,99 @@ __declspec(noinline) void* SP::CreatureModeStrategy()
     return gStrategy;
 }
 
+// Stand-ins for the eastl templates retail instantiates for vector<AutoRefCount<mission>, sp_vector_allocator>.
+namespace MissionSweep {
+
+typedef EA::AutoRefCount<SP::cGameData> MissionRef;
+
+struct MissionIterator {                   // eastl::generic_iterator<MissionRef*, void>
+    MissionRef* mIterator;
+    explicit MissionIterator(MissionRef* p) : mIterator(p) {}
+};
+struct CopyTag {};                         // eastl::false_type
+extern "C" MissionIterator __cdecl UninitCopyRefs_00829110(MissionIterator first, MissionIterator last,
+                                                           MissionIterator dest, CopyTag tag) throw(...);  // 0x00829110
+
+struct MissionVector {
+    MissionRef* mpBegin;                   // +0x00
+    MissionRef* mpEnd;                     // +0x04
+    MissionRef* mpCapacity;                // +0x08
+    u32         mAllocator[2];             // +0x0c
+
+    MissionVector(const MissionVector& other)
+    {
+        ((V_00b93c60*)this)->init((u32)(other.mpEnd - other.mpBegin), (int)other.mAllocator);
+        CopyTag tag;
+        const MissionIterator copied(UninitCopyRefs_00829110(MissionIterator(other.mpBegin), MissionIterator(other.mpEnd), MissionIterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+    }
+    ~MissionVector()
+    {
+        for (MissionRef* p = mpBegin; p < mpEnd; ++p)
+            p->~MissionRef();
+        if (mpBegin && ((u32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+
+// eastl::remove_copy, a twin of FUN_00b6f4f0. The body is here, as in the original template: cl then knows that the
+// value doesn't change.
+MissionRef* __cdecl RemoveCopy(MissionRef* first, MissionRef* last, MissionRef* dest, SP::cGameData* const& value)   // 0x00b6f4f0
+{
+    for (; first != last; ++first) {
+        if (first->mpObject != value) {
+            *dest = *first;
+            ++dest;
+        }
+    }
+    return dest;
+}
+
+static inline MissionRef* Remove(MissionRef* first, MissionRef* last, SP::cGameData* const& value)
+{
+    while (first != last && first->mpObject != value)
+        ++first;
+    if (first != last) {
+        MissionRef* const next = first + 1;
+        return RemoveCopy(next, last, first, value);
+    }
+    return first;
+}
+
+}  // namespace MissionSweep
+
+extern "C" void FUN_00d384b0();  // 0x00d384b0
+
 // @ 0x00d38530
 void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
 {
-    (void)unused;
+    using namespace MissionSweep;
 
-    NounMgrLocal* nm = (NounMgrLocal*)SP::NounManager();
-    NounVecLocal* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
+    NounMgrLocal* nouns = (NounMgrLocal*)SP::NounManager();
+    NounVecLocal* data = nouns->GetGameDataVector((u32)&::CreateGameDataVector, (u32)&::Fn_00d3d420, (u32)&FUN_00d384b0,
+                                                  (u32)&::FUN_00b1e500, 0x1406a572);
 
-    PtrVec local;
-    ((V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)&v->mField10);
-
-    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
-
-    for (void** it = local.mpBegin; it != local.mpEnd; ++it)
+    MissionVector missions((const MissionVector&)data->mpBegin);
+    for (MissionRef* it = missions.mpBegin; it != missions.mpEnd; ++it)
     {
-        void* noun = *it;
-        if (((cMission*)noun)->FUN_c2e780() != 0)
+        SP::cGameData* noun = it->mpObject;
+        cMission* mission = (cMission*)noun;
+        if (mission->FUN_c2e780() != 0)
             continue;
 
-        void** first = (void**)mMissionList.mpBegin;
-        void** last = (void**)mMissionList.mpEnd;
-        while (first != last && *first != noun)
-            ++first;
-        if (first != last)
-            FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)&noun);
-        mMissionList.Erase(first, mMissionList.mpEnd);
+        MissionRef* last = (MissionRef*)mMissionList.mpEnd;
+        mMissionList.Erase(Remove((MissionRef*)mMissionList.mpBegin, last, noun), last);
 
-        mSpeciesMissions.Erase((u32*)((cMission*)noun)->FUN_c2e7a0());
-        if (*(void**)((char*)noun + 0x78) != 0)
-            ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
+        mSpeciesMissions.Erase((u32*)mission->FUN_c2e7a0());
+        if (mission->mMissionID != 0)
+            ((StratMapErase*)&mCreatureMissions)->Erase(&mission->mMissionID);
 
-        nm->RemoveNoun(noun);
+        nouns->RemoveNoun(mission);
 
-        if (mDisplayedSpeciesMission.mpObj == noun)
-        {
-            if (mDisplayedSpeciesMission.mpObj != 0)
-            {
-                void* p = mDisplayedSpeciesMission.mpObj;
-                mDisplayedSpeciesMission.mpObj = 0;
-                ((FnV0)VTBL(p)[1])(p);
-            }
-        }
-    }
-
-    for (void** p = local.mpBegin; p < local.mpEnd; ++p)
-    {
-        if (*p != 0)
-            ((FnV0)VTBL(*p)[1])(*p);
-    }
-    if (local.mpBegin != 0)
-    {
-        if (((u32*)local.mpBegin)[-1] != 0)
-            operator delete[](local.mpBegin);
+        // Retail reads the member twice: compared as cARC, reset as AutoRefCount (one type for both reads it once).
+        MissionRef& displayed = (MissionRef&)mDisplayedSpeciesMission;
+        if (mDisplayedSpeciesMission.mpObj == mission)
+            displayed.Reset();
     }
 }
 

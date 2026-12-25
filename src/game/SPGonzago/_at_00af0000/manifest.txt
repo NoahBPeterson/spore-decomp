@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/_at_00af0000.cpp  ?FindBounds@RBTree@@QAEXPAUHIter@@PBH@Z  00af0940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Clone@RBTree@@QAEPAUNode@@PAU2@PAX@Z  00af09a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?InitDefault2@SPShape@@QAEPAU1@XZ  00af6be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?RaySphere@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0M0MPAM@Z  00af16f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

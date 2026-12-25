@@ -52,6 +52,7 @@ using SP::cILocomotion;
 #include "SP/cPropertyList.h"
 using SP::cPropertyList;
 #include "EA/COM/IRefCount.h"
+#include "EA/COM/AutoRefCount.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -213,7 +214,6 @@ cSPCreatureBase* GetStimulusCreature(cStimulusContext* pContext);              /
 float DistanceBetweenBodies(const RwVector3* pA, float fRadiusA, const RwVector3* pB, float fRadiusB, bool bClamp);   // 0x00d99a60
 float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, unsigned int nFlag);   // 0x00d99ac0
 // Forwarders for the names a claimed function body (0x00d8bb70) still uses.
-__forceinline float FUN_00d99ac0(void* a, void* b, int c) { return ::ComputeBodyDistance((::cSpatialObject*)a, (::cSpatialObject*)b, c); }
 __forceinline void* FUN_00d999d0(void* p) { return ::WatchMemoryBlock((::cStimulusContext*)p); }
 namespace SP { class cEmpire; cEmpire* GetPlayerEmpire(); void* GetMissionManager(); }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }       // 0x01601760
@@ -5869,14 +5869,14 @@ struct Variant_s00d8_b220 {
     u8     mPad11;
     u16    mType12;                           // +0x12
 
-    float GetFloat() const
+    const float* GetFloat() const
     {
         if (mType12 == 0x0d || mType12 == 0x10) {
             if ((mFlags10 & 0x30) != 0)
-                return *mpData;
-            return *(const float*)(mType12 != 0 ? (const void*)this : 0);
+                return mpData;
+            return (const float*)(mType12 != 0 ? (const void*)this : 0);
         }
-        return gDefaultFloatValue;
+        return &gDefaultFloatValue;
     }
 };
 struct cModifiers {
@@ -5886,9 +5886,15 @@ struct cModifiers {
         return ((bool(__thiscall*)(void*, u32, const Variant_s00d8_b220**))VFUNC(this, 0x24))(this, hash, ppOut);
     }
 };
+struct cModifiersPtr {                                   // EA::COM::AutoRefCount<SP::cModifiers>
+    cModifiers* mpObject;
+    cModifiersPtr() : mpObject(0) {}
+    ~cModifiersPtr() { if (mpObject != 0) mpObject->Release(); }
+    operator cModifiers*() const { return mpObject; }
+};
 struct cCreatureModeStrategy_s00d8_b220 {                // singleton @ 0x0169e294
     u8             mPad00[0xb4];
-    cModifiers*    mpModifiers;               // +0xb4
+    cModifiersPtr  mpModifiers;               // +0xb4
 };
 namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }   // 0x0169e294
 struct cGameNounManager_s00d8_b220 {                     // SP::NounManager() 0x00b3d300
@@ -6088,11 +6094,11 @@ struct cLocoRequestTarget {
     virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28(), v2c(), v30(), v34(), v38(), v3c(), v40(), v44(), v48(), v4c(), v50(), v54(), v58(), v5c(), v60(), v64(), v68(), v6c(), v70(), v74(), v78(), v7c(), v80(), v84(), v88(), v8c(), v90(), v94(), v98(), v9c(), va0(), va4(), va8(), vac(), vb0(), vb4(), vb8(), vbc(), vc0(), vc4(), vc8(), vcc(), vd0(), vd4(), vd8();
     virtual void IssueRequest(const cLocoRequest& request);   // +0xdc
 };
-static __forceinline float GetPropFloat(cModifiers* pModifiers, u32 hash, float dflt)
+static __forceinline float GetPropFloat(cModifiers* pModifiers, u32 hash, const float& dflt)
 {
-    const Variant_s00d8_b220* pVariant = 0;
+    const Variant_s00d8_b220* pVariant;
     if (pModifiers != 0 && pModifiers->GetProperty(hash, &pVariant))
-        return pVariant->GetFloat();
+        return *pVariant->GetFloat();
     return dflt;
 }
 static __forceinline cLocoRequest* InitLocoRequest(cLocoRequest* pRequest)
@@ -15447,9 +15453,9 @@ bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
 // @ 0x00d8b320
 void ReloadModifierTuning()
 {
-    cModifiers* pModifiers = 0;
-    if (SP::g_CreatureModeStrategy != 0)
-        pModifiers = ((cCreatureModeStrategy_s00d8_b220*)SP::g_CreatureModeStrategy)->mpModifiers;
+    cModifiers* pModifiers = SP::g_CreatureModeStrategy != 0
+        ? ((cCreatureModeStrategy_s00d8_b220*)SP::g_CreatureModeStrategy)->mpModifiers
+        : cModifiersPtr();
 
     float valueA = GetPropFloat(pModifiers, 0x4247bf2b, kFive);
     float valueB = GetPropFloat(pModifiers, 0x703b9a9d, kFourHundred);
@@ -15658,33 +15664,35 @@ float FUN_00d8ba20(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBeha
     return 0.0f;}
 
 // @ 0x00d8bb70
-float FUN_00d8bb70(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBehaviorStimuli_s00d8_b220* pStimuli, u8* pOut)
+float FUN_00d8bb70(cCreatureBase_s00d8_b220* pCreature, i32 a1, i32 a2, u32 a3, cBehaviorStimuli_s00d8_b220* pStimuli, u8* pOut)
 {
+    cCreatureBase_s00d8_b220* self = pCreature;
     float reach = FUN_00d38a30(3, self);
 
     cCreatureBase_s00d8_b220* pTarget = (cCreatureBase_s00d8_b220*)self->GetTargetAsCreature();
     if (pTarget != 0 && pTarget->mpSpecies != self->mpSpecies && pTarget->mbDeadB5E == 0) {
-        float distance = FUN_00d99ac0(&pTarget->mLoco, &self->mLoco, 1);
-        float range = FUN_00d38a30(5, self);
-        if (distance <= range) {
+        // __restrict on both bodies and the anchors: retail computes and stores them in this order.
+        ::cSpatialObject* __restrict pSelfBody = (::cSpatialObject*)&self->mLoco;
+        ::cSpatialObject* __restrict pTargetBody = (::cSpatialObject*)&pTarget->mLoco;
+        if (::ComputeBodyDistance(pTargetBody, pSelfBody, 1) <= FUN_00d38a30(5, self)) {
             if (pStimuli != 0)
                 pStimuli->GetAny();
+            void* __restrict pAnchor = &pTarget->mCombatant;
             *pOut = 1;
-            *(void**)(pStimuli + 4) = (u8*)pTarget + 0x5a8;
+            *(void**)(pStimuli + 4) = pAnchor;
             return 1.0f;
         }
     }
 
     i32 anim = self->mpBehaviorTree->mStimuli.Play(0x400, 0);
-    if (anim != 0) {
-        cCreatureBase_s00d8_b220* pOther = (cCreatureBase_s00d8_b220*)FUN_00d999d0((void*)anim);
-        if (pOther != 0 && pOther->mbDeadB5E == 0) {
-            if (pStimuli != 0)
-                pStimuli->GetAny();
-            *pOut = 1;
-            *(void**)(pStimuli + 4) = (u8*)pOther + 0x5a8;
-            return 1.0f;
-        }
+    cCreatureBase_s00d8_b220* pOther = (cCreatureBase_s00d8_b220*)FUN_00d999d0((void*)anim);
+    if (pOther != 0 && pOther->mbDeadB5E == 0) {
+        if (pStimuli != 0)
+            pStimuli->GetAny();
+        void* __restrict pAnchor = &pOther->mCombatant;
+        *pOut = 1;
+        *(void**)(pStimuli + 4) = pAnchor;
+        return 1.0f;
     }
 
     cNearbyIterator it;
@@ -15702,7 +15710,8 @@ float FUN_00d8bb70(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBeha
                 if (pStimuli != 0)
                     pStimuli->GetAny();
                 *pOut = 1;
-                *(void**)(pStimuli + 4) = (u8*)pNear + 0x5a8;
+                void* __restrict pAnchor = &pNear->mCombatant;
+                *(void**)(pStimuli + 4) = pAnchor;
                 return 1.0f;
             }
             it.Advance();

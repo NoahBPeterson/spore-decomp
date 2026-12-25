@@ -1714,29 +1714,26 @@ public:
 bool cSlotPool_s0102_f0d0::f0102f0d0(int* pUnused, int* record)
 {
     (void)pUnused;
-    int keyA = record[2];
-    int keyC = record[4];
-    int keyB = record[6];
+    int type = record[6];
+    Triple key = { record[2], type, record[4] };
 
-    if (keyB == (int)0x476a98c7) {
+    if (type == 0x476a98c7) {
         for (int i = 0; i < 3; ++i) {
-            if (((uint)mCacheMask & (1u << i)) && (int)mSlots[i].a == keyA && (int)mSlots[i].b == keyB &&
-                (int)mSlots[i].c == keyC)
+            if (((uint)mCacheMask & (1u << i)) && mSlots[i].a == key.a && (int)mSlots[i].b == type &&
+                mSlots[i].c == key.c)
                 mTaken[i] = 0;
+            type = 0x476a98c7;      // already equal; retail tests slots 1 and 2 against the constant
         }
-        return true;
-    }
-
-    for (int slot = 0; slot < 3; ++slot) {
-        if ((uint)mSlotMask & (1u << slot)) {
-            uint b = 1;
-            for (int idx = 0; idx < 7; ++idx) {
-                if (b & (uint)mTaken5[slot]) {
-                    Triple* e = &mEntries[slot * 7 + idx];
-                    if ((int)e->a == keyA && (int)e->b == keyB && (int)e->c == keyC)
-                        mTaken5[slot] = ~(int)b & mTaken5[slot];
+    } else {
+        for (int slot = 0; slot < 3; ++slot) {
+            if ((uint)mSlotMask & (1u << slot)) {
+                for (uint idx = 0, b = 1; idx < 7; ++idx, b = (b << 1) | (b >> 31)) {
+                    if (b & (uint)mTaken5[slot]) {
+                        Triple* e = &mEntries[slot * 7 + idx];
+                        if ((int)e->a == (int)key.a && (int)e->b == type && (int)e->c == (int)key.c)
+                            mTaken5[slot] = ~(int)b & mTaken5[slot];
+                    }
                 }
-                b = (b << 1) | (b >> 31);
             }
         }
     }

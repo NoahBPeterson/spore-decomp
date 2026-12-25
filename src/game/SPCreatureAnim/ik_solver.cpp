@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "checkerlib/matrix_3x3.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include <string.h>
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -26,7 +27,6 @@ struct Mat3 {
     float m[9];
     void __thiscall RotateY(float angle);                                      // 0x009e5f50
     void __thiscall SetAxisCosSin(const Vec3& axis, float c, float s);         // 0x009e6cf0
-    void BuildOuterProduct(const float* v, float a, float b);                  // 0x009e6cf0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -437,11 +437,6 @@ struct IkBonePair_s009e_5f50 {
     void ConstructEx(IkBone* aim, IkBone* aimSub, float aLen, IkBone* target,
                      IkBone* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
     void BuildCoefficients(float a, float b, float c, float d);                    // 0x009e6b40
-};
-struct IkTiltMatrix {
-    float         el[9];                                // +0x000 .. +0x020
-
-    void BuildOuterProduct(const float* v, float a, float b);                      // 0x009e6cf0
 };
 struct IkCreature_s009e_5f50 {
     unsigned char pad00[0x18c];
@@ -900,30 +895,35 @@ __declspec(noinline) void IkCreatureClear(IkCreature* obj)
     obj->m26c = 0.0f;
 }
 
-// @ 0x009e6cf0
-__declspec(noinline) void Mat3::BuildOuterProduct(const float* v, float a, float b)
+namespace checkerlib {
+// The rotation about the unit vector `axis`, from the cosine and sine of its angle (Rodrigues).
+inline void matrix_3x3::InitWith(const vector_3& axis, float cosine, float sine)
 {
-    float vy = v[1];
-    float vz = v[2];
-    float vx = v[0];
+    const float x = axis.x, y = axis.y, z = axis.z;
+    const float x2 = x * x, y2 = y * y, z2 = z * z;
 
-    m[0] = (DAT_01485720 - vx * vx) * a + vx * vx;
-    float oneMinusA_z = (DAT_01485720 - a) * vz;
-    float oneMinusA_xy = ((DAT_01485720 - a) * vy) * vx;
-    m[1] = oneMinusA_xy - vz * b;
-    float oneMinusA_xz = oneMinusA_z * vx;
-    m[2] = vy * b + oneMinusA_xz;
-    m[3] = vz * b + oneMinusA_xy;
-    float oneMinusA_yz = oneMinusA_z * vy;
-    m[7] = vx * b + oneMinusA_yz;
-    m[4] = (DAT_01485720 - vy * vy) * a + vy * vy;
-    m[5] = oneMinusA_yz - vx * b;
-    m[6] = oneMinusA_xz - vy * b;
-    m[8] = (DAT_01485720 - vz * vz) * a + vz * vz;
+    el[0] = x2 + (1.0f - x2) * cosine;
+    el[1] = x * y * (1.0f - cosine) - z * sine;
+    el[2] = x * z * (1.0f - cosine) + y * sine;
+
+    el[3] = x * y * (1.0f - cosine) + z * sine;
+    el[4] = y2 + (1.0f - y2) * cosine;
+    el[5] = y * z * (1.0f - cosine) - x * sine;
+
+    el[6] = x * z * (1.0f - cosine) - y * sine;
+    el[7] = y * z * (1.0f - cosine) + x * sine;
+    el[8] = z2 + (1.0f - z2) * cosine;
 }
 
+// @ 0x009e6cf0  (noinline: retail's callers in this file call it)
+__declspec(noinline) matrix_3x3::matrix_3x3(const vector_3& axis, float cosine, float sine)
+{
+    InitWith(axis, cosine, sine);
+}
+} // namespace checkerlib
+
 #include <math.h>
-__forceinline void Mat3::SetAxisCosSin(const Vec3& axis, float c, float s) { BuildOuterProduct(&axis.x, c, s); }
+__forceinline void Mat3::SetAxisCosSin(const Vec3& axis, float c, float s) { ((checkerlib::matrix_3x3*)this)->checkerlib::matrix_3x3::matrix_3x3((const checkerlib::vector_3&)axis, c, s); }
 
 namespace mig_s009e6e10 {
 // Slice s009e6e10 -- ik_solver.cpp altitude + soft-distance constraint solvers
@@ -2267,36 +2267,6 @@ void FUN_009e9430(creature_body_instance_data_s009e_9430* self, const vector_3_s
     self->ik_delegate_pos.z = self->ik_particle_goal.z;
 }
 
-// Spline normal for the rest orientation of a body joint.  Builds the rotation
-// matrix from ik_rest_orientation, crosses the supplied spline direction with
-// it twice and normalises the result.
-// @ 0x009e99a0
-void ComputeSplineNormal(creature_body_instance_data_s009e_9430* self, vector_3_s009e_9430* out, const vector_3_s009e_9430* dir)
-{
-    const float qx = self->ik_rest_orientation.x;
-    const float qy = self->ik_rest_orientation.y;
-    const float qz = self->ik_rest_orientation.z;
-    const float qw = self->ik_rest_orientation.w;
-
-    const float m00 = 1.0f - (qy * qy + qz * qz) * 2.0f;
-    const float m01 = (qz * qx - qw * qy) * 2.0f;
-    const float m02 = (qw * qz + qy * qx) * 2.0f;
-
-    const float a = dir->y * m01 - dir->z * m02;
-    const float b = dir->z * m00 - dir->x * m01;
-    const float c = dir->x * m02 - dir->y * m00;
-
-    const float n0 = dir->z * b - dir->y * c;
-    const float n1 = dir->x * c - dir->z * a;
-    const float n2 = dir->y * a - dir->x * b;
-
-    const float len = sqrtf(n0 * n0 + (n2 * n2 + n1 * n1));
-    const float inv = 1.0f / (len + 1e-8f);
-
-    out->x = n0 * inv;
-    out->y = inv * n1;
-    out->z = n2 * inv;
-}
 // @ 0x009e9af0
 __declspec(noinline) void IKSumDelegatedGoals(creature_instance_data_s009e_9430* creature, creature_body_instance_data_s009e_9430* body,
                          int* count, vector_3_s009e_9430* sumPos, vector_4_s009e_9430* sumRot)
@@ -3708,7 +3678,7 @@ class matrix_3x3_s009e_d8c0
     float el[9];
     // Rotation about a unit axis built from cos/sin (Rodrigues).
     __forceinline void SetAxisCosSin(const vector_3_s009e_d8c0& axis, float c, float s)   // 0x009e6cf0
-    { ((::Mat3*)this)->BuildOuterProduct((const float*)&axis, c, s); }
+    { ((::checkerlib::matrix_3x3*)this)->::checkerlib::matrix_3x3::matrix_3x3((const ::checkerlib::vector_3&)axis, c, s); }
 };
 
 // Normalised copy of a vector with an optional length out.
@@ -6147,16 +6117,34 @@ __forceinline unsigned long AddCrossConstraints(creature_instance_data_s009f_466
 { return ((unsigned long (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*, unsigned long))&::mig_s009f41b0::nSPCreatureAnim::AddCrossConstraints)(creature, body, flags); }   // 0x009f41b0
 
 // `IKCreatureToGoals'::nest::ComputeSplineNormal (0x009e99a0, register-arg static helper):
-// the body's rest x axis made perpendicular to the tangent.
-static inline vector_3_s009f_4660 ComputeSplineNormal(const creature_body_instance_data_s009f_4660& body, const vector_3_s009f_4660& t)
+// the body's rest x axis made perpendicular to the tangent. Retail takes body in eax and out in
+// ecx; the tangent-first parameter order is what gives that.
+// @ 0x009e99a0
+static __declspec(noinline) void ComputeSplineNormal(const vector_3_s009f_4660& t, const creature_body_instance_data_s009f_4660& body, vector_3_s009f_4660& out)
 {
     const vector_4_s009f_4660& q = body.ik_orientation_rest;
+    const float x = q.x, z = q.z, y = q.y;
     vector_3_s009f_4660 axis;
-    axis.x = 1.0f - (q.y * q.y + q.z * q.z) * 2.0f;
-    axis.y = (q.w * q.z + q.y * q.x) * 2.0f;
-    axis.z = (q.z * q.x - q.w * q.y) * 2.0f;
-    vector_3_s009f_4660 a = CrossProduct(t, axis);
-    return NormalizeSafe(CrossProduct(a, t));
+    axis.x = 1.0f - (y * y + z * z) * 2.0f;
+    axis.y = (q.w * z + y * x) * 2.0f;
+    axis.z = (z * x - q.w * y) * 2.0f;
+    vector_3_s009f_4660 a;
+    a.x = t.y * axis.z - t.z * axis.y;
+    a.y = t.z * axis.x - t.x * axis.z;
+    a.z = t.x * axis.y - t.y * axis.x;
+    vector_3_s009f_4660 n;
+    n.x = a.y * t.z - a.z * t.y;
+    const float nz = a.x * t.y - a.y * t.x;
+    const float ny = a.z * t.x - a.x * t.z;
+    n.y = ny;
+    n.z = nz;
+    const float inv = 1.0f / ((float)sqrt(n.x * n.x + (ny * ny + nz * nz)) + 1e-8f);
+    const float outX = n.x * inv;
+    const float outY = ny * inv;
+    const float outZ = nz * inv;
+    out.x = outX;
+    out.y = outY;
+    out.z = outZ;
 }
 
 // Rest position of a body's joint relative to its own rest center frame.
@@ -6653,7 +6641,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                 tangentJ = Normalize(bj->parent->ik_particle_rest - bj->ik_particle_rest);
             else
                 tangentJ = bj->ik_spine_spline_secant_tangent_rest;
-            normalJ = ComputeSplineNormal(*bj, tangentJ);
+            ComputeSplineNormal(tangentJ, *bj, normalJ);
             k.spine_spline_j.tangent = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tangentJ);
         }
         else
@@ -6662,7 +6650,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
             k.spine_spline_j.coef0 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, ta);
             k.spine_spline_j.coef1 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tc);
             tangentJ = NormalizeSafe(ta);
-            normalJ = ComputeSplineNormal(*bj, tangentJ);
+            ComputeSplineNormal(tangentJ, *bj, normalJ);
             k.spine_spline_j.tangent = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tangentJ);
         }
         k.spine_spline_j.normal = QuaternionVectorTransformInverse(k.b_j->ik_orientation_rest, normalJ);
@@ -6684,7 +6672,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                 tangentI = Normalize(bi->ik_particle_rest - bi->first_child->ik_particle_rest);
             else
                 tangentI = bi->ik_spine_spline_secant_tangent_rest;
-            normalI = ComputeSplineNormal(*bi, tangentI);
+            ComputeSplineNormal(tangentI, *bi, normalI);
             k.spine_spline_i.tangent = QuaternionVectorTransformInverse(bi->ik_orientation_rest, tangentI);
         }
         else
@@ -6693,7 +6681,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
             k.spine_spline_i.coef0 = QuaternionVectorTransformInverse(bi->ik_orientation_rest, tb);
             k.spine_spline_i.coef1 = QuaternionVectorTransformInverse(bi->ik_orientation_rest, td);
             tangentI = NormalizeSafe(tb);
-            normalI = ComputeSplineNormal(*bi, tangentI);
+            ComputeSplineNormal(tangentI, *bi, normalI);
             k.spine_spline_i.tangent = QuaternionVectorTransformInverse(k.b_i->ik_orientation_rest, tangentI);
         }
         k.spine_spline_i.normal = QuaternionVectorTransformInverse(k.b_i->ik_orientation_rest, normalI);

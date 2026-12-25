@@ -847,6 +847,29 @@ public:
 }
 // ---- items of slice s00c57570 end
 
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int bytes);
+// Retail wide-string range assign (0x00423650); the real definition is inline, so its body is visible here
+// (as in SPInterCityRoad.cpp).
+template <>
+inline eastl::basic_string<wchar_t, eastl::allocator>&
+eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last)
+{
+    unsigned n = last - first;
+    unsigned cap = mpCapacity - mpBegin;
+    if (n > cap) {
+        wchar_t* pNew = new wchar_t[n + 1];
+        if (cap > 1 && mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNew;
+        mpCapacity = pNew + n;
+    }
+    if (n)
+        memcpy(mpBegin, first, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+    return *this;
+}
+
 // ---- items of slice s00c58920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(sqrt)
 typedef unsigned char      u8;
@@ -1109,7 +1132,7 @@ struct cSPMissionMultiDelivery_s00c5_8920 {
     i32*             mpHandleVecCap;    // 0x224
 
     i32 GetFetchItemName(cWString* out);                    // 0x00c58260
-    i32 GetItemPlanetNameList(cWString* out);               // 0x00c58920
+    void GetItemPlanetNameList(cWString* out);              // 0x00c58920
     i32 GetNumItemsNotDeliveredToBuyer(cPlanet_s00c5_8920* p);         // 0x00c572c0
     u8  GetTagString(u32 tag, cWString* out);               // 0x00c58ad0
     void GetText(u32 textId, cWString* out);                // 0x00c487d0
@@ -2294,43 +2317,41 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
 }
 
 // @ 0x00c58920
-i32 cSPMissionMultiDelivery_s00c5_8920::GetItemPlanetNameList(cWString* out)
+void cSPMissionMultiDelivery_s00c5_8920::GetItemPlanetNameList(cWString* out)
 {
-    cWString text;
+    SP::WString text;
     ((SP::cSPMission*)this)->GetText(0x4bb21f92, (eastl::basic_string<wchar_t, eastl::allocator>*)(&text));
 
-    i32 count = (i32)((u8*)mItemVec.mpEnd - (u8*)mItemVec.mpBegin) / 0x14;
-    for (i32 i = 0, offset = 0; i < count; ++i, offset += 0x14) {
-        cPlanet_s00c5_8920* planet = (cPlanet_s00c5_8920*)*(void**)((u8*)mItemVec.mpBegin + offset);
+    i32 count = mItemVec.mpEnd - mItemVec.mpBegin;
+    for (i32 i = 0; i < count; ++i) {
+        cPlanet_s00c5_8920* planet = (cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject;
 
-        cWString name;
-        cWString sortName;
+        SP::WString name;
+        SP::WString starName;
 
         if (planet != 0) {
             cWString* pName = planet->GetName();
-            if (pName != &name)
+            if (pName != (cWString*)&name)
                 ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->assign((wchar_t const*)pName->mpBegin, (wchar_t const*)pName->mpEnd);
         }
-        if (*(cPlanet_s00c5_8920**)((u8*)mItemVec.mpBegin + offset) != 0) {
-            cPlanet_s00c5_8920* p = *(cPlanet_s00c5_8920**)((u8*)mItemVec.mpBegin + offset);
-            cStarRecord* source = ((cStarRecord*)((::cBioElemSort*)p->mpModel)->SortBanners());
-            if (source != 0) {
-                cWString* pSortName = source->GetName();
-                if (pSortName != &sortName)
-                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&sortName)->assign((wchar_t const*)pSortName->mpBegin, (wchar_t const*)pSortName->mpEnd);
+        if (mItemVec.mpBegin[i].mpObject != 0) {
+            cPlanet_s00c5_8920* p = (cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject;
+            cStarRecord* star = (cStarRecord*)((::cBioElemSort*)p->mpModel)->SortBanners();
+            if (star != 0) {
+                cWString* pStarName = star->GetName();
+                if (pStarName != (cWString*)&starName)
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&starName)->assign((wchar_t const*)pStarName->mpBegin, (wchar_t const*)pStarName->mpEnd);
             }
         }
 
-        WStr_AppendFormat(out, (const wchar_t_*)text.mpBegin,
-                          name.mpBegin, sortName.mpBegin);
+        WStr_AppendFormat(out, (const wchar_t_*)text.mpBegin, name.mpBegin, starName.mpBegin);
         if (i != count - 1)
             WStr_AppendFormat(out, (const wchar_t_*)gItemSeparator);
 
-        sortName.Release();
+        starName.Release();
         name.Release();
     }
     text.Release();
-    return 0;
 }
 
 // @ 0x00c58ad0
