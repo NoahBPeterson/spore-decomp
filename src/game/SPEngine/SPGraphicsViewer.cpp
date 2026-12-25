@@ -13,6 +13,7 @@
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/graphics/Camera.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/core/arena/Arena.h"
 #include "cSPMatrix3.h"
 #include "cSPMatrix4.h"
@@ -674,9 +675,41 @@ void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
     d[2] = *(const Vec3*)&mCameraToWorldTransform.zAxis;
 }
 
-// @ 0x007c3de0
-void FUN_007c3de0(void* a, void* b)
-{ (void)a; (void)b; }
+typedef rw::math::vpu::Matrix44Affine Mat44Affine;
+typedef rw::math::vpu::Vector3 VpuVector3;
+
+// Lane writes and the splatted dot product of rw::math::vpu (retail inlines all of them).
+template <int Lane> static __forceinline void SetX(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 1, 1)), v.mV, _MM_SHUFFLE(3, 2, 0, 2)); }
+template <int Lane> static __forceinline void SetY(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 0, 0)), v.mV, _MM_SHUFFLE(3, 2, 2, 0)); }
+template <int Lane> static __forceinline void SetZ(VpuVector3& v, const VpuVector3& from)
+{ v.mV = _mm_shuffle_ps(v.mV, _mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 3, 3)), _MM_SHUFFLE(0, 2, 1, 0)); }
+static __forceinline __m128 Dot(const VpuVector3& a, const VpuVector3& b)
+{
+    const __m128 p = _mm_mul_ps(a.mV, b.mV);
+    const __m128 sum = _mm_add_ps(_mm_add_ps(_mm_shuffle_ps(p, p, 2), _mm_shuffle_ps(p, p, 1)), p);
+    return _mm_shuffle_ps(sum, sum, 0);
+}
+static __forceinline VpuVector3 Negated(const __m128& s)
+{ VpuVector3 r; r.mV = _mm_sub_ps(_mm_setzero_ps(), s); return r; }
+
+// @ 0x007c3de0  inverse of a rigid transform: transposed rotation, translation rotated back and negated
+void InverseOfRigidTransform(Mat44Affine& out, const Mat44Affine& m)
+{
+    SetX<0>(out.xAxis, m.xAxis);
+    SetX<1>(out.yAxis, m.xAxis);
+    SetX<2>(out.zAxis, m.xAxis);
+    SetY<0>(out.xAxis, m.yAxis);
+    SetY<1>(out.yAxis, m.yAxis);
+    SetY<2>(out.zAxis, m.yAxis);
+    SetZ<0>(out.xAxis, m.zAxis);
+    SetZ<1>(out.yAxis, m.zAxis);
+    SetZ<2>(out.zAxis, m.zAxis);
+    SetX<0>(out.wAxis, Negated(Dot(m.wAxis, m.xAxis)));
+    SetY<1>(out.wAxis, Negated(Dot(m.wAxis, m.yAxis)));
+    SetZ<2>(out.wAxis, Negated(Dot(m.wAxis, m.zAxis)));
+}
 
 // @ 0x007c3f70
 SP::cViewer::cViewer()
@@ -838,9 +871,40 @@ void SP::cViewer::BuildProjectionMatrix(cSPMatrix4& projection) const
     projection.wAxis.w = 0.0f;
 }
 
+// The four rows of a transform, copied one register each.
+struct AffineRows { __m128 x, y, z, w; };
+
+// The device matrices, rebuilt for the current camera.
+extern float g_view[16];            // 0x016f8b10
+extern float g_proj[16];            // 0x016f90d0
+extern float g_spClipMatrixB[16];   // 0x016f8be0  view * projection
+extern float g_worldT[16];          // 0x016f8c70  the same, transposed
+void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b);  // 0x011e1ff2
+void __stdcall D3DXMatrixTranspose(void* out, const void* m);                // 0x011e1fec
+
 // @ 0x007c43e0
-__declspec(noinline) void SP::cViewer::UpdateTransforms()
-{ _ReadWriteBarrier(); }
+__declspec(noinline) bool SP::cViewer::OverrideProjection() const
+{
+    const Mat44Affine& transform = mCamera->m_transform;
+    AffineRows cameraToWorld;
+    cameraToWorld.x = transform.xAxis.mV;
+    cameraToWorld.y = transform.yAxis.mV;
+    cameraToWorld.z = transform.zAxis.mV;
+    cameraToWorld.w = transform.wAxis.mV;
+    InverseOfRigidTransform(reinterpret_cast<Mat44Affine&>(g_view), reinterpret_cast<const Mat44Affine&>(cameraToWorld));
+    g_view[0] = -g_view[0];
+    g_view[4] = -g_view[4];
+    g_view[8] = -g_view[8];
+    g_view[12] = -g_view[12];
+    g_view[3] = 0.0f;
+    g_view[7] = 0.0f;
+    g_view[11] = 0.0f;
+    g_view[15] = 1.0f;
+    BuildProjectionMatrix(reinterpret_cast<cSPMatrix4&>(g_proj));
+    D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
+    D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
+    return true;
+}
 
 // Four-component vector arithmetic on the rows of a cSPMatrix4 (retail inlines all of it).
 typedef rw::math::fpu::Vector4Template<float, 0> Vec4Base;
@@ -1130,7 +1194,7 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
         const_cast<cViewer*>(this)->SetAspectRatio(aspect);
 
     if (!((CameraOps*)mCamera)->Check()) return false;
-    const_cast<cViewer*>(this)->UpdateTransforms();
+    OverrideProjection();
 
     bool changed;
     if ((int)mShaderDataRT->mRenderType == mRenderType) {
