@@ -29,3 +29,8 @@
 ../src/game/UTFSpore_Win32/truetype.cpp  ?GetFontWideOutlineMetrics@s008cef90@@YAXPAUsfntClass@1@PAUMetrics@1@1@Z  008cf460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SortMapRecords@s008cef90@@YAXPAURec@1@H@Z  008cfac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?New_kernClass@s008cfd50@@YAPAUkernClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cd6f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FUN_008cd4b0@s008cfd50@@YAGPAUCMap2@1@G@Z  008cd4b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FUN_008cd260@s008cfd50@@YAGPAUCMap2@1@G@Z  008cd260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?cmap_char_index@s008cfd50@@YAGPAUCMap2@1@G@Z  008cfcb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FUN_008cd350@s008cfd50@@YAGPAUCMap2@1@G@Z  008cd350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?cmap2_char_index@s008cfd50@@YAGPAUCMap2@1@G@Z  008cfb70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

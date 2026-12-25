@@ -3979,38 +3979,45 @@ void cPropLayout::UpdateLayout(bool active)
     UpdateMouseFocus(1);
 }
 
+// Hand a rect to the layout: through the callback when one is set, else straight to the window.
+static inline void ApplyLayoutRect(cPropLayout* self, const UIRectangleF* r)
+{
+  if (self->m10) {
+    self->m10->SetRect(r);
+  } else {
+    UIWindowInterface* w = self->m28.p;
+    if (w) w->SetAreaRect(&r->l);
+  }
+}
+
 // @ 0x008294c0
 void cPropLayout::SetRect2(const UIRectangleF* in, bool flag)
 {
-  UIRectangleF R;
-  if (m30.p) {
+  UIWindowInterface* home = m30.p;
+  if (home) {
     UIPoint o1;
-    m30.p->ToScreen(&o1, in->TopLeft());
+    home->ToScreen(&o1, *reinterpret_cast<const UIPoint*>(&in->l));
     UIPoint o2;
     m28.p->GetParent()->ToLocal(&o2, o1);
     if (flag) {
+      UIRectangleF R;
       GetRect(&R);
       R = UIRectangleF(o2.x, o2.y, (R.r - R.l) + o2.x, (in->b - in->t) + o2.y);
+      ApplyLayoutRect(this, &R);
     } else {
-      R = UIRectangleF(o2.x, o2.y, (in->r - in->l) + o2.x, (in->b - in->t) + o2.y);
+      UIRectangleF R(o2.x, o2.y, (in->r - in->l) + o2.x, (in->b - in->t) + o2.y);
+      ApplyLayoutRect(this, &R);
     }
   } else {
-    if (!flag) {
-      if (m10) {
-        m10->SetRect(in);
-        return;
-      }
-      if (m28.p) m28.p->SetAreaRect(&in->l);
-      return;
+    if (flag) {
+      UIRectangleF R;
+      GetRect(&R);
+      R = UIRectangleF(in->l, in->t, (R.r - R.l) + in->l, in->b);
+      ApplyLayoutRect(this, &R);
+    } else {
+      ApplyLayoutRect(this, in);
     }
-    GetRect(&R);
-    R = UIRectangleF(in->l, in->t, (R.r - R.l) + in->l, in->b);
   }
-  if (m10) {
-    m10->SetRect(&R);
-    return;
-  }
-  if (m28.p) m28.p->SetAreaRect(&R.l);
 }
 
 // @ 0x00829690

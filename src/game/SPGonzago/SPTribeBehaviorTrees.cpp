@@ -9155,43 +9155,41 @@ F10 __cdecl FUN_00daa170(int* p, u32, u32, u32, void* stim, u8* outflag)
 }
 
 // @ 0x00daa2f0
-F10 __cdecl FUN_00daa2f0(int pSelf, u32, u32, u32, void* stim, u8* outflag)
+// The two fields of the space relationship tuning that the UFO check reads (no header has the class's members yet).
+static inline bool IsAbductionEnabled()
 {
-  int pObject = (int)SP::GetSpaceRelationshipTuning();
-  if (*(char*)(pObject + 0x4c) == 0) return 0.0f;
+  return *((const bool*)SP::GetSpaceRelationshipTuning() + 0x4c);
+}
+static inline float GetAbductionRange()
+{
+  return ((const float*)SP::GetSpaceRelationshipTuning())[0x44 / 4];
+}
+struct cUfoHead_daa2f0 { char mPad000[0x508]; };
+struct cUfoTarget_daa2f0 { int mId; };
+struct cUfo_daa2f0 : cUfoHead_daa2f0, cUfoTarget_daa2f0 {};
+F10 __cdecl FUN_00daa2f0(int pSelf, u32, u32, u32, behavior_stimuli* stim, u8* outflag)
+{
+  int nCreature = pSelf;
+  if (!IsAbductionEnabled()) return 0.0f;
 
-  pObject = (int)FUN_00ffbe50();
-  if (pObject == 0) return 0.0f;
-  void* pManager = FUN_00ffbe50();
-  pObject = (int)((SP::cSPSimulatorSpaceGame*)pManager)->GetPlayerInventory();
-  if (pObject == 0) return 0.0f;
-  char bBusy = (char)FUN_00c38990((void*)pObject, 1);
-  if (bBusy != 0) return 0.0f;
-
-  int q0 = *(int*)(pObject + 0x34);
-  float* pObjPos = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(pObject + 0x34));
-  int p0 = *(int*)(pSelf + 0xc0);
-  float* pSelfPos = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(pSelf + 0xc0));
-  float fSelfX = *pSelfPos;
-  float fObjX = *pObjPos;
-  float fSelfY = pSelfPos[1];
-  float fObjY = pObjPos[1];
-  float fSelfZ = pSelfPos[2];
-  float fObjZ = pObjPos[2];
-  int pConfig = (int)SP::GetSpaceRelationshipTuning();
-  float r = *(float*)(pConfig + 0x44);
-  if (((fSelfZ - fObjZ) * (fSelfZ - fObjZ) + (fSelfY - fObjY) * (fSelfY - fObjY)) +
-      (fSelfX - fObjX) * (fSelfX - fObjX) >= r * r) {
-    return 0.0f;
+  if (FUN_00ffbe50() != 0) {
+    TgtE* pUfo = (TgtE*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+    if (pUfo != 0 && !pUfo->FUN_00c38990(1)) {
+      cSPVector3 vDelta = ((SP::cSpatialObject*)(nCreature + 0xc0))->GetPosition() -
+                          ((SP::cSpatialObject*)&pUfo->m34)->GetPosition();
+      float r = GetAbductionRange();
+      if (vDelta.x * vDelta.x + vDelta.y * vDelta.y + vDelta.z * vDelta.z < r * r) {
+        if (stim != 0) {
+          stim->GetAny();
+        }
+        *outflag = 1;
+        stim->mTarget = static_cast<cUfoTarget_daa2f0*>((cUfo_daa2f0*)pUfo);
+        stim->mF18 = SseTruncToInt(GetAbductionRange());
+        return 1.0f;
+      }
+    }
   }
-  if (stim != 0) {
-    FUN_00d997e0(stim);
-  }
-  *outflag = 1;
-  *(int*)((char*)stim + 0x4) = pObject + 0x508;
-  pObject = (int)SP::GetSpaceRelationshipTuning();
-  *(void**)((char*)stim + 0xc) = (void*)(int)*(float*)(pObject + 0x44);
-  return 1.0f;
+  return 0.0f;
 }
 
 // @ 0x00daa420

@@ -23,6 +23,8 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+#include "cISPUIBehaviorTimeFunction.h"
+#include "cISPUIBehaviorValueInterpolator.h"
 struct BehaviorActionBase_s007f_9b80 {  // defined in Spui/SmallFunctions.cpp
     bool HandleMessageBase(int, int);  // 0x007f9b80
 };
@@ -126,7 +128,7 @@ struct MsgArg {
 };
 struct MsgSub {
     uint32_t mWords[6];
-    int mValue; // +0x18
+    void* mValue; // +0x18
 };
 
 struct Interp {
@@ -149,6 +151,8 @@ struct Interp {
     void SetValueInterp(IObj* p);             // @ 0x007fdb90
 };
 
+// The primary object's vtable slots HandleMessage calls on itself.
+struct InterpPrimary { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual bool IsActive(); virtual void SetActive(int active); };
 // The sub-object starts at primary+0x0c, so its 8-aligned Stopwatch sits at +0x3c: pack 4 keeps it there.
 #pragma pack(push, 4)
 struct InterpSub {
@@ -156,8 +160,8 @@ struct InterpSub {
     unsigned  mWords[2];      // +0x04..+0x08
     void*     mpEvent;        // +0x0c
     unsigned  mWords10[8];    // +0x10..+0x2c
-    void*     mpTimeFunction; // +0x30 (primary +0x3c)
-    void*     mpValueInterp;  // +0x34 (primary +0x40)
+    cISPUIBehaviorTimeFunction*      mpTimeFunction; // +0x30 (primary +0x3c)
+    cISPUIBehaviorValueInterpolator* mpValueInterp;  // +0x34 (primary +0x40)
     float     mLastTime;      // +0x38 (primary +0x44)
     Stopwatch mStopwatch;     // +0x3c (primary +0x48)
 };
@@ -262,36 +266,38 @@ void Interp::SetValueInterp(IObj* np)
 // @ 0x007fdbc0
 bool Interp::HandleMessage(int msg, void* arg)
 {
-    // ECX is the sub-object at primary+0x0c; primary sits 0x0c bytes below.
-    void* primary = (char*)this - 0x0c;
+    // ECX is the sub-object at primary+0x0c; the primary object sits 0x0c bytes below.
+    // The two nested Apply() calls cast `this` again: through `sub` cl computes the vtable slot address early.
     InterpSub* sub = (InterpSub*)this;
     ((::BehaviorActionBase_s007f_9b80*)this)->HandleMessageBase(msg, (int)(arg));
-    if (msg == 0xc) {
+    switch (msg) {
+    case 0xc:
         if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
-            long long el = sub->mStopwatch.GetElapsedTimeCycles();
-            float t = (float)el * sub->mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
-            VCallF1(sub->mpTimeFunction, 0x2c, t - sub->mLastTime);
-            float v = VCallF(sub->mpTimeFunction, 0x18);
-            VCallF2(sub->mpValueInterp, 0x18, v, 0);
+            Stopwatch& stopwatch = sub->mStopwatch;
+            long long el = stopwatch.GetElapsedTimeCycles();
+            float t = (float)el * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
+            sub->mpTimeFunction->UpdateTime(t - sub->mLastTime);
+            float v = sub->mpTimeFunction->GetCurrentValue();
+            sub->mpValueInterp->Apply(v, 0);
             sub->mLastTime = t;
-            if (!VCallB(sub->mpTimeFunction, 0x3c))
+            if (!sub->mpTimeFunction->IsExpired())
                 return false;
         }
-        VCallI1(primary, 0x1c, 0);
-    } else if (msg == 0x15) {
-        if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
-            int u = ((MsgArg*)arg)->mpSub->mValue;
-            float v = VCallFI(sub->mpTimeFunction, 0x18, u);
-            VCallF1(sub->mpValueInterp, 0x18, v);
-        }
-    } else if (msg == 0x24f6efa) {
+        ((InterpPrimary*)((char*)this - 0x0c))->SetActive(0);
+        break;
+    case 0x24f6efa:
         if (sub->mpTimeFunction != 0) {
-            VCallI1(sub->mpTimeFunction, 0x30, ((MsgArg*)arg)->mStateFlag == 0);
-            if (VCallB(primary, 0x18) == 0) {
-                float v = VCallFI(sub->mpTimeFunction, 0x18, 0);
-                VCallF1(sub->mpValueInterp, 0x18, v);
-            }
+            sub->mpTimeFunction->SetNegated(((MsgArg*)arg)->mStateFlag == 0);
+            if (!((InterpPrimary*)((char*)this - 0x0c))->IsActive())
+                ((InterpSub*)this)->mpValueInterp->Apply(sub->mpTimeFunction->GetCurrentValue(), 0);
         }
+        break;
+    case 0x15:
+        if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
+            void* target = ((MsgArg*)arg)->mpSub->mValue;
+            ((InterpSub*)this)->mpValueInterp->Apply(sub->mpTimeFunction->GetCurrentValue(), target);
+        }
+        break;
     }
     return false;
 }

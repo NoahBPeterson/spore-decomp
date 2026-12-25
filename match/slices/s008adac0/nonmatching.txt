@@ -1,5 +1,3 @@
 008adc30 259 ?fnt_IP@@YAXPAUTTExecCtx@@@Z  interpolate-point handler; structure reproduced, zone field offsets verified, large scheduling delta. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=400)
 008add80 174 ?fnt_MSIRP@@YAXPAUTTExecCtx@@@Z  move-indirect-relative-point; register allocation and call ordering differ. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=238 fake-arity=162)
-008aded0 115 ?fnt_SHP@@YAXPAUTTExecCtx@@@Z  shift-point handler; ref-point/zone selection and mov ordering differ. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=220 fake-arity=180)
 008ae6f0 151 ?fnt_MDRP@@YAXPAUTTExecCtx@@@Z  move-direct-relative-point; dual path uses zp0/zp1 mOrgS + mDualFn then mRoundFn; large scheduling delta. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=365 fake-arity=35)
-008ae890 287 ?fnt_Arithmetic@@YAXPAUTTExecCtx@@@Z  arithmetic-opcode dispatcher; structure reproduced, large scheduling/branch-layout delta. flags=/O2 /MD /Gy /EHsc /TP; difftest FAIL 5/337 (memory pool @40020020, unmodelled heap)

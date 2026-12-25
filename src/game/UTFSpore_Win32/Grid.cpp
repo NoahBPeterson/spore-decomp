@@ -2271,7 +2271,7 @@ PV_s0097_1eb0(85);
 PV_s0097_1eb0(86);
 PV_s0097_1eb0(87);
 PV_s0097_1eb0(88);
-    virtual void SetCellData(int col, int row, const void* p); // +0x164 slot 89
+    virtual void ClearCellData(int col, int row);              // +0x164 slot 89
     virtual bool ClearCellRect(int col, int row, int w, int h); // +0x168 slot 90
     virtual bool ClearAllCells();                             // +0x16c slot 91
 PV_s0097_1eb0(92);
@@ -5410,34 +5410,29 @@ extern "C" bool __fastcall FUN_00971eb0(char* self, int edx_unused, int a4)
 // @ 0x00971ef0
 bool EA::UTFWinControls::IWinGrid_s0097_1eb0::ClearCellRect(int col, int row, int width, int height)
 {
-    if (width < 1 || height < 1)
-        return true;
+    if (width > 0 && height > 0) {
+        EA::UTFWinControls::CRect_s0097_1eb0 used;
+        GetCellUsedRange(used);
 
-    EA::UTFWinControls::CRect_s0097_1eb0 used;
-    GetCellUsedRange(used);
+        if (col < used.left)
+            col = used.left;
+        if (col + width > used.right + 1)
+            width = used.right - col + 1;
+        if (width <= 0)
+            return false;
 
-    if (used.left > col)
-        col = used.left;
-    int nCols = width;
-    if (used.right + 1 < col + width)
-        nCols = used.right - col + 1;
-    if (nCols <= 0)
-        return false;
+        if (row < used.top)
+            row = used.top;
+        if (row + height > used.bottom + 1)
+            height = used.bottom - row + 1;
+        if (height <= 0)
+            return false;
 
-    if (used.top > row)
-        row = used.top;
-    int nRows = height;
-    if (used.bottom + 1 < row + height)
-        nRows = used.bottom - row + 1;
-    if (nRows <= 0)
-        return false;
-
-    const int colEnd = col + nCols;
-    const int rowEnd = row + nRows;
-    for (int c = col; c < colEnd; ++c)
-        for (int r = row; r < rowEnd; ++r)
-            SetCellData(c, r, 0);
-    ((EA::UTFWinControls::WindowBase*)((char*)this - 0x208))->SetFlag(8, 1);
+        for (int c = col; c < col + width; ++c)
+            for (int r = row; r < row + height; ++r)
+                ClearCellData(c, r);
+        ((EA::UTFWinControls::WindowBase*)((char*)this - 0x208))->Invalidate();
+    }
     return true;
 }
 
@@ -9391,13 +9386,11 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
     int firstRow = mnFirstVisibleRow;
     int limit = mnRowLimit;
 
-    if ((limit == -1 || limit == 0) && (mGridFlags & 0x10000)) {
-        mnFirstVisibleRow = firstRow + delta;
-    } else {
+    if (!((limit == -1 || limit == 0) && (mGridFlags & 0x10000))) {
         int l = limit;
         if (!(mGridFlags & 0x10000)) {
-            RectT<int> r = { 0, 0, 0, 0 };
-            ((void(__thiscall*)(void*, RectT<int>*))GVT(this, 0xc4 / 4))(this, &r);
+            EA::UTFWinControls::CRect_s0097_1eb0 r = { 0, 0, 0, 0 };
+            ((EA::UTFWinControls::IWinGrid_s0097_1eb0*)this)->GetCellUsedRange(r);
             l = r.bottom + 1;
         }
         mnFirstVisibleRow += delta;
@@ -9406,23 +9399,26 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
         else if (mnFirstVisibleRow < 0)
             mnFirstVisibleRow = 0;
 
-        if (mnFirstVisibleRow > 0) {
+        // Read through a reference: with the member named directly, cl loads it
+        // into a register for the > 0 test.
+        int& first = mnFirstVisibleRow;
+        if (first > 0) {
             float acc = 0.0f;
-            while (mfVisibleCellHeight > acc) {
+            do {
+                if (!(mfVisibleCellHeight > acc))
+                    break;
                 acc = 0.0f;
-                int row = mnFirstVisibleRow;
-                if (row < l) {
-                    do {
-                        acc = Base(this)->GetRowHeightInternal(row) + acc;
-                        if (acc >= mfVisibleCellHeight) break;
-                        ++row;
-                    } while (row < l);
+                for (int row = first; row < l; ++row) {
+                    acc += Base(this)->GetRowHeightInternal(row);
+                    if (acc >= mfVisibleCellHeight)
+                        break;
                 }
                 if (mfVisibleCellHeight > acc)
                     --mnFirstVisibleRow;
-                if (mnFirstVisibleRow < 0) break;
-            }
+            } while (mnFirstVisibleRow >= 0);
         }
+    } else {
+        mnFirstVisibleRow = firstRow + delta;
     }
 
     if (mnFirstVisibleRow < 0)
@@ -9430,8 +9426,7 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
 
     if (firstRow != mnFirstVisibleRow) {
         mbDirty = true;
-        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
-        pWindow->SetFlag(8, true);
+        ((EA::UTFWin::IWindow*)((char*)this - 0x208))->SetFlag(8, true);
     }
     return true;
 }
@@ -9444,14 +9439,12 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
     int firstCol = mnFirstVisibleCol;
     int limit = mnColLimit;
 
-    if ((limit == -1 || limit == 0) &&
-        (*(unsigned*)((char*)this - 0x1e0) & 0x8000)) {
-        mnFirstVisibleCol = firstCol + delta;
-    } else {
+    if (!((limit == -1 || limit == 0) &&
+          (*(unsigned*)((char*)this - 0x1e0) & 0x8000))) {
         int l = limit;
         if (!(mGridFlags & 0x10000)) {
-            RectT<int> r = { 0, 0, 0, 0 };
-            ((void(__thiscall*)(void*, RectT<int>*))GVT(this, 0xc4 / 4))(this, &r);
+            EA::UTFWinControls::CRect_s0097_1eb0 r = { 0, 0, 0, 0 };
+            ((EA::UTFWinControls::IWinGrid_s0097_1eb0*)this)->GetCellUsedRange(r);
             l = r.right + 1;
         }
         mnFirstVisibleCol += delta;
@@ -9460,23 +9453,26 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
         if (mnFirstVisibleCol < 0)
             mnFirstVisibleCol = 0;
 
-        if (mnFirstVisibleCol > 0) {
+        // Read through a reference: with the member named directly, cl loads it
+        // into a register for the > 0 test.
+        int& first = mnFirstVisibleCol;
+        if (first > 0) {
             float acc = 0.0f;
-            while (mfVisibleCellWidth > acc) {
+            do {
+                if (!(mfVisibleCellWidth > acc))
+                    break;
                 acc = 0.0f;
-                int col = mnFirstVisibleCol;
-                if (col < l) {
-                    do {
-                        acc = Base(this)->GetColumnWidthInternal(col) + acc;
-                        if (acc >= mfVisibleCellWidth) break;
-                        ++col;
-                    } while (col < l);
+                for (int col = first; col < l; ++col) {
+                    acc += Base(this)->GetColumnWidthInternal(col);
+                    if (acc >= mfVisibleCellWidth)
+                        break;
                 }
                 if (mfVisibleCellWidth > acc)
                     --mnFirstVisibleCol;
-                if (mnFirstVisibleCol < 0) break;
-            }
+            } while (mnFirstVisibleCol >= 0);
         }
+    } else {
+        mnFirstVisibleCol = firstCol + delta;
     }
 
     if (mnFirstVisibleCol < 0)
@@ -9484,8 +9480,7 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
 
     if (firstCol != mnFirstVisibleCol) {
         mbDirty = true;
-        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
-        pWindow->SetFlag(8, true);
+        ((EA::UTFWin::IWindow*)((char*)this - 0x208))->SetFlag(8, true);
     }
     return true;
 }

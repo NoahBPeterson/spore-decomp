@@ -28,6 +28,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cTerrainMapSet.h"
 #include "EA/LimitStopwatch.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
 #include "cSPTransform.h"
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/Raster.h"
@@ -836,6 +838,16 @@ struct SphereLightGroup {
 };
 struct SphereGroupEntry { char pad0[0xb8]; unsigned mFlags; };
 struct Rec20_s00fa_3860 { unsigned w0, w1, w2, w3, w4; };
+struct TerrainRec {                       // 0xac-byte model footprint record
+    char   mTransform[0x38];              // +0x00
+    float  mFaceBoxes[0x18];              // +0x38
+    unsigned int mInstanceID;             // +0x98
+    char   pad09c[4];                     // +0x9c
+    unsigned int mGroupID;                // +0xa0
+    unsigned int mFlags;                  // +0xa4
+    char   pad0a8[4];                     // +0xa8
+    __forceinline bool NeedsRelevel() const { return ((mFlags >> 0x1b) & 1) != 0; }
+};
 struct cTerrainSphere_s00fa_3860 {
     char pad0[0x20c];
     LightInfo* mpLight;                   // +0x20c
@@ -851,8 +863,8 @@ struct cTerrainSphere_s00fa_3860 {
     char pad2ec[0x08];                    // +0x2ec
     SPVector<unsigned> mVec2f4;           // +0x2f4 (sphere-light pointers)
     char pad300[0x484];                   // +0x300
-    char* mRecBase;                       // +0x784 (0xac-byte terrain records)
-    char* mRecEnd;                        // +0x788
+    TerrainRec* mRecBase;                 // +0x784
+    TerrainRec* mRecEnd;                  // +0x788
     char pad78c[0x124];                   // +0x78c
     SPVector<Entry8> mVec8b0;             // +0x8b0
     char pad8bc[0x08];                    // +0x8bc
@@ -933,14 +945,6 @@ virtual void v0c();
     virtual void v10();
     virtual void v14(void* a, void* b);
 };
-struct TerrainRec {
-    char   pad000[0x38];   // +0x00
-    float  mFaceBoxes[0x18];   // +0x38
-    void*  mField98;       // +0x98
-    void*  mFieldA0;       // +0xa0
-    unsigned mFlags;       // +0xa4
-    char   pad0a8[4];      // +0xa8
-};
 struct VecRec20 {
     Rec20_s00fa_3860* begin;          // +0x00
     Rec20_s00fa_3860* end;            // +0x04
@@ -948,7 +952,6 @@ struct VecRec20 {
     __forceinline void FUN_00fa1840(Rec20_s00fa_3860* pos, unsigned n, void* local) { ((Rec20Vector*)this)->insert((Rec20*)pos, n, (Rec20*)local); }   // 0x00fa1840
     void resize(unsigned n);
 };
-__forceinline void* PropertyManager_s00fa_3860() { return SP::PropertyManager(); }   // 0x0067de30
 __forceinline void* FUN_0067dda0() { return SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
 __forceinline void  FreeNamed(void* p) { operator delete[](p); }                          // 0x00f47380
 __forceinline void FUN_00f9ae80(void* a, void* b, void* c) { FUN_00f9ae80((RefPair*)a, (RefPair*)b, (RefPair*)c); }     // 0x00f9ae80
@@ -2218,13 +2221,10 @@ struct cViewer_s00f9_77c0 {
     void  SetRaster(const void* a, int b);   // vtable +0x34
     bool  Update();                          // 0x007c3c10 -> bool
 };
-struct cStopwatch {
-    uint32_t m00, m04, m08, m0c, m10, m14;
-};
-struct cLimitStopwatch : cStopwatch {
-    long long mnEndTime;                     // +0x18
-    __forceinline void Construct(int n, bool b) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(n, b); }   // 0x93a560
-    __forceinline void SetTimeLimit(uint32_t ms, bool b) { ((EA::LimitStopwatch*)this)->SetTimeLimit(ms, b); }  // 0x93a480
+struct cTerrainSphere_s00f9_77c0;
+struct cRenderJob_s00f9_77c0 {
+    virtual void v0();
+    virtual bool Run(cTerrainSphere_s00f9_77c0* sphere, uint32_t arg);   // +0x04
 };
 struct ViewFrame {
     uint32_t m00, m04;
@@ -2305,7 +2305,7 @@ struct cTerrainSphere_s00f9_77c0 {
     uint8_t  pad0c[0x2c - 0x0c];
     void*    mpPlanet;                                       // +0x02c
     uint8_t  pad30[0xfc - 0x30];
-    cViewer_s00f9_77c0* mpRenderJob;                                    // +0x0fc
+    cRenderJob_s00f9_77c0* mpRenderJob;                                 // +0x0fc
     uint8_t  pad100[0x108 - 0x100];
     uint8_t  mSingleStep;                                    // +0x108
     uint8_t  pad109[3];
@@ -5769,31 +5769,29 @@ void cTerrainSphere_s00f9_77c0::ReleaseRasters()
 #undef R
 }
 
+// Inline helpers of RenderJobPass: round the time budget to whole milliseconds (fistp, round-to-nearest), and
+// the stopwatch's time-up test.
+static __forceinline uint32_t RoundMs_s00f9_77c0(float ms) { return (uint32_t)X87RoundToInt64(ms); }
+static __forceinline bool IsTimeUp_s00f9_77c0(const EA::LimitStopwatch& stopwatch)
+{
+    __int64 now;
+    QueryPerformanceCounter(&now);
+    return (__int64)(stopwatch.mnEndTime - now) < 0;
+}
+
 // @ 0x00f97e60
 __declspec(noinline) bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
 {
-    cViewer_s00f9_77c0* job = mpRenderJob;
-    if (!mSingleStep) {
-        if (!job)
-            return true;
-        long long ms = (long long)mTimeLimitMs;
-        cLimitStopwatch sw;
-        sw.Construct(4, false);
-        sw.SetTimeLimit((uint32_t)ms, true);
-        long long now;
-        for (;;) {
-            QueryPerformanceCounter(&now);
-            if ((int)(sw.mnEndTime - now) < 0)
-                break;
-            if (!mpRenderJob)
-                break;
-            if (!job->Update())
+    if (mSingleStep) {
+        if (mpRenderJob && !mpRenderJob->Run(this, arg))
+            return false;
+    } else if (mpRenderJob) {
+        EA::LimitStopwatch stopwatch(4, RoundMs_s00f9_77c0(mTimeLimitMs), true);
+        while (!IsTimeUp_s00f9_77c0(stopwatch) && mpRenderJob) {
+            if (!mpRenderJob->Run(this, arg))
                 return false;
         }
-        return true;
     }
-    if (job && !job->Update())
-        return false;
     return true;
 }
 
@@ -10594,34 +10592,18 @@ void cTerrainSphere_s00fa_3860::FUN_00fa4360(void* key)
 // @ 0x00fa43e0
 void cTerrainSphere_s00fa_3860::Relevel(void* a2, char flag)
 {
-    PropertyMgr* pm = (PropertyMgr*)PropertyManager_s00fa_3860();
-    int count = (int)((mRecEnd - mRecBase) / 0xac);
-    void* cur = 0;
-    if (count <= 0)
-        return;
-    int off = 0;
-    do {
-        TerrainRec* rec = (TerrainRec*)(mRecBase + off);
-        if (((rec->mFlags >> 0x1b) & 1) != 0 || flag != 0) {
-            if (cur) {
-                void* old = cur;
-                cur = 0;
-                ((ReleasedObj*)old)->v04();
-            }
-            void* out;
-            bool ok = pm->v2c(rec->mField98, rec->mFieldA0, &out);
-            cur = out;
-            if (ok) {
-                ApplyModelFootprint((const Transform*)rec, (cPropertyList*)out, a2, rec->mFaceBoxes, false);
-                rec->mFlags &= 0xf7ffffff;
-                cur = out;
+    SP::cIPropertyManager* manager = SP::PropertyManager();
+    EA::AutoRefCount<cPropertyList> props;
+    int count = (int)(mRecEnd - mRecBase);
+    for (int i = 0; i < count; i++) {
+        TerrainRec& rec = mRecBase[i];
+        if (rec.NeedsRelevel() || flag != 0) {
+            if (manager->GetPropertyList(rec.mInstanceID, rec.mGroupID, props.AsPPTypeParam())) {
+                ApplyModelFootprint((const Transform*)&rec, props, a2, rec.mFaceBoxes, false);
+                rec.mFlags &= 0xf7ffffff;
             }
         }
-        off += 0xac;
-        count--;
-    } while (count != 0);
-    if (cur)
-        ((ReleasedObj*)cur)->v04();
+    }
 }
 
 // @ 0x00fa44d0

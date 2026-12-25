@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00829160  774  UpdateLayout: complete (call sequence verified); scheduling differs
-008294c0  425  SetRect2: complete; branch layout/scheduling differs
 00829690  9  GetRectLocal: complete; ecx load order
 008297b0  540  Tick: complete; scheduling differs

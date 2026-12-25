@@ -632,65 +632,36 @@ __declspec(noinline) void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* 
     dst->gap1c = 0;
 }
 
-// @ 0x00af16f0
-bool __cdecl RaySphere(const Vector3* p, const Vector3* dir, float scale, const Vector3* center, float radius, float* out)
+// Vector arithmetic of SweepWorld, inlined there: a result is an rw vector, copied into the cSPVector3 it initialises.
+static inline Vector3 operator*(const Vector3& v, const float& s)
 {
-    float dz = p->z;
-    float dy = p->y;
-    float dx = p->x;
-    dx -= center->x;
-    dy -= center->y;
-    dz -= center->z;
-    float b = dir->y * dy;
-    b += dir->z * dz;
-    b += dir->x * dx;
-    float c = dx * dx + dy * dy + dz * dz;
-    c -= radius * radius;
-    float disc = b * b - c * scale;
-    if (c < 0.0f)
-    {
-        if (out)
-            *out = 0.0f;
-        return true;
-    }
-    if (!(disc < 0.0f))
-    {
-        float s = (float)sqrt(disc);
-        float t = -b - s;
-        if (!(s - b < 0.0f) && !(t > scale))
-        {
-            if (out)
-            {
-                if (t <= 0.0f)
-                    *out = 0.0f;
-                else
-                    *out = t / scale;
-            }
-            return true;
-        }
-    }
-    return false;
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline Vector3 operator+(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
 }
 
 // @ 0x00af17f0
 __declspec(noinline) bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir, Vector3* tvec, float scale, float radius, u8 flag, const Block* blk)
 {
-    Vector3 local;
-    float t = tvec->x;
-    local.x = dir->x * t;
-    local.y = dir->y * t;
-    local.z = dir->z * t;
+    cSPVector3 sweep(*dir * tvec->x);
     float hit;
-    if (RaySphere(origin, &local, t * t, center, radius, &hit))
+    if (RaySphere(origin, &sweep, tvec->x * tvec->x, center, radius, &hit))
     {
         if (hit != 0.0f || flag)
         {
-            float nt = (tvec->x * hit) * scale;
-            tvec->x = nt;
-            local.x = dir->x * nt + origin->x;
-            local.y = dir->y * nt + origin->y;
-            local.z = dir->z * nt + origin->z;
-            InitWorld(dst, id, center, &local, radius, flag, blk);
+            tvec->x *= hit * scale;
+            cSPVector3 end(*origin + *dir * tvec->x);
+            InitWorld(dst, id, center, &end, radius, flag, blk);
             return true;
         }
     }

@@ -101,3 +101,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?WanderFlee_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d94b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ProfZone_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHI@Z  00d94dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91fb0@@YA_NPAXIIIIPAI@Z  00d91fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ArtifactSeek_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d949a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

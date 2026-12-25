@@ -448,6 +448,8 @@ struct cVehicle {  // defined in SPGonzago/SPBuildings.cpp
     int bcd250();  // 0x00bcd250
 };
 struct cSPCreatureCitizen {  // defined in SPGonzago/_at_00bd0000.cpp
+    virtual int AddRef();
+    virtual int Release();
     void Init(cCitizenData*);  // 0x00bd2310
 };
 struct cSPSimulatorSpaceGame_s00bf_1ba0 {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
@@ -2023,7 +2025,7 @@ struct cAgentAction {
     __forceinline cNoun* MakeNoun();                                      // 0x00be1fb0
     __forceinline void FindAgentsOfType(int32_t nType, cPtrList* pOut);  // 0x00be2b10
     __forceinline char  FUN_00c004c0(int32_t nArg) { return ((char (__thiscall*)(void*, int))&::FUN_00c004c0)(this, nArg); }                       // 0x00c004c0
-    void  AgentCommand(uint32_t nAction, uint32_t nA, uint32_t nB, uint32_t nC);   // 0x00be3720
+    void  AgentCommand(int32_t nAction, ResourceKey key);   // 0x00be3720
     bool  RemoveID(uint32_t nID);                           // 0x00be3230
     void  IncrementCounter();                               // 0x00be32b0
     void  IncrementCounterBy(int32_t nTimes);               // 0x00be32f0
@@ -4127,12 +4129,9 @@ static inline void* vt1p(void* p, int slot, void* a) { return ((tc1_t*)(*(void**
 static inline void  addref(void* p) { if (p) vt0(p, 0); }
 static inline void  relref(void* p) { if (p) vt0(p, 1); }
 struct PendingObj { __forceinline void ac8cd0(void* a, int b) { CastingOf(this).FUN_00ac8cd0((int)a, b); } };
-struct SubVObj { void* mpVtbl; };
-typedef void* (__thiscall *MF0B)(void*);
-typedef void  (__thiscall *MF0E)(void*, void*);
 struct NounObj {
-    char    pad00[0x34];
-    SubVObj mSub34;
+    char     pad00[0x34];
+    cSpatial mSpatial;
 };
 struct cSPTimer_s00be_10d0 {
     char pad[0x1c];
@@ -4194,13 +4193,27 @@ struct SpeciesCiv {
     u8     mFlag89;                     // +0x89
 
 };
+// eastl::vector<EA::AutoRefCount<T>> with its push_back.
+template <class T> struct RefVector_be1fb0 {
+    EA::AutoRefCount<T>* mpBegin;
+    EA::AutoRefCount<T>* mpEnd;
+    EA::AutoRefCount<T>* mpCapacity;
+    __declspec(noalias) void FUN_00edafd0(EA::AutoRefCount<T>* position, const EA::AutoRefCount<T>& value);  // 0x00edafd0: eastl::vector::DoInsertValue
+    void push_back(const EA::AutoRefCount<T>& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) EA::AutoRefCount<T>(value);
+        else
+            FUN_00edafd0(mpEnd, value);
+    }
+};
 class cSPPlanetNoun {
 public:
     char   pad00[0x6c];
     u8     mFlag6c;                     // +0x6c  dirty flag
 
     char   pad6d[0xb3];
-    SubVObj mSub120;                    // +0x120 vtbl-bearing sub-object
+    cSpatial mSpatial120;               // +0x120 vtbl-bearing sub-object
     char   pad124[0xb4];
 
     i32    mnLogA;                      // +0x1d8
@@ -4221,7 +4234,7 @@ public:
     char   pad338[0x08];
     PtrVec mVec340;                     // +0x340
     char   pad34c[0x08];
-    PtrVec mVec354;                     // +0x354
+    RefVector_be1fb0<cSPCreatureCitizen> mCitizens354;  // +0x354
     char   pad360[0x1fc];
     RefVec2_s00be_10d0 mRefVec55c;                 // +0x55c
     char   pad568[0x08];
@@ -12508,8 +12521,16 @@ struct RefVX
 struct RefVecBX
 {
     RefVX** begin; RefVX** end; RefVX** cap;
-    void F_e25bd0(void* first, void* last);       // 0xe25bd0
-    void F_aea5d0(RefVX** pos, RefVX** val);      // 0xaea5d0
+    // noalias: neither keeps the vector's address, so callers of FUN_00be2b10 keep begin in a register.
+    __declspec(noalias) void F_e25bd0(void* first, void* last);       // 0xe25bd0
+    __declspec(noalias) void F_aea5d0(RefVX** pos, RefVX** val);      // 0xaea5d0
+    void push_back(const EA::AutoRefCount<RefVX>& value)
+    {
+        if (end < cap)
+            new (end++) EA::AutoRefCount<RefVX>(value);
+        else
+            F_aea5d0(end, (RefVX**)&value);
+    }
 };
 struct MsgX
 {
@@ -12786,25 +12807,7 @@ void C2X::FUN_00be2b10(int id, RefVecBX* out)
     {
         RefVX* o = *p;
         if (o && o->GetId() == id)
-        {
-            o->AddRef();
-            if (out->end < out->cap)
-            {
-                RefVX** slot = out->end;
-                out->end = slot + 1;
-                if (slot)
-                {
-                    *slot = o;
-                    o->AddRef();
-                }
-            }
-            else
-            {
-                out->F_aea5d0(out->end, &o);
-            }
-            if (o)
-                o->Release();
-        }
+            out->push_back(o);
     }
 }
 
@@ -12816,33 +12819,16 @@ __forceinline void cAgentAction::FindAgentsOfType(int32_t nType, cPtrList* pOut)
 // @ 0x00be1fb0
 void* cSPPlanetNoun::MakeNoun()
 {
-    void* n = SP::NounManager()->CreateNoun(EA::COM::ClassId(0x436f342));
-    if (n == 0)
-        return 0;
-    void* esi = ((void*(__thiscall*)(void*, u32))((void**)*(void***)n)[0x0c / 4])(n, 0x436f315);
-    if (esi != 0) {
-        void* tmp = esi;
-        addref(esi);
-        void** end = mVec354.mpEnd;
-        if (end < mVec354.mpCapacity) {
-            mVec354.mpEnd = end + 1;
-            if (end != 0) {
-                *end = esi;
-                addref(esi);
-            }
-        } else {
-            mVec354.DoInsertPtr(end, tmp);
-            tmp = tmp;
-        }
-        relref(tmp);
-        ((cSPCreatureCitizen*)esi)->Init((cCitizenData*)this);
-        NounObj* obj = (NounObj*)esi;
-        SubVObj* sub34 = &obj->mSub34;
-        void* sub34vt = sub34->mpVtbl;
-        void* r = ((MF0B)((void**)mSub120.mpVtbl)[0x2c / 4])(&mSub120);
-        ((MF0E)((void**)sub34vt)[0x38 / 4])(sub34, r);
+    SP::cGameNounManager* pNouns = SP::NounManager();
+    SP::cGameData* pNoun = pNouns->CreateNoun(EA::COM::ClassId(0x436f342));
+    cSPCreatureCitizen* pCitizen =
+        pNoun ? (cSPCreatureCitizen*)pNoun->AsInterface(EA::COM::InterfaceId(0x436f315)) : 0;
+    if (pCitizen) {
+        mCitizens354.push_back(pCitizen);
+        pCitizen->Init((cCitizenData*)this);
+        ((NounObj*)pCitizen)->mSpatial.SetPosition(mSpatial120.GetPosition());
     }
-    return esi;
+    return pCitizen;
 }
 
 // @ 0x00be30e0
@@ -13048,41 +13034,46 @@ bool cAgentAction::SpawnAgent(cNoun* pNoun, bool bNotify)
     return true;
 }
 
-// @ 0x00be3720
-void cAgentAction::AgentCommand(uint32_t nAction, uint32_t nA, uint32_t nB, uint32_t nC)
-{
-    cPtrList list;
-    list.mpBegin = 0;
-    list.mpEnd = 0;
-    list.mpCap = 0;
-    switch (nAction) {
-    case 0x4e3f7777: FindAgentsOfType(0x18eb106, &list); break;
-    case 0x99e92f05: FindAgentsOfType(0x18ea1eb, &list); break;
-    case 0x47c10953: FindAgentsOfType(0x18ea2cc, &list); break;
-    case 0x72c49181: FindAgentsOfType(0x1a56aba, &list); break;
+// The reference list AgentCommand fills: releases its entries and frees its block on scope exit.
+struct cNounList_be3720 {
+    cNoun** mpBegin;
+    cNoun** mpEnd;
+    cNoun** mpCap;
+    int32_t mAllocator[2];
+    __forceinline cNounList_be3720() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    __forceinline ~cNounList_be3720()
+    {
+        for (cNoun** it = mpBegin; it < mpEnd; ++it) {
+            if (*it)
+                (*it)->v004();
+        }
+        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
     }
-    int32_t nCount = (int32_t)((uint8_t*)list.mpEnd - (uint8_t*)list.mpBegin) >> 2;
+};
+
+// @ 0x00be3720
+void cAgentAction::AgentCommand(int32_t nAction, ResourceKey key)
+{
+    cNounList_be3720 list;
+    switch (nAction) {
+    case 0x47c10953: FindAgentsOfType(0x18ea2cc, (cPtrList*)&list); break;
+    case 0x99e92f05: FindAgentsOfType(0x18ea1eb, (cPtrList*)&list); break;
+    case 0x4e3f7777: FindAgentsOfType(0x18eb106, (cPtrList*)&list); break;
+    case 0x72c49181: FindAgentsOfType(0x1a56aba, (cPtrList*)&list); break;
+    }
+    int32_t nCount = (int32_t)(list.mpEnd - list.mpBegin);
     for (int32_t i = 0; i < nCount; ++i) {
-        cNoun* pNoun = (cNoun*)list.mpBegin[i];
-        if (!pNoun)
-            continue;
-        ResourceKey key;
-        pNoun->v094(&key);
-        if (pNoun->mCombatant.GetDamageState() == 2) {
-            ResourceKey newKey = key;
-            newKey.mInstanceID = nA;
-            newKey.mGroupID = nB;
-            newKey.mTypeID = nC;
-            SetKeyKind((ResKey*)&newKey, 0x7e, 0);
-            pNoun->v094(&newKey);
+        cNoun* pNoun = list.mpBegin[i];
+        if (pNoun) {
+            pNoun->mSpatial.SetKey(&key);
+            if (pNoun->mCombatant.GetDamageState() == 2) {
+                ResourceKey damagedKey = key;
+                SetKeyKind((ResKey*)&damagedKey, 0x7e, 0);
+                list.mpBegin[i]->mSpatial.SetKey(&damagedKey);
+            }
         }
     }
-    for (void** it = list.mpBegin; it < list.mpEnd; ++it) {
-        if (*it)
-            ((cNoun*)*it)->v004();
-    }
-    if (list.mpBegin && ((int32_t*)list.mpBegin)[-1] != 0)
-        operator delete[](list.mpBegin);
 }
 
 // @ 0x00be3850

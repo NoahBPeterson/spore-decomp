@@ -3318,7 +3318,14 @@ struct AutoRef_s00ff8300 {
     RefObj_s00ff8300* mpObj;                                   // +0x00
     AutoRef_s00ff8300() : mpObj(0) {}
     ~AutoRef_s00ff8300() { if (mpObj) mpObj->v04(); }
-    void Release() { if (mpObj) mpObj->v04(); }
+    RefObj_s00ff8300** AsPPTypeParam() {
+        if (mpObj) {
+            RefObj_s00ff8300* pTemp = mpObj;
+            mpObj = 0;
+            pTemp->v04();
+        }
+        return &mpObj;
+    }
 };
 struct SimRBNodeBase_s00ff8300 {
     SimRBNodeBase_s00ff8300* mpNodeRight;                      // +0x00
@@ -3334,37 +3341,58 @@ struct SimFBValue_s00ff8300 {
 struct SimFBNode_s00ff8300 : SimRBNodeBase_s00ff8300 {
     SimFBValue_s00ff8300 mValue;
 };
+static inline SimRBNodeBase_s00ff8300* RBTreeIncrement_s00ff8300(SimRBNodeBase_s00ff8300* pNode) { return (SimRBNodeBase_s00ff8300*)RBTreeIncrement((RBNode*)pNode); }  // 0x00921580
+struct SimFBIterator_s00ff8300 {
+    SimFBNode_s00ff8300* mpNode;
+    SimFBIterator_s00ff8300() {}
+    SimFBIterator_s00ff8300(SimFBNode_s00ff8300* p) : mpNode(p) {}
+    SimFBIterator_s00ff8300(const SimFBIterator_s00ff8300& x) : mpNode(x.mpNode) {}
+    SimFBIterator_s00ff8300& operator++() { mpNode = (SimFBNode_s00ff8300*)RBTreeIncrement_s00ff8300(mpNode); return *this; }
+};
 struct SimFBTree_s00ff8300 {
     unsigned char  mCompare;                                   // +0x00
     unsigned char  mPad01[3];
     SimRBNodeBase_s00ff8300 mAnchor;                           // +0x04
     unsigned mnSize;                                           // +0x14
-    SimFBNode_s00ff8300* end() { return (SimFBNode_s00ff8300*)&mAnchor; }
-    void find(SimFBNode_s00ff8300** pOut, const unsigned* pKey);              // 0x00e5c780
+    SimFBIterator_s00ff8300 end() { return SimFBIterator_s00ff8300((SimFBNode_s00ff8300*)&mAnchor); }
+    __declspec(noalias) SimFBIterator_s00ff8300 find(const unsigned& key);  // 0x00e5c780
+    __forceinline void erase(SimFBIterator_s00ff8300 position);
 };
-static inline SimRBNodeBase_s00ff8300* RBTreeIncrement_s00ff8300(SimRBNodeBase_s00ff8300* pNode) { return (SimRBNodeBase_s00ff8300*)RBTreeIncrement((RBNode*)pNode); }        // 0x00921580
 void __cdecl RBTreeErase_s00ff8300(SimRBNodeBase_s00ff8300* pNode, SimRBNodeBase_s00ff8300* pAnchor); // 0x00921880
 static inline void SimDeallocate_s00ff8300(void* p) { operator delete[](p); }                 // 0x00f47380
+__forceinline void SimFBTree_s00ff8300::erase(SimFBIterator_s00ff8300 position) {
+    SimFBNode_s00ff8300* pErase = position.mpNode;
+    --mnSize;
+    ++position;
+    RBTreeErase_s00ff8300(pErase, &mAnchor);
+    pErase->~SimFBNode_s00ff8300();
+    SimDeallocate_s00ff8300(pErase);
+}
 static inline uint32_t FNVHash_s00ff8300(const char* s, uint32_t seed, int lowerCase) { return EA::Hash::FNV1_String8(s, seed, lowerCase); }  // 0x00932e80
-struct Vector3_s00ff8300 { float x, y, z; };
 struct Matrix3_s00ff8300 { float m[9]; void Assign(const float* src); };         // 0x0041cb40
 struct XformMsg_s00ff8300 {
     uint16_t mFlags;                                           // +0x00
     uint16_t mCount;                                           // +0x02
-    Vector3_s00ff8300 mPos;                                    // +0x04
+    cSPVector3 mPos;                                           // +0x04
     float    mScale;                                           // +0x10
     Matrix3_s00ff8300 mRot;                                    // +0x14
+    __forceinline XformMsg_s00ff8300();
 };
 extern const Matrix3_s00ff8300 g_IdentityMatrix_s00ff8300;     // 0x016db9d8
-extern const Vector3_s00ff8300 g_DefaultPos_s00ff8300;         // 0x016db9fc
-extern float const kOne;                                        // 0x01485720
+extern const cSPVector3 g_DefaultPos_s00ff8300;                // 0x016db9fc
+__forceinline XformMsg_s00ff8300::XformMsg_s00ff8300()
+    : mFlags(0), mCount(0), mPos(g_DefaultPos_s00ff8300), mScale(1.0f)
+{
+    mRot.Assign(g_IdentityMatrix_s00ff8300.m);
+}
 struct EffectManager_s00ff8300 {
     virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c();
     virtual void e10(); virtual void e14(); virtual void e18(); virtual void e1c();
     virtual void e20(); virtual void e24(); virtual void e28();
-    virtual bool CreateEffect(uint32_t hash, int flags, AutoRef_s00ff8300* out);  // +0x2c
+    virtual bool CreateEffect(uint32_t hash, int flags, RefObj_s00ff8300** out);  // +0x2c
 };
 static inline EffectManager_s00ff8300* EffectsManager_s00ff8300() { return (EffectManager_s00ff8300*)SP::EffectsManager(); }          // 0x0067ddd0
+static inline uint32_t HashName_s00ff8300(const char* name) { return FNVHash_s00ff8300(name, 0x811c9dc5, 1); }
 struct cSPSimPlanetHighLOD_s00ff8300 {
     uint32_t mPad000[0x1c0 / 4];
     SimFBTree_s00ff8300 mFeedbackEvents;                       // +0x1c0
@@ -3376,30 +3404,18 @@ struct cSPSimPlanetHighLOD_s00ff8300 {
 // @ 0x00ff8300
 void cSPSimPlanetHighLOD_s00ff8300::RemovePortalEffect(uint32_t key)
 {
-    SimFBNode_s00ff8300* it;
-    mFeedbackEvents.find(&it, &key);
-    if (it != mFeedbackEvents.end()) {
-        RefObj_s00ff8300* pEvent = it->mValue.mValue.mpObj;
+    SimFBIterator_s00ff8300 it = mFeedbackEvents.find(key);
+    if (it.mpNode != mFeedbackEvents.end().mpNode) {
+        RefObj_s00ff8300* pEvent = it.mpNode->mValue.mValue.mpObj;
         pEvent->v0c(0);
         AutoRef_s00ff8300 fx;
-        if (EffectsManager_s00ff8300()->CreateEffect(FNVHash_s00ff8300("SG_ufo_raider_rally_portal", 0x811c9dc5, 1), 0, &fx)) {
+        if (EffectsManager_s00ff8300()->CreateEffect(HashName_s00ff8300("SG_ufo_raider_rally_portal"), 0, fx.AsPPTypeParam())) {
             XformMsg_s00ff8300 xform;
-            xform.mFlags = 0;
-            xform.mCount = 0;
-            xform.mPos = g_DefaultPos_s00ff8300;
-            xform.mScale = kOne;
-            xform.mRot.Assign(g_IdentityMatrix_s00ff8300.m);
             pEvent->v20(&xform);
             fx.mpObj->v18(&xform);
             fx.mpObj->v08(0);
         }
-        SimFBNode_s00ff8300* pErase = it;
-        --mFeedbackEvents.mnSize;
-        RBTreeIncrement_s00ff8300(pErase);
-        RBTreeErase_s00ff8300(pErase, &mFeedbackEvents.mAnchor);
-        if (pErase->mValue.mValue.mpObj)
-            pErase->mValue.mValue.mpObj->v04();
-        SimDeallocate_s00ff8300(pErase);
+        mFeedbackEvents.erase(it);
     }
 }
 

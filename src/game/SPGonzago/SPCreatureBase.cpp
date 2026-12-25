@@ -6535,39 +6535,53 @@ void __thiscall V32::insert(E32* pos, E32* val)
 }
 
 // @ 0x00c06d60
+// eastl::quick_sort_impl over sight entry pointers, nearest first.
+
+inline bool SortItemLess_00c06d60(P a, P b)
+{
+    return ((SightEntry*)a)->mDistance < ((SightEntry*)b)->mDistance;
+}
+
+inline const P& SortItemMedian_00c06d60(const P& a, const P& b, const P& c)
+{
+    if (SortItemLess_00c06d60(a, b)) {
+        if (SortItemLess_00c06d60(b, c))
+            return b;
+        else if (SortItemLess_00c06d60(a, c))
+            return c;
+        else
+            return a;
+    } else if (SortItemLess_00c06d60(a, c))
+        return a;
+    else if (SortItemLess_00c06d60(b, c))
+        return c;
+    return b;
+}
+
+inline P* SortItemPartition_00c06d60(P* first, P* last, P pivotValue)
+{
+    for (;; ++first) {
+        while (SortItemLess_00c06d60(*first, pivotValue))
+            ++first;
+        --last;
+        while (SortItemLess_00c06d60(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        P t = *first; *first = *last; *last = t;
+    }
+}
+
 void __cdecl FUN_00c06d60(P* first, P* last, int depth, P key)
 {
-    while ((int)((char*)last - (char*)first) > 0x70) {
-        if (depth <= 0) break;
-        unsigned n = (unsigned)((char*)last - (char*)first);
-        int mid = ((int)(n >> 2)) / 2;
-        P* pm = first + mid;
-        P* pl = last - 1;
-        float a = *(float*)*first;
-        float b = *(float*)*pm;
-        float c = *(float*)*pl;
-        P* pivot = pm;
-        if (b > a) {
-            if (c > b) pivot = pl;
-            else if (c > a) pivot = first;
-        } else {
-            if (c > a) pivot = first;
-            else if (c > b) pivot = pl;
-        }
-        P piv = *pivot;
-        P* i = first;
-        P* j = last;
-        for (;;) {
-            while (*(float*)*i <= *(float*)piv && *(float*)piv != *(float*)*i) ++i;
-            do { --j; } while (*(float*)piv < *(float*)*j);
-            if (i >= j) break;
-            P t = *i; *i = *j; *j = t;
-            ++i;
-        }
-        FUN_00c06d60(i, last, --depth, key);
-        last = i;
+    while (last - first > 28 && depth > 0) {
+        P* position = SortItemPartition_00c06d60(first, last,
+            SortItemMedian_00c06d60(*first, *(first + (last - first) / 2), *(last - 1)));
+        FUN_00c06d60(position, last, --depth, key);
+        last = position;
     }
-    if (depth == 0) FUN_00c06630(first, last, last, key);
+    if (depth == 0)
+        FUN_00c06630(first, last, last, key);
 }
 
 // @ 0x00c06e50

@@ -29,6 +29,7 @@ extern "C" void FUN_00ae3310();
 #include "SP/cEmbassyData.h"
 #include "SP/cSpacePlayerWarData.h"
 #include "SP/cSPTimer.h"
+#include "SP/cSPSpaceEconomyTuning.h"
 #include "eastl/vector_map_search.h"
 #include "SP/cPlayerViews.h"
 #include "SP/LoadSaveHelp.h"
@@ -1188,7 +1189,7 @@ struct cWarMap {
     U32          mCompare;  // +0x00
     cRBNodeBase  mAnchor;   // +0x04
     U32          mnSize;    // +0x14
-    void __thiscall Find(cRBNodeBase** ppResult, const U32* pKey);   // 0x00e5c780
+    __declspec(noalias) void __thiscall Find(cRBNodeBase** ppResult, const U32* pKey);   // 0x00e5c780
 };
 struct cPlayer_s00c7_5e70 {
     U32     md000[0x84 / 4];    // +0x000
@@ -1203,37 +1204,8 @@ struct cPlayer_s00c7_5e70 {
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }          // 0x01021090
 __forceinline U32 GetPlayerEmpireID() { return SP::GetPlayerEmpireID(); }
-extern "C" void* GetSpaceEconomyTuning() throw(...);        // 0x0102f810
-int   __cdecl RoundFloat(float f);                          // 0x011e0810
-__forceinline void* FUN_00c308d0_s00c7_5e70(void* pEmpire) { return (void*)&((const SP::cEmpire*)pEmpire)->GetStars(); }
-void* __fastcall FUN_00c308d0(void* pEmpire);               // 0x00c308d0 (cEmpire::GetStars)
 namespace SP { class cRelationshipManager; cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
-__forceinline void* RelationshipManager() { return ::SP::RelationshipManager(); }
 __forceinline void* StarManager(void* p) { return ((void* (__cdecl*)(void*))&::SP::StarManager)(p); }   // 0x00b3d2a0
-void* __fastcall FUN_00baf700(void* pThis);                 // 0x00baf700
-extern "C" float __cdecl f010307a0(void* p, U32 a, U32 b) throw(...);   // 0x010307a0
-struct IEconTuning {
-virtual void e0();
-virtual void e1();
-virtual void e2();
-virtual void e3();
-    virtual float GetPeacePriceElapsedSecondsFactor();  // +0x10
-    virtual float GetPeacePricePlayerSizeFactor();      // +0x14
-    virtual float GetPeacePriceEnemySizeFactor();       // +0x18
-    virtual float GetPeacePriceCaptureFactor();         // +0x1c
-    virtual float GetPeacePriceRelationshipFactor();    // +0x20
-};
-struct IRelationshipManager {
-virtual void r0();
-virtual void r1();
-virtual void r2();
-    virtual float GetRelationship(void* pOther, U32 nEmpireId, int nFlag);   // +0x0c
-};
-struct cStarList {
-    U32* mpBegin;   // +0x00
-    U32* mpEnd;     // +0x04
-    U32* mpCap;     // +0x08
-};
 struct cHashNodeB {
     U32 mKey;       // +0x00
     U32 mInt04;     // +0x04
@@ -2799,41 +2771,49 @@ void __thiscall cPlayer_s00c7_5e70::AddWarCaptureIncrement(U32 nAttacker, U32 nD
     }
 }
 
+struct RelBook {
+    float GetRel(U32 a, U32 b, int flag);                    // 0x00d00a10
+};
+namespace SP {
+class cRelationshipManager;
+cRelationshipManager* RelationshipManager();                 // 0x00b3d2c0
+cEmpire* GetPlayerEmpire();                                  // 0x01021300
+extern "C" void* GetSpaceEconomyTuning();                    // 0x0102f810
+}
+extern "C" float f010307a0(void* props, U32 idA, U32 idB);   // 0x010307a0
 // @ 0x00c76800
 int __thiscall cPlayer_s00c7_5e70::GetPeacePriceForPlayer(cPlayer_s00c7_5e70* pEnemy)
 {
+    SP::cEmpire* pEnemyEmpire = (SP::cEmpire*)pEnemy;   // callers still pass the file's stand-in type
     cRBNodeBase* pFound;
-    U32 nEnemyId = pEnemy->mEmpireId;
+    U32 nEnemyId = pEnemyEmpire->mPoliticalID;
     mWars.Find(&pFound, &nEnemyId);
-    if (pFound == (cRBNodeBase*)&mWars.mAnchor)
-        return -1;
+    if (pFound != (cRBNodeBase*)&mWars.mAnchor) {
+        cWarNode* pNode = (cWarNode*)pFound;
+        SP::cEmpire* pMe = SP::GetPlayerEmpire();
 
-    cWarNode* pNode = (cWarNode*)pFound;
-    cPlayer_s00c7_5e70* pMe = (cPlayer_s00c7_5e70*)SP::GetPlayerEmpire();
+        float fElapsed = (float)((const SP::cSPTimer*)&pNode->mTimer)->GetElapsedTime() * g_f0p001;
+        int nElapsedPrice = (int)(static_cast<SP::cSPSpaceEconomyTuning*>(SP::GetSpaceEconomyTuning())->GetPeacePriceElapsedSecondsFactor() * fElapsed);
 
-    U64 nElapsed = pNode->mTimer.GetElapsedTime();
-    float fElapsed = (float)nElapsed * g_f0p001;
-    int nElapsedPrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceElapsedSecondsFactor() * fElapsed);
+        unsigned int nMyStarCount = pMe->GetStars().size();
+        int nMySizePrice = (int)(static_cast<SP::cSPSpaceEconomyTuning*>(SP::GetSpaceEconomyTuning())->GetPeacePricePlayerSizeFactor() * nMyStarCount);
 
-    cStarList* pMyStars = (cStarList*)FUN_00c308d0_s00c7_5e70(pMe);
-    int nMyStarCount = (int)(pMyStars->mpEnd - pMyStars->mpBegin);
-    int nMySizePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePricePlayerSizeFactor() * (float)nMyStarCount);
+        unsigned int nEnemyStarCount = pEnemyEmpire->GetStars().size();
+        int nEnemySizePrice = (int)(static_cast<SP::cSPSpaceEconomyTuning*>(SP::GetSpaceEconomyTuning())->GetPeacePriceEnemySizeFactor() * nEnemyStarCount);
 
-    cStarList* pEnemyStars = (cStarList*)FUN_00c308d0_s00c7_5e70(pEnemy);
-    int nEnemyStarCount = (int)(pEnemyStars->mpEnd - pEnemyStars->mpBegin);
-    int nEnemySizePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceEnemySizeFactor() * (float)nEnemyStarCount);
+        int nCaptureDelta = (int)pNode->mInt50 - (int)pNode->mInt54;
+        int nCapturePrice = (int)(static_cast<SP::cSPSpaceEconomyTuning*>(SP::GetSpaceEconomyTuning())->GetPeacePriceCaptureFactor() * nCaptureDelta);
 
-    int nCaptureDelta = (int)pNode->mInt50 - (int)pNode->mInt54;
-    int nCapturePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceCaptureFactor() * nCaptureDelta);
+        U32 nMyId = pMe->mPoliticalID;
+        float fRelationship = ((RelBook*)SP::RelationshipManager())->GetRel(nEnemyId, nMyId, 0);
+        int nRelationshipPrice = (int)(static_cast<SP::cSPSpaceEconomyTuning*>(SP::GetSpaceEconomyTuning())->GetPeacePriceRelationshipFactor() * fRelationship);
 
-    float fRelationship = ((IRelationshipManager*)RelationshipManager())->GetRelationship(pEnemy, pMe->mEmpireId, 0);
-    int nRelationshipPrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceRelationshipFactor() * fRelationship);
+        int nTotal = nRelationshipPrice + nCapturePrice + nEnemySizePrice + nMySizePrice + nElapsedPrice;
 
-    int nTotal = nRelationshipPrice + nCapturePrice + nEnemySizePrice + nMySizePrice + nElapsedPrice;
-
-    void* pStarRec = FUN_00baf700(::StarManager(pEnemy));
-    float fScale = f010307a0(pStarRec, 0x686e2a4, 0x686e2a8) * nTotal;
-    return RoundFloat(fScale);
+        SP::cPropertyList* pTuning = SP::StarManager()->GetEmpirePersonalityTuning(pEnemyEmpire);
+        return (int)(f010307a0(pTuning, 0x686e2a4, 0x686e2a8) * nTotal);
+    }
+    return -1;
 }
 
 // @ 0x00c769b0

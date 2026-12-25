@@ -1,4 +1,3 @@
 # va diff reason
 007fe7d0 176 complete; BoolStateEvent predicate switch; receiver is the embedded object at self+0x18 (not a pointer deref) and the jump table is [0]=7fe83f [1]=7fe810 [2]=7fe88e [3]=7fe86f; logic matches, register/local schedule differs; equiv PASS
-007fdbc0 297 complete; Interp HandleMessage; message guards follow the base call, per-branch lazy field loads; register schedule differs (size 310 vs 299); equiv: PASS (399 valid, 60.9% coverage)
 007fe3f0 192 complete; State::Activate; switch arms and COM interface casts differ only in schedule (size 664 vs 668); equiv: UNSUPPORTED (0/400 valid; the retail itself faults on every generated input)

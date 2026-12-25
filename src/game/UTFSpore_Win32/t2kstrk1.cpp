@@ -792,41 +792,38 @@ static __declspec(noinline) void glyph_EnsureSpaceForNPoints(Glyph* g, int count
     tsi_DeAllocMem(owner, oldC);
 }
 
-// @ 0x008ca820
-bool IsOverExtended(TPath* p)
+static inline int RoundToTriple(int v)
 {
-    int n2 = p->n2;
+    return (v * 2 + 3) / 6 * 3;
+}
+static inline int PointDistance(const TPath* p, int i, int j)
+{
+    int a = p->pts[i] - p->ptsR[j];
+    int b = p->pts[i + 1] - p->ptsR[j + 1];
+    a = OverAbs(a);
+    b = OverAbs(b);
+    return b + a;
+}
+
+// @ 0x008ca820
+static bool IsOverExtended(TPath* p)
+{
     int n = p->n;
-    int iVar7 = n >> 1;
-    int local_28 = 0;
-    int local_24 = 0;
-    if (0 < n) {
-        short* ps = p->pts;
-        short* base = p->ptsR;
-        int iters = (n - 1) / 3 + 1;
-        do {
-            int idx = (((iVar7 / n) * 2 + 3) / 6) * 3;
-            if (n2 <= idx)
-                idx = n2 - 3;
-            int a = ps[0] - base[idx];
-            int b = ps[1] - base[idx + 1];
-            a = OverAbs(a);
-            b = OverAbs(b);
-            idx += ((((n2 + 1) / 2) * 2 + 3) / 6) * 3;
-            local_28 += b + a;
-            if (n2 <= idx)
-                idx -= n2;
-            a = ps[0] - base[idx];
-            b = ps[1] - base[idx + 1];
-            a = OverAbs(a);
-            b = OverAbs(b);
-            iVar7 += n2 * 3;
-            local_24 += b + a;
-            ps += 3;
-            iters--;
-        } while (iters != 0);
+    int rounding = n >> 1;
+    int sum = 0;
+    int sumOpposite = 0;
+    int half = RoundToTriple((p->n2 + 1) / 2);
+    for (int i = 0; i < n; i += 3) {
+        int idx = RoundToTriple((i * p->n2 + rounding) / n);
+        if (idx >= p->n2)
+            idx = p->n2 - 3;
+        sum += PointDistance(p, i, idx);
+        idx += half;
+        if (idx >= p->n2)
+            idx -= p->n2;
+        sumOpposite += PointDistance(p, i, idx);
     }
-    return local_24 <= local_28;
+    return sumOpposite <= sum;
 }
 
 // @ 0x008ca980

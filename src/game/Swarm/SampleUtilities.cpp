@@ -3,51 +3,69 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include <math.h>
-extern "C" float gSinCosTable[];
+#include "cSPVector2.h"
 
-// ---- items of slice s00a7c630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kCenterX   = 1.0f;    // 0x01677520
-static const float kCenterY   = 1.0f;    // 0x01677524
-struct SinCos { float sinv, cosv; };
-// ---- items of slice s00a7c630 end
+namespace EA {
+namespace Swarm {
+extern "C" float gSinCosTable[32];    // 0x01677840: 16 (sin, cos) pairs
+}
+}
+extern "C" cSPVector2 g_01677520;    // 0x01677520: centre of the unit square, scaled by 2
+extern "C" float g_01564c4c;         // 0x01564c4c: pi
+extern "C" float g_01564c54;         // 0x01564c54: table steps per radian
+extern "C" float g_01564c58;         // 0x01564c58: radians per table step
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
 
-// @ 0x00a7c630
-extern "C" void __cdecl SquareToCircle(float* out, float a, float b) throw(...)
+static inline cSPVector2 operator*(const cSPVector2& v, float scale)
 {
-  float x = b * 2.0f - kCenterY;          // -1..1
-  float y = a * 2.0f - kCenterX;
-  float ax = -x;                          // xmm2 = -x
+    return cSPVector2(v.x * scale, v.y * scale);
+}
 
-  float t, r;
-  if (y <= ax) {
-    // left half
-    if (y < x) {
-      r = x;
-      t = (x / y + 4.0f) * (3.14159274f * 0.25f);
-      ax = -y;
+// Table sin/cos: nearest table angle by the 1.5*2^23 rounding trick, then a 2nd-order
+// Taylor correction around it.
+static inline void FastSinCos(float angle, float& s, float& c)
+{
+    union { float f; int i; } step;
+    step.f = angle * g_01564c54 + 12582912.0f;
+    int idx = (step.i & 0xf) * 2;
+    float r = angle - (float)(step.i - 0x4b400000) * g_01564c58;
+    float s0 = EA::Swarm::gSinCosTable[idx];
+    float c0 = EA::Swarm::gSinCosTable[idx + 1];
+    s = (c0 - s0 * r * 0.5f) * r + s0;
+    c = c0 - (c0 * r * 0.5f + s0) * r;
+}
+
+// Maps a point of the unit square onto the unit disk (Shirley's concentric mapping).
+// @ 0x00a7c630
+extern "C" cSPVector2 SquareToCircle(cSPVector2 p)
+{
+    float a = p.x * 2.0f - g_01677520.x;
+    float b = p.y * 2.0f - g_01677520.y;
+
+    float r, phi;
+    if (a > -b) {
+        if (a > b) {
+            r = a;
+            phi = (g_01564c4c * 0.25f) * (b / a);
+        } else {
+            r = b;
+            phi = (g_01564c4c * 0.25f) * (2.0f - a / b);
+        }
     } else {
-      r = x;
-      t = 0.0f;
-      if (x != 0.0f)
-        t = (6.0f - y / x) * (3.14159274f * 0.25f);
+        if (a < b) {
+            r = -a;
+            phi = (g_01564c4c * 0.25f) * (4.0f + b / a);
+        } else {
+            r = -b;
+            if (b != 0.0f)
+                phi = (g_01564c4c * 0.25f) * (6.0f - a / b);
+            else
+                phi = 0.0f;
+        }
     }
-  } else if (x < y) {
-    r = y;
-    t = (x / y) * (3.14159274f * 0.25f);
-  } else {
-    r = y;
-    t = (2.0f - y / x) * (3.14159274f * 0.25f);
-  }
 
-  float s = 2.54647899f * t + 12582912.0f;        // bias to integer range
-  unsigned e = (unsigned&)s & 0xf;
-  float cs = ((const SinCos*)gSinCosTable)[e].sinv;
-  float sn = ((const SinCos*)gSinCosTable)[e].cosv;
-  float q  = t - (float)((int)s + (int)0xb4c00000) * 0.392699093f;
-
-  out[0] = (sn - ((sn * q) * 0.5f + cs) * q) * r;
-  out[1] = ((sn - (cs * q) * 0.5f) * q + cs) * r;
+    float s, c;
+    FastSinCos(phi, s, c);
+    return cSPVector2(c, s) * r;
 }

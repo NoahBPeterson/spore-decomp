@@ -1381,7 +1381,6 @@ struct IObj_s00ac_7ab0 {                                  // +0x00 arg char, +0x
     virtual void  b1c();
     virtual int   b20();
 };
-struct CCityVis2 { void CitizenNeedsRemoval(IObj_s00ac_7ab0* p); };
 struct CReceiver  { void FUN_00d59200(IObj_s00ac_7ab0* p); };
 struct CDirectPropertyList {
 };
@@ -2698,7 +2697,7 @@ int* cCastingManager::FUN_00ac84d0(int which)
 void cCastingManager::FUN_00ac84f0(IObj_s00ac_7ab0* p)
 {
     if (p && p->b20() == (int)0x18eb4b7) {
-        ((CCityVis2*)mpCityVisualizer)->CitizenNeedsRemoval(p);
+        ((SP::cCityVisualizer*)mpCityVisualizer)->CitizenNeedsRemoval((SP::cSPCreatureCitizen*)p);
         ((CReceiver*)mpAbandonedVisualizer)->FUN_00d59200(p);
     }
 }
@@ -7325,55 +7324,28 @@ void __fastcall FUN_00d58a80(CityVis* self, void* edx)
 }
 
 // @ 0x00d58b10
-void __fastcall FUN_00d58b10(CityVis* self, void* edx, uint32_t id)
+void SP::cCityVisualizer::CitizenNeedsRemoval(SP::cSPCreatureCitizen* pCitizen)
 {
-    (void)edx;
-    {
-        void** begin = self->mpVecA64;
-        void** end = self->mpVecA68;
-        int n = (int)(end - begin);
-        for (uint i = 0; i < (uint)n; ++i) {
-            if ((uint32_t)(uintptr_t)begin[i] == id) {
-                void* last = end[-1];
-                void* cur = begin[i];
-                if (last != cur) {
-                    if (last)
-                        ((IObj*)last)->Slot0();
-                    begin[i] = last;
-                    if (cur)
-                        ((IObj*)cur)->Slot4();
-                }
-                self->mpVecA68 = end - 1;
-                if (*self->mpVecA68)
-                    ((IObj*)*self->mpVecA68)->Slot4();
-                break;
-            }
+    for (uint i = 0; i < mCitizens.size(); ++i) {
+        if (mCitizens[i] == pCitizen) {
+            mCitizens[i] = mCitizens.mpEnd[-1];
+            --mCitizens.mpEnd;
+            mCitizens.mpEnd->~AutoRefCount();
+            break;
         }
     }
-    {
-        void** begin = self->mpVecAC8;
-        void** end = self->mpVecACC;
-        int n = (int)(end - begin);
-        for (uint i = 0; i < (uint)n; ++i) {
-            if ((uint32_t)(uintptr_t)begin[i] == id) {
-                void* last = end[-1];
-                void* cur = begin[i];
-                if (last != cur) {
-                    if (last)
-                        ((IObj*)last)->Slot0();
-                    begin[i] = last;
-                    if (cur)
-                        ((IObj*)cur)->Slot4();
-                }
-                self->mpVecACC = end - 1;
-                if (*self->mpVecACC)
-                    ((IObj*)*self->mpVecACC)->Slot4();
-                break;
-            }
+    for (uint i = 0; i < mAliens.size(); ++i) {
+        if (mAliens[i] == pCitizen) {
+            mAliens[i] = mAliens.mpEnd[-1];
+            --mAliens.mpEnd;
+            mAliens.mpEnd->~AutoRefCount();
+            break;
         }
     }
-    void* p = id ? (void*)(uintptr_t)(id + 0x58) : 0;
-    ((IBehaviorManager*)SP_BehaviorManager())->Slot38(p);
+    // Retail passes the citizen's base at +0x58 (null stays null); the relaid headers put cInteractionAgent at +0x50,
+    // so it is reached through the file's Creature view.
+    void* pAgent = pCitizen ? &((Creature*)pCitizen)->mField58 : 0;
+    ((IBehaviorManager*)SP_BehaviorManager())->Slot38(pAgent);
 }
 
 // The creature's behavior agent is a base class at +0x58; passing the creature converts to it.
