@@ -102,3 +102,8 @@ extern const float kDefaultPaintResolution = 0.028f;  // 0x013f0318
 namespace SP { namespace Pollen { extern const wchar_t gTagSeparator[] = L","; } }  // 0x013f027c
 namespace SP { namespace Pollen { extern const unsigned int kSaveTimeout = 0xffffffffu; } }  // 0x013f3cb0
 namespace SP { namespace Pollen { extern const char* kAssembledContentTag = "tag:spore.com,2006:AssembledContent"; } }  // 0x013f3cf0
+
+#include "cSPVector3.h"
+extern cSPVector3 const kZAxis(0.0f, 0.0f, 1.0f);       // 0x015d6324
+extern cSPVector3 const kZeroVector(0.0f, 0.0f, 0.0f);  // 0x015d64d8
+extern cSPVector3 const kZeroVector_s0048_0320(0.0f, 0.0f, 0.0f);  // 0x015d4fd8

@@ -287,6 +287,7 @@ namespace EA { namespace Audio { extern "C" void* GetSystemAT(); } }   // 0x00a2
 static __forceinline AudioSysAT* GetAudioSystem() { return (AudioSysAT*)EA::Audio::GetSystemAT(); }
 extern "C" void LogEvent_3475331(int a, int handle, const Vector3* pos) throw(...);  // 0x00657240
 void operator delete(void* p);
+class Spatial { public: void SetEffectScale(int slot, float scale); };   // 0x00c8a020
 struct XObjD {
     void* mVtbl;            // +0x000
     void* mVtbl2;           // +0x004
@@ -372,7 +373,6 @@ struct XObjD {
     void* m1a4;             // +0x1a4
     void* m1a8;             // +0x1a8
 
-    void f00c8a020(int a, float v);     // cSpatialObject helper on this
 
     void CommitAllProperties();
     void SetVolume(float v);
@@ -595,8 +595,8 @@ namespace Simulator {
 
 static __forceinline cSPVector3 Scale(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
 static __forceinline void Copy(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
-extern cSPVector3 gVectorA_16c71ac;   // 0x016c71ac
-extern cSPVector3 gVectorB_16c71dc;   // 0x016c71dc
+cSPVector3 gVectorA_16c71ac;   // 0x016c71ac
+cSPVector3 gVectorB_16c71dc;   // 0x016c71dc
 
 // begin/end/capacity of an empty vector
 struct PointerVector_s00ea_bba0 {
@@ -705,7 +705,7 @@ void XObjD::SetVolume(float v)
     m7c = v;
     if (mF8 != 0.0f) {
         if ((uint8_t)((Simulator::cSpatialObject*)this)->EffectIsRunning(1))
-            f00c8a020(1, mFc * m64);
+            ((Spatial*)this)->SetEffectScale(1, mFc * m64);
     }
     if (mE0 != 0)
         RecordEvent4((uint32_t)mE0, 0xc57f4567, m64, 0);

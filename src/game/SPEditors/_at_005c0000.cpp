@@ -258,7 +258,7 @@ class cPackageManager {
   PackDescription* GetPackDescription(int index);          // FUN_007db620
   eastl::sp_vector<PackInfo*>& GetPacks();                 // FUN_00572590
 };
-cPackageManager* PackageManager();  // FUN_0067dea0
+extern "C" cPackageManager* PackageManager();  // FUN_0067dea0
 }
 // ---- items of slice s005c1d70 end
 

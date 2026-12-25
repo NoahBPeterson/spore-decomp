@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+#include "rw/graphics/ActiveState.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/IO/StreamAdapter.h"
 #include <ctype.h>
@@ -106,7 +107,6 @@ char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int v, int t, int sa
 static const char* kVertexMainBegin = "cVertOut main( cVertIn In )\n{\ncVertCurrent Current;\ncVertOut Out;\n\n";  // 0x01534e44
 static const char* kVertexMainEnd = "\nreturn Out;\n}\n";   // 0x01534e40
 static char gVertexShaderSource[0x4000];                    // 0x01620300, the generated program
-extern unsigned int gShaderDataDirty[];                   // 0x016f89f8
 extern void* g_shaderFns[];                               // 0x016fa604
 extern char* g_vs_begin;                                  // 0x01628c20, the record vector's begin
 extern "C" int g_psMax;                                   // 0x015345b0, record limit
@@ -422,7 +422,7 @@ void __cdecl UpdateShaderConstants(unsigned mask, char flag)
         if (x == 0)
             continue;
         if (x == 8 && flag == 0 &&
-            (gShaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
+            (rw::graphics::ActiveState::m_shaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
             continue;
         void* fn = g_shaderFns[(unsigned)s->field10 * 8];
         ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->field14, 1);

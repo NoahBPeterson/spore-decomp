@@ -292,10 +292,13 @@ struct V3 {
 };
 struct Player_s00ea_4b40 {
 };
+namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
+namespace eastl { struct sp_vector_allocator; }  // erase at 0x00e25bd0 is the merged instantiation in SPUIPosse.cpp
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterRefs;
 struct Pair {
     void* mpA; // +0x00
     void* mpB; // +0x04
-    void Both(void* a, void* b); // 0x00e25bd0
+    void Both(void* a, void* b) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)a, (EA::AutoRefCount<EA::Trace::ILogReporter>*)b); }  // 0x00e25bd0
 };
 struct C_00ea4b40_s00ea26f0 {
     char mPad[0xd8];
@@ -759,7 +762,7 @@ struct PulseVec_s00ea_4cb0 {
     PulseRef_s00ea_4cb0* mpCap;                   // +0x08
     void insert(PulseRef_s00ea_4cb0* pos, unsigned int n, PulseRef_s00ea_4cb0* value)
         { ((PulseVec*)this)->insert(pos, n, value); }                                  // 0x00ea1220
-    void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last);                 // 0x00e25bd0
+    void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)first, (EA::AutoRefCount<EA::Trace::ILogReporter>*)last); }  // 0x00e25bd0
 };
 
 

@@ -72,11 +72,7 @@ struct cSPEditorBlock_s004a_6690 {
     int GetSkinIdentifierForPicking();                              // 0x0043a870
 };
 struct cSPEditorModel_s004a_6690 : cSPEditorModelBase, RefCountTemplate_s004a_6690 {      // RefCountTemplate at +4
-    cSPEditorBlock_s004a_6690* GetBlock(int i);                                // 0x4accb0
-    int GetBlockCount();                                            // 0x4accf0
-    bool UsingSymmetry();                                              // 0x4adc40
     void FUN_4adc20(int v);                                         // 0x4adc20
-    cSPEditorPhysicsWorld_s004a_6690* GetPhysicsWorld();                       // 0x004ad450
 };
 bool GetSymmetricPile(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* list, bool b);   // 0x0049dd20
 

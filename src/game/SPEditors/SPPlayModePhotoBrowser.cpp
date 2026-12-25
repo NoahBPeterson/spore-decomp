@@ -271,7 +271,7 @@ extern void* gVt13fe528;    // 0x13fe528
 extern void* gVt13ec458;    // 0x13ec458
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b) throw(...);
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
-extern SP::cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
+namespace SP { class cStringTokenTranslator; extern cStringTokenTranslator* gTokenTranslator; }   // 0x015f7cf4
 #define EA_Free operator delete[]
 struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
 struct WStr {
@@ -823,9 +823,9 @@ void SP::cSPPlayModePhotoBrowser::ExitDeleteMode()
         mUI->SetUIGroupVisible(0x410cf00, true);
         mUI->SetUIGroupVisible(0x41a30c0, true);
         mUI->SetUIGroupVisible(0x4463e78, true);
-        mUI->SetEditorUIGroupVisible(0x447c040, true);
-        mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
     }
     mUI->ToggleUIGroup(0x3a8ede4, false);
     mUI->ToggleUIGroup(0x3eab260, false);
@@ -844,9 +844,9 @@ void SP::cSPPlayModePhotoBrowser::ExitMoveMode()
         mUI->SetUIGroupVisible(0x41a30c0, true);
         mUI->SetUIGroupVisible(0x410cf00, true);
         mUI->SetUIGroupVisible(0x4463e78, true);
-        mUI->SetEditorUIGroupVisible(0x447c040, true);
-        mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+        ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
     }
     mUI->ToggleUIGroup(0x3a8ede4, false);
     mUI->ToggleUIGroup(0x3eab260, false);
@@ -980,8 +980,8 @@ void cSPPlayModePhotoBrowser::UpdatePageButtons(int unused)
         uint32_t page = mCurrentFirstPhotoIndex / 5;
         mUI->SetEnabled(0x3f42804, page > 0);
         mUI->SetEnabled(0x3f42784, page < lastPage);
-        mUI->SetEditorUIEnabled(0x447b980, mCurrentSelectedPhotoIndex > 0);
-        mUI->SetEditorUIEnabled(0x447b968, mCurrentSelectedPhotoIndex < mPhotos.size() - 1);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x447b980, mCurrentSelectedPhotoIndex > 0);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x447b968, mCurrentSelectedPhotoIndex < mPhotos.size() - 1);
     }
 }
 
@@ -1239,8 +1239,8 @@ void SP::cSPPlayModePhotoBrowser::UpdatePhotoCountText()
     EditorWindow* window = (EditorWindow*)mUI->FindEditorUIWindow(0x3f6c990);
     if (window) {
         countString.Load(0x7518573e, 0x4587552, L"*Photo Count*");
-        gTokenTranslator->photoCurrent = mCurrentSelectedPhotoIndex + 1;
-        gTokenTranslator->photoCount = mPhotos.size();
+        ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->photoCurrent = mCurrentSelectedPhotoIndex + 1;
+        ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->photoCount = mPhotos.size();
         window->SetCaption(countString.c_str());
     }
     window = (EditorWindow*)mUI->FindEditorUIWindow(0x4474410);
@@ -1261,11 +1261,11 @@ void SP::cSPPlayModePhotoBrowser::UpdatePhotoCountText()
         if (mPhotos.size() > 0) {
             const uint32_t lastPage = (mPhotos.size() - 1) / 5;
             const uint32_t page = mCurrentFirstPhotoIndex / 5;
-            gTokenTranslator->pageCurrent = page + 1;
-            gTokenTranslator->pageCount = lastPage + 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCurrent = page + 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCount = lastPage + 1;
         } else {
-            gTokenTranslator->pageCurrent = 1;
-            gTokenTranslator->pageCount = 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCurrent = 1;
+            ((SP::cPlayModeTokenTranslator*)SP::gTokenTranslator)->pageCount = 1;
         }
         window->SetCaption(countString.c_str());
     }
@@ -1296,7 +1296,7 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
     window = (EditorWindow*)mUI->FindEditorUIWindow(0x3f67620);
     if (window) {
         window->SetFlag(1, true);
-        mUI->SetSendEmailDialogVisibility(true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
         BeginModal((EA::UTFWin::IWindow *)window, 0, 0);
         ((cUIHints*)((UIHints *)SP::HintManager()))->SetEnabled(0, 1);
     }
@@ -1330,19 +1330,19 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
 
     UpdatePhotoCountText();
 
-    mUI->SetEditorUIGroupVisible(0x447c4e8, true);
-    mUI->SetEditorUIGroupVisible(0x447c040, true);
-    mUI->SetEditorUIGroupVisible(0x447b968, true);
-    mUI->SetEditorUIGroupVisible(0x447b980, true);
-    mUI->SetEditorUIGroupVisible(0x3f6c990, true);
-    mUI->SetEditorUIGroupVisible(0x56be960, false);
-    mUI->SetEditorUIEnabled(0x56be960, false);
-    mUI->SetEditorUIGroupVisible(0x3f67720, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447b968, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447b980, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x3f6c990, true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x56be960, false);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x56be960, false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x3f67720, true);
     if (mPhotos.size() != 0)
-        mUI->SetEditorUIEnabled(0x3f67720, true);
+        ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorUIEnabled(0x3f67720, true);
 
     SP::cString emailMessage(0x7518573e, 0x56bce10, 0);
-    mUI->SetEditorText(0x4581d90, (const eastl::basic_string<wchar_t, eastl::allocator>&)WStr6(emailMessage.c_str()));
+    ((cSPPlayModeUI_s0063_4490*)mUI)->SetEditorText(0x4581d90, (const wchar_t**)&(const WStr6&)WStr6(emailMessage.c_str()));
     ((IMessageServer*)SP::MessageServer())->MessageSend(0x52f180, 0x20, 0);
 }
 

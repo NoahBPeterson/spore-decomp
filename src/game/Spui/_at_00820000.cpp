@@ -52,6 +52,7 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 };
 namespace EA { namespace IO {
 struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    MemoryStreamOps(void*, void*, int);  // 0x0093c270
     void SetResize(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -969,7 +970,7 @@ struct Prop {                   // Pool16 record
 // ---- items of slice s0082cd30 end
 
 // ---- items of slice s0082dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_d3d;            // 0x16f89d0
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // 0x16f89d0
 void* g_counter = 0;        // 0x16f6e78
 struct ImgHolder { int mDummy; void GetImageResource(void* r); };
 struct LayerWinProc {
@@ -992,13 +993,16 @@ struct Stream {
   virtual void s0();
   virtual void AddRef();
   virtual void Release();
-  Stream* Ctor(void*, void*, void*);          // 0x93c270
 };
 struct Q4 { int a, b, c, d; };
+namespace EA { namespace IO { class IStream; } namespace XML { struct Token; } }
+class cSPUISerializeHelper {  // defined in Spui/SPUISerialization.cpp
+public:
+  cSPUISerializeHelper(EA::IO::IStream* pStream, EA::XML::Token* tokenList);  // 0x0082c810
+};
 struct LayoutMgr {
   Q4 q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15;
   int extra;
-  void Ctor(void*, void*);                    // 0x82c810
   void Dtor();                                // 0x82c5a0
   bool ProcessTokens();                       // 0x82dc00
 };
@@ -1133,11 +1137,11 @@ extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
     void* m = operator new[](0x24, (char const*)kAllocNameUI, 0, 0, 0, 0);
-    Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
+    Stream* s = (Stream*)new (m) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream");
     if (s) s->AddRef();
     ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 1.0f);
     LayoutMgr mgr;
-    mgr.Ctor(s, *(void**)(p + 0x1c));
+    ((cSPUISerializeHelper*)&mgr)->cSPUISerializeHelper::cSPUISerializeHelper((EA::IO::IStream*)s, *(EA::XML::Token**)(p + 0x1c));
     if (!mgr.ProcessTokens()) {
       mgr.Dtor();
       if (s) s->Release();
@@ -1169,11 +1173,11 @@ void LayerProcDraw(void* a1, void* a2, int a3)
 {
   (void)a2;
   int* c = (int*)g_counter;
-  void** vt = *(void***)g_d3d;
+  void** vt = *(void***)g_d3dDevice;
   if (a3)
-    ((DrawProc)vt[0x178 / 4])(g_d3d, a1, c + 1, c[0] * 6);
+    ((DrawProc)vt[0x178 / 4])(g_d3dDevice, a1, c + 1, c[0] * 6);
   else
-    ((DrawProc)vt[0x1b4 / 4])(g_d3d, a1, c + 1, c[0] * 6);
+    ((DrawProc)vt[0x1b4 / 4])(g_d3dDevice, a1, c + 1, c[0] * 6);
 }
 
 // @ 0x0082e340

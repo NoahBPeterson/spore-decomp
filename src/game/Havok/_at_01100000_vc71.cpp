@@ -19,7 +19,8 @@ struct hkGskManifold_0110fd70
     unsigned char m_padding[32];
 };
 
-void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p);   // 0x0110fc50
+struct hkGskManifold;
+void __fastcall hkGskManifold_removeUnusedVertices(hkGskManifold* p);   // 0x0110fc50
 
 // @ 0x0110fd70
 extern "C" void hkGskManifold_removePoint(unsigned char* p, int index) throw(...)
@@ -38,5 +39,5 @@ extern "C" void hkGskManifold_removePoint(unsigned char* p, int index) throw(...
         src++;
     }
 
-    hkGskManifold_removeUnusedVertices(p);
+    hkGskManifold_removeUnusedVertices((hkGskManifold*)p);
 }

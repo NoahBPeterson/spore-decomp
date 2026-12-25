@@ -733,3 +733,28 @@ extern const float kTwoToMinus16 = 1.0f / 65536.0f;  // 0x01475160
 extern const float kWeaponPi = 3.1415927f;  // 0x0157d364
 extern const float g_0157e900_cbf = 1.6f;  // 0x0157e900
 extern const float g_0157e904_cbf = 128.0f;  // 0x0157e904
+extern "C" const float g_157eba0 = 1.5707964f;  // 0x0157eba0
+extern const float g_combatLen = 3.0f;  // 0x0143ee00
+extern const int kAdventureWeaponByLocomotionTable[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };  // 0x01474934
+extern "C" const int kWeaponByLocomotionTable[12] = { 9, 10, 11, 12, 8, 1, 2, 0, 7, 5, 6, 4 };  // 0x01474968
+#include "rw/math/fpu/VectorTemplates.h"
+extern const rw::math::fpu::Vector3Template<float, 0> kFXZero3 = { 0.0f, 0.0f, 0.0f };  // 0x0169a0e8
+extern const rw::math::fpu::Matrix33Template<float, 0> kFXIdentity3 = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };  // 0x0169a0c4
+extern const float kf13ebc5c = 25.0f;  // 0x013ebc5c
+
+// SPCommunityEditor.cpp: the messages the community editor listens for, and its first-time hint keys.
+extern const unsigned int kCommunityEditorMessageIDs[26] = {  // 0x01479158
+    0x71d4dfc3, 0x71d4dfc4, 0x71d4dfc5, 0x71d4dfc6, 0x71d4dfc7, 0x062ec2a6,
+    0x31ed82c3, 0x71d4dfca, 0x71d4dfcb, 0x71d4dfcc, 0x332a303a, 0x332a303b,
+    0x0609ea30, 0x71d4dfcd, 0x71d4dfce, 0xb2e18705, 0x133b269e, 0x53850bae,
+    0x044ef2b8, 0x05132389, 0x04a314e6, 0x0522f9cd, 0x0522f9ce, 0x063bdfbe,
+    0x063c0504, 0x063c0580,
+};
+#include "EA/ResourceMan/Key.h"
+namespace SP {
+extern const EA::ResourceMan::Key kVehicleHintKey(0x79c8e7f1, 0x00b1b104, 0x3629f036);   // 0x01582544
+extern const EA::ResourceMan::Key kBuildingHintKey(0x0dc02843, 0x00b1b104, 0x3629f036);  // 0x01582574
+}
+extern const float kCityPi = 3.1415927f;  // 0x0156e15c
+extern const double kCameraPitchScale = 0.35;  // 0x014688e0
+extern "C" extern const float g_15664a8 = 1.175494351e-38f;  // 0x015664a8 smallest normal float (timer sentinel)

@@ -783,7 +783,9 @@ namespace Traits {
   class cID_s0056_df80 {
   public:
     unsigned int mnTraitClass; unsigned int mnTraitType;
-    bool operator<(const cID_s0056_df80& x) const;   // 0x5715d0
+    __forceinline bool operator<(const cID_s0056_df80& x) const {   // 0x5715d0
+      return ((const ::Key12*)this)->operator<(*(const ::Key12*)&x);
+    }
   };
   class cTextureTag_s0056_df80 : public cIClassifier_s0056_df80 {
   public:

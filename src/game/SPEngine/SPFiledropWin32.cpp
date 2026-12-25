@@ -34,9 +34,9 @@ struct HasStg { char pad[0x1c]; void* mpStg; void Release(); };
 struct RefObj { void** vtbl; long mRefCount; };
 extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 struct Win32Point { long x, y; };
-__declspec(dllimport) void* __stdcall SetFocus(void*);
-__declspec(dllimport) int   __stdcall ScreenToClient(void*, Win32Point*);
-__declspec(dllimport) long  __stdcall SendMessageA(void*, unsigned, unsigned, long);
+extern "C" __declspec(dllimport) void* __stdcall SetFocus(void*);
+extern "C" __declspec(dllimport) int   __stdcall ScreenToClient(void*, Win32Point*);
+extern "C" __declspec(dllimport) long  __stdcall SendMessageA(void*, unsigned, unsigned, long);
 extern unsigned char g_guid_014dd504[16];  // 0x014dd504 IID
 extern unsigned char g_guid_014dd514[16];  // 0x014dd514 IID
 // ---- items of slice s006bb1c0 end

@@ -111,17 +111,17 @@ struct MessageModeMap {
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes1;                   // 0x016c7144
+extern "C" { MessageModeMap sMessageModes1; }                   // 0x016c7144
 }
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes2;                   // 0x016c715c
+extern "C" { MessageModeMap sMessageModes2; }                   // 0x016c715c
 }
 }
 namespace SP {
 namespace Audio {
-extern "C" MessageModeMap sMessageModes3;                   // 0x016c7174
+extern "C" { MessageModeMap sMessageModes3; }                   // 0x016c7174
 }
 }
 namespace SP {

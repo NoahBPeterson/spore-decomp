@@ -69,7 +69,7 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
 };
 struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
-    void advance();  // 0x00abeb20
+    AgentFilterRange& advance();  // 0x00abeb20
 };
 namespace SP { namespace cActionCircle_s00af_9aa0 {
 struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
@@ -458,10 +458,14 @@ namespace SP { struct EngSub34 {
     void* __thiscall Handle();                             // 0x00cee330
     float GetTotalAmount() const;                          // 0x00cee380
 }; } using ::SP::EngSub34;
+struct COrder {  // defined in SPGonzago/_at_00ac0000.cpp
+    int FUN_00ac7ab0(float, COrder*, int);  // 0x00ac7ab0
+    void FUN_00ac7eb0(COrder*, COrder*);    // 0x00ac7eb0
+};
 struct EngVec {                                            // ecx = temp from 0x00b3d2b0
-    void __thiscall Add(float v, void* vec, int n);        // 0x00ac7ab0
+    void Add(float v, void* vec, int n) { ((COrder*)this)->FUN_00ac7ab0(v, (COrder*)vec, n); }  // 0x00ac7ab0
     void __thiscall Add2(void* vec, void* a, int n);       // 0x00ac7d10
-    void __thiscall Add3(int a, int* b);                   // 0x00ac7eb0
+    void Add3(int a, int* b) { ((COrder*)this)->FUN_00ac7eb0((COrder*)a, (COrder*)b); }  // 0x00ac7eb0
 };
 // Real spellings of the callees below (see the definer files); the old FUN_ placeholders never resolved.
 namespace SP { class cBundleManager; }

@@ -29,6 +29,7 @@ struct basic_string_s0050_02d0 {
 };
 }
 typedef eastl::basic_string_s0050_02d0<char> string8;
+struct VectorU32 { bool empty() const; };                // 0x00526430 (SPEditorResource.cpp)
 template <typename T>
 struct SPVector {
     T* mpBegin;
@@ -37,7 +38,6 @@ struct SPVector {
     int mAllocator;
     uint size() const { return (uint)(mpEnd - mpBegin); }
     T& operator[](uint i) { return mpBegin[i]; }
-    bool empty() const;                                  // 0x00526430 (out of line)
 };
 struct rwVector3 { float v[3]; rwVector3() {} };
 struct rwMatrix33 { float m[9]; rwMatrix33() {} };
@@ -218,7 +218,7 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cMeshVertexRef* q51 = &p38->verts.mpBegin[v];
             uint t6 = q51->vertex;
             cSkinWeights* m2 = (cSkinWeights*)(t6 * 0x14 + (char*)weights);
-            const cVec2& p26 = mesh->uvs.empty() ? count : mesh->uvs.mpBegin[q51->uv];
+            const cVec2& p26 = ((VectorU32*)&mesh->uvs)->empty() ? count : mesh->uvs.mpBegin[q51->uv];
             uint key = 0;
             for (uint k = 0; k < 4 && m2->weight[k] > 0.0f; ++k)
                 ++key;
@@ -267,7 +267,7 @@ void cExportHelper::ExportMeshAdd(int nidx, int bidx, float* pos, float* normals
             "NUMTEXCOORDS=\"1\">\n",
             export_submesh_idx, t13, q34);
     uint m36 = 0;
-    if (!mNodes.empty() || !mBones.empty())
+    if (!((VectorU32*)&mNodes)->empty() || !((VectorU32*)&mBones)->empty())
         m36 = (nidx != -1) ? mNodes[nidx].jidx : mBones[bidx].jidx;
     for (uint i = 0; i < t13; ++i) {
         cSPVector3_s0050_02d0 t33(*(cSPVector3_s0050_02d0*)(i * posStride + (char*)pos));

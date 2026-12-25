@@ -272,7 +272,8 @@ struct cDirectPropertyList_s005c_0c00 {
     int mbGalacticAdventures;
   }* mpValues;
 };
-extern cDirectPropertyList_s005c_0c00* sAppProperties;
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
+__forceinline cDirectPropertyList_s005c_0c00* AppProperties() { return (cDirectPropertyList_s005c_0c00*)SP::sAppProperties; }
 namespace SP {
 class IConfigManager {
  public:
@@ -577,7 +578,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::Show()
 namespace SP {
 void cSPEditorPaintLikeThis_s005c_0c00::LaunchSporepedia()
 {
-  uint32_t type = sAppProperties->mpValues->mbGalacticAdventures ? 0x1701f8d6 : 0x55cace93;
+  uint32_t type = AppProperties()->mpValues->mbGalacticAdventures ? 0x1701f8d6 : 0x55cace93;
   Launch(type, (uint32_t)(cSPUIAssetBrowserCallback_s005c_0c00*)this, 0xad0e52);
 }
 }  // namespace SP
@@ -590,7 +591,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005e_e480* wind
     return cPaletteWidget::HandleUIMessage(window, message);
   const EA::UTFWin::Message_s005c_0c00* msg = (const EA::UTFWin::Message_s005c_0c00*)message;
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
-    if (sAppProperties->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
+    if (AppProperties()->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
       mShowingHint = 1;
       FUN_00809db0(g_SporepediaHintA, g_SporepediaHintB);
       return true;
@@ -791,7 +792,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005
       mWinRoot->SetFlag(1, true);
     if (mWinLoadHighlight)
       mWinLoadHighlight->SetFlag(1, true);
-    SetImage(mModelKey);
+    ((SP::cSPEditorPaintLikeThis_s005b_fb90*)this)->SetImage((EA::ResourceMan::Key&)mModelKey);
     if (mTooltip) {
       eastl::wstring_s005c_0c00 oldName(((cBakeManager_s005d_60c0*)gEditorTokenTranslator)->mpModelName);
       cString text;
@@ -845,7 +846,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleMessage(uint32_t messageID, void* 
     }
     return false;
   }
-  if (sAppProperties->mpValues->mbGalacticAdventures && messageID == 0x604efa1) {
+  if (AppProperties()->mpValues->mbGalacticAdventures && messageID == 0x604efa1) {
     uint32_t button = ((uint32_t*)message)[2];
     if (button == 0x1510d07)
       return false;

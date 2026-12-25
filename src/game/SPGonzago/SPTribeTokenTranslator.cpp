@@ -65,8 +65,7 @@ struct cTribeTokenTranslator {
     bool TranslateToken(const wchar_t* token, WString* out);
 };
 }
-extern "C" void __cdecl SetNumberString64(long long value, wchar_t* buf, int size);    // 0x00881ae0
-extern "C" void __cdecl SetNumberString(int value, int sign, wchar_t* buf, int size);  // 0x00881ae0 (value, sign form)
+namespace EA { namespace Locale { int SetNumberString(long long value, wchar_t* buf, int size); } }   // 0x00881ae0
 namespace SP {
 }
 namespace SP {
@@ -95,27 +94,27 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
     switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x1cb36f87: {
         wchar_t buf[0x40];
-        SetNumberString64(mValue0c, buf, 0x40);
+        EA::Locale::SetNumberString(mValue0c, buf, 0x40);
         out->append(buf);
         return true;
     }
     case 0x39c16a23: {
         wchar_t buf[0x40];
-        SetNumberString64(mValue0c, buf, 0x40);
+        EA::Locale::SetNumberString(mValue0c, buf, 0x40);
         out->append(buf);
         return true;
     }
     case 0x72edb111: {
         wchar_t buf[0x40];
         float value = SP::gTokenValue;
-        SetNumberString(SseTruncToInt(value), 0, buf, 0x40);
+        EA::Locale::SetNumberString((long long)(unsigned int)SseTruncToInt(value), buf, 0x40);
         out->append(buf);
         return true;
     }
     case 0xafd98ffd: {
         wchar_t buf[0x40];
         out->append(kEmptyString16);
-        SetNumberString64(mValue10, buf, 0x40);
+        EA::Locale::SetNumberString(mValue10, buf, 0x40);
         buf[0x3f] = 0;
         out->append(buf);
         return true;
@@ -132,7 +131,7 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
     case 0xdf3c2bf9: {
         wchar_t buf[0x40];
         out->append(kEmptyString16);
-        SetNumberString64(mValue0c, buf, 0x40);
+        EA::Locale::SetNumberString(mValue0c, buf, 0x40);
         buf[0x3f] = 0;
         out->append(buf);
         return true;

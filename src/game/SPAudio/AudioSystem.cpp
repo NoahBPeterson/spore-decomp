@@ -25,6 +25,7 @@ extern "C" char g_1452970[];
 #include "EA/Audio/ResourceDeviceDriver.h"
 #include "EA/Audio/ResourceVoiceTemplate.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/Audio/Subscription.h"
 #include <intrin.h>
 #include "EA/Audio/ISystem.h"
@@ -130,11 +131,10 @@ typedef unsigned char u8;
 typedef unsigned int  u32;
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
 struct Mutex {
-    void Lock(void* tag);   // 0x9221b0 (EA::Thread::Mutex::Lock)
     void Unlock();          // 0x922270 (EA::Thread::Mutex::Unlock)
     int  GetLocation();
 };
-struct ScopedLock3 { Mutex* m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); } ~ScopedLock3() { ((EA::Thread::Mutex*)m)->Unlock(); } };
+struct ScopedLock3 { Mutex* m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { ((EA::Thread::Mutex*)m)->Lock(*(const unsigned int*)tag); } ~ScopedLock3() { ((EA::Thread::Mutex*)m)->Unlock(); } };
 struct Sub264 {
     __forceinline void F(void* msg) { ((CmdQueue*)this)->Swap((CmdQueue*)msg); }
 };
@@ -293,6 +293,7 @@ namespace EA { namespace Audio {
 struct VoiceContainer_s00a2_6e10 { AttributeSet* FindPlugin(unsigned int id); bool Disconnect(); void Destroy(); void DtorTail(); bool Create(unsigned char mode); bool Connect(); void MaskPluginBindings(unsigned int const* a, int b); bool SetProperty(unsigned int id, float v); bool ConnectToSubmix(unsigned int id, AttributeSet* a); };
 }}
 using EA::Audio::VoiceContainer_s00a2_6e10;
+namespace EA { namespace Audio { struct VoiceContainer_s00a2_af30 { void CommitBoundProperties(); }; } }   // 0x00a33dc0
 struct Mapped_00a2e420 {
     int mData[7];
     Mapped_00a2e420(const Mapped_00a2e420& other);   // 0x00a26fa0
@@ -352,7 +353,7 @@ struct Snd {
     u32    pad04[3];
     SNode  node;       // +0x10
     static Snd* FromNode(SNode* n) { return n ? (Snd*)((char*)n - 0x10) : 0; }
-    bool Check();                       // 00ef6410
+    bool Check();                                   // 0x00ef6410
 };
 struct SIter { Snd* p; SIter() {} SIter(Snd* q) : p(q) {} };
 struct SList {
@@ -443,9 +444,11 @@ struct SharedBlock {                       // pointer p: sub-object at +4, refco
     u32   pad0;
     RCSub sub;
 };
+struct AsyncReq_006ae2a0;
 struct SharedRef {
     SharedBlock* p;
-    void Assign(void* np);                                      // 006ae2a0
+    SharedRef& Assign(AsyncReq_006ae2a0* np);                   // 006ae2a0
+    __forceinline void Assign(void* np) { Assign((AsyncReq_006ae2a0*)np); }
     ~SharedRef()
     {
         if (p)
@@ -489,7 +492,6 @@ struct Stopwatch {
     float mfStopwatchCyclesToUnitsCoefficient;
     __forceinline Stopwatch(int units, int start) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(units, start != 0); }
     void Restart();                                         // 00571e80
-    __int64 GetElapsedTimeFloat();                          // 0093a3a0
     void RestartInline()
     {
         if (mnUnits == 1) {
@@ -718,12 +720,11 @@ namespace EA { namespace Thread { struct MutexParameters; struct Mutex_s0092_15c
 struct Mutex_s00a2_3360 {
     u32 a;
     __forceinline void ctor(int a, int b) { ((EA::Thread::Mutex_s0092_15c0*)this)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0((const EA::Thread::MutexParameters*)a, b != 0); }
-    int  Lock(const void* name);       // 0x009221b0
     int  Unlock();                     // 0x00922270
 };
 struct MutexGuard_s00a2_3360 {
     Mutex_s00a2_3360* m;
-    MutexGuard_s00a2_3360(Mutex_s00a2_3360* mm, const char* n) : m(mm) { m->Lock(n); }
+    MutexGuard_s00a2_3360(Mutex_s00a2_3360* mm, const char* n) : m(mm) { ((EA::Thread::Mutex*)m)->Lock(*(const unsigned int*)n); }
     ~MutexGuard_s00a2_3360() { ((EA::Thread::Mutex*)m)->Unlock(); }
 };
 struct Stopwatch_s00a2_3360 {
@@ -732,7 +733,6 @@ struct Stopwatch_s00a2_3360 {
     int       mnUnits;             // +0x10
     float     mfCyclesToUnitsCoefficient; // +0x14
     __forceinline void ctor(int units, int b) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(units, b != 0); }
-    long long GetElapsedTimeFloat();                        // 0x0093a3a0
 };
 struct ProfileTimer {
     Stopwatch_s00a2_3360 sw;                  // +0
@@ -746,7 +746,7 @@ struct ScopedTimer {
     __forceinline ScopedTimer(float* a) { ((ProfileTimer*)this)->ProfileTimer::ProfileTimer(a); }
     ~ScopedTimer()
     {
-        *acc = (float)sw.GetElapsedTimeFloat() * sw.mfCyclesToUnitsCoefficient + *acc;
+        *acc = (float)((EA::Stopwatch*)&sw)->GetElapsedTimeCycles() * sw.mfCyclesToUnitsCoefficient + *acc;
     }
 };
 struct RDD {
@@ -821,7 +821,6 @@ struct ARC {
 struct Stopwatch_s00a2_4e10 {
     char  pad[0x14];
     float coeff;
-    __int64 GetElapsedTimeFloat();    // 0x0093a3a0
 };
 struct ScopedTimer_s00a2_4e10 {
     Stopwatch_s00a2_4e10 sw;
@@ -830,15 +829,14 @@ struct ScopedTimer_s00a2_4e10 {
     __forceinline ScopedTimer_s00a2_4e10(float* a) { ((ProfileTimer*)this)->ProfileTimer::ProfileTimer(a); }
     ~ScopedTimer_s00a2_4e10()
     {
-        *acc = (float)sw.GetElapsedTimeFloat() * sw.coeff + *acc;
+        *acc = (float)((EA::Stopwatch*)&sw)->GetElapsedTimeCycles() * sw.coeff + *acc;
     }
 };
 struct Mutex_s00a2_4e10 {
-    void Lock(const char* name);      // 0x009221b0
 };
 struct MutexGuard {
     Mutex_s00a2_4e10* m;
-    MutexGuard(Mutex_s00a2_4e10* mm, const char* n) : m(mm) { m->Lock(n); }
+    MutexGuard(Mutex_s00a2_4e10* mm, const char* n) : m(mm) { ((EA::Thread::Mutex*)m)->Lock(*(const unsigned int*)n); }
     ~MutexGuard() { ((EA::Thread::Mutex*)m)->Unlock(); }
 };
 struct Prim {
@@ -1867,7 +1865,7 @@ struct MsgC {                 // message whose base is built by an out-of-line c
 };
 struct HMapRaw {                                          // eastl hash_map reached by raw offset
     void* Find(uint32_t* outIter, uint32_t* key);                    // FUN_00a23ef0 (returns out iterator)
-    void  Erase(uint32_t* outIter, uint32_t node, uint32_t bucket);  // FUN_00a23db0
+    __forceinline void Erase(uint32_t* outIter, uint32_t node, uint32_t bucket) { PHIter_a23db0 i = { (PHNode*)node, (PHNode**)bucket }; *(PHIter_a23db0*)outIter = ((PHTable*)this)->DoErase(i); }
 };
 struct MsgCtor { void Init(uint id); };                   // FUN_00a227a0, this = &Msg::refcount
 struct ListA { void Add(uint32_t* key); };                // FUN_00a30f10
@@ -2075,7 +2073,7 @@ struct T570
     uint32_t  mBucket;       // +0x8  bucket index used as the end() marker
     uint32_t  mOpCode;       // +0xc
     void* Find(void* out, const uint32_t* key); // 0xa23ef0
-    void  Erase(const uint32_t* key);           // 0xa23d20
+    __forceinline void Erase(const uint32_t* key) { ((PHTable*)this)->Erase((const int*)key); }
 };
 struct T1040
 {
@@ -2649,10 +2647,13 @@ struct EaList {                         // eastl::list anchor (no destructor, po
         mpPrev = (ListNode_s00a3_1170*)this;
     }
 };
+namespace EA { namespace Audio {
 struct EmitterSndPlayer {
     EmitterSndPlayer();                   // 0xa12d80
     char data[0xe00];
 };
+} }
+using EA::Audio::EmitterSndPlayer;
 EmitterSndPlayer* __cdecl ConstructEmitterSndPlayer();      // 0x00a20700
 template<int N> struct Gap { uint32_t pad[N]; };
 class cSystem {
@@ -2944,7 +2945,7 @@ __declspec(noinline) void __fastcall disconnect_00a21590(char* self);
 // ---- items of slice s00a21130 end
 
 // ---- items of slice s00a26e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_EmptyStrRep[];            // 0x01667bac
+extern wchar_t gEmptyString16[];        // 0x01667bac
 #define EASTL_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);                           // 0x00f473a0 (new-expression form)
 void  operator delete(void*);                                                                           // 0x00f47380
@@ -3210,7 +3211,9 @@ struct Rec12Vector {
     void DoInsertValue(Rec12* pos, const Rec12* value);
 };
 struct Rec24 { uint32_t d[6]; };
-Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd);   // 0x00cc8b50 (cdecl)
+struct Vertex3D;
+Vertex3D* CopyBackwardVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* destEnd);   // 0x00cc8b50 (cdecl)
+__forceinline Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd) { return (Rec24*)CopyBackwardVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)destEnd); }
 extern "C" Rec24* Obj15_20200(Rec24* first, Rec24* last, Rec24* dest) throw(...);          // 0x00720200 (cdecl)
 struct Rec24Vector {
     Rec24* mpBegin;
@@ -3247,7 +3250,7 @@ struct EStr {
     char* mpBegin; char* mpEnd; char* mpCap;
     struct Alloc {} mAllocator;         // eastl::allocator (empty)
     const char* c_str() const { return mpBegin; }
-    EStr() : mpBegin(g_EmptyStrRep), mpEnd(g_EmptyStrRep), mpCap(g_EmptyStrRep + 1) {}
+    EStr() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCap((char*)gEmptyString16 + 1) {}
     ~EStr() { if (mpCap - mpBegin > 1 && mpBegin) operator delete(mpBegin); }
     void sprintf(const char* fmt, ...);                                    // 0x00472fe0 (cdecl, this pushed)
 };
@@ -4133,11 +4136,10 @@ struct Stopwatch_s00a2_90b0 {
     __forceinline Stopwatch_s00a2_90b0(int a, bool b) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(a, b); }
     ~Stopwatch_s00a2_90b0() {}
     void Restart();                     // 0x00571e80
-    __int64 GetElapsedTimeF();          // 0x0093a3a0
 };
 struct WString {
     wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
-    void RangeInit(const wchar_t* first);   // 0x00579a90
+    __forceinline void RangeInit(const wchar_t* first) { ((cWString*)this)->RangeInitialize(first); }
     ~WString()
     {
         if ((((char*)e - (char*)b) & ~1) > 2 && b)
@@ -4363,7 +4365,6 @@ struct ARVector {
                          (((u32)(x) << 8) & 0xff0000) | ((u32)(x) << 24))))
 unsigned int __cdecl ReadLine(void* s, char* b, int n);       // 0x0093a8b0
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
-void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
 struct EStr_af30 {
     u32 w[4];
     void Dtor();                                              // 0x00530670
@@ -4390,7 +4391,7 @@ struct VoiceContainer_s00a2_af30 : VoiceContainer_s00a2_6e10 {
     void SetSendId(unsigned id);
     __forceinline bool Create(int flag);                                    // 0x00a342c0
     __forceinline void MaskPluginBindings(const void* p, int n) { ((EA::Audio::VoiceContainer_s00a2_6e10*)this)->MaskPluginBindings((unsigned int const*)p, n); }
-    void CommitBoundProperties();                             // 0x00a33dc0
+    __forceinline void CommitBoundProperties() { ((EA::Audio::VoiceContainer_s00a2_af30*)this)->CommitBoundProperties(); }
     __forceinline void Destroy();                                           // 0x00a343e0
 };
 struct OutRes {
@@ -4486,7 +4487,7 @@ struct ObjFn { bool check(void); int check2(void); };
 // ---- items of slice s00a2bfa0 end
 
 // ---- items of slice s00a2f660 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  gEmptyString16[];              // 0x1667bac  eastl::gEmptyString16
+extern wchar_t gEmptyString16[];            // 0x1667bac  eastl::gEmptyString16
 struct AudioSys_f660 {
 	char pad00[0xe0];
 	u32  mStamp;                              // +0xe0
@@ -4503,7 +4504,6 @@ extern void  FUN_00a2f660();                 // eastl::hash_node<...>::~hash_nod
 typedef unsigned short u16;
 typedef unsigned __int64 u64;
 extern u32   FUN_00a2e4c0(u32);              // audio system helper
-extern u32   FUN_0093a3a0();                 // Stopwatch::GetElapsedTimeFloat (thiscall)
 extern u8    FUN_00a33dc0();                 // VoiceContainer::CommitBoundProperties
 extern void* FUN_00a16d00(u32);              // PAggC::PAggC(int)
 extern void* FUN_00a16ad0(u32);              // allocate PrimitiveAggregate
@@ -4517,8 +4517,8 @@ struct PtrString
 
 	PtrString()
 	{
-		mpBegin = gEmptyString16;
-		mpEnd   = gEmptyString16;
+		mpBegin = (char*)gEmptyString16;
+		mpEnd   = (char*)gEmptyString16;
 		mpCap   = (char*)gEmptyString16 + 1;
 	}
 	~PtrString()
@@ -4651,7 +4651,7 @@ ProfileTimer_s00a2_f660::ProfileTimer_s00a2_f660(void* p)
 }
 ProfileTimer_s00a2_f660::~ProfileTimer_s00a2_f660()
 {
-	const u64 elapsed = ((u64(__thiscall*)(Stopwatch_s00a2_f660*))FUN_0093a3a0)(&mTimer);
+	const u64 elapsed = ((EA::Stopwatch*)&mTimer)->GetElapsedTimeCycles();
 	float* const pTarget = mpTarget;
 	*pTarget = (float)(int64_t)elapsed * mFactor + *pTarget;
 }
@@ -4980,7 +4980,7 @@ bool Sys::Shutdown()
             ((EA::Thread::Mutex*)&mMutex)->Unlock();
         mSub20.F((void*)g_1452970, 0);
         for (int i = 0; i < count; ++i)
-            mMutex.Lock((void*)g_1452970);
+            ((EA::Thread::Mutex*)&mMutex)->Lock(*(const unsigned int*)g_1452970);
     }
     if (gEapdDebug != 0)
         ((SubRel*)((char*)gEapdDebug + 4))->Rel();
@@ -5237,7 +5237,7 @@ bool Sys::WithinRange(void* a, int b)
 // @ 0x00a210d0
 void Sys::LockB8()
 {
-    mMutex.Lock(g_1452970);
+    ((EA::Thread::Mutex*)&mMutex)->Lock(*(const unsigned int*)g_1452970);
 }
 
 // @ 0x00a21100
@@ -5710,15 +5710,9 @@ Iterator ItemList::insert(Iterator position, Item& x)
 }
 
 // @ 0x00a21d00
-void* __fastcall copyRef_00a21d00(char* self, void* dummy, void* src, unsigned** ref)
+__declspec(noinline) TextureMap_s00a2_90b0::out_of_line_value::out_of_line_value(const Key12& k, const TextureRef_s00a2_90b0& v)
+    : first(k), second(v)
 {
-    *(unsigned*)(self + 0) = *(unsigned*)((char*)src + 0);
-    *(unsigned*)(self + 4) = *(unsigned*)((char*)src + 4);
-    *(unsigned*)(self + 8) = *(unsigned*)((char*)src + 8);
-    unsigned r = (unsigned)*ref;
-    *(unsigned*)(self + 0xc) = r;
-    if (r != 0) VPTR(void, (void*)r, 0)((void*)r);
-    return self;
 }
 
 // @ 0x00a21d30
@@ -6148,7 +6142,7 @@ int __cdecl WorkerThread(WorkerCtx* self)
     ((EA::Stopwatch*)&sw)->Restart();
     float acc = 0.0f;
     while (self->stop == 0) {
-        float dt = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
+        float dt = (float)((EA::Stopwatch*)&sw)->GetElapsedTimeCycles() * sw.mfStopwatchCyclesToUnitsCoefficient;
         if (0.02f <= dt) {
             if (dt > 0.06f)
                 dt = 0.06f;
@@ -6157,7 +6151,7 @@ int __cdecl WorkerThread(WorkerCtx* self)
             sys->Tick(acc, dt);
             sys->Update();
         }
-        float e = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
+        float e = (float)((EA::Stopwatch*)&sw)->GetElapsedTimeCycles() * sw.mfStopwatchCyclesToUnitsCoefficient;
         float rem = 0.02f;
         if (!(e > 0.02f))
             rem = 0.02f - e;
@@ -6615,7 +6609,7 @@ void System::MuteAll(bool bMute, bool bParam)
         return;
     mbMuted = bMute;
     VoiceContainer* const voices = &container->mVoices;
-    if (MixerPlugin* const gain = (MixerPlugin*)voices->FindPlugin(0x47614630)) {
+    if (MixerPlugin* const gain = (MixerPlugin*)((VoiceContainer_s00a2_6e10*)voices)->FindPlugin(0x47614630)) {
         MuteParams params;
         params.fMute = bMute ? 0.0f : 1.0f;
         params.fParam = bParam ? 0.0f : s400;
@@ -6623,7 +6617,7 @@ void System::MuteAll(bool bMute, bool bParam)
         params.f3 = 0.0f;
         MixerLock lock;
         gain->Event(0, &params);
-    } else if (MixerPlugin* const dac = (MixerPlugin*)voices->FindPlugin(0x44616330)) {
+    } else if (MixerPlugin* const dac = (MixerPlugin*)((VoiceContainer_s00a2_6e10*)voices)->FindPlugin(0x44616330)) {
         MixerLock lock;
         dac->Event(bMute ? 5 : 3, 0);
     }
@@ -6960,7 +6954,7 @@ ProfileTimer::ProfileTimer(void* acc)
 // @ 0x00a24900
 void ProfileTimer::Accumulate()
 {
-    long long elapsed = sw.GetElapsedTimeFloat();
+    long long elapsed = ((EA::Stopwatch*)&sw)->GetElapsedTimeCycles();
     float time = (float)elapsed * sw.mfCyclesToUnitsCoefficient;
     _ReadWriteBarrier();
     float* accumulator = (float*)mpAccumulator;
@@ -6972,7 +6966,7 @@ bool __thiscall RDD::Tick3(void* a, void* b, void* c)
 {
     (void)a; (void)b; (void)c;
     ProfileTimer local((char*)this + 0x5c);
-    long long e = local.sw.GetElapsedTimeFloat();
+    long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
     float* acc = (float*)local.mpAccumulator;
     *acc = (float)e * local.sw.mfCyclesToUnitsCoefficient + *acc;
     return false;
@@ -6983,7 +6977,7 @@ void* __thiscall RDD::FindById(void* id)
 {
     ScopedTimer timer((float*)((char*)this + 0x5c));
     MutexGuard_s00a2_3360 guard(&mMutex, g_lockName);
-    mfAccum = (float)timer.sw.GetElapsedTimeFloat() * timer.sw.mfCyclesToUnitsCoefficient + mfAccum;
+    mfAccum = (float)((EA::Stopwatch*)&timer.sw)->GetElapsedTimeCycles() * timer.sw.mfCyclesToUnitsCoefficient + mfAccum;
     void** it = mpBegin;
     void** end = mpEnd;
     void* r;
@@ -7058,7 +7052,7 @@ void Tracker::Remove(TObj* o)
 {
     ScopedTimer_s00a2_4e10 timer((float*)((char*)this + 0x5c));
     MutexGuard guard(&mMutex, g_lockName);
-    mElapsed = (float)timer.sw.GetElapsedTimeFloat() * timer.sw.coeff + mElapsed;
+    mElapsed = (float)((EA::Stopwatch*)&timer.sw)->GetElapsedTimeCycles() * timer.sw.coeff + mElapsed;
     TObj** it = mBegin;
     for (; it != mEnd; ++it) {
         if (o == *it) {
@@ -8766,7 +8760,7 @@ bool CountMap::AddRef(uint32_t key)
 bool Submix_s00a2_6e10::ConnectToSubmix(Submix_s00a2_6e10* other)
 {    if (!other) return false;
     AudioLockGuard lock;
-    Plugin* plugin = (Plugin*)mVoiceContainer.FindPlugin(0x41695730);
+    Plugin* plugin = (Plugin*)((VoiceContainer_s00a2_6e10*)&mVoiceContainer)->FindPlugin(0x41695730);
     if (plugin) {
         EStr s;
         const char* name = mpName;
@@ -9723,7 +9717,7 @@ void Sys_s00a2_90b0::SweepLRU()
         } else {
             next.increment();
         }
-        if (sw.GetElapsedTimeF() * sw.coeff > (unsigned)mTimeSliceUSec)
+        if (((EA::Stopwatch*)&sw)->GetElapsedTimeCycles() * sw.coeff > (unsigned)mTimeSliceUSec)
             break;
     }
 }
@@ -10451,7 +10445,7 @@ bool Submix_s00a2_af30::Init(void* param)
     void* ws = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2f8b3bf4);
     if (ws) {
         EStr_af30 tmp;
-        ConvertToString8Impl(&tmp, ws, -1);
+        ConvertToString8Impl(&tmp, (const wchar_t*)ws, 0xffffffff);
         ((CString8_af30*)(self + 0x988))->Assign(&tmp);
         tmp.Dtor();
         *(u32*)(self + 0x970) =
@@ -10462,7 +10456,7 @@ bool Submix_s00a2_af30::Init(void* param)
         void* sid = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2fe09c83);
         if (sid) {
             EStr_af30 tmp;
-            ConvertToString8Impl(&tmp, sid, -1);
+            ConvertToString8Impl(&tmp, (const wchar_t*)sid, 0xffffffff);
             ((CString8_af30*)(self + 0x978))->Assign(&tmp);
             tmp.Dtor();
             *(u32*)(self + 0x974) =
@@ -11939,7 +11933,7 @@ struct FeedbackEvent_00a2d880 {
     virtual void Start();
     char m04[0x18];
     FeedbackEvent_00a2d880(AudioSystem* system);          // 0x00a17100
-    static void* operator new(size_t size);               // 0x00a17090
+    __forceinline static void* operator new(size_t size) { return FUN_00a17090(size); }   // 0x00a17090
     static void  operator delete(void* p, size_t size);   // 0x00a170d0
 };
 // The eastl hash map at +0x23e4 (key -> feedback event). find (0x00645ed0, matched from match/synth) has its
@@ -12409,16 +12403,16 @@ void* AudioSystem::FUN_00a2e4c0(void* p)
 {
     RDD* self = (RDD*)this;
     ProfileTimer local((char*)this + 0x5c);
-    self->mMutex.Lock((void*)g_1452970);
+    ((EA::Thread::Mutex*)&self->mMutex)->Lock(*(const unsigned int*)g_1452970);
     {
-        long long e = local.sw.GetElapsedTimeFloat();
+        long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
         self->mfAccum = (float)e * local.sw.mfCyclesToUnitsCoefficient + self->mfAccum;
     }
     for (void** it = self->mpBegin; it != self->mpEnd; ++it) {
         void* elem = *it;
         if (elem == p) {
             ((EA::Thread::Mutex*)&self->mMutex)->Unlock();
-            long long e = local.sw.GetElapsedTimeFloat();
+            long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
             float* acc = (float*)local.mpAccumulator;
             *acc = (float)e * local.sw.mfCyclesToUnitsCoefficient + *acc;
             return elem;
@@ -12430,7 +12424,7 @@ void* AudioSystem::FUN_00a2e4c0(void* p)
     if (tmp) ((void (__thiscall*)(void*))vc_s00a2_d790(tmp, 8))(tmp);
     ((EA::Thread::Mutex*)&self->mMutex)->Unlock();
     {
-        long long e = local.sw.GetElapsedTimeFloat();
+        long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
         float* acc = (float*)local.mpAccumulator;
         *acc = (float)e * local.sw.mfCyclesToUnitsCoefficient + *acc;
     }
@@ -13874,8 +13868,8 @@ struct SwapVector_a32320 {
     uint32_t mpBegin;
     uint32_t mpEnd;
     uint32_t mStorage[0xfe];
-    SwapVector_a32320(const SwapVector_a32320& other);      // 0x00a310b0
-    ~SwapVector_a32320();                                   // 0x00a26da0
+    __forceinline SwapVector_a32320(const SwapVector_a32320& other) { ((FV11Copy_a310b0*)this)->FV11Copy_a310b0::FV11Copy_a310b0(*(const FV11Copy_a310b0*)&other); }   // 0x00a310b0
+    __forceinline ~SwapVector_a32320() { ((RefVec_a26da0*)this)->~RefVec_a26da0(); }   // 0x00a26da0
     void erase(uint32_t first, uint32_t last);              // 0x00a2ae90
     void assign(uint32_t first, uint32_t last, RangeTag_a32320 tag);   // 0x00a2b2e0
     __forceinline SwapVector_a32320& operator=(const SwapVector_a32320& other)

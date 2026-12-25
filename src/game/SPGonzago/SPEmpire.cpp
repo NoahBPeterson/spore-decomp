@@ -240,6 +240,7 @@ extern "C" void __fastcall FUN_00aea5d0(void*, int, void*, void*);
 extern "C" void __fastcall FUN_00aea720(char*, int, int, int, int);
 extern "C" void __fastcall FUN_00aeaa80(void*, int, int, void*, unsigned int, unsigned int);
 extern "C" int __fastcall FUN_00ba6d80(char*, int, int);
+extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);
 extern "C" int __fastcall FUN_00bba790(char*, int);
 extern "C" void __fastcall FUN_00d01fb0(void*, void*, void*, void*);
 extern "C" void __fastcall SetDesiredModel(void*, void*, void*, void*);
@@ -355,12 +356,14 @@ struct cCivData;
 Vec3* __fastcall cCivData_GetCities(cCivData* self);  // 0x005c65e0
 class cVarListSerializer {
 public:
-    cVarListSerializer(void* pOwner, const void* pKey, uint id);  // 0x00692f90 (ret 0xc)
+    __forceinline cVarListSerializer(void* pOwner, const void* pKey, uint id)  // 0x00692f90 (ret 0xc)
+    {
+        ((SP::cVarListSerializer*)this)->SP::cVarListSerializer::cVarListSerializer(pOwner, (SP::cDataSerializerGeneric*)pKey, id);
+    }
     bool SerializeStream(IStream* s);                             // 0x00693e10 (ret 4)
 };
-struct WinTextRef {
-    void** m_assign(void* value);       // 0x00b5f950 (ret 4)
-};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);  // 0x00b5f950
 struct cEmpire {
     uint8_t  pad00[0x58];
     uint32_t mArchetype;                 // +0x58
@@ -434,7 +437,6 @@ extern "C" void* __cdecl FUN_00c8c2a0(void* a) throw(...);                      
 struct MC {
     void* f_00bba790();                       // 0x00bba790
     void  f_00aea5d0(void* pos, void* v);     // 0x00aea5d0  DoInsertPtr
-    void* f_00ba6d80(unsigned id);            // 0x00ba6d80
     void* f_00bb9b90(void* a);                // 0x00bb9b90
     bool  f_00d01f50(void* a, void* b);       // 0x00d01f50
     void* f_00c78450(void* a);                // 0x00c78450  NoteWarEndedWithPlayer
@@ -447,7 +449,6 @@ struct MC {
     void* f_005c65e0();                       // 0x005c65e0  cCivData::GetCities
     void  f_00babb70(void* pos, int n, void* value);  // 0x00babb70  vector::DoInsertValueN
  public:                   // 0x00ba6d80
-    void* f_00bb9b90();                  // 0x00bb9b90
     int   f_00bb9ae0();                         // 0x00bb9ae0
     void  GetCities_005c65e0(void* pos, void* criteria, void* out);                         // 0x005c65e0  GetCities
     void* f_00c30c80();                         // 0x00c30c80
@@ -590,7 +591,6 @@ struct Obj_s00c3_49e0 {
     void   m_aea720(int key, void* ctx, int v);// 0x00aea720 SpaceTool::RemoveMatching (ret 0xc)
     void   m_1021ab0(void* colony);           // 0x01021ab0  cSPBackgroundSimManager::RemovePlayerColony (ret 4)
     void   m_c37180(void* model, int flag);   // 0x00c37180  cSPGameDataUFO::SetDesiredModel (ret 8)
-    void** m_b21340(int a, int b, int c, int d, int e); // 0x00b21340 GetGameDataVector (ret 0x14)
 };
 struct MsgObj_s00c3_49e0 {
 virtual void v00();
@@ -1280,7 +1280,7 @@ bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
         void* q = operator new[](0x28, "Simulator", 0, 0, 0, 0);
         obj = (q != 0) ? ((cRewardTierOwner*)q)->m_eab410(3) : 0;
     }
-    ((WinTextRef*)((char*)self + 0x104))->m_assign(obj);
+    *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)((char*)self + 0x104) = (EA::UTFWinControls::IWinText*)obj;
     return bl;
 }
 
@@ -2106,8 +2106,8 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         int hs = (int)((SP::cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->mHomeStar;
         MC* spec = 0;
         if (hs != -1) {
-            MC* b = (MC*)((MC*)SP::StarManager())->f_00ba6d80((u32)hs);
-            if (b) spec = (MC*)b->f_00bb9b90();
+            MC* b = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (u32)hs);
+            if (b) spec = (MC*)((n00bb9950::cStarRecord*)b)->GetCitizenSpecies();
         }
         float* src = (float*)((char*)spec + 0x4ec);
         float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
@@ -2194,7 +2194,7 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     if ((int)mHomeStar == -1) return;
     MC* b2 = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
     if (!b2) return;
-    MC* spec = (MC*)b2->f_00bb9b90();
+    MC* spec = (MC*)((n00bb9950::cStarRecord*)b2)->GetCitizenSpecies();
     if (!spec) return;
     cSPColorRGB_s00c3_2980 col = GetColor();
     (void)col;
@@ -3158,7 +3158,7 @@ void cEmpire_s00c3_49e0::SetUFOKey(int* key)
     {
         struct NV { uint32_t pad0; void** mpBegin; void** mpEnd; };
         Obj_s00c3_49e0* nm = (Obj_s00c3_49e0*)SP::NounManager();
-        NV* vec = (NV*)nm->m_b21340(0xcd7d10, 0xd3d420, 0xad48b0, 0xb1e500, 0x18ebadc);
+        NV* vec = (NV*)((int(__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(nm, 0xcd7d10, 0xd3d420, 0xad48b0, 0xb1e500, 0x18ebadc);
         for (void** p = vec->mpBegin; p != vec->mpEnd; ++p) {
             void* item = *p;
             if (((Fn_i_p)VTSLOT(item, 0x4c))(item) == (int)this->mEmpireID)
@@ -3225,7 +3225,7 @@ struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
     int Count() const;  // 0x00664600
 };
 struct FeedItem;
-struct cSPUIFeedListCategory_s0106_55a0 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     FeedItem* FUN_00664610(unsigned int);  // 0x00664610
 };
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
@@ -3270,7 +3270,7 @@ void cEmpire::PopulateFeed_010655a0()
     unsigned count = ((S_00664600*)mpFeedList)->Count();
     for (unsigned i = 0; i < count; ++i)
     {
-        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory_s0106_55a0*)mpFeedList)->FUN_00664610(i);
+        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);
         ((CFeed*)item)->Reserve(0, 0);
     }
     if (mpSelected != 0)

@@ -485,8 +485,8 @@ struct FileStreamV2_s0092_8f70 { char pad[0x444]; int field; int GetLastError();
 int FileStreamV2_s0092_8f70::GetLastError() { return field; }
 
 // @ 0x0092d6f0
-void __cdecl FUN_0092d120(void*, void*, void*, int);
-void __cdecl StrtoU64(void* a, void* b, void* c) { FUN_0092d120(a, b, c, 1); }
+unsigned long long ParseInt64(unsigned char* s, unsigned char** end, unsigned int base, char clamp);  // 0x0092d120
+void __cdecl StrtoU64(void* a, void* b, void* c) { ParseInt64((unsigned char*)a, (unsigned char**)b, (unsigned int)c, 1); }
 
 // @ 0x0092d710
 extern "C" void __cdecl StrtoU64Common16(void*, void*, void*, int) throw(...);

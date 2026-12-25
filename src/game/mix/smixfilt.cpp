@@ -9,7 +9,7 @@
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
-extern "C" struct Player_0113f780** gPlayers_0113f5c0;
+extern "C" int* g_16e7fcc[];   // 0x016e7fcc player table (cmn/_at_01130000.cpp)
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 int ReadBigEndian(unsigned char const *, int);
 struct Row;
@@ -243,7 +243,7 @@ u32 Codec::ReadBits(int n)
 // Declarations the functions below use (from _at_01150000.cpp).
 extern "C" char g_14ce868[];
 
-extern "C" void (*g_pFreeFn)(void*);
+extern "C" void (*g_free_016f16f4)(void*);
 
 // @ 0x01157430
 int Codec::FUN_01157430()
@@ -251,7 +251,7 @@ int Codec::FUN_01157430()
     void* p = *(void**)((char*)this + 0x1b8);
     *(void**)this = (void*)g_14ce868;
     if (p != 0)
-        g_pFreeFn(p);
+        g_free_016f16f4(p);
     return FUN_01163dc0();
 }
 
@@ -753,7 +753,7 @@ int BitDecoder_s011577d0::FUN_011585c0(uint32_t flags)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-extern void* (*g_pfnAlloc)(uint32_t);
+extern "C" void* (*g_alloc_016f16ec)(uint32_t);
 
 struct IDecoderVtbl_s011577d0 {       // the vtable used by FUN_01158670
     virtual void v0();
@@ -778,7 +778,7 @@ int BitDecoder_s011577d0::FUN_01158670(const uint8_t* data, int unused)
     if (mp1b8 == 0) {
         uint32_t n = m48 * 0x900;
         mC = n;
-        mp1b8 = g_pfnAlloc(n);
+        mp1b8 = g_alloc_016f16ec(n);
     }
     m38 = 1;
     m39 = 1;
@@ -1041,7 +1041,7 @@ void* cMixRamp::FUN_01158ad0(u8 flags)
     void* p = *(void**)((char*)this + 0x1b8);
     vftable = (void*)g_14ce868;
     if (p != 0)
-        g_pFreeFn(p);
+        g_free_016f16f4(p);
     this->~cMixRamp();
     if (flags & 1)
         operator delete(this);
@@ -1078,22 +1078,22 @@ void GrowScratch(void** dst, int* count, int needed, int stride)
 // Declarations the functions below use (from _at_01150000.cpp).
 extern "C" int  FUN_01141150(int h);
 
-extern "C" u8  DAT_016e7bfe;
+extern u8 g_numStreams;
 
 
 // @ 0x01158b90
 int FindStream(int h)
 {
     int i = 0;
-    if (DAT_016e7bfe > 0) {
+    if (g_numStreams > 0) {
         do {
-            void* e = ((void**)&gPlayers_0113f5c0)[i];
+            void* e = ((void**)g_16e7fcc)[i];
             if (e != 0) {
                 if (FUN_01141150(*(int*)e) == h)
                     return i;
             }
             ++i;
-        } while (i < (int)DAT_016e7bfe);
+        } while (i < (int)g_numStreams);
     }
     return -1;
 }

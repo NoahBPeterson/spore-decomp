@@ -55,6 +55,42 @@ namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 namespace SP {
 struct Quat { float x, y, z, w; };
 }
+// Stand-ins naming definitions in other files.
+struct Vec3f;
+struct Vector3Ops;
+struct VObj;
+struct C_s00c0_bd70 { bool Flag388(); int CallFind13(); int Cdb0(); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void cff0(int);
+    void d0c0(unsigned int, bool);
+    bool d560(SP::cSPCreatureBase*, float, float);
+};
+struct CCM { bool e0c0(int); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct Simulator_cCreatureBase { void* GetTargetAsCreature(); int CountValid(); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool IsWithinSight(const Vector3Ops&, float, float);
+    int PlayAnimation(unsigned int, bool, int);
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);
+    unsigned int FUN_00c12410(unsigned int const*, float, char, char, char, char, char);
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);
+};
+struct cSPCreatureBase_s00c1_8b40 { void FUN_00c19940(bool); };  // defined in SPGonzago/SPCreatureBase.cpp
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);
+};
+extern "C" void* FUN_00ac8960(VObj*) throw(...);             // 0x00ac8960
+extern "C" void** __fastcall FUN_00b3d850(void**) throw(...); // 0x00b3d850
+namespace SP {
+struct Vec3;
+class cNearNoun { public: const Vec3* GetPosition(); };      // defined in SPGonzago/SPNest.cpp
+struct cSPDramaManager_s00d4_bc60 { bool IsDramaEventActive(unsigned int); };  // SPDramaManager.cpp
+}
 namespace SP {
 class cSPCreatureBase_s00c1_2310;
 }
@@ -132,18 +168,18 @@ public:
     uint8_t padb5d;
     uint8_t mDead;                                        // +0xb5e
 
-    int  PlayAnimation(uint32_t id, int a, int b);        // 0x00c12190 (ret 12)
-    unsigned int InterruptAnimation(unsigned int id, int a, char b);    // 0x00c12310 (ret 12)
+    int PlayAnimation(uint32_t id, int a, int b) { return ((::CreatureBase*)this)->PlayAnimation(id, a != 0, b); }  // 0x00c12190
+    unsigned int InterruptAnimation(unsigned int id, int a, char b) { return ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }  // 0x00c12310
     bool AnimationFinished2(int id);                      // 0x00c123f0 (ret 4)
     void PlayAnimationWithTarget(uint32_t id, ThreatOwner* a, int b, int c);   // 0x00c14940 (ret 16)
     bool Hover(int on);                                   // 0x00c13a30 (ret 4)
-    void FUN_00c14750(int a);                             // ret 4
+    void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }
     void SetStealthed(int a, int b);                      // 0x00c1aed0 (ret 8)
     TargetRef* GetTargetObj();                            // 0x00c0ee60
-    cSPCreatureBase_s00c1_2310* GetTargetAsCreature();               // 0x00c0ee70
+    cSPCreatureBase_s00c1_2310* GetTargetAsCreature() { return (cSPCreatureBase_s00c1_2310*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }  // 0x00c0ee70
     bool FUN_00c0c130();
-    bool FUN_00c11480(const Vector3* p, float a, float b);           // ret 12
-    bool FUN_00c0d560(cSPCreatureBase_s00c1_2310* t, float a, float b);      // ret 12
+    bool FUN_00c11480(const Vector3* p, float a, float b) { return ((::CreatureBase*)this)->IsWithinSight(*(const ::Vector3Ops*)p, a, b); }
+    bool FUN_00c0d560(cSPCreatureBase_s00c1_2310* t, float a, float b) { return ((::CCB_s00c0_ce80*)this)->d560((SP::cSPCreatureBase*)t, a, b); }
 };
 }
 namespace SP {
@@ -362,7 +398,7 @@ struct NearEntry {                                     // element of the list at
 }
 namespace SP {
 struct HomeObj {
-    Vector3* FUN_00c6acc0();                              // 0x00c6acc0
+    Vector3* FUN_00c6acc0() { return (Vector3*)((SP::cNearNoun*)this)->GetPosition(); }  // 0x00c6acc0
 };
 }
 namespace SP {
@@ -389,7 +425,7 @@ struct FilterRange {                                   // 0x00b41a40 / 0x00b3d85
     NearEntry** mpEnd;
     Pred mPred;
     FilterRange* FUN_00b41a40(void* container, bool* unused);   // ret 8
-    void Advance();                                    // 0x00b3d850
+    void Advance() { ::FUN_00b3d850((void**)this); }  // 0x00b3d850
 };
 }
 namespace SP {
@@ -445,30 +481,30 @@ public:
     NearEntry** mNearEnd;                              // +0x1128
 
     TargetRef_s00d6_b020* GetTargetObj();                         // 0x00c0ee60
-    cSPCreatureBase_s00c1_8b40* GetTargetAsCreature();            // 0x00c0ee70
+    cSPCreatureBase_s00c1_8b40* GetTargetAsCreature() { return (cSPCreatureBase_s00c1_8b40*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }  // 0x00c0ee70
     bool FUN_00c0c130();
-    bool FUN_00c0c0e0();                               // "cCreatureBase" (+0xe84 flag test)
-    uint32_t FUN_00c0cdb0();
+    bool FUN_00c0c0e0() { return ((::C_s00c0_bd70*)this)->Flag388(); }
+    uint32_t FUN_00c0cdb0() { return ((::C_s00c0_bd70*)this)->Cdb0(); }
     int FUN_00c0b750();
     void* FUN_00c04750();
-    int FUN_00c0f570();
-    int FUN_00c0c140();
-    bool FUN_00c11480(const Vector3* p, float a, float b);          // ret 12
-    bool FUN_00c0d560(cSPCreatureBase_s00c1_8b40* t, float a, float b);     // ret 12
-    int FUN_00c12410(uint32_t* mask, float range, int a, int b, int c, int d, int e);   // ret 28
-    void InterruptAnimation(int id, int a, int b);               // 0x00c12310 (ret 12)
-    int PlayAnimation(int id, int a, int b);                     // 0x00c12190 (ret 12)
-    bool FUN_00c0e0c0(int id);                                   // ret 4
+    int FUN_00c0f570() { return ((::Simulator_cCreatureBase*)this)->CountValid(); }
+    int FUN_00c0c140() { return ((::C_s00c0_bd70*)this)->CallFind13(); }
+    bool FUN_00c11480(const Vector3* p, float a, float b) { return ((::CreatureBase*)this)->IsWithinSight(*(const ::Vector3Ops*)p, a, b); }
+    bool FUN_00c0d560(cSPCreatureBase_s00c1_8b40* t, float a, float b) { return ((::CCB_s00c0_ce80*)this)->d560((SP::cSPCreatureBase*)t, a, b); }
+    int FUN_00c12410(uint32_t* mask, float range, int a, int b, int c, int d, int e) { return ((::cSPCreatureBase_s00c1_2310*)this)->FUN_00c12410(mask, range, (char)a, (char)b, (char)c, (char)d, (char)e); }
+    void InterruptAnimation(int id, int a, int b) { ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, (char)b); }  // 0x00c12310
+    int PlayAnimation(int id, int a, int b) { return ((::CreatureBase*)this)->PlayAnimation(id, a != 0, b); }  // 0x00c12190
+    bool FUN_00c0e0c0(int id) { return ((::CCM*)this)->e0c0(id); }
     bool AnimationFinished(int id);                              // 0x00c12400
     bool AnimationFinished2(int id);                             // 0x00c123f0
-    bool WaitForAnimEventOrEnd(int id, float* out, int a, int b, int c);   // 0x00c14ef0 (ret 20)
+    bool WaitForAnimEventOrEnd(int id, float* out, int a, int b, int c) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(id, (unsigned int*)out, a, b, c) != 0; }  // 0x00c14ef0
     void SetStealthed(int a, int b);                             // 0x00c1aed0 (ret 8)
     bool Hover(int on);                                          // 0x00c13a30 (ret 4)
-    void FUN_00c19940(bool a);                                    // ret 4 0x00c19940
-    void FUN_00c0cff0(int a);                                    // ret 4
-    void FUN_00c0d0c0(uint32_t idx, bool on);                    // ret 8
-    void MoveToPointAndFacingAtSpeed(int a, const Vector3* p, const Vector3* facing, float s0, float s1);   // 0x00c1c5c0 (ret 20)
-    void MoveToPointAtSpeed(int a, const Vector3* p, float s0, float s1);                              // 0x00c1c1d0 (ret 16)
+    void FUN_00c19940(bool a) { ((::cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(a); }  // 0x00c19940
+    void FUN_00c0cff0(int a) { ((::CCB_s00c0_ce80*)this)->cff0(a); }
+    void FUN_00c0d0c0(uint32_t idx, bool on) { ((::CCB_s00c0_ce80*)this)->d0c0(idx, on); }
+    void MoveToPointAndFacingAtSpeed(int a, const Vector3* p, const Vector3* facing, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)a, (::Vec3f*)p, (::Vec3f*)facing, s0, s1); }  // 0x00c1c5c0
+    void MoveToPointAtSpeed(int a, const Vector3* p, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)a, (::Vec3f*)p, s0, s1); }  // 0x00c1c1d0
     void TryJumpToTarget(int a, const Vector3* p, const Vector3* q, float f, int b);                     // 0x00c190e0 (ret 20)
     HomeObj* FUN_00c04590();                                     // helper object (ptr at +0x1674)
 };
@@ -514,7 +550,7 @@ namespace SP {
 Vector3* normalized_safe(Vector3* out, const Vector3* in);               // 0x00449c20
 }
 namespace SP {
-cSPCreatureBase_s00c1_8b40* interface_cast_animal(cSPCreatureBase_s00c1_8b40* c);     // 0x00ac8960
+__forceinline cSPCreatureBase_s00c1_8b40* interface_cast_animal(cSPCreatureBase_s00c1_8b40* c) { return (cSPCreatureBase_s00c1_8b40*)::FUN_00ac8960((::VObj*)c); }  // 0x00ac8960
 }
 
 extern Vector3 DAT_0169ed58;
@@ -745,7 +781,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
 
     unsigned dramaFlag = flags5 & 1;
     if (dramaFlag) {
-        if (!((SP::cSPDramaManager*)SP::DramaManagerInstance())->IsDramaEventActive(3))
+        if (!((SP::cSPDramaManager_s00d4_bc60*)SP::DramaManagerInstance())->IsDramaEventActive(3))
             return false;
     }
 

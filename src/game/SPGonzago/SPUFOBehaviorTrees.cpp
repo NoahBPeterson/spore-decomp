@@ -463,7 +463,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
 // Stand-in view of the abduction/UFO helper object.  Member names encode their
 // retail addresses, so calls bind directly (same direct E8 rel32 as the slice).
 struct ThiscallStub {
-    bool        __thiscall FUN_00ac0730(void*, void*);
+    int         __thiscall FUN_00ac0730(void*, void*);
 };
 #define VTOBJ(o) (*(void***)(o))
 
@@ -485,7 +485,7 @@ void __cdecl FUN_00dc1710(int* first, int* last, void* ctx)
                 int iVar7 = t1 ? (t1 + 0x120) : 0;
                 int t2 = (int)piVar1;
                 int piVar6 = t2 ? (t2 + 0x120) : 0;
-                bool cVar5 = ((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar6, (void*)iVar7);
+                bool cVar5 = (char)((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar6, (void*)iVar7) != 0;
                 if (!cVar5)
                     break;
                 int* pv6 = (int*)piVar3[-1];
@@ -530,7 +530,7 @@ void __cdecl FUN_00dc1800(int* first, int* last, void* ctx)
             int iVar5 = t1 ? (t1 + 0x120) : 0;
             int t2 = (int)piVar1;
             int piVar4 = t2 ? (t2 + 0x120) : 0;
-            bool cVar3 = ((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar4, (void*)iVar5);
+            bool cVar3 = (char)((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar4, (void*)iVar5) != 0;
             if (!cVar3)
                 break;
             int* pv4 = (int*)piVar6[-1];

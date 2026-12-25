@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPlayMode.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+namespace SP { class cDirectPropertyList; }   // class key of sAppProperties
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
 #include "SP/cSPPlayModeSubModeDance.h"
@@ -462,9 +463,19 @@ struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global sc
   virtual int AddRef();
   virtual int Release();
   void FUN_00635350(unsigned a, unsigned b);       // 0x00635350
+  void UpdateButtonEffects(int unused);            // 0x00634c80
+  void SetHideOut(unsigned id, bool v);            // 0x00634f50
+  void ToggleNameAndDescribe(bool v);              // 0x00635390
 };
 namespace SP {
+class cAppModeEditorBase_s0063_54c0;
+class cSPPlayMode_s0063_54c0;
 struct cSPPlayModeUI_s0063_54c0 {
+  bool Init(cAppModeEditorBase_s0063_54c0* app, cSPPlayMode_s0063_54c0* pm);  // 0x006358c0
+  void SetTabIndentOff(unsigned id);               // 0x00635dc0
+  void SetTabIndentOn();                           // 0x00635e80
+  void SetAnimButtonsEnabled(bool b);              // 0x00635f00
+  void SetExpansionAnimButtonsEnabled(bool b);     // 0x00635ff0
   void SetEnableTakePictureButton(bool b);         // 0x00635600
   void SetEnableRecordMovieButton(bool b);         // 0x00635680
 };
@@ -2468,7 +2479,7 @@ void SP::cSPPlayMode::Start(unsigned int iTestModeEntryEffectID)
     server->AddHandler(this, 0x5b053b5);
   }
   LocaleManager()->StringDetokenizer()->AddTranslator(reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator));
-  mUI->Init(mEditorBaseMode, this);
+  ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->Init((SP::cAppModeEditorBase_s0063_54c0*)mEditorBaseMode, (SP::cSPPlayMode_s0063_54c0*)this);
   mUI->SetUIGroupVisible(0x3fbfa5c, true);
   mUI->SetUIGroupVisible(0x4446a98, true);
   mUI->SetUIGroupVisible(0x4446ae0, true);
@@ -2519,7 +2530,7 @@ void SP::cSPPlayMode::Start(unsigned int iTestModeEntryEffectID)
   mPrevCameraState = cCreatureCameraBase::kCameraInputStateNormal_;
   mbWaitToOpenAnimationTray = true;
   RestartTimer(mAnimationTrayTimer);
-  mUI->SetTabIndentOff();
+  ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->SetTabIndentOn();
   mbCapturingGIF = false;
   mPath = new ("Casual", 0, 0, 0, 0) cSPCasual_Path();
   reinterpret_cast<GridTable*>(mPath.get())->Build(18.0f, 18.0f);
@@ -2585,27 +2596,27 @@ void SP::cSPPlayMode::Update(unsigned int elapsedTimeMS)
   mBackGroundMgr.Update();
   if (mbWaitToOpenAnimationTray && ElapsedTime(mAnimationTrayTimer) > 2.0f) {
     mUI->SetEnabled(0x3e831e4, true);
-    mUI->SlideOut(0x3e831e4, true);
+    ((cSPPlayModeUI_s0063_4490*)mUI.mpObject)->SetHideOut(0x3e831e4, true);
     mUI->SetSelected(0x3f43834, true);
-    mUI->ToggleNameAndDescribe(true);
+    ((cSPPlayModeUI_s0063_4490*)mUI.mpObject)->ToggleNameAndDescribe(true);
     RetailEditor(mEditorBaseMode)->naming->SetExpanded(false);
-    mUI->SlideOut(0x44594d8, false);
-    mUI->SlideOut(0x445a468, false);
+    ((cSPPlayModeUI_s0063_4490*)mUI.mpObject)->SetHideOut(0x44594d8, false);
+    ((cSPPlayModeUI_s0063_4490*)mUI.mpObject)->SetHideOut(0x445a468, false);
     mUI->SetSelected(0x44593d0, false);
     mUI->SetSelected(0x445a418, false);
     mUI->ToggleUIGroup(0x44594d8, true);
     mUI->ToggleUIGroup(0x445a468, true);
-    mUI->SetTabIndentOff();
-    mUI->SetTabIndentOn(0x46db770);
-    mUI->SetAnimButtonsEnabled(true);
-    mUI->SetExpansionAnimButtonsEnabled(false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->SetTabIndentOn();
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->SetTabIndentOff(0x46db770);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->SetAnimButtonsEnabled(true);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI.mpObject)->SetExpansionAnimButtonsEnabled(false);
     mAnimation.ResetCurAnimWindow();
     reinterpret_cast< ::cSPPlayModeAnimation*>(&mAnimation)->UpdatePageCount();
     mAnimationTrayTimer.Stop();
     ResetTimer(mAnimationTrayTimer);
     mbWaitToOpenAnimationTray = false;
   }
-  mUI->Update(elapsedTimeMS);
+  ((cSPPlayModeUI_s0063_4490*)mUI.mpObject)->UpdateButtonEffects((int)elapsedTimeMS);
 }
 
 // ---- items of slice s0062c7e0 begin

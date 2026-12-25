@@ -770,7 +770,7 @@ public:
     static __declspec(noinline) MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011fe2c0* self, FrameTable* table);                     // 0x011fe680
 
-    int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
+    __declspec(noinline) int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
     void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
     float GetInvDuration();             // 0x011fe510 frames -> normalised time
     void  SetPlaybackRate(float rate);  // 0x011fe520
@@ -952,7 +952,6 @@ public:
     static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator_s011f_e2c0* self, FrameTable* table);                     // 0x011fe680
 
-    __declspec(noinline) int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
     void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
     float GetInvDuration();             // 0x011fe510 frames -> normalised time
     void  SetPlaybackRate(float rate);  // 0x011fe520
@@ -983,7 +982,7 @@ namespace oldanimation {
 // 011fe2c0 -- rewind by `delta` frames; wraps below 0 and hands the positive remainder to the
 // forward advance, then re-positions every track's key pointers (searched downwards).
 // @ 0x011fe2c0
-int Interpolator_s011f_e2c0::AdvanceBack(float delta)
+int Interpolator_s011fe2c0::AdvanceBack(float delta)
 {
     TrackPlayer* const player = (TrackPlayer*)this;
     const float step = player->m_speed * delta;

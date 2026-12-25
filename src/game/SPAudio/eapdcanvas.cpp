@@ -248,8 +248,6 @@ extern "C" int canvas_loadbanghandler(t_glist* g) throw(...);                // 
 // Declarations used by the functions moved here from match/slices.
 extern "C" const char gNameDefault[];                                       // 0x01454548 ("Pd")
 extern "C" char g_13ec47c[];                                                // 0x013ec47c
-extern "C" char g_014544c0[];                                               // 0x014544c0
-extern "C" char g_014544d8[];                                               // 0x014544d8
 extern "C" int  __cdecl FUN_00a4d410(...);                                  // 0x00a4d410
 void*    zgetfn(t_class** x, t_symbol s);                                    // 0x00a488d0
 void     pd_vmess(t_class** x, t_symbol s, const char* fmt, ...);             // 0x00a487f0
@@ -598,11 +596,11 @@ extern "C" void __cdecl FUN_00a4a9a0(int a4, int a8)
         int pixwidth = g->gl_pixwidth;
         int sum1 = pixheight + screeny1;
         int sum2 = pixwidth + screenx1;
-        ((int (__cdecl *)(...))&NoOp)((unsigned)g_014544d8, (unsigned)glist_getcanvas(g), screenx1, screeny1,
+        ((int (__cdecl *)(...))&NoOp)(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n", (unsigned)glist_getcanvas(g), screenx1, screeny1,
                      sum2, screeny1, sum2, sum1, screenx1, sum1, screenx1, screeny1);
         return;
     }
-    ((int (__cdecl *)(...))&NoOp)((unsigned)g_014544c0, (unsigned)glist_getcanvas(g));
+    ((int (__cdecl *)(...))&NoOp)(".x%lx.c delete GOP\n", (unsigned)glist_getcanvas(g));
 }
 
 // @ 0x00a4aa00

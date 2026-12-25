@@ -32,7 +32,7 @@ namespace SP {
     cGameNounManager* NounManager();
     void* Adjectives();
     void* TribeRelationshipManager();
-    class cTerrainCameraController { public: void ClampSpread(); float InterpByAngle(); };
+    class cTerrainCameraController { public: void ClampSpread(); float InterpByAngle(); void RunCameraScript(float, float, float, float, float); };
 }
 namespace s00ad8b10 { struct Self { void FUN_00ad8f90(); }; }
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int id); }; }
@@ -48,6 +48,8 @@ namespace eastl { int Compare(const char* a, const char* b, unsigned int n); }
 struct IObj;
 __declspec(noinline) unsigned __fastcall PawnFlags(IObj* o);
 
+extern wchar_t gEmptyString16[];                  // 0x01667bac, the shared empty string
+#define gEmptyString ((char*)::gEmptyString16)
 typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -106,10 +108,8 @@ namespace SP { class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere() throw
 static __forceinline cTerrainSphere_b11160* SP_GetActiveTerrainSphere() { return (cTerrainSphere_b11160*)SP::ActiveTerrainSphere(); }
 
 extern const float DAT_01485720;   // 1.0f
-extern float       DAT_0167bd60;
-extern float       DAT_0167bd64;
-extern float       DAT_0167bd68;
-extern unsigned    DAT_0167bd6c;
+struct ScaledDirection { float x, y, z; unsigned int lazyInitFlag; };
+extern ScaledDirection gCurrentOffset;   // 0x0167bd60
 
 struct Vec4f_00b11530 {
     float x, y, z, w;
@@ -268,8 +268,6 @@ struct Quat_b137d0 { float x, y, z; };
 struct SlerpQuat_b137d0 { float x, y, z, w; };
 void SlerpOrientation(SlerpQuat_b137d0* out, const Vec3_b137d0* a, const Quat_b137d0* b,
                       const Vec3_b137d0* c, const Quat_b137d0* d);   // 0x00b12f90
-extern Vec3_b137d0   gScaledForward;      // 0x0167bd60
-extern unsigned int  gScaledForwardInit;  // 0x0167bd6c
 
 struct CameraObj {
     void GetFov(float* tanX, float* tanY);
@@ -364,7 +362,7 @@ struct cTerrainCameraController_b137d0 {
     uint8_t pad_364;
     bool  keyboardEnabled;
 
-    void FUN_00b134a0();
+    __forceinline void FUN_00b134a0() { ((cTerrainCameraController_b12890*)this)->FUN_00b134a0(); }
     void FUN_00b10a90(float dt);             // 0x00b10a90
     __forceinline void ClampSpread() { ((SP::cTerrainCameraController*)this)->ClampSpread(); }                      // 0x00b0f770
     void UpdateInterpolation(float dt);      // 0x00b119f0
@@ -641,7 +639,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 
 namespace eastl {
 
-extern char gEmptyString[];  // 0x01667bac
 
 struct true_type_s00b1c8d0 {};
 
@@ -1020,8 +1017,8 @@ void* cTerrainCameraController_b11160::DirectionToSurfacePosition(void* out)
     char* s = (char*)this;
     cTerrainSphere_b11160* sp = SP_GetActiveTerrainSphere();
     if (sp != 0) {
-        if ((DAT_0167bd6c & 1) == 0)
-            DAT_0167bd6c |= 1;
+        if ((gCurrentOffset.lazyInitFlag & 1) == 0)
+            gCurrentOffset.lazyInitFlag |= 1;
         float f = *(float*)(s + 0x28);
         float rx = *(float*)(s + 0x54);
         float ry = *(float*)(s + 0x58);
@@ -1029,14 +1026,14 @@ void* cTerrainCameraController_b11160::DirectionToSurfacePosition(void* out)
         float px = rx * f;
         float py = ry * f;
         float pz = rz * f;
-        DAT_0167bd60 = px;
-        DAT_0167bd64 = py;
-        DAT_0167bd68 = pz;
-        sp->DirectionToSurfacePosition(out, &DAT_0167bd60);
+        gCurrentOffset.x = px;
+        gCurrentOffset.y = py;
+        gCurrentOffset.z = pz;
+        sp->DirectionToSurfacePosition(out, &gCurrentOffset.x);
         return out;
     }
-    if ((DAT_0167bd6c & 1) == 0)
-        DAT_0167bd6c |= 1;
+    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
+        gCurrentOffset.lazyInitFlag |= 1;
     float f = *(float*)(s + 0x28);
     float rx = *(float*)(s + 0x54);
     float ry = *(float*)(s + 0x58);
@@ -1044,12 +1041,12 @@ void* cTerrainCameraController_b11160::DirectionToSurfacePosition(void* out)
     float px = rx * f;
     float py = ry * f;
     float pz = rz * f;
-    DAT_0167bd60 = px;
-    DAT_0167bd64 = py;
-    DAT_0167bd68 = pz;
-    *(float*)((char*)out + 0) = DAT_0167bd60;
-    *(float*)((char*)out + 4) = DAT_0167bd64;
-    *(float*)((char*)out + 8) = DAT_0167bd68;
+    gCurrentOffset.x = px;
+    gCurrentOffset.y = py;
+    gCurrentOffset.z = pz;
+    *(float*)((char*)out + 0) = gCurrentOffset.x;
+    *(float*)((char*)out + 4) = gCurrentOffset.y;
+    *(float*)((char*)out + 8) = gCurrentOffset.z;
     return out;
 }
 
@@ -1523,13 +1520,13 @@ Quat_b137d0 cTerrainCameraController_b137d0::GetOrientationDirA()
     return r;
 }
 
-extern Quat_b137d0 kOrientDirC_00b13a10;   // 0x0167bd38
+Quat_b137d0 gYawUpAxis;                       // 0x0167bd38
 // @ 0x00b13a10
 Quat_b137d0 cTerrainCameraController_b137d0::GetOrientationDirC()
 {
     if (basisDirty)
         FUN_00b134a0();
-    const Vec_00b137d0 v(kOrientDirC_00b13a10.x, kOrientDirC_00b13a10.y, kOrientDirC_00b13a10.z);
+    const Vec_00b137d0 v(gYawUpAxis.x, gYawUpAxis.y, gYawUpAxis.z);
     Quat_b137d0 r;
     Assign_00b137d0(r, v);
     if (xflagsLo & 2)
@@ -1553,25 +1550,26 @@ void cTerrainCameraController_b137d0::PushToCamera()
 // @ 0x00b13bb0
 void cTerrainCameraController_b137d0::FUN_00b13bb0(Quat_b137d0* out, int blend)
 {
-    if (!(gScaledForwardInit & 1))
-        gScaledForwardInit |= 1;
+    if (!(gCurrentOffset.lazyInitFlag & 1))
+        gCurrentOffset.lazyInitFlag |= 1;
 
     float s = current;
     Vec3_b137d0 dir(forwardDir);
-    gScaledForward.x = dir.x * s;
-    gScaledForward.y = dir.y * s;
-    gScaledForward.z = dir.z * s;
+    gCurrentOffset.x = dir.x * s;
+    gCurrentOffset.y = dir.y * s;
+    gCurrentOffset.z = dir.z * s;
 
     Quat_b137d0 target;
     GetTargetOrientation(&target);
 
     SlerpQuat_b137d0 slerped;
-    SlerpOrientation(&slerped, &gScaledForward, out, &cameraDir, &target);
+    SlerpOrientation(&slerped, (const Vec3_b137d0*)&gCurrentOffset, out, &cameraDir, &target);
     BlendOrientation(out, &slerped, blend);
 }
 
 // ---- declarations used by cTerrainCameraController_b137d0::Update ----
-bool __cdecl FUN_00809970();                       // 0x00809970
+int HasActiveModalWindow();                        // 0x00809970
+static __forceinline bool HasModalUI() { return (char)HasActiveModalWindow() != 0; }
 static __forceinline void ApplyStateFromProperty(void* prop, float v) { port_006f2710::ApplyStateFromProperty(prop, v); }
 namespace SP { enum eGameMode; eGameMode GetCurrentGameMode(); }
 static __forceinline uint32_t GetCurrentGameMode() { return SP::GetCurrentGameMode(); }             // 0x00b5b800
@@ -1601,7 +1599,7 @@ struct SlotMessageBasic_b13c50 : public SlotMessage_b13c50 {
 // @ 0x00b13c50
 void cTerrainCameraController_b137d0::Update(uint32_t ms, CameraObj* cam)
 {
-    if (FUN_00809970())
+    if (HasModalUI())
         return;
 
     float dtRaw = (float)ms * 0.001f;
@@ -1767,7 +1765,7 @@ struct SubRecv_b146a0 {
     void b0fa70(void* vec, int c);                   // 0x00b0fa70
     float f987f0();                                  // 0x00f987f0
     __forceinline float f927c0(const float* pos) { return ((const SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)pos); }  // 0x00f927c0
-    void b0fae0(void* vec, int c);                   // 0x00b0fae0
+    __forceinline void b0fae0(void* vec, int c) { ((Spring3f*)this)->b0fae0(*(const SpringVec3*)vec, c != 0); }   // 0x00b0fae0
     float* f9c660(float* outQuat, const float* a, const float* b);  // 0x00f9c660
     void f4ff00(void* vec, int c);                   // 0x00f4ff00
     __forceinline void b118a0() { ((cTerrainCameraController_b11160*)this)->ResetState(); }   // 0x00b118a0
@@ -1904,7 +1902,6 @@ float  g_lastDeltaX = 0;            // 0x0167bd84
 float  g_lastDeltaY = 0;            // 0x0167bd80
 u32    g_bbf0 = 0;                  // 0x0167bbf0
 u32    g_bbf4 = 0;                  // 0x0167bbf4
-extern Vec3_b148c0 g_axisZ;            // 0x0167bd38
 extern const float kDegToRad;          // 0x0145ccfc = 0.017453292
 extern const float kDegToRad10;        // 0x01412cb0 = 0.17453292
 
@@ -1982,7 +1979,7 @@ struct cTerrainCameraController_b148c0 {
     bool  mb390;                    // +0x390
 
     float* GetAnchorDirection0();                                   // 0x00b10200
-    void   RunCameraScript(float, float, float, float, float);      // 0x00b0f270
+    __forceinline void RunCameraScript(float a, float b, float c, float d, float e) { ((SP::cTerrainCameraController*)this)->RunCameraScript(a, b, c, d, e); }   // 0x00b0f270
     __forceinline void FUN_00b13bb0(Vec3_b148c0* v, int force) { ((cTerrainCameraController_b137d0*)this)->FUN_00b13bb0((Quat_b137d0*)v, force); }   // 0x00b13bb0
     void   FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt); // 0x00b148c0
 };
@@ -1999,7 +1996,7 @@ static inline void SetYawTarget_b148c0(FloatBlock_b148c0& b, float t)
 // @ 0x00b148c0
 void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt)
 {
-    if (FUN_00809970())
+    if (HasModalUI())
         return;
     if (mb390)
         return;
@@ -2235,7 +2232,7 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
             v.y = -stepY;
             v.z = 0.0f;
             Quat_b148c0 qt;
-            Quat_b148c0 q0 = *FUN_0059b060(&qt, &g_axisZ, yaw.current);
+            Quat_b148c0 q0 = *FUN_0059b060(&qt, (const Vec3_b148c0*)&gYawUpAxis, yaw.current);
             Quat_b148c0 qm;
             Quat_b148c0* qp = QuatMul(&qm, &orient.current, &q0);
             Vec3_b148c0 rv;
@@ -2842,7 +2839,7 @@ struct cPropertyList {
     __forceinline bool GetDescription(unsigned id) { return ((SP::cDirectPropertyList*)this)->BoolProp(id); }
     void SetBoolProperty(unsigned id, int v);
 };
-extern cPropertyList* gAppProperties;      // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }      // 0x015fd918
 bool __cdecl FUN_008d3200();
 struct Timer28 { u32 d[7]; Timer28(void*, void*, void*, int, int, int); };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
@@ -2903,7 +2900,7 @@ void RequestAction(unsigned id, void* a2, IActor* actor) {
 
 // @ 0x00b18f70
 bool CheckAppProperty() {
-  if (!gAppProperties->GetDescription(0x2773d59))
+  if (!((cPropertyList*)SP::sAppProperties)->GetDescription(0x2773d59))
     return FUN_008d3200();
   return false;
 }
@@ -3048,7 +3045,7 @@ bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
         int n = gtm->GetPauseGateCount(0x4bf38a4);
         if (n <= 0) {
           u8 v = ~GameTimeManager()->mPaused & 1;
-          gAppProperties->SetBoolProperty(0x387d0a8, v);
+          ((cPropertyList*)SP::sAppProperties)->SetBoolProperty(0x387d0a8, v);
           cGameTimeManager* gtm2 = GameTimeManager();
           gtm2->TogglePauseGate(0x4bf38a8);
           return true;
@@ -3526,7 +3523,6 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
 extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
 #pragma intrinsic(memcmp)
 #define SPORE_ALLOC(n) operator new((n), "Simulator", 0, 0, EASTL_ALLOC_FILE, 0xd1)
-extern char gEmptyString[];  // 0x01667bac
 
 char* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy helper)
 struct string8_s00b19440 {
@@ -3773,7 +3769,6 @@ extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, pSourceEnd - pSource);
@@ -4237,7 +4232,9 @@ struct cGameNounManager_s00b1add0 {
 static __forceinline cTerrainCameraController* GetTerrainCameraController() { return (cTerrainCameraController*)SP::ActiveGameCamera(); }  // 0x00b3d280
 static __forceinline cGameNounManager_s00b1add0* NounManager() { return (cGameNounManager_s00b1add0*)SP::NounManager(); }                         // 0x00b3d300
 bool __cdecl GameDataMatches(IGameData* obj, int flags);  // 0x00b18f90 (ecx = obj)
-void FUN_00cd7d10(); void FUN_00d3d420(); void FUN_00b1a4c0();
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
+void FUN_00d3d420(); void FUN_00b1a4c0();
 struct VObj;
 bool CheckId(VObj* o, int a);   // 0x00b1e520
 
@@ -4248,7 +4245,7 @@ void* FindClosestGameData_s00b1add0(unsigned key, int flags) {
   IGameData* best = 0;
   float bestD = 0.0f;
   GameDataPtrVec* v = &NounManager()->FUN_00b21340(
-      FUN_00cd7d10, FUN_00d3d420, FUN_00b1a4c0, (void (*)())CheckId, (int)key)->vec;
+      (void (*)())CreateGameDataVector, FUN_00d3d420, FUN_00b1a4c0, (void (*)())CheckId, (int)key)->vec;
   unsigned n = (unsigned)(v->mpEnd - v->mpBegin);
   for (unsigned i = 0; i < n; i++) {
     if (GameDataMatches(v->mpBegin[i], flags)) {
@@ -5097,7 +5094,7 @@ bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int typ
 // ---- items of slice s00b1b980 end ----
 
 // @ 0x00b1ba90
-string8_s00b1b980* IntStrMap_s00b1b980::BeforeLeafInsert_s00b1ba90(const int& key) {
+string8_s00b1b980* IntStrMap_s00b1b980::Index(const int& key) {
   IntStrNode_s00b1b980* pCurrent = (IntStrNode_s00b1b980*)mAnchor.mpNodeParent;
   RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
   if (pCurrent) {
@@ -5214,7 +5211,6 @@ extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, pSourceEnd - pSource);

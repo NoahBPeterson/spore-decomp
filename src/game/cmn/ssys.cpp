@@ -16,14 +16,14 @@ extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
 extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
-extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
+extern int   __cdecl SNDSYSI_init(void);               // 0x0113f060
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
 extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
-extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
+extern int   __cdecl SNDSYSI_init(void);               // 0x0113f060
 struct Node;  // defined in cmn/system.cpp
 class NodeList
 {

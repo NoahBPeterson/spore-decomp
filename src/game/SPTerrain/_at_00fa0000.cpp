@@ -93,7 +93,8 @@ public:
     unsigned short    m_pad0;             // +0x16
     void*             m_disposableBuffer; // +0x18
 
-    unsigned int D3D9Lock(unsigned int usage, unsigned int size1, unsigned int size2); // 0x011f3620
+    unsigned int FUN_011f3620(unsigned int usage, unsigned int size1, unsigned int size2);   // RenderWare/rwgdrvvertexbuffer.cpp
+    __forceinline unsigned int D3D9Lock(unsigned int usage, unsigned int size1, unsigned int size2) { return FUN_011f3620(usage, size1, size2); } // 0x011f3620
     VertexBufferRaw* Unlock();                                                     // 0x011f36a0
 }; namespace rw { namespace graphics { using ::VertexBufferRaw;
 }

@@ -31,11 +31,16 @@ typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct cAppState {
 };
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };   // 0x004b5ad0
+}}
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> PointVector;
 struct SpVec3 {
     void* begin;                                    // +0
     void* end;                                      // +4
     void* cap;                                      // +8
-    void  DoInsertValue(void* pos, const void* value);  // 0x4b5ad0
 };
 extern const float g_1471064;             // 0x1471064
 extern const float g_140f7ac;             // 0x140f7ac
@@ -152,7 +157,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
                 *(float**)((char*)o + 0x70) = dst + 3;
                 if (dst != 0) { dst[0] = x; dst[1] = y; dst[2] = z; }
             } else {
-                ((SpVec3*)((char*)o + 0x6c))->DoInsertValue(dst, &x);
+                ((PointVector*)((char*)o + 0x6c))->DoInsertValue((cSPVector3*)dst, *(const cSPVector3*)&x);
             }
         }
     } else {
@@ -167,7 +172,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
                     *(float**)((char*)o + 0x70) = dst + 3;
                     if (dst != 0) { dst[0] = x; dst[1] = y; dst[2] = z; }
                 } else {
-                    ((SpVec3*)((char*)o + 0x6c))->DoInsertValue(dst, &x);
+                    ((PointVector*)((char*)o + 0x6c))->DoInsertValue((cSPVector3*)dst, *(const cSPVector3*)&x);
                 }
             }
             *(char*)((char*)o + 0x44) = 1;

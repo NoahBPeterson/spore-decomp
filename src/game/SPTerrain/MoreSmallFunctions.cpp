@@ -23,16 +23,16 @@ struct cTerrainMapSet_s00f9_2500 { char pad0[0x48]; float fa; float fb; void Set
 void cTerrainMapSet_s00f9_2500::SetCliffGradients(float a0, float a1) { fa = a0; fb = a1; }
 
 // @ 0x00f94dd0
-void ext_00f94dd0(int, int);
-extern "C" void FUN_00f94dd0(int a, int b) throw(...) { ext_00f94dd0(b, a); }
+extern "C" void FUN_00f94d60(void* stream, char* desc);
+extern "C" void FUN_00f94dd0(int a, int b) throw(...) { FUN_00f94d60((void*)b, (char*)a); }
 
 // @ 0x00f95400
 struct T_00f95400 { T_00f95400(void*); char d[228]; };
 extern "C" void* FUN_00f95400(void* a) throw(...) { return new("n", 0, 0u, (const char*)0, 0) T_00f95400(a); }
 
 // @ 0x00fa23a0
-struct T_00fa23a0 { T_00fa23a0(); char d[2640]; };
-extern "C" void* FUN_00fa23a0() throw(...) { return new("T_00fa23a0", 0, 0u, (const char*)0, 0) T_00fa23a0; }
+struct cTerrainSphere_s00fa_1bc0 { cTerrainSphere_s00fa_1bc0(); char d[2640]; };
+extern "C" void* FUN_00fa23a0() throw(...) { return new("T_00fa23a0", 0, 0u, (const char*)0, 0) cTerrainSphere_s00fa_1bc0; }
 
 // @ 0x00fb8db0
 #pragma pack(push, 1)
@@ -41,5 +41,8 @@ struct cPlanetCenter_s00fe0f40 { char pad[0x34]; float x, y, z; Vector3_s00fe0f4
 Vector3_s00fe0f40 cPlanetCenter_s00fe0f40::GetPosition() { Vector3_s00fe0f40 r = {x, y, z}; return r; }
 
 // @ 0x00fc1e10
-struct T_00fc1e10 { T_00fc1e10(); char d[40]; };
-extern "C" void* FUN_00fc1e10() throw(...) { return new("T_00fc1e10", 0, 0u, (const char*)0, 0) T_00fc1e10; }
+int* __fastcall FUN_00fc1c00(int* p);   // the constructor
+extern "C" void* FUN_00fc1e10() throw(...) {
+    void* p = operator new(40, "T_00fc1e10", 0, 0u, (const char*)0, 0);
+    return p ? FUN_00fc1c00((int*)p) : 0;
+}

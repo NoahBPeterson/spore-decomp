@@ -130,6 +130,7 @@ struct BoundingBoxF {
   float mnx, mny, mnz;   // +0x00
   float mxx, mxy, mxz;   // +0x0c
 };
+struct RetailEditorBlock { BoundingBoxF GetBBox(int type, bool a, bool b); };   // 0x0044ae00
 struct BlockVtblObject {
 virtual void v00();
 virtual void v04();
@@ -161,7 +162,6 @@ struct cSPEditorBlock {
   float* mField3F0;                   // +0x3f0
   char pad_3f4[0xdc8 - 0x3f4];
   uint32_t mFlagsDC8;                 // +0xdc8
-  BoundingBoxF  GetBBox(int a, bool b, int c); // 0x44ae00
 };
 struct SPVectorU {
   uint32_t* mb;                        // +0x0 begin
@@ -813,7 +813,7 @@ cSPVector3_s005b_a320 kSPUpAxis;   // 0x015ea68c
 #define HK_ALIGN16 __declspec(align(16))
 #define HK_REAL_MAX 3.40282e+38f
 #define HK_REAL_EPSILON 1.192092896e-07F
-struct HK_ALIGN16 hkVector4_s00b6_5b10 {
+class HK_ALIGN16 hkVector4_s00b6_5b10 { public:
     float x, y, z, w;
     hkVector4_s00b6_5b10() {}
     hkVector4_s00b6_5b10(float a, float b, float c, float d = 0.0f) : x(a), y(b), z(c), w(d) {}
@@ -822,7 +822,7 @@ struct HK_ALIGN16 hkVector4_s00b6_5b10 {
     const float& operator()(int i) const { return (&x)[i]; }
     void set(float a, float b, float c, float d = 0.0f) { x = a; y = b; z = c; w = d; }
     void setTransformedPos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v);  // 0x01081360
-    void setTransformedInversePos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v);  // 0x010813d0
+    void setTransformedInversePos(const class hkTransform_s0108_13d0& t, const hkVector4_s00b6_5b10& v);  // 0x010813d0
 };
 class hkTransform_s00b6_5b10 { public:
     hkVector4_s00b6_5b10 m_rotation[3];
@@ -911,7 +911,7 @@ class hkRigidBody_s00ae_f610 { public:
     const hkCollidable_s005b_a320* getCollidable() const { return &m_collidable; }
     const hkTransform_s00b6_5b10& getTransform() const { return m_motion->m_motionState.m_transform; }
     const hkVector4_s00b6_5b10& getPosition() const { return getTransform().m_translation; }
-    void setPosition(const hkVector4_s00b6_5b10& position);  // 0x01087820
+    void setPosition(const struct hkVector4_s00ae_f610& position);  // 0x01087820
 };
 class hkContactPoint_s005b_a320 { public:
     hkVector4_s00b6_5b10 m_position;
@@ -1341,8 +1341,8 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
   } else if (block != other) {
     V3 centre;
     int d0 = 0;
-    centre = bv->mPos + (block->*(FnGetBBox)&cSPEditorBlock::GetBBox)(1, 0, 0).Center();
-    BBoxV bb2 = (block->*(FnGetBBox)&cSPEditorBlock::GetBBox)(1, 0, 0);
+    centre = bv->mPos + (block->*(FnGetBBox)&RetailEditorBlock::GetBBox)(1, 0, 0).Center();
+    BBoxV bb2 = (block->*(FnGetBBox)&RetailEditorBlock::GetBBox)(1, 0, 0);
     float rad = sqrtf(bb2.mn.z * bb2.mn.z + (bb2.mn.y * bb2.mn.y + bb2.mn.x * bb2.mn.x)) * 0.5f;
     (this->*(Fn1130)&Sd0::FUN_005b1130)(centre, rad);
   }
@@ -1390,7 +1390,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
           j = j + 1;
         } while (j < cc);
       }
-      BoundingBoxF bb = b->GetBBox(0, 0, 0);
+      BoundingBoxF bb = ((RetailEditorBlock*)b)->GetBBox(0, false, false);   // 0x0044ae00
       float rad = SP::EditorUtils::GetSkinRadius((SP::cSPEditorBlock_s004a_5970 *)b);
       float cx = (bb.mxx + bb.mnx) * 0.5f;
       float cy = (bb.mxy + bb.mny) * 0.5f;
@@ -1534,10 +1534,10 @@ class cSPEditorManipulation56 : public cSPEditorManipulationObject_s005b_94b0, p
   void* CopyOut(void* dst);
   void Other2(int a, cSPVector3_s005b_94b0 pos);
 };
+class EditorAnimatedEventInfo { public: EditorAnimatedEventInfo(); char pad[0x30]; };
 namespace {
 class cSPEditorAnimatedEventInfo_s005b_94b0 {
  public:
-  cSPEditorAnimatedEventInfo_s005b_94b0();          // 0x0059d960
   virtual void v0();
   virtual int AddRef();                  // +4
   virtual int Release();                 // +8
@@ -1555,7 +1555,7 @@ __forceinline void SetSymmetricBlocksUIState(cSPEditorBlock_s0043_a460* b, void*
 }
 void F496300(cSPEditorBlock_s0043_a460* b, void* p, cSPVector3_s005b_94b0 o, cSPVector3_s005b_94b0 d, cSPVector3_s005b_94b0 pt, int a);   // 0x00496300
 cSPEditorAnimatedEventInfo_s005b_94b0* ctorAnimatedEventInfo(void* p) {
-  return new (p) cSPEditorAnimatedEventInfo_s005b_94b0();
+  return (cSPEditorAnimatedEventInfo_s005b_94b0*)new (p) SP::EditorAnimatedEventInfo();   // 0x0059d960
 }
 struct cAppSystem_s005b_94b0 {
   virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1981,7 +1981,7 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
             hkLinearCastInput_s005b_a320 input;
             cSPVector3_s005b_a320 to = start + down * 20.0f;
             input.m_to = hkVector4_s00b6_5b10(to.x, to.y, to.z, 0.0f);
-            rb->setPosition(hkVector4_s00b6_5b10(start.x, start.y, start.z, 0.0f));
+            rb->setPosition((const hkVector4_s00ae_f610&)hkVector4_s00b6_5b10(start.x, start.y, start.z, 0.0f));
             rb->getCollidable()->getShape()->getMaximumProjection(hkVector4_s00b6_5b10(0.0f, 0.0f, -1.0f, 0.0f));
 
             hkAllCdPointCollector_s010c2570 collector;
@@ -2012,7 +2012,7 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
 
                     hkVector4_s00b6_5b10 contactPos(contact.getPosition());
                     hkVector4_s00b6_5b10 localPos;
-                    localPos.setTransformedInversePos(rbTransform, contactPos);
+                    localPos.setTransformedInversePos((const hkTransform_s0108_13d0&)rbTransform, contactPos);
 
                     float fraction = contact.getDistance();
                     cSPVector3_s005b_a320 castTo(input.m_to(0), input.m_to(1), input.m_to(2));
@@ -2033,7 +2033,7 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                     }
                 }
                 ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
-                rb->setPosition(savedPosition);
+                rb->setPosition((const hkVector4_s00ae_f610&)savedPosition);
                 if (found && foundBody && foundBody != rb) {
                     *outPosition = foundPosition;
                     return foundBody;
@@ -2178,7 +2178,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     model->GetPhysicsWorld()->UpdateCollisionFilters();
 
     hkLinearCastInput_s005b_a320 input;
-    rb->setPosition(hkVector4_s00b6_5b10(rayOrigin.x, rayOrigin.y, rayOrigin.z, 0.0f));
+    rb->setPosition((const hkVector4_s00ae_f610&)hkVector4_s00b6_5b10(rayOrigin.x, rayOrigin.y, rayOrigin.z, 0.0f));
     cSPVector3_s005b_a320 to = rayOrigin + rayDirection * gStackRayLength;
     input.m_to.set(to.x, to.y, to.z, 0.0f);
     hkAllCdPointCollector_s010c2570 collector;
@@ -2214,7 +2214,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
             visited.push_back(hitBody);
 
             hkVector4_s00b6_5b10 contactPos(contact.getPosition());
-            localPos.setTransformedInversePos(rbTransform, contactPos);
+            localPos.setTransformedInversePos((const hkTransform_s0108_13d0&)rbTransform, contactPos);
 
             float fraction = contact.getDistance();
             cSPVector3_s005b_a320 castTo(input.m_to(0), input.m_to(1), input.m_to(2));
@@ -2565,7 +2565,7 @@ class cCollectableItems_s005beaf0 {
   bool IsRare(uint32_t group, uint32_t instance);  // 0x00595190
 };
 }  // namespace Simulator
-void GetItemKey(uint32_t group, uint32_t instance, uint32_t* outGroup, uint32_t* outInstance);  // 0x00593960
+namespace SP { void SplitItemId(unsigned __int64 id, uint32_t* pHi, uint32_t* pLo); }  // 0x00593960
 
 // @ 0x005bf610
 void SaveCollectableItems(App::PropertyList_s005beaf0* list, Simulator::cCollectableItems_s005beaf0* items) {
@@ -2584,7 +2584,7 @@ void SaveCollectableItems(App::PropertyList_s005beaf0* list, Simulator::cCollect
       itemKey.mInstance = 0;
       itemKey.mType = 0;
       itemKey.mGroup = 0;
-      GetItemKey(group, instance, &itemKey.mGroup, &itemKey.mInstance);
+      SP::SplitItemId(group | ((unsigned __int64)instance << 32), &itemKey.mGroup, &itemKey.mInstance);
       itemKey.mType = 0xb1b104;
       if (items->IsRare(group, instance))
         rare.push_back(itemKey);
@@ -2670,11 +2670,11 @@ class cSPUICursorAttachmentLayoutBase_s005beaf0 : public cSPUIPropertyLayout_s00
   cSPUILayout_s005beaf0 mLayout;    // +0xc
   char pad18[0x78 - 0x18];
 };
+struct CPL { void SetKey(const wchar_t* name, int group); };
 class cSPUIPropertyLayout_s00d0_e170 : public cSPUICursorAttachmentLayoutBase_s005beaf0, public cISPUICursorAttachment_s005beaf0 {
  public:
   cSPUIPropertyLayout_s00d0_e170();   // 0x00801280
   bool Init();                               // 0x00828250
-  void SetLayoutName(wchar_t const *name, int group);  // 0x00827fc0
   char pad7c[4];
 };
 
@@ -2703,7 +2703,7 @@ cSPEditorAsymmetryRollover::cSPEditorAsymmetryRollover() {
   mpTitle = 0;
   mpDescription = 0;
   mbHidden = true;
-  SetLayoutName(L"RolloverEditorMessage", 0x40464100);
+  ((CPL*)this)->SetKey(L"RolloverEditorMessage", 0x40464100);   // 0x00827fc0
 }
 
 // @ 0x005bedf0

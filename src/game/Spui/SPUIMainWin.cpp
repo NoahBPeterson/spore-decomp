@@ -2390,7 +2390,7 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 }
 
 // @ 0x00815ce0
-bool cSPUIMainWin_InitFonts()
+bool SPUIMainWin::InitFonts()
 {
     FontServer* fs = new (((char*)kAllocNameUI), 0, 0, 0, 0) FontServer(ChooseAlloc(1));
     fs->Init();

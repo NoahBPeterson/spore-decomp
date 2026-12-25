@@ -7,6 +7,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_1491d80[];      // 0x01491d80
 #include <intrin.h>
+#include <new>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace movie { struct MovieDecoder_s00fc94f0; }}
 namespace rw { namespace movie { struct VideoRenderable_s00fc94f0; }}
 namespace rw { namespace movie { void DecodeVideoFrame(rw::movie::VideoRenderable_s00fc94f0 *, rw::movie::MovieDecoder_s00fc94f0 *); }}
@@ -47,7 +49,7 @@ struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
 namespace rw {
 namespace core {
 namespace filesys {
-class Stream;}}} class AsyncOp_s011e8640; namespace rw { namespace core { namespace filesys { using ::AsyncOp_s011e8640;
+class Stream;}}} struct IoStream; struct AsyncOp_s011e8640; namespace rw { namespace core { namespace filesys { using ::AsyncOp_s011e8640;
 }
 }
 }
@@ -114,9 +116,11 @@ namespace rw {
 namespace movie {
 class MovieDecoder
 { public:
-    MovieDecoder* Ctor(ICoreAllocator* a);   // 0x00fc90e0
+    MovieDecoder(::EA::Allocator::ICoreAllocator* a) throw();   // 0x00fc90e0
     public: void SetOverlayStreamTap(void*);  // 0x00fc9210
     public: void SetStreamTaps(void*, void*);  // 0x00fc91f0
+    void PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, void* a5,
+                        void* a6, uint32_t a7, uint32_t a8, uint32_t a9);   // 0x00fc9310
 };
 }
 }
@@ -237,14 +241,15 @@ class Stream
 namespace rw {
 namespace core {
 namespace filesys {
-}}} class AsyncOp_s011e8640
-{ public:
+}}} struct AsyncOp_s011e8640
+{
     AsyncOp_s011e8640();                                  // 0x011e84f0
-    int  Open(const char* path, int, int, int, int);   // 0x011e8a40
-    void GetStatus(void* a);                                     // 0x011e8740
+    void Open(const char* path, unsigned int flags, void (*cb)(AsyncOp_s011e8640*), void* context, int prio);   // 0x011e8a40
+    int GetStatus(const unsigned int& wait);                     // 0x011e8740
     void *GetResultHandle();                                           // 0x011e8770
-    void Read(int f, void* buf, int a, int b, int size, int c, int d, int e, int g);   // 0x011e8820
-    void Close(int f, int a, int b, int c);                             // 0x011e89e0
+    void Read(IoStream* f, void* buf, unsigned __int64 pos, unsigned __int64 amount,
+              void (*cb)(AsyncOp_s011e8640*), void* context, int prio);   // 0x011e8820
+    void Close(IoStream* f, void (*cb)(AsyncOp_s011e8640*), void* context, int prio);   // 0x011e89e0
     void Reset();                                         // 0x011e8530
 }; namespace rw { namespace core { namespace filesys { 
 }
@@ -309,6 +314,14 @@ using rw::core::timer::Stopwatch;
 namespace rw {
 namespace core {
 namespace filesys {
+}}}
+struct StreamPrefix   // defined in RenderWare/rwstream.cpp
+{
+    unsigned int mHeader;
+    void* mpImplementation;
+    unsigned int GetRequestState() const;   // 0x011e6c40
+};
+namespace rw { namespace core { namespace filesys {
 // A chunk handed out by Stream_s00fc_b210::GetChunk.
 struct StreamChunk
 {
@@ -327,7 +340,7 @@ class Stream_s00fc_b210
 
     void* GetChunk();     // 0x011e6b50
     int   Status();       // 0x011e6bf0  (reads [this+0xc])
-    int   Poll();         // 0x011e6c40
+    int   Poll() { return (int)((StreamPrefix*)this)->GetRequestState(); }   // 0x011e6c40
     void  ReleaseChunk(void* chunk);   // 0x011e7c70
     void  Release();      // 0x011e7cf0
 };
@@ -411,8 +424,8 @@ class ISubtitleRenderer
 }
 namespace rw {
 namespace movie {
-class MovieDecoder_s00fc94f0
-{ public:
+struct MovieDecoder_s00fc94f0
+{
     void*   vftable;      // +0x00
     int32_t field04;
     int32_t mStatus;      // +0x08
@@ -427,9 +440,9 @@ class MovieDecoder_s00fc94f0
     void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
     void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
-    void Shutdown();                               // 0x00fc96d0
+    void Teardown();                               // 0x00fc96d0
     void Release();                                // 0x00fc97a0
-    void GetFrame(int index, void* outRenderable, void* outContext);   // 0x00fc94f0
+    void UpdateRenderables(int index, int* outFrame, void* outContext);   // 0x00fc94f0
 };
 }
 }
@@ -458,20 +471,20 @@ class MovieRenderer_s00fc_b210
     uint32_t        mVideoState;      // +0x48
     int32_t         mState;           // +0x4c
 
-    MovieRenderer_s00fc_b210* Ctor(ICoreAllocator_s00fc_b210* allocator);      // 0x00fcbc70
+    __declspec(noinline) MovieRenderer_s00fc_b210* Ctor(ICoreAllocator_s00fc_b210* allocator);      // 0x00fcbc70
     __declspec(noinline) void  Configure(void* fn, void* ctx);                // 0x00fcbcf0
     __declspec(noinline) void  ConfigureAudio(void* fn, void* ctx);           // 0x00fcbd10
     __declspec(noinline) void  SetAudioRenderer(void* r);                     // 0x00fc91b0 (same bytes as MovieDecoder::SetAudioFilter)
     void  Prepare(void* a, void* b, void* c, void* d);   // 0x00fcbd30
     __declspec(noinline) float GetVideoDelay();                               // 0x00fcbe60
-    void  PlayVideo();                                   // 0x00fcbe90
+    __declspec(noinline) void  PlayVideo();                                   // 0x00fcbe90
     __declspec(noinline) void PauseVideo();             // 0x00fcbec0
     __declspec(noinline) void ResumeVideo();                               // 0x00fcbef0
-    void  SetVideoPositionX(float v);                    // 0x00fcbf10
-    void  SetVideoPositionY(float v);                    // 0x00fcbf50
-    void  SetVideoScaleX(float v);                       // 0x00fcbf90
-    void  SetVideoScaleY(float v);                       // 0x00fcbfd0
-    void  SetRenderCallback(void* a, void* b);           // 0x00fcc010
+    __declspec(noinline) void  SetVideoPositionX(float v);                    // 0x00fcbf10
+    __declspec(noinline) void  SetVideoPositionY(float v);                    // 0x00fcbf50
+    __declspec(noinline) void  SetVideoScaleX(float v);                       // 0x00fcbf90
+    __declspec(noinline) void  SetVideoScaleY(float v);                       // 0x00fcbfd0
+    __declspec(noinline) void  SetRenderCallback(void* a, void* b);           // 0x00fcc010
     __declspec(noinline) void Stop();                   // 0x00fcc060
     void  Teardown();                                    // 0x00c2e4e0 (folded empty teardown)
 };
@@ -768,10 +781,6 @@ namespace Thread {
 
 // byte-exact lifted helpers/globals for 0x00fcb5e0 (from match/slices/s00fcb5e0)
 extern "C" unsigned char g_01491d7c[];
-extern "C" void __cdecl FUN_00921df0(...);
-struct C_00fcbe90 { void FUN_00fcbe90(); };
-struct C_00fcc010 { void FUN_00fcc010(unsigned int, unsigned int); };
-struct C_00fcc150 { void FUN_00fcc150(); };
 struct C_011e6bf0 { int FUN_011e6bf0(); };
 
 // @ 0x00fca720
@@ -838,11 +847,11 @@ rw::movie::MoviePlayer* rw::movie::MoviePlayer::Ctor(rw::movie::ICoreAllocator* 
     if (allocator != 0) {
         rw::movie::MovieDecoder* dec = (rw::movie::MovieDecoder*)mAllocator->Alloc(0x4c, "MovieDecoder object", 1, 4, 0);
         mMovieDecoder = dec;
-        mMovieDecoder = dec ? dec->Ctor(mAllocator) : 0;
+        mMovieDecoder = dec ? new (dec) rw::movie::MovieDecoder((::EA::Allocator::ICoreAllocator*)mAllocator) : 0;
 
         rw::movie::MovieRenderer* ren = (rw::movie::MovieRenderer*)mAllocator->Alloc(0x50, "MovieRenderer object", 1, 4, 0);
         mMovieRenderer = ren;
-        mMovieRenderer = ren ? ren->Ctor(mAllocator) : 0;
+        mMovieRenderer = ren ? (rw::movie::MovieRenderer*)((rw::movie::MovieRenderer_s00fc_b210*)ren)->Ctor((ICoreAllocator_s00fc_b210*)mAllocator) : 0;
 
         rw::movie::MovieTimer* tm = (rw::movie::MovieTimer*)mAllocator->Alloc(0xc, "MovieTimer object", 1, 4, 0);
         mMovieTimer = tm;
@@ -966,13 +975,13 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         else {
             rw::core::filesys::AsyncOp_s011e8640 op;
             op.Open(mAudioFilePath, 0, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
-            int f = (int)op.GetResultHandle();
+            op.GetStatus(*(const unsigned int*)g_1491d80);
+            IoStream* f = (IoStream*)op.GetResultHandle();
             mAudioPreloadBuffer = mAllocator->Alloc(mAudioFilePathSize, "Audio Preload Buffer", 1, 4, 0);
-            op.Read(f, mAudioPreloadBuffer, 0, 0, mAudioFilePathSize, 0, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.Read(f, mAudioPreloadBuffer, 0, mAudioFilePathSize, 0, 0, 0);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             op.Close(f, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             mAudioStreamRequestId = ((rw::core::filesys::Stream*)mAudioStream)->QueueMem(mAudioPreloadBuffer,
                                                                       mAudioFilePathSize,
                                                                       mStreamerParseFunc, sc);
@@ -1020,13 +1029,13 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         else {
             rw::core::filesys::AsyncOp_s011e8640 op;
             op.Open(mVideoFilePath, 0, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
-            int f = (int)op.GetResultHandle();
+            op.GetStatus(*(const unsigned int*)g_1491d80);
+            IoStream* f = (IoStream*)op.GetResultHandle();
             mVideoPreloadBuffer = mAllocator->Alloc(mVideoDataSize, "Video Preload Buffer", 1, 4, 0);
-            op.Read(f, mVideoPreloadBuffer, 0, 0, mVideoDataSize, mVideoDataSizeHi, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.Read(f, mVideoPreloadBuffer, 0, *(unsigned __int64*)&mVideoDataSize, 0, 0, 0);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             op.Close(f, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             if (mAudioStreamRequestId == 0) {
                 mAudioStreamRequestId = ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer,
                                                                           mVideoDataSize,
@@ -1060,14 +1069,14 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         if (mPreloadSubtitleFile) {
             rw::core::filesys::AsyncOp_s011e8640 op;
             op.Open(mSubtitleFilePath, 0, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
-            int f = (int)op.GetResultHandle();
+            op.GetStatus(*(const unsigned int*)g_1491d80);
+            IoStream* f = (IoStream*)op.GetResultHandle();
             mSubtitlePreloadBuffer = mAllocator->Alloc(mSubtitleFilePathSize,
                                                        "Subtitle Preload Buffer", 1, 4, 0);
-            op.Read(f, mSubtitlePreloadBuffer, 0, 0, mSubtitleFilePathSize, 0, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.Read(f, mSubtitlePreloadBuffer, 0, mSubtitleFilePathSize, 0, 0, 0);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             op.Close(f, 0, 0, 0);
-            op.GetStatus((void*)g_1491d80);
+            op.GetStatus(*(const unsigned int*)g_1491d80);
             ((rw::core::filesys::Stream*)mSubtitleStream)->QueueMem(mSubtitlePreloadBuffer, mSubtitleFilePathSize,
                                                  mStreamerParseFunc, sc);
             op.Reset();
@@ -1084,7 +1093,7 @@ void rw::movie::MoviePlayer::SetVideoPositionX(float v)
 {
     if (mState <= 4) {
         mVideoPositionX = v;
-        mMovieRenderer->SetVideoPositionX(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionX(v);
     }
 }
 
@@ -1093,7 +1102,7 @@ void rw::movie::MoviePlayer::SetVideoPositionY(float v)
 {
     if (mState <= 4) {
         mVideoPositionY = v;
-        mMovieRenderer->SetVideoPositionY(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionY(v);
     }
 }
 
@@ -1102,7 +1111,7 @@ void rw::movie::MoviePlayer::SetVideoScaleX(float v)
 {
     if (mState <= 4) {
         mVideoScaleX = v;
-        mMovieRenderer->SetVideoScaleX(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleX(v);
     }
 }
 
@@ -1111,7 +1120,7 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
 {
     if (mState <= 4) {
         mVideoScaleY = v;
-        mMovieRenderer->SetVideoScaleY(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleY(v);
     }
 }
 
@@ -1235,7 +1244,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Decode()
     float elapsed = mMovieTimer->Elapsed();
     int goal = (int)((mVideoRenderingDelay + elapsed) * (mPlaybackFps * 0.001f));
     mGoalFrame = (uint32_t)goal;
-    mMovieDecoder->GetFrame(goal, &mCurrentVideoRenderable, &mStreamingContext);
+    mMovieDecoder->UpdateRenderables(goal, (int*)&mCurrentVideoRenderable, &mStreamingContext);
 
     if (mVideoFilterCtx == 0)
     {
@@ -1316,9 +1325,9 @@ extern "C" int __fastcall FUN_00fcb5e0(char* self, int edx_unused)
         } else {
             t1005 = (int)(*(int*)((char*)(t1002) + 276));
             *(int*)((char*)(t1002) + 336) = (int)((int)3);
-            ((C_00fcc150*)(t1005))->FUN_00fcc150();
+            ((rw::movie::MovieTimer*)(t1005))->Update();
             t1009 = (int)(*(int*)((char*)(t1002) + 272));
-            ((C_00fcbe90*)(t1009))->FUN_00fcbe90();
+            ((rw::movie::MovieRenderer_s00fc_b210*)(t1009))->PlayVideo();
         }
         t1013 = (int)(*(int*)((char*)(t1002) + 184));
         if (t1013 != (int)0) {
@@ -1327,8 +1336,8 @@ extern "C" int __fastcall FUN_00fcb5e0(char* self, int edx_unused)
         }
         t1015 = (int)(*(int*)((char*)(t1002) + 272));
         t1016 = (int)(t1002 + (int)188);
-        ((C_00fcc010*)(t1015))->FUN_00fcc010((unsigned int)(t1013), (unsigned int)(t1016));
-        FUN_00921df0((unsigned int)((int)g_01491d7c));
+        ((rw::movie::MovieRenderer_s00fc_b210*)(t1015))->SetRenderCallback((void*)(t1013), (void*)(t1016));
+        ::EA::Thread::ThreadSleep(*(const unsigned int*)g_01491d7c);
         t1023 = (int)(*(int*)((char*)(t1002) + 304));
         if (t1023 != (int)0) {
             t1024 = (int)((C_011e6bf0*)(t1023))->FUN_011e6bf0();
@@ -1403,7 +1412,7 @@ void rw::movie::MoviePlayer_s00fc_b210::TickReverse()
 void rw::movie::MoviePlayer_s00fc_b210::Shutdown()
 {
     mMovieRenderer->Stop();
-    mMovieDecoder->Shutdown();
+    mMovieDecoder->Teardown();
 
     if (mAudioFilePathPresent != 0 && mAudioStream != 0)
     {
@@ -1553,7 +1562,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         ++mNumberAudioTracks;
         ((::S_00fc91b0*)mMovieDecoder)->set((int)((void*)mAudioFilterCtx));
         ((rw::movie::MovieDecoder*)mMovieDecoder)->SetStreamTaps((void*)(mAudioStream), (void*)(mAudioStreamRequestId));
-        mMovieRenderer->SetAudioRenderer((void*)mSubtitleCallbackCtx);
+        ((S_00fc91b0*)mMovieRenderer)->set((int)mSubtitleCallbackCtx);
         mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
     }
 
@@ -1585,14 +1594,9 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
     int rate = ((IMovieSourceA*)mVideoFilterCtx)->v0c();
     int fmt = ((IMovieSourceB*)mRenderCallbackCtx)->v08(rate);
     if (mIsAVIFile)
-        mMovieDecoder->PrepareDecoder((int)mWidth, (int)mHeight, (int)mTotalFrames,
-                                      (int)mAVIPCMWaveFormat.nSamplesPerSec,
-                                      (int)mAVIPCMWaveFormat.nChannels,
-                                      (int)mAVIPCMWaveFormat.wBitsPerSample,
-                                      (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+        ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, (void*)(int)mAVIPCMWaveFormat.nSamplesPerSec, (void*)(int)mAVIPCMWaveFormat.nChannels, (void*)(int)mAVIPCMWaveFormat.wBitsPerSample, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
     else
-        mMovieDecoder->PrepareDecoder((int)mWidth, (int)mHeight, (int)mTotalFrames, 0, 0, 0,
-                                      (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+        ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, 0, 0, 0, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
     mMovieRenderer->ConfigureAudio((void*)rw::movie::DecodeVideoFrame, (void*)mMovieDecoder);
     if (mIsAVIFile && mAudioStream != 0)
         mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, (void*)mAVIPCMWaveFormat.nSamplesPerSec,

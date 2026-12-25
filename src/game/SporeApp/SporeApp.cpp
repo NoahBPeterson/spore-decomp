@@ -203,6 +203,7 @@ struct WString_s00f4_7ed0 {                                                    /
             operator delete[](mpBegin);
     }
 };
+struct BasicString { BasicString* append(const char* first, const char* last); };   // 0x00455d60, SPGonzago/InteractionAgent.cpp
 struct NString {                                                    // eastl::basic_string<char>
     char* mpBegin;
     char* mpEnd;
@@ -225,7 +226,6 @@ struct NString {                                                    // eastl::ba
         mpEnd = p + n;
         *mpEnd = 0;
     }
-    void append(const char* b, const char* e);                      // 0x00455d60
     void append(const char* p)                                      // 0x0060c4e0
     {
         ((eastl::basic_string_s0060_b730<char, eastl::allocator_s0060_b730>*)this)->append(p);
@@ -1274,7 +1274,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         {
             NString narrow;
             eastl::string8* conv = EA::ConvertToString8(AsRetail<eastl::string8>(&narrow), *AsRetail<eastl::string16>(&cheatFile));
-            script.append(conv->mpBegin, conv->mpEnd);
+            ((BasicString*)&script)->append(conv->mpBegin, conv->mpEnd);   // 0x00455d60
         }
         script.append("\"");
         cheats->RunScript(script.mpBegin);

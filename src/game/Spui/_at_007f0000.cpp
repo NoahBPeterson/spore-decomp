@@ -365,7 +365,7 @@ extern void* g_vt_013fa72c;
 extern const float g_c1000;
 extern const float g_c200;   // 0x01477fbc (equiv t3)
 extern const float g_c10;   // 0x01473c70 (equiv t3)
-extern const float g_c100;
+extern "C" const float g_13ec4d0;
 extern const float g_c01;
 extern const float g_c1f;
 
@@ -667,7 +667,7 @@ float IAnimatedIcon::M56E0()
 bool IAnimatedIcon::M5710(float v)
 {    if (*(char*)((char*)this + 0x34) == 0) {
         int n = *(int*)((char*)this + 0x20);
-        if (n != 0 && v >= g_zero && g_c100 >= v) {
+        if (n != 0 && v >= g_zero && g_13ec4d0 >= v) {
             float f = (float)(n - 1) * v;
             _ReadWriteBarrier();
             int idx = SseTruncToInt(f * kFloatHundredth);

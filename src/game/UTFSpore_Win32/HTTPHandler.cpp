@@ -16,6 +16,7 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Messaging/Server.h"
+#include "eastl/string.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct RefObj;
@@ -373,7 +374,6 @@ struct WStrE {
         e = gEmptyString16;
         c = gEmptyString16 + 2;
     }
-    void sprintf(const wchar_t* fmt, ...);      // 0x41e050
     ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct FileCache {
@@ -1037,7 +1037,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
                 ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
             if (req->mpListener) {
                 WStrE ws;
-                ws.sprintf(L"Server Message: \"%hs\"", resp->message);
+                ((eastl::basic_string<wchar_t>*)&ws)->sprintf(L"Server Message: \"%hs\"", resp->message);
                 req->mpListener->Report(resp->code + 0x2420000, req->mUrl, -1, -1, ws.b);
             }
             ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 3);

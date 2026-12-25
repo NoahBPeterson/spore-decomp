@@ -27,7 +27,6 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -105,7 +104,7 @@ public:
     void* UpdateBase(void* pParam);
     void BaseCtor();
     __forceinline void GetText(uint32_t nPropertyId, void* pParam)
-    { ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)nPropertyId, (int)pParam); }
+    { ((SP::cSPMission*)this)->GetText(nPropertyId, (eastl::basic_string<wchar_t, eastl::allocator>*)pParam); }
     void GetUIMediumDescription(void* pParam);
     void GetUILongDescription(void* pParam);
     void GetUIShortDescription(eastl::string16* description);
@@ -145,6 +144,7 @@ void OnRejectMission(void* pMission);
 // ---- items of slice s00c54f90 end
 
 // Mission object seen by 0x00c4e230: virtual slot 0x6c, state at +0x1f0.
+void NoOp(void);   // 0x00c2e4e0
 struct MissionVt_c4e230 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -153,7 +153,7 @@ struct MissionVt_c4e230 {
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    void SetSerializer();    // 0x00c2e4e0
+    __forceinline void SetSerializer() { ((void (__fastcall*)(void*))&NoOp)(this); }    // 0x00c2e4e0 (thiscall, no args)
     char pad04[0x1f0 - 4];
     int  mState;             // +0x1f0
 };

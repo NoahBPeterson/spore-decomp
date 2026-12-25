@@ -1,0 +1,3 @@
+01554938 gActive
+01554808 gEmitStrength
+015548e0 gModelOverride

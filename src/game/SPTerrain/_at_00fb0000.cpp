@@ -1522,7 +1522,7 @@ struct CTerrainSphere {
     __forceinline void Relevel(int a, int b) { ((::cTerrainSphere_s00fa_3860*)this)->Relevel((void*)a, (char)b); }
 };
 struct CScaleObj { __forceinline void SetScale(float v) { ((::ItemObj_s00ff_03c0*)this)->SetValue(v); } };
-namespace SP { void* App(void); }
+namespace SP { class cIApp; cIApp* App(); }
 
 // Glyph/atlas lock interface reached through the first dword of the object at +0x328.
 struct IFont {
@@ -1647,13 +1647,22 @@ void __fastcall FUN_00fb9420(int self, int junk, float param_2, float param_3, f
     }
 }
 
+// Defined here, declared with the whole class in SPTerrainStateMgr.cpp.
+struct cPlanetLike {
+    void LookupAnimTintColor(int flag);                                  // 0x00fb9500
+    float* ComputeSunLight(float* out, float altitude, int a);           // 0x00fb9610
+    double GetSunAngleFactor(float altitude);                            // 0x00fb9740
+    void BlendPhaseColorRow50c(float* out);                              // 0x00fb9ad0
+};
+
 // @ 0x00fb9500 -- FUN_00fb9500// Picks the colour keyed by the current animation time out of a 4-byte-per-entry
 // table, or falls back to the plain tint when the editor/preview override applies.
-void __fastcall FUN_00fb9500(int self, int junk, char param_2) {
+void cPlanetLike::LookupAnimTintColor(int flag) {
+    const int self = reinterpret_cast<int>(this);
     if (*(char*)(self + 0x264) == 0) {
         int* app = (int*)SP::App();
         int r = (*(int(__thiscall**)(int*))(*(int*)app + 0x38))(app);
-        if (r != 0x1654c10 || param_2 != 0) {
+        if (r != 0x1654c10 || (char)flag != 0) {
             int n = *(int*)(*(int*)(self + 500) + 0x1c) - 1;
             float f = (float)(unsigned)n * *(float*)(self + 0x30);
             int i = (int)f;
@@ -1678,7 +1687,8 @@ struct Key3 { float t, a, b; };
 // @ 0x00fb9610 -- FUN_00fb9610
 // Samples the key table at (self + 0x158 + param_4 * 0x14) for time param_3,
 // writing the interpolated pair through param_2 and returning it.
-float* __fastcall FUN_00fb9610(int self, int junk, float* param_2, float param_3, int param_4) {
+float* cPlanetLike::ComputeSunLight(float* param_2, float param_3, int param_4) {
+    const int self = reinterpret_cast<int>(this);
     int* vec = (int*)(self + 0x158 + param_4 * 0x14);
     unsigned n = (vec[1] - vec[0]) / 12;
     *param_2 = 1.0f;
@@ -1718,8 +1728,9 @@ float* __fastcall FUN_00fb9610(int self, int junk, float* param_2, float param_3
 // @ 0x00fb9740 -- FUN_00fb9740
 // Wraps a time value into a normalized [0,1) fraction and samples the same
 // (x, value) ramp table as EvalCurve_s00fbf570, clamping outside the key range.
-double __fastcall FUN_00fb9740(int self, int, float time)
+double cPlanetLike::GetSunAngleFactor(float time)
 {
+    const int self = reinterpret_cast<int>(this);
     time *= 0.016666668f;
     time *= 0.016666668f;
     time *= 0.041666668f;
@@ -1829,7 +1840,8 @@ static __forceinline void PhaseBlend(float f, const PhaseCol4* c, float* out)
 }
 
 // @ 0x00fb9ad0 -- FUN_00fb9ad0
-void __fastcall FUN_00fb9ad0(int self, int junk, float* param_2) {
+void cPlanetLike::BlendPhaseColorRow50c(float* param_2) {
+    const int self = reinterpret_cast<int>(this);
     PhaseBlend(*(float*)(self + 0x30), (const PhaseCol4*)(self + 0x50c), param_2);
 }
 

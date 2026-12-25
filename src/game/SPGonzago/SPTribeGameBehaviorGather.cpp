@@ -27,6 +27,8 @@ namespace SP { class cSPCreatureBase; }
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void* CreateBodyEffectByIndex(int, unsigned int, unsigned int);  // 0x00c14f70
     void UpdateLocomotion(int);  // 0x00c14750
+    int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);  // 0x00c14ef0
 };
 struct Model_s004d_9070 {  // defined in SPBake/SmallFunctions.cpp
     int GetCount();  // 0x004d9070
@@ -191,6 +193,18 @@ class cFruitRequest {                                        // SP_TryStartFruit
     uint8_t  pad00[0x18];
     uint32_t mFlag_18;                                       // +0x18
 };
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
+struct cCombatantSlot;
+class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+ public:
+    cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
+};
+struct S_00c8e820 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    unsigned int get(int) const;  // 0x00c8e820
+};
 class cSpatialObject : public IWin {                         // creature->mSpatial34
  public:
     void*  FUN_00cee330();                                   // 0x00cee330
@@ -264,7 +278,7 @@ class cGameObject : public IWin {
     void           FUN_00c15150(int a, int b);               // 0x00c15150
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
     cObject*       GetTribe() { return (cObject*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
-    void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
+    void           MoveToPointAtSpeed(int kind, void* p, float a, float b) { ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)kind, (Vec3f*)p, a, b); }  // 0x00c1c1d0
     double         GetFruitHeight() { return ((SP::cTreeData*)this)->GetFruitHeight(); }  // 0x00aff240
     char           FUN_00c1ac70(float* pos, int kind, int a, int b,
                                 int c, float d);             // 0x00c1ac70
@@ -371,10 +385,10 @@ virtual void k2();
     VecRange* __thiscall FUN_00c97020();
     Vec3* __thiscall FUN_00c91190(Vec3* out, int a);                  // ret 8
     void __thiscall FUN_00c94b50(float v);                            // ret 4
-    char* __thiscall FUN_00c8e820(int a);                             // ret 4
+    char* FUN_00c8e820(int a) { return (char*)((S_00c8e820*)this)->get(a); }  // ret 4
 };
 struct ResourceNode {
-    void __thiscall GetSpotPosition(Vec3* out, int idx);          // 0xB02B90
+    void GetSpotPosition(Vec3* out, int idx) { ((cFruitGroupSlots*)this)->GetFruitPos((float*)out, idx); }  // 0xB02B90
 };
 struct Positionable {   // sub-object at +0x34 of the spawned effect; slot +0x38
 V4(a) V4(b) V4(c) virtual void d0();
@@ -417,13 +431,13 @@ namespace SP {
 class CCM : public cSPCreatureCitizen { public:
     bool    __thiscall HasSpecializedTool(int tool);                   // 0xC236E0
     int     __thiscall GetToolEffect(int tool);                        // 0xC235E0
-    void    __thiscall PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b);              // 0xC14910
+    void PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b) { ((CreatureBase_s00c1_4350*)this)->PlayAnimationWithTarget(guid, (void*)t, b); }  // 0xC14910
     void    __thiscall PlayAnimationWithTarget2(unsigned guid, void* t, int b, void* other);      // 0xC14940
     unsigned __thiscall GetCurrentAnimationGUID();                     // 0xC0E040
     bool    __thiscall IsAnimationQueuedOrCurrent();                   // 0xC0D240
-    bool    __thiscall WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c);      // 0xC14EF0
+    char WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c) { return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, t, a, b, c); }  // 0xC14EF0
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
-    void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
+    void MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b) { ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)kind, (Vec3f*)p, a, b); }  // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
     void FUN_00c22870() { ((::cSPCreatureBase*)this)->FUN_00c22870(); }
     void    __thiscall FUN_00c227f0(Vec3 v);
@@ -432,7 +446,7 @@ class CCM : public cSPCreatureCitizen { public:
     void *__thiscall dfd0(int a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
     void    __thiscall FUN_00c0d1e0(Vec3* v);
-    unsigned* __thiscall FUN_00c0fa10(void* a, int b);
+    unsigned* FUN_00c0fa10(void* a, int b) { return (unsigned*)((Simulator_cCreatureBase*)this)->FindSlotByCombatant((int)a, (unsigned*)b); }
 };
 }
 namespace SP {

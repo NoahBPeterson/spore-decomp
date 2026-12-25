@@ -356,18 +356,27 @@ struct cCreatureFactory {
 	char     _padB5f[0xf90 - 0xb5f];
 	char     mF90;           // +0xf90
 
-	void  SetFlagPair(bool b, unsigned a, unsigned c);                               // 0x00c201a0
+	void* FUN_00c201a0(char, void*, void*);                                          // 0x00c201a0
+	void  SetFlagPair(bool b, unsigned a, unsigned c) { FUN_00c201a0(b, (void*)a, (void*)c); }
 	void* GetEffect(unsigned id);                                                    // 0x00c14e70
 	int   FnC0C2F0() { return SimulationLOD(this); }   // 0x00c0c2f0
 	float* PathAverage(float* out, Path_s00c290d0* path, const float* inEAX);        // 0x00c290d0
+};
+namespace rw { namespace math { namespace fpu { template <class T, int Aligned> class QuaternionTemplate; } } }
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+	float FUN_ecc0(const Vec3*);       // 0x00b7ecc0
+	void  FUN_ee70(Vec3*, Vec3*);      // 0x00b7ee70
+	rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);  // 0x00b7f250
 };
 struct Pm_s00c289b0 {
 	Vec3_s00c289b0* Transform(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);       // 0x00b816f0
 	Vec3_s00c289b0* TransformClamp(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);  // 0x00b81630
 	float GetRadius() { return ((cPlanetModel*)this)->GetScale(); }                  // 0x00b7e490
-	void  BuildSurfaceOrientation(void* out, const void* pos, const void* dir);      // 0x00b7f250
-	Vec3_s00c289b0* RotateTo(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);        // 0x00b7ee70
-	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
+	void  BuildSurfaceOrientation(void* out, const void* pos, const void* dir)
+	{ ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos, (const Vec3*)dir); }
+	void  RotateTo(Vec3_s00c289b0* out, const Vec3_s00c289b0* in)
+	{ ((cPlanetModel_s00b7_ea80*)this)->FUN_ee70((Vec3*)out, (Vec3*)in); }
+	float HeightAt(const Vec3_s00c289b0* in) { return ((cPlanetModel_s00b7_ea80*)this)->FUN_ecc0((const Vec3*)in); }
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; };   // 0x00af4da0
 struct C_s00c296b0
@@ -879,7 +888,8 @@ struct cCollisionMeshList {
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct cMeshManager { cCollisionMesh* GetCollisionMesh(uint32_t instance, uint32_t group); }; // 0x00b7c360
-struct cPlanetModel_s00c2_b170 { bool IsUnderWater(const Vector3& pos); };                                // 0x00b7e3e0
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };  // 0x00b7e3e0, SPGonzago/SPPlanetModel.cpp
+struct cPlanetModel_s00c2_b170 { bool IsUnderWater(const Vector3& pos) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)&pos); } };
 struct cTerrainInfo { uint32_t pad[0x20 / 4]; int mWaterMode; };                               // +0x20
 struct ModelResult { cModel* mpModel; void* mpData; };
 struct ModelFilter { uint32_t a, b, c, d, e; bool f, g; };
@@ -1013,6 +1023,8 @@ struct WaypointPath {                // creature path (eastl::vector<Waypoint> +
     Waypoint* erase(Waypoint* first, Waypoint* last);                    // 0x00ac4570
     void      EraseOne(Waypoint* where);                                  // 0x00b47520
 };
+struct T3c;
+struct Vec3c { void DoInsertValue(T3c*, const T3c&); };  // 0x00ac45e0, SPGonzago/_at_00ac0000.cpp
 struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
@@ -1021,7 +1033,7 @@ struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
     int       pad10;
     int       mAlloc;
     uint32_t  storage[8 * 15];
-    void DoInsertValue(Waypoint* where, const Waypoint& v);              // 0x00ac45e0
+    void DoInsertValue(Waypoint* where, const Waypoint& v) { ((Vec3c*)this)->DoInsertValue((T3c*)where, *(const T3c*)&v); }
     void push_back(const Waypoint& v)
     {
         if (mpEnd < mpCapacity) {

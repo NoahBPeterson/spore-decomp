@@ -113,6 +113,9 @@ struct cGalaxyGameEntryImpl {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void UpdateLoginButton(char);  // 0x00de5040
     void FUN_00de52d0();  // 0x00de52d0
     void FUN_00de4c20(char);  // 0x00de4c20
+    void OnBrowserClosed();  // 0x00de4630
+    void ShowSaveDialog();   // 0x00de5260
+    void ShowPublish(char);  // 0x00de53d0
 };
 struct cEditor {  // defined in SPEditors/SPAppModeEditorBase.cpp
     bool IsLimitAllowed();  // 0x00573050
@@ -1400,7 +1403,6 @@ struct cTextDisplayHost {
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
     virtual cTextDisplay* GetTextDisplay();                               // 20
 };
-cTextDisplayHost* TextDisplayHost();                                     // 0x0067de40
 struct cAchievementsController {
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
@@ -1505,12 +1507,9 @@ public:
 
     virtual bool DoMessage(uint32_t messageID, void* pMessage);          // overrides cEditorMessageHandler's
 
-    void OnBrowserClosed();                  // 0x00de4630
-    void ShowSaveDialog();                   // 0x00de5260
     void LoadModel(int id, int a);          // 0x00de86d0
     void LockUI(bool b);                     // 0x00de4bc0
     bool IsPaused();                         // 0x00de4c00
-    void ShowPublish(int a);                 // 0x00de53d0
     void PreparePublish();                   // 0x00de4b00
 };
 // ---- items of slice s00de8ad0 end
@@ -2791,7 +2790,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     case 4: {
         bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_cd80*)this)->IsLoadDialog(cmd);
         if (ld) {
-            FUN_005dca00(saved);
+            ((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteClick(*(SP::cRect16*)&saved);
             mcc = 0;
             return;
         }
@@ -2801,7 +2800,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     case 2: {
         bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_cd80*)this)->IsLoadDialog(cmd);
         if (ld) {
-            FUN_005dca00(saved);
+            ((SP::cSPEditorUI_s005d_cd80*)this)->OnPaletteClick(*(SP::cRect16*)&saved);
             mcc = 0;
             return;
         }
@@ -2995,7 +2994,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x238de9c:
         mbSaveRequested = true;
-        ShowSaveDialog();
+        ((cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
         break;
 
     case 0x44db12e:
@@ -3003,7 +3002,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         if (pMessage && mbLoginPending && !((cAssetBrowserState*)SP::AssetBrowser())->mbBusy) {
             ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(true);
             mbLoginPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
             return false;
         }
         ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(pMessage != 0);
@@ -3015,7 +3014,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbHidden = false;
         if (mbBrowserPending) {
             mbBrowserPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
         IWindow* window = (EA::UTFWin::IWindow *)(mpGlobalUI->FindWindowByID((void *)0x10ed874));
         if (window)
@@ -3169,7 +3168,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         cString text;
         ((SP::cString*)&text)->Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
+        ((cTextDisplayHost*)SP::StatusDisplay())->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         FUN_00809db0(&gCalloutTarget, &kCalloutError);
         return true;
@@ -3181,7 +3180,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbActivated = false;
         if (mbRefreshPending) {
             mbRefreshPending = false;
-            OnBrowserClosed();
+            ((cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
         ((cGalaxyGameEntryImpl*)this)->FUN_00de52d0();
         break;
@@ -3204,7 +3203,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x625e26a:
         if (mpPendingDialog && mpPendingDialog->mbOpen)
-            ShowPublish(1);
+            ((cGalaxyGameEntryImpl*)this)->ShowPublish(1);
         break;
 
     case 0x6382db7:
@@ -3229,7 +3228,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             cInsertResult res = mPendingMessages.insert(msg);
             (void)res;
             if (!gbSkipSave)
-                ShowSaveDialog();
+                ((cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
             ((cGalaxyGameEntryImpl*)this)->FUN_00de4850();
         }
         break;

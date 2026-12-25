@@ -449,7 +449,7 @@ struct SomeObj {   // stand-in: do not copy the header-defined cSPUILayoutManage
 
 // types for the byte-exact lifted Shutdown (s009a9680)
 struct C_005d9320 { void FUN_005d9320(unsigned int); };
-namespace nSPCreatureAnim { struct AnimTree_s009a3c80 { void FUN_009a3c80(unsigned int); }; } using ::nSPCreatureAnim::AnimTree_s009a3c80;
+namespace nSPCreatureAnim { struct AnimTree_s009a3c80 { void FUN_009a3c80(void*); }; } using ::nSPCreatureAnim::AnimTree_s009a3c80;
 struct C_009a9600 { void FUN_009a9600(unsigned int); };
 struct C_009ab880 { int FUN_009ab880(); };
 struct C_009abce0 { void FUN_009abce0(); };
@@ -954,7 +954,7 @@ void S9a9640::f() {
 }
 
 // cdecl calls of the real callees with the loose argument types the lifted body below was matched with
-struct C_009a3c40 { void FUN_009a3c40(unsigned int); };
+struct S9a3c40 { void f(void*); };
 extern "C" int __cdecl FUN_00921580(...);
 extern "C" void __cdecl FUN_009cabb0(...);
 struct C_009e1710 { void FUN_009e1710(); };
@@ -1032,7 +1032,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
         if (t1006 != t1007) {
             t1008 = (int)(*(int*)((char*)(t1006) + 12));
             t1009 = (int)(t1006);
-            ((C_009a3c40*)(t1009))->FUN_009a3c40((unsigned int)(t1008));
+            ((S9a3c40*)(t1009))->f((void*)(t1008));
             FUN_00f47380((unsigned int)(t1006));
         }
         t1016 = (int)(*(int*)((char*)(t1002) + 4));
@@ -1040,7 +1040,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
         if (t1016 != t1007) {
             t1017 = (int)(*(int*)((char*)(t1016) + 12));
             t1018 = (int)(t1016);
-            ((AnimTree_s009a3c80*)(t1018))->FUN_009a3c80((unsigned int)(t1017));
+            ((AnimTree_s009a3c80*)(t1018))->FUN_009a3c80((void*)(t1017));
             FUN_00f47380((unsigned int)(t1016));
         }
         t1025 = (int)(*(int*)((char*)(t1002) + 12));
@@ -1303,6 +1303,12 @@ struct RefD {
     void Release();  // 0x009AE1C0
 };
 struct RefE { void AddRef(); void Release(); };               // 0x00A17060 / creature_instance_data::Release 0x009C4CC0
+struct S_00a17060 { int f(); };
+__forceinline void RefC::AddRef() { ((S_0099c970*)this)->f(); }
+__forceinline void RefC::Release() { ((S9a3630*)this)->f(); }
+__forceinline void RefD::AddRef() { ((S_009ac2a0*)this)->f(); }
+__forceinline void RefD::Release() { FUN_009ae1c0((int*)this); }
+__forceinline void RefE::AddRef() { ((S_00a17060*)this)->f(); }
 
 struct S4 { RefB* p; uint32_t a, b, c; };          // map key: compares p, a, c
 struct S3 { RefC* p; RefD* q; int r; };
@@ -2033,6 +2039,10 @@ struct Data {
     DataInfo* mpInfo;
     void Release();                                                 // 0x009ae1c0
 };
+__forceinline void Object::Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
+__forceinline void Track::AddRef() { ((::S_0099c970*)this)->f(); }
+__forceinline void Track::Release() { ((::S9a3630*)this)->f(); }
+__forceinline void Data::Release() { ::FUN_009ae1c0((int*)this); }
 template <typename T>
 struct Ref {
     T* mpObject;
@@ -2953,7 +2963,7 @@ static void LocalAccum(float* a, int b, float* q, int st)
 }
 
 // @ 0x009ae1c0
-int __fastcall FUN_009ae1c0(int* p)
+__declspec(noinline) int __fastcall FUN_009ae1c0(int* p)
 {
     int local_8[2];
     local_8[0] = p[0x44] + -1;
@@ -3164,10 +3174,16 @@ extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
 // Migrated from match/slices/s009ae7e0/s009ae7e0.cpp
 // ===========================================================================
 #pragma inline_depth(8)
+namespace CA {
+struct Vec3;
+struct Creature {
+    float set_workspace_dir(const Vec3* dir, Vec3* out);    // 0x009b6220
+    Vec3* workspace_origin_for(Vec3* out, const Vec3* v);   // 0x009b62c0
+};
+}
 namespace mig_009ae7e0 {
 extern int DAT_01550aa4;
 extern "C" void   FUN_009ae450_e7e0(float*, float*);
-struct CreatureThis { float FUN_009b6220(float*, int); };   // 0x009b6220 (ret 8)
 
 #undef FUN_0099c1a0
 #define FUN_009ae450 FUN_009ae450_e7e0
@@ -3238,7 +3254,7 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
             local_d0 = *(float*)(iVar2 + 0x18) + pfVar4[0];
             local_cc = pfVar4[1] + *(float*)(iVar2 + 0x1c);
             local_c8 = pfVar4[2] + *(float*)(iVar2 + 0x20);
-            float f11 = ((CreatureThis*)iVar2)->FUN_009b6220(&local_d0, 0);
+            float f11 = ((CA::Creature*)iVar2)->set_workspace_dir((const CA::Vec3*)&local_d0, 0);
             local_b0 = f11;
             fVar12 = local_b0 - (float)ectx[0xb];
             local_9c = (float)ectx[8] * fVar12 + local_9c;
@@ -3569,7 +3585,6 @@ namespace mig_009afda0 {
 extern int DAT_01550aa0;
 extern "C" void FUN_009adb30_fda0(void*, void*);
 extern "C" char FUN_009ae450_fda0(unsigned char*, unsigned char*, void*);
-struct CreatureThis { void* FUN_009b62c0(void* out, const void* in); };   // 0x009b62c0 (ret 8)
 
 #define FUN_009ae7e0 ((void(__cdecl*)(void*, unsigned, unsigned))&mig_009ae7e0::FUN_009ae7e0)
 #define FUN_009ae450 FUN_009ae450_fda0
@@ -3660,7 +3675,7 @@ void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
     if (maxTime < p2)
         p2 = maxTime;
 
-    void* qsrc = ((CreatureThis*)animRoot)->FUN_009b62c0(quat, (char*)animRoot + 0x18);
+    void* qsrc = ((CA::Creature*)animRoot)->workspace_origin_for((CA::Vec3*)quat, (const CA::Vec3*)((char*)animRoot + 0x18));
     FUN_0099c310(pos, (char*)animRoot + 0x3c, qsrc);
 
     unsigned flags = *(unsigned*)((char*)animRoot + 0x10c);

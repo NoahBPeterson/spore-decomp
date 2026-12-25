@@ -126,7 +126,7 @@ class cSPPaletteCategory_s005c_1d70 {
   char pad78[0x18];
   cSPPaletteCategory_s005c_1d70();                                       // 0x005c2020
   void Init(Key* key, uint32_t group);                        // 0x005c1e20
-  void Shutdown();                                            // 0x005c2230
+  __forceinline void Shutdown() { ((::SP::cSPPaletteCategory*)this)->Shutdown(); }  // 0x005c2230
   bool HasSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c1d40
   void AddSubCategory(cSPPaletteCategory_s005c_1d70* c);                 // 0x005c22b0
   void AddPage(cSPPalettePage_s005c_1d70* p);                            // 0x005c2390

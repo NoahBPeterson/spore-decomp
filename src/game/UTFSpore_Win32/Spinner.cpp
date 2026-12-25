@@ -86,10 +86,11 @@ extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e 
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
 #pragma intrinsic(sqrt)
-struct WinBase { void ctor962a10(); };
 class WindowLayout {                            // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
 public:
+    WindowLayout();                                        // 0x00962a10
     virtual ~WindowLayout();                               // 0x00962740
+    virtual bool OnRebuild(EA::UTFWin::RenderContext& rc); // 0x00960310
     virtual void SetFlag(unsigned int flag, bool on);      // 0x00961760
 };
 struct WinSpinner {
@@ -337,7 +338,6 @@ struct Window : SpinnerPrim, SpinnerIWin {
     SpinnerDrawableIf* drawable;            // +0x1e0
     uint32_t p1e4[(0x20c - 0x1e4) / 4];     // +0x1e4
     Window();                               // 00962A10
-    void OnPaintBase(int g);                // 00960310
 };
 }
 }
@@ -623,7 +623,7 @@ bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnRebuild(int g)
         RenderComponent(g, 2);
         return true;
     }
-    ((EA::UTFWinControls::Window*)this)->OnPaintBase(g);
+    ((WindowLayout*)this)->WindowLayout::OnRebuild(*(EA::UTFWin::RenderContext*)g);
     return true;
 }
 
@@ -763,7 +763,7 @@ extern "C" void _ReadWriteBarrier(void);
 void* WinSpinner::Ctor()
 {
     WinSpinner* self = this;
-    ((WinBase*)self)->ctor962a10();
+    ((WindowLayout*)self)->WindowLayout::WindowLayout();
     *(void**)((char*)self + 0x20c) = g_1444e90;
     _ReadWriteBarrier();
     unsigned char ff = 0xff;

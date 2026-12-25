@@ -272,7 +272,9 @@ namespace eastl {
 }
 
 namespace eastl {
-void RBTreeInsert(RBNode*, RBNode*, RBNode*, int);
+} extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int side);   // 0x009216a0
+namespace eastl {
+__forceinline void RBTreeInsert(RBNode* a, RBNode* b, RBNode* c, int side) { ::RBTreeInsert_009216a0(a, b, c, side); }
 }
 
 struct KNode : RBNode { Key3 key; RCRef val; };
@@ -620,9 +622,10 @@ struct HubC {
 // ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define AT(T, off) (*(T*)((char*)this + (off)))
 
+struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // 0x00a21dc0
 struct KTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
-    Iter find(const Key3& k);
+    __forceinline Iter find(const Key3& k) { Iter it; ((RbTree_00a21dc0*)this)->Find((void**)&it, (void*)&k); return it; }
     void erase(Iter* out, KNode* n);
     void DoNuke(KNode* n);
 };
@@ -631,7 +634,8 @@ struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
 
 struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
 
-struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t, size_t); };
+struct FixedPool { void init(unsigned char* p, unsigned int count, unsigned int blockSize, unsigned int align, unsigned int extra); };   // 0x00921260
+struct fixed_pool_base { void* mpHead; __forceinline void init(void* p, size_t n, size_t sz, size_t al, size_t off) { ((FixedPool*)this)->init((unsigned char*)p, n, sz, al, off); } };
 
 struct PoolNodeBase { LNode* next; LNode* prev; };
 struct fixed_pool : fixed_pool_base {

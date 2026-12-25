@@ -167,10 +167,16 @@ struct RehashResult_s008e0390 {
     uint32 mnBucketCount;  // +0x04
 };
 
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };  // 0x004e3e10
+struct WStr;
+struct PairUW {  // defined in SPGonzago/SPIdentity.cpp and SPEngine/_at_00680000.cpp
+    PairUW(const unsigned* key, const WStr& str);  // 0x00688760
+    PairUW(const PairUW& other);                   // 0x00688700
+};
 // thiscall node-pair constructor used by insertNode20.
 struct NodeCtorProxy_s008e0390 { void ctor20(void* pKey); };  // 0x005f8390
 // thiscall node constructor used by insertNode18.
-struct NodeCtorProxy_s008e02b0 { void ctor18(void* pKey); };  // 0x00688700
+struct NodeCtorProxy_s008e02b0 { __forceinline void ctor18(void* pKey) { ::new (this) PairUW(*(const PairUW*)pKey); } };  // 0x00688700
 
 // Intrusive-refcount payload whose +0x04 field is bumped by AutoRefVec::pushBack.
 struct AtomicRefCountedObject_s008e1690 {
@@ -1044,7 +1050,7 @@ struct KeyVec_s008e08c0 {
     EA::ResourceMan::Key* mpBegin;   // +0x00
     EA::ResourceMan::Key* mpEnd;     // +0x04
     EA::ResourceMan::Key* mpCap;     // +0x08
-    void DoInsertValue(EA::ResourceMan::Key* pPos, const EA::ResourceMan::Key* pSrc); // 0x004e3e10
+    __forceinline void DoInsertValue(EA::ResourceMan::Key* pPos, const EA::ResourceMan::Key* pSrc) { ((KeyVector*)this)->DoInsertValue(pPos, *pSrc); }
 };
 
 // eastl::vector<void*> (the DoInsertValue instantiation used by Fn8e0a30).
@@ -1056,7 +1062,7 @@ struct PtrVec_s008e0a30 {
 };
 
 struct HashTag1_s008e0e10 { uint8 v; };
-struct MapPairProxy_s008e0e10 { void* makePair(uint32 nKey, EA::ResourceMan::WString* pStr); }; // 0x00688760
+struct MapPairProxy_s008e0e10 { __forceinline void* makePair(uint32 nKey, EA::ResourceMan::WString* pStr) { return ::new (this) PairUW((const unsigned*)nKey, *(const WStr*)pStr); } }; // 0x00688760
 
 struct FactorySlot_s008e1700 {
     void* mpFactory;   // +0x00
@@ -3371,8 +3377,8 @@ bool EA::ResourceMan::Manager_s008e_0eb0::ForgetKeyName(Key_s008e_0eb0* pKey)
 
     bool bFound = (pFound[0] != *mKeyNameMap.endIterator());
     if (bFound) {
-        void* pNext[2];
-        mKeyNameMap.eraseNode20(pNext, pFound[0], pFound[1]);
+        EraseIter20 it = { (EraseNode20*)pFound[0], (EraseNode20**)pFound[1] };
+        ((HashTable*)&mKeyNameMap)->DoErase20(it);
     }
 
     mNameMutex.Unlock();
@@ -3413,8 +3419,8 @@ bool EA::ResourceMan::Manager_s008e_0eb0::ResetTypename(uint32 nType, const wcha
     mTypenameMap.findU32(pFound, &nType);
 
     if (pFound[0] != *mTypenameMap.endIterator()) {
-        void* pNext[2];
-        mTypenameMap.eraseNode1c(pNext, pFound[0], pFound[1]);
+        EraseIter1c it = { (EraseNode1c*)pFound[0], (EraseNode1c**)pFound[1] };
+        ((HashTable*)&mTypenameMap)->DoErase1c(it);
         mNameMutex.Unlock();
         return true;
     }

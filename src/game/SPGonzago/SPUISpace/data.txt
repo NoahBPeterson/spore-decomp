@@ -10,3 +10,4 @@
 016e283c gDegreesPerRadianInitFlags
 0067cab0 SP::CursorManager
 00ffbe50 SP::GetUFOSimulator
+015d22f0 gXformDefaultPos

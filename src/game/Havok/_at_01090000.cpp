@@ -94,6 +94,11 @@ public:
 	float x, y, z, w;
 	__forceinline void addTranslation(const hkVector4_s0109_2e10& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
 };
+class hkQuaternionOps {
+public:
+    void setMul(const hkQuaternionOps& a, const hkQuaternionOps& b);   // 0x01082210
+    void normalize();                                                  // 0x010821a0
+};
 class hkMatrix3_s0109_2e10
 {
 public:
@@ -946,7 +951,6 @@ template <class T> class hkArray_s0109_afe0 { public: T* m_data; int m_size; int
 
 
 
-extern "C" void hkCriticalSection_leave_s0109afe0(void* cs);                    // LeaveCriticalSection
 struct hkRefBase_s0109_afe0 {
     virtual void* dtor(unsigned int flags);
     uint16_t m_memSizeAndFlags;
@@ -1090,11 +1094,11 @@ class hkSimulation_s0109_b490 { public:
 class hkWorld_s010a07c0 : public hkReferencedObject_s0109_b490 {
 public:
     hkSimulation_s0109_b490* m_simulation; char m_pad[0x9c-0xc]; int m_pendingOperationQueueCount;   // count at +0x9c
-    hkEntity_s010a07c0* addEntity(hkEntity_s010a07c0*, hkEntityActivation_s0109_b490);   // 0x01082ee0
+    __forceinline hkEntity_s010a07c0* addEntity(hkEntity_s010a07c0*, hkEntityActivation_s0109_b490);   // 0x01082ee0
     hkBool_s0109_b490 removeEntity(hkEntity_s010a07c0*);   // 0x01083110
-    HkRef* addPhantom(HkRef*);   // 0x01083320
+    __forceinline HkRef* addPhantom(HkRef*);   // 0x01083320
     __forceinline void removePhantom(HkRef* p);   // 0x01083400
-    void activateRegion(const hkAabb_d0b0&);   // 0x01083ff0
+    __forceinline void activateRegion(const hkAabb_d0b0&);   // 0x01083ff0
     void updateCollisionFilterOnEntity(hkEntity_s010a07c0*, int, int);   // 0x01084fa0
     void updateCollisionFilterOnPhantom(HkRef*, int);   // 0x01084cf0
     void addEntityBatch(hkEntity_s010a07c0* const*, int, hkEntityActivation_s0109_b490);   // 0x01085490
@@ -1102,12 +1106,13 @@ public:
     void removeEntityBatch(hkEntity_s010a07c0* const*, int);   // 0x01085a80
     void addPhantomBatch(HkRef* const*, int);   // 0x010861c0
     void removePhantomBatch(HkRef* const*, int);   // 0x01086500
-    hkConstraintInstance_s0109_b490* addConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086da0
+    __forceinline hkConstraintInstance_s0109_b490* addConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086da0
     hkBool_s0109_b490 removeConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086e90
-    void removeAction(hkAction_s0109_b490*);   // 0x01086f40
-    void updateCollisionFilterOnWorld(int,int);   // 0x010869e0
+    __forceinline void removeAction(hkAction_s0109_b490*);   // 0x01086f40
+    __forceinline void updateCollisionFilterOnWorld(int,int);   // 0x010869e0
 };
-struct hkWorld_s0108_3400 { void removePhantom(HkRef* p); };
+struct hkAabb_s0108_3400;
+struct hkWorld_s0108_3400 { void removePhantom(HkRef* p); void activateRegion(const hkAabb_s0108_3400& aabb); };
 __forceinline void hkWorld_s010a07c0::removePhantom(HkRef* p) { reinterpret_cast<hkWorld_s0108_3400*>(this)->removePhantom(p); }
 struct hkWorldOperationUtil {
     static void updateEntityBP(hkWorld_s010a07c0*, hkEntity_s010a07c0*);   // 0x010a0970
@@ -1146,6 +1151,11 @@ struct hkMonitorCommand_s0109a200 { const char* m_command; unsigned m_time0; uns
         c_->m_command = hkTimerEndTag; c_->m_time0 = (unsigned)__rdtsc(); \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 struct hkStepInfo_s0109a200 { float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
+enum hkEntityActivation { hkEntityActivation_DoNotActivate = 0, hkEntityActivation_DoActivate = 1 };
+class hkPhantom_s0108_2350;
+class hkConstraintInstance_s0108_69e0; class hkAction_s0108_69e0;
+enum hkUpdateCollisionFilterOnWorldMode_s0108_69e0 { hkUpdateWorldMode_0 = 0 };
+enum hkUpdateCollectionFilterMode_s0108_69e0 { hkUpdateCollectionMode_0 = 0 };
 class hkWorld_s00ae_f610 {
 public:
     char m_pad00[0x38]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
@@ -1154,7 +1164,18 @@ public:
     char m_pad90[4];                                            // +0x90..+0x93
     char m_field94;                                             // +0x94
     void executePendingOperations();                            // 0x01082BF0
+    hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation initialActivationState);   // 0x01082ee0
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);                         // 0x01083320
+    void updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnWorldMode_s0108_69e0 updateMode, hkUpdateCollectionFilterMode_s0108_69e0 updateShapeCollections);   // 0x010869e0
+    hkConstraintInstance_s0108_69e0* addConstraint(hkConstraintInstance_s0108_69e0* constraint);   // 0x01086da0
+    void removeAction(hkAction_s0108_69e0* action);                                          // 0x01086f40
 };
+__forceinline hkEntity_s010a07c0* hkWorld_s010a07c0::addEntity(hkEntity_s010a07c0* e, hkEntityActivation_s0109_b490 a) { return reinterpret_cast<hkEntity_s010a07c0*>(reinterpret_cast<hkWorld_s00ae_f610*>(this)->addEntity(reinterpret_cast<hkRigidBody_s00ae_f610*>(e), (hkEntityActivation)a)); }
+__forceinline HkRef* hkWorld_s010a07c0::addPhantom(HkRef* p) { return reinterpret_cast<HkRef*>(reinterpret_cast<hkWorld_s00ae_f610*>(this)->addPhantom(reinterpret_cast<hkPhantom_s0108_2350*>(p))); }
+__forceinline void hkWorld_s010a07c0::activateRegion(const hkAabb_d0b0& aabb) { reinterpret_cast<hkWorld_s0108_3400*>(this)->activateRegion(reinterpret_cast<const hkAabb_s0108_3400&>(aabb)); }
+__forceinline void hkWorld_s010a07c0::updateCollisionFilterOnWorld(int mode, int shapeMode) { reinterpret_cast<hkWorld_s00ae_f610*>(this)->updateCollisionFilterOnWorld((hkUpdateCollisionFilterOnWorldMode_s0108_69e0)mode, (hkUpdateCollectionFilterMode_s0108_69e0)shapeMode); }
+__forceinline hkConstraintInstance_s0109_b490* hkWorld_s010a07c0::addConstraint(hkConstraintInstance_s0109_b490* c) { return reinterpret_cast<hkConstraintInstance_s0109_b490*>(reinterpret_cast<hkWorld_s00ae_f610*>(this)->addConstraint(reinterpret_cast<hkConstraintInstance_s0108_69e0*>(c))); }
+__forceinline void hkWorld_s010a07c0::removeAction(hkAction_s0109_b490* a) { reinterpret_cast<hkWorld_s00ae_f610*>(this)->removeAction(reinterpret_cast<hkAction_s0108_69e0*>(a)); }
 __forceinline void hkWorld_s0109_e8e0::executePendingOperations() { reinterpret_cast<hkWorld_s00ae_f610*>(this)->executePendingOperations(); }
 __forceinline void hkWorld_s0109_f870m::executePendingOperations() { reinterpret_cast<hkWorld_s00ae_f610*>(this)->executePendingOperations(); }
 struct hkDiscreteSimulation_s0109a200 {
@@ -1295,10 +1316,6 @@ class hkSphereMotionEx_s0109_0a70 : public hkSphereMotion_s0109_0a70 { public:
     virtual hkMotion_s0109_60e0* clone() const;
 };
 
-struct hkQuaternionOps {
-    void setMul(const hkQuaternion_s0109_0a70& a, const hkQuaternion_s0109_0a70& b);   // 0x01082210
-    void normalize();                                                                  // 0x010821a0
-};
 struct hkRotationOps_s0109_0a70 { void set(const hkQuaternion_s0109_0a70& q); };        // 0x010824a0
 
 class hkEntity_s0109_0a70 { public:
@@ -1335,13 +1352,13 @@ struct hkSpatialRigidBodyDeactivatorData_s0109_0a70 {
 };
 
 extern "C" char g_149df10[];
-extern "C" const float g_hkHalf_01471064;
-extern "C" const float g_hkSinScale_0149e068;
-extern "C" const float g_hkQuatC1_0149e064;
-extern "C" const float g_hkQuatC2_0149e060;
-extern "C" const float g_hkQuatC3_0149e05c;
-extern "C" const float g_hkPi_014a1a20;
-extern "C" const float g_hkMaxAngle_013ec4b4;
+extern float g_floatEpsilon;
+extern "C" const float g_hkAngleScale_0149e068;
+extern "C" const float g_hkHalf_0149e064;
+extern "C" const float g_hkStepScale_0149e060;
+extern "C" const float g_hkStepScale2_0149e05c;
+extern const float g_hkPi_014a1a20;
+extern "C" float g_13ec4b4;
 extern "C" const float g_hkQuaternionIdentity[];   // 0x015b9b50
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1733,8 +1750,6 @@ class hkString
 { public:
 	static void memCpy(void *dst, void const *src, int nbytes);       // 0x0107F440
 };
-void __fastcall hkQuaternion_setMul(hkQuaternion* out, int, const hkQuaternion* a, const hkQuaternion* b);   // 0x01082210
-void __fastcall hkQuaternion_normalize(hkQuaternion* q, int);                                               // 0x010821A0
 void __fastcall hkRotation_set(hkRotation_s0108_fb10* out, int, const hkQuaternion* q);                                // 0x010824A0
 struct hkStepInfo_s0108_fb10
 {
@@ -1912,8 +1927,8 @@ const hkVelocityAccumulator* hkStabilizedBoxMotionEx::applyAccumulator(const hkS
 	// half-step angular delta and the cosine series of its length stored in .w
 	hkQuaternion delta;
 	float maxAngle = motionState.m_maxAngularVelocity * stepInfo.m_deltaTime;
-	if (maxAngle > g_hkMaxAngle_013ec4b4)
-		maxAngle = g_hkMaxAngle_013ec4b4;
+	if (maxAngle > g_13ec4b4)
+		maxAngle = g_13ec4b4;
 	const float maxAngleSq = maxAngle * maxAngle;
 	const float halfDeltaTime = deltaTime * g_hkHalf_0149e064;
 	delta.x = halfDeltaTime * m_angularVelocity.x;
@@ -1938,8 +1953,8 @@ const hkVelocityAccumulator* hkStabilizedBoxMotionEx::applyAccumulator(const hkS
 	delta.w = ((kOne - angleSq * g_hkHalf_0149e064) - angleSq2 * g_hkStepScale_0149e060)
 	          - (angleSq2 * angleSq) * g_hkStepScale2_0149e05c;
 
-	hkQuaternion_setMul(&rotation, 0, &delta, &rotation);
-	hkQuaternion_normalize(&rotation, 0);
+	((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&delta, *(const hkQuaternionOps*)&rotation);
+	((hkQuaternionOps*)&rotation)->normalize();
 
 	motionState.m_deltaAngle.x = delta.x + delta.x;
 	motionState.m_deltaAngle.y = delta.y + delta.y;
@@ -2228,16 +2243,16 @@ void hkSphereMotionEx_s0109_0a70::applyForcesAndStep(const hkStepInfo_s0109_0a70
     hkQuaternion_s0109_0a70 rotation = swept.m_rotation1;
     swept.m_rotation0 = rotation;
 
-    float halfDelta = dt * g_hkHalf_01471064;
+    float halfDelta = dt * g_floatEpsilon;
     hkQuaternion_s0109_0a70 deltaQ;
     deltaQ.x = halfDelta * m_angularVelocity.x;
     deltaQ.y = halfDelta * m_angularVelocity.y;
     deltaQ.z = halfDelta * m_angularVelocity.z;
 
-    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkSinScale_0149e068;
+    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkAngleScale_0149e068;
     float maxAngle = ms.m_maxAngularVelocity * dt;
-    if (maxAngle > g_hkMaxAngle_013ec4b4)
-        maxAngle = g_hkMaxAngle_013ec4b4;
+    if (maxAngle > g_13ec4b4)
+        maxAngle = g_13ec4b4;
     float maxAngleSq = maxAngle * maxAngle;
     if (angleSq > maxAngleSq)
     {
@@ -2251,10 +2266,10 @@ void hkSphereMotionEx_s0109_0a70::applyForcesAndStep(const hkStepInfo_s0109_0a70
         deltaQ.z = deltaQ.z * s;
         angleSq = maxAngleSq;
     }
-    deltaQ.w = ((kOne - angleSq * g_hkQuatC1_0149e064) - (angleSq * angleSq) * g_hkQuatC2_0149e060)
-             - ((angleSq * angleSq) * angleSq) * g_hkQuatC3_0149e05c;
+    deltaQ.w = ((kOne - angleSq * g_hkHalf_0149e064) - (angleSq * angleSq) * g_hkStepScale_0149e060)
+             - ((angleSq * angleSq) * angleSq) * g_hkStepScale2_0149e05c;
 
-    ((hkQuaternionOps*)&rotation)->setMul(deltaQ, rotation);
+    ((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&deltaQ, *(const hkQuaternionOps*)&rotation);
     ((hkQuaternionOps*)&rotation)->normalize();
 
     ms.m_deltaAngle.x = deltaQ.x + deltaQ.x;
@@ -2322,16 +2337,16 @@ const hkVelocityAccumulator_s0109_0a70* hkSphereMotionEx_s0109_0a70::applyAccumu
     hkQuaternion_s0109_0a70 rotation = swept.m_rotation1;
     swept.m_rotation0 = rotation;
 
-    float halfDelta = dt * g_hkHalf_01471064;
+    float halfDelta = dt * g_floatEpsilon;
     hkQuaternion_s0109_0a70 deltaQ;
     deltaQ.x = halfDelta * m_angularVelocity.x;
     deltaQ.y = halfDelta * m_angularVelocity.y;
     deltaQ.z = halfDelta * m_angularVelocity.z;
 
-    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkSinScale_0149e068;
+    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkAngleScale_0149e068;
     float maxAngle = ms.m_maxAngularVelocity * dt;
-    if (maxAngle > g_hkMaxAngle_013ec4b4)
-        maxAngle = g_hkMaxAngle_013ec4b4;
+    if (maxAngle > g_13ec4b4)
+        maxAngle = g_13ec4b4;
     float maxAngleSq = maxAngle * maxAngle;
     if (angleSq > maxAngleSq)
     {
@@ -2345,10 +2360,10 @@ const hkVelocityAccumulator_s0109_0a70* hkSphereMotionEx_s0109_0a70::applyAccumu
         deltaQ.z = deltaQ.z * s;
         angleSq = maxAngleSq;
     }
-    deltaQ.w = ((kOne - angleSq * g_hkQuatC1_0149e064) - (angleSq * angleSq) * g_hkQuatC2_0149e060)
-             - ((angleSq * angleSq) * angleSq) * g_hkQuatC3_0149e05c;
+    deltaQ.w = ((kOne - angleSq * g_hkHalf_0149e064) - (angleSq * angleSq) * g_hkStepScale_0149e060)
+             - ((angleSq * angleSq) * angleSq) * g_hkStepScale2_0149e05c;
 
-    ((hkQuaternionOps*)&rotation)->setMul(deltaQ, rotation);
+    ((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&deltaQ, *(const hkQuaternionOps*)&rotation);
     ((hkQuaternionOps*)&rotation)->normalize();
 
     ms.m_deltaAngle.x = deltaQ.x + deltaQ.x;
@@ -2483,10 +2498,9 @@ hkBool_s0109_0a70 hkSpatialRigidBodyDeactivator_s0109_0a70::shouldDeactivateLowF
 }
 
 // ---- shared support for the constraint buildJacobian functions (s01092360/s01092e10/s010938e0/s01094510/s010960e0) ----
-extern "C" const float kOne_s0109;
-extern "C" const float kPi_s0109;
-extern "C" const float kNegPi_s0109;
-extern "C" const float kTwoPi_s0109;
+extern const float kPi_s0109;
+extern const float kNegPi_s0109;
+extern const float kTwoPi_s0109;
 
 __forceinline void hkSetRotatedDir_s0109(hkVector4& d, const hkRotation_s0109_38e0__motors& r, const hkVector4& v)
 {
@@ -2699,9 +2713,9 @@ void hkPoweredHingeConstraintData_s0109_2e10::buildJacobian(const hkConstraintQu
     float angle = hkMath_s0109::atan2fApproximation(-cosPart, -sinPart) + kPi_s0109;
     const float diff = angle - runtime->m_previousAngle;
     if (diff < kNegPi_s0109)
-        runtime->m_revolutions = runtime->m_revolutions + kOne_s0109;
+        runtime->m_revolutions = runtime->m_revolutions + kOne;
     else if (diff > kPi_s0109)
-        runtime->m_revolutions = runtime->m_revolutions - kOne_s0109;
+        runtime->m_revolutions = runtime->m_revolutions - kOne;
     runtime->m_previousAngle = angle;
     angle = runtime->m_revolutions * kTwoPi_s0109 + *(volatile float*)&runtime->m_previousAngle;
     limit.m_computedAngle = angle;
@@ -2915,8 +2929,8 @@ struct hkPoweredChainBuildParams_s0109_38e0 {
     void* m_jacobiansStart;        // +0x30
 };
 extern "C" void hkQueryInCheck_s0109_38e0(const hkConstraintQueryIn_s0109_2e10& in);                        // 0x00C2E4E0
-extern "C" void hkStabilizedBallSocketConstraintBuildJacobian_s0109_38e0(const hkVector4_s0109_2e10& a, const hkVector4_s0109_2e10& b, float maxErr, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010ACBF0
-extern "C" void hkPoweredChainBuildJacobian_s0109_38e0(hkPoweredChainBuildParams_s0109_38e0* params, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010B1BF0
+extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkVector4_s0109_2e10& a, const hkVector4_s0109_2e10& b, float maxErr, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010ACBF0
+extern "C" void hkPoweredChainBuildJacobian(hkPoweredChainBuildParams_s0109_38e0* params, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out);   // 0x010B1BF0
 extern "C" void hk1dAngularVelocityMotorCommitJacobianInMotorInfo_s0109_38e0(const hkConstraintMotorOutput& info, const hkConstraintQueryIn_s0109_2e10& in, hkConstraintQueryOut_s0109_2e10& out, void* motorInfoOut);   // 0x010aa130
 inline void hkQuatSet_s0109_38e0(hkQuaternion_s0109_2e10& q, const hkRotation_s0109_2e10& r)
 {
@@ -2993,7 +3007,7 @@ void hkPoweredChainData::buildJacobian(const hkConstraintQueryIn_s0109_2e10& in,
         hkSetTransformedPos_s0109_38e0(pivotBW, *inCopy.m_transformB, info.m_pivotInB);
 
         hkQueryInCheck_s0109_38e0(inCopy);
-        hkStabilizedBallSocketConstraintBuildJacobian_s0109_38e0(pivotAW, pivotBW, m_maxErrorDistance, inCopy, out);
+        hkStabilizedBallSocketConstraintBuildJacobian(pivotAW, pivotBW, m_maxErrorDistance, inCopy, out);
         out.m_jacobianSchemas = savedSchemas;
 
         hkQuaternion_s0109_2e10 qA, qB;
@@ -3055,7 +3069,7 @@ void hkPoweredChainData::buildJacobian(const hkConstraintQueryIn_s0109_2e10& in,
     params.m_links = links.m_data; params.m_unused28 = 0;
     params.m_flags = (unsigned char*)flags; params.m_jacobiansStart = jacobiansStart;
     params.m_numConstraints = n;
-    hkPoweredChainBuildJacobian_s0109_38e0(&params, in, out);
+    hkPoweredChainBuildJacobian(&params, in, out);
 }
 
 // @ 0x01094210
@@ -5211,7 +5225,7 @@ void hkWorldOperationQueue_s0109_afe0::push(const hkWorldOperation_s0109_afe0& o
         break;
     }
 
-    hkCriticalSection_leave_s0109afe0(&self->m_criticalSection);
+    LeaveCriticalSection(&self->m_criticalSection);
 }
 
 // @ 0x0109b490

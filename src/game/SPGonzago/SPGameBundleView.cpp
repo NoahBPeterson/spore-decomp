@@ -56,8 +56,13 @@ struct XformMsg {
 extern float kEffectNearDist;      // 0x01581338
 extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
-void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
+struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void* getContainer();         // 0x00ac79d0
+};
 void  FUN_00e92af0();              // 0x00e92af0
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void FUN_00c22870();                          // 0x00c22870
+};
 struct cEffectViewBase {                         // the view class cEffectView extends
     void FUN_00e92ca0(int a, int b);              // 0x00e92ca0, its update handler
 };
@@ -104,7 +109,6 @@ struct cIVisualEffect : cEffectRef {
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
 struct cEffectParam : SP::cSPCreatureCitizen {
-    void FUN_00c22870();                          // 0x00c22870
     void FUN_00c23300(const void* c, int f);      // 0x00c23300
 };
 struct cMsgTarget {
@@ -314,7 +318,7 @@ EA::ResourceMan::Key SP::cEffectView::ComputeFade(void* c)
         void* v2 = p2 ? p2->Cast(0x4f396a66) : 0;
 
         cEffectParam* param = fx->mp128;
-        if (param == FUN_00ac79d0(SP::BundleManager()))
+        if (param == ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer())
             v2 = SP::NounManager()->GetPlayerTribe();
 
         if (((v1 && !((SP::cSPCreatureBase*)v1)->IsCarnivore()) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
@@ -383,7 +387,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
         cParamObject* p = (cParamObject*)fx->mp128;
         cEffectParam* param = p ? (cEffectParam*)p->Cast(0x4f176642) : 0;
         if (param && param->GetBundleAttach() == 1)
-            param->FUN_00c22870();
+            ((::cSPCreatureBase*)param)->FUN_00c22870();
 
         if (kEffectNearDist > fx->mSpatial.mDesiredScale)
             ((SpatialA*)&fx->mSpatial)->SetValue(kEffectNearDist);

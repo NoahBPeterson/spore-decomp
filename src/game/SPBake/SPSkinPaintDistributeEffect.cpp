@@ -163,6 +163,7 @@ extern "C" cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c
 __forceinline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& value);  // 0x004fc960 / 0x005334d0
+template <> void uninitialized_fill_n_ptr<uint8_t>(uint8_t* first, uint32_t n, const uint8_t& value); // 0x005334d0
 
 struct EmptyAlloc { EmptyAlloc() {} };
 
@@ -284,7 +285,7 @@ inline void insertion_sort_simple(It first, It last, Compare compare)
 }
 
 template<typename It, typename Compare>
-inline void sort(It first, It last, Compare compare)
+__declspec(noinline) void sort(It first, It last, Compare compare)
 {
     if (first != last) {
         quick_sort_impl(first, last, 2 * Log2(last - first) - 2, compare);
@@ -335,7 +336,6 @@ struct cWeightGreaterSecond {
     bool operator()(const cWeightPair& a, const cWeightPair& b) const { return a.second > b.second; }
 };
 
-void sort_bone_weights(cWeightPair* first, cWeightPair* last, cWeightGreaterSecond compare); // 0x00533680
 
 
 struct NearbyVecBase {
@@ -360,12 +360,16 @@ struct NearbyVec : NearbyVecBase {
     eastl::pair<unsigned int, float>& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
-struct WeightMap {
+template<int N> struct FixedVector;
+template<> struct FixedVector<64> {
     cWeightPair* mpBegin;
     cWeightPair* mpEnd;
     cWeightPair* mpCapacity;
     uint32_t mAlloc[3];
     cWeightPair mFixed[8];
+    FixedVector();                                                          // 0x0041cfe0
+};
+struct WeightMap : FixedVector<64> {
     WeightMap();                                                            // 0x00533410
     ~WeightMap();                                                           // 0x005333d0
     float& operator[](cRetailCreatureBlock* const& key);                    // 0x00533430
@@ -602,7 +606,7 @@ __forceinline float RandFloat_AE()
 }
 __forceinline void SortWeights_SW2(cWeightGreaterSecond comp, cWeightPair* first, cWeightPair* last)
 {
-    sort_bone_weights(first, last, comp);
+    eastl::sort((WeightPair*)first, (WeightPair*)last, *(WeightCompare*)&comp);   // 0x00533680
 }
 __forceinline void SortWeights_AE(const cWeightGreaterSecond& comp, WeightMap& s)
 {
@@ -905,17 +909,8 @@ cRetailCreatureBlock* GetElement(cRetailSkinObject* owner, uint32_t index)
     }
 }
 
-struct FixedVectorBase_s00533410 {
-    uint32_t mStorage[0x44 / 4 + 3];
-    FixedVectorBase_s00533410();                                            // 0x0041cfe0
-};
-struct WeightMapCtor_s00533410 : FixedVectorBase_s00533410 {
-    uint8_t mValueCompare;
-    WeightMapCtor_s00533410();
-};
-
 // @ 0x00533410
-WeightMapCtor_s00533410::WeightMapCtor_s00533410() { ScratchSlots<4>(); }
+WeightMap::WeightMap() { ScratchSlots<4>(); }
 
 struct WeightPair_s00533430 {
     cRetailCreatureBlock* first;
@@ -960,11 +955,11 @@ CIter_s005334d0 FillImpl_s005334d0(void* first, void* last, void* value);   // 0
 inline CIter_s005334d0 FillWrap_s005334d0(void* first, void* last, void* value) { void* f = first; return FillImpl_s005334d0(f, last, value); }
 
 // @ 0x005334d0
-void Fill_s005334d0(void* first, void* last, void* value)
+template<> void uninitialized_fill_n_ptr<uint8_t>(uint8_t* first, uint32_t n, const uint8_t& value)
 {
     uint32_t mem;
     void* block = first;
-    FillWrap_s005334d0(block, last, value);
+    FillWrap_s005334d0(block, (void*)n, (void*)&value);
 }
 
 typedef EA::AutoRefCount<cIVisualEffect> EffectRef_s00533500;

@@ -9,8 +9,8 @@ struct MovieTimer_s00fc_c180 { char pad[4]; Stopwatch_s011e76b0* p; void Sync();
 void MovieTimer_s00fc_c180::Sync() { p->Stop(); }
 
 // @ 0x00fd8140
-struct T_00fd8140 { T_00fd8140(); char d[816]; };
-extern "C" void* FUN_00fd8140() throw(...) { return new("T_00fd8140", 0, 0u, (const char*)0, 0) T_00fd8140; }
+class cMovieSystem { public: cMovieSystem(); char d[816]; };   // constructor in SPMovieSystem.cpp
+extern "C" void* FUN_00fd8140() throw(...) { return new("T_00fd8140", 0, 0u, (const char*)0, 0) cMovieSystem; }
 
 // @ 0x00fd9440
 #pragma pack(push, 1)

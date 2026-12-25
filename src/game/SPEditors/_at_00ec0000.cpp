@@ -184,11 +184,10 @@ struct H_00c04590 { void* __thiscall Get(); };
 struct H_00c04750 { void* __thiscall Get(); };
 struct H_00c7d070 { void* __thiscall Beg(); };
 struct H_00c7d080 { void* __thiscall Beg(); };
-u8     __cdecl FUN_00c7d090(void* b, void* a);
+bool   __cdecl FUN_00c7d090(void* b, int* a);
 struct cTargetList { bool __thiscall HasKey(void *v); };
 struct P_00c70110 { __forceinline void __thiscall Assign(void* src); P_00c70110& assign(struct O_00c70110*); };
 struct H_00c0f780 { int __thiscall Count(); };
-struct H_00bc96a0 { void* __thiscall Play(int a, int flags); };
 struct H_008e7f80 { int __thiscall GetFileCount(); };
 void*  __cdecl FUN_00ec0110(void* o);
 extern "C" void*  __cdecl FUN_00ec0250(void* o);
@@ -262,7 +261,7 @@ u8 __cdecl FUN_00ec0b90(int self, void* a2, void* a3, void* a4, void* a5, u8* ou
         *(float*)(out + 0x14) = *(float*)&g_16c74a4;
         *(float*)(out + 0x18) = *(float*)&g_16c74a8;
     }
-    char* v = (char*)((H_00bc96a0*)((char*)*(void**)(s + 0xb4c) + 8))->Play(0, 0x40000);
+    char* v = (char*)((Stimuli*)((char*)*(void**)(s + 0xb4c) + 8))->Find(0, 0x40000);
     if (v == 0 || *(int*)(v + 0xc) != 6) return 1;
     char* p = *(char**)(v + 0x14);
     if (p != 0) {
@@ -370,7 +369,7 @@ u8 __cdecl FUN_00ec0d00(void* self_, void* entry_) {
             void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
             if (g == 0) continue;
             if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, g)) return 1;
+            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
         }
         return 0;
     }
@@ -379,7 +378,7 @@ u8 __cdecl FUN_00ec0d00(void* self_, void* entry_) {
         void* p = FUN_00ec0110(s);
         if (p == 0) return 0;
         void* g = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)p + 0xc))(p, e + 1);
-        if (FUN_00c7d090(e + 1, g)) return 1;
+        if (FUN_00c7d090(e + 1, (int*)g)) return 1;
         return 0;
     }
     case 3:
@@ -394,7 +393,7 @@ u8 __cdecl FUN_00ec0d00(void* self_, void* entry_) {
             void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
             if (g == 0) continue;
             if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, g)) return 1;
+            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
         }
         return 0;
     }
@@ -440,10 +439,10 @@ double __cdecl FUN_00ec0f70(void* self_, void* a2, void* a3, void* a5, void* sti
         char* o = (char*)FUN_00ec0110(s);
         if (o != 0) {
             void* g = (*(void*(__thiscall**)(char*, uint*))((char*)*(void**)o + 0xc))(o, p + 1);
-            if (FUN_00c7d090(p + 1, g)) {
+            if (FUN_00c7d090(p + 1, (int*)g)) {
                 void* g2 = (*(void*(__thiscall**)(char*, uint*))((char*)*(void**)o + 0xc))(o, (uint*)&lk);
-                if (FUN_00c7d090((uint*)&lk, g2)) {
-                    if (stimuli) FUN_00d997e0(stimuli);
+                if (FUN_00c7d090((uint*)&lk, (int*)g2)) {
+                    if (stimuli) ((behavior_stimuli*)stimuli)->GetAny();
                     *out = 1;
                     *(void**)((char*)stimuli + 4) = o;
                     *(int*)((char*)stimuli + 0x18) = 0;
@@ -466,7 +465,7 @@ double __cdecl FUN_00ec0f70(void* self_, void* a2, void* a3, void* a5, void* sti
             char* g = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)cp + 0xb8))(cp, 0x17f243b);
             if (g == 0) continue;
             if ((*(u8(__thiscall**)(char*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (!FUN_00c7d090((uint*)&lk, g)) continue;
+            if (!FUN_00c7d090((uint*)&lk, (int*)g)) continue;
             char* rock = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)g + 0xc))(g, 0x13f94d4);
             if (rock == 0) continue;
             if (((H_008e7f80*)rock)->GetFileCount() == 2) continue;
@@ -480,7 +479,7 @@ double __cdecl FUN_00ec0f70(void* self_, void* a2, void* a3, void* a5, void* sti
             void* r = FUN_00ec0250(rock);
             if ((r != 0 && *(int*)((char*)r + 0x38) == 0xf) ||
                 (q != (void*)0x18c84a9 && q != (void*)0x3a2511e && q != (void*)0x18c88e4)) {
-                if (stimuli) FUN_00d997e0(stimuli);
+                if (stimuli) ((behavior_stimuli*)stimuli)->GetAny();
                 *out = 1;
                 *(void**)((char*)stimuli + 4) = g;
                 int* d = (int*)(s + 0x688);
@@ -509,7 +508,7 @@ double __cdecl FUN_00ec11c0(void* self_, void* a2, void* a3, void* a5, void* sti
             char* g = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)cp + 0xb8))(cp, 0x17f243b);
             if (g == 0) continue;
             if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (!FUN_00c7d090((uint*)&lk, g)) continue;
+            if (!FUN_00c7d090((uint*)&lk, (int*)g)) continue;
             if ((*(void*(__thiscall**)(char*))((char*)*(void**)g + 0x20))(g) != (void*)0x3a2511e) continue;
             if (!((Creature_c13c60*)cp)->FUN_00c13c60(0, 0, g)) continue;
             char* q = (char*)FUN_00d2ec10(cp);
@@ -543,7 +542,7 @@ double __cdecl FUN_00ec1320(void* self_, void* a2, void* a3, void* a5, void* sti
             char* g = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)cp + 0xb8))(cp, 0x17f243b);
             if (g == 0) continue;
             if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (!FUN_00c7d090((uint*)&lk, g)) continue;
+            if (!FUN_00c7d090((uint*)&lk, (int*)g)) continue;
             char* rock = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)g + 0xc))(g, 0x13f94d4);
             if (rock != 0 && ((H_008e7f80*)rock)->GetFileCount() == 2) continue;
             void* q = (*(void*(__thiscall**)(char*))((char*)*(void**)g + 0x20))(g);
@@ -586,8 +585,8 @@ double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* sti
     if (p[0] == 2) {
         char* o = (char*)FUN_00ec0110(s);
         if (o != 0) {
-            if (FUN_00c7d090((*(void*(__thiscall**)(char*))((char*)*(void**)o + 0xc))(o), (uint*)&lk)) {
-                if (stimuli) FUN_00d997e0(stimuli);
+            if (FUN_00c7d090((*(void*(__thiscall**)(char*))((char*)*(void**)o + 0xc))(o), (int*)&lk)) {
+                if (stimuli) ((behavior_stimuli*)stimuli)->GetAny();
                 *out = 1;
                 *(void**)((char*)stimuli + 4) = o;
                 double res = 1.0;
@@ -604,7 +603,7 @@ double __cdecl FUN_00ec15b0(void* self_, void* a2, void* a3, void* a5, void* sti
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
     if (!FUN_00ec0d00(s, p)) return 0.0;
-    void* r = ((H_00bc96a0*)((char*)*(void**)(s + 0xb4c) + 8))->Play(0, 0x40000);
+    void* r = ((Stimuli*)((char*)*(void**)(s + 0xb4c) + 8))->Find(0, 0x40000);
     if (r == 0 || *(int*)((char*)r + 0xc) != 7) return 0.0;
     double res = 1.0;
     *(Rec*)(s + 0x688) = *(Rec*)p;
@@ -662,7 +661,7 @@ double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* sti
             char* cp = *cur;
             if (cp != 0) {
                 IGroupOwner_ec1670* g = ((IStimulusTarget_ec1670*)cp)->GetGroup(g_tag_17f243b);
-                if (g != 0 && !g->IsDisabled() && FUN_00c7d090(g, &lk) &&
+                if (g != 0 && !g->IsDisabled() && FUN_00c7d090(g, (int*)&lk) &&
                     (*p != 4 || FUN_00ec0c90(g, key))) {
                     ((Stimuli*)((char*)*(void**)(s + 0xb4c) + 8))->Add(0, 0x10000000, g_f1486110, (StimulusTarget *)g);
                     memcpy(s + 0x688, p, 0x20);
@@ -787,9 +786,9 @@ extern int DAT_01488f74[];
 __forceinline void* EAAllocate(uint32_t size, const char* name, int, int, int, int);
 void Grid_HasValidIndex(void* q);
 void* FUN_00ec03c0(cSPCreatureBase* c);
-bool FUN_00c7d090(int obj, int* table);
+__forceinline bool FUN_00c7d090(int obj, int* table);
 void* QueryStimulus(void* h, uint32_t id);
-void* FUN_00d7d370(cSPCreatureBase* c, const Vec3* v);
+__forceinline void* FUN_00d7d370(cSPCreatureBase* c, const Vec3* v);
 void* InterfaceCast(SpatialObj** ref);
 Vec3* normalized_safe(Vec3* out, const Vec3* in, float a, float b);
 float VectorLength(const Vec3* v);
@@ -810,20 +809,20 @@ class cSPCreatureBase { public:
     AnimOwner* mpAnimOwner;
     uint8_t padb50[4];
     void* mpB54;
-    int FUN_00c0f4f0();
-    void* FUN_00c0f8a0(int i);
-    void FUN_00c15bd0(int i, int a, int b);
-    void FUN_00c14750(int a);
+    __forceinline int FUN_00c0f4f0();
+    __forceinline void* FUN_00c0f8a0(int i);
+    __forceinline void FUN_00c15bd0(int i, int a, int b);
+    __forceinline void FUN_00c14750(int a);
     void* InterruptAnimationWithTarget(uint32_t id, void* t, int a, int b);
     bool AnimationFinished2(void* anim);
     void MoveToPointAndFacingAtSpeed(int mode, const Vec3* p, const Vec3* facing, float s0, float s1);
     void PlayAnimationWithTarget(uint32_t id, const Vec3* p, void* a);
-    void PlayAnimation(uint32_t id, int a, int b);
+    __forceinline void PlayAnimation(uint32_t id, int a, int b);
     bool AnimationFinished(uint32_t id);
     void* GetCurrentAnimationGUID();
     bool IsSlotEmpty(uint32_t slot);
     void* FindSlotByKey(int id, uint32_t* out);
-    uint8_t FUN_00c159c0(uint32_t a, uint32_t slot, bool b);
+    __forceinline uint8_t FUN_00c159c0(uint32_t a, uint32_t slot, bool b);
 };
 
 template <class T> inline const T& mmax(const T& a, const T& b) { return a < b ? b : a; }
@@ -1116,6 +1115,24 @@ uint32_t FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState
 }
 
 }   // namespace SP
+// forwarders to the defined names (before the call macros below)
+struct S_00c0f4f0 { int Count() const; };
+struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };
+struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };
+struct cSPCreatureBase_s00c1_5310 {
+    unsigned char FUN_00c159c0(unsigned int, unsigned int, unsigned char);
+    void* FUN_00c15bd0(unsigned int, unsigned char, unsigned int);
+};
+__forceinline int SP::cSPCreatureBase::FUN_00c0f4f0()
+{ return ((S_00c0f4f0 const*)this)->Count(); }
+__forceinline void SP::cSPCreatureBase::FUN_00c15bd0(int i, int a, int b)
+{ ((::cSPCreatureBase_s00c1_5310*)this)->FUN_00c15bd0(i, (unsigned char)a, b); }
+__forceinline void SP::cSPCreatureBase::FUN_00c14750(int a)
+{ ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }
+__forceinline void SP::cSPCreatureBase::PlayAnimation(uint32_t id, int a, int b)
+{ ((::CreatureBase*)this)->PlayAnimation(id, a != 0, b); }
+__forceinline uint8_t SP::cSPCreatureBase::FUN_00c159c0(uint32_t a, uint32_t slot, bool b)
+{ return ((::cSPCreatureBase_s00c1_5310*)this)->FUN_00c159c0(a, slot, b); }
 
 // ---------------------------------------------------------------- s00ec2250
 // Virtual call through the receiver's vtable (vptr at object start).
@@ -1139,7 +1156,7 @@ extern const float k64;         // 0x0140f334  64.0f
 extern const float g_rollWidth; // 0x013f1f04  120.0f
 extern const float k1e8;        // 0x013ec4b8  1e-8f
 extern const float kFLTMax;     // 0x01488900  3.4028235e+38f
-namespace port_00dcbf00 { float __cdecl GetSpeed(void* loco); } using ::port_00dcbf00::GetSpeed;              // 0x00eec820
+namespace port_00dcbf00 { __forceinline float __cdecl GetSpeed(void* loco); } using ::port_00dcbf00::GetSpeed;              // 0x00eec820
 char __cdecl FUN_00ec2130_ec2250(void* c, PickupTimer_s00ec2250* t, float dt); // 0x00ec2130
 __forceinline void* __cdecl FUN_00d998d0_ec2250(void* h, unsigned int id);
 void *__cdecl FUN_00d7cf90(VObj *const &ref);
@@ -1153,7 +1170,7 @@ struct Simulator_cCreatureBase {
     void* Assign(void* src);                     // 0x00c70110
     __forceinline void* GetPosition();                         // 0x00c6acc0
     void* Play(int a, int flags);                // 0x00bc96a0
-    void  ClearAll(int a, int flags);            // 0x00bc98f0
+    __forceinline void  ClearAll(int a, int flags);            // 0x00bc98f0
     __forceinline int   C0f4f0();                              // 0x00c0f4f0
     bool IsFull();                              // 0x00c0f5f0
     __forceinline int   FindByCombatant(void* o);                       // 0x00c0f8f0
@@ -1166,7 +1183,7 @@ struct Simulator_cCreatureBase {
     __forceinline unsigned int Sub47d0();                      // 0x00c047d0
     __forceinline void* PlayAnimation(unsigned int id, int a, int b);   // 0x00c12190
     void  MoveToPoint(int mode, const Vec3_s00ec2250* p, float a, float b);                      // 0x00c1c1d0
-    void  MoveToPointAndFacing(int mode, const Vec3_s00ec2250* p, const Vec3_s00ec2250* f, float a, float b); // 0x00c1c5c0
+    __forceinline void  MoveToPointAndFacing(int mode, const Vec3_s00ec2250* p, const Vec3_s00ec2250* f, float a, float b); // 0x00c1c5c0
     __forceinline char  B7e3e0(Vec3_s00ec2250* v);             // 0x00b7e3e0
     void  F40d00(int id, int* vec);              // 0x00f40d00
     void  Dtor();                                // 0x00ae6970
@@ -2179,7 +2196,7 @@ void  FUN_0066b050(void* p);
 extern "C" void* FUN_00ef19f0();
 extern "C" void  FUN_00f2b3d0();
 extern "C" void  FUN_00f2b340();
-extern "C" void* FUN_005f7930();
+extern "C" __forceinline void* FUN_005f7930();
 
 // @ 0x00ec40b0
 extern "C" void FUN_00ec40b0()
@@ -4705,7 +4722,6 @@ void __cdecl FUN_00ecaab0(Region_s00ec9e20* param_1)
 // @ 0x00ecabc0
 void __cdecl FUN_00ecabc0(Region_s00ec9e20* param_1)
 {
-    __forceinline int __cdecl FUN_00ec6940(const void*, float);
     void* obj = param_1->window;
     int* a1 = (int*)((TF0_9e20)((*(void***)obj)[0x34 / 4]))(obj);
     float pair[2];
@@ -5233,12 +5249,12 @@ __forceinline void  __fastcall FUN_005ed650(void* self);
 __forceinline void  __fastcall FUN_00642190(void* self);
 __forceinline void  __fastcall FUN_00641e10(void* self);
 struct TC_93dd80 { unsigned char Construct(unsigned short a, unsigned short b, const void* c, unsigned d, unsigned e); };
-void* __fastcall Property_GetBool_0(void* prop);
-void* __fastcall Property_GetInt_0(void* prop);
+__forceinline void* __fastcall Property_GetBool_0(void* prop);
+__forceinline void* __fastcall Property_GetInt_0(void* prop);
 void* __cdecl FUN_006a0ae0(void* a, void* b, void* c);
 __forceinline void* __cdecl FUN_00806230(void* a, void* b, int c, int d, int e);
 __forceinline void  __cdecl operator_delete(void* p);
-void* __cdecl FUN_00810000(void*);
+__forceinline void* __cdecl FUN_00810000(void*);
 __forceinline void  __cdecl FUN_00806bf0(void*);
 void  __cdecl SetTooltipText(void*, const unsigned short*, int, int);
 __forceinline unsigned char __cdecl FUN_006a1250(void*, unsigned, void*);
@@ -5257,7 +5273,6 @@ extern "C" char g_1403758[];
 extern "C" char g_13ff648[];
 extern "C" char g_1462748[];
 extern "C" char g_1462738[];
-extern unsigned short eastl_gEmptyString16_end[];
 
 struct VObj_ecbb10 { virtual void slot0(int); virtual void slot1(); };
 struct VObj0_ecbb10 { virtual void vt0(); };
@@ -5376,7 +5391,7 @@ void* TC_780_ecbb10::FUN_00ecc780(void* src)
     _ReadWriteBarrier();
     s->s80.begin = ((unsigned short*)gEmptyString16);
     s->s80.end = ((unsigned short*)gEmptyString16);
-    s->s80.cap = eastl_gEmptyString16_end;
+    s->s80.cap = (unsigned short*)gEmptyString16 + 1;
     return s;
 }
 
@@ -5518,7 +5533,7 @@ struct Msg_ecbb10 {
 };
 struct PLay_ecbb10 { unsigned m00, m04, m08, m0c, m10; void* m14; };
 struct PSrc_ecbb10 { unsigned m00, m04, m08; void* mKey0c; unsigned m10; void* mKey14; };
-struct CStr_ecbb10 { unsigned w[9]; const unsigned short* GetText(); };
+struct CStr_ecbb10 { unsigned w[9]; __forceinline const unsigned short* GetText(); };
 struct TC_b474c0 { void* FUN_00b474c0(void* key); };
 struct UI_s00ef_ee60 { void f_eff600(int); };
 struct TC_5c6ca0 { __forceinline void FUN_005c6ca0(void*, void*, void*, void*); };
@@ -6126,7 +6141,7 @@ struct KillSlotMsg
         mVtbl = (void*)vtbl_SlotMessage;
         mRCFlags = 0;
     }
-    void Destruct();            // 0x00421cf0  SlotMessage::Destruct
+    __forceinline void Destruct();            // 0x00421cf0  SlotMessage::Destruct
 };
 void cTestScript::KillMessage(int msg, int p)
 {
@@ -6196,7 +6211,7 @@ struct WStr { unsigned short *begin, *end, *cap; };
 struct StageSet    {
     char pad_00[0x70]; StageRecord* frames;
     void fn25190(void* res, void* flag);                     // 0x00f25190
-    bool FinalizeString(WStr *name);                          // 0x00f28b80
+    __forceinline bool FinalizeString(WStr *name);                          // 0x00f28b80
 };
 struct ListObj     { StageSet* set; void** begin; void** end; };
 struct GameRoot    { char pad_00[0x74]; void* pool; };
@@ -6683,7 +6698,7 @@ struct TreeFind2 {
     VecMapIter<int> insert(VecMapIter<int> position, const VecMapPair<int>& value) { return DoInsertValue(position, value, VecMapTrueType()); }
 };
 // 6-arg debug allocator operator new(size, name, flags, debugFlags, file, line)
-void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, const char* file, int line);
+__forceinline void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, const char* file, int line);
 
 // @ 0x00ec8e50
 void FUN_00ec8e50(int param_1, int param_2)
@@ -7283,7 +7298,7 @@ namespace SP {
 struct cString3 {
     uint32_t pad[5];
     cString3(uint32_t id, uint32_t textId, const wchar_t* text);   // 0x006b5770
-    const wchar_t* GetText();                                      // 0x006b55c0
+    __forceinline const wchar_t* GetText();                                      // 0x006b55c0
     ~cString3();                                                   // 0x006b5240
 };
 }
@@ -7773,11 +7788,16 @@ u8 cTestScript::HandleMessage(int msg, void* args)
 // 0x00ec5e80 - 965 bytes: the cTestScript state-machine driver
 // =======================================================================
 // The object held in mpAuth (this in ecx): fills or checks the key lists.
+namespace mig_0066f9f0 { namespace port_006707a0 { struct IdVector; } }
+struct KeyVec_s2b3d0;
 struct PropBaseA22 {
     bool FUN_00f2c330(bool, struct KeyVec_s2b3d0*);
-    void* GetKeys(void* out, int n);                    // 0x00f2b4f0
-    void* GetBufs(void* out, int n);                    // 0x00f2b690
-    void* Resolve(void* in, void* out);                 // 0x00f2c070
+    __forceinline void* GetKeys(void* out, int n);                    // 0x00f2b4f0
+    __forceinline void* GetBufs(void* out, int n);                    // 0x00f2b690
+    void GetBufs(mig_0066f9f0::port_006707a0::IdVector* out, unsigned int flags);
+    void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags);
+    bool FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out);
+    __forceinline void* Resolve(void* in, void* out);                 // 0x00f2c070
     __forceinline u8    Check(int a, void* keys);                     // 0x00f2c330
 };
 // EA::ResourceMan manager (0x0067dcd0), vtable slot 3
@@ -8236,7 +8256,7 @@ struct Vec32 {
     Item32* mpEnd;
     Item32* mpCapacity;
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void DoInsertValues(Item32* position, unsigned n, const Item32& value);   // 0x00ec7d00
+    __forceinline void DoInsertValues(Item32* position, unsigned n, const Item32& value);   // 0x00ec7d00
     Item32* erase(Item32* first, Item32* last);                               // 0x00899420
     void Resize(unsigned n);
 };
@@ -8407,8 +8427,7 @@ struct Elem28_s00eccaf0 {
 };
 struct Elem28Raw_s00eccaf0 { uint32_t d[10]; };
 extern "C" void __stdcall vector_constructor_iterator(void*, unsigned, int, void*);  // 0x00401930
-extern "C" void __fastcall Elem28_ctor(void* self);                                 // 0x00ecc920
-#define CONSTRUCT_ARRAY_s00eccaf0(a, n) vector_constructor_iterator((a), sizeof(Elem28Raw_s00eccaf0), (n), (void*)&Elem28_ctor)
+#define CONSTRUCT_ARRAY_s00eccaf0(a, n) vector_constructor_iterator((a), sizeof(Elem28Raw_s00eccaf0), (n), (void*)&FUN_00ecc920)
 
 namespace EA { namespace Hash {
 uint32_t __cdecl FNV1_String8(const char*, uint32_t, int);             // 0x00932e80
@@ -8767,13 +8786,6 @@ struct Vec32_s00899420 { Elem32_s00899420* Erase(Elem32_s00899420*, Elem32_s0089
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };
 struct COps_s00c0_4590 { void* FUN_00c04590(); };
 struct CCM_s00c0_ddb0 { char e420(); };
-struct S_00c0f4f0 { int Count() const; };
-struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };
-struct CreatureBase_s00c1_4350 { void UpdateLocomotion(int); };
-struct cSPCreatureBase_s00c1_5310 {
-    unsigned char FUN_00c159c0(unsigned int, unsigned int, unsigned char);
-    void* FUN_00c15bd0(unsigned int, unsigned char, unsigned int);
-};
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);
@@ -9024,6 +9036,58 @@ __forceinline void* EAAllocate(uint32_t size, const char* name, int a, int b, in
 { return operator new[](size, name, a, (unsigned int)b, (const char*)c, d); }
 __forceinline void* operator_new(uint32_t size, const char* name, int flags, int align, const char* file, int line)
 { return operator new[](size, name, flags, (unsigned int)align, file, line); }
+
+#undef PlayAnimation
+#undef FUN_00c0f4f0
+#undef FUN_00c14750
+#undef FUN_00c15bd0
+struct Spatial_s00c41ec0;
+namespace SP { struct cCreatureBase_s00d7_d370; unsigned int FUN_00d7d370(cCreatureBase_s00d7_d370*, float*); }
+struct IObj2; float GetSpeed(IObj2*);
+struct SlotMessage;
+#include "SP/SlotMessage.h"
+extern "C" void* GetImportExport();
+__forceinline void Simulator_cCreatureBase::ClearAll(int a, int flags)
+{ ((Stimuli*)this)->ClearAll(a, flags); }
+__forceinline void* SP::cSPCreatureBase::FUN_00c0f8a0(int i)
+{ return ((::Simulator_cCreatureBase*)this)->GetAt(i); }
+namespace SP {
+__forceinline void* FUN_00d7d370(cSPCreatureBase* c, const Vec3* v)
+{ return (void*)FUN_00d7d370((cCreatureBase_s00d7_d370*)c, (float*)v); }
+__forceinline bool FUN_00c7d090(int obj, int* table)
+{ return ::FUN_00c7d090((void*)obj, table); }
+}
+__forceinline void Simulator_cCreatureBase::MoveToPointAndFacing(int mode, const Vec3_s00ec2250* p, const Vec3_s00ec2250* f, float a, float b)
+{ ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)mode, (Vec3f*)p, (Vec3f*)f, a, b); }
+__forceinline bool StageSet::FinalizeString(WStr* name)
+{ return ((BigObj*)this)->FinalizeString(name); }
+__forceinline const unsigned short* CStr_ecbb10::GetText()
+{ return (const unsigned short*)((const SP::cString*)this)->c_str(); }
+namespace SP {
+__forceinline const wchar_t* cString3::GetText()
+{ return ((const cString*)this)->c_str(); }
+}
+__forceinline void* __cdecl FUN_00810000(void* p)
+{ ((cSPUILayout*)p)->cSPUILayout::cSPUILayout(); return p; }
+__forceinline void* __fastcall Property_GetBool_0(void* prop)
+{ return ((const EA::Variant*)prop)->GetBool(); }
+__forceinline void* __fastcall Property_GetInt_0(void* prop)
+{ return ((const EA::Variant*)prop)->GetInt(); }
+__forceinline void KillSlotMsg::Destruct()
+{ ((SlotMessage*)this)->Destruct(); }
+extern "C" __forceinline void* FUN_005f7930()
+{ return GetImportExport(); }
+namespace port_00dcbf00 { __forceinline float __cdecl GetSpeed(void* loco) { return ::GetSpeed((IObj2*)loco); } }
+__forceinline void Vec32::DoInsertValues(Item32* position, unsigned n, const Item32& value)
+{ ((BigVec*)this)->Insert((Big*)position, n, (const Big*)&value); }
+__forceinline void* PropBaseA22::GetKeys(void* out, int n)
+{ FUN_00f2b4f0((KeyVec_s2b3d0*)out, n); return out; }
+__forceinline void* PropBaseA22::GetBufs(void* out, int n)
+{ GetBufs((mig_0066f9f0::port_006707a0::IdVector*)out, (unsigned int)n); return out; }
+__forceinline void* PropBaseA22::Resolve(void* in, void* out)
+{ return (void*)FUN_00f2c070((KeyVec_s2b3d0*)in, (KeyVec_s2b3d0*)out); }
+__forceinline void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, const char* file, int line)
+{ return operator new[](size, name, a, (unsigned int)b, file, line); }
 
 // Globals this file owns.
 float gDragX0_16c75b0;

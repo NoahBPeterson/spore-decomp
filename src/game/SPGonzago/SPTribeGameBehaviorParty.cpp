@@ -50,7 +50,7 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
 namespace SP { class cGameData_s00af_9aa0; }
 namespace eastl { struct rbtree_node_base; }
 struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
-    void advance();  // 0x00abeb20
+    AgentFilterRange& advance();  // 0x00abeb20
 };
 struct SlotVector {  // defined in SPGonzago/Interaction.cpp
     int size();  // 0x00abefd0
@@ -160,7 +160,8 @@ struct FnC8F6E0  { void*  __thiscall f(int); };
 struct FnD7A010  { char   __thiscall f(void* pObj); };
 struct FnABF320  { void   __thiscall f(); };
 struct FnAFBA10  { void   __thiscall f(); };
-struct FnC2E4E0  { void   __thiscall f(); };
+void NoOp();  // 0x00c2e4e0
+struct FnC2E4E0  { void f() { NoOp(); } };
 struct FnE5C780  { void   __thiscall f(void** ppOut, void** pKey); };
 struct AgentArgs {
     void* mpBlocks;          // +0x00
@@ -247,6 +248,9 @@ struct Creature : VT {
     SpatialObject mSpatial;          // +0xc0
     U8            mPadC4[0xb58 - 0xc4];
     U32           mFlagsB58;         // +0xb58
+};
+struct ThiscallStub {  // defined in SPGonzago/_at_00ac0000.cpp
+    int FUN_00ac0730(void*, void*);  // 0x00ac0730
 };
 struct Comparator {
     char __thiscall FUN_00ac0730(void* pA, void* pB);

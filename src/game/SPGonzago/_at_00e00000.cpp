@@ -529,7 +529,9 @@ struct il2c_vc15 {
     virtual int s1();
 };
 extern "C" int __cdecl FUN_0067dcc0(...);
-struct C_01077ae0 { int FUN_01077ae0(unsigned int); };
+struct cSPUILayout_s0107_7470;
+unsigned int __stdcall FUN_01077ae0(cSPUILayout_s0107_7470* layout);  // 0x01077ae0
+struct C_01077ae0 { __forceinline int FUN_01077ae0(unsigned int n) { return (int)((unsigned int(__stdcall*)(unsigned int))&::FUN_01077ae0)(n); } };
 
 // Declarations the functions below use (from s00e094f0.cpp).
 namespace port_00e09ca0 {

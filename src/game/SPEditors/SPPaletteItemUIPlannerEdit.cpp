@@ -610,12 +610,6 @@ namespace Editor {
 }
 }
 namespace SP {
-class cString_s005e_f440 {
- public:
-  cString_s005e_f440();                    // 0x006b5060
-  ~cString_s005e_f440();                   // 0x006b5240
-  uint32_t pad[5];
-};
 }
 namespace SP {
 typedef SP::cPropertyList cPropertyList_s005e_f440;
@@ -645,7 +639,7 @@ bool GetPropertyAsUint32(cPropertyList_s005e_f440* list, uint32_t id, uint32_t* 
 }
 #endif
 }
-extern "C" bool GetPropertyAsText(SP::cPropertyList_s005e_f440* list, uint32_t id, SP::cString_s005e_f440* result);  // 0x006a1360
+extern "C" bool GetPropertyAsText(SP::cPropertyList_s005e_f440* list, uint32_t id, SP::cString* result);  // 0x006a1360
 extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList_s005e_f440* list, uint32_t id, Key_s005e_f440* result);  // 0x006a1250
 namespace SP {
 bool gbSwatchPlannerMode = true;  // 0x0151b854
@@ -989,7 +983,7 @@ namespace SP {
 void cSPPaletteItemUIPlannerEdit::OnRollover()
 {
   if (mSwatch) {
-    cSPUIPropertyLayout_s005e_e480* layout = GetEditorUI()->GetPropertyLayout();
+    cSPUIPropertyLayout_s005e_e480* layout = ((cEditorUI*)SwatchManager())->GetPropertyLayout();
     if (layout) {
       const uint32_t textID = mLocked ? 0x4ecf388 : 0x4ecf38a;
       AutoRefCount_s005e_e480<cSPEditorVehicleAbilities> content(new ("Editor", 0, 0, 0, 0) cSPEditorVehicleAbilities(
@@ -997,7 +991,7 @@ void cSPPaletteItemUIPlannerEdit::OnRollover()
       layout->SetItem(mPaletteItem, mInfo, content, true);
       layout->SetMode(2);
       const RectT_s005e_e480 screen = ((EA::UTFWin::IWindowManager* (*)())&SP::WindowManager)()->GetMainWindow()->GetRealArea();
-      layout->SetPositionAndOffset(mSwatch->mX, mSwatch->mY, (screen.right - screen.left) * 0.1875f,
+      ((::cSPUIPropertyLayout*)layout)->SetPositionAndOffset(mSwatch->mX, mSwatch->mY, (screen.right - screen.left) * 0.1875f,
                                    (screen.bottom - screen.top) * 0.0f);
     }
     mSwatch->SetShowLock(true);
@@ -1128,11 +1122,11 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   if (PropertyManager()->GetPropertyList(item->mItemKey.mInstance, item->mItemKey.mGroup,
                                          propList.AsPPTypeParam())) {
     GetPropertyAsUint32(propList, 0x4294750, &mSlotID);
-    cString_s005e_f440 caption;
+    SP::cString caption;
     EA::UTFWin::IWindow* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
     if (captionWin && GetPropertyAsText(propList, 0x33854b51, &caption)) {
       EA::UTFWin::IWindow& captionWindow = *captionWin;  // a reference: cl forms the slot address before GetText
-      captionWindow.SetText(((SP::cString*)&caption)->c_str());
+      captionWindow.SetText(caption.c_str());
     }
     Key_s005e_f440 imageKey(0, 0, 0);
     mWinIcon = mLayout->FindWindowByID(0xd38561ca, true);

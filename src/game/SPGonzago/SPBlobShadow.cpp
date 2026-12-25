@@ -583,6 +583,7 @@ OwnPtrV1* OwnPtrV1::Reset()
     return this;
 }
 
+namespace Resource_s0040_4660 { class ThreadedObject_s0040_4660 { public: virtual ~ThreadedObject_s0040_4660(); virtual int AddRef(); virtual int Release(); }; }  // defined in SPBake/SPEditorBaker.cpp
 // @ 0x0041d8b0
 ThreadedRef* ThreadedRef::Assign(BlobShadowThreadedObject* n)
 {
@@ -592,7 +593,7 @@ ThreadedRef* ThreadedRef::Assign(BlobShadowThreadedObject* n)
             _InterlockedIncrement(&n->rc);
         p = n;
         if (old)
-            old->Release();
+            ((Resource_s0040_4660::ThreadedObject_s0040_4660*)old)->ThreadedObject_s0040_4660::Release();
     }
     { int pad[3]; }
     return this;

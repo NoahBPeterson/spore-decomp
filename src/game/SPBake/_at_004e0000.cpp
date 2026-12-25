@@ -948,7 +948,7 @@ fixed_hashtable_allocator::fixed_hashtable_allocator(const fixed_hashtable_alloc
 }
 
 void* allocate_memory(fixed_hashtable_allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);  // 0x004E43C0
-void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);                  // 0x0042DEE0
+inline void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset) { return EASTL_Allocate(&a, n, alignment, alignmentOffset); }   // 0x0042DEE0
 
 template <class K, class V> struct pair {
     K first;
@@ -1456,6 +1456,7 @@ void CVec::DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061
 } // namespace mig_s004e2f20
 
 // ---- items of slice s004e12c0 begin (self-contained functional-match helpers)
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
 namespace mig_s004e12c0 {
 
 struct PropertyHolder {
@@ -1696,7 +1697,7 @@ struct MapKeyLess {
 struct MapVectorBase {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
     inline MapVectorBase(const MapAllocator&) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~MapVectorBase();
+    inline ~MapVectorBase() { ((::mig_s00425240::ObjectVector*)this)->Free(); }   // 0x00425990
 };
 inline void DestroyRange_s004e12c0(uint32_t* first, uint32_t* last)
 {

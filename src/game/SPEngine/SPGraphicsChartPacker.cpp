@@ -49,7 +49,7 @@ template <typename T> __forceinline void ClearSpans(T*& begin, T*& end)
 }
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);                           // memcpy (0x011e0744)
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
-extern "C" __declspec(noalias) void  ThreadSleep(void* p);
+namespace EA { namespace Thread { __declspec(noalias) void ThreadSleep(const unsigned int& milliseconds); } }   // 0x00921df0
 
 int gGridResolution = 128;   // 0x01532b94
 float gChartPackScale = 0.85f;   // 0x01532da4
@@ -943,7 +943,7 @@ void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCou
 }
 
 // @ 0x006df8f0
-SP::cClusterRect_s006d_eee0* GetPartitionCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, SP::cClusterRect_s006d_eee0 pivotValue, const cRectAreaSort& compare)
+__declspec(noinline) SP::cClusterRect_s006d_eee0* GetPartitionByArea(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, SP::cClusterRect_s006d_eee0 pivotValue, cRectAreaSort compare)
 {
     uint pivotArea = AreaKey(pivotValue);
     for (;; ++first) {
@@ -1569,8 +1569,8 @@ bool ChartSet::RectPackCharts(int flag)
             }
         }
         int j = 0;
-        int sleepArg = 0;
-        ThreadSleep(&sleepArg);
+        unsigned int sleepArg = 0;
+        EA::Thread::ThreadSleep(sleepArg);
         ++iter;
         if (!failed)
             break;

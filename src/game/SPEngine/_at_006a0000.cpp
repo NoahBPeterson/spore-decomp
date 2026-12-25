@@ -52,6 +52,12 @@ struct WString {
 void WStr_Format(WString* out, const wchar_t* fmt, uint32_t value);   // 0x0041e050
 
 // --- eastl wstring vector used by the RegEnumKeyExW enumeration ------------
+namespace eastl {
+class allocator;
+template <typename T, typename A> class basic_string;
+}
+typedef eastl::basic_string<wchar_t, eastl::allocator> EAWString;
+EAWString* CopyWStrings(const EAWString* first, const EAWString* last, EAWString* dst);  // 0x0084ab40
 struct WStrVector {
     WString* mpBegin;      // +0
     WString* mpEnd;        // +4
@@ -59,7 +65,6 @@ struct WStrVector {
     void push_back(const WString& value);                    // 0x00553f10
     WString* DoDestroyValues(WString* first, WString* last); // 0x0084aad0
 };
-WString* CopyWStrings(const WString* first, const WString* last, WString* dst);  // 0x0084ab40
 
 // --- subobject constructors referred to by the big object constructor ------
 struct cPropertyList {
@@ -197,7 +202,7 @@ int FUN_006abc90(void* hRoot, const wchar_t* subKey, WStrVector* out)
 {
     WString* first = out->mpBegin;
     WString* last = out->mpEnd;
-    WString* r = CopyWStrings(last, last, first);
+    WString* r = (WString*)CopyWStrings((const EAWString*)last, (const EAWString*)last, (EAWString*)first);
     out->DoDestroyValues(r, out->mpEnd);
     out->mpEnd -= (last - first);
 
@@ -258,5 +263,5 @@ void* ResHashAllocator_6ac260::AllocateAny(uint32_t size, int flags)
 }
 
 // @ 0x006abed0
-extern void RW_0x926640();
-void FUN_006abed0() { RW_0x926640(); }
+extern "C" void FUN_00926640();
+void FUN_006abed0() { FUN_00926640(); }

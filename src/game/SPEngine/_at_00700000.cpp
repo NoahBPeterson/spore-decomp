@@ -397,8 +397,9 @@ struct cCellListPtrVec {
     void* begin; void* end; void* cap; int pad[2];
     ~cCellListPtrVec() { FreeVecBuf(begin); }
 };
-struct cCellListRecVecA { void* begin; void* end; void* cap; int pad[2]; ~cCellListRecVecA(); };   // 0x41eb80
-struct cCellListRecVecB { void* begin; void* end; void* cap; int pad[2]; ~cCellListRecVecB(); };   // 0x41f270
+struct RefVector { void* begin; void* end; void* cap; int pad[2]; ~RefVector(); };   // 0x41eb80
+struct Tmp7c;
+template <class T> struct Vec { void* begin; void* end; void* cap; int pad[2]; ~Vec(); };   // 0x41f270
 struct cCellListRef {
     IObject* mp;
     ~cCellListRef() { if (mp != 0) mp->Release(); }
@@ -406,8 +407,8 @@ struct cCellListRef {
 struct cCellListObj : cCellListBase {
     cCellListByteVec v018, v040, v068, v090, v0b8;   // 0x018
     cCellListPtrVec  v0e0;                          // 0x0e0
-    cCellListRecVecA v0f4;                          // 0x0f4
-    cCellListRecVecB v108;                          // 0x108
+    RefVector v0f4;                                 // 0x0f4
+    Vec<Tmp7c> v108;                                // 0x108
     Vector3            mMin;                          // 0x11c
     Vector3            mMax;                          // 0x128
     float            f134;
@@ -453,8 +454,6 @@ struct ImageData {
 struct Stream { void* mVtbl; };
 typedef char (__thiscall *StreamWriteFn)(void* self, void* data, unsigned count);
 namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int); } }
-char __cdecl ReadBlocks(void* stream, int n, int flag);                   // 0x0093a890
-char __cdecl ReadInto(void* stream, void* dst, int n);                    // 0x0093a6c0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
@@ -470,15 +469,15 @@ bool __cdecl Image_Read(void* stream, ImageData* d)
     d->mFlags = flags;
     int n;
     if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &n, 1, 0)) return false;
-    if (!ReadBlocks(stream, n, 1)) return false;
+    if (!EA::IO::HasRoom((EA::IO::IStream*)stream, n, 1)) return false;
     if (d->mData)
         operator delete(d->mData);
     d->mData = operator new(n, "Graphics/cImageData", 0, 0, 0, 0);
-    return ReadInto(stream, d->mData, n) != 0;
+    return ((char (__cdecl *)(void* stream, void* dst, int count))&EA::IO::ReadBytes)(stream, d->mData, n) != 0;
 }
 
 // @ 0x00704500
-bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
+__declspec(noinline) bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
 {
     unsigned v = 0;
     if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
@@ -494,7 +493,7 @@ bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
 }
 
 // @ 0x007045d0
-bool __cdecl Image_ReadV2(void* stream, ImageData* d)
+__declspec(noinline) bool __cdecl Image_ReadV2(void* stream, ImageData* d)
 {
     if (!Image_Read(stream, d))
         return false;
@@ -502,7 +501,7 @@ bool __cdecl Image_ReadV2(void* stream, ImageData* d)
 }
 
 // @ 0x00704620
-bool __cdecl Image_WriteV1(void* stream, ImageData* d)
+__declspec(noinline) bool __cdecl Image_WriteV1(void* stream, ImageData* d)
 {
     unsigned n = (unsigned)(d->mHeight * d->mPitch);
     if (!Image_Write(stream, d, n))
@@ -512,7 +511,7 @@ bool __cdecl Image_WriteV1(void* stream, ImageData* d)
 }
 
 // @ 0x00704670
-bool __cdecl Image_WriteV2(void* stream, ImageData* d)
+__declspec(noinline) bool __cdecl Image_WriteV2(void* stream, ImageData* d)
 {
     unsigned n = (unsigned)(d->mHeight * d->mPitch) * 6;
     if (!Image_Write(stream, d, n))
@@ -522,22 +521,21 @@ bool __cdecl Image_WriteV2(void* stream, ImageData* d)
 }
 
 // @ 0x007046c0
-bool __cdecl Image_WriteV0(void* stream, ImageData* d)
+__declspec(noinline) bool __cdecl Image_WriteV0(void* stream, ImageData* d)
 {
     return Image_Write(stream, d, (unsigned)(d->mHeight * d->mWidth));
 }
 
 // @ 0x007046e0
-void sub_704500(void*, void*, int);   // 0x00704500 (Image_Write)
 void FUN_007046e0(void* a, void* b)
 {
-    sub_704500(a, b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 4);
+    Image_Write(a, (ImageData*)b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 4);
 }
 
 // @ 0x00704700
 void FUN_00704700(void* a, void* b)
 {
-    sub_704500(a, b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 6);
+    Image_Write(a, (ImageData*)b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 6);
 }
 
 // @ 0x00704730
@@ -618,9 +616,6 @@ bool __stdcall FUN_00704890(int a, int b)
 // @ 0x00704950
 bool  sub_7045d0(void*, void*);
 bool  sub_704400(void*, void*);
-int   sub_704620(void*, void*);
-int   sub_704670(void*, void*);
-int   sub_7046c0(void*, void*);
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct Res4950 {
     virtual void r0();
@@ -646,10 +641,10 @@ bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int 
     if (*(int*)(param_1 + 0xc) != param_4)
         return false;
     switch (*(int*)(param_1 + 0xc)) {
-    case 0x3e421e9: return sub_704620(ref.p, (void*)param_1) != 0;
-    case 0x3e421ea: return sub_704670(ref.p, (void*)param_1) != 0;
+    case 0x3e421e9: return ((int(__cdecl*)(void*, void*))&Image_WriteV1)(ref.p, (void*)param_1) != 0;
+    case 0x3e421ea: return ((int(__cdecl*)(void*, void*))&Image_WriteV2)(ref.p, (void*)param_1) != 0;
     case 0x3e421eb: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
-    case 0x3e421ec: return sub_7046c0(ref.p, (void*)param_1) != 0;
+    case 0x3e421ec: return ((int(__cdecl*)(void*, void*))&Image_WriteV0)(ref.p, (void*)param_1) != 0;
     case 0x3e421ed: return ((int(__cdecl*)(void*, void*))&FUN_007046e0)(ref.p, (void*)param_1) != 0;
     case 0x3e421ef: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
     default: return false;

@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1446834[];
-extern "C" char g_1446838[];
 extern "C" char g_1446a8c[];
 extern "C" char g_1446a90[];
 
@@ -122,7 +120,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
 __forceinline void KeySet::DoFreeNodes(HNode** b, unsigned n) { ((HashTable*)this)->vecRelease(b, n); }
 struct Mutex {
     char s[0x20];
-    void __thiscall ctor(int a, int b);            // 0x9222a0
 };
 struct PtrVec {
     void** b; void** e; void** c;
@@ -288,8 +285,8 @@ bool FrameSet::Bind(int** a1, int id, int* a3)
 // @ 0x00997cc0
 void* Obj33::ScalarDtor(unsigned flags)
 {
-    *(void**)((char*)this + 0) = (void*)g_1446838;
-    *(void**)((char*)this + 4) = (void*)g_1446834;
+    *(void**)((char*)this + 0) = (void*)g_vtbl_1446838;
+    *(void**)((char*)this + 4) = (void*)g_vtbl_1446834;
     clear();
     int p = *(int*)((char*)this + 0xc);
     if (p != 0 && *(int*)(p - 4) != 0)
@@ -430,7 +427,7 @@ SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
     mListeners.e = 0;
     mListeners.c = 0;
     mOwner = owner;
-    mMutex.ctor(0, 1);
+    ((EA::Thread::Mutex*)&mMutex)->EA::Thread::Mutex::Mutex(0, true);
     void* mgr = EA::ResourceMan::GetManager();
     if (mgr)
         VF(mgr, 0x40, void(__thiscall*)(void*, int, void*, void*, int, int))(mgr, 1, (void*)OnResourceChanged, this, 0, 0);

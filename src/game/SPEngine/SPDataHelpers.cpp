@@ -351,14 +351,14 @@ inline RefGuard::~RefGuard() { p->sub.Release(); }
 // ---- items of slice s006860e0 end
 
 // ---- items of slice s006870a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char __cdecl FUN_00685710(const wchar_t*, void*);       // 0x0685710
+bool FUN_00685710(int root, void** context);             // 0x0685710
 extern "C" int g_count = -1;                    // 0x0152b348
 extern "C" char* g_array;                   // 0x015fea00
 extern "C" char* g_arrayEnd = 0;                // 0x015fea04
-extern "C" void  FUN_00685770(void*, const wchar_t*, int);         // 0x00685770
+struct IDatabaseOwner_s0068_4ee0;
+bool FUN_00685770(IDatabaseOwner_s0068_4ee0* owner, const wchar_t* path, int flag);   // 0x00685770
 extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 typedef char (__cdecl *PkgFilter)(const wchar_t*, void*);
-extern "C" int  __cdecl RegisterPackages(void*, const void*, PkgFilter, void*, int); // 0x06872f0
 struct Elem28 {
     uint8_t flag;
     uint8_t pad[3];
@@ -882,7 +882,7 @@ extern "C" bool RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb
 // @ 0x00687590
 extern "C" void Thunk_687590(void* a, void* b, int c)
 {
-    RegisterPackages(a, b, 0, 0, c);
+    RegisterPackagesDef(a, (const wchar_t*)b, 0, 0, c);
 }
 
 // @ 0x006875b0
@@ -897,7 +897,7 @@ extern "C" void IteratePackages(void* param)
                 case 1: flag = 1; break;
                 case 2: flag = 100; break;
                 }
-                RegisterPackages(param, *(void* volatile*)(e + 8), 0, 0, flag);
+                RegisterPackagesDef(param, *(const wchar_t* volatile*)(e + 8), 0, 0, flag);
             }
             ++i;
         } while (i <= g_count);
@@ -989,12 +989,18 @@ struct DatabaseBase_00687610 {
     virtual void Slot5();
     virtual bool Open(int access, int sharing, int flags);   // +0x18
 };
-struct DirectoryFiles_00687610 : DatabaseBase_00687610, DatabaseCount_00687610 {
+namespace EA { namespace ResourceMan {
+class DatabaseDirectoryFiles : public DatabaseBase_00687610, public DatabaseCount_00687610 {   // defined in UTFSpore_Win32/DatabaseDirectoryFiles.cpp
+public:
     int mData[0x58];
-    DirectoryFiles_00687610(const wchar_t* directory, int flags);   // 0x008d7400
-    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
-    static void operator delete(void*, const char*, int, int, int, int);       // 0x00926060
+    DatabaseDirectoryFiles(const wchar_t* location, EA::Allocator::ICoreAllocator* allocator);   // 0x008d7400
+    static void* operator new(size_t size, const char* name, int flags, int debugFlags, int file, int line)   // 0x00926020
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, (const char*)file, line);
+    }
+    static void operator delete(void* p, const char*, int, int, int, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 };
+}}
 struct ResourceManager_00687610 {
     virtual void Slot0();
     virtual void Slot1();
@@ -1059,17 +1065,17 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
         preloadLevel = level + 1;
         priority = level + 2;
     }
-    RegisterPackages(manager, base, &FUN_00685710, &context, level);
+    RegisterPackagesDef(manager, base, (PkgFilter)&FUN_00685710, &context, level);
 
     TextW_00687610 path(base);
     path.append(L"Preload.package");
-    FUN_00685770(manager, path.c_str(), preloadLevel);
+    FUN_00685770((IDatabaseOwner_s0068_4ee0*)manager, path.c_str(), preloadLevel);
 
     SP::sAppProperties->BoolProp(0xce1c9372);
     const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
     const int directoryPriority = priority + 100;
     if (EA::IO::Directory::Exists(directory)) {
-        Ref_00687610<DirectoryFiles_00687610> files(new ("App", 0, 0, 0, 0) DirectoryFiles_00687610(directory, 0));
+        Ref_00687610<EA::ResourceMan::DatabaseDirectoryFiles> files(new ("App", 0, 0, 0, 0) EA::ResourceMan::DatabaseDirectoryFiles(directory, 0));
         files->Initialise();
         if (files->Open(1, 6, 0)) {
             manager->AddExtension(0xb1b104, L"prop");

@@ -46,7 +46,7 @@ extern "C" const double g_neg_one;        // 0x1454410
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_one;                                                              // 0x01485720 1.0f
-extern float g_identityMatrix[9];                                                // 0x01679250
+extern float gModelIdentityMatrix[9];                                                // 0x01679250
 extern "C" char vtbl_GmeIComponent[];                                               // 0x013f21d4
 extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
 extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
@@ -490,7 +490,7 @@ cModelEffect::cModelEffect(cModelDescription* desc)
     mComponentXform.mTranslation.z = g_defaultTranslation.z;
     _ReadWriteBarrier();
     mComponentXform.mScale = one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mComponentXform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_identityMatrix)));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mComponentXform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(gModelIdentityMatrix)));
     float one2 = g_one;
     mHasLOD = 0;
     _ReadWriteBarrier();

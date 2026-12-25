@@ -1,1 +1,12 @@
 0169d580 SP::g_pCommunityEditor
+01479158 kCommunityEditorMessageIDs
+0158236c g_bCommunityEditorFirstActivate
+01582370 kLinkColorA
+0158237c kLinkColorB
+01582388 kLinkColorC
+01582394 kLinkColorD
+0169d58c g_Vector3Zero
+01582544 SP::kVehicleHintKey
+01582574 SP::kBuildingHintKey
+015da7c4 SP::Editor::kDefaultValidationLevel
+015fd918 SP::sAppProperties

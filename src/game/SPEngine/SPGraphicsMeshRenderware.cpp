@@ -906,7 +906,7 @@ struct cKDBuildNode {
     ~cKDBuildNode() { delete mpLeft; delete mpRight; }
     uint32_t Build(cAABBoxVector* pBoxes, uint32_t* pOrder, int maxLeafSize, int maxDepth); // @ 0x0072a8c0
 };
-void WriteKDTree(cKDBuildNode* pRoot, rw::collision::KDTree* pTree); // @ 0x00729990
+void* cKDBuildNode::sFreeList;
 struct __declspec(align(16)) cAABBox4 {
     rw::math::vpu::Vector3 mMin;
     rw::math::vpu::Vector3 mMax;
@@ -1310,7 +1310,7 @@ double ComputeSplitCost(float* boxA, int nodePtr)
 }
 
 // @ 0x00729990
-extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf) throw(...)
+__declspec(noinline) extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf) throw(...)
 {
     if (buf->mCount <= 0)
         return;
@@ -2360,7 +2360,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         }
     }
 
-    WriteKDTree(&root, pTree->m_map);
+    WriteKdTreeNodes((int)&root, (OutBuf*)pTree->m_map);
     ((rw::collision::Aggregate*)pTree)->Update();
     rw::collision::TriangleKDTreeProcedural::Triangle* pTris = pTree->m_tris;
 

@@ -273,7 +273,6 @@ struct SpLaunch {
 class cSporeLaunchCtx {
 public:
     void Init(void* param);                             // va 00e01570
-    void Finish();                                      // va 00644b60
 };
 struct cActiveView {
     uint8_t pad00[0x289];
@@ -443,11 +442,12 @@ typedef unsigned int   uint32;
 void*     FUN_0067cae0();                              // 0x0067cae0
 extern "C" void*     CivModeStrategy() throw(...);                              // 0x00cf74c0  cCivModeStrategy::Get
 extern "C" void*     SpaceGameGet() throw(...);                              // 0x01002bd0  SpaceGameGet
-extern "C" void* __stdcall OnlineSystem(int a) throw(...);                   // 0x0067de90
+namespace SP { extern "C" void* OnlineSystem() throw(...); }        // 0x0067de90
 void* __fastcall FUN_00644b10(void* self);             // 0x00644b10  (returns self)
-void  __fastcall FUN_00644b60(void* self);             // 0x00644b60  (dtor)
+struct TwoRef { void Release2(); };                             // 0x00644b60  (dtor)
 void  __fastcall FUN_005fdf40(void* self);             // 0x005fdf40  AchievementNotifier::Update
-char  __fastcall FUN_00e393b0(void* self);             // 0x00e393b0  (thiscall)
+struct Timeline_s00e3_8ce0;
+int   __fastcall FUN_00e393b0(Timeline_s00e3_8ce0* self, void* other);   // 0x00e393b0
 void  __fastcall FUN_00e190c0(void* self);             // 0x00e190c0  (thiscall)
 struct HintsSink { };               // 0x0067ca50
 struct WinProc   { };         // 0x00e010c0
@@ -727,10 +727,10 @@ typedef void* (__thiscall* VFnPUI)(void*, uint32_t, int);
 typedef void  (__thiscall* VFnVV)(void*, void*);
 typedef void  (__thiscall* VFnVFF)(void*, float, float);
 #define VSLOT(o, off) (*(void**)((char*)(*(void**)(o)) + (off)))
+bool __stdcall FUN_00ed9e60(char a);   // 0x00ed9e60
 struct cNibbleHolder {
     bool HasBits();                 // 0x00b18e40
     char  F_00ae9390();                 // 0x00ae9390
-    char  F_00ed9e60(int a);            // 0x00ed9e60
 };
 void* g_16c7aa4;
 int g_15fd918;
@@ -788,7 +788,6 @@ struct SPUILayout {
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
-struct DirectPropListObj { void FUN_006a17e0(unsigned int key, int value); };   // SetBoolProperty (thiscall)
 struct GUIRootObj {
     void  resetA();   // 0x0093a2e0 (equiv t3)
     void  resetB();   // 0x0093a2e0 (equiv t3)
@@ -1202,9 +1201,9 @@ __declspec(noinline) void UIThing::FUN_00e01270()
 {
     void* g = SP::GameTimeManager();
     uint8_t b = *(uint8_t*)((char*)g + 0x48);
-    int v = (~(int)b) & 1;                       // `not al; and al,1`
+    bool v = (~(int)b) & 1;                       // `not al; and al,1`
     void* propList = (void*)(uint32_t)g_15fd918;
-    ((DirectPropListObj*)propList)->FUN_006a17e0(0x387d0a8u, v);
+    ((SP::cDirectPropertyList*)propList)->SetBoolProperty(0x387d0a8u, v);
     g = SP::GameTimeManager();
     ((ns00b318d0::cGameTimeManager_s00b318d0*)g)->TogglePauseGate(0x4bf38a8);
 }
@@ -1284,7 +1283,7 @@ char FUN_00e01390_impl()
     }
     if (*(int*)((char*)g_16c7aa4 + 0xcc) == 1) {
         cNibbleHolder* panel = (cNibbleHolder*)*(void**)((char*)g_16c7aa4 + 0x10);
-        if (!panel->F_00ed9e60(1))
+        if (!((char(__thiscall*)(void*, int))FUN_00ed9e60)(panel, 1))
             return 0;
     }
     return 1;
@@ -1722,7 +1721,7 @@ extern "C" void ShowContextSensitiveSporepedia(void* arg) throw(...)
         launch.mMode = mode;
         FUN_0064a990((cSPUIAssetBrowserLaunch*)&launch);
     }
-    ((cSporeLaunchCtx*)&launch)->Finish();
+    ((TwoRef*)&launch)->Release2();
 }
 
 // @ 0x00e02200
@@ -2078,7 +2077,7 @@ void FUN_00e02c40()
     char buf[0x48];
     void* r = FUN_00644b10(buf);
     ShowContextSensitiveSporepedia(r);
-    FUN_00644b60(buf);
+    ((TwoRef*)buf)->Release2();
 }
 
 // @ 0x00e02c60
@@ -2219,7 +2218,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             return 0;
         }
         case 0x10f366d:
-            ((SP::cTelemetry*)OnlineSystem(-1))->Flush(0);
+            ((SP::cTelemetry*)((void*(__stdcall*)(int))SP::OnlineSystem)(-1))->Flush(0);
             on_ban_content_button();
             PostSoundMessage((uint32_t)&g147f0a8, 1);
             RecordEvent2(0x6d719e97u, (uint32_t)&g147f0a8);
@@ -2245,7 +2244,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                 return 0;
             }
         case 0x10f366e:
-            ((SP::cTelemetry*)OnlineSystem(-1))->Flush(0);
+            ((SP::cTelemetry*)((void*(__stdcall*)(int))SP::OnlineSystem)(-1))->Flush(0);
             on_ban_content_button();
             PostSoundMessage((uint32_t)&g147f0a4, 1);
             RecordEvent2(0x31c0d295u, (uint32_t)&g147f0a4);
@@ -2321,7 +2320,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
         char cVar2 = ((ISpaceModeManager_s00e3_6fa0*)SP::Adjectives())->IsReady();
         char bVar4;
         if (((((GameTimeManager*)SP::GameTimeManager())->m48 >> 1) & 1) != 0 &&
-            FUN_00e393b0(SP::Adjectives()) == 0)
+            ((char(__fastcall*)(void*))FUN_00e393b0)(SP::Adjectives()) == 0)
             bVar4 = 1;
         else
             bVar4 = 0;

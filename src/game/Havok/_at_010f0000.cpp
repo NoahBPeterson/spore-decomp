@@ -744,9 +744,11 @@ struct hkWorldCallbackUtil {
     static void firePostSimulationCallback(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo);   // 0x0109F5A0
     static void fireContactPointConfirmed(hkWorld_s00ae_f610* world, hkContactPointConfirmedEvent& event);              // 0x0109F0D0
 };
+class hkEntity_s0109_e730; void hkEntityFireCollisionConfirmed(hkEntity_s0109_e730* entity, void* event);   // 0x0109E850
 struct hkEntityCallbackUtil {
     static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* entity, hkContactPointRemovedEvent& event);   // 0x0109E8E0
-    static void fireContactPointConfirmedInternal(hkEntityStub* entity, hkContactPointConfirmedEvent& event);    // 0x0109E850
+    static __forceinline void fireContactPointConfirmedInternal(hkEntityStub* entity, hkContactPointConfirmedEvent& event)    // 0x0109E850
+    { ::hkEntityFireCollisionConfirmed((::hkEntity_s0109_e730*)entity, &event); }
 };
 struct hkConstraintSolverSetup {
     static void internalAddAccumulators(hkConstraintSolverResources& r, hkEntityStub** entities, int n);        // 0x010A4D10
@@ -1300,7 +1302,7 @@ struct hkCapsuleTriangleAgent3_s010fc700
     static void  sepNormal(const hkAgent3Input& input, void* agentData, hkVector4_s010fc700& normal);        // 0x010fd0f0
 };
 }
-extern "C" void     __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry_s010f_d4c0* entry, void* agentData);            // 0x010fd0a0
+extern "C" void*    __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry_s010f_d4c0* entry, void* agentData);            // 0x010fd0a0
 extern "C" void*    __cdecl hkBoxBoxAgent3_create(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry,
                                                   void* agentData);                                        // 0x010fdb50
 extern "C" void*    __cdecl hkBoxBoxAgent3_destroy(hkAgentEntry_s010f_d4c0* entry, void* agentData, hkContactMgr_s010f_d4c0* mgr);   // 0x010fdb70
@@ -3878,7 +3880,7 @@ struct hkVelocitySnapshot
 };
 typedef char hkVelocitySnapshot_size_check[(sizeof(hkVelocitySnapshot) == 0x20) ? 1 : -1];
 
-int __cdecl FUN_010b1d70(int a1, int a2, int a3, int a4, int a5, void* out);   // 0x010b1d70
+extern "C" int hkPoweredChain_JacobiBuild(int dummy, const struct hkJacobianStream* jac, int offsetA, int offsetM, int limit, float* out);   // 0x010b1d70
 
 void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& resources, hkProcessCollisionInput& input,
                                         hkArray<hkConstraintSchemaInfo>& schemas, int& numSchemas,
@@ -3930,7 +3932,7 @@ void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& resources, 
 		}
 		else
 		{
-			int n = FUN_010b1d70(resources.m_04, schema.m_04, resources.m_0c, resources.m_14, 0x100, scratch);
+			int n = hkPoweredChain_JacobiBuild(resources.m_04, (const struct hkJacobianStream*)schema.m_04, resources.m_0c, resources.m_14, 0x100, (float*)scratch);
 			if (hkLs_areVelocitiesOk(*(float*)(*(int*)&resources + 8), schema, (const float*)scratch, n, input) != -1)
 			{
 				flags.m_data[*(unsigned short*)((char*)other + 0x94)] = 4;
@@ -4148,10 +4150,17 @@ struct hkProcessCollisionInput_s010f1df0 {
 };
 typedef hkProcessCollisionInput_s010f1df0 hkProcessCollisionInput;
 
+} struct hkBroadPhaseHandlePair_d0b0;
+class hkTypedBroadPhaseDispatcher_d0b0 { public:
+    void removePairs(hkBroadPhaseHandlePair_d0b0* deletedPairs, int numDeletedPairs) const;                                   // 0x010cc480
+    void addPairs(hkBroadPhaseHandlePair_d0b0* newPairs, int numNewPairs, const hkCollidableCollidableFilter_d0b0* filter) const;   // 0x010cc410
+}; namespace mig_s010f1df0 {
 struct hkTypedBroadPhaseDispatcher {
     static void removeDuplicates(hkLocalArray<hkBroadPhaseHandlePair_d0b0>& newPairs, hkLocalArray<hkBroadPhaseHandlePair_d0b0>& delPairs);   // 0x010cc560 (cdecl)
-    void removePairs(hkBroadPhaseHandlePair_d0b0* pairs, int n) const;                                            // 0x010cc480
-    void addPairs(hkBroadPhaseHandlePair_d0b0* pairs, int n, const hkCollidableCollidableFilter* filter) const;   // 0x010cc410
+    __forceinline void removePairs(hkBroadPhaseHandlePair_d0b0* pairs, int n) const
+    { ((const ::hkTypedBroadPhaseDispatcher_d0b0*)this)->removePairs((::hkBroadPhaseHandlePair_d0b0*)pairs, n); }
+    __forceinline void addPairs(hkBroadPhaseHandlePair_d0b0* pairs, int n, const hkCollidableCollidableFilter* filter) const
+    { ((const ::hkTypedBroadPhaseDispatcher_d0b0*)this)->addPairs((::hkBroadPhaseHandlePair_d0b0*)pairs, n, filter); }
 };
 
 class CritSec { public:                // 0x20
@@ -7770,7 +7779,7 @@ hkBroadPhase* hk3AxisSweep16CreateBroadPhase(const hkVector4_s010f9f30& offsetLo
 {
 	hk3AxisSweep* sweep = (hk3AxisSweep*)hkMemoryInstance()->allocate(sizeof(hk3AxisSweep), 0x1e);
 	sweep->m_memSizeAndFlags = (hkUint16)sizeof(hk3AxisSweep);
-	return new (sweep) hk3AxisSweep(offsetLow, offsetHigh, numMarkers);
+	return (hk3AxisSweep*)new (sweep) ::mig_s010f94c0::hk3AxisSweep(*(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetLow, *(const ::mig_s010f94c0::hkVector4_s010f94c0*)&offsetHigh, numMarkers);
 }
 
 // @ 0x010facd0
@@ -9446,7 +9455,7 @@ void* hkCapsuleTriangleAgent3::create(const hkAgent3Input& input, hkAgentEntry* 
 }
 
 // @ 0x010fd0a0
-void* __cdecl hkCapsuleTriangleAgent3_freePoints(hkAgentEntry* entry, hkUint16* pointIds, hkPointIdSink* sink)
+extern "C" void* __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry* entry, hkUint16* pointIds, hkPointIdSink* sink)
 {
 	for (int i = 0; i < 3; i++)
 	{
@@ -9675,7 +9684,6 @@ public:
 typedef hkCollisionDispatcher_s010ff6d0 hkCollisionDispatcher;
 
 // ---- external entry points ------------------------------------------------------------------------------
-extern "C" void  __cdecl hkPredGskAgent3_process();                 // 0x010fdf80
 extern "C" void  __cdecl hkGskManifold_cleanupEntry();              // 0x010ff800
 extern "C" void  __cdecl hkGskManifold_cleanupPair();               // 0x010ff880
 extern "C" void  __cdecl hkPredGskAgent3_removePoint(hkAgentEntry*, void*, hkContactPointId);
@@ -9689,7 +9697,7 @@ void __cdecl hkPredGskCylinderAgent3_register(hkCollisionDispatcher* dispatcher)
 {
 	hkCollisionDispatcher::Agent3Funcs funcs;
 	funcs.m_createFunc          = (void* (*)())&::hkPredGskCylinderAgent3_create;
-	funcs.m_processFunc         = (void* (*)())&hkPredGskAgent3_process;
+	funcs.m_processFunc         = (void* (*)())static_cast<void* (__cdecl*)(const ::hkAgent3ProcessInput_s010f_df80&, ::hkAgentEntry_s010f_df80*, void*, ::hkVector4_s00b6_5b10*, ::hkProcessCollisionOutput_s010f_df80&)>(&::process);
 	funcs.m_sepNormalFunc       = (void (*)())&hkPredGskAgent3_sepNormal;
 	funcs.m_cleanupFunc         = (void (*)())&hkGskManifold_cleanupPair;
 	funcs.m_removePointFunc     = (void (*)())&hkPredGskAgent3_removePoint;

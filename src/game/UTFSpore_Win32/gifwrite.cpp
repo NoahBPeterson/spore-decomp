@@ -8,7 +8,7 @@
 void*  __stdcall galloc(int size);              // 0x0087d4a0
 bool   __stdcall gfree(void* p);                 // 0x0087d4c0
 unsigned __stdcall gwrite(void* f, void* buf, unsigned len); // 0x0087d510
-bool   __stdcall gseek(void* f, __int64 offset);             // 0x0087d540
+void   __stdcall gseek(void* f, int offset, int origin);      // 0x0087d540
 long long __stdcall gtell(void* f);              // 0x0087d570
 extern "C" void*         __cdecl   memset(void* dst, int v, size_t n);
 extern "C" void*         __cdecl   memcpy(void* dst, const void* src, size_t n);
@@ -198,13 +198,13 @@ int __cdecl EGifCloseFile(void* g_)
 int EGifUpdateLSD(void* fd, int pos, int height, int newPos)
 {
     unsigned short buf;
-    gseek(fd, pos);
+    gseek(fd, pos, 0);
     buf = (unsigned short)height;
     if (gwrite(fd, &buf, 2) == 0)
         return 0;
     if (gwrite(fd, &buf, 2) == 0)
         return 0;
-    gseek(fd, newPos);
+    gseek(fd, newPos, 0);
     return 1;
 }
 
@@ -540,7 +540,7 @@ bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned 
 
     if (info->frameIndex == -1) {
         priv->PixelCount = -1;
-        gseek(info->fd, (unsigned)g->FramePos);
+        gseek(info->fd, g->FramePos, 0);
         unsigned char pal[0x300];
         memset(pal, 0, 0x300);
         int n = desc->paletteCount;
@@ -564,7 +564,7 @@ bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned 
         g->FramePos = gtell(info->fd);
     }
 
-    gseek(info->fd, (unsigned)g->FramePos);
+    gseek(info->fd, g->FramePos, 0);
     int transparent = priv->PixelCount;
     float fdelay = desc->fps;
     int delay = 10;

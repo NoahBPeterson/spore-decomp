@@ -60,7 +60,7 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct V3Map {  // defined in SPGonzago/SPCommunityEditor.cpp
-    V3* FindOrAdd(Any* const const&);  // 0x00d0fee0
+    rw::math::fpu::Vector3Template<float, 0>* FindOrAdd(Any* const const&);  // 0x00d0fee0
 };
 struct RefObj3;
 namespace SP { class cSPPaletteItem; }
@@ -609,7 +609,7 @@ struct AgentFilterRange {
     unsigned mField0C;       // +0x0c  forwarded unchanged
     unsigned mField10;       // +0x10  forwarded unchanged
     unsigned mField14;       // +0x14  forwarded unchanged
-    void advance();          // 0x00abeb20
+    AgentFilterRange& advance();   // 0x00abeb20
 };
 struct cInteraction {
     unsigned char mPad00[0x80];              // +0x00
@@ -1515,6 +1515,11 @@ bool cSPSpaceGameBehaviorAbducted::AddAgent(void* agent)
 // ---- slice s01032bc0: Action support types ----
 struct AgentRange { P* blocks; uint idx; int c; int d; int e; int f; };  // 6-dword iterator
 
+namespace s00b2c980 { struct SpaceTool { void FUN_00b2d910(void* arg); }; }
+class CToolManager {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    void CollectSpicePile(void* pile, CToolManager* self);  // 0x0103fe90
+};
 struct PlanetCls {
     void __thiscall m_00b81630(Vec3* out, const Vec3* pos);                   // 0x00b81630
     void* find(int* key);                                                     // 0x0103ac40
@@ -1525,17 +1530,14 @@ struct PlanetCls {
     P    __thiscall m_00ac0cb0(P a, P b, int c, int d);                       // 0x00ac0cb0
     char __thiscall SetSpeciesAsScanned(void *species);                                    // 0x00c73ea0
     void __thiscall m_00aca360(P arg);                                        // 0x00aca360
-    void __thiscall m_00b2d910(P arg);                                        // 0x00b2d910
     void __thiscall m_00c82400(P a, P pos, int flag);                         // 0x00c82400
     void __thiscall m_00c81ab0(P a, P pos, int flag);                         // 0x00c81ab0
     char __thiscall m_00c830b0(P arg);                                        // 0x00c830b0
     void __thiscall m_00c830d0(P arg, int v);                                 // 0x00c830d0
-    P    __thiscall m_00bfc5f0();                                             // 0x00bfc5f0
     P    __thiscall m_00b8dad0();                                             // 0x00b8dad0
     P    __thiscall m_00ace2c0();                                             // 0x00ace2c0
     P    __thiscall m_00c31a00(int a);                                        // 0x00c31a00
     void __thiscall m_00fffdd0(int a, uint b);                                // 0x00fffdd0
-    void __thiscall m_0103fe90(int a, P b);                                   // 0x0103fe90
     void __thiscall m_00c389c0(int a, int b);                                 // 0x00c389c0
     P    __thiscall m_01005180(int a);                                        // 0x01005180
 };
@@ -1560,14 +1562,14 @@ struct PlanetCls {
 #define A_FUN_00c421b0(r,a)            (((LocoPart_s00c4_21b0*)(r))->SetLocomotion((RefObj3*)(a)))
 #define A_FUN_00c14750(r,a)            (((CreatureBase_s00c1_4350*)(r))->UpdateLocomotion(a))
 #define A_FUN_00aca360(r,a)            (((PlanetCls*)(r))->m_00aca360(a))
-#define A_FUN_00b2d910(r,a)            (((PlanetCls*)(r))->m_00b2d910(a))
+#define A_FUN_00b2d910(r,a)            (((s00b2c980::SpaceTool*)(r))->FUN_00b2d910(a))
 #define A_SetSimAnimalAt(r,a,b,c)      (((PlanetCls*)(r))->m_00c82400(a,b,c))
 #define A_SetSimPlantAt(r,a,b,c)       (((PlanetCls*)(r))->m_00c81ab0(a,b,c))
 #define A_FUN_00ce6950(r)              (((cStarRecordRef_s00ce_6950*)(r))->GetCommContext())
 #define A_GetCurrentTerrainSphere(r)   ((P)((SP::cTerrainEditor*)(r))->GetCurrentTerrainSphere())
 #define A_FUN_00c830b0(r,a)            (((PlanetCls*)(r))->m_00c830b0(a))
 #define A_FUN_00c830d0(r,a,b)          (((PlanetCls*)(r))->m_00c830d0(a,b))
-#define A_FUN_00bfc5f0(r)              (((PlanetCls*)(r))->m_00bfc5f0())
+#define A_FUN_00bfc5f0(r)              ((P)((SP::cGameNounManager*)(r))->GetPlayerTribe())
 #define A_FUN_00fe5430(r,a,b)          (((SP::cSPBadgeManager*)(r))->FUN_00fe5430(a,b))
 #define A_FUN_00ad2620(r,a)            ((P)&((cArtifact_s00ad_2620*)(r))->FUN_00ad2620())
 #define A_FUN_00b8dad0(r)              (((PlanetCls*)(r))->m_00b8dad0())
@@ -1576,7 +1578,7 @@ struct PlanetCls {
 #define A_FUN_00ff0350(r,a)            (((SP::cCityData_s00fe_ff80*)(r))->AddValue(a))
 #define A_FUN_00c31a00(r,a)            (((PlanetCls*)(r))->m_00c31a00(a))
 #define A_FUN_00fffdd0(r,a,b)          (((PlanetCls*)(r))->m_00fffdd0(a,b))
-#define A_CollectSpicePile(r,a,b)      (((PlanetCls*)(r))->m_0103fe90(a,b))
+#define A_CollectSpicePile(r,a,b)      (((CToolManager*)(r))->CollectSpicePile((void*)(a), (CToolManager*)(b)))
 #define A_IsRare(r)                    (((cPlanetaryArtifact*)(r))->FUN_00c74ca0())
 #define A_FUN_0103ac40(r,a)            (((PlanetCls*)(r))->find((int*)(a)))
 #define A_FUN_00c389c0(r,a,b)          (((PlanetCls*)(r))->m_00c389c0(a,b))
@@ -1752,7 +1754,7 @@ bool AbductionAction::Action()
                             P sg = SpaceGameGet();
                             P playerInv = 0;
                             if (sg && (playerInv = A_GetPlayerInventory(sg)) != 0) {
-                                ::RecordEvent2(0x9fbe154b, (unsigned int)(((void*)::GetRecorderState())));
+                                ::RecordEvent2(0x9fbe154b, (unsigned int)::GetRecorderState());
                                 if (creature) {
                                     Msg m; A_MsgConstruct(&m.rc, 0); m.data0 = entry;
                                     ((void(__thiscall*)(P, uint, P, int))(*(P**)EA::Messaging::GetServer())[0x14 / 4])

@@ -25,9 +25,11 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 #include "sse_helpers.h"
 #include "types.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct SwarmElem { SwarmElem(const SwarmElem&); };                        // 0x00a87280
 namespace EA { namespace ArgScript { class cArguments; }}
 namespace EA { namespace ArgScript { struct cArgScriptParser; }}
 namespace EA { namespace Swarm { struct cParticlesDescription; }}
+namespace EA { namespace Swarm { void PolarAnglesFromVector(const rw::math::fpu::Vector3Template<float, 0>& v, float* theta, float* phi); }}   // 0x00a78fd0
 void ParseParticleState(EA::ArgScript::cArguments *, EA::Swarm::cParticlesDescription *, EA::ArgScript::cArgScriptParser *);
 namespace EA { namespace ArgScript { class cBlockCommandBase; }}
 namespace EA { namespace Swarm { void RegisterPathCommand(EA::ArgScript::cBlockCommandBase *, int, bool *, int); }}
@@ -214,7 +216,10 @@ struct cSurfaceElement {
     unsigned reserved50;                 // +0x50
     unsigned reserved54;                 // +0x54
 
-    void CopyFrom(const cSurfaceElement* src);                      // 0x00a87280
+    void CopyFrom(const cSurfaceElement* src)                       // 0x00a87280
+    {
+        ((::SwarmElem*)this)->SwarmElem::SwarmElem(*(const ::SwarmElem*)src);
+    }
 };
 
 struct SimpleVectorF {
@@ -531,44 +536,44 @@ extern "C" cSurfaceElement* __cdecl CopySurfaceRange(cSurfaceElement* first, cSu
 
 using namespace EA::Swarm;
 
-extern const char* kKeywordParticleColor;           // 0x015654d0
-extern const char* kKeywordParticleColor255;        // 0x015654d8
-extern const char* kKeywordParticleColour;          // 0x015654d4
-extern const char* kKeywordParticleColour255;       // 0x015654dc
-extern const char* kKeywordParticleAlpha;           // 0x015654e0
-extern const char* kKeywordParticleAlpha255;        // 0x015654e4
-extern const char* kKeywordParticleSize;            // 0x015654e8
-extern const char* kKeywordParticleAspect;          // 0x015654ec
-extern const char* kKeywordParticleRotate;          // 0x015654f0
-extern const char* kKeywordParticleSource;          // 0x015654f4
-extern const char* kKeywordParticleEmit;            // 0x015654f8
-extern const char* kKeywordParticleForce;           // 0x015654fc
-extern const char* kKeywordParticleWarp;            // 0x01565500
-extern const char* kKeywordParticleDirectedWalk;    // 0x01565504
-extern const char* kKeywordParticleRandomWalk;      // 0x01565508
-extern const char* kKeywordParticleStretch;         // 0x0156550c
-extern const char* kKeywordParticleLife;            // 0x01565510
-extern const char* kKeywordParticleRate;            // 0x01565514
-extern const char* kKeywordParticleInject;          // 0x01565518
-extern const char* kKeywordParticleMaintain;        // 0x0156551c
-extern const char* kKeywordParticleTexture;         // 0x01565520
-extern const char* kKeywordParticleModel;           // 0x01565524
-extern const char* kKeywordParticleMaterial;        // 0x01565528
-extern const char* kKeywordParticleFrames;          // 0x0156552c
-extern const char* kKeywordParticleAlignment;       // 0x01565530
-extern const char* kKeywordParticleLoopBoxColor;    // 0x01565534
-extern const char* kKeywordParticleLoopBoxAlpha;    // 0x01565538
-extern const char* kKeywordParticleLoopBoxColor255; // 0x0156553c
-extern const char* kKeywordParticleLoopBoxAlpha255; // 0x01565540
-extern const char* kKeywordParticleSurface;         // 0x01565544
-extern const char* kKeywordParticleMapEmit;         // 0x01565548
-extern const char* kKeywordParticleMapEmitColor;    // 0x0156554c
-extern const char* kKeywordParticleMapEmitColour;   // 0x01565550
-extern const char* kKeywordParticleMapCollide;      // 0x01565554
-extern const char* kKeywordParticleMapRepel;        // 0x01565558
-extern const char* kKeywordParticleMapAdvect;       // 0x0156555c
-extern const char* kKeywordParticleMapForce;        // 0x01565560
-extern const char* kKeywordParticlePhysics;         // 0x01565564
+const char* kKeywordParticleColor = "color";           // 0x015654d0
+const char* kKeywordParticleColor255 = "color255";        // 0x015654d8
+const char* kKeywordParticleColour = "colour";          // 0x015654d4
+const char* kKeywordParticleColour255 = "colour255";       // 0x015654dc
+const char* kKeywordParticleAlpha = "alpha";           // 0x015654e0
+const char* kKeywordParticleAlpha255 = "alpha255";        // 0x015654e4
+const char* kKeywordParticleSize = "size";            // 0x015654e8
+const char* kKeywordParticleAspect = "aspect";          // 0x015654ec
+const char* kKeywordParticleRotate = "rotate";          // 0x015654f0
+const char* kKeywordParticleSource = "source";          // 0x015654f4
+const char* kKeywordParticleEmit = "emit";            // 0x015654f8
+const char* kKeywordParticleForce = "force";           // 0x015654fc
+const char* kKeywordParticleWarp = "warp";            // 0x01565500
+const char* kKeywordParticleDirectedWalk = "directedWalk";    // 0x01565504
+const char* kKeywordParticleRandomWalk = "randomWalk";      // 0x01565508
+const char* kKeywordParticleStretch = "stretch";         // 0x0156550c
+const char* kKeywordParticleLife = "life";            // 0x01565510
+const char* kKeywordParticleRate = "rate";            // 0x01565514
+const char* kKeywordParticleInject = "inject";          // 0x01565518
+const char* kKeywordParticleMaintain = "maintain";        // 0x0156551c
+const char* kKeywordParticleTexture = "texture";         // 0x01565520
+const char* kKeywordParticleModel = "model";           // 0x01565524
+const char* kKeywordParticleMaterial = "material";        // 0x01565528
+const char* kKeywordParticleFrames = "frames";          // 0x0156552c
+const char* kKeywordParticleAlignment = "align";       // 0x01565530
+const char* kKeywordParticleLoopBoxColor = "loopBoxColor";    // 0x01565534
+const char* kKeywordParticleLoopBoxAlpha = "loopBoxAlpha";    // 0x01565538
+const char* kKeywordParticleLoopBoxColor255 = "loopBoxColor255"; // 0x0156553c
+const char* kKeywordParticleLoopBoxAlpha255 = "loopBoxAlpha255"; // 0x01565540
+const char* kKeywordParticleSurface = "surface";         // 0x01565544
+const char* kKeywordParticleMapEmit = "mapEmit";         // 0x01565548
+const char* kKeywordParticleMapEmitColor = "mapEmitColor";    // 0x0156554c
+const char* kKeywordParticleMapEmitColour = "mapEmitColour";   // 0x01565550
+const char* kKeywordParticleMapCollide = "mapCollide";      // 0x01565554
+const char* kKeywordParticleMapRepel = "mapRepel";        // 0x01565558
+const char* kKeywordParticleMapAdvect = "mapAdvect";       // 0x0156555c
+const char* kKeywordParticleMapForce = "mapForce";        // 0x01565560
+const char* kKeywordParticlePhysics = "physics";         // 0x01565564
 
 static const char kResetFlagLiteral[] = "reset";              // 0x014119cc ("reset")
 static const float HK_REAL_ONE = 1.0f;                     // 0x01485720
@@ -817,19 +822,22 @@ template <class P> struct R7It_Rec7V {
     P mIterator;
     explicit R7It_Rec7V(P p) : mIterator(p) {}
 };
-R7It_Rec7V<Rec7*> __cdecl R7UninitCopy_Rec7V(R7It_Rec7V<const Rec7*> first, R7It_Rec7V<const Rec7*> last,
-                                               R7It_Rec7V<Rec7*> dest, R7Tag_Rec7V);   // 0x00a99350
-R7It_Rec7V<Rec7*> __cdecl R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*> first, R7It_Rec7V<const Rec7*> last,
-                                               R7It_Rec7V<Rec7*> dest, R7Tag_Rec7V);   // 0x00a993b0
+template <typename T> struct CopyIterator;
+struct ScaledSpan; struct SpanScaled; struct UninitCopyTag;
+CopyIterator<ScaledSpan*> Elem1C_ctor_range(CopyIterator<const ScaledSpan*> first, CopyIterator<const ScaledSpan*> last,
+        CopyIterator<ScaledSpan*> dest, UninitCopyTag);      // 0x00a99350
+CopyIterator<SpanScaled*> Elem1C_ctor_range_off14(CopyIterator<const SpanScaled*> first, CopyIterator<const SpanScaled*> last,
+        CopyIterator<SpanScaled*> dest, UninitCopyTag);      // 0x00a993b0
+typedef R7It_Rec7V<Rec7*> (__cdecl *R7Fn)(R7It_Rec7V<const Rec7*>, R7It_Rec7V<const Rec7*>, R7It_Rec7V<Rec7*>, R7Tag_Rec7V);
 inline Rec7* R7UCP_Rec7V(const Rec7* first, const Rec7* last, Rec7* result)
 {
-    const R7It_Rec7V<Rec7*> i(R7UninitCopy_Rec7V(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
+    const R7It_Rec7V<Rec7*> i(((R7Fn)(void*)Elem1C_ctor_range)(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
                                                    R7It_Rec7V<Rec7*>(result), R7Tag_Rec7V()));
     return i.mIterator;
 }
 inline Rec7* R7UMP_Rec7V(const Rec7* first, const Rec7* last, Rec7* result)
 {
-    const R7It_Rec7V<Rec7*> i(R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
+    const R7It_Rec7V<Rec7*> i(((R7Fn)(void*)Elem1C_ctor_range_off14)(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
                                                    R7It_Rec7V<Rec7*>(result), R7Tag_Rec7V()));
     return i.mIterator;
 }
@@ -1282,7 +1290,7 @@ struct StoredList_00a66170 {
 }
 using eastl::StoredList_00a66170;
 
-struct RefVecObj   { void destroy(); void erase(void* a, void* b); };
+struct RefVecObj   { void FUN_004b5440(); void destroy() { FUN_004b5440(); } void erase(void* a, void* b); };
 
 struct SpVec    { void destroy(); void clear(int a, int b); };
 
@@ -1363,7 +1371,6 @@ struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl op_new(int a, int b, int size);
 
 extern "C" void* g_free_list;
 
@@ -1371,7 +1378,6 @@ typedef unsigned int uint;
 
 struct PoolAlloc{ int add(void* a, uint b); };
 
-extern "C" void* __cdecl op_new(int a, int b, int size);
 
 extern "C" uchar g_alloc_pool[0x40];
 
@@ -1427,7 +1433,7 @@ inline void* AllocateParticle()
 void* GObj::pool_alloc()
 {
     ParticleRecord* pParticle = (ParticleRecord*)AllocateParticle();
-    op_new((int)pParticle, 0, sizeof(ParticleRecord));
+    memset(pParticle, 0, sizeof(ParticleRecord));
     const int elementSize = ElementSize(this);
     if (elementSize != 0) {
         if (!FreeElements(this).empty()) {
@@ -1532,7 +1538,6 @@ struct cByteVector_s00aa0ba0 {
     void clear() { erase(mpBegin, mpEnd); }
     void resize(uint32_t n) { ((D_004c0410*)this)->FUN_004c0410(n); }   // 0x004c0410
 };
-void __cdecl SphericalDirection_00a78fd0(const cVec3_s00aa0ba0& direction, float* theta, float* phi);   // 0x00a78fd0
 void __cdecl BuildSurfaceRecs_00a7fc10(cParamFactory_s00aa0ba0* mgr, cParamVector_s00aa0ba0* params,
                                        cRefVector_s00aa0ba0* recs, int* size0, int* size1, bool* dirty);  // 0x00a7fc10
 
@@ -1597,7 +1602,7 @@ void cTimedState::BindDescription(cParamFactory_s00aa0ba0* mgr)
 
     mHasDirection = mDesc->mDirection != *(const cVec3_s00aa0ba0*)g_axis_x;   // 0x01678f44
     if (mHasDirection)
-        SphericalDirection_00a78fd0(mDesc->mDirection, &mDirectionTheta, &mDirectionPhi);
+        ::EA::Swarm::PolarAnglesFromVector(*(const rw::math::fpu::Vector3Template<float, 0>*)&mDesc->mDirection, &mDirectionTheta, &mDirectionPhi);
 
     AssignParam_s00aa0ba0(mParam0, mgr, mDesc->mParamMask0A, mDesc->mParamMask0B);
     AssignParam_s00aa0ba0(mParamA, mgr, mDesc->mParamMask1A, mDesc->mParamMask1B);
@@ -1718,9 +1723,7 @@ void* CreateParticlesEffectCommand(int flags)
     return 0;
 }
 
-struct C_00a87300 { void FUN_00a87300(unsigned int, unsigned int); };          // 0x00a87300
 
-extern "C" int __cdecl FUN_00f47380(...);                                     // 0x00f47380
 
 // @ 0x00aa32f0
 extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
@@ -1766,7 +1769,8 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
     t1016 = (int)(*(int*)((char*)(t1002) + 428));
     t1018 = (int)(t1002 + (int)428);
     t1019 = (int)(t1018);
-    ((C_00a87300*)(t1019))->FUN_00a87300((unsigned int)(t1016), (unsigned int)(t1015));
+    const FreeRangePtr freeRange = { FUN_00a87300 };
+    (((cSurfaceVector*)(t1019))->*freeRange.m)((cSurfaceElement*)(t1016), (cSurfaceElement*)(t1015));
     t1023 = (int)(*(int*)((char*)(t1018)));
     if (t1023 != (int)0) {
         if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
@@ -1824,7 +1828,7 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
     t1060 = (int)(*(int*)((char*)(t1002) + 104));
     if (t1060 != (int)0) {
         if ((int)*(int*)((char*)(t1060) - 4) != (int)0) {
-            t1060 = (int)FUN_00f47380((unsigned int)(t1060));
+            t1060 = ((int (__cdecl *)(unsigned int))(void (__cdecl *)(void*))operator delete[])((unsigned int)(t1060));
         }
     }
     *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
@@ -3243,7 +3247,6 @@ struct FloatPair {
   FloatPair(const FloatPair& other) : mLow(other.mLow), mHigh(other.mHigh) {}
 };
 
-FloatPair ParseDelayRange(EA::ArgScript::cIParser* parser, const char* const* const& arguments, int count);   // 0x00aa2fe0
 
 // @ 0x00aa72a0
 void cParticleMaintainCommand::Execute(EA::ArgScript::cArguments& args)
@@ -3257,7 +3260,11 @@ void cParticleMaintainCommand::Execute(EA::ArgScript::cArguments& args)
     int count;
     const char* const* delay = args.OptionArguments("delay", &count, 1, 2);
     if (delay)
-        reinterpret_cast<FloatPair&>(mState->mDesc.mEmitDelay) = ParseDelayRange(mParser, delay, count);
+        {
+            FloatPair range;
+            reinterpret_cast<FloatPair&>(mState->mDesc.mEmitDelay) = *reinterpret_cast<FloatPair*>(
+                ParseVector2(&range.mLow, reinterpret_cast<EA::ArgScript::cArgScriptParser*>(mParser), (const char* const**)&delay, count));
+        }
 
     const char* const* hold = args.OptionArguments("hold", &count, 1, 0x7fffffff);
     if (hold) {
@@ -3717,7 +3724,9 @@ NodeIter10 __stdcall FUN_00aa8ea0(NodeIter10 param_2)
 // Declarations the functions below use (from _at_00ab0000.cpp).
 namespace SP {
 // ---- items of slice s00ab0720 begin ----
-struct C_00aaf670 { void FUN_00aaf670(unsigned int); };
+}
+namespace s00aae8c0b_ns { struct Particle; struct ParticleEffectB { void KillParticle(Particle* p); }; }   // 0x00aaf670
+namespace SP {
 }
 
 namespace SP {
@@ -3748,7 +3757,7 @@ extern "C" int __fastcall FUN_00ab0720(char* self, int edx_unused)
             *(int*)((char*)(t1003) + 32) -= (int)1;
             t1011 = (int)(t1003);
             t1006 = (int)(t1009);
-            ((C_00aaf670*)(t1011))->FUN_00aaf670((unsigned int)(t1010));
+            ((::s00aae8c0b_ns::ParticleEffectB*)(t1011))->KillParticle((::s00aae8c0b_ns::Particle*)(t1010));
         } while (t1009 != t1004);
     }
     t1016 = (int)(*(int*)((char*)(t1004)));

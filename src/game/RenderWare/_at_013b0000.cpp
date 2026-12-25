@@ -276,9 +276,10 @@ public:
             mpObject->Release();
     }
 };
-extern AutoRefCount<cSPUILayout> g_layout; // 0x015d2dbc
+namespace EA { template <class T> class AutoRefCount; }
+extern EA::AutoRefCount<cSPUILayout> g_layout; // 0x015d2dbc
 // @ 0x013BCA50
-void FUN_013bca50() { g_layout.ReleaseForDestruction(); }
+void FUN_013bca50() { reinterpret_cast<AutoRefCount<cSPUILayout>&>(g_layout).ReleaseForDestruction(); }
 
 #endif
 
@@ -554,12 +555,13 @@ void FUN_013bcc30()
 }
 
 struct RBTree { void DoNuke(void*); };
-extern RBTree g_015da960, g_015da884;
+struct UIntMap;
+namespace SP { namespace EditorValidity { extern UIntMap sLegalParts, sLegalPaints; } }
 extern void *g_015da96c, *g_015da890;
 // @ 0x013bcc50
-void FUN_013bcc50() { g_015da960.DoNuke(g_015da96c); }
+void FUN_013bcc50() { reinterpret_cast<RBTree&>(SP::EditorValidity::sLegalParts).DoNuke(g_015da96c); }
 // @ 0x013bcc70
-void FUN_013bcc70() { g_015da884.DoNuke(g_015da890); }
+void FUN_013bcc70() { reinterpret_cast<RBTree&>(SP::EditorValidity::sLegalPaints).DoNuke(g_015da890); }
 
 struct Obj_013bcc90 {
     void Release();
@@ -587,9 +589,7 @@ void FUN_013bcca0()
 
 template <class T> struct SpVector;
 extern SpVector<unsigned char> sVisitedTriangles;   // 0x015DD75C
-struct Obj_013bccb0 {
-    void ReleaseHeap();
-};
+struct ByteBuf { ~ByteBuf(); };
 
 // @ 0x013bccb0
 void FUN_013bccb0()
@@ -598,7 +598,7 @@ void FUN_013bccb0()
     int unused1;
     int unused2;
     int unused3;
-    reinterpret_cast<Obj_013bccb0&>(sVisitedTriangles).ReleaseHeap();
+    ((ByteBuf*)&sVisitedTriangles)->ByteBuf::~ByteBuf();
 }
 
 struct Obj_013bcd10 {
@@ -667,9 +667,7 @@ void FUN_013bcd70()
     g_15de2a0.Release();
 }
 
-struct Obj_013bcdc0 {
-    void ReleaseHeap();
-};
+struct Obj_013bcdc0 {};
 
 Obj_013bcdc0 g_15de28c;
 
@@ -680,12 +678,10 @@ void FUN_013bcdc0()
     int unused1;
     int unused2;
     int unused3;
-    g_15de28c.ReleaseHeap();
+    ((ByteBuf*)&g_15de28c)->ByteBuf::~ByteBuf();
 }
 
-struct Obj_013bcde0 {
-    void ReleaseHeap();
-};
+struct Obj_013bcde0 {};
 
 Obj_013bcde0 g_15de544;
 
@@ -696,7 +692,7 @@ void FUN_013bcde0()
     int unused1;
     int unused2;
     int unused3;
-    g_15de544.ReleaseHeap();
+    ((ByteBuf*)&g_15de544)->ByteBuf::~ByteBuf();
 }
 
 struct Obj_013bce40 {
@@ -747,9 +743,15 @@ void FUN_013bce70()
     g_15df252.Release();
 }
 
-struct PointerRange_s0126dae0 {
-    void ReleaseHeap();
-};
+namespace m46 {
+struct Pod10;
+namespace eastl {
+class allocator_s005646b0;
+template <class T, class A> class vectorI { public: ~vectorI(); };
+}
+}
+struct PointerRange_s0126dae0 {};
+typedef m46::eastl::vectorI<m46::Pod10, m46::eastl::allocator_s005646b0> PointerRecords;
 
 extern PointerRange_s0126dae0 g_015e2e48;
 
@@ -760,7 +762,7 @@ void FUN_013bce80()
     int unused1;
     int unused2;
     int unused3;
-    g_015e2e48.ReleaseHeap();
+    ((PointerRecords*)&g_015e2e48)->PointerRecords::~PointerRecords();
 }
 
 extern PointerRange_s0126dae0 g_015e2da8;
@@ -772,12 +774,14 @@ void FUN_013bcea0()
     int unused1;
     int unused2;
     int unused3;
-    g_015e2da8.ReleaseHeap();
+    ((PointerRecords*)&g_015e2da8)->PointerRecords::~PointerRecords();
 }
 
-struct Obj_013bcec0 {
-    void ReleaseHeap();
-};
+namespace eastl {
+struct sp_vector_allocator_s0056_34e0;
+template <class A, class B> struct pair_s0056_34e0;
+template <class T, class A> class vector_s0056_34e0 { public: ~vector_s0056_34e0(); };
+}
 
 namespace SP { namespace Feed { struct LinkMap; extern LinkMap gLinkMap; } }   // 0x015e2f54
 
@@ -788,12 +792,14 @@ void FUN_013bcec0()
     int unused1;
     int unused2;
     int unused3;
-    reinterpret_cast<Obj_013bcec0&>(SP::Feed::gLinkMap).ReleaseHeap();
+    typedef eastl::vector_s0056_34e0<eastl::pair_s0056_34e0<unsigned int, float>, eastl::sp_vector_allocator_s0056_34e0> Links;
+    ((Links*)&SP::Feed::gLinkMap)->Links::~Links();
 }
 
-struct Obj_013bcee0 {
-    void ReleaseHeap();
-};
+namespace eastl_s00553_cc0 {
+struct vector_allocator_s00553_cc0;
+template <class T, class A> class vector { public: ~vector(); };
+}
 
 struct VectorSetU32;
 extern VectorSetU32 g_rigBlockSet;   // 0x015e4a1c
@@ -805,7 +811,8 @@ void FUN_013bcee0()
     int unused1;
     int unused2;
     int unused3;
-    reinterpret_cast<Obj_013bcee0&>(g_rigBlockSet).ReleaseHeap();
+    typedef eastl_s00553_cc0::vector<unsigned int, eastl_s00553_cc0::vector_allocator_s00553_cc0> RigBlocks;
+    ((RigBlocks*)&g_rigBlockSet)->RigBlocks::~RigBlocks();
 }
 
 extern RBTree g_0151102c;
@@ -816,12 +823,12 @@ void FUN_013bd0d0() { g_0151102c.DoNuke(g_01511038); }
 // @ 0x013bd0f0
 void FUN_013bd0f0() {}
 
-extern "C" void __cdecl eastl_deallocate(void*);
+void operator delete[](void*);   // 0x00f47380
 extern char *g_0151d8b8, *g_0151d8c0, *g_0151d8c8;
 // @ 0x013bd9d0
 void FUN_013bd9d0() {
     if ((((int)(g_0151d8c0 - g_0151d8b8) & ~1) > 2) && g_0151d8b8 && g_0151d8b8 != g_0151d8c8)
-        eastl_deallocate(g_0151d8b8);
+        operator delete[](g_0151d8b8);
 }
 
 // @ 0x013bda00
@@ -834,21 +841,21 @@ extern char *g_015f3584, *g_015f358c;
 // @ 0x013bda60
 void FUN_013bda60() {
     if ((int)(g_015f358c - g_015f3584) > 1 && g_015f3584)
-        eastl_deallocate(g_015f3584);
+        operator delete[](g_015f3584);
 }
 
 extern char *g_015f496c, *g_015f4974;
 // @ 0x013bdc30
 void FUN_013bdc30() {
     if ((int)(g_015f4974 - g_015f496c) > 1 && g_015f496c)
-        eastl_deallocate(g_015f496c);
+        operator delete[](g_015f496c);
 }
 
 extern char *g_01523ad4, *g_01523adc, *g_01523ae4;
 // @ 0x013be2f0
 void FUN_013be2f0() {
     if ((((int)(g_01523adc - g_01523ad4) & ~1) > 2) && g_01523ad4 && g_01523ad4 != g_01523ae4)
-        eastl_deallocate(g_01523ad4);
+        operator delete[](g_01523ad4);
 }
 
 // @ 0x013be320
@@ -875,7 +882,9 @@ struct VsTableRec;
 extern VsTableRec g_fragTable[];   // 0x01624710
 extern char g_162a386[];
 extern int g_1604b80;
-extern char g_1604b48[];
+namespace SP { class cJob; }
+extern "C" SP::cJob* g_saveJob;   // 0x01604b48
+struct JobHolder6 { ~JobHolder6(); };
 
 // @ 0x013bed20
 void f_013bed20() {
@@ -888,7 +897,7 @@ void f_013bed40() { eh_vector_dtor(g_caches, 0x150, 0xb, arr_dtor1); }
 // @ 0x013bedc0
 void f_013bedc0() {
     if (g_1604b80) {
-        if (g_1604b80 == 1) ((Method*)g_1604b48)->M();
+        if (g_1604b80 == 1) reinterpret_cast<JobHolder6&>(g_saveJob).~JobHolder6();
         g_1604b80 = 0;
     }
 }

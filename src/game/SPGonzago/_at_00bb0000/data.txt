@@ -1,2 +1,6 @@
 0168a478 gLastEntryId
 0168a488 gEmptyKey
+0156c620 n00bb6a30::g_treeHead
+0156c628 n00bb6a30::g_treeRoot
+0156c62c n00bb6a30::g_treeFlag
+0156c630 n00bb6a30::g_treeSize

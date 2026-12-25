@@ -36,8 +36,8 @@ extern PsEffectDef g_1718c08[];   // D3D9PixelShaderEffectDefs
 struct IPixelShader;
 extern IPixelShader* g_activePS;  // 0x016f89cc m_pixelShader
 extern void* g_170ed50;           // saved pixel shader
-extern const char* g_15d07d4;     // -> "PS_OUT main(...)"
-extern const char* g_15d07d0;     // -> "return Out;"
+const char* g_15d07d4 = "PS_OUT main( PS_IN In )\n{\nPS_CURRENT Current;\nPS_OUT Out;\n";
+const char* g_15d07d0 = "\nreturn Out;\n}\n";
 
 extern byte g_1719c08[];          // byte-table used by the offset function
 

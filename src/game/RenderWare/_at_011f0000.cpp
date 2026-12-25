@@ -109,7 +109,6 @@ public:
   static RwRGBARealTag_s011f0840 m_ambient;             // 0x016f5c40
 
   static int  m_numLights;                    // 0x016f90c4
-  static u32  m_lightsArray[9];               // 0x016f8910
   static u32  m_lightsArray1[9];              // 0x016f8934
   static u32  m_lightsArray2[9];              // 0x016f8958
   static u32  m_lightsArray3[9];              // 0x016f897c
@@ -153,14 +152,16 @@ public:
 }} // namespace rw::graphics
 using namespace rw::graphics;
 
+extern "C" u32 g_lightsArray[];                  // 0x016f8910
 // ---- globals this file defines
-extern void* g_15d083c;                          // 0x015d083c Device::m_defaultZBufferRaster
+extern Raster* g_defaultZBufferRaster;          // 0x015d083c Device::m_defaultZBufferRaster
 struct RenderTargetShadow { u32 flags; void* raster; };
 extern "C" { RenderTargetShadow g_16f9174[4]; }   // 0x016f9174
 extern "C" void* g_16f9194;
 struct D3DVIEWPORT9 { u32 X, Y, Width, Height; float MinZ, MaxZ; };
 extern D3DVIEWPORT9 g_savedViewport;    // 0x016f9198 ActiveState::m_viewport
-extern Mat4* g_cachedInverse;                    // 0x016f9120
+extern const float* g_inverseTransform;          // 0x016f9120
+#define g_cachedInverse (*(Mat4**)&g_inverseTransform)
 namespace rw { namespace graphics {
 u32 ActiveState_s011f0840::m_windowHandle;   // 0x016f658c
 PresentParams ActiveState_s011f0840::m_presentParams;   // 0x016f8b9c
@@ -263,7 +264,7 @@ int ActiveState_s011f0840::Initialize(void) {
 
   m_numLights = 0;
   for (u32 i = 0; i < 8; ++i) g_activeLights[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray[i] = 0;
+  for (u32 i = 0; i < 9; ++i) g_lightsArray[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray1[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray2[i] = 0;
   for (u32 i = 0; i < 9; ++i) m_lightsArray3[i] = 0;
@@ -315,7 +316,7 @@ void FUN_011f12e0(u32 stage, const rw::graphics::Raster* raster) {
 extern "C" void __cdecl FUN_011f2d20(...);
 
 // ---- 0x011f38e0 .. 0x011f39b0: render-target state ---------------------------------------------
-extern void* g_15d0838;                 // 0x015d0838 Device::m_defaultCameraRaster
+extern Raster* g_defaultCameraRaster;   // 0x015d0838 Device::m_defaultCameraRaster
 struct VBi { u32 FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 
 // ===================================================================================
@@ -372,9 +373,9 @@ void FUN_011f3900(void)
 void FUN_011f3990(void)
 {
   g_16f9174[0].raster =
-      *(void**)((char*)g_15d0838 + 8);
+      *(void**)((char*)g_defaultCameraRaster + 8);
   g_16f9194 =
-      *(void**)((char*)g_15d083c + 8);
+      *(void**)((char*)g_defaultZBufferRaster + 8);
 }
 
 // The D3D surfaces and textures a render target is made of.
@@ -619,8 +620,8 @@ struct Camera_s011f3f20 {
     int Check();
 };
 void FUN_011f3ab0(float* dst, float* src);   // 0x011f3ab0: retail takes dst in eax, src (the camera) in ecx
-void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
-void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
+extern "C" void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
+extern "C" void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
 extern "C" void __cdecl FUN_011fd4d0();
 void __cdecl FUN_012057f0();
 
@@ -1021,9 +1022,24 @@ static inline void* VSlot(void* obj, int byteOff) {
 typedef void  (__stdcall* PFN_Release)(void*);
 typedef long  (__stdcall* PFN_CreateIndexBuffer)(void*, unsigned, unsigned, unsigned, int, void**, void*);
 
+// 20-byte block descriptor over a VirtualAlloc'd region.
+class MemBlock
+{
+public:
+    u32  m_width;      // +0x00 element stride
+    u32  m_capacity;   // +0x04 capacity
+    u8*  m_base;       // +0x08 allocation
+    u32  m_count;      // +0x0c live entries
+    u8*  m_tail;       // +0x10 pointer past the used region
+
+    int Init(u32 width, u32 capacity);
+    void Deinit(void);
+    void* Alloc(void);
+    void  Free(void* p);
+};
+
 class RWSpanPool {
 public:
-    void  Init(int n, int align);   // 0x011fd530
     void* Alloc();                  // 0x011fd610
     void  Free(void* p);            // 0x011fd6b0
     void  Shutdown();               // 0x011fd5d0
@@ -1145,8 +1161,8 @@ int FUN_011f6180(void)
 {
     if (g_pool[0].mBase != 0 || g_pool[1].mBase != 0)
         return 0;
-    g_pool[0].Init(0x14, 4);
-    g_pool[1].Init(0x14, 4);
+    ((MemBlock*)&g_pool[0])->Init(0x14, 4);
+    ((MemBlock*)&g_pool[1])->Init(0x14, 4);
     g_head[0] = 0;
     g_head[1] = 0;
     if (g_015d07cc == 0)
@@ -1406,8 +1422,8 @@ void rw::graphics::Mesh::SetIndexBuffer(Mesh_IndexBuffer* ib)
 
 // ---- 0x011f9710: flush the cached stream / vertex-shader state to the device -------------------------
 extern uint32_t g_1718614;      // 0x01718614 cached vertex-shader handle
-extern uint32_t g_1718618;      // 0x01718618 cached FVF
-extern uint32_t g_1718610;      // 0x01718610 cached primitive count
+uint32_t g_1718618;             // 0x01718618 cached FVF
+uint32_t g_1718610;             // 0x01718610 cached primitive count
 extern uint32_t g_1719b14;      // 0x01719b14
 extern uint32_t g_1719b18;      // 0x01719b18
 extern uint32_t g_15d0934;      // 0x015d0934 number of D3D9 streams in use
@@ -1580,9 +1596,11 @@ extern void*   g_pfnFree;             // 0x016f4aec
 extern void*   g_rwAllocFn;           // 0x016f4ae4
 
 extern float*  g_animTime;            // 0x016f65bc
-extern const u32* g_maxBoolConsts;    // 0x016f65b4 points at the device limit
+extern int* g_maxVertexCount;         // 0x016f65b4 points at the device limit
+#define g_maxBoolConsts ((const u32*)g_maxVertexCount)
 struct SkinData;
-extern const SkinData* g_skinData;    // 0x016f65b8
+struct DrawState;
+extern DrawState* g_drawState;         // 0x016f65b8
 
 // ActiveState transform cache
 struct Matrix44_s011f9b10;
@@ -2110,7 +2128,7 @@ struct SkinData
 // @ 0x011fa370
 void __cdecl ActiveStateSetSkinConstants(u32 reg)
 {
-    const SkinData* s = g_skinData;
+    const SkinData* s = (const SkinData*)g_drawState;
     if (s->rangeBytes == 0)
     {
         SetVSFloatConst(g_d3dDevice, reg + s->firstBone * 3, &s->palette[s->firstBone], s->boneCount * 3);
@@ -2803,11 +2821,10 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
 void* __cdecl FUN_011fb310(void* out, const void* in);
 
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
-extern Mat4* g_cachedInverse;  // 0x16f9120
 extern Mat4  g_invStorage;     // 0x1718a60
 extern Mat4  g_identity;       // 0x1718aa0
 const void* __cdecl rw_Matrix4_invert(void* out, const void* in, int type);  // 0x00778060
-void __stdcall D3DXVec3Transform(Vec4* out, const Vec4* v, const Mat4* m); // 0x120bb5c
+extern "C" void __stdcall D3DXVec3Transform(Vec4* out, const Vec4* v, const Mat4* m); // 0x120bb5c
 
 // @ 0x011fb950
 void __cdecl TransformPoint(Vec4* out, const Vec4* v)
@@ -3070,7 +3087,7 @@ void __cdecl FUN_011fc470(u32 a, u32 b, int flag)
 
 // ---- 0x011fc4c0 .. 0x011fd1f0: normal-matrix cache, per-letter state masks, soft-state list flushes -----------
 extern Mat4  g_1718a20;                 // 0x01718a20 orthonormalised copy of the cached basis
-void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
+extern "C" void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
 
 // Broadcast dot(a.xyz, b.xyz): s = a.x*b.x + (a.y*b.y + a.z*b.z), the same association (and the same shuffle
 // order) as the retail kernel.
@@ -3930,22 +3947,6 @@ __declspec(dllimport) int   __stdcall VirtualFree(void*, unsigned, unsigned);
 }
 extern const u32 g_maxSize;           // 0x015d0938 (0x0000ffff)
 
-// 20-byte block descriptor over a VirtualAlloc'd region.
-class MemBlock
-{
-public:
-    u32  m_width;      // +0x00 element stride
-    u32  m_capacity;   // +0x04 capacity
-    u8*  m_base;       // +0x08 allocation
-    u32  m_count;      // +0x0c live entries
-    u8*  m_tail;       // +0x10 pointer past the used region
-
-    int Init(u32 width, u32 capacity);
-    void Deinit(void);
-    void* Alloc(void);
-    void  Free(void* p);
-};
-
 // 011fd530 -- MemBlock::Init
 // @ 0x011fd530
 int MemBlock::Init(u32 width, u32 capacity)
@@ -3988,7 +3989,6 @@ struct il2c_gm0 { void m(unsigned int, unsigned int, unsigned int, unsigned int)
 typedef void (il2c_gm0::*il2c_gp0)(unsigned int, unsigned int, unsigned int, unsigned int);
 
 extern "C" unsigned char g_013cc1c8[];
-extern "C" unsigned char g_015d0938[];
 
 // @ 0x011fd610
 extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused)
@@ -4038,7 +4038,7 @@ extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused)
         t1009 = (int)(t1008 + (int)*(int*)((char*)(t1002) + 8));
         return (int)(t1009);
     }
-    t1011 = (int)((int)(*(int*)g_015d0938));
+    t1011 = (int)g_maxSize;
     t1013 = (int)(*(int*)((char*)(t1002) + 4));
     if ((unsigned int)(t1013) < (unsigned int)(t1011)) {
         t1016 = (int)(t1013);

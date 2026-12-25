@@ -1093,8 +1093,8 @@ extern "C" float g_140e87c;
 extern "C" float g_13eb8c8;
 extern "C" float g_1485ac0;
 extern "C" EA::Random::RandomLinearCongruential g_167ec50;
-struct C_00c89630 { void FUN_00c89630(); };
-struct C_00ac14d0 { void FUN_00ac14d0(); };
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };  // 0x00c89630
+struct VtblObj { VtblObj(); };                              // 0x00ac14d0
 struct BigObj {
     void*  mVtbl;                 // +0x00
     char   pad04[0x6c];
@@ -1148,7 +1148,8 @@ struct BigObj {
 // ---- items of slice s00c448a0 begin (archive writer, machine-shaped lifted form)
 
 extern "C" void __cdecl FUN_0116dd1b();
-extern "C" unsigned char g_01574258[];  // 0x01574258 serializer table
+namespace Simulator { struct Attribute; }
+extern Simulator::Attribute g_1574258[];  // 0x01574258 serializer attribute table
 struct il2c_vc0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -1158,7 +1159,6 @@ struct il2c_vc1 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual int s6();
 };
-struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
 typedef int (__cdecl* Fun00c42310)(IdLookupSource*);
 // ---- items of slice s00c448a0 end
 
@@ -1855,8 +1855,8 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
 // @ 0x00c43860
 BigObj* BigObj::ctor()
 {
-    ((C_00c89630*)this)->FUN_00c89630();
-    ((C_00ac14d0*)&mSubVtbl)->FUN_00ac14d0();
+    ((SpatialObjS_s00b308f0*)this)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
+    ((VtblObj*)&mSubVtbl)->VtblObj::VtblObj();
     mVtbl = g_146cf40;
     mSubVtbl = g_146cf34;
     mDC = 0; mE0 = 0; mE4 = 0;
@@ -2239,7 +2239,7 @@ void cLocomotiveObject_s00d8_a2a0::UpdateSteeringForMovementStyle()
         if (this->DistanceSquaredToGoal() > g_GoalDistanceThreshold) {
             if (this->HasId((int)FUN_00b49a50))
                 return;
-            this->InsertUnique((int)FUN_00b49a50);
+            ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique((int)FUN_00b49a50);
             return;
         }
     }
@@ -2278,7 +2278,7 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
             p->mFlag = flag;
         }
     } else {
-        v.DoInsertValue(v.mpEnd, marker);
+        ((Vec16_s00c4_3cc0*)&v)->Insert((Elem16_s00c4_3cc0*)v.mpEnd, (const Elem16_s00c4_3cc0*)&marker);
     }
 }
 
@@ -2421,7 +2421,7 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
     t1032 = (int)((int)(t1003));
     ((SP::cSpatialObject*)(t1032))->SP::cSpatialObject::Write(*a4);
     t1036 = (int)((int)&v_l2580);
-    ((C_00692f90*)(t1036))->FUN_00692f90((unsigned int)(t1003), (unsigned int)((int)g_01574258), (unsigned int)27790630);
+    ((SP::cVarListSerializer*)(t1036))->SP::cVarListSerializer::cVarListSerializer((void const*)(t1003), (SP::cDataSerializerGeneric*)g_1574258, 27790630);
     t1040 = (int)((int)&v_l2580);
     ((SP::cVarListSerializer*)(t1040))->Serialize(*a4);
     return;
@@ -2451,13 +2451,14 @@ struct Attribute {
     void* toXmlFunction;         // 0x38
 };
 }
-extern Simulator::Attribute g_1574258[11];   // 0x01574258
-void* Info_AddOffset(SP::cDataSerializerGeneric*);
+Simulator::Attribute g_1574258[11];   // 0x01574258
+
 void __cdecl FUN_00b1fbf0_4();
 void __cdecl FUN_00b1fbf0_6();
 void __cdecl FUN_00b1fbf0_7();
 void __cdecl FUN_00b1fbf0_9();
 void __cdecl FUN_00572810_6();
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" void FUN_00ac8780();   // SPGonzago/_at_00ac0000.cpp
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 struct ARCObj; namespace Simulator { bool Valid_00b6f860(unsigned int, ARCObj**); }
@@ -2563,6 +2564,5 @@ extern "C" float g_146cf24 = 20.0f;   // 0x0146cf24
 extern "C" float g_146cf2c = 3.402823466e+38f;   // 0x0146cf2c
 extern "C" float g_1485ac0 = 0.7f;   // 0x01485ac0
 extern "C" float g_157424c = 3.1415927f;   // 0x0157424c
-extern "C" unsigned char g_01574258[60] = {0};   // 0x01574258
 
 extern "C" float g_13ec4b4 = 0.9f;   // 0x013ec4b4

@@ -176,7 +176,8 @@ struct hkSimulationWorld {
 };
 
 int FUN_0109c3b0(int*, int*);                          // 0x0109c3b0
-int FUN_0109c4f0(int*, int*, int**);                   // 0x0109c4f0
+struct StepIn_s0109_c4f0; struct StepHeader_s0109_c4f0; struct StepPool_s0109_c4f0;
+int FUN_0109c4f0(StepIn_s0109_c4f0*, StepHeader_s0109_c4f0*, StepPool_s0109_c4f0**);   // 0x0109c4f0
 
 struct hkMultiThreadedSimulation : public ContinuousSim {
     hkSimulationWorld* m_world;                        // +0x2c
@@ -256,7 +257,7 @@ hkMultiThreadedSimulation::hkMultiThreadedSimulation(hkSimulationWorld* world)
     world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 2);
     world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 3);
     m_jobQueue.m_popJob = FUN_0109c3b0;
-    m_jobQueue.m_finishJob = FUN_0109c4f0;
+    m_jobQueue.m_finishJob = (int (*)(int*, int*, int**))FUN_0109c4f0;
 }
 
 // @ 0x0109cab0

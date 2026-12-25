@@ -157,7 +157,7 @@ inline float GetFloatOr(SP::cPropertyList* pl, uint32_t id, float defaultValue)
 extern "C" bool GetPropertyAsVector2(SP::cPropertyList* pl, uint32_t id, Vector2& value) throw(...);                 // 0x006a10c0
 class cTerrainEditor { };   // 0x00f67d90
 class cPropertyList_s00ce_6af0 : public SP::cPropertyList {};  // keeps Fn1's retail-mangled return type; upcasts to SP::cPropertyList*
-class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
+class TerrainMgr { public: int Fn1(int key, bool sphere); }; // 0x00b1daf0
 namespace eastl {
     template <typename T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
@@ -314,7 +314,7 @@ void cTribeTuningData::Init()
 {
     cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
     bool bSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
-    mpTribeTuningPropList = ((TerrainMgr*)SP::GameModeManager())->Fn1(&g_01654c02, bSphere);
+    mpTribeTuningPropList = (cPropertyList_s00ce_6af0*)((TerrainMgr*)SP::GameModeManager())->Fn1((int)&g_01654c02, bSphere);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
     pPropManager->GetPropertyList(0xe289a5f1, 0, mpTribeHitHutPropList);

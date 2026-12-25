@@ -67,7 +67,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
 typedef unsigned char u8;
 
-extern "C" uint32_t DAT_015b0bfc;         // 0x015b0bfc (effect state bit mask)
+uint32_t DAT_015b0bfc = 0x00803000;        // 0x015b0bfc (effect state bit mask)
 
 // 32-bit flag set with eastl::bitset's operators (used by cCloudEffect::Update)
 struct FlagSet32
@@ -464,6 +464,7 @@ struct RecVec {                       // Swarm/ParticlesDescription.cpp
     RecVec* assign(RecVec const&);      // 0x00a9a3d0
     RecVec* assignMove(RecVec const&);  // 0x00a9a500
     RecVec* reserveFill(RecVec const*); // 0x00a9a310
+    RecVec* reserveFill2(RecVec const*); // 0x00a9a370
 };
 struct VecAssigner { VecAssigner* Assign(ElemVec*); };  // 0x00a87920, Swarm/DistributeEffect.cpp
 struct SimVector58 { SimVector58* Assign(SimVector58*); };  // 0x00a87b90, Swarm/DistributeEffect.cpp
@@ -2220,26 +2221,52 @@ struct C_0083c780_s00f54ef0 { void FUN_0083c780(unsigned int, unsigned int); };
 struct C_0083c800_s00f54ef0 { void FUN_0083c800(); };
 struct C_00fd9450_s00f54ef0 { void FUN_00fd9450(unsigned int); };
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+// the cloud effect command keywords
+const char* kCloudColorCommandName = "color";  // 0x015b0af8
+const char* kCloudColourCommandName = "colour";  // 0x015b0afc
+const char* kCloudColor255CommandName = "color255";  // 0x015b0b00
+const char* kCloudColour255CommandName = "colour255";  // 0x015b0b04
+const char* kCloudAlphaCommandName = "alpha";  // 0x015b0b08
+const char* kCloudAlpha255CommandName = "alpha255";  // 0x015b0b0c
+const char* kCloudSizeCommandName = "size";  // 0x015b0b10
+const char* kCloudAspectCommandName = "aspect";  // 0x015b0b14
+const char* kCloudRotateCommandName = "rotate";  // 0x015b0b18
+const char* kCloudSourceCommandName = "source";  // 0x015b0b1c
+const char* kCloudEmitCommandName = "emit";  // 0x015b0b20
+const char* kCloudForceCommandName = "force";  // 0x015b0b24
+const char* kCloudWarpCommandName = "warp";  // 0x015b0b28
+const char* kCloudDirectedWalkCommandName = "directedWalk";  // 0x015b0b2c
+const char* kCloudRandomWalkCommandName = "randomWalk";  // 0x015b0b30
+const char* kCloudStretchCommandName = "stretch";  // 0x015b0b34
+const char* kCloudLifeCommandName = "life";  // 0x015b0b38
+const char* kCloudRateCommandName = "rate";  // 0x015b0b3c
+const char* kCloudInjectCommandName = "inject";  // 0x015b0b40
+const char* kCloudMaintainCommandName = "maintain";  // 0x015b0b44
+const char* kCloudTextureCommandName = "texture";  // 0x015b0b48
+const char* kCloudModelCommandName = "model";  // 0x015b0b4c
+const char* kCloudMaterialCommandName = "material";  // 0x015b0b50
+const char* kCloudFramesCommandName = "frames";  // 0x015b0b54
+const char* kCloudAlignCommandName = "align";  // 0x015b0b58
+const char* kCloudLoopBoxColorCommandName = "loopBoxColor";  // 0x015b0b5c
+const char* kCloudLoopBoxAlphaCommandName = "loopBoxAlpha";  // 0x015b0b60
+const char* kCloudLoopBoxColor255CommandName = "loopBoxColor255";  // 0x015b0b64
+const char* kCloudLoopBoxAlpha255CommandName = "loopBoxAlpha255";  // 0x015b0b68
+const char* kCloudSurfaceCommandName = "surface";  // 0x015b0b6c
+const char* kCloudMapEmitCommandName = "mapEmit";  // 0x015b0b70
+const char* kCloudMapEmitColorCommandName = "mapEmitColor";  // 0x015b0b74
+const char* kCloudMapEmitColourCommandName = "mapEmitColour";  // 0x015b0b78
+const char* kCloudMapCollideCommandName = "mapCollide";  // 0x015b0b7c
+const char* kCloudMapRepelCommandName = "mapRepel";  // 0x015b0b80
+const char* kCloudMapAdvectCommandName = "mapAdvect";  // 0x015b0b84
+const char* kCloudMapForceCommandName = "mapForce";  // 0x015b0b88
+const char* kCloudPhysicsCommandName = "physics";  // 0x015b0b8c
 extern "C" unsigned char
     g_0148e938[], g_0148e950[], g_0148e968[], g_0148e980[], g_0148e998[], g_0148e9b0[],
     g_0148e9d4[], g_0148e9ec[], g_0148ea04[], g_0148ea1c[], g_0148ea34[], g_0148ea4c[],
     g_0148ea64[], g_0148ea7c[], g_0148ea94[], g_0148eaac[], g_0148eac4[], g_0148eadc[],
     g_0148eaf4[], g_0148eb0c[], g_0148eb24[], g_0148eb3c[], g_0148eb54[], g_0148eb6c[],
     g_0148eb84[], g_0148eb9c[], g_0148ebb4[], g_0148ebcc[], g_0148ebe4[], g_0148ebfc[],
-    g_0148ec14[], g_0148ec2c[], g_0148ec44[], g_0148ec5c[], g_0148ec78[], g_0148ec90[],
-    g_0148ecac[], g_0148eccc[], g_0148ece8[], g_0148ed00[], g_0148ed18[], g_0148ed38[],
-    g_0148ed54[], g_0148ed74[], g_0148ed90[], g_0148edac[], g_0148edc4[], g_0148eddc[],
-    g_0148edf4[], g_0148ee0c[], g_0148ee24[], g_0148ee3c[], g_0148ee50[], g_0148ee64[],
-    g_0148ee7c[], g_0148ee98[], g_0148eeb4[], g_0148eec8[], g_0148eee0[], g_0148eef4[],
-    g_0148ef0c[], g_0148ef24[], g_0148ef3c[], g_0148ef50[], g_0148ef68[], g_0148ef80[],
-    g_0148ef9c[], g_0148efb4[], g_0148efcc[],
-    g_015b0af8[], g_015b0afc[], g_015b0b00[], g_015b0b04[], g_015b0b08[], g_015b0b0c[],
-    g_015b0b10[], g_015b0b14[], g_015b0b18[], g_015b0b1c[], g_015b0b20[], g_015b0b24[],
-    g_015b0b28[], g_015b0b2c[], g_015b0b30[], g_015b0b34[], g_015b0b38[], g_015b0b3c[],
-    g_015b0b40[], g_015b0b44[], g_015b0b48[], g_015b0b4c[], g_015b0b50[], g_015b0b54[],
-    g_015b0b58[], g_015b0b5c[], g_015b0b60[], g_015b0b64[], g_015b0b68[], g_015b0b6c[],
-    g_015b0b70[], g_015b0b74[], g_015b0b78[], g_015b0b7c[], g_015b0b80[], g_015b0b84[],
-    g_015b0b88[], g_015b0b8c[];
+    g_0148ec14[];
 #define il2c_vc0 Vc_s00f54ef0
 #define il2c_vc1 Vc_s00f54ef0
 #define il2c_vc2 Vc_s00f54ef0
@@ -2502,7 +2529,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     ((C_00fd9450*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
     t1016 = (int)(*(int*)((char*)(t1002) + 48));
     *(int*)((char*)(t1002) + 680) = (int)(t1016);
-    t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efcc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1020 = (int)(t1019);
     if (t1020 != (int)0) {
         t1021 = (int)(t1020);
@@ -2511,10 +2538,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1020 = (int)((int)0);
     }
-    t1025 = (int)((int)(*(int*)g_015b0af8));
+    t1025 = (int)((int)kCloudColorCommandName);
     t1028 = (int)(t1002);
     ((il2c_vc0*)(t1028))->s6((int)(t1025), (int)(t1020));
-    t1034 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1034 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColor255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1035 = (int)(t1034);
     if (t1035 != (int)0) {
         t1036 = (int)(t1035);
@@ -2523,10 +2550,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1035 = (int)((int)0);
     }
-    t1040 = (int)((int)(*(int*)g_015b0b00));
+    t1040 = (int)((int)kCloudColor255CommandName);
     t1043 = (int)(t1002);
     ((il2c_vc1*)(t1043))->s6((int)(t1040), (int)(t1035));
-    t1049 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef9c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1049 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColour", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1050 = (int)(t1049);
     if (t1050 != (int)0) {
         t1051 = (int)(t1050);
@@ -2535,10 +2562,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1050 = (int)((int)0);
     }
-    t1055 = (int)((int)(*(int*)g_015b0afc));
+    t1055 = (int)((int)kCloudColourCommandName);
     t1058 = (int)(t1002);
     ((il2c_vc2*)(t1058))->s6((int)(t1055), (int)(t1050));
-    t1064 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef80)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1064 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColour255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1065 = (int)(t1064);
     if (t1065 != (int)0) {
         t1066 = (int)(t1065);
@@ -2547,10 +2574,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1065 = (int)((int)0);
     }
-    t1070 = (int)((int)(*(int*)g_015b0b04));
+    t1070 = (int)((int)kCloudColour255CommandName);
     t1073 = (int)(t1002);
     ((il2c_vc3*)(t1073))->s6((int)(t1070), (int)(t1065));
-    t1079 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef68)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1079 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlpha", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1080 = (int)(t1079);
     if (t1080 != (int)0) {
         t1081 = (int)(t1080);
@@ -2559,10 +2586,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1080 = (int)((int)0);
     }
-    t1085 = (int)((int)(*(int*)g_015b0b08));
+    t1085 = (int)((int)kCloudAlphaCommandName);
     t1088 = (int)(t1002);
     ((il2c_vc4*)(t1088))->s6((int)(t1085), (int)(t1080));
-    t1094 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1094 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlpha255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1095 = (int)(t1094);
     if (t1095 != (int)0) {
         t1096 = (int)(t1095);
@@ -2571,10 +2598,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1095 = (int)((int)0);
     }
-    t1100 = (int)((int)(*(int*)g_015b0b0c));
+    t1100 = (int)((int)kCloudAlpha255CommandName);
     t1103 = (int)(t1002);
     ((il2c_vc5*)(t1103))->s6((int)(t1100), (int)(t1095));
-    t1109 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1109 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSize", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1110 = (int)(t1109);
     if (t1110 != (int)0) {
         t1111 = (int)(t1110);
@@ -2583,10 +2610,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1110 = (int)((int)0);
     }
-    t1115 = (int)((int)(*(int*)g_015b0b10));
+    t1115 = (int)((int)kCloudSizeCommandName);
     t1118 = (int)(t1002);
     ((il2c_vc6*)(t1118))->s6((int)(t1115), (int)(t1110));
-    t1124 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1124 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAspect", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1125 = (int)(t1124);
     if (t1125 != (int)0) {
         t1126 = (int)(t1125);
@@ -2595,10 +2622,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1125 = (int)((int)0);
     }
-    t1130 = (int)((int)(*(int*)g_015b0b14));
+    t1130 = (int)((int)kCloudAspectCommandName);
     t1133 = (int)(t1002);
     ((il2c_vc7*)(t1133))->s6((int)(t1130), (int)(t1125));
-    t1139 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1139 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRotate", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1140 = (int)(t1139);
     if (t1140 != (int)0) {
         t1141 = (int)(t1140);
@@ -2607,10 +2634,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1140 = (int)((int)0);
     }
-    t1145 = (int)((int)(*(int*)g_015b0b18));
+    t1145 = (int)((int)kCloudRotateCommandName);
     t1148 = (int)(t1002);
     ((il2c_vc8*)(t1148))->s6((int)(t1145), (int)(t1140));
-    t1154 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eef4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1154 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSource", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1155 = (int)(t1154);
     if (t1155 != (int)0) {
         t1156 = (int)(t1155);
@@ -2619,10 +2646,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1155 = (int)((int)0);
     }
-    t1160 = (int)((int)(*(int*)g_015b0b1c));
+    t1160 = (int)((int)kCloudSourceCommandName);
     t1163 = (int)(t1002);
     ((il2c_vc9*)(t1163))->s6((int)(t1160), (int)(t1155));
-    t1169 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eee0)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1169 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudEmit", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1170 = (int)(t1169);
     if (t1170 != (int)0) {
         t1171 = (int)(t1170);
@@ -2631,10 +2658,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1170 = (int)((int)0);
     }
-    t1175 = (int)((int)(*(int*)g_015b0b20));
+    t1175 = (int)((int)kCloudEmitCommandName);
     t1178 = (int)(t1002);
     ((il2c_vc10*)(t1178))->s6((int)(t1175), (int)(t1170));
-    t1184 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eec8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1184 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudForce", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1185 = (int)(t1184);
     if (t1185 != (int)0) {
         t1186 = (int)(t1185);
@@ -2643,10 +2670,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1185 = (int)((int)0);
     }
-    t1190 = (int)((int)(*(int*)g_015b0b24));
+    t1190 = (int)((int)kCloudForceCommandName);
     t1193 = (int)(t1002);
     ((il2c_vc11*)(t1193))->s6((int)(t1190), (int)(t1185));
-    t1199 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eeb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1199 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudWarp", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1200 = (int)(t1199);
     if (t1200 != (int)0) {
         t1201 = (int)(t1200);
@@ -2655,10 +2682,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1200 = (int)((int)0);
     }
-    t1205 = (int)((int)(*(int*)g_015b0b28));
+    t1205 = (int)((int)kCloudWarpCommandName);
     t1208 = (int)(t1002);
     ((il2c_vc12*)(t1208))->s6((int)(t1205), (int)(t1200));
-    t1214 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee98)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1214 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudDirectedWalk", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1215 = (int)(t1214);
     if (t1215 != (int)0) {
         t1216 = (int)(t1215);
@@ -2667,10 +2694,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1215 = (int)((int)0);
     }
-    t1220 = (int)((int)(*(int*)g_015b0b2c));
+    t1220 = (int)((int)kCloudDirectedWalkCommandName);
     t1223 = (int)(t1002);
     ((il2c_vc13*)(t1223))->s6((int)(t1220), (int)(t1215));
-    t1229 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee7c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1229 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRandomWalk", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1230 = (int)(t1229);
     if (t1230 != (int)0) {
         t1231 = (int)(t1230);
@@ -2679,10 +2706,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1230 = (int)((int)0);
     }
-    t1235 = (int)((int)(*(int*)g_015b0b30));
+    t1235 = (int)((int)kCloudRandomWalkCommandName);
     t1238 = (int)(t1002);
     ((il2c_vc14*)(t1238))->s6((int)(t1235), (int)(t1230));
-    t1244 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee64)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1244 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudStretch", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1245 = (int)(t1244);
     if (t1245 != (int)0) {
         t1246 = (int)(t1245);
@@ -2691,10 +2718,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1245 = (int)((int)0);
     }
-    t1250 = (int)((int)(*(int*)g_015b0b34));
+    t1250 = (int)((int)kCloudStretchCommandName);
     t1253 = (int)(t1002);
     ((il2c_vc15*)(t1253))->s6((int)(t1250), (int)(t1245));
-    t1259 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1259 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLife", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1260 = (int)(t1259);
     if (t1260 != (int)0) {
         t1261 = (int)(t1260);
@@ -2703,10 +2730,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1260 = (int)((int)0);
     }
-    t1265 = (int)((int)(*(int*)g_015b0b38));
+    t1265 = (int)((int)kCloudLifeCommandName);
     t1268 = (int)(t1002);
     ((il2c_vc16*)(t1268))->s6((int)(t1265), (int)(t1260));
-    t1274 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1274 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudRate", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1275 = (int)(t1274);
     if (t1275 != (int)0) {
         t1276 = (int)(t1275);
@@ -2715,10 +2742,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1275 = (int)((int)0);
     }
-    t1280 = (int)((int)(*(int*)g_015b0b3c));
+    t1280 = (int)((int)kCloudRateCommandName);
     t1283 = (int)(t1002);
     ((il2c_vc17*)(t1283))->s6((int)(t1280), (int)(t1275));
-    t1289 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1289 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudInject", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1290 = (int)(t1289);
     if (t1290 != (int)0) {
         t1291 = (int)(t1290);
@@ -2727,10 +2754,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1290 = (int)((int)0);
     }
-    t1295 = (int)((int)(*(int*)g_015b0b40));
+    t1295 = (int)((int)kCloudInjectCommandName);
     t1298 = (int)(t1002);
     ((il2c_vc18*)(t1298))->s6((int)(t1295), (int)(t1290));
-    t1304 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1304 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMaintain", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1305 = (int)(t1304);
     if (t1305 != (int)0) {
         t1306 = (int)(t1305);
@@ -2739,10 +2766,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1305 = (int)((int)0);
     }
-    t1310 = (int)((int)(*(int*)g_015b0b44));
+    t1310 = (int)((int)kCloudMaintainCommandName);
     t1313 = (int)(t1002);
     ((il2c_vc19*)(t1313))->s6((int)(t1310), (int)(t1305));
-    t1319 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edf4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1319 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMaterial", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1320 = (int)(t1319);
     if (t1320 != (int)0) {
         t1321 = (int)(t1320);
@@ -2751,10 +2778,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1320 = (int)((int)0);
     }
-    t1325 = (int)((int)(*(int*)g_015b0b50));
+    t1325 = (int)((int)kCloudMaterialCommandName);
     t1328 = (int)(t1002);
     ((il2c_vc20*)(t1328))->s6((int)(t1325), (int)(t1320));
-    t1334 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eddc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1334 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudTexture", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1335 = (int)(t1334);
     if (t1335 != (int)0) {
         t1336 = (int)(t1335);
@@ -2763,10 +2790,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1335 = (int)((int)0);
     }
-    t1340 = (int)((int)(*(int*)g_015b0b48));
+    t1340 = (int)((int)kCloudTextureCommandName);
     t1343 = (int)(t1002);
     ((il2c_vc21*)(t1343))->s6((int)(t1340), (int)(t1335));
-    t1349 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edc4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1349 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudModel", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1350 = (int)(t1349);
     if (t1350 != (int)0) {
         t1351 = (int)(t1350);
@@ -2775,10 +2802,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1350 = (int)((int)0);
     }
-    t1355 = (int)((int)(*(int*)g_015b0b4c));
+    t1355 = (int)((int)kCloudModelCommandName);
     t1358 = (int)(t1002);
     ((il2c_vc22*)(t1358))->s6((int)(t1355), (int)(t1350));
-    t1364 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1364 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudFrames", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1365 = (int)(t1364);
     if (t1365 != (int)0) {
         t1366 = (int)(t1365);
@@ -2787,10 +2814,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1365 = (int)((int)0);
     }
-    t1370 = (int)((int)(*(int*)g_015b0b54));
+    t1370 = (int)((int)kCloudFramesCommandName);
     t1373 = (int)(t1002);
     ((il2c_vc23*)(t1373))->s6((int)(t1370), (int)(t1365));
-    t1379 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1379 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudAlignment", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1380 = (int)(t1379);
     if (t1380 != (int)0) {
         t1381 = (int)(t1380);
@@ -2799,10 +2826,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1380 = (int)((int)0);
     }
-    t1385 = (int)((int)(*(int*)g_015b0b58));
+    t1385 = (int)((int)kCloudAlignCommandName);
     t1388 = (int)(t1002);
     ((il2c_vc24*)(t1388))->s6((int)(t1385), (int)(t1380));
-    t1394 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed74)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1394 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1395 = (int)(t1394);
     if (t1395 != (int)0) {
         t1396 = (int)(t1395);
@@ -2811,10 +2838,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1395 = (int)((int)0);
     }
-    t1400 = (int)((int)(*(int*)g_015b0b5c));
+    t1400 = (int)((int)kCloudLoopBoxColorCommandName);
     t1403 = (int)(t1002);
     ((il2c_vc25*)(t1403))->s6((int)(t1400), (int)(t1395));
-    t1409 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed54)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1409 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxColor255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1410 = (int)(t1409);
     if (t1410 != (int)0) {
         t1411 = (int)(t1410);
@@ -2823,10 +2850,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1410 = (int)((int)0);
     }
-    t1415 = (int)((int)(*(int*)g_015b0b64));
+    t1415 = (int)((int)kCloudLoopBoxColor255CommandName);
     t1418 = (int)(t1002);
     ((il2c_vc26*)(t1418))->s6((int)(t1415), (int)(t1410));
-    t1424 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed38)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1424 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxAlpha", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1425 = (int)(t1424);
     if (t1425 != (int)0) {
         t1426 = (int)(t1425);
@@ -2835,10 +2862,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1425 = (int)((int)0);
     }
-    t1430 = (int)((int)(*(int*)g_015b0b60));
+    t1430 = (int)((int)kCloudLoopBoxAlphaCommandName);
     t1433 = (int)(t1002);
     ((il2c_vc27*)(t1433))->s6((int)(t1430), (int)(t1425));
-    t1439 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed18)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1439 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudLoopBoxAlpha255", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1440 = (int)(t1439);
     if (t1440 != (int)0) {
         t1441 = (int)(t1440);
@@ -2847,10 +2874,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1440 = (int)((int)0);
     }
-    t1445 = (int)((int)(*(int*)g_015b0b68));
+    t1445 = (int)((int)kCloudLoopBoxAlpha255CommandName);
     t1448 = (int)(t1002);
     ((il2c_vc28*)(t1448))->s6((int)(t1445), (int)(t1440));
-    t1454 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed00)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1454 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudSurface", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1455 = (int)(t1454);
     if (t1455 != (int)0) {
         t1456 = (int)(t1455);
@@ -2859,10 +2886,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1455 = (int)((int)0);
     }
-    t1460 = (int)((int)(*(int*)g_015b0b6c));
+    t1460 = (int)((int)kCloudSurfaceCommandName);
     t1463 = (int)(t1002);
     ((il2c_vc29*)(t1463))->s6((int)(t1460), (int)(t1455));
-    t1469 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ece8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1469 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmit", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1470 = (int)(t1469);
     if (t1470 != (int)0) {
         t1471 = (int)(t1470);
@@ -2871,10 +2898,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1470 = (int)((int)0);
     }
-    t1475 = (int)((int)(*(int*)g_015b0b70));
+    t1475 = (int)((int)kCloudMapEmitCommandName);
     t1478 = (int)(t1002);
     ((il2c_vc30*)(t1478))->s6((int)(t1475), (int)(t1470));
-    t1484 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eccc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1484 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmitColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1485 = (int)(t1484);
     if (t1485 != (int)0) {
         t1486 = (int)(t1485);
@@ -2883,10 +2910,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1485 = (int)((int)0);
     }
-    t1490 = (int)((int)(*(int*)g_015b0b74));
+    t1490 = (int)((int)kCloudMapEmitColorCommandName);
     t1493 = (int)(t1002);
     ((il2c_vc31*)(t1493))->s6((int)(t1490), (int)(t1485));
-    t1499 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ecac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1499 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapEmitColour", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1500 = (int)(t1499);
     if (t1500 != (int)0) {
         t1501 = (int)(t1500);
@@ -2895,10 +2922,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1500 = (int)((int)0);
     }
-    t1505 = (int)((int)(*(int*)g_015b0b78));
+    t1505 = (int)((int)kCloudMapEmitColourCommandName);
     t1508 = (int)(t1002);
     ((il2c_vc32*)(t1508))->s6((int)(t1505), (int)(t1500));
-    t1514 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1514 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapCollide", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1515 = (int)(t1514);
     if (t1515 != (int)0) {
         t1516 = (int)(t1515);
@@ -2907,10 +2934,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1515 = (int)((int)0);
     }
-    t1520 = (int)((int)(*(int*)g_015b0b7c));
+    t1520 = (int)((int)kCloudMapCollideCommandName);
     t1523 = (int)(t1002);
     ((il2c_vc33*)(t1523))->s6((int)(t1520), (int)(t1515));
-    t1529 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec78)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1529 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapRepel", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1530 = (int)(t1529);
     if (t1530 != (int)0) {
         t1531 = (int)(t1530);
@@ -2919,10 +2946,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1530 = (int)((int)0);
     }
-    t1535 = (int)((int)(*(int*)g_015b0b80));
+    t1535 = (int)((int)kCloudMapRepelCommandName);
     t1538 = (int)(t1002);
     ((il2c_vc34*)(t1538))->s6((int)(t1535), (int)(t1530));
-    t1544 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec5c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1544 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapAdvect", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1545 = (int)(t1544);
     if (t1545 != (int)0) {
         t1546 = (int)(t1545);
@@ -2931,10 +2958,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1545 = (int)((int)0);
     }
-    t1550 = (int)((int)(*(int*)g_015b0b84));
+    t1550 = (int)((int)kCloudMapAdvectCommandName);
     t1553 = (int)(t1002);
     ((il2c_vc35*)(t1553))->s6((int)(t1550), (int)(t1545));
-    t1559 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec44)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1559 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudMapForce", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1560 = (int)(t1559);
     if (t1560 != (int)0) {
         t1561 = (int)(t1560);
@@ -2943,10 +2970,10 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1560 = (int)((int)0);
     }
-    t1565 = (int)((int)(*(int*)g_015b0b88));
+    t1565 = (int)((int)kCloudMapForceCommandName);
     t1568 = (int)(t1002);
     ((il2c_vc36*)(t1568))->s6((int)(t1565), (int)(t1560));
-    t1574 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec2c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
+    t1574 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudPhysics", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1575 = (int)(t1574);
     if (t1575 != (int)0) {
         t1576 = (int)(t1575);
@@ -2955,7 +2982,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     } else {
         t1575 = (int)((int)0);
     }
-    t1580 = (int)((int)(*(int*)g_015b0b8c));
+    t1580 = (int)((int)kCloudPhysicsCommandName);
     t1583 = (int)(t1002);
     ((il2c_vc37*)(t1583))->s6((int)(t1580), (int)(t1575));
     t1587 = (int)(t1002 + (int)660);
@@ -3700,11 +3727,11 @@ struct CloudState {
 };
 
 struct SubD0 { uint32_t w[5]; void AssignFrom(const SubD0& src); };  // 0x006f50f0
-struct Sub164 { uint32_t w[5]; void AssignFrom(const Sub164& src); }; // 0x00a9a310
+struct Sub164 { uint32_t w[5]; void AssignFrom(const Sub164& src) { ((RecVec*)this)->reserveFill((const RecVec*)&src); } }; // 0x00a9a310
 struct Sub180 { uint32_t w[5]; void AssignFrom(const Sub180& src); }; // 0x006f50f0
-struct Sub1a8 { uint32_t w[5]; void AssignFrom(const Sub1a8& src); }; // 0x00a87920
+struct Sub1a8 { uint32_t w[5]; void AssignFrom(const Sub1a8& src) { ((VecAssigner*)this)->Assign((ElemVec*)&src); } }; // 0x00a87920
 struct Sub1f8 { uint32_t w[13]; void AssignFrom(const Sub1f8& src); }; // 0x00a9a7f0
-struct Sub254 { uint32_t w[5]; void AssignFrom(const Sub254& src); }; // 0x00a9a370
+struct Sub254 { uint32_t w[5]; void AssignFrom(const Sub254& src) { ((RecVec*)this)->reserveFill2((const RecVec*)&src); } }; // 0x00a9a370
 struct Blob20 { uint32_t w[8]; };
 
 struct CloudEffectCommand {
@@ -4283,82 +4310,6 @@ extern "C" unsigned char g_0148ebcc[];   // 0x0148ebcc
 extern "C" unsigned char g_0148ebe4[];   // 0x0148ebe4
 extern "C" unsigned char g_0148ebfc[];   // 0x0148ebfc
 extern "C" unsigned char g_0148ec14[];   // 0x0148ec14
-extern "C" unsigned char g_0148ec2c[];   // 0x0148ec2c
-extern "C" unsigned char g_0148ec44[];   // 0x0148ec44
-extern "C" unsigned char g_0148ec5c[];   // 0x0148ec5c
-extern "C" unsigned char g_0148ec78[];   // 0x0148ec78
-extern "C" unsigned char g_0148ec90[];   // 0x0148ec90
-extern "C" unsigned char g_0148ecac[];   // 0x0148ecac
-extern "C" unsigned char g_0148eccc[];   // 0x0148eccc
-extern "C" unsigned char g_0148ece8[];   // 0x0148ece8
-extern "C" unsigned char g_0148ed00[];   // 0x0148ed00
-extern "C" unsigned char g_0148ed18[];   // 0x0148ed18
-extern "C" unsigned char g_0148ed38[];   // 0x0148ed38
-extern "C" unsigned char g_0148ed54[];   // 0x0148ed54
-extern "C" unsigned char g_0148ed74[];   // 0x0148ed74
-extern "C" unsigned char g_0148ed90[];   // 0x0148ed90
-extern "C" unsigned char g_0148edac[];   // 0x0148edac
-extern "C" unsigned char g_0148edc4[];   // 0x0148edc4
-extern "C" unsigned char g_0148eddc[];   // 0x0148eddc
-extern "C" unsigned char g_0148edf4[];   // 0x0148edf4
-extern "C" unsigned char g_0148ee0c[];   // 0x0148ee0c
-extern "C" unsigned char g_0148ee24[];   // 0x0148ee24
-extern "C" unsigned char g_0148ee3c[];   // 0x0148ee3c
-extern "C" unsigned char g_0148ee50[];   // 0x0148ee50
-extern "C" unsigned char g_0148ee64[];   // 0x0148ee64
-extern "C" unsigned char g_0148ee7c[];   // 0x0148ee7c
-extern "C" unsigned char g_0148ee98[];   // 0x0148ee98
-extern "C" unsigned char g_0148eeb4[];   // 0x0148eeb4
-extern "C" unsigned char g_0148eec8[];   // 0x0148eec8
-extern "C" unsigned char g_0148eee0[];   // 0x0148eee0
-extern "C" unsigned char g_0148eef4[];   // 0x0148eef4
-extern "C" unsigned char g_0148ef0c[];   // 0x0148ef0c
-extern "C" unsigned char g_0148ef24[];   // 0x0148ef24
-extern "C" unsigned char g_0148ef3c[];   // 0x0148ef3c
-extern "C" unsigned char g_0148ef50[];   // 0x0148ef50
-extern "C" unsigned char g_0148ef68[];   // 0x0148ef68
-extern "C" unsigned char g_0148ef80[];   // 0x0148ef80
-extern "C" unsigned char g_0148ef9c[];   // 0x0148ef9c
-extern "C" unsigned char g_0148efb4[];   // 0x0148efb4
-extern "C" unsigned char g_0148efcc[];   // 0x0148efcc
-extern "C" unsigned char g_015b0af8[];   // 0x015b0af8
-extern "C" unsigned char g_015b0afc[];   // 0x015b0afc
-extern "C" unsigned char g_015b0b00[];   // 0x015b0b00
-extern "C" unsigned char g_015b0b04[];   // 0x015b0b04
-extern "C" unsigned char g_015b0b08[];   // 0x015b0b08
-extern "C" unsigned char g_015b0b0c[];   // 0x015b0b0c
-extern "C" unsigned char g_015b0b10[];   // 0x015b0b10
-extern "C" unsigned char g_015b0b14[];   // 0x015b0b14
-extern "C" unsigned char g_015b0b18[];   // 0x015b0b18
-extern "C" unsigned char g_015b0b1c[];   // 0x015b0b1c
-extern "C" unsigned char g_015b0b20[];   // 0x015b0b20
-extern "C" unsigned char g_015b0b24[];   // 0x015b0b24
-extern "C" unsigned char g_015b0b28[];   // 0x015b0b28
-extern "C" unsigned char g_015b0b2c[];   // 0x015b0b2c
-extern "C" unsigned char g_015b0b30[];   // 0x015b0b30
-extern "C" unsigned char g_015b0b34[];   // 0x015b0b34
-extern "C" unsigned char g_015b0b38[];   // 0x015b0b38
-extern "C" unsigned char g_015b0b3c[];   // 0x015b0b3c
-extern "C" unsigned char g_015b0b40[];   // 0x015b0b40
-extern "C" unsigned char g_015b0b44[];   // 0x015b0b44
-extern "C" unsigned char g_015b0b48[];   // 0x015b0b48
-extern "C" unsigned char g_015b0b4c[];   // 0x015b0b4c
-extern "C" unsigned char g_015b0b50[];   // 0x015b0b50
-extern "C" unsigned char g_015b0b54[];   // 0x015b0b54
-extern "C" unsigned char g_015b0b58[];   // 0x015b0b58
-extern "C" unsigned char g_015b0b5c[];   // 0x015b0b5c
-extern "C" unsigned char g_015b0b60[];   // 0x015b0b60
-extern "C" unsigned char g_015b0b64[];   // 0x015b0b64
-extern "C" unsigned char g_015b0b68[];   // 0x015b0b68
-extern "C" unsigned char g_015b0b6c[];   // 0x015b0b6c
-extern "C" unsigned char g_015b0b70[];   // 0x015b0b70
-extern "C" unsigned char g_015b0b74[];   // 0x015b0b74
-extern "C" unsigned char g_015b0b78[];   // 0x015b0b78
-extern "C" unsigned char g_015b0b7c[];   // 0x015b0b7c
-extern "C" unsigned char g_015b0b80[];   // 0x015b0b80
-extern "C" unsigned char g_015b0b84[];   // 0x015b0b84
-extern "C" unsigned char g_015b0b88[];   // 0x015b0b88
-extern "C" unsigned char g_015b0b8c[];   // 0x015b0b8c
 extern "C" uint32_t DAT_015b0bfc;            // 0x015b0bfc
 const char* kCloudCommandName = "cloud";         // 0x015b0af4
 extern const float kDefaultAxisX;         // 0x016c9234

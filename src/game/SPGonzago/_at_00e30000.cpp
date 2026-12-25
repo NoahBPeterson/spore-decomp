@@ -1946,11 +1946,11 @@ cSPSwatchView::~cSPSwatchView()
     }
 }
 
-extern float g_16ac604;                                     // 0x016ac604
-extern float g_16ac614;                                     // 0x016ac614
-extern float g_16ac660;                                     // 0x016ac660
-extern cSPVector3 g_16ac654;                                // 0x016ac654
-extern rw::math::fpu::Matrix33Template<float, 0> g_16ac630; // 0x016ac630
+float g_16ac604;                                            // 0x016ac604
+float g_16ac614;                                            // 0x016ac614
+float g_16ac660;                                            // 0x016ac660
+cSPVector3 g_16ac654;                                       // 0x016ac654
+rw::math::fpu::Matrix33Template<float, 0> g_16ac630;        // 0x016ac630
 // cSPTransform as this object file builds it: the constructor is inline here.
 struct SwatchTransform_00e34310 {
     uint16_t   mFlags;
@@ -2237,7 +2237,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     cViewer viewer;
     viewer.Construct();
     ((SP::cViewer*)&viewer)->Init(false);
-    viewer.SetRaster(&m_pRaster14, true);
+    ((SP::cViewer*)&viewer)->SetRenderTarget(*(SP::cRenderTargetRectID*)&m_pRaster14, true);
 
     IView* pView = (IView*)pManager->GetView();
     if (pView != nullptr)

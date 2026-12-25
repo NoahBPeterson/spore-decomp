@@ -362,7 +362,8 @@ struct BehaviourState {
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
-void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
+struct cCreatureData;
+void DestroyCreature(cCreatureData* pCreature, unsigned int nFlags);  // 0x0102c340
 extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
@@ -373,7 +374,8 @@ void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetMo
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
-void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& v); }  // 0x006985b0
+__forceinline void* f_006985b0(const float* src, float* dst) { return ((void*(__cdecl*)(const float*, float*))&SP::FindOrthoVector)(src, dst); }
 
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
@@ -630,7 +632,7 @@ bool f_00dbf1c0(Behaviour* self)
 // @ 0x00dbf1f0
 bool f_00dbf1f0(Behaviour* self)
 {
-    f_0102c340(self, 0);
+    DestroyCreature((cCreatureData*)self, 0);
     return true;
 }
 

@@ -1,1 +1,5 @@
 013eb258 kBoundsFloatMax
+015d13ac g_AxisB_s0040_7280
+015d13b8 g_ResType0
+015d13e8 g_SomeKey
+015d1564 g_ZeroVector

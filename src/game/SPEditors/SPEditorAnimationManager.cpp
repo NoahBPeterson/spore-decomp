@@ -220,9 +220,10 @@ template <> struct SpVector<char> {
     }
 };
 }
+namespace m00435d40 { struct Entity { bool HasAnyBlockFlag(); }; }   // SPBake/_at_00430000.cpp
 namespace SP {
 struct Entity {                      // editor block
-    bool HasAnyBlockFlag();          // 0x00435d40
+    bool HasAnyBlockFlag() { return ((m00435d40::Entity*)this)->HasAnyBlockFlag(); }          // 0x00435d40
     char pad0[0x28];
     struct EditorModel* mpModel;     // +0x28 (when used via the request's block)
 };

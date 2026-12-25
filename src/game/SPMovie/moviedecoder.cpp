@@ -63,15 +63,27 @@ struct VideoRenderable {
 
 struct VideoRenderableManager {
     VideoRenderableManager(ICoreAllocator* allocator);                // 0x00fce560
+    void AddToEmptyList(void* renderable);                             // 0x00fce0a0
+    unsigned int GetEmptyListSize();                                   // 0x00fce0e0
+    unsigned int GetFilledListSize();                                  // 0x00fce1b0
     void         AddToDecoderList(void* renderable);                  // 0x00fce250
     unsigned int PopFromEmptyList();                                  // 0x00fce2c0
     unsigned int GetDecoderListSize();                                // 0x00fce290
     unsigned int GetFromDecoderList(unsigned int index);              // 0x00fce440
 };
 
+class Semaphore_s00922500 {   // defined in UTFSpore_Win32/_at_00920000.cpp
+public:
+    static Semaphore_s00922500* Create(Semaphore_s00922500*);   // 0x009228c0
+};
+class RetailThread {          // defined in UTFSpore_Win32/_at_00920000.cpp
+public:
+    void SetIdealProcessor(int proc);                           // 0x00922c40
+};
+void* FUN_00922c00(void** p);                                   // 0x00922c00
+
 // the list operations of VideoRenderableManager, under the names the slice gave them
 struct RVRenderable {
-    void SetFrame0(int renderable);                                   // 0x00fce0a0 (return to the empty list)
     void SetFrame1(int renderable);                                   // 0x00fce110 (add to the filled list)
 };
 
@@ -149,11 +161,11 @@ struct VideoRenderableManager_s00fc9310
     void* mComparator;           // +0x48
 
     void ShutdownAll();                                                  // 0x00fce010
-    void AddToEmptyList(void* renderable);                               // 0x00fce0a0
-    uint32_t GetEmptyListSize();                                         // 0x00fce0e0
+    void AddToEmptyList(void* renderable) { ((::VideoRenderableManager*)this)->AddToEmptyList(renderable); }   // 0x00fce0a0
+    uint32_t GetEmptyListSize() { return ((::VideoRenderableManager*)this)->GetEmptyListSize(); }              // 0x00fce0e0
     void AddToFilledList(void* renderable);                              // 0x00fce110
     VideoRenderable_s00fc9310* PeekFilledListIndex(uint32_t i);          // 0x00fce150
-    uint32_t GetFilledListSize();                                        // 0x00fce1b0
+    uint32_t GetFilledListSize() { return ((::VideoRenderableManager*)this)->GetFilledListSize(); }            // 0x00fce1b0
     void AddToRendererList(void* renderable);                            // 0x00fce1e0
     uint32_t GetRendererListSize();                                      // 0x00fce220
     void AddToDecoderList(void* renderable);                             // 0x00fce250
@@ -234,10 +246,10 @@ MovieDecoder::MovieDecoder(ICoreAllocator* allocator)
     mAudioStreamTapHandle = 0;
     mOverlayStreamTapHandle = 0;
     mVideoDecodeThreadMem = mAllocator->Alloc(FUN_00922bf0(), "mVideoDecodeThreadMem", 1, 0x10, 0);
-    mVideoDecodeThread = EA::Thread::ThreadFactory::ConstructThread(mVideoDecodeThreadMem);
+    mVideoDecodeThread = (EA::Thread::Thread*)FUN_00922c00((void**)mVideoDecodeThreadMem);
     mEmptyVideoRenderablesSemaphoreMem =
         mAllocator->Alloc(FUN_009227f0(), "mEmptyVideoRenderablesSemaphoreMem", 1, 0x10, 0);
-    mEmptyVideoRenderablesSemaphore = EA::Thread::MakeSemaphore(mEmptyVideoRenderablesSemaphoreMem);
+    mEmptyVideoRenderablesSemaphore = (EA::Thread::Semaphore*)Semaphore_s00922500::Create((Semaphore_s00922500*)mEmptyVideoRenderablesSemaphoreMem);
     mVideoRenderableManager =
         (VideoRenderableManager*)mAllocator->Alloc(0x50, "VideoRenderableManager object", 1, 4, 0);
     mVideoRenderableManager = mVideoRenderableManager
@@ -294,7 +306,7 @@ int MovieDecoder::VideoDecodeThreadFcn(void* context)
             self->mCurFrameNumber++;
         } else {
             self->mpRenderableBuffer->EndFrame(renderable);
-            ((RVRenderable*)self->mVideoRenderableManager)->SetFrame0((int)renderable);
+            self->mVideoRenderableManager->AddToEmptyList(renderable);
             self->mEmptyVideoRenderablesSemaphore->Post(1);
         }
     }
@@ -350,7 +362,7 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
         params.mName = "VideoDecodeThread";
         mVideoDecodeThread->Begin((void*)&MovieDecoder::VideoDecodeThreadFcn, this, &params,
                                   EA::Thread::GetDefaultAffinity());
-        mVideoDecodeThread->SetPriority(a7);
+        ((RetailThread*)mVideoDecodeThread)->SetIdealProcessor(a7);
 
         bool anyDecoded = false;
         while (!anyDecoded) {

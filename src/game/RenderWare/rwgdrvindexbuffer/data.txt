@@ -1,0 +1,4 @@
+015d07c0 g_vtxGrowSize
+015d07c4 g_vtxPoolSize
+015d07c8 g_idxGrowSize
+0170a720 g_vtxSlots

@@ -113,9 +113,9 @@ struct cMeshBuilder {
 void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
                               void* ctor, void* dtor);
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
-extern "C" void __cdecl ZeroTriple(void* self) throw(...);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
 void __fastcall FreeArrayBlock(void** pp);   // 0x007a41a0
+extern "C" void __cdecl ZeroTriple(void* self) throw(...);   // shared element constructor
 void __cdecl elem_dtor_4e1bf0(void* self);
 extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...);
 extern "C" void __stdcall f714f20(void* first, void* last) throw(...);
@@ -584,15 +584,16 @@ struct BuilderVector_00715bb0 {
     BuilderVector_00715bb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BuilderVector_00715bb0() { ea_del(mpBegin); }
 };
+struct RawVec8 { void F(); };   // defined in SPBake/SmallFunctions.cpp (0x004cddd0)
 struct BuilderIndices_00715bb0 {
     void* mData[5];
     BuilderIndices_00715bb0();    // 0x006e5790
-    ~BuilderIndices_00715bb0();   // 0x004cddd0
+    __forceinline ~BuilderIndices_00715bb0() { ((RawVec8*)this)->F(); }   // 0x004cddd0
 };
 struct BuilderBlocks_00715bb0 {
     void* mData[5];
     BuilderBlocks_00715bb0();    // 0x006e5790
-    ~BuilderBlocks_00715bb0();   // 0x007a41a0
+    __forceinline ~BuilderBlocks_00715bb0() { FreeArrayBlock((void**)this); }   // 0x007a41a0
 };
 struct BuilderStreams_00715bb0 {
     void* mData[5];

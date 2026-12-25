@@ -13,7 +13,8 @@ extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 
 using EA::AutoRefCount;
 
-extern "C" void FUN_00422c80();
+struct Allocator;
+struct EmptyString2 { EmptyString2(const Allocator& alloc); };   // 0x00422c80
 
 struct Singleton {
     void* InitLayoutWidget();             // 0x00458c00
@@ -215,7 +216,7 @@ void* __fastcall SlotInit_Wrapper(void* self)
     return self;
 }
 
-extern "C" void __cdecl FUN_004554f0(...);
+void* DoFreeNodes(void* first, void* last, void* dest);   // 0x004554f0
 #pragma pack(push, 1)
 struct Fr0_00454640 {
     int v_l56;
@@ -234,7 +235,7 @@ void UIntMap::FUN_00454640(int a4)
     Fr0_00454640 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3)) {
         fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
-        FUN_004554f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        DoFreeNodes(*(void**)(char*)(int)this, *(void**)((char*)(int)this + 4), (void*)fb.v_l12);
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l52 != 0) {
@@ -1375,12 +1376,11 @@ int D_004575d0::FUN_004575d0()
 }
 
 // @ 0x00458c00
-typedef void (__thiscall* Fn_00422c80)(void* self, void* out);
 void* Singleton::InitLayoutWidget() {
     int* p = (int*)((char*)this + 0x14);
     char local[4];
     int r;
-    ((Fn_00422c80)FUN_00422c80)(this, local);
+    ((EmptyString2*)this)->EmptyString2::EmptyString2(*(const Allocator*)local);
     ((int*)this)[1] = (int)((char*)this + 0x14);
     ((int*)this)[0] = ((int*)this)[1];
     ((int*)this)[2] = ((int*)this)[0] + 0x20;
@@ -1877,7 +1877,6 @@ struct Fr0_0045b3e0 {
 struct Fr0_0045b750 { int dead0[2]; int v_l16; int v_l12; int v_l8; };
 #pragma pack(pop)
 struct D_0045b3e0 { int FUN_0045b3e0(int a4, int a8, int a12); };
-struct D_0045b750 { void FUN_0045b750(int a4, int a8); };
 
 // @ 0x0045b3e0
 int D_0045b3e0::FUN_0045b3e0(int a4, int a8, int a12)
@@ -1936,7 +1935,7 @@ void HTable::freeNode(Node* n)
 }
 
 // @ 0x0045b750
-void D_0045b750::FUN_0045b750(int a4, int a8)
+void HTable::clearBuckets(Node** a4, uint32_t a8)
 {
     Fr0_0045b750 fb;
     fb.v_l8 = 0;
@@ -2069,7 +2068,8 @@ int FUN_0045da80(int a, int b)
 }
 
 // ---- s0045d6f0 lifted SSO ctor --------------------------------------------
-struct C_00422cf0 { void FUN_00422cf0(unsigned int); };
+struct Allocator;
+struct EmptyString1 { EmptyString1(const Allocator& alloc); };   // 0x00422cf0
 #pragma pack(push, 1)
 struct Fr0_0045d6f0 { int dead0[1]; int v_l12; int v_l8; };
 #pragma pack(pop)
@@ -2079,7 +2079,7 @@ int D_0045d6f0::FUN_0045d6f0()
 {
     Fr0_0045d6f0 fb;
     fb.v_l8 = (int)this + 20;
-    ((C_00422cf0*)(int)this)->FUN_00422cf0((unsigned int)(int)&fb.v_l12);
+    ((EmptyString1*)(int)this)->EmptyString1::EmptyString1(*(const Allocator*)&fb.v_l12);
     *(int*)((char*)(int)this + 4) = (int)this + 20;
     *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
     *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 768);
@@ -2399,7 +2399,7 @@ inline Vec3 normalized_safe(const Vec3& v)
     Vec3 r = v / len;
     return r;
 }
-extern unsigned int g_indexMask[];                      // 0x13eec84
+extern "C" unsigned int kIndexMask[];                   // 0x13eec84
 
 // @ 0x0045f5e0  (builds merged mesh vertex/index buffers from a mesh description)
 bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
@@ -2474,7 +2474,7 @@ bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
             out->indices.resize(udf + nt->GetCount());
             unsigned int* di = (out->indices.begin() + udf);
             for (unsigned int i = 0, n = nt->GetCount(); i < n; i++)
-                di[i] = (*(unsigned int*)nt->Elem(i) & g_indexMask[nt->fmt]) + va;
+                di[i] = (*(unsigned int*)nt->Elem(i) & kIndexMask[nt->fmt]) + va;
         }
     }
     return true;

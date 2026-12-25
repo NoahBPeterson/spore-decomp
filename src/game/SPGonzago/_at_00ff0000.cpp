@@ -195,12 +195,12 @@ struct HeapNode
 {
     int mSizeOrCookie;                  // +0x00 (payload starts at +0x04)
 };
+struct VecU32_s00ff_19c0 { void DoInsertValue(unsigned int* position, const unsigned int& value); };   // 0x00ff19c0 (ret 8)
 struct VecU32
 {
     void* mBegin;                       // +0x00
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
-    void DoInsertValue(void* pos, const void* val);    // 0x00ff19c0 (ret 8)
 };
 struct cCityData
 {
@@ -309,8 +309,9 @@ struct KeyMap
 
     u32* Insert(const int* pKey);                // 0xbf3cb0 (ret 4)
 };
+struct EastlIntVector { void swap(EastlIntVector& other); };   // 0x00ebf480 (ret 4)
 struct SpVector { void* mBegin; void* mEnd; void* mCap; void* mAlloc; u32 mExtra;
-                  void AssignVec(void* other); };   // 0xebf480 (ret 4)
+                  };
 struct cCityData_s00ff_3190;
 struct cCity;
 struct CityArray { cCity** mBegin; cCity** mEnd; };  // +0x9c
@@ -562,7 +563,7 @@ extern "C" void __cdecl FUN_00ff3090(SerHostV_ff3090* host, VecU32* vec) throw(.
                 *pos = *(u32*)&val;
             }
         } else {
-            vec->DoInsertValue(pos, &val);
+            ((VecU32_s00ff_19c0*)vec)->DoInsertValue((unsigned int*)pos, *(const unsigned int*)&val);
         }
     }
 
@@ -615,8 +616,8 @@ CitySummary* __fastcall FUN_00ff3220(CitySummary* ecx_this, void* edx, cCity* pC
         ecx_this->mId = (int)((u32(__thiscall*)(void*))(*(void***)pCity)[0x4c / 4])(pCity);
         ecx_this->mOwner = pCity->mField40;
         ecx_this->mRadius = pCity->mField98;
-        ecx_this->mV28.AssignVec(pV28);
-        ecx_this->mV3C.AssignVec(pV3C);
+        ((EastlIntVector*)&ecx_this->mV28)->swap(*(EastlIntVector*)pV28);
+        ((EastlIntVector*)&ecx_this->mV3C)->swap(*(EastlIntVector*)pV3C);
 
         ecx_this->mTallyB = 0;
         ecx_this->mTallyA = 0;

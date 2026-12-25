@@ -565,6 +565,7 @@ struct cTerrainSample
     uint8_t  pad44[4];                                   // +0x44
     float    mfRadius;                                   // +0x48
 };
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };  // 0x00b7e3e0, defined in SPPlanetModel.cpp
 class cPlanetSurface
 {
 public:
@@ -577,7 +578,7 @@ virtual void v14();
 virtual void v18();
 virtual void v1c();
     virtual float Test(const RwVector3* p);             // +0x20 (ret 4)
-    bool FUN_00b7e3e0(const RwVector3* pSample);        // 0x00b7e3e0 (ret 4)
+    bool FUN_00b7e3e0(const RwVector3* pSample) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pSample); }
 };
 struct PlanetModelT
 {

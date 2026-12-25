@@ -2413,6 +2413,8 @@ void DequeBaseB4::DoInit(uint32_t n)
 #include "sse_helpers.h"   // X87RoundToInt64 (0x0067ad00)
 #pragma intrinsic(sqrt, atan2, fabs)
 
+int GetRecorderState();                                  // 0x00435e90
+void RecordEvent2(unsigned int id, unsigned int state);  // 0x00435ed0
 namespace mig_006783c0 {
 
 struct VObj { void** vt; };
@@ -2437,8 +2439,6 @@ static __forceinline float HudAtan2(float y, float x) { return (float)atan2((dou
 static __forceinline float HudFabs(float x) { return (float)fabs((double)x); }
 
 extern "C" void __cdecl FUN_00678310(void* text, void* w, char flag);
-extern "C" unsigned __cdecl GetRecorderState();
-extern "C" void __cdecl RecordEvent2(unsigned id, unsigned state);
 
 struct WinText {
     void SetFromArgScript(void* s);

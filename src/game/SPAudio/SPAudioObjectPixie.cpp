@@ -341,11 +341,11 @@ struct XmlReader {
     const wchar_t* Name();                         // 0x00900690
 };
 
+namespace EA { namespace XML { class XmlTextReader { public: void SetSource(int source, int size); }; } }   // 0x00901440
 struct XmlTextReader : XmlReader {
     char mData[0x78];
     XmlTextReader(void* a);            // 0x00900b30
     ~XmlTextReader();                  // 0x00900b70
-    void SetSource(void* src, int a);  // 0x00901440
     bool Read();                       // 0x009013e0
 };
 
@@ -1001,7 +1001,7 @@ bool Pixie::Read()
             bool ok = false;
             {
                 XmlTextReader reader(0);
-                reader.SetSource(out->Slot6(), 0);
+                ((EA::XML::XmlTextReader*)&reader)->SetSource((int)out->Slot6(), 0);
                 reader.Read();
                 if (reader.GetTokenType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
                     reader.Read();

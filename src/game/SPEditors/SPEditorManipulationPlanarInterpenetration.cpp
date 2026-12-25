@@ -152,6 +152,7 @@ struct Model {
   unsigned GetBlockCount();     // 0x004accf0
 };
 }
+namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; }   // SPBake/SPEditorBlock.cpp
 namespace PM {
 struct TransformSource {
   char pad0[0x28];
@@ -170,7 +171,7 @@ struct TransformSource {
   uint32_t flags;     // +0xdc8
   void SetBooleanAttribute(int id, bool v);      // 0x00435a10
   void SetOrientation(const M3& m, bool notify);  // 0x00449420
-  void SetSymmetrySign(int sign);                 // 0x0044e980
+  void SetSymmetrySign(int sign) { ((::mig_0044e980::TransformSource*)this)->SetSymmetrySign(sign); }   // 0x0044e980
 };
 }
 namespace PM {

@@ -38,7 +38,7 @@ extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   
 extern wchar_t gEmptyString16[];
 
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
+const char* gActive = "active";      // 0x01554938
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
 struct string {
     char* mpBegin;
@@ -254,7 +254,7 @@ virtual void vb4();
 namespace EA { namespace Swarm {
 struct cEffectsManagerView {                                 // defined in Swarm/EffectsManager.cpp
     void ClearAllEffects();                                  // 0x00a6d480
-    unsigned int FindWorld(char const* name);                // 0x00a6d840
+    unsigned int GetWorldByName(char const* name);           // 0x00a6d840
 };
 bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0
 bool __cdecl OpenEffectsFile(const char* path);                        // 0x00a72f70
@@ -264,7 +264,7 @@ struct cEffectsManager : cEffectsManagerVT {
     cIEffectResources* mpResources;                            // +0x48
     __forceinline cIEffectWorld* GetWorld(const char* name)    // 0x00a6d840
     {
-        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->FindWorld(name));
+        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->GetWorldByName(name));
     }
 };
 struct RandomLinearCongruential_s00a7_3110 {
@@ -629,8 +629,6 @@ struct cEffectsManagerView {
     WorldTable mWorlds;                                                           // +0x224
     char pad230[0x244 - 0x230];
     cEffectsWorld* mpDefaultWorld;                                                // +0x244
-    void ClearAllEffects();                                                        // 0x00a6d480
-    unsigned int GetWorldByName(char const *name);                                   // 0x00a6d840
 };
 namespace EA {
 namespace ArgScript {
@@ -1236,8 +1234,8 @@ EA::Swarm::cEffectsManagerCheat_s00a7_3110::cEffectsManagerCheat_s00a7_3110(EA::
 }
 
 // ---- 0x00a73ef0: cEffectCheat ctor/dtor (verbatim slice types; stand-ins renamed to avoid header copies)
-extern const char* gEmitStrength;                               // 0x01554808 ("emitStrength")
-extern const char* gModelOverride;                              // 0x015548e0 ("modelOverride")
+const char* gEmitStrength = "emitStrength";                     // 0x01554808
+const char* gModelOverride = "modelOverride";                   // 0x015548e0
 struct Vector3_s00a73ef0 { float x, y, z; };
 template <class T>
 struct vector_s00a73ef0 {
@@ -1462,7 +1460,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(1)) {
         if (mpWorldName == 0)
-            mpManager->ClearAllEffects();
+            ((EA::Swarm::cEffectsManagerView*)mpManager)->ClearAllEffects();
         else {
             EffectList effects;
             mpManager->GetEffects(&effects, mpWorldName, true);
@@ -1473,7 +1471,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(2)) {
         if (mpWorldName == 0)
-            mpManager->ClearAllEffects();
+            ((EA::Swarm::cEffectsManagerView*)mpManager)->ClearAllEffects();
         else {
             EffectList all;
             EffectList inWorld;
@@ -1518,7 +1516,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     }
 
     if (IsSet(11)) {
-        cEffectsWorld* world = (cEffectsWorld *)(mpManager->GetWorldByName(mpSource));
+        cEffectsWorld* world = (cEffectsWorld *)(((EA::Swarm::cEffectsManagerView*)mpManager)->GetWorldByName(mpSource));
         if (world)
             world->SetTarget(mTarget);
     }

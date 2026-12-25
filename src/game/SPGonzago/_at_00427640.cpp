@@ -174,7 +174,6 @@ struct Variant_s00430e70
     char data[16];
     uint16_t flags;
     uint16_t type;
-    void Init(int type, int fl, const Variant_s00430e70* src, int size, int x);   // FUN_0093dd80
     Variant_s00430e70* Assign(const Variant_s00430e70* o);
 };
 
@@ -191,6 +190,6 @@ Variant_s00430e70* Variant_s00430e70::Assign(const Variant_s00430e70* o)
         flags = (flags & 2) | 9;
     }
     else
-        Init(0x13, 9, o, 0x10, 1);
+((EA::Variant*)this)->Construct(0x13, 9, o, 0x10, 1);
     return this;
 }

@@ -95,9 +95,9 @@ void PAggC_s00a1_6a90::SetMethod(int a0) { field = a0; }
 
 // @ 0x00a16ed0
 #pragma pack(push, 1)
-struct Prim_s00a1_6ed0 { char pad[0x20]; int field; void BaseUpdate(int a0, int a1); };
+struct PrimBase { char pad[0x20]; int field; void SetValue(float value, int id); };
 #pragma pack(pop)
-void Prim_s00a1_6ed0::BaseUpdate(int a0, int a1) { field = a1; }
+void PrimBase::SetValue(float value, int id) { field = id; }
 
 // @ 0x00a17060
 struct S_00a17060 { char pad[20]; int v; int f(); };

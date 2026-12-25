@@ -232,7 +232,6 @@ public:
 };
 }
 namespace SP {
-extern cResizableObjectPoolT sTribeFightSlotsPool;
 }
 namespace SP {
 struct PtrRange { void** mpBegin; void** mpEnd; };  // returned by FUN_00c420d0
@@ -657,6 +656,7 @@ struct SlotPool {
     U32   alloc(const SlotPayload* value);
 };
 extern "C" SlotPool gTribeFightSlotsPool;  // 0x01583f5c
+__forceinline SP::cResizableObjectPoolT& TribeFightSlotsPool() { return *(SP::cResizableObjectPoolT*)&gTribeFightSlotsPool; }
 struct TreeObject {
     U32   mUnk00;      // +0x00
     void* mLeft;       // +0x04
@@ -1542,7 +1542,6 @@ namespace SP {
 TuningRange DAT_01581244;
 }
 namespace SP {
-extern Vec3  DAT_0169ecbc;
 }
 namespace SP {
 static inline const float& MaxRef(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -2112,13 +2111,13 @@ void ComputeFightSlot(cTribeFightSlotInfo* out, cSPCreatureBase_s00d6_61a0* c, f
 namespace SP {
 SlotBody* GetFightSlotBody(uint32_t id)
 {
-    uint32_t count = (uint32_t)(sTribeFightSlotsPool.mpEnd - sTribeFightSlotsPool.mpData);
+    uint32_t count = (uint32_t)(TribeFightSlotsPool().mpEnd - TribeFightSlotsPool().mpData);
     id &= 0xbfffffff;
     uint32_t idCopy = id;
     if (idCopy < count) {
-        bool used = sTribeFightSlotsPool.mpData[idCopy].mUsed;
+        bool used = TribeFightSlotsPool().mpData[idCopy].mUsed;
         if (!used)
-            return &sTribeFightSlotsPool.mpData[idCopy].mBody;
+            return &TribeFightSlotsPool().mpData[idCopy].mBody;
     }
     return 0;
 }
@@ -2348,7 +2347,7 @@ void ReleaseFightSlot(uint32_t id)
     SlotBody* b = GetFightSlotBody(id);
     if (b) {
         if (--b->mRefCount == 0)
-            sTribeFightSlotsPool.GetObject(id);
+            TribeFightSlotsPool().GetObject(id);
     }
 }
 }  // namespace SP
@@ -3918,7 +3917,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
             w.x = u.x - p.x * dot;
             w.y = u.y - dot * p.y;
             w.z = u.z - dot * p.z;
-            if (Vector3Equal(&w, &DAT_0169ecbc)) {
+            if (Vector3Equal(&w, &kZeroVec)) {
                 w = u;
             } else {
                 Vec3 t2;
@@ -4015,7 +4014,7 @@ extern const uint32_t kMaxFightSlotCount = 31;
 // globals this file uses, with the values the game starts with
 namespace SP { float DAT_01485544 = 0.75f; }  // 0x01485544
 namespace SP { float DAT_015d9c6c = 0.0f; }  // 0x015d9c6c
-namespace SP { Vec3 DAT_0169ecbc; }  // 0x0169ecbc
+namespace SP { Vec3 kZeroVec; }  // 0x0169ecbc
 
 // Globals this file owns
 float DAT_0147bc0c = 3.402823466e+38f;   // 0x0147bc0c

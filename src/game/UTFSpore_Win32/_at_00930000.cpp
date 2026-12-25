@@ -448,6 +448,9 @@ struct HashInsertResult {
     unsigned int*  mpBucket;    // +0x04
     bool           mInserted;   // +0x08
 };
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void GetRehashRequired(unsigned char* out, int nBucketCount, int nElementCount, int nElementAdd);  // 0x00921440
+};
 struct HashTrueType {};
 struct HashRehashResult {
     bool           first;       // +0x00
@@ -458,7 +461,6 @@ struct HashRehashPolicy {
     float          mfMaxLoadFactor;   // +0x00
     float          mfGrowthFactor;    // +0x04
     unsigned int   mnNextResize;      // +0x08
-    HashRehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
@@ -1941,7 +1943,8 @@ ShortKeyInsertResult ShortKeyTable::Insert(const ShortKeyValue& value, HashTrueT
             break;
     }
     if (pNode == 0) {
-        const HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        HashRehashResult rehash;
+        ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
         ShortKeyNode* const pNodeNew = AllocateNode(value);
         if (rehash.first) {
             n = c % rehash.second;

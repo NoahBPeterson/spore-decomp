@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <intrin.h>
+void NoOp(void);   // 0x00c2e4e0
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- acoustics/control/group externals (slice s00a52080) ----
@@ -359,21 +360,16 @@ extern void RW_0xa531b0();   // 0xa531b0 (FixedPool::~FixedPool)
 void FUN_00a538e0();         // 0xa538e0 (ParamTable::~ParamTable)
 
 // ---- fracplay: fixed pool, voice list, parameter map (slice s00a52ff0) ----
-namespace port_00a52ff0 {
-
 #define NOINLINE __declspec(noinline)
 
-struct InitAllocator;
-}  // namespace port_00a52ff0
 namespace EA { namespace Audio { namespace Eapd {
 struct InitAllocator;
-class FixedPool { public: bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2); };   // 0x00a53210
 }}}
-namespace port_00a52ff0 {
+namespace EA { namespace Audio { namespace Eapd {
 
 extern void* g_allocVftable[];        // 0x01454fac
 extern void* g_paramIterVftable[];    // 0x01454fdc
-extern "C" void* g_eapdAlloc;
+extern "C" { void* g_eapdAlloc = (void*)"EAPd"; }   // 0x015543a8
 extern "C" void outlet_bang(void* outlet) throw(...);      // 0x00a49da0
 
 class Allocator { public:
@@ -395,10 +391,7 @@ class FixedPool { public:
     uint32_t  mnCurrentSize;
     uint32_t  mnPeakSize;
     ~FixedPool();
-    __forceinline bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2) {
-        return reinterpret_cast<EA::Audio::Eapd::FixedPool*>(this)->Init(nodeSize, count,
-            reinterpret_cast<EA::Audio::Eapd::InitAllocator*>(a1), reinterpret_cast<EA::Audio::Eapd::InitAllocator*>(a2));
-    }
+    bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2);   // 0x00a53210
     void* Alloc();
 };
 
@@ -908,7 +901,7 @@ NOINLINE VoiceListByName::VoiceListByName(void* name)
 }
 
 #undef NOINLINE
-}  // namespace port_00a52ff0
+}}}  // namespace EA::Audio::Eapd
 
 // ---- ValueSet::SetValue (slice s00a52ff0) ----
 namespace port_00a53e60 {
@@ -1147,13 +1140,18 @@ struct t_object_s54f60 {
     float mValue;       // +0x28
     float mInlet;       // +0x2c
 };
-extern "C" void* g_16755a8;                // 0x016755a8
-extern "C" void* g_16755b0;                // 0x016755b0
+namespace EA { namespace Audio { namespace Eapd {
+struct t_class;
+extern t_class* binop1_min_class;           // 0x016755a8
+extern t_class* binop2_ee_class;            // 0x016755b0
+void* binop1_min_new(float f);
+void* binop2_ee_new(float f);
+}}}
 
 // @ 0x00a54f60
-extern "C" t_object_s54f60* __cdecl FUN_00a54f60(float f)
+void* EA::Audio::Eapd::binop1_min_new(float f)
 {
-    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(g_16755a8));
+    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(EA::Audio::Eapd::binop1_min_class));
     if (x) {
         EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         float* pf = &x->mInlet;
@@ -1165,9 +1163,9 @@ extern "C" t_object_s54f60* __cdecl FUN_00a54f60(float f)
 }
 
 // @ 0x00a55090
-extern "C" t_object_s54f60* __cdecl FUN_00a55090(float f)
+void* EA::Audio::Eapd::binop2_ee_new(float f)
 {
-    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(g_16755b0));
+    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(EA::Audio::Eapd::binop2_ee_class));
     if (x) {
         EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         float* pf = &x->mInlet;
@@ -1193,6 +1191,16 @@ extern float g_1440738;     // 0x1440738 log-float clamp
 extern float g_145504c;     // 0x145504c exp-float clamp
 
 // ---- float outlet scalar-node family (slice s00a550e0) ----
+namespace EA { namespace Audio { namespace Eapd {
+void binop2_lt_bang(void* x);
+void binop2_lt_float(void* x, float f);
+void binop2_ge_bang(void* x);
+void binop2_ge_float(void* x, float f);
+void binop3_la_bang(void* x);
+void binop3_la_float(void* x, float f);
+void binop3_lo_bang(void* x);
+void binop3_lo_float(void* x, float f);
+}}}
 namespace port_00a550e0 {
 struct tOutNode {
     void*         mpVtbl;                     // +0x00
@@ -1259,34 +1267,50 @@ void __cdecl setGt(tOutNode* n, float v)
 }
 
 // @ 0x00a554a0
-void __cdecl getGe(tOutNode* n)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop2_lt_bang(void* x)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     int r = (n->mOperand > n->mValue) ? 1 : 0;
     nodeBroadcast(n, (float)r);
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55510
-void __cdecl setGe(tOutNode* n, float v)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop2_lt_float(void* x, float v)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     n->mValue = v;
     int r = (n->mOperand > v) ? 1 : 0;
     nodeBroadcast(n, (float)r);
 }
+namespace port_00a550e0 {
 
 // @ 0x00a555e0
-void __cdecl getLt(tOutNode* n)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop2_ge_bang(void* x)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     int r = (n->mValue >= n->mOperand) ? 1 : 0;
     nodeBroadcast(n, (float)r);
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55650
-void __cdecl setLt(tOutNode* n, float v)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop2_ge_float(void* x, float v)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     n->mValue = v;
     int r = (v >= n->mOperand) ? 1 : 0;
     nodeBroadcast(n, (float)r);
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55720
 void __cdecl getLe(tOutNode* n)
@@ -1317,19 +1341,27 @@ void __cdecl setBitAnd(tOutNode* n, float v)
 }
 
 // @ 0x00a55990
-void __cdecl getDiv(tOutNode* n)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop3_la_bang(void* x)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     int a = (int)n->mValue;
     nodeBroadcast(n, (float)((a != 0) && ((int)n->mOperand != 0)));
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55a10
-void __cdecl setDiv(tOutNode* n, float v)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop3_la_float(void* x, float v)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     n->mValue = v;
     int a = (int)v;
     nodeBroadcast(n, (float)((a != 0) && ((int)n->mOperand != 0)));
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55ae0
 void __cdecl getBitOr(tOutNode* n)
@@ -1345,19 +1377,27 @@ void __cdecl setBitOr(tOutNode* n, float v)
 }
 
 // @ 0x00a55c10
-void __cdecl getAndL(tOutNode* n)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop3_lo_bang(void* x)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     int a = (int)n->mValue;
     nodeBroadcast(n, (float)((a != 0) || ((int)n->mOperand != 0)));
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55c80
-void __cdecl setAndL(tOutNode* n, float v)
+}  // namespace port_00a550e0
+void __cdecl EA::Audio::Eapd::binop3_lo_float(void* x, float v)
 {
+    using namespace port_00a550e0;
+    tOutNode* n = (tOutNode*)x;
     n->mValue = v;
     int a = (int)v;
     nodeBroadcast(n, (float)((a != 0) || ((int)n->mOperand != 0)));
 }
+namespace port_00a550e0 {
 
 // @ 0x00a55d50
 void __cdecl getShl(tOutNode* n)
@@ -1503,6 +1543,11 @@ void __cdecl spTanPerform(tOutNode* n, float f)
 
 // ---- EA::Audio::Eapd math objects (slice s00a56460 and its float bodies) ----
 namespace EA { namespace Audio { namespace Eapd {
+void  atan_float(void* x, float f);
+void  sqrt_float(void* x, float f);
+void  log_float(void* x, float f);
+void  exp_float(void* x, float f);
+void  abs_float(void* x, float f);
 void* atan_new();                    // 0xa56460
 void* atan2_new();                   // 0xa564f0
 void  atan2_float(void* x, float f); // 0xa56540
@@ -1539,8 +1584,9 @@ void* EA::Audio::Eapd::atan_new()
 }
 
 // @ 0x00a56490
-extern "C" void __cdecl FUN_00a56490(t_object_s56460* x, float f)
+void EA::Audio::Eapd::atan_float(void* obj, float f)
 {
+    t_object_s56460* x = (t_object_s56460*)obj;
     f = (float)atan((double)f);
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
@@ -1584,8 +1630,9 @@ void* EA::Audio::Eapd::sqrt_new()
 }
 
 // @ 0x00a56600
-extern "C" void __cdecl FUN_00a56600(t_object_s56460* x, float f)
+void EA::Audio::Eapd::sqrt_float(void* obj, float f)
 {
+    t_object_s56460* x = (t_object_s56460*)obj;
     f = f > 0.0f ? (float)sqrt((double)f) : 0.0f;
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
@@ -1606,8 +1653,9 @@ void* EA::Audio::Eapd::log_new()
 }
 
 // @ 0x00a566a0
-extern "C" void __cdecl FUN_00a566a0(t_object_s56460* x, float f)
+void EA::Audio::Eapd::log_float(void* obj, float f)
 {
+    t_object_s56460* x = (t_object_s56460*)obj;
     f = f > ::g_zero ? (float)log((double)f) : g_1440738;
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
@@ -1628,8 +1676,9 @@ void* EA::Audio::Eapd::exp_new()
 }
 
 // @ 0x00a56750
-extern "C" void __cdecl FUN_00a56750(t_object_s56460* x, float f)
+void EA::Audio::Eapd::exp_float(void* obj, float f)
 {
+    t_object_s56460* x = (t_object_s56460*)obj;
     if (f > g_145504c) {
         f = g_145504c;
     }
@@ -1653,8 +1702,9 @@ void* EA::Audio::Eapd::abs_new()
 }
 
 // @ 0x00a56810
-extern "C" void __cdecl FUN_00a56810(t_object_s56460* x, float f)
+void EA::Audio::Eapd::abs_float(void* obj, float f)
 {
+    t_object_s56460* x = (t_object_s56460*)obj;
     f = (float)fabs((double)f);
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
@@ -2260,6 +2310,8 @@ __declspec(noinline) void FUN_00a58920(void* x)
 extern "C" void __fastcall FUN_00a589e0(void* self);   // 0x00a589e0
 
 // ---- pdint objects (slice s00a59690) ----
+struct t_pdfloat;
+namespace EA { namespace Audio { namespace Eapd { void* pdint_new(float f); void pdint_bang(t_pdfloat* x); void pdint_float(t_pdfloat* x, float v); } } }
 namespace EA { namespace Audio { namespace Eapd { extern t_class* spPdintClass; } } }   // 0x0167562c
 
 struct PdObject {
@@ -2271,7 +2323,7 @@ struct PdObject {
 };
 
 // @ 0x00a598f0
-void* FUN_00a598f0(float f)
+void* EA::Audio::Eapd::pdint_new(float f)
 {
     void* o = EA::Audio::Eapd::pd_new(EA::Audio::Eapd::spPdintClass);
     if (o != 0)
@@ -2286,8 +2338,9 @@ void* FUN_00a598f0(float f)
 }
 
 // @ 0x00a59940
-void FUN_00a59940(PdObject* o)
+void EA::Audio::Eapd::pdint_bang(t_pdfloat* x)
 {
+    PdObject* const o = (PdObject*)x;
     const float f = (float)(int)*(float*)&o->mAt28;
     void* const outletList = o->pOb;
     const int depth = ++::gOutletCount;
@@ -2303,8 +2356,9 @@ void FUN_00a59940(PdObject* o)
 }
 
 // @ 0x00a599a0
-void FUN_00a599a0(PdObject* o, float v)
+void EA::Audio::Eapd::pdint_float(t_pdfloat* x, float v)
 {
+    PdObject* const o = (PdObject*)x;
     o->mAt28 = *(unsigned int*)&v;
     int n = ::gOutletCount + 1;
     if (n >= 1000)
@@ -2390,7 +2444,7 @@ struct SerialPort_s5d700 {
     int mPortNumber;    // +0x28
     int mOpened;        // +0x2c
 };
-extern "C" void __cdecl FUN_00c2e4e0(const char* fmt, ...);   // 0x00c2e4e0
+
 
 // @ 0x00a5d700
 extern "C" void __cdecl FUN_00a5d700(SerialPort_s5d700* x, float f)
@@ -2398,11 +2452,11 @@ extern "C" void __cdecl FUN_00a5d700(SerialPort_s5d700* x, float f)
     char buf[500];
     int v = (int)f;
     if (!x->mOpened) {
-        FUN_00c2e4e0("com%d_open\n", x->mPortNumber);
+        ((void (*)(const char* fmt, ...))&NoOp)("com%d_open\n", x->mPortNumber);
         x->mOpened = 1;
     }
     sprintf(buf, "com%d_send \"\\%3.3o\"\n", x->mPortNumber, v);
-    FUN_00c2e4e0(buf);
+    ((void (*)(const char* fmt, ...))&NoOp)(buf);
 }
 
 // ---- Eapd types shared by the list-inlet and print objects (slices s00a5c460, s00a5e0f0) ----
@@ -2565,7 +2619,7 @@ void makenote_free_all(void* x)
 extern "C" bool __cdecl FUN_00a47f10(void* c, void* fn);   // class_addbang
 extern "C" bool __cdecl FUN_00a47f30(void* c, void* fn);   // class_doaddfloat
 extern "C" bool __cdecl FUN_00a47f50(void* c, void* fn);   // class_addsymbol
-extern "C" void __cdecl FUN_00c2e4e0(const char* fmt, ...);
+
 namespace EA { namespace Audio { namespace Eapd {
 bool class_addlist(t_class* c, void* fn);                  // 0x00a47f70
 bool class_addanything(t_class* c, void* fn);              // 0x00a47f90
@@ -2611,9 +2665,9 @@ bool EA::Audio::Eapd::print_setup()
     spPrintClass = class_new(*sym, (void*)print_new, (void*)0, 0x30, 0, 6, 0);
     bool ok = true;
     ok &= spPrintClass != 0;
-    ok &= FUN_00a47f10(spPrintClass, (void*)FUN_00c2e4e0);
-    ok &= FUN_00a47f30(spPrintClass, (void*)FUN_00c2e4e0);
-    ok &= FUN_00a47f50(spPrintClass, (void*)FUN_00c2e4e0);
+    ok &= FUN_00a47f10(spPrintClass, (void*)NoOp);
+    ok &= FUN_00a47f30(spPrintClass, (void*)NoOp);
+    ok &= FUN_00a47f50(spPrintClass, (void*)NoOp);
     ok &= class_addlist(spPrintClass, (void*)print_anything);
     ok &= class_addanything(spPrintClass, (void*)print_anything);
     return ok;

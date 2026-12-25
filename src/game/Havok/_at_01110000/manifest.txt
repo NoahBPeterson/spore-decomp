@@ -22,9 +22,9 @@
 ../src/game/Havok/_at_01110000.cpp  ?initializeWithLine@hkGeomHull_s0111_bc80@@QAEXGG@Z  0111c740  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?buildConvexHull@hkGeomConvexHullBuilder_s0111_bc80@@SAXABUhkGeomConvexHullTolerances_s0111_bc80@@PBUhkVector4_s0111_bc80@@HAAVhkGeomHull_s0111_bc80@@AAV?$hkArray_s0111_bc80@UhkVector4_s0111_bc80@@@@@Z  0111c160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ??0MoppInplaceArrayHolder@@QAE@XZ  0111cc90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01110000.cpp  ??0hkDefaultToiResourceMgr_s0111_c7f0@@QAE@XZ  0111ccf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01110000.cpp  ?beginToiAndSetupResources@hkDefaultToiResourceMgr_s0111_c7f0@@UAE?AW4hkResult@@ABUhkToiEvent@@ABV?$hkArray_s0111_bc80@UhkToiEvent@@@@AAUhkToiResources@@@Z  0111cd10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01110000.cpp  ?endToiAndFreeResources@hkDefaultToiResourceMgr_s0111_c7f0@@UAEXABUhkToiEvent@@ABV?$hkArray_s0111_bc80@UhkToiEvent@@@@ABUhkToiResources@@@Z  0111cd80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ??0hkDefaultToiResourceMgr@@QAE@XZ  0111ccf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?beginToiAndSetupResources@hkDefaultToiResourceMgr@@UAE?AW4hkResult@@ABUhkToiEvent@@ABV?$hkArray_s0111_bc80@UhkToiEvent@@@@AAUhkToiResources@@@Z  0111cd10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?endToiAndFreeResources@hkDefaultToiResourceMgr@@UAEXABUhkToiEvent@@ABV?$hkArray_s0111_bc80@UhkToiEvent@@@@ABUhkToiResources@@@Z  0111cd80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?copyFrom@MoppChunk_s0111_c7f0@@QAEXPBX@Z  0111cdb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?hk4dGskCollidePointWithPlaneFinal@@YAMABUhk4dGskVertexCollidePointsInput@@ABUhk4dGskTolerances@@ABVhkVector4_s00b6_5b10@@MMMMMAAUhk4dGskVertexCollidePointsOutput@@@Z  01112490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?releaseBuffers@MoppContextOwner@@QAEXPAX@Z  0111ce50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

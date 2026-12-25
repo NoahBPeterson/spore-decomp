@@ -32,7 +32,7 @@ struct ForceGrid {
     int mField50;                 // 0x50
     SphereFields** mppTable;      // 0x54
 
-    SphereFields* GetField(const Vector3& position);              // 0x004f8f70
+    SphereFields* GetField(const float* position);              // 0x004f8f70
     void Apply(const Vector3& position, FieldAccumulator* acc);
     bool GetBounds(Vector3* pMin, Vector3* pMax);
     Vector3* GetVec38(Vector3* out);
@@ -41,7 +41,7 @@ struct ForceGrid {
 // @ 0x004f9570
 void ForceGrid::Apply(const Vector3& position, FieldAccumulator* acc)
 {
-    SphereFields* p = GetField(position);
+    SphereFields* p = GetField((const float*)&position);
     if (p) {
         ScratchSlots<23>();
         uint32_t n = Count(p);

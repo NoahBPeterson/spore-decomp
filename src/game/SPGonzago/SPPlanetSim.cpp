@@ -1278,7 +1278,7 @@ bool F_01397890_9_1(Simulator::ISerializerWriteStream*, void*);
 bool F_01397890_9_4();
 extern "C" bool FUN_00c6c390(void*, const char*, int);
 bool V_SHRT();
-bool F_01397890_11_1(Simulator::ISerializerWriteStream*, void*);
+struct TM { static bool F_cd44e0(SP::cIObjectDatabaseOStream*, void*); };  // 0x00cd44e0
 bool F_01397890_11_4();
 bool F_01397890_11_5(void*, const char*, int);
 extern "C" bool FUN_00ac87c0(Simulator::ISerializerReadStream*, void*) throw(...);
@@ -3390,7 +3390,7 @@ void __cdecl FUN_01397890()
     { Attribute_s0139_7890 a("mOrnament", 0x34da69f, 0x90, (ReadFn)FUN_00ff21d0, F_01397890_8_1, (void(*)(eastl::string8&, void*))NoOp, W_STL, F_01397890_8_4, (ToXmlFn)PopulateRec34List); ((Attribute_s0139_7890*)SP::gCityVarList)[8] = a; }
     { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, FUN_00ff3090, F_01397890_9_1, (void(*)(eastl::string8&, void*))NoOp, W_STL, F_01397890_9_4, FUN_00c6c390); ((Attribute_s0139_7890*)SP::gCityVarList)[9] = a; }
     { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, Simulator::ReadInt32, (Simulator::WriteFunction_t)WriteUint32Value, ParseULong, FormatInt32, V_SHRT, Simulator::ToXmlUint32); ((Attribute_s0139_7890*)SP::gCityVarList)[10] = a; }
-    { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, (ReadFn)FUN_00c7e9f0, F_01397890_11_1, (ReadTextFn)NoOp, ClearBuffer, F_01397890_11_4, F_01397890_11_5); ((Attribute_s0139_7890*)SP::gCityVarList)[11] = a; }
+    { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, (ReadFn)FUN_00c7e9f0, (WriteFn)TM::F_cd44e0, (ReadTextFn)NoOp, ClearBuffer, F_01397890_11_4, F_01397890_11_5); ((Attribute_s0139_7890*)SP::gCityVarList)[11] = a; }
     { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, (void(*)(eastl::string8&, void*))F_01397890_12_2, (WriteTextFn)AssignVariantString8, F_01397890_12_4, Simulator::ToXmlInt32x4); ((Attribute_s0139_7890*)SP::gCityVarList)[12] = a; }
     { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, (void(*)(eastl::string8&, void*))F_01397890_12_2, (WriteTextFn)AssignVariantString8, F_01397890_13_4, Simulator::ToXmlInt32x4); ((Attribute_s0139_7890*)SP::gCityVarList)[13] = a; }
     { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, Simulator::ReadInt32, F_01397890_14_1, ParseULong, FormatInt32, V_SHRT, Simulator::ToXmlUint32); ((Attribute_s0139_7890*)SP::gCityVarList)[14] = a; }

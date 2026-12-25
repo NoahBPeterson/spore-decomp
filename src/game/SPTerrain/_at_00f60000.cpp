@@ -555,7 +555,11 @@ struct cSwarmParamView_s00f600a0
     bool SetParameter(int opcode, const float* data, int count);
 };
 
-cTransform_s00f600a0* __cdecl MultiplySwarmTransforms_s00f600a0(cTransform_s00f600a0* out, const cTransform_s00f600a0* a, const cTransform_s00f600a0* b);   // 0x007d5590
+extern "C" void* CopyElem38(void* out, void* a, const void* b) throw(...);   // 0x007d5590, SPEngine/SPAppGameModelEffect.cpp
+__forceinline cTransform_s00f600a0* MultiplySwarmTransforms_s00f600a0(cTransform_s00f600a0* out, const cTransform_s00f600a0* a, const cTransform_s00f600a0* b)
+{
+    return (cTransform_s00f600a0*)CopyElem38(out, (void*)a, b);
+}
 void __cdecl BuildSwarmPath_s00f600a0(int count, const Vector3_s00f600a0* data, float speed, const void* opts, void* samples); // 0x00a7ab40
 
 // @ 0x00f600a0

@@ -12,6 +12,7 @@
 #include "SP/cVarListSerializer.h"
 extern float const kOne;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+struct cStarRecordVector_s00ae_6970 { void Destroy(); };  // 0x00ae6970
 void ScaleColorForKind(int, float, float, float, float *, float *, float *);
 void __stdcall drainNouns_7a40_s6b90(void *);
 void operator delete[](void*);  // 0x00f47380
@@ -150,7 +151,7 @@ struct cScaleContext {
 };
 
 // ---- items moved from slice s00cedff0
-extern "C" void  FUN_00ac7ab0();
+struct COrder { int FUN_00ac7ab0(float a, COrder* b, int c); };  // 0x00ac7ab0
 
 
 extern "C" void* g_p15816b8;                // 0x015816b8
@@ -336,7 +337,7 @@ struct BundleList_s00cee7a0 {
     void** mpCap;
     void* mAllocator;
     u32   mAllocatorReserved;
-    ~BundleList_s00cee7a0();
+    ~BundleList_s00cee7a0() { ((::cStarRecordVector_s00ae_6970*)this)->Destroy(); }  // 0x00ae6970
     bool empty() const { return mpBegin == mpEnd; }
     void** begin() const { return mpBegin; }
     void** end() const { return mpEnd; }
@@ -522,7 +523,7 @@ void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a
     o->m_field20 = b;
     o->m_field1c = a;
     if (c > 0.0f) {
-        ((void(__thiscall *)(void *, float, BundleObj_s00cee2c0 *, u32))FUN_00ac7ab0)(SP::BundleManager(), c, o, d);
+        ((COrder*)SP::BundleManager())->FUN_00ac7ab0(c, (COrder*)o, d);
     }
 }
 

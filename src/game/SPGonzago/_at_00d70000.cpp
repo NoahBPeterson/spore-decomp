@@ -39,7 +39,7 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     void cff0(int);  // 0x00c0cff0
-    void d0c0(unsigned int, char);  // 0x00c0d0c0
+    void d0c0(unsigned int, bool);  // 0x00c0d0c0
 };
 struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
     bool e0c0(int);  // 0x00c0e0c0
@@ -949,7 +949,6 @@ float FUN_00d77400(Creature* self)
 
 namespace port_00d78960 {
 struct FlagSet {
-    void Set(unsigned nFlag, bool b);                               // 0x00bc98f0
 };
 struct Creature;
 struct RefCounted_s00d78960 {
@@ -1113,7 +1112,7 @@ void __cdecl ExitState(Creature* pCreature, int, int, int, int, StateInfo* pInfo
         ::FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pCreature, 11);
     pCreature->mnFlags &= ~0x800;
     pCreature->mpModel->mfAlpha = 1.0f;
-    pCreature->mpState->mFlags.Set(0x20000, false);
+    ((Stimuli*)&pCreature->mpState->mFlags)->ClearAll(0x20000, 0);
     pCreature->mpState->ClearSelection();
     ::FUN_00c0ba10(pCreature);
     ((::CreatureBase_s00c1_4350*)pCreature)->UpdateLocomotion(1);

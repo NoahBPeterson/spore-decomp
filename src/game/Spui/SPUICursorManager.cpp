@@ -25,6 +25,10 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include <string.h>
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 namespace SP { class ICanvas; ICanvas* Canvas(); }
 extern "C" const char kAppZoneName[];
 extern wchar_t gEmptyString16[];
@@ -322,9 +326,11 @@ extern "C" void* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
 
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
-bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
+struct UIWindowInterface;
+class cSPUILayout;
+char SetWindowImageFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex);  // 0x00806a60
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                           // 0x00805070
-void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
+struct WindowLayout { WindowLayout(); };  // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
 
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 float* __cdecl SP_GetPropertyAsFloat();
@@ -410,7 +416,7 @@ int cSPUICursorManager::Init()
   CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
   ICursorWindow* win = 0;
   if (mem) {
-    UI_Window_Ctor(mem);
+    ((WindowLayout*)mem)->WindowLayout::WindowLayout();  // 0x00962a10
     mem->vptr0 = 0;
     mem->vptr4 = 0;
     win = reinterpret_cast<ICursorWindow*>(mem);
@@ -475,7 +481,7 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
       if (attachment->Init()) {
         ICursorWindow* rootWin = reinterpret_cast<ICursorWindow*>(attachment->GetRootWindow());
         if (rootWin) {
-          mpAttachment = attachment;
+          *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&mpAttachment = (EA::UTFWinControls::IWinText*)attachment;
           mpAttachmentParent->ChildAdd(rootWin);
           rootWin->SetPosition(0.0f, 0.0f);
           mpAttachmentParent->SetFlag(1, 1);
@@ -503,7 +509,7 @@ int C_00801920::Get() { return field; }
 bool cSPUICursorManager::RunCustomCursorProc(int arg)
 {
   if (mpCustomCursorWindow && mpCursorProc)
-    return DispatchCursorProc(mpCustomCursorWindow, mpCursorProc, arg, -1);
+    return ((bool (*)(ICursorWindow*, ICursorProc*, int, int))SetWindowImageFromLayout)(mpCustomCursorWindow, mpCursorProc, arg, -1);
   return false;
 }
 

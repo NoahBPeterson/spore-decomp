@@ -1,1 +1,3 @@
 01601760 SP::sMathRandom
+0167a390 g_InvalidPos
+0169ec28 gEmptyPoint

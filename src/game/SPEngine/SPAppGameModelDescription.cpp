@@ -590,7 +590,8 @@ void  AddDescription(void* a, void* b, int c, void* d);
 
 extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
-void* sub_53bc90(void* stream, void* vec);
+extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* stream, int vec);   // 0x0053bc90
+__forceinline void sub_53bc90(void* stream, void* vec) { FUN_0053bc90((EA::IO::IStream*)stream, (int)vec); }
 void  sub_7d3670(void* vec, const void* elem);
 void  sub_455660(void* vec, const float* value);
 int   sub_a6eb60(const char* name, int n);

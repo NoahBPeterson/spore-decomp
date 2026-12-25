@@ -1313,6 +1313,7 @@ extern Matrix3_s01035000 gIdentityMatrix_s01035000;
 
 extern const float kCameraFarPlane_s01035000;
 
+namespace mig5a9d40 { struct cXform { void Init(); }; }
 struct Transform_s01035000
 {
     uint16_t mnFlags;
@@ -1321,7 +1322,7 @@ struct Transform_s01035000
     float    mfScale;
     Matrix3_s01035000 mRotation;
     Transform_s01035000();                                        // 0x00409930 (out of line)
-    void SetIdentity();                                                 // 0x005aa530
+    void SetIdentity() { ((mig5a9d40::cXform*)this)->Init(); }          // 0x005aa530
     explicit Transform_s01035000(int)
         : mnFlags(0), mnCount(0), mfScale(1.0f), mRotation(gIdentityMatrix_s01035000)
     {
@@ -1610,7 +1611,7 @@ struct SimPlanet {
     void* GetNameRow(bool a) const;                              // 0x00c707f0 (ret 4)
     int GetPlanetType() const;                                   // 0x00c70880
 };
-extern float  s_fConst90;                                                   // 0x13ec4d8
+extern float  gHeight;                                                      // 0x13ec4d8  90.0f
 extern float  s_fDegToRad;                                                  // 0x14998dc
 extern void*  s_pTreeRoot;                                                  // 0x15b7840
 extern void*  s_pTreeRoot2;                                                 // 0x15b7844
@@ -1790,8 +1791,8 @@ __declspec(noinline) float SP::sCalcTiltAlpha()
     if (prop->GetProp(0x195a041, &out) && out != 0)
         b = *((EA::Variant*)out)->GetFloat();
 
-    a = (s_fConst90 - a) * s_fDegToRad;
-    b = (s_fConst90 - b) * s_fDegToRad;
+    a = (gHeight - a) * s_fDegToRad;
+    b = (gHeight - b) * s_fDegToRad;
 
     if (prop->GetProp(0x195a042, &out) && out != 0)
         c = *((EA::Variant*)out)->GetFloat();
@@ -2272,7 +2273,7 @@ void cSPSpaceGfx::ShutdownForGame()
 
     {
         mColonyModelMap.DoNukeSubtree((RBNode*)mColonyModelMap.mpRoot);
-        void* pHead = (void*)&mColonyModelMap.mpHead;
+        void* pHead = &mColonyModelMap.mpHead;
         mColonyModelMap.mpRoot = 0;
         mColonyModelMap.mb10 = 0;
         mColonyModelMap.mp14 = 0;
@@ -2469,8 +2470,8 @@ cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
 {
     ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
 
-    mpVtable = (void*)g_1499908;
-    mpVtable2 = (void*)g_1499900;
+    mpVtable = g_1499908;
+    mpVtable2 = g_1499900;
 
     mUnk1c = 0;
     mUnk20 = 0;

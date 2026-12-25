@@ -30,6 +30,8 @@ namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 #include "SP/cSPMissionManager.h"
+#include "SP/cSPUIEventLog.h"
+#include "SP/cTerrainEditor.h"
 
 // ---- items of slice s00feb120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -76,8 +78,6 @@ struct COps
     i32 FUN_00dd8640(u32, u32, u32, u32, u32, u32);   // 0x00dd8640 (ret 0x18)
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
-    void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     __forceinline void FUN_00695b40(void* a, void* b, void* c) { ((ProfileParent*)this)->AddChild((unsigned int)a, b, (const wchar_t*)c); }
     void FUN_00c47d80();                   // 0x00c47d80
     __forceinline i32 FUN_00c317a0() { return cEmpireGetWeaponryLevel(this); }
@@ -338,6 +338,7 @@ public:
     cSPMission* FUN_00fec360();                     // 0x00fec360
     cSPMission* FUN_00fec380();                     // 0x00fec380
     cSPMission* FUN_00fec3a0();                     // 0x00fec3a0
+    void RemoveNounsWithInterface(unsigned int type);  // 0x00b227c0
     __forceinline void RemoveNoun(void* pNoun) { ((SP::cGameNounManager*)this)->RemoveNoun((SP::cGameData*)pNoun); }
 };
 class C_00fec590_s01012910 {
@@ -408,7 +409,7 @@ public:
     C_00fec590_s01012910* FUN_00fecc90();                                  // 0x00fecc90
     void FUN_00fece20();                                                // 0x00fece20
     void CacheProperties();                                             // 0x00fed0b0
-    void FUN_00febeb0(cSPMission* pMission);                            // 0x00febeb0
+    __forceinline void FUN_00febeb0(cSPMission* pMission) { ((SP::cSPMissionManager*)this)->FUN_00febeb0(pMission); }   // 0x00febeb0
 };
 static __forceinline bool HasTimerForKey(cTimerList* pList, void* pArg)
 {
@@ -549,8 +550,8 @@ struct cGonzagoTimer_s00fe_d430                    // 0x20 bytes
     uint8_t  pad19[3];
     uint32_t mGetMillisecondTime;       // +0x1c
 
-    cGonzagoTimer_s00fe_d430();                    // 0x00b63890
-    ~cGonzagoTimer_s00fe_d430();                   // 0x00b638b0
+    __forceinline cGonzagoTimer_s00fe_d430() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer(); }     // 0x00b63890
+    __forceinline ~cGonzagoTimer_s00fe_d430() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
     __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); }
     cGonzagoTimer_s00fe_d430& operator=(const cGonzagoTimer_s00fe_d430& o)
     {
@@ -860,7 +861,7 @@ struct MissionList {
 };
 struct cGameNounManager_s00fe_e3d0 {
     MissionList* GetGameDataVector(unsigned a, unsigned b, unsigned c, unsigned d, int e); // 0x00b21340
-    char* GetCurrentTerrainSphere();                                            // 0x00f67d90
+    __forceinline char* GetCurrentTerrainSphere() { return (char*)((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }   // 0x00f67d90
 };
 struct RelBook     { float GetRel(unsigned a, unsigned b, int c); };   // 0x00d00a10
 struct cSpaceRelationshipTuning_s0104_0860  { float TuningGetThreshold(); };                                 // 0x01040860
@@ -883,7 +884,7 @@ struct cEmpire {
 struct cSPMission_s00fe_e3d0 {
     __forceinline unsigned GetMissionID() { return ((SP::cSPMission*)this)->GetMissionID(); }
     __forceinline cModel* GetModel() { return (cModel*)((SP::cSPMission*)this)->GetSourcePlanet(); }
-    char     IsActive();                      // 0x00c44c80
+    __forceinline char IsActive() { return ((SP::cSPMission*)this)->IsActive(); }   // 0x00c44c80
 };
 struct Req38 {
     unsigned  mMissionID;             // +0x00
@@ -1009,7 +1010,6 @@ template <class B> struct VPad<0, B> : B {};
 struct IHTTPRequest {
     virtual void FUN_00(int);                            // +0x00 (slot 0)
 };
-void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
 IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
 void*         gMissionManagerInstance;                   // SP::cSPMissionManager::sInstance
@@ -1073,7 +1073,7 @@ struct cCommScreen {
     bool  IsActive();                                    // 0x00ae9390
 };
 struct cFeedHelper {                                     // gMissionManagerInstance
-    void* FUN_00feed30(void*, void*);                    // 0x00feed30 (ret 8)
+    __forceinline void* FUN_00feed30(void* empire, void* planet) { return (void*)((cSPMissionManager_s00fe_e3d0*)this)->FUN_00feed30(empire, planet); }   // 0x00feed30 (ret 8)
 };
 struct cSubObj_s0107_5500 {                                      // SpaceGameGet() result
     bool FUN_01075500();                                 // 0x01075500
@@ -1216,10 +1216,10 @@ namespace Simulator {
 // @ 0x00feba10
 void SP::cSPMissionManager::RemoveNewMissionAvailableEventLog()
 {
-    i32 id = MOPS(SP::EventLog())->FUN_00dd5d80(0xe737105a, 0);
+    i32 id = (i32)SP::EventLog()->GetEventInstanceID(0xe737105a, 0);
     if (id != 0)
     {
-        MOPS(SP::EventLog())->FUN_00dd6d10(id, 0);
+        SP::EventLog()->RemoveEvent(id, 0);
     }
 }
 
@@ -3355,18 +3355,17 @@ struct il2c_vc0 {
     virtual void s20();
     virtual void s21(int);
 };
-struct C_00b227c0 { int FUN_00b227c0(unsigned int type); };
 
 // @ 0x00fef5d0
 extern "C" void __fastcall FUN_00fef5d0(cSPMissionManager_s00fe_f140* self, int)
 {
     ((il2c_vc0*)SP::SimTicker())->s21((int)self);
-    ((cSerializerParser*)FUN_00fef670())->SetSerializer();
+    ((cSerializerParser*)MakeRequisiteParser())->SetSerializer();
     FUN_00fef6b0();
     self->mReq_20.FUN_00fef570(self->mReq_20.mpBegin, self->mReq_20.mpEnd);
     self->mReq_34.FUN_00fef570(self->mReq_34.mpBegin, self->mReq_34.mpEnd);
     self->mReq_48.FUN_00fef570(self->mReq_48.mpBegin, self->mReq_48.mpEnd);
-    ((C_00b227c0*)SP::NounManager())->FUN_00b227c0(0x2aa5ada);
+    ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x2aa5ada);
     if (self->mpField_c0 != 0) {
         RefCounted* old = (RefCounted*)self->mpField_c0;
         self->mpField_c0 = 0;
@@ -3381,7 +3380,7 @@ extern "C" void __fastcall FUN_00fef5d0(cSPMissionManager_s00fe_f140* self, int)
 // ---- items of slice s00fef5d0 end
 
 // @ 0x00fef670
-__declspec(noinline) void* FUN_00fef670()
+__declspec(noinline) void* MakeRequisiteParser()
 {
     if (sHttpRequest == 0) {
         void* p = operator new[](4, "Simulator", 0, 0, 0, 0);

@@ -17,9 +17,9 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?push_back@Deque4@@QAEXABI@Z  00501e40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?push_back@Deque4b@@QAEXXZ  00501eb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Clear@DequeBase_s005688f0@@QAEXXZ  00501ef0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_00501f40@D_00501f40@@QAEXHHH@Z  00501f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_00502450@D_00502450@@QAEXHHH@Z  00502450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_00502880@D_00502880@@QAEXHHH@Z  00502880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoInsertValues@?$vector_s00501240@UE48@@@@QAEXPAUE48@@IABU2@@Z  00501f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoInsertValues@?$vector_s00501240@UTransform_s00501240@@@@QAEXPAUTransform_s00501240@@IABU2@@Z  00502450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoInsertValues@?$vector_s00501240@UEd8@@@@QAEXPAUEd8@@IABU2@@Z  00502880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoPushBackSlow@UIntDeque@@QAEXABI@Z  00502dd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?F@UIntDeque@@QAEXXZ  00502e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?deallocate@Alloc2@@QAEXPAXH@Z  00502eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

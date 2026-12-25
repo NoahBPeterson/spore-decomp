@@ -502,7 +502,7 @@ namespace SP {
 struct PileList { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; };
 }
 namespace SP {
-} using namespace ::SP; class TransformSource {
+} namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; } using namespace ::SP; class TransformSource {
 public:
     char pad00[0x28];
     cSPEditorModel_s005b_5a30* mEditorModel;               // +0x28
@@ -525,7 +525,7 @@ public:
     uint32_t mFlags;                            // +0xdcc
 
     int  IsPinned();                            // 0x0044f220
-    void SetSymmetrySign(int sign);             // 0x0044e980
+    void SetSymmetrySign(int sign) { ((mig_0044e980::TransformSource*)this)->SetSymmetrySign(sign); }   // 0x0044e980
     void SetOrientation(Matrix3 m);             // 0x0043ffa0
 }; namespace SP { using ::TransformSource;
 }

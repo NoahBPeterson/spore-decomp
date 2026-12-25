@@ -1,0 +1,5 @@
+{
+  "EA::UTFWin::ISerializable": {
+    "class_declspec": "__declspec(novtable): an interface whose own vtable retail does not emit; without it the inline constructor in Window.cpp references a vtable of functions no file defines. headers.py does not apply this key yet, so a regenerate must keep the declspec by hand."
+  }
+}

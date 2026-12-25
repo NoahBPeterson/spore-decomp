@@ -896,8 +896,8 @@ public:
     bool mbEnabled;   // +0x28
 };
 extern "C" void* LoadResource_005d60f0(int size, int align) throw(...);   // 0x005D60F0
-extern void* (*hkSystemMalloc)(int, int); // 0x015B9A34
-extern void (*hkSystemFree)(void*);       // 0x015B9A38
+void* (*hkSystemMalloc)(int, int); // 0x015B9A34
+void (*hkSystemFree)(void*);       // 0x015B9A38
 class hkPoolMemory_s0107 { public:
     hkPoolMemory_s0107();   // 0x0107F910
 virtual void v00();

@@ -2390,7 +2390,7 @@ void RetailWindowMgr::AttachWindow(RetailWindow* w)
 // @ 0x0095af00
 void EA::UTFWin::WindowMgr::UpdateWindowCachedTransforms(EA::UTFWin::Window& w)
 {
-    UpdateRenderState(w, 0, 0);
+    ((RetailWindowMgr*)this)->UpdateRenderState((RetailWindow*)&w, 0, 0);
 }
 
 // @ 0x0095af20

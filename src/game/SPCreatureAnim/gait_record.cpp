@@ -3917,8 +3917,8 @@ void GaitEntryVec::destroyRange(GaitKeyEntry* first, GaitKeyEntry* last)
     }
 }
 
-struct C_009e1850 { int FUN_009e1850(unsigned int, unsigned int); };
 
+struct C_009e1850 { int FUN_009e1850(unsigned int, unsigned int); };
 // @ 0x009e18c0
 extern "C" void __fastcall FUN_009e18c0(char* self, int edx_unused, int a4, int a8, int a12)
 {
@@ -4317,7 +4317,6 @@ template <> __declspec(noalias) void GaitVec<StepLengthKey>::realloc_insert(Step
 
 // Stand-ins whose declared operator= maps to the retail out-of-line vector assignment routines
 // (0x009dfda0 / 0x009dfec0 / 0x009dffe0).  Declared, never defined here, so the calls stay out of line.
-struct Vec44 { char pad[0x44]; Vec44& operator=(const Vec44& o); };
 struct Vec58 { char pad[0x58]; Vec58& operator=(const Vec58& o); };
 
 // ---- moved from match/slices/s009e0d90/s009e0d90.cpp ------------------------------------
@@ -4340,9 +4339,9 @@ void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& valu
         DestroyGaitPathRangeAdvance(pos, e - 1, e);
         if (pos != pv) {
             pos->id = pv->id;
-            *((Vec44*)&pos->a) = *((const Vec44*)&pv->a);
+            pos->a = pv->a;
             *((Vec58*)&pos->b) = *((const Vec58*)&pv->b);
-            *((Vec1C*)&pos->c) = *((const Vec1C*)&pv->c);
+            pos->c = pv->c;
         }
         ++e;
         return;

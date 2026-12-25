@@ -85,8 +85,8 @@ extern "C" void  EXT_cc8b50(...);
 struct VertexBufferRaw {
     void* Lock(unsigned flags, unsigned offset, unsigned size);   // 0x011f3620 (thiscall, ret 12)
 };
-struct IndexBufferRaw {
-    void Unlock(void* out);   // 0x011f4fd0
+struct IBuf {   // defined in RenderWare/rwgdrvindexbuffer.cpp
+    void* Unlock(void** out);   // 0x011f4fd0
 };
 typedef unsigned char  u8;
 typedef unsigned int   u32;
@@ -561,7 +561,7 @@ void cStaticBuffer::Flush()
     draw->mField08 = 0;
   }
   if (draw->mField28 != 0) {
-    ((IndexBufferRaw*)draw->mField28)->Unlock(draw->_pad34);
+    ((IBuf*)draw->mField28)->Unlock((void**)draw->_pad34);
     mIndexBuffers.push_back((u32&)draw->mField28);
     draw->mField28 = 0;
     draw->mField30 = 0;

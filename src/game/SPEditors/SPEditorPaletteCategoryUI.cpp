@@ -67,8 +67,11 @@ struct Wrapper {  // defined in SPEditors/_at_005a33c0.cpp
 namespace SP { class cSPSwatchManager; }
 namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP { class cSPSwatch_s005f_07e0; }
+namespace SP { struct cSPColorRGB_s005a_4250; }
 struct cSPEditorColorPicker_s005a_4250 {  // defined in SPEditors/SPEditorColorPicker.cpp
     void SetDefault();  // 0x005a4fb0
+    void SetPaletteColor(const SP::cSPColorRGB_s005a_4250& color);  // 0x005a4920
+    void SetColor(const SP::cSPColorRGB_s005a_4250& color);  // 0x005a4e20
 };
 namespace SP {
 struct cSPEditorPageControls_s005b_fb90 {  // defined in SPEditors/SPEditorPageControls.cpp
@@ -106,7 +109,7 @@ class cSPSwatch_s005f_4310 {  // defined in SPEditors/SPSwatchStrategies.cpp
 };
 }
 using SP::cString;
-typedef struct { void Accept(int deltaTime); } cSPEditorColorPicker;  // 0x005a6db0, global class in SPEditorColorPicker.cpp
+typedef struct { void Accept(int deltaTime); void Clear(); } cSPEditorColorPicker;  // 0x005a6db0, global class in SPEditorColorPicker.cpp
 typedef struct {  // defined in _at_005c0000.cpp and SPEditorPaletteSubCategoryUI.cpp
   void Accept(unsigned int deltaMs);  // 0x005c98a0
   void Init(EA::UTFWin::IWindow_s005c_a070* parent, cSPPaletteCategory* data, unsigned int arg3);  // 0x005ca070
@@ -220,7 +223,7 @@ class cString_s005c_1d70 {
  public:
   cString_s005c_1d70();
   ~cString_s005c_1d70();
-  const wchar_t* c_str();  // 0x006b55c0
+  __forceinline const wchar_t* c_str() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
   char pad[0x14];
 };
 }
@@ -463,7 +466,7 @@ class cString_s005c_2d30 {
  public:
   cString_s005c_2d30();
   ~cString_s005c_2d30();
-  const wchar_t* c_str();  // 0x006b55c0
+  __forceinline const wchar_t* c_str() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
   char pad[0x14];
 };
 }
@@ -577,8 +580,8 @@ class cSPEditorColorPicker_s005c_2d30 {
  public:
   bool IsEnabled();                         // FUN_005a41e0
   void SetArea(EA::RectT_s005c_2d30 area);             // FUN_005a4800
-  void SetPaletteColor(const cSPColorRGB& color);  // FUN_005a4920
-  void SetColor(const cSPColorRGB& color);  // FUN_005a4e20
+  __forceinline void SetPaletteColor(const cSPColorRGB& color) { ((::cSPEditorColorPicker_s005a_4250*)this)->SetPaletteColor((const cSPColorRGB_s005a_4250&)color); }  // 0x005a4920
+  __forceinline void SetColor(const cSPColorRGB& color) { ((::cSPEditorColorPicker_s005a_4250*)this)->SetColor((const cSPColorRGB_s005a_4250&)color); }  // 0x005a4e20
   void SetDefault();                        // FUN_005a4fb0
 };
 }
@@ -2386,8 +2389,8 @@ namespace SP {
 void CategoryUI::SetSelectedPack(uint32_t packID)
 {
   const uint32_t oldPack = mCurrentPackID;
-  const int oldIndex = GetChunkIndexForPackID(oldPack);
-  const int newIndex = GetChunkIndexForPackID(packID);
+  const int oldIndex = ((PaletteHolder*)this)->GetChunkIndexForPackID(oldPack);
+  const int newIndex = ((PaletteHolder*)this)->GetChunkIndexForPackID(packID);
   mCurrentPackID = packID;
   if (newIndex >= 0 && newIndex < (int)mPackButtons.size()) {
     const bool& hasButtons = mPackButtons.size() > 0;
@@ -2605,7 +2608,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     EA::Messaging::RemoveHandler(ids, mMsgCount, mMsgPriority, mMsgC0, mMsgC4);
   }
   if (mColorPicker1) {
-    mColorPicker1->Clear();
+    ((::cSPEditorColorPicker*)mColorPicker1)->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker1;
     if (p) {
       mColorPicker1 = 0;
@@ -2613,7 +2616,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mColorPicker2) {
-    mColorPicker2->Clear();
+    ((::cSPEditorColorPicker*)mColorPicker2)->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker2;
     if (p) {
       mColorPicker2 = 0;

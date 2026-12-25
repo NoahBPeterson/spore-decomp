@@ -663,7 +663,8 @@ static __forceinline void FUN_010e4d50(int a, int b, int c, void* collector)
     migBvTreeStaticGetClosestPoints(*(const hkCdBody_s010e0000*)a, *(const hkCdBody_s010e0000*)b, *(const hkCollisionInput_s010e0000*)c,
                                     *(hkCdPointCollector_s010e0000*)collector);
 }
-extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
+struct hkAgent1nTrack;
+void hkAgent1nMachine_Create(hkAgent1nTrack& track) throw();   // 0x01103bc0
 struct HkMemory {
     virtual void v0();
     virtual void v1();
@@ -5174,7 +5175,7 @@ hkBvTreeStreamAgent_s010c_eaf0::hkBvTreeStreamAgent_s010c_eaf0(int a, int b, int
     m_dispatcher = *c;
     m_min.setZero4();
     m_max.setZero4();
-    FUN_01103bc0(&m_sectors);
+    hkAgent1nMachine_Create(*(hkAgent1nTrack*)&m_sectors);
 }
 
 // The 0x010ceb50 factory is compiled with VC7.1 in _at_010c0000_bvtree_factory.cpp.
@@ -6244,7 +6245,7 @@ typedef unsigned char  hkUchar;
 class hkFinishLoadedObjectFlag_s010c54b0 { public: int m_finishing; };
 
 // monitor stream (TLS): the timer stamps the Havok monitor buffer around ray casts
-extern const char hkMonitorTimerTtrcTransform[];         // 0x014a3d30
+extern const char hkMonitorTimerTtrcTransform[] = "TtrcTransform";         // 0x014a3d30
 struct hkMonitorTimer_s010c54b0
 {
     void enter()

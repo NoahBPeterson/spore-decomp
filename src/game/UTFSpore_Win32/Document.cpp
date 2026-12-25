@@ -37,9 +37,11 @@ struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
 namespace EA { namespace Allocator {
+struct Block_s0092_8b00;
 class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
  public:
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, void* (*alloc)(unsigned int, unsigned int*, void*), void (*free)(void*, void*), void* ctx);  // 0x00928b00
 }; } }
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
@@ -288,10 +290,10 @@ struct AttrSrc {
     const wchar_t* value;
 };
 
-struct Base24 {
+struct __declspec(novtable) Base24 {
     virtual void bv();
     uint32_t mFields[5];
-    Base24(void* document, int type);   // 0x008e52b0
+    __forceinline Base24(void* document, int type);   // 0x008e52b0
 };
 
 struct Der43 : Base24 {
@@ -308,10 +310,10 @@ struct Der4f : Base24 {
 
 struct DNodeA { __declspec(noinline) DNodeA(void*, void*, void*); }; // 0x008e55d0
 
-struct Node_008e4940 {
+struct __declspec(novtable) Node_008e4940 {
     virtual void Slot0();
     char mData[0x14];
-    Node_008e4940(void* document, int type);   // 0x008e52b0
+    __forceinline Node_008e4940(void* document, int type);   // 0x008e52b0
 };
 struct Link_008e4940 {
     Link_008e4940* mpNext;
@@ -393,8 +395,12 @@ struct Node {
     void*    mpDocument; // 0x10
     void*    mpParent;   // 0x14
     Element* AsElement();                    // 0x008e52f0
-    void*    Init(void* doc, int type);      // 0x008e52b0
+    __declspec(noinline) void* Init(void* doc, int type);      // 0x008e52b0
 };
+}}}
+Base24::Base24(void* document, int type) { ((EA::XHTML::DOM::Node*)this)->Init(document, type); }
+Node_008e4940::Node_008e4940(void* document, int type) { ((EA::XHTML::DOM::Node*)this)->Init(document, type); }
+namespace EA { namespace XHTML { namespace DOM {
 
 struct NodeVtable {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -975,7 +981,7 @@ Document::Document(const wchar_t* documentURI)
     mResourceTable.mpPoolBegin = mResourceTable.mpBegin;
     mResourceTable.mpCapacity = mResourceTable.GetBuffer() + 127;
 
-    mAllocator.Init(0, 0, 0, 0, 0);
+    ((EA::Allocator::LinearAllocator*)&mAllocator)->Init(0, 0, 0, 0, 0);
     if (documentURI != 0)
         mpDocumentURI = static_cast<DocumentExt*>(this)->AppendWStr(documentURI, -1);
 }

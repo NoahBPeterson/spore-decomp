@@ -5988,17 +5988,17 @@ public:
 	virtual hkResult beginToiAndSetupResources(const hkToiEvent& event, const hkArray_s0111_bc80<hkToiEvent>& events, hkToiResources& resources) = 0;
 	virtual void endToiAndFreeResources(const hkToiEvent& event, const hkArray_s0111_bc80<hkToiEvent>& events, const hkToiResources& resources) = 0;
 };
-class hkDefaultToiResourceMgr_s0111_c7f0 : public hkToiResourceMgr
+class hkDefaultToiResourceMgr : public hkToiResourceMgr
 {
 public:
-	hkDefaultToiResourceMgr_s0111_c7f0();
+	hkDefaultToiResourceMgr();
 	virtual hkResult beginToiAndSetupResources(const hkToiEvent& event, const hkArray_s0111_bc80<hkToiEvent>& events, hkToiResources& resources);
 	virtual void endToiAndFreeResources(const hkToiEvent& event, const hkArray_s0111_bc80<hkToiEvent>& events, const hkToiResources& resources);
 	int m_stackSize;
 };
 
 // @ 0x0111ccf0
-hkDefaultToiResourceMgr_s0111_c7f0::hkDefaultToiResourceMgr_s0111_c7f0()
+hkDefaultToiResourceMgr::hkDefaultToiResourceMgr()
 {
 	m_stackSize = 0x20000;
 }
@@ -6020,7 +6020,7 @@ public:
 };
 
 // @ 0x0111cd10
-hkResult hkDefaultToiResourceMgr_s0111_c7f0::beginToiAndSetupResources(const hkToiEvent& /*event*/, const hkArray_s0111_bc80<hkToiEvent>& /*events*/, hkToiResources& resources)
+hkResult hkDefaultToiResourceMgr::beginToiAndSetupResources(const hkToiEvent& /*event*/, const hkArray_s0111_bc80<hkToiEvent>& /*events*/, hkToiResources& resources)
 {
 	int size = m_stackSize;
 	resources.m_stackBytes = size;
@@ -6048,7 +6048,7 @@ hkResult hkDefaultToiResourceMgr_s0111_c7f0::beginToiAndSetupResources(const hkT
 }
 
 // @ 0x0111cd80
-void hkDefaultToiResourceMgr_s0111_c7f0::endToiAndFreeResources(const hkToiEvent& /*event*/, const hkArray_s0111_bc80<hkToiEvent>& /*events*/, const hkToiResources& resources)
+void hkDefaultToiResourceMgr::endToiAndFreeResources(const hkToiEvent& /*event*/, const hkArray_s0111_bc80<hkToiEvent>& /*events*/, const hkToiResources& resources)
 {
 	char* p = resources.m_stackBuffer;
 	hkThreadMemory_s0111_bc80* tm = &hkThreadMemory_s0111_bc80::getInstance();

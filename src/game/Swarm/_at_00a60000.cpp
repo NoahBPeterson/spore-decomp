@@ -148,14 +148,13 @@ class cEffectsManager { public:
 // ---- items of slice s00a6dfc0 end
 
 namespace EA { namespace Swarm {
-extern const rw::math::fpu::Matrix33Template<float, 0> kIdent_e4b0;    // 0x01676ab8
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct Vec_e4b0 { float x, y, z; Vec_e4b0() {} Vec_e4b0(const Vec_e4b0& o) : x(o.x), y(o.y), z(o.z) {} void operator=(const Vec_e4b0& o) { x = o.x; y = o.y; z = o.z; } };
 extern const Vec_e4b0 kZero_e4b0;             // 0x01676a0c
 struct Transform_e4b0 {
     uint16_t mFlags; uint16_t mRevision; Vec_e4b0 mPos; float mScale; rw::math::fpu::Matrix33Template<float, 0> mRot;
-    Transform_e4b0() : mFlags(0), mRevision(0), mPos(kZero_e4b0), mScale(kOne) { mRot.Assign(kIdent_e4b0); }
+    Transform_e4b0() : mFlags(0), mRevision(0), mPos(kZero_e4b0), mScale(kOne) { mRot.Assign(gMatIdent); }
 };
 struct Half2_e4b0 { uint16_t a; uint16_t b;  };
 struct Instance_e4b0 {

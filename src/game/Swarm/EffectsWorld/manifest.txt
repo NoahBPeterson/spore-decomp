@@ -20,7 +20,7 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescriptions@cDistributeWorldExt_00a92d90@@QAEXH@Z  00a72010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?RecreateActiveVisualEffects@cDistributeWorldExt_00a92d90@@QAEXH@Z  00a72060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ActivateNewVisualEffects@cDistributeWorldExt_00a92d90@@QAEXH@Z  00a711c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?UpdateComponentLODs@cDistributeWorldExt_00a92d90@@SGXPAUcDescriptionRec@cVisualEffectDescription@Swarm@EA@@PAUcComponentRec@cVisualEffect@45@H@Z  00a70400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?UpdateComponentLODs@cDistributeWorldExt_00a92d90@@QAEXPAUcDescriptionRec@cVisualEffectDescription@Swarm@EA@@PAUcComponentRec@cVisualEffect@45@H@Z  00a70400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?DeactivateAll@cDistributeWorldExt_00a92d90@@QAEXXZ  00a70af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??0cComponentRec@cVisualEffect@Swarm@EA@@QAE@ABU0123@@Z  00a70cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?GetActiveEffectInfo@cDistributeWorldExt_00a92d90@@QAEXPAV?$vector@UcEffectInfo@cIEffectsManager@Swarm@EA@@Usp_vector_allocator@eastl@@@eastl@@PBDH@Z  00a71580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

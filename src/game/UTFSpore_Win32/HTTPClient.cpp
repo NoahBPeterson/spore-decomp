@@ -135,7 +135,6 @@ struct FixedString512 {
     int   mPad0c;
     char* mpSelf;
     char  mBuffer[0x200];
-    void push_back(char c);                            // 0x00944250
     FixedString512 &append(char const *first, char const *last);  // 0x0060a150
     FixedString512 &assign(char const *first, char const *last);  // 0x0060a2c0
     void DeallocateSelf();                             // 0x00919a40
@@ -191,7 +190,6 @@ struct RawString8 {
             mpEnd = mpBegin;
         }
     }
-    BasicString *Assign(char const *first, char const *last);       // 0x00454cb0
     void assign(const char* s);                                     // 0x00943570
     __forceinline void assignRange(const char* first, const char* last) { ((String8*)this)->assignRange(first, last); }
     __forceinline void append(const char* first, const char* last) { ((::FixedString512*)this)->append(first, last); }
@@ -750,7 +748,7 @@ struct RetailWorkerThreadInfo {
 
     RetailWorkerThreadInfo() : mpOwner(0), mpSocket(0) { mThread.Init(); }
     void AssignCurrentServer(const char* first, const char* last) {
-        msCurrentServer.Assign(first, last);
+        ((::BasicString*)&msCurrentServer)->assign(first, last);
     }
 };
 
@@ -1385,7 +1383,7 @@ void EA::Internet::HTTPClient::SetUserAgent(char const * p)
 
 static inline void AssignServer(eastl::RawString8& d, const eastl::TempServerString& s) {
     if (reinterpret_cast<const eastl::RawString8*>(&s) != &d)
-        d.Assign(s.mpBegin, s.mpEnd);
+        ((::BasicString*)&d)->assign(s.mpBegin, s.mpEnd);
 }
 
 // @ 0x00942ff0
@@ -2455,9 +2453,9 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
         s.assign(url->mpBegin, url->mpBegin + hash);
     else
         s.assign(url->mpBegin, url->mpEnd);
-    s.push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
+    ((EA::Internet::String_00944250*)&s)->push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
     s.append(pName, pName + strlen(pName));
-    s.push_back('=');
+    ((EA::Internet::String_00944250*)&s)->push_back('=');
     if (pValue && *pValue) {
         MapStr encoded;
         encoded.mpBegin = ((char*)gEmptyString16);

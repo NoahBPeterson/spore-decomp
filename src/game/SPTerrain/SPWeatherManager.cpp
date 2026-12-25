@@ -257,7 +257,7 @@ void __fastcall StormListPushBack(
     eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>* vec,
     int /*edx*/, void** item);                                       // 0x00a7f430
 extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...);  // 0x00df5f50
-extern "C" void __cdecl FUN_00aa7fa0(int index, int value) throw(...);  // 0x00aa7fa0
+extern "C" void __cdecl FUN_00aa7fa0(int index, void* value) throw(...);  // 0x00aa7fa0
 extern "C" int __fastcall FUN_00572680(char* self, int edx_unused, int a4);  // 0x00572680
 extern "C" void __fastcall FUN_00fc5de0(char* self, int edx_unused);  // 0x00fc5de0
 void   SetCloudGlobal(int a, int b);                                 // 0x00f58230
@@ -1341,8 +1341,16 @@ struct cAttractor;
 bool ApplyAttractor(const cAttractor& attractor, const rw::math::fpu::Vector3Template<float, 0>& offset, float strength,
                     rw::math::fpu::Vector3Template<float, 0>* force);     // 0x00a79500
 } }
-struct C_00aa88c0_s00fc4eb0 { int FUN_00aa88c0(unsigned int, unsigned int); };
-struct C_00aa9050_s00fc4eb0 { int FUN_00aa9050(unsigned int, float); };
+struct SwarmEmitter_s00aa83b0 { char __thiscall FUN_00aa88c0(void* p, void* arg); };   // Swarm/_at_00aa0000.cpp
+namespace s00aa9050_ns { struct ColliderParticle; struct Collider { bool Collide(ColliderParticle* p, float dt); }; }
+struct C_00aa88c0_s00fc4eb0 {
+    __forceinline int FUN_00aa88c0(unsigned int a, unsigned int b)   // 0x00aa88c0
+    { return ((SwarmEmitter_s00aa83b0*)this)->FUN_00aa88c0((void*)a, (void*)b); }
+};
+struct C_00aa9050_s00fc4eb0 {
+    __forceinline int FUN_00aa9050(unsigned int a, float dt)         // 0x00aa9050
+    { return ((s00aa9050_ns::Collider*)this)->Collide((s00aa9050_ns::ColliderParticle*)a, dt); }
+};
 // ---- items of slice s00fc4eb0 end
 
 // @ 0x00fc4eb0
@@ -1916,7 +1924,8 @@ void cWeatherManager_s00fc_4cd0::Reset()
 
 // ---- stand-ins migrated from slice s00fc5900/weather.cpp (0x00fc5900) ----
 extern void SetKeywordName(int idx, const char* name);          // 0x00aa2fd0
-extern void RegKeywordFunc(int idx, void* fn);                  // 0x00aa7fa0
+extern "C" void __cdecl FUN_00aa7fa0(int index, void* value) throw(...);   // Swarm/ParticlesDescription.cpp
+__forceinline void RegKeywordFunc(int idx, void* fn) { FUN_00aa7fa0(idx, fn); }  // 0x00aa7fa0
 
 extern float s_fMapLo;                                          // 0x01440738
 extern float gPropDefault;                                      // 0x013ec5b4 (1000.0f)

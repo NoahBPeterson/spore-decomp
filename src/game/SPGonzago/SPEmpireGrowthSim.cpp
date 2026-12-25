@@ -65,6 +65,7 @@ namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+extern "C" int __fastcall FUN_00bba790(char*, int);  // 0x00bba790
 namespace SP { struct cDataSerializerGeneric; }
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
@@ -852,7 +853,10 @@ public:
     uint32_t GetEmpireID();                 // 0x00b1fdb0: returns mEmpireID
     int GetFlags();                         // 0x00c87040
     bool HasUndiscoveredPlanets();               // 0x00bba8c0
-    PlanetVector& GetPlanets();             // 0x00bba790
+    __forceinline PlanetVector& GetPlanets()  // 0x00bba790
+    {
+        return *(PlanetVector*)((int(__thiscall*)(void*))FUN_00bba790)(this);
+    }
     int GetTechLevel();                     // 0x00bb9ae0
     void SetTechLevel(int level)                 // 0x00bb9ad0
     {
@@ -1803,13 +1807,12 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
-extern "C" void ParseInt64_00692fd0() throw(...);
-void Shared1_00b1fbf0();
-extern "C" void ParseInt64_00692fd0() throw(...);
+void Shared5_00b1fbf0();
 void Shared3_00b1fbf0();
+extern "C" void ParseInt64_00692fd0() throw(...);
+extern "C" void ParseInt64_00692fd0() throw(...);
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Shared5_00b1fbf0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
 
@@ -1826,7 +1829,7 @@ void init_15b47b8()
     d.fn4 = WriteUint64Value;
     d.fn5 = ParseInt64_00692fd0;
     d.fn6 = (const void*)FormatUInt64;
-    d.fn7 = (const void*)Shared1_00b1fbf0;
+    d.fn7 = (const void*)SP::AlwaysTrue;
     d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x38;
     g_15b47b8[0] = d;
@@ -1839,7 +1842,7 @@ void init_15b47b8()
     d.fn4 = WriteUint64Value;
     d.fn5 = ParseInt64_00692fd0;
     d.fn6 = (const void*)FormatUInt64;
-    d.fn7 = (const void*)Shared1_00b1fbf0;
+    d.fn7 = (const void*)SP::AlwaysTrue;
     d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x40;
     g_15b47b8[1] = d;

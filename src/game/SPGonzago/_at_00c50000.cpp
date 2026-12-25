@@ -77,7 +77,6 @@ struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -758,7 +757,7 @@ namespace SP {
 void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
 {
     WString text;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
+    ((SP::cSPMission*)this)->GetText(0x25594ea8, (eastl::basic_string<wchar_t, eastl::allocator>*)&text);
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
     ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 

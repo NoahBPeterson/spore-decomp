@@ -123,14 +123,17 @@ struct CTerrainSphereVtbl {
     void* mpSlots[0x36];
     char (__thiscall* mIsIdle)(void* self);                          // +0xd8
 };
+namespace SP { class cTerrainSphere_s00f96840 { public: void m00f96d40(); }; }   // SPTerrain/SPTerrainSphere.cpp
+void __fastcall FUN_00f9a590_moved(void* sphere);                           // SPTerrain/SPTerrainSphere.cpp
 struct cTerrainSphere141 {
     CTerrainSphereVtbl* mpVtable;
     void CollectTextures(int* value0, float* value1, float param);   // 0x00f9ee90
-    void RebuildSurface();                                           // 0x00f9a610
+    void FUN_00f9a610();                                             // SPTerrain/SPTerrainSphere.cpp
+    __forceinline void RebuildSurface() { FUN_00f9a610(); }          // 0x00f9a610
     void SetParameter(float param);                                  // 0x00f9ef70
     void PrepareClouds();                                            // 0x00f9eda0
-    void SetCloudType();                                             // 0x00f9a590
-    void FinishStep();                                               // 0x00f96d40
+    __forceinline void SetCloudType() { FUN_00f9a590_moved(this); }  // 0x00f9a590
+    __forceinline void FinishStep() { ((SP::cTerrainSphere_s00f96840*)this)->m00f96d40(); }  // 0x00f96d40
 };
 namespace TE {
 struct cEditorObj {

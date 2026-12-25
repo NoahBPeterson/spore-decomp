@@ -29,7 +29,7 @@ public:
     int  GetEntryA(int idx);
     int  GetEntryB(int idx);
     int  IsAtEnd();
-    void FUN_00900610(void* a1, void* a2, void* a3);
+    __declspec(noinline) char FUN_00900610(void* a1, void* a2, void* a3);
     int  FUN_00900720(const uint16_t* s);
     void FUN_009007b0();
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32_t* pOut);

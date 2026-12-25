@@ -347,7 +347,6 @@ struct hkOpQueue {
     char  mPad0c[0x20 - 0x0c];                                // +0x0c
     void* mpChunk;                                            // +0x20
     void push(hkPendingOp* pOp);                              // 0x0109afe0
-    void destruct();                                          // 0x0109b420 hkWorldOperationQueue::~hkWorldOperationQueue
 };
 struct hkReferencedObject_s0108_3400 {
     virtual void vfDestroy(int bDeallocate) = 0;                  // +0x00  (delete this)
@@ -543,9 +542,6 @@ struct hkWorld_s0108_3400 : hkReferencedObject_s0108_3400 {
 
 void hkWorldOperationUtil_removeIslandFromDirtyList(hkWorld_s0108_3400* pWorld,
                                                     hkSimulationIsland_s0108_3400* pIsland);    // 0x0109fb40
-struct hkTypedBroadPhaseDispatcher_s0108_3400 {
-    void destructBpDispatcher(); // 0x010cc3f0 ~hkTypedBroadPhaseDispatcher
-};
 static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capacityAndFlags)
 {
     if ((capacityAndFlags & 0x80000000) == 0) {
@@ -553,11 +549,12 @@ static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capaci
         ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(pData, sizeInBytes, 0x14);
     }
 }
+struct hkWorldOperationQueue_s0109_b420 { ~hkWorldOperationQueue_s0109_b420(); };   // 0x0109b420
 static __forceinline void releaseOpQueue(hkOpQueue* pQueue)
 {
     if (pQueue == 0)
         return;
-    pQueue->destruct();
+    ((hkWorldOperationQueue_s0109_b420*)pQueue)->~hkWorldOperationQueue_s0109_b420();
     hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTlsIndex);
     if (pThreadMemory->mNumChunks < pThreadMemory->mMaxChunks) {
         ++pThreadMemory->mNumChunks;
@@ -645,6 +642,7 @@ extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkColli
 class hkTypedBroadPhaseDispatcher_d0b0 {
 public:
     void addPairs(hkBroadPhaseHandlePair_d0b0 *pairs, int numPairs, hkCollidableCollidableFilter_d0b0 const *filter) const;   // 0x010cc410
+    ~hkTypedBroadPhaseDispatcher_d0b0();   // 0x010cc3f0
 };
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 
@@ -1145,7 +1143,7 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     mpDispatcher->removeReference();
     mpDispatcher = 0;
     if (mpBpDispatch68 != 0) {
-        ((hkTypedBroadPhaseDispatcher_s0108_3400*)mpBpDispatch68)->destructBpDispatcher();
+        ((hkTypedBroadPhaseDispatcher_d0b0*)mpBpDispatch68)->~hkTypedBroadPhaseDispatcher_d0b0();
         hkMemoryInstance_s0108_3400()->deallocate(mpBpDispatch68, 0x104, 0x24);
     }
     if (mp168 != 0)

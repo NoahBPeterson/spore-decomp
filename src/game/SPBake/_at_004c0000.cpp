@@ -414,7 +414,6 @@ public:
         BlockPart& operator[](int i) { return mpBegin[i]; }
         bool Empty() { return mpEnd == mpBegin; }
         BlockPart& Back() { return mpEnd[-1]; }
-        void PopBack();                  // 0x4c6070
     };
     BlockVec mBlockTransforms;           // +0x48
     char pad50[0x5c - 0x50];
@@ -2198,7 +2197,7 @@ void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
     while (!mBlockTransforms.Empty()) {
         SkinPart_s004ccb70* last = mBlockTransforms.Back().part;
         last->Shutdown();
-        mBlockTransforms.PopBack();
+        ((::PairVec*)&mBlockTransforms)->PopBack6070();
     }
 }
 }  // namespace SP

@@ -2840,7 +2840,6 @@ struct hkSimulationArrays_s010a07c0 { hkSimulationEntityEntry_s010a07c0* m_entri
 class hkSimulationIslandX_s010a07c0 : public hkSimulationIsland_s010a07c0
 {
 public:
-	void addAction(hkAction_s010a07c0* action);      // 0x010A24B0
 	void removeAction(hkAction_s010a07c0* action);   // 0x010A20B0
 };
 
@@ -3121,7 +3120,7 @@ void hkWorldOperationUtil::addActionsToEntitysIsland(hkWorld_s010a07c0* world, h
 		}
 		else
 		{
-			((hkSimulationIslandX_s010a07c0*)world->m_fixedIsland)->addAction(action);
+			((hkSimulationIsland_s010a_22b0*)world->m_fixedIsland)->addAction((hkAction_s010a_22b0*)action);
 			action->removeReference();
 		}
 	}

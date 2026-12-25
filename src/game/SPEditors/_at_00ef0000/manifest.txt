@@ -72,7 +72,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc860@@YAXXZ  00efc860  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc890@@YAXXZ  00efc890  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc910  00efc910  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe240@@YAHXZ  00efe240  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe240@@YAXM@Z  00efe240  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?ScenarioTutorials_HasObjectByKey@@YA_NPAX@Z  00efe610  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetSelectedWindow@Scene@@QAEXPAX@Z  00efe930  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efeaa0@@YIHPAD@Z  00efeaa0  /O2 /MD /Gy /TP /Isrc/game/include

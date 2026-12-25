@@ -17,6 +17,9 @@
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
@@ -677,7 +680,10 @@ struct AppOuter {
 
 struct AutoRefIWin {
     UIWindowInterface* p;
-    AutoRefIWin& operator=(UIWindowInterface* q);                                // 0x00b5f950
+    AutoRefIWin& operator=(UIWindowInterface* q) {                               // 0x00b5f950
+        *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)q;
+        return *this;
+    }
 };
 
 struct TraverseNode {

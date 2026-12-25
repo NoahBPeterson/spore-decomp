@@ -34,7 +34,6 @@ struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
     void remove_head(unsigned int);  // 0x00e30a60
 };
 struct PaletteGridS {
-    void* FUN_00e0a780(u32 key, u32 n);                // 0x00e0a780
 };
 struct VecMgr_s00e0_9c90 {  // defined in SPGonzago/SmallFunctions.cpp
     int At(int);  // 0x00e09c90
@@ -110,7 +109,6 @@ namespace SP { extern "C" void* CursorManager_0067caf0() throw(...); }  // 0x006
 extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);          // 0x01002bd0 SP::SpaceGameGet
 extern "C" void* __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 namespace SP { void* __cdecl MissionUI(); }                          // 0x00b3d3f0 returns pointer in eax
-void  __cdecl FUN_00c77bf0(void* self, u32 id);        // 0x00c77bf0
 void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::AddLayer
 void __fastcall FUN_010634b0(void* self, void* edx, void* w, int key, int unused); // 0x010634b0
 void __fastcall FUN_010635d0(void* self);              // 0x010635d0
@@ -132,8 +130,10 @@ void  __cdecl FUN_00e0a390(void* self);                                   // 0x0
 u32   __cdecl FUN_00fe4660(void* self, int a);                            // 0x00fe4660
 float __cdecl GetScore(void* self, void* noun);                           // 0x00fe6690
 void* __cdecl FUN_00fe6800(void* self, void* noun, void* a);              // 0x00fe6800
-void* __cdecl FUN_00fe3e50(void* self, int id);                           // 0x00fe3e50
-u8    __cdecl FUN_00e0a780(void* self, void* key, u32 cnt);               // 0x00e0a780
+int __stdcall FUN_00fe3e50(unsigned int id);                              // 0x00fe3e50
+struct cPaletteGrid;
+namespace EA { namespace ResourceMan { class Key; } }
+bool __fastcall FUN_00e0a780(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, u32 count);   // 0x00e0a780
 
 // stand-ins for the two eastl::string16 shapes used by the moved functions
 struct BadgeStr16_s010635d0 { wchar_t* begin; wchar_t* end; wchar_t* cap; };
@@ -617,7 +617,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
   s32 nrows = ((char*)sel - (char*)selEnd) >> 2;
   (void)nsel;
   u8 anyInv = 0;
-  if (((PaletteGridS*)(p + 0x44))->FUN_00e0a780(0x15b8f70, nsel) != 0) {
+  if (((u8 (__thiscall*)(void*, u32, u32))FUN_00e0a780)(p + 0x44, 0x15b8f70, nsel) != 0) {
     u32 defIcon = (u32)(u32*)((BadgeMgrS_s0057_5ea0*)tribe)->FUN_00575ea0();
     for (s32 k = 0; k < nrows; ++k) {
       u32 noun = selEnd[k];
@@ -759,7 +759,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   cHashTableD* sphere = (cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
   if (sphere != 0) {
     if (sphere->Contains(0x65e5039) == 0) {
-      ((void(__thiscall*)(void*, u32))FUN_00c77bf0)(sphere, 0x65e5039);
+      ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x65e5039);
       BadgeResKey key;
       key.instanceID = 0x38536a10;
       key.typeID = 0x00b1b104;

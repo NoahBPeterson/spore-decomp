@@ -105,3 +105,5 @@ extern const float g_143e8d4 = 2.3283064365386963e-10f;  // 0x0143e8d4
 extern const wchar_t g_sFontFamily[] = L"Arial";  // 0x0140af84
 extern const wchar_t g_sFontFamilyUnicode[] = L"Arial Unicode MS";  // 0x01440424
 extern const float g_kFontSize10 = 10.0f;  // 0x01473c70
+
+namespace port_0083df90 { extern const char kAllocatorName[] = "ArgScript"; }   // 0x0141b18c

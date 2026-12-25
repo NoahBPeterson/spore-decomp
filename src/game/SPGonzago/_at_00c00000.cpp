@@ -10,6 +10,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
+#include "SP/SpeciesManagerTypes.h"   // SPBake/SPEditorSpeciesManager.cpp
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
@@ -50,7 +51,6 @@ float GetSkinLevelValue(int level);                      // 0x004d12a0
 // ---- items of slice s00c035f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1582e28;                                  // 0x1582e28
 extern float g_1582e2c;                                  // 0x1582e2c
-void* __fastcall FUN_004e0050(void*, int, int);          // 0x4e0050 (GetSpeciesArchetype)
 uint64_t __fastcall FUN_00b316c0(void*);                 // 0xb316c0
 void ForwardWalkTree(float, double, void*, void*, void*, void*, void*, void*); // 0xd995f0
 float __cdecl FUN_00d38a30(int, cSPCreatureBase*);      // 0xd38a30
@@ -60,32 +60,55 @@ extern float g_150c8a0;                                  // 0x150c8a0
 extern "C" bool __fastcall FUN_00c0b780(void*);           // 0x00c0b780
 extern "C" bool __fastcall FUN_00c0b7a0(void*);           // 0x00c0b7a0
 void __fastcall FUN_00c0b710(Simulator::cCreatureBase*);  // 0x00c0b710
+// 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+  bool Flag388();                                        // 0x00c0c0e0
+  float GetA();                                          // 0x00c0c010
+  float GetB();                                          // 0x00c0c040
+  float Speed1(char);                                    // 0x00c0c1c0
+  void C0bf10(int, int, int, int, float, int, int, int, int, int, char);  // 0x00c0bf10
+};
+struct CCB { void cf50(); };                             // 0x00c0cf50, defined in SPGonzago/SPCreatureBase.cpp
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+  void d0c0(unsigned int, bool);                         // 0x00c0d0c0
+  void d240();                                           // 0x00c0d240
+  void d950(char);                                       // 0x00c0d950
+};
+class Simulator_cCreatureBase { public: void* ApplyCombatTarget(); };  // 0x00c0ee90
+class cSpeciesProfile_s00c2_2010;
+class cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
+ public:
+  void FUN_00c22210(int);                                // 0x00c22210
+  void FUN_00c222f0(cSpeciesProfile_s00c2_2010*);        // 0x00c222f0
+  bool FUN_00c22470(void*);                              // 0x00c22470
+};
+
 struct CreatureBase {
   char raw[0x1a00];
 
   // unnamed retail callees (bodies not needed: chk compiles to .obj only)
   SP::cSPCreatureBase* Base() { return (SP::cSPCreatureBase*)this; }
-  void  FUN_00c222f0(void* p);                           // 0xc222f0
-  void  SetB65(char v);                                  // 0xc0d950
+  void  FUN_00c222f0(void* p) { ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0((cSpeciesProfile_s00c2_2010*)p); }
+  void  SetB65(char v) { ((CCB_s00c0_ce80*)this)->d950(v); }
   void  FUN_00c13eb0();                                  // 0xc13eb0
   void  FUN_00c21090();                                  // 0xc21090
   bool  FUN_00c0b770() { return Base()->IsAdult(); }
   bool  FUN_00c0c130() { return Base()->IsStealthed(); }
   void* FUN_00c0ee60() { return Base()->GetTargetObject(); }
-  void* FUN_00c0ee90();                                  // 0xc0ee90
-  void  FUN_00c0cf50();                                  // 0xc0cf50
+  void* FUN_00c0ee90() { return ((Simulator_cCreatureBase*)this)->ApplyCombatTarget(); }
+  void  FUN_00c0cf50() { ((CCB*)this)->cf50(); }
   void  FUN_00c0b710() { ::FUN_00c0b710((Simulator::cCreatureBase*)this); }
   float FUN_00c0e4f0();                                  // 0xc0e4f0
-  float FUN_00c0c010();                                  // 0xc0c010
-  float FUN_00c0c040();                                  // 0xc0c040
+  float FUN_00c0c010() { return ((C_s00c0_bd70*)this)->GetA(); }
+  float FUN_00c0c040() { return ((C_s00c0_bd70*)this)->GetB(); }
   int   FUN_00c0b8d0() { return ((Simulator::cCreatureBase*)this)->GetStrengthRating(); }
   void  FUN_00c0b370(int v) { Base()->SetForcedIdleAnimation(v); }
   bool  FUN_00c0b780() { return ::FUN_00c0b780(this); }
   bool  FUN_00c0b7a0() { return ::FUN_00c0b7a0(this); }
-  bool  Flag388();                                       // 0xc0c0e0
-  void  FUN_00c0d240();                                  // 0xc0d240
+  bool  Flag388() { return ((C_s00c0_bd70*)this)->Flag388(); }
+  void  FUN_00c0d240() { ((CCB_s00c0_ce80*)this)->d240(); }
   bool  SubACh(unsigned f);                              // 0xc1cc80 (funcACh overload, float bits)
-  void  FUN_00c0bf10(int, int, int, int, float, int, int, int, int, unsigned, int); // 0xc0bf10
+  void  FUN_00c0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, unsigned j, int k) { ((C_s00c0_bd70*)this)->C0bf10(a, b, c, d, e, f, g, h, i, j, (char)k); }
   bool  FUN_00c0bc20(void* stream);                      // 0xc0bc20
 
   // this slice's targets
@@ -130,14 +153,12 @@ void  __cdecl FUN_00c22210(void*, int);                 // 0xc22210
 void  __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*); // 0xc0bbe0
 void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
 int* __cdecl FUN_00c032c0(int*, int*, int*, char (__cdecl*)(int)); // 0xc032c0
-struct GameDataStub { int GetObjectData(); };
+namespace SP { class cGameData_s00b1_81d0 { public: unsigned int GetDefinition(); }; }  // 0x00b18530, SPGonzago/SPGameData.cpp
 struct ThingMgrStub { int GetThing(); };
 namespace SP { class cPlanetModel; }
 namespace SP { cPlanetModel* PlanetModel(); }
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
-// 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
-struct C_s00c0_bd70 { bool __thiscall Flag388(); };
 NOINLINE bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
 {
   void* p = *(void**)((char*)this + 0xe84);
@@ -174,9 +195,6 @@ typedef void* (__thiscall *FnPtr)(void*);
 typedef int   (__thiscall *FnInt)(void*);
 float __cdecl FUN_00c0c1c0(void*, char);                // 0xc0c1c0 (Speed1)
 bool  __cdecl FUN_00c0c2d0(void*);                      // 0xc0c2d0 (IsDefaultSpecies)
-struct CreatureBase_c22210 {
-  void FUN_00c22210(int mode);   // 0x00c22210 (thiscall)
-};
 struct Matrix33T { float m[9]; };
 struct XformMsg_s00c0_45a0 {
   unsigned short mFlags;    // +0x0
@@ -187,9 +205,12 @@ struct XformMsg_s00c0_45a0 {
   float mPos[3];            // +0x4  (filled after the notify)
   Matrix33T mMat;           // +0x10
 };
-Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T&, Quaternion const&); // 0x59c190
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+  rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
+};
 struct PlanetModelStub {
-  Quaternion& BuildSurfaceOrientation(Quaternion& q, Vector3 const& v);  // 0xb7f190
   void SnapA(Vector3& out, unsigned flags, Vector3 const& in);              // 0xb82b40
 };
 void  __cdecl FUN_013c34a0();                           // 0x13c34a0 (atexit fn)
@@ -212,7 +233,7 @@ float gF_15716b8 = 0.75f;   // 0x015716b8  0.75f
 float gF_15716bc = 10.0f;   // 0x015716bc  10.0f
 float gF_168d830 = 0.0f;   // 0x0168d830  1.0471976f (pi/3, computed once)
 uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
-extern char   g_169e37f;   // 0x0169e37f  flag byte
+extern unsigned char g_169e37f;   // 0x0169e37f  flag byte
 float gF_169e388 = 0.0f;   // 0x0169e388
 extern float gF_169e38c;   // 0x0169e38c
 float gF_169e390 = 0.0f;   // 0x0169e390
@@ -246,7 +267,6 @@ struct Fn201a0 { void  __thiscall f(int, int, int); };    // 0x00c201a0
 struct Fn1d5e0 { int*  __thiscall f(int, int, int); };    // 0x00c1d5e0
 struct Fn434040 { void __thiscall ctor(); };              // 0x00434040 XformMsg::XformMsg
 struct XformMsg { char b[0x30]; };
-struct Fn22470 { char  __thiscall f(int); };              // 0x00c22470
 struct Fn21090 { void  __thiscall f(); };                 // 0x00c21090
 void* __cdecl GetProfile(void*);                          // 0x004df550
 struct CB {
@@ -304,16 +324,12 @@ struct PropList_s00c02600 {
     virtual void p20();
     virtual bool GetProperty_00c033d0(uint32_t id, Property_s00c02600*& prop); // +0x24
 };
-struct SpeciesManager_s00c02600 {
-    void* GetAvatarProfile_004df420();
-};
 struct TriggerMgr_s00c02600 {
     int f_00ba3f90(uint32_t* key, CreatureBase_s00c02600* a, CreatureBase_s00c02600* b);
 };
-struct PosseSim_s00c035f0 { void FUN_00d52e90(int, int); };
+struct cPosseSimulator { void OnEvent(int type, int arg); };  // 0x00d52e90, SPGonzago/SPPosseSimulator.cpp
 
 void*  f_00b3d320();                                 // 0xb3d320
-void* __fastcall FUN_004df420_fc(void*);              // 0x4df420
 void __cdecl RGBToHSL(float, float, float, float*, float*, float*); // 0x67ff30
 float* __cdecl HSLToRGB(float*, float, float, float); // 0x67fe30
 float __cdecl Clamp01(float);                        // 0x5a6e00
@@ -389,11 +405,11 @@ struct CreatureBase_s00c02600 {
     void FUN_00c02c20(int arg);
     bool FUN_00c02eb0(CreatureBase_s00c02600* other);
     uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
-    void f_00c0d0c0(int a, int b);
+    void f_00c0d0c0(int a, int b) { ((CCB_s00c0_ce80*)this)->d0c0(a, b != 0); }
     void f_00c12190(uint32_t id, int a, int b);
     bool f_00c0b780() { return ::FUN_00c0b780(this); }
     bool f_00c0bb90();
-    CreatureBase_s00c02600* f_00c0ee90();
+    CreatureBase_s00c02600* f_00c0ee90() { return (CreatureBase_s00c02600*)((Simulator_cCreatureBase*)this)->ApplyCombatTarget(); }
     void* GetSpeciesProfile_00c0bbd0() { return (void*)((CreatureBase*)this)->Base()->GetSpeciesProfile(); }
     uint32_t f_00c0bf10(int, int, int, int, float, int, int, int, int, int, int);
     void f_00d539d0_dummy();
@@ -490,8 +506,8 @@ float __cdecl FUN_00c02690(float* v)
 int __cdecl FUN_00c02710(float f)
 {
     float local = f * 0.1f;
-    SpeciesManager_s00c02600* m = (SpeciesManager_s00c02600*)SP::GetSpeciesManagerInstance();
-    void* p = m->GetAvatarProfile_004df420();
+    SP::cSPEditorSpeciesManager_s004d_f2d0* m = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
+    void* p = m->GetAvatarProfile();
     if (p != 0) {
         local = (f - (*(float*)((char*)p + 0x5b0) + *(float*)((char*)p + 0x56c)) * 0.1f) * 0.1f + 5.0f;
     }
@@ -574,7 +590,7 @@ uint32_t CreatureBase::FUN_00c03190(uint64_t flags, float c, int d, int e, int f
     CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
     uint32_t r = s.f_00c0bf10((int)flags, (int)(flags >> 32), 0x2788b9, 0x40049000, c, 0x100000, 0, d, e, f, g);
     if (flags & 0x4001000070411ULL) {
-        ((PosseSim_s00c035f0*)PosseSim_Instance())->FUN_00d52e90((int)flags, (int)(flags >> 32));
+        ((cPosseSimulator*)PosseSim_Instance())->OnEvent((int)flags, (int)(flags >> 32));
     }
     return r;
 }
@@ -823,7 +839,7 @@ int CreatureBase::func3C20(int param)
     unsigned u = (*(FnUInt_s)(*(char**)c + 0xc))(c);
     FUN_00c0bf10(0x10, 0, 0x2788b9, 0x40049000, g_1469e30, 0x100000, 0,
                  param, 0, u, 0);
-    ((PosseSim_s00c035f0*)PosseSim_Instance())->FUN_00d52e90(0x10, 0);
+    ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x10, 0);
   }
   return param;
 }
@@ -960,7 +976,7 @@ float CreatureBase::GetBaseMaxHitPoints()
     return hp + *(float*)(prof + 0x56c);
   }
   char* prof = *(char**)((char*)this + 0xb20);
-  bool isAvatar = (prof == (char*)FUN_004df420_fc(SP::GetSpeciesManagerInstance()));
+  bool isAvatar = (prof == (char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
   float local_4;
   if (isAvatar) {
     void* av = SP::NounManager()->GetAvatar();
@@ -998,7 +1014,7 @@ float CreatureBase_s00c0_45a0::func4140(int boolFlag)
   float local = 100.0f;
   char* herd = (char*)mpHerd1674;
   if (herd != 0 && *(int*)(herd + 0x88) != 0) {
-    char* arch = (char*)FUN_004e0050(SP::GetSpeciesManagerInstance(), *(int*)(herd + 0x88),
+    char* arch = (char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(*(int*)(herd + 0x88),
                                      *(int*)(herd + 0xf0));
     if (arch != 0) {
       if (boolFlag)
@@ -1112,7 +1128,7 @@ void CreatureBase::func42E0()
       *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x40;
     if (*(float*)(*(char**)((char*)this + 0xb20) + 0x590) > 0.0f)
       *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x800;
-    if (*(char**)((char*)this + 0xb20) == (char*)FUN_004df420_fc(SP::GetSpeciesManagerInstance()))
+    if (*(char**)((char*)this + 0xb20) == (char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
       *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x1000;
   }
   if ((*(FnInt_s)(*(char**)this + 0xd8))(this) > 4)
@@ -1194,7 +1210,7 @@ extern "C" char g_1654c10[];   // 0x01654c10: the creature game mode object (Get
 void* __thiscall CreatureBase_s00c0_45a0::Sub4750()
 {
   if (SP::GetCurrentGameMode() == 0x1654c10) {
-    int g = ((GameDataStub*)this)->GetObjectData();
+    int g = (int)((SP::cGameData_s00b1_81d0*)this)->GetDefinition();
     if (g != 0) {
       int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
       return (void*)(idx * 0x4e0 + *(int*)((char*)g + 0x70));
@@ -1220,7 +1236,7 @@ int __thiscall CreatureBase_s00c0_45a0::Sub47d0()
 {  struct Helper {
     static __forceinline void* Get(CreatureBase_s00c0_45a0* self) {
       if (SP::GetCurrentGameMode() == 0x1654c10) {
-        int g = ((GameDataStub*)self)->GetObjectData();
+        int g = (int)((SP::cGameData_s00b1_81d0*)self)->GetDefinition();
         if (g != 0) {
           int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
           return (void*)(idx * 0x4e0 + *(int*)((char*)g + 0x70));
@@ -1326,7 +1342,7 @@ void __cdecl FUN_00c04960(void** first, int topPosition, int heapSize, int posit
 
 
 struct CreatureScaleOps {
-  float GetBaseScale(char flag);                          // 0xc0c1c0
+  float GetBaseScale(char flag) { return ((C_s00c0_bd70*)this)->Speed1(flag); }  // 0xc0c1c0
 };
 typedef bool (__thiscall *FnBool)(void*);
 inline float ExtentsLength(const Vector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -1356,7 +1372,7 @@ float CreatureBase_s00c0_45a0::CalculateScale(char useVariation)
     if ((mFlags0b58 & 1) != 0)
       v = gF_150c8d0 * v;
   }
-  if ((void*)mpSpeciesProfile == FUN_004df420_fc(SP::GetSpeciesManagerInstance())) {
+  if ((void*)mpSpeciesProfile == (void*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile()) {
     SP::cGameNounManager* nm = SP::NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
     if (av != 0)
@@ -1453,7 +1469,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
 void __thiscall CreatureBase_s00c0_45a0::Sub4dd0(int mode)
 {
   if (SP::GetCurrentGameMode() == 0x1654c10) {
-    ((CreatureBase_c22210*)this)->FUN_00c22210(mode);
+    ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c22210(mode);
     return;
   }
   if (mB34 == mode)
@@ -1464,7 +1480,7 @@ void __thiscall CreatureBase_s00c0_45a0::Sub4dd0(int mode)
     mState1688 = 1;
     return;
   }
-  ((CreatureBase_c22210*)this)->FUN_00c22210(mode);
+  ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c22210(mode);
   bool noRefresh = (((unsigned)mFlags0b58 >> 9) & 1) != 0;
   if (!noRefresh) {
     FUN_00c0d3a0((int)this);
@@ -1574,8 +1590,8 @@ void CreatureBase_s00c0_45a0::Sub50b0()
     XformMsg_s00c0_45a0 msg;
     (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
     Quaternion q;
-    ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
-    Matrix33T* m = &Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
+    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const Vec3*)&a);
+    Matrix33T* m = (Matrix33T*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
     (*(FnVoid)(*(char**)loco + 0x74))(loco);
     (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
     (*(FnVoid)(*(char**)g_168d828 + 8))(g_168d828);
@@ -1595,8 +1611,8 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   XformMsg_s00c0_45a0 msg;
   (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
   Quaternion q;
-  ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
-  Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
+  ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const Vec3*)&a);
+  SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
   (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }
 
@@ -1829,9 +1845,6 @@ float CB::func5bf0()
     return (float)i;
 }
 
-struct SpeciesMgr_c05d40 {
-    void* GetProfile(const void* key);                               // 0x004df550 (__thiscall, ret 4)
-};
 struct Listener_c05d40 {
     virtual void v00();
     virtual void v01();
@@ -1880,14 +1893,14 @@ char CB::func5d40(int param_2)
 {
     char* self = (char*)this;
     void* key = self + 0xb28;
-    void* prof = ((SpeciesMgr_c05d40*)SP::GetSpeciesManagerInstance())->GetProfile(key);
+    void* prof = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)key);
     Listener_c05d40* l = *(Listener_c05d40**)(self + 0x1674);
     if (l)
         l->OnChange(param_2);
-    char bl = ((Fn22470*)self)->f(param_2);
+    char bl = ((cSPCreatureBase_s00c2_2010*)self)->FUN_00c22470((void*)param_2);
     if (bl) {
         if (*(void**)key != 0) {
-            void* prof2 = ((SpeciesMgr_c05d40*)SP::GetSpeciesManagerInstance())->GetProfile(key);
+            void* prof2 = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)key);
             bl = ((CreatureBase*)self)->func37C0(prof2, 0, 1);
             if (prof != prof2) {
                 ((Fn21090*)self)->f();

@@ -1254,10 +1254,10 @@ public:
     char pad68[0xe0 - 0x68];
     float mBioDisasterTime;                                     // +0xE0
     bool StartEvent(uint32_t id);                               // 0x01013D20
-}; namespace SP { using ::cSimulatorUniverse_s0101_37b0;
+}; static __forceinline cSimulatorUniverse_s0101_37b0* EventManager() { return (cSimulatorUniverse_s0101_37b0*)gSimUniverse; }
+namespace SP { using ::cSimulatorUniverse_s0101_37b0;
 }
 namespace SP {
-extern cSimulatorUniverse_s0101_37b0* gpEventManager;                           // 0x016DC798
 }
 namespace SP {
 bool gbEnableGetOut = true;          // 0x015B743D
@@ -1394,7 +1394,7 @@ public:
     uint32_t mTypeID;
     uint32_t mGroupID;
     cTypeGroupFilter(uint32_t typeID, uint32_t groupID);  // 0x01022990
-    ~cTypeGroupFilter() { vftable = (void*)gFilterBaseVftable; }
+    ~cTypeGroupFilter() { vftable = gFilterBaseVftable; }
     static void* gFilterBaseVftable[];                    // 0x013EB394 (the base filter's vftable: its address is stored)
 };
 }
@@ -1897,7 +1897,7 @@ __forceinline void eastl::sim_vector<eastl::sim_set<int> >::resize(size_t n)
 // @ 0x01022990
 cObjectKey& cObjectKey::Init(void* pFirst, void* pSecond)
 {
-    mnType = (void*)g_1495c98;
+    mnType = g_1495c98;
     mpFirst = pFirst;
     mpSecond = pSecond;
     return *this;
@@ -2138,7 +2138,7 @@ void __stdcall vector_dtor_IntVector(IntVectorElem_s01023030* begin, IntVectorEl
 
 // @ 0x01023180
 namespace SP { namespace nSpaceCheats {
-LayoutNode* FUN_01023180(LayoutNode* begin, LayoutNode* end, LayoutNode* out)
+__declspec(noinline) LayoutNode* FUN_01023180(LayoutNode* begin, LayoutNode* end, LayoutNode* out)
 {
     for (; begin != end; ++begin, ++out) {
         RbNode_s01023180* node = (RbNode_s01023180*)begin->mpSubtree;
@@ -2676,7 +2676,11 @@ static __forceinline SetInt* UninitializedCopy(SetInt* first, SetInt* last, SetI
     return it.mpCurrent;
 }
 SetInt* MoveStart(SetInt* first, SetInt* last, SetInt* dest);  // 0x01023230
-void MoveCommit(SetInt* first, SetInt* last, SetInt* dest);  // 0x01023180
+static __forceinline void MoveCommit(SetInt* first, SetInt* last, SetInt* dest)  // 0x01023180
+{
+    SP::nSpaceCheats::FUN_01023180((SP::nSpaceCheats::LayoutNode*)first, (SP::nSpaceCheats::LayoutNode*)last,
+                                   (SP::nSpaceCheats::LayoutNode*)dest);
+}
 static __forceinline SetInt* Relocate(SetInt* first, SetInt* last, SetInt* dest)
 {
     SetInt* const pResult = MoveStart(first, last, dest);
@@ -2841,7 +2845,7 @@ void Vec14::DoInsertValue(T14* position, const T14& value)
         const T14* pValue = &value;
         if ((pValue >= destPosition) && (pValue < mpEnd))
             ++pValue;
-        ::new ((void*)mpEnd) T14(*(mpEnd - 1));
+        ::new (mpEnd) T14(*(mpEnd - 1));
         MoveBackward14(destPosition, mpEnd - 1, mpEnd);
         *destPosition = *pValue;
         ++mpEnd;
@@ -2850,7 +2854,7 @@ void Vec14::DoInsertValue(T14* position, const T14& value)
         const u32 nPrevSize = (u32)(mpEnd - mpBegin);
         const u32 nNewSize  = nPrevSize ? (2 * nPrevSize) : 1;
         T14* const pNewData = AllocT14(nNewSize);
-        ::new ((void*)(pNewData + nPosSize)) T14(value);
+        ::new (pNewData + nPosSize) T14(value);
         T14* pNewEnd = UninitMove14(mpBegin, destPosition, pNewData);
         pNewEnd = UninitMove14(destPosition, mpEnd, ++pNewEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
@@ -2991,7 +2995,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     if ((opt = args->OptionArguments("startEvent", 1)) != 0) {
         eastl::sim_string eventName(opt[0]);
         uint32_t eventID = EA::Hash::FNV1_String16(EA::ConvertToString16(eventName).c_str(), 0x811c9dc5, true);
-        if (!gpEventManager->StartEvent(eventID))
+        if (!EventManager()->StartEvent(eventID))
             EA::ArgScript::Output(mpFormatParser, "failed to create event\n");
         return;
     }
@@ -3137,12 +3141,12 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("dumpEventTimes")) {
         float elapsed = 0.0f;
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x31e761f, elapsed);
-        EA::ArgScript::Output(mpFormatParser, "PirateRaid : %d secs\n", (int)((float)(gpEventManager->mPirateRaidTimeMS / 1000) - elapsed));
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x397a073, elapsed);
-        EA::ArgScript::Output(mpFormatParser, "RaidPlunder : %d secs\n", (int)((float)(gpEventManager->mRaidPlunderTimeMS / 1000) - elapsed));
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x4488192, elapsed);
-        EA::ArgScript::Output(mpFormatParser, "BioDisaster : %d secs\n", (int)(gpEventManager->mBioDisasterTime - elapsed));
+        SP::GetFloatProperty(EventManager()->mpProps, 0x31e761f, elapsed);
+        EA::ArgScript::Output(mpFormatParser, "PirateRaid : %d secs\n", (int)((float)(EventManager()->mPirateRaidTimeMS / 1000) - elapsed));
+        SP::GetFloatProperty(EventManager()->mpProps, 0x397a073, elapsed);
+        EA::ArgScript::Output(mpFormatParser, "RaidPlunder : %d secs\n", (int)((float)(EventManager()->mRaidPlunderTimeMS / 1000) - elapsed));
+        SP::GetFloatProperty(EventManager()->mpProps, 0x4488192, elapsed);
+        EA::ArgScript::Output(mpFormatParser, "BioDisaster : %d secs\n", (int)(EventManager()->mBioDisasterTime - elapsed));
         return;
     }
 
@@ -3576,7 +3580,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 }
                 if (!homes.empty()) {
                     gpCompareStarPosition = &cSPLivingUniverse::GetActiveStarRecord()->GetPosition();
-                    eastl::sort(homes.begin(), homes.end(), CompareStarRecordDistance);
+                    eastl::sort(homes.begin(), homes.end(),
+                                (bool (*)(const EA::InlineRef<cStarRecordView>&, const EA::InlineRef<cStarRecordView>&))CompareCityDistance);
                     TravelToStar((int)homes[0].get());
                 }
             }

@@ -142,6 +142,7 @@ struct cCityMusicNoteEditor;
 struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
     cCityMusicLoadSave();                       // 0x00ea2170
     void SetMusic(cPlayerCityMusic* pMusic);    // 0x00ea23a0
+    void Shutdown();                            // 0x00ea26f0
 };
 struct cCityMusicEditor {
     uint8_t               pad00[0xd8];
@@ -342,6 +343,9 @@ struct cSPUILayout_s00ea_0910 {
 };
 struct cWindowPulse_s00ea_0910 : IRef4 {
 };
+namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
+namespace eastl { struct sp_vector_allocator; }  // erase at 0x00e25bd0 is the merged instantiation in SPUIPosse.cpp
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterRefs;
 struct PulseVec {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04
@@ -349,7 +353,7 @@ struct PulseVec {
 
     ~PulseVec();                                                    // 0x00ea0e60
     void insert(void* pos, u32 n, void* value);                     // 0x00ea1220 (ret 0xc)
-    void erase(void* first, void* last);                            // 0x00e25bd0
+    void erase(void* first, void* last) { ((LogReporterRefs*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)first, (EA::AutoRefCount<EA::Trace::ILogReporter>*)last); }  // 0x00e25bd0
 };
 struct cPlayerCityMusicConfig {
     void* mpVtbl;              // +0x00 (editor+0x10)
@@ -399,7 +403,6 @@ struct cCityMusicNoteEditor_s00ea_0910 {
 struct cCityMusicLoadSave_s00ea_0910 {
     bool Init();                                                    // 0x00ea2310
     void Load();                                                    // 0x00ea20a0
-    void FUN_00ea26f0();                                            // 0x00ea26f0
     void FUN_00ea2a60();                                            // 0x00ea2a60
 };
 struct Connector {
@@ -1429,7 +1432,7 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
     }
     mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
-    mpLoadSave->FUN_00ea26f0();
+    ((cCityMusicLoadSave*)(void*)mpLoadSave)->Shutdown();
     ((cSPUILayout*)mpLayout)->Shutdown(1);
 }
 

@@ -50,12 +50,13 @@ struct Vertex {            // 0x1c bytes: position, direction, parameter
     Vector3 dir;
     float param;
 };
+struct CellVector_s00d73090 { Vertex* erase(Vertex* first, Vertex* last); };   // 0x00d73090
 struct VertexVec {
     Vertex* mpBegin;
     Vertex* mpEnd;
     Vertex* mpCapacity;
     void PushSlow(Vertex* pEnd, const Vertex* v);   // 0x00a7a9d0
-    Vertex* erase(Vertex* first, Vertex* last);    // 0x00d73090 (thiscall, ret 8)
+    Vertex* erase(Vertex* first, Vertex* last) { return ((CellVector_s00d73090*)this)->erase(first, last); }
 };
 extern "C" const Vector3 kDefaultDir_16770dc;                      // 0x016770dc
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -220,19 +221,19 @@ struct PathObj {
 
 // ---- items of slice s00a7a580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, unsigned int);
-extern const char* kPath_01554af4;
-extern const char* kPath_01554af8;
-extern const char* kPath_01554afc;
-extern const char* kPath_01554b00;
-extern const char* kPath_01554b04;
-extern const char* kPath_01554b08;
-extern const char* kPath_01554b0c;
-extern const char* kPath_01554b10;
-extern const char* kPath_01554b14;
-extern const char* kPath_01554b18;
-extern const char* kPath_01554b1c;
-extern const char* kPath_01554b20;
-extern const char* kPath_01554b24;
+const char* kPath_01554af4 = "path";
+const char* kPath_01554af8 = "p";
+const char* kPath_01554afc = "position";
+const char* kPath_01554b00 = "dp";
+const char* kPath_01554b04 = "deltaPosition";
+const char* kPath_01554b08 = "v";
+const char* kPath_01554b0c = "velocity";
+const char* kPath_01554b10 = "s";
+const char* kPath_01554b14 = "speed";
+const char* kPath_01554b18 = "t";
+const char* kPath_01554b1c = "time";
+const char* kPath_01554b20 = "dt";
+const char* kPath_01554b24 = "deltaTime";
 inline Vector3 operator-(const Vector3& a, const Vector3& b) {
     Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
 }
@@ -249,6 +250,7 @@ class cBlockCommandBase : public cCommandBase {
  public:
     cState* mChildState;                         // +0x0c
     char mMap[0x20];                             // +0x10
+    virtual ~cBlockCommandBase();                // 0x0083cd90
     virtual void OnRegister(cIParser*, cState*); // 0x0083c780
     void SetChildState(cState*);                 // 0x00fd9450
     virtual void AddCommand(const char*, cICommand*);  // +0x18
@@ -399,7 +401,7 @@ struct SampleVec {
     cPathSample* begin() { return mpBegin; }
     cPathSample* end() { return mpEnd; }
     void DoInsertValue(cPathSample* position, const cPathSample& value);  // 0x00a7a9d0
-    void erase(cPathSample* first, cPathSample* last);                    // 0x00d73090
+    void erase(cPathSample* first, cPathSample* last) { ((::CellVector_s00d73090*)this)->erase((::Vertex*)first, (::Vertex*)last); }
     void push_back(const cPathSample& value) {
         cPathSample* e = mpEnd;
         if (e < mpCapacity) {

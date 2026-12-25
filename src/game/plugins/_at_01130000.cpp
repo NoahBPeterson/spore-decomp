@@ -25,6 +25,8 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+namespace s0112ce20 { class TimerHandle_s0112ce20; }
+struct System_s0112_dad0 { void RemoveTimer(s0112ce20::TimerHandle_s0112ce20* handle); };  // System::RemoveTimer, defined in cmn/SmallFunctions.cpp
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 namespace rw { namespace audio { namespace core { double __fastcall Voice_GetDecayProgress(int); } } }  // 0x0112e440
 namespace s0112be40 { class System { public: void setValue(unsigned int*); }; }        // 0x0112c5f0
@@ -79,7 +81,7 @@ namespace rw {
 namespace audio {
 namespace core {
 class System_s0113_88f0 : public System { public:
-void RemoveTimer(TimerHandle_s0113_88f0* t);
+void RemoveTimer(TimerHandle_s0113_88f0* t) { ((::System_s0112_dad0*)this)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)t); }
 };
 }
 }
@@ -241,7 +243,7 @@ struct Ctx {
     // --- real (callee) members, never defined here ---
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
-    void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
+    void     RemoveTimer(void* t) { ((::System_s0112_dad0*)this)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)t); }                   // 0x112dad0  System::RemoveTimer
     void     Init16();                             // 0x114f4f0  PlugIn::Initialize<Pan3D> (zero 16 bytes)
 
     // --- slice functions (defined below) ---
@@ -922,8 +924,6 @@ uint32_t FUN_0113af70(uint8_t* rec)
     return 8;
 }
 
-struct C_0112c850 { int FUN_0112c850(unsigned int, unsigned int); };  // System::Free, 0x0112c850
-
 // @ 0x0113af90
 extern "C" void __fastcall FUN_0113af90(char* self, int edx_unused)
 {
@@ -1164,10 +1164,8 @@ bool FUN_0113b910(uint8_t* p, float* params)
     return true;
 }
 
-struct C_0112dad0 { void FUN_0112dad0(unsigned int); };  // System::RemoveTimer, 0x0112dad0
-
 // @ 0x0113b9d0
-extern "C" int __fastcall FUN_0113b9d0(char* self, int edx_unused)
+extern "C" void __fastcall FUN_0113b9d0(char* self, int edx_unused)
 {
     int t1002;
     int t1003;
@@ -1178,14 +1176,13 @@ extern "C" int __fastcall FUN_0113b9d0(char* self, int edx_unused)
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 361) != (unsigned char)0) {
         t1003 = (int)(*(int*)((char*)(t1002) + 4));
         t1004 = (int)(t1002 + (int)48);
-        ((C_0112dad0*)(t1003))->FUN_0112dad0((unsigned int)(t1004));
+        ((System_s0112_dad0*)(t1003))->RemoveTimer((s0112ce20::TimerHandle_s0112ce20*)(t1004));
     }
     t1008 = (int)(*(int*)((char*)(t1002) + 72));
     if (t1008 != (int)0) {
         t1009 = (int)(*(int*)((char*)(t1002) + 4));
-        t1008 = (int)((C_0112c850*)(t1009))->FUN_0112c850((unsigned int)(t1008), (unsigned int)((int)0));
+        ((rw::audio::core::System*)(t1009))->Free((void*)(t1008), 0);
     }
-    return (int)(t1008);
 }
 
 // @ 0x0113ba30
@@ -1560,7 +1557,7 @@ struct Ctx_s0113baf0 {
     void     InitSndPlayer1();               // 0x0112dbb0
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x0112c820
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-    void     RemoveTimer(void*);             // 0x0112dad0
+    void     RemoveTimer(void* t) { ((::System_s0112_dad0*)this)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)t); }             // 0x0112dad0
     void     SysLock();                      // 0x0112c600
     void     SysUnlock();                    // 0x0112c620
     uint32_t SysGetDec();                    // 0x0112dc80

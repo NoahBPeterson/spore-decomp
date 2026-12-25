@@ -96,8 +96,9 @@ struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790
 struct ListArg {          // stand-in for the simulator noun list passed to FUN_00c8b5e0_c7
-    int* sub_bba790();    // 0x00bba790
+    int* sub_bba790() { return ((int* (__fastcall*)(ListArg*))&FUN_00bba790)(this); }
 };
 struct ElemObj {};        // stand-in for the elements of that list
 
@@ -139,9 +140,10 @@ struct StarPartVtbl {
   void* mSlot_04;                // Release
   void* mSlot_08;                // Destroy
 };
+extern "C" int __fastcall FUN_00c86e50(char* self, int edx_unused);   // 0x00c86e50
 struct StarPart {
   StarPartVtbl* mpVtbl_00;
-  void FUN_00c86e50();
+  void FUN_00c86e50() { ((void (__fastcall*)(StarPart*))&::FUN_00c86e50)(this); }
   void Release() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_04)(this); }
   void Destroy() { ((void (__thiscall*)(StarPart*))mpVtbl_00->mSlot_08)(this); }
 };
@@ -193,7 +195,7 @@ struct cSim {
   u32     mLastMinute_0c;        // 0x0c  last processed game minute
   u8      mPad_10[0x4f4];
   u8      mBuffer_504[1];        // 0x504 pointer passed to FUN_00bb9b90
-  PtrVec* GetNouns();            // 0x00bba790
+  PtrVec* GetNouns() { return ((PtrVec* (__fastcall*)(cSim*))&FUN_00bba790)(this); }
   void    FUN_00bb9ad0(s32 a);   // 0x00bb9ad0
   void    FUN_00bb9b00(s32 a, s32 b);  // 0x00bb9b00
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
@@ -365,7 +367,7 @@ struct Owner40 {
     cSolarSystem* mpSolar;       // +0x40
     void sub_b700();
 };
-struct OwnerObj { void sub_c86e50(); };
+struct OwnerObj { void sub_c86e50() { ((void (__fastcall*)(OwnerObj*))&FUN_00c86e50)(this); } };
 struct cGameData_s00c8_aa60 {
     char pad_00[0x2c];
     void* mpOwner2c;             // +0x2c
@@ -394,7 +396,7 @@ struct Node2 {
     int     mType;            // +0x194
 };
 struct View2 {
-    Vec2* GetList();          // 0x00bba790
+    Vec2* GetList() { return ((Vec2* (__fastcall*)(View2*))&FUN_00bba790)(this); }
 };
 // ---- items of slice s00c8aa60 end
 
@@ -467,16 +469,13 @@ struct Attribute {
 // Local stand-ins for the serializer and the star manager (the retail callees have no header declaration here).
 struct VarListSerializer_s00c8_3e0 {
     u8 pad_a14[0xa14];
-    bool Read(int param);                               // 0x00693e10
 };
 namespace migrated_bae6f0 {
 struct CivTool_s00baf590 {
     void Insert(Civilization_baf590 *id, unsigned int o);  // 0x00baf590
 };
 }
-struct CivTool_s00baf590 {
-    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
-};
+extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int a4);   // 0x00ba6d80
 
 // @ 0x00c8b3e0
 bool cStar_s00ba_c7d0::Read(int param)
@@ -484,9 +483,9 @@ bool cStar_s00ba_c7d0::Read(int param)
     VarListSerializer_s00c8_3e0 ser;
     ((SP::cVarListSerializer*)&ser)->SP::cVarListSerializer::cVarListSerializer(
         this, (SP::cDataSerializerGeneric*)gAttributeTable, 0x1a80d26);
-    bool ok = ser.Read(param);
+    bool ok = ((SP::cVarListSerializer*)&ser)->Serialize(*(SP::cIObjectDatabaseIStream*)param);
 
-    int v = ((CivTool_s00baf590*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
+    int v = ((int (__thiscall*)(void*, u32))&FUN_00ba6d80)(SP::StarManager(), (u32)mKey);
     mpStarRecord = (void*)v;
     ((migrated_bae6f0::CivTool_s00baf590*)SP::StarManager())->Insert((migrated_bae6f0::Civilization_baf590 *)((u32)mKey), (unsigned int)this);
     return ok;

@@ -713,6 +713,8 @@ struct D_s004b5690 {  // SPGonzago/_at_00470000.cpp
 };
 struct Obj {  // SPBake/_at_00540000.cpp
     void Widen(int* value);                                                   // 0x005402c0
+    unsigned int FUN_00540340(int key);                                       // 0x00540340
+    unsigned int FUN_00540820(int key);                                       // 0x00540820
 };
 namespace eastl {
 template<class T> struct vector_s004c_d1b0 {  // SPBake/SPEditorSpeciesManager.cpp
@@ -723,12 +725,6 @@ cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* in);         //
 cSPVector3 operator/(const cSPVector3& v, const float& s);                    // 0x00453880
 extern "C" cSPVector3* ScaleInPlace(cSPVector3* v, const float* s);           // 0x0041dba0
 extern uint8_t gPaintVarModNormal[];                                          // 0x015e2d08
-extern unsigned short gFe30TableA[];
-extern unsigned char  gFe30TableB[];
-extern unsigned char  gFe30TableC[];
-extern unsigned char  gFe30TableD[];
-extern unsigned char  gFe30TableE[];
-extern unsigned char  gFe30TableF[];
 
 namespace lift_0053 {
 extern "C" unsigned char g_013f3464[];
@@ -1228,9 +1224,9 @@ struct FaceTable { Face f[6]; };
 extern FaceTable g_faces;
 struct CornerTable { Corner c[8]; };
 extern CornerTable g_cornerTable;
-extern Entry4 g_entryA[64];
-extern Entry4 g_entryB[64];
-extern Entry4 g_entryC[64];
+extern Entry4 g_entryA[24];
+extern Entry4 g_entryB[24];
+extern Entry4 g_entryC[24];
 inline int Wrap(int v, int m, int* q)
 {
     if (v >= 0) {
@@ -1416,15 +1412,9 @@ struct Evaluator {
     EvalCombineFn mpCombine;
 };
 void         EvalBuild(float* begin, float* end, float* out);
-struct PaintVarMap {
-    void* mpTable;
-    unsigned int FUN_00540340(int key);
-    unsigned int FUN_00540820(int key);
-};
 } struct PaintVarVec {
     void FUN_00473810(unsigned int n);
 }; namespace ns53eda0 { using ::PaintVarVec;
-extern uint8_t gPaintVarModExtra[];
 struct EvalGuard {
     int* mpEval;
     EvalGuard(int* p);
@@ -1503,12 +1493,12 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
         unsigned char varBit = 1;
         for (unsigned int j = 0; j < 6; j = j + 1) {
             if ((varBit & entryValue.mA) == 0) {
-                char* tableEntry = (char*)&gPaintVarModExtra[j * 0x20];
+                char* tableEntry = (char*)&ns53d2b0::g_faces.f[j];
                 ns53e120::cColor32 keybuf;
                 ns53e120::VecAdd3(&keybuf, &entryValue,
                                    (ns53e120::cColor32*)(tableEntry + 8));
                 int localKey = keybuf.mBits;
-                unsigned int h = ((PaintVarMap*)(self + 0x3c))->FUN_00540340(localKey);
+                unsigned int h = ((Obj*)(self + 0x3c))->FUN_00540340(localKey);
                 int found = 0;
                 bool bFound = false;
                 if (h < 0x4000) {
@@ -1565,7 +1555,7 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
 void PaintVarCtx::FUN_0053f300(int key, int* pOut)
 {
     char* self = (char*)this;
-    unsigned int h = ((PaintVarMap*)(self + 0x68))->FUN_00540820(key);
+    unsigned int h = ((Obj*)(self + 0x68))->FUN_00540820(key);
     bool bFound = false;
     if (h < 0x8000) {
         int mapBegin = *(int*)(self + 0x68);
@@ -1670,7 +1660,7 @@ struct RefCounted960 { void* vptr; int mRef; };
 // @ 0x0053fe30
 unsigned int C_00540470::FUN_0053fe30(int entry, unsigned char mask)
 {
-    unsigned short local_8 = gFe30TableA[mask];
+    unsigned short local_8 = ns53d2b0::g_edgeMaskTable[mask];
     do {
         if (local_8 == 0)
             return 1;
@@ -1681,16 +1671,16 @@ unsigned int C_00540470::FUN_0053fe30(int entry, unsigned char mask)
         for (; local_9 < 0xc && (local_8 & local_1c) == 0; local_1c = local_1c << 1)
             local_9 = local_9 + 1;
         unsigned char local_a;
-        if ((mask & gFe30TableB[local_9 * 2]) == 0)
+        if ((mask & ns53d2b0::g_cornerBit[local_9 * 2]) == 0)
             local_a = local_9 << 1;
         else
             local_a = (unsigned char)(local_9 << 1 | 1);
         unsigned short local_14 = local_a;
         unsigned short local_10 = local_1c;
         do {
-            unsigned char bVar1 = gFe30TableC[local_14 ^ 1];
+            unsigned char bVar1 = ns53d2b0::g_edgeIndex[local_14 ^ 1];
             ns53e120::cColor32 local_28, local_2c;
-            ns53e120::cColor32* a = (ns53e120::cColor32*)(gPaintVarModNormal + gFe30TableC[local_14]);
+            ns53e120::cColor32* a = (ns53e120::cColor32*)(gPaintVarModNormal + ns53d2b0::g_edgeIndex[local_14]);
             ns53e120::cColor32* b = (ns53e120::cColor32*)(gPaintVarModNormal + bVar1);
                         ns53e120::VecAdd3(&local_28, (ns53e120::cColor32*)&entry, a);
             ns53e120::VecAdd3(&local_2c, (ns53e120::cColor32*)&entry, b);
@@ -1715,11 +1705,11 @@ unsigned int C_00540470::FUN_0053fe30(int entry, unsigned char mask)
                 }
                 local_18 = local_24;
             }
-            unsigned int local_34 = *(unsigned int*)(gFe30TableD + (unsigned int)local_14 * 4);
+            unsigned int local_34 = *(unsigned int*)&ns53d2b0::g_entryA[local_14];
             if (((unsigned short)local_34 & local_8) == 0) {
-                local_34 = *(unsigned int*)(gFe30TableE + (unsigned int)local_14 * 4);
+                local_34 = *(unsigned int*)&ns53d2b0::g_entryB[local_14];
                 if (((unsigned short)local_34 & local_8) == 0)
-                    local_34 = *(unsigned int*)(gFe30TableF + (unsigned int)local_14 * 4);
+                    local_34 = *(unsigned int*)&ns53d2b0::g_entryC[local_14];
             }
             local_10 = (unsigned short)local_34;
             local_14 = (unsigned short)(local_34 >> 16);
@@ -2327,3 +2317,14 @@ ns536d40::Big50* CreateBig50(ns536d40::RefTarget* a, void* b)
 
 // Globals this file owns
 Vector2_s533dc0 gDefaultSampleST;   // 0x015e1820
+
+// Lookup tables that ns53d2b0::cBakeQueue::cBakeQueue fills.
+namespace ns53d2b0 {
+uint16_t g_edgeMaskTable[256];      // 0x015e2658
+uint8_t g_cornerBit[24];            // 0x015e2858
+uint8_t g_edgeIndex[24];            // 0x015e28d0
+uint8_t g_edgeLut[64];              // 0x015e28e8
+Entry4 g_entryA[24];                // 0x015e2928
+Entry4 g_entryB[24];                // 0x015e25f8
+Entry4 g_entryC[24];                // 0x015e2870
+} // namespace ns53d2b0

@@ -20,7 +20,7 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?Read4@cVehicle@@QAE_NPAX@Z  00bccd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bccdc0@cSpatialObject@@QAEDXZ  00bccdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetProp@cVehicle@@QAEPAXH@Z  00bcce20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBuildings.cpp  ?bccf20@cVehicle@@QAEXXZ  00bccf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?bccf20@cVehicle@@QAEPAXXZ  00bccf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?Write5@cVehicle@@QAE_NPAX@Z  00bccf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?WriteAsText@cSerializableNoun@@QAEXPAX@Z  00bcd030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?bcd130@cVehicle@@QAEXH@Z  00bcd130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -79,8 +79,7 @@ struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void SetState(unsigned int);  // 0x00c47cc0
     void FUN_00c48470(int*);  // 0x00c48470
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
-    __forceinline void GetText(unsigned int id, void* out) { GetText((MissionWideString*)id, (int)out); }
+    __forceinline void GetText(unsigned int id, void* out) { ((SP::cSPMission*)this)->GetText(id, (eastl::basic_string<wchar_t, eastl::allocator>*)out); }  // 0x00c487d0
 };
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     unsigned int GetTypeId_c44cb0();  // 0x00c44cb0

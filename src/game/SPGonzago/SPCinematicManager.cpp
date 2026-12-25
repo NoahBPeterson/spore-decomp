@@ -1548,7 +1548,7 @@ namespace SP {
 class cIPropertyManager;
 cIPropertyManager* PropertyManager();
 bool GetPropertyAsUint32(IPropertyList_s004ae3b0* list, uint32_t id, uint32_t* out);
-namespace Editor { int GetConfigFromModelType(uint32_t modelType); }
+namespace Editor { int GetConfigFromModelType(int modelType); }
 }
 extern uint32_t gPropertyGroup;
 
@@ -1797,7 +1797,7 @@ bool cSPEditorModel_s004ae3b0::LoadFromBinary(void* source)
 
     pSelf->mModelType = modelHeader->type;
     pSelf->mModelTranslationOptions = 0;
-    int configId = SP::Editor::GetConfigFromModelType(pSelf->mModelType);
+    int configId = SP::Editor::GetConfigFromModelType((int)pSelf->mModelType);
     if (configId != -1) {
         const uint32_t kPropId = 0x51ce36a;
         PropListRef_s004ae3b0 list;

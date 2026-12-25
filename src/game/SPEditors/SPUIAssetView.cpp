@@ -242,10 +242,10 @@ inline void AssignLayout(void** slot, void* p) {
     }
 }
 
-struct AutoRefWin_s0065_a070 {
-    void* mpObject;
-    void Assign(void* p);  // 0x00b5f950
-};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> WinTextRef;
 #include "SP/cDirectPropertyList.h"
 namespace SP {
 extern cDirectPropertyList* sAppProperties;           // 0x15fd918
@@ -261,7 +261,12 @@ namespace SPUIHelpers { float __cdecl GetElapsedSeconds(); }  // 0x00805080
 inline cSPUIAnimator::cAnimation::~cAnimation() {}
 // The animation factories of Spui/SPUIAnimation.cpp.  They return the animation by value; the caller releases it.
 struct AnimationSequence {                // cSPUIAnimationSequence
-    void AddAnimation(cSPUIAnimator::cAnimation& animation, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8fd0
+    void AddAnimation(const struct AnimationStorage* animation, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8fd0
+};
+struct AnimationStorage;
+class SPUIAnimatorImpl {                  // Spui/SPUIAnimation.cpp
+public:
+    void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* object, unsigned int type);  // 0x007f8d10
 };
 typedef bool (*ObjectAnimEventFn)(EA::COM::IRefCount* object, EA::Variant& value, int action);
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1075,12 +1080,12 @@ void AssetView_fa20::OnRollover()
             target.mBottom = (bottom - top) + growY;
             animator->RemoveAnimation(AsWindow(mWinSelection), 1);
             animator->RemoveAnimation(AsWindow(mWinSelection), 0);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(target.mLeft, target.mTop),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(target.mLeft, target.mTop),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 1);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(target.mRight - target.mLeft, target.mBottom - target.mTop),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(target.mRight - target.mLeft, target.mBottom - target.mTop),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 0);
             mP94 = new ("UI/TextZoomName", 0, 0, 0, 0) TextZoomName;
@@ -1147,12 +1152,12 @@ void AssetView_fa20::OffRollover(bool bForce)
             float height = bottom - top;
             animator->RemoveAnimation(AsWindow(mWinSelection), 1);
             animator->RemoveAnimation(AsWindow(mWinSelection), 0);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(0.0f, 0.0f),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(0.0f, 0.0f),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 1);
-            animator->AddAnimation(
-                SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(width, height),
+            ((SPUIAnimatorImpl*)animator)->AddAnimation(
+                (const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(width, height),
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 0);
             if (mP94.mpObject) {
@@ -1253,8 +1258,8 @@ void AssetView_fa20::PlayAppearAnimation()
         float halfHeight = (rows.mBottom - rows.mTop) * 0.5f;
         SetWindowOffset((UIWindowInterface*)((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinShine)->get(), 0.0f, 0.0f);
         SetWindowScaleXY((UIWindowInterface*)((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinShine)->get(), 1.52587890625e-05f, 1.52587890625e-05f);
-        animator->AddAnimation(
-            SPUICreateWindowAnimationTargetShade(AsWindow(mWinShine), shade,
+        ((SPUIAnimatorImpl*)animator)->AddAnimation(
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetShade(AsWindow(mWinShine), shade,
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), duration, 2)),
             AsWindow(mWinShine), 4);
         AnimationSequence* seq;
@@ -1263,19 +1268,19 @@ void AssetView_fa20::PlayAppearAnimation()
         float top = -halfHeight;
         float left = -halfWidth;
         seq->AddAnimation(
-            SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(left, top),
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(left, top),
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), halfDuration, 0)),
             AsWindow(mWinShine), 5);
         seq->AddAnimation(
-            SPUICreateObjectEventAnimation((ObjectAnimEventFn)&LogEvent_4e79d7d1, 0, EA::Variant()),
+            (const AnimationStorage*)&SPUICreateObjectEventAnimation((ObjectAnimEventFn)&LogEvent_4e79d7d1, 0, EA::Variant()),
             AsWindow(mWinShine), 5);
         seq->AddAnimation(
-            SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(0.0f, 0.0f),
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetOffset(AsWindow(mWinShine), EA::Point2DT<float>(0.0f, 0.0f),
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), halfDuration, 2)),
             AsWindow(mWinShine), 5);
-        animator->AddAnimation(anim_seq, AsWindow(mWinShine), 5);
-        animator->AddAnimation(
-            SPUICreateWindowAnimationTargetScale(AsWindow(mWinShine), 1.0f,
+        ((SPUIAnimatorImpl*)animator)->AddAnimation((const AnimationStorage*)&anim_seq, AsWindow(mWinShine), 5);
+        ((SPUIAnimatorImpl*)animator)->AddAnimation(
+            (const AnimationStorage*)&SPUICreateWindowAnimationTargetScale(AsWindow(mWinShine), 1.0f,
                 SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), duration, 2)),
             AsWindow(mWinShine), 2);
     }
@@ -1348,12 +1353,15 @@ struct AssetViewS69 {
 };
 // ---- items of slice s006593c0 begin (local stand-ins for the direct callees)
 struct C_00659340_s006593c0 { int FUN_00659340(); };
-extern "C" void __cdecl FUN_0103a330(...);
+template <class T> struct intrusive_ptr;
+struct cSpaceInventoryItem;
+void eastl_iter_swap(intrusive_ptr<cSpaceInventoryItem>& a, intrusive_ptr<cSpaceInventoryItem>& b);  // 0x0103a330
 // ---- items of slice s006593c0 end
 
 // @ 0x006593c0
-extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
+void AssetView_fa20::UnloadLayout()
 {
+    char* self = (char*)this;
     int t1003;
     int t1004;
     int t1005;
@@ -1581,7 +1589,7 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                             t1175 = (int)(t75 + (int)(-4));
                             t76 = (int)(t1172 << (int)2);
                             t1176 = (int)(t1174 + t76);
-                            FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
+                            eastl_iter_swap(*(intrusive_ptr<cSpaceInventoryItem>*)t1176, *(intrusive_ptr<cSpaceInventoryItem>*)t1175);
                             t1171 = (int)((int)(g_15f9f40));
                         }
                         break;
@@ -2135,25 +2143,25 @@ void AssetView_fa20::LoadLayout()
         return;
     }
 
-    ((AutoRefWin_s0065_a070*)&mAssetData)->Assign(mLayout->FindWindowByID(0x5dd6448, 1));
+    *(WinTextRef*)&mAssetData = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd6448, 1);
     if (mAssetData) {
         vc2_s0065_a070(mAssetData, 0x7c, 1, 1);
         if (mWinLoading) vc2_s0065_a070(mWinLoading, 0x7c, 1, 0);
     }
-    ((AutoRefWin_s0065_a070*)&mP6c)->Assign(mLayout->FindWindowByID(0x5dd6760, 1));
+    *(WinTextRef*)&mP6c = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd6760, 1);
     void* txt = vcp0_s0065_a070(mP90.mpObject, 0x30);
     if (mP6c && txt) vc1p_s0065_a070(mP6c, 0x80, txt);
     else if (mP6c) vc1p_s0065_a070(mP6c, 0x80, (void*)kEmptyString16);
     struct AG {
-        static __forceinline void* Get(void* p, AutoRefWin_s0065_a070* r) { r->Assign(p); return r->mpObject; }
+        static __forceinline void* Get(void* p, WinTextRef* r) { *r = (EA::UTFWinControls::IWinText*)p; return r->mpObject; }
     };
     typedef void (__thiscall *SetIntFn)(void*, int);
-    void* w70 = AG::Get(mLayout->FindWindowByID(0x5dd0da8, 1), (AutoRefWin_s0065_a070*)&mP70);
+    void* w70 = AG::Get(mLayout->FindWindowByID(0x5dd0da8, 1), (WinTextRef*)&mP70);
     if (w70 != 0) {
         SetIntFn* slot70 = (SetIntFn*)(*(char**)w70 + 0x5c);
         (*slot70)(w70, vci0(mP90.mpObject, 0x34));
     }
-    ((AutoRefWin_s0065_a070*)&mP74)->Assign(mLayout->FindWindowByID(0x5dd2988, 1));
+    *(WinTextRef*)&mP74 = (EA::UTFWinControls::IWinText*)mLayout->FindWindowByID(0x5dd2988, 1);
     if (mP74) vc2_s0065_a070(mP74, 0x7c, 1, 0);
     ((AssetView*)this)->UpdateVerbIcon();
     fF5 = 1;
@@ -2192,7 +2200,7 @@ void AssetView_fa20::Update(unsigned int dt, bool b)
             };
             void* w = ((void*(__cdecl*)(const EA::ResourceMan::Key&, Vec2_a990, void*))&CreateImageWindow)(
                 EA::ResourceMan::Key(0x2692833b, 0x2f7d0004, 0x11c0bde), Vec2_a990(0.0f, 0.0f), ((AutoRefHelper*)&mWinRoot)->get());
-            ((AutoRefWin_s0065_a070*)&mWinGameplayName)->Assign(w);
+            *(WinTextRef*)&mWinGameplayName = (EA::UTFWinControls::IWinText*)w;
             vc2_s0065_a070(gnr.get(), 0x7c, 0x10, 1);
             vc1_s0065_a070(gnr.get(), 0x5c, (int)0x88ffffff);
         }

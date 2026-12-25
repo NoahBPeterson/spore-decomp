@@ -8,7 +8,7 @@
 ../src/game/SPAudio/SmallFunctions.cpp  ?f@S_00a16a20@@QAEXXZ  00a16a20  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?SetMessageServer@PAggC_s00a1_6a30@@QAEXH@Z  00a16a30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?SetMethod@PAggC_s00a1_6a90@@QAEXH@Z  00a16a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?BaseUpdate@Prim_s00a1_6ed0@@QAEXHH@Z  00a16ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetValue@PrimBase@@QAEXMH@Z  00a16ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?f@S_00a17060@@QAEHXZ  00a17060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?SetCurveData@RetailResponsePrimitive@@QAE_NPBMH@Z  00a171c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a18440@T00a18440@@QAEPAXPAXH@Z  00a18440  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

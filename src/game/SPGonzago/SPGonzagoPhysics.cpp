@@ -6,6 +6,7 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include "SP/EditorSlotMap.h"
+#include "SP/cJob.h"
 #include <math.h>
 struct KeyPair; KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* value);
 #pragma intrinsic(fabs)
@@ -847,7 +848,8 @@ void cJob_s55ec70::SetOwner(unsigned int owner)
 }
 
 struct Job {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    __forceinline void Register(void (*fn)(), unsigned int arg)   // 0x0068f9f0
+    { ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, (void*)arg); }
     void RegisterX(unsigned int arg);
 };
 
@@ -855,7 +857,8 @@ struct Job {
 void Job::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
 
 struct CallbackRegistry_00564fb0 {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    __forceinline void Register(void (*fn)(), unsigned int arg)   // 0x0068f9f0
+    { ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, (void*)arg); }
     void RegisterX(unsigned int arg);
 };
 

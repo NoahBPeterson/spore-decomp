@@ -280,9 +280,12 @@ struct CPL : WinProcBase, RefCountBase {
 
   CPL();
   ~CPL();
-  virtual unsigned GetEventMask();
-  virtual bool DoMessage(int, void*);
-  virtual bool Init();
+  cSPUIPropertyLayout* Real() { return reinterpret_cast<cSPUIPropertyLayout*>(this); }
+  virtual unsigned GetEventMask() { return Real()->cSPUIPropertyLayout::GetEventMask(); }
+  virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message) {
+    return Real()->cSPUIPropertyLayout::DoMessage(window, message);
+  }
+  virtual bool Init() { return Real()->cSPUIPropertyLayout::Init(); }
   virtual void func20h();
   virtual bool func24h();
   void SetKey(const wchar_t* name, int uid);

@@ -266,13 +266,17 @@ struct ArenaRecord_006c24b0 {
     int mObject[4];   // +0x08
     ArenaSlot_006c24b0 mSlots[4];   // +0x18
 };
-struct rwArena {
-    void AddObject(const void* object, unsigned int frame, const void* slots);   // 0x011e3300
+struct ArenaDescriptor;
+namespace rw { namespace core { namespace arena {
+struct BaseResources_s011e2b30;
+struct rwArena {   // defined in RenderWare/rwarena.cpp
+    unsigned int AddObject(BaseResources_s011e2b30* object, unsigned int type, const ::ArenaDescriptor* slots);   // 0x011e3300
 };
+}}}
 struct ArenaResource_006c24b0 {
     virtual void AddRef();
     int mData[5];
-    rwArena* mpArena;   // +0x18
+    rw::core::arena::rwArena* mpArena;   // +0x18
     int mRest[10];
     ArenaResource_006c24b0(void* source, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
     static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
@@ -302,10 +306,11 @@ void RegisterKDTreeAsset(void* a, void* b, void* c, int count, int d, int e, con
         list = (const int*)d;
     }
     ArenaResource_006c24b0* const resource = new ("Graphics") ArenaResource_006c24b0(b, count, list, e, name);
-    rwArena* const arena = resource->mpArena;
+    rw::core::arena::rwArena* const arena = resource->mpArena;
     for (int i = 0; i < count; ++i) {
         ArenaRecord_006c24b0 record = records[i];
-        arena->AddObject(record.mObject, record.mnFrame, record.mSlots);
+        arena->AddObject((rw::core::arena::BaseResources_s011e2b30*)record.mObject, record.mnFrame,
+                             (const ArenaDescriptor*)record.mSlots);
     }
     *(ArenaResource_006c24b0**)a = resource;
     resource->AddRef();

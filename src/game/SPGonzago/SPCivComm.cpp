@@ -9,6 +9,7 @@ extern "C" void Fn_00d3d420();
 extern "C" char g_1478bac[];
 extern "C" char g_1478bbc[];
 
+#include "Simulator/Serialization.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cCivilization.h"
@@ -21,6 +22,7 @@ extern "C" char g_1478bbc[];
 #include "SP/LoadSaveHelp.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/IO/StreamAdapter.h"
+namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream* pStream, void* pData); }  // 0x00ae9e00
 void NoOp();  // 0x00c2e4e0
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char g_13ec458[];
@@ -319,13 +321,6 @@ bool Valid_00b6f550(unsigned int a, IRefLite** p);               // 0x00b6f550
 bool __cdecl WriteUint32Value(ISerializer* s, const unsigned int* v);   // 0x00572840
 namespace SP { bool AlwaysTrue(); }                              // 0x00b1fbf0
 extern "C" void FUN_00bca960();
-extern "C" void fn_0057cde0();
-extern "C" void fn_00aca060();
-extern "C" void fn_00ae9e00();
-extern "C" void fn_00b6e3a0();
-extern "C" void fn_00ac88c0();
-extern "C" void fn_006930f0();
-extern "C" void fn_00acbba0();
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -915,9 +910,9 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, CityObj* c
 // @ 0x01361ef0
 void FUN_01361ef0()
 {
-    gCommAttributes[0] = T("mpSource", 0x4473680u, 0xc, (fp)&Info_AddOffset, fn_00aca060, FUN_00bca960, (fp)&NoOp, (fp)&ClearBuffer, (fp)&Simulator::Valid_00b6f550, (fp)&Simulator::ToXmlObjectPtr);
-    gCommAttributes[1] = T("mpTarget", 0x4473681u, 0x10, (fp)&Info_AddOffset, fn_00ae9e00, FUN_00bca960, (fp)&NoOp, (fp)&ClearBuffer, (fp)&Simulator::Valid_00b6f550, (fp)&Simulator::ToXmlObjectPtr);
-    gCommAttributes[2] = T("mCommFileID", 0x4473682u, 0x14, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, fn_0057cde0);
-    gCommAttributes[3] = T("mCommGroupID", 0x4473683u, 0x18, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, fn_0057cde0);
-    gCommAttributes[4] = T("mPosition", 0x44dd929u, 0x1c, (fp)&Info_AddOffset, fn_00b6e3a0, fn_00ac88c0, fn_006930f0, (fp)&FormatVector3, (fp)&SP::AlwaysTrue, fn_00acbba0);
+    gCommAttributes[0] = T("mpSource", 0x4473680u, 0xc, (fp)&Info_AddOffset, (fp)&Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (fp)&NoOp, (fp)&ClearBuffer, (fp)&Simulator::Valid_00b6f550, (fp)&Simulator::ToXmlObjectPtr);
+    gCommAttributes[1] = T("mpTarget", 0x4473681u, 0x10, (fp)&Info_AddOffset, (fp)&Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, (fp)&NoOp, (fp)&ClearBuffer, (fp)&Simulator::Valid_00b6f550, (fp)&Simulator::ToXmlObjectPtr);
+    gCommAttributes[2] = T("mCommFileID", 0x4473682u, 0x14, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
+    gCommAttributes[3] = T("mCommGroupID", 0x4473683u, 0x18, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
+    gCommAttributes[4] = T("mPosition", 0x44dd929u, 0x1c, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32x3, (fp)&Simulator::WriteInt32x3, (fp)&ParseVector3, (fp)&FormatVector3, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32x3);
 }

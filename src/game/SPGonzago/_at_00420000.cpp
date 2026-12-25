@@ -44,6 +44,59 @@ inline void* operator new(unsigned int, void* p, long) { return p; }
 struct DequeIter { DequeIter& operator++(); };   // 0x004253c0, SPGonzago/_at_00425240.cpp
 namespace mig_s00426d90 { struct Elem16 { uint32_t a, b, c, d; }; }
 mig_s00426d90::Elem16* __cdecl UninitializedCopyElem16(mig_s00426d90::Elem16* first, mig_s00426d90::Elem16* last, mig_s00426d90::Elem16* result);   // 0x00427270
+namespace m69 { namespace eastl {   // hash table helpers, defined in SPEditors/_at_00560000.cpp
+template <class T1, class T2> struct pair;
+template <class V> struct hash_node;
+template <class V> struct hashtable {
+    hash_node<V>* DoAllocateNode(const V& value);          // 0x00567200
+    hash_node<V>** DoAllocateBuckets(unsigned int n);      // 0x00567260
+};
+} }
+typedef m69::eastl::hashtable<m69::eastl::pair<unsigned int, unsigned int> > SharedHashtable;
+namespace mig_42a220 { struct Deque30_s0042_a220 { void PopBack(); void PopFront(); }; }   // SPEngine/SPGraphicsModelUtilities.cpp
+typedef mig_42a220::Deque30_s0042_a220 SharedDeque;
+namespace mig_42ab80 {   // SPEngine/SPGraphicsModelUtilities.cpp
+struct Deque_ab80 { void DoInit(unsigned int n); };
+struct HashNode_ab80;
+struct HashNodeOwner_ab80 { void ClearBuckets(HashNode_ab80** buckets, unsigned int count); };
+}
+namespace Resource_s0040_4660 { struct ThreadedObject_s0040_4660 { virtual int Release(); }; }   // SPBake/SPEditorBaker.cpp
+typedef Resource_s0040_4660::ThreadedObject_s0040_4660 SharedThreaded;
+struct Rec56;                       // defined in SPEngine/SPGraphicsModelUtilities.cpp
+struct Elem7c_s0042_a220;
+struct Elem20_s0042_a220;
+Rec56* __cdecl UninitCopy56(Rec56* first, Rec56* last, Rec56* dest);
+Elem7c_s0042_a220* __cdecl UninitMove7c(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest);
+Elem20_s0042_a220* __cdecl UninitMove20(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest);
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {   // SPBake/_at_004b0000.cpp
+template <class T> T* uninitialized_relocate(T* first, T* last, T* dest);
+} }
+namespace s004b6870e { struct Vec3f_s6870; namespace eastl {
+template <class T> T* uninitialized_relocate_start(T* first, T* last, T* dest);
+} }
+namespace eastl {   // SPBake/SPEditorSpeciesManager.cpp
+template <class T1, class T2> struct pair_s004c_d1b0;
+template <class First, class Last, class Result> Result uninitialized_copy_ptr_s004d_06e0(First first, Last last, Result result);
+template <class First, class Last, class Result> Result uninitialized_copy_ptr(First first, Last last, Result result);   // 0x00511f70
+}
+namespace mig_s0042dee0 {   // SPGonzago/SPCinematicManager.cpp
+struct ThreadedRef_s0042dee0;
+ThreadedRef_s0042dee0* __cdecl CopyBackRefs(ThreadedRef_s0042dee0* first, ThreadedRef_s0042dee0* last, ThreadedRef_s0042dee0* dest);
+}
+struct RefPtrEntry;
+extern "C" RefPtrEntry* CopyIntrusivePtrs(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* result);   // SPEngine/_at_0042cbf0_b.cpp
+namespace mig_s0042d560 {   // SPEngine/SPGraphicsModelUtilities.cpp
+struct RcNode_s0042d560;
+struct NodeOwner_s0042d560 { void FreeNode(RcNode_s0042d560* node); };
+}
+namespace mig_42ab80 {
+struct RefPtr_ab80;
+struct RefPtrVec_ab80 { void DoInsertValues(RefPtr_ab80* position, unsigned int n, const RefPtr_ab80& value) throw(); };
+}
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct PtrVec { EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last); };   // SPBake/SPSkinPaintDistributeEffect.cpp
+struct DequeIterator2Pair_s00569210 { DequeIterator2Pair_s00569210* Initialize_00503630(); };
 // ---- migrated from slices/s00425240 ----
 namespace mig_s00425240 {
 #define PLACE_NEW_s00425240(p) new ((void*)(p), 0L)
@@ -65,7 +118,6 @@ struct HashTable {
     uint32_t allocator;      // +0x1c
 
     HashNode* DoAllocateNode(const Key16& v);
-    HashNode** DoAllocateBuckets(unsigned n);
     void DoRehash(unsigned n);
     inline unsigned BucketIndex(const HashNode* node, unsigned n) const { unsigned c = node->value.a; return c % n; }
     inline void DoFreeBuckets(HashNode** p, unsigned n) { if (n > 1) { HashNode** q = p; operator delete[](q); } }
@@ -83,7 +135,7 @@ HashNode* HashTable::DoAllocateNode(const Key16& v)
 // @ 0x004252b0
 void HashTable::DoRehash(unsigned n)
 {
-    HashNode** newBuckets = DoAllocateBuckets(n);
+    HashNode** newBuckets = (HashNode**)((SharedHashtable*)this)->DoAllocateBuckets(n);
     HashNode* node;
     for (unsigned i = 0; i < bucketCount; ++i) {
         while ((node = buckets[i]) != 0) {
@@ -141,10 +193,7 @@ struct DequeElem48 {
     unsigned size() const;
     void PushByte(const Elem& v);
     void pop_front();
-    void pop_back();
     void DoPushBack(const Elem& v);
-    void DoPopFront();
-    void DoInit(unsigned n);
     void clear();
     DequeIter erase(DequeIter position);
     void DoFreeSubarray(Elem* p);
@@ -171,7 +220,7 @@ void DequeElem48::pop_front()
         Elem* p = itBegin.cur++;
         p->~Elem();
     } else
-        DoPopFront();
+        ((SharedDeque*)this)->PopFront();
 }
 
 // @ 0x00425600
@@ -188,7 +237,7 @@ DequeIter DequeElem48::erase(DequeIter pos)
     } else {
         Tag g; Tag t2; Tag h;
         pos.Copy(itNext, itEnd, h);
-        pop_back();
+        ((SharedDeque*)this)->PopBack();
     }
     return itBegin + index;
 }
@@ -217,7 +266,7 @@ void DequeElem48::clear()
 // @ 0x00425860
 DequeElem48::DequeElem48(unsigned n, const int& a) : ptrArray(0), ptrArraySize(0)
 {
-    DoInit(n);
+    ((::mig_42ab80::Deque_ab80*)this)->DoInit(n);
 }
 
 // ---- segmented iterator over 0x2c-byte entries ----
@@ -281,7 +330,6 @@ void ObjectVector::Free()
 }
 }  // namespace mig_s00425240
 
-namespace eastl { template <class First, class Last, class Result> Result uninitialized_copy_ptr(First first, Last last, Result result); }   // 0x00511f70
 void* operator new[](unsigned int, unsigned int, unsigned int, const char*, int, unsigned int, const char*, int);   // 0x00f473d0
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -335,7 +383,7 @@ struct RangeIter {
     RangeIter(const SlotIter& it, const Key16& key, int a, int b) : mpBucket(it.p), mKey(key), mA(a), mB(b) {}
     RangeIter(const void* a, const void* b, const void* c, int n);   // 0x004258b0
 };
-struct Scratch16 { unsigned int w[4]; Scratch16 *Initialize_00503630(); };   // 0x00503630
+struct Scratch16 { unsigned int w[4]; };   // 0x00503630
 struct HashSet {
     char pad[0x160];
     RangeIter MakeEnd();                     // 0x00420350
@@ -406,7 +454,8 @@ struct PoolRehashPolicy {
     float growth;       // +0x10
     float scale;        // +0x14
     int   offset;       // +0x18
-    int GetNextBucketCount(unsigned int n);   // 0x00921360 (thiscall on the params block)
+    int GetNextBucketCount(unsigned int n);
+    void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int add);   // 0x00921440   // 0x00921360 (thiscall on the params block)
 };
 inline void InitParams(PoolRehashPolicy* p) { p->growth = kOne; p->scale = kTwo; p->offset = 0; }
 struct Pad24 { unsigned int w[6]; };
@@ -420,11 +469,9 @@ struct SmallBuffer {
     SmallBuffer(unsigned int n, Pad24 unused);   // 0x004209f0
     ~SmallBuffer();                              // 0x00420ab0
     SmallBuffer& operator=(const SmallBuffer& o);  // 0x00420b10
-    void DestroyRange(unsigned int* p, unsigned int n);   // 0x0042ac80
     void DoFree(unsigned int* p, unsigned int n) { if (n > 1) { void* q = p; FreeBlock(q); } }
     void swap(SmallBuffer& o);                    // 0x00426430
     SmallBuffer(const SmallBuffer& o);            // 0x00426320
-    unsigned int* Allocate(unsigned int n);       // 0x00567260
 };
 struct HashNode {
     int key;
@@ -584,7 +631,7 @@ struct InsertResult {
 struct FieldHash { uint32_t operator()(uint32_t k) const; };
 struct FieldEq { bool operator()(uint32_t a, uint32_t b) const; };
 struct TrueTag {};
-struct Policy { RehashResult* __thiscall NeedRehash(RehashResult* out, uint32_t bc, uint32_t ec, uint32_t n); };
+struct Policy {};
 struct FieldSetHashTable {
     uint8_t pad0;
     FieldEq eq;
@@ -690,10 +737,7 @@ struct HashTable {
     uint32_t mElementCount;
     RehashPolicy mPolicy;
 
-    HashNode_s0042_15f0* AllocateNode(const uint32_t* key);         // 0x00567200
-    HashNode_s0042_15f0** DoAllocateBuckets(uint32_t n);            // 0x00567260
     void DoRehash(uint32_t n);                           // 0x00427320
-    void FreeNode(HNode* n);                // 0x0042d560
     void ClearBuckets(HNode** buckets, unsigned count);  // 0x0042a7b0
 
     static uint32_t HashInner(uint32_t v) { return v; }
@@ -723,9 +767,7 @@ struct IPtrVec {
     IPtr_s0042_15f0* mBegin;
     IPtr_s0042_15f0* mEnd;
     IPtr_s0042_15f0* mCap;
-    void InsertFill(IPtr_s0042_15f0* pos, uint32_t n, const IPtr_s0042_15f0& v) throw();   // 0x0042aeb0
-    void erase(IPtr_s0042_15f0* first, IPtr_s0042_15f0* last);                             // 0x00533500
-    void insertN(IPtr_s0042_15f0* pos, uint32_t c, const IPtr_s0042_15f0& v) { InsertFill(pos, c, v); }
+    void insertN(IPtr_s0042_15f0* pos, uint32_t c, const IPtr_s0042_15f0& v) { ((mig_42ab80::RefPtrVec_ab80*)this)->DoInsertValues((mig_42ab80::RefPtr_ab80*)pos, c, *(const mig_42ab80::RefPtr_ab80*)&v); }
     void resize(uint32_t n);
 };
 struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Query(uint32_t iid); };
@@ -1201,8 +1243,6 @@ inline ElemPair* UninitMovePair(ElemPair* first, ElemPair* last, ElemPair* dest)
 }
 }  // namespace vp_427640
 struct ElemV3 { float x, y, z; ElemV3(const ElemV3& s) : x(s.x), y(s.y), z(s.z) {} };
-ElemV3* __cdecl MoveRangeV3a(ElemV3* first, ElemV3* pos, ElemV3* dest);     // 0x004b66b0
-ElemV3* __cdecl MoveRangeV3b(ElemV3* first, ElemV3* last, ElemV3* dest);    // 0x004b6bf0
 inline void CommitMoveV3(ElemV3* first, ElemV3* last, ElemV3* dest)
 {
     TagB_s0042_7c70 tag;
@@ -1211,7 +1251,7 @@ inline void CommitMoveV3(ElemV3* first, ElemV3* last, ElemV3* dest)
 }
 inline ElemV3* UninitMoveV3Impl(ElemV3* first, ElemV3* last, ElemV3* dest)
 {
-    ElemV3* result = MoveRangeV3b(first, last, dest);
+    ElemV3* result = (ElemV3*)s004b6870e::eastl::uninitialized_relocate_start((s004b6870e::Vec3f_s6870*)first, (s004b6870e::Vec3f_s6870*)last, (s004b6870e::Vec3f_s6870*)dest);
     ScratchSlots7640<4>();
     CommitMoveV3(first, last, dest);
     return result;
@@ -1262,7 +1302,6 @@ struct C_004c2100_s0042bfa0 {
 // slice s00427fd0
 struct Variant_s0042_84d0 {
     uint32_t data[4]; uint16_t flags; uint16_t type;
-    void __thiscall Set(int type, int fl, const void* src, int elemSize, int count);  // 0x0093dd80
     Variant_s0042_84d0() : flags(0), type(0) {}
     inline Variant_s0042_84d0(const bool* v);
     ~Variant_s0042_84d0() { if (flags & 4) ((EA::Variant*)this)->Destruct(false); }
@@ -1587,7 +1626,7 @@ RangeIter HashSet::EndCV()
 RangeIter HashSet::MakeEnd()
 {
     Scratch16 tmp;
-    int size = (int)tmp.Initialize_00503630();
+    int size = (int)((DequeIterator2Pair_s00569210*)&tmp)->Initialize_00503630();
     return RangeIter(pad + 0x160, this, pad + 0x160, size);
 }
 
@@ -1778,14 +1817,14 @@ SmallBuffer::SmallBuffer(unsigned int n, Pad24 unused)
         mParams.offset = 0;
     } else {
         mnCapacity = mParams.GetNextBucketCount(n);
-        mpData = Allocate(mnCapacity);
+        mpData = (unsigned int*)((SharedHashtable*)this)->DoAllocateBuckets(mnCapacity);
     }
 }
 
 // @ 0x00420ab0
 SmallBuffer::~SmallBuffer()
 {
-    DestroyRange(mpData, mnCapacity);
+    ((mig_42ab80::HashNodeOwner_ab80*)this)->ClearBuckets((mig_42ab80::HashNode_ab80**)mpData, mnCapacity);
     mnCount = 0;
     DoFree(mpData, mnCapacity);
 }
@@ -1819,7 +1858,7 @@ InsertResult FieldSetHashTable::DoInsertValue(const HashNode_s0042_0c70* v, cons
     HashNode_s0042_0c70* pNode = DoFindNode(mBuckets[n], k);
     if (pNode == 0) {
         RehashResult rr;
-        policy.NeedRehash(&rr, mBucketCount, mElementCount, 1);
+        ((PoolRehashPolicy*)&policy)->GetRehashRequired((unsigned char*)&rr, mBucketCount, mElementCount, 1);
         HashNode_s0042_0c70* pNodeNew = DoAllocateNode(v);
         if (rr.doRehash) {
             n = c % rr.newBucketCount;
@@ -2053,8 +2092,8 @@ HashInsertResult HashTable::insert(const uint32_t* key, uint32_t unused)
     HashNode_s0042_15f0* pNode = DoFindNode(mBuckets[n], k);
     if (!pNode) {
         RehashResult_s0042_15f0 r;
-        mPolicy.GetRehashRequired(&r, mBucketCount, mElementCount, 1);
-        HashNode_s0042_15f0* nn = AllocateNode(key);
+        ((PoolRehashPolicy*)&mPolicy)->GetRehashRequired((unsigned char*)&r, mBucketCount, mElementCount, 1);
+        HashNode_s0042_15f0* nn = (HashNode_s0042_15f0*)((SharedHashtable*)this)->DoAllocateNode(*(const m69::eastl::pair<unsigned int, unsigned int>*)key);
         if (r.needed) {
             n = hash % r.newBuckets;
             DoRehash(r.newBuckets);
@@ -2075,7 +2114,7 @@ void IPtrVec::resize(uint32_t n)
         insertN(mEnd, n - (mEnd - mBegin), hold);
         ScratchSlots<7>();
     } else {
-        erase(mBegin + n, mEnd);
+        ((PtrVec*)this)->erase((EA::Swarm::cIVisualEffect**)(mBegin + n), (EA::Swarm::cIVisualEffect**)mEnd);
     }
 }
 
@@ -2692,7 +2731,6 @@ void FixedVec1536::DoInsertValue(Elem24* position, const Elem24& value)
 struct ThreadedObject {
     void* vtable; volatile long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release();                                                                // 0x00404f90
 };
 struct Ref {
     ThreadedObject* p;
@@ -2700,19 +2738,18 @@ struct Ref {
     Ref& operator=(const Ref& o)
     {
         ThreadedObject* old; ThreadedObject* n = o.p;
-        if (n != p) { old = p; if (n) n->AddRef(); p = n; if (old) old->Release(); }
+        if (n != p) { old = p; if (n) n->AddRef(); p = n; if (old) ((SharedThreaded*)old)->SharedThreaded::Release(); }
         return *this;
     }
-    ~Ref() { if (p) p->Release(); }
+    ~Ref() { if (p) ((SharedThreaded*)p)->SharedThreaded::Release(); }
 };
-Ref* __cdecl CopyBackRefs(Ref* first, Ref* last, Ref* dest);                       // 0x0042e760
 
 struct RefVec {
     Ref* mpBegin; Ref* mpEnd; Ref* mpCap; Alloc alloc;
     void DestroyRange(Ref* first, Ref* last);
     void DoInsertValue(Ref* pos, const Ref& v);
 };
-inline void DestroyRef(Ref* r, int flags) { if (r->p) r->p->Release(); if (flags & 1) operator delete[](r); }
+inline void DestroyRef(Ref* r, int flags) { if (r->p) ((SharedThreaded*)r->p)->SharedThreaded::Release(); if (flags & 1) operator delete[](r); }
 
 // @ 0x004243e0
 void RefVec::DestroyRange(Ref* first, Ref* last)
@@ -2727,7 +2764,7 @@ inline void freeRefs(Ref* p, unsigned n) { if (p) dealloc(p, n); }
 inline Ref* RefVec_CopyBack(Ref* first, Ref* last, Ref* dest)
 {
     bool d3 = false; bool aa = false; int z1, x1, b3, r;
-    return CopyBackRefs(first, last, dest);
+    return (Ref*)::mig_s0042dee0::CopyBackRefs((::mig_s0042dee0::ThreadedRef_s0042dee0*)first, (::mig_s0042dee0::ThreadedRef_s0042dee0*)last, (::mig_s0042dee0::ThreadedRef_s0042dee0*)dest);
 }
 inline Ref* RefVec_MoveRaw(Ref* first, Ref* last, Ref* dest)
 {
@@ -2842,7 +2879,6 @@ struct Elem124
     Elem124& operator=(const Elem124& src);       // 0x00429370
 };
 Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest);  // 0x00424c00
-Elem124* __cdecl UninitMove7c(Elem124* first, Elem124* last, Elem124* destEnd);    // 0x0042a680
 
 struct Vec124
 {
@@ -2886,10 +2922,10 @@ void Vec124::DoInsertValue(Elem124* pos, const Elem124* value)
         uint32_t prevCount = mEnd - mBegin;                 // current size
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
         Elem124* result = newCount ? (Elem124*)EASTL_Allocate(&mAllocator, newCount * sizeof(Elem124), 4, 0) : 0;  // new buffer
-        Elem124* nCount = UninitMove7c(mBegin, pos, result);   // running end of the new buffer
+        Elem124* nCount = (Elem124*)::UninitMove7c((::Elem7c_s0042_a220*)mBegin, (::Elem7c_s0042_a220*)pos, (::Elem7c_s0042_a220*)result);   // running end of the new buffer
         PLACE_NEW_s004248c0(nCount) Elem124(*value);
         nCount = nCount + 1;
-        nCount = UninitMove7c(pos, mEnd, nCount);
+        nCount = (Elem124*)::UninitMove7c((::Elem7c_s0042_a220*)pos, (::Elem7c_s0042_a220*)mEnd, (::Elem7c_s0042_a220*)nCount);
         DoFreeRange(mBegin, mCapacity - mBegin);
         mBegin = result;
         mEnd = nCount;
@@ -2934,7 +2970,6 @@ struct Elem32
     Elem32(const Elem32& src);                  // 0x00423080
     Elem32& operator=(const Elem32& src);       // 0x00424f10
 };
-Elem32* __cdecl MoveRange32(Elem32* first, Elem32* last, Elem32* destEnd);    // 0x0042a730
 
 struct Vec41
 {
@@ -2977,10 +3012,10 @@ void Vec41::DoInsertValue(Elem32* pos, const Elem32* value)
         uint32_t prevCount = mEnd - mBegin;                 // current size
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
         Elem32* result = newCount ? (Elem32*)EASTL_Allocate(&mAllocator, newCount * sizeof(Elem32), 4, 0) : 0;  // new buffer
-        Elem32* nCount = MoveRange32(mBegin, pos, result);   // running end of the new buffer
+        Elem32* nCount = (Elem32*)::UninitMove20((::Elem20_s0042_a220*)mBegin, (::Elem20_s0042_a220*)pos, (::Elem20_s0042_a220*)result);   // running end of the new buffer
         PLACE_NEW_s004248c0(nCount) Elem32(*value);
         nCount = nCount + 1;
-        nCount = MoveRange32(pos, mEnd, nCount);
+        nCount = (Elem32*)::UninitMove20((::Elem20_s0042_a220*)pos, (::Elem20_s0042_a220*)mEnd, (::Elem20_s0042_a220*)nCount);
         DoFreeRange(mBegin, mCapacity - mBegin);
         mBegin = result;
         mEnd = nCount;
@@ -3128,7 +3163,6 @@ struct Rec56 {
     Rec56& operator=(const Rec56& src) throw();           // 0x00537dc0
 };
 
-Rec56* __cdecl UninitCopy56(Rec56* first, Rec56* last, Rec56* dest);   // 0x00429ce0
 
 inline Rec56* copy_backward_impl56(Rec56* first, Rec56* last, Rec56* resultEnd)
 {
@@ -3190,10 +3224,10 @@ void Vec56::DoInsertValue(Rec56* position, const Rec56& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         Rec56* const pNewData = DoAllocate(nNewSize);
-        Rec56* pNewEnd = UninitCopy56(mpBegin, position, pNewData);
+        Rec56* pNewEnd = (Rec56*)::UninitCopy56((::Rec56*)mpBegin, (::Rec56*)position, (::Rec56*)pNewData);
         ::new(pNewEnd) Rec56(value);
         ++pNewEnd;
-        pNewEnd = UninitCopy56(position, mpEnd, pNewEnd);
+        pNewEnd = (Rec56*)::UninitCopy56((::Rec56*)position, (::Rec56*)mpEnd, (::Rec56*)pNewEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -3219,21 +3253,20 @@ void Vec56::Free()
 // ---------------------------------------------------------------------------
 // ThreadedVec : vector<intrusive_ptr<ThreadedObject>>::erase
 // ---------------------------------------------------------------------------
-namespace Resource { struct ThreadedObject { int Release(); }; }   // 0x404f90
+namespace Resource { struct ThreadedObject {}; }   // 0x404f90
 
 struct ThreadedPtr {
     Resource::ThreadedObject* mp;
-    ~ThreadedPtr() { if (mp) mp->Release(); }
+    ~ThreadedPtr() { if (mp) ((SharedThreaded*)mp)->SharedThreaded::Release(); }
 };
 
-ThreadedPtr* __cdecl CopyThreaded(ThreadedPtr* first, ThreadedPtr* last, ThreadedPtr* result);   // 0x0042d4a0
 
 inline ThreadedPtr* copy_threaded(ThreadedPtr* first, ThreadedPtr* last, ThreadedPtr* result)
 {
     uint32_t spare[7];   // unused stack slots left by the original's inlined helper layers
     const bool bA = false;
     const bool bInputIsPointer = false;
-    return CopyThreaded(first, last, result);
+    return (ThreadedPtr*)::CopyIntrusivePtrs((::RefPtrEntry*)first, (::RefPtrEntry*)last, (::RefPtrEntry*)result);
 }
 
 inline void destroy_threaded(ThreadedPtr* first, ThreadedPtr* last)
@@ -3276,7 +3309,6 @@ struct PtrHashtable {
     RehashPolicy mRehashPolicy;
 
     PtrHashtable(const PtrHashtable& x);
-    HashNode** DoAllocateBuckets(uint32_t n);        // 0x00567260
     HashNode* DoAllocateNode(const HashNode* p);     // 0x004265b0
 };
 
@@ -3288,7 +3320,7 @@ PtrHashtable::PtrHashtable(const PtrHashtable& x)
     mnElementCount = x.mnElementCount;
     mRehashPolicy = x.mRehashPolicy;
     if (mnElementCount) {
-        mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        mpBucketArray = (HashNode**)((SharedHashtable*)this)->DoAllocateBuckets(mnBucketCount);
         for (uint32_t i = 0; i < x.mnBucketCount; ++i) {
             HashNode* pNodeSource = x.mpBucketArray[i];
             HashNode** ppNodeDest = mpBucketArray + i;
@@ -3372,7 +3404,6 @@ struct HashTable
     HashNode** mpBucketArray;          // +4
     uint32_t mnBucketCount;            // +8
 
-    HashNode** DoAllocateBuckets(uint32_t n);   // 0x00567260
     void DoFreeBuckets(HashNode** p, uint32_t n)
     {
         if (n > 1)
@@ -3393,7 +3424,7 @@ struct HashTable
 // @ 0x00426640
 void HashTable::DoRehash(uint32_t nNewBucketCount)
 {
-    HashNode** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    HashNode** const pBucketArray = (HashNode**)((SharedHashtable*)this)->DoAllocateBuckets(nNewBucketCount);
     HashNode* pNode;
     for (uint32_t i = 0; i < mnBucketCount; ++i)
     {
@@ -3524,7 +3555,6 @@ inline Elem8* CopyRange(const Elem8* first, const Elem8* last, Elem8* dest)
     TagB tb; TagA ta; TagA tc;
     return CopyImpl(first, last, dest);
 }
-Elem8* __cdecl UninitializedCopy8(const Elem8* first, const Elem8* last, Elem8* dest);   // 0x004d0960
 
 struct IntPairVector_s00568d10
 {
@@ -3566,7 +3596,7 @@ IntPairVector_s00568d10& IntPairVector_s00568d10::operator=(const IntPairVector_
         {
             CopyRange(x.mBegin, x.mBegin + size(), mBegin);
             ScratchSlots<11>();
-            UninitializedCopy8(x.mBegin + size(), x.mEnd, mEnd);
+            (Elem8*)::eastl::uninitialized_copy_ptr_s004d_06e0((::eastl::pair_s004c_d1b0<int, int>*)(x.mBegin + size()), (::eastl::pair_s004c_d1b0<int, int>*)x.mEnd, (::eastl::pair_s004c_d1b0<int, int>*)mEnd);
         }
         else
         {
@@ -3825,7 +3855,6 @@ struct Hashtable_s0042_7320 {
     uint32_t mnBucketCount;
     HashAllocator_s0042_7320 mAllocator;
 
-    HashNode_s0042_7320** __thiscall DoAllocateBuckets(uint32_t n);   // 0x00567260
     inline void DoFreeBuckets(HashNode_s0042_7320** pBucketArray, uint32_t n) {
         if (n > 1)
             mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(HashNode_s0042_7320*));
@@ -3836,7 +3865,7 @@ struct Hashtable_s0042_7320 {
 // @ 0x00427320
 void __thiscall Hashtable_s0042_7320::DoRehash(uint32_t nNewBucketCount)
 {
-    HashNode_s0042_7320** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    HashNode_s0042_7320** const pBucketArray = (HashNode_s0042_7320**)((SharedHashtable*)this)->DoAllocateBuckets(nNewBucketCount);
     HashNode_s0042_7320* pNode;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         while ((pNode = mpBucketArray[i]) != 0) {
@@ -3989,7 +4018,7 @@ void VecV3::DoInsertValue(ElemV3* pos, const ElemV3* value)
         uint32_t prevCount = mEnd - mBegin;
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
         ElemV3* result = newCount ? (ElemV3*)EASTL_Allocate(&mAllocator, newCount * sizeof(ElemV3), 4, 0) : 0;
-        ElemV3* nCount = MoveRangeV3a(mBegin, pos, result);
+        ElemV3* nCount = (ElemV3*)s004b5690::eastl::uninitialized_relocate((::cSPVector3*)mBegin, (::cSPVector3*)pos, (::cSPVector3*)result);
         new (nCount) ElemV3(*value);
         nCount = nCount + 1;
         nCount = UninitMoveV3(pos, mEnd, nCount);
@@ -4125,9 +4154,9 @@ bool __thiscall HandlerD::ProcessCurrentPart(int)
             arr[5] = arr[0];
             Variant_s0042_84d0 arrVar;
             if (kTrue_s0042_84d0)
-                arrVar.Set(9, (uint16_t)0x80 | 0x10 | 8, arr, 4, 6);
+                ((EA::Variant*)&arrVar)->Construct(9, (uint16_t)0x80 | 0x10 | 8, arr, 4, 6);
             else
-                arrVar.Set(9, (uint16_t)0x80 | 0x20, arr, 4, 6);
+                ((EA::Variant*)&arrVar)->Construct(9, (uint16_t)0x80 | 0x20, arr, 4, 6);
             list->SetProperty(0x60CBBEF, &arrVar);
 
             ParamMessage_s0042_84d0 msg;
@@ -4323,7 +4352,7 @@ void HashTable::ClearBuckets(HNode** buckets, unsigned count)
         while (node) {
             HNode* cur = node;
             node = node->next;
-            FreeNode(cur);
+            ((mig_s0042d560::NodeOwner_s0042d560*)this)->FreeNode((mig_s0042d560::RcNode_s0042d560*)cur);
         }
         buckets[i] = 0;
     }
@@ -4589,7 +4618,6 @@ extern "C" void* (__cdecl* g_13cc480)(void*, const void*, unsigned int);   // ms
 struct Alloc_s0042b9e0 { int mPool; int mFlags; };
 } struct Empty_s0042b9e0 {}; namespace mig_s0042b9e0 { using ::Empty_s0042b9e0;
 
-uint32_t* CopyRange4_s0042b9e0(const uint32_t* first, const uint32_t* last, uint32_t* dest);   // 0x00511F70
 
 struct IntVecF {
     uint32_t* mBegin;
@@ -4692,7 +4720,7 @@ void IntVecF::DoInsertFromIterator(uint32_t* position, const uint32_t* first, co
             const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
             uint32_t* const pNewData = nNewSize ? (uint32_t*)(::EASTL_Allocate(&mAlloc, nNewSize * sizeof(uint32_t), 4, 0)) : 0;
             uint32_t* pNewEnd = u32_42b9e0::UninitCopyTrivial(mBegin, position, pNewData);
-            pNewEnd = CopyRange4_s0042b9e0(first, last, pNewEnd);
+            pNewEnd = (uint32_t*)::eastl::uninitialized_copy_ptr((unsigned int*)first, (unsigned int*)last, (unsigned int*)pNewEnd);
             u32_42b9e0::ScratchSlots<17>();
             pNewEnd = u32_42b9e0::UninitCopyTrivial(position, mEnd, pNewEnd);
             u32_42b9e0::DoFree(mBegin, (uint32_t)(mCap - mBegin));
@@ -5047,7 +5075,6 @@ struct AtomicCounted_s0042e860 {
     int mPad;
     int mRefCount;
     void AddRef() { _InterlockedIncrement((long*)&mRefCount); }
-    void Release();
 };
 struct AtomicPtr_s0042e860 { AtomicCounted_s0042e860* mp; };
 struct IRefCounted_s0042e860 { virtual int AddRef() = 0; virtual int Release() = 0; };
@@ -5161,7 +5188,7 @@ AtomicPtr_s0042e860* __cdecl CopyAssignAtomic(AtomicPtr_s0042e860* first, Atomic
                 pNew->AddRef();
             out->mp = pNew;
             if (prev)
-                prev->Release();
+                ((::AtomicRefCounted*)prev)->Release();
         }
     }
     return out;
@@ -5185,7 +5212,7 @@ AtomicPtr_s0042e860* __cdecl CopyAssignAtomicBackward(AtomicPtr_s0042e860* first
                 pNew->AddRef();
             out->mp = pNew;
             if (prev)
-                prev->Release();
+                ((::AtomicRefCounted*)prev)->Release();
         }
     }
     return out;

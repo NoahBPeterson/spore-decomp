@@ -195,8 +195,8 @@ static inline bool BitTest(unsigned int w, int n) { return ((w >> n) & 1) != 0; 
 static inline void BitSet(unsigned int& w, int n, bool v) { if (v) w |= (1u << n); else w &= ~(1u << n); }
 
 struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec, eastl::sp_vector_allocator> {
-    void Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value); // 0x00a717d0
     void DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last); // 0x00a70980
+    void Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value); // 0x00a717d0
 };
 
 
@@ -290,6 +290,12 @@ struct EffectDescTable {
     NamePair* mpNamePairs;                                                      // +0x88
 };
 
+namespace EA { namespace Swarm {
+struct cEffectsManagerView {                                // defined in Swarm/EffectsManager.cpp
+    unsigned int ResolveName(int type, int name);                               // 0x00a6d7b0
+};
+}}
+
 struct cEffectsManagerView {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -299,7 +305,6 @@ struct cEffectsManagerView {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void* Resolve(int type, int name, int page);                        // +0x70
-    unsigned int ResolveName(int type, int name);                               // 0x00a6d7b0
     char mPad04[0x2c - 0x04];
     EffectDescTable** mpTables;                                                 // +0x2c
     char mPad30[0x4c - 0x30];
@@ -382,8 +387,7 @@ struct cDistributeWorldExt_00a92d90 : public IWorldVtbl, public GmeRefCount {
 
     void StopStopped();                                                         // 0x00a70330
     void ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode); // 0x00a70370
-    static void __stdcall UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
-    void UpdateComponentLODsCall(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
+    __declspec(noinline) void UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
     cDistributeWorldExt_00a92d90(unsigned flags, const void* params);                          // 0x00a70780
     ~cDistributeWorldExt_00a92d90();                                                           // 0x00a70870
     bool Teardown();                                                            // 0x00a709e0
@@ -559,7 +563,7 @@ void cDistributeWorldExt_00a92d90::ForEachActive(void (*fn)(cVisualEffect*, void
 }
 
 // @ 0x00a70400
-void __stdcall cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
+void cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
 {
     cVisualEffectDescription::cLODScales* const p = self->mLODScales.mpBegin;
     if (p == self->mLODScales.mpEnd)
@@ -911,7 +915,7 @@ cEffectParams* cEffectParamsOps::Clone(const cEffectParams* src)
 // @ 0x00a70ec0
 void* cDistributeWorldExt_00a92d90::CreateInternalEffect(unsigned a, unsigned b, const void* params)
 {
-    int index = mManager->ResolveName(a, b);
+    int index = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(a, b);
     if (index < 0)
         return 0;
     cVisualEffect* ve = NewVisualEffect();
@@ -964,7 +968,7 @@ void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectD
         if (static_cast<int>(id) >= 0) {
             if ((id & 0xff000000) == 0x7f000000) {
                 NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
-                effect->mDescID = mManager->ResolveName(pairs[id & 0xffffff].mFirst,
+                effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(pairs[id & 0xffffff].mFirst,
                                                         pairs[id & 0xffffff].mSecond);
             } else {
                 effect->mDescID = static_cast<int>((name & 0xff000000) | id);
@@ -1086,7 +1090,7 @@ bool cDistributeWorldExt_00a92d90::CreateEffectForDescription(int type, int name
 {
     if (out == 0 || mState == 5)
         return false;
-    const int resolved = mManager->ResolveName(type, name);
+    const int resolved = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(type, name);
     if (resolved < 0)
         return false;
     cVisualEffect* const effect = NewVisualEffect();
@@ -1112,7 +1116,7 @@ cVisualEffect* cDistributeWorldExt_00a92d90::Make(unsigned int name, int page, c
     if ((name & 0xff000000) == 0x7f000000) {
         NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
         const NamePair np = pairs[name & 0xffffff];
-        name = mManager->ResolveName(np.mFirst, np.mSecond);
+        name = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(np.mFirst, np.mSecond);
         if ((int)name < 0)
             return 0;
     } else {
@@ -1329,7 +1333,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         keep = false;
                     }
                 } else if (lod != effect->mCurrentLOD) {
-                    UpdateComponentLODsCall(def, rec, lod);
+                    UpdateComponentLODs(def, rec, lod);
                 }
 
                 if (keep) {
@@ -1396,7 +1400,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         CreateComponentFromDescription(def, &rec, &chainTarget, effect->mParams, effect->mDescID);
                         cIComponent* __restrict component = rec.mComponent;
                         if (component != 0) {
-                            UpdateComponentLODsCall(def, &rec, lod);
+                            UpdateComponentLODs(def, &rec, lod);
                             AssignXform(rec.mLocalXform, def->mLocalXform);
                             component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
@@ -1458,7 +1462,7 @@ void cDistributeWorldExt_00a92d90::ResetVisualEffectDescription(cVisualEffect* e
     int b = static_cast<int>(id >> 32);
     effect->mDescID = -1;
     if (id != static_cast<unsigned __int64>(-1))
-        effect->mDescID = mManager->ResolveName(a, b);
+        effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(a, b);
 
     if (effect->mDescID >= 0) {
         int handle = effect->mDescID;

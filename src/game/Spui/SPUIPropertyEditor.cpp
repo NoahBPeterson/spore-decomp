@@ -89,7 +89,7 @@ extern "C" const wchar_t gwPlus[];                                     // 0x0141
 extern "C" const wchar_t gLineBreakSeq[];                              // 0x013faf54
 
 double __cdecl StrtodW(const wchar_t* s, wchar_t** end);                // 0x0092ddc0
-float __cdecl ParseFloatW(const wchar_t* s);                            // 0x00671b80
+long double __cdecl ParseFloatW(const wchar_t* s);                          // 0x00671b80
 namespace EA { namespace UTFWinControls {
 class WinButton {
  public:
@@ -2600,6 +2600,7 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
 static const char kTextEditName[] = "UI/UI/WinTextEdit";  // 0x01419dec
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);     // 0x009512c0
 
+namespace EA { namespace UTFWinControls {
 struct WinTextEdit : public EA::UTFWin::Window, public EA::UTFWinControls::IWinTextEdit {
   uint8_t mRest[0x658 - 0x210];
   WinTextEdit();  // 0x0098c110
@@ -2608,6 +2609,8 @@ struct WinTextEdit : public EA::UTFWin::Window, public EA::UTFWinControls::IWinT
   }
   static void operator delete(void*, int, const char*, void*) {}
 };
+}}
+using EA::UTFWinControls::WinTextEdit;
 
 template <typename Vec>
 static __forceinline unsigned int VecSize(const Vec& v)
@@ -2679,8 +2682,6 @@ static __forceinline void VecPushBack(eastl::vector<T, eastl::sp_vector_allocato
 // Slice s00824c20: cPropertyUI control-building helpers.
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl memmove_nd_011e0744(void* dst, const void* src, unsigned n);
-extern const char g_015a4361[];                  // text edit style string 0x015a4361
-extern const char g_015a5d0e[];                  // label command string 0x015a5d0e
 extern const float g_gait_default_id;            // label height 0x013f1cac
 extern const float gPropertyRowAdvance;          // 0x01419dd4
 extern const char g_01419dd8[];                  // "UI/UI/WindowLayout" 0x01419dd8
@@ -2719,7 +2720,7 @@ __declspec(noinline) void SP::cPropertyUI::AddLabel(const char* text)
   unsigned int idx = tv.empty() ? 0u : static_cast<unsigned int>(tv.mpEnd - tv.mpBegin);
   ScopedRef<EA::UTFWinControls::IWinText> t(reinterpret_cast<EA::UTFWinControls::IWinText*>(WinText::CreateDefault(-1, 0xacbf4564)));
   EA::RectT<float> r = {0.0f, 0.0f, kEditW, g_gait_default_id};
-  AsWindow(t->AsIWindow())->SetTextStyle(static_cast<unsigned int>(reinterpret_cast<uintptr_t>(g_015a5d0e)));
+  AsWindow(t->AsIWindow())->SetTextStyle(0x15a5d0eu);
   AsWindow(t->AsIWindow())->SetArea(r);
   AsWindow(t->AsIWindow())->SetFillColor(0xffbac1b3u);
   AsWindow(t->AsIWindow())->SetShadeColor(static_cast<unsigned int>(-1));
@@ -2988,7 +2989,7 @@ unsigned int SP::cPropertyUI::AddKey(unsigned int id, const wchar_t* text, EA::U
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorBackgroundSelected, 0xff43a2ff);
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorTextCaret, 0xff000000);
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorBackgroundCaret, 0xff000000);
-  te->SetTextStyle(static_cast<unsigned int>(reinterpret_cast<uintptr_t>(g_015a4361)));
+  te->SetTextStyle(0x15a4361u);
   te->SetCaretPeriod(kQuarter);
   te->SetCursorAndAnchor(0, 0);
   AsWindow(te->AsIWindow())->SetText(text);

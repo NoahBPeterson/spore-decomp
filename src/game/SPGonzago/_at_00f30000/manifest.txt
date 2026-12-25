@@ -58,7 +58,7 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a470@CPanel@s00f3a1e0@@QAEPAXXZ  00f3a470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a4e0@CPanel@s00f3a1e0@@QAEXHH@Z  00f3a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a540@CPanel@s00f3a1e0@@QAEXH@Z  00f3a540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00f30000.cpp  @FUN_00f3b0c0@8  00f3b0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  @FUN_00f3b0c0@4  00f3b0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b290@CardLayout@s00f3b0c0@@QAEXD@Z  00f3b290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b2f0@s00f3b0c0@@YA_NH@Z  00f3b2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b320@s00f3b0c0@@YAHH@Z  00f3b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -313,7 +313,7 @@ virtual void v07();
     // vtable +0x24: collect the templates matching one constraint round
     virtual void QueryMatchingParts(TemplateKeyVector* pOut, int round, ConstraintNodeVector* pPending);
 };
-extern ObjectTemplateDB* gObjectTemplateDB;                  // 0x015a5a90
+extern void* gObjectTemplateDB;                              // 0x015fcc74
 extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x00e434a0
 extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
@@ -548,6 +548,11 @@ extern wchar_t gEmptyString16[];       // 0x1667bac
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+struct Rollover;
+struct VerbIcon_s005e_2cb0 { Rollover* Fn2cb0(); };                                             // 0x005e2cb0
+class cVerbIconRollover { public: void SetVisibility(unsigned int a, unsigned int b); };        // 0x006052c0
+struct RCObj;
+struct RCRef { RCRef& Assign(RCObj* p); };                                                      // 0x006428c0
 struct CPL { ~CPL(); void ctor(); void SetFlag(bool value); };                                    // 0x828670 ??1CPL, 0x8286d0 ??0CPL
 struct RefVecObj {
     uint32_t mWord[3];
@@ -825,7 +830,7 @@ extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b)
 // ---- items of slice s00e47520 end
 
 // ---- items of slice s00e47930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t* g_015a5b50;
+extern "C" unsigned int g_015a5b50[];
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*);   // 0x00f47380
 struct Key3 { uint32_t a, b, c; };
@@ -1091,7 +1096,7 @@ virtual void p6();
 };
 struct EditorObject {
     const wchar_t* Fn0880();   // 0x00550880
-    const wchar_t* GetField78();   // 0x00414e10
+    int GetField78();   // 0x00414e10 (the caption pointer)
 };
 struct IResult {
     virtual void AddRef();
@@ -1843,7 +1848,7 @@ void EditorValidity::AddCellUpgradeParts(int cell)
         pending.PushBack(Constraint(0x3cc89b1, kEqualConstraint, 0x913b23be));
 
         TemplateKeyVector keys = { 0, 0, 0 };
-        gObjectTemplateDB->QueryMatchingParts(&keys, round, &pending);
+        ((ObjectTemplateDB*)gObjectTemplateDB)->QueryMatchingParts(&keys, round, &pending);
         for (TemplateKey* pKey = keys.mpBegin; pKey != keys.mpEnd; ++pKey)
             mUpgradeSlots.PushBack(*pKey);
 
@@ -2486,7 +2491,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
                 }
             } else {
                 ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
+                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0();
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
                     SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
@@ -3387,7 +3392,7 @@ void cEditorVerbIconPanel::RefreshUI()
             }
         } else {
             AssetData* d = new ("UI/TimelineEventSporepediaData", 0, 0, 0, 0) AssetData;
-            mData.Assign(d);
+            ((RCRef*)&mData)->Assign((RCObj*)d);
         }
         AssetData* data = mData.p;
         data->Init(&kp);
@@ -3473,8 +3478,8 @@ void cEditorVerbIconPanel::RefreshUI()
                     if (1.0 <= q) ps = &one;
                     SetWindowScale_00808210(w, *ps);
                 }
-                Rollover* ro = mIcon.p->Fn2cb0();
-                if (ro && mId == 0x246ba26c) ro->SetVisibility(0x4d97708, 0);
+                Rollover* ro = ((VerbIcon_s005e_2cb0*)mIcon.p)->Fn2cb0();
+                if (ro && mId == 0x246ba26c) ((cVerbIconRollover*)ro)->SetVisibility(0x4d97708, 0);
                 IWindow_s00e4_7930* iw2 = mIcon.p->GetIconWindow();
                 if (iw2) {
                     IWindow_s00e4_7930* x = iw2->FindChild(0x6283c92, true);
@@ -3495,7 +3500,7 @@ void cEditorVerbIconPanel::RefreshUI()
         Key3 k;
         k.a = mOwner->info->resKey;
         k.b = 0x30bdee3;
-        k.c = (uint32_t)g_015a5b50;
+        k.c = g_015a5b50[0];
         AutoRef_s00e4_7930<IResult> out;
         out.p = 0;
         EA::ResourceMan::Manager* rm = SP::ResourceManager();
@@ -3505,7 +3510,7 @@ void cEditorVerbIconPanel::RefreshUI()
             EditorObject* o = out.p->Find(0x30bdee3);
             if (o) {
                 w1->SetCaption(o->Fn0880());
-                w2->SetCaption(o->GetField78());
+                w2->SetCaption((const wchar_t*)o->GetField78());
             }
         }
         if (out.p) out.p->Release();

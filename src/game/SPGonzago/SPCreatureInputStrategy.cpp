@@ -17,6 +17,7 @@
 #include "SP/cViewer.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cCombatant.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPTimer.h"
 #include "SP/cMWModel.h"
@@ -71,6 +72,13 @@ struct ObjHdr;
 int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled);   // 0x00d2ffd0
 void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj);   // 0x00d2f940
 void __stdcall SetPickPriorities(int mode);   // 0x00d33ec0
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& v); }   // 0x006985b0
+extern "C" char* __fastcall FUN_00c0bc00(struct CB* self) throw(...);   // 0x00c0bc00
+struct Vec3_s00b82470;
+struct cPlanetModel_s00b82470 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Vec3_s00b82470* SnapA(Vec3_s00b82470*, const Vec3_s00b82470*, char);  // 0x00b82b40
+    Vec3_s00b82470* SnapB(Vec3_s00b82470*, const Vec3_s00b82470*, char);  // 0x00b82970
+};
 void ToggleBanningMode();   // 0x00d2eb70
 void ToggleBuildMode();   // 0x00d2ebc0
 struct VObj;
@@ -102,7 +110,7 @@ struct DirtyStateKey;
 struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct VObj;
@@ -390,7 +398,7 @@ public:
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
 extern "C" void  FUN_00e099d0(void* arg) throw(...);                           // 0x00e099d0
-void  FUN_00e09a50(void* arg);                           // 0x00e09a50
+extern "C" void FUN_00e09a50(signed char refreshCursor) throw(...);   // 0x00e09a50
 // ---- items of slice s00d2dd20 end
 
 // ---- items of slice s00d2ec50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -469,14 +477,16 @@ struct IEffectsManager {
     virtual bool CreateEffect(uint32_t id, uint32_t group, EffectPtr* out);   // 0x2c
 };
 struct cPlanetModel {
-    Vec3* SnapA(Vec3* out, const Vec3* in, int flag);     // 0x00b82b40
-    Vec3* SnapB(Vec3* out, const Vec3* in, int flag);     // 0x00b82970
-    Vec3* Facing(Vec3* out, const Vec3* in);              // 0x00b7e3b0
-    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
+    Vec3* SnapA(Vec3* out, const Vec3* in, int flag) { return (Vec3*)((cPlanetModel_s00b82470*)this)->SnapA((Vec3_s00b82470*)out, (const Vec3_s00b82470*)in, (char)flag); }  // 0x00b82b40
+    Vec3* SnapB(Vec3* out, const Vec3* in, int flag) { return (Vec3*)((cPlanetModel_s00b82470*)this)->SnapB((Vec3_s00b82470*)out, (const Vec3_s00b82470*)in, (char)flag); }  // 0x00b82970
+    Vec3* GetNormalAt(Vec3* out, const Vec3* in);        // 0x00b7e3b0
+    Vec3* Facing(Vec3* out, const Vec3* in) { return GetNormalAt(out, in); }
+    unsigned int FUN_00b7e3b0(unsigned int a, unsigned int b) { return (unsigned int)GetNormalAt((Vec3*)a, (const Vec3*)b); }  // 0x00b7e3b0
+    float F7E430(void* pos, char clamp);                  // 0x00b7e430
 };
 inline void normalized_safe(Vec3* out, const Vec3* in) { SP::normalized_safe((RwVector3*)out, (const RwVector3*)in); }  // 0x00449c20
-void __cdecl OrthogonalVector(Vec3* out, const Vec3* in);         // 0x006985b0
-void __cdecl Matrix3FromFacingAndUp(Matrix3* out, const Vec3* f, const Vec3* up);   // 0x0069b440
+__forceinline void OrthogonalVector(Vec3* out, const Vec3* in) { SP::FindOrthoVector((RwVector3*)out, *(const RwVector3*)in); }  // 0x006985b0
+__forceinline void Matrix3FromFacingAndUp(Matrix3* out, const Vec3* f, const Vec3* up) { SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const RwVector3*)f, *(const RwVector3*)up); }  // 0x0069b440
 struct ObjHdr {
     PV_s00d2_f940 PV_s00d2_f940 PV_s00d2_f940
     virtual void* Query(uint32_t id);       // 0x0c
@@ -522,7 +532,7 @@ struct cSPCreatureBase {
     char padb5c[0xb5e - 0xb5c];
     char mB5E;
     // methods (all thiscall)
-    int   FUN_00c0bc00();
+    int   FUN_00c0bc00() { return (int)::FUN_00c0bc00((::CB*)this); }
     bool  FUN_00bfc480();
     bool  FUN_00c13c60(int a, int b, bool c);
     int   FUN_00c6aa30();
@@ -1005,7 +1015,7 @@ class cCombatant_s00d3_5190 { public:
         this, damage, attackerPID, type, dir, attacker);
   }
   float GetMaxHitPoints() { return ((float(__thiscall*)(void*))VFUNC(this, 0x58))(this); }
-  int GetCombatState();          // 0x008e7f80
+  int GetCombatState() { return ((const SP::cCombatant*)this)->GetDamageState(); }  // 0x008e7f80
   bool IsInvulnerable();         // 0x00bfc480
 };
 }
@@ -1287,7 +1297,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern "C" void FUN_00e09a50(int v) throw(...);                                // 0x00e09a50
+extern "C" void FUN_00e09a50(signed char refreshCursor) throw(...);     // 0x00e09a50
 }
 namespace SP {
 }
@@ -1550,7 +1560,7 @@ namespace SP {
 Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);                           // 0x00436ce0
 }
 namespace SP {
-Vector3_s0059aed0 normalized_safe(const Vector3_s0059aed0& v);                     // 0x00449c20
+__forceinline Vector3_s0059aed0 normalized_safe(const Vector3_s0059aed0& v) { Vector3_s0059aed0 r; normalized_safe((RwVector3*)&r, (const RwVector3*)&v); return r; }  // 0x00449c20
 }
 namespace SP {
 cQuat AxisAngle(const Vector3_s0059aed0& axis, float angle);        // 0x0059b060
@@ -2236,12 +2246,11 @@ struct GoalTemps {
 };
 cSPVector3 gZeroVector3_0169e214;   // 0x0169e214 (constant vector)
 Matrix3_s00d3_0fb0 gIdentityMatrix3_0169e1f0; // 0x0169e1f0 (identity matrix)
-void Matrix3FromQuaternion(Matrix3_s00d3_0fb0* out, const Quat* q);          // 0x0059c190
-void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const cSPVector3* facing,
-                            const cSPVector3* up);                      // 0x0069b440
-void OrthogonalVector(cSPVector3* out, const cSPVector3* in);                 // 0x006985b0
+__forceinline void Matrix3FromQuaternion(Matrix3_s00d3_0fb0* out, const Quat* q) { SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }  // 0x0059c190
+__forceinline void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const cSPVector3* facing, const cSPVector3* up) { SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const RwVector3*)facing, *(const RwVector3*)up); }  // 0x0069b440
+__forceinline void OrthogonalVector(cSPVector3* out, const cSPVector3* in) { SP::FindOrthoVector((RwVector3*)out, *(const RwVector3*)in); }  // 0x006985b0
 struct cPlanetModel_s00d3_0fb0 {
-    float GetWaterDepth(const cSPVector3&, bool) const;       // 0x00b7e430
+    float GetWaterDepth(const cSPVector3& pos, bool clamp) const { return ((::cPlanetModel*)this)->F7E430((void*)&pos, clamp); }  // 0x00b7e430
     cSPVector3* ProjectToSurface(cSPVector3* out, const cSPVector3&) const; // 0x00b81630
 };
 struct XformMsg_s00d3_0fb0 {
@@ -2330,7 +2339,7 @@ struct cCreature_s00d2ec50 {
     unsigned int  mFlags;                      // +0x110
 };
 struct cPlanetModel_s00d2ec50 {
-    float  FUN_00b7e430(const float* pos, int flag);   // 0x00b7e430 (thiscall)
+    float  FUN_00b7e430(const float* pos, int flag) { return ((::cPlanetModel*)this)->F7E430((void*)pos, (char)flag); }  // 0x00b7e430
     float* FUN_00b81630(float* out, const float* pos); // 0x00b81630 (thiscall)
 };
 
@@ -2673,7 +2682,7 @@ __declspec(noinline) void ToggleBuildMode()
         FUN_00e099d0((void*)0);
         ((cGameInputManager*)::SP::GameInputManager())->FUN_0038(3);
     } else {
-        FUN_00e09a50((void*)0);
+        FUN_00e09a50(0);
         ((cGameInputManager*)::SP::GameInputManager())->FUN_0038(0);
     }
 }
@@ -3273,7 +3282,7 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const cSPVec
         if (planet->GetWaterDepth(*goal, true) > kWaterDepthThreshold) {
             GoalTemps tmp;
             Matrix3_s00d3_0fb0 m;
-            Matrix3FromQuaternion(&m, ((::cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)tmp.q, (Vec3 const*)&(*goal)));
+            Matrix3FromQuaternion(&m, (Quat*)((::cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)tmp.q, (Vec3 const*)&(*goal)));
             xform.mat = m;
             xform.flags |= 2;
             ++xform.count;
@@ -3787,7 +3796,7 @@ struct cPickOwner_s00d32fd0 { char pad[0x78]; cPickHelper_s00d32fd0* mpHelper; }
 struct cWinTextRef_s00d32fd0 { void Assign(void* p); };   // 0x00b5f950
 
 void SpawnAcknowledgementEffect_s00d32fd0(unsigned __int64 flags, void* obj) { ::SpawnAcknowledgementEffect(flags, flags >> 32, (ObjHdr*)obj); }  // 0x00d2f940
-extern cPickOwner_s00d32fd0* g_pPickOwner_s00d32fd0;      // 0x016c7aa4
+__forceinline cPickOwner_s00d32fd0* PickOwner() { return (cPickOwner_s00d32fd0*)gpGlobalUI; }      // 0x016c7aa4
 extern cWinTextRef_s00d32fd0 g_HelpTextRef_s00d32fd0;     // 0x01582d10
 extern char g_CalloutA_s00d32fd0[];                        // 0x01582d00
 extern char g_CalloutB_s00d32fd0[];                        // 0x01582d0c
@@ -3887,7 +3896,7 @@ void SP::cCreatureModeInputStrategy_s00d3_2fd0::InteractWithObject(void* obj)
     int recent;
     int value = 0;
     if (GetCurrentGameMode() == kCreatureMode_s00d32fd0)
-      recent = g_pPickOwner_s00d32fd0->mpHelper->Pick(avatar, target, 0);
+      recent = PickOwner()->mpHelper->Pick(avatar, target, 0);
     else
       recent = avatar->GetRecentIndex();
     if (recent != -1) value = avatar->GetRecentValue(recent);

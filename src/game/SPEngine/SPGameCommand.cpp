@@ -73,15 +73,13 @@ extern wch gLiteral1403384[];
 
 extern wch gEmptyWStr16[];    // 0x01667bac
 extern "C" char kEastlAllocFile[];     // 0x013ebb38 allocator.h path
-extern wchar_t gEmptyW;
-extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
 extern void* gVtCpsPri[1];
 extern void* gVtCpsSec[1];
 extern void* gVtCmdSrv[1];
 extern void* gVtEditorRes[1];
-extern char gDefaultWStrInited;
-extern void* gDefaultWStr[3];
+char gDefaultWStrInited;        // set once gDefaultWStr is filled
+void* gDefaultWStr[3];          // an empty string, built on first use
 
 template <class T> __forceinline T* RBTreeIncrement(T* node) { return (T*)RBTreeIncrement((RBNode*)node); }
 namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
@@ -222,8 +220,8 @@ struct WString_s00849f70 {
             mpBegin = (wch*)operator new[](bytes, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
-            mpBegin = (wch*)&gEmptyW;
-            mpEndCap = (wch*)&gEmptyWEnd;
+            mpBegin = (wch*)gEmptyString16;
+            mpEndCap = (wch*)(gEmptyString16 + 1);
         }
         mpEnd = (wch*)((char*)memcpy(mpBegin, x.mpBegin, n * 2) + n * 2);
         *mpEnd = 0;
@@ -246,7 +244,7 @@ struct VariantView {
     u16 mTypeId;
 
     __forceinline void Assign(const void* src) { *(EA::Variant*)this = *(const EA::Variant*)src; }
-    void Destruct(int b);                       // 0x0093db80
+    __forceinline void Destruct(int b) { ((EA::Variant*)this)->Destruct(b != 0); }   // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     __forceinline void operator=(unsigned v) { Assign((const void*)v); }
     void CtorFromValue(unsigned v);             // 0x00689e80
@@ -962,7 +960,7 @@ struct MsgServer_s6899d0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
     virtual void Post(unsigned id, void* msg, int a);
 };
-MsgServer_s6899d0* MsgGetServer();
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }   // 0x00883860
 
 struct IDispBase_s6899d0 {
     ~IDispBase_s6899d0() {}
@@ -1012,7 +1010,7 @@ struct CMessageCommandDispatcher_s6899d0 : IDispBase_s6899d0, GmeRC_s6899d0 {
 int CMessageCommandDispatcher_s6899d0::ExecuteCommand(unsigned id, ParamSetObj_s6899d0* in, ParamSetObj_s6899d0* out)
 {
     int result = 2;
-    MsgServer_s6899d0* srv = MsgGetServer();
+    MsgServer_s6899d0* srv = (MsgServer_s6899d0*)EA::Messaging::GetServer();
     if (srv != 0) {
         if (in == 0) {
             mpIn.p->Reset(0);
@@ -1994,9 +1992,9 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStri
         } else {
             if (!gDefaultWStrInited) {
                 gDefaultWStrInited = 1;
-                gDefaultWStr[0] = &gEmptyW;
-                gDefaultWStr[1] = &gEmptyW;
-                gDefaultWStr[2] = &gEmptyWEnd;
+                gDefaultWStr[0] = gEmptyString16;
+                gDefaultWStr[1] = gEmptyString16;
+                gDefaultWStr[2] = gEmptyString16 + 1;
                 atexit(&gFun13BEB80);
             }
             str = (WString_s00849f70*)gDefaultWStr;

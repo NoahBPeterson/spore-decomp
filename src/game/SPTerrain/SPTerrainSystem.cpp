@@ -18,7 +18,9 @@ void  __cdecl FUN_00f61a70();
 void  __cdecl FUN_00f52b70(int, const char*);
 void  __cdecl SetCloudGlobal(int, int);
 extern "C" void  __cdecl FUN_00aa7fa0(int, void*) throw(...);
-void __cdecl FUN_00fc5480();
+struct cWeatherCell_s00fc_4cd0;
+struct cWeatherSim_s00fc_4cd0;
+bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, unsigned int param3, cWeatherSim_s00fc_4cd0* sim);  // 0x00fc5480, SPWeatherManager.cpp
 extern "C" void __cdecl FUN_00f4b690();
 
 // Virtual-call shapes used by the model release below.
@@ -190,7 +192,7 @@ bool __stdcall FUN_00fc19a0(int unused)
     FUN_00f580f0();
     FUN_00f61a70();
     FUN_00f52b70(3, "coriolis");
-    SetCloudGlobal(3, (int)(void*)FUN_00fc5480);
+    SetCloudGlobal(3, (int)(void*)AdvanceWeatherCell_s00fc_4cd0);
     FUN_00aa7fa0(6, (void*)FUN_00fc4eb0);
     return true;
 }

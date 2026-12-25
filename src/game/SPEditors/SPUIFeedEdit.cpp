@@ -38,6 +38,8 @@ extern void* g_vt_13fff2c;
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
+#include "SP/SlotMessage.h"
+#include "cSPUIPosse.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "EA/Messaging/IHandlerRC.h"
@@ -214,12 +216,6 @@ struct IRef {
 struct AssetInfo {
   void* a; void* b; void* c; void* d;
   AssetInfo& operator=(const AssetInfo& other);
-};
-struct FeedStr {                      // SP::cString, 0x14 bytes
-  uint32_t raw[5];
-  FeedStr(uint32_t table, uint32_t id, const wchar_t* dflt);   // 0x006b5770
-  const wchar_t* GetText();                                    // 0x006b55c0
-  ~FeedStr();                                                  // 0x006b5240
 };
 struct FeedWin {
 virtual void fa0();
@@ -1215,6 +1211,8 @@ struct Container {
     char   pad64[0x0c];
     Entry* vec1;                // +0x70
     Entry* vec1End;             // +0x74
+    void FUN_00ed1fe0(char show);   // 0x00ed1fe0
+    int  FUN_00ed20c0(int key);     // 0x00ed20c0
 };
 // ---- items of slice s00ed1880 end
 
@@ -1760,7 +1758,6 @@ typedef void* (__thiscall* FnP1)(void*, u32);
 typedef float (__thiscall* FnF0)(void*);
 typedef u32   (__thiscall* FnU0)(void*);
 typedef void  (__thiscall* FnVis)(void*, int, int);
-void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage);  // 0x00ed5890 (defined below; used by a stub's inline body)
 void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode);  // 0x00ed59e0 (defined below; used by a stub's inline body)
 struct ObjV                            // generic view: thiscall callees as members
 {
@@ -1971,15 +1968,6 @@ template <class T> struct SyncRef01 {             // AddRef slot0 / Release slot
     }
     T* operator->() const { return mpObject; }
 };
-namespace SP {
-class cString_s00ed_57e0 {
-public:
-    cString_s00ed_57e0(u32 a, u32 b, const wchar_t* def);                        // 0x006b5770
-    ~cString_s00ed_57e0();                                                       // 0x006b5240
-    const wchar_t* GetText();                                         // 0x006b55c0
-    u32 mPad[5];                                  // retail size 0x14
-};
-}
 struct SyncSim {
     char pad[0xd0];
     void* mpData;                                                     // +0xd0
@@ -2262,6 +2250,53 @@ inline void cGlobals_s00ed_6720::FUN_00ef13b0(int a) { ((Strategy*)this)->FUN_00
 inline void GridView::FUN_00ee12c0() { f_ee12c0((CCLarge2*)this); }
 inline bool GridView::Init() { return ((cPage*)this)->F3940(); }
 
+// ---- forwarders: the stand-in members above are the real functions below
+namespace SP { namespace Pollen {
+struct AssetIdSetFreeTable { void DoFreeNodes(eastl::hash_node<unsigned __int64>** buckets, unsigned int count); };  // 0x005687d0
+} }
+namespace SP { namespace FunctionalMatch { struct ConstraintNode { ~ConstraintNode(); }; } }          // 0x006066f0
+namespace SP { class cUIBanningContent; }
+namespace EA { namespace CallbackSystem { class Callback { public: bool Cancel(); }; } }               // 0x00929c60
+struct C_0065cd30 { void Run(); };                                                                    // 0x0065cd30
+struct BlobE90 { void dtor(); };                                                                      // 0x00dfce90
+struct SyncPosse_s00e2_1950 { void SetField1e5(bool on); };                                           // 0x00e21950
+
+__forceinline void SlotMsg::FUN_00421cf0() { ((SlotMessage*)this)->Destruct(); }
+__forceinline void FEHashTab::DoFreeNodes(void* a, unsigned int n) {
+    ((SP::Pollen::AssetIdSetFreeTable*)this)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)a, n);
+}
+__forceinline void HashSet::DoFreeNodes(void* a, void* b) {
+    ((SP::Pollen::AssetIdSetFreeTable*)this)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)a, (unsigned int)b);
+}
+__forceinline void Cons::DestroyChild() {
+    ((SP::FunctionalMatch::ConstraintNode*)this)->SP::FunctionalMatch::ConstraintNode::~ConstraintNode();
+}
+__forceinline FEFrameSet::~FEFrameSet() { ((cXHTMLFrameSet*)this)->cXHTMLFrameSet::~cXHTMLFrameSet(); }
+__forceinline FEVecA::~FEVecA() { ((C_0065cd30*)this)->Run(); }
+__forceinline void cSPUIFeedEditAssetView_s0065_d050::SetMode(int mode) {
+    ((SP::cSPUIFeedEditAssetView*)this)->SetMode((SP::cSPUIFeedEditAssetView::Mode)mode);
+}
+__forceinline AssetInfo_s0065_df30* AssetVec::erase(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last) {
+    return (AssetInfo_s0065_df30*)((VecUFO*)this)->erase((UFOCollisionEffectInfo*)first, (UFOCollisionEffectInfo*)last);
+}
+__forceinline void* RemoveHandler(void* server, void* handler, void* ids, void* count, void* priority) {
+    return (void*)EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)handler,
+                                               (unsigned int const*)ids, (unsigned int)count, (int)priority);
+}
+__forceinline void RemoveHandler(int server, int handler, int ids, int count, int priority) {
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)handler,
+                                 (unsigned int const*)ids, (unsigned int)count, priority);
+}
+__forceinline bool CallbackStub::Cancel() { return ((EA::CallbackSystem::Callback*)this)->Cancel(); }
+__forceinline bool EA::CallbackSystem::Fn00929c60::Cancel() { return ((EA::CallbackSystem::Callback*)this)->Cancel(); }
+__forceinline void cMenu::OnClick2() { ((UIThing*)this)->OnClick2(); }
+__forceinline void SyncPosse::SetField1e5(int on) { ((SyncPosse_s00e2_1950*)this)->SetField1e5(on != 0); }
+__forceinline char S_e226c0::f() { return ((cSPUIPosse*)this)->GetItemFlag(); }
+__forceinline int SimPalette::GetOption(int type) { return ((Container*)this)->FUN_00ed20c0(type); }
+__forceinline void cPage::SetActive(int a) { ((Container*)this)->FUN_00ed1fe0((char)a); }
+__forceinline void cPage::Hook(int a) { ((Panel_s00ed_57e0*)this)->FUN_00ed5890(a); }
+__forceinline void Panel_s00ed_57e0::SetPage(u32 page) { FUN_00ed5890(page); }
+
 // @ 0x0065c490
 EA::ResourceMan::Key cSPUIFeedEditAssetView::GetThumbnailBackdrop(unsigned int id) const
 {
@@ -2453,13 +2488,13 @@ __declspec(noinline) void cSPUIFeedEdit::UpdateStrings()
 {
   EA::UTFWin::IWindow* w1 = mpRootWin.p->GetChild(0x58b5d48, true);
   if (w1) {
-    FeedStr s(0xa153f7a1, 0x58b5d48, L"Items Added (~feededitnumitems~):");
-    w1->SetText(s.GetText());
+    SP::cString s(0xa153f7a1, 0x58b5d48, L"Items Added (~feededitnumitems~):");
+    w1->SetText(s.c_str());
   }
   EA::UTFWin::IWindow* w2 = mpRootWin.p->GetChild(0x58b5d50, true);
   if (w2) {
-    FeedStr s(0xa153f7a1, 0x58b5d50, L"(~feededitcurpage~/~feededitnumpages~)");
-    w2->SetText(s.GetText());
+    SP::cString s(0xa153f7a1, 0x58b5d50, L"(~feededitcurpage~/~feededitnumpages~)");
+    w2->SetText(s.c_str());
   }
 }
 
@@ -3162,7 +3197,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
 }
 
 // @ 0x0065ded0
-UFOCollisionEffectInfo* VecUFO::erase(UFOCollisionEffectInfo* first, UFOCollisionEffectInfo* last)
+__declspec(noinline) UFOCollisionEffectInfo* VecUFO::erase(UFOCollisionEffectInfo* first, UFOCollisionEffectInfo* last)
 {
   UFOCollisionEffectInfo* oldEnd = mpEnd;
   UFOCollisionEffectInfo* p = (UFOCollisionEffectInfo*)FUN_00e99140((cEffectRecord*)last, (cEffectRecord*)oldEnd, (cEffectRecord*)first);
@@ -3934,8 +3969,9 @@ void SP::cSPUIFeedEdit::Init(EA::UTFWin::IWindow * parent)
 }
 
 // @ 0x00ed1fe0
-void __fastcall FUN_00ed1fe0(Container* self, int* unused, char show)
+void Container::FUN_00ed1fe0(char show)
 {
+    Container* self = this;
     if (show == self->f48)
         return;
 
@@ -4008,8 +4044,9 @@ struct ScnPalEntry {
     int   sub;       // +0x10
 };
 typedef void* (__thiscall* FV_pp2)(void*, void*);
-void* __cdecl FUN_00572620(void*, void*);                          // 0x00572620
-extern "C" char FUN_00ecdb80(void*) throw(...);                    // 0x00ecdb80 (thiscall)
+struct CSpuiLayout;
+struct LayoutStreamRefOps { CSpuiLayout* p; LayoutStreamRefOps& assign(CSpuiLayout* q); };   // 0x00572620
+extern "C" bool __fastcall FUN_00ecdb80(int) throw(...);           // 0x00ecdb80
 void  __cdecl eastl_RBTreeErase(void*, void*);                     // 0x00921880
 extern "C" void  __cdecl RBTreeInsert_009216a0(void*, void*, void*, int) throw(...); // 0x009216a0
 RBNode* RBTreeIncrement(RBNode*);                                  // 0x00921580
@@ -4033,6 +4070,7 @@ struct Resource {
     ResEmbedded  mEmbed08;  // +0x08
     char TestFlag();        // 0x00ecdb80
 };
+__forceinline char Resource::TestFlag() { return FUN_00ecdb80((int)this); }
 struct AllocRec {
     unsigned m0;      // +0x00
     unsigned m1;      // +0x04
@@ -4043,6 +4081,7 @@ struct AllocRec {
 struct ResDB {
     AllocRec* FUN_f3e8a0(unsigned);  // 0x00f3e8a0
 };
+__forceinline AllocRec* ResDB::FUN_f3e8a0(unsigned int key) { return (AllocRec*)((s00f3de30::cX*)this)->FUN_00f3e8a0(key); }
 struct System {
     uint32_t mPad00[0x74 / 4];
     ResDB* mp74; // +0x74
@@ -4129,10 +4168,16 @@ struct RecordMap {
     ElemB* InsertAt(ElemB* pos, int* key);  // 0x00ed3740
     void    FUN_00ed1ec0();   // 0x00ed1ec0
 };
+void __fastcall FUN_00ed1ec0(Container*);   // 0x00ed1ec0
+__forceinline void RecordMap::FUN_00ed1ec0() { ::FUN_00ed1ec0((Container*)this); }
+__forceinline ElemB* RecordMap::InsertAt(ElemB* pos, int* key) {
+    return (ElemB*)((BigVector*)this)->InsertAt((BigElem*)pos, (BigElem*)key);
+}
 
 // @ 0x00ed20c0
-int __fastcall FUN_00ed20c0(Container* self, int* unused, int key)
+int Container::FUN_00ed20c0(int key)
 {
+    Container* self = this;
     ScnPalEntry* e;
 
     if (key == (int)0xd37c1045)
@@ -4147,7 +4192,6 @@ int __fastcall FUN_00ed20c0(Container* self, int* unused, int key)
         if (item->GetQueryId() == key && item->HasDefaultIndex())
             ++count;
     }
-    (void)unused;
     return count;
 }
 
@@ -4175,10 +4219,10 @@ void __stdcall FUN_00ed2130(void** slot, void* value)
     void* alloced = operator new[](0x24, "UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0);
     if (alloced != 0) {
         made = ((SwatchItem_ece870*)alloced)->Wrap((const SwatchItemSrc_ece870 *)qi);
-        ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, made);
+        ((LayoutStreamRefOps*)slot)->assign((CSpuiLayout*)made);
         return;
     }
-    ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, made);
+    ((LayoutStreamRefOps*)slot)->assign((CSpuiLayout*)made);
 }
 
 // @ 0x00ed2210
@@ -6286,9 +6330,9 @@ void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* pData)
 }
 
 // @ 0x00ed5890
-void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage)
+void Panel_s00ed_57e0::FUN_00ed5890(u32 newPage)
 {
-    char* self = (char*)self_;
+    char* self = (char*)this;
 
     if (newPage == *(u32*)(self + 0x1c))
         return;
@@ -6585,8 +6629,8 @@ bool Panel_s00ed_57e0::SyncState()
     if (!mPosse->SetDatum(kPosseDatum)) {
         mPosse = 0;
     } else {
-        SP::cString_s00ed_57e0 str(0xefdb68ec, 0x760b242, 0);
-        mPosse->SetCaption(str.GetText());
+        SP::cString str(0xefdb68ec, 0x760b242, 0);
+        mPosse->SetCaption(str.c_str());
         mPosse->SetRange(0.0f, kPosseMaxRange, 0, 0);
         mPosse->SetFlag(0);
         mPosse->SetField1e5(1);

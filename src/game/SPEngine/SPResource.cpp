@@ -127,7 +127,7 @@ bool Registry_RegisterFree(void* key, void* obj);     // 0x006acc60 (cdecl tail-
 bool Registry_UnregisterFree(void* key, void* obj);   // 0x006ace70
 struct Mutex {
     Mutex(void* attr, bool b);   // 0x009222a0
-    ~Mutex();                    // 0x00922130
+    __forceinline ~Mutex() { ((EA::Thread::Mutex*)this)->~Mutex(); }   // 0x00922130
     int Lock(const int& timeout);
     int Unlock() {
         return ((EA::Thread::Mutex&)*this).Unlock();

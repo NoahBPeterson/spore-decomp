@@ -81,6 +81,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cGameNounManager.h"
 #include "Simulator/cSpatialObject.h"
 #include "SP/cInteractionTarget.h"
+#include "SP/SpeciesManagerTypes.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x0059c190
@@ -305,7 +306,7 @@ struct VObj {
     virtual void v7();   // slot 7 (+0x1c)
 };
 struct PlanetModelT { void DirToSurface(); };
-struct C0B7C0 { uint8_t Pick(void* b); };   // 0x00c0b7c0 thiscall helper
+struct C0B7C0;                               // creature checked by cCreatureBase::CheckTargetA
 struct C0AC79D0 { };         // 0x00ac79d0 thiscall on FUN_00b3d2b0()
 struct C0B25C30 { };         // 0x00b25c30 thiscall on NounManager()
 struct C0BFC5F0 { };         // 0x00bfc5f0 thiscall on NounManager()
@@ -497,8 +498,8 @@ typedef void*  (__thiscall *TFmix)(void*, float, void*, void*, void*, void*);
 extern u8          g_b168df34;     // 0x0168df34
 float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
-u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
-u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
+struct C_s00c0_bd70 { bool Flag388(); };       // 0x00c0c0e0
+namespace Simulator { class cCreatureBase { public: bool CheckTargetA(void* target); }; }  // 0x00c0b7c0
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
 namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
 struct GDVec {
@@ -721,6 +722,7 @@ public:
     bool InitFromDefinition(void* pData, int a, int b);
 };
 // Retail interface-query views: these three owners share their primary base.
+struct SimOrnament { void* Cast(unsigned int type); void Destroy(); };  // cOrnament, 0x00c6f6e0, 0x00c6fac0
 // IDs are full-width values; the generated InterfaceId enum has a narrower range.
 namespace RetailSolarHitSphere {
 class cOrnament {
@@ -1148,8 +1150,11 @@ struct FxMat3_00c36300 {
     }
 };
 extern "C" char g_168df04[];                    // 0x0168df04  identity matrix
-struct FxOrientSrc_00c36300 {
-    FxQuat_00c36300 BuildSurfaceOrientation(const FxVec3_00c36300& pos, const FxQuat_00c36300& dir);  // 0x00b7f1f0
+struct Vec3;
+class cPlanetModel_s00b7_ea80 {
+public:
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>* out,
+        const Vec3* pos, const Vec3* dir);  // 0x00b7f1f0
 };
 struct FxParams_00c36300 {
     uint16_t mFlags;            // +0x00
@@ -1207,7 +1212,10 @@ void FxOwner_00c36300::FUN_00c36300()
     {
         FxQuat_00c36300 dir = *mSpatial.GetOrientation();
         FxVec3_00c36300 pos = *mSpatial.GetPosition();
-        dir = ((FxOrientSrc_00c36300*)SP::PlanetModel())->BuildSurfaceOrientation(pos, dir);
+        FxQuat_00c36300 surface;
+        dir = *(FxQuat_00c36300*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(
+            (rw::math::fpu::QuaternionTemplate<float, 0>*)&surface, (const Vec3*)&pos,
+            (const Vec3*)&dir);
         FxParams_00c36300 params;
         FxMat3_00c36300 rot;
         params.SetRotation(*(const FxMat3_00c36300*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rot,
@@ -1328,7 +1336,7 @@ bool FUN_00c36870(cGameObj64* a, void* b)
         if (r && *(uint8_t*)((char*)r + 0xb5e) == 0 &&
             *(uint8_t*)((char*)r + 0x135) != 0 && b)
         {
-            if (((C0B7C0*)r)->Pick(b))
+            if (((Simulator::cCreatureBase*)r)->CheckTargetA(b))
                 return true;
         }
     }
@@ -1465,7 +1473,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       for (u32* it = vec->mBegin; it != vec->mEnd; ++it) {
         if (found >= limit) break;
         Cand* cand = (Cand*)*it;
-        if (cand->b135 != 0 && cand->b5e == 0 && FUN_00c0c0e0() == 0 && FUN_00c0b7c0(obj) != 0) {
+        if (cand->b135 != 0 && cand->b5e == 0 && ((C_s00c0_bd70*)cand)->Flag388() == 0 && ((Simulator::cCreatureBase*)cand)->CheckTargetA((void*)obj)) {
           float* pa = ((TFfp0)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco);
           float* pb = ((TFfp0)((void**)cand->vtbl)[0x2c / 4])(cand);
           float dx = pb[0] - pa[0];
@@ -1729,10 +1737,6 @@ struct PlantModel_s00c3_e8e0   // the sub-object at cGamePlant+0x34
     virtual void SetBounds(const PlantBounds_s00c3_e8e0& bounds, float scale);       // +0x64
 };
 struct PlantProfile_s00c3_e8e0 { char mPad000[0x554]; PlantVec3_s00c3_e8e0 mDimensions; };
-struct PlantSpeciesManager_s00c3_e8e0
-{
-    PlantProfile_s00c3_e8e0* GetPlantProfile(const PlantKey_s00c3_e8e0& key);   // 0x004df440
-};
 
 __forceinline void ScaleXY_s00c3(PlantVec3_s00c3_e8e0& v, const float& f) { v.x *= f; v.y *= f; }
 
@@ -1742,7 +1746,7 @@ void C3e8e0::f(int* p)
     char* self = (char*)this;
     const PlantKey_s00c3_e8e0& key = *(const PlantKey_s00c3_e8e0*)p;
     if (key.mInstance != 0) {
-        PlantProfile_s00c3_e8e0* profile = ((PlantSpeciesManager_s00c3_e8e0*)SP::GetSpeciesManagerInstance())->GetPlantProfile(key);
+        PlantProfile_s00c3_e8e0* profile = (PlantProfile_s00c3_e8e0*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetPlantProfile(*(const EA::ResourceMan::Key*)&key);
         *(PlantProfile_s00c3_e8e0**)(self + 0x668) = profile;
         if (profile != 0) {
             const PlantVec3_s00c3_e8e0& d = profile->mDimensions;
@@ -1824,7 +1828,7 @@ void* RetailSolarHitSphere::cSolarHitSphere::AsInterface(uint32_t type)
 {
     if (type == 0x032f9777u)
         return this;
-    return type == 0x02e71a5au ? this : cOrnament::AsInterface(type);
+    return type == 0x02e71a5au ? this : ((SimOrnament*)this)->Cast(type);
 }
 
 // @ 0x00c3f1f0
@@ -1854,7 +1858,7 @@ void cHitSphere::Shutdown()
         *(IRefCounted**)((uint8_t*)this + 0x24c) = nullptr;
         pDelegate->Release();
     }
-    cOrnament::Shutdown();
+    ((SimOrnament*)this)->Destroy();
 }
 
 // @ 0x00c3f340

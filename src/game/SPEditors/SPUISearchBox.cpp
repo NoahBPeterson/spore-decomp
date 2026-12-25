@@ -9,6 +9,7 @@ extern "C" char g_1400ea4[];
 #include "game/types.h"
 #include "SP/cSPUISearchBox.h"
 #include "cSPUILayout.h"
+#include <new>
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Stopwatch.h"
@@ -57,9 +58,6 @@ struct EString {
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
 };
 void FUN_006b8f40(void* s);
-struct LayoutCtorStub {
-  void* Ctor();   // 0x00810000
-};
 unsigned g_1528cf0;
 
 // Local view of SP::cSPUISearchBox for the functions the canonical header does not declare
@@ -183,7 +181,7 @@ void cSPUISearchBox::SetParentWindow(void* w)
   }
   void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
   void* obj;
-  if (mem) obj = ((LayoutCtorStub*)mem)->Ctor();
+  if (mem) obj = new (mem) cSPUILayout;
   else obj = 0;
   void* oldL = this->mLayout;
   if (obj != oldL) {

@@ -970,7 +970,7 @@ struct LayoutMemoryStreamOps {
 
 struct LayoutStreamRefOps {
     MemoryStream *mpObj;
-    void __thiscall Assign(MemoryStream *p); // 0x00572620
+    LayoutStreamRefOps &assign(struct CSpuiLayout *p); // 0x00572620
 };
 
 // @ 0x008108a0
@@ -1003,7 +1003,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
                 operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
             MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
-            reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->Assign(ms);
+            reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->assign(reinterpret_cast<CSpuiLayout *>(ms));
             ret = true;
         }
         LayoutSharedRelease(ref);

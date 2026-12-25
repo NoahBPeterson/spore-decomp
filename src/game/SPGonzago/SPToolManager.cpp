@@ -93,6 +93,19 @@ namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
 }; }
+extern "C" void __fastcall FUN_00c0bc00(void* self);   // 0x00c0bc00
+extern "C" void __fastcall FUN_00c37130(void* self, int edx_unused, int active);   // 0x00c37130
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*);  // 0x00b7f190
+};
+struct CS {  // defined in SPGonzago/SPSimPlanetLowLOD.cpp
+    void FUN_00c7e2f0(char);  // 0x00c7e2f0
+};
+namespace Ns00ae08b0 {
+struct cTriggerMgr {  // defined in SPGonzago/_at_00ae0000.cpp
+    void PostAction(int, int, int);  // 0x00ae09b0
+}; }
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
 };
@@ -1066,8 +1079,12 @@ void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
-int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
-struct cPlayer { void Spend(int cost); bool IsSoothingSongActive(); };                        // 0x00c31a00
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x004a9b40
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x0059c190
+}
+void __fastcall FUN_00c31a00(void* self, void* dummy, int amount);   // 0x00c31a00
+struct cPlayer { __forceinline void Spend(int cost) { ((void (__thiscall*)(void*, int))&FUN_00c31a00)(this, cost); } bool IsSoothingSongActive(); };   // 0x00c31a00
 namespace SP { struct cSpaceshipUFO { float IncrementEnergy(float v); }; } using ::SP::cSpaceshipUFO;                // 0x00c389f0
 struct cSPPlayerInventory { void FUN_00ff4540(cInvItem*); };    // 0x00ff4540
 struct cInventory { char pad00[0x34]; void* m34; };              // player inventory view
@@ -1133,7 +1150,7 @@ struct cVec14 {
 
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
-extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
+namespace SP { void* GetActivePlanet(); }  // 0x01021260
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
 extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
@@ -1144,17 +1161,18 @@ extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x010
 struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };          // 0x00c30cb0
 struct tHost_s00ff_c2d0 { int FUN_00ffc2d0(); };             // 0x00ffc2d0
 void __fastcall FUN_0083f660(char*);                        // 0x0083f660
+void __fastcall GetUseCost(CToolObject* pThis);              // 0x01050020
 class tHost {
 public:
     uint32_t FUN_00c30cb0() { return reinterpret_cast<cEmpire_s00c3_0cb0*>(this)->FUN_00c30cb0(); }
     uint32_t FUN_00ffc2d0() { return reinterpret_cast<tHost_s00ff_c2d0*>(this)->FUN_00ffc2d0(); }
     uint8_t FUN_0104bff0() { return reinterpret_cast<SP::cSPSpaceToolData_s0104_bcc0*>(this)->FUN_0104bff0(); }
-    uint32_t __thiscall GetUseCost();                            // 0x01050020  cSPSpaceToolData::GetUseCost
+    __forceinline uint32_t GetUseCost() { return ((uint32_t (__fastcall*)(void*))&::GetUseCost)(this); }   // 0x01050020  cSPSpaceToolData::GetUseCost
     bool FUN_0104cb70() { return reinterpret_cast<SP::cSPSpaceToolData_s0104_bcc0*>(this)->IsInContext(); }
     uint8_t FUN_00feba90() { return reinterpret_cast<SP::cSPTimer*>(this)->IsRunning(); }
     void FUN_0083f660() { ::FUN_0083f660(reinterpret_cast<char*>(this)); }
     void* FUN_00f67d90() { return reinterpret_cast<SP::cTerrainEditor*>(this)->GetCurrentTerrainSphere(); }
-    void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
+    __forceinline void FUN_00c7e2f0(uint8_t b) { ((CS*)this)->FUN_00c7e2f0((char)b); }   // 0x00c7e2f0
     void FUN_01050070(void* pTool, void* pSub, RwVector3* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {  // UseToolStart
         reinterpret_cast<cSPToolManager_s0105_0070*>(this)->UseToolStart(static_cast<cSPToolManager_s0105_0070*>(pTool),
             reinterpret_cast<int>(pSub), reinterpret_cast<int>(pPos), a, b, c, d);
@@ -1227,8 +1245,19 @@ struct Vector3 {
     bool operator!=(const Vector3& b) const { return x != b.x || y != b.y || z != b.z; }
 };
 struct Matrix3 { float m[9]; };
-Quaternion_s01051850 QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80
-Matrix3 Matrix3FromQuaternion(const Quaternion_s01051850& q);   // 0x0059c190 (cdecl, result by value)
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned> QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>*, const Matrix33Template<T, Aligned>*, float);  // 0x00472b80
+} } }
+__forceinline Quaternion_s01051850 QuaternionFromMatrix33(const Matrix3& m, float tolerance) {
+    Quaternion_s01051850 q;
+    rw::math::fpu::QuaternionFromMatrix33<float, 0>((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, tolerance);
+    return q;
+}
+__forceinline Matrix3 Matrix3FromQuaternion(const Quaternion_s01051850& q) {
+    Matrix3 m;
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
+    return m;
+}
 Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
 struct ResourceKeyZ {   // default-constructed key (zeroed)
     uint32_t instanceID, typeID, groupID;
@@ -1388,7 +1417,11 @@ virtual void v60();
 struct cPlanetModel {
     uint32_t pad[0x24 / 4];
     IPlanetEffects* mpEffects;                              // +0x24
-    Quaternion_s01051850 BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
+    __forceinline Quaternion_s01051850 BuildSurfaceOrientation(const Vector3& pos) {   // 0x00b7f190
+        Quaternion_s01051850 q;
+        ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const Vec3*)&pos);
+        return q;
+    }
 };
 struct cSimulationEvent {   // 0x30 bytes; ctor 0x00ad79d0, dtor 0x00ad7ad0
     uint32_t pad[0x30 / 4];
@@ -1399,7 +1432,9 @@ extern "C" bool __fastcall FUN_00ac80f0(void* self);        // 0x00ac80f0
 struct cGameModeState {
     uint32_t GetModeID(const char* name);                   // 0x00ad7db0
     bool IsInEditor() { return FUN_00ac80f0(this); }        // 0x00ac80f0
-    void Trigger(uint32_t id, cSimulationEvent* evt, int flags);   // 0x00ae09b0
+    __forceinline void Trigger(uint32_t id, cSimulationEvent* evt, int flags) {   // 0x00ae09b0
+        ((Ns00ae08b0::cTriggerMgr*)this)->PostAction(id, (int)evt, flags);
+    }
     int Announce(int name, int a, int b, unsigned int *c, int d, int e) {  // 0x00ae0930
         return reinterpret_cast<cTriggerMgr*>(this)->PostTrigger(name, a, b, c, d, e);
     }
@@ -1505,7 +1540,9 @@ struct cCreatureAnimal {
     uint8_t pad4[0xb5e - 0x136];
     bool mbIsPlayer;                                        // +0xb5e
     bool IsInTribe();                                       // 0x00c0c0e0
-    const EA::ResourceMan::Key& GetSpeciesKey();                     // 0x00c0bc00
+    __forceinline const EA::ResourceMan::Key& GetSpeciesKey() {   // 0x00c0bc00
+        return *((const EA::ResourceMan::Key* (__fastcall*)(void*))&FUN_00c0bc00)(this);
+    }
 };
 struct CreatureVector {
     cCreatureAnimal** mpBegin;
@@ -1533,7 +1570,9 @@ struct cPositionTracker {
 };
 
 struct cUFO {
-    void SetToolActive(bool b);                             // 0x00c37130
+    __forceinline void SetToolActive(bool b) {   // 0x00c37130
+        ((void (__thiscall*)(void*, bool))&FUN_00c37130)(this, b);
+    }
     void PopToDestination();                                // 0x00c37e60
     void SetDestination(const Vector3& pos);                // 0x00c3bfe0
     void SetDestinationStar(uint32_t star);                 // 0x00c3c190
@@ -1596,7 +1635,9 @@ virtual void v84();
 virtual void v88();
     virtual int GetCapacity();                              // +0x8c
 };
-void AddPlantItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count);   // 0x0104e620
+__forceinline void AddPlantItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count) {   // 0x0104e620
+    cSPToolManager::ActivateToolEffect((IToolOwner_s0104_e570*)inv, (const Key*)&key, &capacity, count);
+}
 void AddAnimalItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count);  // 0x0104e570
 struct cAvatar {
     void Abduct();                                          // 0x00ffb030
@@ -1606,7 +1647,7 @@ struct cSpaceGame_s0105_1850 {
     cSpaceInventory* GetPlayerInventory() {                 // 0x00a1ad60
         return reinterpret_cast<cSpaceInventory*>(reinterpret_cast<SP::cSPSimulatorSpaceGame*>(this)->GetPlayerInventory());
     }
-    cAvatar* GetAvatar();                                   // 0x00b1fdb0
+    __forceinline cAvatar* GetAvatar() { return (cAvatar*)((SP::cGameNounManager*)this)->GetAvatar(); }   // 0x00b1fdb0
     void OnPlanetUplifted(cPlanet* planet);                 // 0x0100aec0
 };
 static __forceinline cSpaceGame_s0105_1850* SpaceGame() {  // 0x01002bd0
@@ -2105,7 +2146,7 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
     result &= 1;
     if (GetUniverseContext() == 0 && tookCase && result != 0 &&
         (mStrategyClassID & 0x200) != 0) {
-        bool b = IsHostileToAll(FUN_01021260());
+        bool b = IsHostileToAll(SP::GetActivePlanet());
         void* s = FUN_00b67740(target);
         result = (u8)b;
         if (s != 0) {
@@ -3474,11 +3515,6 @@ void* __fastcall FUN_0104fcd0(void* pThis, int, void** ppArg)
     return (char*)pPos + 0x14;
 }
 
-class cToolDataReadBase {
-public:
-    bool Read(void* stream);                                  // 0x00c879a0
-};
-
 // @ 0x0104fd70
 bool __fastcall FUN_0104fd70(char* pThis, int, void* pObj)
 {
@@ -3486,7 +3522,7 @@ bool __fastcall FUN_0104fd70(char* pThis, int, void* pObj)
     int32_t value;
     EA::IO::IStream* reader = holder->GetStream();
     EA::IO::ReadInt32(reader, &value, 1, 0);
-    bool bPre = reinterpret_cast<cToolDataReadBase*>(pThis)->Read(pObj);
+    bool bPre = reinterpret_cast<cSpaceInventoryItem*>(pThis)->cSpaceInventoryItem::Read(pObj);
     char* pOwner = pThis - 0xc;
     SP::cVarListSerializer serializer(pOwner, reinterpret_cast<SP::cDataSerializerGeneric*>(gSpaceToolDataSerializer),
         SP::cVarListSerializer::kSignature);
@@ -3801,7 +3837,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
 
   void* m114 = self->m114;
   void* quat = ((void*(__thiscall*)(void*))VT(m114, 0x30))(m114);
-  QuaternionToMatrix(&msg.m1c[0], (int)quat);
+  SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)&msg.m1c[0], *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(int)quat);
   msg.m10 = (ushort)(msg.m10 | 2);
   msg.m12 = (short)(msg.m12 + 1);
 
@@ -4031,7 +4067,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     if (pTool->m17c == 0x293e3f3du) {
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
         if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
-            void* pPlanet = FUN_01021260();
+            void* pPlanet = SP::GetActivePlanet();
             if (pPlanet != 0) {
                 void* p154 = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
                 if (p154 != 0) ((tHost*)p154)->FUN_00c7e2f0(1);

@@ -112,7 +112,7 @@ template <class T> struct SPVector {
     T* mpCapacity;                                          // +0x08
     void reserve(unsigned n);                               // 0x004e0880
 };
-void FUN_00bb15d0(void* prop, unsigned id, int index, void* values);               // 0x00bb15d0
+namespace n00bb0ca0 { struct FloatVec; bool FUN_00bb15d0(void* prop, void* id, unsigned int index, FloatVec* values); }  // 0x00bb15d0
 struct EconomyTuning {
     char pad00[8];                                          // +0x00
     AutoRefCount<PropertyBlock> mProperties;                // +0x08
@@ -252,7 +252,7 @@ extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...)
 void* cSPSpaceEconomyTuning::f010308d0(char flags)
 {
     void* self = this;
-    *(void**)self = (void*)g_14996d4;
+    *(void**)self = g_14996d4;
     _ReadWriteBarrier();
     int* p = (int*)((int*)self)[2];
     if (p) {
@@ -267,7 +267,7 @@ void* cSPSpaceEconomyTuning::f010308d0(char flags)
     int* r = (int*)((int*)self)[2];
     if (r)
         ((VtableDtor2*)r)->e04();
-    *(void**)self = (void*)g_1416f14;
+    *(void**)self = g_1416f14;
     if (flags & 1)
         operator delete[](self);
     return self;
@@ -342,7 +342,7 @@ void EconomyTuning::Init()
     PropertyMgr* manager = (PropertyMgr*)SP::PropertyManager();
     manager->GetProperty(0xd0cd1d4b, 0x2ae0c7e, mProperties.AsPropertyParam());
     mValues.reserve(3);
-    FUN_00bb15d0(mProperties.mpObject, 0x566a42f, 0xd, &mValues);
+    n00bb0ca0::FUN_00bb15d0(mProperties.mpObject, (void*)0x566a42f, 0xd, (n00bb0ca0::FloatVec*)&mValues);
 }
 
 // globals this file uses, with the values the game starts with
