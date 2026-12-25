@@ -11,6 +11,7 @@
 #include <new>
 #include "nSPBehaviorTree/Stimuli.h"
 #include "cSPUILayout.h"
+#include "cSPVector3.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -1314,14 +1315,8 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState_s00ec2250* 
     return 1;
 }
 
-struct Vector3_ec2a70 : Vec3_s00ec2250 {
-    Vector3_ec2a70() {}
-    Vector3_ec2a70(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-    Vector3_ec2a70(const Vec3_s00ec2250& v) { x = v.x; y = v.y; z = v.z; }
-    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-};
 struct MoveTarget_ec2a70 {
-    Vector3_ec2a70       destination;
+    cSPVector3       destination;
     unsigned char        b0c;
     unsigned char        pad0d[3];
     int                  f10;
@@ -1331,19 +1326,20 @@ struct MoveStimulus_ec2a70 {
     Vec3_s00ec2250       position;
     int                  f18;
 };
-static inline Vector3_ec2a70 Sub_ec2a70(const Vec3_s00ec2250& a, const Vec3_s00ec2250& b)
+static inline void SetVector_ec2a70(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+static inline cSPVector3 Sub_ec2a70(const cSPVector3& a, const cSPVector3& b)
 {
-    return Vector3_ec2a70(a.x - b.x, a.y - b.y, a.z - b.z);
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-static inline Vector3_ec2a70 Add_ec2a70(const Vec3_s00ec2250& a, const Vec3_s00ec2250& b)
+static inline cSPVector3 Add_ec2a70(const cSPVector3& a, const cSPVector3& b)
 {
-    return Vector3_ec2a70(a.x + b.x, a.y + b.y, a.z + b.z);
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
-static inline Vector3_ec2a70 NormalizedSafe_ec2a70(Vec3_s00ec2250 v)
+static inline cSPVector3 NormalizedSafe_ec2a70(rw::math::fpu::Vector3Template<float, 0> v)
 {
     const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + k1e8);
     const float inv = 1.0f / length;
-    return Vector3_ec2a70(v.x * inv, v.y * inv, v.z * inv);
+    return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
 }
 // @ 0x00ec2a70
 char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveTarget_ec2a70* t)
@@ -1353,15 +1349,15 @@ char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveTarget_ec2a70* t)
         *(char**)((char*)c + 0xb4c) + 8, 0, 0x80000);
     if (stimulus == 0)
         return 0;
-    t->destination.Set(stimulus->position.x, stimulus->position.y, stimulus->position.z);
+    SetVector_ec2a70(t->destination, stimulus->position.x, stimulus->position.y, stimulus->position.z);
     t->f10 = stimulus->f18;
     StopAnim(*(char**)((char*)c + 0xb4c) + 8, stimulus);
-    Vector3_ec2a70 pos(*LocoPosition((char*)c + 0xc0));
-    CopiedVector3_ec2250 dir = NormalizedSafe_ec2a70(Sub_ec2a70(t->destination, pos));
-    Vector3_ec2a70 surface;
+    cSPVector3 pos(*(cSPVector3*)LocoPosition((char*)c + 0xc0));
+    CopiedVector3_ec2250 dir = *(Vec3_s00ec2250*)&NormalizedSafe_ec2a70(Sub_ec2a70(t->destination, pos));
+    cSPVector3 surface;
     (Vec3_s00ec2250&)dir = *DirectionToSurfacePosition(
-        SP::PlanetModel(), (Vec3_s00ec2250*)&surface, (Vec3_s00ec2250*)&Add_ec2a70(dir, pos));
-    dir = NormalizedSafe_ec2a70(Sub_ec2a70(*(Vec3_s00ec2250*)&dir, pos));
+        SP::PlanetModel(), (Vec3_s00ec2250*)&surface, (Vec3_s00ec2250*)&Add_ec2a70(*(cSPVector3*)&dir, pos));
+    dir = *(Vec3_s00ec2250*)&NormalizedSafe_ec2a70(Sub_ec2a70(*(cSPVector3*)&dir, pos));
     MoveToPointAndFacingAtSpeed(c, 2, (Vec3_s00ec2250*)&pos, (Vec3_s00ec2250*)&dir, 1.0f, g_f1470f1c);
     if (Noun(c) == 0 ||
         *(unsigned char*)((char*)Noun(c) + 0x4c8) != 0 ||
