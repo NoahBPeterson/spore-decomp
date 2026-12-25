@@ -277,7 +277,7 @@ struct VertexDescription {
 };
 
 struct BuildState {
-    void SetField1230(int a, int b);                            // @ 0x011f9c10
+    void SetField1230(int a, int b);                            // 0x011f9c10
     void D3D9SetVertexDescriptor(VertexDescription* d, int flags)
     {
         ((rw::graphics::BuildState*)this)->D3D9SetVertexDescriptor((const rw::graphics::VertexDescriptor*)d, (rw::graphics::Behaviour)flags);
