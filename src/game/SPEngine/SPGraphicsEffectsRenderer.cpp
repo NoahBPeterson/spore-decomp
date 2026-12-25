@@ -6917,7 +6917,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, void** v
         if (entry.mModel == 0)
             continue;
         ((cEffectsModel*)entry.mModel)->Update();
-        if (!entry.mActive || sAppProperties->mConfig->mMinAlpha >= entry.mAlpha)
+        if (!entry.mActive || AppProperties()->mConfig->mMinAlpha >= entry.mAlpha)
             continue;
 
         // the model's bounds carried into world space by the entry's transform

@@ -86,6 +86,7 @@ struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/Int
 
 struct Elem14_s009fcac0;
 struct Elem14 {
+    Elem14() {}
     Elem14(const Elem14_s009fcac0& o);        // copy of a heap element, inlined by adjust_heap_elem
     void*  b;
     void*  e;

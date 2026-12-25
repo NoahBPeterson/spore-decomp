@@ -3099,7 +3099,7 @@ __forceinline void cStarMap_s01048e00::RemoveVisualGroup(int group, bool b)
   ((cStarMap*)this)->RemoveVisualGroup(group, b);
 }
 namespace SP {
-__forceinline void cStarMap_s0104_88e0::FilterHelperLayer(int32_t index, uint32_t value)
+__forceinline void cStarMap_s0104_88e0::FilterHelperLayer(int32_t index, bool value)
 {
     ((cStarMap_s0104_4360*)this)->Notify(index, (char)value);
 }
@@ -3107,7 +3107,7 @@ __forceinline void cStarMap_s0104_8c10::FilterHelperLayer(int32_t index, bool va
 {
     ((cStarMap_s0104_4360*)this)->Notify(index, (char)value);
 }
-__forceinline void cStarMap_s0104_88e0::FilterHelperSpecial(uint32_t value)
+__forceinline void cStarMap_s0104_88e0::FilterHelperSpecial(bool value)
 {
     ((cStarMap_s0104_4360*)this)->SyncEntryFlags((char)value);
 }
