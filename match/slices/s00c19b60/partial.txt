@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c1a3c0  1405  complete TakeDamage override (see nonmatching.txt); equiv was not run on it in this pass (previous pass documented the ordering/register differences)
 00c19ee0  556  not reconstructed; equiv not run (no symbol)
