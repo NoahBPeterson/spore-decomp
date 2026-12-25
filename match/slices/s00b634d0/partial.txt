@@ -1,5 +1,4 @@
 # incomplete / approximate source: <va> <diff-bytes> <reason>
-00b63510   -   option-id dispatch (868-byte switch over ~12 message ids, camera reload, transitions): [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'ret'] vs ['ret']]
            not reconstructed (stub); partial
            reconstructed (stub); partial
            not reconstructed (stub); partial

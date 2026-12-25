@@ -9424,6 +9424,171 @@ void cSuperPowersCommand::FUN_00b5fde0(int a)
         ((Thunk0_f040)VTSLOT_F040(ebp, 4))(ebp);
 }
 
+// ---- 0x00b63510: cSimulatorSystem's message handler. It sits here, with the mode helpers it calls: retail keeps ecx
+// and edx across the calls to FUN_00b5c9d0, which cl only does for a function it has compiled in the same file.
+extern "C" char g_1462690[];                                                    // 0x01462690
+extern unsigned char gUiFlagB;                                                  // 0x01686af1
+extern "C" void* gpGlobalUI;                                                    // 0x016c7aa4
+int GetUniverseContext();                                                       // 0x01021080
+extern "C" void* AppModeSpace();                                                // 0x00fd9c60
+char FUN_00e00ac0_impl();                                                       // 0x00e00ac0
+struct cTerrainCameraController_s00b1_0200 { void ReloadZoomProgram(); };       // 0x00b108b0
+struct PaintSystemHost { bool SetPlayMode(int mode); };                         // 0x00b1e410
+struct CommunityEditor_s00d0_9660 { bool IsActive(); };                         // 0x00d09660
+struct CE_s00d0_fcc0 { void Deactivate(int, bool); };                           // 0x00d100b0
+namespace SP {
+    class cGameCameraController; class cGameModeManager; class cIAppStateManager;
+    cGameCameraController* DefaultTerrainGameCamera();                          // 0x00b3d270
+    cGameCameraController* ActiveGameCamera();                                  // 0x00b3d280
+    cGameModeManager* GameModeManager();                                        // 0x00b3d320
+    cIAppStateManager* StateManager();                                          // 0x0067dd20
+}
+extern "C" void* ObjectTemplateDB_0067cb40();
+namespace migrated_b60d80_full { namespace Simulator { class cSimulatorSystem { public: bool Initialize(); }; } }   // 0x00b60d80
+struct cSpaceMode_s00b6_3510 { void FUN_00fde3e0(int); };                       // 0x00fde3e0
+struct cSimulatorCamera_s00b6_3510 { uint8_t mPad[0x308]; unsigned mProgramID; };   // +0x308
+struct cSimulatorModes_s00b6_3510 { uint8_t mPad[0x28]; bool mbPending; bool mbReset; };   // +0x28
+struct cSimulatorGlobalUI_s00b6_3510 { uint8_t mPad[0xd0]; int mState; };       // +0xd0
+struct cSimulatorSpaceGame_s00b6_3510 { uint8_t mPad[0x20]; struct cEditorRef { void* mpObject; void* Get() const { return mpObject; } } mEditor; };  // +0x20
+struct cSimulatorServer_s00b6_3510 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SendMessage(unsigned id, void* data, void* handler);           // +0x14
+    virtual void PostMessage(unsigned id, void* data, void* handler, int);      // +0x18
+};
+struct cSimulatorStates_s00b6_3510 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40();
+};
+struct cSimulatorTemplates_s00b6_3510 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void AddSummarizer(void* summarizer);                                   // +0x7c
+};
+struct cScenarioSummarizer_s00b6_3510 {
+    void* mpVtbl;
+    int   mnRefCount;
+    __forceinline cScenarioSummarizer_s00b6_3510() : mnRefCount(0) { mpVtbl = g_1462690; }
+};
+struct cSimulatorKey_s00b6_3510 {
+    unsigned mInstance, mType, mGroup;
+    cSimulatorKey_s00b6_3510(unsigned instance, unsigned type, unsigned group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct cSimulatorMessage_s00b6_3510 {                                           // the fields each message carries
+    bool     mbHandled; uint8_t mPad01[7];
+    int      m08;
+    bool     m0c; uint8_t mPad0d[3];
+    cSimulatorKey_s00b6_3510 mKey;                                               // +0x10
+};
+struct cSimulatorMessages_s00b6_3510 {
+    uint8_t mPad00[0x0c];
+    bool    mbStarted;                                                          // +0x0c
+    bool    mbInitialized;                                                      // +0x0d
+    uint8_t mPad0e[0x30 - 0x0e];
+    int     mnPauseCount;                                                       // +0x30
+    bool HandleMessage(unsigned id, void* data);
+};
+static __forceinline int PlayedModeOf(int mode, int started) { return ((int (__cdecl*)(int, int))&FUN_00b5c9d0)(mode, started); }
+static __forceinline cSimulatorServer_s00b6_3510* SimulatorServer() { return (cSimulatorServer_s00b6_3510*)SP::MessageServer(); }
+static __forceinline cSimulatorModes_s00b6_3510* SimulatorModes() { return (cSimulatorModes_s00b6_3510*)SP::GameModeManager(); }
+
+// @ 0x00b63510
+bool cSimulatorMessages_s00b6_3510::HandleMessage(unsigned id, void* data)
+{
+    cSimulatorMessage_s00b6_3510* const message = (cSimulatorMessage_s00b6_3510*)data;
+    switch (id) {
+    case 0xf62def:
+        if (message->mKey.mGroup == 0x39393837 && SP::GameModeManager())
+            ((C_00b5e3f0_b5f040*)this)->FUN_00b5e3f0(SP::GetCurrentGameMode());
+        return true;
+
+    case 0xf62ade: {                                                            // a camera's zoom program changed
+        const unsigned type = message->mKey.mInstance;
+        const unsigned program = message->mKey.mGroup;
+        if (type == 0x24a4f5a && program == ((cSimulatorCamera_s00b6_3510*)SP::DefaultTerrainGameCamera())->mProgramID)
+            ((cTerrainCameraController_s00b1_0200*)SP::DefaultTerrainGameCamera())->ReloadZoomProgram();
+        if (SP::ActiveGameCamera() && type == 0x24a4f5a && program == ((cSimulatorCamera_s00b6_3510*)SP::ActiveGameCamera())->mProgramID)
+            ((cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera())->ReloadZoomProgram();
+        return false;
+    }
+
+    case 0x255abf5:
+        if (message->m08 != 1)
+            ++mnPauseCount;
+        else
+            --mnPauseCount;
+        return true;
+
+    case 0x212d3e7:                                                             // the game mode changes
+    case 0x22d1adc: {
+        const int to = PlayedModeOf(message->m08, mbStarted);
+        const int from = PlayedModeOf(message->mKey.mInstance, mbStarted);
+        if (to != from) {
+            if (!mbInitialized)
+                ((migrated_b60d80_full::Simulator::cSimulatorSystem*)this)->Initialize();
+            if (mbInitialized) {
+                if (id == 0x212d3e7)
+                    ((void (__thiscall*)(void*, int, int))&FUN_00b5f040)(this, from, to);
+                else
+                    ((cGonzagoMode*)this)->FUN_00b5dbb0(from, to);
+            }
+        }
+        return true;
+    }
+
+    case 0x3e9a620:
+        gUiFlagB = 1;
+        return false;
+
+    case 0x4715068:
+        if (FUN_00e00ac0_impl())
+            SimulatorServer()->SendMessage(0x64eb18e, 0, 0);
+        if (SP::GetCurrentGameMode() == 0x1654c10 && ((cSimulatorGlobalUI_s00b6_3510*)gpGlobalUI)->mState == 2)
+            ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(0x1654c05);
+        if (SimulatorModes()->mbPending) {
+            SimulatorServer()->PostMessage(0x4715068, 0, 0, 0);
+            return true;
+        }
+        if (SP::GetCurrentGameMode() == 0x1654c05 && !GetUniverseContext()) {
+            void* const editor = ((cSimulatorSpaceGame_s00b6_3510*)SP::SpaceGameGet())->mEditor.Get();
+            if (editor && ((CommunityEditor_s00d0_9660*)editor)->IsActive())
+                ((CE_s00d0_fcc0*)editor)->Deactivate(0, true);
+            ((cSpaceMode_s00b6_3510*)AppModeSpace())->FUN_00fde3e0(0);
+        }
+        SimulatorServer()->SendMessage(0x689c9b9, 0, 0);
+        ((cSimulatorStates_s00b6_3510*)SP::StateManager())->v40();
+        SimulatorModes()->mbPending = true;
+        SimulatorModes()->mbReset = true;
+        return true;
+
+    case 0x3e9a625:
+        gUiFlagB = 0;
+        return false;
+
+    case 0x12a93f05:
+        if (!message->mbHandled && FUN_00b5ca70())
+            message->mbHandled = true;
+        return false;
+
+    case 0xf52feda1: {
+        void* const memory = operator new[](8, "Simulator/cScenarioSummarizer", 0, 0, 0, 0);
+        cScenarioSummarizer_s00b6_3510* const summarizer = memory ? new (memory) cScenarioSummarizer_s00b6_3510 : 0;
+        ((cSimulatorTemplates_s00b6_3510*)ObjectTemplateDB_0067cb40())->AddSummarizer(summarizer);
+        return false;
+    }
+
+    case 0xf1ff568b:
+        if (message->m0c && !FUN_00b5cb20((int)message)) {                      // a banned asset: show the default one
+            message->mKey = cSimulatorKey_s00b6_3510(0xcdccb5ae, 0xb1b104, 0x490f6945);
+            message->m0c = false;
+        }
+        return false;
+    }
+    return false;
+}
+
 // Globals this file owns
 float g_1569ab4 = 1.0f;   // 0x01569ab4
 float g_1569b04 = 0.05f;   // 0x01569b04
