@@ -176,12 +176,6 @@ struct SymbolIter {
     SymbolIter() {}
     SymbolIter(const SymbolIter& o) : mpNode(o.mpNode), mpSlot(o.mpSlot) {}
 };
-struct HashValue {
-    const char* mpName;     // +0
-    void*       mpStream;   // +4
-    void*       mpOwner;    // +8
-    unsigned    mKey;       // +0xc
-};
 struct HashNode {
     const char* mpName;     // +0
     void*       mpStream;   // +4
@@ -225,8 +219,7 @@ struct HashTable {
     unsigned     mnBucketCount; // +8
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
-    HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
-    HashIter     FUN_009205e0(const GroupEntry_00920b30& value, FalseType_00920b30); // the same insert, with its by-value tag
+    HashIter     insert(const GroupEntry_00920b30& value, FalseType_00920b30);  // @ 009205e0
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
     HashIter     erase(HashIter pos);                         // 0xb4f930
@@ -433,13 +426,13 @@ HTStrIter HTStr::Find(void** pkey)
 }
 
 // @ 0x009205e0
-HashIter HashTable::insert(const HashValue& value, bool bFlag)
+HashIter HashTable::insert(const GroupEntry_00920b30& value, FalseType_00920b30)
 {
     MapOut mo;
     mRangeMap.GetRehashRequired((unsigned char*)&mo, mnBucketCount, mnSize, 1);
     if (mo.mValid)
         rehash(mo.mKey);
-    const unsigned char* s = (const unsigned char*)value.mpName;
+    const unsigned char* s = (const unsigned char*)value.first;
     unsigned h = 0x811c9dc5;
     unsigned c = *s;
     while (c != 0) {
@@ -451,15 +444,15 @@ HashIter HashTable::insert(const HashValue& value, bool bFlag)
     HashNode* n = (HashNode*)operator new[](0x14, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n != 0) {
-        n->mpName = value.mpName;
-        n->mpStream = value.mpStream;
-        n->mpOwner = value.mpOwner;
-        n->mKey = value.mKey;
+        n->mpName = value.first;
+        n->mpStream = value.second.mpStream;
+        n->mpOwner = value.second.mpOwner;
+        n->mKey = value.second.mKey;
     }
     n->mpNext = 0;
     HashNode* p = mpBuckets[idx];
     for (; p != 0; p = p->mpNext)
-        if (value.mpName == p->mpName)
+        if (value.first == p->mpName)
             break;
     if (p == 0) {
         n->mpNext = mpBuckets[idx];
@@ -679,7 +672,7 @@ bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
             GroupEntry_00920b30 group;
             group.first = name;
             group.second = groupSource;
-            groups.FUN_009205e0(group, FalseType_00920b30());
+            groups.insert(group, FalseType_00920b30());
         }
     }
     return true;

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "fixed_hash_map.h"
+#include "SP/cGonzagoTimer.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include <new>
@@ -9013,6 +9014,12 @@ void cSPUISpace::Destructor()
 } // namespace mrc_s00f0ea20
 
 // ---- moved from slice s00f0f8f0_g7 (cSPUISpace Sporepedia HUD) ----
+struct TimerOwner { TimerOwner* Ctor(); };                  // SPGonzago/_at_00af0000.cpp, 0x00af14b0
+struct cTimerBarHost_s00d2ba60 {                            // SPGonzago/SPCreatureDisplayStrategy.cpp
+    uint8_t mVisible;
+    uint8_t mPad01[0x78 - 1];
+    cTimerBarHost_s00d2ba60();                              // 0x00d2ba60
+};
 namespace mrc_s00f0f8f0 {
 
 #define CAT2(a, b) a##b
@@ -9463,12 +9470,15 @@ uint32_t* cTree::MapEntry(const uint32_t* pKey)
 }
 
 namespace SpaceUI {
-struct TimerOwner { uint8_t mPad04[0x38 - 4]; TimerOwner(); virtual void v00(); };          // 0x00af14b0
-struct WinProc { WinProc() {} virtual void v00(); };
-struct MessageListener { MessageListener() {} virtual void v00(); };
-struct CountedBase { CountedBase() : mRefCount(0) {} virtual void v00(); int mRefCount; };
-struct GonzagoTimer { uint8_t mPad[0x20]; GonzagoTimer(); };                                // 0x00b63890
-struct CreatureTimerBar { uint8_t mPad[0x78]; CreatureTimerBar(); };                        // 0x00d2ba60
+// The display strategy base: TimerOwner::Ctor is its whole constructor and sets its vtable.
+struct __declspec(novtable) DisplayStrategy {
+    uint8_t mPad04[0x38 - 4];
+    DisplayStrategy() { reinterpret_cast< ::TimerOwner*>(this)->Ctor(); }
+    virtual void v00() = 0;
+};
+struct WinProc { WinProc() {} virtual void v00() = 0; };
+struct MessageListener { MessageListener() {} virtual void v00() = 0; };
+struct CountedBase { CountedBase() : mRefCount(0) {} virtual void v00() = 0; int mRefCount; };
 template <class T> struct RefPointer { T* mpObject; RefPointer() : mpObject(0) {} };
 struct TreeNode { TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; };
 struct Tree {
@@ -9485,7 +9495,7 @@ struct Tree {
         mnSize = 0;
     }
 };
-struct cSPUISpace : TimerOwner, WinProc, MessageListener, CountedBase {
+struct cSPUISpace : DisplayStrategy, WinProc, MessageListener, CountedBase {
     void* m48;
     void* m4c;
     void* m50;
@@ -9497,9 +9507,9 @@ struct cSPUISpace : TimerOwner, WinProc, MessageListener, CountedBase {
     RefPointer<void> mRainbow;
     RefPointer<void> mProgressBar;
     uint8_t m6c[4];
-    GonzagoTimer mTimer70;
-    GonzagoTimer mTimer90;
-    CreatureTimerBar mTimerBar;
+    SP::cGonzagoTimer mTimer70;
+    SP::cGonzagoTimer mTimer90;
+    cTimerBarHost_s00d2ba60 mTimerBar;
     RefPointer<void> m128;
     RefPointer<void> mRewardUI;
     float m130;
@@ -9516,7 +9526,6 @@ struct cSPUISpace : TimerOwner, WinProc, MessageListener, CountedBase {
     bool mFlag2e8;
     Tree mTree;
     cSPUISpace();
-    virtual void v00();
 };
 
 // @ 0x00f0fef0

@@ -330,7 +330,9 @@ struct CursorTable { void SetFlag(int); };  // 0x00801930
 struct PoolRehashPolicy {
     int GetBucketCount(int);  // 0x009213c0
     int GetNextBucketCount(unsigned int);  // 0x00921360
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);  // 0x00921440
 };
+#include "item_hash_table.h"
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };  // 0x00a16f40
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int); }; }  // 0x00b32280
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // 0x00ae09b0
@@ -2883,6 +2885,8 @@ struct cCreatureTriggerSystem {
     __forceinline void         ReadTrigger(cTriggerRec* rec) { ((void (__thiscall*)(void*, void*))&::FUN_00d46730)(this, rec); }                        // 0x00d46730
 };
 // The items of a set by category: an eastl::fixed_hash_map (CatMap in SPEditors/SPCollectableItems.cpp).
+struct cItemBig;                                // SPEditors/_at_00590000.cpp
+typedef eastl::hashtable_s0059_3840<cItemBig, eastl::fixed_hashtable_allocator> CatHashTable_s00d4_7630;   // DoRehash is 0x00594030
 struct cItemMap_s00d4_7630 {
     struct Empty { Empty() {} };
     cNodePool mPool;                            // +0x000
@@ -2961,10 +2965,9 @@ struct cItemMap_s00d4_7630 {
         *(RehashPolicy*)mPool.pad_10 = policy;
         const u32 bucketCount = ((::PoolRehashPolicy*)&policy)->GetBucketCount(mPool.mField_0c);
         if (bucketCount > mPool.mCount)
-            DoRehash(bucketCount);
+            ((CatHashTable_s00d4_7630*)this)->DoRehash(bucketCount);
     }
     void** DoAllocateBuckets(u32 count);                                                  // 0x00593fc0
-    void DoRehash(u32 bucketCount);                                                       // 0x00594030
     void DoFreeNodes(void* buckets, u32 count);                                           // 0x00597b30
     ~cItemMap_s00d4_7630()
     {

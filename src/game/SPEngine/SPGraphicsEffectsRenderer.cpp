@@ -7816,11 +7816,12 @@ void __stdcall Forward1840(int a, int b)
     FUN_00a7bca0(a, b);
 }
 
+extern "C" void ZoneObject_delete(void* p) throw(...);   // UTFSpore_Win32/ZoneObject.cpp
 struct SwarmType_006f1860 : SwarmObj {
     int mnRefCount;   // +0x04
     SwarmType_006f1860();   // 0x00a7bb80
     static void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line) { return ZoneObjectNew(size, name, flags, debugFlags, file, line); }
-    static void operator delete(void* memory, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00926060
+    static void operator delete(void* memory, const char*, int, int, const char*, int) { ZoneObject_delete(memory); }   // retail merged the two at 0x00926060
 };
 // @ 0x006f1860
 bool cEffectsResources::ResourceInfoInit()
