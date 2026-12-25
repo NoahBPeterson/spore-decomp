@@ -2316,7 +2316,7 @@ void __stdcall FUN_00c754e0(cGameNounManager* self)
 // @ 0x00c75520
 void SP::cPlayer::DoPlayerWarVictory(unsigned int empireID)
 {
-    SP::cEmpire* empire = reinterpret_cast<SP::cEmpire*>(((cStarManager_s00ba_8830*)((cStarManager_s00c7_84c0*)::SP::StarManager()))->GetEmpireByID(empireID));
+    SP::cEmpire* empire = reinterpret_cast<SP::cEmpire*>(((cStarManager_s00c7_84c0*)::SP::StarManager())->GetEmpireByID(empireID));
     uint32_t politicalID = empire->mPoliticalID;
     ((cCommManager*)::SP::GetCommManager())->FUN_00aeb720(politicalID,
         reinterpret_cast<cStarRecordRef*>(empire->GetHomePlanet())->GetCommContext(),
