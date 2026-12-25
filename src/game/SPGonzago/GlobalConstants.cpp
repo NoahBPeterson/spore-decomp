@@ -688,6 +688,8 @@ extern const float g_1465e90 = 20.0f;  // 0x01465e90
 extern const float g_1465eb8 = 3.402823466e+38f;  // 0x01465eb8
 #include "rw/math/fpu/VectorTemplates.h"
 extern const rw::math::fpu::Vector3Template<float, 0> kZAxis = { 0.0f, 0.0f, 1.0f };  // 0x015b64d0
+extern const rw::math::fpu::Vector3Template<float, 0> kUpAxisY = { 0.0f, 1.0f, 0.0f };  // 0x015b4028
+extern const rw::math::fpu::Vector3Template<float, 0> kUpAxisZ = { 0.0f, 0.0f, 1.0f };  // 0x015b4034
 extern const float kUFOOrbitRadiusScale = 15.0f;  // 0x015b6874
 extern const float kUFOEscortDistance = 0.15f;  // 0x015b6878
 extern const float kUFOOrbitWobble = 0.2f;  // 0x015b687c
