@@ -15,6 +15,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
+#include "SP/cSPSwatch.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 using EA::UTFWin::IWindow;
 namespace EA { namespace UTFWin { class IWindowMgr; } }
@@ -29,13 +30,15 @@ struct cSpaceInventory {  // defined in SPEditors/_at_00599040.cpp
     void FUN_00599530();  // 0x00599530
     void FUN_00599560();  // 0x00599560
 }; }
+struct WindowOps;
 namespace SP { class cSPUIAssetBrowser; }
+namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList { public:  // defined in SPEngine/SPPropertyList.cpp
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
@@ -55,6 +58,19 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 extern float gF13eb960;   // 0x013eb960
 extern float gF13ef580;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
+extern "C" char vtbl_IHandlerRC[];                 // 0x013eb384
+extern "C" char g_13ec458[];                       // 0x013ec458
+extern "C" void* const kRefCountBaseVtbl[];        // 0x013ef094
+namespace SP { namespace W1G2_55 {   // defined in SPEditors/_at_00550000.cpp
+struct Key;
+void SummarizeVehiclePart(Key*, unsigned int);     // 0x00555f70
+unsigned int FindModelPart(Key*, unsigned int);    // 0x00556140
+void KeyResetAxis(Key*, unsigned int);             // 0x005562a0
+unsigned int KeyCombine(int, int, int, int);       // 0x00556440
+} }
+namespace ns_f46560 { struct cScreen { bool FUN_00f47040(); }; }   // SPGonzago/MemoryMan.cpp
+struct cSpaceInventory_s00599040 { void ShowRolloverA(int); };     // 0x00599be0
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 
 // ---- items of slice s0066afd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef char  (__thiscall *FnChrIP)(void*, int, void*);
@@ -80,9 +96,7 @@ struct ColourCfg {
 // ---- items of slice s0066afd0 end
 
 // ---- items of slice s0066bf70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
-struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
 struct RefObj_s0066_bf70 {
     virtual void v0();
     virtual int  Release();
@@ -93,7 +107,6 @@ struct cSPUILayout_s0066_bf70 {
     virtual void s1();
     virtual int  Release();
 };
-struct Sub64 { void FUN_006571e0(int, int, int); };
 struct Cb70 {
     Cb70* FUN_0066cb70(unsigned flags);
 };
@@ -116,14 +129,9 @@ struct Message
 	int field0C;         // +0x0c (kMsgComponentActivated: command/event id)
 	int field10;         // +0x10 (key code for key messages)
 };
-struct cPropertyList
-{
-};
-extern cPropertyList* sAppProperties;         // 0x015FD918
-int      __cdecl KeyGetAxis(ResKey* key, uint32_t axis);                  // 0x00556140
-void     __cdecl KeyResetAxis(ResKey* key, uint32_t axis);                // 0x005562A0
-void     __cdecl KeySetValue(ResKey* key, uint32_t value);                // 0x00555F70
-uint32_t __cdecl KeyCombine(int a, int b, int c, int d);                  // 0x00556440
+__forceinline int KeyGetAxis(ResKey* key, uint32_t axis) { return SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)key, axis); }
+__forceinline void KeyResetAxis(ResKey* key, uint32_t axis) { SP::W1G2_55::KeyResetAxis((SP::W1G2_55::Key*)key, axis); }
+__forceinline void KeySetValue(ResKey* key, uint32_t value) { SP::W1G2_55::SummarizeVehiclePart((SP::W1G2_55::Key*)key, value); }
 struct WinMgrObj
 {
 	virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();
@@ -150,13 +158,23 @@ struct SpaceInv
 	virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 	virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
 	virtual void v8();                                    // +0x20
-	void SetItem(void* item);                             // 0x00599BE0 (TraitSuperPowerRollover wrapper)
+	__forceinline void SetItem(void* item) { ((cSpaceInventory_s00599040*)this)->ShowRolloverA((int)item); }
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
+struct Key3 {
+	unsigned int instance, type, group;
+	Key3(unsigned int i, unsigned int t, unsigned int g) : instance(i), type(t), group(g) {}
+};
+struct TextZoomName_s00834a00   // 0x00834fa0 (UTFSpore_Win32/_at_00830000.cpp)
+{
+	bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param, Key3 key);
+};
 struct TextZoomName
 {
 	void Activate(int a);     // 0x00834A00
 	void Deactivate(int a);   // 0x00834C60
+	TextZoomName();           // 0x008345C0
+	uint32_t pad00[0x78 / 4];
 };
 struct FlagsObj   // flags at +4
 {
@@ -286,9 +304,7 @@ struct string16 {
     const wchar_t* c_str() const { return mpBegin; }
 };
 }
-namespace SP {
-extern wchar_t gEmptyString16[1];                           // 01667BAC
-}
+extern wchar_t gEmptyString16[];                            // 01667BAC
 namespace SP {
 inline string16::string16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 }
@@ -360,7 +376,7 @@ struct cDownloadManager {
     uint32_t pad00[0xc8 / 4];
     cDownloadList mList;                                    // +0xC8
     void SubscribeToFeed(const char* uri);                  // 0x00610780
-};
+    };
 }
 namespace SP {
 struct ResourceObject {
@@ -410,26 +426,21 @@ struct cDirectPropertyList_s0066_daf0 {
 };
 }
 namespace SP {
-extern cDirectPropertyList_s0066_daf0* gAppProperties;                 // 015FD918
-}
-namespace SP {
-struct cSPUIAssetComments_s0066_daf0 {
+struct cSPUIAssetComments_s0064_dbd0 {
     virtual int AddRef();
     virtual int Release();
-    cSPUIAssetComments_s0066_daf0();                                   // 0064E170
-    void Init(IWindow_s0066_daf0* window);                             // 0064E230 0x0064e230
+    cSPUIAssetComments_s0064_dbd0();                                   // 0064E170
+    bool Init(::WindowOps* window);                                    // 0064E230
     uint32_t pad04[(0x78 - 4) / 4];
 };
 }
-namespace SP {
-struct cSPUIMissingExpansionPackPage_s0066_daf0 {
+struct MissingPage {   // defined in SPEditors/SPUIMissingExpansionPackPage.cpp
     virtual int AddRef();
     virtual int Release();
-    cSPUIMissingExpansionPackPage_s0066_daf0();                        // 006715D0
-    void Init(IWindow_s0066_daf0* window);                             // 00671690 0x00671690
+    MissingPage();                                                     // 006715D0
+    bool Init(void* window);                                           // 00671690
     uint32_t pad04[(0x78 - 4) / 4];
 };
-}
 namespace SP {
 struct cSPCardInventory {
     virtual int AddRef();
@@ -460,13 +471,6 @@ struct cSPUIAssetVerbs_s0066_daf0 {
     cSPUIAssetVerbs_s0066_daf0();                                      // 00656B00
     void Init(IWindow_s0066_daf0* window);                             // 00656B80 0x00656b80
     uint32_t pad04[(0x5c - 4) / 4];
-};
-}
-namespace SP {
-struct TextZoomName_s0066_daf0 {
-    TextZoomName_s0066_daf0();                                         // 008345C0
-    void SetTargetWindow(void* window, int a, int b, int c, ResourceKey key);  // 00834FA0
-    uint32_t pad00[0x78 / 4];
 };
 }
 namespace SP {
@@ -521,12 +525,12 @@ struct cSPSwatch_s0066_daf0 {
     void Init(const ResourceKey& key, IWindow_s0066_daf0* window, int a, int b, int c, int d, uint32_t modelType); // 005F4F80 0x005f5000
     unsigned SetImage(unsigned image, bool b);              // 0x005f2d00
     void SetUpdating(int value);                            // 005F2260
-    void SetEditorCameraController(int value);              // 005F6500 0x005f6500
-};
+    };
 }
 namespace SP {
+class cSPSwatch_s005f_07e0;
 class cSPSwatchManager { public:
-    cSPSwatch_s0066_daf0* CreateSwatch(int flags);                     // 005F0CA0
+    cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);   // 005F0CA0
 };
 }
 namespace SP {
@@ -551,7 +555,7 @@ struct cCardRollover {
         }
         return mnRefCount;
     }
-    void Attach(cSPUILayout* layout);                       // 0066BD80
+    __forceinline void Attach(cSPUILayout* layout) { ((ColourCfg*)this)->FUN_0066bd80((cSPUILayout_s0066_afd0*)layout); }   // 0066BD80
 };
 }
 namespace SP {
@@ -609,14 +613,18 @@ template <class T> struct AutoRefCountOOL {
 }
 namespace SP {
 struct TextZoomPtr {
-    TextZoomName_s0066_daf0* mpObject;
-    TextZoomPtr& operator=(TextZoomName_s0066_daf0* p);                // 00572620
-    TextZoomName_s0066_daf0* operator->() const { return mpObject; }
+    ::TextZoomName* mpObject;
+    TextZoomPtr& operator=(::TextZoomName* p);                // 00572620
+    ::TextZoomName* operator->() const { return mpObject; }
 };
 }
 namespace SP {
 namespace SPUIHelpers {
-void __cdecl SetWindowAreaToParent(IWindow_s0066_daf0* window);                      // 00806BF0
+}
+}
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface* w) throw(...);    // 0x00806bf0
+namespace SP {
+namespace SPUIHelpers {
 }
 }
 namespace SP {
@@ -630,19 +638,21 @@ void __cdecl CenterWindow(IWindow_s0066_daf0* window, Point center);            
 }
 }
 namespace SP {
-IAuthManager* __cdecl AuthManager();                                      // 00607A60
+namespace Pollen { class IAuthManager; IAuthManager* AuthManager(); }      // 00607A60
 }
 namespace SP {
 extern "C" cDownloadManager* __cdecl Pollinator_0067cb30() throw(...);                              // 0x0067cb30
 }
 namespace SP {
-IResourceManager* __cdecl GetManager();  // EA::ResourceMan::GetManager 0067DCD0 (not the SP::ResourceManager wrapper 004DA3A0)
+EA::ResourceMan::Manager* ResourceManager();                               // 0067DCD0
 }
 namespace SP {
-IPropertyManager* __cdecl PropertyManager();                              // 0067DE30
+class cIPropertyManager;
+cIPropertyManager* PropertyManager();                                      // 0067DE30
 }
 namespace SP {
-IModelManager* __cdecl ModelManager();                                    // 0067DD80
+class cIModelManager;
+cIModelManager* ModelManager();                                            // 0067DD80
 }
 namespace SP {
 }
@@ -665,7 +675,8 @@ namespace SP {
 bool __cdecl GetBoolProperty(cPropertyList_s0066_daf0* props, uint32_t id, bool& out);   // 00407190
 }
 namespace SP {
-bool __cdecl GetPropertyAsKeyInstance(cPropertyList_s0066_daf0* props, uint32_t id, uint32_t* out); // 006A12A0
+class cPropertyList;
+bool GetPropertyAsKeyInstance(const cPropertyList* list, unsigned int key, unsigned int* out);   // 006A12A0
 }
 namespace SP {
 bool __cdecl ComputeVerbIcons(const ResourceKey* key, ResourceObject** ppOut);           // 004BAFC0
@@ -736,8 +747,8 @@ struct cSPUILargeAssetView_s0066_daf0 {
     AutoRefCount<IWindow_s0066_daf0> mWinShareIcon;                    // +0x54
     AutoRefCount<IWindow_s0066_daf0> mWinDownloaded;                   // +0x58
     AutoRefCount<IWindow_s0066_daf0> mWin5c;                           // +0x5C
-    AutoRefCountOOL<cSPUIAssetComments_s0066_daf0> mCommentsBrowser;   // +0x60
-    AutoRefCount<cSPUIMissingExpansionPackPage_s0066_daf0> mExpansionPackBrowser; // +0x64
+    AutoRefCountOOL<cSPUIAssetComments_s0064_dbd0> mCommentsBrowser;   // +0x60
+    AutoRefCount<MissingPage> mExpansionPackBrowser; // +0x64
     AutoRefCountOOL<cVerbTrayBase> mVerbIcons;                // +0x68
     AutoRefCount<IWindow_s0066_daf0> mWinAssetVerbs;                   // +0x6C
     AutoRefCount<cSPUIAssetVerbs_s0066_daf0> mAssetVerbs;              // +0x70
@@ -762,7 +773,7 @@ struct cSPUILargeAssetView_s0066_daf0 {
     uint32_t field_bc, field_c0, field_c4, field_c8, field_cc;
     void FUN_0066cbd0(bool isOnline);                       // 0x0066cbd0 (constructor body)
 
-    void UpdateDescription();                               // 0066D280
+    __declspec(noinline) void UpdateDescription();         // 0066D280
     void SetupAdventure();                                  // 0066C9E0
     void LoadAssetViewLarge();
 };
@@ -894,16 +905,16 @@ void __fastcall FUN_0066c370(void* self)
     }
     p = *(void**)((char*)self + 0x54);
     if (p) {
-        ((Sub70_s0066_bf70*)p)->FUN_00f47040();
+        ((ns_f46560::cScreen*)p)->FUN_00f47040();
         if (p) { *(void**)((char*)self + 0x54) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
     }
     p = *(void**)((char*)self + 0x58);
     if (p) {
-        ((Sub70_s0066_bf70*)p)->FUN_00f47040();
+        ((ns_f46560::cScreen*)p)->FUN_00f47040();
         if (p) { *(void**)((char*)self + 0x58) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
     }
     p = *(void**)((char*)self + 0x64);
-    if (p) ((Sub64*)p)->FUN_006571e0(0, 0, 0);
+    if (p) ((Panel*)p)->Update(false, 0, 0);
     p = *(void**)((char*)self + 0x68);
     if (p) { *(void**)((char*)self + 0x68) = 0; ((RefObj_s0066_bf70*)((char*)p + 0x10))->Release(); }
     p = *(void**)((char*)self + 0x6c);
@@ -928,9 +939,7 @@ void __fastcall FUN_0066c370(void* self)
 extern const char kUserTagFormat[] = "tag:spore.com,2006:user/%I64u";       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
 extern "C" const char kShareMessageText[];    // 0x01527f38
 extern float kHalf;                       // 0x01471064
-extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
 extern void* vtLargeViewAuxInit[];        // 0x01400744
-extern void* vtLargeViewRefCountInit[];   // 0x013ec458
 extern void* vtLargeViewWinProc[];        // 0x014007a4
 extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
@@ -1062,7 +1071,7 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
     p = *(void**)((char*)this + 0x10); if (p) ((RefObj_s0066_bf70*)p)->Release();
     p = *(void**)((char*)this + 0xc);  if (p) ((RefObj_s0066_bf70*)p)->Release();
     p = *(void**)((char*)this + 8);    if (p) ((RefObj_s0066_bf70*)p)->Release();
-    *(void**)this = &gVt13ef094;
+    *(const void**)this = kRefCountBaseVtbl;
     if (flags & 1) operator delete[](this);
     return this;
 }
@@ -1070,9 +1079,9 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
 // @ 0x0066cbd0
 void SP::cSPUILargeAssetView_s0066_daf0::FUN_0066cbd0(bool isOnline)
 {
-    mpVtblHandler = vtLargeViewWinProcInit;
+    mpVtblHandler = vtbl_IHandlerRC;
     mpVtblAux = vtLargeViewAuxInit;
-    mpVtblRefCount = vtLargeViewRefCountInit;
+    mpVtblRefCount = g_13ec458;
     mRefCount = 0;
     _ReadWriteBarrier();
     mpVtblWinProc = vtLargeViewWinProc;
@@ -1136,16 +1145,14 @@ void __fastcall FUN_0066ce00(void* self)
 namespace port_0066d280 {
 // The same loop as G::FUN_00659ec0 in SPUIAssetView.cpp (0x00659ec0), with this view's fields: the model at +0x74, the
 // layout at +0x18 and the rollover window at +0x5c.
-void* PropertyManager();  // 0x0067de30
 extern "C" bool __cdecl GetPropertyAsKey_006a1250(void* list, uint32_t key, EA::ResourceMan::Key* out);  // 0x006a1250
 extern "C" void SetWindowImage_00807bb0(void* pWin, const void* pKey, int b);  // 0x00807bb0
-struct G {
-    __declspec(noinline) void FUN_0066d280();
-};
+}  // namespace port_0066d280
 
 // @ 0x0066d280
-void G::FUN_0066d280()
+void SP::cSPUILargeAssetView_s0066_daf0::UpdateDescription()
 {
+    using namespace port_0066d280;
     struct VecU32 {
         uint32_t* mpBegin;
         uint32_t* mpEnd;
@@ -1175,9 +1182,9 @@ void G::FUN_0066d280()
                 uint32_t id = 0xb4daee50;
                 int count = (int)(vec.mpEnd - vec.mpBegin);
                 do {
-                    cSPUILayout* pLayout = *(cSPUILayout**)(self + 0x18);
+                    ::cSPUILayout* pLayout = *(::cSPUILayout**)(self + 0x18);
                     EA::UTFWin::IWindow* pWinA = pLayout->FindWindowByID(id - 0x10, true);
-                    EA::UTFWin::IWindow* pWinB = (*(cSPUILayout**)(self + 0x18))->FindWindowByID(id, true);
+                    EA::UTFWin::IWindow* pWinB = (*(::cSPUILayout**)(self + 0x18))->FindWindowByID(id, true);
                     if (pWinA && pWinB) {
                         if (*(uint32_t*)(nIdx + (char*)vec.mpBegin) == 0) {
                             ((void (__thiscall*)(void*, int, bool))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, false);
@@ -1189,7 +1196,7 @@ void G::FUN_0066d280()
 
                             EA::AutoRefCount<EA::COM::IRefCount> pProp;
                             EA::ResourceMan::Key key;
-                            void* pPM = PropertyManager();
+                            void* pPM = SP::PropertyManager();
                             bool bGs = ((bool (__thiscall*)(void*, uint32_t, uint32_t, EA::COM::IRefCount**))(*(void***)pPM)[0x2c / 4])(
                                 pPM, *(uint32_t*)((char*)vec.mpBegin + nIdx), 0xf865c777, pProp.AsPPTypeParam());
                             if (bGs && GetPropertyAsKey_006a1250(pProp.mpObject, 0x54d95162, &key)) {
@@ -1208,7 +1215,6 @@ void G::FUN_0066d280()
     if (pRollover)
         ((void (__thiscall*)(void*, int, bool))(*(void***)pRollover)[0x7c / 4])(pRollover, 1, bAny);
 }
-}  // namespace port_0066d280
 
 // @ 0x0066d430
 bool KeyPanel::HandleMessage(void* window, Message* msg)
@@ -1248,7 +1254,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 	}
 	case 1:
 	{
-		if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0xb4daca6a))
+		if (SP::sAppProperties->BoolProp(0xb4daca6a))
 		{
 			void* src74 = mp74;
 			if (src74)
@@ -1325,7 +1331,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 						int b = KeyGetAxis(&key, 0xad56080c);
 						int c = KeyGetAxis(&key, 0xf71fa311);
 						int d = KeyGetAxis(&key, 0xbeb528cb);
-						KeySetValue(&key, KeyCombine(a, b, c, d));
+						KeySetValue(&key, SP::W1G2_55::KeyCombine(a, b, c, d));
 					}
 				}
 			}
@@ -1455,13 +1461,13 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     mWinRoot = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xf3c6dc19, true));
     if (mWinRoot) {
         mWinRoot->AddWinProc(this);
-        SPUIHelpers::SetWindowAreaToParent(mWinRoot);
+        SetWindowAreaToParent_00806bf0((UIWindowInterface*)(IWindow_s0066_daf0*)mWinRoot);
         if (mIsOnline) {
-            mCommentsBrowser = new("UI", 0, 0, 0, 0) cSPUIAssetComments_s0066_daf0();
-            mCommentsBrowser->Init(mWinRoot);
+            mCommentsBrowser = new("UI", 0, 0, 0, 0) cSPUIAssetComments_s0064_dbd0();
+            mCommentsBrowser->Init((::WindowOps*)(IWindow_s0066_daf0*)mWinRoot);
         }
-        mExpansionPackBrowser = new("UI", 0, 0, 0, 0) cSPUIMissingExpansionPackPage_s0066_daf0();
-        mExpansionPackBrowser->Init(mWinRoot);
+        mExpansionPackBrowser = new("UI", 0, 0, 0, 0) MissingPage();
+        mExpansionPackBrowser->Init((IWindow_s0066_daf0*)mWinRoot);
         mInventory = new("UI", 0, 0, 0, 0) cSPCardInventory();
         mInventory->SetMessageID(0x14e46c34, gCardInventoryParam);
         mInventory->Show();
@@ -1476,9 +1482,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     mStats->Load(mLayout, mpMetadata);
 
     IWindow_s0066_daf0* shareIconWin;
-    if (gAppProperties->mpValues->mOfflineMode == 0) {
+    if (((cDirectPropertyList_s0066_daf0*)sAppProperties)->mpValues->mOfflineMode == 0) {
         mWinShare = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6135298, true));
-        if (mWinShare && !AuthManager()->IsOffline()) {
+        if (mWinShare && !((IAuthManager*)Pollen::AuthManager())->IsOffline()) {
             bool downloaded = false;
             if (mpMetadata) {
                 cDownloadList* list = &Pollinator_0067cb30()->mList;
@@ -1495,7 +1501,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             if (mWinDownloaded)
                 mWinDownloaded->SetFlag(1, downloaded);
             mWinShare->SetFlag(1, mpMetadata != 0 && !downloaded &&
-                                  mpMetadata->GetAuthorServerID() != AuthManager()->GetUserID() &&
+                                  mpMetadata->GetAuthorServerID() != ((IAuthManager*)Pollen::AuthManager())->GetUserID() &&
                                   mpMetadata->GetAuthorServerID() != 0xfffffffffffffffeULL);
         } else if (mWinShare) {
             mWinShare->SetFlag(1, false);
@@ -1522,8 +1528,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     mWinName = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe29, true));
     if (mWinName && mAssetData) {
         mWinName->SetCaption(mAssetData->GetName() ? mAssetData->GetName() : L"<Missing>");
-        mTextZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) TextZoomName_s0066_daf0();
-        mTextZoom->SetTargetWindow(mWinName ? mWinName->Cast(0xf15f4bd) : 0, 0, 0, 0, ResourceKey(0, 0, 0));
+        mTextZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) ::TextZoomName();
+        ((TextZoomName_s00834a00*)mTextZoom.mpObject)->SetTargetWindow((EA::UTFWin::IWindow*)(mWinName ? mWinName->Cast(0xf15f4bd) : 0), 0, 0, 0, Key3(0, 0, 0));
     }
 
     mWinAuthor = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe2a, true));
@@ -1588,7 +1594,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     AutoRefCount<ResourceObject> resource;
     if (mHasResource) {
         IAssetData* assetData = mAssetData;
-        IResourceManager* resourceManager = GetManager();
+        IResourceManager* resourceManager = (IResourceManager*)ResourceManager();
         if (!resourceManager->GetResource(*assetData->GetKey(), resource.AsPPTypeParam(), 0, 0, 0, 0)) {
             resource.Reset();
             mHasResource = false;
@@ -1616,7 +1622,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             GetVerbIconKeysForLargeCard(modelType, mAssetData->GetSize(), &verbKey, &layoutKey);
             if (verbKey.instanceID != 0 && mAssetData->HasVerbs()) {
                 AutoRefCountOOL<cPropertyList_s0066_daf0> verbProps;
-                PropertyManager()->GetPropertyList(verbKey.instanceID, verbKey.groupID, verbProps.AsPPTypeParam());
+                ((IPropertyManager*)PropertyManager())->GetPropertyList(verbKey.instanceID, verbKey.groupID, verbProps.AsPPTypeParam());
                 int keyCount = 0;
                 int keys = 0;
                 GetPropertyArrayKeys(verbProps, 0x4aa3838, &keyCount, &keys);
@@ -1679,16 +1685,16 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
         if ((mAssetData && (GetAssetKeyType(mAssetData->GetKey()) == 1 ||
                             mAssetData->GetParentID() == 0x7fffffff)) ||
-            ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0xb4daca6a))
+            sAppProperties->BoolProp(0xb4daca6a))
             UpdateDescription();
 
         IAssetData* asset = mAssetData;
         AutoRefCount<cPropertyList_s0066_daf0> editorProps;
-        IPropertyManager* propertyManager = PropertyManager();
+        IPropertyManager* propertyManager = (IPropertyManager*)PropertyManager();
         if (propertyManager->GetPropertyList(RemapTypeId(asset->GetModelType()), gEditorConfigGroupID,
                                              editorProps.AsPPTypeParam())) {
             uint32_t soundGroup = 0;
-            if (GetPropertyAsKeyInstance(editorProps, 0x5d29fdd, &soundGroup)) {
+            if (GetPropertyAsKeyInstance((cPropertyList*)(cPropertyList_s0066_daf0*)editorProps, 0x5d29fdd, &soundGroup)) {
                 RecordEvent2(soundGroup, 0x5d2b737);
                 RecordEvent4(0x5d2b737, 0xbd5385c8, 0.0f, 0);
                 if (mVerbIcons) {
@@ -1703,7 +1709,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         }
 
         if (!mSwatch)
-            mSwatch = SP::SwatchManager()->CreateSwatch(0);
+            mSwatch = (cSPSwatch_s0066_daf0*)SP::SwatchManager()->CreateSwatch(0);
         if (mSwatch) {
             ResourceKey key = *mAssetData->GetKey();
             bool isAdventure = false;
@@ -1715,8 +1721,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             }
             mSwatch->SetActive(true);
             mSwatch->SetUpdating(0);
-            mSwatch->SetEditorCameraController(1);
-            mSwatchZoom = ((SP::cDirectPropertyList*)gAppProperties)->GetFloatProperty(0x678aff6);
+            ((SP::cSPSwatch*)mSwatch.mpObject)->SetEditorCameraController(true);
+            mSwatchZoom = sAppProperties->GetFloatProperty(0x678aff6);
             SetShaderParam(0x236, &mSwatchZoom, 1);
             if (!mSwatch->mIsAnimated) {
                 mWinBakingForeground->SetFlag(1, true);
@@ -1731,7 +1737,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             }
             if (isAdventure)
                 SetupAdventure();
-            ModelManager()->SetPreviewModel(mSwatch->mModel.GetModel());
+            ((IModelManager*)ModelManager())->SetPreviewModel(mSwatch->mModel.GetModel());
         }
     }
 

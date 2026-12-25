@@ -45,10 +45,6 @@ typedef void   (__thiscall *FnV1)(void*);
 typedef void   (__thiscall *FnV2ii)(void*, int, int);
 typedef int    (__thiscall *FnVi2ii)(void*, int, int);
 typedef void*  (__thiscall *FnV0)(void*);
-struct FrameSet {
-    void  Ctor(void* factory);                                   // 0x00996cc0
-    void  Dtor();                                                // 0x009968a0
-};
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
 extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 struct MissingPage {
@@ -112,7 +108,7 @@ MissingPage::MissingPage()
     _ReadWriteBarrier();
     *(void**)this = (void*)g_1400944;
     *(void**)((char*)this + 4) = (void*)g_1400934;
-    ((FrameSet*)((char*)this + 0xc))->Ctor((void*)FUN_00623f40);
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->cXHTMLFrameSet::cXHTMLFrameSet((EA::UTFWinExtras::cXHTMLFrameSet::FrameFactoryFn)FUN_00623f40);
     mpContentWin = 0;
     mpXHTMLWin = 0;
     _ReadWriteBarrier();
@@ -127,7 +123,7 @@ MissingPage* MissingPage::Destroy(unsigned flags)
     _ReadWriteBarrier();
     if (mpXHTMLWin) ((FnV1)((VObj*)mpXHTMLWin)->vt[1])(mpXHTMLWin);
     if (mpContentWin) ((FnV1)((VObj*)mpContentWin)->vt[1])(mpContentWin);
-    ((FrameSet*)((char*)this + 0xc))->Dtor();
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->~cXHTMLFrameSet();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)this = (void*)g_13eb938;
     if (flags & 1) operator delete[](this);
