@@ -69,7 +69,6 @@ inline bool operator==(const Key& a, const Key& b)
 {
     return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
 }
-Manager* GetManager();  // 0x0067dcd0
 
 // Lightweight resource-key helper matching retail's inline 3-store construction without zeroing first.
 struct MetaResourceKey {
@@ -105,10 +104,14 @@ public:
 }  // namespace EA
 
 
+extern wchar_t gEmptyString16[];                                      // 0x01667bac
+void* SP_GetSaveArea(unsigned int id);                                // 0x006b1f90
+struct AssetIdSetInsertTable { void DoRehash(unsigned int count); };   // 0x005545c0, defined in SPEditors/_at_005545c0.cpp
+
 namespace SP {
+EA::ResourceMan::Manager* ResourceManager();                          // 0x0067dcd0
 cIJobManager* GetJobManager();                                        // 0x0068f4d0
 extern "C" void InvokeJobCallback(void*, void*);                       // 0x0068f5a0
-EA::ResourceMan::Database* GetSaveArea(int id);                       // 0x006b1f90
 uint64_t ParseAssetID(const char* text);                              // 0x005418c0
 extern cDirectPropertyList* sAppProperties;                           // 0x015fd918
 inline cDirectPropertyList* AppProperties() { return sAppProperties; }
@@ -208,10 +211,9 @@ public:
 
 class cAutoLock {
 public:
-    cAutoLock(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kInfinite); }
+    cAutoLock(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kSaveTimeout); }
     ~cAutoLock() { mMutex.Unlock(); }
     EA::Thread::Mutex& mMutex;
-    static const uint32_t kInfinite;
 };
 
 extern "C" void* QueryB(const void* ref);  // 0x00421f60
@@ -251,13 +253,12 @@ struct AssetIdSetFindTable {
                 return node;
         return 0;
     }
-    __forceinline void DoFreeNode(AssetIdNode* pNode) const
+    template <class N> __forceinline void DoFreeNode(N* pNode) const
     {
         void* const memory = pNode;
-        eastl::EASTLFree(memory);
+        operator delete[](memory);
     }
     HashPlainIter<AssetIdNode> Find(const uint64_t& key);
-    uint32_t Erase(const uint64_t& key);
 };
 
 struct ServerIdMapConstTable {
@@ -291,13 +292,12 @@ struct ServerIdMapTable {
                 return node;
         return 0;
     }
-    __forceinline void DoFreeNode(ServerIdNode* pNode) const
+    template <class N> __forceinline void DoFreeNode(N* pNode) const
     {
         void* const memory = pNode;
-        eastl::EASTLFree(memory);
+        operator delete[](memory);
     }
     HashIter<ServerIdNode> Find(const Key& key);
-    uint32_t Erase(const Key& key);
 };
 
 struct AuthorMapTable {
@@ -333,13 +333,12 @@ struct LocalKeyMapInsertTable {
                 return node;
         return 0;
     }
-    __forceinline void DoFreeNode(LocalKeyNode* node)
+    template <class N> __forceinline void DoFreeNode(N* node)
     {
         void* ptr = node;
-        eastl::EASTLFree(ptr);
+        operator delete[](ptr);
     }
     HashInsertReturn<LocalKeyNode> DoInsertValue(const uint64_t& value, TrueType);
-    uint32_t Erase(const uint64_t& key);
     HashIter<LocalKeyNode> EraseIter(LocalKeyNode* node, LocalKeyNode** bucket);
 };
 
@@ -386,9 +385,16 @@ struct AssetIdSetFreeTable {
     inline void DoFreeNode(AssetIdNode* node)
     {
         void* ptr = node;
-        eastl::EASTLFree(ptr);
+        operator delete[](ptr);
     }
 };
+
+typedef PollenHashtable<uint64_t, PollenPair<const uint64_t, Key>, UseFirst<PollenPair<const uint64_t, Key> > > LocalKeyTable;
+typedef PollenHashtable<Key, PollenPair<const Key, uint64_t>, UseFirst<PollenPair<const Key, uint64_t> > > ServerIdTable;
+typedef PollenHashtable<uint64_t, uint64_t, UseSelf<uint64_t> > AssetIdTable;
+template <> uint32_t LocalKeyTable::erase(const uint64_t& key);
+template <> uint32_t ServerIdTable::erase(const Key& key);
+template <> uint32_t AssetIdTable::erase(const uint64_t& key);
 
 }  // namespace Pollen
 }  // namespace SP
@@ -741,7 +747,7 @@ namespace SP { namespace Pollen {
 bool PollinatorAssetDirectory::Init()
 {
     if (!mbInited) {
-        EA::ResourceMan::Manager* pResourceMan = EA::ResourceMan::GetManager();
+        EA::ResourceMan::Manager* pResourceMan = SP::ResourceManager();
         if (pResourceMan)
             pResourceMan->RegisterFactory(true, CreateMetadataFactory(this), 0);
         mbInited = RestoreMappings();
@@ -857,7 +863,7 @@ bool PollinatorAssetDirectory::GetServerId(const Key& key, uint64_t* pServerId, 
     if (bLoad) {
         EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
-        if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             PollinatorAssetMetadata* pMetadata = (PollinatorAssetMetadata*)QueryB(&pResource);
             if (pMetadata && pMetadata->GetServerID() != kInvalidAssetId && pMetadata->GetServerID() > 0xFFFFFFFF) {
                 if (pServerId)
@@ -1062,7 +1068,7 @@ bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
 bool SP::Pollen::PollinatorAssetDirectory::FlushMappings()
 {
     cAutoLock lock(mMutex);
-    EA::ResourceMan::Database* pSaveArea = SP::GetSaveArea(0x11ac19d);
+    EA::ResourceMan::Database* pSaveArea = static_cast<EA::ResourceMan::Database*>(SP_GetSaveArea(0x11ac19d));
     if (pSaveArea != 0) {
         RecordPtr record;
         bool ok = true;
@@ -1125,7 +1131,7 @@ bool SP::Pollen::PollinatorAssetDirectory::FlushMappings()
 bool SP::Pollen::PollinatorAssetDirectory::RestoreMappings()
 {
     cAutoLock lock(mMutex);
-    EA::ResourceMan::Database* db = SP::GetSaveArea(0x11ac19d);
+    EA::ResourceMan::Database* db = static_cast<EA::ResourceMan::Database*>(SP_GetSaveArea(0x11ac19d));
     if (db != 0) {
         bool ok = true;
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Record> record;
@@ -1201,19 +1207,19 @@ bool SP::Pollen::PollinatorAssetDirectory::RestoreMappings()
 }
 
 namespace EA { namespace ResourceMan {
-Manager* GetResourceManager();  // 0x008de1a0
+Manager* GetManager();  // 0x008de1a0
 }}  // namespace EA::ResourceMan
 
 // @ 0x00550210
 bool SP::Pollen::PollinatorAssetDirectory::PurgeRecord(const Key& key)
 {
-    EA::ResourceMan::Manager* manager = EA::ResourceMan::GetResourceManager();
+    EA::ResourceMan::Manager* manager = EA::ResourceMan::GetManager();
     if (manager != 0) {
         EA::ResourceMan::Database* db = manager->FindDatabase(key);
         if (db == 0) {
             db = manager->FindDatabase(EA::ResourceMan::MetaResourceKey(key.mInstance, 0x1a99b06b, key.mGroup));
         }
-        if (db == SP::GetSaveArea(0x11ac19d))
+        if (db == static_cast<EA::ResourceMan::Database*>(SP_GetSaveArea(0x11ac19d)))
             return db->DeleteRecord(key);
     }
     return false;
@@ -1257,7 +1263,7 @@ void SP::Pollen::PollinatorAssetDirectory::PurgePendingAssets()
             mLocalKey.erase(*it);
             mServerId.erase(localKey);
             ObjectTemplateDB_0067cb40()->RemoveAsset(localKey, 0);
-            EA::ResourceMan::Database* saveArea = SP::GetSaveArea(0x11ac19d);
+            EA::ResourceMan::Database* saveArea = static_cast<EA::ResourceMan::Database*>(SP_GetSaveArea(0x11ac19d));
             saveArea->DeleteRecord(localKey);
             localKey.mType = PollinatorAssetMetadata::TYPE;
             saveArea->DeleteRecord(localKey);
@@ -1428,7 +1434,6 @@ bool SP::Pollen::PollinatorAssetMetadata::ParseTagString(const wchar_t* tagText)
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
-extern "C" unsigned char g_013f027c[];
 #pragma pack(push, 1)
 struct Fr0_00550cf0 {
     int v_l24;
@@ -1453,11 +1458,11 @@ void D_00550cf0::FUN_00550cf0(int a4)
     while (fb.v_l8 != fb.v_l12) {
         fb.v_l20 = fb.v_l8;
         if ((int)fb.v_l13 == 0) {
-            fb.v_l24 = (int)g_013f027c;
+            fb.v_l24 = (int)SP::Pollen::gTagSeparator;
             while ((int)*(unsigned short*)(char*)fb.v_l24 != 0) {
                 fb.v_l24 = fb.v_l24 + 2;
             }
-            ((::WStr_s0042_92a0*)a4)->Append((unsigned short const*)((unsigned int)(int)g_013f027c), (unsigned short const*)((unsigned int)((fb.v_l24 - (int)g_013f027c >> 1 << 1) + (int)g_013f027c)));
+            ((::WStr_s0042_92a0*)a4)->Append((unsigned short const*)((unsigned int)(int)SP::Pollen::gTagSeparator), (unsigned short const*)((unsigned int)((fb.v_l24 - (int)SP::Pollen::gTagSeparator >> 1 << 1) + (int)SP::Pollen::gTagSeparator)));
         }
         ((::WStr_s0042_92a0*)a4)->Append((unsigned short const*)((unsigned int)(int)*(int*)(char*)fb.v_l20), (unsigned short const*)((unsigned int)(int)*(int*)((char*)fb.v_l20 + 4)));
         fb.v_l13 = (unsigned char)0;
@@ -1759,7 +1764,7 @@ bool GetParentServerID(PollinatorAssetMetadata* pMetadata, uint64_t* pParentID, 
             if (parentKey.mInstance) {
                 EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
                 EA::ResourceMan::MetaResourceKey metaKey(parentKey.mInstance, 0x030BDEE3, parentKey.mGroup);
-                if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+                if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
                     bResult = true;
                     pParent = (PollinatorAssetMetadata*)QueryB(&pResource);
                     parentKey = pParent->GetParentKey();
@@ -1804,7 +1809,7 @@ int GetAssetState(const Key& key)
         Key metaKey = key;
         metaKey.mType = 0x030BDEE3;
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pObject;
-        EA::ResourceMan::Manager* pResourceMan = EA::ResourceMan::GetManager();
+        EA::ResourceMan::Manager* pResourceMan = SP::ResourceManager();
         uint32_t nFlags = 0;
         uint64_t nServerID = kInvalidAssetId;
         if (pResourceMan->GetResource(metaKey, pObject.AsPPTypeParam(), 0, 0, 0, 0)) {
@@ -1828,7 +1833,7 @@ bool GetAssetMetadata(const Key& key, PollinatorAssetMetadata** ppMetadata)
 {
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
     EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
-    if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+    if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
         ScopedRefCount<PollinatorAssetMetadata> pMetadata((PollinatorAssetMetadata*)QueryB(&pResource));
         if (pMetadata) {
             if (ppMetadata)
@@ -1846,7 +1851,7 @@ const wchar_t* GetAssetName(const Key& key)
 {
     EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pRes;
-    EA::ResourceMan::GetManager()->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
+    SP::ResourceManager()->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
     PollinatorAssetMetadata* pMetadata = object_cast<PollinatorAssetMetadata>(pRes.mpObject);
     return pMetadata ? pMetadata->GetName() : 0;
 }
@@ -1865,9 +1870,9 @@ template <class T> void PollenString<T>::resize(uint32_t count, T ch)
 }}  // namespace SP::Pollen
 
 // @ 0x00552af0
-uint32_t SP::Pollen::LocalKeyMapInsertTable::Erase(const uint64_t& key)
+template <> uint32_t SP::Pollen::LocalKeyTable::erase(const uint64_t& key)
 {
-    LocalKeyNode** pNode;
+    node_type** pNode;
     {
         const uint32_t c = static_cast<uint32_t>(key);
         const uint32_t n = c % mnBucketCount;
@@ -1876,9 +1881,9 @@ uint32_t SP::Pollen::LocalKeyMapInsertTable::Erase(const uint64_t& key)
         while (*pNode && !KeysEqual(key, (*pNode)->mValue.first))
             pNode = &(*pNode)->mpNext;
         while (*pNode && KeysEqual(key, (*pNode)->mValue.first)) {
-            LocalKeyNode* const pTemp = *pNode;
+            node_type* const pTemp = *pNode;
             *pNode = pTemp->mpNext;
-            DoFreeNode(pTemp);
+            reinterpret_cast<LocalKeyMapInsertTable*>(this)->DoFreeNode(pTemp);
             --mnElementCount;
         }
         return nElementCountSaved - mnElementCount;
@@ -1959,7 +1964,7 @@ SP::Pollen::HashIter<SP::Pollen::LocalKeyNode> SP::Pollen::LocalKeyMapInsertTabl
         }
         head->mpNext = cur->mpNext;
     }
-    eastl::EASTLFree(node);
+    operator delete[](node);
     --mnElementCount;
     return HashIter<LocalKeyNode>(nextNode, nextBucket);
 }
@@ -2011,18 +2016,18 @@ SP::Pollen::ServerIdMapTable::Find(const Key& k)
 }
 
 // @ 0x005531b0
-uint32_t SP::Pollen::ServerIdMapTable::Erase(const Key& key)
+template <> uint32_t SP::Pollen::ServerIdTable::erase(const Key& key)
 {
     uint32_t hash = key.mInstance ^ key.mGroup;
     uint32_t idx = hash % mnBucketCount;
     uint32_t savedCount = mnElementCount;
-    ServerIdNode** bucket = &mpBucketArray[idx];
+    node_type** bucket = &mpBucketArray[idx];
     while (*bucket && !KeysEqual(key, (*bucket)->mValue.first))
         bucket = &(*bucket)->mpNext;
     while (*bucket && KeysEqual(key, (*bucket)->mValue.first)) {
-        ServerIdNode* temp = *bucket;
+        node_type* temp = *bucket;
         *bucket = temp->mpNext;
-        DoFreeNode(temp);
+        reinterpret_cast<ServerIdMapTable*>(this)->DoFreeNode(temp);
         --mnElementCount;
     }
     return savedCount - mnElementCount;
@@ -2064,18 +2069,18 @@ SP::Pollen::AssetIdSetFindTable::Find(const uint64_t& k)
 }
 
 // @ 0x00553620
-uint32_t SP::Pollen::AssetIdSetFindTable::Erase(const uint64_t& key)
+template <> uint32_t SP::Pollen::AssetIdTable::erase(const uint64_t& key)
 {
     uint32_t hash = static_cast<uint32_t>(key);
     uint32_t idx = hash % mnBucketCount;
     uint32_t savedCount = mnElementCount;
-    AssetIdNode** bucket = &mpBucketArray[idx];
+    node_type** bucket = &mpBucketArray[idx];
     while (*bucket && !KeysEqual(key, (*bucket)->mValue))
         bucket = &(*bucket)->mpNext;
     while (*bucket && KeysEqual(key, (*bucket)->mValue)) {
-        AssetIdNode* temp = *bucket;
+        node_type* temp = *bucket;
         *bucket = temp->mpNext;
-        DoFreeNode(temp);
+        reinterpret_cast<AssetIdSetFindTable*>(this)->DoFreeNode(temp);
         --mnElementCount;
     }
     return savedCount - mnElementCount;
@@ -2095,7 +2100,7 @@ SP::Pollen::AssetIdSetInsertTable::DoInsertValue(const uint64_t& value, TrueType
         AssetIdNode* pNodeNew = DoAllocateNode(value);
         if (bRehash.first) {
             n = c % bRehash.second;
-            DoRehash(bRehash.second);
+            reinterpret_cast< ::AssetIdSetInsertTable*>(this)->DoRehash(bRehash.second);
         }
         pNodeNew->mpNext = mpBucketArray[n];
         mpBucketArray[n] = pNodeNew;
@@ -2184,7 +2189,7 @@ eastl::string16* CopyWStrings(const eastl::string16* first, const eastl::string1
 // @ 0x00553e60  eastl::vector<eastl::string16>::resize(uint32_t)  [s00553cc0]
 
 // ---- byte-exact lifted bodies ---------------------------------------------------------------------------
-extern "C" unsigned char g_013eb394[];
+extern "C" void* g_13eb394[];
 struct C_004e0f20 { void FUN_004e0f20(); };
 struct C_00552860 { void FUN_00552860(); };
 struct C_005534b0 { void FUN_005534b0(); };
@@ -2207,17 +2212,12 @@ void D_0054def0::FUN_0054def0()
     ((C_00552860*)((int)this + 92))->FUN_00552860();
     ((C_00552860*)((int)this + 60))->FUN_00552860();
     ((C_00922130*)((int)this + 8))->FUN_00922130();
-    *(int*)(char*)(int)this = (int)g_013eb394;
+    *(int*)(char*)(int)this = (int)g_13eb394;
     return;
 }
 
-extern "C" unsigned char g_013f3cb0[];
-struct C_0054f1a0 { void FUN_0054f1a0(); };
 struct C_005543a0 { void FUN_005543a0(unsigned int, unsigned int); };
 struct C_00564140 { int FUN_00564140(unsigned int); };
-struct C_005687d0 { void FUN_005687d0(unsigned int, unsigned int); };
-struct C_009221b0 { void FUN_009221b0(unsigned int); };
-struct C_00922270 { void FUN_00922270(); };
 
 struct D_0054efb0 { bool FUN_0054efb0(); };
 // @ 0x0054efb0
@@ -2245,7 +2245,7 @@ bool D_0054efb0::FUN_0054efb0()
     int v_l108;
     if ((int)*(unsigned char*)((char*)(int)this + 56) != 0) {
         v_l8 = (int)this + 8;
-        ((C_009221b0*)v_l8)->FUN_009221b0((unsigned int)(int)g_013f3cb0);
+        ((EA::Thread::Mutex*)v_l8)->Lock(SP::Pollen::kSaveTimeout);
         v_l76_q = (int)((C_00564140*)((int)this + 92))->FUN_00564140((unsigned int)(int)&v_l32_p);
         v_l72_k = (int)(int)*(int*)((char*)v_l76_q + 4);
         v_l68_t = (int)(int)*(int*)(char*)v_l76_q;
@@ -2267,19 +2267,18 @@ bool D_0054efb0::FUN_0054efb0()
         ((C_005543a0*)v_l104_d)->FUN_005543a0((unsigned int)(int)*(int*)((char*)v_l104_d + 4), (unsigned int)(int)*(int*)((char*)v_l104_d + 8));
         *(int*)((char*)v_l104_d + 12) = 0;
         v_l108 = (int)this + 156;
-        ((C_005687d0*)v_l108)->FUN_005687d0((unsigned int)(int)*(int*)((char*)v_l108 + 4), (unsigned int)(int)*(int*)((char*)v_l108 + 8));
+        ((SP::Pollen::AssetIdSetFreeTable*)v_l108)->DoFreeNodes((SP::Pollen::AssetIdNode**)(int)*(int*)((char*)v_l108 + 4), (unsigned int)(int)*(int*)((char*)v_l108 + 8));
         *(int*)((char*)v_l108 + 12) = 0;
-        ((C_0054f1a0*)(int)this)->FUN_0054f1a0();
-        ((C_00922270*)v_l8)->FUN_00922270();
+        ((SP::Pollen::PollinatorAssetDirectory*)(int)this)->FlushMappings();
+        ((EA::Thread::Mutex*)v_l8)->Unlock();
     }
     return *(bool*)((char*)(int)this + 56);
 }
 
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ebcdc[];
+extern "C" char g_13eb938[];
+extern "C" char g_13ebcdc[];
 extern "C" unsigned char g_013f3d8c[];
 struct C_004237d0 { int FUN_004237d0(); };
-struct C_00553b90 { void FUN_00553b90(); };
 struct C_00553e00 { void FUN_00553e00(); };
 struct C_00553fb0 { void FUN_00553fb0(); };
 #pragma pack(push, 1)
@@ -2296,19 +2295,17 @@ void D_005506c0::FUN_005506c0()
     *(int*)(char*)(int)this = (int)g_013f3d8c;
     ((C_00553fb0*)((int)this + 192))->FUN_00553fb0();
     ((C_00553e00*)((int)this + 172))->FUN_00553e00();
-    ((C_00553b90*)((int)this + 152))->FUN_00553b90();
+    ((SP::Pollen::PollenVector<SP::Pollen::PollenString8>*)((int)this + 152))->DestroyVector();
     ((C_004237d0*)((int)this + 136))->FUN_004237d0();
     ((C_004237d0*)((int)this + 120))->FUN_004237d0();
     ((C_004237d0*)((int)this + 88))->FUN_004237d0();
-    *(int*)(char*)(int)this = (int)g_013ebcdc;
-    *(int*)(char*)(int)this = (int)g_013eb938;
+    *(int*)(char*)(int)this = (int)g_13ebcdc;
+    *(int*)(char*)(int)this = (int)g_13eb938;
     return;
 }
 
-extern "C" unsigned char g_01667bac[];
 struct C_00554760 { int FUN_00554760(unsigned int, unsigned int); };
-struct C_005550a0 { int FUN_005550a0(unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00f47380(...);
+struct C_005550a0 { void FUN_005550a0(int, int, int); };
 #pragma pack(push, 1)
 struct Fr0_00553be0 {
     int dead0[10];
@@ -2334,18 +2331,18 @@ void D_00553be0::FUN_00553be0(int a4)
         fb.v_l20 = 0;
         fb.v_l16 = 0;
         fb.v_l12 = 0;
-        fb.v_l20 = (int)g_01667bac;
+        fb.v_l20 = (int)gEmptyString16;
         fb.v_l16 = fb.v_l20;
         fb.v_l12 = fb.v_l20 + 1;
         fb.v_l32 = (int)(int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 4));
         fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_005550a0*)(int)this)->FUN_005550a0((unsigned int)fb.v_l28, (unsigned int)fb.v_l32, (unsigned int)(int)&fb.v_l20);
+        ((C_005550a0*)(int)this)->FUN_005550a0(fb.v_l28, fb.v_l32, (int)&fb.v_l20);
         if (fb.v_l12 - fb.v_l20 > 1) {
             fb.v_l44 = fb.v_l12 - fb.v_l20;
             fb.v_l40 = fb.v_l20;
             if (fb.v_l40 != 0) {
                 fb.v_l36 = fb.v_l40;
-                FUN_00f47380((unsigned int)fb.v_l36);
+                operator delete[]((void*)fb.v_l36);
             }
         }
     } else {
@@ -2489,16 +2486,14 @@ public:
     virtual void v14(); virtual void v15(); virtual void v16();
     virtual void RegisterFactory(bool bRegister, Factory* pFactory, uint32_t group);
 };
-IResourceManager* GetManager();
 }
 }
 using EA::ResourceMan::Key;
 
 namespace eastl {
-void EASTLFree(void* p);
 class allocator_s00551b60 { public:
     allocator_s00551b60() {}
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; ::operator delete[](pMemory); }
 };
 typedef allocator_s00551b60 allocator;
 template <class T> struct equal_to { equal_to() {} bool operator()(const T& a, const T& b) const { return a == b; } };
@@ -2672,8 +2667,8 @@ template <class T> struct basic_string {
     T* mpCapacity;
     allocator mAllocator;
 
-    basic_string(const basic_string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
-    basic_string(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + CharStrlen(p)); }
+    basic_string(const basic_string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->RangeInitialize(x.mpBegin, x.mpEnd); }
+    basic_string(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->RangeInitialize(p, p + CharStrlen(p)); }
     ~basic_string() { DeallocateSelf(); }
     static uint32_t CharStrlen(const char* p) { return strlen(p); }
     void RangeInitialize(const T* pBegin, const T* pEnd);
@@ -2692,11 +2687,11 @@ template <class T> struct basic_string {
     T* end() { return mpEnd; }
     basic_string& operator=(const basic_string& x) {
         if (&x != this)
-            assign(x.mpBegin, x.mpEnd);
+            reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     basic_string& assign(const T* pBegin, const T* pEnd);
-    basic_string& assign(const T* p, uint32_t n) { return assign(p, p + n); }
+    basic_string& assign(const T* p, uint32_t n) { return reinterpret_cast<basic_string&>(reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->assign(p, p + n)); }
     T* erase(T* pBegin, T* pEnd);
     basic_string& append(uint32_t n, T c);
     void resize(uint32_t n, T c);
@@ -2786,7 +2781,7 @@ template <class T> void basic_string<T>::resize(uint32_t n, T c)
     if (n < s)
         erase(mpBegin + n, mpEnd);
     else if (n > s)
-        append(n - s, c);
+        reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->append(n - s, c);
 }
 template void basic_string<wchar_t>::resize(uint32_t, wchar_t);
 // @ 0x005527A0
@@ -2808,10 +2803,9 @@ struct AtomEntry_s00551b60 {
 };
 typedef AtomEntry_s00551b60 AtomEntry;
 }
-uint64_t ParseAssetID(const char* pID);
 
 namespace Pollen {
-extern const char* kAssembledContentTag;
+using ::SP::Pollen::kAssembledContentTag;
 
 class cAssetMetadata_s00551b60 : public EA::ResourceMan::ResourceObject {
 public:
@@ -2873,7 +2867,7 @@ bool cAssetMetadata_s00551b60::UpdateFromEntry(const Feed::AtomEntry* pEntry, co
     bool bChanged = false;
     ScratchSlots<1>();
     if (pEntry) {
-        const uint64_t nAssetID = ParseAssetID(pEntry->mID.c_str());
+        const uint64_t nAssetID = ::SP::ParseAssetID(pEntry->mID.c_str());
         if (nAssetID == mnAssetID) {
             if (eastl::find(mFeedURITable.begin(), mFeedURITable.end(), feedURI) == mFeedURITable.end()) {
                 mFeedURITable.push_back(feedURI);
@@ -2923,7 +2917,7 @@ bool GetParentServerID(cAssetMetadata* pMetadata, uint64_t* pParentID, uint64_t*
     uint64_t parentID = (uint64_t)-1;
     uint64_t originalID = (uint64_t)-1;
     if (pMetadata) {
-        Key parentKey = pMetadata->GetParentKey();
+        Key parentKey = reinterpret_cast<const Key&>(reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetParentKey());
         cAssetMetadata* pParent = 0;
         int nMaxDepth = 32;
         if (parentKey.mInstance)
@@ -2932,32 +2926,32 @@ bool GetParentServerID(cAssetMetadata* pMetadata, uint64_t* pParentID, uint64_t*
             if (parentKey.mInstance) {
                 EA::ResourceMan::ResourcePtr<EA::ResourceMan::ResourceObject> pResource;
                 EA::ResourceMan::ResourceKey metaKey(parentKey.mInstance, 0x030BDEE3, parentKey.mGroup);
-                if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+                if (reinterpret_cast<EA::ResourceMan::IResourceManager*>(::SP::ResourceManager())->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
                     bResult = true;
                     pParent = object_cast<cAssetMetadata>(pResource);
-                    parentKey = pParent->GetParentKey();
-                    parentID = pParent->GetAssetID();
-                    if (pParent->GetOriginalParentAssetID() != (uint64_t)-1)
-                        originalID = pParent->GetOriginalParentAssetID();
+                    parentKey = reinterpret_cast<const Key&>(reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetParentKey());
+                    parentID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetAssetID();
+                    if (reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetOriginalParentAssetID() != (uint64_t)-1)
+                        originalID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetOriginalParentAssetID();
                     if (!parentKey.mInstance && parentID == (uint64_t)-1)
-                        parentID = pParent->GetParentAssetID();
+                        parentID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetParentAssetID();
                 } else {
                     if (pParent)
-                        parentID = pParent->GetParentAssetID();
+                        parentID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetParentAssetID();
                     break;
                 }
             }
             if (--nMaxDepth == 0) {
                 if (parentID == (uint64_t)-1 && pParent)
-                    parentID = pParent->GetParentAssetID();
+                    parentID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pParent)->GetParentAssetID();
                 break;
             }
         }
         if (parentID == (uint64_t)-1)
-            parentID = pMetadata->GetParentAssetID();
+            parentID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetParentAssetID();
         if (originalID == (uint64_t)-1) {
-            if (pMetadata->GetOriginalParentAssetID() != (uint64_t)-1)
-                originalID = pMetadata->GetOriginalParentAssetID();
+            if (reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetOriginalParentAssetID() != (uint64_t)-1)
+                originalID = reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetOriginalParentAssetID();
             else
                 originalID = parentID;
         }
@@ -2975,15 +2969,15 @@ int GetAssetState(const Key& key)
         Key metaKey = key;
         metaKey.mType = 0x030BDEE3;
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::ResourceObject> pObject;
-        EA::ResourceMan::IResourceManager* pResourceMan = EA::ResourceMan::GetManager();
+        EA::ResourceMan::IResourceManager* pResourceMan = reinterpret_cast<EA::ResourceMan::IResourceManager*>(::SP::ResourceManager());
         uint32_t nFlags = 0;
         uint64_t nServerID = (uint64_t)-1;
         if (pResourceMan->GetResource(metaKey, pObject.AsPPTypeParam(), 0, 0, 0, 0)) {
             cAssetMetadata* pMetadata = object_cast<cAssetMetadata>(pObject);
             if (pMetadata) {
-                if (pMetadata->GetAssetID() < 0xFFFFFFFF)
+                if (reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetAssetID() < 0xFFFFFFFF)
                     return 0;
-                if (pMetadata->IsShared())
+                if (reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->IsShared())
                     return 1;
             }
         }
@@ -2997,7 +2991,7 @@ bool GetAssetMetadata(const Key& key, cAssetMetadata** ppMetadata)
 {
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::ResourceObject> pResource;
     EA::ResourceMan::ResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
-    if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+    if (reinterpret_cast<EA::ResourceMan::IResourceManager*>(::SP::ResourceManager())->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
         AutoRefCount<cAssetMetadata> pMetadata(object_cast<cAssetMetadata>(pResource));
         if (pMetadata) {
             if (ppMetadata)
@@ -3013,9 +3007,9 @@ const wchar_t* GetAssetName(const Key& key)
 {
     EA::ResourceMan::ResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::ResourceObject> pRes;
-    EA::ResourceMan::GetManager()->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
+    reinterpret_cast<EA::ResourceMan::IResourceManager*>(::SP::ResourceManager())->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
     cAssetMetadata* pMetadata = object_cast<cAssetMetadata>(pRes.mpObject);
-    return pMetadata ? pMetadata->GetName() : 0;
+    return pMetadata ? reinterpret_cast< ::SP::Pollen::PollinatorAssetMetadata*>(pMetadata)->GetName() : 0;
 }
 }
 }
@@ -3174,13 +3168,11 @@ public:
     virtual void v14(); virtual void v15(); virtual void v16();
     virtual void RegisterFactory(bool bRegister, Factory* pFactory, uint32_t group);
 };
-IResourceManager* GetManager();
 }
 }
 using EA::ResourceMan::Key;
 
 namespace eastl {
-void EASTLFree(void* p);
 }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);
 namespace eastl {
@@ -3189,7 +3181,7 @@ class allocator_s00553cc0 { public:
     void* allocate(uint32_t n, int flags = 0) {
         return new ("EASTL", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209) char[n];
     }
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; ::operator delete[](pMemory); }
 };
 typedef allocator_s00553cc0 allocator;
 void* allocate_memory(allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
@@ -3391,7 +3383,6 @@ typedef DateTime_s00553cc0 DateTime;
 } }
 
 namespace eastl {
-extern wchar_t gEmptyString;
 template <class T> struct char_traits_len;
 template <class T> struct basic_string {
     T* mpBegin;
@@ -3402,7 +3393,7 @@ template <class T> struct basic_string {
     enum { npos = 0xFFFFFFFF };
     basic_string() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
     void AllocateSelf() {
-        mpBegin = (T*)&gEmptyString;
+        mpBegin = (T*)::gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -3426,8 +3417,8 @@ template <class T> struct basic_string {
         const T array[] = { ' ', '\t', 0 };
         erase(find_last_not_of(array) + 1);
     }
-    basic_string(const basic_string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
-    basic_string(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + CharStrlen(p)); }
+    basic_string(const basic_string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->RangeInitialize(x.mpBegin, x.mpEnd); }
+    basic_string(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->RangeInitialize(p, p + CharStrlen(p)); }
     ~basic_string() { DeallocateSelf(); }
     static uint32_t CharStrlen(const char* p) { return strlen(p); }
     void RangeInitialize(const T* pBegin, const T* pEnd);
@@ -3446,11 +3437,11 @@ template <class T> struct basic_string {
     T* end() { return mpEnd; }
     basic_string& operator=(const basic_string& x) {
         if (&x != this)
-            assign(x.mpBegin, x.mpEnd);
+            reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     basic_string& assign(const T* pBegin, const T* pEnd);
-    basic_string& assign(const T* p, uint32_t n) { return assign(p, p + n); }
+    basic_string& assign(const T* p, uint32_t n) { return reinterpret_cast<basic_string&>(reinterpret_cast< ::SP::Pollen::PollenString<T>*>(this)->assign(p, p + n)); }
     T* erase(T* pBegin, T* pEnd);
     basic_string& append(uint32_t n, T c);
     void resize(uint32_t n, T c);
@@ -3515,7 +3506,7 @@ inline OutputIterator copy(InputIterator first, InputIterator last, OutputIterat
 struct sp_vector_allocator_s00553cc0 {
     const char* mpName;
     uint32_t mFlags;
-    static void FreeBlock(void* p) { void* const pMemory = p; EASTLFree(pMemory); }
+    static void FreeBlock(void* p) { void* const pMemory = p; ::operator delete[](pMemory); }
     void deallocate(void* p, uint32_t) {
         if (*((uint32_t*)p - 1))
             FreeBlock(p);
@@ -3525,7 +3516,7 @@ typedef sp_vector_allocator_s00553cc0 sp_vector_allocator;
 struct vector_allocator {
     const char* mpName;
     uint32_t mFlags;
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; ::operator delete[](pMemory); }
 };
 template <class A> inline void EASTLFreeN(A& a, void* p, uint32_t n) { a.deallocate(p, n); }
 
