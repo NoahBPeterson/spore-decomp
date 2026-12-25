@@ -91,9 +91,9 @@ extern "C" void __cdecl FUN_00fd3c10(S1_00fd3c10* arg1)
         int n5 = (int)&obj1->f_2a8;
         int n6 = n5;
         if (!(obj1->f_160 != 1)) {
-            memcpy((void*)n6, (void*)g_01492328, (unsigned int)64);
-        } else {
             memcpy((void*)n6, (void*)g_01492368, (unsigned int)64);
+        } else {
+            memcpy((void*)n6, (void*)g_01492328, (unsigned int)64);
         }
         FUN_00fd2d60(obj1, n5);
         n1 = 0;
