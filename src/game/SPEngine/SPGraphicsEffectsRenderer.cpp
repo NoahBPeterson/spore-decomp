@@ -54,9 +54,6 @@ struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
 class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem() throw();   // 0x0067dd40
 class cTextureManager; cTextureManager* TextureManager();     // 0x0067dd60
 void SetShaderData(rw::graphics::EmbeddedState*) throw();      // 0x00777b50
-struct cFrustumCull_s006f_fe00 {
-    unsigned int FrustumTestSphere(int* a, int* b, unsigned int flags);  // 0x00700120
-};
 }
 unsigned int EffectsResources() throw();   // 0x0067ddf0
 struct VertexDescription;
@@ -1202,7 +1199,7 @@ struct ModelSlot {
     char mReserved4a[0x70 - 0x4a];
 };
 struct CamBlock {
-    __forceinline unsigned FrustumTestSphere(const float* mn, const float* mx, unsigned flags) { return ((SP::cFrustumCull_s006f_fe00*)this)->FrustumTestSphere((int*)mn, (int*)mx, flags); }  // 0x00700120
+    unsigned FrustumTestSphere(const float* mn, const float* mx, unsigned flags);  // 0x00700120
     void SetA(float f);  // 0x006ffa80 (this = renderer+0x260)
 };
 struct Effects0B90 {
@@ -4733,7 +4730,7 @@ void S6::m470(int a, uint flags, int c, void* viewer)
                 b2[0] = *(float*)((char*)e + 0x30);
                 b2[1] = *(float*)((char*)e + 0x34);
                 b2[2] = *(float*)((char*)e + 0x38);
-                uint r = ((SP::cFrustumCull_s006f_fe00*)(self + 0x260))->FrustumTestSphere((int*)b2, (int*)b1, 0x200);
+                uint r = ((uint(__thiscall*)(void*, float*, float*, uint))f700120)(self + 0x260, b2, b1, 0x200);
                 if ((r & 0x40) != 0)
                     skip = true;
             }
