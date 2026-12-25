@@ -729,3 +729,7 @@ extern const float kf_1459e18 = 7.04f;  // 0x01459e18
 extern "C" const float g_1459fbc = 1.5258789e-05f;  // 0x01459fbc
 extern const signed char gDirX[4] = { -1, 0, 1, 0 };  // 0x01465420 grid neighbour x steps
 extern const signed char gDirY[4] = { 0, -1, 0, 1 };  // 0x01465424 grid neighbour y steps
+extern const float kTwoToMinus16 = 1.0f / 65536.0f;  // 0x01475160
+extern const float kWeaponPi = 3.1415927f;  // 0x0157d364
+extern const float g_0157e900_cbf = 1.6f;  // 0x0157e900
+extern const float g_0157e904_cbf = 128.0f;  // 0x0157e904
