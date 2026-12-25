@@ -1140,6 +1140,7 @@ struct cSPMissionMultiDelivery_s00c5_8920 {
     void Reset();                                           // 0x00c49f90
     bool IsInBuyerPlanetList(void* target);                 // 0x00c570e0
     bool PickItemPlanets(u32 minCount, u32 maxCount);       // 0x00c59240
+    bool ShowStarMapDestinationIndicator(bool fetched);     // 0x00c59980
     i32  CreateStarMapDestinationIndicator(cStarRecord* from, cStarRecord* to, u32 param); // 0x00c58b70
     f32  ReadMinRange();                                    // 0x00c45b80
     f32  ReadMaxRange();                                    // 0x00c45bd0
@@ -2649,33 +2650,71 @@ u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
     return 1;
 }
 
-// @ 0x00c59980
-u8 cMissionMultiStep::FUN_00c59980(void* param)
-{
-    if (!((SP::cSPMission*)this)->IsTutorialMission()) {
-        return 0;
+struct cVisualHandle {
+    i32 mValue;
+    cVisualHandle() {}
+    cVisualHandle(i32 value) : mValue(value) {}
+};
+struct cHandleVector {
+    cVisualHandle* mpBegin;                       // 0x00
+    cVisualHandle* mpEnd;                         // 0x04
+    cVisualHandle* mpCap;                         // 0x08
+
+    i32 size() const { return (i32)(mpEnd - mpBegin); }
+    void erase(cVisualHandle* first, cVisualHandle* last)
+    {
+        memmove(first, last, (i32)((char*)mpEnd - (char*)last));
+        mpEnd -= last - first;
     }
-    void* base = *(void**)((u8*)this + 0x9c);
-    i32_s00c5_9540 seed = (i32_s00c5_9540)((void*)((::cBioElemSort*)MOPS((void*)((u8*)base + 0x13c)))->SortBanners());
-    if (seed == 0) {
-        return 0;
-    }
-    u8** vec = (u8**)((u8*)this + 0x21c);
-    i32_s00c5_9540 n = (i32_s00c5_9540)(vec[1] - vec[0]) >> 2;
-    for (i32_s00c5_9540 i = 0; i < n; i++) {
-        i32_s00c5_9540 id = *(i32_s00c5_9540*)(vec[0] + i * 4);
-        if (id != -1) {
-            void* sm = MOPS((void*)id)->FUN_01046fc0(0);
-            (*(void(__thiscall**)(void*))((char*)vtbl(sm) + 0x0))(sm);
+    void push_back(const cVisualHandle& value)
+    {
+        if (mpEnd < mpCap) {
+            cVisualHandle* const slot = mpEnd;
+            mpEnd = slot + 1;
+            if (slot)
+                *slot = value;
+        } else {
+            ((::SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, *(const unsigned int*)&value);
         }
     }
-    // collapse the record vector
-    u8* src = vec[1];
-    u8* dst = vec[0];
-    memmove(dst, src, (u32)(src - dst));
-    vec[1] = vec[1] - (src - dst);
-    (void)param;
-    return 1;
+};
+// @ 0x00c59980
+// Draws the mission's routes on the star map: between the pickup planet and each buyer and, until the items are
+// fetched, to each planet that has one.
+bool cSPMissionMultiDelivery_s00c5_8920::ShowStarMapDestinationIndicator(bool fetched)
+{
+    if (!((SP::cSPMission*)this)->IsTutorialMission())
+        return false;
+    cStarRecord* const home = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
+    if (home == 0)
+        return false;
+
+    cHandleVector& handles = *(cHandleVector*)&mpHandleVecBegin;
+    const i32 count = handles.size();
+    for (i32 i = 0; i < count; ++i) {
+        const i32 handle = handles.mpBegin[i].mValue;
+        if (handle != -1)
+            GetStarMap()->RemoveVisual((VEffect*)handle, false);
+    }
+    handles.erase(handles.mpBegin, handles.mpEnd);
+
+    const i32 buyerCount = (i32)(mBuyerVec.mpEnd - mBuyerVec.mpBegin);
+    for (i32 i = 0; i < buyerCount; ++i) {
+        cVisualHandle handle;
+        if (!fetched) {
+            handle = CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0xc5c19b3b);
+            handles.push_back(handle);
+        } else {
+            handle = CreateStarMapDestinationIndicator((cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), home, 0xc5c19b3b);
+            handles.push_back(handle);
+        }
+    }
+    if (!fetched) {
+        const i32 itemCount = (i32)(mItemVec.mpEnd - mItemVec.mpBegin);
+        for (i32 i = 0; i < itemCount; ++i)
+            handles.push_back(CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0x49ca7b6));
+    }
+    return true;
 }
 
 static __forceinline u32 GetIntProperty_00c59b50(const SP::cPropertyList* list, u32 id)

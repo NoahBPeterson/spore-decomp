@@ -1,0 +1,8 @@
+# 0x00c59980: c2's choices that make cl 15.00 build retail's bytes from SPMissionMultiDelivery.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+slot ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z _home$ -8
+slot ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z _handle$30416 -4
+scratch ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z t396 eax
+order ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z 10 4 < 1
+swap ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z 77
+swap ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z 80
