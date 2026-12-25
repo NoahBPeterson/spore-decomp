@@ -31,6 +31,7 @@ extern "C" bool FUN_00753fb0(SP::cJob&, void*);
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "atomic_helpers.h"
 struct ResKey;
 void SPNameFromKeyThunk(ResKey const*, void*, int, int, char const*);  // 0x0068d1a0
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
@@ -1148,34 +1149,44 @@ extern "C" unsigned int gFmtTag_s0068_e9a0;                       // 0x0140369c
 typedef unsigned int   uint32;
 typedef unsigned __int64 uint64;
 typedef unsigned long uintptr_t_s0068_b150;
+uint64 __fastcall AtomicRead64(volatile uint64* p);                                           // 0x0068C140
+struct PopOut {
+    void* a;
+    void* b;
+
+    PopOut() {}
+};
+// The head of a lock-free list: the item pointer in the low half, a change counter in the high half.
+struct FreeItem;
+struct TaggedItem {
+    FreeItem* mpItem;
+    uint32 mnCounter;
+
+    FreeItem* Read() { return (FreeItem*)AtomicRead64((volatile uint64*)this); }
+    bool CompareAndSwap(FreeItem* item, TaggedItem old);
+};
 struct FreeItem {
-    uint32 pad0;
-    uint32 pad4;
-    uint64 next;
+    PopOut mValue;
+    TaggedItem mNext;
 };
 struct FreeList {
-    uint64 mHead;                        // +0x00
+    TaggedItem mHead;                    // +0x00
 
     void Drain();                        // 0x0068C220
-    void Push(uint32 a, uint32 b);       // 0x0068C280
+    void Push(TaggedItem added);         // 0x0068C280
 };
 // ---- items of slice s0068b150 end
 
 // ---- items of slice s0068c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint64 __fastcall AtomicRead64(volatile uint64* p);                                           // 0x0068C140
 struct Atomic64 {
     void Exchange(uint64 v);       // 0x0068C1B0
-};
-struct PopOut {
-    void* a;
-    void* b;
 };
 struct PendingVec {
     void DoInsertValue(void* pos, void* v);   // 0x007E1340 (thiscall)
 };
 struct FreeQueue {
-    uint64 mPop;      // +0x00
-    uint64 mPush;     // +0x08
+    FreeList mFree;   // +0x00  items to use again
+    FreeList mQueued; // +0x08  items with a pending call
     void*  mPending;  // +0x10
     void*  mPendingEnd;//+0x14
     void*  mCapacity; // +0x18
@@ -1185,19 +1196,12 @@ struct FreeQueue {
     uint32 m2c;       // +0x2c
     uint32 m30;       // +0x30
 
-    bool __declspec(noinline) TryPop(void** out);
+    bool __declspec(noinline) TryPop(PopOut* out);
     void Drain();
     void Shutdown();
     void Flush();
     void DrainList();
 };
-struct FreeQueueOps {                                   // FreeList::Push(uint32, uint32) thiscall
-    void Push(uint32 lo, uint32 hi);                    // 0x0068C280
-};
-inline void FreeListPush(void* self, uint32 lo, uint32 hi)
-{
-    ((FreeList*)self)->Push(lo, hi);
-}
 // ---- items of slice s0068c330 end
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4001,81 +4005,67 @@ void PostFileListMessage(DropSource* source) {
 // @ 0x0068c140
 uint64 __fastcall AtomicRead64(volatile uint64* p)
 {
-    volatile uint64 old;
+    uint64 old;
     do {
         old = *p;
-    } while (_InterlockedCompareExchange64((volatile __int64*)p, (__int64)old, (__int64)old) != (__int64)old);
+    } while (!AtomicSetIfEqual64(p, old, old));
     return old;
 }
 
 // @ 0x0068c1b0
 __declspec(noinline) uint64 __fastcall AtomicExchange64(volatile uint64* p, uint64 v)
 {
-    volatile uint64 old;
+    uint64 old;
     do {
         old = *p;
-    } while (_InterlockedCompareExchange64((volatile __int64*)p, (__int64)v, (__int64)old) != (__int64)old);
+    } while (!AtomicSetIfEqual64(p, v, old));
     return old;
 }
 __forceinline void Atomic64::Exchange(uint64 v) { AtomicExchange64((volatile uint64*)this, v); }
 
+__forceinline bool TaggedItem::CompareAndSwap(FreeItem* item, TaggedItem old)
+{
+    const uint64 expected = AtomicRead64((volatile uint64*)&old);
+    const uint64 desired = ((expected & 0xffffffff00000000ui64) | (__int64)(int)item) + 0x100000000ui64;
+    return AtomicSetIfEqual64((volatile uint64*)this, desired, expected);
+}
+
 // @ 0x0068c220
 void FreeList::Drain()
-{    while ((uint32)AtomicRead64(&mHead) != 0) {
-        __declspec(align(8)) uint64 head = mHead;
-        FreeItem* n = (FreeItem*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&head);
-        mHead = n->next;
-        operator delete[]((void*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&head));
-    }}
+{
+    while (mHead.Read()) {
+        __declspec(align(8)) TaggedItem head = mHead;
+        mHead = head.Read()->mNext;
+        operator delete[](head.Read());
+    }
+}
 
 // @ 0x0068c280
-void FreeList::Push(uint32 a, uint32 b)
+void FreeList::Push(TaggedItem added)
 {
-    FreeItem* n = (FreeItem*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&a);
-    n->pad0 = a;
-    n->pad4 = b;
+    added.Read()->mValue = PopOut();
     for (;;) {
-        uint64 m = mHead;
-        ((FreeItem*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&a))->next = m;
-        uint32 node = (uint32)AtomicRead64((volatile uint64*)&a);
-        uint64 local = mHead;
-        uint64 old = AtomicRead64(&local);
-        uint64 desired = (uint64)node | ((uint64)((uint32)(old >> 32) + 1) << 32);
-        if (_InterlockedCompareExchange64((volatile __int64*)&mHead, (__int64)desired, (__int64)old) == (__int64)old)
+        TaggedItem old = mHead;
+        added.Read()->mNext = old;
+        if (mHead.CompareAndSwap(added.Read(), old))
             break;
     }
 }
 
 // @ 0x0068c330
-bool FreeQueue::TryPop(void** out)
+bool FreeQueue::TryPop(PopOut* out)
 {
-    // Tagged-head CAS loop on the push side (+0x08): the popped node stores the next
-    // tagged head at node+0x08, and the ABA tag (high dword) is bumped on every pop.
-    uint64 raw = mPush;
-    uint64 head = AtomicRead64(&raw);
-    if ((uint32)head == 0)
-        return false;
+    TaggedItem head;
     for (;;) {
-        uint64 headCopyRaw = head;
-        uint64 headCopy = AtomicRead64(&headCopyRaw);
-        uint64 nextRaw = *(volatile uint64*)((unsigned)headCopy + 8);
-        uint64 next = AtomicRead64(&nextRaw);
-        uint64 headCopy2Raw = headCopy;
-        uint64 headCopy2 = AtomicRead64(&headCopy2Raw);
-        uint64 desired = (uint64)(uint32)next | ((uint64)((uint32)(headCopy2 >> 32) + 1) << 32);
-        if ((uint64)_InterlockedCompareExchange64((volatile __int64*)&mPush, (__int64)desired,
-                                                  (__int64)headCopy2) == headCopy2) {
-            uint64 nodeRaw = (uint64)(uint32)headCopy;
-            uint64 node = AtomicRead64(&nodeRaw);
-            out[0] = (void*)*(uint32*)(unsigned)node;
-            out[1] = (void*)*(uint32*)((unsigned)node + 4);
-            FreeListPush(this, (uint32)headCopy, (uint32)(headCopy >> 32));
+        head = mQueued.mHead;
+        if (!head.Read())
+            return false;
+        TaggedItem next = head.Read()->mNext;
+        if (mQueued.mHead.CompareAndSwap(next.Read(), head)) {
+            *out = head.Read()->mValue;
+            mFree.Push(head);
             return true;
         }
-        uint64 raw2 = mPush;
-        head = AtomicRead64(&raw2);
-        if ((uint32)head == 0)
-            return false;
     }
 }
 
@@ -4087,7 +4077,7 @@ void FreeQueue::Drain()
         mPendingEnd = (PopOut*)mPendingEnd - 1;
     }
     PopOut v;
-    while (TryPop((void**)&v))
+    while (TryPop(&v))
         ((void (__cdecl*)(void*))v.b)(v.a);
 }
 
@@ -4099,10 +4089,10 @@ void FreeQueue::Shutdown()
         operator delete[](p);
     {
         PopOut v;
-        while (TryPop((void**)&v)) {
+        while (TryPop(&v)) {
         }
     }
-    return ((FreeList*)this)->Drain();
+    return mFree.Drain();
 }
 
 // @ 0x0068c520
@@ -4128,7 +4118,7 @@ FreeQueue* FreeQueueCreate()
 void FreeQueue::Flush()
 {
     PopOut v;
-    while (TryPop((void**)&v)) {
+    while (TryPop(&v)) {
         void** end = (void**)mPendingEnd;
         if (end < (void**)mCapacity) {
             mPendingEnd = end + 2;
