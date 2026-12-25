@@ -392,6 +392,24 @@ def save_facts(path, key, facts):
                                        for sha, f in facts.items()}}, open(path, "w"))
 
 
+def credit_fixes(*owners):
+    """Correct each of `owners` ({address: pull request credited}: new functions, and shape-only ones given their own
+    source) with tools/site/credit_fixes.json, and return the closed pull requests it credits, {number: {who, when,
+    model}}. Each entry takes the functions at `vas` from the pull request `from`, for the reason in `why`: they go to
+    the pull request `to`, which had them first but was closed, or, without `to`, to nobody. A function that `from`
+    does not hold is left alone, so an entry never touches anybody else's."""
+    d = json.load(open(os.path.join(ROOT, "tools", "site", "credit_fixes.json")))
+    for fix in d["fixes"]:
+        for v in (int(x, 16) for x in fix["vas"].split()):
+            for owner in owners:
+                if owner.get(v) == fix["from"]:
+                    if "to" in fix:
+                        owner[v] = fix["to"]
+                    else:
+                        del owner[v]
+    return {int(n): p for n, p in d["closed"].items()}
+
+
 def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     if not prs_path or not os.path.exists(prs_path):
         return []
@@ -429,6 +447,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
         readable[p["number"]] = f["readable"] & done
         rows.append(p)
     save_facts(cache, key, facts)
+    closed = credit_fixes(owner, named)
     out = []
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
@@ -437,6 +456,10 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
         out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
                     "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
+    for n, p in closed.items():
+        mine = [v for v, k in owner.items() if k == n and v in fps]
+        out.append({"n": n, "who": p["who"], "when": p["when"], "f": len(mine), "b": sum(fps[v] for v in mine), "o": 0,
+                    "r": sum(k == n for k in named.values()), "ef": 0, "eb": 0, "model": p.get("model", "")})
     return sorted(out, key=lambda r: -r["n"])
 
 
@@ -731,7 +754,8 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
                          E(repo), p["n"], p["n"], p["when"], E(p["who"]), fmt(p["f"]), fmt(p["b"]),
                          fmt(p.get("ef", 0)), fmt(p.get("eb", 0)), fmt(p.get("r", 0)), E(p["model"] or "")))
         b.append('</table></div><p class="note">Counted from pull requests merged since contributions opened '
-                 '(November 2026). Most earlier work was done by the maintainer\'s own agent runs. *"Made readable": '
+                 '(November 2026). A few corrections are listed, with the reason for each, in '
+                 '<code>tools/site/credit_fixes.json</code>. Most earlier work was done by the maintainer\'s own agent runs. *"Made readable": '
                  'byte-exact functions a pull request made easier to read without changing their bytes: it removed '
                  'byte offsets (pointer casts plus a number, such as <code>*(int*)(p + 8)</code>, where the code '
                  'should name a member), or it gave a function whose bytes a generated match already reproduced with '
