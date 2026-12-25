@@ -29,6 +29,7 @@ extern "C" char g_1470128[];
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cTerrainEditor.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -53,6 +54,7 @@ struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    CamInfo* initDefault(void* owner);  // 0x00ad7a30
     void* forwardC();  // 0x00ad7b50
 };
 struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -309,7 +311,8 @@ struct cSPMission {
 };
 struct cSPMissionStory201 : cSPMission {
     void*    m180;   // +0x180
-    char     pad_184[0x1f4 - 0x184];
+    char     pad_184[0x1f0 - 0x184];
+    int      m1f0;   // +0x1f0
     cPlanet* m1f4;   // +0x1f4
     unsigned m1f8;   // +0x1f8
     unsigned m1fc;   // +0x1fc
@@ -320,7 +323,16 @@ struct cSPMissionStory201 : cSPMission {
     void GetUIShortDescription();                       // 0x00c5f690
     bool FUN_00c5f770();                                // 0x00c5f770
     bool FUN_00c5fcf0();                                // 0x00c5fcf0
-    void FUN_00c5ff50();                                // 0x00c5ff50
+    void Update(int nMode);                             // 0x00c5ff50
+    cPlanet* GetScannedPlanet() const { return m1f4; }
+    // Moves the story on to a step and refreshes the mission's text; no-op when it is already there.
+    void SetStep(int nStep)
+    {
+        if (m1f0 != nStep) {
+            m1f0 = nStep;
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+        }
+    }
     void OnArtifactScanned();                           // 0x00c60120
 };
 static bool TagNameHelper(cPlanet* planet, wstring* out)
@@ -1069,9 +1081,73 @@ void* FUN_00c5fe00()
     return 0;
 }
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
+struct cHashTableD { bool __thiscall Contains(unsigned int nKey); };   // 0x00c772c0, SPGonzago/SPPlayer.cpp
+struct CActTarget_s00ad_7ad0 { void Dtor(); };      // 0x00ad7ad0, SPGonzago/SmallFunctions.cpp
+struct cTriggerMgr { void PostAction(int nId, int pTarget, int nFlags); };   // 0x00ae09b0, SPGonzago/_at_00ae0000.cpp
+namespace SP { void* TribeRelationshipManager(); void* GetActivePlanet(); }   // 0x00b3d4d0, 0x01021260
+
+// An eastl::string passed by value.
+struct Str3 {
+    char* mpBegin;                        // +0x00
+    char* mpEnd;                          // +0x04
+    char* mpCapacity;                     // +0x08
+    void* mpAllocator;                    // +0x0c
+    __forceinline Str3(const char* pText) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const size_t nLength = strlen(pText);
+        ((cString8*)this)->RangeInitialize((int)(nLength + 1));
+        char* const pBegin = mpBegin;
+        memcpy(pBegin, pText, nLength);
+        mpEnd = pBegin + nLength;
+        *mpEnd = 0;
+    }
+};
+struct CSporeSim { bool AddMission(Str3 name, int nEvent, int bForce); };   // 0x0100a7c0, SPGonzago/SPSimulatorSpaceGame.cpp
+
+// A camera or trigger target that follows a spatial object.
+struct cSpatialActionTarget {
+    cSPVector3 mPosition;                 // +0x00
+    cSPVector3 mVelocity;                 // +0x0c
+    float      mScale;                    // +0x18
+    float      mOrientation[4];           // +0x1c
+    void*      mpSpatial;                 // +0x2c
+    cSpatialActionTarget(void* pSpatial) { ((CamInfo*)this)->initDefault(pSpatial); }
+    ~cSpatialActionTarget() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }
+};
+
+static __forceinline bool HasGameEventOccurred(unsigned int nEvent)
+{
+    return ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(nEvent);
+}
+
 // @ 0x00c5ff50
-void cSPMissionStory201::FUN_00c5ff50()
-{}
+void cSPMissionStory201::Update(int nMode)
+{
+    if (nMode != 1 || !((SP::cSPMission*)this)->IsActive())
+        return;
+
+    cPlanet* pPlanet = (cPlanet*)SP::GetActivePlanet();
+    if (m1f0 == 0 && pPlanet == GetScannedPlanet())
+        SetStep(1);
+
+    if (pPlanet == GetScannedPlanet() && !HasGameEventOccurred(0x4922e1e)) {
+        if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredUFOWreckPlanet", 0x4922e1e, 1)) {
+            cSpatialActionTarget target(FUN_00c5fd90());
+            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+        }
+    }
+
+    if (m1f0 == 2 && pPlanet == (cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())
+        SetStep(3);
+
+    if (pPlanet == (cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet() && !HasGameEventOccurred(0x4922e20)) {
+        if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredRuinPlanet", 0x4922e20, 1)) {
+            cSpatialActionTarget target(FUN_00c5fe00());
+            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+        }
+    }
+}
 
 // @ 0x00c60120
 void cSPMissionStory201::OnArtifactScanned()
