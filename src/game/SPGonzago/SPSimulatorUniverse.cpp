@@ -2212,13 +2212,39 @@ __declspec(noinline) tGrobShockData* tGrobShockData::FUN_01010870(const tGrobSho
     return this;
 }
 
-// @ 0x010108c0
-extern "C" void FUN_010108c0(void) throw(...)
-{}
+typedef bool (__cdecl* UniverseShockCompare)(const tGrobShockData&, const tGrobShockData&);
 
+// eastl::insertion_sort of the shock list
+// @ 0x010108c0
+void __cdecl FUN_010108c0(tGrobShockData* first, tGrobShockData* last, UniverseShockCompare compare)
+{
+    if (first != last) {
+        tGrobShockData* iCurrent;
+        tGrobShockData* iNext;
+        tGrobShockData* iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const tGrobShockData temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; iNext != first && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
+// eastl::insertion_sort_simple of the shock list
 // @ 0x010109f0
-extern "C" void FUN_010109f0(void) throw(...)
-{}
+void __cdecl FUN_010109f0(tGrobShockData* first, tGrobShockData* last, UniverseShockCompare compare)
+{
+    for (tGrobShockData* current = first; current != last; ++current) {
+        tGrobShockData* end = current;
+        tGrobShockData* prev = current;
+        const tGrobShockData value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
 
 // @ 0x01010b30
 tGrobShockData* FUN_01010b30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
@@ -2266,8 +2292,6 @@ tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last
     }
     return result;
 }
-
-typedef bool (__cdecl* UniverseShockCompare)(const tGrobShockData&, const tGrobShockData&);
 
 // @ 0x01010ea0
 void FUN_01010ea0(tGrobShockData* first, int top, int hole,
