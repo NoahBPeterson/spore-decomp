@@ -79,7 +79,6 @@ extern "C" unsigned int FUN_00c00ad0(int);  // 0x00c00ad0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cTribePlanner;
 using SP::cPropertyManager;
-using SP::cReservationGrid;
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -3311,12 +3310,10 @@ struct TribeMapB {
 };
 void SlotRehash(SlotPair* out, SlotPair lo, SlotPair hi, uint32_t** extra);   // 0x00c8ecb0
 // The members and bases of SP::cTribe that its destructor tears down.
-struct cTribeGrid7220 { char mData[0x1310]; cTribeGrid7220(); ~cTribeGrid7220(); };                    // 0x00cc7c50 (cReservationGrid)
-struct cTribeTimer7220 { char mData[0x20]; cTribeTimer7220(); void Stop(); ~cTribeTimer7220(); };                    // 0x00b638b0 (cGonzagoTimer)
-struct cTribeToolCircle7220 { char mData[0x64]; cTribeToolCircle7220(); ~cTribeToolCircle7220(); };          // 0x00afbad0 (cActionCircle)
+struct cReservationGrid { char mData[0x1310]; cReservationGrid(); ~cReservationGrid(); };   // 0x00cc7e10, 0x00cc7c50 (SPReservationGrid.cpp)
 struct cTribeRefVector7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeRefVector7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeRefVector7220(); };            // 0x00ae6970
 struct cTribeSelectables7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeSelectables7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeSelectables7220(); };        // 0x00ad92d0
-struct cTribeOwned7220 { int mReaction; int mTarget; cSPVector3 mPosition; float mRadius; cTribeOwned7220(); ~cTribeOwned7220(); };                                      // 0x00c2e4e0
+struct CReactionTarget { int type; int target; float x, y, z, t; CReactionTarget(); ~CReactionTarget(); };   // 0x01062ee0, 0x00c2e4e0 (SP::cUfoReactionHelper)
 struct cTribeArray7220 {                                                             // eastl::vector<T, sp_vector_allocator>
     void* mpBegin;
     void* mpEnd;
@@ -3358,7 +3355,7 @@ struct cTribePlanner7220 {
 struct cTribeModeObject7220 { virtual void GameModeSlot0(); };
 struct cTribeHandler7220 { virtual void HandlerSlot0(); char mData[0x2c]; };
 struct cTribeName7220 { virtual void NameSlot0(); char mData[0xe8]; };
-struct cTribeSub120 {
+struct SpatialObjS_s00b308f0 {
 virtual void s00();
 virtual void s04();
 virtual void s08();
@@ -3372,10 +3369,10 @@ virtual void s24();
 virtual void s28();
     virtual bool Query();                                 // slot 0x2c
     char mData[0xd0];
-    cTribeSub120();                                        // 0x00c89630
-    ~cTribeSub120();                                       // 0x00c8a420
+    SpatialObjS_s00b308f0();                                        // 0x00c89630
+    ~SpatialObjS_s00b308f0();                                       // 0x00c8a420
 };
-struct cTribeCommunity7220 : public cTribeModeObject7220, public cTribeHandler7220, public cTribeName7220 {
+struct cCommunity_s00c0_11c0 : public cTribeModeObject7220, public cTribeHandler7220, public cTribeName7220 {
     virtual void CommunitySlot1();
     virtual void CommunitySlot2();
     virtual void CommunitySlot3();
@@ -3412,24 +3409,23 @@ struct cTribeCommunity7220 : public cTribeModeObject7220, public cTribeHandler72
     virtual void CommunitySlot34();
     virtual void CommunitySlot35();
     virtual SpVec* GetValueList();                         // +0x90
-    cTribeCommunity7220();                                 // 0x00c011c0
-    ~cTribeCommunity7220();                                // 0x00bdd680
+    cCommunity_s00c0_11c0();                                 // 0x00c011c0
+    ~cCommunity_s00c0_11c0();                                // 0x00bdd680
 };
-struct cTribeTarget7220 { virtual void TargetSlot0(); char mData[0x14]; cTribeTarget7220(); ~cTribeTarget7220(); };   // 0x00ac0520
-struct cTribeBundle7220 { virtual void BundleSlot0(); char mData[0x20]; cTribeBundle7220(); ~cTribeBundle7220(); };   // 0x00cee7a0
-struct cTribeColors7220 { virtual void ColorsSlot0(); char mData[0x2c]; cTribeColors7220(); ~cTribeColors7220(); };   // 0x00b6edf0
+namespace SP { struct cGameBundleContainer_s00cee7a0 { cGameBundleContainer_s00cee7a0(); virtual ~cGameBundleContainer_s00cee7a0(); char mData[0x20]; }; }   // 0x00cee630, 0x00cee7a0
+struct cColorSet { cColorSet(); virtual ~cColorSet(); char mData[0x2c]; };   // 0x00b6f280, 0x00b6edf0
 extern "C" cReserveParams gReserveParams;                 // 0x01581208
 struct cPlanetModel_s00c9_7220 { cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction); };   // 0x00b815a0
-struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
-                           public cTribeSub120,              // +0x120 (cSpatialObject)
-                           public cTribeTarget7220,          // +0x1f4 (cInteractionTarget)
-                           public cTribeBundle7220,          // +0x20c
-                           public cTribeColors7220 {         // +0x230 (cColorSet)
+struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
+                           public SpatialObjS_s00b308f0,              // +0x120 (cSpatialObject)
+                           public SP::cInteractionTarget,          // +0x1f4 (cInteractionTarget)
+                           public SP::cGameBundleContainer_s00cee7a0,          // +0x20c
+                           public cColorSet {         // +0x230 (cColorSet)
     EA::AutoRefCount<cRefObj> mpFoodMat;                   // +0x260
     bool        mbMotiveCheatOn;  // +0x264
     float       mRSquareSize;     // +0x268
     uint32_t    mCurrentVignetteInstanceId;                // +0x26c
-    cTribeTimer7220 mVignetteTimer;                        // +0x270
+    SP::cGonzagoTimer mVignetteTimer;                        // +0x270
     EA::AutoRefCount<cTribePlanner7220> mpPlanner;         // +0x290
     cTribeArray7220 mChatAreas;   // +0x294
     cTribeArray7220 mPanicBubbles;                         // +0x2a8
@@ -3459,20 +3455,20 @@ struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
     cTribeRefVector7220 mTools;                            // +0x36c
     cTribeRefVector7220 mSocialTools;                      // +0x380
     TribeMapB   map394;           // +0x394  mToolActionCircles
-    cTribeToolCircle7220 mToolLayout;                      // +0x3b4
+    SP::cActionCircle mToolLayout;                      // +0x3b4
     cTribeFixedArray7220<0xb4> mArray418;                  // +0x418
     TribeMap    map4e4;           // +0x4e4
     float       mFireIdlePos[3];  // +0x504
-    cTribeTimer7220 mPopulationTimer;                      // +0x510
-    cTribeTimer7220 mToolsTimer;                           // +0x530
+    SP::cGonzagoTimer mPopulationTimer;                      // +0x510
+    SP::cGonzagoTimer mToolsTimer;                           // +0x530
     uint32_t    mTribeArchetype;  // +0x550
     bool        mPitInUse;        // +0x554
     bool        mEntranceInUse;   // +0x555
     bool        mAbandoned;       // +0x556
     bool        mGoodyPopped;     // +0x557
-    cTribeGrid7220 mRGrid;        // +0x558
+    cReservationGrid mRGrid;        // +0x558
     cTribeExchange7220 mTrackedInteractions[4];            // +0x1868
-    cTribeOwned7220* mpOwned18c8; // +0x18c8  mpUfoReactionHelper
+    CReactionTarget* mpOwned18c8; // +0x18c8  mpUfoReactionHelper
     uint32_t    mpSpecies[14];    // +0x18cc
     cTribeFixedArray7220<0xa8> mSpeciesKeys;               // +0x1904  14 keys
     EA::AutoRefCount<cRefObj> mpDomesticatedAnimalsPen;    // +0x19c4
@@ -4068,8 +4064,8 @@ VPAD(41);
     uint32_t pad534[(0x550 - 0x534) / 4];
     uint32_t mTribeArchetype;                                                  // +0x550
     uint32_t pad554;
-    cReservationGrid mRGrid;                                                   // +0x558
-    uint32_t pad1864[(0x18cc - 0x558 - sizeof(cReservationGrid)) / 4];
+    SP::cReservationGrid mRGrid;                                               // +0x558
+    uint32_t pad1864[(0x18cc - 0x558 - sizeof(SP::cReservationGrid)) / 4];
     cSpecies* mpSpecies[14];                                                   // +0x18cc
     SpVector<EA::ResourceMan::Key> mSpeciesKeys;                               // +0x1904 (the head of a sp_fixed_vector<Key, 14>)
     uint32_t pad1918[(0x19c4 - 0x1918) / 4];
@@ -8696,9 +8692,9 @@ cTribe_s00c9_7220::cTribe_s00c9_7220()
     FUN_011e073e(mpSpecies, 0, sizeof(mpSpecies));
     ((D_004548d0*)&mSpeciesKeys)->FUN_004548d0(14);
     mpHut = 0;
-    mToolsTimer.Stop();
-    mPopulationTimer.Stop();
-    mpOwned18c8 = new ("Simulator", 0, 0, 0, 0) cTribeOwned7220;
+    mToolsTimer.Reset();
+    mPopulationTimer.Reset();
+    mpOwned18c8 = new ("Simulator", 0, 0, 0, 0) CReactionTarget;
 }
 typedef char cTribeSizeCheck7220[sizeof(cTribe_s00c9_7220) == 0x19e0 ? 1 : -1];
 

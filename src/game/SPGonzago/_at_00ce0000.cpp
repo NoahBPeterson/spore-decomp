@@ -317,19 +317,6 @@ struct Cee650_s6b90 {
 }
 
 
-struct Vec3_s00cee630 {
-    void **mpBegin;   // +0x04
-    void **mpEnd;     // +0x08
-    void **mpCap;     // +0x0c
-};
-struct VecObj18_s00cee630 {
-    void **m_vtbl00;  // +0x00
-    Vec3_s00cee630 m_vec;  // +0x04
-    u32    m_field10; // +0x10
-    u32    m_field14; // +0x14
-    void  *m_owner18; // +0x18
-};
-
 namespace SP {
 struct BundleList_s00cee7a0 {
     void** mpBegin;
@@ -357,6 +344,7 @@ struct cGameBundleContainer_s00cee7a0 {
     AutoRefCountData_s00cee7a0 mpOwner;     // +0x18
     int mContainerCapacity;                 // +0x1c
     float mBundleCapacity;                  // +0x20
+    cGameBundleContainer_s00cee7a0();
     virtual ~cGameBundleContainer_s00cee7a0();
 };
 }
@@ -631,15 +619,12 @@ SP::cGameBundle_s00cee540* SP::cGameBundleContainer_s00cee540::FUN_00cee540(cons
 }
 
 // @ 0x00cee630
-void *__fastcall FUN_00cee630(VecObj18_s00cee630 *o, void *edx)
+SP::cGameBundleContainer_s00cee7a0::cGameBundleContainer_s00cee7a0()
 {
-    (void)edx;
-    o->m_vtbl00 = (void **)g_1478220;
-    o->m_vec.mpBegin = 0;
-    o->m_vec.mpEnd = 0;
-    o->m_vec.mpCap = 0;
-    o->m_owner18 = 0;
-    return o;
+    mBundleList.mpBegin = 0;
+    mBundleList.mpEnd = 0;
+    mBundleList.mpCap = 0;
+    mpOwner.mpObject = 0;
 }
 
 // @ 0x00cee650
