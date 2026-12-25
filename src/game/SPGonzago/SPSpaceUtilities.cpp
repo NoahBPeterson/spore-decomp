@@ -897,46 +897,58 @@ float FUN_01043150(const Curve_s01042450* pCurve, float t)
 }
 
 // Random keyed curve pick on the queried curve's normalised time.
+// RandomDoubleUniform(double) of the generator, inlined by retail: the scaled product is clamped to both ends.
+struct MathRandom_s010431e0 : EA::Random::RandomLinearCongruential
+{
+    inline double RandomDoubleUniform(double limit)
+    {
+        const double value = EA::Random::RandomLinearCongruential::RandomDoubleUniform() * limit;
+        return (value >= limit) ? limit : ((value < 0) ? 0 : value);
+    }
+};
+
+// The keys of a weighted curve: mTime is the weight, mValue the result.
+struct CurveKeys_s010431e0
+{
+    const CurveKey_s01042450* mpKeys;
+    int                       mnCount;
+    CurveKeys_s010431e0(const CurveKey_s01042450* keys, int count) : mpKeys(keys), mnCount(count) {}
+    const CurveKey_s01042450& operator[](int i) const { return mpKeys[i]; }
+    int size() const { return mnCount; }
+};
+
 // @ 0x010431e0
+// Picks one key of the curve at random, each with the probability of its weight.
 float FUN_010431e0(CurveOwner_s01042450* pOwner, unsigned int nProperty)
 {
-    if (pOwner == 0) {
+    if (pOwner == 0)
         return 0.0f;
-    }
+
     const Curve_s01042450* pCurve = pOwner->GetCurve(nProperty);
     int count;
     if ((pCurve->mwFlags & 0x30) != 0) {
         count = pCurve->mnCount;
-        if (count <= 0) {
+        if (count <= 0)
             return 0.0f;
-        }
-    }
-    else {
-        if (pCurve->mwInlineCount == 0) {
+    } else {
+        if (pCurve->mwInlineCount == 0)
             return 0.0f;
-        }
         count = 1;
     }
-    const CurveKey_s01042450* keys = (pCurve->mwFlags & 0x30)
-                          ? pCurve->mpKeys
-                          : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0);
+    const CurveKeys_s010431e0 keys((pCurve->mwFlags & 0x30) ? pCurve->mpKeys
+                                                            : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0),
+                                   count);
+
     float fTotal = 0.0f;
-    for (int i = 0; i < count; i++) {
-        fTotal = keys[i].mTime + fTotal;
-    }
-    double fTarget = (double)fTotal * SP::sMathRandom.RandomDoubleUniform();
-    if (fTarget > (double)fTotal) {
-        fTarget = (double)fTotal;
-    }
-    if (fTarget < 0.0) {
-        fTarget = 0.0;
-    }
+    for (int i = 0; i < keys.size(); i++)
+        fTotal += keys[i].mTime;
+
+    const float fTarget = (float)((MathRandom_s010431e0&)SP::sMathRandom).RandomDoubleUniform(fTotal);
     float fWeight = 0.0f;
-    for (int i = 0; i < count; i++) {
-        fWeight = keys[i].mTime + fWeight;
-        if ((float)fTarget < fWeight) {
+    for (int i = 0; i < keys.size(); i++) {
+        fWeight += keys[i].mTime;
+        if (fWeight > fTarget)
             return keys[i].mValue;
-        }
     }
     return keys[0].mValue;
 }

@@ -68,3 +68,4 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010541f0@@YGDH@Z  010541f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPDeepSpaceProjectileToolStrategy@@QAE_NPAVcSpaceToolData_s0105_54c0__tools@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01055790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StartTool@cSPDefaultBeamTool_s0105_93e0@SP@@QAE_NPAVcSPToolStrategy_s0105_93e0@2@ABUVector3_s0105_93e0@@H@Z  01059f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?OnMouseUp@cSPDragInputProjectileToolStrategy@@QAE_NPAVcSpaceToolData_s0105_54c0__tools@@@Z  010554c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -200,6 +200,8 @@ namespace EA {
 namespace UTFWin {
 struct Vertex2DVector : VectorT<Drawing::Vertex2D_s0095_4a00, Vertex2DVector> {
   void DoInsertValue(Drawing::Vertex2D_s0095_4a00* position, const Drawing::Vertex2D_s0095_4a00& value);  // 0x00884d90
+  uint32_t mAllocator;                     // +0xc
+  Drawing::Vertex2D_s0095_4a00* mpPoolBegin;  // +0x10
 };
 }
 }
@@ -214,7 +216,7 @@ namespace EA {
 namespace UTFWin {
 class Renderable2DBuilder_s0095_4a00 { public:
   Vertex2DVector mVerts;  // +0x0 (fixed_vector<Vertex2D,600>)
-  uint32_t pad0[(0x2ef8 - 0xc) / 4];
+  uint32_t pad0[(0x2ef8 - 0x14) / 4];
   PartVector mParts;  // +0x2ef8 (fixed_vector<Renderable2DPart,16>)
 
   void AddVertex(const Drawing::Vertex2D_s0095_4a00& v);         // 0x00952ee0
@@ -2460,6 +2462,42 @@ void Draw2D_s0095_4a00::FillQuadGrad(const Point2D& p0, uint32_t color0, const P
   mpRenderable->EndPart(4);
 }
 }}  // namespace EA::UTFWin
+
+// The insert has a body here (retail's, 0x00884d90, is matched in EAMessage.cpp): with one in view cl knows that it keeps none of
+// the addresses it gets. Simple loops stand in for its copy helpers, so this body itself is not verified against retail.
+namespace EA { namespace UTFWin {
+// @ 0x00884d90
+__declspec(noinline) inline void Vertex2DVector::DoInsertValue(Drawing::Vertex2D_s0095_4a00* position, const Drawing::Vertex2D_s0095_4a00& value)
+{
+  typedef Drawing::Vertex2D_s0095_4a00 Vertex;
+  if (mpEnd != mpCapacity) {
+    const Vertex* source = &value;
+    if (source >= position && source < mpEnd)
+      ++source;
+    ::new (mpEnd) Vertex(*(mpEnd - 1));
+    for (Vertex* p = mpEnd - 1; p != position; --p)
+      *p = *(p - 1);
+    *position = *source;
+    ++mpEnd;
+  } else {
+    const uint32_t size = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t capacity = size ? size * 2 : 1;
+    Vertex* const data = (Vertex*)operator new[](capacity * sizeof(Vertex), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    Vertex* end = data;
+    for (Vertex* p = mpBegin; p != position; ++p, ++end)
+      ::new (end) Vertex(*p);
+    ::new (end) Vertex(value);
+    ++end;
+    for (Vertex* p = position; p != mpEnd; ++p, ++end)
+      ::new (end) Vertex(*p);
+    if (mpBegin && mpBegin != mpPoolBegin)
+      operator delete[](mpBegin);
+    mpBegin = data;
+    mpEnd = end;
+    mpCapacity = data + capacity;
+  }
+}
+} }
 
 // @ 0x009553e0
 namespace EA { namespace UTFWin {

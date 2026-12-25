@@ -8,6 +8,8 @@
 #include "game/types.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/LoadSaveHelp.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cPlanetModel.h"
@@ -69,9 +71,86 @@ void FUN_00ddc8d0();                             // 0x00ddc8d0  final teardown
 bool IsKeyDown(unsigned int, unsigned int);      // 0x008d3200
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
+// eastl::basic_string<wchar_t>'s out-of-line members have their bodies here as well (they are defined in SPGonzago/SPCinematicManager.cpp and
+// SPEditors/SPAppModeEditorBase.cpp): with them in view cl knows that a string's address is not kept, so its begin pointer can
+// stay in a register across calls.
+extern wchar_t gEmptyString16[];   // 0x01667bac
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    void AllocateSelf(unsigned int);  // 0x00429760
+    unsigned short* mBegin;
+    unsigned short* mEnd;
+    unsigned short* mCap;
+    __declspec(noinline) WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last)  // 0x00429580
+    {
+        if (first != last) {
+            const unsigned int oldSize = (unsigned int)(mEnd - mBegin);
+            const unsigned int count = (unsigned int)(last - first);
+            const unsigned int capacity = (unsigned int)(mCap - mBegin) - 1;
+            const unsigned int required = oldSize + count;
+            if (required > capacity) {
+                const unsigned int grown = (capacity > 8) ? capacity * 2 : 8;
+                const unsigned int size = ((grown > required) ? grown : required) + 1;
+                unsigned short* const text = (unsigned short*)operator new[](size * 2, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+                memmove(text, mBegin, oldSize * 2);
+                memmove(text + oldSize, first, count * 2);
+                text[required] = 0;
+                if (mCap - mBegin > 1 && mBegin)
+                    operator delete[](mBegin);
+                mBegin = text;
+                mEnd = text + required;
+                mCap = text + size;
+            } else {
+                memmove(mEnd + 1, first + 1, (count - 1) * 2);
+                mEnd[count] = 0;
+                *mEnd = *first;
+                mEnd += count;
+            }
+        }
+        return this;
+    }
+    __declspec(noinline) void AllocateSelf(unsigned int n)  // 0x00429760
+    {
+        if (n > 1) {
+            mBegin = (unsigned short*)operator new[](n * 2, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+            mEnd = mBegin;
+            mCap = mBegin + n;
+        } else {
+            mBegin = (unsigned short*)gEmptyString16;
+            mEnd = mBegin;
+            mCap = mBegin + 1;
+        }
+    }
 };
+__declspec(noinline) inline void cWString::RangeInitialize(const wchar_t* s)  // 0x00579a90
+{
+    const wchar_t* end = s;
+    while (*end)
+        ++end;
+    const unsigned int n = (unsigned int)(end - s);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    memcpy(mpBegin, s, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+}
+template <> __declspec(noinline) inline wchar_t* eastl::basic_string<wchar_t>::erase(wchar_t* first, wchar_t* last)  // 0x0042e2f0
+{
+    if (first != last) {
+        memmove(first, last, (mpEnd - last + 1) * sizeof(wchar_t));
+        mpEnd -= last - first;
+    }
+    return first;
+}
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)  // 0x00423650
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        memcpy(mpBegin, first, n * sizeof(wchar_t));
+        erase(mpBegin + n, mpEnd);
+    } else {
+        memcpy(mpBegin, first, (mpEnd - mpBegin) * sizeof(wchar_t));
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)first + (mpEnd - mpBegin), (const unsigned short*)last);
+    }
+    return *this;
+}
 namespace SP {
 struct cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
     bool FUN_00599440(int, int, int);  // 0x00599440
@@ -467,19 +546,52 @@ struct CWorldContainer {
     void* InsertUnique(void** out, CWorldKey* key, int);                  // 0xde5f60
     void* Insert(void** out, CWorldNode* pos, CWorldKey* key, unsigned int reserved);
 };
-struct CEastlString {
-    wchar_t* mpBegin;   // +0x00
-    wchar_t* mpEnd;     // +0x04
-    wchar_t* mpCap;     // +0x08
-
-    void AssignFrom(const CEastlString* other);
+struct WString {
+    wchar_t* mpBegin;     // +0x00
+    wchar_t* mpEnd;       // +0x04
+    wchar_t* mpCapacity;  // +0x08
+    uint32_t mAllocator;  // +0x0c
+    struct CtorDoNotInitialize {};
+    WString(CtorDoNotInitialize, uint32_t n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    __forceinline WString(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((cWString*)this)->RangeInitialize(text);
+    }
+    __forceinline WString(const WString& other) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const wchar_t* const source = other.mpBegin;
+        const int n = (int)(other.mpEnd - source);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        wchar_t* const text = mpBegin;
+        memcpy(text, source, n * 2);
+        mpEnd = text + n;
+        *mpEnd = 0;
+    }
+    __forceinline ~WString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline WString& operator=(const WString& other)
+    {
+        if (&other != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
-struct WString;
-namespace port_00688f00 { WString operator+(const WString& a, const WString& b); }  // 0x00688f00
-__forceinline CEastlString* PathPick(CEastlString* out, CEastlString* in, CEastlString* dir) { return ((CEastlString*(__cdecl*)(CEastlString*, CEastlString*, CEastlString*))&port_00688f00::operator+)(out, in, dir); }
-static __forceinline cWString* AsWString(CEastlString* p) { return (cWString*)p; }
-void CEastlString::AssignFrom(const CEastlString* other) {
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other->mpBegin, other->mpEnd);  // 0x00423650
+namespace port_00688f00 {
+__declspec(noinline) inline WString operator+(const WString& a, const WString& b)  // 0x00688f00
+{
+    WString result(WString::CtorDoNotInitialize(), a.size() + b.size());
+    ((WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((WStr_s0042_92a0*)&result)->Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
+    return result;
+}
 }
 struct ISaveArea {
     virtual void  V00();
@@ -498,10 +610,9 @@ struct CFileSink {
     virtual void AddRef();                     // +0x00
     virtual void Release();                    // +0x04
 };
-struct CDatabasePackedFile {
+struct CDatabasePackedFile {  // EA::ResourceMan::DatabasePackedFile's base at +0x04
     void*     mPad00;                          // +0x00
     CFileSink mSink;                           // +0x04
-    void Construct(const wchar_t* path, void* alloc, void* alloc2);   // 0x8d9f80
 };
 struct CDbBase {
     virtual void B00();                        // +0x00
@@ -538,21 +649,28 @@ virtual void S28();
 struct CObjectDatabase {
     CDbBase   mBase;                           // +0x00
     CDbStream mStream;                         // +0x04
-    void Construct(CDatabasePackedFile* file); // 0x69fa60
 };
+struct SourceDatabase_0069fa60;
+struct ObjectDatabase_0069fa60 {  // defined in SPEngine/SPObjectDatabase.cpp
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);  // 0x0069fa60
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x24];
+};
+struct Binder_00693900 { virtual ~Binder_00693900(); };  // defined in SPEngine/SPLoadSaveHelp.cpp
+// A record of the database, open while this object lives.
 struct C3Record {
-    void*       mpField00;   // +0x00
-    void*       mpField04;   // +0x04
-    void*       mpPayload;   // +0x08
-    void*       mpField0c;   // +0x0c
-    C3Record* Ctor(void* db, void* a, void* b, void* c);   // 0x693cd0
-    void      Destroy();                                   // 0x693900
+    void*                       mpVtable;  // +0x00
+    void*                       mpFile;    // +0x04
+    SP::cIObjectDatabaseIStream* mpStream; // +0x08
+    __forceinline C3Record(void* db, void* a, void* b, void* c) { ((C3ObjA*)this)->C3ObjA::C3ObjA((IC3Target*)db, a, b, c); }
+    __forceinline ~C3Record() { ((Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }  // 0x00693900
 };
-struct CVarListSerializer {
-    unsigned char mStorage[0x48];                            // +0x00..+0x47
-    void Construct(void* area, const void* name, int tag);   // 0x692f90
-    void Read(void* arg);                                    // 0x693e10
-};
+extern unsigned int g_dw1897c18;                    // 0x01897c18
+namespace Simulator { struct Attribute; }
+extern Simulator::Attribute g_spaceGameDataAttributes[];  // 0x015a38b8
 // ---- items of slice s00de6170 end
 
 // ---- items of slice s00de7200 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1053,87 +1171,30 @@ void cInterfaceState::UpdateAlpha(int nDelta)
 // @ 0x00de63e0
 void __fastcall FUN_00de63e0(void* owner)
 {
-    CEastlString fileName;
-    CEastlString savePath;
-    CEastlString fullPath;
+    WString fileName(L"GGEUserData.dat");
+    WString savePath(((ISaveArea*)SP_GetSaveArea(0x4729a47))->GetSavePath());
+    WString path(savePath);
+    path = port_00688f00::operator+(path, fileName);
 
-    fileName.mpBegin = 0;
-    fileName.mpEnd = 0;
-    fileName.mpCap = 0;
-    AsWString(&fileName)->RangeInitialize(L"GGEUserData.dat");
-
-    ISaveArea* area = (ISaveArea *)(SP_GetSaveArea(0x4729a47));
-    const wchar_t* rawSavePath = area->GetSavePath();
-
-    savePath.mpBegin = 0;
-    savePath.mpEnd = 0;
-    savePath.mpCap = 0;
-    AsWString(&savePath)->RangeInitialize(rawSavePath);
-
-    const wchar_t* saveBegin = savePath.mpBegin;
-    int saveLen = (int)((char*)savePath.mpEnd - (char*)saveBegin) >> 1;
-
-    fullPath.mpBegin = 0;
-    fullPath.mpEnd = 0;
-    fullPath.mpCap = 0;
-    ((WStr_s0042_92a0*)&fullPath)->AllocateSelf(saveLen + 1);
-    wchar_t* fullBegin = fullPath.mpBegin;
-    memcpy(fullBegin, saveBegin, (unsigned int)saveLen * 2);
-    fullPath.mpEnd = fullBegin + saveLen;
-    *fullPath.mpEnd = 0;
-
-    // One frame slot serves two purposes in the original: PathPick's result
-    // string, then the C3 record built inside the "initialised" branch.
-    union {
-        CEastlString mPicked;    // +0x00, 12 bytes
-        C3Record     mRecord;    // +0x00, 16 bytes
-    } scratch;
-
-    CEastlString* picked = PathPick(&scratch.mPicked, &fullPath, &fileName);
-    if (picked != &fullPath)
-        fullPath.AssignFrom(picked);
-
-    FreeStringBuffer(scratch.mPicked.mpBegin, scratch.mPicked.mpCap);
-
-    CDatabasePackedFile* file = 0;
-    CDatabasePackedFile* fileMem = (CDatabasePackedFile*)EA::Allocator::ZoneObject::operator new(0x388, "Simulator", 0, 0, 0, 0);
-    if (fileMem != 0) {
-        fileMem->Construct(fullPath.mpBegin, 0, 0);
-        file = fileMem;
-        if (file != 0)
-            file->mSink.AddRef();
-    }
-
-    CObjectDatabase* db = 0;
-    CObjectDatabase* dbMem = (CObjectDatabase*)EA::Allocator::ZoneObject::operator new(0x24, "Simulator", 0, 0, 0, 0);
-    if (dbMem != 0) {
-        dbMem->Construct(file);
-        db = dbMem;
-        if (db != 0)
-            db->mBase.B00();
-    }
+    CDatabasePackedFile* const file = (CDatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) EA::ResourceMan::DatabasePackedFile(0, 0);
+    if (file)
+        file->mSink.AddRef();
+    CObjectDatabase* const db = (CObjectDatabase*)new ("Simulator", 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file);
+    if (db)
+        db->mBase.B00();
 
     db->mStream.S04();
-    db->mStream.SetPath(fullPath.mpBegin);
-
+    db->mStream.SetPath(path.mpBegin);
     if (db->mBase.Init(1, 0)) {
-        CVarListSerializer serializer;
-        scratch.mRecord.Ctor(db, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
-        serializer.Construct(owner, (const void*)0x15a38b8, 0x1a80d26);
-        serializer.Read(scratch.mRecord.mpPayload);
+        C3Record record(db, &g_dw1897c18, &g_dw1897c18, &g_dw1897c18);
+        SP::cVarListSerializer serializer(owner, (SP::cDataSerializerGeneric*)g_spaceGameDataAttributes, SP::cVarListSerializer::kSignature);
+        serializer.Serialize(*record.mpStream);
         db->mStream.Advance();
-        scratch.mRecord.Destroy();
     }
-
     db->mStream.S08();
     db->mBase.B04();
-
-    if (file != 0)
+    if (file)
         file->mSink.Release();
-
-    FreeStringBuffer(fullPath.mpBegin, fullPath.mpCap);
-    FreeStringBuffer(savePath.mpBegin, savePath.mpCap);
-    FreeStringBuffer(fileName.mpBegin, fileName.mpCap);
 }
 
 // @ 0x00de6650

@@ -1752,22 +1752,26 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
 // @ 0x008b9390
 static uint8* FindString(uint8* hay, const char* needle, int n, int start)
 {
-    int len = 0;
-    while (needle[len])
-        ++len;
+    uint8* found = 0;
+    unsigned int len = strlen(needle);
+    char first = needle[0];
     for (int i = start; i < n; ++i) {
-        if (hay[i] != (uint8)needle[0])
-            continue;
-        int k = 1;
-        while (k < len) {
-            if (hay[i + k] != (uint8)needle[k])
+        if (first == (char)hay[i]) {
+            bool same = true;
+            unsigned int k;
+            for (k = 1; k < len; ++k) {
+                if ((char)(hay + i)[k] != needle[k]) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) {
+                found = &hay[i + k];
                 break;
-            ++k;
+            }
         }
-        if (k >= len)
-            return hay + i + k;
     }
-    return 0;
+    return found;
 }
 
 // @ 0x008b9400

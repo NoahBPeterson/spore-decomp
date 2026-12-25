@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  _FUN_01043860  01043860  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_010421c0@@YAXPAUMinimapSource@@PAUMinimapWin@@@Z  010421c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01043310@@YAMPAUCurveOwner_s01042450@@IMH@Z  01043310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_010431e0@@YAMPAUCurveOwner_s01042450@@I@Z  010431e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

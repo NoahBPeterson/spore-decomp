@@ -435,11 +435,11 @@ void FUN_00e54270(char skipPreload) {
   g_pCell->i_e0 = 0;
   g_pCell->b_e4 = 0;
   g_pCell->ve8 = gVecA;
-  g_pCell->f_bc = kF1485720;
+  g_pCell->f_bc = 1.0f;
   Vec3f* v = &g_pCell->v78;
   v->x = 0.0f;
   v->y = 0.0f;
-  v->z = kF13eecd8;
+  v->z = 20.0f;
   g_pCell->v6c = *v;
   g_pCell->f84 = 0.0f;
   g_pCell->Reset();
@@ -489,7 +489,8 @@ void FUN_00e54270(char skipPreload) {
   g_pCell->mOptions->CreateDialog();
 
   AssignRefCounted(g_pCell->mObj94, new("Simulator/Cell/UI", 0, 0, 0, 0) UIRefObj(g_pCell->mLayout, "\x02"));
-  g_pCell->mObj94->Setup();
+  UIRefObj* bar = g_pCell->mObj94;
+  bar->Setup();
   g_pCell->mGrid.Init(0x38, 0x20);
   g_pCell->mLayout->FindWindowByID(-1, 1)->ApplyStyle(gStyle15a8418);
   g_pCell->mOptions->GetWindow()->ApplyStyle(gStyle15a8418);
@@ -499,7 +500,7 @@ void FUN_00e54270(char skipPreload) {
     ResKey pk;
     pk.b = 0xefbda3ff;
     pk.c = 0x40464100;
-    for (int i = 0; i < 3; ++i) {
+    for (unsigned int i = 0; i < 3; ++i) {
       pk.a = gPreloadIds[i];
       g_pCellGfx->mPreload->PreloadTextureList(&pk);
     }

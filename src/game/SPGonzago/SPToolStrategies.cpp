@@ -2707,7 +2707,7 @@ struct Matrix3Rows_s0105_54c0__tools {
     float m[9];
 };
 Vector3 gZeroVector;
-extern Vector3 gDefaultPosition;              // 0x016e20fc
+extern cSPVector3 g_effectPosition;            // 0x016e20fc
 extern Matrix3Rows_s0105_54c0__tools gDefaultBasis;             // 0x016e20d8
 class XformMsg_s0105_54c0__tools {
 public:
@@ -2715,9 +2715,9 @@ public:
     {
         mFlags = 0;
         mCount = 0;
-        mPosition.x = gDefaultPosition.x;
-        mPosition.y = gDefaultPosition.y;
-        mPosition.z = gDefaultPosition.z;
+        mPosition.x = g_effectPosition.x;
+        mPosition.y = g_effectPosition.y;
+        mPosition.z = g_effectPosition.z;
         mScale = 1.0f;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gDefaultBasis)));
     }
@@ -2777,7 +2777,7 @@ public:
     virtual void* Slot20();
     virtual void* Slot24();
     virtual void* Slot28();
-    virtual bool CreateEffect(uint32_t nEffectId, int32_t nFlags,
+    virtual bool CreateEffect(uint64_t nEffectId,
                               IEffect_s0105_54c0__tools** ppEffect);               // +0x2c
 };
 class cGameNounManager_s0105_54c0__tools {
@@ -3974,6 +3974,15 @@ void __stdcall FUN_010551b0(void* param_1, float* param_2)
     ((VfnV)tool->mpUnk16c->mpVtbl->mSlots[kV18])(tool->mpUnk16c, &msg);
 }
 
+static __forceinline cSPVector3 Normalized_s0105_54c0(cSPVector3 v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    return v;
+}
+
 // @ 0x010554c0
 bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__tools* pTool)
 {
@@ -4003,24 +4012,10 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
         origin.z = pOwnerPosition->z;
         LaunchProjectile(pTool, pProjectile, &origin, &pTool->mPressedAt);
 
-        IEffect_s0105_54c0__tools* pEffect = 0;
-        cEffectsManager_s0105_54c0__tools* pManager = (cEffectsManager_s0105_54c0__tools*)SP::EffectsManager();
-        if (pEffect != 0) {
-            IEffect_s0105_54c0__tools* pOld = pEffect;
-            pEffect = 0;
-            pOld->Release();
-        }
-        if (pManager->CreateEffect(((::cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pTool)->GetEffectId(), 0, &pEffect)) {
-            Vector3 facing;
-            facing.x = pressedAt->x - origin.x;
-            facing.y = pressedAt->y - origin.y;
-            facing.z = pressedAt->z - origin.z;
-            float fInv = 1.0f / sqrtf(facing.x * facing.x
-                                      + facing.y * facing.y
-                                      + facing.z * facing.z);
-            facing.x *= fInv;
-            facing.y *= fInv;
-            facing.z *= fInv;
+        EA::AutoRefCount<IEffect_s0105_54c0__tools> pEffect;
+        if (((cEffectsManager_s0105_54c0__tools*)SP::EffectsManager())->CreateEffect((uint32_t)((::cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pTool)->GetEffectId(), pEffect.AsPPTypeParam())) {
+            cSPVector3 delta(pressedAt->x - origin.x, pressedAt->y - origin.y, pressedAt->z - origin.z);
+            cSPVector3 facing = Normalized_s0105_54c0(delta);
 
             XformMsg_s0105_54c0__tools msg;
             msg.mFlags |= 4;
@@ -4035,8 +4030,6 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
             pEffect->Detach(0);
         }
         bResult = true;
-        if (pEffect != 0)
-            pEffect->Release();
     }
 
     *pressedAt = gZeroVector;

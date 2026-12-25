@@ -1926,10 +1926,52 @@ struct B4B060 {
              void* out); // 0xb4b060
 };
 struct CHash { void DoRehash(unsigned int n); };   // 0x00ef7c00
+struct TableHash_00b4b1d0 { TableHash_00b4b1d0() {} };
+struct TableEqual_00b4b1d0 { TableEqual_00b4b1d0() {} };
+struct TableRange_00b4b1d0 { TableRange_00b4b1d0() {} };
+struct TableRanged_00b4b1d0 { TableRanged_00b4b1d0() {} };
+struct TableKey_00b4b1d0 { TableKey_00b4b1d0() {} };
+struct RehashPolicy_00b4b1d0 {      // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint     mnNextResize;
+    RehashPolicy_00b4b1d0(float maxLoadFactor = 1.0f) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+    uint     GetNextBucketCount(uint n);              // 0x00921360
+    uint     GetBucketCount(uint nElementCount);      // 0x009213c0
+};
+struct FixedNodeAllocator_00b4b1d0 : PoolDesc {      // eastl::fixed_hashtable_allocator, 0x100 nodes of 8 bytes
+    FixedNodeAllocator_00b4b1d0() {}
+    FixedNodeAllocator_00b4b1d0(const FixedNodeAllocator_00b4b1d0& other)
+    {
+        char* nodes = (char*)other.head;
+        head = 0;
+        ((FixedPoolBase*)this)->Init(nodes, 0x800, 8, 4, 0);
+        begin = nodes;
+        end = nodes + 0x800;
+        elem = 8;
+        alloc = other.alloc;
+    }
+};
+extern "C" char g_154df28[];    // 0x0154df28
+struct FixedTable_00b41a80 {               // eastl::hashtable
+    TableHash_00b4b1d0 mHash;               // +0x00
+    void**   mpBucketArray;                 // +0x04
+    uint     mnBucketCount;                 // +0x08
+    uint     mnElementCount;                // +0x0c
+    RehashPolicy_00b4b1d0 mRehashPolicy;    // +0x10
+    FixedNodeAllocator_00b4b1d0 mAllocator;           // +0x1c
+    FixedTable_00b41a80(uint bucketCount, const TableHash_00b4b1d0&, const TableRange_00b4b1d0&, const TableRanged_00b4b1d0&,
+                        const TableEqual_00b4b1d0&, const TableKey_00b4b1d0&, const FixedNodeAllocator_00b4b1d0& allocator);   // 0x00b41a80
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void**)g_154df28;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
 struct B4B1D0 {
-    int init(void* a, void* b); // 0xb4b1d0
-    void FUN_00b41a80(void* h, void* a, void** pb, void** pb2, void* bv,
-                      void** pb3, void* desc); // 0xb41a80
+    int init(const TableHash_00b4b1d0& hash, const TableEqual_00b4b1d0& equal); // 0xb4b1d0
     __forceinline void DoFreeNodes(int n) { ((CHash*)this)->DoRehash((unsigned int)n); }   // 0xef7c00
 };
 struct cPairRecord {               // contact of two objects, kept in World70::mRecords
@@ -2140,6 +2182,7 @@ struct HkObj {
 // ---- items moved from slices begin (byte-exact lifted helpers)
 struct PoolRehashPolicy
 {
+    int GetNextBucketCount(unsigned int n);   // 0x00921360
     int GetBucketCount(int key);                                        // 0x009213c0
     void GetRehashRequired(unsigned char* out, int a, int b, int c);    // 0x00921440
 };
@@ -2581,7 +2624,7 @@ struct Inner {
     int m70;                                    // +0x70
 
     Inner() {}
-    Inner(const Inner& src);
+    Inner* Assign(const Inner& src);            // 0x00b4f610
 };
 struct Key3 { int m0, m4, m8; };
 class Outer {
@@ -6101,18 +6144,28 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     return F_b45540(a1, a2, a3, a4, out) != 0;
 }
 
-struct RehashPolicy_00b4b1d0 {      // eastl::prime_rehash_policy
-    float    mfMaxLoadFactor;
-    float    mfGrowthFactor;
-    uint     mnNextResize;
-    uint     GetBucketCount(uint nElementCount) { return As<PoolRehashPolicy*>(this)->GetBucketCount(nElementCount); }    // 0x009213c0
-};
+struct HT_00ef7b90 { void** DoAllocateBuckets(unsigned int n); };   // 0x00ef7b90
+__forceinline uint RehashPolicy_00b4b1d0::GetNextBucketCount(uint n) { return As<PoolRehashPolicy*>(this)->GetNextBucketCount(n); }
+__forceinline uint RehashPolicy_00b4b1d0::GetBucketCount(uint nElementCount) { return As<PoolRehashPolicy*>(this)->GetBucketCount(nElementCount); }
+
+// @ 0x00b41a80
+FixedTable_00b41a80::FixedTable_00b41a80(uint bucketCount, const TableHash_00b4b1d0&, const TableRange_00b4b1d0&, const TableRanged_00b4b1d0&,
+                                         const TableEqual_00b4b1d0&, const TableKey_00b4b1d0&, const FixedNodeAllocator_00b4b1d0& allocator)
+    : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator)
+{
+    if (bucketCount < 2) {
+        reset();
+    } else {
+        mnBucketCount = mRehashPolicy.GetNextBucketCount(bucketCount);
+        mpBucketArray = ((HT_00ef7b90*)this)->DoAllocateBuckets(mnBucketCount);
+    }
+}
 
 // @ 0x00b4b1d0
-int B4B1D0::init(void* a, void* b)
+int B4B1D0::init(const TableHash_00b4b1d0& hash, const TableEqual_00b4b1d0& equal)
 {
     {
-        PoolDesc pool;
+        FixedNodeAllocator_00b4b1d0 pool;
         pool.head = 0;
         char* nodes = (char*)this + 0x43c;
         ((FixedPoolBase*)&pool)->Init(nodes, 0x800, 8, 4, 0);
@@ -6121,9 +6174,8 @@ int B4B1D0::init(void* a, void* b)
         pool.end = nodes;
         pool.elem = 8;
         pool.alloc = (char*)this + 0x34;
-        void* bucketCount = (void*)FixedHash::GetPrevBucketCount(0x101);
-        // &(&a)[1] is b's address again; spelled this way the compiler re-forms it as retail does
-        this->FUN_00b41a80(bucketCount, a, (void**)&b, &(&a)[1], b, (void**)&b, &pool);
+        uint bucketCount = FixedHash::GetPrevBucketCount(0x101);
+        ((FixedTable_00b41a80*)this)->FixedTable_00b41a80::FixedTable_00b41a80(bucketCount, hash, TableRange_00b4b1d0(), TableRanged_00b4b1d0(), equal, TableKey_00b4b1d0(), pool);
     }
     {
         RehashPolicy_00b4b1d0 policy;
@@ -7265,7 +7317,7 @@ static inline PMemSetVec    slotSetVec(u32 a)    { PMemSetVec p;    *(u32*)&p = 
 
 void* __cdecl ResourceMan_GetManager(void);                 // 0x0067dcd0
 __forceinline u8 Obj_59ab70(const float* v) { return ((u8(__cdecl*)(const float*))&::IsValidDirection_s005ab7a0)(v); }   // 0x0059ab70
-void* __cdecl Obj_bbb500(u32 a, u32 b);                     // 0x00bbbe10 thunk -> 0x00bbb500
+void* __cdecl Obj_bbbe10(u32 a, u32 b);                     // 0x00bbbe10 thunk -> 0x00bbb500
 void* __cdecl EAAllocate(u32 size, const char* cat, int a, int b, int c, int d); // 0x00f473a0
 void  __cdecl Obj_b5a410(void);                             // 0x00b5a410
 
@@ -7285,6 +7337,36 @@ extern char* g_someGlobal;               // 0x0167eb88
 }  // namespace ns00b4d220
 void __fastcall FUN_00b4d930(char* self);
 namespace ns00b4d220 {
+struct RehashPolicy_00b4d220 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    u32   mnNextResize;
+    };
+struct HashTable_00b4d220 {
+    u32   mPad;
+    void* mpBucketArray;
+    u32   mnBucketCount;
+    u32   mnElementCount;
+    RehashPolicy_00b4d220 mRehashPolicy;
+    __forceinline void construct() { mRehashPolicy.mfMaxLoadFactor = 1.0f; mRehashPolicy.mfGrowthFactor = g_f1470f1c; mRehashPolicy.mnNextResize = 0; reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void*)g_154df28;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct FixedVector_00b4d220 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    u32   mPad[2];
+    u32   mnHeader;
+    char  mBuffer[0x400];
+    u32   mnSize;                 // +0x418, zeroed by the caller
+    __forceinline void construct() { char* p = mBuffer; mpBegin = p; mpEnd = p; mpCapacity = p + 0x400; mnHeader = 0; }
+};
 // @ 0x00b4d220
 void* __fastcall FUN_00b4d220(char* self)
 {
@@ -7306,35 +7388,19 @@ void* __fastcall FUN_00b4d220(char* self)
     st8(self, 0x26, 0);
     st8(self, 0x28, 0);
     st8(self, 0x31, 0);
-    stf(self, 0x50, kFloatOne);
-    stf(self, 0x54, g_f1470f1c);
-    st32(self, 0x44, (u32)(size_t)g_154df28);
-    st32(self, 0x4c, 0);
-    st32(self, 0x58, 0);
-    char* ring = self + 0x78;
-    st32(self, 0x48, 1);
-    st32(self, 0x60, (u32)(size_t)ring);
-    st32(self, 0x64, (u32)(size_t)ring);
-    st32(self, 0x68, (u32)(size_t)(ring + 0x400));
-    st32(self, 0x74, 0);
+    ((HashTable_00b4d220*)(self + 0x40))->construct();
+    ((FixedVector_00b4d220*)(self + 0x60))->construct();
     st32(self, 0x478, 0);
-    char t;
-    ((::B4B1D0*)(self + 0x47c))->init(&t, &t);
-    stf(self, 0x14d8, kFloatOne);
-    stf(self, 0x14dc, g_f1470f1c);
-    st32(self, 0x14d0, 1);
-    st32(self, 0x14cc, (u32)(size_t)g_154df28);
-    st32(self, 0x14d4, 0);
-    st32(self, 0x14e0, 0);
+    ((::B4B1D0*)(self + 0x47c))->init(TableHash_00b4b1d0(), TableEqual_00b4b1d0());
+    ((HashTable_00b4d220*)(self + 0x14c8))->construct();
     g_someGlobal = 0;
     Obj_b5a410();
     ::FUN_00b4d930(self);
     char* pool = (char*)::operator new[](0xbc, g_1461268, 0, 0u, (const char*)0, 0);
-    if (pool) { ((::cHolder*)pool)->Init(); }
-    else pool = 0;
+    pool = pool ? (char*)((::cHolder*)pool)->Init() : 0;
     g_physPool = pool;
     *(u32*)pool = 0;
-    *(u32*)(g_physPool + 4) = (u32)(size_t)Obj_bbb500(0x1000, 0x1000);
+    *(u32*)(g_physPool + 4) = (u32)(size_t)Obj_bbbe10(0x1000, 0x1000);
     ((::cObjectPool*)(g_physPool + 8))->Init(0x3c, 0x800);
     ((::cObjectPool*)(g_physPool + 0x3c))->Init(0x138, 0x1000);
     ((::Sim_s00b4_c270*)self)->d140();
@@ -8203,7 +8269,7 @@ hkPerpVectors* __cdecl FUN_00b4f470(const RwVector3* v)
 }
 
 // @ 0x00b4f610
-Inner::Inner(const Inner& src)
+Inner* Inner::Assign(const Inner& src)
 {
     m0 = src.m0;
     m4 = src.m4;
@@ -8214,6 +8280,7 @@ Inner::Inner(const Inner& src)
     m18 = src.m18;
     mH.CopyFrom(src.mH);
     m70 = src.m70;
+    return this;
 }
 
 // @ 0x00b4f660

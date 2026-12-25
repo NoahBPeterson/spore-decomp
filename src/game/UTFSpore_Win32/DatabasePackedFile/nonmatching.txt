@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 008d8980 350 complete: Open; large function, many scheduling/vtable-dispatch differences; difftest WEAK (50.9% coverage)
-008d8c50 232 complete: ReadHeaderRecord; header field copy order / vf74(header) call scheduling differ (return semantics verified PASS) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#4 target]
 008d9a10 979 CloseRecord: complete; large function, many scheduling and register differences; difftest FAIL is a checker artifact: the original reuses its own incoming 'rec' arg slot as the rbtree::find result iterator while ours uses a frame local, and the checker normalises only pointers below esp at entry as STK; all 5 mismatches are this find argument, and with the arg slots normalised too (scratch copy of the checker) it reports no mismatch (WEAK, 296 valid, 14% coverage)
 008d9f80 227 DatabasePackedFile ctor: complete; dead stores (anchor zeros at 2f0..2f8) and string-empty constant schedule differ
 008daff0 479 complete: PFIndexModifiable::Write (record/stream writer); full body reconstructed; buffer-building path differs

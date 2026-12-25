@@ -5134,6 +5134,7 @@ extern "C" void FUN_0105c5d0(cSPVector3* out, cSpaceToolData_s0105_b960* pTool, 
     out->x = g_upAxis.x * radius;
 }
 
+inline float DirectionLength_105c7e0(const float& x, const cSPVector3& v) { return (float)sqrt((double)(v.z * v.z + v.y * v.y + x * x)); }
 // @ 0x0105c7e0
 namespace SP {
 struct Vector3_s0106_0df0 { float x, y, z; };
@@ -5155,11 +5156,12 @@ void SP::cUFOLocomotion_s0106_0df0::ClampAltitude(cGameDataUFO* ufo, Vector3_s01
         ship->mRadius = radius;
         reach = radius;
     }
-    float inv = 1.0f / Length(ship->mDirection);
-    cSPVector3 dir = ship->mDirection * inv;
-    ship->mDirection.x = dir.x * reach;
-    ship->mDirection.y = dir.y * reach;
-    ship->mDirection.z = dir.z * reach;
+    const float& x = ship->mDirection.x;
+    float inv = 1.0f / DirectionLength_105c7e0(x, ship->mDirection);
+    cSPVector3 d(x * inv, inv * ship->mDirection.y, inv * ship->mDirection.z);
+    ship->mDirection.x = d.x * reach;
+    ship->mDirection.y = d.y * reach;
+    ship->mDirection.z = d.z * reach;
 }
 
 // @ 0x0105c8d0

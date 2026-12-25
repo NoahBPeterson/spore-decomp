@@ -134,7 +134,7 @@ struct RCObjN {
     virtual void Destroy(int);
     virtual void AddRefVirt();
     virtual void ReleaseVirt();
-    volatile int mRef; // +4
+    int mRef; // +4
     void AddRef() { ++mRef; }
     void Release()
     {
@@ -148,8 +148,9 @@ struct RCObjN {
 
 static __forceinline void RelRC(RCObjN* o)
 {
-    int n = (o->mRef += -1);
-    if (n == 0) {
+    const int count = o->mRef;
+    o->mRef = count + -1;
+    if (count + -1 == 0) {
         o->mRef = 1;
         _ReadWriteBarrier();
         o->Destroy(1);
@@ -159,8 +160,9 @@ static __forceinline void RelRC(RCObjN* o)
 static __forceinline void ReleaseRC(RCObjN* o)
 {
     if (o) {
-        int n = (o->mRef += -1);
-        if (n == 0) {
+        const int count = o->mRef;
+        o->mRef = count + -1;
+        if (count + -1 == 0) {
             o->mRef = 1;
             _ReadWriteBarrier();
             o->Destroy(1);
@@ -1747,8 +1749,9 @@ void ResourceProvider::FinishRequest(ResourceRequest* r0, int stage)
 // @ 0x008ffd50
 void ResourceProvider::SetFactory(RCObjN* f, bool add)
 {
-    RCObjN** p = mFactories.mpBegin;
     RCObjN** end = mFactories.mpEnd;
+    RCObjN** p = mFactories.mpBegin;
+    RCVec& factories = mFactories;
     while (p != end && *p != f)
         ++p;
     if (add) {
@@ -1756,21 +1759,11 @@ void ResourceProvider::SetFactory(RCObjN* f, bool add)
             RCObjN* tmp = f;
             if (tmp)
                 tmp->mRef += 1;
-            RCObjN** slot = mFactories.mpEnd;
-            if (slot < mFactories.mpCap) {
-                mFactories.mpEnd = slot + 1;
-                if (slot) {
-                    *slot = f;
-                    if (f)
-                        f->mRef += 1;
-                }
-            } else {
-                mFactories.InsertValue(slot, &tmp);
-            }
+            factories.push_back(tmp);
             ReleaseRC(tmp);
         }
     } else if (p != end) {
-        mFactories.erase(p);
+        factories.erase(p);
     }
 }
 

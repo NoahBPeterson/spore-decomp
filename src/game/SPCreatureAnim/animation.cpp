@@ -2937,20 +2937,18 @@ void FUN_009a1ad0(char* obj) {
 
 // @ 0x009a1b00  destroy a slot range
 __declspec(noinline) void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
-  if (first < last) {
-    do {
-      first->mState = 0;
-      first->mV0 = 0.0f; first->mV1 = 0.0f; first->mV2 = 0.0f;
-      first->mV3 = 0.0f; first->mV4 = 0.0f; first->mV5 = 0.0f;
-      first->mV6 = g_one;
-      int* lastp = first->mList.mpEnd;
-      int* firstp = first->mList.mpBegin;
-      memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
-      first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
-      int* p = first->mList.mpBegin;
-      if (p != 0 && p[-1] != 0) operator delete[](p);
-      ++first;
-    } while (first < last);
+  for (; first < last; ++first) {
+    first->mState = 0;
+    SlotTail* t = (SlotTail*)&first->mV0;
+    t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    int* lastp = t->mList.mpEnd;
+    int* firstp = t->mList.mpBegin;
+    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    t->mList.mpEnd -= (lastp - firstp);
+    int* p = first->mList.mpBegin;
+    if (p != 0 && p[-1] != 0) operator delete[](p);
   }
 }
 

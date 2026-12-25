@@ -21,3 +21,4 @@ slices/s011369e0/s011369e0.cpp  ?FUN_01136b50@@YAXHH@Z  01136b50  /O2 /MD /Gy /T
 slices/s011369e0/s011369e0.cpp  ?FUN_011369e0@@YAIHH@Z  011369e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s011369e0/s011369e0.cpp  ?FUN_01136fa0@@YA_NPAH@Z  01136fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s011369e0/s011369e0.cpp  ?FUN_01136ee0@@YAXH@Z  01136ee0  /vc71 /O2 /MD /Gy /TP /arch:SSE /G7
+slices/s011369e0/s011369e0.cpp  ?FUN_011376d0@DecoderThunk@@QAEXHH@Z  011376d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

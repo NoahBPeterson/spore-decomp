@@ -4800,13 +4800,10 @@ void FUN_00ccff40()
 
     void* o  = SP::GameViewManager();
     void* ob = ((void*(__thiscall*)(void*)) (*(void***)o)[0x30 / 4])(o);
-    uint32_t di = 0;
-    if (ob != 0)
-        di = (uint32_t)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b);
-
+    IV_s00b6_94a0* di = ob != 0 ? (IV_s00b6_94a0*)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b) : 0;
     uint32_t esi = 0x1002;
     switch (GetTribeCursorID((cGameData*)ob, 0)) {
-    case 0: case 1: break;
+    case 0: case 1: esi = 0x1002; break;
     case 2: esi = ((::cCursorMgr_s0080_13c0*)(void*)FUN_0067cab0())->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
@@ -4817,8 +4814,8 @@ void FUN_00ccff40()
     case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
     case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
     case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
     case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;
     case 19: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d9; break;

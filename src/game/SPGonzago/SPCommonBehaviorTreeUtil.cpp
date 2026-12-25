@@ -372,7 +372,7 @@ virtual void v28();
 };
 struct AvatarObj {
     uint8_t pad000[0xc0];
-    ICamInfo* mCam;              // +0xc0
+    ICamInfo mPlace;             // +0xc0  position and orientation
 };
 struct NounMgr {
     void* GetAvatar();           // 0x00b1fdb0
@@ -837,6 +837,11 @@ void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
     }
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVec3;
+static inline RwVec3 Subtract(const RwVec3& a, const RwVec3& b) { RwVec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline RwVec3 Scale(const RwVec3& a, float s) { RwVec3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static inline float DotProduct(const RwVec3& a, const RwVec3& b) { float r = a.z * b.z; r += a.x * b.x; r += a.y * b.y; return r; }
+
 // @ 0x00d9a360
 bool FUN_00d9a360(Vec3* io, Vec3* out)
 {
@@ -844,23 +849,17 @@ bool FUN_00d9a360(Vec3* io, Vec3* out)
     void* app = (void*)SP::App();
     void* viewer = ((PFN_NoArg)(*(void***)app)[0x50 / 4])(app);
     viewer = ((PFN_NoArg)(*(void***)viewer)[0x1c / 4])(viewer);
-    if (viewer == 0 || avatar == 0) return false;
+    if (viewer == 0 || avatar == 0)
+        return false;
 
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo(0, 0, 0, (cSPVector3*)io);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)io, 0, 0, 0);
 
-    ICamInfo* cam = avatar->mCam;
-    Vec3* pos = cam->GetPos();
-    float dx = pos->x - io->x;
-    float dy = pos->y - io->y;
-    float dz = pos->z - io->z;
-    float* fwd = (float*)cam->GetForward();
-
-    cVec3 r = mig59acb0::port59aed0::Rotate(*(const cVec3*)&DAT_0169f2f4, *(const cQuat*)fwd);
-    float nx = r.x, ny = r.y, nz = r.z;
-    float d = nz * dz + nx * dx + ny * dy;
-    out->x = dx - d * nx;
-    out->y = dy - ny * d;
-    out->z = dz - nz * d;
+    // the part of (avatar position - camera) that is perpendicular to the avatar's up axis
+    ICamInfo& place = avatar->mPlace;
+    cSPVector3 delta = Subtract(*(const RwVec3*)place.GetPos(), *(const RwVec3*)io);
+    cSPVector3 up = (const RwVec3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&DAT_0169f2f4, *(const cQuat*)place.GetForward());
+    cSPVector3 result = Subtract(delta, Scale(up, DotProduct(up, delta)));
+    *(RwVec3*)out = result;
     return true;
 }
 

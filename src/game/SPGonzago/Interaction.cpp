@@ -870,17 +870,24 @@ int SlotVector::size()
   return ((Distance3)SlotDistance)(first, last, tag);
 }
 
+static inline bool SlotIterDiffers(SlotIter a, SlotIter b)
+{
+  u32 sa = (u32)a.mpOwner + a.mIndex;
+  u32 sb = (u32)b.mpOwner + b.mIndex;
+  return sb != sa;
+}
+
 // @ 0x00abf010
 AgentFilterRange::AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred)
 {
-  mBegin.mIndex = v->mBeginIndex;
-  if (mBegin.mIndex >= kSlotEmpty) mBegin.mIndex = v->endIndex();
+  u32 i = v->mBeginIndex;
+  if (i >= kSlotEmpty) i = v->endIndex();
+  mBegin.mIndex = i;
   mBegin.mpOwner = v;
-  mEnd.mpOwner = v;
-  mEnd.mIndex = v->endIndex();
+  SlotIter* last = &mEnd;
+  *last = v->end();
   mPred = *pred;
-  _ReadWriteBarrier();
-  if ((u32)mEnd.mpOwner + mEnd.mIndex != (u32)mBegin.mpOwner + mBegin.mIndex) {
+  if (SlotIterDiffers(mBegin, mEnd)) {
     cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
     if (!mPred.evaluate(agent)) advance();
   }
