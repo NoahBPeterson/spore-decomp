@@ -9445,7 +9445,7 @@ namespace SP {
 }
 extern "C" void* ObjectTemplateDB_0067cb40();
 namespace migrated_b60d80_full { namespace Simulator { class cSimulatorSystem { public: bool Initialize(); }; } }   // 0x00b60d80
-struct cSpaceMode_s00b6_3510 { void FUN_00fde3e0(int); };                       // 0x00fde3e0
+class cAppModeSpace_s00fd_dba0 { public: void TransitionFromPlanetToSolar(bool bUpdateEmpire); };   // 0x00fde3e0
 struct cSimulatorCamera_s00b6_3510 { uint8_t mPad[0x308]; unsigned mProgramID; };   // +0x308
 struct cSimulatorModes_s00b6_3510 { uint8_t mPad[0x28]; bool mbPending; bool mbReset; };   // +0x28
 struct cSimulatorGlobalUI_s00b6_3510 { uint8_t mPad[0xd0]; int mState; };       // +0xd0
@@ -9555,7 +9555,7 @@ bool cSimulatorMessages_s00b6_3510::HandleMessage(unsigned id, void* data)
             void* const editor = ((cSimulatorSpaceGame_s00b6_3510*)SP::SpaceGameGet())->mEditor.Get();
             if (editor && ((CommunityEditor_s00d0_9660*)editor)->IsActive())
                 ((CE_s00d0_fcc0*)editor)->Deactivate(0, true);
-            ((cSpaceMode_s00b6_3510*)AppModeSpace())->FUN_00fde3e0(0);
+            ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(false);
         }
         SimulatorServer()->SendMessage(0x689c9b9, 0, 0);
         ((cSimulatorStates_s00b6_3510*)SP::StateManager())->v40();

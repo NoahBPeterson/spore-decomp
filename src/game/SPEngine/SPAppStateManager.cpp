@@ -2389,9 +2389,9 @@ struct cCommandHead_s007e5430 {                                            // EA
 struct cSetCommand_s007e5430 : cCommandHead_s007e5430 { cSetCommand_s007e5430() { mpVtbl = g_14134e0; } };
 struct cUnsetCommand_s007e5430 : cCommandHead_s007e5430 { cUnsetCommand_s007e5430() { mpVtbl = g_14134f8; } };
 struct cLoadCommand_s007e5430 : cCommandHead_s007e5430 { cLoadCommand_s007e5430() { mpVtbl = g_14131d8; } };
-struct cHashFunction_s007e5430 {
+struct cHashExpression_s007e5430 {
     void* mpVtbl; int mnRefCount;
-    __forceinline cHashFunction_s007e5430() : mnRefCount(0) { mpVtbl = g_14131c8; }
+    __forceinline cHashExpression_s007e5430() : mnRefCount(0) { mpVtbl = g_14131c8; }
 };
 namespace port_0083df90 { struct RefObject; struct ObjectMap { void Register(const char* name, RefObject* object); }; }   // 0x0083df90
 extern const char* g_kState_0153f5f0;                                      // 0x0153f5f0
@@ -2439,7 +2439,7 @@ bool SP::cAppStateManager::Init(const char* cheatName)
     mParser->RegisterCommand(g_kSet_0153f644, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cSetCommand_s007e5430);
     mParser->RegisterCommand(g_kUnset_0153f648, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cUnsetCommand_s007e5430);
     mParser->RegisterCommand((const char*)g_kLoad, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cLoadCommand_s007e5430);
-    ((port_0083df90::ObjectMap*)&mParser->Expression())->Register("hash", (port_0083df90::RefObject*)new ("App", 0, 0, 0, 0) cHashFunction_s007e5430);
+    ((port_0083df90::ObjectMap*)&mParser->Expression())->Register("hash", (port_0083df90::RefObject*)new ("App", 0, 0, 0, 0) cHashExpression_s007e5430);
 
     if (!cheatName)
         cheatName = "state";

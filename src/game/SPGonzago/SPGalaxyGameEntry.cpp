@@ -18270,8 +18270,8 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
 extern "C" void* __fastcall FUN_00bba790(void* star, int);                                             // 0x00bba790
 struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int flag); };                                   // 0x00bb9af0
 struct MC_s00bb_9b80 { void* f_00bb9b80(); };                                                          // 0x00bb9b80
-struct StarState_00df7f60 {                                                                            // two getters retail's linker folded with others
-    int  FUN_00bb9ae0();                                                                               // 0x00bb9ae0
+struct StarState_00df7f60 {                                                                            // SP::cStarRecord's state
+    int  GetState();                                                                                   // SPGonzago/SPClassGetters.cpp
     bool FUN_00bb9b20();                                                                               // 0x00bb9b20
 };
 struct cGamePersistence_00df7f60 { bool FUN_00b275a0(const wchar_t* path, int* major, int* minor); };  // 0x00b275a0
@@ -18313,7 +18313,7 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* firs
         if (((cStarRecord_s00bb_9af0*)star)->TestFlag(0x80))
             game.mType = 0;
         else
-            game.mType = ((StarState_00df7f60*)star)->FUN_00bb9ae0();
+            game.mType = ((StarState_00df7f60*)star)->GetState();
         if (((StarState_00df7f60*)star)->FUN_00bb9b20()) {
             const GameKey_00df7ce0 none = { 0, 0, 0 };
             game.Captain() = none;

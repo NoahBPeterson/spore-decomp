@@ -131,7 +131,7 @@ struct IFileParser;
 struct IResAreaMgr;
 struct ICheat;
 
-IParser* __cdecl CreateParser();                                                // @ 0x008408d0
+IParser* __cdecl CreateParser();                                                // 0x008408d0
 IFileParser* __cdecl CreateFileParser();                                        // @ 0x00840940
 extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
 extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
