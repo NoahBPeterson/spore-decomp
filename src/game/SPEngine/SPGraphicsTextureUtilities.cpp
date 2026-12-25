@@ -85,7 +85,8 @@ void __cdecl EASTLFree(void* p);                                                
 extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
                                 uint32_t best); // @ 0x007ad810
 struct ITextureFactory;
-ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+__forceinline ITextureFactory* GetTexFactory() { return (ITextureFactory*)SP::TextureManager(); }
 struct IPropMgr;
 bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // @ 0x006a0ae0
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
@@ -310,7 +311,7 @@ struct CJob {
     int Release();                                              // @ 0x00690120
     void Attach(void* d);                                       // @ 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
-    void Wait();                                                // @ 0x006926b0
+    __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }
 };
 
 inline SP::cJob* RealJob(CJob* job) { return (SP::cJob*)job; }
@@ -326,7 +327,8 @@ struct Sched {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual bool Acquire(AutoJob* out);                         // +0x10
 };
-Sched* __cdecl GetSched();                                      // @ 0x0068f4d0
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }  // 0x0068f4d0
+__forceinline Sched* GetSched() { return (Sched*)SP::GetJobManager(); }
 
 struct IMsg {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -576,7 +578,7 @@ struct PageInfo {
     void AllocRect(void* a, void* b);                                   // @ 0x007b1e70
 };
 struct W1da0 {
-    void Handler(void* r);                                      // @ 0x007b1af0
+    __forceinline void Handler(void* r);                        // @ 0x007b1af0
     void AllocRect(EA::ResourceMan::Key* p);                            // @ 0x007b1da0
 };
 
@@ -619,7 +621,7 @@ struct TexPreload {
     char mPad1[8];
     TexRefVec mReady;                                           // +0x20
     bool MoveReady();                                           // @ 0x007b19c0
-    void Push(SP::cTextureInstance* t);                         // @ 0x007b1af0
+    __declspec(noinline) void Push(SP::cTextureInstance* t);    // @ 0x007b1af0
     void PreloadTextureList(void* list);                        // @ 0x007b1de0
     void PreloadTextureList(PropKey* key);                      // @ 0x007b1e90
 };
@@ -1933,8 +1935,6 @@ extern "C" unsigned char g_013eb938[];                                       // 
 extern "C" unsigned char g_013ef094[];                                       // @ 0x013ef094
 extern "C" unsigned char g_0140fc28[];                                       // @ 0x0140fc28
 extern "C" unsigned char g_0140fc2c[];                                       // @ 0x0140fc2c
-struct C_0070f520 { int FUN_0070f520(unsigned int, unsigned int); };         // @ 0x0070f520
-extern "C" int __cdecl FUN_00f47380(...);                                    // @ 0x00f47380
 
 // @ 0x007b02f0
 extern "C" void __fastcall FUN_007b02f0(char* self, int edx_unused)
@@ -1957,22 +1957,22 @@ extern "C" void __fastcall FUN_007b02f0(char* self, int edx_unused)
     t1005 = (int)(*(int*)((char*)(t1004) + 4));
     t1006 = (int)(*(int*)((char*)(t1004)));
     t1007 = (int)(t1004);
-    ((C_0070f520*)(t1007))->FUN_0070f520((unsigned int)(t1006), (unsigned int)(t1005));
+    ((VecBase*)(t1007))->DestroyRange((void**)(t1006), (void**)(t1005));
     t1011 = (int)(*(int*)((char*)(t1004)));
     if (t1011 != (int)0) {
         if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1011));
+            operator delete[]((void*)(t1011));
         }
     }
     t1015 = (int)(*(int*)((char*)(t1002) + 16));
     t1016 = (int)(*(int*)((char*)(t1002) + 12));
     t1017 = (int)(t1002 + (int)12);
     t1018 = (int)(t1017);
-    ((C_0070f520*)(t1018))->FUN_0070f520((unsigned int)(t1016), (unsigned int)(t1015));
+    ((VecBase*)(t1018))->DestroyRange((void**)(t1016), (void**)(t1015));
     t1022 = (int)(*(int*)((char*)(t1017)));
     if (t1022 != (int)0) {
         if ((int)*(int*)((char*)(t1022) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1022));
+            operator delete[]((void*)(t1022));
         }
     }
     *(int*)((char*)(t1002) + 4) = (int)((int)g_013ef094);
@@ -2608,6 +2608,8 @@ int PackTree::Place(int idx, int w, int h)
     }
     return -1;
 }
+
+__forceinline void W1da0::Handler(void* r) { ((TexPreload*)this)->Push((SP::cTextureInstance*)r); }
 
 // @ 0x007b1da0
 void W1da0::AllocRect(EA::ResourceMan::Key* p)
