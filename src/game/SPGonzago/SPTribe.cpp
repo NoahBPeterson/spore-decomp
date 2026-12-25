@@ -47,6 +47,7 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cTribeHut.h"
 #include "SP/cTreeClumpData.h"
 #include "SP/cSPEditorSpeciesManager.h"
+#include "SP/cOrnament.h"
 #include "SP/cITerrainSphere.h"
 #include "cSPVector3.h"
 #include <string.h>
@@ -734,7 +735,6 @@ virtual void v09c();
     void  PromoteChieftain(cCitizenCreature_s00c8_fd50* pCreature);  // 0x00c8fd50 (SP::cTribe::PromoteChieftain)
     void  FUN_00c00660(cCitizenCreature_s00c8_fd50* pCreature);      // 0x00c00660
     tVec3* GetClosestWater();  // 0x00c8fe20 (SP::cTribe::GetClosestWater)
-    void  InitDomesticatedAnimalsHerd(uint32_t speciesId);  // 0x00c8fef0 (SP::cTribe::InitDomesticatedAnimalsHerd)
     void  FUN_00c8fc50(bool flag);
     void  FUN_00c90470();
     bool  FUN_00c905a0();
@@ -2515,6 +2515,7 @@ struct TribeHut {
     char     mPad038[0x120 - 0x38];
     SP::cCombatant mCombatant;   // +0x120
     void __thiscall RefreshModelProps();   // 0xc9c680
+    cSPVector3 GetEntrance();              // 0xc8ef20  the point on the hut's edge that it faces
 };
 // The start of SP::cGameData's vtable.
 struct cGameDataVirtuals_s00c9_9140 {
@@ -2537,6 +2538,32 @@ struct TribeTool : public cGameDataVirtuals_s00c9_9140 {
     char          mPad038[0xa5 - 0x38];
     unsigned char mbA5;          // +0xa5
 };
+enum { kOrnamentClassId = 0x18c88e4, kTribeHerdArchetype = 0xd77dc235 };
+// A placed ornament (cOrnament): the animal pen and the egg pen of a tribe.
+struct SimOrnament : public cGameDataVirtuals_s00c9_9140 {
+    virtual void slot11();
+    virtual void slot12();
+    virtual void SetGameDataOwner(void* owner);          // +0x34
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+    char     mPad004[0x70 - 0x4];
+    VtblObj  mSpatial;           // +0x70
+    char     mPad074[0xe1 - 0x74];
+    bool     mbE1;               // +0xe1
+    void SetStyleModel(int style, void* politicalId, int model);   // 0x00c6f770
+};
+// The herd of domesticated animals a tribe keeps (cHerd).
+struct TribeHerd : public cGameDataVirtuals_s00c9_9140 {
+    char     mPad004[0x88 - 0x4];
+    uint32_t mArchetype;         // +0x88
+    char     mPad08C[0xf0 - 0x8c];
+    uint32_t mGeneration;        // +0xf0
+};
+namespace SP {
+class cHerd_s00c6e200 {  // defined in SPGonzago/SPNest.cpp
+public:
+    void UpdateFromArchetype(int archetype, char force);           // 0x00c6e200
+};
+}
 struct cSpeciesProfile_s00c9_9140 {
     char   mPad000[0x52c];
     const wchar_t* mpDescription;   // +0x52c
@@ -2565,6 +2592,8 @@ struct cPlanetModel_s00c9_9140 {
 struct cGameNounManager_s00c9_9140 {
     void* mpVtbl;
     void  __thiscall AttachNoun(void* noun);           // 0xb1fe00
+    TribeHerd* CreateHerd(const cSPVector3& position, cSpeciesProfile_s00c9_9140* species, uint32_t generation, bool owned,
+                          int personality, bool debug);   // 0xb23940
 };
 struct cTerraformingManager {
     void* mpVtbl;
@@ -2596,7 +2625,7 @@ struct cTribeVirtuals_s00c9_9140 {
     virtual void slot16();
     virtual void slot17();
     virtual void SetPoliticalID(unsigned id);   // +0x48
-    virtual void slot19();
+    virtual unsigned GetPoliticalID();         // +0x4c
     virtual void slot20();
     virtual void slot21();
     virtual void slot22();
@@ -2649,23 +2678,36 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
     ReservationGrid mRGrid558;   // +0x558
     cSpeciesProfile_s00c9_9140* mpSpecies[14];  // +0x18cc (one per tool type; the first is the tribe's own)
     char             mPad1904[0x19c4 - 0x1904];
-    TribeTool* mpTool19C4;       // +0x19c4
-    TribeTool* mpTool19C8;       // +0x19c8
-    char       mPad19CC[0x19d0 - 0x19cc];
+    EA::AutoRefCount<SimOrnament> mpDomesticatedAnimalsPen;    // +0x19c4
+    EA::AutoRefCount<SimOrnament> mpEggPen;                    // +0x19c8
+    EA::AutoRefCount<TribeHerd>   mpDomesticatedAnimalsHerd;   // +0x19cc
     EA::AutoRefCount<TribeTool> mpTotem19D0;   // +0x19d0
 
     bool __thiscall SetupTotemPole();  // 0x00c99140 (cTribe::SetupTotemPole)
     void __thiscall UpdateGridAndHutArea(int unused);  // 0x00c99550 (cTribe::UpdateGridAndHutArea)
     void __thiscall ReserveToolsSlots(bool active);  // 0x00c998c0 (cTribe::ReserveToolsSlots)
     void __thiscall ChooseNewHutModel();  // 0x00c99c30 (cTribe::ChooseNewHutModel)
+    const SP::cPropertyList* GetLayout() const { return (const SP::cPropertyList*)mpTool2d4; }
+    cSpeciesProfile_s00c9_9140* GetSpecies(int type) const { return mpSpecies[type]; }
     void SetSpecies(cSpeciesProfile_s00c9_9140* p, int type) { mpSpecies[type] = p; }
     void __thiscall NotifyToolSelection();  // 0x00c99840 (cTribe::NotifyToolSelection)
     void __thiscall FinishTask(int task);               // 0xc987b0
-    void __thiscall InitDomesticatedAnimalsHerd();      // 0xc8fef0
+    void __thiscall FUN_00c91700();                     // 0xc91700
+    void __thiscall SetupChatAreas();                   // 0xc95af0
+    void __thiscall PromoteChieftain(int level);        // 0xc8fd50
+    bool __thiscall InitDomesticatedAnimalsHerd();      // 0xc8fef0
 };
 struct cSPEditorSpeciesManager {
     cSpeciesProfile_s00c9_9140* __thiscall GetAvatarProfile();                                        // 0x4df420
 };
+namespace SP {
+struct cSpeciesArchetype_s004d_f2d0;
+class cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+public:
+    cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(uint32_t id, uint32_t level);                    // 0x4e0050
+};
+}
+extern "C" cSPEditorSpeciesManager* __cdecl GetSetting9_s00c9_9140();                                  // 0x401090
 // ---- items of slice s00c99140 end
 
 // ---- items of slice s013551e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3377,6 +3419,7 @@ virtual void s24();
 virtual void s28();
     virtual bool Query();                                 // slot 0x2c
     char mData[0xd0];
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)this; }
     SpatialObjS_s00b308f0();                                        // 0x00c89630
     ~SpatialObjS_s00b308f0();                                       // 0x00c8a420
 };
@@ -3492,7 +3535,11 @@ struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
     virtual int Release();                                        // 0x00bddd20 (for cInteractionTarget)
 
     // Frame query for a region: returns where its line of members starts and the direction the line runs in.
-    void Frame(uint32_t key, cSPVector3* origin, cSPVector3* direction);   // 0x00c905c0
+    // False when the region has no line of its own and the tribe's own position and facing are returned.
+    bool Frame(uint32_t key, cSPVector3* origin, cSPVector3* direction);   // 0x00c905c0
+    enum { kHutRegion = 0xc, kFoodMatRegion = 0xd };
+    TribeHut*  GetHut() { return (TribeHut*)(cRefObj*)mpHut; }
+    TribeTool* GetFoodMat() { return (TribeTool*)(cRefObj*)mpFoodMat; }
 
     cSPVector3 RandomRegionPoint(uint32_t key, int);              // 0x00c979e0  next free place in the line
     cSPVector3 RandomRegionPointAt(uint32_t key, int member);     // 0x00c97b10  place of a member already in it
@@ -5016,20 +5063,81 @@ void** FUN_00c8eeb0(void** pBegin, void** pEnd, void** pOut)
     return pOut;
 }
 
-// @ 0x00c8ef20
-void cSpatialThing_FUN_00c8ef20(cSpatialThing* pThis, cSPVector3_s00c8_ec60* pOut)
+namespace SP { extern "C" bool GetPropertyAsVector3(const cPropertyList* list, unsigned int id, cSPVector3* dst) throw(...); }   // 0x006a1110
+inline RwVector3 MakeVector3(float x, float y, float z)
 {
-    cTransformNode* pNode = &pThis->mNode;
-    float fRadius = pNode->GetRadius();
+    RwVector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    return *this;
+}
+inline RwVector3 Negated(const RwVector3& v) { return MakeVector3(-v.x, -v.y, -v.z); }
+inline RwVector3 operator/(const RwVector3& v, float divisor)
+{
+    const float inverse = 1.0f / divisor;
+    return MakeVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+__forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+    return a;
+}
+// The rotation by an angle in degrees about a unit axis.
+__forceinline Quaternion RotationAbout(const RwVector3& axis, float degrees)
+{
+    const float halfAngle = degrees * 0.008726646f;
+    const RwVector3 v = axis * sinf(halfAngle);
+    const float c = cosf(halfAngle);
+    Quaternion q;
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+    q.w = c;
+    return q;
+}
+__forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return MakeVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                       2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                       2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
 
-    cSPVector3_s00c8_ec60 aOrientation;
-    cSPVector3_s00c8_ec60* pOrientation = pNode->GetScale(&aOrientation);
-
-    cSPVector3_s00c8_ec60* pPosition = pThis->mNode.GetPosition();
-
-    pOut->mx = pPosition->mx + fRadius * pOrientation->mx;
-    pOut->my = pPosition->my + fRadius * pOrientation->my;
-    pOut->mz = pPosition->mz + fRadius * pOrientation->mz;
+// @ 0x00c8ef20
+// The point on the hut's edge that the hut faces.
+cSPVector3 TribeHut::GetEntrance()
+{
+    const float radius = AsSpatial()->SpatialSlot29();
+    const RwVector3 offset = (const RwVector3&)AsSpatial()->GetFacing() * radius;
+    return cSPVector3((const RwVector3&)AsSpatial()->GetPosition() + offset);
 }
 
 // 0x00c8efc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8efc0/s00c8efc0.cpp
@@ -5703,12 +5811,74 @@ tVec3* __thiscall cTribe_s00c8_fbb0::GetClosestWater()
 }  // namespace SP
 
 // @ 0x00c8fef0
-namespace SP {
-void __thiscall cTribe_s00c8_fbb0::InitDomesticatedAnimalsHerd(uint32_t speciesId)
+// Creates the herd of domesticated animals with its pen, then the egg pen; each stands where the tribe's layout says, or
+// behind the hut when the layout has no place for it.
+bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
 {
-    (void)speciesId;
+    const void* const kAnimalPenReservation = (const void*)0x55cee67;
+    const void* const kEggPenReservation = (const void*)0x5b9a134;
+
+    if (mpTool2d4 && !mpDomesticatedAnimalsHerd) {
+        {
+            cSPVector3 position;
+            if (SP::GetPropertyAsVector3((const SP::cPropertyList*)mpTool2d4, 0x51adf81, &position)) {
+                cSPVector3 rotated;
+                position = *(RwVector3*)FUN_0059aed0(&rotated, &position, (const Quaternion*)&AsSpatial()->GetOrientation());
+                position += AsSpatial()->GetPosition();
+            } else {
+                TribeHut* const hut = mpHut368;
+                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -7.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+            }
+            position = PlanetModel_s00c9_9140()->DirectionToSurfacePosition(position);
+
+            mpDomesticatedAnimalsHerd = NounManager_s00c9_9140()->CreateHerd(position, GetSpecies(0), 0, false, 7, false);
+            SP::cSpeciesArchetype_s004d_f2d0* const archetype =
+                ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9_s00c9_9140())->GetSpeciesArchetype(kTribeHerdArchetype, 0);
+            ((SP::cHerd_s00c6e200*)(TribeHerd*)mpDomesticatedAnimalsHerd)->UpdateFromArchetype((int)archetype, true);
+            mpDomesticatedAnimalsHerd->mArchetype = kTribeHerdArchetype;
+            mpDomesticatedAnimalsHerd->mGeneration = 0;
+
+            mpDomesticatedAnimalsPen = (SimOrnament*)NounManager_s00c9_9140()->CreateNoun(kOrnamentClassId);
+            mpDomesticatedAnimalsPen->SetStyleModel(SP::cOrnament::kAnimalPen, (void*)-1, 0);
+            mpDomesticatedAnimalsPen->AsSpatial()->SetPosition(position);
+            const cSPQuaternion orientation =
+                PlanetModel_s00c9_9140()->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
+            mpDomesticatedAnimalsPen->AsSpatial()->SetOrientation(orientation);
+            mpDomesticatedAnimalsPen->mbE1 = true;
+
+            mRGrid558.RemoveReservedByID(mRGrid558.GetReservedList(), kAnimalPenReservation);
+            mRGrid558.AddReserved(mRGrid558.GetReservedList(), (const Vec3*)&mpDomesticatedAnimalsPen->AsSpatial()->GetPosition(), 5.0f,
+                                  kAnimalPenReservation);
+        }
+        {
+            cSPVector3 position;
+            if (SP::GetPropertyAsVector3(GetLayout(), 0x5b99ecd, &position)) {
+                cSPVector3 rotated;
+                position = *(RwVector3*)FUN_0059aed0(&rotated, &position, (const Quaternion*)&AsSpatial()->GetOrientation());
+                position += AsSpatial()->GetPosition();
+            } else {
+                TribeHut* const hut = mpHut368;
+                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -15.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+            }
+            position = PlanetModel_s00c9_9140()->DirectionToSurfacePosition(position);
+
+            mpEggPen = (SimOrnament*)NounManager_s00c9_9140()->CreateNoun(kOrnamentClassId);
+            mpEggPen->SetGameDataOwner(this);
+            mpEggPen->SetStyleModel(SP::cOrnament::kEggPen, (void*)GetPoliticalID(), 0);
+            mpEggPen->AsSpatial()->SetPosition(position);
+            const cSPQuaternion orientation =
+                PlanetModel_s00c9_9140()->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
+            mpEggPen->AsSpatial()->SetOrientation(orientation);
+            mpEggPen->mbE1 = true;
+
+            mRGrid558.RemoveReservedByID(mRGrid558.GetReservedList(), kEggPenReservation);
+            mRGrid558.AddReserved(mRGrid558.GetReservedList(), (const Vec3*)&mpEggPen->AsSpatial()->GetPosition(), 5.0f,
+                                  kEggPenReservation);
+        }
+        return true;
+    }
+    return false;
 }
-}  // namespace SP
 
 // @ 0x00c90470
 namespace SP {
@@ -5756,12 +5926,36 @@ bool __thiscall cTribe_s00c8_fbb0::FUN_00c905a0()
 }  // namespace SP
 
 // @ 0x00c905c0
-namespace SP {
-void __fastcall FUN_00c905c0(cTribe_s00c8_fbb0* this_, int unused)
+bool cTribe_s00c9_7220::Frame(uint32_t key, cSPVector3* origin, cSPVector3* direction)
 {
-    (void)this_;
+    switch (key) {
+    case kFoodMatRegion: {
+        cSPVector3 rotatedOrigin, rotatedDirection;
+        SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xc0096945, origin);
+        *origin = *(RwVector3*)FUN_0059aed0(&rotatedOrigin, origin, (const Quaternion*)&GetFoodMat()->AsSpatial()->GetOrientation());
+        const cSPVector3& center = GetFoodMat()->AsSpatial()->GetPosition();
+        const float y = origin->y + center.y;
+        const float z = origin->z + center.z;
+        const float x = origin->x + center.x;
+        origin->x = x;
+        origin->y = y;
+        origin->z = z;
+        *origin = PlanetModel_s00c9_7220()->DirectionToSurfacePosition(*origin);
+
+        SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xe6d4db6e, direction);
+        *direction = Normalized(cSPVector3(
+            *(RwVector3*)FUN_0059aed0(&rotatedDirection, direction, (const Quaternion*)&GetFoodMat()->AsSpatial()->GetOrientation())));
+        return true;
+    }
+    case kHutRegion:
+        *origin = GetHut()->GetEntrance();
+        *direction = GetHut()->AsSpatial()->GetFacing();
+        return true;
+    }
+    *origin = AsSpatial()->GetPosition();
+    *direction = AsSpatial()->GetFacing();
+    return false;
 }
-}  // namespace SP
 
 // @ 0x00c908a0
 cPointerBlockIter* FUN_00c908a0(void* local, V4 a, V4 b, V4 c)
@@ -6007,74 +6201,6 @@ float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
   out[1] = mToolSlots_2dc[kind].y;
   out[2] = mToolSlots_2dc[kind].z;
   return out;
-}
-
-namespace SP { extern "C" bool GetPropertyAsVector3(const cPropertyList* list, unsigned int id, cSPVector3* dst) throw(...); }   // 0x006a1110
-inline RwVector3 MakeVector3(float x, float y, float z)
-{
-    RwVector3 r;
-    r.x = x;
-    r.y = y;
-    r.z = z;
-    return r;
-}
-inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
-inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
-{
-    x = v.x;
-    y = v.y;
-    z = v.z;
-    return *this;
-}
-inline RwVector3 Negated(const RwVector3& v) { return MakeVector3(-v.x, -v.y, -v.z); }
-inline RwVector3 operator/(const RwVector3& v, float divisor)
-{
-    const float inverse = 1.0f / divisor;
-    return MakeVector3(v.x * inverse, v.y * inverse, v.z * inverse);
-}
-__forceinline RwVector3 Normalized(const RwVector3& v)
-{
-    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    return v / length;
-}
-inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
-{
-    const float x = a.x + b.x;
-    const float y = a.y + b.y;
-    const float z = a.z + b.z;
-    a.x = x;
-    a.y = y;
-    a.z = z;
-    return a;
-}
-// The rotation by an angle in degrees about a unit axis.
-__forceinline Quaternion RotationAbout(const RwVector3& axis, float degrees)
-{
-    const float halfAngle = degrees * 0.008726646f;
-    const RwVector3 v = axis * sinf(halfAngle);
-    const float c = cosf(halfAngle);
-    Quaternion q;
-    q.x = v.x;
-    q.y = v.y;
-    q.z = v.z;
-    q.w = c;
-    return q;
-}
-__forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
-{
-    const float xx = q.x * q.x;
-    const float yy = q.y * q.y;
-    const float zz = q.z * q.z;
-    const float xy = q.y * q.x;
-    const float xz = q.z * q.x;
-    const float yz = q.z * q.y;
-    const float wx = q.w * q.x;
-    const float wy = q.w * q.y;
-    const float wz = q.w * q.z;
-    return MakeVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
-                       2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
-                       2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }
 
 // @ 0x00c91250
@@ -9165,17 +9291,17 @@ void __thiscall cTribe_s00c9_9140::UpdateGridAndHutArea(int unused)
                           (const void*)0x58cac6e);
     }
 
-    if (this->mpTool19C4 != 0) {
+    if (this->mpDomesticatedAnimalsPen != 0) {
         grid->RemoveReservedByID(grid->GetReservedList(), (const void*)0x55cee67);
         float rad = *(float*)0x01486110;
-        VtblObj* obj = (VtblObj*)((char*)this->mpTool19C4 + 0x70);
+        VtblObj* obj = (VtblObj*)((char*)this->mpDomesticatedAnimalsPen.get() + 0x70);
         Vec3* p = (Vec3*)((TFnPFI)VSLOT(obj, 0x2c))(obj, rad, 0x55cee67);
         grid->AddReserved(grid->GetReservedList(), p, rad, (const void*)0x55cee67);
     }
-    if (this->mpTool19C8 != 0) {
+    if (this->mpEggPen != 0) {
         grid->RemoveReservedByID(grid->GetReservedList(), (const void*)0x5b9a134);
         float rad = *(float*)0x01486110;
-        VtblObj* obj = (VtblObj*)((char*)this->mpTool19C8 + 0x70);
+        VtblObj* obj = (VtblObj*)((char*)this->mpEggPen.get() + 0x70);
         Vec3* p = (Vec3*)((TFnPFI)VSLOT(obj, 0x2c))(obj, rad, 0x5b9a134);
         grid->AddReserved(grid->GetReservedList(), p, rad, (const void*)0x5b9a134);
     }
