@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00c8dc10  530  TP_AddSegment: complete; control-flow and register allocation diverge around the eastl value-insert path and the extents/bounding-radius recompute. [equiv WEAK: 219 valid inputs, 36.4% coverage, no mismatch]
-00c8e5a0  114  cTribe::CreateCreature: complete; codegen of the create / vtable-call sequence differs.  [equiv WEAK: 236 valid inputs, 15.8% coverage, no mismatch]

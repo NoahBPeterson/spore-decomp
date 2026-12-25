@@ -12,6 +12,7 @@ extern "C" char g_1474758[];
 extern "C" char g_14747c0[];
 
 #include <float.h>
+#include "nSPBehaviorTree/Stimuli.h"
 #include "game/types.h"
 #include "SP/Accessor.h"
 #include "SP/cTribeTool.h"
@@ -30,6 +31,7 @@ extern "C" char g_14747c0[];
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribeHut.h"
 #include <math.h>
+#include "sse_helpers.h"
 #include "SP/cAttachment.h"
 #include "SP/cCivilization.h"
 #include "SP/cConfigManager.h"
@@ -102,23 +104,35 @@ struct DefObj {                        // object stored at combatant +0xa4 / +0x
     virtual void* vf90();              // +0x90
     void FUN_00c987b0(uint32_t v);     // 0x00c987b0
 };
-struct DefObj3 {                       // same slot layout, three-argument vf4c
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18)
-    virtual void* vf4c(int a, uint32_t b, float c);
-};
-struct StimObj {                       // object with slots +0x08 / +0x0c (FUN_00c9d670 param 5)
-    PV(0) PV(1)
-    virtual void* vf08();              // +0x08
-    virtual void* vf0c(void* a);       // +0x0c
-};
-struct AnimCtl {
-    void FUN_00bc97f0(int a, int b, float c, int d);   // 0x00bc97f0, ret 0x10
-};
-struct AnimOwner {
+struct BehaviorTreeStimuli {           // the start of a creature's behavior tree data
     uint8_t  pad[8];
-    AnimCtl  mCtl;                     // +0x08
+    Stimuli  mStimuli;                 // +0x08
 };
+struct Vector3Ops;
+class CreatureBase { public: bool IsWithinSight(const Vector3Ops& position, float distance, float scale); };   // 0x00c11480
+struct TribeMember {                   // the parts of a tribe member (cSPCreatureCitizen) that TakeHit reads
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+    PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+    PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
+    PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
+    virtual bool CanSeeCreature(const SP::cSPCreatureBase* other, float scale, float extra) const;    // +0xc0
+    uint8_t  pad004[0xc0 - 0x4];
+    void*    mSpatial;                 // +0x0c0 (cSpatialObject)
+    uint8_t  pad0c4[0xb4c - 0xc4];
+    BehaviorTreeStimuli* mpBehaviorTreeData;   // +0xb4c
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+    SP::cSPCreatureCitizen* AsCitizen() { return (SP::cSPCreatureCitizen*)this; }
+};
+struct TribeMemberList { TribeMember** mpBegin; TribeMember** mpEnd; };
+struct HitGrid {                       // cHierGrid
+    unsigned NewEntry(uint32_t key, const cSPVector3* position, float radius, float weight, SP::cGameData* attacker,
+                      struct cTribeTool* target);                      // 0x00bc8400
+};
+HitGrid* GetHitGrid();                                                 // 0x00bc8000
+namespace SP { cRelationshipManager* RelationshipManager(); }              // 0x00b3d2c0
+void __stdcall FUN_00c8e720(int politicalId);                          // 0x00c8e720
+StimulusTarget* StimulusFromCombatant(SP::cCombatant* combatant);      // 0x00c22e10  asks it for interface 0xee3f516e
+extern "C" void* FUN_00c032a0(SP::cCombatant* combatant) throw(...);   // 0x00c032a0  SP::GetCreatureFromStimulus
 struct SubStream {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
     virtual EA::IO::IStream* vf18();   // +0x18
@@ -208,7 +222,8 @@ struct cInteractionTarget {
 struct cCombatant {                                // defined in SPGonzago/SPCombatant.cpp
     cCombatant();                                  // 0x00bfd4e0
     ~cCombatant();                                 // 0x00bfcd00
-    void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
+    void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                 SP::cCombatant* attacker);        // 0x00bfcdd0
 };
 struct CombatantPart {                             // the tool's combatant sub-object
     char*    vft;                                  // +0x000
@@ -231,9 +246,12 @@ struct CombatantPart {                             // the tool's combatant sub-o
     uint32_t m120;                                 // +0x120 (abs 0x240)
     uint32_t m124;                                 // +0x124 (abs 0x244)
     uint32_t m128;                                 // +0x128 (abs 0x248)
-    uint8_t  pad12c[0xa20];
-    AnimOwner* mpAnim;                             // +0xb4c (abs 0xc6c)
     __forceinline cCombatant* Base() { return (cCombatant*)this; }
+    struct cTribeTool* Tool() { return (struct cTribeTool*)((char*)this - 0x120); }
+
+    // The tool's override of cCombatant::TakeHit; it is entered through the combatant.
+    void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                 SP::cCombatant* attacker);        // 0x00c9d670
 };
 struct cTribeToolV {                               // the tool's own virtual slots
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -262,7 +280,6 @@ struct cTribeTool {
     void FUN_00c9d4d0();
     void SetLocalExtents(uint32_t a, float b);
     void FUN_00c9d5b0(bool p);
-    void FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d);
     bool GetIsPlayerOwned();
     void GetCastID(int p);
     bool Write(Stream* s);
@@ -1045,47 +1062,71 @@ void cTribeTool::FUN_00c9d5b0(bool p)
 }
 
 // @ 0x00c9d670
-void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
+// A hit on a tribe's tool: the tribe remembers who did it, and members that notice the attacker react.
+void CombatantPart::TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                            SP::cCombatant* attacker)
 {
-    if (combatant.mDc == 0xa)
+    if (mDc == 0xa)
         return;
 
-    bool bl = combatant.m38 > *(float*)0x14745dc;
-
-    combatant.Base()->TakeHit(dmg, a, b, c, d);
+    const bool wasStanding = m38 > 1.5258789e-05f;
+    Base()->TakeHit(damage, attackerId, type, direction, attacker);
 
     if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return;
-    if (!combatant.mpOwner)
+    DefObj* const tribe = mpOwner;
+    if (!tribe)
         return;
 
-    if (combatant.m38 > 0.0f) {
-        if (a != -1) {
-            ((DefObj3*)combatant.mpOwner)->vf4c(a, 0x530cf04, 1.0f);
+    if (m38 > 0.0f) {
+        if (attackerId != -1) {
+            FUN_00c8e720(attackerId);
+            SP::RelationshipManager()->RecordEvent((unsigned int)mpOwner->vf4c(), attackerId, (SP::eRelationshipEvents)0x530cf04, 1.0f);
         }
-        if (!d)
-            return;
+        if (attacker) {
+            SP::cSpatialObject* const attackerBody = attacker->AsSpatialObject();
+            SP::cSpatialObject* const spatial = (SP::cSpatialObject*)&Tool()->spatial;
+            GetHitGrid()->NewEntry(0xb9d14c31, &spatial->GetPosition(), attackerBody->SpatialSlot29() + spatial->SpatialSlot29(), 5.0f,
+                                   attacker->AsGameData(), Tool());
 
-        StimObj* so = (StimObj*)d;
-        void*    ebx = so->vf08();
-        void*    ea  = so->vf0c((void*)&combatant);
-        (void)ea;
-        (void)ebx;
-    } else {
-        if (!bl)
-            return;
-        if (a != -1) {
-            ((DefObj3*)combatant.mpOwner)->vf4c(a, 0x530cf05, 1.0f);
+            const TribeMemberList& members = *(const TribeMemberList*)mpOwner->vf90();
+            StimulusTarget* const stimulus = StimulusFromCombatant(attacker);
+            const SP::cSPCreatureBase* const creature = (const SP::cSPCreatureBase*)FUN_00c032a0(attacker);
+            SP::cSpatialObject* const source = attacker->AsSpatialObject();
+            for (TribeMember** it = members.mpBegin, **end = members.mpEnd; it != end; ++it) {
+                TribeMember* const member = *it;
+                SP::cSpatialObject* const body = member->AsSpatial();
+                bool notices = !body->GetIsPlayerOwned();
+                if (!notices) {
+                    if (creature) {
+                        notices = member->CanSeeCreature(creature, 1.0f, 0.0f) || member->AsCitizen()->CanHear(creature, 1.0f, 0.0f);
+                    } else {
+                        const cSPVector3& from = source->GetPosition();
+                        const cSPVector3& to = body->GetPosition();
+                        const float dx = to.x - from.x;
+                        const float dy = to.y - from.y;
+                        const float dz = to.z - from.z;
+                        float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+                        distance -= body->SpatialSlot29();
+                        distance += source->SpatialSlot29();
+                        distance = SseMaxZero(distance);
+                        notices = ((CreatureBase*)member)->IsWithinSight((const Vector3Ops&)source->GetPosition(), distance, 1.0f);
+                    }
+                }
+                if (notices)
+                    member->mpBehaviorTreeData->mStimuli.Add(0, 0x20000, 5.0f, stimulus);
+            }
         }
+    } else if (wasStanding) {
+        if (attackerId != -1)
+            SP::RelationshipManager()->RecordEvent((unsigned int)tribe->vf4c(), attackerId, (SP::eRelationshipEvents)0x530cf05, 1.0f);
+        ((SP::cSPTimer*)&timer2)->Restart();
 
-        ((SP::cSPTimer*)&combatant.timer2)->Restart();
-
-        long* vec = (long*)combatant.mpOwner->vf90();
-        long* beg = (long*)*vec;
-        long* end = (long*)*(vec + 1);
-        for (long* it = beg; it != end; it += 1) {
-            void* cit = (void*)*it;
-            (void)cit;
+        const TribeMemberList& members = *(const TribeMemberList*)mpOwner->vf90();
+        for (TribeMember** it = members.mpBegin, **end = members.mpEnd; it != end; ++it) {
+            TribeMember* const member = *it;
+            if (member->AsCitizen()->GetSpecializedTool() == mDc)
+                member->mpBehaviorTreeData->mStimuli.Add(0, 0x800000, FLT_MAX, 0);
         }
     }
 }
