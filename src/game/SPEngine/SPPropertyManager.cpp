@@ -84,7 +84,7 @@ namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
 namespace SP { void LoadFromTextProperty(SP::ResourceKey*, SP::cString*) throw(...); }  // 0x006b56d0
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
-int StringConvert(int*, int*, char*);  // 0x008409f0
+extern "C" int StringConvert(int*, int*, char*) throw(...);  // 0x008409f0
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 char FUN_008476b0(void*, void*);  // 0x008476b0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
