@@ -14,6 +14,7 @@
 #pragma warning(disable: 4100)
 #include <intrin.h>
 #include <new>
+#include <string.h>
 struct MissionWideString;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -684,7 +685,6 @@ public:
     ::cSPMission* CreateMissionFromID(uint32_t nMissionID, uint32_t nPlanetModel, uint32_t nOwnerEmpire, uint32_t nParent);   // 0x00fec590
 };
 namespace SP { void* GetMissionManager(); }                                // 0x00feb9f0
-struct cSPMission_s00c4_a850 { char Init(); };                             // 0x00c4ad50, SPGonzago/SPMission.cpp
 
 struct SubMission { virtual int AddRef() = 0; virtual int Release() = 0; };
 typedef EA::AutoRefCount<SubMission> cSubMissionRef;
@@ -699,13 +699,41 @@ struct cSubMissionVector {
         else
             FUN_00aea5d0(mpEnd, value);
     }
-    __declspec(noalias) void FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value);   // 0x00aea5d0 DoInsertValue
+    void FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value);   // 0x00aea5d0 DoInsertValue
 };
+extern "C" cSubMissionRef* FUN_00ac97a0(cSubMissionRef* first, cSubMissionRef* last, cSubMissionRef* resultEnd) throw(...);  // 0x00ac97a0 copy_backward
+
+// The body, as in EASTL: with it in sight the compiler knows that the value's address does not escape.
+__declspec(noinline) void cSubMissionVector::FUN_00aea5d0(cSubMissionRef* pos, const cSubMissionRef& value)
+{
+    if (mpEnd != mpCapacity) {
+        const cSubMissionRef* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) cSubMissionRef(*(mpEnd - 1));
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        cSubMissionRef* const pNewData = nNewSize ? (cSubMissionRef*)operator new[](nNewSize * sizeof(cSubMissionRef), "Simulator", 0, 0, 0, 0xd1) : 0;
+        cSubMissionRef* pNewEnd = (cSubMissionRef*)memcpy(pNewData, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+        ::new (pNewEnd) cSubMissionRef(value);
+        ++pNewEnd;
+        pNewEnd = (cSubMissionRef*)memcpy(pNewEnd, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 
 // @ 0x00c5a990
 bool cMissionMultiStep::Init()
 {
-    if (!((cSPMission_s00c4_a850*)this)->Init())
+    if (!((SP::cSPMission*)this)->SP::cSPMission::Init())
         return false;
     ((cMultiStepSlots*)this)->DataImportOnInit();
     if (!((cMultiStepSlots*)this)->ValidateSteps())
