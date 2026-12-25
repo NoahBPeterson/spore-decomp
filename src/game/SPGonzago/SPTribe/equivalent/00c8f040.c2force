@@ -1,0 +1,5 @@
+# 0x00c8f040: c2's choices that make cl 15.00 build retail's bytes from SPTribe.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?HotSpotGetClosest@@YAIABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z 86
+swap ?HotSpotGetClosest@@YAIABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z 92
+swap ?HotSpotGetClosest@@YAIABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z 98

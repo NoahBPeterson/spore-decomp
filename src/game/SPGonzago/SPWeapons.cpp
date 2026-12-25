@@ -137,7 +137,7 @@ struct DeclareParam;
 extern "C" bool FUN_004eb930(const DeclareParam&, const DeclareParam&);
 
 struct IStreamB;
-namespace SP { bool AlwaysTrue(); class cGameData_s00b1_81d0 { public: cGameData_s00b1_81d0(); void DtorBody(); void Write(::IStreamB*); }; }
+namespace SP { bool AlwaysTrue(); class cGameData_s00b1_81d0 { public: cGameData_s00b1_81d0(); void DtorBody(); bool Write(::IStreamB*); }; }
 struct Strm; struct IRefLite; struct ARCObj; struct VObj;
 struct cGameData_s00b1_8600 { void Read(Strm*); };
 struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };

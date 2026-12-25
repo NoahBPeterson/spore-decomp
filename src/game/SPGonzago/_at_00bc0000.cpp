@@ -143,7 +143,7 @@ struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllo
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     cGameData_s00b1_81d0();      // 0x00b18660
-    void Write(IStreamB* s);     // 0x00b18590
+    bool Write(IStreamB* s);     // 0x00b18590
     void DtorBody();  // 0x00b184c0
 }; }
 struct ColorPanel_841a0 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
