@@ -71,7 +71,7 @@ extern "C" unsigned char rwgD3D9BitShiftTable[256];   // 0x016fa3c0, filled by D
 // ---------------------------------------------------------------- engine calls
 void __cdecl D3D9VertexShaderChange(void* shader);        // 0x11f7830
 unsigned int* __cdecl FUN_011f34a0(unsigned int* loc, int count, int zero);   // 0x011f34a0
-u32 __cdecl Device_D3D9GetMaxSamplerStage(u32 fmt);            // 0x011f8400
+extern "C" int __cdecl FUN_011f8400(int a4);                  // 0x011f8400 rw::graphics::Device::D3D9GetMaxSamplerStage
 
 typedef void (__stdcall* PFN_2)(void*, u32);
 typedef void (__stdcall* PFN_3)(void*, u32, u32);
@@ -882,7 +882,7 @@ struct StateRec_s011eec00 {
 struct VD {
     u32 pad[3];
     u16 count;                 // +0x0c
-    void *Release(void *h);     // 0x011f3160 (thiscall, 1 arg)
+    void* FUN_011f3160(void* dst);   // 0x011f3160: copies the descriptor to dst
 };
 
 // The "new state" being compiled (rw::graphics::State_s011eec00), addressed by dword index where the
@@ -898,9 +898,12 @@ struct State_s011eec00 {
     u32 v74[3];                // 0x074
     u32 r80[8];                // 0x080
     union { u32 maskA[7]; u32 renderStateDirty[7]; };   // 0x0a0
-    u32 pad_bc[(0x434 - 0xbc) / 4];
+    u32 pad_bc[(0xd8 - 0xbc) / 4];
+    u32 renderState[(0x420 - 0xd8) / 4];                 // 0x0d8
+    u8  uvMapping[17];                                  // 0x420
     union { u32 mask434; u32 rasterDirty; };            // 0x434
-    u32 pad438[(0x480 - 0x438) / 4];
+    u32 pad438;
+    u32 raster[17];                                     // 0x43c
     union { u32 f480; u32 paletteDirty; };              // 0x480
     u32 pad484;
     union { u32 f488; u32 palette; };                   // 0x488
@@ -908,11 +911,13 @@ struct State_s011eec00 {
         u32 pad48c[(0xdd8 - 0x48c) / 4];
         struct {
             u32 texStageDirty[17];                      // 0x48c
-            u32 pad4d0[(0xdd8 - 0x4d0) / 4];
+            u32 texStageDelta[17];                      // 0x4d0
+            u32 texStageState[17][33];                  // 0x514
         };
     };
     union { u32 tabDD8[17]; u32 samplerStateDirty[17]; };   // 0xdd8
-    u32 pad_e1c[(0x1218 - 0xe1c) / 4];
+    u32 pad_e1c[17];
+    u32 samplerState[17][14];                           // 0xe60
     u32 f1218, f121c, f1220;   // 0x1218..0x1220
     u32 f1224[3];              // 0x1224
     u32 padPrim;               // 0x1230 (primitive type)
@@ -1015,7 +1020,7 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
         if (base->paletteDirty != 0)
             extra |= 0x100000;
         for (u32 i = 0; i < 17; ++i) {
-            if (i < Device_D3D9GetMaxSamplerStage(0xffff0000) && base->texStageDirty[i] != 0) {
+            if (i < FUN_011f8400(0xffff0000) && base->texStageDirty[i] != 0) {
                 extra |= 0x40000;
                 break;
             }
@@ -1054,11 +1059,11 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
     // Per-texture-stage state: raster, texture-stage and sampler blocks.
     for (u32 i = 0; i < 17; ++i) {
         if (!(s->rasterDirty & (1u << i)) &&
-            !(i < Device_D3D9GetMaxSamplerStage(0xffff0000) && s->texStageDirty[i] != 0) &&
+            !(i < FUN_011f8400(0xffff0000) && s->texStageDirty[i] != 0) &&
             s->samplerStateDirty[i] == 0)
             continue;
         size += 0xc;
-        if (i < Device_D3D9GetMaxSamplerStage(0xffff0000) && s->texStageDirty[i] != 0) {
+        if (i < FUN_011f8400(0xffff0000) && s->texStageDirty[i] != 0) {
             for (u32 v = s->texStageDirty[i]; v != 0; v >>= 1)
                 if (v & 1)
                     size += 8;
@@ -1091,30 +1096,55 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
 // ---------------------------------------------------------------------------
 // 0x011eef30  rw::graphics::CompiledState::D3D9Initialize
 // ---------------------------------------------------------------------------
+
+// One entry of the compiled shader data; the data (or a pointer to it) follows, aligned by `offset` bytes.
+struct ShaderDataHeader_s011eef30 {
+    u16 id;
+    u16 offset;
+    u16 size;
+    u16 pad;
+};
+
+// rw::Resource: the memory an object is built in, followed by three unused memory types.
+struct ResourceStorage_s011eef30 {
+    void* memory[4];
+    ResourceStorage_s011eef30(void* p) { memory[1] = 0; memory[2] = 0; memory[3] = 0; memory[0] = p; }
+    operator u32*() const { return (u32*)memory; }
+};
+
+static __forceinline void SetRowW(__m128& row, float w)
+{
+    V4 t;
+    t.v = row;
+    t.w = w;
+    row = t.v;
+}
+
 // @ 0x011eef30
 rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::CompiledState** pcs, const State_s011eec00* s, const State_s011eec00* base)
 {
     rw::graphics::GlobalState::D3D9InitializeBitShiftTable();
     rw::graphics::CompiledState* cs = *pcs;
-    union { V4 t; struct { u32* cur; u32 z[3]; } loc; u32 w[8]; } tmp;   // 32-byte descriptor scratch (written by GetResourceDescriptor)
-    cs->m_instancedSize = *CompiledState_D3D9GetResourceDescriptor(&tmp, s, base);
+    u32 i;
+    {
+        ResourceDescriptor_s011eec00 descriptor;
+        cs->m_instancedSize = *CompiledState_D3D9GetResourceDescriptor(&descriptor, s, base);
+    }
     cs->m_primitiveType = (rw::graphics::PrimitiveType)s->GetPrimitiveType();
     cs->m_softStateDirty = s->flags;
     cs->m_softStateDelta = base->flags & 0xffffd;
     cs->m_hardStateDirty = 0;
     cs->m_hardStateDelta = 0;
-    u32 sh = s->shader;
-    cs->m_shader = (rw::graphics::Shader*)sh;
-    if (sh == 0)
+    cs->m_shader = (rw::graphics::Shader*)s->shader;
+    if (cs->m_shader == 0)
         cs->m_shader = (rw::graphics::Shader*)base->shader;
 
-    u32* p = (u32*)(((u32)cs + 0x2b) & 0xfffffff0);
+    u32* p = (u32*)(((u32)cs + 0x2b) & ~0xfu);
 
     if (s->flags != 0) {
         if (s->flags & 1) {
-            u32 sd = cs->m_softStateDirty;
-            cs->m_softStateDirty = sd | (s->f10 << 0x1c);
-            if ((~(s->flags >> 1) & 1) == 0) {
+            cs->m_softStateDirty |= s->f10 << 28;
+            if (0 == (~(s->flags >> 1) & 1)) {
                 *p++ = (u32)s->f14;
             } else {
                 M44* dst = (M44*)p;
@@ -1123,64 +1153,54 @@ rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::
                 dst->r[1] = src->r[1];
                 dst->r[2] = src->r[2];
                 dst->r[3] = src->r[3];
-                tmp.t.v = dst->r[0]; tmp.t.w = 0.0f; dst->r[0] = tmp.t.v;
-                tmp.t.v = dst->r[1]; tmp.t.w = 0.0f; dst->r[1] = tmp.t.v;
-                tmp.t.v = dst->r[2]; tmp.t.w = 0.0f; dst->r[2] = tmp.t.v;
-                tmp.t.v = dst->r[3]; tmp.t.w = 1.0f; dst->r[3] = tmp.t.v;
+                SetRowW(dst->r[0], 0.0f);
+                SetRowW(dst->r[1], 0.0f);
+                SetRowW(dst->r[2], 0.0f);
+                SetRowW(dst->r[3], 1.0f);
                 p += 16;
             }
         }
         if (s->HasBlock()) {
             VD* o = s->GetBlock();
-            tmp.loc.z[0] = 0; tmp.loc.z[1] = 0; tmp.loc.z[2] = 0;
-            tmp.loc.cur = p;
-            void* h = FUN_011f34a0((u32*)&tmp.loc, o->count, 0);
-            o->Release(h);
+            void* copy = FUN_011f34a0(ResourceStorage_s011eef30(p), o->count, 0);
+            o->FUN_011f3160(copy);
             p += (o->count + 2) * 3;
         }
         if (s->flags & 8) {
-            u32 n = s->recCount;
             u32 any = 0;
-            if (n != 0) {
-                const StateRec_s011eec00* r = s->recs;
-                do {
-                    if (r->id != 0) {
-                        u16* hdr = (u16*)p;
-                        hdr[0] = (u16)r->id;
-                        p += 2;
-                        if (r->type == 3 || r->type == 4) {
-                            hdr[1] = 0;
-                            hdr[2] = 0;
-                            *p++ = (u32)r->data;
-                        } else {
-                            u32 al = r->align;
-                            unsigned char* dst = (unsigned char*)(((u32)p + al - 1) & ~(al - 1));
-                            hdr[1] = (u16)(unsigned char)((unsigned char)(u32)dst - (unsigned char)(u32)p);
-                            hdr[2] = r->size;
-                            u32 sz = r->size;
-#if _MSC_VER >= 1400
-                            __movsd((unsigned long*)dst, (const unsigned long*)r->data, sz >> 2);
-                            __movsb(dst + (sz & ~3u), (const unsigned char*)r->data + (sz & ~3u), sz & 3);
-#else   // cl 13.10 has no __movsd/__movsb; keeps the file buildable with /vc71
-                            for (u32 n = 0; n < sz; ++n)
-                                dst[n] = ((const unsigned char*)r->data)[n];
-#endif
-                            dst += sz;
-                            p = (u32*)(dst);
-                        }
-                        any = 1;
+            const u32 count = s->recCount;
+            for (i = 0; i < count; ++i) {
+                const StateRec_s011eec00* r = &s->recs[i];
+                if (r->id != 0) {
+                    ShaderDataHeader_s011eef30* header = (ShaderDataHeader_s011eef30*)p;
+                    header->id = (u16)r->id;
+                    p += 2;
+                    if (r->type != 3 && r->type != 4) {
+                        u32 start = (u32)p;
+                        p = (u32*)((start + r->align - 1) & ~(r->align - 1));
+                        header->offset = (u8)((u8)(u32)p - (u8)start);
+                        header->size = r->size;
+                        memcpy(p, r->data, r->size);
+                        p = (u32*)((u8*)p + r->size);
+                    } else {
+                        header->offset = 0;
+                        header->size = 0;
+                        *p++ = (u32)r->data;
                     }
-                    r++;
-                } while (--n != 0);
+                    any = 1;
+                }
             }
             if (any != 0) {
-                u16* e = (u16*)p;
-                e[0] = 0; e[1] = 0; e[2] = 0; e[3] = 0;
+                ShaderDataHeader_s011eef30* header = (ShaderDataHeader_s011eef30*)p;
+                header->id = 0;
+                header->offset = 0;
+                header->size = 0;
+                header->pad = 0;
                 p += 2;
             } else {
-                cs->m_softStateDirty &= 0xfffffff7;
+                cs->m_softStateDirty &= ~8u;
                 if (s == base)
-                    cs->m_softStateDelta &= 0xfffffff7;
+                    cs->m_softStateDelta &= ~8u;
             }
         }
         if (s->flags & 0x10) {
@@ -1191,191 +1211,157 @@ rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::
             *(U3*)p = *(const U3*)s->v74;
             p += 3;
         }
-        u32 m = s->flags & 0x3fc0;
-        if (m != 0) {
-            const u32* q = s->r80;
-            int i = 6;
-            u32 k;
-            do {
-                u32 b = 1u << i;
-                if (b > m) break;
-                if (s->flags & b)
-                    *p++ = *q;
-                q++;
-                k = i - 5;
-                i++;
-            } while (k < 8);
+        u32 rasters = s->flags & 0x3fc0;
+        if (rasters != 0) {
+            for (u32 j = 0; j < 8; ++j) {
+                if ((1u << (j + 6)) > rasters)
+                    break;
+                if (s->flags & (1u << (j + 6)))
+                    *p++ = s->r80[j];
+            }
         }
-        if ((char)(s->flags >> 8) < 0) {
-            u32 i = 0;
-            do {
-                ((unsigned char*)p)[i] = ((const unsigned char*)s)[i + 0x420];
-                i++;
-            } while (i < 0x11);
-            p = (u32*)((unsigned char*)p + 0x11);
+        if (s->flags & 0x8000) {
+            for (i = 0; i < 17; ++i)
+                ((u8*)p)[i] = s->uvMapping[i];
+            p = (u32*)((u8*)p + 17);
         }
         if (s->flags & 0xf0000) {
             if (s->flags & 0x10000)
-                *p++ = dw(s, 0x486);
+                *p++ = s->f1218;
             if (s->flags & 0xe0000) {
                 if (s->flags & 0x20000) {
                     *(U3*)p = *(const U3*)s->f1224;
                     p += 3;
                 }
                 if (s->flags & 0x40000)
-                    *p++ = dw(s, 0x487);
+                    *p++ = s->f121c;
                 if (s->flags & 0x80000)
-                    *p++ = dw(s, 0x488);
+                    *p++ = s->f1220;
             }
         }
     }
 
     if (s != base) {
-        u32 i = 0;
-        const u32* q = &base->maskA[0];
-        do {
-            if (*q != 0) { cs->m_hardStateDelta |= 0x20000; break; }
-            i++; q++;
-        } while (i < 7);
-        u32 a = dw(base, 0x10d);
-        u32 d = cs->m_hardStateDelta;
-        cs->m_hardStateDelta = d | a;
-        if (dw(base, 0x120) != 0)
-            cs->m_hardStateDelta = d | a | 0x100000;
-        q = (const u32*)base + 0x123;
-        u32 j = 0;
-        do {
-            u32 mx = Device_D3D9GetMaxSamplerStage(0xffff0000);
-            if (j < mx && *q != 0) { cs->m_hardStateDelta |= 0x40000; break; }
-            j++; q++;
-        } while (j < 0x11);
-        i = 0;
-        q = (const u32*)base + 0x376;
-        do {
-            if (*q != 0) { cs->m_hardStateDelta |= 0x80000; break; }
-            i++; q++;
-        } while (i < 0x11);
+        for (i = 0; i < 7; ++i) {
+            if (base->renderStateDirty[i] != 0) {
+                cs->m_hardStateDelta |= 0x20000;
+                break;
+            }
+        }
+        cs->m_hardStateDelta |= base->rasterDirty;
+        if (base->paletteDirty != 0)
+            cs->m_hardStateDelta |= 0x100000;
+        for (i = 0; i < 17; ++i) {
+            if (i < FUN_011f8400(0xffff0000) && base->texStageDirty[i] != 0) {
+                cs->m_hardStateDelta |= 0x40000;
+                break;
+            }
+        }
+        for (i = 0; i < 17; ++i) {
+            if (base->samplerStateDirty[i] != 0) {
+                cs->m_hardStateDelta |= 0x80000;
+                break;
+            }
+        }
     }
 
     if (cs->m_hardStateDelta & 0xe0000) {
         if (cs->m_hardStateDelta & 0x20000) {
-            p[0] = dw(base, 0x28); p[1] = dw(base, 0x29); p[2] = dw(base, 0x2a); p[3] = dw(base, 0x2b);
-            p[4] = dw(base, 0x2c); p[5] = dw(base, 0x2d); p[6] = dw(base, 0x2e);
-            p += 7;
+            *p++ = base->renderStateDirty[0];
+            *p++ = base->renderStateDirty[1];
+            *p++ = base->renderStateDirty[2];
+            *p++ = base->renderStateDirty[3];
+            *p++ = base->renderStateDirty[4];
+            *p++ = base->renderStateDirty[5];
+            *p++ = base->renderStateDirty[6];
         }
         if (cs->m_hardStateDelta & 0x40000) {
-            u32 i = 0;
-            const u32* q = (const u32*)base + 0x123;
-            do {
-                u32 v;
-                if (i < Device_D3D9GetMaxSamplerStage(0xffff0000)) v = *q; else v = 0;
-                *p++ = v;
-                i++; q++;
-            } while (i < 0x11);
+            for (i = 0; i < 17; ++i)
+                *p++ = i < FUN_011f8400(0xffff0000) ? base->texStageDirty[i] : 0;
         }
         if (cs->m_hardStateDelta & 0x80000) {
-            const u32* q = (const u32*)base + 0x376;
-            int c = 0x11;
-            do { *p++ = *q++; c--; } while (c != 0);
+            for (i = 0; i < 17; ++i)
+                *p++ = base->samplerStateDirty[i];
         }
     }
 
-    {
-        const u32* q = &s->maskA[0];
-        u32 idx = 0;
-        u32 bitBase = 7;
-        do {
-            u32 mk = *q;
-            if (mk != 0) {
-                cs->m_hardStateDirty |= 0x20000;
-                *p++ = idx;
-                u32 bit = bitBase;
-                do {
-                    while (!(mk & 1)) {
-                        u32 tz = rwgD3D9BitShiftTable[mk & 0xff];
-                        mk >>= tz;
-                        bit += tz;
-                    }
-                    *p++ = bit;
-                    *p++ = dw(s, bit + 0x36);
-                    mk >>= 1;
-                    bit++;
-                } while (mk != 0);
-                *p++ = 0xffffffff;
-            }
-            idx++; q++; bitBase += 0x20;
-        } while (bitBase < 0xe7);
+    for (i = 0; i < 7; ++i) {
+        u32 bits = s->renderStateDirty[i];
+        if (bits != 0) {
+            cs->m_hardStateDirty |= 0x20000;
+            *p++ = i;
+            u32 state = i * 32 + 7;
+            do {
+                while (0 == (bits & 1)) {
+                    u32 shift = rwgD3D9BitShiftTable[bits & 0xff];
+                    bits >>= shift;
+                    state += shift;
+                }
+                *p++ = state;
+                *p++ = s->renderState[state];
+                bits >>= 1;
+                ++state;
+            } while (bits != 0);
+            *p++ = 0xffffffff;
+        }
     }
     if (cs->m_hardStateDirty & 0x20000)
         *p++ = 0xffffffff;
-    if (s->f480 != 0) {
-        cs->m_hardStateDirty |= 0x100000;
-        *p = s->f488;
-    } else {
-        *p = 0xffffffff;
-    }
-    p++;
 
-    {
-        const u32* q = &s->tabDD8[0];
-        u32 i = 0;
-        u32 offB = 0x398;
-        u32 offA = 0x145;
-        do {
-            u32 v1;
-            if (i < Device_D3D9GetMaxSamplerStage(0xffff0000)) v1 = q[-0x253]; else v1 = 0;
-            u32 v2 = *q;
-            u32 bit = 1u << i;
-            if ((s->mask434 & bit) || v1 != 0 || v2 != 0) {
-                *p = i;
-                if (!(bit & s->mask434)) {
-                    p[1] = 0xffffffff;
-                } else {
-                    cs->m_hardStateDirty |= bit;
-                    p[1] = q[-0x267];
-                }
-                p[2] = v1;
-                p += 3;
-                if (v1 != 0) {
-                    ((unsigned char*)&cs->m_hardStateDirty)[2] |= 4;
-                    u32 b2 = 1;
-                    do {
-                        while (!(v1 & 1)) {
-                            u32 tz = rwgD3D9BitShiftTable[v1 & 0xff];
-                            v1 >>= tz;
-                            b2 += tz;
-                        }
-                        *p = b2;
-                        p[1] = dw(s, offA + b2);
-                        v1 >>= 1;
-                        b2++;
-                        p += 2;
-                    } while (v1 != 0);
-                    *p++ = 0xffffffff;
-                }
-                *p++ = v2;
-                if (v2 != 0) {
-                    cs->m_hardStateDirty |= 0x80000;
-                    u32 b3 = 1;
-                    do {
-                        while (!(v2 & 1)) {
-                            u32 tz = rwgD3D9BitShiftTable[v2 & 0xff];
-                            v2 >>= tz;
-                            b3 += tz;
-                        }
-                        *p = b3;
-                        p[1] = dw(s, offB + b3);
-                        v2 >>= 1;
-                        b3++;
-                        p += 2;
-                    } while (v2 != 0);
-                    *p++ = 0xffffffff;
-                }
+    if (s->paletteDirty != 0) {
+        cs->m_hardStateDirty |= 0x100000;
+        *p++ = s->palette;
+    } else {
+        *p++ = 0xffffffff;
+    }
+
+    for (i = 0; i < 17; ++i) {
+        u32 texBits = i < FUN_011f8400(0xffff0000) ? s->texStageDirty[i] : 0;
+        u32 sampBits = s->samplerStateDirty[i];
+        u32 stageBit = 1u << i;
+        if ((s->rasterDirty & stageBit) || texBits != 0 || sampBits != 0) {
+            *p++ = i;
+            if (s->rasterDirty & stageBit) {
+                cs->m_hardStateDirty |= stageBit;
+                *p++ = s->raster[i];
+            } else {
+                *p++ = 0xffffffff;
             }
-            i++; q++;
-            offA += 0x21;
-            offB += 0xe;
-        } while (offA < 0x376);
+            *p++ = texBits;
+            if (texBits != 0) {
+                u32 state = 1;
+                cs->m_hardStateDirty |= 0x40000;
+                do {
+                    while (0 == (texBits & 1)) {
+                        u32 shift = rwgD3D9BitShiftTable[texBits & 0xff];
+                        state += shift;
+                        texBits >>= shift;
+                    }
+                    *p++ = state;
+                    *p++ = s->texStageState[i][state];
+                    texBits >>= 1;
+                    ++state;
+                } while (texBits != 0);
+                *p++ = 0xffffffff;
+            }
+            *p++ = sampBits;
+            if (sampBits != 0) {
+                u32 state = 1;
+                cs->m_hardStateDirty |= 0x80000;
+                do {
+                    while (0 == (sampBits & 1)) {
+                        u32 shift = rwgD3D9BitShiftTable[sampBits & 0xff];
+                        state += shift;
+                        sampBits >>= shift;
+                    }
+                    *p++ = state;
+                    *p++ = s->samplerState[i][state];
+                    sampBits >>= 1;
+                    ++state;
+                } while (sampBits != 0);
+                *p++ = 0xffffffff;
+            }
+        }
     }
     *p = 0xffffffff;
     return cs;

@@ -30,3 +30,5 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetWaterHeight@cPlanetLike@@QAEXM@Z  00fb7bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?Assign@PlanarDef@@QAEAAU1@ABU1@@Z  00fbe390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetFromQuaternion@TerrainMgr_s00fbacb0@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@ABUQuaternion_s00fbad70@@@Z  00fbad70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ExportRampTextureEx@PlanetColor_s00fbb1a0@@QAE_NXZ  00fbbc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?GetRampColors@cPlanetLike@@QAE?AURampVector@@_N@Z  00fbf430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -45,3 +45,5 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestBudget@@YA_NHPAUFlags128@@@Z  004f2210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?Build@RWXform@@QAEXPAUModelData@@PAUAnchor@@ULimbVector@mig5ac950@@PAU45@PAULimbMatrix@@@Z  004e9050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?GetPlacement@RWXform@@QAEXAAULimbVector@mig5ac950@@AAULimbMatrix@@@Z  004e95e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestLimbs@@YA_NPAUModel@@PAUValidityBits_s004e_e9b0@@@Z  004ee9b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestBounds@@YA_NPAUModel@@PAUValidityBits_s004e_e9b0@@@Z  004ef190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

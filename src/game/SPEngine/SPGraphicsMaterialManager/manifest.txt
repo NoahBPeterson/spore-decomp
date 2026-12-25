@@ -73,3 +73,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetExternalReferenceKeys@MaterialManagerBig@@QAEHHPAIPAUKeyVec@@PAX@Z  00711630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Update2670@MaterialManagerCore@@QAE_NXZ  00712670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RegisterMaterial@MaterialManagerImpl@@QAEXIHPBIIPAPAX@Z  00712f50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Init@MaterialManagerInit@@QAE_NXZ  0070ec80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -43,7 +43,7 @@ void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d144
 void  tsi_Error(void*, int);                                        // 0x008d10c0
 
 extern "C" void  put_hashClass(T1CharStrings* table, uint32 key, uint16 value, const char* str) throw(...); // 0x008d1c50
-uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
+uint16 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
 int   PeekInt16(void*, void*, int);                                 // 0x008cc220
@@ -677,17 +677,18 @@ struct PSNameEntry_s008b6f90 {
 extern "C" PSNameEntry_s008b6f90 g_psNameTable[];    // 0x014338c8
 
 // @ 0x008b6f90
-__declspec(noinline) uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b)
+__declspec(noinline) uint16 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b)
 {
-    uint16 r = 0xffff;
-    *code = (int16)r;
+    uint16 notFound = 0xffff;
+    *code = notFound;
     for (uint32 i = 0; i < 0x120; ++i) {
         if (strcmp(g_psNameTable[i].mpszName, reinterpret_cast<const char*>(name)) == 0) {
-            const PSNameEntry_s008b6f90* e = &g_psNameTable[i];
-            *code = e->code2;
-            *a = e->code4;
-            *b = (int16)i;
-            return e->code0;
+            const PSNameEntry_s008b6f90* table = g_psNameTable;
+            *code = table[i].code2;
+            table += i;
+            *a = table->code4;
+            *b = (uint16)i;
+            return table->code0;
         }
     }
     return 0xffff;
@@ -1752,22 +1753,26 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
 // @ 0x008b9390
 static uint8* FindString(uint8* hay, const char* needle, int n, int start)
 {
-    int len = 0;
-    while (needle[len])
-        ++len;
+    uint8* found = 0;
+    unsigned int len = strlen(needle);
+    char first = needle[0];
     for (int i = start; i < n; ++i) {
-        if (hay[i] != (uint8)needle[0])
-            continue;
-        int k = 1;
-        while (k < len) {
-            if (hay[i + k] != (uint8)needle[k])
+        if (first == (char)hay[i]) {
+            bool same = true;
+            unsigned int k;
+            for (k = 1; k < len; ++k) {
+                if ((char)(hay + i)[k] != needle[k]) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) {
+                found = &hay[i + k];
                 break;
-            ++k;
+            }
         }
-        if (k >= len)
-            return hay + i + k;
     }
-    return 0;
+    return found;
 }
 
 // @ 0x008b9400

@@ -1,2 +1,1 @@
-00bd0510 1299 complete (70 calls, same order); register allocation (type/src/attacker spill) and frame-slot layout differ
 00bd1080 118 regalloc: fixed the StarRecordDequeOwner layout (mpNodeMap +0x20c, mpEnd +0x210) and split pNext out of the branch so the fast path falls through like retail; the slow path and stores now match, only pNext lives in ecx instead of eax and the mpCurrent store is scheduled after pop edi; fix1: quick check WEAK (no mismatch on random inputs)

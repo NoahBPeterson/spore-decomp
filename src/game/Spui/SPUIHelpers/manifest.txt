@@ -116,3 +116,5 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeWindowArea@@YAPAUWindowAreaVec4@@PAU1@PAUUIWindowInterface@@@Z  00805ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ClearTextSelection@@YAXPAVIWindow@UTFWin@EA@@@Z  00809ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetRect2@cPropLayout@@QAEXPBUUIRectangleF@@_N@Z  008294c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  _VisitWindowTreeBreadthFirst  00809700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?PositionPopupWindow@@YAXPAUUIWindowInterface@@0D@Z  00808b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

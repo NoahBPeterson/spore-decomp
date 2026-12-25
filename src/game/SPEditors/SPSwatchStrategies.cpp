@@ -5041,23 +5041,28 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
 {
   bool available;
   cSPPaletteInfo_s005f_4310* info = mInfo;
-  if (info != 0 && info->mEconomy != 0)
-    available = info->mEconomy->IsItemAvailable(
+  cSPEditorEconomy_s005f_4310* economy;
+  if (info != 0 && (economy = info->mEconomy) != 0)
+    available = economy->IsItemAvailable(
         info->mUseModelKeyForCost ? &mModelKey : &mOriginalItemKey);
   else
     available = true;
 
-  mAllowRotation = available && mShowCost && mInterfaceID == 0x71fa7d3f;
+  bool allowRotation;
+  if (available && mShowCost && mInterfaceID == 0x71fa7d3f)
+    allowRotation = true;
+  else
+    allowRotation = false;
+  mAllowRotation = allowRotation;
   mMaxViewportScaleFactor = mBaseScale * (available ? 1.0f : 0.75f);
   if (!mIsLocked && available)
     mWantToRenderModel = true;
 
   cSPPaletteItemRollover_s005f_4310* rollover = ((cSPSwatchManager_s005f_4310*)SP::SwatchManager())->GetSwatchRollover();
   if (rollover != 0 && mAllowTooltip) {
-    cSPPaletteItemRollover_s005f_4310* rollover2 = mInfo->mRollover;
-    if (rollover2 != 0 && mInfo->mUseModelKeyForCost) {
-      rollover2->Update(mPaletteItem, &mModelKey, mInfo);
-      rollover = rollover2;
+    if (mInfo->mRollover != 0 && mInfo->mUseModelKeyForCost) {
+      rollover = mInfo->mRollover;
+      rollover->Update(mPaletteItem, &mModelKey, mInfo);
     } else {
       void* mem = operator new(0x64, "Editor", 0, 0, 0, 0);
       cSPEditorVehicleAbilities* obj;
@@ -5083,9 +5088,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
     AddBoundingBox()->SetHighlight(mCostWindow, 1, 1);
 
   cSwatchMessage_s005f_4310 msg;
-  msg.mpSwatch = this;
   msg.mID = 0x522f9cd;
-  SP::MessageServer()->MessageSend(0x522f9cd, &msg, 0);
+  msg.mpSwatch = this;
+  SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
 }
 }  // namespace SP
 
@@ -6336,8 +6341,7 @@ struct cMWModel_s005f_6df0 {
   cMWWorld_s005f_6df0* mpWorld;   // +0x00
   union {
     uint32_t mFlags;   // +0x04
-    volatile uint32_t mVolatileFlags;
-    volatile struct {
+    struct {
       uint32_t mbFlag0 : 1;
       uint32_t mbUseLOD : 1;
       uint32_t mbFlag2 : 1;
@@ -6374,7 +6378,11 @@ class cSPUIRenderTarget_s005f_6df0 {
   PV10_s005f_6df0(1) PV10_s005f_6df0(2) PV10_s005f_6df0(30) PV10_s005f_6df0(31) PV10_s005f_6df0(32) PV10_s005f_6df0(33)
   virtual void SetVisible(bool visible);
 };
-struct Point2D_s005f_6df0 { float x, y; };
+struct Point2D_s005f_6df0 {
+  float x, y;
+  Point2D_s005f_6df0() {}
+  Point2D_s005f_6df0(const Point2D_s005f_6df0& p) : x(p.x), y(p.y) {}
+};
 inline void Interpolate(Point2D_s005f_6df0& cur, const Point2D_s005f_6df0& target, float t) {
   cur.x = (target.x - cur.x) * t + cur.x;
   cur.y = (target.y - cur.y) * t + cur.y;
@@ -6661,8 +6669,11 @@ void SP_s005f_6df0::cSPAnimatedSwatch_s005f_6df0::Update(int deltaTime) {
 
   cMWModel_s005f_6df0* model = mModel;
   if (mpPaintTheme && mpPaintTheme->mpTheme && !mbPaintApplied && model && model->IsLoaded()) {
-    model->mVolatileFlags &= ~2u;
-    model->mVolatileFlags |= 8u;
+    _ReadWriteBarrier();
+    model->mFlags &= ~2u;
+    _ReadWriteBarrier();
+    model->mFlags |= 8u;
+    _ReadWriteBarrier();
     model->mLODMode = 7;
     mpPaintTheme->mpTheme->Apply(model, model->mpWorld, 0, 0);
     mbPaintApplied = true;
@@ -9334,7 +9345,7 @@ inline void* IWindow_s005f_6df0::GetDrawable() { return SameObject<cUILayeredObj
 }}
 namespace SP_s005f_6df0 {
 inline void* cSPUIModelsAndEffectsRenderer_s005f_6df0::GetDrawable() {
-  return SameObject<cUILayeredObject_s0093_b6c0>(this)->GetBuffer();
+  return GetInnerB(SameObject<char>(this));
 }
 namespace SPUIHelpers {
 inline void SetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float alpha) {

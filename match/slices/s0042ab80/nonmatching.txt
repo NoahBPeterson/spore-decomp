@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-0042b2d0 285 introsort loop on 12-byte records; behavioral, median-of-3/partition inline temp slot order differs (518 vs 522 bytes); equiv PASS (883 valid, 100% cov)

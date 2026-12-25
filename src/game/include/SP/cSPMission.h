@@ -27,6 +27,13 @@ namespace SP { class cEmpire; class cGameData; class cIObjectDatabaseIStream; cl
 
 namespace SP {
 
+// eastl::string16 with the default constructor the retail one has: it points at the shared empty string and leaves the
+// allocator alone.  A stand-in until eastl/string.h defines that constructor (like cClearedVector in cCityVisualizer.h).
+class cClearedString16 : public eastl::string16 {
+ public:
+  cClearedString16();                                                    // inlined in retail; defined in SPMission.cpp
+};
+
 // dev size 0x188 -> retail size 0x1f0 (overrides/SP/cSPMission.json)
 #pragma pack(push, 8)
 class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
@@ -238,8 +245,8 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   unsigned int mFlags /* eastl::bitset<4>, one dword in retail */; // 0x108 (dev 0x100) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mEventLogsToRemove; // 0x10c (dev 0x104) relaid
   unsigned int mProgressEventID;                               // 0x120 (dev 0x114) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mUIText;       // 0x124 (dev 0x118) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mUITitle;      // 0x134 (dev 0x128) relaid
+  SP::cClearedString16 mUIText;                                //  0x124 (dev 0x118) relaid
+  SP::cClearedString16 mUITitle;                               //  0x134 (dev 0x128) relaid
   SP::cSpeciesProfile* mTargetAnimalSpecies;                   // 0x144 (dev 0x138) relaid
   EA::ResourceMan::Key mTargetAnimalSpeciesKey;                // 0x148 (dev 0x13c) relaid
   EA::AutoRefCount<SP::cSPMission> mpParentMission;            // 0x154 (dev 0x148) relaid
@@ -251,7 +258,8 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptToolIDs; // 0x194 (dev 0x154)
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptAnimalIDs; // 0x1a8 (dev 0x164)
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptPlantIDs; // 0x1bc (dev 0x174)
-  unsigned char mRetailUnk1d0[0x18];                           // 0x1d0 (retail only)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mRetailVector1d0; // 0x1d0 (retail only)
+  int mRetailInt1e4;                                           // 0x1e4 (retail only)
   EA::AutoRefCount<SP::cPlanet> mpTargetPlanet;                // 0x1e8 (dev 0x184)
 };
 #pragma pack(pop)

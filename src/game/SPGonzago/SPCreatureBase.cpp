@@ -10656,42 +10656,45 @@ void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
     return (void*)1;
 }
 
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
+static __forceinline cSPVector3 OverheadTimes(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 OverheadTimesL(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+static __forceinline cSPVector3 OverheadNormalized(const cSPVector3& v) { return OverheadTimesL(1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f), v); }
+struct OverheadSum { float x, y, z; };
+static inline cSPVector3 SumByAxis(const float* a, const float* b) { OverheadSum r; r.x = a[0] + b[0]; r.y = a[1] + b[1]; r.z = a[2] + b[2]; return cSPVector3(r.x, r.y, r.z); }
+
 // @ 0x00c11920
 void CreatureBase::OneShotOverheadEffect(uint32_t effectID)
 {
-    void* ref = 0;
-    cEffectsManager* mgr = (cEffectsManager*)SP::EffectsManager();
-    if (!mgr->CreateVisualEffect(effectID, 0, &ref))
-        return;
-    cIVisualEffect* effect = (cIVisualEffect*)ref;
-
-    const Vector3Ops& pos = mSpatial.GetPosition();
-    Vector3Ops dir = pos;
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f);
-    dir = dir * inv;
-    float dist = mSpatial.GetLocalExtents()[5].x + gF_13ec480;
-    Vector3Ops endPos = pos + dir * dist;
-
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = endPos;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
-    t.mFlags |= 4;
-    t.mVersion++;
-    Matrix3 rot;
-    Matrix3FromQuaternion(&rot, &mSpatial.GetOrientation());
-    t.mRot = rot;
-    t.mFlags |= 2;
-    t.mVersion++;
-    t.mScale = mSpatial.GetScale();
-    t.mVersion++;
-
-    effect->SetTransform(t);
-    effect->Start(0);
-
-    effect->Release();
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(effectID, 0, effect.AsPPTypeParam())) {
+        SP::cSpatialObject* spatial = (SP::cSpatialObject*)&mSpatial;
+        cSPVector3 up = OverheadNormalized(spatial->GetPosition());
+        const cSPVector3* top = &spatial->GetLocalExtents().mMax;
+        float height = top->z + 0.2f;
+        const cSPVector3 raise = OverheadTimes(up, height);
+        const float* position = &spatial->GetPosition().x;
+        cSPVector3 above = SumByAxis(position, &raise.x);
+        Transform t;
+        t.mFlags = 0;
+        t.mVersion = 0;
+        t.mOffset.x = gV_168d988.x;
+        t.mOffset.y = gV_168d988.y;
+        t.mOffset.z = gV_168d988.z;
+        t.mScale = 1.0f;
+        t.mRot.Assign(&gM_168d964);
+        t.mOffset = *(const Vector3Ops*)&above;
+        t.mFlags |= 4;
+        t.mVersion++;
+        Matrix3 rot;
+        Matrix3FromQuaternion(&rot, (const Quaternion*)&spatial->GetOrientation());
+        t.SetRotation(rot);
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+    }
 }
 
 // @ 0x00c11b50

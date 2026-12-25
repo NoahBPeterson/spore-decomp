@@ -1628,7 +1628,37 @@ struct Rec16Vec {
     Rec16* mpBegin;
     Rec16* mpEnd;
     Rec16* mpCapacity;
-    void DoInsertValue(Rec16* pos, const Rec16& v);       // 0x0079ace0
+    // The body is here as well: with it in view cl knows that the record's address is not kept, and the record's fields stay in
+    // registers in the callers.
+    __declspec(noinline) void DoInsertValue(Rec16* pos, const Rec16& v)       // 0x0079ace0
+    {
+        if (mpEnd != mpCapacity) {
+            const Rec16* pValue = &v;
+            if (pValue >= pos && pValue < mpEnd)
+                ++pValue;
+            ::new ((void*)mpEnd) Rec16(*(mpEnd - 1));
+            memmove(pos + 1, pos, (size_t)((char*)(mpEnd - 1) - (char*)pos));
+            *pos = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            Rec16* const pNewData = (Rec16*)operator new[](nNewSize * sizeof(Rec16), "Graphics", 0, 0, ALLOC_PATH_s0079a4f0, 0xd1);
+            Rec16* pNewEnd = Copy(mpBegin, pos, pNewData);
+            ::new ((void*)pNewEnd) Rec16(v);
+            pNewEnd = Copy(pos, mpEnd, pNewEnd + 1);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    static Rec16* Copy(const Rec16* first, const Rec16* last, Rec16* dest)
+    {
+        memmove(dest, first, (size_t)((const char*)last - (const char*)first));
+        return dest + (last - first);
+    }
     void push_back(const Rec16& v)
     {
         if (mpEnd < mpCapacity) {
@@ -4783,3 +4813,12 @@ void Builder::ConvertPartsToTwo3(PartLists* lists)
 
 // globals this file uses, with the values the game starts with
 unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544
+
+// @ 0x01213bb0 __unwindfunclet$?FUN_0079fd20@@YA?AUIndexedRefs@@ABUCountedRefs_0079fd20@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0079fd20)
+
+// @ 0x01213be0 __unwindfunclet$?push_back@SplitSectionVector@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x0079fe20)
+
+// @ 0x01213d10 __unwindfunclet$?ConvertPartsToTwo1@Builder@@QAEXPAUPartLists@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007a2d20)

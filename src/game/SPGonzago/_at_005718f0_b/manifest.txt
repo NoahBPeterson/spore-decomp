@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_005718f0_b.cpp  ?SetBlock@DirtyState@@QAEXABUBlock36@@@Z  00571d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_005718f0_b.cpp  ?GetElementCount@Variant@EA@@QBEIXZ  00571ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_005718f0_b.cpp  ?Exp@@YAMM@Z  00571cc0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

@@ -2357,7 +2357,7 @@ struct KeyVector_s00e4_3270 {
     }
     void erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last);
 };
-void KeyVector_s00e4_3270::erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+__forceinline void KeyVector_s00e4_3270::erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
 {
     ResourceKey_s00e4_3270* pOldEnd = mpEnd;
     ResourceKey_s00e4_3270* pTarget = first;
@@ -5283,6 +5283,15 @@ void cUIManager::FUN_00e3b9e0(int dt)
     }
 }
 
+// a point passed by value is built in its argument slot
+struct TimelinePoint {
+    float x, y;
+    TimelinePoint() {}
+    TimelinePoint(const TimelinePoint& p) : x(p.x), y(p.y) {}
+    TimelinePoint& operator=(const TimelinePoint& p) { x = p.x; y = p.y; return *this; }
+};
+struct PointTransform { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual TimelinePoint Transform(TimelinePoint p); };   // +0xc4
+typedef void (SP::cSPUITimeline::*SetCorners)(IWindow* target, TimelinePoint a, TimelinePoint b, TimelinePoint c, TimelinePoint d);
 // @ 0x00e3be20
 void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float d, float e, float f, float g, float h, float i, char p8)
 {
@@ -5290,24 +5299,12 @@ void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float 
     if ((gInitGuardMask & 2) == 0) gInitGuardMask |= 2;
     if ((gInitGuardMask & 4) == 0) gInitGuardMask |= 4;
     if ((gInitGuardMask & 8) == 0) gInitGuardMask |= 8;
-
-    void* o = (void*)MEM(unsigned int, 0x54);
-    unsigned int vt = *(unsigned int*)o;
-    void* (__thiscall* f1)(void*, float, float) =
-        (void*(__thiscall*)(void*, float, float))(*(unsigned int**)(char*)o)[0xc4 / 4];
-
-    float* r1 = (float*)f1(o, a, b);
-    gTransformedPoint[3][0] = r1[0]; gTransformedPoint[3][1] = r1[1];
-    float* r2 = (float*)f1(o, c, d);
-    gTransformedPoint[2][0] = r2[0]; gTransformedPoint[2][1] = r2[1];
-    float* r3 = (float*)f1(o, e, f);
-    gTransformedPoint[1][0] = r3[0]; gTransformedPoint[1][1] = r3[1];
-    float* r4 = (float*)f1(o, g, h);
-    gTransformedPoint[0][0] = r4[0]; gTransformedPoint[0][1] = r4[1];
-
-    FUN_00e37840(p2, gTransformedPoint[2][0], gTransformedPoint[2][1], gTransformedPoint[3][0], gTransformedPoint[3][1], gTransformedPoint[1][0], gTransformedPoint[1][1],
-                 gTransformedPoint[0][0], gTransformedPoint[0][1]);
-    (void)i; (void)p8; (void)vt;
+    TimelinePoint* const points = (TimelinePoint*)gTransformedPoint;
+    points[3] = MEM(PointTransform*, 0x54)->Transform((const TimelinePoint&)c);
+    points[2] = MEM(PointTransform*, 0x54)->Transform((const TimelinePoint&)a);
+    points[1] = MEM(PointTransform*, 0x54)->Transform((const TimelinePoint&)e);
+    points[0] = MEM(PointTransform*, 0x54)->Transform((const TimelinePoint&)g);
+    (((SP::cSPUITimeline*)this)->*(SetCorners)&SP::cSPUITimeline::FUN_00e37840)((IWindow*)p2, points[2], points[3], points[1], points[0]);
 }
 
 // @ 0x00e3c000
@@ -7515,25 +7512,37 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     keys->erase(pNewEnd, keys->mpEnd);
 }
 
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
+extern "C" void Fn_00d3d420();                         // 0x00d3d420
+struct Owner; struct Src; void FUN_00accc30(Owner*, Src*);   // 0x00accc30
+extern "C" void FUN_00b1e500();                        // 0x00b1e500
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);   // 0x004f6b70 (eastl::sort)
+__forceinline void AddProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameDataList& list)
+{
+    keys->reserve(list.size() + keys->size());
+    for (cGameNoun** pNoun = list.mpBegin, ** pNounEnd = list.mpEnd; pNoun != pNounEnd; ++pNoun) {
+        cGameNoun* noun = *pNoun;
+        if (noun->mpProfile != 0)
+            keys->push_back(noun->mpProfile->mModelKey);
+    }
+}
+__forceinline ResourceKey_s00e4_3270* UniqueKeys_00e4(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+{
+    return (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
+}
 // @ 0x00e435c0
 void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
 {
     cGameNounManager_s00e4_3270* pManager = (cGameNounManager_s00e4_3270*)SP::NounManager();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
-    keys->reserve(nouns->count() + keys->size());
-    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
-         ++pNoun) {
-        cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
-        if (profile != 0)
-            keys->push_back(profile->mModelKey);
-    }
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500, (void*)0x01be418e));
+    AddProfileKeys_00e4(keys, nouns->mList);
     if (gSimSingleton == 0)
         gSimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton();
     gSimSingleton->FUN_00cc5bc0(keys);
-    SortKeys(keys->mpBegin, keys->mpEnd);
-    ResourceKey_s00e4_3270* pNewEnd = (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)keys->mpBegin, (EA::ResourceMan::Key*)keys->mpEnd);
-    keys->erase(pNewEnd, keys->mpEnd);
+    sort((EA::ResourceMan::Key*)keys->mpBegin, (EA::ResourceMan::Key*)keys->mpEnd);
+    keys->erase(UniqueKeys_00e4(keys->mpBegin, keys->mpEnd), keys->mpEnd);
 }
 
 struct tGameDataVectorT;

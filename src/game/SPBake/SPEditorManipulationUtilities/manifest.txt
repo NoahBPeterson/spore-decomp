@@ -266,3 +266,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetMaxHeight@cSPEditorModel@SP@@QBEMXZ  004adb40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UsingSymmetry@cSPEditorModel@SP@@QBE_NXZ  004adc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?World@cSPEditorPhysicsWorld@SP@@QAEPAVhkWorld@@XZ  004b91c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SyncTransform@SceneObject_s0043_7400@@QAEX_N@Z  00437400  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FillEmptySocketsWillNullGraspers@EditorUtils@SP@@YAXPAUcSPEditorBlock_s004a_0b70@@@Z  004a0bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

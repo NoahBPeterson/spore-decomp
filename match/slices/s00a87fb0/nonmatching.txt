@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
-00a88400  111  FUN_00a88400 (anonymous_namespace::CubeToSphereSurface): complete; 1/sqrt(1+x^2+y^2) cube->sphere mapping with a sign selected from p[2] and the DAT_014582d4 index table; uses x87 fsqrt/fdivp + cvtss2si (rounding, via _mm_cvt_ss2si) exactly as the original; residual is the frame (and esp,-16 / sub esp,0xc prologue) and which temporaries spill; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast; difftest PASS with --ulp 1 (378 valid, 100% cov, 6 float-rounding inputs)

@@ -36,3 +36,4 @@
 ../src/game/SPMovie/_at_00fc0000.cpp  ?ReadBits@@YAIPAUBitState@@H@Z  00fcefe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcfab0@@YAXHHH@Z  00fcfab0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?FUN_00fcf230@@YAHHPAUBitCache@@H@Z  00fcf230  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPMovie/_at_00fc0000.cpp  ?UpdateRenderables@MovieDecoder_s00fc94f0@movie@rw@@QAEXHPAHPAX@Z  00fc94f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

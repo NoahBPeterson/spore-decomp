@@ -88,3 +88,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0  01215710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __ehhandler$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z  0121577b  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?ApplyAllOptions@cConfigManager@@QAEXXZ  007c9680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?SetScriptPath@cConfigManager@@QAEXPBD@Z  007c9320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

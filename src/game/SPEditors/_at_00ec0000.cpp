@@ -4585,12 +4585,12 @@ void __cdecl FUN_00eca460(int a, int b, int c)
     }
 }
 
+struct ICast_eca4b0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual int Cast(unsigned int typeId); };
+static __forceinline int cast_eca4b0(ICast_eca4b0* p) { return p ? p->Cast(0x4c058d5) : 0; }
 // @ 0x00eca4b0
 int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
 {
-    int uVar1;
-    if (param_1 == 0) uVar1 = 0;
-    else uVar1 = ((TFu_9e20)((*(void***)param_1)[0xc / 4]))(param_1, 0x4c058d5);
+    int uVar1 = cast_eca4b0((ICast_eca4b0*)param_1);
     int* p;
     switch (param_2) {
     case 0xcdfb1000: p = (int*)param_3[0]; break;
@@ -4598,7 +4598,7 @@ int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
     case 0xcdfb1030: p = (int*)param_3[2]; break;
     case 0xcdfb1040: p = (int*)param_3[3]; break;
     case 0xcdfb1050: p = (int*)param_3[4]; break;
-    default:         p = param_1;         break;
+    default:         p = (int*)*(void* volatile*)&param_1;  break;
     }
     if (p == (int*)0xffffffff) return (int*)0xffffffff;
     FUN_00ec8f40(uVar1);
@@ -4680,24 +4680,39 @@ void __cdecl FUN_00eca920(int param_1)
 
 extern const float g_1485720;   // 0x01485720, 1.0f
 
+struct RegionWindow_s00ec_a9c0 {
+    char mbEnabled;
+    char mPad_01[3];
+    EA::UTFWin::IWindow* mpWindow;   // +0x04
+    int mnIndex;                     // +0x08
+    int mArgs[5];                    // +0x0c
+};
+struct PaletteRegions_s00ec_a9c0 {
+    char mPad_00[0x144];
+    int mnCount;                          // +0x144
+    int mPad_148;
+    RegionWindow_s00ec_a9c0* mpCurrent;   // +0x14c
+};
+#define PALETTE ((PaletteRegions_s00ec_a9c0*)g_16c7584)
+struct Size_s00ec_a9c0 { float mWidth, mHeight; };
+inline Size_s00ec_a9c0 GetSize_s00ec_a9c0(const EA::RectT<float>& area) { Size_s00ec_a9c0 size; size.mWidth = area.mRight - area.mLeft; size.mHeight = area.mBottom - area.mTop; return size; }
+
 // @ 0x00eca9c0
 void __cdecl FUN_00eca9c0(void)
 {
-    *(Region_s00ec9e20**)(PAL_G7584 + 0x14c) = (Region_s00ec9e20*)FUN_00ec6d00();
-    if (*(int*)(PAL_G7584 + 0x14c) != 0) {
-        Region_s00ec9e20* r = *(Region_s00ec9e20**)(PAL_G7584 + 0x14c);
-        (*(Region_s00ec9e20**)(PAL_G7584 + 0x14c))->index = *(int*)(PAL_G7584 + 0x144) - 1;
-        void* w = r->window;
-        float* iv = (float*)((TF0_9e20)((*(void***)w)[0x34 / 4]))(w);
-        void* w2 = r->window;
-        float d = (iv[3] - iv[1] - g_1485720) * r->index;
-        ((TFff_9e20)((*(void***)w2)[0x64 / 4]))(w2, 0.0f, d);
-        ((Region_s00ec9e20*)*(void**)(PAL_G7584 + 0x14c))->args[0] = 0;
-        ((Region_s00ec9e20*)*(void**)(PAL_G7584 + 0x14c))->args[1] = -1;
-        ((Region_s00ec9e20*)*(void**)(PAL_G7584 + 0x14c))->args[2] = -1;
-        ((Region_s00ec9e20*)*(void**)(PAL_G7584 + 0x14c))->args[3] = -1;
-        ((Region_s00ec9e20*)*(void**)(PAL_G7584 + 0x14c))->args[4] = -1;
-        FUN_00eca920((int)*(void**)(PAL_G7584 + 0x14c));
+    PALETTE->mpCurrent = (RegionWindow_s00ec_a9c0*)FUN_00ec6d00();
+    if (PALETTE->mpCurrent) {
+        PALETTE->mpCurrent->mnIndex = PALETTE->mnCount - 1;
+        RegionWindow_s00ec_a9c0* region = PALETTE->mpCurrent;
+        const EA::RectT<float>& area = region->mpWindow->GetArea();
+        const Size_s00ec_a9c0 size = GetSize_s00ec_a9c0(area);
+        PALETTE->mpCurrent->mpWindow->SetPosition(0.0f, (size.mHeight - 1.0f) * region->mnIndex);
+        PALETTE->mpCurrent->mArgs[0] = 0;
+        PALETTE->mpCurrent->mArgs[1] = -1;
+        PALETTE->mpCurrent->mArgs[2] = -1;
+        PALETTE->mpCurrent->mArgs[3] = -1;
+        PALETTE->mpCurrent->mArgs[4] = -1;
+        FUN_00eca920((int)PALETTE->mpCurrent);
     }
 }
 

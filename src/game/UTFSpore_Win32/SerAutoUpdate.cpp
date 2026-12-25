@@ -204,6 +204,48 @@ void SerAutoUpdate::AddEntry(Key3* k, int value)
     ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
+// The body of the lookup is here as well (it is defined in _at_00990000.cpp): with it in view cl knows that it keeps none of the addresses it gets.
+__declspec(noinline) inline HRange* KeyHT::equal_range(HRange* out, const Key3* k)  // 0x00998920
+{
+    unsigned a = k->a;
+    unsigned c = k->c;
+    HNode** bk = buckets + (a ^ c) % bcount;
+    HNode* p = *bk;
+    for (;;) {
+        if (p == 0) {
+            HNode** e = buckets + bcount;
+            HNode* en = *e;
+            out->first = en; out->fb = e; out->last = en; out->lb = e;
+            return out;
+        }
+        if (a == p->kv.k.a && k->b == p->kv.k.b && c == p->kv.k.c)
+            break;
+        p = p->next;
+    }
+    HNode* q = p->next;
+    if (q != 0) {
+        while (a == q->kv.k.a && k->b == q->kv.k.b) {
+            if (c != q->kv.k.c)
+                break;
+            q = q->next;
+            if (q == 0)
+                break;
+        }
+    }
+    HNode** qb = bk;
+    if (q == 0) {
+        qb = bk + 1;
+        while (*qb == 0)
+            qb++;
+        q = *qb;
+    }
+    out->fb = bk;
+    out->first = p;
+    out->last = q;
+    out->lb = qb;
+    return out;
+}
+
 // @ 0x00998bd0
 void SerAutoUpdate::ProcessChanges()
 {

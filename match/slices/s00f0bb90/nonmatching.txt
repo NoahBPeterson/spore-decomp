@@ -1,3 +1,2 @@
 00f0c000  453  complete reconstruction; slot find/swap and unrolled count loops differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00f0c310  628  complete reconstruction; x87/SSE float scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00f0c680  617  complete reconstruction; bool __stdcall handler with inlined slot helper; residual esi/ecx regalloc, branch polarity on audio null check, loop-alignment nop and push-cleanup scheduling; equiv WEAK

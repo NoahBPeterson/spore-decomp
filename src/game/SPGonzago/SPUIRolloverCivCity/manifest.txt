@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?SetPurposeIcon@cSPUIRolloverCivCityVehicle@@QAEXH@Z  00e2b4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?DoNukeSubtree@CStringTree_s00e2_b680@@QAEXPAUCStringNode_s00e2_b680@@@Z  00e2b680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipIntrosortLoop@@YAXPAI0HURelMap@@@Z  00e2d520  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipInsertionSortTail@@YAXPAI0UcScoreMap@@@Z  00e2ce30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

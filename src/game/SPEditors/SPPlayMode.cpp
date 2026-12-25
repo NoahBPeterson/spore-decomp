@@ -278,8 +278,9 @@ struct V3 {
   V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
   V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-inline V3 operator-(const V3& a, const V3& b) { return V3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline V3 operator-(const V3& a) { return V3(-a.x, -a.y, -a.z); }
+// by value: the left operand and the negated vector are copies that are changed in place
+inline V3 operator-(V3 a, const V3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+inline V3 operator-(V3 a) { a.x = -a.x; a.y = -a.y; a.z = -a.z; return a; }
 extern "C" const V3 gUpAxis;  // 0x15f6ee8
 namespace EA {
 namespace Audio {
@@ -1136,10 +1137,12 @@ void cSPPlayMode::SetMomToFaceBaby(uint32_t baby)
   V3 momPos, babyPos;
   ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(mom, (*(cSPVector3_s0059_c4c0*)(&momPos)));
   ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(baby, (*(cSPVector3_s0059_c4c0*)(&babyPos)));
-  V3 up = -gUpAxis;
-  V3 a = up;
+  // the up axis is kept as three floats, so retail can fall back to it when the rotated axis is unusable
+  float upX = -gUpAxis.x, upY = -gUpAxis.y, upZ = -gUpAxis.z;
+  V3 a(upX, upY, upZ);
   a = Fn_0059aed0(a, c + 0x10);
-  if (!Fn_0059ab70(&a)) a = up;
+  // subtracting zero leaves no code, but it makes cl load all three floats before it stores any, as retail does
+  if (!Fn_0059ab70(&a)) a = V3(upX, upY, upZ) - V3(0.0f, 0.0f, 0.0f);
   Fn_0069b760(babyPos - momPos, a, &gAngleRef);
   float ang = Fn_0069b760(babyPos - momPos, -gUpAxis, &gAngleRef);
   ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mom);

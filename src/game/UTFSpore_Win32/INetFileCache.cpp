@@ -324,8 +324,8 @@ struct HashTable {                  // object at INetFileCache+0x34
         return first;
     }
     Iter end() const { return Iter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
-    struct Tag1 { Tag1() {} };
-    struct Tag2 { Tag2() {} };
+    struct Tag1 {};
+    struct Tag2 : Tag1 {};
     Iter FindAs(const char* const& key, Tag1, Tag2);   // 0x948300 (find_as<const char*>)
     InsertResult* DoInsert(InsertResult* out, const Pair* v, Tag1 tag);   // 0x948cb0
 };
@@ -1367,13 +1367,17 @@ void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
         ((EA::Internet::INetFileCache_s0094_7d50*)this)->UpdateCacheIniFile();
 }
 
+namespace EA { namespace Internet {
+// find_as(u) forwards a copy of the key with empty hash and predicate tags.
+__forceinline Iter FindByCString(HashTable& table, const char* pKey) { return table.FindAs(pKey, HashTable::Tag1(), HashTable::Tag2()); }
+} }
 // @ 0x00949530
 bool EA::Internet::INetFileCache_s0094_8de0::RemoveCachedData(const char* pURL)
 {
     ++mnCacheAccessCount;
     if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
         DoPeriodicCacheMaintenance();
-    EA::Internet::Iter found = ((EA::Internet::HashTable*)&mDataMap)->FindAs(pURL, EA::Internet::HashTable::Tag1(), EA::Internet::HashTable::Tag2());
+    EA::Internet::Iter found = EA::Internet::FindByCString(*(EA::Internet::HashTable*)&mDataMap, pURL);
     StrIter it((CacheMapNode*)found.mpNode, (CacheMapNode**)found.mpBucket);
     if (it.mpNode != mDataMap.end().mpNode) {
         CacheMapNode* pNode = it.mpNode;

@@ -417,46 +417,51 @@ int SList_s00fc_c260::InsertAfter(IListSource* src, SNode* at, void* ctx)
 }
 }  // namespace rw
 
+namespace rw {
+class SNode;
+// stand-in for the list's vtable: GetAt(idx) is slot 12 (+0x30)
+struct SListVt_s00fc_d170 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual SNode* GetAt(unsigned idx);     // +0x30
+};
+}
+inline void RaiseTo(unsigned& v, unsigned o) { if (v < o) v = o; }
+
 // @ 0x00fcc810
 namespace rw {
 int SList_s00fc_c260::InsertAt(IListSource* src, unsigned idx, void* ctx)
 {
-    unsigned size;
-    IListIterator* it;
-    SNode* first;
-    SNode* last;
-    SNode* node;
     if (idx > mLength)
         return -1;
-    if (src->GetCount() < 1)
-        return 0;
-    size = mElementSize;
-    it = src->GetIterator();
-    first = 0;
-    last = 0;
-    while (it != 0) {
-        node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
-        node->SetData(it->GetValue(), size, ctx);
-        if (first == 0)
-            first = node;
-        else
-            last->SetNext(node);
-        last = node;
-        it = it->Next();
+    if (src->GetCount() >= 1) {
+        unsigned size = mElementSize;
+        RaiseTo(size, mElementSize);
+        SNode* first = 0;
+        SNode* last = 0;
+        for (IListIterator* it = src->GetIterator(); it != 0; it = it->Next()) {
+            SNode* node = (SNode*)mAllocator->Alloc(size + 8, "SNode", 0, 4, 0);
+            node->SetData(it->GetValue(), size, ctx);
+            if (first == 0)
+                first = node;
+            else
+                last->SetNext(node);
+            last = node;
+        }
+        if (idx == 0) {
+            last->SetNext(mHead);
+            mHead = first;
+        } else if (idx == mLength) {
+            mTail->SetNext(first);
+            mTail = last;
+        } else {
+            SNode* at = ((rw::SListVt_s00fc_d170*)this)->GetAt(idx - 1);
+            last->SetNext(at->Next());
+            at->SetNext(first);
+        }
+        mLength += src->GetCount();
     }
-    if (idx == 0) {
-        last->SetNext(mHead);
-        mHead = first;
-    } else if (idx == mLength) {
-        mTail->SetNext(first);
-        mTail = last;
-    } else {
-        SNode* (*getAt)(void*, unsigned) = (SNode* (*)(void*, unsigned))((*(void***)this)[0x30 / 4]);
-        SNode* at = getAt(this, idx - 1);
-        last->SetNext(at->Next());
-        at->SetNext(first);
-    }
-    mLength += src->GetCount();
     return 0;
 }
 }  // namespace rw
@@ -860,13 +865,6 @@ int SList_s00fc_c260::InsertAfterOne(int a, SNode* at, void* ctx)
 
 // @ 0x00fcd170
 namespace rw {
-// stand-in for the list's vtable: GetAt(idx) is slot 12 (+0x30)
-struct SListVt_s00fc_d170 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual SNode* GetAt(unsigned idx);     // +0x30
-};
 int SList_s00fc_c260::InsertAtOne(int a, unsigned idx, int b)
 {
     if (idx > mLength)
@@ -909,8 +907,7 @@ int SList_s00fc_c260::InsertSorted(int key, ICompare* cmp, int b)
     SNode* prev = 0;
     bool done = false;
     while (cur != 0 && !done) {
-        void* lhs = cur->GetData();
-        if (cmp->Compare((void*)key, lhs) == -1) {
+        if (cmp->Compare((void*)key, cur->GetData()) == -1) {
             done = true;
         } else {
             prev = cur;
@@ -919,18 +916,14 @@ int SList_s00fc_c260::InsertSorted(int key, ICompare* cmp, int b)
     }
     if (prev == 0) {
         pNew->SetNext(mHead);
-        ++mLength;
         mHead = pNew;
-        return 0;
-    }
-    if (cur == 0) {
+    } else if (cur == 0) {
         mTail->SetNext(pNew);
-        ++mLength;
         mTail = pNew;
-        return 0;
+    } else {
+        pNew->SetNext(prev->Next());
+        prev->SetNext(pNew);
     }
-    pNew->SetNext(prev->Next());
-    prev->SetNext(pNew);
     ++mLength;
     return 0;
 }

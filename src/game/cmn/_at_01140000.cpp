@@ -1601,15 +1601,17 @@ void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
     mMaxSamples = 0;
 }
 
+#include <string.h>
+#pragma intrinsic(memset)
+
 // @ 0x01148e80
 HELPER_CEALayer3DecF_s01148050::HELPER_CEALayer3DecF_s01148050()
 {
-    mInputData = 0; mMaxSamples = 0; mNumChannels = 0;
-    mppResidueArrays = 0; mResidueArrayInstances = 0;
-    pDecoderInstanceArray = 0; decoderInstanceCount = 0;
+    memset(this, 0, sizeof(*this));
     ResetDecoders();
     mppResidueArrays = 0;
 }
+#pragma function(memset)
 // ---- items of slice s01148050 end
 
 // ---- items of slice s01146dd0 begin

@@ -3089,21 +3089,27 @@ struct cMover2_s00c65610 {
 __forceinline V3* ConstrainObj::Apply(V3* out, const V3* in)
 { return (V3*)((Tester_s00c650d0*)this)->Test((Vec3*)out, (const Vec3*)in); }
 
+// The moved offset: a vector class whose copies go component by component.
+struct MoverOffset : Vector3 {
+    MoverOffset() {}
+    MoverOffset(float px, float py, float pz) { x = px; y = py; z = pz; }
+    MoverOffset(const MoverOffset& o) { x = o.x; y = o.y; z = o.z; }
+};
+static __forceinline MoverOffset ScaledOffset(const Vector3& v, float s) { return MoverOffset(v.x * s, v.y * s, v.z * s); }
+static __forceinline MoverOffset AddOffset(const Vector3& a, const Vector3& b) { return MoverOffset(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00c65610
 void cMover2_s00c65610::Apply()
 {
-    float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
-    Vector3 tmp;
-    Vector3& axis = *(Vector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&tmp, &gReferenceUp, &MF(Quaternion, 0x198));
-    Vector3 d;
-    d.y = axis.y * t;
-    d.x = t * axis.x;
-    d.z = axis.z * t;
-    Vector3 p;
-    p.x = MF(float, 0x18c) + d.x;
-    p.y = MF(float, 0x190) + d.y;
-    p.z = MF(float, 0x194) + d.z;
-    ((cSub_s00c65610*)((char*)this + 0x34))->SetPosition(p);
+    const float distance = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
+    MoverOffset offset;
+    Vector3 position;
+    offset = ScaledOffset(*(Vector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&position, &gReferenceUp, &MF(Quaternion, 0x198)), distance);
+    const MoverOffset moved = AddOffset(MF(Vector3, 0x18c), offset);
+    position.x = moved.x;
+    position.y = moved.y;
+    position.z = moved.z;
+    ((cSub_s00c65610*)((char*)this + 0x34))->SetPosition(position);
 }
 // ---- items of slice s00c65610 end
 

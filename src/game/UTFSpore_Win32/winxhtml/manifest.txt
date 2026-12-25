@@ -29,3 +29,4 @@
 ../src/game/UTFSpore_Win32/winxhtml.cpp  ?DoMessage@WinXHTML@UTFWinExtras@EA@@UAE_NABVMessage@UTFWin@3@@Z  00993130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/winxhtml.cpp  ?CreateScrollbar@WinXHTML@UTFWinExtras@EA@@QAEXW4tScrollbar@123@@Z  00993520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/winxhtml.cpp  ?OnMouseMove@WinXHTML@UTFWinExtras@EA@@UAE_NMMI@Z  009948a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/winxhtml.cpp  ?OnRebuild@WinXHTML@UTFWinExtras@EA@@UAE_NAAVRenderContext@UTFWin@3@@Z  009933b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

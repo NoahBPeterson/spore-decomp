@@ -1600,7 +1600,7 @@ int FUN_00d65580(int, int, int);
 int FUN_00d655d0(int*, void*, float, float);
 uint32_t FUN_00d659e0(int, void*, uint8_t, void*, int*);
 uint32_t FIGHT_Tick(int, void*, int*);
-uint32_t FUN_00d65fe0(int, uint32_t, int*, float, float);
+bool FUN_00d65fe0(int, uint32_t, int*, float, float);
 void FindGroup(Creature*);
 
 extern "C" __forceinline int __fastcall FUN_008e7f80(void* p) { return ((SP::cCombatant*)p)->GetDamageState(); }
@@ -1658,7 +1658,7 @@ __forceinline bool FUN_00d659e0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d
 __forceinline bool FUN_00d65c40(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t)
 { return ::FIGHT_Tick((int)m, c, (int*)t) != 0; }
 __forceinline bool FUN_00d65fe0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t, float minR, float maxR)
-{ return ::FUN_00d65fe0((int)m, (uint32_t)c, (int*)t, minR, maxR) != 0; }
+{ return ::FUN_00d65fe0((int)m, (uint32_t)c, (int*)t, minR, maxR); }
 __forceinline cSPCreatureBase_s00d6_7d30* FUN_00d655d0(cSPCreatureBase_s00d6_7d30* c, int tgt, float a, float b)
 { return (cSPCreatureBase_s00d6_7d30*)::FUN_00d655d0((int*)c, (void*)tgt, a, b); }
 __forceinline cSPCreatureBase_s00d6_7d30* FUN_00d66600(cSPCreatureBase_s00d6_7d30* c, int tgt)
@@ -1973,30 +1973,28 @@ __declspec(noinline) uint32_t FIGHT_Tick(int self, void* creature, int* param3)
   return 0;
 }
 
-// @ 0x00d65fe0
-__declspec(noinline) uint32_t FUN_00d65fe0(int self, uint32_t arg2, int* actor, float lo, float hi)
+struct LoungeActor { virtual void s00(); virtual void s01(); virtual void* GetOwner(); virtual StimulusTarget* GetHandle(); };
+// @ 0x00d65fe0 ?FUN_00d65fe0@@YA_NHIPAHMM@Z
+__declspec(noinline) bool FUN_00d65fe0(int self, uint32_t arg2, int* actor, float lo, float hi)
 {
-  int data = ((FnI)(*(void***)actor)[8 / 4])(actor);
+  LoungeActor* target = (LoungeActor*)actor;
+  int data = (int)target->GetOwner();
   void* creature = (void*)arg2;
-  char ok = FUN_00c0c0e0(creature);
-  if (ok != 0 && data != 0) {
-    if (FUN_00c13c60((CCreature*)creature, 0, (int*)data, 0, 1) != 0) {
-      int picked = FUN_00c0f8f0(creature, 0, data);
-      if (picked < 0) {
-        float mid = *(float*)(self + 0x1c);
-        if (mid <= hi && lo <= mid) {
-          void* v = (void*)((FnI)(*(void***)actor)[0xc / 4])(actor);
-          OrderQueueEx* queue = (OrderQueueEx*)(*(uint8_t**)((uint8_t*)creature + 0xb4c) + 8);
-          OrderQueueEx* created = (OrderQueueEx*)((Stimuli*)queue)->Add(0, 0x40000, g_1486110, (StimulusTarget*)v);
-          if (created != 0) {
-            created->mFieldC = 4;
-            return 1;
-          }
+  if (FUN_00c0c0e0(creature) && data != 0 && (float)SP::sMathRandom.RandomDoubleUniform() <= 0.12f) {
+    if (((unsigned char(__thiscall*)(void*, void*, int, int))FUN_00c13c60)(creature, (void*)data, 0, 1) != 0
+        && FUN_00c0f8f0(creature, 0, data) < 0) {
+      float mid = *(float*)(self + 0x1c);
+      if (mid <= hi && mid >= lo) {
+        OrderQueueEx* created = (OrderQueueEx*)((Stimuli*)(*(uint8_t**)((uint8_t*)creature + 0xb4c) + 8))
+            ->Add(0, 0x40000, g_1486110, target->GetHandle());
+        if (created != 0) {
+          created->mFieldC = 4;
+          return true;
         }
       }
     }
   }
-  return 0;
+  return false;
 }
 
 // @ 0x00d660a0
@@ -2240,6 +2238,10 @@ __declspec(noinline) cSPCreatureBase_s00d6_61a0* FindNeighbourCreature(cSPCreatu
 }
 }  // namespace SP
 
+namespace SP {
+static __forceinline cSPCreatureBase_s00d6_61a0* CreatureOfType(cSPCreatureBase_s00d6_61a0* c, uint32_t t) { return (c && c->GetTypeId() == t) ? c : 0; }
+static __forceinline cSPCreatureBase_s00d6_61a0* CastToType(void* p, uint32_t h) { return p ? ((cSPCreatureBase_s00d6_61a0*)p)->GetByTypeHash(h) : 0; }
+}
 // @ 0x00d669c0
 namespace SP {
 TargetObj* CheckForNewTarget(cSPCreatureBase_s00d6_61a0* me, cCombatant_s00d6_61a0* target, int tribe)
@@ -2256,15 +2258,15 @@ TargetObj* CheckForNewTarget(cSPCreatureBase_s00d6_61a0* me, cCombatant_s00d6_61
 
     float maxDist = DAT_0147bc0c;
     if (!fighting) {
-        float d = DistanceBetweenBodies(myPos, myRadius, tgtSpatial->GetPosition(),
+        maxDist = DistanceBetweenBodies(myPos, myRadius, tgtSpatial->GetPosition(),
                                         tgtSpatial->GetRadius(), true);
         AbilityMask mask;
         mask.mBits[0] = 0xffffffff;
         mask.mBits[1] = 0xffffffff;
         mask.mBits[2] = 0x00ffffff;
-        if (me->CheckRange(&mask, d, false, false, gByte1582df5, false, false) != -1)
+        if (me->CheckRange(&mask, maxDist, false, false, gByte1582df5, false, false) != -1)
             return 0;
-        maxDist = d * DAT_01485544;
+        maxDist *= 0.75f;
     }
 
     TargetObj* best = 0;
@@ -2273,18 +2275,12 @@ TargetObj* CheckForNewTarget(cSPCreatureBase_s00d6_61a0* me, cCombatant_s00d6_61
     void** it = range->mpBegin;
     void** end = range->mpEnd;
 
-    cSPCreatureBase_s00d6_61a0* animal = target->GetCreature();
-    if (animal && animal->GetTypeId() != 0x18eb4b7)
-        animal = 0;
-    cSPCreatureBase_s00d6_61a0* citizen = target->GetCreature();
-    if (citizen && citizen->GetTypeId() != 0x18eb45e)
-        citizen = 0;
+    cSPCreatureBase_s00d6_61a0* animal = CreatureOfType(target->GetCreature(), 0x18eb4b7);
+    cSPCreatureBase_s00d6_61a0* citizen = CreatureOfType(target->GetCreature(), 0x18eb45e);
 
     if (animal) {
         for (; it != end; ++it) {
-            cSPCreatureBase_s00d6_61a0* c = 0;
-            if (*it)
-                c = ((cSPCreatureBase_s00d6_61a0*)*it)->GetByTypeHash(0x4f176642);
+            cSPCreatureBase_s00d6_61a0* c = CastToType(*it, 0x4f176642);
             if (c) {
                 if (!c->IsDead() && c->mb135 && c->mB5E == 0 && c->GetTribe() == tribe
                     && ((SP::cSPCreatureBase*)c)->IsAdult()) {
@@ -2297,17 +2293,12 @@ TargetObj* CheckForNewTarget(cSPCreatureBase_s00d6_61a0* me, cCombatant_s00d6_61
                 }
             }
         }
-        return best;
     }
-
-    if (citizen) {
+    else if (citizen) {
         int wanted = citizen->mB20;
         int myId = me->GetSpatialId();
         for (; it != end; ++it) {
-            void* o = 0;
-            if (*it)
-                o = ((cSPCreatureBase_s00d6_61a0*)*it)->GetByTypeHash(0xd0036e08);
-            cSPCreatureBase_s00d6_61a0* c = FUN_00d99500(o);
+            cSPCreatureBase_s00d6_61a0* c = FUN_00d99500((void*)CastToType(*it, 0xd0036e08));
             if (c && c->mB20 == wanted && c->GetSpatialId() != myId
                 && c->mpBehav->m1d8 == 0x02d852e6) {
                 cSPCreatureBase_s00d6_61a0* cit = (cSPCreatureBase_s00d6_61a0*)FUN_00ae3390((VObj*)(((SP::cSPCreatureBase*)c)->GetTargetObject()));

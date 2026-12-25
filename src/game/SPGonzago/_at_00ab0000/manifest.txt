@@ -71,3 +71,7 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?GetInteractionStackDebugString@cInteractionAgent@SP@@UBEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00abfbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??0cInteractionAgent@SP@@QAE@XZ  00abfe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00abd300@s00abd170_ns@@YAHPAVcSlotReader@1@PAUAnimSlotOwner@1@PAMH@Z  00abd300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Emit@cParticlesEffect@Swarm@EA@@QAEXM@Z  00ab0590  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ??0ConfigObj@@QAE@XZ  00abbaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ??0cRibbonEffect_s00ab9220@@QAE@PAX@Z  00ab9720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ??0cParticlesEffect@Swarm@EA@@QAE@PAUcParticlesDescription_s00ab0590@12@PAX@Z  00ab0790  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

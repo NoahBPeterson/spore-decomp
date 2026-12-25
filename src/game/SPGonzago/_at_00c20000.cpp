@@ -1765,24 +1765,26 @@ float* cCreatureFactory::PathAverage(float* out, Path_s00c290d0* path, const flo
 	return out;
 }
 
+struct SurfaceVector {
+	float x, y, z;
+	SurfaceVector(const SurfaceVector& o) : x(o.x), y(o.y), z(o.z) {}
+	SurfaceVector(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+	SurfaceVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+inline float SurfaceVectorLength(const SurfaceVector& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+
 // @ 0x00c293f0
 Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s00c289b0* dir)
 {
 	if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > 0.0f)
 	{
-		Vec3_s00c289b0* p = (Vec3_s00c289b0*)VtCall0(obj, 0x2c);
-		Vec3_s00c289b0 d;
-		d.x = dir->x - p->x;
-		d.y = dir->y - p->y;
-		d.z = dir->z - p->z;
-		float len = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
+		const Vec3_s00c289b0* p = (const Vec3_s00c289b0*)VtCall0(obj, 0x2c);
+		SurfaceVector d(dir->x - p->x, dir->y - p->y, dir->z - p->z);
+		SurfaceVector n = d;
+		float len = SurfaceVectorLength(d);
 		if (len > 1.52587890625e-05f)
 		{
-			float inv = 1.0f / len;
-			Vec3_s00c289b0 n;
-			n.x = d.x * inv;
-			n.y = d.y * inv;
-			n.z = d.z * inv;
+			n *= 1.0f / len;
 			((Pm_s00c289b0*)SP::PlanetModel())->BuildSurfaceOrientation(out, p, &n);
 			return out;
 		}

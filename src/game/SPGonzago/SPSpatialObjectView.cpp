@@ -217,7 +217,6 @@ public:
     uint32_t mTransitionTime;                            // +0x64
     cIVisualEffect* mDamageEffect;                       // +0x68
 };
-void*    b767760(void* a);                            // 0x00767760 (ecx = &local)
 inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
@@ -1930,29 +1929,87 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
     FU8(mpObject, 0xa5) = 0;
 }
 
+static __forceinline bool HasAnimations_s00e9_3160(void* m) { return ((FU32(m, 4) >> 14) & 1) != 0; }
+// the animation calls of the model world, at retail's slots
+struct AnimWorld_s00e9_3160 {
+    virtual void w00();
+    virtual void w04();
+    virtual void w08();
+    virtual void w0c();
+    virtual void w10();
+    virtual void w14();
+    virtual void w18();
+    virtual void w1c();
+    virtual void w20();
+    virtual void w24();
+    virtual void w28();
+    virtual void w2c();
+    virtual void w30();
+    virtual void w34();
+    virtual void w38();
+    virtual void w3c();
+    virtual void w40();
+    virtual void w44();
+    virtual void w48();
+    virtual void w4c();
+    virtual void w50();
+    virtual void w54();
+    virtual void w58();
+    virtual void w5c();
+    virtual void w60();
+    virtual int GetNumAnimationGroups(void*);
+    virtual int GetNumAnimations(void*, int);
+    virtual int GetAnimationIDs(void*, uint32_t*, int);
+    virtual void AnimAction(void*, uint32_t, int, float, int);
+};
+struct V_00767760 { void FUN_00767760(unsigned n); };   // 0x00767760, resize of a vector of words
+// sp_fixed_vector<uint32_t, 32>
+struct AnimationIDs_s00e9_3160 {                        // 0x98 bytes
+    uint32_t* mpBegin;                       // +0x00
+    uint32_t* mpEnd;                         // +0x04
+    uint32_t* mpCapacity;                    // +0x08
+    const char* mpAllocatorName;             // +0x0c
+    uint32_t* mpPoolBegin;                   // +0x10
+    uint32_t mPad14;                         // +0x14
+    uint32_t mBuffer[32];                    // +0x18
+    AnimationIDs_s00e9_3160()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
+    }
+    __forceinline ~AnimationIDs_s00e9_3160()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void resize(uint32_t n) { ((V_00767760*)this)->FUN_00767760(n); }
+    uint32_t* begin() { return mpBegin; }
+    uint32_t& operator[](uint32_t n) { return mpBegin[n]; }
+};
+
 // @ 0x00e93160
 void cSpatialObjectView::SetAnimationsRunning(int state, Key* key)
 {
-    void* model = (void*)VC0_s00e9_2ca0(void*, mpObject, 0xac);
-    void* model2 = (void*)VC0_s00e9_2ca0(void*, mpObject, 0xb0);
-    if (model == 0 || model2 == 0)
-        return;
-    if (((FU32(model, 4) >> 0xe) & 1) == 0)
-        return;
-    if (mbField31 == (uint8_t)state)
-        return;
-    mbField31 = (uint8_t)state;
+    void* model = VC0_s00e9_2ca0(void*, mpObject, 0xac);
+    AnimWorld_s00e9_3160* world = VC0_s00e9_2ca0(AnimWorld_s00e9_3160*, mpObject, 0xb0);
+    if (model && world && HasAnimations_s00e9_3160(model)) {
+        const bool run = (bool&)state;
+        if ((bool&)mbField31 != run) {
+            (bool&)mbField31 = run;
 
-    int n = VC1_s00e9_2ca0(int, model2, 0x64, void*, model);
-    for (int i = 0; i < n; ++i) {
-        void* elem = VC2_s00e9_2ca0(void*, model2, 0x68, void*, model, int, i);
-        uint32_t vec[4];
-        b767760(elem);
-        int cnt = VC2_s00e9_2ca0(int, model2, 0x6c, void*, model, int, i);
-        for (int j = 0; j < cnt; ++j) {
-            uint32_t e = *(uint32_t*)&vec[j];
-            if (key == 0 || e == key->mInstance)
-                VC4(void, model2, 0x70, void*, model, uint32_t, e, void*, vec, int, 0);
+            const int action = !run;   // kMWAnimActionStart or kMWAnimActionStop
+            AnimationIDs_s00e9_3160 ids;
+            const int numGroups = world->GetNumAnimationGroups(model);
+            for (int group = 0; group < numGroups; ++group) {
+                const int numAnimations = world->GetNumAnimations(model, group);
+                ids.resize(numAnimations);
+                world->GetAnimationIDs(model, ids.begin(), group);
+                for (int i = 0; i < numAnimations; ++i) {
+                    if (key == 0 || ids[i] == key->mInstance)
+                        world->AnimAction(model, ids[i], action, 0.0f, group);
+                }
+            }
         }
     }
 }

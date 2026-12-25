@@ -1,2 +1,1 @@
-00818d20  732  cSPUIPieMenu::DoMessage: complete; needs /fp:fast; arg-temp scheduling and register allocation (ebx handle vs spilled), rect expansion order [equiv: WEAK 18% coverage]
 00819360  1111  cSPUIPieMenu::rebuild_layout: complete; needs /fp:fast (inline fsin/fcos); frame matches, register allocation of cnt/idx loop and extents min/max differ [equiv: WEAK 7% coverage]

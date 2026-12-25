@@ -1482,16 +1482,14 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
         return EA::ArgScript::kArgNoError;
     }
     if (type >= EA::ArgScript::kTypeEnumBegin) {
-        RetailEnumVec* enums = reinterpret_cast<RetailEnumVec*>(&mEnumSpecs);
-        unsigned int n = (unsigned int)(enums->mpEnd - enums->mpBegin);
-        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < n) {
-            RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
+        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < GetRetailEnums(mEnumSpecs)->size()) {
             int val;
-            if (LookupName8(str, es->mEnumInfo, &val)) {
+            RetailEnumSpec& es = GetRetailEnumsMut(mEnumSpecs)->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
+            if (LookupName8(str, es.mEnumInfo, &val)) {
                 *static_cast<int*>(ai.mLocation) = val;
                 return EA::ArgScript::kArgNoError;
             }
-            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, es->mName.mpBegin);
+            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, GetRetailEnumsMut(mEnumSpecs)->mpBegin[type - EA::ArgScript::kTypeEnumBegin].mName.mpBegin);
             return EA::ArgScript::kArgErrorBadEnum;
         }
     }

@@ -377,7 +377,8 @@ struct DescVec {
     FilterDesc* mpBegin;
     FilterDesc* mpEnd;
     FilterDesc* mpCap;
-    void PushBack(const FilterDesc* d) { FUN_006f9c70(this, 0, d); }   // 0x006f9c70 (the cFilterChain's +0x120 vector)
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void PushBack(const FilterDesc* d) { ((void(__thiscall*)(void*, const FilterDesc*))FUN_006f9c70)(this, d); }   // 0x006f9c70 (the cFilterChain's +0x120 vector)
 };
 
 struct RectVec {
@@ -717,6 +718,7 @@ static inline void MgrCall34(void* mgr, void* t) {
 } // namespace
 
 struct ScreenFilterPtrVec {
+    cScreenFilter*& operator[](int i) { return mpBegin[i]; }
     cScreenFilter** mpBegin;
     cScreenFilter** mpEnd;
     cScreenFilter** mpCap;
@@ -2912,12 +2914,15 @@ void CFilterChain::Notify2(int a, int b)
 
 // @ 0x006f9e20
 void cFilterChain::Notify3(int a, int* out, unsigned short c) {
-    ((DescVec*)&mDescBegin)->PushBack((const FilterDesc*)a);
+    DescVec& descs = *(DescVec*)&mDescBegin;
+    descs.PushBack((const FilterDesc*)a);
     ((BitsVec*)&mBitsBegin)->push_back(1);
     ((U16Vec*)&mArrBegin)->push_back(c);
-    *out = (int)(mDescEnd - mDescBegin) + 0xc;
-    mIndex[(short)c] = (int)(mDescEnd - mDescBegin) - 1;
-    mFilters.mpBegin[(short)c]->CreateScreenFilterInternal((FilterDesc*)a);
+    *out = descs.size() + 0xc;
+    int idx = (short)c;
+    mIndex[idx] = descs.size() - 1;
+    cScreenFilter** __restrict slot = &mFilters[idx];
+    (*slot)->CreateScreenFilterInternal((FilterDesc*)a);
 }
 
 // @ 0x0120f5d0 __unwindfunclet$?Init@cFilterChain@@QAE_NXZ$0

@@ -2,4 +2,3 @@
 # Format: <va> <diff> <reason>
 00f19270  -    Merge (two-object merge, 690 bytes): body not reconstructed. Uses vtable slots 0xc (FindControl by name 0x1186577), 0x74 (GetValue, x87 float), 0x2c (GetPosition/Vec3), 0x44, plus 0xeec2b0, 0xb3d350/0xb7f250/0xbfc640 helpers.
 00f19530  -    SetAttr (105 bytes): body not reconstructed. Looks up 0x1186577, tests 0x7b0f76d via 0xc88940, then vtable slot 0x70 and 0xc8a110.
-00f19d10  3  other: 7 diff lines left, all in the last sum. An index loop that reads mDone and mTotal into locals, Larger(1, n) bound to a const int& and a double base give everything else. Retail does fild slot / fild num / fdivr sum / faddp, ours folds the slot into fiadd

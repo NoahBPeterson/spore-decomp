@@ -9,13 +9,11 @@
                the m_softStateUpdated bits): complete; difftest PASS (200/200 valid, no mismatch,
                82.5% coverage).  /vc71 emits x87 float compares where the original uses SSE
                (the original module is /arch:SSE), so most bytes differ.
-011f1810   96  regalloc: (2026-12-19) same instructions, but the bit mask and the state index swap registers (retail: mask in esi, index in edi). About 30 shapes tried, also with /GL and link /LTCG, which does not change the choice. Prover UNKNOWN (loop). Earlier: D3D9RenderStateDispatch (walk the rwg_D3D9RenderStateToUpdate bitmasks with the
                rwgD3D9BitShiftTable, compare m_renderState[] against m_renderStateShadow[] and
                SetRenderState on differences): complete; difftest WEAK (200/200 valid, no
                mismatch, 47.9% coverage).  Loop/register schedule differs.
                differs from m_paletteShadow): complete; difftest WEAK (200/200 valid, no mismatch,
                25.0% coverage).  vtbl-call form and register schedule differ.
-011f1950   95  regalloc: (2026-12-19) same single difference as 0x011f1810: retail keeps the mask in esi and the index in ebx, ours has them the other way round. Prover UNKNOWN (loop). Earlier: D3D9TextureStageStateDispatch (walk each stage's texture-stage-state bitmask and
                SetTextureStageState on differences): complete; difftest WEAK (200/200 valid, no
                mismatch, 31.7% coverage).  Bit-scan loop / schedule differs.
 011f1a10  150  regalloc: (2026-12-19) same single difference as 0x011f1810: retail keeps the mask in esi and the index in ebx, ours has them the other way round. Prover UNKNOWN (loop). Earlier: D3D9SamplerStateDispatch (walk each stage's sampler-state bitmask, including the

@@ -29,3 +29,4 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??1cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@QAE@XZ  0052fd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __unwindfunclet$?OnRegister@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@QAEXPAVcIParser@ArgScript@EA@@PAUArgScriptStateBase@@@Z$0  0120bd30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __ehhandler$?OnEndBlock@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@UAEX_N@Z  0120be3a  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeInlineCommand@?A0x420746d3@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052fe20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

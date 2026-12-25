@@ -362,39 +362,6 @@ float FUN_00e5bbc0(float* p)
     return dist;
 }
 
-// ---------------------------------------------------------------- 0x00e5bd30
-// Refresh a placed-object record: snap its position onto the extent ellipse, bump the dirty
-// counter, then rebuild its facing matrix from the extent centre and store it.
-// @ 0x00e5bd30
-void FUN_00e5bd30(unsigned short* s)
-{
-    float pos[3];
-    pos[0] = *(float*)((char*)s + 4);
-    pos[1] = *(float*)((char*)s + 8);
-    pos[2] = *(float*)((char*)s + 0xc);
-    FUN_00e5bbc0(pos);
-    s[0] = (unsigned short)(s[0] | 4);
-    s[1] = (unsigned short)(s[1] + 1);
-    *(float*)((char*)s + 4)  = pos[0];
-    *(float*)((char*)s + 8)  = pos[1];
-    *(float*)((char*)s + 0xc) = pos[2];
-
-    float dx = (gExt_16b3c94 + gExt_16b3c88) * gK_1471064 - pos[0];
-    float dy = (gExt_16b3c98 + gExt_16b3c8c) * gK_1471064 - pos[1];
-    float dz = (gExt_16b3c9c + gExt_16b3c90) * gK_1471064 - pos[2];
-    float inv = 1.0f / (float)(double)sqrt((double)((dx * dx + (dy * dy + dz * dz)) + gK_13ec4b8));
-
-    float facing[3];
-    facing[0] = -(dx * inv);
-    facing[1] = -(dy * inv);
-    facing[2] = -(dz * inv);
-    char scratch[0x24];
-    void* m = Matrix3FromFacingAndUp(scratch, facing, &gUp_15a7c40);
-    memcpy((char*)s + 0x14, m, 36);
-    s[0] = (unsigned short)(s[0] | 2);
-    s[1] = (unsigned short)(s[1] + 1);
-}
-
 // ---------------------------------------------------------------- 0x00e5be80
 // Camera follow distance: lerp between a near and a far distance based on the gap between the
 // avatar and the tracked cell, then return the larger of that and a second lerp.

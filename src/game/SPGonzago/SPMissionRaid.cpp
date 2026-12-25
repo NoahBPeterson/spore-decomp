@@ -732,10 +732,11 @@ struct WStr_s00c5_d640 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    eastl::allocator mAllocator;
     WStr_s00c5_d640() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     ~WStr_s00c5_d640()
     {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
+        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & ~1) > 2 && mpBegin != 0)
             ::operator delete(mpBegin);
     }
 };
@@ -777,8 +778,8 @@ struct Planet   { };                       // 0x00c70fd0  ret 4
 }
 namespace SP {
 struct CommMgr {
-    void* FUN_00aeb3e0(void* a1, void* a2, void* a3, void* a4,
-                       void* a5, void* a6, void* a7, void* a8);   // 0x00aeb3e0 ret 0x20
+    void* FUN_00aeb3e0(uint32_t empireID, void* banners, void* comm, void* context,
+                       uint32_t key, int mode, void* mission, bool isPlayer);   // 0x00aeb3e0 ret 0x20
 };
 }
 namespace SP {
@@ -866,6 +867,8 @@ struct RaidHandler {
 namespace SP {
 struct RaidPlunderEvent {
     template<class T> T& F(int off) { return *(T*)((char*)this + off); }
+    IPropertyMap* GetPropertyList() { return F<IPropertyMap*>(0x180); }
+    float GetPlunderDuration();
     int   Update(int dt);               // 0x00c5dae0
 };
 }
@@ -2702,6 +2705,16 @@ bool FUN_00c5da10(Mission* mission, int* pvec)
 }
 }  // namespace SP
 
+namespace SP {
+inline float RaidPlunderEvent::GetPlunderDuration()
+{
+    float duration = gFloat_01473c70;
+    if (GetPropertyList() != 0)
+        SP::GetFloatProperty((SP::cPropertyList*)GetPropertyList(), 0x2b9e524, duration);
+    return duration;
+}
+}  // namespace SP
+
 // @ 0x00c5dae0
 namespace SP {
 int RaidPlunderEvent::Update(int dt)
@@ -2718,15 +2731,17 @@ int RaidPlunderEvent::Update(int dt)
         char ok = ((char(__thiscall*)(void*, void*, int))(*(void***)p)[0x1c / 4])(
                       p, (char*)this + 0x1f0, 0);
         if (ok != 0) {
-            int v14 = 1, v10 = 1;
-            void* prop = *(void**)((char*)this + 0x180);
-            F<uint8_t>(0x1fc) = 1;
-            if (prop != 0) {
-                TryGetUIntProperty((IPropertyMap*)prop, 0x339bbc1, (unsigned int*)&v14);
-                TryGetUIntProperty((IPropertyMap*)(*(void**)((char*)this + 0x180)), 0x339bbc5, (unsigned int*)&v10);
+            {
+                int v14 = 1, v10 = 1;
+                IPropertyMap* prop = GetPropertyList();
+                F<uint8_t>(0x1fc) = 1;
+                if (prop != 0) {
+                    TryGetUIntProperty(prop, 0x339bbc1, (unsigned int*)&v14);
+                    TryGetUIntProperty(GetPropertyList(), 0x339bbc5, (unsigned int*)&v10);
+                }
+                ::FUN_00c5c310((::ElemVec*)((char*)this + 0x214), (int*)((char*)this + 0x204), (int*)((char*)this + 0x208),
+                               (int*)((char*)this + 0x200), v14, v10);
             }
-            ::FUN_00c5c310((::ElemVec*)((char*)this + 0x214), (int*)((char*)this + 0x204), (int*)((char*)this + 0x208),
-                           (int*)((char*)this + 0x200), v14, v10);
 
             if (GetUniverseContext() == 0) {
                 if (SP::GetActivePlanet() == ((SP::cSPMission*)mi)->GetTargetPlanet()) {
@@ -2737,19 +2752,16 @@ int RaidPlunderEvent::Update(int dt)
             void* owner  = ((SP::cSPMission*)mi)->GetOwnerEmpire();
             void* player = SP::GetPlayerEmpire();
             if (owner != 0 && (owner == player || ((char(__thiscall*)(void*, void*))&::FUN_00c31bc0)(owner, player))) {
-                int   recA = *(int*)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
-                int   recB = *(int*)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
-                int   owner84 = *(int*)((char*)owner + 0x84);
-                bool  eq = (owner == player);
-                // the four "input" helpers take no stack arguments; the eight pushed slots the
-                // callee pops are (owner84, ctx2, ctx, tree, key, 2, this, eq)
-                ((AutoRef*)((char*)this + 0x1e4))->operator=(
-                    ((CommMgr*)SP::GetCommManager())->FUN_00aeb3e0(
-                        (void*)owner84,
-                        ((void*)((::cBioElemSort*)recB)->SortBanners()),
-                        ((cStarRecordRef_s00ce_6950*)recA)->GetCommContext(),
-                        ((void*(__thiscall*)(void*))(*(void***)this)[0xa4 / 4])(this),
-                        (void*)0x8b756f4b, (void*)2, this, (void*)eq));
+                ::cBioElemSort* contextRecord = *(::cBioElemSort**)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
+                ::cBioElemSort* bannerRecord = *(::cBioElemSort**)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
+                uint32_t empireID = *(uint32_t*)((char*)owner + 0x84);
+                void* commEvent = ((CommMgr*)SP::GetCommManager())->FUN_00aeb3e0(
+                    empireID,
+                    (void*)bannerRecord->SortBanners(),
+                    ((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
+                    ((::cMissionVt*)this)->GetCommContext(),
+                    0x8b756f4b, 2, this, owner == player);
+                ((AutoRef*)((char*)this + 0x1e4))->operator=(commEvent);
             }
         }
         if (F<uint8_t>(0x1fc) == 0) return 3;
@@ -2765,10 +2777,7 @@ int RaidPlunderEvent::Update(int dt)
     }
 
     {
-        float f = gFloat_01473c70;
-        if (*(void**)((char*)this + 0x180) != 0)
-            SP::GetFloatProperty((SP::cPropertyList*)*(void**)((char*)this + 0x180), 0x2b9e524, f);
-        int n = (int)(gFloat_013ec5b4 * f);
+        int n = (int)(gFloat_013ec5b4 * GetPlunderDuration());
 
         if (!(*(uint32_t*)((char*)this + 0x7c) < (uint32_t)n)) {
             ::ReleaseCreaturePosse(((SP::cSPMission*)mi)->GetTargetPlanet());
@@ -2799,7 +2808,7 @@ int RaidPlunderEvent::Update(int dt)
         }
     }
     ::FUN_00c5c0f0((::ElemVec*)((char*)this + 0x214), (::cPlanet*)((SP::cSPMission*)mi)->GetTargetPlanet(), (int*)((char*)this + 0x200),
-                   (unsigned int)*(void**)((char*)this + 0x180), (float*)((char*)this + 0x20c), dt);
+                   (unsigned int)GetPropertyList(), (float*)((char*)this + 0x20c), dt);
     return 3;
 }
 }  // namespace SP

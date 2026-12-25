@@ -1,5 +1,6 @@
 015b0af4 kCloudCommandName
 016c9234 kDefaultAxisX
+016c9234 g_cloudDir
 015b0af8 kCloudColorCommandName
 015b0afc kCloudColourCommandName
 015b0b00 kCloudColor255CommandName

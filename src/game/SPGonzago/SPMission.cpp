@@ -296,7 +296,7 @@ __forceinline void SPObject::GetText(u32 key, MissionWideStringAlloc* out)
 __forceinline void __cdecl FUN_00c495c0(void* self)
 { static_cast<SPObject*>(self)->PickRewardUnlockTools(); }
 __forceinline void __fastcall Simulator_cGenericPressureEvent_ctor(void* pThis)
-{ static_cast<SPObject*>(pThis)->SPObject::SPObject(); }
+{ static_cast<SP::cSPMission*>(pThis)->SP::cSPMission::cSPMission(); }
 
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
@@ -1914,14 +1914,15 @@ void __thiscall cSPMission_s00c4_6ab0::SetMissionID(uint32_t missionId)
 
 // @ 0x00c47140
 namespace SP {
-void __thiscall cSPMission_s00c4_6ab0::FUN_00c47140(uint32_t planetId)
+void cSPMission::SetSourcePlanet(cPlanetRecord* record)
 {
-    ISpaceObject* old = mpPlanet;
+    cSPMission_s00c4_6ab0* const self = (cSPMission_s00c4_6ab0*)this;
+    ISpaceObject* old = self->mpPlanet;
     if (old != 0) {
-        mpPlanet = 0;
+        self->mpPlanet = 0;
         old->ReleaseObject();
     }
-    ((::cStarManager*)::SP::StarManager())->SetPlanetRef(planetId, (void**)&mpPlanet);
+    ((::cStarManager*)::SP::StarManager())->SetPlanetRef((uint32_t)record, (void**)&self->mpPlanet);
 }
 }  // namespace SP
 
@@ -2959,96 +2960,51 @@ void SPObject::FUN_00c48e00(MissionWideStringAlloc* out)
     }
 }
 
-// @ 0x00c48e90
-SPObject::SPObject()
-{
-    BaseCtor();
-    mpVtbl34 = (void*)0x13eb384;
-    mpVtbl0  = (void*)0x146d188;
-    mpVtbl4  = (void*)0x146d174;
-    mpVtbl34 = (void*)0x146d164;
-    mTimer38.TimerCtor();
-    mTimer58.TimerCtor();
-    mpVtbl0  = (void*)0x146d200;
-    mpVtbl4  = (void*)0x146dfb4;
-    mpVtbl34 = (void*)0x146fbf0;
-    mField78 = 0;
-    mField7C = 0;
-    mField80 = 0;
-    mGroup84 = 0;
-    mField88 = 0;
-    mField8C = -1;
-    mField90 = 0;
-    mField94 = -1;
-    mField98 = 0;
-    mField9C = 0;
-    mFieldA0 = 0.0f;
-    mStarClueA4 = *(u32*)0x168e844;
-    mStarClueA8 = *(u32*)0x168e848;
-    mStarClueAC = *(u32*)0x168e84c;
-    mStrB0.CStrCtor();
-    mFieldC4 = -1;
-    mFieldC8 = 0.0f;
-    mArrCC = 0;
-    mArrD0 = 0;
-    mArrD4 = 0;
-    mArrE0 = 0;
-    mArrE4 = 0;
-    mArrE8 = 0;
-    mFieldF4 = -1;
-    mKindF8 = -1;
-    mFieldFC = -1;
-    mField100 = -1;
-    mField104 = -1;
-    mField108 = 0;
-    mField10C = 0;
-    mField110 = 0;
-    mVec11C.mpBegin = 0;
-    mVec11C.mpEnd = 0;
-    mVec11C.mpCapacity = 0;
-    mFlags130 = 0;
-    mVec134.mpBegin = 0;
-    mVec134.mpEnd = 0;
-    mVec134.mpCapacity = 0;
-    mField148 = -1;
-    mStr14C.mpBegin = (wchar_t*)0x1667bac;
-    mStr14C.mpEnd = (wchar_t*)0x1667bac;
-    mStr14C.mpCapacity = (wchar_t*)0x1667bae;
-    mStr15C.mpBegin = (wchar_t*)0x1667bac;
-    mStr15C.mpEnd = (wchar_t*)0x1667bac;
-    mStr15C.mpCapacity = (wchar_t*)0x1667bae;
-    mField16C = 0;
-    mField170 = 0;
-    mField174 = 0;
-    mField178 = 0;
-    mField17C = 0;
-    mpField180 = 0;
-    mField184 = 0;
-    mField188 = 0;
-    mField18C = 0;
-    mField190 = 0;
-    mField194 = 0;
-    mField198 = 0;
-    mField19C = 0;
-    mField1A8 = 0;
-    mField1AC = 0;
-    mField1B0 = 0;
-    mField1BC = 0;
-    mField1C0 = 0;
-    mField1C4 = 0;
-    mVec1D0.mpBegin = 0;
-    mVec1D0.mpEnd = 0;
-    mVec1D0.mpCapacity = 0;
-    mField1E4 = 0;
-    mpTargetPlanet = 0;
-    mVec11C.Reserve(5);
-    {
-        u32* first = mVec134.mpBegin;
-        u32* last  = mVec134.mpEnd;
-        u32* end   = mVec134.mpEnd;
-        memcpy(first, last, (char*)end - (char*)last);
-        mVec134.mpEnd = end - (last - first);
+extern "C" void* memmove(void* d, const void* s, unsigned int n);
+struct Vec3Vec { void reserve(unsigned int n); };  // 0x0041e4d0 (defined in SPGonzago/_at_00410000.cpp)
+template <class T> struct SPVectorOps : eastl::vector<T, eastl::sp_vector_allocator> {
+    void reserve(u32 n) { ((Vec3Vec*)this)->reserve(n); }
+    T* erase(T* first, T* last) {
+        memmove(first, last, (char*)this->mpEnd - (char*)last);
+        this->mpEnd -= last - first;
+        return first;
     }
+    void clear() { erase(this->mpBegin, this->mpEnd); }
+};
+template <class T> inline SPVectorOps<T>& Ops(eastl::vector<T, eastl::sp_vector_allocator>& v) { return static_cast<SPVectorOps<T>&>(v); }
+template <class T> inline eastl::vector<T, eastl::sp_vector_allocator> EmptyVector()
+{
+    eastl::vector<T, eastl::sp_vector_allocator> v;
+    v.mpBegin = 0;
+    v.mpEnd = 0;
+    v.mpCapacity = 0;
+    return v;
+}
+extern wchar_t gEmptyString16[];   // 0x01667bac
+inline SP::cClearedString16::cClearedString16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+// The bodies of these constructors are taken from what retail inlines in 0x00c48e90.
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
+inline SP::cSPMissionBase::cSPMissionBase() {}
+inline SP::cStarClue::cStarClue()
+    : mType((eStarClueType)-1), mDistance(0.0f), mLandmarkTypes(EmptyVector<eLandmarkType>()), mLandmarkStars(EmptyVector<EA::AutoRefCount<cStarRecord> >()) {}
+inline SP::cPlanetClue::cPlanetClue() : mType((ePlanetClueType)-1), mPlanetType(-1), mOrbitOrder(-1) {}
+
+// @ 0x00c48e90
+SP::cSPMission::cSPMission()
+    : mMissionID(0), mElapsedTimeMS(0), mDuration(0), mState((eMissionState)0), mSystemsShutdown(false),
+      mOwnerEmpireID(-1), mTargetEmpireID(-1), mRewardMoney(0.0f), mRewardToolID(*(const EA::ResourceMan::Key*)g_zeroSpeciesKey),
+      mStarMapIconEffectID(-1), mStarMapDestEffectID(-1),
+      mStarMapEffects(EmptyVector<unsigned int>()), mUnlockToolIDList(EmptyVector<EA::ResourceMan::Key>()),
+      mFlags(0), mEventLogsToRemove(EmptyVector<unsigned int>()), mProgressEventID(-1),
+      mTargetAnimalSpecies(0),
+      mGiveOnAcceptMoney(0), mRetailInt188(0), mVisibleInStarmap(false), mRetailInt190(0),
+      mGiveOnAcceptToolIDs(EmptyVector<EA::ResourceMan::Key>()), mGiveOnAcceptAnimalIDs(EmptyVector<EA::ResourceMan::Key>()),
+      mGiveOnAcceptPlantIDs(EmptyVector<EA::ResourceMan::Key>()),
+      mRetailVector1d0(EmptyVector<unsigned int>()), mRetailInt1e4(0)
+{
+    Ops(mUnlockToolIDList).reserve(5);
+    Ops(mEventLogsToRemove).clear();
 }
 
 // @ 0x00c490e0

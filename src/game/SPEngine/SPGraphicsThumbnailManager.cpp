@@ -4259,9 +4259,113 @@ void cRenderThumbnailMgr::FinishSingle()
 void cRenderThumbnailMgr::FinishTiled(int)
 { _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* p); };   // 0x00576650
+struct RenderTargetID_007b7530 { int mPage, mAllocation; };
+struct RenderTargetManager_007b7530 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual RenderTargetID_007b7530* Create(RenderTargetID_007b7530* out, int width, int height, int format, int levels, int a, int b);   // +0x10
+    virtual void Slot14();
+    virtual void* GetRaster(RenderTargetID_007b7530 id);                   // +0x18
+    virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c();
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44();
+    virtual void SetName(RenderTargetID_007b7530 id, const char* name);    // +0x48
+};
+struct ThumbnailOutputCount_007b7530 {         // constructed first, laid out after the interface
+    int           mRefCount;                   // +0x04
+    ThumbnailOutputCount_007b7530() : mRefCount(0) {}
+};
+struct IThumbnailOutput_007b7530 {
+    virtual void Slot0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct ThumbnailOutput_007b7530 : ThumbnailOutputCount_007b7530, IThumbnailOutput_007b7530 {   // what ThumbnailOutputJob's destructor takes apart
+    void*         mTexture;                    // +0x08
+    IRefObj*      mModelWorld;                 // +0x0c
+    int           mField10;                    // +0x10
+    int           mSize;                       // +0x14
+    ThumbnailOutput_007b7530() : mTexture(0), mModelWorld(0) {}
+    void SetModelWorld(IRefObj* world)
+    {
+        IRefObj* const old = mModelWorld;
+        if (world != old) {
+            if (world)
+                world->AddRef();
+            mModelWorld = world;
+            if (old)
+                old->Release();
+        }
+    }
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct TimelineJob_007b7530 : IJobBase, CVSBase {
+    bool          mInitialized;                // +0x0c
+    SP::cViewer*  mViewer;                     // +0x10
+    ThumbnailOutput_007b7530* mOutput;         // +0x14
+    IRefObj*      mCallback;                   // +0x18
+    TimelineJob_007b7530() : mInitialized(false), mViewer(0), mOutput(0), mCallback(0) {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void v3();
+    virtual int GetId();
+    virtual void cv0();
+    void Init(ThumbnailOutput_007b7530* output);                           // 0x007b3760
+};
+struct TimelineMessageData_007b7530 {          // the payload: constructed first, laid out after the interface
+    TimelineJob_007b7530* mJob;         // +0x08
+    int           mField0c;
+    int           mPriority;                   // +0x10
+    int           mField14;
+    int           mField18;                    // +0x18
+    int           mField1c;
+    TimelineMessageData_007b7530() { mField18 = 0; }
+    void SetJob(TimelineJob_007b7530* job) { mJob = job; }
+    void SetPriority(int priority) { mPriority = priority; }
+};
+struct TimelineMessage_007b7530 : TimelineMessageData_007b7530, MsgBase {
+    virtual int mv0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct TimelineRequest_007b7530 {
+    char          pad00[8];
+    int           mField08;                    // +0x08
+    int           mSize;                       // +0x0c
+    IRefObj*      mModelWorld;                 // +0x10
+    cAtomicRefObject* mTexture;                // +0x14
+    int           mPriority;                   // +0x18
+};
+struct ThumbnailTargetOwner_007b7530 {         // the part of SP::cThumbnailManager this needs
+    char          pad00[0x10];
+    void*         mRaster;                     // +0x10
+    RenderTargetID_007b7530 mTarget;           // +0x14
+    char          pad1c[0x10b4 - 0x1c];
+    RenderTargetManager_007b7530* mTargets;    // +0x10b4
+    void StartJob(const TimelineRequest_007b7530* request);                // 0x007b7530
+};
+
 // @ 0x007b3760
-void partial_007b3760(void*)
-{}
+void TimelineJob_007b7530::Init(ThumbnailOutput_007b7530* output)
+{
+    if (!mInitialized) {
+        ThumbnailOutput_007b7530* const old = mOutput;
+        if (output != old) {
+            if (output)
+                output->AddRef();
+            mOutput = output;
+            if (old)
+                old->Release();
+        }
+        mViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer;
+        mViewer->Init(false);
+        mViewer->SetAspectRatio(1.0f);
+        mInitialized = true;
+    }
+}
 
 struct IdentityRows {
     __m128 xAxis, yAxis, zAxis, wAxis;
@@ -5323,8 +5427,45 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
 }
 
 // @ 0x007b7530
-void partial_007b7530(void)
-{}
+// Makes the thumbnail's render target and hands the renderer a job that fills it.
+void ThumbnailTargetOwner_007b7530::StartJob(const TimelineRequest_007b7530* request)
+{
+    SmartP<TimelineJob_007b7530> job(new ("Graphics", 0, 0, 0, 0) TimelineJob_007b7530);
+    RenderTargetID_007b7530 id;
+    mTarget = *mTargets->Create(&id, request->mSize, request->mSize, 0x15, 0, -1, 0);
+    mTargets->SetName(mTarget, "ThumbnailRTT");
+    mRaster = mTargets->GetRaster(mTarget);
+
+    SmartP<ThumbnailOutput_007b7530> output(new ("Graphics", 0, 0, 0, 0) ThumbnailOutput_007b7530);
+    output->SetModelWorld(request->mModelWorld);
+    cAtomicRefPtr& texture = *(cAtomicRefPtr*)&output->mTexture;
+    texture = request->mTexture;
+    output->mField10 = request->mField08;
+    output->mSize = request->mSize;
+    job->Init(output.p);
+
+    MsgBuf mb;
+    mb.a = 1;
+    mb.b = 0;
+    mb.flag = 1;
+    mb.d = 0;
+    mb.e = 0;
+    mb.tag = 0;
+    mb.msg = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
+    {
+        SmartP<TimelineMessage_007b7530> message(new ("Graphics", 0, 0, 0, 0) TimelineMessage_007b7530);
+        message->SetJob(job.p);
+        message->SetPriority(request->mPriority);
+        mb.flag = 0;
+        mb.msg = (JobMsg*)message.p;
+        mb.tag = 0x7b240a0;
+        GetSink()->Post(job->GetId(), 0, &mb);
+    }
+}
 
 // @ 0x007b77a0
 void cThumbnailManager_s007c_0780::FUN_007b77a0(void*)

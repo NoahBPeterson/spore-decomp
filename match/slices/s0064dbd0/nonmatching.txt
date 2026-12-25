@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0064e5d0  139  complete cell-position helper; uses round-to-nearest _mm_cvtss_si32 (cvtss2si) not truncation; mirrored in src/game/SPEditors/SPUIAssetGrid.cpp; equiv PASS 600 valid, 100% coverage
-0064e460  202  cSPUIAssetComments::LoadAssetComments(uint64_t) complete (auth/browser branch, GetFrame+SetVisible pair, eastl wstring16 built by PollenGetURL 0x53f0df9 and FUN_4e0850 L"%I64u", vt[0x8c] text call, HandleLocationChange, wstring release); 279 vs 283 bytes; equiv FAIL on one observable only: retail spills the char `auth` to a stack byte and reloads the dword for the vt[0x7c] argument, so its upper 24 bits are uninitialised stack filler (0xcccccc00) while ours passes 0

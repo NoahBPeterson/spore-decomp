@@ -400,7 +400,6 @@ void  __cdecl   TreeErase(FeedbackNode** ppOut, FeedbackNode*);
 void* __cdecl   TreeFind(FeedbackNode** ppOut, FeedbackTree*, const uint32_t* pKey);
 void  __cdecl   TreeInsertUnique(void* pRet, FeedbackNode* pParent,
                                  const void** ppValue, int bFlag);
-void  __cdecl   TreeHintInsert(FeedbackNode** ppOut, FeedbackTree*, uint32_t* pKey);   // 0x00b71e40 (in-slice)
 struct cDevice {
 virtual void  Slot0();
 virtual void  Slot1();
@@ -1122,10 +1121,22 @@ struct TableMgr {
     RbTree mTree;           // +0x190
 };
 struct HtNode { u32 lo; u32 hi; Obj* obj; u32 pad; HtNode* next; };
-struct HtIter {
+struct HtIterBase {      // eastl::hashtable_iterator_base
     HtNode* node; HtNode** bucket;
+    HtIterBase() {}
+    HtIterBase(HtNode* pNode, HtNode** pBucket) : node(pNode), bucket(pBucket) {}
+};
+struct HtIter : HtIterBase {
     HtIter() {}
-    HtIter(const HtIter& o) : node(o.node), bucket(o.bucket) {}
+    HtIter(const HtIter& o) : HtIterBase(o.node, o.bucket) {}
+    HtIter& operator++()
+    {
+        node = node->next;
+        while (node == 0)
+            node = *++bucket;
+        return *this;
+    }
+    bool operator!=(const HtIter& o) const { return node != o.node; }
 };
 struct HtRange { HtIter first; HtIter last; };
 struct HtEntry { u32 lo; u32 hi; Obj* obj; };
@@ -1692,7 +1703,8 @@ struct Mgr {
     char   mPad5a00[0x5480 - 0x4a00];
     float  mAlphaObjectRadiusMultiplier;  // +0x5480
     float  mOcclusionMinAlpha;            // +0x5484
-    char   mPad5488[0x549c - 0x5488];
+    float  mAlphaBlendRate;               // +0x5488
+    char   mPad548c[0x549c - 0x548c];
     float  mCanopyAlphaMultiplier;        // +0x549c
     float  mMaxDistToCanopyAlpha;         // +0x54a0
     void  FUN_00b76e00(int a, float b);   // 0x00b76e00
@@ -1702,6 +1714,9 @@ struct Mgr {
     void  Destroy();
     void  UpdatePooled(int a, int b);
     void  Notify(int rec, float dt, float unused);  // 0x00b74f80
+    void  FUN_00b74590(int rec);                    // 0x00b74590
+    void  FUN_00b74ef0(int rec);                    // 0x00b74ef0
+    unsigned char SpawnEffectModel(int rec);        // 0x00b74400
 };
 #define RELEASE_CALL(C, CALL) \
     do { \
@@ -2187,8 +2202,6 @@ typedef void (__thiscall *Fn1c)(void* self);
 typedef void (__thiscall *FnSub4)(void* self);
 void* __stdcall FUN_00b3d3b0(unsigned key, int a, int b);                  // 0xb3d3b0
 int __fastcall FUN_00b2a690(void* p);                                      // 0xb2a690
-unsigned __cdecl FUN_005939d0(unsigned a0, unsigned a1, unsigned b0,
-                              unsigned b1, char flag);                     // 0x5939d0
 void __cdecl ReadInt32(void* obj, void* out, int n, int flag);             // 0x93a780
 void __cdecl FUN_00b74d60(int* base, int i, int n, int idx, int value,
                           ObstaclePoint pos);                                          // 0xb74d60
@@ -2207,12 +2220,6 @@ struct Tbl {
     int Insert3(int* out, const void* in, int flag);                        // 0xb748e0
 };
 struct Rec {
-};
-struct Mgr_s00b7_4f80 {
-    void FUN_00b74590(int rec);                                            // 0xb74590
-};
-struct T51b0 {
-    bool Query(int* out, unsigned key0, unsigned key1, unsigned cmp, char flag);
 };
 struct Pool {
     void FUN_00921440(int* out, int a, int b, int c);                      // 0x921440
@@ -2782,59 +2789,102 @@ void cOwner::RemoveFeedback(IStream* pStream)
     }
 }
 
-// @ 0x00b71b90
-void __cdecl Fn_00b71b90(IStream* pStream, FeedbackTree* pTree)
-{
-    pTree->Purge((FeedbackNode*)pTree->mAnchor.mpNodeParent);
-
-    eastl::nb* pAnchor = &pTree->mAnchor;
-    pAnchor->mpNodeRight  = pAnchor;
-    pAnchor->mpNodeLeft   = pAnchor;
-    pAnchor->mpNodeParent = 0;
-    pAnchor->mColor       = 0;
-    pTree->mnSize = 0;
-
-    uint32_t count = 0;
-    cDevice* pDevice = (cDevice*)pStream->Slot8();
-    void* pRaw = pDevice->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&count, 1, 0);
-
-    uint32_t i = 0;
-    if (count != 0) {
-        do {
-            void* pTemp = 0;
-            pStream->Slot10();                       // read entry under 0x1186577
-            pStream->Slot7();                        // release scratch
-            pTemp = 0;
-
-            void* pEvent = 0;
-            pStream->Slot10();                       // read entry under 0x6ef0ec9
-            pStream->Slot7();
-            pEvent = 0;
-
-            if (pEvent)
-                ((IStream*)pEvent)->Slot11();        // AddRef
-
-            // insert into the tree (0x00b717f0)
-            void* pResult[3];
-            TreeHintInsert((FeedbackNode**)pResult, pTree, (uint32_t*)&pEvent);
-            if (!*(bool*)((char*)pResult + 8)) {
-                FeedbackNode* pNode = *(FeedbackNode**)pResult;
-                void* pOld = pNode->mpEvent;
-                if (pEvent != pOld) {
-                    if (pEvent)
-                        ((IStream*)pEvent)->Slot0();
-                    pNode->mpEvent = pEvent;
-                    if (pOld) ((IStream*)pOld)->Slot1();
-                }
-            }
-
-            if (pEvent)
-                ((IStream*)pEvent)->Slot12();        // Release
-            ++i;
-        } while (i < count);
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/AutoRefCount.h"
+#pragma pack(push, 8)
+struct FeedbackMapValue {                 // pair<const AutoRefCount<cSpatialObject>, AutoRefCount<IUnknown32>>
+    EA::AutoRefCount<SP::cSpatialObject> first;
+    EA::AutoRefCount<EA::COM::IUnknown32> second;
+    FeedbackMapValue(const EA::AutoRefCount<SP::cSpatialObject>& key, const EA::AutoRefCount<EA::COM::IUnknown32>& object) : first(key), second(object) {}
+};
+struct FeedbackMapNode : eastl::rbtree_node_base {
+    FeedbackMapValue mValue;                              // +0x10
+};
+struct FeedbackMapIterator {
+    FeedbackMapNode* mpNode;
+    explicit FeedbackMapIterator(FeedbackMapNode* node) : mpNode(node) {}
+    FeedbackMapIterator(const FeedbackMapIterator& other) : mpNode(other.mpNode) {}
+    FeedbackMapValue* operator->() const { return &mpNode->mValue; }
+};
+struct FeedbackMapInsertResult {              // pair<iterator, bool>
+    FeedbackMapIterator first;
+    bool second;
+    FeedbackMapInsertResult(const FeedbackMapIterator& position, bool inserted) : first(position), second(inserted) {}
+};
+struct FeedbackMapUniqueKeys {};              // eastl::true_type
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* node);       // 0x009215c0
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base* node, rbtree_node_base* parent, rbtree_node_base* anchor, int side);  // 0x009216a0
+}
+struct FeedbackMap {
+    char mCompare;                                    // +0x00
+    eastl::rbtree_node_base mAnchor;                  // +0x04
+    uint32_t mnSize;                                  // +0x14
+    static __forceinline bool Less(const FeedbackMapValue& a, const FeedbackMapValue& b) { return (uint32_t)a.first.mpObject < (uint32_t)b.first.mpObject; }
+    __forceinline FeedbackMapIterator DoInsertValueImpl(eastl::rbtree_node_base* nodeParent, const FeedbackMapValue& value, bool forceToLeft)
+    {
+        int side = 1;
+        if (forceToLeft || nodeParent == &mAnchor || Less(value, static_cast<FeedbackMapNode*>(nodeParent)->mValue))
+            side = 0;
+        FeedbackMapNode* const node = static_cast<FeedbackMapNode*>(((NodeFactory*)this)->newNode((RefPair*)&value));
+        eastl::RBTreeInsert_009216a0(node, nodeParent, &mAnchor, side);
+        ++mnSize;
+        return FeedbackMapIterator(node);
     }
-    pStream->Slot7();
+    // Stands for 0x00b717f0; written after eastl::rbtree::DoInsertValue, its bytes are not verified against retail.
+    __declspec(noinline) FeedbackMapInsertResult DoInsertValue(const FeedbackMapValue& value, FeedbackMapUniqueKeys)
+    {
+        FeedbackMapNode* current = static_cast<FeedbackMapNode*>(mAnchor.mpNodeParent);
+        eastl::rbtree_node_base* lowerBound = &mAnchor;
+        bool valueLessThanNode = true;
+        while (current) {
+            valueLessThanNode = Less(value, current->mValue);
+            lowerBound = current;
+            current = static_cast<FeedbackMapNode*>(valueLessThanNode ? current->mpNodeLeft : current->mpNodeRight);
+        }
+        eastl::rbtree_node_base* const nodeParent = lowerBound;
+        if (valueLessThanNode) {
+            if (lowerBound == mAnchor.mpNodeLeft)
+                return FeedbackMapInsertResult(DoInsertValueImpl(lowerBound, value, false), true);
+            lowerBound = eastl::RBTreeDecrement(lowerBound);
+        }
+        if (Less(static_cast<FeedbackMapNode*>(lowerBound)->mValue, value))
+            return FeedbackMapInsertResult(DoInsertValueImpl(nodeParent, value, false), true);
+        return FeedbackMapInsertResult(FeedbackMapIterator(static_cast<FeedbackMapNode*>(lowerBound)), false);
+    }
+    FeedbackMapInsertResult insert(const FeedbackMapValue& value) { return DoInsertValue(value, FeedbackMapUniqueKeys()); }
+    void clear()
+    {
+        ((MotiveMap*)this)->deleteTree((TreeNode*)mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+#pragma pack(pop)
+
+// @ 0x00b71b90
+void __cdecl Fn_00b71b90(SP::cIObjectDatabaseIStream* stream, FeedbackMap* map)
+{
+    map->clear();
+    int count = 0;
+    EA::IO::IStream* const countStream = (EA::IO::IStream*)stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
+    for (uint32_t i = 0; i < count; i++) {
+        EA::AutoRefCount<SP::cSpatialObject> key;
+        EA::AutoRefCount<EA::COM::IUnknown32> object;
+        stream->ReadSerializableObject((EA::COM::InterfaceId)0x1186577, (void**)key.AsPPTypeParam(), false);
+        stream->IsGood();
+        stream->ReadSerializableObject((EA::COM::InterfaceId)0x6ef0ec9, (void**)object.AsPPTypeParam(), false);
+        stream->IsGood();
+        const FeedbackMapInsertResult result = map->insert(FeedbackMapValue(key, object));
+        if (!result.second)
+            result.first->second = object;
+    }
+    stream->IsGood();
 }
 
 // @ 0x00b71dc0
@@ -3952,7 +4002,7 @@ struct EffectDesc {                       // what GetTransform hands back
     int  mScale;                          // +0x10
     char mSub14[1];                       // +0x14
 };
-unsigned char __stdcall SpawnEffectModel(int self)
+unsigned char Mgr::SpawnEffectModel(int self)
 {
     EffectRec* rec = (EffectRec*)self;
     int* world = (int*)SP::GonzagoModelWorld();
@@ -4007,7 +4057,7 @@ unsigned char __stdcall SpawnEffectModel(int self)
 }
 
 // @ 0x00b74590
-void __stdcall FUN_00b74590(int self)
+void Mgr::FUN_00b74590(int self)
 {
     EffectRec* rec = (EffectRec*)self;
     Wrapper* pw = rec->mpInstance;
@@ -4291,7 +4341,7 @@ int ObstacleMgr::FindById(unsigned int* a, int b, int id)
 }
 
 // @ 0x00b74ef0
-void __stdcall FUN_00b74ef0(int self)
+void Mgr::FUN_00b74ef0(int self)
 {
     EffectRec* rec = (EffectRec*)self;
     FUN_00b74590(self);
@@ -4321,6 +4371,37 @@ int ObstacleMgr::Lookup(unsigned int* key)
     return 0;
 }
 
+static inline unsigned GetEffectKind(int type)
+{
+    switch (type) {
+    case 0:  return 0x3a8be428;
+    case 1:  return 0x29c388a;
+    case 2:  return 0x6d60a1cc;
+    default: return 0;
+    }
+}
+static __forceinline void ShowEffect(EffectRec* rec)
+{
+    rec->mFlags &= ~1u;
+    _ReadWriteBarrier();
+    if (rec->mpModel != 0) {
+        ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 1.0f);
+    } else if (rec->mpWrapper != 0) {
+        rec->mpWrapper->mFlags |= 1u;
+        ((Fn16c)rec->mpWrapper->impl->vptr[0x16c / 4])(rec->mpWrapper->impl, rec->mpWrapper, 1);
+    }
+}
+static __forceinline void HideEffect(EffectRec* rec)
+{
+    rec->mFlags |= 1u;
+    _ReadWriteBarrier();
+    if (rec->mpModel != 0) {
+        ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 0.0f);
+    } else if (rec->mpWrapper != 0) {
+        rec->mpWrapper->mFlags &= ~1u;
+        ((Fn16c)rec->mpWrapper->impl->vptr[0x16c / 4])(rec->mpWrapper->impl, rec->mpWrapper, 0);
+    }
+}
 // @ 0x00b74f80
 void Mgr::Notify(int rec_, float dt, float unused)
 {
@@ -4328,100 +4409,63 @@ void Mgr::Notify(int rec_, float dt, float unused)
     if (rec == 0)
         return;
 
-    char bl = (dt != g_1485720) ? 1 : 0;
+    const bool partial = dt != g_1485720;
+    int entry = (int)((SgEntryList*)SP::GamePlantManager())->FUN_00b2a690(GetEffectKind(rec->mType), (uint32)rec->mpOwner, rec->mModelIndex);
 
-    unsigned key;
-    switch (rec->mType) {
-    case 0:  key = 0x3a8be428; break;
-    case 1:  key = 0x29c388a;  break;
-    case 2:  key = 0x6d60a1cc; break;
-    default: key = 0;          break;
+    if (rec->mpInstance != 0 && (rec->mAlpha == g_1485720 || (gForceAmbience == 0 && entry != 0))) {
+        FUN_00b74590(rec_);
+        const float alpha = rec->mAlpha;
+        if (entry == 0)
+            ShowEffect(rec);
+        ((Simulator_cObstacle*)rec)->FUN_00b73f30(alpha, entry);
+    } else if (rec->mpInstance == 0 && partial && (gForceAmbience != 0 || entry == 0)) {
+        if (rec->mType == 4 || rec->mType == 3)
+            HideEffect(rec);
+        else if (!SpawnEffectModel(rec_))
+            ShowEffect(rec);
+        ((Simulator_cObstacle*)rec)->FUN_00b73f30(rec->mAlpha, entry);
     }
 
-    int iv = FUN_00b2a690(FUN_00b3d3b0(key, (int)rec->mpOwner,
-                                       rec->mModelIndex));
-    char dl = gForceAmbience;
-
-    if (rec->mpInstance != 0) {
-        if (rec->mAlpha == g_1485720 || (dl == 0 && iv != 0)) {
-            FUN_00b74590(rec_);
-            float saved = rec->mAlpha;
-            if (iv == 0) {
-                rec->mFlags &= ~1u;
-                if (rec->mpModel != 0) {
-                    ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 1.0f);
-                } else {
-                    Wrapper* pw = rec->mpWrapper;
-                    if (pw != 0) {
-                        pw->mFlags |= 1u;
-                        ((Fn16c)pw->impl->vptr[0x16c / 4])
-                            (pw->impl, pw, 1);
-                    }
-                }
-            }
-            ((Simulator_cObstacle*)rec)->FUN_00b73f30(saved, iv);
-        }
-    } else if (bl) {
-        if (dl != 0 || iv == 0) {
-            int type = rec->mType;
-            if (type == 4 || type == 3) {
-                rec->mFlags |= 1u;
-                if (rec->mpModel != 0) {
-                    ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 0.0f);
-                } else {
-                    Wrapper* pw = rec->mpWrapper;
-                    if (pw != 0) {
-                        pw->mFlags &= ~1u;
-                        ((Fn16c)pw->impl->vptr[0x16c / 4])
-                            (pw->impl, pw, 0);
-                    }
-                }
-            } else if (SpawnEffectModel(rec_) == 0) {
-                rec->mFlags &= ~1u;
-                if (rec->mpModel != 0) {
-                    ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 1.0f);
-                } else {
-                    Wrapper* pw = rec->mpWrapper;
-                    if (pw != 0) {
-                        pw->mFlags |= 1u;
-                        ((Fn16c)pw->impl->vptr[0x16c / 4])
-                            (pw->impl, pw, 1);
-                    }
-                }
-            }
-            ((Simulator_cObstacle*)rec)->FUN_00b73f30(rec->mAlpha, iv);
-        }
+    float alpha;
+    if (gForceAmbience != 0) {
+        alpha = dt;
+    } else {
+        alpha = (dt - rec->mAlpha) * mAlphaBlendRate + rec->mAlpha;
+        if (fabsf(alpha - g_1485720) < kFloatHundredth)
+            alpha = g_1485720;
     }
-
-    if (gForceAmbience == 0) {
-        dt = (dt - rec->mAlpha)
-             * *(float*)((char*)this + 0x5488)
-             + rec->mAlpha;
-        if (fabsf(dt - g_1485720) < kFloatHundredth)
-            dt = g_1485720;
-    }
-
-    if (rec->mAlpha != dt)
-        ((Simulator_cObstacle*)rec)->FUN_00b73f30(dt, iv);
+    if (rec->mAlpha != alpha)
+        ((Simulator_cObstacle*)rec)->FUN_00b73f30(alpha, entry);
 }
 
-// @ 0x00b751b0
-bool T51b0::Query(int* out, unsigned key0, unsigned key1, unsigned cmp, char flag)
+namespace eastl {
+struct input_iterator_tag { input_iterator_tag() {} };
+template <typename Iterator>
+__declspec(noinline) int distance_impl(Iterator first, Iterator last, input_iterator_tag)   // 0x005939d0
 {
-    Hashtable2_s00b7_4f80* ht = flag != 0
-        ? (Hashtable2_s00b7_4f80*)((char*)this + 0x38)
-        : (Hashtable2_s00b7_4f80*)((char*)this + 0x2094);
-
-    int local[4];
-    int* p = ht->Find(local, &key0);
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-    out[3] = p[3];
-
-    unsigned r = FUN_005939d0((unsigned)out[0], (unsigned)out[1],
-                              (unsigned)out[2], (unsigned)out[3], flag);
-    return r != 0 && r == cmp;
+    int n = 0;
+    while (first != last) {
+        ++first;
+        ++n;
+    }
+    return n;
+}
+template <typename Iterator>
+inline int distance(Iterator first, Iterator last) { return distance_impl(first, last, input_iterator_tag()); }
+}
+// @ 0x00b751b0
+bool Spawner::Find(HtRange* out, u32 lo, u32 hi, u32 count, bool alt)
+{
+    bool found = false;
+    HtRange range;
+    if (alt)
+        *out = *(HtRange*)mAlt.Find((HtResult*)&range, &lo);
+    else
+        *out = *(HtRange*)mMain.Find((HtResult*)&range, &lo);
+    u32 n = eastl::distance(out->first, out->last);
+    if (n > 0 && n == count)
+        found = true;
+    return found;
 }
 
 // @ 0x00b75240
@@ -7065,7 +7109,7 @@ void Mgr::UpdatePooled(int a, int b)
                 uint32 id;
                 SgEntry* entry;
 
-                FUN_00b74590((int)loc.obj);
+                loc.mgr->FUN_00b74590((int)loc.obj);
                 switch (loc.obj->mKind) {
                 case 0:  id = 0x3a8be428; break;
                 case 1:  id = 0x029c388a; break;

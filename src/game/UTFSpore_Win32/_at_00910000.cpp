@@ -18,7 +18,6 @@ extern "C" char g_143cf5c[];
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "SP/EditorBaseHelpers.h"
-#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -560,25 +559,22 @@ unsigned char HueToByte(double a, double b, double t)
     return (unsigned char)(a * 255.0);
 }
 
-// @ 0x00917f80  HSL -> RGB byte triple
-void HslToRgb(float h, float s, float l, unsigned char *r, unsigned char *g, unsigned char *b)
+// @ 0x00917f80  HLS -> RGB byte triple
+void HslToRgb(float h, float l, float s, unsigned char *r, unsigned char *g, unsigned char *b)
 {
-    if (l == 0.0f) {
-        unsigned char v = (unsigned char)SseRoundToInt(s * 255.0f);
-        *b = v;
-        *g = v;
-        *r = v;
+    if (s == 0.0f) {
+        *r = *g = *b = (unsigned char)(l * 255.0);
         return;
     }
-    float c;
-    if (0.5f <= s)
-        c = (s + l) - l * s;
+    double q;
+    if (l < 0.5f)
+        q = l * (s + 1.0f);
     else
-        c = (l + 1.0f) * s;
-    float d = s * 2.0f - c;
-    *r = HueToByte((double)d, (double)c, (double)(h + 2.0f));
-    *g = HueToByte((double)d, (double)c, (double)h);
-    *b = HueToByte((double)d, (double)c, (double)(h - 2.0f));
+        q = l + s - l * s;
+    double p = 2.0f * l - q;
+    *r = HueToByte(p, q, h + 2.0f);
+    *g = HueToByte(p, q, h);
+    *b = HueToByte(p, q, h - 2.0f);
 }
 
 // @ 0x00918090  RGB -> HSL

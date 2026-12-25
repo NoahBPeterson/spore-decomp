@@ -546,7 +546,8 @@ struct MapLookup_s00892c70 {
     uint32_t m00;
     MapEntry_s00892c70** mpBuckets;                           // +0x04
     uint32_t mnBuckets;                             // +0x08
-    FindResult_s00892c70 find(const uint16_t& key);           // 0x00892970
+    __declspec(noalias) FindResult_s00892c70 find(const uint16_t& key);   // 0x00892970
+    MapEntry_s00892c70* endNode() const { return mpBuckets[mnBuckets]; }
 };
 
 // The virtual called inside the section, through its vtable slot.
@@ -571,8 +572,8 @@ struct LookupOwner_s00892c70 : LookupVirtuals_s00892c70 {
     uint32_t pad04[(0x28 - 0x04) / 4];
     CriticalSection_s00892c70 mSection;                       // +0x28
     uint32_t pad40[(0x104 - 0x40) / 4];
-    int mCount104;                                  // +0x104
-    int mCount108;                                  // +0x108
+    uint32_t mCount104;                             // +0x104
+    uint32_t mCount108;                             // +0x108
     float mValue10C;                                // +0x10C
     float mValue110;                                // +0x110
     uint32_t pad114[(0x120 - 0x114) / 4];
@@ -581,29 +582,27 @@ struct LookupOwner_s00892c70 : LookupVirtuals_s00892c70 {
     uint32_t pad128[(0x150 - 0x128) / 4];
     MapLookup_s00892c70 mMap;                                 // +0x150
 
-    bool Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
+    bool Add(uint32_t** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
 };
 // ---- items of slice s00892c70 end
 
 // @ 0x00892c70
-bool LookupOwner_s00892c70::Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5)
+bool LookupOwner_s00892c70::Add(uint32_t** ppOut, uint16_t key, int unused3, int unused4, int unused5)
 {
     EnterCriticalSection(&mSection);
-
-    FindResult_s00892c70 found = mMap.find(key);
-    if (found.mpEntry == mMap.mpBuckets[mMap.mnBuckets]) {
+    MapEntry_s00892c70* pEntry = mMap.find(key).mpEntry;
+    if (pEntry != mMap.endNode()) {
+        Start(key, &mValue10C);
+        mnFlags = 0x20;
+        mpValue = &pEntry->mValue;
+        mCount104 = (uint32_t)mValue10C;    // an unsigned cast is what cl inlines as fistp (a signed one calls _ftol2)
+        mCount108 = (uint32_t)mValue110;
+        *ppOut = &mCount104;
         LeaveCriticalSection(&mSection);
-        return false;
+        return true;
     }
-    Start(key, &mValue10C);
-
-    mCount104 = (int)mValue10C;
-    mnFlags = 0x20;
-    mpValue = &found.mpEntry->mValue;
-    mCount108 = (int)mValue110;
-    *ppOut = &mCount104;
     LeaveCriticalSection(&mSection);
-    return true;
+    return false;
 }
 
 // ---- items of slice s00892d60 begin
@@ -689,53 +688,87 @@ extern "C" const float g_1470f1c;
 extern float g_f400;                          // 0x013f0e84  400.0
 extern "C" char g_142eb18[];
 
-struct HashMapHdr_00892f60 {
-    void*    mpBucketArray;   // +0x00
-    unsigned mnBucketCount;   // +0x04
-    unsigned mnElementCount;  // +0x08
-    float    mfLoadFactor;    // +0x0c
-    float    mfGrowthFactor;  // +0x10
-    unsigned mnRehashThreshold; // +0x14
-    void*    mpAllocator;     // +0x18
-    unsigned mnAllocFlags;    // +0x1c
-    unsigned mPad;            // +0x20
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+// eastl hash_map and map as EA::Text::PolygonFont builds them.
+struct CoreAllocatorAdapter_00892f60 {
+    void* mpCoreAllocator;
+    int   mnMemoryFlags;
+    CoreAllocatorAdapter_00892f60(void* p) : mpCoreAllocator(p), mnMemoryFlags(0) {}
+    CoreAllocatorAdapter_00892f60(const CoreAllocatorAdapter_00892f60& o)
+        : mpCoreAllocator(o.mpCoreAllocator), mnMemoryFlags(o.mnMemoryFlags) {}
 };
-
-struct ListNode_00892f60 {
-    ListNode_00892f60* mpNext;
-    ListNode_00892f60* mpPrev;
-    unsigned mA;
-    union { unsigned mB; char mBFlag; };
+struct PrimeRehashPolicy_00892f60 {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    PrimeRehashPolicy_00892f60(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
 };
-
+struct HashMap_00892f60 {
+    unsigned mFunctors;                        // +0x00 (empty hash and predicate objects)
+    void*    mpBucketArray;                    // +0x04
+    unsigned mnBucketCount;                    // +0x08
+    unsigned mnElementCount;                   // +0x0c
+    PrimeRehashPolicy_00892f60 mRehashPolicy;  // +0x10
+    CoreAllocatorAdapter_00892f60 mAllocator;  // +0x1c
+    HashMap_00892f60(const CoreAllocatorAdapter_00892f60& a)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(a) { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct NodeBase_00892f60 {
+    NodeBase_00892f60* mpNodeRight;
+    NodeBase_00892f60* mpNodeLeft;
+    NodeBase_00892f60* mpNodeParent;
+    char mColor;
+};
+struct Map_00892f60 {
+    unsigned mCompare;                         // +0x00 (empty compare object)
+    NodeBase_00892f60 mAnchor;                 // +0x04
+    unsigned mnSize;                           // +0x14
+    CoreAllocatorAdapter_00892f60 mAllocator;  // +0x18
+    Map_00892f60(const CoreAllocatorAdapter_00892f60& a) : mAnchor(), mnSize(0), mAllocator(a) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+inline EA::Text::FontDescription::FontDescription()
+    : mfSize(0.0f), mStyle((EA::Text::Style)0), mfWeight(400.0f), mfStretch(1.0f), mPitch((EA::Text::Pitch)0),
+      mVariant((EA::Text::Variant)0), mSmooth((EA::Text::Smooth)0), mEffect((EA::Text::Effect)0), mfEffectX(1.0f), mfEffectY(1.0f),
+      mEffectBaseColor(0xffffffff), mEffectColor(0xff000000), mHighLightColor(0xffffffff)
+{
+    mFamily[0] = 0;
+}
+struct FontMetrics_00892f60 {
+    int  mnSize;
+    char pad_004[0x6c - 4];
+    FontMetrics_00892f60() : mnSize(0) {}
+};
 struct Base_00892f60 {
-    void* vtbl;               // +0x00
-    char  pad_004[4];
-    void* mpAllocator;        // +0x08
+    virtual void Virtual00892f60();            // makes the class polymorphic; the slot's real name is unknown
+    int   mnRefs;                              // +0x04
+    void* mpAllocator;                         // +0x08
+    char  pad_00c[0x48 - 0x0c];
     Base_00892f60(void* a);
 };
-
 struct PolygonFont_00892f60 : Base_00892f60 {
-    char  pad_00c[0x48 - 0x0c];
-    char  mb48;               // +0x48
-    char  pad_049[3];
-    short ms4c;               // +0x4c
-    char  pad_04e[0x8c - 0x4e];
-    float mf8c;               // +0x8c
-    unsigned m90;
-    float mf94;
-    float mf98;
-    unsigned m9c, ma0, ma4, ma8;
-    float mfac, mfb0;
-    unsigned mb4, mb8, mbc, mc0;
-    char  pad_0c4[0x130 - 0xc4];
-    HashMapHdr_00892f60 mMapA; // +0x130
-    HashMapHdr_00892f60 mMapB; // +0x154
-    ListNode_00892f60 mList;   // +0x178 (mA +0x180, mB +0x184)
-    unsigned m188;
-    void* mpListAlloc;         // +0x18c
-    unsigned m190;
-
+    bool mbOpened;                             // +0x48
+    EA::Text::FontDescription mFontDescription; // +0x4c
+    FontMetrics_00892f60 mFontMetrics;         // +0xc0
+    HashMap_00892f60 mGlyphMetricsMap;         // +0x12c
+    HashMap_00892f60 mTextureInfoMap;          // +0x150
+    Map_00892f60 mKerningMap;                  // +0x174
+    virtual void Virtual00892f60();
     PolygonFont_00892f60(void* a);
 };
 
@@ -813,55 +846,9 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 // @ 0x00892f60
 PolygonFont_00892f60::PolygonFont_00892f60(void* a)
-: Base_00892f60(a)
+    : Base_00892f60(a), mbOpened(false), mFontDescription(), mFontMetrics(), mGlyphMetricsMap(mpAllocator),
+      mTextureInfoMap(mpAllocator), mKerningMap(mpAllocator)
 {
-    vtbl = g_142eb18;
-    mb48 = 0;
-    mf8c = 0.0f;
-    mf94 = g_f400;
-    m90 = 0;
-    m9c = 0;
-    ma0 = 0;
-    ma4 = 0;
-    ma8 = 0;
-    mf98 = kOne;
-    mfac = kOne;
-    mfb0 = kOne;
-    mb8 = 0xff000000;
-    mb4 = (unsigned)-1;
-    mbc = (unsigned)-1;
-    ms4c = 0;
-    mc0 = 0;
-
-    mMapA.mfLoadFactor = kOne;
-    mMapA.mfGrowthFactor = g_1470f1c;
-    mMapA.mpAllocator = mpAllocator;
-    mMapA.mnAllocFlags = 0;
-    mMapA.mnElementCount = 0;
-    mMapA.mnRehashThreshold = 0;
-    mMapA.mnBucketCount = 1;
-    mMapA.mpBucketArray = eastl::gpEmptyBucketArray;
-
-    mMapB.mfLoadFactor = kOne;
-    mMapB.mfGrowthFactor = g_1470f1c;
-    mMapB.mpAllocator = mpAllocator;
-    mMapB.mnAllocFlags = 0;
-    mMapB.mnElementCount = 0;
-    mMapB.mnRehashThreshold = 0;
-    mMapB.mnBucketCount = 1;
-    mMapB.mpBucketArray = eastl::gpEmptyBucketArray;
-
-    mList.mpPrev = 0;
-    ListNode_00892f60* p = &mList;
-    p->mA = 0;
-    p->mB = 0;
-    m190 = 0;
-    mpListAlloc = mpAllocator;
-    mList.mA = 0;
-    mList.mBFlag = 0;
-    m188 = 0;
-    mList.mpPrev = p;
-    p->mpNext = p;
 }
 
 // ---- items of slice s008930c0 end

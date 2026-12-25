@@ -85,3 +85,5 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?TrimUndoList@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098bd80  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnMouseDown@WinTextEdit@UTFWinControls@EA@@QAE_NMMIE@Z  0098d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindLineStart@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098aa80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?TrimRedoList@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098bea0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetVAlignmentOffset@WinTextEdit@UTFWinControls@EA@@QAEMXZ  0098b940  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include

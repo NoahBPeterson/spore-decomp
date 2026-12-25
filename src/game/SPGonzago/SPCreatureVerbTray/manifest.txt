@@ -16,3 +16,5 @@
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49450@@YAXXZ  00d49450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d4a370@@YAHHH_N@Z  00d4a370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?sActivatePanel@?A0x1b381b58@@YAXH_N@Z  00d49300  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49950@@YAXPAVcSPUILayout@@PAVIWindow@UTFWin@EA@@@Z  00d49950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49f80@@YAXPAURenderCtx@@MPAVIWindow@UTFWin@EA@@@Z  00d49f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

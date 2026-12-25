@@ -1051,7 +1051,6 @@ typedef unsigned short ushort;
 typedef __int64        int64;
 typedef unsigned __int64 uint64;
 #define VT(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-struct cSPTimer_s0105_0070;
 struct cSPUISpace_s0105_0070 {
 };
 struct cSPSimulatorSpaceGame_s0105_0070 {
@@ -1089,9 +1088,6 @@ namespace SP { struct cSpaceshipUFO { float IncrementEnergy(float v); }; } using
 struct cSPPlayerInventory { void FUN_00ff4540(cInvItem*); };    // 0x00ff4540
 struct cInventory { char pad00[0x34]; void* m34; };              // player inventory view
 struct cInventorySlot { char pad00[0x34]; int m34; };            // same view, item lives at +0x34
-struct cSPTimer_s0105_0070 {
-  char   pad[0x20];              // +0x00..0x1f
-};
 struct cSPToolManager_s0105_0070;
 struct cProperty {
   char     pad00[0x12];          // +0x00..0x11
@@ -1107,13 +1103,13 @@ struct cSPToolManager_s0105_0070 {
   int      m7c;                  // +0x7c
   char     m80;                  // +0x80
   char     pad81[0x07];          // +0x81..0x87
-  cSPTimer_s0105_0070 mTimer88;             // +0x88
-  cSPTimer_s0105_0070 mTimerA8;             // +0xa8
-  cSPTimer_s0105_0070 mTimerC8;             // +0xc8
+  SP::cSPTimer mTimer88;         // +0x88
+  SP::cSPTimer mTimerA8;         // +0xa8
+  SP::cSPTimer mTimerC8;         // +0xc8
   char     padE8[0x20];          // +0xe8..0x107
-  void*    mTools[3];            // +0x108..+0x113
-  void*    m114;                 // +0x114
-  void*    m118;                 // +0x118
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mTools[3];  // +0x108..+0x113 charge effects
+  EA::AutoRefCount<SP::cSpatialObject> m114;  // +0x114 the object using the tool
+  EA::AutoRefCount<SP::cSpatialObject> m118;  // +0x118 its target
   int      m11c;                 // +0x11c
   char     pad120[0x1c];         // +0x120..0x13b
   char     m13c;                 // +0x13c
@@ -3611,165 +3607,140 @@ void __fastcall GetUseCost(CToolObject* pThis)
     pList->vfn44(pThis->mEnergyCost_1a4);
 }
 
-// @ 0x01050070
-char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, int a2, int a3, int a4, int a5, int a6, int a7)
-{
-  char bStarted = 0;
-
-  void* tool = 0;
-  if (self->m178)
-    tool = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
-  if (!tool)
-    tool = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  void* toolObj = ((void*(__thiscall*)(void*, int))VT(tool, 0x44))(tool, self->m1a4);
-  float saved1a8 = self->m1a8;
-
-  self->m13c = 0;
-  void* p6 = 0;
-  if (self->m178)
-    p6 = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
-  if (!p6)
-    p6 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  if (p6)
-    ((void(__thiscall*)(void*))VT(p6, 0))(p6);
-
-  void* old114 = self->m114;
-  if ((void*)a2 != old114) {
-    if (a2)
-      ((void(__thiscall*)(void*))VT((void*)a2, 0xbc))((void*)a2);
-    self->m114 = (void*)a2;
-    if (old114)
-      ((void(__thiscall*)(void*))VT(old114, 0xc0))(old114);
-  }
-  self->m11c = a4;
-
-  bStarted = ((char(__thiscall*)(void*, void*, int, int))VT(p6, 0x24))(p6, self, a3, a7);
-  if (bStarted != 0) {
-    self->m170 = 0;
-    void* a6eff = (void*)a6;
-    if (a6eff) {
-      void* pv = ((void*(__thiscall*)(void*, uint))VT(a6eff, 0xb8))(a6eff, 0x17f243b);
-      if (pv && ((char(__thiscall*)(void*))VT(pv, 0x2c))(pv) != 0)
-        a6eff = 0;
-    }
-    void* old118 = self->m118;
-    if (a6eff != old118) {
-      if (a6eff)
-        ((void(__thiscall*)(void*))VT(a6eff, 0xbc))(a6eff);
-      self->m118 = a6eff;
-      if (old118)
-        ((void(__thiscall*)(void*))VT(old118, 0xc0))(old118);
-    }
-
-    bool bCharging = false;
-    int f = (int)(self->m1d4 * 1000.0f);
-    if (0 < f) {
-      cSPTimer_s0105_0070* tC8 = &self->mTimerC8;
-      uint64 el = ((SP::cSPTimer*)tC8)->GetElapsedTime();
-      if (el < (uint64)(int64)f) {
-        if (!((SP::cSPTimer*)tC8)->IsRunning()) {
-          if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-            int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
-            if ((int*)self->m114 == ip)
-              ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
-          }
-          ((SP::cSPTimer*)tC8)->Restart();
-        }
-        bCharging = true;
-      }
-    }
-    if (!bCharging) {
-
-      if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-        cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-        int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
-        if ((int*)self->m114 == ip) {
-          for (int i = 0; i < 3; i++) {
-            void* pk = self->mTools[i];
-            if (pk) {
-              ((void(__thiscall*)(void*, int))VT(pk, 0xc))(pk, 0);
-              pk = self->mTools[i];
-              if (pk) {
-                self->mTools[i] = 0;
-                ((void(__thiscall*)(void*))VT(pk, 4))(pk);
-              }
-            }
-          }
-          ((SPUISpace*)FUN_010666a0())->HideToolChargeBar();
-        }
-      }
-
-      bStarted = ((char(__thiscall*)(void*, void*, int, int))VT(p6, 0x34))(p6, self, a3, a5);
-      if (bStarted != 0) {
-        int iv = (int)(self->m1c4 * 1000.0f);
-        if (iv < 0)
-          iv = -1;
-        if (0.0f <= (float)iv)
-          ((SP::cSPTimer*)&self->mTimer88)->Reset();
-        else
-          ((SP::cSPTimer*)&self->mTimer88)->Restart();
-        ((SP::cSPTimer*)&self->mTimerA8)->Restart();
-        self->m80 = 1;
-
-        if ((((uint)self->m174 >> 5) & 1) != 0) {
-          self->m7c = self->m7c - self->m19c;
-          if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-            int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
-            if ((int*)self->m114 == ip) {
-              void* ms = SP::MessageServer();
-              ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
-              if (self->m7c < 1) {
-                cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
-                cSPPlayerInventory* inv2 = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)s2)->GetPlayerInventory());
-                if (inv2)
-                  inv2->FUN_00ff4540((cInvItem*)self);
-              }
-            }
-          }
-        }
-
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-          cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-          cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-          int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
-          if ((int*)self->m114 == ip) {
-            int   esi = (int)toolObj;
-            float ebp = saved1a8;
-            if ((int)(self->m1c4 * 1000.0f) == 0) {
-              float fv = (float)(uint)a5;
-              float t  = fv * 0.001f;
-              esi = (int)((float)esi * t);
-              ebp = t * ebp;
-            }
-            ((cPlayer*)SP::GetPlayerEmpire())->Spend(-esi);
-            void* user = 0;
-            if (self->m114)
-              user = ((void*(__thiscall*)(void*, uint))VT(self->m114, 0xb8))(self->m114, 0xb033b403);
-            ((cSpaceshipUFO*)user)->IncrementEnergy(-ebp);
-          }
-        }
-      }
-    }
-  }
-
-  ((void(__thiscall*)(void*))VT(p6, 4))(p6);
-  return bStarted;
-}
-
 class cIToolStrategyRef
 {
 public:
     virtual int  AddRef();
     virtual int  Release();
     virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
-    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void OnToolUpdate(void* pTool, int a2);
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool OnToolBegin(void* pTool, int pos, int a7);          // +0x24
+    virtual void OnToolUpdate(void* pTool, int a2);                  // +0x28
+    virtual void v2c(); virtual void v30();
+    virtual bool OnToolStart(void* pTool, int pos, int nElapsedMs);  // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual int  GetUseCost(int nCost);                              // +0x44
 };
+// What a tool target answers for interface 0x17f243b; only slot 11 is used here.
+struct cIToolTargetState
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsInvalidTarget();                                  // +0x2c
+};
+
+inline cIToolStrategyRef* GetToolStrategy(cSPToolManager_s0105_0070* pTool)
+{
+  cIToolStrategyRef* pStrategy = 0;
+  if (pTool->m178)
+    pStrategy = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find((uint)pTool->m178);
+  if (!pStrategy)
+    pStrategy = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
+  return pStrategy;
+}
+
+// True in space mode when the tool's owner is the player's own ship inventory.
+__forceinline bool IsUsedByPlayer(cSPToolManager_s0105_0070* pTool)
+{
+  if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+    cInventorySlot* pInventory = (cInventorySlot*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    int* pPlayerOwner = pInventory ? &pInventory->m34 : 0;
+    if ((int*)pTool->m114.mpObject == pPlayerOwner)
+      return true;
+  }
+  return false;
+}
+
+// Seconds to milliseconds; a negative time means "never" (-1).
+inline int GetToolTimeMs(float fSeconds)
+{
+  int nMs = (int)(fSeconds * 1000.0f);
+  if (nMs < 0)
+    nMs = -1;
+  return nMs;
+}
+
+// @ 0x01050070
+char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, int user, int pos, int a4, int nElapsedMs, int target, int a7)
+{
+  bool bStarted = false;
+  int nCost = GetToolStrategy(self)->GetUseCost(self->m1a4);
+  float fEnergy = self->m1a8;
+  self->m13c = 0;
+
+  EA::AutoRefCount<cIToolStrategyRef> pStrategy(GetToolStrategy(self));
+  self->m114 = (SP::cSpatialObject*)user;
+  self->m11c = a4;
+
+  if (pStrategy->OnToolBegin(self, pos, a7)) {
+    self->m170 = 0;
+    if (target) {
+      cIToolTargetState* pState = (cIToolTargetState*)((SP::cSpatialObject*)target)->AsInterface((EA::COM::InterfaceId)0x17f243b);
+      if (pState && pState->IsInvalidTarget())
+        target = 0;
+    }
+    self->m118 = (SP::cSpatialObject*)target;
+
+    int nChargeMs = (int)(self->m1d4 * 1000.0f);
+    if (nChargeMs > 0 && (uint64)(int64)nChargeMs > self->mTimerC8.GetElapsedTime()) {
+      // Still charging: the tool has not started yet.
+      if (!self->mTimerC8.IsRunning()) {
+        if (IsUsedByPlayer(self))
+          ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
+        self->mTimerC8.Restart();
+      }
+    } else {
+      if (IsUsedByPlayer(self)) {
+        for (int i = 0; i < 3; i++) {
+          EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = self->mTools[i];
+          if (effect.mpObject) {
+            effect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+            effect.Reset();
+          }
+        }
+        ((SPUISpace*)FUN_010666a0())->HideToolChargeBar();
+      }
+
+      bStarted = pStrategy->OnToolStart(self, pos, nElapsedMs);
+      if (bStarted) {
+        if (GetToolTimeMs(self->m1c4) < 0.0f)
+          self->mTimer88.Restart();
+        else
+          self->mTimer88.Reset();
+        self->mTimerA8.Restart();
+        self->m80 = 1;
+
+        if (IsFlagSet(self->m174, 5)) {
+          ((SP::cSPSpaceToolData_s0104_bcc0*)self)->FUN_0104cc00(-1);  // use up one shot's ammo
+          if (IsUsedByPlayer(self)) {
+            SP::MessageServer()->MessageSend(0x635ae7e, self, 0);
+            if (self->m7c <= 0) {
+              cSPPlayerInventory* pInventory = (cSPPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+              if (pInventory)
+                pInventory->FUN_00ff4540((cInvItem*)self);
+            }
+          }
+        }
+
+        if (IsUsedByPlayer(self)) {
+          if (GetToolTimeMs(self->m1c4) == 0) {
+            // A continuous tool pays for the time it was used.
+            float fSeconds = (float)(uint)nElapsedMs * 0.001f;
+            nCost = (int)((float)nCost * fSeconds);
+            fEnergy = fSeconds * fEnergy;
+          }
+          ((cPlayer*)SP::GetPlayerEmpire())->Spend(-nCost);
+          SP::cSpatialObject* pOwner = self->m114.mpObject;
+          cSpaceshipUFO* pShip = pOwner ? (cSpaceshipUFO*)pOwner->AsInterface((EA::COM::InterfaceId)0xb033b403) : 0;
+          pShip->IncrementEnergy(-fEnergy);
+        }
+      }
+    }
+  }
+  return bStarted;
+}
+
 // @ 0x010504a0
 char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, int a2, int a3, int a4)
 {
@@ -3799,10 +3770,10 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
     int g = (int)(self->m1c4 * 1000.0f);
     if (g < 0)
       g = -1;
-    cSPTimer_s0105_0070& t = self->mTimerA8;
-    if (!((SP::cSPTimer*)&t)->IsRunning() || (g >= 0 && ((SP::cSPTimer*)&t)->GetElapsedTime() >= (uint64)(int64)g)) {
-      int x118 = (int)self->m118;
-      int x114 = (int)self->m114;
+    SP::cSPTimer& t = self->mTimerA8;
+    if (!t.IsRunning() || (g >= 0 && t.GetElapsedTime() >= (uint64)(int64)g)) {
+      int x118 = (int)self->m118.mpObject;
+      int x114 = (int)self->m114.mpObject;
       flag = UseToolStart(self, x114, a2, a3, a4, x118, 1);
       if (!flag)
         UseToolStop(self);
@@ -3835,7 +3806,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   Msg msg;
   msg.ctor();                                       // 0x00434040
 
-  void* m114 = self->m114;
+  void* m114 = self->m114.mpObject;
   void* quat = ((void*(__thiscall*)(void*))VT(m114, 0x30))(m114);
   SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)&msg.m1c[0], *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(int)quat);
   msg.m10 = (ushort)(msg.m10 | 2);

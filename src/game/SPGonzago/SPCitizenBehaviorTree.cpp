@@ -51,7 +51,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
-float* FUN_00d917f0(float*, void*);  // 0x00d917f0
+cSPVector3 FUN_00d917f0(void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
 using SP::cCity;
 
@@ -286,8 +286,6 @@ struct PlayAnim { u32  isDisabled(u32, u32, u32); u32 isDisabled(AnimId, u32, u3
 struct PlayAnim2 { u32 isDisabled(u32, u32, u32); u32 isDisabled(AnimId, u32, u32); };               // 0x00c12190
 struct Interrupt { void isDisabled(u32, u32, u32); };              // 0x00c12310
 struct MoveTo { void isDisabled(u32, void*, f32, f32); };          // 0x00c1c1d0
-struct GetCity { void* isDisabled(); };                            // 0x00c23e40
-struct GetLane { void** isDisabled(); };                           // 0x0095fa00
 struct RandDbl { __forceinline float isDisabled() { return ((EA::Random::RandomLinearCongruential*)this)->RandomDoubleUniform(); } };                            // 0x009360d0
 struct RandU32 { __forceinline u32  isDisabled(u32 range) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(range); } };                          // 0x00a68fb0
 struct Sub5A8 { u8 mPad[0x38]; void Set(f32); };           // 0x00f924e0
@@ -296,8 +294,6 @@ struct PlanetModel {
 };
 struct Vec3f { f32 x, y, z; };
 struct C0Sub { void* mpVtbl; };                            // +0x00
-struct LaneNode { Vec3f v; u8 mPad0C[0x14]; };
-struct LaneInfo { LaneNode* mpBegin; LaneNode* mpEnd; };
 struct NodeList {
     cSPVector3*  mpBegin;
     cSPVector3*  mpEnd;
@@ -2008,36 +2004,29 @@ u32 FUN_00d917e0(u32 a0, u32 a1, u32 a2, u32 flags)
 }
 
 // @ 0x00d917f0
-f32* FUN_00d917f0(f32* out, void* citizen)
+// The lane point of the citizen's city nearest to the citizen, or the citizen's own position when the city has none.
+cSPVector3 FUN_00d917f0(void* citizen)
 {
-    Creature* c = (Creature*)citizen;
-    Vec3f* src = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
-    Vec3f pos;
-    pos.x = src->x;
-    pos.y = src->y;
-    pos.z = src->z;
-    out[0] = pos.x;
-    out[1] = pos.y;
-    out[2] = pos.z;
+    WanderCreature* c = (WanderCreature*)citizen;
+    cSPVector3 pos(*c->mLoco.GetPosition());
+    cSPVector3 nearest(pos.x, pos.y, pos.z);
 
-    f32 best = *(f32*)0x147c0f4;
-    LaneInfo* info = (LaneInfo*)((GetLane*)((GetCity*)c)->isDisabled())->isDisabled();
-    LaneNode* b = info->mpBegin;
-    s32 n = (s32)(info->mpEnd - info->mpBegin);
-    s32 i = 0;
-
-    for (; i < n; ++i) {
-        LaneNode* p = b + i;
-        f32 dx = pos.x - p->v.x;
-        f32 dy = pos.y - p->v.y;
-        f32 dz = pos.z - p->v.z;
-        f32 d = (dx * dx + dz * dz) + dy * dy;
+    float best = g147c0f4;
+    LaneArray* lanes = c->GetCity()->GetLaneInfo();
+    LanePoint* points = lanes->mpBegin;
+    uint32_t count = (uint32_t)(lanes->mpEnd - lanes->mpBegin);
+    for (uint32_t i = 0; i < count; ++i) {
+        const LanePoint& lane = points[i];
+        float dx = pos.x - points[i].mPoint.x;
+        float dy = pos.y - points[i].mPoint.y;
+        float dz = pos.z - points[i].mPoint.z;
+        float d = dy * dy + (dx * dx + dz * dz);
         if (d < best) {
-            *(Vec3f*)out = p->v;
             best = d;
+            nearest = static_cast<const cSPVector3&>(lane.mPoint);
         }
     }
-    return out;
+    return nearest;
 }
 
 // @ 0x00d91a40
@@ -2237,8 +2226,7 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
         out[0] = 0;
     out[1] = flags & 2;
 
-    Vec3f pos;
-    FUN_00d917f0((f32*)&pos, c);
+    cSPVector3 pos = FUN_00d917f0(c);
 
     Vec3f* cur = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
     Vec3f tmp;
@@ -2246,71 +2234,83 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
         Vec3f* r = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
             &tmp, (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0),
             *(f32*)g_1470f1c, *(f32*)g_14853e0);
-        pos = *r;
+        pos = *(cSPVector3*)r;
     }
 
     Vec3f* r2 = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
         &tmp, &pos, 0.0f, *(f32*)g_14007f4);
-    pos = *r2;
+    pos = *(cSPVector3*)r2;
 
     ((Interrupt*)c)->isDisabled(0x2481db0, 0xffffffff, 0);
     ((MoveTo*)c)->isDisabled(2, &pos, 1.0f, *(f32*)g_147b9f0);
     return true;
 }
 
-// @ 0x00d922f0
-bool FUN_00d922f0(WanderCreature* c, int, int, uint32_t flags, int, WanderState* st)
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
 {
-    if ((flags & 2) != (uint32_t)st->mFlag) {
-        return 0;
-    }
+    Vector3 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static __forceinline void SetNormalized(Vector3& out, const cSPVector3& v)
+{
+    SP::normalized_safe(&out, &v);
+}
+static __forceinline float DotProduct(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+// Cosine of the angle between the way the creature faces and `direction` (a unit vector).
+static __forceinline float FacingCosine(Locomotion& loco, const Vector3& direction)
+{
+    Vector3 forward;
+    return DotProduct(*loco.GetForward(&forward), direction);
+}
+
+// @ 0x00d922f0
+bool FUN_00d922f0(WanderCreature* citizen, int, int, uint32_t flags, int, WanderState* st)
+{
+    WanderCreature* c = citizen;
+    if ((flags & 2) != (uint32_t)st->mFlag)
+        return false;
+
     if (st->mMode == 0 || st->mMode == 1) {
         if (c->mLoco.IsNearGoal()) {
             c->InterruptAnimation(0x2481de5, -1, 0);
             st->mMode = 2;
         }
-        return 1;
-    }
-
-    const Vector3* pos = c->mLoco.GetPosition();
-    Vector3 delta;
-    delta.x = c->mpOwner->mV138.x - pos->x;
-    delta.y = c->mpOwner->mV138.y - pos->y;
-    delta.z = c->mpOwner->mV138.z - pos->z;
-
-    Vector3 dir;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir, (rw::math::fpu::Vector3Template<float, 0> const*)&delta);
-
-    const Vector3* fwd = c->mLoco.GetForward(&delta);
-    if (fwd->y * dir.y + fwd->z * dir.z + fwd->x * dir.x < 0.7f) {
-        c->InterruptAnimation(0x2481db0, -1, 0);
-        c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
-        st->mMode = 1;
-        return 1;
-    }
-
-    StimulusSource* src = c->mpSourceB54;
-    if (src == 0) {
-        return 1;
-    }
-    int      iCount;
-    uint32_t iAnim;
-    src->GetTargetInfo((int*)&iAnim, 0, &iCount, 0);
-    if (iCount >= 1 || iAnim == 0x2481de5) {
-        if (c->mAnim->mPlayer.Play(0x20, 0) != 0) {
-            c->InterruptAnimation(0x2481dd7 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
-            return 1;
+    } else {
+        Vector3 dir;
+        SetNormalized(dir, Difference(c->mpOwner->mV138, *c->mLoco.GetPosition()));
+        if (FacingCosine(c->mLoco, dir) < 0.7f) {
+            c->InterruptAnimation(0x2481db0, -1, 0);
+            c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
+            st->mMode = 1;
+            return true;
         }
-        if (c->mAnim->mPlayer.Play(0x40, 0) != 0) {
-            if (SP::sMathRandom.RandomDoubleUniform() < 0.1f) {
-                c->InterruptAnimation(0x2481dd4 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
-            } else {
-                c->InterruptAnimation(0x2d5f9bf, -1, 0);
-                ((EffectMgr*)::SP::GameViewManager())->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
+
+        StimulusSource* source = c->mpSourceB54;
+        if (source != 0) {
+            int count;
+            int anim;
+            source->GetTargetInfo(&anim, 0, &count, 0);
+            if (count >= 1 || anim == 0x2481de5) {
+                if (c->mAnim->mPlayer.Play(0x20, 0) != 0) {
+                    c->InterruptAnimation(0x2481dd7 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
+                } else if (c->mAnim->mPlayer.Play(0x40, 0) != 0) {
+                    if (SP::sMathRandom.RandomDoubleUniform() < g_1488874) {
+                        c->InterruptAnimation(0x2d5f9bf, -1, 0);
+                        ((EffectMgr*)::SP::GameViewManager())->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
+                    } else {
+                        c->InterruptAnimation(0x2481dd4 + SP::sMathRandom.RandomUint32Uniform(3), -1, 0);
+                    }
+                }
             }
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d92560
@@ -3191,7 +3191,6 @@ float OutsideCity_Decide(Citizen* c)
 
 // @ 0x00d94260
 namespace SP { namespace CitizenTree {
-namespace lane_00d94260 { Vector3 FUN_00d917f0(Citizen* c); }
 inline void Normalized_00d94260(Vector3& out, const Vector3& v)
 {
     float len2 = v.y * v.y;
@@ -3205,7 +3204,7 @@ bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     CircleCity* city = c->GetCity();
     Vector3 start; const Vector3* p = c->mLoco.GetPosition(); start.x = p->x; start.y = p->y; start.z = p->z;
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        start = lane_00d94260::FUN_00d917f0(c);
+        start = FUN_00d917f0(c);
     const Vector3* cp = city->mCityLoco_120.GetPosition();
     Vector3 d;
     d.x = cp->x - start.x;
@@ -3487,8 +3486,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
 {
     if (out)
         *out = 0;
-    cSPVector3 lane;
-    FUN_00d917f0(&lane.x, c);
+    cSPVector3 lane = FUN_00d917f0(c);
     if (Equal(lane, *c->mLoco.GetPosition()))
         lane = PlanetModel()->MakeRandomWorldPosition(static_cast<const cSPVector3&>(*c->mLoco.GetPosition()), kFlTwo, kFlFour);
     lane = PlanetModel()->MakeRandomWorldPosition(lane, 0.0f, kFlFifteen);
@@ -4171,7 +4169,7 @@ bool __cdecl GateCitizen_Tick(Simulator_cCreatureBase* pCitizen, int32_t nArg2, 
 }
 
 // ---- moved from _at_00d90000.cpp (slice s00d95f90) ----
-extern "C" Vector3 g_169f20c_s00d959d0;               // 0x0169f20c
+extern "C" Vector3 g_169f20c;               // 0x0169f20c
 struct Vec3_s00d95f90 { float x, y, z; };
 struct PathQuery_s00d95f90 {
     void* mpResult;   // +0x00
@@ -4220,12 +4218,11 @@ struct Creature_s00d95f90 {
 // @ 0x00d95f90
 bool __cdecl FUN_00d95f90(Creature_s00d95f90* pCreature)
 {
-    float pos[3];
-    FUN_00d917f0(pos, pCreature);
+    cSPVector3 pos = FUN_00d917f0(pCreature);
     PathQuery_s00d95f90 query;
-    query.mWeights.x = g_169f20c_s00d959d0.x;
-    query.mWeights.y = g_169f20c_s00d959d0.y;
-    query.mWeights.z = g_169f20c_s00d959d0.z;
+    query.mWeights.x = g_169f20c.x;
+    query.mWeights.y = g_169f20c.y;
+    query.mWeights.z = g_169f20c.z;
     query.mScale = DAT_01485720;
     query.mpResult = 0;
     query.mpEnd = 0;
@@ -4244,7 +4241,7 @@ bool __cdecl FUN_00d95f90(Creature_s00d95f90* pCreature)
     ((Locomotion_s00d95f90*)&pCreature->mpLoco)->RunQuery(&query);
     if (query.mpResult && ((int*)query.mpResult)[-1])
         operator delete[](query.mpResult);
-    ((Locomotion_s00d95f90*)&pCreature->mpLoco)->SetTarget(pos);
+    ((Locomotion_s00d95f90*)&pCreature->mpLoco)->SetTarget(&pos.x);
     pCreature->InterruptAnimation(0x3cc7f55, -1, 0);
     return true;
 }
@@ -4556,7 +4553,7 @@ struct Creature_s00d959d0 {
     void MoveToPointAndFacingAtSpeed(int mode, const Vector3* pPos, const Vector3* pFacing, float speed, float arg);  // 0x00c1c5c0
     void SetCurrentToolEffect(int effect, unsigned int id);  // 0x00c24f40
 };
-extern "C" Vector3 g_169f20c_s00d959d0;               // 0x0169f20c
+extern "C" Vector3 g_169f20c;               // 0x0169f20c
 
 // @ 0x00d959d0
 bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int flags, int, int* pResult)
@@ -4580,9 +4577,9 @@ bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int 
         pLoco->SetPosition(&pSlot->mPos);
         pLoco->SetOrientation(((PlanetModel_s00d959d0*)SP::PlanetModel())->BuildSurfaceOrientation2(&d, &pSlot->mPos, &dir));
         PathQuery_s00d959d0 query;
-        query.mWeights.x = g_169f20c_s00d959d0.x;
-        query.mWeights.y = g_169f20c_s00d959d0.y;
-        query.mWeights.z = g_169f20c_s00d959d0.z;
+        query.mWeights.x = g_169f20c.x;
+        query.mWeights.y = g_169f20c.y;
+        query.mWeights.z = g_169f20c.z;
         query.mScale = DAT_01485720;
         query.mpResult = 0;
         query.mpEnd = 0;
@@ -5793,10 +5790,10 @@ float g169f218;   // 0x0169f218
 float g169f21c;   // 0x0169f21c
 float g169f220;   // 0x0169f220
 float g169f224;   // 0x0169f224
-extern "C" Vector3 g_169f20c_s00d959d0;   // 0x0169f20c
+extern "C" Vector3 g_169f20c;   // 0x0169f20c
 namespace SP {
 float gFleeChance = 0.7f;   // 0x01593334
 }
 
 // Globals this file owns
-extern "C" Vector3 g_169f20c_s00d959d0;   // 0x0169f20c
+extern "C" Vector3 g_169f20c;   // 0x0169f20c

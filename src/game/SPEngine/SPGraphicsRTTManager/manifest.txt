@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Shutdown@cRTTManager@@QAE_NXZ  0076f210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?CaptureJob@cRTTManager@@QAEXPAH@Z  0076dee0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetRect@cRTTManager@@QAE_NHHPAH@Z  0076dc00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Effects_PrepareRender@SnapshotWrap@@QAEXUcRenderTargetRectID@SP@@PAUPrepOut@@_N@Z  0076da50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

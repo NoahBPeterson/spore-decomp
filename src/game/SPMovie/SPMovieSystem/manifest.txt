@@ -17,3 +17,5 @@
 ../src/game/SPMovie/SPMovieSystem.cpp  ?Shutdown@cMovieSystem@@QAE_NXZ  00fd7800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?EndRecording@cMovieSystem@@QAE_NXZ  00fd7f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ??0cMovieCheat@@QAE@PAX@Z  00fd8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/SPMovieSystem.cpp  ??0cMovieSystem@@QAE@XZ  00fd7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/SPMovieSystem.cpp  ?DrawLayer@MovieLayer_00fd7260@@QAEXHHPAPAVcViewer@SP@@PAX@Z  00fd7260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

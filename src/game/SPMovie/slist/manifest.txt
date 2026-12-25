@@ -20,3 +20,5 @@
 ../src/game/SPMovie/slist.cpp  ?Remove@SList_s00fc_c260@rw@@QAEHPAVSNode@2@PAPAX@Z  00fccae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/slist.cpp  ?Sort@SList_s00fc_c260@rw@@QAEHPAX0@Z  00fcce70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/slist.cpp  ?InvokeKey@SList_s00fc_c260@rw@@QAEXPAPAX0@Z  00fcce30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?InsertAt@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@IPAX@Z  00fcc810  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?InsertSorted@SList_s00fc_c260@rw@@QAEHHPAVICompare@2@H@Z  00fcd210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

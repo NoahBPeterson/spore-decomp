@@ -789,7 +789,7 @@ public:
 	float  mFieldc8;
 	int    mCount1;
 	int    mCount0;
-	u8     pad0d4[0x138 - 0xd4];
+	float  mWeights[5][5];   // one row of five lane weights per segment
 	float  mField138;
 	u8     pad13c[0x164 - 0x13c];
 	cAngleRow mAngleTable[8];
@@ -993,45 +993,35 @@ int __cdecl cRibbonEmitter::Update(cRibbonEmitter* pThis, char* pStream, u8 bReb
 {
 	float f0 = pThis->mField28, f1 = pThis->mField30, f2 = pThis->mField38, f3 = pThis->mField40;
 	float f4 = pThis->mField48, f5 = pThis->mField50, f6 = pThis->mField58;
-	u32   uA = *(u32*)(pStream + 0x3000c);
-	u32   uB = *(u32*)(pStream + 0x30010);
+	cVertexBuffer* pDst = *(cVertexBuffer**)(pStream + 0x3000c);
+	cVertexBuffer* pSrc = *(cVertexBuffer**)(pStream + 0x30010);
 
-	bool bSame = (f0 == pThis->mField60) && (f1 == pThis->mField64) && (f2 == pThis->mField68)
-	          && (f3 == pThis->mField6c) && (f4 == pThis->mField70) && (f5 == pThis->mField74)
-	          && (f6 == pThis->mField78);
-	bool bEmit = true;
-	if (!bSame) {
-		float fAlpha = pThis->mField138;
-		float afSave[20];
-		if (pThis->mCount1 > 0) {
-			float* pSrcS = (float*)((char*)pThis + 0xd4);
-			float* pDstS = afSave;
-			for (int i = pThis->mCount1; i != 0; i--) {
-				pDstS[0] = pSrcS[0];
-				pDstS[1] = pSrcS[1];
-				pDstS[2] = pSrcS[2];
-				pDstS[3] = pSrcS[3];
-				pDstS[4] = pSrcS[4];
-				pSrcS += 5; pDstS += 5;
-			}
+	if (f0 == pThis->mField60 && f1 == pThis->mField64 && f2 == pThis->mField68
+	    && f3 == pThis->mField6c && f4 == pThis->mField70 && f5 == pThis->mField74
+	    && f6 == pThis->mField78) {
+		if (bRebuild) {
+			((Smoother*)pThis)->UpdateArcs();
+			pThis->BuildSegments();
 		}
+		pThis->EmitSegments(pSrc, pDst);
+	} else {
+		float fSavedScale = pThis->mField138;
+		float afSaved[5][5];
+		for (int i = 0; i < pThis->mCount1; i++)
+			for (int j = 0; j < 5; j++)
+				afSaved[i][j] = pThis->mWeights[i][j];
 		((Smoother*)pThis)->UpdateArcs();
 		pThis->BuildSegments();
 		pThis->mField60 = f0; pThis->mField64 = f1; pThis->mField68 = f2; pThis->mField6c = f3;
 		pThis->mField70 = f4; pThis->mField74 = f5; pThis->mField78 = f6;
-		if (bRebuild == 0) {
-			pThis->BuildVertexBuffers((cVertexBuffer*)uB, (cVertexBuffer*)uA, afSave, fAlpha);
-			bEmit = false;
-		}
-	} else if (bRebuild) {
-		((Smoother*)pThis)->UpdateArcs();
-		pThis->BuildSegments();
+		if (bRebuild)
+			pThis->EmitSegments(pSrc, pDst);
+		else
+			pThis->BuildVertexBuffers(pSrc, pDst, afSaved[0], fSavedScale);
 	}
-	if (bEmit)
-		pThis->EmitSegments((cVertexBuffer*)uB, (cVertexBuffer*)uA);
-	u32 t = *(u32*)(pStream + 0x3000c);
-	*(u32*)(pStream + 0x3000c)  = *(u32*)(pStream + 0x30010);
-	*(u32*)(pStream + 0x30010) = t;
+	cVertexBuffer* pSwap = *(cVertexBuffer**)(pStream + 0x30010);
+	*(cVertexBuffer**)(pStream + 0x30010) = *(cVertexBuffer**)(pStream + 0x3000c);
+	*(cVertexBuffer**)(pStream + 0x3000c) = pSwap;
 	return 1;
 }
 
@@ -2833,51 +2823,31 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
                 mBitCount -= 4;
             }
         }
-        GrInfo_s0115b540* gi = (GrInfo_s0115b540*)((char*)&mGrInfo[0][0] + gr * 0x18);
-        int bitsLimit = 0x18;
         for (int ch = 0; ch < mNumChannels; ch++) {
-            gi->part2_3_length = (u16)GetBitsB(0xc);
-            if (mBitCount <= bitsLimit) {
-                int bits = bitsLimit;
-                do {
-                    unsigned int b = *mBufPtr2;
-                    bits = mBitCount + 8;
-                    mBufPtr2 = mBufPtr2 + 1;
-                    mCache = mCache | (b << (0x18u - (unsigned int)mBitCount));
-                    mBitCount = bits;
-                } while (bits <= bitsLimit);
-            }
+            GrInfo_s0115b540* gi = &mGrInfo[ch][gr];
+            gi->part2_3_length = (u16)GetBitsB(12);
+            LoadBitRegisterB();
             gi->big_values = (u16)(mCache >> 0x17);
             gi->global_gain = (u8)(mCache >> 0xf);
-            gi->scalefac_compress = (u16)((mCache >> 0xb) & 0xf);
+            gi->scalefac_compress = (u8)((mCache >> 0xb) & 0xf);
             gi->window_switching_flag = (u8)((mCache >> 10) & 1);
             mCache <<= 0x16;
             mBitCount -= 0x16;
-            if (mBitCount <= bitsLimit) {
-                int bits = bitsLimit;
-                do {
-                    unsigned int b = *mBufPtr2;
-                    bits = mBitCount + 8;
-                    mBufPtr2 = mBufPtr2 + 1;
-                    mCache = mCache | (b << (0x18u - (unsigned int)mBitCount));
-                    mBitCount = bits;
-                } while (bits <= bitsLimit);
-            }
+            LoadBitRegisterB();
             if (gi->window_switching_flag != 0) {
                 gi->block_type = (u8)(mCache >> 0x1e);
                 gi->mixed_block_flag = (u8)((mCache >> 0x1d) & 1);
-                gi->table_select[0] = (mCache >> 0x18) & 0x1f;
-                gi->table_select[1] = (mCache >> 0x13) & 0x1f;
-                gi->sub_block_gain[0] = (mCache >> 0x10) & 7;
+                gi->table_select[0] = (u8)((mCache >> 0x18) & 0x1f);
+                gi->table_select[1] = (u8)((mCache >> 0x13) & 0x1f);
+                gi->sub_block_gain[0] = (u8)((mCache >> 0x10) & 7);
                 gi->sub_block_gain[1] = (u8)((mCache >> 0xd) & 7);
                 gi->sub_block_gain[2] = (u8)((mCache >> 10) & 7);
                 if (gi->block_type == 0)
                     return false;
-                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0)
                     gi->region0_count = 8;
-                } else {
+                else
                     gi->region0_count = 7;
-                }
                 gi->region1_count = (u8)(0x14 - gi->region0_count);
             } else {
                 gi->table_select[0] = (u8)(mCache >> 0x1b);
@@ -2892,49 +2862,41 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
             gi->count1_table_select = (u8)((mCache >> 7) & 1);
             mCache <<= 0x19;
             mBitCount -= 0x19;
-            gi = (GrInfo_s0115b540*)((char*)gi + 0x30);
         }
-        return true;
-    }
-    {
-        u8 ch = 0;
-        if (mNumChannels != 0) {
-            GrInfo_s0115b540* g = &mGrInfo[0][0];
-            do {
-                g->part2_3_length = (u16)GetBitsB(0xc);
-                g->big_values = (u16)GetBitsB(9);
-                g->global_gain = (u8)GetBitsB(8);
-                g->scalefac_compress = (u16)GetBitsB(9);
-                g->window_switching_flag = (u8)GetBitsB(1);
-                if (g->window_switching_flag != 0) {
-                    g->block_type = (u8)GetBitsB(2);
-                    g->mixed_block_flag = (u8)GetBitsB(1);
-                    g->table_select[0] = (u8)GetBitsB(5);
-                    g->table_select[1] = (u8)GetBitsB(5);
-                    g->sub_block_gain[0] = (u8)GetBitsB(3);
-                    g->sub_block_gain[1] = (u8)GetBitsB(3);
-                    g->sub_block_gain[2] = (u8)GetBitsB(3);
-                    if (g->block_type == 0)
-                        return false;
-                    if (g->block_type == 2 && g->mixed_block_flag == 0) {
-                        g->region0_count = 8;
-                    } else {
-                        g->region0_count = 7;
-                        g->region1_count = 13;
-                    }
+    } else {
+        for (int ch = 0; ch < mNumChannels; ch++) {
+            GrInfo_s0115b540* gi = &mGrInfo[ch][0];
+            gi->part2_3_length = (u16)GetBitsB(12);
+            gi->big_values = (u16)GetBitsB(9);
+            gi->global_gain = (u8)GetBitsB(8);
+            gi->scalefac_compress = (u16)GetBitsB(9);
+            gi->window_switching_flag = (u8)GetBitsB(1);
+            if (gi->window_switching_flag != 0) {
+                gi->block_type = (u8)GetBitsB(2);
+                gi->mixed_block_flag = (u8)GetBitsB(1);
+                gi->table_select[0] = (u8)GetBitsB(5);
+                gi->table_select[1] = (u8)GetBitsB(5);
+                gi->sub_block_gain[0] = (u8)GetBitsB(3);
+                gi->sub_block_gain[1] = (u8)GetBitsB(3);
+                gi->sub_block_gain[2] = (u8)GetBitsB(3);
+                if (gi->block_type == 0)
+                    return false;
+                if (gi->block_type == 2 && gi->mixed_block_flag == 0) {
+                    gi->region0_count = 8;
                 } else {
-                    g->table_select[0] = (u8)GetBitsB(5);
-                    g->table_select[1] = (u8)GetBitsB(5);
-                    g->table_select[2] = (u8)GetBitsB(5);
-                    g->region0_count = (u8)GetBitsB(4);
-                    g->region1_count = (u8)GetBitsB(3);
-                    g->block_type = 0;
+                    gi->region0_count = 7;
+                    gi->region1_count = 13;
                 }
-                g->scale_fac_scale = (u32)GetBitsB(1);
-                g->count1_table_select = (u8)GetBitsB(1);
-                ch++;
-                g = (GrInfo_s0115b540*)((char*)g + 0x30);
-            } while (ch < mNumChannels);
+            } else {
+                gi->table_select[0] = (u8)GetBitsB(5);
+                gi->table_select[1] = (u8)GetBitsB(5);
+                gi->table_select[2] = (u8)GetBitsB(5);
+                gi->region0_count = (u8)GetBitsB(4);
+                gi->region1_count = (u8)GetBitsB(3);
+                gi->block_type = 0;
+            }
+            gi->scale_fac_scale = ((BitReader*)this)->GetBitsB(1);   // the full word, not the u16 wrapper
+            gi->count1_table_select = (u8)GetBitsB(1);
         }
     }
     return true;

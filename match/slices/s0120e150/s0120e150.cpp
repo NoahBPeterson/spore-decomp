@@ -29,17 +29,17 @@ void __cdecl FUN_0120e5c0() {}
 void __cdecl FUN_0120e640() {}
 // @ 0x0120e6a0
 void __cdecl FUN_0120e6a0() {}
-// @ 0x0120e740
+// @ 0x0120e740 (source in src/game/SPEngine/SPStringDetokenizer.cpp)
 void __cdecl FUN_0120e740() {}
 // @ 0x0120e760 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0120e760() {}
 // @ 0x0120e7a0
 void __cdecl FUN_0120e7a0() {}
-// @ 0x0120e940
+// @ 0x0120e940 (source in src/game/UTFSpore_Win32/DatabasePackedFile.cpp)
 void __cdecl FUN_0120e940() {}
-// @ 0x0120e970
+// @ 0x0120e970 (source in src/game/UTFSpore_Win32/DatabasePackedFile.cpp)
 void __cdecl FUN_0120e970() {}
-// @ 0x0120e9a0
+// @ 0x0120e9a0 (source in src/game/UTFSpore_Win32/DatabasePackedFile.cpp)
 void __cdecl FUN_0120e9a0() {}
 // @ 0x0120ea30 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0120ea30() {}
@@ -83,7 +83,7 @@ void __cdecl FUN_0120f790() {}
 void __cdecl FUN_0120f7f0() {}
 // @ 0x0120f980 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0120f980() {}
-// @ 0x0120fa50
+// @ 0x0120fa50 (source in src/game/SPEngine/SPGraphicsLightingManager.cpp)
 void __cdecl FUN_0120fa50() {}
-// @ 0x0120fa90
+// @ 0x0120fa90 (source in src/game/SPEngine/SPGraphicsLightingManager.cpp)
 void __cdecl FUN_0120fa90() {}

@@ -22,7 +22,6 @@ extern const float g_one;                  // 0x01471064 (0.5f)
 extern const float g_two;                  // 0x01470f1c (2.0f)
 extern const float g_signMask;             // 0x013eb8b0
 extern const float g_inv32768;             // 0x0148f474
-extern const float kFXMaxFloat;            // 0x015b0cb0
 extern const float g_quarterPi;            // 0x015b0cc4
 extern const double g_two_d;               // 0x013f1298
 extern const float g_angleEpsilon;         // 0x013f11c8

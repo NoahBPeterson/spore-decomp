@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/DocURL.cpp  ?Fn8e3a70@WStrErase@@QAEPAHII@Z  008e3a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DocURL.cpp  ?Fn8e3a10@@YADPAHH@Z  008e3a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DocURL.cpp  ?Fn8e3b90@@YA_NPAGPAH@Z  008e3b90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/DocURL.cpp  _Fn8e3fa0  008e3fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

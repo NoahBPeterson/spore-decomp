@@ -859,6 +859,12 @@ __declspec(noinline) void cCreatureCameraDepends_s0062_4fb0::UpdateOffsets(float
 }
 }  // namespace SP
 
+// Vector helpers of the camera set-up. The scale is taken by reference: retail reads it again for each component.
+__forceinline Vector3Copy Subtract(const cSPVector3_s0062_4fb0& a, const cSPVector3_s0062_4fb0& b) { return Vector3Copy(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vector3Copy Add(const cSPVector3_s0062_4fb0& a, const Vector3Copy& b) { return Vector3Copy(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vector3Copy Scale(const float& s, const cSPVector3_s0062_4fb0& v) { return Vector3Copy(s * v.x, s * v.y, s * v.z); }
+__forceinline void SetVector(cSPVector3_s0062_4fb0& out, const Vector3Copy& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
 // @ 0x00625830
 namespace SP {
 __declspec(noinline) void cCreatureCameraBase_s0062_4fb0::InitCameraData()
@@ -874,21 +880,14 @@ __declspec(noinline) void cCreatureCameraBase_s0062_4fb0::InitCameraData()
         pDep->mActualCameraPositionOffset = kZeroVector;
         pDep->mTargetCameraPositionOffset = kZeroVector;
     }
-    mCameraData.platformPosition.x = pDep->mAvatar.mPosition.x - kAvatarCameraOffset.x;
-    mCameraData.platformPosition.y = pDep->mAvatar.mPosition.y - kAvatarCameraOffset.y;
-    mCameraData.platformPosition.z = pDep->mAvatar.mPosition.z - kAvatarCameraOffset.z;
-    mCameraData.platformOrientation = pDep->mAvatar.mOrientaion;
+    SetVector(mCameraData.platformPosition, Subtract(pDep->mAvatar.mPosition, kAvatarCameraOffset));
+    mCameraData.platformOrientation = mDepends.mAvatar.mOrientaion;
     mCameraData.platformVelocity = kZeroVector;
-    float h = pDep->mAvatar.mLocalExtents.mMax.z;
-    mCameraData.avatarPosition.x = pDep->mAvatar.mPosition.x + h * kAvatarUp.x;
-    mCameraData.avatarPosition.y = pDep->mAvatar.mPosition.y + h * kAvatarUp.y;
-    mCameraData.avatarPosition.z = pDep->mAvatar.mPosition.z + h * kAvatarUp.z;
+    SetVector(mCameraData.avatarPosition, Add(pDep->mAvatar.mPosition, Scale(mDepends.mAvatar.mLocalExtents.mMax.z, kAvatarUp)));
     mCameraData.desiredLookAt = mCameraData.avatarPosition;
     mCameraData.mDesiredLookAtYOffset = 0.0f;
     mCameraData.mDesiredLookAtXOffset = 0.0f;
-    mCameraData.desiredPosition.x = mCameraData.avatarPosition.x - kAvatarCameraOffset.x;
-    mCameraData.desiredPosition.y = mCameraData.avatarPosition.y - kAvatarCameraOffset.y;
-    mCameraData.desiredPosition.z = mCameraData.avatarPosition.z - kAvatarCameraOffset.z;
+    SetVector(mCameraData.desiredPosition, Subtract(mCameraData.avatarPosition, kAvatarCameraOffset));
 }
 }  // namespace SP
 

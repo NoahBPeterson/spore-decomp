@@ -1520,7 +1520,6 @@ class cPlanetModel_s00d3_a830
 {
 public:
     float* GetUpVector();                         // vtable +0x2c
-    __forceinline void ArcPosition(Vec3* out, const float* a, const Vec3* b, float s) { ((::cPlanetModel_s00b8_15a0*)this)->FUN_00b81c80((::Vec3*)out, (const ::Vec3*)a, (const ::Vec3*)b, s); }  // 0x00b81c80
 };
 __forceinline cPlanetModel_s00d3_a830* PlanetModel_s00d3_a830() { return (cPlanetModel_s00d3_a830*)::SP::PlanetModel(); }  // 0x00b3d350
 class cScenarioEntry                    // dispatch target with a vtable
@@ -6401,45 +6400,49 @@ bool cCreatureModeStrategy_s00d3_a830::OnKeyDown(int key, int state)
     return GameInputManager()->HandleKey(key, state) != 0;
 }
 
+struct VisiblePoint : Vec3 {
+    VisiblePoint(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline float PointLength(const Vec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float PointDot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline VisiblePoint PointNormal(const Vec3& v)
+{
+    const float s = 1.0f / PointLength(v);
+    return VisiblePoint(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline VisiblePoint DirectionOf(const Vec3& v)
+{
+    float square = v.y * v.y + v.z * v.z;
+    square += v.x * v.x;
+    const float s = 1.0f / sqrtf(square);
+    return VisiblePoint(v.x * s, v.y * s, v.z * s);
+}
+struct ArcPosition_s00d3b0c0 {          // the planet model; returns the point it writes
+    typedef Vec3* (ArcPosition_s00d3b0c0::*Arc)(Vec3* out, const Vec3* from, const Vec3* to, float distance);
+    __forceinline Vec3* ArcPosition(Vec3* out, const Vec3* from, const Vec3* to, float distance)
+    {
+        return (this->*(Arc)&cPlanetModel_s00b8_15a0::FUN_00b81c80)(out, from, to, distance);   // 0x00b81c80
+    }
+};
 // @ 0x00d3b0c0
-Vec3* cCreatureModeStrategy_s00d3_a830::CalcVisiblePosition(Vec3* out, const Vec3* in, float maxAngle)
+Vec3* cCreatureModeStrategy_s00d3_a830::CalcVisiblePosition(Vec3* __restrict out, const Vec3* in, float maxDistance)
 {
     out->x = in->x;
     out->y = in->y;
     out->z = in->z;
-
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
-    if (av == 0)
-        return out;
-
-    cPlanetModel_s00d3_a830* pm = PlanetModel_s00d3_a830();
-    float* up = av->mpThing_c0->GetUpVector();
-
-    float f1 = up[0];
-    float f2 = up[1];
-    float f3 = up[2];
-
-    Vec3 dir;
-    dir.x = f1 * (1.0f / sqrtf((f2 * f2 + f3 * f3) + f1 * f1));
-
-    float angle = Acos(dir.x);
-
-    float limit;
-    if (maxAngle <= 1.5258789e-05f)
-        limit = GetPropertyFloat(mpCreaturePropList, 0x58cc10b4, 30.0f);
-    else
-        limit = maxAngle;
-    (void)limit;
-
-    float angle2 = Acos(f2 * (1.0f / sqrtf(f3 * f3 + (f2 * f2 + f1 * f1))));
-
-    if (angle2 < angle)
-    {
-        float s = angle2 * sqrtf((f2 * f2 + f3 * f3) + f1 * f1);
-        pm->ArcPosition(&dir, up, in, s);
-        out->x = dir.x;
-        out->y = dir.y;
-        out->z = dir.z;
+    if (cAvatar_s00d3_a830* const avatar = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar()) {
+        cPlanetModel_s00b8_15a0* const planet = (cPlanetModel_s00b8_15a0*)::SP::PlanetModel();
+        const Vec3& position = *(const Vec3*)((cSpatialThing*)&avatar->mpThing_c0)->GetUpVector();
+        const float radius = PointLength(position);
+        const VisiblePoint up = PointNormal(position);
+        const VisiblePoint to = DirectionOf(*in);
+        const float angle = acosf(PointDot(up, to));
+        const float distance = maxDistance > 1.5258789e-05f ? maxDistance : GetPropertyFloat(mpCreaturePropList, 0x58cc10b4, 30.0f);
+        const double visible = acosf(radius / (radius + distance));
+        if (angle > visible) {
+            Vec3 arc;
+            *out = *((ArcPosition_s00d3b0c0*)planet)->ArcPosition(&arc, &position, in, visible * radius);
+        }
     }
     return out;
 }

@@ -436,6 +436,8 @@ struct SocialValues {
     void  StartFillRight(float rate, int d);                     // 0x00d9b090
     void  StartFillLeft(float rate, int d);                        // 0x00d9b0d0
     void  Update(float a0, int a1, Creature* c0, Creature* c1);   // 0x00d9ba60 (thiscall, ret 0x10)
+    double Fraction0(Creature* creature);
+    double Fraction1(Creature* creature);
 };
 struct cCreatureDisplayStrategy {
     char   pad00[0x14];
@@ -2679,50 +2681,52 @@ bool FUN_00d9ba30(BehaviorMgr* self, uint v)
     return false;
 }
 
-// @ 0x00d9ba60
-__declspec(noinline) void SocialValues::Update(float a0, int a1, Creature* c0, Creature* c1)
+static __forceinline const float& LowerOf(const float& a, const float& b) { return a > b ? b : a; }
+__forceinline double SocialValues::Fraction0(Creature* creature)
 {
-    if (((::SocialWidget_s00e3_1a90*)mpWidget)->IsBusy()) return;
-    if (mbTimerRunning) return;
-    if (mbFailed) return;
-    if (mbDrain) return;
-    float v0 = mpWidget->Get(0);
-    float v1 = mpWidget->Get(1);
-
-    if (c0 != 0 && mHandle0 != 0) {
-        float r;
-        if (!Anim_QueryB(c0, mHandle0)) {
-            r = kOne;
-        } else {
-            float pa = 0.0f, pb = 0.0f;
-            if (!Anim_GetProgress(c0, mHandle0, &pb, &pa)) {
-                r = 0.0f;
-            } else {
-                float q = pa / pb;
-                r = (q > kOne) ? kOne : q;
-            }
+    if (!((cAnimatingCreature_s00a0_27a0*)creature->mpAnimating)->QueryB(mHandle0))
+        return 1.0;
+    float length, position;
+    if (creature->mpAnimating->GetProgress(mHandle0, &length, &position))
+        return LowerOf(position / length, 1.0f);
+    return 0.0;
+}
+__forceinline double SocialValues::Fraction1(Creature* creature)
+{
+    if (!((cAnimatingCreature_s00a0_27a0*)creature->mpAnimating)->QueryB(mHandle1))
+        return 1.0;
+    float length, position;
+    if (creature->mpAnimating->GetProgress(mHandle1, &length, &position))
+        return LowerOf(position / length, 1.0f);
+    return 0.0;
+}
+// @ 0x00d9ba60
+__declspec(noinline) void SocialValues::Update(float dt, int player, Creature* c0, Creature* c1)
+{
+    if (((::SocialWidget_s00e3_1a90*)mpWidget)->IsBusy() || mbTimerRunning)
+        return;
+    if (mbFailed || mbDrain) {
+        if (mbDrain && mDrainAmount > 0.0f) {
+            mDrainAmount -= dt;
+            return;
         }
-        mpWidget->Set(0, r);
-    }
-    if (c1 != 0 && mHandle1 != 0) {
-        float r;
-        if (!Anim_QueryB(c1, mHandle1)) {
-            r = kOne;
-        } else {
-            float pa = 0.0f, pb = 0.0f;
-            if (!Anim_GetProgress(c1, mHandle1, &pa, &pb)) {
-                r = 0.0f;
-            } else {
-                float q = pa / pb;
-                r = (q > kOne) ? kOne : q;
-            }
+        if (mbDrain) {
+            mbFailed = true;
+            mbDrain = false;
+            mpWidget->Fade(0, mFillRate, 0.0f);
         }
-        mpWidget->Set(1, r);
+        return;
     }
-    if (mpWidget->Check0(0, 0) && c0 != 0) SetGlobalProperty(0xd02c025e, v0);
-    if (mpWidget->Check0(1, 0) && c0 != 0) SetGlobalProperty(0xeb1b600f, v1);
-    (void)a0; (void)a1;
-    return;
+    const float left = mpWidget->Get(0);
+    const float right = mpWidget->Get(1);
+    if (c0 && mHandle0)
+        mpWidget->Set(0, Fraction0(c0));
+    if (c1 && mHandle1)
+        mpWidget->Set(1, Fraction1(c1));
+    if (mpWidget->Check0(0, 0) && player)
+        SetGlobalProperty(0xd02c025e, left);
+    if (mpWidget->Check0(1, 0) && player)
+        SetGlobalProperty(0xeb1b600f, right);
 }
 
 // @ 0x00d9bc70

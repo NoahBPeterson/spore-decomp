@@ -35,7 +35,8 @@ using EA::ArgScript::cArguments;
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
+// The largest float, one copy per file; cl reads it before the stores in 0x00f62d80 only when it is file-static.
+static float kMaxFloat = 3.402823466e+38f;                    // 0x015b0cb0
 extern wchar_t gEmptyString16[];                  // 0x01667bac eastl::gEmptyString16
 extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute = "terrainDistribute";  // 0x015b0c74
@@ -52,8 +53,6 @@ extern const char* g_keyTDLevel;                  // 0x015b0c7c
 extern const char* g_keyTDEffect;                 // 0x015b0c80
 extern const char* g_keyTDDistance;               // 0x015b0c84
 extern const char* g_keyTDFacing;                 // 0x015b0c88
-extern int g_vtblTerrainDistributeInfo;           // 0x0145fd90 primary vtable
-extern int g_vtblTerrainDistributeInfoRefCount;   // 0x0145fd8c secondary vtable
 
 static __forceinline void EA_IO_WriteUint32(void* writer, const void* src, int count, int flag) {
     EA::IO::WriteUint32(static_cast<EA::IO::IStream*>(writer), static_cast<const uint32_t*>(src), count, flag);
@@ -80,31 +79,42 @@ struct cDescInstaller {
 // Local retail layout for cTerrainDistributeInfo / cTypeInfo:
 // SP/cTerrainDistributeInfo.h has sizeof(cTypeInfo) == 0x38 (mTypeMapData at +0x208),
 // whereas retail uses 0x40-byte cTypeInfo entries (mTypeMapData at +0x250).
-struct cTerrainTypeKey {
-    unsigned int mInstanceId;
-    unsigned int mGroupId;
-};
 
 struct cTerrainTypeInfo {
-    cPropertyList* mpProps;       // +0x00
-    float mMinEmitMap;            // +0x04
-    float mMaxEmitMap;            // +0x08
-    float mSpriteScale;           // +0x0c
-    cTerrainTypeKey mKeys[5];     // +0x10 .. +0x37
-    int mFlags38;                 // +0x38
-    int mReserved3c;              // +0x3c (stride 0x40)
+    cPropertyList* mpProps;              // +0x00
+    float mMinEmitMap;                   // +0x04
+    float mMaxEmitMap;                   // +0x08
+    float mSpriteScale;                  // +0x0c
+    unsigned __int64 mResourceIDs[5];    // +0x10 .. +0x37
+    int mFlags38;                        // +0x38 (stride 0x40)
+    cTerrainTypeInfo()
+        : mpProps(0), mMinEmitMap(0.1f), mMaxEmitMap(kMaxFloat), mSpriteScale(1.0f), mFlags38(0)
+    {
+        for (int i = 0; i < 5; ++i)
+            mResourceIDs[i] = 0;
+    }
 };
 
-struct cTerrainDistributeInfoLocal {
-    void* mpVtbl;                 // +0x000
-    void* mpVtblRefCount;         // +0x004
-    int mRefCount;                // +0x008
-    int mReserved0c;              // +0x00c
+struct cTerrainInfoInterface {           // EA::COM::IUnknown32
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cTerrainInfoRefCount {
+    int mRefCount;
+    cTerrainInfoRefCount() : mRefCount(0) {}
+    virtual ~cTerrainInfoRefCount() {}
+};
+
+struct cTerrainDistributeInfoLocal : cTerrainInfoInterface, cTerrainInfoRefCount {
     cTerrainTypeInfo mTypes[9];   // +0x010 (stride 0x40)
     unsigned short* mTypeMapData; // +0x250
     int mTypeMapSize;             // +0x254
     int mTypeMapModCount;         // +0x258
 
+    cTerrainDistributeInfoLocal();                        // 0x00f62d80
+    virtual ~cTerrainDistributeInfoLocal();
+    virtual int AddRef();
+    virtual int Release();
     void SetInfoFromProps(int idx, cPropertyList* props); // 0x00f62ea0
 };
 
@@ -121,7 +131,7 @@ namespace SP {
     RunInfo()
         : mEffectIndex(-1),
           mMinHeight(0.0f),
-          mMaxHeight(kFXMaxFloat),
+          mMaxHeight(kMaxFloat),
           mDistributeType((char)0xff),
           mResourceType((char)0xff),
           mOverrideSet(0)
@@ -298,35 +308,9 @@ void __cdecl SP_WriteLevel(void* writer, const SP::cLevelInfo* level)
 }
 
 // @ 0x00f62d80
-cTerrainDistributeInfoLocal* __fastcall cTerrainDistributeInfo_ctor(cTerrainDistributeInfoLocal* self)
+cTerrainDistributeInfoLocal::cTerrainDistributeInfoLocal()
+    : mTypeMapData(0), mTypeMapSize(0), mTypeMapModCount(0)
 {
-    float fmax = kFXMaxFloat;
-    self->mpVtblRefCount = &g_vtblTerrainDistributeInfoRefCount;
-    self->mRefCount = 0;
-    self->mpVtbl = &g_vtblTerrainDistributeInfo;
-    cTerrainTypeInfo* info = self->mTypes;
-    for (int i = 8; i >= 0; --i) {
-        info->mpProps = 0;
-        info->mMinEmitMap = 0.1f;
-        info->mMaxEmitMap = fmax;
-        info->mSpriteScale = 1.0f;
-        info->mFlags38 = 0;
-        info->mKeys[0].mInstanceId = 0;
-        info->mKeys[0].mGroupId = 0;
-        info->mKeys[1].mInstanceId = 0;
-        info->mKeys[1].mGroupId = 0;
-        info->mKeys[2].mInstanceId = 0;
-        info->mKeys[2].mGroupId = 0;
-        info->mKeys[3].mInstanceId = 0;
-        info->mKeys[3].mGroupId = 0;
-        info->mKeys[4].mInstanceId = 0;
-        info->mKeys[4].mGroupId = 0;
-        ++info;
-    }
-    self->mTypeMapData = 0;
-    self->mTypeMapSize = 0;
-    self->mTypeMapModCount = 0;
-    return self;
 }
 extern "C" void* const kRefCountBaseVtbl[];
 
@@ -350,15 +334,6 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
     cTerrainTypeInfo* info = &mTypes[idx];
 
     cTerrainTypeInfo tmp;
-    tmp.mpProps = 0;
-    tmp.mMinEmitMap = 0.1f;
-    tmp.mMaxEmitMap = kFXMaxFloat;
-    tmp.mSpriteScale = 1.0f;
-    tmp.mFlags38 = 0;
-    for (int i = 0; i < 5; ++i) {
-        tmp.mKeys[i].mInstanceId = 0;
-        tmp.mKeys[i].mGroupId = 0;
-    }
     *info = tmp;
 
     cPropertyList* old = info->mpProps;
@@ -373,8 +348,7 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
     unsigned int key[3] = { 0, 0, 0 };
     for (int i = 0; i < 5; ++i) {
         if (EA_GetPropertyAsKey(props, g_terrainDistributePropKeys[i], key) && key[0] != 0x2ebcd6a6) {
-            info->mKeys[i].mInstanceId = key[0];
-            info->mKeys[i].mGroupId = key[2];
+            info->mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
         }
     }
 
@@ -608,7 +582,7 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
     int id = ((EA::Swarm::cEffectsParser*)data->mpEffectsParser)->MapFindA((char const*)(*(const int*)mainArgs));
 
     float lo = 0.0f;
-    float hi = kFXMaxFloat;
+    float hi = kMaxFloat;
     unsigned char type = 0xff;
     unsigned char resource = 0xff;
     unsigned char overrideSet = 0;

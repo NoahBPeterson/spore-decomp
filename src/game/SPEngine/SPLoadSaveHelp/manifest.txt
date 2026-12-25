@@ -71,3 +71,6 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?bindA@C3@@QAEHPAUIC3Target@@PAX11@Z  006939b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?bindB@C3@@QAEHPAUIC3Target@@PAX11@Z  00693aa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?AddChild@ProfileParent@@QAE_NIPBXPB_W@Z  00695b40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Serialize@cVarListSerializer@SP@@QAE_NAAVcIObjectDatabaseIStream@2@@Z  00693e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?GetFields@VarListSerializer@@QAEHAAUFieldVec@@@Z  00695960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?DoInsertValue@Vec60b@@QAEXPAUSerializerFieldRecord@@ABU2@@Z  00695550  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

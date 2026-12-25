@@ -175,6 +175,7 @@ struct CollTableAllocator {
     ~CollTableAllocator();                                        // 0xa67d30
 };
 
+struct CollLookupKey;
 class CollTable {
 public:
     uint32_t           mReserved0;                                // +0x00
@@ -199,11 +200,25 @@ public:
     ~CollTable();                                                 // 0xa589e0
     void       FreeChains(unsigned count);                        // 0xa57900
     CollNode** NewBuckets(unsigned count);                        // 0xa57880
-    CollNode*  Find(CollNode* head, CollNode* key, unsigned h);   // 0xa579d0
-    Pair*      Lookup(Pair* out, CollNode* key);                  // 0xa57a20
+    // The body is here as well: cl then knows that the search changes nothing.
+    __declspec(noinline) CollNode* Find(CollNode* head, CollNode* key, unsigned h)   // 0xa579d0
+    {
+        (void)h;
+        for (; head; head = head->mChain) {
+            if (key->mKey.mType == head->mKey.mType) {
+                if (key->mKey.mType == 1) {
+                    if (*(float*)&key->mKey.mValue == *(float*)&head->mKey.mValue)
+                        return head;
+                } else if (key->mKey.mType == 2 && key->mKey.mValue == head->mKey.mValue)
+                    return head;
+            }
+        }
+        return 0;
+    }
+    Pair       Lookup(const CollLookupKey& key);                  // 0xa57a20
     CollNode*  AllocNode(CollNode* src);                          // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);                // 0xa57af0
-    Pair*      EraseNode(Pair* out, CollNode* key, CollNode** bucket); // 0xa583e0
+    Pair       EraseNode(Pair it);                                // 0xa583e0
     InsResult  InsertIns(CollNode* key, unsigned unused); // 0xa58480
 };
 
@@ -366,15 +381,13 @@ void CollList::SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d)
 
 // @ 0x00a57a20
 namespace EA { namespace Audio { namespace Eapd {
-Pair* CollTable::Lookup(Pair* out, CollNode* key)
+Pair CollTable::Lookup(const CollLookupKey& key)
 {
-    const unsigned c = HashOf(key);
-    CollNode** const buckets = mBuckets;
-    const unsigned count = mBucketCount;
-    const unsigned n = c % count;
-    CollNode* const pNode = Find(buckets[n], key, c);
-    *out = pNode ? Pair(pNode, buckets + n) : Pair(buckets + count);
-    return out;
+    CollNode* const node = (CollNode*)&key;
+    const unsigned c = HashOf(node);
+    const unsigned n = c % mBucketCount;
+    CollNode* const pNode = Find(mBuckets[n], node, c);
+    return pNode ? Pair(pNode, mBuckets + n) : Pair(mBuckets + mBucketCount);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -643,8 +656,7 @@ namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
 {
     if (count <= mMaxB) {
-        Pair p;
-        mTable.Lookup(&p, reinterpret_cast<CollNode*>(&key));
+        const Pair p = mTable.Lookup(reinterpret_cast<const CollLookupKey&>(key));
         if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
             CollNode* n = p.node;
             n->mCount = count;

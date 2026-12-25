@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?ComparePlanetsByRadius@@YA_NPAX0@Z  01021140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartialSort@@YAXPAUHeapRef@@00P6AHHH@Z@Z  01021ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z  01021e50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021740@@YAXPAH@Z  01021740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

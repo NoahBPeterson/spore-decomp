@@ -4,4 +4,3 @@
 00b931c0 130 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast WEAK complete cGameEditModeStrategy::LoadScenario; 188 valid, 31.8% coverage (noun-manager/refcount vtable calls fault out). Ours 212B vs 209B; register assignment of type/id is swapped and the noun-slot release uses ebp/edi differently.
 00b932a0 477 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast PASS complete surface-step reconstruction; 237 valid, 98.3% coverage. x87 1/sqrt from double sqrt() and the binary-search loop match; ours 672B vs 679B (xmm scheduling/local reuse).
 00b935e0 387 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast WEAK complete closest-pair scan; 231 valid, 35.2% coverage (array elements need live vtables). Ours 395B vs 366B.
-00b93f40 289 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast UNSUPPORTED complete Execute/create-noun path (field init, BuildSurfaceOrientation, LoadScenario); 0/400 valid inputs (fault(read) 340, fault(write) 58) because the created noun/self object needs a live vtable. Ours 328B vs 331B.

@@ -63,3 +63,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?SubtractBaby@cSPPlayMode@SP@@QAEXH@Z  0062ba10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?HandleMessage@cSPPlayMode@SP@@UAE_NIPAX@Z  0062b5c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Start@cSPPlayMode@SP@@QAEXI@Z  0062bf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SetMomToFaceBaby@cSPPlayMode@@QAEXI@Z  00628f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

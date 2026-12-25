@@ -3200,7 +3200,7 @@ class WinGrid_s0097_4c60 { public:
     bool AddCellToSelection(int col, int row, bool bSelect);  // 0x00975b30 (EA::UTFWinControls::WinGrid::AddCellToSelection)
     bool DisposeOfCellData(int col, int row, CellData_s0097_4c60* pData, bool bDelete);  // 0x00975c50 (EA::UTFWinControls::WinGrid::DisposeOfCellData)
     __forceinline void DoWindowRemoval(int col, int row, void* pWin) { ((::EA::UTFWinControls::WinGrid*)this)->DoWindowRemoval(col, row, (EA::UTFWin::IWindow *)pWin); }  // 0x00974a60 (EA::UTFWinControls::WinGrid::DoWindowRemoval)
-    float CalculateCellHeight(int col, int row, CellData_s0097_4c60** ppData);  // 0x00974fc0 (EA::UTFWinControls::WinGrid::CalculateCellHeight)
+    float CalculateCellHeight(int col, int row, CellData_s0097_4c60* pData);  // 0x00974fc0 (EA::UTFWinControls::WinGrid::CalculateCellHeight)
     float CalculateCellWidth(int col, int row, CellData_s0097_4c60* pData);  // 0x00975180 (EA::UTFWinControls::WinGrid::CalculateCellWidth)
     bool TestForPossibleScrollBarAdditionOrRemoval();
     bool SearchCellsForText(const unsigned short* pText, int textLen,
@@ -3682,7 +3682,7 @@ struct WinGrid_s0097_9bc0 {
     SparseMatrix_s0097_9bc0 mCells;            // +0x320  SparseMatrix<CellData*>
 
     __forceinline float CalculateCellWidth(int col, int row, void* cell) { return ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellWidth(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell); }         // 0x975180, ret 0xc
-    __forceinline float CalculateCellHeight(int col, int row, void* cell) { return ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellHeight(col, row, (EA::UTFWinControls::CellData_s0097_4c60**)cell); }        // 0x974fc0, ret 0xc
+    __forceinline float CalculateCellHeight(int col, int row, void* cell) { return ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellHeight(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell); }        // 0x974fc0, ret 0xc
     __forceinline void DisposeOfCellData(int col, int row, CellData_s0097_9bc0* cell, bool deep) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell, deep); }  // 0x975c50, ret 0x10
     __forceinline void DoCellWindowMove(int* msg) { ((::WinGrid*)this)->DoCellWindowMove(msg); }                               // 0x973330
     void  CopyCellData(int c1, int r1, CellData_s0097_9bc0* src, int c2, int r2, CellData_s0097_9bc0* dst); // 0x976010
@@ -6543,17 +6543,16 @@ int IWinGrid::GetSelectionCount()
 // @ 0x00974400
 bool IWinGrid::GetSelection(CellCoordinates* out, int* count)
 {
-    const eastl::ListNodeBase* head = &mCurrentSelection.mNode;
+    const eastl::ListNodeBase* const head = &mCurrentSelection.mNode;
     int n = 0;
     for (const eastl::ListNodeBase* p = head->mpNext; p != head; p = p->mpNext)
-        n++;
-    if (*count > n) *count = n;
+        ++n;
+    if (*count > n)
+        *count = n;
     if (out) {
-        const eastl::ListNodeBase* p = head->mpNext;
-        for (int i = 0; i < *count; i++) {
-            *out++ = static_cast<const eastl::ListNode<CellCoordinates>*>(p)->mValue;
-            p = p->mpNext;
-        }
+        int i = 0;
+        for (const eastl::ListNodeBase* p = head->mpNext; i < *count; p = p->mpNext, ++i)
+            out[i] = static_cast<const eastl::ListNode<CellCoordinates>*>(p)->mValue;
     }
     return true;
 }
@@ -6910,37 +6909,58 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::TestForPossibleScrollBarAdditionOrR
 }
 
 // @ 0x00974fc0
-float EA::UTFWinControls::WinGrid_s0097_4c60::CalculateCellHeight(int col, int row, EA::UTFWinControls::CellData_s0097_4c60** ppData)
+float EA::UTFWinControls::WinGrid_s0097_4c60::CalculateCellHeight(int col, int row, EA::UTFWinControls::CellData_s0097_4c60* pData)
 {
     float result = mRowGridThickness;
-    EA::UTFWinControls::CellData_s0097_4c60* pData = ppData ? *ppData : 0;
 
     if (pData == 0) {
-        void** pOut = 0;
-        if (!EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, &pOut))
-            return Grid()->mVisibleCellAreaWidth + Grid()->mVisibleGridAreaWidth + result;
-        pData = (EA::UTFWinControls::CellData_s0097_4c60*)pOut;
-        if (pData == 0)
-            return Grid()->mVisibleCellAreaWidth + Grid()->mVisibleGridAreaWidth + result;
+        void** ppData;
+        if (EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, &ppData))
+            pData = (EA::UTFWinControls::CellData_s0097_4c60*)*ppData;
     }
 
-    if (pData->mType == 1) {
-        if (pData->mpText) {
-            EA::UTFWinControls::RectF* pRect = (EA::UTFWinControls::RectF*)(*(void*(**)(void*))(*(unsigned*)pData->mpText + 0x38))(pData->mpText);
-            result = pRect->bottom - pRect->top;
+    if (pData) {
+        switch (pData->mType) {
+        case 1:
+            if (EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)pData->mpText) {
+                const EA::RectT<float>& area = pWindow->GetPhysicalArea();
+                result = area.mBottom - area.mTop;
+            }
+            break;
+        case 2: {
+            EA::UTFWinControls::CellString_s0097_4c60* pText = (EA::UTFWinControls::CellString_s0097_4c60*)pData->mpText;
+            if (pText && pText->mpEnd - pText->mpBegin != 0) {
+                EA::UTFWinControls::IWinGrid::CellFormat format;
+                EA::UTFWinControls::IWinGrid* pGrid = (EA::UTFWinControls::IWinGrid*)Grid();
+                if (pGrid->GetCellFormat(col, row, format)) {
+                    ::EA::Text::StyleManager* pMgr = ::EA::Text::GetStyleManager(true);
+                    if (pMgr) {
+                        ::EA::Text::TextStyle* pStyle = (::EA::Text::TextStyle*)pMgr->GetStyle(format.nTextStyle, 0);
+                        if (pStyle) {
+                            ::EA::Text::TextWrap nSaved = pStyle->mTextWrap;
+                            if (!format.nWrapping)
+                                pStyle->mTextWrap = (::EA::Text::TextWrap)0;
+                            ::EA::Text::LineLayout& lineLayout = *(::EA::Text::LineLayout*)mLineLayout;
+                            lineLayout.Clear(true);
+                            ((::EA::Text::Typesetter*)mTypesetter)->LayoutParagraph(
+                                pText->mpBegin, pText->mpEnd - pText->mpBegin, 0.0f, 0.0f, 10000.0f, 10000.0f,
+                                pStyle, lineLayout, 0);
+                            result = (((::EA::Text::LineLayout*)mLineLayout)->mLineMetrics.mfBaseline - ((::EA::Text::LineLayout*)mLineLayout)->mLineMetrics.mfDescent) * ((::EA::Text::LineLayout*)mLineLayout)->mLineCount;
+                            pStyle->mTextWrap = nSaved;
+                        }
+                    }
+                }
+            }
+            break;
         }
-    }
-    else if (pData->mType == 2) {
-        void* pText = pData->mpText;
-        if (pText && ((*(int*)((char*)pText + 4) - *(int*)pText) & 0xfffffffe) != 0) {
-            result = *(float*)((char*)this + 0xa54) - *(float*)((char*)this + 0xa58);
+        case 4:
+            if (pData->mpText)
+                result = (float)((EA::UTFWinControls::Bitmap*)pData->mpText)->mnHeight;
+            break;
         }
-    }
-    else if (pData->mType == 4 && pData->mpText) {
-        result = (float)*(int*)((char*)pData->mpText + 0x20);
     }
 
-    return Grid()->mVisibleCellAreaWidth + Grid()->mVisibleGridAreaWidth + result;
+    return mCellGutterBottom + mCellGutterTop + result;
 }
 
 // @ 0x00975180
@@ -9052,33 +9072,54 @@ bool WinGrid_s0097_9bc0::CopyCellData(int srcCol, int srcRow, int dstCol, int ds
     return true;
 }
 
+// The size a column or row format fixes: the default one, else the cached one; -1 means not set.
+static __forceinline bool GetFormatSize(const CellFormatExtra_s0097_9bc0* format, float& size)
+{
+    if (format->nSizeDefault != -1.0f) {
+        size = format->nSizeDefault;
+        return true;
+    }
+    if (format->nSizeCachedActual != -1.0f) {
+        size = format->nSizeCachedActual;
+        return true;
+    }
+    return false;
+}
+// A column or row without cells is as wide as the grid line.
+static __forceinline bool GetEmptySize(int cellCount, float gridThickness, float& size)
+{
+    if (cellCount == 0) {
+        size = gridThickness;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00979db0
 float WinGrid_s0097_9bc0::GetColumnWidthInternal(int col)
 {
     CellFormatExtra_s0097_9bc0* fmt;
-    float best;
     if (mColFormats.GetCellPtr(col, 0, (void***)&fmt)) {
-        if (fmt->nSizeDefault != g_negOne)
-            return fmt->nSizeDefault;
-        if (fmt->nSizeCachedActual != g_negOne)
-            return fmt->nSizeCachedActual;
-    } else if (mCells.GetCountForKey(col) == 0) {
-        return mnColumnGridThickness;
+        float size;
+        if (GetFormatSize(fmt, size))
+            return size;
+    } else {
+        float size;
+        if (GetEmptySize(mCells.GetCountForKey(col), mnColumnGridThickness, size))
+            return size;
     }
-    best = mnColumnGridThickness;
-    int count = mCells.GetCountForKey(col);
-    if (count != 0) {
-        CellEntry* cells = new ("UTFWin/Grid", 0, 0, 0, 0) CellEntry[count];
+    float best = mnColumnGridThickness;
+    int n = mCells.GetCountForKey(col);
+    if (n != 0) {
+        CellEntry* cells = new ("UTFWin/Grid", 0, 0, 0, 0) CellEntry[n];
         if (cells) {
-            count = mCells.GetCellsInRange(col, col, 0x80000000, 0x7fffffff, (int*)cells);
-            if (count > 0) {
-                CellEntry* it = cells;
-                do {
-                    float w = CalculateCellWidth(it->col, it->row, it->cell);
-                    if (w > best)
-                        best = w;
-                    ++it;
-                } while (--count);
+            int count = mCells.GetCellsInRange(col, col, 0x80000000, 0x7fffffff, (int*)cells);
+            for (int i = 0; i < count; ++i) {
+                EA::UTFWinControls::CellData_s0097_4c60* cell = (EA::UTFWinControls::CellData_s0097_4c60*)cells[i].cell;
+                int cellCol = cells[i].col;
+                float width = ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellWidth(cellCol, cells[i].row, cell);
+                if (width > best)
+                    best = width;
             }
             EAOperatorDelete(cells);
         }

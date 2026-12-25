@@ -20,7 +20,6 @@
 01088500 37 havok-equivalent; equiv PASS (400 valid, 100% cov); flags: /vc71 /O2 /MD /Gy /TP
 01088570 750 havok-equivalent; equiv PASS (400 valid, 100% cov)
 01088f70 347 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
-01089a20 321 flags: /vc71 /O2 /MD /Gy /TP
 01089fc0 347 flags: /vc71 /O2 /MD /Gy /TP
 0108a180 256 flags: /vc71 /O2 /MD /Gy /TP
 0108a3f0 1007 hkGenericConstraintData::buildJacobianInternal: complete - the whole scheme command walker (all 26 command cases, the six-argument scheme-handler calls, modifier vtbl dispatch at slots 1/2, hkReplacePreviousRhs RHS patch, strength/rhsFactor commands); 1248 vs 1416 B, x87 switch dispatch and register allocation differ; equiv WEAK (320 valid inputs, 0 mismatches, 52.4% coverage < 60%) flags: /vc71 /O2 /MD /Gy /TP

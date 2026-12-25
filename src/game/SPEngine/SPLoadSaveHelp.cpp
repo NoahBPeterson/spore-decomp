@@ -226,13 +226,6 @@ struct Vec60 {
   void reserve(unsigned int n);                                               // 0x00695490
 };
 
-namespace eastl {
-inline size_t CharStrlen(const char* p) {
-  const char* pCurrent = p;
-  while (*pCurrent++) {}
-  return (size_t)(pCurrent - p - 1);
-}
-}  // namespace eastl
 extern wchar_t gEmptyString16[];
 
 struct CharStringBuf : eastl::string8 {
@@ -246,7 +239,7 @@ struct CharStringBuf : eastl::string8 {
     return *(CharStringBuf*)((BasicString*)this)->assign(pBegin, pEnd);
   }
   CharStringBuf& assign(const char* p) {
-    return assign(p, p + eastl::CharStrlen(p));
+    return assign(p, p + strlen(p));
   }
 };
 
@@ -256,12 +249,12 @@ struct FieldEntryBase : SP::cDataSerializerGeneric {
   FieldEntryBase() {
     mpStaticFieldName = "field_name";
     mId = 0xffffffff;
-    mData[0] = 0;
     mpBinderContext = 0;
     mpSetDefaultValueFunc = 0;
     mpDataBinderFunc = DefaultDataBinder;
     mpReadFunc = 0; mpWriteFunc = 0; mpReadStringFunc = 0; mpWriteStringFunc = 0;
     mpWriteWideFunc = 0; mpReserved38 = 0;
+    mData[0] = 0;
   }
 };
 
@@ -1039,7 +1032,8 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
   int blockSize;
   READ_I32(signature);
   READ_I32(blockSize);
-  int endPos = io->GetPosition(EA::IO::kPositionTypeBegin) + blockSize;
+  int startPos = io->GetPosition(EA::IO::kPositionTypeBegin);
+  int endPos = startPos + blockSize;
   if ((unsigned int)signature != mSignature) {
     io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
     apply_default_values();
@@ -1052,16 +1046,19 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
     READ_I32(infos[i].mId);
     READ_I32(infos[i].mDataSize);
   }
-  SP::cDataSerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
   mSerializedVarCount = 0;
+  SP::cDataSerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
   for (unsigned int i = 0; i < count; ++i) {
     if (infos[i].mDataSize != 0) {
       int pos = io->GetPosition(EA::IO::kPositionTypeBegin);
+      unsigned int id = infos[i].mId;
       SP::cDataSerializationInfo key;
-      key.mId = infos[i].mId;
+      key.mId = id;
       SP::cDataSerializationInfo* it = LowerBoundInfo(mDataSerializationInfos, last, key,
                                              cDataSerializationInfoLessCompare());
-      if (it->mId == infos[i].mId) {
+      if (it->mId != id) {
+        io->SetPosition(infos[i].mDataSize + pos, EA::IO::kPositionTypeBegin);
+      } else {
         SP::cDataSerializerGeneric* ser = it->mpSerializer;
         if (ser->mpBinderContext == 0)
           ser->mpBinderContext = mpObject;
@@ -1073,17 +1070,16 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
           return false;
         }
         ++mSerializedVarCount;
-      } else {
-        io->SetPosition(infos[i].mDataSize + pos, EA::IO::kPositionTypeBegin);
       }
     }
   }
   apply_default_values();
+  bool ok = true;
   if (endPos != io->GetPosition(EA::IO::kPositionTypeBegin)) {
     io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
-    return false;
+    ok = false;
   }
-  return stream.IsGood();
+  return ok && stream.IsGood();
 }
 
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);

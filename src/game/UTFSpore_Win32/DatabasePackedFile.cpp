@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/DatabasePackedFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -83,11 +84,7 @@ struct SynthPred { void* p; };
 void FUN_008daef0(unsigned int*, unsigned int*, SynthPred);  // 0x008daef0
 bool CreateTempFileW(wchar_t*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x00932580
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
+#include "EA/IO/MemoryStreamStandIns.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
@@ -98,7 +95,7 @@ extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e07
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
 extern "C" int   __cdecl FUN_008dd510(const wchar_t* path) throw(...);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
-char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
+static bool g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
@@ -379,7 +376,6 @@ static __forceinline void RBTreeErase(void* node, void* header)                 
     eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)header);
 }
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
-extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
 namespace EA { namespace IO {
 class FilePath {
 public:
@@ -1378,41 +1374,38 @@ bool EA::ResourceMan::DatabasePackedFile::DeleteRecord(EA::ResourceMan::Key cons
 bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
 {
     char buf[0x60];
-    if (mpMemoryLocation) {
-        if ((unsigned)mnFileStartingOffset >= mnMemorySize)
-            return false;
-        mnMemoryOffset = mnFileStartingOffset;
-    } else {
-        if (!mpStream.mpObject->SetPosition(mnFileStartingOffset, (EA::IO::PositionType)0))
-            return false;
+    bool bResult = false;
+    if (InternalSetPosition(mnFileStartingOffset)) {
+        memset_pf(buf, 0, 0x60);
+        if (InternalRead(buf, 0x60) == 0x60) {
+            uint32_t* b = (uint32_t*)buf;
+            mHeader.mnUserVersionMajor = b[3];
+            mHeader.mnUserVersionMinor = b[4];
+            mHeader.mnCreationTime = b[6];
+            mHeader.mnUpdatedTime = b[7];
+            mHeader.mnIndexRecordType = b[8];
+            mHeader.mnIndexRecordPosition = b[16];
+            if (mHeader.mnIndexRecordPosition == 0)
+                mHeader.mnIndexRecordPosition = b[10];
+            mHeader.mnIndexRecordEntryCount = b[9];
+            mHeader.mnIndexRecordSize = b[11];
+            if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf)) {
+                bResult = true;
+            } else {
+                const wchar_t* const pPath = mPath.mpBegin;
+                mnFileStartingOffset = FUN_008dd510(pPath);
+                if (mnFileStartingOffset == -1) {
+                    mnFileStartingOffset = 0;
+                    bResult = false;
+                } else if (!g_ReadHeaderRecordGuard) {
+                    g_ReadHeaderRecordGuard = true;
+                    bResult = ReadHeaderRecord();
+                    g_ReadHeaderRecordGuard = false;
+                }
+            }
+        }
     }
-    memset_pf(buf, 0, 0x60);
-    if (InternalRead(buf, 0x60) != 0x60)
-        return false;
-    uint32_t* b = (uint32_t*)buf;
-    mHeader.mnUserVersionMajor = b[3];
-    mHeader.mnUserVersionMinor = b[4];
-    mHeader.mnCreationTime = b[6];
-    mHeader.mnUpdatedTime = b[7];
-    mHeader.mnIndexRecordType = b[8];
-    mHeader.mnIndexRecordPosition = b[16];
-    if (mHeader.mnIndexRecordPosition == 0)
-        mHeader.mnIndexRecordPosition = b[10];
-    mHeader.mnIndexRecordEntryCount = b[9];
-    mHeader.mnIndexRecordSize = b[11];
-    if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf))
-        return true;
-    mnFileStartingOffset = FUN_008dd510(mPath.mpBegin);
-    if (mnFileStartingOffset == -1) {
-        mnFileStartingOffset = 0;
-        return false;
-    }
-    if (g_ReadHeaderRecordGuard)
-        return false;
-    g_ReadHeaderRecordGuard = 1;
-    bool r = ReadHeaderRecord();
-    g_ReadHeaderRecordGuard = 0;
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8e20
@@ -2035,7 +2028,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;
         if (pNew != 0)
-            pDb = DatabasePackedFile_ctor(pNew, 0, 0, mpAllocator);
+            pDb = new (pNew) ::DatabasePackedFile(0, (::IAlloc*)mpAllocator);
         bool bOk = false;
         if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
             ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);
@@ -3271,40 +3264,35 @@ unsigned PFRecordReadIstream::GetAccessFlags()
 // @ 0x008dc3f0
 char PFRecordRead::ReadSpan(void* dst, unsigned pos, unsigned len)
 {
-    unsigned bufPos = *(unsigned*)(raw + 0x28);
-    if (bufPos <= pos && pos < bufPos + 0x200) {
-        unsigned avail = 0x200 - (pos - bufPos);
-        char* src = (char*)*(void**)(raw + 0x24) + (pos - bufPos);
-        if (len <= avail) {
-            memcpy_pf(dst, src, len);
+    unsigned cached = *(unsigned*)(raw + 0x28);
+    if (cached <= pos && pos < cached + 0x200) {
+        unsigned offset = pos - cached;
+        unsigned size = 0x200 - offset;
+        if (len <= size) {
+            memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, len);
             return 1;
         }
-        memcpy_pf(dst, src, avail);
-        dst = (char*)dst + avail;
-        pos += avail;
-        len -= avail;
+        memcpy_pf(dst, (char*)*(void**)(raw + 0x24) + offset, size);
+        dst = (char*)dst + size;
+        pos += size;
+        len -= size;
     }
-    if (len < 0x200 && pos + len < *(unsigned*)(raw + 0x64)) {
+    if (len < 0x200 && pos + len < mDataSize) {
         *(unsigned*)(raw + 0x28) = 0xffffffff;
-        if (*(void**)(raw + 0x24) == 0) {
-            IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();
-            *(void**)(raw + 0x24) = alloc->Alloc(0x200, "Resource/PFReadBuffer", 0);
-        }
+        if (*(void**)(raw + 0x24) == 0)
+            *(void**)(raw + 0x24) = mpParent->GetAllocator()->Alloc(0x200, "Resource/PFReadBuffer", 0);
         if (*(void**)(raw + 0x24) != 0) {
-            unsigned n = 0x200;
-            if (*(unsigned*)(raw + 0x64) < pos + 0x200)
-                n = *(unsigned*)(raw + 0x64) - pos;
-            if (((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-                    *(void**)(raw + 0x24), *(unsigned*)(raw + 0x50) + pos, (int)n)) {
-                *(unsigned*)(raw + 0x28) = pos;
-                memcpy_pf(dst, *(void**)(raw + 0x24), len);
-                return 1;
-            }
-            return 0;
+            unsigned count = 0x200;
+            if (mDataSize < pos + 0x200)
+                count = mDataSize - pos;
+            if (!((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(*(void**)(raw + 0x24), mLocation + pos, (int)count))
+                return 0;
+            *(unsigned*)(raw + 0x28) = pos;
+            memcpy_pf(dst, *(void**)(raw + 0x24), len);
+            return 1;
         }
     }
-    return ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-               dst, *(unsigned*)(raw + 0x50) + pos, (int)len) ? 1 : 0;
+    return ((EA::ResourceMan::DatabasePackedFile*)mpParent)->ReadFileSpan(dst, mLocation + pos, (int)len);
 }
 
 // @ 0x008dc510
@@ -3458,3 +3446,12 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
     }
     return ok;
 }
+
+// @ 0x0120e940 __unwindfunclet$?CreateRecordWrite@DatabasePackedFileV2@@QAEPAVPFRecordWriteV2@@HI_KABVKey@ResourceMan@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbe80)
+
+// @ 0x0120e970 __unwindfunclet$?CreateRecordRead@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABVPFRecordRead@ResourceMan@EA@@ABVKey@45@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bbfa0)
+
+// @ 0x0120e9a0 __unwindfunclet$?CreateIndex@DatabasePackedFileV2@@UAEPAVPFIndex@ResourceMan@EA@@H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006bc130)

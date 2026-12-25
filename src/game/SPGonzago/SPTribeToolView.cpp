@@ -337,7 +337,7 @@ virtual void v24();
 };
 class cTribeToolView_s00e9_2ca0 : public cSpatialObjectView {
 public:
-    cTribeToolView_s00e9_2ca0();                                    // 0x00e932a0
+    cTribeToolView_s00e9_2ca0() : mbDrawPerimeter(0), mbTransition(0), mDamageState(0), mDamageEffect(0) {}   // 0x00e932a0
     ~cTribeToolView_s00e9_2ca0();                                   // 0x00e932d0
     cSpatialObjectView* MakeView(void* gameData);        // 0x00e93380
     void UpdateDamageState();                            // 0x00e934f0
@@ -425,6 +425,16 @@ bool __thiscall cTribeToolView_s00d0_c010::UpdateRotationSound()
 }
 }  // namespace SP
 
+// a property list's bool, or the value given
+static __forceinline bool GetBool_e93380(void* const& properties, uint32_t id, bool value)
+{
+    int16_t* property;
+    if (properties && VC2(bool, properties, 0x24, uint32_t, id, int16_t**, &property) && property[9] == 1)
+        value = *((EA::Variant*)property)->GetBool();
+    return value;
+}
+#define VC4_e93380(R, o, off, T1, a1, T2, a2, T3, a3, T4, a4) \
+    ((R (__thiscall*)(void*, T1, T2, T3, T4))VS(o, off))((void*)(o), (a1), (a2), (a3), (a4))
 // @ 0x00e93380
 cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
 {
@@ -443,36 +453,22 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
             VC0(void, old, 0xc0);
     }
 
+    // the tribe's colour goes to this view, which hands it to the new one
     if (gameData) {
-        void* g = VC1(void*, gameData, 0x0c, uint32_t, 0x116d858);
-        void* h = g ? sub_c9d9e0(g) : 0;
-        if (h) {
-            const cSPColorRGB& v = SP::cSPIdentity::GetIDColor(*(unsigned int*)((char*)h + 0x234));
-            view->mColor.x = v.x;
-            view->mColor.y = v.y;
-            view->mColor.z = v.z;
-        }
+        void* tool = VC1(void*, gameData, 0x0c, uint32_t, 0x116d858);
+        void* tribe = tool ? (void*)((SP::cSPSpaceToolData*)tool)->GetMilitaryRewardCount() : 0;
+        if (tribe)
+            mColor = (const Vector3&)SP::cSPIdentity::GetIDColor(*(unsigned int*)((char*)tribe + 0x234));
     }
 
-    void* model;
+    // the object's own model key if it has one, else the view's
     if (VC0(bool, view->mpObject, 0x90))
-        model = VC1(void*, view->mpObject, 0x98, void*, &view->mColor);
+        VC4_e93380(void, view, 0x28, void*, gameData, void*, SP::GonzagoModelWorld(), void*, VC0(void*, view->mpObject, 0x98), Vector3*, &mColor);
     else
-        model = (char*)view + 0x24;
-    (void)model;
-    view->v28(SP::GonzagoModelWorld());
+        VC4_e93380(void, view, 0x28, void*, gameData, void*, SP::GonzagoModelWorld(), void*, &view->mField24, Vector3*, &mColor);
 
-    if (view->GetModel() != 0) {
-        void* o = view->GetModel();
-        uint8_t b = 0;
-        void* p = *(void**)((char*)o + 0x90);
-        if (p) {
-            int16_t* out = 0;
-            if (VC2(bool, p, 0x24, uint32_t, 0x4245bb4, int16_t**, &out) && *(int16_t*)((char*)out + 0x12) == 1)
-                b = *((EA::Variant*)out)->GetBool();
-        }
-        view->mbDrawPerimeter = b;
-    }
+    if (view->GetModel() != 0)
+        view->mbDrawPerimeter = GetBool_e93380(*(void**)((char*)view->GetModel() + 0x90), 0x4245bb4, false);
     return view;
 }
 

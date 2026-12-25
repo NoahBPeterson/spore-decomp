@@ -593,22 +593,19 @@ struct PVSlot { int pad; PropVal* p; };
 // ---- items of slice s004eda30 end
 
 // ---- items of slice s004ee9b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float __cdecl sqrtf(float);
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+inline float sqrtf(float _X) { return ((float)sqrt((double)_X)); }   // <math.h> (VS2008) C++ wrapper
 struct Property {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 0xd = float)
 };
 class cPropertyList_s00dd_85c0 { public:
-    virtual int Release_();         // 0
+    virtual int AddRef();           // 0
     virtual int Release();          // +4
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual void v7(); virtual void v8();
     virtual bool GetProperty(uint32_t id, Property*& out);   // +0x24
-};
-struct PropListRef_s004e_e9b0 {
-    cPropertyList_s00dd_85c0* mp;
-    PropListRef_s004e_e9b0() : mp(0) { if (mp) mp->Release_(); }
-    ~PropListRef_s004e_e9b0() { if (mp) mp->Release(); }
 };
 struct EntryOwner {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -618,16 +615,12 @@ struct EntryOwner {
     virtual void v20(); virtual void v21();
     virtual cPropertyList_s00dd_85c0* GetPropertyList(uint32_t instance, uint32_t group);   // +0x58
 };
-struct Vec3f {
-    float v[3];
-    float operator[](int i) const { return v[i]; }
-};
 struct LimbEntry {                  // 0x1d8 bytes
     uint32_t group;                 // +0x00
     uint32_t instance;              // +0x04
     int      parent;                // +0x08
     char     pad0[8];
-    Vec3f    pos;                   // +0x14
+    RwVector3 pos;                  // +0x14
     char     pad1[0x1d8 - 0x20];
 };
 struct LimbVec {
@@ -642,20 +635,41 @@ struct Model {
     char pad1[0x98 - 0x1c];
     LimbVec mLimbs;                 // +0x98
 };
-struct ValidityBits_s004e_e9b0 {               // bitset<128>
-    uint32_t w[4];
-    __forceinline void set(unsigned pos, bool val)
-    {
-        if (pos < 0x80) {
-            if (val) {
-                uint32_t* p = &w[pos >> 5];
-                *p |= 1u << (pos % 32);
-            } else {
-                uint32_t* p = &w[pos >> 5];
-                *p &= ~(1u << (pos % 32));
-            }
+struct ValidityBits_s004e_e9b0 {               // eastl::bitset<128>
+    uint32_t mWord[4];
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    __forceinline ValidityBits_s004e_e9b0& set(uint32_t i, bool value) {
+        if (i < 128) {
+            if (value)
+                DoGetWord(i) |= (1u << (i % 32));
+            else
+                DoGetWord(i) &= ~(1u << (i % 32));
         }
+        return *this;
     }
+};
+// The body of GetBoolProperty_s00dd_85c0 (0x00407190), at the calls that retail expands in place.
+inline void GetBoolPropertyInline(cPropertyList_s00dd_85c0* list, uint32_t id, bool& result)
+{
+    Property* pProp;
+    bool* pValue;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 1)
+        result = *((EA::Variant*)pProp)->GetBool();
+}
+inline void GetPropertyFloat_s004e_e9b0(cPropertyList_s00dd_85c0* list, uint32_t id, float& result)
+{
+    Property* pProp;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 0xd)
+        result = *((EA::Variant*)pProp)->GetFloat();
+}
+inline void GetPropertyBool_s004e_e9b0(cPropertyList_s00dd_85c0* list, uint32_t id, bool& result)
+{
+    Property* pProp;
+    if (list && list->GetProperty(id, pProp) && pProp->mType == 1)
+        result = *((EA::Variant*)pProp)->GetBool();
+}
+struct PlanarOffset : rw::math::fpu::Vector2Template<float, 0> {   // cSPVector2 with an inline (x, y) constructor
+    PlanarOffset(float px, float py) { x = px; y = py; }
 };
 cPropertyList_s00dd_85c0* FUN_004ee930(unsigned int idx, Model* model);          // 0x004ee930
 // ---- items of slice s004ee9b0 end
@@ -2750,153 +2764,131 @@ cPropertyList_s00dd_85c0* FUN_004ee930(unsigned int index, Model* model)
 }
 
 // @ 0x004ee9b0
+// Property ids (as in GetBoundingBox, 0x004f2d40): 0x4ff31eec = has a ball connector, 0x6ff31f12 = has a socket,
+// 0xafff3a14 = is a vertebra. A block with a ball needs a parent that is a vertebra or has both connectors; a block
+// with a socket as well needs at least one child with a ball.
+// The local names below also give retail's /Od slot order (cl orders a scope's locals by name).
 bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags)
 {
-    int type = (int)model->modelType;
-    bool isRelevant = false;
-    switch (type) {
+    int modelType = (int)model->modelType;
+    bool bRelevant = false;
+    switch (modelType) {
     case 0x372e2c04: case (int)0x9ea3031a: case (int)0xccc35c46: case (int)0xdfad9f51:
     case 0x4178b8e8: case 0x65672ade:
-        isRelevant = true;
+        bRelevant = true;
     }
-    if (!isRelevant) {
-        if (flags) flags->set(27, false);
+    if (!bRelevant) {
+        if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, false);
         return true;
     }
-    LimbVec* pv = &model->mLimbs;
-    int i = 0;
-    int n = pv->size();
-    for (; i < n; i++) {
-        cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
-        if (!pl) {
-            if (flags) flags->set(27, true);
+    LimbVec* blocks = &model->mLimbs;
+    for (int i = 0, n = blocks->size(); i < n; i++) {
+        cPropertyList_s00dd_85c0* pBlockProps = ((EntryOwner*)GetSetting1())->GetPropertyList((*blocks)[i].instance, (*blocks)[i].group);
+        if (!pBlockProps) {
+            if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
             return false;
         }
-        bool b = false;
-        GetBoolProperty_s00dd_85c0(pl, 0x4ff31eec, b);
-        if (b) {
-            int parent = (*pv)[i].parent;
-            cPropertyList_s00dd_85c0* pp = FUN_004ee930(parent, model);
-            if (!pp) {
-                if (flags) flags->set(27, true);
+        bool hasBall = false;
+        ScratchSlots<3>();
+        GetBoolProperty_s00dd_85c0(pBlockProps, 0x4ff31eec, hasBall);
+        if (hasBall) {
+            int parent = (*blocks)[i].parent;
+            cPropertyList_s00dd_85c0* parentProps = FUN_004ee930(parent, model);
+            if (!parentProps) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                 return false;
             }
-            bool b1 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0x4ff31eec, b1);
-            bool b2 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0x6ff31f12, b2);
-            bool b3 = false;
-            GetBoolProperty_s00dd_85c0(pp, 0xafff3a14, b3);
-            if (!b3 && (!b1 || !b2)) {
-                if (flags) flags->set(27, true);
+            bool bParentHasBall = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0x4ff31eec, bParentHasBall);
+            bool bParentHasSocket = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0x6ff31f12, bParentHasSocket);
+            bool bParentIsVertebra = false;
+            ScratchSlots<3>();
+            GetBoolProperty_s00dd_85c0(parentProps, 0xafff3a14, bParentIsVertebra);
+            if (!bParentIsVertebra && (!bParentHasBall || !bParentHasSocket)) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                 return false;
             }
-            bool isChain = false;
-            if (pl) {
-                Property* prop;
-                if (pl->GetProperty(0x6ff31f12, prop) && prop->mType == 1)
-                    isChain = *((EA::Variant*)prop)->GetBool();
-            }
-            if (isChain) {
-                int nB = 0;
-                int nA = 0;
-                bool ok = true;
+            bool hasSocket = false;
+            GetBoolPropertyInline(pBlockProps, 0x6ff31f12, hasSocket);
+            if (hasSocket) {
+                int numLinks = 0;
+                int numEnds = 0;
+                bool bValid = true;
                 for (unsigned j = 0; j < (unsigned)n; j++) {
-                    if ((*pv)[j].parent == i) {
-                        cPropertyList_s00dd_85c0* cp = FUN_004ee930(j, model);
-                        bool ca = false;
-                        if (cp) {
-                            Property* p1;
-                            if (cp->GetProperty(0x4ff31eec, p1) && p1->mType == 1)
-                                ca = *((EA::Variant*)p1)->GetBool();
-                        }
-                        bool cb = false;
-                        if (cp) {
-                            Property* p2;
-                            if (cp->GetProperty(0x6ff31f12, p2) && p2->mType == 1)
-                                cb = *((EA::Variant*)p2)->GetBool();
-                        }
-                        if (cb && ca)
-                            nB++;
-                        else if (ca)
-                            nA++;
+                    if ((*blocks)[j].parent == i) {
+                        cPropertyList_s00dd_85c0* childProps = FUN_004ee930(j, model);
+                        bool childHasBallConnector = false;
+                        GetBoolPropertyInline(childProps, 0x4ff31eec, childHasBallConnector);
+                        bool childHasSocketConnector = false;
+                        GetBoolPropertyInline(childProps, 0x6ff31f12, childHasSocketConnector);
+                        if (childHasSocketConnector && childHasBallConnector)
+                            numLinks++;
+                        else if (childHasBallConnector)
+                            numEnds++;
                     }
                 }
-                if (!ok) {
-                    if (flags) flags->set(27, true);
+                if (!bValid) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                     return false;
                 }
-                if (nA == 0 && nB == 0) {
-                    if (flags) flags->set(27, true);
+                if (numEnds == 0 && numLinks == 0) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, true);
                     return false;
                 }
             }
         }
     }
-    if (flags) flags->set(27, false);
+    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityInvalidLimb, false);
     return true;
 }
 
 // @ 0x004ef190
+// Every block's position must lie between the model type's lowest and highest z and within half its bounds diameter
+// of the z axis, unless the block's 0x0538a895 property exempts it.
+// The local names below also give retail's /Od slot order (cl orders a scope's locals by name).
 bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
 {
-    LimbVec* pv = &model->mLimbs;
-    uint32_t type = model->modelType;
-    PropListRef_s004e_e9b0 cfg;
-    SP::cIPropertyManager* pm = SP::PropertyManager();
-    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, (SP::cPropertyList **)((OwnPtrV1*)&cfg)->Reset());
-    if (!cfg.mp) {
-        if (flags) flags->set(8, true);
+    LimbVec* blocks = &model->mLimbs;
+    uint32_t modelType = model->modelType;
+    AutoRefCount<cPropertyList_s00dd_85c0> cfg;
+    SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(modelType), gEditorConfigGroup,
+                                           (SP::cPropertyList**)cfg.AsPPointer());
+    if (!cfg) {
+        if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
         return false;
     }
-    float maxRadius, maxZ, minZ;
-    if (cfg.mp) {
-        cPropertyList_s00dd_85c0* c1 = cfg.mp;
-        Property* p1;
-        if (c1 && c1->GetProperty(0x700db77d, p1) && p1->mType == 0xd)
-            maxRadius = *((EA::Variant*)p1)->GetFloat();
-        cPropertyList_s00dd_85c0* c2 = cfg.mp;
-        Property* p2;
-        if (c2 && c2->GetProperty(0x2704959d, p2) && p2->mType == 0xd)
-            maxZ = *((EA::Variant*)p2)->GetFloat();
-        cPropertyList_s00dd_85c0* c3 = cfg.mp;
-        Property* p3;
-        if (c3 && c3->GetProperty(0x44c7f29f, p3) && p3->mType == 0xd)
-            minZ = *((EA::Variant*)p3)->GetFloat();
-        maxRadius = maxRadius / 2.0f;
-        int i = 0;
-        int n = pv->size();
-        for (; i < n; i++) {
-            bool flag = false;
-            cPropertyList_s00dd_85c0* pl = ((EntryOwner*)GetSetting1())->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
-            if (!pl) {
-                if (flags) flags->set(8, true);
+    float boundsRadius, fMaxZ, fMinZ;
+    if (cfg) {
+        GetPropertyFloat_s004e_e9b0(cfg, 0x700db77d, boundsRadius);
+        GetPropertyFloat_s004e_e9b0(cfg, 0x2704959d, fMaxZ);
+        GetPropertyFloat_s004e_e9b0(cfg, 0x44c7f29f, fMinZ);
+        boundsRadius = boundsRadius / 2.0f;
+        for (int i = 0, n = blocks->size(); i < n; i++) {
+            bool bIgnoreBounds = false;
+            cPropertyList_s00dd_85c0* blockProps = ((EntryOwner*)GetSetting1())->GetPropertyList((*blocks)[i].instance, (*blocks)[i].group);
+            if (!blockProps) {
+                if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                 return false;
             }
-            if (pl) {
-                Property* p4;
-                if (pl->GetProperty(0x538a895, p4) && p4->mType == 1)
-                    flag = *((EA::Variant*)p4)->GetBool();
-            }
-            if (!flag) {
-                LimbEntry* e = &(*pv)[i];
-                if (e->pos[2] > maxZ || minZ > (*pv)[i].pos[2]) {
-                    if (flags) flags->set(8, true);
+            GetPropertyBool_s004e_e9b0(blockProps, 0x538a895, bIgnoreBounds);
+            if (!bIgnoreBounds) {
+                if ((*blocks)[i].pos[2] > fMaxZ || fMinZ > (*blocks)[i].pos[2]) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                     return false;
                 }
-                LimbEntry* e2 = &(*pv)[i];
-                LimbEntry* e3 = &(*pv)[i];
-                float x = e3->pos[0];
-                float y = e2->pos[1];
-                float dist = sqrtf(x * x + y * y);
-                if (dist > maxRadius) {
-                    if (flags) flags->set(8, true);
+                PlanarOffset offset((*blocks)[i].pos[0], (*blocks)[i].pos[1]);
+                float distance = sqrtf(offset.x * offset.x + offset.y * offset.y);
+                if (distance > boundsRadius) {
+                    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, true);
                     return false;
                 }
             }
         }
     }
-    if (flags) flags->set(8, false);
+    if (flags) flags->set(SP::cSPEditorModelValidity::kValidityOutOfBounds, false);
     return true;
 }
 

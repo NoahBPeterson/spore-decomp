@@ -94,3 +94,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7c9b0@@YA_NPAVISerializerStream_s00c7_7380@@PAUcPlanetMap_c7c9b0@@@Z  00c7c9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Construct@PlayerPlanetData@@QAEPAXXZ  00ba2f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetPeacePriceForPlayer@cPlayer_s00c7_5e70@@QAEHPAU1@@Z  00c76800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c79fa0@cPlayer@@QAEXPAVcPlayerInner@@@Z  00c79fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

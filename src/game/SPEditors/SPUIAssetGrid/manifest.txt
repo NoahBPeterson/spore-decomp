@@ -56,3 +56,6 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?ContentHeight@GridSub8@@QAEMM@Z  00651f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?UpdateScrollRegion@cSPUIAssetGrid_s0065_15a0@@QAEXXZ  006524a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?CompareGridKeys@@YG_NUGridSortEntry_fa20@@0@Z  0064ff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?FUN_650470@GridView@b09@@QAEXXZ  00650470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Update@cSPUIAssetGrid_s0065_53b0@@QAEXH@Z  00655ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?UpdateScrolling@cSPUIAssetGrid_fa20@@QAEXI@Z  0064fa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

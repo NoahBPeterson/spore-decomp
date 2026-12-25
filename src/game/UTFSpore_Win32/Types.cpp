@@ -28,12 +28,12 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 // constructor, unlike MatrixRow: those transforms copy it as plain dwords.
 struct PointRow {
     float x, y, z, w;
+    PointRow() {}
+    PointRow(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
 };
 struct CM {
-    union {
-        float m[16];
-        PointRow row[4];
-    };
+    float m[16];
+    const PointRow* Rows() const { return (const PointRow*)m; }
 
     void  TransformPoint3(float* out, const float* v);
     void  TransformPoint3B(float* out, const float* v);
@@ -268,14 +268,9 @@ void Mat4::RotateZ(float a)
     m[5] = r1.y * cs + r1.x * sn;
 }
 
-inline PointRow operator*(const PointRow& a, float s)
+inline PointRow operator*(const PointRow& a, const float& s)
 {
-    PointRow r;
-    r.x = a.x * s;
-    r.y = a.y * s;
-    r.z = a.z * s;
-    r.w = a.w * s;
-    return r;
+    return PointRow(a.x * s, a.y * s, a.z * s, a.w * s);
 }
 
 inline PointRow& operator+=(PointRow& a, const PointRow& b)
@@ -290,10 +285,17 @@ inline PointRow& operator+=(PointRow& a, const PointRow& b)
 // @ 0x0095eeb0
 void CM::TransformPoint3(float* out, const float* v)
 {
-    const PointRow* rows = row;
-    PointRow r = rows[0] * v[0];
-    r += rows[1] * v[1];
-    r += rows[2] * v[2];
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    const PointRow second = rows[1] * v[1];
+    r.x = first.x + second.x;
+    r.y += second.y;
+    r.z += second.z;
+    const PointRow third = rows[2] * v[2];
+    r.x += third.x;
+    r.y += third.y;
+    r.z += third.z;
     r += rows[3];
     out[0] = r.x;
     out[1] = r.y;
@@ -303,10 +305,17 @@ void CM::TransformPoint3(float* out, const float* v)
 // @ 0x0095efb0
 void CM::TransformPoint3B(float* out, const float* v)
 {
-    const PointRow* rows = row;
-    PointRow r = rows[0] * v[0];
-    r += rows[1] * v[1];
-    r += rows[2] * v[2];
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    const PointRow second = rows[1] * v[1];
+    r.x = first.x + second.x;
+    r.y += second.y;
+    r.z += second.z;
+    const PointRow third = rows[2] * v[2];
+    r.x += third.x;
+    r.y += third.y;
+    r.z += third.z;
     out[0] = r.x;
     out[1] = r.y;
     out[2] = r.z;

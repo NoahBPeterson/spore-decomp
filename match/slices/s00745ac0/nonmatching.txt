@@ -1,2 +1,1 @@
-00745f90 181 0x94-byte render/cull record ctor shape differs
 007460b0 336 FIXED FilterModelFrustum returns bool; the frustum callback is __thiscall (ECX=ctx); the local transform starts from the identity at 0x162ec4c; box copy/transform and point/sphere tests are thiscall members; equiv PASS (400 valid, 75.4% coverage). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

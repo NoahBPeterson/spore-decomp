@@ -1065,14 +1065,14 @@ int cSharedParticleRenderer::GetBuffer(int count, unsigned char** outBegin, int*
 
 // @ 0x00a88400
 namespace EA { namespace Swarm {
-void CubeToSphereSurface(float* out, const float* p)
+void CubeToSphereSurface(float* __restrict out, const float* p)
 {
-    float inv = 1.0f / sqrtf(p[1] * p[1] + p[0] * p[0] + 1.0f);
-    int sel = _mm_cvt_ss2si(_mm_set_ss(p[2]));
+    float x = p[0];
+    float y = p[1];
+    float inv = 1.0f / sqrtf(x * x + y * y + 1.0f);
+    int sel = SseRoundToInt(p[2]);
     const unsigned char* axes = &kCubeFaceAxisTable[(sel >> 1) * 4];
-    float s = inv;
-    if (sel & 1)
-        s = -inv;
+    float s = (sel & 1) ? -inv : inv;
     out[axes[0]] = p[0] * s;
     out[axes[1]] = p[1] * inv;
     out[axes[2]] = s;

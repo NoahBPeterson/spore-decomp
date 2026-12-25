@@ -1,4 +1,3 @@
 00bb4f30  1519  cStarManager::TestIfAllStarsAreReachable: complete (size 1725 vs 1805, 47 vs 48 calls, identical ordered call/vslot/const sequence except the two reached/unreached push_back DoInsertValue tails are merged into one call site); register allocation differs (orig keeps the vectors' end pointers in edi/ebx); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00bb57b0   379  not reconstructed: star rebind/relink helper (unlink target, clear and re-set record flags, pending-vector erase at +0x118)
 00bb5b70   492  not reconstructed: star-item move/transfer helper (two UpdateStarItem calls around a 0x00bba790 list scan, record flag bookkeeping and pending-vector inserts)
 

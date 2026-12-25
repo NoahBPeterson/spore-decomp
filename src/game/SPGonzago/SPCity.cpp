@@ -9081,6 +9081,9 @@ static inline cSPVector3 Normalized_bdaf50(const Vector3& v)
     float inverseLength = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190);
     return cSPVector3(v.x * inverseLength, v.y * inverseLength, v.z * inverseLength);
 }
+static inline cSPVector3 Offset_bdaf50(const cSPVector3& a, const cSPVector3& b) { Vector3 r;
+    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return cSPVector3(r); }
+static inline cSPVector3 UnitDirection_bdaf50(const Vector3& v) { float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190); return cSPVector3(s * v.x, s * v.y, s * v.z); }
 // @ 0x00bdaf50
 void cSimObject::FillCulturalTargetPoints()
 {
@@ -9089,9 +9092,9 @@ void cSimObject::FillCulturalTargetPoints()
     for (uint32_t i = 0; i < 4; ++i) {
         mCulturalTargets[i]->mSpatial.SetPosition(&points[i]);
         Quaternion orientation;
-        Vector3 offset = Difference_bd94a0(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition());
+        const cSPVector3 offset = Offset_bdaf50(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition());
         SP::cSpatialObject* __restrict pTarget = (SP::cSpatialObject*)&mCulturalTargets[i]->mSpatial;
-        pTarget->SetOrientation(*(cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&Normalized_bdaf50(offset)));
+        pTarget->SetOrientation(*(cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&UnitDirection_bdaf50(offset)));
     }
 }
 
@@ -16584,72 +16587,114 @@ void Sim_s00be_a930::sub_beb5c0()
         ((cSPPlanetNoun*)this)->Tick1();
 }
 
+struct CityNoun_00beb6d0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual int AddRef();                                               // +0xbc
+    virtual int Release();                                              // +0xc0
+};
+struct CityFound_00beb6d0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void* AsInterface(uint32_t id); };        // +0x0c
+struct CityNamed_00beb6d0 { virtual void v00(); virtual const wchar_t* GetName(); };   // +0x04
+struct CityVtbl_00beb6d0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual int GetPoliticalID(); };                  // +0x4c
+struct CityTargetRef_00beb6d0 {                 // EA::AutoRefCount of the noun a slot is working on
+    CityNoun_00beb6d0* mpObject;
+    __forceinline void Set(CityNoun_00beb6d0* object)
+    {
+        CityNoun_00beb6d0* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CitySlot_00beb6d0 {                      // 0x80 bytes, four to a city
+    uint32_t mWords00[4];
+    int      mFirst[2];                         // +0x10
+    int      mSecond[2];                        // +0x18
+    bool     mbFlag20;                          // +0x20
+    char     pad21[0x70 - 0x21];
+    CityTargetRef_00beb6d0 mTarget;             // +0x70
+    bool     mbTargetChanged;                   // +0x74
+    char     pad75[0x80 - 0x75];
+};
+struct CityTree_00beb6d0 {                      // an eastl::rbtree
+    int      mCompare;
+    void*    mpRight;                           // +0x04, the anchor
+    void*    mpLeft;                            // +0x08
+    void*    mpParent;                          // +0x0c
+    char     mColor;                            // +0x10
+    int      mnSize;                            // +0x14
+    int      mAllocator;
+    __forceinline void clear()
+    {
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mpParent);
+        mpRight = &mpRight;
+        mpLeft = &mpRight;
+        mpParent = 0;
+        mColor = 0;
+        mnSize = 0;
+    }
+};
+struct CityUpdate_00beb6d0 {                    // the city, as this update sees it
+    char     pad000[0x34];
+    CityNamed_00beb6d0 mNamed;                  // +0x34
+    char     pad038[0xb0 - 0x38];
+    char     mTimer[0x340 - 0xb0];              // +0xb0, an SP::cSPTimer
+    Obj**    mpBuildings;                       // +0x340
+    Obj**    mpBuildingsEnd;                    // +0x344
+    char     pad348[0x354 - 0x348];
+    Obj**    mpTurrets;                         // +0x354
+    Obj**    mpTurretsEnd;                      // +0x358
+    char     pad35c[0x5bc - 0x35c];
+    CityTree_00beb6d0 mFirstTree;               // +0x5bc
+    CityTree_00beb6d0 mSecondTree;              // +0x5d8
+    char     pad5f4[0x618 - 0x5f4];
+    CitySlot_00beb6d0* mpSlots;                 // +0x618
+    char     pad61c[0x62c - 0x61c];
+    IdHash** mpLinks;                           // +0x62c
+};
+static __forceinline void ResetSpeech_00beb6d0(Obj** it, Obj** end)
+{
+    for (; it != end; ++it) {
+        Obj* const object = *it;
+        const float level = FUN_00b685e0(object);
+        if (level < 1.0f && level > 0.0f)
+            FUN_00b69930(object, -1.0f, 0);
+    }
+}
+
 // @ 0x00beb6d0
 void Sim_s00be_b6d0::sub_beb6d0()
 {
-    ClearTree(tree0);
-    ClearTree(tree1);
-
-    uint8_t* base = m618;
-    void*    ids  = m62c;
-    int i = 0;
-    int off = 0x10;
-    do {
-        uint8_t* rec = base + i;
-        *(uint32_t*)(rec + off + 8)    = 0;
-        *(uint32_t*)(rec + off)        = 0;
-        rec[0x20]                      = 0;
-        *(uint32_t*)(rec + off + 0x0c) = 0;
-        *(uint32_t*)(rec + off + 4)    = 0;
-        rec[0x20]                      = 0;
-
-        void* old  = *(void**)(base + i + 0x70);
-        void* slot = *(void**)((char*)ids + (i >> 2) * 4);
-        void* nu   = 0;
-        void* r    = ((IdHash*)slot)->FindId();
-        if (r) {
-            void* fn = *(void**)(*(uint32_t*)r + 0x0c);
-            nu = ((void* (__thiscall*)(void*, uint32_t))fn)(r, 0x01186577);
+    CityUpdate_00beb6d0* const city = (CityUpdate_00beb6d0*)this;
+    city->mFirstTree.clear();
+    city->mSecondTree.clear();
+    for (int i = 0; i < 4; ++i) {
+        for (int side = 0; side < 2; ++side) {
+            city->mpSlots[i].mSecond[side] = 0;
+            city->mpSlots[i].mFirst[side] = 0;
+            city->mpSlots[i].mbFlag20 = false;
         }
-        void** p = (void**)(base + i + 0x70);
-        void* cur = *p;
-        if (nu != cur) {
-            if (nu) ((IObj_s00be_b6d0*)nu)->AddRef();
-            *p = nu;
-            if (cur) ((IObj_s00be_b6d0*)cur)->Release();
-        }
-        *(uint8_t*)(base + i + 0x74) = (old != *(void**)(base + i + 0x70));
-        i += 0x80;
-        off += 0x80;
-    } while (off < 0x210);
-
-    NounManager_s00be_b6d0();
-    int empire = GetPlayerEmpireOrMinus1();
-    int self_emp = ((int (__thiscall*)(void*))*(void**)(*(uint32_t*)this + 0x4c))(this);
-    if (self_emp == empire) {
-        uint64_t t = ((SP::cSPTimer*)timer)->GetElapsedTime() - 0x36b1;
-        if ((uint32_t)(t >> 32) == 0 && (uint32_t)t <= 999) {
-            void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)sub_034 + 4))(sub_034);
-            uint32_t h = EA::Hash::FNV1_String16((const wchar_t*)s, 0x811c9dc5, 1);
-            ((EventLogOps*)EventLog())->RemoveAllEventsOfSameType(0x38320b95, 0, h);
-        }
+        CityNoun_00beb6d0* const before = city->mpSlots[i].mTarget.mpObject;
+        CityFound_00beb6d0* const found = (CityFound_00beb6d0*)city->mpLinks[i]->FindId();
+        city->mpSlots[i].mTarget.Set(found ? (CityNoun_00beb6d0*)found->AsInterface(0x1186577) : 0);
+        city->mpSlots[i].mbTargetChanged = before != city->mpSlots[i].mTarget.mpObject;
     }
 
+    const int player = GetPlayerEmpireOrMinus1();
+    if (((CityVtbl_00beb6d0*)this)->GetPoliticalID() == player) {
+        const uint64_t elapsed = ((SP::cSPTimer*)city->mTimer)->GetElapsedTime();
+        if (elapsed > 14000 && elapsed < 15000) {
+            const wchar_t* const text = city->mNamed.GetName();
+            const uint32_t name = EA::Hash::FNV1_String16(text, 0x811c9dc5, 1);
+            ((EventLog_s00dd_7620*)SP::EventLog())->Fn(0x38320b95, false, name);
+        }
+    }
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-        for (void** p = f340; p != f344; ++p) {
-            void* o = *p;
-            float f = FUN_00b685e0((Obj*)o);
-            if (f < 1.0f && 0.0f < f)
-                FUN_00b69930(o, g13eb1bc, 0);
-        }
-        for (void** p = f354; p != f358; ++p) {
-            void* o = *p;
-            float f = FUN_00b685e0((Obj*)o);
-            if (f < 1.0f && 0.0f < f)
-                FUN_00b69930(o, g13eb1bc, 0);
-        }
+        ResetSpeech_00beb6d0(city->mpBuildings, city->mpBuildingsEnd);
+        ResetSpeech_00beb6d0(city->mpTurrets, city->mpTurretsEnd);
     }
-
     ((Sim_s00be_a930*)this)->sub_beabb0();
     ((SimOps*)this)->FUN_00bdbe50();
     ((Sim_s00be_a930*)this)->sub_bea930();

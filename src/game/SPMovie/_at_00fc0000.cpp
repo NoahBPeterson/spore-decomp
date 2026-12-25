@@ -896,41 +896,41 @@ bool IsSCChunk(const char* data)
 }}  // namespace rw::movie
 
 // @ 0x00fc94f0
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 namespace rw { namespace movie {
 void MovieDecoder_s00fc94f0::UpdateRenderables(int frame, int* outFrame, void* a3)
 {
     if ((unsigned int)(mState - 1) > 1)
         return;
 
-    VideoRenderable_s00fc94f0* renderable;
-    if (mVideoDecoder == 0) {
-        *outFrame = 0;
-    } else {
-        renderable = 0;
+    if (mVideoDecoder != 0) {
+        VideoRenderable_s00fc94f0* decoded = 0;
         unsigned int used = mRenderableQueue->GetDecoderListSize();
-        unsigned int i = 0;
-        while (i < used) {
-            renderable = mRenderableQueue->GetFromDecoderList(i);
-            if (renderable->mDecodedFlag != 0) {
-                renderable = mRenderableQueue->RemoveFromDecoderList(i);
-                mVideoRenderableOperations->v6(renderable);
-                mRenderableQueue->AddToFilledList(renderable);
+        for (unsigned int i = 0; i < used; ) {
+            decoded = mRenderableQueue->GetFromDecoderList(i);
+            unsigned char isDecoded = decoded->mDecodedFlag;
+            _ReadWriteBarrier();
+            if (isDecoded) {
+                decoded = mRenderableQueue->RemoveFromDecoderList(i);
+                mVideoRenderableOperations->v6(decoded);
+                mRenderableQueue->AddToFilledList(decoded);
                 --used;
             } else {
                 ++i;
             }
         }
 
+        VideoRenderable_s00fc94f0* renderable = decoded;
         unsigned int filled = mRenderableQueue->GetFilledListSize();
         unsigned int count = 0;
-        int prev = 0;
+        int prev;
         bool havePrev = false;
-        for (unsigned int k = filled; k > 0; --k) {
+        unsigned int k;
+        for (k = filled, prev = 0; k > 0; --k) {
             renderable = mRenderableQueue->PeekFilledListIndex(k - 1);
-            if (havePrev) {
-                int frameNumber = prev;
-                renderable->mFrameNumber = frameNumber;
-            }
+            if (havePrev)
+                renderable->mFrameNumber = prev;
             if (renderable->mFilledFlag != 0) {
                 prev = renderable->mFrameNumber;
                 havePrev = true;
@@ -939,20 +939,26 @@ void MovieDecoder_s00fc94f0::UpdateRenderables(int frame, int* outFrame, void* a
             }
         }
 
-        if (filled > 0) {
-            while ((renderable = mRenderableQueue->PeekFilledList())->mFrameNumber < frame
-                   && ++count < filled) {
-                renderable = mRenderableQueue->PopFromFilledList();
-                if (renderable->mState == 0) {
-                    mRenderableQueue->AddToEmptyList(renderable);
+        if (count < filled) {
+            while (count < filled) {
+                renderable = mRenderableQueue->PeekFilledList();
+                if (renderable->mFrameNumber >= frame)
+                    break;
+                if (++count >= filled)
+                    break;
+                VideoRenderable_s00fc94f0* popped = mRenderableQueue->PopFromFilledList();
+                if (popped->mState == 0) {
+                    mRenderableQueue->AddToEmptyList(popped);
                     mEmptyVideoRenderablesSemaphore->Post(1);
                 } else {
-                    mRenderableQueue->AddToRendererList(renderable);
+                    mRenderableQueue->AddToRendererList(popped);
                 }
             }
             renderable->Reset();
         }
         *outFrame = (int)renderable;
+    } else {
+        *outFrame = 0;
     }
 
     if (mSubtitleDecoder != 0)

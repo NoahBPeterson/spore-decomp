@@ -1,2 +1,1 @@
 
-0112d9b0  14  regalloc: (2026-12-19) more shapes tried, 13 diff lines left. Earlier: /G7 (cl 13.10's Pentium 4 tuning) now passes through the tools and gives retail's lea/sub multiply by 0x1c: 110 of 124 bytes. An else-first if (!deferred) gives retail's branch order. Left: retail keeps a null test on the node's owner (cl folds p ? p : 0), loads the callback into eax before the pushes (a local is folded into call [edi+4]) and passes the time through fld/fstp where ours copies it as an integer; flags /vc71 /O2 /G7 /MD /Gy /TP

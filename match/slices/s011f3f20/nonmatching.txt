@@ -1,2 +1,1 @@
-011f4630 1716 complete: default shader-table registration; 44 fixed entries written with explicit field stores, not the original's scheduled per-entry sequence
 011f3f20 398 complete: rw::graphics::Camera::Check; view/proj matrix build, transform calls, viewport compare; register/scheduling and inlined abs-diff differ

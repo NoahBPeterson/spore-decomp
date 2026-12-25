@@ -69,7 +69,7 @@ struct cPlanetModel_s00b7_ea80 {
 };
 class cSimScreen { public: bool Init(IUiEffect* effect, const EA::ResourceMan::Key& key); };
 struct EventMap_s00dd_85c0 { EventSlot& GetOrInsert(const unsigned int& key); };
-namespace ns_f46560 { class cScreen { public: bool FUN_00f46eb0(void* a); bool FUN_00f47040(); void FUN_00f47080(int a); bool FUN_00f47170(int a, int b); }; }
+namespace ns_f46560 { class cScreen { public: bool FUN_00f46eb0(void* a); bool FUN_00f47040(); void FUN_00f47080(bool a); bool FUN_00f47170(unsigned __int64 id); }; }
 struct Fns { void f12680(int a); };
 struct PartHolder { void Cleanup(); };
 class cScenarioPaletteOwner { public: void Shutdown(); };
@@ -1698,6 +1698,30 @@ void __fastcall Obj::Reload()
 	}
 }
 
+namespace EA { namespace Locale { int SetNumberString(long long value, wchar_t* pBuffer, int bufferCapacity); } }  // 0x00881ae0
+struct SporepediaVerbTray;
+struct AssetView_fa20
+{
+	void InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey, EA::UTFWin::IWindow* verbWindow,
+	                        SporepediaVerbTray** pVerbTray, void* assetType);  // 0x00657640
+};
+struct AssetRef_00eb89d0 { virtual void AddRef(); virtual void Release(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void* GetType(); };
+struct TrayRef_00eb89d0
+{
+	AssetRef_00eb89d0* mpObject;
+	AssetRef_00eb89d0** AsPPTypeParam()
+	{
+		if (mpObject)
+		{
+			AssetRef_00eb89d0* const pTemp = mpObject;
+			mpObject = 0;
+			pTemp->Release();
+		}
+		return &mpObject;
+	}
+};
+struct TrayPage_00eb89d0 { float GetTotal(); };
+
 // @ 0x00eb89d0
 void __fastcall Obj::FillList()
 {
@@ -1710,21 +1734,13 @@ void __fastcall Obj::FillList()
 	if (*slot != 0)
 		return;
 
-	{
-		void* o = *(void* volatile*)slot;
-		if (o) { *slot = 0; void** vt = *(void***)o; ((VF0)vt[1])(o); }
-	}
-	void* uVar3 = f118;
-	void* uVar4 = (*(void* (__thiscall**)(void*))((char*)*(void**)piVar8 + 0x24))(piVar8);
-	V3 v1;
-	v1.a = 0; v1.b = 0; v1.c = 0;
-	V3 v2;
-	v2.a = g_015a951c; v2.b = g_015a9520; v2.c = g_015a9524;
-	((Base20*)this)->Do(v2, v1, uVar3, slot, uVar4);
-
+	EA::ResourceMan::Key zero;
+	void** ppTray = (void**)((TrayRef_00eb89d0*)&f130)->AsPPTypeParam();
+	void* window = f118;
+	((AssetView_fa20*)this)->InitVerbCollection(*(const EA::ResourceMan::Key*)&g_015a951c, zero, (EA::UTFWin::IWindow*)window, (SporepediaVerbTray**)ppTray, ((AssetRef_00eb89d0*)piVar8)->GetType());
 	if (*slot != 0)
 	{
-		Buf256 auStack_100;
+		wchar_t buffer[0x80];
 		int iVar9 = 0;
 		void** cur = &f11C;
 		do {
@@ -1732,13 +1748,12 @@ void __fastcall Obj::FillList()
 			int iVar6 = 0;
 			if (iVar5 != 0)
 			{
-				((Fn885d10*)iVar5)->F();
-				iVar6 = (int)FUN_011e0810();
+				iVar6 = (int)((TrayPage_00eb89d0*)iVar5)->GetTotal();
 			}
 			if (*cur != 0)
 			{
-				FUN_00881ae0(iVar6, iVar6 >> 31, &auStack_100, 0x80);
-				(*(void (__thiscall**)(void*, void*))((char*)*(void**)*cur + 0x80))(*cur, &auStack_100);
+				EA::Locale::SetNumberString(iVar6, buffer, 0x80);
+				(*(void (__thiscall**)(void*, void*))((char*)*(void**)*cur + 0x80))(*cur, buffer);
 			}
 			iVar9 = iVar9 + 1;
 			cur += 1;
@@ -2164,8 +2179,8 @@ struct Helper {
 	uint32_t data[32];
 	Helper();
 	void FUN_00f46eb0(uint32_t a) { ((ns_f46560::cScreen*)this)->FUN_00f46eb0((void*)a); }
-	void FUN_00f47080(int a) { ((ns_f46560::cScreen*)this)->FUN_00f47080(a); }
-	void FUN_00f47170(uint32_t a, uint32_t b) { ((ns_f46560::cScreen*)this)->FUN_00f47170((int)a, (int)b); }
+	void FUN_00f47080(bool a) { ((ns_f46560::cScreen*)this)->FUN_00f47080(a); }
+	void FUN_00f47170(unsigned __int64 id) { ((ns_f46560::cScreen*)this)->FUN_00f47170(id); }
 };
 void __cdecl operator delete[](void* p);
 struct cString_s00eb92d0 {
@@ -2379,12 +2394,12 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 	}
 	mpHelper->FUN_00f46eb0(mField14);
 	if (mpHelper) {
-		uint32_t pair[2];
-		if (mpTarget->vf90(pair) && !mpTarget->IsLocalAsset()) {
-			mpHelper->FUN_00f47080(1);
-			mpHelper->FUN_00f47170(pair[0], pair[1]);
+		unsigned __int64 assetID;
+		if (mpTarget->vf90((uint32_t*)&assetID) && !mpTarget->IsLocalAsset()) {
+			mpHelper->FUN_00f47080(true);
+			mpHelper->FUN_00f47170(assetID);
 		} else {
-			mpHelper->FUN_00f47080(0);
+			mpHelper->FUN_00f47080(false);
 		}
 	}
 	mbFlag110 = 0;
@@ -2602,32 +2617,37 @@ bool FUN_00eba290(void* obj, char mode, char flag, void* ctx, Vector3_s00eb6490*
 	return false;
 }
 
+// The ray direction as a vector class: its copy constructor and by-value helpers keep the components in registers.
+struct RayVector : Vector3_s00eb6490 {
+	RayVector(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+	RayVector(const RayVector& v) { x = v.x; y = v.y; z = v.z; }
+	RayVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+	float Length() const { return sqrtf(x * x + (y * y + z * z)); }
+};
+static __forceinline RayVector operator-(const Vector3_s00eb6490& a, const Vector3_s00eb6490& b) { return RayVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline RayVector NormalizedRay(const RayVector& v, float& length)
+{
+	length = v.Length();
+	RayVector n = v;
+	if (length > 0.0f)
+		n *= 1.0f / length;
+	return n;
+}
+static __forceinline void SetRayVector(hkVector4& out, RayVector v) { out.x = v.x; out.y = v.y; out.z = v.z; out.w = 0.0f; }
+
 // @ 0x00eba340
 __declspec(noinline) bool FUN_00eba340(const Vector3_s00eb6490* a, const Vector3_s00eb6490* b, Vector3_s00eb6490* out)
 {
-	Vector3_s00eb6490 dir;
-	dir.x = b->x - a->x;
-	dir.y = b->y - a->y;
-	dir.z = b->z - a->z;
-	float len = sqrtf(dir.x * dir.x + (dir.y * dir.y + dir.z * dir.z));
-
-	if (len > 0.0f) {
-		float inv = 1.0f / len;
-		dir.x *= inv;
-		dir.y *= inv;
-		dir.z *= inv;
-	}
+	float length;
+	const RayVector direction = NormalizedRay(*b - *a, length);
 
 	RayIn in;
 	in.mFrom.x = a->x;
 	in.mFrom.y = a->y;
 	in.mFrom.z = a->z;
 	in.mFrom.w = 0.0f;
-	in.mDir.x = dir.x;
-	in.mDir.y = dir.y;
-	in.mDir.z = dir.z;
-	in.mDir.w = 0.0f;
-	in.mLen = len;
+	SetRayVector(in.mDir, direction);
+	in.mLen = length;
 	in.mPad24 = 0;
 
 	RayHitResult res;
@@ -2638,9 +2658,7 @@ __declspec(noinline) bool FUN_00eba340(const Vector3_s00eb6490* a, const Vector3
 	FUN_00b66ed0(&in, g_167ecd0, 5, &res);
 	if (res.mStatus != 0) {
 		if (out) {
-			out->x = res.mPos.x;
-			out->y = res.mPos.y;
-			out->z = res.mPos.z;
+			*out = *(const Vector3_s00eb6490*)&res.mPos;
 		}
 		return true;
 	}
@@ -2859,27 +2877,46 @@ bool __cdecl ray_sphere(const Vec3_s00b82470* a, const Vec3_s00b82470* b, const 
     return true;
 }
 
+typedef Vec3_s00b82470 Vector_00ebab30;
+struct Plane_00ebab30 {
+    float x, y, z, d;
+    Plane_00ebab30(const Vector_00ebab30& n, float px, float py, float pz)
+        : x(n.x), y(n.y), z(n.z) {
+        float distance = pz * n.z;
+        distance += px * n.x;
+        distance += py * n.y;
+        d = -distance;
+    }
+};
+static inline bool IntersectPlane_00ebab30(const Vector_00ebab30& origin, const Vector_00ebab30& dir, const Plane_00ebab30& plane, float& t)
+{
+    const float denom = dir.x * plane.x + dir.y * plane.y + dir.z * plane.z;
+    if (denom == 0.0f)
+        return false;
+    t = -((origin.x * plane.x + origin.y * plane.y + origin.z * plane.z + plane.d) / denom);
+    return t >= 0.0f;
+}
+static inline float Scale_00ebab30(float value, float factor) { value *= factor; return value; }
+
 // @ 0x00ebab30
 Vec3_s00b82470* __cdecl camera_project(Vec3_s00b82470* out, const Vec3_s00b82470* ray)
 {
-    Vec3_s00b82470 A, B, cam;
-    get_viewer((AppObj*)SP_App())->setup(&A, &B);
+    Vec3_s00b82470 dir, origin, cam;
+    get_viewer((AppObj*)SP_App())->setup(&origin, &dir);
     get_viewer((AppObj*)SP_App())->camera_location_info(0, &cam, 0, 0);
-
-    float nx = -cam.x;
-    float ny = -cam.y;
-    float nz = -cam.z;
-
-    float num = ray->z * nz + ray->x * nx + ray->y * ny;
-    float den = B.z * nz + B.y * ny + B.x * nx;
-
-    float t = ray->x;
-    if (den != 0.0f)
-        t = -((A.z * nz + A.y * ny) + A.x * nx - num) / den;
-
-    out->x = (A.x + B.x * t) - ray->x;
-    out->y = (A.y + B.y * t) - ray->y;
-    out->z = (A.z + B.z * t) - ray->z;
+    Vec3_s00b82470 normal;
+    normal.x = -cam.x; normal.y = -cam.y; normal.z = -cam.z;
+    const float pz = ray->z, py = ray->y, px = ray->x;
+    const Plane_00ebab30 facing(normal, px, py, pz);
+    float t;
+    IntersectPlane_00ebab30(origin, dir, facing, t);
+    Vec3_s00b82470 step;
+    step.x = Scale_00ebab30(dir.x, t);
+    step.y = Scale_00ebab30(dir.y, t);
+    step.z = Scale_00ebab30(dir.z, t);
+    origin.x += step.x; origin.y += step.y; origin.z += step.z;
+    const float x = origin.x - px, y = origin.y - py, z = origin.z - pz;
+    out->x = x; out->y = y; out->z = z;
     return out;
 }
 

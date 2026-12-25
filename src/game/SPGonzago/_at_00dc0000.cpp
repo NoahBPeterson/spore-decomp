@@ -1024,31 +1024,28 @@ bool FUN_00dc0750(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
     return true;
 }
 
+inline cSPVector3 ScaleVector(cSPVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00dc07d0
-bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
+bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* __restrict out)
 {
     out->x = g_9d604;
     out->y = g_9d608;
     char* a = self + 0x34;
-    float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-    Vec3 neg;
-    neg.x = pa[0] * kRingWeightA;
-    neg.y = pa[1] * kRingWeightA;
-    neg.z = pa[2] * kRingWeightA;
-    Vec3 loc;
-    float* r = (float*)((PlanetModel_s00dc_3940*)SP::PlanetModel())->MakeRandomWorldPosition((Vec3f*)&loc, (Vec3f*)&neg, g_3eecd8, g_3ec4d0);
-    loc = *(Vec3*)r;
-    UfoData(self)->SetHeading((const cSPVector3*)(&loc));
+    const cSPVector3* p = (const cSPVector3*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
+    cSPVector3 v = ScaleVector(*p, -1.0f);
+    v = ((SP::cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(v, g_3eecd8, g_3ec4d0);
+    UfoData(self)->SetHeading(&v);
     ((UFO*)self)->func3daa0(g_9d614);
+    bool* __restrict pbDirty = (bool*)(self + 0x624);
+    *pbDirty = true;
+    *(float*)(self + 0x6b4) = g_9d60c;
+    *(float*)(self + 0x6b8) = g_9d610;
     if (*(int*)(self + 0x714) == 5) {
         *(float*)(self + 0x6b4) = g_9d630;
         *(float*)(self + 0x6b8) = g_9d634;
     }
-    *(float*)(self + 0x6b4) = g_9d60c;
-    bool one = true;
-    *(float*)(self + 0x6b8) = g_9d610;
-    *(bool*)(self + 0x624) = one;
-    return one;
+    return true;
 }
 
 // @ 0x00dc08f0
@@ -1696,40 +1693,70 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     return 1;
 }
 
+struct BehaviorHolder_00dc3af0 {
+    char    mPad00[8];
+    Stimuli mStimuli;                                     // +0x08
+};
+// The game-data vehicle whose raid behaviour this is.
+struct RaidVehicle_00dc3af0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetPoliticalID();                         // +0x4c
+    char                      mPad004[0x6c8 - 4];
+    BehaviorHolder_00dc3af0*  mpBehavior;                 // +0x6c8
+    char                      mPad6cc[0x780 - 0x6cc];
+    int                       mField780;                  // +0x780
+};
+struct RaidVehicleVector_00dc3af0 {
+    RaidVehicle_00dc3af0** mpBegin;
+    RaidVehicle_00dc3af0** mpEnd;
+    RaidVehicle_00dc3af0** begin() const { return mpBegin; }
+    RaidVehicle_00dc3af0** end() const { return mpEnd; }
+};
+struct RaidChecker_00dc3af0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18();
+    virtual bool Check(void* pField, int nArg);           // +0x1c
+};
+struct cSPSimPlanetHighLOD_s00ff8300 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void RemovePortalEffect(uint32_t key);                // 0x00ff8300
+};
+
 // @ 0x00dc3af0
-char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float dt)
+// Counts down the vehicle's timers: pTimers[1] while stimulus 8 is absent, pTimers[0] while stimulus 0x20 is there.
+// When the latter runs out, the portal effect goes and every vehicle with the same political ID drops stimulus 8.
+char __cdecl FUN_00dc3af0(void* object, int, int, int, int, float* pTimers, int, float dt)
 {
-    if (((::Stimuli*)((char*)D(self, 0x6c8) + 8))->Find(8, 0) == 0) {
-        v[1] -= dt;
-        if (0.0f < v[1])
-            return 1;
-        return 0;
+    RaidVehicle_00dc3af0* self = (RaidVehicle_00dc3af0*)object;
+    float& portalTime = pTimers[0];
+    if (self->mpBehavior->mStimuli.Find(8, 0) == 0) {
+        pTimers[1] -= dt;
+        if (pTimers[1] <= 0.0f)
+            return 0;
+        return 1;
     }
-    if (((::Stimuli*)((char*)D(self, 0x6c8) + 8))->Find(0x20, 0) == 0)
-        return 1;
-    v[0] -= dt;
-    if (0.0f < v[0])
-        return 1;
-    void* o = (void *)GetSetting1();
-    if (((char(__thiscall*)(void*, void*, int))VFN(o, 0x1c))(
-            o, (void*)((char*)self + 0x780), 0) == 0)
-        return 1;
-    void* av = ((SP::cGameNounManager*)SpaceGameGet())->GetAvatar();
-    ((Avatar*)av)->Notify(0x638207a);
-    IntVec* vec = NounManager_s00dc_3940()->GetSomething();
-    int** p = vec->mData.mpBegin;
-    int** end = vec->mData.mpEnd;
-    for (; p != end; ++p) {
-        void* e = (void*)*p;
-        if (D(e, 0x6c8) == 0)
-            continue;
-        BehaviorStimuli* bs = (BehaviorStimuli*)((char*)D(e, 0x6c8) + 8);
-        if (((::Stimuli*)bs)->Find(8, 0) == 0)
-            continue;
-        if (VC0(e, 0x4c) != VC0(self, 0x4c))
-            continue;
-        ((Stimuli*)bs)->ClearAll(8, 0);
-        ((void(__thiscall*)(void*, unsigned char))&FUN_00c37130)(e, 1);
+    if (self->mpBehavior->mStimuli.Find(0x20, 0) != 0) {
+        portalTime -= dt;
+        if (portalTime <= 0.0f) {
+            RaidChecker_00dc3af0* checker = (RaidChecker_00dc3af0*)GetSetting1();
+            if (checker->Check(&self->mField780, 0)) {
+                cSPSimPlanetHighLOD_s00ff8300* planet =
+                    (cSPSimPlanetHighLOD_s00ff8300*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar();
+                planet->RemovePortalEffect(0x638207a);
+                const RaidVehicleVector_00dc3af0& vehicles =
+                    *(const RaidVehicleVector_00dc3af0*)((cGameNounManager*)::SP::NounManager())->GetSomething();
+                for (RaidVehicle_00dc3af0** it = vehicles.begin(), **end = vehicles.end(); it != end; ++it) {
+                    RaidVehicle_00dc3af0* vehicle = *it;
+                    if (vehicle->mpBehavior && vehicle->mpBehavior->mStimuli.Find(8, 0)
+                        && vehicle->GetPoliticalID() == self->GetPoliticalID()) {
+                        vehicle->mpBehavior->mStimuli.ClearAll(8, 0);
+                        ((void(__thiscall*)(void*, unsigned char))&FUN_00c37130)(vehicle, 1);
+                    }
+                }
+            }
+        }
     }
     return 1;
 }

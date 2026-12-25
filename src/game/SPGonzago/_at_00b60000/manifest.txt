@@ -95,3 +95,5 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6d060@@YAXPAULabel@@HPBUVec2@@M@Z  00b6d060  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6cf70@@YAXPAULabel@@HPBUVec2@@M@Z  00b6cf70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?InitColorManager@@YAXXZ  00b6eee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a420@@YA_NPAUObj_s00b6_a420@@PAM1@Z  00b6a420  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6ca10@@YAXPAULabel@@DPBUVec2@@M@Z  00b6ca10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
