@@ -426,8 +426,75 @@ public:
     uint8_t mOtherRecords[0x20];
     BehaviorTextMap mTextRecords;                     // 0x34
 };
+// The responses to an action (picked at random from each list), by action id, by entry.
+struct BehaviorActionResponse {
+    eastl::string8 mName;
+    eastl::vector<uint32_t> mSecond;                   // 0x10
+    eastl::vector<uint32_t> mFirst;                    // 0x24
+};
+// The operator[] instantiations of the two maps below, under the names SPEngine/_at_00680000.cpp defines them by.
+// noalias: retail compiled their bodies in view and knew they do not keep the key's address, so the temporary keys of
+// all four calls share one stack slot.
+struct Obj1700_s0068_1f10;
+struct Map2 { __declspec(noalias) Obj1700_s0068_1f10* operator[](const int* key); };   // 0x00683d10
+struct ObjY;
+struct MapC { __declspec(noalias) ObjY* Idx(const int& key); };                         // 0x00684980
+struct BehaviorActionMap {
+    typedef eastl::pair<const int, BehaviorActionResponse> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+    eastl::less<int> mCompare;
+    eastl::rbtree_node_base mAnchor;                   // 0x04
+    uint32_t mSize;
+    eastl::allocator mAllocator;
+
+    __declspec(noinline) iterator find(const int& key)   // 0x00e39fb0
+    {
+        typedef eastl::rbtree_node<value_type> node;
+        eastl::rbtree_node_base* current = mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* end = &mAnchor;
+        while (current) {
+            if (((node*)current)->mValue.first < key) current = current->mpNodeRight;
+            else { end = current; current = current->mpNodeLeft; }
+        }
+        if (end != &mAnchor && !(key < ((node*)end)->mValue.first)) return iterator(end);
+        return iterator(&mAnchor);
+    }
+    BehaviorActionResponse& operator[](const int& key) { return *(BehaviorActionResponse*)(*(Map2*)this)[&key]; }
+};
+struct BehaviorResponseSet {
+    eastl::string8 mName;
+    BehaviorActionMap mActions;                        // 0x10
+};
+struct BehaviorResponseMap {
+    typedef eastl::pair<const int, BehaviorResponseSet> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+    eastl::less<int> mCompare;
+    eastl::rbtree_node_base mAnchor;                   // 0x04
+    uint32_t mSize;
+    eastl::allocator mAllocator;
+
+    __declspec(noinline) iterator find(const int& key)   // 0x00e39fb0
+    {
+        typedef eastl::rbtree_node<value_type> node;
+        eastl::rbtree_node_base* current = mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* end = &mAnchor;
+        while (current) {
+            if (((node*)current)->mValue.first < key) current = current->mpNodeRight;
+            else { end = current; current = current->mpNodeLeft; }
+        }
+        if (end != &mAnchor && !(key < ((node*)end)->mValue.first)) return iterator(end);
+        return iterator(&mAnchor);
+    }
+    BehaviorResponseSet& operator[](const int& key) { return *(BehaviorResponseSet*)((MapC*)this)->Idx(key); }
+};
+class BehaviorResponseResourceView : public EA::ResourceMan::Resource {
+public:
+    uint8_t mOtherRecords[0x3c];
+    BehaviorResponseMap mResponses;                    // 0x50
+};
 class BehaviorTextSelector {
 public:
+    void SelectActionResponse(uint32_t entry, uint32_t action, uint32_t* first, uint32_t* second);
     bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
                       SP::cString* text);             // 0x00aee680
     void SelectResourceText(unsigned instance, int entry, const BehaviorTextMask* mask,
@@ -7813,51 +7880,58 @@ extern "C" BehaviorValues* __fastcall FUN_00aeefc0(BehaviorOwner* self, int unus
 // ---- items of slices s00aeef00 / s00aeefc0 end
 
 // @ 0x00aef0e0
-void DEBUG_BEHAVIOR_Tick(void* pBehavior, uint32_t nAction, uint32_t* pOutA, uint32_t* pOutB)
+void BehaviorTextSelector::SelectActionResponse(uint32_t entry, uint32_t action, uint32_t* first, uint32_t* second)
 {
-    switch (nAction) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 7:
-    case 8:
-    case 9:
-    case 0xb:
-    case 0xe:
-    case 0x12:
-    case 10:
-    case 0xf:
-    case 0x11:
-    case 0xc:
-    case 0xd:
-    case 0x10:
-    default:
-        break;
+    uint32_t actionID = 0x60678523;
+    switch (action) {
+    case 0: actionID = 0x24baa909; break;
+    case 1: actionID = 0xda05d5c1; break;
+    case 2: actionID = 0x519c1e5d; break;
+    case 3: actionID = 0xd91d5c7b; break;
+    case 4: actionID = 0x4bf9b404; break;
+    case 5: actionID = 0xf9f35d90; break;
+    case 7: actionID = 0x89f8a63a; break;
+    case 8: actionID = 0x280852f1; break;
+    case 9: actionID = 0x8278b673; break;
+    case 10: actionID = 0x8278b67b; break;
+    case 11: actionID = 0x8278b673; break;
+    case 12: actionID = 0x8278b67d; break;
+    case 13: actionID = 0x8278b67d; break;
+    case 14: actionID = 0x8278b673; break;
+    case 15: actionID = 0x8278b67b; break;
+    case 16: actionID = 0x8278b67d; break;
+    case 17: actionID = 0x8278b67b; break;
+    case 18: actionID = 0x8278b673; break;
     }
+    *first = 0;
+    *second = 0;
 
-    *pOutA = 0;
-    *pOutB = 0;
-
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResource(&gRandomState);
-    if (pTable != nullptr) {
-        uint32_t nMaskCount = (pTable->mnId28 - pTable->mnId24) >> 2;
-        if (0 < (int)nMaskCount) {
-            uint32_t nIndex = 0;
-            nIndex = SP::sMathRandom.RandomUint32Uniform(nMaskCount);
-            *pOutA = *(uint32_t*)(pTable->mnId24 + nIndex * 4);
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = 0x7c6dc224;
+    ((EA::ResourceMan::Manager*)::SP::ResourceManager())->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorResponseResourceView* table = static_cast<BehaviorResponseResourceView*>(resource);
+    BehaviorResponseMap* responses = &table->mResponses;
+    if (responses->find(entry).mpNode != &table->mResponses.mAnchor) {
+        BehaviorResponseSet* set = &(*responses)[entry];
+        if (set) {
+            BehaviorActionMap* actions = &set->mActions;
+            if (actions->find(actionID).mpNode != &set->mActions.mAnchor) {
+                BehaviorActionResponse& response = (*actions)[actionID];
+                int count = response.mFirst.size();
+                if (count > 0)
+                    *first = response.mFirst[SP::sMathRandom.RandomUint32Uniform(count)];
+                count = response.mSecond.size();
+                if (count > 0)
+                    *second = response.mSecond[SP::sMathRandom.RandomUint32Uniform(count)];
+            }
         }
-        uint32_t nFilterCount = (pTable->mnId1c - pTable->mnId18) >> 2;
-        if (0 < (int)nFilterCount) {
-            uint32_t nIndex = 0;
-            nIndex = SP::sMathRandom.RandomUint32Uniform(nFilterCount);
-            *pOutB = *(uint32_t*)(pTable->mnId18 + nIndex * 4);
-        }
-        ((cPropertyList*)pTable)->Release();
+        table = static_cast<BehaviorResponseResourceView*>(resource);
     }
-    (void)pBehavior;
+    if (table != nullptr)
+        table->Release();
 }
 
 // @ 0x00d7a070
