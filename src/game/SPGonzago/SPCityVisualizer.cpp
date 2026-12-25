@@ -7893,42 +7893,57 @@ __declspec(noinline) bool cCityVisualizer::FUN_00d599a0(void* pTarget)
     return false;
 }
 
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }   // eastl::min
+static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }    // eastl::max
+static __forceinline bool IsNormalOrZero(float f)
+{
+    const uint32_t bits = *(uint32_t*)&f;
+    return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
+}
+struct Turn {                    // a quaternion, copied one float at a time
+    float x, y, z, w;
+    Turn(const Turn& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct TurnBits { uint32_t mBits[4]; };
+struct Mover { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual const Turn& GetOrientation(); virtual void v34(); virtual void v38(); virtual void SetOrientation(const Turn& q); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual Vector3 GetDirection(); };   // +0x30, +0x3c, +0x5c
+// both return the address of the result they are given
+typedef void** (__thiscall* FaceTowards)(cFollowBehavior* self, TurnBits* out, Mover* mover, const Vector3* target);   // a member: retail leaves `this` in ecx for it
+typedef const Turn* (__cdecl* Slerp)(TurnBits* out, const Turn& from, const Turn& to, float t);
+typedef const cVec3* (__cdecl* RotateVector)(cVec3* out, const cVec3& v, const cQuat& q);
+int FUN_00b3d550(float* q);      // 0x00b3d550, whether a quaternion is usable
+struct Axis {                    // a vector, copied one float at a time
+    float x, y, z;
+    explicit Axis(const cVec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+static __forceinline float Dot(const Vector3& a, const Axis& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // @ 0x00d59b00
 __declspec(noinline) float cFollowBehavior::Approach(cLocoObj* obj, const Vector3* pTarget, float dt, float speed, float turn)
 {
-    void* const pThis = obj;
-    QuatPair target;
-    FUN_00d58510(&target, pThis, (float*)(void*)pTarget);
-
-    Vector3 dir;
-    ((cSteerObj*)pThis)->GetDirection(&dir);
-
-    cVec3 rotated = mig59acb0::port59aed0::Rotate(*(const cVec3*)&g_acos_one, *(const cQuat*)&target);
-
-    float dot = dir.x * rotated.x + dir.y * rotated.y + dir.z * rotated.z;
-    if (dot > DAT_01485720)
-        dot = DAT_01485720;
-    if (dot < g_zero_13eb1bc)
-        dot = g_zero_13eb1bc;
-
-    float result = dot * speed;
-    float angle = (float)acos((double)dot);
-    if (angle < 3.402823466e+38f)
+    Mover* const mover = (Mover*)(void*)obj;
+    TurnBits target;
+    ((FaceTowards)&FUN_00d58510)(this, &target, mover, pTarget);
+    const Vector3 direction = mover->GetDirection();
+    float cosine;
     {
-        float t;
-        if (angle <= g_HK_REAL_ZERO)
+        cVec3 rotated;
+        const Axis wanted(*((RotateVector)&mig59acb0::port59aed0::Rotate)(&rotated, *(const cVec3*)&g_acos_one, *(const cQuat*)&target));
+        cosine = Larger(-1.0f, Smaller(1.0f, Dot(direction, wanted)));
+    }
+
+    // slow down when facing away
+    const float result = Larger(0.0f, cosine) * speed;
+    const float angle = (float)acos(cosine);
+    if (IsNormalOrZero(angle)) {
+        const float reach = dt * turn;
+        const float step = angle > 0.0f ? Smaller(1.0f, reach / angle) : 1.0f;
+        const Turn& from = mover->GetOrientation();
         {
-            t = DAT_01485720;
+            TurnBits result2;
+            const Turn slerped(*((Slerp)&FUN_005b2500)(&result2, from, (const Turn&)target, step));
+            target = (const TurnBits&)slerped;
         }
-        else
-        {
-            t = (dt * turn) / angle;
-            if (t > DAT_01485720)
-                t = DAT_01485720;
-        }
-        QuatPair q = FUN_005b2500(((cSteerObj*)pThis)->GetOrientation(), &target, t);
-        if (FUN_00b3d550(&q))
-            ((cSteerObj*)pThis)->SetOrientation(&q);
+        if ((char)FUN_00b3d550((float*)&target))
+            mover->SetOrientation((const Turn&)target);
     }
     return result;
 }
