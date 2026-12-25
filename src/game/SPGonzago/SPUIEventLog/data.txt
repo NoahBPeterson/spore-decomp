@@ -3,3 +3,5 @@
 016a09ac gAlphaFadeDuration
 016a0a5c gEventFadeDuration
 016a0afc gEventFadeDelay
+016a095c gpAwardIconLayout
+015a2c40 gLayoutStack

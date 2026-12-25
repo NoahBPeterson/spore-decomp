@@ -123,3 +123,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?ShouldStop@cPathLocomotion_s00ca_8710@@QAE_NM@Z  00ca28a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?NextSegment@cPathLocomotion_s00ca_8710@@QAE_NXZ  00ca2370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?UpdateClosest@@YAXPAPAURefCounted@@00UVec4@@@Z  00ca89b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?AddTarget@SimObject@@QAEXPAUSimTarget@@@Z  00cad7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

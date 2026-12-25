@@ -45,7 +45,6 @@
 00ec78e0  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ec8f40  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ec9250  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
-00ec92b0  433  complete behavior-dialog builder (layout lookup, window property calls, id label loop); equiv: UNSUPPORTED (unresolved refs ??2@YAPAXI@Z, ?cSPUILayout_FindWindowByID); flags: /O2 /MD /Gy /EHsc /TP
 00eca010  0  other: restored from match/slices/s00ec9e20/s00ec9e20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00eca920  0  other: restored from match/slices/s00ec9e20/s00ec9e20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ecabc0  376  completed reconstructionequiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- analysis helper: clones the 2x5 region slots with the 0x20-byte rep movsd (preserving each slot's window field) and increments the index of every record whose index is at least the argument's; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -29,15 +29,14 @@ void  FUN_004228e0(int a, int b);            // 0x4228e0
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
 void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
-extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
-extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
+extern wchar_t gEmptyString16[];        // 0x01667BAC empty string buffer
 struct WStr6 {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
-    WStr6() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(g_1667bae) {}
+    WStr6() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
@@ -73,18 +72,23 @@ struct CommandLineB : CommandLine {
 };
 
 // ---- items of slice s0092b840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
-extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
 struct WString_s0092_b840 {
     wchar_t* mpBegin;       // +0x00
     wchar_t* mpEnd;         // +0x04
     wchar_t* mpCapacity;    // +0x08
     char mAllocator;        // +0x0c (empty allocator, padding)
-    WString_s0092_b840() : mpBegin(gEmptyString), mpEnd(gEmptyString),
-                mpCapacity(g_1667bae) {}
+    WString_s0092_b840() : mpBegin(gEmptyString16), mpEnd(gEmptyString16),
+                mpCapacity(gEmptyString16 + 1) {}
     void Construct(const WString_s0092_b840& other);                     // 0x0056E2D0 copy ctor (placement)
-    void resize(unsigned count);                              // 0x00429520 resize
-    void erase(unsigned pos, unsigned count);                 // 0x004228E0 erase(pos,count)
+    __forceinline void assign(const wchar_t* first, const wchar_t* last) {          // 0x00423650
+        reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->assign(first, last);
+    }
+    __forceinline void resize(unsigned count) {                                     // 0x00429520
+        reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->resize(count);
+    }
+    __forceinline void erase(unsigned pos, unsigned count) {                        // 0x004228E0
+        reinterpret_cast<WStr6*>(this)->Erase(pos, count);
+    }
     void make_lower();                                        // 0x005E8E80 make_lower
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
@@ -96,7 +100,10 @@ struct WStringVec {
     WString_s0092_b840* mpCapacity;    // +0x08
     int mAllocator;         // +0x0c
     WStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    WString_s0092_b840* erase(WString_s0092_b840* pos);                          // 0x0092B700
+    __forceinline WString_s0092_b840* erase(WString_s0092_b840* pos) {            // 0x0092B700
+        return reinterpret_cast<WString_s0092_b840*>(
+            reinterpret_cast<WStringVector*>(this)->Erase(reinterpret_cast<WStr6*>(pos)));
+    }
     void DoInsertValue(WString_s0092_b840* pos, const WString_s0092_b840& value); // 0x00554C30
 };
 struct SplitBase {
@@ -107,7 +114,9 @@ struct SplitBase {
     virtual ~SplitBase();
     void Set(const short* s);
     void Set(const char* s);
-    void InsertArgument(const wchar_t* arg, int index);    // 0x0092B7B0
+    __forceinline void InsertArgument(const wchar_t* arg, int index) {    // 0x0092B7B0
+        reinterpret_cast<EA::CommandLine*>(this)->InsertArgument(arg, index);
+    }
     __forceinline SplitBase(const char* s) { Set(s); }
     __forceinline SplitBase(const short* s) { Set(s); }
 };
@@ -121,7 +130,7 @@ struct Splitable4 : SplitBase {
 // ---- items of slice s0092b840 end
 
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsstr(const wchar_t*, const wchar_t*);
-wchar_t* __cdecl StrIStrW(const wchar_t* s, const wchar_t* sub);   // 0x0092CC90
+short* __cdecl StrIStrW(short* s, short* sub);   // 0x0092CC90
 typedef wchar_t* (__cdecl *StrSearchFn)(const wchar_t*, const wchar_t*);
 
 // @ 0x0092b300
@@ -150,7 +159,7 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_str
         if (exact)
             search = (StrSearchFn)wcsstr;
         else
-            search = StrIStrW;
+            search = (StrSearchFn)StrIStrW;
         if (start < count) {
             unsigned i = start;
             int off = start << 4;
@@ -296,7 +305,7 @@ extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
 
 // @ 0x0092b700
-WStr6* WStringVector::Erase(WStr6* pos)
+__declspec(noinline) WStr6* WStringVector::Erase(WStr6* pos)
 {
     char* v = (char*)this;
     if ((char*)pos + 0x10 < *(char**)(v + 4))
@@ -334,28 +343,8 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
 
 namespace mig_0092b840 {
 
-struct WString_s0092b840 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; char mAllocator;
-    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
-    void assign(const wchar_t*, const wchar_t*);
-    void resize(unsigned);
-};
-struct WStringVec_s0092b840 {
-    WString_s0092b840* mpBegin; WString_s0092b840* mpEnd;
-    WString_s0092b840* mpCapacity; int mAllocator;
-};
-struct SplitBase_s0092b840 {
-    WStringVec_s0092b840 mArgs;
-    int mUnknown14;
-    WString_s0092b840 mText;
-    WString_s0092b840 mEmpty;
-    virtual ~SplitBase_s0092b840();
-    void Set(const short*);
-    void Set(const char*);
-};
-
 // @ 0x0092b840
-__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092b840* text, WStringVec_s0092b840* args)
+__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092_b840* text, WStringVec* args)
 {
     args->mpEnd = args->mpBegin;
     const wchar_t* p = text->mpBegin;
@@ -384,7 +373,7 @@ __declspec(noinline, nothrow) void Split_s0092b840(WString_s0092b840* text, WStr
             ++b;
             --e;
         }
-        WString_s0092b840* dst = args->mpEnd++;
+        WString_s0092_b840* dst = args->mpEnd++;
         dst->mpBegin = 0;
         dst->mpEnd = 0;
         dst->mpCapacity = 0;
@@ -398,7 +387,6 @@ __declspec(noinline, nothrow) void Split_s0092b840(WString_s0092b840* text, WStr
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
                           const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
 extern "C" int Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);               // 0x0087D9A0
-int GetCurrentAppPath(WString_s0092_b840* out);                      // 0x0092B5F0
 
 static unsigned WStrLen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -423,7 +411,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
                            ? &cmdline->mEmpty
                            : cmdline->mArgs.mpBegin;
         if (src != &firstArg)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&firstArg)->assign(src->mpBegin, src->mpEnd);
+            firstArg.assign(src->mpBegin, src->mpEnd);
     }
 
     wchar_t buffer[512];
@@ -438,7 +426,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
         wchar_t c;
         do { c = *s++; *d++ = c; } while (c);
     } else {
-        GetCurrentAppPath(&appPath);
+        GetCurrentAppPath(reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(&appPath));
         wchar_t* d = buffer;
         const wchar_t* s = appPath.mpBegin;
         wchar_t c;
@@ -447,11 +435,11 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
 
     if (hasArgs) {
         if (appPath.size() == 0)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
+            appPath.assign(buffer, buffer + WStrLen(buffer));
 
         // Directory portion of the application path, made lower case.
         WString_s0092_b840 exeDir;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&exeDir)->assign(appPath.mpBegin, appPath.mpEnd);
+        exeDir.assign(appPath.mpBegin, appPath.mpEnd);
         int slash = LastIndexOf(exeDir, L"/");
         if (slash >= 0)
             exeDir.erase(0, (unsigned)slash + 1);
@@ -462,7 +450,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
 
         // Directory portion of the first argument, made lower case.
         WString_s0092_b840 argDir;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&argDir)->assign(firstArg.mpBegin, firstArg.mpEnd);
+        argDir.assign(firstArg.mpBegin, firstArg.mpEnd);
         slash = LastIndexOf(argDir, L"/");
         if (slash >= 0 &&
             ((isalpha((unsigned char)argDir[0]) && argDir[1] == L':') ||
@@ -483,21 +471,21 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
             }
             cmdline->InsertArgument(appPath.mpBegin, 0);
         } else {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
+            appPath.assign(buffer, buffer + WStrLen(buffer));
             if (appPath.size() != 0)
                 cmdline->InsertArgument(appPath.mpBegin, 0);
         }
     } else {
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
+        appPath.assign(buffer, buffer + WStrLen(buffer));
         if (appPath.size() != 0)
             cmdline->InsertArgument(appPath.mpBegin, 0);
     }
 }
 
-namespace mig_0092b840 {
+using mig_0092b840::Split_s0092b840;
 
 // @ 0x0092c0c0
-void SplitBase_s0092b840::Set(const short* s)
+void SplitBase::Set(const short* s)
 {
     if (s != 0) {
         const short* p = s;
@@ -510,7 +498,7 @@ void SplitBase_s0092b840::Set(const short* s)
 }
 
 // @ 0x0092c130
-void SplitBase_s0092b840::Set(const char* s)
+void SplitBase::Set(const char* s)
 {
     if (s != 0) {
         unsigned len = (unsigned)strlen(s);
@@ -522,8 +510,6 @@ void SplitBase_s0092b840::Set(const char* s)
     }
     Split_s0092b840(&mText, &mArgs);
 }
-
-} // namespace mig_0092b840
 
 // @ 0x0092c1b0
 __declspec(noinline) Splitable3::Splitable3(const char* s)

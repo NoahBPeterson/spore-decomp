@@ -94,7 +94,8 @@ struct Elem_s009b1d80 {
     uint8_t pad218[0x468 - 0x218];
 };
 
-extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
+struct creature_bone_node_s009b05b0;
+void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count);
 
 static __inline void push_unique(int* arr, uint32_t* count, int value)
 {
@@ -238,7 +239,7 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
         Elem_s009b1d80* t = elem;
         Elem_s009b1d80* p = elem->f214;
         if (p != 0 && p->f210 == elem->f210) t = p;
-        FUN_009b05b0(t, out, count);
+        FUN_009b05b0(reinterpret_cast<creature_bone_node_s009b05b0*>(t), reinterpret_cast<uint32_t*>(out), count);
         return;
     }
     case 0x1c00:
@@ -372,10 +373,6 @@ struct creature_static_data_s009b2340 {
   char pad_370[0x384 - 0x370];
   creature_body_vector_s009b2340 Bodies;       // +0x384
 };
-
-// 0x009b1d80 (cdecl, 5 args): called for each accepted body unless bNoRecurse.
-void FUN_009b1d80(unsigned long* pResult, unsigned long& nResult, const creature_static_data_s009b2340& data,
-                                const creature_body_static_data_s009b2340& body, const context_target& target);
 
 inline int FixedUpmult_s009b2340(float f) { return SseFloorToInt(f * 100.0f); }
 inline unsigned long min_s009b2340(unsigned long a, unsigned long b) { return (b < a) ? b : a; }
@@ -556,7 +553,11 @@ unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigne
         }
       }
       if (!bNoRecurse)
-        FUN_009b1d80(result, nResult, data, body, target);
+        // 0x009b1d80 (cdecl, 5 args): called for each accepted body unless bNoRecurse.
+        FUN_009b1d80(reinterpret_cast<int*>(result), reinterpret_cast<uint32_t*>(&nResult),
+                     reinterpret_cast<Mgr_s009b1d80*>(const_cast<creature_static_data_s009b2340*>(&data)),
+                     reinterpret_cast<Elem_s009b1d80*>(const_cast<creature_body_static_data_s009b2340*>(&body)),
+                     reinterpret_cast<Msg_s009b1d80*>(const_cast<context_target*>(&target)));
     }
     break;
   }

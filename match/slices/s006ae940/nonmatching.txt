@@ -1,3 +1,2 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
 006aee60 434  build memory stream for a finished async request: EH prologue + long vtable-slot sequence; equiv UNSUPPORTED (0/400 valid: fault(read)=307, fault(write)=92)
-006af720 375  "1URL" MemoryStream read/append: EH prologue + stream vtable slots differ; equiv UNSUPPORTED (0/400 valid: fault(read)=378, fake-arity=21)

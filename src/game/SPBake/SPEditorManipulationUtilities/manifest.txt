@@ -256,3 +256,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RepinBlockToTorso@@YAXPAUcSPEditorBlock_s0049_fbd0@@UcSPVector3_s0049_fbd0@@UcSPMatrix3_s0049_fbd0@@_N@Z  0049fbd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CollectPartsRec@SP@@YA_NPAVcSPEditorBlock_s0048_c0f0@1@AAU?$vector_s0048_c0f0@PAVcSPEditorBlock_s0048_c0f0@SP@@@@@Z  0048ccf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeState@SnapBlock@m00437400@@QAEXH@Z  00437990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SignFromBlock@cSPEditorLimbJoint_s0048_6910@SP@@QAEH_N@Z  004876b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Sign@cSPEditorLimbJoint_s0048_6910@SP@@QAEH_N@Z  004874c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

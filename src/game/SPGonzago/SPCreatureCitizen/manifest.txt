@@ -81,3 +81,4 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ApplyAttack@cCreatureBase@@QAEDPAX00@Z  00c23e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c24480@CitizenCall@@QAEHXZ  00c24480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?UpdateSelectionFlags@cCreatureCitizen@@QAEXXZ  00c26d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetBundleCapacity@cInteractionAgent@@UAEMI@Z  00c22560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

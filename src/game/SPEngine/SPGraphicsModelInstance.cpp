@@ -22,6 +22,8 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 inline void* operator new(size_t, void* p) { return p; }   // placement new without placement delete, as eastl declares it
 #include <math.h>
 #include "SP/Accessor.h"
+#include "SP/cDirectPropertyList.h"
+#include <string.h>
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct cModelSet;
 bool SkinCollect(cModelSet *, int, unsigned int *, float *);
@@ -79,6 +81,14 @@ static const char* const kEastlAllocatorFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 // ---- Basic math / container helpers ----
+
+// Definitions elsewhere in src/game that the stand-ins below forward to.
+struct RefVector { ~RefVector(); void resize(unsigned int n); };                 // SPGonzago/_at_00410000.cpp
+struct IntVec { void DoPushBackAux(uint32_t* pos, const uint32_t& value); };     // SPGonzago/_at_00420000.cpp
+struct cDynDrawG;
+struct ShaderDataVec { void Push(); };                                           // SPEngine/_at_00770000.cpp
+namespace rw { namespace oldanimation { class KeyframeAnimation; } }
+class cMultiBlender { public: bool AnyAnimating(); void SetFrame(unsigned int handle, float frame); int Bind(void* handle); };
 
 struct cVec3POD { float x, y, z; };
 
@@ -337,7 +347,7 @@ inline void RcReleaseChecked(cRefCounted* p) {
 extern const float kOne;              // 0x01485720
 extern const float kNegOne;           // 0x013eb1bc
 extern const float kFltMax;           // 0x0140d56c
-extern const float kNegFltMax;        // 0x013f51ac
+extern const float gNegFltMax;        // 0x013f51ac
 extern const float kDefPosX;          // 0x0162e88c
 extern const float kDefPosY;          // 0x0162e890
 extern const float kDefPosZ;          // 0x0162e894
@@ -349,29 +359,29 @@ extern char vtbl_GmeRefCount[];       // 0x013ef094
 extern char vtbl_cModelInstance[];    // 0x0140d638
 extern wchar_t gEmptyString16[2];     // 0x01667bac
 extern unsigned kChannelMaskTable[];  // 0x0140d5ac
-extern float kWeightFallbackX, kWeightFallbackY, kWeightFallbackZ; // 0x0162e898
+float kWeightFallbackX = 0.0f, kWeightFallbackY = 0.0f, kWeightFallbackZ = 0.0f; // 0x0162e898
 
-extern struct { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; }* g_AppProps; // 0x015fd918
-extern char  g_ShaderBuf62b870[];     // 0x0162b870
-extern char* g_ShaderBuf62e880;       // 0x0162e880
-extern int   g_ShaderBoneCount;       // 0x0162e874
-extern char  g_ShaderBuf62e870[];     // 0x0162e870
+struct cAppPropsView { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; };
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
+struct cBoneMatrix_s73bb40;
+extern cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[];   // 0x0162b870
+char* g_ShaderBuf62e880 = 0;          // 0x0162e880
+int   g_ShaderBoneCount = 0;          // 0x0162e874
+char  g_ShaderBuf62e870[4] = { 0 };   // 0x0162e870
 extern char  g_ShaderBuf5377cc[];     // 0x015377cc
 extern char  g_ShaderBuf5379d8;       // 0x015379d8
-extern int   g_primType;              // 0x016f85a8
-extern const void* g_vertDesc;        // 0x016f65a0
-extern unsigned g_softState;          // 0x016f9110
-extern unsigned g_dirty;              // 0x016f9528
-extern int      g_xfType;             // 0x016f96a0
-extern cMatrix44Raw* g_xfPtr;         // 0x016fa380
-extern cMatrix44Raw  g_xfLocal;       // 0x016fa4f0
+extern "C" unsigned int g_primitiveType;   // 0x016f85a8
+extern "C" void* g_vertexDescriptor;  // 0x016f65a0
+extern unsigned int g_softStateUpdated;    // 0x016f9110
+extern unsigned int gSoftStateDirty;       // 0x016f9528
+extern unsigned int g_transformType;       // 0x016f96a0
+extern void* g_effectsTransform;           // 0x016fa380
+extern float gTransformLocalCopy[16];      // 0x016fa4f0
 
-extern "C" void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);               // 0x011e0744
-extern "C" void  __cdecl CopyWords(void* dst, void* src, unsigned bytes);                         // 0x011e0744
-extern "C" int   __cdecl VertexDescriptor_AreEqual(const void*, const void*);                     // 0x011f2e70
 extern "C" void  __cdecl rw_AllocSerialized();                                                    // 0x007c5490
 extern "C" void  __cdecl ExportMeshesFromArena(int r, int outVec);                                // 0x00730210
 extern "C" void  __cdecl ExportMeshesFromArenaAlt(int r, int outVec);                             // 0x0072fff0
+extern "C" int   __cdecl VertexDescriptor_AreEqual(const void*, const void*);                     // 0x011f2e70
 extern "C" void  __stdcall ehvec_dtor(void* p, unsigned size, int cnt, void (__thiscall* d)(void*)); // 0x011e0b22
 extern "C" void  __cdecl Elem8Dtor();                                                             // 0x00c2e4e0
 extern "C" int   __cdecl AllocPickDesc4(void* buf, int a, int b);                                 // 0x01201660
@@ -437,7 +447,7 @@ struct SpUIntVector {
     void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x004558a0
     void erase(uint32_t* first, uint32_t* last)
     {
-        EASTL_memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
     }
     void clear() { erase(mpBegin, mpEnd); }
@@ -489,13 +499,12 @@ struct cMeshVec : public cMeshVecBase {
     ~cMeshVec() { DestroyRange(mpBegin, mpEnd); }
 };
 
-struct cRefVecL {
+struct cRefVecL : RefVector {
     cRefPtr* mpBegin;
     cRefPtr* mpEnd;
     cRefPtr* mpCap;
     uint32_t mAlloc;
     cRefVecL() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~cRefVecL();                                      // 0x0041eb80
     void DoInsertValue(cRefPtr* pos, const cRefPtr& v); // 0x00424430
     void push_back(const cRefPtr& v) {
         if (mpEnd < mpCap)
@@ -505,13 +514,12 @@ struct cRefVecL {
     }
 };
 
-struct cRefVecL_34b0 {
+struct cRefVecL_34b0 : RefVector {
     cRefPtr* mpBegin;
     cRefPtr* mpEnd;
     cRefPtr* mpCap;
     uint32_t mAlloc[2];
     cRefVecL_34b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~cRefVecL_34b0();                                 // 0x0041eb80
 };
 
 struct cAnimGroupVector {
@@ -534,7 +542,7 @@ struct cAnimGroupVector {
     }
 };
 
-struct cFixedVec64 {
+struct cFixedVec64 : IntVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCap;
@@ -547,12 +555,11 @@ struct cFixedVec64 {
         if (mpBegin && mpBegin != mpPool)
             operator delete[](mpBegin);
     }
-    void DoPushBackAux(int* pos, const int& v); // 0x004281d0
     void push_back(const int& v) {
         if (mpEnd < mpCap)
             ::new (mpEnd++) int(v);
         else
-            DoPushBackAux(mpEnd, v);
+            DoPushBackAux((uint32_t*)mpEnd, (const uint32_t&)v);
     }
 };
 
@@ -597,17 +604,15 @@ struct cVecIntInsert2 {
 };
 
 struct cRefVecAssign { void Assign(const void* src); };     // 0x0041ebe0
-struct cRefVecResize { void resize(unsigned int n); };                // 0x0041ee90
 struct cKeyPair { int key; void* value; };
 struct IdPtrVec {
     cKeyPair* mpBegin; cKeyPair* mpEnd; cKeyPair* mpCap; int mAlloc[2];
     IdPtrVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~IdPtrVec(); // 0x00421190
 };
-struct cRefVector5 {
+struct cRefVector5 : RefVector {
     void** mpBegin; void** mpEnd; void** mpCap; int mAlloc[2];
     cRefVector5() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~cRefVector5(); // 0x0041eb80
 };
 
 struct cPodVector5 {
@@ -694,15 +699,42 @@ struct cAnimBlender {
     uint32_t mPad8[5];
     cAnimDef* mDef;
     float mTime;
-    bool AnyAnimating();                     // 0x0075a6e0
-    void SetAnimating(cAnimDef* a, bool v);  // 0x0075b6e0
+    __forceinline bool AnyAnimating() {                      // 0x0075a6e0
+        return ((::cMultiBlender*)this)->AnyAnimating();
+    }
+    __forceinline void SetAnimating(cAnimDef* a, bool v);    // 0x0075b6e0
     void SetLooping(bool v);                 // 0x0075a770
     void SetWeight(cAnimDef* d, float w);    // 0x0075b630
-    void SetAnimTime(cAnimDef* d, float t);  // 0x0075b5d0
+    __forceinline void SetAnimTime(cAnimDef* d, float t);    // 0x0075b5d0
     void SetAllTime(float t);                // 0x0075a690
-    void SetAnim(cAnimDef* d, float start);  // 0x011fdba0
+    __forceinline void SetAnim(cAnimDef* d, float start) {   // 0x011fdba0
+        ((::cMultiBlender*)this)->SetFrame((unsigned int)d, start);
+    }
     int Seek(float t);                   // 0x011fe600
 };
+
+struct Obj_s741b10;
+struct BlenderVT_s741b10;
+class cMultiBlender { public:
+    uint32_t w0; BlenderVT_s741b10* vt;
+    void ResetAll();                                                             // 0x0075b410
+    void SetAnimTime(::rw::oldanimation::KeyframeAnimation* anim, float time);   // 0x0075b5d0
+    void SetAnimating(::rw::oldanimation::KeyframeAnimation* anim, bool value);  // 0x0075b6e0
+    void SetBlending(::rw::oldanimation::KeyframeAnimation* anim, bool value);   // 0x0075b790
+    __forceinline void SetBlending(Obj_s741b10* res, bool value) {
+        SetBlending((::rw::oldanimation::KeyframeAnimation*)res, value);
+    }
+    __forceinline int Bind(void* handle) { return ((::cMultiBlender*)this)->Bind(handle); }   // 0x011fdff0
+    __forceinline void SetFrame(Obj_s741b10* first, float t) {                                // 0x011fdba0
+        ((::cMultiBlender*)this)->SetFrame((unsigned int)first, t);
+    }
+};
+__forceinline void cAnimBlender::SetAnimating(cAnimDef* a, bool v) {
+    ((cMultiBlender*)this)->SetAnimating((::rw::oldanimation::KeyframeAnimation*)a, v);
+}
+__forceinline void cAnimBlender::SetAnimTime(cAnimDef* d, float t) {
+    ((cMultiBlender*)this)->SetAnimTime((::rw::oldanimation::KeyframeAnimation*)d, t);
+}
 
 struct cAnimBinding {
     cAnimBlender* mBlender;
@@ -1013,7 +1045,6 @@ struct cResManager {
     virtual void q30();
     virtual void KeyToName(const cResKey* key, cEString16* out);
 };
-cResManager* __cdecl GetManager(); // 0x0067dcd0
 
 struct cMatInfo;
 struct cMatRes;
@@ -1084,8 +1115,7 @@ struct __declspec(align(16)) cDispatchCtx {
     int mResult;
 };
 
-struct cShaderDataObj {
-    void Push(); // 0x007789d0
+struct cShaderDataObj : ShaderDataVec {
 };
 
 struct cVertDesc {
@@ -1186,7 +1216,7 @@ struct __declspec(align(16)) cPickQuery_540 {      // 0xf4 bytes, global singlet
 struct cPickAllocVT { char mPad[0x18]; int (__thiscall* Query)(void* self, cPickQuery_540* q, const void* basis); };
 struct cPickAlloc { char mPad[0x20]; cPickAllocVT* mVt; };
 
-extern cPickContext* g_pPickCtx; // 0x0162eaec
+cPickContext* g_pPickCtx = 0; // 0x0162eaec
 extern cPickQuery* gPickQuery;   // 0x0162eaec
 static cPickQuery_540* gPickQuery_540; // 0x0162eaf4
 rw::BaseResourceDescriptors<4> __cdecl PickQueryStage1_540(int a, int b); // 0x01204110
@@ -1322,6 +1352,8 @@ struct cModelInstanceRetail : cRCBase {
     bool ConstructFromArenaResource(cSrcModel* p);      // 0x00741a40
 
     cModelAnimData* AnimData() { return (cModelAnimData*)mAnimData.p; }
+    cModelArenaResource* ArenaResource() { return (cModelArenaResource*)mResource.p; }
+    ::cDynDrawG* DynDraw() { return (::cDynDrawG*)mAnimData.p; }
     cDispatchListener* DispatchListener() { return (cDispatchListener*)mDynamicDraw.p; }
     cResOwner* ResOwner() { return (cResOwner*)mDynamicDraw.p; }
     cExternalTable* HullTable() { return (cExternalTable*)mHull.p; }
@@ -2081,7 +2113,7 @@ cSkinBinding* cModelAnimData::SetBoneCallback(int boneIndex, void* callback, voi
         return (cSkinBinding*)ret;
     int idx = (unsigned char)mAnimGroups.mpBegin[boneIndex].mBindingIdx;
     if ((signed char)idx < 0) {
-        unsigned gp = (unsigned)(void*)&mAnimGroups.mpBegin[boneIndex];
+        unsigned gp = (unsigned)&mAnimGroups.mpBegin[boneIndex];
         return (cSkinBinding*)((gp & ~0xFFu) | (unsigned)(unsigned char)idx);
     }
     cSkinBinding* m = &mSkinBegin[idx];
@@ -2585,7 +2617,7 @@ bool cModelAnim::AbilityMethodE(float* out)
 bool SP::cModelInstanceRetail::FillTransform(float* out)
 {
     if (mResourceInfo.a.mAlloc[1] != 0)
-        ReleaseBoundResource((cBoundResource *)((void*)mResourceInfo.a.mAlloc[1]), 0);
+        ReleaseBoundResource((cBoundResource *)mResourceInfo.a.mAlloc[1], 0);
 
     SP::cSkinBinding* skin = (SP::cSkinBinding*)mResourceInfo.b.mpBegin;
     if (skin != 0 && skin->mInfo != 0) {
@@ -2669,11 +2701,11 @@ int SP::cModelInstanceRetail::GetArenaResource()
 {
     int result;
     {
-        cModelArenaResource* p = (cModelArenaResource*)mResource.p;
+        cModelArenaResource* p = ArenaResource();
         result = p ? p->GetInterface(0x2f4e681b) : 0;
     }
     if (result == 0) {
-        cModelArenaResource* p = (cModelArenaResource*)mResource.p;
+        cModelArenaResource* p = ArenaResource();
         if (p) {
             cArenaHolder* h = (cArenaHolder*)p->GetInterface(0xe6bce5);
             if (h && h->mpEnd - h->mpBegin == 1) {
@@ -2887,7 +2919,7 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
     return false;
 }
 
-extern cPickContext* g_pRayCastCtx; // 0x0162eaf0
+cPickContext* g_pRayCastCtx = 0; // 0x0162eaf0
 cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
 
 // @ 0x0073e410
@@ -3104,9 +3136,9 @@ struct cDynDrawG { uint32_t mPad[0x14]; cElemVecG mElems; };
 bool SP::cModelInstanceRetail::GetMeshes(void* a)
 {
     if (mDynamicDraw.p) {
-        int n = ((cDynDrawG*)mAnimData.p)->mElems.size();
+        int n = DynDraw()->mElems.size();
         for (int i = 0; i < n; ++i) {
-            cDynDrawElem* e = &((cDynDrawG*)mAnimData.p)->mElems[i];
+            cDynDrawElem* e = &DynDraw()->mElems[i];
             if (e->p8) {
                 if (e->p0) {
                     struct cMeshItem { int mPad; void** mVt; };
@@ -3123,7 +3155,7 @@ bool SP::cModelInstanceRetail::GetMeshes(void* a)
         if ((*(GetDynMeshesFn**)mDynamicDraw.p)[6](mDynamicDraw.p, a))
             return true;
     }
-    cModelArenaResource* r1 = (cModelArenaResource*)mResource.p;
+    cModelArenaResource* r1 = ArenaResource();
     if (r1) {
         int r = r1->GetInterface(0xe6bce5);
         if (r) {
@@ -3131,7 +3163,7 @@ bool SP::cModelInstanceRetail::GetMeshes(void* a)
             return true;
         }
     }
-    cModelArenaResource* r2 = (cModelArenaResource*)mResource.p;
+    cModelArenaResource* r2 = ArenaResource();
     if (r2) {
         int r = r2->GetInterface(0x2f4e681b);
         if (r) {
@@ -3170,11 +3202,11 @@ void SP::cModelInstanceRetail::SetDrawTransform(const void* srcv, void* outv)
     else
         out->mType = 2;
     int ty = out->mType;
-    g_dirty |= 1;
-    g_xfType = ty;
-    g_xfPtr = &g_xfLocal;
-    *(cMatrix44*)&g_xfLocal = *(const cMatrix44*)out;
-    ((cModelAnimData*)mAnimData.p)->Notify((cNotifyOther*)out);
+    gSoftStateDirty |= 1;
+    g_transformType = ty;
+    g_effectsTransform = gTransformLocalCopy;
+    *(cMatrix44*)gTransformLocalCopy = *(const cMatrix44*)out;
+    AnimData()->Notify((cNotifyOther*)out);
 }
 
 // @ 0x0073ede0
@@ -3191,10 +3223,10 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
     }
     cVertDesc* vd = *obj->mVertDesc;
     unsigned char fl14 = (unsigned char)(vd->mFlags >> 14);
-    if ((fl14 & 1) && !ctx->mFlag48 && g_AppProps->mSub3c->mFlag58 == 0) {
+    if ((fl14 & 1) && !ctx->mFlag48 && ((cAppPropsView*)SP::sAppProperties)->mSub3c->mFlag58 == 0) {
         if (ctx->mCount4c) {
             cDynDraw* dd = (cDynDraw*)mAnimData.p;
-            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : g_ShaderBuf62b870;
+            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : (char*)gBoneMatrices_s73bb40;
             if (mResourceInfo.b.mpBegin != mResourceInfo.b.mpEnd) {
                 g_ShaderBuf62e880 = g_ShaderBuf62e880 + ((InsBE*)mResourceInfo.b.mpBegin)[idx].a * 0x30;
                 g_ShaderBoneCount = ((InsBE*)mResourceInfo.b.mpBegin)[idx].b;
@@ -3218,10 +3250,10 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
             }
         }
     }
-    g_primType = obj->mPrimInfo->mPrimType;
-    if (g_vertDesc == 0 || !VertexDescriptor_AreEqual(g_vertDesc, vd))
-        g_softState |= 0x100000;
-    g_vertDesc = vd;
+    g_primitiveType = obj->mPrimInfo->mPrimType;
+    if (g_vertexDescriptor == 0 || !VertexDescriptor_AreEqual(g_vertexDescriptor, vd))
+        g_softStateUpdated |= 0x100000;
+    g_vertexDescriptor = vd;
     vd->SetActiveVertexDescriptor();
     if (sd) sd->Push();
     if (ctx->mShaderData) ctx->mShaderData->Push();
@@ -3615,14 +3647,13 @@ InsBE* __cdecl InsBCopyBackward(InsBE* first, InsBE* last, InsBE* result)
     return result;
 }
 
-struct cMeshProvider { void GetMeshes(cMeshVec& out); }; // 0x0073eb90
 
 // @ 0x0073fe80
 bool __fastcall ValidateA(char* self)
 {
     bool ok = false;
     cMeshVec meshes;
-    (*(cMeshProvider**)(self + 0xc))->GetMeshes(meshes);
+    (*(SP::cModelInstanceRetail**)(self + 0xc))->GetMeshes(&meshes);
     cDeformQuery q;
     if (BuildQuery(&q, &meshes, *(int*)(self + 0x10)) && q.m0c == 3) {
         int i = 0;
@@ -3641,7 +3672,7 @@ bool __fastcall ValidateB(char* self)
 {
     bool ok = false;
     cMeshVec meshes;
-    (*(cMeshProvider**)(self + 0xc))->GetMeshes(meshes);
+    (*(SP::cModelInstanceRetail**)(self + 0xc))->GetMeshes(&meshes);
     cDeformQuery q;
     if (BuildQuery(&q, &meshes, *(int*)(self + 0x10)) && q.m0c == 3) {
         int i = 0;
@@ -3822,7 +3853,7 @@ int SP::cModelAnimData::GetBoneIDs(uint32_t* dst)
         cIdSet* ids = m->mInfo->mIdSet;
         uint32_t* data = ids->mData;
         n = Min(ids->mCount, (uint32_t)boneCount);
-        CopyWords(dst, data, n * 4);
+        memcpy(dst, data, n * 4);
     }
     uint32_t* end = dst + r->mBoneCount;
     for (uint32_t* p = dst + n; p != end; ++p)
@@ -4025,7 +4056,7 @@ SP::cModelInstanceRetail::cModelInstanceRetail()
     mHullRegionMap = 0;
     cBBoxPOD* __restrict hb = &mHullBoundingBox;
     hb->mMin = cVec3(fltMax, fltMax, fltMax);
-    hb->mMax = cVec3(kNegFltMax, kNegFltMax, kNegFltMax);
+    hb->mMax = cVec3(gNegFltMax, gNegFltMax, gNegFltMax);
     mDynamicDraw.p = 0;
     mAnimData.p = 0;
     mLastPoseUpdateLo = -1;
@@ -4097,7 +4128,7 @@ void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
     cArenaAccessor* arena = src->mArena;
     int n = arena->GetNumExportedObjects();
     mBoundingBox.mMin = cVec3(kFltMax, kFltMax, kFltMax);
-    mBoundingBox.mMax = cVec3(kNegFltMax, kNegFltMax, kNegFltMax);
+    mBoundingBox.mMax = cVec3(gNegFltMax, gNegFltMax, gNegFltMax);
     cMaterialManager* mm = (cMaterialManager *)SP::MaterialManager();
     for (int i = 0; i < n; ++i) {
         cExportedObj x;
@@ -4106,7 +4137,7 @@ void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
         case 0x2000c: {
             cResKey key = src->mKey;
             cEString16 name;
-            GetManager()->KeyToName(&key, &name);
+            ((cResManager*)SP::ResourceManager())->KeyToName(&key, &name);
             break;
         }
         case 0x2001a: {
@@ -4428,7 +4459,7 @@ void SP::cModelInstanceRetail::SetRegionMaterialInfo(int tag, cRefCountedInterlo
         return;
     cRefVector5& refs = mResourceInfo.refs;
     if (refs.mpBegin == refs.mpEnd)
-        ((cRefVecResize*)&refs)->resize((int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin));
+        ((RefVector*)&refs)->resize((int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin));
     int n = (int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin);
     for (int i = 0; i < n; i++) {
         rw::graphics::EmbeddedState* es = ((cLoadedModel*)mResourceInfo.c.mpBegin[i])->mpState;
@@ -4449,7 +4480,7 @@ bool SP::cModelInstanceRetail::GetBakedMeshes(cTransformData* xf, cRefVecL* out)
     if (meshes.mpBegin == meshes.mpEnd)
         return false;
     uint32_t buf[0x2ffc / 4];
-    int bones = ((cModelAnimData*)mAnimData.p)->GetBoneTransforms((cMDBoneTransform*)buf);
+    int bones = AnimData()->GetBoneTransforms((cMDBoneTransform*)buf);
     int n = (int)(meshes.mpEnd - meshes.mpBegin);
     for (int i = 0; i < n; i++) {
         cRefPtr obj(new ("Graphics", 0, 0, 0, 0) cSkinnedMeshObj);
@@ -4470,7 +4501,7 @@ bool SP::cModelInstanceRetail::GetBakedMeshes(cTransformData* xf, cRefVecL* out)
 // @ 0x007434b0
 bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
 {
-    cModelAnimData* anim = (cModelAnimData*)mAnimData.p;
+    cModelAnimData* anim = AnimData();
     if (anim->mCounterLo == mLastPoseUpdateLo && anim->mCounterHi == mLastPoseUpdateHi) {
         if (out) {
             ((cVec3*)out)[1] = mHullBoundingBox.mMax;
@@ -4489,7 +4520,7 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
     GetBakedMeshes(&xf, (cRefVecL*)&meshes);
     cBBoxPOD* __restrict hbInit = &mHullBoundingBox;
     hbInit->mMin = cVec3(kFltMax);
-    hbInit->mMax = cVec3(kNegFltMax);
+    hbInit->mMax = cVec3(gNegFltMax);
     cBBoxPOD* hb = &mHullBoundingBox;
     int n = (int)(meshes.mpEnd - meshes.mpBegin);
     for (int i = 0; i < n; i++) {
@@ -4546,7 +4577,7 @@ template cSkinBinding* eastl::copy_backward_impl::do_copy<cSkinBinding>(cSkinBin
 template PartTransform* eastl::uninitialized_copy_ptr<PartTransform>(PartTransform*, PartTransform*, PartTransform*);
 
 // @ 0x0073bd60 — collect textures and materials into a manager.
-extern "C" void TextureCollect(void* tex, void* a, void* b);   // 0x007140e0
+void CollectTextures(void* obj, void* outVec, bool (*filter)(void*));   // 0x007140e0
 
 struct ResListW {
     char pad0[0x30];
@@ -4564,7 +4595,7 @@ void ResListW::Collect(void* a, void* b)
     void** end = mMatEnd;
     for (; p != end; ++p) {
         if (*p != 0)
-            TextureCollect(*p, a, b);
+            CollectTextures(*p, a, (bool (*)(void*))b);
     }
     p = mTexBegin;
     end = mTexEnd;
@@ -4608,8 +4639,8 @@ struct cBoneState_s73bb40 {
     char pad49[3];
     int mCount;                     // +0x4c
 };
-extern cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[0x100];   // 0x0162b870
-extern unsigned char* gShaderFlag;                          // 0x016f6ee0
+cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[0x100];   // 0x0162b870
+extern "C" unsigned int* g_shaderMaskPtr;                   // 0x016f6ee0
 
 void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
 {
@@ -4677,9 +4708,9 @@ void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
         }
     }
     int v = 0;
-    if (failed && gShaderFlag != 0 && (*gShaderFlag & 1))
+    if (failed && g_shaderMaskPtr != 0 && (*g_shaderMaskPtr & 1))
         v = 8;
-    FUN_00777ae0(0x207, (void*)(intptr_t)v, 0);
+    FUN_00777ae0(0x207, (void*)v, 0);
     if (self->mNumExternalBones != 0)
         memcpy(gBoneMatrices_s73bb40, self->mExternalBoneTable, self->mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
 }
@@ -4711,7 +4742,7 @@ bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
 namespace SP {
 
 struct Obj_s741b10;
-} class cMultiBlender; namespace SP { using ::cMultiBlender;
+
 
 struct Res_s741b10 { uint32_t w0, w4, w8, resId; int key; };
 
@@ -4792,14 +4823,10 @@ struct FixedObjVec_s741b10 {
 
 struct Matrix3_s741b10 { float m[9]; Matrix3_s741b10(const Matrix3_s741b10& src); };   // 0x0041cb40
 extern const Matrix3_s741b10 g_Matrix0162e9cc;
-extern const float g_f0162e88c;                            // 0x0162e88c
-extern const float g_f0162e890;                            // 0x0162e890
-extern const float g_f0162e894;                            // 0x0162e894
-extern const float g_f01485720;                            // 0x01485720
 
 struct Xf_s741b10 {
     uint16_t a, b; float f0, f1, f2, w; Matrix3_s741b10 m;
-    Xf_s741b10() : m(g_Matrix0162e9cc) { f0 = g_f0162e88c; f1 = g_f0162e890; f2 = g_f0162e894; a = 0; b = 0; w = g_f01485720; }
+    Xf_s741b10() : m(g_Matrix0162e9cc) { f0 = ::kDefPosX; f1 = ::kDefPosY; f2 = ::kDefPosZ; a = 0; b = 0; w = ::kOne; }
 };
 
 struct Elem_s741b10 { uint32_t a, b; Elem_s741b10(); ~Elem_s741b10(); };               // 0x006c0fa0 / 0x00c2e4e0
@@ -4818,8 +4845,6 @@ struct Pool_s741b10 {
 };
 extern Pool_s741b10* g_pool;                                       // 0x016c8b44
 
-struct PropList_s741b10 { char GetDescription(const void* key); }; // 0x006a25a0
-extern PropList_s741b10* g_props;                                  // 0x015fd918
 static const uint32_t kPropKey_s741b10 = 0x0138fdbe;              // property id (immediate, not an address)
 
 struct BlenderVT_s741b10 {
@@ -4828,12 +4853,7 @@ struct BlenderVT_s741b10 {
     void  (__thiscall* setTime)(cMultiBlender*, float);
     void  (__thiscall* setFlags)(cMultiBlender*, uint32_t);
 };
-} using namespace ::SP; class cMultiBlender { public:
-    uint32_t w0; BlenderVT_s741b10* vt;
-    void SetBlending(Obj_s741b10* res, int z);        // 0x0075b790
-    void Bind(uint32_t v);                      // 0x011fdff0
-    void SetFrame(Obj_s741b10* first, float t);             // 0x011fdba0
-}; namespace SP { 
+
 
 MemoryDescriptor GetResourceDescriptor_s741b10(uint32_t res, uint32_t flags, int count, int a, int b);   // 0x0075b190
 } MemoryDescriptor ControllerLayout(uint32_t res, uint32_t flags, int z); namespace SP { using ::ControllerLayout;                                  // 0x011fdf00
@@ -4887,7 +4907,7 @@ static __forceinline cMultiBlender* MakeBlender_s741b10(cModelInstance_s741b10* 
             h.z0 = 0; h.z1 = 0; h.z2 = 0;
         }
         bl = (SP::cMultiBlender *)(ControllerCreate((void **)&h, res, flags, 0));
-        bl->Bind(*first->p28);
+        bl->Bind((void*)*first->p28);
         bl->SetFrame(first, 0.0f);
     }
     float t = bl->vt->getTime(bl);
@@ -4970,7 +4990,7 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
 
     if (v1.mpBegin != v1.mpEnd || param_3 != 0) {
         if ((flags & 0xa) != 0 || (v1.mpBegin == v1.mpEnd && param_3 != 0)) {
-            if (!g_props->GetDescription((const void*)kPropKey_s741b10)) flags |= 0x20;
+            if (!::SP::sAppProperties->BoolProp(kPropKey_s741b10)) flags |= 0x20;
         }
         flags |= 4;
         int n1 = v1.size();
@@ -5080,17 +5100,17 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
                     int c3 = (int)(v3c.mpEnd - v3c.mpBegin);
                     for (int k = 0; k < c3; ++k) {
                         E12_s741b10* el = v3c.mpBegin + k;
-                        if (el->obj->r10->key == res->key) el->bl->SetBlending(res, 0);
+                        if (el->obj->r10->key == res->key) el->bl->SetBlending(res, false);
                     }
                     int c28 = v28.size();
                     for (int k = matCount0; k < c28; ++k) {
                         cMaterial_s741b10* m = v28.mpBegin + k;
-                        if (m->info->r0c->key == res->key) m->bl->SetBlending(res, 0);
+                        if (m->info->r0c->key == res->key) m->bl->SetBlending(res, false);
                     }
                     int c50 = (int)(v50.mpEnd - v50.mpBegin);
                     for (int k = 0; k < c50; ++k) {
                         E12_s741b10* el = v50.mpBegin + k;
-                        if (el->obj->k18 == res->key) el->bl->SetBlending(res, 0);
+                        if (el->obj->k18 == res->key) el->bl->SetBlending(res, false);
                     }
                 }
             }
@@ -5155,11 +5175,10 @@ struct BindSmartPtr_s740160 {
     ~BindSmartPtr_s740160() { if (p) p->Release(); }
 };
 struct BindElem_s740160 {
-    void ResetInterpolators();     // 0x0075b410
     void NoOp();                   // 0x011fb220
 };
 struct LightMemPool {
-    void Free(BindElem_s740160* e); // 0x009276c0
+    void Release(int n); // 0x009276c0
 };
 extern LightMemPool* gBindPool_s740160;               // 0x016c8b44
 struct BindingBase_s740160 {
@@ -5192,8 +5211,8 @@ BindingSet_s740160::~BindingSet_s740160()
     if (mFlags & 0x20) {
         if (n > 0) {
             do {
-                ((BindElem_s740160*)elems.b[i])->ResetInterpolators();
-                gBindPool_s740160->Free((BindElem_s740160*)elems.b[i]);
+                ((SP::cMultiBlender*)elems.b[i])->ResetAll();
+                gBindPool_s740160->Release((int)elems.b[i]);
                 elems.b[i] = 0;
                 ++i;
             } while (i < n);
@@ -5202,7 +5221,7 @@ BindingSet_s740160::~BindingSet_s740160()
         if (n > 0) {
             do {
                 ((BindElem_s740160*)elems.b[i])->NoOp();
-                gBindPool_s740160->Free((BindElem_s740160*)elems.b[i]);
+                gBindPool_s740160->Release((int)elems.b[i]);
                 elems.b[i] = 0;
                 ++i;
             } while (i < n);

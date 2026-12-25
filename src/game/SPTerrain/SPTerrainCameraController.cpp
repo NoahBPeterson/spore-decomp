@@ -8,6 +8,7 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "Spui/cSPUICursorManager.h"
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -42,6 +43,7 @@ extern float acosf(float);
 struct CCursorAttachmentLayout { void IsSomething(); void SetEnabled(bool); };
 namespace SP {
 class cTerrainCameraController { public:
+  void RunCameraScript(float, float, float, float, float);  // 0x00b0f270
   char pad00[0x11];
   u8   mb11;                                // +0x11
   char pad12[0x54 - 0x12];
@@ -78,7 +80,6 @@ class cTerrainCameraController { public:
   char pad380[0x388 - 0x380];
   float m388, m38c;
 
-  void RunCameraScript(int, int, int, int, int);        // 0x00b0f270
   void SetFloats5(float, float, float, float, float);   // 0x00b0f720
   void ClampSpread();                                   // 0x00b0f770
   float InterpByAngle();                                // 0x00b0f880
@@ -205,7 +206,6 @@ struct cTerrainCameraController_s00b1_0200
     void   ReloadZoomProgram();                          // @ 0x00b108b0
     void   FUN_00b10a90(float);                          // @ 0x00b10a90
     void   FUN_00b10c40(bool);                           // @ 0x00b10c40
-    void   FUN_00b0f270(int, int, int, int, int);        // 0x00b0f270
 };
 extern float g_zero_s00b1_0200;             // +0x1485378 = 0.0
 static inline void* g_vt(void* p) { return *(void**)p; }
@@ -226,58 +226,54 @@ struct il2c_vc0 {
     virtual int s7();
 };
 
-extern "C" unsigned char g_01412ce0[];
-extern "C" unsigned char g_0142eae0[];
-extern "C" unsigned char g_01452788[];
-extern "C" unsigned char g_01457f80[];
-extern "C" unsigned char g_0145ccf8[];
-extern "C" unsigned char g_0145cd00[];
-extern "C" unsigned char g_0145cd18[];
-extern "C" unsigned char g_0145cd28[];
-extern "C" unsigned char g_0145cd3c[];
-extern "C" unsigned char g_0145cd50[];
-extern "C" unsigned char g_0145cd6c[];
-extern "C" unsigned char g_0145cd70[];
-extern "C" unsigned char g_0145cd8c[];
-extern "C" unsigned char g_0145cda0[];
-extern "C" unsigned char g_0145cdb4[];
-extern "C" unsigned char g_0145cdc4[];
-extern "C" unsigned char g_0145cdd4[];
-extern "C" unsigned char g_0145cde4[];
-extern "C" unsigned char g_0145cdf4[];
-extern "C" unsigned char g_0145ce04[];
-extern "C" unsigned char g_0145ce14[];
-extern "C" unsigned char g_0145ce24[];
-extern "C" unsigned char g_0145ce34[];
-extern "C" unsigned char g_0145ce38[];
-extern "C" unsigned char g_0145ce44[];
-extern "C" unsigned char g_0145ce50[];
-extern "C" unsigned char g_0145ce64[];
-extern "C" unsigned char g_0145ce7c[];
-extern "C" unsigned char g_0145ce94[];
-extern "C" unsigned char g_0145ceac[];
-extern "C" unsigned char g_0145cec8[];
-extern "C" unsigned char g_0145cee4[];
-extern "C" unsigned char g_0145cefc[];
-extern "C" unsigned char g_0145cf14[];
-extern "C" unsigned char g_0145cf2c[];
-extern "C" unsigned char g_0145cf44[];
-extern "C" unsigned char g_0147b9f0[];
-extern "C" unsigned char g_01485720[];
-extern "C" unsigned char g_01485ac0[];
-extern "C" unsigned char g_0167bbf0[];
-extern "C" unsigned char g_0167bbf4[];
-extern "C" unsigned char g_0167bc14[];
-extern "C" unsigned char g_0167bc18[];
-extern "C" unsigned char g_0167bc78[];
-struct C_0067dd50 { int FUN_0067dd50(); };
-struct C_007f2500 { void FUN_007f2500(); };
-struct C_007f2590 { double FUN_007f2590(unsigned int); };
-struct C_007f25c0 { void FUN_007f25c0(unsigned int, float); };
+extern "C" char g_01412ce0[];
+extern const float g_kBallisticHeight;
+extern "C" char g_01452788[];
+extern "C" char g_01457f80[];
+extern const float g_kKeyboardSpeed;
+extern const float g_kRadToDeg;
+extern "C" char g_0145cd18[];
+extern "C" char g_0145cd28[];
+extern "C" char g_0145cd3c[];
+extern "C" char g_0145cd50[];
+extern const float g_kYawToDeg;
+extern "C" char g_0145cd70[];
+extern "C" char g_0145cd8c[];
+extern "C" char g_0145cda0[];
+extern "C" char g_0145cdb4[];
+extern "C" char g_0145cdc4[];
+extern "C" char g_0145cdd4[];
+extern "C" char g_0145cde4[];
+extern "C" char g_0145cdf4[];
+extern "C" char g_0145ce04[];
+extern "C" char g_0145ce14[];
+extern "C" char g_0145ce24[];
+extern "C" char g_0145ce34[];
+extern "C" char g_0145ce38[];
+extern "C" char g_0145ce44[];
+extern "C" char g_0145ce50[];
+extern "C" char g_0145ce64[];
+extern "C" char g_0145ce7c[];
+extern "C" char g_0145ce94[];
+extern "C" char g_0145ceac[];
+extern "C" char g_0145cec8[];
+extern "C" char g_0145cee4[];
+extern "C" char g_0145cefc[];
+extern "C" char g_0145cf14[];
+extern "C" char g_0145cf2c[];
+extern "C" char g_0145cf44[];
+extern const float g_kMaxInterpTime;
+extern const float C_1485720;
+extern const float g_kKeyboardAccelTime;
+extern unsigned int g_bbf0;
+extern unsigned int g_bbf4;
+namespace SP { extern "C" void* Renderer_0067dd50() throw(); }  // 0x0067dd50
+extern "C" void __fastcall ArithReset(VarMap_s00b2f870* self);  // 0x007f2500
 
 // @ 0x00b0f270
-extern "C" void __fastcall FUN_00b0f270(char* self, int edx_unused, float a4, float a8, float a12, float a16, float a20)
+void SP::cTerrainCameraController::RunCameraScript(float a4, float a8, float a12, float a16, float a20)
 {
+    char* self = (char*)this;
     int t1003;
     int t1006;
     int t1008;
@@ -358,131 +354,131 @@ extern "C" void __fastcall FUN_00b0f270(char* self, int edx_unused, float a4, fl
     int t1203;
     double t130;
     t1003 = (int)((int)(self));
-    t1006 = (int)((C_0067dd50*)((int)(self)))->FUN_0067dd50();
+    t1006 = (int)SP::Renderer_0067dd50();
     t1008 = (int)(t1006);
     t1012 = (int)((il2c_vc0*)(t1008))->s7();
-    t1013 = (int)((int)g_0167bc78);
+    t1013 = (int)((int)g_167bc78);
     t1014 = (int)(t1012);
-    ((C_007f25c0*)(t1013))->FUN_007f25c0((unsigned int)((int)g_0145cf44), (float)(*(float*)((char*)(t1003) + 696)));
-    t1018 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1018))->FUN_007f25c0((unsigned int)((int)g_0145cf2c), (float)(*(float*)((char*)(t1003) + 700)));
-    t1022 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1022))->FUN_007f25c0((unsigned int)((int)g_0145cf14), (float)(*(float*)((char*)(t1003) + 704)));
-    t1026 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1026))->FUN_007f25c0((unsigned int)((int)g_0145cefc), (float)(*(float*)((char*)(t1003) + 708)));
-    t1030 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1030))->FUN_007f25c0((unsigned int)((int)g_0145cee4), (float)(*(float*)((char*)(t1003) + 712)));
-    t1034 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1034))->FUN_007f25c0((unsigned int)((int)g_0145cec8), (float)((float)(*(float*)g_01485ac0)));
-    t1038 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1038))->FUN_007f25c0((unsigned int)((int)g_0145ceac), (float)((float)(*(float*)g_0145ccf8)));
-    t1042 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1042))->FUN_007f25c0((unsigned int)((int)g_0145ce94), (float)((float)(*(float*)g_01485ac0)));
-    t1046 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1046))->FUN_007f25c0((unsigned int)((int)g_0145ce7c), (float)((float)(*(float*)g_0147b9f0)));
-    t1050 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1050))->FUN_007f25c0((unsigned int)((int)g_0145ce64), (float)((float)(*(float*)g_0142eae0)));
-    t1054 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1054))->FUN_007f25c0((unsigned int)((int)g_0145ce50), (float)(*(float*)((char*)(t1003) + 276)));
+    ((VarMap_s00b2f870*)(t1013))->SetVar(g_0145cf44, (float)(*(float*)((char*)(t1003) + 696)));
+    t1018 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1018))->SetVar(g_0145cf2c, (float)(*(float*)((char*)(t1003) + 700)));
+    t1022 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1022))->SetVar(g_0145cf14, (float)(*(float*)((char*)(t1003) + 704)));
+    t1026 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1026))->SetVar(g_0145cefc, (float)(*(float*)((char*)(t1003) + 708)));
+    t1030 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1030))->SetVar(g_0145cee4, (float)(*(float*)((char*)(t1003) + 712)));
+    t1034 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1034))->SetVar(g_0145cec8, (float)((float)g_kKeyboardAccelTime));
+    t1038 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1038))->SetVar(g_0145ceac, (float)((float)g_kKeyboardSpeed));
+    t1042 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1042))->SetVar(g_0145ce94, (float)((float)g_kKeyboardAccelTime));
+    t1046 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1046))->SetVar(g_0145ce7c, (float)((float)g_kMaxInterpTime));
+    t1050 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1050))->SetVar(g_0145ce64, (float)((float)g_kBallisticHeight));
+    t1054 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1054))->SetVar(g_0145ce50, (float)(*(float*)((char*)(t1003) + 276)));
     t1058 = (float)(*(float*)((char*)(t1003) + 688));
-    t1059 = (float)(t1058 * (float)(*(float*)g_0145cd00));
-    t1060 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1060))->FUN_007f25c0((unsigned int)((int)g_0145ce44), (float)(t1059));
+    t1059 = (float)(t1058 * (float)g_kRadToDeg);
+    t1060 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1060))->SetVar(g_0145ce44, (float)(t1059));
     t1064 = (float)(*(float*)((char*)(t1003) + 684));
-    t1065 = (float)(t1064 * (float)(*(float*)g_0145cd00));
-    t1066 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1066))->FUN_007f25c0((unsigned int)((int)g_0145ce38), (float)(t1065));
-    t1070 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1070))->FUN_007f25c0((unsigned int)((int)g_01412ce0), (float)((float)(a12)));
-    t1074 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1074))->FUN_007f25c0((unsigned int)((int)g_01457f80), (float)(*(float*)((char*)(t1003) + 276)));
+    t1065 = (float)(t1064 * (float)g_kRadToDeg);
+    t1066 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1066))->SetVar(g_0145ce38, (float)(t1065));
+    t1070 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1070))->SetVar(g_01412ce0, (float)((float)(a12)));
+    t1074 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1074))->SetVar(g_01457f80, (float)(*(float*)((char*)(t1003) + 276)));
     t1078 = (float)(*(float*)((char*)(t1003) + 312));
-    t1079 = (float)(t1078 * (float)(*(float*)g_0145cd00));
-    t1080 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1080))->FUN_007f25c0((unsigned int)((int)g_01452788), (float)(t1079));
+    t1079 = (float)(t1078 * (float)g_kRadToDeg);
+    t1080 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1080))->SetVar(g_01452788, (float)(t1079));
     t1084 = (float)(*(float*)((char*)(t1003) + 348));
-    t1085 = (float)(t1084 * (float)(*(float*)g_0145cd00));
-    t1086 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1086))->FUN_007f25c0((unsigned int)((int)g_0145ce34), (float)(t1085));
-    t1090 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1090))->FUN_007f25c0((unsigned int)((int)g_0145ce24), (float)((float)(*(float*)g_0167bc14)));
-    t1094 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1094))->FUN_007f25c0((unsigned int)((int)g_0145ce14), (float)((float)(*(float*)g_0167bc18)));
-    t1098 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1098))->FUN_007f25c0((unsigned int)((int)g_0145ce04), (float)((float)0));
-    t1102 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1102))->FUN_007f25c0((unsigned int)((int)g_0145cdf4), (float)((float)0));
-    t1106 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1106))->FUN_007f25c0((unsigned int)((int)g_0145cde4), (float)((float)0));
-    t1110 = (float)((int)(*(int*)g_0167bbf0));
+    t1085 = (float)(t1084 * (float)g_kRadToDeg);
+    t1086 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1086))->SetVar(g_0145ce34, (float)(t1085));
+    t1090 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1090))->SetVar(g_0145ce24, (float)((float)g_edgeX));
+    t1094 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1094))->SetVar(g_0145ce14, (float)((float)g_edgeY));
+    t1098 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1098))->SetVar(g_0145ce04, (float)((float)0));
+    t1102 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1102))->SetVar(g_0145cdf4, (float)((float)0));
+    t1106 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1106))->SetVar(g_0145cde4, (float)((float)0));
+    t1110 = (float)((int)g_bbf0);
     t1111 = (float)(*(int*)((char*)(t1014)));
     t1112 = (float)(t1110 / t1111);
-    t1113 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1113))->FUN_007f25c0((unsigned int)((int)g_0145cdd4), (float)(t1112));
-    t1117 = (int)((int)(*(int*)g_0167bbf4));
+    t1113 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1113))->SetVar(g_0145cdd4, (float)(t1112));
+    t1117 = (int)((int)g_bbf4);
     t1118 = (float)(*(int*)((char*)(t1014) + 4));
     t1119 = (int)(-t1117);
     t1120 = (float)(t1119);
     t1121 = (float)(t1120 / t1118);
-    t1122 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1122))->FUN_007f25c0((unsigned int)((int)g_0145cdc4), (float)(t1121));
-    t1126 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1126))->FUN_007f25c0((unsigned int)((int)g_0145cdb4), (float)((float)(a16)));
-    t1130 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1130))->FUN_007f25c0((unsigned int)((int)g_0145cda0), (float)((float)(a4)));
-    t1134 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1134))->FUN_007f25c0((unsigned int)((int)g_0145cd8c), (float)((float)(a8)));
+    t1122 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1122))->SetVar(g_0145cdc4, (float)(t1121));
+    t1126 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1126))->SetVar(g_0145cdb4, (float)((float)(a16)));
+    t1130 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1130))->SetVar(g_0145cda0, (float)((float)(a4)));
+    t1134 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1134))->SetVar(g_0145cd8c, (float)((float)(a8)));
     t1138 = (float)(*(float*)((char*)(t1003) + 664));
-    t1139 = (float)(t1138 * (float)(*(float*)g_0145cd00));
-    t1140 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1140))->FUN_007f25c0((unsigned int)((int)g_0145cd70), (float)(t1139));
+    t1139 = (float)(t1138 * (float)g_kRadToDeg);
+    t1140 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1140))->SetVar(g_0145cd70, (float)(t1139));
     t1144 = (float)(*(float*)((char*)(t1003) + 668));
-    t1145 = (float)(t1144 * (float)(*(float*)g_0145cd6c));
-    t1146 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1146))->FUN_007f25c0((unsigned int)((int)g_0145cd50), (float)(t1145));
-    t1150 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1150))->FUN_007f25c0((unsigned int)((int)g_0145cd3c), (float)(*(float*)((char*)(t1003) + 628)));
-    t1154 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1154))->FUN_007f25c0((unsigned int)((int)g_0145cd28), (float)((float)(a20)));
+    t1145 = (float)(t1144 * (float)g_kYawToDeg);
+    t1146 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1146))->SetVar(g_0145cd50, (float)(t1145));
+    t1150 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1150))->SetVar(g_0145cd3c, (float)(*(float*)((char*)(t1003) + 628)));
+    t1154 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1154))->SetVar(g_0145cd28, (float)((float)(a20)));
     if ((unsigned char)*(unsigned char*)((char*)(t1003) + 361) != (unsigned char)0) {
-        t1158 = (float)((float)(*(float*)g_01485720));
+        t1158 = (float)((float)C_1485720);
     } else {
         t1158 = (float)((float)0);
     }
     *(float*)&(a12) = (float)(t1158);
-    t1159 = (int)((int)g_0167bc78);
-    ((C_007f25c0*)(t1159))->FUN_007f25c0((unsigned int)((int)g_0145cd18), (float)((float)(a12)));
-    t1163 = (int)((int)g_0167bc78);
-    ((C_007f2500*)(t1163))->FUN_007f2500();
-    t1167 = (int)((int)g_0167bc78);
-    t103 = (double)((C_007f2590*)(t1167))->FUN_007f2590((unsigned int)((int)g_0145cf44));
+    t1159 = (int)((int)g_167bc78);
+    ((VarMap_s00b2f870*)(t1159))->SetVar(g_0145cd18, (float)((float)(a12)));
+    t1163 = (int)((int)g_167bc78);
+    ArithReset((VarMap_s00b2f870*)(t1163));
+    t1167 = (int)((int)g_167bc78);
+    t103 = (double)((VarMap_s00b2f870*)(t1167))->GetVar(g_0145cf44);
     *(float*)((char*)(t1003) + 696) = (float)(t103);
-    t1171 = (int)((int)g_0167bc78);
-    t106 = (double)((C_007f2590*)(t1171))->FUN_007f2590((unsigned int)((int)g_0145cf2c));
+    t1171 = (int)((int)g_167bc78);
+    t106 = (double)((VarMap_s00b2f870*)(t1171))->GetVar(g_0145cf2c);
     *(float*)((char*)(t1003) + 700) = (float)(t106);
-    t1175 = (int)((int)g_0167bc78);
-    t109 = (double)((C_007f2590*)(t1175))->FUN_007f2590((unsigned int)((int)g_0145cf14));
+    t1175 = (int)((int)g_167bc78);
+    t109 = (double)((VarMap_s00b2f870*)(t1175))->GetVar(g_0145cf14);
     *(float*)((char*)(t1003) + 704) = (float)(t109);
-    t1179 = (int)((int)g_0167bc78);
-    t112 = (double)((C_007f2590*)(t1179))->FUN_007f2590((unsigned int)((int)g_0145cefc));
+    t1179 = (int)((int)g_167bc78);
+    t112 = (double)((VarMap_s00b2f870*)(t1179))->GetVar(g_0145cefc);
     *(float*)((char*)(t1003) + 708) = (float)(t112);
-    t1183 = (int)((int)g_0167bc78);
-    t115 = (double)((C_007f2590*)(t1183))->FUN_007f2590((unsigned int)((int)g_0145cee4));
+    t1183 = (int)((int)g_167bc78);
+    t115 = (double)((VarMap_s00b2f870*)(t1183))->GetVar(g_0145cee4);
     *(float*)((char*)(t1003) + 712) = (float)(t115);
-    t1187 = (int)((int)g_0167bc78);
-    t118 = (double)((C_007f2590*)(t1187))->FUN_007f2590((unsigned int)((int)g_0145cec8));
+    t1187 = (int)((int)g_167bc78);
+    t118 = (double)((VarMap_s00b2f870*)(t1187))->GetVar(g_0145cec8);
     *(float*)((char*)(t1003) + 872) = (float)(t118);
-    t1191 = (int)((int)g_0167bc78);
-    t121 = (double)((C_007f2590*)(t1191))->FUN_007f2590((unsigned int)((int)g_0145ceac));
+    t1191 = (int)((int)g_167bc78);
+    t121 = (double)((VarMap_s00b2f870*)(t1191))->GetVar(g_0145ceac);
     *(float*)((char*)(t1003) + 876) = (float)(t121);
-    t1195 = (int)((int)g_0167bc78);
-    t124 = (double)((C_007f2590*)(t1195))->FUN_007f2590((unsigned int)((int)g_0145ce94));
+    t1195 = (int)((int)g_167bc78);
+    t124 = (double)((VarMap_s00b2f870*)(t1195))->GetVar(g_0145ce94);
     *(float*)((char*)(t1003) + 884) = (float)(t124);
-    t1199 = (int)((int)g_0167bc78);
-    t127 = (double)((C_007f2590*)(t1199))->FUN_007f2590((unsigned int)((int)g_0145ce7c));
+    t1199 = (int)((int)g_167bc78);
+    t127 = (double)((VarMap_s00b2f870*)(t1199))->GetVar(g_0145ce7c);
     *(float*)((char*)(t1003) + 888) = (float)(t127);
-    t1203 = (int)((int)g_0167bc78);
-    t130 = (double)((C_007f2590*)(t1203))->FUN_007f2590((unsigned int)((int)g_0145ce64));
+    t1203 = (int)((int)g_167bc78);
+    t130 = (double)((VarMap_s00b2f870*)(t1203))->GetVar(g_0145ce64);
     *(float*)((char*)(t1003) + 892) = (float)(t130);
     return;
 }
@@ -546,35 +542,22 @@ void __stdcall SetEdgeDistance(float* p)
 }
 
 // ---- declarations for the lifted FUN_00b0f950 (slice s00b0f950.cpp) ----
-struct C_0067cab0 { int FUN_0067cab0(unsigned int); };
-extern "C" int __stdcall FUN_0067cab0(unsigned int);
-struct C_00801950 { void FUN_00801950(); };
-struct C_00801980 { int FUN_00801980(); };
+extern "C" cSPUICursorManager* FUN_0067cab0();   // 0x0067cab0  cursor manager
 
 // @ 0x00b0f950
-extern "C" void __fastcall FUN_00b0f950(char* self, int edx_unused, int a4)
+extern "C" void __fastcall FUN_00b0f950(char* self, int edx_unused, bool a4)
 {
-    int t1001;
     int t1004;
-    int t1007;
-    int t1008;
-    int t1014;
-    int t1015;
-    t1001 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    if ((unsigned char)*(unsigned char*)((char*)(t1004) + 17) != (unsigned char)(t1001)) {
-        if ((unsigned char)(t1001) != (unsigned char)0) {
+    if ((unsigned char)*(unsigned char*)((char*)(t1004) + 17) != (unsigned char)(a4)) {
+        if (a4) {
             *(float*)((char*)(t1004) + 904) = (float)(*(float*)((char*)(t1004) + 840));
             *(float*)((char*)(t1004) + 908) = (float)(*(float*)((char*)(t1004) + 844));
-            t1007 = (int)((C_0067cab0*)((int)(self)))->FUN_0067cab0((unsigned int)((int)109075747));
-            t1008 = (int)(t1007);
-            ((C_00801950*)(t1008))->FUN_00801950();
+            FUN_0067cab0()->RunCustomCursorProc(109075747);
         }
-        t1014 = (int)FUN_0067cab0((unsigned int)(t1001));
-        t1015 = (int)(t1014);
-        ((C_00801980*)(t1015))->FUN_00801980();
+        FUN_0067cab0()->SetCustomCursorEnabled(a4);
     }
-    *(unsigned char*)((char*)(t1004) + 17) = (unsigned char)((unsigned char)(t1001));
+    *(unsigned char*)((char*)(t1004) + 17) = (unsigned char)(a4);
     return;
 }
 
@@ -869,13 +852,13 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     // Reloads the zoom program from the config VarMap_s00b2f870: distance / pitch and the
     // three mouse sensitivities, then sets up the interpolation targets.
     if (!*(int*)((char*)this + 0x314)) return;
-    FUN_00b0f270(0, 0, 0, 0, 0);
+    ((SP::cTerrainCameraController*)this)->RunCameraScript(0, 0, 0, 0, 0);
     float dist = ((VarMap_s00b2f870*)g_167bc78)->GetVar("default_distance");
     float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
     m29c = dd;
     ((VarMap_s00b2f870*)g_167bc78)->SetVar("distance", m29c);
     ((VarMap_s00b2f870*)g_167bc78)->SetVar("height_above_water", m2a4);
-    FUN_00b0f270(0, 0, 0, 0, 0);
+    ((SP::cTerrainCameraController*)this)->RunCameraScript(0, 0, 0, 0, 0);
     float pitch = ((VarMap_s00b2f870*)g_167bc78)->GetVar("pitch") * 0.017453292f;
     m294 = pitch;
     m298 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;

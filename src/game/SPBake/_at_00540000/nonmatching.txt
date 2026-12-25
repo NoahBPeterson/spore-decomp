@@ -1,5 +1,4 @@
 # <va>  <diff-bytes>  <reason>
 005400a0  363  complete; /Od refcount/init schedule differs
 00540820  248  complete; /Od hash-probe schedule differs
-00546c20  851  complete; /Od frame slot layout differs (name-hashed slots); equiv PASS (400 inputs, 94.6% cov); migrate: byte-exact is blocked by name-hashed /Od frame slots; faithful complete transcription moved here
 0054aba0  0  other: moved from match/slices/s00549e40/s00549e40.cpp

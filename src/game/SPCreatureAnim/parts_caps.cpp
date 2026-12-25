@@ -12,6 +12,9 @@
 #include "SP/SPUILayoutHelpers.h"
 #include "map_index.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "eastl/map.h"
+#include "eastl/vector.h"
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct RBNode;
@@ -40,14 +43,13 @@ typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
-extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
 extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left) throw(...);            // 0x009216a0
-extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
+char const* g_CmdDeformName = "deform";                                              // 0x01551774
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
-extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern "C" void*  g_TI_cError;                                                            // 0x014f9174
-extern char   g_emptyStr[];                                                           // 0x01667bac
+extern wchar_t gEmptyString16[];                                                  // 0x01667bac
+#define g_emptyStr ((char*)gEmptyString16)
 float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
 void* g_CapabilitiesVec = 0;                                                      // 0x0166c070
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
@@ -72,10 +74,6 @@ namespace nSPCreatureAnim {
 typedef void  (__thiscall *vt_v_ii)(void*, int, int);
 typedef float (__thiscall *Fn_fp)(void*, uint32);
 
-struct CmdNew {
-    void mctor(); // 0x0083c800 cCommandBase::cCommandBase
-};
-
 struct cCmdObj {
     void**   vtbl;
     uint32_t m04[11];
@@ -84,13 +82,17 @@ struct cCmdObj {
     void InitDeform(int a, int b);            // 0x009fc3e0
 };
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
+
+struct Elem14_s009fcac0;
 struct Elem14 {
+    Elem14() {}
+    Elem14(const Elem14_s009fcac0& o);        // copy of a heap element, inlined by adjust_heap_elem
     void*  b;
     void*  e;
     void*  c;
     uint32 allocFlag;
     uint32 val;
-    void RangeInitialize(int n);              // 0x00475ab0
     Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
     Elem14& operator=(const Elem14& o) { if (&o != this) ((::BasicString*)this)->assign((char const*)o.b, (char const*)o.e); val = o.val; return *this; }
 };
@@ -138,10 +140,12 @@ typedef bool (*CapCmp)(const CapName&, const CapName&);
 extern void   insertion_sort_elem(void* first, void* last, CapCmp compare);                         // 0x009fcdb0
 extern void   insertion_sort_simple_elem(void* first, void* last, CapCmp compare);                  // 0x009fcef0
 extern void   partial_sort_elem(void* first, void* middle, void* last, CapCmp compare);             // 0x009fd620
-extern void   make_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd3d0
-extern void   adjust_heap_elem(void* first, int top, int heapSize, int pos, CapName value, CapCmp compare); // 0x009fd040
-extern void   sort_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd4d0
-extern void   swap_elem(void* a, void* b);                                                          // 0x009fcac0
+struct Elem14_s009fcac0;
+typedef bool (*ElemCmp_s009fcac0)(const Elem14_s009fcac0&, const Elem14_s009fcac0&);
+extern void   make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare);                              // 0x009fd3d0
+extern void   adjust_heap_elem(Elem14_s009fcac0* first, int top, int heapSize, int pos, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare); // 0x009fd040
+extern void   sort_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare);                              // 0x009fd4d0
+extern void   swap_elem(Elem14_s009fcac0* a, Elem14_s009fcac0* b);                                  // 0x009fcac0
 
 // Stand-in with the slice's exact capability_name shape, used by the byte-exact get_partition.
 struct Elem14_s009fcdb0 {
@@ -161,16 +165,6 @@ struct CapVec {
     void resize(uint32 n);                                                       // 0x009fe2d0
     void DoInsertValues(CapName* pos, uint32 n, const CapName& value);           // 0x009fdb00
     void erase(CapName* first, CapName* last);                                   // 0x009fda60
-};
-
-struct MapIdxA {
-    void*  f0;
-    void*  anchor0;
-    void*  anchor1;
-    void*  root;
-    void*  f10;
-    uint32 size;
-    void* insert(const uint32& key);                                   // 0x009fd950
 };
 
 struct RBNodeB;
@@ -442,19 +436,11 @@ extern "C" Parser* __cdecl CreateParser();                                      
 bool ReadPartsCapsBinary(EA::IO::IStream* stream);                                       // 0x009fe6c0
 
 struct ResList { ResKey3* begin; ResKey3* end; };
-extern ResList* g_resList;                                                             // 0x0166c070
 
 uint32 PackFourCC(const char* p);
-void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0);
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c);
 void ElemFill(Elem14* dst, unsigned n, Elem14* src);
 struct FalseType { FalseType() {} };
-struct ElemIter_s009f_db00 {
-    Elem14* mIterator;
-    ElemIter_s009f_db00(Elem14* p) : mIterator(p) {}
-};
-ElemIter_s009f_db00 ElemConstructRange(ElemIter_s009f_db00 first, ElemIter_s009f_db00 last, ElemIter_s009f_db00 dest, FalseType);  // 0x009fc5b0
-void ElemFill(Elem14* dst, unsigned n, Elem14* src, FalseType);  // 0x009fc6c0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c);
 Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c);
 void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*));
@@ -586,7 +572,7 @@ uint32 PackFourCC(const char* p)
 
 // declarations shared with _at_009f0000.cpp (moved with the functions below)
 struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (thiscall, ret 8)
-namespace nSPCreatureAnim { struct creature_part_caps_holder { void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
+namespace nSPCreatureAnim { struct creature_part_caps_holder { uint32_t mUnk0[2]; uint32_t mSlots[0x20]; unsigned char mSlotFlags[0x20]; void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
 extern void* gFeedbackNameTree;
 extern void* gBehaviorKeyTree;
 extern void* gDefaultBehavior;
@@ -606,47 +592,53 @@ int FeedbackLookupName(const char* name)
     return 0;
 }
 
+// behaviour group id -> the behaviour ids it expands to
+struct BehaviorGroupMap : eastl::map<uint32, eastl::vector<uint32> > {
+    __forceinline iterator lookup(const uint32& key)
+    {
+        node_type* current = (node_type*)mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* lower = &mAnchor;
+        while (current) {
+            if (!(current->mValue.first < key)) {
+                lower = current;
+                current = (node_type*)current->mpNodeLeft;
+            } else {
+                current = (node_type*)current->mpNodeRight;
+            }
+        }
+        iterator it(lower);
+        if (it == end() || key < it->first)
+            it = end();
+        return it;
+    }
+};
+
 // @ 0x009fc140
+// self is a creature_part_caps_holder, cast at each use: a local pointer copy of it moves count's stack home.
 void BehaviorTableExpand(int self)
 {
-    char* p = (char*)self;
-    int i = 0;
-    while (*(int*)(p + 8 + i * 4) != 0) {
-        ++i;
-        if (i >= 0x20)
+    int count;  // left unset when every slot is taken, as in retail
+    for (int i = 0; i < 0x20; ++i) {
+        if (((creature_part_caps_holder*)self)->mSlots[i] == 0) {
+            count = i;
             break;
+        }
     }
-    int j = 0;
-    char* flags = p + 0x88;
-    for (; j < 0x20; ++j) {
-        uint32 key = *(uint32*)(p + 8 + j * 4);
+    for (int j = 0; j < 0x20; ++j) {
+        const uint32 key = ((creature_part_caps_holder*)self)->mSlots[j];
         if (key == 0)
             break;
-        char* tree = (char*)gBehaviorGroupTree;
-        char* head = tree + 4;
-        char* node = *(char**)(tree + 0xc);
-        char* parent = head;
-        while (node) {
-            if (*(uint32*)(node + 0x10) < key) {
-                node = *(char**)node;
-            } else {
-                parent = node;
-                node = *(char**)(node + 4);
-            }
-        }
-        if (parent == head || key < *(uint32*)(parent + 0x10))
-            parent = head;
-        if (parent != head) {
-            uint32 cnt = (uint32)((*(char**)(parent + 0x18) - *(char**)(parent + 0x14)) >> 2);
-            char* vb = *(char**)(parent + 0x14);
-            for (uint32 k = 0; k < cnt; ++k) {
-                *(uint32*)(p + 8 + i * 4) = *(uint32*)(vb + k * 4);
-                *(char*)(p + 0x88 + i) = flags[j];
-                ++i;
+        BehaviorGroupMap* groups = (BehaviorGroupMap*)gBehaviorGroupTree;
+        BehaviorGroupMap::iterator it = groups->lookup(key);
+        if (it != groups->end()) {
+            for (uint32 k = 0; k < it->second.size(); ++k) {
+                ((creature_part_caps_holder*)self)->mSlots[count] = it->second[k];
+                ((creature_part_caps_holder*)self)->mSlotFlags[count] = ((creature_part_caps_holder*)self)->mSlotFlags[j];
+                ++count;
             }
         }
     }
-    ((creature_part_caps_holder*)p)->RecomputeCreature();
+    ((creature_part_caps_holder*)self)->RecomputeCreature();
 }
 
 // @ 0x009fc220
@@ -727,7 +719,7 @@ void cCmdObj::InitDeform(int a, int b)
     this->SetAB(a, b);
     void* cmd = operator new[](0x10, "ArgScript/Deform", 0, 0, 0, 0);
     if (cmd) {
-        ((CmdNew*)cmd)->mctor();
+        ((EA::ArgScript::cCommandBase*)cmd)->EA::ArgScript::cCommandBase::cCommandBase();
         *(void**)cmd = &vtbl_DeformCmd;
     } else {
         cmd = 0;
@@ -738,14 +730,14 @@ void cCmdObj::InitDeform(int a, int b)
 // @ 0x009fc440
 static inline char* CharStringUninitializedCopy_009fc440(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+    memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
 }
 
 static inline void RangeInitialize_009fc440(Elem14* self, const char* pBegin, const char* pEnd)
 {
     const size_t n = (size_t)(pEnd - pBegin);
-    self->RangeInitialize((int)(n + 1));
+    reinterpret_cast<cString8*>(self)->RangeInitialize((int)(n + 1));
     self->e = CharStringUninitializedCopy_009fc440(pBegin, pEnd, (char*)self->b);
     *(char*)self->e = 0;
 }
@@ -798,7 +790,7 @@ ElemIter ElemConstructRange(ElemIter first, ElemIter last, ElemIter dest)
         uint32 allocFlag;
         static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
         {
-            DoInsertValue(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
+            memcpy(pDestination, (void*)pSource, (int)(pSourceEnd - pSource));
             return pDestination + (pSourceEnd - pSource);
         }
         __forceinline char* DoAllocate(unsigned n)
@@ -857,7 +849,7 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
         uint32 allocFlag;
         static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
         {
-            DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+            memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
             return pDestination + (pSourceEnd - pSource);
         }
         __forceinline char* DoAllocate(unsigned n)
@@ -894,7 +886,7 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
         {}
     };
     int z = 0;
-    if (z) DoInsertValue(&dst, &dst, 0);
+    if (z) memmove(&dst, &dst, 0);
     LocalElem* d = (LocalElem*)dst;
     for (; n > 0; --n, ++d)
         new ((void*)d) LocalElem(*(const LocalElem*)src);
@@ -922,7 +914,7 @@ Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
                 c->e = (void*)0x1667bac;
                 c->c = (void*)0x1667bad;
             }
-            DoInsertValue(c->b, a->b, len);
+            memcpy(c->b, a->b, len);
             c->e = (char*)c->b + len;
             *((char*)c->b + len) = 0;
             c->val = a->val;
@@ -994,7 +986,7 @@ static inline void ElemInitCopyLocal(CapName* d, const CapName& s)
         d->name.c = g_emptyStr + 1;
     }
     d->name.e = d->name.b;
-    DoInsertValue(d->name.b, s.name.b, n);
+    memcpy(d->name.b, s.name.b, n);
     d->name.e = (char*)d->name.b + n;
     *(char*)d->name.e = 0;
     d->val = s.val;
@@ -1074,13 +1066,12 @@ static __forceinline void ElemInitCopy_s009fcac0(Elem14_s009fcac0* d, const Elem
         d->c = g_emptyStr + 1;
     }
     d->e = d->b;
-    DoInsertValue(d->b, s.b, (int)n);
+    memcpy(d->b, s.b, (int)n);
     d->e = (char*)d->b + n;
     *(char*)d->e = 0;
     d->val = s.val;
 }
 inline Elem14_s009fcac0::Elem14_s009fcac0(const Elem14_s009fcac0& o) { ElemInitCopy_s009fcac0(this, o); }
-typedef bool (*ElemCmp_s009fcac0)(const Elem14_s009fcac0&, const Elem14_s009fcac0&);
 
 // @ 0x009fcac0
 void swap_elem(Elem14_s009fcac0* a, Elem14_s009fcac0* b)
@@ -1112,7 +1103,8 @@ void cDeformSpecBlockCommand_s009fcb30::Execute(ArgArgs* args)
         if (iter == (void*)((char*)tree + 4)) {
             cErr16 buf;
             ErrorStringCtor((int*)&buf, "deformSpec capability \"%s\" doesn't exist", *a);
-            CxxThrowException(&buf, &g_TI_cError);
+            _CxxThrowException(&buf, reinterpret_cast<_ThrowInfo*>(&g_TI_cError));
+            __assume(0);
         }
         *(uint32*)((char*)(*(void**)((char*)this + 0x30)) + 4) = fourcc;
         void* p = operator new[](0x14, "Anim/partscaps/deformdesc", 0, 0, 0, 0);
@@ -1187,15 +1179,28 @@ void DescVec16_s009fcc10::DoInsertValues(Desc16_s009fcc10* position, uint32 n, c
     }
 }
 
-static void promote_heap_elem_s009fd040(Elem14_s009fcac0* first, int topPosition, int position, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare)
+static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const char* first, const char* last)
 {
-    int parentPosition = (position - 1) >> 1;
-    while ((position > topPosition) && compare(first[parentPosition], value)) {
-        first[position] = first[parentPosition];
-        position = parentPosition;
-        parentPosition = (position - 1) >> 1;
+    const uint32 n = (uint32)(last - first) + 1;
+    if (n > 1) {
+        d->b = operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        d->e = d->b;
+        d->c = (char*)d->b + n;
+    } else {
+        d->b = g_emptyStr;
+        d->e = d->b;
+        d->c = (char*)d->b + 1;
     }
-    first[position] = value;
+    char* const dest = (char*)d->b;
+    memcpy(dest, (void*)first, (int)(last - first));
+    d->e = dest + (last - first);
+    *(char*)d->e = 0;
+}
+__forceinline Elem14::Elem14(const Elem14_s009fcac0& o)
+{
+    b = 0; e = 0; c = 0;
+    ElemInitRange_s009fd3d0((Elem14_s009fcac0*)this, (const char*)o.b, (const char*)o.e);
+    val = o.val;
 }
 
 // @ 0x009fd040
@@ -1212,7 +1217,7 @@ void adjust_heap_elem(Elem14_s009fcac0* first, int topPosition, int heapSize, in
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    promote_heap_elem_s009fd040(first, topPosition, position, value, compare);
+    ElemHeapSiftUp((int)first, topPosition, position, value, (bool (*)(Elem14*, Elem14*))compare);
 }
 
 // @ 0x009fd1a0
@@ -1223,28 +1228,11 @@ void pop_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009
     adjust_heap_elem(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
 }
 
-static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const char* first, const char* last)
-{
-    const uint32 n = (uint32)(last - first) + 1;
-    if (n > 1) {
-        d->b = operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
-        d->e = d->b;
-        d->c = (char*)d->b + n;
-    } else {
-        d->b = g_emptyStr;
-        d->e = d->b;
-        d->c = (char*)d->b + 1;
-    }
-    char* const dest = (char*)d->b;
-    DoInsertValue(dest, (void*)first, (int)(last - first));
-    d->e = dest + (last - first);
-    *(char*)d->e = 0;
-}
 struct HeapElem14_s009fd3d0 : Elem14_s009fcac0 {
     __forceinline HeapElem14_s009fd3d0(const Elem14_s009fcac0& o) { b = 0; e = 0; c = 0; ElemInitRange_s009fd3d0(this, (const char*)o.b, (const char*)o.e); val = o.val; }
     ~HeapElem14_s009fd3d0() {}
 };
-void AdjustHeapValue(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, HeapElem14_s009fd3d0 value, ElemCmp_s009fcac0 compare);  // 0x009fd040
+typedef void (*AdjustHeap_s009fd3d0)(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, HeapElem14_s009fd3d0 value, ElemCmp_s009fcac0 compare);
 
 // @ 0x009fd3d0
 void make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare)
@@ -1254,7 +1242,7 @@ void make_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s00
         int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
             --parentPosition;
-            AdjustHeapValue(first, parentPosition, heapSize, parentPosition, HeapElem14_s009fd3d0(first[parentPosition]), compare);
+            reinterpret_cast<AdjustHeap_s009fd3d0>(&adjust_heap_elem)(first, parentPosition, heapSize, parentPosition, HeapElem14_s009fd3d0(first[parentPosition]), compare);
         } while (parentPosition != 0);
     }
 }
@@ -1268,7 +1256,7 @@ void sort_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s00
     }
 }
 
-extern float g_OneFloat_s009fd840;   // 0x01485720
+namespace nSPCreatureAnim { extern const float kOne; }                               // 0x01485720
 typedef int   (__thiscall *Fn_iv_s009fd840)(void*);
 typedef int   (__thiscall *Fn_ii_s009fd840)(void*, int);
 typedef float (__thiscall *Fn_fi_s009fd840)(void*, int);
@@ -1294,7 +1282,7 @@ void cDeformBlockCommand_s009fd840::Execute(ArgArgs* args)
             *(float*)&d->f8 = ((Fn_fi_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x98 / 4])(*(void**)((char*)this + 4), a[2]);
         }
         else {
-            *(float*)&d->f8 = g_OneFloat_s009fd840;
+            *(float*)&d->f8 = nSPCreatureAnim::kOne;
         }
         d->fc = 0;
         d->fc |= (((Fn_ii_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x9c / 4])(*(void**)((char*)this + 4), a[i + 1]) == 0) ? 1 : 0;
@@ -1346,7 +1334,7 @@ Elem14_s009fcdb0* get_partition_elem(Elem14_s009fcdb0* first, Elem14_s009fcdb0* 
             --last;
         if (first >= last)
             return first;
-        swap_elem(first, last);
+        swap_elem(reinterpret_cast<Elem14_s009fcac0*>(first), reinterpret_cast<Elem14_s009fcac0*>(last));
     }
 }
 
@@ -1355,15 +1343,15 @@ void partial_sort_elem(void* first, void* middle, void* last, CapCmp compare)
 {
     typedef bool (*Compare_009fd620)(const NamedValue_009fcdb0&, const NamedValue_009fcdb0&);
     typedef void (*AdjustHeap_009fd620)(void* first, int top, int heapSize, int position, NamedValue_009fcdb0 value, CapCmp compare);
-    make_heap_elem(first, middle, compare);
+    make_heap_elem(static_cast<Elem14_s009fcac0*>(first), static_cast<Elem14_s009fcac0*>(middle), reinterpret_cast<ElemCmp_s009fcac0>(compare));
     for (NamedValue_009fcdb0* i = (NamedValue_009fcdb0*)middle; i < (NamedValue_009fcdb0*)last; ++i) {
         if (((Compare_009fd620)compare)(*i, *(NamedValue_009fcdb0*)first)) {
             const NamedValue_009fcdb0 temp(*i);
             *i = *(NamedValue_009fcdb0*)first;
-            ((AdjustHeap_009fd620)(void (__cdecl *)(void*, int, int, int, CapName, CapCmp))adjust_heap_elem)(first, 0, (int)((NamedValue_009fcdb0*)middle - (NamedValue_009fcdb0*)first), 0, temp, compare);
+            ((AdjustHeap_009fd620)adjust_heap_elem)(first, 0, (int)((NamedValue_009fcdb0*)middle - (NamedValue_009fcdb0*)first), 0, temp, compare);
         }
     }
-    sort_heap_elem(first, middle, compare);
+    sort_heap_elem(static_cast<Elem14_s009fcac0*>(first), static_cast<Elem14_s009fcac0*>(middle), reinterpret_cast<ElemCmp_s009fcac0>(compare));
 }
 
 // tagged-vector copy instantiation (slice s009fd7f0)
@@ -1452,27 +1440,36 @@ Vec4_s009fdab0::Vec4_s009fdab0(const uint32* tagSrc, const Raw4_s009fdab0* v)
 {
 }
 
+struct ElemIter_s009f_db00 {
+    Elem14* mIterator;
+    ElemIter_s009f_db00(Elem14* p) : mIterator(p) {}
+};
+typedef ElemIter_s009f_db00 (*ElemConstructRange_s009fc5b0)(ElemIter_s009f_db00 first, ElemIter_s009f_db00 last, ElemIter_s009f_db00 dest, FalseType);
+typedef void (*ElemFill_s009fc6c0)(Elem14* dst, unsigned n, Elem14* src, FalseType);
+
 // @ 0x009fdb00
 void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 {
     struct VecA { CapName* begin; CapName* end; CapName* cap; };
     if (n <= (uint32)(cap - end)) {
         if (n > 0) {
-            CapName temp(value);
+            Elem14 tempStorage;
+            tempStorage.ElemCopy(reinterpret_cast<const Elem14*>(&value));
+            CapName& temp = reinterpret_cast<CapName&>(tempStorage);
             VecA* __restrict va = (VecA*)this;
             uint32 nExtra = (uint32)(va->end - pos);
             CapName* oldEnd = end;
             if (n < nExtra) {
-                ElemConstructRange(ElemIter_s009f_db00((Elem14*)(oldEnd - n)), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)oldEnd), FalseType());
+                reinterpret_cast<ElemConstructRange_s009fc5b0>(&ElemConstructRange)(ElemIter_s009f_db00((Elem14*)(oldEnd - n)), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)oldEnd), FalseType());
                 end += n;
                 copy_backward_elem((Elem14*)pos, (Elem14*)(oldEnd - n), (Elem14*)oldEnd);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
                 uint32 nNew = n - nExtra;
-                ElemFill((Elem14*)oldEnd, nNew, (Elem14*)&temp, FalseType());
+                reinterpret_cast<ElemFill_s009fc6c0>(&ElemFill)((Elem14*)oldEnd, nNew, (Elem14*)&temp, FalseType());
                 end += nNew;
-                ElemConstructRange(ElemIter_s009f_db00((Elem14*)pos), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)end), FalseType());
+                reinterpret_cast<ElemConstructRange_s009fc5b0>(&ElemConstructRange)(ElemIter_s009f_db00((Elem14*)pos), ElemIter_s009f_db00((Elem14*)oldEnd), ElemIter_s009f_db00((Elem14*)end), FalseType());
                 end += nExtra;
                 ElemAssignFrom((Elem14*)pos, (Elem14*)oldEnd, (Elem14*)&temp);
             }
@@ -1488,7 +1485,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         CapName* oldBegin = begin;
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)oldBegin, (Elem14*)pos, (Elem14*)pNewData);
         FUN_009fc390(oldBegin, pos, pNewData);
-        ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value, FalseType());
+        reinterpret_cast<ElemFill_s009fc6c0>(&ElemFill)((Elem14*)pNewEnd, n, (Elem14*)&value, FalseType());
         CapName* pTail = pNewEnd + n;
         CapName* pOldEnd = end;
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
@@ -1535,7 +1532,7 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
             uint32 allocFlag;
             static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
             {
-                DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+                memcpy(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
                 return pDestination + (pSourceEnd - pSource);
             }
             __forceinline char* DoAllocate(unsigned n)
@@ -1593,10 +1590,11 @@ void cRemapCommand::Execute(ArgArgs* args)
     if (iter == (void*)((char*)tree + 4)) {
         cErr16 buf;
         ErrorStringCtor((int*)&buf, "remap capability \"%s\" doesn't exist", a[1]);
-        CxxThrowException(&buf, &g_TI_cError);
+        _CxxThrowException(&buf, reinterpret_cast<_ThrowInfo*>(&g_TI_cError));
+            __assume(0);
     }
     hash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
-    uint32* v = (uint32*)((MapIdxA*)tree)->insert(hash);
+    uint32* v = (uint32*)&(*(MapIndex::Map<uint32, UintPair>*)tree)[hash];
     v[0] = node->v0;
     v[1] = node->v1;
 }
@@ -1760,19 +1758,19 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         uint32 fourcc = PackFourCC(a[1]);
         v->end[-1].val = fourcc;
         uint32 idx = (uint32)(v->end - v->begin - 1);
-        MapIdxA* map = (MapIdxA*)g_CapabilityNameMap;
+        MapIndex::Map<uint32, UintPair>* map = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
         const char* s = (const char*)v->end[-1].name.b;
         uint32 h = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         CapVal val;
         val.val = fourcc;
         val.idx = idx;
-        *(CapVal*)map->insert(h) = val;
+        *(CapVal*)&(*map)[h] = val;
         const char* s2 = a[1];
         h = EA::Hash::FNV1_String8(s2, 0x811c9dc5, 1);
         CapVal val2;
         val2.val = fourcc;
         val2.idx = idx;
-        *(CapVal*)map->insert(h) = val2;
+        *(CapVal*)&(*map)[h] = val2;
     }
 }
 
@@ -1868,11 +1866,10 @@ uint32* MapIdxC::insert(const uint32& key)
 
 struct SpUIntVector {
     uint32* begin; uint32* end; uint32* cap;
-    void DoInsertValue(uint32* pos, const uint32* value);                // 0x004558a0
+    void DoInsertValue(uint32* pos, const uint32& value);                // 0x004558a0
 };
 struct DescVec16_s009fe6c0 {
     char* begin; char* end; char* cap;
-    void DoInsertValues(char* pos, uint32 n, const void* value);         // 0x009fcc10
 };
 
 union Int32Bits { int32_t i; uint32 u; float f; };
@@ -1905,7 +1902,7 @@ void cSetCapabilitiesCommand_s009fe610::Execute(ArgArgs* args)
                 *p = fourcc;
         }
         else {
-            v->DoInsertValue(p, &val);
+            v->DoInsertValue(p, val);
         }
     }
 }
@@ -1944,13 +1941,13 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
     int32_t nRemap;
     EA::IO::ReadInt32(stream, &nRemap, 1, 0);
     {
-        MapIdxA* m = (MapIdxA*)g_CapabilityNameMap;
+        MapIndex::Map<uint32, UintPair>* m = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
         for (uint32 i = 0; i < nRemap; ++i) {
             int32_t key, v0, v1;
             EA::IO::ReadInt32(stream, &key, 1, 0);
             EA::IO::ReadInt32(stream, &v0, 1, 0);
             EA::IO::ReadInt32(stream, &v1, 1, 0);
-            uint32* n = (uint32*)m->insert(key);
+            uint32* n = (uint32*)&(*m)[key];
             n[0] = v0;
             n[1] = v1;
         }
@@ -1974,7 +1971,7 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
                         *p = val.u;
                 }
                 else {
-                    v->DoInsertValue(p, &val.u);
+                    v->DoInsertValue(p, val.u);
                 }
             }
         }
@@ -2009,7 +2006,7 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
             uint32 size = (dv->end - dv->begin) >> 4;
             if (total > size) {
                 uint32 pad[4] = { 0, 0, 0, 0 };
-                dv->DoInsertValues(dv->end, total - size, pad);
+                reinterpret_cast<DescVec16_s009fcc10*>(dv)->DoInsertValues(reinterpret_cast<Desc16_s009fcc10*>(dv->end), total - size, reinterpret_cast<const Desc16_s009fcc10&>(pad));
             }
             else {
                 dv->end = dv->begin + total * 0x10;
@@ -2039,7 +2036,7 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
 // @ 0x009feb30
 bool __cdecl RegisterSPSkinPaintCommands(void)
 {
-    if (g_resList->begin != g_resList->end)
+    if (static_cast<ResList*>(g_CapabilitiesVec)->begin != static_cast<ResList*>(g_CapabilitiesVec)->end)
         return true;
 
     CapKeyFilter filter;
@@ -2092,7 +2089,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
                     ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
             }
         }
-        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)FUN_009fc080);
+        sort_elem((CapName*)static_cast<ResList*>(g_CapabilitiesVec)->begin, (CapName*)static_cast<ResList*>(g_CapabilitiesVec)->end, (CapCmp)FUN_009fc080);
         g_registered = true;
         parser->v3();
         parser->v1();

@@ -1,1 +1,2 @@
 slices/s00fd9f70/s00fd9f70.cpp  ?ShutdownGonzagoSubsystem@cAppModeSpace@SP@@QAEXXZ  00fda4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00fd9f70/s00fd9f70_lift.cpp  ?FUN_00fd9f70@S4_00fd9f70@@QAE_NHMMH@Z  00fd9f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

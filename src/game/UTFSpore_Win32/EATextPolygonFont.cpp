@@ -129,8 +129,7 @@ bool PolygonFont_s00892570::ReadStream(void* pData, unsigned int nSize)
 }
 
 // ---- items of slice s00892670 begin
-struct C_s00892670 { int FUN_00925cb0(); };
-extern "C" int __cdecl FUN_00925cb0(...);
+extern "C" void* GetDefaultAllocatorX();   // 0x00925cb0
 // ---- items of slice s00892670 end
 
 // @ 0x00892670
@@ -148,14 +147,14 @@ extern "C" int __fastcall FUN_00892670(char* self, int edx_unused)
     t1004 = (int)((int)0);
     *(unsigned short*)((char*)(t1002)) = (unsigned short)((unsigned short)(t1003));
     *(unsigned short*)((char*)(t1002) + 2) = (unsigned short)((unsigned short)(t1004));
-    t1008 = (int)((C_s00892670*)(t1004))->FUN_00925cb0();
+    t1008 = (int)GetDefaultAllocatorX();
     t1009 = (int)((int)0);
     *(int*)((char*)(t1002) + 4) = (int)(t1009);
     *(int*)((char*)(t1002) + 8) = (int)(t1009);
     *(int*)((char*)(t1002) + 12) = (int)(t1009);
     *(int*)((char*)(t1002) + 16) = (int)(t1008);
     *(int*)((char*)(t1002) + 20) = (int)(t1009);
-    t1012 = (int)FUN_00925cb0();
+    t1012 = (int)GetDefaultAllocatorX();
     *(int*)((char*)(t1002) + 24) = (int)(t1009);
     *(int*)((char*)(t1002) + 28) = (int)(t1009);
     *(int*)((char*)(t1002) + 32) = (int)(t1009);
@@ -870,7 +869,7 @@ PolygonFont_00892f60::PolygonFont_00892f60(void* a)
 // @ 0x008930c0
 PolygonFont_s008930c0::~PolygonFont_s008930c0()
 {
-    Clear();
+    ((Obj2AC0_s00892ac0*)this)->Flush();
 }
 
 // ---- items of slice s008931d0 begin
@@ -1032,7 +1031,6 @@ struct ResizeGlyph {
     void* mpAllocator;
     uint32_t pad;
 
-    void insert(uint16_t* pos, unsigned n, const uint16_t& v);   // 0x008931d0 (fill-insert)
     void resize(unsigned n);
 };
 // ---- items of slice s00893480 end
@@ -1043,7 +1041,7 @@ void ResizeGlyph::resize(unsigned n)
     unsigned sz = (unsigned)(mpEnd - mpBegin);
     if (n > sz) {
         uint16_t v = 0;
-        insert(mpEnd, n - sz, v);
+        ((GlyphVec_s008931d0*)this)->insert(mpEnd, n - sz, v);
     } else {
         uint16_t* f = mpBegin + n;
         uint16_t* l = mpEnd;
@@ -1062,6 +1060,9 @@ void ResizeGlyph::resize(unsigned n)
 #include <string.h>
 #include <wchar.h>
 #include <new>
+
+unsigned char* StrIStr(unsigned char* pString, unsigned char* pSubString);   // 0x0092cc00
+extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength) throw(...);   // 0x0093cf60
 
 namespace mig_s008934e0 {
 
@@ -1213,9 +1214,11 @@ namespace RetailStdC {
     inline double Atof(const char8_t* p) { char8_t* pEnd; return strtod(p, &pEnd); }
     inline uint32_t AtoU32(const char8_t* p) { return (uint32_t)strtoul(p, NULL, 10); }
     inline const char8_t* Strchr(const char8_t* p, int c) { return strchr(p, c); }
-    char8_t* StrIStr(const char8_t* pString, const char8_t* pSubString); // 0x0092cc00
-    int Strlcpy(char16_t* pDest, size_t nCap, const char8_t* pSrc,
-                size_t nLen = (size_t)~0);                              // 0x0093cf60
+    inline char8_t* StrIStr(const char8_t* pString, const char8_t* pSubString)   // 0x0092cc00
+    { return (char8_t*)::StrIStr((unsigned char*)pString, (unsigned char*)pSubString); }
+    inline int Strlcpy(char16_t* pDest, size_t nCap, const char8_t* pSrc,
+                       size_t nLen = (size_t)~0)                              // 0x0093cf60
+    { return GetCharacterAsUTF16(pDest, nCap, pSrc, nLen); }
 }
 
 namespace PolygonFontInternal {

@@ -13,7 +13,19 @@
 #include "SP/PropertyHelpers.h"
 void operator delete[](void*);
 namespace SP { class cTelemetry; cTelemetry* Telemetry(); }
-struct BasicString;
+struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
+struct MapStr { void RangeInitialize(const char* pBegin, const char* pEnd); };       // 0x0047d390
+struct WStr6 { WStr6& Erase(uint32_t pos, uint32_t n); };                           // 0x004228e0
+struct UIntVecOut { void push_back(const unsigned int& v); };                       // 0x00454860
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }                   // 0x00425990
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);              // 0x0042dee0
+extern wchar_t gEmptyString16[];
+namespace eastl {
+struct WideStringOps {
+    unsigned int find_first_not_of(const wchar_t* p, unsigned int position, unsigned int n) const;   // 0x00547900
+    unsigned int find_last_not_of(const wchar_t* p, unsigned int position, unsigned int n) const;    // 0x00547970
+};
+}
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -157,7 +169,6 @@ class allocator_s554170 { public:
     }
     void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
-void* allocate_memory(allocator_s554170& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 extern "C" void* memset(void* p, int c, unsigned int n);
 template <class T> struct equal_to_s554170 { equal_to_s554170() {} bool operator()(const T& a, const T& b) const { return a == b; } };
 template <class T> struct hash_s554170 { uint32_t operator()(T val) const { return (uint32_t)val; } };
@@ -231,7 +242,7 @@ public:
     }
     void DoFreeNode(node_type* pNode) { mAllocator.deallocate(pNode, sizeof(node_type)); }
     node_type* DoAllocateNode(const value_type& value) {
-        node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), __alignof(V), 0);
+        node_type* const pNode = (node_type*)EASTL_Allocate(&mAllocator, sizeof(node_type), __alignof(V), 0);
         ::new (&pNode->mValue) value_type(value);
         pNode->mpNext = 0;
         return pNode;
@@ -325,8 +336,11 @@ extern "C" int memcmp(const void*, const void*, unsigned int);
 #pragma intrinsic(strlen, memcmp)
 
 namespace eastl {
-extern wchar_t gEmptyString;
 template <class T> struct char_traits_len;
+template <class T> struct basic_string_s554170;
+// The class under whose name src/game defines the narrow-string members.
+template <class T> struct string_defs { typedef basic_string_s554170<T> Assign; typedef basic_string_s554170<T> Init; };
+template <> struct string_defs<char> { typedef ::BasicString Assign; typedef ::MapStr Init; };
 template <class T> struct basic_string_s554170 {
     T* mpBegin;
     T* mpEnd;
@@ -336,7 +350,7 @@ template <class T> struct basic_string_s554170 {
     enum { npos = 0xFFFFFFFF };
     basic_string_s554170() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
     void AllocateSelf() {
-        mpBegin = (T*)&gEmptyString;
+        mpBegin = (T*)gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -349,19 +363,19 @@ template <class T> struct basic_string_s554170 {
     }
     uint32_t find_first_not_of(const T* p, uint32_t position, uint32_t n) const;
     uint32_t find_last_not_of(const T* p, uint32_t position, uint32_t n) const;
-    uint32_t find_first_not_of(const T* p, uint32_t position = 0) const { return find_first_not_of(p, position, (uint32_t)CharStrlen(p)); }
-    uint32_t find_last_not_of(const T* p, uint32_t position = npos) const { return find_last_not_of(p, position, (uint32_t)CharStrlen(p)); }
+    uint32_t find_first_not_of(const T* p, uint32_t position = 0) const { return ((const WideStringOps*)this)->find_first_not_of(p, position, (uint32_t)CharStrlen(p)); }
+    uint32_t find_last_not_of(const T* p, uint32_t position = npos) const { return ((const WideStringOps*)this)->find_last_not_of(p, position, (uint32_t)CharStrlen(p)); }
     basic_string_s554170& erase(uint32_t position = 0, uint32_t n = npos);
     void ltrim() {
         const T array[] = { ' ', '\t', 0 };
-        erase(0, find_first_not_of(array));
+        ((::WStr6*)this)->Erase(0, find_first_not_of(array));
     }
     void rtrim() {
         const T array[] = { ' ', '\t', 0 };
-        erase(find_last_not_of(array) + 1);
+        ((::WStr6*)this)->Erase(find_last_not_of(array) + 1, npos);
     }
-    basic_string_s554170(const basic_string_s554170& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
-    basic_string_s554170(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + CharStrlen(p)); }
+    basic_string_s554170(const basic_string_s554170& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((typename string_defs<T>::Init*)this)->RangeInitialize(x.mpBegin, x.mpEnd); }
+    basic_string_s554170(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((typename string_defs<T>::Init*)this)->RangeInitialize(p, p + CharStrlen(p)); }
     ~basic_string_s554170() { DeallocateSelf(); }
     static uint32_t CharStrlen(const char* p) { return strlen(p); }
     void RangeInitialize(const T* pBegin, const T* pEnd);
@@ -380,7 +394,7 @@ template <class T> struct basic_string_s554170 {
     T* end() { return mpEnd; }
     basic_string_s554170& operator=(const basic_string_s554170& x) {
         if (&x != this)
-            assign(x.mpBegin, x.mpEnd);
+            ((typename string_defs<T>::Assign*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     basic_string_s554170& assign(const T* pBegin, const T* pEnd);
@@ -470,7 +484,7 @@ template <class T, class A> struct VectorBase_s554b10 {
         if (mpBegin)
             EASTLFreeN(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
     }
-    T* DoAllocate(uint32_t n) { return n ? (T*)allocate_memory(*(allocator_s554170*)&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) {
         if (p)
             EASTLFreeN(mAllocator, p, n * sizeof(T));
@@ -766,7 +780,6 @@ struct PollenRecordTable_s554690 {
     uint32_t pad0;
     PollenRecordNode_s554690** buckets;
     uint32_t bucketCount;
-    PollenRecordNode_s554690** DoAllocateBuckets(unsigned n); // 0x00554410
     void DoRehash(unsigned n);
     inline unsigned BucketIndex(const PollenRecordNode_s554690* node, unsigned n) const {
         unsigned hash = node->value.a;
@@ -784,7 +797,7 @@ struct PollenRecordTable_s554690 {
 // @ 0x00554690
 void PollenRecordTable_s554690::DoRehash(unsigned n)
 {
-    PollenRecordNode_s554690** newBuckets = DoAllocateBuckets(n);
+    PollenRecordNode_s554690** newBuckets = (PollenRecordNode_s554690**)((eastl::hashtable_s554170<uint64_t, eastl::pair_s554170<const uint64_t, Key_s554250>, eastl::use_first_s554170<eastl::pair_s554170<const uint64_t, Key_s554250> > >*)this)->DoAllocateBuckets(n);
     PollenRecordNode_s554690* node;
     for (unsigned i = 0; i < bucketCount; ++i) {
         while ((node = buckets[i]) != 0) {
@@ -800,14 +813,12 @@ void PollenRecordTable_s554690::DoRehash(unsigned n)
 }
 
 // ---- items of slice s005550a0 / s005554e0 begin ----
-struct C_00454cb0 { BasicString *FUN_00454cb0(char const *, char const *); };
-struct MapStr { void RangeAssign(unsigned int, unsigned int); };
 struct C_00530670 { int FUN_00530670(); };
 extern "C" int __cdecl FUN_005554e0(int a4, int a8, int a12);
 extern "C" void __cdecl FUN_00555aa0(...);
 extern "C" void __cdecl FUN_00555b40(...);
 struct C_005550a0 { void FUN_005550a0(int a4, int a8, int a12); };
-struct Elem24 { Elem24 *Destruct(unsigned int); };
+struct Elem24 { Elem24 *DeletingDtor(unsigned int); };
 extern "C" int __cdecl FUN_00555bc0(...);
 #pragma pack(push, 1)
 struct Fr0_005554e0 {
@@ -885,7 +896,7 @@ void C_005550a0::FUN_005550a0(int a4, int a8, int a12)
             v_l24 = 0;
             v_l20_q = 0;
             v_l16_i = 0;
-            ((MapStr*)(int)&v_l24)->RangeAssign((unsigned int)(int)*(int*)(char*)a12, (unsigned int)(int)*(int*)((char*)a12 + 4));
+            ((MapStr*)(int)&v_l24)->RangeInitialize((const char*)(int)*(int*)(char*)a12, (const char*)(int)*(int*)((char*)a12 + 4));
             v_l28_g = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) >> 4);
             v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l28_g) {
@@ -906,13 +917,13 @@ void C_005550a0::FUN_005550a0(int a4, int a8, int a12)
                     v_l88_m = v_l88_m - 16;
                     v_l92 = v_l92 - 16;
                     if (v_l88_m != v_l92) {
-                        ((C_00454cb0*)v_l92)->FUN_00454cb0((const char *)((unsigned int)(int)*(int*)(char*)v_l88_m), (const char *)((unsigned int)(int)*(int*)((char*)v_l88_m + 4)));
+                        ((BasicString*)v_l92)->assign((const char *)((unsigned int)(int)*(int*)(char*)v_l88_m), (const char *)((unsigned int)(int)*(int*)((char*)v_l88_m + 4)));
                     }
                 }
                 v_l96_a = a4;
                 for (; v_l96_a != (a8 << 4) + a4; v_l96_a = v_l96_a + 16) {
                     if ((int)&v_l24 != v_l96_a) {
-                        ((C_00454cb0*)v_l96_a)->FUN_00454cb0((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
+                        ((BasicString*)v_l96_a)->assign((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
                     }
                 }
             } else {
@@ -931,7 +942,7 @@ void C_005550a0::FUN_005550a0(int a4, int a8, int a12)
                 v_l144 = a4;
                 for (; v_l144 != v_l8; v_l144 = v_l144 + 16) {
                     if ((int)&v_l24 != v_l144) {
-                        ((C_00454cb0*)v_l144)->FUN_00454cb0((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
+                        ((BasicString*)v_l144)->assign((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
                     }
                 }
             }
@@ -972,7 +983,7 @@ extern "C" int __cdecl FUN_005554e0(int a4, int a8, int a12)
     fb.v_l40 = a12;
     fb.v_l36 = a4;
     for (; fb.v_l36 != a8; fb.v_l36 = fb.v_l36 + 16, fb.v_l40 = fb.v_l40 + 16) {
-        ((Elem24*)fb.v_l36)->Destruct((unsigned int)0);
+        ((Elem24*)fb.v_l36)->DeletingDtor((unsigned int)0);
     }
     return fb.v_l8;
 }
@@ -1118,14 +1129,11 @@ struct SimpleVectorU32_s555cc0 {
     VecAlloc_s555cc0 mAlloc;
     ~SimpleVectorU32_s555cc0() {
         for (uint32_t* p = mpBegin; p < mpEnd; ++p) { }
-        Free();
+        ((::mig_s00425240::ObjectVector*)this)->Free();
     }
-    void Free();
-    void push_back(const uint32_t& value);
     uint32_t& operator[](int index) { return mpBegin[index]; }
 };
 
-IResourceManagerEx_s555cc0* GetResourceManager();
 extern uint32_t g_axisTable[4][4][4][4];
 class cModelPartSummary_s555cc0 { public: void SaveAssetDir(uint32_t arg); };
 
@@ -1147,7 +1155,7 @@ void cModelPartSummary_s555cc0::SaveAssetDir(uint32_t arg)
 Meta_s555cc0* GetModelMeta(Key* key)
 {
     AutoRef_s555cc0<ResourceObject_s555cc0> res;
-    if (GetResourceManager()->GetResource(ResourceKey_s555cf0(key->mInstance, 0x30bdee3, key->mGroup), res.AsPPTypeParam(), 0, 0, 0, 0))
+    if (((IResourceManagerEx_s555cc0*)::SP::ResourceManager())->GetResource(ResourceKey_s555cf0(key->mInstance, 0x30bdee3, key->mGroup), res.AsPPTypeParam(), 0, 0, 0, 0))
         return GetMeta(&res.mpObject);
     return 0;
 }
@@ -1175,7 +1183,7 @@ void GetPartPropertyVector(uint32_t instance, SimpleVectorU32_s555cc0* pOut)
             ScratchSlots<2>();
             for (int i = 0; i < count; ++i) {
                 uint32_t value = *(uint32_t*)((char*)pData + i * 12);
-                pOut->push_back(value);
+                ((::UIntVecOut*)pOut)->push_back(value);
             }
         }
     }
@@ -1194,7 +1202,7 @@ void SummarizeVehiclePart(Key* key, uint32_t partID)
             for (int i = 0, num = res.get()->GetZCount(); i < num; ++i) {
                 uint32_t entry = res.get()->Entry(i);
                 if (GetPartPropertyId(entry) == id)
-                    matchingEntries.push_back(entry);
+                    ((::UIntVecOut*)&matchingEntries)->push_back(entry);
             }
             ScratchSlots<2>();
             {
@@ -1203,9 +1211,9 @@ void SummarizeVehiclePart(Key* key, uint32_t partID)
                     res.get()->RemoveEntry(matchingEntries[j]);
             }
             res.get()->AddEntry((int)partID);
-            resource = GetResourceManager()->GetResourceKeyed(&res.get()->mResourceId);
+            resource = ((IResourceManagerEx_s555cc0*)::SP::ResourceManager())->GetResourceKeyed(&res.get()->mResourceId);
             if (resource)
-                GetResourceManager()->v20(res.get(), 0, resource, 0, 0);
+                ((IResourceManagerEx_s555cc0*)::SP::ResourceManager())->v20(res.get(), 0, resource, 0, 0);
         }
         ScratchSlots<3>();
     }
@@ -1253,7 +1261,7 @@ void KeyResetAxis(Key* key, uint32_t partID)
             for (int i = 0, num = res.get()->GetZCount(); i < num; ++i) {
                 uint32_t entry = res.get()->Entry(i);
                 if (GetPartPropertyId(entry) == partID)
-                    matchingEntries.push_back(entry);
+                    ((::UIntVecOut*)&matchingEntries)->push_back(entry);
             }
             ScratchSlots<2>();
             {
@@ -1261,9 +1269,9 @@ void KeyResetAxis(Key* key, uint32_t partID)
                 for (int count = (int)(matchingEntries.mpEnd - matchingEntries.mpBegin); j < count; ++j)
                     res.get()->RemoveEntry(matchingEntries[j]);
             }
-            resource = GetResourceManager()->GetResourceKeyed(&res.get()->mResourceId);
+            resource = ((IResourceManagerEx_s555cc0*)::SP::ResourceManager())->GetResourceKeyed(&res.get()->mResourceId);
             if (resource)
-                GetResourceManager()->v20(res.get(), 0, resource, 0, 0);
+                ((IResourceManagerEx_s555cc0*)::SP::ResourceManager())->v20(res.get(), 0, resource, 0, 0);
         }
         ScratchSlots<3>();
     }

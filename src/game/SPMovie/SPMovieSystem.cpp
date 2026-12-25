@@ -19,10 +19,10 @@ extern "C" char g_1403758[];   // cIJobManager vtable
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float kFloat_14007f4;
-extern float kFloat_1486374;
-extern float kFloat_1485720;
-extern void* g_pMutexTag;                            // 0x01493900
+extern const float kFifteen;                         // 0x014007f4
+extern const float gkSettleTime;                     // 0x01486374
+extern float const kOne;                             // 0x01485720
+extern "C" unsigned int g_pMutexTag[];               // 0x01493900
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
@@ -34,6 +34,9 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/Text/Font.h"
 #include "cSPUILayout.h"
 #include "EA/Variant.h"
+#include "EA/IO/FileStream.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/EAString.h"
 using EA::ArgScript::cArgumentSpec;
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
@@ -144,7 +147,6 @@ struct IUILayoutObj {
     virtual void v0c() = 0;
     // cSPUILayout's retail vtable has only 4 slots (dtor/AddRef/Release/GetRefCount): Init and the constructor are
     // plain non-virtual members, so retail calls them directly (0x008120d0 / 0x00810000), not through the vtable.
-    IUILayoutObj* Ctor();                              // 0x00810000
     void Init(const void* key, bool, int);             // 0x008120d0
 };
 // Resource objects released by Shutdown: [0]=Release(int), [4]=Close(), [8]=Stop().
@@ -182,14 +184,10 @@ struct IWindowCtl {
 };
 struct EAMutex {
     uint32_t mData[0xc];
-    void Lock(void* tag);                              // 0x009221b0 (thiscall)
     void Construct(void* params, bool b);              // 0x009222a0 (thiscall)
-    void Destruct();                                   // 0x00922130 (thiscall)
 };
 struct EAFileStream {
     uint8_t mData[0x228];
-    void Construct(const char* path);                  // 0x00931da0 (thiscall)
-    void Destruct();                                   // 0x00931e70 (thiscall)
 };
 // Node of the intrusive packet list whose head is embedded at cMovieSystem+0x31c.
 struct PacketNode {
@@ -313,10 +311,10 @@ extern "C" IFeedback*      GraphicsSystem_0067dda0() throw(...);                
 extern "C" IAudioSystem*   GetSystemAT() throw(...);              // 0x00a206f0
 void            FileStream_ctor(void* p, int);       // 0x00931da0
 void            FileStream_dtor(void* p);            // 0x00931e70
-extern float kFloat_14007f4;
-extern float kFloat_1486374;
-extern float kFloat_1485720;
-extern void* g_pMutexTag;                            // 0x01493900
+extern const float kFifteen;                         // 0x014007f4
+extern const float gkSettleTime;                     // 0x01486374
+extern float const kOne;                             // 0x01485720
+extern "C" unsigned int g_pMutexTag[];               // 0x01493900
 // ---- items of slice s00fd71e0 end
 
 // ---- items of slice s00fd8190 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -339,21 +337,17 @@ typedef void  (__thiscall *Ff1)(void*, float);
 typedef int   (__thiscall *Fi4)(void*, int, int, int, int);
 typedef void  (__thiscall *WAppendFn)(void*, const wchar_t*);
 static inline void** Vt(void* o) { return *(void***)o; }
-struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
-    int Lock(void* tag);
-};
-void* GetSaveArea(const char* name);                        // 0x006b1f90
+void* SP_GetSaveArea(unsigned int key);                     // 0x006b1f90
 namespace EA { namespace IO { int   ResolvePath(void* buf, int a, int b, int c) throw(...); } }         // 0x009309b0
-void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
-void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
-void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
 };
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
     void Free(void* p);                                     // 0x009276c0
-    void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
+};
+struct cSPMemPool {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    void* LockedAlloc(unsigned int, int, int, int, int, int);  // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
 extern "C" char g_13ebb38[];                                // EASTL allocator name
@@ -425,10 +419,6 @@ struct cCommandBase {
 inline void* operator new(unsigned int, void* p) { return p; }
 void  ArgScript_Output(void* parser, const char* filler, ...);  // 0x00820f10
 bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
-struct PropAcc {
-    bool*  GetBool();                                           // 0x0041e920
-};
-void  EA_ConvertToString16(void* out, const wchar_t* in, int len); // 0x0093c5a0
 // recording settings; the same struct sits at cMovieSystem+0xb8. Defaults are literals (15 fps, quality 0.8):
 // compiler constants can't alias the stores, which lets cl hoist the fps load like retail.
 struct MovieSettings {
@@ -482,26 +472,27 @@ public:
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float DAT_014007f4 = 15.0f;
-extern void* DAT_016e61a8;
 extern void* DAT_016f4b10;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern u32   DAT_01493980;
 extern u32   DAT_01493990;
-extern u8    DAT_013eb8a4[];  // "Graphics"
-extern u8    DAT_013ebc58[];  // "App"
-void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
-void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
+extern "C" const char kGraphicsAllocTag[];  // 0x013eb8a4 "Graphics"
+extern "C" const char kAppZoneName[];       // 0x013ebc58 "App"
+void* rw_atom_singleton_get();                       // 0x011e58c0
+void* filesys_create(void*);                         // 0x011e5cd0
+struct RequestDesc {  // defined in RenderWare/_at_011e0000.cpp
+    RequestDesc* init(unsigned int, unsigned int);   // 0x011e64a0
+};
+namespace rw { namespace movie {
+struct VideoEncoder_Jpeg {  // defined in SPMovie/videoencoder_jpeg.cpp
+    VideoEncoder_Jpeg();                             // 0x00fcde80
+}; } }
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }  // 0x016e61a8
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
-    void* FUN_00fc7dd0(void*);                // 0x00fc7dd0 ctor
-    void* FUN_00fc8080();                     // 0x00fc8080 ctor
-    void* FUN_00fd95e0();                     // 0x00fd95e0 ctor
-    void* FUN_00fcde80();                     // 0x00fcde80 ctor
-    void* FUN_00fc7f30();                     // 0x00fc7f30 ctor
-    void* FUN_011e64a0(int, void*);           // 0x011e64a0
+    Ext* init();                              // 0x00fd95e0 ctor
     void  FUN_011ef880(void*);                // 0x011ef880
-    void* FUN_00fd8c40(void*);                // 0x00fd8c40 cMovieCheat ctor
     void* FUN_00576650(void*);                // GetImageResource (0x00576650)
     void* FUN_00ae9390();                     // 0x00ae9390 -> char
     void  FUN_00e190c0(int);                  // 0x00e190c0
@@ -552,6 +543,9 @@ struct StreamA {
   unsigned FUN_00fc7e90();       // 0x00fc7e90
   unsigned FUN_00fc7eb0();       // 0x00fc7eb0
   void  FUN_00fc7ec0(AudioSamples* samples); // 0x00fc7ec0
+};
+struct StreamB {  // defined in SPMovie/_at_00fc0000.cpp
+  StreamB();                     // 0x00fc8080
 };
 struct StreamC {
   Vtbl* mpVtable;      // +0x00
@@ -605,6 +599,7 @@ void StreamA::FUN_00fc7ec0(AudioSamples* samples)
 }
 
 // @ 0x00fc7f30
+__declspec(noinline)
 StreamC::StreamC()
 {
   mpVtable = (Vtbl*)g_1491730;
@@ -627,7 +622,7 @@ void cMovieSystem::DrawLayer(int, int, int, int arg3)
         }
         if (!pl->CanPlay()) {
             ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Decode();
-            float one = kFloat_1485720;
+            float one = kOne;
             float v = one;
             if (*(float*)(p + 0x3c) > 0.0f) {
                 float r = *(float*)(p + 0x5c) / *(float*)(p + 0x3c);
@@ -713,7 +708,7 @@ char cMovieSystem::PauseMovie2()
 int cMovieSystem::RecordFrames(int nFrames)
 {
     EAMutex* mx = &mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     if (mField2fc != 0) {
         BlitArgs args;
         args.a = 3;
@@ -751,7 +746,7 @@ void cMovieLetterbox::Init()
     char* p = (char*)this;
     void* obj = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     if (obj != 0)
-        obj = ((IUILayoutObj*)obj)->Ctor();
+        obj = new (obj) cSPUILayout();
     else
         obj = 0;
     void* old = *(void**)(p + 0xc);
@@ -890,15 +885,15 @@ cMovieSystem::cMovieSystem()
     *(void**)(p + 0xa8) = (void*)g_1667bac;
     *(void**)(p + 0xac) = (void*)(g_1667bac + 2);
     *(int*)(p + 0xb4) = 0;
-    *(float*)(p + 0xc0) = kFloat_14007f4;
+    *(float*)(p + 0xc0) = kFifteen;
     *(float*)(p + 0xc4) = 0.0f;
     *(int*)(p + 0xb8) = 0x140;
     *(int*)(p + 0xbc) = 0xf0;
-    *(float*)(p + 0xc8) = kFloat_1486374;
+    *(float*)(p + 0xc8) = gkSettleTime;
     *(bool*)(p + 0xcc) = true;
     *(bool*)(p + 0xcd) = false;
     *(bool*)(p + 0xce) = true;
-    mRecordStream.Construct(0);
+    new (&mRecordStream) EA::IO::FileStream((const char*)0);
     *(int*)(p + 0x2fc) = 0;
     *(int*)(p + 0x300) = 0;
     *(int*)(p + 0x304) = -1;
@@ -933,11 +928,11 @@ cMovieSystem::~cMovieSystem()
     }
     if (mLetterbox != 0)
         ((IUILayoutObj*)mLetterbox)->v04_Release();
-    mRecordStream.Destruct();
+    ((EA::IO::FileStream*)&mRecordStream)->EA::IO::FileStream::~FileStream();
     int begin = (int)mFieldA4;
     if ((((int)mFieldAc - begin) & ~1) > 2 && begin != 0)
         operator delete[]((void*)begin);
-    mRecordMutex.Destruct();
+    ((EA::Thread::Mutex*)&mRecordMutex)->~Mutex();
     int sbegin = (int)mField50;
     if (((int)mField58 - sbegin) > 1 && sbegin != 0)
         operator delete[]((void*)sbegin);
@@ -950,7 +945,7 @@ cMovieSystem::~cMovieSystem()
 bool cMovieSystem::EndRecording()
 {
     EAMutex* mx = &mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     if (mRecording) {
         if (!mExcludeUI)
             Renderer_0067dd50()->ShowHudMessage(0x25);
@@ -990,7 +985,7 @@ bool cMovieSystem::EndRecording()
         mRecording = false;
         ((EA::Thread::Mutex*)mx)->Unlock();
         MsgServer()->PostMsg(0x62ff414, 0, 0);
-        mx->Lock(&g_pMutexTag);
+        ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
         ((EA::Thread::Mutex*)mx)->Unlock();
         return true;
     }
@@ -1006,9 +1001,9 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     if (!*(bool*)(p + 0xa1)) return false;
 
     void* mx = p + 0x70;
-    ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
+    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
 
-    void* sa = GetSaveArea((const char*)0x011ac197);
+    void* sa = SP_GetSaveArea(0x011ac197);
     int id = ((Fi0)Vt(sa)[0x28 / 4])(sa);
 
     wchar_t name[0x100];
@@ -1064,10 +1059,10 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Fv)Vt(rec)[0x24 / 4])(rec, *(void**)(p + 0x64));
 
     if (*(bool*)(p + 0xcc)) {
-        void* au = EA_Audio_GetSystemAT_s00fd_8190();
+        void* au = GetSystemAT();
         if (au) {
             for (int i = 0; i < 200; ++i)
-                ((void**)(p + 0x224))[i] = g_spBindPool->LockedAlloc(0, 0, 0, 0, 0, 0x800);
+                ((void**)(p + 0x224))[i] = ((cSPMemPool*)g_spBindPool)->LockedAlloc(0, 0, 0, 0, 0, 0x800);
             ((F1)Vt(au)[0x38 / 4])(au, 0x04640907);
             ((F2)Vt(au)[0x40 / 4])(au, 0x04501144, 0x52de7b41);
             ((F2)Vt(au)[0x4c / 4])(au, 0x04501150, 0);
@@ -1096,7 +1091,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
         ((Fv)Vt(rec)[0x04 / 4])(rec, EA::Trace::GetDefaultAllocatorX());
     }
 
-    void* fb = FUN_0067dda0_s00fd_8190();
+    void* fb = GraphicsSystem_0067dda0();
     int probe[2];
     void* r = ((Fp7)Vt(fb)[0x10 / 4])(fb, (int)&probe,
                                       *(int*)(p + 0xb8), *(int*)(p + 0xbc),
@@ -1112,7 +1107,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((F0)Vt(rec)[0x0c / 4])(rec);
 
     *(float*)(p + 0x310) = 0.0f;
-    *(float*)(p + 0x314) = kFloat_1485720;
+    *(float*)(p + 0x314) = kOne;
     *(int*)(p + 0x300) = 0;
     *(int*)(p + 0x2fc) = 0;
     *(bool*)(p + 0xa0) = true;
@@ -1121,16 +1116,16 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((WAppendFn)0x005c3d90)((void*)(p + 0xa4), (const wchar_t*)pInfo);
 
     if (!*(bool*)(p + 0xcd)) {
-        void* hud = FUN_0067dd50_s00fd_8190();
+        void* hud = Renderer_0067dd50();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x25, 0);
     } else if (*(void**)(p + 0x34) == 0) {
-        void* hud = FUN_0067dd50_s00fd_8190();
+        void* hud = Renderer_0067dd50();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x1b, 0);
     }
 
     ((EA::Thread::Mutex*)mx)->Unlock();
     ((F3)Vt(MsgServer())[0x14 / 4])(MsgServer(), 0x062ff413, 0, 0);
-    ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
+    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     ((EA::Thread::Mutex*)mx)->Unlock();
     return true;
 }
@@ -1138,8 +1133,8 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 // @ 0x00fd86f0
 void cMovieSystem_s00fd_8190::SubmitFrame(int param)
 {
-    EAMutex_s00fd_8190* mx = (EAMutex_s00fd_8190*)mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    char* mx = mRecordMutex;
+    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
     if (mRecording) {
         AudioPacketDesc desc;
         desc.mType = 1;
@@ -1195,7 +1190,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x041e19be) {
         ((F1)Vt(res)[0x0c / 4])(res, 0);
     } else if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x0376840d7) {
-        if (EA_Audio_GetSystemAT_s00fd_8190() != 0) {
+        if (GetSystemAT() != 0) {
             *(bool*)(p + 0x20) = true;
         }
     } else {
@@ -1253,10 +1248,10 @@ void cMovieCheat::Execute(int argc)
             *(float*)(p + 0x108) = *((EA::Variant*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f979, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10c) = *((PropAcc*)prop)->GetBool();
+            *(bool*)(p + 0x10c) = *((EA::Variant*)prop)->GetBool();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f97a, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10d) = *((PropAcc*)prop)->GetBool();
+            *(bool*)(p + 0x10d) = *((EA::Variant*)prop)->GetBool();
     }
 
     ((EA::ArgScript::cArgumentSpec*)(p + 0x14))->Parse((EA::ArgScript::cArguments*)argc, (EA::ArgScript::cIParser*)(*(const char***)(p + 4)));
@@ -1291,7 +1286,7 @@ void cMovieCheat::Execute(int argc)
         *(bool*)(p + 0x10d) = ((flags >> 4) & 1) != 0;
 
         struct EString { void* b; void* e; void* c; void* a; } str;
-        EA_ConvertToString16(&str, (const wchar_t*)*(void**)(p + 0xdc), -1);
+        EA::ConvertToString16((eastl::string16*)&str, (const char*)*(void**)(p + 0xdc), (size_t)-1);
         ((F2)Vt(owner)[0x2c / 4])(owner, (int)str.b, (int)(p + 0xf8));
         if ((((char*)str.e - (char*)str.b) & 0xfffffffe) > 2 && str.b)
             operator delete[](str.b);
@@ -1306,50 +1301,50 @@ bool MovieSys::Init()
         mm, 4, &DAT_01493980, raw + 0x24);
 
     void* p;
-    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, kGraphicsAllocTag, 0, 0, 0, 0);
     p = p ? ((Vp6Ext*)E(p))->Ctor940(4) : 0;
     *(void**)(raw + 0x0c) = p;
 
-    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, kGraphicsAllocTag, 0, 0, 0, 0);
     p = p ? ((Vid*)E(p))->f9680() : 0;
     *(void**)(raw + 0x10) = p;
 
-    p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fc7dd0(EA::Trace::GetDefaultAllocatorX()) : 0;
+    p = operator new[](0x1c, kGraphicsAllocTag, 0, 0, 0, 0);
+    p = p ? (void*)new (p) StreamA(EA::Trace::GetDefaultAllocatorX()) : 0;
     *(void**)(raw + 0x18) = p;
 
-    p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fc8080() : 0;
+    p = operator new[](0x24, kGraphicsAllocTag, 0, 0, 0, 0);
+    p = p ? (void*)new (p) StreamB() : 0;
     *(void**)(raw + 0x1c) = p;
 
-    p = operator new[](0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fd95e0() : 0;
+    p = operator new[](0x0c, kGraphicsAllocTag, 0, 0, 0, 0);
+    p = p ? E(p)->init() : 0;
     *(void**)(raw + 0x14) = p;
 
     if (DAT_016f4b10 == 0) {
-        void* x = FUN_011e58c0();
+        void* x = rw_atom_singleton_get();
         void* tmp;
-        E(&tmp)->FUN_011e64a0(0, x);
-        FUN_011e5cd0(&tmp);
+        ((RequestDesc*)&tmp)->init(0, (unsigned int)x);
+        filesys_create(&tmp);
     }
 
-    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fcde80() : 0;
+    p = operator new[](0x3c, kGraphicsAllocTag, 0, 0, 0, 0);
+    p = p ? (void*)new (p) rw::movie::VideoEncoder_Jpeg() : 0;
     *(void**)(raw + 0x64) = p;
     ((void(__thiscall*)(void*, float))VTP(p)[0x34 / 4])(p, DAT_014007f4);
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x44 / 4])(*(void**)(raw + 0x64), 0x2328);
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x24 / 4])(*(void**)(raw + 0x64), 0x140);
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x2c / 4])(*(void**)(raw + 0x64), 0xf0);
 
-    if (DAT_016e61a8 != 0) {
-        u32 v = (u32)(int)*(float*)((char*)DAT_016e61a8 + 0xc0);
+    if (rw::audio::core::gSystem != 0) {
+        u32 v = (u32)(int)*(float*)((char*)rw::audio::core::gSystem + 0xc0);
         *(u32*)(raw + 0x328) = v;
         if (v > 0x5622) *(u32*)(raw + 0x328) = v >> 1;
     }
 
-    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, kGraphicsAllocTag, 0, 0, 0, 0);
     if (p) {
-        E(p)->FUN_00fc7f30();
+        new (p) StreamC();
         *(void**)p = &DAT_01493990;
     }
     *(void**)(raw + 0x68) = p;
@@ -1358,8 +1353,8 @@ bool MovieSys::Init()
     ((void(__thiscall*)(void*, u32))VTP(*(void**)(raw + 0x68))[0x24 / 4])(*(void**)(raw + 0x68), *(u32*)(raw + 0x328));
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x68))[0x2c / 4])(*(void**)(raw + 0x68), 2);
 
-    p = operator new[](0x110, (const char*)DAT_013ebc58, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fd8c40(this) : 0;
+    p = operator new[](0x110, kAppZoneName, 0, 0, 0, 0);
+    p = p ? (void*)new (p) cMovieCheat(this) : 0;
     void* cheat = SP::CheatManager();
     ((void(__thiscall*)(void*, const char*, void*, int))VTP(cheat)[0x18 / 4])(
         cheat, "movie", p, 0);

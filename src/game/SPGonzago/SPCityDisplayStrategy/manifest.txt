@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?FUN_00ce8d00@@YIXPAX000@Z  00ce8d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVehicleMenu@CityDisplayMenu_s00ce9b70@@QAEXPAX0@Z  00ce8d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVehicleTask@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@0@Z  00ce9460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?ResetPosses@cCityDisplayStrategy@Simulator@@QAEXXZ  00ce9560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?UpdateUI@cCityDisplayStrategy@Simulator@@QAEXH@Z  00ce9590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

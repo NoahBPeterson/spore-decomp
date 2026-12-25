@@ -1221,13 +1221,13 @@ extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code)
     return ret;
 }
 
-extern "C" void* New_GlyphClass(tsiMemObject*, int, int, int, int);   // 0x008b0480
+extern "C" void* New_EmptyGlyph(tsiMemObject*, int, int, int, int);   // 0x008b0480
 
 // @ 0x008b8230
 __declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6)
 {
     int16 numGlyphs = t->numGlyphs;
-    GlyphClass* g = static_cast<GlyphClass*>(New_GlyphClass(t->mem, 0, 0, 0, 0));
+    GlyphClass* g = static_cast<GlyphClass*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
     t->glyph = g;
     g->f34 = 3;
     t->sp = 0;
@@ -2164,7 +2164,7 @@ extern "C" uint32 READ_INTEGER(TsiStream* s, int tag)
 }
 
 // @ 0x008bad10
-extern "C" CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
+extern "C" __declspec(noinline) CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
 {
     int i;
     CFFIndex* ix = static_cast<CFFIndex*>(tsi_AllocMem(mem, sizeof(CFFIndex)));
@@ -2220,7 +2220,7 @@ extern "C" uint8* GetT2NameProperty(CFFClass* t, int unused, int16 kind)
 }
 
 // @ 0x008baf10
-extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
+extern "C" __declspec(noinline) void tsi_ParsePrivateDictData(CFFClass* cff)
 {
     TsiStream* s = cff->stream;
     int st[64];
@@ -2259,7 +2259,7 @@ extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
 }
 
 // @ 0x008bb0d0
-extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, int index)
+extern "C" __declspec(noinline) void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, int index)
 {
     TsiStream* in = s;
     int st[64];
@@ -2506,8 +2506,6 @@ struct CFFClass_s008bb550 {
     int32   glyphExists;         // +0x51c
 };
 
-extern "C" GlyphClass_s008bb550* New_EmptyGlyph(tsiMemObject*, int, int, int, int); // 0x008b0480
-
 // @ 0x008bdb70
 extern "C" void tsi_DeleteCFFClass(CFFClass_s008bb550* t)
 {
@@ -2558,7 +2556,7 @@ __declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb
                                    uint16* outAwx, uint16* outSomething)
 {
     int numCharStrings = t->CharStrings->count;
-    GlyphClass_s008bb550* glyph = New_EmptyGlyph(t->mem, 0, 0, 0, 0);
+    GlyphClass_s008bb550* glyph = static_cast<GlyphClass_s008bb550*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
     t->glyph = glyph;
     glyph->curveType = 3;
     t->gNumStackValues = 0;
@@ -2764,12 +2762,7 @@ uint16 FF_GetAW_CFFClass(CFFClass_s008bb550* t, uint16 glyphIndex)
     return awx;
 }
 
-extern "C" int32 tsi_NewCFFIndexClass_s008beca0(tsiMemObject*, InputStream_s008bb550*); // 0x008bad10
-extern "C" void tsi_ParseCFFTopDict_s008beca0(InputStream_s008bb550*, CFFIndexClass_s008bb550*, TopDictInfo_s008bb550*, int); // 0x008bb0d0
-extern "C" void tsi_ParsePrivateDictData_s008beca0(CFFClass_s008bb550*);  // 0x008baf10
 extern "C" void BuildT2CMAP(CFFClass_s008bb550*);                          // 0x008be260
-extern "C" void FUN_008bdab0();                                            // 0x008bdab0
-extern "C" const char* g_cffStdSIDStrings[391];                            // 0x01434ac8
 
 static __forceinline uint8 T2KReadByte_s008beca0(InputStream_s008bb550* s)
 {
@@ -2822,27 +2815,29 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
     t->cffOffset = pos;
     Seek_InputStream(in, (int)(pos + t->hdrSize));
     t->in = in;
+    TsiStream* stream = reinterpret_cast<TsiStream*>(in);
 
-    t->name = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
-    t->topDict = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
-    t->string = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
-    t->gSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    t->name = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
+    t->topDict = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
+    t->string = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
+    t->gSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
     t->gSubrBias = CFFIndexBias_s008beca0(t->gSubr->count);
 
     t->firstCharCode = 0;
     t->isFixedPitch = 0;
     t->lastCharCode = 0xffff;
-    tsi_ParseCFFTopDict_s008beca0(in, t->topDict, &t->topDictData, fontNum);
+    tsi_ParseCFFTopDict(stream, reinterpret_cast<CFFIndex*>(t->topDict),
+                        reinterpret_cast<CFFTopDict*>(&t->topDictData), fontNum);
 
     Seek_InputStream(in, (int)(t->topDictData.Charstrings + t->cffOffset));
-    t->CharStrings = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
-    tsi_ParsePrivateDictData_s008beca0(t);
+    t->CharStrings = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
+    tsi_ParsePrivateDictData(reinterpret_cast<CFFClass*>(t));
 
     t->lSubr = 0;
     t->lSubrBias = 0;
     if (t->privateDictData.Subr != 0) {
         Seek_InputStream(in, (int)t->privateDictData.SubrOffset);
-        t->lSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+        t->lSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
         t->lSubrBias = CFFIndexBias_s008beca0(t->lSubr->count);
     }
 
@@ -2853,10 +2848,10 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
     t->T2_SIDToCharCodeHash = 0;
     if (flag == 0) {
         t->T2_StringsHash = New_hashClass((int)mem, (int)(t->CharStrings->count + 0x187),
-                                          (int)FUN_008bdab0, (int)t);
+                                          (int)tsi_CFFNameMatches, (int)t);
         for (i = 0; i < 0x187; i++)
             put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), (uint32)i,
-                          (uint16)i, (const char*)g_cffStdSIDStrings[i]);
+                          (uint16)i, g_cffStandardStrings[i]);
 
         Seek_InputStream(in, (int)t->topDictData.charset);
         for (i = 0; i < (int)t->CharStrings->count; i++) {

@@ -79,15 +79,19 @@ def name_list(path):
     return {r[0] for r in rows if len(r) == 1}, {r[0]: int(r[1].replace("-", "0"), 16) for r in rows if len(r) == 2}
 
 
-def definition(f, va):
-    """'file:line  the line that defines the function at `va`' (the first line after its marker that can be one)"""
+def definition(f, va, sym="-"):
+    """'file:line  the line that defines the function at `va`': below its marker, the line with the symbol's identifier.
+    Without a symbol, one of the first four lines that looks like a definition.  Neither: the marker's line number."""
     lines = open(os.path.join(ROOT, f), errors="replace").read().split("\n")
+    m = re.match(r"[?_@$0-9]*([A-Za-z]\w*)", sym)
+    own = re.compile(r"(?<!\w)%s(?:<.*>)?\s*\(" % re.escape(m[1])) if m else re.compile(r"\(")
     for i, l in enumerate(lines):
-        if any(int(m, 16) == va for m in L.MARK.findall(l)):
-            for j in range(i, min(i + 40, len(lines))):
+        if any(int(x, 16) == va for x in L.MARK.findall(l)):
+            for j in range(i, min(i + (60 if m else 5), len(lines))):
                 code = lines[j].partition("//")[0].strip()
-                if "(" in code and not code.startswith(("#", "extern", "typedef", "*", "/*")) and not code.endswith(";"):
+                if own.search(code) and not code.endswith(";") and not code.startswith(("#", "typedef", "*", "/*")):
                     return "%s:%d  %s" % (f, j + 1, code)
+            return "%s:%d" % (f, i + 1)
     return f
 
 
@@ -197,7 +201,7 @@ def main():
         for n in names:
             print("    used:     %s%s" % (n, "  (declared in an anonymous namespace)" if ANON.search(n) else ""))
         print("    defined:  %s" % (sym if sym != "-" else "(its symbol is not recorded: the function does not match yet)"))
-        print("              %s" % definition(h, va))
+        print("              %s" % definition(h, va, sym))
     if found:
         print("\n%d new wrong name(s) for functions src/game already defines: the game cannot link with them. Declare each one"
               "\nfrom its header, or exactly as its definition is written (class, parameter types, calling convention), and call"

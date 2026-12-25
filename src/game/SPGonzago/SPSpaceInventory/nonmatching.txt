@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00c87660 174 nonmatching: cSpaceInventoryItem constructor; 266 vs 198 bytes; /EHsc unwind frame and vptr store order differ. difftest UNSUPPORTED (our code stores a local vtable address where the original stores the image symbol); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
-00c879a0 260 nonmatching: cSpaceInventoryItem::Read; 368 vs 348 bytes; switch/deserialisation paths not fully reconstructed. difftest UNSUPPORTED (0/400 valid; fault(read)=392, fake-arity=8); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 00c87c00  0  other: moved from match/slices/s00c448a0/s00c448a0.cpp
 00c88060 592 cSpaceInventory::AddItem: complete duplicate scan, key/type merge, tool-count merge, cargo-slot attach and capacity-growth append with notifications; 655 vs 688 B; register allocation and duplicated-epilogue layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (59 valid, 27.2% coverage)
 00c878d0  0  other: restored from match/slices/s00c86aa0/s00c86aa0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

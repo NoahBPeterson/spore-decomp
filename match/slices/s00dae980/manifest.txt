@@ -5,3 +5,4 @@ slices/s00dae980/s00dae980.cpp  ?FUN_00daf6b0@@YAXPAUCC@@HHHHPAPAX@Z  00daf6b0  
 slices/s00dae980/s00dae980.cpp  ?FUN_00daf6e0@@YAEPAUCC@@HHHHPAPAUGObj@@PAUA6@@@Z  00daf6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00dae980/s00dae980.cpp  ?FUN_00daf780@@YAXPAUCC@@HHHHPAUState780@@@Z  00daf780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00dae980/s00dae980.cpp  ?FUN_00daf7f0@@YAXPAUCC@@HHHHPAUS5@@@Z  00daf7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00dae980/s00dae980_lift.cpp  _FUN_00dae980  00dae980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -3,13 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char kIWinProcBaseVtable[];           // 0x013eb938
-extern "C" char kRefCountBaseVtable[];           // 0x013ec458
-extern "C" char g_allocName_13f6b3c[];               // 0x013f6b3c
+extern "C" void* kIWinProcBaseVtable[];           // 0x013eb938
+extern "C" void* kRefCountBaseVtable[];           // 0x013ec458
+extern "C" const char kAllocNameUI[];              // 0x013f6b3c
 extern "C" char kWindowSerializableVtable[];     // 0x01414b10
 extern "C" char kPieMenuItemVtable[];            // 0x01418ef8
-extern "C" char kPieMenuRefCountVtable[];        // 0x01418f94
-extern "C" char kPieMenuWinProcVtable[];         // 0x01418fa4
+extern "C" void* kPieMenuRefCountVtable[];        // 0x01418f94
+extern "C" void* kPieMenuWinProcVtable[];         // 0x01418fa4
 extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 extern "C" char g_0122d76c[];                    // 0x0122d76c
 
@@ -339,11 +339,10 @@ cPieMenuItemInfo* CopyItemsFwd(cPieMenuItemInfo* first, cPieMenuItemInfo* last, 
 cPieMenuItemInfo* CopyItemsBack(cPieMenuItemInfo* first, cPieMenuItemInfo* last, cPieMenuItemInfo* dest);           // 0x00819150
 cPieMenuItemInfo* __cdecl UninitializedCopyPieItems(cPieMenuItemInfo* first, cPieMenuItemInfo* last, cPieMenuItemInfo* dest); // 0x00819e00
 cPieMenuItemInfo* __cdecl DestroyPieItemsAdv(cPieMenuItemInfo* first, cPieMenuItemInfo* last, cPieMenuItemInfo* cursor);      // 0x00819e60
-void __stdcall DestroyPieItemRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last);                                // 0x00819f10
 
 static inline cPieMenuItemInfo* AllocPieItems(int cap) {
     return cap ? static_cast<cPieMenuItemInfo*>(operator new[](
-        cap * sizeof(cPieMenuItemInfo), g_allocName_13f6b3c, 0, 0,
+        cap * sizeof(cPieMenuItemInfo), kAllocNameUI, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
 }
 
@@ -395,37 +394,36 @@ struct StackSPUILayout {
     ~StackSPUILayout();                                                 // 0x00811fe0
 };
 
+struct WindowLayout { WindowLayout(); };                                // 0x00962a10, UTFSpore_Win32/Window.cpp
 struct RawWindowStorage {
     void* mpSerializableVtbl;
     void* mpIWindowVtbl;
-    void Construct();                                                   // 0x00962a10
+    __forceinline void Construct() { ((WindowLayout*)this)->WindowLayout::WindowLayout(); } // 0x00962a10
 };
 
-struct LayoutMgr {
-};
-LayoutMgr* GetLayoutManager();                                          // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }        // 0x00805070
 
 struct PieWinProcBase {
     void** vftable;
-    ~PieWinProcBase() { vftable = static_cast<void**>(static_cast<void*>(kIWinProcBaseVtable)); }
+    ~PieWinProcBase() { vftable = kIWinProcBaseVtable; }
 };
 
 struct PieRefCountBase {
     void** vftable2;
     int mRefCount;
     PieRefCountBase() {
-        vftable2 = static_cast<void**>(static_cast<void*>(kRefCountBaseVtable));
+        vftable2 = kRefCountBaseVtable;
         mRefCount = 0;
     }
     ~PieRefCountBase() {
-        vftable2 = static_cast<void**>(static_cast<void*>(kRefCountBaseVtable));
+        vftable2 = kRefCountBaseVtable;
     }
 };
 
 struct PieMenuBase : PieWinProcBase, PieRefCountBase {
     PieMenuBase() {
-        vftable = static_cast<void**>(static_cast<void*>(kPieMenuWinProcVtable));
-        vftable2 = static_cast<void**>(static_cast<void*>(kPieMenuRefCountVtable));
+        vftable = kPieMenuWinProcVtable;
+        vftable2 = kPieMenuRefCountVtable;
     }
 };
 
@@ -489,7 +487,7 @@ public:
     int AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
 
     void DrawItem(IPieDraw* draw, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex); // 0x008183a0
-    void DisjoinItems(cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
+    bool DisjoinItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
 };
 
 #pragma float_control(precise, off, push)   // fast-math codegen (inline fsqrt, SSE scalar)
@@ -704,8 +702,10 @@ bool cSPUIPieMenu::ContainsWindow(PieWindow* win)
 
 #pragma float_control(precise, off, push)
 // @ 0x008183a0
-void __stdcall DrawPieRay(IPieDraw* dr, const float* p2, const float* p3, int c1, int c2, float width, EA::COM::IUnknown32* tex)
+__declspec(noinline) void cSPUIPieMenu::DrawItem(IPieDraw* dr, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex)
 {
+    const float* const p2 = &from.x;
+    const float* const p3 = &to.x;
     PieVert v[3];
     float pts[4];
     pts[0] = p3[0];
@@ -737,7 +737,7 @@ void __stdcall DrawPieRay(IPieDraw* dr, const float* p2, const float* p3, int c1
 
 #pragma float_control(precise, off, push)
 // @ 0x00818500
-bool __stdcall DisjoinPieItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy)
+__declspec(noinline) bool cSPUIPieMenu::DisjoinItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy)
 {
     float offx = 5.0f, offy = 5.0f;
     float ex, ey;
@@ -1322,7 +1322,7 @@ cPieMenuItemInfo* __cdecl DestroyPieItemsAdv(cPieMenuItemInfo* first, cPieMenuIt
 }
 
 // @ 0x00819f10
-void __stdcall DestroyPieItemRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last)
+void PieItemVector::DestroyRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last)
 {
     for (; first < last; ++first)
         DestroyPieMenuItemInline(&first->mItem);
@@ -1395,8 +1395,8 @@ cSPUIPieMenu::cSPUIPieMenu()
 // @ 0x0081a2b0
 cSPUIPieMenu::~cSPUIPieMenu()
 {
-    vftable = static_cast<void**>(static_cast<void*>(kPieMenuWinProcVtable));
-    vftable2 = static_cast<void**>(static_cast<void*>(kPieMenuRefCountVtable));
+    vftable = kPieMenuWinProcVtable;
+    vftable2 = kPieMenuRefCountVtable;
 }
 
 // @ 0x0081a350
@@ -1409,7 +1409,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
         raw->Construct();
         raw->mpSerializableVtbl = kWindowSerializableVtable;
         raw->mpIWindowVtbl = kWindowIWindowVtable;
-        w = static_cast<PieWindow*>(static_cast<void*>(&raw->mpIWindowVtbl));
+        w = reinterpret_cast<PieWindow*>(&raw->mpIWindowVtbl);
     } else {
         w = 0;
     }
@@ -1418,7 +1418,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     mpRootWin.p->SetFlag(0x10, 1);
     mpRootWin.p->SetFlag(1, 0);
     mpRootWin.p->SetFillColor(0);
-    if (!parent) parent = ((PieWindow*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
+    if (!parent) parent = ((PieWindow*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7));
     parent->ChildAdd(mpRootWin.p);
     mpRootWin.p->SetPosition(0.0f, 0.0f);
     mpRootWin.p->SetSize(1.0f, 1.0f);

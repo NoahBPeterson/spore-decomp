@@ -11,7 +11,7 @@
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
 #include <intrin.h>
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void operator delete[](void*);  // 0x00f47380
@@ -129,15 +129,15 @@ struct AgentMap {
     AgentNode* node = mpRoot;
     AgentNode* candidate = sentinel();
     while (node) {
-      if (node->mpKey < key) {
-        node = node->mpLeft;
-      } else {
+      if (!(node->mpKey < key)) {
         candidate = node;
         node = node->mpRight;
+      } else {
+        node = node->mpLeft;
       }
     }
-    if (candidate != sentinel() && key < candidate->mpKey) candidate = sentinel();
-    return candidate;
+    if (candidate != sentinel() && !(key < candidate->mpKey)) return candidate;
+    return sentinel();
   }
   AgentNode** find(AgentNode** out, cInteractionAgent* const& key);
   void erase(cInteractionAgent** key);
@@ -152,8 +152,8 @@ struct AgentFilterRange {
   SlotIter mBegin;        // +0x00
   SlotIter mEnd;          // +0x08
   IsAgentActive_s00ab_e110 mPred;    // +0x10
-  AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
-  void advance();
+  __declspec(noinline) AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
+  AgentFilterRange& advance();
 };
 struct IsAgentActive {
   cInteraction* mpOwner;  // +0x00
@@ -212,7 +212,7 @@ extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, 
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl FUN_00abece0(void* pVector, void* ppObject);       // 0x00abece0 slot vector contains
+__declspec(noinline) bool __cdecl SlotVectorInsert(SlotVector* v, void* value);  // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
 const uint32_t kInUseFlag      = 0x40000000;
@@ -333,7 +333,10 @@ struct AgentFilterRange_s00ab_f0b0 {
     void*         mpOwner;      // +0x10
     bool          mbOwnerFlag;  // +0x14
 
-    void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter); // 0x00abf010
+    __forceinline void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter)
+    {   // 0x00abf010, the range's constructor
+        ((AgentFilterRange*)this)->AgentFilterRange::AgentFilterRange((SlotVector*)pVector, (IsAgentActive_s00ab_e110*)pFilter);
+    }
     void Advance() {}                                                                 // 0x00abeb20
 };
 struct tAgentInterface {
@@ -426,7 +429,7 @@ public:
     void init(uint32_t nCount);         // 0x00ca09f0
     void destroy();                     // 0x00abf900
     void pop_back();                    // 0x00abf980
-    int32_t size() const
+    uint32_t size() const
     {
         return ((int32_t)(mpLastBlockSlot - mpFirstBlockSlot) - 1) * 64
              + (int32_t)(mpEnd - mpLastBlock)
@@ -676,26 +679,38 @@ NOINLINE SlotIter SlotVector::begin()
   return it;
 }
 
-// @ 0x00abeb20
-void AgentFilterRange::advance()
+// iterator inequality; the two iterators are taken by value
+static inline bool SlotIterNotEqual(SlotIter a, SlotIter b)
 {
-  for (;;) {
-    mBegin.increment();
-    if ((u32)mEnd.mpOwner + mEnd.mIndex == (u32)mBegin.mpOwner + mBegin.mIndex) return;
-    cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
-    cInteraction_s00ab_e110* owner = mPred.mpOwner;
-    if (!owner) return;
-    if (mPred.mCheckMap) {
+  u32 sa = a.mIndex + (u32)a.mpOwner;
+  u32 sb = (u32)b.mpOwner + b.mIndex;
+  return sb != sa;
+}
+
+static inline bool IsActive(const IsAgentActive_s00ab_e110& pred, cInteractionAgent* agent)
+{
+  cInteraction_s00ab_e110* owner = pred.mpOwner;
+  if (owner) {
+    if (pred.mCheckMap) {
       AgentNode* node = owner->mAgentData.lower_bound(agent);
-      if (node == owner->mAgentData.sentinel()) return;
-      if (node->mData.mState == 0) return;
+      if (node == owner->mAgentData.sentinel()) return true;
+      if (node->mData.mState == 0) return true;
     }
     AgentNode* node = owner->mAgentData.lower_bound(agent);
-    if (node == owner->mAgentData.sentinel()) continue;
-    if (node->mData.mState != 0) continue;
-    if (node->mData.mSleepTimeout != 0) continue;
-    return;
+    if (node == owner->mAgentData.sentinel()) return false;
+    if (node->mData.mState != 0) return false;
+    if (node->mData.mSleepTimeout != 0) return false;
   }
+  return true;
+}
+
+// @ 0x00abeb20
+AgentFilterRange& AgentFilterRange::advance()
+{
+  while (SlotIterNotEqual(mBegin.increment(), mEnd) &&
+         !IsActive(mPred, (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData)) {
+  }
+  return *this;
 }
 
 // @ 0x00abec00
@@ -710,7 +725,7 @@ void SlotVector::destroyTargets(int freeMem)
       if (data) ((cInteractionTarget*)data)->t14();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -732,7 +747,7 @@ void SlotVector::destroyAgents(int freeMem)
       if (data) ((cInteractionAgent*)data)->a5c();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -911,13 +926,12 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
     tVarMap* pMap = &mVarMap;
     ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mAnchor.mpNodeParent);
     struct EmptyTag {};
-    typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
-    typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);
+    typedef void (SlotVector::*DestroyTagFn)(EmptyTag);
     EmptyTag tag;
-    (mAgents.*((DestroyAgentTagFn)&tSlotVector<cInteractionAgent_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mAgents)->*((DestroyTagFn)&SlotVector::destroyAgents))(tag);
     if (mAgents.mpDir != 0)
         operator delete[](mAgents.mpDir);
-    (mTargets.*((DestroyTargetTagFn)&tSlotVector<cInteractionTarget_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mTargets)->*((DestroyTagFn)&SlotVector::destroyTargets))(tag);
     if (mTargets.mpDir != 0)
         operator delete[](mTargets.mpDir);
 }
@@ -967,7 +981,7 @@ bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
     cInteractionAgent_s00ab_f0b0* __restrict p = pAgent;
     if (p != 0)
     {
-        if (!FUN_00abece0(&mAgents, &pAgent))
+        if (!SlotVectorInsert((SlotVector*)&mAgents, &pAgent))
         {
             pAgent = p;
             p->AddRef();
@@ -1156,24 +1170,15 @@ cInteraction* cInteractionAgent::GetPrimaryInteraction() const
 // @ 0x00abfac0
 void cInteractionStack::NotifyAll()
 {
-    cInteraction_s00ab_f0b0* pCurrent = 0;
+    EA::AutoRefCount<SP::cInteraction> pCurrent;
     while (mObjects.size() != 0)
     {
-        cInteraction_s00ab_f0b0* pObject = v20();
-        if (pObject != pCurrent)
-        {
-            if (pObject != 0)
-                pObject->v04();
-            cInteraction_s00ab_f0b0* pOld = pCurrent;
-            pCurrent = pObject;
-            if (pOld != 0)
-                pOld->v04();
-        }
+        pCurrent = reinterpret_cast<SP::cInteraction*>(v20());
+        cInteraction_s00ab_f0b0* pInteraction = reinterpret_cast<cInteraction_s00ab_f0b0*>(pCurrent.get());
         AgentFilterRange_s00ab_f0b0 range;
-        pCurrent->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
-        if (range.mBegin != range.mEnd)
-            pCurrent->v44(range);
+        pInteraction->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
+        uint32_t nEnd = (uint32_t)range.mEnd.mpVector + range.mEnd.mnIndex;
+        if ((uint32_t)range.mBegin.mpVector + range.mBegin.mnIndex != nEnd)
+            pInteraction->v44(range);
     }
-    if (pCurrent != 0)
-        pCurrent->v04();
 }

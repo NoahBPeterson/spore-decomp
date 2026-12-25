@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char DAT_013ebc58[];  // 0x013ebc58
 
 #include "game/types.h"
 #include "SP/cGameEditInputStrategy.h"
@@ -22,6 +21,7 @@ using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
 using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
@@ -85,17 +85,47 @@ void FUN_00ba1280();  // 0x00ba1280
 using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  *EA_Messaging_GetServer();                             // 0x00883860
+namespace EA { namespace Messaging { Server* GetServer(); } }           // 0x00883860
 extern "C" void  *MessageServer();                                      // 0x0067dcc0
-extern "C" void   __fastcall FUN_00b8c0f0(void*);                       // 0x00b8c0f0
+class cPlanetModel {  // defined in SPGonzago/_at_00b80000.cpp
+public:
+    void Shutdown();                                                    // 0x00b8c0f0
+};
+class CAStar {  // defined in SPGonzago/_at_00ac0000.cpp
+public:
+    unsigned char findPath(void* a1, void* a2, void* a3, void* a4, float f5, float f6);  // 0x00ac6960
+};
+class cTimeOfDay {  // defined in SPGonzago/_at_00bc0000.cpp
+public:
+    void FUN_00bc2f00(float v, void* a);                                // 0x00bc2f00
+};
+class cTerrainCameraController;
+struct cSelf_s00fd_cd40 { bool f(int p); };                             // 0x00b5cde0, SPGonzago/_at_00b50000.cpp
+struct PlanetModel_s00b7_ec40 { bool GetIsPlanetLoaded(); };            // 0x00b7ec40, SPGonzago/SmallFunctions.cpp
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8d8a0(unsigned int a, bool refresh, unsigned int c);    // 0x00b8d8a0
+};
+struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
+    cGonzagoSubsystem();                                                // 0x00b5b960
+    ~cGonzagoSubsystem();                                               // 0x00b5b9a0
+};
+extern "C" void* __fastcall FUN_00b21340(void*, int, void*, void*, void*, void*, int);  // 0x00b21340
+namespace mig_s00b99070 { void FUN_00b99670(); }                        // 0x00b99670
+struct PtrVec_s00dc6640;
+struct Obj;
+bool FUN_00dc6640(PtrVec_s00dc6640* v, Obj** pSelf);                    // 0x00dc6640
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();                    // 0x00cd7d10
+extern "C" char vtbl_IHandlerRC[];                                      // 0x013eb384
+extern "C" char vtbl_cEditorResource[];                                 // 0x013eb938
+extern "C" void* g_13eb394[];                                           // 0x013eb394
+extern "C" const char kAppZoneName[];                                   // 0x013ebc58
 void* g_sInstance = 0;              // 0x0169dca8
 
 // ---- items of slice s00d1c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void   __fastcall FUN_00ac6960(void*);                       // 0x00ac6960
 struct cSpVecCurvePoint_s00d1_c400 {
     void* erase(void* pFirst, void* pLast);                                 // 0x00ac4570 (thiscall, ret 8)
 };
-extern "C" void   FUN_00b99670();                                       // 0x00b99670
 extern "C" void   FUN_00b99530(int, int, int);                          // 0x00b99530
 void* g169dd28 = 0;                 // 0x0169dd28 (SpVector<cCurvePoint> begin)
 void* g169dd2c = 0;                 // 0x0169dd2c
@@ -105,18 +135,13 @@ typedef unsigned int   u32;
 typedef int            i32;
 typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
-extern "C" void   EA_Messaging_RemoveHandler(void*, void*, void*, u32, u32);//0x00571db0
 extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*) throw(...);                  // 0x006a1250
-extern "C" void  *FUN_00b3d290(const char*, void*, void*, void*, f32, f32);//0x00b3d290
 extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
-extern u8 vtbl_13eb384;   // 0x013eb384
 extern u8 vtbl_1479f20;   // 0x01479f20
 extern u8 vtbl_1479f10;   // 0x01479f10
 extern u8 vtbl_1479ec0;   // 0x01479ec0
 extern u8 vtbl_1479eb8;   // 0x01479eb8
-extern u8 vtbl_13eb394;   // 0x013eb394
-extern u8 vtbl_13eb938;   // 0x013eb938
 extern u32   g1582738;                 // 0x01582738 (message id array[0])
 extern u16*  g15826ac;                 // 0x015826ac (sLastLoadedScenario begin)
 extern u16*  g15826b0;                 // 0x015826b0 (sLastLoadedScenario end)
@@ -180,8 +205,6 @@ struct cGonzagoSubsystem_s00d1_c010 {
     void** mpVftable0;                 // +0x00
     void** mpVftable4;                 // +0x04
     u8     mPad08[0x14];               // +0x08 .. +0x1b
-    void   ctorRaw();                  // 0x00b5b960
-    void   dtorRaw();                  // 0x00b5b9a0
 };
 }
 namespace SP {
@@ -230,11 +253,13 @@ struct cGameEditModeStrategyGz {
 float gDefVec_169dd88 = 0.0f;    // 0x0169dd88  default (1,0,0)-ish vector
 float gDefVec_169dd8c = 0.0f;    // 0x0169dd8c
 float gDefVec_169dd90 = 0.0f;    // 0x0169dd90
-extern "C" void CreateGameDataVector() throw(...);      // 0x00cd7d10 CreateGameDataVector
 extern "C" void Fn_00d3d420() throw(...);      // 0x00d3d420
 extern "C" void FUN_00b1e500();      // 0x00b1e500
 struct cGameNounManager_s00d1_cdf0 {
-    void* GetGameDataVector(void* pCreate, void* pFnB, void* pFnC, void* pFnD, int nId);   // 0x00b21340 (thiscall, ret 20)
+    __forceinline void* GetGameDataVector(void* pCreate, void* pFnB, void* pFnC, void* pFnD, int nId)   // 0x00b21340 (thiscall, ret 20)
+    {
+        return ((void*(__thiscall*)(void*, void*, void*, void*, void*, int))FUN_00b21340)(this, pCreate, pFnB, pFnC, pFnD, nId);
+    }
 };
 struct cEditorSvcA_s00d1_cdf0 {
     void FUN_00b2ed10();                          // 0x00b2ed10
@@ -256,23 +281,20 @@ struct cWorldSvc_s00d1_cdf0 {
 };
 struct cSpVecObj_s00d1_cdf0 {
 };
-extern "C" void* FUN_00b5b820(void) throw(...);
-extern "C" void* FUN_00bc30b0(void) throw(...);
-extern char  FUN_00b7ec40(void);
-extern void  FUN_00bc2f00(float, float*);
+extern "C" int GetCurrentGameModeAlt();                             // 0x00b5b820
+extern "C" void* Instance() throw(...);                             // 0x00bc30b0
 extern void  FUN_00bc40f0(void*);
 extern "C" void  FUN_00c83c90(void*, void*, void*) throw(...);
-extern char  FUN_00dc6640(void*, void*);   // 0x00dc6640 IsFormationMember (cdecl)
 extern void* SP_PlanetModel(void);
-extern float gDefVec_169dd94;
-extern float gCached_169dd78;
-extern float gCached_169dd7c;
-extern float gCached_169dd80;
+float gDefVec_169dd94[3];         // 0x0169dd94
+float gCached_169dd78;            // 0x0169dd78
+float gCached_169dd7c;            // 0x0169dd7c
+float gCached_169dd80;            // 0x0169dd80
 extern void* sLastLoadedScenario;
 extern "C" void* PlanetGenerator(void) throw(...);                 // 0x00f48a80
 extern "C" void* Renderer_0067dd50(void) throw(...);
 typedef unsigned int   uint;
-uint gEditState_169dca4; // 0x0169dca4
+int gLevelEditorActive; // 0x0169dca4, also the edit-state step
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 typedef void   (__thiscall *VFn1) (void*, void*);
@@ -290,14 +312,13 @@ struct cGameEditModeStrategy_s00d1_cdf0 {
     void** mpVecCap_48;           // +0x48
     void HandleSimulationUpdate(float dtUnused, float dt);
 };
-extern uint  gCachedFlag_169dd84;
+uint  gCachedFlag_169dd84;        // 0x0169dd84
 void __cdecl matrix33_ctor(void* out, const void* up);
 static void* inner_24(void* p) { return *(void**)((char*)p + 0x24); }
 // ---- items of slice s00d1cdf0 end
 
 // ---- items of slice s00b930c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void _ReadWriteBarrier();
-extern "C" void* SP_NounManager();                              // 0x00b3d300
 extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
 #pragma intrinsic(_ReadWriteBarrier)
 struct NounManagerStub {
@@ -308,7 +329,6 @@ typedef void (__thiscall *TCV_ppp)(void*, void*, void*, void*);          // ret 
 // ---- items of slice s00b930c0 end
 
 // ---- items of slice s00d1afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gLevelEditorActive;           // 0x0169dca4
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 #define VS1(n) virtual void n();
 #define VS4(n) VS1(n##0) VS1(n##1) VS1(n##2) VS1(n##3)
@@ -360,7 +380,7 @@ class cTerrainCameraController {
 public:
     uint8_t mData[0x384];
     uint32_t mMode;                                                // +0x384
-    void SetMode(uint32_t mode);                                  // 0x00b11870
+    void LoadZoomProgram(void* handle);                           // 0x00b11870
     void SetFloats5(float a, float b, float c, float d, float e); // 0x00b0f720
     void SetEnabled(bool b);                                       // 0x00b10c40
     void MoveTo(const Vector3* pPos, int arg);                    // 0x00b13bb0
@@ -512,7 +532,7 @@ extern "C" char FUN_00b931c0(void* selfp, int type, int id)
     int* self = (int*)selfp;
     if (self) {
 
-    int nm = (int)SP_NounManager();
+    int nm = (int)SP::NounManager();
     int* slot = (int*)((char*)self + 0x1a4);
     if (*slot != 0) {
         ((SP::cGameNounManager*)(void*)nm)->RemoveNoun((SP::cGameData*)(*slot));
@@ -590,23 +610,13 @@ extern "C" unsigned char g_01479e3c[];
 extern "C" unsigned char g_01479e60[];
 extern "C" unsigned char g_01479e78[];
 extern "C" unsigned char g_01479e94[];
-struct C_00b11870_s00d1_bf20 { void FUN_00b11870(unsigned int); };
-struct C_00b32220_s00d1_bf20 { int FUN_00b32220(unsigned int); };
-struct C_00b3d230_s00d1_bf20 { int FUN_00b3d230(unsigned int); };
-extern "C" int __cdecl FUN_00b3d250(...);
-extern "C" int __cdecl FUN_00b3d280(...);
-extern "C" int __cdecl FUN_00b3d380(...);
-struct C_00b5cde0_s00d1_bf20 { void FUN_00b5cde0(); };
 struct C_00d15040_s00d1_bf20 { int FUN_00d15040(); };
 struct C_00d1bb60_s00d1_bf20 { int FUN_00d1bb60(); };
-extern "C" int __cdecl FUN_00f473a0(...);
 
 // @ 0x00d1bf20
 extern "C" bool __fastcall FUN_00d1bf20(char* self, int edx_unused)
 {
     int t1003;
-    int t1006;
-    int t1007;
     int t1013;
     int t1014;
     int t1015;
@@ -626,16 +636,14 @@ extern "C" bool __fastcall FUN_00d1bf20(char* self, int edx_unused)
     int t1066;
     bool t1071;
     t1003 = (int)((int)(self));
-    t1006 = (int)((C_00b3d230_s00d1_bf20*)((int)(self)))->FUN_00b3d230((unsigned int)((int)g_00ebb801));
-    t1007 = (int)(t1006);
-    ((C_00b5cde0_s00d1_bf20*)(t1007))->FUN_00b5cde0();
-    t1013 = (int)FUN_00b3d280();
+    ((cSelf_s00fd_cd40*)SP::GonzagoSystem())->f((int)g_00ebb801);
+    t1013 = (int)SP::ActiveGameCamera();
     t1014 = (int)(t1013);
     t1015 = (int)(t1014);
-    ((C_00b11870_s00d1_bf20*)(t1015))->FUN_00b11870((unsigned int)((int)1545364305));
+    ((cTerrainCameraController*)(t1015))->LoadZoomProgram((void*)1545364305);
     *(int*)((char*)(t1014) + 900) = (int)((int)1001);
     if ((int)*(int*)((char*)(t1003) + 36) == (int)0) {
-        t1021 = (int)FUN_00f473a0((unsigned int)((int)280), (unsigned int)((int)g_01479e94), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1021 = (int)operator new[](280, (const char*)g_01479e94, 0, 0, 0, 0);
         if (t1021 != (int)0) {
             t1022 = (int)(t1021);
             t1025 = (int)((C_00d1bb60_s00d1_bf20*)(t1022))->FUN_00d1bb60();
@@ -648,14 +656,14 @@ extern "C" bool __fastcall FUN_00d1bf20(char* self, int edx_unused)
     }
     t1032 = (int)(*(int*)((char*)(t1003) + 36));
     ((Iface_vc1_s00d1_bf20*)(t1032))->s4();
-    t1040 = (int)FUN_00b3d250();
+    t1040 = (int)SP::GameInputManager();
     t1042 = (int)(t1040);
     ((Iface_vc2_s00d1_bf20*)(t1042))->s4((int)((int)g_01479e78), (int)((int)0), (int)((int)1));
-    t1049 = (int)FUN_00b3d250();
+    t1049 = (int)SP::GameInputManager();
     t1051 = (int)(t1049);
     ((Iface_vc3_s00d1_bf20*)(t1051))->s15((int)((int)g_01479e60));
     if ((int)*(int*)((char*)(t1003) + 40) == (int)0) {
-        t1058 = (int)FUN_00f473a0((unsigned int)((int)56), (unsigned int)((int)g_01479e3c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1058 = (int)operator new[](56, (const char*)g_01479e3c, 0, 0, 0, 0);
         if (t1058 != (int)0) {
             t1059 = (int)(t1058);
             t1062 = (int)((C_00d15040_s00d1_bf20*)(t1059))->FUN_00d15040();
@@ -664,9 +672,9 @@ extern "C" bool __fastcall FUN_00d1bf20(char* self, int edx_unused)
         }
         *(int*)((char*)(t1003) + 40) = (int)(t1062);
     }
-    t1065 = (int)FUN_00b3d380();
+    t1065 = (int)SP::GameTimeManager();
     t1066 = (int)(t1065);
-    ((C_00b32220_s00d1_bf20*)(t1066))->FUN_00b32220((unsigned int)((int)79640743));
+    ((SP::cGameTimeManager*)(t1066))->IncPauseGate(79640743);
     t1071 = true;
     return (bool)(t1071);
 }
@@ -719,7 +727,7 @@ void SP::cGameEditModeStrategy::FUN_00d1c0d0(int a, f32 b, f32 c, int d)
 // @ 0x00d1c100
 u8 SP::cGameEditModeStrategy::Init(int unused)
 {
-    void* server = EA_Messaging_GetServer();
+    void* server = (void*)EA::Messaging::GetServer();
     void* handler = (this != 0) ? (void*)&mpVftable4 : 0;
     mpServer = server;
     mpHandler = handler;
@@ -735,8 +743,8 @@ u8 SP::cGameEditModeStrategy::Init(int unused)
 SP::cGameEditModeStrategy::cGameEditModeStrategy()
 {
     mpVftable0 = (void**)&vtbl_1477530;
-    *(void** volatile*)&mpVftable4 = (void**)&vtbl_13eb384;
-    mBase.ctorRaw();
+    *(void** volatile*)&mpVftable4 = (void**)vtbl_IHandlerRC;
+    ((::cGonzagoSubsystem*)&mBase)->::cGonzagoSubsystem::cGonzagoSubsystem();
     mpInputStrategy = 0;
     mpDisplayStrategy = 0;
     mpVftable0 = (void**)&vtbl_1479f20;
@@ -767,11 +775,11 @@ SP::cGameEditModeStrategy::~cGameEditModeStrategy()
     void* server = mpServer;
     if (server != 0) {
         mpServer = 0;
-        EA_Messaging_RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdArrayCount, mnPriority);
     }
-    mBase.dtorRaw();
-    mpVftable4 = (void**)&vtbl_13eb394;
-    mpVftable0 = (void**)&vtbl_13eb938;
+    ((::cGonzagoSubsystem*)&mBase)->~cGonzagoSubsystem();
+    mpVftable4 = (void**)g_13eb394;
+    mpVftable0 = (void**)vtbl_cEditorResource;
 }
 
 // @ 0x00d1c2e0
@@ -790,7 +798,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c2e0(int key, int state)
             local[2] = 0;
             u8 ok = GetPropertyAsKey_006a1250(r, 0x3d03f84, local);
             if (ok) {
-                Msg5* alloc = (Msg5*)operator new[](0x40, (const char*)DAT_013ebc58, 0, 0, 0, 0);
+                Msg5* alloc = (Msg5*)operator new[](0x40, kAppZoneName, 0, 0, 0, 0);
                 Msg5* msg = (alloc != 0) ? ((Msg5*)((SlotMessage*)alloc)->Construct(0)) : (Msg5*)0;
                 if (msg != 0)
                     ((VFnV)VFN(msg, 4))(msg);
@@ -832,8 +840,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
             g169dd6c = vz;
         } else {
             ((cSpVecCurvePoint_s00d1_c400*)&g169dd28)->erase((cGameObject**)g169dd28, (cGameObject**)g169dd2c);
-            FUN_00b3d290((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
-            FUN_00ac6960(0);
+            ((CAStar*)SP::GamePathManager())->findPath((void*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
         }
         g169dd70 = (g169dd70 + 1) & 0x80000001;
         return 1;
@@ -854,7 +861,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c560(int guard, int mode)
             ((cSpatialVec*)&mMembers)->erase((cGameObject**)mMembers.mpBegin, (cGameObject**)mMembers.mpEnd);
             if (mode == -1 || mode == 0x2ccd1d2) {
                 void* pm = SP::PlanetModel();
-                FUN_00b8c0f0(pm);
+                ((::cPlanetModel*)pm)->Shutdown();
             }
         }
         ((VFnV)mpVftable0[0x48 / 4])(this);
@@ -868,7 +875,7 @@ u8 SP::cGameEditModeStrategy::Shutdown()
     void* server = mpServer;
     if (server != 0) {
         mpServer = 0;
-        EA_Messaging_RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdArrayCount, mnPriority);
     }
     return 1;
 }
@@ -906,7 +913,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     if (mode == (void*)-1 || mode == (void*)0x2ccd1d2) {
         ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25fe0();
     } else {
-        FUN_00b99670();
+        mig_s00b99070::FUN_00b99670();
         FUN_00b99530(0, 0, 0);
         FUN_00ba1280();
     }
@@ -928,14 +935,14 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
 {
     float q2[3];
     int ms = (int)(dt * 1000.0f);
-    void* list = ((cGameNounManager_s00d1_cdf0*)SP::NounManager())->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e);
+    void* list = ((cGameNounManager_s00d1_cdf0*)SP::NounManager())->GetGameDataVector((void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e);
     void** begin = *(void***)((char*)list + 4);
     void** end   = *(void***)((char*)list + 8);
     if ((((char*)mpVecEnd_44 - (char*)mpVec_40) ^ ((char*)end - (char*)begin)) & ~3u) {
         for (void** it = begin; it != end; ++it) {
             void* obj = *it;
             if (obj && !(*(VFnI)VSLOT(obj, 0x2c))(obj)
-                && !FUN_00dc6640(&mpVec_40, &obj)) {
+                && !FUN_00dc6640((PtrVec_s00dc6640*)&mpVec_40, (Obj**)&obj)) {
                 void* sp = (void*)((char*)obj + 0x34);
                 if (sp) (*(VFn0)VSLOT(sp, 0xbc))(sp);
                 void** e = mpVecEnd_44;
@@ -969,15 +976,15 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
             }
         } while (it != mpVecEnd_44);
     }
-    if (gEditState_169dca4 == 1) {
+    if (gLevelEditorActive == 1) {
         ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2ed10();
         ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2f140();
         ((cPlanetManager*)SP::FruitManager())->Unload(true);
         ((cObstacleSvc_s00d1_cdf0*)SP::ObstacleManager())->FUN_00b781d0();
-        gEditState_169dca4 = 2;
-    } else if (gEditState_169dca4 == 2) {
-        gEditState_169dca4 = 3;
-    } else if (gEditState_169dca4 == 3) {
+        gLevelEditorActive = 2;
+    } else if (gLevelEditorActive == 2) {
+        gLevelEditorActive = 3;
+    } else if (gLevelEditorActive == 3) {
         void* input = mp_24;
         void* planet = SP_PlanetModel();
         if (input && *(void**)((char*)planet + 0x24) != 0) {
@@ -986,26 +993,25 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
                 ((::cGameEditInputStrategy*)input)->SetPlanet((cVec3i const*)((char*)pm + 8));
         }
         ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2ec80(0);
-        void* m = FUN_00b5b820();
+        void* m = (void*)GetCurrentGameModeAlt();
         ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
         ((cEditorSvcB_s00d1_cdf0*)SP::FruitManager())->HandleGameCommandMessage(gm);
         ((BeamMgr2*)SP::FruitManager())->Init();
         ((cObstacleManager*)SP::ObstacleManager())->Destroy();
-        gEditState_169dca4 = 0;
-        SetupPlanetSpots((unsigned)FUN_00b5b820(), true);
+        gLevelEditorActive = 0;
+        SetupPlanetSpots((unsigned)GetCurrentGameModeAlt(), true);
     }
-    int have = (int)FUN_00bc30b0();
+    int have = (int)Instance();
     if (have != 0) {
-        SP_PlanetModel();
-        if (FUN_00b7ec40()) {
+        if (((PlanetModel_s00b7_ec40*)SP_PlanetModel())->GetIsPlanetLoaded()) {
             float f34 = gDefVec_169dd88;
             float f30 = gDefVec_169dd8c;
             float f2c = gDefVec_169dd90;
             float q[4];
             q[0] = 0.0f; q[1] = f34; q[2] = 0.0f; q[3] = f30;
             float tmp = 0.0f;
-            matrix33_ctor(&tmp, &gDefVec_169dd94);
+            matrix33_ctor(&tmp, gDefVec_169dd94);
             FUN_00bc40f0(q);
             float vec[3]; vec[0] = f34; vec[1] = f30; vec[2] = f2c;
             if ((gCachedFlag_169dd84 & 1) == 0) {
@@ -1015,9 +1021,9 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
             if ((f34 != gDefVec_169dd88 || f30 != gDefVec_169dd8c || f2c != gDefVec_169dd90)
                 && (f34 != gCached_169dd78 || f30 != gCached_169dd7c || f2c != gCached_169dd80)) {
                 gCached_169dd78 = f34; gCached_169dd7c = f30; gCached_169dd80 = f2c;
-                void* b = FUN_00bc30b0();
+                void* b = Instance();
                 float half = *(float*)((char*)b + 0x24) * 0.5f;
-                FUN_00bc2f00(half, &tmp);
+                ((cTimeOfDay*)b)->FUN_00bc2f00(half, &tmp);
             }
         }
     }
@@ -1050,7 +1056,6 @@ struct cResKey_s00d1_d2e0 {
 struct cPlanetModel_s00d1_d2e0 {
     u8 mPad_00[0x24];
     void* mpTerrain;                                                  // +0x24
-    char FUN_00b8d8a0(const cResKey_s00d1_d2e0* pKey, unsigned a, bool b);   // 0x00b8d8a0 (ret 12)
     const cResKey_s00d1_d2e0* GetPlanetKey();                         // 0x00b7e380
 };
 struct cSpeciesMgrVec_s00d1_d2e0 {
@@ -1075,10 +1080,10 @@ uint FUN_00d1d2e0(int id, void* msg)
     (*(VFn1)VSLOT(SP::App(), 0x28))(SP::App(), (void*)0x1654c06);
     void* x = SP::GameModeManager();
     *(u32*)((char*)x + 0x24) = 0x1654c01;
-    ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->FUN_00b8d8a0(&key, 0, true);
+    ((cPlanetModel_s00b8_d190*)SP_PlanetModel())->FUN_00b8d8a0((unsigned int)&key, false, 1);
     void* inner = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->mpTerrain;
     (*(VFn1)VSLOT(inner, 0x8c))(inner, Renderer_0067dd50());
-    gEditState_169dca4 = 1;
+    gLevelEditorActive = 1;
     bool sameKey = false;
     if (g15826ac != g15826b0) {
         FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
@@ -1086,10 +1091,10 @@ uint FUN_00d1d2e0(int id, void* msg)
         sameKey = pk->a == key.a && pk->b == key.b && pk->c == key.c;
     }
     if (!sameKey) {
-        ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->FUN_00b8d8a0(&key, 0, true);
+        ((cPlanetModel_s00b8_d190*)SP_PlanetModel())->FUN_00b8d8a0((unsigned int)&key, false, 1);
         void* inner2 = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->mpTerrain;
         (*(VFn1)VSLOT(inner2, 0x8c))(inner2, Renderer_0067dd50());
-        gEditState_169dca4 = 1;
+        gLevelEditorActive = 1;
     }
     cSpeciesMgr_s00d1_d2e0* mgr = (cSpeciesMgr_s00d1_d2e0*)SP::GetSpeciesManagerInstance();
     if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile() == 0) {

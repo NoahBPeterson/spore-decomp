@@ -71,8 +71,8 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FreeNode@NodeOwner_s0042d560@mig_s0042d560@@QAEXPAURcNode_s0042d560@2@@Z  0042d560  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Advance@Iter30_s0042d560@mig_s0042d560@@QAEAAU12@H@Z  0042d5c0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?SetSubarray@Iter30_s0042d560@mig_s0042d560@@QAEXPAPAUItem30_s0042d560@2@@Z  0042d650  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk3@mig_s0042d560@@YAPAXPAXUDequeIter_s0042d560@1@11@Z  0042d690  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk2@mig_s0042d560@@YAPAXPAXUDequeIter_s0042d560@1@11@Z  0042d6e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk3@mig_s0042d560@@YAPAXPAXUEditorSlotDequeIterator@@11@Z  0042d690  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk2@mig_s0042d560@@YAPAXPAXUEditorSlotDequeIterator@@11@Z  0042d6e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoPopBack@Deque30_s0042d560@mig_s0042d560@@QAEXXZ  0042d730  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?AllocateSubarray@Deque30_s0042d560@mig_s0042d560@@QAEPAUItem30_s0042d560@2@XZ  0042d7a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoReallocPtrArray@Deque30_s0042d560@mig_s0042d560@@QAEXIH@Z  0042d7d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

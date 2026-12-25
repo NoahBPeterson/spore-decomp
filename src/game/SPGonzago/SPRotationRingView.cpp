@@ -167,8 +167,10 @@ Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t pr
 Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def); // 0x00e914f0
 int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
-void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
-void* Mat3MulV3(void* out, const void* m, const void* v);                // 0x0059aed0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up); }  // 0x0069b440
+struct cVec3; struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }  // 0x0059aed0
+struct cVec3 { float x, y, z; };
 struct cSPTransformOps {
     cSPTransformOps* Assign(const void* pSrc);                           // 0x00537dc0
 };
@@ -594,8 +596,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     VC0(void, (char*)mpObject + 0x34, 0x30);
 
     void* mw = (void*)VC0(void*, mpObject, 0x58);
-    Vector3 off2;
-    Mat3MulV3(&off2, &ringOffset, (void*)VC0(void*, mw, 0x30));
+    cVec3 off2 = mig59acb0::port59aed0::Rotate(*(const cVec3*)&ringOffset, *(const cQuat*)VC0(void*, mw, 0x30));
 
     void* mw2 = (void*)VC0(void*, mpObject, 0x58);
     Vector3 base;
@@ -621,7 +622,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     Vector3 upv;
     VC1(void, (void*)VC0(void*, mpObject, 0x58), 0x5c, void*, &upv);
     Vector3 faceOut;
-    Matrix3FromFacingAndUp(&faceOut, &ndir, &upv);
+    SP::Matrix3FromFacingAndUp((Matrix33*)&faceOut, ndir, upv);
 
     // transform message (0x38 bytes): flags/modcount/translation/scale/rotation
     struct Xform {

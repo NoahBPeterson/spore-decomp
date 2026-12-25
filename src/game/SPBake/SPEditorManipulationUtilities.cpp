@@ -4512,6 +4512,7 @@ class IMessageManager { public: bool HasZeroKey(int);
     cSPEditorModel_s0048_6910* mEditorModel;               // +0x28
     char pad1[0x48 - 0x2c];
     cSPVector3_s0048_6910 mPosition;                       // +0x48
+    const cSPVector3_s0048_6910& GetPosition() const { return mPosition; }
     char pad2[0x33c - 0x54];
     IMessageManager* mLink33c;                   // +0x33c
     char pad3[0xdc8 - 0x340];
@@ -7076,30 +7077,34 @@ void cSPEditorLimbJoint_s0048_6910::F_487290(cSPEditorLimbJoint_s0048_6910* chil
 }
 
 // Declarations the functions below use (from _at_00480000.cpp).
+static const float kSignEpsilon = 0.001f;                   // 0x013ef470
+
 inline float SignOf(float v)
 {
-    float s;
-    if (v < -0.001f) s = -1.0f;
-    else if (v > 0.001f) s = 1.0f;
-    else s = 0.0f;
-    return s;
+    return v < -kSignEpsilon ? -1.0f : (v > kSignEpsilon ? 1.0f : 0.0f);
 }
 
 namespace SP {
 // @ 0x004874c0
 int cSPEditorLimbJoint_s0048_6910::Sign(bool recurse)
 {
-    float v = mTargetPosition[0];
-    int sign = (int)SignOf(v);
-    if (recurse && sign == 0 && !mLowerJoints.empty()) {
-        cSPVector3_s0048_6910 d = mLowerJoints[0]->mTargetPosition - mTargetPosition;
-        sign = (int)SignOf(d[0]);
-        if (sign == 0) {
-            for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
-                int r = mLowerJoints[i]->Sign(recurse);
-                if (r != 0) { sign = r; break; }
+    int sign = (int)SignOf(mTargetPosition[0]);
+    if (recurse && sign == 0) {
+        int result = sign;
+        if (!mLowerJoints.empty()) {
+            cSPVector3_s0048_6910 d = mLowerJoints[0]->mTargetPosition - mTargetPosition;
+            result = (int)SignOf(d[0]);
+            if (result == 0) {
+                for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
+                    int lowerSign = mLowerJoints[i]->Sign(recurse);
+                    if (lowerSign != 0) {
+                        result = lowerSign;
+                        break;
+                    }
+                }
             }
         }
+        return result;
     }
     return sign;
 }
@@ -7109,11 +7114,14 @@ namespace SP {
 // @ 0x004876b0
 int cSPEditorLimbJoint_s0048_6910::SignFromBlock(bool recurse)
 {
-    float v = mJointBlock->mPosition[0];
-    int sign = (int)SignOf(v);
-    if (recurse && sign == 0 && !mLowerJoints.empty()) {
-        cSPVector3_s0048_6910 d = mLowerJoints[0]->mJointBlock->mPosition - mJointBlock->mPosition;
-        sign = (int)SignOf(d[0]);
+    int sign = (int)SignOf(mJointBlock->GetPosition()[0]);
+    if (recurse && sign == 0) {
+        int result = sign;
+        if (!mLowerJoints.empty()) {
+            cSPVector3_s0048_6910 d = mLowerJoints[0]->mJointBlock->GetPosition() - mJointBlock->GetPosition();
+            result = (int)SignOf(d[0]);
+        }
+        return result;
     }
     return sign;
 }

@@ -4,8 +4,11 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00b1e500();
-extern "C" void FUN_00c5fc70();
-extern "C" void CreateGameDataVector() throw(...);
+struct Owner;
+struct Src;
+void FUN_00c5fc70(Owner* o, Src* src);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);
 extern "C" char g_146dfb4[];
 extern "C" char g_146fe3c[];
@@ -68,7 +71,16 @@ namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
+    void OnComplete();  // 0x00c46b80
 }; }
+namespace n00bb59b0 {
+struct cPlanetRecord_s00bb59b0;
+struct cPlanet;
+struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); };   // 0x00bb59b0
+}
+namespace n00bb9950 {
+struct cStarRecord { void SetFlags(unsigned int flags, bool set); };   // 0x00bb9b00
+}
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
     void GetText(MissionWideString*, int);  // 0x00c487d0
@@ -190,13 +202,11 @@ struct MissionStory201 : Mission {
 namespace SP {
   void* __stdcall SpaceGameGet(int a, int b); // 0x01002bd0
 }
-namespace SP {
-  void* __stdcall SpaceGameGet();             // 0x01002bd0 (no-arg overload)
-}
+extern "C" void* __cdecl SpaceGameGet() throw(...);   // 0x01002bd0
 void  FUN_00c47a10();               // 0x00c47a10
 void* FUN_01021370();               // 0x01021370
 extern "C" int   FUN_01021240() throw(...);               // 0x01021240
-int   FUN_01021080();               // 0x01021080
+int GetUniverseContext();           // 0x01021080
 struct HomePlanetObj {
 };
 void __fastcall MissionBaseCtor(void* self);
@@ -272,11 +282,7 @@ struct cSolarSystem {
     cPlanet** m14;   // +0x14  end
 };
 struct cBioElemSort {
-    cBioElemSort* SortBanners();      // 0x00b8de30
-    void FUN_00bb9b00(int a, int b);  // 0x00bb9b00
-};
-struct cStarManager {
-    void GetOrActivatePlanet(void* id, cPlanet** out);   // 0x00bb59b0
+    unsigned int SortBanners();       // 0x00b8de30
 };
 class cSPMission_s00c6_02b0;
 struct cMissionMgr {
@@ -292,9 +298,8 @@ struct tVecData {
     int       m00;        // +0x00
     cNoun**   mItems[2];  // +0x04 begin, +0x08 end
 };
-void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
-void* GetUniverseContext();// 0x01021080
+int GetUniverseContext();  // 0x01021080
 struct cSPMission {
     char pad_00[0x180];
 
@@ -544,7 +549,6 @@ public:
     cMissionTerraform();            // 0x00c606e0
 };  // namespace Simulator
 }
-void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
 extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
@@ -619,7 +623,7 @@ void Mission::FUN_00c5eed0(int arg)
     void* p = FUN_01021370();
     int a = ((int)((::cBioElemSort*)p)->SortBanners());
     int b = FUN_01021240();
-    if (a == b && FUN_01021080() != 2)
+    if (a == b && GetUniverseContext() != 2)
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xed4b67a7, arg);
     else
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xd0fbdf85, arg);
@@ -651,7 +655,7 @@ void Mission::FUN_00c5efb0(int arg)
     void* p = FUN_01021370();
     int a = ((int)((::cBioElemSort*)p)->SortBanners());
     int b = FUN_01021240();
-    if (a == b && FUN_01021080() != 2)
+    if (a == b && GetUniverseContext() != 2)
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc404af28, arg);
     else
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x48cc6b76, arg);
@@ -707,7 +711,7 @@ int Mission::FUN_00c5f150()
 void FUN_00c5f190()
 {
   FUN_00c47a10();
-  ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
+  ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
 }
 
 // @ 0x00c5f1b0
@@ -774,7 +778,7 @@ void Mission::FUN_00c5f2c0()
     return;
   int* items = H::Data(v);
 
-  Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory());
+  Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
   if (!inv || 0 >= count)
     return;
 
@@ -851,7 +855,7 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
                             old->v0c0();
                         }
                         p = (cPlanet*)p->m13c;
-                        ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(p, &m1f4);
+                        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)p, (n00bb59b0::cPlanet**)&m1f4);
                         return true;
                     }
                 }
@@ -863,13 +867,13 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
 // @ 0x00c5f5f0
 void cSPMissionStory201::FUN_00c5f5f0()
 {
-    FUN_00c46b80();
+    ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
     cBioElemSort* s;
     if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()))
-        s = ((cBioElemSort*)((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->m13c)->SortBanners();
+        s = (cBioElemSort*)((cBioElemSort*)((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->m13c)->SortBanners();
     else
-        s = ((cBioElemSort*)0)->SortBanners();
-    s->FUN_00bb9b00(0x40000, 0);
+        s = (cBioElemSort*)((cBioElemSort*)0)->SortBanners();
+    ((n00bb9950::cStarRecord*)s)->SetFlags(0x40000, false);
     ((cBioElemSort_s00bb_9c30*)s)->FUN_00bb9c30();
     ((cMissionMgr_s00fe_ba80*)SP::GetMissionManager())->FUN_00feba80(1);
 }
@@ -976,7 +980,7 @@ struct cRuinVector {
     void FUN_00ae6970();                            // 0x00ae6970 ~vector
     void FUN_00aea5d0(Ref* pos, const Ref& value);  // 0x00aea5d0 DoInsertValue
 };
-cRuinVector::Ref* FUN_00ac97a0(cRuinVector::Ref* first, cRuinVector::Ref* last, cRuinVector::Ref* resultEnd);  // 0x00ac97a0 copy_backward
+extern "C" cRuinVector::Ref* FUN_00ac97a0(cRuinVector::Ref* first, cRuinVector::Ref* last, cRuinVector::Ref* resultEnd) throw(...);  // 0x00ac97a0 copy_backward
 
 // The bodies of the two vector members, as in EASTL: with them in sight the compiler knows the vector's address does not escape.
 __declspec(noinline) void cRuinVector::FUN_00ae6970()
@@ -1128,7 +1132,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
     case kMsgTerraformSubStepA:
     case kMsgTerraformSubStepB:
         if (mStoryState == 2)
-            Mission()->TriggerUIUpdate();
+            ((::cSPMission_s00c4_7a10*)Mission())->TriggerUIUpdate();
         break;
     case kMsgStoryRuinScanned: {
         if (((cMessage*)arg)->mParam8 !=

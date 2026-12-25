@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sFileChange@@YAXPB_WIIII@Z  00e4b5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sAppDataCompile@@YA_NPAXPBUsFileInfoData@@@Z  00e4c060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sParseField@@YAXPAUFieldDefFull@@PAX1@Z  00e4c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4bca0@@YAXPAX0@Z  00e4bca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

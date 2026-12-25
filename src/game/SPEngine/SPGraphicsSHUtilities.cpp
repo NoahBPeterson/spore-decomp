@@ -7,7 +7,7 @@
 #include "rw/math/vpu/Vector4.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float kSH_Y_00, kSH_Y_1x;
+extern float kSH_Y_00, kSH_Y_1;
 extern float kSH_Y_2_2, kSH_Y_2_1, kSH_Y_20, kSH_Y_21, kSH_Y_22;
 extern float kSH_Y_3_3, kSH_Y_3_2, kSH_Y_3_1, kSH_Y_30, kSH_Y_31, kSH_Y_32, kSH_Y_33;
 extern float kSH_Y_4_4, kSH_Y_4_3, kSH_Y_4_2, kSH_Y_4_1, kSH_Y_40, kSH_Y_41, kSH_Y_42, kSH_Y_43, kSH_Y_44;
@@ -46,8 +46,8 @@ static inline void shAddCross(__m128* po, const __m128* pa, const __m128* pb, in
     _mm_store_ps(shVecMut(po, acc), v);
 }
 
-void SP_MirrorSHInZ(int n, float* data);
-void SP_ApplyDiffuseReflection(int n, const float* lit, const float* diff, float* out);
+__declspec(noinline) void MirrorSHInZ(int n, float* data);
+__declspec(noinline) float* ApplyDiffuseReflection(int order, const float* lit, const float* diff, float* out);
 
 float k05c = 0.0f;  // 0x0163405c
 float k064 = 0.0f;  // 0x01634064
@@ -185,34 +185,30 @@ extern const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
 extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
 const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst);
-struct ZHDesc { signed char i, j, k; char pad; float w; };
-extern const ZHDesc kZHBasisTriples3[];                         // 0x0153a330, the same table as kBasisTriples3
-extern const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
-extern const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
 
-extern float kSH_Y_00;        // 0x01634100
+float kSH_Y_00 = 0.0f;        // 0x01634100
 float kSH_Y_1 = 0.0f;         // 0x0163414c  (shared by the three l=1 terms)
-extern float kSH_Y_2_2;       // 0x016340a4
-extern float kSH_Y_2_1;       // 0x01634088
-extern float kSH_Y_20;        // 0x01634058
-extern float kSH_Y_21;        // 0x01634138
-extern float kSH_Y_22;        // 0x0163406c
-extern float kSH_Y_3_3;       // 0x01634050
-extern float kSH_Y_3_2;       // 0x016340c4
-extern float kSH_Y_3_1;       // 0x016340f4
-extern float kSH_Y_30;        // 0x01634118
-extern float kSH_Y_31;        // 0x01634060
-extern float kSH_Y_32;        // 0x0163416c
-extern float kSH_Y_33;        // 0x016340f0
-extern float kSH_Y_4_4;       // 0x0163408c
-extern float kSH_Y_4_3;       // 0x01634128
-extern float kSH_Y_4_2;       // 0x016341e4
-extern float kSH_Y_4_1;       // 0x01634070
-extern float kSH_Y_40;        // 0x0163400c
-extern float kSH_Y_41;        // 0x016340b8
-extern float kSH_Y_42;        // 0x016341f0
-extern float kSH_Y_43;        // 0x0163412c
-extern float kSH_Y_44;        // 0x01634110
+float kSH_Y_2_2 = 0.0f;       // 0x016340a4
+float kSH_Y_2_1 = 0.0f;       // 0x01634088
+float kSH_Y_20 = 0.0f;        // 0x01634058
+float kSH_Y_21 = 0.0f;        // 0x01634138
+float kSH_Y_22 = 0.0f;        // 0x0163406c
+float kSH_Y_3_3 = 0.0f;       // 0x01634050
+float kSH_Y_3_2 = 0.0f;       // 0x016340c4
+float kSH_Y_3_1 = 0.0f;       // 0x016340f4
+float kSH_Y_30 = 0.0f;        // 0x01634118
+float kSH_Y_31 = 0.0f;        // 0x01634060
+float kSH_Y_32 = 0.0f;        // 0x0163416c
+float kSH_Y_33 = 0.0f;        // 0x016340f0
+float kSH_Y_4_4 = 0.0f;       // 0x0163408c
+float kSH_Y_4_3 = 0.0f;       // 0x01634128
+float kSH_Y_4_2 = 0.0f;       // 0x016341e4
+float kSH_Y_4_1 = 0.0f;       // 0x01634070
+float kSH_Y_40 = 0.0f;        // 0x0163400c
+float kSH_Y_41 = 0.0f;        // 0x016340b8
+float kSH_Y_42 = 0.0f;        // 0x016341f0
+float kSH_Y_43 = 0.0f;        // 0x0163412c
+float kSH_Y_44 = 0.0f;        // 0x01634110
 static inline const float* zhVec(const __m128* base, int idx)
 {
     return reinterpret_cast<const float*>(base + idx);
@@ -261,8 +257,8 @@ extern "C" void ApplyNormalizationConstants(int order, float* v) throw(...)
 #define MUL4(c, o) do { float a=v[(o)+1], b=v[(o)+2], d=v[(o)+3]; v[(o)]=(c)*v[(o)]; v[(o)+1]=(c)*a; v[(o)+2]=(c)*b; v[(o)+3]=(c)*d; } while(0)
     MUL4(kSH_Y_00, 0);
     if (1 < order) {
-        MUL4(kSH_Y_1x, 4);
-        float y1 = kSH_Y_1x;
+        MUL4(kSH_Y_1, 4);
+        float y1 = kSH_Y_1;
         v[8] = y1 * v[8]; v[9] = y1 * v[9]; v[0xa] = y1 * v[0xa]; v[0xb] = y1 * v[0xb];
         v[0xc] = y1 * v[0xc]; v[0xd] = y1 * v[0xd]; v[0xe] = y1 * v[0xe]; v[0xf] = y1 * v[0xf];
         if (2 < order) {
@@ -302,7 +298,7 @@ extern "C" void RemoveNormalizationConstants(int order, float* v) throw(...)
 #define MUL4(c, o) do { float a=1.0f/(c); v[(o)]=a*v[(o)]; v[(o)+1]=a*v[(o)+1]; v[(o)+2]=a*v[(o)+2]; v[(o)+3]=a*v[(o)+3]; } while(0)
     MUL4(kSH_Y_00, 0);
     if (1 < order) {
-        float a = 1.0f / kSH_Y_1x;
+        float a = 1.0f / kSH_Y_1;
         v[4] = a * v[4]; v[5] = a * v[5]; v[6] = a * v[6]; v[7] = a * v[7];
         v[8] = a * v[8]; v[9] = a * v[9]; v[0xa] = a * v[0xa]; v[0xb] = a * v[0xb];
         v[0xc] = a * v[0xc]; v[0xd] = a * v[0xd]; v[0xe] = a * v[0xe]; v[0xf] = a * v[0xf];
@@ -553,8 +549,8 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
     for (int i = 0; i < n; ++i)
         ((__m128*)sh)[i] = ((const __m128*)basis)[i];
 
-    SP_MirrorSHInZ(order, sh);
-    SP_ApplyDiffuseReflection(order, lit, diff, sh);
+    MirrorSHInZ(order, sh);
+    ApplyDiffuseReflection(order, lit, diff, sh);
 
     for (int i = 0; i < n; ++i)
         ((__m128*)sh)[i] = _mm_add_ps(((__m128*)sh)[i], ((__m128*)basis)[i]);
@@ -1847,12 +1843,12 @@ template void RotateSH<rw::math::vpu::Vector4>(const cSPMatrix3&, int, const rw:
 }
 
 // @ 0x00794610
-void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const ZHDesc* triples)
+void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const SHTriple* triples)
 {
     const __m128* pb = static_cast<const __m128*>(b);
     __m128* po = static_cast<__m128*>(out);
     memset(po, 0, count * sizeof(__m128));
-    for (const ZHDesc* t = triples; t->i >= 0; ++t) {
+    for (const SHTriple* t = triples; t->i >= 0; ++t) {
         int i = zhBandIndex(t->i);
         int j = zhBandIndex(t->j);
         int k = zhBandIndex(t->k);
@@ -1950,56 +1946,6 @@ void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 // The float constants live in the module's read-only data section (masked as
 // relocations when diffing), so they are modelled as extern globals.
 
-extern const float DAT_01634104;
-
-extern const float DAT_016340dc;
-
-extern const float DAT_01634078;
-
-extern const float _DAT_016340cc;
-
-extern const float DAT_016341e0;
-
-extern const float DAT_016341b0;
-
-extern const float DAT_01634150;
-
-extern const float DAT_016340b0;
-
-extern const float DAT_016340fc;
-
-extern const float _DAT_0163409c;
-
-extern const float DAT_016341dc;
-
-extern const float DAT_016340d4;
-
-extern const float DAT_01634130;
-
-extern const float DAT_016340e8;
-
-extern const float DAT_01634074;
-
-extern const float DAT_016340ec;
-
-extern const float DAT_016340f8;
-
-extern const float _DAT_01634134;
-
-extern const float _DAT_0163410c;
-
-extern const float _DAT_01634168;
-
-extern const float _DAT_016340e4;
-
-extern const float _DAT_016340a8;
-
-extern const float _DAT_01634064;
-
-extern const float _DAT_0163405c;
-
-extern const float _DAT_0163407c;
-
 namespace SP
 {
 // Force one intermediate through single-precision memory, matching an SSE mulss/mulps
@@ -2067,12 +2013,12 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
         if (param_2 < 3)
             return param_5 + 4;
         if (2 < param_2) {
-            local_114[0] = ((fVar2 * fVar9) * 2.0) * DAT_01634104;
-            local_114[1] = ((fVar1 * fVar9) * 2.0) * DAT_01634104;
-            local_114[2] = fVar1 * fVar1 - (fVar9 * fVar9 + fVar2 * fVar2) * DAT_016340dc;
-            local_114[4] = (fVar2 * fVar2 - fVar9 * fVar9) * DAT_01634104;
+            local_114[0] = ((fVar2 * fVar9) * 2.0) * k104;
+            local_114[1] = ((fVar1 * fVar9) * 2.0) * k104;
+            local_114[2] = fVar1 * fVar1 - (fVar9 * fVar9 + fVar2 * fVar2) * k0dc;
+            local_114[4] = (fVar2 * fVar2 - fVar9 * fVar9) * k104;
             fVar11 = param_4[2];
-            local_114[3] = ((fVar2 * fVar1) * 2.0) * DAT_01634104;
+            local_114[3] = ((fVar2 * fVar1) * 2.0) * k104;
             iVar8 = 0;
             pfVar7 = param_5 + 0x10;
             do {
@@ -2087,20 +2033,20 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
             if (param_2 < 4)
                 return param_5 + 0x10;
             if (3 < param_2) {
-                local_d4[0] = (local_114[4] * fVar9 + local_114[0] * fVar2) * DAT_01634078;
+                local_d4[0] = (local_114[4] * fVar9 + local_114[0] * fVar2) * k078;
                 local_d4[1] = ((local_114[1] * fVar2 + local_114[0] * fVar1) + local_114[3] * fVar9) *
-                              _DAT_016340cc;
-                local_d4[2] = ((DAT_016341e0 * local_114[1]) * fVar1 -
-                              (local_114[0] * fVar2 - local_114[4] * fVar9) * DAT_016341b0) +
-                              (DAT_01634150 * local_114[2]) * fVar9;
+                              k0cc;
+                local_d4[2] = ((k1e0 * local_114[1]) * fVar1 -
+                              (local_114[0] * fVar2 - local_114[4] * fVar9) * k1b0) +
+                              (k150 * local_114[2]) * fVar9;
                 local_d4[3] = local_114[2] * fVar1 -
-                              (local_114[1] * fVar9 + local_114[3] * fVar2) * DAT_016340b0;
-                local_d4[4] = ((DAT_01634150 * local_114[2]) * fVar2 -
-                              (local_114[0] * fVar9 + local_114[4] * fVar2) * DAT_016341b0) +
-                              (DAT_016341e0 * local_114[3]) * fVar1;
-                local_d4[6] = (local_114[4] * fVar2 - local_114[0] * fVar9) * DAT_01634078;
+                              (local_114[1] * fVar9 + local_114[3] * fVar2) * k0b0;
+                local_d4[4] = ((k150 * local_114[2]) * fVar2 -
+                              (local_114[0] * fVar9 + local_114[4] * fVar2) * k1b0) +
+                              (k1e0 * local_114[3]) * fVar1;
+                local_d4[6] = (local_114[4] * fVar2 - local_114[0] * fVar9) * k078;
                 local_d4[5] = ((local_114[4] * fVar1 + local_114[3] * fVar2) - local_114[1] * fVar9) *
-                              _DAT_016340cc;
+                              k0cc;
                 fVar11 = param_4[3];
                 iVar8 = 0;
                 pfVar7 = param_5 + 0x24;
@@ -2116,27 +2062,27 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                 if (param_2 < 5)
                     return param_5 + 0x24;
                 if (4 < param_2) {
-                    local_114[0] = (local_d4[6] * fVar9 + local_d4[0] * fVar2) * DAT_016340fc;
-                    local_114[1] = (local_d4[5] * fVar9 + local_d4[1] * fVar2) * _DAT_0163409c +
-                                   (DAT_016341dc * local_d4[0]) * fVar1;
-                    local_114[2] = ((local_d4[2] * fVar2 + local_d4[4] * fVar9) * DAT_016340d4 -
-                                   (local_d4[0] * fVar2 - local_d4[6] * fVar9) * DAT_01634130) +
-                                   (DAT_01634104 * local_d4[1]) * fVar1;
-                    local_114[3] = ((DAT_016340e8 * local_d4[2]) * fVar1 -
-                                   (local_d4[1] * fVar2 - local_d4[5] * fVar9) * DAT_01634074) +
-                                   (DAT_016340ec * local_d4[3]) * fVar9;
+                    local_114[0] = (local_d4[6] * fVar9 + local_d4[0] * fVar2) * k0fc;
+                    local_114[1] = (local_d4[5] * fVar9 + local_d4[1] * fVar2) * k09c +
+                                   (k1dc * local_d4[0]) * fVar1;
+                    local_114[2] = ((local_d4[2] * fVar2 + local_d4[4] * fVar9) * k0d4 -
+                                   (local_d4[0] * fVar2 - local_d4[6] * fVar9) * k130) +
+                                   (k104 * local_d4[1]) * fVar1;
+                    local_114[3] = ((k0e8 * local_d4[2]) * fVar1 -
+                                   (local_d4[1] * fVar2 - local_d4[5] * fVar9) * k074) +
+                                   (k0ec * local_d4[3]) * fVar9;
                     local_114[4] = local_d4[3] * fVar1 -
-                                   (local_d4[2] * fVar9 + local_d4[4] * fVar2) * DAT_016340f8;
-                    local_114[5] = ((DAT_016340ec * local_d4[3]) * fVar2 -
-                                   (local_d4[1] * fVar9 + local_d4[5] * fVar2) * DAT_01634074) +
-                                   (DAT_016340e8 * local_d4[4]) * fVar1;
-                    local_114[6] = ((local_d4[4] * fVar2 - local_d4[2] * fVar9) * DAT_016340d4 -
-                                   (local_d4[0] * fVar9 + local_d4[6] * fVar2) * DAT_01634130) +
-                                   (DAT_01634104 * local_d4[5]) * fVar1;
+                                   (local_d4[2] * fVar9 + local_d4[4] * fVar2) * k0f8;
+                    local_114[5] = ((k0ec * local_d4[3]) * fVar2 -
+                                   (local_d4[1] * fVar9 + local_d4[5] * fVar2) * k074) +
+                                   (k0e8 * local_d4[4]) * fVar1;
+                    local_114[6] = ((local_d4[4] * fVar2 - local_d4[2] * fVar9) * k0d4 -
+                                   (local_d4[0] * fVar9 + local_d4[6] * fVar2) * k130) +
+                                   (k104 * local_d4[5]) * fVar1;
                     fVar11 = param_4[4];
-                    local_114[8] = (local_d4[6] * fVar2 - local_d4[0] * fVar9) * DAT_016340fc;
-                    local_114[7] = (local_d4[5] * fVar2 - local_d4[1] * fVar9) * _DAT_0163409c +
-                                   (DAT_016341dc * local_d4[6]) * fVar1;
+                    local_114[8] = (local_d4[6] * fVar2 - local_d4[0] * fVar9) * k0fc;
+                    local_114[7] = (local_d4[5] * fVar2 - local_d4[1] * fVar9) * k09c +
+                                   (k1dc * local_d4[6]) * fVar1;
                     iVar8 = 0;
                     pfVar7 = param_5 + 0x40;
                     do {
@@ -2153,31 +2099,31 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                     if (5 < param_2) {
                         local_d4[0] = (local_114[8] * fVar9 + local_114[0] * fVar2) * 0.94868329805051377;
                         local_d4[1] = (fVar1 * local_114[0]) * 0.6 +
-                                      (local_114[7] * fVar9 + local_114[1] * fVar2) * _DAT_01634134;
+                                      (local_114[7] * fVar9 + local_114[1] * fVar2) * k134;
                         local_d4[2] = (local_114[1] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar9 + local_114[2] * fVar2) * _DAT_0163410c -
-                                      (local_114[0] * fVar2 - local_114[8] * fVar9) * _DAT_01634168);
+                                      ((local_114[6] * fVar9 + local_114[2] * fVar2) * k10c -
+                                      (local_114[0] * fVar2 - local_114[8] * fVar9) * k168);
                         local_d4[3] = (local_114[2] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar9 + local_114[3] * fVar2) * _DAT_016340e4 -
-                                      (local_114[1] * fVar2 - local_114[7] * fVar9) * _DAT_016340a8);
+                                      ((local_114[5] * fVar9 + local_114[3] * fVar2) * k0e4 -
+                                      (local_114[1] * fVar2 - local_114[7] * fVar9) * k0a8);
                         local_d4[4] = (local_114[3] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * _DAT_01634064) * fVar9 -
-                                      (local_114[2] * fVar2 - local_114[6] * fVar9) * _DAT_0163405c);
+                                      ((local_114[4] * k064) * fVar9 -
+                                      (local_114[2] * fVar2 - local_114[6] * fVar9) * k05c);
                         local_d4[5] = local_114[4] * fVar1 -
                                       (local_114[3] * fVar9 + local_114[5] * fVar2) * 0.63245553203367588;
                         local_d4[6] = (local_114[5] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * _DAT_01634064) * fVar2 -
-                                      (local_114[2] * fVar9 + local_114[6] * fVar2) * _DAT_0163405c);
+                                      ((local_114[4] * k064) * fVar2 -
+                                      (local_114[2] * fVar9 + local_114[6] * fVar2) * k05c);
                         local_d4[7] = (local_114[6] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar2 - local_114[3] * fVar9) * _DAT_016340e4 -
-                                      (local_114[1] * fVar9 + local_114[7] * fVar2) * _DAT_016340a8);
+                                      ((local_114[5] * fVar2 - local_114[3] * fVar9) * k0e4 -
+                                      (local_114[1] * fVar9 + local_114[7] * fVar2) * k0a8);
                         local_d4[8] = (local_114[7] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar2 - local_114[2] * fVar9) * _DAT_0163410c -
-                                      (local_114[0] * fVar9 + local_114[8] * fVar2) * _DAT_01634168);
+                                      ((local_114[6] * fVar2 - local_114[2] * fVar9) * k10c -
+                                      (local_114[0] * fVar9 + local_114[8] * fVar2) * k168);
                         fVar11 = param_4[5];
                         iVar8 = 0;
                         local_d4[9] = (local_114[8] * fVar1) * 0.6 +
-                                      (local_114[7] * fVar2 - local_114[1] * fVar9) * _DAT_01634134;
+                                      (local_114[7] * fVar2 - local_114[1] * fVar9) * k134;
                         local_d4[10] = (local_114[8] * fVar2 - local_114[0] * fVar9) * 0.94868329805051377;
                         pfVar7 = param_5 + 100;
                         do {
@@ -2195,15 +2141,15 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                         local_114[0] = (local_d4[0] * fVar2 + local_d4[10] * fVar9) * 0.95742710775633810;
                         local_114[1] = (local_d4[0] * fVar1) * 0.55277079839256671 +
                                        (local_d4[9] * fVar9 + local_d4[1] * fVar2) * 0.87400737347512625;
-                        local_114[2] = ((local_d4[1] * _DAT_016340cc) * fVar1 +
-                                       (local_d4[8] * fVar9 + local_d4[2] * fVar2) * DAT_016340ec) -
+                        local_114[2] = ((local_d4[1] * k0cc) * fVar1 +
+                                       (local_d4[8] * fVar9 + local_d4[2] * fVar2) * k0ec) -
                                        (local_d4[0] * fVar2 - local_d4[10] * fVar9) * 0.11785113019775792;
-                        local_114[3] = (local_d4[2] * DAT_01634104) * fVar1 +
+                        local_114[3] = (local_d4[2] * k104) * fVar1 +
                                        ((local_d4[3] * fVar2 + local_d4[7] * fVar9) * 0.70710678118654757 -
                                        (local_d4[1] * fVar2 - local_d4[9] * fVar9) * 0.20412414523193151);
-                        local_114[4] = (local_d4[3] * DAT_016341e0) * fVar1 +
+                        local_114[4] = (local_d4[3] * k1e0) * fVar1 +
                                        ((local_d4[6] * fVar9 + local_d4[4] * fVar2) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar2 - local_d4[8] * fVar9) * _DAT_0163407c);
+                                       (local_d4[2] * fVar2 - local_d4[8] * fVar9) * k07c);
                         local_114[5] = fVar9 * (local_d4[5] * 0.76376261582597338) +
                                        ((local_d4[4] * fVar1) * 0.98601329718326935 -
                                        (local_d4[3] * fVar2 - local_d4[7] * fVar9) * 0.37267799624996495);
@@ -2214,15 +2160,15 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
                                        (local_d4[3] * fVar9 + local_d4[7] * fVar2) * 0.37267799624996495);
                         fVar11 = param_4[6];
                         iVar8 = 0;
-                        local_114[8] = (local_d4[7] * DAT_016341e0) * fVar1 +
+                        local_114[8] = (local_d4[7] * k1e0) * fVar1 +
                                        ((local_d4[6] * fVar2 - local_d4[4] * fVar9) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar9 + local_d4[8] * fVar2) * _DAT_0163407c);
-                        local_114[9] = (local_d4[8] * DAT_01634104) * fVar1 +
+                                       (local_d4[2] * fVar9 + local_d4[8] * fVar2) * k07c);
+                        local_114[9] = (local_d4[8] * k104) * fVar1 +
                                        ((local_d4[7] * fVar2 - local_d4[3] * fVar9) * 0.70710678118654757 -
                                        (local_d4[1] * fVar9 + local_d4[9] * fVar2) * 0.20412414523193151);
                         local_114[10] =
-                             ((local_d4[9] * _DAT_016340cc) * fVar1 +
-                             (local_d4[8] * fVar2 - local_d4[2] * fVar9) * DAT_016340ec) -
+                             ((local_d4[9] * k0cc) * fVar1 +
+                             (local_d4[8] * fVar2 - local_d4[2] * fVar9) * k0ec) -
                              (local_d4[0] * fVar9 + local_d4[10] * fVar2) * 0.11785113019775792;
                         local_114[0xb] =
                              (local_d4[10] * fVar1) * 0.55277079839256671 +
@@ -2454,10 +2400,10 @@ void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
     tmp[5] = kAtmosZH5;
     tmp[6] = kAtmosZH6;
     if (order == 3) {
-        SP_MultiplyZH(3, tmp, zh, out, kZHBasisTriples3);
+        SP_MultiplyZH(3, tmp, zh, out, kBasisTriples3);
     } else if (order == 4) {
-        SP_MultiplyZH(4, tmp, zh, out, kZHBasisTriples4);
+        SP_MultiplyZH(4, tmp, zh, out, kBasisTriples4);
     } else if (order == 5) {
-        SP_MultiplyZH(5, tmp, zh, out, kZHBasisTriples5);
+        SP_MultiplyZH(5, tmp, zh, out, kBasisTriples5);
     }
 }

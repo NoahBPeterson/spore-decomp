@@ -269,7 +269,6 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
 // (lifter alone); byte-exact.  Machine-shaped on purpose: temporaries, casts
 // and C_/FUN_ names by address.
 // ---------------------------------------------------------------------------
-struct C_008a2ee0 { int FUN_008a2ee0(unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_008a3370 { int FUN_008a3370(unsigned int, unsigned int, unsigned int, unsigned int); };
 
 // @ 0x008a3430
@@ -295,7 +294,7 @@ extern "C" void __fastcall FUN_008a3430(char* self, int edx_unused, int a4, int 
             t1008 = (int)((int)&a4);
             t1009 = (int)((int)&v_l64);
             t1010 = (int)(t1006);
-            t1013 = (int)((C_008a2ee0*)(t1010))->FUN_008a2ee0((unsigned int)(t1004), (unsigned int)(t1002), (unsigned int)(t1009), (unsigned int)(t1008));
+            t1013 = (int)((Typesetter*)(t1010))->GetGeneralCharCluster((unsigned int)(t1004), (unsigned int)(t1002), (wchar_t*)(t1009), *(unsigned int*)(t1008));
             t1014 = (int)((int)(a4));
             t1015 = (int)(t1013);
             t1016 = (int)((int)&v_l64);

@@ -8,7 +8,7 @@
 #include "nSPCreatureAnim/creature_instance_data.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl FUN_009a1ad0(void* p);                      // 0x009a1ad0
+void FUN_009a1ad0(char* p);                                            // 0x009a1ad0
 
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
@@ -242,7 +242,7 @@ int QueuedBlender::FindFreeSlot()
         }
         AnimGoal* g = (AnimGoal*)((char*)this + mPending * 0xf0 + 8);
         if (g->field_00 != 0)
-            FUN_009a1ad0((void*)g->field_00);
+            FUN_009a1ad0((char*)g->field_00);
         g->field_c4 = 0.0f;
         g->field_c0 = 0;
         mActive[i] = mPending;

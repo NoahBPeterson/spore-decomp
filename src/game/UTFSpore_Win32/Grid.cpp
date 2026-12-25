@@ -313,7 +313,8 @@ struct VObj {
 #define VCALL3(R, p, off, a, b, c) (((VObj*)(p))->s##off(a, b, c))
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
 RBNode* __cdecl RBTreeIncrement(RBNode*);   // 0x921580
-RBNode* __cdecl RBTreeDecrement(RBNode*);   // 0x9215c0
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(const rbtree_node_base*); void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+__forceinline RBNode* __cdecl RBTreeDecrement(RBNode* n) { return (RBNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)n); }   // 0x9215c0
 struct RBTree {
     int alloc;
     RBNode anchor;      // right = rightmost, left = leftmost (begin), parent = root
@@ -365,11 +366,11 @@ struct WinGrid {
     bool SetScrollBarDrawableVertical(void* p);        // 0x973390
     bool SetScrollBarDrawableHorizontal(void* p);      // 0x973410
     bool AddScrollBar(bool vert, bool horz);           // 0x973490
-    void RemoveScrollBar(bool a, bool b);              // 0x972600
-    void SetScrollBarValues();                         // 0x9726c0
+    __forceinline void RemoveScrollBar(bool a, bool b);              // 0x972600
+    __forceinline void SetScrollBarValues();                         // 0x9726c0
 };
 struct ListHead {
-    void Clear();                                      // 0x972d30 (eastl::list<CellCoordinates>::clear)
+    __forceinline void Clear();                                      // 0x972d30 (eastl::list<CellCoordinates>::clear)
 };
 static inline void* AsDrawable(void* d) { return d ? VCALL1(void*, d, 0xc, 0x6ec581fd) : 0; }
 void* __cdecl FUN_009839b0(int orientation, int a, int w, int h);   // 0x9839b0
@@ -528,18 +529,18 @@ struct ColIterA_s0097_7e50 {  // 0x973640
 };
 struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
     int pad[12];
-    void RowBegin(Iter_s0097_7e50* ret, int key);                                          // 0x973740
-    void RowEnd(Iter_s0097_7e50* ret, int key);                                            // 0x9737a0
-    ColIterA_s0097_7e50* FindByValue(ColIterA_s0097_7e50* ret, int value);                            // 0x973c30
-    bool GetCellPtr(int a, int b, CellFormatExtra** out);                       // 0x973a90
-    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+    __forceinline void RowBegin(Iter_s0097_7e50* ret, int key) { ((::SparseMatrix*)this)->RowBegin((Iter*)ret, key); }                                          // 0x973740
+    __forceinline void RowEnd(Iter_s0097_7e50* ret, int key) { ((::SparseMatrix*)this)->RowEnd((Iter*)ret, key); }                                            // 0x9737a0
+    __forceinline ColIterA_s0097_7e50* FindByValue(ColIterA_s0097_7e50* ret, int value) { return (ColIterA_s0097_7e50*)((::SparseMatrix*)this)->FindByValue((Iter*)ret, value); }                            // 0x973c30
+    __forceinline bool GetCellPtr(int a, int b, CellFormatExtra** out) { return ((::SparseMatrix*)this)->GetCellPtr(a, b, (void***)out); }                       // 0x973a90
+    __forceinline bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
 };
 struct SparseMatrixCells {        // SparseMatrix<CellData*>
     int pad[12];
     CellData** FindCell(int col, int row) { CellData** ppFound = 0; if (GetCellPtr(col, row, &ppFound)) return ppFound; return 0; }
-    bool GetCellPtr(int col, int row, CellData*** out);                         // 0x973a90
-    void Set(int col, int row, CellData* const* v, int flag);                   // 0x976f90
-    void InsertCell(int col, int row, void** cell, int flag);                   // 0x976f90, untyped cell
+    __forceinline bool GetCellPtr(int col, int row, CellData*** out) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, (void***)out); }                         // 0x973a90
+    __forceinline void Set(int col, int row, CellData* const* v, int flag);                   // 0x976f90
+    __forceinline void InsertCell(int col, int row, void** cell, int flag);                   // 0x976f90, untyped cell
 };
 static inline KeyNode* LowerBoundKey(RBTree_s0097_7e50* t, int key)
 {
@@ -602,7 +603,7 @@ struct WinGrid_s0097_7e50 {
     void SetSizeCachedActualForColumn(int start, int count, float v);        // 0x978b50
     void SetSizeCachedActualForRow(int start, int count, float v);           // 0x9789a0
 };
-struct WinGridReal { void Recalculate(bool b); };                            // 0x970c50
+struct WinGridReal { __forceinline void Recalculate(bool b); };                            // 0x970c50
 CellFormatExtra::CellFormatExtra(const CellFormat& f) : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f)
 {
     static_cast<CellFormat&>(*this) = f;
@@ -610,7 +611,7 @@ CellFormatExtra::CellFormatExtra(const CellFormat& f) : nSizeDefault(-1.0f), nSi
 // ---- items of slice s00977e50 end
 
 // ---- items of slice s00978df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl RBTreeErase(RBNode* node, RBNode* anchor);     // 0x921880
+__forceinline void __cdecl RBTreeErase(RBNode* node, RBNode* anchor) { eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)anchor); }   // 0x921880
 struct RBTree_s0097_8df0
 {
     int alloc;
@@ -630,7 +631,7 @@ struct SparseMatrixCells_s0097_8df0
     int f18;
     int cellCount;       // +0x1c
     int pad[4];
-    ColIter* FindByValue(ColIter* ret, int column);              // 0x973c30 (all cells of one column)
+    __forceinline ColIter* FindByValue(ColIter* ret, int column) { return (ColIter*)((::SparseMatrix*)this)->FindByValue((Iter*)ret, column); }              // 0x973c30 (all cells of one column)
     void Set(int col, int row, CellData_s0097_8df0* const* v, int flag);    // 0x976f90 (InsertCell)
 };
 static __forceinline KeyNode_s0097_8df0* FindKeyNode(RBTree_s0097_8df0* t, int key)
@@ -693,8 +694,12 @@ struct CellCoord_s0097_8df0 { int col, row; };
 struct ListNode_s0097_8df0 { ListNode_s0097_8df0* next; ListNode_s0097_8df0* prev; CellCoord_s0097_8df0 value; };
 struct ListHead_s0097_8df0 { ListNode_s0097_8df0* next; ListNode_s0097_8df0* prev; };
 struct ListIter_s0097_8df0 { ListNode_s0097_8df0* mpNode; };
-ListIter_s0097_8df0* __stdcall ListErase(ListIter_s0097_8df0* ret, ListIter_s0097_8df0 first, ListIter_s0097_8df0 last);              // 0x973d10
-void __stdcall ListInsertRange(ListNode_s0097_8df0* pos, ListIter_s0097_8df0 first, ListIter_s0097_8df0 last, int tag);    // 0x973d60
+ListIter* __stdcall ListErase(ListIter* ret, ListIter first, ListIter last);
+__forceinline ListIter_s0097_8df0* __stdcall ListErase(ListIter_s0097_8df0* ret, ListIter_s0097_8df0 first, ListIter_s0097_8df0 last)   // 0x973d10
+{ return (ListIter_s0097_8df0*)ListErase((ListIter*)ret, *(ListIter*)&first, *(ListIter*)&last); }
+void __stdcall ListInsertRange(ListNode* pos, ListIter first, ListIter last, int tag);
+__forceinline void __stdcall ListInsertRange(ListNode_s0097_8df0* pos, ListIter_s0097_8df0 first, ListIter_s0097_8df0 last, int tag)   // 0x973d60
+{ ListInsertRange((ListNode*)pos, *(ListIter*)&first, *(ListIter*)&last, tag); }
 static __forceinline void ListPushBack(ListHead_s0097_8df0* h, const CellCoord_s0097_8df0& v)
 {
     ListNode_s0097_8df0* n = (ListNode_s0097_8df0*)operator new[](0x10, "EASTL", 0, 0,
@@ -730,7 +735,7 @@ static __forceinline void ListClear(ListHead_s0097_8df0* h)
     }
 }
 typedef int (__cdecl *CompareFn)(const CellData_s0097_8df0*, const CellData_s0097_8df0*);
-int __cdecl DefaultCompare(const CellData_s0097_8df0*, const CellData_s0097_8df0*);                // 0x974c30
+struct CellData_s0097_3dd0; int __cdecl Comparator(CellData_s0097_3dd0*, CellData_s0097_3dd0*);                // 0x974c30
 struct SortFunctor { CompareFn compare; SP::SimpleVector<CellData_s0097_8df0*>* cells; bool bAscending; };
 struct EASTLAllocator;
 extern "C" unsigned int FUN_00921240() throw(...);                           // 0x921240 (returns a global allocator)
@@ -761,7 +766,7 @@ struct WinGridWindowVT
     virtual void pad30();
     virtual void Invalidate(int what, int flag);                // 0x7c
 };
-struct WinGrid_s0097_8df0 { void SetSizeCachedActualForRow(int start, int count, float v); };   // 0x9789a0
+struct WinGrid_s0097_8df0 { __forceinline void SetSizeCachedActualForRow(int start, int count, float v) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForRow(start, count, v); } };   // 0x9789a0
 struct WinGridView_s0097_8df0 : WinGridVT
 {
     char pad04[0xa8 - 4];
@@ -998,11 +1003,11 @@ struct WinGrid_s0097_a130 {
     char     pad10[0x454 - 0x444];
     CellFormat_s0097_a130 mDefaultHeadingFormatting; // +0x454
 
-    float GetColumnWidthInternal(int col);   // 0x00979db0
-    float GetRowHeightInternal(int row);     // 0x00979f10
-    void  DrawCellBackground(CellDrawArgs* a);   // 0x00971490
-    void  DrawCell(CellDrawArgs* a);         // 0x00971600
-    void  DrawText(WString* s, Rect* r, CellDrawArgs* a);   // 0x00971250
+    __forceinline float GetColumnWidthInternal(int col);   // 0x00979db0
+    __forceinline float GetRowHeightInternal(int row);     // 0x00979f10
+    __forceinline void DrawCellBackground(CellDrawArgs* a);   // 0x00971490
+    __forceinline void DrawCell(CellDrawArgs* a);         // 0x00971600
+    __forceinline void DrawText(WString* s, Rect* r, CellDrawArgs* a);   // 0x00971250
     bool  OnRebuild(RenderContext* rc);  // 0x0097a130 (WinGrid::OnRebuild)
 };
 static WString* FindHeading(HeadingMap& m, int key) {
@@ -1015,7 +1020,7 @@ static WString* FindHeading(HeadingMap& m, int key) {
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // 0x00f473a0 is the six-argument operator new[] (declared in EA/Allocator/GlobalOperators.h)
-struct WinGridBase { void RefreshImpl(); };   // 0x97bc80, thiscall
+struct WinGridBase { __forceinline void RefreshImpl(); };   // 0x97bc80, thiscall
 struct WinGridRefreshThunk { void Refresh(); };
 namespace Gr {
 #define GVT(o, i) ((*(void***)(o))[i])
@@ -1031,16 +1036,16 @@ struct CellData_s0097_cea0 {                        // 0x1c bytes, allocated "UT
 }
 namespace Gr {
 struct SparseMatrix_s0097_cea0 {                    // SparseMatrix<CellData*> at IWinGrid+0x114
-    int  GetMaxUsedColAndRow(int* pOut);                              // 0x973980, ret 4
-    bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);      // 0x975350, ret 0xc
-    bool GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax);      // 0x973800, ret 0xc
+    __forceinline int GetMaxUsedColAndRow(int* pOut) { return ((::SparseMatrix*)this)->GetMaxUsedColAndRow(pOut); }                              // 0x973980, ret 4
+    __forceinline bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);      // 0x975350, ret 0xc
+    __forceinline bool GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax) { return ((::SparseMatrix*)this)->GetMinMaxUsedRowForCol(col, pMin, pMax); }      // 0x973800, ret 0xc
     void InsertCell(int col, int row, CellData_s0097_cea0** ppCell, int flag);  // 0x976f90, ret 0x10
 };
 }
 namespace Gr {
 struct WinGridMain {                     // the full WinGrid object (IWinGrid subobject - 0x20c)
-    void SetupCell(int col, int row, int one, int flag);             // 0x97bfb0, ret 0x10
-    void InitCellWindow(int col, int row, void* w, bool b1, bool b2); // 0x975ea0, ret 0x14
+    __forceinline void SetupCell(int col, int row, int one, int flag);             // 0x97bfb0, ret 0x10
+    __forceinline void InitCellWindow(int col, int row, void* w, bool b1, bool b2); // 0x975ea0, ret 0x14
 };
 }
 namespace Gr {
@@ -2383,7 +2388,7 @@ class WinGrid_s0097_1eb0 { public:
     ScrollBarBase* mpScrollBarA;                       // +0x3f8
     ScrollBarBase* mpScrollBarB;                       // +0x3fc
 
-    void PlaceCellWindow(int col, int row, void* pInfo, ICellWindow* pCellWindow);  // 0x009720a0 (EA::UTFWinControls::WinGrid::PlaceCellWindow)
+    void PlaceCellWindow(int col, int row, ICellWindow* pCellWindow, bool b1, bool b2);  // 0x009720a0 (EA::UTFWinControls::WinGrid::PlaceCellWindow)
     bool RemoveScrollBar(bool bHorizontal, bool bVertical);  // 0x00972600 (EA::UTFWinControls::WinGrid::RemoveScrollBar)
     bool SetScrollBarValues();  // 0x009726c0 (EA::UTFWinControls::WinGrid::SetScrollBarValues)
     bool SetScrollBarPositions();  // 0x00972910 (EA::UTFWinControls::WinGrid::SetScrollBarPositions)
@@ -2435,7 +2440,7 @@ struct CellRbtree {
 }
 namespace EA {
 namespace UTFWinControls {
-void* EAAllocate(unsigned size, const char* pTag, int a, int b, const char* pFile, int line);
+__forceinline void* EAAllocate(unsigned size, const char* pTag, int a, int b, const char* pFile, int line) { return operator new[](size, pTag, a, b, pFile, line); }
 }
 }
 namespace EA {
@@ -2448,7 +2453,7 @@ void operator delete(void* p);
 // ---- items of slice s00973dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_serTypeTable[];                                             // 0x154eea0
 extern "C" void __cdecl RBTreeInsert_009216a0(RBNode*, RBNode*, RBNode*, int);   // 0x9216a0
-RBNode* __cdecl RBTreeDecrement(const RBNode*);                            // 0x9215c0
+__forceinline RBNode* __cdecl RBTreeDecrement(const RBNode* n) { return (RBNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)n); }   // 0x9215c0
 RBNode* __stdcall CreateNodeCopy40(const RBNode*, RBNode*);                // 0x972dd0
 struct ComparatorStr { int fn(const wchar_t* s); };   // 0x614950, ecx = CellData.pCellData
 #define EA_ALLOC(sz) operator new[](sz, "EASTL", 0, 0, \
@@ -2460,20 +2465,20 @@ struct RBTree_s0097_3dd0 {
     int allocator;
     RBNode anchor;
     int size;
-    void    Find(RBNode** out, const void* key);
+    __forceinline void Find(RBNode** out, const void* key) { ((::EA::UTFWinControls::CellRbtree*)this)->find((EA::UTFWinControls::CellNode**)out, (const EA::UTFWinControls::CellData_s0097_1eb0*)key); }
     void DoInsertValueImpl_1c(RBNode** out, RBNode* parent, const V28* value, char force);  // 0x00973dd0 (RBTree::DoInsertValueImpl_1c)
     void DoInsertValueImpl_40(RBNode** out, RBNode* parent, const V40* value, char force);  // 0x00973e60 (RBTree::DoInsertValueImpl_40)
     void DoInsertValueImpl_0c(RBNode** out, RBNode* parent, const V0c* value, char force);  // 0x00973ef0 (RBTree::DoInsertValueImpl_0c)
-    RBNode* AllocateNode40(const RBNode*, RBNode*);                  // 0x972dd0
+    __forceinline RBNode* AllocateNode40(const RBNode* a0, RBNode* a1) { return (RBNode*)((::EA::UTFWinControls::CellRbtree*)this)->AllocateNode((const EA::UTFWinControls::CellData_s0097_1eb0*)a0, (void*)a1); }                  // 0x972dd0
     RBNode* CreateNodeCopy(const RBNode* src, RBNode* parent);       // 0x972e30 (thiscall: retail passes the tree in ecx)
     RBNode* DoCopySubtree_40(const RBNode* src, RBNode* parent);  // 0x00973f80 (RBTree::DoCopySubtree_40)
     RBNode* DoCopySubtree_0c(const RBNode* src, RBNode* parent);  // 0x00974050 (RBTree::DoCopySubtree_0c)
 };
 struct SparseMatrix_s0097_3dd0 {
     RBTree_s0097_3dd0 t;
-    int  GetMinUsedColAndRow(int* pRow);  // 0x00973930 (SparseMatrix::GetMinUsedColAndRow)
-    int  GetMaxUsedColAndRow(int* pRow);  // 0x00973980 (SparseMatrix::GetMaxUsedColAndRow)
-    bool GetCellPtr(int col, int row, void*** out);  // 0x00973a90 (SparseMatrix::GetCellPtr)
+    __forceinline int GetMinUsedColAndRow(int* pRow) { return ((::SparseMatrix*)this)->GetMinUsedColAndRow(pRow); }  // 0x00973930 (SparseMatrix::GetMinUsedColAndRow)
+    __forceinline int GetMaxUsedColAndRow(int* pRow) { return ((::SparseMatrix*)this)->GetMaxUsedColAndRow(pRow); }  // 0x00973980 (SparseMatrix::GetMaxUsedColAndRow)
+    __forceinline bool GetCellPtr(int col, int row, void*** out) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, out); }  // 0x00973a90 (SparseMatrix::GetCellPtr)
 };
 struct CellFormat_s0097_3dd0 {
     unsigned int nTextStyle;      // 0x00
@@ -2757,10 +2762,10 @@ struct WinGrid_s0097_3dd0 {
     int mnColumnCount;                                                       // +0x264
     int mnRowCount;                                                          // +0x268
     bool OnKeyDown(int, unsigned, unsigned);  // 0x009741c0 (WinGrid::OnKeyDown)
-    void DoArrowKey(unsigned, unsigned);  // 0x00972e90 (WinGrid::DoArrowKey)
+    __forceinline void DoArrowKey(unsigned a0, unsigned a1) { ((::EA::UTFWinControls::WinGrid*)this)->DoArrowKey(a0, a1); }  // 0x00972e90 (WinGrid::DoArrowKey)
     void DoWindowRemoval(int nRow, int nCol, void* pWindow);  // 0x00974a60 (WinGrid::DoWindowRemoval)
     void PlaceAllCellWindows();  // 0x00974b00 (WinGrid::PlaceAllCellWindows)
-    void PlaceCellWindow(int, int, void*, bool, bool);   // 0x9720a0
+    __forceinline void PlaceCellWindow(int col, int row, void* w, bool b1, bool b2);   // 0x9720a0
     void kF30();                                         // 0x970f30
     void kF60();                                         // 0x970f60
     void kF80();                                         // 0x970f80
@@ -2920,7 +2925,7 @@ namespace EA {
 namespace UTFWinControls {
 struct SparseMatrix_s0097_4c60 {
     void** FirstUsed(SparseMatrixIter* pOut);          // 0x973cc0
-    bool GetCellPtr(int col, int row, void*** ppOut);  // 0x973a90
+    __forceinline bool GetCellPtr(int col, int row, void*** ppOut) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, ppOut); }  // 0x973a90
     bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);  // 0x00975350 (EA::UTFWinControls::SparseMatrix::GetMinMaxUsedColForRow)
 };
 }
@@ -3194,7 +3199,7 @@ class WinGrid_s0097_4c60 { public:
 
     bool AddCellToSelection(int col, int row, bool bSelect);  // 0x00975b30 (EA::UTFWinControls::WinGrid::AddCellToSelection)
     bool DisposeOfCellData(int col, int row, CellData_s0097_4c60* pData, bool bDelete);  // 0x00975c50 (EA::UTFWinControls::WinGrid::DisposeOfCellData)
-    void DoWindowRemoval(int col, int row, void* pWin);  // 0x00974a60 (EA::UTFWinControls::WinGrid::DoWindowRemoval)
+    __forceinline void DoWindowRemoval(int col, int row, void* pWin) { ((::EA::UTFWinControls::WinGrid*)this)->DoWindowRemoval(col, row, (EA::UTFWin::IWindow *)pWin); }  // 0x00974a60 (EA::UTFWinControls::WinGrid::DoWindowRemoval)
     float CalculateCellHeight(int col, int row, CellData_s0097_4c60** ppData);  // 0x00974fc0 (EA::UTFWinControls::WinGrid::CalculateCellHeight)
     float CalculateCellWidth(int col, int row, CellData_s0097_4c60* pData);  // 0x00975180 (EA::UTFWinControls::WinGrid::CalculateCellWidth)
     bool TestForPossibleScrollBarAdditionOrRemoval();
@@ -3202,10 +3207,10 @@ class WinGrid_s0097_4c60 { public:
                             int colStart, int colSpan, int rowStart, int rowSpan,
                             int* pOutCol, int* pOutRow, bool bExactLength);
     bool ProcessCellAction(int action, unsigned arg, float a, float b, int* pCell);
-    bool AddScrollBar(bool bHorizontal, bool bVertical);  // 0x00973490 (EA::UTFWinControls::WinGrid::AddScrollBar)
-    void RemoveScrollBar(bool bHorizontal, bool bVertical);  // 0x00972600 (EA::UTFWinControls::WinGrid::RemoveScrollBar)
-    void SetScrollBarValues();  // 0x009726c0 (EA::UTFWinControls::WinGrid::SetScrollBarValues)
-    void SetScrollBarPositions();  // 0x00972910 (EA::UTFWinControls::WinGrid::SetScrollBarPositions)
+    __forceinline bool AddScrollBar(bool bHorizontal, bool bVertical) { return ((::WinGrid*)this)->AddScrollBar(bHorizontal, bVertical); }  // 0x00973490 (EA::UTFWinControls::WinGrid::AddScrollBar)
+    __forceinline void RemoveScrollBar(bool bHorizontal, bool bVertical) { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->RemoveScrollBar(bHorizontal, bVertical); }  // 0x00972600 (EA::UTFWinControls::WinGrid::RemoveScrollBar)
+    __forceinline void SetScrollBarValues() { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->SetScrollBarValues(); }  // 0x009726c0 (EA::UTFWinControls::WinGrid::SetScrollBarValues)
+    __forceinline void SetScrollBarPositions() { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->SetScrollBarPositions(); }  // 0x00972910 (EA::UTFWinControls::WinGrid::SetScrollBarPositions)
 };
 }
 }
@@ -3231,7 +3236,7 @@ struct EColIterB {
 
     EColIterB* Init(int row);
 };
-EA::UTFWinControls::CellRbtNode* RBTreeDecrement(const EA::UTFWinControls::CellRbtNode* pNode);
+__forceinline EA::UTFWinControls::CellRbtNode* RBTreeDecrement(const EA::UTFWinControls::CellRbtNode* pNode) { return (EA::UTFWinControls::CellRbtNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pNode); }
 // ---- items of slice s00974c60 end
 
 // ---- items of slice s00975ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3294,12 +3299,12 @@ extern "C" void RBTreeInsert_009216a0(RBN* node, RBN* hint, RBN* anchor, int bSi
 }
 namespace EA {
 namespace UTFWinControls {
-RBN* RBTreeIncrement(RBN* node);                                            // 0x00921580
+__forceinline RBN* RBTreeIncrement(RBN* node) { return (RBN*)::RBTreeIncrement((::RBNode*)node); }   // 0x00921580
 }
 }
 namespace EA {
 namespace UTFWinControls {
-void RBTreeErase(RBN* node, RBN* anchor);                                   // 0x00921880
+__forceinline void RBTreeErase(RBN* node, RBN* anchor) { ::eastl::RBTreeErase((::eastl::rbtree_node_base*)node, (::eastl::rbtree_node_base*)anchor); }   // 0x00921880
 }
 }
 struct ISoundHandle { virtual void Unused0(); virtual void Release(); };   // slot 1 releases the sound
@@ -3365,8 +3370,8 @@ struct CellsMatrix {             // SparseMatrix<CellData*>: at WinGrid+0x320 / 
     bool RemoveRow(int start, int count);                    // 0x00976980, ret 8
     bool RemoveCol(int start, int count);                    // 0x00976a40, ret 8
     void EraseRow(EA::UTFWinControls::RBN** out, EA::UTFWinControls::RBN* node);                     // 0x00976770, ret 8
-    bool GetCellPtr(int col, int row, EA::UTFWinControls::CellData_s0097_5ea0** out);      // 0x00973a90, ret 0xc
-    int  GetCellsInRange(int c0, int r0, int c1, int r1, EA::UTFWinControls::CellData_s0097_5ea0** out); // 0x00973b90, ret 0x14
+    __forceinline bool GetCellPtr(int col, int row, EA::UTFWinControls::CellData_s0097_5ea0** out) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, (void***)out); }      // 0x00973a90, ret 0xc
+    __forceinline int GetCellsInRange(int c0, int r0, int c1, int r1, EA::UTFWinControls::CellData_s0097_5ea0** out) { return ((::SparseMatrix*)this)->GetCellsInRange(c0, r0, c1, r1, (int*)out); } // 0x00973b90, ret 0x14
 };
 struct KeyNode_s0097_5ea0 {
     EA::UTFWinControls::RBN base;                    // +0x00
@@ -3417,7 +3422,7 @@ struct CellSet {
     char  alloc[4];              // +0x00
     EA::UTFWinControls::RBN   anchor;                // +0x04
     int   mnSize;                // +0x14
-    void  DoInsertValue(void** out, const EA::UTFWinControls::CellData_s0097_5ea0* value, InsertTag_00975ea0 tag);  // 0x009753f0, ret 0xc
+    __forceinline void DoInsertValue(void** out, const EA::UTFWinControls::CellData_s0097_5ea0* value, InsertTag_00975ea0 tag) { ((::EA::UTFWinControls::CellRbtree_s0097_4c60*)this)->DoInsertValue(out, (const EA::UTFWinControls::CellData_s0097_4c60*)value, *(bool*)&tag); }  // 0x009753f0, ret 0xc
 };
 struct IWinGridIface {
     char     pad0[0x008];
@@ -3516,8 +3521,8 @@ struct WinGrid_s0097_5ea0 {
     IWinGridIface mIface;        // +0x20c
     char     padRest[0x004];
 
-    void PlaceCellWindow(int col, int row, void* pWindow, int a4, int a5);       // 0x009720a0, ret 0x14
-    void DisposeOfCellData(int col, int row, EA::UTFWinControls::CellData_s0097_5ea0* p, bool bParam);          // 0x00975c50, ret 0x10
+    __forceinline void PlaceCellWindow(int col, int row, void* pWindow, int a4, int a5);       // 0x009720a0, ret 0x14
+    __forceinline void DisposeOfCellData(int col, int row, EA::UTFWinControls::CellData_s0097_5ea0* p, bool bParam) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)p, bParam); }          // 0x00975c50, ret 0x10
     void DoWindowAddition(int col, int row, void* pWindow, int a4, int a5);      // 0x00975ea0, ret 0x14
     bool CopyCellData(int c1, int r1, EA::UTFWinControls::CellData_s0097_5ea0* src, int c2, int r2, EA::UTFWinControls::CellData_s0097_5ea0* dst); // 0x00976010, ret 0x18
     bool DisposeOfAllCellData();                                                 // 0x00976d20
@@ -3593,7 +3598,7 @@ struct FmtTree_s0097_6f90 {
     int  mnMinRow;               // +0x28
     int  mnMaxRow;               // +0x2c
     void Find(RBN_s0097_6f90** out, const int* key);                    // 0x00e39fb0
-    bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0
+    __forceinline bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out) { return ((::FmtTree*)this)->InsertCellFmt(col, row, value, out); }  // 0x00976dd0
 };
 void  RowTreeInsertCD(RBN_s0097_6f90** out, const int* key, const void* value); // 0x00976b90
 void  FmtInsertLeaf(FmtTree_s0097_6f90* self, RBN_s0097_6f90** out, const int* key, const void* value); // 0x00975dd0
@@ -3613,7 +3618,6 @@ struct WinGrid_s0097_6f90 {
     // methods
     WinGrid_s0097_6f90* Ctor(void* a2, void* a3);                  // 0x009770e0
     void     Dtor(unsigned flags);                      // 0x00977600
-    void     DisposeOfAllCellData();                    // 0x00976d20
     bool     WindowShutdown();                          // 0x00961e80
     bool     Shutdown();                                // 0x009777c0
     bool     SetDefaultTextColorByColumns(uint i, int start, int count, uint color); // 0x00977830
@@ -3655,13 +3659,13 @@ struct SparseMatrix_s0097_9bc0 {           // header is 0x30 bytes
     RBTree_s0097_9bc0 t;
     char   pad18[0x30 - 0x18];
 
-    int  GetCountForKey(int key);                                   // 0x9739e0, ret 4
-    bool GetCellPtr(int col, int row, void*** out);                 // 0x973a90, ret 0xc
-    int  GetCellsInRange(int a, int b, int c, int d, int* out);      // 0x973b90, ret 0x14
+    __forceinline int GetCountForKey(int key) { return ((::SparseMatrix*)this)->GetCountForKey(key); }                                   // 0x9739e0, ret 4
+    __forceinline bool GetCellPtr(int col, int row, void*** out) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, out); }                 // 0x973a90, ret 0xc
+    __forceinline int GetCellsInRange(int a, int b, int c, int d, int* out) { return ((::SparseMatrix*)this)->GetCellsInRange(a, b, c, d, out); }      // 0x973b90, ret 0x14
     void InsertCell(int col, int row, void** v, int flag);           // 0x976f90, ret 0x10
-    bool RemoveCell(int col, int row, void** out);                   // 0x9768e0, ret 0xc
+    __forceinline bool RemoveCell(int col, int row, void** out) { return ((::CellsMatrix*)this)->RemoveCell(col, row, (EA::UTFWinControls::CellData_s0097_5ea0**)out); }                   // 0x9768e0, ret 0xc
 };
-void  __cdecl EAOperatorDelete(void* p);                                      // 0xf47380
+__forceinline void  __cdecl EAOperatorDelete(void* p) { operator delete[](p); }   // 0xf47380
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define NEW_GA(n) new ("UTFWin/Grid", 0, 0, 0, 0) char[(n)]
 struct WinGrid_s0097_9bc0 {
@@ -3677,13 +3681,13 @@ struct WinGrid_s0097_9bc0 {
     SparseMatrix_s0097_9bc0 mRowFormats;       // +0x2f0  SparseMatrix<CellFormatExtra>
     SparseMatrix_s0097_9bc0 mCells;            // +0x320  SparseMatrix<CellData*>
 
-    float CalculateCellWidth(int col, int row, void* cell);         // 0x975180, ret 0xc
-    float CalculateCellHeight(int col, int row, void* cell);        // 0x974fc0, ret 0xc
-    void  DisposeOfCellData(int col, int row, CellData_s0097_9bc0* cell, bool deep);  // 0x975c50, ret 0x10
-    void  DoCellWindowMove(int* msg);                               // 0x973330
+    __forceinline float CalculateCellWidth(int col, int row, void* cell) { return ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellWidth(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell); }         // 0x975180, ret 0xc
+    __forceinline float CalculateCellHeight(int col, int row, void* cell) { return ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->CalculateCellHeight(col, row, (EA::UTFWinControls::CellData_s0097_4c60**)cell); }        // 0x974fc0, ret 0xc
+    __forceinline void DisposeOfCellData(int col, int row, CellData_s0097_9bc0* cell, bool deep) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell, deep); }  // 0x975c50, ret 0x10
+    __forceinline void DoCellWindowMove(int* msg) { ((::WinGrid*)this)->DoCellWindowMove(msg); }                               // 0x973330
     void  CopyCellData(int c1, int r1, CellData_s0097_9bc0* src, int c2, int r2, CellData_s0097_9bc0* dst); // 0x976010
-    void  SetSizeCachedActualForColumn(int start, int count, float v);  // 0x978b50, ret 0xc
-    void  SetSizeCachedActualForRow(int start, int count, float v);     // 0x9789a0, ret 0xc
+    __forceinline void SetSizeCachedActualForColumn(int start, int count, float v) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForColumn(start, count, v); }  // 0x978b50, ret 0xc
+    __forceinline void SetSizeCachedActualForRow(int start, int count, float v) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForRow(start, count, v); }     // 0x9789a0, ret 0xc
 
     bool  CopyCellData(int srcCol, int srcRow, int dstCol, int dstRow, bool deep);  // 00979bc0
     float GetColumnWidthInternal(int col);                                          // 00979db0 0x00979db0
@@ -3849,9 +3853,9 @@ struct ColIter_s0097_b110 {
 namespace Gr {
 struct SparseMatrixCells_s0097_b110 {        // SparseMatrix<CellData*>, at IWinGrid + 0x114
     char pad0[0x0c];
-    bool  GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax);   // 0x973800, ret 0xc
-    bool  GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);   // 0x00975350, ret 0xc (retail inlines it here)
-    void* GetRowCountForCol(ColIter_s0097_b110* out, int col);                // 0x973c30, ret 8
+    __forceinline bool GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax) { return ((::SparseMatrix*)this)->GetMinMaxUsedRowForCol(col, pMin, pMax); }   // 0x973800, ret 0xc
+    __forceinline bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax) { return ((::EA::UTFWinControls::SparseMatrix_s0097_4c60*)this)->GetMinMaxUsedColForRow(row, pMin, pMax); }   // 0x00975350, ret 0xc (retail inlines it here)
+    __forceinline void* GetRowCountForCol(ColIter_s0097_b110* out, int col) { return (void*)((::SparseMatrix*)this)->FindByValue((Iter*)out, col); }                // 0x973c30, ret 8
 };
 }
 namespace Gr {
@@ -3923,13 +3927,13 @@ struct WinGrid_s0097_b110 {
     char  pad26c[0x3f8 - 0x26c];
     unsigned mSoundIDs[2];        // +0x3f8, +0x3fc
 
-    float GetColumnWidthInternal(int col);                        // 0x979db0
-    float GetRowHeightInternal(int row);                          // 0x979f10
-    void  SetSizeCachedActualForRow(int row, int count, float h);         // 0x9789a0
-    void  SetSizeCachedActualForColumn(int col, int count, float w);      // 0x978b50
+    __forceinline float GetColumnWidthInternal(int col) { return ((::WinGrid_s0097_9bc0*)this)->GetColumnWidthInternal(col); }                        // 0x979db0
+    __forceinline float GetRowHeightInternal(int row) { return ((::WinGrid_s0097_9bc0*)this)->GetRowHeightInternal(row); }                          // 0x979f10
+    __forceinline void SetSizeCachedActualForRow(int row, int count, float h) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForRow(row, count, h); }         // 0x9789a0
+    __forceinline void SetSizeCachedActualForColumn(int col, int count, float w) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForColumn(col, count, w); }      // 0x978b50
     bool  CopyCellData(int srcCol, int srcRow, int dstCol, int dstRow, int deep);  // 0x979bc0
-    void  TestForPossibleScrollBarAdditionOrRemoval();            // 0x974d80
-    void  PlaceAllCellWindows();                                  // 0x974b00
+    __forceinline void TestForPossibleScrollBarAdditionOrRemoval() { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->TestForPossibleScrollBarAdditionOrRemoval(); }            // 0x974d80
+    __forceinline void PlaceAllCellWindows() { ((::EA::UTFWinControls::WinGrid*)this)->PlaceAllCellWindows(); }                                  // 0x974b00
     bool  RecalculateAll();                                       // 0x97bc80
 };
 }
@@ -4014,24 +4018,24 @@ struct SparseMatrixCells_s0097_bfb0 {
     char     pad0[0x0c];
     RBNode_s0097_bfb0*  mRoot;               // +0x0c (== header.parent)
 
-    bool GetCellPtr(int col, int row, void*** out);                  // 0x973a90, ret 0xc
-    bool GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax);      // 0x973800, ret 0xc
-    bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);      // 0x975350, ret 0xc
-    bool IsCellUsed(int col, int row);                               // 0x973a40, ret 8
-    int  GetMaxUsedColAndRow(int* out);                              // 0x973980, ret 4
-    int  CountCellsInRange(int r1, int r2, int c1, int c2);          // 0x973b00, ret 0x10
-    int  GetCellsInRange(int r1, int r2, int c1, int c2, int* buf);  // 0x973b90, ret 0x14
-    int  GetCountForKey(int key);                                    // 0x9739e0, ret 4
-    void RemoveCol(int col, int count);                              // 0x976a40, ret 8
-    void RemoveRow(int row, int count);                              // 0x976980, ret 8
+    __forceinline bool GetCellPtr(int col, int row, void*** out) { return ((::SparseMatrix*)this)->GetCellPtr(col, row, out); }                  // 0x973a90, ret 0xc
+    __forceinline bool GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax) { return ((::SparseMatrix*)this)->GetMinMaxUsedRowForCol(col, pMin, pMax); }      // 0x973800, ret 0xc
+    __forceinline bool GetMinMaxUsedColForRow(int row, int* pMin, int* pMax) { return ((::EA::UTFWinControls::SparseMatrix_s0097_4c60*)this)->GetMinMaxUsedColForRow(row, pMin, pMax); }      // 0x975350, ret 0xc
+    __forceinline bool IsCellUsed(int col, int row) { return ((::SparseMatrix*)this)->IsCellUsed(col, row); }                               // 0x973a40, ret 8
+    __forceinline int GetMaxUsedColAndRow(int* out) { return ((::SparseMatrix*)this)->GetMaxUsedColAndRow(out); }                              // 0x973980, ret 4
+    __forceinline int CountCellsInRange(int r1, int r2, int c1, int c2) { return ((::SparseMatrix*)this)->CountCellsInRange(r1, r2, c1, c2); }          // 0x973b00, ret 0x10
+    __forceinline int GetCellsInRange(int r1, int r2, int c1, int c2, int* buf) { return ((::SparseMatrix*)this)->GetCellsInRange(r1, r2, c1, c2, buf); }  // 0x973b90, ret 0x14
+    __forceinline int GetCountForKey(int key) { return ((::SparseMatrix*)this)->GetCountForKey(key); }                                    // 0x9739e0, ret 4
+    __forceinline void RemoveCol(int col, int count) { ((::CellsMatrix*)this)->RemoveCol(col, count); }                              // 0x976a40, ret 8
+    __forceinline void RemoveRow(int row, int count) { ((::CellsMatrix*)this)->RemoveRow(row, count); }                              // 0x976980, ret 8
     void InsertCell(int col, int row, void** cell, int flag);        // 0x976f90, ret 0x10
 };
 }
 namespace Gr {
-extern void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);  // 0xf473a0
+__forceinline void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d) { return operator new[](size, name, a, b, (const char*)c, d); }  // 0xf473a0
 }
 namespace Gr {
-extern void  EAFree(void* p);                                                          // 0xf47380
+__forceinline void EAFree(void* p) { operator delete[](p); }   // 0xf47380
 }
 namespace Gr {
 struct WindowStub    { bool  Initialize();                                             // 0xb1fbf0
@@ -4059,13 +4063,13 @@ struct WinGrid_s0097_bfb0 {
     char     pad26c[0x320 - 0x26c];
     SparseMatrixCells_s0097_bfb0 mCells;         // +0x320
 
-    float GetColumnWidthInternal(int col);                              // 0x979db0
-    float GetRowHeightInternal(int row);                                // 0x979f10
-    void  SetSizeCachedActualForRow(int row, int count, float h);       // 0x9789a0
-    void  SetSizeCachedActualForColumn(int col, int count, float w);    // 0x978b50
+    __forceinline float GetColumnWidthInternal(int col) { return ((::WinGrid_s0097_9bc0*)this)->GetColumnWidthInternal(col); }                              // 0x979db0
+    __forceinline float GetRowHeightInternal(int row) { return ((::WinGrid_s0097_9bc0*)this)->GetRowHeightInternal(row); }                                // 0x979f10
+    __forceinline void SetSizeCachedActualForRow(int row, int count, float h) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForRow(row, count, h); }       // 0x9789a0
+    __forceinline void SetSizeCachedActualForColumn(int col, int count, float w) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForColumn(col, count, w); }    // 0x978b50
     bool  CopyCellData(int srcCol, int srcRow, int dstCol, int dstRow, int deep);  // 0x979bc0
-    void  DisposeOfCellData(int col, int row, void* cell, int deep);    // 0x975c50
-    bool  RecalculateAll();                                             // 0x97bc80
+    __forceinline void DisposeOfCellData(int col, int row, void* cell, int deep) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell, *(bool*)&deep); }    // 0x975c50
+    __forceinline bool RecalculateAll() { return ((WinGrid_s0097_b110*)this)->RecalculateAll(); }  // 0x97bc80
 
     bool  MakeRoom(int col, int row, int amount, int dir);
     bool  MakeRoomForRow(int row, int amount, int dir);  // 0x0097c4f0 (Gr::WinGrid::MakeRoomForRow)
@@ -4607,7 +4611,7 @@ bool EA::UTFWinControls::IWinGrid_s0097_0570::SetSoundID(int index, int soundID)
 }
 
 // @ 0x00970c50
-void EA::UTFWinControls::WinGrid_s0097_0570::FUN_970c50(int value)
+__declspec(noinline) void EA::UTFWinControls::WinGrid_s0097_0570::FUN_970c50(int value)
 {
     mGrid.mbRecalculateAllNeeded = value;
     ((EA::UTFWinControls::IWindow_s0097_0570*)((char*)this + 4))->SetFlag(8, value);
@@ -5463,7 +5467,7 @@ bool EA::UTFWinControls::IWinGrid_s0097_1eb0::SetFirstVisibleCell(int col, int r
 }
 
 // @ 0x009720a0
-void EA::UTFWinControls::WinGrid_s0097_1eb0::PlaceCellWindow(int col, int row, void* pInfo, EA::UTFWinControls::ICellWindow* pCellWindow)
+void EA::UTFWinControls::WinGrid_s0097_1eb0::PlaceCellWindow(int col, int row, EA::UTFWinControls::ICellWindow* pCellWindow, bool b1, bool b2)
 {
     if (!pCellWindow)
         return;
@@ -5491,7 +5495,7 @@ void EA::UTFWinControls::WinGrid_s0097_1eb0::PlaceCellWindow(int col, int row, v
         fmt.mUnknown30 = 0;
         fmt.mUnknown34 = 0;
         fmt.mUnknown38 = 0;
-        (void)pInfo;
+        (void)b1; (void)b2;
         pGrid->GetCellFormat(col, row, &fmt);
 
         EA::UTFWinControls::RectF cellRect;
@@ -5635,7 +5639,7 @@ EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* EA::UTFWinControls::IWinGrid_
 }
 
 // @ 0x00972600
-bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, bool bVertical)
+__declspec(noinline) bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, bool bVertical)
 {
     bool bChanged = false;
 
@@ -5745,7 +5749,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
 }
 
 // @ 0x00972d30
-void EA::UTFWinControls::CellList::clear()
+__declspec(noinline) void EA::UTFWinControls::CellList::clear()
 {
     EA::UTFWinControls::CellNode* pFirst = mpHead;
     while (pFirst != (EA::UTFWinControls::CellNode*)this) {
@@ -5758,7 +5762,7 @@ void EA::UTFWinControls::CellList::clear()
 }
 
 // @ 0x00972d60
-void EA::UTFWinControls::CellRbtree::find(EA::UTFWinControls::CellNode** pOut, const EA::UTFWinControls::CellData_s0097_1eb0* pKey)
+__declspec(noinline) void EA::UTFWinControls::CellRbtree::find(EA::UTFWinControls::CellNode** pOut, const EA::UTFWinControls::CellData_s0097_1eb0* pKey)
 {
     EA::UTFWinControls::CellNode* pHeader = (EA::UTFWinControls::CellNode*)&mHeaderLeft;
     EA::UTFWinControls::CellNode* pResult = pHeader;
@@ -6114,7 +6118,7 @@ ColIterB& ColIterB::operator++()
 }
 
 // @ 0x00973740
-void SparseMatrix::RowBegin(Iter* ret, int key)
+__declspec(noinline) void SparseMatrix::RowBegin(Iter* ret, int key)
 {
     int k = key;
     RBNode* it;
@@ -6130,7 +6134,7 @@ void SparseMatrix::RowBegin(Iter* ret, int key)
 }
 
 // @ 0x009737a0
-void SparseMatrix::RowEnd(Iter* ret, int key)
+__declspec(noinline) void SparseMatrix::RowEnd(Iter* ret, int key)
 {
     RBNode* it;
     t.Find(&it, &key);
@@ -6147,7 +6151,7 @@ void SparseMatrix::RowEnd(Iter* ret, int key)
 }
 
 // @ 0x00973800
-bool SparseMatrix::GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax)
+__declspec(noinline) bool SparseMatrix::GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax)
 {
     *pMin = 0x7fffffff;
     *pMax = 0x80000000;
@@ -6321,7 +6325,7 @@ Iter* SparseMatrix::FirstUsed(Iter* ret)
 }
 
 // @ 0x00973d10
-ListIter* __stdcall ListErase(ListIter* ret, ListIter first, ListIter last)
+__declspec(noinline) ListIter* __stdcall ListErase(ListIter* ret, ListIter first, ListIter last)
 {
     while (first != last) first = ListErase1(first);
     *ret = last;
@@ -6754,7 +6758,7 @@ void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()
         if (!cell) continue;
         void* w = FLD(void*, cell, 0xc);
         if (!w) continue;
-        PlaceCellWindow(FLD(int, cell, 4), FLD(int, cell, 8), (EA::UTFWin::IWindow *)w, FLD(unsigned char, cell, 0x18) & 1, (FLD(unsigned, cell, 0x18) >> 1) & 1);
+        ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(FLD(int, cell, 4), FLD(int, cell, 8), (EA::UTFWinControls::ICellWindow*)w, FLD(unsigned char, cell, 0x18) & 1, (FLD(unsigned, cell, 0x18) >> 1) & 1);
     }
 }
 
@@ -6800,7 +6804,7 @@ struct GridIterator_00974c60 {
     GridIterator_00974c60() {}
     GridIterator_00974c60(void* row, GridCellNode_00974c60* node) : mpRow(row), mpNode(node) {}
     bool operator!=(const GridIterator_00974c60& other) const { return mpRow != other.mpRow || mpNode != other.mpNode; }
-    GridIterator_00974c60& operator++();   // 0x009736c0
+    __forceinline GridIterator_00974c60& operator++() { return *(GridIterator_00974c60*)&((::ColIterB*)this)->operator++(); }   // 0x009736c0
 };
 struct GridMatrix_00974c60 {
     void* mpCompare;   // +0x00
@@ -7006,7 +7010,7 @@ void EA::UTFWinControls::CellList_s0097_4c60::push_back(const int* pValue)
 }
 
 // @ 0x00975350
-bool EA::UTFWinControls::SparseMatrix_s0097_4c60::GetMinMaxUsedColForRow(int row, int* pMin, int* pMax)
+__declspec(noinline) bool EA::UTFWinControls::SparseMatrix_s0097_4c60::GetMinMaxUsedColForRow(int row, int* pMin, int* pMax)
 {
     bool bFound = false;
     *pMin = 0x7fffffff;
@@ -7412,7 +7416,7 @@ void MergeSortWork(int* first, int* last, int* buf, SortPack ctx)
         int* q = first + quarter;
         MergeSortWork(first, q, buf, ctx);
         MergeSortWork(q, mid, buf + quarter, ctx);
-        MergeRuns(first, q, q, mid, buf, ctx);
+        MergeSelection(first, q, q, mid, buf, *(Compare_s00975e00*)&ctx);
     } else {
         buf[0] = *first;
     }
@@ -7422,12 +7426,12 @@ void MergeSortWork(int* first, int* last, int* buf, SortPack ctx)
         int* r = first + rest;
         MergeSortWork(mid, r, buf + half, ctx);
         MergeSortWork(r, last, buf + rest, ctx);
-        MergeRuns(mid, r, r, last, buf + half, ctx);
+        MergeSelection(mid, r, r, last, buf + half, *(Compare_s00975e00*)&ctx);
     } else {
         buf[half] = *mid;
     }
 
-    MergeRuns(buf, buf + half, buf + half, buf + n, first, ctx);
+    MergeSelection(buf, buf + half, buf + half, buf + n, first, *(Compare_s00975e00*)&ctx);
 }
 
 // @ 0x00976310
@@ -7961,7 +7965,7 @@ struct RowTree_00977600 {
     void* mpNodeLeft;
     void* mpNodeParent;
     char mRest[0x20];
-    void NukeSubtree(void* node);   // 0x00976450
+    __forceinline void NukeSubtree(void* node) { ((::CellsMatrix*)this)->DoNukeSubtree((EA::UTFWinControls::RBN*)node); }   // 0x00976450
     ~RowTree_00977600() { NukeSubtree(mpNodeParent); }
 };
 struct CellTree_00977600 {
@@ -8005,7 +8009,7 @@ Grid_00977600::~Grid_00977600()
 // @ 0x009777c0
 bool WinGrid_s0097_6f90::Shutdown()
 {
-    DisposeOfAllCellData();
+    ((WinGrid_s0097_5ea0*)this)->DisposeOfAllCellData();
 
     if (mSound[0]) {
         ISoundHandle* pSound = mSound[0];
@@ -8135,7 +8139,7 @@ struct CellFormatExtra : CellFormat {
 namespace port_00977d10 {
 struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
     int pad[12];
-    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+    __forceinline bool Set(int a, int b, const CellFormatExtra* v, int flag) { return ((::FmtTree*)this)->InsertCellFmt(a, b, (const FmtExtra*)v, *(FmtExtra**)&flag); }                 // 0x976dd0
 };
 }
 
@@ -8227,7 +8231,7 @@ struct CellFormatExtra : CellFormat {
 namespace port_00977ab0 {
 struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
     int pad[12];
-    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+    __forceinline bool Set(int a, int b, const CellFormatExtra* v, int flag) { return ((::FmtTree*)this)->InsertCellFmt(a, b, (const FmtExtra*)v, *(FmtExtra**)&flag); }                 // 0x976dd0
 };
 }
 
@@ -8319,7 +8323,7 @@ struct CellFormatExtra : CellFormat {
 namespace port_00977be0 {
 struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
     int pad[12];
-    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+    __forceinline bool Set(int a, int b, const CellFormatExtra* v, int flag) { return ((::FmtTree*)this)->InsertCellFmt(a, b, (const FmtExtra*)v, *(FmtExtra**)&flag); }                 // 0x976dd0
 };
 }
 
@@ -8652,7 +8656,7 @@ bool WinGridView::SetCellBorder(int col, int row, unsigned border, unsigned colo
 }
 
 // @ 0x009789a0
-void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v)
+__declspec(noinline) void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v)
 {
     int t = mnRowCount;
     int limit = 0x7fffffff;
@@ -8692,7 +8696,7 @@ void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v
 }
 
 // @ 0x00978b50
-void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, float v)
+__declspec(noinline) void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, float v)
 {
     int t = mnColumnCount;
     int limit = 0x7fffffff;
@@ -8775,7 +8779,7 @@ void WinGridView_s0097_8df0::SortRowsByColumn(int nColumn, int nDescending, bool
     VisRect vis = { { 0, 0, 0, 0 } };
     GetVisibleRange(vis.v);
     if (!pfnCompare)
-        pfnCompare = DefaultCompare;
+        pfnCompare = (CompareFn)Comparator;
 
     ColIter it;
     mCells.FindByValue(&it, nColumn);
@@ -8788,7 +8792,7 @@ void WinGridView_s0097_8df0::SortRowsByColumn(int nColumn, int nDescending, bool
         ++it;
     }
     SortFunctor sorter = { pfnCompare, &cells, nDescending == 0 };
-    merge_sort(rows.mpBegin, rows.mpEnd, (EASTLAllocator*)FUN_00921240(), sorter);
+    MergeSortShell((int*)rows.mpBegin, (int*)rows.mpEnd, (void*)FUN_00921240(), *(SortPack*)&sorter);
 
     int first, count;
     if (bAllColumns) { first = vis.v[0]; count = vis.v[2] - vis.v[0] + 1; }
@@ -8854,7 +8858,7 @@ void WinGridView_s0097_8df0::SortColumnsByRow(int nRow, int nDescending, bool bA
     VisRect vis = { { 0, 0, 0, 0 } };
     GetVisibleRange(vis.v);
     if (!pfnCompare)
-        pfnCompare = DefaultCompare;
+        pfnCompare = (CompareFn)Comparator;
 
     RBNode* rowNode;
     InNode_s0097_8df0* it = 0;
@@ -8874,7 +8878,7 @@ void WinGridView_s0097_8df0::SortColumnsByRow(int nRow, int nDescending, bool bA
         it = (InNode_s0097_8df0*)RBTreeIncrement(&it->b);
     }
     SortFunctor sorter = { pfnCompare, &cells, nDescending == 0 };
-    merge_sort(cols.mpBegin, cols.mpEnd, (EASTLAllocator*)FUN_00921240(), sorter);
+    MergeSortShell((int*)cols.mpBegin, (int*)cols.mpEnd, (void*)FUN_00921240(), *(SortPack*)&sorter);
 
     int first, count;
     if (bAllRows) { first = vis.v[1]; count = vis.v[3] - vis.v[1] + 1; }
@@ -10357,3 +10361,41 @@ bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2
 // @ 0x0097d080
 void WinGridRefreshThunk::Refresh()
 { ((WinGridBase*)((char*)this - 0x20c))->RefreshImpl(); }
+
+// Forwarders from the per-function views above to the definitions in this file.
+__forceinline void WinGridReal::Recalculate(bool b)
+{ ((::EA::UTFWinControls::WinGrid_s0097_0570*)this)->FUN_970c50(b); }
+__forceinline void WinGrid_s0097_a130::DrawText(WString* s, Rect* r, CellDrawArgs* a)
+{ ((::EA::UTFWinControls::WinGrid_s0097_0f30*)this)->DrawText((EA::UTFWinControls::TextBuffer*)s, (EA::UTFWinControls::RectF*)r, (EA::UTFWinControls::OwnerDrawInfo_s0097_0f30*)a); }
+__forceinline void WinGrid_s0097_a130::DrawCellBackground(CellDrawArgs* a)
+{ ((::EA::UTFWinControls::WinGrid_s0097_0f30*)this)->DrawCellBackground((EA::UTFWinControls::OwnerDrawInfo_s0097_0f30*)a); }
+__forceinline void WinGrid_s0097_a130::DrawCell(CellDrawArgs* a)
+{ ((::EA::UTFWinControls::WinGrid_s0097_0f30*)this)->DrawCell((EA::UTFWinControls::OwnerDrawInfo_s0097_0f30*)a); }
+__forceinline void WinGrid::RemoveScrollBar(bool a, bool b)
+{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->RemoveScrollBar(a, b); }
+__forceinline void WinGrid::SetScrollBarValues()
+{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->SetScrollBarValues(); }
+__forceinline void ListHead::Clear()
+{ ((::EA::UTFWinControls::CellList*)this)->clear(); }
+__forceinline bool Gr::SparseMatrix_s0097_cea0::GetMinMaxUsedColForRow(int row, int* pMin, int* pMax)
+{ return ((::EA::UTFWinControls::SparseMatrix_s0097_4c60*)this)->GetMinMaxUsedColForRow(row, pMin, pMax); }
+__forceinline void Gr::WinGridMain::InitCellWindow(int col, int row, void* w, bool b1, bool b2)
+{ ((::WinGrid_s0097_5ea0*)this)->DoWindowAddition(col, row, w, b1, b2); }
+__forceinline bool SparseMatrixFmt::Set(int a, int b, const CellFormatExtra* v, int flag)
+{ return ((::FmtTree*)this)->InsertCellFmt(a, b, (const FmtExtra*)v, *(FmtExtra**)&flag); }
+__forceinline void SparseMatrixCells::InsertCell(int col, int row, void** cell, int flag)
+{ ((::CellsMatrix_s0097_6f90*)this)->InsertCell(col, row, (void*)cell, *(void***)&flag); }
+__forceinline void SparseMatrixCells::Set(int col, int row, CellData* const* v, int flag)
+{ ((::CellsMatrix_s0097_6f90*)this)->InsertCell(col, row, (void*)v, *(void***)&flag); }
+__forceinline float WinGrid_s0097_a130::GetColumnWidthInternal(int col)
+{ return ((::WinGrid_s0097_9bc0*)this)->GetColumnWidthInternal(col); }
+__forceinline float WinGrid_s0097_a130::GetRowHeightInternal(int row)
+{ return ((::WinGrid_s0097_9bc0*)this)->GetRowHeightInternal(row); }
+__forceinline void WinGridBase::RefreshImpl()
+{ ((Gr::WinGrid_s0097_b110*)this)->RecalculateAll(); }
+__forceinline void Gr::WinGridMain::SetupCell(int col, int row, int one, int flag)
+{ ((Gr::WinGrid_s0097_bfb0*)this)->MakeRoom(col, row, one, flag); }
+__forceinline void WinGrid_s0097_5ea0::PlaceCellWindow(int col, int row, void* pWindow, int a4, int a5)
+{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(col, row, (EA::UTFWinControls::ICellWindow*)pWindow, *(bool*)&a4, *(bool*)&a5); }
+__forceinline void WinGrid_s0097_3dd0::PlaceCellWindow(int col, int row, void* w, bool b1, bool b2)
+{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(col, row, (EA::UTFWinControls::ICellWindow*)w, b1, b2); }
