@@ -36,6 +36,7 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include "SP/Accessor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPUIEventLog.h"
+#include "SP/cIPropertyManager.h"
 namespace SP { void* GetUFOSimulator(); }
 struct cEntryList_s00c87c00;
 struct cWriteStream_s00c87c00;
@@ -204,6 +205,8 @@ struct cInvItem {
     virtual u8    v20();                // 0x20  predicate
     virtual void  v24();                // 0x24
     virtual void  v28();                // 0x28
+    __forceinline void AddRef() { v04(); }
+    __forceinline void Release() { v08(); }
     u8          pad04[0x0c - 0x04];
     cItemSub    m0c;                    // +0x0c
     u32         m14;                    // +0x14
@@ -257,6 +260,8 @@ struct CStrategyMap {  // the tool manager as SPGonzago/SPToolManager.cpp define
 struct cToolMgr {                       // singleton from SP_ToolManager()
     virtual void r00();                 // AddRef
     virtual void r04();                 // Release
+    __forceinline void AddRef() { r00(); }
+    __forceinline void Release() { r04(); }
     __forceinline u8 CreateToolFromToolID(const void* entry, void** out) { return ((cSPToolManager*)this)->CreateToolFromToolID((const Key*)entry, (cSPSpaceToolData_s0104_e060**)out); }  // 0x0104e340
     void DeactivateTool(void* tool);                            // 0x0104fc10
 };
@@ -747,56 +752,30 @@ u8 cSPPlayerInventory::func7Ch(u32 idx, u32 a, u32 b)
     return 0;
 }
 
+static inline const EA::ResourceMan::Key* GetKeys(const EA::Variant& v)
+{
+    return (const EA::ResourceMan::Key*)((v.mFlags & 0x30) ? v.mPointer.mpData : (v.mTypeId ? (void*)&v : 0));
+}
+static inline int GetKeyCount(const EA::Variant& v)
+{
+    return (v.mFlags & 0x30) ? (int)v.mPointer.mElementCount : (v.mTypeId ? 1 : 0);
+}
 // @ 0x00ff4310
 void cSPPlayerInventory::FUN_00ff4310()
 {
-    PropertyValue* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
-    }
-    ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
-    void* tm = SP::ToolManager();
-    if (tm != 0) ((cToolMgr*)tm)->r00();
-    void* out = 0;
-    if (prop != 0 && prop->p1c(0x6553d45) != 0) {
-        cSSO* vec = (cSSO*)prop->p28_(0x6553d45);
-        u16 f = vec->mFlags;
-        cFillEntry* data;
-        int count;
-        if ((f & 0x30) != 0) {
-            data = (cFillEntry*)vec->mpHeapBegin;
-            count = vec->mSize;
-        } else {
-            data = vec->mSSOCount ? (cFillEntry*)vec : 0;
-            count = vec->mSSOCount ? 1 : 0;
+    EA::AutoRefCount<SP::cPropertyList> pPropList;
+    SP::PropertyManager()->GetPropertyList(0x59252ee9, 0x30608f0b, pPropList.AsPPTypeParam());
+    EA::AutoRefCount<cToolMgr> pToolManager((cToolMgr*)SP::ToolManager());
+    if (pPropList && pPropList->HasProperty(0x6553d45)) {
+        EA::AutoRefCount<cInvItem> pTool;
+        const EA::Variant& prop = pPropList->GetProperty(0x6553d45);
+        const EA::ResourceMan::Key* pKeys = GetKeys(prop);
+        int nCount = GetKeyCount(prop);
+        for (int i = 0; i < nCount; ++i) {
+            EA::ResourceMan::Key entry(pKeys[i].mInstance, 0, 0);
+            pToolManager->CreateToolFromToolID(&entry, (void**)pTool.AsPPTypeParam());
+            if (pTool) w80(pTool, 0, 1);
         }
-        if (count > 0) {
-            do {
-                cFillEntry entry;
-                entry.m0 = *(void**)data;
-                entry.m4 = 0;
-                entry.m8 = 0;
-                if (out != 0) {
-                    cInvItem* old = (cInvItem*)out;
-                    out = 0;
-                    old->v08();
-                }
-                ((cToolMgr*)tm)->CreateToolFromToolID(&entry, &out);
-                if (out != 0) ((cSpaceInvBase*)this)->w80(out, 0, 1);
-                data = data + 1;
-                count = count - 1;
-            } while (count != 0);
-        }
-    }
-    if (out != 0) ((cInvItem*)out)->v08();
-    if (tm != 0) ((cToolMgr*)tm)->r04();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
     }
 }
 

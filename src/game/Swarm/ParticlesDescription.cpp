@@ -3113,14 +3113,31 @@ struct PDElemVector {
   unsigned m[13];
   PDElemVector* Assign(const PDElemVector* src);
 };
+// eastl::uninitialized_copy_ptr of trivial elements: the range goes by value as iterators, memcpy's result gives the end.
+static inline R7It_Rec7V<unsigned*> PDUninitializedCopy(R7It_Rec7V<const unsigned*> first, R7It_Rec7V<const unsigned*> last,
+                                                        R7It_Rec7V<unsigned*> dest)
+{
+  size_t bytes = (size_t)((const char*)last.mIterator - (const char*)first.mIterator);
+  return R7It_Rec7V<unsigned*>((unsigned*)memcpy(dest.mIterator, first.mIterator, bytes) + (last.mIterator - first.mIterator));
+}
 static inline void PDCopyVec4(PDVec4& d, const PDVec4& s)
 {
-  int n = (int)(s.mpEnd - s.mpBegin);
-  d.Construct((unsigned)n, s.mAlloc);
-  int bytes = (int)((char*)s.mpEnd - (char*)s.mpBegin);
-  memcpy(d.mpBegin, s.mpBegin, (size_t)bytes);
-  d.mpEnd = s.mpBegin + (bytes >> 2);
+  d.Construct((unsigned)(s.mpEnd - s.mpBegin), s.mAlloc);
+  d.mpEnd = PDUninitializedCopy(R7It_Rec7V<const unsigned*>(s.mpBegin), R7It_Rec7V<const unsigned*>(s.mpEnd),
+                                R7It_Rec7V<unsigned*>(d.mpBegin)).mIterator;
 }
+// A vector and the two floats after it, copied as one member (retail addresses all three from the member's start).
+struct PDVecAndFloats {
+  PDVec4   mVec;
+  unsigned mPad10;
+  float    mFloat14, mFloat18;
+  void CopyFrom(const PDVecAndFloats& src)
+  {
+    PDCopyVec4(mVec, src.mVec);
+    mFloat14 = src.mFloat14;
+    mFloat18 = src.mFloat18;
+  }
+};
 struct ParticlesDescription {
   void*    mpVtbl;
   unsigned mRef;
@@ -3161,9 +3178,7 @@ struct ParticlesDescription {
   unsigned d1e8[6];
   PDElemVector e200;
   float    f234, f238, f23c;
-  PDVec4   v240;
-  unsigned m250;
-  float    f254, f258;
+  PDVecAndFloats v240;
   PDRecVec2 r25c;
   ParticlesDescription(const ParticlesDescription& src);
 };
@@ -3220,9 +3235,7 @@ ParticlesDescription::ParticlesDescription(const ParticlesDescription& src)
   f234 = src.f234;
   f238 = src.f238;
   f23c = src.f23c;
-  PDCopyVec4(v240, src.v240);
-  f254 = src.f254;
-  f258 = src.f258;
+  v240.CopyFrom(src.v240);
   r25c.reserveFill2(&src.r25c);
 }
 

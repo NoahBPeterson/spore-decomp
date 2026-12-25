@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00f46630  443  SP::cEditor activate handler (verb-icon tray over 4 image resources); complete (ours 612B, orig 607B) but register/scheduling shapes differ; equiv WEAK (400 valid inputs, 9.7% coverage, no mismatch)
-00f47170  181  /O2 /MD /Gy /EHsc /TP  cScreen::Refresh; complete (ours 514B, orig 523B) register/scheduling shapes differ; equiv UNSUPPORTED (0/400 valid, original faults on every generated input)

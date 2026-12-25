@@ -3737,35 +3737,25 @@ void cSpine76::FUN_005d1f30()
 namespace SP {
 void cSpine76::FUN_005d2480(int key)
 {
-  if (key == 0) return;
   cSPEditorBlock_s005d_1f30* block = (cSPEditorBlock_s005d_1f30*)key;
+  if (!block) return;
 
-  unsigned int keyLocal = (unsigned int)key;
+  unsigned int vertebra = (unsigned int)block;
   SP::RBNode* node;
-  cSPEditorVertebraInfo_s005d_1f30* info = (*mVertebrae.find(&node, &keyLocal) == (SP::RBNode*)&mVertebrae.mAnchor)
-                                    ? 0
-                                    : &mVertebrae.At(keyLocal);
-
+  cSPEditorVertebraInfo_s005d_1f30* info =
+      (*mVertebrae.FUN_00e5c780(&node, &vertebra) != (SP::RBNode*)&mVertebrae.mAnchor) ? &mVertebrae.At(vertebra) : 0;
   ((SP::cSPEditorSpine_s005c_cc90*)this)->RemoveVertebraFromWorld((int*)info);
 
-  __declspec(align(16)) hkTransform_s005d_1f30 xf = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-  xf.m[12] = block->mField48;
-  xf.m[13] = block->mField4c;
-  xf.m[14] = block->mField50;
-  xf.m[15] = 0.0f;
+  __declspec(align(16)) hkTransform havokTransform;
+  float scale = block->mField1d8;
+  SetIdentity(havokTransform);
+  cSPVector3 position(block->mField48, block->mField4c, block->mField50);
+  havokTransform.m_translation.set(position.x, position.y, position.z, 0.0f);
+  GetHavokRotationFromMatrix(&block->mOrientation60[0], &havokTransform);
+  AlignRotationAlongAxis(havokTransform.m_rotation, 0);
 
-  float f = block->mField1d8;
-
-  GetHavokRotationFromMatrix(&block->mOrientation60[0], &xf);
-  AlignRotationAlongAxis((hkRotation&)xf, 0);
-
-  int out[4];
-  int* p = AddVertebraBody(out, f, xf);
-  info->mpRigidBody = (void*)(size_t)p[0];
-  info->mpHingeConstraint = (void*)(size_t)p[1];
-  info->mpPlanarConstraint = (void*)(size_t)p[2];
-  info->mOrderInSpine = p[3];
+  cSPEditorVertebraInfo_s005d_1f30 added;
+  *info = *(cSPEditorVertebraInfo_s005d_1f30*)AddVertebraBody((int*)&added, scale, *(hkTransform_s005d_1f30*)&havokTransform);
 }
 }  // namespace SP
 

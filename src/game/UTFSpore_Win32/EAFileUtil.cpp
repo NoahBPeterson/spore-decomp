@@ -101,6 +101,12 @@ static inline bool IsPathSeparator(wchar_t c)
     return c == L'\\' || c == L'/' || c == L':';
 }
 
+// The same test on a promoted value: CreateDirectoryPath compares the whole register.
+static inline bool IsPathSeparatorValue(int c)
+{
+    return c == L'\\' || c == L'/' || c == L':';
+}
+
 // Cached temp path, empty until GetTempDirectoryPath first fills it.
 extern "C" wchar_t gTempPath[];   // 0x01668f28
 
@@ -538,58 +544,55 @@ bool CreateDirectoryPath(const wchar_t* path)
     const wchar_t* pExt;
     EA::IO::FUN_00930dd0(buf, &pDir, &pName, &pExt);
 
-    wchar_t* pEnd = (wchar_t*)pDir;
-    if (*pDir != 0) {
+    // The directory part, without its trailing separator.
+    wchar_t* pStart = (wchar_t*)pDir;
+    wchar_t* pEnd = pStart;
+    if (*pStart != 0) {
         do {
             pEnd++;
         } while (*pEnd != 0);
-        if (pEnd > pDir && IsPathSeparator(pEnd[-1]))
+        if (pEnd > pStart && IsPathSeparatorValue(pEnd[-1]))
             pEnd--;
     }
 
+    // Cut components off the end until what is left exists.
     wchar_t* p = pEnd;
-    if (pDir < pEnd) {
-        for (;;) {
-            if (buf[0] != 0) {
-                uint32_t a = GetFileAttributesW(buf);
-                if (a != 0xffffffff && (a & 0x10) != 0)
-                    break;
-            }
-            if (p <= pDir)
-                break;
-            bool found = false;
-            do {
-                wchar_t c = p[-1];
-                p--;
-                if (IsPathSeparator(c)) {
-                    found = true;
-                    break;
-                }
-            } while (p > pDir);
-            if (!found)
-                break;
-            while (p > pDir && IsPathSeparator(p[-1]))
-                p--;
-            *p = 0;
-            if (p <= pDir)
+    while (p > pStart) {
+        if (buf[0] != 0) {
+            uint32_t a = GetFileAttributesW(buf);
+            if (a != 0xffffffff && (a & 0x10) != 0)
                 break;
         }
+        bool found = false;
+        while (p > pStart) {
+            if (IsPathSeparatorValue(*--p)) {
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            break;
+        while (p > pStart && IsPathSeparatorValue(p[-1]))
+            p--;
+        *p = 0;
     }
 
     bool result = true;
-    if (p == pDir && *p != 0) {
+    if (p == pStart && *p != 0)
         result = DirectoryCreate(buf);
-        if (!result)
-            return result;
-    }
-    wchar_t* f = p;
-    for (;;) {
-        if (f >= pEnd)
-            return result;
-        if (*f == 0) {
-            *f = L'\\';
+    if (result) {
+        // Put the separators back one at a time, creating each level.
+        wchar_t* f = p;
+        for (;;) {
+            while (f < pEnd) {
+                if (*f == 0) {
+                    *f = L'\\';
+                    break;
+                }
+                f++;
+            }
             if (f >= pEnd)
-                return result;
+                break;
             if (!DirectoryCreate(buf)) {
                 result = false;
                 for (; f > p; f--) {
@@ -598,12 +601,11 @@ bool CreateDirectoryPath(const wchar_t* path)
                         RemoveDirectoryRecursive(buf, 0);
                     }
                 }
-                return result;
+                break;
             }
-        } else {
-            f++;
         }
     }
+    return result;
 }
 
 // @ 0x00932ae0

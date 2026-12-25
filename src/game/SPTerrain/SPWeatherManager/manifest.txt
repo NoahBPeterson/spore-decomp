@@ -11,7 +11,7 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Update@cWeatherManager@SP@@QAEXI@Z  00fc7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?ImageModifierContainsPoint@@YIHPAUImageModifier@@PAXPBM@Z  00ff37c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?RebuildControlMaps@O210@@QAEXPAX@Z  00fc42a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?GetCloudColor@O210@@QAEXPAUColorRGB_s00fc_3e30@@M@Z  00fc3e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?GetCloudColor@O210@@QAE?AUcSPColorRGB@@M@Z  00fc3e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?SetWeatherOn@O210@@QAEX_N@Z  00fc3f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?GetTerrainFloat@O210@@QAEMABUVec3_s00fc_3e30@@@Z  00fc4380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?GetTerrainColor@O210@@QAEXAAUVector4_s00fc_3e30@@ABUVec3_s00fc_3e30@@@Z  00fc4540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -23,3 +23,5 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Reset@cWeatherManager_s00fc_4cd0@@QAEXXZ  00fc57b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?KillEffects@cWeatherManager_s00fc6640@@QAEXXZ  00fc6d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?GetTerrainVector4@cWeatherManager_s00fc_4cd0@@QAEXAAUVector4_s00fc_4cd0@@ABUVec3_s00fc_4cd0@@@Z  00fc4cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateTerraformState@O210@@QAEXXZ  00fc3f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateEffects@cWeatherManager@SP@@QAEXXZ  00fc5f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

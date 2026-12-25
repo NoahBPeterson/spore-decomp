@@ -1973,6 +1973,8 @@ template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(c
 // ---- items of slice s00599040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rect_s00599040 {
     float left, top, right, bottom;
+    float GetWidth() const { return right - left; }
+    float GetHeight() const { return bottom - top; }
     Rect_s00599040() {}
     Rect_s00599040(const Rect_s00599040& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
 };
@@ -3468,6 +3470,19 @@ cSPEditorStatsPanel::~cSPEditorStatsPanel()
 }
 
 void operator delete(void* p);                                                                                    // 0x00f47380
+// 0x00579a90 (byte-exact in SPEditors/SPAppModeEditorBase.cpp). The string library's body is visible here as it was to the
+// original, so the compiler knows the call does not keep the string's address.
+inline void cWString::RangeInitialize(const wchar_t* s)
+{
+    const wchar_t* pEnd = s;
+    while (*pEnd)
+        ++pEnd;
+    const unsigned n = (unsigned)(pEnd - s);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    memcpy(mpBegin, s, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+}
 namespace eastl {
 struct allocator_s00599c40 {};
 struct wstring_s00599c40 {
@@ -3475,8 +3490,7 @@ struct wstring_s00599c40 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     allocator_s00599c40 mAllocator;
-    __forceinline void RangeInitialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
-    wstring_s00599c40& append(const wchar_t* first, const wchar_t* last);                                          // 0x00429580
+    void RangeInitialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
     wstring_s00599c40(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~wstring_s00599c40()
     {
@@ -3487,7 +3501,8 @@ struct wstring_s00599c40 {
     {
         const wchar_t* q = p;
         while (*q) ++q;
-        return append(p, p + (q - p));
+        ((WStr_s0042_92a0*)this)->Append((const wchar16*)p, (const wchar16*)(p + (q - p)));   // 0x00429580
+        return *this;
     }
     const wchar_t* c_str() const { return mpBegin; }
 };
@@ -3537,7 +3552,6 @@ struct cSPEditorVerbIcon_s00599c40 {
     __forceinline void SetIcon(IWindow_s00599c40* window, const ResourceKey_s00599040& key) { ((cSpaceInventory_s00599040*)this)->FUN_00599730(window, (void*)&key); }
     void SetupTooltip(int verbID, uint32_t propertyID);   // 0x00599c40
 };
-extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
 namespace SP {
 }
 
@@ -3577,14 +3591,13 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             SP::cString title;
             ((bool (*)(SP::cPropertyList* list, uint32_t id, SP::cString& out))&SP::GetPropertyAsText)(props, 0xd4d959e0, title);
             eastl::wstring_s00599c40 text(name.c_str());
-            text += kVerbTitleSeparator;
+            text += L": ";
             text += title.c_str();
             titleWindow->SetCaption(text.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)titleWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 0, 0);
-            float textWidth = bounds.right - bounds.left;
-            if (textWidth > mTitleArea.right - mTitleArea.left)
-                area.right += textWidth - (mTitleArea.right - mTitleArea.left);
+            if (bounds.GetWidth() > mTitleArea.GetWidth())
+                area.right += bounds.GetWidth() - mTitleArea.GetWidth();
         }
 
         if (rootWindow)
@@ -3597,18 +3610,20 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
         if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, false);
         if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, false);
 
-        uint32_t categoryWindow;
-        do {
-            switch (verbID) {
-            case 0xad56080c: categoryWindow = 0x6133600; break;
-            case 0xf71fa311: categoryWindow = 0x6133601; break;
-            case 0xbeb528cb: categoryWindow = 0x6133602; break;
-            case 0x2db6dad3: categoryWindow = 0x6133603; break;
-            default: continue;
+        switch (verbID) {
+        case 0xad56080c:
+            if ((w = layout->FindWindowByID(0x6133600, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0xf71fa311:
+            if ((w = layout->FindWindowByID(0x6133601, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0xbeb528cb:
+            if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, true);
+            break;
+        case 0x2db6dad3:
+            if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, true);
+            break;
             }
-            if ((w = layout->FindWindowByID(categoryWindow, true)) != 0)
-                w->SetFlag(1, true);
-        } while (0);
 
         IWindow_s00599c40* typeWindow = layout->FindWindowByID(0x4d97710, true);
         if (typeWindow) {
@@ -3634,7 +3649,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             descWindow->SetCaption(description.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)descWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 1, 0);
-            area.bottom += (bounds.bottom - bounds.top) - (mDescriptionArea.bottom - mDescriptionArea.top);
+            area.bottom += bounds.GetHeight() - mDescriptionArea.GetHeight();
         }
     }
     if (rootWindow)

@@ -12,6 +12,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include <new>
 #include <xmmintrin.h>
 #include "EA/Swarm/cTransform.h"
+#include "cSPVector3.h"
 extern float const kOne;
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -33,6 +34,10 @@ struct cSPTransform_s007e_06b0 {
     float    mScale;        // +0x10
     Matrix33 mRotation;     // +0x14
     cSPTransform_s007e_06b0& operator=(const cSPTransform_s007e_06b0& o);   // 0x00537dc0
+    void AddTranslation(const Vector3& v) {
+        mTranslation[0] += v.x; mTranslation[1] += v.y; mTranslation[2] += v.z;
+    }
+    void Touch(int flags) { mFlags |= flags; ++mModCount; }
 };
 struct SplitEffectBase1 {             // GmeRefCount-style base at +0x04
     virtual void w0() = 0;
@@ -46,9 +51,13 @@ struct SplitEffectBase0 {
     virtual void e1() = 0;
 };
 // The parameter block CopyFrom reads: a map of instance keys, the pivot and the shared state.
+struct SplitInstanceGroup;
 struct SplitStateRef {
     virtual ~SplitStateRef();
     int mnRefCount;             // +0x04
+    int mLabels;                // +0x08
+    char mPad0c[0x40 - 0x0c];
+    SplitInstanceGroup* mpGroups;   // +0x40
     void AddRef() { ++mnRefCount; }
     void Release() {
         // the volatile access gives retail's separate load, add and store
@@ -73,7 +82,6 @@ struct SplitStateRefPtr {
         return *this;
     }
 };
-struct SplitPivot_s007e_1450 { float x, y, z; };
 struct SplitKeyNode_s007e_1450 {
     void* mpNodeRight;          // +0x00
     void* mpNodeLeft;           // +0x04
@@ -108,7 +116,7 @@ struct SplitParams_s007e_1450 {
     char mPad0[0x0c];
     SplitKeyMap_s007e_1450 mInstances;  // +0x0c
     int   mPad24;                       // +0x24
-    SplitPivot_s007e_1450 mPivot;       // +0x28
+    Vector3 mPivot;       // +0x28
     SplitStateRef* mpState;             // +0x34
 };
 
@@ -123,7 +131,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     int   field28;              // +0x28
     int   field2c;              // +0x2c
     cSPTransform_s007e_06b0 mTransform;    // +0x30
-    SplitPivot_s007e_1450 mPivot;   // +0x68
+    Vector3 mPivot;   // +0x68
 
     cSplitControllerEffect(void* owner);                         // 007e1010
     void UpdateInstances(int unused);                            // 007e0f00
@@ -137,12 +145,18 @@ extern const float gZero3[3];        // 0x01638f7c
 extern "C" const Matrix33 gIdentity33_1639100;   // 0x01639100
 struct cLabelOps {   // this = the label ops in ecx
     void Propagate(const void* p);   // 0x0079a0d0
+    int mPad00;                                 // +0x00
+    cSPTransform_s007e_06b0 mTransform;         // +0x04
 };
-struct SplitInstanceOps { int mPad; };          // +0x00..+0x03 of the +4 subobject
 struct SplitInstanceRecord {
     int field00;                                // +0x00
-    SplitInstanceOps ops;                       // +0x04
-    cSPTransform_s007e_06b0 transform;                     // +0x08
+    cLabelOps mOps;                             // +0x04
+    char mPad40[0x78 - 0x40];
+};
+struct SplitInstanceGroup {
+    int field00;                                // +0x00
+    SplitInstanceRecord* mpRecords;             // +0x04
+    char mPad08[0x1c - 8];
 };
 struct SplitInstPair_s007e_1450 {
     int mKey;
@@ -218,50 +232,50 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentity33_1639100)));
 }
 
+// A named maker, not the constructor directly, in each operator: with the constructor the x, y and z terms are
+// evaluated in another order.
+inline cSPVector3 MakeVector3(float x, float y, float z) { return cSPVector3(x, y, z); }
+inline cSPVector3 operator-(const Vector3& v) { return MakeVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 operator*(const Vector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator*(const Matrix33& m, const Vector3& v)
+{
+    return MakeVector3(m.m[0] * v.x + m.m[3] * v.y + m.m[6] * v.z,
+        m.m[1] * v.x + m.m[4] * v.y + m.m[7] * v.z,
+        m.m[2] * v.x + m.m[5] * v.y + m.m[8] * v.z);
+}
+
 // @ 0x007e10c0
 void cSplitControllerEffect::AddInstance(int a, void* b)
 {
-    cSPTransform_s007e_06b0* t = &mTransform;
+    const cSPTransform_s007e_06b0& src = *(const cSPTransform_s007e_06b0*)b;
     cSPTransform_s007e_06b0 local;
-    const cSPTransform_s007e_06b0* src = (const cSPTransform_s007e_06b0*)b;
-    local.mFlags = src->mFlags;
-    local.mModCount = src->mModCount;
-    local.mTranslation[0] = src->mTranslation[0];
-    local.mTranslation[1] = src->mTranslation[1];
-    local.mTranslation[2] = src->mTranslation[2];
-    local.mScale = src->mScale;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
+    local.mFlags = src.mFlags;
+    local.mModCount = src.mModCount;
+    local.mTranslation[0] = src.mTranslation[0];
+    local.mTranslation[1] = src.mTranslation[1];
+    local.mTranslation[2] = src.mTranslation[2];
+    local.mScale = src.mScale;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src.mRotation)));
 
     ((EA::Swarm::cTransform*)&local)->PreTransformBy(*(const EA::Swarm::cTransform*)((const void*)a));
-    *t = local;
+    mTransform = local;
 
-    Matrix33& rot = t->mRotation;
-    float s = src->mScale;
-    float mx = -(mPivot.x * s);
-    float my = -(mPivot.y * s);
-    float mz = -(mPivot.z * s);
-    Vector3 shift;
-    shift.x = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
-    shift.y = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
-    shift.z = rot.m[2] * mx + rot.m[5] * my + rot.m[8] * mz;
-    t->mTranslation[0] += shift.x;
-    t->mTranslation[1] += shift.y;
-    t->mTranslation[2] += shift.z;
-    t->mFlags |= 4;
-    ++t->mModCount;
+    // Move the pivot to the origin: translation += rotation * (-pivot * scale).  The reference and the scale read
+    // first are what keeps retail's instruction order.
+    float scale = src.mScale;
+    cSPVector3 pivot = -mPivot;
+    cSPVector3& shift = pivot;
+    shift = shift * scale;
+    shift = mTransform.mRotation * shift;
+    mTransform.AddTranslation(shift);
+    mTransform.Touch(4);
 
     if (field14) {
-        int* end = (int*)vecEnd;
-        int* it = (int*)vecBegin;
-        int* base = *(int**)((char*)mpState.mpObject + 0x40);
-        while (it != end) {
-            int i = it[0];
-            int j = it[1];
-            char* elem = (char*)base + i * 0x1c;
-            SplitInstanceRecord* inst = (SplitInstanceRecord*)(*(int*)(elem + 4) + j * 0x78);
-            inst->transform = mTransform;
-            ((cLabelOps*)&inst->ops)->Propagate((char*)mpState.mpObject + 8);
-            it += 2;
+        for (SplitInstPair_s007e_1450* it = (SplitInstPair_s007e_1450*)vecBegin, *end = (SplitInstPair_s007e_1450*)vecEnd; it != end; ++it) {
+            SplitStateRef* state = mpState.mpObject;
+            cLabelOps* ops = &state->mpGroups[it->mKey].mpRecords[it->mIndex].mOps;
+            ops->mTransform = mTransform;
+            ops->Propagate(&state->mLabels);
         }
     }
 }

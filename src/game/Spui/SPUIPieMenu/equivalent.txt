@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/Spui/SPUIPieMenu.cpp  ?DrawItem@cSPUIPieMenu@@QAEXPAUIPieDraw@@ABU?$Point2DT@M@EA@@1HHMPAVIUnknown32@COM@4@@Z  008183a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

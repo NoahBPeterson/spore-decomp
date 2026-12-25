@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0083e1c0  476  complete: EvalRealTerm; x87 pow/fmod and SSE accumulation scheduling differ; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0083eb70  0  other: restored from match/slices/s0083e1c0/s0083e1c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

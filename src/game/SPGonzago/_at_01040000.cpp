@@ -23,6 +23,9 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPIdentity.h"
+#include "SP/cSpatialObject.h"
+#include "EA/AutoRefCount.h"
+#include "cSPColorRGB.h"
 #include "EA/Messaging/HandlerHelpers.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { void* GetUFOSimulator(); }
@@ -647,9 +650,6 @@ cSpaceTuningInit* __thiscall cSpaceTuningInit::FUN_01040730()
 
 // ---- items of slice s010414c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VtblTable { void* mSlots[0x100]; };
-typedef void* (__thiscall *VfnP)(void*);
-typedef int   (__thiscall *VfnI)(void*);
-typedef void  (__thiscall *VfnV)(void*);
 typedef void  (__thiscall *VfnVUI)(void*, void*, uint32_t);
 typedef bool  (__thiscall *VfnBU)(void*, uint32_t);
 
@@ -662,27 +662,28 @@ struct cSPUIMinimapWin_s00e0_f050 {
     void AddIcon(void* owner, void* data, int a, int b);
 };
 
+extern const float g_minusOne;      // 0x013eb1bc  -1.0f
+
 // 0x24-byte icon record handed to cSPUIMinimapWin::AddIcon
 struct MinimapIconData {
-    uint32_t mColor;      // +0x00
-    Vec3f    mPos;        // +0x04
-    uint32_t mType;       // +0x10
-    void*    mpRef;       // +0x14
-    float    mF18;        // +0x18
-    uint32_t mField1C;    // +0x1c
-    uint32_t mField20;    // +0x20
+    uint32_t   mColor;      // +0x00
+    cSPVector3 mPos;        // +0x04
+    uint32_t   mType;       // +0x10
+    EA::AutoRefCount<EA::COM::IUnknown32> mpRef;  // +0x14
+    float      mF18;        // +0x18
+    uint32_t   mField1C;    // +0x1c
+    uint32_t   mField20;    // +0x20
+
+    MinimapIconData()
+        : mColor(0), mPos(0.0f, 0.0f, g_minusOne), mType(0), mpRef(), mF18(0.0f), mField1C(0), mField20(0) {}
 };
 
 // minimal cSpatialObject sub-object: GetPosition is vtable slot 0x2c
 struct SpatialSub { VtblTable* mpVtbl; };
-inline const Vec3f* GetSpatialPosition(SpatialSub* s)
+inline const cSPVector3& GetSpatialPosition(const SpatialSub& s)
 {
-    return (const Vec3f*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
+    return ((const SP::cSpatialObject&)s).GetPosition();
 }
-
-// generic ref-counted object: slot 0 = AddRef, slot 1 = Release
-inline void RefAdd(void* o) { ((VfnV)(*(void***)o)[0])(o); }
-inline void RefRelease(void* o) { ((VfnV)(*(void***)o)[1])(o); }
 
 // source object shared by the minimap-icon callbacks
 struct cCity_s00bd_9bf0 { void* GetCivilization(); };  // 0x00bd9bf0 (SmallFunctions.cpp)
@@ -697,8 +698,6 @@ struct MinimapSource : cCity_s00bd_9bf0 {
     uint32_t mField608;             // +0x608
 };
 
-extern const float g_minusOne;      // 0x013eb1bc  -1.0f
-extern float kColourScale;          // 0x013f2100  255.0f
 extern const float g_one;           // 0x01485720  1.0f
 extern const float g_channelR;      // 0x01572b54
 extern const float g_channelG;      // 0x01572b58
@@ -710,12 +709,13 @@ struct StarMgr {
     int FUN_00885c90();
 };
 struct Civilization {
-    VtblTable* mpVtbl;
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetCivilizationID();   // +0x4c
 };
-inline int GetCivilizationID(Civilization* civ)
-{
-    return ((VfnI)civ->mpVtbl->mSlots[0x4c / 4])(civ);
-}
 
 extern const uint32_t g_ShaderMsgIds[]; // 0x01499ca8
 
@@ -768,15 +768,16 @@ struct SimplePropertyList {
     bool GetDescription(uint32_t id) const;
 };
 
-static void AssignIconRef(MinimapIconData& data, void* src)
+// Packs colour channels in 0..1 as 0xffRRGGBB.
+static __forceinline uint32_t PackARGB(float r, float g, float b)
 {
-    void* old = data.mpRef;
-    if (src != old) {
-        RefAdd(src);
-        data.mpRef = src;
-        if (old != 0)
-            RefRelease(old);
-    }
+    return ((((uint32_t)(r * 255.0f) | 0xffffff00u) << 8
+             | ((uint32_t)(g * 255.0f) & 0xff)) << 8)
+           | ((uint32_t)(b * 255.0f) & 0xff);
+}
+static __forceinline uint32_t PackARGB(cSPColorRGB color)
+{
+    return PackARGB(color.x, color.y, color.z);
 }
 // ---- items of slice s010414c0 end
 
@@ -801,8 +802,6 @@ float __cdecl FUN_01041cd0(float a, float b, float c)
     return (c - a) / ((b - a) + g_1499ce8);
 }
 
-#pragma float_control(precise, on)
-
 // @ 0x01041cf0
 void __cdecl FUN_01041cf0()
 {
@@ -822,33 +821,17 @@ void __cdecl FUN_01041d50(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
         return;
 
     MinimapIconData data;
-    data.mColor = 0;
-    data.mPos.x = 0.0f;
-    data.mPos.y = 0.0f;
-    data.mPos.z = g_minusOne;
-    data.mpRef = 0;
-    data.mF18 = 0.0f;
-    data.mField1C = 0;
-    data.mField20 = 0;
     data.mType = 1;
-
-    data.mPos = *GetSpatialPosition(&src->mSpatial120);
+    data.mPos = GetSpatialPosition(src->mSpatial120);
 
     Civilization* civ = (Civilization*)src->GetCivilization();
-    int currentID = ((StarMgr*)SP::StarManager())->FUN_00885c90();
-    if (GetCivilizationID(civ) == currentID) {
-        uint32_t r = (uint32_t)(int)(g_channelR * kColourScale) | 0xffffff00u;
-        uint32_t g = (uint32_t)(int)(g_channelG * kColourScale) & 0xff;
-        uint32_t b = (uint32_t)(int)(g_channelB * kColourScale) & 0xff;
-        data.mColor = (r << 8 | g) << 8 | b;
-    } else {
+    if (civ->GetCivilizationID() == ((StarMgr*)SP::StarManager())->FUN_00885c90())
+        data.mColor = PackARGB(g_channelR, g_channelG, g_channelB);
+    else
         data.mColor = ((SP::cSPIdentity*)((uint8_t*)src->GetCivilization() + 0x3c))->GetIDColorAsPackARGB();
-    }
 
-    AssignIconRef(data, src);
+    data.mpRef = (EA::COM::IUnknown32*)src;
     win->AddIcon(src, &data, 0, 0);
-    if (data.mpRef != 0)
-        RefRelease(data.mpRef);
 }
 
 // @ 0x01041f00
@@ -858,29 +841,15 @@ void __cdecl FUN_01041f00(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
         return;
 
     MinimapIconData data;
-    data.mColor = 0;
-    data.mPos.x = 0.0f;
-    data.mPos.y = 0.0f;
-    data.mPos.z = g_minusOne;
-    data.mpRef = 0;
-    data.mF18 = 0.0f;
-    data.mField1C = 0;
-    data.mField20 = 0;
     data.mType = 2;
+    data.mPos = GetSpatialPosition(src->mSpatial120);
+    data.mColor = PackARGB(SP::cSPIdentity::GetIDColor((unsigned int)src->mpField234));
 
-    data.mPos = *GetSpatialPosition(&src->mSpatial120);
-
-    const float* color = (const float*)&SP::cSPIdentity::GetIDColor((unsigned int)src->mpField234);
-    uint32_t r = (uint32_t)(int)(color[0] * kColourScale) | 0xffffff00u;
-    uint32_t g = (uint32_t)(int)(color[1] * kColourScale) & 0xff;
-    uint32_t b = (uint32_t)(int)(color[2] * kColourScale) & 0xff;
-    data.mColor = (r << 8 | g) << 8 | b;
-
-    AssignIconRef(data, src);
+    data.mpRef = (EA::COM::IUnknown32*)src;
     win->AddIcon(src, &data, 0, 0);
-    if (data.mpRef != 0)
-        RefRelease(data.mpRef);
 }
+
+#pragma float_control(precise, on)
 
 // @ 0x01044360
 namespace SP {

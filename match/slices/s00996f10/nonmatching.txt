@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00997dc0  300  HitMaskFactory::ReadResource: image decode arg/loop schedule differs
 00996f10  397  JobDeque::erase: complete; iterator-by-value copy/arg schedule differs
-009979f0  213  FrameSet::FindFrames: complete; stack-vector end kept in memory not register

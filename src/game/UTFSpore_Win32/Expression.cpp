@@ -749,24 +749,20 @@ void __stdcall DoFreeNodesExpr(void* bucketArray, int bucketCount)
 }
 
 // @ 0x0083dd70
-#pragma inline_depth(0)
 float cExpression::EvalSignedRealNumber(const char*& p)
 {
-    for (;;) {
-        DiscardWhiteSpace(&p);
-        switch (*p) {
-        case '+':
-            ++p;
-            break;
-        case '-':
-            ++p;
-            return -EvalSignedRealNumber(p);
-        default:
-            return EvalRealNumber(p);
-        }
+    DiscardWhiteSpace(&p);
+    switch (*p) {
+    case '+':
+        ++p;
+        return EvalSignedRealNumber(p);
+    case '-':
+        ++p;
+        return -EvalSignedRealNumber(p);
+    default:
+        return EvalRealNumber(p);
     }
 }
-#pragma inline_depth()
 
 // @ 0x0083ddb0
 int** ExprHashtable::IndexRef(const eastl::string8& key)
@@ -853,62 +849,32 @@ extern "C" void __fastcall FUN_0083e140(char* self, int edx_unused)
 }
 
 // @ 0x0083e1c0
-#pragma inline_depth(0)
 float cExpression::EvalRealTerm(const char*& p)
 {
-    float acc = static_cast<float>(EvalRealFactor(p));
+    float acc = EvalRealFactor(p);
     for (;;) {
         while (isspace(static_cast<unsigned char>(*p)))
             ++p;
-        char c = *p;
-        if (c == '%') {
+        switch (*p) {
+        case '%': {
             ++p;
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            float d;
-            if (*p == '+') { ++p; d = static_cast<float>(EvalSignedRealNumber(p)); }
-            else if (*p == '-') { ++p; d = -static_cast<float>(EvalSignedRealNumber(p)); }
-            else d = static_cast<float>(EvalRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            float q = acc / d;
-            float r = static_cast<float>(floor(static_cast<double>(q)) * static_cast<double>(d));
-            acc = acc - r;
-        } else if (c == '*') {
+            float d = EvalRealFactor(p);
+            acc -= floor(acc / d) * d;
+            break;
+        }
+        case '*':
             ++p;
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            float d;
-            if (*p == '+') { ++p; d = static_cast<float>(EvalSignedRealNumber(p)); }
-            else if (*p == '-') { ++p; d = -static_cast<float>(EvalSignedRealNumber(p)); }
-            else d = static_cast<float>(EvalRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            acc = acc * d;
-        } else if (c == '/') {
+            acc *= EvalRealFactor(p);
+            break;
+        case '/':
             ++p;
-            float d = static_cast<float>(EvalSignedRealNumber(p));
-            while (isspace(static_cast<unsigned char>(*p)))
-                ++p;
-            if (*p == '^') {
-                ++p;
-                d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
-            }
-            acc = acc / d;
-        } else {
+            acc /= EvalRealFactor(p);
+            break;
+        default:
             return acc;
         }
     }
 }
-#pragma inline_depth()
 
 // @ 0x0083e160
 float cExpression::EvalRealFactor(const char*& p)
