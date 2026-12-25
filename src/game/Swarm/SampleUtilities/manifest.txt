@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Swarm/SampleUtilities.cpp  _SquareToCircle  00a7c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

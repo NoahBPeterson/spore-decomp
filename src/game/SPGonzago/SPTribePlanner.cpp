@@ -2025,6 +2025,7 @@ bool PLANNER_HUNTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Hun
 // @ 0x00ce1c90
 bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntState* st, WorkerFilter*, float dt)
 {
+    cTribePlannerContext* context = ctx;     // a local, so that target can take the parameter's stack slot as in retail
     float t = st->mTimer - dt;
     if (t > g_zero) {
         st->mTimer = t;
@@ -2032,8 +2033,8 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
     }
     st->mTimer = t;
     st->mTimer = g_1470f1c;
-    if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
-        cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
+    if (context->mpTribePlanner->mpOrderManager->FirstPending()) {
+        cTribePlanData_s00ce_1390* plan = context->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
         if (plan) {
             WorkerList_s00ce_1390& workers = plan->mWorkers;
             WorkerIter it;

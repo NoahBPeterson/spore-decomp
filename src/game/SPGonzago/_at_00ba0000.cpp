@@ -3032,9 +3032,13 @@ void __cdecl Deallocate(void* p);
 }
 
 namespace port_00ba31d0 {
-struct RefObject {
+struct RefObject {   // SP::cSPCreatureBase, by the slots used here
     virtual void AddRef();
     virtual void Release();
+    virtual void Slot2(); virtual void Slot3(); virtual void Slot4(); virtual void Slot5(); virtual void Slot6();
+    virtual void Slot7(); virtual void Slot8(); virtual void Slot9(); virtual void Slot10();
+    virtual bool GetIsDestroyed();   // +0x2c
+    bool IsDead() const { return ((const SP::cSPCreatureBase*)this)->mbDead; }
 };
 }
 
@@ -3051,6 +3055,20 @@ struct HashIterator {
     HashNode*  mpNode;           // +0x00
     HashNode** mpBucket;         // +0x04
     HashIterator() {}
+    explicit HashIterator(HashNode** bucket) { mpBucket = bucket; mpNode = *bucket; }
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
     HashIterator(const HashIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 }
@@ -3062,6 +3080,14 @@ struct HashTable {
     unsigned   mnBucketCount;    // +0x08
     unsigned   mnElementCount;   // +0x0c
     HashIterator Erase(HashIterator position);
+    HashIterator Begin()
+    {
+        HashIterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.IncrementBucket();
+        return i;
+    }
+    HashNode* EndNode() const { return mpBucketArray[mnBucketCount]; }
 };
 }
 
@@ -3150,9 +3176,28 @@ void __thiscall W::Run_00ba3310()
   b->fieldC = 0;
 }
 
-// @ 0x00ba3350
+namespace port_00ba31d0 {
+struct CreatureRelations {       // the part of W used below
+    char      mPad00[0x40];
+    HashTable mCreatures;        // +0x40
+};
+}
+
+// @ 0x00ba3350   drop the creatures that are dead or destroyed
 void __thiscall W::Run_00ba3350()
-{ }
+{
+    using namespace port_00ba31d0;
+    CreatureRelations* const self = (CreatureRelations*)this;
+    HashIterator it;
+    it = self->mCreatures.Begin();
+    while (it.mpNode != self->mCreatures.EndNode()) {
+        RefObject* creature = it.mpNode->mpValue;
+        if (creature->GetIsDestroyed() || creature->IsDead())
+            it = self->mCreatures.Erase(it);
+        else
+            it.Increment();
+    }
+}
 
 // @ 0x00ba33e0
 void __cdecl FUN_00ba33e0(SP::cIObjectDatabaseIStream* p1, void* p2)

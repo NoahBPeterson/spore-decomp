@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00d38150  568  cSPCreatureMissionManager::OnTick (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the 854-byte tick (mission creation, card setup, input loop with many inlined eastl/noun calls); structural codegen divergence; ours is 882 bytes
-00d38530  322  cSPCreatureMissionManager::SweepDeadMissions (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the list sweep (multi-key erase + list compaction via inlined eastl ops); structural codegen divergence; ours is 361 bytes vs 380

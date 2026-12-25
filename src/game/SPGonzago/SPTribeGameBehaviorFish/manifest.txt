@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?FindOrAdd@cAgentInfoMap_s00d73bc0@@QAEPAUcAgentInfo_s00d73bc0@@PAI@Z  00d73bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?CanJoin@cTribeGameBehaviorFish@SP@@QAE_NPAVcInteractionAgent_s00d7_1f80@2@PAX@Z  00d72c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ??0cTribeGameBehaviorFish@SP@@QAE@XZ  00d72e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?SP_CastRay@@YAMPAUcSPVector3@SP@@0MM0@Z  00d72520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

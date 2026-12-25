@@ -1,11 +1,11 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9AddToUnmanagedList@Raster_s011e_ec00@@QAEXXZ  011ef710  /O2 /MD /Gy /TP /arch:SSE /GS-
-../src/game/RenderWare/rwgdrvrast.cpp  ?Unlock@Raster_s011e_ec00@@QAEPAU1@AAULocked@@@Z  011ef880  /vc71 /O2 /MD /Gy /TP /arch:SSE
-../src/game/RenderWare/rwgdrvrast.cpp  ?FormatGetDepth@Raster_s011e_ec00@@SAEH@Z  011ef910  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9ReleaseResources@Raster_s011e_ec00@@SAXXZ  011efa70  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9RemoveFromUnmanagedList@Raster_s011e_ec00@@QBEXXZ  011efb20  /O2 /MD /Gy /TP /arch:SSE /GS-
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9GetStreamedMipLevelPitch@RasterReceiver@graphics@rw@@QAEIE@Z  011efe30  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9ReleaseResources@RasterReceiver@graphics@rw@@QAEXXZ  011eff60  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9RestoreResources@RasterReceiver@graphics@rw@@SAXXZ  011f00a0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwgdrvrast.cpp  ?FUN_011f0220@graphics@rw@@YA?AUResourceDescriptor_s011f_0220@12@XZ  011f0220  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwgdrvrast.cpp  ?RasterFixup@graphics@rw@@YAHPAVRasterReceiver@12@PAUGraphicsHolder@12@@Z  011f06c0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9AddToUnmanagedList@Raster@graphics@rw@@QAEXXZ  011ef710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?Unlock@Raster@graphics@rw@@QAEPAV123@AAULocked@123@@Z  011ef880  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?FormatGetDepth@Raster@graphics@rw@@SAEW4Format@123@@Z  011ef910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9ReleaseResources@Raster@graphics@rw@@SAXXZ  011efa70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9RemoveFromUnmanagedList@Raster@graphics@rw@@QBEXXZ  011efb20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9GetStreamedMipLevelPitch@RasterReceiver@graphics@rw@@QAEIE@Z  011efe30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9ReleaseResources@RasterReceiver@graphics@rw@@QAEXXZ  011eff60  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9RestoreResources@RasterReceiver@graphics@rw@@SAXXZ  011f00a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?FUN_011f0220@graphics@rw@@YA?AUResourceDescriptor_s011f_0220@12@XZ  011f0220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?RasterFixup@graphics@rw@@YAHPAVRasterReceiver@12@PAUGraphicsHolder@12@@Z  011f06c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

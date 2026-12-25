@@ -821,35 +821,49 @@ void SP::cTribe_s00c9_82a0::FindSpot(int spot, int index)
     }
 }
 
+// Vector helpers of SP_CastRay, inlined there.
+static inline SP::cSPVector3 N_d725(const SP::cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return SP::cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+static inline SP::cSPVector3 NE_d725(const SP::cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqEps);
+    return SP::cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+static inline SP::cSPVector3 Times_d725(const SP::cSPVector3& v, float s)
+{
+    return SP::cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline SP::cSPVector3 Plus_d725(const SP::cSPVector3& a, const SP::cSPVector3& b)
+{
+    return SP::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
 // @ 0x00d72520
 float SP_CastRay(SP::cSPVector3* pos, SP::cSPVector3* dir, float step, float maxDist, SP::cSPVector3* out)
 {
     SP::cPlanetModel_s00d7_1f80* pm = (SP::cPlanetModel_s00d7_1f80*)SP::PlanetModel();
     float waterH = ((SP::cPlanetModel*)pm)->GetWaterHeight();
-    float cx = pos->x, cy = pos->y, cz = pos->z;
-    float t = step;
-    for (;;) {
-        if (maxDist <= t)
-            return kFloatMax;
-        SP::cSPVector3 p(pos->x + dir->x * t, pos->y + dir->y * t, pos->z + dir->z * t);
+    SP::cSPVector3 last(*pos);
+    for (float t = step; t < maxDist; t += step) {
+        SP::cSPVector3 sample = Plus_d725(*pos, Times_d725(*dir, t));
+        SP::cSPVector3 p(sample);
         float r = ((::cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)(&p));
-        if (r >= waterH) {
-            float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z + kSqEps);
-            cx = inv * p.x * r;
-            cy = inv * p.y * r;
-            cz = inv * p.z * r;
-            t += step;
-            continue;
+        if (r < waterH) {
+            SP::cSPVector3 n = N_d725(p);
+            (*out).x = n.x * waterH;
+            (*out).y = n.y * waterH;
+            (*out).z = n.z * waterH;
+            *pos = last;
+            return t;
         }
-        float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-        out->x = inv * p.x * waterH;
-        out->y = inv * p.y * waterH;
-        out->z = inv * p.z * waterH;
-        pos->x = cx;
-        pos->y = cy;
-        pos->z = cz;
-        return t;
+        SP::cSPVector3 n = Times_d725(NE_d725(p), r);
+        last.x = n.x;
+        last.y = n.y;
+        last.z = n.z;
     }
+    return kFloatMax;
 }
 
 // @ 0x00d726e0

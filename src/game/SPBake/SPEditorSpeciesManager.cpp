@@ -849,6 +849,7 @@ struct cSpeciesProfile {
     bool m80c, m80d;
     ProfObjA m810, m878, m8e0, m948, m9b0;
     cSpeciesProfile(const ResKey& key, bool flag);
+    ~cSpeciesProfile();                               // 0x004d44e0
     bool SetAnimatedKey(const ResKey* key);           // 0x004d4f10
     bool UpdateFromIcons(VerbIconList* icons);        // 0x004d5020
 };
@@ -1250,9 +1251,9 @@ struct cSpeciesCheat_s004d_b6e0 {
 // ---- items of slice s004db6e0 end
 
 // ---- items of slice s004dc660 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#include "SP/SpeciesManagerTypes.h"
 namespace SP {
-struct cSPEditorSpeciesManager_s004d_c660 {
-    char pad[0x100];
+struct cSPEditorSpeciesManager_s004d_c660 : public cSPEditorSpeciesManager_s004d_f2d0 {
     void Teardown();                        // @ 0x004dcaa0
     bool HandleMessage(int msgId, void* payload); // @ 0x004dcee0
 };
@@ -1260,7 +1261,6 @@ struct cSPEditorSpeciesManager_s004d_c660 {
 // ---- items of slice s004dc660 end
 
 // ---- items of slice s004df2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#include "SP/SpeciesManagerTypes.h"
 // ---- items of slice s004df2d0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4571,6 +4571,7 @@ struct Fr1_004d44e0 {
 #pragma pack(pop)
 
 struct D_004d44e0 { void FUN_004d44e0(); };
+inline cSpeciesProfile::~cSpeciesProfile() { ((D_004d44e0*)this)->FUN_004d44e0(); }
 // ---- items of slice s004d44e0 end
 
 // @ 0x004d44e0
@@ -6774,10 +6775,39 @@ unsigned int SP::cPlantSummarizer::GetResType(unsigned int p) const
     return -1;
 }
 
+struct Bits128;
+bool FUN_004f3c50(int key, Bits128 mask);                          // 0x004f3c50 (SPBake/SPEditorValidity.cpp)
+struct Bits128 { uint32_t w[4]; };
+namespace SP { namespace EditorValidity { struct ValidityBits; extern ValidityBits sBits9c8; } }   // 0x015da9c8
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { void push_back(const Triple_004e19a0&); };   // 0x004e19a0 (SPGonzago/SPTribeTool.cpp)
+
+// The fields of a resource group id.
+struct GroupIdBits { uint32_t mNumber : 16; uint32_t mSubtype : 8; uint32_t mKind : 5; uint32_t mFlags : 3; };
+struct GroupId {
+    union { uint32_t mValue; GroupIdBits mBits; };
+    GroupId(uint32_t group) { mValue = group; }
+};
+
 // @ 0x004dc760
 bool SP::cPlantSummarizer::ExtractParameters(EA::ResourceMan::Key const & desc, eastl::vector<SP::FunctionalMatch::DeclareParam, eastl::sp_vector_allocator> & out) const
 {
-    (void)desc; (void)out;
+    if (desc.mGroup != 0 && GroupId(desc.mGroup).mBits.mSubtype != 0x6b && GroupId(desc.mGroup).mBits.mKind != 1) {
+        ::cSpeciesProfile profile((const ResKey&)EA::ResourceMan::Key(0, 0, 0), false);
+        if (profile.SetAnimatedKey((const ResKey*)&desc)) {
+            if (desc.mInstance == 0xde727fa9)
+                return false;
+            if (profile.m578) {
+                ScratchSlots<8>();   // frame space of the inline calls below
+                ((TripleVector_004e19a0*)&out)->push_back((const Triple_004e19a0&)SP::FunctionalMatch::DeclareParam(0x54a32960, 1));
+                ((TripleVector_004e19a0*)&out)->push_back((const Triple_004e19a0&)SP::FunctionalMatch::DeclareParam(0x54a32961, 0));
+                ((TripleVector_004e19a0*)&out)->push_back((const Triple_004e19a0&)SP::FunctionalMatch::DeclareParam(0x665f917, 1));
+                ((TripleVector_004e19a0*)&out)->push_back((const Triple_004e19a0&)SP::FunctionalMatch::DeclareParam(0x67b82d8, 0));
+                return true;
+            }
+            return false;
+        }
+    }
     return false;
 }
 
@@ -6798,7 +6828,15 @@ unsigned int SP::cSpeciesSummarizer::GetResType(unsigned int p) const
 // @ 0x004dc950
 bool SP::cSpeciesSummarizer::ExtractParameters(EA::ResourceMan::Key const & desc, eastl::vector<SP::FunctionalMatch::DeclareParam, eastl::sp_vector_allocator> & out) const
 {
-    (void)desc; (void)out;
+    if (desc.mGroup != 0 && GroupId(desc.mGroup).mBits.mSubtype != 0x6b && GroupId(desc.mGroup).mBits.mKind != 1) {
+        if (!FUN_004f3c50((int)&desc, (const Bits128&)SP::EditorValidity::sBits9c8))
+            return true;
+        ::cSpeciesProfile profile((const ResKey&)EA::ResourceMan::Key(0, 0, 0), false);
+        if (profile.SetAnimatedKey((const ResKey*)&desc)) {
+            BuildParameters((cCreatureSummary*)&profile, (eastl::sp_vector<DeclareParam>&)out, true);
+            return true;
+        }
+    }
     return false;
 }
 
@@ -6807,10 +6845,44 @@ void SP::cSPEditorSpeciesManager_s004d_c660::Teardown()
 {
 }
 
+// The value array of a message, as HandleMessage reads it.
+struct MessageData_s004d_cee0 {
+    uint32_t pad0[2];
+    SP::MessageValue mData[5];   // 0x08
+    uint32_t GetUint32(int i) const { return mData[i].mUint32; }
+};
+inline eastl::SpeciesProfileHashNode* NodeOf_s004d_cee0(const eastl::hashtable_iterator_base_s004d_f2d0& it) { return it.mpNode; }
+// A resource key built from the (type, instance, group) order the development build's constructor takes.
+struct MessageKey_s004d_cee0 {
+    uint32_t mInstance, mType, mGroup;
+    MessageKey_s004d_cee0(uint32_t type, uint32_t instance, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
 // @ 0x004dcee0
+// A property list change reloads the tuning; a replaced species moves its profile to the replacement cache.
 bool SP::cSPEditorSpeciesManager_s004d_c660::HandleMessage(int msgId, void* payload)
 {
-    (void)msgId; (void)payload;
+    const MessageData_s004d_cee0* pMessage = (const MessageData_s004d_cee0*)payload;
+    switch (msgId) {
+    case 0xf62def: {
+        const uint32_t kPropertyListType = 0x2f98b67;
+        uint32_t group = pMessage->GetUint32(1);
+        uint32_t instanceId = pMessage->GetUint32(2);
+        if ((group == 0 && instanceId == 0x236f18f2) || group == kPropertyListType)
+            ((s004dd060::SP::cSPEditorSpeciesManager_s004dd060*)this)->ReloadTuning();
+        return true;
+    }
+    case 0x4249453: {
+        const MessageKey_s004d_cee0 key(pMessage->GetUint32(0), pMessage->GetUint32(2), pMessage->GetUint32(1));
+        ScratchSlots<14>();
+        eastl::SpeciesMap_s004d_f2d0::iterator itProfile = mSpecies.find((const Key&)key);
+        if (itProfile != mSpecies.end()) {
+            mReplacementCache[(const Key&)key] = NodeOf_s004d_cee0(itProfile)->mpProfile;
+            mSpecies[(const Key&)key] = 0;
+            ScratchSlots<53>();   // frame space of the map operators
+        }
+        return true;
+    }
+    }
     return false;
 }
 

@@ -4,7 +4,10 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cAsyncResourceManager.h"
 #include "SP/cAsyncResourceRequest.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -42,7 +45,9 @@ struct Self {
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
 struct RBIterator {
     RBNode* mpNode;
+    RBIterator() {}
     RBIterator(RBNode* node) : mpNode(node) {}
+    RBIterator(const RBIterator& x) : mpNode(x.mpNode) {}
 };
 struct RBTree {
     RBNode* begin;
@@ -424,10 +429,39 @@ ResKeyNode_6ae660* ResKeyPool_6ae660::AllocNode(const ResKeyValue_6ae660& value)
     return n;
 }
 
-// @ 0x006ae880
-struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-void AsyncMgr::RequestComplete(void* req, void* arg)
-{}
+extern const unsigned int g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
+struct AsyncLock_6af150 {
+    EA::Thread::Mutex* mpMutex;
+    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexLockArg_01409448); }
+    __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
+};
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // eastl rbtree find, defined in SPAudio/AudioSystem.cpp
+
+// SP::cAsyncResourceManager::mMap: the pending requests by resource key.
+struct RequestMap : RBTree {
+    RBIterator Find(const EA::ResourceMan::Key& key)
+    {
+        RBNode* node;
+        ((RbTree_00a21dc0*)this)->Find((void**)&node, (void*)&key);
+        return node;
+    }
+    RBIterator End() { return (RBNode*)anchor; }
+    RBIterator Remove(RBIterator position) { return Erase(position); }
+};
+
+// @ 0x006ae880   a request has loaded: give the resource its key and cache it, then forget the request
+void SP::cAsyncResourceManager::RequestComplete(EA::ResourceMan::Key const& key, EA::ResourceMan::Resource* pResource)
+{
+    if (pResource) {
+        pResource->mKey = key;
+        SP::ResourceManager()->CacheResource(pResource, true);
+    }
+    AsyncLock_6af150 lock(&mMutex);
+    RBIterator it = ((RequestMap*)mMap)->Find(key);
+    if (it.mpNode != ((RequestMap*)mMap)->End().mpNode)
+        ((RequestMap*)mMap)->Remove(it);
+}
 
 // @ 0x006ae940
 void ShutdownAsyncResourceManager()
@@ -725,12 +759,6 @@ struct AsyncRequest_6af150 {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
-extern const unsigned int g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
-struct AsyncLock_6af150 {
-    EA::Thread::Mutex* mpMutex;
-    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexLockArg_01409448); }
-    __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
-};
 struct AsyncRequestPtr_6af150 {
     AsyncRequest_6af150* mpObj;
     __forceinline AsyncRequestPtr_6af150(AsyncRequest_6af150* p) : mpObj(p) { if (mpObj) mpObj->AddRef(); }

@@ -551,6 +551,10 @@ struct RendererImpl : public RendererBase0, public RendererBase1, public Rendere
     bool  RemovePostRenderJob(unsigned int id);                      // @ 0x0075f8a0
     bool  RemovePreRenderJob(unsigned int id);                       // @ 0x0075f900
     bool  ClearLayer(unsigned int layerNumber);                      // @ 0x0075ff50
+    bool  InitArenaSystem();                                         // @ 0x0075e4f0
+    bool  InitGraphics();                                            // retail inlines it
+    void  ShutdownArenaSystem();                                     // retail inlines it
+    bool  Init();                                                    // @ 0x0075e830
     bool  Shutdown();                                                // @ 0x007600d0
     void  SetLayer(cILayer* layer, unsigned int layerNumber, unsigned int flags); // @ 0x007602a0
     void  ClearAllLayers();                                          // @ 0x007603e0
@@ -987,9 +991,9 @@ int RenderLayerInfo(int a, int b)
 }
 
 // @ 0x0075e4f0
-int InitRenderSubsystem()
+__declspec(noinline) bool RendererImpl::InitArenaSystem()
 {
-    return 1; // partial placeholder
+    return true; // partial placeholder
 }
 
 // @ 0x0075e620
@@ -1029,10 +1033,60 @@ RenderNode_0075e750* __stdcall CreateRenderNode_0075e750(const RenderValue_0075e
     return node;
 }
 
-// @ 0x0075e830
-bool InitRenderGlobals()
+extern "C" void* LoadResource_005d60f0(void* size, void* align) throw(...);          // 0x005d60f0, the game's malloc
+extern "C" void FUN_00900b10(void* p, unsigned int size) throw(...);                 // 0x00900b10, its realloc
+void f_47410(void* p, void* pContext);                                               // 0x00f47410, its free
+extern void* g_pfnIndexBuffer;                                                       // 0x016f4ae4, RenderWare's malloc hook
+extern void* g_rwReallocFn;                                                          // 0x016f4ae8
+extern void* g_pfnFree;                                                              // 0x016f4aec
+extern void __cdecl FUN_011f8ae0(void (*pCallback)(void*));                          // 0x011f8ae0
+extern int  __cdecl FUN_011f84b0();                                                  // 0x011f84b0, create the device object
+extern int  __cdecl FUN_012057a0();                                                  // 0x012057a0
+extern void __cdecl FUN_006926f0(void* pThreadBlock);                                // 0x006926f0
+extern void __cdecl rwArenaClose();                                                  // 0x011e43c0
+extern "C" bool TryGetUIntProperty(void* pList, unsigned int id, unsigned int* pValue) throw(...);   // 0x00410370
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int);
+
+inline bool RendererImpl::InitGraphics()
 {
-    return true; // partial placeholder
+    FUN_011f8ae0(CallFactory);
+    if (!FUN_011f84b0())
+        return false;
+    FUN_012057a0();
+    return true;
+}
+
+inline void RendererImpl::ShutdownArenaSystem()
+{
+    if (mArenaMem) {
+        rwArenaClose();
+        ((::MemPool*)g_pAllocPool)->Release((int)mArenaMem);
+        mArenaMem = 0;
+    }
+}
+
+// @ 0x0075e830   hand RenderWare the game's allocator, open the device and set up the renderer's defaults
+bool RendererImpl::Init()
+{
+    if (mInitialized)
+        return false;
+    g_pfnIndexBuffer = (void*)LoadResource_005d60f0;
+    g_rwReallocFn = (void*)FUN_00900b10;
+    g_pfnFree = (void*)f_47410;
+    if (!InitArenaSystem())
+        return false;
+    if (!InitGraphics()) {
+        ShutdownArenaSystem();
+        return false;
+    }
+    mInitialized = true;
+    TryGetUIntProperty(SP::sAppProperties, 0x2a82464, (unsigned int*)&mRenderJobBudget);
+    mDefaultRenderJobBudget = mRenderJobBudget;
+    mMessageServer = SP::MessageServer();
+    FUN_006926f0((void*)__readfsdword(0x18));
+    timeBeginPeriod(1);
+    mTimer.Start();
+    return true;
 }
 
 // @ 0x0075e900

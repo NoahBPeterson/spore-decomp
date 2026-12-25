@@ -251,19 +251,15 @@ void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* n
 float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
 void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
                                         void* p5, void* p6, void* p7);   // 0x00fb8790
-struct Locked;
-struct Raster_s011e_ec00 {  // defined in RenderWare/rwgdrvrast.cpp
-    Raster_s011e_ec00* Lock(unsigned int level, unsigned char flags, Locked& locked);
-    Raster_s011e_ec00* Unlock(Locked& locked);
-};
+#include "rw/graphics/Raster.h"
 struct TexVtbl_00fbb1a0 {
     __forceinline int Lock(int a, int b, void** out)             // 0x0011ef750
     {
-        return (int)((Raster_s011e_ec00*)this)->Lock(a, (unsigned char)b, *(Locked*)out);
+        return (int)((rw::graphics::Raster*)this)->Lock(a, (unsigned char)b, *(rw::graphics::Raster::Locked*)out);
     }
     __forceinline void Unlock(void* h)                           // 0x0011ef880
     {
-        ((Raster_s011e_ec00*)this)->Unlock(*(Locked*)h);
+        ((rw::graphics::Raster*)this)->Unlock(*(rw::graphics::Raster::Locked*)h);
     }
 };
 struct ColorRGB_00fbb1a0 {

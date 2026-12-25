@@ -41,6 +41,9 @@
 #include "SP/cModelVertexData.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cMWLightInfo.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/cIMWModelHandler.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -665,7 +668,6 @@ struct SlotObj {
 // ---- hand-kept items of s007469b0 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 #pragma inline_depth(0)
 #pragma inline_depth()
-void cHierGrid_Remove(void* grid, int id);                                     // 0x00704100
 void FUN_00745340(void);                                                       // 0x00745340
 __forceinline void operator_delete_(void* p) { operator delete[](p); }
 struct RCObj {
@@ -688,11 +690,7 @@ struct CModelWorld {
 
     void SetWorldBounds(Vector3 bounds[2], float a, float b);
     void UpdateOccluder(int idx, Vector3* pos, float radius);
-    void ShutdownModel(int model);
 };
-struct VViewer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                 virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-                 virtual void v8(); };
 struct Mat3 { float m[9]; __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };   // 0x0041cb40
 struct Rec48 {
     int a, b, c;      // +0 +4 +8
@@ -5123,52 +5121,54 @@ void CModelWorld::UpdateOccluder(int idx, Vector3* pos, float radius)
     mOccluders[idx].mRadius = radius;
 }
 
+// One entry of cMWModelInternal::mEffects (a null effect ends the array). Retail entries are 0x48
+// bytes, with the transform by value; SP/cEffectInfo.h still has the 0x18-byte development layout.
+struct cModelEffectEntry {
+    unsigned __int64 mID;                                     // +0x00
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffect;      // +0x08
+    cSPTransform mTransform;                                  // +0x0c
+    bool mActive;                                             // +0x44
+};
+// The model manager's handler list sits at +0x4c in retail; SP/cModelManager.h places it at +0x24c.
+struct cModelHandlerList {
+    char mUnknown00[0x4c];
+    eastl::vector<SP::cIMWModelHandler*, eastl::sp_vector_allocator> mHandlers;  // +0x4c
+};
+// cHierGrid::Remove, under the name SPGraphicsHierGrid.cpp defines it by.
+extern "C" void __fastcall FUN_00702da0(char* self, int edx_unused, int id);
+
 // @ 0x00746b90
-void cModelWorld_ShutdownModel(CModelWorld* self, int model)
+void SP::cModelWorld::ShutdownModel(SP::cMWModelInternal& model)
 {
-    unsigned char* b = (unsigned char*)self;
-    if (*(int*)(model + 0x120) >= 0) {
-        cHierGrid_Remove(b + 0x118, *(int*)(model + 0x120));
-        *(int*)(model + 0x120) = -1;
+    if (model.mObjID >= 0) {
+        // thiscall in retail; the definition spells it __fastcall with an unused edx.
+        typedef void (__thiscall *HierGridRemove)(SP::cHierGrid*, int);
+        reinterpret_cast<HierGridRemove>(&FUN_00702da0)(&mHierGrid, model.mObjID);
+        model.mObjID = -1;
     }
-    if (*(int*)(model + 0x134) != 0) {
-        VViewer* v = *(VViewer**)(b + 0x224);
-        // vtable slot at +0x20
-        (*(void(__thiscall**)(VViewer*, int))(((char*)(*(void**)v) + 0x20)))(v, *(int*)(model + 0x134));
-        *(int*)(model + 0x134) = 0;
+    if (model.mLightingInfo) {
+        mDrawSets[0].mLightingWorld->DestroyLightingInfo(model.mLightingInfo);
+        model.mLightingInfo = 0;
     }
-    int p = *(int*)(model + 0xdc);
-    if (p) {
-        int q = p + 8;
-        int* it = *(int**)(p + 8);
-        while (it) {
-            (*(void(__thiscall**)(int*, int))((char*)(*it) + 0xc))(it, 1);
-            int* nx = (int*)(q + 0x48);
-            q += 0x48;
-            it = (int*)*nx;
-        }
-        int* raw = (int*)p;
-        operator_delete_((char*)raw - 4);
-        *(int*)(model + 0xdc) = 0;
+    if (model.mEffects) {
+        for (cModelEffectEntry* e = reinterpret_cast<cModelEffectEntry*>(model.mEffects); e->mEffect; ++e)
+            e->mEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+        delete[] reinterpret_cast<cModelEffectEntry*>(model.mEffects);
+        model.mEffects = 0;
     }
-    if (*(int**)(model + 0xe0)) {
-        int* arr = *(int**)(model + 0xe0);
-        int n = *arr;
-        for (int i = 0; i < n; ++i) {
-            int v = *(int*)(arr + 5 + i);
-            if (v != -1) {
-                VViewer* vw = *(VViewer**)(b + 0x224);
-                (*(void(__thiscall**)(VViewer*, int))(((char*)(*(void**)vw) + 0x14)))(vw, v);
-                *(int*)(arr + 5 + i) = -1;
+    if (model.mLights) {
+        for (int i = 0; i < model.mLights->mNumLights; ++i) {
+            if (model.mLights->mIDs[i] != -1) {
+                mDrawSets[0].mLightingWorld->RemoveLight(model.mLights->mIDs[i]);
+                model.mLights->mIDs[i] = -1;
             }
         }
-        operator_delete_(arr);
-        *(int*)(model + 0xe0) = 0;
+        operator delete[](model.mLights);
+        model.mLights = 0;
     }
-    unsigned char* l = *(unsigned char**)(b + 0x4c);
-    unsigned char* e = *(unsigned char**)(b + 0x50);
-    for (; l != e; l += 4)
-        (*(void(__thiscall**)(void*, void*))((char*)(**(void***)l) + 4))(*(void**)l, (void*)(model + 8));
+    cModelHandlerList* manager = reinterpret_cast<cModelHandlerList*>(mManager);
+    for (SP::cIMWModelHandler** it = manager->mHandlers.begin(), **end = manager->mHandlers.end(); it != end; ++it)
+        (*it)->OnDestroy(&model);
 }
 
 // @ 0x00746cc0
@@ -8501,9 +8501,72 @@ __declspec(noinline) uint32_t SlotVectorOccluder::create(const cOccluderInfo& it
     return nIndex;
 }
 
-// @ 0x00750180
-extern "C" void helper_50180(void* self) throw(...)
-{ (void)self; }
+// eastl::deque<LoadQueueEntry>, eight entries to a block
+struct LoadQueueIterator {
+    struct Increment {};
+    struct TrivialFlag {};
+    DequeElem_7920*  mpCurrent;
+    DequeElem_7920*  mpBegin;
+    DequeElem_7920*  mpEnd;
+    DequeElem_7920** mpCurrentArrayPtr;
+    LoadQueueIterator(const LoadQueueIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    LoadQueueIterator(const LoadQueueIterator& x, Increment)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr)
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+    }
+    LoadQueueIterator& operator+=(int n) { return *(LoadQueueIterator*)((DequeIter*)this)->Advance(n); }
+    LoadQueueIterator operator+(int n) const { return LoadQueueIterator(*this).operator+=(n); }
+    LoadQueueIterator copy(const LoadQueueIterator& first, const LoadQueueIterator& last, TrivialFlag);       // 0x0074f2c0
+    void copy_backward(const LoadQueueIterator& first, const LoadQueueIterator& last, TrivialFlag);           // 0x0074f330
+};
+inline int operator-(const LoadQueueIterator& a, const LoadQueueIterator& b)
+{
+    return 8 * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1) + (a.mpCurrent - a.mpBegin) + (b.mpEnd - b.mpCurrent);
+}
+struct LoadQueueDeque {
+    DequeElem_7920**  mpPtrArray;                          // +0x00
+    unsigned          mnPtrArraySize;                      // +0x04
+    LoadQueueIterator mItBegin;                            // +0x08
+    LoadQueueIterator mItEnd;                              // +0x18
+    unsigned size() const { return (unsigned)(mItEnd - mItBegin); }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd) {
+            DequeElem_7920* const entry = mItBegin.mpCurrent++;
+            if (RCObj_s0074_4ad0* const obj = entry->obj)
+                obj->Release();
+        } else
+            DestroyChunk((int)this);
+    }
+    void pop_back() { ((Stub00747920*)this)->F(); }
+    __declspec(noalias) LoadQueueIterator erase(LoadQueueIterator position);
+};
+
+// @ 0x00750180  eastl::deque::erase: closes the gap from whichever end is nearer
+LoadQueueIterator LoadQueueDeque::erase(LoadQueueIterator position)
+{
+    int i;
+    {   // `next` ends here: the returned temporary reuses its stack slot
+        LoadQueueIterator next(position, LoadQueueIterator::Increment());
+        i = position - mItBegin;
+        if (i < (int)(size() / 2)) {
+            LoadQueueIterator::TrivialFlag flag;
+            next.copy_backward(mItBegin, position, flag);
+            pop_front();
+        } else {
+            LoadQueueIterator::TrivialFlag flag;
+            position.copy(next, mItEnd, flag);
+            pop_back();
+        }
+    }
+    return mItBegin + i;
+}
 
 template <>
 inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
@@ -9566,7 +9629,6 @@ struct LoadDeque_753630 {                                // eastl::deque of queu
   ChunkIterator mItBegin;                                // +0x08
   ChunkIterator mItEnd;                                  // +0x18
   uint32_t      mAllocator;                              // +0x28
-  __declspec(noalias) ChunkIterator erase(ChunkIterator position);   // 0x00750180
 };
 struct LoadOwner_753630 {
   void FUN_00753270(cFeedbackJobs* slot);                // 0x00753270
@@ -9615,7 +9677,7 @@ void LoadQueue_753630::StallUntilLoaded(LoadModel_753630* const& model)
     ChunkIterator it = ChunkFind(mPending.mItBegin, mPending.mItEnd, (int)model);
     if (it.mpCurrent != mPending.mItEnd.mpCurrent) {
       found->Start((void**)it.mpCurrent);
-      mPending.erase(it);
+      reinterpret_cast<LoadQueueDeque&>(mPending).erase(reinterpret_cast<const LoadQueueIterator&>(it));
       mpOwner->FUN_00753270(found);
     }
   }

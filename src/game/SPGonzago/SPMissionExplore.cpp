@@ -17,6 +17,8 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "cSPVector3.h"
+#include <new>
 namespace SP { void* GetActivePlanet(); }
 namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }
 struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -27,12 +29,9 @@ void* FUN_010666a0();  // 0x010666a0
 
 // visited-city record used by the 0x00c51440 ContainerWriter::WriteVector instantiation (0x14 bytes).
 namespace SP {
-struct Vec3_s00c51440 { float x, y, z; };
 struct tCityVisitInfo {
-    Vec3_s00c51440 mPosition;   // +0x00
+    cSPVector3     mPosition;   // +0x00
     bool           mbVisited;   // +0x0c
-    uint8_t        pad0d;
-    uint16_t       pad0e;
     float          mEffectHeight;  // +0x10
 };  // 0x14 bytes
 }
@@ -582,6 +581,13 @@ struct tCityVisitInfoVector {
     tCityVisitInfo* mpCapacity;
     void Reserve(uint32_t count);
     void InsertAtEnd(tCityVisitInfo* position, const tCityVisitInfo* value);
+    void push_back(const tCityVisitInfo& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) tCityVisitInfo(value);
+        else
+            InsertAtEnd(mpEnd, &value);
+    }
 };
 
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -590,6 +596,13 @@ struct tCityVector_s00c50f00 {
     void*   mpAllocator;
     cCity_s00c50f00** mpBegin;
     cCity_s00c50f00** mpEnd;
+};
+
+struct tCityList {
+    cCity_s00c50f00** mpBegin;
+    cCity_s00c50f00** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cCity_s00c50f00* operator[](int i) const { return mpBegin[i]; }
 };
 
 struct cGameNounManager_s00c50f00 {
@@ -607,7 +620,7 @@ struct cGameNounManager_s00c50f00 {
 __forceinline cGameNounManager_s00c50f00* NounManager_s00c50f00() { return (cGameNounManager_s00c50f00*)::SP::NounManager(); }
 
 struct cCitySpatial_s00c50f00 : VPad_s00c50f00<11, IEmpty_s00c50f00> {
-    virtual const Vec3_s00c50f00* GetPosition();
+    virtual const cSPVector3& GetPosition();
 };
 struct cCity_s00c50f00 {
     uint8_t      pad000[0x120];
@@ -721,10 +734,11 @@ class cSPMissionExplore : public cSPMission_s00c50f00 {
     void     AddMessageHandlers();
     void     RemoveMessageHandlers();
 
-    tCityVector_s00c50f00* Cities()
+    tCityList& Cities()
     {
-        return NounManager_s00c50f00()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
-                                                          (void*)FUN_00b1e500, g_cityNounTypeId);
+        return *(tCityList*)&NounManager_s00c50f00()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
+                                                                                 (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                                                 g_cityNounTypeId)->mpBegin;
     }
 };
 
@@ -988,51 +1002,38 @@ void __cdecl FUN_00c51630(IArchiver2* stream, tCityVisitInfoVector* vector)
 }
 
 // 0x00c51740 -- InitCityEffects
+// The two clamp bounds are 4-byte aligned on InitCityEffects's stack.
+#pragma pack(push, 4)
+struct tJitterBound { double v; };
+#pragma pack(pop)
 // @ 0x00c51740
 void cSPMissionExplore::InitCityEffects()
 {
     if (!mbCityVisitInfoInitialized) {
         mbCityVisitInfoInitialized = true;
-        tCityVector_s00c50f00* cities = Cities();
-        int count = (int)(cities->mpEnd - cities->mpBegin);
+        tCityList& cities = Cities();
+        int count = cities.size();
         for (int i = 0; i < count; i++) {
-            cCity_s00c50f00* city = cities->mpBegin[i];
-            const Vec3_s00c50f00* position = city->mSpatial.GetPosition();
-            float jitter = mEffectHeightJitter;
-
+            cCity_s00c50f00* city = cities[i];
             tCityVisitInfo record;
-            record.mPosition.x = position->x;
-            record.mPosition.y = position->y;
-            record.mPosition.z = position->z;
             record.mbVisited = false;
+            record.mPosition = city->mSpatial.GetPosition();
 
-            double random = sMathRandom.RandomDoubleUniform();
-            float offset = (float)(random * ((double)jitter - (double)-jitter) + (double)-jitter);
-            if (offset < jitter) {
-                if (offset < -jitter)
-                    offset = -jitter;
-            } else {
-                offset = jitter;
-            }
-            record.mEffectHeight = (float)((double)offset + (double)mEffectHeight);
+            tJitterBound minimum;
+            tJitterBound maximum;
+            minimum.v = -mEffectHeightJitter;
+            maximum.v = mEffectHeightJitter;
+            double offset = sMathRandom.RandomDoubleUniform() * (maximum.v - minimum.v) + minimum.v;
+            record.mEffectHeight = (float)((offset >= maximum.v ? maximum.v : (offset < minimum.v ? minimum.v : offset)) + mEffectHeight);
 
-            if (mCityVisitInfo.mpEnd < mCityVisitInfo.mpCapacity) {
-                tCityVisitInfo* slot = mCityVisitInfo.mpEnd++;
-                slot->mPosition.x = record.mPosition.x;
-                slot->mPosition.y = record.mPosition.y;
-                slot->mPosition.z = record.mPosition.z;
-                slot->mbVisited = false;
-                slot->mEffectHeight = record.mEffectHeight;
-            } else {
-                mCityVisitInfo.InsertAtEnd(mCityVisitInfo.mpEnd, &record);
-            }
+            mCityVisitInfo.push_back(record);
         }
     }
 
-    tCityVector_s00c50f00* cities = Cities();
-    int count = (int)(cities->mpEnd - cities->mpBegin);
+    tCityList& cities = Cities();
+    int count = cities.size();
     for (int i = 0; i < count; i++) {
-        cCity_s00c50f00* city = cities->mpBegin[i];
+        cCity_s00c50f00* city = cities[i];
         tCityVisitInfo* record = FindCityRecord(city);
         if (record)
             city->SetVisitEffectActive(!record->mbVisited, record->mEffectHeight);
@@ -1194,7 +1195,7 @@ int cSPMissionExplore::Update(uint32_t delta)
             cCity_s00c50f00* city = (cCity_s00c50f00*)::FUN_00ac9dd0(NounManager_s00c50f00()->UnkAce2c0(), &player);
             tCityVisitInfo* record = FindCityRecord(city);
             if (record && !record->mbVisited) {
-                const Vec3_s00c50f00* cityPosition = city->mSpatial.GetPosition();
+                const cSPVector3* cityPosition = &city->mSpatial.GetPosition();
                 float height = record->mEffectHeight;
                 Vec3_s00c50f00 direction;
                 ::Normalize3((float*)&direction, (const float*)cityPosition);

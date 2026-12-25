@@ -2246,46 +2246,46 @@ void __stdcall FUN_00cf8920(float* p)
     } while (--repeat);
 }
 
+inline cSimMode200* SimMode200_00cf8ba0()
+{
+    if (!DAT_0167a60c) {
+        cSimMode200* s = (cSimMode200*)operator new(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        DAT_0167a60c = s ? s->ctor() : 0;
+    }
+    return DAT_0167a60c;
+}
+
 // @ 0x00cf8ba0
 void __stdcall FUN_00cf8ba0(int param)
 {
-    cSimMode200* s = DAT_0167a60c;
-    if (!s) {
-        s = (cSimMode200*)operator new(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-        s = s ? s->ctor() : 0;
-        DAT_0167a60c = s;
-    }
+    cSimMode200* s = SimMode200_00cf8ba0();
     int n = (int)((char*)s->mpEnd_0x18 - (char*)s->mpBegin_0x14) / 0x64;
 
     int iter = 0;
     for (;;) {
-        if (n > 0) {
-            for (int i = 0; i < n; ++i) {
-                SimElem* e = DAT_0167a60c->mpBegin_0x14 + i;
-                if (e->mbFlag_24 != 0)
-                    continue;
-                float f = g_cRandomGlobal.RandomDouble();
-                int r;
-                if (e->mbFlag_25 == 1) {
-                    if (f < DAT_0169cc50)      r = 0;
-                    else if (f < DAT_0169cc54) r = 1;
-                    else                       r = 2;
-                } else {
-                    if (f < DAT_0169cc48)      r = 0;
-                    else if (f < DAT_0169cc4c) r = 1;
-                    else                       r = 2;
-                }
-                e->miField_28 = FUN_00bef920(r);
+        for (int i = 0; i < n; ++i) {
+            SimElem* e = SimMode200_00cf8ba0()->mpBegin_0x14 + i;
+            if (e->mbFlag_24 != 0)
+                continue;
+            float f = g_cRandomGlobal.RandomDouble();
+            int r;
+            if (e->mbFlag_25 == 1) {
+                if (f < DAT_0169cc50)      r = 0;
+                else if (f < DAT_0169cc54) r = 1;
+                else                       r = 2;
+            } else {
+                if (f < DAT_0169cc48)      r = 0;
+                else if (f < DAT_0169cc4c) r = 1;
+                else                       r = 2;
             }
+            e->miField_28 = FUN_00bef920(r);
         }
         if (++iter >= 30)
             return;
-        if (n > 0) {
-            for (int i = 0; i < n; ++i) {
-                SimElem* e = DAT_0167a60c->mpBegin_0x14 + i;
-                if (e->mbFlag_24 == 0 && e->miField_28 == 0 && e->miField_20 == param)
-                    return;
-            }
+        for (int i = 0; i < n; ++i) {
+            SimElem* e = SimMode200_00cf8ba0()->mpBegin_0x14 + i;
+            if (e->mbFlag_24 == 0 && e->miField_28 == 0 && e->miField_20 == param)
+                return;
         }
     }
 }

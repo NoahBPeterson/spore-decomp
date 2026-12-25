@@ -2313,39 +2313,30 @@ DqIterB AsyncDeque::erase(DqIterB pos)
 // @ 0x007ac600
 void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
 {
-    int* obj = (int*)p1;
+    TextureResource* const resource = (TextureResource*)p1;
 
     if ((flags & 8) == 0)
-        SetCachingType(2, obj);
+        SetCachingType(2, resource);
 
-    TextureKey key;
-    key.mInstance = obj[2];
-    key.mType = obj[3];
-    key.mGroup = obj[4];
-    AdjustResourceKey(&key, obj);
+    TextureKey key = resource->mKey;
+    AdjustResourceKey(&key, resource);
 
-    ScopedMutexLock lock(&mMutex);
+    ScopedMutexInline lock(mMutex);
+    key.mType = 0;
 
     HashIterator it = mTextureInstanceMap.find(key);
-    if (it.mpNode != mTextureInstanceMap.mpBucketArray[mTextureInstanceMap.mnBucketCount]) {
-        cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((char*)it.mpNode + 0xc);
-        void* handle = inst;
-        if ((*(uint8_t*)((char*)inst + 0xc) & 1) == 0)
-            ((DequeContainer*)&mLoadQueue)->RemoveMatching((int*)&handle);
+    if (it.mpNode != mTextureInstanceMap.end().mpNode) {
+        cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((TextureNode*)it.mpNode)->pInstance;
+        if (!(inst->mFlags & 1))
+            ((DequeContainer*)&mLoadQueue)->RemoveMatching((int*)&inst);
 
-        cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
-        if (obj != (int*)pOld) {
-            AddRef(obj);
-            *(int**)&inst->mResource = obj;
-            if (pOld != 0)
-                pOld->Release();
-        }
-        inst->mRaster = (Raster*)obj[6];
-        *(uint8_t*)((char*)inst + 0xc) = 9;
-        return (char*)inst + 8;
+        inst->mResource = (EA::ResourceMan::Resource*)resource;
+        inst->mRaster = resource->mpRaster;
+        inst->mFlags = 9;
+        return static_cast<cTextureInstance*>(inst);
     }
 
-    return CreateInstance(&key, obj, (void*)obj[6], flags, (char)9);
+    return CreateInstance(&key, resource, resource->mpRaster, flags, 9);
 }
 
 struct TexturePropertyValues {

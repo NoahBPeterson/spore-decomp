@@ -8,6 +8,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoAccessor.h"
+#include "SP/cGameData.h"
+#include "cSPBoundingBox.h"
 struct cPlant_e8d1e0_s00c3_e260 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     float GetPlantEffectScale();  // 0x00c3e260
 };
@@ -111,7 +113,7 @@ public:
 struct cPlant_e8d1e0 { };   // 0x00c3e260 (thiscall)
 class cGamePlantView : public cSpatialObjectView {
 public:
-    cGamePlantView();
+    __declspec(noinline) cGamePlantView();
     ~cGamePlantView();
     void UpdateEffectScale(cPlant_e8d1e0* pPlant);
     void HandleSimulationUpdate(void* pParam2, uint32_t nParam3);
@@ -281,50 +283,68 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
     UpdateEffectScale((cPlant_e8d1e0*)pParam2);
 }
 
+// Calls Create needs that the headers above do not have.
+struct cPlantSpecies_e8d4f0 {
+    uint8_t mPad000[0x554];                     // 0x000
+    Vec3 mSize;                                 // 0x554
+};
+struct cPlant_e8d4f0 {
+    uint8_t mPad00[0x34];                       // 0x000
+    SP::cSpatialObject mSpatial;                // 0x034
+    cPlantSpecies_e8d4f0* FUN_00c3e2a0();       // 0x00c3e2a0
+};
+struct cExtentsTarget_e8d4f0 {  // retail passes a float with the box in slot 25
+    virtual void Slot0();  virtual void Slot1();  virtual void Slot2();  virtual void Slot3();  virtual void Slot4();
+    virtual void Slot5();  virtual void Slot6();  virtual void Slot7();  virtual void Slot8();  virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24();
+    virtual void SetLocalExtents(const cSPBoundingBox& box, float fScale);
+};
+struct cPlantViewSlots_e8d4f0 {
+    virtual void Slot0();  virtual void Slot1();  virtual void Slot2();  virtual void Slot3();  virtual void Slot4();
+    virtual void Slot5();  virtual void Slot6();  virtual void Slot7();  virtual void Slot8();
+    virtual void Attach(cSpatialObject* pObject);
+    virtual void Load(cSpatialObject* pObject, SP::cIModelWorld* pWorld, const ModelKey& key, const Vec3& color);
+};
+void* operator new(size_t nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+
 // @ 0x00e8d4f0
 cGamePlantView* cGamePlantView::Create(cSpatialObject* pObject)
 {
-    void* pModel = nullptr;
-    if (pObject != nullptr)
-        pModel = pObject->GetComponent(0xaeb336b4);
+    cPlant_e8d4f0* pPlant = pObject != nullptr
+        ? (cPlant_e8d4f0*)((SP::cGameData*)pObject)->AsInterface((EA::COM::InterfaceId)0xaeb336b4)
+        : nullptr;
 
-    cGamePlantView* pView = (cGamePlantView*)operator new(0x40, "Simulator/cGamePlantView", 0, 0, 0, 0);
-    if (pView != nullptr)
-        ::new ((void*)pView) cGamePlantView();
+    cGamePlantView* pView = new("Simulator/cGamePlantView", 0, 0, 0, 0) cGamePlantView();
 
-    if (pModel != nullptr) {
-        void* pStage = GetPlantStage();
-        if (pStage != nullptr) {
-            *(uint32_t*)((uint8_t*)pView + 0x24) = 0xc602cd31;
-            *(uint32_t*)((uint8_t*)pView + 0x28) = 0;
-            *(uint32_t*)((uint8_t*)pView + 0x2c) = 0x5c4fce4c;
-            pView->mColor.mX = 1.0f;
-            pView->mColor.mY = 1.0f;
-            pView->mColor.mZ = 1.0f;
-        }
+    if (pPlant != nullptr && pPlant->FUN_00c3e2a0() != nullptr) {
+        ModelKey key = { 0xc602cd31, 0, 0x5c4fce4c };
+        pView->mKey = key;
+        Vec3 white = { 1.0f, 1.0f, 1.0f };
+        pView->mColor = white;
     }
 
-    uint32_t nType = *(uint32_t*)((uint8_t*)pModel + 0xac);
-    (void)nType;
-    if (nType == 0) {
-        void* pWorld = GonzagoModelWorld((uint8_t*)this + 0x24, (uint8_t*)this + 0x18);
-        ((cDispatchObject*)pView)->Call(0x28, pObject, (uint32_t)(intptr_t)pWorld);
-    } else {
-        ((cDispatchObject*)pView)->Call(0x24, pObject);
-    }
+    if (pPlant->mSpatial.GetModel() != nullptr)
+        ((cPlantViewSlots_e8d4f0*)pView)->Attach(pObject);
+    else
+        ((cPlantViewSlots_e8d4f0*)pView)->Load(pObject, SP::GonzagoModelWorld(), mKey, mColor);
 
-    void* pStage = GetPlantStage();
-    if (pStage != nullptr) {
-        float fX = *(float*)((uint8_t*)pStage + 0x554) * -0.5f;
-        float fY = *(float*)((uint8_t*)pStage + 0x558) * -0.5f;
-        float fZ = *(float*)((uint8_t*)pStage + 0x55c);
-        float aRect[4];
-        aRect[0] = fX;
-        aRect[1] = fY;
-        aRect[2] = -fX;
-        aRect[3] = -fY;
-        ((cDispatchObject*)pModel)->Call(0x64, (void*)aRect, (uint32_t)0x3f800000);
-        (void)fZ;
+    if (pPlant->FUN_00c3e2a0() != nullptr) {
+        const Vec3& size = pPlant->FUN_00c3e2a0()->mSize;
+        cSPVector3 vMin(size.mX * -0.5f, size.mY * -0.5f, 0.0f);
+        cSPVector3 vMax(-vMin.x, -vMin.y, 0.0f);
+        // __restrict: the height load then stays after the box's first store, as retail has it
+        const Vec3* __restrict pTop = &pPlant->FUN_00c3e2a0()->mSize;
+        vMax.z = pTop->mZ;
+        cSPBoundingBox box;
+        box.mMin.x = vMin.x;
+        box.mMin.y = vMin.y;
+        box.mMin.z = vMin.z;
+        box.mMax.x = vMax.x;
+        box.mMax.y = vMax.y;
+        box.mMax.z = vMax.z;
+        ((cExtentsTarget_e8d4f0*)&pPlant->mSpatial)->SetLocalExtents(box, 1.0f);
     }
     return pView;
 }

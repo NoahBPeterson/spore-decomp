@@ -598,5 +598,47 @@ uint32_t SmearBits(uint32_t nValue)
     return nValue | (nValue >> 16);
 }
 
+// Ray against sphere.  Its callers (SweepQueries.cpp, ContactProxy.cpp, SPVehicle.cpp) are compiled without its body in retail.
+// @ 0x00af16f0
+bool __cdecl RaySphere(const rw::math::fpu::Vector3Template<float, 0>* p, const rw::math::fpu::Vector3Template<float, 0>* dir, float scale,
+                       const rw::math::fpu::Vector3Template<float, 0>* center, float radius, float* out)
+{
+    float dz = p->z;
+    float dy = p->y;
+    float dx = p->x;
+    dx -= center->x;
+    dy -= center->y;
+    dz -= center->z;
+    float b = dir->y * dy;
+    b += dir->z * dz;
+    b += dir->x * dx;
+    float c = dx * dx + dy * dy + dz * dz;
+    c -= radius * radius;
+    float disc = b * b - c * scale;
+    if (c < 0.0f)
+    {
+        if (out)
+            *out = 0.0f;
+        return true;
+    }
+    if (!(disc < 0.0f))
+    {
+        float s = (float)sqrt(disc);
+        float t = -b - s;
+        if (!(s - b < 0.0f) && !(t > scale))
+        {
+            if (out)
+            {
+                if (t <= 0.0f)
+                    *out = 0.0f;
+                else
+                    *out = t / scale;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 // Globals this file owns
 extern "C" XStopwatch g_stopwatch = { 0 };   // 0x0167adf0

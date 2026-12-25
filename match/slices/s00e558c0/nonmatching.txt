@@ -3,5 +3,4 @@
 00e55c40  145  fluid-sample force (wide): complete; operand/eval order and helper-arg slots differ
 00e55f60  71  fluid-sample push-out force: complete; x87 sqrt/pick schedule differs
 00e560d0  55  apply impulse to fluid cell + accumulate: complete; index/loop register allocation differs
-00e56300  85  cell "growth" getter (x20): complete; fld/fstp value forwarding schedule differs
 00e56560  56  cell gravity/velocity vector: complete; register allocation (esi/edx) differs

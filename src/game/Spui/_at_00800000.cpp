@@ -15,6 +15,8 @@ extern "C" char g_1417bc0[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include "sse_helpers.h"
+#include "EA/UTFWin/IWindow.h"
+#include <math.h>
 #include "EA/Variant.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -309,8 +311,8 @@ virtual void v1();
 virtual void v2();
     virtual void* Find(int id);                 // +0x0c (index 3)
 };
-extern "C" unsigned int FUN_0080ab00(void* sub, float a, float b, float c) throw(...);
-extern "C" unsigned int FUN_0080acb0(void* sub, float a, float b, float c) throw(...);
+extern "C" bool FUN_0080ab00(void* sub, float a, float b, float c) throw(...);
+extern "C" bool FUN_0080acb0(void* sub, float a, float b, float c) throw(...);
 // ---- items of slice s0080a700 end
 
 // ---- items of slice s0080b6b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2213,10 +2215,70 @@ u8 __cdecl sApplyLayerShift(void* p, u8* p2) {
 // 0x0080d6b0 (FUN_0080d6b0) is not moved here: SPAccessor.cpp already defines a stub with
 // this mangled name, so a second definition in this object would fail the link.
 
+static inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
 // @ 0x0080ab00
-extern "C" __declspec(noinline) unsigned int FUN_0080ab00(void*, float, float, float) throw(...)
-{ return 0; /* not reconstructed */ }
+// Searches for the size between minSize and maxSize at which the laid out window has the wanted aspect ratio: up to
+// nine steps, each time turning back with a shorter step once past it. Returns whether the search stayed in range.
+extern "C" __declspec(noinline) bool FUN_0080ab00(void* dialog, float aspect, float minSize, float maxSize) throw(...)
+{
+    Sub* layout = (Sub*)((char*)dialog + 0x20c);
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)layout->Fn10();
+    float step = (maxSize - minSize) * 0.25f;
+    float size = (minSize + maxSize) * 0.5f;
+    for (int tries = 9; tries != 0; --tries) {
+        if (!(maxSize > size && size > minSize))
+            break;
+        window->SetPhysicalSize(1.0f, size);
+        layout->Fn1c(1);
+        float ratio = Width(window->GetPhysicalArea()) / Height(window->GetPhysicalArea());
+        if (fabsf(ratio - aspect) < 0.1f)
+            break;
+        if (aspect > ratio) {
+            if (step < 0.0f)
+                step *= -0.7f;
+        } else if (step > 0.0f) {
+            step *= -0.7f;
+        }
+        size += step;
+    }
+    bool fits = maxSize > size && size > minSize;
+    if (!fits) {
+        window->SetPhysicalSize(SseClamp(size, minSize, maxSize), 1.0f);
+        layout->Fn1c(1);
+    }
+    return fits;
+}
 
 // @ 0x0080acb0
-extern "C" __declspec(noinline) unsigned int FUN_0080acb0(void*, float, float, float) throw(...)
-{ return 0; /* not reconstructed */ }
+// The same search for the window class that lays itself out.
+extern "C" __declspec(noinline) bool FUN_0080acb0(void* dialog, float aspect, float minSize, float maxSize) throw(...)
+{
+    Sub* layout = (Sub*)((char*)dialog + 0x20c);
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)layout->Fn10();
+    float step = (maxSize - minSize) * 0.25f;
+    float size = (minSize + maxSize) * 0.5f;
+    for (int tries = 9; tries != 0; --tries) {
+        if (!(maxSize > size && size > minSize))
+            break;
+        window->SetPhysicalSize(1.0f, size);
+        ((Win2*)dialog)->Fn88(1);
+        float ratio = Width(window->GetPhysicalArea()) / Height(window->GetPhysicalArea());
+        if (fabsf(ratio - aspect) < 0.1f)
+            break;
+        if (aspect > ratio) {
+            if (step < 0.0f)
+                step *= -0.7f;
+        } else if (step > 0.0f) {
+            step *= -0.7f;
+        }
+        size += step;
+    }
+    bool fits = maxSize > size && size > minSize;
+    if (!fits) {
+        window->SetPhysicalSize(SseClamp(size, minSize, maxSize), 1.0f);
+        ((Win2*)dialog)->Fn88(1);
+    }
+    return fits;
+}

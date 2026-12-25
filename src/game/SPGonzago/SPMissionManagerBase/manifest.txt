@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  _FUN_00b6fd80  00b6fd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?HintClear@MissionMgr@@QAE_NI@Z  00b707a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?RefreshAll@MissionMgr@@QAEXHH@Z  00b6f650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionManagerBase.cpp  _FUN_00b70290  00b70290  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

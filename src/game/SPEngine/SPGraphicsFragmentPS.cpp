@@ -306,9 +306,13 @@ struct D3DDevice {
 typedef long (__stdcall* SetPSFn)(void*, void*);
 typedef long (__stdcall* CreatePSFn)(void*, const void*, void*);
 
+struct S8 { void m4a0(int* position, int* value); };  // 0x006ec4a0 vector of pointers: insert, growing when full
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };  // 0x004558a0
+
 struct IntVec {
   uint32_t* mpBegin;
   uint32_t* mpEnd;
+  uint32_t* mpCapacity;
   uint32_t* erase(uint32_t* first, uint32_t* last) {
     memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
     mpEnd -= (last - first);
@@ -885,11 +889,51 @@ void RegisterShaderTable()
   g_vecB.erase(g_vecB.mpBegin, g_vecB.mpEnd);
 }
 
-// @ 0x006fb1b0
-void AddPixelFragmentDeclarations(int a, char* out)
+// Records a shader constant of the program being generated and the register it starts at.
+static __forceinline void AppendPixelConstant(FragDecl* decl, uint32_t firstRegister)
 {
-  (void)a;
-  (void)out;
+  if (g_vecA.mpEnd < g_vecA.mpCapacity) {
+    FragDecl** p = (FragDecl**)g_vecA.mpEnd++;
+    if (p)
+      *p = decl;
+  } else {
+    ((S8*)&g_vecA)->m4a0((int*)g_vecA.mpEnd, (int*)&decl);
+  }
+  if (g_vecB.mpEnd < g_vecB.mpCapacity) {
+    uint32_t* p = g_vecB.mpEnd++;
+    if (p)
+      *p = firstRegister;
+  } else {
+    ((SpUIntVector*)&g_vecB)->DoInsertValue(g_vecB.mpEnd, firstRegister);
+  }
+}
+
+inline bool HasDecls(const FragDeclVector& v) { return v.mpBegin != v.mpEnd; }
+inline int NumDecls(const FragDeclVector& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline bool IsEmpty(const eastl::string8& s) { return s.mpBegin == s.mpEnd; }
+inline const char* CStr(const eastl::string8& s) { return s.mpBegin; }
+
+// @ 0x006fb1b0  writes the sampler and constant declarations of one fragment, then its own declarations
+char* AddPixelFragmentDeclarations(char* out, int fragment, int* nextRegister, int nextSampler)
+{
+  cPixelFragmentInfo& info = g_pixelFragments[fragment];
+  for (int i = 0; i < info.mField40; ++i) {
+    out += sprintf(out, "extern uniform sampler Sampler%d : register(s%d);\n", nextSampler, nextSampler);
+    ++nextSampler;
+  }
+  if (HasDecls(info.mDecls)) {
+    for (int i = 0, n = NumDecls(info.mDecls); i < n; ++i) {
+      FragDecl& decl = info.mDecls.mpBegin[i];
+      if (!ShaderNameMatches((const char**)&decl)) {
+        AppendPixelConstant(&decl, *nextRegister);
+        out += sprintf(out, "extern uniform %s : register(c%d);\n", CStr(decl.mDecl), *nextRegister);
+        *nextRegister += decl.mNumConst;
+      }
+    }
+  }
+  if (!IsEmpty(info.mStr2))
+    out += sprintf(out, "\n%s\n\n", CStr(info.mStr2));
+  return out;
 }
 
 // @ 0x006fb310

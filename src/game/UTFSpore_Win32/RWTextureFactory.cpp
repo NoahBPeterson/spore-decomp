@@ -24,11 +24,7 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool OpenByIdA(int, int*);  // 0x0087d0b0
 };
 Stream* __fastcall Stream_CtorB(Stream* self);  // 0x0087cf40
-struct Locked;  // RenderWare/rwgdrvrast.cpp
-struct Raster_s011e_ec00 {
-    Raster_s011e_ec00* Lock(unsigned int lockFlags, unsigned char level, Locked& locked);  // 0x011ef750
-    Raster_s011e_ec00* Unlock(Locked& locked);                                             // 0x011ef880
-};
+#include "rw/graphics/Raster.h"
 namespace mig_00927be0 {
 struct cSPMemPool_s00927be0 {
     void* LockedAligned(int, int, int, int, int, int, int, int);  // 0x00928a30
@@ -112,12 +108,12 @@ struct LightMemPool : mig_00927be0::cSPMemPool_s00927be0 {
     void Release(int);
 };
 extern "C" LightMemPool* g_memPool_16c8b44;
-struct RasterObj : Raster_s011e_ec00 {
+struct RasterObj : rw::graphics::Raster {
     void* Lock(int mode, int a, void* info)
     {
-        return Raster_s011e_ec00::Lock(mode, a, *(Locked*)info);
+        return rw::graphics::Raster::Lock(mode, a, *(rw::graphics::Raster::Locked*)info);
     }
-    void Unlock(void* info) { Raster_s011e_ec00::Unlock(*(Locked*)info); }
+    void Unlock(void* info) { rw::graphics::Raster::Unlock(*(rw::graphics::Raster::Locked*)info); }
     void Destroy() { ((rw::graphics::RasterReceiver*)this)->D3D9ReleaseResources(); }
 };
 struct PoolMgr { };         // 0x9276c0

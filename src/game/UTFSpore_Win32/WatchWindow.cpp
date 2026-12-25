@@ -4,9 +4,10 @@
 
 #include "game/types.h"
 #include "EA/Text/TextStyle.h"
+#include <wchar.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
+extern float g_negMask;        // 0x013eb8b0  (-x sign flip)
 
 // ---- items of slice s00992480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -42,23 +43,21 @@ public:  // defined in UTFSpore_Win32/_at_00890000.cpp and EATextLayout.cpp
 };
 } }
 void  __fastcall StyleManager_RemoveStyle(char* mgr, int unusedEdx, const void* st);          // 0x00894970 family
-void  TextStyle_AssignFamily(void* ts, const u16* family);           // family-name copy
-void  __fastcall StyleManager_AddStyle(char* mgr, int unusedEdx, u32 id, const void* style);  // 0x00894970
-struct TextStyleLocal { u8 raw[0x278];
-    float& mfSize()   { return *(float*)(raw + 0x4); }      // base_FontStyle.mfSize
-    float& mfWeight() { return *(float*)(raw + 0x8); }      // base_FontStyle.mfWeight
-    u32&   mHAlign()  { return *(u32*)(raw + 0x200); }
-    u32&   mSmooth()  { return *(u32*)(raw + 0x21c); }
-    u32&   mTextWrap(){ return *(u32*)(raw + 0x24c); }
-    u32&   mColor()   { return *(u32*)(raw + 0x258); }
+namespace EA { namespace Text {
+class StyleManager {  // defined in UTFSpore_Win32/EATextStyle.cpp
+public:
+    TextStyle* GetStyle(uint32_t styleId, int base);              // 0x00894670
+    void AddStyle(uint32_t styleId, TextStyle* style);            // 0x00894970
 };
+StyleManager* GetStyleManager(bool create);                       // 0x00885bd0
+} }
 struct StyleMgr992830 {
     const void* GetStyle(u32 id, void* base);                        // 0x00894670
     void RemoveStyle(u32 id);                                        // 0x00894700
 };
 struct WindowLayout992830 { void Destroy(); };                       // 0x00890560
 struct WatchList992830    { void Destroy(); };                       // 0x00620230
-extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
+extern float g_negMask;        // 0x013eb8b0  (-x sign flip)
 // ---- items of slice s00992480 end
 
 // @ 0x009925f0
@@ -82,42 +81,45 @@ void __fastcall WatchWindow_Clear(char* self)
     }
 }
 
+extern "C" char g_14462b0[];    // WatchWindow primary vtable
+extern "C" char g_1446190[];    // WatchWindow IWindow vtable
 // @ 0x00992650
 void* __fastcall WatchWindow_ctor(char* self, int)
 {
     ((WindowLayout*)self)->WindowLayout::WindowLayout();
-    char* win = self + 4;
     char* ring = self + 0x20c;
-    st32(self, 0, 0x14462b0u);                          // vtbl WatchWindow
-    st32(win, 0, 0x1446190u);
+    char* win = self + 4;
+    *(void**)self = g_14462b0;                          // vtbl WatchWindow
+    *(void**)(self + 4) = g_1446190;                    // vtbl IWindow (matches only as self + 4, not win)
     *(char**)(ring + 4) = ring;                         // sentinel self-link
     *(char**)ring = ring;
     stf(self, 0x214, 0.0f);
     stf(self, 0x218, 0.0f);
-    stf(self, 0x21c, g_negMask);                        // [0x13ec4d8]
+    stf(self, 0x21c, 90.0f);                            // [0x13ec4d8]
     *(u8*)(self + 0x220) = 1;
     ((EA::Text::Layout*)(self + 0x224))->EA::Text::Layout::Layout();
     ((EA::Text::Layout*)(self + 0x5a0))->EA::Text::Layout::Layout();
     st32(self, 0x91c, 0x863d517fu);
     st32(self, 0x920, 0x6e8a9dc4u);
     ((WindowLayout*)win)->WindowLayout::SetFlag(0x10, true);
-    char* mgr = GetStyleManager(1);
+    EA::Text::StyleManager* mgr = EA::Text::GetStyleManager(true);
     if (mgr) {
-        TextStyleLocal ts;                              // local_278 (TextStyle)
-        ((EA::Text::TextStyle*)&ts)->EA::Text::TextStyle::TextStyle();
-        TextStyle_AssignFamily(&ts, (const u16*)0x1441ca0);   // L"Trebuchet MS"
-        ts.mfSize()   = 9.0f;      // [0x13f8734]
-        ts.mHAlign()  = 2;
-        ts.mfWeight() = 700.0f;    // [0x142eae0]
-        ts.mSmooth()  = 1;
-        ts.mTextWrap() = 0;
-        ts.mColor()   = 0xffa7b8ffu;
-        if (!GetStyle(mgr, 0, 0x6fb342b7u, 0)) StyleManager_AddStyle(mgr, 0, 0x6fb342b7u, &ts);
-        ts.mHAlign() = 0;
-        ts.mColor()  = 0xffffffffu;
-        if (!GetStyle(mgr, 0, 0x6fb342b8u, 0)) StyleManager_AddStyle(mgr, 0, 0x6fb342b8u, &ts);
-        ((EA::Text::Layout*)(self + 0x224))->SetLayoutFonts((const EA::Text::TextStyle*)GetStyle(mgr, 0, 0x6fb342b7u, 0), 0, 0);
-        ((EA::Text::Layout*)(self + 0x5a0))->SetLayoutFonts((const EA::Text::TextStyle*)GetStyle(mgr, 0, 0x6fb342b8u, 0), 0, 0);
+        EA::Text::TextStyle style;
+        wcscpy(style.mFamilyNameArray[0], L"Trebuchet MS");
+        style.mfSize = 9.0f;
+        style.mHAlignment = EA::Text::kHARight;
+        style.mfWeight = 700.0f;
+        style.mSmooth = EA::Text::kSmoothEnabled;
+        style.mTextWrap = EA::Text::kTWNone;
+        style.mColor = 0xffa7b8ffu;
+        if (!mgr->GetStyle(0x6fb342b7u, 0)) mgr->AddStyle(0x6fb342b7u, &style);
+        style.mHAlignment = EA::Text::kHALeft;
+        style.mColor = 0xffffffffu;
+        if (!mgr->GetStyle(0x6fb342b8u, 0)) mgr->AddStyle(0x6fb342b8u, &style);
+        EA::Text::TextStyle* style7 = mgr->GetStyle(0x6fb342b7u, 0);
+        ((EA::Text::Layout*)(self + 0x224))->SetLayoutFonts(style7, 0, 0);
+        EA::Text::TextStyle* style8 = mgr->GetStyle(0x6fb342b8u, 0);
+        ((EA::Text::Layout*)(self + 0x5a0))->SetLayoutFonts(style8, 0, 0);
     }
     ((WindowLayout*)win)->WindowLayout::SetFlag(8, true);
     return self;

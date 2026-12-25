@@ -5969,6 +5969,7 @@ struct HashNode {
     void FUN_009fd7f0(const u32* key);
 };
 struct HashInsertResult { HashNode* mpNode; void** mpBucket; bool mbInserted; };
+struct UniqueKeys {};   // eastl true_type: the table holds one value per key
 struct RehashPolicy { __forceinline void Grow(RehashResult* out, u32 bucketCount, u32 size, int grow) { ((::PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)out, bucketCount, size, grow); } };
 struct HashTable {
     void* mpVtable;
@@ -5979,7 +5980,7 @@ struct HashTable {
 
     void FUN_00aeb030(void* buckets, u32 count);
     void Rebucket(u32 newBucketCount);
-    void* Insert(HashInsertResult* __restrict out, const u32* key, u32 unused);
+    void* Insert(HashInsertResult* __restrict out, const u32* key, UniqueKeys);
 };
 struct SpaceTool {
     char pad00[0x20];
@@ -6223,9 +6224,8 @@ void SpaceTool::FUN_00aeb890(int* msg, int a2, int a3, int a4)
 }
 
 // @ 0x00aeb960
-void* HashTable::Insert(HashInsertResult* __restrict out, const u32* pKey, u32 unused)
+void* HashTable::Insert(HashInsertResult* __restrict out, const u32* pKey, UniqueKeys)
 {
-    (void)unused;
     u32 key = *pKey;
     u32 idx = key % mBucketCount;
     HashNode** bucket = (HashNode**)((char*)mpBuckets + idx * 4);

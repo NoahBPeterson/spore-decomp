@@ -1517,11 +1517,7 @@ struct IResOwner { bool GetImageResource(int res); };
 // Terrain sphere / scale hooks (both reached with `this` in ecx).
 struct cTerrainSphere_s00fa_3860 { void Relevel(void*, char); };   // SPTerrain/SPTerrainSphere.cpp
 struct ItemObj_s00ff_03c0 { void SetValue(float); };                      // SPGonzago/SmallFunctions.cpp
-struct Locked;
-struct Raster_s011e_ec00 {                                                // RenderWare/rwgdrvrast.cpp
-    Raster_s011e_ec00* Lock(unsigned int, unsigned char, Locked&);
-    Raster_s011e_ec00* Unlock(Locked&);
-};
+#include "rw/graphics/Raster.h"
 struct CTerrainSphere {
     __forceinline void Relevel(int a, int b) { ((::cTerrainSphere_s00fa_3860*)this)->Relevel((void*)a, (char)b); }
 };
@@ -1531,9 +1527,9 @@ namespace SP { void* App(void); }
 // Glyph/atlas lock interface reached through the first dword of the object at +0x328.
 struct IFont {
     __forceinline int  Lock(int a, int b, int* buf) {      // __thiscall (this in ecx)
-        return (int)((::Raster_s011e_ec00*)this)->Lock(a, (unsigned char)b, *(::Locked*)buf);
+        return (int)((::rw::graphics::Raster*)this)->Lock(a, (unsigned char)b, *(::rw::graphics::Raster::Locked*)buf);
     }
-    __forceinline void Unlock(int* buf) { ((::Raster_s011e_ec00*)this)->Unlock(*(::Locked*)buf); }
+    __forceinline void Unlock(int* buf) { ((::rw::graphics::Raster*)this)->Unlock(*(::rw::graphics::Raster::Locked*)buf); }
 };
 
 // @ 0x00fb9aa0 -- FUN_00fb9aa0

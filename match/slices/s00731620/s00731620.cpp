@@ -308,8 +308,7 @@ struct Container1C
 int FUN_00731fa0(Container1C* c, const ElementList& v)
 {
     int count = v.size();
-    int n = c->mItems.size();
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0, n = c->mItems.size(); i < n; ++i) {
         const Sub8C& s = c->mItems[i];
         if (s.mElements.size() == count) {
             int j = 0;

@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ??0Vec14Fixed@@QAE@PBUElt14@@0@Z  00774f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?HelperFC20@@YA_NPAUFC20A@@PAUFC20B@@PAPAH@Z  0076fc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _HelperFC90  0076fc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?CreateRuntimeBoneTransforms@@YAXPAURuntimeBoneMatrices@@PAXPAURuntimeBoneJob@@PAUcBoundTransformB@@@Z  00774110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

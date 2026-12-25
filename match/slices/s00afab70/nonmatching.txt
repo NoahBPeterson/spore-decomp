@@ -1,1 +1,0 @@
-00afab70 1152 SP::cActionCircle::StartSnapAttractorEffects: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (349 valid, 97.0% cov); size 819 vs 443, compiler spills found/mpBegin and the unrolled 4-slot body does not reduce to retail's register form

@@ -150,3 +150,6 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?CalculateCellWidth@WinGrid_s0097_4c60@UTFWinControls@EA@@QAEMHHPAUCellData_s0097_4c60@23@@Z  00975180  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?IsCellUsed@SparseMatrix@@QAE_NHH@Z  00973a40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellPtr@SparseMatrix@@QAE_NHHPAPAPAX@Z  00973a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ClearCellRect@IWinGrid_s0097_1eb0@UTFWinControls@EA@@UAE_NHHHH@Z  00971ef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ScrollCellsHorizontally@WinGridIface_s0097_b110@Gr@@QAE_NH@Z  0097b230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?ScrollCellsVertically@WinGridIface_s0097_b110@Gr@@QAE_NH@Z  0097b110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

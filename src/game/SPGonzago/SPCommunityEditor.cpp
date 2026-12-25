@@ -4222,44 +4222,18 @@ void* __cdecl QueryA(Unknown** ref)
 // @ 0x00afab70
 int SP::cActionCircle_s00af_ab70::StartSnapAttractorEffects(const cSPVector3_s00af_ab70* p)
 {
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  float best = g_fFLTMax;
-  int i = 0;
   int found = -1;
-  if (3 < n) {
-    float px = p->mX;
-    float py = p->mY;
-    float pz = p->mZ;
-    tSlot* s = mSlots.mpBegin;
-    do {
-      {
-        float dx = px - s[0].mPos.mX, dy = py - s[0].mPos.mY, dz = pz - s[0].mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i; best = dist; }
-      }
-      {
-        float dx = px - s[1].mPos.mX, dy = py - s[1].mPos.mY, dz = pz - s[1].mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 1; best = dist; }
-      }
-      {
-        float dx = px - s[2].mPos.mX, dy = py - s[2].mPos.mY, dz = pz - s[2].mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 2; best = dist; }
-      }
-      {
-        float dx = px - s[3].mPos.mX, dy = py - s[3].mPos.mY, dz = pz - s[3].mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 3; best = dist; }
-      }
-      i += 4;
-      s += 4;
-    } while (i < n - 3);
-  }
-  for (; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    float dx = p->mX - s->mPos.mX, dy = p->mY - s->mPos.mY, dz = p->mZ - s->mPos.mZ;
-    float dist = (dx * dx + dy * dy) + dz * dz;
+  float best = g_fFLTMax;
+  int n = mSlots.GetSize();
+
+  for (int i = 0; i < n; i++) {
+    const cSPVector3_s00af_ab70& pos = mSlots.mpBegin[i].mPos;
+    float dx = p->mX - pos.mX;
+    float dy = p->mY - pos.mY;
+    float dz = p->mZ - pos.mZ;
+    float dist = dx * dx;
+    dist += dy * dy;
+    dist += dz * dz;
     if (dist < best) { found = i; best = dist; }
   }
   return found;

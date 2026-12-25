@@ -15,6 +15,7 @@ typedef hkMonitorStreamAnalyzer::Node Node;
 typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 using EA::UTFWin::IRenderable;
 #include "EA/UTFWin/DisplayListEntry.h"
+#include "EA/RectT.h"
 struct RectF;
 typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
@@ -696,28 +697,25 @@ void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_
 
 // @ 0x0095da40
 namespace EA { namespace UTFWin { namespace Drawing {
+// Copy of a rect given as four floats (left, top, right, bottom), grown in place.
+struct BevelRect : EA::RectT<float> {
+    BevelRect(const float* r) { mLeft = r[0]; mTop = r[1]; mRight = r[2]; mBottom = r[3]; }
+    void Inflate(float x, float y) { mLeft -= x; mTop -= y; mRight += x; mBottom += y; }
+};
+// One raw ARGB word per corner, passed to GradientBox behind its "const float*" colour API.
+struct BevelColors {
+    uint32_t mColor[4];
+    BevelColors(uint32_t c) { mColor[0] = mColor[1] = mColor[2] = mColor[3] = c; }
+};
 void __cdecl DrawBevel(Canvas* c, const float* rect, uint32_t color, float width)
 {
-    // The colour arrays are raw ARGB words behind a "const float*" API (cleared first, then
-    // filled with the flat colour), matching the original's integer stores.
-    uint32_t colInner[4] = { 0, 0, 0, 0 };
-    uint32_t colOuter[4] = { color, color, color, color };
-
-    float half = width * 0.5f;
-
-    float outerHalf[4];
-    outerHalf[0] = rect[0] - half;
-    outerHalf[1] = rect[1] - half;
-    outerHalf[2] = rect[2] + half;
-    outerHalf[3] = rect[3] + half;
-
-    float outerFull[4];
-    outerFull[0] = rect[0] - width;
-    outerFull[1] = rect[1] - width;
-    outerFull[2] = rect[2] + width;
-    outerFull[3] = rect[3] + width;
-
-    GradientBox(c, outerHalf, rect, (const float*)colOuter, (const float*)colInner);
-    GradientBox(c, outerFull, outerHalf, (const float*)colInner, (const float*)colOuter);
+    BevelColors colInner(0);
+    BevelColors colOuter(color);
+    BevelRect outerHalf(rect);
+    BevelRect outerFull(rect);
+    outerHalf.Inflate(width * 0.5f, width * 0.5f);
+    outerFull.Inflate(width, width);
+    GradientBox(c, &outerHalf.mLeft, rect, (const float*)colOuter.mColor, (const float*)colInner.mColor);
+    GradientBox(c, &outerFull.mLeft, &outerHalf.mLeft, (const float*)colInner.mColor, (const float*)colOuter.mColor);
 }
 }}}  // namespace EA::UTFWin::Drawing

@@ -1377,12 +1377,6 @@ struct cSPEditorSpine {
 // ---- items of slice s005d36e0 end
 
 // ---- items of slice s005d4630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-__forceinline float ClampFloat(float v, float lo, float hi) {
-  __m128 t = _mm_load_ss(&v);
-  t = _mm_max_ss(t, _mm_load_ss(&lo));
-  t = _mm_min_ss(t, _mm_load_ss(&hi));
-  return _mm_cvtss_f32(t);
-}
 struct E20_s005d_4630 {
   int a;
   int b;
@@ -1551,8 +1545,8 @@ struct VMap {                    // eastl::map at spine+0xcc (anchor node base a
   RbNode* root;
   char color;
   unsigned size;
-  VIter* Find(VIter* out, const unsigned* k);   // 0x00E5C780  rbtree find, returns `out`
-  VInfo* Index(const unsigned* k);              // 0x00632E90  map subscript
+  __declspec(noalias) VIter* Find(VIter* out, const unsigned* k);   // 0x00E5C780  rbtree find, returns `out`
+  inline VInfo* Index(const unsigned& k);     // map subscript: 0x00632E90, which this file defines near its end
   RbNode* Anchor() { return (RbNode*)&anchorRight; }
 };
 }
@@ -1577,7 +1571,7 @@ struct SpineHandle_s005d_4630 {
   PathObj* c2;           // +0x124
 
   bool FUN_005d4970();
-  bool Drag(SpineNode** pBlock, float a, float b, float c, float d, float e, float f);          // 0x005D4630
+  bool Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir);          // 0x005D4630
   float Mass();                                                                                  // 0x005D3100
   uint32_t* NearestParam(RwVector2* res, SpineNode* o);                                              // 0x005CF110 (thiscall, ret 8)
   bool WalkBelt(PathObj* out, CircleVec* v, int idx, float px, float py, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
@@ -4419,30 +4413,43 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
 
 // @ 0x005d4630
 namespace SPB {
-bool SpineHandle_s005d_4630::Drag(SpineNode** pBlock, float a, float b, float c, float d, float e, float f)
+bool SpineHandle_s005d_4630::Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir)
 {
   unsigned key = (unsigned)*pBlock;
   VIter it;
-  if (vertebrae.Find(&it, &key)->node == vertebrae.Anchor()) return false;
-  VInfo* info = vertebrae.Index(&key);
-  if (!info) return false;
-  float den = (f + e) * 0.0f + d;
-  if (den == 0.0f) return true;
-  float t = -(((c + b) * 0.0f + a) / den);
-  if (t < 0.0f) return true;
-  float cy = b + e * t;
-  float cz = c + f * t;
-  cy = ClampFloat(cy, wallX0, wallX1);
-  cz = ClampFloat(cz, wallZ1, wallZ0);
-  HkVector4* mouse = &action->mMouse;
-  mouse->x = 0.0f;
-  mouse->y = cy;
-  mouse->z = cz;
-  mouse->w = 0.0f;
-  float s = Mass();
-  float mass = ((HkBody*)info->body)->motion->getMass();
-  action->setMaxRelativeForce(springMaxForce / mass * s);
-  return true;
+  if (vertebrae.Find(&it, &key)->node != vertebrae.Anchor()) {
+    VInfo* info = vertebrae.Index(key);
+    if (info) {
+      // where the mouse ray meets the plane x = 0
+      const cSPVector3 normal(1.0f, 0.0f, 0.0f);
+      cSPVector3 step(dir);
+      cSPVector3 point(origin);
+      float den = step.x * normal.x + step.y * normal.y + step.z * normal.z;
+      if (den != 0.0f) {
+        float t = -((point.x * normal.x + point.y * normal.y + point.z * normal.z) / den);
+        if (t >= 0.0f) {
+          step.x *= t;
+          step.y *= t;
+          step.z *= t;
+          point.x += step.x;
+          point.y += step.y;
+          point.z += step.z;
+          point.y = SseClamp(point.y, wallX0, wallX1);
+          point.z = SseClamp(point.z, wallZ1, wallZ0);
+          HkVector4* mouse = &action->mMouse;
+          mouse->x = 0.0f;
+          mouse->y = point.y;
+          mouse->z = point.z;
+          mouse->w = 0.0f;
+          float s = Mass();
+          float mass = ((HkBody*)info->body)->motion->getMass();
+          action->setMaxRelativeForce(springMaxForce / mass * s);
+        }
+      }
+      return true;
+    }
+  }
+  return false;
 }
 }  // namespace SPB
 
@@ -5110,6 +5117,12 @@ Value& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00632e90
+namespace SPB {
+inline VInfo* VMap::Index(const unsigned& k)
+{
+  return (VInfo*)&(*(port_00632e90::Map*)this)[k];
+}
+}  // namespace SPB
 
 // Globals this file owns
 namespace SP {
