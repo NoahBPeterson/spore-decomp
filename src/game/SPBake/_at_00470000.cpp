@@ -15,7 +15,6 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float g_const_zero = 0.0f;   // 0x015d4578 (equiv t3)
 extern float g_const_one;
-extern "C" unsigned char g_015d4578[];   // 0x015d4578 zero Vector3
 extern "C" unsigned char g_015d457c[];   // 0x015d457c
 extern "C" unsigned char g_015d4580[];   // 0x015d4580
 extern void* vtbl_13ef1c0[];   // cSPEditorHandle vtable (0x013ef1c0)
@@ -59,6 +58,10 @@ struct cMWModel {
 struct Vec3;
 // SP::cSPEditorHandle as it appears in this /Od module: the interface/refcount vtable
 // pointers are raw slots and the two models are plain pointers.
+struct RotationBall {   // the handle base-class entry points (SPGonzago/_at_00470000.cpp, SPBake/SPEditorHandle.cpp)
+    int BaseConstruct();                      // 0x0047d6a0
+    void BaseDestroy();                       // 0x0047d870
+};
 struct cSPEditorHandle {
     void** vptr;                  // +0x00  primary vtable (EA::COM::IUnknown32)
     void** vptr2;                 // +0x04  secondary vtable (EA::RefCountVTemplate<int>)
@@ -80,7 +83,7 @@ struct cSPEditorHandle {
     void* GetPosition(void* out);             // 0x0047e600
     void SetScale(float s);                   // 0x0047f3e0
     void SetStateFlags();                     // 0x0047f3b0
-    void BaseConstruct();                     // 0x0047d6a0
+    void Shutdown();                          // 0x0047e2c0
     cSPEditorHandle* ConstructDerived();      // 0x0047f4b0
     Vec3* GetTuningVec90(Vec3* out);          // 0x0047f9e0
 };
@@ -90,8 +93,6 @@ struct cSPEditorBlock {
 };
 // ---- objects owned by slice s0047f520 (the deform/ball-connector handle family)
 extern const float kDefaultHandleOffset[3] = { 0 };                // 0x15d4aa8
-extern void __fastcall cSPEditorHandle_Shutdown(void* self);   // 0x47e2c0 SP::cSPEditorHandle::Shutdown
-extern void __fastcall cSPEditorHandle_BaseDtor(void* self);   // 0x47d870 ~cSPEditorHandle
 typedef uint32_t u32;
 typedef uint16_t u16;
 typedef int16_t  i16;
@@ -164,7 +165,7 @@ void* cSPEditorHandle::GetPosition(void* out)
         *(float*)((char*)out + 8) = *(float*)(pos + 8);
         return out;
     }
-    *(float*)out = *(float*)g_015d4578;
+    *(float*)out = g_const_zero;
     *(float*)((char*)out + 4) = *(float*)g_015d457c;
     *(float*)((char*)out + 8) = *(float*)g_015d4580;
     return out;
@@ -203,7 +204,7 @@ void cSPEditorHandle::SetScale(float s)
 // @ 0x0047f4b0
 cSPEditorHandle* cSPEditorHandle::ConstructDerived()
 {
-    this->BaseConstruct();
+    ((RotationBall*)this)->BaseConstruct();
     this->vptr = vtbl_13ef1c0;
     this->vptr2 = vtbl_13ef1ac;
     return this;
@@ -214,8 +215,8 @@ void __fastcall BallConnector_Dtor(cSPEditorHandle_s0047_f520* self)
 {
     *(void**)self = (void*)&vtbl_13ef1c0;
     self->mRefCountVft = (void*)&vtbl_13ef1ac;
-    cSPEditorHandle_Shutdown(self);
-    cSPEditorHandle_BaseDtor(self);
+    ((cSPEditorHandle*)self)->Shutdown();
+    ((RotationBall*)self)->BaseDestroy();
 }
 
 // @ 0x0047f550
