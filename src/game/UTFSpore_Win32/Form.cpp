@@ -254,10 +254,20 @@ static __forceinline Node* ListNext(Node* n) {
 static __forceinline Node* ListEndP(void* sentinel) {
     return (Node*)(sentinel ? (char*)sentinel - 4 : 0);
 }
-struct WStr16 {               // 0x0c, eastl::basic_string<wchar_t> header
+extern wchar_t gEmptyString16[];
+struct WStr16 {               // 0x10, eastl::basic_string<wchar_t>
     u16* mpBegin;             // 0x00
     u16* mpEnd;               // 0x04
     u16* mpCapacity;          // 0x08
+    u32  mAllocator;          // 0x0c
+    WStr16()
+        : mpBegin((u16*)gEmptyString16), mpEnd((u16*)gEmptyString16), mpCapacity((u16*)gEmptyString16 + 1) {}
+    ~WStr16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0)
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
 };
 struct Link {                 // 0x14, Element::mpLink
     const u16* mpURI;         // 0x00
@@ -332,6 +342,15 @@ struct Attr {                 // sizeof 0x20
     void* mpOwner;            // 0x14
     u16*  mpName;             // 0x18
     u16*  mpValue;            // 0x1c
+};
+struct ElementVirtuals {      // the virtual functions of a DOM element; Node above spells its vtable as a plain member
+    virtual void Vf00();
+    virtual void Vf04();
+    virtual void GetTextContent(WStr16& text);                // +0x08
+    virtual void Vf0c();
+    virtual void Vf10();
+    virtual void Vf14();
+    virtual bool IsFormControl();                             // +0x18
 };
 struct IFormControlMgr {
 virtual void Vf00();
@@ -524,68 +543,47 @@ void Form::ExcludeGroups(Element* elem, const u16* group, const u16* value)
             self->ExcludeGroups((Element*)n, group, value);
     }
 }
-extern wchar_t gEmptyString16[];
 
 // @ 0x008e4ce0
 void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
 {
-    Form* self = this;
-    IFormControlMgr* mgr;
-    WStr16 str;
-    u32 elementType;
-    const u16* type;
-    const u16* value;
-    const u16* name;
-
-    bool enabled = ((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) != 0 &&
-                   elem->GetAttr(g_pAttrDisabled) == 0;
-    if (enabled) {
-        enum { kNone, kCollect, kCollectChecked };
-        int mode = kNone;
-        mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
-        elementType = elem->mElementType;
-        str.mpBegin = ((u16*)gEmptyString16);
-        str.mpEnd = ((u16*)gEmptyString16);
-        str.mpCapacity = ((u16*)gEmptyString16) + 1;
+    GatherCallback callback = (GatherCallback)cb;
+    if (((ElementVirtuals*)elem)->IsFormControl() &&
+        elem->GetAttr(g_pAttrDisabled) == 0) {
+        IFormControlMgr* mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
+        u32 elementType = elem->mElementType;
+        WStr16 str;
         if (elementType == 0x17) {
-            type = elem->GetAttrValue(g_pAttrType);
-            if (type == 0 || _wcsicmp((const wchar_t*)type, L"text") == 0 ||
-                _wcsicmp((const wchar_t*)type, L"password") == 0 ||
-                _wcsicmp((const wchar_t*)type, L"hidden") == 0) {
-                mode = kCollect;
-            } else if (_wcsicmp((const wchar_t*)type, L"checkbox") == 0 ||
-                       _wcsicmp((const wchar_t*)type, L"radio") == 0) {
-                mode = kCollectChecked;
-            } else if (_wcsicmp((const wchar_t*)type, L"submit") != 0) {
-                if (_wcsicmp((const wchar_t*)type, L"file") != 0)
-                    _wcsicmp((const wchar_t*)type, L"image");
-            } else {
-                value = elem->GetAttrValue(g_pAttrValue);
-                name = elem->GetAttrValue(g_pAttrName);
-                if (value != 0 && name != 0 && elem == self->mpActiveSubmit)
-                    ((GatherCallback)cb)(name, value, ctx);
+            const wchar_t* type = (const wchar_t*)elem->GetAttrValue(g_pAttrType);
+            if (type == 0 || _wcsicmp(type, L"text") == 0 || _wcsicmp(type, L"password") == 0 ||
+                _wcsicmp(type, L"hidden") == 0) {
+                mgr->GetValue(elem, &str);
+                callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            } else if (_wcsicmp(type, L"checkbox") == 0 || _wcsicmp(type, L"radio") == 0) {
+                mgr->GetValue(elem, &str);
+                if (!str.empty())
+                    callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            } else if (_wcsicmp(type, L"submit") == 0) {
+                const u16* value = elem->GetAttrValue(g_pAttrValue);
+                const u16* name = elem->GetAttrValue(g_pAttrName);
+                if (value != 0 && name != 0 && elem == mpActiveSubmit)
+                    callback(name, value, ctx);
+            } else if (_wcsicmp(type, L"file") == 0) {
+                // not supported: contributes nothing
+            } else if (_wcsicmp(type, L"image") == 0) {
+                // not supported: contributes nothing
             }
         } else if (elementType == 0x18 || elementType == 0x1a) {
-            mode = kCollect;
-        }
-        if (mode == kCollect) {
             mgr->GetValue(elem, &str);
-            ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
-        } else if (mode == kCollectChecked) {
-            mgr->GetValue(elem, &str);
-            if (str.mpBegin != str.mpEnd)
-                ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+            callback(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
         }
-        if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-            operator delete[](str.mpBegin);
     }
-    {
-        IntList* list = &elem->mChildNodes;
-        void* end = (char*)elem + 0x18;
-        for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-            if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
-                self->GatherControlValues((Element*)n, cb, ctx, arg4);
-        }
+    IntList* list = &elem->mChildNodes;
+    void* end = (char*)elem + 0x18;
+    Node* first = ListHead(list);
+    for (Node* n = first; n != ListEndP(end); n = ListNext(n)) {
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
+            GatherControlValues((Element*)n, cb, ctx, arg4);
     }
 }
 
@@ -600,23 +598,23 @@ extern const wchar_t kEmptyString16[];
 // @ 0x008e4f20
 void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
 {
-    Form* self = this;
-    IFormControlMgr* mgr = (IFormControlMgr*)((Document*)self->mpDocument)->mpFormControlMgr;
-    if (((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) != 0) {
+    IFormControlMgr* mgr = (IFormControlMgr*)((Document*)mpDocument)->mpFormControlMgr;
+    if (((ElementVirtuals*)elem)->IsFormControl()) {
         switch (elem->mElementType) {
         case 0x17: {
-            const u16* type = elem->GetAttrValue(g_pAttrType);
+            const wchar_t* type = (const wchar_t*)elem->GetAttrValue(g_pAttrType);
             const u16* value = elem->GetAttrValue(g_pAttrValue);
-            if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrCheckbox) == 0) {
+            if (_wcsicmp(type, (const wchar_t*)g_pAttrCheckbox) == 0) {
                 bool checked = elem->GetAttrValue(g_pAttrChecked) != 0;
                 mgr->SetValue(elem, checked ? value : 0);
-            } else if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrRadio) == 0) {
-                const wchar_t* name = (const wchar_t*)elem->GetAttrValue(g_pAttrName);
+            } else if (_wcsicmp(type, (const wchar_t*)g_pAttrRadio) == 0) {
+                const u16* name = elem->GetAttrValue(g_pAttrName);
+                const wchar_t* key = (const wchar_t*)name;
                 const u16* checked = elem->GetAttrValue(g_pAttrChecked);
                 if (name != 0 && value != 0) {
-                    Style::CounterMap::iterator it = ((Style::CounterMap*)map)->find(name);   // folded: one find for both maps
+                    Style::CounterMap::iterator it = ((Style::CounterMap*)map)->find(key);   // folded: one find for both maps
                     if ((void*)it.mpNode == map->mpBucketArray[map->mnBucketCount] || checked != 0)
-                        (*map)[name] = (const wchar_t*)value;
+                        (*map)[key] = (const wchar_t*)value;
                 }
             } else {
                 mgr->SetValue(elem, value != 0 ? value : ((u16*)kEmptyString16));
@@ -629,25 +627,19 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
             break;
         }
         case 0x1a: {
-            void (__thiscall* collect)(Element*, WStr16*) =
-                (void (__thiscall*)(Element*, WStr16*))(*(void***)elem)[0x8 / 4];
             WStr16 str;
-            str.mpBegin = ((u16*)gEmptyString16);
-            str.mpEnd = ((u16*)gEmptyString16);
-            str.mpCapacity = ((u16*)gEmptyString16) + 1;
-            collect(elem, &str);
+            ((ElementVirtuals*)elem)->GetTextContent(str);
             mgr->SetValue(elem, str.mpBegin);
-            if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-                operator delete[](str.mpBegin);
             break;
         }
         }
     }
     IntList* list = &elem->mChildNodes;
     void* end = (char*)elem + 0x18;
-    for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
+    Node* first = ListHead(list);
+    for (Node* n = first; n != ListEndP(end); n = ListNext(n)) {
         if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
-            self->ResetControlValues((Element*)n, map);
+            ResetControlValues((Element*)n, map);
     }
 }
 

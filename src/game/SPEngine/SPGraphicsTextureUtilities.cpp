@@ -308,7 +308,6 @@ struct CJob {
     int mSlot;                                                  // +0x1c
     void* mpReturn;                                             // +0x20
     void* mpCleanup;                                            // +0x24
-    int Release();                                              // @ 0x00690120
     void Attach(void* d);                                       // @ 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
     __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }
@@ -320,8 +319,16 @@ struct AutoJob {
     CJob* p;
     AutoJob() : p(0) {}
     ~AutoJob() { if (p) ((SP::cJob*)p)->Release(); }
-    void Reset() { CJob* t = p; if (t) { p = 0; ((SP::cJob*)t)->Release(); } }
+    void Reset() {
+        if (p) {
+            CJob* old = p;
+            p = 0;
+            ((SP::cJob*)old)->Release();
+        }
+    }
+    CJob* Detach() { CJob* job = p; p = 0; return job; }        // gives up the reference
 };
+inline void SetCallback(CJob* job, void* callback, void* data) { job->mpCallback = callback; job->mpCallbackData = data; }
 
 struct Sched {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -1990,6 +1997,11 @@ ImageVector* ImageVector::ScalarDelete(unsigned int flags)
     return this;
 }
 
+// The empty image, out of line in retail (0x00704b30). Its body is visible here, so cl knows that it cannot throw and
+// gives the `new` below no cleanup state.
+inline SP::cIImageData::cIImageData() {}
+SP::cImageDataRaw::cImageDataRaw() : mWidth(0), mHeight(0), mFormat(kUnknown), mData(0) {}
+
 // @ 0x007b0430
 bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out)
 {
@@ -2008,31 +2020,26 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
     Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-        SP::cImageDataRaw* outData = new ("Graphics", 0, 0, 0, 0) SP::cImageDataRaw;
-        AutoRC<SP::cImageDataRaw> d(outData);
-        outData->mWidth = src->mWidth;
-        outData->mHeight = src->mHeight;
-        outData->mFormat = (SP::cIImageData::tFormatType)mode;
-        outData->mData = (unsigned char*)operator new[](
-            ((src->mHeight + 3) >> 2) * ((src->mWidth + 3) >> 2) * blockBytes,
-            "Graphics", 0, 0, 0, 0);
-        {
-            DxtJobData* rec = new ("Graphics", 0, 0, 0, 0) DxtJobData;
-            AutoRC<DxtJobData> r(rec);
-            rec->mSource = src;
-            rec->mOutput = outData;
-            rec->mMode = extra;
-            rec->mQuality = quality;
-            rec->mBlockSize = blockBytes;
-            rec->mMessageID = 0;
-            rec->mMessage.Reset();
-            job.p->Attach(rec);
-            job.p->mSlot = 0;
-            job.p->mpCallback = (void*)&CompressDXTCallback;
-            job.p->mpCallbackData = rec;
-            *out = job.p;
-            job.p = 0;
-        }
+        const int blocksWide = (src->mWidth + 3) >> 2;
+        const int blockCount = blocksWide * ((src->mHeight + 3) >> 2);
+        AutoRC<SP::cImageDataRaw> image(new ("Graphics", 0, 0, 0, 0) SP::cImageDataRaw);
+        image.p->mWidth = src->mWidth;
+        image.p->mHeight = src->mHeight;
+        image.p->mFormat = (SP::cIImageData::tFormatType)mode;
+        image.p->mData = new ("Graphics", 0, 0, 0, 0) unsigned char[blockCount * blockBytes];
+
+        AutoRC<DxtJobData> data(new ("Graphics", 0, 0, 0, 0) DxtJobData);
+        data.p->mSource = src;
+        data.p->mOutput = image.p;
+        data.p->mMode = extra;
+        data.p->mQuality = quality;
+        data.p->mBlockSize = blockBytes;
+        data.p->mMessageID = 0;
+        data.p->mMessage.Reset();
+        job.p->Attach(data.p);
+        job.p->mSlot = 0;
+        SetCallback(job.p, (void*)&CompressDXTCallback, data.p);
+        *out = job.Detach();
         return true;
     }
     return false;
@@ -2284,7 +2291,6 @@ struct TextureView_007b10d0 {
     ImageRefs_007b10d0 mImages;        // +0x0c
 };
 inline ImageRefs_007b10d0& TextureImages_007b10d0(TexData* data) { return *(ImageRefs_007b10d0*)((char*)data + 0x0c); }
-inline void SetCallback_007b10d0(CJob* job, void* callback, void* data) { job->mpCallback = callback; job->mpCallbackData = data; }
 struct ImageRef_007b10d0 {
     Img* mpObject;
     Img* operator->() const { return mpObject; }
@@ -2348,7 +2354,7 @@ extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* own
         }
         if (s->Acquire(&job)) {
             job.p->Attach(h.p);
-            SetCallback_007b10d0(job.p, (void*)&UploadTextureCallback, h.p);
+            SetCallback(job.p, (void*)&UploadTextureCallback, h.p);
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
             ((SP::cJob*)job.p)->Resume();
@@ -2363,48 +2369,38 @@ extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* own
 // @ 0x007b13b0
 bool CreateMipmapChainJob(Img* img, CJob** out, char flag)
 {
-    unsigned w = img->mWidth;
-    if (w != (unsigned)img->mHeight || (w & (w - 1)) != 0)
+    int size = img->mWidth;
+    if (img->mWidth != img->mHeight || (img->mWidth & (img->mWidth - 1)) != 0)
         return false;
     if ((flag != 0 || img->mFormat != 1) && img->mFormat != 2)
         return false;
     int mips = 0;
-    for (int t = (int)w; t != 0; t >>= 1)
+    for (int t = size; t != 0; t >>= 1)
         ++mips;
     AutoJob job;
     Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-        MipChain* mc = new ("Graphics", 0, 0, 0, 0) MipChain;
-        AutoRC<MipChain> list(mc);
+        AutoRC<MipChain> list(new ("Graphics", 0, 0, 0, 0) MipChain);
         list.p->resize(mips);
         list.p->b[0] = img;
         for (int i = 1; i < mips; ++i) {
             Img* src = list.p->b[i - 1].p;
-            Img* r;
             if (img->mFormat == 1)
-                r = new ("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
+                list.p->b[i] = new ("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
             else
-                r = new ("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
-            list.p->b[i] = r;
+                list.p->b[i] = new ("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
         }
-        DxtData* d = new ("Graphics", 0, 0, 0, 0) DxtData;
-        AutoRC<DxtData> data(d);
+        AutoRC<DxtData> data(new ("Graphics", 0, 0, 0, 0) DxtData);
         data.p->chain = list.p;
         data.p->mMessage = 0;
-        ICom* t = data.p->mHandler.p;
-        if (t) {
-            data.p->mHandler.p = 0;
-            t->Release();
-        }
+        data.p->mHandler.Reset();
         data.p->mFlag = flag;
         job.p->Attach(data.p);
         job.p->mSlot = 1;
-        job.p->mpCallback = (void*)&StepMipmapCallback;
-        job.p->mpCallbackData = data.p;
+        SetCallback(job.p, (void*)&StepMipmapCallback, data.p);
         job.p->mThreadAffinity = 1;
-        *out = job.p;
-        job.p = 0;
+        *out = job.Detach();
         return true;
     }
     return false;

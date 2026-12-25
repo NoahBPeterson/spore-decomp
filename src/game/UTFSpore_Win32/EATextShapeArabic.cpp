@@ -458,6 +458,11 @@ struct LookupPtrVector {
     // eastl::vector<OTFLookup*>::DoAssignFromIterator (0x008a1db0).  The third argument is the
     // iterator-category tag, passed by value.
     void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, uint32_t nContext);
+
+    LookupPtrVector& operator=(const LookupPtrVector& other);
+    OTFLookup** erase(OTFLookup** ppFirst, OTFLookup** ppLast);
+    void clear() { erase(mpBegin, mpEnd); }
+    void DoDestroyValues(OTFLookup** ppFirst, OTFLookup** ppLast);
 };
 }
 }
@@ -960,22 +965,32 @@ namespace EA { namespace Text {
 // The empty iterator tag that the range assign takes by value.
 struct ForwardTag { ForwardTag() {} };
 struct LookupPtrVectorView { void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, ForwardTag tag); };   // 0x008a1db0
-// eastl::vector<OTFLookup*>::operator=: clear(), then assign the other range.
-static inline void AssignLookupArray(LookupPtrVector& arr, const LookupPtrVector& other)
+
+// eastl::copy for trivially copyable elements: returns the end of the copied range.
+inline OTFLookup** CopyLookupPtrs(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, OTFLookup** ppDest)
 {
-  if (&arr != &other) {
-    OTFLookup** const pLast = arr.mpEnd;
-    OTFLookup** const pFirst = arr.mpBegin;
-    memcpy(pFirst, pLast, (char*)arr.mpEnd - (char*)pLast);
-    arr.mpEnd -= (pLast - pFirst);
-    ((LookupPtrVectorView&)arr).AssignRange(other.mpBegin, other.mpEnd, ForwardTag());
+  return (OTFLookup**)memcpy(ppDest, ppFirst, (size_t)((uintptr_t)ppLast - (uintptr_t)ppFirst)) + (ppLast - ppFirst);
+}
+// A pointer element has no destructor to run, so the loop is empty.
+inline void LookupPtrVector::DoDestroyValues(OTFLookup** ppFirst, OTFLookup** ppLast)
+{
+  for (; ppFirst < ppLast; ++ppFirst) {
   }
 }
-static inline void AssignFeatureLookup(FeatureLookup& dst, const FeatureLookup& src)
+inline OTFLookup** LookupPtrVector::erase(OTFLookup** ppFirst, OTFLookup** ppLast)
 {
-  dst.mFeatureTag = src.mFeatureTag;
-  dst.mGlyphFlags = src.mGlyphFlags;
-  AssignLookupArray(dst.mLookupPtrArray, src.mLookupPtrArray);
+  OTFLookup** const ppPosition = CopyLookupPtrs(ppLast, mpEnd, ppFirst);
+  DoDestroyValues(ppPosition, mpEnd);
+  mpEnd -= (ppLast - ppFirst);
+  return ppFirst;
+}
+inline LookupPtrVector& LookupPtrVector::operator=(const LookupPtrVector& other)
+{
+  if (this != &other) {
+    clear();
+    ((LookupPtrVectorView*)this)->AssignRange(other.mpBegin, other.mpEnd, ForwardTag());
+  }
+  return *this;
 }
 }}  // namespace EA::Text
 
@@ -986,7 +1001,7 @@ FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLook
                                   FeatureLookup* pDest)
 {
   for (; pFirst != pLast; ++pDest, ++pFirst)
-    AssignFeatureLookup(*pDest, *pFirst);
+    *pDest = *pFirst;
 
   return pDest;
 }
@@ -1072,7 +1087,7 @@ void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
                         const FeatureLookup* pValue)
 {
   for (; pFirst != pLast; ++pFirst)
-    AssignFeatureLookup(*pFirst, *pValue);
+    *pFirst = *pValue;
 }
 }}  // namespace EA::Text
 

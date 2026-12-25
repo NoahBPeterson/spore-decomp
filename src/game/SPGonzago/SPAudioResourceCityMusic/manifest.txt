@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPAudioResourceCityMusic.cpp  ??0cResourceCityMusic@@QAE@XZ  00eb1d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioResourceCityMusic.cpp  ?resize@VectorI@@QAEXI@Z  00eb2070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioResourceCityMusic.cpp  ?CreateResource@cFactoryCityMusic@@QAE_NPAXPAPAXII@Z  00eb1dc0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioResourceCityMusic.cpp  ?WriteResource@cFactoryCityMusic@@QAE_NPAVcResourceCityMusic@@PAVcWriter@@PAX2@Z  00eb1c10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

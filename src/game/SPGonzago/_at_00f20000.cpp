@@ -42,6 +42,9 @@ extern wchar_t gEmptyString16[];
 #include "SP/Accessor.h"
 #include "Simulator/Serialization.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/cIPropertyManager.h"
+#include "cSPBoundingBox.h"
+#include "cSPVector3.h"
 #include "SP/cGonzagoPhysics.h"
 #include "EA/ResourceMan/Manager.h"
 namespace EA { namespace ResourceMan { class Key; }}
@@ -704,7 +707,7 @@ struct Evt {
     virtual void  vd0();
     virtual void  vd4();
     virtual void  vd8();
-    virtual void  vdc(void* v);
+    virtual void  vdc(const struct LocomotionRequest& request);
     virtual void  ve0();
     virtual void  ve4();
     virtual void  ve8();
@@ -1055,10 +1058,6 @@ extern "C" int*   FUN_00b18e00(int*);                                  // 0x00b1
 extern "C" int    sk_unshift(int, unsigned int);                        // 0x00f20c90
 extern "C" void   FUN_00f22710(int*, int*);                            // 0x00f22710
 
-// 0x00f21850: one float property of a property-manager entry
-typedef bool (__thiscall *HasPropFn_00f21850)(void* self, unsigned id, EA::Variant** out);
-#define F21850_REF_RELEASE(p) ((void(__thiscall*)(void*))VFN((p), 4))((p))
-
 // 0x00f22930: editor verb applying a property to every inventory item
 struct Owner_s00f2_2930 {
     char pad[0xe58];
@@ -1134,7 +1133,12 @@ static inline int IntOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigned int key) 
 
 // 0x00f22aa0 .. 0x00f235e0: drama-event spawner helpers
 struct V3f { float x, y, z; };
-struct LocomotionRequest { void* mpData; int pad[28]; LocomotionRequest(); };  // ctor 0x00ac9850
+struct LocomotionRequest {
+    void* mpData;
+    int pad[28];
+    LocomotionRequest();  // 0x00ac9850
+    ~LocomotionRequest() { if (mpData && ((int*)mpData)[-1] != 0) operator delete[](mpData); }
+};
 static float GetPropF(void* p, unsigned int key, void** out)
 {
     float v;
@@ -1981,70 +1985,60 @@ struct IEffect_f21d {
 extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
 // ---- items of slice s00f21850 end
 
-// @ 0x00f21850
-void __cdecl FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3, float* param_4,
-                          float* param_5, float* param_6)
+template <typename T> static inline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+template <typename T> static inline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// Reads one typed property of list into value; value is left alone when list is null, or the property is missing or of another type.
+static inline bool ReadFloatProperty(const SP::cPropertyList* list, uint32_t propertyID, float& value)
 {
-    *param_6 = 1.0f;
-    *param_3 = 1.0f;
-    *param_2 = 1.0f;
-    void* local = 0;
-    void* mgr = (void*)SP::PropertyManager();
-    if (local) {
-        void* t = local;
-        local = 0;
-        F21850_REF_RELEASE(t);
+    const EA::Variant* prop;
+    if (list && list->GetProperty(propertyID, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
+        value = *prop->GetFloat();
+        return true;
     }
-    if (!((bool(__thiscall*)(void*, unsigned, unsigned, void**))VFN(mgr, 0x2c))(mgr, param_1[0], param_1[2], &local)) {
-        if (local)
-            F21850_REF_RELEASE(local);
+    return false;
+}
+static inline bool ReadUint32Property(const SP::cPropertyList* list, uint32_t propertyID, uint32_t& value)
+{
+    const EA::Variant* prop;
+    if (list && list->GetProperty(propertyID, &prop) && prop->mTypeId == EA::Variant::kTypeUint32) {
+        value = *prop->GetUint32();
+        return true;
+    }
+    return false;
+}
+
+// The scale of a noun and its allowed range, from the noun's property list. For a noun in state 2 all three are multiplied by the
+// factor of its kind, and some kinds narrow the range to the pair stored for the noun's second key (+0x28).
+// @ 0x00f21850
+void __cdecl FUN_00f21850(unsigned int* noun, float* minScale, float* maxScale, float* baseMinScale,
+                          float* baseMaxScale, float* scale)
+{
+    *minScale = *maxScale = *scale = 1.0f;
+    EA::AutoRefCount<SP::cPropertyList> list;
+    if (!SP::PropertyManager()->GetPropertyList(noun[0], noun[2], list.AsPPTypeParam()))
         return;
-    }
-    EA::Variant* prop;
-    void* o = local;
-    if (o) {
-        if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611535u, &prop) && prop->mTypeId == 0xd)
-            *param_6 = *prop->GetFloat();
-        o = local;
-        if (o) {
-            if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611549u, &prop) && prop->mTypeId == 0xd)
-                *param_2 = *prop->GetFloat();
-            o = local;
-            if (o) {
-                if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x761154fu, &prop) && prop->mTypeId == 0xd)
-                    *param_3 = *prop->GetFloat();
-                o = local;
-            }
-        }
-    }
-    *param_4 = *param_2;
-    *param_5 = *param_3;
-    if (param_1[9] != 2) {
-        if (local)
-            F21850_REF_RELEASE(local);
+    ReadFloatProperty(list, 0x7611535, *scale);
+    ReadFloatProperty(list, 0x7611549, *minScale);
+    ReadFloatProperty(list, 0x761154f, *maxScale);
+    *baseMinScale = *minScale;
+    *baseMaxScale = *maxScale;
+    if (noun[9] != 2)
         return;
-    }
-    unsigned kind;
-    if (local && ((HasPropFn_00f21850)VFN(local, 0x24))(local, g_016c83b8, &prop) && prop->mTypeId == 0xa)
-        kind = *prop->GetUint32();
-    else
-        kind = (unsigned)param_1;
-    float scale = FUN_00f200c0(param_1[0xb], (int)kind);
-    *param_6 = *param_6 * scale;
-    *param_2 = *param_2 * scale;
-    *param_3 = *param_3 * scale;
-    *param_4 = *param_2;
-    *param_5 = *param_3;
+    uint32_t kind;  // not set when the noun has no kind property (retail does the same)
+    ReadUint32Property(list, g_016c83b8, kind);
+    float factor = FUN_00f200c0(noun[0xb], kind);
+    *scale *= factor;
+    *minScale *= factor;
+    *maxScale *= factor;
+    *baseMinScale = *minScale;
+    *baseMaxScale = *maxScale;
     if (kind == 8 || kind == 0xf || kind == 0xb) {
-        float lo, hi;
-        FUN_00eed0b0((unsigned)((char*)param_1 + 0x28), &lo, &hi);
-        const float* m1 = (*param_2 > lo) ? &lo : param_2;
-        *param_2 = *m1;
-        const float* m2 = (hi > *param_3) ? &hi : param_3;
-        *param_3 = *m2;
+        float low, high;
+        PropertyPairRead((const ResourceKey*)&noun[10], &low, &high);
+        *minScale = MinOf(*minScale, low);
+        *maxScale = MaxOf(*maxScale, high);
     }
-    if (local)
-        F21850_REF_RELEASE(local);
 }
 
 // @ 0x00f21a90
@@ -2522,71 +2516,86 @@ void FUN_00f233b0(int* ev, int* noun)
     }
 }
 
+static inline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static inline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline Vector3 Scale(const Vector3& v, float factor)
+{
+    Vector3 r;
+    r.x = v.x * factor;
+    r.y = v.y * factor;
+    r.z = v.z * factor;
+    return r;
+}
+static inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The model's forward axis (0x015ada7c) turned by an orientation.
+static __forceinline cSPVector3 ForwardOf(const float* orientation)
+{
+    Vector3 rotated;
+    return *(const Vector3*)sub_59aed0(&rotated.x, DAT_015ada7c, (void*)orientation);
+}
+static inline bool IsFlag9Set(const int* noun) { return (*(const unsigned int*)((const char*)noun + 0xb58) >> 9) & 1; }
+
+// Once per noun (+0xe61): when the noun's centre is not behind the event's position, pushes the noun along the event's forward
+// axis so that it moves that way at twice the speed of the event's table row (+0x4a0), then starts the event's effect.
 // @ 0x00f235e0
 void FUN_00f235e0(int* ev, int* noun)
 {
-    void* mgr = *(void**)((char*)gpGlobalUI + 0x78);
-    ((cSPEditorVerbTray*)mgr)->Refresh(((Evt*)ev)->v04(), noun);
+    Evt* const event = (Evt*)ev;
+    void* tray = *(void**)((char*)gpGlobalUI + 0x78);
+    ((cSPEditorVerbTray*)tray)->Refresh(event->v04(), noun);
     if (*(char*)((char*)noun + 0xe61) == 1)
         return;
 
-    float tmp[3];
-    float* dp = sub_59aed0(tmp, (void*)DAT_015ada7c,
-                           ((Evt*)((Evt*)ev)->v08())->v30());
-    float d0 = dp[0];
-    float d1 = dp[1];
-    float d2 = dp[2];
+    cSPVector3 forward = ForwardOf(((Evt*)event->v08())->v30());
+    int* owner = ev - 0xd;
+    Evt* spatial = owner ? (Evt*)((Evt*)owner)->v0c(0x1186577) : 0;
+    Evt* body = (Evt*)((char*)noun + 0xc0);
 
-    int* sub = ev - 0xd;
-    void* rr = sub ? (void*)((Evt*)sub)->v0c(0x1186577) : 0;
-
-    float bb[6];
-    float* q = ((Evt*)((char*)noun + 0xc0))->v6c(bb);
-    V3f mm;
-    float* c = q + 3;
-    mm.x = (c[0] + q[0]) * kCtlHalf;
-    mm.y = (c[1] + q[1]) * kCtlHalf;
-    mm.z = (c[2] + q[2]) * kCtlHalf;
-    tmp[0] = mm.x;
-    tmp[1] = mm.y;
-    tmp[2] = mm.z;
-
-    float* pp = ((Evt*)rr)->v2c();
-    float dot = (tmp[1] - pp[1]) * d1 + (tmp[2] - pp[2]) * d2 + (tmp[0] - pp[0]) * d0;
-    if (0.0f > dot)
+    cSPBoundingBox boxStorage;
+    const cSPBoundingBox* box = (const cSPBoundingBox*)body->v6c(&boxStorage);
+    cSPVector3 center = Scale(Add(box->mMin, box->mMax), 0.5f);
+    if (0.0f > Dot(Subtract(center, *(const Vector3*)spatial->v2c()), forward))
         return;
 
-    int* g = ((Fns*)*(void**)((char*)gpGlobalUI + 0x74))->f3f950(((Evt*)ev)->v04());
-    float speed = *(float*)((char*)g + 0x4a0) * DAT_01470f1c;
-    float* vel = ((Fns*)((char*)noun + 0xc0))->d20610();
-    float t = speed - (vel[1] * d1 + vel[2] * d2 + vel[0] * d0);
-    float d2v[3];
-    d2v[0] = d0 * t;
-    d2v[1] = d1 * t;
-    d2v[2] = d2 * t;
+    Fns* table = (Fns*)*(void**)((char*)gpGlobalUI + 0x74);
+    float speed = *(float*)((char*)table->f3f950(event->v04()) + 0x4a0) * 2.0f;
+    const Vector3& velocity = *(const Vector3*)((Fns*)body)->d20610();
+    float missing = speed - Dot(velocity, forward);
+    cSPVector3 impulse = Scale(forward, missing);
 
-    if (((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1) != 0) {
-        LocomotionRequest req;
-        ((Evt*)((char*)noun + 0xc0))->vdc(&req);
-        if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-            operator delete[](req.mpData);
-    }
+    if (IsFlag9Set(noun))
+        body->vdc(LocomotionRequest());
 
-    ((Fns*)((char*)noun + 0xc0))->c446d0(d2v, 0);
+    ((Fns*)body)->c446d0(&impulse, 0);
     ((Fns*)noun)->c12310(0x7b5063e, -1, 0);
-    float v = kCtlHalf;
     *(char*)((char*)noun + 0x137) = 0;
     *(int*)((char*)noun + 0x2b0) = 3;
     *(char*)((char*)noun + 0x164) = 1;
     *(char*)((char*)noun + 0xe61) = 1;
-    FUN_00f20350((IVObj*)noun, v, (void(__cdecl*)(UIEntry*))FUN_00f20b20);
+    FUN_00f20350((IVObj*)noun, 0.5f, (void(__cdecl*)(UIEntry*))FUN_00f20b20);
 
-    int* r1 = ((Evt*)ev)->v08();
-    int* r2 = ((Evt*)ev)->v08();
-    int* r3 = ((Evt*)ev)->v08();
-    FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
-                 (unsigned int)FUN_00ac8fa0((int*)ev[6], (int)DAT_016c83a4, 0));
-    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)ev[6], (int)DAT_016c83b0, 0));
+    Evt* scaleSource = (Evt*)event->v08();
+    Evt* orientationSource = (Evt*)event->v08();
+    Evt* positionSource = (Evt*)event->v08();
+    int* effectProperties = (int*)ev[6];
+    FUN_00f21d30((Vec3_f21d*)positionSource->v2c(), (Quat_f21d*)orientationSource->v30(), scaleSource->v34(),
+                 (unsigned int)FUN_00ac8fa0(effectProperties, (int)DAT_016c83a4, 0));
+    int* idProperties = (int*)ev[6];
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0(idProperties, (int)DAT_016c83b0, 0));
 }
 
 
@@ -5277,17 +5286,22 @@ struct KeyVec_s2b3d0 {
     T12* b; T12* e; T12* c; unsigned int mAllocator[2];
     KeyVec_s2b3d0() : b(0), e(0), c(0) {}
     ~KeyVec_s2b3d0() { if (b && ((int*)b)[-1] != 0) ::operator delete[](b); }
-    void DoInsertValue(T12* pos, const T12* v);       // @ 0x4e3e10
+    __declspec(noalias) void DoInsertValue(T12* pos, const T12* v);       // @ 0x4e3e10
     __forceinline T12* EraseAll(T12* first, T12* last) { return ((Vec12*)this)->erase(first, last); }     // @ 0x50f740
     __forceinline void push_back(const T12& k) {
         if (e < c) { T12* p = e; e = p + 1; if (p) { *p = k; } }
         else DoInsertValue(e, &k);
     }
-    __forceinline void erase(T12* first, T12* last) {
-        T12* const end = e;
-        T12* d = first;
-        for (T12* s = last; s != end; ++s, ++d) *d = *s;
+    static inline T12* Copy(T12* first, T12* last, T12* result) {
+        for (; first != last; ++first, ++result) *result = *first;
+        return result;
+    }
+    static inline void Destruct(T12* first, T12* last) { for (; first != last; ++first) first->~T12(); }
+    __forceinline T12* erase(T12* first, T12* last) {
+        T12* const position = Copy(last, e, first);
+        Destruct(position, e);
         e -= (last - first);
+        return first;
     }
 };
 inline Id* CopyIds_s2b3d0(Id* first, Id* last, Id* result)
@@ -5389,30 +5403,36 @@ bool PropBaseA22::sub_f2b3d0()
     return ok;
 }
 
+// The sorted, unique keys of every reference Collect finds for flags; references that cannot be resolved are left out.
 // @ 0x00f2b4f0
 void PropBaseA22::FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags)
 {
     out->EraseAll(out->b, out->e);
-    PtrVec_s2b3d0 v;
-    Collect(&v, flags, 0);
-    unsigned int n = (unsigned int)(v.e - v.b);
-    for (unsigned int i = 0; i < n; i++) {
-        Ref_s2b3d0* r = v.b[i];
-        T12 k = r->key;
-        unsigned int lo = r->idLo, hi = r->idHi;
-        unsigned int f = r->f0c;
-        if (f != 0) ResolveInPlace_s2b3d0((Ref_s2b3d0*)&k, &f);
-        bool have = true;
-        if ((lo & hi) != 0xffffffff) {
-            T12 t; t.a = 0; t.b = 0; t.c = 0;
-            if (ResolveId_s2b3d0(lo, hi, &t)) k = t; else have = false;
+    PtrVec_s2b3d0 refs;
+    Collect(&refs, flags, 0);
+    const unsigned int count = refs.size();
+    for (unsigned int i = 0; i < count; i++) {
+        const Ref_s2b3d0* const ref = refs.b[i];
+        T12 key = ref->key;
+        const unsigned __int64 id = ref->id;
+        unsigned int remapID = ref->f0c;
+        if (remapID != 0)
+            fn25a40((AssetKey3*)&key, &remapID);
+        bool found = true;
+        if (id != (unsigned __int64)-1) {
+            T12 resolved = { 0, 0, 0 };
+            if (ResolveId_s2b3d0(id, &resolved))
+                key = resolved;
+            else
+                found = false;
         }
-        if (have && k.a != 0) out->push_back(k);
+        if (found && key.a != 0)
+            out->push_back(key);
     }
     SortKeys(out->b, out->e);
-    T12* end = out->e;
-    T12* newEnd = (T12 *)(unique((EA::ResourceMan::Key *)out->b, (EA::ResourceMan::Key *)end));
-    out->erase(newEnd, end);
+    T12* const begin = out->b;
+    T12* const end = out->e;
+    out->erase((T12*)unique((EA::ResourceMan::Key*)begin, (EA::ResourceMan::Key*)end), end);
 }
 
 // @ 0x00f2b690

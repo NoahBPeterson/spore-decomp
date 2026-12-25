@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
 007b10d0  542  SP::RegisterImagesAsTexture: complete; register allocation (null const reg) differs, flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
-007b13b0  597  DXT mip-chain job creation: complete; register allocation (null const reg) and failure-path placement differ, flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]

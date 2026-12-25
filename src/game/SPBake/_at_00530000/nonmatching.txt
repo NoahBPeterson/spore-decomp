@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0053e1d0  451  paint-key init: complete, equivalence PASS (400 valid inputs, 100.0% coverage, 0 mismatches); 367 bytes differ -- the /Od frame/slot map (this slot at -0x20 vs -0xc) and the inlined per-channel bit helper. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0053eba0  250  point -> packed color: complete, equivalence PASS (389 valid inputs, 81.9% coverage, 0 mismatches); /Od local-slot layout differs (147 vs 250 bytes). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0053eaa0  0  other: moved from match/slices/s0053e120/s0053e120.cpp
 0053eb10  0  other: moved from match/slices/s0053e120/s0053e120.cpp

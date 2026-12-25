@@ -572,12 +572,6 @@ struct IvObj {
     void FUN_00dde590(void* q);                         // 0x00dde590
 };
 class Matrix3 { };
-namespace SP { namespace FunctionalMatch { struct Dest {
-    void  FUN_004e39a0(int a, int b);                   // 0x004e39a0  destroy a temp
-    void  FUN_006bac90(void* src);                      // 0x006bac90
-    void* FUN_00558830(int z);                          // 0x00558830  build, returns the out buffer
-    void* FUN_00558960(int a, int b, int c);            // 0x00558960  build, returns the out buffer
-}; }} using ::SP::FunctionalMatch::Dest;
 #define VT(o)       (*(void***)(o))
 #define VSLOT(o, n) (VT(o)[(n) / 4])
 static __forceinline char  vc0_char(void* o, int n)
@@ -670,9 +664,6 @@ struct Q {                              // 0x00dda500 normalised pose
     float x, y, z, w;
     float m[9];
 };
-struct S9 { int v[9]; };                // 0x00ddaf70 nine-dword payload
-struct Vec12 { char* b; char* e; char* c; };
-typedef void (__cdecl* CB34)(void*, void*, S9, S9);
 // ---- items of slice s00dda3b0 end
 
 // ---- items of slice s00ddbe40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1210,7 +1201,7 @@ struct ConstraintVec {
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpBegin;
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpEnd;
     SP::FunctionalMatch::Constraint_s00dd_cdc0* mpCapacity;
-    sp_vector_allocator mAllocator;
+    EA::Allocator::EASTLCoreAllocator mAllocator;
     ConstraintVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ConstraintVec();
     __forceinline void DoDestroyValues(SP::FunctionalMatch::Constraint_s00dd_cdc0* first, SP::FunctionalMatch::Constraint_s00dd_cdc0* last)
@@ -1236,13 +1227,9 @@ struct Constraint_s00dd_cdc0 {
     int mMin;
     int mMax;
     ConstraintVec mConstraints;
+    Constraint_s00dd_cdc0(Sentinel);                                                    // 0x00558830
     Constraint_s00dd_cdc0(unsigned int param, EqualConstraint_s00dd_cdc0, int value);   // 0x00558960
     Constraint_s00dd_cdc0(const Constraint_s00dd_cdc0& other);                          // 0x00606880
-    ~Constraint_s00dd_cdc0()
-    {
-        mConstraints.DoDestroyValues(mConstraints.mpBegin, mConstraints.mpEnd);
-        FreeArray(mConstraints.mpBegin);
-    }
 };
 }
 }
@@ -1260,18 +1247,25 @@ inline ConstraintVec::~ConstraintVec()
 }
 struct ResourceKey {
     uint32_t mInstanceID, mTypeID, mGroupID;
+    ResourceKey() : mInstanceID(0), mTypeID(0), mGroupID(0) {}
 };
 struct KeyVec_s00dd_cdc0 {
     ResourceKey* mpBegin;
     ResourceKey* mpEnd;
     ResourceKey* mpCapacity;
-    sp_vector_allocator mAllocator;
+    EA::Allocator::EASTLCoreAllocator mAllocator;
     KeyVec_s00dd_cdc0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec_s00dd_cdc0() { FreeArray(mpBegin); }
 };
 class cISPObjectTemplateDB_s00dd_cdc0 {
 public:
-    V4(d0) V4(d1) V4(d2) V1(d3) V1(d4)                            // slots 0..13
+    __forceinline void FindMatching(KeyVec_s00dd_cdc0& results, const SP::FunctionalMatch::Constraint_s00dd_cdc0& constraint,
+                                    const SP::FunctionalMatch::Constraint_s00dd_cdc0& end)
+    {
+        FindAssetsV(results, constraint, end);
+    }
+    V4(d0) V4(d1) V4(d2) V1(d3)                                   // slots 0..12
+    virtual void FindAssetsV(KeyVec_s00dd_cdc0& results, ...);    // +0x34, constraints up to a kEndConstraint one
     virtual void FindAssets(KeyVec_s00dd_cdc0& results, const ConstraintVec& query);   // +0x38
 };
 struct IPropertyManager_s00dd_cdc0 {
@@ -1427,6 +1421,11 @@ void InterpolateGlobals(float fAlpha);
 void PostInterfaceMessage(uint32_t nId, int nValue);
 // ---- items of slice s00ddf990 end
 
+struct VehicleRange {
+    cVehicle** mpBegin;
+    cVehicle** mpEnd;
+};
+
 // @ 0x00dd0380
 bool cMilitaryAttackCityOrder::OnTick(float)
 {
@@ -1438,30 +1437,31 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (CivModeStrategy()->IsValid()) {
-        void* pPlayerCity = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
-        if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
+        cCity* pPlayerCity = (cCity*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+        if (pPlayerCity->mpSomething_44c == mpCity)
             return false;
     }
-    if (mpCity->GetCivilization()->v4c() == mAttackerId)
+    uint32_t nOwnerId = mpCity->GetCivilization()->v4c();
+    if (nOwnerId == mAttackerId)
         return false;
 
     bool bAnyTarget = false;
     bool bAnyCityOrder = false;
-    cVehicle** it = mVehiclesBegin;
-    cVehicle** pEnd = mVehiclesEnd;
-    while (it != pEnd) {
-        cVehicle* pVehicle = *it;
+    VehicleRange range = { mVehiclesBegin, mVehiclesEnd };
+    while (range.mpBegin != range.mpEnd) {
+        cVehicle* pVehicle = *range.mpBegin;
         cSpatialObject* pTarget = GetCurrentTarget(pVehicle);
         if (pTarget != 0) {
             ((cVehicle_s00dc_4d00*)pVehicle)->SetTarget((RefObj4*)(pTarget->v08()));
             if (pVehicle->mLocomotion != 2) {
-                const cSPVector3& a = ((cSpatialObject*)pTarget->v08())->GetPosition();
-                const cSPVector3& b = pVehicle->mLoco.GetPosition();
-                float d = (float)sqrt(((double)a.z - b.z) * ((double)a.z - b.z)
-                                    + ((double)a.y - b.y) * ((double)a.y - b.y)
-                                    + ((double)a.x - b.x) * ((double)a.x - b.x));
+                const cSPVector3& targetPos = ((cSpatialObject*)pTarget->v08())->GetPosition();
+                const cSPVector3& vehiclePos = pVehicle->mLoco.GetPosition();
+                float dx = vehiclePos.x - targetPos.x;
+                float dy = vehiclePos.y - targetPos.y;
+                float dz = vehiclePos.z - targetPos.z;
+                float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
                 cCombatant* pCombatant = &pVehicle->mCombatant;
-                if (((SP::cCombatant*)pCombatant)->GetWeaponRange() > d)
+                if (distance < ((SP::cCombatant*)pCombatant)->GetWeaponRange())
                     pCombatant->v50(pTarget);
             }
             bAnyTarget = true;
@@ -1474,12 +1474,14 @@ bool cMilitaryAttackCityOrder::OnTick(float)
         }
         if (pVehicle->mLoco.v50())
             bAnyCityOrder = true;
-        ++it;
+        ++range.mpBegin;
     }
     if (!bAnyTarget)
         return false;
-    if (bAnyCityOrder)
-        mpCity->mDisplay.mFlags |= 0x800;
+    if (bAnyCityOrder) {
+        cCity::cCityDisplay* pDisplay = &mpCity->mDisplay;
+        pDisplay->mFlags |= 0x800;
+    }
     return true;
 }
 
@@ -2597,43 +2599,19 @@ int __stdcall FUN_00ddada0(CObj* p, float dt)
 }
 
 // @ 0x00ddaf70
-void* FUN_00ddaf70(void* param_1, int param_2)
+// a random asset whose constraint 0x2dc9d1e equals nValue; the null key when there is none
+static ResourceKey FUN_00ddaf70(int nValue)
 {
-    Vec12 v;
-    v.b = 0;
-    v.e = 0;
-    v.c = 0;
-    void* obj = ObjectTemplateDB_0067cb40();
-
-    S9 t1, t2;
-    ((Dest*)&t1)->FUN_00558830(0);
-    ((Dest*)&t2)->FUN_00558960(0x2dc9d1e, 0, param_2);
-
-    CB34 fn = (CB34)VSLOT(obj, 0x34);
-    fn(obj, &v, t2, t1);
-    // the Constraint temporaries' destructors: elements of the nested vector (+0x10 begin, +0x14 end), then its storage
-    ((Dest*)&t2.v[4])->FUN_004e39a0(t2.v[4], t2.v[5]);
-    FreeArray((void*)t2.v[4]);
-    ((Dest*)&t1.v[4])->FUN_004e39a0(t1.v[4], t1.v[5]);
-    FreeArray((void*)t1.v[4]);
-
-    if (v.b == v.e) {
-        *(int*)param_1 = 0;
-        ((int*)param_1)[1] = 0;
-        ((int*)param_1)[2] = 0;
-        if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            operator delete[](v.b);
-    } else {
-        unsigned n = (unsigned)((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform(0x7fffffff);
-        n = n % (unsigned)((v.e - v.b) / 0xc);
-        char* src = v.b + n * 0xc;
-        ((int*)param_1)[0] = ((int*)src)[0];
-        ((int*)param_1)[1] = ((int*)src)[1];
-        ((int*)param_1)[2] = ((int*)src)[2];
-        if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            operator delete[](v.b);
+    using namespace SP::FunctionalMatch;
+    KeyVec_s00dd_cdc0 results;
+    cISPObjectTemplateDB_s00dd_cdc0* pDatabase = (cISPObjectTemplateDB_s00dd_cdc0*)ObjectTemplateDB_0067cb40();
+    pDatabase->FindMatching(results, Constraint_s00dd_cdc0(0x2dc9d1e, kEquals_s00dd_cdc0, nValue),
+                            Constraint_s00dd_cdc0(kEndConstraint));
+    if (results.mpBegin != results.mpEnd) {
+        uint32_t nRandom = SP::sMathRandom.RandomUint32Uniform(0x7fffffff);
+        return results.mpBegin[nRandom % (uint32_t)(results.mpEnd - results.mpBegin)];
     }
-    return param_1;
+    return ResourceKey();
 }
 
 // @ 0x00ddb0d0
@@ -2827,9 +2805,8 @@ Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
     Resource* res;
     for (i = 0; i < 100; ++i)
     {
-        Key key;
-        FUN_00ddaf70(&key, 0x98e03c0d);
-        res = mpMgr2->Create(key.a, key.c, 0);
+        ResourceKey key = FUN_00ddaf70(0x98e03c0d);
+        res = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
         if (res != 0)
             break;
     }

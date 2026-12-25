@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "write_container.h"
 #include "game/types.h"
+#include "eastl/set.h"
 #include "eastl/vector_map_search.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -3247,14 +3248,34 @@ extern uint32_t gSpaceDecayPassMS;  // 0x0169cc68
 extern uint32_t gCivDecayPassMS;    // 0x0169cc6c
 extern uint32_t gTribeDecayPassMS;  // 0x0169cc70
 
-struct RelIdMap {
-    uint32_t mCompare;
-    RBNode mAnchor;
-    Iter find(const uint32_t& id);  // 0x00e5c780
-};
-struct RelSpaceData {
+typedef eastl::set<uint32_t> EmpireIdSet;
+
+// The set's lookup, out of line in retail (one folded copy, 0x00e5c780). Its body has to be visible: cl then knows that a
+// lookup neither keeps nor changes the id it is given, and UpdateDecay keeps the ids in registers across it.
+namespace eastl {
+template <>
+inline EmpireIdSet::iterator
+rbtree<uint32_t, uint32_t, less<uint32_t>, allocator, use_self<uint32_t>, false, true>::find(const uint32_t& key)
+{
+    node_type* current = static_cast<node_type*>(mAnchor.mpNodeParent);
+    node_type* rangeEnd = static_cast<node_type*>(&mAnchor);
+    while (current) {
+        if (!mCompare(current->mValue, key)) {
+            rangeEnd = current;
+            current = static_cast<node_type*>(current->mpNodeLeft);
+        } else {
+            current = static_cast<node_type*>(current->mpNodeRight);
+        }
+    }
+    if (rangeEnd != &mAnchor && !mCompare(key, rangeEnd->mValue))
+        return iterator(rangeEnd);
+    return end();
+}
+}  // namespace eastl
+
+struct RelSpaceData {               // cCachedEventData of SPCachedEventData.cpp
     char pad00[0xe4];
-    RelIdMap mEmpires;              // +0xe4 keyed by empire id
+    EmpireIdSet mInactivePlayers;   // +0xe4 ids of the empires of inactive players
 };
 struct RelSpaceGame {
     char pad00[0x30];
@@ -3272,12 +3293,12 @@ static __forceinline bool InvolvesPlayer(uint32_t a, uint32_t b)
     return a == player || b == player;
 }
 
-static __forceinline bool IsUnknownPair(const uint32_t& a, const uint32_t& b)
+static __forceinline bool AreBothActive(const uint32_t& a, const uint32_t& b)
 {
-    RelIdMap& empires = ((RelSpaceGame*)SpaceGameGet())->mData->mEmpires;
-    RBNode* found = empires.find(a).node;
+    EmpireIdSet& inactive = ((RelSpaceGame*)SpaceGameGet())->mData->mInactivePlayers;
+    eastl::rbtree_node_base* found = inactive.find(a).mpNode;
     _ReadWriteBarrier();
-    return found == &empires.mAnchor && empires.find(b).node == &empires.mAnchor;
+    return found == inactive.end().mpNode && inactive.find(b) == inactive.end();
 }
 
 // @ 0x00d06710
@@ -3306,15 +3327,11 @@ void RelBook::UpdateDecay(RelTree* tree, RBNode** iter, uint32_t* elapsedMS)
         for (int i = 0; i < steps; ++i) {
             uint32_t a = ((RelNode_s00d0_12a0*)*iter)->v.k0;
             uint32_t b = ((RelNode_s00d0_12a0*)*iter)->v.k1;
-            uint32_t keyA = a;  // the lookups take their keys by reference
-            uint32_t keyB = b;
             bool decays = true;
             if (inSpace) {
                 decays = IsNotPlayerEmpire(a);
                 if (decays)
-                    decays = InvolvesPlayer(a, b) && IsUnknownPair(keyA, keyB);
-                if (decays)
-                    b = keyB;
+                    decays = InvolvesPlayer(a, b) && AreBothActive(a, b);
             }
             if (decays)
                 DecayRelationship(tree, a, b);

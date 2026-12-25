@@ -1,8 +1,6 @@
 # va  diff-bytes  reason
 00832e70  405  cSPUISwarmEffect::PositionSwarm: complete; residual is early-branch push ordering, x87-vs-SSE for a+=b*d and the Matrix33 ctor inlined differently; equiv WEAK (258 valid, 8.6% cov, no mismatch)
-00834220  9  schedule: UI::TextZoomName::Recalc complete (anchor to screen, clamp into the root window, re-anchor the extra window); operands of the two rect shifts load in the other order
 008345c0  32  UI::TextZoomName ctor: vtable/animator store scheduling differs
-00834fa0  674  UI::TextZoomName::SetTargetWindow (retail 733 B vs ours 509 B): complete translation — rebinds winB(+0x68) with AddRef/Release, stores the 0x30 slot of the target's inner object into +0x74, creates the "UI/cSPUITextZoom" window through FUN_009512d0(0x834,4,...) and the WinText factory FUN_009512c0 (inner at +0x20c) into winA(+0x64), rebinds winC(+0x6c) falling back to the world main window, drives the 0xd8/0x7c/0x104/0x108 slots, and re-looks-up 0x626e3b8 in the layout at this+0x30; the many vtable dispatches and the 0x164f240/244/248 global comparisons keep the retail schedule different (674 diff bytes). [equiv: FAIL 5/5 valid inputs, first mismatch on execution, coverage 8.5%]
 00833210  0  other: moved from match/slices/s00832790/s00832790.cpp
 008344d0  0  other: moved from match/slices/s008337d0/s008337d0.cpp
 00834c60  0  other: moved from match/slices/s00834a00/s00834a00.cpp

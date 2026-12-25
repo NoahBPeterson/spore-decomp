@@ -4185,17 +4185,14 @@ __declspec(noinline) void SP::cUIMissionCardPanel::UpdateProgressWindows(bool bS
     if (!bShowRows)
         return;
 
-    cMissionLog* pLog = (cMissionLog*)(((ScrollGlobals*)gpGlobalUI))->mpHost;
-    int count = ((S_00f19bc0*)pLog)->Count();
+    int count = ((S_00f19bc0*)((ScrollGlobals*)gpGlobalUI)->mpHost)->Count();
     if (count > 0) {
-        int id = 0x792dcc5;
         for (int i = 0; i < count; ++i) {
-            mpMainWin.mpObject->FindWindowByID(id + 0x41, 1)->Show(1, 0);
-            IWindow* pRow = mpMainWin.mpObject->FindWindowByID(id, 1);
+            mpMainWin.mpObject->FindWindowByID(0x792dd06 + i, 1)->Show(1, 0);
+            IWindow* pRow = mpMainWin.mpObject->FindWindowByID(0x792dcc5 + i, 1);
             pRow->Show(2, 0);
             pRow->FindChild(0x8ed27e7a)->v4c(1, value);
-            mpMainWin.mpObject->FindWindowByID(id + 0x101b8b, 1)->Show(1, 1);
-            ++id;
+            mpMainWin.mpObject->FindWindowByID(0x7a2f850 + i, 1)->Show(1, 1);
         }
     }
 }

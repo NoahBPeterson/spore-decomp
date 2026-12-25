@@ -411,18 +411,19 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
             if (pResource != 0) {
                 void* pImage = pResource->AsInterface(kImageInterfaceId);
                 if (pImage != 0) {
-                    float markerW = kSixteen;
-                    float markerH = kSixteen;
+                    float markerSize[2] = { kSixteen, kSixteen };
                     int* pSize = static_cast<int*>(
                         static_cast<ImageInterfaceProxy*>(pImage)->AsInterface(kImageSizeInterfaceId));
                     if (pSize != 0) {
-                        markerW = static_cast<float>(pSize[0]);
-                        markerH = static_cast<float>(pSize[1]);
+                        markerSize[0] = static_cast<float>(pSize[0]);
+                        markerSize[1] = static_cast<float>(pSize[1]);
                     }
-                    float y = static_cast<float>(floor(static_cast<double>((mLineHeight - markerH) * kHalf)));
+                    float markerOffset[2];
+                    markerOffset[0] = kNegEight - markerSize[0];
+                    markerOffset[1] = static_cast<float>(floor(static_cast<double>((mLineHeight - markerSize[1]) * kHalf)));
                     ctx.SetScrollColor(0xffffffff);
-                    ctx.DrawImage2(mContentRect.mLeft + (kNegEight - markerW),
-                                         mContentRect.mTop + y, markerW, markerH, pImage);
+                    ctx.DrawImage2(mContentRect.mLeft + markerOffset[0], mContentRect.mTop + markerOffset[1],
+                                   markerSize[0], markerSize[1], pImage);
                     EA::XHTML::Layout::Block::DrawContent(ctx);
                     return;
                 }
@@ -434,7 +435,7 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
                                  ctx.mMarginLeft, ctx.mContextRect.mTop);
         const float x = ctx.mContextRect.mLeft + mContentRect.mLeft - mMarkerWidth - kEight;
         const float yy = mContentRect.mTop + ctx.mContextRect.mTop;
-        ctx.mTypesetter.LayoutLine(mMarkerText.mpBegin, static_cast<unsigned int>(mMarkerText.mpEnd - mMarkerText.mpBegin),
+        ctx.mTypesetter.LayoutLine(mMarkerText.c_str(), mMarkerText.length(),
                                    x, yy, mpTextStyle);
         EA::Text::LineLayout& line = ctx.mTypesetter.GetLineLayout();
         mMarkerWidth = line.mLineMetrics.mfSpace;

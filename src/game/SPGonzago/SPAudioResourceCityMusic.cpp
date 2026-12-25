@@ -4,6 +4,7 @@
 
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -27,8 +28,8 @@ public:
         mnField0C = 0;
         mnField10 = 0;
     }
-virtual void p00();
-virtual void p04();
+    virtual void AddRef();                                      // 0x000
+    virtual void Release();                                     // 0x004
 virtual void p08();
     virtual void* GetProperty(uint32_t nKey);                   // 0x00c
     virtual void* GetPropertyValue(uint32_t nKey, void** ppValue);  // 0x024
@@ -132,6 +133,18 @@ typedef void*  (__thiscall *FP1)(void*, int);
 #define VT(o)         (*(void***)(o))
 // ---- items of slice s00eb1e80 end
 
+// Stream writers for one value and for an array. The value is taken by value and the pointer passed on, so each
+// call reads its source before the write.
+static __forceinline bool WriteValue(EA::IO::IStream* pStream, uint32_t nValue)
+{
+    return EA::IO::WriteUint32(pStream, &nValue, 1, 0);
+}
+
+static __forceinline bool WriteArray(EA::IO::IStream* pStream, const uint32_t* pData, uint32_t nCount)
+{
+    return EA::IO::WriteUint32(pStream, pData, nCount, 0);
+}
+
 // @ 0x00eb1c10
 bool cFactoryCityMusic::WriteResource(cResourceCityMusic* pResource, cWriter* pWriter, void* pUnusedA, void* pUnusedB)
 {
@@ -147,25 +160,23 @@ bool cFactoryCityMusic::WriteResource(cResourceCityMusic* pResource, cWriter* pW
     if (bOk) {
         EA::IO::IStream* pStream = pWriter->GetStream();
 
-        uint32_t nMagic = 0x20434d50;
-        bOk &= EA::IO::WriteUint32(pStream, &nMagic, 1, 0);
-        uint32_t nVersion = 1;
-        bOk &= EA::IO::WriteUint32(pStream, &nVersion, 1, 0);
-        bOk &= EA::IO::WriteUint32(pStream, &pData->mnField14, 1, 0);
-        bOk &= EA::IO::WriteUint32(pStream, &pData->mnField18, 1, 0);
+        bOk &= WriteValue(pStream, 0x20434d50);
+        bOk &= WriteValue(pStream, 1);
+        bOk &= WriteValue(pStream, pData->mnField14);
+        bOk &= WriteValue(pStream, pData->mnField18);
 
         uint32_t nCount = (uint32_t)(pData->mpData1CEnd - pData->mpData1CBegin);
-        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= EA::IO::WriteUint32(pStream, pData->mpData1CBegin, nCount, 0);
-        bOk &= EA::IO::WriteUint32(pStream, pData->mpData30Begin, nCount, 0);
+        bOk &= WriteValue(pStream, nCount);
+        bOk &= WriteArray(pStream, pData->mpData1CBegin, nCount);
+        bOk &= WriteArray(pStream, pData->mpData30Begin, nCount);
 
         nCount = (uint32_t)(pData->mpData44End - pData->mpData44Begin);
-        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= EA::IO::WriteUint32(pStream, pData->mpData44Begin, nCount, 0);
+        bOk &= WriteValue(pStream, nCount);
+        bOk &= WriteArray(pStream, pData->mpData44Begin, nCount);
 
         nCount = (uint32_t)(pData->mpData58End - pData->mpData58Begin);
-        bOk &= EA::IO::WriteUint32(pStream, &nCount, 1, 0);
-        bOk &= EA::IO::WriteUint32(pStream, pData->mpData58Begin, nCount, 0);
+        bOk &= WriteValue(pStream, nCount);
+        bOk &= WriteArray(pStream, pData->mpData58Begin, nCount);
     }
 
     return bOk;
@@ -193,22 +204,16 @@ cResourceCityMusic::cResourceCityMusic()
 // @ 0x00eb1dc0
 bool cFactoryCityMusic::CreateResource(void* pArg1, void** ppOut, uint32_t nArg3, uint32_t nArg4)
 {
-    uint8_t* pMemory = (uint8_t*)operator new[](0x6c, "Audio", 0, 0, 0, 0);
-    cResourceCityMusic* pResource = new (pMemory) cResourceCityMusic();
+    EA::AutoRefCount<cResourceCityMusic> pResource(
+        new (operator new[](0x6c, "Audio", 0, 0, 0, 0)) cResourceCityMusic());
 
-    if (pResource != nullptr)
-        pResource->p00();
-
-    if (pArg1 != nullptr) {
-        if (!CreateAndWrite(pArg1, pResource, nArg3, nArg4)) {
-            if (pResource != nullptr)
-                pResource->p04();
-            return false;
-        }
+    bool bResult = pArg1 == nullptr || CreateAndWrite(pArg1, pResource, nArg3, nArg4);
+    if (bResult) {
+        // hand the reference to the caller
+        *ppOut = pResource.mpObject;
+        pResource.mpObject = 0;
     }
-
-    *ppOut = pResource;
-    return true;
+    return bResult;
 }
 
 // @ 0x00eb1e80

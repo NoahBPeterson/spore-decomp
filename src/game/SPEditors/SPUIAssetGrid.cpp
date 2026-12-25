@@ -906,6 +906,8 @@ template <typename T>
 struct AutoRefCount_s0065_53b0 {
     T* mpObject;
     AutoRefCount_s0065_53b0() : mpObject(0) {}
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
     AutoRefCount_s0065_53b0(const AutoRefCount_s0065_53b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount_s0065_53b0() { if (mpObject) mpObject->Release(); }
     void Reset()
@@ -973,6 +975,7 @@ virtual void v34();
     virtual void SetEnabled(bool enabled);     // 0x38
     char pad04[0xf4 - 4];
     bool mSelectable;                          // +0xf4
+    bool IsSelectable() const { return mSelectable; }
     void SetPos(Vec2 pos, bool flag);          // 0x00658e00
     void SelectAsset(int a, bool b, const Rect_s0065_53b0* rc, int c, int d);   // 0x00657a30
     void Destroy();                            // 0x00659340
@@ -1050,8 +1053,7 @@ struct GridEntry_s0065_53b0 {
     Key                     mKey;      // +0x00
     AutoRefCount_s0065_53b0<AssetData> mData;     // +0x0c
     AutoRefCount_s0065_53b0<AssetView_s0065_53b0> mView;     // +0x10
-    float                   mX;        // +0x14
-    float                   mY;        // +0x18
+    Vec2                    mPos;      // +0x14
     bool                    mEnabled;  // +0x1c
     bool                    mHasData;  // +0x1d
     GridEntry_s0065_53b0(const Key* key, AssetData* data, AssetView_s0065_53b0* view, bool a, bool b);   // 0x0064e6e0
@@ -1074,10 +1076,17 @@ struct GridVec_s0065_53b0 {
             DoInsertValue(mpEnd, v);  // 0x006535b0 (GridVec::DoInsertValue)
     }
 };
-struct KeyVec {                                // eastl::vector<Key>
+struct KeyVec {                                // eastl::vector<Key, eastl::sp_vector_allocator>
     Key* mpBegin;
     Key* mpEnd;
     Key* mpCapacity;
+    unsigned int mAllocator[2];                // never written
+    KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
     void reserve(int n);                       // 0x0041e4d0
 };
 struct KeyIter { void* mpNode; bool operator==(const KeyIter& o) const { return mpNode == o.mpNode; } };
@@ -1141,12 +1150,12 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     Stopwatch_s0065_53b0 mTimerB;                          // +0x168
     float       m180, m184;                       // +0x180
     char pad188[0x18c - 0x188];
-    ScrollFrame_s0065_53b0* mpScrollFrame;                   // +0x18c
+    AutoRefCount_s0065_53b0<ScrollFrame_s0065_53b0> mpScrollFrame;      // +0x18c
     char pad190[0x194 - 0x190];
     int         m194;                             // +0x194
     int         m198;                             // +0x198
     struct ViewState { char pad[0x16]; bool f16; };
-    ViewState*  mpViewState;                      // +0x19c
+    AutoRefCount_s0065_53b0<ViewState> mpViewState;                     // +0x19c
     char pad1a0[0x1a8 - 0x1a0];
     int         mNumTotal;                        // +0x1a8
     int         mNumShown;                        // +0x1ac
@@ -1154,7 +1163,7 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     int         mNumPending;                      // +0x1b4
     bool        m1b8, m1b9, m1ba, m1bb;           // +0x1b8
     char pad1bc[4];
-    FeedListItem* mpFeed;                         // +0x1c0
+    AutoRefCount_s0065_53b0<FeedListItem> mpFeed;                       // +0x1c0
     Key         mPendingKey;                      // +0x1c4
     bool        mPendingA;                        // +0x1d0
     bool        mPendingB;                        // +0x1d1
@@ -2924,6 +2933,8 @@ __declspec(noinline) void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
 }
 
 #include "sse_helpers.h"
+#include "EA/Point2DT.h"
+#include "eastl/vector.h"
 // ---- bodies of the grid card loop and layout helpers (0x64fc40, 0x64fd00, 0x650020, 0x650470)
 namespace b09 {
 struct CardView {
@@ -2939,8 +2950,7 @@ struct CardView {
 struct CardEntry {
     uint32_t mKey[4];    // +0x00
     CardView* mpCard;    // +0x10
-    float mPosX;         // +0x14
-    float mPosY;         // +0x18
+    EA::Point2DT<float> mPos;  // +0x14
     uint32_t pad1c;      // +0x1c
 };
 struct AreaWindow {
@@ -2973,9 +2983,7 @@ struct GridView {
     uint8_t pad00[0x2c];
     AreaWindow* mpWinFeedHeader;   // +0x2c
     uint8_t pad30[0xe8 - 0x30];
-    CardEntry* mpBegin;            // +0xe8
-    CardEntry* mpEnd;              // +0xec
-    uint8_t padf0[0xfc - 0xf0];
+    eastl::vector<CardEntry, eastl::sp_vector_allocator> mGridEntries;   // +0xe8
     CardEntry* mpPending;          // +0xfc
     bool mbPendingReady;           // +0x100
     uint8_t pad101[3];
@@ -3009,17 +3017,17 @@ __declspec(noinline) void b09::GridView::FUN_64fc40()
 {
     int idx, end, step;
     if (mScrollDir == 0) {
-        idx = (int)(mpEnd - mpBegin) - 1;
+        idx = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin) - 1;
         end = -1;
         step = -1;
     } else {
         idx = 0;
-        end = (int)(mpEnd - mpBegin);
+        end = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
         step = 1;
     }
     for (; idx != end; idx += step) {
-        CardView* card = mpBegin[idx].mpCard;
-        if (!((R7d0*)this)->Test((uint32_t)idx) && card && card->mFlagF5 && &mpBegin[idx] != mpPending) {
+        CardView* card = mGridEntries[idx].mpCard;
+        if (!((R7d0*)this)->Test((uint32_t)idx) && card && card->mFlagF5 && &mGridEntries[idx] != mpPending) {
             card->StartLoad();
             return;
         }
@@ -3031,16 +3039,16 @@ __declspec(noinline) bool b09::GridView::FUN_64fd00()
 {
     int idx, end, step;
     if (mScrollDir == 0) {
-        idx = (int)(mpEnd - mpBegin) - 1;
+        idx = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin) - 1;
         end = -1;
         step = -1;
     } else {
         idx = 0;
-        end = (int)(mpEnd - mpBegin);
+        end = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
         step = 1;
     }
     for (; idx != end; idx += step) {
-        CardView* card = mpBegin[idx].mpCard;
+        CardView* card = mGridEntries[idx].mpCard;
         if (!((R7d0*)this)->Test((uint32_t)idx))
             continue;
         if (card == 0)
@@ -3052,7 +3060,7 @@ __declspec(noinline) bool b09::GridView::FUN_64fd00()
         if (((AssetView*)card)->IsReady())
             continue;
         mbPendingReady = (((AssetView_fa20*)card)->LoadThumbnails() == 0);
-        mpPending = &mpBegin[idx];
+        mpPending = &mGridEntries[idx];
         return true;
     }
     return false;
@@ -3263,25 +3271,25 @@ __declspec(noinline) void b09::GridView::FUN_650470()
 {
     ComputeCardLayoutParameters();
 
-    int count = (int)(mpEnd - mpBegin);
+    int count = (int)mGridEntries.size();
     for (int i = 0; i < count; ++i) {
-        float* pos = &mpBegin[i].mPosX;
+        EA::Point2DT<float>& pos = mGridEntries[i].mPos;
         if (mColumns > 0) {
-            pos[0] = (float)SseRoundToInt((mStepX + mCellW) * (float)(i % mColumns)) + mOriginX;
-            pos[1] = (float)SseRoundToInt((mStepY + mCellH) * (float)(i / mColumns)) + mOriginY;
+            pos.x = (float)SseRoundToInt((mStepX + mCellW) * (float)(i % mColumns)) + mOriginX;
+            pos.y = (float)SseRoundToInt((mStepY + mCellH) * (float)(i / mColumns)) + mOriginY;
         }
     }
 
-    float lastY = 0.0f;
-    if (mpBegin != mpEnd)
-        lastY = mpBegin[(int)(mpEnd - mpBegin) - 1].mPosY;
+    EA::Point2DT<float> lastPos(0.0f, 0.0f);
+    if (!mGridEntries.empty())
+        lastPos = mGridEntries[mGridEntries.size() - 1].mPos;
 
-    float rect[4];
     float* area = mpWinFeedHeader->GetArea();
+    float rect[4];
     rect[0] = area[0];
     rect[1] = area[1];
     rect[2] = area[2];
-    rect[3] = mCellH + lastY;
+    rect[3] = mCellH + lastPos.y;
     mpWinFeedHeader->SetArea(rect);
 }
 
@@ -5041,7 +5049,7 @@ __declspec(noinline) void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
             if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool)
                 price = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0x86cf5fc5, 5);
             GridEntry_s0065_53b0* e = mGridEntries.mpBegin + idx;
-            mWinMessagePrimary.mpObject->SetPos(e->mX + (float)price, e->mY + (float)price);
+            mWinMessagePrimary.mpObject->SetPos(e->mPos.x + (float)price, e->mPos.y + (float)price);
             mWinMessagePrimary.mpObject->SetSize(mCardWidth - (float)(price * 2), mCardHeight - (float)(price * 2));
             w = mWinMessagePrimary.mpObject;
             flag = true;
@@ -5170,7 +5178,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
         for (int i = 0; i < n; ++i) {
             Key* key = keys->mpBegin + i;
             KeyIter it;
-            if (((KeyIter*)((::RbTree_00a21dc0*)&mpFeed->mMap)->Find((void**)(&it), (void*)(key)))->mpNode == (char*)&mpFeed->mMap + 4)
+            if (((KeyIter*)((::RbTree_00a21dc0*)&mpFeed.mpObject->mMap)->Find((void**)(&it), (void*)(key)))->mpNode == (char*)&mpFeed.mpObject->mMap + 4)
                 continue;
             {
                 AssetData* data = *(AssetData**)((char*)it.mpNode + 0x1c);
@@ -5212,7 +5220,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
     mLoadingFeed = false;
     FeedListItem* feed = mpFeed;
     if (feed) {
-        mpFeed = 0;
+        mpFeed.mpObject = 0;
         ((IRefCount*)feed)->Release();
     }
     mNeedsRefresh = true;
@@ -5244,78 +5252,69 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
 // @ 0x00655ed0
 void cSPUIAssetGrid_s0065_53b0::Update(int arg)
 {
-    if (!m10c) {
-        if (mLoadingFeed) {
-            m10c = true;
-            ((IAppSystem*)SP::AppSystem())->SetFlag(1);
-        }
-    } else if (!mLoadingFeed) {
+    if (!m10c && mLoadingFeed) {
+        m10c = true;
+        ((IAppSystem*)SP::AppSystem())->SetFlag(1);
+    } else if (m10c && !mLoadingFeed) {
         m10c = false;
         ((IAppSystem*)SP::AppSystem())->SetFlag(0);
     }
     if (m1e5) {
-        int t = 2000;
-        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool)
-            t = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0x1df98401, 2000);
-        if ((unsigned long long)(long long)t < mTimerB.GetElapsedTime()) {
+        int delay = 2000;
+        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+            void* tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+            delay = GetTutorialToolPrice(tool, 0x1df98401, delay);
+        }
+        if (mTimerB.GetElapsedTime() > (unsigned long long)delay) {
             ((AssetGrid*)this)->OnSelectCommit(mpFeed, mpViewState);
             mTimerB.Restart();
         }
     }
     if (mLoadingFeed && mpFeed) {
         KeyVec keys;
-        keys.mpBegin = 0;
-        keys.mpEnd = 0;
-        keys.mpCapacity = 0;
         if (!mpFeed->FUN_642910()) {
-            FeedListItem* f = mpFeed;
-            int n = ((GridHelper*)f)->PendingCount();
-            n += f->FUN_642900();
-            keys.reserve(n);
+            FeedListItem* feed = mpFeed;
+            int total = ((GridHelper*)feed)->PendingCount();
+            total += feed->FUN_642900();
+            keys.reserve(total);
             mpFeed->FUN_644040(&keys);
         }
         AddEntries(&keys);
         if (mLoadingFeed) {
-            FeedListItem* f = mpFeed;
-            int n = ((GridHelper*)f)->PendingCount();
-            n += f->FUN_642900();
+            FeedListItem* feed = mpFeed;
+            int left = ((GridHelper*)feed)->PendingCount() + feed->FUN_642900();
             int done = mpFeed->mTotal;
-            ((R880*)this)->Update(true, (unsigned)(done * 100) / (unsigned)(done + n));
+            ((R880*)this)->Update(true, (unsigned)(done * 100) / (unsigned)(done + left));
         } else {
-            if (mWinFeedFilter.mpObject)
-                mWinFeedFilter.mpObject->SetVisible(true, false);
-            if (mWinFeedHeader.mpObject)
-                mWinFeedHeader.mpObject->SetVisible(true, true);
+            if (mWinFeedFilter)
+                mWinFeedFilter->SetVisible(true, false);
+            if (mWinFeedHeader)
+                mWinFeedHeader->SetVisible(true, true);
         }
-        if (keys.mpBegin && ((int*)keys.mpBegin)[-1] != 0)
-            operator delete[](keys.mpBegin);
     } else {
-        if (mWinFeedFilter.mpObject)
-            mWinFeedFilter.mpObject->SetVisible(true, false);
-        if (mWinFeedHeader.mpObject)
-            mWinFeedHeader.mpObject->SetVisible(true, true);
+        if (mWinFeedFilter)
+            mWinFeedFilter->SetVisible(true, false);
+        if (mWinFeedHeader)
+            mWinFeedHeader->SetVisible(true, true);
     }
     if (!mLoadingFeed) {
         if (mNeedsRefresh)
             RefreshAssetStates();
         if (m1e8)
             FUN_654d00();
-        int t = 0x4b;
-        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool)
-            t = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0xb6c69eb8, 0x4b);
-        if ((unsigned long long)(long long)t < mTimerA.GetElapsedTime() && m198 != 0
+        int delay = 75;
+        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+            void* tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+            delay = GetTutorialToolPrice(tool, 0xb6c69eb8, delay);
+        }
+        if (mTimerA.GetElapsedTime() > (unsigned long long)delay && m198 != 0
             && fabsf(m180 - m184) <= (float)mpScrollFrame->mScrollbar->GetMin()
             && ((cSPUIAssetGrid_fa20*)this)->FUN_64fde0(&m198))
             mTimerA.Restart();
-        int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
-        for (int i = 0; i < count; ++i) {
-            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
-            AssetView_s0065_53b0* v = e->mView.mpObject;
-            if (v && v->mSelectable) {
-                Vec2 pos(e->mX, e->mY);
-                mGridEntries.mpBegin[i].mView.mpObject->SetPos(pos, true);
-                AssetView_s0065_53b0* v2 = mGridEntries.mpBegin[i].mView.mpObject;
-                v2->OnUpdate(arg, ((R7d0*)this)->Test(i));
+        for (int i = 0, count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin); i < count; ++i) {
+            if (mGridEntries.mpBegin[i].mView && mGridEntries.mpBegin[i].mView->IsSelectable()) {
+                mGridEntries.mpBegin[i].mView->SetPos(mGridEntries.mpBegin[i].mPos, true);
+                mGridEntries.mpBegin[i].mView->OnUpdate(arg, ((R7d0*)this)->Test(i));
             }
         }
         if (mFeedFilter)
