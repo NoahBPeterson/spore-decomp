@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00d655d0 274 nearest interactable scan abbreviated (inventory/avatar state opaque); 306 vs 625 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00d65c40 134 FIGHT_Tick state machine abbreviated; 148 vs 913 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00d65fe0 116 regalloc: Adding the random threshold call, boolean result and reordered bounds with /fp:fast restores the comparisons. Actor still uses ESI and queue adjustment precedes the float argument push. Earlier: lounge vignette decision approximated; 151 vs 186 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00d66120 94 AssignFrom: compiler tail-merges the two payload copies; 102 vs 123 bytes flags: /O2 /MD /Gy /TP /arch:SSE

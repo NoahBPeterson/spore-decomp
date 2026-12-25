@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   [flags + difftest verdict]
-00cd3bf0  496  SetMission: complete mission-card panel refresh (noun 0x5436411a creation, hashtable find/operator[], the +0x14 vector push, +0x74 current-mission replace, GetTribe compare, vtbl+0x60==5 test, Has/Setup/Expand mission card at +0x28 tail). /O2 inlining and vcall schedule differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest WEAK (89 valid, 9% cov, no mismatches).

@@ -1,2 +1,3 @@
 slices/s00d0def0/s00d0def0.cpp  ?HandleSwatchRolloverOn@cCommunityEditor@SP@@QAEXPAVcSwatch@2@@Z  00d0e0c0
 slices/s00d0def0/s00d0def0.cpp  ?HandleSwatchRolloverOn@cCommunityEditor@SP@@QAEXPAVcSwatch@2@@Z  00d0e0c0
+slices/s00d0def0/s00d0def0_lift.cpp  ?FUN_00d0def0@S3_00d0def0@@QAEXPAUS2_00d0def0@@@Z  00d0def0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
