@@ -11,7 +11,7 @@
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
 #include <intrin.h>
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void operator delete[](void*);  // 0x00f47380
@@ -152,7 +152,7 @@ struct AgentFilterRange {
   SlotIter mBegin;        // +0x00
   SlotIter mEnd;          // +0x08
   IsAgentActive_s00ab_e110 mPred;    // +0x10
-  AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
+  __declspec(noinline) AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
   void advance();
 };
 struct IsAgentActive {
@@ -212,7 +212,7 @@ extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, 
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl FUN_00abece0(void* pVector, void* ppObject);       // 0x00abece0 slot vector contains
+__declspec(noinline) bool __cdecl SlotVectorInsert(SlotVector* v, void* value);  // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
 const uint32_t kInUseFlag      = 0x40000000;
@@ -333,7 +333,10 @@ struct AgentFilterRange_s00ab_f0b0 {
     void*         mpOwner;      // +0x10
     bool          mbOwnerFlag;  // +0x14
 
-    void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter); // 0x00abf010
+    __forceinline void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter)
+    {   // 0x00abf010, the range's constructor
+        ((AgentFilterRange*)this)->AgentFilterRange::AgentFilterRange((SlotVector*)pVector, (IsAgentActive_s00ab_e110*)pFilter);
+    }
     void Advance() {}                                                                 // 0x00abeb20
 };
 struct tAgentInterface {
@@ -710,7 +713,7 @@ void SlotVector::destroyTargets(int freeMem)
       if (data) ((cInteractionTarget*)data)->t14();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -732,7 +735,7 @@ void SlotVector::destroyAgents(int freeMem)
       if (data) ((cInteractionAgent*)data)->a5c();
     }
     if (mEndSlot == 0) {
-      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
+      ((::LightMemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -911,13 +914,12 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
     tVarMap* pMap = &mVarMap;
     ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mAnchor.mpNodeParent);
     struct EmptyTag {};
-    typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
-    typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);
+    typedef void (SlotVector::*DestroyTagFn)(EmptyTag);
     EmptyTag tag;
-    (mAgents.*((DestroyAgentTagFn)&tSlotVector<cInteractionAgent_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mAgents)->*((DestroyTagFn)&SlotVector::destroyAgents))(tag);
     if (mAgents.mpDir != 0)
         operator delete[](mAgents.mpDir);
-    (mTargets.*((DestroyTargetTagFn)&tSlotVector<cInteractionTarget_s00ab_f0b0>::Destroy))(tag);
+    (((SlotVector*)&mTargets)->*((DestroyTagFn)&SlotVector::destroyTargets))(tag);
     if (mTargets.mpDir != 0)
         operator delete[](mTargets.mpDir);
 }
@@ -967,7 +969,7 @@ bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
     cInteractionAgent_s00ab_f0b0* __restrict p = pAgent;
     if (p != 0)
     {
-        if (!FUN_00abece0(&mAgents, &pAgent))
+        if (!SlotVectorInsert((SlotVector*)&mAgents, &pAgent))
         {
             pAgent = p;
             p->AddRef();
