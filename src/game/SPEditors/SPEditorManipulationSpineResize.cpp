@@ -116,6 +116,7 @@ struct cSPVector3_s005b_7460 : public rw::math::fpu::Vector3Template_s005b_7460<
   cSPVector3_s005b_7460(const cSPVector3_s005b_7460& v) { x = v.x; y = v.y; z = v.z; }
   cSPVector3_s005b_7460(const base& v) { x = v.x; y = v.y; z = v.z; }
   cSPVector3_s005b_7460& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
+  cSPVector3_s005b_7460& operator+=(const base& v) { x += v.x; y += v.y; z += v.z; return *this; }
   float Dot(const cSPVector3_s005b_7460& o) const { return x * o.x + y * o.y + z * o.z; }
 };
 struct cSPMatrix3_s005b_7460 { float m[9]; };
@@ -943,29 +944,30 @@ template <typename RandomAccessIterator, typename Distance, typename T> void adj
 namespace SP {
 void cSPEditorManipulationSpineResize::UpdatePlanePoint(float x, float y)
 {
-  cSPVector3_s005b_7460 point;
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
     ((SP::cAppGetViewer*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
-    origin = origin + mMouseOffset;
+    origin += mMouseOffset;
     const cSPVector3_s005b_7460 normal(1.0f, 0.0f, 0.0f);
-    float denom = dir.Dot(normal);
+    const cSPVector3_s005b_7460& direction = dir;
+    float denom = direction.Dot(normal);
     if (denom != 0.0f) {
-      float t = -(origin.Dot(normal) / denom);
+      float distance = origin.Dot(normal);
+      float t = -(distance / denom);
       if (t >= 0.0f) {
-        point = dir * t + origin;
+        cSPVector3_s005b_7460 point = dir * t + origin;
         mPlanePoint = point;
         mPlanePoint.x = 0.0f;
         mHasPlanePoint = true;
         return;
       }
     }
-    point = cSPVector3_s005b_7460(0.0f, 0.0f, 0.0f);
+    mPlanePoint = cSPVector3_s005b_7460(0.0f, 0.0f, 0.0f);
+    mHasPlanePoint = false;
   } else {
-    point = cSPVector3_s005b_7460(0.0f, 0.0f, 0.0f);
+    mPlanePoint = cSPVector3_s005b_7460(0.0f, 0.0f, 0.0f);
+    mHasPlanePoint = false;
   }
-  mPlanePoint = point;
-  mHasPlanePoint = false;
 }
 }  // namespace SP
 

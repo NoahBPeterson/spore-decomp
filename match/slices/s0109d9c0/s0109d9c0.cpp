@@ -688,20 +688,21 @@ hkUint16 hkContactEventMgr::processContactPointAdded(hkCollidable* a, hkCollidab
     entityA->getContactPointPosition(contactPoint, pointA);
     entityB->getContactPointPosition(contactPoint, pointB);
 
-    hkReal dx = pointB.x - pointA.x;
-    hkReal dy = pointB.y - pointA.y;
-    hkReal dz = pointB.z - pointA.z;
+    hkVector4 separation;
+    separation.x = pointB.x - pointA.x;
+    separation.y = pointB.y - pointA.y;
+    separation.z = pointB.z - pointA.z;
 
     hkContactPointAddedEvent event;
     event.m_bodyA = a;
     event.m_bodyB = b;
     event.m_type = 1;
-    event.m_callbackFiredFrom = HK_NULL;
     event.m_contactPoint = contactPoint;
     event.m_contactPointMaterial = HK_NULL;
-    event.m_projectedVelocity = dx * contactPoint->m_separatingNormal.x
-                              + dy * contactPoint->m_separatingNormal.y
-                              + dz * contactPoint->m_separatingNormal.z;
+    const hkReal projectedX = separation.x * contactPoint->m_separatingNormal.x;
+    const hkReal projectedY = separation.y * contactPoint->m_separatingNormal.y;
+    const hkReal projectedZ = separation.z * contactPoint->m_separatingNormal.z;
+    event.m_projectedVelocity = projectedX + projectedY + projectedZ;
     event.m_status = HK_CONTACT_POINT_ACCEPT;
     event.m_internalContactMgr = this;
     event.m_numContactPoints = 0;

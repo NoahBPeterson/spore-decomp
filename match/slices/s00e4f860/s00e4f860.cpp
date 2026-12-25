@@ -624,6 +624,118 @@ static void FUN_00e50400(void* self, char flag) {
   (*(void(__thiscall**)(void*))((char*)Vt(self) + 4))(self);
 }
 extern "C" void FUN_00e50400_standin(void* self, char flag) { FUN_00e50400(self, flag); }
+// @ 0x00e5d7b0  a mission is complete: advance the level's progress, mark the slot and refresh the cards
+// (kept here, beside the static 0x00e4fac0 it calls: cl passes that one its first argument in edi)
+void FUN_00e53660(int reason, bool pause);                    // 0x00e53660 SP::sSetPause
+namespace SP {
+  void* MissionUI();                                          // 0x00b3d3f0
+  void FUN_00e82d10(unsigned id);                             // 0x00e82d10
+}
+extern "C" {
+  void      __cdecl FUN_00e50450(int key, void* value);       // 0x00e50450
+  void      __cdecl FUN_00e82690(int id, float volume);       // 0x00e82690
+  int       __cdecl FUN_00e82620(const char* name, void* b);  // 0x00e82620 SP::PatchSoundStart
+  void      __cdecl FUN_00e51580();                           // 0x00e51580
+  int       __cdecl FUN_00e530e0();                           // 0x00e530e0 number of missions left
+  extern char g_15a8434[];                                    // 0x015a8434
+}
+struct cSlotKey16 { int mSlot; int mKey; };
+extern "C" cSlotKey16 g_1483e98[12];                          // 0x01483e98
+struct cAreaKey16 { int mId; int mGroup; void* mInstance; };
+struct cMissionCards16 { void SetPanelArea(cAreaKey16 key); void Refresh(); };   // 0x00e14d00 / 0x00e17df0
+struct cPanel { void FUN_00e19350(unsigned a, int b); };       // 0x00e19350
+
+struct cProgress16 {                       // the level progress inside the saved cell data
+  int   mState;                            // +0x00
+  int   mCount;                            // +0x04
+  int   mField08;                          // +0x08
+  float mTimer;                            // +0x0c
+};
+struct cSavedCellData16 {                  // SP::cCellSerializableData
+  char        mReserved00[0x34];
+  int         mSlotStates[13];             // +0x34
+  bool        mField68;                    // +0x68
+  bool        mField69;                    // +0x69
+  char        mReserved6a[0x90 - 0x6a];
+  cProgress16 mProgress;                   // +0x90
+};
+struct cCellGame16 {                       // SP::cCellGame
+  char              mReserved0000[0x5164];
+  char*             mpCollectibles;        // +0x5164
+  char              mReserved5168[0x5190 - 0x5168];
+  cSavedCellData16* mpSerializableData;    // +0x5190
+  char              mReserved5194[0x51cc - 0x5194];
+  float             mField51cc;            // +0x51cc
+  float             mField51d0;            // +0x51d0
+};
+static inline cCellGame16* CellGame16() { return (cCellGame16*)g_16b3c04; }
+
+static inline const int& Smaller(const int& a, const int& b) { return b < a ? b : a; }
+
+static inline int MissionKeyOfSlot(int slot) {
+  for (int i = 0; i < 12; ++i)
+    if (g_1483e98[i].mSlot == slot) return g_1483e98[i].mKey;
+  return 0;
+}
+
+void FUN_00e5d7b0(int slot) {
+  if (!CellGame16()->mpSerializableData->mField69) {
+    CellGame16()->mField51d0 = 16.0f;
+    CellGame16()->mField51cc = 8.0f;
+    int tutorialMethod;
+    {
+      cGuard16 g;
+      tutorialMethod = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g))->tutorialMethod;
+    }
+    if (tutorialMethod == 1) {
+      FUN_00e53660(2, true);
+      g_16b3c0c[0x938] = 1;
+      FUN_00e50450(FNV1_String8("Callout_CLG_Mate", 0x811c9dc5, 1), g_15a8434);
+    }
+  }
+
+  if (CellGame16()->mpSerializableData->mProgress.mState != 1) {
+    cProgress16& progress = CellGame16()->mpSerializableData->mProgress;
+    progress.mState = 1;
+    progress.mCount = 0;
+    progress.mField08 = 0;
+    progress.mTimer = 0.0f;
+  }
+
+  if (CellGame16()->mpSerializableData->mProgress.mState == 1) {
+    int& count = CellGame16()->mpSerializableData->mProgress.mCount;
+    const int last = 6;
+    if (count != 6) {
+      ++count;
+      count = Smaller(count, last);
+      if (count == 6) {
+        FUN_00e82690(0xc1fa4704, 1.0f);
+        FUN_00e82620("ui_mission_complete", 0);
+        CellGame16()->mpSerializableData->mProgress.mState = 3;
+        CellGame16()->mpSerializableData->mProgress.mTimer = 5.0f;
+      }
+    }
+  }
+
+  CellGame16()->mpSerializableData->mField69 = true;
+  CellGame16()->mpSerializableData->mField68 = true;
+  CellGame16()->mpSerializableData->mSlotStates[slot] = 2;
+
+  int key = MissionKeyOfSlot(slot);
+  FUN_00e83430(key);
+  cAreaKey16 area = { key, 0x00b1b104, g_150d6d8 };
+  ((cMissionCards16*)FUN_00b3d400())->SetPanelArea(area);
+  FUN_00e51580();
+  if (FUN_00e530e0() <= 0)
+    SP::FUN_00e82d10(0x83932384);
+
+  FUN_00e4fac0(CellGame16()->mpCollectibles, CellGame16()->mpSerializableData->mSlotStates);
+  ((cPanel*)SP::MissionUI())->FUN_00e19350(-0xf, key);
+
+  if (FUN_00b3d400())
+    ((cMissionCards16*)FUN_00b3d400())->Refresh();
+}
+
 // --- equivalence checker address annotations
 
 // --- jump-table pigeonholes (tail bytes of the original FUN_00e4fd30 switch) ---

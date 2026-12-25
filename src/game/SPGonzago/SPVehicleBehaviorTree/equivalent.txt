@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc5d40@@YADPAUObj_s57a0@@HHHHPAMPAXM@Z  00dc5d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

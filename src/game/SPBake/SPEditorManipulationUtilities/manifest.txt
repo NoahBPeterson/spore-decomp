@@ -258,3 +258,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeState@SnapBlock@m00437400@@QAEXH@Z  00437990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SignFromBlock@cSPEditorLimbJoint_s0048_6910@SP@@QAEH_N@Z  004876b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Sign@cSPEditorLimbJoint_s0048_6910@SP@@QAEH_N@Z  004874c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0cSPEditorModel_s004a_b690@SP@@QAE@XZ  004ab690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

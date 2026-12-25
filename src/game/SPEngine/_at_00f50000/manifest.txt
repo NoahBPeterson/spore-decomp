@@ -13,3 +13,4 @@
 ../src/game/SPEngine/_at_00f50000.cpp  ?Kill@cParticlesEffect@Swarm@EA@s00f5e910_swarm@@QAEXPAUcParticle@234@@Z  00f5f6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00f50000.cpp  @FUN_00f5f770@12  00f5f770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00f50000.cpp  ?SetPoint@cSwarmField@s00f585b0@@QAEXPAM@Z  00f58b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ??0cGameCameraController@s00f51150@@QAE@PAUIRefCounted@1@@Z  00f51150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

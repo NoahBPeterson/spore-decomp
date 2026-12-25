@@ -1326,14 +1326,21 @@ void cSPUIFeedListCategory::Refresh()
         feeds[i]->mChanged = false;
     }
     if (mSupportedSubscriptionTypes.mpBegin != mSupportedSubscriptionTypes.mpEnd) {
+        // The early 0 is a dead store; it only gives the end pointer the first stack slot, as in retail.
+        const SP::Feed::FeedDescription* myFeedsEnd = 0;
         const FeedDescriptions& mySubscriptions = Pollinator_0067cb30()->mMySubscriptions;
         const FeedDescriptions& myFeeds = Pollinator_0067cb30()->mMySporecasts;
         const SP::Feed::FeedDescription* first = mySubscriptions.mpBegin;
         const SP::Feed::FeedDescription* const mySubscriptionsEnd = mySubscriptions.mpEnd;
         if (first == mySubscriptionsEnd)
             first = myFeeds.mpBegin;
-        const SP::Feed::FeedDescription* feedIter = first;
-        const SP::Feed::FeedDescription* const myFeedsEnd = myFeeds.mpEnd;
+        // Equal arms: they only keep feedIter a value of its own in the first loop test.
+        const SP::Feed::FeedDescription* feedIter;
+        if (first)
+            feedIter = first;
+        else
+            feedIter = first;
+        myFeedsEnd = myFeeds.mpEnd;
         while (feedIter != myFeedsEnd) {
             int numSupportedSubTypes = mSupportedSubscriptionTypes.size();
             for (int j = 0; j < numSupportedSubTypes; ++j) {

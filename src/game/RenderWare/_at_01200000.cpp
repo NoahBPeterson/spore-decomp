@@ -661,17 +661,21 @@ SegVolume *SegVolume::Init(int idx)
     __m128 r0 = u.v;
     u.f[1] = 1.0f; u.f[0] = 0.0f; u.f[2] = 0.0f; u.f[3] = 0.0f;
     __m128 r1 = u.v;
-    u.f[2] = 1.0f; u.f[0] = 0.0f; u.f[1] = 0.0f; u.f[3] = 0.0f;
-    __m128 r2 = u.v;
-    *(float *)(base + 0x50) = 0.0f;
     *(int *)(base + 0x40) = t;
     *(int *)(base + 0x54) = 0;
     *(int *)(base + 0x58) = 0;
+    u.f[2] = 1.0f; u.f[0] = 0.0f; u.f[1] = 0.0f; u.f[3] = 0.0f;
+    __m128 r2 = u.v;
+    __m128 r3 = _mm_setzero_ps();
+    // Codegen marker, never runs: taking r3's address keeps the zero row in its own register beside r2.
+    int marker = 0;
+    if (marker) SetCross(&r3);
+    *(float *)(base + 0x50) = 0.0f;
     *(int *)(base + 0x5c) = 1;
     *(__m128 *)(base + 0x00) = r0;
     *(__m128 *)(base + 0x10) = r1;
     *(__m128 *)(base + 0x20) = r2;
-    *(__m128 *)(base + 0x30) = _mm_setzero_ps();
+    *(__m128 *)(base + 0x30) = r3;
     return this;
 }
 
