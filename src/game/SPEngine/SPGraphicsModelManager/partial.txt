@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-007453d0  249 model-instance factory: allocation/ctor/property lookup paths approximated via stubs
 007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
 00746e50 222 load-entry constructor incomplete
 00747340 373 load-queue slot refresh approximated

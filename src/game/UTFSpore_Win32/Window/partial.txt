@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00960410  -  Window::DoMessage: message dispatch not reconstructed; Earlier, fuller draft: match/slices/s0095ff20/s0095ff20.cpp (left behind by the migration); start from it.
-00961fc0 approximate sorted-child insertion; allocator/tree-link paths not reproduced exactly
 00962950 approximate hashtable copy/reset; local temporary lifecycle approximated

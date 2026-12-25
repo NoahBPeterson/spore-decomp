@@ -12402,32 +12402,24 @@ void* AudioSystem::FUN_00a2e420(void* p)
 void* AudioSystem::FUN_00a2e4c0(void* p)
 {
     RDD* self = (RDD*)this;
-    ProfileTimer local((char*)this + 0x5c);
-    ((EA::Thread::Mutex*)&self->mMutex)->Lock(*(const unsigned int*)g_1452970);
-    {
-        long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
-        self->mfAccum = (float)e * local.sw.mfCyclesToUnitsCoefficient + self->mfAccum;
-    }
-    for (void** it = self->mpBegin; it != self->mpEnd; ++it) {
+    ScopedTimer local((float*)((char*)this + 0x5c));
+    MutexGuard_s00a2_3360 guard(&self->mMutex, g_1452970);
+    self->mfAccum = (float)((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles() * local.sw.mfCyclesToUnitsCoefficient + self->mfAccum;
+    void** it = self->mpBegin;
+    void** end = self->mpEnd;
+    for (; it != end; ++it) {
         void* elem = *it;
-        if (elem == p) {
-            ((EA::Thread::Mutex*)&self->mMutex)->Unlock();
-            long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
-            float* acc = (float*)local.mpAccumulator;
-            *acc = (float)e * local.sw.mfCyclesToUnitsCoefficient + *acc;
+        if (p == elem) {
             return elem;
         }
     }
-    void* tmp = p;
-    if (tmp) ((void (__thiscall*)(void*))vc_s00a2_d790(tmp, 4))(tmp);
-    ((AudioSystem*)((char*)this + 0x14))->FUN_00a2dfe0(&tmp);
-    if (tmp) ((void (__thiscall*)(void*))vc_s00a2_d790(tmp, 8))(tmp);
-    ((EA::Thread::Mutex*)&self->mMutex)->Unlock();
-    {
-        long long e = ((EA::Stopwatch*)&local.sw)->GetElapsedTimeCycles();
-        float* acc = (float*)local.mpAccumulator;
-        *acc = (float)e * local.sw.mfCyclesToUnitsCoefficient + *acc;
-    }
+    struct AutoRef {
+        void* p;
+        AutoRef(void* q) : p(q) { if (p) ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+        ~AutoRef() { if (p) ((void (__thiscall*)(void*))(*(void***)p)[2])(p); }
+    };
+    AutoRef tmp(p);
+    ((AudioSystem*)((char*)this + 0x14))->FUN_00a2dfe0(&tmp.p);
     return p;
 }
 

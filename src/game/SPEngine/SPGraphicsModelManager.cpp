@@ -383,7 +383,7 @@ struct cModelInstance_s0074_4ad0 {
     __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }  // 0x007434b0 (cModelInstance::UpdatePickMesh)
     __forceinline bool PickLineWithHit(const float* a, const float* b, void* xf, float* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit(a, b, (::cTransformData*)xf, out); }  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
-    void SetFlags(int a, int b);
+    void SetFlags(bool a, bool b);
     void Method742cf0(void* a);
     __forceinline void ConstructFromGameModelResource(void* a) { ((SP::cModelAnimData*)this)->ConstructFromGameModelResource((char*)a); }  // 0x00742db0 (cModelInstance::ConstructFromGameModelResource)
     __forceinline int  GetAnimationIDs() { return ((S_0073aba0*)this)->Count(); }  // 0x0073aba0 (cModelInstance::GetAnimationIDs)
@@ -4205,27 +4205,53 @@ void* Small7::Init()
     return this;
 }
 
+struct ModelInstRef_7453d0 {
+    cModelInstance_s0074_4ad0* mp;
+    ModelInstRef_7453d0(cModelInstance_s0074_4ad0* p) : mp(p) {
+        if (mp)
+            *(int*)((char*)mp + 4) += 1;
+    }
+    ~ModelInstRef_7453d0() {
+        if (mp) {
+            int* r = (int*)((char*)mp + 4);
+            if (--(*r) == 0)
+                ((void(__thiscall*)(void*, int))(*(void***)mp)[0])(mp, 1);
+        }
+    }
+};
+static inline void* operator new(unsigned n, const char* name, int a, int b, const char* c, int d) {
+    return EA_New(n, name, a, b, c, d);
+}
+static inline void operator delete(void* p, const char*, int, int, const char*, int) {
+    EA_Free(p);
+}
+struct ModelInstNewWrap_7453d0 {
+    char pad[0xa0];
+    ModelInstNewWrap_7453d0();  // 0x007400f0 (SP::cModelAnimData::cModelAnimData)
+};
 // @ 0x007453d0
-extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
+extern "C" void __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
-    cModelInstance_s0074_4ad0* inst = (cModelInstance_s0074_4ad0*)EA_New(0xa0, "Graphics/ModelManager/Animations", 0, 0, 0, 0);
-    if (inst)
-        inst = inst->Init();
-    if (inst)
-        *(int*)((char*)inst + 4) += 1;
-    inst->SetFlags(flags & 1, (flags >> 1) & 1);
-    void* r1 = 0;
+    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) ModelInstNewWrap_7453d0());
+    inst.mp->SetFlags((flags & 1) != 0, ((flags >> 1) & 1) != 0);
     void* h = GetThing(arg2);
-    if (h) r1 = (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b);
-    void* r2 = 0;
+    void* r1 = h ? (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b) : 0;
     void* h2 = GetThing(arg2);
-    if (h2) r2 = (void*)((int (__thiscall*)(void*, int))((*(void***)h2)[3]))(h2, 0xe6bce5);
-    if (r1)
-        inst->Method742cf0(r1);
-    else if (r2)
-        inst->ConstructFromGameModelResource(r2);
-    *out = inst;
-    return true;
+    void* r2 = h2 ? (void*)((int (__thiscall*)(void*, int))((*(void***)h2)[3]))(h2, 0xe6bce5) : 0;
+    if (r1) {
+        inst.mp->Method742cf0(r1);
+        *out = inst.mp;
+        inst.mp = 0;
+        return;
+    }
+    if (r2) {
+        inst.mp->ConstructFromGameModelResource(r2);
+        *out = inst.mp;
+        inst.mp = 0;
+        return;
+    }
+    *out = inst.mp;
+    inst.mp = 0;
 }
 
 // @ 0x007454f0
