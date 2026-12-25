@@ -32,7 +32,7 @@ using SP::Pollen::cAssetMetadata;
 void __cdecl Launch(unsigned int a, unsigned int b, unsigned int c);  // 0x0064bc50
 
 struct EditorObject { int GetField78(); };                              // 0x00414e10: the metadata's name
-struct PollinatorAssetMetadata_s0055_08c0 { unsigned GetSummary(); };   // 0x005508c0: the metadata's description
+struct AssetMetadataSummary { unsigned GetSummary(); };   // 0x005508c0: the metadata's description
 namespace SP { namespace Audio {
 class cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
 public:
@@ -598,7 +598,7 @@ bool RetailCityMusic::cCityMusicLoadSave::LoadKey(EA::ResourceMan::Key key)
 
         if (pMetadata && pMusicData) {
             mpMusic->SetName((const wchar_t*)((EditorObject*)pMetadata)->GetField78());
-            mpMusic->SetDescription((const wchar_t*)((PollinatorAssetMetadata_s0055_08c0*)pMetadata)->GetSummary());
+            mpMusic->SetDescription((const wchar_t*)((AssetMetadataSummary*)pMetadata)->GetSummary());
             if (mpMusic->LoadData(pMusicData)) {
                 ((SP::Audio::cPlayerCityMusic*)mpMusic.get())->PlayMelody(0);
                 bLoaded = true;

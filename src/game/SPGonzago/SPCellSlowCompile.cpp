@@ -36,7 +36,7 @@ eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
     return *this;
 }
 namespace EA { namespace ResourceMan { class Key; } }
-struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
+struct AssetMetadataSummary {  // defined in SPBake/SmallFunctions.cpp
     unsigned int GetSummary();  // 0x005508c0
 };
 struct D_00550cf0 {  // defined in SPBake/_at_00550cf0.cpp
@@ -1310,7 +1310,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
             u16* ws1 = gEmptyString16;
             u16* ws2 = g_1667bae;
             ((::D_00550cf0*)MOPS(meta))->FUN_00550cf0((int)(&ws0));
-            void* mid = ((void*)((::PollinatorAssetMetadata_s0055_08c0*)MOPS(meta))->GetSummary());
+            void* mid = ((void*)((::AssetMetadataSummary*)MOPS(meta))->GetSummary());
             void* nm = ((void*)((::EditorObject*)MOPS(meta))->GetField78());
             MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
             void* mgr3 = SP::ResourceManager();
