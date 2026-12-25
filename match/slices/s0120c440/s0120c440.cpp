@@ -282,7 +282,7 @@ void FUN_0120ce00(Frame fp)
                         (void*)0x00a65a90);
 }
 
-// @ 0x0120cea0  (FuncInfo 0x014fa6b8)
+// @ 0x0120cea0 (source in match/slices/s00690da0/s00690da0.cpp)
 void FUN_0120cea0(Frame fp)
 {
     Del(fp, -0x20, g_tag_1403858);

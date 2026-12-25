@@ -120,3 +120,6 @@ int __fastcall FUN_00690da0(char* self, int edx_unused, int a4, int a8, int a12)
     t1026 = (int)(t1014);
     return (int)(t1026);
 }
+
+// @ 0x0120cea0 __unwindfunclet$?FUN_00690da0@@YIHPADHHHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00690da0)

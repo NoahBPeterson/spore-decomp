@@ -153,6 +153,18 @@ struct AreaListNode {
     AreaListNode* mpNext;  // +0x00
     AreaListNode* mpPrev;  // +0x04
     AreaRec*      mpValue; // +0x08
+
+    // eastl::ListNodeBase::splice: moves [first, last) in front of this node
+    void SpliceRange(AreaListNode* first, AreaListNode* last)
+    {
+        last->mpPrev->mpNext = this;
+        first->mpPrev->mpNext = last;
+        mpPrev->mpNext = first;
+        AreaListNode* temp = mpPrev;
+        mpPrev = last->mpPrev;
+        last->mpPrev = first->mpPrev;
+        first->mpPrev = temp;
+    }
 };
 
 struct AreaMapNode {
@@ -180,6 +192,13 @@ struct CacheEvent {
 
 struct OwnerRef { virtual void AddRef(); virtual void Release(); };
 struct OwnerObj { uint32_t pad0; OwnerRef ref; };
+
+// eastl::list<AreaRec*>::iterator: retail passes it by value to Touch and ReleaseArea.
+struct AreaIterator {
+    AreaListNode* mpNode;
+    AreaIterator(AreaListNode* node) : mpNode(node) {}
+    AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
+};
 
 struct ResourceCache {
     uint32_t vt0;         // +0x00
@@ -211,10 +230,10 @@ struct ResourceCache {
     void  Refresh();                                        // 0x006b15b0
     void  Init();                                           // 0x006b17a0
     void  Shutdown();                                       // 0x006b1860
-    __declspec(noinline) void  Touch(AreaListNode* it);                          // 0x006afe40
+    __declspec(noinline) void  Touch(AreaIterator item);                           // 0x006afe40
     void  StartJob();                                       // 0x006afdd0
     void  Notify(CacheEvent* ev);                           // 0x006b18c0
-    void  ReleaseArea(AreaListNode* it);                    // 0x006b19e0
+    void  ReleaseArea(AreaIterator position);                // 0x006b19e0
     void  Update();                                         // 0x006b1b80
     void  AppendToStream(void* stream);                     // 0x006af720
     void  FlushStream();                                    // 0x006afe80
@@ -589,32 +608,19 @@ void ResourceCache::StartJob()
     }
 }
 
-struct AreaIterator {
-    AreaListNode* mpNode;
-    AreaIterator(AreaListNode* node) : mpNode(node) {}
-    AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
-};
-
+// eastl::list::splice(position, list, item): the iterators are by value
 static inline void SpliceArea(AreaIterator position, AreaIterator item)
 {
-    AreaListNode* node = item.mpNode;
-    AreaListNode* first = node->mpNext;
-    AreaListNode* head = position.mpNode;
-    if (head != node && head != first) {
-        first->mpPrev->mpNext = head;
-        node->mpPrev->mpNext = first;
-        head->mpPrev->mpNext = node;
-        AreaListNode* t = head->mpPrev;
-        head->mpPrev = first->mpPrev;
-        first->mpPrev = node->mpPrev;
-        node->mpPrev = t;
-    }
+    AreaIterator next(item);
+    next.mpNode = next.mpNode->mpNext;
+    if (position.mpNode != item.mpNode && position.mpNode != next.mpNode)
+        position.mpNode->SpliceRange(item.mpNode, next.mpNode);
 }
 
 // @ 0x006afe40
-void ResourceCache::Touch(AreaListNode* node)
+void ResourceCache::Touch(AreaIterator item)
 {
-    SpliceArea(&list, node);
+    SpliceArea(&list, item);
     mb15 = 1;
 }
 
@@ -1245,8 +1251,9 @@ void ResourceCache::Notify(CacheEvent* ev)
 }
 
 // @ 0x006b19e0
-void ResourceCache::ReleaseArea(AreaListNode* it)
+void ResourceCache::ReleaseArea(AreaIterator position)
 {
+  AreaListNode* it = position.mpNode;
   AreaRec* area;
   if (it == &list) {
     area = 0;
@@ -1339,23 +1346,19 @@ void ResourceCache::Update()
     } while (sub.Pop(&ev));
   }
   int limit = ((SP::cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(m10);
-  mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
-  if (mLimit != 0) {
-    do {
-      if (m40 <= mLimit) {
+  mLimit = (long long)limit * 0x100000;
+  while (mLimit != 0 && m40 > mLimit) {
+    if (list.mpNext == &list) {
+      m40 = 0;
+    } else {
+      AreaListNode* it = list.mpNext;
+      void* owner = m0c;
+      if (it->mpValue->CanRelease(owner)) {
+        Touch(AreaIterator(it));
         break;
       }
-      if (list.mpNext == &list) {
-        m40 = 0;
-      } else {
-        AreaListNode* it = list.mpNext;
-        if (it->mpValue->CanRelease(m0c)) {
-          Touch(it);
-          break;
-        }
-        ReleaseArea(it);
-      }
-    } while (mLimit != 0);
+      ReleaseArea(AreaIterator(it));
+    }
   }
   TraceScope guard;
   {
@@ -1384,7 +1387,8 @@ void ResourceCache::Update()
           SP::cJob* nj = job;
           nj->mpCallback = &gJobFunc;
           nj->mpCallbackData = this;
-          job->mThreadAffinity = 4;
+          nj = job;
+          nj->mThreadAffinity = 4;
           job->Resume();
           mb15 = 0;
         }
@@ -1392,3 +1396,6 @@ void ResourceCache::Update()
     }
   }
 }
+
+// @ 0x0120e230 __unwindfunclet$?Open@CacheDatabaseAdapter@@QAE_NHPAPAURecordAdapter@@HHHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006b0130)

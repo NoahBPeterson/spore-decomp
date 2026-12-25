@@ -145,7 +145,7 @@ struct RetailFxPrimitive : IRetailAudioPrimitive {
     RetailFxPrimitive(Sound2* owner);           // 0x00a17100
     void SetLevel(float value);                           // 0x00a16fd0
     static void* operator new(unsigned size) { return FUN_00a17090(size); }
-    static void operator delete(void* ptr) { ::operator delete(ptr); }
+    static void operator delete(void* ptr, size_t size);   // 0x00a170d0
     uint8_t mStorage[0x1c - 4];
 };
 
@@ -3428,3 +3428,6 @@ template SoundHashTable<40, false>::SoundHashTable(unsigned, const FixedHash::Ke
 
 // Globals this file owns
 const float g_140d4f8 = 3.051851e-05f;   // 0x0140d4f8
+
+// @ 0x01218370 __unwindfunclet$?MixSetProperty@Sound2@@UAEXIM_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a1d830)

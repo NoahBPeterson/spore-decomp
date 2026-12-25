@@ -1091,3 +1091,6 @@ void play_anything(t_play* x, uint32_t selHash, const char* selName, int argc, P
         binbuf_vectortext(argc, reinterpret_cast<const t_atom*>(argv), buf, 1000);
 }
 } } }
+
+// @ 0x0121a210 __unwindfunclet$?play_new@Eapd@Audio@EA@@YAPAUt_play@123@UPgSymbol@123@HPAUPgAtomArg@123@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a54290)

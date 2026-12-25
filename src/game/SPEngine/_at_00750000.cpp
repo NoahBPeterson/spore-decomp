@@ -945,8 +945,6 @@ public:
     virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
     unsigned int raw[(0x22c - 4) / 4];
     FileStream_s75d4b0(const char* path);   // 0x00931da0
-    static void* operator new(unsigned int size, const char* name) { return operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* p, const char*) { operator delete[](p); }
 };
 
 // Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
@@ -992,7 +990,7 @@ struct PngSprite {
 bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 {
     if (sprite) {
-        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
 
         Stream st;
         PngInfo info;
@@ -1022,7 +1020,7 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels, bool paletted)
 {
     if (sprite && pixels) {
-        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
 
         Stream st;
         PngInfo info;
@@ -1079,3 +1077,6 @@ struct RenderJobList {
 
 // Globals this file owns
 char g_140dc40[] = "Graphics/PNGTemp";   // 0x0140dc40
+
+// @ 0x012129d0 __unwindfunclet$?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0075d4b0)

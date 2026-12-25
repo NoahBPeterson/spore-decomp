@@ -2835,3 +2835,6 @@ void TextureLoaderStub::DispatchCounterUpdate(void* a1, int a2, void* a3)
 extern "C" char g_ArenaHtA = 0;   // 0x01547f54
 extern "C" char g_ArenaHtB = 0;   // 0x01547f78
 extern "C" char g_TextureInstanceNodeClassId[16] = {0};   // 0x01634f5c
+
+// @ 0x012144d0 __unwindfunclet$?CreateGameTextureFromSerializer@TextureManagerImpl@@QAEPAXPAX00I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007aca00)

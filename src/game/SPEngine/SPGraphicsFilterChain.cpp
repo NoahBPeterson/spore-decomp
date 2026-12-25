@@ -2919,3 +2919,6 @@ void cFilterChain::Notify3(int a, int* out, unsigned short c) {
     mIndex[(short)c] = (int)(mDescEnd - mDescBegin) - 1;
     mFilters.mpBegin[(short)c]->CreateScreenFilterInternal((FilterDesc*)a);
 }
+
+// @ 0x0120f5d0 __unwindfunclet$?Init@cFilterChain@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x006f69c0)

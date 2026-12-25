@@ -3158,14 +3158,14 @@ struct PreviewItem_006e7450 {
     virtual void AddRef();
     virtual void Release();
 };
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete(void* memory, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f47410
 struct PreviewObject_006e7450 {
     virtual void Slot0();
     virtual void AddRef();
     virtual void Release();
     virtual void Slot3();
     virtual void Initialise();   // +0x10
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct ShaderPreviewA_006e7450 : PreviewObject_006e7450 {
     int mData[0x71];
@@ -3189,16 +3189,12 @@ struct RttCapture_006e7450 : CaptureOwner_006e7450, CaptureCount_006e7450 {
     int mData[0x2a];
     RttCapture_006e7450();   // 0x0076c660
     void Register();   // 0x0076acd0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct PreviewViewer_006e7450 {
     int mData[0x5d];
     PreviewViewer_006e7450();   // 0x007c3f70
     void Initialise(int mode);   // 0x007c4dd0
     void Clear(int mode);   // 0x007c3cc0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct PreviewText_006e7450 {
     int mData[0x12];
@@ -3389,24 +3385,24 @@ bool PreviewHost_006e7450::Initialise(unsigned char flags)
     if (flags & 4)
         mnCount = mpSystem->GetCount();
     if (flags & 2) {
-        mpPreviewA = new ("Graphics") ShaderPreviewA_006e7450();
+        mpPreviewA = new ("Graphics", 0, 0, 0, 0) ShaderPreviewA_006e7450();
         mpPreviewA->Initialise();
     }
     if (flags & 1) {
-        mpPreviewB = new ("Graphics") ShaderPreviewB_006e7450();
+        mpPreviewB = new ("Graphics", 0, 0, 0, 0) ShaderPreviewB_006e7450();
         mpPreviewB->Initialise();
     }
     if (flags & 8) {
-        mpCapture = new ("Graphics") RttCapture_006e7450();
+        mpCapture = new ("Graphics", 0, 0, 0, 0) RttCapture_006e7450();
         mpCapture->Register();
     }
 
-    mpViewerA = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerA = new ("Graphics", 0, 0, 0, 0) PreviewViewer_006e7450();
     mpViewerA->Initialise(0);
     mpViewerA->Clear(0);
-    mpViewerB = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerB = new ("Graphics", 0, 0, 0, 0) PreviewViewer_006e7450();
     mpViewerB->Initialise(0);
-    mpViewerC = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerC = new ("Graphics", 0, 0, 0, 0) PreviewViewer_006e7450();
     mpViewerC->Initialise(0);
 
     PreviewMessages_006e7450* const server = (PreviewMessages_006e7450*)SP::MessageServer();
@@ -7823,8 +7819,8 @@ void __stdcall Forward1840(int a, int b)
 struct SwarmType_006f1860 : SwarmObj {
     int mnRefCount;   // +0x04
     SwarmType_006f1860();   // 0x00a7bb80
-    static void* operator new(size_t size, const char* name) { return ZoneObjectNew(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
+    static void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line) { return ZoneObjectNew(size, name, flags, debugFlags, file, line); }
+    static void operator delete(void* memory, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00926060
 };
 // @ 0x006f1860
 bool cEffectsResources::ResourceInfoInit()
@@ -7835,7 +7831,7 @@ bool cEffectsResources::ResourceInfoInit()
     if (mpManager) {
         if (!(mpManager->GetSwarmType(0xea5118b0, -1))) {
 
-            SwarmGuard guard(new ("Swarm") SwarmType_006f1860());
+            SwarmGuard guard(new ("Swarm", 0, 0, 0, 0) SwarmType_006f1860());
             mpManager->AddSwarm(1, guard.get(), 0);
         }
     }
@@ -7876,8 +7872,6 @@ bool cEffectsResources::LookupAndUse(unsigned a, unsigned b, ResSub** out, unsig
 struct EffectModel_006f1c40 {
     int mData[0x26];
     EffectModel_006f1c40();   // 0x006ebf50
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 // @ 0x006f1c40
 bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
@@ -7898,7 +7892,7 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
             return false;
     }
 
-    *out = (Model98*)new ("Graphics") EffectModel_006f1c40();
+    *out = (Model98*)new ("Graphics", 0, 0, 0, 0) EffectModel_006f1c40();
     if (refA.get())
     {
         FUN_006ac0a0(4, (CacheHolder*)(refA.get()));
@@ -8357,3 +8351,12 @@ template RenderEntity* eastl::uninitialized_copy_ptr<RenderEntity>(RenderEntity*
 __forceinline void SystemHelpers::InitDescs(int a) { ((S8*)this)->mf10(a); }
 __forceinline void* Ext::r6f2050(int a, int b) { return ((cEffectsResources*)this)->FindEntry(a, b); }
 __forceinline MatPair* MatCache::Find(int lo, int hi) { return (MatPair*)((cEffectsResources*)this)->FindEntry(lo, hi); }
+
+// @ 0x0120f030 __unwindfunclet$?Initialise@PreviewHost_006e7450@@QAE_NE@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006e7450)
+
+// @ 0x0120f420 __unwindfunclet$?CreateResource@cEffectsResources@@QAE_NIIPAPAUModel98@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006f1c40)
+
+// @ 0x0120f3d0 __unwindfunclet$?ResourceInfoInit@cEffectsResources@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x006f1860)
