@@ -165,3 +165,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?F3cad0@EditorBlock@SP@@QAEXXZ  0043cad0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F3fc20@cSPEditorBlock_s0043_f3a0@SP@@QAE_NPBUBoundsVec3@@@Z  0043fc20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?HasChildWithFlag@cSPEditorBlock_s0044_8380@SP@@QAE_NXZ  00448c10  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?SetModelBasedOnSymmetrySign@EditorBlockPlacementView@SP@@QAEXH_N00H@Z  00439110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

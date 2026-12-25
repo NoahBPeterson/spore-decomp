@@ -4250,6 +4250,10 @@ struct state_allocator {
     const char* mpName;
     uint32_t mFlags;
     state_allocator(const alloc_tag& tag);       // 00429360 (out of line)
+    void deallocate(void* p, size_t n) {
+        if (((int*)p)[-1] != 0)
+            delete[] (char*)p;
+    }
 };
 }
 namespace SP {
@@ -4261,14 +4265,18 @@ struct HandleStateVectorBase {
 
     HandleStateVectorBase(const alloc_tag& a)
         : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
-    ~HandleStateVectorBase();              // 00455BA0 (frees the buffer)
+    ~HandleStateVectorBase() {              // 00455BA0 (declined inline)
+        if (mpBegin)
+            DoFree(mpBegin, mpCapacity - mpBegin);
+    }
+    void DoFree(HandleState* p, size_t n) { mAllocator.deallocate(p, n * sizeof(HandleState)); }
 };
 }
 namespace SP {
 struct HandleStateVector : HandleStateVectorBase {
     HandleStateVector(const alloc_tag& a = alloc_tag())
         : HandleStateVectorBase(a) {}
-    __forceinline ~HandleStateVector() {
+    ~HandleStateVector() {
         for (HandleState* p = mpBegin; p < mpEnd; ++p)
             p->~HandleState();
     }
@@ -5921,7 +5929,9 @@ void EditorBlockPlacementView::SetModelBasedOnSymmetrySign(int symmetrySign, boo
                     child->GetTrianglePickOrigin(&offsetB, 1);
                     child->Place(offsetA, offsetB);
                 }
-            } else if (!ignoreBallJoints || !child->GetBooleanAttribute(0x1f)) {
+                continue;
+            }
+            if (!ignoreBallJoints || !child->GetBooleanAttribute(0x1f)) {
                 int childType = ((::cSPEditorBlock*)child)->GetBlockType(child->GetInstanceID());
                 ScratchSlots_s0043_9110<12>();
                 int signToUse = childType;
