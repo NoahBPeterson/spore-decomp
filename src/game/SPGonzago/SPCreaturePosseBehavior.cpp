@@ -36,6 +36,9 @@ struct cPlanetModel_s00b82470 {  // defined in SPGonzago/SPPlanetModel.cpp
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a);  // 0x00b7f190
 };
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
 struct cStimulusContext;
 class cSPCreatureBase;
 cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext* pContext);  // 0x00d99980
@@ -340,14 +343,6 @@ void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
 }
 }  // namespace SP
 
-// @ 0x00d6fd70
-namespace SP {
-void __fastcall FUN_00d6fd70(cBehaviorActor* this_, int unused)
-{
-    (void)this_;
-}
-}  // namespace SP
-
 namespace SP {
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 extern float kAvatarRange;                            // 0x01582e0c  (50.0)
@@ -362,6 +357,9 @@ static inline RwVector3 Minus(const RwVector3& a, const RwVector3& b)
     r.z = a.z - b.z;
     return r;
 }
+static inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(Dot(v, v) + kEps_13ec4b8)); }
+// The part of v along the unit axis.
+static inline cSPVector3 Project(const cSPVector3& v, const cSPVector3& axis) { return Scaled(axis, Dot(v, axis)); }
 static inline void DivideBy(RwVector3& v, const float& divisor)
 {
     const float scale = 1.0f / divisor;
@@ -378,6 +376,31 @@ static inline cSPVector3 SnapToSurface(const cSPVector3& position)
 }
 struct cSurfaceOrientation : rw::math::fpu::QuaternionTemplate<float, 0> { cSurfaceOrientation() {} };
 
+struct cHerdFlags { uint8_t mPad000[0x192]; bool mbPosse; };                              // +0x192
+static inline bool IsHerdFlagged(COps_s00c0_4590* creature)
+{
+    return creature->FUN_00c04590() && ((cHerdFlags*)creature->FUN_00c04590())->mbPosse;
+}
+
+// 1 for an idle creature that is far from the line through the planet's centre and the avatar, else 0.
+// @ 0x00d6fd70
+float __cdecl FUN_00d6fd70(void* object)
+{
+    cSPCreatureBase_s00d7_0080* self = (cSPCreatureBase_s00d7_0080*)object;
+    cSPCreatureBase_s00d7_0080* avatar = (cSPCreatureBase_s00d7_0080*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    if (IsHerdFlagged((COps_s00c0_4590*)self) || self->mLoco.IsInMotion())
+        return 0.0f;
+    float range = kAvatarRange * 3.0f;
+    const cSPVector3 axis = Normalized(*(const cSPVector3*)avatar->mLoco.GetPosition());
+    const cSPVector3& position = *(const cSPVector3*)self->mLoco.GetPosition();
+    const cSPVector3 away = Minus(position, Project(position, axis));
+    if (Dot(away, away) > range * range)
+        return 1.0f;
+    return 0.0f;
+}
+}  // namespace SP
+
+namespace SP {
 // Set the creature on the ground on the camera's side of the avatar, at least far enough away to clear both of them.
 // @ 0x00d6fef0
 bool __cdecl FUN_00d6fef0(void* object)

@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/SPCreaturePosseBehavior.cpp  ?AVATAR_PARTY_Activate@SP@@YA_NPAVcSPCreatureBase_s00d7_0080@1@HHHHPAH@Z  00d70310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePosseBehavior.cpp  ?AVATAR_PARTY_Tick@SP@@YA_NPAVcSPCreatureBase_s00d7_0080@1@HHHHPAUcAvatarPartyStatus@1@@Z  00d6f910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePosseBehavior.cpp  ?FUN_00d6fef0@SP@@YA_NPAX@Z  00d6fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePosseBehavior.cpp  ?FUN_00d6fd70@SP@@YAMPAX@Z  00d6fd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
