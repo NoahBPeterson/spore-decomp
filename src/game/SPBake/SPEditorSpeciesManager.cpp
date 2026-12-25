@@ -4227,12 +4227,71 @@ void BuildParameters(cCreatureSummary* pSummary, eastl::sp_vector<DeclareParam>&
 }
 }  // namespace SP
 
+namespace SP {
+// The vectors' allocators are two words here.
+struct MatchConstraints_004d2200 : ConstraintVector {
+    uint32_t mAllocatorName;
+    MatchConstraints_004d2200(const DefaultAllocTag& = DefaultAllocTag()) { ScratchSlots<2>(); }
+    ~MatchConstraints_004d2200() { ScratchSlots<8>(); }
+};
+struct MatchKeys_004d2200 : SpeciesKeyVector {
+    uint32_t mAllocatorName;
+    MatchKeys_004d2200(const DefaultAllocTag& = DefaultAllocTag()) {}
+};
+struct MatchDatabase_004d2200 {                 // SP::cIObjectTemplateDB
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
+    virtual void FindTemplates(SpeciesKeyVector& out, int count, ConstraintVector& constraints) = 0;                       // +0x24
+    virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
+    virtual void FindSimilar(SpeciesKeyVector& out, int count, const Key& key, ConstraintVector& constraints) = 0;         // +0x3c
+    virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4c() = 0; virtual void v50() = 0; virtual void v54() = 0; virtual void v58() = 0; virtual void v5c() = 0; virtual void v60() = 0; virtual void v64() = 0; virtual void v68() = 0; virtual void v6c() = 0; virtual void v70() = 0;
+    virtual void Remove(const Key& key, int flags) = 0;                                                                  // +0x74
+};
+}
+
 // @ 0x004d2200
-int GetMatchingCreatureKeys(uint32_t* self, uint32_t manager, int maxCount, uint32_t filter, char useAll, uint32_t* outParams)
+// The profiles of up to `count` creatures that fit the archetype; `like` is the profile to resemble, if there is one.
+namespace SP {
+int FindMatchingCreatures(ProfileVector& out, cSpeciesArchetype_s004d_f2d0* pArchetype, int count, const cSpeciesProfile_s004d_f2d0* like, bool b, ConstraintVector* constraints)
 {
-    (void)self; (void)manager; (void)maxCount; (void)filter; (void)useAll; (void)outParams;
+    cSPEditorSpeciesManager_s004d_f2d0* const pManager = (cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance();
+    if (pArchetype->mRole == 3 || pArchetype->mRole == 2) {
+        out[0] = pManager->GetAvatarProfile();
+        return 1;
+    }
+    int nColumn = b ? 1 : 0;
+    MatchDatabase_004d2200* const pDB = (MatchDatabase_004d2200*)ObjectTemplateDB_0067cb40();
+    if (pDB) {
+        MatchConstraints_004d2200 own;
+        if (!constraints)
+            constraints = &own;
+        constraints->push_back((const FunctionalMatch::Constraint_s004d_f2d0&)FunctionalMatch::Constraint_s0055_80e0(b ? 0x52def4b : 0x52def3f, FunctionalMatch::kEqual_s0055_80e0, pArchetype->mArchetype));
+        MatchKeys_004d2200 keys;
+        ((VecK*)&keys)->Reserve(count + 1);
+        if (like && like->mSpeciesKey.mInstance)
+            pDB->FindSimilar(keys, count + 1, like->mSpeciesKey, *constraints);
+        else
+            pDB->FindTemplates(keys, count + 1, *constraints);
+        cSpeciesProfile_s004d_f2d0* pAvatar = pManager->GetAvatarProfile();
+        int n = 0;
+        Key* it = keys.mpBegin;
+        Key* itEnd = keys.mpEnd;
+        for (; n < count && it != itEnd; ++it) {
+            const Key& key = *it;
+            cSpeciesProfile_s004d_f2d0* pProfile = pManager->GetProfile(key);
+            if (pProfile) {
+                if (pProfile != pAvatar) {
+                    out[n] = pProfile;
+                    ++n;
+                }
+            } else {
+                pDB->Remove(key, 0);
+            }
+        }
+        return n;
+    }
     return 0;
 }
+}  // namespace SP
 
 // @ 0x004d2450
 namespace SP {
@@ -7032,9 +7091,6 @@ bool cSPEditorSpeciesManager_s004d_f2d0::GetReplacementKey(const Key& key, uint3
 namespace mig_s004e2f20 {   // defined in SPBake/_at_004e0000.cpp
 namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
 namespace eastl {
-struct CVec {
-    void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last);   // 0x004e39a0
-};
 SP::FunctionalMatch::Constraint_s0061_2270* uninitialized_relocate(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last, SP::FunctionalMatch::Constraint_s0061_2270* dest);   // 0x004e3d90
 }
 }
@@ -7102,9 +7158,9 @@ bool cSPEditorSpeciesManager_s004d_f2d0::GetReplacementKeyForArchetype(const Key
     constraints.reserve(2);
     constraints.push_back(ArchetypeConstraint(0x3cc89b1, 0, 0x913b23be));
     ProfileVector profiles;
-    int n = FindMatchingCreatures(profiles, pArchetype, 1, 0, false, (ConstraintVector&)constraints);
+    int n = FindMatchingCreatures(profiles, pArchetype, 1, 0, false, (ConstraintVector*)&constraints);
     if (!n)
-        n = FindMatchingCreatures(profiles, pArchetype, 1, 0, true, (ConstraintVector&)constraints);
+        n = FindMatchingCreatures(profiles, pArchetype, 1, 0, true, (ConstraintVector*)&constraints);
     if (n) {
         cSpeciesProfile_s004d_f2d0* pProfile = profiles[0];
         outKey = pProfile->mSpeciesKey;
@@ -7195,7 +7251,7 @@ int cSPEditorSpeciesManager_s004d_f2d0::GetMatchingCreatureKeys(ProfileVector& o
     int n;        // unused locals: they reproduce the original frame
     int result;
     ScratchSlots<5>();
-    return FindMatchingCreatures(out, pArchetype, count, a, b, constraints);
+    return FindMatchingCreatures(out, pArchetype, count, (const cSpeciesProfile_s004d_f2d0*)a, b, &constraints);
 }
 }  // namespace SP
 

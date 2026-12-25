@@ -177,4 +177,5 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff360@UI_s00ef_ee60@@QAEXPAX@Z  00eff360  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efccd0@@YAXPAUSpatialObject_efccd0@@@Z  00efccd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7d90@@YAXXZ  00ef7d90  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_ef8a10@cChecklist@@QAEXH@Z  00ef8a10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetAsset@AssetView@@UAE_NPAUIWindow_s00ef_5dd0@@PAUcAssetData_s00ef_5dd0@@I_NH@Z  00ef6700  /O2 /MD /Gy /TP /Isrc/game/include

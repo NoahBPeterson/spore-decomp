@@ -8430,52 +8430,55 @@ struct GameViewFlags_s00ef_8a10 { char mPad[0x1a1]; char mbFlag1a1; };
 struct DecPauseGate_s00ef_8a10 { };   // 0x00b32250
 
 // @ 0x00ef8a10
+// A tutorial step has been reached: open the steps that follow it.
 void cChecklist::f_ef8a10(int key)   // ret 4
 {
     CAssetView* view = (CAssetView*)this;
     switch (key) {
-        case 0x19: view->sub_ef75b0(0, 0x1a, 0x1b); view->sub_ef7640(0, 1); break;
+        case 0xac:
+            if (ObjCC90_s00edbfc0* const pages = (ObjCC90_s00edbfc0*)(*(CEditor**)&gpGlobalUI)->mpField14)
+                ((CScenarioTutorialsChecklistUI*)pages->FUN_00ed4b50(1))->sub_ef7a00();
+            break;
         case 0x1c:
             if (!FUN_00ef8440()) {
                 ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(0x1d, 0);
                 ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(0x1e, 0);
             }
             break;
-        case 0x27:
-            *(uint8_t*)&mField38 = 1;
-            mField3a = 1;
-            break;
-        case 0x2b: view->sub_ef75b0(2, 0x2c, 0x2d); view->sub_ef7640(2, 1); break;
-        case 0x31: view->sub_ef75b0(5, 0x32, 0x33); view->sub_ef7640(5, 1); break;
-        case 0x3f: view->sub_ef75b0(0, 0x40, 0x41); view->sub_ef7640(0, 1); break;
-        case 0x45:
-        case 0x5b:
-            if (((GameViewFlags_s00ef_8a10*)CursorManager_0067caf0())->mbFlag1a1)
-                mbField40 = 1;
-            break;
-        case 0x55: view->sub_ef75b0(1, 0x56, 0x57); view->sub_ef7640(1, 1); break;
-        case 0x71:
-        case 0x72:
-        case 0x73:
-        case 0x74:
-            ((SP::cGameTimeManager*)::SP::GameTimeManager())->DecPauseGate(0x4bf38a7);
-            break;
-        case 0x88: view->sub_ef7600(0, 0x89, 0x8a); view->sub_ef76a0(0, 1); break;
-        case 0x8e: view->sub_ef7600(1, 0x8f, 0x90); view->sub_ef76a0(1, 1); break;
-        case 0x9a: view->sub_ef7600(2, 0x9b, 0x9c); view->sub_ef76a0(2, 0); break;
-        case 0x9e: view->sub_ef7600(3, 0x9f, 0xa0); view->sub_ef76a0(3, 0); break;
-        case 0xa4: view->sub_ef7600(4, 0xa5, 0xa6); view->sub_ef76a0(4, 1); break;
         case 0xa7:
             if (mbField3c) {
                 ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(0xa8, 0);
                 ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(0xa9, 0);
             }
             break;
-        case 0xac:
-            if ((*(CEditor**)&gpGlobalUI)->mpField14 != 0)
-                ((CScenarioTutorialsChecklistUI*)((ObjCC90_s00edbfc0*)(*(CEditor**)&gpGlobalUI)->mpField14)->FUN_00ed4b50(1))->sub_ef7a00();
+        case 0x19: view->sub_ef75b0(0, 0x1a, 0x1b); view->sub_ef7640(0, 1); break;
+        case 0x3f: view->sub_ef75b0(0, 0x40, 0x41); view->sub_ef7640(0, 1); break;
+        case 0x2b: view->sub_ef75b0(2, 0x2c, 0x2d); view->sub_ef7640(2, 1); break;
+        case 0x31: view->sub_ef75b0(5, 0x32, 0x33); view->sub_ef7640(5, 1); break;
+        case 0x55: view->sub_ef75b0(1, 0x56, 0x57); view->sub_ef7640(1, 1); break;
+        case 0xa4: view->sub_ef7600(4, 0xa5, 0xa6); view->sub_ef76a0(4, 1); break;
+        case 0x88: view->sub_ef7600(0, 0x89, 0x8a); view->sub_ef76a0(0, 1); break;
+        case 0x8e: view->sub_ef7600(1, 0x8f, 0x90); view->sub_ef76a0(1, 1); break;
+        case 0x9a: view->sub_ef7600(2, 0x9b, 0x9c); view->sub_ef76a0(2, 0); break;
+        case 0x9e: view->sub_ef7600(3, 0x9f, 0xa0); view->sub_ef76a0(3, 0); break;
+        case 0x45:
+        case 0x5b:
+            if (((GameViewFlags_s00ef_8a10*)CursorManager_0067caf0())->mbFlag1a1)
+                mbField40 = 1;
             break;
-        default: break;
+        case 0x27:
+            *(uint8_t*)&mField38 = 1;
+            mField3a = 1;
+            break;
+        case 0x71:
+        case 0x72:
+        case 0x73:
+        case 0x74:
+            {
+            SP::cGameTimeManager* const time = (SP::cGameTimeManager*)::SP::GameTimeManager();
+            time->DecPauseGate(0x4bf38a7);
+            return;
+        }
     }
 }
 

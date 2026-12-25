@@ -1707,9 +1707,6 @@ namespace SP {
 void FUN_00c7b510();                                // 0x00C7B510
 }
 namespace SP {
-void FUN_00c7b790();                                // 0x00C7B790
-}
-namespace SP {
 void FUN_00c7bea0();                                // 0x00C7BEA0
 }
 namespace SP {
@@ -5287,12 +5284,188 @@ void FUN_00c7b510()
 }
 }  // namespace SP
 
-// @ 0x00c7b790
+void* __cdecl mem_copy(void* dst, const void* src, unsigned n);                        // 0x011e0744 (memmove)
+struct IRef;
+namespace eastl { extern void* gpEmptyBucketArray[]; }                                 // 0x0154df28
+struct GameDataFirst_00c7b790 { virtual int AddRef(); };
+struct GameDataSecond_00c7b790 { virtual int AsInterface(); };
 namespace SP {
-void FUN_00c7b790()
-{
+class cGameData_s00b1_81d0 : public GameDataFirst_00c7b790, public GameDataSecond_00c7b790 {
+public:
+    cGameData_s00b1_81d0();                     // 0x00b18660
+    void SetOwner(IRef* o);                     // 0x00b18550
+    char mData[0x34 - 8];
+};
 }
-}  // namespace SP
+struct PlayerListener_00c7b790 { virtual int OnMessage(); };       // +0x34
+// The hash and equality functors are empty; only their addresses reach the constructor.
+struct EmptyFunctor_00c7b790 { EmptyFunctor_00c7b790() {} };
+struct PlayerKeySet_00c7b790 {
+    char mData[0x68c - 0x38];
+    PlayerKeySet_00c7b790()
+    {
+        uint32_t equal;
+        uint32_t hash;
+        { EmptyFunctor_00c7b790 f; equal = (uint32_t)&f; }
+        { EmptyFunctor_00c7b790 f; hash = (uint32_t)&f; }
+        ((cResourceKeySet*)this)->Construct(hash, equal);
+    }
+};
+struct PlayerKeyTable_00c7b790 {
+    char mData[0x10e8 - 0x698];
+    PlayerKeyTable_00c7b790()
+    {
+        uint32_t equal;
+        uint32_t hash;
+        { EmptyFunctor_00c7b790 f; equal = (uint32_t)&f; }
+        { EmptyFunctor_00c7b790 f; hash = (uint32_t)&f; }
+        ((cResourceKeyTable*)this)->Construct(hash, equal);
+    }
+};
+struct PlayerRange_00c7b790 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    PlayerRange_00c7b790() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct PlayerVector_00c7b790 : PlayerRange_00c7b790 { int mAllocator[2]; };      // eastl::vector, sp_vector_allocator
+struct PlayerHashMap_00c7b790 {
+    int      mFunctors;                         // +0x00
+    void**   mpBuckets;                         // +0x04
+    uint32_t mnBucketCount;                     // +0x08
+    uint32_t mnElementCount;                    // +0x0c
+    float    mfMaxLoad;                         // +0x10
+    float    mfGrowth;                          // +0x14
+    uint32_t mnNextResize;                      // +0x18
+    int      mAllocator;                        // +0x1c
+    PlayerHashMap_00c7b790() : mnBucketCount(0), mnElementCount(0), mfMaxLoad(1.0f), mfGrowth(2.0f), mnNextResize(0)
+    {
+        mnBucketCount = 1;
+        mpBuckets = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mnNextResize = 0;
+    }
+};
+struct PlayerTreeNode_00c7b790 {
+    PlayerTreeNode_00c7b790* mpRight;
+    PlayerTreeNode_00c7b790* mpLeft;
+    PlayerTreeNode_00c7b790* mpParent;
+    int                      mColor;
+};
+struct PlayerTree_00c7b790 {
+    int                      mCompare;
+    PlayerTreeNode_00c7b790  mAnchor;
+    int                      mnSize;
+    int                      mAllocator;
+    PlayerTree_00c7b790() : mAnchor()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        *(char*)&mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct PlayerNineInts_00c7b790 {                // eastl::fixed_vector<uint32_t, 9>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    int       mAllocator;
+    uint32_t* mpPool;
+    int       mAllocatorName;
+    uint32_t  mBuffer[9];
+    PlayerNineInts_00c7b790()
+    {
+        mpPool = mBuffer;
+        mpBegin = mpEnd = mpPool;
+        mpCapacity = mpPool + 9;
+    }
+    __forceinline uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        mem_copy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void resize(uint32_t n, const uint32_t& value)
+    {
+        if (n > (uint32_t)(mpEnd - mpBegin))
+            ((tUintVec*)this)->insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), value);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(uint32_t n); };              // 0x004e0880
+namespace SP { class cTextureInstance; }
+
+struct PlayerRef_00c7b790 { void* mpObject; PlayerRef_00c7b790() : mpObject(0) {} };
+struct PlayerKey_00c7b790 { uint32_t mInstance, mType, mGroup; PlayerKey_00c7b790() : mInstance(0), mType(0), mGroup(0) {} };
+typedef EastlVector<RefPtr<SP::cTextureInstance> > PlayerReserve_00c7b790;
+struct cPlayer_00c7b790 : SP::cGameData_s00b1_81d0, PlayerListener_00c7b790 {      // SP::cPlayer
+    PlayerKeySet_00c7b790    mOneTimeEventFlags;            // +0x38
+    PlayerRange_00c7b790 mUnknown68c;                   // +0x68c
+    PlayerKeyTable_00c7b790  mFlags;                        // +0x698
+    void*                    mpCRGItems;                    // +0x10e8
+    int                      mEvoPoints;                    // +0x10ec
+    float                    mCurrentGoalProgress;          // +0x10f0
+    float                    mGoalProgressTotal;            // +0x10f4
+    int                      mUniqueGameID;                 // +0x10f8
+    int                      mCellConsequenceTrait;         // +0x10fc
+    int                      mCreatureConsequenceTrait;     // +0x1100
+    int                      mTribeConsequenceTrait;        // +0x1104
+    int                      mCivConsequenceTrait;          // +0x1108
+    int                      mSpaceConsequenceTrait;        // +0x110c
+    float                    mColor[3];                     // +0x1110
+    PlayerHashMap_00c7b790   mGameEventRecord;              // +0x111c
+    PlayerVector_00c7b790 mSelectionGroups;              // +0x113c
+    PlayerKey_00c7b790       mSelectedCityHallKey;          // +0x1150
+    PlayerKey_00c7b790       mSelectedVehicleKey;           // +0x115c
+    PlayerKey_00c7b790       mSelectedUFOKey;               // +0x1168
+    int                      mStartingCVGSpecialization;    // +0x1174
+    float                    mCapitalCityPos[3];            // +0x1178
+    PlayerVector_00c7b790 mStarsVisited;                 // +0x1184
+    PlayerVector_00c7b790 mStarsKnown;                   // +0x1198
+    PlayerVector_00c7b790 mWormholesUsed;                // +0x11ac
+    PlayerVector_00c7b790 mPlanetData;                   // +0x11c0
+    int                      mPlanetDataCompare;            // +0x11d4
+    PlayerVector_00c7b790 mPlayerSpecificEmpireData;     // +0x11d8
+    int                      mEmpireDataCompare;            // +0x11ec
+    bool                     mHasCheated;                   // +0x11f0
+    PlayerRef_00c7b790       mpUnknown11f4;                 // +0x11f4
+    PlayerTree_00c7b790      mSpacePlayerWarData;           // +0x11f8
+    PlayerVector_00c7b790 mPlayerCaptureProgressStars;   // +0x1214
+    PlayerTree_00c7b790      mEmbassies;                    // +0x1228
+    uint32_t                 mThemeID;                      // +0x1244
+    int                      mDifficultyLevel;              // +0x1248
+    int                      mMaxPosseSize;                 // +0x124c
+    int                      mTempPosseCount;               // +0x1250
+    int                      mUnknown1254;                  // +0x1254
+    SP::cGonzagoTimer        mSoothingSongTimer;            // +0x1258
+    float                    mSocialTraitProgress;          // +0x1278
+    float                    mCombatTraitProgress;          // +0x127c
+    PlayerKey_00c7b790       mPirateUFOModelKey;            // +0x1280
+    uint32_t                 mTotalTimeInCVG;               // +0x128c
+    PlayerKey_00c7b790       mInitCaptainKey;               // +0x1290
+    PlayerNineInts_00c7b790  mAdventuresCompleted;          // +0x129c
+    cPlayer_00c7b790();
+    virtual int AddRef();
+    virtual int AsInterface();
+    virtual int OnMessage();
+};
+typedef char PlayerSizeCheck_00c7b790[sizeof(cPlayer_00c7b790) == 0x12d8 ? 1 : -1];
+
+// @ 0x00c7b790
+// cPlayer::cPlayer
+cPlayer_00c7b790::cPlayer_00c7b790()
+    : mpCRGItems(0), mCurrentGoalProgress(0.0f), mGoalProgressTotal(1.0f), mUniqueGameID(0),
+      mCellConsequenceTrait(0), mCreatureConsequenceTrait(0), mTribeConsequenceTrait(0), mCivConsequenceTrait(0),
+      mSpaceConsequenceTrait(0), mHasCheated(false), mThemeID(0), mDifficultyLevel(1),
+      mMaxPosseSize(0), mTempPosseCount(0), mSocialTraitProgress(0.0f), mCombatTraitProgress(0.0f), mTotalTimeInCVG(0)
+{
+    ((PlayerReserve_00c7b790*)&mStarsVisited)->reserve(1000);
+    ((PlayerReserve_00c7b790*)&mStarsKnown)->reserve(1000);
+    mAdventuresCompleted.resize(9, 0);
+}
 
 // @ 0x00c7ba90
 namespace SP {
@@ -5658,7 +5831,6 @@ struct BanRows {
 };
 
 struct IRef;
-namespace SP { class cGameData_s00b1_81d0 { public: void SetOwner(IRef* o); }; }   // 0x00b18550
 // @ 0x00c7c530
 void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 {

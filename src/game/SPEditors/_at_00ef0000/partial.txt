@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (incomplete / approximate source; not counted as decompiled)
 00ef8770  fixed_pool ctor: field init reproduced but the pool-init call (0x00ef7c50 family) is substituted flags: /O2 /MD /Gy /EHsc /TP
-00ef8a10  large UI key switch (680 bytes): several cases and jump-table targets are omitted flags: /O2 /MD /Gy /EHsc /TP

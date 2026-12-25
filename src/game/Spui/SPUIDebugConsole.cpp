@@ -232,14 +232,122 @@ void C_802b80::f()
   SetComboAlpha(g_164bee8);
 }
 
+#include "EA/UTFWin/AllocAligned.h"
+namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }       // 0x009512c0
+struct ConsoleRect_00802cd0 {
+  float mLeft, mTop, mRight, mBottom;
+  ConsoleRect_00802cd0(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+  float GetWidth() const { return mRight - mLeft; }
+  float GetHeight() const { return mBottom - mTop; }
+};
+struct ConsoleIWindow_00802cd0;
+extern int g_1440aec;                           // 0x01440aec, from a child list node to its window
+struct ConsoleNode_00802cd0 { ConsoleNode_00802cd0* mpNext; };
+struct ConsoleChild_00802cd0 {                  // the iterator over a window's children
+  ConsoleNode_00802cd0* mpNode;
+  ConsoleChild_00802cd0() {}
+  ConsoleIWindow_00802cd0* operator*() const { return (ConsoleIWindow_00802cd0*)((char*)mpNode + g_1440aec); }
+  ConsoleChild_00802cd0& operator++() { mpNode = mpNode->mpNext; return *this; }
+  bool operator!=(const ConsoleChild_00802cd0& other) const { return mpNode != other.mpNode; }
+};
+struct ConsoleIWindow_00802cd0 {                // EA::UTFWin::IWindow
+  virtual int AddRef();
+  virtual int Release();
+  virtual void v08();
+  virtual void* AsInterface(uint32_t id);                                    // +0x0c
+  virtual void v10(); virtual void v14(); virtual void v18();
+  virtual uint32_t GetControlID() const;                                     // +0x1c
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+  virtual const ConsoleRect_00802cd0& GetArea() const;                       // +0x38
+  virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual void SetControlID(uint32_t id);                                    // +0x50
+  virtual void v54(); virtual void v58(); virtual void v5c();
+  virtual void SetArea(const ConsoleRect_00802cd0& area);                    // +0x60
+  virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
+  virtual ConsoleChild_00802cd0* ChildrenBegin(ConsoleChild_00802cd0* out);   // +0xcc
+  virtual ConsoleChild_00802cd0* ChildrenEnd(ConsoleChild_00802cd0* out);     // +0xd0
+  virtual void vd4();
+  virtual void AddWindow(ConsoleIWindow_00802cd0* window);                   // +0xd8
+  virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+  virtual ConsoleIWindow_00802cd0* FindWindowByID(uint32_t id, bool recurse); // +0xf0
+  virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100();
+  virtual void AddWinProc(void* proc);                                       // +0x104
+};
+struct ConsoleObject_00802cd0 { virtual int AddRef(); virtual int Release(); };
+struct ConsoleWindow : ConsoleObject_00802cd0, ConsoleIWindow_00802cd0 {
+  char mData[0x870 - 8];
+  explicit ConsoleWindow(bool own);             // 0x0096b0b0
+  virtual int AddRef();
+  virtual int Release();
+};
+template <class T> struct ConsoleRef_00802cd0 { // EA::AutoRefCount
+  T* mpObject;
+  __forceinline void operator=(T* object)
+  {
+    T* const old = mpObject;
+    if (object != old) {
+      if (object)
+        object->AddRef();
+      mpObject = object;
+      if (old)
+        old->Release();
+    }
+  }
+  T* operator->() const { return mpObject; }
+};
+struct C_802890 { void* f(void* id); };         // 0x00802890
+struct DebugConsole_00802cd0 {                  // cSPUIDebugConsole
+  void* mpVtable;
+  void* mpProcVtable;                           // +0x04, its window procedure
+  int   mWords08[2];
+  char  mLayout[0x18];                          // +0x10, a cSPUILayout
+  ConsoleRef_00802cd0<ConsoleWindow> mpConsole; // +0x28
+  ConsoleRef_00802cd0<ConsoleIWindow_00802cd0> mpFrame;   // +0x2c
+  __forceinline ConsoleIWindow_00802cd0* Find(uint32_t id)
+  {
+    ConsoleIWindow_00802cd0* const window = (ConsoleIWindow_00802cd0*)((cSPUILayout*)mLayout)->FindWindowByID(0x14a4606, true);
+    if (window)
+      return window->GetControlID() == id ? window : window->FindWindowByID(id, true);
+    return 0;
+  }
+  bool Init();
+};
+
 // @ 0x00802cd0
-int cSPUIDebugConsole_Init(void* self)
+bool DebugConsole_00802cd0::Init()
 {
-  if (*(void**)((char*)self + 0x24))
-    return 1;
-  if (!((cSPUILayout_s0080_2a30*)((char*)self + 0x10))->Init())
-    return 1;
-  return 1;
+  if (!mpConsole.mpObject && ((cSPUILayout*)mLayout)->Init(L"DebugConsole", 0x40464100, true, 0x5b598f6)) {
+    mpFrame = (ConsoleIWindow_00802cd0*)((C_802890*)this)->f((void*)0x14a4607);
+    mpFrame->AddWinProc(&mpProcVtable);
+    mpConsole = new (AllocAligned(0x870, 4, "UI/DebugConsole", (EA::Allocator::ICoreAllocator*)EA::UTFWin::GetDefaultAllocator_009512c0())) ConsoleWindow(true);
+    mpFrame->AddWindow(mpConsole.mpObject);
+    {
+      const float height = mpFrame->GetArea().GetHeight();
+      const ConsoleRect_00802cd0 area(0.0f, 0.0f, mpFrame->GetArea().GetWidth(), height);
+      mpConsole->SetArea(area);
+    }
+    mpConsole->AddWinProc(&mpProcVtable);
+
+    {
+      ConsoleChild_00802cd0 child;
+      ConsoleChild_00802cd0 end;
+      for (mpConsole->ChildrenBegin(&child); child != *mpConsole->ChildrenEnd(&end); ++child) {
+        ConsoleIWindow_00802cd0* const window = *child;
+        if (window->AsInterface(0x2ef0c885)) {
+          window->SetControlID(0x14a460a);
+          window->AddWinProc(&mpProcVtable);
+          break;
+        }
+      }
+    }
+
+    ConsoleIWindow_00802cd0* const outer = Find(0x14a4606);
+    outer->SetArea(ConsoleRect_00802cd0(0.0f, 400.0f, 800.0f, 600.0f));
+    outer->AddWinProc(&mpProcVtable);
+    Find(0x14a4608)->AddWinProc(&mpProcVtable);
+    ((C_802b80*)this)->f();
+  }
+  return true;
 }
 
 // @ 0x00802fb0
