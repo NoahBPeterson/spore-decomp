@@ -48,8 +48,8 @@
       },
       {
         "decl": "virtual float GetRadius() const",
-        "replace": "virtual float GetRadius() const;\n  virtual void SpatialSlot29();\n  virtual void SpatialSlot30();\n  virtual void SpatialSlot31()",
-        "evidence": "retail vtable 0x01473758, slots 28-31"
+        "replace": "virtual float GetRadius() const;\n  virtual float SpatialSlot29();\n  virtual void SpatialSlot30();\n  virtual void SpatialSlot31()",
+        "evidence": "retail vtable 0x01473758, slots 28-31; slot 29 (0x00c37030) returns a float: 0x00c99dc0 adds 3.0f to its x87 result"
       },
       {
         "decl": "virtual EA::ResourceMan::Key & GetModelKey()",

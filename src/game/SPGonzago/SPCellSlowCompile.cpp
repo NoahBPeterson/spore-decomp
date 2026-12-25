@@ -7,6 +7,7 @@
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
@@ -14,6 +15,14 @@
 #include "Spui/cUIHints.h"
 #include "SP/cTerrainEditor.h"
 #include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cITextureManager.h"
+#include "SP/cTextureInstance.h"
+#include "SP/cIAppSystem.h"
+#include "rw/graphics/Raster.h"
+#include "cSPVector3.h"
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 #include "eastl/string.h"
 // 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
 // specialization.  Emit it here as a COMDAT copy too so this file's call links.
@@ -367,35 +376,9 @@ struct cString8
     u32  mKey0;        // +0x10
     u32  mKey1;        // +0x14
 
-    void FUN_00475ab0(u32 n);                       // 0x00475ab0
-    cString8* FUN_00e847f0(u32* src, u32* key);
+    void RangeInitialize(int size);                 // 0x00475ab0
 };
 // ---- items of slice s00e83910 end
-
-// ---- items of slice s00e84850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_(void* pDest, const void* pSrc, unsigned int size);   // 0x011e0744
-struct tNameSource {
-    const char* mpFirst;                                 // +0x00
-    const char* mpLast;                                  // +0x04
-    uint8_t     pad008[8];                               // +0x08 .. +0x0f
-    uint32_t    mField10;                                // +0x10
-    uint32_t    mField14;                                // +0x14
-};
-class cLayoutName {
-public:
-    cLayoutName* FUN_00e84850(tNameSource* pSource);
-
-    // eastl::basic_string<char> range initialisation (external).
-    void RangeInitialize(int32_t size);                  // 0x00475ab0
-
-    char*     mpBegin;                                   // +0x00
-    char*     mpEnd;                                     // +0x04
-    char*     mpCapacity;                                // +0x08
-    uint8_t   pad00c[4];                                 // +0x0c
-    uint32_t  mField10;                                  // +0x10
-    uint32_t  mField14;                                  // +0x14
-};
-// ---- items of slice s00e84850 end
 
 // @ 0x004e1780
 void ConstraintVectorDestroy(void* self)
@@ -456,11 +439,17 @@ void D_004e17e0::FUN_004e17e0(int a4)
 }
 }
 
+// Packs a vector whose components lie in [minValue, maxValue] into an opaque A8R8G8B8 color.
 // @ 0x00e82520
-unsigned FUN_00e82520(float a, float b)
+static __declspec(noinline) uint32_t PackColor_00e82520(float x, float y, float z, float minValue, float maxValue)
 {
-    // custom xmm-register convention in the original; logic only
-    return 0;
+    float r = SseClamp01((x - minValue) / (maxValue - minValue));
+    float g = SseClamp01((y - minValue) / (maxValue - minValue));
+    float b = SseClamp01((z - minValue) / (maxValue - minValue));
+    int red = SseRoundToInt(r * 255.0f);
+    int green = SseRoundToInt(g * 255.0f);
+    int blue = SseRoundToInt(b * 255.0f);
+    return (((((0xffu << 8) | red) << 8) | green) << 8) | blue;
 }
 
 // @ 0x00e82620
@@ -778,57 +767,129 @@ void __cdecl FUN_00e82de0(uint32_t a, uint32_t b)
 }
 }  // namespace SP
 
-// @ 0x00e82e00
+float __cdecl FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 where c lies between a and b
+struct cBumpMapTable {
+    float fastnorm[0x4001];
+    cBumpMapTable(float param);                         // 0x007c24a0
+};
+void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcCenterOffset, int srcStride, int width, int height, const float* pTable);  // 0x007c2540
+int gFluidWidth_016b44f4;                               // 0x016b44f4 cells of the fluid grid
+int gFluidHeight_016b44f8;                              // 0x016b44f8
 namespace SP {
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode)
+// The raster of a texture, waiting for a background load to finish first.
+static __forceinline rw::graphics::Raster* GetRaster(cTextureInstance* pTexture)
 {
-    if (!pState || !pOther)
-        return;
-    pState->mMode = (uint32_t)mode;
-    pState->mPosition.mId = pOther->mPosition.mId;
-    pState->mPosition.mGroup = pOther->mPosition.mGroup;
-    pState->mPosition.mName = pOther->mPosition.mName;
+    if (!(pTexture->mFlags & cTextureInstance::kFlagLoaded))
+        ((cITextureManager*)SP::TextureManager())->StallUntilLoaded(pTexture);
+    return pTexture->mRaster;
 }
-}  // namespace SP
-
-// @ 0x00e83040
-namespace SP {
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode)
+// Writes the fluid grid's densities (a one-cell border around the interior is skipped) into the density texture, and
+// the bump map made from them into the normal texture.
+// @ 0x00e82e00
+void __cdecl FUN_00e82e00(cTextureInstance* pDensityTexture, cTextureInstance* pNormalTexture, const float* pDensities)
 {
-    if (!pState)
+    if (!pDensityTexture || !GetRaster(pDensityTexture) || !pNormalTexture || !GetRaster(pNormalTexture)) {
+        SP::AppSystem()->slot_21();
         return;
-    pState->mMode = (uint32_t)mode;
-    pState->mbFlag = mode != 0;
+    }
+
+    rw::graphics::Raster::Locked densityLocked;
+    pDensityTexture->GetRasterForRender()->Lock(2, 0, densityLocked);
+    const int rowWidth = gFluidWidth_016b44f4 + 2;
+    const float* pRow = pDensities + rowWidth + 1;
+    uint8_t* pPixelRow = (uint8_t*)densityLocked.pixelData + (gFluidHeight_016b44f8 - 1) * densityLocked.stride;
+    for (int y = 0; y < gFluidHeight_016b44f8; ++y) {
+        const float* pDensity = pRow;
+        uint8_t* pPixel = pPixelRow;
+        for (int x = 0; x < gFluidWidth_016b44f4; ++x) {
+            float level = SseClamp01(FUN_01041cd0(4.0f, 7.0f, *pDensity));
+            *pPixel = (uint8_t)SseRoundToInt(level * 255.0f);
+            ++pPixel;
+            ++pDensity;
+        }
+        pPixelRow -= densityLocked.stride;
+        pRow += rowWidth;
+    }
+
+    rw::graphics::Raster::Locked normalLocked;
+    GetRaster(pNormalTexture)->Lock(2, 0, normalLocked);
+    static cBumpMapTable bumpMapTable(5.0f);            // 0x016b4578
+    FUN_007c2540((uint8_t*)normalLocked.pixelData, normalLocked.stride, (int)densityLocked.pixelData, densityLocked.stride,
+        gFluidWidth_016b44f4, gFluidHeight_016b44f8, bumpMapTable.fastnorm);
+    GetRaster(pNormalTexture)->Unlock(normalLocked);
+    GetRaster(pDensityTexture)->Unlock(densityLocked);
+}
+
+// Writes the fluid grid's velocities (a one-cell border around the interior is skipped) into the velocity texture.
+// @ 0x00e83040
+void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocities)
+{
+    if (!pTexture || !GetRaster(pTexture)) {
+        SP::AppSystem()->slot_21();
+        return;
+    }
+
+    rw::graphics::Raster::Locked locked;
+    GetRaster(pTexture)->Lock(2, 0, locked);
+    int width = gFluidWidth_016b44f4;
+    const cSPVector3* pRow = pVelocities + (width + 2) + 1;
+    char* pPixelRow = (char*)locked.pixelData + (gFluidHeight_016b44f8 - 1) * locked.stride;
+    for (int y = 0; y < gFluidHeight_016b44f8; ++y) {
+        const cSPVector3* pVelocity = pRow;
+        uint32_t* pPixel = (uint32_t*)pPixelRow;
+        for (int x = 0; x < gFluidWidth_016b44f4; ++x) {
+            *pPixel = PackColor_00e82520(pVelocity->x, pVelocity->y, pVelocity->z, -1.0f, 1.0f);
+            ++pPixel;
+            ++pVelocity;
+        }
+        pPixelRow -= locked.stride;
+        pRow += width + 2;
+    }
+    GetRaster(pTexture)->Unlock(locked);
 }
 }  // namespace SP
 
 // @ 0x00e831a0
 namespace SP {
-// The two callees are large routines in retail (560 and 339 bytes) and were never inlined into this forwarder;
-// these stand-in bodies are tiny, so noinline keeps the two direct calls the original has.
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode);
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode);
 extern "C" void __cdecl FUN_00e831a0(tLayoutKey* pKey, uint32_t id, uint32_t group) throw(...)
 {
-    FUN_00e82e00((cEditorState*)pKey->mId, (cEditorState*)pKey->mGroup, (int)group);
-    FUN_00e83040((cEditorState*)pKey->mName, (int)id);
+    FUN_00e82e00((cTextureInstance*)pKey->mId, (cTextureInstance*)pKey->mGroup, (const float*)group);
+    FUN_00e83040((cTextureInstance*)pKey->mName, (const cSPVector3*)id);
 }
 }  // namespace SP
 
-// @ 0x00e831d0
 namespace SP {
-uint32_t __cdecl FUN_00e831d0(int mode)
+// Reads a velocity map from a texture: the color channels, centered and scaled by alpha, become the vectors.
+// @ 0x00e831d0
+bool __cdecl FUN_00e831d0(uint32_t textureId, cSPVector3* pVectors, int width, int height)
 {
-    switch (mode) {
-    case 0:
-        return 0x20f60c49;
-    case 1:
-        return 0xf43a2c4b;
-    case 2:
-        return 0x3f2955cd;
-    default:
-        return 0;
+    cTextureInstance* pTexture = ((cITextureManager*)SP::TextureManager())->GetTexture(textureId, 0,
+        cITextureManager::kUseFlagImmediateLoad);
+    if (!pTexture)
+        return false;
+
+    rw::graphics::Raster::Locked locked;
+    GetRaster(pTexture)->Lock(1, 0, locked);
+    cSPVector3* pRow = pVectors;
+    char* pPixelRow = (char*)locked.pixelData + (height - 1) * locked.stride;
+    for (int y = 0; y < height; ++y) {
+        const uint32_t* pPixel = (const uint32_t*)pPixelRow;
+        cSPVector3* pVector = pRow;
+        for (int x = 0; x < width; ++x) {
+            uint32_t color = *pPixel;
+            cSPVector3 vector(((color >> 16) & 0xff) * (1.0f / 255.0f) - 0.5f,
+                ((color >> 8) & 0xff) * (1.0f / 255.0f) - 0.5f, (color & 0xff) * (1.0f / 255.0f) - 0.5f);
+            float alpha = (color >> 24) * (1.0f / 255.0f);
+            *pVector = cSPVector3(vector.x * alpha, vector.y * alpha, vector.z * alpha);
+            pVector->z = 0.0f;
+            ++pPixel;
+            ++pVector;
+        }
+        pPixelRow -= locked.stride;
+        pRow += width;
     }
+    GetRaster(pTexture)->Unlock(locked);
+    return true;
 }
 }  // namespace SP
 
@@ -1040,23 +1101,72 @@ void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
 }
 }  // namespace SP
 
-// @ 0x00e836f0
 namespace SP {
-void __cdecl FUN_00e836f0()
+struct cCurvePoint {
+    float mTime;                                        // +0x00
+    float mValue;                                       // +0x04
+};
+static __forceinline int GetElementCount(const EA::Variant& value)
 {
-    cSPUILayoutManager* pManager = GetLayoutManager();
-    pManager->SetWorldVisibility(0, true);
+    if (value.mFlags & 0x30)
+        return value.mPointer.mElementCount;
+    if (value.mTypeId != 0)
+        return 1;
+    return 0;
+}
+static __forceinline const cCurvePoint* GetElements(const EA::Variant& value)
+{
+    if (value.mFlags & 0x30)
+        return (const cCurvePoint*)value.mPointer.mpData;
+    return value.mTypeId != 0 ? (const cCurvePoint*)&value : 0;
+}
+// The first component of the first and of the last point of a list property (0 when it is missing or empty).
+// @ 0x00e836f0
+void __cdecl FUN_00e836f0(uint32_t propertyId, float* pFirst, float* pLast)
+{
+    EA::AutoRefCount<cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0xc951eb63, 0, pList.AsPPTypeParam());
+    if (!pList) {
+        *pFirst = 0.0f;
+        *pLast = 0.0f;
+        return;
+    }
+    const EA::Variant& value = pList->GetProperty(propertyId);
+    int count = GetElementCount(value);
+    if (count <= 0) {
+        *pFirst = 0.0f;
+        *pLast = 0.0f;
+        return;
+    }
+    const cCurvePoint* pPoints = GetElements(value);
+    *pFirst = pPoints[0].mTime;
+    *pLast = pPoints[count - 1].mTime;
 }
 }  // namespace SP
 
-// @ 0x00e837c0
 namespace SP {
-float __cdecl FUN_00e837c0()
+// The value of a curve property (a list of time and value pairs) at a time: linear between two points, constant outside.
+// @ 0x00e837c0
+float __cdecl FUN_00e837c0(uint32_t propertyId, float time)
 {
-    cEditorWorld* pWorld = (cEditorWorld*)SP::GamePersistenceManager();
-    if (!pWorld)
+    EA::AutoRefCount<cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0xc951eb63, 0, pList.AsPPTypeParam());
+    if (!pList)
         return 0.0f;
-    return pWorld->mbVisible ? 1.0f : 0.0f;
+    const EA::Variant& value = pList->GetProperty(propertyId);
+    int count = GetElementCount(value);
+    if (count <= 0)
+        return 0.0f;
+    const cCurvePoint* pPoints = GetElements(value);
+    if (pPoints[0].mTime > time)
+        return pPoints[0].mValue;
+    for (int i = 1; i < count; ++i) {
+        if (!(time > pPoints[i].mTime)) {
+            float fraction = FUN_01041cd0(pPoints[i - 1].mTime, pPoints[i].mTime, time);
+            return pPoints[i - 1].mValue + (pPoints[i].mValue - pPoints[i - 1].mValue) * fraction;
+        }
+    }
+    return pPoints[count - 1].mValue;
 }
 }  // namespace SP
 
@@ -1524,43 +1634,6 @@ extern "C" void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void*
     server->PostLater(message->mData[10], message, 0, 0);
 }
 
-// @ 0x00e847f0
-cString8* cString8::FUN_00e847f0(u32* src, u32* key)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCap = 0;
-    const u8* e = (const u8*)src[1];
-    const u8* b = (const u8*)src[0];
-    FUN_00475ab0((u32)(e - b) + 1);
-    u8* dst = mpBegin;
-    FUN_011e0744(dst, b, (u32)(e - b));
-    mpEnd = (u8*)(e + (dst - b));
-    *mpEnd = 0;
-    mKey0 = key[0];
-    mKey1 = key[1];
-    return this;
-}
-
-// @ 0x00e84850
-cLayoutName* __thiscall cLayoutName::FUN_00e84850(tNameSource* pSource)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    const char* first = pSource->mpFirst;
-    const char* last = pSource->mpLast;
-    int32_t length = (int32_t)(last - first);
-    RangeInitialize(length + 1);
-    char* dest = mpBegin;
-    memcpy_(dest, first, (unsigned int)length);
-    mpEnd = (char*)((int)dest - (int)first + (int)last);
-    *mpEnd = 0;
-    mField10 = pSource->mField10;
-    mField14 = pSource->mField14;
-    return this;
-}
-
 // @ 0x00e848c0
 i32 FUN_00e84490(u32 param_1, u32 param_2);              // 0x00e84490
 extern "C" void* __cdecl GetController_00675250() throw(...);                            // 0x00675250
@@ -1633,11 +1706,6 @@ void NukeTree::Nuke(NukeNode* n)
     }
 }
 
-// @ 0x00e84a20
-void __cdecl FUN_00e84a20()
-{
-}
-
 inline void* operator new(unsigned int, void* p) { return p; }
 
 struct CellKey {
@@ -1693,19 +1761,220 @@ void __cdecl FUN_00e84bf0()
 {
 }
 
-// @ 0x00e84c80
-void __cdecl FUN_00e84c80()
+// ---------------------------------------------------------------------------
+// The cell game's log: each message is kept once, with the time it was last logged.
+extern "C" __declspec(dllimport) int __cdecl _vsnprintf(char* pBuffer, unsigned int count, const char* pFormat, char* arguments);  // 0x013cc424
+extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64* pTime);  // 0x013cc55c
+extern "C" unsigned int __cdecl strlen(const char* p);
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned int size);
+#pragma intrinsic(strlen)
+extern const char kEastlAllocatorFile[];                // 0x013ebb38
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* pNode);                 // 0x00921580
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pParent, eastl::rbtree_node_base* pAnchor,
+    int insertionSide) throw(...);                      // 0x009216a0
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned int size);
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);  // 0x009215c0
+__declspec(noinline) inline int Compare(const char* p1, const char* p2, size_t n) { return memcmp(p1, p2, n); }  // 0x005f7870
+}
+namespace CellLogMap {
+static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
+    memcpy(pDestination, pSource, pSourceEnd - pSource);
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;                                      // +0x00
+    char* mpEnd;                                        // +0x04
+    char* mpCapacity;                                   // +0x08
+    int   mAllocator;                                   // +0x0c
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline String(const String& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { CopyRange(other.mpBegin, other.mpEnd); }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void CopyRange(const char* pBegin, const char* pEnd)
+    {
+        ((cString8*)this)->RangeInitialize((int)(pEnd - pBegin) + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned int)(pEnd - pBegin) + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+// Three-way order of two strings, the shorter one first when one begins with the other.
+static __forceinline int CompareInline(const String& a, const String& b)
+{
+    const int lengthA = a.mpEnd - a.mpBegin;
+    const int lengthB = b.mpEnd - b.mpBegin;
+    const int result = eastl::Compare(a.mpBegin, b.mpBegin, Min(lengthA, lengthB));
+    return result ? result : lengthA < lengthB ? -1 : lengthA > lengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return CompareInline(a, b) < 0; }  // 0x00812210
+struct Pair {
+    String  first;                                      // +0x00
+    __int64 second;                                     // +0x10
+    Pair(const String& key, const __int64& value);      // 0x00e847f0
+    Pair(const Pair& other);                            // 0x00e84850
+};
+// @ 0x00e847f0
+__declspec(noinline) Pair::Pair(const String& key, const __int64& value) : first(key), second(value) {}
+// @ 0x00e84850
+__declspec(noinline) Pair::Pair(const Pair& other) : first(other.first), second(other.second) {}
+typedef eastl::rbtree_node_base Node;
+struct ValueNode : Node {
+    Pair mValue;                                        // +0x10
+};
+struct UniqueKeys {};                                   // eastl::true_type
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& other) : mpNode(other.mpNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+    Iterator& operator++() { mpNode = (Node*)::RBTreeIncrement((RBNode*)mpNode); return *this; }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& position, bool bInserted) : first(position), second(bInserted) {}
+};
+struct Map {
+    int          mCompare;                              // +0x00
+    Node         mAnchor;                               // +0x04
+    unsigned int mnSize;                                // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator lower_bound(const String& key) const;                                       // 0x00b19cb0
+    Iterator DoInsertValueImpl(Node* pParent, const Pair& value, bool bForceToLeft);     // 0x00e84990
+    InsertResult DoInsertValue(const Pair& value, UniqueKeys);                           // 0x00e84a20
+    Iterator DoInsertValue(Iterator position, const Pair& value, UniqueKeys);            // 0x00e84c80
+    Iterator insert(Iterator position, const Pair& value) { return DoInsertValue(position, value, UniqueKeys()); }
+    __int64& operator[](const String& key);                                              // 0x00e84d90
+};
+
+// @ 0x00e84990
+__declspec(noinline) Iterator Map::DoInsertValueImpl(Node* pParent, const Pair& value, bool bForceToLeft)
+{
+    int side;
+    if (bForceToLeft || pParent == &mAnchor || value.first < ((ValueNode*)pParent)->mValue.first)
+        side = 0;
+    else
+        side = 1;
+    ValueNode* pNode = (ValueNode*)operator new[](sizeof(ValueNode), SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+    ::new (&pNode->mValue) Pair(value);
+    RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
+    ++mnSize;
+    return Iterator(pNode);
 }
 
-// @ 0x00e84d90
-void __cdecl FUN_00e84d90()
+// @ 0x00e84a20
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, UniqueKeys)
 {
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = CompareInline(value.first, ((ValueNode*)pCurrent)->mValue.first) < 0;
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mpNodeLeft;
+        else
+            pCurrent = pCurrent->mpNodeRight;
+    }
+    Node* pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft) {
+            pLowerBound = eastl::RBTreeDecrement(pLowerBound);
+        } else {
+            const Iterator inserted = DoInsertValueImpl(pLowerBound, value, false);
+            return InsertResult(inserted, true);
+        }
+    }
+    if (((ValueNode*)pLowerBound)->mValue.first < value.first) {
+        const Iterator inserted = DoInsertValueImpl(pParent, value, false);
+        return InsertResult(inserted, true);
+    }
+    return InsertResult(Iterator(pLowerBound), false);
 }
+
+// Inserts a message beside a hint when it belongs there, anywhere else otherwise.
+// @ 0x00e84c80
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, UniqueKeys)
+{
+    Node* const pLast = mAnchor.mpNodeRight;
+    if (position.mpNode != pLast && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        Node* const pPosition = position.mpNode;
+        if (((ValueNode*)pPosition)->mValue.first < value.first && value.first < itNext->mValue.first) {
+            if (pPosition->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(pPosition, value, false);
+        }
+        const InsertResult result = DoInsertValue(value, UniqueKeys());
+        return result.first;
+    }
+    if (mnSize && ((ValueNode*)pLast)->mValue.first < value.first)
+        return DoInsertValueImpl(pLast, value, false);
+    const InsertResult result = DoInsertValue(value, UniqueKeys());
+    return result.first;
+}
+
+__declspec(noinline) Iterator Map::lower_bound(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (CompareInline(((const ValueNode*)pCurrent)->mValue.first, key) >= 0) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+
+// @ 0x00e84d90 ??AMap@CellLogMap@@QAEAA_JABUString@1@@Z
+__declspec(noinline) __int64& Map::operator[](const String& key)
+{
+    Iterator it = lower_bound(key);
+    if (it.mpNode == end().mpNode || key < it->mValue.first) {
+        it = insert(it, Pair(key, 0));
+    }
+    return it->mValue.second;
+}
+}  // namespace CellLogMap
+
+extern CellLogMap::Map gCellLog;                        // 0x015a8748
 
 // @ 0x00e84e40
-extern "C" void __cdecl FUN_00e84e40() throw(...)
+extern "C" void __cdecl FUN_00e84e40(const char* pFormat, ...) throw(...)
 {
+    char message[256];
+    _vsnprintf(message, sizeof(message), pFormat, (char*)(&pFormat + 1));
+    message[sizeof(message) - 1] = 0;
+    CellLogMap::String text(message);
+    const int now = (int)_time64(0);
+    gCellLog[text] = now;
 }
 
 // @ 0x00e84f30

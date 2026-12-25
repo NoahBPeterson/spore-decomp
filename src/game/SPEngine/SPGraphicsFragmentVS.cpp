@@ -13,7 +13,25 @@
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char const kEastlAllocFile[];
-struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+// The vtable slots of IDirect3DDevice9 used here (d3d9.h clashes with the generated D3D enum headers).
+struct IDirect3DDevice9;
+struct IDirect3DDevice9Vtbl {
+    void* mOtherMethods0[91];
+    long (__stdcall* CreateVertexShader)(IDirect3DDevice9* device, const void* code, void** shader);   // +0x16c
+};
+struct IDirect3DDevice9 {
+    IDirect3DDevice9Vtbl* lpVtbl;
+};
+extern IDirect3DDevice9* g_d3dDevice;
+struct ID3DXBuffer {
+    virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;       // +0x08
+    virtual void* __stdcall GetBufferPointer() = 0;      // +0x0c
+};
+int __stdcall D3DXCompileShader(const char* src, uint32_t len, const void* defines, const void* include, const char* fn,
+                                const char* profile, uint32_t flags, ID3DXBuffer** shader, ID3DXBuffer** errors,
+                                void** constants);       // 0x011e1fd4
 int FilterFragmentRegions(int, void *, char *);
 struct Block130;
 Block130 * CopyBackwardBlock130(Block130 *, Block130 *, Block130 *);
@@ -83,6 +101,11 @@ char* TextCopy(char* d, const char* s);                   // 0x006fd9a0
 extern unsigned int g_FrameCounter;                       // 0x016f8cf8
 }
 using SP::TextCopy;
+namespace SP { char* VSProfileFromVersion(unsigned int version); }   // 0x007776c0
+char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int v, int t, int samplerBase, int u);   // 0x006fd9c0
+static const char* kVertexMainBegin = "cVertOut main( cVertIn In )\n{\ncVertCurrent Current;\ncVertOut Out;\n\n";  // 0x01534e44
+static const char* kVertexMainEnd = "\nreturn Out;\n}\n";   // 0x01534e40
+static char gVertexShaderSource[0x4000];                    // 0x01620300, the generated program
 extern unsigned int gShaderDataDirty[];                   // 0x016f89f8
 extern void* g_shaderFns[];                               // 0x016fa604
 extern char* g_vs_begin;                                  // 0x01628c20, the record vector's begin
@@ -216,7 +239,6 @@ extern "C" int __cdecl BinaryFindPixelShader(const char* key, const void* begin,
 
 void  __cdecl BuildVsName(int a, int b);                                            // 0x006fe3c0
 void  __cdecl AppendVsParam(int a, int b);                                          // 0x006fe8f0
-void  __cdecl DumpVsSource(int a1, int a2, void* pRec);                            // 0x006fea30
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2);      // 0x006fec40
 bool  __cdecl SelectVertexShader(void* a1, const char* name);                       // 0x006feee0
 bool  __cdecl HasVertexParamName(void* name);                                       // 0x006fe350
@@ -237,7 +259,7 @@ inline VecU8::~VecU8() {
 }
 
 // @ 0x006fdb90
-void __cdecl GenerateInputStruct(char* d, unsigned flags)
+char* __cdecl GenerateInputStruct(char* d, unsigned flags)
 {
     d = TextCopy(d, "\nstruct cVertIn\n{\n");
     if ((flags & 3) != 0)
@@ -272,11 +294,11 @@ void __cdecl GenerateInputStruct(char* d, unsigned flags)
         d = TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize : PSIZE;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdd50
-void __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+char* __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = TextCopy(d, "struct cVertCurrent\n{\n");
     d = TextCopy(d, "float4 position;\n");
@@ -308,11 +330,11 @@ void __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const
         d = TextCopy(d, "float fog;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdef0
-void __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+char* __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = TextCopy(d, "struct cVertOut\n{\n");
     d = TextCopy(d, "float4 position : POSITION;\n");
@@ -326,7 +348,7 @@ void __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const 
         d = TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = TextCopy(d, "float pointSize : PSIZE;\n");
-    TextCopy(d, "};\n\n");
+    return TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdfc0
@@ -638,11 +660,67 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
     return buf;
 }
 
-// @ 0x006fea30
-__declspec(noinline) void __cdecl DumpVsSource(int a1, int a2, void* pRec)
+// @ 0x006fea30  assembles the HLSL source of a fragment list (up to 32 table indices) and compiles it into the record
+__declspec(noinline) void __cdecl GenerateVertexShader(void* material, const unsigned char* fragments, VsRecord* record)
 {
-    (void)a1; (void)a2; (void)pRec;
-    _ReadWriteBarrier();   // keeps the call from being folded away: the retail function writes the generated source
+    char* d = gVertexShaderSource;
+    unsigned inputFlags = 0;
+    unsigned outputFlags = 0;
+    unsigned numTexcoords = 0;
+    unsigned char sizes[8];
+    ClearVsParams();
+    int nextRegister = 0;
+    for (unsigned i = 0; i < 32; i++) {
+        unsigned char fragment = fragments[i];
+        if (fragment == 0)
+            break;
+        cVertexFragmentInfo& info = (cVertexFragmentInfo&)g_fragTable[fragment];
+        inputFlags |= info.f38;
+        outputFlags |= info.f3c;
+        if (info.b40 != 0 || !IsEmpty(info.uni))
+            d = AddFragmentDeclarations(d, fragment, &nextRegister);
+        for (unsigned j = 0; j < info.b41; j++) {
+            if (numTexcoords >= 8) {
+                numTexcoords = 8;
+                break;
+            }
+            sizes[numTexcoords++] = info.b42;
+        }
+    }
+    d = GenerateInputStruct(d, inputFlags);
+    d = GenerateCurrentStruct(d, outputFlags | inputFlags, numTexcoords, sizes);
+    d = GenerateOutputStruct(d, outputFlags, numTexcoords, sizes);
+    d = TextCopy(d, kVertexMainBegin);
+    d = GenerateFillCurrentStruct(d, inputFlags, numTexcoords);
+    int numOutputs = 0;
+    for (int i = 0; i < 32; i++) {
+        int fragment = fragments[i];
+        if (fragment == 0)
+            break;
+        d = SP_TextCopySubstitute(d, CStr(((cVertexFragmentInfo*)g_fragTable)[fragment].name), 0, numOutputs, 0, 0);
+        numOutputs += ((cVertexFragmentInfo*)g_fragTable)[fragment].b41;
+    }
+    d = GenerateFillOutputStruct(d, outputFlags, numOutputs);
+    d = TextCopy(d, kVertexMainEnd);
+    const unsigned length = (unsigned)(d - gVertexShaderSource);
+    *d = 0;
+
+    const unsigned short version = *(const unsigned short*)((const char*)material + 0xe);
+    const char* profile = SP::VSProfileFromVersion(version > 0 ? 0xfffe0000 | version : 0);
+    unsigned flags = 0x12;
+    if ((*((const unsigned char*)material + 0x44) & 1) != 0)
+        flags = 0x32;
+    ID3DXBuffer* shader = 0;
+    ID3DXBuffer* errors = 0;
+    int hr = D3DXCompileShader(gVertexShaderSource, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
+    if (errors != 0) {
+        errors->Release();
+        errors = 0;
+    }
+    if (hr >= 0) {
+        g_d3dDevice->lpVtbl->CreateVertexShader(g_d3dDevice, shader->GetBufferPointer(), &record->mpShader);
+        shader->Release();
+    }
 }
 
 // @ 0x006fec40
@@ -677,7 +755,7 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
         gSelectedVsRecord = g_vs_begin + idx * 0x130;
         memset(gSelectedVsRecord, 0, 0x130);
         if (g_psFlag)
-            ((void(__cdecl*)(int, int))DumpVsSource)((int)a1, (int)a2);
+            GenerateVertexShader(a1, (const unsigned char*)a2, (VsRecord*)gSelectedVsRecord);
         VsRecord* rec = (VsRecord*)gSelectedVsRecord;
         rec->mLastUsedFrame = SP::g_FrameCounter;
         memcpy(rec->mBlob, a2, 0x20);

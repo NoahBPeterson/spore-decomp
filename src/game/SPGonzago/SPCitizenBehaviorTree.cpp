@@ -3465,28 +3465,38 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
 
 // @ 0x00d949a0
 namespace SP { namespace CitizenTree {
+static __forceinline bool Equal(const Vector3& a, const Vector3& b)
+{
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+static __forceinline Vector3 Divide(const Vector3& v, float divisor)
+{
+    float inverse = 1.0f / divisor;
+    Vector3 result;
+    result.x = v.x * inverse;
+    result.y = v.y * inverse;
+    result.z = v.z * inverse;
+    return result;
+}
+static __forceinline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+    return Divide(v, sqrtf(LengthSquared(v) + g_13ec4b8));
+}
+
 bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* out)
 {
     if (out)
         *out = 0;
-    Vector3 lane;
-    FUN_00d917f0((float*)&lane, c);
-    const Vector3* mp = c->mLoco.GetPosition();
-    if (lane.x == mp->x && lane.y == mp->y && lane.z == mp->z)
-        CirclePlanet()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
-    Vector3 rnd;
-    CirclePlanet()->MakeRandomWorldPosition(&rnd, &lane, 0.0f, kFlFifteen);
-    lane = rnd;
+    cSPVector3 lane;
+    FUN_00d917f0(&lane.x, c);
+    if (Equal(lane, *c->mLoco.GetPosition()))
+        lane = PlanetModel()->MakeRandomWorldPosition(static_cast<const cSPVector3&>(*c->mLoco.GetPosition()), kFlTwo, kFlFour);
+    lane = PlanetModel()->MakeRandomWorldPosition(lane, 0.0f, kFlFifteen);
     c->InterruptAnimation(0x2481db0, -1, 0);
     CircleCity* city = c->GetCity();
-    const Vector3* cp = city->mCityLoco_120.GetPosition();
-    Vector3 facing;
-    facing.x = cp->x - lane.x;
-    facing.y = cp->y - lane.y;
-    facing.z = cp->z - lane.z;
-    Vector3 d;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&d, (rw::math::fpu::Vector3Template<float, 0> const*)&facing);
-    c->MoveToPointAndFacingAtSpeed(2, &lane, &d, kFlOne, kFlSix);
+    const cSPVector3& cityPosition = static_cast<const cSPVector3&>(*city->mCityLoco_120.GetPosition());
+    cSPVector3 facing = NormalizedSafe(Subtract(cityPosition, lane));
+    c->MoveToPointAndFacingAtSpeed(2, &lane, &facing, 1.0f, kFlSix);
     return true;
 }
 }}  // namespace SP::CitizenTree

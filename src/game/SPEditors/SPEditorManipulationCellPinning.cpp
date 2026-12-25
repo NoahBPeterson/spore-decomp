@@ -1065,7 +1065,7 @@ namespace SP { class cIApp; cIApp* App(); class cSPEditorEffects; cSPEditorEffec
 Vector3* normalized_safe(Vector3* out, const Vector3* v); struct cSPEditorBlock_s004541f0; }
 struct cSPVector3* Vector3_Normalize(struct cSPVector3* out, const struct cSPVector3* v);
 namespace sp7a0 { struct Vec_s005ab7a0; }
-int IsValidDirection_s005ab7a0(const sp7a0::Vec_s005ab7a0& v);
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);
 struct SceneObject_s0043_7400 { void SyncTransform(bool p); };
 namespace m00436d80 { struct Anchor; struct SnapBlock { void Reposition(Anchor* anchor, cSPVector3 a, cSPVector3 b, bool flag); }; }
 struct Block2 { int GetA(); void SetF(void* a, unsigned char b); Vector3* GetVec14(Vector3* out); };
@@ -1409,7 +1409,7 @@ bool Pin_s005ab7a0::DoOnMouseMove(float x, float y, int) {
       }
       float inv = 1.0f / Len2_s005ab7a0(rayDir.y, rayDir.x);
       rayDir = Vec_s005ab7a0(inv * rayDir.x, rayDir.y * inv, inv * rayDir.z);
-      if (!IsValidDirection_s005ab7a0(rayDir)) {
+      if (!IsValidDirection(rayDir)) {
         Vec_s005ab7a0 away = planeHit;
         if (planeHit == kZero_s005ab7a0)
           away.x = 1.0f;

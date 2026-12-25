@@ -200,7 +200,7 @@
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00c75630@C_00c75630@@QAEXXZ  00c75630  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00c75640@tHost_s00c7_5640@@QAEXXZ  00c75640  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00c75a80  00c75a80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00c77320@Sphere_s00d40cc0@@QAEXUS_00c77320@@@Z  00c77320  /O2 /MD /Gy /EHsc /TP /GR- /GS- /Isrc/game/include
+../src/game/SPGonzago/MoreSmallFunctions.cpp  ?ClearFlag@Sphere_s00d40cc0@@QAEXI@Z  00c77320  /O2 /MD /Gy /EHsc /TP /GR- /GS- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00c88b60  00c88b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00c88b80  00c88b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?Destroy@EffectVecDtor_s00c8_95f0@@QAEXXZ  00c895f0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include

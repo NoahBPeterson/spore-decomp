@@ -908,13 +908,11 @@ void fnt_SHP(TTExecCtx* c)
 {
   int k1 = popInt(c);
   int k2 = popInt(c);
-  TTZone* zp0 = c->mZp0;
-  TTZone* zp1 = c->mZp1;
-  int d = c->mProjFn(c, zp0->mCurX[k1] - zp1->mCurX[k2],
-                        zp0->mCurY[k1] - zp1->mCurY[k2]);
+  int d = c->mProjFn(c, c->mZp0->mOrgX[k1] - c->mZp1->mOrgX[k2],
+                        c->mZp0->mOrgY[k1] - c->mZp1->mOrgY[k2]);
   int half = d >> 1;
-  c->mMoveFn(c, zp0, k2, half);
-  c->mMoveFn(c, zp1, k1, half - d);
+  c->mMoveFn(c, c->mZp0, k2, half);
+  c->mMoveFn(c, c->mZp1, k1, half - d);
 }
 
 // @ 0x008adf40
@@ -1341,25 +1339,24 @@ void fnt_POP_NOOP(TTExecCtx* c)
 void fnt_Arithmetic(TTExecCtx* c)
 {
   int* st = c->mStack;
-  int b = st[-1];
-  int a = st[-2];
-  st -= 2;
+  int b = *--st;
+  int a = *--st;
   switch (c->mOpcode32) {
-  case 0x50: st[0] = a <  b; break;                       // LT
-  case 0x51: st[0] = a <= b; break;                       // LTEQ
-  case 0x52: st[0] = a >  b; break;                       // GT
-  case 0x53: st[0] = a >= b; break;                       // GTEQ
-  case 0x54: st[0] = a == b; break;                       // EQ
-  case 0x55: st[0] = a != b; break;                       // NEQ
-  case 0x5a: st[0] = (a != 0) && (b != 0); break;         // AND
-  case 0x5b: st[0] = (a != 0) || (b != 0); break;         // OR
-  case 0x60: st[0] = a + b; break;                        // ADD
-  case 0x61: st[0] = a - b; break;                        // SUB
-  case 0x62: st[0] = (a << 6) / b; break;                 // DIV
-  case 0x63: st[0] = util_FixMulDiv(a, b); break;         // MUL
-  case 0x8b: st[0] = (a < b) ? b : a; break;              // MAX
-  case 0x8c: st[0] = (a > b) ? b : a; break;              // MIN
-  default: c->mStack = st; return;
+  case 0x50: *st++ = a <  b; break;                       // LT
+  case 0x51: *st++ = a <= b; break;                       // LTEQ
+  case 0x52: *st++ = a >  b; break;                       // GT
+  case 0x53: *st++ = a >= b; break;                       // GTEQ
+  case 0x54: *st++ = a == b; break;                       // EQ
+  case 0x55: *st++ = a != b; break;                       // NEQ
+  case 0x5a: *st++ = (a != 0) && (b != 0); break;         // AND
+  case 0x5b: *st++ = (a != 0) || (b != 0); break;         // OR
+  case 0x60: *st++ = a + b; break;                        // ADD
+  case 0x61: *st++ = a - b; break;                        // SUB
+  case 0x63: *st++ = util_FixMulDiv(a, b); break;         // MUL
+  case 0x62: *st++ = (a << 6) / b; break;                 // DIV
+  case 0x8b: if (a < b) a = b; *st++ = a; break;          // MAX
+  case 0x8c: if (a > b) a = b; *st++ = a; break;          // MIN
+  default: break;
   }
-  c->mStack = st + 1;
+  c->mStack = st;
 }

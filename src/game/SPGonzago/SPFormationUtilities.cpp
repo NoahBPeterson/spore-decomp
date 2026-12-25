@@ -123,8 +123,7 @@ class cActionCircle_s00af_ab70 {
   AgentVector mAgents;                              // +0x3c
   SlotVector mSlots;                                // +0x50
 
-  cActionCircle_s00af_ab70();  // 0x00afba10 (SP::cActionCircle::cActionCircle_s00af_ab70)
-  ~cActionCircle_s00af_ab70();  // 0x00afba10 (SP::cActionCircle::cActionCircle_s00af_ab70)
+  ~cActionCircle_s00af_ab70();  // 0x00afbad0 (SP::cActionCircle::~cActionCircle)
 
   int StartSnapAttractorEffects(const cSPVector3_s00af_ab70* p);   // 0xafab70
   int FindSlotByAgent(SP::cGameData* agent);                // 0xafad30
@@ -1324,18 +1323,19 @@ extern "C" void HeapSiftDown_00afb8f0(int* first, int topPosition, int heapSize,
   FUN_00afb6a0(first, topPosition, position, value, compare);
 }
 
-// @ 0x00afba10
-SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
+inline cSPQuaternion::cSPQuaternion() {}
+// @ 0x00afba10 ??0cActionCircle@SP@@QAE@XZ
+SP::cActionCircle::cActionCircle()
 {
-  mFacing.mX = g_defCenter[0];
-  mFacing.mY = g_defCenter[1];
-  mFacing.mZ = g_defCenter[2];
+  mFacing.x = g_defCenter[0];
+  mFacing.y = g_defCenter[1];
+  mFacing.z = g_defCenter[2];
   float negOne = g_fNegOne;
   mRadius = negOne;
   mSlotRadius = negOne;
-  mCenter.mX = g_defCenter[0];
-  mCenter.mY = g_defCenter[1];
-  mCenter.mZ = g_defCenter[2];
+  mCenter.x = g_defCenter[0];
+  mCenter.y = g_defCenter[1];
+  mCenter.z = g_defCenter[2];
   mAltitude = 0.0f;
   mbRelative = false;
   mOrientation.x = g_quatIdent[0];

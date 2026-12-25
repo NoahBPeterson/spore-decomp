@@ -204,7 +204,7 @@ t_class* gpCanvasMaker = 0; // 0x1675408
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_class* gClassList = 0;    // 0x167540c  class_add() list
+static t_class* gClassList = 0;    // 0x167540c  class_add() list
 }
 }
 }
@@ -242,6 +242,7 @@ void pd_defaultsymbol(t_pd* x, t_symbol s);                                    /
 namespace EA { namespace Audio { namespace Eapd {
 struct t_text;
 struct t_binbuf;
+void class_nosavefn(t_text* x, t_binbuf* b);  // 0x00c2e4e0, folded with NoOp by the linker
 void text_save(t_text* x, t_binbuf* b);       // 0x00a50e00
 }}}
 extern "C" void FUN_00a48050();     // the objectmaker's catch-all message handler
@@ -776,16 +777,11 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
         c->c_listmethod = pd_defaultlist;
         c->c_anymethod = (void (__cdecl*)(t_pd*, t_symbol, int, t_atom*))&NoOp;
         c->c_wb = (type == 3) ? (void*)g_1554364 : 0;
-        c->c_gobj = (char)(type >= 2);
-        c->c_firstin = (char)(~((unsigned)flags >> 3) & 1);
-        c->c_patchable = (char)(type == 3);
-        {
-            t_symbol* sel = &gListSymB;
-            if (sel->mHash == gEmptySymbol.mHash)
-                sel = &gListSym3;
-            c->c_externdir = *sel;
-        }
-        c->c_savefn = (type == 3) ? (void*)text_save : (void*)&NoOp;
+        c->c_firstin = ((flags & 8) == 0);
+        c->c_patchable = (type == 3);
+        c->c_gobj = (type >= 2);
+        c->c_externdir = (gListSymB.mHash != gEmptySymbol.mHash) ? gListSymB : gListSym3;
+        c->c_savefn = (type == 3) ? (void*)text_save : (void*)class_nosavefn;
         c->c_next = gClassList;
         gClassList = c;
     }
@@ -882,3 +878,7 @@ namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymB; } } }  // 
 namespace EA { namespace Audio { namespace Eapd { t_symbol gListSym3; } } }  // 0x01675400
 namespace EA { namespace Audio { namespace Eapd { t_symbol gObjectSym; } } }  // 0x016758a4
 namespace EA { namespace Audio { namespace Eapd { t_symbol gClassLoadSymbol; } } }  // 0x016753ec
+
+// The save function of classes that are not patchable: nothing to write. The linker folded it with the other empty
+// functions at 0x00c2e4e0.
+namespace EA { namespace Audio { namespace Eapd { void class_nosavefn(t_text*, t_binbuf*) {} } } }

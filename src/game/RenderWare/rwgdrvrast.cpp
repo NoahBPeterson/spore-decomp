@@ -1,10 +1,10 @@
 // src/game/RenderWare/rwgdrvrast.cpp -- rw::graphics::Raster, the D3D9 texture/surface raster (0x011ef710 .. 0x011f06c0),
 // moved from match/slices/s011eec00 and match/slices/s011efb60.  The first six functions (0x011ef710 .. 0x011efb20) are
-// the Raster_s011e_ec00 of s011eec00 (its Locked-based Lock/Unlock); the rest are the rw::graphics::RasterReceiver of s011efb60.
+// rw::graphics::Raster (its Locked-based Lock/Unlock); the rest are the rw::graphics::RasterReceiver of s011efb60.
 // Rows carry their own flags: VS2008 (/arch:SSE /GS-) for 0x011ef710 and 0x011efb20, VC .NET 2003 (/vc71) for the others.
 #include <string.h>
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
-namespace rw { namespace graphics { class Raster; } }
+#include "rw/graphics/Raster.h"
 void FUN_011f12e0(unsigned int stage, const rw::graphics::Raster* raster);   // 0x011f12e0 SetTexture
 extern rw::graphics::Raster* g_defaultZBufferRaster;   // 0x015d083c
 extern void* g_window;       // 0x016f658c HWND
@@ -22,55 +22,22 @@ extern void*                 g_16f5c58[17];   // raster bound to each sampler st
 extern rw::graphics::RasterReceiver* g_16f5c0c;       // head of the unmanaged raster list
 
 // ---------------------------------------------------------------------------
-// The Raster_s011e_ec00 of s011eec00
+// rw::graphics::Raster
 // ---------------------------------------------------------------------------
-struct Raster_s011e_ec00;
 
-// Lock() output record; field order/offsets from the dev PDB Raster_s011e_ec00::Locked.
-struct Locked {
-    void* pixelData;      // +0x00
-    Raster_s011e_ec00* raster;       // +0x04
-    u32 level;            // +0x08
-    u32 stride;           // +0x0c
-    u32 sliceStride;      // +0x10
-    u32 lockFlags;        // +0x14
-    u32 volumeDepth;      // +0x18
-};
-
-struct Raster_s011e_ec00 {
-    u32 m_format;             // +0x00
-    int m_type;               // +0x04 (low nibble = raster type, 0x1000 cube, 0x2000 volume)
-    void* m_d3dTexture;       // +0x08 (IDirect3DBaseTexture9)
-    u16 m_width;              // +0x0c
-    u16 m_height;             // +0x0e
-    u8 m_depth;               // +0x10
-    u8 m_numMipLevels;        // +0x11
-    u8 m_face;                // +0x12
-    u8 m_pad;                 // +0x13
-    Raster_s011e_ec00* m_nextParent;     // +0x14
-    void* m_swapChain;        // +0x18
-    void* m_window;           // +0x1c
-
-    void D3D9AddToUnmanagedList();
-    void D3D9RemoveFromUnmanagedList() const;
-    static unsigned char FormatGetDepth(int format);
-    static void D3D9ReleaseResources();
-    Raster_s011e_ec00* Lock(unsigned int lockFlags, unsigned char level, Locked& locked);
-    Raster_s011e_ec00* Unlock(Locked& locked);
-};
 
 
 // @ 0x011ef710
-__declspec(noinline) void Raster_s011e_ec00::D3D9AddToUnmanagedList()
+__declspec(noinline) void rw::graphics::Raster::D3D9AddToUnmanagedList()
 {
-    Raster_s011e_ec00* p = (Raster_s011e_ec00*)g_16f5c0c;
+    rw::graphics::Raster* p = (rw::graphics::Raster*)g_16f5c0c;
     while (p != 0) {
         if (p == this)
             return;
         p = p->m_nextParent;
     }
     if (g_16f5c0c != 0) {
-        m_nextParent = (Raster_s011e_ec00*)g_16f5c0c;
+        m_nextParent = (rw::graphics::Raster*)g_16f5c0c;
         g_16f5c0c = (rw::graphics::RasterReceiver*)this;
     } else {
         g_16f5c0c = (rw::graphics::RasterReceiver*)this;
@@ -114,7 +81,7 @@ struct D3D9TextureUnlockFaceIface : D3D9TextureBase20 {
 };
 
 // @ 0x011ef750
-Raster_s011e_ec00* Raster_s011e_ec00::Lock(unsigned int lockFlags, unsigned char level, Locked& locked)
+rw::graphics::Raster* rw::graphics::Raster::Lock(unsigned int lockFlags, unsigned char level, Locked& locked)
 {
     switch (m_type & 0xf) {
     case 1: case 2: case 3: case 4: case 5:
@@ -181,10 +148,10 @@ Raster_s011e_ec00* Raster_s011e_ec00::Lock(unsigned int lockFlags, unsigned char
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x011ef880  rw::graphics::Raster_s011e_ec00::Unlock
+// @ 0x011ef880  rw::graphics::Raster::Unlock
 // ---------------------------------------------------------------------------
 // @ 0x011ef880
-Raster_s011e_ec00* Raster_s011e_ec00::Unlock(Locked& locked)
+rw::graphics::Raster* rw::graphics::Raster::Unlock(Locked& locked)
 {
     switch (m_type & 0xf) {
     case 1: case 2: case 9: case 10:
@@ -211,7 +178,7 @@ Raster_s011e_ec00* Raster_s011e_ec00::Unlock(Locked& locked)
 }
 
 // @ 0x011ef910
-unsigned char Raster_s011e_ec00::FormatGetDepth(int format)
+unsigned char rw::graphics::Raster::FormatGetDepth(rw::graphics::Raster::Format format)
 {
     switch (format)
     {
@@ -354,9 +321,9 @@ struct RasterD3DDevice {
     virtual long __stdcall SetTexture(unsigned int stage, void* texture);   // slot 0x104
 };
 // @ 0x011efa70
-void Raster_s011e_ec00::D3D9ReleaseResources()
+void rw::graphics::Raster::D3D9ReleaseResources()
 {
-    Raster_s011e_ec00* r = (Raster_s011e_ec00*)g_16f5c0c;
+    rw::graphics::Raster* r = (rw::graphics::Raster*)g_16f5c0c;
     while (r != 0) {
         for (unsigned int i = 0; i < 17; ++i) {
             if (g_16f5c58[i] == r)
@@ -388,13 +355,13 @@ void Raster_s011e_ec00::D3D9ReleaseResources()
 }
 
 // @ 0x011efb20
-void Raster_s011e_ec00::D3D9RemoveFromUnmanagedList() const
+void rw::graphics::Raster::D3D9RemoveFromUnmanagedList() const
 {
-    Raster_s011e_ec00* p = (Raster_s011e_ec00*)g_16f5c0c;
-    Raster_s011e_ec00* prev = 0;
+    rw::graphics::Raster* p = (rw::graphics::Raster*)g_16f5c0c;
+    rw::graphics::Raster* prev = 0;
     while (p != 0) {
         if (p == this) {
-            if (p == (Raster_s011e_ec00*)g_16f5c0c) {
+            if (p == (rw::graphics::Raster*)g_16f5c0c) {
                 g_16f5c0c = (rw::graphics::RasterReceiver*)p->m_nextParent;
                 return;
             }
@@ -469,13 +436,13 @@ public:
 
 	static unsigned char FormatGetDepth(Format format);   // 0x011ef910
 	int D3D9Create();                                     // 0x011efb60
-	void D3D9AddToUnmanagedList() { ((Raster_s011e_ec00*)this)->D3D9AddToUnmanagedList(); }                // 0x011ef710
-	void D3D9RemoveFromUnmanagedList() const { ((const Raster_s011e_ec00*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
+	void D3D9AddToUnmanagedList() { ((rw::graphics::Raster*)this)->D3D9AddToUnmanagedList(); }                // 0x011ef710
+	void D3D9RemoveFromUnmanagedList() const { ((const rw::graphics::Raster*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
 	void D3D9ReleaseResources();                          // 0x011eff60
 	static void D3D9RestoreResources();                   // 0x011f00a0
 	bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
 	int Lock(unsigned int flags, unsigned char level, RasterLockInfo* info);   // 0x011ef750
-	void Unlock(RasterLockInfo* info) { ((Raster_s011e_ec00*)this)->Unlock(*(::Locked*)info); }   // 0x011ef880
+	void Unlock(RasterLockInfo* info) { ((rw::graphics::Raster*)this)->Unlock(*(rw::graphics::Raster::Locked*)info); }   // 0x011ef880
 	int SetMipLevelData(const void* src, unsigned char level);
 
 	unsigned int D3D9GetStreamedMipLevelPitch(unsigned char level);

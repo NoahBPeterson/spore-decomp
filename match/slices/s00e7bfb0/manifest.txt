@@ -2,3 +2,4 @@
 slices/s00e7bfb0/s00e7bfb0.cpp  ?FUN_00e7cb90@@YAXXZ  00e7cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00e7bfb0/s00e7bfb0.cpp  ?FUN_00e7bfb0@@YA_NPAUcSPCell@@M@Z  00e7bfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00e7bfb0/s00e7bfb0.cpp  ?FUN_00e7cd10@@YAXXZ  00e7cd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e7bfb0/s00e7bfb0.cpp  ?FUN_00e7cbb0@@YAXDDPAUCinematicObject@@@Z  00e7cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

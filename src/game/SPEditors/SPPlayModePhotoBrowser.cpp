@@ -41,7 +41,6 @@ extern const wchar_t kEmptyString16[];
 extern wchar_t gEmptyString16[];
 namespace EA { namespace UTFWin { class IModalWindowCallback; }}
 struct EStr;
-struct Locked;
 struct Surface;
 bool CreateDirectoryPath(wchar_t const *);
 namespace SP { namespace Pollen { class IAuthManager; }}
@@ -56,7 +55,7 @@ struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10
 struct BasicString { __declspec(noalias) BasicString* assign(char const*, char const*); };   // 0x00454cb0
 struct BasicString8;
 BasicString8* StrSprintf(BasicString8*, char const*, ...);   // 0x00472fe0
-struct Raster_s011e_ec00 { Raster_s011e_ec00* Unlock(Locked&); };   // 0x011ef880
+#include "rw/graphics/Raster.h"
 struct UIImage { UIImage* Image(void*, int, int, float, float, float, float, int); };   // 0x009579f0
 struct C_00633890_00633560;
 void FUN_00633890(int, C_00633890_00633560*);   // 0x00633890 job callback
@@ -610,7 +609,7 @@ void FUN_00632660();
 void FUN_006326f0();
 struct Surface {
     int Lock(int mode, int z, void** out);     // 0x011ef750
-    void Unlock(Locked &out) { ((Raster_s011e_ec00*)this)->Unlock(out); }   // 0x011ef880
+    void Unlock(rw::graphics::Raster::Locked &out) { ((rw::graphics::Raster*)this)->Unlock(out); }   // 0x011ef880
 };
 struct ImageRes {
     Surface* surface;
@@ -1856,7 +1855,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::CopyPixelsToRaster(int idx, uint32_t a,
         } pixels;
         if (s->Lock(2, 0, (void**)&pixels)) {
             memcpy(pixels.data, v->e.mpBegin, v->e.bytes);
-            s->Unlock(*(Locked*)((void**)&pixels));
+            s->Unlock(*(rw::graphics::Raster::Locked*)((void**)&pixels));
         }
         uint8_t* last = v->e.mpEnd;
         uint8_t* first = v->e.mpBegin;

@@ -16,5 +16,4 @@
 007af8b0  264  sprite alpha blit (by-value ImgRef params, /GS-): loop register allocation / dst base spill differs [equiv: WEAK 55.7% coverage]; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007ad810  315  COMPLETE trymapblock; original uses an LTCG register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax), written with all-stack cdecl args [equiv: UNSUPPORTED original reads eax at entry].; flags: /O2 /MD /Gy /EHsc /TP
 007b0be0  0  other: restored from match/slices/s007b0a70/s007b0a70.cpp; flags: /O2 /MD /Gy /TP
-007b0e60  174  regalloc: (2026-12-22) a sweep of 240 forms (signed or unsigned indices, five ways of reading the two child indices, the list walk as while or for) stays at the same difference: retail spills both child indices to the stack and keeps them in ebx and esi across the recursive calls. Earlier: C20::Reap tree-node reap: complete; a/b spill and register allocation differ [equiv: WEAK]; flags: /O2 /MD /Gy /EHsc /TP
 007b1bb0  404  PackTree::Place - complete, loop rotation/register allocation differs; equiv WEAK (32% coverage); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

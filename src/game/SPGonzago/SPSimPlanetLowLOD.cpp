@@ -106,6 +106,7 @@ extern "C" void Fn_00d3d420();                  // 0x00d3d420
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
 struct TerraformingManager {
+    bool has_unlocks(int record);                  // 0x00bbe5c0
     int PlanetTerraformDist(void* rec);                  // 0x00bbc670
     void CargoSlotsUpdate(int* k, void* planetArg);      // 0x00bbc540
     bool check_requirements(int param);                  // 0x00bbe370
@@ -278,7 +279,7 @@ extern volatile uint32_t gStubSink;                      // keeps stub calls ali
 namespace SP {
 class cSimPlanetLowLOD_s00c8_29e0 {
 public:
-    void FUN_00c829e0();  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
+    __declspec(noinline) void FUN_00c829e0(void* record);  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
     __declspec(noinline) void FUN_00c82d50(cPlanet_s00c8_29e0* pPlanet, bool bValue);
     void FUN_00c82ea0();  // 0x00c82ea0 (SP::cSimPlanetLowLOD::FUN_00c82ea0)
     void FUN_00c82f00();
@@ -2789,14 +2790,39 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
 }
 
 // @ 0x00c829e0
-void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0()
+void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
 {
+    // Not decompiled yet; the volatile read keeps cl from dropping the call in FUN_00c82d50.
+    (void)*(void* volatile*)&record;
 }
 
+struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
+struct cPlanetModelOwner_s00c82d50 { uint32_t pad00[9]; cPlanetModelView_s00c82d50* mpView; int Refresh() { return mpView->v10(); } };   // +0x24
+struct cTribeRelationshipManager_s00c82d50 { uint32_t pad00[11]; int mState; };       // +0x2c
+namespace SP { void* TribeRelationshipManager(); }                           // 0x00b3d4d0
+struct PlanetEffects_s00c82d50 { uint8_t pad0000[0x2010]; SP::cSPTimer mTimer; };  // the planet's effect timer, +0x2010
 // @ 0x00c82d50
 __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d50(SP::cPlanet_s00c8_29e0* pPlanet, bool bValue)
 {
-    SP::gStubSink = pad000[0];                               // side effect keeps the call
+    (void)bValue;
+    ((cPlanetModelOwner_s00c82d50*)SP_PlanetModel())->Refresh();
+    GetTerraformTuning();
+    cSPFilterResults_s00c817e0 results;
+    ((cSimPlanetLowLOD_s00c80ce0*)this)->UpdateFloraAndFauna((cPlanet_s00c80ce0*)pPlanet, (ScratchState_s00c80ce0*)&results);
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() > 2) {
+        int state = ((cTribeRelationshipManager_s00c82d50*)SP::TribeRelationshipManager())->mState;
+        if (state != 1 && state != 2) {
+            void* record = ((cPlanet_s00c8_30f0*)pPlanet)->mpPlanetRecord;
+            if (((struct TerraformingManager*)SP::TerraformingManager())->has_unlocks((int)record)) {
+                SP::cSPTimer& timer = ((PlanetEffects_s00c82d50*)this)->mTimer;
+                if ((float)timer.GetElapsedTime() * 0.001f > 6.0f) {
+                    timer.Restart();
+                    FUN_00c829e0(record);
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00c82ea0

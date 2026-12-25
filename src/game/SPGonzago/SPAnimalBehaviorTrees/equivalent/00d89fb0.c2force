@@ -1,0 +1,4 @@
+# 0x00d89fb0: c2's choices that make cl 15.00 build retail's bytes from SPAnimalBehaviorTrees.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+csplit ?FUN_00d89fb0@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUReceiveItemBlock@1@@Z _facing$
+csplit ?FUN_00d89fb0@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUReceiveItemBlock@1@@Z _surface$
