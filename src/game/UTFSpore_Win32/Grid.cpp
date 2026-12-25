@@ -6543,17 +6543,16 @@ int IWinGrid::GetSelectionCount()
 // @ 0x00974400
 bool IWinGrid::GetSelection(CellCoordinates* out, int* count)
 {
-    const eastl::ListNodeBase* head = &mCurrentSelection.mNode;
+    const eastl::ListNodeBase* const head = &mCurrentSelection.mNode;
     int n = 0;
     for (const eastl::ListNodeBase* p = head->mpNext; p != head; p = p->mpNext)
-        n++;
-    if (*count > n) *count = n;
+        ++n;
+    if (*count > n)
+        *count = n;
     if (out) {
-        const eastl::ListNodeBase* p = head->mpNext;
-        for (int i = 0; i < *count; i++) {
-            *out++ = static_cast<const eastl::ListNode<CellCoordinates>*>(p)->mValue;
-            p = p->mpNext;
-        }
+        int i = 0;
+        for (const eastl::ListNodeBase* p = head->mpNext; i < *count; p = p->mpNext, ++i)
+            out[i] = static_cast<const eastl::ListNode<CellCoordinates>*>(p)->mValue;
     }
     return true;
 }

@@ -2734,12 +2734,12 @@ namespace SP {
 // List-node payload (node+8); id at +0, position at +4.
 struct tMarker {
   int mId;               // +0x00
-  float mPosition[3];    // +0x04
+  rw::math::fpu::Vector3Template<float, 0> mPosition;    // +0x04
   void* mpEffect;        // +0x10 (IEffect*)
   void* mpOrientation;   // +0x14
   void* mpArgument;      // +0x18
   int mUnk1c;            // +0x1c
-  float mSurface[4];     // +0x20
+  rw::math::fpu::QuaternionTemplate<float, 0> mSurface;     // +0x20
   int mStyle;            // +0x30
   int mUnk34;            // +0x34
   int mUnk38;            // +0x38
@@ -2821,8 +2821,8 @@ class cGameplayMarkerView {
                              float* quaternion);                // 0x00ae46f0
   tMarker* AddMarker(int a1, unsigned int id, float* position, int kind, void* key,
                      tMarkerStyle* pStyle, float* pQuat, bool bSilent);   // 0x00ae49d0
-  tMarker* AddMarkerSimple(int a0, unsigned int id, float* position, int q0,
-                           int q1, int q2, int q3, tMarkerStyle* pStyle);  // 0x00ae4d10
+  tMarker* AddMarkerSimple(int a0, unsigned int id, const rw::math::fpu::Vector3Template<float, 0>& position,
+                           rw::math::fpu::QuaternionTemplate<float, 0> surface, tMarkerStyle* pStyle);  // 0x00ae4d10
   bool HandleSimulationUpdate(unsigned int a1, unsigned int a2,
                               unsigned int a3);                 // 0x00ae3ed0
 };
@@ -2908,23 +2908,19 @@ extern float g_ZeroVector[3];
 namespace SP {
 // @ 0x00ae4d10
 tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
-                                              float* position, int q0, int q1,
-                                              int q2, int q3, tMarkerStyle* pStyle) {
-  tMarkerNode* node = mListHead.AllocMarkerNode();
+                                              const rw::math::fpu::Vector3Template<float, 0>& position,
+                                              rw::math::fpu::QuaternionTemplate<float, 0> surface,
+                                              tMarkerStyle* pStyle) {
+  tMarkerList* node = (tMarkerList*)mListHead.AllocMarkerNode();
   tMarkerList* head = &mListHead;
-  ((tMarkerList*)node)->mpNext = head;
-  ((tMarkerList*)node)->mpPrev = head->mpPrev;
-  head->mpPrev->mpNext = (tMarkerList*)node;
-  head->mpPrev = (tMarkerList*)node;
-  tMarker* rec = (tMarker*)((char*)mListHead.mpPrev + 8);
+  node->mpNext = head;
+  node->mpPrev = head->mpPrev;
+  head->mpPrev->mpNext = node;
+  head->mpPrev = node;
+  tMarker* rec = (tMarker*)(mListHead.mpPrev + 1);
 
-  rec->mPosition[0] = position[0];
-  rec->mPosition[1] = position[1];
-  rec->mPosition[2] = position[2];
-  *(int*)&rec->mSurface[0] = q0;
-  *(int*)&rec->mSurface[1] = q1;
-  *(int*)&rec->mSurface[2] = q2;
-  *(int*)&rec->mSurface[3] = q3;
+  rec->mPosition = position;
+  rec->mSurface = surface;
   rec->mUnk1c = a0;
   rec->mId = (int)id;
   rec->mStyle = (int)pStyle;
@@ -2938,24 +2934,11 @@ tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
       old->Release();
     }
     if (mgr->GetEntry(0xa19b0182, 0, slot)) {
-      XformMsg msg;
-      msg.mPosition[0] = g_ZeroVector[0];
-      msg.mPosition[1] = g_ZeroVector[1];
-      msg.mPosition[2] = g_ZeroVector[2];
-      msg.mStatus = 0;
-      msg.mField2 = 0;
-      msg.mField10 = kOne;
-      msg.mMatrix.Assign(&g_IdentityMatrix);
-      msg.mPosition[0] = position[0];
-      msg.mPosition[1] = position[1];
-      msg.mPosition[2] = position[2];
-      msg.mStatus |= 4;
-      msg.mField2++;
-      Matrix33T tmpm;
-      msg.mMatrix = *(Matrix33T*)QuaternionToMatrixSP(&tmpm, (Quaternion*)rec->mSurface);
-      msg.mStatus |= 2;
-      msg.mField2++;
-      (*slot)->SetTransform(&msg);
+      ::EA::Swarm::cTransform msg;
+      msg.SetTranslation(position);
+      rw::math::fpu::Matrix33Template<float, 0> rotation;
+      msg.SetRotation(::SP::QuaternionToMatrix(rotation, rec->mSurface));
+      (*slot)->SetTransform((XformMsg*)&msg);
       (*slot)->SetFlag0(0);
     }
   }
@@ -5404,6 +5387,12 @@ bool SpaceTool::CheckEntry(void* e)
 struct cSPUICommScreen_s00ae8390 { void Init(const void* key); };
 namespace SP { class cSPUICommScreen { public: void FUN_00dd2780(int kind, int count); }; }
 extern "C" void* FUN_00dd1ca0() throw(...);
+#include "SP/cIModelWorld.h"
+#include "SP/cILightingManager.h"
+#include "SP/cILightingWorld.h"
+#include "SP/cMWModel.h"
+#include "nSPCreatureAnim/creature_static_data.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
 namespace Ns00ae8390 {
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -5463,7 +5452,14 @@ struct ThCtor   { void* FUN_00dd1ca0(const void* d); };
 struct ThSerial { void FUN_00692f90(void* p1, void* p2, u32 p3); int FUN_00692900(void* stream); };
 struct ThInit   { void FUN_00dd4260(); };
 
+struct CommScreenKey { u32 instance, type, group; };
+struct CreatureView_s00ae_8820 { char mPad000[0x17c]; nSPCreatureAnim::creature_instance_data* mCreature; };  // SP::cAnimatingCreature, retail has mCreature at +0x17c
 struct Host {
+  char mPad00[0x1c];
+  ::cSPUIModelsAndEffectsRenderer* mRenderers[2];                 // +0x1c
+  void* mAnimWorlds[2];                                           // +0x24
+  CreatureView_s00ae_8820* mCreatures[2];                              // +0x2c
+  EA::AutoRefCount< ::SP::cMWModel> mModels[2];                     // +0x34
   static void animRelease(int o) { ((ThAnim2*)(void*)o)->FUN_00a05270(); }
   static void modelsDtor(int o) { ((ThModels2*)(void*)o)->FUN_0080dfc0(); }
   static void modelsRelease(int o) { ((ThModels2*)(void*)o)->FUN_0080df80(); }
@@ -5477,13 +5473,12 @@ struct Host {
   int FUN_00ae93f0(int a2, int a3, int a4, int a5, int a6);
   void FUN_00ae8ea0();
   void FUN_00ae8390();
-  void FUN_00ae8820(u32* a2, int a3, int a4, int a5, int slot, int a6);
+  void FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, int lightingState);
   void FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer);
   void FUN_00ae8970(int idx);
   void FUN_00ae8510(int dtMs);
 };
 
-struct CommScreenKey { u32 instance, type, group; };
 // @ 0x00ae9000
 void Host::FUN_00ae9000(int a) {
   (void)a;
@@ -5653,50 +5648,40 @@ void Host::FUN_00ae8390() {
   { int o = PI(this, 0x80); if (o) { PI(this, 0x80) = 0; ((void(__thiscall*)(void*, int))(*(void***)o)[1])((void*)o, 0); } }
   { int o = PI(this, 0x84); if (o) { PI(this, 0x84) = 0; ((void(__thiscall*)(void*, int))(*(void***)o)[1])((void*)o, 0); } }
 }
+inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
+inline const float& MinFloat(const float& a, const float& b) { return (a < b) ? a : b; }
+inline void ReleaseModelReference(::SP::cMWModel* model)
+{
+  if (model->mRefCount > 1)
+    model->mRefCount--;
+  else
+    model->mWorld->FinalRelease(model, ((*(const u32*)model->mFlags >> 31) & 1) != 0);
+}
 // @ 0x00ae8820
-void Host::FUN_00ae8820(u32* a2, int a3, int a4, int a5, int slot, int a6) {
-  int i = slot;
-  int* pv = (int*)PP(this, 0x34 + i * 4);
-  if (*pv != 0) {
-    int* owner = *(int**)*pv;
-    ((void(__thiscall*)(void*, int, int))(*(void***)owner)[0x16c / 4])(owner, *pv, 0);
-    int o = *pv;
-    if (o != 0) {
-      *pv = 0;
-      if (PI(o, 0x40) < 2) {
-        int* ow = *(int**)o;
-        ((void(__thiscall*)(void*, int, int))(*(void***)ow)[0x170 / 4])(ow, o, (int)((PU(o, 4) >> 0x1f) & 1));
-      } else PU(o, 0x40) = PU(o, 0x40) - 1;
+void Host::FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, int lightingState) {
+  if (mModels[slot].mpObject != 0) {
+    mModels[slot].mpObject->mWorld->SetInWorld(mModels[slot].mpObject, false);
+    ::SP::cMWModel* const model = mModels[slot].mpObject;
+    if (model != 0) {
+      mModels[slot].mpObject = 0;
+      ReleaseModelReference(model);
     }
   }
   GetUiCtl();
-  void* g = FUN_0080db70(*(void**)PP(this, 0x1c + i * 4));
-  u32 u = ((u32(__thiscall*)(void*, u32, u32, int))(*(void***)g)[0xc / 4])(g, a2[0], a2[2], 0);
-  ((ThRefPtr*)pv)->FUN_00478db0(u);
-  {
-    int o = *pv;
-    PI(o, 0x4c) = a3;
-    PI(o, 0x50) = a4;
-    PI(o, 0x54) = a5;
-    PU(o, 4) = PU(o, 4) & 0xfffff7ff;
+  ::SP::cIModelWorld* world = mRenderers[slot]->GetModelWorld();
+  (::RefPtr&)mModels[slot] = (::Counted_s0047_8930*)world->CreateModel(pKey->instance, pKey->group, 0);
+  mModels[slot].mpObject->mColor = color;
+  *(u32*)mModels[slot].mpObject->mFlags &= ~(1u << 11);
+  if (mCreatures[slot] != 0) {
+    const nSPCreatureAnim::creature_static_data* body = mCreatures[slot]->mCreature->static_data.mpObject;
+    const float height = body->local_aabb_extent__SCALABLE.z;
+    const float size = body->aabb_size__SCALABLE;
+    const float scale = MaxFloat(height, size) * 0.5f;
+    mModels[slot].mpObject->mTransform.SetScale(MinFloat(scale, 1.0f));
   }
-  {
-    int c = PI(this, 0x2c + i * 4);
-    if (c != 0) {
-      int q = **(int**)PS(c, 0x17c);
-      float A = PF(q, 0x368), B = PF(q, 0x36c);
-      float m = (A > B) ? A : B;
-      float v = m * 0.5f;
-      if (!(1.0f > v)) v = 1.0f;
-      int o2 = *pv;
-      u16* t = (u16*)((char*)o2 + 10);
-      *t = *t + 1;
-      PF(o2, 0x18) = v;
-    }
-  }
-  void* lm = SP_LightingManager();
-  int* li = (int*)((void*(__thiscall*)(void*, int))(*(void***)lm)[0x1c / 4])(lm, i + 0x4a4de35);
-  if (li != 0) ((void(__thiscall*)(void*, int))(*(void***)li)[0x30 / 4])(li, a6);
+  ::SP::cILightingWorld* lighting = ((::SP::cILightingManager*)SP_LightingManager())->GetLightingWorld(slot + 0x4a4de35);
+  if (lighting != 0)
+    lighting->SetLightingState(lightingState);
 }
 // @ 0x00ae8d00
 void Host::FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer) {

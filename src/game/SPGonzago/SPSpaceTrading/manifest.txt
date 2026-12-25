@@ -59,3 +59,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?AddCommodityToInventory@cSPSpaceTrading_s0103_eff0@SP@@QAEXPBUResourceKey@@H@Z  0103fc10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderBuyingSpice@cSPSpaceTrading_s0103_e8e0@SP@@QAEXPAUcPlanetRef@@UResourceKey@@@Z  0103d9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?AdjustTradeValue@cSPSpaceTrading@SP@@QAEH_NPAUcSpaceInventoryItem@@@Z  01039d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103d380@@YA_NPAVItemStream_0103d380@SpaceTree_0103d380@@PAURBTree@@@Z  0103d380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

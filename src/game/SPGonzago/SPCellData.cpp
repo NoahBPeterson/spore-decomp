@@ -463,35 +463,55 @@ bool cCellFactoryBinary::WriteResource(void* a, void* s, void*, void*)
     return r;
 }
 
-// @ 0x00e4d120
-bool cProcObj::FUN_00e4d120(void* p2, void** out, int p4, int p5)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct cResource_e4d120 {               // ref-counted resource, vtable 0x13ebcdc
+    void* mpVtable;                     // +0x00
+    long  mnRefCount;                   // +0x04
+    int   mKey[3];                      // +0x08
+    int   mReserved;                    // +0x14
+    cResource_e4d120()
+    {
+        mpVtable = vtbl_13ebcdc;
+        _InterlockedExchange(&mnRefCount, 0);
+        mKey[0] = 0; mKey[1] = 0; mKey[2] = 0;
+        mReserved = 0;
+    }
+};
+struct cCellResource_e4d120 : cResource_e4d120 {   // vtable 0x1482de8
+    void* mpData;                       // +0x18
+    int   mnDataSize;                   // +0x1c
+    cCellResource_e4d120() { mpVtable = vtbl_1482de8; mpData = 0; mnDataSize = 0; }
+};
+struct cResourceObject_e4d120 {         // the same object seen through its vtable
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual ~cResourceObject_e4d120();  // +0x08
+};
+struct cResourceFactory_e4d120 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool ReadResource(void* stream, cResourceObject_e4d120* resource, int p4, int p5);   // +0x24
+};
+__forceinline bool Read_e4d120(cResourceFactory_e4d120* f, void* stream, cResourceObject_e4d120** r, int p4, int p5)
 {
     bool ok = false;
-    if (out) {
-        char* obj = (char*)operator new(0x20, "Simulator", 0, 0, 0, 0);
-        if (!obj) obj = 0;
-        else {
-            *(void**)obj = vtbl_13ebcdc;
-            *(int*)(obj + 4) = 0;
-            *(int*)(obj + 8) = 0;
-            *(int*)(obj + 0xc) = 0;
-            *(int*)(obj + 0x10) = 0;
-            *(int*)(obj + 0x14) = 0;
-            *(void**)obj = vtbl_1482de8;
-            *(int*)(obj + 0x18) = 0;
-            *(int*)(obj + 0x1c) = 0;
-        }
-        *out = obj;
-        if (obj) {
-            (*(void(__thiscall**)(void*))((char*)Vt(obj) + 0))(obj);
-            if (p2) {
-                char c = (*(char(__thiscall**)(void*, void*, void*, int, int))((char*)Vt(this) + 0x24))(this, p2, *out, p4, p5);
-                if (!c) {
-                    if (*out) (*(void(__thiscall**)(void*, int))((char*)Vt(*out) + 8))(*out, 1);
-                    return false;
-                }
-            }
-            ok = true;
+    if (!stream || f->ReadResource(stream, *r, p4, p5))
+        ok = true;
+    else
+        delete *r;
+    return ok;
+}
+// @ 0x00e4d120
+bool cProcObj::FUN_00e4d120(void* stream, void** out, int p4, int p5)
+{
+    bool ok = false;
+    cResourceObject_e4d120** resource = (cResourceObject_e4d120**)out;
+    if (resource) {
+        *resource = (cResourceObject_e4d120*)new ("Simulator", 0, 0, 0, 0) cCellResource_e4d120;
+        if (*resource) {
+            (*resource)->AddRef();
+            ok = Read_e4d120((cResourceFactory_e4d120*)this, stream, resource, p4, p5);
         }
     }
     return ok;

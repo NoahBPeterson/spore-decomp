@@ -3999,9 +3999,49 @@ void SP::cSPSpaceTrading_s0103_c3a0::ConsiderRareGroupRequest(uint32_t planetKey
     ConsiderBuyingRare(planetKey, &mRareRequests);
 }
 
-// @ 0x0103d380
-void FUN_0103d380(void* stream, RBTree* tree)
+namespace SpaceTree_0103d380 {
+class IIOProvider {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void* v18();                    // +0x18 EA::IO stream
+};
+class ItemStream_0103d380 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool v1c();                     // +0x1c element marker
+    virtual IIOProvider* v20();             // +0x20 the active IO provider
+};
+struct TreeKey_0103d380 { u32 mInstance; u32 mType; u32 mGroup; };
+struct KeyIterator {
+    void* mpNode;
+    KeyIterator() {}
+    KeyIterator(const KeyIterator& other) : mpNode(other.mpNode) {}
+};
+struct InsertResult {
+    KeyIterator first;
+    bool second;
+    InsertResult(const KeyIterator& position, const bool& inserted) : first(position), second(inserted) {}
+};
+struct UniqueTag {};
+struct KeyValue {
+    TreeKey_0103d380 first;
+    u32 second;
+    KeyValue(const TreeKey_0103d380& k, u32 v) : first(k), second(v) {}
+};
+struct KeyTreeView {
+    InsertResult DoInsertValue(const KeyValue& value, UniqueTag);   // 0x0103bc40
+};
+static inline u32 ReadValue(ItemStream_0103d380* s) { u32 x; void* io = s->v20()->v18(); EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)&x, 1, 0); return x; }
+static inline void ReadU32(ItemStream_0103d380* stream, u32* dst)
 {
+    void* io = stream->v20()->v18();
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)dst, 1, 0);
+}
+}
+// @ 0x0103d380
+bool FUN_0103d380(SpaceTree_0103d380::ItemStream_0103d380* stream, RBTree* tree)
+{
+    using namespace SpaceTree_0103d380;
     tree->DoNukeSubtree(tree->mpRoot);
     tree->mAnchorLeft  = &tree->mAnchorLeft;
     tree->mAnchorRight = &tree->mAnchorLeft;
@@ -4010,32 +4050,19 @@ void FUN_0103d380(void* stream, RBTree* tree)
     tree->mSize        = 0;
 
     u32 count = 0;
-    void* reader = (void*)VC0(void*, stream, 0x20);
-    EA::IO::ReadInt32((EA::IO::IStream *)((void*)VC0(void*, reader, 0x18)), (int32_t *)&count, 1, 0);
-
-    u32 i = 0;
-    if (count != 0) {
-        do {
-            u32 key[3];
-            key[0] = 0; key[1] = 0; key[2] = 0;
-            FUN_00ae2ed0(stream, key);
-            VC0(void, stream, 0x1c);
-
-            u32 val = 0;
-            void* reader2 = (void*)VC0(void*, stream, 0x20);
-            EA::IO::ReadInt32((EA::IO::IStream *)((void*)VC0(void*, reader2, 0x18)), (int32_t *)&val, 1, 0);
-            VC0(void, stream, 0x1c);
-
-            u32 key2[3];
-            key2[0] = key[0]; key2[1] = key[1]; key2[2] = key[2];
-            u8  flag = 0;
-            u32* node = tree->FUN_0103bc40(key, key2, flag);
-            if (flag == 0)
-                *(u32*)((char*)node + 0x1c) = val;
-            i++;
-        } while (i < count);
+    ReadU32(stream, &count);
+    for (u32 i = 0; i < count; ++i) {
+        TreeKey_0103d380 key = { 0, 0, 0 };
+        FUN_00ae2ed0(stream, &key);
+        stream->v1c();
+        const u32 value = ReadValue(stream);
+        stream->v1c();
+        const KeyValue kv(key, value);
+        const InsertResult res = ((KeyTreeView*)tree)->DoInsertValue(kv, UniqueTag());
+        if (!res.second)
+            *(u32*)((char*)res.first.mpNode + 0x1c) = value;
     }
-    VC0(void, stream, 0x1c);
+    return stream->v1c();
 }
 
 // @ 0x0103d4a0

@@ -1,2 +1,1 @@
-00b4d220 283 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast ; equiv UNSUPPORTED (only 0/400 inputs valid: fault(write)=350, import:InitializeCriticalSectionAndSpinCount=30, fault(read)=20) — size 430 vs 419, heavy inlined init path; scheduling/regalloc differs throughout
 00b4da40 721 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast ; equiv FAIL (5/19 valid; first: memory pool @40020070) — LTCG-sized inlined body (802 orig vs 695), reconstruction diverges in a real code path

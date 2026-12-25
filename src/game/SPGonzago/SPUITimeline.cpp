@@ -2357,7 +2357,7 @@ struct KeyVector_s00e4_3270 {
     }
     void erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last);
 };
-void KeyVector_s00e4_3270::erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+__forceinline void KeyVector_s00e4_3270::erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
 {
     ResourceKey_s00e4_3270* pOldEnd = mpEnd;
     ResourceKey_s00e4_3270* pTarget = first;
@@ -7512,25 +7512,37 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     keys->erase(pNewEnd, keys->mpEnd);
 }
 
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
+extern "C" void Fn_00d3d420();                         // 0x00d3d420
+struct Owner; struct Src; void FUN_00accc30(Owner*, Src*);   // 0x00accc30
+extern "C" void FUN_00b1e500();                        // 0x00b1e500
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);   // 0x004f6b70 (eastl::sort)
+__forceinline void AddProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameDataList& list)
+{
+    keys->reserve(list.size() + keys->size());
+    for (cGameNoun** pNoun = list.mpBegin, ** pNounEnd = list.mpEnd; pNoun != pNounEnd; ++pNoun) {
+        cGameNoun* noun = *pNoun;
+        if (noun->mpProfile != 0)
+            keys->push_back(noun->mpProfile->mModelKey);
+    }
+}
+__forceinline ResourceKey_s00e4_3270* UniqueKeys_00e4(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+{
+    return (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
+}
 // @ 0x00e435c0
 void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
 {
     cGameNounManager_s00e4_3270* pManager = (cGameNounManager_s00e4_3270*)SP::NounManager();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
-    keys->reserve(nouns->count() + keys->size());
-    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
-         ++pNoun) {
-        cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
-        if (profile != 0)
-            keys->push_back(profile->mModelKey);
-    }
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500, (void*)0x01be418e));
+    AddProfileKeys_00e4(keys, nouns->mList);
     if (gSimSingleton == 0)
         gSimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton();
     gSimSingleton->FUN_00cc5bc0(keys);
-    SortKeys(keys->mpBegin, keys->mpEnd);
-    ResourceKey_s00e4_3270* pNewEnd = (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)keys->mpBegin, (EA::ResourceMan::Key*)keys->mpEnd);
-    keys->erase(pNewEnd, keys->mpEnd);
+    sort((EA::ResourceMan::Key*)keys->mpBegin, (EA::ResourceMan::Key*)keys->mpEnd);
+    keys->erase(UniqueKeys_00e4(keys->mpBegin, keys->mpEnd), keys->mpEnd);
 }
 
 struct tGameDataVectorT;

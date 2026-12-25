@@ -9081,6 +9081,9 @@ static inline cSPVector3 Normalized_bdaf50(const Vector3& v)
     float inverseLength = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190);
     return cSPVector3(v.x * inverseLength, v.y * inverseLength, v.z * inverseLength);
 }
+static inline cSPVector3 Offset_bdaf50(const cSPVector3& a, const cSPVector3& b) { Vector3 r;
+    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return cSPVector3(r); }
+static inline cSPVector3 UnitDirection_bdaf50(const Vector3& v) { float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190); return cSPVector3(s * v.x, s * v.y, s * v.z); }
 // @ 0x00bdaf50
 void cSimObject::FillCulturalTargetPoints()
 {
@@ -9089,9 +9092,9 @@ void cSimObject::FillCulturalTargetPoints()
     for (uint32_t i = 0; i < 4; ++i) {
         mCulturalTargets[i]->mSpatial.SetPosition(&points[i]);
         Quaternion orientation;
-        Vector3 offset = Difference_bd94a0(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition());
+        const cSPVector3 offset = Offset_bdaf50(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition());
         SP::cSpatialObject* __restrict pTarget = (SP::cSpatialObject*)&mCulturalTargets[i]->mSpatial;
-        pTarget->SetOrientation(*(cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&Normalized_bdaf50(offset)));
+        pTarget->SetOrientation(*(cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&UnitDirection_bdaf50(offset)));
     }
 }
 

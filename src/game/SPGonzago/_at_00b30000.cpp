@@ -5,6 +5,7 @@
 
 #include <intrin.h>
 #include "game/types.h"
+#include "cSPVector3.h"
 #include "eastl/memory.h"
 #include "assign_vector_range.h"
 #include "sse_helpers.h"
@@ -6076,7 +6077,7 @@ struct Contact_s00b3dfa0 {
 
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
 void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
-int  __stdcall FUN_00b3e860(const Vector3_s00b3dfa0* p, const Vector3_s00b3dfa0* a, const Vector3_s00b3dfa0* b,
+int  __stdcall FUN_00b3e860(const cSPVector3* p, const cSPVector3* a, const cSPVector3* b,
                             Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2);   // 0x00b3e860
 
 // @ 0x00b3dfa0
@@ -6311,21 +6312,49 @@ void ThisObj::Refresh(void* param)
     }
 }
 
+// cSPVector3 helpers of FUN_00b3e860.
+static inline cSPVector3 Subtract_00b3e860(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 difference(a.x - b.x, a.y - b.y, a.z - b.z);
+    return difference;
+}
+static inline float Dot_00b3e860(const cSPVector3& a, const cSPVector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline void Scale_00b3e860(cSPVector3& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+}
+static inline void Add_00b3e860(cSPVector3& v, const cSPVector3& a)
+{
+    v.x += a.x;
+    v.y += a.y;
+    v.z += a.z;
+}
+
 // @ 0x00b3e860
-int __stdcall FUN_00b3e860(const Vector3_s00b3dfa0* p, const Vector3_s00b3dfa0* a, const Vector3_s00b3dfa0* b,
+// Projects p on the segment a-b: out1 receives p, out2 the closest point of the segment.
+int __stdcall FUN_00b3e860(const cSPVector3* p, const cSPVector3* a, const cSPVector3* b,
                            Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2)
 {
-    Vector3_s00b3dfa0 r = { p->x - a->x, p->y - a->y, p->z - a->z };
-    Vector3_s00b3dfa0 d = { b->x - a->x, b->y - a->y, b->z - a->z };
+    const cSPVector3 r = Subtract_00b3e860(*p, *a);
+    const cSPVector3 d = Subtract_00b3e860(*b, *a);
 
-    float num = Dot_df(r, d);
-    float den = Dot_df(d, d);
-    float t = SseClamp(num / den, 0.0f, 1.0f);
+    const float num = Dot_00b3e860(r, d);
+    const float den = Dot_00b3e860(d, d);
+    const float t = SseClamp(num / den, 0.0f, 1.0f);
 
-    *out1 = *p;
-    out2->x = a->x + t * d.x;
-    out2->y = t * d.y + a->y;
-    out2->z = a->z + t * d.z;
+    *out1 = *(const Vector3_s00b3dfa0*)p;
+    cSPVector3 closest(d);
+    Scale_00b3e860(closest, t);
+    Add_00b3e860(closest, *a);
+
+    out2->x = closest.x;
+    out2->y = closest.y;
+    out2->z = closest.z;
     return 1;
 }
 
@@ -6354,7 +6383,7 @@ void __stdcall FUN_00b3e980(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0
     pt.y = d1y * t + p1->y;
     pt.z = p1->z + d1z * t;
 
-    FUN_00b3e860(&pt, p3, p4, out1, out2);
+    FUN_00b3e860((const cSPVector3*)&pt, (const cSPVector3*)p3, (const cSPVector3*)p4, out1, out2);
 }
 
 // @ 0x00b3eb90

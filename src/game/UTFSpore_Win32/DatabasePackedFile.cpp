@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/DatabasePackedFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -98,7 +99,7 @@ extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e07
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
 extern "C" int   __cdecl FUN_008dd510(const wchar_t* path) throw(...);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
-char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
+static bool g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
@@ -379,7 +380,6 @@ static __forceinline void RBTreeErase(void* node, void* header)                 
     eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)header);
 }
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
-extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
 namespace EA { namespace IO {
 class FilePath {
 public:
@@ -1378,41 +1378,38 @@ bool EA::ResourceMan::DatabasePackedFile::DeleteRecord(EA::ResourceMan::Key cons
 bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
 {
     char buf[0x60];
-    if (mpMemoryLocation) {
-        if ((unsigned)mnFileStartingOffset >= mnMemorySize)
-            return false;
-        mnMemoryOffset = mnFileStartingOffset;
-    } else {
-        if (!mpStream.mpObject->SetPosition(mnFileStartingOffset, (EA::IO::PositionType)0))
-            return false;
+    bool bResult = false;
+    if (InternalSetPosition(mnFileStartingOffset)) {
+        memset_pf(buf, 0, 0x60);
+        if (InternalRead(buf, 0x60) == 0x60) {
+            uint32_t* b = (uint32_t*)buf;
+            mHeader.mnUserVersionMajor = b[3];
+            mHeader.mnUserVersionMinor = b[4];
+            mHeader.mnCreationTime = b[6];
+            mHeader.mnUpdatedTime = b[7];
+            mHeader.mnIndexRecordType = b[8];
+            mHeader.mnIndexRecordPosition = b[16];
+            if (mHeader.mnIndexRecordPosition == 0)
+                mHeader.mnIndexRecordPosition = b[10];
+            mHeader.mnIndexRecordEntryCount = b[9];
+            mHeader.mnIndexRecordSize = b[11];
+            if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf)) {
+                bResult = true;
+            } else {
+                const wchar_t* const pPath = mPath.mpBegin;
+                mnFileStartingOffset = FUN_008dd510(pPath);
+                if (mnFileStartingOffset == -1) {
+                    mnFileStartingOffset = 0;
+                    bResult = false;
+                } else if (!g_ReadHeaderRecordGuard) {
+                    g_ReadHeaderRecordGuard = true;
+                    bResult = ReadHeaderRecord();
+                    g_ReadHeaderRecordGuard = false;
+                }
+            }
+        }
     }
-    memset_pf(buf, 0, 0x60);
-    if (InternalRead(buf, 0x60) != 0x60)
-        return false;
-    uint32_t* b = (uint32_t*)buf;
-    mHeader.mnUserVersionMajor = b[3];
-    mHeader.mnUserVersionMinor = b[4];
-    mHeader.mnCreationTime = b[6];
-    mHeader.mnUpdatedTime = b[7];
-    mHeader.mnIndexRecordType = b[8];
-    mHeader.mnIndexRecordPosition = b[16];
-    if (mHeader.mnIndexRecordPosition == 0)
-        mHeader.mnIndexRecordPosition = b[10];
-    mHeader.mnIndexRecordEntryCount = b[9];
-    mHeader.mnIndexRecordSize = b[11];
-    if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf))
-        return true;
-    mnFileStartingOffset = FUN_008dd510(mPath.mpBegin);
-    if (mnFileStartingOffset == -1) {
-        mnFileStartingOffset = 0;
-        return false;
-    }
-    if (g_ReadHeaderRecordGuard)
-        return false;
-    g_ReadHeaderRecordGuard = 1;
-    bool r = ReadHeaderRecord();
-    g_ReadHeaderRecordGuard = 0;
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8e20
@@ -2035,7 +2032,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;
         if (pNew != 0)
-            pDb = DatabasePackedFile_ctor(pNew, 0, 0, mpAllocator);
+            pDb = new (pNew) ::DatabasePackedFile(0, (::IAlloc*)mpAllocator);
         bool bOk = false;
         if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
             ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);

@@ -1,1 +1,0 @@
-00808b20 frame: complete rollover-frame placement; retail saves ebx up front with the other callee-saved registers so M sits at +0x48, c2 shrink-wraps ebx and every offset shifts

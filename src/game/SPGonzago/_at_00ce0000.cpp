@@ -147,7 +147,7 @@ struct cScaleContext {
     float mLow;               // +0
     float mHigh;              // +4
     float mHorizontalMax;     // +8
-    float GetCreatorScaleModifier(const Mover_s00ce6960* m);
+    __declspec(noinline) float GetCreatorScaleModifier(const Mover_s00ce6960* m);
 };
 
 // ---- items moved from slice s00cedff0
@@ -436,20 +436,17 @@ __declspec(noinline) float cScaleContext::GetCreatorScaleModifier(const Mover_s0
 }
 
 // @ 0x00ce6a40
-// The original was built as one /GL module with its cdecl callee ComputeDensity and linked with /LTCG, which
-// lets it keep `this` in ecx and `arg` in edx across that call (the callee provably leaves both alone). A
-// single-object compile must preserve both across a cdecl call, so it spills them to esi/edi and cannot be
-// byte-exact here; the logic below is the original's.
 double SP::cTribeTokenTranslator::ComputeMass(SP::cMassArg* arg)
 {
-    double density = ((cScaleContext*)this)->GetCreatorScaleModifier((const Mover_s00ce6960*)arg);
+    float density = ((cScaleContext*)this)->GetCreatorScaleModifier((const Mover_s00ce6960*)arg);
     const float* pValue = &mValue0c;
     if (SP::gMassThreshold > mValue0c)
         pValue = &SP::gMassThreshold;
     float a = arg->mValue554;
     float b = arg->mValue558;
-    double radial = sqrt(a * a + b * b);
-    return ((density * SP::gMassScale) * *pValue) * radial * SP::gMassHalf;
+    float aa = a * a;
+    double radial = sqrt(aa + b * b);
+    return radial * (*pValue * (density * SP::gMassScale)) * SP::gMassHalf;
 }
 
 // @ 0x00ce6a90

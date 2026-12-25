@@ -53,3 +53,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitGameDataUFOAttributes@mig_s013388f0@@YAXXZ  013388f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_00c375d0  00c375d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetDestination@cSPGameDataUFO@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c3bfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?ClampAltitude@cUFOLocomotion_s0106_0df0@SP@@QAEXPAVcGameDataUFO@2@PAUVector3_s0106_0df0@2@M@Z  0105c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

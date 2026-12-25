@@ -10,6 +10,7 @@ extern "C" char g_146144c[];
 extern "C" char g_13ef534[];
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "fixed_hash_map.h"
 int GetUniverseContext();                           // 0x01021080
 
@@ -421,7 +422,8 @@ struct Cursor {
 class hkStreamReader : public hkReferencedObject_s00b5_09b0 { public:};
 class hkMemoryStreamReader : public hkStreamReader { public:
     char pad[0x1c - 8];
-    hkMemoryStreamReader(const void* buf, int size, int mode);  // 0x10801d0
+    enum MemoryType { MEMORY_COPY = 0, MEMORY_TAKE = 1, MEMORY_INPLACE = 2 };
+    hkMemoryStreamReader(const void* mem, int size, MemoryType t);   // 0x010801d0
     static void* operator new(unsigned n) {
         void* p = hkMemory::s_instance->allocateChunk((int)n, 0x17);
         ((hkReferencedObject_s00b5_09b0*)p)->memSize = (u16)n;
@@ -448,9 +450,15 @@ class hkBinaryPackfileReader : public hkReferencedObject_s00b5_09b0 { public:
     }
 };
 struct HkResData : RefObj {
+    // The packfile, kept in a vector of words.
+    struct Words {
+        int* mpBegin;
+        int* mpEnd;
+        const int* data() const { return mpBegin; }
+        int size() const { return (int)(mpEnd - mpBegin); }
+    };
     char pad[0x14];
-    int* begin;                                                 // 0x18
-    int* end;                                                   // 0x1c
+    Words mWords;                                               // 0x18
 };
 struct ResObj : RefObj {
     VP
@@ -458,23 +466,37 @@ struct ResObj : RefObj {
 };
 struct hkShape_s00b5_09b0;
 extern "C" hkShape_s00b5_09b0* __cdecl FUN_00b63fb0(hkBinaryPackfileReader* pk) throw(...);   // 0xb63fb0
-__declspec(align(16)) struct ShapeInit {
-    RefObj* out;                                                // 0
-    u32 a, b;                                                   // 4, 8
-    hkShape_s00b5_09b0* shape;                                             // 0xc
-    float one;                                                  // 0x10
-    int kind;                                                   // 0x14
-    hkReferencedObject_s00b5_09b0* contents;                               // 0x18
-    u32 pad1c;
-    float f20, f24;
-    u32 p28, p2c;
-    float f30, f34, f38, f3c, f40, f44, f48, f4c, f50, f54, f58, f5c, f60, f64, f68, f6c;
-    u32 z70;
+// Mass properties of a shape as Havok computes them; the constructor zeroes them.
+struct ShapeMass {
+    float volume, mass;                                         // 0
+    u32 pad08[2];
+    float centerX, centerY, centerZ, centerW;                   // 0x10
+    float inertia[12];                                          // 0x20
+    __forceinline ShapeMass() : volume(0.0f), mass(0.0f)
+    {
+        centerW = 0.0f; centerZ = 0.0f; centerY = 0.0f; centerX = 0.0f;
+        inertia[0] = 0.0f; inertia[1] = 0.0f; inertia[2] = 0.0f; inertia[3] = 0.0f;
+        inertia[4] = 0.0f; inertia[5] = 0.0f; inertia[6] = 0.0f; inertia[7] = 0.0f;
+        inertia[8] = 0.0f; inertia[9] = 0.0f; inertia[10] = 0.0f; inertia[11] = 0.0f;
+    }
 };
-struct ShapeHolder {
-    char pad[0x20];
-    char dst[1];                                                // 0x20
-    void Prepare(ShapeInit* s);                                 // 0xb4f610
+struct ShapeKey {
+    u32 a, b, c;
+    ShapeKey(u32 x, u32 y, u32 z) : a(x), b(y), c(z) {}
+};
+// One cached collision shape (the same type as Inner in _at_00b40000.cpp).
+__declspec(align(16)) struct Inner {
+    ShapeKey key;                                               // 0
+    hkShape_s00b5_09b0* shape;                                  // 0xc
+    float scale;                                                // 0x10
+    int kind;                                                   // 0x14
+    hkReferencedObject_s00b5_09b0* contents;                    // 0x18
+    u32 pad1c;
+    ShapeMass mass;                                             // 0x20
+    u32 m70;                                                    // 0x70
+    __forceinline Inner(const ShapeKey& k, hkShape_s00b5_09b0* pShape, float s, int nKind, u32 n70, hkReferencedObject_s00b5_09b0* pContents)
+        : key(k), shape(pShape), scale(s), kind(nKind), contents(pContents), m70(n70) {}
+    Inner* Assign(const Inner& src);                            // 0x00b4f610
 };
 __declspec(align(16)) struct hkVector4_s00b5_09b0 { float x, y, z, w; };
 struct hkShape2 : hkReferencedObject_s00b5_09b0 {
@@ -2565,55 +2587,30 @@ extern "C" __declspec(noinline) void* __cdecl FindNear(Cursor* c, float x) throw
 }
 
 // @ 0x00b510b0
-extern "C" __declspec(noinline) bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
+extern "C" __declspec(noinline) bool __cdecl LoadHavokShape(u32 key, Inner* holder) throw(...)
 {
-    RefObj* res = 0;
-    ResMan* mgr = ((ResMan*)::SP::ResourceManager());
-    {
-        RefObj* old = res;
-        if (old) {
-            res = 0;
-            old->Release();
-        }
-    }
-    if (mgr->Get(key, &res, 0, 0, 0, 0) && res) {
-        HkResData* hr = (HkResData*)((ResObj*)res)->Query(0x532dc8b);
+    EA::AutoRefCount<RefObj> res;
+    if (((ResMan*)::SP::ResourceManager())->Get(key, res.AsPPTypeParam(), 0, 0, 0, 0) && res.mpObject) {
+        HkResData* hr = (HkResData*)((ResObj*)res.mpObject)->Query(0x532dc8b);
         if (hr) {
             hr->AddRef();
-            hkMemoryStreamReader* rd = new hkMemoryStreamReader(hr->begin, (int)(hr->end - hr->begin), 2);
+            hkMemoryStreamReader* rd = new hkMemoryStreamReader(hr->mWords.data(), hr->mWords.size(), hkMemoryStreamReader::MEMORY_INPLACE);
             hkBinaryPackfileReader* pk = new hkBinaryPackfileReader();
             pk->loadEntireFile(rd);
             hkReferencedObject_s00b5_09b0* contents = pk->getContents();
-            if (contents->memSize)
-                ++contents->refCount;
+            contents->addReference();
             hkShape_s00b5_09b0* shape = FUN_00b63fb0(pk);
             delete pk;
             if (rd)
                 delete rd;
             hr->Release();
             if (shape) {
-                ShapeInit s;
-                s.a = 0; s.b = 0;
-                s.z70 = 0;
-                s.one = 1.0f;
-                s.contents = contents;
-                s.out = 0;
-                s.shape = shape;
-                s.kind = 2;
-                s.f20 = 0.0f; s.f24 = 0.0f;
-                s.f3c = 0.0f; s.f38 = 0.0f; s.f34 = 0.0f; s.f30 = 0.0f;
-                s.f40 = 0.0f; s.f44 = 0.0f; s.f48 = 0.0f; s.f4c = 0.0f; s.f50 = 0.0f; s.f54 = 0.0f;
-                s.f58 = 0.0f; s.f5c = 0.0f; s.f60 = 0.0f; s.f64 = 0.0f; s.f68 = 0.0f; s.f6c = 0.0f;
-                holder->Prepare(&s);
-                s01126f80::computeShapeVolumeMassProperties((const s01126f80::hkShape_s01126f80 *)shape, 1.0f, (s01126f80::hkMassProperties *)holder->dst);
-                if (s.out)
-                    s.out->Release();
+                holder->Assign(Inner(ShapeKey(0, 0, 0), shape, 1.0f, 2, 0, contents));
+                s01126f80::computeShapeVolumeMassProperties((const s01126f80::hkShape_s01126f80 *)shape, 1.0f, (s01126f80::hkMassProperties *)&holder->mass);
                 return true;
             }
         }
     }
-    if (res)
-        res->Release();
     return false;
 }
 
@@ -4349,7 +4346,7 @@ cCollisionShape* GetCollisionShape(void* owner, float param_2, cCollisionRequest
         char c = (char)GetPropertyAsKey_006a1250(param_1->mpInfo, 0x532d802, &key);
         if (c != 0) {
             FUN_00b4d540((char*)&work);
-            c = LoadHavokShape(*(u32*)&key, (ShapeHolder*)&work);
+            c = LoadHavokShape(*(u32*)&key, (Inner*)&work);
             if (c != 0) {
                 req.m04 = m1b0;
                 req.m08 = cenZ;

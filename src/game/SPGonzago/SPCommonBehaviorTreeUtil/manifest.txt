@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a9c0@@YA_NPAX0@Z  00d9a9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9ae60@@YAMPAD@Z  00d9ae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a110@@YA_NPAX0@Z  00d9a110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a360@@YA_NPAUObstaclePoint@@0@Z  00d9a360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

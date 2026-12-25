@@ -23,7 +23,6 @@
 00f0ac40  1171  frame: migrated from match/slices/s00f0ac40/s00f0ac40.cpp; complete; frame (and esp,-8, 0x1b8) and reg alloc differ, no symbol of similar size [/O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast]
 00f0c000  453  other: migrated from match/slices/s00f0bb90/s00f0bb90.cpp; complete reconstruction; slot find/swap and unrolled count loops differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00f0c310  628  other: migrated from match/slices/s00f0bb90/s00f0bb90.cpp; complete reconstruction; x87/SSE float scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00f0c680  617  other: migrated from match/slices/s00f0bb90/s00f0bb90.cpp; complete reconstruction; bool __stdcall handler with inlined slot helper; residual esi/ecx regalloc, branch polarity on audio null check, loop-alignment nop and push-cleanup scheduling; equiv WEAK
 00f0ce60 1135 complete codegen differs: large SSE/x87 mixed function, reserve and UpdateEditedScript call scheduling; /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv FAIL (3.2% cov, eax)
 00f0d8b0 0 other: moved from match/slices/s00f0cad0/s00f0cad0.cpp (no status row in slice)
 00f0dc10 782 complete codegen differs: large inlined transform/visibility update; SSE/x87 scheduling, branch layout and stack temp reuse all differ (ours 698-byte diff); /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (278 valid inputs, 17.5% coverage, fault(read) on randomized pointers)

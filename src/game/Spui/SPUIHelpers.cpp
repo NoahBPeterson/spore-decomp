@@ -3183,16 +3183,18 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
         } else {
             p = w->GetArea();
         }
-        float right = (p->z - p->x) + R[0];
-        float y = (R[1] - (p->w - p->y)) - 5.0f;
         float x = R[0];
+        const AreaCopy_806ca0 a(*p);
+        UIPoint size(a.Width(), a.Height());
+        float y = R[1] - size.y - 5.0f;
+        float right = size.x + x;
         if (right > M[2]) {
             float* q = M[2] > R[2] ? &R[2] : &M[2];
-            x = *q - (right - R[0]);
-        } else if (R[0] < 0.0f) {
+            x = *q - (right - x);
+        } else if (x < 0.0f) {
             x = 0.0f;
         }
-        if ((useChildren != 0 && (R[3] + R[1]) * 0.5f < (M[3] + M[1]) * 0.5f) || y < 0.0f)
+        if ((useChildren != 0 && (R[3] + R[1]) * 0.5f < (M[1] + M[3]) * 0.5f) || y < 0.0f)
             y = R[3] + 5.0f;
 
         UIPoint in(x, y);
