@@ -12,6 +12,7 @@ extern "C" char g_1474758[];
 extern "C" char g_14747c0[];
 
 #include <float.h>
+#include "nSPBehaviorTree/Stimuli.h"
 #include "game/types.h"
 #include "SP/Accessor.h"
 #include "SP/cTribeTool.h"
@@ -102,11 +103,6 @@ struct DefObj {                        // object stored at combatant +0xa4 / +0x
     PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
     virtual void* vf90();              // +0x90
     void FUN_00c987b0(uint32_t v);     // 0x00c987b0
-};
-struct Stimulus;
-struct StimulusTarget;
-struct Stimuli {                       // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int kind, unsigned int flags, float strength, StimulusTarget* target);   // 0x00bc97f0
 };
 struct BehaviorTreeStimuli {           // the start of a creature's behavior tree data
     uint8_t  pad[8];

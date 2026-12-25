@@ -47,6 +47,8 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cTribeHut.h"
 #include "SP/cTreeClumpData.h"
 #include "SP/cSPEditorSpeciesManager.h"
+#include "SP/SpeciesManagerTypes.h"
+#include "SP/cHerd.h"
 #include "SP/cOrnament.h"
 #include "SP/cITerrainSphere.h"
 #include "cSPVector3.h"
@@ -1761,7 +1763,7 @@ template <class T> struct SpVector {
     sp_vector_allocator_s00c9_47d0 mAllocator;
 
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector() { destruct(mpBegin, mpEnd); if (mpBegin) mAllocator.deallocate(mpBegin); }
+    ~SpVector() { ::destruct(mpBegin, mpEnd); if (mpBegin) mAllocator.deallocate(mpBegin); }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     unsigned capacity() const { return (unsigned)(mpCapacity - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -1785,7 +1787,7 @@ template <class T> struct SpVector {
     T* EraseInline(T* first, T* last)
     {
         T* const pNewEnd = copy_impl(last, mpEnd, first);
-        destruct(pNewEnd, mpEnd);
+        ::destruct(pNewEnd, mpEnd);
         mpEnd -= (last - first);
         return first;
     }
@@ -2558,12 +2560,6 @@ struct TribeHerd : public cGameDataVirtuals_s00c9_9140 {
     char     mPad08C[0xf0 - 0x8c];
     uint32_t mGeneration;        // +0xf0
 };
-namespace SP {
-class cHerd_s00c6e200 {  // defined in SPGonzago/SPNest.cpp
-public:
-    void UpdateFromArchetype(int archetype, char force);           // 0x00c6e200
-};
-}
 struct cSpeciesProfile_s00c9_9140 {
     char   mPad000[0x52c];
     const wchar_t* mpDescription;   // +0x52c
@@ -2700,13 +2696,6 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
 struct cSPEditorSpeciesManager {
     cSpeciesProfile_s00c9_9140* __thiscall GetAvatarProfile();                                        // 0x4df420
 };
-namespace SP {
-struct cSpeciesArchetype_s004d_f2d0;
-class cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-public:
-    cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(uint32_t id, uint32_t level);                    // 0x4e0050
-};
-}
 extern "C" cSPEditorSpeciesManager* __cdecl GetSetting9_s00c9_9140();                                  // 0x401090
 // ---- items of slice s00c99140 end
 
@@ -3466,6 +3455,10 @@ struct cCommunity_s00c0_11c0 : public cTribeModeObject7220, public cTribeHandler
 namespace SP { struct cGameBundleContainer_s00cee7a0 { cGameBundleContainer_s00cee7a0(); virtual ~cGameBundleContainer_s00cee7a0(); char mData[0x20]; }; }   // 0x00cee630, 0x00cee7a0
 struct cColorSet { cColorSet(); virtual ~cColorSet(); char mData[0x2c]; };   // 0x00b6f280, 0x00b6edf0
 extern "C" cReserveParams gReserveParams;                 // 0x01581208
+namespace SP { class cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* direction) const;   // 0x00b815a0
+}; }
 struct cPlanetModel_s00c9_7220 { cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction); };   // 0x00b815a0
 struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
                            public SpatialObjS_s00b308f0,              // +0x120 (cSpatialObject)
@@ -5834,7 +5827,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
             mpDomesticatedAnimalsHerd = NounManager_s00c9_9140()->CreateHerd(position, GetSpecies(0), 0, false, 7, false);
             SP::cSpeciesArchetype_s004d_f2d0* const archetype =
                 ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9_s00c9_9140())->GetSpeciesArchetype(kTribeHerdArchetype, 0);
-            ((SP::cHerd_s00c6e200*)(TribeHerd*)mpDomesticatedAnimalsHerd)->UpdateFromArchetype((int)archetype, true);
+            ((SP::cHerd*)(TribeHerd*)mpDomesticatedAnimalsHerd)->UpdateFromArchetype((const SP::cSpeciesArchetype*)archetype, true);
             mpDomesticatedAnimalsHerd->mArchetype = kTribeHerdArchetype;
             mpDomesticatedAnimalsHerd->mGeneration = 0;
 
@@ -5930,7 +5923,7 @@ bool cTribe_s00c9_7220::Frame(uint32_t key, cSPVector3* origin, cSPVector3* dire
 {
     switch (key) {
     case kFoodMatRegion: {
-        cSPVector3 rotatedOrigin, rotatedDirection;
+        cSPVector3 rotatedOrigin, rotatedDirection, surface;
         SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xc0096945, origin);
         *origin = *(RwVector3*)FUN_0059aed0(&rotatedOrigin, origin, (const Quaternion*)&GetFoodMat()->AsSpatial()->GetOrientation());
         const cSPVector3& center = GetFoodMat()->AsSpatial()->GetPosition();
@@ -5940,7 +5933,7 @@ bool cTribe_s00c9_7220::Frame(uint32_t key, cSPVector3* origin, cSPVector3* dire
         origin->x = x;
         origin->y = y;
         origin->z = z;
-        *origin = PlanetModel_s00c9_7220()->DirectionToSurfacePosition(*origin);
+        *origin = *((SP::cPlanetModel_s00b8_15a0__match*)PlanetModel_s00c9_7220())->DirectionToSurfacePosition(&surface, origin);
 
         SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xe6d4db6e, direction);
         *direction = Normalized(cSPVector3(

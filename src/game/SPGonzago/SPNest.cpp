@@ -3544,49 +3544,12 @@ struct cHerdArchetype_s00c6e200 {
     int   mMaxCount;           // +0x3e0
 };
 
-namespace SP {
-class cHerd_s00c6e200 {
-public:
-    virtual int AddRef();    // +0x00
-    virtual int Release();   // +0x04
-    char pad00[0x8c];                       // -> 0x90
-    int   mArchetypeVariance;               // +0x90
-    float mMovementSpeed;                   // +0x94
-    char pad98[0xf4 - 0x98];                // -> 0xf4
-    int   mTargetHerdSize;                  // +0xf4
-    int   mEggGoal;                         // +0xf8
-    char padfc[0x100 - 0xfc];               // -> 0x100
-    u32   mEggStatus;                       // +0x100
-    int   mNumGuards;                       // +0x104
-    float mCallTimer;                       // +0x108
-    int   mSizeTarget;                      // +0x10c
-    u32   mMaxSize;                         // +0x110
-    float mScaleMultiplierA;                // +0x114
-    float mScaleMultiplierB;                // +0x118
-    u32   mRespawnRate;                     // +0x11c
-    char pad120[0x128 - 0x120];             // -> 0x128
-    bool  mbOkayToRespawn;                  // +0x128
-    char pad129[0x12c - 0x129];             // -> 0x12c
-    int   mRespawnSpecies;                  // +0x12c
-    char pad130[0x150 - 0x130];             // -> 0x150
-    float mHerdSizeScale;                   // +0x150
-    char pad154[0x158 - 0x154];             // -> 0x158
-    float mScaleMultiplierC;                // +0x158
-    int   mCreaturePersonality;             // +0x15c
-    char pad160[0x1e0 - 0x160];             // -> 0x1e0
-    cIntVector_s00c6e200  mEmotionVector;    // +0x1e0
-    cByteVector_s00c6e200 mGenderVector;     // +0x1f4
-
-    void UpdateFromArchetype(int pArchetype, char bForce);   // 0x00c6e200
-};
-}
-
 static inline const float& HerdMinRef_s00c6e200(const float& a, const float& b) { return (b > a) ? a : b; }
 static inline const int& HerdMaxI_s00c6e200(const int& a, const int& b) { return (a < b) ? b : a; }
 static inline const int& HerdMinI_s00c6e200(const int& a, const int& b) { return (b < a) ? b : a; }
 
 // @ 0x00c6e200
-void SP::cHerd_s00c6e200::UpdateFromArchetype(int pArchetype, char bForce)
+void SP::cHerd::UpdateFromArchetype(const SP::cSpeciesArchetype* pArchetype, bool bForce)
 {
     if (pArchetype == 0)
         return;
@@ -3596,57 +3559,57 @@ void SP::cHerd_s00c6e200::UpdateFromArchetype(int pArchetype, char bForce)
         float roll = RandomRange(arch->mTargetSizeMin, arch->mTargetSizeMax);
         mTargetHerdSize = SseRoundToInt(roll);
     }
-    if (bForce || mHerdSizeScale == 0.0f)
-        mHerdSizeScale = arch->mSizeScale;
-    if (bForce || mScaleMultiplierC == 0.0f)
-        mScaleMultiplierC = arch->mScaleValue;
-    if (bForce || mCallTimer == 0.0f)
-        mCallTimer = arch->mCallTimerDefault;
+    if (bForce || mScaleMultiplier == 0.0f)
+        mScaleMultiplier = arch->mSizeScale;
+    if (bForce || mDamageMultiplier == 0.0f)
+        mDamageMultiplier = arch->mScaleValue;
+    if (bForce || mTerritoryRadius == 0.0f)
+        mTerritoryRadius = arch->mCallTimerDefault;
 
-    mMovementSpeed = SP::RandomInRange(*(const TuningRange*)&arch->mSpeedRange);
+    mDNAEvolutionThreshold = SP::RandomInRange(*(const TuningRange*)&arch->mSpeedRange);
 
-    mRespawnSpecies = arch->mRespawnSpecies;
-    if (mRespawnSpecies == -1) {
+    mEggIndex = arch->mRespawnSpecies;
+    if (mEggIndex == -1) {
         u32 n = (u32)((g_15d9700 - g_15d96fc) / 0xc);
-        mRespawnSpecies = (int)SP::sMathRandom.RandomUint32Uniform(n);
+        mEggIndex = (int)SP::sMathRandom.RandomUint32Uniform(n);
     }
 
-    mSizeTarget = arch->mSizeTarget;
-    mMaxSize = (u32)arch->mMaxSize;
-    mScaleMultiplierA = arch->mScaleA;
-    mScaleMultiplierB = arch->mScaleB;
+    mNumGuardLocations = arch->mSizeTarget;
+    mNumGuardsPerLocation = (u32)arch->mMaxSize;
+    mGuardMinMaxRadius.x = arch->mScaleA;
+    mGuardMinMaxRadius.y = arch->mScaleB;
 
-    if (bForce || mCallTimer > 0.0f) {
-        mScaleMultiplierA = HerdMinRef_s00c6e200(mCallTimer, mScaleMultiplierA);
-        mScaleMultiplierB = HerdMinRef_s00c6e200(mCallTimer, mScaleMultiplierB);
+    if (bForce || mTerritoryRadius > 0.0f) {
+        mGuardMinMaxRadius.x = HerdMinRef_s00c6e200(mTerritoryRadius, mGuardMinMaxRadius.x);
+        mGuardMinMaxRadius.y = HerdMinRef_s00c6e200(mTerritoryRadius, mGuardMinMaxRadius.y);
     }
 
     if (bForce || mCreaturePersonality == 0) {
-        mCreaturePersonality = arch->mPersonality;
+        mCreaturePersonality = (eCreaturePersonality)arch->mPersonality;
         ((void (__fastcall*)(void*))&SP::FUN_00c6ad60)(this);
     }
 
     {
         u32 n = (u32)((arch->mMaxCount - arch->mMinCount) >> 2);
-        mArchetypeVariance = (int)SP::sMathRandom.RandomUint32Uniform(n);
+        mScheduleIndex = (int)SP::sMathRandom.RandomUint32Uniform(n);
     }
-    mEggStatus = (u32)X87RoundToInt64((float)mTargetHerdSize * arch->mBabyFrac);
+    mNumGuards = (u32)X87RoundToInt64((float)mTargetHerdSize * arch->mBabyFrac);
 
     float babyRoll = RandomRange(arch->mBabyMin, arch->mBabyMax);
     int lo = SseRoundToInt(babyRoll);
     {
-        mEggGoal = lo;
+        mInitialShortfall = lo;
         int zero = 0;
         int hi = mTargetHerdSize - 1;
-        mEggGoal = HerdMinI_s00c6e200(mEggGoal, HerdMaxI_s00c6e200(hi, zero));
+        mInitialShortfall = HerdMinI_s00c6e200(mInitialShortfall, HerdMaxI_s00c6e200(hi, zero));
     }
 
     float respawnRoll = arch->mRespawnValue * 0.5f;
     mRespawnRate = (u32)SseRoundToInt(respawnRoll);
 
     {
-        cByteVector_s00c6e200& v = mGenderVector;
-        u32 count = (u32)mSizeTarget;
+        cByteVector_s00c6e200& v = (cByteVector_s00c6e200&)mLocationStatus;
+        u32 count = (u32)mNumGuardLocations;
         u8 zero = 0;
         if (count > (u32)(v.mpEnd - v.mpBegin))
             ((cCursorByteVec*)&v)->Insert(v.mpEnd, count - (u32)(v.mpEnd - v.mpBegin), zero);
@@ -3656,6 +3619,6 @@ void SP::cHerd_s00c6e200::UpdateFromArchetype(int pArchetype, char bForce)
 
     {
         int one = 1;
-        mEmotionVector.PushN(mSizeTarget, &one);
+        ((cIntVector_s00c6e200&)mValidLocations).PushN(mNumGuardLocations, &one);
     }
 }
