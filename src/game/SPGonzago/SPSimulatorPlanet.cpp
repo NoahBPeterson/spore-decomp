@@ -3561,7 +3561,7 @@ extern "C" __declspec(noinline) void FUN_00ff8560(int toolID, float* where, floa
     ((PropertySource*)SP_PropertyManager())->GetPropertyList(toolID, 0x30608f0b, list.AsOut());
     unsigned int model = 0;
     SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)list.p, 0x4e3eca1, &model);
-    ToolObject* object = (ToolObject*)FUN_00b3d300()->CreateNoun((void*)0x4e3fab5);
+    ToolObject* object = (ToolObject*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x4e3fab5);
     object = object ? (ToolObject*)object->Cast(0x4e3faaf) : 0;
     object->SetPosition(position);
     object->SetOrientation(((RotationBetween)&SP::QuaternionFromDirections)(kToolUp, ToolDirection(position)));
@@ -3570,7 +3570,7 @@ extern "C" __declspec(noinline) void FUN_00ff8560(int toolID, float* where, floa
     object->m224 = 0;
     object->Combatant()->SetHealthPoints(health);
     if (toolID == k_placeembassy)
-        ((SP::cPlayer_s00c7_a1f0*)((SP::cTerrainEditor*)FUN_00b3d300())->GetCurrentTerrainSphere())->FUN_00c7ae80((cStarRecordRefView*)record);
+        ((SP::cPlayer_s00c7_a1f0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c7ae80((cStarRecordRefView*)record);
     FUN_010421c0((MinimapSource*)object, (MinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
 }
 
