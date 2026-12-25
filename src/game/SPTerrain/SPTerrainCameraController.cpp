@@ -906,7 +906,8 @@ void cTerrainCameraController_s00b1_0200::FUN_00b10760(float heading, float pitc
     m304 = true;
 }
 
-namespace port_007f2240 { struct Model; bool LoadModel(unsigned int, unsigned int, Model*); }   // 0x007f2240
+extern "C" bool LoadArithmeticaFile_007f2240(void*, void*) throw(...);
+typedef bool (__cdecl* LoadZoomProgram)(unsigned int instance, unsigned int group, void* vars);   // 0x007f2240
 // @ 0x00b108b0
 void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
 {
@@ -916,7 +917,7 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     m2ac = 0.0f;
     m2b0 = 0.78539819f;
     memset(m2b8, 0, sizeof(m2b8));
-    port_007f2240::LoadModel(m308, 0, (port_007f2240::Model*)g_167bc78);
+    ((LoadZoomProgram)&LoadArithmeticaFile_007f2240)(m308, 0, g_167bc78);
     ((SP::cTerrainCameraController*)this)->RunCameraScript(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     const float distance = vars.GetVar("default_distance");
     m294 = Max(distance, +g_kMinInterpTime);
