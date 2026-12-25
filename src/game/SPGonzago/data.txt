@@ -1,2 +1,3 @@
 0167e908 sBaseTimer
 01687a0c kMadMax
+01575128 Simulator::cSPMissionBiosphere_sAttributes
