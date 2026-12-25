@@ -111,3 +111,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cEffectsRendererMain@@QAE@XZ  006ee1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1cEffectsRendererMain@@UAE@XZ  006ee4f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DispatchWithAdditionalMaterial@cEffectsRendererMain@@QAEXPAXPAPAXH@Z  006ee6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7dd0@Host3@@QAEXHABUcSPBoundingBox@@M@Z  006e7dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /fp:fast /GS-

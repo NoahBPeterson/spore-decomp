@@ -53,3 +53,4 @@
 ../src/game/Havok/_at_010f0000.cpp  ?reQuerySingleObject@hk3AxisSweep@mig_s010f5340@@UBEXPAVhkBroadPhaseHandle_s010f5340@2@AAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f5340@@@2@@Z  010f5760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?getAabbFromNode@hk3AxisSweep@mig_s010f5340@@IBEXABUhkBpNode@12@AAVhkAabb_s010f5340@2@@Z  010f5340  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkCapsuleTriangleAgent3_cleanup  010fd0a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkGsk_cacheInit@mig_s010ff6d0@@YAPAXABUhkAgent3Input@1@PAUhkAgentEntry_s010ff6d0@1@PAX@Z  010ff820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

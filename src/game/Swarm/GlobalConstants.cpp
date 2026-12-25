@@ -24,7 +24,6 @@ extern const float kOne_1485720 = 1.0f;  // 0x01485720
 extern const float kRadScale = 3.1415927f;  // 0x015549dc
 extern const float DAT_01564f38 = 3.402823466e+38f;  // 0x01564f38
 namespace EA { namespace Swarm { extern const float kPi = 3.1415927f; } }  // 0x0156502c
-extern "C" const float g_half = 3.402823466e+38f;  // 0x01565420
 extern const char kFXIdentity4[104] = { 0 };  // 0x01676930
 extern const char kCameraInstr[116] = { 0 };  // 0x01676998
 extern const float gFloatA = 0.0f;  // 0x01676a0c

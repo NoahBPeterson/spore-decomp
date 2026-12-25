@@ -1315,6 +1315,16 @@ extern "C" void*    __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& i
                                                    hkProcessCollisionOutput_s010f_d4c0& result);                          // 0x010fdbe0
 extern "C" void*    __cdecl hkPredGskCylinderAgent3_create(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry,
                                                            void* agentData);                               // 0x010fdf30
+// Defined in Havok/_at_01110000.cpp (0x01113e90, 0x01113fd0).
+class hkBody;
+struct hkContactFeaturePair_s0111_13e90
+{
+    uint16_t m_featureA; uint16_t m_featureB; uint16_t m_indexA; uint16_t m_indexB;
+    uint8_t m_typeA; uint8_t m_typeB; uint8_t m_idA; uint8_t m_idB;
+    void buildFromBodyPair(hkBody* bodyA, hkBody* bodyB, const hkTransform_s00b6_5b10* xform);
+    void buildFromTriangle(hkBody* body, const void* triangle, const hkTransform_s00b6_5b10* xform);
+};
+
 namespace mig_s010ff6d0 {
 struct hkAgent3Input;
 struct hkAgentEntry_s010ff6d0;
@@ -9611,21 +9621,17 @@ struct hkGskManifold
 inline unsigned char* hkGskManifold_points(hkGskManifold* m) { return (unsigned char*)m + 0x12; }
 inline unsigned char* hkGskManifold_points2(hkGskManifold* m) { return (unsigned char*)m + 0x10; }
 
-struct hkGskCache
+// The agent's data: the cached feature pair, then the manifold's counts.
+struct hkGskCache : ::hkContactFeaturePair_s0111_13e90
 {
-	unsigned int   m_numIdsA;        // +0x00
-	unsigned int   m_numIdsB;        // +0x04
-	unsigned char  m_numFaceVertex;  // +0x08
-	unsigned char  m_numVertex;      // +0x09
-	unsigned char  m_numPoints;      // +0x0a
-	unsigned char  m_pad0b;          // +0x0b
 	unsigned char  m_faceVertexCnt;  // +0x0c
 	unsigned char  m_vertexCnt;      // +0x0d
 	unsigned char  m_pointCnt;       // +0x0e
 	unsigned char  m_pad0f;          // +0x0f
-	unsigned char  m_header[0x10];   // +0x10
-	void buildFromBodyPair(void* shapeA, void* shapeB, const hkTransform* aTb);     // 0x01113e90 (thiscall)
-	void initVertexCache(void* shapeA, void* shapeB, const hkTransform* aTb);   // 0x01113fd0 (thiscall)
+
+	__forceinline hkGskCache() {}
+	__forceinline void clearManifold() { *(int*)&m_faceVertexCnt = 0; }
+	__forceinline int getSize() const { return ((m_faceVertexCnt + m_pointCnt * 4 + m_vertexCnt) * 2 + 0x1f) & 0xfffffff0; }
 };
 
 struct hkGsk
@@ -9764,22 +9770,20 @@ void __cdecl hkPredGskAgent3_updatePoint(hkAgentEntry* entry, void* agentData, h
 }
 
 // @ 0x010ff820
-__declspec(noinline) void* __cdecl hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry* entry, void* cache)
+__declspec(noinline) void* __cdecl hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry* entry, void* agentData)
 {
-	void* shapeB = (void*)input.m_bodyB->m_shape;
-	void* shapeA = (void*)input.m_bodyA->m_shape;
+	const hkConvexShapeView* shapeA = (const hkConvexShapeView*)input.m_bodyA->m_shape;
+	const hkConvexShapeView* shapeB = (const hkConvexShapeView*)input.m_bodyB->m_shape;
 
-	hkGskCache* c = (hkGskCache*)cache;
-	if (((hkConvexShapeView*)shapeB)->getType() == 6)
-		c->initVertexCache(shapeA, shapeB, &input.m_aTb);
+	hkGskCache* cache = new (agentData) hkGskCache;
+	if (shapeB->getType() == 6)
+		cache->buildFromTriangle((::hkBody*)shapeA, shapeB, (const ::hkTransform_s00b6_5b10*)&input.m_aTb);
 	else
-		c->buildFromBodyPair(shapeA, shapeB, &input.m_aTb);
+		cache->buildFromBodyPair((::hkBody*)shapeA, (::hkBody*)shapeB, (const ::hkTransform_s00b6_5b10*)&input.m_aTb);
 
-	const int zero = 0;
 	entry->m_numContactPoints = 0;
-	*(int*)((char*)cache + 0xc) = zero;
-	return (char*)cache + (((c->m_faceVertexCnt + c->m_pointCnt * 4 + c->m_vertexCnt) * 2 + 0x1f) &
-	                       0xfffffff0);
+	cache->clearManifold();
+	return (char*)agentData + cache->getSize();
 }
 
 // @ 0x010ff8c0

@@ -64,3 +64,5 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?ConvertPartsToTwo3@Builder@@QAEXPAUPartLists@@@Z  007a37a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitCopyRecs2@@YA?AUUShortVecRecIter@@U1@00Ufalse_type_a9d0@@@Z  0079b1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?push_back@SplitSectionVector@@QAEXXZ  0079fe20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddVertex@SplitCtx@@QAEXHH@Z  0079b4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddEdge@SplitCtx@@QAEXHHHM@Z  0079b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

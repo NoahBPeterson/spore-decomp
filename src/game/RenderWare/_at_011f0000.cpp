@@ -3198,18 +3198,48 @@ void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
     return out;
 }
 
+// A vector register with its copy constructor, and the lane writes of rw::math::vpu (retail inlines all of them).
+struct Vector_s011fca60
+{
+    __m128 mV;
+    Vector_s011fca60() {}
+    explicit Vector_s011fca60(const __m128& v) : mV(v) {}
+};
+template <int Lanes>
+static __forceinline Vector_s011fca60 Shuffle_s011fca60(const Vector_s011fca60& a, const Vector_s011fca60& b)
+{
+    Vector_s011fca60 result;
+    result.mV = _mm_shuffle_ps(a.mV, b.mV, Lanes);
+    return result;
+}
+static __forceinline void SetX_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011fca60<_MM_SHUFFLE(0, 0, 1, 1)>(v, from), v);
+}
+static __forceinline void SetY_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011fca60<_MM_SHUFFLE(1, 1, 0, 0)>(v, from), v);
+}
+static __forceinline void SetZ_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(0, 2, 1, 0)>(v, Shuffle_s011fca60<_MM_SHUFFLE(2, 2, 3, 3)>(v, from));
+}
+// Copies the three normal lanes and leaves w untouched.
+static __forceinline void CopyNormal_s011fca60(float* out, const float* in)
+{
+    SetX_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetY_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetZ_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+}
 // @ 0x011fca60
-// Chooses the cached normal-transform matrix (building it on first use) and transforms `in` into `out`.  type 3
-// uses the 3x3 product (or an explicit override), type 4 means the cached transform is the identity so only the
-// xyz lanes are copied, anything else inverts the source matrix and orthonormalizes it.
 void __cdecl FUN_011fca60(float* out, const float* in)
 {
     const Mat4* m = ActiveState_s011f0840::m_inverseNormalizedTransform;
-    __declspec(align(16)) Mat4 scratch;
+    Mat4 scratch;
 
     if (m == 0)
     {
-        int type = g_transformType;
+        const int type = g_transformType;
         if (type == 3)
         {
             if (g_transposedTransform != 0)
@@ -3229,19 +3259,20 @@ void __cdecl FUN_011fca60(float* out, const float* in)
         {
             m = &g_identity;
             g_cachedInverse = (Mat4*)m;
+            ActiveState_s011f0840::m_inverseNormalizedTransform = m;
+            CopyNormal_s011fca60(out, in);
+            return;
         }
         else
         {
             m = g_cachedInverse;
             if (m == 0)
             {
-                const Mat4* pInverse = Matrix44Invert(&scratch, (Mat4*)g_transform);
-                g_invStorage.CopyRows(*pInverse);
+                g_invStorage.CopyRows(*Matrix44Invert(&scratch, (Mat4*)g_transform));
                 m = &g_invStorage;
                 g_cachedInverse = (Mat4*)m;
             }
-            const Mat4* pBasis = (const Mat4*)FUN_011fc4c0(&scratch, m);
-            g_1718a20.CopyRows(*pBasis);
+            g_1718a20.CopyRows(*(const Mat4*)FUN_011fc4c0(&scratch, m));
             m = &g_1718a20;
         }
         ActiveState_s011f0840::m_inverseNormalizedTransform = m;
@@ -3249,12 +3280,7 @@ void __cdecl FUN_011fca60(float* out, const float* in)
 
     if (m == &g_identity)
     {
-        // identity transform: copy the three normal lanes, leave w untouched
-        Vec4* o = (Vec4*)out;
-        const Vec4* i = (const Vec4*)in;
-        o->x = i->x;
-        o->y = i->y;
-        o->z = i->z;
+        CopyNormal_s011fca60(out, in);
         return;
     }
 

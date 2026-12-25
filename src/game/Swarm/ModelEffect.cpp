@@ -41,7 +41,6 @@ extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
 extern "C" const float  g_maxf;           // 0x1418f90
-extern "C" const float  g_half;           // 0x1565420
 extern "C" const double g_neg_one;        // 0x1454410
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -2180,26 +2180,27 @@ void MeshBuilder::addColors(int n, const Vector4* c, int index)
 // @ 0x00716ad0
 void MeshBuilder::uniqueAdd(int key)
 {
+    EAVec<Vec8_s0071_6110>& entries = vF8;
     n158 = -1;
-    int n = (int)(vF8.mpEnd - vF8.mpBegin);
-    int idx = 0;
-    if (n > 0) {
-        int* p = (int*)vF8.mpBegin;
-        do {
-            if (*p == key) {
-                n158 = idx;
-                break;
-            }
-            ++idx;
-            p += 2;
-        } while (idx < n);
+
+    const int count = (int)(entries.mpEnd - entries.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        if (vF8.mpBegin[i].a == key) {
+            n158 = i;
+            break;
+        }
     }
+
     if (n158 < 0) {
-        n158 = (int)(vF8.mpEnd - vF8.mpBegin);
-        Vec8_s0071_6110 e;
-        e.a = key;
-        e.b = n14c;
-        vF8.push_back(e);
+        n158 = (int)(entries.mpEnd - entries.mpBegin);
+        Vec8_s0071_6110 entry = { key, n14c };
+        if (entries.mpEnd < entries.mpCapacity) {
+            Vec8_s0071_6110* __restrict slot = entries.mpEnd++;
+            if (slot)
+                *slot = entry;
+        } else {
+            entries.DoInsertValue(entries.mpEnd, entry);
+        }
     }
 }
 

@@ -723,54 +723,61 @@ __declspec(noinline) void __cdecl GenerateVertexShader(void* material, const uns
     }
 }
 
+struct IVsShader {
+  virtual long __stdcall QueryInterface();
+  virtual long __stdcall AddRef();
+  virtual long __stdcall Release();
+};
+
 // @ 0x006fec40
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
 {
-    const char* key = (const char*)a2;
-    VsRecord* records = (VsRecord*)g_vs_begin;
-    int count = (int)((gVsRecordsEnd - g_vs_begin) / 0x130);
-    int idx = BinaryFindPixelShader(key, g_vs_begin, (unsigned)count);
-    if (idx < 0) {
-        if (g_psMax != 0 && (int)g_psMax <= count) {
-            int victim = 0;
-            for (int i = 1; i < count; i++) {
-                if (records[i].mLastUsedFrame < records[victim].mLastUsedFrame)
-                    victim = i;
-            }
-            VsRecord* slot = &records[victim];
-            if (slot->mpShader != 0) {
-                ((void(__stdcall*)(void*))(*(void***)slot->mpShader)[2])(slot->mpShader);
-                slot->mpShader = 0;
-            }
-            memmove(slot, (char*)slot + 0x130, (size_t)((count - victim - 1) * 0x130));
-            gVsRecordsEnd -= 0x130;
-            count = (int)((gVsRecordsEnd - g_vs_begin) / 0x130);
-            idx = BinaryFindPixelShader(key, g_vs_begin, (unsigned)count);
-        }
-        idx = -1 - idx;
-        ((PixelFragRecordVec*)&g_vs_begin)->PushBack();
-        if (idx < count)
-            memmove(g_vs_begin + idx * 0x130 + 0x130, g_vs_begin + idx * 0x130,
-                    (size_t)((count - idx) * 0x130));
-        gSelectedVsRecord = g_vs_begin + idx * 0x130;
-        memset(gSelectedVsRecord, 0, 0x130);
-        if (g_psFlag)
-            GenerateVertexShader(a1, (const unsigned char*)a2, (VsRecord*)gSelectedVsRecord);
-        VsRecord* rec = (VsRecord*)gSelectedVsRecord;
-        rec->mLastUsedFrame = SP::g_FrameCounter;
-        memcpy(rec->mBlob, a2, 0x20);
-        int n1 = (int)(gVsParamElemEnd - gVsParamElemBegin);
-        rec->mCount = n1;
-        memcpy(rec->mpElems, (const void*)(gVsParamElemBegin), (unsigned)(n1 * 4));
-        memcpy(rec->mRegIndices, (const void*)(gVsParamRegBegin), (unsigned)((int)(gVsParamRegEnd - gVsParamRegBegin) * 4));
-        for (int i = 0; i < rec->mCount; i++)
-            rec->mShaderFlags |= (int)rec->mpElems[i]->mField18;
-        return (int)rec->mpShader;
+    VsRecord*& sel = *(VsRecord**)&gSelectedVsRecord;
+    VsRecord* base = (VsRecord*)g_vs_begin;
+    VsRecord* end = (VsRecord*)gVsRecordsEnd;
+    int n = (int)(end - base);
+    int idx = BinaryFindPixelShader((const char*)a2, base, n);
+    if (idx >= 0) {
+        sel = &base[idx];
+        sel->mLastUsedFrame = SP::g_FrameCounter;
+        return (int)sel->mpShader;
     }
-    gSelectedVsRecord = g_vs_begin + idx * 0x130;
-    VsRecord* rec = (VsRecord*)gSelectedVsRecord;
-    rec->mLastUsedFrame = SP::g_FrameCounter;
-    return (int)rec->mpShader;
+    if (g_psMax != 0 && n >= g_psMax) {
+        int oldest = 0, iOldest = 0;
+        for (int i = 1; i < n; i++) {
+            if (base[i].mLastUsedFrame < base[iOldest].mLastUsedFrame) {
+                oldest = i;
+                iOldest = i;
+            }
+        }
+        VsRecord* e = &base[oldest];
+        if (e->mpShader != 0) {
+            ((IVsShader*)e->mpShader)->Release();
+            e->mpShader = 0;
+            end = (VsRecord*)gVsRecordsEnd;
+            base = (VsRecord*)g_vs_begin;
+        }
+        memmove(&base[oldest], &base[oldest + 1], ((end - base) - oldest - 1) * sizeof(VsRecord));
+        gVsRecordsEnd -= sizeof(VsRecord);
+        n = (int)((VsRecord*)gVsRecordsEnd - (VsRecord*)g_vs_begin);
+        idx = BinaryFindPixelShader((const char*)a2, g_vs_begin, n);
+    }
+    idx = -1 - idx;
+    ((PixelFragRecordVec*)&g_vs_begin)->PushBack();
+    if (idx < n)
+        memmove(&((VsRecord*)g_vs_begin)[idx + 1], &((VsRecord*)g_vs_begin)[idx], (n - idx) * sizeof(VsRecord));
+    sel = &((VsRecord*)g_vs_begin)[idx];
+    memset(sel, 0, sizeof(VsRecord));
+    if (g_psFlag)
+        GenerateVertexShader(a1, (const unsigned char*)a2, sel);
+    sel->mLastUsedFrame = SP::g_FrameCounter;
+    memcpy(sel, a2, 0x20);
+    sel->mCount = (int)(gVsParamElemEnd - gVsParamElemBegin);
+    memcpy(sel->mpElems, gVsParamElemBegin, (gVsParamElemEnd - gVsParamElemBegin) * 4);
+    memcpy(sel->mRegIndices, gVsParamRegBegin, (gVsParamRegEnd - gVsParamRegBegin) * 4);
+    for (int i = 0; i < sel->mCount; i++)
+        sel->mShaderFlags |= (int)sel->mpElems[i]->mField18;
+    return (int)sel->mpShader;
 }
 
 // @ 0x006feee0

@@ -1628,7 +1628,37 @@ struct Rec16Vec {
     Rec16* mpBegin;
     Rec16* mpEnd;
     Rec16* mpCapacity;
-    void DoInsertValue(Rec16* pos, const Rec16& v);       // 0x0079ace0
+    // The body is here as well: with it in view cl knows that the record's address is not kept, and the record's fields stay in
+    // registers in the callers.
+    __declspec(noinline) void DoInsertValue(Rec16* pos, const Rec16& v)       // 0x0079ace0
+    {
+        if (mpEnd != mpCapacity) {
+            const Rec16* pValue = &v;
+            if (pValue >= pos && pValue < mpEnd)
+                ++pValue;
+            ::new ((void*)mpEnd) Rec16(*(mpEnd - 1));
+            memmove(pos + 1, pos, (size_t)((char*)(mpEnd - 1) - (char*)pos));
+            *pos = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            Rec16* const pNewData = (Rec16*)operator new[](nNewSize * sizeof(Rec16), "Graphics", 0, 0, ALLOC_PATH_s0079a4f0, 0xd1);
+            Rec16* pNewEnd = Copy(mpBegin, pos, pNewData);
+            ::new ((void*)pNewEnd) Rec16(v);
+            pNewEnd = Copy(pos, mpEnd, pNewEnd + 1);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    static Rec16* Copy(const Rec16* first, const Rec16* last, Rec16* dest)
+    {
+        memmove(dest, first, (size_t)((const char*)last - (const char*)first));
+        return dest + (last - first);
+    }
     void push_back(const Rec16& v)
     {
         if (mpEnd < mpCapacity) {

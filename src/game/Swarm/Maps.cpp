@@ -1639,10 +1639,11 @@ float __stdcall WaveSum(const float* v)
 // @ 0x00a77cc0
 float* __stdcall InvLengthSqScale(float* out, const float* v)
 {
+    const float* __restrict src = v;
     float s = 1.0f / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    out[0] = v[0] * s;
-    out[1] = v[1] * s;
-    out[2] = v[2] * s;
+    out[0] = src[0] * s;
+    out[1] = src[1] * s;
+    out[2] = src[2] * s;
     return out;
 }
 
