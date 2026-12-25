@@ -915,12 +915,6 @@ namespace EA { namespace IO { class IStream; bool ReadInt32(IStream* pStream, in
 // ---- items of slice s00b1c8d0 end ----
 
 // ===========================================================================
-// @ 0x00b10a90
-void FUN_00b10a90_s00b10200(float) {}
-
-// @ 0x00b10c40
-void FUN_00b10c40_s00b10200(bool) {}
-
 // @ 0x00b10de0
 void HermiteFloatScratch::FUN_00b10de0(float v)
 {    m08 = v;

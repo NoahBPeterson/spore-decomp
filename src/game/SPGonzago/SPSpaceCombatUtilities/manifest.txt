@@ -33,3 +33,6 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b010  0102b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b4f0@@YAXHPAX@Z  0102b4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102bc90  0102bc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _ReleaseCreaturePosse  0102c0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _PickCombatTarget  0102c460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?UpdatePosseMembers@@YAXPAX@Z  0102c1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

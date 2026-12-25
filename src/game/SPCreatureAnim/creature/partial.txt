@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 009b3180  613  partial; creature_body_static_data::Clear skeleton
-009b3850  207  partial; creature_instance_data::ComposeGaitFileName skeleton

@@ -346,6 +346,11 @@ static inline cPieMenuItemInfo* AllocPieItems(int cap) {
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
 }
 
+// A default item to copy into the vector, destroyed again right after.
+struct PieMenuItemInit : public cPieMenuItemInfo {
+    ~PieMenuItemInit() { mItem.Destroy(); }
+};
+
 struct PieItemVector : public eastl::VectorBase<cPieMenuItemInfo, eastl::sp_vector_allocator> {
     PieItemVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~PieItemVector() {
@@ -361,6 +366,18 @@ struct PieItemVector : public eastl::VectorBase<cPieMenuItemInfo, eastl::sp_vect
         mpEnd -= (e - b);
     }
     void DoInsertValue(cPieMenuItemInfo* pos, const cPieMenuItemInfo* val); // 0x0081a510
+    int GetCount() const { return static_cast<int>(mpEnd - mpBegin); }
+    void PushBack(const cPieMenuItemInfo& val) {
+        if (mpEnd < mpCapacity) {
+            cPieMenuItemInfo* p = mpEnd++;
+            if (p) {
+                new (&p->mItem) cSPUIPieMenuItem(val.mItem);
+                CopyItemTail(p, &val);
+            }
+        } else {
+            DoInsertValue(mpEnd, &val);
+        }
+    }
 };
 
 struct PieIconVector : public eastl::VectorBase<PieWindow*, eastl::sp_vector_allocator> {
@@ -484,7 +501,7 @@ public:
     bool Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop); // 0x0081a350
     bool Shutdown();                                                    // 0x0081a6d0
     cPieMenuItemInfo* GetUnusedItem();                                  // 0x0081a790
-    int AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
+    bool AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
 
     void DrawItem(IPieDraw* draw, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex); // 0x008183a0
     bool DisjoinItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
@@ -1497,16 +1514,39 @@ bool cSPUIPieMenu::Shutdown()
 }
 
 // @ 0x0081a790
+// The first item that is not in use. When all are, the menu first grows: by 12 items at the start, by 3 after that.
 cPieMenuItemInfo* cSPUIPieMenu::GetUnusedItem()
 {
-    return 0;
+    int found = -1;
+    if (mItems.GetCount() == mItemCount) {
+        int growth = mItemCount != 0 ? 3 : 12;
+        for (int i = 0; i < growth; ++i) {
+            mItems.PushBack(PieMenuItemInit());
+            cSPUIPieMenuItem* item = &mItems.mpEnd[-1].mItem;
+            const Key* key = &mItemLayoutKey;
+            PieWindow* parent = mpRootWin.p;
+            if (!item->Init(parent, key, mbUseImageIcons, 0xffffffff, false, 0, 0, false))
+                return 0;
+            if (found < 0)
+                found = mItems.GetCount() - 1;
+        }
+    }
+    if (found < 0) {
+        for (u32 i = 0; i < static_cast<u32>(mItems.GetCount()); ++i) {
+            if (mItems.mpBegin[i].mItem.mID == 0xffffffff) {
+                found = i;
+                break;
+            }
+        }
+    }
+    return &mItems.mpBegin[found];
 }
 
 // @ 0x0081a940
-int cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
+bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
 {
     cPieMenuItemInfo* item = GetUnusedItem();
-    if (item == 0) return 0;
+    if (item == 0) return false;
     item->mArea.mLeft = 0.0f;
     item->mArea.mTop = 0.0f;
     item->mArea.mRight = 0.0f;
@@ -1515,20 +1555,14 @@ int cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enable
     item->mItem.SetText(text, true);
     item->mItem.SetTextColor(textColor);
     item->mItem.SetEnabled(enabled);
-    u32 n = static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin);
-    if (n != 0) {
-        u32 i = 0;
-        for (;;) {
-            PieWindow* p = mIcons.mpBegin[i];
-            if (p->GetId() == id) {
-                item->mItem.SetIcon(p);
-                break;
-            }
-            ++i;
-            if (i >= static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin)) break;
+    for (u32 i = 0; i < static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin); ++i) {
+        PieWindow* p = mIcons.mpBegin[i];
+        if (p->GetId() == id) {
+            item->mItem.SetIcon(p);
+            break;
         }
     }
     ++mItemCount;
     mbLayoutDirty = true;
-    return 1;
+    return true;
 }

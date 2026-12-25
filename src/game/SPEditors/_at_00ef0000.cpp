@@ -7637,7 +7637,7 @@ struct ConfigManager_00ef73c0 {
 struct CursorManager_00ef73c0 {
     void Place(Vector3_00ef73c0 position, Placement_00ef73c0* placement, int field, float x, float y, float z, int first, int second);   // 0x0067aaf0
 };
-extern const Vector3_00ef73c0 gPositions_00ef73c0[4];   // 0x015ad21c
+extern const Vector3_00ef73c0 gTutorialHintPositions[5];   // 0x015ad21c
 // @ 0x00ef73c0
 void __cdecl FUN_00ef73c0()
 {
@@ -7653,10 +7653,10 @@ void __cdecl FUN_00ef73c0()
     if (active && enabled && !hidden) {
         SP::cGameTimeManager* const time = (SP::cGameTimeManager*)::SP::GameTimeManager();
         time->IncPauseGate(0x04bf38a7);
-        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[0], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
-        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[1], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
-        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[2], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
-        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[3], &sPlacement, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[0], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[1], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[2], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[3], &sPlacement, 0, -1.0f, -1.0f, 0.0f, 0, 0);
     }
 }
 
@@ -8033,22 +8033,26 @@ void __cdecl FUN_00ef7d00()
 }
 
 // @ 0x00ef7d90
+// Shows the tutorial hint the first time, then records in the application preferences that it was shown.
 void FUN_00ef7d90()
 {
-    void* prefs = *(void**)&g_appPrefs;
-    void* cm = *(void**)((char*)&(*(int*)&gpGlobalUI));  // ConfigManager(); placeholder
-    (void)cm;
-    int present = 0;
-    char old = 0;
-    if (prefs) {
-        int* prop = 0;
-        if (((VObj*)prefs)->s3(0x7d1fe81) != 0) {
-            (void)prefs;
-        }
-        (void)prop;
+    PropertyList_00ef73c0* const preferences = (PropertyList_00ef73c0*)gAppPreferences;
+    const bool enabled = ((ConfigManager_00ef73c0*)::SP::ConfigManager())->GetValue(0x04ea96cb) != 0;
+    bool shown = false;
+    const Property_00ef73c0* property;
+    if (preferences && preferences->GetProperty(0x07d1fe81, property) && property->mnType == 1)
+        shown = *property->GetBool();
+    if (enabled && !shown) {
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[4], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        void* prefs = gAppPreferences;
+        bool b = true;
+        EA::Variant v;
+        v.mTypeId = EA::Variant::kTypeBool;
+        v.mFlags = EA::Variant::kfInvariant;
+        v = b;
+        ((IPropertyList*)prefs)->SetProperty(0x7d1fe81, &v);
+        ((void (__cdecl*)(void*, void*, int))SP_SaveResource)(prefs, SP_GetSaveArea(0x11ac192), 0);
     }
-    if (present && old == 0)
-        ;
 }
 
 struct HintsObj_s00ef_7ec0 { void FUN_0067c8c0(); };    // 0x0067c8c0

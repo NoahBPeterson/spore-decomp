@@ -37,3 +37,5 @@
 ../src/game/Spui/_at_00800000.cpp  ??0InfoLine_0080c840@@QAE@ABULineDescription_0080c840@@@Z  0080c840  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Advance@cFrameSection@port_00804b30@@QAE_NHD@Z  00804b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ??0AnimatedIconSequencer@@QAE@XZ  00804e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  _FUN_0080ab00  0080ab00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  _FUN_0080acb0  0080acb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include

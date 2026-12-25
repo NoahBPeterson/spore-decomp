@@ -228,7 +228,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00c37030@@QAEMXZ  00c37030  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetReach@cSpaceShip_s00c3_7120@@QAEMXZ  00c37120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?testA@SpaceGame_s00c3_7170@@QAE_NXZ  00c37170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?testB@SpaceGame@@QAEXXZ  00c372b0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?testB@SpaceGame@@QAE_NXZ  00c372b0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetDamping@cSteerConfig_s00c3_7480@@QAEMXZ  00c37480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00c37500@@QAE_NXZ  00c37500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f_c37540@CamObj_s00c3_7540@@QAEMXZ  00c37540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

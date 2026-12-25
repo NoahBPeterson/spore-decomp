@@ -430,6 +430,8 @@ struct IAuthMgr {
     virtual bool a22();                              // +0x58
 };
 IAuthMgr* GetAuthMgr();                              // 0x00607A60
+struct AssetData;
+struct AssetView_fa20;
 struct cSPUIAssetBrowser {
     char pad04[0x4];
     char pad1c0[0x1c0 - 0x4];
@@ -448,7 +450,7 @@ struct cSPUIAssetBrowser {
     static Elem* FUN_00646140(Elem* first, Elem* last, Elem* dst);       // 0x00646140
     static Elem* FUN_006461d0(Elem* first, Elem* last, Elem* dst);       // 0x006461D0
     void FUN_00646260();                                  // 0x00646260
-    void FUN_006462b0(void* p);                           // 0x006462B0
+    AssetView_fa20* CreateAssetView(AssetData* pAsset);   // 0x006462B0
     void FUN_00645620();
     void FUN_00645bf0();
     void FUN_00645cc0_();
@@ -2632,9 +2634,56 @@ void cSPUIAssetBrowser::FUN_00646260()
     mField230 = 0;
 }
 
-// @ 0x006462b0
-void cSPUIAssetBrowser::FUN_006462b0(void* p)
-{ (void)p; }
+struct AssetData {                       // SP::cISPAssetData, by the slots used here
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual const uint32_t GetAssetType();                                // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual const AssetKey& GetResourceKey() const;                       // +0x40
+};
+struct AssetView_fa20 {                  // SP::cSPUIAssetView, defined in SPEditors/SPUIAssetView.cpp
+    void* mUnknown_000[0x42];
+    AssetView_fa20();                    // 0x00657f70
+};
+typedef AssetView_fa20* (*AssetViewFactory)();
+struct AssetViewFactoryNode {
+    uint32_t         mId;                // +0x00
+    AssetViewFactory mpCreate;           // +0x04
+};
+struct AssetViewFactories {              // the part of cSPUIAssetBrowser used below
+    char  pad00[0xf8];
+    EaMap mByAssetClass;                 // +0xf8
+    char  pad108[0x10];
+    EaMap mByResourceType;               // +0x118
+};
+
+static inline bool FindFactory(const EaMap& map, const uint32_t& key, AssetViewFactory& create)
+{
+    EaHashIter it = map.find(key);
+    if (it.mpNode != map.mpBuckets[map.mBucketCount]) {
+        create = ((AssetViewFactoryNode*)it.mpNode)->mpCreate;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x006462b0   make the view for an asset: by its class, else by its resource type, else the plain one
+AssetView_fa20* cSPUIAssetBrowser::CreateAssetView(AssetData* pAsset)
+{
+    AssetViewFactories* const self = (AssetViewFactories*)this;
+    {
+        AssetViewFactory create;
+        if (FindFactory(self->mByAssetClass, pAsset->GetAssetType(), create))
+            return create();
+    }
+    {
+        const EaMap& map = self->mByResourceType;
+        AssetViewFactory create;
+        if (FindFactory(map, pAsset->GetResourceKey().mType, create))
+            return create();
+    }
+    return new (g_szSporepediaName, 0, 0, 0, 0) AssetView_fa20();
+}
 
 // @ 0x00646370
 extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent) throw(...)
