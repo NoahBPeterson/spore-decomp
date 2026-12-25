@@ -1331,7 +1331,7 @@ struct TurretSlotVector;
 struct TurretSlotIterator {
     const TurretSlotVector* mpVector;
     uint32_t                mnIndex;
-    TurretSlotIterator(const TurretSlotVector* v, uint32_t i) : mpVector(v), mnIndex(i) {}
+    TurretSlotIterator(const TurretSlotVector* v, uint32_t i) { mnIndex = i; mpVector = v; }
     TurretSlotIterator& operator++() { ((::SlotIter*)this)->increment(); return *this; }
     bool operator!=(const TurretSlotIterator& other) const { return (const char*)mpVector + mnIndex != (const char*)other.mpVector + other.mnIndex; }
     const TurretAgentPtr& operator*() const;
@@ -1345,16 +1345,14 @@ struct TurretSlotVector {
     uint32_t EndIndex() const { return ((uint32_t)(mpBlocksEnd - mpBlocks) << 7) + mnLastBlockSize - 127; }
     TurretSlotIterator begin() const
     {
-        uint32_t index = mnFirstUsed;
-        if (index >= 0x3fffffff)
-            index = EndIndex();
-        return TurretSlotIterator(this, index);
+        if (mnFirstUsed < 0x3fffffff)
+            return TurretSlotIterator(this, mnFirstUsed);
+        return end();
     }
     TurretSlotIterator end() const { return TurretSlotIterator(this, EndIndex()); }
 };
 inline const TurretAgentPtr& TurretSlotIterator::operator*() const { return mpVector->mpBlocks[mnIndex >> 7]->mSlots[mnIndex & 127].mpAgent; }
 static inline cCombatant* AsCombatant(const TurretAgentPtr& pAgent) { return pAgent ? (cCombatant*)pAgent->AsInterface(&gInteractionAgentTypeInfo) : 0; }
-struct TurretState { bool IsStunned(); };
 // @ 0x00d54ce0
 int cBehaviorSpaceTurret::GetActiveTurretCount()
 {
@@ -1362,7 +1360,7 @@ int cBehaviorSpaceTurret::GetActiveTurretCount()
     const TurretSlotIterator first = agents.begin();
     const TurretSlotIterator last = agents.end();
     int count = 0;
-    for (TurretSlotIterator it = first; it != last; ++it) {
+    for (TurretSlotIterator it = first; last != it; ++it) {
         cCombatant* const combatant = AsCombatant(*it);
         if (combatant->GetDamageState() != 2)
             ++count;
@@ -1377,9 +1375,9 @@ int cBehaviorSpaceTurret::CountAttackableTurrets()
     const TurretSlotIterator first = agents.begin();
     const TurretSlotIterator last = agents.end();
     int count = 0;
-    for (TurretSlotIterator it = first; it != last; ++it) {
+    for (TurretSlotIterator it = first; last != it; ++it) {
         cCombatant* const combatant = AsCombatant(*it);
-        if (combatant->GetDamageState() != 2 && ((TurretState*)combatant)->IsStunned())
+        if (combatant->GetDamageState() != 2 && (char)combatant->IsStunned())
             ++count;
     }
     return count;
