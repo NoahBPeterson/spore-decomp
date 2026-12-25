@@ -29,8 +29,8 @@ struct cAtomicRefObject;
 struct cAtomicRefPtr { cAtomicRefObject* mpObject; ~cAtomicRefPtr(); };
 // 0x0077f040: cSPEditorShadowWorld constructor (defined in SPEngine/SPGraphicsShadowWorld.cpp)
 struct ShadowWorld;
-struct ShadowWorldEditor;
-ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count);
+void* operator new(size_t, void* p);
+struct RenderConvolutionShadow { RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps); };   // 0x0077f040
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -109,7 +109,7 @@ extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
 extern "C" void* Renderer_0067dd50() throw(...);
-void DestroyRaster_7ab460(D0_s7610 *p);
+void FUN_00761110(D0_s7610 *p);   // 0x00761110
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
 extern int   g_16f966c, g_16f9670, g_16f9678, g_16f967c, g_16f9680;
@@ -237,7 +237,7 @@ void cShadowWorld::Init(int)
 
     void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
-        s = FUN_0077f040((ShadowWorldEditor*)s, (ShadowWorld*)this, 0, (unsigned char)blur, 0);
+        s = new (s) RenderConvolutionShadow((ShadowWorld*)this, 0, blur, 0);
     if (s != mRenderShadow) {
         void* old = mRenderShadow;
         if (s)
@@ -284,7 +284,7 @@ struct Vec12 {
     E12* cap;                       // +0x8
 
     __declspec(noinline) Vec12* Assign(const Vec12& src);           // 0x00782270
-    __declspec(noinline) void   Destroy();                          // 0x00781b10
+    void Destroy();                                                 // 0x00781b10
     __declspec(noinline) Vec12* ConstructRange(const Vec12& src);   // 0x00781a60
     __declspec(noinline) void   push_back(const E12& value);        // 0x00782540
 
@@ -460,6 +460,7 @@ struct Vec12Storage {
     }
 };
 struct Vec12Obj : Vec12Storage { ~Vec12Obj(); };
+__forceinline void Vec12::Destroy() { ((Vec12Obj*)this)->~Vec12Obj(); }
 // the E36 vector: the storage base frees the heap block, the vector destroys each element's inner vector first
 struct E36VecStorage {
     char* mpBegin;
@@ -480,24 +481,22 @@ struct cShadowWorldRef {
     IRefObj* mp;
     ~cShadowWorldRef() { if (mp) mp->Release(); }
 };
-struct cShadowWorldVec12 { E12* begin; E12* end; E12* cap; ~cShadowWorldVec12(); };   // 0x781b10
-struct cShadowWorldE36Vec { E36* b; E36* e; E36* c; int u0c; int u10; ~cShadowWorldE36Vec(); };   // 0x781cf0
-struct cShadowWorldRast { void* p; ~cShadowWorldRast(); };   // 0x576620
 struct __declspec(novtable) cShadowWorldObj : cShadowWorldBase0, cShadowWorldBase8 {
     void*   p10;                    // +0x010
     int     u14;                    // +0x014
     cShadowWorldRef p18;            // +0x018
-    cShadowWorldVec12 vec1c;        // +0x01c
+    Vec12Obj vec1c;                 // +0x01c
     int     u28;                    // +0x028
     int     u2c;                    // +0x02c
-    cShadowWorldE36Vec e36;         // +0x030
+    E36Vec  e36;                    // +0x030
+    int     u3c[2];                 // +0x03c
     char    arr44[0xa4];            // +0x044
     int     ue8;                    // +0x0e8
     int     uec;                    // +0x0ec
     int     uf0;                    // +0x0f0
-    cShadowWorldRast rastA[2];      // +0x0f4
+    cAtomicRefPtr rastA[2];         // +0x0f4
     int     iafc[4];                // +0x0fc
-    cShadowWorldRast rastB[8];      // +0x10c
+    cAtomicRefPtr rastB[8];         // +0x10c
     int     ib12c[16];              // +0x12c
     float   f16c[20];               // +0x16c
     cShadowWorldRef i1bc;           // +0x1bc
@@ -565,7 +564,7 @@ void cShadowWorld::Cleanup()
     }
     Textures_007806a0* const textures = (Textures_007806a0*)GraphicsSystem_0067dda0();
     if (mShadowDB) {
-        DestroyRaster_7ab460((D0_s7610 *)mShadowDB);
+        FUN_00761110((D0_s7610 *)mShadowDB);
         mShadowDB = 0;
     }
     for (int i = 0; i < 2; ++i) {
@@ -604,7 +603,7 @@ Elem12* MoveBackward12(Elem12* first, Elem12* last, Elem12* dLast)
 }
 
 // @ 0x00781b10
-Vec12Obj::~Vec12Obj()
+__declspec(noinline) Vec12Obj::~Vec12Obj()
 {
     E12* e = end;
     E12* p = begin;
@@ -626,7 +625,7 @@ extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst) throw(...)
 }
 
 // @ 0x00781cf0
-E36Vec::~E36Vec()
+__declspec(noinline) E36Vec::~E36Vec()
 {
     char* end = mpEnd;
     for (char* p = mpBegin; p < end; p += 0x24)
