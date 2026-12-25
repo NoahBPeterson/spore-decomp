@@ -1352,9 +1352,61 @@ void cJobManager::FailJob(cJobData& job)
     }
 }
 
+// Forward iterator over an intrusive list (eastl::intrusive_list<T>::iterator).
+struct IntrusiveListIterator {
+    intrusive_list_node* mpNode;
+    IntrusiveListIterator(intrusive_list_node* pNode) : mpNode(pNode) {}
+    IntrusiveListIterator operator++(int) {
+        IntrusiveListIterator old(*this);
+        mpNode = mpNode->mpNext;
+        return old;
+    }
+    intrusive_list_node* operator*() const { return mpNode; }
+    bool operator!=(const IntrusiveListIterator& other) const { return mpNode != other.mpNode; }
+};
+
+// A local job list: it unlinks whatever is left in it when it goes out of scope.
+struct LocalJobList : intrusive_list_node {
+    LocalJobList() { mpPrev = this; mpNext = this; }
+    ~LocalJobList() {
+        for (intrusive_list_node* p = mpNext; p != this; ) {
+            intrusive_list_node* pNext = p->mpNext;
+            p->mpPrev = 0;
+            p->mpNext = 0;
+            p = pNext;
+        }
+    }
+    __forceinline void TakeNode(intrusive_list_node* pNode) {
+        UnlinkNode(pNode);
+        AppendTail(this, pNode);
+    }
+    __forceinline void TakeAll(intrusive_list_node* pAnchor) {
+        const IntrusiveListIterator end(pAnchor);
+        for (IntrusiveListIterator it(pAnchor->mpNext); it != end; )
+            TakeNode(*it++);
+    }
+};
+
 // @ 0x006910a0
 void cJobManager::FailNonRunnableJobs()
 {
+    LocalJobList failed;
+    const IntrusiveListIterator end(&mJobs[2].mAnchor);
+    for (IntrusiveListIterator it(mJobs[2].mAnchor.mpNext); it != end; ) {
+        cJobData* pJob = static_cast<cJobData*>(*it++);
+        if ((mValidAffinities & pJob->mThreadAffinity) == 0)
+            failed.TakeNode(pJob);
+    }
+    if (mValidAffinities == 0)
+        failed.TakeAll(&mJobs[3].mAnchor);
+    unsigned int lost = ~mValidAffinities;
+    while (lost != 0) {
+        unsigned int bit = EA::GetHighestBitPowerOf2(lost);
+        lost &= ~(1u << bit);
+        failed.TakeAll(&mReadyList[bit].mAnchor);
+    }
+    while (!IsListEmpty(&failed))
+        FailJob(*static_cast<cJobData*>(failed.mpNext));
 }
 
 // @ 0x00691260

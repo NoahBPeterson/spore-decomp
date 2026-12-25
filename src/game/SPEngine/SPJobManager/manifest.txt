@@ -46,3 +46,4 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?GetFreeJob@cJobManagerExt@@QAE_NPAPAVcJob@SP@@@Z  0068fda0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Shutdown@cJobManager@SP@@UAEXXZ  006903c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?TryLockJobs@JobLockTable@@QAE_NPAPAVcJob@SP@@0@Z  0068f350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FailNonRunnableJobs@cJobManager@SP@@QAEXXZ  006910a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

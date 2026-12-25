@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-006910a0  436  partial; FailNonRunnableJobs left as stub; Earlier, fuller draft: match/slices/s006907e0/s006907e0.cpp (left behind by the migration); start from it.
 00691500  188  partial; waiting-list fill left as stub; Earlier, fuller draft: match/slices/s006907e0/s006907e0.cpp (left behind by the migration); start from it.
