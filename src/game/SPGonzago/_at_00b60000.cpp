@@ -8529,11 +8529,12 @@ extern "C" void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, SP
 {
   SP::cString s;
   s.Load(0xcdf005ab, key, L"!!!Color Name");
+  const wchar_t* const name = s.c_str();
   wstr tmp;
   tmp.mpBegin = 0;
   tmp.mpEnd = 0;
   tmp.mpCapacity = 0;
-  ((cWString*)&tmp)->RangeInitialize(s.c_str());
+  ((cWString*)&tmp)->RangeInitialize(name);
   if (&tmp != &g_translator->mText0) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText0)->assign(tmp.mpBegin, tmp.mpEnd);
   if (out != &g_translator->mText1) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText1)->assign(out->mpBegin, out->mpEnd);
   str->Load(0xcdf005ab, idx, L"!!!Entity Name");
