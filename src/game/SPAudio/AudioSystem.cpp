@@ -12111,10 +12111,113 @@ void EA::Audio::System::BuildKeyToDatabaseMap()
     }
 }
 
+namespace PropertyAggregation {
+struct PropertyIDSet {                               // eastl::set<unsigned int>
+    struct node_type {
+        node_type* mpNodeRight;
+        node_type* mpNodeLeft;
+        node_type* mpNodeParent;
+        char mColor;
+        unsigned int mValue;
+    };
+    struct node_base {
+        node_type* mpNodeRight;
+        node_type* mpNodeLeft;
+        node_type* mpNodeParent;
+        char mColor;
+    };
+    char mCompare;
+    node_base mAnchor;
+    unsigned int mnSize;
+    unsigned int mAllocator;
+    PropertyIDSet() : mAnchor() { reset(); }
+    ~PropertyIDSet() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    node_type* begin() { return mAnchor.mpNodeLeft; }
+    node_type* end() { return (node_type*)&mAnchor; }
+    void reset()
+    {
+        mAnchor.mpNodeRight = (node_type*)&mAnchor;
+        mAnchor.mpNodeLeft = (node_type*)&mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeSubtree(node_type* pNode)             // 0x009a9600
+    {
+        while (pNode) {
+            DoNukeSubtree(pNode->mpNodeRight);
+            node_type* const pNodeLeft = pNode->mpNodeLeft;
+            operator delete[](pNode);
+            pNode = pNodeLeft;
+        }
+    }
+};
+struct AggregationMap {                              // fixed_hash_map<unsigned int, unsigned int>, System +0x11a3d8
+    struct value_type {
+        unsigned int first, second;
+        value_type(const unsigned int& k, const unsigned int& v) : first(k), second(v) {}
+    };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {} };
+    struct iterator : iterator_base {
+        iterator(node_type* p = 0, node_type** b = 0) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    struct insert_return_type { iterator first; bool second; };
+    struct unique_tag {};
+    int mFunctors;
+    node_type** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned int& k) const {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue.first) return pNode;
+        return 0; }
+    __declspec(noinline) iterator find(const unsigned int& k)                                           // 0x00645ed0
+    {
+        const unsigned int c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned int n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    insert_return_type DoInsertValue(const value_type& value, unique_tag);                              // 0x00a26ce0
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, unique_tag()); }
+    unsigned int& operator[](const unsigned int& key)
+    {
+        const iterator it = find(key);
+        if (it.mpNode != end().mpNode)
+            return it.mpNode->mValue.second;
+        return insert(value_type(key, 0)).first.mpNode->mValue.second;
+    }
+    void clear()
+    {
+        ((HashBase*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+}
+
 // @ 0x00a2dc40
 void EA::Audio::System::SetupPropertyAggregationRules()
 {
-    return;
+    using namespace PropertyAggregation;
+    AggregationMap& aggregation = *(AggregationMap*)((char*)this + 0x11a3d8);
+    aggregation.clear();
+
+    EA::AutoRefCount<EA::Audio::IConfiguration> config;
+    if (!GetConfigurationInternal(ConvertSymbolToId("aggregation"), &config.mpObject, 0x21407ee))
+        return;
+
+    PropertyIDSet propertyIDs;
+    config->GetPropertyIDs((eastl::set<unsigned int, eastl::less<unsigned int>, eastl::allocator>*)&propertyIDs, true);
+    for (PropertyIDSet::node_type* it = propertyIDs.begin(); it != propertyIDs.end();
+         it = (PropertyIDSet::node_type*)RBTreeIncrement((RBNode*)it)) {
+        const unsigned int propertyID = it->mValue;
+        unsigned int method;
+        config->GetPropertyAsKeyInstance(propertyID, &method);
+        aggregation[propertyID] = method;
+    }
 }
 
 // @ 0x00a2de20

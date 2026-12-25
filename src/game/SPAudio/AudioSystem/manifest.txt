@@ -237,3 +237,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2e4c0@AudioSystem@@QAEPAXPAX@Z  00a2e4c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?StartupSubmixes@System@Audio@EA@@UAE_NXZ  00a30790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?BuildKeyToDatabaseMap@System@Audio@EA@@QAEXXZ  00a2da30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?SetupPropertyAggregationRules@System@Audio@EA@@UAEXXZ  00a2dc40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
