@@ -42,7 +42,13 @@ extern "C" __declspec(dllimport) int _getdrive(void);
 typedef unsigned int uint32;
 namespace EA {
 namespace IO {
-}} void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt); namespace EA { namespace IO { using ::SplitPathPtrs;
+}} void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd);  // 0x00930070
+__forceinline void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt)
+{
+    SplitPathPtrs(reinterpret_cast<unsigned short*>(const_cast<wchar_t*>(path)), reinterpret_cast<void**>(const_cast<wchar_t**>(pDir)),
+                  reinterpret_cast<void**>(const_cast<wchar_t**>(pName)), reinterpret_cast<void**>(const_cast<wchar_t**>(pExt)));
+}
+namespace EA { namespace IO { using ::SplitPathPtrs;
 }
 }
 namespace EA {
@@ -52,7 +58,7 @@ bool IsFilePathSeparator(wchar_t c);
 }
 namespace EA {
 namespace IO {
-void GetCurrentWorkingDirectory(wchar_t* buf);          // Directory::
+namespace Directory { int GetCurrentWorkingDirectory(wchar_t* buf); }  // 0x00932370
 }
 }
 namespace EA {
@@ -72,7 +78,6 @@ class FilePath_s0093_0180
 public:
     wchar_t mPath[520];                                 // +0x0, size 0x410
 
-    void SafeReplace(wchar_t* a, wchar_t* b, const wchar_t* c, const wchar_t* d, wchar_t e, wchar_t f);  // 0x0092fcd0 (EA::IO::FilePath::SafeReplace)
     void AppendDirectory();  // 0x00930f90 (EA::IO::FilePath::AppendDirectory)
     const wchar_t* GetExtension();  // 0x00930c10 (EA::IO::FilePath::GetExtension)
     uint32 GetDirectory(wchar_t* buffer, uint32 maxLen);  // 0x00930c30 (EA::IO::FilePath::GetDirectory)
@@ -85,13 +90,16 @@ public:
 }
 namespace EA {
 namespace IO {
-void* VectorDoInsertValue(void* self, const void* value, uint32 pos); // 0x011e0744
 }
 }
 // ---- items of slice s00930180 end
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* kTempPathPrefix[23];  // 0x0154e028
+const wchar_t* kTempPathPrefix[23] = {  // 0x0154e028: the reserved device names
+    L"con", L"prn", L"aux", L"clock$", L"nul",
+    L"com1", L"com2", L"com3", L"com4", L"com5", L"com6", L"com7", L"com8", L"com9",
+    L"lpt1", L"lpt2", L"lpt3", L"lpt4", L"lpt5", L"lpt6", L"lpt7", L"lpt8", L"lpt9",
+};
 extern "C" const wchar_t kReservedSubstring[];   // 0x0143e664
 struct FixedPathString {
     wchar_t* mpBegin;      // +0x00
@@ -168,9 +176,9 @@ bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned sh
     if (ch0) {
         *(unsigned short*)arg0 = ch0;
         arg0++;
-        VectorDoInsertValue((void*)arg0, arg2, n2 * 2);
+        memcpy((void*)arg0, arg2, n2 * 2);
     } else {
-        VectorDoInsertValue((void*)arg0, arg2, n2 * 2);
+        memcpy((void*)arg0, arg2, n2 * 2);
     }
     if (ch1) dst[-1] = ch1;
     return true;
@@ -275,7 +283,7 @@ int StripPathComponent(unsigned short* path, int component)
 }
 
 // @ 0x00930070
-void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
+__declspec(noinline) void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
 {
     unsigned short* firstSep = 0;
     unsigned short* lastSep = 0;
@@ -453,14 +461,14 @@ uint32 SplitDirectory(const wchar_t* path, wchar_t* out, uint32 maxCount)
 
 // @ 0x00930480
 namespace EA { namespace IO {
-void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
+__declspec(noinline) void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
 {
     wchar_t buf[522];
     size_t n;
     buf[0] = 0;
 
     if ((uint32)(mode - 3) > 2) {
-        GetCurrentWorkingDirectory(buf);
+        Directory::GetCurrentWorkingDirectory(buf);
         n = wcslen(buf);
         if (!IsFilePathSeparator(buf[n - 1])) {
             buf[n] = L'\\';
@@ -515,7 +523,7 @@ void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
                         } else {
                             // _wgetdcwd(drive+1, buf, 0x209)
                             if (_wgetdcwd((int)drive + 1, buf, 0x209) == 0)
-                                GetCurrentWorkingDirectory(buf);
+                                Directory::GetCurrentWorkingDirectory(buf);
                             n = wcslen(buf);
                             if (!IsFilePathSeparator(buf[n - 1])) {
                                 buf[n] = L'\\';
@@ -540,7 +548,7 @@ void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
                 src += 1;
             } else {
                 if (_wgetdcwd(drive + 1, buf, 0x209) == 0)
-                    GetCurrentWorkingDirectory(buf);
+                    Directory::GetCurrentWorkingDirectory(buf);
                 n = wcslen(buf);
                 if (!IsFilePathSeparator(buf[n - 1])) {
                     buf[n] = L'\\';
@@ -556,7 +564,7 @@ void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
 
 // @ 0x00930670
 namespace EA { namespace IO {
-wchar_t* FullPath(wchar_t* dest, const wchar_t* src, const wchar_t* base, int mode)
+__declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, const wchar_t* base, int mode)
 {
     if (src == 0)
         return 0;
@@ -831,7 +839,7 @@ uint32 FilePath_s0093_0180::GetDirectory(wchar_t* buffer, uint32 maxLen)
     SplitPathPtrs(mPath, &a, &b, &c);
     uint32 n = (uint32)(((int)(c != 0 ? c : b + wcslen(b)) - (int)b) >> 1);
     if (n < maxLen) {
-        VectorDoInsertValue(buffer, b, n * 2);
+        memcpy(buffer, b, n * 2);
         *(wchar_t*)(n * 2 + (int)buffer) = 0;
     }
     return n;
@@ -844,7 +852,7 @@ static inline uint32 CopyRangeTo(const wchar_t* first, const wchar_t* last, wcha
         last = first + wcslen(first);
     uint32 n = (uint32)(last - first);
     if (n < maxLen) {
-        EA::IO::VectorDoInsertValue(buffer, first, n * 2);
+        memcpy(buffer, first, n * 2);
         *(wchar_t*)(n * 2 + (int)buffer) = 0;
     }
     return n;
@@ -872,7 +880,7 @@ uint32 FilePath_s0093_0180::GetDriveAndDirectory(wchar_t* buffer, uint32 maxLen)
     SplitPathPtrs(mPath, &a, &b, &c);
     uint32 n = (uint32)(((int)(b != 0 ? b : mPath + wcslen(mPath)) - (int)mPath) >> 1);
     if (n < maxLen) {
-        VectorDoInsertValue(buffer, mPath, n * 2);
+        memcpy(buffer, mPath, n * 2);
         *(wchar_t*)(n * 2 + (int)buffer) = 0;
     }
     return n;
@@ -970,9 +978,10 @@ void FilePath_s0093_0180::ReplacePathComponent(int param_2, int param_3, const w
     // array's out-of-range neighbours 7, 8 and 9 hold ext, name and dir.  Component
     // indices come from the caller unvalidated, so reproduce that aliasing here;
     // every other index reads the plain array entry.
-    SafeReplace((wchar_t*)((param_2 >= 7 && param_2 <= 9) ? comp[10 - param_2] : comp[param_2]),
-                (wchar_t*)((param_3 >= 7 && param_3 <= 9) ? comp[10 - param_3] : comp[param_3]),
-                pFVar4, pFVar5, uVar3, uVar2);
+    reinterpret_cast<FilePath*>(this)->SafeReplace(
+        (const unsigned short*)((param_2 >= 7 && param_2 <= 9) ? comp[10 - param_2] : comp[param_2]),
+        (const unsigned short*)((param_3 >= 7 && param_3 <= 9) ? comp[10 - param_3] : comp[param_3]),
+        (const unsigned short*)pFVar4, (const unsigned short*)pFVar5, uVar3, uVar2);
 }
 }}  // namespace EA::IO
 
