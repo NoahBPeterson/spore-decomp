@@ -377,8 +377,8 @@ static __forceinline int CubeFaceUV(const Vector3& d, float& u, float& v)
 }
 class DecalProjector {
 public:
-    void BuildDecal(const Vector3* pos, const Quaternion* orient, float size, Decal* decal,
-                    CubeTarget* target, u32 arg6, u32 arg7, float spinRange, FaceRect* rects,
+    void BuildDecal(const float* position, const Quaternion* orient, float size, Decal* decal,
+                    CubeTarget* target, u32 arg6, float arg7, float spinRange, FaceRect* rects,
                     u32 arg10);
     // 0x00f6c600
     void EmitFace(CubeTarget* target, Vector3* pts, int count, int face, Decal* decal,
@@ -2261,19 +2261,19 @@ int* SP::cDistGrid::CellIndex(int level, int face, unsigned char a, unsigned cha
 }
 
 // @ 0x00f6c940
-void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, float size, Decal* decal, CubeTarget* target, u32 arg6, u32 arg7, float spinRange, FaceRect* rects, u32 arg10)
+void DecalProjector::BuildDecal(const float* position, const Quaternion* orient, float size, Decal* decal, CubeTarget* target, u32 arg6, float arg7, float spinRange, FaceRect* rects, u32 arg10)
 {
     target->width  = 0x200;
     target->height = 0x200;
     target->depth  = 0x200;
 
     // ---- 1. frame around pos ------------------------------------------------------------
-    Vector3 n = Normalized(*pos);
+    Vector3 n = Normalized(*(const Vector3*)position);
     Vector3 up(0.0f, 0.0f, 1.0f);
     if (Dot(n, Vector3(0.0f, 0.0f, 1.0f)) >= 0.999f)
         up = Vector3(0.0f, 1.0f, 0.0f);
-    Vector3 side = Cross(up, *pos);
-    Vector3 up2  = -Cross(side, *pos);      // = pos x side; written negated, as the original emits it
+    Vector3 side = Cross(up, *(const Vector3*)position);
+    Vector3 up2  = -Cross(side, *(const Vector3*)position);      // = pos x side; written negated, as the original emits it
     Vector3 fwd  = Normalized(Cross(side, up2));
 
     Vector3 axisU = DAT_015b0df8;
@@ -2299,16 +2299,16 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
     // ---- 2. corners, plane and decal frame -------------------------------------------------
     Vector3 a = axisU * size;
     Vector3 b = axisV * size;
-    Vector3 corner0 = *pos - a - b;
+    Vector3 corner0 = *(const Vector3*)position - a - b;
     Vector3 dir[4];
-    dir[1] = Normalized(*pos - a + b);
-    dir[2] = Normalized(*pos + a + b);
-    dir[3] = Normalized(*pos + a - b);
+    dir[1] = Normalized(*(const Vector3*)position - a + b);
+    dir[2] = Normalized(*(const Vector3*)position + a + b);
+    dir[3] = Normalized(*(const Vector3*)position + a - b);
     dir[0] = Normalized(corner0);
 
     Plane plane;
     plane.n = n;
-    plane.d = -Dot(n, *pos);
+    plane.d = -Dot(n, *(const Vector3*)position);
     decal->plane = plane;
     float t;
     if (decal->plane.Intersect(Vector3(0.0f, 0.0f, 0.0f), dir[0], t))
