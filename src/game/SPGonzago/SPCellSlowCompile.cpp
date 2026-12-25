@@ -14,6 +14,8 @@
 #include "Spui/cUIHints.h"
 #include "SP/cTerrainEditor.h"
 #include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "eastl/string.h"
 // 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
 // specialization.  Emit it here as a COMDAT copy too so this file's call links.
@@ -1040,12 +1042,46 @@ void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
 }
 }  // namespace SP
 
-// @ 0x00e836f0
 namespace SP {
-void __cdecl FUN_00e836f0()
+struct cCurvePoint {
+    float mTime;                                        // +0x00
+    float mValue;                                       // +0x04
+};
+static __forceinline int GetElementCount(const EA::Variant& value)
 {
-    cSPUILayoutManager* pManager = GetLayoutManager();
-    pManager->SetWorldVisibility(0, true);
+    if (value.mFlags & 0x30)
+        return value.mPointer.mElementCount;
+    if (value.mTypeId != 0)
+        return 1;
+    return 0;
+}
+static __forceinline const cCurvePoint* GetElements(const EA::Variant& value)
+{
+    if (value.mFlags & 0x30)
+        return (const cCurvePoint*)value.mPointer.mpData;
+    return value.mTypeId != 0 ? (const cCurvePoint*)&value : 0;
+}
+// The first component of the first and of the last point of a list property (0 when it is missing or empty).
+// @ 0x00e836f0
+void __cdecl FUN_00e836f0(uint32_t propertyId, float* pFirst, float* pLast)
+{
+    EA::AutoRefCount<cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0xc951eb63, 0, pList.AsPPTypeParam());
+    if (!pList) {
+        *pFirst = 0.0f;
+        *pLast = 0.0f;
+        return;
+    }
+    const EA::Variant& value = pList->GetProperty(propertyId);
+    int count = GetElementCount(value);
+    if (count <= 0) {
+        *pFirst = 0.0f;
+        *pLast = 0.0f;
+        return;
+    }
+    const cCurvePoint* pPoints = GetElements(value);
+    *pFirst = pPoints[0].mTime;
+    *pLast = pPoints[count - 1].mTime;
 }
 }  // namespace SP
 
