@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPPlanetaryArtifactView.cpp  ?Update_90e00@cSpatialObjectView@@QAEXHH@Z  00e90e00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
