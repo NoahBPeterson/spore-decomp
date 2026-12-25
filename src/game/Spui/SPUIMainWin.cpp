@@ -154,7 +154,7 @@ struct IMovieSystem {
     virtual void v0d();
     virtual void StopRecording();                                           // slot 14 (+0x38)
 };
-extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
+namespace SP { class cIMovieSystem; cIMovieSystem* MovieSystem(); }        // 0x0067cb10
 
 struct IWindowMgrSub {
     void ClearMouseFocus(int x, int y);                                     // 0x00959050
@@ -1950,7 +1950,7 @@ struct MovieNameString {
 // Stop the movie being recorded, or start one with the application's recording settings.
 void SPUIMainWin::MovieToggle()
 {
-    IMovieSystem* pMovieSystem = SP_MovieSystem();
+    IMovieSystem* pMovieSystem = reinterpret_cast<IMovieSystem*>(SP::MovieSystem());
     if (!pMovieSystem)
         return;
     if (pMovieSystem->IsRecording()) {
