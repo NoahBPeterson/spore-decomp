@@ -181,6 +181,9 @@ struct SimSerializable {
     virtual void  w08() = 0;
     virtual void  w0c() = 0;
 };
+struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
+    void MaybeCall();  // 0x00c88510
+};
 struct cGameData : RefCounted, SimSerializable {
     cGameData();                                        // 0x00b18660
     ~cGameData();                                       // 0x00b184c0
@@ -188,7 +191,7 @@ struct cGameData : RefCounted, SimSerializable {
     bool  Write(void* io);                              // 0x00b18590
     void  SetGameDataOwner2(void* owner);               // 0x00b18550
     void* Cast(int type);                               // 0x00b18460
-    void  Func80();                                     // 0x00c88510
+    void  Func80() { ((SpatialA*)this)->MaybeCall(); }  // 0x00c88510
     void  TribalEvent(int arg);                         // 0x00c9be90
     char  mData[0x34 - 8];
 };
@@ -199,7 +202,7 @@ struct CompactObj {
     virtual void  k0c();                    // +0x0c
     virtual void  k10();                    // +0x10
     virtual void  k14();                    // +0x14
-    virtual void  k18(float value, int id); // +0x18
+    virtual void  k18(float value, int id, int a, void* b, int c); // +0x18
     virtual void  k1c();                    // +0x1c
     virtual void  k20();                    // +0x20
     virtual void  k24();                    // +0x24
@@ -306,7 +309,7 @@ virtual void h5c();
     virtual void h60(int id, void* a, void* b);                   // +0x60
 }; } using ::SP::cGameViewManager;
 namespace SP { cGameViewManager* __cdecl GameViewManager(); } using ::SP::GameViewManager;                                // 0x00b3d240
-int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
+namespace SP { unsigned int GetPlayerEmpireID(); }              // 0x01021090
 // ---- items of slice s00c9afb0 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -862,7 +865,7 @@ public:
 };
 struct S_00c70de0 { void m(void* level); };  // 00c70de0, SmallFunctions.cpp
 HutMat33*   Matrix3FromQuaternion(HutMat33* pOut, const HutQuat* pQuat); // 0059c190
-struct S00434040 { void __thiscall FUN_00434040(); };                    // XformMsg constructor
+struct XformMsg { XformMsg(); };                                          // 0x00434040 (SPGonzago/SPUISpace.cpp)
 struct cTribeHut_s00c9_c1b0 {
     uint32_t      mPad00[13];                        // +0x000
     IHutSpatial   mSpatial;                          // +0x034
@@ -917,7 +920,7 @@ void cTribeHut::UpdateEmpireColor()
         return;
     if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->IsWaterPoint((float *)((const Vector3*)GetPosition())))
         return;
-    mSub.k18(mf04, GetPlayerEmpireID(0, &g_01699998, 0));
+    mSub.k18(mf04, SP::GetPlayerEmpireID(), 0, &g_01699998, 0);
 }
 
 // @ 0x00c9bf90
@@ -1272,7 +1275,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         Matrix3FromQuaternion(&mat, mSpatial.GetOrientation());
 
         HutXformMsg xform;
-        ((S00434040*)&xform)->FUN_00434040();
+        ((XformMsg*)&xform)->XformMsg::XformMsg();
         xform.mPosition = *mSpatial.GetPosition();
         xform.mFlags00 |= 4;
         ++xform.mCount02;

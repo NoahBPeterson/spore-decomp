@@ -22,3 +22,10 @@
 016f90d0 g_proj
 016fa5b8 gpActiveCamera
 016f8cf4 g_transposedTransform
+015d0838 g_defaultCameraRaster
+015d083c g_defaultZBufferRaster
+015d0938 g_maxSize
+016f65b4 g_maxVertexCount
+016f65b8 g_drawState
+016f8910 g_lightsArray
+016f9120 g_inverseTransform

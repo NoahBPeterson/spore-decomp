@@ -110,6 +110,11 @@ struct cResourceOverridesParam : public cUnknownBase_s00f64290 {
 };
 }}
 
+namespace EA { namespace Swarm { class cVisualEffect; struct cEffectParams; } }
+class cDistributeWorldExt_00a92d90 {   // defined in Swarm/EffectsWorld.cpp
+public:
+    EA::Swarm::cVisualEffect* Make(unsigned int a, int b, const EA::Swarm::cEffectParams* c);   // 0x00a71410
+};
 namespace SP {
 
 using EA::AutoRefCount_s00f65070;
@@ -284,7 +289,11 @@ public:
     virtual bool SetUnknownParam(int, void*) = 0;
 };
 
-struct cWorld { cIVisualEffect_s* CreateVisualEffect(int, int, int); };
+struct cWorld {
+    cIVisualEffect_s* CreateVisualEffect(int a, int b, int c) {   // 0x00a71410
+        return (cIVisualEffect_s*)((cDistributeWorldExt_00a92d90*)this)->Make(a, b, (const EA::Swarm::cEffectParams*)c);
+    }
+};
 
 struct cSPTransformOps {
     void* Assign(const void* src) { *reinterpret_cast<cSPTransform*>(this) = *static_cast<const cSPTransform*>(src); return this; }
@@ -350,7 +359,9 @@ extern LightMemPool* g_pBindPool;        // 0x016c8b44
 struct cEffectsWorld {
     virtual int AddRef() = 0;
     virtual int Release() = 0;
-    cIVisualEffect_s* CreateVisualEffect(int, int, int);
+    cIVisualEffect_s* CreateVisualEffect(int a, int b, int c) {   // 0x00a71410
+        return (cIVisualEffect_s*)((cDistributeWorldExt_00a92d90*)this)->Make(a, b, (const EA::Swarm::cEffectParams*)c);
+    }
 };
 
 typedef void (__thiscall* TCopyCtor)(void* dst, const void* src);
@@ -1536,7 +1547,6 @@ extern const Vec3_s00f6_60d0 g_16c95f8;
 extern const Matrix3_s0041_cb40 g_16c9674;
 extern const Vec3_s00f6_60d0 g_15b0cc8;
 extern const Vec3_s00f6_60d0 g_15b0cd4;
-extern const Vec3_s00f6_60d0 g_16c9638;
 extern const Matrix3_s0041_cb40 g_16c9614;
 extern const float g_1485720;
 struct Cell_s00f6_60d0 { char data[0x18]; };
@@ -1586,7 +1596,7 @@ DistCell* DistCell::Construct()
     ma0 = 0;
     ma4 = -1;
     mPairA8.Reset();
-    mVecAc = g_16c9638;
+    mVecAc = *(const Vec3_s00f6_60d0*)&ZERO;
     mb8 = g_1485720;
     mMatrixBc.Assign(g_16c9614);
     Cell_s00f6_60d0* fresh = new (g_148f4f4, 0, 0, 0, 0) Cell_s00f6_60d0[mCellCount * 6];

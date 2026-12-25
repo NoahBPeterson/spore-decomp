@@ -14,10 +14,15 @@ inline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mIn
 inline bool operator!=(const Key& a, const Key& b) { return a.mInstance != b.mInstance || a.mType != b.mType || a.mGroup != b.mGroup; }
 }
 }
+#ifndef SPECIESMANAGERTYPES_NO_GLOBALS   // a file with its own global Key / sMathRandom defines this
 using EA::ResourceMan::Key;
 class RandomLinearCongruential;
 extern RandomLinearCongruential sMathRandom;                                   // 0x01601760
 double RandomRange(RandomLinearCongruential* r, double lo, double hi);         // 0x004B8900
+#else
+namespace SP { using EA::ResourceMan::Key; }
+namespace eastl { using EA::ResourceMan::Key; }
+#endif
 // a (min, max) pair of floats: the tuning ranges RandomInRange draws from
 struct TuningRange { float mData[2]; const float& operator[](int i) const { return mData[i]; } };
 namespace SP {

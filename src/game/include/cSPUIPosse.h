@@ -30,6 +30,7 @@ struct cSPUIPosse : public cRefObject {
     void SetMode(int32_t nMode);                                             // +0x094
     void SetText(const wchar_t* pText);                                      // +0x0b8
     cSPUIPosse* PosseCtor();                                                 // 0x00e25710
+    bool GetItemFlag();                                                      // 0x00e226c0
     void SetItemFlag(bool bValue);                                           // 0x00e22700
     void UpdateCaption();                                                    // 0x00e26680
     int GetAudioCount();                                                     // 0x00e23250

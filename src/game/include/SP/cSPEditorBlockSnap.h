@@ -2,6 +2,7 @@
 #ifndef GAME_SP_CSPEDITORBLOCKSNAP_H
 #define GAME_SP_CSPEDITORBLOCKSNAP_H
 #include "game/types.h"
+#include "SP/cSPEditorModel.h"
 struct Vec3_s004a_3dc0 {
     float x, y, z;
     Vec3_s004a_3dc0() {}
@@ -61,11 +62,7 @@ struct SnapModelPtr {
 };
 struct cSPEditorBlock_s004a_3dc0;
 struct BlockVec_s004a_3dc0 { cSPEditorBlock_s004a_3dc0** mpBegin; cSPEditorBlock_s004a_3dc0** mpEnd; cSPEditorBlock_s004a_3dc0*& operator[](int i) { cSPEditorBlock_s004a_3dc0** p = mpBegin + i; return *p; } };
-struct cSPEditorModel_s004a_3dc0 {
-    cSPEditorBlock_s004a_3dc0* GetBlock(int i);             // @ 0x4accb0
-    int GetBlockCount();                         // @ 0x4accf0
-    float GetScale();                            // @ 0x4adaa0
-    bool  UsingSymmetry();                          // @ 0x4adc40
+struct cSPEditorModel_s004a_3dc0 : public SP::cSPEditorModel {
 };
 struct cSPEditorBlock_s004a_3dc0 {
     virtual void _v0();

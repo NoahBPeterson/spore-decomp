@@ -36,15 +36,14 @@ struct CtorDoNotInitialize {};
     }
     ~WString();                                                     // 0x00423720
     void AllocateSelf(unsigned n);                                  // 0x00429760
-    WString& append(const wchar_t* pBegin, const wchar_t* pEnd);    // 0x00429580
 }; namespace port_00688f00 { using ::WString;
 
 // @ 0x00688f00
 WString __cdecl operator+(const WString& a, const WString& b)
 {
     WString result(CtorDoNotInitialize(), a.size() + b.size());
-    result.append(a.mpBegin, a.mpEnd);
-    result.append(b.mpBegin, b.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
     return result;
 }
 }  // namespace port_00688f00

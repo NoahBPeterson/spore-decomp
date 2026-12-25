@@ -30,6 +30,7 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cPropertyList.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "SP/SPUISpaceFuncs.h"
+#include "SPEditors/EditorHelpers.h"
 int ResourceKeyToIcon(int*);
 extern "C" void* g_14426a0[];
 struct VObj; extern "C" void* __cdecl FUN_00b18e00(void*) throw(...); namespace Simulator { __forceinline void* SpatialObjectCast(VObj* object) { return ((void* (__cdecl*)(void*))FUN_00b18e00)(object); } }
@@ -66,10 +67,14 @@ struct S_00f04060 {  // defined in SPEditors/SmallFunctions.cpp
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 class cSPUIPopupMenuItemWin;
 struct V3;
+namespace EA { namespace UTFWin { class IWindow_s005b_fb90; } }
 namespace SP {
 struct cSPEditorNaming_s00d0_e170 {  // defined in SPEditors/SPEditorNaming.cpp
     void Shutdown();  // 0x005bfb90
     void SetPrompt(wchar_t const*);  // 0x005c0320
+    virtual ~cSPEditorNaming_s00d0_e170();  // 0x005c0070
+    virtual void SetExpanded(bool expanded);  // 0x005c0380
+    virtual bool HandleUIMessage(EA::UTFWin::IWindow_s005b_fb90* window, const void* message);  // 0x005c0100
 }; }
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
@@ -164,8 +169,7 @@ struct cSphere {
     int fn254d0();
 public: void f45970();
 };
-struct Spatial;
-void __fastcall F8a110(Spatial*, int, int, char);
+struct Spatial { void SetEffectUsesScale(int id, bool usesScale); };
 void __fastcall F8a200(Spatial*, int, int, float);
 struct cCursorMgr_s0080_13c0 { int GetCursor(); };
 struct C_007f54d0 { int Get(); };
@@ -185,7 +189,7 @@ int* __fastcall FUN_00ece990(int*);
 int* __fastcall FUN_00ecf150(int*);
 void __fastcall FUN_00ef72b0(char*);
 struct C_s00edcfc0 { char pad[0xc]; void* p0c; void f00edd440(float*, float*); };
-struct Obj { bool fn25330(); bool fn25490(); bool fn254d0(); int fn25530(); };
+struct Obj { bool fn25330(); bool fn25490(); bool fn254d0(); int fn25530(); Vec3i fn25190(bool* flag); };
 struct DataObj { char fn25ed0(); };
 struct IEditorSystem;
 struct EditorRef { EditorRef& operator=(IEditorSystem*); };
@@ -722,19 +726,17 @@ virtual void v6();
 virtual void v7();
     virtual cNotifyTarget* GetTarget();              // +0x20
 };
-struct cText { const wchar_t* GetText(); };          // 0x006b55c0
-struct cUIHint {
+struct cHint {
     uint32_t pad[0x78 / 4];
-    cText mText;                                     // +0x78
+    SP::cString mText;                               // +0x78
 };
 class cUIHints { public:
-    cUIHint* FindByID(uint32_t id);                  // 0x0067aee0
+    cHint*   FindHint(int id);                       // 0x0067aee0
     void     ShowHint(uint32_t id);                  // 0x0067c830
 };
 struct cNode;
 struct cSim {                                        // *(g + 0x74)
     bool   Classify(int* out) { return ((bool (__thiscall*)(void*, int*))ns_f40d00::FUN_00f41270)(this, out); }   // 0x00f41270
-    bool   f3b920();   // 0x00f3b920
     bool   f3b950() { return ((s00f3b0c0::CardLayout*)this)->f3b950(); }   // 0x00f3b950
     cNode* ff3f00();                                 // 0x00ff3f00
     bool   f41420(cNode* n, int a, int b, int c);    // 0x00f41420
@@ -796,7 +798,7 @@ struct cPropStore {                                  // first argument of the tw
     void          Set3(void* a, void* b, void* c) { ((Simulator::cSpatialObject*)this)->CreateAndStartEffect(a, (int)b, c); }   // 0x00c8b130
     void          SetMax(void* key, float value) { ((Simulator::cSpatialObject*)this)->F00((int)key, value); }   // 0x00c88a00
     void          SetA(void* key, float value) { ((void (__thiscall*)(void*, int, float))F8a200)(this, (int)key, value); }   // 0x00c8a200
-    void          SetB(void* key, char value) { ((void (__thiscall*)(void*, int, char))F8a110)(this, (int)key, value); }   // 0x00c8a110
+    void          SetB(void* key, char value) { ((Spatial*)this)->SetEffectUsesScale((int)key, reinterpret_cast<bool&>(value)); }   // 0x00c8a110
 };
 struct cStoreObj {
 virtual void s00();
@@ -913,7 +915,6 @@ struct GData8a30 {                                // per-player data holder (SP:
 // ---- items of slice s00ed9150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;
 extern "C" unsigned char g_bEditorMode = 0;  // 0x016065f8
-extern void* g_15ad298;
 typedef void  (__thiscall *FV_v_s00ed_9150)(void*);
 typedef void* (__thiscall *FV_p_s00ed_9150)(void*);
 typedef void  (__thiscall *FV_i_s00ed_9150)(void*, int);
@@ -1051,7 +1052,6 @@ struct NamingBase {
 
 // ---- items of slice s00edaf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int   FUN_00edabf0(int);            // 0x00edabf0
-extern void  SetTooltipText(void*, const wchar_t*, int, int); // 0x00806de0
 extern void  FUN_00edaca0();               // 0x00edaca0
 extern void  FUN_00edad00();               // 0x00edad00
 extern void  FUN_00edadd0();               // 0x00edadd0
@@ -1076,8 +1076,6 @@ extern "C" char g_148a478[];   // cScenarioEditModeScriptActsBarUI vftable
 extern "C" char g_148a470[];   // cScenarioEditModeScriptActsBarUI IHandler vftable
 #pragma intrinsic(_ReadWriteBarrier)
 struct cSPEditorNamingBase {
-    void SetExpanded(int on);              // 0x005c0380
-    bool HandleUIMessage(void* window, void* msg); // 0x005c0100
     void Init(void* provider, int* level, uint32_t id, bool bExpanded, uint32_t msgId);   // 0x005bfd40
     void ctor();                           // 0x005bfff0
 };
@@ -1112,7 +1110,7 @@ struct SyncMeter {
     void FUN_00edb6c0();
     void FUN_00edb730();
     bool FUN_00edb750(void* window, void* msg);
-    void FUN_00edb9b0(int on);
+    void FUN_00edb9b0(bool on);
     void FUN_00edbef0_();   // placeholder (unused)
 };
 struct cScenarioEditModeScriptActsBarUI {
@@ -1526,12 +1524,12 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
                 st.key.a = 0; st.key.b = 0; st.key.c = 0;
                 int hint = ((FnSimI)(void*)&_E366)(sim, st.out);
                 st.key = g_15ac1fc;
-                if (!sim->f3b920()) {
+                if (!(char)((s00f3b0c0::CardLayout*)sim)->FUN_00f3b920()) {
                     ShowCallout();
                 } else if (st.key.a != 0) {
-                    cUIHint* h = ((cUIHints *)SP::HintManager())->FindByID(hint);
+                    cHint* h = ((cUIHints *)SP::HintManager())->FindHint(hint);
                     if (h != 0)
-                        StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        StatusDisplay()->GetTarget()->SetText(h->mText.c_str(), 0);
                     else
                         StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
                     FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &st.key);
@@ -2373,13 +2371,13 @@ bool __stdcall FUN_00ed9cd0(int unused)
             }
             break;
         case 3:
-            if (((FV_b0)(*(void***)g_15ad298)[0x1c / 4])(g_15ad298)) {
+            if (((FV_b0)(*(void***)g_pStrategy)[0x1c / 4])(g_pStrategy)) {
                 esi = 0x747d67c;
                 break;
             }
         case 0:
             if (ebp != 0 && ((FV_b0)(*(void***)ebp)[0x24 / 4])(ebp))
-                esi = ((FV_b0)(*(void***)g_15ad298)[0x1c / 4])(g_15ad298) ? 0x747d67c : 0x747d67b;
+                esi = ((FV_b0)(*(void***)g_pStrategy)[0x1c / 4])(g_pStrategy) ? 0x747d67c : 0x747d67b;
             break;
         case 4:
             if (edi != 0 && FUN_00dd18b0(edi) != 0)
@@ -2406,7 +2404,7 @@ bool __stdcall FUN_00ed9cd0(int unused)
 bool __stdcall FUN_00ed9e60(char a)
 {
     bool allow;
-    if (g_bEditorMode != 0 && !((FnB)(*(void***)g_15ad298)[0x38 / 4])(g_15ad298)) {
+    if (g_bEditorMode != 0 && !((FnB)(*(void***)g_pStrategy)[0x38 / 4])(g_pStrategy)) {
         allow = true;
         if (a != 0) {
             if (IsMouseButtonDown(1000) || IsMouseButtonDown(1002) || IsMouseButtonDown(1001))
@@ -2850,7 +2848,6 @@ Strategy_00edaa80::Strategy_00edaa80() : m6c(0)
 extern "C" void  FUN_00efcae0();     // 0x00efcae0
 __forceinline void RemoveHandler(void* h, void* a, void* b, void* c, void* d) { EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)a, (const unsigned int*)b, (unsigned int)c, (int)d); }
 __forceinline void FUN_008014b0(void* p) { ((S_008014b0*)p)->f(); }   // 0x008014b0
-extern "C" void  __fastcall cSPEditorNaming_dtor(void*); // 0x005c0070
 __forceinline void Vec2b_Free(void* p) { ((FixedPtrVec*)p)->Free(); }   // 0x008e2b20
 extern "C" char g_148a40c[];
 extern "C" char g_148a3f4[];
@@ -3103,7 +3100,7 @@ void InputStrategy::FUN_00edae80()
         void* f = ((void**)*(void***)p)[4 / 4];
         ((FnV)f)(p);
     }
-    cSPEditorNaming_dtor(self);
+    ((SP::cSPEditorNaming_s00d0_e170*)self)->SP::cSPEditorNaming_s00d0_e170::~cSPEditorNaming_s00d0_e170();
 }
 
 // @ 0x00edaf10
@@ -3210,7 +3207,7 @@ void SyncMeter::FUN_00edb120(int idx)
     if (idx == 0)
         tooltipId = 0x7736325;
     cString tooltip(0xc4f86ae0, tooltipId, 0);
-    SetTooltipText(layout->GetChild(0x7e08150, true), tooltip.c_str(), -1, 0);
+    SetTooltipText((UIWindowInterface*)layout->GetChild(0x7e08150, true), tooltip.c_str(), (void*)-1, 0);
 
     int btnState = *(int*)(self + 0xbc + idx * 4);
     EA::UTFWin::IWindow* wA = layout->GetChild(0x7d0d800, true);
@@ -3430,15 +3427,15 @@ bool SyncMeter::FUN_00edb750(void* window, void* msg)
     default:
         break;
     }
-    return ((cSPEditorNamingBase*)self)->HandleUIMessage(window, msg);
+    return ((SP::cSPEditorNaming_s00d0_e170*)self)->SP::cSPEditorNaming_s00d0_e170::HandleUIMessage((EA::UTFWin::IWindow_s005b_fb90*)window, msg);
 }
 
 // @ 0x00edb9b0
-void SyncMeter::FUN_00edb9b0(int on)
+void SyncMeter::FUN_00edb9b0(bool on)
 {
     char* self = (char*)this;
-    ((cSPEditorNamingBase*)self)->SetExpanded(on);
-    if ((char)on) {
+    ((SP::cSPEditorNaming_s00d0_e170*)self)->SP::cSPEditorNaming_s00d0_e170::SetExpanded(on);
+    if (on) {
         ((InputStrategy*)self)->FUN_00edadd0();
         for (int i = 0; i < 4; ++i)
             FUN_00edb120(i);
@@ -3602,7 +3599,7 @@ cScenarioEditModeScriptActsBarUI* cScenarioEditModeScriptActsBarUI::ctor()
     *(int*)(s + 0x20) = 0;
     *(int*)(s + 0x24) = 0;
     *(int*)(s + 0x28) = 0;
-    ((cSPUIAnimator_s00e3_a990*)(s + 0x2c))->ctor();
+    ((cSPUIAnimator*)(s + 0x2c))->cSPUIAnimator::cSPUIAnimator();
     *(int*)(s + 0x4c) = 0;
     return (cScenarioEditModeScriptActsBarUI*)s;
 }
@@ -4113,7 +4110,7 @@ void ObjCB40_s00edcb40::OnButtonDefault()
 }
 
 // more helpers moved from match/slices/s00edbfc0
-extern "C" int g_148a694[];    // 0x0148a694
+extern const unsigned int kIconWinIDs[3];    // 0x0148a694
 typedef int   (__thiscall *FI_1_s00edbfc0)(void*);
 typedef void* (__thiscall *FV_i_s00edbfc0)(void*, int);
 typedef void  (__thiscall *FV_ii_s00edbfc0)(void*, int, int);
@@ -4169,7 +4166,7 @@ int FUN_00edcce0(int* p)
     for (Node_s00edcce0* n = (Node_s00edcce0*)p; n != 0; n = n->GetParent()) {
         int id = n->GetID();
         for (unsigned j = 0; j < 0xc; j += 4) {
-            if (id == *(int*)((char*)g_148a694 + j))
+            if (id == *(int*)((char*)kIconWinIDs + j))
                 return id;
         }
     }
@@ -4310,7 +4307,7 @@ bool IsButtonChecked(int* p)
 }
 
 // @ 0x00edcf60
-void FUN_00edcf60(int* p, float f)
+__declspec(noinline) void FUN_00edcf60(int* p, float f)
 {
     if (p == 0)
         return;
@@ -4330,11 +4327,7 @@ extern "C" int DAT_0148a5d4[];                  // 0x0148a5d4
 extern "C" int DAT_0148a604[];                  // 0x0148a604
 extern "C" int DAT_0148a634[];                  // 0x0148a634
 extern "C" int DAT_0148a664[];                  // 0x0148a664
-struct cString_s00edcfc0 {
-    int f00, f04, f08, f0c, f10;
-    void Load(int, int, int);   // 0x006b54b0
-    const wchar_t* GetText();
-};
+struct cString_s00edcfc0 : SP::cString {};
 #define MGRCF()  (*(cSphere**)((char*)g_16c7aa4 + 0x74))
 #define SRVCF()  (*(void**)((char*)g_16c7aa4 + 0x7c))
 
@@ -4442,8 +4435,7 @@ void __cdecl f00edd130(int* param_1, cString_s00edcfc0* param_2)
 }
 
 // ---- helpers moved from match/slices/s00edcfc0 (0x00edd240) --------------------------------------
-struct V3_s00edcfc0 { int x, y, z; };
-struct PropObj_s00edcfc0 { V3_s00edcfc0* F25190(V3_s00edcfc0* vec, bool* flag); }; // 0x00f25190
+struct V3_s00edcfc0 : Vec3i {};
 
 // @ 0x00edd240
 V3_s00edcfc0* __cdecl f00edd240(V3_s00edcfc0* out, int id)
@@ -4457,12 +4449,10 @@ V3_s00edcfc0* __cdecl f00edd240(V3_s00edcfc0* out, int id)
         *pOut = *p;
         pOut->y = 0x2f7d0004;
     } else {
-        PropObj_s00edcfc0* v = (PropObj_s00edcfc0*)MGRCF()->F3e8a0(id);
+        Obj* v = (Obj*)MGRCF()->F3e8a0(id);
         if (v != 0) {
-            V3_s00edcfc0 tmp;
             bool flag;
-            V3_s00edcfc0* __restrict r = v->F25190(&tmp, &flag);
-            *pOut = *r;
+            static_cast<Vec3i&>(*pOut) = v->fn25190(&flag);
         }
     }
     return pOut;
@@ -4594,7 +4584,6 @@ struct ScriptParam {
     unsigned short kind;             // +0x12  descriptor kind (0x0a = selection)
     int* GetUInt();                  // 0x0041ea00 (EA::Variant::GetUint32)
 };
-struct Element { char pad[4]; void SetChecked(int a, int b); };
 struct SubD4 { void F72b0() { FUN_00ef72b0((char*)this); } };
 
 extern "C" void __fastcall FUN_00edda20(char* self, int edx_unused);
@@ -4663,6 +4652,7 @@ GridView::GridView()
     }
 }
 
+struct C_00e0a400_s00edd6b0 { void FUN_00e0a400(); };
 // 0x00edd6b0: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone, or with il2c_lift); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
 
@@ -4740,7 +4730,6 @@ extern "C" unsigned char g_0148a7f0[];
 extern "C" unsigned char g_0148a80c[];
 struct C_0067dcc0_s00edd6b0 { int FUN_0067dcc0() { return (int)SP::MessageServer(); } };
 __forceinline int FUN_0067dcc0() { return (int)SP::MessageServer(); }
-struct C_00e0a400_s00edd6b0 { void FUN_00e0a400(); };
 
 // @ 0x00edd6b0
 // @ 0x00edd6b0
@@ -5459,7 +5448,7 @@ struct il2c_vc2_s00eddc50 {
     virtual void s57();
     virtual void s58();
     virtual void s59();
-    virtual int s60();
+    virtual int s60(unsigned int id, int recurse);
 };
 struct il2c_vc3_s00eddc50 {
     virtual void s0();
@@ -5481,8 +5470,6 @@ struct il2c_vc4_s00eddc50 {
 
 extern "C" int __cdecl GetPropertyAsText(...);
 struct C_006b5060_s00eddc50 : SP::cString { void FUN_006b5060() { this->SP::cString::cString(); } };
-struct C_006b55c0_s00eddc50 { int FUN_006b55c0(unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_00806de0(...);
 struct C_00edda20_s00eddc50 { void FUN_00edda20() { ((void (__thiscall*)(void*))::FUN_00edda20)(this); } };
 
 struct C_00f3be60_s00eddc50 { int FUN_00f3be60(unsigned int i) { return ((cSphere*)this)->F3be60(i); } };
@@ -5504,8 +5491,6 @@ extern "C" void __fastcall FUN_00eddc50(char* self, int edx_unused, int a4)
     int t1040;
     int t1043;
     int t1044;
-    int t1045;
-    int t1050;
     int t1057;
     int t1061;
     int t1064;
@@ -5548,9 +5533,7 @@ extern "C" void __fastcall FUN_00eddc50(char* self, int edx_unused, int a4)
         if ((unsigned char)(t1040) != (unsigned char)0) {
             t1043 = (int)(*(int*)((char*)(t1002) + 32));
             t1044 = (int)((int)&v_l20);
-            t1045 = (int)((C_006b55c0_s00eddc50*)(t1044))->FUN_006b55c0((unsigned int)((int)(-1)), (unsigned int)((int)1));
-            t1050 = (int)(t1043);
-            FUN_00806de0((unsigned int)((int)((il2c_vc2_s00eddc50*)(t1050))->s60()), (unsigned int)((int)130858312), (unsigned int)((int)1), (unsigned int)(t1045));
+            SetTooltipText((UIWindowInterface*)((il2c_vc2_s00eddc50*)(t1043))->s60(130858312, 1), ((SP::cString*)(t1044))->c_str(), (void*)-1, 1);
         }
         if ((int)(v_l24) != (int)0) {
             int x4;
@@ -5610,8 +5593,7 @@ void Sub14::f00edddc0(int* param_2)
 
 // 0x00edde30: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone, or with il2c_lift); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
-extern "C" unsigned char g_0148a518[];
-extern "C" unsigned char g_0148a544[];
+class cSPUIPieMenu { public: void SetItemEnabled(unsigned int id, int enabled); };   // 0x008181e0
 struct C_008181e0_s00edde30 { void FUN_008181e0(unsigned int, unsigned char); };
 
 // @ 0x00edde30
@@ -5628,8 +5610,8 @@ extern "C" void __fastcall FUN_00edde30(char* self, int edx_unused, int a4)
     if ((unsigned char)*(unsigned char*)((char*)(t1003) + 198) != (unsigned char)0) {
         t1005 = (int)((int)0);
         do {
-            t1006 = (int)(*(int*)((char*)(t1005) + (int)g_0148a518));
-            t1007 = (int)(*(int*)((char*)((t1006)*4) + (int)g_0148a544));
+            t1006 = (int)(*(int*)((char*)(t1005) + (int)DAT_0148a518));
+            t1007 = (int)(*(int*)((char*)((t1006)*4) + (int)DAT_0148a544));
             t1008 = (unsigned char)((int)(t1006) == (int)(*(int*)((char*)(t1003) + 264)));
             t1010 = (int)(*(int*)((char*)(t1003) + 188));
             ((C_008181e0_s00edde30*)(t1010))->FUN_008181e0((unsigned int)(t1007), (unsigned char)(t1008));
@@ -5649,7 +5631,7 @@ void C::f00edde90()
         unsigned i = 0;
         do {
             int idx = *(int*)((char*)DAT_0148a518 + i);
-            ((Element*)*(void**)(t + 0xbc))->SetChecked(DAT_0148a544[idx], 1);
+            ((cSPUIPieMenu*)*(void**)(t + 0xbc))->SetItemEnabled(DAT_0148a544[idx], 1);
             i += 4;
         } while (i < 0x2c);
     }
@@ -5685,10 +5667,9 @@ __forceinline void FUN_00f45a80(void* mgr) { ((cSphere*)mgr)->f45a80(); }       
 __forceinline void FUN_00f45970(void* mgr) { ((cSphere*)mgr)->f45970(); }              // 0xf45970
 namespace s00f3c060 { void KillThing(); }
 __forceinline void FUN_00f3c0b0(void* mgr) { ((void (__fastcall*)(void*))s00f3c060::KillThing)(mgr); }              // 0xf3c0b0
-void __cdecl SetSliderFraction(void*, float);         // 0xedcf60
 
 namespace EA { namespace Locale {
-void __cdecl SetNumberString(__int64 value, wchar_t* text, int size);   // 0x881ae0
+int __cdecl SetNumberString(__int64 value, wchar_t* text, int size);    // 0x881ae0
 } }
 
 namespace SPUIHelpers {
@@ -5778,7 +5759,7 @@ void __cdecl FUN_00eddf90(EA::UTFWin::IWindow* w, float value, float min, float 
     EA::UTFWin::IWindow* caption = w->GetChild(0x7918378, true);
     if (caption)
         caption->SetText(text);
-    SetSliderFraction(w->GetChild(0x742cd10, true), (value - min) / (max - min));
+    FUN_00edcf60((int*)w->GetChild(0x742cd10, true), (value - min) / (max - min));
 }
 
 // ================================================================ 0x00ede040
@@ -5803,7 +5784,7 @@ void __cdecl FUN_00ede040(EA::UTFWin::IWindow* root, bool visible, int imageID)
         return;
     unsigned int keyStorage[3];                    // the key is filled in by MakeImageKey; no constructor runs
     EA::ResourceMan::Key* key = (EA::ResourceMan::Key*)keyStorage;
-    SPUIHelpers::SetWindowImage(frame, (const EA::ResourceMan::Key *)(f00edd240((V3_s00edcfc0 *)key, imageID)), -1);
+    SetWindowImage_00807bb0((UIWindowInterface*)frame, (const EA::ResourceMan::Key *)(f00edd240((V3_s00edcfc0 *)key, imageID)), -1);
 }
 
 // ================================================================ 0x00ede110
@@ -6166,12 +6147,10 @@ struct Manager_s00edff50 {
     void* Get(int i) { return (void*)((cSphere*)this)->F3be60(i); }   // FUN_00f3be60
     void* Find(int x) { return ((s00f3de30::cX*)this)->FUN_00f3e8a0(x); }   // FUN_00f3e8a0
 };
-struct X25_s00edff50 { bool IsSet(); };        // FUN_00f25ed0
 struct GlobalObj_s00edff50 {
     char pad0[0x74];
     Manager_s00edff50* f74;          // +0x74
 };
-bool __cdecl FUN_00f3b340(int x);    // 0x00f3b340
 struct HandleSource_s00edff50 { int FUN_00f416b0(int a, void* b, int c, int d, int e, int f, int g, int h); };   // 0x00f416b0
 static __forceinline Manager_s00edff50* Checklist_s00edff50() { return ((GlobalObj_s00edff50*)g_16c7aa4)->f74; }
 
@@ -6184,9 +6163,9 @@ void __stdcall f_edff50(int key)
         const int count = owner->mTopics.size();
         for (int j = 0; j < 3; ++j) {
             TopicEntry_s00edff50* const entry = (j < count) ? &owner->mTopics.mpBegin[j] : 0;
-            if (entry != 0 && FUN_00f3b340(entry->mId) && entry->mHandle == 0 && entry->mKey == key) {
-                X25_s00edff50* const topic = (X25_s00edff50*)Checklist_s00edff50()->Find(entry->mKey);
-                if (topic != 0 && topic->IsSet()) {
+            if (entry != 0 && (char)s00f3b0c0::FUN_00f3b340(entry->mId) && entry->mHandle == 0 && entry->mKey == key) {
+                DataObj* const topic = (DataObj*)Checklist_s00edff50()->Find(entry->mKey);
+                if (topic != 0 && topic->fn25ed0()) {
                     const int handle = ((HandleSource_s00edff50*)manager)->FUN_00f416b0(i, entry, entry->mKey, 0, 0, 1, 0, 1);
                     if (entry->mHandle != handle) {
                         Checklist_s00edff50()->Lock();

@@ -31,6 +31,7 @@ namespace SP {
 struct PaletteHolder {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
     void SetVisibility(bool);  // 0x005c2960
+    void Accept(int deltaTime);  // 0x005c28b0
 }; }
 namespace SP {
 struct cSPPaletteCategoryUI_0059_1690 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
@@ -559,7 +560,7 @@ float gCategoryToggle = 0.0f;                      // 0x015ed22c
 namespace SP {
 class cString_s005c_b060 {
  public:
-  const wchar_t* GetText();  // 0x006b55c0
+  __forceinline const wchar_t* GetText() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
   uint32_t pad[5];
 };
 }
@@ -629,7 +630,7 @@ class XPaletteUI : public IWinProc_s005c_b060, public EA::RefCountVTemplate_s005
   void Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent, int unused, cSPPaletteInfo_s005c_b060* info);  // 0x005cb5a0 (SP::cSPPaletteUI::Init)
   void Shutdown();  // 0x005cba90 (SP::cSPPaletteUI::Shutdown)
   void SetCurrentCategoryIndex(int index);  // 0x005cb240 (SP::cSPPaletteUI::SetCurrentCategoryIndex)
-  int GetCurrentCategoryIndex();     // 0x005ca9c0
+  __forceinline int GetCurrentCategoryIndex() { return ((::cSPPaletteUI*)this)->FindCategoryIndex(); }  // 0x005ca9c0
   void UpdateCategories(int deltaTime);  // 0x005ca980
   __forceinline void SetVisibleChunk(int chunk) { ((::cSPPaletteUI&)*this).SetVisibleChunk(chunk); }   // 0x005cadb0
   __forceinline void LayoutCategoryButtons() { ((::cSPPaletteUI&)*this).SetButtonPositions(); }       // 0x005cae60
@@ -718,7 +719,7 @@ void SP::XPaletteUI::UpdateCategories(int deltaTime)
 {
   int count = (int)(mCategoryUIs.mpEnd - mCategoryUIs.mpBegin);
   for (int i = 0; i < count; i++)
-    mCategoryUIs.mpBegin[i]->Update(deltaTime);
+    ((PaletteHolder*)mCategoryUIs.mpBegin[i].mpObject)->Accept(deltaTime);
 }
 
 // @ 0x005ca9c0

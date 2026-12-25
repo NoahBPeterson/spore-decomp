@@ -38,9 +38,35 @@ namespace eastl { struct rbtree_node_base; }
 struct C_801280 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
     void* Ctor();  // 0x00801280
 };
-struct CPL {  // defined in Spui/_at_00820000.cpp
-    void SetKey(wchar_t const*, int);  // 0x00827fc0
+template <class To, class From>
+static inline To as_ptr(From from) {
+    union { From f; To t; } u;
+    u.f = from;
+    return u.t;
+}
+namespace civroll { struct Variant_s00e2_b9d0; }
+struct CStringNode_s00e2_b680;
+struct CStringTree_s00e2_b680 {
+    void DoNukeSubtree(CStringNode_s00e2_b680* node);
 };
+struct CPL
+{
+    void*  mpVftable;      // +0x00
+    void*  mpVftable2;     // +0x04
+    char   pad008[0x3c];   // +0x08
+    bool   mFlag44;        // +0x44
+    char   pad045[0x33];   // +0x45..0x78
+    CPL();                                                      // 0x008286d0
+    ~CPL();                                                     // 0x00828670
+    bool   Init() { return ((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init(); }  // 0x00828250
+    void*  GetRootWindow();  // 0x00828100
+    void   SetKey(const wchar_t* key, int flags);               // 0x00827fc0 (ret 8)
+    void   SetRootWindowId(uint32_t id);                        // 0x00c87bc0 (ret 4)
+    bool   func24h();                                           // 0x00828be0
+};
+__declspec(noinline) void* CPL::GetRootWindow() {
+    return as_ptr<::cSPUIPropertyLayout*>(this)->GetRootWindow();
+}
 struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
     bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
 };
@@ -67,26 +93,9 @@ class cSPUIPropertyLayout_s00e2_9c80;
 int CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80*);  // 0x00e2a760
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
-template <class To, class From>
-static inline To as_ptr(From from) {
-    union { From f; To t; } u;
-    u.f = from;
-    return u.t;
-}
 
 // ---- items of slice s00e2cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-namespace SP {
-class cString_s00e2_cb00 {
-public:
-    cString_s00e2_cb00();                                   // 0x006b5060
-    cString_s00e2_cb00(const cString_s00e2_cb00& rhs);                 // 0x006b56f0
-    ~cString_s00e2_cb00();                                  // 0x006b5240
-    bool Load(uint32_t nTableId, uint32_t nKey, int32_t nFlags);  // 0x006b54b0
-
-    uint8_t m_pad000[0x14];
-};
-}
 namespace EA {
 namespace UTFWin {
 class IWindow_s00e2_cb00 {
@@ -150,10 +159,7 @@ virtual void Wd4();
 };
 }
 }
-class cSPUILayoutManager_s00e2_cb00 {
-public:
-};
-cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x00805070
+namespace SPUIHelpers { ::cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                              // 0x00828250
@@ -218,16 +224,16 @@ public:
         void* m_pad008;                          // +0x08
         void* m_pad00c;                          // +0x0c
         uint32_t m_nKey;                         // +0x10
-        SP::cString_s00e2_cb00 m_cValue;                    // +0x14
+        SP::cString m_cValue;                    // +0x14
     };
 
     // the string slot for a key, inserted empty when the key is new
-    SP::cString_s00e2_cb00& operator[](const uint32_t& nKey);                // 0x00e2cb00
+    SP::cString& operator[](const uint32_t& nKey);                // 0x00e2cb00
     // the map's own operator[] over the eastl container at +0xc4
-    SP::cString_s00e2_cb00& GetString(uint32_t nKey);
+    SP::cString& GetString(uint32_t nKey);
 
     // insert a node below the hint
-    Node* Insert(Node* pHint, uint32_t nKey, const SP::cString_s00e2_cb00& cValue);  // 0x00e2c770
+    Node* Insert(Node* pHint, uint32_t nKey, const SP::cString& cValue);  // 0x00e2c770
 
     Node* m_pRoot;                               // +0x00
     Node m_stHeader;                             // +0x04
@@ -235,22 +241,22 @@ public:
 };
 class cStringVector {
 public:
-    SP::cString_s00e2_cb00& operator[](int32_t nIndex);     // 0x00e2ca70
+    SP::cString& operator[](int32_t nIndex);     // 0x00e2ca70
     void resize(int32_t nSize) { operator[](nSize); }
 
-    SP::cString_s00e2_cb00* m_pBegin;                       // +0x00
-    SP::cString_s00e2_cb00* m_pEnd;                         // +0x04
-    SP::cString_s00e2_cb00* m_pCapacity;                    // +0x08
+    SP::cString* m_pBegin;                       // +0x00
+    SP::cString* m_pEnd;                         // +0x04
+    SP::cString* m_pCapacity;                    // +0x08
 };
 class cSPUIRolloverCivRelationship : public cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                 // 0x00e2cba0
 
     // cSPUIPropertyLayout occupies +0x00 .. +0x77
-    SP::cString_s00e2_cb00 mTooManyCitiesString;            // +0x78
-    SP::cString_s00e2_cb00 mTooCloseToUsString;             // +0x8c
-    SP::cString_s00e2_cb00 mNemesisString;                  // +0xa0
-    SP::cString_s00e2_cb00 mNemesisTitleString;             // +0xb4
+    SP::cString mTooManyCitiesString;            // +0x78
+    SP::cString mTooCloseToUsString;             // +0x8c
+    SP::cString mNemesisString;                  // +0xa0
+    SP::cString mNemesisTitleString;             // +0xb4
     cStringVector m_vPersonality;                // +0xc8
     cStringMap m_mRelationshipStrings;           // +0xdc
     int32_t m_nRelationshipCount;                // +0xf8
@@ -279,10 +285,6 @@ struct Variant {  // EA::Variant
     unsigned short mFlags;
     unsigned short mTypeId;
     void Set(int type, int kind, void* p, int size, int copy);   // 0x0093dd80
-};
-struct cString {
-    char d[0x14];
-    const wchar_t* GetText();   // 0x006b55c0
 };
 struct IWindow {
 virtual void v00();
@@ -413,20 +415,23 @@ virtual void v18();
     char pad[0x74];
 };
 struct cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2_d6a0 { public:
-    cString mTooManyCities;       // +0x78
-    cString mTooClose;            // +0x8c
-    cString mNemesis;             // +0xa0
-    cString mTerrain;             // +0xb4
-    cString* mPersonality;        // +0xc8
+    SP::cString mTooManyCities;       // +0x78
+    SP::cString mTooClose;            // +0x8c
+    SP::cString mNemesis;             // +0xa0
+    SP::cString mTerrain;             // +0xb4
+    SP::cString* mPersonality;        // +0xc8
     char pad2[0x10];
     char mStringMap;              // +0xdc (map<uint, cString>)
     char pad3[0x1b];
     int mMaxRows;                 // +0xf8
 
-    cString* LookupString(unsigned* key);   // FUN_00e2cb00 on +0xdc
+    SP::cString* LookupString(unsigned* key);   // FUN_00e2cb00 on +0xdc
     void ShowRelationshipRollover(IWindow* anchor, int empireId, int anchorMode);  // 0x00e2d6a0 (cSPUIRolloverCivRelationship::ShowRelationshipRollover)
 };
-void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_d6a0* t, unsigned id, float v);   // 0x00e2c590
+namespace civroll {
+struct cSPUIRolloverCivRelationship_s00e2_b9d0;
+void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, uint32_t id, float value);   // 0x00e2c590
+}
 static const char kEastlFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static inline void MakeWStr(WStr& s, const wchar_t* p) {
@@ -454,7 +459,7 @@ static __forceinline void SendText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, i
     ((cEntryMap*)t)->Set(row + 0x4d186b0, (Variant_s0082_8c30 const*)&v, 1, 0);
     if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
-    SetValueTextForRollover(t, row + 0x4d18700, value);
+    civroll::SetValueTextForRollover((civroll::cSPUIRolloverCivRelationship_s00e2_b9d0*)t, row + 0x4d18700, value);
 }
 static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int row, const wchar_t* text, float value) {
     WStr s; s.b = s.e = s.cap = 0;
@@ -583,19 +588,8 @@ struct AutoRefCount {
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     void Reset() { if (mpObject) { SP::cPropertyList* p = mpObject; mpObject = 0; p->Release(); } }
 };
-struct cSPUILayoutManager_s00e2_9c80 {
-    IWindow_s00e2_9c80* GetWorldMainWindow();                                     // 0x810620
-};
-__declspec(noinline) IWindow_s00e2_9c80* cSPUILayoutManager_s00e2_9c80::GetWorldMainWindow() {
-    union { ::cSPUILayoutManager* mReal; void* mRaw; } u;
-    u.mRaw = this;
-    union { EA::UTFWin::IWindow* mWindow; WindowPtr mStandWindow; } v;
-    v.mWindow = u.mReal->GetWorldMainWindow(0x5b598f6);
-    return v.mStandWindow;
-}
 namespace SPUIHelpers {
-    cSPUILayoutManager_s00e2_9c80* __stdcall GetLayoutManager(uint32_t arg);      // 0x805070
-}
+    }
 struct RBNode {
     uint8_t  mPad00[0x1c];                                             // +0x00
     uint32_t mField1c;                                                 // +0x1c
@@ -730,80 +724,50 @@ struct cSPUIRolloverCivCityVehicleCtor {
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
-{
-    uint32_t d[5];
-    cString_s00e2_b9d0();                                                                      // 0x006b5060
-    cString_s00e2_b9d0(const cString_s00e2_b9d0& rhs);                                        // 0x006b56f0
-    cString_s00e2_b9d0(uint32_t tableID, uint32_t instanceID, const wchar_t* defaultText);   // 0x006b5770 (ret 0xc)
-    ~cString_s00e2_b9d0();                                                                    // 0x006b5240
-    const wchar_t* GetText();                                                      // 0x006b55c0
-};
 namespace civroll {
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c) throw(...);                                  // 0x00e2a6f0
+extern "C" SP::cString* FUN_00e2a6f0(SP::cString* a, SP::cString* b, SP::cString* c) throw(...);                                  // 0x00e2a6f0
 }
 namespace civroll {
-extern "C" void     FUN_00e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra) throw(...);  // 0x00e2aad0
+extern "C" void     FUN_00e2aad0(SP::cString** out, SP::cString* first, SP::cString* last, SP::cString* init, SP::cString* extra) throw(...);  // 0x00e2aad0
 }
 namespace civroll {
-extern "C" void     FUN_00e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src) throw(...);                         // 0x00e2aaa0
+extern "C" void     FUN_00e2aaa0(SP::cString* first, SP::cString* last, SP::cString* src) throw(...);                         // 0x00e2aaa0
 }
 namespace civroll {
-void     F_e2ad70(cString_s00e2_b9d0* dst, uint32_t n, const cString_s00e2_b9d0* src);                        // 0x00e2ad70
+void     F_e2ad70(SP::cString* dst, uint32_t n, const SP::cString* src);                        // 0x00e2ad70
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed430(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed430
+SP::cString* F_aed430(SP::cString* first, SP::cString* last, SP::cString* dst);                         // 0x00aed430
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed510
+extern "C" SP::cString* FUN_00aed510(SP::cString* first, SP::cString* last, SP::cString* dst) throw(...);                         // 0x00aed510
 }
 namespace civroll {
-extern "C" cString_s00e2_b9d0* FUN_00aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed470
+extern "C" SP::cString* FUN_00aed470(SP::cString* first, SP::cString* last, SP::cString* dst) throw(...);                         // 0x00aed470
 }
 namespace civroll {
 struct cStringVec
 {
-    cString_s00e2_b9d0* mpBegin;      // +0x00
-    cString_s00e2_b9d0* mpEnd;        // +0x04
-    cString_s00e2_b9d0* mpCapacity;   // +0x08
+    SP::cString* mpBegin;      // +0x00
+    SP::cString* mpEnd;        // +0x04
+    SP::cString* mpCapacity;   // +0x08
     ~cStringVec()
     {
-        cString_s00e2_b9d0* end = mpEnd;
-        for (cString_s00e2_b9d0* p = mpBegin; p < end; p = (cString_s00e2_b9d0*)((char*)p + 0x14))
-            p->~cString_s00e2_b9d0();
+        SP::cString* end = mpEnd;
+        for (SP::cString* p = mpBegin; p < end; p = (SP::cString*)((char*)p + 0x14))
+            p->~cString();
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
             operator delete[](mpBegin);
     }
-    cString_s00e2_b9d0* Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last);                    // 0x00e2c290
-    void     Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value);  // 0x00e2c2f0
+    SP::cString* Erase(SP::cString* first, SP::cString* last);                    // 0x00e2c290
+    void     Insert(SP::cString* pos, uint32_t n, const SP::cString* value);  // 0x00e2c2f0
     void     Index(uint32_t i);                                       // 0x00e2ca70
 };
 }
 namespace civroll {
 struct Variant_s00e2_b9d0;
-}
-namespace civroll {
-struct CPL
-{
-    void*  mpVftable;      // +0x00
-    void*  mpVftable2;     // +0x04
-    char   pad008[0x3c];   // +0x08
-    bool   mFlag44;        // +0x44
-    char   pad045[0x33];   // +0x45..0x78
-    CPL();                                                      // 0x008286d0
-    ~CPL();                                                     // 0x00828670
-    bool   Init() { return ((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init(); }  // 0x00828250
-    void*  GetRootWindow();  // 0x00828100
-    void   SetKey(const wchar_t* key, uint32_t flags);          // 0x00827fc0 (ret 8)
-    void   SetRootWindowId(uint32_t id);                        // 0x00c87bc0 (ret 4)
-    bool   func24h();                                           // 0x00828be0
-    void   SetProp(uint32_t id, Variant_s00e2_b9d0* v, int a, int b);      // 0x00828c30 (ret 0x10)
-};
-__declspec(noinline) void* CPL::GetRootWindow() {
-    return as_ptr<::cSPUIPropertyLayout*>(this)->GetRootWindow();
-}
 }
 namespace civroll {
 struct cSPUIRolloverCivCityVehicle_s00e2_b9d0 : CPL
@@ -865,17 +829,16 @@ struct RBTree_s00e2_b9d0
     uint32_t  mnSize;      // +0x14
     uint32_t  mField18;    // +0x18
     uint32_t  mFieldF8;    // +0x1c
-    void DoNukeSubtree(void* node);                     // 0x00e2b680 (this = tree)
-    ~RBTree_s00e2_b9d0() { DoNukeSubtree(mpRoot); }
+    ~RBTree_s00e2_b9d0() { ((::CStringTree_s00e2_b680*)this)->DoNukeSubtree((::CStringNode_s00e2_b680*)mpRoot); }
 };
 }
 namespace civroll {
 struct cSPUIRolloverCivRelationship_s00e2_b9d0 : CPL
 {
-    cString_s00e2_b9d0      mString78;    // +0x78
-    cString_s00e2_b9d0      mString8c;    // +0x8c
-    cString_s00e2_b9d0      mStringA0;    // +0xa0
-    cString_s00e2_b9d0      mStringB4;    // +0xb4
+    SP::cString      mString78;    // +0x78
+    SP::cString      mString8c;    // +0x8c
+    SP::cString      mStringA0;    // +0xa0
+    SP::cString      mStringB4;    // +0xb4
     cStringVec   mVecC8;       // +0xc8
     char         padD4[8];     // +0xd4..0xdb
     RBTree_s00e2_b9d0       mMapDC;       // +0xdc
@@ -902,14 +865,6 @@ public:
     PV4                                                 // slots 56-59
     virtual IWindowEx* FindWindow(uint32_t id, int recurse);   // slot 60 (+0xf0)
 };
-}
-namespace civroll {
-struct cSPUILayoutManager
-{
-};
-}
-namespace civroll {
-cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();   // 0x00805070
 }
 namespace civroll {
 struct WStr_s00e2_b9d0
@@ -959,8 +914,7 @@ bool cSPUIRolloverCivCityVehicle::Init(uint32_t arg)
     if (cSPUIPropertyLayout_s00e2_9c80::Init()) {
         IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         if (!root->GetParent()) {
-            cSPUILayoutManager_s00e2_9c80* manager = SPUIHelpers::GetLayoutManager(arg);
-            IWindow_s00e2_9c80* main = manager->GetWorldMainWindow();
+            IWindow_s00e2_9c80* main = (IWindow_s00e2_9c80*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(arg);
             main->AddChild(root);
         }
         return true;
@@ -1142,7 +1096,7 @@ bool cSPUIRolloverCivCityHall::SetPrimaryPopulationGroupId(uint32_t id)
 }
 
 // helpers used by UpdatePlacement (slice s00e29c80)
-void* __cdecl GetActivePlanet();                                                // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                       // 0x01021260
 struct cPlanetOwner_s00e2_abc0 {
     void** GetObject();                                                         // 0x00b8dad0
 };
@@ -1160,9 +1114,9 @@ void cSPUIRolloverCivCityHall::UpdatePlacement()
     IWindow_s00e2_9c80* window = mLayout.FindWindowByID(0x6830fd8, true);
     uint32_t colour = -1;
     uint32_t value = colour;
-    if (GetActivePlanet()) {
+    if (SP::GetActivePlanet()) {
         AutoRefCount props;
-        cPlanetOwner_s00e2_abc0* owner = ((cActivePlanet_s00e2_abc0*)GetActivePlanet())->mOwner;
+        cPlanetOwner_s00e2_abc0* owner = ((cActivePlanet_s00e2_abc0*)SP::GetActivePlanet())->mOwner;
         if (owner) {
             IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
             props.Reset();
@@ -1259,22 +1213,12 @@ void cSPUIRolloverCivCityVehicle::SetPurposeIcon(int purpose)
 }
 
 // eastl rbtree node destruction (slice s00e2adb0)
-class cString_s00e2_b680
-{
-public:
-    ~cString_s00e2_b680();
-    char mData[0x10];
-};
 struct CStringNode_s00e2_b680
 {
     CStringNode_s00e2_b680* mpLeft;     // +0x00
     CStringNode_s00e2_b680* mpRight;    // +0x04
     uint8_t      mPad08[0x0c];          // +0x08
-    cString_s00e2_b680 mValue;          // +0x14
-};
-struct CStringTree_s00e2_b680
-{
-    void DoNukeSubtree(CStringNode_s00e2_b680* node);
+    SP::cString mValue;          // +0x14
 };
 extern "C" void EASTL_allocator_deallocate(void* p);
 
@@ -1284,7 +1228,7 @@ void CStringTree_s00e2_b680::DoNukeSubtree(CStringNode_s00e2_b680* node)
     while (node != 0) {
         DoNukeSubtree(node->mpLeft);
         CStringNode_s00e2_b680* right = node->mpRight;
-        node->mValue.~cString_s00e2_b680();
+        node->mValue.~cString();
         EASTL_allocator_deallocate(node);
         node = right;
     }
@@ -1296,7 +1240,7 @@ bool cSPUIRolloverCivCityVehicle_s00e2_b9d0::Initialize()
 {
     if (Init())
     {
-        SetPurposeIcon(0x338babf);
+        ((::cSPUIRolloverCivCityVehicle*)this)->SetPurposeIcon(0x338babf);
         return true;
     }
     return false;
@@ -1305,16 +1249,16 @@ bool cSPUIRolloverCivCityVehicle_s00e2_b9d0::Initialize()
 
 // @ 0x00e2c290
 namespace civroll {
-cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last)
+SP::cString* cStringVec::Erase(SP::cString* first, SP::cString* last)
 {
-    cString_s00e2_b9d0* oldEnd = mpEnd;
-    cString_s00e2_b9d0* newEnd = FUN_00e2a6f0(last, oldEnd, first);
-    cString_s00e2_b9d0* end = mpEnd;
-    cString_s00e2_b9d0* p = newEnd;
+    SP::cString* oldEnd = mpEnd;
+    SP::cString* newEnd = FUN_00e2a6f0(last, oldEnd, first);
+    SP::cString* end = mpEnd;
+    SP::cString* p = newEnd;
     while (p < end)
     {
-        p->~cString_s00e2_b9d0();
-        p = (cString_s00e2_b9d0*)((char*)p + 0x14);
+        p->~cString();
+        p = (SP::cString*)((char*)p + 0x14);
     }
     mpEnd -= last - first;
     return first;
@@ -1402,7 +1346,7 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
 
 // @ 0x00e2c2f0
 namespace civroll {
-void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value)
+void cStringVec::Insert(SP::cString* pos, uint32_t n, const SP::cString* value)
 {
     port_00e2c2f0::ElementVector* self = (port_00e2c2f0::ElementVector*)this;
     port_00e2c2f0::Element* position = (port_00e2c2f0::Element*)pos;
@@ -1470,7 +1414,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
         var.mFlags = 0;
         var.mTypeId = 0;
         var.Set(0x13, 9, &text, 0x10, 1);
-        layout->SetProp(id, &var, 1, 0);
+        ((cEntryMap*)layout)->Set(id, (const Variant_s0082_8c30*)&var, 1, 0);
         if (var.mFlags & 4)
             ((EA::Variant*)&var)->Destruct(0);
     }
@@ -1553,11 +1497,11 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 {
     if (mFlag44)
     {
-        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)SPUIHelpers_GetLayoutManager())->GetWorldMainWindow(0x5b598f6);
+        IWindowEx* world = (IWindowEx*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
     RBTree_s00e2_b9d0* tree = &mMapDC;
-    tree->DoNukeSubtree(tree->mpRoot);
+    ((::CStringTree_s00e2_b680*)tree)->DoNukeSubtree((::CStringNode_s00e2_b680*)tree->mpRoot);
     tree->mpAnchor = &tree->mpAnchor;
     tree->mpAnchorEnd = &tree->mpAnchor;
     tree->mpRoot = 0;
@@ -1570,7 +1514,7 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 }  // namespace civroll
 
 // the original reloads the vector's end after constructing the temporary
-static inline const cString_s00e2_b9d0* Fenced(const cString_s00e2_b9d0& v) { _ReadWriteBarrier(); return &v; }
+static inline const SP::cString* Fenced(const SP::cString& v) { _ReadWriteBarrier(); return &v; }
 
 // @ 0x00e2ca70
 namespace civroll {
@@ -1578,17 +1522,17 @@ void cStringVec::Index(uint32_t i)
 {
     if (i > (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20))
     {
-        Insert(mpEnd, i - (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20), Fenced(cString_s00e2_b9d0()));
+        Insert(mpEnd, i - (uint32_t)((int)((char*)mpEnd - (char*)mpBegin) / 20), Fenced(SP::cString()));
     }
     else
     {
-        Erase((cString_s00e2_b9d0*)((char*)mpBegin + i * 20), mpEnd);
+        Erase((SP::cString*)((char*)mpBegin + i * 20), mpEnd);
     }
 }
 }  // namespace civroll
 
 // @ 0x00e2cb00
-SP::cString_s00e2_cb00& cStringMap::operator[](const uint32_t& nKey)
+SP::cString& cStringMap::operator[](const uint32_t& nKey)
 {
     Node* pHeader = &m_stHeader;
     Node* pNode = m_pRoot;
@@ -1602,7 +1546,7 @@ SP::cString_s00e2_cb00& cStringMap::operator[](const uint32_t& nKey)
         }
     }
     if (pParent == pHeader || nKey < pParent->m_nKey) {
-        SP::cString_s00e2_cb00 cEmpty;
+        SP::cString cEmpty;
         Node* pInserted = Insert(pParent, nKey, cEmpty);
         if (pInserted != nullptr)
             pParent = pInserted;
@@ -1617,8 +1561,8 @@ bool cSPUIRolloverCivRelationship::Init()
     if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
         EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         if (!pRootWindow->GetParentWindow()) {
-            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
-            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((cSPUILayoutManager*)pLayoutManager)->GetWorldMainWindow(0x05b598f6));
+            ::cSPUILayoutManager* pLayoutManager = SPUIHelpers::GetLayoutManager();
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)pLayoutManager->GetWorldMainWindow(0x05b598f6));
             pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;
@@ -1976,28 +1920,28 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         if (mode == SP::kCivMode && otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mPersonality[((cCivilization*)playerCiv)->FUN_00bf0f40()].GetText(), f);
+                AddRow(this, rows, mPersonality[((cCivilization*)playerCiv)->FUN_00bf0f40()].c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation2(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooManyCities.GetText(), f);
+                AddRow(this, rows, mTooManyCities.c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->CalculateRelationshipCityProximity(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooClose.GetText(), f);
+                AddRow(this, rows, mTooClose.c_str(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation4(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mNemesis.GetText(), f);
+                AddRow(this, rows, mNemesis.c_str(), f);
                 rows++;
             }
         }
         if (pass == 0 && mode == SP::kSpaceMode && empireId != myEmpire) {
             if (rel < 0.0f && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) {
-                AddRow(this, rows, mTerrain.GetText(), -rel);
+                AddRow(this, rows, mTerrain.c_str(), -rel);
                 rows++;
             }
         }
@@ -2008,7 +1952,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
                 if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
                     id = *it;
                     WStr s;
-                    MakeWStr(s, LookupString(&id)->GetText());
+                    MakeWStr(s, LookupString(&id)->c_str());
                     SendText(this, rows, s, f);
                     rows++;
                 }

@@ -129,8 +129,9 @@ struct StrokeState_s008c_9e00 {
     int offY;               // +0x20
     int lastIndex;          // +0x24 segment counter + 1 of the cached offset
 };
-void addPointA(StrokeState_s008c_9e00* st, int x, int y, int on);              // 0x008c9b10 (cdecl)
-void addPointB(StrokeState_s008c_9e00* st, int x, int y, int on);              // 0x008c9be0 (cdecl)
+struct StrokeState;
+void addPointA(StrokeState* st, short x, short y, short on);                      // 0x008c9b10 (cdecl)
+void addPointB(StrokeState* st, short x, short y, short on);                      // 0x008c9be0 (cdecl)
 static __declspec(noinline) void FUN_008c9b70_s008c_9e00(StrokeState_s008c_9e00* st, int x1, int y1, int on1,
                                                 int x2, int y2, int on2)   // @ 0x008c9b70
 {
@@ -464,7 +465,7 @@ static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 // ---- items of slice s008caba0 end
 
 // @ 0x008c9b10
-void addPointA(StrokeState* st, short x, short y, short on)
+__declspec(noinline) void addPointA(StrokeState* st, short x, short y, short on)
 {
     int n = st->nA;
     st->nA = n + 3;
@@ -497,7 +498,7 @@ static void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1, short x
 }
 
 // @ 0x008c9be0
-void addPointB(StrokeState* st, short x, short y, short on)
+__declspec(noinline) void addPointB(StrokeState* st, short x, short y, short on)
 {
     int n = st->nB;
     st->nB = n + 3;
@@ -597,8 +598,8 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
             ny = ScaleTo(w8, ny, dd);
             nx = ScaleTo(w8, nx, dd);
         }
-        addPointA(st, x1 + ny, nx + y1, outer);
-        addPointB(st, x1 - ny, y1 - nx, outer);
+        addPointA((StrokeState*)st, x1 + ny, nx + y1, outer);
+        addPointB((StrokeState*)st, x1 - ny, y1 - nx, outer);
         return;
     }
 
@@ -657,9 +658,9 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         if (hitA == 0 && outer != 0) {
             FUN_008c9b70_s008c_9e00(st, x1 + o1x, y1 + o1y, outer, x1 + o2x, y1 + o2y, outer);
         } else {
-            addPointA(st, ixA, iyA, outer);
+            addPointA((StrokeState*)st, ixA, iyA, outer);
         }
-        add = addPointB;
+        add = (AddPointFn)addPointB;
         o2y = -o2y;
         o2x = -o2x;
         o1y = -o1y;
@@ -668,12 +669,12 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         px = ixA & 0xffff;
         py = iyA & 0xffff;
         if (hitB == 0 && outer != 0) {
-            addPointB(st, bx0, by1, outer);
-            addPointB(st, bx1, by2, outer);
+            addPointB((StrokeState*)st, bx0, by1, outer);
+            addPointB((StrokeState*)st, bx1, by2, outer);
         } else {
-            addPointB(st, ixB, iyB, outer);
+            addPointB((StrokeState*)st, ixB, iyB, outer);
         }
-        add = addPointA;
+        add = (AddPointFn)addPointA;
     }
 
     if (joinType == 0 || outer == 0) {

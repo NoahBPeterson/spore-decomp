@@ -19,7 +19,6 @@
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 #include <intrin.h>
-struct MissionWideString;
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 int GetUniverseContext();                           // 0x01021080
@@ -49,7 +48,6 @@ struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.c
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 struct SelfB_s00bdc350 {  // defined in SPGonzago/_at_00bd0000.cpp
     bool FUN_00bdc4a0(char);  // 0x00bdc4a0
@@ -204,7 +202,7 @@ public:
     bool IsActive();                                    // 0x00c44c80
     cPlanet* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
     void GetText(uint32_t id, wstring* pOut)            // 0x00c487d0
-    { ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)id, (int)pOut); }
+    { ((SP::cSPMission*)this)->SP::cSPMission::GetText(id, (eastl::basic_string<wchar_t, eastl::allocator>*)pOut); }
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
@@ -640,7 +638,7 @@ bool cTerraformMission_s00c61450::HandleMessage(unsigned int msg, void* arg)
     case 0x43f2583:
         // vtable +0xf8
         if (mMissionID == 0xd85005e9 && SP::GetActivePlanet() == (void*)GetTargetPlanet() && !IsFulfilled()) {
-            TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             ((Mission*)this)->FUN_00c61390(mTerraformState == 3);
         }
         break;
@@ -648,7 +646,7 @@ bool cTerraformMission_s00c61450::HandleMessage(unsigned int msg, void* arg)
     case 0x248976a:
     case 0x490d429:
         if (mMissionID == 0xd85005e9 && !IsFulfilled())
-            TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
         break;
     }
     return SP::cSPMission::HandleMessage(msg, arg);

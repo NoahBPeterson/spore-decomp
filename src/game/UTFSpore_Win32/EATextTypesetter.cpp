@@ -606,32 +606,32 @@ static __forceinline void AssignStr(
 EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
 {
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         _ReadWriteBarrier();
         InitStr(&mCharArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mAnalysisInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphLayoutInfoArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mGlyphIndexArray, d);
     }
     {
-        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* d = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
         InitVec(&mCharIndexArray, d);
     }
 
@@ -778,15 +778,14 @@ unsigned EA::Text::LineLayoutExt::GetGlyphDecoration(int type, unsigned a, unsig
 }
 
 namespace EA { namespace Text {
-}} struct FontSelectionTree {
+}} namespace EA { namespace Text { class FontSelection { public: struct Node; void DoNukeSubtree(Node* pNode); }; }} struct FontSelectionTree {
     uint32_t mCompare;
     void*    mpSentinel;
     void*    mpBegin;
     void*    mpRoot;
     uint32_t mCount;
     uint32_t mUnused[51];
-    void DoNukeSubtree(void* root); // 0x0088fda0
-    ~FontSelectionTree() { DoNukeSubtree(mpRoot); }
+    ~FontSelectionTree() { ((EA::Text::FontSelection*)this)->DoNukeSubtree((EA::Text::FontSelection::Node*)mpRoot); }   // 0x0088fda0
 }; namespace EA { namespace Text { using ::FontSelectionTree;
 
 struct TextStyleVec : public eastl::fixed_vector<const TextStyle*, 8, 1> {
@@ -2241,12 +2240,9 @@ struct SchedVec_lift {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc; void* mPad;
     SchedVec_lift(void* a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAlloc(a), mPad(0) {}
 };
-struct TextStyle_lift {
-    char data[0x278];
-    TextStyle_lift() { Ctor008941d0(); }
-    TextStyle_lift(const TextStyle_lift& s) { CopyCtor008945a0(s); }
-    void Ctor008941d0();                                     // 0x008941d0
-    void CopyCtor008945a0(const TextStyle_lift& s);          // 0x008945a0
+struct TextStyle_lift : EA::Text::TextStyle {
+    TextStyle_lift() {}                                      // 0x008941d0
+    TextStyle_lift(const TextStyle_lift& s) : EA::Text::TextStyle(s) {}   // 0x008945a0
     void Assign00894280(const TextStyle_lift& s);            // 0x00894280
 };
 struct StyleVec_lift {
@@ -2348,17 +2344,17 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
     EA::Text::Typesetter* const self = (EA::Text::Typesetter*)this;
     float width = x1 - x;
     float height = y1 - y;
-    float fontSize = *(const float*)(style->data + 0x200);
+    float fontSize = style->mfSize;
     float total = 0.0f;
     float maxW = 0.0f;
     uint32_t maxLines = 100000;
-    if (*(const int*)(style->data + 0x254) == 2) {
+    if ((int)style->mTextOverflow == 2) {
         LineLayout_lift tmpLayout(out);
         TextStyle_lift tmpStyle(*style);
-        *(int*)(tmpStyle.data + 0x254) = 0;
+        tmpStyle.mTextOverflow = (EA::Text::TextOverflow)0;
         LayoutParagraph(text, len, x, y, x1, y1, &tmpStyle, &tmpLayout, 0);
         float ratio;
-        if (*(const float*)(tmpStyle.data + 0x274) > 0.0f) ratio = *(const float*)(tmpStyle.data + 0x274) / *(const float*)(tmpStyle.data + 0x200);
+        if (tmpStyle.mfLineSpace > 0.0f) ratio = tmpStyle.mfLineSpace / tmpStyle.mfSize;
         else ratio = 1.0f;
         float a0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float a4 = (float)ceil(tmpLayout.mfA4);
@@ -2367,7 +2363,7 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         float b0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float b4 = (float)ceil(tmpLayout.mfA4);
         total = -(fontSize - (b0 - b4));
-        if (*(const int*)(tmpStyle.data + 0x250) != 2 && *(const int*)(tmpStyle.data + 0x250) != 1)
+        if ((int)tmpStyle.mTextWrap != 2 && (int)tmpStyle.mTextWrap != 1)
             maxW = tmpLayout.mfWidth;
     }
     self->Reset(true);
@@ -2378,16 +2374,16 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
     *mTextStyleArray.mpBegin = &mLayoutSettings.mTextStyleDefault;
     mpCurrentTextStyle = *mTextStyleArray.mpBegin;
     self->AddTextRun(text, len);
-    if (*(const int*)(style->data + 0x244) == 3 && len != 0 && text[len - 1] != 10)
+    if ((int)style->mHAlignment == 3 && len != 0 && text[len - 1] != 10)
         self->AddParagraphBreak();
     uint32_t state = mLineState;
     uint32_t lineLimit = maxLines;
-    if (*(const int*)(style->data + 0x254) == 2) lineLimit = (uint32_t)(int)(height / fontSize);
+    if ((int)style->mTextOverflow == 2) lineLimit = (uint32_t)(int)(height / fontSize);
     if (lineLimit == 0) lineLimit = 1;
     if (state != 2) {
         for (;;) {
             bool ellipsize;
-            if (*(const int*)(mpCurrentTextStyle->data + 0x254) == 2 && (maxLines > lineLimit || maxW > width)) {
+            if ((int)mpCurrentTextStyle->mTextOverflow == 2 && (maxLines > lineLimit || maxW > width)) {
                 ellipsize = true;
                 mbEllipsize = true;
             } else {
@@ -2399,8 +2395,8 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
             pLayout->mfA4 = (float)FloorThunk_011e0906(pLayout->mfA4);
             float d = (float)FloorThunk_011e0906(pLayout->mfA0) - (float)ceil(pLayout->mfA4);
             float scale;
-            if (mpCurrentTextStyle && *(const float*)(mpCurrentTextStyle->data + 0x274) > 0.0f)
-                scale = *(const float*)(mpCurrentTextStyle->data + 0x274) / *(const float*)(mpCurrentTextStyle->data + 0x200);
+            if (mpCurrentTextStyle && mpCurrentTextStyle->mfLineSpace > 0.0f)
+                scale = mpCurrentTextStyle->mfLineSpace / mpCurrentTextStyle->mfSize;
             else
                 scale = 1.0f;
             total = (float)FloorThunk_011e0906(d * scale) + total;
@@ -2415,7 +2411,7 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         }
     }
     float outY = y;
-    int va = *(const int*)(style->data + 0x248);
+    int va = (int)style->mVAlignment;
     if (va == 1) outY = ((height - total) * g_fHalf) * mLayoutSettings.mfYScale + y;
     else if (va == 2) outY = mLayoutSettings.mfYScale * total + y;
     ((EA::Text::LineLayout*)out)->OffsetSegment(0.0f, outY, 0, (out->mGlyphLayoutInfoArray.mpEnd - out->mGlyphLayoutInfoArray.mpBegin) >> 5);
@@ -2924,7 +2920,6 @@ struct VectorAllocator_s00898fc0 {
 struct AnalysisInfoVector_s00898fc0 {
     EA::Text::AnalysisInfo *mpBegin, *mpEnd, *mpCapacity;
     VectorAllocator_s00898fc0* mpAllocator;
-    EA::Text::AnalysisInfo* DoAllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);
     AnalysisInfoVector_s00898fc0& assign(const AnalysisInfoVector_s00898fc0& x);
 };
 EA::Text::AnalysisInfo* CopyInfo_s00898fc0(EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dest);
@@ -2936,7 +2931,7 @@ AnalysisInfoVector_s00898fc0& AnalysisInfoVector_s00898fc0::assign(const Analysi
     if (&x != this) {
         const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCapacity - mpBegin)) {
-            EA::Text::AnalysisInfo* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            EA::Text::AnalysisInfo* const pNewData = ((EA::Text::cvec<EA::Text::AnalysisInfo>*)this)->DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             if (mpBegin)
                 mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(EA::Text::AnalysisInfo));
             mpBegin = pNewData;
@@ -2972,7 +2967,6 @@ struct cRecordVector8_s00899110 {
     cRecord8_s00899110* mEnd;
     cRecord8_s00899110* mCapacity;
     cRecordAllocator_s00899110* mpAllocator;
-    cRecord8_s00899110* DoReallocate(u32_s00899110 nCount, cRecord8_s00899110* pFirst, cRecord8_s00899110* pLast);
     cRecordVector8_s00899110& operator=(const cRecordVector8_s00899110& x);
 };
 // @ 0x00899110
@@ -2981,7 +2975,7 @@ cRecordVector8_s00899110& cRecordVector8_s00899110::operator=(const cRecordVecto
     if (&x != this) {
         const u32_s00899110 nNewSize = (u32_s00899110)(x.mEnd - x.mBegin);
         if (nNewSize > (u32_s00899110)(mCapacity - mBegin)) {
-            cRecord8_s00899110* const pNewData = DoReallocate(nNewSize, x.mBegin, x.mEnd);
+            cRecord8_s00899110* const pNewData = (cRecord8_s00899110*)((EA::Text::cvec<EA::Text::GlyphInfo>*)this)->DoAllocateAndCopy(nNewSize, (const EA::Text::GlyphInfo*)x.mBegin, (const EA::Text::GlyphInfo*)x.mEnd);
             if (mBegin != 0) {
                 mpAllocator->Free(mBegin, (u32_s00899110)(mCapacity - mBegin) * sizeof(cRecord8_s00899110));
             }
@@ -3226,7 +3220,7 @@ struct Iter12_g8_moved { AnalysisInfo_s008997f0_g8* mpCurrent; Iter12_g8_moved()
 struct Iter32_g8_moved { GlyphLayoutInfo_s008997f0_g8* mpCurrent; Iter32_g8_moved() : mpCurrent(0) {} };
 Iter12_g8_moved AIUninitCopyImpl12_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, const void* tag);
 void AIFillN12_g8_moved(AnalysisInfo_s008997f0_g8* dest, unsigned int n, const AnalysisInfo_s008997f0_g8* value);
-void AIFill12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, const AnalysisInfo_s008997f0_g8* value);
+} namespace eastl { template <int b> struct fill_imp { template <class I, class T> static void do_fill(I first, I last, const T& value); }; } namespace ns008997f0_g8_moved {
 void AICopyBackward12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest);
 struct AINotTrivial_g8_moved {};
 Iter12_g8_moved AIUninitCopyImpl12b_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, AINotTrivial_g8_moved);
@@ -3250,7 +3244,7 @@ GlyphLayoutInfo_s008997f0_g8* AICopyRaw32_g8_moved(const GlyphLayoutInfo_s008997
 void AICopy32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest);
 static __forceinline void AICopyBackward_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, AnalysisInfo_s008997f0_g8* d) { AICopyBackward12_g8_moved(f, l, d); }
 static __forceinline void AICopyBackward_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, GlyphLayoutInfo_s008997f0_g8* d) { AICopyBackward32_g8_moved(f, l, d); }
-static __forceinline void AIFill_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, const AnalysisInfo_s008997f0_g8* v) { AIFill12_g8_moved(f, l, v); }
+static __forceinline void AIFill_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, const AnalysisInfo_s008997f0_g8* v) { eastl::fill_imp<0>::do_fill((EA::Text::AnalysisInfo*)f, (EA::Text::AnalysisInfo*)l, *(const EA::Text::AnalysisInfo*)v); }
 static __forceinline void AIFill_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, const GlyphLayoutInfo_s008997f0_g8* v) { AIFill32_g8_moved(f, l, v); }
 static __forceinline void AIFillN_g8_moved(AnalysisInfo_s008997f0_g8* d, unsigned int n, const AnalysisInfo_s008997f0_g8* v) { AIFillN12_g8_moved(d, n, v); }
 static __forceinline void AIFillN_g8_moved(GlyphLayoutInfo_s008997f0_g8* d, unsigned int n, const GlyphLayoutInfo_s008997f0_g8* v) { AIFillN32_g8_moved(d, n, v); }
@@ -4118,7 +4112,6 @@ struct RunVec {
     uint32_t pad1;
     RunInfo mBuffer[4];
     RunVec& operator=(const RunVec& o);
-    void DoAssign(const RunInfo* first, const RunInfo* last, struct ForwardTag tag);   // 0x0089ae20
 };
 // @ 0x0089d2b0
 RunVec& RunVec::operator=(const RunVec& o)
@@ -4129,7 +4122,7 @@ RunVec& RunVec::operator=(const RunVec& o)
         copy_705250((const Quad16*)last, (const Quad16*)mpEnd, (Quad16*)first);
         mpEnd -= (last - first);
         ForwardTag tag;
-        DoAssign(o.mpBegin, o.mpEnd, tag);
+        ((ns0089ae20::Vec16*)this)->assign((ns0089ae20::Rec16*)o.mpBegin, (ns0089ae20::Rec16*)o.mpEnd, *(int*)&tag);
     }
     return *this;
 }

@@ -6,6 +6,9 @@
 extern "C" char g_148256c[];
 
 #include "SP/Accessor.h"
+#include "eastl/string.h"
+#include "EA/IO/FileUtil.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "game/types.h"
@@ -63,6 +66,7 @@ struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     bool SetFlags(unsigned int);  // 0x0092fa90
     bool Start();  // 0x0092faf0
     bool Close();  // 0x0092f9e0
+    bool Stop();   // 0x0092f5f0
     FileWatcher* Construct();  // 0x0092f960
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
@@ -135,7 +139,7 @@ struct IntRbTree {
 // ---- items of slice s00e39ab0 end
 
 // ---- items of slice s00e4aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char szNameSimulator[];   // 0x013f09b4 "Simulator"
+extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 extern const wchar_t* gCatalogFileName;   // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
@@ -148,7 +152,6 @@ int FUN_00e4a8a0(int type);                                                  // 
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
-int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 template <uint32_t N> inline void CopyString(wchar_t (&dst)[N], const wchar_t* pSrc)
 {
@@ -157,7 +160,9 @@ template <uint32_t N> inline void CopyString(wchar_t (&dst)[N], const wchar_t* p
 }
 int wcsncmp(const wchar_t* pA, const wchar_t* pB, uint32_t n);
 using EA::IO::FileStream;
-void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
+EntryFindData* EntryFindFirst(const wchar_t* pPath, const wchar_t* pMask, EntryFindData* pData, bool b); // 0x0092e730
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x00472fe0
 struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -175,7 +180,6 @@ struct string16 {
             operator delete[](p);
     }
     const wchar_t* c_str() const { return mpBegin; }
-    void sprintf(const wchar_t* fmt, ...);   // 0x0041e050
 };
 struct string8 {
     char* mpBegin;
@@ -195,7 +199,6 @@ struct string8 {
     }
     const char* c_str() const { return mpBegin; }
     int size() const { return (int)(mpEnd - mpBegin); }
-    void sprintf(const char* fmt, ...);      // 0x00472fe0
 };
 struct cMapNode {
     cMapNode* mpRight;    // +0x00
@@ -410,8 +413,7 @@ struct FilePath {
 };
 struct cResManager {
     char pad[0x240];
-    bool Init();                                                 // 0x008de220
-    void SetCallback(void (*pFn)(const wchar_t*, uint32_t, uint32_t, uint32_t, uint32_t), void* pArg); // 0x0092f5d0
+    void SetCallback(int fn, int arg); // 0x0092f5d0
 };
 struct IReleaseManager {
 virtual void v00();
@@ -475,18 +477,16 @@ struct cMyMagicCommand {
 void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5);  // 0x00e4b5f0
 
 // ---- items of slice s00e4ba40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_allocName[];   // 0x013ebb38  allocation category string
-extern char g_allocSim[];    // 0x013f09b4  "Simulator"
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38
+extern "C" char g_13f09b4[];    // 0x013f09b4  "Simulator"
 char g_allocEASTL[] = "EASTL";  // 0x013f2150  ".../EASTL/allocator.h"
-extern char g_emptyStr[];    // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA  (shared empty)
-extern char g_emptyStr1[];   // 0x01667bad  &g_emptyStr + 1
-extern char g_fmtPctS[];     // 0x013fc850
+char g_fmtPctS[] = "%s";     // 0x013fc850
 void** g_appDataBegin = 0;   // 0x016ad100
 void** g_appDataEnd = 0;     // 0x016ad104
 void** g_appDataCap = 0;     // 0x016ad108
-extern char g_zero2[];    // 0x016ad068
-extern char g_zero9[];    // 0x016ad174
-extern char g_def3v[];    // 0x016ad070  default 3-vector
+char g_zero2[8];      // 0x016ad068
+char g_zero9[0x24];    // 0x016ad174
+char g_def3v[12];     // 0x016ad070  default 3-vector
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -498,7 +498,6 @@ int   atoi_(const char* s);                      // 0x011e0e4e
 char* strchr_(const char* s, int c);             // 0x011e0f2c
 void  FUN_00e82280(void);                        // 0x00e82280
 void  FUN_00e82490(void);                        // 0x00e82490
-void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 0x00926020
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
@@ -507,8 +506,7 @@ struct EaString {
     char* mpBegin_00;    // +0x00
     char* mpEnd_04;      // +0x04
     char* mpCap_08;      // +0x08
-    void  sprintf_(const char* fmt, ...);       // 0x00472fe0
-    void  SetEmpty(void) { mpBegin_00 = g_emptyStr; mpEnd_04 = g_emptyStr; mpCap_08 = g_emptyStr1; }
+    void  SetEmpty(void) { mpBegin_00 = (char*)gEmptyString16; mpEnd_04 = (char*)gEmptyString16; mpCap_08 = (char*)gEmptyString16 + 1; }
     // free the owned buffer when it is not the shared empty sentinel
     void  FreeIfOwned(void) {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
@@ -519,7 +517,6 @@ struct EaStringW {                     // eastl::basic_string<wchar_t>
     wchar_t* mpBegin_00;
     wchar_t* mpEnd_04;
     wchar_t* mpCap_08;
-    void  sprintf_w(const wchar_t* fmt, ...);       // 0x0041e050  WStr_Format
     void  FreeIfOwned(void) {
         if (mpEnd_04 - mpBegin_00 > 2 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
@@ -529,6 +526,10 @@ struct MapBase {                        // rbtree map initialised at +4
     uint mData_00[7];               // +0x00 .. +0x1b
     void  init(uint a, uint b);         // 0x00b72080
     void  SetSerializer();              // 0x00c2e4e0
+};
+struct string8_s00b1b980;
+struct StrIntMap {                      // defined in SPGonzago/_at_00b10000.cpp
+    int* Index(string8_s00b1b980 const&);  // 0x00b1c220  operator[]
 };
 struct MapStrInt {                      // eastl::map<eastl::string,int>
     void*    mpvptr_00;                 // +0x00
@@ -540,7 +541,6 @@ struct MapStrInt {                      // eastl::map<eastl::string,int>
     int      mnSize_14;                 // +0x14
     uint     mPad_18;                   // +0x18
     int*  at(const EaString* key);          // 0x00e4bda0  (int-keyed lookup/insert)
-    int*  FUN_00b1c220(const EaString* key); // 0x00b1c220  operator[]
     void* find(void** out, const void* key); // 0x00b20930  ?Find@MapStrFind
 };
 struct SimpleVec {                      // SimpleVector<void*> (begin/end/capacity)
@@ -615,7 +615,7 @@ struct StreamBuffer {
     void dtor(void);                         // 0x0093b5a0
 };
 uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
-void* FindNext(void* h, uint a);                                   // 0x0092e8e0
+EntryFindData* EntryFindNext(EntryFindData* pData, bool b);        // 0x0092e8e0
 struct sFindData {            // the record DirectoryFindFirst returns
     wchar_t mName[0x104];     // +0x000
     bool    mbIsDirectory;    // +0x208
@@ -635,11 +635,10 @@ struct FieldDefFull {
     uint mPad_1c;
     uint mFlags_20;
 };
-uint MainArguments(void* args, int* count, int a, int b);       // 0x00838020
 uint OptionArguments(void* args, const char* name, int* count, int a, int b); // 0x00838130
 void* sStringToData(void* s, void* fd);                         // 0x00e4aad0
 void* sAssetCreate(void* a, void* b, void* c);      // 0x00e4b730
-void* CreateParser(void);                          // 0x008408d0
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }  // 0x008408d0
 // ---- items of slice s00e4ba40 end
 
 // ---- items of slice s005f4310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -656,7 +655,6 @@ void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  //
 
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_014824ec[];      // 0x014824ec vtable of cRefHolder
-extern void* __cdecl FUN_00926020(int size, const char* tag, int a, int b, int c, int d);   // 0x00926020 ZoneObject_new
 namespace SP {
 cTypeDef* g_pTypeList;                                  // 0x016ad064
 }
@@ -708,7 +706,6 @@ virtual void m18();
 virtual void m19();
     virtual void AddDirectory(int a, void* dir, int priority);              // +0x50
 };
-extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 // ---- items of slice s00e49a40 end
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -879,11 +876,11 @@ int sHash(char const * s)
 void* FUN_00e4a9f0(const wchar_t* path)
 {
     cDatabaseDirectoryFiles* files =
-        (cDatabaseDirectoryFiles*)FUN_00926020(0x168, "Simulator", 0, 0, 0, 0);
+        (cDatabaseDirectoryFiles*)EA::Allocator::ZoneObject::operator new(0x168, "Simulator", 0, 0, 0, 0);
     files = files != 0 ? files->Construct(path, 0) : 0;
     files->Release();
     files->SetMode(3, 4, 0);
-    GetManager_s00e4_9a40()->AddDirectory(1, files, 100);
+    ((IResManager*)SP::ResourceManager())->AddDirectory(1, files, 100);
     return files;
 }
 
@@ -1096,7 +1093,7 @@ bool IEditorStream::CreateResource(uint32_t param1, ISimulatorObject** ppOut, ui
 {
     if (!ppOut)
         return false;
-    cEditorResource_s00e4_af90* pResource = new (szNameSimulator, 0, 0, 0, 0) cEditorResource_s00e4_af90;
+    cEditorResource_s00e4_af90* pResource = new (g_13f09b4, 0, 0, 0, 0) cEditorResource_s00e4_af90;
     *ppOut = (ISimulatorObject*)pResource;
     if (!pResource)
         return false;
@@ -1218,7 +1215,7 @@ MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapN
         side = 1;
     else
         side = 0;
-    MapNode_s00e4_b280* pNew = (MapNode_s00e4_b280*)operator_new(0x24, g_allocEASTL, 0, 0, g_allocName, 0xd1);
+    MapNode_s00e4_b280* pNew = (MapNode_s00e4_b280*)operator new[](0x24, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
     new (&pNew->mKey) KeyString_s00e4_b280(pKey);
     RBTreeInsert(pNew, pParent, (MapNode_s00e4_b280*)&mAnchor, side);
     ++mnSize;
@@ -1230,28 +1227,28 @@ MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapN
 static __declspec(noinline) void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
 {
     string16 path;
-    path.sprintf(L"%s%s", pA, pB);
+    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", pA, pB);
     CopyString(pInfo->mName, pA);
     CopyString(pInfo->mType, pB);
     CopyString(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&(const FilePath&)FilePath(path.c_str()))->GetExtension());
-    pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
+    pInfo->mTime = (uint32_t)EA::IO::File::GetTime(path.c_str(), (EA::IO::FileTimeType)2);
 }
 
 // @ 0x00e4b470
 static __declspec(noinline) void SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
 {
     string16 path;
-    path.sprintf(L"%s%s", pDir, gCatalogFileName);
+    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", pDir, gCatalogFileName);
     FileStream fs((const char*)0);
     fs.SetPath(path.c_str());
     fs.Open(2, 2, 1, 0);
     string8 line;
-    line.sprintf("%d version", version);
+    StrSprintf((BasicString8*)&line, "%d version", version);
     EA::IO::WriteString(&fs, line.c_str(), line.size(), 1);
     for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement((RBNode*)pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
-        entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
+        StrSprintf((BasicString8*)&entry, "%s %d", pVar->mName.c_str(), pVar->mValue);
         EA::IO::WriteString(&fs, entry.c_str(), entry.size(), 1);
     }
     fs.Close();
@@ -1276,7 +1273,7 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
     const wchar_t* pName = (const wchar_t*)p3;
     if (wcscmp(((EA::IO::FilePath_s0093_0180*)&(const FilePath&)FilePath(pName))->GetExtension(), L".cel") != 0)
         return;
-    cFileChangeMessage_s00e4_b5f0* pMsg = new (szNameSimulator, 0, 0, 0, 0) cFileChangeMessage_s00e4_b5f0;
+    cFileChangeMessage_s00e4_b5f0* pMsg = new (g_13f09b4, 0, 0, 0, 0) cFileChangeMessage_s00e4_b5f0;
     sFileInfoData* __restrict pInfo = &pMsg->mInfo;
     SP_sFileInfo(pInfo, pDirectory, pName);
     pMsg->mFlags = p5;
@@ -1288,14 +1285,14 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
 cResManager* FUN_00e4b6c0(void* p1, void* p2)
 {
     cResManager* pManager;
-    void* pMem = operator new[](0x240, szNameSimulator, 0, 0, 0, 0);
+    void* pMem = operator new[](0x240, g_13f09b4, 0, 0, 0, 0);
     if (pMem) {
         pManager = ((cResManager*)((FileWatcher*)pMem)->Construct());
     } else {
         pManager = 0;
     }
-    pManager->Init();
-    pManager->SetCallback(&SP_sFileChange, p2);
+    ((EA::ResourceMan::Manager*)pManager)->EA::ResourceMan::Manager::Init();
+    pManager->SetCallback((int)&SP_sFileChange, (int)p2);
     ((FileWatcher*)pManager)->SetFlags(8);
     ((FileWatcher*)pManager)->SetPath((unsigned short const*)p1);
     ((FileWatcher*)pManager)->Start();
@@ -1337,11 +1334,11 @@ void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p
     key.mType = hash;
     key.mGroup = pKey->mHash;
     string16 name;
-    name.sprintf(L"%S.%S", pName, (const wchar_t*)pKey->mGroup);
+    ((eastl::basic_string<wchar_t>*)&name)->sprintf(L"%S.%S", pName, (const wchar_t*)pKey->mGroup);
     void* pManager = SP::ResourceManager();
     ((void(__thiscall*)(void*, AssetKey_s00e4_b730*, const wchar_t*))((*(void***)pManager)[0x80 / 4]))(pManager, &key, name.c_str());
     cAsset_s00e4_b730* pAsset = 0;
-    void* pMem = operator new[](0x20, szNameSimulator, 0, 0, 0, 0);
+    void* pMem = operator new[](0x20, g_13f09b4, 0, 0, 0, 0);
     if (pMem) {
         pAsset = new (pMem) cAsset_s00e4_b730;
     }
@@ -1360,8 +1357,8 @@ void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p
 bool FUN_00e4b870()
 {
     string16 dir;
-    dir.sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
-    void* pFind = DirectoryFindFirst(dir.c_str(), L"*.cel", 0, 0);
+    ((eastl::basic_string<wchar_t>*)&dir)->sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
+    void* pFind = EntryFindFirst(dir.c_str(), L"*.cel", 0, false);
     if (pFind) {
         EntryFindFinish((EntryFindData*)pFind);
         return true;
@@ -1381,7 +1378,7 @@ void FUN_00e4b910(const wchar_t* pText)
         pEntry->mpResource = 0;
     }
     ISearchObject* pObject = (ISearchObject*)pEntry->mpObject;
-    pObject->Shutdown();
+    ((FileWatcher*)pObject)->Stop();
     ((FileWatcher*)pObject)->Close();
     if (pObject)
         pObject->Destroy(1);
@@ -1546,9 +1543,9 @@ __forceinline void PushBack_s00e4bca0(SimpleVec& v, void* const& value)
 // @ 0x00e4bca0
 void FUN_00e4bca0(void* param_1, void* param_2)
 {
-    cMyMagicCommand_s00e4_ba40* cmd = new (g_allocSim, 0, 0, 0, 0) cMyMagicCommand_s00e4_ba40;
+    cMyMagicCommand_s00e4_ba40* cmd = new (g_13f09b4, 0, 0, 0, 0) cMyMagicCommand_s00e4_ba40;
     void* entry = cmd;
-    cAppDataItem_s00e4bca0* item = (cAppDataItem_s00e4bca0*)operator new[](0x28, g_allocSim, 0, 0, 0, 0);
+    cAppDataItem_s00e4bca0* item = (cAppDataItem_s00e4bca0*)operator new[](0x28, g_13f09b4, 0, 0, 0, 0);
     item->mpKey_10 = param_2;
     item->mField_14 = 0;
     item->mField_08 = 0;
@@ -1611,9 +1608,9 @@ void* FUN_00e4be50(const char* s)
     uint len = (uint)(p - q);
     char* dst;
     if (len + 1 > 1) {
-        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, g_allocName, 0xd1);
+        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
     } else {
-        dst = g_emptyStr;
+        dst = (char*)gEmptyString16;
     }
     memcpy_(dst, s, len);
     char* endp = dst + len;
@@ -1624,7 +1621,7 @@ void* FUN_00e4be50(const char* s)
     key.mpCap_08 = 0;
     int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.at(&key);
     (void)hash;
-    if (slot != (int*)((char*)&g_emptyStr)) {
+    if (slot != (int*)((char*)gEmptyString16)) {
         // assign the key into the map node's string
         ((BasicString*)((char*)slot))->assign(dst, endp);
     }
@@ -1658,8 +1655,8 @@ void FUN_00e4bff0(const char* key, int value)
     struct { EaString s; uint pad_0c; } frame;
     EaString& s = frame.s;
     s.SetEmpty();
-    s.sprintf_(g_fmtPctS, key);
-    int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.FUN_00b1c220(&s);
+    StrSprintf((BasicString8*)&s, g_fmtPctS, key);
+    int* slot = ((StrIntMap*)&gspAppDataGlobals_s00e4_ba40->mFieldMap_28)->Index(*(const string8_s00b1b980*)&s);
     *slot = value;
     s.FreeIfOwned();
 }
@@ -1669,7 +1666,7 @@ static __declspec(noinline) bool SP_sAppDataCompile(void* arg, const sFileInfoDa
 {
     gspAppDataGlobals->mpArgScript->v10(0);
     string8 path;
-    path.sprintf("%S%S", pInfo->mName, pInfo->mType);
+    StrSprintf((BasicString8*)&path, "%S%S", pInfo->mName, pInfo->mType);
     gspAppDataGlobals->mUnk24 = (uint32_t)arg;
     const bool ok = gspAppDataGlobals->mpArgScript->ParseFile(path.c_str());
     gspAppDataGlobals->mUnk24 = 0;
@@ -1683,10 +1680,10 @@ static __declspec(noinline) bool SP_sAppDataCompile(void* arg, const sFileInfoDa
 void SP_sReadAppDataResource(const char* dir, int threshold)
 {
     EaStringW path;
-    path.mpBegin_00 = (wchar_t*)g_emptyStr;
-    path.mpEnd_04   = (wchar_t*)g_emptyStr;
+    path.mpBegin_00 = gEmptyString16;
+    path.mpEnd_04   = gEmptyString16;
     path.mpCap_08   = (wchar_t*)0x1667bae;
-    path.sprintf_w(L"%s%s", dir, *(void**)0x15a5c20);
+    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", dir, *(void**)0x15a5c20);
 
     const char* pNoPath = 0;
     FileStream fs(pNoPath);
@@ -1709,7 +1706,7 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
             if (sp) {
                 ((BasicString*)&fld)->assign(line, sp);
                 int v = atoi_(sp);
-                int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.FUN_00b1c220(&fld);
+                int* slot = ((StrIntMap*)&gspAppDataGlobals_s00e4_ba40->mFieldMap_28)->Index(*(const string8_s00b1b980*)&fld);
                 *slot = v;
             }
             fld.FreeIfOwned();
@@ -1739,7 +1736,7 @@ char SP_sIsUpToDate(void* obj)
 {
     EaString key;
     key.SetEmpty();
-    key.sprintf_(g_fmtPctS, (char*)obj + 0x200);
+    StrSprintf((BasicString8*)&key, g_fmtPctS, (char*)obj + 0x200);
     void* out;
     void* node = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.find(&out, &key);
     uint stamp;
@@ -1760,7 +1757,7 @@ char SP_sIsUpToDate(void* obj)
 // @ 0x00e4c440
 void SP_sCellResourceCompileAll(const wchar_t* pDir, void* pArg)
 {
-    sFindData* pFind = (sFindData*)DirectoryFindFirst(pDir, L"*.cel", 0, 0);
+    sFindData* pFind = (sFindData*)EntryFindFirst(pDir, L"*.cel", 0, false);
     bool bMore = true;
     while (pFind && bMore) {
         if (!pFind->mbIsDirectory) {
@@ -1771,7 +1768,7 @@ void SP_sCellResourceCompileAll(const wchar_t* pDir, void* pArg)
                     SP_sAppDataCompile(pArg, &info);
             }
         }
-        bMore = FindNext(pFind, 0) != 0;
+        bMore = EntryFindNext((EntryFindData*)pFind, false) != 0;
     }
     if (pFind)
         EntryFindFinish((EntryFindData*)pFind);
@@ -1856,7 +1853,7 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
     }
     if ((*(u8*)(type + 0x10) & 1) != 0) {
         int local;
-        MainArguments(args, &local, 1, 0x7fffffff);
+        ((EA::ArgScript::cArguments*)args)->MainArguments(&local, 1, 0x7fffffff);
         *(void**)((char*)this + 0x18) = sAssetCreate((void*)*(uint*)&local, (void*)type, (char*)this + 0x1c);
     }
     void* dst;
@@ -1912,7 +1909,7 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
 // @ 0x00e4c8c0
 void FUN_00e4c8c0(void)
 {
-    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)operator new[](0x58, g_allocSim, 0, 0, 0, 0);
+    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)operator new[](0x58, g_13f09b4, 0, 0, 0, 0);
     if (g != 0) {
         g->mPoolList_44.clear();
         g->mFieldMap_28.mAnchorL_04 = &g->mFieldMap_28.mAnchorL_04;
@@ -1928,8 +1925,8 @@ void FUN_00e4c8c0(void)
     }
     gspAppDataGlobals_s00e4_ba40 = g;
     g->mpParser_20 = 0;
-    (void)ZoneObjectNew(8, "App", 0, 0, 0, 0);
-    void* ps = CreateParser();
+    (void)EA::Allocator::ZoneObject::operator new(8, "App", 0, 0, 0, 0);
+    void* ps = EA::ArgScript::CreateParser();
     g->mpParser_20 = ps;
     (*(void(__thiscall**)(void*))(*(int*)ps))(ps);
     (*(void(__thiscall**)(void*))(*(int*)ps + 8))(ps);
@@ -1978,7 +1975,6 @@ void FUN_00e4c9e0()
 
 void FUN_00e4c130(void* p);                 // 0x00e4c130
 void FUN_00e4c440(void* s, void* p);        // 0x00e4c440
-unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...);  // 0x0041e050
 
 // @ 0x00e4cad0
 void* FUN_00e4cad0(const wchar_t* name, int line)
@@ -1991,11 +1987,11 @@ void* FUN_00e4cad0(const wchar_t* name, int line)
     wchar_t buf1[6];
     buf1[0] = 0x67bac & 0xffff; buf1[1] = 0x67bac & 0xffff; buf1[2] = 0x67bae & 0xffff;
     void* dd = GetDataDir((void*)name);
-    WStr_Format(buf1, L"%s%s", dd);
+    ((eastl::basic_string<wchar_t>*)buf1)->sprintf(L"%s%s", dd);
     wchar_t buf2[6];
     buf2[0] = 0x67bac & 0xffff; buf2[1] = 0x67bac & 0xffff; buf2[2] = 0x67bae & 0xffff;
     void* dd2 = GetDataDir((void*)name);
-    WStr_Format(buf2, L"%s%sBinary/", dd2);
+    ((eastl::basic_string<wchar_t>*)buf2)->sprintf(L"%s%sBinary/", dd2);
     if (FUN_00e4b870()) {
         void* v = FUN_00e4a9f0(buf2);
         *(void**)((char*)obj + 0xc) = v;

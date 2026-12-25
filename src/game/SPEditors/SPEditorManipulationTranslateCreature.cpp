@@ -30,6 +30,7 @@ namespace eastl { struct rbtree_node_base; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void Clear();  // 0x00488980
+    ~cSPEditorLimbStructure_s0048_8600();  // 0x00488900
     void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
 }; }
 namespace SP {
@@ -558,9 +559,8 @@ void FUN_005bdd90(void* key, void* parent, void* val, uint flag);  // 0x005bdd90
 void* FUN_0044ae00(void* blk, int a, int b);         // 0x0044ae00  cSPEditorBlock::GetBBox
 void* FUN_005bd7c0(void* self, void* out, float a,
                    float b, float c);                // 0x005bd7c0  PickPlaneOfSymmetry
-struct cSPEditorLimbStructure {
-  void Destroy();                 // 0x00488900
-};
+namespace SP { struct cSPEditorBlock_s004a_5970; namespace EditorUtils { bool IsLimbPart(cSPEditorBlock_s004a_5970* block); } }  // 0x004a6270
+struct cRefCounted;
 struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
   char  pad04[0x04];
   int   mMapHead[4];              // +0x04
@@ -591,7 +591,7 @@ namespace SP {
   void** mpEnd;
   void** mpCap;
   void Erase(void* first, void* last);             // 0x00454280
-  __declspec(noalias) void DoInsert(void* end, void* val);             // 0x00454ee0
+  __declspec(noalias) void DoInsertValue(cRefCounted** end, cRefCounted** val);             // 0x00454ee0
 }; namespace SP { using ::RefPtrVec;
 struct s005b_df70_Blk {
   virtual void v0();
@@ -604,7 +604,7 @@ struct s005b_df70_Model : SP::cSPEditorModel {
   int GetBlockCount();                             // 0x004accf0
 };
 struct s005b_df70_Spine {
-  void CalcVertebraPhysicsBoundingBox(float scale, const cSPTransform& xf, cSPBoundingBox& box); // 0x005ce680
+  void CalcVertebraPhysicsBoundingBox(float scale, unsigned char* shape, float* out); // 0x005ce680
 };
 }
 extern "C" const float G_015eaac4[3];              // 0x015eaac4
@@ -617,7 +617,7 @@ bool cSPEditorManipulationTranslateCreature::OnMouseUp(int, int, int, int)
         mModel.mpObject->SetColliding(mModelUsingSymmetry);
     if (mSpine.mpObject) {
         ((SP::cSpine76*)mSpine.mpObject)->Refresh();
-        mSpine.mpObject->Update(0, mModel.mpObject);
+        ((SP::cSPEditorSpine*)mSpine.mpObject)->Update(0, (SP::cSPEditorModel*)mModel.mpObject);
     }
     bool colliding = mModel.mpObject->IsColliding();
     mModel.mpObject->SetColliding(false);
@@ -734,7 +734,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::fn5de60()
     ((SP::cSPEditorLimbStructure_s0048_8600*)p)->Clear();
     p = ((void**)mLimbsBegin)[i];
     if (p != 0) {
-      ((cSPEditorLimbStructure*)p)->Destroy();
+      ((SP::cSPEditorLimbStructure_s0048_8600*)p)->~cSPEditorLimbStructure_s0048_8600();
       operator delete[](p);
     }
   }
@@ -779,7 +779,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
   for (int i = 0; i < count; ++i) {
     SP::s005b_df70_Model* m = *(SP::s005b_df70_Model**)((char*)this + 0x1c);
     EA::AutoRefCount_s005b_eaf0<SP::s005b_df70_Blk> blk((SP::s005b_df70_Blk*)m->GetBlock((uint)i));
-    if (blk->HasAnyBlockFlag() && (unsigned char)FUN_004a6270(blk) == 0) {
+    if (blk->HasAnyBlockFlag() && !SP::EditorUtils::IsLimbPart((SP::cSPEditorBlock_s004a_5970*)(SP::s005b_df70_Blk*)blk)) {
       SP::s005b_df70_Blk* key = blk;
       int _d1 = count, _d2 = count, _d3 = count, _d4 = count, _d5 = count, _d6 = count, _d7 = count;
       float* v = ((cSPEditorManipulationTranslateCreature_s005b_dca0*)((char*)this + 0x48))->fn5ded0((float*)&key);
@@ -816,7 +816,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
       bool isVert1 = ((*(uint*)((char*)blk.mpObject + 0xdc8) >> 7) & 1) != 0;
       if (isVert1) {
         (*(SP::s005b_df70_Spine**)((char*)this + 0x20))->CalcVertebraPhysicsBoundingBox(
-            *(float*)((char*)blk.mpObject + 0x1d8), *(const cSPTransform*)&xform, *(cSPBoundingBox*)&box);
+            *(float*)((char*)blk.mpObject + 0x1d8), (unsigned char*)&xform, (float*)&box);
       } else {
         box = *(const BBox*)&blk->GetBBox(1, true, false);
         ((cSPBoundingBox*)&box)->Transform(*(const cSPTransform*)&xform);
@@ -861,7 +861,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
             blk->AddRef();
           }
         } else {
-          vlist->DoInsert(vlist->mpEnd, &blk.mpObject);
+          vlist->DoInsertValue((cRefCounted**)vlist->mpEnd, (cRefCounted**)&blk.mpObject);
         }
       }
     }

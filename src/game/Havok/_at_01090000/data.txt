@@ -1,1 +1,5 @@
 01485378 g_zero
+01471064 g_floatEpsilon
+014a1ae0 kPi_s0109
+0149e14c kNegPi_s0109
+01446dec kTwoPi_s0109

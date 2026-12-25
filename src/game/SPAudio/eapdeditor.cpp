@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
+void NoOp(void);   // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { class _class; }}}
 namespace EA { namespace Audio { namespace Eapd { void gfxstub_new(EA::Audio::Eapd::_class **, void *, char const *); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
@@ -237,7 +238,7 @@ extern "C" void* inlet_new(void* x, void* dest, t_symbol s1, t_symbol s2) throw(
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void sys_gui(const char* fmt, ...);
+#define sys_gui ((void (*)(const char* fmt, ...))&::NoOp)   // 0x00c2e4e0
 }
 }
 }
@@ -568,7 +569,7 @@ extern int glist_deselecting;           // 0x16754dc
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern const char* cursorlist[7];       // 0x1554290
+const char* cursorlist[7] = { "right_ptr", "arrow", "sb_v_double_arrow", "plus", "hand2", "circle", "X_cursor" };       // 0x1554290
 }
 }
 }
@@ -711,7 +712,7 @@ void    gobj_vis(t_gobj_s00a4_d340* x, t_glist_s00a4_d340* parent, int flag);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    canvas_drawredrect(t_glist_s00a4_d340* x, int doit);
+void      canvas_drawredrect(t_glist* x, int doit);
 }
 }
 }
@@ -1151,7 +1152,7 @@ void glist_add(t_glist_s00a4_d340* x, t_gobj_s00a4_d340* y)
             rtext_new(x, ob);
         if (x->gl_editor && x->gl_isgraph && !x->gl_goprect && pd_checkobject(&y->g_pd)) {
             x->gl_goprect = 1;
-            canvas_drawredrect(x, 1);
+            canvas_drawredrect((t_glist*)x, 1);
         }
     }
     if (glist_isvisible(x))

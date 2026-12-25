@@ -513,9 +513,6 @@ class __declspec(novtable) cSPUILayout : public ::cSPUILayout {
 };
 }
 namespace SP {
-void operator delete[](void* p);  // 0x00f47380
-}
-namespace SP {
 template <class T>
 class vector {
  public:
@@ -859,7 +856,7 @@ struct cSPVerbLevelMirror {
   uint32_t mPad00[0x16];  // +0x00..0x57
   int mDisplayedLevel;    // +0x58
 };
-extern cSPVerbLevelMirror* g_p015ee298;  // 0x015ee298
+cSPVerbLevelMirror* g_p015ee298;  // 0x015ee298
 namespace EA {
 struct Variant_s005e_4190 {
   uint32_t mData0;

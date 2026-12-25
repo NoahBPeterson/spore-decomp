@@ -44,7 +44,7 @@ struct Mutex
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
     __forceinline void Lock(u32 id) { ((EA::Thread::Mutex*)this)->Lock(*(const unsigned int*)id); }
-    void   Unlock();                       // @ 0x922270
+    __forceinline void Unlock() { ((EA::Thread::Mutex*)this)->Unlock(); }   // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
 struct Voice

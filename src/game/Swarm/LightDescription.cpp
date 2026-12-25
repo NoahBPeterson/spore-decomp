@@ -160,7 +160,9 @@ extern const char g_str_LightSize[] = "ArgScript/LightSize";         // 0x014589
 extern const char g_str_LightSpotWidth[] = "ArgScript/LightSpotWidth";    // 0x01458900
 extern const char g_str_LightEffect[] = "ArgScript/LightEffect";       // 0x014589a0
 extern const char g_str_GroupLight[] = "ArgScript/GroupLight";        // 0x01458988
-extern const char g_str_ambient[];           // 0x01565248 (table->name)
+struct LightTypeName { const char* mpName; int mType; };
+LightTypeName g_str_ambient[] = {            // 0x01565248
+    { "ambient", 0 }, { "dir", 1 }, { "directional", 1 }, { "point", 2 }, { "spot", 3 }, { "area", 4 }, { 0, 0 } };
 extern const char g_str_penumbra[] = "penumbra";          // 0x014589b8
 extern const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
 extern void* g_vtbl_LightType;      // 0x01458870
@@ -204,7 +206,6 @@ struct FVec5 {                       // 5-word eastl::vector<float>
     float* mpEnd;
     float* mpCapacity;
     int mAllocator[2];
-    void assign(const FVec5& src);                       // 0x50d4e0
     void reserve(int n, const int* alloc);               // 0x4aa350
     float* insert_end(float* first, unsigned int n);     // 0x11e0744
     __forceinline void copy_construct(const FVec5& src)
@@ -281,6 +282,7 @@ struct FloatVec {
     const char* mpName;
     int mpExtra;
     void DoInsertValue(float* pos, const float& v);   // 0x00455660 (ret 8)
+    FloatVec& operator=(const FloatVec& src);         // 0x0050d4e0
     bool empty() const { return mpBegin == mpEnd; }
     void push_back(const float& v)
     {
@@ -387,14 +389,8 @@ struct DescInstaller {
 // ---- items of slice s00a987c0 end
 
 // ---- local stand-ins for the unnamed retail callees of the byte-exact s00a987c0 / s00a98b00 bodies
-extern "C" unsigned char g_01565230[];                        // 0x01565230 (light command record table)
-extern "C" unsigned char g_01565234[];                        // 0x01565234
-extern "C" unsigned char g_01565238[];                        // 0x01565238
-extern "C" unsigned char g_0156523c[];                        // 0x0156523c
-extern "C" unsigned char g_01565240[];                        // 0x01565240
-extern "C" unsigned char g_01565244[];                        // 0x01565244
 struct C_0083c780_s00a987c0 { void FUN_0083c780(unsigned int, unsigned int); }; // 0x0083c780
-struct C_00fd9450_s00a987c0 { void FUN_00fd9450(unsigned int); };               // 0x00fd9450
+namespace EA { namespace Text { class Font { public: virtual void SetUserData(void* p); }; } }   // 0x00fd9450
 struct il2c_vc0_s00a987c0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(int, int);
@@ -498,11 +494,11 @@ struct Vector_00a98670 {
     void* mAllocator[2];
     Vector_00a98670() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
-} struct Fields_00a98670 {
+} struct AppPropsFields {
     char mFields[0x30];
-    Fields_00a98670();   // 0x0083cdd0
+    AppPropsFields();   // 0x0083cdd0
     virtual void Slot0();
-}; namespace ArgScript { using ::Fields_00a98670;
+}; namespace ArgScript {
 struct Target_00a98670 {
     virtual int AddRef();
     virtual int Release();
@@ -540,7 +536,7 @@ struct LightDescription_00a98670 : Count_00a98670 {
           mf8c(0.0f) {}
     virtual void Slot0();
 };
-struct LightEffect_00a98670 : Fields_00a98670 {
+struct LightEffect_00a98670 : AppPropsFields {
     unsigned mnId;                    // +0x34
     LightDescription_00a98670 mDescription;   // +0x38
     EmptyString_00a98670 mName;              // +0x90
@@ -642,7 +638,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     ((C_0083c780_s00a987c0*)(t1007))->FUN_0083c780((unsigned int)(t1006), (unsigned int)(t1003));
     t1011 = (int)(t1002 + (int)52);
     t1012 = (int)(t1002);
-    ((C_00fd9450_s00a987c0*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
+    ((EA::Text::Font*)(t1012))->Font::SetUserData((void*)(t1011));
     t1018 = (int)operator new[](16, g_str_LightType, 0, 0, 0, 0);
     t1019 = (int)(t1018);
     if (t1019 != (int)0) {
@@ -652,7 +648,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1019 = (int)((int)0);
     }
-    t1025 = (int)((int)(*(int*)g_01565230));
+    t1025 = (int)((int)(gLightScriptKeywords[1]));
     t1027 = (int)(t1002);
     ((il2c_vc0_s00a987c0*)(t1027))->s6((int)(t1025), (int)(t1019));
     t1033 = (int)operator new[](16, g_str_LightLife, 0, 0, 0, 0);
@@ -664,7 +660,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1034 = (int)((int)0);
     }
-    t1039 = (int)((int)(*(int*)g_01565234));
+    t1039 = (int)((int)(gLightScriptKeywords[2]));
     t1042 = (int)(t1002);
     ((il2c_vc1_s00a987c0*)(t1042))->s6((int)(t1039), (int)(t1034));
     t1048 = (int)operator new[](16, g_str_LightColor, 0, 0, 0, 0);
@@ -676,7 +672,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1049 = (int)((int)0);
     }
-    t1054 = (int)((int)(*(int*)g_01565238));
+    t1054 = (int)((int)(gLightScriptKeywords[3]));
     t1057 = (int)(t1002);
     ((il2c_vc2_s00a987c0*)(t1057))->s6((int)(t1054), (int)(t1049));
     t1063 = (int)operator new[](16, g_str_LightStrength, 0, 0, 0, 0);
@@ -688,7 +684,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1064 = (int)((int)0);
     }
-    t1069 = (int)((int)(*(int*)g_0156523c));
+    t1069 = (int)((int)(gLightScriptKeywords[4]));
     t1072 = (int)(t1002);
     ((il2c_vc3_s00a987c0*)(t1072))->s6((int)(t1069), (int)(t1064));
     t1078 = (int)operator new[](16, g_str_LightSize, 0, 0, 0, 0);
@@ -700,7 +696,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1079 = (int)((int)0);
     }
-    t1084 = (int)((int)(*(int*)g_01565240));
+    t1084 = (int)((int)(gLightScriptKeywords[5]));
     t1087 = (int)(t1002);
     ((il2c_vc4_s00a987c0*)(t1087))->s6((int)(t1084), (int)(t1079));
     t1093 = (int)operator new[](16, g_str_LightSpotWidth, 0, 0, 0, 0);
@@ -712,7 +708,7 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     } else {
         t1094 = (int)((int)0);
     }
-    t1099 = (int)((int)(*(int*)g_01565244));
+    t1099 = (int)((int)(gLightScriptKeywords[6]));
     t1102 = (int)(t1002);
     ((il2c_vc5_s00a987c0*)(t1102))->s6((int)(t1099), (int)(t1094));
     return;
@@ -913,8 +909,8 @@ LightEffectSub& LightEffectSub::operator=(const LightEffectSub& src)
     f10 = src.f10;
     s14 = src.s14;
     ((::Vec0C*)&v18a)->Assign((Vec0C const*)&(*(const Vec0C5*)&src.v18a));
-    v2c.assign(src.v2c);
-    v40.assign(src.v40);
+    *(FloatVec*)&v2c = *(const FloatVec*)&src.v2c;
+    *(FloatVec*)&v40 = *(const FloatVec*)&src.v40;
     f54 = src.f54;
     return *this;
 }

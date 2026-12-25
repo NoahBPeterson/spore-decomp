@@ -21,7 +21,6 @@ void operator delete[](void*);  // 0x00f47380
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void SetState(unsigned int);  // 0x00c47cc0
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -415,13 +414,13 @@ void cMissionMultiStep::FUN_00c5a180(u32 idx, void* out)
             if (s >= 2) {
                 if (s > 3) {
                     if (s == 9) {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     }
                 } else {
                     if (!SUBV(m)->IsDone()) {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     } else {
-                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                        ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                     }
                 }
             }
@@ -453,14 +452,14 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
                 if (s != 9) {
                     return;
                 }
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
             if (!SUBV(m)->IsDone()) {
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
-            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 10], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
         }
     }
 }
@@ -489,14 +488,14 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
                 if (s != 9) {
                     return;
                 }
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
             if (!SUBV(m)->IsDone()) {
-                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 5], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
                 return;
             }
-            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            ((SP::cSPMission*)MOPS(m))->SP::cSPMission::GetText(tbl[idx + 10], (eastl::basic_string<wchar_t, eastl::allocator>*)(out));
         }
     }
 }

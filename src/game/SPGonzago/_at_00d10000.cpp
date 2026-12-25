@@ -141,7 +141,8 @@ struct cGameData {
     void Write(void* stream) { ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream); }
     void Read(void* stream) { ((cGameData_s00b1_8600*)this)->Read((Strm*)stream); }
 };
-void* __cdecl FUN_0059aed0(float* out, const float* def, void* m); // 0x0059aed0
+struct cVec3; struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); } }  // 0x0059aed0
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 typedef void   (__thiscall *VFn1) (void*, void*);
@@ -368,7 +369,7 @@ void cRotationBall::GetWorldPos(float* out)
     float ax = a[0], ay = a[1], az = a[2];
     void* mtx = (*(VFnR)VSLOT(mpModel_108, 0x30))(mpModel_108);
     float local[3];
-    float* b = (float*)FUN_0059aed0(local, &gDefUp_169dd94, mtx);
+    float* b = (float*)((void*(__cdecl*)(float*, const float*, void*))&mig59acb0::port59aed0::Rotate)(local, &gDefUp_169dd94, mtx);
     float bx = b[0], by = b[1], bz = b[2];
     void* r = (*(VFnR)VSLOT(mpModel_108, 0xac))(mpModel_108);
     if (r) {

@@ -41,7 +41,7 @@ void __cdecl GetSystemInfo(SystemInfoData*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern wchar_t gEmptyString16[];
-struct BasicString { BasicString* assign(const char* first, const char* last); };
+struct BasicString { BasicString* assign(const char* first, const char* last); BasicString* append(const char* first, const char* last); };
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct EStr {
@@ -52,7 +52,9 @@ struct EStr {
     EStr() : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1) {}
     EStr *assign(char const *b, char const *e) { return (EStr*)((BasicString*)this)->assign(b, e); }   // 0x454cb0
     EStr& assign(const char*);                        // 0x6a4380
-    EStr& append(const char*, const char*);           // 0x455d60
+    __forceinline EStr& append(const char* b, const char* e) {   // 0x455d60
+        return *(EStr*)((BasicString*)this)->append(b, e);
+    }
     EStr& append_sprintf(const char*, ...);           // 0x5f9450 (cdecl, this pushed)
     EStr& operator=(const EStr& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
 };

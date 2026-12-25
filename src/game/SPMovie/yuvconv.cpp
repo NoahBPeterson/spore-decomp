@@ -26,8 +26,8 @@ extern MmxQuad g_ditherSwitch;  // 0x16d8178
 extern MmxQuad g_chanMask;   // 0x16d8180
 extern MmxQuad g_dither;     // 0x16d8188
 extern u32 g_lutCurrent;    // 0x16d9198
-extern u8  g_convertScratch[];   // 0x16d8190
-extern u8  g_convertScratch2[];  // 0x16d7170
+__declspec(align(16)) u8 g_convertScratch[0x1010];    // 0x16d8190
+__declspec(align(16)) u8 g_convertScratch2[0x1020];   // 0x16d7170
 
 // @ 0x00fce690
 void PackYuvPixels(const u8* y, const u8* u, const u8* v, u32* dst, const u32* end)

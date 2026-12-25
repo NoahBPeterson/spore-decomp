@@ -30,6 +30,7 @@ namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, 
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { class IStream; } }
 
+#include "EA/Text/Font.h"
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
 using EA::IO::IStream;
@@ -277,6 +278,15 @@ extern "C" char  ParseEnum(const char* s, const void* table) throw(...);        
 extern "C" bool  LookupName8(const char* s, const void* table, int* out) throw(...);          // 0x008407c0
 extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
 
+namespace EA { namespace Swarm {
+class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
+public:
+    int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
+};
+} }
+struct DescInstaller {   // defined in Swarm/EffectsParser.cpp
+    void InstallA(const char* name, int index, int arg);   // 0x00a6f9c0
+};
 // Retail cEffectsParser has one extra vtable slot before ParseBool (+0x94) compared to dev cIParser (+0x90).
 struct cEffectsParser {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -295,8 +305,6 @@ struct cEffectsParser {
     virtual void   v40();                               // +0xa0
     virtual Vec2f* ParseVec2(Vec2f* out, const char* s);// +0xa4
     virtual Vec3f* ParseVec3(Vec3f* out, const char* s);// +0xa8
-    void* GetInheritedDescription(char** args, int argc, int mask);  // 0x00a6f090
-    void  Install(void* name, int mask, void* desc);                 // 0x00a6f9c0
 };
 
 struct cBrushCommandDesc {
@@ -363,7 +371,7 @@ typedef void  (__thiscall *TC_vpp_s00f49cf0)(void*, void*, void*);
 struct __declspec(novtable) cCommandBase_s00f49cf0 : cCommandBase {
     void* state;     // +0x0c
     void OnRegister(void* p, void* s);                     // 0x0083c780
-    void SetUserData(void* p);                             // 0x00fd9450
+    void SetUserData(void* p) { ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(p); }   // 0x00fd9450
 };
 #define CMD_CLASS_s00f49cf0(NAME, VT) \
     struct __declspec(novtable) NAME : cCommandBase_s00f49cf0 { NAME() { *(void**)this = VT; } };
@@ -1109,7 +1117,7 @@ void cBrushEffectCommand_s00f4aaf0::Execute(cArguments* args)
     mDescName.assign(s, e);
     mDesc = cTerrainBrushDescription();
     if (argc > 1) {
-        void* found = mParser->GetInheritedDescription(const_cast<char**>(main), argc, 0x20);
+        void* found = (void*)((EA::Swarm::cEffectsParser_s535880*)mParser)->GetInheritedDescription((int)main, argc, (void*)0x20);
         if (found)
             mDesc = *(cTerrainBrushDescription*)found;
     }
@@ -1126,7 +1134,7 @@ void cBrushEffectCommand_s00f4aaf0::Build(char whenZero)
     if (whenZero == 0) {
         void* p = new ("Terrain/TerrainBrushDescription/cTerrainBrushDescription", 0, 0, 0, 0)
             cTerrainBrushDescription(mDesc);
-        mParser->Install(mDescName.mpBegin, 0x20, p);
+        ((DescInstaller*)mParser)->InstallA((const char*)mDescName.mpBegin, 0x20, (int)p);
     }
 }
 

@@ -62,9 +62,17 @@ extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840b
 int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* outKey);
 
 struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
+namespace EA { namespace Swarm {
+class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
+public:
+    int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
+};
+} }
 struct cBlockCommandBaseHelper { void BaseOnRegister(void* parser, void* state); }; // 0x0083c780
 struct cEffectsParser {
-    void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
+    void* GetInheritedDescription(const char* const* args, int count, int typeId) {   // 0x00a6f090
+        return (void*)((EA::Swarm::cEffectsParser_s535880*)this)->GetInheritedDescription((int)args, count, (void*)typeId);
+    }
 };
 struct cDescInstaller {
 };

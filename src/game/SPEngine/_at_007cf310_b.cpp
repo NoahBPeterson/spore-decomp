@@ -22,7 +22,7 @@ struct AutoRef {
 struct Pair8   { uint32_t key, sub; };                 // 8-byte key view of a map element
 
 struct Elem16  { unsigned a, b, kind, d; };            // 16-byte property-model element
-struct Slot8   { uint32_t a, b; };
+struct P8   { uint32_t a, b; };
 
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);
 
@@ -35,18 +35,18 @@ static void AddRef(void* p)
 struct E16 { unsigned a, b, c, d; };
 
 struct Vec8 {
-    Slot8* mpBegin;
-    Slot8* mpEnd;
-    Slot8* mpCap;
+    P8* mpBegin;
+    P8* mpEnd;
+    P8* mpCap;
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void insert(Slot8* pos, uint32_t n, const Slot8& value);   // 0x007cf030 external
-    void erase(Slot8* first, Slot8* last);                     // 0x00d018d0 external
+    void insert(P8* pos, uint32_t n, const P8& value);   // 0x007cf030 external
+    void erase(P8* first, P8* last);                     // 0x00d018d0 external
     void resize(uint32_t n);
 };
 void Vec8::resize(uint32_t n)
 {
     if (n > size()) {
-        Slot8 z;
+        P8 z;
         z.a = 0;
         z.b = 0;
         insert(mpEnd, n - size(), z);
@@ -57,7 +57,7 @@ void Vec8::resize(uint32_t n)
 
 // The retail erase range is defined in SPGonzago/SPLinkMissingB.cpp as a C-linkage
 // fastcall function; bridge the two spellings without changing resize's codegen.
-__declspec(noinline) void Vec8::erase(Slot8* first, Slot8* last)
+__declspec(noinline) void Vec8::erase(P8* first, P8* last)
 {
     Fd018d0(this, (int)last, (int*)first, (int*)last);
 }

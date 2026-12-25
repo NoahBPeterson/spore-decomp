@@ -124,6 +124,8 @@ inline bool operator!=(const ChannelIterator& a, const ChannelIterator& b) { ret
 }
 namespace SP {
 namespace Audio {
+}} struct WideHashtable { void DoFreeNodes(void**, unsigned int); };  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP { namespace Audio {
 struct ChannelMap {
     void* mpVtable;                 // +0x00
     ChannelNode** mpBucketArray;    // +0x04
@@ -131,7 +133,7 @@ struct ChannelMap {
     uint32_t mnElementCount;        // +0x0c
     char mAllocator[0x10];          // +0x10
 
-    void FreeNodes(ChannelNode** buckets, uint32_t count);   // 0x00693230
+    void FreeNodes(ChannelNode** buckets, uint32_t count) { ((WideHashtable*)this)->DoFreeNodes((void**)buckets, count); }  // 0x00693230
     void find(void** out, const uint32_t* key);              // 0x00645ed0 (thiscall, ret 8)
 
     ChannelIterator begin() {

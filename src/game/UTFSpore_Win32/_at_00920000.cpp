@@ -208,7 +208,6 @@ struct HashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
-    HashIter     FUN_009205e0(const HashValue& value, FalseType_00920b30); // insert, with its by-value tag
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
     HashIter     erase(HashIter pos);                         // 0xb4f930
@@ -660,7 +659,7 @@ bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
             gv.mpName = name;
             gv.mpStream = stream;
             gv.mpOwner = owner;
-            groups.FUN_009205e0(gv, FalseType_00920b30());
+            groups.insert(gv, false);
         }
     }
     return true;

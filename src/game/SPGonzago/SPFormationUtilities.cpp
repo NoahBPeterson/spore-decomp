@@ -259,8 +259,6 @@ public:
     void*           mpOwned;                        // +0x04  (owned sub-object pointer)
     uint8_t         mPad08[0x18 - 0x08];
 
-    void        CopyConstruct(const tSlot& src);    // 0x00afa110 (thiscall)
-    void        Assign(const tSlot& src);           // 0x00afa230 (thiscall)
 };
 class cSlotVec {
 public:
@@ -1532,9 +1530,9 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
         if (pPos <= pValue && pValue < pOldEnd)
             pIns = (tSlot*)((char*)pValue + 0x18);
         if (pOldEnd != 0)
-            ((tSlot*)((char*)pOldEnd - 0x18))->CopyConstruct(*(tSlot*)((char*)pOldEnd - 0x18));
+            ((Slot9aa0*)((char*)pOldEnd - 0x18))->CopyConstruct((Slot9aa0*)((char*)pOldEnd - 0x18));
         FUN_00afa4a0((Slot9aa0*)pPos, (Slot9aa0*)((char*)pOldEnd - 0x18), (Slot9aa0*)pOldEnd);
-        pPos->Assign(*pIns);
+        ((Slot9aa0*)pPos)->Assign((Slot9aa0*)pIns);
         mpEnd = (tSlot*)((char*)mpEnd + 0x18);
         return;
     }
@@ -1553,7 +1551,7 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
     tSlot* pMid = (tSlot*)FUN_00afa380((Slot9aa0*)pB, (Slot9aa0*)pPos, (Slot9aa0*)pNew);
     FUN_00afa3f0(pB, pPos, pNew);
     if (pMid != 0)
-        pMid->CopyConstruct(*pValue);
+        ((Slot9aa0*)pMid)->CopyConstruct((Slot9aa0*)pValue);
 
     tSlot* pOldEnd2 = mpEnd;
     tSlot* pNewEnd = (tSlot*)FUN_00afa380((Slot9aa0*)pPos, (Slot9aa0*)pOldEnd2, (Slot9aa0*)((char*)pMid + 0x18));

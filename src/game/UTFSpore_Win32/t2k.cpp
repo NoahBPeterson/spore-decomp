@@ -361,7 +361,6 @@ extern "C" int FUN_008c5320(void* g, unsigned a, unsigned b, unsigned idx, unsig
                             unsigned s2c, void* pts);                                          // 0x008c5320
 extern "C" void FUN_008c6990(void* g, unsigned a, void* pts, unsigned b, unsigned c, int d,
                              int e, unsigned mask, unsigned flags);                            // 0x008c6990
-extern "C" void FUN_008bfc10();                                                                // 0x008bfc10
 extern "C" int PFR_GetSbits(char* ctx, int key, unsigned int noLoad, unsigned int flags);   // 0x008b3440
 void FUN_008c39a0(int self, unsigned short mode);                                             // 0x008c39a0
 extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
@@ -626,7 +625,7 @@ extern "C" T2K_s008bfac0* NewT2K(tsiMemObject* mem, T2KConfig_s008bfac0* cfg, in
 }
 
 // @ 0x008bfc10
-static void T2KDoGriddingSetUp(T2K* t)
+static __declspec(noinline) void T2KDoGriddingSetUp(T2K* t)
 {
     int x = t->xPixelsPerEm;
     if (t->ag_xPixelsPerEm != x || t->ag_yPixelsPerEm != t->yPixelsPerEm) {
@@ -1535,7 +1534,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
                 }
             }
             I32(p, 0x120) = 0;
-            FUN_008bfc10();
+            T2KDoGriddingSetUp((T2K *)p);
             T2K_RenderGlyphInternal((T2K *)p, a2, 0, a3, a4, a5, uVar3);
             I32(p, 0xcc) = 1;
             I32(p, 0xe8) = 0;

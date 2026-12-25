@@ -31,6 +31,7 @@ struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void set_capacity(unsigned int);  // 0x0047d240
 };
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
+    WideFixedBuf(const unsigned short* s);                 // 0x007f48d0
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
@@ -82,7 +83,6 @@ struct RawFixed {
 
     // SSO-string helpers shared by every instantiation; declared only, each maps
     // onto the corresponding eastl::basic_string member in the original image.
-    void Construct256(const wchar_t* s);   // 0x007f48d0
     void Construct32(const wchar_t* s);    // 0x006743f0
     void Reset1024(int n);                 // 0x006726f0
     void Reset32(int n);                   // 0x008366e0
@@ -199,8 +199,6 @@ struct String8 {
     char* mpCapacity;
     uint32_t mAllocator;
 };
-extern "C" __declspec(dllimport) wchar_t* __cdecl wcsrchr_s0083_56e0(const wchar_t*, wchar_t);
-extern "C" __declspec(dllimport) char* __cdecl strstr_s0083_56e0(const char*, const char*);
 void __cdecl ConvertToString8(String8* out, const wchar_t* s, int len); // 0x93c440
 struct MapNode { uint32_t mValue; char* mKey; MapNode* mpNext; };
 struct MapIterator {
@@ -448,12 +446,12 @@ __declspec(noinline) MapIterator ExtMap::begin()
 // @ 0x00836740
 uint32_t ResFinder::FindByExt(wchar_t* name)
 {
-    wchar_t* dot = wcsrchr_s0083_56e0(name, L'.');
+    wchar_t* dot = (wchar_t*)wcsrchr(static_cast<const wchar_t*>(name), L'.');
     if (dot && wcslen(dot) > 1) {
         String8 ext;
         ConvertToString8(&ext, dot + 1, -1);
         for (MapIterator it = mMap.begin(); it != mMap.end(); it.Increment()) {
-            if (strstr_s0083_56e0(it.mpNode->mKey, ext.mpBegin)) {
+            if (strstr(static_cast<const char*>(it.mpNode->mKey), ext.mpBegin)) {
                 uint32_t v = it.mpNode->mValue;
                 if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
                     operator delete[](ext.mpBegin);
@@ -572,7 +570,7 @@ void cDataURI::init(const wchar_t* p)
     if (!p) return;
 
     FixedString<256> local;
-    local.Construct256(p);
+    ((WideFixedBuf*)&local)->WideFixedBuf::WideFixedBuf((const unsigned short*)p);
 
     wchar_t* begin = (wchar_t*)local.mBegin;
     wchar_t* end = (wchar_t*)local.mEnd;

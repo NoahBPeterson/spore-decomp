@@ -31,7 +31,7 @@ struct ArrayOwner {
   void*     mAlloc;     // +0x08
 
   int  Sum16();                 // 0x011eab10
-  int  Sum32();                 // 0x011eab40
+  __declspec(noinline) int  Sum32();   // 0x011eab40
   void Clear();                 // 0x011eab70
 };
 
@@ -52,7 +52,7 @@ struct MapHeader {
 struct StringMap {
   MapHeader* mData;      // +0x00
 
-  void Init(void* buffer, int size, uint16_t count);      // 0x011eabe0
+  __declspec(noinline) void Init(void* buffer, int size, uint16_t count);   // 0x011eabe0
   void Insert(const char* str, uint16_t index);          // 0x011eaca0
   bool Find(const char* str, uint16_t* out);             // 0x011eadb0
   __declspec(noinline) uint16_t FindOrInsert(const char* str);   // 0x011eae90
@@ -69,7 +69,6 @@ struct ArenaAllocResult
 };
 struct ArenaBlock
 {
-	void Init(void* data, int size, int count);   // 0x011eabe0 (ret 12)
 	__declspec(noinline) int Fixup(ArenaBlock* header);   // 0x011eaf10 (ret 4)
 };
 struct RwArenaTableRef
@@ -77,7 +76,7 @@ struct RwArenaTableRef
 	ArenaBlock**  mpItems;     // +0x00
 	unsigned int  mCount;      // +0x04
 	int  SumCount();           // 0x011eab10  arena count (low 16 bits used)
-	int  SumBytes();           // 0x011eab40  arena base pointer
+	int  SumBytes() { return ((ArrayOwner*)this)->Sum32(); }   // 0x011eab40  arena base pointer
 };
 struct RwArenaSingleton
 {
@@ -309,7 +308,7 @@ ArenaAllocResult FUN_011eaf70(RwArenaTableRef* table, RwArenaSingleton* singleto
 	singleton->Allocate(&header, (unsigned int*)requests, 0);
 
 	ArenaBlock* block = header.mpBlock;
-	block->Init((char*)block + 4, (int)size - 4, (int)count);
+	((StringMap*)block)->Init((char*)block + 4, (int)size - 4, (uint16_t)count);
 	for (unsigned int i = 0; i < table->mCount; ++i)
 		table->mpItems[i]->Fixup(block);
 	return header;

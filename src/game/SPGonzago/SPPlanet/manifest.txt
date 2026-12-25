@@ -110,12 +110,12 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?erase@PoolVec@@QAEPAUPoolElem_s00b0_a590@@PAU2@0@Z  00b0aee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b037e0@@YAPAUR_00b037e0@@PAU1@UI_00b037e0@@1PAUS_00b037e0@@@Z  00b037e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b056e0@@YAPAUR_00b056e0@@PAU1@UI_00b056e0@@1PAUS_00b056e0@@@Z  00b056e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02750@@YAPAEPAE0PBI@Z  00b02750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?LowerBoundRecords@@YAPAEPAE0PBIE@Z  00b02750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Assign@BigVec_s00b0_7050@@QAEAAU1@ABU1@@Z  00b07050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Erase@cBigVector@@QAEPAXPAX0@Z  00b07140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?Find@PairTreeOps@@QAEXPAXPBI@Z  00b02430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?Find@PairTreeOps@@QAEPAXPAXPBI@Z  00b02430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?copyNode@RBTree@@QAEPAXPAUPoolElem@@0@Z  00b05000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  _FUN_00b051f0@8  00b051f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?DestroyElements@ScatterVec@@QAEXPAUScatterE_s00b0_b3d0@@0@Z  00b051f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05d80@RefVec@@QAEPAXPAX@Z  00b05d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  _FUN_00b05de0  00b05de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?ReadTreeRefVector@Stream@@SAXPAU1@PAUTreeVec_s00b0_a310@@@Z  00b0a310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -137,14 +137,14 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortSimple_b008f0@@YAXPAPAUcPositionedObject@@0UNearerTo_b008f0@@@Z  00b008f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ??0Simulator_cTreeData@@QAE@XZ  00b01770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02930@@YAXPAPAUNode_00b02930@@HHHPAU1@UDistCmp_00b02930@@@Z  00b02930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b034f0@@YGEPAIIIIPAX@Z  00b034f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FindExisting@Mgr_s00b0_7980@@QAE_NPAURange@@PAXIIPAUGroup@@@Z  00b034f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_CountBuildings@@YAHPAUSimCivObject_c7@@@Z  00c702f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_AnyCityHasBuildings@@YA_NPAUSimCivObject_c7@@@Z  00c70260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72d70@PlanetCls@@QAE_NH@Z  00c72d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Erase@PoolOwner@@QAE?AUPoolIterator@@U2@@Z  00b043b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?RandomRange@@YAMXZ  00b00000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?rbcontainer_copy@PoolOwner@@QAEPAXPAX@Z  00b04520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  @FUN_00b04420@12  00b04420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?WalkChain@PaintPoolB@@QAEXPAX@Z  00b04420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  @FUN_00b09570@12  00b09570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  @FUN_00b0a3f0@12  00b0a3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c70b50@VPlanet@@QAE_NXZ  00c70b50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

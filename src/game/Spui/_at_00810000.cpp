@@ -15,7 +15,7 @@ extern "C" char g_1419b50[];
 extern "C" char g_1419c70[];
 extern "C" char g_15451e8[];
 extern "C" char g_15451ec[];
-extern "C" char g_15fd918[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 extern "C" char g_164d858[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -29,6 +29,8 @@ extern "C" char g_164d858[];
 #include "SP/cString.h"
 #include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "SP/cStringTokenTranslator.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include <new>
 #include <math.h>
@@ -309,8 +311,7 @@ inline LayoutMap::~LayoutMap() { DoNukeSubtree(mRoot); }
 struct __declspec(novtable) CmdBaseCtor {   // 0x0083c800  EA::ArgScript::cCommandBase ctor
     virtual void base_slot();
     char pad04[0xc];
-    CmdBaseCtor() { Construct(); }
-    void Construct();
+    CmdBaseCtor() { ((EA::ArgScript::cCommandBase*)this)->cCommandBase::cCommandBase(); }
 };
 struct RbAnchor_s0081_24a0 { void* mpRight; void* mpLeft; void* mpParent; unsigned char mColor; };
 struct LayoutMapTree_s0081_24a0 {
@@ -533,7 +534,6 @@ namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x0080507
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
-    void  Construct();   // 0x006b5870
 };
 struct Str16 {
     void* mBegin;   // +0
@@ -840,7 +840,7 @@ __declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
     if ((char)on) {
         PropertyValue* p;
         char al;
-        void* props = *(void**)g_15fd918;
+        void* props = SP::sAppProperties;
         if (props) {
             if (Vb2(props, 0x24, 0x641021a, (int)&p) && p->mType == 1)
                 ui->b35 = *p->GetBool();
@@ -937,7 +937,7 @@ void cSPUIMovieRecordUIFull::SetupStrings(int arg)
     Vv2c(mW3, 0x7c, 1, 0);
     b34 = 0;
     b35 = 1;
-    void* props = *(void**)g_15fd918;
+    void* props = SP::sAppProperties;
     if (props) {
         PropertyValue* pr;
         if (Vb2(props, 0x24, 0x641021a, (int)&pr) && pr->mType == 1)
@@ -958,7 +958,7 @@ cSPUIMovieRecordUIFull* __fastcall FUN_00817a40raw(cSPUIMovieRecordUIFull* p)
     p->mVt0 = g_14426a0;
     *(void* volatile*)&p->mVt1 = g_13eb394;
     cTokBase& base = *(cTokBase*)((char*)p + 8);
-    base.Construct();
+    ((SP::cStringTokenTranslator*)&base)->cStringTokenTranslator::cStringTokenTranslator();
     p->mVt0 = g_1418e70;
     p->mVt1 = g_1418e68;
     base.mVt = g_1418e50;

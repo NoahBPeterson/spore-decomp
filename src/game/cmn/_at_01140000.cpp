@@ -525,7 +525,7 @@ class System_s0114_da70 { public:
 namespace rw {
 namespace audio {
 namespace core {
-extern System_s0114_da70* g_pSystem; // DAT_016e61a8
+class System; extern System* gSystem;   // 0x016e61a8
 }
 }
 }
@@ -2378,7 +2378,7 @@ void CMpegLayer3Base_s01145d10::Antialias(int gr, int ch, float* xr)
 #define SIGNFLIP9_s01145d10(b) SIGNFLIP_s01145d10((b) + 4) SIGNFLIP_s01145d10((b) + 12) SIGNFLIP_s01145d10((b) + 20) \
     SIGNFLIP_s01145d10((b) + 28) SIGNFLIP_s01145d10((b) + 36) SIGNFLIP_s01145d10((b) + 44) \
     SIGNFLIP_s01145d10((b) + 52) SIGNFLIP_s01145d10((b) + 60) SIGNFLIP_s01145d10((b) + 68)
-extern "C" void HELPER_SignFlip_s01145d10(float* p)
+void HELPER_SignFlip(float* p)
 {
     __m128 mask = _mm_set_ps(-1.0f, 1.0f, -1.0f, 1.0f);
     SIGNFLIP9_s01145d10(0);   SIGNFLIP9_s01145d10(72);  SIGNFLIP9_s01145d10(144); SIGNFLIP9_s01145d10(216);
@@ -2394,7 +2394,7 @@ extern "C" void HELPER_SignFlip_s01145d10(float* p)
 #define GATHER_s01145d10(b, k) _mm_store_ps(dst + (b) * 32 + (k) * 4, _mm_load_ps(src + (b) * 4 + (k) * 72));
 #define GATHER_ROW_s01145d10(b) GATHER_s01145d10(b,0) GATHER_s01145d10(b,1) GATHER_s01145d10(b,2) GATHER_s01145d10(b,3) \
     GATHER_s01145d10(b,4) GATHER_s01145d10(b,5) GATHER_s01145d10(b,6) GATHER_s01145d10(b,7)
-extern "C" void HELPER_GatherHistories_s01145d10(float* src, float* dst)
+void HELPER_GatherHistories(float* src, float* dst)
 {
     GATHER_ROW_s01145d10(0)  GATHER_ROW_s01145d10(1)  GATHER_ROW_s01145d10(2)  GATHER_ROW_s01145d10(3)
     GATHER_ROW_s01145d10(4)  GATHER_ROW_s01145d10(5)  GATHER_ROW_s01145d10(6)  GATHER_ROW_s01145d10(7)
@@ -3076,7 +3076,7 @@ namespace rw { namespace audio { namespace core {
 FastFirEngine::~FastFirEngine()
 {
     if (mpBuffer)
-        ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
+        ((rw::audio::core::System*)gSystem)->Free(mpBuffer, 0);
     if (mpFft)
         FFT_Free(&mpFft);
 }
@@ -3746,7 +3746,7 @@ int MixFlush_s0114ae60(MixVoice_s0114ae60* v, AudioCtx_s0114ae60* ctx)
 }
 
 // @ 0x0114bad0
-bool __stdcall MixChunkTime_s0114ae60(AudioCtx_s0114ae60* ctx, double time, int* out)
+__declspec(noinline) bool __stdcall MixChunkTime_s0114ae60(AudioCtx_s0114ae60* ctx, double time, int* out)
 {
     double delta = time - ctx->mTime;
     if (delta > 0.0) {
@@ -4167,8 +4167,8 @@ struct PitchedVoice
         return (Region*)((unsigned char*)this + mRegionOffset + (unsigned int)mRegionIndex * 0x30);
     }
 
-    int Restart(MixTarget* pMix);                                   // 0x0114bb40
-    bool FindPosition(MixTarget* pMix, double position, unsigned int* pOffset); // 0x0114bad0
+    __forceinline bool FindPosition(MixTarget* pMix, double position, unsigned int* pOffset) // 0x0114bad0
+    { return MixChunkTime_s0114ae60((AudioCtx_s0114ae60*)pMix, position, (int*)pOffset); }
     void StopCurrent();                                             // 0x0115d3f0
     bool HasSource(unsigned char index);                            // 0x011376a0
 };
@@ -4180,7 +4180,7 @@ extern int GetSourceLength(unsigned char index);                    // 0x011378a
 int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
 {
     if (pVoice->mbHold != 0 && pVoice->mbDone != 0)
-        return pVoice->Restart(pMix);
+        return ((MixVoice_s0114ae60*)pVoice)->Advance((AudioCtx_s0114ae60*)pMix);
 
     Region* pRegion = pVoice->CurrentRegion();
     unsigned int found = 0;

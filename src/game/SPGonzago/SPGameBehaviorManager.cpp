@@ -22,8 +22,13 @@ struct ObjVec {                             // +0 begin, +4 end, +8 capacity
     ObjVec* AssignVec(ObjVec* other);                       // 0x00b0ddd0
     void* EraseRange(void** first, void** last);            // 0x00b0dec0
 };
+struct E_00afb1a0;
+void __stdcall FUN_00afb1a0(E_00afb1a0*, E_00afb1a0*);  // 0x00afb1a0
 struct VecGrowStub {
-    void Assign(void** a, void** b);                    // 0x00afb1a0
+    __forceinline void Assign(void** a, void** b)       // 0x00afb1a0
+    {
+        ((void(__thiscall*)(void*, E_00afb1a0*, E_00afb1a0*))FUN_00afb1a0)(this, (E_00afb1a0*)a, (E_00afb1a0*)b);
+    }
     void* Realloc(u32 n, void** a, void** b);           // 0x00b0d2f0
     void GrowOne(void** at, void** val);                // 0x00b0df20
 };

@@ -57,7 +57,7 @@ static const float g_defaultLod = 10000.0f;                   // 0x0010000f
 extern void g_UpdateTransforms_body();       // 0x007c4940 body
 unsigned int GetCamera();                    // 0x00761380
 __forceinline void* DefaultCameraInit_00761380() { return (void*)GetCamera(); }
-float g_identityMatrix[16];           // 0x01635fa0
+float gViewerIdentityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
 float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
@@ -1157,7 +1157,7 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     d[12]=0; d[13]=0; d[14]=0; d[15]=0;
 
     float* c2w = (float*)&mCameraToWorldTransform;
-    for (int i = 0; i < 16; i++) c2w[i] = g_identityMatrix[i];
+    for (int i = 0; i < 16; i++) c2w[i] = gViewerIdentityMatrix[i];
 
     cam->m_raster[0] = (rw::graphics::Raster*)g_defaultCameraRaster;
     cam->m_zbuffer   = (rw::graphics::Raster*)g_defaultZBufferRaster;

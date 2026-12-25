@@ -72,7 +72,7 @@ namespace SP { void* GetUFOSimulator(); }
 namespace SP { void* GetActivePlanet(); }
 extern "C" char g_13f09b4[];
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
-namespace SP { namespace Achievements { void* GetController(); } }
+namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
 extern char g_cityNounTypeId[];
 namespace SP { extern "C" void* OnlineSystem(); }
 struct SimCivObject_c7;
@@ -332,6 +332,7 @@ struct cSpaceInventoryItem {
     int mnToolCount;                                                         // +0x7c (tools only)
 
     int GetUnitValue_006c0200();                                             // 0x006c0200
+    void SetPropList(::cPropertyList* list);                                 // 0x00c877f0
 };
 template <class T> struct intrusive_ptr {
     T* mpObject;
@@ -564,7 +565,7 @@ struct NPCVector {
     intrusive_ptr<cNPCStore_s0103_b3e0>* Buffer() { return (intrusive_ptr<cNPCStore_s0103_b3e0>*)mBuffer; }
     int size() const { return mpEnd - mpBegin; }
     intrusive_ptr<cNPCStore_s0103_b3e0>& operator[](int i) { return mpBegin[i]; }
-    void DestroyStore();                                                     // 0x0103b0c0
+    __forceinline void DestroyStore();                                       // 0x0103b0c0
 };
 struct cGonzagoTimer_s0103_b3e0 { uint32_t pad00[8]; };
 struct cNPCStore_s0103_b3e0 {
@@ -600,7 +601,7 @@ struct RareMapHeader {
     uint32_t mpParent;                                                       // +0x0c -> 0xac
     uint32_t mColor;                                                         // +0x10 -> 0xb0
     uint32_t mSize;                                                          // +0x14 -> 0xb4
-    void DoNukeSubtree(void* root);                                          // 0x009a9600
+    __forceinline void DoNukeSubtree(void* root) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)root); }   // 0x009a9600
 };
 }
 namespace SP {
@@ -659,7 +660,7 @@ public:
     cSpaceInventoryItem* GetNPCItem(uint32_t index);                         // 0x01039ad0
     bool HasTradingItems(PropertyList* pList) { return SP::HasTradingItems(pList) != 0; }                                // 0x01039990
     bool AddTradingItems(PropertyList* pList, int param2) { return SP::AddTradingItems(pList, param2 != 0) != 0; }                    // 0x01039520
-    bool ToolConditionA(PropertyList* pList);                                // 0x0103b320
+    __forceinline bool ToolConditionA(PropertyList* pList);                  // 0x0103b320
     void MapRareToSpiceKey(ResourceKey* pKey) { SP::MapRareToSpiceKey(pKey); }                               // 0x01039690
     cSpaceInventoryItem* CreateCommodityFromID(void** out, int* id, int count, float cost);  // 0x0103a480
 };
@@ -689,11 +690,12 @@ inline uint32_t& ArrayCapacity(void* data) { return ((EAArrayBlock*)data - 1)->m
 __forceinline void  WriteUint32(void* stream, const void* v, int a, int b) { EA::IO::WriteUint32((EA::IO::IStream*)stream, (const unsigned int*)v, a, b); }                // 0x0093aa70
 __forceinline void  RBTreeInsert(void* node, void* parent, void* anchor, int side) { RBTreeInsert_009216a0(node, parent, anchor, side); }        // 0x009216a0
 void  DoNukeSubtree(void* node);                                             // 0x009a9600
-void  FUN_00ae2ed0(void* rng, void* out);                                    // 0x00ae2ed0
+extern "C" void FUN_00ae2ed0(void* rng, void* out) throw(...);                  // 0x00ae2ed0
 void  FUN_00eeee80(void* pos, void* value);                                  // 0x00eeee80
 void* FUN_00c463d0(void* p1, int a, float b);                                // 0x00c463d0
-void  FUN_0103b290(int* a, int b, int c);                                    // 0x0103b290
-void  FUN_0103a330(int* a, int* b);                                          // 0x0103a330 iter_swap
+struct AutoRef;
+void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int, int));              // 0x0103b290
+void eastl_iter_swap(cSpaceInventoryItemPtr& a, cSpaceInventoryItemPtr& b);   // 0x0103a330
 __forceinline cSpaceInventoryItem* interface_cast_item(void* p) { return (cSpaceInventoryItem*)FUN_00c87070((C_00c87070*)p); }                           // 0x00c87070
 __forceinline void* FUN_00b3d3d0(int a, int b, void* c, int d) { return SP::SpaceTrading(); }                           // 0x00b3d3d0
                                      // 0x00c30cb0
@@ -800,7 +802,7 @@ struct RBTree {
     u8     mColor;        // +0x10
     u8     mPad11[3];
     u32    mSize;         // +0x14
-    void   DoNukeSubtree(void* root);   // 0x009a9600
+    __forceinline void DoNukeSubtree(void* root) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)root); }   // 0x009a9600
     u32*   FUN_0103bc40(void* key0, void* key1, u8 flag);  // 0x0103bc40
     StoreIter_s0103de50 FUN_00c7f560(const StoreKey_s0103de50* key);            // 0x00c7f560
     struct Iterator {
@@ -815,8 +817,6 @@ struct cNPCStoreFixedVec {
     void* mpBegin;     // +0
     void* mpEnd;       // +4
     void* mpCapacity;  // +8
-    void  clearRange(void* b, void* e);          // 0x0103c4f0
-    void  pushSlow(void* pos, void* val);        // 0x0103c550
     void  FUN_00c77b60(u32 count);               // 0x00c77b60
 };
 struct RefObj {
@@ -833,7 +833,6 @@ struct cNPCStoreVec {
     void* mpBegin;     // +0
     void* mpEnd;       // +4
     void* mpCapacity;  // +8
-    void  clearRange(void* first, void* last);   // 0x0103c4f0
 };
 struct cGonzagoTimerVec {
     cGonzagoTimer* mpBegin;     // +0
@@ -890,7 +889,7 @@ struct cPaletteHost {
     SpRefVec   mV88;          // +0x88
     void FUN_0103dbd0(u8 param_2);   // 0x0103dbd0
 };
-void GetPropertyAsKey(u32 prop, u32 tag, void* out);   // 0x006a1250
+__forceinline void GetPropertyAsKey(u32 prop, u32 tag, void* out) { SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)prop, tag, (EA::ResourceMan::Key*)out); }   // 0x006a1250
 // ---- items of slice s0103d380 end
 
 // ---- items of slice s0103e8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -978,6 +977,7 @@ struct cNPCStore_s0103_e8e0 : cNPCStoreBase, IRefCount_s0103_e8e0 {
 };
 typedef intrusive_ptr_s0103_e8e0<cNPCStore_s0103_e8e0> NPCStorePtr;
 void* operator new(size_t, const char*, int, int, int, int);                 // 0x00f473a0
+void** FUN_00ad73a0(void** first, void** last, void** out);   // 0x00ad73a0
 struct NPCStoreVector {
     NPCStorePtr* mpBegin;
     NPCStorePtr* mpEnd;
@@ -1006,7 +1006,7 @@ struct NPCStoreVector {
         --mpEnd;
         mpEnd->~NPCStorePtr();
     }
-    static NPCStorePtr* __cdecl CopyRange(NPCStorePtr* first, NPCStorePtr* last, NPCStorePtr* dest);   // 0x00ad73a0
+    static __forceinline NPCStorePtr* CopyRange(NPCStorePtr* first, NPCStorePtr* last, NPCStorePtr* dest) { return (NPCStorePtr*)FUN_00ad73a0((void**)first, (void**)last, (void**)dest); }   // 0x00ad73a0
 };
 struct cEmpire_s0103_e8e0 {
     uint32_t* GetStars() { return (uint32_t*)&((SP::cEmpire*)this)->GetStars(); }                                                    // 0x00c308d0 (returns this+0x88)
@@ -1020,11 +1020,18 @@ struct cPlanetRef {
     ResourceKey* GetSpiceKey() { return (ResourceKey*)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }                                              // 0x00b8dad0 (this+0x198)
 };
 typedef bool (__cdecl *ItemCompare)(const ItemPtr&, const ItemPtr&);
-bool __cdecl ItemLess(const ItemPtr&, const ItemPtr&);                       // 0x0103bf70
-void __cdecl QuickSortImpl(ItemPtr* first, ItemPtr* last, int depth, ItemCompare cmp);          // 0x0103c800
-void __cdecl InsertionSort(ItemPtr* first, ItemPtr* last, ItemCompare cmp);                      // 0x0103a0e0
-void __cdecl InsertionSortUnguarded(ItemPtr* first, ItemPtr* last, ItemCompare cmp);             // 0x0103a1b0
-ItemPtr* __cdecl CopyItemPtrs(ItemPtr* first, ItemPtr* last, ItemPtr* dest);                     // 0x0062ffd0
+int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b);            // 0x0103bf70
+template <class T> struct AutoRefCount;
+class cSpaceInventoryItem_s0103_c3a0;
+void QuickSortImpl(AutoRefCount<cSpaceInventoryItem_s0103_c3a0>* first, AutoRefCount<cSpaceInventoryItem_s0103_c3a0>* last, int depth, bool (__cdecl* cmp)(const AutoRefCount<cSpaceInventoryItem_s0103_c3a0>&, const AutoRefCount<cSpaceInventoryItem_s0103_c3a0>&));  // 0x0103c800
+__forceinline void QuickSortImpl(ItemPtr* first, ItemPtr* last, int depth, ItemCompare cmp) { QuickSortImpl((AutoRefCount<cSpaceInventoryItem_s0103_c3a0>*)first, (AutoRefCount<cSpaceInventoryItem_s0103_c3a0>*)last, depth, (bool (__cdecl*)(const AutoRefCount<cSpaceInventoryItem_s0103_c3a0>&, const AutoRefCount<cSpaceInventoryItem_s0103_c3a0>&))cmp); }
+void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare);   // 0x0103a0e0
+__forceinline void InsertionSort(ItemPtr* first, ItemPtr* last, ItemCompare cmp) { eastl_insertion_sort((cSpaceInventoryItemPtr*)first, (cSpaceInventoryItemPtr*)last, (ItemPtrCompare)cmp); }
+void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare);   // 0x0103a1b0
+__forceinline void InsertionSortUnguarded(ItemPtr* first, ItemPtr* last, ItemCompare cmp) { eastl_unguarded_insertion_sort((cSpaceInventoryItemPtr*)first, (cSpaceInventoryItemPtr*)last, (ItemPtrCompare)cmp); }
+struct S_0062ffd0;
+extern "C" S_0062ffd0** FUN_0062ffd0(S_0062ffd0** first, S_0062ffd0** last, S_0062ffd0** dest) throw(...);
+__forceinline ItemPtr* CopyItemPtrs(ItemPtr* first, ItemPtr* last, ItemPtr* dest) { return (ItemPtr*)FUN_0062ffd0((S_0062ffd0**)first, (S_0062ffd0**)last, (S_0062ffd0**)dest); }  // 0x0062ffd0
 inline int Log2(int n)
 {
     int i;
@@ -1057,8 +1064,8 @@ public:
     int mLastNPCStoreIndex;                                                  // +0x9c
 
     void CreateCommodityFromID(ItemPtr& dst, const ResourceKey& id, int count, float cost) { ::CreateCommodityFromID((void**)&dst, (int*)&id, count, cost); }   // 0x0103a480
-    bool FUN_0103b320(PropertyList_s0103_e8e0* list);
-    void RefreshNPCSpiceCosts(cPlanetRef* planet);                           // 0x0103cd00
+    __forceinline bool FUN_0103b320(PropertyList_s0103_e8e0* list);
+    __forceinline void RefreshNPCSpiceCosts(cPlanetRef* planet);             // 0x0103cd00
     void ConsiderBuyingRareGroup(ResourceKey key);                           // 0x0103d580
     void CreateCommodityEntry_0103d720(cEmpire_s0103_e8e0* empire, ResourceKey key);    // 0x0103d720
     void FUN_0103d9b0(cPlanetRef* planet, ResourceKey key);
@@ -1300,7 +1307,7 @@ __forceinline void* SpaceGameGet_s0103_a480() { return SP::SpaceGameGet(); }    
 __forceinline SP::cGameNounManager *NounManager() { return SP::NounManager(); }                                                           // 0x00b3d300
 void* GetPlayerEmpire();                                                       // 0x01021300
 __forceinline void* RBTreeIncrement(void* node) { return ::RBTreeIncrement((RBNode*)node); }                                             // 0x00921580
-void  FUN_00ae2e40(void* a, void* b);                                          // 0x00ae2e40
+extern "C" void FUN_00ae2e40(void* a, void* b) throw(...);                      // 0x00ae2e40
 namespace SP { void  AddArtifact(int a, int b, int c, int d, int e, int f, int g, int h, int i); }  // 0x00c731a0
 namespace SP { void  AddArtifact(int a, int b, int c); }                                       // 3-arg form (0x00c731a0)
 namespace SP { void  AddArtifact(int a, int b, int c, int d); }                                // 4-arg form (0x00c731a0)
@@ -1312,7 +1319,7 @@ struct Commodity {
     int   mType;         // +0x14
     int   mCost;         // +0x18
     Commodity* ctor_00c87660();                 // thiscall ctor (ecx = item)
-    void SetPropList(cPropertyList *list);  // thiscall
+    __forceinline void SetPropList(cPropertyList *list) { ((::cSpaceInventoryItem*)this)->SetPropList((::cPropertyList*)list); }  // 0x00c877f0
 };
 struct VItemRef { virtual void z0(); virtual int AddRef(); };   // AddRef at +4
 struct HashObj { virtual void z0(); virtual void z1(); virtual void z2(); virtual int v3(uint id); };
@@ -1340,7 +1347,8 @@ struct SPTrading {
 struct Empire { int f_c30c60() { return cEmpireFUN_00c30c60((cEmpire*)this); } };                      // 0x00c30c60 (thiscall)
 struct RareNoun { bool f_b8d970(); void* f_b8de30(); }; // 0x00b8d970 / 0x00b8de30
 struct RbTree_00a21dc0 {
-    void** find(void** out, const int* k);   // 0x00a21dc0
+    void* Find(void** out, void* k);         // 0x00a21dc0
+    __forceinline void** find(void** out, const int* k) { return (void**)Find(out, (void*)k); }
 };
 struct PlanetCls {
     char pad0[0xa0];
@@ -1356,7 +1364,7 @@ struct RareTree {          // EASTL rbtree map living at trading+0xa0
     char  pad1[4];
     void* mRoot;           // +0xc
     int   mCount;          // +0x10
-    void** find(void** out, const int* key);   // 0x00a21dc0
+    __forceinline void** find(void** out, const int* key) { return (void**)((RbTree_00a21dc0*)this)->Find(out, (void*)key); }   // 0x00a21dc0
 };
 struct IntKeyVec {
     int* mBegin;           // +0x00  int[3] keys, stride 0xc
@@ -1379,6 +1387,8 @@ struct TSx {
     void Exchange(void* p1, void* p2);
     bool f_b320(int* prop);
 };
+__forceinline bool SP::cSPSpaceTrading_s0103_b3e0::ToolConditionA(PropertyList* pList) { return ((TSx*)this)->f_b320((int*)pList); }
+__forceinline bool SP::cSPSpaceTrading_s0103_e8e0::FUN_0103b320(PropertyList_s0103_e8e0* list) { return ((TSx*)this)->f_b320((int*)list); }
 struct ItemVecB { char pad0[0x3c]; void** mBegin; void** mEnd; };  // +0x3c / +0x40
 struct cPlanetModel_s00b8_d190  { int getItems(int kind); };                  // 0x00b8dec0 (thiscall, ret 4)
 struct WorldItemAd { Vec3f* getPos(); };                            // 0x00572590 (thiscall)
@@ -1433,7 +1443,7 @@ virtual void z2();
 struct NounMgrAd { void* createNoun(int id) { return ((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)id); } };                     // 0x00b20c60 (thiscall, ret 4)
 struct WorldObj {
     Vec3i* pos_00b8dad0();           // returns this+0x198
-    void*  item_00b8dec0(int idx);   // 0x00b8dec0
+    __forceinline void* item_00b8dec0(int idx) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(idx); }   // 0x00b8dec0
 };
 struct ItemVec {                     // container read at +0x3c/+0x40
     char pad0[0x3c];
@@ -1452,7 +1462,8 @@ struct VecDtor {
     void** mpFixed;    // +0x10
     void dtor();
 };
-void FUN_0103a280(AutoRef* a, int top, int hole, AutoRef value, int (*fn)(int,int));
+__forceinline void NPCVector::DestroyStore() { ((VecDtor*)this)->dtor(); }
+void eastl_adjust_heap(cSpaceInventoryItemPtr* first, int topPosition, int position, cSpaceInventoryItemPtr value, ItemPtrCompare compare);   // 0x0103a280
 // ---- items of slice s0103a480 end
 
 // ---- items of slice s0103c3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1559,8 +1570,9 @@ template <class T> struct Vec {
     }
     void DoInsertValue(T* position, const T& value);
 };
-template <class T> T* MoveItemRange(T* first, T* last, T* out);           // 0x00ad73a0
-template <class T> T* MoveItemRangeBackward(T* first, T* last, T* out);   // 0x00ad7400
+void** FUN_00ad7400(void* last, void* first, void** out);    // 0x00ad7400
+template <class T> __forceinline T* MoveItemRange(T* first, T* last, T* out) { return (T*)FUN_00ad73a0((void**)first, (void**)last, (void**)out); }           // 0x00ad73a0
+template <class T> __forceinline T* MoveItemRangeBackward(T* first, T* last, T* out) { return (T*)FUN_00ad7400(first, last, (void**)out); }   // 0x00ad7400
 class ItemVec_s0103_c3a0 : public Vec<ItemPtr_s0103_c3a0> {
 public:
     ItemPtr_s0103_c3a0* erase(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last);
@@ -1569,16 +1581,17 @@ public:
 class cGonzagoTimer_s0103_c3a0 {
 public:
     cGonzagoTimer_s0103_c3a0();                     // 0x00b63890
-    ~cGonzagoTimer_s0103_c3a0();                    // 0x00b638b0
+    __forceinline ~cGonzagoTimer_s0103_c3a0() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
     uint32_t mData[8];                   // +0x00 (0x20 bytes)
 };
+struct C_00bf1b60 { void clear(); };   // SPGonzago/MoreSmallFunctions.cpp
 struct InventoryAges {
     void* mpBegin;                       // +0x00
     void* mpEnd;                         // +0x04
     void* mpCapacity;                    // +0x08
     const char* mpName;                  // +0x0c
     void* mpPoolBegin;                   // +0x10
-    ~InventoryAges();                    // 0x00bf1b60
+    __forceinline ~InventoryAges() { ((C_00bf1b60*)this)->clear(); }   // 0x00bf1b60
 };
 struct KeyVec3 {
     ResourceKey_s0103_c3a0* mpBegin;                // +0x00
@@ -1680,7 +1693,8 @@ cNounManager* NounManager(uint32_t id);          // 0x00b3d300
 class cPlanetRef_s00b8_dae0 {
 public:
     ResourceKey_s0103_c3a0* GetSpiceKey() { return (ResourceKey_s0103_c3a0*)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }          // 0x00b8dad0 (this+0x198)
-    void SetSpiceKey(const ResourceKey_s0103_c3a0& key);    // 0x00b8dae0
+    void SetSpiceKey(const V3_& key);    // 0x00b8dae0
+    __forceinline void SetSpiceKey(const ResourceKey_s0103_c3a0& key) { SetSpiceKey((const V3_&)key); }
     C_00801920* GetRecord();          // 0x00b8de30
     uint32_t mPad00[(0x2c) / 4];         // +0x00
     uint32_t mFlags;                     // +0x2c (0x3000 = planet has a trade post?)
@@ -1752,9 +1766,10 @@ public:
     void ConsiderBuyingRare(uint32_t planetKey, Vec<ResourceKey_s0103_c3a0>* pOut);
     void ConsiderRareGroupRequest(uint32_t planetKey);
 };
+__forceinline void cSPSpaceTrading_s0103_e8e0::RefreshNPCSpiceCosts(cPlanetRef* planet) { ((cSPSpaceTrading_s0103_c3a0*)this)->RefreshNPCSpiceCosts((::cPlanetRef_s00b8_dae0*)planet); }
 }
 using SP::cSPSpaceTrading_s0103_c3a0;
-void* operator new(size_t n, const char* pName, int nFlags, int nAlignment, const void* pAllocator, int nLine);   // 0x00f473a0
+__forceinline void* operator new(size_t n, const char* pName, int nFlags, int nAlignment, const void* pAllocator, int nLine) { return ::operator new[]((unsigned int)n, pName, nFlags, (unsigned int)nAlignment, (const char*)pAllocator, nLine); }   // 0x00f473a0
 struct KeyVec {
     uint32_t mData[5];                   // +0x00
     KeyVec& operator=(const KeyVec& other);   // 0x006609a0
@@ -1887,8 +1902,8 @@ struct cSPSpaceTrading_s0103_dee0 {
     uint32_t       mPadA0[0x40];       // +0xa0
     ToolInfo*      mpSelectedToolInfo; // +0x1a0
 
-    void CreateCommodityFromID(cSpaceItem** ppOut, cSpaceItem** ppSecond,
-                               PropertyValue* pProp, float fValue);      // 0x0103a480
+    __forceinline void CreateCommodityFromID(cSpaceItem** ppOut, cSpaceItem** ppSecond,
+                               PropertyValue* pProp, float fValue) { ::CreateCommodityFromID((void**)ppOut, (int*)ppSecond, (int)pProp, fValue); }      // 0x0103a480
     bool ConsiderSellingTool(int iObjectID, ToolInfo* pInfo, uint32_t iKey,
                              int iMode, void* pExtra);
     bool ConsiderSellingSpice(int iObject, int iKeyA, int iKeyB, int iKeyC);
@@ -1903,7 +1918,7 @@ int*   FUN_00b8dad0(cSPSpaceTrading_s0103_dee0* pThis);                         
 namespace SP {  }                            // 0x00c705c0
 cGameNounManager* FUN_00b8de30(cSPSpaceTrading_s0103_dee0* pThis);                     // 0x00b8de30
 __forceinline PropertyManager_s0103_dee0* GetPropertyManager() { return (PropertyManager_s0103_dee0*)SP::PropertyManager(); }                                     // 0x0067de30
-void   SP_GetPropertyT(PropertyValue* pProp, uint32_t prop, void* pOut);        // 0x0040cf10
+__forceinline void SP_GetPropertyT(PropertyValue* pProp, uint32_t prop, void* pOut) { SP::GetFloatProperty((const SP::cPropertyList*)pProp, prop, *(float*)pOut); }  // 0x0040cf10
 void   FUN_0103de00(void* pAges);                                          // 0x0103de00
 bool   FUN_00c322c0(int n);                                                // 0x00c322c0
 float  FUN_00c75c30(uint32_t key);                                         // 0x00c75c30
@@ -1970,7 +1985,7 @@ struct cSpaceInventoryItem_s0103_eff0 {
     virtual uint32_t GetItemInstanceID();                                    // +0x1c
 
     cSpaceInventoryItem_s0103_eff0();                                                   // 0x00c87660
-    void SetPropertyList(PropertyList_s0103_eff0* list);                                // 0x00c877f0
+    __forceinline void SetPropertyList(PropertyList_s0103_eff0* list) { ((::cSpaceInventoryItem*)this)->SetPropList((::cPropertyList*)list); }   // 0x00c877f0
 
     uint32_t mnRefCount;                                                     // +0x04
     uint32_t pad08[2];
@@ -1996,7 +2011,7 @@ struct cSpaceCommodityItem {
     virtual uint32_t GetItemInstanceID();                                    // +0x1c
 
     cSpaceCommodityItem();                                                   // 0x00c87660
-    void SetPropertyList(PropertyList_s0103_eff0* list);                                // 0x00c877f0
+    __forceinline void SetPropertyList(PropertyList_s0103_eff0* list) { ((::cSpaceInventoryItem*)this)->SetPropList((::cPropertyList*)list); }   // 0x00c877f0
 
     uint32_t mnRefCount;                                                     // +0x04
     uint32_t pad08[2];
@@ -2020,7 +2035,7 @@ struct RareIterator {
 struct RareMap {
     uint32_t pad00[7];                                                       // 0x1c bytes
     RareIterator find(const ResourceKey* key);                               // 0x00a21dc0 (sret, ret 8)
-    int* insert(const ResourceKey* key);                                     // 0x0103de50 (ret 4)
+    __forceinline int* insert(const ResourceKey* key) { return (int*)((RBTree*)this)->FUN_0103de50((u32*)key); }   // 0x0103de50 (ret 4)
     RareNode_s0103_eff0* end() { return (RareNode_s0103_eff0*)((char*)this + 4); }
 };
 struct IPropertyManager {
@@ -2125,9 +2140,9 @@ struct cEmpire_s0103_eff0 {
 };
 struct cStarManager_s0103_eff0 {
     cPlanetRecord_s0103_eff0* GetPlanetRecord_00ba6dc0(uint32_t key);
-    cEmpire_s0103_eff0* GetEmpireByID(uint32_t id);                                     // 0x00ba9370
+    __forceinline cEmpire_s0103_eff0* GetEmpireByID(uint32_t id) { return (cEmpire_s0103_eff0*)((::cStarManager_s00ba_8830*)this)->GetEmpireByID(id); }   // 0x00ba9370
 };
-struct cCommRecord { uint32_t GetCommContext(); };                           // 0x00ce6950
+struct cCommRecord { __forceinline uint32_t GetCommContext() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };   // 0x00ce6950
 struct cAvatarSource { uint32_t GetAvatarEmpireID_00b1fdb0(); };
 cAvatarSource* GetAvatarSource_01021240();
 struct cToolManager { void CreateToolFromToolID(const ResourceKey& id, cSpaceInventoryItemPtr_s0103_eff0& dst); };  // 0x0104e340
@@ -2140,7 +2155,7 @@ struct cSpaceGame_s0103_eff0 {
     cBadgeUI* GetUI_01005180(int which);
 };
 __forceinline cSpaceGame_s0103_eff0* SpaceGameGet_s0103_eff0() { return (cSpaceGame_s0103_eff0*)SP::SpaceGameGet(); }                                                  // 0x01002bd0
-struct cRelationshipManager_s0103_eff0 { float RecordEvent(uint32_t a, uint32_t b, uint32_t eventID, float scale); };  // 0x00d06240
+// cRelationshipManager_s0103_eff0 is SP::cRelationshipManager
 struct cPlayerUFO { };                         // 0x00ffc6d0
 void ShowSpiceEvent_00c704a0(cPlanetRecord_s0103_eff0* planet, ResourceKey id, float amount);
 void ShowEventLog_00e39ab0(uint32_t id, cEmpire_s0103_eff0* empire, ResourceKey* a, ResourceKey* b, uint32_t context,
@@ -3026,7 +3041,7 @@ void FUN_0103b1b0(AutoRef* a, int top, int n, int start, AutoRef value, int (*fn
         }
         start = child - 1;
     }
-    FUN_0103a280(a, top, start, value, fn);
+    eastl_adjust_heap((cSpaceInventoryItemPtr*)a, top, start, *(cSpaceInventoryItemPtr*)&value, (ItemPtrCompare)fn);
 }
 
 // @ 0x0103b290
@@ -3392,7 +3407,7 @@ int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
             --last;
         if (first >= last)
             break;
-        FUN_0103a330(first, last);
+        eastl_iter_swap(*(cSpaceInventoryItemPtr*)first, *(cSpaceInventoryItemPtr*)last);
         ++first;
     }
     if (pred != 0)
@@ -3423,7 +3438,7 @@ void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
         }
     }
     for (int n = (int)(mid - first); (n & 0xfffffffc) > 4; n -= 4, --mid)
-        FUN_0103b290(first, (int)mid, (int)cmp);
+        FUN_0103b290((AutoRef*)first, (AutoRef*)mid, (int (*)(int, int))cmp);
 }
 
 // @ 0x0103be80
@@ -3979,7 +3994,7 @@ void FUN_0103d380(void* stream, RBTree* tree)
 
 // @ 0x0103d4a0
 void FUN_0103d4a0(void* stream, cNPCStoreFixedVec* vec)
-{    vec->clearRange(vec->mpBegin, vec->mpEnd);
+{    ((ItemVec_s0103_c3a0*)vec)->erase((ItemPtr_s0103_c3a0*)vec->mpBegin, (ItemPtr_s0103_c3a0*)vec->mpEnd);
 
     struct StreamV28 {
         virtual void v00() {}
@@ -4015,7 +4030,7 @@ void FUN_0103d4a0(void* stream, cNPCStoreFixedVec* vec)
                     VC0(void, (char*)val + 8, 0);
             }
         } else {
-            vec->pushSlow(vec->mpEnd, &val);
+            ((StoreVec*)vec)->DoInsertValue((NPCStorePtr_s0103_c3a0*)vec->mpEnd, *(NPCStorePtr_s0103_c3a0*)&val);
         }
 
         if (val != 0)
@@ -4052,15 +4067,15 @@ struct il2c_vc3_s0103_d9b0 {
 struct il2c_vc4_s0103_d9b0 { virtual void s0(); virtual int s1(); };
 struct il2c_vc5_s0103_d9b0 { virtual void s0(); virtual void s1(); virtual int s2(); };
 struct il2c_vc6_s0103_d9b0 { virtual void s0(); virtual int s1(); };
-extern "C" void __cdecl FUN_0040cf10_s0103_d9b0(...);
-extern "C" int __cdecl FUN_0067de30_s0103_d9b0(...);
+// 0x0040cf10 is SP::GetFloatProperty
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 struct C_00a1ad60_s0103_d9b0 { int FUN_00a1ad60() { return (int)((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); } };
-extern "C" int __cdecl FUN_00b3d300_s0103_d9b0(...);
+// 0x00b3d300 is SP::NounManager
 struct C_00b8dad0_s0103_d9b0 { int FUN_00b8dad0() { return (int)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); } };
 struct C_00c75c30_s0103_d9b0 { float FUN_00c75c30(unsigned int); };
 struct C_00f14270_s0103_d9b0 { int FUN_00f14270(unsigned int, unsigned int); };
 struct C_00f67d90_s0103_d9b0 { int FUN_00f67d90() { return (int)((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };
-extern "C" int __cdecl FUN_01002bd0_s0103_d9b0(...);
+// 0x01002bd0 is SP::SpaceGameGet
 struct C_0102f810_s0103_d9b0 { int FUN_0102f810(); };
 struct C_0103a480_s0103_d9b0 { void FUN_0103a480(unsigned int a0, unsigned int a1, unsigned int a2, float a3) { ::CreateCommodityFromID((void**)a0, (int*)a1, (int)a2, a3); } };
 
@@ -4146,7 +4161,7 @@ extern "C" int __fastcall FUN_0103d9b0(char* self, int edx_unused, float a4, int
         t1007 = (unsigned char)((int)1);
     } while (0);
     t1023 = (int)((int)0);
-    t1024 = (int)FUN_01002bd0_s0103_d9b0();
+    t1024 = (int)SP::SpaceGameGet();
     t1027 = t1024;
     t1028 = (int)((C_00a1ad60_s0103_d9b0*)(t1027))->FUN_00a1ad60();
     t1031 = t1028;
@@ -4159,7 +4174,7 @@ extern "C" int __fastcall FUN_0103d9b0(char* self, int edx_unused, float a4, int
         t1023 = (*(int*)((char*)(t1042) + 16));
     }
     v_l4 = (int)((int)0);
-    t1045 = (int)FUN_0067de30_s0103_d9b0();
+    t1045 = (int)SP::PropertyManager();
     t1048 = (int)(v_l4);
     t1049 = t1045;
     if (t1048 != (int)0) {
@@ -4215,8 +4230,8 @@ extern "C" int __fastcall FUN_0103d9b0(char* self, int edx_unused, float a4, int
             }
             t1077 = (int)(v_l4);
             t1078 = (int)((int)&a4);
-            FUN_0040cf10_s0103_d9b0((unsigned int)(t1077), (unsigned int)((int)55515722), (unsigned int)(t1078));
-            t38 = (float)((C_00c75c30_s0103_d9b0*)(((int)((C_00f67d90_s0103_d9b0*)(((int)FUN_00b3d300_s0103_d9b0())))->FUN_00f67d90())))->FUN_00c75c30((unsigned int)((int)472799501));
+            SP::GetFloatProperty((const SP::cPropertyList*)(t1077), (unsigned int)((int)55515722), *(float*)(t1078));
+            t38 = (float)((C_00c75c30_s0103_d9b0*)(((int)((C_00f67d90_s0103_d9b0*)(((int)SP::NounManager())))->FUN_00f67d90())))->FUN_00c75c30((unsigned int)((int)472799501));
             *(float*)&(a4) = (float)(((t38 * (float)(a4)) * (float)(0.05f)));
         } while (0);
         t1092 = (int)((int)&a8);
@@ -4298,7 +4313,7 @@ void cSPSpaceTrading_s0103_d380::ShutdownGonzagoSubsystem()
 {
     mV34.erase(mV34.mpBegin, mV34.mpEnd);
     mV20.erase(mV20.mpBegin, mV20.mpEnd);
-    m48.clearRange(m48.mpBegin, m48.mpEnd);
+    ((ItemVec_s0103_c3a0*)&m48)->erase((ItemPtr_s0103_c3a0*)m48.mpBegin, (ItemPtr_s0103_c3a0*)m48.mpEnd);
     RBTree* t = &mTree;
     t->DoNukeSubtree(t->mpRoot);
     t->mAnchorLeft  = &t->mAnchorLeft;
@@ -4311,7 +4326,7 @@ void cSPSpaceTrading_s0103_d380::ShutdownGonzagoSubsystem()
 // @ 0x0103dd80
 void cSPSpaceTrading_s0103_d380::FUN_0103dd80()
 {
-    m48.clearRange(m48.mpBegin, m48.mpEnd);
+    ((ItemVec_s0103_c3a0*)&m48)->erase((ItemPtr_s0103_c3a0*)m48.mpBegin, (ItemPtr_s0103_c3a0*)m48.mpEnd);
     RBTree* t = &mTree;
     t->DoNukeSubtree(t->mpRoot);
     t->mAnchorLeft  = &t->mAnchorLeft;
@@ -4629,7 +4644,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
         }
     }
 
-    cEmpire_s0103_e8e0* empire = (cEmpire_s0103_e8e0 *)(SP::StarManager()->GetEmpireByID(planet->GetAvatarHolder()->GetAvatarEmpireID()));
+    cEmpire_s0103_e8e0* empire = (cEmpire_s0103_e8e0 *)(((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(planet->GetAvatarHolder()->GetAvatarEmpireID()));
     empire->GetStars();
 
     for (int i = 0; i < numCommodities; ++i) {
@@ -4670,7 +4685,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
         }
     }
 
-    SortItems(field_74.mpBegin, field_74.mpEnd, ItemLess);
+    SortItems(field_74.mpBegin, field_74.mpEnd, (ItemCompare)FUN_0103bf70);
 }
 
 // @ 0x0103eff0
@@ -4856,7 +4871,7 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
     empire->AddTradeValue_00c31a00(balance);
     cEmpire_s0103_eff0* avatarEmpire = ((cStarManager_s0103_eff0*)(SP::StarManager()))->GetEmpireByID(GetAvatarSource_01021240()->GetAvatarEmpireID_00b1fdb0());
     if (avatarEmpire != empire && (balance > 1000 || balance < -1000))
-        ((cRelationshipManager_s0103_eff0*)(SP::RelationshipManager()))->RecordEvent(avatarEmpire->mPoliticalID, empire->mPoliticalID, 0x526e527, 1.0f);
+        ((SP::cRelationshipManager*)(SP::RelationshipManager()))->RecordEvent(avatarEmpire->mPoliticalID, empire->mPoliticalID, (SP::eRelationshipEvents)0x526e527, 1.0f);
     ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)((cPlayerUFO*)::SP::GetUFOSimulator()))->CalcMaxTravelDistance();
 }
 
@@ -4961,7 +4976,7 @@ void CToolManager::CollectSpicePile(void* param_1, CToolManager* self)
         key.instance = 0; key.type = 0; key.group = 0;
         FUN_006a1250(self->m63c, 0x34f1a4f, &key);
         if (key.instance == 0x82af541) {
-            ((tHost*)::SP::Achievements::GetController())->FUN_00676e90(0x7c1a0684, 1);
+            ((tHost*)::SP::Achievements::GetController_00675250())->FUN_00676e90(0x7c1a0684, 1);
         }
     }
     if (*(ResourceKey*)((tHost*)(*(void**)((char*)planet + 0x13c)))->FUN_00b8dad0()

@@ -140,7 +140,6 @@ struct RefVec {
     int* mpInline;     // +0x10
     int  mPad14;       // +0x14
     int  mInlineBuf[0x20];  // +0x18 .. +0x98
-    void Assign(int* first, int* last, void* owner);  // 0x00679340
     void Erase(int* first, int* last);                // 0x00e25bd0
     void Insert(int* pos, void* val);                 // 0x006791a0
     void PushBack(void* val);                         // 0x006794e0
@@ -191,7 +190,7 @@ struct ElemReset {
     unsigned char mPad[0x133];
     ElemReset(Elem::Key12 k, int d);                         // 0x00679080
     ~ElemReset() { FUN_00678f70((char*)this); }             // 0x00678f70
-    ElemReset& operator=(const ElemReset& other) throw();    // 0x00679c90
+    __forceinline ElemReset& operator=(const ElemReset& other) throw() { ((Elem*)this)->AssignFrom((Elem*)&other); return *this; }    // 0x00679c90
 };
 struct CbSub_s0067_9630 {
     unsigned int mPad[9];
@@ -902,11 +901,17 @@ struct AchUSetRange {
     unsigned* second;
     AchUSetRange(unsigned* a, unsigned* b) : first(a), second(b) {}
 };
+}
+namespace eastl_s00553_cc0 {
+template <class T> struct less;
+template <class A, class B> struct pair { A first; B second; };
+template <class K, class C> class vector_set { public: pair<K*, bool> insert(const K& value); };   // 0x00554020
+}
+namespace SP {
 struct AchUSet {
     unsigned* mBegin; unsigned* mEnd; unsigned* mCap;
     int a1, a2;
     AchLess cmp; char pad[3];
-    AchUSetIns insert(const unsigned& v);  // 0x00554020
     unsigned* end() { return mEnd; }
     unsigned* lower_bound(const unsigned& k) { return AchLowerBoundU32(mBegin, mEnd, k, cmp); }
     AchUSetRange equal_range(const unsigned& k)
@@ -934,7 +939,7 @@ struct AchSerObj {
     char pad[0x20];
     AchUSet set;  // +0x24
     bool Has(unsigned key) { return set.find(key) != set.end(); }
-    char Add(const unsigned& key) { return set.insert(key).ok; }
+    char Add(const unsigned& key) { return ((eastl_s00553_cc0::vector_set<unsigned, eastl_s00553_cc0::less<unsigned> >*)&set)->insert(key).second; }
 };
 struct AchVarSink {
     void FUN_0061FDB0(unsigned id, AchVariant* v) {  // 0x0061fdb0
@@ -1195,7 +1200,7 @@ struct RefVec {
     void FUN_00b007f0(void* first, void* last);          // 0x00b007f0 (thiscall, two arguments)
 };
 // @ 0x00679340
-void RefVec::Assign(int* first, int* last, int* extra) {
+__declspec(noinline) void RefVec::Assign(int* first, int* last, int* extra) {
     const unsigned n = (unsigned)(last - first);
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         int* const pNewData = FUN_00679020(n, first, last);
@@ -1511,7 +1516,7 @@ Elem* Elem::CopyFrom(Elem* other)
     pv->mpEnd = pv->mInlineBuf;
     pv->mpBegin = pv->mInlineBuf;
     pv->mpCapacity = pv->mpBegin + 0x20;
-    pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, *(Elem* volatile*)&other);
+    ((mig_006783c0::RefVec*)pv)->Assign(other->mVec.mpBegin, other->mVec.mpEnd, (int*)*(Elem* volatile*)&other);
     mpRef0 = other->mpRef0;
     if (mpRef0) mpRef0->AddRef();
     mpRef1 = other->mpRef1;
@@ -1541,7 +1546,7 @@ Elem* Elem::CopyFrom(Elem* other)
 }
 
 // @ 0x00679c90
-Elem* Elem::AssignFrom(Elem* other)
+__declspec(noinline) Elem* Elem::AssignFrom(Elem* other)
 {
     mFlag = other->mFlag;
     mKeyA = other->mKeyA;
@@ -1552,7 +1557,7 @@ Elem* Elem::AssignFrom(Elem* other)
     RefVec* pv = &mVec;
     if (pv != po) {
         pv->Erase(pv->mpBegin, pv->mpEnd);
-        pv->Assign(po->mpBegin, po->mpEnd, *(Elem* volatile*)&other);
+        ((mig_006783c0::RefVec*)pv)->Assign(po->mpBegin, po->mpEnd, (int*)*(Elem* volatile*)&other);
     }
     IRefObj* src0 = other->mpRef0;
     IRefObj* old0 = mpRef0;

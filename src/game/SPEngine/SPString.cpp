@@ -219,20 +219,20 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
 }
 
 // hash_map<uint32_t, string16>
-void __cdecl FreeString16_0068d340(void* p) throw();   // 0x00f47380
 extern wchar_t gEmptyString16[];
+void __cdecl operator delete[](void* p) throw();
 struct String16Empty_0068d340
 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAlloc;
     String16Empty_0068d340() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    ~String16Empty_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeString16_0068d340(mpBegin); }
+    ~String16Empty_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
 };
 struct IDString16Pair_0068d340
 {
     unsigned int key;
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAlloc;
     IDString16Pair_0068d340(const unsigned int& k, const String16Empty_0068d340& v);                // 0x00688760
-    ~IDString16Pair_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeString16_0068d340(mpBegin); }
+    ~IDString16Pair_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
 };
 struct HashResult_0068d340 { void* node; void** bucket; bool inserted; HashResult_0068d340() {} };
 struct FalseTag_0068d340 { unsigned char v; FalseTag_0068d340() : v(0) {} };

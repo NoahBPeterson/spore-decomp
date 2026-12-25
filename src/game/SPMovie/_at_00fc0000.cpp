@@ -4,7 +4,9 @@
 
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/Thread/Semaphore.h"
 #include "EA/Thread/Thread.h"
 #include <new>
 #include <string.h>
@@ -221,6 +223,7 @@ struct VideoRenderableManager {
     unsigned int GetFromDecoderList(unsigned int i);
     unsigned int RemoveFromDecoderList(unsigned int i);
 };
+struct RVRenderable { void ShutdownAll(); };          // videorenderablemanager.cpp's view of the queue
 namespace rw { namespace movie {
 struct ICoreAllocator_s00fc94f0 {
     virtual void  v0();
@@ -273,7 +276,7 @@ struct VideoRenderable_s00fc94f0 {
     void Reset();
 };
 struct VideoRenderableManager : ::VideoRenderableManager {
-    void ShutdownAll();
+    void ShutdownAll() { ((::RVRenderable*)this)->ShutdownAll(); }
     void AddToEmptyList(void* renderable);
     unsigned int GetEmptyListSize();
     void AddToFilledList(void* renderable);
@@ -286,7 +289,6 @@ struct VideoRenderableManager : ::VideoRenderableManager {
     VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::GetFromDecoderList(i); }
     VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::RemoveFromDecoderList(i); }
 };
-struct Semaphore_s00fc94f0 { int Post(int count); };
 struct Thread_s00fc94f0 : EA::Thread::Thread {};
 struct MovieDecoder_s00fc94f0 {
     ICoreAllocator_s00fc94f0* mAllocator;                    // +0x00
@@ -300,7 +302,7 @@ struct MovieDecoder_s00fc94f0 {
     void* mSubtitleStreamTapHandle;                // +0x20
     Thread_s00fc94f0* mVideoDecodeThread;                    // +0x24
     void* mVideoThreadData;                        // +0x28
-    Semaphore_s00fc94f0* mEmptyVideoRenderablesSemaphore;     // +0x2c
+    EA::Thread::Semaphore* mEmptyVideoRenderablesSemaphore;     // +0x2c
     void* mField30;                                // +0x30
     VideoRenderableManager* mRenderableQueue;      // +0x34
     unsigned int mNumVideoRenderables;                 // +0x38
@@ -664,7 +666,6 @@ struct StreamE {
 };
 
 struct DatabasePackedFile_s00fc7430 {
-  int GetAccessFlags();          // 0x00ff0420
   int FUN_006c0200();            // 0x006c0200
 };
 
@@ -822,7 +823,7 @@ void StreamB::FUN_00fc80b0()
 {
   if (mField08 < 0) {
     DatabasePackedFile_s00fc7430* file = (DatabasePackedFile_s00fc7430*)mpPackedFile;
-    mField08 = file->GetAccessFlags();
+    mField08 = ((const EA::ResourceMan::DatabasePackedFile*)file)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
     mField0c = file->FUN_006c0200();
   }
   AudioLock();

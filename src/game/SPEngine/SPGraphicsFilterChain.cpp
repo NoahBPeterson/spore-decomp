@@ -17,6 +17,7 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
+#include "SP/cTextureInstance.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }  // 0x0067dd40
@@ -536,7 +537,6 @@ struct KeyHash {
 struct TexRef {
     void* mpRaster;
     unsigned mFlags;
-    void* GetRaster(); // 0x0046f260
 };
 
 struct RasterDim {
@@ -685,12 +685,6 @@ static inline bool Viewer_Update(cViewer* v) {
 static inline void Viewer_EndUpdate(cViewer* v) {
     ((FnViewerVoid)0x007c3c10)(v);
 }
-struct ViewerFn {
-    void SetRaster(const RKey* k, int a);  // 0x007c4be0
-    void SetFlag(int a);                   // 0x007c3c50
-    bool Update();                         // 0x007c4fd0
-    void EndUpdate();                      // 0x007c3c10
-};
 static inline void* ResCall18K(void* p, RKey k) { return ((FnRes18K)vtbl(p)[0x18 / 4])(p, k); }
 static inline void* ResCall18(void* p, int lo, int hi) {
     return ((FnRes18)vtbl(p)[0x18 / 4])(p, lo, hi);
@@ -1140,7 +1134,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey key;
             key.lo = -1; key.hi = -1;
             VC(mp168, 0xdc, FnQDC, &key);
-            ((ViewerFn*)viewer)->SetRaster(&key, 1);
+            ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
         }
     } else if ((unsigned char)(kind - 2) <= 3) {
         int n = kind - 2;
@@ -1148,9 +1142,9 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey key;
             key.lo = -1; key.hi = -1;
             VC(mp168, 0xa8, FnQA8, n, &key, 1);
-            ((ViewerFn*)viewer)->SetRaster(&key, 1);
+            ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
             if (filter->mKindSeen[n] == 0) {
-                ((ViewerFn*)viewer)->SetFlag(1);
+                ((cViewer*)viewer)->Clear(1);
                 filter->mKindSeen[n] = 1;
             }
         }
@@ -1163,7 +1157,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             if (defIdx != 0xffff)
                 key = f1->mKeys[defIdx];
             if (VC(mp164, 0x18, FnRes18, key.lo, key.hi))
-                ((ViewerFn*)viewer)->SetRaster(&key, 1);
+                ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
         }
     } else {
         uint16_t k16 = kind;
@@ -1178,16 +1172,16 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey* ent = &filter->mKeys[node->mIdx];
             if (VC(mp164, 0x18, FnRes18, ent->lo, ent->hi)) {
                 _ReadWriteBarrier();
-                ((ViewerFn*)viewer)->SetRaster(&filter->mKeys[node->mIdx], 1);
+                ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(filter->mKeys[node->mIdx]), true);
                 if (FilterFlags(filter)[node->mIdx] == 0) {
-                    ((ViewerFn*)viewer)->SetFlag(1);
+                    ((cViewer*)viewer)->Clear(1);
                     FilterFlags(filter)[node->mIdx] = 1;
                 }
             }
         }
     }
 
-    if (!((ViewerFn*)viewer)->Update())
+    if (!((cViewer*)viewer)->BeginUpdate())
         return;
 
     BeginThumbRenderPass();
@@ -1258,7 +1252,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             if (it2 != filter->mByKey.End()) {
                 HtNode* node2 = it2.mpNode;
                 TexRef* t = (TexRef*)filter->mTex.mpBegin[node2->mIdx2];
-                RasterDim* r = (RasterDim*)t->GetRaster();
+                RasterDim* r = (RasterDim*)((SP::cTextureInstance*)t)->GetRasterForRender();
                 st->SetRaster(0, (const Raster*)r);
                 float fw = (float)(int)r->w;
                 uint16_t rh = r->h;
@@ -1312,7 +1306,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
     }
 
     SetupState(st, 2, mColor, mAlpha);
-    ((ViewerFn*)viewer)->EndUpdate();
+    ((cViewer*)viewer)->EndUpdate();
 }
 #undef VC
 #undef VC0

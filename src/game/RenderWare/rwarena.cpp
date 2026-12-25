@@ -1400,7 +1400,7 @@ extern unsigned int g_rwArenaOpenGuard;   // 0x016f4adc: guard bits of the funct
 extern int nullArena;                                                       // 0x016f49a0
 extern unsigned int DAT_016f4a3c;                                           // 0x016f4a3c
 extern unsigned int DAT_016f49c4, DAT_016f49c8, DAT_016f49d4;               // 0x016f49c4
-struct Arena98Obj { void Construct(); };   // 0x00764220  (Arena98::Arena98, thiscall)
+struct Arena98 { Arena98(); };   // 0x00764220
 struct rw_ArenaTypeRegistry { struct ArenaTypeReg* Add(unsigned int id); };   // 0x011eb110
 struct ArenaTypeRegistryRef {
     void* Find(int id);   // 0x011eb0a0
@@ -1447,7 +1447,7 @@ void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned in
     unsigned int* pData = ArenaMgrData();
     if ((g_rwArenaOpenGuard & 1) == 0) {
         g_rwArenaOpenGuard = g_rwArenaOpenGuard | 1;
-        ((Arena98Obj*)&nullArena)->Construct();
+        ((Arena98*)&nullArena)->Arena98::Arena98();
         atexit(FUN_013cb3b0);
     }
     pData[2] = (unsigned int)&nullArena;

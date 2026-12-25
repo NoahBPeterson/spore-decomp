@@ -35,9 +35,10 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned*, const unsigned&);  // 0x004558a0
 };
+struct cPlanet_s00c8_30f0 { cPlanet_s00c8_30f0* FUN_00c71430(int, char); };
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c710c0();                  // 0x00c710c0
-    VPlanet* FUN_00c71430(int, char);    // 0x00c71430
+    __forceinline VPlanet* FUN_00c71430(int i, char on) { return (VPlanet*)((cPlanet_s00c8_30f0*)this)->FUN_00c71430(i, on); }   // 0x00c71430
 };
 struct cPlanet_s00c7_1030 {  // defined in SPGonzago/SmallFunctions.cpp
     void GetItem();  // 0x00c71030
@@ -415,7 +416,7 @@ public:
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
-    void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
+    __forceinline void GetText(uint32_t textID, WString* pOut) { ((SP::cSPMission*)this)->GetText(textID, (eastl::basic_string<wchar_t, eastl::allocator>*)pOut); }    // 0x00c487d0
     void   FUN_00c46b80();                             // 0x00c46b80
 };
 }

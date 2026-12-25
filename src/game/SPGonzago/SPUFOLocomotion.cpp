@@ -633,9 +633,21 @@ public:
 };
 }
 namespace SP {
+}
+struct Vec3;
+class cPlanetModel_s00b7_ea80 {
+public:
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a, const Vec3* b);   // 0x00b7f250
+};
+namespace SP {
 class cPlanetModel_s0106_0df0 {
 public:
-    cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& forward);  // 0x00B7F250
+    __forceinline cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& forward)  // 0x00B7F250
+    {
+        cQuat result;
+        ((::cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&result, (const ::Vec3*)&pos, (const ::Vec3*)&forward);
+        return result;
+    }
 };
 typedef cPlanetModel_s0106_0df0 PlanetModelLocal;
 }

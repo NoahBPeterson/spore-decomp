@@ -1931,7 +1931,7 @@ void* FUN_0116bda0(char*);                               // 0x116bda0  reader te
 extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader tell (reverse variant)
 
 // 0x016e817c : int16 -> float conversion routine (set at run time)
-extern "C" void (__cdecl* g_converter_16e817c)(int, void*, void*);  // 0x16e817c
+extern "C" { void (__cdecl* g_converter_16e817c)(int, void*, void*); }  // 0x16e817c
 
 // 0x014d96f0 : synthesis-window coefficients, read backwards from the offset FilterTransform picks
 extern "C" float g_14d96f0[];                            // 0x014d96f0

@@ -346,7 +346,9 @@ struct MemoryStream_s0093_ba70 { int GetData(); };                              
 namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
     bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
 }; }}
-namespace EA { namespace IO { struct MemoryStreamOps {
+namespace EA { namespace IO { class MemoryStreamOps; } }
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);          // UTFSpore_Win32/EAStreamMemory.cpp
+namespace EA { namespace IO { class MemoryStreamOps { public:
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
     int   mnRefCount;          // +0x08
@@ -361,7 +363,7 @@ namespace EA { namespace IO { struct MemoryStreamOps {
         return ((MemoryStream_s0093_b9e0*)this)->SetData((void*)p, size, (unsigned char)a, (unsigned char)b, alloc);
     }
     void  Init(const char* name);                 // 0x93bd50 ret 4
-    void  Destroy();                              // 0x93bde0 ret
+    __forceinline void Destroy() { FUN_0093bde0(this); }      // 0x93bde0 ret
     void* GetPtr() { return (void*)((MemoryStream_s0093_ba70*)this)->GetData(); }
     bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
@@ -1193,7 +1195,7 @@ struct PFRWBaseA_6c0ed0 {
     ~PFRWBaseA_6c0ed0() {}
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0() = 0; ~PFRWBaseB_6c0ed0() {} };
-struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
+struct PFRWMem_6c0ed0 { char d[0x24]; __forceinline ~PFRWMem_6c0ed0() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); } };     // 0x93bde0
 struct PFRecordWriteOps { void IStreamDestroy(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24

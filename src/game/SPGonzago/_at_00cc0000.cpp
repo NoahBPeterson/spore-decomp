@@ -122,8 +122,10 @@ template <class R> inline R V0(void* o, int off) { return ((R (__thiscall *)(voi
 template <class R, class A> inline R V1(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
 template <class R, class A, class B> inline R V2(void* o, int off, A a, B b) { return ((R (__thiscall *)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 template <class R, class A, class B, class C> inline R V3(void* o, int off, A a, B b, C c) { return ((R (__thiscall *)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
-void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
-void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
+namespace SP { struct cUIBanningContent {
+    static void EndBanMode(bool on);                                 // 0x00dd1840
+    static void ToggleBanningContent(bool on);                       // 0x00dd17f0
+}; }
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
 };
@@ -310,10 +312,10 @@ void cSPUITCCCursorStrategy::FUN_00cce5b0()
 {
     if (mMode == 1) {
         mMode = 0;
-        EndBanMode(1);
+        SP::cUIBanningContent::EndBanMode(true);
     } else {
         mMode = 1;
-        ToggleBanningContent(1);
+        SP::cUIBanningContent::ToggleBanningContent(true);
     }
 }
 

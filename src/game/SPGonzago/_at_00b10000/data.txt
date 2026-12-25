@@ -1,0 +1,2 @@
+0167bd38 gYawUpAxis
+0167bd60 gCurrentOffset

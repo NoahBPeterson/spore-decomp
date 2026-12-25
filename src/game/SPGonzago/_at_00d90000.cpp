@@ -44,8 +44,8 @@ struct cSPVector3;
 namespace SP { struct cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
     cSPVector3* DirectionToSurfacePosition(cSPVector3*, cSPVector3 const*) const;  // 0x00b815a0
 }; }
-struct cCargoManager { void FUN_00aca360(); };  // 0x00aca360
-extern "C" void* __stdcall FUN_00b3d480(void* p);
+struct cCargoManager { void FUN_00aca360(void* other); };  // 0x00aca360
+namespace SP { void* CastingManager(); }                            // 0x00b3d480
 struct VO { void FUN_00acd2d0(void*); };  // defined in SPGonzago/SPCityVisualizer.cpp
 struct C_s00c0_bd70 { bool Flag388(); };  // defined in SPGonzago/SPCreatureBase.cpp
 struct COps_s00c0_4590 { void* FUN_00c04590(); };  // defined in SPGonzago/SmallFunctions.cpp
@@ -1238,7 +1238,7 @@ void __cdecl FUN_00d9c960(Simulator_cCreatureBase* c)
 {
     void* r = BuildingTarget((cSPCreatureBase*)c->ApplyCombatTarget());
     if (r != 0)
-        ((cCargoManager*)FUN_00b3d480(r))->FUN_00aca360();
+        ((cCargoManager*)SP::CastingManager())->FUN_00aca360(r);
 
     cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
     if (mb != 0 && mb->mpOwner == c)

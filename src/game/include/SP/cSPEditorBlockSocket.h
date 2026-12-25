@@ -3,6 +3,7 @@
 #define GAME_SP_CSPEDITORBLOCKSOCKET_H
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/cSPEditorModel.h"
 extern int GetRecorderState();
 extern void KillSetiEffects(int a, int b);
 extern void GetBoolProperty(void* props, unsigned int id, bool* out);   // 0x407190 cdecl
@@ -18,11 +19,7 @@ struct SocketUintVector {
     void**     mpCapacity;
     void push_back(const uint32_t& value);
 };
-struct cSPEditorModel_s004a_7c30 {
-    char pad0[0x18];
-    bool UsingSymmetry();             // +0x0
-    int  GetBlockCount();            // 0x4accf0
-    cSPEditorBlock_s004a_7c30* GetBlock(int i); // 0x4accb0
+struct cSPEditorModel_s004a_7c30 : public SP::cSPEditorModel {
 };
 struct BlockRef_s004a_7c30 {
     cSPEditorBlock_s004a_7c30* mpObject;

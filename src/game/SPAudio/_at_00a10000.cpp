@@ -641,7 +641,6 @@ template <int kSize> struct GroupTable_00a14380 {
     void* mpNext; void* mpPoolBegin; void* mpPoolEnd; unsigned int mnNodeSize;
     void* mpBucketBuffer;           // +0x30
     char mBuffer[kSize - 0x34];
-    void DoFreeNodes(void** buckets, unsigned int count);   // 0x00a24480
     __forceinline void DoFreeBuckets(void** buckets, unsigned int count)
     {
         if (count > 1 && buckets != mpBucketBuffer) {
@@ -653,7 +652,7 @@ template <int kSize> struct GroupTable_00a14380 {
     }
     __forceinline ~GroupTable_00a14380()
     {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
+        ((PHTable*)this)->FreeBuckets((PHNode**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
@@ -1475,7 +1474,7 @@ class TimerManager_s00a168c0 { public: bool AddTimer(TimerHandle_0113cbf0* key, 
 } } }
 int FUN_00899480(void*, void*);
 extern "C" void* FUN_006abeb0(uint32_t size);
-struct FixedAllocatorBase_s00a168c0 { bool AddCore(int, int); };   // 0x00926650
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* pCoreBlock, unsigned int nSize); }; } }   // 0x00926650
 extern "C" void* g_freeList_6d900;
 extern "C" void* g_freeList_6d948;
 extern "C" char  g_alloc_166d8f0;
@@ -1577,7 +1576,7 @@ void* FUN_00a17090(uint32_t size)
                 g_freeList_6d948 = *(void**)p;
                 return p;
             }
-        } while (((FixedAllocatorBase_s00a168c0*)&g_alloc_166d938)->AddCore(0, 0));
+        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_alloc_166d938)->AddCore(0, 0));
         return 0;
     }
     return FUN_006abeb0(size);

@@ -56,7 +56,7 @@ extern unsigned int g_timeout_14f6558;                       // 0x014f6558
 // ---- callees (no recovered mangled names; named by address) ----------------
 u32*  getfreerequest(void* self);                 // 0x011e6660
 void  queuerequest(void* self, void* request);    // 0x011e66d0
-void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
+char* rw_stdc_StringnCopy(char* dst, const char* src, int n); // 0x011eba20
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
@@ -607,7 +607,7 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u
     u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x10, 0);
-    StringnCopy((char*)r + 0x14, name, 0xff);
+    rw_stdc_StringnCopy((char*)r + 0x14, name, 0xff);
     *(u64*)((char*)r + 0x118) = offset;
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));

@@ -13,6 +13,7 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+#include "rw/graphics/EmbeddedState.h"
 #include <string.h>
 extern "C" char vtbl_cILayer[];
 extern "C" char kRefCountBaseVtbl[];
@@ -34,16 +35,20 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
 extern "C" int CopyRefPtr(int, int, int) throw(...);
-void __stdcall FUN_0059c410(int, int);
+extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);   // 0x0059c410
 void FUN_00700670(void*, void*, void*);
 void FUN_00d018d0(void*, void*, void*);
 void FUN_0041f270(void*);
 void __stdcall vec_dtor_iter_(void*, unsigned, int, void*);
 void FUN_00472520(void*);
 void FUN_007a9610(void*);
-struct TC0 { void FUN_0041f270(); };
-struct TC2 { void FUN_00700670(void* a, void* b); void FUN_00d018d0(void* a, void* b);
-            void FUN_004243e0(void* a, void* b); };
+struct Tmp7c;
+template <class T> struct Vec { ~Vec(); };
+namespace mig_s00424010 {
+struct Ref;
+struct RefVec { void DestroyRange(Ref* first, Ref* last); void DoInsertValue(Ref* pos, const Ref& value); };
+}
+struct TC2 { void FUN_00700670(void* a, void* b); void FUN_00d018d0(void* a, void* b); };
 typedef void (__thiscall *PFN_v)(void*);
 static inline void Rel0(void* o) { if (o) ((PFN_v)(*(void***)o)[1])(o); }
 static inline void Rel4(void* o) { if (o) { void* b = (char*)o + 4; ((PFN_v)(*(void***)b)[1])(b); } }
@@ -69,7 +74,7 @@ static inline void RefReleaseCore(void* o) {
 }
 static inline void ClearRefVec(void** pBegin, void** pEnd) {
   void* r = (void*)CopyRefPtr((int)*pEnd, (int)*pEnd, (int)*pBegin);
-  FUN_0059c410((int)r, (int)*pEnd);
+  ReleaseAutoRefRange(r, *pEnd);
   *pEnd = *pBegin;
 }
 static inline void FreeBuffer(void* p) {
@@ -136,9 +141,7 @@ void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
 struct Ext {
-  void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
   void** FUN_00742f60(void const*);            // Map8::GetOrAdd
-  void*  FUN_011edcf0(int);                    // D3D9GetShaderData
   void   FUN_00755570(unsigned int, int);      // V_755570::FUN_00755570
   void   FUN_0041f320(void*);                  // Vec_Elem7c_operator_assign
   void*  FUN_007552e0(void*);                  // GlyphVec::Assign
@@ -148,7 +151,6 @@ struct Ext {
   int    FUN_0067da30();                       // CB24::Release
   int    FUN_00763250();                       // Obj140::Release
   void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
-  void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
 };
 struct IObject {
   virtual int AddRef();
@@ -392,12 +394,12 @@ void CS755da0::dtor755da0()
   Rel0(m104);
   Rel0(m100);
   FreeBuffer(mDC);
-  ((TC0*)&mC8)->FUN_0041f270();
+  ((Vec<Tmp7c>*)&mC8)->~Vec<Tmp7c>();
   vec_dtor_iter_((void*)mB4, 4u, 4, (void*)FUN_00472520);
-  FUN_0059c410((int)m9c, (int)ma0);
+  ReleaseAutoRefRange(m9c, ma0);
   FreeBuffer(m9c);
   RefReleaseCore(m98);
-  ((TC2*)&m84)->FUN_004243e0(m84, m88);
+  ((mig_s00424010::RefVec*)&m84)->DestroyRange((mig_s00424010::Ref*)m84, (mig_s00424010::Ref*)m88);
   FreeBuffer(m84);
   vec_dtor_iter_((void*)m44, 4u, 4, (void*)FUN_007a9610);
   mpV1 = (void*)0x13ef094;
@@ -543,7 +545,7 @@ bool BuildRegionToInfoMap(RegionToInfoMap* map, IVtA8* info, int param_3, SP::cM
             const unsigned int id = *(const unsigned int*)materialIds[prim.mSubset];
             IObject* const material = *(IObject**)((char*)((IMaterialMgr*)SP::MaterialManager())->m10(id) + 4);
             if (material && (*(unsigned char*)((char*)material + 8) & 8)) {
-                const unsigned int* const region = (const unsigned int*)((Ext*)material)->FUN_011edcf0(0x20f);
+                const unsigned int* const region = (const unsigned int*)((rw::graphics::EmbeddedState*)material)->D3D9GetShaderData(0x20f);
                 if (region) {
                     (*map)[*region] = info->m42(param_3, *region);
                 }
@@ -569,7 +571,7 @@ struct Mesh_00756b50 {
         mnRefCount.Set(1);
         delete this;
     }
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, (const char*)0, 0); }
     static void operator delete(void* memory, const char* name);
     static void operator delete(void* memory);
 };
@@ -662,17 +664,12 @@ struct RCObj {
     volatile long refcount;                    // +0x04
 };
 // one refcounted vector slot (this == &slot[0])
-struct RCSlot {
-    RCObj* p;
-    void Assign(RCObj** src);       // 0x006df280
-};
+struct RefPtr { RefPtr& AssignRefPtr(const RefPtr* x); };   // 0x006df280
 // vector of intrusive pointers {begin,end,cap}
 struct RCArray {
     RCObj** mBegin;
     RCObj** mEnd;
     RCObj** mCap;
-    void Resize(unsigned n);                  // 0x0041ee90
-    void Insert(RCObj** pos, RCObj** src);    // 0x00424430
 };
 // The big job/model object.  A base at +4 (its destructor restores the base vtable) and two
 // intrusive-pointer members at +0xc / +0x10 whose destructors run the Release protocols.
@@ -751,7 +748,7 @@ struct AutoRefC {
 extern "C" void  __cdecl FUN_007391f0(void* vec, void* p);        // push into vector
 extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hook A
 extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
-extern "C" void* __fastcall FUN_0040d160(void* p);                  // 0x58 factory ctor
+class cMeshGroupObj { public: cMeshGroupObj(); };                   // 0x0040d160, 0x58 bytes
 
 // @ 0x007581a0
 C0755::~C0755() {}
@@ -784,11 +781,11 @@ bool C0755::EnsureFront(void* arg) {
         }
         AutoRefC hold(p);
         FUN_007391f0(v, p);
-        v->Resize(1);
-        ((RCSlot*)v->mBegin)->Assign(&hold.p);
+        ((RefVector*)v)->resize(1);
+        ((RefPtr*)v->mBegin)->AssignRefPtr((const RefPtr*)&hold.p);
     } else if (empty) {
         C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
-        if (p) p = (C0058*)FUN_0040d160(p);
+        if (p) ((cMeshGroupObj*)p)->cMeshGroupObj::cMeshGroupObj();
         AutoRefC hold(p);
         if (v->mEnd < v->mCap) {
             RCObj** slot = v->mEnd;
@@ -798,7 +795,7 @@ bool C0755::EnsureFront(void* arg) {
                 if (p) _InterlockedIncrement(&p->refcount);
             }
         } else {
-            v->Insert(v->mEnd, &hold.p);
+            ((mig_s00424010::RefVec*)v)->DoInsertValue((mig_s00424010::Ref*)v->mEnd, *(const mig_s00424010::Ref*)&hold.p);
         }
     }
     FUN_007361e0(*(void**)v->mBegin);
@@ -918,7 +915,7 @@ void cMultiBlender::F690(float arg) {
 }
 
 // ---- items of slice s0075cf20 (PNG exporters + manager driver) ----
-extern char g_140dc54[];   // 0x0140dc54 "Graphics/PNGUtils"
+char g_140dc54[] = "Graphics/PNGUtils";   // 0x0140dc54
 extern char g_140dc40[];   // 0x0140dc40 "Graphics/PNGTemp"
 void operator delete[](void*);  // 0x00f47380
 
@@ -1054,7 +1051,6 @@ bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int hei
 }
 
 // @ 0x0075d870
-extern bool DoManagerUpdate(void*, int, int, int, int, char);   // 0x0075d6a0
 bool UpdateViaManager(int param_1)
 {
     int o = *(int*)(param_1 + 8);
@@ -1063,9 +1059,9 @@ bool UpdateViaManager(int param_1)
     int d = *(int*)(o + 0x114);
     int c = *(int*)(o + 0x118);
     char* mgr = (char*)(o + 0xc);
-    char e = *(char*)(o + 0x120);
+    bool e = *(bool*)(o + 0x120);
     if (a != 0 && b != 0 && *mgr != 0)
-        return DoManagerUpdate(mgr, a, d, c, b, e);
+        return DoManagerUpdateImpl(mgr, (PngSprite*)a, d, c, (unsigned char*)b, e);
     return true;
 }
 

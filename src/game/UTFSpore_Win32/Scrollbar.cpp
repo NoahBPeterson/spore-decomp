@@ -6,13 +6,11 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
-namespace EA {
-struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
-    void Restart();  // 0x00571e80
-    void Stop();  // 0x0093a2e0
-}; }
+#include "EA/Stopwatch.h"
+#include "EA/UTFWin/RenderContext.h"
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
+    virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
 };
 
 // ---- items of slice s00982780 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -109,8 +107,6 @@ struct XStopwatch {
     bool IsRunning() const { return *(const int64_t*)this != 0; }
     void Init(int a, int b);                                           // 0093a560
     void SetUnits(int u);                                              // 0093a1a0
-    int64_t GetElapsed();                                              // 0093a5e0
-    int64_t GetElapsedFloat();                                         // 0093a3a0
 };
 struct XPropList { };                          // 0093a2e0
 namespace EA {
@@ -490,7 +486,6 @@ class IScrollbarDrawable { public:
     virtual void   v14();
     virtual bool   GetNaturalSize(float* out, int flags, int idx);                        // +0x18
 };
-struct Window_s0095_ff20 { void OnPaint(void* param); };
 class WinScrollbar;
 class IWinScrollbar { public:
     void* vt;                                                          // +0x00 (abs 0x20c)
@@ -722,7 +717,7 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
     int64_t* tstamp = (int64_t*)((char*)this + 0x248);
     if (*tstamp == 0) return true;
     if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
-        int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsedFloat();
+        int64_t e = ((EA::Stopwatch*)((char*)this + 0x248))->GetElapsedTimeCycles();
         volatile float f = (float)e * *(float*)((char*)this + 0x25c);
         float arrow = (float)sb.arrowDelta;
         float v = arrow * f * 0.001f;
@@ -734,7 +729,7 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
                 VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, (int)v + sb.current, 1);
         }
     } else {
-        int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsed();
+        int64_t e = ((EA::Stopwatch*)((char*)this + 0x248))->GetElapsedTime();
         if ((uint32_t)((uint64_t)e >> 32) == 0 && (uint32_t)e <= 0x96) return true;
         if (sb.selComp == sb.hlComp) {
             switch (sb.selComp) {
@@ -917,7 +912,7 @@ bool WinScrollbar::OnRebuild(void* param)
         VSLOT(void(__thiscall*)(void*, void*, int), this, 0x9c)(this, param, 2);
         VSLOT(void(__thiscall*)(void*, void*, int), this, 0x9c)(this, param, 5);
     } else {
-        ((Window_s0095_ff20*)this)->OnPaint(param);
+        ((WindowLayout*)this)->WindowLayout::OnRebuild(*(EA::UTFWin::RenderContext*)param);
     }
     return true;
 }

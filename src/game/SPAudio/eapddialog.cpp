@@ -8,6 +8,7 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+void NoOp(void);   // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
@@ -254,7 +255,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void sys_gui(const char* fmt, ...);
+#define sys_gui ((void (*)(const char* fmt, ...))&::NoOp)   // 0x00c2e4e0
 }
 }
 }

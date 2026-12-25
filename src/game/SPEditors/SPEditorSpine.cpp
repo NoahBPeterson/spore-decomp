@@ -492,7 +492,8 @@ struct SpineHandle {
 };
 }
 namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
-void FUN_49d6b0(SP::Block* b, SP::Vector3_s00b43d50 c, SP::Vector3_s00b43d50 d, int a4, int flag, float mx);
+struct TransformSource; struct cSPEditorSkinManager_s0049_cfd0;
+bool FUN_49d6b0(TransformSource* b, Vector3_s00b43d50 c, Vector3_s00b43d50 d, cSPEditorSkinManager_s0049_cfd0* skins, bool flag, float mx);
 __declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
 int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::Vector3_s00b43d50 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
@@ -525,12 +526,10 @@ class LimbVector {
 }
 namespace SP {
 namespace EditorUtils {
-void GetAllLimbs(void* manager, LimbVector* out, int flag);  // 0x004a0020
 }
 }
 namespace SP {
 namespace EditorUtils {
-SP::EditorBlock *GetFirstFootBlock(SP::EditorBlock *leg);                          // 0x004a9840
 }
 }
 namespace SP {
@@ -879,11 +878,11 @@ struct LimbVec {
 // the limb structure the spine builds for each limb (0x54 bytes in retail)
 class cSPEditorLimbStructure_s0048_8600 {
  public:
-  cSPEditorLimbStructure_s0048_8600* Ctor();                                            // 0x00488850 (constructs in place, returns this)
+  cSPEditorLimbStructure_s0048_8600();                                                   // 0x00488850
+  void Refresh(bool relative);                                                          // 0x004890e0
   void BuildLimb(SP::cSPEditorBlock_s0048_8600 *block, bool joint, bool flag);          // 0x004891a0
   char mData[0x54];
 };
-void FUN_004a0020(void* head, LimbVec* out, bool unique);   // 0x004a0020 (EditorUtils::GetAllLimbs, cdecl)
 }
 namespace SP {
 class cSpine76 {
@@ -948,7 +947,6 @@ class cSpine76 {
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
   // 0x005ce060
-  void FUN_005cdae0(cSPEditorVertebraInfo_s005d_1f30* info);  // 0x005cdae0
 };
 }
 namespace SP {
@@ -2682,12 +2680,12 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
   if (r1 < r - 1.5258789e-05f) res = sqrtf(r * r - r1 * r1);
   else res = 0.0f;
   float o = (float)((SP::cSPEditorBlock*)blk)->GetSymmetrySign() * res;
-  int flag = blk->holder->key != 0xdfad9f51;
+  bool flag = blk->holder->key != 0xdfad9f51;
   SP::Vector3_s00b43d50 D;
   D.x = o - C.x;
   D.y = qx - C.y;
   D.z = qy - C.z;
-  FUN_49d6b0(blk, C, D, a4, flag, FLT_MAX);
+  ::FUN_49d6b0((::TransformSource*)blk, C, D, (::cSPEditorSkinManager_s0049_cfd0*)a4, flag, FLT_MAX);
 }
 
 // @ 0x005cf7a0
@@ -2952,7 +2950,6 @@ class hkWorld_s00ae_f610 {
 struct D_00489ae0 {
 public:
     void FUN_00489ae0();
-  void Refresh(bool);   // 0x004890e0
 };
 inline float SPB::HkMotion::getMass()
 {
@@ -3118,7 +3115,7 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
   model->ToggleSymmetry(false);
   int numLimbs = mLimbCache.size();
   for (int i = 0; i < numLimbs; ++i) {
-    ((D_00489ae0*)mLimbCache[i])->Refresh(true);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbCache[i])->Refresh(true);
 ((D_00489ae0*)((D_00489ae0*)mLimbCache[i]))->FUN_00489ae0();
   }
   model->ToggleSymmetry(usingSymmetry);
@@ -3134,11 +3131,11 @@ namespace SP {
 Leg* cSPEditorSpine_s005d_02d0::GetFirstLeg()
 {
   LimbVector limbs;
-  EditorUtils::GetAllLimbs(mpLimbs, &limbs, 1);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mpLimbs, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
+    if (::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 < best->mFieldDC0)
         best = leg;
     }
@@ -3152,11 +3149,11 @@ namespace SP {
 Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 {
   LimbVector limbs;
-  EditorUtils::GetAllLimbs(mpLimbs, &limbs, 1);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mpLimbs, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
+    if (::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 > best->mFieldDC0)
         best = leg;
     }
@@ -3189,11 +3186,6 @@ class cHavokMemory {
   char data[0xa0];
 }; namespace SP { using ::HKWorldCinfo;
 typedef __declspec(align(16)) HKWorldCinfo hkWorldCinfoSpineAligned;
-struct hkRigidBodyCinfoSpine {
-  hkRigidBodyCinfoSpine();              // 0x01087ed0
-  char data[0xb4];
-};
-typedef __declspec(align(16)) hkRigidBodyCinfoSpine hkRigidBodyCinfoSpineAligned;
 struct hkReferencedSpine {
   virtual void Delete(int flags);
   unsigned short mMemSize;     // +4
@@ -3310,7 +3302,7 @@ cSpine76* cSpine76::Construct()
     wrapper = 0;
   *(void**)(base + 0x18) = wrapper;
 
-  hkRigidBodyCinfoSpineAligned bodyInfo;
+  ::hkRigidBodyCinfo bodyInfo;
   float e = g_15180c0;
   float extent = e * 0.01f;
   float extentW = e * 0.0f;
@@ -3322,13 +3314,13 @@ cSpine76* cSpine76::Construct()
   void* boxMemory = ((cHavokMemory*)hkMemory::s_instance)->Allocate(0x20, 0x24);
   ((hkReferencedSpine*)boxMemory)->mMemSize = 0x20;
   hkBoxShapeSpine* box = new (boxMemory) hkBoxShapeSpine(halfExtents, g_15ba104);
-  *(hkBoxShapeSpine**)(bodyInfo.data + 0x04) = box;
-  *(char*)(bodyInfo.data + 0xb0) = 6;
-  *(float*)(bodyInfo.data + 0x10) = 0.0f;
-  *(float*)(bodyInfo.data + 0x14) = 0.0f;
-  *(float*)(bodyInfo.data + 0x18) = 0.0f;
-  *(float*)(bodyInfo.data + 0x1c) = 0.0f;
-  *(float*)(bodyInfo.data + 0xa0) = 0.0f;
+  bodyInfo.m_shape = (::hkConvexShape*)box;
+  bodyInfo.m_motionType = 6;
+  bodyInfo.m_position.x = 0.0f;
+  bodyInfo.m_position.y = 0.0f;
+  bodyInfo.m_position.z = 0.0f;
+  bodyInfo.m_position.w = 0.0f;
+  bodyInfo.m_restitution = 0.0f;
 
   void* bodyMemory = ((cHavokMemory*)hkMemory::s_instance)->Allocate(0xd0, 0x2a);
   ((hkReferencedSpine*)bodyMemory)->mMemSize = 0xd0;
@@ -3405,12 +3397,12 @@ void cSpine76::EnableBody()
   limbs.mpBegin = 0;
   limbs.mpEnd = 0;
   limbs.mpCapacity = 0;
-  FUN_004a0020((void*)mFirstVertebra, &limbs, false);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, false);
   int count = (int)(limbs.mpEnd - limbs.mpBegin);
   for (i = 0; i < count; ++i) {
     LimbVec* lv = &mLimbs;
     void* memory = operator new[](0x54, kEditorAllocName, 0, 0, 0, 0);
-    cSPEditorLimbStructure_s0048_8600* limb = memory ? ((cSPEditorLimbStructure_s0048_8600*)memory)->Ctor() : 0;
+    cSPEditorLimbStructure_s0048_8600* limb = memory ? new (memory) cSPEditorLimbStructure_s0048_8600 : 0;
     void* growVal = limb;
     limb->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)limbs.mpBegin[i], 0, false);
     if (lv->mpEnd < lv->mpCapacity) {
@@ -3754,7 +3746,7 @@ void cSpine76::FUN_005d2480(int key)
                                     ? 0
                                     : &mVertebrae.At(keyLocal);
 
-  FUN_005cdae0(info);
+  ((SP::cSPEditorSpine_s005c_cc90*)this)->RemoveVertebraFromWorld((int*)info);
 
   __declspec(align(16)) hkTransform_s005d_1f30 xf = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                                           0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};

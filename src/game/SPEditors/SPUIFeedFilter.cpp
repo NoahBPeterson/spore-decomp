@@ -397,9 +397,6 @@ struct AnimTarget_s0065_fd30 {
     char data[0x70];
     ~AnimTarget_s0065_fd30() { vtbl = g_animTargetVtbl; vtbl2 = g_animTargetVtbl2; if (pWin) pWin->Release(); }
 };
-struct SPUIAnimatorImpl_s0065_fd30 {
-    void AddAnimation(const AnimTarget_s0065_fd30&, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
-};
 AnimTarget_s0065_fd30 __cdecl CreatePositionTarget_s0065_fd30(IWindow_s0065_f970* win, Point2_s0065_fd30 pt, float start, float dur, int type);  // 0x007f80d0
 AnimTarget_s0065_fd30 __cdecl CreateScaleTarget_s0065_fd30(IWindow_s0065_f970* win, float scale, float start, float dur, int type);                // 0x007f81d0
 AnimTarget_s0065_fd30 __cdecl CreateShadeAlphaTarget_s0065_fd30(IWindow_s0065_f970* win, int alpha, float start, float dur, int type);            // 0x007f8290
@@ -1137,15 +1134,15 @@ void EventLog::DoMessage()
                 if (mWin->GetFlags() & 0x10) {
                     mWin->SetLocation(px[0], y);
                 } else {
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), SPUIHelpers::GetElapsedSeconds(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), SPUIHelpers::GetElapsedSeconds(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateScaleTarget_s0065_fd30(w, 1.0f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateShadeAlphaTarget_s0065_fd30(w, 0xff, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.0f);
@@ -1162,11 +1159,11 @@ void EventLog::DoMessage()
                 ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, -1);
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateShadeAlphaTarget_s0065_fd30(w, 0, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.52587890625e-05f);
@@ -2099,7 +2096,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                 if (GetPropertyAsText(props, 0x7435a2d0, &str)) {
                     if (fallback) {
                         CFWin* in = btn->GetInner();
-                        in->SetCaption(str.GetText());
+                        in->SetCaption(((const SP::cString*)&str)->c_str());
                         btn->GetInner()->SetFlag2(0xaf14b67e);
                         btn->GetInner()->Finish();
                     } else {
@@ -2107,14 +2104,14 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                         CFTooltip* tt = 0;
                         if (mem) {
                             float off[2]; off[0] = 0.0f; off[1] = *(float*)0x14000fc;
-                            tt = ((CFTooltip*)mem)->Ctor(L"Tooltips", 0x3754e6c, str.GetText(), off, 0, (const void*)0x14000bc, 0);
+                            tt = ((CFTooltip*)mem)->Ctor(L"Tooltips", 0x3754e6c, ((const SP::cString*)&str)->c_str(), off, 0, (const void*)0x14000bc, 0);
                         }
                         CFTooltipRef tr; tr.Ctor(tt);
                         node->win.p->AddProc(tr.p);
                         if (tr.p) ((CFWin*)tr.p)->Release();
                     }
                 }
-                str.Dtor();
+                ((SP::cString*)&str)->~cString();
             }
             SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x7435a2d2, &node->k18);
             SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x14593fac, &node->k1c);

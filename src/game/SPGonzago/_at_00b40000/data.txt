@@ -4,3 +4,15 @@
 0167ecc0 sPhantomKeyGuard
 0167ecc8 sCollisionPhantomKey
 0167eccc sCollisionPhantomKeyGuard
+01569ae8 g_simThr1
+01569aec g_thr400
+01569af0 g_thr10000
+01569af4 g_thr50
+0167eb78 g_lavaScale
+0167eb7c kForceScaleA
+0167eb80 kForceScaleB
+0167eb84 kTorqueScale
+0167ece4 g_patchId
+0167ece8 g_recorder
+01654c05 gAppNameTag
+01601760 SP::sMathRandom

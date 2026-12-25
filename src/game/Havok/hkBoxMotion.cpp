@@ -284,10 +284,10 @@ class hkBoxMotion : public hkRigidMotion_s0108_78b0
 {
 public:
     hkBoxMotion(const hkVector4_s00ae_f610& position, const hkQuaternion& rotation);   // 0x01098140
+    __forceinline hkBoxMotion(const hkVector4_s0108_78b0& position, const hkQuaternionOps& rotation);   // inlined in clone()
 
     virtual void getInertiaLocal(hkInertiaMatrix& out) const;                     // 11  0x01098190
     virtual void getInertiaWorld(hkInertiaMatrix& out) const;                     // 12  0x01098390
-    virtual void setMass(float m);                                          // 9   0x01098120
     virtual void setMassInv(float mInv);                                    // 10  0x01098410
     virtual void setInertiaLocal(const hkInertiaMatrix& m);                       // 13  0x01098200
     virtual void setInertiaInvLocal(const hkInertiaMatrix& m);                    // 14  0x010982b0
@@ -567,25 +567,19 @@ static __forceinline void hkSetAll(hkVector4_s00ae_f610& v, float s)
     v.w = s;
 }
 
-class hkBoxMotionInline_01098510 : public hkRigidMotion_s0108_78b0
+__forceinline hkBoxMotion::hkBoxMotion(const hkVector4_s0108_78b0& position, const hkQuaternionOps& rotation)
+    : hkRigidMotion_s0108_78b0(position, rotation)
 {
-public:
-    __forceinline hkBoxMotionInline_01098510(const hkVector4_s00ae_f610& position, const hkQuaternion& rotation)
-        : hkRigidMotion_s0108_78b0(*(const hkVector4_s0108_78b0*)&position, *(const hkQuaternionOps*)&rotation)
-    {
-        hkSetAll(m_inertiaAndMassInv, 1.0f);
-        m_particleMinInertiaDiagInv = -1.0f;
-    }
-    virtual hkBoxMotion_s0109_8120* clone() const;
-    hkVector4_s00ae_f610 m_inertiaAndMassInv;  // +0xf0
-};
+    hkSetAll(m_inertiaAndMassInv, 1.0f);
+    m_particleMinInertiaDiagInv = -1.0f;
+}
 
 // @ 0x01098510
 hkBoxMotion_s0109_8120* hkBoxMotion::clone() const
 {
-    hkBoxMotionInline_01098510* m = (hkBoxMotionInline_01098510*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
+    hkBoxMotion* m = (hkBoxMotion*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
     m->m_memSizeAndFlags = (hkInt16)0x100;
-    m->hkBoxMotionInline_01098510::hkBoxMotionInline_01098510(hkVector4_zero, g_hkQuaternionIdentity);
+    m->hkBoxMotion::hkBoxMotion(*(const hkVector4_s0108_78b0*)&hkVector4_zero, *(const hkQuaternionOps*)&g_hkQuaternionIdentity);
     hkString::memCpy(&m->m_solverData, &m_solverData, 0xf8);
     return (hkBoxMotion_s0109_8120*)m;
 }

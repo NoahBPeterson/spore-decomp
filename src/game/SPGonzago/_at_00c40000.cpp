@@ -926,8 +926,8 @@ struct cNoun_s00c4_e280;
 struct cPlanetRec_s00c4_e280 {
     cNoun_s00c4_e280* SortBanners();                      // 0x00b8de30 (thiscall)
 };
-struct cTerraformMgr_s00c4_e280 {
-    char FUN_00bbe5c0(cPlanetRec_s00c4_e280* planet);      // 0x00bbe5c0 (thiscall)
+struct TerraformingManager {
+    bool has_unlocks(int planet);                          // 0x00bbe5c0 (thiscall)
 };
 extern "C" char __cdecl FUN_00fefe90(cPlanetRec_s00c4_e280* planet, int* a, int* b);   // 0x00fefe90
 struct cToolScore_s00c4_e280 {
@@ -955,7 +955,7 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
         if (!FUN_00fefe90(planet, &a, &b))
             return gNegOneF;
     }
-    char c = ((cTerraformMgr_s00c4_e280*)SP::TerraformingManager())->FUN_00bbe5c0(planet);
+    char c = ((TerraformingManager*)SP::TerraformingManager())->has_unlocks((int)planet);
     if (mbInvert1f4 != 0)
         return c ? DAT_01485720 : gNegOneF;
     return !c ? DAT_01485720 : gNegOneF;
@@ -1119,7 +1119,6 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 }
 
 struct C_00b8de30_s00c4ea70 { unsigned int SortBanners(); };               // cPlanetRec method
-struct C_00c487d0_s00c4ea70 { void FUN_00c487d0(unsigned int, unsigned int); };  // cSPMission::GetText
 struct C_00c48d40_s00c4ea70 { void FUN_00c48d40(unsigned int); };  // cSPMission::GetUITitle
 
 // @ 0x00c4ea70
@@ -1186,7 +1185,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         if (t1013 == t1022) {
                             t1023 = (int)((int)(a4));
                             t1024 = (int)(t1003);
-                            ((C_00c487d0_s00c4ea70*)(t1024))->FUN_00c487d0((unsigned int)((int)2031942262), (unsigned int)(t1023));
+                            ((SP::cSPMission*)(t1024))->GetText(2031942262u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1023));
                             t1028 = (int)(t1005);
                             ((eastl::basic_string<wchar_t>*)(t1028))->assign(*(eastl::basic_string<wchar_t>*)(t1023));
                             return;
@@ -1208,7 +1207,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         if (t1039 == t1048) {
                             t1051 = (int)((int)(a4));
                             t1052 = (int)(t1003);
-                            ((C_00c487d0_s00c4ea70*)(t1052))->FUN_00c487d0((unsigned int)((int)1671367424), (unsigned int)(t1051));
+                            ((SP::cSPMission*)(t1052))->GetText(1671367424u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1051));
                             t1056 = (int)(t1005);
                             ((eastl::basic_string<wchar_t>*)(t1056))->assign(*(eastl::basic_string<wchar_t>*)(t1051));
                             return;
@@ -1232,7 +1231,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                             if (t1069 == t1078) {
                                 t1079 = (int)((int)(a4));
                                 t1080 = (int)(t1003);
-                                ((C_00c487d0_s00c4ea70*)(t1080))->FUN_00c487d0((unsigned int)((int)1872530419), (unsigned int)(t1079));
+                                ((SP::cSPMission*)(t1080))->GetText(1872530419u, (eastl::basic_string<wchar_t, eastl::allocator>*)(t1079));
                                 t1084 = (int)(t1005);
                                 ((eastl::basic_string<wchar_t>*)(t1084))->assign(*(eastl::basic_string<wchar_t>*)(t1079));
                                 return;

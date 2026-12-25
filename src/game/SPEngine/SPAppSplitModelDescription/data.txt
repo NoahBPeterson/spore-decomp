@@ -1,0 +1,8 @@
+0153f1b0 gCmdKeySplitKernelType
+0153f1b4 gCmdKeySplitKernelNormal
+0153f1b8 gCmdKeySplitKernelOffset
+0153f1bc gCmdKeySplitKernelRadius
+0153f1c0 gCmdKeySplitKernelDirection
+0153f1c4 gCmdKeySplitKernelOrigin
+0153f1c8 kSplitModelKernelTypeCommands
+0153f1e8 gCmdKeySplitSlider

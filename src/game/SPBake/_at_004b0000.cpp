@@ -2859,7 +2859,7 @@ extern "C" unsigned char g_013ebcdc[];
 extern "C" unsigned char g_013ef8d4[];
 extern "C" unsigned char g_013eeda4[];
 struct C_004b1700 { int FUN_004b1700(); };
-struct C_0041e5d0 { void FUN_0041e5d0(); };
+struct ByteBuf { ~ByteBuf(); };   // 0x0041e5d0
 struct Vec140 { void Free(); };
 #pragma pack(push, 1)
 struct Fr0_004b9d40 {
@@ -2930,7 +2930,7 @@ void D_004b9f70::FUN_004b9f70()
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 4) {
     }
     ((mig_s00425240::ObjectVector*)fb.v_l84)->Free();
-    ((C_0041e5d0*)((int)this + 192))->FUN_0041e5d0();
+    ((ByteBuf*)((int)this + 192))->ByteBuf::~ByteBuf();
     fb.v_l120 = (int)this + 172;
     fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l120;
     for (; (unsigned int)fb.v_l104 < (unsigned int)*(int*)((char*)fb.v_l120 + 4); fb.v_l104 = fb.v_l104 + 4) {
@@ -2954,7 +2954,6 @@ extern void* g_vtblEditor_ba150;
 extern "C" {
     void FUN_004f3de0_ba150(void* a, void* b, int c, int d, int e, int f, char g);
     void* SP_cResourceBase_AsInterface_ba150(void* self, int type);
-    void FUN_0046a7c0_ba150(void*);
     void FUN_004b00a0_ba150(void*);
     void FUN_0041eb80_ba150(void);
     void FUN_0041e640_ba150(void);
@@ -2965,6 +2964,7 @@ extern "C" {
 }
 extern int DAT_015da860_ba150, DAT_015da864_ba150, DAT_015da868_ba150, DAT_015da86c_ba150;
 struct Bits128 { int w[4]; };
+struct cSerializedModelRetail { cSerializedModelRetail(const cSerializedModelRetail& x); };   // 0x0046a7c0
 void __cdecl CalculateValidity_004f3de0_ba150(void* sret, void* model, Bits128 tests, bool stop);
 class PartObj {
 public:
@@ -2996,7 +2996,7 @@ PartObj::PartObj(int* src)
     mpVtbl0 = &g_vtbl750_ba150;
     *(int*)((char*)this + 0x14) = *(int*)((char*)src + 0x14);
     mpVtbl0 = &g_vtblEditor_ba150;
-    ((void(__thiscall*)(void*, void*))FUN_0046a7c0_ba150)((char*)this + 0x18, (char*)src + 0x18);
+    ((cSerializedModelRetail*)((char*)this + 0x18))->cSerializedModelRetail::cSerializedModelRetail(*(const cSerializedModelRetail*)((char*)src + 0x18));
     ((void(__thiscall*)(void*, void*))FUN_004b00a0_ba150)((char*)this + 0x98, (char*)src + 0x98);
 }
 
@@ -3021,8 +3021,8 @@ struct C_00404f90 { void FUN_00404f90(); };
 struct Fr0_004bad50 { int dead0[2]; int v_l60; int dead1[13]; };
 struct Fr1_004bad50 { int v_l72; };
 #pragma pack(pop)
-struct C_0041e640_bad50 { void FUN_0041e640(); };
-struct C_0041eb80_bad50 { void FUN_0041eb80(); };
+struct WorldArray_00753900 { ~WorldArray_00753900(); };   // 0x0041e640
+struct RefVector { ~RefVector(); };   // 0x0041eb80
 struct D_004bacc0 { int FUN_004bacc0(); };
 // @ 0x004bacc0
 int D_004bacc0::FUN_004bacc0()
@@ -3049,8 +3049,8 @@ void D_004bad50::FUN_004bad50()
 {
     Fr0_004bad50 fb;
     Fr1_004bad50 fa;
-    ((C_0041eb80_bad50*)((int)this + 32))->FUN_0041eb80();
-    ((C_0041e640_bad50*)((int)this + 12))->FUN_0041e640();
+    ((RefVector*)((int)this + 32))->RefVector::~RefVector();
+    ((WorldArray_00753900*)((int)this + 12))->WorldArray_00753900::~WorldArray_00753900();
     fb.v_l60 = (int)this + 8;
     if ((int)*(int*)(char*)fb.v_l60 != 0) {
         ((C_00404f90*)(int)*(int*)(char*)fb.v_l60)->FUN_00404f90();

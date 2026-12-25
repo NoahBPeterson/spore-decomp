@@ -73,8 +73,8 @@ struct ObstaclePoint;
 struct cSPVector3;
 namespace SP {
  }
-struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void FUN_00eade60(unsigned int);  // 0x00eade60
+struct StarRecordVector {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void reserve(unsigned int n);  // 0x00eade60
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cSPUIAssetBrowser; }
@@ -282,7 +282,7 @@ struct Prim {
     float m44;      // 0x44
 
     bool Init() { return ((PrimBase*)this)->Init(); }   // 0x00a16f60
-    void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
+    __forceinline void BaseUpdate(float dt, u32 id) { ((PrimBase*)this)->SetValue(dt, (int)id); }  // 0x00a16ed0
     bool BaseShutdown() { return ((PrimBase*)this)->Shutdown(); }  // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
@@ -673,7 +673,7 @@ bool IsMixModeInactive(void* self)
 }
 
 // @ 0x00ea5440
-void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
+__declspec(noinline) void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
 {
     void* pBest = 0;
     float fBest = kMaxFloat;
@@ -1328,8 +1328,8 @@ char __fastcall Ability_6b60(void* self, void* /*edx*/, u32 id, float* value)
 struct PlanetKind_s00ea63f0 {
     int GetKind() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); }                           // 0x00c70e00
 };
-struct TerraObj_s00ea63f0 {
-    int F670(void* arg);                     // 0x00bbc670
+struct TerraformingManager {
+    int PlanetTerraformDist(void* rec);      // 0x00bbc670
 };
 void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
@@ -1345,7 +1345,7 @@ void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
     {
         void* field = *(void**)((char*)planet + 0x13c);
         void* tm = SP::TerraformingManager();
-        if (tm == 0 || ((TerraObj_s00ea63f0*)tm)->F670(field) != 0)
+        if (tm == 0 || ((::TerraformingManager*)tm)->PlanetTerraformDist(field) != 0)
         {
             if (*(u32*)((char*)field + 0xd0) != *(u32*)((char*)field + 0xd4))
                 COMMIT(self, g_f1470f1c);
@@ -2033,7 +2033,7 @@ struct AudioObj {
     float f2c;                               // +0x2c
     float f30;                               // +0x30
     float f34;                               // +0x34
-    void FUN_00a16ed0(float f, int a);       // 0x00a16ed0
+    __forceinline void SetValue(float f, int a) { ((PrimBase*)this)->SetValue(f, a); }  // 0x00a16ed0
     bool FUN_00ea8ed0();
     void FUN_00ea8af0(float f, int a);
     void FUN_00ea8c30(float f, int a);
@@ -2125,9 +2125,9 @@ struct IPositioned {
     virtual float* GetPos();                    // +0x2c
 };
 struct cTribe_s00ea8160 {
+    int GetAdultPopulation();                   // 0x00c8f370
     char pad00[0x120];                          // +0x00..+0x11f
     IPositioned mPos;                           // +0x120
-    int GetAdultPopulation();                   // 0x00c8f370
 };
 
 struct cGameNounManager_s00ea8160 {
@@ -2159,7 +2159,6 @@ struct AbilityB : IAbilityB {
 };
 
 
-AbilityB* __cdecl Ability_5440(int* vec, float* pos, int id);   // 0x00ea5440
 
 struct Vector3_00ea8af0 {
     float x, y, z;
@@ -2172,7 +2171,7 @@ struct Vector3_00ea8af0 {
 // @ 0x00ea8af0
 void AudioObj::FUN_00ea8af0(float f, int a)
 {
-    FUN_00a16ed0(f, a);
+    SetValue(f, a);
 
     float volume = 3.402823466e38f;             // FLT_MAX
     const void* loc = ((IApp*)SP::App())->GetLocation();
@@ -2199,7 +2198,7 @@ void AudioObj::FUN_00ea8af0(float f, int a)
 // @ 0x00ea8c30
 void AudioObj::FUN_00ea8c30(float f, int a)
 {
-    FUN_00a16ed0(f, a);
+    SetValue(f, a);
 
     if (((IApp*)SP::App())->GetLocation() != (const void*)&g_01654c02)
         return;
@@ -2218,7 +2217,7 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     int* vec = nm->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                      FUN_00bf6e00, FUN_00b1e500,
                                      (const void*)0x01e4daae);
-    AbilityB* ab = Ability_5440(vec + 1, pos, (int)IsMixModeInactive);
+    AbilityB* ab = (AbilityB*)FindNearestMixMode((void**)(vec + 1), pos, IsMixModeInactive);
     cTribe_s00ea8160* owner = nm->GetPlayerTribe();
     if (ab == 0 || owner == 0)
         return;
@@ -2469,7 +2468,7 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
         return;
     if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
         return;
-    ((cIntVec*)v)->FUN_00eade60(cnt);
+    ((StarRecordVector*)v)->reserve(cnt);
     for (u32 i = 0; i < cnt; ++i) {
         u32 val = *(u32*)(arr + i * 0xc);
         if (v->mEnd < v->mCap)

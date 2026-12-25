@@ -49,7 +49,8 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 // ---------------------------------------------------------------------------
 extern unsigned char g_bForceGridInit;  // 0x015db590
 extern "C" unsigned char g_013f1140[];   // 0x013f1140  ForceGrid vtable
-extern "C" unsigned char g_016c8b44[];  // 0x016c8b44  g_pSPMemPool
+struct LightMemPool;
+extern LightMemPool* g_pLocalLight;     // 0x016c8b44  g_pSPMemPool
 extern const float g_150ca80[4];    // 0x0150ca80  4 x 1.0f
 extern const short g_150ca90[8];    // 0x0150ca90  {256, 32, 4, 0, ...}  grid cell strides
 
@@ -131,7 +132,6 @@ static float AbsFloat(float v)
     bits.u &= 0x7fffffffu;
     return bits.f;
 }
-Vector3* BuildOBB(FieldGrid* self, const Vector3* a, const Vector3* b, float* pMat, uint32_t* pFlags, float* pCorner); // 0x004fa6c0
 extern "C" void* DAT_015db080;
 extern "C" double __cdecl sqrt(double);
 float Fract(float x, float* pFloor);                // 0x004fa520
@@ -220,7 +220,7 @@ struct ForceGrid {
     void  FUN_004f8580(float cost);                         // 0x004f8580
     void  Insert(const Vector3* point, float strength, float radius, int id);  // 0x004f8a40
     void  FUN_004f8d80(const float* point, float* out);      // 0x004f8d80
-    SphereFields* FUN_004f8f70(const float* point);          // 0x004f8f70
+    SphereFields* GetField(const float* point);          // 0x004f8f70
     float* FUN_004f90a0(const float* point, float* out);     // 0x004f90a0
     void  FUN_004f9180(const float* point, float* out);      // 0x004f9180
     bool  FUN_004f9250(const float* point, float* out);      // 0x004f9250
@@ -713,7 +713,7 @@ int ForceGrid::FUN_004f8880(int a4, int a8)
     if ((unsigned int)a4 > (unsigned int)*(int*)((char*)(int)this + 244)) {
         fb.v_l16 = 32768;
         fb.v_l12 = (int)(int)((unsigned int)a4 > (unsigned int)32768 ? a4 : 32768);
-        fb.v_l8 = (int)((mig_00927be0::cSPMemPool_s00927be0*)*(int*)g_016c8b44)->LockedAligned((unsigned int)fb.v_l12, (unsigned int)16, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+        fb.v_l8 = (int)((mig_00927be0::cSPMemPool_s00927be0*)g_pLocalLight)->LockedAligned((unsigned int)fb.v_l12, (unsigned int)16, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
         ((IntVector*)((int)this + 88))->push_back(fb.v_l8);
         *(int*)((char*)(int)this + 240) = fb.v_l8;
         *(int*)((char*)(int)this + 244) = fb.v_l12;
@@ -750,7 +750,7 @@ void ForceGrid::FUN_004f89a0()
     fb.v_l16 = (int)this + 88;
     fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l16 + 4) - (int)*(int*)(char*)fb.v_l16) >> 2);
     for (; fb.v_l12 < fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
-        ((LightMemPool*)*(int*)g_016c8b44)->Release((unsigned int)(int)*(int*)((char*)(int)*(int*)((char*)(int)this + 88) + fb.v_l12 * 4));
+        ((LightMemPool*)g_pLocalLight)->Release((unsigned int)(int)*(int*)((char*)(int)*(int*)((char*)(int)this + 88) + fb.v_l12 * 4));
     }
     fb.v_l36 = (int)this + 88;
     ((UIntVecOut*)fb.v_l36)->erase((unsigned int *)((unsigned int)(int)*(int*)(char*)fb.v_l36), (unsigned int *)((unsigned int)(int)*(int*)((char*)fb.v_l36 + 4)));
@@ -813,7 +813,7 @@ void ForceGrid::FUN_004f8d80(const float* a4, float* a8)
     Fr0_004f8d80 fb;
     Fr1_004f8d80 fa;
     fb.v_l12 = (float)-*(float*)((char*)(int)this + 12);
-    fb.v_l8 = (int)FUN_004f8f70(a4);
+    fb.v_l8 = (int)GetField(a4);
     if (fb.v_l8 != 0) {
         fb.v_l112 = fb.v_l8;
         fb.v_l16 = (int)(int)*(int*)((char*)fb.v_l112 - 8);
@@ -857,7 +857,7 @@ float SphereFields::Distance(const float* point)
 }
 
 // @ 0x004f8f70
-SphereFields* ForceGrid::FUN_004f8f70(const float* point)
+SphereFields* ForceGrid::GetField(const float* point)
 {
     Vector3 off = *(const Vector3*)point - *mpGridOrigin;
     Vector3 grid;
@@ -876,7 +876,7 @@ bool ForceGrid::FUN_004f9250(const float* point, float* out)
     acc.x = 0.0f;
     acc.y = 0.0f;
     acc.z = 0.0f;
-    SphereFields* table = FUN_004f8f70(point);
+    SphereFields* table = GetField(point);
     if (table != 0) {
         uint32_t n = *(uint32_t*)((char*)table - 8);
         for (uint32_t i = 0; i < n; i++)
@@ -986,7 +986,7 @@ float* ForceGrid::FUN_004f90a0(const float* point, float* out)
 // @ 0x004f9180
 void ForceGrid::FUN_004f9180(const float* point, float* out)
 {
-    SphereFields* e = FUN_004f8f70(point);
+    SphereFields* e = GetField(point);
     if (e == 0) {
         *out = mfNegCost;
         return;
@@ -1318,7 +1318,7 @@ void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pM
     Matrix33 local_78;
     local_78.Assign(*(const Matrix33*)&DAT_015db080);
 
-    SphereFields* local_8 = ((ForceGrid*)this)->FUN_004f8f70((const float*)a);
+    SphereFields* local_8 = ((ForceGrid*)this)->GetField((const float*)a);
     if (local_8) {
         uint32_t local_7c = *(uint32_t*)((char*)local_8 - 8);
         for (uint32_t local_80 = 0; local_80 < local_7c; ++local_80) {
@@ -1453,7 +1453,7 @@ bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, M
     for (int iter = 0; iter < 0x28; ++iter) {
         Vector3 delta;
         float mat[9];
-        ((Vector3*(__thiscall*)(FieldGrid*, const Vector3*, Vector3*, float*, uint32_t*, float*))BuildOBB)(this, pPoint, &cur, mat, (uint32_t*)&delta, (float*)pOut);
+        ((ForceGrid_s004fa6c0*)this)->BuildOBB(pPoint, &cur, mat, (float*)&delta, (float*)pOut);
         if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < kEps)
             return true;
         float d = Determinant(mat);

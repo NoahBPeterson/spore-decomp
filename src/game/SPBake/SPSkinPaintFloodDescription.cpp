@@ -565,6 +565,7 @@ public:
 };
 } // namespace ns536d40
 
+struct Vec3_s00cb2770;
 namespace ns535d00 {
 extern float gPaintVec[3];
 extern float gPaintAxis[3];
@@ -668,7 +669,7 @@ struct cPaintCompareNormalCommand : cCommandBase_s53x {
     cSPSkinPaintFloodEffectBlockCommand* mState;
     void Execute(cArguments_s53x& args);
 };
-void FUN_0041dba0(float* v, const float* s);
+extern "C" ::Vec3_s00cb2770* ScaleInPlace(Vec3_s00cb2770* v, const float* s);   // 0x0041dba0
 static inline void PadSlots22_5361a0() { uint32_t unused[22]; }
 static inline void ResizeStackSlots2_5365b0() { uint32_t unused[2]; }
 struct cIParser_s53xOut_5365b0 {
@@ -827,11 +828,11 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
         ResizeStackSlots2_5365b0();
         if (a.mModType != 4) {
             s = kOne / (a.mVec.Dot(a.mVec) + g_13ec4b8);
-            FUN_0041dba0(&a.mVec.x, &s);
+            ScaleInPlace((::Vec3_s00cb2770*)&a.mVec.x, &s);
         }
         if (a.mModType == 3) {
             t = kOne / (a.mVec.Dot(*(const Vector3T*)gPaintAxis) + g_13ec4b8);
-            FUN_0041dba0(&a.mVec.x, &t);
+            ScaleInPlace((::Vec3_s00cb2770*)&a.mVec.x, &t);
         }
         break;
     }

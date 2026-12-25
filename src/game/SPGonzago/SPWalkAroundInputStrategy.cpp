@@ -351,7 +351,10 @@ extern "C" cUniverseContext* GetHud() throw(...); // 0x01015df0
 extern "C" void __cdecl __debugbreak(void);
 #pragma intrinsic(__debugbreak)
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
-void FUN_00b1b830(void*);
+struct IntVecNode;
+struct IntVecMap {
+    void DoNuke(IntVecNode* node);   // 0x00b1b830
+};
 struct cInputList {
     int   m00;       // +0x00
     void* mpLeft;    // +0x04
@@ -655,7 +658,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerArg0, (unsigned int const*)mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     cInputList* l = &mHooks;
-    ((void(__thiscall*)(cInputList*, int))FUN_00b1b830)(l, l->mSize);
+    ((IntVecMap*)l)->DoNuke((IntVecNode*)l->mSize);
     l->mpRight = &l->mpLeft;
     l->mSize = 0;
     l->mFlag = false;

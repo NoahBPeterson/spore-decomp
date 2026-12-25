@@ -93,7 +93,7 @@ struct BasicString {
     BasicString* assign(const char* first, const char* last);            // 0x00454cb0
     BasicString& assign(const char* p, unsigned n) { return *assign(p, p + n); }
     BasicString& assign(int n, char c);                                 // 0x0094acc0 (defined here)
-    void append(const char* first, const char* last);           // 0x00455d60
+    BasicString* append(const char* first, const char* last);   // 0x00455d60
     void resize(int n, char c);                                 // 0x0047bf30
 };
 namespace eastl {

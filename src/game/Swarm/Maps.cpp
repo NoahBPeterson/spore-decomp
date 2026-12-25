@@ -1234,7 +1234,7 @@ extern "C" extern float g_1676d80;
 
 extern "C" extern float g_1676d84;
 
-extern "C" extern const float kPathTwo;
+extern const float kPathTwo;
 
 extern "C" void  Normalize3(float* out, const float* v) throw(...);
 

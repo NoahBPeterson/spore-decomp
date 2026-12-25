@@ -16,7 +16,7 @@ int F_01140780();  // 0x01140780
 #define Ap(a)  (*(void**)(a))
 void  __cdecl Sub_1156380(void);                       // 0x1156380
 extern "C" void FUN_01142690(void);                     // 0x01142690
-void  __cdecl SNDPLATFORM_restore(void);               // 0x1140870
+int   __cdecl SNDPLATFORM_restore(void);               // 0x1140870
 void  __cdecl Sub_1133450(void);                       // 0x1133450
 void  __cdecl Sub_1133460(void);                       // 0x1133460
 int   __cdecl SNDPLATFORM_init(void);                  // 0x1140810
@@ -271,7 +271,6 @@ extern void* g_16e7c7c;              // 0x016e7c7c
 extern float g_15bfe34;              // 0x015bfe34
 extern "C" int SNDVOICEI_free(int);      // 0x01141020
 // @ 0x0113f060
-namespace  {
 int SNDSYSI_init()
 {
     if (g_16e7c1c != 0)
@@ -313,7 +312,7 @@ int SNDSYSI_init()
     Sub_11563b0();
     SNDI_precalcaztospkrvol();
     return 0;
-}}  // namespace
+}
 
 // Globals this file owns
 Counts_0113ee40 gActiveCounts_0113ee40;   // 0x016e7c0c

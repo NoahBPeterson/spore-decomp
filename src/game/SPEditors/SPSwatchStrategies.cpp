@@ -857,6 +857,7 @@ class cSPSwatchManager {
  public:
   cSPPaletteItemRollover_s005f_2780* GetSwatchRollover();  // 0x0113ae10
   class cICameraManager_s005f_2780* GetCameraManager();    // 0x01137690
+  void* LoadCreature(unsigned int id, unsigned int key);                       // 0x005f0330
 };
 }
 namespace SP {
@@ -3455,7 +3456,7 @@ struct ThisCallExterns {
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
   void DoInsertValue(void* a, void* b);       // 0x00423960
   void* FUN_0080dc50(int a);                 // 0x0080dc50 (ret 4)
-  void* FUN_005a2000(bool b);                // 0x005a2000
+  void FUN_005a2000(bool b);                 // 0x005a2000
 };
 }
 namespace SP {
@@ -9261,3 +9262,98 @@ inline void Stopwatch_s005f_6df0::Restart() { SameObject< ::EA::Stopwatch>(this)
 inline void Stopwatch_s005f_6df0::Stop() { SameObject< ::EA::Stopwatch>(this)->Stop(); }
 inline uint64_t Stopwatch_s005f_6df0::GetElapsedTime() const { return SameObject< ::EA::Stopwatch>(this)->GetElapsedTime(); }
 }}
+
+// Methods other files define under these names (same addresses).
+struct cSPPaletteSwatch_s005f_2290 { void FUN_005f2290(bool); };       // 0x005f2290
+struct InnerSetter { void SetInnerFlag(unsigned char); };              // 0x0080d5c0
+struct ThisCallExterns_s005a_2000 { void FUN_005a2000(bool); };        // 0x005a2000
+namespace ns_f41cf0 { struct ScenarioObj { void Release2(void*); }; }  // 0x00f42580
+struct BigObj { bool FinalizeString(WStr*); };                         // 0x00f28b80
+struct Strategy { void FUN_00ef0b80(); };                              // 0x00ef0b80
+struct TerrainMgr { int Fn2(); };                                      // 0x00b1de80
+struct PickSrc { void Accumulate(const PickSrc&); };                   // 0x0040ccb0
+namespace EA { namespace CallbackSystem { class Callback { public: bool Cancel(); }; } }  // 0x00929c60
+struct TextZoomName_s00834a00 { void Deactivate(unsigned int); void Shutdown(); };        // 0x00834c60, 0x00834e30
+int ResourceKeyToIcon(int*);
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }           // 0x00a206f0
+extern "C" int __cdecl FUN_0080ed50(void);
+extern "C" unsigned char SetWindowImage_00807bb0(void*, const void*, int) throw(...);    // 0x00807bb0
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);            // 0x00805fe0
+
+inline void SW::cSPPaletteSwatch::FUN_005f2290(int a) { SameObject<cSPPaletteSwatch_s005f_2290>(this)->FUN_005f2290(a != 0); }
+inline void SW::cSPUILayeredObject::FUN_0080d7c0(int a) { SameObject<cUILayeredObject_s0080_d7c0>(this)->SetVisible(a != 0); }
+inline void cSPUILayeredObject::SetRenderModel(bool visible) { SameObject<cUILayeredObject_s0080_d7c0>(this)->SetVisible(visible); }
+inline void SW::cSPUIModelsAndEffectsRenderer::FUN_0080d5c0(int a) { SameObject<InnerSetter>(this)->SetInnerFlag((unsigned char)a); }
+inline SP::cViewer* cSPUIModelsAndEffectsRenderer::GetViewer() { return SameObject<SP::cViewer>(GetInnerB(SameObject<char>(this))); }
+inline SW::cUIViewport_s005f_4310* SP::cSwatchTexture_s005f_4310::FUN_0080d5f0() {
+  return SameObject<SW::cUIViewport_s005f_4310>(GetInnerB(SameObject<char>(this)));
+}
+inline SP::cViewer* cSPUILayeredObject::GetViewer() {
+  return SameObject<SP::cViewer>(SameObject<cUILayeredObject_s0093_b6c0>(this)->GetBuffer());
+}
+inline int cWriter::GetBuffer() { return reinterpret_cast<int>(SameObject<cUILayeredObject_s0093_b6c0>(this)->GetBuffer()); }
+inline void* SP::cSPSwatchManager_s005f_36d0::LoadCreature(uint32_t id, void* key) {
+  return SameObject<SP::cSPSwatchManager>(this)->LoadCreature(id, reinterpret_cast<unsigned int>(key));
+}
+inline void SP::ThisCallExterns::FUN_005a2000(bool b) { SameObject<ThisCallExterns_s005a_2000>(this)->FUN_005a2000(b); }
+inline void ScenarioObj::fn(void* a) { SameObject<ns_f41cf0::ScenarioObj>(this)->Release2(a); }
+inline bool cSelectionServer_s00ecfb40::FinalizeString(WStr* out) { return SameObject<BigObj>(this)->FinalizeString(out); }
+inline void MsgTarget_ece4d0::FUN_00ef0b80() { SameObject<Strategy>(this)->FUN_00ef0b80(); }
+inline void Variant_s00ed0750::Destruct(bool bFree) { SameObject<EA::Variant>(this)->Destruct(bFree); }
+inline bool EA::CallbackSystem::Fn00929c60::fn() { return SameObject<EA::CallbackSystem::Callback>(this)->Cancel(); }
+inline void* cVerbIconRollover::GetRootWindow() { return SameObject<cSPUIPropertyLayout>(this)->GetRootWindow(); }
+inline SW::IFactory* SW::cBoundingBoxLike::GetFactory() {
+  return SameObject<SW::IFactory>(SameObject<cInputManager_s006c_10e0>(this)->GetCaptured());
+}
+inline int Mgr167eaec::Fn_b1de80() { return SameObject<TerrainMgr>(this)->Fn2(); }
+inline void* Fn00b1de80::fn() { return reinterpret_cast<void*>(SameObject<TerrainMgr>(this)->Fn2()); }
+inline void SP::ComposeTransforms(void* a, const void* b) { static_cast<PickSrc*>(a)->Accumulate(*static_cast<const PickSrc*>(b)); }
+inline void SP::FUN_00537dc0(void* a, const void* b) { *static_cast<cSPTransform*>(a) = *static_cast<const cSPTransform*>(b); }
+inline void TextZoomName_s00eceab0::Deactivate(unsigned int a) { SameObject<TextZoomName_s00834a00>(this)->Deactivate(a); }
+inline void __fastcall FUN_00834e30_tc(void* self) { static_cast<TextZoomName_s00834a00*>(self)->Shutdown(); }
+inline unsigned int ResourceKeyToIcon(const EA::ResourceMan::Key& key) {
+  return ResourceKeyToIcon(reinterpret_cast<int*>(const_cast<EA::ResourceMan::Key*>(&key)));
+}
+inline void* __cdecl FUN_00a206f0() { return EA::Audio::GetSystemAT(); }
+inline SW::cSPUIModelsAndEffectsRenderer* SW::FUN_0080ed50() {
+  return reinterpret_cast<SW::cSPUIModelsAndEffectsRenderer*>(::FUN_0080ed50());
+}
+inline SW::cSPUILayeredObject* SW::FUN_0080f730(SW::cBoundingBoxLike* box) {
+  return SameObject<SW::cSPUILayeredObject>(SameObject<cSPUILayerManager>(box)->CreateObject());
+}
+inline void __cdecl FUN_00807bb0(void* window, void* image, int index) { SetWindowImage_00807bb0(window, image, index); }
+inline EA::UTFWin::IWindow_s005f_4310* SPUIHelpers::CreateWindowFromResource(float* key, float x, float y, void* parent) {
+  return SameObject<EA::UTFWin::IWindow_s005f_4310>(CreateImageWindow(
+      reinterpret_cast<const EA::ResourceMan::Key*>(key), x, y, static_cast<UIWindowInterface*>(parent)));
+}
+
+namespace mig005f_6df0 {
+namespace EA_s005f_6df0 { namespace UTFWin_s005f_6df0 {
+inline void* IWindow_s005f_6df0::GetDrawable() { return SameObject<cUILayeredObject_s0093_b6c0>(this)->GetBuffer(); }
+}}
+namespace SP_s005f_6df0 {
+inline void* cSPUIModelsAndEffectsRenderer_s005f_6df0::GetDrawable() {
+  return SameObject<cUILayeredObject_s0093_b6c0>(this)->GetBuffer();
+}
+namespace SPUIHelpers {
+inline void SetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float alpha) {
+  ::SetWindowAlpha(SameObject< ::EA::UTFWin::IWindow>(window), alpha);
+}
+inline float GetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window) {
+  return GetAlpha(SameObject< ::UIWindowInterface>(window));
+}
+inline void GetWindowArea(Rect* out, EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window) {
+  ComputeWindowScreenRect(SameObject< ::WindowAreaVec4>(out), SameObject< ::UIWindowInterface>(window));
+}
+inline void SetWindowScale(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float scale) {
+  SetWindowScale_00808210(SameObject< ::UIWindowInterface>(window), scale);
+}
+inline void SetWindowSPMaterial(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, unsigned int material, int shader) {
+  SPUIHelpers_SetWindowSPMaterial(SameObject< ::UIWindowInterface>(window), material, shader);
+}
+}
+}}
+inline void SPUIHelpers::SetWindowSPMaterial(EA::UTFWin::IWindow* window, const wchar_t* material, bool flag) {
+  SPUIHelpers_SetWindowSPMaterial(SameObject<UIWindowInterface>(window), reinterpret_cast<int>(material), flag);
+}

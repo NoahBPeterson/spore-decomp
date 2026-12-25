@@ -141,13 +141,18 @@ struct BaseGameData {                                   // SP::cGameData at +0
     void  Read(uint32_t s);                             // 0xb18600
     uint32_t WriteAsText(uint32_t s);                   // 0xb18420
 };
+struct BundleObj_s00cee2c0;
+void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0*, void*, void*, unsigned int, float, float, unsigned int);  // 0x00cee2c0
 struct GroundBase {                                     // embedded at ground +0x34
     void  Ctor();                                       // 0xcee630
     void  Dtor();                                       // 0xcee7e0
     bool  WriteObj(uint32_t stream);                    // 0xcee3d0
     bool  ReadObj(uint32_t stream);                     // 0xcee440
     uint32_t SetObj(uint32_t obj);                      // 0xcee250
-    uint32_t InitObj(uint32_t obj, uint32_t a, float b, float c, int d); // 0xcee2c0
+    __forceinline void InitObj(uint32_t obj, uint32_t a, float b, float c, int d) // 0xcee2c0
+    {
+        ((void(__thiscall*)(void*, void*, unsigned int, float, float, unsigned int))FUN_00cee2c0)(this, (void*)obj, a, b, c, d);
+    }
     float* GetDir();                                    // slot 11 (+0x2c)
     float* GetPos();                                    // slot 12 (+0x30)
     void   SetDir(const float* v);                      // slot 14 (+0x38)

@@ -1225,6 +1225,7 @@ virtual void v28();
 };
 class cSPGameDataUFO {
 public:
+    bool HasPendingCollisions();                        // 0x00c38260
 virtual void v00();
 virtual void v04();
 virtual void v08();
@@ -1741,7 +1742,6 @@ class cSPGameDataUFO_s00e9_bb40 { public:
     cLocomotiveIface_s00e9_bb40 mLoco;                             // +0x34
     char pad38[0x714 - 0x38];
     int mbShielded;                                     // +0x714
-    bool HasCollisions();                               // 0x00c38260 (list at +0x770 not empty)
     int GetNextCollision(Vector3_s00e9_bb40* pos);                 // 0x00c3c4d0
 };
 }
@@ -1903,7 +1903,7 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
 {
     cGameObject* object = mpObject;
     cSPGameDataUFO_s00e9_bb40* ufo = object ? (cSPGameDataUFO_s00e9_bb40*)object->Cast(0xb033b403) : 0;
-    while (ufo->HasCollisions()) {
+    while (((::cSPGameDataUFO*)ufo)->HasPendingCollisions()) {
         Vector3_s00e9_bb40 hitPos;
         int type = ufo->GetNextCollision(&hitPos);
         Vector3_s00e9_bb40 up = RotateByQuaternion(*ufo->mLoco.GetOrientation(), *(const Vector3_s00e9_bb40*)kUFOUpAxis);

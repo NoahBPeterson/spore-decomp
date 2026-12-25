@@ -13,9 +13,8 @@
 // ---------------------------------------------------------------------------
 extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
 extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
-extern void*  __cdecl operator_new_arr(void* dst, int zero, int size);                // 0x011e073e
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
-extern void   __cdecl FUN_01134260(void* dst, void* src, float gain, int count);      // 0x01134260
+extern void   __cdecl FUN_01134260(float* dst, float* src, float gain, uint32_t count); // 0x01134260
 extern double __cdecl FUN_011e08f0(double base, double exp);                          // 0x011e08f0  x87 pow
 
 struct Fir64Obj
@@ -551,7 +550,7 @@ void __cdecl FUN_01160300(float* dst, float* src, float start, float delta, int 
         dst += 0x40;
         src += 0x40;
     }
-    FUN_01134260(dst, src, start, count);
+    FUN_01134260((float*)dst, (float*)src, start, count);
 }
 
 // @ 0x011604d0
@@ -568,7 +567,7 @@ void BiquadObj::SetCoefficients(float* coeffs, int n)
 // @ 0x01160540
 void Fir64Obj::FUN_01160540(void)
 {
-    operator_new_arr((char*)this + *(uint16_t*)this, 0,
+    memset((char*)this + *(uint16_t*)this, 0,
                      *(uint8_t*)((char*)this + 6) * *(uint16_t*)((char*)this + 2));
 }
 

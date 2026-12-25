@@ -179,6 +179,125 @@ __forceinline void MissionWideString::assign(const wchar_t* first, const wchar_t
 __forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar_t* first, const wchar_t* last)
 { return reinterpret_cast<MissionWideStringAlloc&>(reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->assign(first, last)); }
 
+#include "SP/SlotMessage.h"
+#include "SP/cGameTimeManager.h"
+#include "SP/PropertyHelpers.h"
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };                          // 0x0050f740
+extern "C" void GetPropertyAsString16();                                      // 0x006a1400
+extern "C" bool GetPropertyAsKey_006a1250();                                  // 0x006a1250
+struct C_00801920 { int Get(); };
+struct C_00ae9670 { void FUN_00ae9670(); };
+struct E12Vec { void FUN_00aeb5b0(void* value); };
+struct Service_s00ae_d4d0;
+Service_s00ae_d4d0* GetService_s00ae_d4d0();
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
+struct cBioElemSort { unsigned int SortBanners(); };
+struct BannerList { int FUN_00ba6dc0(unsigned int id); };                    // 0x00ba6dc0
+struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int mask); };
+struct cSelf_s00bb_9bd0 { bool FUN_00bb9bd0(); };
+struct cBioElemSort_s00bb_9c30 { bool FUN_00bb9c30(); };
+struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
+extern "C" void* __fastcall cEmpireFUN_00c30c60(void* self);
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* self);
+extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self);
+void __fastcall FUN_00c31a00(void* self, void* unused, int amount);
+extern "C" int __fastcall FUN_00bba790(char* self, int unused);
+struct V4 { void push_back(void** item); };
+namespace EA { namespace IO { class IStream; bool ReadInt32(IStream* pStream, int* pData, unsigned int count, int endian); } }
+
+__forceinline u8* cProperty_s00c4_5860::GetBool()
+{ return reinterpret_cast<u8*>(reinterpret_cast<EA::Variant*>(this)->GetBool()); }
+__forceinline f32* cProperty_s00c4_5860::GetFloat()
+{ return reinterpret_cast<EA::Variant*>(this)->GetFloat(); }
+__forceinline void cMissionUpdateMessage::Destruct()
+{ reinterpret_cast<SlotMessage*>(this)->Destruct(); }
+__forceinline void SpVec11C::erase(void* first, void* last)
+{ reinterpret_cast<Vec12*>(this)->erase(static_cast<T12*>(first), static_cast<T12*>(last)); }
+__forceinline void __cdecl SP_GetPropertyAsString16(void* prop, int key, int value)
+{ (reinterpret_cast<void (__cdecl*)(void*, int, int)>(&::GetPropertyAsString16))(prop, key, value); }
+__forceinline void __cdecl GetPropertyAsFloatArray(void* list, u32 key, i32* count, void** out)
+{ SP::GetPropertyAsFloatArray(static_cast<SP::cPropertyList*>(list), key, count, reinterpret_cast<float**>(out)); }
+__forceinline u8 __cdecl GetPropertyAsKeyInstance(void* list, u32 key, void** out)
+{ return SP::GetPropertyAsKeyInstance(static_cast<const SP::cPropertyList*>(list), key, reinterpret_cast<uint32_t*>(out)); }
+__forceinline void SP::GetPropertyAsKeyInstance(void* props, uint32_t id, void* out)
+{ SP::GetPropertyAsKeyInstance(static_cast<const SP::cPropertyList*>(props), id, static_cast<uint32_t*>(out)); }
+__forceinline u32 __cdecl FUN_00801920(void* p)
+{ return reinterpret_cast<C_00801920*>(p)->Get(); }
+__forceinline void __cdecl EA_IO_ReadInt32(void* stream, int32_t* value, int32_t count, int32_t flags)
+{ EA::IO::ReadInt32(static_cast<EA::IO::IStream*>(stream), reinterpret_cast<int*>(value), count, flags); }
+__forceinline void __cdecl FUN_00ae6970(void* v)
+{ reinterpret_cast<cStarRecordVector_s00ae_6970*>(v)->Destroy(); }
+__forceinline void __cdecl FUN_00ae9670(void* a)
+{ reinterpret_cast<C_00ae9670*>(a)->FUN_00ae9670(); }
+__forceinline void __cdecl FUN_00aeb5b0(void* a, void* b)
+{ reinterpret_cast<E12Vec*>(a)->FUN_00aeb5b0(b); }
+__forceinline void* FUN_00aed4d0()
+{ return ::GetService_s00ae_d4d0(); }
+__forceinline int32_t __fastcall FUN_00b8dab0(void* pThis)
+{ return reinterpret_cast<SimCivObject_c7_s00b8_dab0*>(pThis)->GetRecordType(); }
+__forceinline void* MissionThing::FUN_00b8de30()
+{ return reinterpret_cast<void*>(reinterpret_cast<cBioElemSort*>(this)->SortBanners()); }
+__forceinline PlanetNameHolder* cStarRecord_s00c4_7a10::FUN_00b8de30()
+{ return reinterpret_cast<PlanetNameHolder*>(reinterpret_cast<cBioElemSort*>(this)->SortBanners()); }
+__forceinline void* __cdecl FUN_00b8de30(void* a)
+{ return reinterpret_cast<void*>(reinterpret_cast<cBioElemSort*>(a)->SortBanners()); }
+__forceinline char __fastcall FUN_00bb9bd0(void* pThis)
+{ return reinterpret_cast<cSelf_s00bb_9bd0*>(pThis)->FUN_00bb9bd0(); }
+__forceinline bool __fastcall FUN_00bb9c30(void* pThis)
+{ return reinterpret_cast<cBioElemSort_s00bb_9c30*>(pThis)->FUN_00bb9c30(); }
+__forceinline cPlanetList* PlanetNameHolder::FUN_00bba790()
+{ return reinterpret_cast<cPlanetList*>((reinterpret_cast<int (__thiscall*)(void*)>(&::FUN_00bba790))(this)); }
+__forceinline void __cdecl FUN_00c072f0(void* self, const void* v)
+{ reinterpret_cast<V4*>(self)->push_back(static_cast<void**>(const_cast<void*>(v))); }
+__forceinline void* Empire::FUN_00c30c60()
+{ return ::cEmpireFUN_00c30c60(this); }
+__forceinline void CivData::FUN_c30c80()
+{ ::cEmpireFUN_00c30c80(this); }
+__forceinline u32 cEntity::GetWeaponryLevel()
+{ return ::cEmpireGetWeaponryLevel(this); }
+__forceinline void MissionManager::FUN_00c31a00(int32_t a)
+{ (reinterpret_cast<void (__thiscall*)(void*, int)>(&::FUN_00c31a00))(this, a); }
+__forceinline cCommManager* __cdecl CommManager()
+{ return static_cast<cCommManager*>(SP::GetCommManager()); }
+__forceinline void* __cdecl SP_StarManager()
+{ return SP::StarManager(); }
+__forceinline u64 cGameTimeManager::GetTime()
+{ return reinterpret_cast<SP::cGameTimeManager*>(this)->GetTimeAtStartOfFrame(); }
+
+namespace mig_s00b90480 { char* __fastcall FUN_00b90720(char* p); }               // 0x00b90720
+
+// Part 2: the same forwarding to the definitions.
+struct SimPlanet { int GetPlanetType() const; };                                               // 0x00c70880
+struct VPlanet { int FUN_00c70c10(); };                                                        // 0x00c70c10
+void* __cdecl GetPlayerHomePlanet();
+void __cdecl NotifyScannedCreatureSpecies(void* key, int flag);                                // 0x01058460
+
+__forceinline void __cdecl OperatorDeleteArray(void* p)
+{ ::operator delete[](p); }
+__forceinline void* __stdcall GetMissionManager(u32 a)
+{ return (reinterpret_cast<void* (__stdcall*)(u32)>(static_cast<void* (*)()>(&SP::GetMissionManager)))(a); }
+__forceinline void* __cdecl GetMissionManager(void* m)
+{ return (reinterpret_cast<void* (__cdecl*)(void*)>(static_cast<void* (*)()>(&SP::GetMissionManager)))(m); }
+__forceinline SP::cSPMissionManager* __stdcall SP::GetMissionManagerOf(void* pOwner, void* pUnused)
+{ return (reinterpret_cast<SP::cSPMissionManager* (__stdcall*)(void*, void*)>(static_cast<void* (*)()>(&SP::GetMissionManager)))(pOwner, pUnused); }
+__forceinline int32_t cPlanet_s00c4_7a10::FUN_00c70880()
+{ return reinterpret_cast<SimPlanet*>(this)->GetPlanetType(); }
+__forceinline void* cPlanet_s00c4_5860::GetRandomAnimalSpecies()
+{ return reinterpret_cast<void*>(reinterpret_cast<VPlanet*>(this)->FUN_00c70c10()); }
+__forceinline void* cSPMission_s00c4_5860::GetOwnerEmpire()
+{ return reinterpret_cast<SP::cSPMission*>(this)->GetOwnerEmpire(); }
+__forceinline void* cSPMission_s00c4_7a10::FUN_00c452a0()
+{ return reinterpret_cast<cSPMission*>(this)->GetEmpire(); }
+__forceinline void* SPObject::GetCivData()
+{ return reinterpret_cast<cSPMission*>(this)->GetEmpire(); }
+__forceinline void SPObject::GetText(u32 key, MissionWideStringAlloc* out)
+{ reinterpret_cast<SP::cSPMission*>(this)->GetText(key, reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(out)); }
+__forceinline void __cdecl FUN_00c495c0(void* self)
+{ static_cast<SPObject*>(self)->PickRewardUnlockTools(); }
+__forceinline void __fastcall Simulator_cGenericPressureEvent_ctor(void* pThis)
+{ static_cast<SPObject*>(pThis)->SPObject::SPObject(); }
+
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
 {
@@ -192,7 +311,7 @@ void Clue::Read(GenParams* src, int count, float value)
     unsigned char* proc = (unsigned char*)operator_new(
         0x120000, kProcLevelGenName, 0, 0, 0, 0);                     // 0xf473a0
     if (proc != 0) {
-        FUN_00401930(proc, 0x18, 0xc000, (void*)&FUN_00b90720);       // 0x401930
+        FUN_00401930(proc, 0x18, 0xc000, (void*)&mig_s00b90480::FUN_00b90720);       // 0x401930
     }
     mProc54 = proc;
     for (int i = 0; i < 0xc000; i++) {
@@ -354,7 +473,7 @@ uint32_t MissionGameObject::GetTypeId_c44cb0()
 }
 
 // @ 0x00c44d00
-float __stdcall GetFactor_c44d00(MissionThing* t, const bool* mode)
+__declspec(noinline) float __stdcall GetFactor_c44d00(MissionThing* t, const bool* mode)
 {
   if (t->FUN_00b8d970() || t->FUN_00b8d9b0() != 0 || (t->flags & 0x800))
     return -1.0f;
@@ -383,6 +502,8 @@ float __stdcall GetFactor_c44d00(MissionThing* t, const bool* mode)
   }
   return m ? 0.1f : 1.0f;
 }
+__forceinline long double __stdcall FUN_00c44d00(void* pA, void* pB)
+{ return GetFactor_c44d00(static_cast<MissionThing*>(pA), static_cast<const bool*>(pB)); }
 
 // @ 0x00c44ed0
 namespace SP {
@@ -482,6 +603,8 @@ struct Sub_s00c45140 {
     char pad[0x20];
     void ctor();                                            // 0x00b638b0
 };
+__forceinline void Sub_s00c45140::ctor()
+{ reinterpret_cast<SP::cGonzagoTimer*>(this)->SP::cGonzagoTimer::~cGonzagoTimer(); }
 struct C45140_s00c45140 {
     void* vt0;                         // +0x00
     void* vt4;                         // +0x04
@@ -539,7 +662,7 @@ void cSPMission::SetEmpire(cEmpire* p)
 }
 
 // @ 0x00c452a0
-cEmpire* cSPMission::GetEmpire()
+__declspec(noinline) cEmpire* cSPMission::GetEmpire()
 {
     if (mpEmpire98 != 0)
         return mpEmpire98;
@@ -616,7 +739,7 @@ inline const T& Min_s00c453b0(const T& a, const T& b)
 {
     return a < b ? a : b;
 }
-f32 cSPMission_s00c453b0::GetRewardProfit() const
+__declspec(noinline) f32 cSPMission_s00c453b0::GetRewardProfit() const
 {
     u32 relation = 0;
     cEntity* owner = GetOwnerEmpire();
@@ -819,6 +942,8 @@ class cSPMission_s00c45760 {
         return *(cPropertyList_s00c45760 *const *)((const u8 *)this + 0x180);
     }
 };
+__forceinline void* cSPMission_s00c45760::GetOwnerEmpire() const
+{ return reinterpret_cast<const SP::cSPMission*>(this)->GetOwnerEmpire(); }
 }  // namespace SP
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 extern const EA::ResourceMan::Key_s00c45760 kInvalidToolKey; // 0x0168e844
@@ -1605,6 +1730,8 @@ struct cMissionAnimalSpeciesManager {
 cMissionSpaceGame* __cdecl GetSpaceGame();                      // 0x01002bd0
 cMissionAchievements* __cdecl GetAchievements();                // 0x00675250
 void __cdecl NotifyScannedCreatureSpecies(const EA::ResourceMan::Key& id, int flag); // 0x01058460
+__forceinline void __cdecl NotifyScannedCreatureSpecies(const EA::ResourceMan::Key& id, int flag)
+{ ::NotifyScannedCreatureSpecies(const_cast<EA::ResourceMan::Key*>(&id), flag); }
 
 inline bool IsValidItemID(const EA::ResourceMan::Key& id)
 {
@@ -1741,7 +1868,7 @@ uint32_t __thiscall cSPMission_s00c4_6ab0::GetConversationFileID()
         key.a = 0;
         key.b = 0;
         key.c = 0;
-        if (GetPropertyAsKey16(props, 0x7c9601b0, &key) != 0)
+        if ((reinterpret_cast<u8 (__cdecl*)(void*, u32, void*)>(&::GetPropertyAsKey_006a1250))(props, 0x7c9601b0, &key) != 0)
             return key.a;
     }
     return 0xffffffff;
@@ -1863,7 +1990,7 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c472e0()
     ::cStarRecord* star = ((::cPlanet*)mpPlanet)->mpStarRecord13c;
     cEntity* owner = (cEntity*)GetOwnerEmpire();
     u32 empireId = owner->mEmpireID;
-    CommManager()->Add(empireId, (u32)star->GetCommContext(),
+    ((cCommManager*)SP::GetCommManager())->Add(empireId, (u32)star->GetCommContext(),
                        vA4(), (u32)v10C(), (u32)mgr, 0, 0);
 }
 }  // namespace SP
@@ -1938,14 +2065,14 @@ namespace {
 struct cStarSysH474b0 { void* GetSolarSystem(); };       // 0x00c8b770
 struct cPlanetH474b0  { int   Count(); };                // 0x00c70fb0
 struct cMgrH474b0     { void* FUN_00febdc0(); };         // 0x00febdc0
-struct cObjH474b0     { void* FUN_00ba6dc0(); };         // 0x00ba6dc0
 struct cExpH474b0     { void* FUN_00c59fb0(int); };      // 0x00c59fb0
 void* __cdecl   GetPlayerHomePlanet474b0();              // 0x01021370
 void* __cdecl   GetActivePlanet474b0();                  // 0x01021260
 void* __cdecl   FUN_01021230_474b0();                    // 0x01021230
 void* __cdecl   FUN_00aed3f0_474b0(void*);               // 0x00aed3f0
-void* __stdcall FUN_00b3d2a0_474b0(void*);               // 0x00b3d2a0
 void* __stdcall GetMissionManager474b0(void*);           // 0x00feb9f0
+__forceinline void* __stdcall GetMissionManager474b0(void* p)
+{ return (reinterpret_cast<void* (__stdcall*)(void*)>(static_cast<void* (*)()>(&SP::GetMissionManager)))(p); }
 }
 void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t nType)
 {
@@ -1981,14 +2108,12 @@ void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t n
     } else if (nType == 0x779436ff) {
         void* id = ((cMgrH474b0*)GetMissionManager474b0(0))->FUN_00febdc0();
         if (id != 0) {
-            void* sm = FUN_00b3d2a0_474b0(id);
-            result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+            result = (void*)((BannerList*)SP::StarManager())->FUN_00ba6dc0((unsigned int)id);
         }
     } else if (nType == 0x779436fe) {
         void* id = ((cMgrH474b0*)GetMissionManager474b0((void*)1))->FUN_00febdc0();
         if (id != 0) {
-            void* sm = FUN_00b3d2a0_474b0(id);
-            result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+            result = (void*)((BannerList*)SP::StarManager())->FUN_00ba6dc0((unsigned int)id);
         }
     } else if (nType == 0xac595460) {
         cSPMission_s00c4_6ab0* mgr = self->mpMissionManager;
@@ -2002,8 +2127,7 @@ void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t n
             if (x != 0) {
                 void* id = ((cExpH474b0*)x)->FUN_00c59fb0(0);
                 if (id != 0) {
-                    void* sm = FUN_00b3d2a0_474b0(id);
-                    result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+                    result = (void*)((BannerList*)SP::StarManager())->FUN_00ba6dc0((unsigned int)id);
                 }
             }
         }
@@ -2231,7 +2355,11 @@ struct cStarManager {
 };
 
 cStarManager* __cdecl StarManager();                    // 0x00b3d2a0
+__forceinline cStarManager* __cdecl StarManager()
+{ return reinterpret_cast<cStarManager*>(SP::StarManager()); }
 cPlanet*      __cdecl GetPlayerHomePlanet();            // 0x01021370
+__forceinline cPlanet* __cdecl GetPlayerHomePlanet()
+{ return static_cast<cPlanet*>(::GetPlayerHomePlanet()); }
 
 struct cSPSimulatorPlayerUFO {
     f32 GetMaxTravelDistance();                         // 0x00ffbfc0
@@ -2561,7 +2689,7 @@ bool cSPMission_s00c4_7a10::PickPlanetClue()
 }
 
 // @ 0x00c486f0
-void cSPMission_s00c4_7a10::FUN_00c486f0(MissionWideString* out)
+__declspec(noinline) void cSPMission_s00c4_7a10::FUN_00c486f0(MissionWideString* out)
 {
     Empire* empire = (Empire*)FUN_00c452a0();
     if (empire == 0) {
@@ -2577,7 +2705,7 @@ void cSPMission_s00c4_7a10::FUN_00c486f0(MissionWideString* out)
 }
 
 // @ 0x00c48740
-void cSPMission_s00c4_7a10::FUN_00c48740(MissionWideString* out)
+__declspec(noinline) void cSPMission_s00c4_7a10::FUN_00c48740(MissionWideString* out)
 {
     Empire* empire = (Empire*)GetOwnerEmpire();
     if (empire == 0) {
@@ -2617,7 +2745,7 @@ struct IMissionTextBuilder {
 };
 
 // @ 0x00c487d0
-void SP::cSPMission::GetText(u32 key, eastl::basic_string<wchar_t, eastl::allocator>* out) const
+__declspec(noinline) void SP::cSPMission::GetText(u32 key, eastl::basic_string<wchar_t, eastl::allocator>* out) const
 {
     cSPMission_s00c4_7a10* self = (cSPMission_s00c4_7a10*)this;
     void* context = self->pv41();
@@ -2647,7 +2775,7 @@ void SP::cSPMission::GetText(u32 key, eastl::basic_string<wchar_t, eastl::alloca
 }
 
 // @ 0x00c48900
-void cSPMission_s00c4_7a10::FUN_00c48900(MissionWideString* out)
+__declspec(noinline) void cSPMission_s00c4_7a10::FUN_00c48900(MissionWideString* out)
 {
     if (mPlanet9C == 0) {
         return;
@@ -2661,7 +2789,7 @@ void cSPMission_s00c4_7a10::FUN_00c48900(MissionWideString* out)
 }
 
 // @ 0x00c48940
-void cSPMission_s00c4_7a10::FUN_00c48940(MissionWideString* out)
+__declspec(noinline) void cSPMission_s00c4_7a10::FUN_00c48940(MissionWideString* out)
 {
     if (mPlanet9C == 0) {
         return;
@@ -2980,12 +3108,12 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
         return 1;
     }
 
-    if (tag == 0xcaf36e4a) { FUN_00c48900(out); return 1; }
-    if (tag == 0x8b0eb564) { FUN_00c48940(out); return 1; }
+    if (tag == 0xcaf36e4a) { reinterpret_cast<cSPMission_s00c4_7a10*>(this)->FUN_00c48900(reinterpret_cast<MissionWideString*>(out)); return 1; }
+    if (tag == 0x8b0eb564) { reinterpret_cast<cSPMission_s00c4_7a10*>(this)->FUN_00c48940(reinterpret_cast<MissionWideString*>(out)); return 1; }
     if (tag == 0x200cc87d) { VT_B4(this, out);  return 1; }
     if (tag == 0xe3224d84) { GetRewardsNames(out); return 1; }
     if (tag == 0x68e2e9c6) { FUN_00c49140(out); return 1; }
-    if (tag == 0xc2efec3f) { FUN_00c486f0(out); return 1; }
+    if (tag == 0xc2efec3f) { reinterpret_cast<cSPMission_s00c4_7a10*>(this)->FUN_00c486f0(reinterpret_cast<MissionWideString*>(out)); return 1; }
     if (tag == 0xfb301e72) { FUN_00c49180(out); return 1; }
 
     if (tag != 0x4434801b) {
@@ -3037,12 +3165,12 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
         out->append(L"ERROR: STAR NAME IS NOT HIDDEN");
         return 1;
     }
-    FUN_00c48740(out);
+    reinterpret_cast<cSPMission_s00c4_7a10*>(this)->FUN_00c48740(reinterpret_cast<MissionWideString*>(out));
     return 1;
 }
 
 // @ 0x00c495c0
-void SPObject::PickRewardUnlockTools()
+__declspec(noinline) void SPObject::PickRewardUnlockTools()
 {
     int group = 0;
     void* empire = GetOwnerEmpire();
@@ -3401,8 +3529,7 @@ void cSPMission_s00c4_98e0::FUN_00c49f90()
 void SP::cSPMission::PickRewards()
 {
     u8* p = (u8*)this;
-    typedef float (__thiscall* GetProfitFn)();
-    float profit = ((GetProfitFn)FUN_00c453b0)();
+    float profit = reinterpret_cast<cSPMission_s00c453b0*>(this)->GetRewardProfit();
     u32 toolKey[3] = { 0, 0, 0 };
     FUN_00c45760(this, toolKey);
     bool positive = (profit > 0.0f);
@@ -3622,7 +3749,7 @@ bool cBannerListHost::ReadBannerList(void* pArchive)
         int32_t id;
         EA_IO_ReadInt32(entryInput, &id, 1, 0);
         AppendBanner(mEntries,
-            static_cast<cStarManager_s00c4_a850*>(SP_StarManager())->GetBannerByID(id));
+            static_cast<cStarManager_s00c4_a850*>((void*)SP::StarManager())->GetBannerByID(id));
     }
     return result;
 }
@@ -3979,6 +4106,16 @@ template<typename T> bool Write4(ISerializer* pStream, void* pData);      // 0x0
 template<typename T> void ReadTextInt(const string8& text, void* pData);             // 0x00693090
 template<typename T> bool AlwaysValid();                                            // 0x00b1fbf0
 
+// Retail has one body behind each of these templates: it forwards to the definition of that body.
+template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData)
+{ return ReadInt32(pStream, pData); }
+template<typename T> bool Write4(ISerializer* pStream, void* pData)
+{ return ::WriteUint32Value(pStream, static_cast<unsigned int const*>(pData)); }
+template<typename T> void ReadTextInt(const string8& text, void* pData)
+{ ::ParseULong(const_cast<string8&>(text), pData); }
+template<typename T> bool AlwaysValid()
+{ return SP::AlwaysTrue(); }
+
 bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
 bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
 bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
@@ -4002,7 +4139,7 @@ void ReadText_006930b0(const string8& text, void* pData);
 void ReadText_00693150(const string8& text, void* pData);
 
 
-bool Validate_00b6f550();
+bool Valid_00b6f550(unsigned int a, struct IRefLite** p);                 // 0x00b6f550
 bool Validate_00c45100();
 bool Validate_00c45120();
 
@@ -4036,8 +4173,8 @@ void InitMissionAttributes_s0133ba60()
     ADD(2,  "mElapsedTimeMS", 0x03851968, 0x7c, UINT_ATTR(UInt_mElapsedTimeMS))
     ADD(3,  "mState", 0x03851969, 0x84, INT_ATTR)
     ADD(4,  "mOwnerEmpireID", 0x0385196a, 0x8c, UINT_ATTR(UInt_mOwnerEmpireID))
-    ADD(5,  "mpSourcePlanet", 0x0385196b, 0x9c, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, Validate_00b6f550))
-    ADD(6,  "mpTargetPlanet", 0x0385196c, 0x1e8, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, Validate_00b6f550))
+    ADD(5,  "mpSourcePlanet", 0x0385196b, 0x9c, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550))
+    ADD(6,  "mpTargetPlanet", 0x0385196c, 0x1e8, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550))
     ADD(7,  "mRewardMoney", 0x0385196d, 0xa0, FLOAT_ATTR)
     ADD(8,  "mRewardToolID", 0x0385196e, 0xa4, KEY_ATTR)
     ADD(9,  "mTargetAnimalSpeciesKey", 0x03f6ad2c, 0x170, KEY_ATTR)
@@ -4052,11 +4189,11 @@ void InitMissionAttributes_s0133ba60()
     ADD(18, "mGiveOnAcceptToolIDs", 0x03f6b0df, 0x194, IDLIST_ATTR)
     ADD(19, "mGiveOnAcceptMoney", 0x03f6b0e0, 0x190, INT_ATTR)
     ADD(20, "mFlags", 0x03f6b0e1, 0x130, PTR_ATTR(MissionFlags, Read_00b00430, Write_00b02570, AlwaysValid<MissionFlags>))
-    ADD(21, "mpParentMission", 0x03f6b0e2, 0x17c, PTR_ATTR(cMission, (Simulator::ReadFunction_t)&FUN_00ae97b0, (Simulator::WriteFunction_t)&FUN_00bca960, Validate_00b6f550))
+    ADD(21, "mpParentMission", 0x03f6b0e2, 0x17c, PTR_ATTR(cMission, (Simulator::ReadFunction_t)&FUN_00ae97b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550))
     ADD(22, "mSystemsShutdown", 0x03f6b0e3, 0x88, BOOL_ATTR)
     ADD(23, "mAcceptCost", 0x03f6b0e4, 0x184, INT_ATTR)
     ADD(24, "mToolCost", 0x03f6b0e5, 0x188, INT_ATTR)
-    ADD(25, "mpGalaxyCommEvent", 0x0679f2f3, 0x1e4, PTR_ATTR(cGalaxyCommEvent, (Simulator::ReadFunction_t)&FUN_00ae9dd0, (Simulator::WriteFunction_t)&FUN_00bca960, Validate_00b6f550))
+    ADD(25, "mpGalaxyCommEvent", 0x0679f2f3, 0x1e4, PTR_ATTR(cGalaxyCommEvent, (Simulator::ReadFunction_t)&FUN_00ae9dd0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550))
 }
 
 // @ 0x0133c5a0
@@ -4093,7 +4230,7 @@ extern Simulator::Attribute_s0133c450 g_1574c48[3];   // 0x01574c48
 void __cdecl FUN_00b1fbf0_2();
 void __cdecl FUN_00c46470_0();
 void __cdecl FUN_00c6c630_0();
-void __cdecl FUN_00c6ce30_0();
+extern "C" void FUN_00c6ce30();                                                      // 0x00c6ce30
 
 // @ 0x0133c450
 void FUN_0133c450()
@@ -4117,7 +4254,7 @@ void FUN_0133c450()
     { Simulator::Attribute_s0133c450 a;
       a.name = "mLandmarkTypes"; a.id = 0x03f2c064;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)(void (__cdecl *)())&Info_AddOffset;
-      a.readFunction = (void*)FUN_00c6ce30_0; a.writeFunction = (void*)FUN_00c46470_0;
+      a.readFunction = (void*)FUN_00c6ce30; a.writeFunction = (void*)FUN_00c46470_0;
       a.readTextFunction = (void*)(void (__cdecl *)())&NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00c6c630_0;
       a.offset = 0x8;

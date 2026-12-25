@@ -8,7 +8,6 @@
 #include "SP/cPropertyList.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetActivePlanet(); }
-struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
@@ -19,7 +18,6 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
 void NoOp();  // 0x00c2e4e0
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // ---- items of slice s00c62880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -70,13 +68,13 @@ struct TextOpts {
 void __fastcall M_GetUIMedium(void* self, int _e, void* out)
 {
   MissionWar* w = (MissionWar*)self;
-  cSPMission_s00c4_7a10* mission = (cSPMission_s00c4_7a10*)self;
+  SP::cSPMission* mission = (SP::cSPMission*)self;
   if (!((SP::cSPMission*)self)->IsActive()) return;
   switch (w->mState) {
-    case 0: mission->GetText((MissionWideString*)(0xd79a86a8), (int)(out)); return;
-    case 1: mission->GetText((MissionWideString*)(0x81128ae1), (int)(out)); return;
-    case 2: mission->GetText((MissionWideString*)(0xbb0eec72), (int)(out)); return;
-    case 3: mission->GetText((MissionWideString*)(0xa6f2b74a), (int)(out)); return;
+    case 0: mission->SP::cSPMission::GetText(0xd79a86a8, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 1: mission->SP::cSPMission::GetText(0x81128ae1, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 2: mission->SP::cSPMission::GetText(0xbb0eec72, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 3: mission->SP::cSPMission::GetText(0xa6f2b74a, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
   }
 }
 
@@ -84,13 +82,13 @@ void __fastcall M_GetUIMedium(void* self, int _e, void* out)
 void __fastcall M_GetUILong(void* self, int _e, void* out)
 {
   MissionWar* w = (MissionWar*)self;
-  cSPMission_s00c4_7a10* mission = (cSPMission_s00c4_7a10*)self;
+  SP::cSPMission* mission = (SP::cSPMission*)self;
   if (!((SP::cSPMission*)self)->IsActive()) return;
   switch (w->mState) {
-    case 0: mission->GetText((MissionWideString*)(0x247d8d51), (int)(out)); return;
-    case 1: mission->GetText((MissionWideString*)(0xba93258e), (int)(out)); return;
-    case 2: mission->GetText((MissionWideString*)(0xd22abb35), (int)(out)); return;
-    case 3: mission->GetText((MissionWideString*)(0x1ec90679), (int)(out)); return;
+    case 0: mission->SP::cSPMission::GetText(0x247d8d51, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 1: mission->SP::cSPMission::GetText(0xba93258e, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 2: mission->SP::cSPMission::GetText(0xd22abb35, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
+    case 3: mission->SP::cSPMission::GetText(0x1ec90679, (eastl::basic_string<wchar_t, eastl::allocator>*)out); return;
   }
 }
 
@@ -343,7 +341,7 @@ struct MissionWarDescription {
     MissionPlanet* GetTargetPlanet() const                   // 0x00970b30
     { return (MissionPlanet*)((const SP::cSPMission*)this)->GetTargetPlanet(); }
     void GetText(unsigned textId, MissionText& text)         // 0x00c487d0
-    { ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)textId, (int)&text); }
+    { ((SP::cSPMission*)this)->SP::cSPMission::GetText(textId, (eastl::basic_string<wchar_t, eastl::allocator>*)&text); }
     void GetUIShortDescription(MissionText& text);           // 0x00c634a0
 };
 

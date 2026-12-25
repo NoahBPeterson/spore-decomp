@@ -23,7 +23,7 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SporepediaVecSetSize@@YAXH@Z  0065aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SetWindowArea@AssetView@@QAEXD@Z  00657ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?m57460@cSPUIAssetView@@QAEX_N@Z  00657460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetView.cpp  @FUN_006593c0@8  006593c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?UnloadLayout@AssetView_fa20@@UAEXXZ  006593c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Cleanup@AssetViewS69@@QAEXXZ  00659e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_00659ec0@WideStr@@QAEXXZ  00659ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_006596b0@G_s0065_96b0@@QAEXXZ  006596b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

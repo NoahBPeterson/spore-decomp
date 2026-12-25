@@ -474,7 +474,9 @@ struct CEastlString {
 
     void AssignFrom(const CEastlString* other);
 };
-CEastlString* __cdecl PathPick(CEastlString* out, CEastlString* in, CEastlString* dir); // 0x688f00
+struct WString;
+namespace port_00688f00 { WString operator+(const WString& a, const WString& b); }  // 0x00688f00
+__forceinline CEastlString* PathPick(CEastlString* out, CEastlString* in, CEastlString* dir) { return ((CEastlString*(__cdecl*)(CEastlString*, CEastlString*, CEastlString*))&port_00688f00::operator+)(out, in, dir); }
 static __forceinline cWString* AsWString(CEastlString* p) { return (cWString*)p; }
 void CEastlString::AssignFrom(const CEastlString* other) {
     ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other->mpBegin, other->mpEnd);  // 0x00423650

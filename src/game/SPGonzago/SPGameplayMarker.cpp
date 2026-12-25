@@ -6,6 +6,7 @@
 #include "SP/cSPGameDataUFO.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include "cSPVector3.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -65,7 +66,6 @@ extern "C" char g_146c44c[];
 extern "C" char g_146c460[];
 struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 extern "C" void __fastcall FUN_00c8a420(void* pThis);          // 0x00c8a420 retail dtor, C linkage
-extern "C" void __cdecl FUN_011e073e(...);                     // 0x011e073e memset thunk
 struct Fn88670 { };                 // 0x00c88670
 struct Fn886d0 { };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
@@ -257,7 +257,7 @@ struct Attribute_s01339640 {
     void* validateFunction;      // 0x34
     void* toXmlFunction;         // 0x38
 };
-extern Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
+Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
 
 
 
@@ -436,7 +436,7 @@ extern "C" int __fastcall FUN_00c3efb0(char* self, int edx_unused)
     *(int*)((char*)(t1003_r) + 420) = (int)(t1012);
     *(unsigned char*)((char*)(t1003_r) + 452) = (unsigned char)((unsigned char)(t1012));
     int t1013 = (int)(t1003_r + (int)276);
-    FUN_011e073e((unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)((int)136));
+    memset((void*)t1013, t1012, 136);
     int t1018 = (int)(t1003_r);
     return (int)(t1018);
 }

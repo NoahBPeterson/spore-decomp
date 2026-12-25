@@ -18,6 +18,7 @@
 #include "eastl/map.h"
 #include "sse_helpers.h"
 #include <string.h>
+#include <new>
 extern "C" char const kEastlAllocFile[];
 extern wchar_t gEmptyString16[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -114,7 +115,6 @@ static inline float atan2(float x, float y) { return static_cast<float>(atan2(st
 // eastl::hash_map<string, AutoRefCount<RefObject>> layout the game's compiler saw;
 // no header defines this instantiation, so it lives here as a named port.
 namespace port_0083df90 {
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
@@ -140,7 +140,7 @@ struct String {
     __forceinline ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline void AllocateSelf(unsigned n)
     {
@@ -172,7 +172,7 @@ struct ObjectPtr {
     static __forceinline void Release(RefObject* p)
     {
         if (p && --p->mnRefCount == 0)
-            Deallocate(p);
+            operator delete[](p);
     }
     ObjectPtr& operator=(RefObject* pNew)
     {
@@ -258,7 +258,7 @@ __declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
         Node* const pErased = *pNode;
         *pNode = pErased->mpNext;
         pErased->mPair.~Pair();
-        Deallocate(pErased);
+        operator delete[](pErased);
         --mnElementCount;
     }
     return nOldCount - mnElementCount;

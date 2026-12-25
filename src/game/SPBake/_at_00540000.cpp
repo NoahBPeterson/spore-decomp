@@ -81,7 +81,7 @@ typedef void*        (__thiscall *Fn530c80)(void* self, void* begin, void* end);
 void*    FUN_004fc100();                              // @ 0x4fc100
 void*    FUN_00530c80();                              // @ 0x530c80
 
-extern uint32_t gMxcsrBits;        // @ 0x15db058
+uint32_t gMxcsrBits;               // @ 0x15db058
 
 // default-refcounted object header used at context +0x90 / +0x94
 struct RefCounted_s005400a0 { void* vptr; int mRef; };
@@ -109,7 +109,7 @@ struct Obj {
     unsigned int FUN_00540820(int key);
 };
 
-extern unsigned char gPaintVarModNormal[];   // @ 0x15e2d08
+unsigned char gPaintVarModNormal[32];        // @ 0x15e2d08 (corner table)
 extern unsigned short gFe30TableA[];         // @ 0x15e2658
 extern unsigned char  gFe30TableB[];         // @ 0x15e2858
 extern unsigned char  gFe30TableC[];         // @ 0x15e28d0
@@ -613,7 +613,7 @@ void KeyVector::FUN_00541030(int* pos, unsigned int n, int* value)
 struct LightMemPool {
     void Release(int a);
 };
-extern LightMemPool* g_pLocalLight;    // @ 0x16c8b44
+LightMemPool* g_pLocalLight;           // @ 0x16c8b44
 
 
 // @ 0x00541420
@@ -1170,6 +1170,7 @@ void AtomParserStream::StartLink(const wchar_t** attrs) {
 }  // namespace Feed
 }  // namespace SP
 }  // namespace s005419c0
+bool s005419c0::SP::Feed::AtomParserStream::sbDictSetup;     // @ 0x15e2d9c
 
 // ---------------------------------------------------------------- slice s00542980 (SP::Feed)
 // Further AtomParser element handlers; its independently shaped AtomEntry/AtomParser live in their own namespace.

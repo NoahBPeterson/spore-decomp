@@ -394,7 +394,6 @@ struct cTransform {
     Matrix3  rot;
     void PreRotate(Matrix3_s005b_5110 const&);  // 0x005b51b0
 };
-extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
@@ -1070,7 +1069,7 @@ struct Transform_006ba940 {
     Vec3_006ba940 offset;
     float scale;
     Matrix3 rot;
-    Transform_006ba940() { flags = 0; count = 0; offset = (*(const Vec3_006ba940*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+    Transform_006ba940() { flags = 0; count = 0; offset = (*(const Vec3_006ba940*)&DAT_016062b8); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
 };
 inline Vec3_006ba940 Rotate_006ba940(const Matrix3& mat, const Vec3_006ba940& v)
 {
@@ -1111,7 +1110,7 @@ struct Transform_006baa70 {
     Vec3_006baa70 offset;
     float scale;
     Matrix3 rot;
-    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
 };
 inline Vec3_006baa70 Rotate_006baa70(const Matrix3& mat, const Vec3_006baa70& v)
 {

@@ -1,9 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9420@@YIXHHMMPAM@Z  00fb9420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9740@@YINHHM@Z  00fb9740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?GetSunAngleFactor@cPlanetLike@@QAENM@Z  00fb9740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?EvalCurve_s00fbf570@@YANPAXM@Z  00fb9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9aa0@@YINH@Z  00fb9aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9ad0@@YIXHHPAM@Z  00fb9ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?BlendPhaseColorRow50c@cPlanetLike@@QAEXPAM@Z  00fb9ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9ca0@@YIXHHPAM@Z  00fb9ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9e70@@YINHM@Z  00fb9e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9f40@@YIXH@Z  00fb9f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

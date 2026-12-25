@@ -4061,3 +4061,11 @@ void* SimAbility::deleting_dtor(unsigned flags)
 
 // Globals this file owns
 extern "C" IRefObj_s51c6a0* g_15de138 = 0;   // 0x015de138
+
+// ---- names this file uses for functions defined elsewhere under another type: inline forwarders to the definitions ----
+struct PendingBatch { bool RemoveHandler(); };                                           // 0x004039f0
+__forceinline bool EA::Messaging::AutoHandler::RemoveHandler() { return ((PendingBatch*)this)->RemoveHandler(); }
+__forceinline bool AutoMsgDtor_s0051d010::RemoveHandler() { return ((PendingBatch*)this)->RemoveHandler(); }
+__forceinline void RefCounted_s004ca430::Release() { ((EA::RefCountTemplate<int>*)this)->Release(); }
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };                        // 0x011edcd0
+__forceinline uint32_t EmbeddedState_s004cb340::SetVertexDescriptor() { return ((EmbeddedStateView*)this)->SetVertexDescriptor(); }

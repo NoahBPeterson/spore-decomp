@@ -1932,6 +1932,8 @@ struct Mixee_00a3d2a0 {
 };
 struct MixeeNode { unsigned int mKey; Mixee_00a3d2a0* mpMixee; MixeeNode* mpNext; };
 // The mixer's table: a hash map with its nodes and buckets in the object. Its destructor is inlined.
+struct PHNode;
+struct PHTable { void FreeBuckets(PHNode** buckets, unsigned int count); };   // 0x00a24480
 struct MixeeTable {
     typedef FixedHash::Allocator<50, 12> Nodes;
     struct iterator {
@@ -1999,10 +2001,9 @@ struct MixeeTable {
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
     void clear()
     {
-        FreeNodes(mpBucketArray, mnBucketCount);
+        ((PHTable*)this)->FreeBuckets((PHNode**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
     }
-    void FreeNodes(MixeeNode** buckets, unsigned int count);   // 0x00a24480
     void FreeBuckets(MixeeNode** buckets, unsigned int count)
     {
         if (count > 1 && (void*)buckets != mAllocator.mpBucketBuffer) {

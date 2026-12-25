@@ -14,7 +14,7 @@ typedef void (*AttrFn)();
 #define CB(fn) (reinterpret_cast<AttrFn>(fn))
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-extern "C" void FUN_00ac88f0_2() throw(...);   // 0x00ac88f0
+extern "C" void FUN_00ac88f0() throw(...);     // 0x00ac88f0
 extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
 extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
 extern "C" void FUN_00ac88f0_3() throw(...);   // 0x00ac88f0
@@ -73,7 +73,7 @@ void InitUFOAttributes()
     }
     {
         Attribute a("mHealth", 0x648cfba, 0x14,
-                    CB(&Simulator::ReadInt32), FUN_00ac88f0_2, CB(&ParseFloat), (AttrFn)&FormatFloat, FUN_00b1fbf0_2, CB(&Simulator::ToXmlFloat));
+                    CB(&Simulator::ReadInt32), FUN_00ac88f0, CB(&ParseFloat), (AttrFn)&FormatFloat, FUN_00b1fbf0_2, CB(&Simulator::ToXmlFloat));
         s_ufoAttrs[2] = a;
     }
     {

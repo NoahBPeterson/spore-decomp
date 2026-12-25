@@ -33,14 +33,17 @@ extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);  // 
 using EA::ArgScript::cError;
 
 extern "C" char kMapDescriptionVtable[];           // 0x01453948 (Swarm::MapDescription vtable)
-extern const char* kSplitModelKernelTypeCommands;   // 0x0153f1c8
-extern void* gCmdKeySplitSlider;                    // 0x0153f1e8
-extern const char* gCmdKeySplitKernelType;          // 0x0153f1b0
-extern const char* gCmdKeySplitKernelNormal;        // 0x0153f1b4
-extern const char* gCmdKeySplitKernelOffset;        // 0x0153f1b8
-extern const char* gCmdKeySplitKernelRadius;        // 0x0153f1bc
-extern const char* gCmdKeySplitKernelDirection;     // 0x0153f1c0
-extern const char* gCmdKeySplitKernelOrigin;        // 0x0153f1c4
+struct SplitKernelTypeName { const char* mName; int mValue; };
+SplitKernelTypeName kSplitModelKernelTypeCommands[] = {  // 0x0153f1c8
+    { "plane", 0 }, { "sphere", 1 }, { "cylinder", 2 }, { 0, 0 }
+};
+void* gCmdKeySplitSlider = (void*)"splitController";  // 0x0153f1e8
+const char* gCmdKeySplitKernelType = "type";  // 0x0153f1b0
+const char* gCmdKeySplitKernelNormal = "normal";  // 0x0153f1b4
+const char* gCmdKeySplitKernelOffset = "offset";  // 0x0153f1b8
+const char* gCmdKeySplitKernelRadius = "radius";  // 0x0153f1bc
+const char* gCmdKeySplitKernelDirection = "direction";  // 0x0153f1c0
+const char* gCmdKeySplitKernelOrigin = "origin";  // 0x0153f1c4
 extern "C" const cSPVector3 gDefaultVector_1638c48;             // 0x01638c48
 
 int gSplitModelKernelInfoA = 0;                  // 0x01675c54
@@ -59,7 +62,7 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 
 namespace EA {
 namespace ArgScript {
-extern "C" uint32_t ParseEnum(const char* value, const char** table);                        // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const SplitKernelTypeName* table);                        // 0x00840bb0
 
 // The cError constructor's body is the one definition at 0x0052df30, spelled with C linkage as
 // ErrorStringCtor in SPBake/SPSkinPaintClearDescription.cpp.  Keep the `throw cError(...)` sites
@@ -790,7 +793,7 @@ void cSplitModelKernelTypeCommand::Execute(EA::ArgScript::cArguments& args)
     if (mState->mDesc.mData.mKernelType >= 0)
         throw cError("Type already specified.");
     mState->mDesc.mData.SetKernelType(
-        EA::ArgScript::ParseEnum(argv[0], &kSplitModelKernelTypeCommands));
+        EA::ArgScript::ParseEnum(argv[0], kSplitModelKernelTypeCommands));
 }
 
 // @ 0x007e0a60

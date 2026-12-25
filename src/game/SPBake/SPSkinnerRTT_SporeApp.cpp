@@ -358,7 +358,7 @@ rw::graphics::EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 
 // @ 0x00529520
 extern "C" { VertexRange g_015dec08; }
-extern "C" void __cdecl FUN_011fd7b0(...);
+void StateCacheDispatch(void* state);                                        // 0x011fd7b0
 #pragma pack(push, 1)
 struct Fr0_00529520 {
     int dead0[2];
@@ -376,7 +376,7 @@ int RTTBufferOps_3c0::BeginTriangles_00529520(int a4)
     fb.v_l16 = (int)(unsigned int)((unsigned int)(int)StateCacheVertexStride((void *)((unsigned int)fb.v_l12)) / (unsigned int)3);
     fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
     *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
-    FUN_011fd7b0((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
+    ((void (__cdecl*)(unsigned int, unsigned int))&StateCacheDispatch)((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
     g_015dec08.mIndex = a4 * 3;
     LockVertexRange((unsigned int)(a4 * 3), &g_015dec08);
     return a4;

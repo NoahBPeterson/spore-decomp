@@ -3604,6 +3604,17 @@ extern unsigned char DAT_014dd4c0[];
 extern float DAT_014dd46c[];
 extern float DAT_014ce8ec;
 
+namespace rw { namespace audio { namespace core {
+class DelayLine {       // the cursor helpers live in cmn/delayline.cpp
+public:
+    void CalcChannelPointers(ChannelPointers* pOut, int channel, int offset) const;   // 0x0114d9f0
+    float* WrapCursor(const ChannelPointers* pPtrs, int backOffset) const;            // 0x0114da40
+};
+void ReChannelGainMix(float** dst, float** src, float gain, int dstCh, int srcCh, int count);   // 0x0115d470
+void ReChannelGainMixRamp(float** dst, float** src, float gain, float prevGain, int dstCh, int srcCh,
+                          int count);                                                 // 0x0115d500
+}}}
+
 struct DelayBuffer_0113cbf0 {
     int  FUN_0115d180(int param_2, unsigned param_3);
     void FUN_0115d5c0(int param_2);
@@ -3612,8 +3623,10 @@ struct DelayBuffer_0113cbf0 {
     int  FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115d990(int param_2, int param_3, int param_4, int param_5);
     void FUN_0115dc10(float* param_2, short* param_3, float* param_4);
-    void CalcChannelPointers(rw::audio::core::ChannelPointers *dst, int param_2, int param_4) const;
-    float *WrapCursor(rw::audio::core::ChannelPointers const *param_2, int param_3) const;
+    __forceinline void CalcChannelPointers(rw::audio::core::ChannelPointers *dst, int channel, int offset) const
+    { ((const rw::audio::core::DelayLine*)this)->CalcChannelPointers(dst, channel, offset); }
+    __forceinline float *WrapCursor(rw::audio::core::ChannelPointers const *ptrs, int backOffset) const
+    { return ((const rw::audio::core::DelayLine*)this)->WrapCursor(ptrs, backOffset); }
 };
 
 // @ 0x0115d180
@@ -3753,39 +3766,37 @@ extern "C" void __fastcall FUN_0115d3f0(int param_1)
 }
 
 // @ 0x0115d470
-extern "C" void __cdecl FUN_0115d470(int param_1, int param_2, float param_3, int param_4, int param_5,
-                                     int param_6)
+void rw::audio::core::ReChannelGainMix(float** dst, float** src, float gain, int dstCh, int srcCh, int count)
 {
-    param_4 = param_4 + param_5 * 6;
-    unsigned char* range = &DAT_014dd46a[param_4 * 2];
+    dstCh = dstCh + srcCh * 6;
+    unsigned char* range = &DAT_014dd46a[dstCh * 2];
     unsigned i = range[0];
     if (i <= range[1]) {
         do {
             unsigned char slot = DAT_014dd4c0[i];
-            FUN_011342c0((float*)*(int*)(param_1 + (unsigned)(slot >> 5) * 4),
-                         (float*)*(int*)(param_2 + (slot >> 2 & 7) * 4), DAT_014dd46c[slot & 3] * param_3,
-                         (unsigned)param_6);
+            FUN_011342c0(dst[slot >> 5], src[slot >> 2 & 7], DAT_014dd46c[slot & 3] * gain,
+                         (unsigned)count);
             i++;
         } while (i <= range[1]);
     }
 }
 
 // @ 0x0115d500
-extern "C" void __cdecl FUN_0115d500(int param_1, int param_2, float param_3, float param_4, int param_5,
-                                     int param_6, int param_7)
+void rw::audio::core::ReChannelGainMixRamp(float** dst, float** src, float gain, float prevGain, int dstCh,
+                                           int srcCh, int count)
 {
-    param_3 = (param_3 - param_4) * DAT_014ce8ec;
-    param_5 = param_5 + param_6 * 6;
-    unsigned char* range = &DAT_014dd46a[param_5 * 2];
+    gain = (gain - prevGain) * DAT_014ce8ec;
+    dstCh = dstCh + srcCh * 6;
+    unsigned char* range = &DAT_014dd46a[dstCh * 2];
     unsigned uVar2 = range[0];
     if (uVar2 <= range[1]) {
         do {
             unsigned char bVar1 = DAT_014dd4c0[uVar2];
-            FUN_011600e0((void*)*(int*)(param_1 + (unsigned)(bVar1 >> 5) * 4),
-                         *(int*)(param_2 + (bVar1 >> 2 & 7) * 4),
-                         DAT_014dd46c[bVar1 & 3] * param_4,
-                         DAT_014dd46c[bVar1 & 3] * param_3,
-                         (unsigned)param_7);
+            FUN_011600e0(dst[bVar1 >> 5],
+                         (int)src[bVar1 >> 2 & 7],
+                         DAT_014dd46c[bVar1 & 3] * prevGain,
+                         DAT_014dd46c[bVar1 & 3] * gain,
+                         (unsigned)count);
             uVar2 = uVar2 + 1;
         } while (uVar2 <= range[1]);
     }

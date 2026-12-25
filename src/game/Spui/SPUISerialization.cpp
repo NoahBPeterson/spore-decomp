@@ -512,9 +512,10 @@ namespace port_0082afe0 {
 extern TypeNameEntry gTypeNameTable[];
 }
 
-namespace port_0082afe0 {
+using port_0082afe0::gTypeNameTable;
+
 // @ 0x0082afe0
-unsigned short __stdcall LookupTypeName(const wchar_t* key)
+uint16_t cSPUISerializeHelper::LookupDataType(const wchar_t* key)
 {
     int lo = 0;
     int hi = 0x16;
@@ -529,7 +530,6 @@ unsigned short __stdcall LookupTypeName(const wchar_t* key)
             lo = mid + 1;
     } while (lo < hi);
     return 0;
-}
 }
 
 // @ 0x0082b060

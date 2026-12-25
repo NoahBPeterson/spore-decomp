@@ -307,6 +307,7 @@ struct VecTrack {
     }
 };
 
+namespace EA { namespace XML { class XmlTextReader { public: void SetSource(int source, int size); }; } }   // 0x00901440
 struct XmlReader {
     VP VP VP                           // +0x00..0x08
     virtual bool Next();               // +0x0c
@@ -317,7 +318,6 @@ struct XmlReader {
     const wchar_t* AttrName(int i) { return reinterpret_cast<const wchar_t*>(GetEntryA(i)); }
     const wchar_t* AttrValue(int i) { return reinterpret_cast<const wchar_t*>(GetEntryB(i)); }
     const wchar_t* GetAttribute(const wchar_t* n);  // 0x00900720
-    void SetStream(void* v, int a);    // 0x00901440
 };
 
 struct Trixie {          // 0x34
@@ -920,7 +920,7 @@ bool Trixie::Read()
     int readerMem[0x88 / 4];
     XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
     new (rd) XmlTextReader(0);
-    rd->SetStream(rec->GetStream(), 0);
+    ((EA::XML::XmlTextReader*)rd)->SetSource((int)rec->GetStream(), 0);
     ((XmlTextReader*)rd)->NextToken();
     bool result = false;
     if (rd->GetTokenType() == 1 && wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"tracks") == 0) {

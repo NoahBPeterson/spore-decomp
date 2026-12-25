@@ -471,7 +471,6 @@ struct ColorFit_s008a7400 {          // size 0x2b4 used
     char pad264[0xc];
     float bestWidth;                 // +0x270 smallest distance found so far
     int   order[16];                 // +0x274 class-table scratch (sorted order)
-    float Fit(float* a, float* b);   // 0x008a6430
     void  FitGlyph(void* target);
 };
 // ---- items of slice s008a7400 (stand-ins) end
@@ -519,7 +518,7 @@ void ColorFit_s008a7400::FitGlyph(void* target)
                     classBuf[k] = 1;
                     weightA[k] = 0.0f;
                 }
-                float dist = Fit(curA, curB);
+                float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)curA, (Vec3_s008a_6430*)curB);
                 if (dist < best) {
                     bestA[0] = curA[0];
                     bestA[1] = curA[1];

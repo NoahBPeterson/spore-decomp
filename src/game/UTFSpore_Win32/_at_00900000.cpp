@@ -71,6 +71,7 @@ public:
 };
 }}
 #define VFN0(p, off)  (*(void (__thiscall**)(void*))((char*)(*(void**)(p)) + (off)))
+#define VFN2C(p, off) (*(char (__thiscall**)(void*, void*, void*))((char*)(*(void**)(p)) + (off)))
 #define VFN2(p, off)  (*(void (__thiscall**)(void*, void*, void*))((char*)(*(void**)(p)) + (off)))
 
 // expat callback setters and XmlReader helpers used by InitParser / InitAllocator
@@ -127,7 +128,7 @@ enum {
 
 // ---- expat xmlrole handlers referenced by the prolog state machine ----
 extern int __cdecl error(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);           // 0x00e31100
-extern int __cdecl doctype0(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);       // 0x0090c6b0
+extern "C" int __cdecl doctype0(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);       // 0x0090c6b0
 extern int __cdecl internalSubset(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090c240
 extern int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090b570
 extern int __cdecl entity5(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090b610
@@ -231,11 +232,10 @@ public:
     int           m7c;        // +0x7c
 
     bool FUN_009013e0();                       // 0x9013e0
-    void SetSource(int a, int b);           // 0x901440
+    char SetSource(EA::IO::IStream* pStream, int flags);  // 0x901440
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
-    char FUN_00900610(int a, int b, int c);    // 0x900610
 };
 }
 }
@@ -278,14 +278,14 @@ ResourceRequest::ResourceRequest(const uint16_t* url, ILogListener* el)
 }
 
 // @ 0x00900610
-void XmlReader::FUN_00900610(void* a1, void* a2, void* a3)
+char XmlReader::FUN_00900610(void* a1, void* a2, void* a3)
 {
     XmlReader* t = this;
     EA::IO::MemoryStream* ms = (EA::IO::MemoryStream*)((char*)t + 0x48);
     VFN0(ms, 0x04)(ms);
     VFN0(ms, 0x18)(ms);
     ((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(a1, (uint32_t)a2, 1, 0, 0);
-    VFN2(t, 0x08)(t, ms, a3);
+    return VFN2C(t, 0x08)(t, ms, a3);
 }
 
 // @ 0x00900660
@@ -329,11 +329,11 @@ int XmlReader::GetEntryB(int idx)
 
 // @ 0x00901440
 namespace EA { namespace XML {
-void XmlTextReader::SetSource(int a, int b)
+char XmlTextReader::SetSource(EA::IO::IStream* pStream, int flags)
 {
-    if (((::XmlReader*)this)->InitAllocator((EA::IO::IStream*)a, (const uint16_t*)b))
+    if (((::XmlReader*)this)->InitAllocator(pStream, (const uint16_t*)flags))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    ((::XmlTextReader*)this)->InitParser();
+    return ((::XmlTextReader*)this)->InitParser();
 }
 }}
 
@@ -341,7 +341,7 @@ void XmlTextReader::SetSource(int a, int b)
 namespace EA { namespace XML {
 void XmlTextReader::FUN_00901480(int a, int b, int c)
 {
-    if (FUN_00900610(a, b, c))
+    if (((::XmlReader*)this)->FUN_00900610((void*)a, (void*)b, (void*)c))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
     ((::XmlTextReader*)this)->InitParser();
 }

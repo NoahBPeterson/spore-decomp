@@ -322,9 +322,12 @@ extern "C" bool fn27170(void*, void*) throw(...);
 // 0x00f293f0 rd_p6 (ReadFn) -- FUN_00f293f0 declared below with extern "C" linkage
 void ReadRecords(SerializerStream_s2d430 *, RecordVector_s2d430 *);
 void SerializeVec4e0(void *, Vec4e0_s2d680 *);
-bool rd_p21_00f2f1b0(void*, void*);
-bool rd_p25_00f2f5e0(void*, void*);
-bool rd_p19_00f2f6c0(void*, void*);
+struct PanelItems;
+void FUN_00f2f1b0(VObj_s2e7d0 *, PanelItems *);
+struct V27e0_s2e7d0;
+void FUN_00f2f5e0(VObj_s2e7d0 *, V27e0_s2e7d0 *);
+struct V27e8_s2e7d0;
+void FUN_00f2f6c0(VObj_s2e7d0 *, V27e8_s2e7d0 *);
 void rt_p9_00693090(const void*, void*);
 extern "C" void fn26ac0(Attribute*) throw(...);
 extern "C" void fn26c60(Attribute*) throw(...);
@@ -338,8 +341,12 @@ template<> bool WriteVector<List<TypedValue<ValueType<float> > > >(Writer*, cons
 }
 // @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880)
 extern "C" bool fn28880(void*, const char*, int) throw(...);
-bool u2_p19_00f29ce0(void*, const char*, int);
-bool u2_p21_00f29f80(void*, const char*, int);
+struct Rec27E0Item { typedef ContainerWriter::AlignedRecord<0x27E0> Value; };   // defined in _at_00f20000.cpp
+namespace ContainerWriter {
+template <class T> struct SlotTable;
+template<> bool WriteVector<Map<unsigned, Rec27E0Item> >(Writer*, const char*, const Map<unsigned, Rec27E0Item>::Vector*);   // 0x00f29ce0
+template<> bool WriteContents<List<Object<Record<0x234> > >, SlotTable<Record<0x234> > >(Writer*, const char*, const SlotTable<Record<0x234> >*);   // 0x00f29f80
+}
 bool WriteAssetReference(ContainerWriter::Writer *, char const *, ContainerWriter::AssetReference const *);
 bool uk_p10_00b1fbf0();
 bool uk_p11_00b1fbf0();
@@ -896,9 +903,9 @@ void InitScenarioResourceAttributes()
     gScenarioResourceAttributes[5] = Attribute("bAvatarLocked", 0x7734a68, 0x175, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
     gScenarioResourceAttributes[6] = Attribute("initialPosseMembers", 0x7749ad3, 0x178, FUN_00f2ae60, fn26ef0, NoOp, ClearBuffer, uk_p18_00f26f90, PopulateRec38List);
     gScenarioResourceAttributes[7] = Attribute("numAllowedPosseMembers", 0x7749afe, 0x238, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
-    gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, rd_p19_00f2f6c0, fn27ee0, NoOp, ClearBuffer, fn26fd0, u2_p19_00f29ce0);
+    gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, FUN_00f2f6c0, fn27ee0, NoOp, ClearBuffer, fn26fd0, ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, Rec27E0Item> >);
     gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, FUN_00f2f4f0, fn27010, NoOp, ClearBuffer, uk_p20_00f270b0, PopulateRec534List);
-    gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, rd_p21_00f2f1b0, fn28ce0, NoOp, ClearBuffer, fn270f0, u2_p21_00f29f80);
+    gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, FUN_00f2f1b0, fn28ce0, NoOp, ClearBuffer, fn270f0, ContainerWriter::WriteContents<ContainerWriter::List<ContainerWriter::Object<ContainerWriter::Record<0x234> > >, ContainerWriter::SlotTable<ContainerWriter::Record<0x234> > >);
     gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
     gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
     gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
@@ -916,7 +923,7 @@ void InitScenarioResourceAttributes()
     gScenarioResourceAttributes[25] = Attribute("avatarServerIDDEPRECATED", 0x7102e6f, 0x2ca0, Simulator::ReadUint64, WriteUint64Value, ParseInt64_00692fd0, FormatUInt64, uk_p10_00b1fbf0, Simulator::ToXmlInt64);
     gScenarioResourceAttributes[26] = Attribute("atmosphereScoreDEPRECATED", 0x7102e6d, 0x54, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[27] = Attribute("temperatureScoreDEPRECATED", 0x7102e6e, 0x58, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
-    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, rd_p25_00f2f5e0, wr_p25_00f27290, NoOp, ClearBuffer, uk_p25_00f27330, PopulateRec27E0List);
+    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, FUN_00f2f5e0, wr_p25_00f27290, NoOp, ClearBuffer, uk_p25_00f27330, PopulateRec27E0List);
     gScenarioResourceAttributes[29] = Attribute("initialPosseMemberKeysDEPRECATED", 0x7749ad2, 0x2c80, Simulator::Read_00c95780, FUN_00c6adc0, NoOp, ClearBuffer, SP::AlwaysTrue, (Unk2Fn)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >);
     gScenarioResourceAttributes[30] = Attribute("waterScoreDEPRECATED", 0x7102e73, 0x50, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[31] = Attribute("mbIsTimeLockedDEPRECATED", 0x7102e74, 0x5c, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);

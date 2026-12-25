@@ -18,7 +18,7 @@ typedef unsigned char u8;
 namespace rw { namespace graphics { class RasterReceiver; } }
 
 // addresses retail relocates here, named by address
-extern void*                 g_16f5c58[17];   // raster bound to each sampler stage
+void*                        g_16f5c58[17];   // raster bound to each sampler stage
 extern rw::graphics::RasterReceiver* g_16f5c0c;       // head of the unmanaged raster list
 
 // ---------------------------------------------------------------------------

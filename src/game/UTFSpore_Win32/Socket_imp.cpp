@@ -1118,8 +1118,9 @@ struct il2c_vc0_s0094ea90 {
 };
 
 // @ 0x0094ea90
-extern "C" int __fastcall FUN_0094ea90(char* self, int edx_unused)
+int __fastcall RefCount_Release_M8(int* p)
 {
+    char* self = (char*)p;
     int t1001;
     int t1002;
     int t1004;

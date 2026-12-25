@@ -23,6 +23,10 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 #include "cISPUIBehaviorTimeFunction.h"
 #include "cISPUIBehaviorValueInterpolator.h"
 struct BehaviorActionBase_s007f_9b80 {  // defined in Spui/SmallFunctions.cpp
@@ -207,7 +211,9 @@ struct RefreshEv_s007fe130 {
 };
 struct RefreshRef_s007fe130 {
     RefreshWin_s007fe130* mpObject;
-    void Assign(RefreshWin_s007fe130* p);           // 0x00b5f950
+    void Assign(RefreshWin_s007fe130* p) {          // 0x00b5f950
+        *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)p;
+    }
     void Reset() { if (mpObject) { RefreshWin_s007fe130* const p = mpObject; mpObject = 0; p->Release(); } }
     void Set(RefreshWin_s007fe130* p) {
         if (p != mpObject) {

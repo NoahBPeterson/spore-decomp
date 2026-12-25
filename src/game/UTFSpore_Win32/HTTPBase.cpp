@@ -17,7 +17,6 @@ extern "C" __declspec(dllimport) int __cdecl isalnum(int);
 struct EAString {
     char* begin;                                                  // +0x00
     char* end;                                                    // +0x04
-    void FUN_00455D60(const char* first, const char* last);       // 0x00455D60 append
 };
 
 // ---- items of slice s009413d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -112,7 +111,8 @@ extern "C" char const * HeaderFieldToFieldString(HTTPHeaderField field) throw(..
 
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
-inline void Append_1e80(EAString* s, const char* p) { s->FUN_00455D60(p, p + strlen(p)); }
+struct BasicString { BasicString* append(const char* first, const char* last); };  // 0x00455d60
+inline void Append_1e80(EAString* s, const char* p) { ((BasicString*)s)->append(p, p + strlen(p)); }
 // @ 0x00941e80
 void EncodeFormURL(const char* s, void* out)
 {

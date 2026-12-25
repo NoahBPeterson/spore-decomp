@@ -48,8 +48,11 @@ typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 namespace EA {
 namespace Swarm {
 float SmoothStepClamp(float x, float lo, float hi); // 0x00a81de0
+void __fastcall cTransform_FixPoint(cTransform* self, int edx, const rw::math::fpu::Vector3Template<float, 0>& p);  // 0x00a72bf0
 }
 }
+
+extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (self = src, pre-transformed by a)
 
 static inline float SmoothClamp(float x, float lo, float hi)
 {
@@ -66,13 +69,11 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 }
 
 // Retail constants, vtables, and external helpers (address in comment).
-extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
+extern "C" const float g_one;                                    // 0x01485720 (1.0f)
 extern "C" const Vector3f g_defaultPosition;             // 0x01677a2c
 extern "C" const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
 extern const float g_defaultRangeMax;                // 0x01677a00
-extern const uint32_t g_defaultRangeMinBits;         // 0x016779fc
-extern const uint32_t g_defaultRangeMaxBits;         // 0x01677a00
 extern "C" const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
 extern const float g_prerollTimeStep;                // 0x01457e0c
 
@@ -443,7 +444,7 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
 void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
                               EffectParamsRetail* params)
 {
-    float one = DAT_01485720;
+    float one = g_one;
 
     mFlags = 0;
     mCurrentLOD = 0;
@@ -668,9 +669,9 @@ void VisualEffectRetail::UpdateDescription(const EA::Swarm::cVisualEffectDescrip
         mFlags |= 0x800;
     else
         mFlags &= ~0x800;
-    mCurrentRangeMinBits = g_defaultRangeMinBits;
+    memcpy(&mCurrentRangeMinBits, &g_defaultRangeMin, sizeof(mCurrentRangeMinBits));
     _ReadWriteBarrier();
-    mCurrentRangeMaxBits = g_defaultRangeMaxBits;
+    memcpy(&mCurrentRangeMaxBits, &g_defaultRangeMax, sizeof(mCurrentRangeMaxBits));
     mSeed = mDesc->mSeed;
 }
 
@@ -1179,7 +1180,9 @@ static inline Vector3 operator-(const Vector3& a, const Vector3& b) {
 struct Matrix3_s00a82d90 {
     Vector3 row[3];
     Matrix3_s00a82d90() {}
-    Matrix3_s00a82d90(const Matrix3_s00a82d90& m);  // 0x0041cb40
+    Matrix3_s00a82d90(const Matrix3_s00a82d90& m) {  // 0x0041cb40
+        reinterpret_cast<Matrix3f*>(this)->Assign(reinterpret_cast<const Matrix3f&>(m));
+    }
 };
 typedef Matrix3_s00a82d90 Matrix3;
 
@@ -1188,8 +1191,6 @@ typedef Vector4_s00a82d90 Vector4;
 struct Matrix4_s00a82d90 { Vector4 row[4]; };
 typedef Matrix4_s00a82d90 Matrix4;
 
-extern const Vector3 kSwarmVector3Zero;      // 0x01677a2c
-extern const Matrix3 kSwarmMatrix3Identity;  // 0x01677ad8
 
 extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
 using EA::Swarm::SmoothStepClamp;  // 0x00a81de0
@@ -1221,8 +1222,8 @@ template <int N> struct bitset_s00a82d90 {
     Matrix3 mRotation;
 
     GroundCoverTransform()
-        : mFlags(0), mModCount(0), mOffset(kSwarmVector3Zero), mScale(1.0f),
-          mRotation(kSwarmMatrix3Identity) {}
+        : mFlags(0), mModCount(0), mOffset(reinterpret_cast<const Vector3&>(g_defaultPosition)), mScale(1.0f),
+          mRotation(reinterpret_cast<const Matrix3&>(g_identityMatrix3)) {}
     GroundCoverTransform(const GroundCoverTransform& t)
         : mFlags(t.mFlags), mModCount(t.mModCount), mOffset(t.mOffset), mScale(t.mScale),
           mRotation(t.mRotation) {}
@@ -1235,14 +1236,18 @@ template <int N> struct bitset_s00a82d90 {
     }
     void TransformVectorByMatrix(float* v);                          // 0x007cdee0
     void RotateZ(float angle);                                       // 0x007d1ac0
-    void Reset();                                                    // 0x00832dc0
-    void FixPoint(const Vector3& p);                                 // 0x00a72bf0
+    void Init();                                                     // 0x00832dc0
+    void FixPoint(const Vector3& p) {                                // 0x00a72bf0
+        EA::Swarm::cTransform_FixPoint(reinterpret_cast<EA::Swarm::cTransform*>(this), 0, reinterpret_cast<const Vector3f&>(p));
+    }
+    struct NoInit {};
+    explicit GroundCoverTransform(NoInit) {}
 
     void SetScale(float s) { mScale = s; ++mModCount; }
     void Scale(float s) { mScale = mScale * s; mFlags |= kScale; ++mModCount; }
     void Translate(const Vector3& v) { mOffset += v; mFlags |= kOffset; ++mModCount; }
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= kRotation; ++mModCount; }
-    void ClearRotation() { mRotation = kSwarmMatrix3Identity; mFlags &= ~kRotation; ++mModCount; }
+    void ClearRotation() { mRotation = reinterpret_cast<const Matrix3&>(g_identityMatrix3); mFlags &= ~kRotation; ++mModCount; }
     void ApplyInline(Vector3& v) const {
         if (mFlags & kRotation)
             v = Rotate(v, mRotation);
@@ -1282,7 +1287,11 @@ struct XformMsg_s00a82d90 : GroundCoverTransform {
     XformMsg_s00a82d90();  // 0x00434040
 };
 
-cTransform operator*(const cTransform& a, const cTransform& b);  // 0x007d5590
+inline cTransform operator*(const cTransform& a, const cTransform& b) {  // 0x007d5590
+    cTransform result((cTransform::NoInit()));
+    CopyElem38(&result, const_cast<cTransform*>(&a), &b);
+    return result;
+}
 
 struct cVisualEffectDescription_s00a82d90 {
     enum {
@@ -1420,7 +1429,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     }
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagOrientationZPole)) {
-        Matrix3 m(kSwarmMatrix3Identity);
+        Matrix3 m(reinterpret_cast<const Matrix3&>(g_identityMatrix3));
         float x = mCmptSourceTransform.mRotation.row[0].x;
         float y = mCmptSourceTransform.mRotation.row[0].y;
         float len = sqrtf(x * x + y * y);
@@ -1436,7 +1445,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagRigidAlways)) {
         mCmptRigidTransform = mCmptSourceTransform * mCmptRigidTransform;
-        mCmptSourceTransform.Reset();
+        mCmptSourceTransform.Init();
     }
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagViewRelative)) {
@@ -1754,7 +1763,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCurrentLOD = 0;
     mCurrentRange.x = g_defaultRangeMin;
     mCurrentRange.y = g_defaultRangeMax;
-    float one = DAT_01485720;
+    float one = g_one;
     mLODDistanceScale = one;
     mNotifyMessageID = 0;
     mNotifyMessageUserData = 0;
@@ -1772,7 +1781,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mSourceTransform.mTranslation.x = g_defaultPosition.x;
     mSourceTransform.mTranslation.y = g_defaultPosition.y;
     mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mScale = DAT_01485720;
+    mSourceTransform.mScale = g_one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     mCmptRigidTransform.mFlags = 0;
@@ -1780,7 +1789,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
     mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
     mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mScale = DAT_01485720;
+    mCmptRigidTransform.mScale = g_one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptRigidTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     mCmptSourceTransform.mFlags = 0;
@@ -1788,7 +1797,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
     mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
     mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mScale = DAT_01485720;
+    mCmptSourceTransform.mScale = g_one;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     float zero = g_zero;

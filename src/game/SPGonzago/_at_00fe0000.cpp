@@ -145,6 +145,8 @@ public:
 struct cEmpire;
 extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);    // 0x00c30c60
 struct tStarManager_s00ba_6430 { tU32Tree* GetBadgeTree(); };          // 0x00ba6430
+extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0
+extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused);                  // 0x00ae8ea0
 class tBadgeVec {
 public:
     cBadgeEntry** mpBegin;              // +0x00
@@ -152,7 +154,7 @@ public:
     cBadgeEntry** mpCapacity;           // +0x08
     uint32_t      mPad0c;               // +0x0c
     uint32_t      mPad10;               // +0x10
-    void grow(cBadgeEntry** ppEnd, const class tBadgeRef* pValue);   // 0x00aea5d0
+    __forceinline void grow(cBadgeEntry** ppEnd, const class tBadgeRef* pValue) { ((void(__thiscall*)(void*, cBadgeEntry**, const tBadgeRef*))&FUN_00aea5d0)(this, ppEnd, pValue); }   // 0x00aea5d0
     void push_back(const class tBadgeRef& r);                        // inline in the original
 };
 class tBadgeRef {
@@ -304,7 +306,6 @@ void __cdecl RefreshPips_74a0();  // 0xfe74a0
 FixedWStr* FUN_00eb96a0(FixedWStr* out, int a, int b);                 // 0xeb96a0
 void* EA_COM_interface_cast(VObj* p);                                  // 0xfe7290 interface_cast
 struct Fns {
-    void  ae8ea0();                              // 0xae8ea0 CommHost::ResetSlots
     void  f12680(int a);                         // 0xf12680
     void  f120c0(void* w);                       // 0xf120c0
     void  f150d0(void* v);                       // 0xf150d0 Owner::Load
@@ -382,9 +383,9 @@ virtual void  n00();
 virtual void n04();
 virtual void* n08();
 };
+struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& value); };   // 0x004558a0 eastl::vector::DoInsertValue
 struct SimpleVec {
     unsigned* begin; unsigned* end; unsigned* cap;
-    void  DoInsertValue(void* pos, const void* val);    // 0x4558a0 eastl::vector::DoInsertValue
 };
 static void vecPush(SimpleVec* v, unsigned val)
 {
@@ -394,7 +395,7 @@ static void vecPush(SimpleVec* v, unsigned val)
         if (p != 0)
             *p = val;
     } else {
-        v->DoInsertValue(p, &val);
+        ((SpUIntVector*)v)->DoInsertValue(p, val);
     }
 }
 struct MsgObj { virtual void m00(); virtual void m04(); virtual void m08();
@@ -696,7 +697,6 @@ namespace SP {
 void BindCitizenHome(cCitizen* pCitizen, uint32_t nBehaviorId);  // 0x00c1d430
 }
 namespace SP {
-void operator delete[](void* pBlock);                          // 0x00f47380
 }
 namespace SP {
 static inline bool IsParkedAtCityCentre(cNearNoun* pNoun)
@@ -1151,7 +1151,7 @@ void CBr::f7d70()
         w->a7c(1, 0);
 
     ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_01067f60(0);
-    ((Fns*)SP::GetCommGraphicsManager())->ae8ea0();
+    ((void(__thiscall*)(void*))&FUN_00ae8ea0)(SP::GetCommGraphicsManager());
     f76d0(1);
 
     IWinG* w2 = (IWinG*)((GlobalUI*)*(void**)((char*)FUN_010666a0() + 0x224))->FindWindowByID((void*)0x7bb7790);

@@ -17,6 +17,18 @@ inline EA::IO::IStream::~IStream() {}
 
 using EA::IO::FileStream;
 
+// @ 0x008d5f50
+unsigned int FileStream::GetType() const
+{
+    return 0x34722300;   // kTypeFileStream
+}
+
+// @ 0x00931ac0
+int FileStream::GetAccessFlags() const
+{
+    return mnAccessFlags;
+}
+
 // @ 0x009317c0
 int FileStream::Release()
 {

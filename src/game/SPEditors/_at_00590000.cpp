@@ -44,6 +44,13 @@ inline uint32_t HashOf(uint64_t k) { return (uint32_t)k; }
 
 // ---------------------------------------------------------------------------------------------
 // EASTL stand-ins of slice s00593840
+struct PoolRehashPolicy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    int GetBucketCount(int nElementCount);   // 0x009213C0
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);   // 0x00921440
+};
 namespace eastl {
 
 class allocator_s0059_3840 { public:
@@ -166,7 +173,12 @@ struct prime_rehash_policy_s0059_3840 {
     float mfGrowthFactor;
     uint32_t mnNextResize;
     struct RehashResult { bool first; uint32_t second; };
-    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
+    __forceinline RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd)  // 0x00921440
+    {
+        RehashResult result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
 };
 
 class fixed_hashtable_allocator { public:
@@ -534,7 +546,12 @@ struct prime_rehash_policy_s0059_5320 {
     float mfGrowthFactor;
     uint32_t mnNextResize;
     struct RehashResult { bool first; uint32_t second; };
-    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
+    __forceinline RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd)  // 0x00921440
+    {
+        RehashResult result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
 };
 
 template <typename Value>
@@ -1100,6 +1117,8 @@ template <> __forceinline void ValueType<unsigned __int64>::ToString(String8* te
 {
     FormatUInt64(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
 }
+template <> bool ValueType<int>::sbWritesType = false;               // 0x015d8b4e
+template <> bool ValueType<bool>::sbWritesType = false;              // 0x015d8b53
 template <> bool ValueType<unsigned char>::sbWritesType = false;     // 0x015d8b4f
 template <> bool ValueType<unsigned __int64>::sbWritesType = false;  // 0x015d8b52
 }
@@ -1178,12 +1197,7 @@ struct fixed_pool_base {
         ((::FixedPool*)this)->init((unsigned char*)pMemory, memorySize, nodeSize, alignment, alignmentOffset);
     }
 };
-} struct PoolRehashPolicy {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    int GetBucketCount(int nElementCount);   // 0x009213C0
-}; namespace SP { using ::PoolRehashPolicy;
+} namespace SP { using ::PoolRehashPolicy;
 
 template <int kNodeSize, int kNodeCount, int kBucketCount, int kPoolOffset>
 struct fixed_hash_map_storage {
@@ -1315,6 +1329,8 @@ template void eastl::fixed_vector_base<uint64_t>::clear();
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
 extern "C" void FUN_0048c790(int, int, int) throw(...);
+struct cRefCounted;
+struct RefPtrVec { __declspec(noalias) void DoInsertValue(cRefCounted** position, cRefCounted** value); };   // 0x00454EE0
 namespace mig59e360 {
 
 struct ResourceKey59e360 { uint32_t instanceID, typeID, groupID; };
@@ -1358,6 +1374,14 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
+class cSPEditorBlock59e360;
+template <>
+__forceinline SP::EA::AutoRefCount<cSPEditorBlock59e360>* vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >::DoInsertValue(
+    SP::EA::AutoRefCount<cSPEditorBlock59e360>* position, const SP::EA::AutoRefCount<cSPEditorBlock59e360>& value)
+{
+    ((RefPtrVec*)this)->DoInsertValue((cRefCounted**)position, (cRefCounted**)&value);
+    return position;
+}
 template <>
 __forceinline void vector59e360<int>::resize(unsigned int n, const int& value)
 {

@@ -9,12 +9,14 @@
 #include "EA/Audio/tMessage.h"
 #include "EA/CommandLine.h"
 #include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Audio/cEventModifier.h"
 #include "SP/Audio/cSystem.h"
 #include "SP/cPlayerViews.h"
+#include "SP/cViewer.h"
 #include "SP/PropertyHelpers.h"
 #include "cSPVector3.h"
 #include <math.h>
@@ -109,6 +111,7 @@ struct AudioSystem_00a21170 {  // defined in SPAudio/AudioSystem.cpp
 };
 struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
     void Map_26530();  // 0x00a26530
+    bool Map_266e0(unsigned int id, float value);  // 0x00a266e0
 };
 namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
@@ -1305,7 +1308,7 @@ void SP::Audio::cAudioSystem::SetTypePriority(unsigned int id, float value)
     EapdSystem_s00a42360* pSystem = EapdSystem_s00a42360::GetSingletonPtr();
     if (pSystem)
         pSystem->vfn17(id, value);
-    Map_266e0(id, value);
+    ((AudioSystem_s00a2_5c40*)this)->Map_266e0(id, value);
 }
 
 // @ 0x00a423a0
@@ -1486,7 +1489,6 @@ bool FUN_00a42830()
 
 // vtable-only helpers used by cAudioSystem::Update (0x00a428a0)
 struct AppViewer_s00a428a0 {
-    void GetCameraLocationInfo(cSPVector3* a, cSPVector3* b, cSPVector3* c, cSPVector3* d); // 0x007c3d30
 };
 struct AppType_s00a428a0 {
     VP16 VP4 VP VP
@@ -1516,7 +1518,7 @@ void SP::Audio::cAudioSystem::Update(float dt)
         }
         AppType_s00a428a0* pApp = App_s00a428a0();
         if (pApp && pApp->V58())
-            pApp->V58()->GetCameraLocationInfo(&mSystem.mCameraPos, &mSystem.mCameraLook,
+            ((SP::cViewer*)pApp->V58())->GetCameraLocationInfo(&mSystem.mCameraPos, &mSystem.mCameraLook,
                                                &mSystem.mCameraUp, &mSystem.mCameraRight);
         UpdateInternal(dt);
         if (mSystem.mpMixModeManager.mpObject)
@@ -1902,7 +1904,6 @@ struct cSystemTuning {                          // SP::Audio::cSystem
     float  mTuneB;                              // +0x15bcdc
     SubObjHolder* mp15bce0;                     // +0x15bce0
 
-    void FUN_00a681e0();                        // 0x00a681e0
     void FUN_00a31800();                        // 0x00a31800
     void FUN_00a42830();                        // 0x00a42830
     void FUN_00a32f20(float a, float b);        // 0x00a32f20
@@ -2000,9 +2001,11 @@ void SP::EastlHashTable::Erase(uint32_t n) {
     mpBuckets = newBuckets;
 }
 
+bool DestroyEapdSystem();   // 0x00a681e0
+
 // @ 0x00a43050
 bool SP::cSystemTuning::ShutdownAudio() {
-    FUN_00a681e0();
+    DestroyEapdSystem();
     if (mp15bc80) {
         mp15bc80->Initialize();
         if (mp15bc80) {
@@ -3434,7 +3437,6 @@ struct Zero_00a459d0 {
     Zero_00a459d0(const Zero_00a459d0& other) : x(other.x), y(other.y), z(other.z) {}
 };
 extern const Zero_00a459d0 gZeroVector_00a459d0;            // 0x0166f130
-void EA_Messaging_RemoveHandler(Server* server, void* handler, const unsigned int* ids, unsigned int count, int priority);   // 0x00571db0
 // The interfaces the audio system holds: only the slot that drops a reference matters here.
 struct Object_00a459d0 {
     virtual int AddRef();
@@ -3502,7 +3504,7 @@ struct MessageRegistration_00a459d0 {
         if (mpServer) {
             Server* const server = mpServer;
             mpServer = 0;
-            EA_Messaging_RemoveHandler(server, mpHandler, mpIds, mnIdCount, mnPriority);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, mpIds, mnIdCount, mnPriority);
         }
     }
 };

@@ -40,8 +40,9 @@ struct C_0047cf00 { void FUN_0047cf00(unsigned int); };     // 0x0047cf00
 struct il2c_vc0 { virtual void s0(); virtual int s1(); };   // vtable-backed release (slot 1)
 struct RecordEntry { RecordEntry(const RecordEntry& o); };  // 0x00423080
 struct cEltDesc { cEltDesc(const cEltDesc& o); };           // 0x00401b80
-struct C_00424f10 { int FUN_00424f10(unsigned int); };      // 0x00424f10
-extern "C" int __cdecl FUN_0042a730(...);                   // 0x0042a730
+namespace mig_s004248c0 { struct Elem32 { Elem32& operator=(const Elem32&); }; }  // 0x00424f10
+struct Elem20_s0042_a220;
+Elem20_s0042_a220* UninitMove20(Elem20_s0042_a220*, Elem20_s0042_a220*, Elem20_s0042_a220*);  // 0x0042a730
 extern "C" int __cdecl FUN_0047c140(int a4, int a8, int a12); // 0x0047c140
 extern "C" void __cdecl FUN_0047c8a0(...);                  // 0x0047c8a0
 extern "C" void __cdecl FUN_0047c920(...);                  // 0x0047c920
@@ -343,10 +344,12 @@ struct StreamDesc {                    // 0x10 bytes (the "Desc" of s0046e450)
 };
 struct P16;
 struct V16 { P16* mpBegin; P16* mpEnd; P16* mpCapacity; void Insert(P16* position, uint n, const P16& value); };
+struct V16_s00476dd0; struct V32_s00476dd0;
+struct Vec16_s00476dd0 { V16_s00476dd0* EraseV16(V16_s00476dd0*, V16_s00476dd0*); };  // 0x004772a0
+struct Vec32_s00476dd0 { V32_s00476dd0* EraseV32(V32_s00476dd0*, V32_s00476dd0*); };  // 0x00477380
 struct Vec16 {
     StreamDesc* mpBegin; StreamDesc* mpEnd; StreamDesc* mpCapacity;
     void resize(uint n);
-    void Erase(StreamDesc* first, StreamDesc* last);               // 0x4772a0
     void Insert(StreamDesc* pos, uint count, const StreamDesc& v) { int unused; ((V16*)this)->Insert((P16*)pos, count, *(const P16*)&v); }
 };
 struct StreamElem {                    // 0x20 bytes
@@ -370,7 +373,6 @@ struct Vec32 {
     void reserve(uint n);
     int size() const;
     void Fill32(int a4, int a8, int a12);                          // 0x47ae60
-    void Erase32(char* first, char* last);                         // 0x477380
     void Insert32(char* pos, uint count, const StreamElem& v) { int unused; Fill32((int)pos, (int)count, (int)&v); }
 };
 struct StreamIndex { short mStream; short mSub; };     // 4 bytes
@@ -405,7 +407,6 @@ struct Counted_s0047_8930 : Counted {
 };
 struct Str8 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
-    void Shrink(char* first, char* last);           // @ 0x0045f080
     void resize(uint n);
 };
 int* CopyIntRange(int* first, int* last, int* dest);           // @ 0x0047c700
@@ -435,9 +436,10 @@ struct Vec29c {
     void Elem29Insert(Elem29c* position, uint n, const Elem29c& value);
 };
 struct E12_s0047_8930 { float x, y, z; };
-void* Copy12Range(const void* first, const void* last, void* dest);   // @ 0x004b66b0
+struct cSPVector3;
+namespace s004b5690 { namespace eastl { template<class T> T* uninitialized_relocate(T*, T*, T*); } }  // 0x004b66b0
 void  Construct12Range(void* dst, uint n, const void* v);             // @ 0x0047ca00
-void* Move12Range(const void* first, const void* last, void* dest);   // @ 0x004b6bf0
+namespace s004b6870e { struct Vec3f_s6870; namespace eastl { template<class T> T* uninitialized_relocate_start(T*, T*, T*); } }  // 0x004b6bf0
 struct AllocHolder { void* mpData; };
 struct Vec12 {
     E12_s0047_8930* mpBegin; E12_s0047_8930* mpEnd; E12_s0047_8930* mpCapacity;
@@ -459,7 +461,7 @@ extern "C" void* UninitCopy8Destruct(void* first, void* last, void* dest) throw(
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
 void* Copy16Range(const void* first, const void* last, void* dest);
-void  Shift16Range(void* out, void* first, void* last, void* dest);  // @ 0x00541450
+int*  Shift16Range(int* out, int* first, int* last, int* dest);    // @ 0x00541450
 struct Elem16Iter_s0047_9830 { P16* mIterator; Elem16Iter_s0047_9830(P16* p) : mIterator(p) {} };
 // ---- items of slice s00479830 end
 
@@ -511,7 +513,7 @@ struct M33 { float m[12]; };
 void  MoveBig(void* dst, void* src);                     // copy-construct a 0x29c element (0x0047bbf0)
 struct ModelRecord;
 ModelRecord* uninitialized_relocate_commit(ModelRecord* first, ModelRecord* last, ModelRecord* dest);  // @ 0x0047c980
-extern "C" void* __cdecl FUN_011e073e(void* p, int c, uint n);     // memset
+extern "C" void* __cdecl memset(void* p, int c, uint n);          // 0x011e073e
 struct Str8_s0047_b480 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Str8_s0047_b480* resize(uint n, char c);  // 0x00478930 (Str8::resize)
@@ -532,14 +534,13 @@ struct cSPTransform_s0047_b480 {                                   // 0x38 bytes
 };
 namespace mig_s0042dee0 { Elem56_s0042dee0 *UninitCopyA56(Elem56_s0042dee0 *first, Elem56_s0042dee0 *last, Elem56_s0042dee0 *dest); }                                  // 0x0042e510
 struct RandomAccessTag { };
+namespace mig_s0042dee0 { struct TransformVec { Elem56_s0042dee0* AllocCopy(unsigned int, Elem56_s0042dee0*, Elem56_s0042dee0*); }; }  // 0x0042e4b0
 struct TransformVec {                                   // begin, end, capacity, allocator
     cSPTransform_s0047_b480* mpBegin;                              // +0x00
     cSPTransform_s0047_b480* mpEnd;                                // +0x04
     cSPTransform_s0047_b480* mpCapacity;                           // +0x08
     uint32_t mAllocator;                                // +0x0c
 
-    cSPTransform_s0047_b480* AllocCopy(uint n, const cSPTransform_s0047_b480* first,
-                            const cSPTransform_s0047_b480* last);                              // 0x0042e4b0
     static cSPTransform_s0047_b480* CopyImpl(const cSPTransform_s0047_b480* first, const cSPTransform_s0047_b480* last,
                                   cSPTransform_s0047_b480* dest, bool b0, bool b1, bool b2)
     {
@@ -669,7 +670,6 @@ const SortKey& Median(const SortKey& a, const SortKey& b, const SortKey& c, KeyL
 // ---- items of slice s0047c400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 #pragma intrinsic(_InterlockedIncrement)
-void* EASTL_memmove(void* pDest, const void* pSource, uint32_t n);                                                 // @ 0x011e0744
 struct FloatKeyPair {
     float x, y;
     FloatKeyPair(const FloatKeyPair& v) { x = v.x; y = v.y; }
@@ -710,7 +710,7 @@ struct MapStr {
     void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin)); }
     static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
     {
-        EASTL_memmove(pDestination, pSource, (uint32_t)(pSourceEnd - pSource));
+        memcpy(pDestination, pSource, (uint32_t)(pSourceEnd - pSource));
         return pDestination + (pSourceEnd - pSource);
     }
 };
@@ -916,7 +916,7 @@ extern "C" void __cdecl FUN_0042e860(...);
 
 struct D_00476dd0 { int FUN_00476dd0(int, int, int); };
 
-struct C_004e4350 { void FUN_004e4350(unsigned int); };
+namespace mig_s004e3e10 { struct DefaultRefCounted_s004e_3e10; template<class T> struct intrusive_ptr_s004e_3e10 { intrusive_ptr_s004e_3e10& operator=(const intrusive_ptr_s004e_3e10&); }; }  // 0x004e4350
 
 __forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)((unsigned int)(p))); }
 
@@ -1002,7 +1002,7 @@ int D_00474bd0::FUN_00474bd0(int a4)
                 v_l104_a = v_l116;
                 v_l100_34 = v_l108_14;
                 for (; v_l100_34 != v_l112_d; v_l104_a = v_l104_a + 4, v_l100_34 = v_l100_34 + 4) {
-                    ((C_004e4350*)v_l104_a)->FUN_004e4350((unsigned int)v_l100_34);
+                    ((mig_s004e3e10::intrusive_ptr_s004e_3e10<mig_s004e3e10::DefaultRefCounted_s004e_3e10>*)v_l104_a)->operator=(*(const mig_s004e3e10::intrusive_ptr_s004e_3e10<mig_s004e3e10::DefaultRefCounted_s004e_3e10>*)v_l100_34);
                 }
                 v_l168 = (int)(int)*(int*)((char*)(int)this + 4);
                 v_l164_19 = (int)(int)*(int*)((char*)a4 + 4);
@@ -1021,7 +1021,7 @@ int D_00474bd0::FUN_00474bd0(int a4)
                 v_l200_21 = v_l212;
                 v_l196_22 = v_l204_36;
                 for (; v_l196_22 != v_l208; v_l200_21 = v_l200_21 + 4, v_l196_22 = v_l196_22 + 4) {
-                    ((C_004e4350*)v_l200_21)->FUN_004e4350((unsigned int)v_l196_22);
+                    ((mig_s004e3e10::intrusive_ptr_s004e_3e10<mig_s004e3e10::DefaultRefCounted_s004e_3e10>*)v_l200_21)->operator=(*(const mig_s004e3e10::intrusive_ptr_s004e_3e10<mig_s004e3e10::DefaultRefCounted_s004e_3e10>*)v_l196_22);
                 }
                 v_l16_i = v_l200_21;
                 v_l232 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -1152,7 +1152,7 @@ void Vec16::resize(uint n)
         Insert(mpEnd, n - (uint)(mpEnd - mpBegin), (StreamDesc&)tmp);
     } else {
         ScratchSlots_s0047_4bd0<11>();
-        Erase(mpBegin + n, mpEnd);
+        ((Vec16_s00476dd0*)this)->EraseV16((V16_s00476dd0*)(mpBegin + n), (V16_s00476dd0*)mpEnd);
     }
 }
 
@@ -1164,7 +1164,7 @@ void Vec32::resize(uint n)
         Insert32(mpEnd, n - (uint)((mpEnd - mpBegin) >> 5), tmp);
     } else {
         ScratchSlots_s0047_4bd0<11>();
-        Erase32(mpBegin + n * 0x20, mpEnd);
+        ((Vec32_s00476dd0*)this)->EraseV32((V32_s00476dd0*)(mpBegin + n * 0x20), (V32_s00476dd0*)mpEnd);
     }
 }
 
@@ -1197,7 +1197,7 @@ void D_s00475320::FUN_00475320(int a4)
     Fr0_s00475320 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5)) {
         fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
-        FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        UninitMove20((Elem20_s0042_a220*)(int)*(int*)(char*)(int)this, (Elem20_s0042_a220*)(int)*(int*)((char*)(int)this + 4), (Elem20_s0042_a220*)fb.v_l12);
         fb.v_l52 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
         fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l48 != 0) {
@@ -1478,7 +1478,7 @@ void Str8::resize(uint n)
 {
     const uint cur = (uint)(mpEnd - mpBegin);
     if (n < cur) {
-        Shrink(mpBegin + n, mpEnd);
+        ((BasicString*)this)->erase(mpBegin + n, mpEnd);
     } else if (n > cur) {
         ((D_0047bf30*)this)->FUN_0047bf30(n - cur, 0);
     }
@@ -1486,6 +1486,15 @@ void Str8::resize(uint n)
 
 // eastl's DoInsertValues helpers for a vector of counted pointers, as retail's /Od body inlines them
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+struct false_type {};
+struct ModelRef;
+struct Vector2_s0047c400;
+template<class T> struct generic_iterator_s0047c400 {
+    T* mIterator;
+    explicit generic_iterator_s0047c400(T* const& x) : mIterator(x) {}
+};
+template<class T> generic_iterator_s0047c400<T> uninitialized_copy_impl(generic_iterator_s0047c400<T>, generic_iterator_s0047c400<T>, generic_iterator_s0047c400<T>, false_type);  // 0x0047c660
+template<class T> void uninitialized_fill_n_impl(generic_iterator_s0047c400<T>, unsigned int, T const&, false_type);  // 0x0047c700 / 0x0047ca70
 namespace cp_478990 {
 template <int N> inline void ScratchSlots() { int s[N]; }
 struct CountedTarget : Counted {   // the counted object as the element's copy ctor bumps it
@@ -1501,25 +1510,19 @@ struct CPtr {   // the element: a counted pointer
 };
 struct CPtrB {   // the element as copy_backward assigns it: operator= forwards to operator=(CountedTarget*)
     CountedTarget* p;
-    CPtrB& operator=(const CPtrB& o) { *(CPtr*)this = o.p; return *this; }
+    CPtrB& operator=(const CPtrB& o) { *(::RefPtr*)this = (Counted_s0047_8930*)o.p; return *this; }
 };
-struct false_type_ { false_type_() {} };
+struct false_type_ : false_type { false_type_() {} };
 struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
-struct GenericIterator {   // eastl::generic_iterator<CPtr*>
-    CPtr* mIterator;
-    explicit GenericIterator(CPtr* const& x) : mIterator(x) {}
-};
-GenericIterator __cdecl UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x0047c660
-void __cdecl UninitFillNImpl(GenericIterator first, unsigned n, const CPtr& value, false_type_);                         // 0x0047c700
 CPtr* __cdecl CopyOut(CPtr* first, CPtr* last, CPtr* dest);                                                             // 0x0047c010
 void __cdecl FillRange(CPtr* first, CPtr* last, const CPtr& value);                                                     // 0x0047c0d0
 inline void uninitialized_copy(CPtr* first, CPtr* last, CPtr* result)
 {
-    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+    const generic_iterator_s0047c400<ModelRef> i(uninitialized_copy_impl(generic_iterator_s0047c400<ModelRef>((ModelRef* const&)first), generic_iterator_s0047c400<ModelRef>((ModelRef* const&)last), generic_iterator_s0047c400<ModelRef>((ModelRef* const&)result), has_trivial_relocate_()));
 }
 inline void uninitialized_fill_n_ptr(CPtr* first, unsigned n, const CPtr& value)
 {
-    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+    uninitialized_fill_n_impl(generic_iterator_s0047c400<ModelRef>((ModelRef* const&)first), n, (const ModelRef&)value, has_trivial_relocate_());
 }
 inline void CopyBackward(CPtr* first, CPtr* last, CPtr* dest)
 {
@@ -1753,9 +1756,9 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         uint grow = oldSize ? oldSize * 2 : 1;
         uint newSize = (oldSize + n < grow) ? grow : oldSize + n;
         E12_s0047_8930* pNew = newSize ? (E12_s0047_8930*)EASTL_Allocate(&alloc, newSize * 0xc, 4, 0) : 0;
-        E12_s0047_8930* p = (E12_s0047_8930*)Copy12Range(mpBegin, position, pNew);
+        E12_s0047_8930* p = (E12_s0047_8930*)s004b5690::eastl::uninitialized_relocate((cSPVector3*)mpBegin, (cSPVector3*)position, (cSPVector3*)pNew);
         Construct12Range(p, n, &value);
-        E12_s0047_8930* pNewEnd = (E12_s0047_8930*)Move12Range(position, mpEnd, p + n);
+        E12_s0047_8930* pNewEnd = (E12_s0047_8930*)s004b6870e::eastl::uninitialized_relocate_start((s004b6870e::Vec3f_s6870*)position, (s004b6870e::Vec3f_s6870*)mpEnd, (s004b6870e::Vec3f_s6870*)(p + n));
         // eastl's debug header in front of the block gates the release.
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
             operator delete[](mpBegin);
@@ -1803,14 +1806,13 @@ struct F8 {   // the element: two floats with an inline member-wise copy ctor
     float x, y;
     F8(const F8& o) : x(o.x), y(o.y) {}
 };
-struct false_type_ { false_type_() {} };
+struct false_type_ : ::false_type { false_type_() {} };
 struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
 struct GenericIterator {   // eastl::generic_iterator<F8*>
     F8* mIterator;
     explicit GenericIterator(F8* const& x) : mIterator(x) {}
 };
 GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00479c00
-void UninitFillNImpl(GenericIterator first, uint n, const F8& value, false_type_);                                // 0x0047ca70
 F8* CopyOut(F8* first, F8* last, F8* dest);                                                                       // 0x00476290
 inline void uninitialized_copy(F8* first, F8* last, F8* result)
 {
@@ -1818,7 +1820,7 @@ inline void uninitialized_copy(F8* first, F8* last, F8* result)
 }
 inline void uninitialized_fill_n_ptr(F8* first, uint n, const F8& value)
 {
-    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+    uninitialized_fill_n_impl(generic_iterator_s0047c400<Vector2_s0047c400>((Vector2_s0047c400* const&)first), n, (const Vector2_s0047c400&)value, has_trivial_relocate_());
 }
 inline void CopyBackward(F8* first, F8* last, F8* dest)
 {
@@ -1932,7 +1934,7 @@ void Insert8b(P8*& mpBegin, P8*& mpEnd, P8*& mpCapacity, P8* position, uint n, c
         P8 v = value;
         uint tail = (uint)((char*)mpEnd - (char*)position) / 8;
         if (n < tail) {
-            Shift16Range(position, mpEnd - n, mpEnd, mpEnd);
+            Shift16Range((int*)position, (int*)(mpEnd - n), (int*)mpEnd, (int*)mpEnd);
             mpEnd += n;
             P8* p = mpEnd - n;
             while (p != position) { --p; p[n] = *p; }
@@ -1965,7 +1967,7 @@ void Insert16(P16*& mpBegin, P16*& mpEnd, P16*& mpCapacity, P16* position, uint 
         P16 v = value;
         uint tail = (uint)((char*)mpEnd - (char*)position) / 0x10;
         if (n < tail) {
-            Shift16Range(position, mpEnd - n, mpEnd, mpEnd);
+            Shift16Range((int*)position, (int*)(mpEnd - n), (int*)mpEnd, (int*)mpEnd);
             mpEnd += n;
             P16* p = mpEnd - n;
             while (p != position) { --p; p[n] = *p; }
@@ -2197,11 +2199,11 @@ void Vec32::Fill32(int a4, int a8, int a12)
                 while (v_l104_d != a4) {
                     v_l104_d = v_l104_d - 32;
                     v_l108 = v_l108 - 32;
-                    ((C_00424f10*)v_l108)->FUN_00424f10((unsigned int)v_l104_d);
+                    ((mig_s004248c0::Elem32*)v_l108)->operator=(*(const mig_s004248c0::Elem32*)v_l104_d);
                 }
                 v_l112 = a4;
                 for (; v_l112 != (a8 << 5) + a4; v_l112 = v_l112 + 32) {
-                    ((C_00424f10*)v_l112)->FUN_00424f10((unsigned int)(int)&v_l40_h);
+                    ((mig_s004248c0::Elem32*)v_l112)->operator=(*(const mig_s004248c0::Elem32*)&v_l40_h);
                 }
             } else {
                 v_l124 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -2218,7 +2220,7 @@ void Vec32::Fill32(int a4, int a8, int a12)
                 *(int*)((char*)(int)this + 4) = (int)(int)((v_l44_f << 5) + (int)*(int*)((char*)(int)this + 4));
                 v_l160_c = a4;
                 for (; v_l160_c != v_l8; v_l160_c = v_l160_c + 32) {
-                    ((C_00424f10*)v_l160_c)->FUN_00424f10((unsigned int)(int)&v_l40_h);
+                    ((mig_s004248c0::Elem32*)v_l160_c)->operator=(*(const mig_s004248c0::Elem32*)&v_l40_h);
                 }
             }
             v_l164_60 = (int)&v_l12_40;
@@ -2231,11 +2233,11 @@ void Vec32::Fill32(int a4, int a8, int a12)
         v_l64_z = (int)(int)((unsigned int)v_l56_a > (unsigned int)0 ? v_l56_a << 1 : 1);
         v_l48 = (int)(int)((unsigned int)v_l64_z > (unsigned int)(v_l56_a + a8) ? v_l64_z : v_l56_a + a8);
         v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
-        v_l52_w = (int)(int)FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l60_f);
+        v_l52_w = (int)(int)UninitMove20((Elem20_s0042_a220*)(int)*(int*)(char*)(int)this, (Elem20_s0042_a220*)a4, (Elem20_s0042_a220*)v_l60_f);
         v_l204 = v_l52_w;
         v_l200_36 = v_l204;
         FUN_0047cd20((unsigned int)v_l200_36, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l194_14);
-        v_l52_w = (int)(int)FUN_0042a730((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)((a8 << 5) + v_l52_w));
+        v_l52_w = (int)(int)UninitMove20((Elem20_s0042_a220*)a4, (Elem20_s0042_a220*)(int)*(int*)((char*)(int)this + 4), (Elem20_s0042_a220*)((a8 << 5) + v_l52_w));
         v_l244 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
         v_l240_c = (int)(int)*(int*)(char*)(int)this;
         if (v_l240_c != 0) {
@@ -2317,7 +2319,7 @@ void TransformVec::DoAssignFromIterator(const cSPTransform_s0047_b480* first, co
     const uint n = (uint)(last - first);
 
     if (n > (uint)(mpCapacity - mpBegin)) {
-        cSPTransform_s0047_b480* const pNewData = AllocCopy(n, first, last);
+        cSPTransform_s0047_b480* const pNewData = (cSPTransform_s0047_b480*)((mig_s0042dee0::TransformVec*)this)->AllocCopy(n, (mig_s0042dee0::Elem56_s0042dee0*)first, (mig_s0042dee0::Elem56_s0042dee0*)last);
         ScratchSlots_s0047_b480<10>();
         DoDestroyValues(mpBegin, mpEnd);
         DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
@@ -2470,7 +2472,7 @@ Str8_s0047_b480* Str8_s0047_b480::resize(uint n, char c)
         ((MapStr*)this)->reserve(chosen);
     }
     if (n) {
-        FUN_011e073e(mpEnd + 1, (unsigned char)c, n - 1);
+        memset(mpEnd + 1, (unsigned char)c, n - 1);
         *mpEnd = c;
         mpEnd += n;
         *mpEnd = 0;
@@ -3006,7 +3008,7 @@ void MapStr::RangeInitialize(const char* pBegin, const char* pEnd)
     const uint32_t last = (uint32_t)(pEnd - pBegin);
     ((cString8*)this)->RangeInitialize(last + 1);
     char* const ptr = mpBegin;
-    EASTL_memmove(ptr, pBegin, (uint32_t)(pEnd - pBegin));
+    memcpy(ptr, pBegin, (uint32_t)(pEnd - pBegin));
     mpEnd = ptr + (pEnd - pBegin);
     *mpEnd = 0;
 }

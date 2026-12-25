@@ -8,6 +8,7 @@
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/SSL/SSLManager.h"
+#include "EA/Sockets/Manager.h"
 #include "EA/Stopwatch.h"
 #include "SP/cAppStateManager.h"
 #include "SP/cIAppSystem.h"
@@ -63,6 +64,7 @@ extern wchar_t gEmptyString16[];
 namespace EA {
 namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    wchar_t* SetPath(const wchar_t*);  // 0x00930f60
     unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
 }; } }
@@ -75,10 +77,11 @@ struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
     void SetBoolProperty(unsigned int, bool);  // 0x006a17e0
 }; }
+void __fastcall FreeArrayBlock(void** block); // SPEngine/SPGraphicsStaticBufferDraw.cpp
 struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
     bool Init();  // 0x007db650
     bool Shutdown();  // 0x007db8b0
-    ~cPackManager();  // 0x007a41a0
+    __forceinline ~cPackManager() { FreeArrayBlock((void**)this); }          // 0x007a41a0
 };
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
@@ -188,7 +191,7 @@ struct AppSystemIface {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60();            // +0x60
 };
-AppSystemIface* SP_AppSystem();
+__forceinline AppSystemIface* SP_AppSystem() { return (AppSystemIface*)SP::AppSystem(); }
 
 struct WString {
     wchar_t* mpBegin;
@@ -202,6 +205,8 @@ struct WString {
             operator delete[](mpBegin);
     }
 };
+struct WString_s00849f70;
+struct WStringVector { void DestroyValues(WString_s00849f70* first, WString_s00849f70* last) throw(); };  // SPCinematicManager.cpp
 struct WStringVec {
     WString* mpBegin;
     WString* mpEnd;
@@ -209,11 +214,10 @@ struct WStringVec {
     uint32_t mAllocator[2];
     WStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~WStringVec() {
-        DoDestroyValues(mpBegin, mpEnd);
+        ((WStringVector*)this)->DestroyValues((WString_s00849f70*)mpBegin, (WString_s00849f70*)mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
-    void DoDestroyValues(WString* first, WString* last) throw();   // 0x0084aad0
     void push_back(const WString& s);
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -224,7 +228,7 @@ struct WStringVec {
         WString* const first = mpBegin;
         WString* const last = mpEnd;
         WString* const newEnd = copy(last, mpEnd, first);
-        DoDestroyValues(newEnd, mpEnd);
+        ((WStringVector*)this)->DestroyValues((WString_s00849f70*)newEnd, (WString_s00849f70*)mpEnd);
         mpEnd -= (last - first);
     }
 };
@@ -258,7 +262,7 @@ namespace EA { namespace Thread {
 void ThreadSleep(const unsigned int& ms);                             // 0x00921df0
 bool SetCurrentThreadPriority(int priority);                          // 0x00921d80
 } }
-void ThreadSleep(uint32_t* ms);
+__forceinline void ThreadSleep(uint32_t* ms) { EA::Thread::ThreadSleep(*ms); }
 
 HHOOK gSuppressAppSwitchHook;   // 0x16393a4
 uint32_t gSleepMs;              // 0x153fb30
@@ -326,13 +330,14 @@ struct JobManagerIface {
 extern "C" void* GetCurrentThreadPriority() throw(...); // 0x00921d70
 
 struct PtrDel { void* p; void del(); };
+inline void* operator new(unsigned int, void* p) { return p; }
 struct JobStopwatch {
     uint64_t mnStartTime;
     uint64_t mnTotalElapsedTime;
     int mnUnits;
     float mfCoeff;
     uint64_t mnEndTime;
-    void ctor(int a, int b);             // 0x0093a560
+    __forceinline void ctor(int a, int b) { new (this) EA::Stopwatch(a, b != 0); }  // 0x0093a560
 };
 
 extern "C" unsigned int FUN_008d5d10(unsigned int) throw(...);   // 0x008d5d10
@@ -356,7 +361,6 @@ __forceinline void VC3(void* o, int off, void* a, int b, int c) { ((VF3)*(void**
 #define P1(x) virtual void x();
 #define P4(x) P1(x##0) P1(x##1) P1(x##2) P1(x##3)
 
-inline void* operator new(unsigned int, void* p) { return p; }
 #define MF(T, off) (*(T*)((char*)this + (off)))
 
 template <class T> __forceinline void SetRef(T*& slot, T* p)
@@ -395,6 +399,47 @@ struct cIEffectsParser {
 
 struct cTelemetry_s007e_af20 { void Configure(bool dump); };       // 0x007eaf20
 
+struct NameMapCtor {                // SP::cIDGenerator
+    virtual ~NameMapCtor();
+    char pad[0x40 - 4];
+    NameMapCtor();                                                 // 0x0068db70
+};
+namespace EA { namespace Input {
+struct InputMan {
+    virtual ~InputMan(); virtual void AddRef();
+    virtual bool Shutdown();                                       // +8
+    char pad[0x37c - 4];
+    InputMan();                                                    // 0x008d32f0
+};
+} }
+struct AppCanvas {
+    virtual void v00(); virtual void AddRef();
+    P4(a) virtual void v18(); virtual void v1c();
+    virtual void SetX(int v);                                      // +0x20
+    virtual void v24();
+    virtual void SetFlags(uint32_t flags);                         // +0x28
+    P4(b) P4(c) P4(d) virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual void SetMessageServer(void* server);                   // +0x68
+    AppCanvas();                                                   // 0x00849a40
+    P4(f) P4(g) virtual void v8c(); virtual void v90();
+    virtual void* GetDropTarget();                                 // +0x94
+    char pad[0x98 - 4];
+};
+
+namespace SP {
+struct cTelemetryCtorView {         // SP::cTelemetry
+    virtual void v00(); virtual void Method1();                    // +4
+    virtual void Shutdown();                                       // +8
+    uint32_t pad4;
+    struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
+    char padc[0x40 - 0xc];
+    cTelemetryCtorView();                                                  // 0x007ec0a0
+    __forceinline void Configure(bool dump) { ((::cTelemetry_s007e_af20*)this)->Configure(dump); }  // 0x007eaf20
+    void AddRef() { mRef.AddRef(); }
+    void Release() { mRef.Release(); }
+};
+}
+
 namespace AppInit {
 struct cLocaleManager {
     virtual void v00(); virtual void AddRef(); virtual void Release();
@@ -404,27 +449,13 @@ struct cLocaleManager {
     cLocaleManager();                                              // 0x00696420
     void Init(CommandLine* cmd, const wchar_t* dir);               // 0x006964c0
 };
-struct NameMap {                    // SP::cIDGenerator
-    virtual ~NameMap();
-    char pad[0x40 - 4];
-    NameMap();                                                     // 0x0068db70
-};
+typedef ::NameMapCtor NameMap;      // SP::cIDGenerator
 struct cCommandServer {
     P1(v0) P1(v1) virtual ~cCommandServer(); P1(v3)
     virtual void Start();                                          // +0x10
     virtual void Shutdown();                                       // +0x14
 };
-struct cTelemetry {
-    virtual void v00(); virtual void Method1();                    // +4
-    virtual void Shutdown();                                       // +8
-    uint32_t pad4;
-    struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
-    char padc[0x40 - 0xc];
-    cTelemetry();                                                  // 0x007ec0a0
-    __forceinline void Configure(bool dump) { ((cTelemetry_s007e_af20*)this)->Configure(dump); }  // 0x007eaf20
-    void AddRef() { mRef.AddRef(); }
-    void Release() { mRef.Release(); }
-};
+typedef SP::cTelemetryCtorView cTelemetry;
 struct cPropertyManager {
     virtual void AddRef(); virtual void Release();
     virtual void SetFlag(bool b);                                  // +8
@@ -433,10 +464,7 @@ struct cPropertyManager {
     P1(a2) P1(a3) virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, void* out); // +0x2c
 };
-struct PrefsList {
-    char pad[0x38];
-    PrefsList();                                                   // 0x006a1c40
-};
+typedef SP::cPropertyList PrefsList;                               // ctor 0x006a1c40
 struct PropListRef {
     cPropertyList* mpObject;
     PropListRef() : mpObject(0) {}
@@ -468,25 +496,8 @@ struct cPackManager : ::cPackManager {
     char pad[0x14];
     cPackManager();                                                // 0x00b7d170
 };
-struct InputMan {
-    virtual ~InputMan(); virtual void AddRef();
-    virtual bool Shutdown();                                       // +8
-    char pad[0x37c - 4];
-    InputMan();
-};
-struct AppCanvas {
-    virtual void v00(); virtual void AddRef();
-    P4(a) virtual void v18(); virtual void v1c();
-    virtual void SetX(int v);                                      // +0x20
-    virtual void v24();
-    virtual void SetFlags(uint32_t flags);                         // +0x28
-    P4(b) P4(c) P4(d) virtual void v5c(); virtual void v60(); virtual void v64();
-    virtual void SetMessageServer(void* server);                   // +0x68
-    AppCanvas();
-    P4(f) P4(g) virtual void v8c(); virtual void v90();
-    virtual void* GetDropTarget();                                 // +0x94
-    char pad[0x98 - 4];
-};
+typedef EA::Input::InputMan InputMan;
+typedef ::AppCanvas AppCanvas;
 struct cGraphicsSystem {
     virtual void AddRef(); virtual void Release();
     virtual bool Start();                                          // +8
@@ -514,11 +525,11 @@ struct cConfigManager {
     virtual void v20(); virtual void v24();
     virtual bool ConfigureStep();                                  // +0x28
 };
-struct SocketsManager { char pad[0x1cc]; SocketsManager(); };      // 0x0094c260
+typedef EA::Sockets::Manager SocketsManager;                       // ctor 0x0094c260
 struct cGarbageMan {
     void Shutdown();                                               // 0x0068c4d0
     void Update();                                                 // 0x0068c590
-    ~cGarbageMan();                                                // 0x0068c4e0
+    __forceinline ~cGarbageMan() { ((FreeQueue*)this)->Shutdown(); }  // 0x0068c4e0
 };
 struct SocketsGlobal { virtual ~SocketsGlobal(); virtual void Start(); virtual void Shutdown(); };
 struct SSLManager {
@@ -651,9 +662,11 @@ inline WStr::WStr(const WStr& o) {
 }
 WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
 
+extern "C" int __fastcall FUN_0092b1b0(char* self, int edx, int index);   // 0x0092b1b0
+typedef eastl::string16* (__thiscall *GetArgFn)(CommandLine*, int);
 struct FilePath {
     wchar_t mPath[0x208];
-    FilePath(const wchar_t* p);                                    // 0x00930f60
+    __forceinline FilePath(const wchar_t* p) { ((EA::IO::FilePath_s0093_0180*)this)->SetPath(p); }  // 0x00930f60
 };
 
 namespace EA {
@@ -663,7 +676,7 @@ namespace File { bool Exists(const wchar_t* path); }
 }
 
 extern "C" void __cdecl RegisterDirectory(uint32_t id, const wchar_t* path, int flags) throw(...); // 0x00688bb0
-bool __cdecl GetDirOverride(uint32_t id, WStr* out, int flags);          // 0x00688830
+extern "C" bool GetDirString(uint32_t id, WStr* out, int flags) throw(...);   // 0x00688830
 const wchar_t* GetDir4a214a();                                          // 0x00688cd0
 __forceinline const wchar_t* GetPluginsDir() { return GetDir4a214a(); }
 extern "C" bool __cdecl FUN_006baec0(WStr* path) throw(...);                                // 0x006baec0
@@ -872,6 +885,7 @@ struct ICheatManager {               // SP::cICheatManager
     virtual void RemoveCheat(const char* name);
     virtual void Execute(const char* command);                     // +0x20
 };
+struct RefVec { ~RefVec(); };   // SPAudio/AudioSystem.cpp
 struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollection>, sp_vector_allocator>
     typedef EA::AutoRefCount<cICollection> value_type;
     value_type* mpBegin;
@@ -879,7 +893,7 @@ struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollect
     value_type* mpCapacity;
     uint32_t    mAllocator[2];
     EffectCollectionVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~EffectCollectionVec();                                        // 0x00a23920
+    __forceinline ~EffectCollectionVec() { ((RefVec*)this)->~RefVec(); }  // 0x00a23920
     int size() const { return (int)(mpEnd - mpBegin); }
     value_type& operator[](int i) { return mpBegin[i]; }
     void push_back(const value_type& value);                       // 0x007e9350
@@ -1087,9 +1101,9 @@ struct BN_MOD_METHOD {
 };
 
 extern const char* s_OpenSSL_default_name;
-extern const void* s_openssl_ui_methods;
+extern "C" unsigned int s_openssl_ui_methods[128];   // 0x015cf840
 extern const char* s_WIN32_name;
-extern const void* s_win32_ui_methods;
+extern "C" unsigned int s_win32_ui_methods[128];     // 0x015cfa40
 
 // These are declared with C++ linkage here, as in the object file that held these functions: the mangled
 // names resolve to retail's BN_CTX_* addresses.  BN_CTX_new is defined with C linkage.
@@ -1844,7 +1858,8 @@ int  __cdecl ResetVertexShader();                                      // 0x011f
 extern "C" void FUN_011f81d0() throw(...);
 __forceinline void RestoreVertexShader() { FUN_011f81d0(); }           // 0x011f81d0
 void __cdecl ShowRaster(int raster);                                  // 0x011f8120
-extern void* gDefaultCameraRaster;                                     // 0x015d0838
+namespace rw { namespace graphics { class Raster; } }
+extern rw::graphics::Raster* g_defaultCameraRaster;                    // 0x015d0838
 extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wchar_t* fmt, ...); // 0x013cc4e0
 
 // @ 0x007e7380
@@ -1906,7 +1921,7 @@ bool cAppSystem::Configure(CommandLine* cmd)
         viewer.Clear(7);
         RestoreVertexShader();
     }
-    ShowRaster((int)gDefaultCameraRaster);
+    ShowRaster((int)g_defaultCameraRaster);
     viewer.Shutdown();
     return true;
 }
@@ -1941,7 +1956,7 @@ void cAppSystem::InitLogging()
     if (!server)
         return;
     WStr configDir;
-    GetDirOverride(0xa0214f, &configDir, 0);
+    GetDirString(0xa0214f, &configDir, 0);
     WStr configPath = StrConcat(configDir, L"LocalLogging.txt");
     if (!EA::IO::File::Exists(configPath.c_str()))
         configPath = StrConcat(configDir, L"Logging.txt");
@@ -1964,7 +1979,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     wchar_t cwdFull[256];
 
     // Directory of the exe, or of the cwd if the exe name exists there.
-    FilePath exePath((*cmd)[0].c_str());
+    FilePath exePath(((GetArgFn)FUN_0092b1b0)(cmd, 0)->c_str());
     ((EA::IO::FilePath_s0093_0180*)&exePath)->GetFileName(exeName, 0x104);
     EA::IO::Directory::GetCurrentWorkingDirectory(cwdFull);
     FilePath cwdPath(cwdFull);
@@ -2083,7 +2098,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     }
 
     WStr tempDir;
-    GetDirOverride(0xa02151, &tempDir, 0);
+    GetDirString(0xa02151, &tempDir, 0);
     tempDir.appendRaw(L"Temp/");
     RegisterDirectory(0x60ba02f, tempDir.mpBegin, 0);
     EnsureDirectoryExists(tempDir.mpBegin);
@@ -2094,7 +2109,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 bool cAppSystem::LoadPlugins()
 {
     WStr dir;
-    if (!GetDirOverride(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
+    if (!GetDirString(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
     const wchar_t* name = (const wchar_t*)EntryFindFirst(dir.mpBegin, gDllMask, 0, false);
     if (name) {
         do {
@@ -2140,7 +2155,8 @@ struct Element_s007e89c0 {
         return *this;
     }
 };
-Element_s007e89c0* CopyBackward(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* resultEnd); // 0x00ac97a0
+__forceinline Element_s007e89c0* CopyBackward(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* resultEnd)  // 0x00ac97a0
+{ return (Element_s007e89c0*)::FUN_00ac97a0((::RCObj**)first, (::RCObj**)last, (::RCObj**)resultEnd); }
 static __forceinline Element_s007e89c0* Relocate(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* dest)
 {
     return (Element_s007e89c0*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
@@ -2322,7 +2338,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         Thunk_687590(mResourceManager, dir, -1000);
     WStr locale;
     WStr unusedTemp;   // constructed in the original but never used
-    bool ok = GetDirOverride(0x3d1fee6, &locale, 0);
+    bool ok = GetDirString(0x3d1fee6, &locale, 0);
     if (ok)
         SetupResources(SP::GetDataDir(), locale.c_str(), ddf.empty() ? 0 : ddf.c_str(), 0);
     else
@@ -2363,8 +2379,8 @@ namespace SP {
 void ShutdownCacheSystem(IResMgr* manager);                        // 0x006ad850
 void ShutdownAsyncStreams();                                       // 0x006b4780
 void UnregisterSaveAreas();                                        // 0x006b3610
-bool UnregisterDropTarget(void* window, void* target);             // 0x006bbb10
 void ShutdownAppEffects();                                         // 0x007cdd80
+bool UnregisterDropTarget(void* window, void* target);             // 0x006bbb10
 bool RunProcess(const wchar_t* path, const wchar_t* args, int);    // 0x006bb4b0
 }
 namespace EA { namespace CallbackSystem { bool Shutdown(); } }     // 0x00929ca0
@@ -2621,7 +2637,7 @@ struct IEffectsRenderer {            // the renderer the effects manager draws w
 };
 namespace SP { class cIEffectsRenderer; extern "C" cIEffectsRenderer* EffectsRenderer() throw(...); }  // 0x0067de00
 namespace EA { namespace Process { bool OpenBrowser(const wchar_t* url, bool newWindow); } }   // 0x00935fb0
-bool IsMouseButtonDown(uint32_t button);   // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int button) throw(...);   // 0x008d2fb0
 void SetCacheSize(int cache, int size);
 namespace SP {
 void SetFPUPrecision(int precision);                               // 0x006894d0
@@ -2913,8 +2929,8 @@ void cAppControlCheat::Execute(cArguments* args)
         ::operator new(mAllocSize << 20, "App", 0, 0, 0, 0);   // never freed
 }
 
-void SetDumpShadersToDisk(bool dump, bool forPIX);                 // 0x00c2e4e0 (empty in retail)
-void SetDumpDirectShadersToDisk(bool dump, bool forPIX);           // 0x00c2e4e0 (empty in retail)
+__forceinline void SetDumpShadersToDisk(bool dump, bool forPIX) { ((void (*)(bool, bool))NoOp)(dump, forPIX); }        // 0x00c2e4e0 (empty in retail)
+__forceinline void SetDumpDirectShadersToDisk(bool dump, bool forPIX) { ((void (*)(bool, bool))NoOp)(dump, forPIX); }  // 0x00c2e4e0 (empty in retail)
 void SetGraphicsSystem(AppInit::cGraphicsSystem* system);          // 0x0067df50
 struct IMaterialManager {            // SP::cIMaterialManager, the slot used here
     P4(a) P1(b0) P1(b1)
@@ -2960,7 +2976,7 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
     mApp->SetMainViewer(mMainViewer);
 
     WStr materialsPath;
-    if (!noMaterialScripts && GetDirOverride(0xa0214e, &materialsPath, 0)) {
+    if (!noMaterialScripts && GetDirString(0xa0214e, &materialsPath, 0)) {
         if (materials)
             materialsPath.append_sprintf(L"%hs.smt", materials);
         else
@@ -3741,7 +3757,7 @@ int ui_method_openssl(UI_METHOD* ui)
     if (ui == 0)
         return 0;
     ui->m_name = (const char*)&s_OpenSSL_default_name;
-    ui->m_methods = &s_openssl_ui_methods;
+    ui->m_methods = s_openssl_ui_methods;
     ui->m_data = 0;
     return 1;
 }
@@ -3752,7 +3768,7 @@ int ui_method_win32(UI_METHOD* ui)
     if (ui == 0)
         return 0;
     ui->m_name = (const char*)&s_WIN32_name;
-    ui->m_methods = &s_win32_ui_methods;
+    ui->m_methods = s_win32_ui_methods;
     ui->m_data = 0;
     return 1;
 }

@@ -70,8 +70,9 @@ struct HT2 {
     unsigned mCount;   // +8
     unsigned mFieldC;  // +0xc
 };
+struct BehaviorPairVector { void Clear(); };
 struct Obj_013c0320 {
-    void Clear();
+    void Clear() { reinterpret_cast<BehaviorPairVector*>(this)->Clear(); }
 };
 struct HTb { void* mBegin; unsigned mEnd; void DoFreeNodes(void*, void*); };
 
@@ -101,8 +102,8 @@ struct ListOwner { int mPad; ListNode mList; };
 extern unsigned char g_16029c0;
 extern char g_16029b0[];
 extern char g_162a386[];
-extern char gEmptyString[];   // 0x01667bac, EASTL empty string
-char* g_1540de8[3] = { gEmptyString, gEmptyString, gEmptyString + 1 };   // begin, end, capacity
+extern wchar_t gEmptyString16[];   // 0x01667bac, EASTL empty string
+char* g_1540de8[3] = { (char*)gEmptyString16, (char*)gEmptyString16, (char*)gEmptyString16 + 1 };   // begin, end, capacity
 extern int g_1687104, g_16870fc;
 STATIC_FIXED(StaticFixedVector, g_154744c, 0x3c);
 STATIC_FIXED(StaticFixedString, g_15671b0, 0x20);
@@ -945,8 +946,8 @@ void f_013ca6f0() {
 }
 
 // ---- declarations for 0x013ca7f0 .. 0x013cb960 ----
-extern void __cdecl cdecl_f11eaa80();
-extern void __cdecl cdecl_f11eaad0();
+void UnregisterHooksA();   // 0x011eaa80
+void UnregisterHooksB();   // 0x011eaad0
 unsigned long g_016e42a0[5]; // TLS slots; one-past end is 0x016e42b4
 int g_16e42b8;
 extern int g_16f2974;
@@ -1059,7 +1060,7 @@ void f_013cb300() {
     int n = g_16f2974;
     --n;
     g_16f2974 = n;
-    if (n == 0) cdecl_f11eaa80();
+    if (n == 0) UnregisterHooksA();
 }
 
 // @ 0x013CB320
@@ -1067,7 +1068,7 @@ void f_013cb320() {
     int n = g_16f2978;
     --n;
     g_16f2978 = n;
-    if (n == 0) cdecl_f11eaad0();
+    if (n == 0) UnregisterHooksB();
 }
 
 // @ 0x013CB370

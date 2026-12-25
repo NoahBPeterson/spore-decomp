@@ -1021,7 +1021,8 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
             bool bHaveKey = false;
             while (reader.mToken == TokenIdent) {
                 const char* name = reader.mMatchText.mpBegin;
-                KeyRange r = FindKeyDefs(gModifierNames, gModifierNames + 10, name);
+                EA::Input::KeyRange r;
+                FindKeyDefsRaw(r, gModifierNames, gModifierNames + 10, name);
                 if (r.first + 1 == r.second) {
                     uint v = r.first->value;
                     reader.Advance();

@@ -46,7 +46,7 @@ float* gMixChannelAccumulator;
 float gMixOutputAccumulator[6];
 extern "C" int g_16e8088[];       // 0x16e8088  decoder factory table
 extern "C" int g_16e80d0[];       // 0x16e80d0  decoder factory size table
-extern "C" uint8_t g_16e7c23;     // 0x16e7c23  per-voice flag byte
+extern "C" { uint8_t g_16e7c23; }  // 0x16e7c23  per-voice flag byte
 struct MixInstanceInit {     // argument block for a decoder factory
     int p4, p5, p7, p8, p9, p10, voice, flag, p11, out;
 };

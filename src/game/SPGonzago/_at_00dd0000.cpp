@@ -371,7 +371,7 @@ extern "C" void* __cdecl GetPropertyAsKey_006a1250(void* pHandle, uint32_t key, 
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
 void* __fastcall FUN_00b8de30(void* p);                        // 0x00b8de30 (ecx=p)
-void* __fastcall FUN_00bb9de0(void* p);                        // 0x00bb9de0 (ecx=p)
+namespace n00bb9950 { struct String16; struct cStarRecord { String16* EnsureName(); }; }  // 0x00bb9de0
 void* __cdecl FUN_00bb9ae0(void* p);                        // 0x00bb9ae0
 void* __cdecl CivData_GetCities(void* pCiv);                              // 0x005c65e0
 struct AvatarNameObj;
@@ -382,7 +382,8 @@ struct TerrainSphereObj {
 struct NounObj {
 };
 extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString) throw(...);   // 0x00b6ec50
-void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
+struct S_004df400 { void* f(); };                           // 0x004df400
+struct Modifier { void AccumulateScaled(const Modifier& other); };  // 0x0040cd80
 extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB) throw(...);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
 class AssetDiscovery_Data {
 public:
@@ -713,10 +714,10 @@ extern "C" Quat* FUN_007dcb00(Quat* out, const Quat* a, const Quat* b) throw(...
 struct RandomLinearCongruential
 {
 };
-extern RandomLinearCongruential sMathRandom;                              // 0x01601760
+// sMathRandom (0x01601760) is declared above, in namespace SP
 static __forceinline float RandInline(double lo, double hi)
 {
-    double r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
+    double r = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
     return (float)(r >= hi ? hi : lo > r ? lo : r);
 }
 namespace SP { class cPlanetImpostorManager
@@ -773,7 +774,7 @@ struct ModelTransform
     void SetTranslation(const Vector3& p) { (Vector3&)mTranslation = p; mFlags |= 4; ++mModificationCount; }
     void SetScale(float s) { mScale = s; ++mModificationCount; }
     void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& r) { mRotation = r; mFlags |= 2; ++mModificationCount; }
-    void FUN_0040cd80(const ModelTransform& parent);                    // 0x0040cd80
+    __forceinline void FUN_0040cd80(const ModelTransform& parent) { ((Modifier*)this)->AccumulateScaled(*(const Modifier*)&parent); } // 0x0040cd80
     void FUN_006bac90(const cSPVector3& from, const cSPVector3& to);    // 0x006bac90
 };
 struct ModelNode { uint32_t pad[2]; float* mpMatrix; };                 // +8
@@ -1609,7 +1610,7 @@ void AssetDiscovery_Data::UpdateEnumValue()
         case 4: mEnumValue = 4; break;
         case 5: mEnumValue = 0; break;
         case 6: case 7:
-            mEnumValue = FUN_004eb930(FUN_004df400(SP::GetSpeciesManagerInstance()), &mField_04) ? 0x7fffffff : 5;
+            mEnumValue = FUN_004eb930(((S_004df400*)SP::GetSpeciesManagerInstance())->f(), &mField_04) ? 0x7fffffff : 5;
             break;
         }
         break;
@@ -1644,7 +1645,7 @@ uint32_t AssetDiscovery_Data::GetCreatureName()
     if (p != 0) {
         void* q = FUN_00b8de30(p);
         if (q != 0) {
-            uint32_t* pRef = (uint32_t*)FUN_00bb9de0(q);
+            uint32_t* pRef = (uint32_t*)((n00bb9950::cStarRecord*)q)->EnsureName();
             result = *pRef;
         }
     }

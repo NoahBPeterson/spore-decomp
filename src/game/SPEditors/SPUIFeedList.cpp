@@ -179,7 +179,6 @@ static inline void AssignRef(void** slot, void* v) {
     }
 }
 struct ThLayout : cSPUILayout {                      // cSPUILayout
-    void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
 };
 extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
 struct SFV_0082a040 { SFV_0082a040(); };              // defined in Spui/SPUIHelpers.cpp
@@ -766,7 +765,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
     key[2] = g_feedLayoutType_1527284;
     ((ThLayout*)*(void**)(p + 0x20))->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
     ((ThLayout*)*(void**)(p + 0x20))->SetParentWin((EA::UTFWin::IWindow*)*(void**)(p + 0x24), true, 0x5b598fa);
-    ((ThLayout*)*(void**)(p + 0x20))->SetReloadCallback((void*)&FUN_00663680, p);
+    ((cSPUILayout*)*(void**)(p + 0x20))->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&FUN_00663680, p);
     FUN_00663680(p, (int)*(void**)(p + 0x20), 1);
 
     {

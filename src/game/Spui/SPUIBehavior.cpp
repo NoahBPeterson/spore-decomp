@@ -26,6 +26,8 @@
 #include "SPUIBehavior/cMessage.h"
 #include "SP/SlotMessage.h"
 #include "EA/UTFWin/AllocAligned.h"
+#include "eastl/string.h"
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
 extern "C" char vtbl_IHandlerRC[];
 extern "C" char vtbl_SlotMessage[];
 extern "C" char g_13ec458[];
@@ -272,7 +274,7 @@ struct TimeFunctionObj {
   float mWorkTimeFrom;                // +0x40
   float mWorkTimeTo;                  // +0x44
 
-  bool BaseEval();  // 0x007f9550
+  __declspec(noinline) bool BaseEval();  // 0x007f9550
 
   void Reset();                                               // 0x007f93f0
   void AddTime(float dt);                                     // 0x007f9430
@@ -288,9 +290,9 @@ struct TimeFunctionObj {
   float GetCurrentValue();                                    // 0x007fab20
   float GetEndValue();                                        // 0x007fab40
   float GetStartValue();                                      // 0x007fab60
-  void SetNegated(unsigned char negated);                     // 0x007fab80
+  __declspec(noinline) void SetNegated(unsigned char negated);                     // 0x007fab80
   __declspec(noinline) bool CanExpire();                                           // 0x007facf0
-  bool IsExpired();                                           // 0x007fad40
+  __declspec(noinline) bool IsExpired();                                           // 0x007fad40
   void* GetParameterVar(int paramId);                         // 0x007fad90
   float Ease(float t);                                        // 0x007fae90
   void* Base2Init();                                               // 0x007fb880
@@ -564,14 +566,13 @@ struct EventBaseObj : WinProcObj {
   void BasePriority();              // 0x007f93a0
   uint32_t BaseEventMask();         // base GetEventMask
   BehaviorPredicateCalls** SlotC(int i);  // 0x007f93c0
-  BehaviorActionCalls** SlotD(int i);     // 0x007f93d0
 
   bool ReturnFalse();               // 0x007fa120
   void GetPriority();               // 0x007fa130
   uint32_t GetEventMask();          // 0x007fa150
   void* AsInterface(int id);        // 0x007fa180 (EQUIV)
   EventBaseObj* SetGlobal();        // 0x007fa350
-  void ClearGlobal();               // 0x007fa370
+  __declspec(noinline) void ClearGlobal();               // 0x007fa370
   void EventDtor();                 // 0x007fbce0 (demoted marker; actual EventBase dtor)
 };
 
@@ -795,7 +796,6 @@ struct EventActivateSubobject {
 };
 
 struct EventActivateFull : EventActivatePrefix, EventActivateSubobject {
-  BehaviorActionCalls** SlotD(int i);  // 0x007f93d0
 };
 
 // ---- SPUIBehavior::cMessage (0x48 bytes matching SPUIBehavior/cMessage.h)
@@ -911,8 +911,7 @@ struct BehaviorPairVector {
 };
 
 struct BehaviorGlobalSingleton {
-  void ClearGlobal();  // 0x007fa370
-  ~BehaviorGlobalSingleton() { ClearGlobal(); }
+  ~BehaviorGlobalSingleton() { ((EventBaseObj*)this)->ClearGlobal(); }  // 0x007fa370
 };
 
 struct BehaviorVectorAllocator {
@@ -969,7 +968,6 @@ extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x
 extern "C" unsigned int FUN_00883870(unsigned int p) throw(...);             // 0x00883870 (EA::Messaging::SetServer)
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
-void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
 extern "C" Pair8* FUN_008ac360(int size, Pair8* dst) throw(...);                           // 0x008ac360
@@ -1906,8 +1904,8 @@ bool EventActivateSubobject::Activate(unsigned char active)
   bool prev = mbActive;
   mbActive = active != 0 && EvaluatePredicates(mPredicates, 4, &mLastEvaluatedPredicateCount);
   for (int i = 0; i < 4; i++) {
-    BehaviorActionCalls** act = reinterpret_cast<EventActivateFull*>(
-        reinterpret_cast<char*>(this) - 0x18)->SlotD(i);
+    BehaviorActionCalls** act = (BehaviorActionCalls**)((::S_007f93d0*)(
+        reinterpret_cast<char*>(this) - 0x18))->get(i);
     if (*act && !(*act)->IsActive() && mbActive)
       (*act)->Activate(mbActive);
   }
@@ -2266,7 +2264,7 @@ void* BehaviorMsg::Base2Init()
   return this;
 }
 
-void* f_6abeb0(unsigned int size);                     // 0x006abeb0
+extern "C" void* FUN_006abeb0(unsigned int size);      // 0x006abeb0
 namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }  // 0x009512c0
 void* f_7fb700(void* p);                               // 0x007fb700
 struct ServerCtorHelper { EA::Messaging::Server* ctor_impl(); };  // 0x00884a20
@@ -2278,7 +2276,7 @@ void f_7fc330(void* param_1)
 {
   void* k; void* right; void* p1; void* len; void* chunk; void* cap; void* p30;
   if (EA::Messaging::GetServer() == 0) {
-    chunk = f_6abeb0(0xc8);
+    chunk = FUN_006abeb0(0xc8);
     p30 = chunk ? ((ServerCtorHelper*)chunk)->ctor_impl() : 0;
     ((void (__thiscall*)(void*))((void**)*(void***)p30)[1])(p30);
     ((void (__thiscall*)(void*, int, int))((void**)*(void***)p30)[4])(p30, 4, 0);
@@ -2346,7 +2344,6 @@ struct il2c_vc0_s007fc690 {
 };
 struct il2c_vc1_s007fc690 { virtual void s0(); virtual void s1(int, int); };
 struct C_0056e2d0_s007fc690 { void FUN_0056e2d0(unsigned int); };
-struct C_00423650_s007fc690 { void FUN_00423650(unsigned int, unsigned int); };
 struct C_004237d0_s007fc690 { int FUN_004237d0(); };
 struct D_007fc690 { bool FUN_007fc690(int a4); };
 // @ 0x007fc690
@@ -2371,7 +2368,7 @@ bool D_007fc690::FUN_007fc690(int a4)
   int dead_8_28[3];
   int v_l112;
   ((C_0056e2d0_s007fc690*)(int)&v_l20)->FUN_0056e2d0((unsigned int)((int)this + 80));
-  ((C_00423650_s007fc690*)((int)this + 80))->FUN_00423650((unsigned int)a4, (unsigned int)(int)(a4 + (int)((int)Strlen16((const wchar_t *)((unsigned int)a4)) << 1)));
+  ((eastl::basic_string<wchar_t>*)((int)this + 80))->assign((const wchar_t*)a4, (const wchar_t*)(a4 + (int)((int)Strlen16((const wchar_t *)((unsigned int)a4)) << 1)));
   ((BehaviorMsg*)(int)&v_l92)->Base2Init();
   v_l96_a = (int)(int)InitBehaviorMessage((BehaviorMsg *)((unsigned int)(int)&v_l92), (unsigned int)38760187);
   v_l112 = (int)(int)*(int*)((char*)(int)this + 80);
@@ -2436,7 +2433,7 @@ int SetEventStateString(EventActivateSubobject* self, const wchar_t* text)
   EventStateString prev;
   WideStringCopyCtor(&prev, &self->mStateString);
   const wchar_t* end = text + Strlen16(text);
-  WideStringAssign(&self->mStateString, text, end);
+  ((eastl::basic_string<wchar_t>*)&self->mStateString)->assign(text, end);
   BehaviorMsg msg;
   msg.Base2Init();
   BehaviorMsg* filled = InitBehaviorMessage(&msg, 0x24f6efb);
@@ -2603,7 +2600,8 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
 // ---- declarations moved from Spui/_at_007f0000.cpp ----
 void  f_50e200(void* p);                               // hash free node
 void  f_56f3e0(void* a, void* b);                      // hash lookup
-void* f_5701b0(void* a, void* b, void* c, unsigned d);  // hash find
+struct KeyPair;
+KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* key);  // 0x005701b0
 inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
@@ -2613,7 +2611,7 @@ struct Vec8 {
 };
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
 struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
-// A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
+// A Vec8 used as a sorted map: the lower bound of a key is found with LowerBoundPair, a missing key is inserted.
 struct VecMap8 : Vec8 {
     void* mUnused10;                // +0x10
     unsigned char mFlag14;          // +0x14
@@ -2626,7 +2624,7 @@ struct VecMap8 : Vec8 {
     void* Begin() { return b; }
     void* End() { return e; }
     bool Less(const unsigned& x, const unsigned& y) const { return x < y; }
-    void* LowerBound(unsigned* key) { return f_5701b0(Begin(), End(), key, mFlag14); }
+    void* LowerBound(unsigned* key) { return ((void* (*)(void*, void*, void*, unsigned))LowerBoundPair)(Begin(), End(), key, mFlag14); }
 };
 
 // @ 0x007fcf40
@@ -2957,7 +2955,7 @@ bool cSPUIBehaviorTimeFunctionRamp::v24()
 {
     if (mParamDuration >= 0.0f && mParamDuration < 1.52587890625e-05f)
         mParamDuration = 1.52587890625e-05f;
-    return cSPUIBehaviorTimeFunction_s007fd460::v24();
+    return ((TimeFunctionObj*)this)->BaseEval();
 }
 
 // @ 0x007fd570
@@ -3019,7 +3017,7 @@ void cSPUIBehaviorTimeFunctionDampedPeriodic::SetParams(float duration, float pr
 void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
 {
   if (mParamDamping > 0.0f || v14()) {
-    cSPUIBehaviorTimeFunction_s007fd460::v12(param);
+    ((TimeFunctionObj*)this)->SetNegated(param);
     v09();
   }
 }
@@ -3028,7 +3026,7 @@ void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
 bool cSPUIBehaviorTimeFunctionDampedPeriodic::v15()
 {
     if (mParamDamping < 0.0f)
-        return cSPUIBehaviorTimeFunction_s007fd460::v15();
+        return ((TimeFunctionObj*)this)->IsExpired();
     float t = mTime;
     float wf = mWorkTimeFrom;
     if (wf < t) {

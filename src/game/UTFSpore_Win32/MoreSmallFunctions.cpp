@@ -179,7 +179,7 @@ extern "C" unsigned int FUN_008859d0() throw(...) { return g_016514ec; }
 
 // @ 0x00890490
 struct T_00890490 { unsigned a, b, c, d; T_00890490() { a = 0; b = 0; c = 0; d = 0; } };
-void __cdecl M_00890490(T_00890490* f, T_00890490* l, T_00890490* d);
+struct Quad16; extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...);
 namespace EA { namespace Text {
 class RunInfoVector {   // defined in EATextLayout.cpp
 public:
@@ -195,7 +195,7 @@ struct V_00890490 { T_00890490* b; T_00890490* e; T_00890490* c; void FUN_008904
 void V_00890490::FUN_00890490(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { T_00890490 v; Fill(e, n - sz, v); }
-  else { T_00890490* p = b + n; T_00890490* en = e; M_00890490(en, en, p); e -= (en - p); }
+  else { T_00890490* p = b + n; T_00890490* en = e; copy_705250((const Quad16*)en, (const Quad16*)en, (Quad16*)p); e -= (en - p); }
 }
 
 // @ 0x008d11f0
@@ -344,9 +344,14 @@ extern ChildCacheTable sGetChildWindowCache;
 extern "C" void FUN_00962be0() throw(...) { sGetChildWindowCache.Reset(); }
 
 // @ 0x009755a0
+struct RBNode;
+struct RBTree_s0097_3dd0 {  // defined in UTFSpore_Win32/Grid.cpp
+  RBNode* DoCopySubtree_40(const RBNode* src, RBNode* parent);  // 0x00973f80
+  RBNode* DoCopySubtree_0c(const RBNode* src, RBNode* parent);  // 0x00974050
+};
 struct T_009755a0 {
   int pad; Anc2 a; unsigned size;
-  N* DoCopySubtree_40(N* n, Anc2* p);
+  __forceinline N* DoCopySubtree_40(N* n, Anc2* p) { return (N*)((RBTree_s0097_3dd0*)this)->DoCopySubtree_40((const RBNode*)n, (RBNode*)p); }
   T_009755a0(const T_009755a0& o);
 };
 T_009755a0::T_009755a0(const T_009755a0& o) : a() {
@@ -361,7 +366,7 @@ T_009755a0::T_009755a0(const T_009755a0& o) : a() {
 // @ 0x00975610
 struct T_00975610 {
   int pad; Anc2 a; unsigned size;
-  N* DoCopySubtree_40(N* n, Anc2* p);
+  __forceinline N* DoCopySubtree_40(N* n, Anc2* p) { return (N*)((RBTree_s0097_3dd0*)this)->DoCopySubtree_0c((const RBNode*)n, (RBNode*)p); }
   T_00975610(const T_00975610& o);
 };
 T_00975610::T_00975610(const T_00975610& o) : a() {

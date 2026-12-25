@@ -828,6 +828,8 @@ class PlugIn_s0113_7aa0 { public:
 }
 }
 }
+namespace s0112ce20 { class TimerHandle_s0112ce20; }
+struct System_s0112_dad0 { void RemoveTimer(s0112ce20::TimerHandle_s0112ce20* handle); };  // System::RemoveTimer, defined in cmn/SmallFunctions.cpp
 namespace rw {
 namespace audio {
 namespace core {
@@ -893,7 +895,7 @@ class System_s0113_7aa0 { public:
     char pad24[0x90];
     unsigned int mCommandIndex;  // +0xb4
 
-    void  RemoveTimer(TimerHandle_s0113_7aa0* t);                             // 0x0112dad0
+    void  RemoveTimer(TimerHandle_s0113_7aa0* t) { ((::System_s0112_dad0*)this)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)t); }   // 0x0112dad0
     void  Lock() { ((s0112be40::System*)this)->Lock(); }           // 0x0112c600
     void  Unlock() { ((s0112be40::System*)this)->Unlock(); }       // 0x0112c620
     DecoderRegistry_s0112_ce20* GetDecoderRegistry()               // 0x0112dc80
@@ -2036,7 +2038,7 @@ __declspec(noinline) bool SndPlayer1::StreamNextChunk(int index, int isNewFeed, 
         return false;
     external->feedSlotLatest = slot;
     mFeedDesc[slot].pChunkInfo = chunk;
-    ((StreamPlayer_011384b0*)this)->FeedChunk((char*)chunk->pData, index, isNewFeed, skip);
+    FeedChunk((char*)chunk->pData, index, (char)isNewFeed, (char)skip);
     return true;
 }
 }}}  // namespace rw::audio::core
@@ -2079,18 +2081,18 @@ __declspec(noinline) bool SndPlayer1::HandleLoopStart(int index)
         external->pLoopStartChunk = external->pNextChunk;
         TakeFeedSlot_01138570(mFeedDesc, mNextFeedSlotToFill, &slot);
         external->feedSlotLatest = slot;
-        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+        external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pNextChunk, index, true, false);
     } else if (external->playType == 1) {
-        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+        if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
             return false;
     } else if (request->f18 < external->gigaSamplesInRam) {
         int slot;
         external->pLoopStartChunk = external->pNextChunk;
         ((StreamPlayer_01138570*)this)->GetNextFeedSlot(&slot);
         external->feedSlotLatest = slot;
-        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+        external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pNextChunk, index, true, false);
     } else {
-        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+        if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
             return false;
     }
     return true;
@@ -2142,11 +2144,11 @@ __declspec(noinline) bool SndPlayer1::HandleSampleEnd(int index, unsigned char* 
             TakeFeedSlot_01138640(mFeedDesc, mNextFeedSlotToFill, &slot);
             external->feedSlotLatest = slot;
             external->numSamplesFed = request->f18;
-            external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+            external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
         } else if (external->playType == 1) {
             ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
             external->numSamplesFed = request->f18;
-            if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+            if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
                 return false;
         } else {
             external->numSamplesFed = request->f18;
@@ -2156,12 +2158,12 @@ __declspec(noinline) bool SndPlayer1::HandleSampleEnd(int index, unsigned char* 
                 int slot;
                 ((StreamPlayer_01138640*)this)->GetNextFeedSlot(&slot);
                 external->feedSlotLatest = slot;
-                external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+                external->pNextChunk = ((SndPlayer1*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
             }
             if (external->gigaSamplesInRam < request->samplesFed) {
                 ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
                 if (request->f18 >= external->gigaSamplesInRam) {
-                    if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                    if (!((SndPlayer1*)this)->StreamNextChunk(index, true, false))
                         return false;
                 }
             }

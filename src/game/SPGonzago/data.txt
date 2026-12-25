@@ -12,3 +12,14 @@
 016e1e08 gToolKeyZoo
 016e1e14 gToolKeyEradicate
 016e1e20 gToolKeyEpicize
+0167ea3c Simulator::gViewPrototypes
+0167e7a4 gCurrentGameTerrainCursor
+0167e9a4 g_kvec
+0143ee00 g_combatLen
+0167e768 gCursorTravel
+0167e7b4 gCursorAnchor
+0167e7c0 gCursorTimer
+0167e874 gCursorBasis
+0167e89c gCursorHoverMessage
+0167e8e0 ns00b318d0::gDefaultViewRotation
+0167e09c s00b29820::g167e09c

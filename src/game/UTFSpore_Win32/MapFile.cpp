@@ -58,6 +58,9 @@ const char* FindFirstNotOf(const char* first, const char* last, const char* setF
                            const char* setLast);  // 0x0061df60
 }
 }
+struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
+    unsigned find_last_of(const char* set, unsigned pos) const;  // 0x0091bec0
+};
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(const char* s);  // 0x006a4380
 };
@@ -247,7 +250,10 @@ struct FixedString {
     {
         return reinterpret_cast<const eastl::cString8*>(this)->comparei(pos, n, s);
     }
-    unsigned find_last_of(const char* set, unsigned pos) const;     // 0x0091bec0
+    __forceinline unsigned find_last_of(const char* set, unsigned pos) const     // 0x0091bec0
+    {
+        return reinterpret_cast<const EStr*>(this)->find_last_of(set, pos);
+    }
     void assignCStr(const char* s)                                  // 0x00943570
     {
         reinterpret_cast<eastl::FixedString<64>*>(this)->assign(s);
@@ -472,7 +478,7 @@ struct StackAllocator {
     void* mpTopBookmark;              // +0x20
     StackAllocator(void* pInitialBlock, unsigned n, void* pAlloc, void* pFree, void* pContext);  // 0x00928cd0
     void Reset(void* p);              // 0x00928c40
-    bool AllocateNewBlock(unsigned n);  // 0x00928ba0
+    __forceinline bool AllocateNewBlock(unsigned n) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n); }
     void Destroy();                   // 0x00928dc0
 };
 

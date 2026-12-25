@@ -1,1 +1,7 @@
+01695374 kInvalidPos
+01581260 gForestSearchRadius
+01695368 g_NextFishTime
+016953f8 g_hotSpotTimer
+0157ba68 Simulator::cTribe_sAttributes
+01695458 gTribeArchetypes
 01695458 gTribeArchetypes

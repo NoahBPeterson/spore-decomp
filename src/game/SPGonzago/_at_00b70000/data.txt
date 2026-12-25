@@ -16,3 +16,6 @@
 01688150 gPieMenuScreen
 01688154 gPieMenuShown
 0168817c gPieMenu
+01687ad0 gForceAmbience
+01687af0 g_DefaultPos
+01688114 g_desc

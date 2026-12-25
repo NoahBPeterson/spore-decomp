@@ -22,7 +22,7 @@ extern __m128 M1632c90, M1632ca0, M1632cb0, M1632cc0;
 
 // Reciprocal-square-root globals and the shared scale constant.
 extern "C" char g_1634100[];      // 0x01634100
-extern "C" char g_16340e0[];      // 0x016340e0
+extern float kConeZHC0;           // 0x016340e0
 extern "C" char g_163411c[];      // 0x0163411c
 extern "C" const float g_014853e0;  // 0x014853e0 (4.0f)
 extern "C" double __cdecl sqrt(double);  // x87 fsqrt, inlined by /fp:fast
@@ -84,7 +84,7 @@ void __cdecl SetRecipSqrt_2()
 // @ 0x012e4930
 void __cdecl SetRecipSqrt_3()
 {
-    *(float*)g_16340e0 = (float)sqrt(1.0 / (double)(g_014853e0 * *(float*)g_163411c));
+    kConeZHC0 = (float)sqrt(1.0 / (double)(g_014853e0 * *(float*)g_163411c));
 }
 
 // Globals this file owns

@@ -114,8 +114,8 @@ class sp_vector0 {
 };
 }
 namespace eastl {
-extern wchar_t gEmptyWString;  // 0x01667bac
 }
+extern wchar_t gEmptyString16[];  // 0x01667bac
 namespace eastl {
 class wstring {
  public:
@@ -123,7 +123,7 @@ class wstring {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   wstring()
-      : mpBegin(&gEmptyWString), mpEnd(&gEmptyWString), mpCapacity(&gEmptyWString + 1) {}
+      : mpBegin(::gEmptyString16), mpEnd(::gEmptyString16), mpCapacity(::gEmptyString16 + 1) {}
   ~wstring() { ((WideStr*)this)->DeallocateSelf(); }
 };
 }

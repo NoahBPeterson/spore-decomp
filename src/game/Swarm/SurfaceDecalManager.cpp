@@ -11,6 +11,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/cBoundingBox.h"
 #include "EA/Swarm/cDecal.h"
+#include "cSPTransform.h"
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
@@ -75,10 +76,11 @@ extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
 
 extern Matrix33 gIdentity33;         // 0x01677818
 
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }
 struct IntrusiveList {
   IntrusiveList* mNext;  // +0x00
   IntrusiveList* mPrev;  // +0x04
-  ~IntrusiveList();      // 0x00620230
+  ~IntrusiveList() { ((eastl::StoredList_00a66170*)this)->~StoredList_00a66170(); }   // 0x00620230
 };
 
 struct VertexLayout {
@@ -200,6 +202,17 @@ struct HashIterator {
   HashNode** mBucket;                  // +0x04
 };
 
+struct HKey { uint32_t a, b; };
+struct HIter {
+  void* node;
+  void** bucket;
+  HIter() {}
+  HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct HashMapBase {
+  HIter find(const HKey& k);  // 0x00a7bf40
+};
+
 struct HashTable {
   uint32_t mUnused;                    // +0x00
   HashNode** mBuckets;                 // +0x04
@@ -214,7 +227,6 @@ struct HashTable {
   HashNode* DoFindNode(HashNode* node, const uint32_t* key);
   HashNode* DoAllocateNode(const uint32_t* key);
   SurfaceDecalQuadSet** MapInsert(const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a810a0
-  HashIterator* MapFind(HashIterator* out, const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a7bf40
 };
 
 inline HashNode* HashTable::DoFindNode(HashNode* node, const uint32_t* key) {
@@ -862,10 +874,9 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   }
 
   HashTable* table = &mHash;
-  HashIterator it;
-  table->MapFind(&it, info);
+  HIter it = ((HashMapBase*)table)->find(*(const HKey*)&info);
 
-  if (it.mNode == table->mBuckets[table->mBucketCount]) {
+  if (it.node == table->mBuckets[table->mBucketCount]) {
     // not found: create the quad set and register it
     void* quadMem = operator new[](sizeof(SurfaceDecalQuadSet), kSurfaceDecalsTag, 0, 0, 0, 0);
     SurfaceDecalQuadSet* quadSet = quadMem ? static_cast<SurfaceDecalQuadSet*>(quadMem)->BaseCtor() : 0;
@@ -880,7 +891,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
     *slot = quadSet;
     cell->mState = quadSet;
   } else {
-    cell->mState = it.mNode->mValue;
+    cell->mState = ((HashNode*)it.node)->mValue;
   }
 
   // notify the renderer if the surface quad has not been created yet
@@ -910,7 +921,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
     }
   }
 
-  cell->mDecal.mTransform = xform;
+  *(cSPTransform*)&cell->mDecal.mTransform = *(const cSPTransform*)&xform;
   cell->mDecal.mTurns = scale;
   cell->mLastModCount = 0xffff;
   cell->mSurfaceOffset = info.mSortOffset;

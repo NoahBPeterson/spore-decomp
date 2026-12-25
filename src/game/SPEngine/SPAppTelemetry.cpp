@@ -2159,3 +2159,11 @@ uint FUN_01192190(int param_1)
 
 // Globals this file owns
 extern "C" const DSA_METHOD* g_default_DSA_method = 0;   // 0x016f20f0
+
+// @ 0x007ebe40
+SP::TelemetryItemMapOwner::~TelemetryItemMapOwner()
+{
+  DoFreeNodes(mpBucketArray, mnBucketCount);
+  mnElementCount = 0;
+  if (mnBucketCount > 1) operator delete[](mpBucketArray);
+}

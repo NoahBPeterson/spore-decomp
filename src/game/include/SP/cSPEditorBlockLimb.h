@@ -2,6 +2,7 @@
 #ifndef GAME_SP_CSPEDITORBLOCKLIMB_H
 #define GAME_SP_CSPEDITORBLOCKLIMB_H
 #include "game/types.h"
+#include "SP/cSPEditorModel.h"
 extern int g_ModelWorld;                                     // @ 0x15d60f4
 struct Vector3T_s004a_0b70 {
     float x, y, z;
@@ -47,11 +48,7 @@ struct UIntVector_s004a_0b70 {
     ~UIntVector_s004a_0b70();                                           // 0x425990
 };
 struct cSPEditorBlock_s004a_0b70;
-struct cSPEditorModel_s004a_0b70 {
-    bool UsingSymmetry();                                       // 0x4adc40 (returns byte +0x4f)
-    cSPEditorBlock_s004a_0b70* GetBlock(int i);                         // @ 0x4accb0
-    int GetBlockCount();                                     // @ 0x4accf0
-    float GetScale();                                        // @ 0x4adaa0
+struct cSPEditorModel_s004a_0b70 : public SP::cSPEditorModel {
     void AddBlock(cSPEditorBlock_s004a_0b70* b, bool notify);           // @ 0x4abaf0
 };
 struct cSPEditorHandle {

@@ -10,7 +10,7 @@
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7830@@YAXH@Z  011f7830  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7850@@YAXXZ  011f7850  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7870@@YAXXZ  011f7870  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f78b0@@YAXXZ  011f78b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f78b0@@YAIXZ  011f78b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7c70@@YAXXZ  011f7c70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7b20@@YAHPAX@Z  011f7b20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgvertexshader.cpp  ?FUN_011f7650@@YAHPBDPBUVertexShaderEntry@@I@Z  011f7650  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

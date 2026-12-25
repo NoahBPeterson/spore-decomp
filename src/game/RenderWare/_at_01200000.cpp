@@ -1017,7 +1017,6 @@ struct VolumeCastResult;
 class TriangleVolume_s0120_1810 {
 public:
     unsigned char m[0x60];
-    void m01201980(int idx);                                                          // 0x01201980
     void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
     int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
@@ -1026,7 +1025,6 @@ public:
 class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
-    void m01201980(int idx);                                                          // 0x01201980
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
     void GetWorldNormal(__m128 *normal, const void *xf) const { ((const TriangleVolume_s0120_1810*)this)->GetWorldNormal(normal, xf); }
     void BuildFrame(SPMeshFrame *o, const void *xf) const;                     // 0x01202ca0
@@ -1089,7 +1087,7 @@ cPickQueryItem_540 *FUN_01202260(cPickQueryItem_540 **pp, const __m128 *a, const
     cPickQueryItem_540 *t = *pp;
     if (t)
     {
-        t->m01201980(3);
+        ((SegVolume*)t)->Init(3);
         *(float *)(t->m + 0x50) = 0.0f;
         *(int *)(t->m + 0x44) = 0xf;
         *(__m128 *)(t->m + 0x00) = *a;

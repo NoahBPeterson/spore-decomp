@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "SP/ScratchSlots.h"
 #include <intrin.h>
+#include "SP/cSPEditorModel.h"
 struct Vector3T_s004a_5970 {                               // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
     Vector3T_s004a_5970() {}
@@ -113,9 +114,7 @@ struct cSPEditorBlock_s004a_5970 {
 };
 }
 namespace SP {
-struct cSPEditorModel_s004a_5970 {
-    cSPEditorBlock_s004a_5970* GetBlock(int i);                         // @ 0x4accb0
-    int GetBlockCount();                                     // @ 0x4accf0
+struct cSPEditorModel_s004a_5970 : public SP::cSPEditorModel {
 };
 }
 namespace SP {

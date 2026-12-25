@@ -7,6 +7,7 @@
 #include "SP/EastlStandIns.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "game/types.h"
+#include "SP/cJob.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
@@ -456,7 +457,6 @@ struct VecBits {
     char mAllocator[4];
     void reserve(uint n);
 };
-void* DoInsertValue(void* dst, void* src, int bytes);  // vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValue // 0x011e0744
 struct Pair29c_U { uint x, y; Pair29c_U() : x(0), y(0) {} };
 struct Pair29c_F { uint x; float y; Pair29c_F() : x(0), y(0.0f) {} };
 struct Word29c { uint v; Word29c() : v(0) {} };
@@ -748,7 +748,7 @@ namespace vb_4756f0 {
 struct E8 { uint a, b; };
 inline E8* UninitCopyImpl(const E8* first, const E8* last, E8* dest)
 {
-    return (E8*)DoInsertValue(dest, (void*)first, (int)((char*)last - (char*)first)) + (last - first);
+    return (E8*)memcpy(dest, (void*)first, (int)((char*)last - (char*)first)) + (last - first);
 }
 inline E8* UninitCopyTrivial(E8* first, E8* last, E8* dest)
 {
@@ -812,7 +812,7 @@ typedef GenericIterator<char*> GIc;
 struct TrueTag { TrueTag() {} };
 template <typename T> struct CopyImplTrivial {
     static T* do_copy(const T* first, const T* last, T* result)
-    { return (T*)DoInsertValue(result, (void*)first, (int)((uint32_t)last - (uint32_t)first)) + (last - first); }
+    { return (T*)memcpy(result, (void*)first, (int)((uint32_t)last - (uint32_t)first)) + (last - first); }
 };
 template <typename I, typename O> inline O copy_chooser(I first, I last, O result)
 {
@@ -895,11 +895,10 @@ void Range7c_s004777e0::DestroyRange7c(char* first, char* last)
 // ---- 0x00478260: callback registry ----
 void FUN_00478280();                                                        // the callback
 struct HandleState {
-    void Register(void (*fn)(), unsigned int arg);                          // 0x0068f9f0
     void RegisterX(unsigned int arg);
 };
 // @ 0x00478260
-void HandleState::RegisterX(unsigned int arg) { Register(FUN_00478280, arg); }
+void HandleState::RegisterX(unsigned int arg) { ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))FUN_00478280, (void*)arg); }
 
 // ---- 0x00475d00: lifted ref-vector erase ----
 #pragma optimize("y", push, off)
@@ -1074,7 +1073,6 @@ struct Property_8300 {
     union { uint32_t mWords[4]; };
     uint16_t mnFlags;      // +0x10
     uint16_t mnType;       // +0x12
-    bool Set(uint32_t type, uint32_t flags, const void* p, uint32_t size, uint32_t count);  // 0x0093dd80
     Property_8300& Assign(const Val2_8300& v);
 };
 // @ 0x00478300
@@ -1088,7 +1086,7 @@ Property_8300& Property_8300::Assign(const Val2_8300& v)
         mnType = 0x39;
         mnFlags &= 2;
     } else {
-        Set(0x39, 0, &v, 0x18, 1);
+        ((EA::Variant*)this)->Construct(0x39, 0, &v, 0x18, 1);
     }
     return *this;
 }

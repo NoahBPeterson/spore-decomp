@@ -2,3 +2,10 @@
 013f6b3c kAllocNameUI
 01471064 g_fHalf
 013eb938 vtbl_cEditorResource
+01486110 kFive
+01667bac gEmptyString16
+013ec468 kEmptyString16
+013ebb38 kEastlAllocFile
+01601760 SP::sMathRandom
+0154df28 eastl::gpEmptyBucketArray
+016065f8 g_bEditorMode

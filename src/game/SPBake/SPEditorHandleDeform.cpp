@@ -15,6 +15,7 @@
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
 extern wchar_t gEmptyString16[];
 struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
     void SetWeight(float);  // 0x004809a0
@@ -202,15 +203,14 @@ extern "C" Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);       
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00cb2770 {
-    float x, y, z;
+struct Vec3_s00cb2770 : rw::math::fpu::Vector3Template<float, 0> {
     Vec3_s00cb2770() {}
-    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3_s00cb2770& operator=(const rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vec3_s00cb2770& operator=(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Vec3POD { float x, y, z; };
 struct Mat33 { float m[9]; };
-Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);               // @ 0x0041db10
 Vec3_s00cb2770 operator*(const Vec3_s00cb2770& a, const float& s);              // @ 0x0041dca0
 struct XformBlock {
     unsigned short flags;       // +0
@@ -262,7 +262,6 @@ struct RingHandle {
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
 extern "C" Vector3* Unchecked_idl0(Vector3* out, const Vector3* a, const Vector3* b) throw(...);   // @ 0x0041daf0
 void     TransformPoint(void* xform, Vector3* p);                  // @ 0x0044d4f0 (ecx=xform)
 extern "C" Vector3* ComputeVector(Vector3* out, const Vector3* a, const Vector3* b, float t) throw(...); // @ 0x00413cc0
@@ -652,8 +651,7 @@ Vector3* RotHandle::GetHandlePos(Vector3* out, float t)
 // @ 0x00482040
 Vector3* RotHandle::GetDir(Vector3* out, bool useParent)
 {
-    Vector3 d;
-    VSub(&d, &this->mP1, &this->mP0);
+    rw::math::fpu::Vector3Value d = this->mP1 - this->mP0;
     Vector3 n;
     Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)&d);
     if (useParent) {
@@ -704,9 +702,9 @@ Vector3* RotHandle::GetP1(Vector3* out, bool transform)
 // @ 0x004822d0
 void* RotHandle::GetOrientation(void* out)
 {
-    Vector3 d, t;
+    Vector3 t;
     Mat3_s0048_1f00 basis;
-    VSub(&d, &this->mP1, &this->mP0);
+    rw::math::fpu::Vector3Value d = this->mP1 - this->mP0;
     Unchecked_idl0(&t, &d, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
     void BuildMatrix(Mat3_s0048_1f00*, const Vector3*, void*);   // @ 0x004a89e0
     BuildMatrix(&basis, &t, (void*)0x15d4e28);

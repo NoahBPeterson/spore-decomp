@@ -58,6 +58,7 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 namespace SP {
 struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp and SPEditors/SPAppModeEditorBase.cpp
     bool UnlockItem(unsigned __int64, int);  // 0x00596da0
+    void LockItem(unsigned __int64);         // 0x00596d70
     void ClearNewFlags();  // 0x005942e0
 }; }
 struct HashInsertResult;
@@ -87,7 +88,7 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern char gFieldL_01654c01;             // 0x01654c01
 extern "C" int*  GetSystemAT() throw(...);                        // 0x00a206f0
 namespace SP { int*  CreateEffectsRenderer() throw(...); }                     // 0x006eea10
-int*  FUN_00401010();                     // 0x00401010
+int   GetSetting1();                      // 0x00401010
 void  SetAvatarSpecies(int* p);           // 0x004df310
 int   FUN_00b3d320(void* p);              // 0x00b3d320
 void  __fastcall FUN_00b1e410(int x);     // 0x00b1e410
@@ -151,9 +152,7 @@ int   FUN_00c75420();                     // 0x00c75420
 
 // ---- items of slice s00e829c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
-namespace SP {
-cSPUILayoutManager* __cdecl GetLayoutManager();         // 0x00805070
-}
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x00805070
 namespace SP {
 extern "C" void* __cdecl Pollinator_0067cb30(uint32_t variantId, void* pAsset, int32_t low, int32_t high) throw(...);
 }
@@ -231,7 +230,8 @@ struct cSettingsSection {
 namespace SP {
 }
 namespace SP {
-cSettingsSection* __cdecl SporeGuideSettings();         // 0x00401040
+class cSPUIAssetBrowser;
+cSPUIAssetBrowser* __cdecl SporeGuide();                 // 0x00401040
 }
 namespace SP {
 }
@@ -309,16 +309,31 @@ static inline void Release(void* p)
 extern "C" void* __cdecl StatusDisplay() throw(...);                                     // 0x0067de40
 extern "C" void* __cdecl IDGenerator_0067de60() throw(...);                                     // 0x0067de60
 extern "C" void* __cdecl GetController_00675250() throw(...);                                     // 0x00675250
+namespace SP {
+class cAchievementsController {
+public:
+    char AwardAchievement(unsigned int id);                       // 0x00676710
+    void SetFlags(unsigned int a, unsigned int b, char c);        // 0x00676ed0
+    void DecrementAccumulatorValue();                             // 0x00676f20
+};
+}
 u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
-u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
-void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
+namespace SP { unsigned __int64 MakeItemId(unsigned int a, unsigned int b); }   // 0x00593980
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }   // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 extern "C" void  __cdecl FUN_006b4b60(void* a, void* b) throw(...);                     // 0x006b4b60
 extern "C" void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f) throw(...); // 0x008ddb00
 extern "C" u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e) throw(...); // 0x008ddb90
 i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
 void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
-void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
+namespace rw { namespace math { namespace fpu {
+template <typename T, int N> class Matrix33Template;
+template <typename T, int N> class QuaternionTemplate;
+} } }
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+    const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
+}
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
 extern u16 gEmptyString16[];                       // 0x01667bac
 extern "C" u16 g_1667bae[];                          // 0x01667bae
@@ -340,7 +355,6 @@ struct COps
     void  FUN_00598540(u32 key);                       // 0x00598540
     void  FUN_00598db0(i32 a, i32 b, i32 c, i32 d, i32 e,
                        i32 f, i32 g, f32 h, i32 i);    // 0x00598db0
-    void  FUN_00596d70(i32 a, i32 b);                  // 0x00596d70
     u8    FUN_00595110(void* a, i32 b);                // 0x00595110
     void  FUN_00596da0(i32 a, i32 b, i32 c);           // 0x00596da0
     void  FUN_00475ab0(u32 n);                         // 0x00475ab0
@@ -388,7 +402,9 @@ void ConstraintVectorDestroy(void* self)
 
 // Declarations the functions below use (from _at_004e0000.cpp).
 namespace mig_s004e17e0 {
-extern "C" int __cdecl FUN_0042dee0(...);
+}
+void* EASTL_Allocate(void* pAllocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s004e17e0 {
 }
 
 namespace mig_s004e17e0 {
@@ -396,7 +412,7 @@ extern "C" void __cdecl FUN_004e3d90(...);
 }
 
 namespace mig_s004e17e0 {
-extern "C" void __cdecl FUN_00f47380(...);
+
 }
 
 namespace mig_s004e17e0 {
@@ -420,14 +436,14 @@ void D_004e17e0::FUN_004e17e0(int a4)
 {
     Fr0_004e17e0 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 36), (unsigned int)0, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 * 36), (unsigned int)0, (unsigned int)0) : 0);
         FUN_004e3d90((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
         fb.v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36);
         fb.v_l64 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l64 != 0) {
             if ((int)*(int*)((char*)fb.v_l64 - 4) != 0) {
                 fb.v_l60 = fb.v_l64;
-                FUN_00f47380((unsigned int)fb.v_l60);
+                operator delete[]((void*)fb.v_l60);
             }
         }
         fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 36);
@@ -529,7 +545,7 @@ void FUN_00e82760()
 // @ 0x00e82770
 char FUN_00e82770(int param_1)
 {
-    int* piVar2 = (int*)FUN_00401010();
+    int* piVar2 = (int*)GetSetting1();
     piVar2 = (int*)(*(int(**)(int,int))(*piVar2 + 0x58))(*(int*)(param_1 + 0x88), *(int*)(param_1 + 0x84));
     if (piVar2 == 0)
         return 1;
@@ -547,13 +563,15 @@ char FUN_00e82770(int param_1)
     return (-(c != 0) & 10U) + 1;
 }
 
-struct CellController { void Run(); }; // 0x00b1e410
+struct PaintSystemHost { bool SetPlayMode(int mode); };   // 0x00b1e410
+namespace SP { class cGameModeManager; cGameModeManager* GameModeManager(); }   // 0x00b3d320
 
+struct cTerrainSphere_s00c7_5420 { int GetIndex(); };   // 0x00c75420
 // @ 0x00e828c0
 void FUN_00e828c0()
 {
-    extern int __stdcall LookupController(const void*); // 0x00b3d320
-    ((CellController*)LookupController((const void*)0x01654c01))->Run();
+
+    ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(0x01654c01);
     _ReadWriteBarrier();
 }
 
@@ -589,8 +607,8 @@ int FUN_00e82970()
     if (iVar2 == 0)
         return 1;
     ed = (SP::cTerrainEditor*)SP::NounManager();
-    extern int __fastcall TerrainActive(int); // 0x00c75420
-    return TerrainActive((int)ed->GetCurrentTerrainSphere());
+
+    return ((cTerrainSphere_s00c7_5420*)ed->GetCurrentTerrainSphere())->GetIndex();
 }
 
 // @ 0x00e829a0
@@ -606,7 +624,7 @@ void FUN_00e829a0(int species)
 namespace SP {
 void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
 {
-    cSPUILayoutManager* pManager = GetLayoutManager();
+    cSPUILayoutManager* pManager = SPUIHelpers::GetLayoutManager();
     while (pManager->GetWorldVisibility(worldId) == !visible)
         pManager->SetWorldVisibility(worldId, visible);
 }
@@ -616,7 +634,7 @@ void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
 namespace SP {
 void __cdecl FUN_00e82a10(uint32_t worldId, bool visible)
 {
-    cSPUILayoutManager* pManager = GetLayoutManager();
+    cSPUILayoutManager* pManager = SPUIHelpers::GetLayoutManager();
     if (pManager->GetWorldVisibility(worldId) != visible)
         pManager->SetWorldVisibility(worldId, visible);
 }
@@ -629,7 +647,7 @@ void __cdecl FUN_00e82be0(void* pAsset, bool enabled)
     if (enabled)
         ((::cUIHints*)FUN_0067cac0())->TriggerHint((unsigned int)(pAsset));
     else
-        ((cAssetVariantUpdater*)FUN_0067cac0())->ClearVariant(pAsset, 0);
+        ((::cUIHints*)FUN_0067cac0())->UnTriggerHint((unsigned int)(pAsset), false);
 }
 }  // namespace SP
 
@@ -694,7 +712,7 @@ extern "C" uint8_t __cdecl FUN_00e82cc0() throw(...)
 namespace SP {
 uint8_t __cdecl FUN_00e82cd0()
 {
-    return SporeGuideSettings()->mbEnabled;
+    return ((cSettingsSection*)SporeGuide())->mbEnabled;
 }
 }  // namespace SP
 
@@ -702,7 +720,7 @@ uint8_t __cdecl FUN_00e82cd0()
 namespace SP {
 void __cdecl FUN_00e82cf0(uint32_t a, uint32_t b, uint32_t c)
 {
-    Achievements::GetController()->Flush(a, b, c);
+    ((cAchievementsController*)GetController_00675250())->SetFlags(a, b, (char)c);
 }
 }  // namespace SP
 
@@ -710,7 +728,7 @@ void __cdecl FUN_00e82cf0(uint32_t a, uint32_t b, uint32_t c)
 namespace SP {
 void __cdecl FUN_00e82d10(uint32_t achievementId)
 {
-    Achievements::GetController()->AwardAchievement(achievementId);
+    ((cAchievementsController*)GetController_00675250())->AwardAchievement(achievementId);
 }
 }  // namespace SP
 
@@ -718,7 +736,7 @@ void __cdecl FUN_00e82d10(uint32_t achievementId)
 namespace SP {
 void __cdecl FUN_00e82d30()
 {
-    Achievements::GetController()->DecrementAccumulatorValue();
+    ((cAchievementsController*)GetController_00675250())->DecrementAccumulatorValue();
 }
 }  // namespace SP
 
@@ -726,25 +744,25 @@ void __cdecl FUN_00e82d30()
 struct cPlacementLayerMgr_s0067a120 {
     void FUN_0067a120();                               // 0x0067a120
 };
-namespace SP { void* __cdecl FUN_0067caf0(); }          // 0x0067caf0
+extern "C" void* __cdecl CursorManager_0067caf0();      // 0x0067caf0
 extern "C" void __cdecl FUN_00e82d40(void)
 {
     int manager;
     int pManager;
-    manager = (int)SP::FUN_0067caf0();
+    manager = (int)CursorManager_0067caf0();
     pManager = (int)(manager);
     ((cPlacementLayerMgr_s0067a120*)(pManager))->FUN_0067a120();
 }
 
 // @ 0x00e82d50
 namespace SP {
-void* __cdecl FUN_0067caf0();                           // 0x0067caf0
+
 struct cPlacementManager {
     void Build(cVec3 key, int a, int b, float ox, float oy, float oz, int c, int d);   // 0x0067aaf0 (ret 0x28)
 };
 void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 {
-    ((cPlacementManager*)FUN_0067caf0())->Build(*pKey, worldId, 0,
+    ((cPlacementManager*)CursorManager_0067caf0())->Build(*pKey, worldId, 0,
         (float)(double)(-1.0f), (float)(double)(-1.0f), 0.0f, 0, 0);
 }
 }  // namespace SP
@@ -968,7 +986,7 @@ void __cdecl FUN_00e83430(cEditorWorld* pWorld)
     void** ppManager = &pStarManager->mpVerbManager;
     cVerbManager* pManager = (cVerbManager*)*ppManager;
     if (pManager)
-        ((SP::cCollectableItems*)pManager)->UnlockItem(FUN_00593980(gVerbBaseA, (u32)pWorld), 0);
+        ((SP::cCollectableItems*)pManager)->UnlockItem(SP::MakeItemId(gVerbBaseA, (u32)pWorld), 0);
 }
 }  // namespace SP
 
@@ -1202,11 +1220,11 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
             u32* p = gVerbTable;
             do
             {
-                u64 a = FUN_00593980(gVerbBaseA, p[-1]);
-                u64 b = FUN_00593980(gVerbBaseB, p[0]);
+                u64 a = SP::MakeItemId(gVerbBaseA, p[-1]);
+                u64 b = SP::MakeItemId(gVerbBaseB, p[0]);
                 MOPS(ed->mpCollectables)->FUN_00598db0(
                     (i32)b, (i32)(b >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
-                MOPS(ed->mpCollectables)->FUN_00596d70((i32)b, (i32)(b >> 32));
+                ((SP::cCollectableItems*)ed->mpCollectables)->LockItem(b);
                 if (guard && MOPS(ed->mpCollectables)->FUN_00595110((void*)a, (i32)(a >> 32)))
                     MOPS(ed->mpCollectables)->FUN_00596da0((i32)b, (i32)(b >> 32), 0);
                 p += 2;
@@ -1223,7 +1241,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
         key2.v0 = local_40.v0;
         key2.v1 = local_40.v1;
         key2.v2 = 0x1a99b06b;
-        void* dbg = FUN_008de1a0();
+        void* dbg = EA::ResourceMan::GetManager();
         ((void (__thiscall*)(void*, void*, u32))VT(dbg)[0x6c / 4])(dbg, blk, 1);
         void* sa = FUN_006b1f90(0x11ac199, 0, &key2);
         FUN_006b4b60(blk, sa);
@@ -1412,7 +1430,8 @@ void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
             q[3] = ((m * d - a * h) - k * b) - c * l;
 
             f32 mat[9];
-            FUN_0059c190(mat, q);
+            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mat,
+                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
 
             *param_3 |= 6;
             *(f32*)((u8*)param_3 + 4) =
@@ -1634,6 +1653,7 @@ extern "C" void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void*
     server->PostLater(message->mData[10], message, 0, 0);
 }
 
+extern "C" void* __fastcall FUN_00675370(void* pController);   // 0x00675370
 // @ 0x00e848c0
 i32 FUN_00e84490(u32 param_1, u32 param_2);              // 0x00e84490
 extern "C" void* __cdecl GetController_00675250() throw(...);                            // 0x00675250
@@ -1651,21 +1671,15 @@ struct tLayoutSlideList {
     void** __thiscall Lookup(uint32_t* pKey, void* pOut);    // 0x00a23ef0
     void   __thiscall Push(uint32_t* pKey, void* pOut, uint32_t value); // 0x006758a0
 };
-struct cSlideListOwner {
-    void* __thiscall GetList();                          // 0x00675370
-};
 struct SlideKey_s00e8_48c0 {
     uint8_t mbFirst;                                     // +0x00
     uint8_t mPad01[0xb];                                 // +0x01
 };
 }
-struct cSlideController {
-    void __thiscall Activate(uint32_t id);               // 0x00676710
-};
 void __cdecl FUN_00e848c0(uint32_t arg)
 {
     SP::tLayoutSlideList* pList =
-        (SP::tLayoutSlideList*)((SP::cSlideListOwner*)GetController_00675250())->GetList();
+        (SP::tLayoutSlideList*)FUN_00675370(GetController_00675250());
     SP::cLayoutSlide* pSlide = pList->mpItems[pList->mSize];
     SP::SlideKey_s00e8_48c0 key;
     void** pEntry = pList->Lookup((uint32_t*)&key, &arg);
@@ -1677,7 +1691,7 @@ void __cdecl FUN_00e848c0(uint32_t arg)
     uint32_t found = (uint32_t)FUN_00e84490(0x345fbd9f, 0x5bef305);
     if (limit <= found)
         return;
-    ((cSlideController*)GetController_00675250())->Activate(0x345fbd9f);
+    ((SP::cAchievementsController*)GetController_00675250())->AwardAchievement(0x345fbd9f);
 }
 
 // @ 0x00e84940
@@ -1716,15 +1730,20 @@ struct CellKey {
 
 namespace SP { void GetSpeciesSummarizerParams(CellKey* pKey, int* pOut0, int* pOut1); }
 
+struct Vec3Vec { void reserve(unsigned int count); };   // 0x0041e4d0
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* pPosition, const EA::ResourceMan::Key& value); };   // 0x004e3e10
 struct DeclareParamVector {
     SP::FunctionalMatch::DeclareParam* mpBegin;
     SP::FunctionalMatch::DeclareParam* mpEnd;
     SP::FunctionalMatch::DeclareParam* mpCapacity;
     uint32_t mAllocator[2];
 
-    void Reserve(uint32_t count);
-    void DoInsertValue(SP::FunctionalMatch::DeclareParam* pPosition,
-                       const SP::FunctionalMatch::DeclareParam& value);
+    __forceinline void Reserve(uint32_t count) { ((Vec3Vec*)this)->reserve(count); }
+    __forceinline void DoInsertValue(SP::FunctionalMatch::DeclareParam* pPosition,
+                                     const SP::FunctionalMatch::DeclareParam& value)
+    {
+        ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)pPosition, *(const EA::ResourceMan::Key*)&value);
+    }
 
     SP::FunctionalMatch::DeclareParam& push_back()
     {

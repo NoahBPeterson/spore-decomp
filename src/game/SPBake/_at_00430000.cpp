@@ -9,6 +9,8 @@
 #include "EA/Variant.h"
 #include "EA/Messaging/Server.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Elem8; struct VecE8 { void DoInsertValuesE8(Elem8* position, unsigned int n, const Elem8& value); };   // 0x004CEF00
+struct ParticleSelectEntry; struct ScriptQueueVec { ParticleSelectEntry* erase(ParticleSelectEntry* first, ParticleSelectEntry* last); };   // 0x00530C80
 extern const rw::math::fpu::Vector3Template<float,0> kZeroVec;        // 0x015d255c
 extern "C" float g_1488874;                           // 0x01488874  0.1f
 extern const float g_zero;
@@ -186,8 +188,6 @@ struct WeightVector {
     Stat* end;
     Stat* cap;
     void Resize(uint32_t n);                                                // 0x004338e0
-    void DoInsertValuesE8(Stat *at, unsigned int cnt, Stat const &fill);    // 004CEF00
-    void EraseTail(Stat* first, Stat* last);                                // 00530C80
     Stat& At(int i) { return begin[i]; }
 };
 extern uint32_t g_slotIds[3];          // 0x013ebd5c
@@ -541,9 +541,9 @@ void WeightVector::Resize(uint32_t n)
         uint32_t size = n - (end - begin);
         cur = end;
         uint32_t right, buf, val, owner, data, result;   // /Od slot order; unused, they hold the frame
-        DoInsertValuesE8(cur, size, *(const Stat*)&value);
+        ((::VecE8*)this)->DoInsertValuesE8((::Elem8*)cur, size, *(const ::Elem8*)&value);
     } else {
-        EraseTail(begin + n, end);
+        ((::ScriptQueueVec*)this)->erase((::ParticleSelectEntry*)(begin + n), (::ParticleSelectEntry*)end);
     }
 }
 } namespace m00433800 {
@@ -756,7 +756,7 @@ namespace m00435d40 {
 typedef rw::math::fpu::Vector3Template<float,0> Vector3_s0043;
 template<int N> inline void Slots_s00435d40(){ uint32_t s[N]; }
 struct Matrix3 : rw::math::fpu::Matrix33Template<float,0> {};
-extern const Matrix3 g_IdentityMatrix;                    // 0x015D2428
+extern "C" const Matrix3 kMatrix3Identity_15d2428;        // 0x015D2428
 struct PickSrc : ::PickSrc {
     uint16_t mFlags, mVersion;
     Vector3_s0043 mPos;
@@ -765,7 +765,7 @@ struct PickSrc : ::PickSrc {
     PickSrc();                                  // 0x00409930
     PickSrc(const PickSrc& o);                // 0x0040CE80
     void Reset() {
-        mRot = g_IdentityMatrix;
+        mRot = kMatrix3Identity_15d2428;
         mScale = kOne;
         mPos = kZeroVec;
         mFlags = 0;

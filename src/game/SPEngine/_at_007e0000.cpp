@@ -541,8 +541,8 @@ struct CommandBaseB_s007ed1b0 : EA::ArgScript::cCommandBase {
   uint32_t f0c;
   virtual void Execute(EA::ArgScript::cArguments* args);
 };
+namespace EA { namespace Swarm { class cEffectsParser_s535880 { public: int GetInheritedDescription(int args, int count, void* flag); }; } }   // 0x00A6F090
 struct DescInstaller {
-  EffectDesc* GetInheritedDescription(char** args, int count, int flag); // 0x00A6F090
   void InstallA(const char* name, int index, int arg);   // 0x00A6F9C0
 };
 extern void* g_vtTextEffect;     // 0x014143C8
@@ -590,11 +590,11 @@ void __cdecl RegisterTextEffect(void* cmdReg, void* effectReg) {
 
 // ---- items of slice s007ed1b0 part 2 begin
 // retail layout of the effect description that EffectDesc(const EffectDesc&) copies
+struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };   // 0x00429760
 struct CloneWString_s007ed1b0 {
   uint16_t* mpBegin;
   uint16_t* mpEnd;
   uint16_t* mpCapacity;
-  void AllocateSelf(int n);   // 0x00429760
 };
 struct CloneVec3Vec_s007ed1b0 {
   char mData[0x14];
@@ -645,7 +645,7 @@ EffectDesc::EffectDesc(const EffectDesc& x)
   self->mName.mpEnd = 0;
   self->mName.mpCapacity = 0;
   uint32_t n = (uint32_t)(src->mName.mpEnd - src->mName.mpBegin);
-  self->mName.AllocateSelf(n + 1);
+  ((WStr_s0042_92a0*)&self->mName)->AllocateSelf(n + 1);
   memcpy(self->mName.mpBegin, src->mName.mpBegin, n * 2);
   self->mName.mpEnd = self->mName.mpBegin + n;
   *self->mName.mpEnd = 0;
@@ -677,7 +677,7 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
   mParserCopy = mParser;
   if (count > 1) {
     EffectDesc* inherited =
-        ((DescInstaller*)mParser)->GetInheritedDescription((char**)list, count, 0x2f);
+        (EffectDesc*)((EA::Swarm::cEffectsParser_s535880*)mParser)->GetInheritedDescription((int)list, count, (void*)0x2f);
     if (inherited != 0)
       mDesc.CopyFrom(*inherited);
   }
@@ -762,10 +762,10 @@ void ActivateObj_7edd10::Activate(int) {
 }
 
 // @ 0x007EDD50  deactivate
-struct DeactSub_s007ed1b0 { void Recv(int a); };
+class cEffectsRendererMain { public: void AddActive(unsigned int id); };   // 0x006ee940
 struct ActiveObject {
   char pad[0x10];
-  DeactSub_s007ed1b0* f10;
+  cEffectsRendererMain* f10;
   uint8_t f14;
   uint8_t f15;
   int32_t f18;
@@ -775,7 +775,7 @@ void ActiveObject::Deactivate(int unused) {
   if (f14 != 0) {
     f14 = 0;
     if (f18 >= 0) {
-      f10->Recv(f18);
+      f10->AddActive(f18);
       f18 = -1;
     }
   }
@@ -799,7 +799,6 @@ struct EffectDesc_s007edd80 {
 struct EffectString_s007edd80 { unsigned GetText(); };
 struct EffectHost_s007edd80 {
   bool Create(unsigned id, int a, int b, float scale, int* outIndex);   // 0x006f1770
-  void SetFlag(int index, unsigned char on);                             // 0x006e7aa0
 };
 struct EffectObject {
   void* vt;
@@ -833,7 +832,7 @@ void EffectObject::Update() {
     id = desc->mTextID;
   EffectDesc_s007edd80* params = *(EffectDesc_s007edd80**)&f0c;
   if ((*(EffectHost_s007edd80**)&f10)->Create(id, params->m30, params->m34, params->mScale, &f18))
-    (*(EffectHost_s007edd80**)&f10)->SetFlag(f18, f15);
+    (*(Host3**)&f10)->SetFlag(f18, f15);
 }
 
 extern float gEffectExtent[3];              // 0x01639c18
@@ -919,9 +918,7 @@ bool EffectObject::Handler(int msg, int* obj) {
     }
     uint32_t eax = *(uint32_t*)(self + 0x18);
     if ((int)eax >= 0) {
-      typedef void (__thiscall * F1)(void*, int);
-      extern void FUN_006ee940();  // 0x006ee940
-      ((F1)&FUN_006ee940)(*(void**)(self + 0x10), eax);
+      (*(cEffectsRendererMain**)(self + 0x10))->AddActive(eax);
       *(int*)(self + 0x18) = -1;
       Update();
     }

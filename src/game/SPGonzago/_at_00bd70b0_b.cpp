@@ -16,6 +16,8 @@ typedef void  (__thiscall *Fn_x_vi)(void*, void*);
 typedef void* (__thiscall *Fn_p_v)(void*);
 typedef void* (__thiscall *Fn_p_vi)(void*, int);
 
+struct ItemObj_s00ff_03b0 { void SetId(int); };      // 0x00ff03b0, SPGonzago/SmallFunctions.cpp
+struct ItemObj_s00ff_03c0 { void SetValue(float); };  // 0x00ff03c0, SPGonzago/SmallFunctions.cpp
 struct Obj {
     void* m00b18460(int);
     void* m00bfc380(int);
@@ -24,8 +26,6 @@ struct Obj {
     void  m00ac8d40();
     char  m00ac8d60(void* param);
     void  m00bbe5f0();
-    void  m00ff03b0(int);
-    void  m00ff03c0(float);
 };
 
 // Placeholder interfaces for the cheat message.
@@ -161,8 +161,8 @@ void Sim::FUN00bd7d10(int param_2, float param_3)
     self->mVal74c = param_2;
     self->mVal748 = param_3;
     if (self->mpGadget != 0) {
-        self->mpGadget->m00ff03b0(param_2);
-        self->mpGadget->m00ff03c0(self->mVal748);
+        ((ItemObj_s00ff_03b0*)self->mpGadget)->SetId(param_2);
+        ((ItemObj_s00ff_03c0*)self->mpGadget)->SetValue(self->mVal748);
     }
 }
 

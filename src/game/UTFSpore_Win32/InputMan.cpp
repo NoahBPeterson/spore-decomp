@@ -16,7 +16,9 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* h, const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA(const char* name);
 extern "C" int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid, void** out, void* outer); // 0x012094e0
-extern "C" char IID_IDirectInput8W[];   // 0x014f8f44  (dxguid)
+struct InterfaceId { unsigned long mData1; unsigned short mData2, mData3; unsigned char mData4[8]; };
+extern "C" extern const InterfaceId IID_IDirectInput8W = {   // 0x014f8f44  (dinput.h value)
+    0xbf798031, 0x483a, 0x4da2, { 0xaa, 0x99, 0x5d, 0x64, 0xed, 0x36, 0x97, 0x00 } };
 extern "C" char c_dfDIJoystick2[];      // 0x014f8e9c  (dinput8)
 #include <math.h>
 #include <string.h>
@@ -698,7 +700,7 @@ bool EA::Input::InputMan::Init()
     mnDIEnumCount = 0;
     if (!bXInput) {
         void* hinst = GetModuleHandleA(0);
-        if (DirectInput8Create(hinst, 0x800, IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
+        if (DirectInput8Create(hinst, 0x800, &IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
             ((DI8Real_s008d1df0*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
             mnDIEnumCount != 0) {
             for (unsigned i = 0; i < mnDIEnumCount; ++i) {

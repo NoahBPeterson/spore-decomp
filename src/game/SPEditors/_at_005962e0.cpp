@@ -9,6 +9,7 @@ struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
 struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     int GetNextBucketCount(unsigned int);  // 0x00921360
     int GetBucketCount(int);               // 0x009213c0
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);
 };
 namespace FixedHash {
 unsigned int GetPrevBucketCount(unsigned int);  // 0x00921340
@@ -177,7 +178,12 @@ struct prime_rehash_policy {
     float mfGrowthFactor;
     uint32_t mnNextResize;
     struct RehashResult { bool first; uint32_t second; };
-    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
+    __forceinline RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd)  // 0x00921440
+    {
+        RehashResult result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
     uint32_t GetBucketCount(uint32_t nElementCount) const;   // 0x009213C0
 };
 

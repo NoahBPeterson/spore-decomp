@@ -69,7 +69,7 @@ extern const float* g_spClipMatrix = 0;                     // 0x16F85AC
 extern EA::Stopwatch g_spStopwatch;                     // 0x162A3A0 (its coefficient member is 0x162A3B4)
 float g_spTimeScale = 3.1415927f;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0
-int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
+int __cdecl CompileVertexAndPixelShaders();              // 0x713CB0
 float* __stdcall D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6 (d3dx9 import thunk, WINAPI)
 void __cdecl FUN_011f7850();                             // 0x11F7850
 void __cdecl FUN_011f6920();                             // 0x11F6920
@@ -186,7 +186,7 @@ extern "C" void RegisterInvalidShader() throw(...)
 {
     if (BuildStateLookupShader(0x7ffffffe))
         return;
-    if (!CompileVertexAndPixelShaders_s0071_3e40())
+    if (!CompileVertexAndPixelShaders())
         return;
     ShaderConstruct(reinterpret_cast<Shader_s011f3f20*>(&g_spIndexObj), 0x7ffffffe, 0, 0, 0,
                 0xfffe0101, 0xfffe0200, 0xffff0100, 0xffff0200);

@@ -135,13 +135,6 @@ public:
     virtual void  Free(void* memory);                              // 0x00a52b90
 };
 
-// Classes other files define; the views below forward to them.
-namespace port_00a52ff0 {
-struct ParamNode;
-struct VoiceList { void Clear(); };                                  // 0x00a53450
-struct ParamTable { void FreeBuckets(ParamNode** buckets, unsigned n); }; // 0x00a53490
-struct Play { void UpdatePlaying(); };                               // 0x00a537e0
-}
 
 // ---- EA::Audio::Eapd core pool / play / group types ----
 
@@ -190,21 +183,22 @@ struct ListLink {                                 // 0x08 bytes
     ListLink* mpPrev;                             // +0x04
 };
 
-struct VoiceList : port_00a52ff0::VoiceList {     // 0x38 bytes; Clear 0x00a53450
+struct VoiceList {     // 0x38 bytes; Clear 0x00a53450
     ListLink  mNode;                              // +0x00 sentinel
     FixedPool mPool;                              // +0x08
 
     NOINLINE ~VoiceList();                        // 0x00a53790
+    void Clear();                                 // 0x00a53450
     void PopFront();
     void PushBack(ListLink* anchor, const unsigned* value2);
 };
 
 // Same layout as VoiceList with inline Clear() for Play::~Play() (0x00a53b20).
-struct PlayVoiceList : port_00a52ff0::VoiceList { // 0x38 bytes
+struct PlayVoiceList { // 0x38 bytes
     ListLink  mNode;                              // +0x00 sentinel
     FixedPool mPool;                              // +0x08
 
-    ~PlayVoiceList() { Clear(); }
+    ~PlayVoiceList() { ((VoiceList*)this)->Clear(); }
 };
 
 struct ParamPair {                                // 0x14 bytes (pair<Symbol const, _atom>)
@@ -217,12 +211,12 @@ struct ParamPair {                                // 0x14 bytes (pair<Symbol con
     const char* a_sym2;                           // +0x10
 };
 
-}}} namespace port_00a52ff0 { using namespace ::EA::Audio::Eapd; struct ParamNode {                                // 0x18 bytes
+struct ParamNode {                                // 0x18 bytes
     ParamPair  mValue;                            // +0x00
     ParamNode* mpNext;                            // +0x14
-}; } namespace EA { namespace Audio { namespace Eapd { using ::port_00a52ff0::ParamNode;
+};
 
-struct ParamTable : port_00a52ff0::ParamTable {   // 0x54 bytes; FreeBuckets 0x00a53490
+struct ParamTable {   // 0x54 bytes; FreeBuckets 0x00a53490
     void*                   mpVftable;            // +0x00
     ParamNode**             mpBucketArray;        // +0x04
     unsigned                mnBucketCount;        // +0x08
@@ -233,13 +227,14 @@ struct ParamTable : port_00a52ff0::ParamTable {   // 0x54 bytes; FreeBuckets 0x0
     CollTableAllocator mAllocator;           // +0x1c
 
     NOINLINE ~ParamTable();                       // 0x00a538e0
+    void FreeBuckets(ParamNode** buckets, unsigned n); // 0x00a53490
     ParamNode* AllocNode(const ParamPair* v);
     void       Bucket(void** out, const EA::Audio::Eapd::t_symbol* key, void* a3, void* a4);
     unsigned   FindInstance(EA::Audio::Eapd::t_symbol* key, ParamPair* out);
     ParamPair* LocateOrInsert(const EA::Audio::Eapd::t_symbol* key);
 };
 
-class Play : public port_00a52ff0::Play {         // 0xb8 bytes; UpdatePlaying 0x00a537e0
+class Play {         // 0xb8 bytes; UpdatePlaying 0x00a537e0
 public:
     PlayVoiceList mVoices;                        // +0x00
     ParamTable    mParameters;                    // +0x38
@@ -257,6 +252,7 @@ public:
     void*         mpObject;                       // +0xb4
 
     NOINLINE ~Play();                             // 0x00a53b20
+    void     UpdatePlaying();                     // 0x00a537e0
     bool     Init(unsigned maxVoices, unsigned maxParams, void* a3, void* a4);
     void     SetPlaying();
     void     SetPaused(bool b);

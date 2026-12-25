@@ -665,11 +665,13 @@ extern "C" void FUN_00ad48b0() throw(...);                                 // 0x
 extern "C" void FUN_00b1e500() throw(...);                                 // 0x00b1e500
 void FUN_00ad4930(Owner*, Src*);                   // 0x00ad4930
 extern "C" void FUN_00dc3250() throw(...);                                 // 0x00dc3250
-float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
+struct cVec3; struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); } }  // 0x0059aed0
+__forceinline float* RotateVector(float* out, const float* m, const float* q) { return ((float*(__cdecl*)(float*, const float*, const float*))&mig59acb0::port59aed0::Rotate)(out, m, q); }
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }                                             // 0x010212a0
 extern "C" char   FUN_01029a10(void* self, int target) throw(...);                       // 0x01029a10
-extern "C" void   FUN_00c37130(void* self, int a) throw(...);                            // 0x00c37130
+extern "C" void   __fastcall FUN_00c37130(void* self, void* dummy, unsigned char a) throw(...); // 0x00c37130
 void   FUN_00dc3170(int a, int b, float x, float y, float z);      // 0x00dc3170
 struct PlanetModel_s00dc_3940 {
     void ToGround(Vec3f* out);                                     // 0x00b81720
@@ -1126,8 +1128,9 @@ struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 // Stand-in view of the abduction/UFO helper object.  Member names encode their
 // retail addresses, so calls bind directly (same direct E8 rel32 as the slice).
+bool __fastcall FUN_00c004c0(void*, void*, int);                   // 0x00c004c0
 namespace mig_s00c3a180 { struct cSPGameDataUFO_s00c3a180 {
-    bool        __thiscall FUN_00c004c0(int);
+    __forceinline bool FUN_00c004c0(int a) { return ((bool(__thiscall*)(void*, int))&::FUN_00c004c0)(this, a); }
     bool        __thiscall FUN_00c37890(int, int);
     bool        __thiscall FUN_00c38990(int);
     void        __thiscall FUN_00c389c0(int, int);
@@ -1225,7 +1228,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     float nrm[3];
     FUN_00436ce0(nrm, pf8);
     float out[3];
-    float* pf9 = (float*)FUN_0059aed0(out, nrm, quat);
+    float* pf9 = (float*)RotateVector(out, nrm, quat);
     pf8[0] = pf9[0];
     pf8[1] = pf9[1];
     pf8[2] = pf9[2];
@@ -1243,7 +1246,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
 
     iVar7 = *(int*)(s + 0x68c);
     int uVar10 = (*(int(__thiscall*)(int))(VTOBJ(iVar7 + 0x34)[0x30 / 4]))(iVar7 + 0x34);
-    float* pf8b = (float*)FUN_0059aed0(out, pf8, (const float*)uVar10);
+    float* pf8b = (float*)RotateVector(out, pf8, (const float*)uVar10);
     float* pf9c = (float*)(*(int(__thiscall*)(int))(VTOBJ(iVar7 + 0x34)[0x2c / 4]))(iVar7 + 0x34);
     float tmp[3];
     tmp[0] = pf9c[0] + pf8b[0];
@@ -1388,14 +1391,14 @@ bool __cdecl FUN_00dc1060(void* p1)
     if (*(Target_dc1060**)(s + 0x68c) == 0)
         return false;
     ShipVector3 v;
-    const ShipVector3* pRotated = (const ShipVector3*)FUN_0059aed0(
+    const ShipVector3* pRotated = (const ShipVector3*)RotateVector(
         &v.x, &g_fA18, (*(Target_dc1060**)(s + 0x68c))->GetOrientation());
     *(ShipVector3*)(s + 0x694) = *pRotated * -50.0f;
     ((UFO*)s)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(s + 0x68c))->GetReach() + *(float*)(s + 0x6ac));
     Target_dc1060* pTarget = *(Target_dc1060**)(s + 0x68c);
     ShipVector3 offset;
     const ShipVector3* pOffset =
-        (const ShipVector3*)FUN_0059aed0(&offset.x, (float*)(s + 0x694), pTarget->GetOrientation());
+        (const ShipVector3*)RotateVector(&offset.x, (float*)(s + 0x694), pTarget->GetOrientation());
     v = *pTarget->GetPosition() + *pOffset;
     UfoData(s)->SetHeading((const cSPVector3*)&v);
     *(uint8_t*)(s + 0x624) = 1;
@@ -1430,7 +1433,7 @@ bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
                     quat[2] = (f7 * pf5[2]) * sn;
                     quat[3] = cs;
                     float out[3];
-                    float* pf5b = (float*)FUN_0059aed0(out, pf1, quat);
+                    float* pf5b = (float*)RotateVector(out, pf1, quat);
                     pf1[0] = pf5b[0];
                     pf1[1] = pf5b[1];
                     pf1[2] = pf5b[2];
@@ -1671,7 +1674,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
         q[2] = g_ring_0[u * 3 + 2] * s;
         q[3] = c;
         Vec3f tmp;
-        float* r = FUN_0059aed0(&tmp.x, k3940_basis, q);
+        float* r = RotateVector(&tmp.x, k3940_basis, q);
         F(o, 0x694) = r[0];
         F(o, 0x698) = r[1];
         F(o, 0x69c) = r[2];
@@ -1725,7 +1728,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
         if (VC0(e, 0x4c) != VC0(self, 0x4c))
             continue;
         ((Stimuli*)bs)->ClearAll(8, 0);
-        FUN_00c37130(e, 1);
+        ((void(__thiscall*)(void*, unsigned char))&FUN_00c37130)(e, 1);
     }
     return 1;
 }
@@ -1777,7 +1780,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
         q[2] = nz * s;
         q[3] = c;
         Vec3f tmp;
-        float* r = FUN_0059aed0(&tmp.x, k3c20_basis, q);
+        float* r = RotateVector(&tmp.x, k3c20_basis, q);
         F(o, 0x6a0) = k3c20_n * r[0];
         F(o, 0x6a4) = k3c20_n * r[1];
         F(o, 0x6a8) = k3c20_n * r[2];

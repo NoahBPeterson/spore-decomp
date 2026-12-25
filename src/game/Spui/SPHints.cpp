@@ -83,13 +83,17 @@ struct IHintConditionProc {
   virtual bool Evaluate(int conditionID) = 0;
 };
 
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(unsigned int n); };  // 0x004e0880, SPEngine/SPGraphicsTextureUtilities.cpp
 struct HintConditionVector {
   unsigned int* mpBegin;
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
   unsigned int mAllocator[2];
 
-  void Reserve(unsigned n);                                // 0x004e0880
+  __forceinline void Reserve(unsigned n)                   // 0x004e0880
+  { reinterpret_cast<EastlVector<RefPtr<SP::cTextureInstance> >*>(this)->reserve(n); }
   void DoInsertValue(unsigned int* pos, const unsigned int& v) { // 0x004558a0
     reinterpret_cast<SpUIntVector*>(this)->DoInsertValue(pos, v);
   }

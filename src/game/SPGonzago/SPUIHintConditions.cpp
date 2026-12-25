@@ -168,7 +168,7 @@ struct Tribe;
 struct Vec6;
 bool __fastcall FUN_00c8e850(Tribe* tribe);                                          // 0x00c8e850
 bool __fastcall FUN_00c8e870(Tribe* tribe);                                          // 0x00c8e870
-void __fastcall F8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
+Vec6* __fastcall F8e890(Tribe* tribe, int unused, Vec6* out, unsigned int a, int b);  // 0x00c8e890
 struct cTribe
 {
     PV32 PV4

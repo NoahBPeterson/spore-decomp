@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
+#include "SP/SpeciesManagerTypes.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cCityTerritory.h"
 #include "SP/cCityWalls.h"
@@ -126,7 +127,7 @@ struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
     void FUN_00b23560(cInteractable*);  // 0x00b23560
 };
 struct Sim {  // defined in SPGonzago/SPCity.cpp
-    void sub_be9850(int, float);  // 0x00be9850
+    void sub_be9850(unsigned int, float);  // 0x00be9850
     bool FUN_00bd7fc0(int);  // 0x00bd7fc0
 };
 struct cGameData {  // defined in SPGonzago/_at_00bf0000.cpp
@@ -328,9 +329,6 @@ public:
 namespace SP {
 extern "C" cCivModeStrategy* CivModeStrategy() throw(...);          // 0x00cf74c0
 }
-struct cSPEditorSpeciesManager_s00be_eb70 {
-    const void* GetProfile(const void* key);     // 0x004df550
-};
 struct cSpeciesKey;
 // ---- items of slice s00beeb70 end
 
@@ -651,7 +649,7 @@ u8_s00bf_6cb0    FUN_00ae2e20(void* self, u32 a);      // 0x00ae2e20  relationsh
 
 // ---- items of slice s00bf78d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int            gNextRecordIndex = 1;        // round-robin index into the 0x1c table
-extern char    DAT_0168caf0[];      // table of 0x1c-byte records
+extern char    gTemplateSlotTable[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
 extern "C" wchar_t g_1667bae[];   // 0x01667bae
@@ -787,7 +785,6 @@ public:
     cCivList* GetCivilizationList();                                   // 0x00b25ca0
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
     void FUN_00b21410(cCivilization_s00bf_78d0* civ);                             // 0x00b21410
-    void* GetCurrentTerrainSphere();                                   // 0x00f67d90
 };
 class cMessageServer {
 public:
@@ -1047,7 +1044,7 @@ bool SP::cCivilization_s00be_eb70::IsTimer108Elapsed()
 void* SP::cCivilization_s00be_eb70::GetSpeciesProfile()
 {
     cSpeciesKey* key = reinterpret_cast<cSpeciesKey*>(mSpeciesKey);
-    const void* profile = ((cSPEditorSpeciesManager_s00be_eb70*)SP::GetSpeciesManagerInstance())->GetProfile(key);
+    const void* profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)key);
     _ReadWriteBarrier();
     return (void*)profile;
 }
@@ -1663,13 +1660,13 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
                 } else {
                     index = gNextRecordIndex++;
                 }
-                m6C.FUN_00bf4350(DAT_0168caf0 + index * 0x1c);
+                m6C.FUN_00bf4350(gTemplateSlotTable + index * 0x1c);
             }
             if (gNextRecordIndex == 3)
                 gNextRecordIndex = 1;
         }
     } else {
-        m6C.FUN_00bf3460(&DAT_0168caf0);
+        m6C.FUN_00bf3460(&gTemplateSlotTable);
         ((cCommunityEditor*)this)->RebuildCityFromTerrainSphere();
     }
 
@@ -1691,7 +1688,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
 {
     if (m89) {
         TerrainSphere* sphere =
-            (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCurrentTerrainSphere();
+            (TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         if (((cTerrainSphere_s00c7_5420*)sphere)->GetIndex() <= 0)
             return;
     }
@@ -1855,7 +1852,6 @@ public:
     class cSPSimulatorSpaceGame_s00bf_1ba0* GetPlayerCivilization()
     { return (class cSPSimulatorSpaceGame_s00bf_1ba0*)((SP::cGameNounManager*)this)->GetPlayerCivilization(); }
     PtrVector_s00bf9820* FUN_00b25ca0();                  // 0x00b25ca0
-    void* GetCurrentTerrainSphere();                      // 0x00f67d90
 };
 class cSPTerrainSphere_s00bf9820 {
 public:
@@ -1910,7 +1906,7 @@ void cSPSimulatorSpaceGame_s00bf_1ba0::FUN_00bf9820()
     cSPSimulatorSpaceGame_s00bf_1ba0* player = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetPlayerCivilization();
     if (player)
     {
-        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)((cGameNounManager_s00bf9820*)SP::NounManager())->GetCurrentTerrainSphere();
+        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere->FUN_00c75420() <= 0)
         {
             int a = player->FUN_00bf7150();
@@ -2148,10 +2144,10 @@ struct VehicleExt_s00cab550 : cCity_s00fa_0e00 {
     VehicleExt_s00cab550* FUN_00bddda0(int specialty, int index, Key_s00bf_b020 key, bool spaceStage); // 0x00bddda0 (ret 0x18)
 };
 struct Rel { float FUN_00ceee30(VehicleExt_s00cab550* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
-extern Rel g_Rel;                      // 0x0169c254
+struct cScoreTable;
+extern cScoreTable g_ScoreTable;       // 0x0169c254 (a Rel)
 struct Reg {
     uint32_t pad[12];
-    Key_s00bf_b020* FUN_00bf9700(int type);           // 0x00bf9700 (ret 4)
 };
 struct PlanetMdl_s00bf_b020 {
     float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0x00b81470 (ret 8)
@@ -2186,7 +2182,7 @@ struct Game {
 __forceinline void Game::Buy(VehicleExt_s00cab550* city, int index, float cost)
 {
     int type = RadiusTableValue(2, index);
-    Key_s00bf_b020* pKey = mReg.FUN_00bf9700(type);
+    Key_s00bf_b020* pKey = (Key_s00bf_b020*)((CivHelper_s00bf9300*)&mReg)->FUN_00bf9700(type);
     bool inSpace = SP::GetCurrentGameMode() == 0x1654c05;
     city->FUN_00bddda0(2, index, *pKey, inSpace);
     mBudget = mBudget - cost;
@@ -2276,7 +2272,7 @@ void Game::Tick()
                     VehicleExt_s00cab550** ce = g->mCitiesEnd;
                     for (; c != ce; ++c) {
                         VehicleExt_s00cab550* c2 = *c;
-                        if (c2->Trades(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
+                        if (c2->Trades(best) || ((Rel*)&g_ScoreTable)->FUN_00ceee30(c2, this) == 1.0f) {
                             if (c2->FUN_00bd8210() == best->FUN_00bd8210())
                                 ++same;
                             Vec3* p1 = c2->Location();
@@ -2346,7 +2342,7 @@ void Game::Tick()
                             for (; c != ce; ++c) {
                                 VehicleExt_s00cab550* c2 = *c;
                                 if (u->CanTarget(c2)) {
-                                    if (c2->Trades(city) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
+                                    if (c2->Trades(city) || ((Rel*)&g_ScoreTable)->FUN_00ceee30(c2, this) == 1.0f) {
                                         int score = SP::sMathRandom.RandomUint32Uniform(100);
                                         if (c2->Trades(city))
                                             score += 10;

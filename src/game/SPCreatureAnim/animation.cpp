@@ -3980,10 +3980,10 @@ struct AnimBindRec_s009a3c80 {
 }; namespace nSPCreatureAnim { using ::BakedAnimManager;
 struct TreeAFinder_s009a3c80 { void Find(void**, unsigned*); };
 struct BindRecordCtor_s009a3c80 { void* Construct(); };
-extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
+AnimTree_s009a3c80* g_animTreeA;                // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
 extern BakedAnimManager* g_animCacheMgr;  // 0x166c084
-extern unsigned g_animByteCount;                // 0x166c060
+unsigned g_animByteCount;                       // 0x166c060
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
 
 // @ 0x009a3c80

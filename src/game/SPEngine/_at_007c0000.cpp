@@ -58,7 +58,7 @@ using rw::core::arena::rwArena;
 struct ArenaInner { rwArena* m_arena; };
 struct ResMgr1 { char pad[0x80]; ArenaInner* m_inner; };
 struct ResourceHolder { char pad[0x1c]; ResMgr1* m_mgr; };
-struct rwArray { char pad[0x14]; int m_count; float* Get(int i); };
+struct cMultiBlender { char pad[0x14]; int m_count; unsigned char* FrameAt(unsigned int index); };   // 0x011fda50
 
 extern "C" void* ArenaTypeRegGetType(int type);    // 0x11e22c0
 
@@ -188,9 +188,9 @@ int ResolveManyToObject2(void* a, ResMgr1* mgr) {
 // @ 0x007c56a0
 int SerializeArray(int out, int* src) {
     if (out == 0) out = src[2];
-    rwArray* arr = (rwArray*)src[0];
+    cMultiBlender* arr = (cMultiBlender*)src[0];
     for (u32 i = 0; i < (u32)arr->m_count; i++)
-        ((float*)out)[i] = *arr->Get((int)i);
+        ((float*)out)[i] = *(float*)arr->FrameAt(i);
     return 1;
 }
 
@@ -496,7 +496,7 @@ int WriteImageFile(char* path, void* desc) {
 }
 
 // ---- random generator (0x007c78c0) ----
-extern const uint32_t g_BitLengthTable[];   // 0x01410e24
+extern "C" const uint32_t g_BitLengthTable[];   // 0x01410e24
 
 struct cRandom {
     char pad0[4];

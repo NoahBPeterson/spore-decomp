@@ -106,7 +106,8 @@ struct CAct {                                   // game mode teardown object
     u8       padF4[0x0C];
     IObj20*  m100;                              // +0x100
 };
-void __cdecl DestroyRaster_7ab460(D0_s7610 *p);                                  // 0x00761110
+void __cdecl FUN_00761110(D0_s7610 *p);                                          // 0x00761110
+static __forceinline void DestroyRaster_7ab460(D0_s7610 *p) { FUN_00761110(p); }
 struct CObj3ba0 {
 };
 // ---- items of slice s00b34610 end
@@ -256,9 +257,10 @@ struct cSPEditorPhysicsWorld {
     cSPEditorPhysicsWorld();                             // 0x7c3f70
     ~cSPEditorPhysicsWorld();                            // 0x7c4000
 };
+class cSPSpaceGfx { public: void FUN_010363a0(); void FUN_010364b0(); };   // 0x010363a0, 0x010364b0
 struct SceneA {                                                       // FUN_00b3d470 result
-    void EnterSpaceMode();                                            // 0x010363a0
-    void InitForSpaceMode();                                          // 0x010364b0
+    __forceinline void EnterSpaceMode() { ((cSPSpaceGfx*)this)->FUN_010363a0(); }
+    __forceinline void InitForSpaceMode() { ((cSPSpaceGfx*)this)->FUN_010364b0(); }
 };
 struct SceneB {                                          // FUN_00b3d320 result
 };

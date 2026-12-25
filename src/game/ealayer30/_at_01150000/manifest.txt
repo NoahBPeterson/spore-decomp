@@ -26,8 +26,8 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?InitFrame@HELPER_CMpegLayer3B_s0115c360@@QAEHPAXH@Z  0115cc60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115cfb0@@YAXPAUDequantCtx_s0115c360@@PAMI@Z  0115cfb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  @FUN_0115d3f0@4  0115d3f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  _FUN_0115d470  0115d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  _FUN_0115d500  0115d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ReChannelGainMix@core@audio@rw@@YAXPAPAM0MHHH@Z  0115d470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ReChannelGainMixRamp@core@audio@rw@@YAXPAPAM0MMHHH@Z  0115d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d5c0@DelayBuffer_0113cbf0@@QAEXH@Z  0115d5c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  @FUN_0115d600@4  0115d600  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FFT_Setup@@YAHPAUFftTable@@@Z  0115e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

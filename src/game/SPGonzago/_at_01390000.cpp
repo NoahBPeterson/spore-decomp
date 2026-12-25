@@ -34,7 +34,7 @@ float g_pfo_050 = 0.0f;           // 0x16dc050
 float g_pfo_054 = 0.0f;           // 0x16dc054
 float g_pfo_058 = 0.0f;           // 0x16dc058
 float g_pfo_05c = 0.0f;           // 0x16dc05c
-extern float g_pfo_out[15];       // 0x16dc060
+float g_pfo_out[15];              // 0x16dc060
 extern "C" float g_ring_0;            // 0x16dba24
 float g_ring_1 = 0.0f;            // 0x16dba28
 float g_ring_2 = 0.0f;            // 0x16dba30

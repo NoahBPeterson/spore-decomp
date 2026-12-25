@@ -38,7 +38,14 @@ using SP::cSPTimer;
 struct RefObj4;
 struct Planet_s0102_97e0_fp;
 bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp *);
-struct SlotIter;
+struct SlotIter {                                                // as SPGonzago/Interaction.cpp
+    void* mpOwner;
+    unsigned int mIndex;
+    SlotIter& increment();                                       // 0x00abe9b0
+};
+struct SlotVector {
+    int size();                                                  // 0x00abefd0
+};
 int SlotDistance(SlotIter, SlotIter);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -111,7 +118,7 @@ struct cSlotIterator {
     uint8_t* mpBase;                                            // 0x00 container address
     uint32_t mnIndex;                                           // 0x04
 
-    void Increment();                                           // 0x00abe9b0
+    __forceinline void Increment() { ((::SlotIter*)this)->increment(); }
     bool operator!=(const cSlotIterator& other) const
     {
         return mpBase + mnIndex != other.mpBase + other.mnIndex;
@@ -410,7 +417,7 @@ struct SlotIter
 {
     SlotVector* mpVector;                                   // +0x00
     uint32_t    mIndex;                                     // +0x04
-    SlotIter &increment();                                       // 0x00abe9b0
+    __forceinline SlotIter &increment() { ((::SlotIter*)this)->increment(); return *this; }
 };
 }
 namespace SP {
@@ -562,9 +569,10 @@ struct cLocomotiveObject {
     cSPVector3* GetVelocity() { return (cSPVector3*)((Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00d20610
 };
 struct cInteractionAgent;
+struct cInteractionAgent_s00ab_f0b0;
 struct cInteraction_s00ab_f0b0 {
     char mBase[0x74];
-    bool AddAgent(cInteractionAgent* pAgent);   // 0x00abf640
+    bool AddAgent(cInteractionAgent_s00ab_f0b0* pAgent);   // 0x00abf640
 };
 cSPVector3 g_169ebe4;                  // 0x0169ebe4 reference direction constant
 static __forceinline cSPVector3* GetObjectDirection(void* obj)
@@ -756,7 +764,7 @@ struct SlotEntry_s00d5_6630 { uint32_t mNext; IObj* mpData; };
 struct SlotIter_s00d5_6630 {
     SlotVector_s00d5_6630* mpOwner;
     uint32_t    mIndex;
-    void increment();                      // 0x00abe9b0
+    __forceinline void increment() { ((::SlotIter*)this)->increment(); }
 };
 static const uint32_t kSlotEmpty = 0x3fffffff;
 struct SlotBlock { SlotEntry_s00d5_6630 mEntries[128]; };
@@ -797,8 +805,8 @@ __forceinline float Dot3_s00cb2770(const Vector3& a, const Vector3& b)
     return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
 }
 extern "C" void* FUN_00ae33b0(void* obj);             // 0x00ae33b0 (OnAbduction)
-struct cCreatureFlags_s00d5_6630 {
-    bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
+struct C_s00c0_bd70 {
+    bool Flag388();                                     // 0x00c0c0e0 (IsEpic)
 };
 struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t pad00[3];
@@ -885,7 +893,7 @@ struct cSlotIterator_s00d5_6c30__action {
     u8* mpBase;                                        // +0x00 address of the owning vector
     u32 mnIndex;                                       // +0x04
 
-    void Increment();                                  // 0x00abe9b0
+    __forceinline void Increment() { ((::SlotIter*)this)->increment(); }
 
     bool operator!=(const cSlotIterator_s00d5_6c30__action& other) const
     {
@@ -907,7 +915,7 @@ struct cSlotVector {
     u32          mnIndex;                              // +0x18
     u32          mnPad1c;                              // +0x1c
 
-    int Size();                                        // 0x00abefd0
+    __forceinline int Size() { return ((::SlotVector*)this)->size(); }
     cSlotIterator_s00d5_6c30__action* Begin(cSlotIterator_s00d5_6c30__action* pOut);         // 0x00abeaf0
 
     u32 EndIndex() const
@@ -1647,7 +1655,7 @@ bool cBehaviorSpaceTurret_s00d5_57f0::AddAgent(cInteractionAgent* pAgent)
         info->mNextMissileTime = 0;
         info->mBehaviorIndex = mF0b8;
     }
-    return cInteraction_s00ab_f0b0::AddAgent(pAgent);
+    return cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)pAgent);
 }
 
 // @ 0x00d56630
@@ -1751,7 +1759,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                             priority = 1;
                     } else {
                         void* pBio = FUN_00ae33b0(pCand);
-                        if (pBio != 0 && ((cCreatureFlags_s00d5_6630*)pBio)->FUN_00c0c0e0())
+                        if (pBio != 0 && ((C_s00c0_bd70*)pBio)->Flag388())
                             priority = 2;
                     }
                 }

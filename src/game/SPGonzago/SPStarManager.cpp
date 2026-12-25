@@ -487,6 +487,7 @@ struct HalfEdge {
     uint32_t edge;
     bool seamless;
 };
+struct MeshData_s513930;
 struct MeshAccessor {
     const Vector3_s0051_2840* mPositions;      // -0x20
     const Vector3_s0051_2840* mNormals;        // -0x1c
@@ -496,7 +497,7 @@ struct MeshAccessor {
     const int* mUVIndices;          // -0x0c
     const uint32_t* mOpposite;      // -0x08
 
-    MeshAccessor(const Mesh& mesh);    // 0x005139F0
+    MeshAccessor(const MeshData_s513930& mesh);    // 0x005139F0
     const Vector3_s0051_2840& Normal(uint32_t e) const { return mNormals[mNormalIndices[e]]; }
     const Vector3_s0051_2840& Position(uint32_t e) const { return mPositions[mPositionIndices[e]]; }
     const Vector2_s513930& UV(uint32_t e) const { return mUVs[mUVIndices[e]]; }
@@ -2460,7 +2461,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
     for (i = 0; i < 3; i++)
         batch->mData[i] = params.mBatchData[i];
 
-    MeshAccessor acc(mesh);
+    MeshAccessor acc(*(const MeshData_s513930*)&mesh);
     numTris = (uint32_t)mesh.mPositionIndices.size() / 3;
     ((eastl::vector_s00513930<unsigned char>*)&sVisitedTriangles)->erase(sVisitedTriangles.mpBegin, sVisitedTriangles.mpEnd);
     ((eastl::vector_s513930<unsigned char>*)&sVisitedTriangles)->resize(numTris, 0);

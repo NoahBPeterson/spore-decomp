@@ -38,7 +38,7 @@ struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 extern u32   g_idxFreeHead;         // 0x0170a798
 extern Allocator g_pool_7b4;        // 0x0170a7b4
 extern Allocator g_pool_7c8;        // 0x0170a7c8
-extern u32   g_idxGrowSize;         // 0x015d07c8
+u32   g_idxGrowSize = 0x20000;         // 0x015d07c8
 
 // ------------------------------------------------------------------ callees
 int   __cdecl FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4);   // 0x011f5fa0 (stays in match/slices/s011f5db0)
@@ -293,7 +293,7 @@ void FUN_011f5270(void)
 }
 
 // Declarations the functions below use (from _at_011f0000.cpp).
-extern u32   g_vtxGrowSize;
+u32   g_vtxGrowSize = 0x20000;
 
 extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused);
 
@@ -577,7 +577,7 @@ void FUN_011f5770(int param_1)
 }
 
 // Declarations the functions below use (from _at_011f0000.cpp).
-extern u32   g_vtxSlots[12];
+u32   g_vtxSlots[12];
 
 extern u32   g_vtxCurSlot;
 
@@ -728,7 +728,7 @@ void FUN_011f59c0(void)
 // Declarations the functions below use (from _at_011f0000.cpp).
 extern u32   g_vtxInited2;
 
-extern u32   g_vtxPoolSize;
+u32   g_vtxPoolSize = 0x20000;
 
 // ===================================================================================
 //  FUN_011f5a40 @ 0x011f5a40 -- create the vertex-slot pool

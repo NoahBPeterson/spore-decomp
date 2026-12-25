@@ -1392,7 +1392,8 @@ class hkContactMgr_s0110_fe20
     virtual void reserveContactPoints();
     virtual void removeContactPoint(hkContactPointId_s0110_fe20 id);   // +0x10
 };
-void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* manifold);
+struct hkGskManifold;
+void __fastcall hkGskManifold_removeUnusedVertices(hkGskManifold* manifold);
 static inline const hkVector4_s0110_fe20& vertexAt(const hkGskManifoldWork& work, int byteOffset)
 {
     return *(const hkVector4_s0110_fe20*)((const char*)&work + byteOffset);
@@ -5173,6 +5174,6 @@ void __cdecl hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkG
         const int numVerts = manifold.m_numVertsA + manifold.m_numVertsB;
         memCpy4(&manifold.m_contactPoints[manifold.m_numContactPoints], &manifold.m_contactPoints[originalNumPoints],
                 (numVerts + 1) >> 1);
-        hkGskManifold_removeUnusedVertices((unsigned char*)&manifold);
+        hkGskManifold_removeUnusedVertices((hkGskManifold*)&manifold);
     }
 }

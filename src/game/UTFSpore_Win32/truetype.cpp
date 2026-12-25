@@ -54,13 +54,9 @@ void*   AllocGlyphPointMemory(...);
 int     setjmp3(...);
 void    longjmp(...);
 int     _setjmp(...);
-void    FFT1HintClass_releaseMem(...);
-void    Delete_FFT1HintClass(...);
 void*   tsi_T1GetGlyphByIndex(...);
-void*   tsi_T2GetGlyphByIndex(...);
 void*   tsi_PFRGetGlyphByIndex(...);
 extern "C" void*   New_EmptyGlyph(...);
-void*   BuildGlyphT2KS(...);
 void*   New_kernSubTable(...);
 void*   New_kernSubTable0Data(...);
 void    Delete_kernClass(...);
@@ -94,16 +90,22 @@ int     CacheKeyTables_sfntClass(...);
 void*   tsi_NewT1Class(...);
 void*   GetEntireStreamIntoMemory(...);
 void*   New_T1kernSubTable(...);
-void*   tsi_NewPFRClass(...);
 void*   FUN_008bf290(...);
 void*   FUN_008bf270(...);
 uint16  GetUPEM(...);
-int32   FUN_008cef90(...);
 extern "C" void    FF_GetAW_T1Class(...);
 uint16  Get_Cached_AW(...);
 uint16  FF_GetUPEM(...);
 void*   FUN_008cb790(...);
 }
+// Defined with C++ linkage in the file that owns each one.
+struct FFT1HintClass; struct CFFClass_s008bb550; struct GlyphClass_s008bb550;
+struct T2KSFont; struct GlyphClass; struct InputStream; struct PFRClass;
+void FFT1HintClass_releaseMem(FFT1HintClass* h);                                    // fft1hint.cpp
+void Delete_FFT1HintClass(FFT1HintClass* h);                                        // fft1hint.cpp
+GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb550* t, uint16 idx, uint16* aw, uint16* lsb); // t1.cpp
+GlyphClass* BuildGlyphT2KS(T2KSFont* font, GlyphClass* g, int glyphIndex, uint16* aw, int16* upem, int a6, int depth); // t2kstrk1.cpp
+PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex);      // pfrread.cpp
 // __fastcall here matters: the argument registers are part of the byte pattern at each call site.
 extern "C" int     __fastcall FUN_008d1960(unsigned n);                                 // 0x008d1960
 
@@ -3007,14 +3009,14 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
             g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, (uint16)glyph, (int16*)outAW,
                                                    (int16*)outVAW, t->ffhint, m);
             if (g->pointCount == 0) {
-                FFT1HintClass_releaseMem(t->ffhint);
+                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
             }
         }
         g->f76 = (uint16)glyph;
         return g;
     }
     if (t->T2 != NULL) {
-        g = (GlyphClass*)tsi_T2GetGlyphByIndex(t->T2, (uint16)glyph, outAW, outVAW);
+        g = (GlyphClass*)tsi_T2GetGlyphByIndex((::CFFClass_s008bb550*)t->T2, (uint16)glyph, outAW, (uint16*)outVAW);
         g->f76 = (uint16)glyph;
         return g;
     }
@@ -3024,18 +3026,18 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
         } else {
             g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, (uint16)glyph, (int16*)outAW, outVAW, t->ffhint);
             if (g->pointCount == 0) {
-                FFT1HintClass_releaseMem(t->ffhint);
+                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
             }
         }
         g->f76 = (uint16)glyph;
         return g;
     }
     if (t->head->glyphDataFormat == 2002) {
-        g = (GlyphClass*)BuildGlyphT2KS(t, NULL, glyph, outAW, (int16*)outVAW, NULL, NULL);
+        g = (GlyphClass*)BuildGlyphT2KS((::T2KSFont*)t, NULL, glyph, outAW, (int16*)outVAW, 0, 0);
         g->f76 = (uint16)glyph;
         return g;
     }
-    de = (sfnt_DirectoryEntry*)GetTableDirEntry_sfntClass(t, 0x676c7966);
+    de = (sfnt_DirectoryEntry*)s008cfd50::GetTableDirEntry_sfntClass((s008cfd50::sfntClass*)t, 0x676c7966);
     if (de != NULL && t->loca != NULL && (t->hmtx != NULL || t->vmtx != NULL)
         && glyph >= 0 && glyph < t->numGlyphs) {
         lo = t->loca->offsets[glyph];
@@ -3063,7 +3065,7 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
             if (t->head->glyphDataFormat == 2000) {
                 g = (GlyphClass*)New_GlyphClassT2K(t->mem, in, (int32)flag, lsb, aw, vlsb, vaw, t->model);
             } else {
-                g = (GlyphClass*)New_GlyphClass(t->mem, in, (char)flag, lsb, aw, vlsb, vaw);
+                g = (GlyphClass*)s008ce020::New_GlyphClass((s008ce020::tsiMemObject*)t->mem, (s008ce020::InputStream2*)in, (char)flag, lsb, aw, vlsb, vaw);
             }
             Delete_InputStream(in, NULL);
         } else {
@@ -3285,16 +3287,16 @@ void FF_Delete_sfntClass(sfntClass* t, int* jmpbuf)
     }
 
     Delete_T2KMemHeader((T2KMemHeader *)t->ffst);
-    Delete_sfnt_OffsetTable(t->ffhm);
-    Delete_cmapClass(t->cmap);
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable*)t->ffhm);
+    s008cc770::Delete_cmapClass((u8*)t->cmap);
     Delete_kernClass(t->kern);
     tsi_DeleteT1Class(t->T1);
     tsi_DeleteCFFClass(t->T2);
     tsi_DeletePFRClass(t->PFR);
     Delete_blocClass((int *)t->bloc);
-    Delete_sfnt_OffsetTable(t->ebsc);
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable*)t->ebsc);
     Delete_T2KTTClass(t->t2kTT);
-    Delete_FFT1HintClass(t->ffhint);
+    Delete_FFT1HintClass((::FFT1HintClass*)t->ffhint);
 
     tsi_DeAllocMem(mem, t->awCache_hashKey);
     tsi_DeAllocMem(mem, t);
@@ -3592,7 +3594,7 @@ struct sfntClass {             // size 0xf8
 static __forceinline void CallStyleMetrics(sfntClass* o)
 {
     if (o->StyleMetricsFunc != 0) {
-        int upem = (unsigned short)GetUPEM(o);
+        int upem = (unsigned short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o);
         ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(o->hmtx, o->mem, upem, &o->params[0]);
     }
 }
@@ -3685,7 +3687,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
             *out_err = 0x2729;
             return 0;
         }
-        o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)GetUPEM(o));
+        o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
         if (param_5 != 0) {
             int u5 = GetStreamLength(param_5);
             void* buf = GetEntireStreamIntoMemory(param_5, u5);
@@ -3715,7 +3717,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->firstCharCode = o->T2->firstCharCode;
         o->lastCharCode = o->T2->lastCharCode;
     } else if (params == 3) {
-        o->PFR = (PFRClass*)tsi_NewPFRClass(param_1, o->in, param_3);
+        o->PFR = (PFRClass*)tsi_NewPFRClass((::tsiMemObject*)param_1, (::InputStream*)o->in, param_3);
         o->kern = o->PFR->kern;
         o->hmtx = o->PFR->hmtx;
         o->PFR->hmtx = 0;
@@ -3725,7 +3727,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->isFixedPitch = o->PFR->isFixedPitch;
         CallStyleMetrics(o);
         if (o->ffhint == 0)
-            o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)GetUPEM(o));
+            o->ffhint = (FFT1HintClass*)New_FFT1HintClass((::tsiMemObject*)param_1, (short)s008cfd50::GetUPEM((s008cfd50::sfntClass*)o));
     } else {
         tsi_DeAllocMem(param_1, (char*)o);
         *out_err = 0x2729;
@@ -3741,7 +3743,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->GetAWParam1 = hmtx;
     }
 
-    o->numGlyphs = FUN_008cef90(o);
+    o->numGlyphs = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass*)o);
     if (o->head != 0 && o->head->glyphDataFormat == 0x7d2) {
         if (o->ffhm != 0) {
             o->GetAWFuncPtr2 = (void*)&FUN_008cb790;

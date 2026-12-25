@@ -1123,7 +1123,6 @@ void jinit_phuff_encoder(j_compress_ptr cinfo)
 // Declarations used by the functions migrated here from _at_00850000.cpp.
 unsigned int __stdcall gwrite(void* context, void* buffer, unsigned int size); // 0x008571b0
 void FUN_0085acc0(Reader* o);           // 0x0085acc0
-void FUN_0085abe0(Reader* o);           // 0x0085abe0
 
 // @ 0x00857820
 extern "C" void __cdecl FUN_00857820(int* param_1, unsigned param_2, int param_3) throw(...)
@@ -1605,7 +1604,7 @@ static void jinit_input_controller_s0085a9a0(JpegDec_s0085a250* cinfo)
 }
 
 // @ 0x0085a9f0
-static void alloc_funny_pointers_s0085a9f0(JpegDec_s0085a250* cinfo)
+static __declspec(noinline) void alloc_funny_pointers_s0085a9f0(JpegDec_s0085a250* cinfo)
 {
     JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
     int ci, rgroup;
@@ -1627,7 +1626,7 @@ static void alloc_funny_pointers_s0085a9f0(JpegDec_s0085a250* cinfo)
 }
 
 // @ 0x0085aaa0
-static void make_funny_pointers_s0085aaa0(JpegDec_s0085a250* cinfo)
+static __declspec(noinline) void make_funny_pointers_s0085aaa0(JpegDec_s0085a250* cinfo)
 {
     JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
     int ci, i, rgroup;
@@ -1651,7 +1650,7 @@ static void make_funny_pointers_s0085aaa0(JpegDec_s0085a250* cinfo)
 }
 
 // @ 0x0085abe0
-static void set_wraparound_pointers_s0085abe0(JpegDec_s0085a250* cinfo)
+static __declspec(noinline) void set_wraparound_pointers_s0085abe0(JpegDec_s0085a250* cinfo)
 {
     JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
     int ci, i, rgroup;
@@ -1736,7 +1735,7 @@ void FUN_0085ade0(Reader* o, uint32_t a2, uint32_t* a3, uint32_t a4)
     if (s->pos < s->limit)
         return;
     if (s->count == 1)
-        FUN_0085abe0(o);
+        set_wraparound_pointers_s0085abe0((JpegDec_s0085a250*)o);
     s->index   ^= 1;
     s->started = 0;
     s->pos     = (uint32_t)(o->size + 1);
@@ -1745,8 +1744,6 @@ void FUN_0085ade0(Reader* o, uint32_t a2, uint32_t* a3, uint32_t a4)
 }
 
 // Declarations used by the functions migrated here from _at_00850000.cpp.
-void FUN_0085aaa0(Reader* o);           // 0x0085aaa0
-void FUN_0085a9f0();                    // 0x0085a9f0
 
 // @ 0x0085af20
 void FUN_0085af20(Reader* o, uint32_t a2, uint32_t a3, uint32_t a4)
@@ -1765,7 +1762,7 @@ void FUN_0085af50(Reader* o, int32_t mode)
         if (o->prepass->flag != 0)
         {
             s->work = (void*)FUN_0085ade0;
-            FUN_0085aaa0(o);
+            make_funny_pointers_s0085aaa0((JpegDec_s0085a250*)o);
             s->index   = 0;
             s->phase   = 0;
             s->count   = 0;
@@ -1808,7 +1805,7 @@ extern "C" void FUN_0085afd0(Reader* o, int32_t a2) throw(...)
             o->ctx->code = 0x2e;
             o->ctx->error(o);
         }
-        FUN_0085a9f0();
+        alloc_funny_pointers_s0085a9f0((JpegDec_s0085a250*)o);
         extra = o->size + 2;
     }
     if (o->count > 0)

@@ -34,7 +34,7 @@ void* GetPlayerHomePlanet();
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  UninitCopyRefs_00829110(void* dest, void* first, void* last, void* a, void* b) throw(...);          // 0x00829110
-extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
+struct V_00b93c60 { V_00b93c60* init(unsigned int n, int a); };                                 // 0x00b93c60
 extern "C" void* RecordMinSelect(void* a, void* b, float x, float y, float z) throw(...);                    // 0x00bbc700
 extern "C" void* GetSpaceEconomyTuning(void* p) throw(...);                                                        // 0x0102f810
 extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
@@ -680,6 +680,7 @@ public:
     int unlocked_count(int record);
     __forceinline int GetExploredCount(cPlanetRecord_s00bc0740* record) { return unlocked_count((int)record); }
     int UseTool(cPlanet_s00bc0740* planet);
+    void CargoSlotsUpdate(int* k, void* planetArg);
 };
 
 struct HeapElem_s00bc0740 { float x, y, z; };
@@ -766,7 +767,7 @@ struct RcDisplay     { void  FUN_00bc1b10(void* a);                           //
 struct RcCityDisplay { };                           // 0x00B8BBA0
 struct RcPlantMgr    { };                   // 0x00B90410
 struct RcSpeciesMgr  { void* GetProfile(void* key); };                        // 0x004DF550
-struct RcCargo       { void  CargoSlotsUpdate(void* a, void* b); };           // 0x00BBC540
+
 struct RcAc10a0      { void* FUN_00ac10a0(); };                               // 0x00AC10A0
 struct RcCamera      { void* GetTargetOrientation(void* out); };              // 0x00B137D0
 struct RcKeyVec      { __forceinline void DoInsertKey(void* end, void* key); };            // 0x004E3E10
@@ -1089,7 +1090,7 @@ __forceinline Elem98_s00bc_4730* ElemVecFreeN(Elem98_s00bc_4730* first, Elem98_s
 extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4060(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);            // 0x00bc4060
 void    __cdecl ElemVecFillN(Elem98_s00bc_4730* first, unsigned n, const Elem98_s00bc_4730* val);           // 0x00bc4280
 __forceinline Elem98_s00bc_4730* ElemVecCopyConstruct(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) { return (Elem98_s00bc_4730*)FUN_00bc4310((const Elem98*)first, (const Elem98*)last, (Elem98*)out); }
-Elem98_s00bc_4730* __cdecl ElemVecInsertCopy(void* out, Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dst); // 0x00bc4370
+extern "C" struct Elem98** __cdecl FUN_00bc4370(struct Elem98** out, struct Elem98CIter first, struct Elem98CIter last, struct Elem98* dst) throw(...);   // 0x00bc4370
 extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc42d0(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);         // 0x00bc42d0
 extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4590(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, const Elem98_s00bc_4730* val) throw(...);     // 0x00bc4590
 struct ElemVecOps : fixed_vector<Elem98_s00bc_4730, 8> {
@@ -1097,18 +1098,20 @@ struct ElemVecOps : fixed_vector<Elem98_s00bc_4730, 8> {
 };
 struct Elem98It { Elem98_s00bc_4730* mpCurrent; Elem98It() : mpCurrent(0) {} };
 struct NotTrivial98 {};
-Elem98It __cdecl Elem98UninitCopyImpl(const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest, NotTrivial98);   // 0x00bc4370
+extern "C" void __cdecl FUN_00bc4280(struct Elem98* arr, unsigned n, const struct Elem98* src) throw(...);   // 0x00bc4280
+typedef Elem98It (__cdecl *Elem98UninitCopyFn)(const Elem98_s00bc_4730*, const Elem98_s00bc_4730*, Elem98_s00bc_4730*, NotTrivial98);
+typedef void (__cdecl *Elem98UninitFillNFn)(Elem98_s00bc_4730*, unsigned, const Elem98_s00bc_4730*, NotTrivial98);
 static __forceinline Elem98_s00bc_4730* elem98UninitCopy(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest)
 {
     NotTrivial98 tag;
-    const Elem98It i(Elem98UninitCopyImpl(first, last, dest, tag));
+    const Elem98It i(((Elem98UninitCopyFn)FUN_00bc4370)(first, last, dest, tag));
     return i.mpCurrent;
 }
-void __cdecl Elem98UninitFillNImpl(Elem98_s00bc_4730* dest, unsigned n, const Elem98_s00bc_4730* value, NotTrivial98);   // 0x00bc4280
+
 static __forceinline void elem98UninitFillN(Elem98_s00bc_4730* dest, unsigned n, const Elem98_s00bc_4730* value)
 {
     NotTrivial98 tag;
-    Elem98UninitFillNImpl(dest, n, value, tag);
+    ((Elem98UninitFillNFn)FUN_00bc4280)(dest, n, value, tag);
 }
 static __forceinline Elem98_s00bc_4730* elem98UninitMovePtr(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest)
 {
@@ -1653,7 +1656,7 @@ virtual void v6();
     Loco_s00bc_6360 loco;                                     // +0xc0
     bool __thiscall f00c25480(int a, int b);                    // 0x00c25480
     void __thiscall SetCurrentToolEffect(int a, int b);         // 0x00c24f40
-    int __thiscall e370();                                 // 0x00c0e370
+    void* __thiscall e370();                               // 0x00c0e370
     bool __thiscall AnimationFinished(int a);                   // 0x00c123f0
 };
 struct Elem98_s00bc_6360 {                                    // fixed_vector<Elem16, 8>
@@ -1664,10 +1667,12 @@ struct CountedPointerVector {                                     // vector<Auto
     void __thiscall InsertValues(CountedRef_s00a72db0 *pos, unsigned int n, CountedRef_s00a72db0 const &val);   // 0x00a72db0
     void __thiscall erase(CountedRef_s00a72db0** first, CountedRef_s00a72db0** last);                       // 0x00533500
 };
+struct Vec3;
+class cPlanetModel_s00b7_ea80 { public: rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* pos, const Vec3* up); };
 struct Planet {
-    void* __thiscall BuildSurfaceOrientation2(void* out, V3_s00bc_6360* pos, V3_s00bc_6360* up);      // 0x00b7f250
+    __forceinline void* BuildSurfaceOrientation2(void* out, V3_s00bc_6360* pos, V3_s00bc_6360* up) { return ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos, (const Vec3*)up); }   // 0x00b7f250
 };
-void __cdecl Matrix3FromQuaternion(Mat3* out, void* q);                         // 0x0059c190
+__forceinline void Matrix3FromQuaternion(Mat3* out, void* q) { SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }   // 0x0059c190
 struct Reg_s00bc_6360;
 extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...);   // slice s00bc34c0
 struct Entry_s00bc_6360 {                                     // list node payload (node + 8)
@@ -1715,9 +1720,11 @@ struct VecA {
     void* b; void* e; void* c;
     __forceinline VecA& operator=(const VecA& o) { *(FloatVec*)this = *(const FloatVec*)&o; return *this; }                  // 0x0050d4e0
 };
+struct Pair8;
+template <class T, int N> struct vector { vector& operator=(const vector&); };
 struct VecB {
     void* b; void* e; void* c;
-    VecB& operator=(const VecB&);                  // 0x00473b00
+    __forceinline VecB& operator=(const VecB& o) { *(vector<Pair8, 4>*)this = *(const vector<Pair8, 4>*)&o; return *this; }   // 0x00473b00
 };
 struct ByteVec {
     void* b; void* e; void* c;
@@ -1863,23 +1870,25 @@ struct SimClass {
     void Destroy();                                // @ 0x00bc7080
     void ClearMap();                               // @ 0x00bc6f70
 };
+extern "C" void FUN_00926640();   // 0x00926640
 struct FixedAlloc_s00bc_6360 {
     FixedState st;
     FixedAlloc_s00bc_6360(uint32_t size, uint32_t align, uint32_t blocks, uint32_t a,
                uint32_t max, void* alloc, void* free, const char* name);  // 0x00926720
-    void Commit();                                 // 0x00926640
+    __forceinline void Commit() { ((void (__fastcall*)(void*))FUN_00926640)(this); }               // 0x00926640
 };
 __forceinline void DestroyList(void* p);            // 0x00bc53f0 (body below)
-void __fastcall CommitAlloc(void* p);              // 0x00926640
+__forceinline void CommitAlloc(void* p) { ((void (__fastcall*)(void*))FUN_00926640)(p); }   // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl op_delete_(void* p);
+
 extern "C" void* __cdecl FUN_00bc4630();
 
 
-extern "C" int*  __cdecl FUN_00bc79f0(void* last, void* first, void* dst);
-extern "C" int*  __cdecl FUN_00bc7a30(void* first, void* last, void* dst);
+struct Rec_s00bc_74d0;
+Rec_s00bc_74d0* FUN_00bc79f0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest);
+Rec_s00bc_74d0* FUN_00bc7a30(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
 float DAT_0168ab70 = 0.0f;
 float DAT_0168ab74 = 0.0f;
@@ -2108,7 +2117,7 @@ struct GridWalkRec {
     char     mBody[0x80];  // +0x2c
 };
 unsigned __cdecl GenerateUInt32(unsigned n);
-void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
+extern "C" void* __cdecl memset(void* dst, int value, unsigned size);       // 0x011e073e
 // ---- items of slice s00bc8400 end
 
 // ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2194,9 +2203,12 @@ struct RandomMersenneTwister
 };
 inline void* operator new(unsigned int, void* p) { return p; }
 extern RandomMersenneTwister g_0168AB80;   // 0x0168AB80 shared generator
-void  __cdecl ResetFrames(int p4, double t, int p7, Node_s00bc_8ff0* node, Frame* frame);                                 // 0x00bc85b0
-float __cdecl EvalNode(Node_s00bc_8ff0* node, int a, int idx, int p4, double t, Ctx* ctx, FlagWord* flagOut);            // 0x00bc8970
-void  __cdecl ApplyEval(uint32_t flag, Node_s00bc_8ff0* node, Ctx* ctx, int p4, double t);                               // 0x00bc87b0
+extern "C" void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj) throw(...);
+__forceinline void ResetFrames(int p4, double t, int p7, Node_s00bc_8ff0* node, Frame* frame) { ((void (__cdecl*)(int, double, int, Node_s00bc_8ff0*, Frame*))Grid_WalkInsert)(p4, t, p7, node, frame); }   // 0x00bc85b0
+double __cdecl DispatchGridNode(char* node, unsigned, unsigned index, unsigned key, double time, struct cHierGrid_s00bc_8400* ctx, unsigned data);
+__forceinline float EvalNode(Node_s00bc_8ff0* node, int a, int idx, int p4, double t, Ctx* ctx, FlagWord* flagOut) { return ((float (__cdecl*)(Node_s00bc_8ff0*, int, int, int, double, Ctx*, FlagWord*))DispatchGridNode)(node, a, idx, p4, t, ctx, flagOut); }   // 0x00bc8970
+extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5) throw(...);
+__forceinline void ApplyEval(uint32_t flag, Node_s00bc_8ff0* node, Ctx* ctx, int p4, double t) { ((void (__cdecl*)(uint32_t, Node_s00bc_8ff0*, Ctx*, int, double))Grid_FlushPending)(flag, node, ctx, p4, t); }   // 0x00bc87b0
 void  __cdecl SelectChild(Node_s00bc_8ff0* node, Ctx* ctx, int p4, double t);                                            // 0x00bc8a00
 struct IRefCounted
 {
@@ -2510,7 +2522,7 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
+
 void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670
@@ -2532,7 +2544,7 @@ extern "C" InsertIter16 UninitCopy16(const OrderEntry16* first, const OrderEntry
 extern "C" void FUN_0088f820(OrderEntry16* dest, unsigned n, const OrderEntry16* value, InsertTag16);                        // 0x0088f820
 extern "C" const char kEastlAllocFile[];   // 0x013ebb38 the EASTL allocator.h path
 extern "C" void* do_copy_00edba80(void*, void*, void*);   // 0x00edba80 eastl copy_backward
-void  FUN_00898580(void*, void*, void*);   // 0x00898580 eastl fill
+extern "C" void FUN_00898580(void*, void*, void*);   // 0x00898580 eastl fill
 static __forceinline OrderEntry16* UninitCopyTail16(OrderEntry16* first, OrderEntry16* last, OrderEntry16* dest)
 {
     InsertTag16 tag;
@@ -2586,7 +2598,7 @@ static __forceinline void InsertValues16(OrderVector16* v, OrderEntry16* positio
 // ---- items of slice s00bca040 end
 
 // ---- items of slice s00bcb0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new__(void* dst, int count, unsigned size);       // 0x011e073e
+extern "C" void* __cdecl memset(void* dst, int value, unsigned size);       // 0x011e073e
 extern void* vtbl_cAnimalTrap[1];                                               // 0x01466b40
 extern void* vtbl_cAnimalTrapRef[1];                                            // 0x01466b2c
 extern void* vtbl_cAnimalTrapSpatial[1];                                        // 0x01466a68
@@ -2885,7 +2897,7 @@ void FUN_00bc0000(void* planet)
     int count = (int)(dv->mpEnd - dv->mpBegin);
 
     void** buf = 0;
-    FUN_00b93c60(&buf, count, (char*)dv + 0x10);
+    ((V_00b93c60*)&buf)->init(count, (int)((char*)dv + 0x10));
 
     void* dest;
     UninitCopyRefs_00829110(&dest, dv->mpBegin, dv->mpEnd, buf, 0);
@@ -3471,7 +3483,7 @@ extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) thr
     }
     // apply the removals to the cargo slots
     for (ResourceKey* it = (ResourceKey*)missing.mpBegin; it != (ResourceKey*)missing.mpEnd; ++it)
-        ((RcCargo*)thisptr)->CargoSlotsUpdate(it, community);
+        ((TerraformingManager*)thisptr)->CargoSlotsUpdate((int*)it, community);
 
     // --- pass 2: refresh the species profiles / editor species list ---
     void* setting = SP::GetSpeciesManagerInstance();
@@ -3773,7 +3785,7 @@ struct cSPTransform_s00bc2570 {
     Matrix3  mRotation;                 // +0x14
 };
 extern Matrix3 g_identity;              // 0x168aa8c
-extern "C" Matrix3* __cdecl SP_Matrix3FromQuaternion(Matrix3* out, const void* q);
+__forceinline Matrix3* SP_Matrix3FromQuaternion(Matrix3* out, const void* q) { return (Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }   // 0x0059c190
 
 // @ 0x00bc2900 — build the (inverse-transformed) rotation matrix of a planet.
 extern "C" void* __cdecl FUN_00bc2900(void* out, void* planet)
@@ -4685,7 +4697,7 @@ struct Calls_00bc5070 {
     static __forceinline void DestroyValues(void* v, Elem98_s00bc_4730* first, Elem98_s00bc_4730* last) { ((ElemVecOps*)v)->destroyRange(first, last); }
     static __forceinline void Free(Elem98_s00bc_4730* p) { operator delete[](p); }
     static __forceinline Elem98_s00bc_4730* Copy(const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest) { return FUN_00bc42d0((Elem98_s00bc_4730*)first, (Elem98_s00bc_4730*)last, dest); }
-    static __forceinline void* UninitializedCopy() { return (void*)ElemVecInsertCopy; }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00bc4370; }
 };
 
 // @ 0x00bc5070
@@ -5273,7 +5285,7 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
                     int dur = l->mpBegin[cur].b;
                     allDone = false;
                     bool fin;
-                    if (dur > 0) fin = c->e370() >= dur;
+                    if (dur > 0) fin = (int)c->e370() >= dur;
                     else fin = c->AnimationFinished(0);
                     if (fin) {
                         e->animIdx[i] = ++cur;
@@ -5851,7 +5863,7 @@ void WE::FUN_00bc7b70(uint newCap)
         FUN_00bc79a0((Rec_s00bc_74d0*)oldBegin, (Rec_s00bc_74d0*)oldEnd, (Rec_s00bc_74d0*)newBuf);
         FUN_00bc7780((Rec_s00bc_74d0*)oldBegin, (Rec_s00bc_74d0*)oldEnd, newBuf);
         if (begin != 0) {
-            op_delete_(begin);
+            operator delete(begin);
         }
         oldBegin = (int)begin;
         begin = (Rec_s00bc_74d0*)newBuf;
@@ -5864,7 +5876,7 @@ void WE::FUN_00bc7b70(uint newCap)
 // erase(first, last): move the tail down over the range, destroy what is left past the new end
 int WE::FUN_00bc7c40(int first, int last)
 {
-    Rec_s00bc_74d0* newEnd = (Rec_s00bc_74d0*)FUN_00bc79f0((void*)last, (void*)end, (void*)first);
+    Rec_s00bc_74d0* newEnd = (Rec_s00bc_74d0*)FUN_00bc79f0((Rec_s00bc_74d0*)last, (Rec_s00bc_74d0*)end, (Rec_s00bc_74d0*)first);
     DestroyRange(newEnd, end);
     end -= (last - first) / (int)sizeof(Rec_s00bc_74d0);
     return first;
@@ -5884,7 +5896,7 @@ void WE::FUN_00bc7ca0(Rec_s00bc_74d0* param_2, int* param_3)
                 (piVar2 - 0xe)->FUN_00bc7850((Rec_s00bc_74d0*)((char*)piVar2 - 0x38));
             }
         }
-        FUN_00bc7a30((void*)param_2, (void*)((char*)end - 0x3c), end);
+        FUN_00bc7a30((Rec_s00bc_74d0*)param_2, (Rec_s00bc_74d0*)((char*)end - 0x3c), end);
         ((Rec_s00bc_74d0*)param_3)->FUN_00bc7920((Rec_s00bc_74d0*)param_3);
         end = (Rec_s00bc_74d0*)((char*)end + 0x3c);
         return;
@@ -5913,7 +5925,7 @@ void WE::FUN_00bc7ca0(Rec_s00bc_74d0* param_2, int* param_3)
     Rec_s00bc_74d0* iVar3 = FUN_00bc79a0(param_2, iVar2, piVar4 + 1);
     FUN_00bc7780(param_2, iVar2, (int)(piVar4 + 1));
     if (begin != 0) {
-        op_delete_(begin);
+        operator delete(begin);
     }
     end = iVar3;
     begin = (Rec_s00bc_74d0*)local_8;
@@ -6269,7 +6281,7 @@ unsigned __thiscall cHierGrid_s00bc_8400::NewEntry(unsigned a2, unsigned* src, u
 // @ 0x00bc8550
 __declspec(noinline) void* __fastcall Grid_AllocThunk(void* self)
 {
-    return Grid_NewArray(self, 0xff, 0x418);
+    return memset(self, 0xff, 0x418);
 }
 
 // @ 0x00bc8570
@@ -6341,7 +6353,7 @@ extern "C" void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p
 {
     if (*(int*)p3 != -1) {
         Grid_WalkInsert(p2, when, p4, p1, p3 + 0x10);
-        Grid_NewArray(p3, 0xff, 0x418);
+        memset(p3, 0xff, 0x418);
     }
     unsigned n = *(unsigned*)(p1 + 0x24);
     if (n == 0xffffffff) return;
@@ -8040,10 +8052,10 @@ cAgentOrderManager::~cAgentOrderManager()
             p = next;
         }
     }
-    FUN_00926640(&mList1Size);
+    ((void (__cdecl*)(void*))FUN_00926640)(&mList1Size);
 
     ((OrderList*)&mList0Head)->ClearList();
-    FUN_00926640(&mList0Size);
+    ((void (__cdecl*)(void*))FUN_00926640)(&mList0Size);
     if (mSource != 0) {
         mSource->vtbl08();
     }
@@ -8190,8 +8202,8 @@ ListEntry* VignetteList::Insert(const char* name, unsigned typeId, int value, in
     const uint32_t low = 1;
     const uint32_t high = 0x20;
     e->mValue = MinRef(MaxRef(typeId, low), high);
-    operator_new__((char*)e + 0x20, 0, 0x180);
-    operator_new__((char*)e + 0x1a4, 0, 0x80);
+    memset((char*)e + 0x20, 0, 0x180);
+    memset((char*)e + 0x1a4, 0, 0x80);
     return e;
 }
 

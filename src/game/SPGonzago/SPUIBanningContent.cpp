@@ -39,6 +39,7 @@ extern "C" char g_147f5f4[];
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "EA/Messaging/Server.h"
+#include "EA/UTFWinControls/IWinText.h"
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSortTriple;
@@ -383,7 +384,7 @@ AutoRefCount<IWinX> gBanContentWindowRef;
 }
 namespace SP {
 AutoRefCount<IWinX> gBanDialogWindowRef;                // 0x015a2908
-void __fastcall FUN_00b5f950(AutoRefCount<IWinX>* pRef, int unused, IWinX* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
+
 }
 namespace SP {
 }
@@ -894,7 +895,7 @@ struct cStateHolder
     uint8_t mFlag;                                              // +0x2c
 
     void SetState(int, uint32_t id);                            // 0x00dd1990
-    void ReleaseQueryable(IQueryable* p);                       // 0x00dd1910
+
 };
 
 // @ 0x00dd1990
@@ -903,7 +904,7 @@ void cStateHolder::SetState(int, uint32_t id)
     IQueryable* p = mpQueryable;
     mStateId = id;
     if (p && id == 0x5107b1a)
-        ReleaseQueryable(p);
+        ((void (__thiscall*)(void*, IQueryable*))SP::FUN_00dd1910)(this, p);
     mFlag = 0;
 }
 
@@ -982,7 +983,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
 
         if (!FUN_00809db0(&gBanDialogTitle, pMessage))
             gBanModeState = 0x5107b19;
-        FUN_00b5f950(&gBanDialogWindowRef, 0, (IWinX*)pObject);
+        ((EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&gBanDialogWindowRef)->operator=((EA::UTFWinControls::IWinText*)pObject);
     } else {
         tUiKey* pMessage = (state == 3) ? &gBanMaxReached : &gBanNotAllowed;
         FUN_00809db0(&gBanDialogTitle, pMessage);

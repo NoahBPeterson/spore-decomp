@@ -333,9 +333,13 @@ class cSPUIAssetWebBrowserBase : public cSPUIAssetWebBrowserBase0, public cSPUIA
     vt  = (void**)vtbl_cEditorResource;
   }
 };
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 struct AutoRefWin {                      // AutoRefCount<T> holding a window (4 bytes)
   void* p;
-  void Assign(void* v);                  // 0x00b5f950 AutoRefCount<T>::operator=
+  __forceinline void Assign(void* v)
+  { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)v; }
 };
 class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
  public:

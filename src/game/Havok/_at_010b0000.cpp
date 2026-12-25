@@ -1910,7 +1910,7 @@ struct hkSolverElemTemp_s010b8b30 { float m_impulseApplied; };
 
 // ---- out-of-line callees / globals (relocations, masked) ----
 extern hkUint8 g_hkSolverKeycodeChecked;                 // 0x016e5180
-extern hkVector4 g_hkKeyframedGravity;                   // 0x016e42d0 (hkVector4 constant)
+extern "C" hkVector4 hkVector4_zero;                   // 0x016e42d0 (hkVector4 constant)
 char hkSolverCheckKeycode(int unused);                   // 0x010bfbe0
 // Chain solvers (cdecl, 5 args): 0x010b22a0 / 0x010b2890 / 0x010b3b20.
 void hkSolveStiffSpringChain(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulator_s010b8b30* accums,
@@ -2674,7 +2674,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				}
 				else if (type == hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY)
 				{
-					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, g_hkKeyframedGravity, lastStep, finalScale);
+					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, hkVector4_zero, lastStep, finalScale);
 					acc++;
 				}
 				else if (type == hkVelocityAccumulator_s010b8b30::HK_END)

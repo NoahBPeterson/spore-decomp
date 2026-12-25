@@ -602,7 +602,7 @@ class cString_s005c_7500 {
  public:
   cString_s005c_7500(uint32_t table, uint32_t instance, const wchar_t* def);  // 0x006b5770
   ~cString_s005c_7500();                                                       // 0x006b5240
-  const wchar_t* GetText();                                         // 0x006b55c0
+  __forceinline const wchar_t* GetText() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
   int pad[7];
 };
 }

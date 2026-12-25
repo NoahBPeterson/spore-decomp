@@ -15,7 +15,8 @@ using EA::Allocator::ICoreAllocator;
 
 // Callees and globals owned by other translation units (address in the comment).
 extern "C" int  jpeg_std_error(void*);                            // 0x85f190
-extern "C" void jpeg_set_defaults(void*);                         // 0x855a30
+struct jpeg_compress_struct;
+void jpeg_set_defaults(jpeg_compress_struct*);                    // 0x855a30
 extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
 extern "C" void output_pass_setup(void*, void*, int) throw(...);          // 0x8505f0
 extern "C" void FUN_00850370(void*) throw(...);                              // 0x850370
@@ -265,7 +266,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
         const int components = 3;
         state.inputComponents = components;
         state.colorSpace = 2;
-        jpeg_set_defaults(&state);
+        jpeg_set_defaults((jpeg_compress_struct*)&state);
         jpeg_set_quality(&state, mQuality / 100, 1);
         state.destinationState = 0;
         mEncodeBufferPos = 0;

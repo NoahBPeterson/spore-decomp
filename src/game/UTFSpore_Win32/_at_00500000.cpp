@@ -300,6 +300,10 @@ FixedVec256::FixedVec256(unsigned int n)
     resize(n);
 }
 
+template <> void vector_s00501240<E48>::DoInsertValues(E48* position, unsigned int n, const E48& value);
+template <> void vector_s00501240<Transform_s00501240>::DoInsertValues(Transform_s00501240* position, unsigned int n, const Transform_s00501240& value);
+template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned int n, const Ed8& value);
+
 // @ 0x00501350 resize@?$vector@UE48
 template <> void vector_s00501240<E48>::resize(unsigned int n)
 {
@@ -670,9 +674,8 @@ extern "C" int __cdecl FUN_00503350(...);
 extern "C" int __cdecl FUN_00503b90(...);
 struct S3 { int m0; int m1; int m2; };
 
-struct D_00501f40 { void FUN_00501f40(int a4, int a8, int a12); };
 // @ 0x00501f40
-void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
+template <> void vector_s00501240<E48>::DoInsertValues(E48* position, unsigned int n, const E48& value)
 {
     int v_l80_c;
     int dead_0_15[2];
@@ -733,25 +736,25 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     int v_l300;
     int v_l308_35;
     int v_l304;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 72)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((Vec3_s00cb2770*)&v_l80_c)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)a12);
-            ((C_005030e0*)&v_l68_t)->FUN_005030e0((unsigned int)(a12 + 12));
-            v_l12_40 = (int)*(int*)((char*)a12 + 68);
-            v_l84 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 72);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 72)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((Vec3_s00cb2770*)&v_l80_c)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)((int)&value));
+            ((C_005030e0*)&v_l68_t)->FUN_005030e0((unsigned int)(((int)&value) + 12));
+            v_l12_40 = (int)*(int*)((char*)((int)&value) + 68);
+            v_l84 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 72);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l84) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l84) {
                 v_l136 = (int)*(int*)((char*)(int)this + 4);
                 v_l132_21 = (int)*(int*)((char*)(int)this + 4);
-                v_l128_a = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 72);
+                v_l128_a = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 72);
                 v_l116_13 = v_l136;
                 v_l120_c = v_l132_21;
                 v_l124_33 = v_l128_a;
                 FUN_00503670((unsigned int)(int)&v_l108_14, v_l124_33, v_l120_c, v_l116_13, (unsigned int)(int)v_l110_a);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 72 + (int)*(int*)((char*)(int)this + 4));
-                copy_backward_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)(v_l8 - a8 * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
-                v_l152_a = a4;
-                for (; v_l152_a != a8 * 72 + a4; v_l152_a = v_l152_a + 72) {
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 72 + (int)*(int*)((char*)(int)this + 4));
+                copy_backward_E48((E48_s00502ee0 *)((unsigned int)((int)position)), (E48_s00502ee0 *)((unsigned int)(v_l8 - ((int)n) * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
+                v_l152_a = ((int)position);
+                for (; v_l152_a != ((int)n) * 72 + ((int)position); v_l152_a = v_l152_a + 72) {
                     *(S3*)v_l152_a = *(S3*)&v_l80_c;
                     ((RangeOwner*)(v_l152_a + 12))->Assign(*(const RangeOwner*)&v_l68_t);
                     *(int*)((char*)v_l152_a + 68) = v_l12_40;
@@ -759,17 +762,17 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
             } else {
                 v_l164_29 = (int)*(int*)((char*)(int)this + 4);
                 v_l160_38 = v_l164_29;
-                FUN_005036f0(v_l160_38, (unsigned int)(a8 - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005036f0(v_l160_38, (unsigned int)(((int)n) - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
                 v_l196_38 = (int)*(int*)((char*)(int)this + 4);
                 v_l192_16 = v_l8;
-                v_l188_b = a4;
+                v_l188_b = ((int)position);
                 v_l176 = v_l196_38;
                 v_l180_20 = v_l192_16;
                 v_l184_31 = v_l188_b;
                 FUN_00503670((unsigned int)(int)&v_l168_d, v_l184_31, v_l180_20, v_l176, (unsigned int)(int)v_l170_35);
                 *(int*)((char*)(int)this + 4) = (int)(v_l84 * 72 + (int)*(int*)((char*)(int)this + 4));
-                v_l200_26 = a4;
+                v_l200_26 = ((int)position);
                 for (; v_l200_26 != v_l8; v_l200_26 = v_l200_26 + 72) {
                     *(S3*)v_l200_26 = *(S3*)&v_l80_c;
                     ((RangeOwner*)(v_l200_26 + 12))->Assign(*(const RangeOwner*)&v_l68_t);
@@ -785,18 +788,18 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     } else {
         v_l96 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 72);
         v_l104_a = (int)((unsigned int)v_l96 > (unsigned int)0 ? v_l96 << 1 : 1);
-        v_l88_12 = (int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + a8) ? v_l104_a : v_l96 + a8);
+        v_l88_12 = (int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + ((int)n)) ? v_l104_a : v_l96 + ((int)n));
         v_l100_34 = (int)(v_l88_12 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l88_12 * 72)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l92_k = (int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l100_34);
+        v_l92_k = (int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)((int)position), (unsigned int)v_l100_34);
         v_l252_21 = v_l92_k;
         v_l248_31 = v_l252_21;
-        FUN_005036f0(v_l248_31, a8, a12, (unsigned int)(int)v_l242);
-        v_l296 = a8 * 72 + v_l92_k;
+        FUN_005036f0(v_l248_31, ((int)n), ((int)&value), (unsigned int)(int)v_l242);
+        v_l296 = ((int)n) * 72 + v_l92_k;
         v_l292_14 = (int)*(int*)((char*)(int)this + 4);
         v_l257_28 = (unsigned char)0;
-        v_l256_d = (int)FUN_00503b90((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
+        v_l256_d = (int)FUN_00503b90((unsigned int)((int)position), (unsigned int)v_l292_14, (unsigned int)v_l296);
         v_l265 = (unsigned char)0;
-        destroy_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
+        destroy_E48((E48_s00502ee0 *)((unsigned int)((int)position)), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
         v_l92_k = v_l256_d;
         v_l308_35 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 72);
         v_l304 = (int)*(int*)(char*)(int)this;
@@ -813,9 +816,8 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     return;
 }
 
-struct D_00502450 { void FUN_00502450(int a4, int a8, int a12); };
 // @ 0x00502450
-void D_00502450::FUN_00502450(int a4, int a8, int a12)
+template <> void vector_s00501240<Transform_s00501240>::DoInsertValues(Transform_s00501240* position, unsigned int n, const Transform_s00501240& value)
 {
     int v_l112_16;
     int v_l108_33;
@@ -857,42 +859,42 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     char dead_6_56;
     int dead_5_26[8];
     int v_l244;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 84)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_00502ee0*)&v_l100_c)->FUN_00502ee0((unsigned int)a12);
-            v_l104_19 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 84);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 84)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((C_00502ee0*)&v_l100_c)->FUN_00502ee0((unsigned int)((int)&value));
+            v_l104_19 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 84);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l104_19) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l104_19) {
                 v_l156_55 = (int)*(int*)((char*)(int)this + 4);
                 v_l152_21 = (int)*(int*)((char*)(int)this + 4);
-                v_l148 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 84);
+                v_l148 = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 84);
                 v_l136_41 = v_l156_55;
                 v_l140_19 = v_l152_21;
                 v_l144_37 = v_l148;
                 FUN_00503750((unsigned int)(int)&v_l128, (unsigned int)v_l144_37, (unsigned int)v_l140_19, (unsigned int)v_l136_41, (unsigned int)(int)v_l130_16);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 84 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 84 + (int)*(int*)((char*)(int)this + 4));
                 v_l158_32 = (unsigned char)0;
                 v_l157 = (unsigned char)0;
                 v_l159_c = (unsigned char)0;
                 v_l168_a = v_l8;
-                v_l164 = v_l8 - a8 * 84;
-                while (v_l164 != a4) {
+                v_l164 = v_l8 - ((int)n) * 84;
+                while (v_l164 != ((int)position)) {
                     v_l164 = v_l164 - 84;
                     v_l168_a = v_l168_a - 84;
                     ((C_005039c0*)v_l168_a)->FUN_005039c0((unsigned int)v_l164);
                 }
-                v_l176_17 = a4;
-                for (; v_l176_17 != a8 * 84 + a4; v_l176_17 = v_l176_17 + 84) {
+                v_l176_17 = ((int)position);
+                for (; v_l176_17 != ((int)n) * 84 + ((int)position); v_l176_17 = v_l176_17 + 84) {
                     ((C_005039c0*)v_l176_17)->FUN_005039c0((unsigned int)(int)&v_l100_c);
                 }
             } else {
                 v_l188 = (int)*(int*)((char*)(int)this + 4);
                 v_l184_19 = v_l188;
-                FUN_005037d0((unsigned int)v_l184_19, (unsigned int)(a8 - v_l104_19), (unsigned int)(int)&v_l100_c, (unsigned int)(int)v_l178);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
-                FUN_005032b0((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                FUN_005037d0((unsigned int)v_l184_19, (unsigned int)(((int)n) - v_l104_19), (unsigned int)(int)&v_l100_c, (unsigned int)(int)v_l178);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005032b0((unsigned int)((int)position), (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
                 *(int*)((char*)(int)this + 4) = (int)(v_l104_19 * 84 + (int)*(int*)((char*)(int)this + 4));
-                v_l244 = a4;
+                v_l244 = ((int)position);
                 for (; v_l244 != v_l8; v_l244 = v_l244 + 84) {
                     ((C_005039c0*)v_l244)->FUN_005039c0((unsigned int)(int)&v_l100_c);
                 }
@@ -901,13 +903,13 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     } else {
         v_l116 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 84);
         v_l124_c = (int)((unsigned int)v_l116 > (unsigned int)0 ? v_l116 << 1 : 1);
-        v_l108_33 = (int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + a8) ? v_l124_c : v_l116 + a8);
+        v_l108_33 = (int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + ((int)n)) ? v_l124_c : v_l116 + ((int)n));
         v_l120_21 = (int)(v_l108_33 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l108_33 * 84)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l112_16 = (int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l120_21);
+        v_l112_16 = (int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)((int)position), (unsigned int)v_l120_21);
         v_l288_20 = v_l112_16;
         v_l284_c = v_l288_20;
-        FUN_005037d0((unsigned int)v_l284_c, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l278_12);
-        v_l112_16 = (int)FUN_00503350((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 84 + v_l112_16));
+        FUN_005037d0((unsigned int)v_l284_c, (unsigned int)((int)n), (unsigned int)((int)&value), (unsigned int)(int)v_l278_12);
+        v_l112_16 = (int)FUN_00503350((unsigned int)((int)position), (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(((int)n) * 84 + v_l112_16));
         v_l332 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 84);
         v_l328_39 = (int)*(int*)(char*)(int)this;
         if (v_l328_39 != 0) {
@@ -923,9 +925,8 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     return;
 }
 
-struct D_00502880 { void FUN_00502880(int a4, int a8, int a12); };
 // @ 0x00502880
-void D_00502880::FUN_00502880(int a4, int a8, int a12)
+template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned int n, const Ed8& value)
 {
     char dead_3_19;
     int v_l256_54[2];
@@ -979,48 +980,48 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
     int dead_8_a[11];
     int v_l400_14;
     int v_l396;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 216)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((Ed8_s00502ee0*)&v_l224_b)->Ed8_s00502ee0::Ed8_s00502ee0(*(const Ed8_s00502ee0*)a12);
-            v_l228_15 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 216);
+    if ((unsigned int)((int)n) <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 216)) {
+        if ((unsigned int)((int)n) > (unsigned int)0) {
+            ((Ed8_s00502ee0*)&v_l224_b)->Ed8_s00502ee0::Ed8_s00502ee0(*(const Ed8_s00502ee0*)((int)&value));
+            v_l228_15 = (int)((int)((int)*(int*)((char*)(int)this + 4) - ((int)position)) / 216);
             v_l8 = (int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l228_15) {
+            if ((unsigned int)((int)n) < (unsigned int)v_l228_15) {
                 v_l284_17 = (int)*(int*)((char*)(int)this + 4);
                 v_l280 = (int)*(int*)((char*)(int)this + 4);
-                v_l276_12 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 216);
+                v_l276_12 = (int)((int)*(int*)((char*)(int)this + 4) - ((int)n) * 216);
                 v_l264_11 = v_l284_17;
                 v_l268 = v_l280;
                 v_l272_19 = v_l276_12;
                 FUN_00503830((unsigned int)(int)&v_l256_54, (unsigned int)v_l272_19, (unsigned int)v_l268, (unsigned int)v_l264_11, (unsigned int)(int)v_l258);
-                *(int*)((char*)(int)this + 4) = (int)(a8 * 216 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(((int)n) * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l286_12 = (unsigned char)0;
                 v_l285 = (unsigned char)0;
                 v_l287 = (unsigned char)0;
                 v_l296_d = v_l8;
-                v_l292 = v_l8 - a8 * 216;
-                while (v_l292 != a4) {
+                v_l292 = v_l8 - ((int)n) * 216;
+                while (v_l292 != ((int)position)) {
                     v_l292 = v_l292 - 216;
                     v_l296_d = v_l296_d - 216;
                     ((C_00503a50*)v_l296_d)->FUN_00503a50((unsigned int)v_l292);
                 }
-                v_l300_39 = a4;
-                for (; v_l300_39 != a8 * 216 + a4; v_l300_39 = v_l300_39 + 216) {
+                v_l300_39 = ((int)position);
+                for (; v_l300_39 != ((int)n) * 216 + ((int)position); v_l300_39 = v_l300_39 + 216) {
                     ((C_00503a50*)v_l300_39)->FUN_00503a50((unsigned int)(int)&v_l224_b);
                 }
             } else {
                 v_l312_28 = (int)*(int*)((char*)(int)this + 4);
                 v_l308 = v_l312_28;
-                FUN_005038c0((unsigned int)v_l308, (unsigned int)(a8 - v_l228_15), (unsigned int)(int)&v_l224_b, (unsigned int)(int)v_l302_38);
-                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005038c0((unsigned int)v_l308, (unsigned int)(((int)n) - v_l228_15), (unsigned int)(int)&v_l224_b, (unsigned int)(int)v_l302_38);
+                *(int*)((char*)(int)this + 4) = (int)((((int)n) - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l344_20 = (int)*(int*)((char*)(int)this + 4);
                 v_l340 = v_l8;
-                v_l336_16 = a4;
+                v_l336_16 = ((int)position);
                 v_l324_31 = v_l344_20;
                 v_l328_29 = v_l340;
                 v_l332_29 = v_l336_16;
                 FUN_00503830((unsigned int)(int)&v_l316_30, (unsigned int)v_l332_29, (unsigned int)v_l328_29, (unsigned int)v_l324_31, (unsigned int)(int)v_l318);
                 *(int*)((char*)(int)this + 4) = (int)(v_l228_15 * 216 + (int)*(int*)((char*)(int)this + 4));
-                v_l348_d = a4;
+                v_l348_d = ((int)position);
                 for (; v_l348_d != v_l8; v_l348_d = v_l348_d + 216) {
                     ((C_00503a50*)v_l348_d)->FUN_00503a50((unsigned int)(int)&v_l224_b);
                 }
@@ -1034,13 +1035,13 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
     } else {
         v_l240 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 216);
         v_l248_24 = (int)((unsigned int)v_l240 > (unsigned int)0 ? v_l240 << 1 : 1);
-        v_l232_17 = (int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + a8) ? v_l248_24 : v_l240 + a8);
+        v_l232_17 = (int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + ((int)n)) ? v_l248_24 : v_l240 + ((int)n));
         v_l244_17 = (int)(v_l232_17 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l232_17 * 216)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
-        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)v_l244_17));
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)((int)position)), (Ed8 *)((unsigned int)v_l244_17));
         v_l400_14 = v_l236_a;
         v_l396 = v_l400_14;
-        FUN_005038c0((unsigned int)v_l396, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l390);
-        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(a8 * 216 + v_l236_a)));
+        FUN_005038c0((unsigned int)v_l396, (unsigned int)((int)n), (unsigned int)((int)&value), (unsigned int)(int)v_l390);
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)((int)position)), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(((int)n) * 216 + v_l236_a)));
         v_l456_11 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 216);
         v_l452_d = (int)*(int*)(char*)(int)this;
         if (v_l452_d != 0) {

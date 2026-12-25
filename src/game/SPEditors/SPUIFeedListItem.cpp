@@ -220,7 +220,6 @@ extern void* vtFeedItemRefCount[];         // 0x014002b0, final +0x0c
 extern "C" char vtbl_IHandlerRC[];          // 0x013eb384, constructor's first +0x04
 extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0x08
 extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
-extern wchar_t gEmptyStrA[];   // 0x01667bae, the capacity end of the empty wide string
 extern "C" char g_1667bad[];   // 0x01667bad, its capacity end
 extern "C" void* vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];     // 0x013eb844
@@ -515,7 +514,7 @@ extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern "C" const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
-extern NumberHolder* gNumberHolder;                  // 0x015ee298
+extern "C" struct cTranslator* g_pTranslator;        // 0x015ee298, defined in SPGonzago/SPUIGlobalUI.cpp
 struct AutoWin {                                     // EA::AutoRefCount<IWindow>
     IWin* mp;
     AutoWin() : mp(0) {}
@@ -625,7 +624,6 @@ struct NarrowStr {
 };
 struct LayoutObj {
   __forceinline void Init(unsigned* key, int a, unsigned b) { ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)key, a != 0, b); }  // 0x008120d0
-  void SetReloadCallback(void* cb, void* self);       // 0x00810090
 };
 void __cdecl ReloadCallback(FeedItem_s0066_9430 *self, int layout, bool flag);   // 0x00669430
 #define VTS(o, off) ((*(void***)(o))[(off) / 4])
@@ -851,11 +849,12 @@ WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
 // @ 0x00666b20
-extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d) throw(...)
+cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def)
 {
+  Prop* p = (Prop*)props;
   if (p) {
     Prop* q;
-    bool ok = ((FnVb1i)p->vt[9])(p, key, (void**)&q);
+    bool ok = ((FnVb1i)p->vt[9])(p, id, (void**)&q);
     if (ok) {
       unsigned short type = *(unsigned short*)((char*)q + 0x12);
       float* src;
@@ -867,17 +866,17 @@ extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float 
       } else {
         src = q->AsVec();
       }
-      out[0] = src[0];
-      out[1] = src[1];
-      out[2] = src[2];
-      out[3] = src[3];
+      out->x = src[0];
+      out->y = src[1];
+      out->z = src[2];
+      out->w = src[3];
       return out;
     }
   }
-  out[0] = a;
-  out[1] = b;
-  out[2] = c;
-  out[3] = d;
+  out->x = def.x;
+  out->y = def.y;
+  out->z = def.z;
+  out->w = def.w;
   return out;
 }
 
@@ -1093,10 +1092,10 @@ FeedItem* FeedItem::FUN_006676f0()
     mIsVisible = false;
     mChanged = false;
     mAllowMakeNew = false;
-    ((StrInit*)&mFeedName)->Init(gEmptyString16, gEmptyStrA);
-    ((StrInit*)&mFeedAuthor)->Init(gEmptyString16, gEmptyStrA);
+    ((StrInit*)&mFeedName)->Init(gEmptyString16, gEmptyString16 + 1);
+    ((StrInit*)&mFeedAuthor)->Init(gEmptyString16, gEmptyString16 + 1);
     mAuthorID = 0;
-    ((StrInit*)&mFeedHeader)->Init(gEmptyString16, gEmptyStrA);
+    ((StrInit*)&mFeedHeader)->Init(gEmptyString16, gEmptyString16 + 1);
     ((StrAndZero*)&mFeedURI)->Init(gEmptyString16, g_1667bad);
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
@@ -1436,10 +1435,11 @@ struct Vec4_s0066_8070 {
 };
 struct AnimRaw_s0066_8070 { void Destroy(); };              // 0x0059a1e0 (thiscall, no args)
 struct SeqBuf_s0066_8070 { char d[0x80]; void Destroy(); };  // 0x0059a1e0 (same dtor)
-struct SPUIAnimationSequenceImpl { void AddAnimation(AnimRaw_s0066_8070* a, void* win, int z); };  // 0x007f8fd0 (thiscall, ret 0xc)
+struct AnimationStorage;
+struct AnimationSequence { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8fd0
+struct SPUIAnimatorImpl { void AddAnimation(const AnimationStorage* a, EA::COM::IRefCount* object, unsigned int type); };  // 0x007f8d10
 struct Animator_s0066_8070 {
     __forceinline void RemoveAnimation(void* win, int id) { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)win, id); }  // 0x007f6210
-    void AddAnimation(void* seq, void* win, int z);           // 0x007f8d10 (thiscall, ret 0xc)
 };
 struct AssetBrowserG_s0066_8070 { char pad[0x14]; Animator_s0066_8070* mAnim; void* mProps; };
 static __forceinline AssetBrowserG_s0066_8070* SP_AssetBrowserG_s0066_8070() { return (AssetBrowserG_s0066_8070*)SP::AssetBrowser(); }
@@ -1453,7 +1453,6 @@ static __forceinline AnimRaw_s0066_8070* ShadeW_s0066_8070(AnimRaw_s0066_8070* o
 static __forceinline AnimRaw_s0066_8070* ScaleW_s0066_8070(AnimRaw_s0066_8070* out, void* win, float a, float b, float c, int d) { return (AnimRaw_s0066_8070*)SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)out, (IWindowMethods*)win, a, b, c, d); }
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity); } }  // 0x00881ae0
 struct WStrLocal_s0066_8070 { wchar_t* b; wchar_t* e; wchar_t* cap; };
-Vec4_s0066_8070* __cdecl GetPropertyColor_8070(Vec4_s0066_8070* out, void* props, unsigned key, Vec4_s0066_8070 def);  // 0x00666b20
 void __declspec(noinline) FUN_00668070_s0066_8070();  // 0x00668070 alias
 
 // @ 0x00668070
@@ -1462,7 +1461,7 @@ void FeedItem::FUN_00668070()
     char* self = (char*)this;
     char tmpbuf[0x100];
     SeqBuf_s0066_8070 seqA, seqB, seqC;
-    SPUIAnimationSequenceImpl* inner;
+    AnimationSequence* inner;
     Vec4_s0066_8070 col;
     AnimRaw_s0066_8070* tmp = (AnimRaw_s0066_8070*)tmpbuf;
 
@@ -1471,7 +1470,7 @@ void FeedItem::FUN_00668070()
             Animator_s0066_8070* anim = SP_AssetBrowserG_s0066_8070() ? SP_AssetBrowserG_s0066_8070()->mAnim : 0;
             if (anim && SP_AssetBrowserG_s0066_8070() && SP_AssetBrowserG_s0066_8070()->mProps) {
                 if (*(bool*)(self + 0x84)) {
-                    GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const Vec4_s0066_8070*)&kColorDefaultA);
+                    (Vec4_s0066_8070*)GetColorProperty((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const cSPColorRGBA*)&kColorDefaultA);
                     void* pr1 = SP_AssetBrowserG_s0066_8070()->mProps;
                     float k1 = SP::GetPropertyFloat((const SP::cPropertyList *)pr1, 0x732bc7a2, 1.5f);
                     void* pr2 = SP_AssetBrowserG_s0066_8070()->mProps;
@@ -1480,33 +1479,33 @@ void FeedItem::FUN_00668070()
                     SPUICreateAnimationSequence((void **)&seqA, (void **)&inner);
                     float el = SPUIHelpers::GetElapsedSeconds();
                     float h = k2 * 0.5f;
-                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     tmp->Destroy();
-                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     tmp->Destroy();
-                    anim->AddAnimation(&seqA, *(void**)(self + 0xac), 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqA, (EA::COM::IRefCount*)*(void**)(self + 0xac), 0);
                     anim->RemoveAnimation(*(void**)(self + 0xa0), -1);
                     SPUICreateAnimationSequence((void **)&seqB, (void **)&inner);
                     float el2 = SPUIHelpers::GetElapsedSeconds();
-                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), *(void**)(self + 0xa0), 0);
+                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     tmp->Destroy();
-                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), *(void**)(self + 0xa0), 0);
+                    inner->AddAnimation((const AnimationStorage*)ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     tmp->Destroy();
-                    anim->AddAnimation(&seqB, *(void**)(self + 0xa0), 0);
+                    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqB, (EA::COM::IRefCount*)*(void**)(self + 0xa0), 0);
                     *(bool*)(self + 0x84) = false;
                     *(bool*)(self + 0x85) = true;
                     *(float*)(self + 0x88) = h;
                     seqB.Destroy();
                     seqA.Destroy();
                 }
-                unsigned c2 = ColorRGBAToU32((const float *)(GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const Vec4_s0066_8070*)&kColorDefaultB)));
+                unsigned c2 = ColorRGBAToU32((const float *)((Vec4_s0066_8070*)GetColorProperty((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const cSPColorRGBA*)&kColorDefaultB)));
                 anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
                 SPUICreateAnimationSequence((void **)&seqC, (void **)&inner);
-                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 tmp->Destroy();
-                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 tmp->Destroy();
-                anim->AddAnimation(&seqC, *(void**)(self + 0xb0), 0);
+                ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&seqC, (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
                 seqC.Destroy();
             }
         }
@@ -1571,7 +1570,6 @@ struct Animator_s0066_8550;
 void  __cdecl SetWindowRotation(UIWindowInterface* win, const F4* q);  // 0x00808230 (Spui/SPUIHelpers.h)
 static __forceinline void __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q) { SetWindowRotation((UIWindowInterface*)win, (const F4*)q); }
 static __forceinline unsigned ColorRGBAToU32(const Vec4_s0066_8550* c) { return ColorRGBAToU32((const float*)c); }        // 0x004580c0
-Vec4_s0066_8550* __cdecl GetPropertyColor_8550(Vec4_s0066_8550* out, void* props, unsigned key, Vec4_s0066_8550 def);  // 0x00666b20
 #pragma warning(disable: 4100)
 extern "C" double __cdecl sin(double);
 #pragma intrinsic(sin)
@@ -1662,7 +1660,7 @@ void FeedItem::FUN_00668550(unsigned dt)
             SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
             Vec4_s0066_8550 pulse;
             Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
-            GetPropertyColor_8550(&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, white);
+            GetColorProperty((cSPColorRGBA*)&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, *(const cSPColorRGBA*)&white);
             float speed = SP::GetPropertyFloat((const SP::cPropertyList *)(((cAssetBrowser*)SP::AssetBrowser())->mpProps), 0x7cb53b5, 1.0f);
             Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
             float k = ((float)sin(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
@@ -2041,7 +2039,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14c87a12, 1)));
     if (self->mWinB8) {
-        H::Count(gNumberHolder, self->mCount);
+        H::Count(((NumberHolder*)g_pTranslator), self->mCount);
         cString s;
         s.Load(0x21671745, (self->mCount != 1 ? 0xf4c87cf7 : 0xf4c87cf6), L"*Num Subscribers*");
         IWin* w8 = (IWin*)self->mWinB8;
@@ -2350,7 +2348,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     ((LayoutObj*)layout94)->Init((unsigned*)&key3, 1, 0x5b598fa);
   }
   ((cSPUILayout*)layout94)->SetParentWin((EA::UTFWin::IWindow*)((int)ref98), 1, 0x5b598fa);
-  ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
+  ((cSPUILayout*)layout94)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
   ReloadCallback((FeedItem_s0066_9430 *)this, (int)layout94, 1);
   void* handler = sub4;
   void* srv = SP::MessageServer();

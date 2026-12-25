@@ -3642,7 +3642,7 @@ struct il2c_m6_00a6b650 {
     }
 };
 
-bool  __cdecl WildcardMatch(const char*, const char*, bool);   // 0x0093d5d0
+namespace EA { namespace Text { bool WildcardMatch(const char*, const char*, bool); } }   // 0x0093d5d0
 extern wchar_t gEmptyString16[];  // 0x01667bac
 static __forceinline char* EmptyChars() { return (char*)gEmptyString16; }
 namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28
@@ -3768,7 +3768,7 @@ void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* 
     }
     HTNode_s00a6_b650* end = mHt48.mpBuckets[mHt48.muBucketCount];
     while (node != end) {
-        if (pattern == 0 || WildcardMatch(node->mKey.mpBegin, pattern, false)) {
+        if (pattern == 0 || EA::Text::WildcardMatch(node->mKey.mpBegin, pattern, false)) {
             Rec24_s00a6_b650 rec;
             rec.mS1.mpBegin = EmptyChars();
             rec.mS1.mpEnd   = EmptyChars();

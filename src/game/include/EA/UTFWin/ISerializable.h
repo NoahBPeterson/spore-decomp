@@ -14,7 +14,7 @@ namespace UTFWin {
 
 // dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 4)
-class ISerializable : public EA::COM::IUnknown32 /* +0x0 */ {
+class __declspec(novtable) ISerializable : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 6 retail slots, 6 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWin::Image)

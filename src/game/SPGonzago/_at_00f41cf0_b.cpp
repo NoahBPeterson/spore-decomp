@@ -121,6 +121,7 @@ struct ScenarioRecords {
     ScenarioRecord* mpRecords;      // +0x2c10
 };
 
+namespace s00f3de30 { class cX { public: void* FUN_00f3e8a0(int id); }; }   // 0x00f3e8a0
 namespace ns_f41dc0 {
 struct ScenarioObj { bool Eval427c0(); };   // 0x00f427c0, defined in SPTerrain/_at_00f40000.cpp
 }
@@ -143,7 +144,7 @@ struct ScenarioObj : ns_f41dc0::ScenarioObj {
     void Call41820(int param);      // 0x00f41820
     void Sub_00f41300();                // 0x00f41300
     void Sub_00f3c420();                // 0x00f3c420
-    void* CallE8a0(int param);      // 0x00f3e8a0
+    __forceinline void* CallE8a0(int id) { return ((s00f3de30::cX*)this)->FUN_00f3e8a0(id); }      // 0x00f3e8a0
     int  FUN_00f416b0(int idx, Action* a, int param, void* extra,
                       int zero1, int zero2, char* out, int flag); // 0x00f416b0
     char FUN_00f404d0(int param, int idx);                        // 0x00f404d0

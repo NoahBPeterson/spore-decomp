@@ -60,6 +60,13 @@ namespace SP { class cTerrainSphere; }
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
 };
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+    bool Flag389();  // 0x00c0c100
+};
+struct C_00c0c1b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Get();  // 0x00c0c1b0
+};
 struct cAvatar_s00c0_c120 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsDisplayMode();  // 0x00c0c120
 };
@@ -181,8 +188,8 @@ struct cCreature {                                      // cSPCreatureCitizen-is
     u8  mFlagsB58;                                      // +0xb58
 
     u8      IsLeader();                                 // 0x00c232d0
-    u8      Flag388();                                  // 0x00c0c0e0
-    u8      Flag389();                                  // 0x00c0c100
+    __forceinline u8 Flag388() { return ((C_s00c0_bd70*)this)->Flag388(); }  // 0x00c0c0e0
+    __forceinline u8 Flag389() { return ((C_s00c0_bd70*)this)->Flag389(); }  // 0x00c0c100
     int     FUN_00c22dc0();                             // 0x00c22dc0
 };
 struct cCtxTag {
@@ -446,7 +453,6 @@ namespace SP { class cIApp; cIApp* App(); }      // 0x0067dd10; SP::App, declare
 extern "C" void GetDefaultAllocator_009512c0() throw(...);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
 extern "C" float* FUN_00ac8f00(float* out, void* properties, uint32_t id, cSPVector2 fallback) throw(...); // 0x00ac8f00
-void* __fastcall GetTuningValue(void* pItem);    // 0x00c04590
 struct cCreatureModeTuning {
     uint8_t mPad000[0xb4];
     void* mpProperties;
@@ -891,7 +897,6 @@ virtual void v14();
 void  VerbTray_Update(float value);                      // 0x00d4a930
 extern "C" void  TextStyleRemove(unsigned int guid, int arg) throw(...);          // 0x00c17350
 void  EA_Locale_SetNumberString(int value, int hi, void* out, unsigned int radix); // 0x00881ae0
-int   FUN_00c0c1b0(cAvatar_s00d2_dd20* p);                          // 0x00c0c1b0
 extern "C" double GetCurrentDNA() throw(...);                                   // 0x00d2e350
 extern "C" int   IsHUDHidden() throw(...);                                    // 0x00d2e490
 class cCreatureDisplayStrategy_s00d2_dd20 {
@@ -1022,7 +1027,7 @@ struct cCreatureDisplayStrategyA_s00d2aec0 {
     void SetPosseWindowState(uint32_t id, bool visible);
 };
 
-extern bool FUN_00809970();                                             // 0x00809970
+int HasActiveModalWindow();                                             // 0x00809970
 extern "C" float g_01687a00 = 0.0f;                                     // 0x01687a00
 float kMadMax = 0.0f;                                                   // 0x01687a0c
 extern "C" float g_01687a10 = 0.0f;                                     // 0x01687a10
@@ -1112,7 +1117,6 @@ void* PosseSim_Instance();                                              // 0x00d
 struct cPosseSimulator_s00d2aec0 {
     uint32_t GetMemberCount();                                          // 0x00d52e10
 };
-void* FUN_009512d0_s00d2aec0(int size, int align, const char* pName, void* pAlloc); // 0x009512d0
 extern "C" const char g_0147a458[];                                     // 0x0147a458
 struct cCreatureDisplayStrategyE_s00d2aec0 {
     uint8_t pad00[0x5c];
@@ -1146,7 +1150,7 @@ public:
 };
 
 struct cGonzagoTimerLike_s00d2ba60 {
-    cGonzagoTimerLike_s00d2ba60();                                  // 0x00b63890 constructor
+    __forceinline cGonzagoTimerLike_s00d2ba60() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer(); }  // 0x00b63890 constructor
     void ShutdownTimer() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
     uint32_t mStorage[8];                                           // complete 0x20-byte timer view
 };
@@ -1235,7 +1239,7 @@ void cCreatureDisplayStrategyC_s00d2aec0::UpdateTimerVisibility(cTimerVisTarget_
     if (pTarget->mSuppressed == 0)
     {
         cTriggerMgrState_s00d2aec0* pTrig = ((cTriggerMgrState_s00d2aec0 *)SP::TribeRelationshipManager());
-        if (pTrig->mState != 1 && pTrig->mState != 2 && !FUN_00809970())
+        if (pTrig->mState != 1 && pTrig->mState != 2 && !(char)HasActiveModalWindow())
         {
             cSimBlob_s00d2aec0* pSim = &pTarget->mSim;
             if (pSim->NodeRatio() * g_01687a00 < g_01687a10)
@@ -1370,7 +1374,7 @@ void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
     if (mpPosse->mItems.Size() >= ((cPosseSimulator_s00d2aec0*)PosseSim_Instance())->GetMemberCount())
         return;
 
-    void* pMem = FUN_009512d0_s00d2aec0(0x14c, 4, g_0147a458, EA::UTFWin::GetDefaultAllocator());
+    void* pMem = AllocAligned(0x14c, 4, g_0147a458, (EA::Allocator::ICoreAllocator*)EA::UTFWin::GetDefaultAllocator());
     cPosseItem_s00d2aec0* pNew = pMem ? (cPosseItem_s00d2aec0*)((cSPUIPosseItem3*)pMem)->ctor((int)&gPosseItemParam_00d2c2e0[3]) : 0;
     mpPosse->AddItem(pNew);
     mpPosse->SetSelectedItem((void*)1);
@@ -1756,8 +1760,8 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     ((cSPUIPosse*)pPosse)->PosseCtor();
 
     void* pItemId = GetItemID(SP::NounManager());
-    void* pValueA = GetTuningValue(((void**)pItemId)[0]);
-    void* pValueB = GetTuningValue(((void**)pItemId)[1]);
+    void* pValueA = ((COps_s00c0_4590*)((void**)pItemId)[0])->FUN_00c04590();
+    void* pValueB = ((COps_s00c0_4590*)((void**)pItemId)[1])->FUN_00c04590();
     AddPosseItem(pValueA);
     AddPosseItem(pValueB);
 
@@ -2282,7 +2286,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
     }
 
     cAvatar_s00d2_dd20* newTarget = (cAvatar_s00d2_dd20*)BuildingTarget((cSPCreatureBase*)(((cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget())));
-    int hint = FUN_00c0c1b0(avatar);
+    int hint = ((C_00c0c1b0*)avatar)->Get();
     unsigned char newFlag = (newTarget != 0) ? newTarget->mField137 : 1;
 
     if (newTarget != mpAvatarTarget || hint != mPrevHint || newFlag != mPrevFlag) {

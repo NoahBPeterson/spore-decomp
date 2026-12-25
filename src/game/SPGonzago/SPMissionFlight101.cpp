@@ -215,7 +215,7 @@ public:
     __forceinline bool BaseInit() { return ((cMissionMultiStep_s00c5_a580*)this)->Init(); }
     void Fulfill();                              // 0x00c558f0
     bool BindTarget();                           // 0x00c557c0
-    void* GetText(uint32_t nPropertyId, void* pParam);
+    __forceinline void GetText(uint32_t nPropertyId, void* pParam) { ((SP::cSPMission*)this)->GetText(nPropertyId, (eastl::basic_string<wchar_t, eastl::allocator>*)pParam); }   // 0x00c487d0
     void* GetSubMissionMediumText(void* pParam);
     void* GetSubMissionLongText(void* pParam);
 

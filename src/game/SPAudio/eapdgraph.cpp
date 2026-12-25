@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+void NoOp(void);   // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_draw(EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4f050
 namespace EA { namespace Audio { namespace Eapd { struct t_linetraverser; } } }
@@ -385,7 +386,7 @@ const char* rtext_gettag(t_rtext* r);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    sys_gui(const char* fmt, ...);
+#define sys_gui ((void (*)(const char* fmt, ...))&::NoOp)   // 0x00c2e4e0
 }
 }
 }
@@ -625,7 +626,7 @@ void      canvas_create_editor(t_glist* x, int flag);                           
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      canvas_drawredrect(t_glist_s00a4_e2e0* x, int doit);                    // 0xa4a9a0
+void      canvas_drawredrect(t_glist* x, int doit);                    // 0xa4a9a0
 }
 }
 }
@@ -702,7 +703,7 @@ void      glist_drawiofor(t_glist* x, t_text* o, int firsttime,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      SetSerializer(const char* fmt, ...);                         // 0xc2e4e0
+#define SetSerializer ((void (*)(const char* fmt, ...))&::NoOp)   // 0x00c2e4e0
 }
 }
 }
@@ -1322,9 +1323,9 @@ void glist_redraw(t_glist_s00a4_e2e0* x)
         for (t_gobj_s00a4_e2e0* y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t); y; y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t))
             SetSerializer(".x%lx.c coords l%lx %d %d %d %d\n", glist_getcanvas(x), y,
                           t.tr_lx1, t.tr_ly1, t.tr_lx2, t.tr_ly2);
-        canvas_drawredrect(x, 0);
+        canvas_drawredrect((t_glist*)x, 0);
         if (x->gl_flags & 0x80)
-            canvas_drawredrect(x, 1);
+            canvas_drawredrect((t_glist*)x, 1);
     }
     if (x->gl_owner && glist_isvisible(x->gl_owner)) {
         graph_vis((t_gobj*)x, (t_glist*)x->gl_owner, 0);

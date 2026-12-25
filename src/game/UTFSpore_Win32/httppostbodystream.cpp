@@ -299,6 +299,7 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 // ---- items of slice s0060b730 end
 
 // ---- items of slice s00945ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct BasicString { BasicString* append(const char* first, const char* last); };  // 0x00455d60
 namespace eastl {
 } struct StrStub {
     char* mpBegin;
@@ -306,7 +307,7 @@ namespace eastl {
     char* mpCapacity;
     int   mAlloc;
     void assign(const char* first, const char* last);
-    void append(const char* first, const char* last);   // 0x00455d60
+    __forceinline void append(const char* first, const char* last) { ((BasicString*)this)->append(first, last); }
     void appendFixed(const char* first, const char* last);   // 0x0060a150 (fixed_string<char>::append)
     ~StrStub() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -514,7 +515,7 @@ struct StrStub_s0094_6dc0 {
     }
 
     void assign(const char* first, const char* last);     // 0x00454cb0
-    void append(const char* first, const char* last);     // 0x00455d60
+    __forceinline void append(const char* first, const char* last) { ((BasicString*)this)->append(first, last); }
     void RangeInitialize(unsigned n);                      // 0x00475ab0
     unsigned find(char c, unsigned pos) const;             // 0x00607580
 };

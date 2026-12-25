@@ -19,3 +19,7 @@
 0169a284 gQuarterSineStep
 0169a288 gQuarterSineScale
 0169a37c gVehiclePathInvalidPosition
+014749ec gVehicleTemplateIDs
+0157d29c kCargoTypeString
+0157d2b0 kLocomotionString
+0157d2bc kPurposeString

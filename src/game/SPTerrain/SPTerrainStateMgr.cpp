@@ -143,7 +143,11 @@ struct TerrainMgr_s00fbacb0 {
 struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
 extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, Key_s00fbc130*) throw(...);  // 0x006a1250
 void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
-void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
+void FUN_0067ff30(float, float, float, float*, float*, float*);  // SPEngine/_at_00670000.cpp
+__forceinline void RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2)
+{
+    FUN_0067ff30(rgb.x, rgb.y, rgb.z, p0, p1, p2);
+}
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
 
 struct IRefObject_00fbc130 {
@@ -514,8 +518,6 @@ struct cTerrainStateMgr_s00fbf570 {
     {
         ((cTerrainStateMgr_00fbc130*)this)->UpdateLightColors(t, flags != 0);
     }
-    void ComputeSunLight(Vec2* out, float altitude, int a);          // 0x00fb9610
-    float GetSunAngleFactor(float altitude);                         // 0x00fb9740
     __forceinline void UpdateWater();                                // 0x00fbdc60
     __forceinline void BuildSunLights(cLightBuffer_s00fbf570* out, int flags)  // 0x00fbc290
     {
@@ -754,13 +756,14 @@ struct ITerrainSphereRetail {
 
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
 
-IImageManager* GetImageSrc();  // 0x0067dd60
+__forceinline IImageManager* GetImageSrc() { return (IImageManager*)SP::TextureManager(); }  // 0x0067dd60
 IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
 SP::cIPropertyManager* PropertyManager();                    // 0x0067de30
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
-float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
+extern "C" float __cdecl FUN_00fc2040(float, float);         // SPTerrain/SPTerrainTerraform.cpp
+__forceinline float CalculateTerraformScore(float a, float b) { return ::SP::FUN_00fc2040(a, b); }  // 0x00fc2040
 }  // namespace SP
 
 __forceinline unsigned char IsWorldFlagSet(int flag) { return FUN_00685520(flag); }                  // 0x00685520
@@ -1280,7 +1283,9 @@ struct cPlanetLike {
     void ApplyTuning();                                     // 0x00fb8ae0
     float ComputeAmbient();                                 // 0x00fb88d0
     __declspec(noinline) Vec3* SampleTerrainRampColor(Vec3* out, float phase);   // 0x00fb8dd0
-    void BlendPhaseColorRow50c(Vec4* out);                  // 0x00fb9ad0
+    void BlendPhaseColorRow50c(float* out);                 // 0x00fb9ad0
+    float* ComputeSunLight(float* out, float altitude, int a);  // 0x00fb9610
+    double GetSunAngleFactor(float altitude);                   // 0x00fb9740
     __declspec(noinline) void BlendPhaseColorRow54c(Vec4* out);                  // 0x00fb9ca0
     void LookupAnimTintColor(int flag);                     // 0x00fb9500
 };
@@ -2314,8 +2319,8 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     mOut34c = m0b4;
 
     Vec2 sun;
-    ComputeSunLight(&sun, altitude, lightArg);
-    float angleFactor = GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
+    ((cPlanetLike*)this)->ComputeSunLight((float*)&sun, altitude, lightArg);
+    float angleFactor = ((cPlanetLike*)this)->GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
     float dayFraction = 1.0f - mTimeOfDay;
     Vec3 skyColor = EvalColorCurve_s00fbf570(&mSkyColorCurve, dayFraction);
     float skyAmount = EvalCurve_s00fbf570(&mSkyAmountCurve, altitude);
@@ -3364,7 +3369,7 @@ void cPlanetLike::RebuildColorRamp()
 {
     {
         Vec4 sample;
-        BlendPhaseColorRow50c(&sample);
+        BlendPhaseColorRow50c((float*)&sample);
         mStateParms.mOutputParms.mPtA.x = sample.x;
         mStateParms.mOutputParms.mPtA.y = sample.y;
         mStateParms.mOutputParms.mPtA.z = sample.z;

@@ -15,24 +15,24 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a52780@@YAXPAD@Z  00a52780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a527f0@@YAPAXUt_symbol@Eapd@Audio@EA@@@Z  00a527f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a52840  00a52840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?Clear@VoiceList@port_00a52ff0@@QAEXXZ  00a53450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?FreeBuckets@ParamTable@port_00a52ff0@@QAEXPAPAUParamNode@2@I@Z  00a53490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?SetPaused@Play@port_00a52ff0@@QAEX_N@Z  00a53500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_setpausedf@port_00a52ff0@@YAXPAUt_play@1@M@Z  00a53560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?PopFront@VoiceList@port_00a52ff0@@QAEXXZ  00a535a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?AllocNode@ParamTable@port_00a52ff0@@QAEPAUParamNode@2@PBUParamPair@2@@Z  00a535e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ??0ParamIter@port_00a52ff0@@QAE@PAUParamTable@1@@Z  00a53640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?Next@ParamIter@port_00a52ff0@@QAE_NPAUSymbol@2@PAUAtomValue@2@@Z  00a536a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?Bucket_a53730@ParamTable_a53730@port_00a52ff0@@QAE?AUBucketIter_a53730@2@PBUSymbol@2@UBucketTag@2@1@Z  00a53730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?UpdatePlaying@Play@port_00a52ff0@@QAEXXZ  00a537e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?SetPlaying@Play@port_00a52ff0@@QAEXXZ  00a53860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_updateplaying@port_00a52ff0@@YAXPAUt_play@1@@Z  00a538d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ??0VoiceListCtor@port_00a52ff0@@QAE@PAVFixedPool@1@@Z  00a53970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_step@port_00a52ff0@@YAHPAX@Z  00a539d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?PushBack@VoiceList@port_00a52ff0@@QAEXPAUListLink@2@PBI@Z  00a53a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?GetParam@Play@port_00a52ff0@@QAE_NIPAUAtomValue@2@@Z  00a53a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?LocateOrInsert@ParamTable@port_00a52ff0@@QAEPAUParamPair@2@PBUSymbol@2@@Z  00a53c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ??0VoiceListByName@port_00a52ff0@@QAE@PAX@Z  00a53c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?Clear@VoiceList@Eapd@Audio@EA@@QAEXXZ  00a53450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?FreeBuckets@ParamTable@Eapd@Audio@EA@@QAEXPAPAUParamNode@234@I@Z  00a53490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?SetPaused@Play@Eapd@Audio@EA@@QAEX_N@Z  00a53500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_setpausedf@Eapd@Audio@EA@@YAXPAUt_play@123@M@Z  00a53560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?PopFront@VoiceList@Eapd@Audio@EA@@QAEXXZ  00a535a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?AllocNode@ParamTable@Eapd@Audio@EA@@QAEPAUParamNode@234@PBUParamPair@234@@Z  00a535e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ??0ParamIter@Eapd@Audio@EA@@QAE@PAUParamTable@123@@Z  00a53640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?Next@ParamIter@Eapd@Audio@EA@@QAE_NPAUSymbol@234@PAUAtomValue@234@@Z  00a536a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?Bucket_a53730@ParamTable_a53730@Eapd@Audio@EA@@QAE?AUBucketIter_a53730@234@PBUSymbol@234@UBucketTag@234@1@Z  00a53730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?UpdatePlaying@Play@Eapd@Audio@EA@@QAEXXZ  00a537e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?SetPlaying@Play@Eapd@Audio@EA@@QAEXXZ  00a53860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_updateplaying@Eapd@Audio@EA@@YAXPAUt_play@123@@Z  00a538d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ??0VoiceListCtor@Eapd@Audio@EA@@QAE@PAVFixedPool@123@@Z  00a53970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?artists_play_step@Eapd@Audio@EA@@YAHPAX@Z  00a539d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?PushBack@VoiceList@Eapd@Audio@EA@@QAEXPAUListLink@234@PBI@Z  00a53a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?GetParam@Play@Eapd@Audio@EA@@QAE_NIPAUAtomValue@234@@Z  00a53a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?LocateOrInsert@ParamTable@Eapd@Audio@EA@@QAEPAUParamPair@234@PBUSymbol@234@@Z  00a53c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ??0VoiceListByName@Eapd@Audio@EA@@QAE@PAX@Z  00a53c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?add_bang@port_00a53f90@@YAXPAUFAtom@1@@Z  00a54890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?add_float@port_00a53f90@@YAXPAUFAtom@1@M@Z  00a548f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?sub_bang@port_00a53f90@@YAXPAUFAtom@1@@Z  00a549b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -47,28 +47,28 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?max_float@port_00a53f90@@YAXPAUFAtom@1@M@Z  00a54ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?min_bang@port_00a53f90@@YAXPAUFAtom@1@@Z  00a54fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?min_float@port_00a53f90@@YAXPAUFAtom@1@M@Z  00a55020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a54f60  00a54f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a55090  00a55090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop1_min_new@Eapd@Audio@EA@@YAPAXM@Z  00a54f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop2_ee_new@Eapd@Audio@EA@@YAPAXM@Z  00a55090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getEq@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a550e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setEq@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getNe@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setNe@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getGt@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setGt@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a553d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?getGe@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a554a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?setGe@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?getLt@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a555e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?setLt@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop2_lt_bang@Eapd@Audio@EA@@YAXPAX@Z  00a554a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop2_lt_float@Eapd@Audio@EA@@YAXPAXM@Z  00a55510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop2_ge_bang@Eapd@Audio@EA@@YAXPAX@Z  00a555e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop2_ge_float@Eapd@Audio@EA@@YAXPAXM@Z  00a55650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getLe@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setLe@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getBitAnd@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setBitAnd@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a558d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?getDiv@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?setDiv@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop3_la_bang@Eapd@Audio@EA@@YAXPAX@Z  00a55990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop3_la_float@Eapd@Audio@EA@@YAXPAXM@Z  00a55a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getBitOr@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setBitOr@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?getAndL@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?setAndL@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop3_lo_bang@Eapd@Audio@EA@@YAXPAX@Z  00a55c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?binop3_lo_float@Eapd@Audio@EA@@YAXPAXM@Z  00a55c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getShl@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?setShl@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a55dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?getShr@port_00a550e0@@YAXPAUtOutNode@1@@Z  00a55e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -86,25 +86,25 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?spTanClassFactory@port_00a550e0@@YAHXZ  00a563b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?spTanPerform@port_00a550e0@@YAXPAUtOutNode@1@M@Z  00a563e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?atan_new@Eapd@Audio@EA@@YAPAXXZ  00a56460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a56490  00a56490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?atan_float@Eapd@Audio@EA@@YAXPAXM@Z  00a56490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?atan2_new@Eapd@Audio@EA@@YAPAXXZ  00a564f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?atan2_float@Eapd@Audio@EA@@YAXPAXM@Z  00a56540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?sqrt_new@Eapd@Audio@EA@@YAPAXXZ  00a565d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a56600  00a56600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?sqrt_float@Eapd@Audio@EA@@YAXPAXM@Z  00a56600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?log_new@Eapd@Audio@EA@@YAPAXXZ  00a56670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a566a0  00a566a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?log_float@Eapd@Audio@EA@@YAXPAXM@Z  00a566a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?exp_new@Eapd@Audio@EA@@YAPAXXZ  00a56720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a56750  00a56750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?exp_float@Eapd@Audio@EA@@YAXPAXM@Z  00a56750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?abs_new@Eapd@Audio@EA@@YAPAXXZ  00a567e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a56810  00a56810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?abs_float@Eapd@Audio@EA@@YAXPAXM@Z  00a56810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?clip_new@Eapd@Audio@EA@@YAPAXMM@Z  00a56870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?random_uniform@Eapd@Audio@EA@@YAII@Z  00a5ec90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?random_seed@Eapd@Audio@EA@@YAXI@Z  00a5ecb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?random_seed_method@Eapd@Audio@EA@@YAXPADI@Z  00a5ecc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?random_new@Eapd@Audio@EA@@YAPAXM@Z  00a5ece0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?clip_float@Eapd@Audio@EA@@YAXPAXM@Z  00a568d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a598f0@@YAPAXM@Z  00a598f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a59940@@YAXPAUPdObject@@@Z  00a59940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?pdint_new@Eapd@Audio@EA@@YAPAXM@Z  00a598f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?pdint_bang@Eapd@Audio@EA@@YAXPAUt_pdfloat@@@Z  00a59940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a5d5f0  00a5d5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  _FUN_00a5d700  00a5d700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?makenote_free_all@@YAXPAX@Z  00a5ddc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
@@ -129,5 +129,5 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a588d0@Eapd@Audio@EA@@YAXPAXIPBDHPAUAtom@123@@Z  00a588d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a58920@Eapd@Audio@EA@@YAXPAX@Z  00a58920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?NewBuckets@CollTable@Eapd@Audio@EA@@QAEPAPAUCollNode@234@I@Z  00a57880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a50000.cpp  ?Init@Play@port_00a52ff0@@QAE_NPAUInitAllocator@2@II@Z  00a53b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?Init@Play@Eapd@Audio@EA@@QAE_NPAUInitAllocator@234@II@Z  00a53b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a527b0@@YAXPAUControlObject@@Ut_symbol@Eapd@Audio@EA@@@Z  00a527b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
