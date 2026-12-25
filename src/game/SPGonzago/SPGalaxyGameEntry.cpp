@@ -15036,7 +15036,7 @@ void cGalaxyGameEntryMode::ReleaseOwned()
 #define PV8_s00de_e450 PV4_s00de_e450 PV4_s00de_e450
 #define PV16_s00de_e450 PV8_s00de_e450 PV8_s00de_e450
 namespace SP { namespace Editor {
-class cEditorLaunchData_s005a_8d20 { public: cEditorLaunchData_s005a_8d20(); };          // 0x005a9080
+struct cEditorLaunchData_s005a_8d20;
 bool Launch(cEditorLaunchData_s005a_8d20* data);                                       // 0x005a9200
 extern unsigned kValidationLevel_015da7c4[4];                                          // 0x015da7c4
 } }
@@ -15165,7 +15165,7 @@ bool cGalaxyUIHandler_s00de_e450::HandleMessage(unsigned id, void* data)
         if (mDelay == 0) {
             ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish(0);
             void* const memory = (void*)FUN_00f473a0(0x9c, (const char*)"App", 0, 0, (const char*)0, 0);
-            cPublishLaunchData* const launch = memory ? (cPublishLaunchData*)new (memory) SP::Editor::cEditorLaunchData_s005a_8d20 : 0;
+            cPublishLaunchData* const launch = memory ? (cPublishLaunchData*)((tHost*)memory)->FUN_005a9080() : 0;
             if (launch)
                 launch->AddRef();
             launch->m0c = mEditorID;
