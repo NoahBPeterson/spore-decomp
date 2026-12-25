@@ -12,6 +12,8 @@ float g_defR = 0.0f;            // 0x016c5a60
 float g_defG = 0.0f;            // 0x016c5a64
 float g_defB = 0.0f;            // 0x016c5a68
 #include <math.h>
+#include "sse_helpers.h"
+#include "cSPTransform.h"
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -200,76 +202,66 @@ SP::cPlanetaryArtifact::cPlanetaryArtifact()
 }
 
 
+struct SpaceModeSettings { uint8_t mPad00[0x138]; float mFarDistance; float mFarScale; };   // +0x138, +0x13c
+static __forceinline Vector3 Between(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+#define VCALL0(R, o, off) ((R (__thiscall*)(void*))VF(o, off))((void*)(o))
+static __forceinline float Approach(float from, float to, float t)
+{
+    float result = from;
+    if (result != to) {
+        t = SseClamp(t, 0.0f, 1.0f);
+        if (t != 1.0f)
+            to = (to - from) * t + from;
+        result = to;
+    }
+    return result;
+}
 // @ 0x00e90e00
 void cSpatialObjectView::Update_90e00(int a, int b)
 {
-    cModel* model = GetModel();
-    float f1c = model ? model->mField18 : DAT_01485720;
+    cModel* const model = GetModel();
+    const float oldScale = model ? model->mField18 : 1.0f;
     HandleSimulationUpdate(a, b);
 
-    cSpatialObject* o = mpObject;
-    cModel* m = 0;
-    if (o != 0)
-        m = (cModel*)((void*(__thiscall*)(void*, uint32_t))VF(o, 0xb8))(o, 0x2dd8c33);
-
+    void* const object = *(void**)((char*)this + 0xc);
+    cModel* const artifact = object ? (cModel*)((void*(__thiscall*)(void*, uint32_t))VF(object, 0xb8))(object, 0x2dd8c33) : 0;
     if (model == 0)
         return;
 
-    float f3c = DAT_01485720;
-    if (m->mField648 > g_thr)
-        f3c = m->mField648;
+    float scale = 1.0f;
+    if (artifact->mField648 > g_thr)
+        scale = artifact->mField648;
 
-    float xmm1 = f3c;
-    if (m->mbField65d != 0) {
-        float ax = ((float*)AppModeSpace())[0x138 / 4];
-        float ay = ((float*)AppModeSpace())[0x13c / 4];
-        if (m->mField644 > g_thr)
-            ay = m->mField644;
+    if (artifact->mbField65d) {
+        const float farDistance = ((SpaceModeSettings*)AppModeSpace())->mFarDistance;
+        float farScale = ((SpaceModeSettings*)AppModeSpace())->mFarScale;
+        if (artifact->mField644 > g_thr)
+            farScale = artifact->mField644;
 
-        void* g = SP::App();
-        void* q = ((void*(__thiscall*)(void*))VF(g, 0x50))(g);
-        void* r = ((void*(__thiscall*)(void*))VF(q, 0x1c))(q);
-        Vector3 pv;
-        if (r != 0)
-            ((SP::cViewer*)r)->GetCameraLocationInfo((cSPVector3*)&pv, 0, 0, 0);
-        Vector3 w;
-        w.x = pv.x;
-        w.y = pv.y;
-        w.z = pv.z;
-        float* c0 = (float*)((PlanetModelOps*)SP::PlanetModel())->DirectionToSurfacePosition(&w, &pv);
-        float dx = f1c - c0[0];
-        float dy = ay - c0[1];
-        float dz = pv.z - c0[2];
-        float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-        if (dist > ax)
-            xmm1 = ay * f3c;
-        else
-            xmm1 = f3c;
+        Vector3 camera;
+        void* const app = SP::App();
+        void* const layer = VCALL0(void*, app, 0x50);
+        SP::cViewer* const viewer = VCALL0(SP::cViewer*, layer, 0x1c);
+        if (viewer)
+            viewer->GetCameraLocationInfo((cSPVector3*)&camera, 0, 0, 0);
+        Vector3 ground;
+        const Vector3& surface = *(const Vector3*)((PlanetModelOps*)SP::PlanetModel())->DirectionToSurfacePosition(&ground, &camera);
+        float square = (camera.y - surface.y) * (camera.y - surface.y);
+        square += (camera.z - surface.z) * (camera.z - surface.z);
+        square += (camera.x - surface.x) * (camera.x - surface.x);
+        if (sqrtf(square) > farDistance)
+            scale = farScale * scale;
     }
 
-    float xmm0 = m->mField660;
-    if (xmm0 >= 0.0f) {
-        xmm0 = xmm0 * xmm1;
-        xmm1 = xmm0;
-    }
-    float t = ((float)a) * g_k13f6a30;
-    if (t < 0.0f) t = 0.0f;
-    if (t > 1.0f) t = 1.0f;
-    xmm0 = xmm1;
-    model->mField0a++;
-    model->mField18 = xmm0;
+    if (artifact->mField660 >= 0.0f)
+        scale = artifact->mField660 * scale;
+    ((cSPTransform*)&model->mField08)->SetScale(Approach(oldScale, scale, (uint32_t)a * 0.008f));
 
-    if (m->mField640 != 0) {
-        unsigned __int64 now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
-        unsigned old = m->mField640;
-        unsigned cur = (unsigned)(now / 1000);   // 64-bit unsigned divide (the C runtime's _aulldiv)
-        if (old < cur) {
-            unsigned d = cur - old;
-            if (d >= 0x129) {
-                float v2 = (float)b * g_k13f9428 * g_k13f26dc;
-                model->mField58 = model->mField58 - v2;
-            }
-        }
+    if (artifact->mField640 != 0) {
+        const uint32_t now = (uint32_t)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 1000);
+        if (artifact->mField640 < now && now - artifact->mField640 >= 0x129)
+            model->mField58 -= (uint32_t)b * g_k13f26dc * g_k13f9428;
     }
 }
 

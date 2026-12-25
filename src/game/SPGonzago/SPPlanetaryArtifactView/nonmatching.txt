@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00e90e00 8 slot: c2force-equivalent (two slot directives), 604 of 604 bytes, 99% closeness. Rewritten: the scale is blended by an inline helper with a clamped step, and the squares are added as y, z, x. Left: retail keeps the old scale at [esp+0x14] and the far distance at [esp+0x10], ours the other way round.

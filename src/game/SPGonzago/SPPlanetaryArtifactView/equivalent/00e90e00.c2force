@@ -1,0 +1,4 @@
+# 0x00e90e00: c2's choices that make cl 15.00 build retail's bytes from SPPlanetaryArtifactView.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+slot ?Update_90e00@cSpatialObjectView@@QAEXHH@Z _farDistance$17110 -36
+slot ?Update_90e00@cSpatialObjectView@@QAEXHH@Z _oldScale$ -32
