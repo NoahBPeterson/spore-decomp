@@ -415,7 +415,6 @@ struct SListVt_s00fc_d170 {
     virtual SNode* GetAt(unsigned idx);     // +0x30
 };
 }
-inline void RaiseTo(unsigned& v, unsigned o) { if (v < o) v = o; }
 
 // @ 0x00fcc810
 namespace rw {
