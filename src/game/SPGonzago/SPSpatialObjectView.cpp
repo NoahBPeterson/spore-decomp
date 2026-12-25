@@ -36,6 +36,7 @@ using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPTransform.h"
 #include "SP/Accessor.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoAccessor.h"
@@ -55,7 +56,7 @@ using SP::cGonzagoTimer;
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
-namespace SP { cSim_s00b4_8110* GonzagoPhysics(); }                                         // 0x00b3d310
+namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }                   // 0x00b3d310
 namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); }   // 0x00b3d350
 extern "C" void* FUN_00ae66d0(void* p) throw(...);                                             // 0x00ae66d0
 extern "C" void* FUN_00efe5a0() throw(...);                                                    // 0x00efe5a0
@@ -138,15 +139,12 @@ struct cSpatialObject_s00e9_2ca0 {
 
     // effect-list helpers (retail methods on cSpatialObject).
     void* FindEffectRaw(uint32_t id);        // 0x00c888e0
-    bool  GetEffect(uint32_t id);            // 0x00c88910
     void  KillEffect(uint32_t id, int flag); // 0x00c8ad30
     void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
     void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
     void  sub_b1a0(int id);                  // 0x00c8b1a0
     void  sub_b210(int id);                  // 0x00c8b210
-    void  c88550_f(float dt);                // 0x00c88550
     void  c8aa60_f();                        // 0x00c8aa60
-    bool  c888c0_f();                        // 0x00c888c0
     void  c89d60_f(void* msg);               // 0x00c89d60
 };
 class cSpatialObjectView_s00e9_2ca0 {
@@ -202,7 +200,6 @@ virtual void v24();
     char    pad_33[1];
 
     void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
-    void v926d0(void* model);                                     // 0x00e926d0
 };
 class cTribeToolView : public cSpatialObjectView_s00e9_2ca0 {
 public:
@@ -227,18 +224,15 @@ inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 // flat helpers/classes used by HandleSimulationUpdate (0x00e92ca0)
 #define FU8(p, off)  (*(uint8_t*)((char*)(p) + (off)))
 extern "C" char g_16c5b34[];                           // 0x016c5b34 identity rotation
-void*    sim_b3d310();                                  // 0x00b3d310
 void     e92a10_c(void* p);                             // 0x00e92a10
-float*   b46d660(float* a, float* b);                   // 0x0046d660
+float*   Matrix33ToQuaternion(float* out, const float* m);   // 0x0046d660
 void     b69b1c0(void* out, void* a, void* b);          // 0x0069b1c0
 class cSimB {                                           // 0x00b48770 / 0x00b45480
 public:
-    void         Fn_b48770(void* obj, bool flag);
     unsigned int GetFlag(void* obj);
 };
-class cCombatantB { public: bool TakeDefaultPoint(Vector3* out); };   // 0x00bfcb90
-class cSPTransformOps { public: void* Assign(const void* src); };     // 0x00537dc0
-float* Matrix3FromQuaternionFill(float* out, void* q);                // 0x0059c190
+struct Sim { bool TakeDefaultPoint(Vector3* out); };   // 0x00bfcb90, defined in SPGonzago/SPCombatant.cpp
+class cSpatialObjectData { public: bool IsActive(); };   // 0x00c888c0, defined in SPGonzago/SmallFunctions.cpp
 // ---- items of slice s00e92ca0 end
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -255,7 +249,7 @@ struct SpatialA {
     uint8_t bA6;   // 0xa6
     uint8_t bA7;   // 0xa7
     void SetValue(float v);
-    void Sync(int v);
+    void Sync(float v);
     void MaybeCall();
 };
 struct GameData {
@@ -368,7 +362,7 @@ virtual void v87();
     virtual void v88();
     virtual void v89();
 };
-struct PlanetCall { void v(void* obj); };   // 0x00b3e810 (ret 4)
+struct ThisObj { void Refresh(void* param); };   // 0x00b3e810, defined in SPGonzago/_at_00b30000.cpp
 struct SpatialPos {
     char  pad00[4];
     float x;   // 0x04
@@ -436,14 +430,6 @@ struct SpatialModel {
     uint32_t m94;   // 0x94
     uint32_t m98;   // 0x98
     void SetModelKey3(uint32_t* key);
-};
-struct Effects {
-    char  pad00[0xc0];
-    char* mpBegin;   // 0xc0
-    char* mpEnd;     // 0xc4
-    void  StopEffect(int id, int a);
-    void  F00(int id, float v);
-    void  F30(int id, int* v);
 };
 struct VObj174 {
 virtual void     v000();
@@ -576,7 +562,6 @@ struct XformMsg {
     float    mPosZ;       // +0x0c
     float    mScale;      // +0x10
     Matrix33_s00c8_aa60 mMatrix;     // +0x14
-    void Init();          // 0x00434040
 };
 }
 struct EffectsMgr {
@@ -612,7 +597,7 @@ virtual void v28();
 
 
 // @ 0x00c88550
-void SpatialA::Sync(int v)
+__declspec(noinline) void SpatialA::Sync(float v)
 { (void)v; if (f64 != f7c) f64 = f7c; }
 
 // @ 0x00c885b0
@@ -695,7 +680,7 @@ void SpatialPos::Fn()
 {
     if (SP::PlanetModel()) {
         if (x * x + y * y + z * z > 0.001f)
-            ((PlanetCall*)SP::GonzagoPhysics())->v(this);
+            ((ThisObj*)SP::GonzagoPhysics())->Refresh(this);
     }
 }
 
@@ -710,7 +695,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::FindEntry(int id)
 }
 
 // @ 0x00c88910
-bool Simulator::cSpatialObject::HasEffect(int id)
+__declspec(noinline) bool Simulator::cSpatialObject::HasEffect(int id)
 {
     tEffectInfo* p = mEffects.pBegin;
     tEffectInfo* end = mEffects.pEnd;
@@ -901,7 +886,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                 EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
                 if (mgr->Resolve((void*)it->mOwner, 0, (SpatialEffect**)&it->mpEffect)) {
                     Simulator::XformMsg msg;
-                    msg.Init();
+                    ((::XformMsg*)&msg)->XformMsg::XformMsg();
                     float* pos = ((ViewVirtuals*)this)->Transform();
                     msg.mPosX = pos[0];
                     msg.mPosY = pos[1];
@@ -1273,7 +1258,6 @@ cSpatialObjectView::~cSpatialObjectView()
 }
 
 // @ 0x00e926d0
-extern "C" char g_17f243b[];
 struct ISpatialObj_926d0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -1285,14 +1269,14 @@ struct ISpatialObj_926d0 {
     virtual void v58(); virtual void v5c(); virtual void v60();
     virtual void SetModel(void* key, float scale);    // +0x64
 };
-void cSpatialObjectView::SetModel_926d0(void* model)
+__declspec(noinline) void cSpatialObjectView::SetModel_926d0(void* model)
 {
     *(uint32_t*)((char*)mpObject + 0x50) &= 0xffffffefu;
     ISpatialObj_926d0* o = (ISpatialObj_926d0*)mpObject;
     o->SetModel((char*)model + 0x70, o->GetScale());
     cSpatialObject* obj = mpObject;
-    void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, (uint32_t)g_17f243b) : 0;
-    SP::GonzagoPhysics()->Fn_00b48770((cGameObject*)go, true);
+    void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, 0x17f243bu) : 0;
+    ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)go, true);
 }
 
 // @ 0x00e92740
@@ -1544,7 +1528,6 @@ struct il2c_vc6 {
     virtual int s8();
 };
 
-extern "C" unsigned char g_01186577[];
 
 // @ 0x00e92910
 extern "C" void __fastcall FUN_00e92910(char* self, int edx_unused, int a4)
@@ -1567,7 +1550,7 @@ extern "C" void __fastcall FUN_00e92910(char* self, int edx_unused, int a4)
     t1006 = (int)((int)(self));
     if (t1004 != (int)0) {
         t1009 = (int)(t1004);
-        t1012 = (int)((il2c_vc0*)(t1009))->s3((int)((int)g_01186577));
+        t1012 = (int)((il2c_vc0*)(t1009))->s3((int)0x1186577);
         t1013 = (int)(t1012);
     } else {
         t1013 = (int)((int)0);
@@ -1812,7 +1795,7 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
         } else if (VC0_s00e9_2ca0(bool, mpObject, 0x9c)) {
             mbField30 = 0;
             transition = true;
-            v926d0(model);
+            ((Simulator::cSpatialObjectView*)this)->SetModel_926d0(model);
         }
     }
 
@@ -1827,7 +1810,7 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
             void* p = 0;
             if (o)
                 p = (void*)VC1_s00e9_2ca0(void*, o, 0xb8, uint32_t, 0x17f243b);
-            ((cSimB*)sim_b3d310())->Fn_b48770(p, true);
+            ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)p, true);
         }
         model = GetModel();
     }
@@ -1837,17 +1820,17 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
         VC1_s00e9_2ca0(void, this, 0x38, void*, (char*)model + 8);
         float* a = (float*)((char*)model + 0x24);
         float* b = (float*)((char*)this + 0x2c);
-        VC1_s00e9_2ca0(void, this, 0x3c, void*, b46d660(a, b));
+        VC1_s00e9_2ca0(void, this, 0x3c, void*, Matrix33ToQuaternion(a, b));
     }
 
     if ((FU32(mpObject, 0x50) & 0x400) == 0) {
         mpObject->KillEffect(0x48e3a72, 1);
-    } else if (!mpObject->GetEffect(0x48e3a72)) {
+    } else if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x48e3a72)) {
         mpObject->CreateEffect2(0x65c2d751, 0, 0x48e3a72);
     }
 
     float t = (float)(uint32_t)deltaTimeMS * 0.001f;
-    mpObject->c88550_f(t);
+    ((SpatialA*)mpObject)->Sync(t);
 
     cSpatialObject_s00e9_2ca0* o = mpObject;
     bool sendTransform = true;
@@ -1857,7 +1840,7 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
         sendTransform = false;
     }
 
-    if (sendTransform && model == 0 && !mpObject->c888c0_f())
+    if (sendTransform && model == 0 && !((cSpatialObjectData*)mpObject)->IsActive())
         sendTransform = false;
 
     if (sendTransform) {
@@ -1879,18 +1862,18 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
         msg.mModCount++;
         void* q = GetTransform();
         float rot[9];
-        Matrix3FromQuaternionFill(rot, q);
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)rot, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
         for (int i = 0; i < 9; ++i)
             ((float*)&msg.mRotation)[i] = rot[i];
         msg.mFlags |= 2;
         msg.mModCount++;
         if (model != 0)
-            ((cSPTransformOps*)((char*)model + 8))->Assign(&msg);
+            *(cSPTransform*)((char*)model + 8) = *(const cSPTransform*)&msg;
 
     if (SP::GetCurrentGameMode() == 0x1654c01 && FU8(&mpObject->mModelKey, 1) == 0) {
         cSpatialObject_s00e9_2ca0* o = mpObject;
         if ((o->mFlags & 0x1000) != 0) {
-            if (((cSimB*)sim_b3d310())->GetFlag(o)) {
+            if (((cSimB*)SP::GonzagoPhysics())->GetFlag(o)) {
                 void* e = mpObject->FindEffectRaw(0x48021ef);
                 if (e == 0 || !VC0_s00e9_2ca0(bool, e, 0x10)) {
                     mpObject->CreateEffect3(0x2775920e, 0, 0x48021ef);
@@ -1920,7 +1903,7 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
     if (cb != 0) {
         void* g = VC0_s00e9_2ca0(void*, cb, 0x34);
         Vector3 dpt;
-        if (g != 0 && ((cCombatantB*)mpObjectCombatant)->TakeDefaultPoint(&dpt)) {
+        if (g != 0 && ((Sim*)mpObjectCombatant)->TakeDefaultPoint(&dpt)) {
             cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x5417c7a);
             if (e == 0)
                 e = (cIVisualEffect*)mpObject->CreateEffect3(0x5417c7a, 0, (uint32_t)g);
