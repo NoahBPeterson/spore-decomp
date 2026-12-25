@@ -144,12 +144,12 @@ struct IConfigManagerRetail {
     virtual void SavePreferences();                                         // slot 15 (+0x3c)
 };
 
-struct cMovieRecordInfo;
+struct cRecordInfo;
 struct IMovieSystem {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v0a();
-    virtual bool StartRecording(const wchar_t* pName, const cMovieRecordInfo* pInfo);  // slot 11 (+0x2c)
+    virtual bool StartRecording(const wchar_t* pName, const cRecordInfo* pInfo);  // slot 11 (+0x2c)
     virtual bool IsRecording();                                             // slot 12 (+0x30)
     virtual void v0d();
     virtual void StopRecording();                                           // slot 14 (+0x38)
@@ -1928,15 +1928,13 @@ static inline bool GetPropertyAsBool(const SP::cPropertyList* pList, uint32_t id
     return false;
 }
 
-struct cMovieRecordInfo {
+struct cRecordInfo {
     int   mWidth, mHeight;                                                  // +0x00
     float mFPS, mTime, mQuality;                                            // +0x08
     bool  mAudio, mExcludeUI, m16;                                          // +0x14
-    cMovieRecordInfo() : mWidth(320), mHeight(240), mFPS(15.0f), mTime(0.0f), mQuality(0.8f), mAudio(true), mExcludeUI(false), m16(true) {}
+    cRecordInfo() : mWidth(320), mHeight(240), mFPS(15.0f), mTime(0.0f), mQuality(0.8f), mAudio(true), mExcludeUI(false), m16(true) {}
 };
 
-struct WStr;
-WStr* __cdecl WStr_Format(WStr* self, const wchar_t* fmt, ...);             // 0x0041e050
 struct MovieNameString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1956,7 +1954,7 @@ void SPUIMainWin::MovieToggle()
     if (pMovieSystem->IsRecording()) {
         pMovieSystem->StopRecording();
     } else {
-        cMovieRecordInfo info;
+        cRecordInfo info;
         info.mTime = 60.0f;
         const SP::cPropertyList* pProperties = ::SP::sAppProperties;
         GetPropertyAsInt(pProperties, 0x456f975, &info.mWidth);
@@ -1975,7 +1973,7 @@ void SPUIMainWin::MovieToggle()
         } else {
             EA::DateTime::DateTime dateTime(EA::DateTime::kTimeFrameLocal);
             MovieNameString movieName;
-            WStr_Format((WStr*)&movieName, L"Spore_%04u-%02u-%02u_%02u-%02u-%02u",
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&movieName)->sprintf(L"Spore_%04u-%02u-%02u_%02u-%02u-%02u",
                         dateTime.GetParameter(EA::DateTime::kParameterYear), dateTime.GetParameter(EA::DateTime::kParameterMonth),
                         dateTime.GetParameter(EA::DateTime::kParameterDayOfMonth), dateTime.GetParameter(EA::DateTime::kParameterHour),
                         dateTime.GetParameter(EA::DateTime::kParameterMinute), dateTime.GetParameter(EA::DateTime::kParameterSecond));

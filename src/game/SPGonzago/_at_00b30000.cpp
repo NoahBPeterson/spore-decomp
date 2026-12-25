@@ -2334,19 +2334,19 @@ extern "C" char g_13ebcdc[];   // 0x013ebcdc  EA::ResourceMan::cResourceBase vta
 extern "C" char g_14782b4[];   // 0x014782b4  cArithmeticaProgram vtable
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-struct cResourceBase_s00b308f0 {
+struct cProgramHead_s00b308f0 {
     void* mpVtable;                                     // +0x00
     long  mnRefCount;                                   // +0x04
     int   mKey[3];                                      // +0x08
     int   mpOwner;                                      // +0x14
-    cResourceBase_s00b308f0() : mpVtable(g_13ebcdc) { _InterlockedExchange(&mnRefCount, 0); mKey[0] = 0; mKey[1] = 0; mKey[2] = 0; mpOwner = 0; }
+    cProgramHead_s00b308f0() : mpVtable(g_13ebcdc) { _InterlockedExchange(&mnRefCount, 0); mKey[0] = 0; mKey[1] = 0; mKey[2] = 0; mpOwner = 0; }
 };
 struct ArithProgramDestroy_s00b308f0 { void Destroy(); };   // 0x007f1d90
 struct cProgramVector_s00b308f0 {
     int* mpBegin; int* mpEnd; int* mpCapacity; int mAllocator[2];
     cProgramVector_s00b308f0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
-struct cProgramResource_s00b308f0 : cResourceBase_s00b308f0 {
+struct cProgramResource_s00b308f0 : cProgramHead_s00b308f0 {
     cProgramResource_s00b308f0() { mpVtable = g_14782b4; }
 };
 // An empty arithmetica program, 0x94 bytes.

@@ -33,6 +33,7 @@
 #include "SP/EditorAccessors.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+#include "nSPCreatureAnim/GaitDynamics.h"
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -900,7 +901,6 @@ extern cVec3 gCreatureForward_015f82b8;                                    // 0x
 extern const float kAgainstForward_01523e88 = 0.05f;                       // 0x01523e88
 struct Obj2;
 struct GaitState { void FUN_009d3f70(Obj2* p); };                          // 0x009d3f70
-namespace nSPCreatureAnim { struct RetailDynamicsFoot { void GetPositionXYBits(int* a, int* b); }; }   // 0x009ce720
 struct cAnimBodyIdle_s0063_8fd0 {                                          // what an animating creature's +0x17c points at
     char  pad000[0x74];
     cVec3 mUp;                                                             // +0x74
