@@ -19,6 +19,8 @@ extern "C" char g_1486b1c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cIModelManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -71,10 +73,24 @@ struct cModel {
     float    mField660;    // +0x660
 };
 struct cSpatialObject;
-class cViewA {
+// a view's reference to an object: it starts out empty
+template <class T> struct ViewPtr {
+    T* p;
+    ViewPtr() : p(0) {}
+    operator T*() const { return p; }
+    T* operator->() const { return p; }
+    ViewPtr& operator=(T* object) { p = object; return *this; }
+};
+class cViewABase {
 public:
     virtual void v00();
+    cViewABase() { mField08 = 0; mField04 = 0; }
 
+    uint32_t mField04;                          // +0x04
+    uint32_t mField08;                          // +0x08
+};
+class cViewA : public cViewABase {
+public:
     cViewA();                                   // 0x00e915d0
     ~cViewA();                                  // 0x00e915f0
 
@@ -84,10 +100,8 @@ public:
     void  SetFlag0(bool b);                     // 0x00e91bd0
     bool  GetFlagF();                           // 0x00e91bf0
 
-    uint32_t mField04;                          // +0x04
-    uint32_t mField08;                          // +0x08
-    cSpatialObject* mpObject;                   // +0x0c
-    void*    mpField10;                         // +0x10
+    ViewPtr<cSpatialObject> mpObject;                   // +0x0c
+    ViewPtr<void> mpField10;                         // +0x10
     cModel*  mModel;                            // +0x14
     uint32_t mField18;                          // +0x18
 };
@@ -177,7 +191,6 @@ struct cSPTransformOps {
 float __cdecl pow_f(double x, double y);                                 // 0x011e08f0
 const float  f_13ec4b8 = 1e-08f;
 const float  f_147b9f0 = 30.0f;
-const float  f_13ebc68 = 1.0f;
 class cRotationRingView_s00e9_1ce0 {
 public:
 virtual void v00(void*);
@@ -291,15 +304,8 @@ Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t pr
 }
 
 // @ 0x00e915d0
-cViewA::cViewA()
+cViewA::cViewA() : mModel(0), mField18(0)
 {
-    mField08 = 0;
-    mField04 = 0;
-    *(void**)this = (void*)g_1486a80;
-    mpObject = 0;
-    mpField10 = 0;
-    mModel = 0;
-    mField18 = 0;
 }
 
 // @ 0x00e915f0
@@ -381,58 +387,50 @@ void cViewA::Update_916a0(int a, int b)
     (void)a; (void)b;
 }
 
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);   // 0x00f473a0
+struct Counted_s0047_8930;
+struct RefPtr { Counted_s0047_8930* p; RefPtr& operator=(Counted_s0047_8930* object); };   // 0x00478db0
+struct ViewKey { uint32_t mInstance, mType, mGroup; };
+#define VCALL0(R, o, off) ((R (__thiscall*)(void*))VF(o, off))((void*)(o))
+#define VCALL1(R, o, off, T1, a1) ((R (__thiscall*)(void*, T1))VF(o, off))((void*)(o), (a1))
+static __forceinline void AssignRef(void*& slot, void* object)
+{
+    void* const old = slot;
+    if (object != old) {
+        if (object)
+            VCALL0(void, object, 0);
+        slot = object;
+        if (old)
+            VCALL0(void, old, 4);
+    }
+}
+struct ColorValue {   // a colour passed by value is built in its argument slot
+    float r, g, b;
+    ColorValue(float red, float green, float blue) : r(red), g(green), b(blue) {}
+    ColorValue(const ColorValue& c) : r(c.r), g(c.g), b(c.b) {}
+};
+typedef Vector3* (__cdecl* ColorProperty)(Vector3* out, uint32_t group, int a, uint32_t prop, ColorValue def);
+struct ModelBits { uint8_t pad[0x44]; uint32_t mGroups[2]; };   // a set of 64 model groups
+static __forceinline void SetGroup(cModel* m, uint32_t n) { if (n < 64) ((ModelBits*)m)->mGroups[n >> 5] |= 1 << (n & 31); }
+static __forceinline void AddGroup(cModel* m, SP::cIModelManager* manager, uint32_t id) { SetGroup(m, manager->GetModelGroup(id, 0)); }
 // @ 0x00e91990
 cViewA* cSpatialObjectView::MakeView_91990(void* gamedata)
 {
-    cViewA* v = (cViewA*)operator new[](0x1c, "Simulator/cViewA", 0, 0, 0, 0);
-    if (v != 0) {
-        v->mField08 = 0;
-        v->mField04 = 0;
-        *(void**)v = (void*)0x1486a80;
-        v->mpObject = 0;
-        v->mpField10 = 0;
-        v->mModel = 0;
-        v->mField18 = 0;
-    } else {
-        v = 0;
+    cViewA* v = new("Simulator/cRotationBallView", 0, 0, 0, 0) cViewA();
+    AssignRef(v->mpField10.p, gamedata);
+
+    void* ring = gamedata ? VCALL1(void*, gamedata, 0xc, uint32_t, 0x7292112) : 0;
+    if (ring) {
+        AssignRef((void*&)v->mpObject.p, ring);
+        (RefPtr&)v->mModel = (Counted_s0047_8930*)SP::GonzagoModelWorld()->CreateModel(VCALL0(const ViewKey*, ring, 0x68)->mInstance, VCALL0(const ViewKey*, ring, 0x68)->mGroup, 0);
+        SP::GonzagoModelWorld()->StallUntilLoaded((SP::cMWModel*)v->mModel);
+        v->mModel->mFlags |= 2;
+        v->mModel->mFlags |= 0x10;
+        Vector3 color;
+        v->mModel->mColor = *((ColorProperty)&GetPropertyV3b)(&color, id("CommunityEditor"), 0, id("HandleColorDefault"), ColorValue(0.0f, 1.0f, 0.0f));
+        AssignRef(*(void**)((char*)v->mModel + 0x64), ring);
+        AddGroup(v->mModel, SP::ModelManager(), 0x7aa969b);
     }
-
-    void* old = v->mpField10;
-    if (gamedata != old) {
-        if (gamedata != 0)
-            ((void(__thiscall*)(void*))VF(gamedata, 0))(gamedata);
-        v->mpField10 = gamedata;
-        if (old != 0)
-            ((void(__thiscall*)(void*))VF(old, 4))(old);
-    }
-    if (gamedata == 0)
-        return v;
-
-    void* o = ((void*(__thiscall*)(void*, uint32_t))VF(gamedata, 0xc))(gamedata, 0x7292112);
-    if (o == 0)
-        return v;
-
-    cSpatialObject* old2 = v->mpObject;
-    if (o != old2) {
-        ((void(__thiscall*)(void*))VF(o, 0))(o);
-        v->mpObject = (cSpatialObject*)o;
-        if (old2 != 0)
-            ((void(__thiscall*)(void*))VF(old2, 4))(old2);
-    }
-
-    void* world = SP::GonzagoModelWorld();
-    void* wf = ((void*(__thiscall*)(void*, const char*))VF(world, 0x58))(world, "$");
-    (void)wf;
-
-    // update transform + flags
-    cSpatialObject* ob = v->mpObject;
-    o = ((void*(__thiscall*)(void*))VF(o, 0x68))(o);
-    uint32_t bb = *(uint32_t*)o;
-    void* sub = (char*)ob + 0x34;
-    ((void(__thiscall*)(void*, void*, uint32_t))VF(sub, 0x58))(sub, ob, bb);
-    uint32_t* mfl = (uint32_t*)((char*)v->mpObject);
-    (void)mfl;
-
     return v;
 }
 
@@ -577,7 +575,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     *(uint32_t*)((char*)mModel + 4) |= 1u;
 
     float ringScale = FUN_00bcea30(id("CommunityEditor"), 0,
-                                   id("CityRotationRingScaleFactor"), f_13ebc68);
+                                   id("CityRotationRingScaleFactor"), 1.0f);
     Vector3 ringOffset;
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
                    id("CityRotationRingOffset"), *(Vector3*)0x016c5ac0);
