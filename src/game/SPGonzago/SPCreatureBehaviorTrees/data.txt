@@ -1,2 +1,3 @@
 01468908 kArrivalDistance
 0147c190 kBehaviorFloatMax
+015935a8 gSocialBandPool
