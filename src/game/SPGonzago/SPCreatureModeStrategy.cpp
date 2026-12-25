@@ -5601,7 +5601,7 @@ void __cdecl SpawnCreatureModeCallEffect(uint32_t nTag, const float* pPos)
     desc.mFlags |= 4;
     desc.mCount++;
 
-    PlanetModelInstance_s00d39800()->BuildSurfaceOrientation(quat, pPos);
+    ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&quat, (const ::Vec3*)pPos);
     const void* pMat = ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&quat);
     memcpy(desc.mMatrix, pMat, sizeof(desc.mMatrix));
 
