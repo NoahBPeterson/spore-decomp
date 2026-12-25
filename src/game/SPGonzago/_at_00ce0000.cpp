@@ -3,6 +3,7 @@
 #include <math.h>
 #include <new>
 #include "SP/cGameData.h"
+#include "SP/cGameBundleContainer.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "sse_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -173,29 +174,6 @@ struct BundleObj_s00cee2c0 {
     u32    m_field1c; // +0x1c
     float  m_field20; // +0x20
 };
-
-namespace SP {
-struct cGameBundle_s00cee330 { void *mpObject; };
-struct AutoRefCount_s00cee330 {
-    cGameBundle_s00cee330* mpObject;
-    operator cGameBundle_s00cee330*() const { return mpObject; }
-    cGameBundle_s00cee330* operator->() const { return mpObject; }
-};
-struct BundleList_s00cee330 {
-    AutoRefCount_s00cee330* mpBegin;
-    AutoRefCount_s00cee330* mpEnd;
-    AutoRefCount_s00cee330* mpCap;
-    void* mAllocator;
-    u32   mAllocatorReserved;
-    bool empty() const { return mpBegin == mpEnd; }
-    AutoRefCount_s00cee330& front() const { return *mpBegin; }
-};
-struct cGameBundleContainer_s00cee330 {
-    void** m_vtbl00;
-    BundleList_s00cee330 mBundleList;
-    cGameBundle_s00cee330* GetBundle() const;
-};
-}
 
 struct VecObj_s00cee340 {
     u32    m_field00;
@@ -516,10 +494,10 @@ void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a
 }
 
 // @ 0x00cee330
-SP::cGameBundle_s00cee330* SP::cGameBundleContainer_s00cee330::GetBundle() const
+SP::cGameBundle* SP::cGameBundleContainer::GetBundle() const
 {
     if (!mBundleList.empty())
-        return mBundleList.front();
+        return mBundleList[0];
     return 0;
 }
 

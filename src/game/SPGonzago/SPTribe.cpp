@@ -658,7 +658,7 @@ virtual void l08();
 };
 }
 namespace SP {
-class cCommunity_s00c8_fbb0 {
+class cTribeHutPlace {   // the hut (cTribe::mpHut), as far as the center getters read it
 public:
     uint8_t         pad000[0x34];                        // +0x000 .. +0x033
     cPositionSource mPosition;                           // +0x034
@@ -723,7 +723,7 @@ virtual void v09c();
     void**          mpPointerStackBegin;                 // +0x340
     void**          mpPointerStackEnd;                   // +0x344
     uint8_t         pad348[0x20];                        // +0x348 .. +0x367
-    cCommunity_s00c8_fbb0*     mpCommunity;                         // +0x368
+    cTribeHutPlace*  mpHut;                               // +0x368
     uint8_t         pad36c[0x1664];                      // +0x36c .. +0x19cf
     cGameData*      mpTotemPole;                         // +0x19d0
 
@@ -3310,7 +3310,15 @@ struct TribeMapB {
 };
 void SlotRehash(SlotPair* out, SlotPair lo, SlotPair hi, uint32_t** extra);   // 0x00c8ecb0
 // The members and bases of SP::cTribe that its destructor tears down.
-struct cReservationGrid { char mData[0x1310]; cReservationGrid(); ~cReservationGrid(); };   // 0x00cc7e10, 0x00cc7c50 (SPReservationGrid.cpp)
+namespace SP { struct Vec3; }
+struct cReservationGrid {                               // the grid's functions are in SPReservationGrid.cpp
+    char mData[0x130c];
+    cReservationGrid();                                 // 0x00cc7e10
+    ~cReservationGrid();                                // 0x00cc7c50
+    void* GetReservedList();                            // 0x00cc7070, returns this + 0x984
+    void RemoveReservedByID(void* entries, const void* id);      // 0x00cc86a0
+    void AddReserved(void* entries, const SP::Vec3* pos, float radius, const void* id);  // 0x00cc8350
+};
 struct cTribeRefVector7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeRefVector7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeRefVector7220(); };            // 0x00ae6970
 struct cTribeSelectables7220 { void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; cTribeSelectables7220() : mpBegin(0), mpEnd(0), mpCapacity(0) {} ~cTribeSelectables7220(); };        // 0x00ad92d0
 struct CReactionTarget { int type; int target; float x, y, z, t; CReactionTarget(); ~CReactionTarget(); };   // 0x01062ee0, 0x00c2e4e0 (SP::cUfoReactionHelper)
@@ -3480,6 +3488,8 @@ struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
 
     cTribe_s00c9_7220();                                          // 0x00c982a0
     ~cTribe_s00c9_7220();                                         // 0x00c97de0
+    virtual int AddRef();                                         // 0x00c981b0 (for cInteractionTarget)
+    virtual int Release();                                        // 0x00bddd20 (for cInteractionTarget)
 
     // Frame query for a region: returns where its line of members starts and the direction the line runs in.
     void Frame(uint32_t key, cSPVector3* origin, cSPVector3* direction);   // 0x00c905c0
@@ -4393,12 +4403,6 @@ struct cActionCircleMap {
 };
 }
 namespace SP {
-struct cReservationGrid_s00c9_82a0 {
-    char mData[0x1374];                                 // opaque body, methods address into it
-    void* GetReservedList() { return ((::ReservationGrid_s00cc_7070*)this)->GetKeepClearSpots(); }   // 0x00cc7070
-    void RemoveReservedByID(void* entries, const void* id);      // 0x00cc86a0
-    void AddReserved(void* entries, const Vec3* pos, float radius, const void* id);  // 0x00cc8350
-};
 }
 namespace SP {
 struct cToolContext {                   // interface embedded in cGameData at +0xc0
@@ -4439,7 +4443,8 @@ class cTribe_s00c9_82a0
     char pad398[0x504 - 0x398];
     Vec3 mToolAnchor;                   // 0x504
     char pad510[0x558 - 0x510];
-    cReservationGrid_s00c9_82a0 mReservationGrid558;   // 0x558, size 0x1374 -> ends at 0x18cc
+    ::cReservationGrid mReservationGrid558;             // 0x558
+    char pad1864[0x18cc - 0x1864];
     cSpeciesProfile_s00c9_82a0* mpProfile18CC;     // 0x18cc
     char pad18d0[0x19c4 - 0x18d0];
     cSpatialObject70* mpTool19C4;       // 0x19c4
@@ -5541,8 +5546,8 @@ tVec3* __thiscall cTribe_s00c8_fbb0::GetCenter(tVec3* pOut)
 namespace SP {
 tVec3* __thiscall cTribe_s00c8_fbb0::GetPoliticalCenter(tVec3* pOut)
 {
-    if (mpCommunity) {
-        cPositionSource* pSource = &mpCommunity->mPosition;
+    if (mpHut) {
+        cPositionSource* pSource = &mpHut->mPosition;
         tVec3* pPosition = pSource->GetPosition();
         pOut->mX = pPosition->mX;
         pOut->mY = pPosition->mY;
@@ -5746,7 +5751,7 @@ bool cTribe_s00c9_a080::GetNextPreferredTool(SP::eTribeToolType& toolPreferred)
 namespace SP {
 bool __thiscall cTribe_s00c8_fbb0::FUN_00c905a0()
 {
-    return mpCommunity->mFileList.GetFileCount() == 2;
+    return mpHut->mFileList.GetFileCount() == 2;
 }
 }  // namespace SP
 
