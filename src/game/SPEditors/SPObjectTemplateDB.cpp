@@ -2146,9 +2146,13 @@ namespace SP {
 struct TraitQuery_s0056_2f50 {
     float Compute(void* query, void* features);   // 0x005709b0 (cTraitQuery::Compute)
 };
+struct IndexAndScore { int mIndex; float mScore; };
+template <int N> inline void TemplateScratch() { uint32_t slots[N]; (void)slots; }   // stack an inlined callee leaves unused
 struct ScoredIndex_s0056_2f50 {
     float mScore;
     int mIndex;
+    ScoredIndex_s0056_2f50() {}
+    ScoredIndex_s0056_2f50(float score, int index) : mScore(score), mIndex(index) {}
 };
 // small ranked buffer of (score, asset index) pairs
 struct PodDeque_s0056_2f50 {
@@ -8829,28 +8833,37 @@ static inline bool IsNaNBits(float x)
 {
     return ((*(uint32_t*)&x) & 0x7fffffff) > 0x7f800000;
 }
+static inline void SetEntry(ScoredIndex_s0056_2f50& entry, int index, float score)
+{
+    IndexAndScore pair;
+    pair.mIndex = index;
+    pair.mScore = score;
+    entry.mScore = pair.mScore;
+    entry.mIndex = pair.mIndex;
+    TemplateScratch<13>();
+}
 // @ 0x00563090
 void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodDeque_s0056_2f50* best)
 {
-    for (uint32_t* it = list->mpBegin, *end = list->mpEnd; it != end; ++it) {
-        uint32_t index = *it;
-        char* features = mAssetList.mpBegin[index].mFeatureVector;
-        float score = mTraitQuery.Compute(query, features);
-        if (IsNaNBits(score))
-            score = g_13f42f4;
+    uint32_t* cur = list->mpBegin;
+    uint32_t* last = list->mpEnd;
+    for (; cur != last; ++cur) {
+        uint32_t candidate = *cur;
+        char* asset = mAssetList.mpBegin[candidate].mFeatureVector;
+        float traitDistance = mTraitQuery.Compute(query, asset);
+        if (IsNaNBits(traitDistance))
+            traitDistance = g_13f42f4;
         if (best->size() < count) {
             ScoredIndex_s0056_2f50 entry;
-            entry.mIndex = (int)index;
-            entry.mScore = score;
-            char iter[8];
-            best->push(iter, &entry);
-        } else if (*best->front() > score) {
+            SetEntry(entry, (int)candidate, traitDistance);
+            int pos[5];
+            best->push(pos, &entry);
+        } else if (*best->front() > traitDistance) {
             best->pop();
             ScoredIndex_s0056_2f50 entry;
-            entry.mIndex = (int)index;
-            entry.mScore = score;
-            char iter[8];
-            best->push(iter, &entry);
+            SetEntry(entry, (int)candidate, traitDistance);
+            int pos[5];
+            best->push(pos, &entry);
         }
     }
 }

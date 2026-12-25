@@ -135,3 +135,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ??A?$vector_map_s0056_34e0@IMU?$less_s0056_34e0@I@eastl@@Usp_vector_allocator_s0056_34e0@2@@eastl@@QAEAAMABI@Z  005645f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562c00@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562de0@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?ScoreCandidates@LookupDB70@SP@@QAEXPAXPAUU32Vec@@IPAUPodDeque_s0056_2f50@2@@Z  00563090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
