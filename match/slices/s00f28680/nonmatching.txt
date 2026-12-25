@@ -1,2 +1,1 @@
 # va        diff-bytes  reason
-00f28880  278  complete; cString group writer (BeginGroup/SetValue/EndGroup); size 272 vs 327; equiv FAIL (eax upper bits)

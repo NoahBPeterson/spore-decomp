@@ -1699,12 +1699,14 @@ struct PairVec {
     PairRec* mpBegin;
     PairRec* mpEnd;
     PairRec* mpCapacity;
-    void DoInsertValue(PairRec* pos, const PairRec& v);   // 0x006ec390
+    __declspec(noalias) void DoInsertValue(PairRec* pos, const PairRec& v);   // 0x006ec390
 };
 struct PtrVec {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
+    int mAllocator[2];
+    PtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void reserve(int n);                                   // 0x007658f0
     ~PtrVec() { DoFree(mpBegin); }
 };
@@ -1810,9 +1812,6 @@ void SplitOuter::Flush(int a, int idx, int unused0, int unused1, int extra)
 void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
 {
     PtrVec meshes;
-    meshes.mpBegin = 0;
-    meshes.mpEnd = 0;
-    meshes.mpCapacity = 0;
     meshes.reserve(((ModelHdr*)ref->mpModel)->mRecords.size());
     BuildMeshRenderware(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
     int count = (int)(meshes.mpEnd - meshes.mpBegin);

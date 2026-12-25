@@ -14,7 +14,6 @@
                  cl schedules the vtable-slot load after the store). Same size (48),
                  identical logic; /fp:fast fixes the whole SSE compare.
                  vtable-slot load placement vs the four stores differs (same size 123).
-00988920   294   full layout/draw routine; large scheduling differences (this-0x208 slot
                  0x14/0x8c/0x23 chain, 9-arg Layout call, shadow-draw call).
 00988cd0   596   large CalcSize variant; heavy scheduling + float-register differences.
                  reloaded from the argument slot, and cold-return placement.

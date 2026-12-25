@@ -283,20 +283,28 @@ int fnt_SuperRound(TTExecCtx* st, int d, int a)
   return r;
 }
 
+struct Round_8ac100 { char pad0[0x20]; int mPeriod45; short pad1; short mPhase; short mThreshold; };
 // @ 0x008ac100
 int fnt_Super45Round(TTExecCtx* st, int d, int a)
 {
   TTGraphicsState* gs = st->mGS;
-  int threshold = gs->mThreshold - gs->mPhase;
-  int period = gs->mPeriod45 >> 14;
-  int phase = gs->mPhase;
+  Round_8ac100* rs = (Round_8ac100*)((char*)gs + 0x58);
+  int t = rs->mThreshold;
   int r;
-  if (d >= 0)
-    r = util_FixMul(util_FixDiv(threshold + d + a, period) & static_cast<int>(0xffffffc0u), period) + phase;
-  else
-    r = -(util_FixMul(util_FixDiv(threshold - d + a, period) & static_cast<int>(0xffffffc0u), period) + phase);
+  if (d >= 0) {
+    r = t - rs->mPhase + d + a;
+    r = util_FixDiv(r, rs->mPeriod45 >> 14) & static_cast<int>(0xffffffc0u);
+    r = util_FixMul(r, rs->mPeriod45 >> 14);
+    r += rs->mPhase;
+  } else {
+    r = t - rs->mPhase - d + a;
+    r = util_FixDiv(r, rs->mPeriod45 >> 14) & static_cast<int>(0xffffffc0u);
+    r = util_FixMul(r, rs->mPeriod45 >> 14);
+    r += rs->mPhase;
+    r = -r;
+  }
   if ((r ^ d) < 0 && d != 0)
-    r = (d > 0) ? phase : -phase;
+    r = (d > 0) ? rs->mPhase : -rs->mPhase;
   return r;
 }
 
@@ -432,31 +440,30 @@ void fnt_ChangeCvt(TTExecCtx* s, int unused, int idx, int delta)
 void fnt_InterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
 {
   unsigned char* prev = st->mIP;
-  TTInstrFn* tbl = st->mGS->mInstrTable;
+  TTGraphicsState* gs = st->mGS;
   st->mIP = ip;
+  TTInstrFn* tbl = gs->mInstrTable;
   if (st->mTraceFunc != 0) {
     while (st->mIP < end) {
-      void* f = st->mGS->mRoundFunc;
-      short mode;
+      void* f = gs->mRoundFunc;
       if (f == &fnt_RoundToGrid)
-        mode = 1;
+        st->mRoundMode = 1;
       else if (f == &fnt_RoundToHalfGrid)
-        mode = 0;
+        st->mRoundMode = 0;
       else if (f == &fnt_RoundToDoubleGrid)
-        mode = 2;
+        st->mRoundMode = 2;
       else if (f == &fnt_RoundDownToGrid)
-        mode = 3;
+        st->mRoundMode = 3;
       else if (f == &fnt_RoundUpToGrid)
-        mode = 4;
+        st->mRoundMode = 4;
       else if (f == &fnt_XProject)
-        mode = 5;
+        st->mRoundMode = 5;
       else if (f == &fnt_SuperRound)
-        mode = 6;
+        st->mRoundMode = 6;
       else if (f == &fnt_Super45Round)
-        mode = 7;
+        st->mRoundMode = 7;
       else
-        mode = -1;
-      st->mRoundMode = mode;
+        st->mRoundMode = -1;
       st->mTraceFunc(st);
       if (st->mTraceFunc == 0)
         break;
@@ -831,11 +838,11 @@ void fnt_SHPIX(TTExecCtx* c)
 // @ 0x008adc30
 void fnt_IP(TTExecCtx* c)
 {
-  TTZone* zp1 = c->mZp1;
-  TTZone* zp2 = c->mZp2;
-  TTZone* zp0 = c->mZp0;
   int zp0Idx = c->mZp0Idx;
   int idx = c->mZp1Idx;
+  TTZone* zp0 = c->mZp0;
+  TTZone* zp1 = c->mZp1;
+  TTZone* zp2 = c->mZp2;
   int scale = 0x10000;
   int d1 = c->mProjFn(c, zp1->mOrgX[idx] - zp0->mOrgX[zp0Idx],
                          zp1->mOrgY[idx] - zp0->mOrgY[zp0Idx]);
@@ -843,22 +850,15 @@ void fnt_IP(TTExecCtx* c)
                          zp1->mCurY[idx] - zp0->mCurY[zp0Idx]);
   if (d2 != 0)
     scale = util_FixDiv(d1, d2);
-  short rep = c->mRepeat;
-  if (rep < 0) {
-    c->mRepeat = 0;
-    return;
-  }
-  do {
-    c->mStack -= 1;
-    int p = *c->mStack;
+  for (short rep = c->mRepeat; rep >= 0; rep--) {
+    int p = popInt(c);
     int dd = c->mDualFn(c, zp2->mCurX[p] - zp0->mCurX[zp0Idx],
                            zp2->mCurY[p] - zp0->mCurY[zp0Idx]);
     int moved = util_FixMul(dd, scale);
     int orig = c->mProjFn(c, zp2->mOrgX[p] - zp0->mOrgX[zp0Idx],
                              zp2->mOrgY[p] - zp0->mOrgY[zp0Idx]);
     c->mMoveFn(c, zp2, p, moved - orig);
-    rep--;
-  } while (rep >= 0);
+  }
   c->mRepeat = 0;
 }
 

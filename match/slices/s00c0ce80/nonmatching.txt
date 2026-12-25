@@ -1,2 +1,1 @@
 # va  diff-bytes  equiv-verdict  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c0d240  172  PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr

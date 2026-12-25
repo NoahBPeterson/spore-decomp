@@ -6,6 +6,7 @@
 #include <new>
 #include "SP/cCity.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameDataListOf.h"
 #include "SP/cPlayer.h"
 #include "SP/cTribe.h"
 #include "SP/cDataSerializationInfo.h"
@@ -3867,29 +3868,32 @@ static inline void FUN_00ce8f70_s00ff9390(cGameNoun_s00ff9390* n, void* w) { FUN
 
 void FUN_00ae5ea0();                                           // 0x00ae5ea0
 
+namespace SP { class cCommodityNode; }
+
 // @ 0x00ff9390
 __declspec(noinline) void FUN_00ff9390()
 {
     cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
-                                                               GameData_acdff0, GameData_b1e500,
-                                                               0x18c43e8)->mData;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Clear,
+        GameData_acdff0, GameData_b1e500, 0x18c43e8)->mData;
     void* ctx = FUN_010666a0_s00ff9390()->FUN_01067e60();
 
     uint32_t cityCount = (uint32_t)(cities->mpEnd - cities->mpBegin);
     for (uint32_t i = 0; i < cityCount; i++)
         FUN_01041d50_s00ff9390((*cities)[i], ctx);
 
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* tribes = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
-                                                               GameData_accbb0, GameData_b1e500,
-                                                               0x18c6d19)->mData;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* tribes = &nouns->GetGameDataVector(
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Clear,
+        GameData_accbb0, GameData_b1e500, 0x18c6d19)->mData;
     uint32_t tribeCount = (uint32_t)(tribes->mpEnd - tribes->mpBegin);
     for (uint32_t i = 0; i < tribeCount; i++)
         FUN_01041f00_s00ff9390((*tribes)[i], ctx);
 
     nouns = NounManager_s00ff9390();
     PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(
-        GameData_cd7d10, GameData_d3d420, FUN_00ae5ea0, GameData_b1e500, 0x403df5c)->mData;
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCommodityNode>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCommodityNode>::Clear,
+        FUN_00ae5ea0, GameData_b1e500, 0x403df5c)->mData;
     uint32_t count = (uint32_t)(others->mpEnd - others->mpBegin);
     cGameNoun_s00ff9390** temp;
     if (count != 0) {

@@ -985,6 +985,7 @@ struct cCity : CityNoun {
     void* GetCityHall();                                   // 0x00bd9b40
     void* FUN_00bd99e0();                                  // 0x00bd99e0
     int   FUN_00bd8160();                                  // 0x00bd8160
+    int   GetNumDiseased() { return FUN_00bd8160(); }
     __forceinline void* GetMembers() { return (void*)((City_s00c8_e810*)this)->GetMembers(); }                                    // 0x00c8e810
     void  FUN_00bd7f70(void* out1, void* out2);            // 0x00bd7f70 (ret 8)
     SP::cCity::tCultureTargetInfo* GetCultureTarget(int i);        // 0x00bd9e80
@@ -1006,6 +1007,7 @@ struct CitizenRef {                                        // AutoRefCount: its 
     ~CitizenRef();
     CitizenRef& operator=(const CitizenRef& x);
     operator CCitizen*() const { return mpObject; }
+    CCitizen* operator->() const { return mpObject; }
 };
 template <class T> struct CityVector {                     // eastl::vector with the sp allocator
     T* mpBegin;                                            // +0x00
@@ -5046,7 +5048,9 @@ struct CCitizen : CCitizenNoun, CBehaviorOwner /* +0x58 */, CCitizenMotion /* +0
     CAnimatingCreature* mpAnim;                  // +0xb54
     char mPadB58[0xb5e - 0xb58];
     bool mbDead;                                 // +0xb5e
-    char mPadB5F[0xf90 - 0xb5f];
+    char mPadB5F[0xb62 - 0xb5f];
+    bool mbFieldB62;                             // +0xb62
+    char mPadB63[0xf90 - 0xb63];
     bool mbFieldF90;                             // +0xf90
     char mPadF91[0xfb8 - 0xf91];
     CTribe* mpTribe;                             // +0xfb8
@@ -5059,6 +5063,7 @@ struct CCitizen : CCitizenNoun, CBehaviorOwner /* +0x58 */, CCitizenMotion /* +0
     __forceinline bool FUN_00c0b7a0() { return ((bool (__fastcall*)(CB*))&::FUN_00c0b7a0)((CB*)this); }                         // 0x00c0b7a0 (IsHerbivore)
     __forceinline void* FUN_00c0bbd0() { return (void*)((SP::cSPCreatureBase*)this)->GetSpeciesProfile(); }                        // 0x00c0bbd0 (GetSpeciesProfile)
     void FUN_00c23e50(cCity* pCity);             // 0x00c23e50 (AttachToCity)
+    __forceinline void FUN_00c222f0(void* prof) { ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0((cSpeciesProfile_s00c2_2010*)prof); }   // 0x00c222f0
     __forceinline void FUN_00c12310(uint nAnimation, int nTarget, int nArg) { ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(nAnimation, nTarget, (char)nArg); }   // 0x00c12310 (InterruptAnimation)
     __forceinline void UpdateEntry(int nEntry) { ((CCitizen_s00c2_27a0*)this)->UpdateEntry(nEntry); }                // 0x00c227a0
     __forceinline void ClearEntry() { ((cSPCreatureBase*)this)->FUN_00c227c0(); }                           // 0x00c227c0
@@ -8857,132 +8862,130 @@ __declspec(noinline) SlotRange& SlotRange::Assign(const SlotRange* src)
         &SlotRange::mpBegin, &SlotRange::mpEnd, &SlotRange::mpCap);
 }
 
+// A building of the city: cGameData, then cSpatialObject.
+struct CityMemberNoun_00d5bfa0 : CityNoun { char mGameData[0x30]; };
+struct CityMember_00d5bfa0 : CityMemberNoun_00d5bfa0, CVisualSub {};
+// How many citizens a civilization has in the city (political id, citizen count).
+struct CivCitizens_00d5bfa0 {
+    int mPoliticalID;
+    int mCount;
+};
+// eastl::fixed_vector<CivCitizens_00d5bfa0, 64>
+struct CivCitizensVector_00d5bfa0 {
+    CivCitizens_00d5bfa0* mpBegin;
+    CivCitizens_00d5bfa0* mpEnd;
+    CivCitizens_00d5bfa0* mpCapacity;
+    u32 mAllocator[2];
+    u32 mBufferHeader;                                     // 0: the buffer is not a heap block
+    CivCitizens_00d5bfa0 mBuffer[64];
+    __forceinline CivCitizensVector_00d5bfa0()
+    {
+        mBufferHeader = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mpBegin + 64;
+    }
+    __forceinline ~CivCitizensVector_00d5bfa0()
+    {
+        if (mpBegin && ((ArrayHeader*)mpBegin)[-1].mAlloc != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    CivCitizens_00d5bfa0& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+};
+
 // @ 0x00d5bfa0
 __declspec(noinline) void cCityVisualizer::FUN_00d5bfa0(char enable)
 {
     if (mCity == 0) return;
-    int n = (int)(mCitizenEnd - mCitizenBegin);
-    int pop = ((SP::cCityVisualizer_s00d5_6c30*)this)->ComputeVisualizedPopulation();
-    int mag = pop - n;
-    bool grow = n < pop;
-    if (mag < 0) mag = -mag;
-    void* prof = mCity->FUN_00bd9e40();
-    if (prof == 0) prof = ((SPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    if (mag != 0) {
-        cCastingManager* sim = (cCastingManager*)SP::CastingManager();
-        if (grow) {
-            float f1 = kOne;
-            float f2 = kPointTwo;
-            float f3 = g_c0x1485548;
-            FUN_00d588a0(prof, &f1, &f2, &f3);
-            Vector3 range; Vector3 pos;
-            mCity->FUN_00bd7f70(&range, &pos);
-            void** members = (void**)mCity->GetMembers();
-            for (int i = 0; i < mag; ++i) {
-                void* r = sim->UpdateVignettes((void*)0x18eb4b7);
-                if (r == 0) continue;
-                void* vin = VC1<void*, int>(r, 3, 0x4f176642);
-                if (vin == 0) continue;
-                float sx, sy, sz;
-                if (members[0] == members[1]) {
-                    sx = pos.x; sy = pos.y; sz = pos.z;
-                } else {
-                    u32 k = sMathRandom.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
-                    float* v = VC0<float*>(&((SubObj*)((char*)members[k] + 0x34))->mVtbl, 11);
-                    sx = v[0]; sy = v[1]; sz = v[2];
-                }
-                Vector3 vpos;
-                vpos.x = sx; vpos.y = sy; vpos.z = sz;
-                RefCount* rc = (RefCount*)vin;
-                if (rc) rc->AddRef();
-                if (mCitizenEnd < mCitizenCap) {
-                    void** slot = mCitizenEnd;
-                    mCitizenEnd = slot + 1;
-                    if (slot) {
-                        *slot = vin;
-                        if (rc) rc->AddRef();
-                    }
-                } else {
-                    ((SPVec*)&mCitizenBegin)->DoInsertPtr(mCitizenEnd, vin);
-                }
-                if (rc) rc->Release();
-                VC4<void, void*, int, int, void*>(vin, 58, mCity, 0, 1, &vpos);   // slot 0xe8
-                FUN_00d58c50(vin);
-                double rnd = sMathRandom.RandomDoubleUniform();
-                float value = (float)(((rnd * range.y + range.z) - range.y * 0.5f) * pos.x);
-                VC1<void, float>((char*)vin + 0xc0, 16, value);                    // slot 0x40
-                int emp3 = VC0<int>(mCity->GetCivilization(), 19);
-                VC1<void, int>(vin, 18, emp3);                                     // slot 0x48
-                ((Entity*)vin)->mFF0 = (void*)emp3;
-                if (!VC0<char>((char*)vin + 0xc0, 22)) {                           // slot 0x58
-                    Holder180* h = (Holder180*)((Entity*)vin)->mB54;
-                    h->mOwner->mFlags |= 0x800;
-                }
+    int nCitizens = mCitizens.mpEnd - mCitizens.mpBegin;
+    int nPopulation = ((SP::cCityVisualizer_s00d5_6c30*)this)->ComputeVisualizedPopulation();
+    int nDelta = abs(nPopulation - nCitizens);
+    bool bGrow = nPopulation > nCitizens;
+    void* pProfile = mCity->FUN_00bd9e40();
+    if (pProfile == 0) pProfile = ((SPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+    if (nDelta != 0) {
+        cCastingManager* pCastingManager = (cCastingManager*)SP::CastingManager();
+        if (bGrow) {
+            float kCitizenMultiplier = 1.5f;
+            float kSizeRange = 0.2f;
+            float normalizingScalar = 1.0f;
+            SP::SetUpCitizenBodyScaleRanges((const SP::cSpeciesProfile*)pProfile, normalizingScalar, kSizeRange,
+                                            kCitizenMultiplier);
+            Vector3 center;
+            float radius;
+            mCity->FUN_00bd7f70(&center, &radius);
+            CityVector<CityMember_00d5bfa0*>* pMembers = (CityVector<CityMember_00d5bfa0*>*)mCity->GetMembers();
+            for (int i = 0; i < nDelta; ++i) {
+                CCitizenBase* pCastMember = (CCitizenBase*)pCastingManager->UpdateVignettes((void*)0x18eb4b7);
+                if (pCastMember == 0)
+                    continue;
+                CCitizen* pCitizen = (CCitizen*)pCastMember->AsInterface(0x4f176642);
+                if (pCitizen == 0)
+                    continue;
+                Vector3 position;
+                if (pMembers->mpBegin == pMembers->mpEnd)
+                    position = center;
+                else
+                    position = *(*pMembers)[sMathRandom.RandomUint32Uniform(pMembers->mpEnd - pMembers->mpBegin)]->GetPosition();
+                mCitizens.push_back(pCitizen);
+                pCitizen->InitFrom(mCity, 0, 1, &position);
+                FUN_00d58c50(pCitizen);
+                float fBodyScale = (normalizingScalar + (float)sMathRandom.RandomDoubleUniform() * kSizeRange
+                                    - kSizeRange * 0.5f) * kCitizenMultiplier;
+                pCitizen->SetAngle(fBodyScale);
+                int nPoliticalID = mCity->GetCivilization()->GetPoliticalID();
+                pCitizen->SetState(nPoliticalID);
+                pCitizen->mnState = nPoliticalID;
+                if (!pCitizen->IsReady())
+                    pCitizen->mpAnim->mpModel->mFlags |= 0x800;
             }
-        } else if (pop >= 0 && pop < (int)(mCitizenEnd - mCitizenBegin)) {
-            SPVec* v = (SPVec*)&mCitizenBegin;
-            void** it = mCitizenBegin + pop;
-            for (; it != mCitizenEnd; ++it) FUN_00d57940(*it);
-            v->erase(mCitizenBegin + pop, mCitizenEnd);
+        } else if (nPopulation >= 0 && nPopulation < mCitizens.size()) {
+            for (CitizenRef* it = mCitizens.mpBegin + nPopulation, *end = mCitizens.mpEnd; it != end; ++it)
+                DeactivateCitizen(*it);
+            ((SPVec*)&mCitizens)->erase(mCitizens.mpBegin + nPopulation, mCitizens.mpEnd);
         }
     }
-    int cnt = (int)(mCitizenEnd - mCitizenBegin);
-    for (int i = 0; i < cnt; ++i) {
-        Entity* cr = (Entity*)mCitizenBegin[i];
-        if (cr->GetSpeciesProfile() != prof) cr->FUN_00c222f0(prof);
+    for (int i = 0, n = mCitizens.size(); i < n; ++i) {
+        if (mCitizens[i]->FUN_00c0bbd0() != pProfile)
+            mCitizens[i]->FUN_00c222f0(pProfile);
     }
     if (enable != 0) {
-        SlotVecBuf buf;
-        SPVec vec;
-        vec.mBegin = (void**)buf.mEntries;
-        vec.mCap   = (void**)buf.mEntries;
-        mCity->FUN_00bdf750(&vec);
-        int cnt2 = (int)(mCitizenEnd - mCitizenBegin);
-        void* curPtr = 0;
-        int curCnt = 0;
-        void* emp2 = VC0<void*>(mCity->GetCivilization(), 19);
-        cNounManager* nm = (cNounManager*)SP::NounManager();
-        int player = ((SP::cGameNounManager*)nm)->GetPlayerPoliticalID();
-        int mine = (emp2 == (void*)player) ? 1 : 0;
-        for (int i = 0; i < cnt2; ++i) {
-            if (curCnt == 0) {
-                SlotEntry* end = (SlotEntry*)vec.mEnd;
-                SlotEntry* bot = (SlotEntry*)vec.mBegin;
-                while (end != bot) {
-                    SlotEntry* e = end - 1;
-                    void* p = e->mPtr;
-                    int   c = e->mCount;
-                    end = e;
-                    vec.mEnd = (void**)end;
-                    curPtr = p;
-                    curCnt = c;
-                    if (c != 0) break;
-                }
-                if (end == bot) {
-                    curPtr = emp2;
-                    curCnt = 999;
+        CivCitizensVector_00d5bfa0 civs;
+        mCity->FUN_00bdf750(&civs);
+        int nCount = 0;
+        nPopulation = mCitizens.size();      // from here on, how many citizens are shown
+        int nCivID;
+        int nPoliticalID = mCity->GetCivilization()->GetPoliticalID();
+        bool bPlayer = nPoliticalID
+            == ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
+        for (int i = 0; i < nPopulation; ++i) {
+            while (nCount == 0) {
+                if (civs.empty()) {
+                    nCivID = nPoliticalID;
+                    nCount = 999;
+                } else {
+                    nCivID = civs.back().mPoliticalID;
+                    nCount = civs.back().mCount;
+                    civs.pop_back();
                 }
             }
-            Entity* cr = (Entity*)mCitizenBegin[i];
-            VC1<void, void*>(cr, 18, emp2);                                   // slot 0x48
-            cr->mFF0 = curPtr;
-            if (mine) {
-                VC1<void, void*>(cr, 57, &g_p0x1583e08);                      // slot 0xe4
-                cr->FUN_00c0d950(0);
+            mCitizens[i]->SetState(nPoliticalID);
+            mCitizens[i]->mnState = nCivID;
+            if (bPlayer) {
+                mCitizens[i]->SetInfo(&g_p0x1583e08);
+                mCitizens[i]->SetFlag(0);
             } else {
-                void* m = mCity->FUN_00bd99e0();
-                VC1<void, void*>(cr, 57, m);
-                cr->FUN_00c0d950(1);
+                mCitizens[i]->SetInfo(mCity->FUN_00bd99e0());
+                mCitizens[i]->SetFlag(1);
             }
-            --curCnt;
+            --nCount;
         }
-        if (vec.mBegin && ((ArrayHeader*)vec.mBegin)[-1].mAlloc != 0) EASTL_allocator_deallocate(vec.mBegin);
     }
-    int k = mCity->FUN_00bd8160();
-    int cnt3 = (int)(mCitizenEnd - mCitizenBegin);
-    for (int i = 0; i < cnt3; ++i) {
-        ((Entity*)mCitizenBegin[i])->mB62 = (i < k);
-    }
+    int nDiseased = mCity->GetNumDiseased();
+    int n = mCitizens.size();
+    for (int i = 0; n > i; ++i)
+        mCitizens[i]->mbFieldB62 = (i < nDiseased);
 }
 
 struct Ref_s00d5c470 {

@@ -4495,64 +4495,35 @@ struct cCultureTargetInfoVector {
 struct Mat3 {
     float m[9];
 };
+// An effect transform (EA::Swarm::cTransform's layout) with the inlined constructor and setters
+// that FUN_00be6900 uses; the header's constructor assigns the rotation out of line.
 struct cEffectDesc {
     unsigned short mFlags;                                   // +0x00
     short          mCount;                                   // +0x02
-    float          mF04;                                     // +0x04
-    float          mF08;                                     // +0x08
-    float          mF0c;                                     // +0x0c
-    float          mF10;                                     // +0x10
+    rw::math::fpu::Vector3Template<float, 0> mTranslation;   // +0x04
+    float          mScale;                                   // +0x10
     Mat3           mMatrix;                                  // +0x14
-};
-struct cEffect {
-    virtual void d00();                                      // +0x00
-    virtual void Release();                                  // +0x04
-    virtual void SetVisible(int visible);                    // +0x08
-    virtual void d03();                                      // +0x0c
-    virtual void d04();                                      // +0x10
-    virtual void d05();                                      // +0x14
-    virtual void SetDescriptor(cEffectDesc* desc);           // +0x18
-};
-struct cEffectsManager {
-virtual void d00();
-virtual void d01();
-virtual void d02();
-virtual void d03();
-virtual void d04();
-virtual void d05();
-virtual void d06();
-virtual void d07();
-virtual void d08();
-virtual void d09();
-virtual void d10();
-    virtual char SpawnEffect(unsigned int id, int flags, cEffect** out);  // +0x2c
-};
-struct cNounSub70 {
-virtual void d00();
-virtual void d01();
-virtual void d02();
-virtual void d03();
-virtual void d04();
-virtual void d05();
-virtual void d06();
-virtual void d07();
-virtual void d08();
-virtual void d09();
-virtual void d10();
-    virtual float* GetPosition();                            // +0x2c
-    virtual float* GetOrientation();                         // +0x30
-virtual void d13();
-virtual void d14();
-virtual void d15();
-    virtual void SetScale(float f);                          // +0x40
+    cEffectDesc();
+    void SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+    {
+        mTranslation = translation;
+        mFlags |= 4;
+        ++mCount;
+    }
+    void SetRotation(const Mat3& rotation)
+    {
+        mMatrix = rotation;
+        mFlags |= 2;
+        ++mCount;
+    }
 };
 struct cNoun_s00be_6310 {
     virtual void AddRef();                                   // +0x00
     virtual void Release();                                  // +0x04
     virtual void SetVisible(int visible);                    // +0x08
     virtual cNoun_s00be_6310* Cast(unsigned int type);                  // +0x0c
-    unsigned char mRaw010[0x60];                             // +0x10..+0x6f
-    cNounSub70    mSub70;                                    // +0x70
+    unsigned char mRaw004[0x6c];                             // +0x04..+0x6f
+    SP::cSpatialObject mSpatial;                             // +0x70
 };
 struct cGameNounManager_s00be_6310 {
     __forceinline cNoun_s00be_6310* CreateNoun(void* id) { return (cNoun_s00be_6310*)NounsOf(this)->CreateNoun((EA::COM::ClassId)(unsigned int)id); }                      // 0x00b20c60
@@ -15124,43 +15095,76 @@ cCity_s00be_6310::cCity_s00be_6310()
     mI7f4 = (int)::SP::sMathRandom.RandomUint32Uniform(3);            // +0x7f4
 }
 
+// The base orientation is copied one axis at a time through a vector temporary.
+__forceinline cEffectDesc::cEffectDesc()
+    : mFlags(0), mCount(0)
+{
+    mTranslation.x = gEffectBasePosition.x;
+    mTranslation.y = gEffectBasePosition.y;
+    mTranslation.z = gEffectBasePosition.z;
+    mScale = 1.0f;
+
+    rw::math::fpu::Vector3Template<float, 0>* const dst = (rw::math::fpu::Vector3Template<float, 0>*)mMatrix.m;
+    rw::math::fpu::Vector3Template<float, 0> xAxis;
+    xAxis.x = gEffectBaseOrientation.xAxis.x;
+    xAxis.y = gEffectBaseOrientation.xAxis.y;
+    xAxis.z = gEffectBaseOrientation.xAxis.z;
+    dst[0] = xAxis;
+    rw::math::fpu::Vector3Template<float, 0> yAxis;
+    yAxis.x = gEffectBaseOrientation.yAxis.x;
+    yAxis.y = gEffectBaseOrientation.yAxis.y;
+    yAxis.z = gEffectBaseOrientation.yAxis.z;
+    dst[1] = yAxis;
+    rw::math::fpu::Vector3Template<float, 0> zAxis;
+    zAxis.x = gEffectBaseOrientation.zAxis.x;
+    zAxis.y = gEffectBaseOrientation.zAxis.y;
+    zAxis.z = gEffectBaseOrientation.zAxis.z;
+    dst[2] = zAxis;
+}
+
+static __forceinline void MatrixFromQuaternion_s00be_6900(Mat3& rot, const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yz = q.y * q.z;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    rot.m[0] = 1.0f - (zz + yy) * 2.0f;
+    rot.m[1] = (wz + xy) * 2.0f;
+    rot.m[2] = (xz - wy) * 2.0f;
+    rot.m[3] = (xy - wz) * 2.0f;
+    rot.m[4] = 1.0f - (zz + xx) * 2.0f;
+    rot.m[5] = (wx + yz) * 2.0f;
+    rot.m[6] = (wy + xz) * 2.0f;
+    rot.m[7] = (yz - wx) * 2.0f;
+    rot.m[8] = 1.0f - (yy + xx) * 2.0f;
+}
+
 // @ 0x00be6900
 void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
 {
-    int count = ((cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(0x6414d84);
-    for (int a0 = 0; a0 < 0x24; a0 += 0xc) {
-        for (int i = count; i > 0; --i) {
+    const int count = ((cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(0x6414d84);
+    for (int row = 0; row < 3; ++row) {
+        for (int i = 0; i < count; ++i) {
             // Create the decoration noun and cast it to the ornament interface.
             cGameNounManager_s00be_6310* mgr = NounManager_s00be_6310();
             cNoun_s00be_6310* noun = mgr->CreateNoun((void*)0x18c88e4);
             cNoun_s00be_6310* orn = noun ? noun->Cast(0x175cdc9) : 0;
 
             // Pick the style model for this turret row and apply it.
-            void* elem = *(void**)((char*)mVec528.mpBegin + a0);
-            ((SimOrnament*)orn)->SetStyleModel(0x2ae5ba7, ((cCityVtbl_s00be_6310*)this)->Vfn4c(), (int)elem);
+            const cElem0c& style = mVec528.mpBegin[row];
+            ((SimOrnament*)orn)->SetStyleModel(0x2ae5ba7, ((cCityVtbl_s00be_6310*)this)->Vfn4c(), style.mField00);
 
-            // Reset the ornament's transform sub-object.
-            orn->mSub70.SetScale(1.0f);
-            ((SpatialA*)&orn->mSub70)->SetValue(1.0f);
+            // Reset the ornament's spatial object.
+            orn->mSpatial.SetScale(1.0f);
+            ((SpatialA*)&orn->mSpatial)->SetValue(1.0f);
 
-            // Insert into mCivicObjects (SPVector<AutoRefCount>): the temporary holds
-            // one reference, the vector element another; the temporary is then dropped.
-            void* tmp = orn;
-            if (orn != 0)
-                orn->AddRef();
-            if (mVec308.mpEnd < mVec308.mpCapacity) {
-                void** slot = mVec308.mpEnd;
-                mVec308.mpEnd = slot + 1;
-                if (slot != 0) {
-                    *slot = orn;
-                    if (orn != 0)
-                        orn->AddRef();
-                }
-            } else {
-                mVec308.DoInsertPtr(mVec308.mpEnd, tmp);
-            }
-            if (tmp != 0)
-                orn->Release();
+            // Add it to mCivicObjects.
+            ((ns00be2070::RefVecBX*)&mVec308)->push_back((ns00be2070::RefVX*)orn);
 
             mAction450.RemoveAgent(orn);                      // +0x450
             if (mFlag518 != 0)
@@ -15168,66 +15172,17 @@ void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
             ((cCity_s00bd_91e0*)this)->SetDecoration((cCityObject*)orn);
 
             if (bSpawnEffect != 0) {
-                cEffect* effect = 0;
-                cEffectsManager* effects = ((cEffectsManager*)SP::EffectsManager());
-                if (effect != 0) {
-                    effect->Release();
-                    effect = 0;
+                EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+                if (SP::EffectsManager()->CreateVisualEffect(0xaec03934, 0, effect.AsPPTypeParam())) {
+                    cEffectDesc transform;
+                    transform.SetTranslation((const rw::math::fpu::Vector3Template<float, 0>&)orn->mSpatial.GetPosition());
+                    Mat3 rotation;
+                    MatrixFromQuaternion_s00be_6900(rotation,
+                        (const rw::math::fpu::QuaternionTemplate<float, 0>&)orn->mSpatial.GetOrientation());
+                    transform.SetRotation(rotation);
+                    effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&transform);
+                    effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
                 }
-                if (effects->SpawnEffect(0xaec03934, 0, &effect)) {
-                    cEffectDesc desc;
-                    desc.mF04 = gEffectBasePosition.x;
-                    desc.mF08 = gEffectBasePosition.y;
-                    desc.mF0c = gEffectBasePosition.z;
-                    desc.mF10 = 1.0f;
-
-                    Mat3 base;
-                    base.m[0] = gEffectBaseOrientation.xAxis.x;
-                    base.m[1] = gEffectBaseOrientation.xAxis.y;
-                    base.m[2] = gEffectBaseOrientation.xAxis.z;
-                    base.m[3] = gEffectBaseOrientation.yAxis.x;
-                    base.m[4] = gEffectBaseOrientation.yAxis.y;
-                    base.m[5] = gEffectBaseOrientation.yAxis.z;
-                    base.m[6] = gEffectBaseOrientation.zAxis.x;
-                    base.m[7] = gEffectBaseOrientation.zAxis.y;
-                    base.m[8] = gEffectBaseOrientation.zAxis.z;
-                    desc.mFlags = 0;
-                    desc.mCount = 0;
-                    desc.mMatrix = base;
-
-                    // Position from the ornament transform.
-                    float* pos = orn->mSub70.GetPosition();
-                    desc.mF04 = pos[0];
-                    desc.mF08 = pos[1];
-                    desc.mF0c = pos[2];
-                    desc.mFlags |= 4;
-                    desc.mCount = (short)(desc.mCount + 1);
-
-                    // Orientation quaternion -> rotation matrix.
-                    float* q = orn->mSub70.GetOrientation();
-                    float x = q[0];
-                    float y = q[1];
-                    float z = q[2];
-                    float w = q[3];
-                    Mat3 rot;
-                    rot.m[0] = 1.0f - (z * z + y * y) * 2.0f;
-                    rot.m[1] = (w * z + y * x) * 2.0f;
-                    rot.m[2] = (z * x - w * y) * 2.0f;
-                    rot.m[3] = (y * x - w * z) * 2.0f;
-                    rot.m[4] = 1.0f - (z * z + x * x) * 2.0f;
-                    rot.m[5] = (w * x + z * y) * 2.0f;
-                    rot.m[6] = (w * y + z * x) * 2.0f;
-                    rot.m[7] = (z * y - w * x) * 2.0f;
-                    rot.m[8] = 1.0f - (y * y + x * x) * 2.0f;
-                    desc.mMatrix = rot;
-                    desc.mFlags |= 2;
-                    desc.mCount = (short)(desc.mCount + 1);
-
-                    effect->SetDescriptor(&desc);             // vtable +0x18
-                    effect->SetVisible(0);                    // vtable +0x08
-                }
-                if (effect != 0)
-                    effect->Release();
             }
         }
     }

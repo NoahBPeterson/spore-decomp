@@ -32,3 +32,5 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  @FUN_00e0ea40@12  00e0ea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectCenter@cSPUIMinimapWin@@QAEDPAM0PAX@Z  00e0bcb0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?SetAxes@MinimapView_s00e0_c490@@QAE_NPBUVec3_s00e0_c490@@0@Z  00e0c490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?build_edge_offsets@MinimapWin@@QAEXXZ  00e0e840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0abe0@@YIXPAUcPaletteGrid@@PAXUcMinimapDirection@@D@Z  00e0abe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

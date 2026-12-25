@@ -18,6 +18,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cHerd.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/cSPTimer.h"
 #include "SP/cCombatant.h"
@@ -965,47 +966,52 @@ void CreatureBase::func3F90()
   } while (*base != acc);
 }
 
+// The hit points of a species profile, at +0x56c in retail (the generated cSpeciesProfile header has them at +0x570).
+inline float ProfileHitPoints(const SP::cSpeciesProfile* profile)
+{
+  return *(const float*)((const char*)profile + 0x56c);
+}
+
 // @ 0x00c04010
 float CreatureBase::GetBaseMaxHitPoints()
 {
-  float local_8 = 0.0f;
+  float hitPoints = 0.0f;
+  float skinBonus = 0.0f;
   if (SP::GetCurrentGameMode() == 0x1654c10) {
-    unsigned id = (*(FnUInt_s)(*(char**)this + 0xd8))(this);
-    float hp = GetSkinLevelValue(id);
-    char* prof = *(char**)((char*)this + 0xb20);
-    return hp + *(float*)(prof + 0x56c);
+    unsigned level = (*(FnUInt_s)(*(char**)this + 0xd8))(this);
+    float skinHitPoints = GetSkinLevelValue(level);
+    return skinHitPoints + ProfileHitPoints(Base()->mProfile);
   }
-  char* prof = *(char**)((char*)this + 0xb20);
-  bool isAvatar = (prof == (char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
-  float local_4;
-  if (isAvatar) {
-    void* av = SP::NounManager()->GetAvatar();
-    if (av != 0) {
-      unsigned id = (*(FnUInt_s)(*(char**)av + 0xd8))(av);
-      local_8 = GetSkinLevelValue(id);
+  bool isAvatarSpecies = (void*)Base()->mProfile == ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+  if (isAvatarSpecies) {
+    void* avatar = SP::NounManager()->GetAvatar();
+    if (avatar != 0) {
+      unsigned level = (*(FnUInt_s)(*(char**)avatar + 0xd8))(avatar);
+      skinBonus = GetSkinLevelValue(level);
     } else {
-      local_8 = g_150c8a0;
+      skinBonus = g_150c8a0;
     }
-    local_4 = *(float*)(prof + 0x56c);
+    hitPoints = ProfileHitPoints(Base()->mProfile);
   } else {
-    char* herd = *(char**)((char*)this + 0x1674);
-    if (herd != 0 && *(float*)(herd + 0x154) > 0.0f) {
-      local_4 = *(float*)(herd + 0x154);
+    const SP::cHerd* herd = (const SP::cHerd*)((CreatureBase_s00c0_45a0*)this)->mpHerd1674;
+    if (herd != 0 && herd->mHitpointOverride > 0.0f) {
+      hitPoints = herd->mHitpointOverride;
     } else {
-      char* e = *(char**)((char*)this + 0xe84);
-      if (e != 0) {
-        local_4 = *(float*)(e + 0x340);
+      const char* archetype = (const char*)Base()->mpCurrentArchetype;
+      if (archetype != 0) {
+        hitPoints = *(const float*)(archetype + 0x340);
       } else {
-        local_8 = g_150c890;
-        local_4 = *(float*)(prof + 0x56c);
+        hitPoints = ProfileHitPoints(Base()->mProfile);
+        skinBonus = g_150c890;
       }
     }
   }
-  if (local_4 < 1.5258789e-05f && !isAvatar) {
-    local_4 = *(float*)(prof + 0x56c);
-    local_8 = g_150c890;
+  // no usable override: fall back to the species' own hit points
+  if (hitPoints < 1.5258789e-05f && !isAvatarSpecies) {
+    hitPoints = ProfileHitPoints(Base()->mProfile);
+    skinBonus = g_150c890;
   }
-  return local_8 + local_4;
+  return skinBonus + hitPoints;
 }
 
 // @ 0x00c04140
@@ -1381,36 +1387,6 @@ float CreatureBase_s00c0_45a0::CalculateScale(char useVariation)
   return v * gF_1582df0;
 }
 
-// @ 0x00c04b50
-void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
-{
-  unsigned guid = ((AnimGUIDHolder*)this)->GetCurrentAnimationGUID();
-  bool b = FUN_00c0be70(guid) != 0;
-  bool c = false;
-  if (!b)
-    c = FUN_00c0bea0(guid) != 0;
-  FUN_00c14cb0(this);
-  if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
-    char* loco = (char*)this + 0xc0;
-    Vector3* vp = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-    Vector3 d;
-    d.x = *(float*)((char*)this + 0x2c8) - vp->x;
-    d.y = *(float*)((char*)this + 0x2cc) - vp->y;
-    d.z = *(float*)((char*)this + 0x2d0) - vp->z;
-    (*(FnVoid)(*(char**)loco + 0x5c))(loco);
-    float dot = vp->z * d.z + vp->y * d.y + vp->x * d.x;
-    if (0.0f < dot)
-      return;
-    LocomotionRequest req;
-    (*(FnVoid)(*(char**)loco + 0xdc))(loco);
-    if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      ::operator delete[](req.mpData);
-  }
-  if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
-    FUN_00d2e580(this);
-}
-
-// @ 0x00c04c90
 struct cLocomotionRequest {
   char* mpBegin;
   int mData[0x1c];
@@ -1439,6 +1415,33 @@ struct cLocomotive_s00c0_4c90 {                            // interface at creat
   virtual void s54();
   virtual void Submit(const cLocomotionRequest& request);  // 0xdc
 };
+struct CreatureBase_s00c1_4cb0 { void OnJumpLand(); };  // 0x00c14cb0 (base)
+void RefreshViewScale();                                  // 0x00d2e580
+// @ 0x00c04b50
+void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
+{
+  unsigned guid = ((AnimGUIDHolder*)this)->GetCurrentAnimationGUID();
+  bool b = FUN_00c0be70(guid);
+  bool c = !b && FUN_00c0bea0(guid);
+  ((CreatureBase_s00c1_4cb0*)this)->OnJumpLand();
+  if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
+    cLocomotive_s00c0_4c90* loco = (cLocomotive_s00c0_4c90*)((char*)this + 0xc0);
+    const Vector3* vp = loco->GetPosition();
+    Vector3 d;
+    d.x = *(float*)((char*)this + 0x2c8) - vp->x;
+    d.y = *(float*)((char*)this + 0x2cc) - vp->y;
+    d.z = *(float*)((char*)this + 0x2d0) - vp->z;
+    Vector3 buffer;
+    const Vector3* dir = loco->GetForward(&buffer);
+    float dot = dir->z * d.z + dir->y * d.y + dir->x * d.x;
+    if (dot <= 0.0f)
+      loco->Submit(cLocomotionRequest());
+  }
+  if (((unsigned char)((unsigned)mFlags0b58 >> 9) & 1) != 0)
+    RefreshViewScale();
+}
+
+// @ 0x00c04c90
 struct CreatureBase_s00c1_4350 { void OnStartSwimming(); };  // 0x00c14e10 (base)
 void RefreshViewScale();                                  // 0x00d2e580
 void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()

@@ -1,3 +1,2 @@
 00902c20  203  sWriteToken: complete; switch tail / dup-call schedule differs (int vs bool return)
-009027b0  155  sReadString: complete; register roles (stream/out) and in-place widen loop schedule differ
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked)

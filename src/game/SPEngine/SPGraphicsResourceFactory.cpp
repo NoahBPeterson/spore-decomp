@@ -55,6 +55,7 @@
 #include "SP/Accessor.h"
 #include "SPGonzago/SPBlobShadow.h"
 #include "cSPUILayeredObject.h"
+#include "atomic_helpers.h"
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
@@ -401,8 +402,7 @@ struct HandlePair {
         const unsigned __int64 expected = AtomicRead64((volatile unsigned __int64*)&old);
         const unsigned __int64 desired =
             ((expected & 0xffffffff00000000ui64) | (__int64)(int)node) + 0x100000000ui64;
-        return _InterlockedCompareExchange64((volatile __int64*)this, (__int64)desired, (__int64)expected)
-            == (__int64)expected;
+        return AtomicSetIfEqual64((volatile unsigned __int64*)this, desired, expected);
     }
 };
 struct HandleNode {
@@ -4219,21 +4219,14 @@ struct FactoryResourceReader {
 // @ 0x0076a340
 bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void*, unsigned int kind)
 {
-    char* out = (char*)res;
-    const ResourceStreamSource::Id* id = source->GetId();
-    int instance = id->mInstance;
-    int group = id->mGroup;
-    *(int*)(out + 8) = instance;
-    *(unsigned int*)(out + 0xc) = kind;
-    *(int*)(out + 0x10) = group;
+    Key key = *(const Key*)source->GetId();
+    key.mType = kind;
+    res->mKey = key;
     if (kind == 0x2f4e681c && source->GetId()->mType == 0x2f4e681b) {
         FactoryRasterHelper* helper = (FactoryRasterHelper*)this;
         return helper->ReadResourceRasterFromArena((void*)source->GetAlternateStream(), res, (void*)source->GetId());
     }
-    int localKey[3] = { instance, kind, group };
-    int type = source->GetId()->mType;
-    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res,
-                                                                      *(EA::ResourceMan::Key*)localKey, type);
+    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res, key, source->GetId()->mType);
 }
 
 // @ 0x0076a400

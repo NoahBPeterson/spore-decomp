@@ -7039,6 +7039,29 @@ void __fastcall FUN_00f9f1a0_moved(void* self_)
     self->mViewer.Destruct();
 }
 
+// @ 0x00f9f200
+bool __cdecl FUN_00f9f200(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
+{
+    bool bCopied = false;
+    s00f9ee90::LockInfo lock;
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        short* pTarget = (short*)lock.data;
+        const short* pSource = (const short*)pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
+    }
+    return bCopied;
+}
+
 // @ 0x00f9f360
 bool __cdecl FUN_00f9f360(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
@@ -10920,6 +10943,8 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   PTR(0xa4c) = 0;
 }
 
+static inline bool DecalFlag(const SP::cTerrainSphereDecal& decal, int bit) { return ((decal.mFlags >> bit) & 1) != 0; }
+
 // @ 0x00fa4e90
 void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
 {
@@ -10932,9 +10957,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.z = e->mTransform.mTranslation.z;
       int h = ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa45c0((Vector3*)&v, (Vector3*)&e->mColorAlpha, e->mTransform.mScale);
       e->mHandle = h;
-      e->mStamp = e->mTransform.mModificationCount;
-      return;
-    }
+    } else {
     if (e->mStamp != e->mTransform.mModificationCount) {
       Vector3 v;
       v.x = e->mTransform.mTranslation.x;
@@ -10944,6 +10967,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       ((cTerrainSphere141*)this)->FUN_00f9a760(e->mHandle, e->mTransform.mScale);
     }
     ((cTerrainSphere141*)this)->FUN_00f9a6f0(e->mHandle, (const float3*)&e->mColorAlpha);
+    }
     e->mStamp = e->mTransform.mModificationCount;
     return;
   }
@@ -10954,9 +10978,9 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
     void* q = b.mpTexture.mpObject;
     if ((*(unsigned char*)((char*)q + 4) & 1) == 0) return;
   }
-  if ((b.mFlags >> 3) & 1) return;
+  if (DecalFlag(b, 3)) return;
   ((SP::cTerrainSphereDecal*)&b)->UpdateDecal();
-  if ((b.mFlags >> 4) & 1) return;
+  if (DecalFlag(b, 4)) return;
   ((DecalHost*)&b)->AttachDecal();
 }
 

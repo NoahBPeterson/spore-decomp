@@ -137,26 +137,36 @@ struct PlantComponent { };
 extern "C" void* FUN_00b33f40() throw(...);
 // ---- items of slice s00e8d0e0 end
 
+struct PlantColor {
+    float r, g, b;
+    PlantColor(float red, float green, float blue) : r(red), g(green), b(blue) {}
+};
+struct PlantModelKey {
+    uint32_t mType, mInstance, mGroup;
+    PlantModelKey(uint32_t type, uint32_t instance, uint32_t group) : mType(type), mInstance(instance), mGroup(group) {}
+};
+struct AnimatedRef {                            // the counted pointer at +0x34
+    cAnimatingCreature* mpObject;
+    __forceinline void Clear() { *(cAnimatingCreature* volatile*)&mpObject = 0; }  // the constructor tests the member again after it
+    __forceinline void Reset()
+    {
+        if (mpObject != 0) {
+            cAnimatingCreature* old = mpObject;
+            mpObject = 0;
+            ((cAnimatingCreature_s00a0_4d20*)old)->Release();
+        }
+    }
+};
+
 // @ 0x00e8d0e0
 cGamePlantView::cGamePlantView()
 {
     mpVftable = &gVtableGamePlant;
-    mpAnimated = nullptr;
-
-    mColor.mX = 0.0f;
-    mColor.mY = 1.0f;
-    mColor.mZ = 0.0f;
-
-    mKey.mType = 0xc602cd31;
-    mKey.mInstance = 0;
-    mKey.mGroup = 0x5c4fce4c;
-
-    if (mpAnimated != nullptr) {
-        cAnimatingCreature* old = mpAnimated;
-        mpAnimated = nullptr;
-        ((cAnimatingCreature_s00a0_4d20*)old)->Release();
-    }
-    mpObject = nullptr;
+    ((AnimatedRef*)&mpAnimated)->Clear();
+    *(PlantColor*)&mColor = PlantColor(0.0f, 1.0f, 0.0f);
+    *(PlantModelKey*)&mKey = PlantModelKey(0xc602cd31, 0, 0x5c4fce4c);
+    ((AnimatedRef*)&mpAnimated)->Reset();
+    mpObjectLegacy = nullptr;
 }
 
 // @ 0x00e8d160

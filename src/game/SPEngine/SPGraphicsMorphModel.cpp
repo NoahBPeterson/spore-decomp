@@ -457,21 +457,57 @@ struct MorphWeightList {
 };
 
 struct MaterialEntry {
-  uint32_t mReserved;  // +0x00
-  void* mpData;        // +0x04
+  uint32_t mReserved;                   // +0x00
+  rw::graphics::EmbeddedState* mpData;  // +0x04
 };
 
 struct MaterialMapPair {
   int key;
-  void* value;
+  ShaderDataVec* value;
 };
 
+// eastl::lower_bound over sorted pairs; the linker merged this copy with LowerBoundPair (0x00b41ea0). The body has to
+// be visible here: cl then sees that it writes nothing and keeps the key and the end in registers across the call.
+template <typename T>
+T* LowerBoundByKey(T* first, T* last, const int& key, KeyPairCompare) {
+  int count = (int)(last - first);
+  while (count > 0) {
+    int half = count >> 1;
+    if (first[half].key < key) {
+      first += half + 1;
+      count += -1 - half;
+    } else {
+      count = half;
+    }
+  }
+  return first;
+}
+
+// An iterator pair, as equal_range returns one.
+struct MaterialMapRange {
+  MaterialMapPair* first;
+  MaterialMapPair* second;
+  MaterialMapRange(MaterialMapPair* a, MaterialMapPair* b) : first(a), second(b) {}
+};
+
+// An eastl::vector_map from material key to shader data.
 struct MaterialMap {
   MaterialMapPair* mpBegin;
   MaterialMapPair* mpEnd;
   MaterialMapPair* mpCap;
   uint32_t mReserved[2];
-  bool mbSorted;
+  KeyPairCompare mCompare;
+
+  MaterialMapRange EqualRange(const int& key) {
+    MaterialMapPair* const lower = LowerBoundByKey(mpBegin, mpEnd, key, mCompare);
+    if (lower == mpEnd || key < lower->key)
+      return MaterialMapRange(lower, lower);
+    return MaterialMapRange(lower, lower + 1);
+  }
+  MaterialMapPair* Find(const int& key) {
+    const MaterialMapRange range(EqualRange(key));
+    return range.first != range.second ? range.first : mpEnd;
+  }
 };
 
 struct MeshCacheEntry {
@@ -538,8 +574,8 @@ extern "C" {
   extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
   extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
   void __fastcall SetActiveIndexBuffer(void* p);                          // 0x011f9710
-  bool __cdecl VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
   extern void* g_vertexDescriptor;   // 0x016f65a0 (the active vertex descriptor)
+  int __cdecl VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
   void __cdecl MorphObj70_Ctor(void* p);                                // 0x00759c80
 }
 
@@ -1408,27 +1444,21 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
   for (int i = 0; i < n; ++i) {
     void* indexBuf = mIndexBufs[i];
     void* vertDesc = mVertDescs[i];
-    int matKey = mMatKeys[i];
     MaterialEntry* matEntry = mVertData[i];
-    void* matVal = 0;
-    int lookupKey = matKey;
+    int matKey = mMatKeys[i];
+    ShaderDataVec* matShaderData = 0;
     if (matMap != 0) {
-      MaterialMapPair* end = matMap->mpEnd;
-      MaterialMapPair* it = (MaterialMapPair*)LowerBoundPair(
-          (KeyPair*)matMap->mpBegin, (KeyPair*)end, (const int*)&lookupKey,
-          *(const KeyPairCompare*)&matMap->mbSorted);
-      if (it == end || matKey < it->key || it == it + 1)
-        it = end;
-      if (it != end)
-        matVal = it->value;
+      MaterialMapPair* it = matMap->Find(matKey);
+      if (it != matMap->mpEnd)
+        matShaderData = it->value;
     }
     pushShaderDataNull();
     if (matEntry != 0) {
-      SP::SetShaderData((rw::graphics::EmbeddedState *)matEntry->mpData);
+      SP::SetShaderData(matEntry->mpData);
       ((rw::graphics::CompiledState*)matEntry->mpData)->Dispatch();
     }
-    if (matVal != 0)
-      ((ShaderDataVec*)matVal)->Push();
+    if (matShaderData != 0)
+      matShaderData->Push();
     if (shaderData != 0)
       ((ShaderDataVec*)shaderData)->Push();
     if (vertDesc != 0) {

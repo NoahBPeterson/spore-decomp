@@ -3542,6 +3542,12 @@ struct cSPEditorSkin {
     char pad_38[0x7c - 0x38];
     char* mVertsBegin;                    // +0x7c (20-byte elements)
     char* mVertsEnd;                      // +0x80
+    // the skin has as many vertices as the mesh it was built from
+    __forceinline bool IsMeshValid()
+    {
+        cSkinMeshData* mesh = mpMesh;
+        return mesh && (mVertsEnd - mVertsBegin) / 20 == (mesh->mpEnd - mesh->mpBegin) / 12;
+    }
     void Rebuild0();                      // 0x004CA6E0
     __forceinline void Rebuild1() { ((::SP::cSkinObject_s004c_b340*)this)->BuildMesh(); }                      // 0x004CB340
     void Rebuild2();                      // 0x004CB820
@@ -14102,7 +14108,6 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
     if (!mEditorSaveModel || !skin)
         return false;
 
-    void* mesh = skin->mpMesh;
     eastl::string16_s0057_bfb0 path;
     cPaintThemeSource* source = GetPaintThemeSource();
     if (source) {
@@ -14114,12 +14119,7 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
         EA::IO::SplitPath(mEditorSaveModel->GetFilePath(), 0, 0, fileName, 0, 4);
         const wchar_t* pathStr = path.c_str();
 
-        bool sameTopology;
-        if (skin->mpMesh &&
-            (int)(skin->mVertsEnd - skin->mVertsBegin) / 20 == (int)(skin->mpMesh->mpEnd - skin->mpMesh->mpBegin) / 12)
-            sameTopology = true;
-        else
-            sameTopology = false;
+        bool sameTopology = skin->IsMeshValid();
 
         if (mSaveLoadFactory->HasPaintData() && sameTopology) {
             ((Ed*)mSaveLoadFactory)->Diag5980(pathStr, fileName);

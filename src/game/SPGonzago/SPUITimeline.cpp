@@ -25,6 +25,7 @@ using SP::sMathRandom;
 #include "SP/cString.h"
 using SP::cString;
 #include <math.h>
+#include <float.h>
 #include "SP/cPropertyList.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
@@ -49,6 +50,9 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IWindow.h"
+#include "eastl/map.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
@@ -1049,18 +1053,24 @@ public:
     VSLOT(29) VSLOT(30)
     virtual void SetVisible(int32_t nState, int32_t nFlags); // +0x7c
 };
-class cTimelineTrack;
 class cSPUITimeline_s00e3_a990 {
 public:
+    // a window of one strip of the timeline -> the window that stands for it in the other strip
+    typedef EA::AutoRefCount<EA::UTFWin::IWindow> WindowRef;
+    typedef eastl::map<WindowRef, WindowRef> WindowMap;
+
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     uint8_t mnPad04[0x30];              // +0x004
     void* mpSourceLayout;               // +0x034
     uint8_t mnPad38[4];                 // +0x038
-    void* mpSelectedTrack;              // +0x03c
-    uint8_t mnPad40[0xa8];              // +0x040
-    void* mpTracksSentinel;             // +0x0e8
-    cTimelineTrack* mpTracksRoot;       // +0x0ec
-    uint8_t mnPadF0[0x1a8];             // +0x0f0
+    EA::UTFWin::IWindow* mpClipWindow;  // +0x03c
+    uint8_t mnPad40[0x0c];              // +0x040
+    EA::UTFWin::IWindow* mpOverviewWindow;  // +0x04c
+    uint8_t mnPad50[0x94];              // +0x050
+    WindowMap mTrackToOverview;  // +0x0e4
+    uint8_t mnPad100[0x1c];             // +0x100
+    WindowMap mOverviewToTrack;  // +0x11c
+    uint8_t mnPad138[0x160];            // +0x138
     uint32_t mnCachedPaletteId;         // +0x298
     uint8_t mnPad29c[0xac];             // +0x29c
     cSPUILayout_s00e3_a990* mpLeftLayout;          // +0x348
@@ -1108,8 +1118,8 @@ public:
     void InitGonzagoSubsystem(int32_t nFlag);           // 0x00e39350
     void PlayClip(void* pClip);                         // 0x00e38ce0
 
-    __declspec(noinline) cTimelineTrack* FindNextTrack(uint32_t nFlags, float* pProgress);
-    __declspec(noinline) cTimelineTrack* FindPreviousTrack(uint32_t nFlags, float* pProgress);
+    EA::UTFWin::IWindow* FindNextTrack(float fScreenX, float* pProgress);  // 0x00e3a990
+    EA::UTFWin::IWindow* FindPreviousTrack(float fScreenX, float* pProgress);  // 0x00e3aac0
     bool ShowNextPlayItem();  // 0x00e3b0b0 (cSPUITimeline::ShowNextPlayItem)
     void StartPlayback();
     void RestorePlayback();  // 0x00e3b180 (cSPUITimeline::RestorePlayback)
@@ -1119,12 +1129,6 @@ public:
     bool HandleMessage(void* pMessage);
     uint32_t GetSelectedPaletteId();
     void UpdateState();  // 0x00e3afb0 (cSPUITimeline::UpdateState)
-};
-class cTimelineTrack {
-public:
-    bool IsEnabled();                   // vtable +0x28
-    float* GetRange();                  // vtable +0x38
-    float* GetTime(void* pOut, void* pParam, int32_t nExtra); // vtable +0xc4
 };
 // ---- items of slice s00e3a990 end
 
@@ -4836,19 +4840,87 @@ void cBigEditorObject::RefreshTerrainImages()
 }
 
 // @ 0x00e3a990
-cTimelineTrack* cSPUITimeline_s00e3_a990::FindNextTrack(uint32_t nFlags, float* pProgress)
+// The visible track window at a screen x, or else the nearest one; *pProgress is how far across it that x lies (0 to 1).
+EA::UTFWin::IWindow* cSPUITimeline_s00e3_a990::FindNextTrack(float fScreenX, float* pProgress)
 {
-    (void)nFlags;
-    (void)pProgress;
-    return 0;
+    float fNearest = FLT_MAX;
+    EA::UTFWin::IWindow* pNearest = 0;
+    if (EA::UTFWin::IWindow* const pStrip = mpClipWindow) {
+        pStrip->GetPhysicalArea();
+        for (WindowMap::iterator it(mTrackToOverview.begin()), itEnd(mTrackToOverview.end()); it != itEnd;
+             it.mpNode = (WindowMap::node_type*)RBTreeIncrement((RBNode*)it.mpNode)) {
+            EA::UTFWin::IWindow* const pWindow = it->first;
+            if (pWindow->GetFlags() & 1) {
+                const EA::RectT<float>& physical = pWindow->GetPhysicalArea();
+                const EA::RectT<float> area = { physical.mLeft, physical.mTop, physical.mRight, physical.mBottom };
+                const float fX = pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, 0.0f)).x;
+                const float fWidth = area.mRight - area.mLeft;
+                if (fX <= fWidth && fX >= 0.0f) {
+                    *pProgress = fX / fWidth;
+                    fNearest = 0.0f;
+                    pNearest = pWindow;
+                } else if (fNearest != 0.0f) {
+                    float fProgress;
+                    float fDistance;
+                    if (fX < 0.0f) {
+                        fProgress = 0.0f;
+                        fDistance = -fX;
+                    } else {
+                        fProgress = 1.0f;
+                        fDistance = fX - fWidth;
+                    }
+                    if (fDistance < fNearest) {
+                        fNearest = fDistance;
+                        *pProgress = fProgress;
+                        pNearest = pWindow;
+                    }
+                }
+            }
+        }
+    }
+    return pNearest;
 }
 
 // @ 0x00e3aac0
-cTimelineTrack* cSPUITimeline_s00e3_a990::FindPreviousTrack(uint32_t nFlags, float* pProgress)
+// The same search over the overview strip's windows; one counts when the track window it stands for is visible.
+EA::UTFWin::IWindow* cSPUITimeline_s00e3_a990::FindPreviousTrack(float fScreenX, float* pProgress)
 {
-    (void)nFlags;
-    (void)pProgress;
-    return 0;
+    float fNearest = FLT_MAX;
+    EA::UTFWin::IWindow* pNearest = 0;
+    if (EA::UTFWin::IWindow* const pStrip = mpOverviewWindow) {
+        pStrip->GetPhysicalArea();
+        for (WindowMap::iterator it(mOverviewToTrack.begin()), itEnd(mOverviewToTrack.end()); it != itEnd;
+             it.mpNode = (WindowMap::node_type*)RBTreeIncrement((RBNode*)it.mpNode)) {
+            EA::UTFWin::IWindow* const pWindow = it->first;
+            if (it->second->GetFlags() & 1) {
+                const EA::RectT<float>& physical = pWindow->GetPhysicalArea();
+                const EA::RectT<float> area = { physical.mLeft, physical.mTop, physical.mRight, physical.mBottom };
+                const float fX = pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, 0.0f)).x;
+                const float fWidth = area.mRight - area.mLeft;
+                if (fX <= fWidth && fX >= 0.0f) {
+                    *pProgress = fX / fWidth;
+                    fNearest = 0.0f;
+                    pNearest = pWindow;
+                } else if (fNearest != 0.0f) {
+                    float fProgress;
+                    float fDistance;
+                    if (fX < 0.0f) {
+                        fProgress = 0.0f;
+                        fDistance = -fX;
+                    } else {
+                        fProgress = 1.0f;
+                        fDistance = fX - fWidth;
+                    }
+                    if (fDistance < fNearest) {
+                        fNearest = fDistance;
+                        *pProgress = fProgress;
+                        pNearest = pWindow;
+                    }
+                }
+            }
+        }
+    }
+    return pNearest;
 }
 
 // @ 0x00e3abf0
@@ -6751,10 +6823,9 @@ struct IRef_s00e4_00f0 {
     virtual void AddRef();
     virtual void Release();
 };
+// The key the maps at +0xe4 and +0x11c take by reference: a counted pointer.
 template <class T> struct Ref_s00e4_00f0 {
     T* mpObject;
-    Ref_s00e4_00f0(T* p) : mpObject(p) { if (p) p->AddRef(); }
-    ~Ref_s00e4_00f0() { if (mpObject) mpObject->Release(); }
 };
 struct Vec4_s00e4_00f0 { float x, y, z, w; };
 struct IObj_s00e4_00f0 : IRef_s00e4_00f0 {
@@ -6788,11 +6859,21 @@ struct EntryPanel_s00e4_00f0 {
     char pad120[0x270 - 0x11c - sizeof(MapRefObj_s00e4_00f0)];
     float mScroll;  // +0x270
 
-    cTimelineTrack_s00e4_00f0* FindNextTrack(float t, float* weight) { return (cTimelineTrack_s00e4_00f0*)((cSPUITimeline_s00e3_a990*)this)->FindNextTrack(*(uint32_t*)&t, weight); }   // 0x00e3a990
-    cTimelineTrack_s00e4_00f0* FindPreviousTrack(float t, float* weight) { return (cTimelineTrack_s00e4_00f0*)((cSPUITimeline_s00e3_a990*)this)->FindPreviousTrack(*(uint32_t*)&t, weight); }  // 0x00e3aac0
+    cTimelineTrack_s00e4_00f0* FindNextTrack(float t, float* weight) { return (cTimelineTrack_s00e4_00f0*)((cSPUITimeline_s00e3_a990*)this)->FindNextTrack(t, weight); }   // 0x00e3a990
+    cTimelineTrack_s00e4_00f0* FindPreviousTrack(float t, float* weight) { return (cTimelineTrack_s00e4_00f0*)((cSPUITimeline_s00e3_a990*)this)->FindPreviousTrack(t, weight); }  // 0x00e3aac0
     void UpdateScroll(float t);                                            // 0x00e400f0
     void UpdateRange();                                                    // 0x00e40250
 };
+
+// The entry a map holds for a track; the track is referenced for the duration of the lookup.
+__forceinline IObj_s00e4_00f0* FindKey_s00e4_00f0(MapRefObj_s00e4_00f0& map, cTimelineTrack_s00e4_00f0* track) {
+    Ref_s00e4_00f0<IObj_s00e4_00f0> ref;
+    ref.mpObject = (IObj_s00e4_00f0*)track;
+    track->AddRef();
+    IObj_s00e4_00f0* key = map[ref];
+    track->Release();
+    return key;
+}
 
 // @ 0x00e400f0
 void EntryPanel_s00e4_00f0::UpdateScroll(float t) {
@@ -6802,75 +6883,69 @@ void EntryPanel_s00e4_00f0::UpdateScroll(float t) {
     cTimelineTrack_s00e4_00f0* track = FindPreviousTrack(t, &w);
     if (!track)
         return;
-    IObj_s00e4_00f0* key;
-    {
-        Ref_s00e4_00f0<IObj_s00e4_00f0> ref((IObj_s00e4_00f0*)track);
-        key = mMap11c[ref];
-    }
+    IObj_s00e4_00f0* key = FindKey_s00e4_00f0(mMap11c, track);
     if (!key)
         return;
+    Vec4_s00e4_00f0 keyRect, baseRect;
     float* v0 = key->GetVec4();
-    float x0 = v0[0];
-    float z0 = v0[2];
+    keyRect.x = v0[0];
+    keyRect.z = v0[2];
     float* v1 = mpA->GetVec4();
-    float x1 = v1[0];
-    float z1 = v1[2];
+    baseRect.x = v1[0];
+    baseRect.z = v1[2];
     float* v2 = mpB->GetVec4();
-    float x2 = v2[0];
-    float z2 = v2[2];
+    float x2 = v2[0], z2 = v2[2];
+    float x0 = keyRect.x, z0 = keyRect.z, x1 = baseRect.x, z1 = baseRect.z;
     float pos = ((z0 - x0) * w + x0) - (z1 + x1) * g_floatEpsilon;
     mScroll = pos;
-    float span = (z2 - x2) - (z1 - x1);
-    mScroll = SseClamp(mScroll, 0.0f, span);
+    mScroll = SseClamp(mScroll, 0.0f, (z2 - x2) - (z1 - x1));
 }
 
 // @ 0x00e40250
 void EntryPanel_s00e4_00f0::UpdateRange() {
-  if (!mpD || !mpA)
-    return;
-  float* v = mpA->GetVec4();
-  float x = v[0];
-  float z = v[2];
-  float w1 = 0.0f;
-  float w2 = 0.0f;
-  cTimelineTrack_s00e4_00f0* t1 = FindNextTrack(x, &w1);
-  cTimelineTrack_s00e4_00f0* t2 = FindNextTrack(z, &w2);
-  if (!t1 || !t2)
-    return;
-  IObj_s00e4_00f0* a;
-  IObj_s00e4_00f0* b;
-  {
-    Ref_s00e4_00f0<IObj_s00e4_00f0> ref((IObj_s00e4_00f0*)t1);
-    a = mMapE4[ref];
-  }
-  {
-    Ref_s00e4_00f0<IObj_s00e4_00f0> ref((IObj_s00e4_00f0*)t2);
-    b = mMapE4[ref];
-  }
-  if (!a || !b)
-    return;
-  float* cur = mpD->GetVec4();
-  Vec4_s00e4_00f0 out;
-  out.x = cur[0];
-  out.y = cur[1];
-  out.z = cur[2];
-  out.w = cur[3];
-  float* va = a->GetVec4();
-  float ax = va[0];
-  float az = va[2];
-  float* vb = b->GetVec4();
-  float bx = vb[0];
-  float bz = vb[2];
-  float lo = (az - ax) * w1 + ax;
-  float hi = (bz - bx) * w2 + bx;
-  out.x = lo;
-  out.z = hi;
-  if (hi - lo < g_kTwentyFive) {
-    float mid = (hi + lo) * g_floatEpsilon;
-    out.x = mid - SP::g_013f6b68;
-    out.z = mid + SP::g_013f6b68;
-  }
-  mpD->SetVec4(&out.x);
+    if (!mpD)
+        return;
+    IObj_s00e4_00f0* range = mpA;
+    if (!range)
+        return;
+    float* v = range->GetVec4();
+    Vec4_s00e4_00f0 rect;
+    rect.x = v[0];
+    rect.z = v[2];
+    float w1 = 0.0f;
+    float w2 = 0.0f;
+    cTimelineTrack_s00e4_00f0* t1 = FindNextTrack(rect.x, &w1);
+    cTimelineTrack_s00e4_00f0* t2 = FindNextTrack(rect.z, &w2);
+    if (!t1 || !t2)
+        return;
+    IObj_s00e4_00f0* __restrict a = FindKey_s00e4_00f0(mMapE4, t1);    // __restrict: its vtable load is not held behind the stores to out
+    IObj_s00e4_00f0* b = FindKey_s00e4_00f0(mMapE4, t2);
+    if (!a || !b)
+        return;
+    float* cur = mpD->GetVec4();
+    Vec4_s00e4_00f0 out;
+    out.x = cur[0];
+    out.y = cur[1];
+    out.z = cur[2];
+    out.w = cur[3];
+    Vec4_s00e4_00f0 leftRect, rightRect;
+    float* va = a->GetVec4();
+    leftRect.x = va[0];
+    leftRect.z = va[2];
+    float* vb = b->GetVec4();
+    rightRect.x = vb[0];
+    rightRect.z = vb[2];
+    float ax = leftRect.x, az = leftRect.z, bx = rightRect.x, bz = rightRect.z;
+    float lo = (az - ax) * w1 + ax;
+    float hi = (bz - bx) * w2 + bx;
+    out.x = lo;
+    out.z = hi;
+    if (hi - lo < g_kTwentyFive) {
+        float mid = (hi + lo) * g_floatEpsilon;
+        out.x = mid - SP::g_013f6b68;
+        out.z = mid + SP::g_013f6b68;
+    }
+    mpD->SetVec4(&out.x);
 }
 
 // @ 0x00e40670

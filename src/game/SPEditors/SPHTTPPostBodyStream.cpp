@@ -472,6 +472,9 @@ template <typename T>
 struct StreamRef {
   T* mpObject;
   StreamRef() : mpObject(0) {}
+  StreamRef(const StreamRef& x) : mpObject(x.mpObject) {
+    if (mpObject) mpObject->AddRef();
+  }
   StreamRef(T* p) : mpObject(p) {
     if (mpObject) mpObject->AddRef();
   }
@@ -776,6 +779,27 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormData(const char* pNam
 }
 }}  // namespace EA::Internet
 
+// The form-data list as eastl::list<AutoRefCount<IStream>>: push_back makes a node that holds its own reference.
+namespace EA { namespace Internet {
+struct StreamRefList : public eastl::list<StreamRef<IO::IStream_s0060_c780> > {
+  typedef StreamRef<IO::IStream_s0060_c780> value_type;
+  typedef eastl::ListNode<value_type> Node;
+  Node* DoCreateNode(const value_type& value) {
+    Node* const pNode = (Node*)operator new[](sizeof(Node), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    ::new (&pNode->mValue) value_type(value);
+    return pNode;
+  }
+  void DoInsertValue(ListNodeBase* pNext, const value_type& value) {
+    Node* const pNode = DoCreateNode(value);
+    pNode->mpNext = pNext;
+    pNode->mpPrev = pNext->mpPrev;
+    pNext->mpPrev->mpNext = pNode;
+    pNext->mpPrev = pNode;
+  }
+  void push_back(const value_type& value) { DoInsertValue(&mNode, value); }
+};
+}}  // namespace EA::Internet
+
 // @ 0x0060c9c0
 namespace EA { namespace Internet {
 bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormDataVideo(const char* pContentType, const char* pTransferEncoding, IO::IStream_s0060_c780* pStream)
@@ -787,42 +811,35 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormDataVideo(const char*
     bValid = nSize != -1 && nSize != -2;
   }
   if (!bValid) mnState = -1;
-  if (mnState == 0) {
-    const uint32_t nPosition = mpMemStream->GetPosition(0);
-    if (mLastDataType == kStream) {
-      mnTextStart = nPosition;
-      mLastDataType = kText;
-    }
-    WriteToStream("\r\n--", mpMemStream);
-    mpMemStream->Write(msBoundary.c_str(), msBoundary.size());
-    WriteToStream("\r\n", mpMemStream);
-    WriteToStream("Content-Type: ", mpMemStream);
-    WriteToStream(pContentType, mpMemStream);
-    WriteToStream("\r\n", mpMemStream);
-    WriteToStream("Content-Transfer-Encoding: ", mpMemStream);
-    WriteToStream(pTransferEncoding, mpMemStream);
-    WriteToStream("\r\n", mpMemStream);
-    WriteToStream("\r\n", mpMemStream);
-    if (mpMemStream->GetState() == 0 && CommitTextSegment()) {
-      {
-        StreamRef<IO::IStream_s0060_c780> ref(pStream);
-        IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)operator new[](sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
-        if (&pNode->mpStream) {
-          pNode->mpStream = ref.mpObject;
-          if (ref.mpObject) ref.mpObject->AddRef();
-        }
-        pNode->mpNext = &mFormDataList.mNode;
-        pNode->mpPrev = mFormDataList.mNode.mpPrev;
-        mFormDataList.mNode.mpPrev->mpNext = pNode;
-        mFormDataList.mNode.mpPrev = pNode;
-      }
-      mnSize += pStream->GetAvailable();
-      mLastDataType = kStream;
-      return true;
-    }
-    mnState = -1;
+  if (mnState != 0) return false;
+
+  const uint32_t nPosition = mpMemStream->GetPosition(0);
+  if (mLastDataType == kStream) {
+    mnTextStart = nPosition;
+    mLastDataType = kText;
   }
-  return false;
+  WriteToStream("\r\n--", mpMemStream);
+  mpMemStream->Write(msBoundary.c_str(), msBoundary.size());
+  WriteToStream("\r\n", mpMemStream);
+  WriteToStream("Content-Type: ", mpMemStream);
+  WriteToStream(pContentType, mpMemStream);
+  WriteToStream("\r\n", mpMemStream);
+  WriteToStream("Content-Transfer-Encoding: ", mpMemStream);
+  WriteToStream(pTransferEncoding, mpMemStream);
+  WriteToStream("\r\n", mpMemStream);
+  WriteToStream("\r\n", mpMemStream);
+  if (mpMemStream->GetState() != 0) {
+    mnState = -1;
+    return false;
+  }
+  if (!CommitTextSegment()) {
+    mnState = -1;
+    return false;
+  }
+  ((StreamRefList&)mFormDataList).push_back(StreamRef<IO::IStream_s0060_c780>(pStream));
+  mnSize += pStream->GetAvailable();
+  mLastDataType = kStream;
+  return true;
 }
 }}  // namespace EA::Internet
 

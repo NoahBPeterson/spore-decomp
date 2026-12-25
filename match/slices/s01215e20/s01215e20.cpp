@@ -521,7 +521,7 @@ void Unwind_01217220(Frame fp)
 }
 
 
-// @ 0x01217240  (five tagged deletes of the first argument, FuncInfo 0x01504ff8)
+// @ 0x01217240 (source in match/slices/s007ee060/s007ee060.cpp)
 void Unwind_01217240(Frame fp)
 {
     Del(fp, 0x08, g_tag1414848);

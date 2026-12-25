@@ -43,3 +43,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?SetLayer@BObjFns@@QAEXPAURefCountedAt8_s760ea0@@II@Z  00760fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?Refresh@cCubeMap_0076b240@@QAEXH@Z  0076b240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?Update@SnapshotWrap@@QAEXH@Z  0076cd30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?BeginThumbRenderPass@@YAXXZ  00761dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

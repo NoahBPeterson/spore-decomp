@@ -818,3 +818,6 @@ void cMixModeManager_s00ea_8f90::RemoveSound(u32 id, bool flag)
     }
 }
 }}  // namespace SP::Audio
+
+// @ 0x01217fa0 __unwindfunclet$?ConnectPrimitive@Group_s00a1_3fc0@@QAE_NIPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a13fc0)

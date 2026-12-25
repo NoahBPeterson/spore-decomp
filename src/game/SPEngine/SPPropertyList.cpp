@@ -2757,19 +2757,13 @@ EA::Variant& SP::VariantMap::operator[](const unsigned int& key)
 // @ 0x006a2e20
 void SP::cPropertyList::SetProperty(unsigned int key, const EA::Variant& value)
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = lower_bound_006a1de0(mPropertyMap.mpBegin, end, key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) {
-    PropPair v;
-    v.second = value;
-    v.first = key;
-    ((SP::VariantMap*)&mPropertyMap)->insert_pos(it, v);
-  } else {
+  PropPair* it = (PropPair*)mPropertyMap.find(key);
+  if (it != mPropertyMap.mpEnd) {
     it->second = value;
+  } else {
+    VariantMapValue entry(key, value);
+    InsertResult_s006a2c50 result;
+    ((VariantMap_s006a2c50*)&mPropertyMap)->insert(&result, *(const VariantPair_s006a2c50*)&entry);
   }
   mModificationCount++;
 }

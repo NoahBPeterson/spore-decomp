@@ -68,3 +68,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Sample3@cModelSet@@QAE_NPAHHHHH@Z  0073c290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SampleU@cModelSet@@QAE_NPAIHHHH@Z  0073bdf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetBoneTransforms@cModelAnimData@SP@@QAEHPAUcMDBoneTransform@2@@Z  00740550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ConstructFromModelInfo@cModelInstanceRetail@SP@@QAEXPAX@Z  00742b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

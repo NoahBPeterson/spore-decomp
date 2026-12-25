@@ -40,3 +40,5 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?CalculateScale@CreatureBase_s00c0_45a0@@QAEMD@Z  00c049f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03190@CreatureBase@@QAEI_KMHHHH@Z  00c03190  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?OnStartSwimming@CreatureBase_s00c0_45a0@@QAEXXZ  00c04c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?GetBaseMaxHitPoints@CreatureBase@@QAEMXZ  00c04010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?OnJumpLand@CreatureBase_s00c0_45a0@@QAEXXZ  00c04b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

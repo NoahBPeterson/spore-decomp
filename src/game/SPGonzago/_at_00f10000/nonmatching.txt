@@ -24,7 +24,6 @@
 00f1ae10 453 FAIL: 1-ulp float difference in memory pool (reduction order in Add distance/pos math), reg-alloc/scheduling flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b260 108 WEAK: complete impl, equivalence unproven (41.2% insn coverage); switch-on-type codegen differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b370 142 UNSUPPORTED: 3 unresolved imports (?V04@Msg@@QAEXXZ, ?Post@MsgServer@@QAEXHPAXH@Z, ?V08@Msg@@QAEXXZ) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-00f1b450 170 WEAK: complete impl, equivalence unproven (21.6% insn coverage, 219 valid) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1ba50 335 WEAK: complete impl, equivalence unproven (6.7% insn coverage, 238 valid) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1bcf0 170 /O2 /MD /Gy /TP /GS- /arch:SSE equiv UNSUPPORTED -- complete but not byte-exact (size 245 vs 273); 0/400 valid (fault(read)=383, pool-limit=13, fault=3); harness cannot build a valid live object graph flags: /O2 /MD /Gy /TP /GS- /arch:SSE
 00f1be10 307 /O2 /MD /Gy /TP /GS- /arch:SSE equiv WEAK -- complete but not byte-exact (size 518 vs 538); 398 valid inputs, 3.8% coverage (need 60%); residual register-allocation/scheduling differences only flags: /O2 /MD /Gy /TP /GS- /arch:SSE

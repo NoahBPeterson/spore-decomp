@@ -16,7 +16,11 @@
 #include "SP/cSPIdentity.h"
 #include "SP/SPIdentityColors.h"
 #include "SP/cSpeciesProfile.h"
+#include "eastl/bitset.h"
 #include "eastl/string.h"
+#include "eastl/vector.h"
+#include "SP/cStarRecord.h"
+#include "EA/Messaging/Server.h"
 #include <string.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/ResourceMan/Key.h"
@@ -236,7 +240,7 @@ struct CopyImpl {
     static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>*,
         const EA::AutoRefCount<EA::COM::IUnknown32>*, EA::AutoRefCount<EA::COM::IUnknown32>*);  // 0x006782c0
 };
-extern "C" void __fastcall FUN_00aea5d0(void*, int, void*, void*);
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(void*, int, void*, void*);  // vector<AutoRefCount<T>>::DoInsertValue
 extern "C" void __fastcall FUN_00aea720(char*, int, int, int, int);
 extern "C" void __fastcall FUN_00aeaa80(void*, int, int, void*, unsigned int, unsigned int);
 extern "C" int __fastcall FUN_00ba6d80(char*, int, int);
@@ -2477,60 +2481,54 @@ void SP::cEmpire_s00c3_3ab0::Reset_34140()
     }
 }
 
+// The empire's star list: counted references; push_back is inline, only the grow path is the shared insert 0x00aea5d0.
+typedef EA::AutoRefCount<SP::cStarRecord> StarRef;
+struct EmpireStarList : eastl::vector<StarRef, eastl::sp_vector_allocator> {
+    void push_back(const StarRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) StarRef(value);
+        else
+            ((void(__thiscall*)(EmpireStarList*, StarRef*, const StarRef*))FUN_00aea5d0)(this, mpEnd, &value);
+    }
+};
+static inline StarRef* FindStar(StarRef* first, StarRef* last, const SP::cStarRecord* star)
+{
+    while (first != last && *first != star)
+        ++first;
+    return first;
+}
+
 // @ 0x00c341a0
 void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 {
     if (star == 0) return;
-    void** end = (void**)mStars.mEnd;
-    void** p = (void**)mStars.mBegin;
-    while (p != end && *p != star)
-        ++p;
-    if (p != end) return;
+    if (FindStar(((EmpireStarList&)mStars).begin(), ((EmpireStarList&)mStars).end(), (SP::cStarRecord*)star) != ((EmpireStarList&)mStars).end()) return;
+    ((EmpireStarList&)mStars).push_back(StarRef((SP::cStarRecord*)star));
 
-    {
-        P ref(star);
-        EVec* v = &mStars;
-        if ((char*)v->mEnd < (char*)v->mCapacity) {
-            void** slot = (void**)v->mEnd;
-            v->mEnd = slot + 1;
-            if (slot != 0) {
-                *slot = star;
-                ADDREF(star);
-            }
-        } else {
-            ((void(__thiscall*)(void*, void*, void*))FUN_00aea5d0)(v, v->mEnd, &ref);
-        }
-    }
-
-    mFlags |= 0x10;
+    ((eastl::bitset<10>&)mFlags).set(4);
     if (mHomeStar != 0xffffffffu) {
-        void* p2 = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
-        if (p2 != 0) {
-            ((MC_s00bb_9b90*)star)->f_00bb9b90(*(const V3_*)(((MC_s00bb_9b80*)p2)->f_00bb9b80()));
-            void* ms = FUN_01021240();
-            if (ms == star && GetUniverseContext() == 0) {
-                void* srv = SP::MessageServer();
-                ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))VF(srv, 0x18))
-                    (srv, 0x490d429, 0, 0, 0);
-            }
+        void* home = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
+        if (home != 0) {
+            ((MC_s00bb_9b90*)star)->f_00bb9b90(*(const V3_*)(((MC_s00bb_9b80*)home)->f_00bb9b80()));
+            if (FUN_01021240() == star && GetUniverseContext() == 0)
+                SP::MessageServer()->MessagePost(0x490d429, 0, 0, 0);
         }
     }
 
     EVec* planets = (EVec*)((void*(__thiscall*)(void*))FUN_00bba790)(star);
-    int np = (int)(((char*)planets->mEnd - (char*)planets->mBegin) >> 2);
-    for (int i = 0; i < np; ++i) {
+    const int planetCount = (int)planets->Size();
+    for (int i = 0; i < planetCount; ++i) {
         void* planet = ((void**)planets->mBegin)[i];
         if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5) {
             SP::SetPoliticalIDForPlanetRecord(planet, mPoliticalID);
-            if (mPoliticalID == (uint32_t)(uintptr_t)SP::GetPlayerEmpireID()) {
+            if (mPoliticalID == (uint32_t)SP::GetPlayerEmpireID())
                 ((cSPBackgroundSimManager*)g_16dda8c)->ActivatePlanet(planet);
-            }
         }
     }
 
     mFieldD8 = 0xffffffff;
-    void* srv = SP::MessageServer();
-    ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))VF(srv, 0x14))(srv, 0x55bd8f7, 0, 0);
+    SP::MessageServer()->MessageSend(0x55bd8f7, 0, 0);
 }
 
 // @ 0x00c34320

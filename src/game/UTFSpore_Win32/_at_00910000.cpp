@@ -306,26 +306,26 @@ extern "C" __declspec(dllimport) unsigned long __stdcall VirtualQuery(const void
 extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void* module, char* name, unsigned long size);
 // ---- items of moved functions end
 
-// @ 0x00917600
-unsigned int LerpColor(unsigned int a, unsigned int b, float t)
-{
-  unsigned int a0 = a & 0xFF, a1 = (a >> 8) & 0xFF, a2 = (a >> 16) & 0xFF, a3 = (a >> 24) & 0xFF;
-  unsigned int b0 = b & 0xFF, b1 = (b >> 8) & 0xFF, b2 = (b >> 16) & 0xFF, b3 = (b >> 24) & 0xFF;
-  unsigned int r0 = (unsigned int)(int)((float)(int)(b0 - a0) * t) + a0;
-  unsigned int r1 = (unsigned int)(int)((float)(int)(b1 - a1) * t) + a1;
-  unsigned int r2 = (unsigned int)(int)((float)(int)(b2 - a2) * t) + a2;
-  unsigned int r3 = (unsigned int)(int)((float)(int)(b3 - a3) * t) + a3;
-  return (r0 & 0xFF) | ((r1 & 0xFF) << 8) | ((r2 & 0xFF) << 16) | (r3 << 24);
-}
+unsigned int LerpColor(unsigned int a, unsigned int b, float t);  // 0x00917600, in _at_00917600.cpp
+
+struct SpriteCorner {
+  float x, y;
+  unsigned int color;
+  float u, v;
+};
+inline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
 
 // @ 0x009176c0
-float *LerpSpriteRect(float *out, float *a, float *b, float t)
+float *LerpSpriteRect(float * __restrict out, float *a, float *b, float t)
 {
-  out[0] = (b[0] - a[0]) * t + a[0];
-  out[1] = (b[1] - a[1]) * t + a[1];
-  *(unsigned int *)&out[2] = LerpColor(*(unsigned int *)&a[2], *(unsigned int *)&b[2], t);
-  out[3] = (b[3] - a[3]) * t + a[3];
-  out[4] = (b[4] - a[4]) * t + a[4];
+  SpriteCorner* result = (SpriteCorner*)out;
+  const SpriteCorner* from = (const SpriteCorner*)a;
+  const SpriteCorner* to = (const SpriteCorner*)b;
+  result->x = Lerp(from->x, to->x, t);
+  result->y = Lerp(from->y, to->y, t);
+  result->color = LerpColor(from->color, to->color, t);
+  result->u = Lerp(from->u, to->u, t);
+  result->v = Lerp(from->v, to->v, t);
   return out;
 }
 

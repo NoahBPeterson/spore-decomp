@@ -1529,8 +1529,8 @@ struct cWideString {
 };
 cWideString* ConvertToString16(cWideString* pOut, const char* pText, int nLength);  // 0x0093c5a0
 cWideString* ConvertToString16(cWideString* pOut, const cWideString* pText);        // 0x0093c6d0
-cWideString* PathJoin(cWideString* pOut, const cWideString* pBase,
-                      const wchar_t16* pName);                          // 0x0057cba0
+__declspec(noalias) cWideString* PathJoin(cWideString* pOut, const cWideString* pBase,
+                                          const wchar_t16* pName);      // 0x0057cba0
 struct ISaveStream;
 struct IGameSave {                                                      // save-area object
     virtual char v00(uint32_t nId);
@@ -6780,41 +6780,77 @@ void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount, const cI
 // @ 0x00ba99f0 ??$WriteTypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUString8@0@PB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::String8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::String8Type::Value*, const wchar_t*);
 
-// @ 0x00ba9bc0
-// A wide string with eastl's destructor: frees only a heap buffer (more than one character of capacity).
-struct HdbString {
-    wchar_t16* mpBegin;
-    wchar_t16* mpEnd;
-    wchar_t16* mpCapacityEnd;
-    HdbString() {}
-    HdbString(const wchar_t16* pStr) {
-        mpBegin = 0; mpEnd = 0; mpCapacityEnd = 0;
-        ((cWString*)this)->RangeInitialize((wchar_t const*)pStr);
+namespace eastl {
+template <>
+__declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd);
+}
+struct WStr_s0042_92a0 {                                                // defined in SPGonzago/SPCinematicManager.cpp
+    __declspec(noalias) void AllocateSelf(unsigned int nCapacity);      // 0x00429760
+};
+
+// eastl::basic_string<wchar_t> with its constructor from text, copy assignment and destructor.
+struct WideText : eastl::basic_string<wchar_t, eastl::allocator> {
+    WideText() {}
+    WideText(const wchar_t* pText)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(pText);
     }
-    ~HdbString() {
-        if ((mpCapacityEnd - mpBegin) > 1 && mpBegin != 0)
+    WideText& operator=(const WideText& other)
+    {
+        if (&other != this)
+            assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+    ~WideText()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
             delete[] mpBegin;
     }
+    void RangeInitialize(const wchar_t* pText);
 };
+
+// The library's RangeInitialize(p), out of line as in retail (whose linker kept one copy, 0x00579a90). The body has to
+// be visible: only then does the compiler know that the address of the string does not escape.
+static __forceinline unsigned int TextLength(const wchar_t* pText)
+{
+    const wchar_t* pCurrent = pText;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned int)(pCurrent - pText);
+}
+static __forceinline wchar_t* CopyText(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
+void WideText::RangeInitialize(const wchar_t* pText)
+{
+    const wchar_t* const pTextEnd = pText + TextLength(pText);
+    ((WStr_s0042_92a0*)this)->AllocateSelf((unsigned int)(pTextEnd - pText) + 1);
+    mpEnd = CopyText(pText, pTextEnd, mpBegin);
+    *mpEnd = 0;
+}
+
+// @ 0x00ba9bc0
 bool StarManager_HasDatabaseFile()
 {
-    HdbString namesA(((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
-    HdbString namesB(((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
-
+    WideText initiatedPath((const wchar_t*)((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
+    WideText completedPath((const wchar_t*)((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
     {
-        HdbString joined;
-        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesA, gDbReadInitiated);
-        if (pResult != &namesA) ((eastl::basic_string<wchar_t, eastl::allocator>*)&namesA)->assign((wchar_t const*)pResult->mpBegin, (wchar_t const*)pResult->mpEnd);
+        WideText joined;
+        initiatedPath = *(WideText*)PathJoin((cWideString*)&joined, (const cWideString*)&initiatedPath, gDbReadInitiated);
     }
     {
-        HdbString joined;
-        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesB, gDbReadCompleted);
-        if (pResult != &namesB) ((eastl::basic_string<wchar_t, eastl::allocator>*)&namesB)->assign((wchar_t const*)pResult->mpBegin, (wchar_t const*)pResult->mpEnd);
+        WideText joined;
+        completedPath = *(WideText*)PathJoin((cWideString*)&joined, (const cWideString*)&completedPath, gDbReadCompleted);
     }
 
-    if (!EA::IO::File::Exists((const wchar_t *)namesA.mpBegin))
-        return true;
-    return EA::IO::File::Exists((const wchar_t *)namesB.mpBegin);
+    if (EA::IO::File::Exists(initiatedPath.c_str()))
+        return EA::IO::File::Exists(completedPath.c_str());
+    return true;
 }
 
 // @ 0x00ba9d60
