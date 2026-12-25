@@ -2699,7 +2699,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
             if (pManager->GetPropertyList(uValue, 0x72d02c25, properties.AsPPVoidParam())) {
                 PlanTuning& tuning = (*(PlanTuningTable*)g_planTable)[uKey];
                 tuning.mPropertyList = properties;
-                LoadTuning((cTribePlanConfiguration_s00ce_2330*)&tuning);
+                LoadTuning((cTribePlanConfiguration_s00cd_fea0*)&tuning);
             }
         }
     }

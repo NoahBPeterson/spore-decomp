@@ -134,7 +134,7 @@ class cCollectableItems : public SP::cISerializableObject /* +0x0 */, public EA:
   void AddStaticItemInfo(unsigned int, int, unsigned int, int, int, float, unsigned int); // dev only
   cCollectableItems();                                                   // dev only
   bool UnlockFirstLockedItemInRow(unsigned __int64, int);                // dev only
-  bool UnlockItemFromRowType(eastl::fixed_vector<unsigned __int64, 8, 1> &, SP::eRowType, int, int, EA::ResourceMan::Key const *); // dev only
+  bool UnlockItemFromRowType(eastl::fixed_vector<unsigned __int64, 8, 1> &, SP::eRowType, int, int, EA::ResourceMan::Key const *); // 0x00597910
 
  public:  // data (retail offsets)
   bool mbUnknownItemsAreUnlocked;                              // 0x00c relaid

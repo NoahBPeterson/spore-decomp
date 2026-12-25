@@ -758,7 +758,7 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     const Vector3 target = SP_UpdateFruitTarget(a1, a6, &height);
     if (!SamePosition(target, *(const Vector3*)&g_v169ef40)) {
         Vector3 surface;
-        a1->MoveToPointAtSpeed(2, ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition((float*)&surface, (float*)&target),
+        ((cSPCreatureBase_s00c1_bad0*)a1)->MoveToPointAtSpeed((void*)2, (Vec3f*)((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition((float*)&surface, (float*)&target),
                                ((cSimLocoTick*)&a1->mLoco_c0)->pv29t() + height, 2.0f);
         a6->m00 = 1;
         return 1;

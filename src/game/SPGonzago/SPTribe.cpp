@@ -2046,6 +2046,7 @@ int __cdecl SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity)
 }
 bool __cdecl ResolveToolData(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
 cSPVector3 __cdecl XformVector(const cSPVector3& v, const Quaternion& q);          // 0x59aed0
+extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
 int** __cdecl FindToolSlot(int** first, int** last, int** blockptr);   // 0xc93640
 void __cdecl InsertFillChatAreas(cTribeChatArea_s00c9_47d0* end, unsigned n, const cTribeChatArea_s00c9_47d0& v);      // 0xc93e60
 extern "C" cTribeChatArea_s00c9_47d0* __cdecl copy_Rec20(const cTribeChatArea_s00c9_47d0* first, const cTribeChatArea_s00c9_47d0* last,
@@ -2637,7 +2638,6 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
 struct cSPEditorSpeciesManager {
     cSpeciesProfile_s00c9_9140* __thiscall GetAvatarProfile();                                        // 0x4df420
 };
-extern "C" cSPEditorSpeciesManager* __cdecl GetSetting9_s00c9_9140();                                  // 0x401090
 // ---- items of slice s00c99140 end
 
 // ---- items of slice s013551e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3326,7 +3326,6 @@ struct cTribeExchange7220 {   // SP::cTribe::cTribeExchange
     bool     mbSuccess;       // +0x11
     cTribeExchange7220() : mTime(0), mInteractionID(0), mOtherTribe((uint32_t)-1), mbInitiator(false), mbSuccess(false) {}
 };
-extern const cSPVector3 kInvalidPos;       // 0x01695374
 struct cTribePlanner7220 {
     virtual ~cTribePlanner7220();
     virtual int AddRef();
@@ -4629,10 +4628,10 @@ int* __fastcall Tribe_CreateCreature(Tribe* pSelf, int, int nArg)
 {
     if (pSelf->mb334 && !pSelf->mb33c)
         return 0;
-    NewCreature* const creature = (NewCreature*)((NounMgr*)Sub_b3d300())->CreateNoun((void*)0x018eb4b7);
+    NewCreature* const creature = (NewCreature*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x018eb4b7);
     creature->Initialize(0, pSelf, nArg, (void*)&kInvalidPos);
     creature->Interaction()->SetEnabled(1);
-    ((BehaviorRegistry*)Sub_b3d260())->Register((CreatureBehavior*)creature);
+    ((BehaviorRegistry*)SP::BehaviorManager())->Register((CreatureBehavior*)creature);
     if (nArg == 0) {
         creature->mbVisible = false;
         creature->SetPosition(((TribePlaces*)pSelf)->GetPosition());
@@ -5751,7 +5750,7 @@ tVec3* __thiscall cTribe_s00c8_fbb0::GetClosestWater()
     if (!self->mbCheckedForWater) {
         self->mbCheckedForWater = true;
         const float range = gWaterScale;
-        if (((RayCast_s00b88770::cPlanetModel*)WaterPlanet())->RayCast((const ::Vec3*)&self->GetPosition(), range, (::Vec3*)&self->mClosestWater, 1.0f, true, 5)) {
+        if (((RayCast_s00b88770::cPlanetModel*)SP::PlanetModel())->RayCast((const ::Vec3*)&self->GetPosition(), range, (::Vec3*)&self->mClosestWater, 1.0f, true, 5)) {
             self->mClosestWaterDistance = WaterDistance(self->mClosestWater, self->GetPosition());
         } else {
             self->mClosestWaterDistance = 0.0f;
@@ -5780,25 +5779,25 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 TribeHut* const hut = mpHut368;
                 position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -7.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
-            position = PlanetModel_s00c9_9140()->DirectionToSurfacePosition(position);
+            position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
-            mpDomesticatedAnimalsHerd = NounManager_s00c9_9140()->CreateHerd(position, GetSpecies(0), 0, false, 7, false);
+            mpDomesticatedAnimalsHerd = ((cGameNounManager_s00c9_9140*)SP::NounManager())->CreateHerd(position, GetSpecies(0), 0, false, 7, false);
             SP::cSpeciesArchetype_s004d_f2d0* const archetype =
-                ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9_s00c9_9140())->GetSpeciesArchetype(kTribeHerdArchetype, 0);
+                ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(kTribeHerdArchetype, 0);
             ((SP::cHerd*)(TribeHerd*)mpDomesticatedAnimalsHerd)->UpdateFromArchetype((const SP::cSpeciesArchetype*)archetype, true);
             mpDomesticatedAnimalsHerd->mArchetype = kTribeHerdArchetype;
             mpDomesticatedAnimalsHerd->mGeneration = 0;
 
-            mpDomesticatedAnimalsPen = (SimOrnament*)NounManager_s00c9_9140()->CreateNoun(kOrnamentClassId);
+            mpDomesticatedAnimalsPen = (SimOrnament*)SP::NounManager()->CreateNoun((EA::COM::ClassId)kOrnamentClassId);
             mpDomesticatedAnimalsPen->SetStyleModel(SP::cOrnament::kAnimalPen, (void*)-1, 0);
             mpDomesticatedAnimalsPen->AsSpatial()->SetPosition(position);
             const cSPQuaternion orientation =
-                PlanetModel_s00c9_9140()->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
+                ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
             mpDomesticatedAnimalsPen->AsSpatial()->SetOrientation(orientation);
             mpDomesticatedAnimalsPen->mbE1 = true;
 
-            mRGrid558.RemoveReservedByID(mRGrid558.GetReservedList(), kAnimalPenReservation);
-            mRGrid558.AddReserved(mRGrid558.GetReservedList(), (const Vec3*)&mpDomesticatedAnimalsPen->AsSpatial()->GetPosition(), 5.0f,
+            mRGrid558.RemoveReservedByID(((ReservationGrid_s00cc_7070*)&mRGrid558)->GetKeepClearSpots(), kAnimalPenReservation);
+            mRGrid558.AddReserved(((ReservationGrid_s00cc_7070*)&mRGrid558)->GetKeepClearSpots(), (const Vec3*)&mpDomesticatedAnimalsPen->AsSpatial()->GetPosition(), 5.0f,
                                   kAnimalPenReservation);
         }
         {
@@ -5811,19 +5810,19 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 TribeHut* const hut = mpHut368;
                 position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -15.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
-            position = PlanetModel_s00c9_9140()->DirectionToSurfacePosition(position);
+            position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
-            mpEggPen = (SimOrnament*)NounManager_s00c9_9140()->CreateNoun(kOrnamentClassId);
+            mpEggPen = (SimOrnament*)SP::NounManager()->CreateNoun((EA::COM::ClassId)kOrnamentClassId);
             mpEggPen->SetGameDataOwner(this);
             mpEggPen->SetStyleModel(SP::cOrnament::kEggPen, (void*)GetPoliticalID(), 0);
             mpEggPen->AsSpatial()->SetPosition(position);
             const cSPQuaternion orientation =
-                PlanetModel_s00c9_9140()->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
+                ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(position, mpHut368->AsSpatial()->GetFacing());
             mpEggPen->AsSpatial()->SetOrientation(orientation);
             mpEggPen->mbE1 = true;
 
-            mRGrid558.RemoveReservedByID(mRGrid558.GetReservedList(), kEggPenReservation);
-            mRGrid558.AddReserved(mRGrid558.GetReservedList(), (const Vec3*)&mpEggPen->AsSpatial()->GetPosition(), 5.0f,
+            mRGrid558.RemoveReservedByID(((ReservationGrid_s00cc_7070*)&mRGrid558)->GetKeepClearSpots(), kEggPenReservation);
+            mRGrid558.AddReserved(((ReservationGrid_s00cc_7070*)&mRGrid558)->GetKeepClearSpots(), (const Vec3*)&mpEggPen->AsSpatial()->GetPosition(), 5.0f,
                                   kEggPenReservation);
         }
         return true;
@@ -5891,7 +5890,7 @@ bool cTribe_s00c9_7220::Frame(uint32_t key, cSPVector3* origin, cSPVector3* dire
         origin->x = x;
         origin->y = y;
         origin->z = z;
-        *origin = *((SP::cPlanetModel_s00b8_15a0__match*)PlanetModel_s00c9_7220())->DirectionToSurfacePosition(&surface, origin);
+        *origin = *((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, origin);
 
         SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xe6d4db6e, direction);
         *direction = Normalized(cSPVector3(
@@ -6130,11 +6129,11 @@ float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
     TribePlaces* const self = (TribePlaces*)this;
     switch (kind) {
     case 0:
-        if (GetToolOfType(10))
+        if (((::cTribe*)this)->GetToolOfType(10))
             return PutPosition(out, self->mFireIdlePosition);
         break;
     case 2: {
-        ToolPlace* const tool = (ToolPlace*)GetToolOfType(9);
+        ToolPlace* const tool = (ToolPlace*)((::cTribe*)this)->GetToolOfType(9);
         if (tool)
             return PutPosition(out, tool->GetPosition());
         break;
@@ -7449,7 +7448,7 @@ inline void NumberText(int value, wchar_t* pText)
 __forceinline void ShowFoodText(cTribe_s00c9_47d0* pTribe, FoodEffectRef& effect, uint32_t effectID, const wchar_t* format, wchar_t sign,
                                 float amount, const cSPVector3* pos)
 {
-    if (SP::EffectsManager()->CreateEffect(effectID, 0, effect.AsPPVoidParam())) {
+    if (((SP::cEffectsManager*)SP::EffectsManager())->CreateEffect(effectID, 0, effect.AsPPVoidParam())) {
         FoodMove move;
         move.SetPosition(*pos);
         effect.mpObject->SendMessage(&move);
@@ -7798,7 +7797,7 @@ void SP::cTribe_s00c9_5980::SetupChatAreas()
     cSPVector3* places = 0;
     if (SP::GetPropertyAsVector3Array((const SP::cPropertyList*)mpTools_2d4, 0x5786667, &count, (float**)&places)) {
         SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)this + 0x120);
-        cPlanetModel_s00c9_a080* const planet = PlanetModel_s00c9_a080();
+        cPlanetModel_s00c9_a080* const planet = ((cPlanetModel_s00c9_a080*)SP::PlanetModel());
         const cSPVector3& center = spatial->GetPosition();
         const Quaternion& orientation = (const Quaternion&)spatial->GetOrientation();
         self->mChatAreas.resize(count);

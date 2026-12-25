@@ -8,6 +8,7 @@ extern "C" void FUN_00cd45c0(char*, int);
 extern "C" char g_14774c4[];
 extern wchar_t gEmptyString16[];  // 0x01667bac
 
+#include "SP/cCollectableItems.h"
 #include "EA/ResourceMan/Key.h"
 #include "write_container.h"
 #include "EA/ResourceMan/Record.h"
@@ -1276,7 +1277,7 @@ struct COps {
     u8 FUN_00c744e0(void* k) { return ((Planet_s00cf_4660*)this)->Known((unsigned int*)k); }                     // 0x00c744e0
 };
 static __forceinline void* FUN_00b3d4d0_s00cd_ab10() { return SP::TribeRelationshipManager(); }
-namespace SP { struct SeenOwner; void FUN_00cd9660(SeenOwner* owner); void __fastcall FUN_00cd98e0(unsigned int index); }
+namespace SP { struct SeenOwner; void FUN_00cd9660(SeenOwner* owner); void __cdecl FUN_00cd98e0(unsigned int index); }
 static __forceinline void* FUN_00b6f0c0(u32 a) { return (void*)&SP::cSPIdentity::GetIDColor(a); }
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
@@ -8006,7 +8007,6 @@ __declspec(noinline) void FUN_00cd9760()
 }
 }  // namespace SP
 
-extern "C" void* __cdecl Simulator_memmove(void*, const void*, unsigned);             // 0x011e0744 memmove
 namespace SP { void SplitItemId(unsigned __int64 id, uint32_t* pHi, uint32_t* pLo); void* MissionUI(); }   // 0x00593960, 0x00b3d3f0
 struct ItemIdsAllocator {                               // fixed_vector_allocator
     uint32_t mDummy;
@@ -8024,7 +8024,7 @@ struct ItemIdsBase {
     void clear() { erase(mpBegin, mpEnd); }
     void erase(unsigned __int64* first, unsigned __int64* last)
     {
-        Simulator_memmove(first, last, (char*)mpEnd - (char*)last);
+        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);
         mpEnd -= (last - first);
     }
 };
@@ -8036,7 +8036,6 @@ struct ItemIds : ItemIdsBase {
         mpCapacity = mBuffer + 8;
     }
 };
-struct ItemUnlocker { void UnlockRandom(ItemIds& ids, int type, int category, int count, int flags); };       // 0x00597910
 
 // @ 0x00cd98e0
 namespace SP {
@@ -8044,17 +8043,17 @@ void __cdecl FUN_00cd98e0(uint32_t index)
 {
     int count = 0;
     uint32_t* counts = 0;
-    ItemUnlocker* const pUnlocker = *(ItemUnlocker**)((char*)gpTribeModeStrategy + 0x19c);
-    if (pUnlocker && GetPropertyAsUint32Array((uint32_t)gPropertyList, 0x895b917a, (uint32_t*)&count, (uint32_t*)&counts) && count > 0 && (uint32_t)count > index) {
+    cCollectableItems* const items = *(cCollectableItems**)((char*)gpTribeModeObject + 0x19c);
+    if (items && GetPropertyAsUint32Array((uint32_t)gPropertyList, 0x895b917a, (uint32_t*)&count, (uint32_t*)&counts) && count > 0 && (uint32_t)count > index) {
         uint32_t n = counts[index];
         ItemIds ids;
         while (n > 0) {
-            pUnlocker->UnlockRandom(ids, 2, -1, 1, 0);
+            items->UnlockItemFromRowType((eastl::fixed_vector<unsigned __int64, 8, 1>&)ids, (eRowType)2, -1, 1, 0);
             --n;
             uint32_t instance;
             uint32_t group;
             SplitItemId(ids.mpBegin[0], &group, &instance);
-            ((SeenFeedback*)MissionUI())->Post((unsigned int)-15, instance);
+            ((::cPanel*)MissionUI())->FUN_00e19350((unsigned int)-15, instance);
             ids.clear();
         }
     }
