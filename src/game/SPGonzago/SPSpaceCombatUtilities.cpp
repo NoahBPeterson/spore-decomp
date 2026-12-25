@@ -1393,9 +1393,10 @@ static inline float GetUFOTargetRange(uint32_t id)
     return range;
 }
 
+extern int DAT_018ebadc;
 // @ 0x0102bc90
 // SP::GetBestUFOTarget: the nearest targetable object within range of the UFO.
-extern "C" int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3) throw(...)
+extern "C" int __cdecl FUN_0102bc90(void* param_1, bool param_2, char param_3) throw(...)
 {
     float range = GetUFOTargetRange(0x304039c);
     if (*(int*)((char*)param_1 + 0x714) == 1 || param_3 != 0) {
@@ -1405,7 +1406,7 @@ extern "C" int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3) 
     float bestDistance = 0.0f;
     Obj* nounManager = (Obj*)SP::NounManager();
     SP::cGameNounManager::tGameDataVector* list = (SP::cGameNounManager::tGameDataVector*)nounManager->F_21340(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, (void*)0x18ebadc);
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &DAT_018ebadc);
     eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& data = list->mObjects;
     int n = data.size();
     for (int i = 0; i < n; i++) {
@@ -1417,7 +1418,7 @@ extern "C" int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3) 
             float dy = pf6[1] - pf3[1];
             float dz = pf6[2] - pf3[2];
             float d = (float)sqrt((double)(dy * dy + (dx * dx + dz * dz)));
-            if (d <= range && FUN_0102aa50((Planet*)obj, (Planet*)param_1, param_2 != 0)) {
+            if (d <= range && FUN_0102aa50((Planet*)obj, (Planet*)param_1, param_2)) {
                 if (best == 0 || d < bestDistance) {
                     best = obj;
                     bestDistance = d;
